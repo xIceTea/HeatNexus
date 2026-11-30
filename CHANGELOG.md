@@ -27,6 +27,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Aktionen wie „Störung quittieren“ weisen einen unpassenden Sensor mit einer Meldung ab.
 - Die Sonde schwärzt im Protokoll auch die Adresse einer gescheiterten Anlage.
 - Hinweise und Beschriftungen im Panel erscheinen in der eingestellten Sprache.
+- Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
 - AeroWIN: Die Werte „seit Start“ zählen ab dem passenden Startzähler.
 - LogWIN, DuoWIN: Puffertemperaturen und Beladegrad am Kessel bleiben, wenn das Puffermodul sie nicht liefert.
 

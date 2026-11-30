@@ -10,7 +10,9 @@ from typing import Any
 STUNDEN_TAGE = 60
 TAGE_TAGE = 400
 UNTER_K = 3.0
-FASSUNG = 2
+# Ein abgeschalteter Heizkreis meldet je nach Steuerung 0 oder sein Frostschutz-Soll von 5 °C.
+SOLL_AUS_C = 5.0
+FASSUNG = 3
 HEIZKREIS = "hk"
 KESSEL = "k"
 MESSWERTE = ("at", "vl", "vi", "soll")
@@ -59,12 +61,17 @@ def _stunde_kessel(messungen: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def heizstunde(stunde: dict[str, Any]) -> bool:
+    """Eine Stunde, in der der Heizkreis ein Vorlauf-Soll über dem Frostschutz hatte."""
+    return (stunde.get("vl") or 0) > SOLL_AUS_C
+
+
 def _unter(stunden: list[dict[str, Any]]) -> tuple[int, int]:
     """Zahl und längste Folge der Heizstunden mit Vorlauf mehr als 3 K unter Soll."""
     zahl = laenge = laengste = 0
     for s in stunden:
         vl, vi = s.get("vl") or 0, s.get("vi")
-        unter = vl > 0 and vi is not None and vi < vl - UNTER_K
+        unter = heizstunde(s) and vi is not None and vi < vl - UNTER_K
         zahl += unter
         laenge = laenge + 1 if unter else 0
         laengste = max(laengste, laenge)
@@ -75,7 +82,7 @@ def _tag_heizkreis(stunden: list[dict[str, Any]]) -> dict[str, Any]:
     unter, folge = _unter(stunden)
     return {
         "at": _mittel(s.get("at") for s in stunden),
-        "heizh": sum((s.get("vl") or 0) > 0 for s in stunden),
+        "heizh": sum(heizstunde(s) for s in stunden),
         "unter": unter,
         "folge": folge,
         "automatik_h": sum(bekannt) if (bekannt := _bekannt(stunden, "automatik")) else None,
@@ -143,7 +150,15 @@ class Archiv:
         ):
             setattr(archiv, name, _verschachtelt(roh.get(name)))
         archiv.nachgerechnet = _nachrechenstand(roh.get("nachgerechnet"))
+        if (roh.get("fassung") or 0) < FASSUNG:
+            archiv._tage_heizkreis_neu()
         return archiv
+
+    def _tage_heizkreis_neu(self) -> None:
+        """Gebildete Heizkreistage aus den gespeicherten Stunden neu zählen, wo diese noch vorliegen."""
+        for kreis, tage in self.tage_hk.items():
+            stunden = {k[:10] for k in self.stunden_hk.get(kreis, {})}
+            self._tage_bilden(HEIZKREIS, kreis, stunden & set(tage))
 
     def als_dict(self) -> dict[str, Any]:
         return {

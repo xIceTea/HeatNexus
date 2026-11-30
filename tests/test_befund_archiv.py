@@ -54,6 +54,28 @@ def test_tag_entsteht_mit_dem_naechsten(a):
     assert tag["folge"] == 3
 
 
+def test_frostschutz_soll_ist_keine_heizstunde(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(25):
+        vl = 45.0 if 6 <= h < 22 else 5.0
+        archiv.messen("hk", t + timedelta(hours=h), werte(vl=vl, vi=20.0 if vl > 5 else 0.5))
+    tag = archiv.tage_heizkreis("hk")[0]
+    assert tag["heizh"] == 16
+    assert tag["unter"] == 16
+
+
+def test_aelteres_archiv_zaehlt_gespeicherte_tage_neu(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(25):
+        archiv.messen("hk", t + timedelta(hours=h), werte(vl=45.0 if 6 <= h < 22 else 5.0))
+    roh = archiv.als_dict() | {"fassung": 2}
+    roh["tage_hk"]["hk"]["2026-10-01"]["heizh"] = 24
+    assert a.Archiv.aus_dict(roh).tage_heizkreis("hk")[0]["heizh"] == 16
+    assert a.Archiv.aus_dict(roh | {"fassung": a.FASSUNG}).tage_heizkreis("hk")[0]["heizh"] == 24
+
+
 def test_kessel_zaehler_und_energie(a):
     archiv = a.Archiv()
     t = datetime(2026, 10, 1, 0, 0)
@@ -154,7 +176,7 @@ def test_pflege_bleibt_beim_speichern(a):
     archiv.pflege_setzen("/1/60/0", "wartung", {"rest": 1730.0, "zuletzt": "2026-09-01"})
     wieder = a.Archiv.aus_dict(archiv.als_dict())
     assert wieder.pflege_eintrag("/1/60/0", "wartung") == {"rest": 1730.0, "zuletzt": "2026-09-01"}
-    assert archiv.als_dict()["fassung"] == 2
+    assert archiv.als_dict()["fassung"] == a.FASSUNG
 
 
 def test_altes_archiv_ohne_pflege_laedt(a):

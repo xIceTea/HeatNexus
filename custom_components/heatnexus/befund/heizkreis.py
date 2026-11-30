@@ -8,7 +8,7 @@ from statistics import mean, median
 from typing import Any
 
 from . import form
-from .archiv import STUNDE
+from .archiv import STUNDE, heizstunde
 from .haus import heiztag
 
 ERHOLUNG_H = 2
@@ -35,7 +35,7 @@ def saubere(stunden: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Heizstunden ohne Eingriff und ohne die zwei Stunden danach."""
     gestoert = {s["zeit"] for s in stunden if s.get("eingriff")}
     folgen = {_plus(z, n) for z in gestoert for n in range(ERHOLUNG_H + 1)}
-    return [s for s in stunden if (s.get("vl") or 0) > 0 and s["zeit"] not in folgen]
+    return [s for s in stunden if heizstunde(s) and s["zeit"] not in folgen]
 
 
 def _band(at: float | None, grenze: float | None) -> str | None:
