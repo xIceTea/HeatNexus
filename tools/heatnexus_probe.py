@@ -2063,6 +2063,18 @@ EN = {
     "läuft noch, seit {} min": "still running, for {} min",
     "Fassung {}": "Version {}",
     "fehlgeschlagen": "failed",
+    "Wie soll die Anlage ausgelesen werden?": "How should the controller be read?",
+    "Automatisch: REST über Port 80, sonst Modbus über Port 502 (empfohlen)": (
+        "Automatic: REST on port 80, otherwise Modbus on port 502 (recommended)"
+    ),
+    "Nur REST über Port 80 (braucht das Service-Passwort)": (
+        "REST on port 80 only (needs the service password)"
+    ),
+    "Nur Modbus TCP über Port 502 (ohne Passwort)": "Modbus TCP on port 502 only (no password)",
+    "Auswahl [1]: ": "Choice [1]: ",
+    "Service-Passwort der Anlage (Eingabe bleibt verdeckt): ": (
+        "Service password of the controller (input stays hidden): "
+    ),
 }
 
 
@@ -2597,13 +2609,13 @@ def _aktionen_erfragen() -> set[str]:
 
 
 def _modus_erfragen() -> str:
-    """Geführter Modus: REST, Modbus oder automatisch wählen."""
+    """Geführter Modus: Vorgabe ist die Automatik, REST oder Modbus nur auf Wunsch."""
     print("\n" + _t("Wie soll die Anlage ausgelesen werden?"))
-    print("  1) " + _t("REST über Port 80 (Standard, braucht das Service-Passwort)"))
-    print("  2) " + _t("Modbus TCP über Port 502 (ohne Passwort)"))
-    print("  3) " + _t("Automatisch: REST, sonst Modbus"))
+    print("  1) " + _t("Automatisch: REST über Port 80, sonst Modbus über Port 502 (empfohlen)"))
+    print("  2) " + _t("Nur REST über Port 80 (braucht das Service-Passwort)"))
+    print("  3) " + _t("Nur Modbus TCP über Port 502 (ohne Passwort)"))
     wahl = input(_t("Auswahl [1]: ")).strip() or "1"
-    return {"1": "rest", "2": "modbus", "3": "auto"}.get(wahl, "rest")
+    return {"1": "auto", "2": "rest", "3": "modbus"}.get(wahl, "auto")
 
 
 def _passwort_einmal() -> str:
@@ -2692,21 +2704,28 @@ def _zusammenfassung_ausfuehrlich(results: list[dict], out_dir: Path) -> None:
 
 
 def _gefuehrt_lauf(
-    modus: str, hosts: list[str], actions: set[str], out_dir: Path, passwords: dict[str, str]
+    modus: str,
+    hosts: list[str],
+    actions: set[str],
+    out_dir: Path,
+    passwords: dict[str, str],
+    wege: tuple[list[str], list[str]] | None = None,
 ) -> list[dict]:
     """Den gewählten Weg je Anlage ausführen; `passwords` ist vorab erfragt."""
     if modus == "modbus":
         return [_modbus_host_lauf(host, out_dir) for host in hosts]
     if modus == "auto":
-        return auto_befehl(hosts, out_dir, lambda: passwords.get("_rest", ""), actions)
+        return auto_befehl(hosts, out_dir, lambda: passwords.get("_rest", ""), actions, wege=wege)
     return [run_host(h, passwords[h], actions, out_dir, DEFAULT_WORKERS) for h in hosts]
 
 
-def _gefuehrt_passwoerter(modus: str, hosts: list[str]) -> dict[str, str]:
+def _gefuehrt_passwoerter(
+    modus: str, hosts: list[str], wege: tuple[list[str], list[str]] | None = None
+) -> dict[str, str]:
     """Passwörter vor der Ausgabeumleitung erfragen – nur, wenn REST drankommt."""
     if modus == "rest":
         return _passwoerter_erfragen(hosts)
-    if modus == "auto" and _auto_wege(hosts)[0]:
+    if modus == "auto" and (wege or _auto_wege(hosts))[0]:
         return {"_rest": _passwort_einmal()}
     return {}
 
@@ -2736,14 +2755,16 @@ def interactive(out_default: str = "probe", experte: bool = False) -> int:
                 break
     elif not _ensure_dir(out_dir):
         return 1
-    passwords = _gefuehrt_passwoerter(modus, hosts)
+    # Erreichbarkeit einmal prüfen: Passwortfrage und Lauf folgen demselben Ergebnis.
+    wege = _auto_wege(hosts) if modus == "auto" else None
+    passwords = _gefuehrt_passwoerter(modus, hosts, wege)
     _empfehlung_zeigen()
 
     (out_dir / HOSTS_FILE).write_text("\n".join(hosts) + "\n", encoding="utf-8")
     log = out_dir / "sonde.log"
     log.unlink(missing_ok=True)
     with ausgabe(log, still=not experte):
-        results = _gefuehrt_lauf(modus, hosts, actions, out_dir, passwords)
+        results = _gefuehrt_lauf(modus, hosts, actions, out_dir, passwords, wege)
     if experte:
         _zusammenfassung_ausfuehrlich(results, out_dir)
         return 0
@@ -2796,11 +2817,11 @@ class ModbusLeser:
     Funktionscode außer 3 und 4 ab, bevor etwas das Netz erreicht.
     """
 
-    def __init__(self, host: str, port: int = MODBUS_PORT, timeout: float = MODBUS_TIMEOUT) -> None:
-        """Ziel merken; „ip" oder „ip:port" sind erlaubt."""
+    def __init__(self, host: str, port: int | None = None, timeout: float = MODBUS_TIMEOUT) -> None:
+        """Ziel merken; „ip" oder „ip:port" sind erlaubt, ohne Port gilt 502."""
         name, _, p = host.partition(":")
         self.host = name
-        self.port = int(p) if p else port
+        self.port = int(p) if p else (port or MODBUS_PORT)
         self.timeout = timeout
         self.anfragen = 0
         self._sock: socket.socket | None = None
@@ -2844,9 +2865,14 @@ class ModbusLeser:
         self._tid = (self._tid + 1) % 0x10000
         pdu = struct.pack(">BHH", fc, adresse, 1)
         self._sock.sendall(struct.pack(">HHHB", self._tid, 0, len(pdu) + 1, 0) + pdu)
-        kopf = self._genau(7)
-        _tid, _proto, laenge, _unit = struct.unpack(">HHHB", kopf)
-        rumpf = self._genau(laenge - 1)
+        # Eine verspätete Antwort auf eine abgelaufene Anfrage trägt eine ältere
+        # Kennung. Sie wird verworfen, sonst landet ihr Wert beim falschen Register.
+        while True:
+            kopf = self._genau(7)
+            tid, _proto, laenge, _unit = struct.unpack(">HHHB", kopf)
+            rumpf = self._genau(laenge - 1)
+            if tid == self._tid:
+                break
         if rumpf[0] == fc | 0x80:
             return ("ausnahme", rumpf[1])
         return ("wert", struct.unpack(">H", rumpf[2:4])[0])
@@ -3015,15 +3041,19 @@ def auto_befehl(
     actions: set[str] | None = None,
     workers: int = DEFAULT_WORKERS,
     username: str = USERNAME,
+    wege: tuple[list[str], list[str]] | None = None,
 ) -> list[dict]:
-    """Je Anlage selbst den Weg wählen: REST, wo erreichbar, sonst Modbus über 502."""
+    """Je Anlage selbst den Weg wählen: REST, wo erreichbar, sonst Modbus über 502.
+
+    Ein Port in „ip:port" gilt dem REST-Weg; der Modbus-Rückfall geht immer auf 502.
+    """
     actions = {name for name, _ in ACTIONS.values()} if actions is None else actions
-    rest, modbus = _auto_wege(hosts)
+    rest, modbus = wege if wege is not None else _auto_wege(hosts)
     for host in modbus:
         print(f"  {host}: REST nicht erreichbar, nehme Modbus über {MODBUS_PORT}")
     for host in rest:
         print(f"  {host}: REST erreichbar → regulärer Abzug")
-    ergebnisse = [_modbus_host_lauf(host, out_dir) for host in modbus]
+    ergebnisse = [_modbus_host_lauf(host.partition(":")[0], out_dir) for host in modbus]
     if rest:
         # Das Passwort erst holen, wenn wirklich eine Anlage über REST gelesen wird.
         passwort = passwort_holen()

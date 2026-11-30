@@ -12,6 +12,7 @@ from pathlib import Path
 import socket
 import struct
 import threading
+import time
 
 import pytest
 
@@ -59,10 +60,16 @@ def _recv_genau(conn: socket.socket, anzahl: int) -> bytes | None:
 class FakeModbusServer:
     """Minimaler Modbus-TCP-Server: beantwortet FC3/FC4 je ein Register."""
 
-    def __init__(self, tabelle: dict[int, tuple[str, int]], kurz: bool = False) -> None:
+    def __init__(
+        self,
+        tabelle: dict[int, tuple[str, int]],
+        kurz: bool = False,
+        spaet: dict[int, float] | None = None,
+    ) -> None:
         """Server an einem freien Port binden, aber noch nicht bedienen."""
         self.tabelle = tabelle
         self.kurz = kurz
+        self.spaet = spaet or {}
         self.geschrieben: list[tuple[int, int]] = []
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -103,6 +110,9 @@ class FakeModbusServer:
             rumpf = _recv_genau(conn, laenge - 1)
             if rumpf is None:
                 return
+            adresse = struct.unpack(">H", rumpf[1:3])[0] if len(rumpf) >= 3 else -1
+            if adresse in self.spaet:
+                time.sleep(self.spaet[adresse])
             conn.sendall(self._antwort(tid, unit, rumpf))
 
     def _antwort(self, tid: int, unit: int, rumpf: bytes) -> bytes:
@@ -203,6 +213,20 @@ def test_leser_vermerkt_zu_kurze_antwort_als_fehler(probe_modul):
     assert "wert" not in eintrag
 
 
+def test_leser_verwirft_verspaetete_antwort_einer_abgelaufenen_anfrage(probe_modul):
+    # Offset 0 antwortet erst nach Ablauf der Wartezeit; die Antwort kommt dann
+    # vor der auf Offset 250 an und darf ihr nicht zugeordnet werden.
+    with (
+        FakeModbusServer(TABELLE, spaet={BASIS + 0: 0.5}) as server,
+        probe_modul.ModbusLeser(f"127.0.0.1:{server.port}", timeout=0.2) as leser,
+    ):
+        erste = leser.lese(BASIS + 0, fc=3)
+        leser._sock.settimeout(2.0)
+        zweite = leser.lese(BASIS + 250, fc=3)
+    assert "fehler" in erste, "die abgelaufene Anfrage gilt als Fehler"
+    assert zweite.get("wert") == 521, "die nächste Anfrage bekommt ihren eigenen Wert"
+
+
 def test_befehl_schreibt_den_abzug(probe_modul, tmp_path):
     with FakeModbusServer(TABELLE) as server:
         code = probe_modul.modbus_befehl([f"127.0.0.1:{server.port}"], tmp_path)
@@ -225,13 +249,32 @@ def test_auto_nimmt_modbus_wenn_rest_fehlt(probe_modul, tmp_path, monkeypatch):
     monkeypatch.setattr(probe_modul, "reachable", lambda host, **_: False)
     gerufen = []
     with FakeModbusServer(TABELLE) as server:
+        # Der Port in „ip:port" gilt dem REST-Weg; Modbus geht auf den Modbus-Port.
+        monkeypatch.setattr(probe_modul, "MODBUS_PORT", server.port)
         ergebnisse = probe_modul.auto_befehl(
-            [f"127.0.0.1:{server.port}"], tmp_path, lambda: gerufen.append("pw") or "pw"
+            ["127.0.0.1:8080"], tmp_path, lambda: gerufen.append("pw") or "pw"
         )
     assert gerufen == [], "ohne REST-Anlage wird kein Passwort erfragt"
     assert len(ergebnisse) == 1
     assert ergebnisse[0]["ok"] and ergebnisse[0]["weg"] == "modbus"
     assert list(tmp_path.glob("*_modbus.json"))
+
+
+def test_auto_folgt_vorab_bestimmten_wegen(probe_modul, tmp_path, monkeypatch):
+    def nicht_erneut(host, **_):
+        raise AssertionError("die Erreichbarkeit wird nicht ein zweites Mal geprüft")
+
+    monkeypatch.setattr(probe_modul, "reachable", nicht_erneut)
+    monkeypatch.setattr(probe_modul, "run_host", lambda host, *_a, **_k: {"host": host, "ok": True})
+    ergebnisse = probe_modul.auto_befehl(
+        ["192.0.2.10"], tmp_path, lambda: "pw", wege=(["192.0.2.10"], [])
+    )
+    assert ergebnisse == [{"host": "192.0.2.10", "ok": True}]
+
+
+def test_gefuehrter_modus_waehlt_ohne_eingabe_die_automatik(probe_modul, monkeypatch):
+    monkeypatch.setattr("builtins.input", lambda *_: "")
+    assert probe_modul._modus_erfragen() == "auto"
 
 
 def test_auto_nimmt_rest_wenn_erreichbar(probe_modul, tmp_path, monkeypatch):
