@@ -11,9 +11,8 @@ Ohne Argumente startet der geführte Modus (Auswahlmenü). Alternativ direkt:
     python tools/heatnexus_probe.py oid 192.0.2.10 /1/15/0/3/50/0
     python tools/heatnexus_probe.py all 192.0.2.10 -o probe
     python tools/heatnexus_probe.py modbus 192.0.2.10 -o probe
-
-Der Modbus-Modus liest rein über Port 502 (ohne Passwort), für Anlagen, deren
-Bediengerät nur über Modbus TCP erreichbar ist.
+    python tools/heatnexus_probe.py auto 192.0.2.10 -o probe
+    (modbus/auto über Port 502, ohne Passwort; auto nimmt REST, wo erreichbar)
 
 Passwörter werden nie gespeichert. Sie kommen aus einer verdeckten Eingabe,
 aus der Umgebungsvariablen HEATNEXUS_PW oder aus `--password`; Letzteres steht
@@ -2597,6 +2596,23 @@ def _aktionen_erfragen() -> set[str]:
     return {ACTIONS[c][0] for c in (x.strip() for x in choice.split(",")) if c in ACTIONS}
 
 
+def _modus_erfragen() -> str:
+    """Geführter Modus: REST, Modbus oder automatisch wählen."""
+    print("\n" + _t("Wie soll die Anlage ausgelesen werden?"))
+    print("  1) " + _t("REST über Port 80 (Standard, braucht das Service-Passwort)"))
+    print("  2) " + _t("Modbus TCP über Port 502 (ohne Passwort)"))
+    print("  3) " + _t("Automatisch: REST, sonst Modbus"))
+    wahl = input(_t("Auswahl [1]: ")).strip() or "1"
+    return {"1": "rest", "2": "modbus", "3": "auto"}.get(wahl, "rest")
+
+
+def _passwort_einmal() -> str:
+    """Ein Service-Passwort für alle REST-Anlagen, verdeckt eingegeben."""
+    return os.environ.get("HEATNEXUS_PW") or getpass.getpass(
+        "\n  " + _t("Service-Passwort der Anlage (Eingabe bleibt verdeckt): ")
+    )
+
+
 def _empfehlung_zeigen() -> None:
     sage()
     sage(f"  {_t('Empfehlung: HeatNexus in Home Assistant für die Dauer des Laufs deaktivieren.')}")
@@ -2675,6 +2691,26 @@ def _zusammenfassung_ausfuehrlich(results: list[dict], out_dir: Path) -> None:
     print(f"\nDateien liegen in: {out_dir.resolve()}")
 
 
+def _gefuehrt_lauf(
+    modus: str, hosts: list[str], actions: set[str], out_dir: Path, passwords: dict[str, str]
+) -> list[dict]:
+    """Den gewählten Weg je Anlage ausführen; `passwords` ist vorab erfragt."""
+    if modus == "modbus":
+        return [_modbus_host_lauf(host, out_dir) for host in hosts]
+    if modus == "auto":
+        return auto_befehl(hosts, out_dir, lambda: passwords.get("_rest", ""), actions)
+    return [run_host(h, passwords[h], actions, out_dir, DEFAULT_WORKERS) for h in hosts]
+
+
+def _gefuehrt_passwoerter(modus: str, hosts: list[str]) -> dict[str, str]:
+    """Passwörter vor der Ausgabeumleitung erfragen – nur, wenn REST drankommt."""
+    if modus == "rest":
+        return _passwoerter_erfragen(hosts)
+    if modus == "auto" and _auto_wege(hosts)[0]:
+        return {"_rest": _passwort_einmal()}
+    return {}
+
+
 def interactive(out_default: str = "probe", experte: bool = False) -> int:
     """Geführter Modus; im Expertenmodus mit Auswahl der Aktionen und des Zielordners."""
     # `probe.cmd` zeigt einen eigenen Kopf und setzt dafür diese Variable.
@@ -2686,26 +2722,28 @@ def interactive(out_default: str = "probe", experte: bool = False) -> int:
 
     out_dir = zielordner(out_default)
     hosts = _anlagen_erfragen(out_dir)
-    passwords = _passwoerter_erfragen(hosts)
+    modus = _modus_erfragen()
     actions = {name for name, _ in ACTIONS.values()}
-    if experte:
+    if experte and modus != "modbus":
         actions = _aktionen_erfragen()
         if not actions:
             print(_t("Keine gültige Auswahl."))
             return 1
+    if experte:
         while True:
             out_dir = Path(input(f"Zielordner [{out_default}]: ").strip() or out_default)
             if _ensure_dir(out_dir):
                 break
     elif not _ensure_dir(out_dir):
         return 1
+    passwords = _gefuehrt_passwoerter(modus, hosts)
     _empfehlung_zeigen()
 
     (out_dir / HOSTS_FILE).write_text("\n".join(hosts) + "\n", encoding="utf-8")
     log = out_dir / "sonde.log"
     log.unlink(missing_ok=True)
     with ausgabe(log, still=not experte):
-        results = [run_host(h, passwords[h], actions, out_dir, DEFAULT_WORKERS) for h in hosts]
+        results = _gefuehrt_lauf(modus, hosts, actions, out_dir, passwords)
     if experte:
         _zusammenfassung_ausfuehrlich(results, out_dir)
         return 0
@@ -2764,6 +2802,7 @@ class ModbusLeser:
         self.host = name
         self.port = int(p) if p else port
         self.timeout = timeout
+        self.anfragen = 0
         self._sock: socket.socket | None = None
         self._tid = 0
 
@@ -2784,6 +2823,7 @@ class ModbusLeser:
         """Ein Register lesen (FC3/FC4). Wert, Ausnahme oder Fehler je Register."""
         if fc not in MODBUS_FC_LESEN:
             raise ValueError(f"nur Lesefunktionen erlaubt, nicht FC{fc}")
+        self.anfragen += 1
         eintrag: dict = {"adresse": adresse, "fc": fc}
         try:
             art, inhalt = self._frage(fc, adresse)
@@ -2914,29 +2954,81 @@ def _modbus_uebersicht(befund: dict, out_dir: Path, stem: str) -> Path:
     return pfad
 
 
+def _modbus_belegt_zahl(befund: dict) -> int:
+    """Anzahl der belegten Register über alle Module."""
+    return sum(1 for m in befund["module"] for r in m["register"] if _modbus_belegt(r))
+
+
+def _modbus_host_lauf(host: str, out_dir: Path) -> dict:
+    """Eine Anlage über Modbus abtasten, Dateien ablegen; Ergebnis wie `run_host`."""
+    ziel = host if ":" in host else f"{host}:{MODBUS_PORT}"
+    print(f"\n  Anlage {host} über Modbus TCP ({ziel})")
+    started = time.monotonic()
+    try:
+        with ModbusLeser(host) as leser:
+            befund = modbus_abtasten(leser)
+            anfragen = leser.anfragen
+    except OSError as fehler:
+        print(f"    ✗ keine Verbindung: {fehler}")
+        return {"host": host, "ok": False, "weg": "modbus"}
+    stem = safe_name(host)
+    pfad = out_dir / f"{stem}_modbus.json"
+    pfad.write_text(json.dumps(befund, indent=2, ensure_ascii=False), encoding="utf-8")
+    uebersicht = _modbus_uebersicht(befund, out_dir, stem)
+    belegt = _modbus_belegt_zahl(befund)
+    print(f"    {len(befund['basen_belegt'])} belegte Basen, {belegt} belegte Register")
+    for p in (pfad, uebersicht):
+        print(f"      -> {p}")
+    return {
+        "host": host,
+        "ok": True,
+        "weg": "modbus",
+        "datapoints": belegt,
+        "requests": anfragen,
+        "seconds": time.monotonic() - started,
+        "files": [str(pfad), str(uebersicht)],
+        # Der Dateiname nennt die Adresse nicht im Inhalt, das Protokoll schon.
+        "ersatz": [(host.encode(), b"<ip>")],
+    }
+
+
 def modbus_befehl(hosts: list[str], out_dir: Path) -> int:
     """Unterbefehl `modbus`: jede Anlage über Modbus TCP (Port 502) rein lesend abtasten."""
     if not _ensure_dir(out_dir):
         return 1
-    erfolg = True
+    ergebnisse = [_modbus_host_lauf(host, out_dir) for host in hosts]
+    return 0 if all(r["ok"] for r in ergebnisse) else 1
+
+
+def _auto_wege(hosts: list[str]) -> tuple[list[str], list[str]]:
+    """Je Anlage den Weg wählen: REST, wenn Port 80 antwortet, sonst Modbus."""
+    rest, modbus = [], []
     for host in hosts:
-        ziel = host if ":" in host else f"{host}:{MODBUS_PORT}"
-        print(f"\n  Anlage {host} über Modbus TCP ({ziel})")
-        try:
-            with ModbusLeser(host) as leser:
-                befund = modbus_abtasten(leser)
-        except OSError as fehler:
-            print(f"    ✗ keine Verbindung: {fehler}")
-            erfolg = False
-            continue
-        stem = safe_name(host)
-        pfad = out_dir / f"{stem}_modbus.json"
-        pfad.write_text(json.dumps(befund, indent=2, ensure_ascii=False), encoding="utf-8")
-        uebersicht = _modbus_uebersicht(befund, out_dir, stem)
-        print(f"    {len(befund['basen_belegt'])} belegte Basen")
-        print(f"      -> {pfad}")
-        print(f"      -> {uebersicht}")
-    return 0 if erfolg else 1
+        (rest if reachable(host) else modbus).append(host)
+    return rest, modbus
+
+
+def auto_befehl(
+    hosts: list[str],
+    out_dir: Path,
+    passwort_holen,
+    actions: set[str] | None = None,
+    workers: int = DEFAULT_WORKERS,
+    username: str = USERNAME,
+) -> list[dict]:
+    """Je Anlage selbst den Weg wählen: REST, wo erreichbar, sonst Modbus über 502."""
+    actions = {name for name, _ in ACTIONS.values()} if actions is None else actions
+    rest, modbus = _auto_wege(hosts)
+    for host in modbus:
+        print(f"  {host}: REST nicht erreichbar, nehme Modbus über {MODBUS_PORT}")
+    for host in rest:
+        print(f"  {host}: REST erreichbar → regulärer Abzug")
+    ergebnisse = [_modbus_host_lauf(host, out_dir) for host in modbus]
+    if rest:
+        # Das Passwort erst holen, wenn wirklich eine Anlage über REST gelesen wird.
+        passwort = passwort_holen()
+        ergebnisse += [run_host(h, passwort, actions, out_dir, workers, username) for h in rest]
+    return ergebnisse
 
 
 def _password_for(args) -> str:
@@ -2973,6 +3065,7 @@ def main() -> int:
             "stapel",
             "einzeln",
             "modbus",
+            "auto",
             "schwaerzen",
         ],
         help="Aktion (Standard: geführter Modus)",
@@ -3031,6 +3124,15 @@ def main() -> int:
     if args.command == "modbus":
         # Modbus kennt keine Anmeldung; vor der Passwortabfrage abzweigen.
         return modbus_befehl(hosts, zielordner(args.out))
+
+    if args.command == "auto":
+        ziel = zielordner(args.out)
+        if not _ensure_dir(ziel):
+            return 1
+        ergebnisse = auto_befehl(
+            hosts, ziel, lambda: _password_for(args), workers=args.workers, username=args.user
+        )
+        return 0 if ergebnisse and all(r["ok"] for r in ergebnisse) else 1
 
     password = _password_for(args)
 

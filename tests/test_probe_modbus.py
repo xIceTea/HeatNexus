@@ -212,3 +212,47 @@ def test_befehl_schreibt_den_abzug(probe_modul, tmp_path):
     befund = json.loads(dateien[0].read_text(encoding="utf-8"))
     assert befund["basen_belegt"] == [BASIS]
     assert list(tmp_path.glob("*_modbus-uebersicht.md")), "dazu eine knappe Übersicht"
+
+
+def test_auto_wege_trennt_nach_erreichbarkeit(probe_modul, monkeypatch):
+    monkeypatch.setattr(probe_modul, "reachable", lambda host, **_: host == "192.0.2.10")
+    rest, modbus = probe_modul._auto_wege(["192.0.2.10", "192.0.2.20"])
+    assert rest == ["192.0.2.10"]
+    assert modbus == ["192.0.2.20"]
+
+
+def test_auto_nimmt_modbus_wenn_rest_fehlt(probe_modul, tmp_path, monkeypatch):
+    monkeypatch.setattr(probe_modul, "reachable", lambda host, **_: False)
+    gerufen = []
+    with FakeModbusServer(TABELLE) as server:
+        ergebnisse = probe_modul.auto_befehl(
+            [f"127.0.0.1:{server.port}"], tmp_path, lambda: gerufen.append("pw") or "pw"
+        )
+    assert gerufen == [], "ohne REST-Anlage wird kein Passwort erfragt"
+    assert len(ergebnisse) == 1
+    assert ergebnisse[0]["ok"] and ergebnisse[0]["weg"] == "modbus"
+    assert list(tmp_path.glob("*_modbus.json"))
+
+
+def test_auto_nimmt_rest_wenn_erreichbar(probe_modul, tmp_path, monkeypatch):
+    monkeypatch.setattr(probe_modul, "reachable", lambda host, **_: True)
+    gerufen = {}
+
+    def stub_run_host(host, passwort, actions, out_dir, workers, username=probe_modul.USERNAME):
+        gerufen["host"] = host
+        gerufen["passwort"] = passwort
+        return {
+            "host": host,
+            "ok": True,
+            "datapoints": 0,
+            "seconds": 0.0,
+            "files": [],
+            "ersatz": [],
+        }
+
+    monkeypatch.setattr(probe_modul, "run_host", stub_run_host)
+    ergebnisse = probe_modul.auto_befehl(["192.0.2.10"], tmp_path, lambda: "geheim")
+    assert gerufen["host"] == "192.0.2.10"
+    assert gerufen["passwort"] == "geheim", "das Passwort wird nur für den REST-Weg geholt"
+    assert ergebnisse[0]["ok"]
+    assert not list(tmp_path.glob("*_modbus.json")), "eine erreichbare Anlage geht über REST"
