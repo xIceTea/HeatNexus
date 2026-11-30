@@ -55,6 +55,26 @@ def test_clean_host(formulare, eingabe, adresse, fehler):
     assert formulare.clean_host(eingabe) == (adresse, fehler)
 
 
+@pytest.mark.parametrize("ausnahme", ["abgewiesen", "zeitueberschreitung"])
+async def test_ein_falscher_port_meldet_keine_verbindung(formulare, monkeypatch, ausnahme):
+    """Nimmt unter Adresse und Port niemand an, meldet das Formular keine Verbindung."""
+    import aiohttp
+
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    fehler = {
+        "abgewiesen": aiohttp.ClientConnectionError("Verbindung abgewiesen"),
+        "zeitueberschreitung": TimeoutError(),
+    }[ausnahme]
+
+    async def probe(self):
+        raise fehler
+
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "probe", probe)
+    with pytest.raises(CannotConnect):
+        await formulare.validate_connection("192.0.2.10:8080", "geheim")
+
+
 def test_info_und_betreiberebene_sind_pflicht(formulare):
     from custom_components.heatnexus.const import (
         CONF_LEVELS,

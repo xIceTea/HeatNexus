@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
+import aiohttp
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -113,6 +114,9 @@ async def validate_connection(host: str, password: str, username: str = DEFAULT_
     client = WindhagerHttpClient(host=host, password=password, username=username)
     try:
         data, status = await client.probe()
+    except (aiohttp.ClientError, TimeoutError) as fehler:
+        # Abgewiesen oder ohne Antwort, etwa bei falschem Port: keine Verbindung, kein Programmfehler.
+        raise CannotConnect from fehler
     finally:
         await client.close()
 

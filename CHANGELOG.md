@@ -21,6 +21,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Die Einrichtung meldet eine nicht erreichbare Adresse als fehlgeschlagene Verbindung.
 - Das Einschalten eines Heizkreises behält eine heizende Betriebswahl.
 - Werte bleiben sichtbar, wenn eine Einstellung unlesbar ist oder einen unbekannten Wert meldet.
 - Ein unvollständiger Abgleich nach einem Update wird beim nächsten Start wiederholt.
