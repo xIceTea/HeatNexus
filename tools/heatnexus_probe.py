@@ -10,6 +10,9 @@ Ohne Argumente startet der geführte Modus (Auswahlmenü). Alternativ direkt:
     python tools/heatnexus_probe.py menus 192.0.2.10 192.0.2.11
     python tools/heatnexus_probe.py oid 192.0.2.10 /1/15/0/3/50/0
     python tools/heatnexus_probe.py all 192.0.2.10 -o probe
+    python tools/heatnexus_probe.py modbus 192.0.2.10 -o probe
+    python tools/heatnexus_probe.py auto 192.0.2.10 -o probe
+    (modbus/auto über Port 502, ohne Passwort; auto nimmt REST, wo erreichbar)
 
 Passwörter werden nie gespeichert. Sie kommen aus einer verdeckten Eingabe,
 aus der Umgebungsvariablen HEATNEXUS_PW oder aus `--password`; Letzteres steht
@@ -33,6 +36,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -2592,6 +2596,23 @@ def _aktionen_erfragen() -> set[str]:
     return {ACTIONS[c][0] for c in (x.strip() for x in choice.split(",")) if c in ACTIONS}
 
 
+def _modus_erfragen() -> str:
+    """Geführter Modus: REST, Modbus oder automatisch wählen."""
+    print("\n" + _t("Wie soll die Anlage ausgelesen werden?"))
+    print("  1) " + _t("REST über Port 80 (Standard, braucht das Service-Passwort)"))
+    print("  2) " + _t("Modbus TCP über Port 502 (ohne Passwort)"))
+    print("  3) " + _t("Automatisch: REST, sonst Modbus"))
+    wahl = input(_t("Auswahl [1]: ")).strip() or "1"
+    return {"1": "rest", "2": "modbus", "3": "auto"}.get(wahl, "rest")
+
+
+def _passwort_einmal() -> str:
+    """Ein Service-Passwort für alle REST-Anlagen, verdeckt eingegeben."""
+    return os.environ.get("HEATNEXUS_PW") or getpass.getpass(
+        "\n  " + _t("Service-Passwort der Anlage (Eingabe bleibt verdeckt): ")
+    )
+
+
 def _empfehlung_zeigen() -> None:
     sage()
     sage(f"  {_t('Empfehlung: HeatNexus in Home Assistant für die Dauer des Laufs deaktivieren.')}")
@@ -2670,6 +2691,26 @@ def _zusammenfassung_ausfuehrlich(results: list[dict], out_dir: Path) -> None:
     print(f"\nDateien liegen in: {out_dir.resolve()}")
 
 
+def _gefuehrt_lauf(
+    modus: str, hosts: list[str], actions: set[str], out_dir: Path, passwords: dict[str, str]
+) -> list[dict]:
+    """Den gewählten Weg je Anlage ausführen; `passwords` ist vorab erfragt."""
+    if modus == "modbus":
+        return [_modbus_host_lauf(host, out_dir) for host in hosts]
+    if modus == "auto":
+        return auto_befehl(hosts, out_dir, lambda: passwords.get("_rest", ""), actions)
+    return [run_host(h, passwords[h], actions, out_dir, DEFAULT_WORKERS) for h in hosts]
+
+
+def _gefuehrt_passwoerter(modus: str, hosts: list[str]) -> dict[str, str]:
+    """Passwörter vor der Ausgabeumleitung erfragen – nur, wenn REST drankommt."""
+    if modus == "rest":
+        return _passwoerter_erfragen(hosts)
+    if modus == "auto" and _auto_wege(hosts)[0]:
+        return {"_rest": _passwort_einmal()}
+    return {}
+
+
 def interactive(out_default: str = "probe", experte: bool = False) -> int:
     """Geführter Modus; im Expertenmodus mit Auswahl der Aktionen und des Zielordners."""
     # `probe.cmd` zeigt einen eigenen Kopf und setzt dafür diese Variable.
@@ -2681,26 +2722,28 @@ def interactive(out_default: str = "probe", experte: bool = False) -> int:
 
     out_dir = zielordner(out_default)
     hosts = _anlagen_erfragen(out_dir)
-    passwords = _passwoerter_erfragen(hosts)
+    modus = _modus_erfragen()
     actions = {name for name, _ in ACTIONS.values()}
-    if experte:
+    if experte and modus != "modbus":
         actions = _aktionen_erfragen()
         if not actions:
             print(_t("Keine gültige Auswahl."))
             return 1
+    if experte:
         while True:
             out_dir = Path(input(f"Zielordner [{out_default}]: ").strip() or out_default)
             if _ensure_dir(out_dir):
                 break
     elif not _ensure_dir(out_dir):
         return 1
+    passwords = _gefuehrt_passwoerter(modus, hosts)
     _empfehlung_zeigen()
 
     (out_dir / HOSTS_FILE).write_text("\n".join(hosts) + "\n", encoding="utf-8")
     log = out_dir / "sonde.log"
     log.unlink(missing_ok=True)
     with ausgabe(log, still=not experte):
-        results = [run_host(h, passwords[h], actions, out_dir, DEFAULT_WORKERS) for h in hosts]
+        results = _gefuehrt_lauf(modus, hosts, actions, out_dir, passwords)
     if experte:
         _zusammenfassung_ausfuehrlich(results, out_dir)
         return 0
@@ -2722,6 +2765,270 @@ def _ensure_dir(path: Path) -> bool:
     except OSError as err:
         print(f"    Zielordner nicht nutzbar ({err.strerror or err}). Bitte anderen Pfad angeben.")
         return False
+
+
+# ------------------------------------------------------------------- Modbus
+# Zweiter Leseweg für Anlagen, deren Bediengerät nur über Modbus TCP (Port 502)
+# erreichbar ist. Nur lesen (FC3/FC4); Schreiben und Register-Mapping bleiben aus.
+MODBUS_PORT = 502
+MODBUS_TIMEOUT = 5.0
+MODBUS_BASIS_SCHRITT = 1000
+MODBUS_BASIS_MAX = 63  # Basen 0, 1000, … 63000
+MODBUS_OFFSET_MAX = 251  # je Basis die Offsets 0–251 abtasten
+MODBUS_VERSION_OFFSET = 250  # Softwareversion, bei allen Klassen an fctId 0 belegt
+MODBUS_FC_LESEN = (3, 4)  # Read Holding / Read Input Registers, gleiche Logik
+# Signaturoffset je Geräteklasse: nur diese Klasse führt ihn (aus der
+# Registertabelle der Firmware ausgezählt). Eine Antwort ≠ 02 belegt die Klasse.
+MODBUS_SIGNATUREN = {126: "2016", 50: "2102", 120: "1415", 141: "2009", 163: "2014"}
+MODBUS_AUSNAHMETEXT = {
+    1: "unzulässige Funktion",
+    2: "unzulässige Adresse",
+    3: "unzulässiger Wert",
+    4: "Gerät antwortet nicht",
+}
+
+
+class ModbusLeser:
+    """Minimaler Modbus-TCP-Leser aus der Standardbibliothek. Nur FC3/FC4.
+
+    Liest je Anfrage genau ein Register und gibt Wert, Modbus-Ausnahme oder
+    Transportfehler als `dict` zurück. Kein Schreiben: `lese` weist jeden
+    Funktionscode außer 3 und 4 ab, bevor etwas das Netz erreicht.
+    """
+
+    def __init__(self, host: str, port: int = MODBUS_PORT, timeout: float = MODBUS_TIMEOUT) -> None:
+        """Ziel merken; „ip" oder „ip:port" sind erlaubt."""
+        name, _, p = host.partition(":")
+        self.host = name
+        self.port = int(p) if p else port
+        self.timeout = timeout
+        self.anfragen = 0
+        self._sock: socket.socket | None = None
+        self._tid = 0
+
+    def __enter__(self) -> ModbusLeser:
+        """Verbindung zum Modbus-Server öffnen."""
+        self._sock = socket.create_connection((self.host, self.port), timeout=self.timeout)
+        self._sock.settimeout(self.timeout)
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        """Verbindung schließen."""
+        if self._sock is not None:
+            with contextlib.suppress(OSError):
+                self._sock.close()
+        self._sock = None
+
+    def lese(self, adresse: int, fc: int = 3) -> dict:
+        """Ein Register lesen (FC3/FC4). Wert, Ausnahme oder Fehler je Register."""
+        if fc not in MODBUS_FC_LESEN:
+            raise ValueError(f"nur Lesefunktionen erlaubt, nicht FC{fc}")
+        self.anfragen += 1
+        eintrag: dict = {"adresse": adresse, "fc": fc}
+        try:
+            art, inhalt = self._frage(fc, adresse)
+        except (OSError, struct.error, IndexError) as fehler:
+            eintrag["fehler"] = f"{type(fehler).__name__}: {fehler}"
+            return eintrag
+        if art == "ausnahme":
+            eintrag["ausnahme"] = inhalt
+            return eintrag
+        eintrag["roh"] = inhalt
+        eintrag["wert"] = inhalt - 0x10000 if inhalt >= 0x8000 else inhalt
+        return eintrag
+
+    def _frage(self, fc: int, adresse: int) -> tuple[str, int]:
+        """Einen Rahmen senden und die Antwort zerlegen: Registerwort oder Ausnahmecode."""
+        if self._sock is None:
+            raise OSError("keine Verbindung")
+        self._tid = (self._tid + 1) % 0x10000
+        pdu = struct.pack(">BHH", fc, adresse, 1)
+        self._sock.sendall(struct.pack(">HHHB", self._tid, 0, len(pdu) + 1, 0) + pdu)
+        kopf = self._genau(7)
+        _tid, _proto, laenge, _unit = struct.unpack(">HHHB", kopf)
+        rumpf = self._genau(laenge - 1)
+        if rumpf[0] == fc | 0x80:
+            return ("ausnahme", rumpf[1])
+        return ("wert", struct.unpack(">H", rumpf[2:4])[0])
+
+    def _genau(self, anzahl: int) -> bytes:
+        """Genau so viele Bytes lesen, wie der Rahmen angibt."""
+        teile = b""
+        while len(teile) < anzahl:
+            stueck = self._sock.recv(anzahl - len(teile))  # type: ignore[union-attr]
+            if not stueck:
+                raise OSError("Verbindung vom Modbus-Server geschlossen")
+            teile += stueck
+        return teile
+
+
+def _modbus_belegt(eintrag: dict) -> bool:
+    """Ob an der Adresse ein Modul mit Registertabelle sitzt: Antwort ≠ 02, kein Fehler."""
+    return "fehler" not in eintrag and eintrag.get("ausnahme") != 2
+
+
+def _modbus_lage(eintrag: dict) -> str:
+    """Knappe Beschreibung einer Registerantwort für die Übersicht."""
+    if "fehler" in eintrag:
+        return eintrag["fehler"]
+    if "ausnahme" in eintrag:
+        code = eintrag["ausnahme"]
+        return f"Ausnahme {code:02d} ({MODBUS_AUSNAHMETEXT.get(code, '?')})"
+    return f"Wert {eintrag['wert']}"
+
+
+def _modbus_basen() -> list[int]:
+    """Alle abzutastenden Basen: 0, 1000, … bis MODBUS_BASIS_MAX · 1000."""
+    return list(range(0, (MODBUS_BASIS_MAX + 1) * MODBUS_BASIS_SCHRITT, MODBUS_BASIS_SCHRITT))
+
+
+def modbus_basen_suchen(leser: ModbusLeser, basen, melden=print) -> list[int]:
+    """Belegte Basen finden: je Basis den Versionsoffset lesen, Antwort ≠ 02 zählt."""
+    gefunden = []
+    for basis in basen:
+        eintrag = leser.lese(basis + MODBUS_VERSION_OFFSET, fc=3)
+        if "fehler" in eintrag:
+            melden(f"    Basis {basis}: {eintrag['fehler']}")
+            continue
+        if _modbus_belegt(eintrag):
+            gefunden.append(basis)
+            melden(f"    Basis {basis}: belegt ({_modbus_lage(eintrag)})")
+    return gefunden
+
+
+def modbus_klasse_bestimmen(leser: ModbusLeser, basis: int, melden=print) -> str | None:
+    """Geräteklasse über die Signaturoffsets bestimmen; erste Antwort ≠ 02 entscheidet."""
+    for offset, klasse in MODBUS_SIGNATUREN.items():
+        if _modbus_belegt(leser.lese(basis + offset, fc=3)):
+            melden(f"    Basis {basis}: Klasse {klasse} (Signaturoffset {offset})")
+            return klasse
+    return None
+
+
+def modbus_basis_lesen(leser: ModbusLeser, basis: int, offsets, melden=print) -> list[dict]:
+    """Je Offset ein Register einzeln lesen und Basis und Offset festhalten.
+
+    Einzeln, nicht im Block: Ein Register mit Wert „-" (fehlender Fühler) lässt
+    sonst die ganze Blockanfrage mit Ausnahme 03 scheitern.
+    """
+    register = [
+        {"basis": basis, "offset": offset, **leser.lese(basis + offset, fc=3)} for offset in offsets
+    ]
+    belegt = sum(1 for r in register if _modbus_belegt(r))
+    melden(f"    Basis {basis}: {belegt} belegte Register von {len(register)}")
+    return register
+
+
+def modbus_abtasten(leser: ModbusLeser, basen=None, offsets=None, melden=print) -> dict:
+    """Alle Basen abtasten und je belegter Basis Klasse und Register festhalten."""
+    basen = _modbus_basen() if basen is None else list(basen)
+    offsets = list(range(MODBUS_OFFSET_MAX + 1)) if offsets is None else list(offsets)
+    melden(f"    {len(basen)} Basen werden auf Offset {MODBUS_VERSION_OFFSET} abgetastet …")
+    gefunden = modbus_basen_suchen(leser, basen, melden)
+    if not gefunden:
+        melden("    Keine belegte Basis gefunden.")
+    module = []
+    for basis in gefunden:
+        klasse = modbus_klasse_bestimmen(leser, basis, melden)
+        register = modbus_basis_lesen(leser, basis, offsets, melden)
+        module.append({"basis": basis, "klasse": klasse, "register": register})
+    return {
+        "verfahren": "nur lesen (FC3), ein Register je Anfrage",
+        "basen_abgetastet": basen,
+        "basen_belegt": gefunden,
+        "module": module,
+    }
+
+
+def _modbus_uebersicht(befund: dict, out_dir: Path, stem: str) -> Path:
+    """Knappe Übersicht je Modul als Textdatei ablegen."""
+    zeilen = ["# Modbus-Abtastung", "", f"Basen belegt: {befund['basen_belegt'] or 'keine'}", ""]
+    for modul in befund["module"]:
+        belegt = [r for r in modul["register"] if _modbus_belegt(r)]
+        zeilen.append(f"## Basis {modul['basis']} — Klasse {modul['klasse'] or 'unbekannt'}")
+        zeilen.append(f"{len(belegt)} belegte Register von {len(modul['register'])}")
+        zeilen += [f"  Offset {r['offset']:>3}: {_modbus_lage(r)}" for r in belegt]
+        zeilen.append("")
+    pfad = out_dir / f"{stem}_modbus-uebersicht.md"
+    pfad.write_text("\n".join(zeilen) + "\n", encoding="utf-8")
+    return pfad
+
+
+def _modbus_belegt_zahl(befund: dict) -> int:
+    """Anzahl der belegten Register über alle Module."""
+    return sum(1 for m in befund["module"] for r in m["register"] if _modbus_belegt(r))
+
+
+def _modbus_host_lauf(host: str, out_dir: Path) -> dict:
+    """Eine Anlage über Modbus abtasten, Dateien ablegen; Ergebnis wie `run_host`."""
+    ziel = host if ":" in host else f"{host}:{MODBUS_PORT}"
+    print(f"\n  Anlage {host} über Modbus TCP ({ziel})")
+    started = time.monotonic()
+    try:
+        with ModbusLeser(host) as leser:
+            befund = modbus_abtasten(leser)
+            anfragen = leser.anfragen
+    except OSError as fehler:
+        print(f"    ✗ keine Verbindung: {fehler}")
+        return {"host": host, "ok": False, "weg": "modbus"}
+    stem = safe_name(host)
+    pfad = out_dir / f"{stem}_modbus.json"
+    pfad.write_text(json.dumps(befund, indent=2, ensure_ascii=False), encoding="utf-8")
+    uebersicht = _modbus_uebersicht(befund, out_dir, stem)
+    belegt = _modbus_belegt_zahl(befund)
+    print(f"    {len(befund['basen_belegt'])} belegte Basen, {belegt} belegte Register")
+    for p in (pfad, uebersicht):
+        print(f"      -> {p}")
+    return {
+        "host": host,
+        "ok": True,
+        "weg": "modbus",
+        "datapoints": belegt,
+        "requests": anfragen,
+        "seconds": time.monotonic() - started,
+        "files": [str(pfad), str(uebersicht)],
+        # Der Dateiname nennt die Adresse nicht im Inhalt, das Protokoll schon.
+        "ersatz": [(host.encode(), b"<ip>")],
+    }
+
+
+def modbus_befehl(hosts: list[str], out_dir: Path) -> int:
+    """Unterbefehl `modbus`: jede Anlage über Modbus TCP (Port 502) rein lesend abtasten."""
+    if not _ensure_dir(out_dir):
+        return 1
+    ergebnisse = [_modbus_host_lauf(host, out_dir) for host in hosts]
+    return 0 if all(r["ok"] for r in ergebnisse) else 1
+
+
+def _auto_wege(hosts: list[str]) -> tuple[list[str], list[str]]:
+    """Je Anlage den Weg wählen: REST, wenn Port 80 antwortet, sonst Modbus."""
+    rest, modbus = [], []
+    for host in hosts:
+        (rest if reachable(host) else modbus).append(host)
+    return rest, modbus
+
+
+def auto_befehl(
+    hosts: list[str],
+    out_dir: Path,
+    passwort_holen,
+    actions: set[str] | None = None,
+    workers: int = DEFAULT_WORKERS,
+    username: str = USERNAME,
+) -> list[dict]:
+    """Je Anlage selbst den Weg wählen: REST, wo erreichbar, sonst Modbus über 502."""
+    actions = {name for name, _ in ACTIONS.values()} if actions is None else actions
+    rest, modbus = _auto_wege(hosts)
+    for host in modbus:
+        print(f"  {host}: REST nicht erreichbar, nehme Modbus über {MODBUS_PORT}")
+    for host in rest:
+        print(f"  {host}: REST erreichbar → regulärer Abzug")
+    ergebnisse = [_modbus_host_lauf(host, out_dir) for host in modbus]
+    if rest:
+        # Das Passwort erst holen, wenn wirklich eine Anlage über REST gelesen wird.
+        passwort = passwort_holen()
+        ergebnisse += [run_host(h, passwort, actions, out_dir, workers, username) for h in rest]
+    return ergebnisse
 
 
 def _password_for(args) -> str:
@@ -2757,6 +3064,8 @@ def main() -> int:
             "vergleich",
             "stapel",
             "einzeln",
+            "modbus",
+            "auto",
             "schwaerzen",
         ],
         help="Aktion (Standard: geführter Modus)",
@@ -2811,6 +3120,19 @@ def main() -> int:
             hosts = [h for h in hosts if not h.startswith("/")]
     if not hosts:
         parser.error("Bitte mindestens eine IP-Adresse angeben")
+
+    if args.command == "modbus":
+        # Modbus kennt keine Anmeldung; vor der Passwortabfrage abzweigen.
+        return modbus_befehl(hosts, zielordner(args.out))
+
+    if args.command == "auto":
+        ziel = zielordner(args.out)
+        if not _ensure_dir(ziel):
+            return 1
+        ergebnisse = auto_befehl(
+            hosts, ziel, lambda: _password_for(args), workers=args.workers, username=args.user
+        )
+        return 0 if ergebnisse and all(r["ok"] for r in ergebnisse) else 1
 
     password = _password_for(args)
 
