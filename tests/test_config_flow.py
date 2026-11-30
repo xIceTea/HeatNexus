@@ -31,17 +31,28 @@ def quellenflow():
 
 
 @pytest.mark.parametrize(
-    ("eingabe", "erwartet"),
+    ("eingabe", "adresse", "fehler"),
     [
-        ("192.0.2.10", "192.0.2.10"),
-        (" 192.0.2.10 ", "192.0.2.10"),
-        ("http://192.0.2.10/", "192.0.2.10"),
-        ("https://192.0.2.10:8080/api", "192.0.2.10"),
-        ("192.0.2.10/api/1.0", "192.0.2.10"),
+        ("192.0.2.10", "192.0.2.10", ""),
+        (" 192.0.2.10 ", "192.0.2.10", ""),
+        ("http://192.0.2.10/", "192.0.2.10", ""),
+        ("192.0.2.10/api/1.0", "192.0.2.10", ""),
+        # Ein angegebener Port bleibt erhalten und steht später in jeder URL.
+        ("192.0.2.10:8080", "192.0.2.10:8080", ""),
+        ("http://192.0.2.10:8080/api", "192.0.2.10:8080", ""),
+        ("heizung.local:8080", "heizung.local:8080", ""),
+        # IPv6 steht in eckigen Klammern, mit und ohne Port.
+        ("[2001:db8::1]", "[2001:db8::1]", ""),
+        ("[2001:db8::1]:8080", "[2001:db8::1]:8080", ""),
+        # Ein Port außerhalb 1–65535 oder ohne Zahl wird abgewiesen.
+        ("192.0.2.10:0", "", "ungueltiger_port"),
+        ("192.0.2.10:70000", "", "ungueltiger_port"),
+        ("192.0.2.10:abc", "", "ungueltiger_port"),
+        ("", "", "ungueltige_adresse"),
     ],
 )
-def test_clean_host(formulare, eingabe, erwartet):
-    assert formulare.clean_host(eingabe) == erwartet
+def test_clean_host(formulare, eingabe, adresse, fehler):
+    assert formulare.clean_host(eingabe) == (adresse, fehler)
 
 
 def test_info_und_betreiberebene_sind_pflicht(formulare):

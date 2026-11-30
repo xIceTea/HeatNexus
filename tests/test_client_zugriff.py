@@ -397,6 +397,14 @@ def test_die_adresse_des_objekt_endpunkts_bleibt_unkodiert(client):
     )
 
 
+def test_ein_angegebener_port_steht_in_der_url(client_module):
+    """Eine Adresse mit Port wird angesprochen, nicht fest Port 80."""
+    c = client_module.WindhagerHttpClient("192.0.2.10:8080", "geheim")
+    assert str(c._object_url("/1/15/0/5/64/0")) == (
+        "http://192.0.2.10:8080/api/1.0/object?OID=/1/15/0/5/64/0"
+    )
+
+
 async def test_ein_zeitprogramm_wird_gelesen(client):
     rohdaten = b'{"value": [{"weekdays": ["Mo"], "switchPoints": [{"time": "06:00"}]}]}'
     c = client(_Antwort(200, rohdaten))

@@ -17,7 +17,9 @@
       "invalid_auth": "Login rejected - check the service password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "already_configured": "This address was already added",
-      "andere_steuerung": "A different controller answers at this address"
+      "andere_steuerung": "A different controller answers at this address",
+      "ungueltige_adresse": "This address is invalid.",
+      "ungueltiger_port": "The port must be between 1 and 65535."
     },
     "step": {
       "user": {
@@ -44,7 +46,7 @@
         "data_description": {
           "username": "By default the system knows “USER” and “Service”. “Service” also returns the expert parameters. A different name can be entered.",
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
-          "host": "HeatNexus queries the controller at this address on the home network. An address reserved in the router stays the same after a restart.",
+          "host": "HeatNexus queries the controller at this address on the home network. An address reserved in the router stays the same after a restart. A port other than 80 follows after a colon, e.g. 192.0.2.10:8080.",
           "password": "The password belongs to the selected account. HeatNexus sends it only to this controller."
         }
       },
@@ -99,7 +101,7 @@
         "data_description": {
           "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
           "anlage": "Only the address of this controller changes.",
-          "host": "Before saving, HeatNexus checks that the same controller answers at this address."
+          "host": "Before saving, HeatNexus checks that the same controller answers at this address. A port other than 80 follows after a colon, e.g. 192.0.2.10:8080."
         }
       },
       "umzug": {
@@ -213,7 +215,7 @@
         "data_description": {
           "username": "Out of the box the system knows \"USER\" and \"Service\". \"Service\" also delivers the specialist parameters.",
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
-          "host": "HeatNexus queries the new controller at this address on the home network.",
+          "host": "HeatNexus queries the new controller at this address on the home network. A port other than 80 follows after a colon, e.g. 192.0.2.10:8080.",
           "password": "The password belongs to the selected account. HeatNexus sends it only to this controller."
         }
       },
@@ -244,7 +246,9 @@
       "steuerung_eingerichtet": "This controller is already set up.",
       "cannot_connect": "Failed to connect",
       "invalid_auth": "Login rejected - check the service password",
-      "unknown": "Unexpected error. Details are in the Home Assistant log."
+      "unknown": "Unexpected error. Details are in the Home Assistant log.",
+      "ungueltige_adresse": "This address is invalid.",
+      "ungueltiger_port": "The port must be between 1 and 65535."
     },
     "abort": {
       "steuerung_hinzugefuegt": "The controller has been added. HeatNexus reloads and reads it in.",

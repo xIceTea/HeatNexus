@@ -17,7 +17,9 @@
       "invalid_auth": "Aanmelding geweigerd - controleer het servicewachtwoord",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "already_configured": "Dit adres is al toegevoegd",
-      "andere_steuerung": "Op dit adres antwoordt een andere regelaar"
+      "andere_steuerung": "Op dit adres antwoordt een andere regelaar",
+      "ungueltige_adresse": "Dit adres is ongeldig.",
+      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."
     },
     "step": {
       "user": {
@@ -44,7 +46,7 @@
         "data_description": {
           "username": "Standaard kent de installatie “USER” en “Service”. “Service” levert ook de expertparameters. Een andere naam kan worden ingevoerd.",
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
-          "host": "HeatNexus vraagt de regelaar op dit adres in het thuisnetwerk op. Een adres dat in de router vast is toegewezen, blijft na een herstart gelijk.",
+          "host": "HeatNexus vraagt de regelaar op dit adres in het thuisnetwerk op. Een adres dat in de router vast is toegewezen, blijft na een herstart gelijk. Een andere poort dan 80 staat achter een dubbele punt, bijvoorbeeld 192.0.2.10:8080.",
           "password": "Het wachtwoord hoort bij de gekozen toegang. HeatNexus stuurt het alleen naar deze regelaar."
         }
       },
@@ -99,7 +101,7 @@
         "data_description": {
           "username": "USER ziet info- en bedieningsniveau, Service daarnaast de vakmanparameters. Een wijziging leest de installatie opnieuw in.",
           "anlage": "Alleen het adres van deze regelaar verandert.",
-          "host": "Voor het opslaan controleert HeatNexus of op dit adres dezelfde regelaar antwoordt."
+          "host": "Voor het opslaan controleert HeatNexus of op dit adres dezelfde regelaar antwoordt. Een andere poort dan 80 staat achter een dubbele punt, bijvoorbeeld 192.0.2.10:8080."
         }
       },
       "umzug": {
@@ -213,7 +215,7 @@
         "data_description": {
           "username": "Standaard kent de installatie \"USER\" en \"Service\". \"Service\" levert ook de vakmanparameters.",
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
-          "host": "HeatNexus vraagt de nieuwe regelaar op dit adres in het thuisnetwerk op.",
+          "host": "HeatNexus vraagt de nieuwe regelaar op dit adres in het thuisnetwerk op. Een andere poort dan 80 staat achter een dubbele punt, bijvoorbeeld 192.0.2.10:8080.",
           "password": "Het wachtwoord hoort bij de gekozen toegang. HeatNexus stuurt het alleen naar deze regelaar."
         }
       },
@@ -244,7 +246,9 @@
       "steuerung_eingerichtet": "Deze regelaar is al ingesteld.",
       "cannot_connect": "Verbinding mislukt",
       "invalid_auth": "Aanmelding geweigerd - controleer het servicewachtwoord",
-      "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant."
+      "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
+      "ungueltige_adresse": "Dit adres is ongeldig.",
+      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."
     },
     "abort": {
       "steuerung_hinzugefuegt": "De regelaar is toegevoegd. HeatNexus laadt opnieuw en leest hem in.",

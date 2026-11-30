@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
 from homeassistant.helpers.selector import (
     NumberSelector,
@@ -69,16 +69,32 @@ from .const import (
 from .exceptions import CannotConnect, InvalidAuth
 
 
-def clean_host(raw: str) -> str:
-    """Aus einer Eingabe die reine Adresse gewinnen (URL, Port, Pfad entfernen)."""
-    host = raw.strip().rstrip("/")
-    if "://" in host:
-        parsed = urlparse(host)
-        host = parsed.netloc or parsed.path
-    host = host.split("/")[0]
+def clean_host(raw: str) -> tuple[str, str]:
+    """Aus einer Eingabe Adresse und Port gewinnen; Rückgabe ``(adresse, fehler)``.
+
+    Die Adresse ist URL-fertig: IPv6 in eckigen Klammern, ein Port mit
+    Doppelpunkt angehängt. Ohne Port gilt Port 80; ``fehler`` ist leer oder
+    ein Schlüssel für die Formularmeldung.
+    """
+    text = raw.strip()
+    if "://" not in text:
+        # Ohne Schema legt urlsplit Adresse und Port nicht in netloc ab.
+        text = "//" + text
+    teile = urlsplit(text)
+    host = teile.hostname
+    if not host:
+        return "", "ungueltige_adresse"
     if ":" in host:
-        host = host.split(":")[0]
-    return host.strip("/")
+        host = f"[{host}]"
+    try:
+        port = teile.port
+    except ValueError:
+        return "", "ungueltiger_port"
+    if port is None:
+        return host, ""
+    if not 1 <= port <= 65535:
+        return "", "ungueltiger_port"
+    return f"{host}:{port}", ""
 
 
 def benutzer_auswahl() -> SelectSelector:

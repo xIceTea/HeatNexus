@@ -359,8 +359,10 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            host = clean_host(user_input[CONF_HOST])
-            if any(s[CONF_HOST] == host for s in self._systeme):
+            host, fehler = clean_host(user_input[CONF_HOST])
+            if fehler:
+                errors["base"] = fehler
+            elif any(s[CONF_HOST] == host for s in self._systeme):
                 errors["base"] = "already_configured"
             else:
                 benutzer = (user_input.get(CONF_USERNAME) or DEFAULT_USERNAME).strip()
@@ -509,14 +511,15 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             alt = user_input["anlage"]
-            neu_host = clean_host(user_input[CONF_HOST])
+            neu_host, fehler = clean_host(user_input[CONF_HOST])
             system = next((s for s in systeme if s[CONF_HOST] == alt), {})
             # Der Zugang lässt sich hier mitändern. „Service" sieht
             # Datenpunkte, die „USER" gar nicht erst geliefert bekommt.
             benutzer = (
                 user_input.get(CONF_USERNAME) or system.get(CONF_USERNAME) or DEFAULT_USERNAME
             ).strip()
-            fehler = await self._neue_adresse_pruefen(entry, system, neu_host, benutzer)
+            if not fehler:
+                fehler = await self._neue_adresse_pruefen(entry, system, neu_host, benutzer)
             if fehler:
                 errors["base"] = fehler
             else:
@@ -685,9 +688,11 @@ class WindhagerOptionsFlow(OptionsFlow):
         """Eine weitere Steuerung an den Eintrag hängen; danach lädt er neu."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            host = clean_host(user_input[CONF_HOST])
+            host, fehler = clean_host(user_input[CONF_HOST])
             benutzer = (user_input.get(CONF_USERNAME) or DEFAULT_USERNAME).strip()
-            if any(s[CONF_HOST] == host for s in self._systeme()):
+            if fehler:
+                errors["base"] = fehler
+            elif any(s[CONF_HOST] == host for s in self._systeme()):
                 errors["base"] = "already_configured"
             else:
                 struktur, fehler = await _verbindung_pruefen(

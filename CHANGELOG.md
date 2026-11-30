@@ -10,6 +10,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+- Die Einrichtung nimmt eine Adresse mit Port an, etwa 192.0.2.10:8080.
 - Das Schaubild zeigt an einer Wärmequelle Temperatur, Vorlauf und Rücklauf nach Wahl.
 
 ### Geändert
