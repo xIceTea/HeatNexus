@@ -259,7 +259,7 @@ class MetadatenMixin:
 
     @staticmethod
     def _auswahl_eingrenzen(d: dict, m: dict) -> None:
-        """Die Werte, die die Anlage für eine Auswahl tatsächlich anbietet."""
+        """Die Werte, die die Anlage für eine Auswahl tatsächlich anbietet; die Baureihe grenzt weiter ein."""
         # Device reports the actually allowed enum values, e.g. "[1,2]"
         enum_raw = m.get("enum")
         if enum_raw and d["type"] in ("select", "enum_sensor", "switch"):
@@ -279,6 +279,9 @@ class MetadatenMixin:
                 allowed = [v for v in emap if lo <= v <= hi]
                 if allowed:
                     d["allowed"] = allowed
+        waehlbar = geraete.WAEHLBAR.get(d.get("fct_type"), {}).get(gnmn_aus_oid(d.get("oid")))
+        if waehlbar and d["type"] == "select" and d.get("allowed"):
+            d["allowed"] = [v for v in d["allowed"] if v in waehlbar]
 
     @staticmethod
     def _zahlenbereich(d: dict, m: dict) -> None:

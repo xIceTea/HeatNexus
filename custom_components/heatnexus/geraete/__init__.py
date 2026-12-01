@@ -63,6 +63,7 @@ KANNFELDER = (
     "TABELLEN",
     "SPIEGEL",
     "BEFUND",
+    "WAEHLBAR",
 )
 
 MODULE: tuple[ModuleType, ...] = (
@@ -247,6 +248,11 @@ STATUSZEILEN: dict[int, tuple[statuszeilen.Statuszeile, ...]] = {
 
 # Namen, die erst im Zusammenhang einer Baureihe eindeutig sind.
 NAMEN: dict[int, dict[str, str]] = {m.FCT_TYPE: m.NAMEN for m in MODULE if m.NAMEN}
+
+# Je Baureihe die Werte einer Auswahl, die der Touch anbietet; die Anlage meldet mehr.
+WAEHLBAR: dict[int, dict[str, tuple[int, ...]]] = {
+    m.FCT_TYPE: m.WAEHLBAR for m in MODULE if getattr(m, "WAEHLBAR", None)
+}
 
 # Füllstand im Schaubild: Vorratsbehälter in Stufen oder in Prozent.
 BEHAELTER: dict[int, str] = {

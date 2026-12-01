@@ -31,3 +31,6 @@ NAMEN: dict[str, str] = {
 
 NUR_BUS: tuple[str, ...] = ()
 ENTITAETEN: list[dict] = []
+
+# Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.
+WAEHLBAR: dict[str, tuple[int, ...]] = {"50/5": (1, 2, 3, 4, 5, 7)}

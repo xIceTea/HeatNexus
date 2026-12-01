@@ -44,6 +44,9 @@ KESSELART: str | None = "waermepumpe"
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
 NAMEN: dict[str, str] = {}
 
+# Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.
+WAEHLBAR: dict[str, tuple[int, ...]] = {"50/5": (1, 2, 3, 4, 5)}
+
 NUR_BUS: tuple[str, ...] = ()
 
 # Zählerstände, die die Steuerung ohne Schreibschutz meldet: Betriebsstunden,

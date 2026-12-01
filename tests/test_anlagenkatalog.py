@@ -276,6 +276,17 @@ async def test_der_kesselschalter_liest_die_betriebsart_im_abruf(umfang):
     assert erg["daten"]["oids"].get(schalter["zustand_oid"]) is not None
 
 
+async def test_die_betriebswahl_der_waermepumpe_bietet_keinen_aktorentest_an():
+    """`50/5` Betriebswahl = 10 ist der Aktorentest; der Touch bietet ihn dort nicht an."""
+    erg = await _lauf("biowin-hybrid", "betreiber")
+    auswahl = {
+        d["fct_type"]: d.get("allowed")
+        for d in erg["devices"]
+        if str(d.get("oid")).endswith("/50/5/0") and d.get("type") == "select"
+    }
+    assert auswahl == {7: [1, 2, 5], 26: [1, 2, 3, 4, 7]}
+
+
 async def test_das_zufuehrsystem_der_purowin_traegt_auswahltexte():
     """`39/59` heißt am Touch „Zuführsystem“; die Werte 0 bis 2 haben feste Zustandsschlüssel."""
     from custom_components.heatnexus.helpers import enum_texte

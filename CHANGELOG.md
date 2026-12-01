@@ -56,6 +56,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
 - Eine gespeicherte Adresse mit Port im Adressfeld bleibt erreichbar ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Die Betriebswahl bietet keinen Aktorentest an, auch am Hybridmanager.
 - Im hellen Erscheinungsbild hebt sich farbige und kleine Schrift deutlich vom Grund ab.
 - Die Werte im Schaubild schrumpfen mit der Zeichnung und überdecken sich am Handy nicht.
 - Die Einrichtung meldet eine nicht erreichbare Adresse als fehlgeschlagene Verbindung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
