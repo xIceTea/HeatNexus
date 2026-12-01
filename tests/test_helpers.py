@@ -205,3 +205,33 @@ def test_meldung_nur_mit_haken():
     assert aufrufe.count("meldung_erwuenscht") == 2, (
         "Fortschritts- und Abschlussmeldung müssen beide die Option prüfen"
     )
+
+
+VORRAT_SCHLUESSEL = {0: "fehler", 1: "leer", 2: "teilgefuellt", 3: "voll"}
+
+
+def test_der_vorratsbehaelter_fuehrt_schluessel_statt_text(helpers):
+    assert helpers.enum_texte({"enum": "39/76"}) == VORRAT_SCHLUESSEL
+    # Auch Texte aus der Anlage selbst ersetzen die Schlüssel nicht.
+    assert (
+        helpers.enum_texte({"enum": "39/76", "enum_texte": {"1": "Fuel hopper empty"}})
+        == VORRAT_SCHLUESSEL
+    )
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_jeder_schluessel_des_vorratsbehaelters_ist_uebersetzt(sprache):
+    import json
+    from pathlib import Path
+
+    paket = Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus"
+    uebersetzung = json.loads(
+        (paket / "translations" / f"{sprache}.json").read_text(encoding="utf-8")
+    )
+    datenbank = json.loads((paket / "device_db.json").read_text(encoding="utf-8"))
+    tabelle = datenbank["sprachen"][sprache]["enums"] if sprache != "de" else datenbank["enums"]
+    zustaende = uebersetzung["entity"]["sensor"]["vorratsbehaelter"]["state"]
+    assert zustaende == {
+        schluessel: tabelle["39/76"][str(wert)].strip()
+        for wert, schluessel in VORRAT_SCHLUESSEL.items()
+    }

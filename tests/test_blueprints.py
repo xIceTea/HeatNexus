@@ -504,22 +504,51 @@ def test_abwesend_laesst_eine_handaenderung_stehen(abwesend, jetzt, stellt_zurue
 VORRAT = VORLAGEN / "vorrat_niedrig.yaml"
 
 
-def _leer_namen() -> list[str]:
-    """Wie „Vorratsbehälter leer“ (`39/76` = 1) in jeder Sprache heißt."""
+def _vorrat_texte(wert: str) -> list[str]:
+    """Wie ein Zustand von `39/76` bis 1.16 in jeder Sprache hieß."""
     import json
 
     paket = VORLAGEN.parent.parent.parent
     datenbank = json.loads((paket / "device_db.json").read_text(encoding="utf-8"))
-    namen = [datenbank["enums"]["39/76"]["1"]]
-    return namen + [t["enums"]["39/76"]["1"] for t in datenbank.get("sprachen", {}).values()]
+    namen = [datenbank["enums"]["39/76"][wert]]
+    return namen + [t["enums"]["39/76"][wert] for t in datenbank.get("sprachen", {}).values()]
 
 
-@pytest.mark.parametrize("zustand", _leer_namen())
-def test_ein_leerer_vorrat_meldet_sich_in_jeder_sprache(zustand):
+def _vorrat_meldet(schluessel: str, gewaehlt: list[str]) -> bool:
+    import ast
+
+    vorrat = yaml.load(VORRAT.read_text(encoding="utf-8"), Loader=_Lader)
+    variablen = vorrat["variables"]
+    gemeldet = ast.literal_eval(
+        _rendern(
+            variablen["gemeldet"],
+            gemeldete_zustaende=gewaehlt,
+            fruehere_texte=variablen["fruehere_texte"],
+        )
+    )
+    (bedingung,) = vorrat["conditions"]
+    return (
+        _rendern(bedingung["value_template"], vorrat_schluessel=schluessel, gemeldet=gemeldet)
+        == "True"
+    )
+
+
+def test_die_vorgabe_meldet_den_leeren_vorrat():
     vorrat = yaml.load(VORRAT.read_text(encoding="utf-8"), Loader=_Lader)
     vorgabe = vorrat["blueprint"]["input"]["zustaende"]["default"]
-    (bedingung,) = vorrat["conditions"]
-    ergebnis = _rendern(
-        bedingung["value_template"], vorrat_zustand=zustand, gemeldete_zustaende=vorgabe
-    )
-    assert ergebnis == "True"
+    assert _vorrat_meldet("leer", vorgabe)
+    assert not _vorrat_meldet("voll", vorgabe)
+
+
+@pytest.mark.parametrize("text", _vorrat_texte("1"))
+def test_eine_fruehere_auswahl_als_text_meldet_weiter(text):
+    """Automationen aus der Vorlage vor den Schlüsseln führen die Texte in ihrer Sprache."""
+    assert _vorrat_meldet("leer", [text])
+    assert not _vorrat_meldet("teilgefuellt", [text])
+
+
+@pytest.mark.parametrize("wert", ["0", "1", "2", "3"])
+def test_die_vorlage_kennt_jeden_frueheren_text(wert):
+    vorrat = yaml.load(VORRAT.read_text(encoding="utf-8"), Loader=_Lader)
+    frueher = {t.strip() for texte in vorrat["variables"]["fruehere_texte"].values() for t in texte}
+    assert {t.strip() for t in _vorrat_texte(wert)} <= frueher

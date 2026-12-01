@@ -1,0 +1,174 @@
+{
+ "nl": {
+  "names": {
+   "3/6": [
+    "Start optimalisatie Prestart",
+    "Startoptimalisatie voorlooptijd"
+   ],
+   "9/21": [
+    "Hysteresse brander AAN",
+    "Hysterese brander AAN"
+   ],
+   "9/31": [
+    "Minimumale stooktijd met buffervat",
+    "Minimale stooktijd met buffervat"
+   ],
+   "11/76": [
+    "Casacadefunctie",
+    "Cascadefunctie"
+   ],
+   "14/76": [
+    "Proefiel asuitvoer",
+    "Profiel asuitvoer"
+   ],
+   "37/17": [
+    "Bedrijfsuren tot reinigung",
+    "Bedrijfsuren tot reiniging"
+   ],
+   "37/29": [
+    "Minmale ketelcapaciteit",
+    "Minimale ketelcapaciteit"
+   ],
+   "38/94": [
+    "Aantak schuddingen bij asafvoer (uitbranden)",
+    "Aantal schuddingen bij asafvoer (uitbranden)"
+   ],
+   "39/17": [
+    "Post-heating surface cleaning actuator test",
+    "Aggregatentest reiniging secundair verwarmingsoppervlak"
+   ],
+   "39/76": [
+    "Status brandstoreservoir",
+    "Status brandstofreservoir"
+   ],
+   "39/81": [
+    "Suction turbine actuator test",
+    "Aggregatentest zuigturbine"
+   ],
+   "39/126": [
+    "Write protection for CP",
+    "Schrijfbeveiliging voor CP"
+   ],
+   "42/8": [
+    "Corectie spoeling warmtewisselaar",
+    "Correctie spoeling warmtewisselaar"
+   ],
+   "43/47": [
+    "Commissioning spiral conveyer",
+    "Inbedrijfstelling toevoervijzel"
+   ],
+   "43/48": [
+    "Commissioning spiral conveyer residual run time",
+    "Inbedrijfstelling restlooptijd toevoervijzel"
+   ],
+   "43/50": [
+    "Commissioning of suction supply",
+    "Inbedrijfstelling zuigtoevoer"
+   ],
+   "50/34": [
+    "KK umschakelventiel",
+    "KK omschakelventiel"
+   ],
+   "51/114": [
+    "Activate remote access",
+    "Toegang op afstand activeren"
+   ],
+   "52/60": [
+    "Energiemeting verwamen vandaag",
+    "Energiemeting verwarmen vandaag"
+   ],
+   "58/50": [
+    "Accumulator tank temperature TPS",
+    "Buffertemperatuur TPS"
+   ],
+   "59/33": [
+    "Buffer transfer pump actuator test",
+    "Aggregatentest buffer transportpomp"
+   ],
+   "60/34": [
+    "Burner hours",
+    "Branderuren"
+   ]
+  },
+  "enums": {
+   "12/103": {
+    "0": [
+     "Automatiische herkenning",
+     "Automatische herkenning"
+    ]
+   },
+   "14/23": {
+    "22": [
+     "Zuigturbine met 5 zuigmonden",
+     "Zuigturbine met 6 zuigmonden"
+    ]
+   },
+   "20/20": {
+    "2": [
+     "medium",
+     "gemiddeld"
+    ]
+   },
+   "20/21": {
+    "2": [
+     "medium",
+     "gemiddeld"
+    ]
+   },
+   "38/126": {
+    "1": [
+     "Houtsnippers vochhtig",
+     "Houtsnippers vochtig"
+    ],
+    "3": [
+     "Houtsnippers normale slakken",
+     "Houtsnippers normaal slakvormend"
+    ],
+    "4": [
+     "Houtsnippers natte slakken",
+     "Houtsnippers vochtig slakvormend"
+    ],
+    "5": [
+     "Wood chips dry",
+     "Houtsnippers droog"
+    ]
+   },
+   "38/127": {
+    "1": [
+     "Houtsnippers vochhtig",
+     "Houtsnippers vochtig"
+    ],
+    "3": [
+     "Houtsnippers normale slakken",
+     "Houtsnippers normaal slakvormend"
+    ],
+    "4": [
+     "Houtsnippers natte slakken",
+     "Houtsnippers vochtig slakvormend"
+    ],
+    "5": [
+     "Wood chips dry",
+     "Houtsnippers droog"
+    ]
+   },
+   "43/49": {
+    "10": [
+     "Zuigmond 5 soelen",
+     "Zuigmond 5 spoelen"
+    ]
+   },
+   "50/5": {
+    "7": [
+     "Eco-Mode",
+     "Eco-bedrijf"
+    ]
+   },
+   "50/7": {
+    "7": [
+     "Eco-Mode",
+     "Eco-bedrijf"
+    ]
+   }
+  }
+ }
+}

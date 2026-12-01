@@ -138,27 +138,21 @@ export function tabelle(stuecke, grenzen, { t = OHNE, sprache } = {}) {
   const zeit = (s) => `${uhrzeit(s.von)} – ${bisText(s.bis)}`;
   const text = (wert) =>
     grenzen.tarif ? tarifText(wert, t) : grenzen.schalt ? t(wert >= 0.5 ? "Ein" : "Aus") : temperatur(wert, sprache);
-  // Ein Stück je nach Vortag steht vorn für sich; die Fenster ergeben sich aus den übrigen.
-  const vorn = stuecke
-    .filter((s) => s.jeNachVortag)
-    .map((s) => ({ stufe: null, farbe: null, zeit: zeit(s), wert: t("je nach Vortag") }));
-  const feste = stuecke.filter((s) => !s.jeNachVortag);
-  const werte = feste.map((s) => (grenzen.schalt ? (s.wert >= 0.5 ? 1 : 0) : s.wert));
+  const werte = stuecke.map((s) => (grenzen.schalt ? (s.wert >= 0.5 ? 1 : 0) : s.wert));
   const grund = Math.min(...werte);
   const hoch = Math.max(...werte);
   const ton = (wert) => (grenzen.schalt && wert < 0.5 ? null : farbe(wert, grenzen));
   if (hoch === grund) {
     const stufe = grenzen.schalt && !hoch ? null : "voll";
-    const wann = vorn.length ? zeit({ von: feste[0].von, bis: TAG_MINUTEN }) : t("ganztags");
-    return [...vorn, { stufe, farbe: ton(grund), zeit: wann, wert: text(grund) }];
+    return [{ stufe, farbe: ton(grund), zeit: t("ganztags"), wert: text(grund) }];
   }
-  const zeilen = fensterDesTages(feste, grenzen).map((s) => ({
+  const zeilen = fensterDesTages(stuecke, grenzen).map((s) => ({
     stufe: grenzen.schalt || s.wert === hoch ? "voll" : "halb",
     farbe: ton(s.wert),
     zeit: zeit(s),
     wert: text(s.wert),
   }));
-  return [...vorn, ...zeilen, { stufe: null, farbe: ton(grund), zeit: t("Übrige Zeit"), wert: text(grund) }];
+  return [...zeilen, { stufe: null, farbe: ton(grund), zeit: t("Übrige Zeit"), wert: text(grund) }];
 }
 
 /** Ob ein Tag nur einen Wert oder keinen Plan hat; dann steht eine Zeile statt Spur und Tabelle. */
@@ -212,11 +206,8 @@ export function spurteile(stuecke, grenzen, { beschriften = false, t = OHNE, spr
 const gleichePunkte = (eine, andere) =>
   eine.length === andere.length && eine.every((punkt, n) => punkt.zeit === andere[n].zeit && punkt.wert === andere[n].wert);
 
-// Gleiche Schaltzeiten, aber ein anderer Wert vom Vortag ergeben einen anderen Morgen; je nach Vortag passt keiner.
-const gleicherMorgen = (eine, andere) => {
-  const [erstes, zweites] = [eine[0] || {}, andere[0] || {}];
-  return !erstes.jeNachVortag && !zweites.jeNachVortag && erstes.wert === zweites.wert;
-};
+// Gleiche Schaltzeiten, aber ein anderer Wert vom Vortag ergeben einen anderen Morgen.
+const gleicherMorgen = (eine, andere) => (eine[0] || {}).wert === (andere[0] || {}).wert;
 
 const grenzenAn = (eine, andere) =>
   eine.some((tag) => andere.some((nachbar) => Math.abs(TAGE.indexOf(tag) - TAGE.indexOf(nachbar)) === 1));
@@ -255,6 +246,16 @@ export function tageGleich(einer, anderer) {
     return JSON.stringify(sortiert.map((punkt) => [punkt.zeit, Math.round(punkt.wert * 10) / 10]));
   };
   return TAGE.every((tag) => plan(einer, tag) === plan(anderer, tag));
+}
+
+/**
+ * Die Stelle, an der eine Zeile ihren Block schreibt. Führt der Block noch Tage außerhalb der Zeile,
+ * ist sie ein Teil von ihm und wird ein eigener Block (−1); sonst ersetzt sie ihn.
+ */
+export function zeilenStelle(bloecke, tage) {
+  const stelle = (bloecke || []).findIndex((block) => block.tage.some((tag) => tage.includes(tag)));
+  if (stelle < 0) return -1;
+  return bloecke[stelle].tage.every((tag) => tage.includes(tag)) ? stelle : -1;
 }
 
 /**

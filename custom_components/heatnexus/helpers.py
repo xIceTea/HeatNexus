@@ -22,6 +22,7 @@ from .const import (
     ZAEHLER_AUSNAHMEN,
     ZAEHLER_EINHEITEN,
     ZAEHLER_WOERTER,
+    ZUSTANDSSCHLUESSEL,
 )
 from .device_db import get_enum
 from .geraete import TABELLEN
@@ -49,9 +50,11 @@ def enum_texte(beschreibung: dict[str, Any]) -> dict[int, str]:
 
     Schlüssel werden zu `int`, weil der gespeicherte Erkennungsstand sie als Text führt.
     """
+    schluessel = beschreibung.get("enum") or ""
+    if schluessel in ZUSTANDSSCHLUESSEL:
+        return dict(ZUSTANDSSCHLUESSEL[schluessel][1])
     if geraet := beschreibung.get("enum_texte"):
         return {int(wert): text for wert, text in geraet.items()}
-    schluessel = beschreibung.get("enum") or ""
     return ENUMS.get(schluessel) or TABELLEN.get(schluessel) or get_enum(schluessel) or {}
 
 

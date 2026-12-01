@@ -644,6 +644,14 @@
       },
       "antwortzeit": {
         "name": "Responstijd"
+      },
+      "vorratsbehaelter": {
+        "state": {
+          "fehler": "Fout reservoir",
+          "leer": "Reservoir leeg",
+          "teilgefuellt": "Reservoir deels gevuld",
+          "voll": "Reservoir vol"
+        }
       }
     },
     "binary_sensor": {

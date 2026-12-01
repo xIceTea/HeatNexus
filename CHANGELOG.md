@@ -27,6 +27,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
 - Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.
 - Gleichnamige Werte an Umschaltung und Pumpe Wärmeerzeuger tragen eigene Namen statt der Adresse.
+- Eine Zeile im Zeitprogramm teilt sich, wenn Tage verschieden vom Vortag beginnen.
+- Der Sensor „Vorratsbehälter Status“ meldet in jeder Sprache dieselben Zustände.
 - AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt.
 - BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
 
@@ -40,6 +42,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine bereits eingerichtete Steuerung lässt sich kein zweites Mal einrichten.
 - Aktionen wie „Störung quittieren“ weisen einen unpassenden Sensor mit einer Meldung ab.
 - Die Sonde schwärzt im Protokoll auch die Adresse einer gescheiterten Anlage.
+- Die Sonde schwärzt auch mehrere DNS-Server der Anlage.
+- Nachträglich geschwärzte Abzüge nennen Adresse und Seriennummer nicht im Dateinamen.
+- Niederländische Namen und Zustände erscheinen ohne Tippfehler und englische Reste.
 - Hinweise und Beschriftungen im Panel erscheinen in der eingestellten Sprache.
 - Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
 - Das Datum unter einer Taste nennt immer das Jahr.

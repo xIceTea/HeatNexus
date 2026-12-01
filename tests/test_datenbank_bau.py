@@ -304,3 +304,44 @@ def test_kein_gruppenname_der_datenbank_ist_ein_roher_schluessel():
         if name.startswith(("EmStrId_", "group-")) or "_" in name
     )
     assert roh == []
+
+
+def test_eine_korrektur_ersetzt_nur_den_genannten_herstellertext(generator):
+    sprachen = {
+        "nl": {
+            "names": {"39/76": "Status brandstoreservoir", "11/76": "Cascade nieuw"},
+            "enums": {"20/20": {"2": "medium ", "3": "hoog"}},
+        }
+    }
+    korrekturen = {
+        "nl": {
+            "names": {
+                "39/76": ["Status brandstoreservoir", "Status brandstofreservoir"],
+                "11/76": ["Casacadefunctie", "Cascadefunctie"],
+            },
+            "enums": {"20/20": {"2": ["medium", "gemiddeld"]}},
+        }
+    }
+    geaendert, veraltet = generator.korrigiere_herstellertexte(sprachen, korrekturen)
+    assert sprachen["nl"]["names"] == {
+        "39/76": "Status brandstofreservoir",
+        "11/76": "Cascade nieuw",
+    }
+    assert sprachen["nl"]["enums"]["20/20"] == {"2": "gemiddeld", "3": "hoog"}
+    assert geaendert == {"nl": 2}
+    assert veraltet == ["nl 11/76"]
+
+
+def test_jede_korrektur_steht_in_der_datenbank():
+    paket = WERKZEUG.parents[1] / "custom_components" / "heatnexus"
+    datenbank = json.loads((paket / "device_db.json").read_text(encoding="utf-8"))
+    korrekturen = json.loads(
+        (WERKZEUG.parent / "herstellerdaten_korrekturen.json").read_text(encoding="utf-8")
+    )
+    for sprache, art in korrekturen.items():
+        tabelle = datenbank["sprachen"][sprache]
+        for adresse, (_, eigen) in art.get("names", {}).items():
+            assert tabelle["names"][adresse] == eigen
+        for adresse, werte in art.get("enums", {}).items():
+            for wert, (_, eigen) in werte.items():
+                assert tabelle["enums"][adresse][wert] == eigen

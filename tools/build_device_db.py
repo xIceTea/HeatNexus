@@ -11,6 +11,8 @@ Die Dateien liegen öffentlich bereit und werden bei Bedarf geladen:
 Fehlt dem Hersteller ein fremdsprachiger Name, füllt `tools/datenpunktnamen.json`
 die Lücke. Dort steht je Adresse der deutsche Name, auf den sich die Übersetzung
 bezieht; ändert der Hersteller ihn, bleibt die Übersetzung draußen.
+`tools/herstellerdaten_korrekturen.json` ersetzt fremdsprachige Herstellertexte mit
+Tippfehlern oder englischen Resten; je Eintrag Herstellertext und eigene Fassung.
 
 Dazu kommt mit `--abhilfe` eine JSON-Datei mit den Abhilfetexten der
 Störungstabellen aus Windhagers Bedienungsanleitungen. Sie füllt das Feld
@@ -53,6 +55,7 @@ EBENEN = ("overview", "info", "operate", "service", "oem")
 REPO = Path(__file__).resolve().parent.parent
 ZIEL = REPO / "custom_components" / "heatnexus"
 EIGENE_NAMEN = Path(__file__).resolve().parent / "datenpunktnamen.json"
+KORREKTUREN = Path(__file__).resolve().parent / "herstellerdaten_korrekturen.json"
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -168,6 +171,39 @@ def ergaenze_eigene_namen(
                 inhalt["names"][adresse] = text
                 ergaenzt[sprache] += 1
     return ergaenzt, veraltet
+
+
+def _korrigieren(
+    tabelle: dict, schluessel: str, paar: list[str], beschreibung: str, ergebnis
+) -> None:
+    hersteller, eigen = paar
+    if str(tabelle.get(schluessel, "")).strip() != hersteller:
+        ergebnis[1].append(beschreibung)
+        return
+    tabelle[schluessel] = eigen
+    ergebnis[0] += 1
+
+
+def korrigiere_herstellertexte(
+    sprachen: dict[str, dict], korrekturen: dict[str, dict]
+) -> tuple[dict[str, int], list[str]]:
+    """Fehlerhafte Herstellertexte einer Fremdsprache durch die eigene Fassung ersetzen.
+
+    Ersetzt wird nur, solange der Hersteller noch den genannten Text liefert; sonst gilt die Korrektur als veraltet.
+    """
+    geaendert: dict[str, int] = {}
+    veraltet: list[str] = []
+    for sprache, art in korrekturen.items():
+        inhalt = sprachen.get(sprache, {"names": {}, "enums": {}})
+        ergebnis = [0, veraltet]
+        for adresse, paar in art.get("names", {}).items():
+            _korrigieren(inhalt["names"], adresse, paar, f"{sprache} {adresse}", ergebnis)
+        for adresse, werte in art.get("enums", {}).items():
+            tabelle = inhalt["enums"].setdefault(adresse, {})
+            for wert, paar in werte.items():
+                _korrigieren(tabelle, wert, paar, f"{sprache} {adresse}={wert}", ergebnis)
+        geaendert[sprache] = ergebnis[0]
+    return geaendert, veraltet
 
 
 def geraetetexte_fuer(deutsch: Path | None, sprache: str) -> Path | None:
@@ -581,6 +617,8 @@ def main() -> int:
         ergaenze_gleiche(stoerungen[sprache])
     eigene = json.loads(EIGENE_NAMEN.read_text(encoding="utf-8"))
     eigen_ergaenzt, veraltet = ergaenze_eigene_namen(namen, sprachen, eigene)
+    korrekturen = json.loads(KORREKTUREN.read_text(encoding="utf-8"))
+    korrigiert, korrektur_veraltet = korrigiere_herstellertexte(sprachen, korrekturen)
 
     print(f"\nDatenpunktnamen : {len(namen)}")
     print(f"davon ergänzt   : {ergaenzt} (an der Anlage gemessen, siehe UEBERSTEUERUNG)")
@@ -592,6 +630,11 @@ def main() -> int:
         print(f"Namen {sprache:<10}: {len(inhalt['names'])}, Enum-Tabellen {len(inhalt['enums'])}")
         print(f"Störungen {sprache:<6}: {len(stoerungen[sprache])}")
         print(f"eigene {sprache:<9}: {eigen_ergaenzt[sprache]} (tools/datenpunktnamen.json)")
+        print(
+            f"korrigiert {sprache:<5}: {korrigiert.get(sprache, 0)} (tools/herstellerdaten_korrekturen.json)"
+        )
+    if korrektur_veraltet:
+        print(f"Korrektur alt   : {', '.join(korrektur_veraltet)} (Herstellertext geändert)")
     if veraltet:
         print(f"veraltet        : {', '.join(veraltet)} (deutscher Name geändert)")
     for fct in sorted(ebenen, key=int):

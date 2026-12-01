@@ -32,6 +32,7 @@ import {
   tabelle,
   tageGleich,
   nachTeilen,
+  zeilenStelle,
   tagesspur,
 } from "../zeitprogrammseite.js";
 
@@ -302,7 +303,7 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   _zeilenWahl(programm, reihe) {
-    return `[data-zeile="${programm.entity}#${reihe.stelle}"]`;
+    return `[data-zeile="${programm.entity}#${reihe.tage.join()}"]`;
   }
 
   _programmAnsicht(gruppe, stand, teile) {
@@ -452,7 +453,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       const offen = !lesen && this._zeileOffen(programm, reihe);
       const oeffnen = lesen ? null : () => this._zeileUmschalten(programm, reihe);
       const zeile = this._tageszeile(reihe, grenzen, { jetzt: heute, sprache }, oeffnen);
-      zeile.dataset.zeile = `${programm.entity}#${reihe.stelle}`;
+      zeile.dataset.zeile = `${programm.entity}#${reihe.tage.join()}`;
       if (!lesen) zeile.setAttribute("aria-expanded", String(offen));
       if (offen) zeile.classList.add("offen");
       liste.appendChild(zeile);
@@ -862,13 +863,13 @@ export const ZeitprogrammeMixin = (Basis) =>
   _zeileneditor(programm, bloecke, grenzen, rueckmeldung) {
     const t = this._t.bind(this);
     const offen = this._zpOffen;
-    const { stelle, modell } = offen;
+    const { modell } = offen;
     const schliessen = () => {
       this._zpOffen = null;
-      this._zpNeuMitFokus(this._zeilenWahl(programm, { stelle }));
+      this._zpNeuMitFokus(this._zeilenWahl(programm, offen));
     };
     // Der Block wird über die Tage der Zeile gesucht; seine Stelle kann sich mit jedem Abruf ändern.
-    const blockStelle = (liste) => liste.findIndex((block) => block.tage.some((tag) => offen.tage.includes(tag)));
+    const blockStelle = (liste) => zeilenStelle(liste, offen.tage);
     return zeileneditorKnoten(modell, {
       grenzen,
       t,
@@ -879,7 +880,7 @@ export const ZeitprogrammeMixin = (Basis) =>
         const aktuell = this._bloecke(programm.entity) || [];
         if (!gleich(aktuell, offen.basis)) {
           this._zeileAbgleichen(programm, aktuell, nachbarnZusammenfassen(blockraster(aktuell, t), t));
-          this._zpNeuMitFokus(this._zeilenWahl(programm, this._zpOffen || { stelle }));
+          this._zpNeuMitFokus(this._zeilenWahl(programm, this._zpOffen || offen));
           return [t(GEAENDERT)];
         }
         const neu = blockEinsetzen(aktuell, blockStelle(aktuell), block);

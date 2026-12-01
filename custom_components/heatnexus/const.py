@@ -674,6 +674,12 @@ HEATER_FUNCTION_TYPE = 9
 # ---------------------------------------------------------------------------
 ENUMS: dict[str, dict[int, str]] = {}
 
+# Zustände mit festem Schlüssel statt Text; Home Assistant übersetzt sie über `translation_key`.
+# Automationen greifen so in jeder Sprache.
+ZUSTANDSSCHLUESSEL: dict[str, tuple[str, dict[int, str]]] = {
+    "39/76": ("vorratsbehaelter", {0: "fehler", 1: "leer", 2: "teilgefuellt", 3: "voll"}),
+}
+
 # ---------------------------------------------------------------------------
 # Declarative entity definitions per function type.
 #

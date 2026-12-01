@@ -95,6 +95,28 @@ def test_eine_geaenderte_sammelzeile_schreibt_einen_block_fuer_alle_ihre_tage(be
     ]
 
 
+@pytest.mark.parametrize("stil", ["tabelle", "spur"])
+def test_eine_sammelzeile_mit_verschiedenem_vortag_wird_geteilt(befund, stil):
+    ansicht = _abschnitt(befund, "vortag")[stil]
+    assert ansicht["tage"] == ["Mo", "Di–Fr", "Sa", "So"]
+    assert "je nach Vortag" not in ansicht["text"]
+
+
+def test_eine_geteilte_zeile_schreibt_nur_ihre_tage(befund):
+    (bloecke,) = _abschnitt(befund, "vortag")["geschrieben"]
+    assert bloecke == [
+        {
+            "weekdays": ["Tu", "We", "Th", "Fr"],
+            "switch_points": [{"time": "05:30", "value": 21}, {"time": "23:00", "value": 16}],
+        },
+        {"weekdays": ["Sa", "Su"], "switch_points": [{"time": "21:00", "value": 19}]},
+        {
+            "weekdays": ["Mo"],
+            "switch_points": [{"time": "05:30", "value": 22}, {"time": "23:00", "value": 16}],
+        },
+    ]
+
+
 def test_der_tipp_bleibt_innerhalb_der_spur(befund):
     """Die Spur ist 330 px breit, der Tipp 120 px; am Rand rückt er nach innen."""
     assert _abschnitt(befund, "tipp")["lagen"] == [60, 159, 270]

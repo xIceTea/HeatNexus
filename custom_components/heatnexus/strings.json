@@ -644,6 +644,14 @@
       },
       "antwortzeit": {
         "name": "Response time"
+      },
+      "vorratsbehaelter": {
+        "state": {
+          "fehler": "Failure on the hopper",
+          "leer": "Fuel hopper empty",
+          "teilgefuellt": "Fuel hopper partly filled",
+          "voll": "Fuel hopper full"
+        }
       }
     },
     "binary_sensor": {

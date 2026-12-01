@@ -193,6 +193,36 @@ const speichernMit = async (bloecke, aendern) => {
   befund.zusammen = zusammen;
 }
 
+// --- Eine Sammelzeile mit verschiedenem Vortag wird geteilt ---------------------
+{
+  let vortag;
+  try {
+    const VORTAG = {
+      "sensor.heizprogramm_1": [
+        { weekdays: WERKTAGE, switchPoints: punkte(["05:30", 21], ["23:00", 16]) },
+        { weekdays: ["Sa", "Su"], switchPoints: punkte(["21:00", 19]) },
+      ],
+    };
+    const ansicht = (stil) => {
+      const heizen = gruppe(bauen({ bloecke: VORTAG, stil }).wurzel, "heizen");
+      return { tage: heizen.querySelectorAll(".zp-tagname").map(text), text: text(heizen) };
+    };
+    const { wurzel, aufrufe } = bauen({ bloecke: VORTAG });
+    gruppe(wurzel, "heizen").querySelector(".zp-zeile").ausloesen("click");
+    const editor = gruppe(wurzel, "heizen").querySelector(".zp-zeileneditor");
+    const feld = editor.querySelector(".zp-wert");
+    feld.value = "22";
+    feld.ausloesen("change");
+    editor.querySelector(".zp-speichern").ausloesen("click");
+    await abwarten();
+    const geschrieben = zeitprogrammAufrufe(aufrufe).map((aufruf) => aufruf.angaben.blocks);
+    vortag = { tabelle: ansicht("tabelle"), spur: ansicht("spur"), geschrieben };
+  } catch (err) {
+    vortag = { fehler: String((err && err.stack) || err) };
+  }
+  befund.vortag = vortag;
+}
+
 // --- Der Tipp bleibt in der Spur und lässt sich schließen ----------------------
 // Maße wie am Telefon: Die Spur ist 330 px breit, ein Tipp 120 px.
 const masse = (name, vorgabe) =>

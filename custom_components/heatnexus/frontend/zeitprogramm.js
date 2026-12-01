@@ -393,16 +393,20 @@ export function tagesbereich(tage, t = OHNE) {
  * fiele nicht auf, dass Samstag nirgends vorkommt.
  */
 export function blockraster(bloecke, t = OHNE) {
-  const zeilen = (bloecke || [])
-    .map((block, stelle) => ({ block, stelle }))
-    .filter(({ block }) => block.tage.length)
-    .map(({ block, stelle }) => ({
+  // Beginnen die Tage eines Blocks mit verschiedenen Werten vom Vortag, steht je Wert eine Zeile.
+  const zeilen = (bloecke || []).flatMap((block, stelle) => {
+    if (!block.tage.length) return [];
+    const vortag = zeilenvortag(bloecke, block.tage);
+    const zaehlt = block.punkte.every((punkt) => punkt.zeit > 0) && vortag && vortag.verschieden;
+    const gruppen = zaehlt ? vortag.verschieden : [{ tage: block.tage, wert: vortag }];
+    return gruppen.map((gruppe) => ({
       stelle,
-      text: tagesbereich(block.tage, t),
-      tage: [...block.tage],
-      abschnitte: abschnitte(block.punkte, zeilenvortag(bloecke, block.tage)),
+      text: tagesbereich(gruppe.tage, t),
+      tage: [...gruppe.tage],
+      abschnitte: abschnitte(block.punkte, gruppe.wert),
       punkte: [...block.punkte].sort((a, b) => a.zeit - b.zeit),
     }));
+  });
   const belegt = new Set(zeilen.flatMap((zeile) => zeile.tage));
   const offen = TAGE.filter((tag) => !belegt.has(tag));
   if (offen.length) {
