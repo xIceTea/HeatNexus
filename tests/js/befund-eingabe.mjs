@@ -418,4 +418,15 @@ const LIEFERUNGEN = {
   faelle.push("Pflege: mit Liste ohne „Zuletzt erledigt“, Herkunft automatisch oder von Hand");
 }
 
+{
+  // Zahlenschlüssel ordnet JavaScript aufsteigend; die Kosten stehen wie die Lieferungen neueste zuerst.
+  const { element } = panelBauen();
+  const kosten = { 2025: { preis: 900, menge: 3, je_einheit: 300 }, 2026: { preis: 640, menge: 2, je_einheit: 320 } };
+  const block = element._befundLieferungen({ ...LIEFERUNGEN, angaben: { ...LIEFERUNGEN.angaben, kosten } });
+  const summe = block.querySelectorAll(".befund-vergleich").at(-1);
+  const jahre = summe.children.filter((_, n) => n % 2 === 0).map((zelle) => zelle.textContent);
+  if (jahre.join() !== "2026,2025") throw new Error(jahre.join());
+  faelle.push("Kosten: Jahre neueste zuerst");
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

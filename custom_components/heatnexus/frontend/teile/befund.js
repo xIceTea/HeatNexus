@@ -631,7 +631,8 @@ export const BefundMixin = (Basis) =>
       const liste = knoten("div", "befund-lieferliste");
       this._kurzliste(liste, lieferungen.map((l) => this._lieferzeile(b, l, l.id)), "befund-lieferliste");
       block.appendChild(liste);
-      const kosten = Object.entries(a.kosten || {});
+      // Jahre als Schlüssel ordnet JavaScript aufsteigend; wie die Lieferungen steht das neueste vorn.
+      const kosten = Object.entries(a.kosten || {}).sort(([x], [y]) => Number(y) - Number(x));
       if (kosten.length) {
         const summe = knoten("div", "befund-vergleich");
         kosten.forEach(([jahr, k]) =>
