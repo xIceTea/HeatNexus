@@ -276,6 +276,21 @@ async def test_der_kesselschalter_liest_die_betriebsart_im_abruf(umfang):
     assert erg["daten"]["oids"].get(schalter["zustand_oid"]) is not None
 
 
+async def test_das_zufuehrsystem_der_purowin_traegt_auswahltexte():
+    """`39/59` heißt am Touch „Zuführsystem“; die Werte 0 bis 2 haben feste Zustandsschlüssel."""
+    from custom_components.heatnexus.helpers import enum_texte
+
+    erg = await _lauf("purowin-uml-puffer", "alles")
+    (zufuehrung,) = [d for d in erg["devices"] if d.get("oid") == "/1/60/0/39/59/0"]
+    assert zufuehrung["name"] == "Zuführsystem"
+    assert zufuehrung["type"] == "enum_sensor"
+    assert enum_texte(zufuehrung) == {
+        0: "direktschnecke",
+        1: "saugzufuehrung_hackgut",
+        2: "saugzufuehrung_pellets",
+    }
+
+
 @pytest.mark.parametrize("umfang", sorted(UMFAENGE))
 async def test_die_zaehler_der_waermepumpe_sind_anzeigen(umfang):
     """Zähler der AeroWIN sind Anzeigen, auch wenn die Steuerung sie ohne Schreibschutz meldet."""

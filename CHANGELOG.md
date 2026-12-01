@@ -50,6 +50,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: Die Werte der E-Heizung tragen eigene Namen.
 - AeroWIN: Die Einstellungen des Energy Pilot erscheinen nur, wenn er aktiviert ist.
 - BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
+- PuroWIN: Das Zuführsystem heißt wie am Touch und nennt Direktschnecke oder Saugzuführung als Text.
 
 ### Behoben
 

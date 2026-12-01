@@ -19,6 +19,7 @@ from ..const import (
     FCT_CLIMATE_TYPES,
     FCT_ENTITY_MAP,
     FCT_NV,
+    ZUSTANDSSCHLUESSEL,
 )
 from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabelle
 from ..exceptions import CannotConnect, InvalidAuth, mit_text
@@ -740,7 +741,7 @@ class ErkennungMixin:
                     # standardmäßig deaktiviert (pro Entity in Home
                     # Assistant aktivierbar oder über die Optionen).
                     enabled_default=(level not in ADVANCED_LEVELS or self.enable_advanced),
-                    enum=gnmn if get_enum(gnmn) else None,
+                    enum=gnmn if get_enum(gnmn) or gnmn in ZUSTANDSSCHLUESSEL else None,
                     enum_texte=self._enum_texte_fuer(gnmn),
                     device_id=self._geraetekennung(prefix),
                     alt_device_id=self._alte_kennung(prefix),

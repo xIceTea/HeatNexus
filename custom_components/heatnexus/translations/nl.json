@@ -648,6 +648,13 @@
       "antwortzeit": {
         "name": "Responstijd"
       },
+      "zufuehrsystem": {
+        "state": {
+          "direktschnecke": "Alleen directe schroef",
+          "saugzufuehrung_hackgut": "Zuigsysteem houtsnippers",
+          "saugzufuehrung_pellets": "Zuigsysteem pellets"
+        }
+      },
       "vorratsbehaelter": {
         "state": {
           "fehler": "Fout reservoir",

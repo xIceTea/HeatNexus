@@ -648,6 +648,13 @@
       "antwortzeit": {
         "name": "Response time"
       },
+      "zufuehrsystem": {
+        "state": {
+          "direktschnecke": "Direct auger only",
+          "saugzufuehrung_hackgut": "Suction feed wood chips",
+          "saugzufuehrung_pellets": "Suction feed pellets"
+        }
+      },
       "vorratsbehaelter": {
         "state": {
           "fehler": "Failure on the hopper",

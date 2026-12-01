@@ -648,6 +648,13 @@
       "antwortzeit": {
         "name": "Antwortzeit"
       },
+      "zufuehrsystem": {
+        "state": {
+          "direktschnecke": "Nur Direktschnecke",
+          "saugzufuehrung_hackgut": "Saugzuführung Hackgut",
+          "saugzufuehrung_pellets": "Saugzuführung Pellets"
+        }
+      },
       "vorratsbehaelter": {
         "state": {
           "fehler": "Fehler Vorratsbehälter",

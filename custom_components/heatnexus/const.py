@@ -677,6 +677,10 @@ ENUMS: dict[str, dict[int, str]] = {}
 # Zustände mit festem Schlüssel statt Text; Home Assistant übersetzt sie über `translation_key`.
 # Automationen greifen so in jeder Sprache.
 ZUSTANDSSCHLUESSEL: dict[str, tuple[str, dict[int, str]]] = {
+    "39/59": (
+        "zufuehrsystem",
+        {0: "direktschnecke", 1: "saugzufuehrung_hackgut", 2: "saugzufuehrung_pellets"},
+    ),
     "39/76": ("vorratsbehaelter", {0: "fehler", 1: "leer", 2: "teilgefuellt", 3: "voll"}),
 }
 

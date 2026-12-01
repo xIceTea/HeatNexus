@@ -34,7 +34,8 @@ KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
 NAMEN: dict[str, str] = {
-    "39/59": "PuroWIN-Typ",
+    # Am Touch „Zuführsystem“: 0 nur Direktschnecke, 1 Saugzuführung Hackgut, 2 Pellets.
+    "39/59": "Zuführsystem",
     # „Gerätetyp" heißt auch 12/38; 39/61 meldet die Leistung in kW.
     "39/61": "Nennleistung",
     "43/103": "Wärmemengenzähler Auswahl",
