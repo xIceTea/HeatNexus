@@ -82,6 +82,22 @@ def test_abschluss_packt_die_dateien_des_laufs(probe_modul, tmp_path):
         assert sorted(inhalt.namelist()) == ["probe/anlage1_menus.json", "probe/sonde.log"]
 
 
+def test_abschluss_ersetzt_im_protokoll_auch_die_gescheiterte_anlage(probe_modul, tmp_path):
+    ordner = tmp_path / "probe"
+    ordner.mkdir()
+    log = ordner / "sonde.log"
+    log.write_text("Anlage 192.0.2.20 nicht erreichbar\n", encoding="utf-8")
+    gut = {"host": "192.0.2.10", "ok": True, "datapoints": 1, "seconds": 1.0, "files": []}
+
+    probe_modul._abschluss([gut, {"host": "192.0.2.20", "ok": False}], ordner, log)
+
+    zip_datei = next(tmp_path.glob("heatnexus-abzug-*.zip"))
+    with zipfile.ZipFile(zip_datei) as inhalt:
+        protokoll = inhalt.read("probe/sonde.log").decode("utf-8")
+    assert "192.0.2.20" not in protokoll
+    assert "<ip>" in protokoll
+
+
 def test_abschluss_ohne_erfolg_packt_nichts(probe_modul, tmp_path):
     ordner = tmp_path / "probe"
     ordner.mkdir()
