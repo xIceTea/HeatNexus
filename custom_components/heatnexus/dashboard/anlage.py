@@ -116,8 +116,10 @@ def schaubild(
     if not bild:
         return None
     karte = {feld: bild[feld] for feld in BILDKARTE_FELDER}
-    # Den kurzen Namen braucht nur die Oberfläche, für Werte unter dem Bild.
-    karte["elements"] = [{k: v for k, v in e.items() if k != "name"} for e in karte["elements"]]
+    # Namen und Rolle an einer Quelle braucht nur die Oberfläche.
+    karte["elements"] = [
+        {k: v for k, v in e.items() if k not in ("name", "quelle")} for e in karte["elements"]
+    ]
     return karte
 
 

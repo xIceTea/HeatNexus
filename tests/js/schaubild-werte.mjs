@@ -206,4 +206,31 @@ ergebnis.puffer_zwei = puffer({ werte_lage: "bild" });
 ergebnis.puffer_drei = puffer({ werte_lage: "bild", puffer_werte: "drei" });
 ergebnis.puffer_ohne_beladegrad = puffer({ werte_lage: "bild" }, "unavailable");
 
+// Eine Wärmequelle mit Temperatur, Vorlauf und Rücklauf an derselben Stelle.
+const quelle = () => {
+  const element = panel({ werte_lage: "bild" });
+  Object.assign(element._hass.states, {
+    "sensor.kollektor": zustand("6.0", "°C"),
+    "sensor.solar_vl": zustand("35.7", "°C"),
+    "sensor.solar_rl": zustand("30.5", "°C"),
+  });
+  const karte = element._schaubild({
+    schema_svg: anlage.schema_svg,
+    schema_breite: 448,
+    schema_werte: [
+      { entity: "sensor.kollektor", left: "50%", top: "38%", beschriftung: "Kollektor", name: "Kollektor", quelle: "temperatur" },
+      { entity: "sensor.solar_vl", left: "50%", top: "53%", beschriftung: "Vorlauf", name: "Vorlauf", quelle: "vorlauf" },
+      { entity: "sensor.solar_rl", left: "50%", top: "67%", beschriftung: "Rücklauf", name: "Rücklauf", quelle: "ruecklauf" },
+    ],
+  });
+  beobachter.at(-1).melden(448);
+  element._bindungen.forEach((binden) => binden());
+  return karte.querySelectorAll(".marke-wert").map((marke) => ({
+    text: marke.textContent,
+    klassen: marke.className.split(" ").filter((klasse) => klasse.startsWith("quelle-")),
+    titel: marke.title || "",
+  }));
+};
+ergebnis.quelle = quelle();
+
 console.log(JSON.stringify(ergebnis));

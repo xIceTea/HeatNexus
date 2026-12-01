@@ -527,6 +527,8 @@ def _wertmarke(
         "prefix": f"{name} " if kurz else "",
         # Der kurze Name des Werts; unter dem Bild steht jede Zahl mit ihm.
         "name": name,
+        # Temperatur, Vorlauf oder Rücklauf einer Wärmequelle; am Handy bleibt nur die erste stehen.
+        **({"quelle": wert["quelle"]} if wert.get("quelle") else {}),
         "style": {
             "top": f"{y / HOEHE * 100:.1f}%",
             "left": f"{x / breite * 100:.1f}%",

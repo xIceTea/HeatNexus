@@ -278,6 +278,29 @@ def test_die_feste_zeichnung_traegt_nur_was_lovelace_liest(uebersichtsseite):
     assert set(bild) == {"type", "image", "dark_mode_image", "elements"}
 
 
+def test_die_rolle_der_quellenwerte_bleibt_in_der_oberflaeche(uebersichtsseite):
+    """Lovelace bekommt die Werte einer Wärmequelle ohne ihre Rolle; die braucht nur das Panel."""
+    anlage = _anlage_mit_teilen()
+    anlage["teile"].append(
+        {
+            "name": "Solaranlage",
+            "fct_type": None,
+            "art": "solar",
+            "temperatur": "sensor.kollektor",
+            "vorlauf": "sensor.solar_vl",
+            "entitaeten": [],
+        }
+    )
+    seite = uebersichtsseite.uebersicht([anlage], als_karte=False, badges=[])
+    karten = [k for abschnitt in seite["sections"] for k in abschnitt["cards"]]
+    [bild] = [k for k in karten if k.get("type") == "picture-elements"]
+    quellenwerte = [
+        e for e in bild["elements"] if e.get("entity") in {"sensor.kollektor", "sensor.solar_vl"}
+    ]
+    assert len(quellenwerte) == 2
+    assert not any("quelle" in e or "name" in e for e in quellenwerte)
+
+
 def _kartentypen(konfiguration: dict) -> list[str]:
     return [
         str(karte.get("type", ""))

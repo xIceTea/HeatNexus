@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
+import pytest
+
 WURZEL = Path(__file__).resolve().parents[1]
 FRONTEND = WURZEL / "custom_components" / "heatnexus" / "frontend"
 # Die Teilstile liegen in `frontend/stil/`; `stil.js` setzt sie zusammen.
@@ -60,3 +62,19 @@ def test_werkzeugmenue_steht_am_telefon_in_der_kopfzeile():
     regel = _regel(".kopfleiste > .waehler")
     assert "order: 1" in regel
     assert "flex-basis: 100%" in regel
+
+
+@pytest.mark.parametrize(
+    "auswahl",
+    [".schaubild .marke-wert", ".schaubild .speicher", ".schaubild .marke-wert.fuellgrad"],
+)
+def test_wertmarken_schrumpfen_mit_der_zeichnung(auswahl):
+    """Die Untergrenze der Schrift folgt der Zeichnung; eine feste Pixelgrenze läge am Handy über den Nachbarteilen."""
+    assert re.search(r"font-size:\s*clamp\(\s*min\(", _regel(auswahl))
+
+
+def test_am_handy_zeigt_eine_quelle_nur_ihre_temperatur():
+    handy = re.findall(r"@media \(max-width: 700px\) \{(.*?)\n  \}", STIL, re.S)
+    regeln = "".join(handy)
+    assert re.search(r"\.marke-wert\.quelle-neben\s*\{\s*display: none", regeln)
+    assert re.search(r"\.marke-wert\.quelle-haupt \.marke-name\s*\{\s*display: none", regeln)

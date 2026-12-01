@@ -213,6 +213,7 @@ def _wertmarken(elemente: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "top": el["style"]["top"],
             "beschriftung": el["prefix"].strip() or None,
             "name": el.get("name"),
+            **({"quelle": el["quelle"]} if el.get("quelle") else {}),
         }
         for el in elemente
     ]

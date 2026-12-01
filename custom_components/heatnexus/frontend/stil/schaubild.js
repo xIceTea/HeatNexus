@@ -242,7 +242,7 @@ export const SCHAUBILD = `
     position: absolute; transform: translate(-50%, -50%);
     padding: 0.2em 0.7em; border-radius: 999px;
     font-size: clamp(
-      calc(9px * var(--hn-schrift)),
+      min(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 18 * var(--hn-schrift))),
       calc(var(--hn-einheit) * 12 * var(--hn-schrift)),
       calc(18px * var(--hn-schrift))
     );
@@ -437,11 +437,13 @@ export const SCHAUBILD = `
   @media (prefers-reduced-motion: reduce) {
     .schaubild .pumpe.laeuft .rad { animation: none; }
   }
+  /* Die Untergrenze der Schrift gilt bis zur halben Größe der Zeichnung; darunter schrumpfen
+     die Marken mit ihr, damit sie am Handy nicht über die Nachbarteile reichen. */
   .schaubild .marke-wert {
     position: absolute; transform: translate(-50%, -50%);
     background: var(--hn-marke-grund, rgba(10, 14, 19, 0.72)); color: var(--hn-marke-schrift, #fff);
     font-size: clamp(
-      calc(10px * var(--hn-schrift)),
+      min(calc(10px * var(--hn-schrift)), calc(var(--hn-einheit) * 20 * var(--hn-schrift))),
       calc(var(--hn-einheit) * 15 * var(--hn-schrift)),
       calc(22px * var(--hn-schrift))
     );
@@ -450,10 +452,19 @@ export const SCHAUBILD = `
     border-radius: 0.55em; white-space: nowrap;
   }
   .schaubild .marke-wert .marke-name { font-weight: 400; opacity: 0.75; font-size: 0.8em; }
+  /* Am Handy steht an einer Wärmequelle nur die Temperatur; Vorlauf und Rücklauf nennt ihr Tooltip. */
+  @media (max-width: 700px) {
+    .schaubild .marke-wert.quelle-neben { display: none; }
+    .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
+  }
   /* Nur die Zahl, mittig über dem Behälter und schmal genug für ihn. */
   .schaubild .marke-wert.fuellgrad {
     background: none; padding: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.7);
-    font-size: clamp(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 13 * var(--hn-schrift)), calc(17px * var(--hn-schrift)));
+    font-size: clamp(
+      min(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 18 * var(--hn-schrift))),
+      calc(var(--hn-einheit) * 13 * var(--hn-schrift)),
+      calc(17px * var(--hn-schrift))
+    );
   }
   /* Füllstand des Vorratsbehälters: dieselbe Körnung wie in der Zeichnung, von unten bis zur Stufe.
      Ein Fehler lässt ihn leer, umrandet ihn orange und setzt ein „!“; die Meldung steht im Systemstatus. */

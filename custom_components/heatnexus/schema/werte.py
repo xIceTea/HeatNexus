@@ -539,7 +539,7 @@ def _quellentemperatur(teil: dict[str, Any]) -> list[dict[str, Any]]:
         return []
     namen = {"temperatur": QUELLENTEMPERATUR.get(teil["art"], "Temperatur"), **QUELLENLEITUNGEN}
     return [
-        {"entity_id": teil[feld], "beschriftung": namen[feld]}
+        {"entity_id": teil[feld], "beschriftung": namen[feld], "quelle": feld}
         for feld in QUELLEN_TEMPERATUREN
         if teil.get(feld)
     ]

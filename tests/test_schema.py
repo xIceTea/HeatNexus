@@ -1844,7 +1844,11 @@ def test_die_gewaehlte_temperatur_steht_in_der_quelle(werte, art, beschriftung):
     module = werte.zeichenbare_module([teil])
 
     assert module[0]["werte"] == [
-        {"entity_id": "sensor.fremd_kollektor", "beschriftung": beschriftung}
+        {
+            "entity_id": "sensor.fremd_kollektor",
+            "beschriftung": beschriftung,
+            "quelle": "temperatur",
+        }
     ]
 
 
@@ -1864,6 +1868,24 @@ def test_vorlauf_und_ruecklauf_folgen_der_temperatur_der_quelle(werte):
         ("sensor.solar_rl", "Rücklauf"),
     ]
     assert modul["quelle"] is True
+
+
+def test_die_marken_einer_quelle_nennen_ihre_rolle(karte):
+    """Am Handy zeigt die Oberfläche an einer Quelle nur die Temperatur; die Rolle sagt, welche das ist."""
+    teil = {
+        **_quelle("Solaranlage", "solar"),
+        "temperatur": "sensor.kollektor",
+        "vorlauf": "sensor.solar_vl",
+        "ruecklauf": "sensor.solar_rl",
+    }
+
+    nutzdaten = karte.schaubild_nutzdaten({"id": "a", "name": "X", "teile": [teil]})
+
+    assert [(w["entity"], w.get("quelle")) for w in nutzdaten["schema_werte"]] == [
+        ("sensor.kollektor", "temperatur"),
+        ("sensor.solar_vl", "vorlauf"),
+        ("sensor.solar_rl", "ruecklauf"),
+    ]
 
 
 def test_ohne_gewaehlte_temperatur_bleibt_die_quelle_ohne_zahl(werte):

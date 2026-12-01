@@ -61,11 +61,32 @@ export const SchaubildWerteMixin = (Basis) =>
       });
     }
 
-    /** Die Zahlen als Marken auf der Fläche `huelle`. */
+    /** Die Werte je Wärmequelle mit mehr als einer Zahl, in der Reihenfolge Temperatur, Vorlauf, Rücklauf. */
+    _quellengruppen(werte) {
+      const gruppen = new Map();
+      werte.filter((eintrag) => eintrag.quelle).forEach((eintrag) => {
+        if (!gruppen.has(eintrag.left)) gruppen.set(eintrag.left, []);
+        gruppen.get(eintrag.left).push(eintrag);
+      });
+      return [...gruppen.values()].filter((gruppe) => gruppe.length > 1);
+    }
+
+    /** Der Tooltip der ersten Marke einer Quelle: jeder ihrer Werte mit Namen. */
+    _quellentitel(gruppe) {
+      return gruppe
+        .filter((eintrag) => this._wertDa(eintrag))
+        .map((eintrag) => `${eintrag.beschriftung || eintrag.name || ""} ${this._text(eintrag.entity)}`.trim())
+        .join(", ");
+    }
+
+    /** Die Zahlen als Marken auf der Fläche `huelle`. Am Handy zeigt eine Quelle nur ihre erste Marke. */
     _wertmarken(huelle, anlage, werte = this._zahlwerte(anlage)) {
+      const quellen = this._quellengruppen(werte);
       werte.forEach((eintrag) => {
         const marke = document.createElement("div");
         marke.className = eintrag.fuellgrad ? "marke-wert fuellgrad" : "marke-wert";
+        const gruppe = quellen.find((werteDerQuelle) => werteDerQuelle.includes(eintrag));
+        if (gruppe) marke.classList.add(gruppe[0] === eintrag ? "quelle-haupt" : "quelle-neben");
         marke.style.left = eintrag.left;
         marke.style.top = eintrag.top;
         // Im Bild steht beim Behälter nur die Zahl; der Name erscheint beim Überfahren.
@@ -87,6 +108,7 @@ export const SchaubildWerteMixin = (Basis) =>
             marke.append(name, " ");
           }
           marke.append(this._text(eintrag.entity));
+          if (gruppe && gruppe[0] === eintrag) marke.title = this._quellentitel(gruppe);
         });
       });
     }

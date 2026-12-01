@@ -11,7 +11,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Neu
 
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
-- Das Schaubild zeigt an einer Wärmequelle Temperatur, Vorlauf und Rücklauf nach Wahl.
+- Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy nur die erste.
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
 - Eine Befüllung lässt sich in Säcken statt in Tonnen eintragen.
 - Die Pflegekarten der Auswertung listen die Tage, an denen die Pflege erledigt wurde.
@@ -41,6 +41,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Die Werte im Schaubild schrumpfen mit der Zeichnung und überdecken sich am Handy nicht.
 - Die Einrichtung meldet eine nicht erreichbare Adresse als fehlgeschlagene Verbindung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Einschalten eines Heizkreises behält eine heizende Betriebswahl.
 - Das Einschalten stellt die Betriebswahl wieder her, die vor dem Ausschalten galt.
