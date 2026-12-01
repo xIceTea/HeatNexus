@@ -2710,9 +2710,20 @@ def _abschluss(results: list[dict], out_dir: Path, log: Path) -> int:
     # Das Protokoll nennt Antworten der Anlage; es bekommt den Ersatz aller Anlagen.
     # Auch eine gescheiterte Anlage steht mit ihrer Adresse darin.
     gescheitert = [(r["host"].encode(), b"<ip>") for r in results if not r.get("ok")]
-    _ersetzen([log], [paar for r in gut for paar in r.get("ersatz", [])] + gescheitert)
-    dateien = [Path(f) for r in gut for f in r.get("files", [])] + [log]
     staemme = {safe_name(r["host"]): f"anlage{n}" for n, r in enumerate(gut, start=1)}
+    # Der eigene Ordner und die Dateistämme (Adresse samt Port) verraten den Rechner und die Anlage.
+    ordner = [(str(p).encode(), out_dir.name.encode()) for p in {out_dir.resolve(), out_dir}]
+    stamm_paare = [(alt.encode(), neu.encode()) for alt, neu in staemme.items()]
+    adressen = [(r["host"].split(":")[0].encode(), b"<ip>") for r in results]
+    _ersetzen(
+        [log],
+        ordner
+        + stamm_paare
+        + [paar for r in gut for paar in r.get("ersatz", [])]
+        + gescheitert
+        + adressen,
+    )
+    dateien = [Path(f) for r in gut for f in r.get("files", [])] + [log]
     zip_datei = _abzug_packen(out_dir, dateien, staemme)
     sage(f"\n  ✓ {_t('Fertig.')} {_t('Die Datei liegt bereit:')}")
     sage(f"    {zip_datei}")
