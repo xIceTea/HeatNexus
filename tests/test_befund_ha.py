@@ -1023,19 +1023,50 @@ async def test_heizraum_fuehler_geht_in_den_abgaswaechter(hass, anlage):
     assert sammler._heizraum() == pytest.approx(15.0)
 
 
-async def test_abgas_aus_langzeitstatistik_nachgerechnet(hass, anlage):
+def _tag_vor(tage: int) -> str:
+    from homeassistant.util import dt as dt_util
+
+    return (dt_util.now().date() - timedelta(days=tage)).isoformat()
+
+
+def _stunde_vor(tage: int, stunde: int):
+    """Beginn einer Stunde vor `tage` Tagen in Ortszeit, wie ihn die Langzeitstatistik liefert."""
+    from datetime import date, datetime, time
+
+    from homeassistant.util import dt as dt_util
+
+    tag = date.fromisoformat(_tag_vor(tage))
+    return datetime.combine(tag, time(stunde), dt_util.get_default_time_zone())
+
+
+async def _abgas_nachrechnen(hass, sammler, monkeypatch, namen, statistik) -> int:
+    """Der Sammler rechnet nur den Abgasteil nach, aus dieser Statistik je Adresse."""
+    from custom_components.heatnexus.befund import laufzeit
+
+    hass.config.components.add("recorder")
+    monkeypatch.setattr(laufzeit, "_entitaet", lambda _r, _d, adresse: namen.get(adresse))
+
+    async def holen(ids, arten=None):
+        return {e: statistik[e] for e in ids if e in statistik}
+
+    monkeypatch.setattr(sammler, "_statistik", holen)
+    sammler.archiv.nachgerechnet = laufzeit.NACHRECHNEN | {"abgas": 0}
+    return await sammler.nachrechnen()
+
+
+async def test_abgas_aus_langzeitstatistik_nachgerechnet(hass, anlage, monkeypatch):
     """Stunden mit durchgehender Modulation werden zu Abgastagen; ein vorhandener Tag bleibt."""
     from custom_components.heatnexus.befund import abgaslauf
 
     verwaltung, _ = anlage
     sammler = next(iter(verwaltung.sammler.values()))
     purowin_abgas(sammler)
-    sammler.archiv.abgas_setzen(KESSEL, {"2026-10-02": {"50": [10.0, 1, 0.0, 0, 80.0]}})
+    sammler.archiv.abgas_setzen(KESSEL, {_tag_vor(2): {"50": [10.0, 1, 0.0, 0, 80.0]}})
 
     def zeile(stunde, mean, lo=None, hi=None):
         return {"start": stunde, "mean": mean, "min": lo, "max": hi}
 
-    stunden = ["2026-10-01 10", "2026-10-01 11", "2026-10-02 10"]
+    stunden = [_stunde_vor(3, 10), _stunde_vor(3, 11), _stunde_vor(2, 10)]
     statistik = {
         "e.leistung": [zeile(s, 55.0, 50.0, 58.0) for s in stunden],
         "e.abgas": [zeile(s, 120.0) for s in stunden],
@@ -1043,27 +1074,16 @@ async def test_abgas_aus_langzeitstatistik_nachgerechnet(hass, anlage):
         "e.o2": [zeile(s, 7.0, 6.5, 7.5) for s in stunden],
     }
 
-    async def holen(ids, arten):
-        assert arten == {"mean", "min", "max"}
-        return statistik
-
     namen = {"/0/9/0": "e.leistung", "/0/11/0": "e.abgas", "/0/7/0": "e.kessel", "/0/42/0": "e.o2"}
-    neu = await abgaslauf.nachrechnen(
-        sammler.coordinator,
-        sammler.archiv,
-        lambda device_id, adresse: namen.get(adresse),
-        holen,
-        lambda z: z["start"],
-        "2026-11-30",
-    )
+    neu = await _abgas_nachrechnen(hass, sammler, monkeypatch, namen, statistik)
     tage = sammler.archiv.abgas_tage(KESSEL)
     assert neu == 2
-    assert tage["2026-10-01"]["50"][:2] == [1200.0, 24]
-    assert tage["2026-10-02"]["50"][:2] == [10.0, 1]
-    assert sammler.archiv.pflege_eintrag(KESSEL, abgaslauf.NACHGERECHNET) == {"bis": "2026-10-01"}
+    assert tage[_tag_vor(3)]["50"][:2] == [1200.0, 24]
+    assert tage[_tag_vor(2)]["50"][:2] == [10.0, 1]
+    assert sammler.archiv.pflege_eintrag(KESSEL, abgaslauf.NACHGERECHNET) == {"bis": _tag_vor(3)}
 
 
-async def test_nachgerechnete_abgastage_entstehen_neu(hass, anlage):
+async def test_nachgerechnete_abgastage_entstehen_neu(hass, anlage, monkeypatch):
     """Ein früher nachgerechneter Tag wird verworfen und aus der Statistik neu gebildet."""
     from custom_components.heatnexus.befund import abgaslauf
 
@@ -1073,34 +1093,25 @@ async def test_nachgerechnete_abgastage_entstehen_neu(hass, anlage):
     sammler.archiv.abgas_setzen(
         KESSEL,
         {
-            "2026-10-01": {"90": [5.0, 12, 0.0, 0, 70.0]},
-            "2026-10-05": {"50": [40.0, 1, 0.0, 0, 110.0]},
+            _tag_vor(10): {"90": [5.0, 12, 0.0, 0, 70.0]},
+            _tag_vor(6): {"50": [40.0, 1, 0.0, 0, 110.0]},
         },
     )
-    sammler.archiv.pflege_setzen(KESSEL, abgaslauf.NACHGERECHNET, {"bis": "2026-10-01"})
+    sammler.archiv.pflege_setzen(KESSEL, abgaslauf.NACHGERECHNET, {"bis": _tag_vor(10)})
+    beginn = _stunde_vor(10, 10)
     statistik = {
-        "e.leistung": [{"start": "2026-10-01 10", "mean": 55.0, "min": 50.0, "max": 58.0}],
-        "e.abgas": [{"start": "2026-10-01 10", "mean": 120.0}],
-        "e.kessel": [{"start": "2026-10-01 10", "mean": 70.0}],
-        "e.o2": [{"start": "2026-10-01 10", "mean": 7.0, "max": 7.5}],
+        "e.leistung": [{"start": beginn, "mean": 55.0, "min": 50.0, "max": 58.0}],
+        "e.abgas": [{"start": beginn, "mean": 120.0}],
+        "e.kessel": [{"start": beginn, "mean": 70.0}],
+        "e.o2": [{"start": beginn, "mean": 7.0, "max": 7.5}],
     }
 
-    async def holen(ids, arten):
-        return statistik
-
     namen = {"/0/9/0": "e.leistung", "/0/11/0": "e.abgas", "/0/7/0": "e.kessel", "/0/42/0": "e.o2"}
-    await abgaslauf.nachrechnen(
-        sammler.coordinator,
-        sammler.archiv,
-        lambda device_id, adresse: namen.get(adresse),
-        holen,
-        lambda z: z["start"],
-        "2026-11-30",
-    )
+    await _abgas_nachrechnen(hass, sammler, monkeypatch, namen, statistik)
     tage = sammler.archiv.abgas_tage(KESSEL)
-    assert set(tage["2026-10-01"]) == {"50"}
-    assert tage["2026-10-01"]["50"][:2] == [600.0, 12]
-    assert tage["2026-10-05"]["50"][:2] == [40.0, 1]
+    assert set(tage[_tag_vor(10)]) == {"50"}
+    assert tage[_tag_vor(10)]["50"][:2] == [600.0, 12]
+    assert tage[_tag_vor(6)]["50"][:2] == [40.0, 1]
 
 
 def test_waermepumpe_27_waehlt_zaehler_der_ebenen():
@@ -1175,32 +1186,22 @@ async def test_abgas_o2_ohne_entitaet_bleibt_nach_neustart_bekannt(hass, anlage)
     assert "SN1-1-0-befund-abgasverlust" in {s.unique_id for s in angelegt}
 
 
-async def test_abgas_ohne_o2_statistik_wird_nicht_nachgerechnet(hass, anlage):
+async def test_abgas_ohne_o2_statistik_wird_nicht_nachgerechnet(hass, anlage, monkeypatch):
     """Ohne O2 trennt die Statistik Anheizen nicht von Modulation; der Bezug entsteht im Takt."""
     from custom_components.heatnexus.befund import abgaslauf
 
     verwaltung, _ = anlage
     sammler = next(iter(verwaltung.sammler.values()))
     purowin_abgas(sammler)
-    stunden = ["2026-10-01 10", "2026-10-01 11"]
+    stunden = [_stunde_vor(3, 10), _stunde_vor(3, 11)]
     statistik = {
         "e.leistung": [{"start": s, "mean": 100.0, "min": 100.0, "max": 100.0} for s in stunden],
         "e.abgas": [{"start": s, "mean": 60.0} for s in stunden],
         "e.kessel": [{"start": s, "mean": 62.0} for s in stunden],
     }
 
-    async def holen(ids, arten):
-        return {e: statistik[e] for e in ids if e in statistik}
-
     namen = {"/0/9/0": "e.leistung", "/0/11/0": "e.abgas", "/0/7/0": "e.kessel"}
-    neu = await abgaslauf.nachrechnen(
-        sammler.coordinator,
-        sammler.archiv,
-        lambda device_id, adresse: namen.get(adresse),
-        holen,
-        lambda z: z["start"],
-        "2026-11-30",
-    )
+    neu = await _abgas_nachrechnen(hass, sammler, monkeypatch, namen, statistik)
     assert neu == 0
     assert sammler.archiv.abgas_tage(KESSEL) == {}
     assert sammler.archiv.pflege_eintrag(KESSEL, abgaslauf.NACHGERECHNET) == {}
