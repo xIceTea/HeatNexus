@@ -90,6 +90,7 @@ export const ZEITPROGRAMME = `
   /* Nur für Vorleser; sichtbar steht der Punkt. */
   .zp-aktiv {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    color: var(--hn-text);
   }
   .zp-reiter {
     flex: 1; min-width: 0; display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--hn-flaeche);
@@ -106,8 +107,11 @@ export const ZEITPROGRAMME = `
   }
   .zp-reiter button.leer, .zp-reiter button.leer[aria-selected="true"] { color: var(--hn-gedaempft); }
   /* Das geltende Programm: oranger Punkt und Rahmen; „gewählt“ ist nur die angehobene Fläche. */
-  .zp-reiter button.gilt { box-shadow: inset 0 0 0 1.5px var(--zp-gilt); }
-  .zp-reiter button.gilt .zp-programmname, .zp-reiter button.gilt .zp-mininame { color: var(--zp-gilt); font-weight: 600; }
+  /* Das laufende Programm: getönte Fläche, Rand und Punkt im Akzent; die Nummer in Schriftfarbe hält so 4,5 : 1. */
+  .zp-reiter button.gilt {
+    background: color-mix(in srgb, var(--zp-gilt) 14%, var(--hn-karte)); box-shadow: inset 0 0 0 1.5px var(--zp-gilt);
+  }
+  .zp-reiter button.gilt .zp-programmname, .zp-reiter button.gilt .zp-mininame { color: var(--hn-text); font-weight: 600; }
   .zp-reiter button.gilt[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--zp-gilt), 0 1px 2px rgba(0, 0, 0, 0.25); }
   .zp-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--zp-gilt); }
   .zp-reiter button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }

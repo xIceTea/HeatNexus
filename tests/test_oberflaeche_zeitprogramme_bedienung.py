@@ -279,7 +279,10 @@ def test_laufen_traegt_die_akzentfarbe_des_farbsatzes():
     kreis = re.search(r"\.zp-karte\.aktiv \.zp-kartensymbol \{([^}]*)\}", stil)
     assert kreis and "var(--hn-akzent)" in kreis.group(1)
     nummer = re.search(r"\.zp-reiter button\.gilt \.zp-programmname[^{]*\{([^}]*)\}", stil)
-    assert nummer and "var(--zp-gilt)" in nummer.group(1)
+    assert nummer and "var(--hn-text)" in nummer.group(1)
+    reiter = re.search(r"\.zp-reiter button\.gilt \{([^}]*)\}", stil)
+    assert reiter and "color-mix(in srgb, var(--zp-gilt) 14%, var(--hn-karte))" in reiter.group(1)
+    assert "inset 0 0 0 1.5px var(--zp-gilt)" in reiter.group(1)
 
 
 def test_die_statuszeile_steht_in_jeder_sprache(befund):
