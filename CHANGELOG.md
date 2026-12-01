@@ -43,6 +43,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
 
 ### Behoben
+- Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
 
 - Im hellen Erscheinungsbild hebt sich farbige und kleine Schrift deutlich vom Grund ab.
 - Die Werte im Schaubild schrumpfen mit der Zeichnung und überdecken sich am Handy nicht.

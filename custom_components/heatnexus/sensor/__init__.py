@@ -53,6 +53,8 @@ _LOGGER = logging.getLogger(__name__)
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
 # Home Assistant würde nur den Abruf verzögern, den es gar nicht gibt.
 PARALLEL_UPDATES = 0
+# Höchstwerte der Ganzzahltypen, mit denen die Steuerung „kein Wert“ meldet.
+PLATZHALTER = frozenset({255, 32767, 65535, 2147483647, 4294967295})
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
@@ -160,7 +162,8 @@ class WindhagerGenericSensor(WindhagerEntity, SensorEntity):
             self._attr_device_class = SensorDeviceClass(device_class)
         if (stellen := device_info.get("precision")) is not None:
             self._attr_suggested_display_precision = stellen
-        # Ein Wert über dem Höchstwert ist die Platzhaltermarke der Anlage, keine Messung.
+        # Über dem Höchstwert steht oft die Platzhaltermarke der Anlage; Zähler mit zu engem
+        # Bereich (0 bis 1) zählen trotzdem weiter, deshalb gelten nur die Marken als unbekannt.
         self._hoechstwert = zahl_aus_zustand(device_info.get("max"))
 
     @property
@@ -168,7 +171,7 @@ class WindhagerGenericSensor(WindhagerEntity, SensorEntity):
         wert = anzeigezahl(self.raw_value)
         if wert is None:
             return anzeigezahl(self.letzter_zustand)
-        if self._hoechstwert is not None and wert > self._hoechstwert:
+        if self._hoechstwert is not None and wert > self._hoechstwert and wert in PLATZHALTER:
             return None
         return wert
 
