@@ -87,6 +87,35 @@ def eintrag(hass):
     return eintrag
 
 
+@pytest.fixture
+def eintrag_mit_port(hass):
+    """Eine Steuerung hinter einer Portweiterleitung."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        title="Heizhaus",
+        unique_id=KENNUNG,
+        data={
+            "name": "Heizhaus",
+            CONF_SYSTEMS: [
+                {
+                    "host": ALT,
+                    "port": 8080,
+                    "password": "geheim",
+                    "label": "Heizhaus",
+                    "username": "USER",
+                }
+            ],
+        },
+        options={ALT: {"levels": ["info", "operate"]}, CONF_SPRACHE: "auto"},
+    )
+    eintrag.add_to_hass(hass)
+    return eintrag
+
+
 async def _einrichten(hass, eintrag) -> None:
     with patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient):
         assert await hass.config_entries.async_setup(eintrag.entry_id) is True
@@ -96,10 +125,13 @@ async def _einrichten(hass, eintrag) -> None:
 # ---------------------------------------------------------------------------
 # Neue Einrichtung
 # ---------------------------------------------------------------------------
-async def _neu_einrichten(hass) -> Any:
-    """Den Einrichtungsdialog einmal ganz durchlaufen."""
+async def _neu_einrichten(hass, verbindung=None, **zusatz: Any) -> Any:
+    """Den Einrichtungsdialog einmal ganz durchlaufen; `zusatz` ergänzt das Formular der Steuerung."""
     with (
-        patch("custom_components.heatnexus.config_flow.validate_connection", _verbindung()),
+        patch(
+            "custom_components.heatnexus.config_flow.validate_connection",
+            verbindung or _verbindung(),
+        ),
         patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
     ):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
@@ -108,7 +140,7 @@ async def _neu_einrichten(hass) -> Any:
         )
         ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"],
-            {"label": "Heizhaus", "host": ALT, "username": "USER", "password": "geheim"},
+            {"label": "Heizhaus", "host": ALT, "username": "USER", "password": "geheim", **zusatz},
         )
         ablauf = await hass.config_entries.flow.async_configure(ablauf["flow_id"], {})
         await hass.async_block_till_done()
@@ -152,7 +184,9 @@ async def test_eine_eingerichtete_steuerung_kommt_in_keinen_zweiten_eintrag(hass
 # ---------------------------------------------------------------------------
 # Neu konfigurieren
 # ---------------------------------------------------------------------------
-async def _neu_konfigurieren(hass, eintrag, host: str = NEU, verbindung=None) -> dict:
+async def _neu_konfigurieren(
+    hass, eintrag, host: str = NEU, verbindung=None, **zusatz: Any
+) -> dict:
     """Die Adresse der Steuerung im Dialog ändern; zurück kommt das Ergebnis des Schritts."""
     with (
         patch(
@@ -163,7 +197,7 @@ async def _neu_konfigurieren(hass, eintrag, host: str = NEU, verbindung=None) ->
     ):
         ablauf = await eintrag.start_reconfigure_flow(hass)
         ergebnis = await hass.config_entries.flow.async_configure(
-            ablauf["flow_id"], {"anlage": ALT, "host": host, "username": "USER"}
+            ablauf["flow_id"], {"anlage": ALT, "host": host, "username": "USER", **zusatz}
         )
         await hass.async_block_till_done()
     return ergebnis
@@ -191,6 +225,97 @@ async def test_neu_konfigurieren_zieht_mit_adresse_und_optionen_um(hass, eintrag
     assert ergebnis["reason"] == "reconfigure_successful"
     assert [s["host"] for s in eintrag.data[CONF_SYSTEMS]] == [NEU]
     assert NEU in eintrag.options and ALT not in eintrag.options
+
+
+# ---------------------------------------------------------------------------
+# Port
+# ---------------------------------------------------------------------------
+async def test_die_einrichtung_speichert_den_port_und_fragt_dort(hass):
+    verbindung = _verbindung()
+
+    eintrag = await _neu_einrichten(hass, verbindung, port=8080)
+
+    assert eintrag.data[CONF_SYSTEMS][0]["host"] == ALT
+    assert eintrag.data[CONF_SYSTEMS][0]["port"] == 8080
+    assert verbindung.call_args.kwargs["port"] == 8080
+    assert AttrappenClient.letzte.port == 8080
+
+
+async def test_ohne_eingabe_bleibt_der_port_80(hass):
+    eintrag = await _neu_einrichten(hass)
+
+    assert eintrag.data[CONF_SYSTEMS][0]["port"] == 80
+
+
+async def test_ein_eintrag_ohne_port_spricht_port_80_an(hass, eintrag):
+    """Ältere Einträge kennen keinen Port; sie laufen ohne Umschreiben weiter."""
+    await _einrichten(hass, eintrag)
+
+    assert AttrappenClient.letzte.port == 80
+    assert "port" not in eintrag.data[CONF_SYSTEMS][0]
+
+
+async def test_neu_konfigurieren_traegt_den_port_nach(hass, eintrag):
+    await _einrichten(hass, eintrag)
+    verbindung = _verbindung()
+
+    ergebnis = await _neu_konfigurieren(hass, eintrag, host=ALT, verbindung=verbindung, port=8080)
+
+    assert ergebnis["reason"] == "reconfigure_successful"
+    assert [(s["host"], s["port"]) for s in eintrag.data[CONF_SYSTEMS]] == [(ALT, 8080)]
+    assert ALT in eintrag.options
+    assert verbindung.call_args.kwargs["port"] == 8080
+
+
+async def test_neu_konfigurieren_zeigt_adresse_und_port_der_steuerung(hass, eintrag_mit_port):
+    ablauf = await eintrag_mit_port.start_reconfigure_flow(hass)
+
+    vorschlag = {
+        str(feld): feld.description["suggested_value"]
+        for feld in ablauf["data_schema"].schema
+        if feld.description and "suggested_value" in feld.description
+    }
+    assert vorschlag["host"] == ALT
+    assert vorschlag["port"] == 8080
+
+
+async def test_neu_konfigurieren_belegt_bei_mehreren_steuerungen_nichts_vor(hass):
+    """Die Vorbelegung gälte sonst der ersten Steuerung, auch wenn die zweite gewählt ist."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        title="Heizung",
+        unique_id=KENNUNG,
+        data={
+            "name": "Heizung",
+            CONF_SYSTEMS: [
+                {"host": ALT, "port": 8080, "password": "a", "label": "Heizhaus"},
+                {"host": NEU, "password": "b", "label": "Wohnhaus"},
+            ],
+        },
+        options={ALT: {}, NEU: {}},
+    )
+    eintrag.add_to_hass(hass)
+
+    ablauf = await eintrag.start_reconfigure_flow(hass)
+
+    assert not [
+        feld
+        for feld in ablauf["data_schema"].schema
+        if feld.description and "suggested_value" in feld.description
+    ]
+
+
+async def test_neu_anmelden_fragt_am_gespeicherten_port(hass, eintrag_mit_port):
+    verbindung = _verbindung()
+
+    await _neu_anmelden(hass, eintrag_mit_port, verbindung=verbindung)
+
+    assert verbindung.call_args.kwargs["port"] == 8080
+    assert eintrag_mit_port.data[CONF_SYSTEMS][0]["port"] == 8080
 
 
 async def test_neu_konfigurieren_zieht_die_waermequellen_mit(hass, eintrag):
@@ -557,6 +682,17 @@ async def test_eine_verstummte_steuerung_zieht_nach_bestaetigung_um(hass, eintra
     verbindung.assert_called_once()
     assert [s["host"] for s in eintrag.data[CONF_SYSTEMS]] == [NEU]
     assert NEU in eintrag.options and ALT not in eintrag.options
+
+
+async def test_ein_umzug_im_heimnetz_setzt_den_port_auf_80(hass, eintrag_mit_port):
+    """Gefunden wird die Steuerung selbst; sie antwortet im Heimnetz auf Port 80."""
+    ergebnis, _ = await _gefunden(hass, _mdns())
+
+    ablauf, verbindung = await _umzug_bestaetigen(hass, ergebnis)
+
+    assert ablauf["reason"] == "adresse_nachgefuehrt"
+    assert verbindung.call_args.kwargs["port"] == 80
+    assert [(s["host"], s["port"]) for s in eintrag_mit_port.data[CONF_SYSTEMS]] == [(NEU, 80)]
 
 
 async def test_eine_fremde_seriennummer_zieht_nicht_um(hass, eintrag):

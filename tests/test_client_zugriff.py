@@ -397,12 +397,35 @@ def test_die_adresse_des_objekt_endpunkts_bleibt_unkodiert(client):
     )
 
 
-def test_ein_angegebener_port_steht_in_der_url(client_module):
-    """Eine Adresse mit Port wird angesprochen, nicht fest Port 80."""
-    c = client_module.WindhagerHttpClient("192.0.2.10:8080", "geheim")
-    assert str(c._object_url("/1/15/0/5/64/0")) == (
-        "http://192.0.2.10:8080/api/1.0/object?OID=/1/15/0/5/64/0"
-    )
+@pytest.mark.parametrize(
+    ("host", "port", "basis"),
+    [
+        ("192.0.2.10", None, "http://192.0.2.10"),
+        ("192.0.2.10", 80, "http://192.0.2.10"),
+        ("192.0.2.10", 8080, "http://192.0.2.10:8080"),
+        ("heizung.local", 8080, "http://heizung.local:8080"),
+        ("2001:db8::1", None, "http://[2001:db8::1]"),
+        ("2001:db8::1", 8080, "http://[2001:db8::1]:8080"),
+    ],
+)
+def test_die_url_entsteht_aus_host_und_port(client_module, host, port, basis):
+    c = client_module.WindhagerHttpClient(host, "geheim", port=port)
+    assert str(c._object_url("/1/15/0/5/64/0")) == f"{basis}/api/1.0/object?OID=/1/15/0/5/64/0"
+
+
+async def test_lesen_und_schreiben_gehen_an_den_angegebenen_port(client_module):
+    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim", port=8080)
+    c._session = _Sitzung(_Antwort(200, b'{"value": "63.5"}'))
+
+    await c._fetch_oid("/1/60/0/0/7/0")
+    await c.probe()
+    await c.update("/1/60/0/0/7/0", "64")
+
+    assert [url for _methode, url, _rumpf in c._session.anfragen] == [
+        "http://192.0.2.10:8080/api/1.0/datapoint/1/60/0/0/7/0",
+        "http://192.0.2.10:8080/api/1.0/lookup/1",
+        "http://192.0.2.10:8080/api/1.0/datapoint",
+    ]
 
 
 async def test_ein_zeitprogramm_wird_gelesen(client):

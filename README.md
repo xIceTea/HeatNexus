@@ -71,6 +71,8 @@ der [Projektseite](https://xicetea.github.io/HeatNexus/#anlagen).
    Meist bietet Home Assistant die Steuerung schon als gefunden an.
 3. Zugang `USER`, Passwort ab Werk `123`. Ist es geändert, hilft
    [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden).
+   Der Port bleibt auf 80. Ein anderer gilt nur bei einer Portweiterleitung,
+   siehe [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port).
 
 Der erste Durchlauf liest die ganze Anlage ein und dauert bis zu zwei Minuten.
 Ohne Marketplace oder HACS: `custom_components/heatnexus` aus dem

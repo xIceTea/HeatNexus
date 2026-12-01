@@ -8,12 +8,15 @@ Zeichensatzkette in `_decode`.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from contextlib import asynccontextmanager
 import json
 import logging
 import time
+from typing import Any
 
 import aiohttp
+from homeassistant.const import CONF_PORT
 from yarl import URL
 
 from ..const import (
@@ -26,6 +29,7 @@ from ..const import (
     POLL_CONCURRENCY,
     SCHREIB_WIEDERHOLPAUSE_S,
     SCHREIB_WIEDERHOLUNGEN,
+    STANDARD_PORT,
     VERBINDUNG_TIMEOUT,
 )
 from ..exceptions import CannotConnect, WindhagerWriteError, mit_text
@@ -34,8 +38,27 @@ from .gemeinsam import FEHLGESCHLAGEN
 _LOGGER = logging.getLogger(__name__)
 
 
+def netzadresse(host: str, port: int | None) -> str:
+    """Host und Port, wie sie in einer URL stehen; Port 80 entfällt, IPv6 steht in Klammern."""
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    if port and port != STANDARD_PORT:
+        return f"{host}:{port}"
+    return host
+
+
+def port_von(system: Mapping[str, Any]) -> int:
+    """Port einer gespeicherten Steuerung; ältere Einträge führen keinen und nutzen 80."""
+    return int(system.get(CONF_PORT) or STANDARD_PORT)
+
+
 class TransportMixin:
     """Sitzung, Anfragen und Antworten der Anlage."""
+
+    @property
+    def basis(self) -> str:
+        """Anfang jeder URL an die Steuerung."""
+        return f"http://{netzadresse(self.host, self.port)}"
 
     # Zeichensätze in der Reihenfolge, in der sie ausprobiert werden.
     # cp850 ist die DOS-Codepage der Steuerung: dort liegt „ü" auf 0x81,
@@ -174,7 +197,7 @@ class TransportMixin:
         sind eine Zugabe, kein Teil der Datenschnittstelle.
         """
         try:
-            async with self._anfrage("GET", f"http://{self.host}/res/{pfad}") as ret:
+            async with self._anfrage("GET", f"{self.basis}/res/{pfad}") as ret:
                 if ret.status != 200:
                     return None
                 return self._decode(await ret.read())
@@ -184,9 +207,7 @@ class TransportMixin:
 
     async def fetch(self, url, semaphore=None):
         """GET /api/1.0/lookup<url> and return the parsed JSON."""
-        data, self._letzter_status = await self._get(
-            f"http://{self.host}/api/1.0/lookup{url}", semaphore
-        )
+        data, self._letzter_status = await self._get(f"{self.basis}/api/1.0/lookup{url}", semaphore)
         _LOGGER.debug("Antwort von %s: %s", url, data)
         return data
 
@@ -198,13 +219,13 @@ class TransportMixin:
         """
         try:
             if self._datapoint_statt_lookup:
-                data, status = await self._get(f"http://{self.host}/api/1.0/datapoint{oid}")
+                data, status = await self._get(f"{self.basis}/api/1.0/datapoint{oid}")
                 return oid, data, status
-            data, status = await self._get(f"http://{self.host}/api/1.0/lookup{oid}")
+            data, status = await self._get(f"{self.basis}/api/1.0/lookup{oid}")
             if status == 200:
                 self._datapoint_statt_lookup = False
             elif status == 404 and self._datapoint_statt_lookup is None:
-                data, status = await self._get(f"http://{self.host}/api/1.0/datapoint{oid}")
+                data, status = await self._get(f"{self.basis}/api/1.0/datapoint{oid}")
                 if status == 200:
                     self._datapoint_statt_lookup = True
             return oid, data, status
@@ -266,7 +287,7 @@ class TransportMixin:
 
         Der vorgeschaltete Webserver weist vereinzelt eine Anfrage ab, die gleich danach gelingt.
         """
-        url = f"http://{self.host}/api/1.0/datapoint{oid}"
+        url = f"{self.basis}/api/1.0/datapoint{oid}"
         for versuch in range(LESE_WIEDERHOLUNGEN + 1):
             data, status = await self._get(url, self._poll_semaphore)
             if status not in LESE_WIEDERHOLBAR or versuch == LESE_WIEDERHOLUNGEN:
@@ -298,7 +319,7 @@ class TransportMixin:
         rumpf = json.dumps(
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False
         )
-        url = f"http://{self.host}/api/1.0/datapoint"
+        url = f"{self.basis}/api/1.0/datapoint"
         status, body = await self._put(url, rumpf.encode(), oid)
         if status >= 400:
             _LOGGER.debug("Schreiben auf %s scheitert mit HTTP %s: %s", oid, status, body)
@@ -315,7 +336,7 @@ class TransportMixin:
         müssen unkodiert bleiben -> encoded=True verhindert ein Re-Quoting
         durch yarl.
         """
-        return URL(f"http://{self.host}/api/1.0/object?OID={full_oid}", encoded=True)
+        return URL(f"{self.basis}/api/1.0/object?OID={full_oid}", encoded=True)
 
     async def fetch_object(self, full_oid):
         """GET a structured object (Zeitprogramm) via ?OID=<full_oid>.
@@ -355,4 +376,4 @@ class TransportMixin:
         Wird vom Einrichtungsdialog benutzt, damit dort zwischen „nicht
         erreichbar" und „Passwort falsch" unterschieden werden kann.
         """
-        return await self._get(f"http://{self.host}/api/1.0/lookup/1")
+        return await self._get(f"{self.basis}/api/1.0/lookup/1")

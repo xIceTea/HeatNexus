@@ -60,7 +60,7 @@ class MenuesMixin:
         führen die Einträge keine `OID`, sondern einen `nvIndex`; das
         Seitenprotokoll ist dasselbe und steht deshalb nur hier.
         """
-        base = f"http://{self.host}/api/1.0/lookup{prefix}/{menu_id}"
+        base = f"{self.basis}/api/1.0/lookup{prefix}/{menu_id}"
         items: list = []
         seen: set = set()
         offset = 0
@@ -212,7 +212,7 @@ class MenuesMixin:
         # Ein Knoten, der die Verbindung annimmt und dann schweigt, gilt als
         # ohne Menüliste. Der Rest der Anlage wird deswegen nicht aufgegeben.
         try:
-            root, status = await self._menue_abruf(f"http://{self.host}/api/1.0/lookup{prefix}")
+            root, status = await self._menue_abruf(f"{self.basis}/api/1.0/lookup{prefix}")
         except TimeoutError:
             _LOGGER.warning("%s antwortet nicht und wird übergangen", prefix)
             status = 0

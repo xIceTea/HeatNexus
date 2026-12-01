@@ -7,10 +7,12 @@ Eingabe geprüft wird, steht hier.
 from __future__ import annotations
 
 from collections.abc import Mapping
+import ipaddress
 from typing import Any
 from urllib.parse import urlsplit
 
 import aiohttp
+from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -63,39 +65,76 @@ from .const import (
     MARKEN_MAX_KARTEN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
+    STANDARD_PORT,
     UEBERSTEUERUNG_DAUER_STANDARD,
     UPDATE_INTERVAL,
     ZUSATZGRUPPEN,
 )
 from .exceptions import CannotConnect, InvalidAuth
 
+HOECHSTER_PORT = 65535
 
-def clean_host(raw: str) -> tuple[str, str]:
-    """Aus einer Eingabe Adresse und Port gewinnen; Rückgabe ``(adresse, fehler)``.
 
-    Die Adresse ist URL-fertig: IPv6 in eckigen Klammern, ein Port mit
-    Doppelpunkt angehängt. Ohne Port gilt Port 80; ``fehler`` ist leer oder
-    ein Schlüssel für die Formularmeldung.
+def clean_host(raw: str) -> tuple[str, int | None, str]:
+    """Aus dem Adressfeld Host und einen dort angehängten Port lesen.
+
+    Rückgabe ``(host, port oder None, fehler)``; eine IPv6-Adresse kommt ohne
+    Klammern zurück, ``fehler`` ist leer oder ein Schlüssel für das Formular.
     """
     text = raw.strip()
+    if _ist_ipv6(text):
+        return text, None, ""
     if "://" not in text:
-        # Ohne Schema legt urlsplit Adresse und Port nicht in netloc ab.
+        # Ohne Schema legt urlsplit Host und Port nicht in netloc ab.
         text = "//" + text
-    teile = urlsplit(text)
-    host = teile.hostname
-    if not host:
-        return "", "ungueltige_adresse"
-    if ":" in host:
-        host = f"[{host}]"
+    try:
+        teile = urlsplit(text)
+    except ValueError:
+        return "", None, "ungueltige_adresse"
+    if not teile.hostname:
+        return "", None, "ungueltige_adresse"
     try:
         port = teile.port
     except ValueError:
-        return "", "ungueltiger_port"
-    if port is None:
-        return host, ""
-    if not 1 <= port <= 65535:
-        return "", "ungueltiger_port"
-    return f"{host}:{port}", ""
+        return "", None, "ungueltiger_port"
+    if port is not None and not 1 <= port <= HOECHSTER_PORT:
+        return "", None, "ungueltiger_port"
+    # `hostname` schreibt klein; die Eingabe behält ihre Schreibweise wie gespeicherte Einträge.
+    netz = teile.netloc.rpartition("@")[2]
+    anfang = netz.lower().find(teile.hostname)
+    host = netz[anfang : anfang + len(teile.hostname)] if anfang >= 0 else teile.hostname
+    return host, port, ""
+
+
+def _ist_ipv6(text: str) -> bool:
+    """Eine IPv6-Adresse ohne Klammern; ein Port ließe sich davon nicht trennen."""
+    try:
+        return ipaddress.ip_address(text).version == 6
+    except ValueError:
+        return False
+
+
+def adresse_lesen(eingabe: Mapping[str, Any]) -> tuple[str, int, str]:
+    """Host und Port aus dem Formular; Rückgabe ``(host, port, fehler)``.
+
+    Ein Port im Adressfeld gilt nur, solange das Feld „Port“ auf 80 steht.
+    """
+    host, im_host, fehler = clean_host(str(eingabe.get(CONF_HOST, "")))
+    if fehler:
+        return "", 0, fehler
+    port = int(eingabe.get(CONF_PORT, STANDARD_PORT))
+    if im_host and port == STANDARD_PORT:
+        port = im_host
+    if not 1 <= port <= HOECHSTER_PORT:
+        return "", 0, "ungueltiger_port"
+    return host, port, ""
+
+
+def port_feld() -> NumberSelector:
+    """Eingabe des Ports, nur ganze Zahlen von 1 bis 65535."""
+    return NumberSelector(
+        NumberSelectorConfig(min=1, max=HOECHSTER_PORT, step=1, mode=NumberSelectorMode.BOX)
+    )
 
 
 def benutzer_auswahl() -> SelectSelector:
@@ -109,9 +148,11 @@ def benutzer_auswahl() -> SelectSelector:
     )
 
 
-async def validate_connection(host: str, password: str, username: str = DEFAULT_USERNAME) -> list:
+async def validate_connection(
+    host: str, password: str, username: str = DEFAULT_USERNAME, port: int = STANDARD_PORT
+) -> list:
     """Prüfen, ob die Anlage antwortet, und ihre Struktur zurückgeben."""
-    client = WindhagerHttpClient(host=host, password=password, username=username)
+    client = WindhagerHttpClient(host=host, password=password, username=username, port=port)
     try:
         data, status = await client.probe()
     except (aiohttp.ClientError, TimeoutError) as fehler:

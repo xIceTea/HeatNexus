@@ -16,6 +16,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import freigabe, texte
+from .client.transport import netzadresse
 from .const import (
     DOMAIN,
     OID_HARDWAREVERSION,
@@ -229,7 +230,8 @@ def steuerung_info(coordinator: Any) -> dict[str, str]:
     # Die Steuerung bringt eine eigene Weboberfläche mit. Der Verweis führt von
     # der Geräteseite dorthin.
     if host := (getattr(coordinator, "host", "") or "").strip():
-        info["configuration_url"] = f"http://{host}"
+        port = getattr(coordinator.client, "port", None)
+        info["configuration_url"] = f"http://{netzadresse(host, port)}"
     return info
 
 

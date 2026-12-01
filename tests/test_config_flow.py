@@ -31,28 +31,51 @@ def quellenflow():
 
 
 @pytest.mark.parametrize(
-    ("eingabe", "adresse", "fehler"),
+    ("eingabe", "erwartet"),
     [
-        ("192.0.2.10", "192.0.2.10", ""),
-        (" 192.0.2.10 ", "192.0.2.10", ""),
-        ("http://192.0.2.10/", "192.0.2.10", ""),
-        ("192.0.2.10/api/1.0", "192.0.2.10", ""),
-        # Ein angegebener Port bleibt erhalten und steht später in jeder URL.
-        ("192.0.2.10:8080", "192.0.2.10:8080", ""),
-        ("http://192.0.2.10:8080/api", "192.0.2.10:8080", ""),
-        ("heizung.local:8080", "heizung.local:8080", ""),
-        # IPv6 steht in eckigen Klammern, mit und ohne Port.
-        ("[2001:db8::1]", "[2001:db8::1]", ""),
-        ("[2001:db8::1]:8080", "[2001:db8::1]:8080", ""),
-        # Ein Port außerhalb 1–65535 oder ohne Zahl wird abgewiesen.
-        ("192.0.2.10:0", "", "ungueltiger_port"),
-        ("192.0.2.10:70000", "", "ungueltiger_port"),
-        ("192.0.2.10:abc", "", "ungueltiger_port"),
-        ("", "", "ungueltige_adresse"),
+        ("192.0.2.10", ("192.0.2.10", None, "")),
+        (" 192.0.2.10 ", ("192.0.2.10", None, "")),
+        ("http://192.0.2.10/", ("192.0.2.10", None, "")),
+        ("192.0.2.10/api/1.0", ("192.0.2.10", None, "")),
+        ("heizung.local", ("heizung.local", None, "")),
+        # Die Schreibweise bleibt; sonst gälte derselbe Host beim Nachtragen des Ports als neu.
+        ("Heizung.local:8080", ("Heizung.local", 8080, "")),
+        # Ein Port im Adressfeld wird abgetrennt, nicht verworfen.
+        ("192.0.2.10:8080", ("192.0.2.10", 8080, "")),
+        ("http://192.0.2.10:8080/api", ("192.0.2.10", 8080, "")),
+        # IPv6 steht in der Eingabe in eckigen Klammern, gespeichert ohne.
+        ("[2001:db8::1]", ("2001:db8::1", None, "")),
+        ("[2001:db8::1]:8080", ("2001:db8::1", 8080, "")),
+        # Ohne Klammern ist eine IPv6-Adresse eindeutig, solange kein Port folgt.
+        ("2001:db8::5", ("2001:db8::5", None, "")),
+        ("[foo]", ("", None, "ungueltige_adresse")),
+        ("http://[2001:db8::1", ("", None, "ungueltige_adresse")),
+        ("192.0.2.10:0", ("", None, "ungueltiger_port")),
+        ("192.0.2.10:70000", ("", None, "ungueltiger_port")),
+        ("192.0.2.10:abc", ("", None, "ungueltiger_port")),
+        ("", ("", None, "ungueltige_adresse")),
     ],
 )
-def test_clean_host(formulare, eingabe, adresse, fehler):
-    assert formulare.clean_host(eingabe) == (adresse, fehler)
+def test_clean_host(formulare, eingabe, erwartet):
+    assert formulare.clean_host(eingabe) == erwartet
+
+
+@pytest.mark.parametrize(
+    ("eingabe", "erwartet"),
+    [
+        ({"host": "192.0.2.10"}, ("192.0.2.10", 80, "")),
+        ({"host": "192.0.2.10", "port": 80}, ("192.0.2.10", 80, "")),
+        ({"host": "192.0.2.10", "port": 8080.0}, ("192.0.2.10", 8080, "")),
+        # Ein Port im Adressfeld gilt, solange das Feld „Port“ auf 80 steht.
+        ({"host": "192.0.2.10:8080", "port": 80}, ("192.0.2.10", 8080, "")),
+        ({"host": "192.0.2.10:8080", "port": 9000}, ("192.0.2.10", 9000, "")),
+        ({"host": "192.0.2.10", "port": 0}, ("", 0, "ungueltiger_port")),
+        ({"host": "192.0.2.10", "port": 65536}, ("", 0, "ungueltiger_port")),
+        ({"host": ""}, ("", 0, "ungueltige_adresse")),
+    ],
+)
+def test_adresse_lesen(formulare, eingabe, erwartet):
+    assert formulare.adresse_lesen(eingabe) == erwartet
 
 
 @pytest.mark.parametrize("ausnahme", ["abgewiesen", "zeitueberschreitung"])
@@ -72,7 +95,20 @@ async def test_ein_falscher_port_meldet_keine_verbindung(formulare, monkeypatch,
 
     monkeypatch.setattr(formulare.WindhagerHttpClient, "probe", probe)
     with pytest.raises(CannotConnect):
-        await formulare.validate_connection("192.0.2.10:8080", "geheim")
+        await formulare.validate_connection("192.0.2.10", "geheim", port=8080)
+
+
+async def test_die_pruefung_fragt_am_angegebenen_port(formulare, monkeypatch):
+    gefragt: list[str] = []
+
+    async def get(self, url, semaphore=None):
+        gefragt.append(url)
+        return [{"neuronId": "k", "functions": []}], 200
+
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "_get", get)
+    await formulare.validate_connection("192.0.2.10", "geheim", port=8080)
+
+    assert gefragt == ["http://192.0.2.10:8080/api/1.0/lookup/1"]
 
 
 def test_info_und_betreiberebene_sind_pflicht(formulare):
@@ -641,7 +677,7 @@ async def test_eine_steuerung_kommt_nachtraeglich_dazu(flow, monkeypatch):
         flow, monkeypatch, [{"host": A, "label": "Kesselhaus", "kennung": "k-a"}], geschrieben
     )
 
-    async def verbinden(host, passwort, benutzer):
+    async def verbinden(host, passwort, benutzer, port=80):
         return [{"neuronId": "k-c", "functions": []}]
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
@@ -653,6 +689,7 @@ async def test_eine_steuerung_kommt_nachtraeglich_dazu(flow, monkeypatch):
     assert geschrieben["data"][CONF_SYSTEMS][-1] == {
         "label": "Werkstatt",
         "host": C,
+        "port": 80,
         "username": "USER",
         "password": "geheim",
         "kennung": "k-c",
@@ -686,7 +723,7 @@ async def test_eine_steuerung_eines_anderen_eintrags_kommt_nicht_dazu(flow, monk
     )
     optionen.hass.config_entries.async_entries = lambda _domain: [anderer]
 
-    async def verbinden(host, passwort, benutzer):
+    async def verbinden(host, passwort, benutzer, port=80):
         return [{"neuronId": "kb", "functions": []}]
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
@@ -704,7 +741,7 @@ async def test_ohne_verbindung_kommt_keine_steuerung_dazu(flow, monkeypatch):
     geschrieben = {}
     optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
 
-    async def verbinden(host, passwort, benutzer):
+    async def verbinden(host, passwort, benutzer, port=80):
         raise CannotConnect
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
@@ -713,6 +750,45 @@ async def test_ohne_verbindung_kommt_keine_steuerung_dazu(flow, monkeypatch):
     )
 
     assert ergebnis["errors"] == {"base": "cannot_connect"}
+    assert not geschrieben
+
+
+async def test_eine_steuerung_hinter_einer_weiterleitung_kommt_mit_port_dazu(flow, monkeypatch):
+    from custom_components.heatnexus.const import CONF_SYSTEMS
+
+    geschrieben = {}
+    optionen = _optionen_mit(
+        flow, monkeypatch, [{"host": A, "label": "Kesselhaus", "kennung": "k-a"}], geschrieben
+    )
+    gefragt: list[tuple[str, int]] = []
+
+    async def verbinden(host, passwort, benutzer, port=80):
+        gefragt.append((host, port))
+        return [{"neuronId": "k-c", "functions": []}]
+
+    monkeypatch.setattr(flow, "validate_connection", verbinden)
+    await optionen.async_step_steuerung_neu(
+        {"label": "Werkstatt", "host": C, "port": 8080, "username": "USER", "password": "x"}
+    )
+
+    assert gefragt == [(C, 8080)]
+    assert geschrieben["data"][CONF_SYSTEMS][-1]["port"] == 8080
+    assert geschrieben["options"][C] == {"levels": ["info", "operate"]}
+
+
+async def test_ein_ungueltiger_port_kommt_nicht_bis_zur_anlage(flow, monkeypatch):
+    geschrieben = {}
+    optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
+
+    async def verbinden(host, passwort, benutzer, port=80):
+        raise AssertionError("ohne gültigen Port wird nicht gefragt")
+
+    monkeypatch.setattr(flow, "validate_connection", verbinden)
+    ergebnis = await optionen.async_step_steuerung_neu(
+        {"label": "Werkstatt", "host": f"{C}:70000", "username": "USER", "password": "x"}
+    )
+
+    assert ergebnis["errors"] == {"base": "ungueltiger_port"}
     assert not geschrieben
 
 

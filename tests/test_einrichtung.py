@@ -28,6 +28,7 @@ pytestmark = [requires_ha(), requires_frontend(), requires_moderne_ha()]
 # ein Import aus dem Test heraus scheitert dann mit `ModuleNotFoundError`. Beim
 # Einsammeln der Datei läuft noch keine Instanz – hier geht er.
 if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
+    from custom_components.heatnexus import _zwischenspeicher_schluessel
     from custom_components.heatnexus.const import (
         CONF_KESSELART,
         CONF_LEVELS,
@@ -36,6 +37,16 @@ if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
         DOMAIN,
     )
     from custom_components.heatnexus.erkennungsstand import nur_anzeige_geaendert
+
+
+def test_der_zwischenspeicher_trennt_steuerungen_hinter_einer_adresse():
+    """Zwei Einträge hinter einem Router teilen die Adresse; ihr Erkennungsstand bleibt getrennt."""
+    erste = _zwischenspeicher_schluessel({"host": "192.0.2.1", "port": 8080}, "f", "de")
+    zweite = _zwischenspeicher_schluessel({"host": "192.0.2.1", "port": 8081}, "f", "de")
+    ohne_port = _zwischenspeicher_schluessel({"host": "192.0.2.1"}, "f", "de")
+
+    assert erste != zweite
+    assert ohne_port == "192.0.2.1|f|de"
 
 
 DESKRIPTOREN = [
@@ -82,6 +93,7 @@ class AttrappenClient:
     def __init__(self, **kwargs: Any) -> None:
         """Die Anlagenangaben nimmt sie entgegen und legt sie beiseite."""
         self.host = kwargs.get("host")
+        self.port = kwargs.get("port")
         self.auth_errors = 0
         self.request_count = 3
         self.devices = list(DESKRIPTOREN)

@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 
 from ..client import WindhagerHttpClient
+from ..client.transport import port_von
 from ..const import CONF_SYSTEMS, DEFAULT_USERNAME
 from . import regel
 from .steller import OID_BETRIEBSWAHL, PROGRAMM_1, WW_LADUNG, Stand
@@ -41,8 +42,8 @@ def offene_betriebswahl(zustand: Any) -> tuple[str, str, int, int] | None:
     return str(host), f"{prefix}{OID_BETRIEBSWAHL}", stand.erwartet, vorher
 
 
-def _verbindung(host: str, passwort: str, benutzer: str) -> Any:
-    return WindhagerHttpClient(host=host, password=passwort, username=benutzer)
+def _verbindung(host: str, port: int | None, passwort: str, benutzer: str) -> Any:
+    return WindhagerHttpClient(host=host, port=port, password=passwort, username=benutzer)
 
 
 def _ganzzahl(wert: Any) -> int | None:
@@ -63,7 +64,7 @@ async def nach_dem_entfernen(entry: ConfigEntry, zustaende: Iterable[Any]) -> No
             _LOGGER.warning("Automatik: Anlage %s unbekannt, %s bleibt auf %s", host, oid, erwartet)
             continue
         benutzer = system.get(CONF_USERNAME) or DEFAULT_USERNAME
-        verbindung = _verbindung(host, system.get(CONF_PASSWORD), benutzer)
+        verbindung = _verbindung(host, port_von(system), system.get(CONF_PASSWORD), benutzer)
         try:
             await _zurueckstellen(verbindung, oid, erwartet, vorher)
         except Exception as fehler:  # das Entfernen des Eintrags geht weiter

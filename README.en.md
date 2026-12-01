@@ -71,6 +71,8 @@ listed are discovered as well; details on the
    Home Assistant usually offers the controller as discovered.
 3. Account `USER`, factory password `123`. If it was changed, see
    [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden) (German).
+   Leave the port at 80 unless a port forwarding is in place, see
+   [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port) (German).
 
 The first run reads the whole system and takes up to two minutes. Without the
 Marketplace or HACS: copy `custom_components/heatnexus` from the

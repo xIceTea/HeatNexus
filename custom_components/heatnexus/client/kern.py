@@ -20,6 +20,7 @@ from ..const import (
     ERKENNUNG_MIN_DATENPUNKTE,
     FETCH_CONCURRENCY,
     POLL_CONCURRENCY,
+    STANDARD_PORT,
     STRUKTUR_WARTETAKTE_MAX,
     UPDATE_INTERVAL,
 )
@@ -66,17 +67,12 @@ class WindhagerHttpClient(
         username: str | None = None,
         update_interval: int = UPDATE_INTERVAL,
         sprache: str = "de",
+        port: int | None = None,
     ) -> None:
-        self.host = host
-        self.password = password
+        self._zugang_anlegen(host, port, password, username)
         # Abfrageintervall des Coordinators. Es bestimmt, wie oft eine träge
         # Poll-Klasse überhaupt an die Reihe kommen kann.
         self.update_interval = int(update_interval or UPDATE_INTERVAL)
-        # Die Anlage kennt zwei Zugänge mit unterschiedlichem Umfang: „USER"
-        # sieht Info- und Betreiberebene, „Service" zusätzlich die
-        # Fachparameter. Welcher gilt, entscheidet der Nutzer bei der
-        # Einrichtung.
-        self.username = username or DEFAULT_USERNAME
         # Welche Bedienebenen überhaupt angelegt werden (Auswahl bei der
         # Einrichtung). Service- und Werksebene gelten als "fortgeschritten":
         # ihre Entities sind nur auf Wunsch aktiv bzw. bedienbar.
@@ -164,6 +160,18 @@ class WindhagerHttpClient(
         self._letzte_meldungen: dict[str, str] = {}
         self._erkennungslauf_anlegen()
         self._verbindung_anlegen()
+
+    def _zugang_anlegen(
+        self, host: str, port: int | None, password: str, username: str | None
+    ) -> None:
+        """Adresse und Anmeldung der Steuerung; ohne Port gilt Port 80."""
+        self.host = host
+        self.port = int(port or STANDARD_PORT)
+        self.password = password
+        # Die Anlage kennt zwei Zugänge mit unterschiedlichem Umfang: „USER"
+        # sieht Info- und Betreiberebene, „Service" zusätzlich die
+        # Fachparameter. Welcher gilt, entscheidet der Nutzer bei der Einrichtung.
+        self.username = username or DEFAULT_USERNAME
 
     def _erkennungslauf_anlegen(self) -> None:
         """Was ein Erkennungslauf über sich selbst festhält."""

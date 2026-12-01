@@ -10,7 +10,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
-- Die Einrichtung nimmt eine Adresse mit Port an, etwa 192.0.2.10:8080.
+- Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Schaubild zeigt an einer Wärmequelle Temperatur, Vorlauf und Rücklauf nach Wahl.
 
 ### Geändert
@@ -21,7 +21,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
-- Die Einrichtung meldet eine nicht erreichbare Adresse als fehlgeschlagene Verbindung.
+- Die Einrichtung meldet eine nicht erreichbare Adresse als fehlgeschlagene Verbindung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Einschalten eines Heizkreises behält eine heizende Betriebswahl.
 - Werte bleiben sichtbar, wenn eine Einstellung unlesbar ist oder einen unbekannten Wert meldet.
 - Ein unvollständiger Abgleich nach einem Update wird beim nächsten Start wiederholt.

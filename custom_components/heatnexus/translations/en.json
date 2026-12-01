@@ -36,17 +36,19 @@
       },
       "system": {
         "title": "Controller {nummer} of {anzahl}",
-        "description": "Label, IP address, access and service password.",
+        "description": "Label, IP address, port, access and service password.",
         "data": {
           "label": "Controller name",
           "host": "Controller IP address",
+          "port": "Port",
           "password": "Service password",
           "username": "Account"
         },
         "data_description": {
           "username": "By default the system knows “USER” and “Service”. “Service” also returns the expert parameters. A different name can be entered.",
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
-          "host": "HeatNexus queries the controller at this address on the home network. An address reserved in the router stays the same after a restart. A port other than 80 follows after a colon, e.g. 192.0.2.10:8080.",
+          "host": "HeatNexus queries the controller at this address on the home network. An address reserved in the router stays the same after a restart.",
+          "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
           "password": "The password belongs to the selected account. HeatNexus sends it only to this controller."
         }
       },
@@ -91,17 +93,19 @@
         }
       },
       "reconfigure": {
-        "title": "Change address",
-        "description": "Enter the new address of the system. Devices, entities and history are kept.",
+        "title": "Change address or port",
+        "description": "Enter the new address or port of the system. Devices, entities and history are kept.",
         "data": {
           "anlage": "Controller",
-          "host": "New controller IP address",
+          "host": "Controller IP address",
+          "port": "Port",
           "username": "Access"
         },
         "data_description": {
           "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
-          "anlage": "Only the address of this controller changes.",
-          "host": "Before saving, HeatNexus checks that the same controller answers at this address. A port other than 80 follows after a colon, e.g. 192.0.2.10:8080."
+          "anlage": "Only the address and port of this controller change.",
+          "host": "Before saving, HeatNexus checks that the same controller answers at this address.",
+          "port": "Leave at 80. Only change it if a router forwards a different port to the controller."
         }
       },
       "umzug": {
@@ -209,13 +213,15 @@
         "data": {
           "label": "Controller name",
           "host": "Controller IP address",
+          "port": "Port",
           "username": "Access",
           "password": "Service password"
         },
         "data_description": {
           "username": "Out of the box the system knows \"USER\" and \"Service\". \"Service\" also delivers the specialist parameters.",
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
-          "host": "HeatNexus queries the new controller at this address on the home network. A port other than 80 follows after a colon, e.g. 192.0.2.10:8080.",
+          "host": "HeatNexus queries the new controller at this address on the home network.",
+          "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
           "password": "The password belongs to the selected account. HeatNexus sends it only to this controller."
         }
       },

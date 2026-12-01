@@ -36,17 +36,19 @@
       },
       "system": {
         "title": "Steuerung {nummer} von {anzahl}",
-        "description": "Bezeichnung, IP-Adresse, Zugang und Service-Passwort.",
+        "description": "Bezeichnung, IP-Adresse, Port, Zugang und Service-Passwort.",
         "data": {
           "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",
+          "port": "Port",
           "password": "Service-Passwort",
           "username": "Zugang"
         },
         "data_description": {
           "username": "Ab Werk kennt die Anlage „USER“ und „Service“. „Service“ liefert zusätzlich die Fachparameter. Ein eigener Name lässt sich eintragen.",
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
-          "host": "HeatNexus fragt die Steuerung unter dieser Adresse im Heimnetz ab. Eine im Router fest vergebene Adresse bleibt nach einem Neustart gleich. Ein anderer Port als 80 steht mit Doppelpunkt dahinter, etwa 192.0.2.10:8080.",
+          "host": "HeatNexus fragt die Steuerung unter dieser Adresse im Heimnetz ab. Eine im Router fest vergebene Adresse bleibt nach einem Neustart gleich.",
+          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Das Passwort gehört zum gewählten Zugang. HeatNexus sendet es nur an diese Steuerung."
         }
       },
@@ -91,17 +93,19 @@
         }
       },
       "reconfigure": {
-        "title": "Adresse ändern",
-        "description": "Neue Adresse der Anlage eintragen. Geräte, Entitäten und Verlauf bleiben erhalten.",
+        "title": "Adresse oder Port ändern",
+        "description": "Neue Adresse oder neuen Port der Anlage eintragen. Geräte, Entitäten und Verlauf bleiben erhalten.",
         "data": {
           "anlage": "Steuerung",
-          "host": "Neue IP-Adresse der Steuerung",
+          "host": "IP-Adresse der Steuerung",
+          "port": "Port",
           "username": "Zugang"
         },
         "data_description": {
           "username": "„USER“ sieht Info- und Betreiberebene, „Service“ zusätzlich die Fachparameter. Ein Wechsel liest die Anlage neu ein.",
-          "anlage": "Nur die Adresse dieser Steuerung ändert sich.",
-          "host": "Vor dem Speichern prüft HeatNexus, ob unter dieser Adresse dieselbe Steuerung antwortet. Ein anderer Port als 80 steht mit Doppelpunkt dahinter, etwa 192.0.2.10:8080."
+          "anlage": "Nur Adresse und Port dieser Steuerung ändern sich.",
+          "host": "Vor dem Speichern prüft HeatNexus, ob unter dieser Adresse dieselbe Steuerung antwortet.",
+          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet."
         }
       },
       "umzug": {
@@ -209,13 +213,15 @@
         "data": {
           "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",
+          "port": "Port",
           "username": "Zugang",
           "password": "Service-Passwort"
         },
         "data_description": {
           "username": "Ab Werk kennt die Anlage „USER“ und „Service“. „Service“ liefert zusätzlich die Fachparameter.",
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
-          "host": "HeatNexus fragt die neue Steuerung unter dieser Adresse im Heimnetz ab. Ein anderer Port als 80 steht mit Doppelpunkt dahinter, etwa 192.0.2.10:8080.",
+          "host": "HeatNexus fragt die neue Steuerung unter dieser Adresse im Heimnetz ab.",
+          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Das Passwort gehört zum gewählten Zugang. HeatNexus sendet es nur an diese Steuerung."
         }
       },

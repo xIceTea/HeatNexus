@@ -160,6 +160,29 @@ def test_steuerung_zeigt_keine_seriennummer():
     assert "serial_number" not in steuerung_info(coordinator)
 
 
+@pytest.mark.parametrize(
+    ("host", "port", "url"),
+    [
+        ("192.0.2.10", 80, "http://192.0.2.10"),
+        ("192.0.2.10", 8080, "http://192.0.2.10:8080"),
+        ("2001:db8::1", 8080, "http://[2001:db8::1]:8080"),
+    ],
+)
+def test_der_verweis_fuehrt_ueber_den_eingetragenen_port(host, port, url):
+    """Hinter einer Weiterleitung landete Port 80 beim Router, nicht beim Bediengerät."""
+    from yarl import URL
+
+    coordinator = _coordinator()
+    coordinator.host = host
+    coordinator.client.port = port
+    coordinator.client.geraeteinfo = {}
+
+    verweis = steuerung_info(coordinator)["configuration_url"]
+
+    assert verweis == url
+    assert URL(verweis).host
+
+
 def test_steuerung_ohne_auskunft_bleibt_benutzbar():
     """Ältere Steuerungen beantworten den Endpunkt nicht."""
     coordinator = _coordinator()

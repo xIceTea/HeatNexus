@@ -205,13 +205,13 @@ class ErkennungMixin:
         Ältere Fassungen kennen den Endpunkt nicht – dann bleibt die Auskunft
         leer und die Geräteseite zeigt weiterhin nur „Steuerung".
         """
-        daten, status = await self._get(f"http://{self.host}/api/1.0/info/deviceinfo")
+        daten, status = await self._get(f"{self.basis}/api/1.0/info/deviceinfo")
         self.geraeteinfo = daten if status == 200 and isinstance(daten, dict) else {}
         # Bleibt die Auskunft leer, fragt der nächste Lauf neu; die LON-Fassung allein füllte sie.
         if not self.geraeteinfo:
             return
         # Der Webserver 0.10.x nennt die Fassung seiner LON-Anwendung nur hier.
-        lon, status = await self._get(f"http://{self.host}/WsFUP7030/api/1.0/info/LONApp")
+        lon, status = await self._get(f"{self.basis}/WsFUP7030/api/1.0/info/LONApp")
         if status == 200 and isinstance(lon, dict) and lon.get("version"):
             self.geraeteinfo["lonapp"] = str(lon["version"]).strip()
 
@@ -223,7 +223,7 @@ class ErkennungMixin:
         Baustein nennt. Für Baureihen, die die kuratierte Tabelle nicht kennt,
         ist das die einzige belastbare Modellangabe.
         """
-        daten, status = await self._get(f"http://{self.host}/api/1.0/nodes")
+        daten, status = await self._get(f"{self.basis}/api/1.0/nodes")
         if status != 200 or not isinstance(daten, list):
             self.werksbezeichnung = {}
             return

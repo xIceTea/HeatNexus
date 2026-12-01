@@ -617,7 +617,7 @@ class AbrufMixin:
         if max_alter_min <= 0:
             return 0
         try:
-            daten, status = await self._get(f"http://{self.host}/api/1.0/datapoints")
+            daten, status = await self._get(f"{self.basis}/api/1.0/datapoints")
         except Exception as err:
             _LOGGER.debug("Lesespeicher nicht verfügbar: %s", err)
             return 0

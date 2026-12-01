@@ -14,6 +14,22 @@ Ob der Weg frei ist, zeigt ein Blick in den Browser: Unter
 erscheinen.
 Kommt sie, stimmen IP und Zugang.
 
+### Port
+
+Die Weboberfläche des Bediengeräts liegt auf Port 80. Deshalb steht das Feld
+„Port“ auf 80 und bleibt im Heimnetz unverändert.
+
+Anders ist es, wenn zwischen Home Assistant und dem Bediengerät ein Router
+steht, der Port 80 nicht durchlässt. Dann richtet man an diesem Router eine
+Portweiterleitung von einem freien Port, etwa 8080, auf Port 80 des
+Bediengeräts ein. Ins Feld „IP-Adresse der Steuerung“ gehört dann die Adresse
+des Routers, ins Feld „Port“ der gewählte Port. Zugang und Passwort bleiben
+dieselben. Im Browser erscheint die Weboberfläche dann unter
+`http://<IP des Routers>:8080`.
+
+Der Errichter der Anlage richtet die Weiterleitung ein, wenn der Router zur
+Heizungsanlage gehört und sein Zugang nicht bekannt ist.
+
 ### Was vom Bediengerät abhängt
 
 Nicht jedes Bediengerät bietet dasselbe an. HeatNexus fragt beim Start, was die
@@ -246,4 +262,7 @@ Anlagenteile erscheinen ohne Neustart. `heatnexus.rediscover` erzwingt das Einle
 sofort und meldet je Anlage zurück, was gefunden wurde.
 
 **Ändert sich die Adresse der Steuerung**, findet Home Assistant sie im Netz und
-fragt nach, ob HeatNexus der neuen Adresse folgen soll.
+fragt nach, ob HeatNexus der neuen Adresse folgen soll. Von Hand lassen sich
+Adresse und Port unter *Neu konfigurieren* im Menü der Integration ändern, etwa
+für eine nachträgliche Portweiterleitung. Geräte, Entitäten und Verlauf bleiben
+dabei erhalten.

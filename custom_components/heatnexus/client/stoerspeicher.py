@@ -100,12 +100,12 @@ class StoerspeicherMixin:
     _stoerspeicher_tick: int = 0
 
     def _stoerspeicher_url(self, rest: str = "") -> str:
-        return f"http://{self.host}{PFAD}{rest}"
+        return f"{self.basis}{PFAD}{rest}"
 
     async def _stoerspeicher_partner_lesen(self) -> None:
         """Mit welchem Kessel das Bediengerät gekoppelt ist."""
         try:
-            daten, status = await self._get(f"http://{self.host}{PARTNER_PFAD}")
+            daten, status = await self._get(f"{self.basis}{PARTNER_PFAD}")
         except Exception as fehler:
             _LOGGER.debug("Kopplung des Bediengeräts nicht lesbar: %s", fehler)
             return

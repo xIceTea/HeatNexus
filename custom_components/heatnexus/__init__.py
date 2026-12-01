@@ -33,6 +33,7 @@ from .befund.laufzeit import befund_holen
 from .befund.laufzeit import eintrag_entfernt as befund_entfernen
 from .blueprints import async_install_blueprints
 from .client import WindhagerHttpClient
+from .client.transport import netzadresse, port_von
 from .const import (
     CONF_DASHBOARD,
     CONF_LABEL,
@@ -230,10 +231,21 @@ class _Anlage(NamedTuple):
     abgleichen: bool
 
 
+def _zwischenspeicher_schluessel(system: dict, fingerprint: str, sprache: str) -> str:
+    """Schlüssel des Erkennungsstands im Arbeitsspeicher, gemeinsam für alle Einträge.
+
+    Der Port gehört dazu, weil zwei Steuerungen hinter einem Router dieselbe Adresse teilen.
+    Die Sprache steht im Schlüssel, damit ein Wechsel den Stand von der Platte abgleicht.
+    """
+    adresse = netzadresse(system[CONF_HOST], port_von(system))
+    return f"{adresse}|{fingerprint}|{sprache}"
+
+
 def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
     """Den Client einer Anlage mit ihrem Umfang anlegen."""
     return WindhagerHttpClient(
         host=system[CONF_HOST],
+        port=port_von(system),
         password=system[CONF_PASSWORD],
         username=scope["username"],
         levels=scope["levels"],
@@ -383,10 +395,7 @@ async def _anlage_verbinden(
     label = system.get(CONF_LABEL) or host
     fingerprint = umfang_fingerprint(scope)
     store = Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host))
-    # Die Sprache gehört in den Schlüssel, nicht in den Fingerabdruck: Ein
-    # Wechsel soll den Stand von der Platte holen und abgleichen, statt
-    # den Stand im Arbeitsspeicher unverändert weiterzureichen.
-    cache_key = f"{host}|{fingerprint}|{scope['sprache']}"
+    cache_key = _zwischenspeicher_schluessel(system, fingerprint, scope["sprache"])
     restored, abgleichen = await _erkennungsstand_laden(
         hass, entry, client, store, host, scope, fingerprint, cache_key, mem_cache, version
     )
