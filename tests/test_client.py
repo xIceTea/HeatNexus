@@ -1070,6 +1070,91 @@ async def test_waehrend_eines_einlesens_werden_einstellungen_nicht_verglichen(cl
     assert client.strukturaenderung_abholen() is False
 
 
+def test_der_wegnahmebericht_nennt_regel_schalter_und_wert(client_module):
+    client = _warmwasser_eingelesen(client_module, "0")
+    bericht = client.wegnahmebericht()
+
+    assert [eintrag["adresse"] for eintrag in bericht] == ["0/118", "1/118", "59/18"]
+    assert bericht[0] == {
+        "praefix": "/1/20/0",
+        "fct_type": 2,
+        "adresse": "0/118",
+        "gruende": [{"regel": "baureihe", "schalter": "5/6", "wert": 0, "gilt_ausser": ["0"]}],
+    }
+
+
+def test_der_wegnahmebericht_nennt_die_herstellerbedingung(client_module):
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    client.devices = [
+        client_module.WindhagerHttpClient._deskriptor(
+            oid="/1/14/0/0/22/0", fct_type=20, name="0/22", type="sensor"
+        )
+    ]
+    client.oids = {"/1/14/0/0/22/0"}
+    client._rollen_filter({"/1/14/0/29/1/0": {"value": "0", "minValue": "0", "maxValue": "1"}})
+
+    assert client.wegnahmebericht() == [
+        {
+            "praefix": "/1/14/0",
+            "fct_type": 20,
+            "adresse": "0/22",
+            "gruende": [{"regel": "hersteller", "schalter": "29/1", "wert": 0, "gilt_bei": ["1"]}],
+        }
+    ]
+
+
+def test_der_wegnahmebericht_nennt_die_rolle(client_module):
+    client, meta = _puffer_client(client_module, 3)
+    client._rollen_filter(meta)
+
+    assert client.wegnahmebericht() == [
+        {
+            "praefix": "/1/16/1",
+            "fct_type": 16,
+            "adresse": "22/75",
+            "gruende": [{"regel": "rolle", "schalter": "20/4", "wert": 3, "gilt_bei": [0]}],
+        }
+    ]
+
+
+def test_der_wegnahmebericht_nennt_nur_regeln_die_eine_entitaet_trafen(client_module):
+    """Eine Regel auf eine Adresse, die die Anlage nicht führt, nimmt nichts weg."""
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    client.devices = [
+        client_module.WindhagerHttpClient._deskriptor(
+            oid="/1/20/0/0/118/0", fct_type=2, name="0/118", type="sensor"
+        )
+    ]
+    client.oids = {"/1/20/0/0/118/0"}
+    client._rollen_filter({_BETRIEBSART: {"value": "0", "minValue": "0", "maxValue": "4"}})
+
+    assert [eintrag["adresse"] for eintrag in client.wegnahmebericht()] == ["0/118"]
+    # Ein Stand einer älteren Fassung kennt die getroffenen Regeln nicht und nennt jede.
+    client._schaltstand.pop("entfallen")
+    assert [eintrag["adresse"] for eintrag in client.wegnahmebericht()] == [
+        "0/118",
+        "1/118",
+        "59/18",
+    ]
+
+
+def test_ohne_wegnahme_ist_der_bericht_leer(client_module):
+    assert _warmwasser_eingelesen(client_module, "2").wegnahmebericht() == []
+
+
+def test_ohne_eingelesene_sichtbarkeit_gibt_es_keinen_bericht(client_module):
+    assert client_module.WindhagerHttpClient("192.0.2.10", "geheim").wegnahmebericht() is None
+
+
+def test_der_wegnahmebericht_uebersteht_den_neustart(client_module):
+    vorher = _warmwasser_eingelesen(client_module, "0")
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    client.restore_discovery(vorher.export_discovery())
+
+    assert client.wegnahmebericht() == vorher.wegnahmebericht()
+    assert len(client.wegnahmebericht()) == 3
+
+
 async def test_der_langsame_takt_prueft_die_einstellungen(client_module, monkeypatch):
     client = _warmwasser_eingelesen(client_module, "2")
     geprueft = []

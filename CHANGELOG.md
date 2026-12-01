@@ -12,6 +12,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Schaubild zeigt an einer Wärmequelle Temperatur, Vorlauf und Rücklauf nach Wahl.
+- Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
 
 ### Geändert
 

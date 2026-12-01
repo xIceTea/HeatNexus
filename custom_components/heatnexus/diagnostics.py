@@ -341,6 +341,10 @@ def _anlage(coordinator) -> dict[str, Any]:
         # Anlagenteile stehen gar nicht darin.
         "geraete": async_redact_data(_geraete(beschreibungen), ZU_SCHWAERZEN),
         "meldungen": daten.get("status", {}),
+        # Was die Sichtbarkeitsregeln beim Einlesen wegnahmen, je Adresse mit Regel und Schaltwert.
+        "wegnahmebericht": (
+            client.wegnahmebericht() if hasattr(client, "wegnahmebericht") else None
+        ),
         "beschreibungen": async_redact_data(beschreibungen, ZU_SCHWAERZEN),
         "werte": daten.get("oids", {}),
     }

@@ -255,6 +255,31 @@ async def test_das_abrufverhalten_geht_mit(export):
     assert (await export)["anlagen"]["anlage_1"]["abrufverhalten"]["anfragen"] == 42
 
 
+async def test_der_export_nennt_was_die_sichtbarkeitsregeln_wegnehmen(diagnostics, hass):
+    """Je Adresse die Regel, die Schaltadresse und ihr Wert; ohne Adresse und Seriennummer der Anlage."""
+    grund = {"regel": "baureihe", "schalter": "5/6", "wert": 0, "gilt_ausser": ["0"]}
+    eintrag = {"praefix": "/1/60/0", "fct_type": 2, "adresse": "59/18", "gruende": [grund]}
+    koordinator = _coordinator()
+    koordinator.client.wegnahmebericht = lambda: [eintrag]
+    daten = await diagnostics.async_get_config_entry_diagnostics(
+        hass,
+        SimpleNamespace(
+            entry_id="eintrag1",
+            version=1,
+            subentries={},
+            options={},
+            runtime_data={"name": "HeatNexus", "coordinators": {ADRESSE: koordinator}},
+        ),
+    )
+
+    assert daten["anlagen"]["anlage_1"]["wegnahmebericht"] == [eintrag]
+    assert ADRESSE not in json.dumps(daten)
+
+
+async def test_ohne_stand_der_sichtbarkeit_steht_kein_wegnahmebericht_im_export(export):
+    assert (await export)["anlagen"]["anlage_1"]["wegnahmebericht"] is None
+
+
 async def test_die_registrierung_zaehlt_was_home_assistant_fuehrt(diagnostics, hass):
     """Zwei Entitäten sind registriert, eine davon abgeschaltet und verwaist.
 

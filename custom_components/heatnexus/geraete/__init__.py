@@ -187,16 +187,36 @@ def wegnahme(
     Eine Adresse entfällt nur, wenn jeder ihrer Sätze widerspricht, und eine Rolle
     zählt nur, wenn die Rollentabelle sie nennt.
     """
-    weg = {
-        adresse
+    return set(wegnahme_gruende(bedingungen, rolle, quelle))
+
+
+def _satzgrund(satz: dict, meta: dict | None) -> dict:
+    """Ein widersprechender Satz als Grund: Schaltadresse, ihr Wert und wann die Adresse gilt."""
+    gilt = (
+        {"gilt_ausser": list(satz["ausser"])}
+        if "ausser" in satz
+        else {"gilt_bei": list(satz["values"])}
+    )
+    return {"regel": "bedingung", "schalter": satz["oid"], "wert": schaltwert(meta), **gilt}
+
+
+def wegnahme_gruende(
+    bedingungen: dict[str, list[dict]], rolle: dict | None, quelle: Callable[[str], dict | None]
+) -> dict[str, list[dict]]:
+    """Wie `wegnahme`, je Adresse mit den Sätzen und der Rolle, die sie wegnehmen."""
+    gruende = {
+        adresse: [_satzgrund(s, quelle(s["oid"])) for s in saetze]
         for adresse, saetze in bedingungen.items()
         if saetze and all(satz_widerspricht(quelle(s["oid"]), s) for s in saetze)
     }
     if rolle:
         wert = schaltwert(quelle(rolle["quelle"]))
         if wert in set().union(*rolle["nur_bei"].values()):
-            weg |= {a for a, erlaubt in rolle["nur_bei"].items() if wert not in erlaubt}
-    return weg
+            for adresse, erlaubt in rolle["nur_bei"].items():
+                if wert not in erlaubt:
+                    grund = {"schalter": rolle["quelle"], "wert": wert, "gilt_bei": sorted(erlaubt)}
+                    gruende.setdefault(adresse, []).append({"regel": "rolle", **grund})
+    return gruende
 
 
 # Zustandstexte für Adressen ohne Tabelle in der Herstellerdatei, deutsch.

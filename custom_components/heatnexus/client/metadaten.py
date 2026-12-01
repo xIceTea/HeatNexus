@@ -472,8 +472,43 @@ class MetadatenMixin:
             for oid in {f"{p}/{a}/0" for a in adressen | ({rolle["quelle"]} if rolle else set())}:
                 if isinstance(m := meta.get(oid), dict):
                     quellen[oid] = {k: m[k] for k in _SCHALTFELDER if m.get(k) is not None}
-        self._schaltstand = {"praefixe": praefixe, "quellen": quellen, "weg": _abdruck(weg)}
+        self._schaltstand = {
+            "praefixe": praefixe,
+            "quellen": quellen,
+            "weg": _abdruck(weg),
+            # Die Regeln, die eine vorhandene Entität getroffen haben, als `praefix|adresse`.
+            "entfallen": [],
+        }
         self._schalt_kandidat = self._schalt_gemeldet = None
+
+    def wegnahmebericht(self) -> list[dict] | None:
+        """Welche Entitäten die Sichtbarkeitsregeln beim Einlesen weggenommen haben, mit Regel und Schaltwert.
+
+        `None`, solange kein Stand der Regeln vorliegt; eine leere Liste heißt: nichts entfiel.
+        """
+        if not (stand := self._schaltstand):
+            return None
+        quellen = stand.get("quellen") or {}
+        # Ein Stand ohne diese Liste stammt von einer älteren Fassung; er nennt jede Regel, die greift.
+        entfallen = stand.get("entfallen")
+        bericht = []
+        for p, fct in sorted((stand.get("praefixe") or {}).items()):
+            gruende = geraete.wegnahme_gruende(
+                *self._regeln(fct), lambda adresse, p=p: quellen.get(f"{p}/{adresse}/0")
+            )
+            eigene = geraete.BEDINGUNGEN.get(fct, {})
+            for adresse, liste in sorted(gruende.items()):
+                if entfallen is not None and f"{p}|{adresse}" not in entfallen:
+                    continue
+                # Eine Bedingung der Baureihe ersetzt die der Herstellerdatei für dieselbe Adresse.
+                herkunft = "baureihe" if adresse in eigene else "hersteller"
+                liste = [
+                    {**g, "regel": herkunft} if g["regel"] == "bedingung" else g for g in liste
+                ]
+                bericht.append(
+                    {"praefix": p, "fct_type": fct, "adresse": adresse, "gruende": liste}
+                )
+        return bericht
 
     async def _schaltwerte_pruefen(self) -> None:
         """Schaltwerte nachlesen; zweimal dieselbe neue Wirkung löst ein Einlesen aus.
@@ -519,22 +554,25 @@ class MetadatenMixin:
         self._schaltstand_merken(praefixe, meta, weg_je_praefix)
         if not any(weg_je_praefix.values()):
             return
-        behalten, entfallen = [], []
+        behalten, entfallen, getroffen = [], [], set()
         for d in self.devices:
             praefix = self._praefix_aus_oid(d.get("oid"))
             kennung = self._kennung_aus_oid(d.get("oid"))
             weg = weg_je_praefix.get(praefix, ())
             # Eine Bedingung auf `gn/mn:zusatz` trifft nur die eine Entität auf der Adresse.
-            if kennung in weg or f"{kennung}:{d.get('zusatz')}" in weg:
+            treffer = [k for k in (kennung, f"{kennung}:{d.get('zusatz')}") if k in weg]
+            if treffer:
                 _LOGGER.debug(
                     "%s (%s) entfällt: an dieser Anlage ohne Aufgabe", d["name"], d.get("oid")
                 )
                 entfallen.append(d.get("oid"))
+                getroffen.add(f"{praefix}|{treffer[0]}")
                 continue
             behalten.append(d)
         self.devices = behalten
         # Eine Adresse bleibt im Abruf, solange eine andere Entität auf ihr sitzt.
         self.oids -= set(entfallen) - {d.get("oid") for d in behalten}
+        self._schaltstand["entfallen"] = sorted(getroffen)
 
     def _spiegel_verwerfen(self) -> None:
         """Gespiegelte Werte verwerfen, wenn das Modul an der Anlage dieselbe Adresse selbst führt."""
