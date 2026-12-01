@@ -1432,5 +1432,7 @@
   "Eine Lieferung oder eine eigene Befüllung des Lagers. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. Ohne Rest gilt der gerechnete Vorrat. Einen Rest gibt es nur zu einer Lieferung von heute.": "Een levering of een eigen vulling van de opslag. Met de rest daarvoor volgt het werkelijke verbruik. Zonder rest geldt de berekende voorraad. Een rest kan alleen bij een levering van vandaag worden opgegeven.",
   "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.": "Elke dag waarop de bedrijfsstand bij het uitlezen de schoorsteenvegerfunctie toont, wordt vastgelegd. Bezoeken van vóór deze lijst verschijnen niet. Hiervoor is er geen termijn.",
   "Gemeldet: {wert} (nicht in der Liste)": "Gemeld: {wert} (niet in de lijst)",
-  "Die Steuerung meldet einen Wert, den diese Liste nicht anbietet.": "De regelaar meldt een waarde die deze lijst niet aanbiedt."
+  "Die Steuerung meldet einen Wert, den diese Liste nicht anbietet.": "De regelaar meldt een waarde die deze lijst niet aanbiedt.",
+  "beginnt mit {wert} vom Vortag": "begint met {wert} van de vorige dag",
+  "Speichern löst {tage} aus dem Block {block} heraus.": "Opslaan maakt {tage} los uit het blok {block}."
 }

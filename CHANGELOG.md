@@ -29,7 +29,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
 - Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.
 - Gleichnamige Werte an Umschaltung und Pumpe Wärmeerzeuger tragen eigene Namen statt der Adresse.
-- Eine Zeile im Zeitprogramm teilt sich, wenn Tage verschieden vom Vortag beginnen.
+- Eine Zeile im Zeitprogramm teilt sich nach dem Wert vom Vortag und nennt ihn.
 - Der Sensor „Vorratsbehälter Status“ meldet in jeder Sprache dieselben Zustände.
 - Eigene Automationen, die den alten Zustandstext vergleichen, müssen auf die neuen Zustände umgestellt werden.
 - Eine geöffnete Meldung zeigt neben „Schließen“ nur noch eine weitere Taste.

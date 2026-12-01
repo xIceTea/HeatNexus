@@ -30,7 +30,7 @@ import {{
   abschnitte, blockraster, bloeckeLesen, jetztStelle, naechsterWechsel, tagesabschnitte, vortagswert,
   wertJetzt, wochenraster, zeilenvortag,
 }} from "{modul}";
-import {{ nachbarnZusammenfassen, spurteile, tabelle }} from "{seite}";
+import {{ herausloesen, nachbarnZusammenfassen, spurteile, tabelle }} from "{seite}";
 import {{ zeitfensterText }} from "{pumpe}";
 
 const woche = bloeckeLesen([
@@ -81,6 +81,11 @@ console.log(JSON.stringify({{
   spur_werktage: spurteile(abschnitte(werktage[0].punkte, zeilenvortag(werktage, werktage[0].tage)),
     {{ min: 40, max: 65, art: "wasser" }})[0],
   zeilen_vortag: blockraster(werktage).map((z) => [z.tage, z.stelle, z.abschnitte[0]]),
+  geteilt_vortag: blockraster(werktage).map((z) => z.vortag ?? null),
+  ungeteilt_vortag: blockraster(woche).map((z) => z.vortag ?? null),
+  loesen_teil: herausloesen(werktage, ["Tu", "We", "Th", "Fr"], ["Tu", "We", "Th", "Fr"]),
+  loesen_ganz: herausloesen(werktage, ["Tu", "We", "Th", "Fr"], ["Mo", "Tu", "We", "Th", "Fr"]),
+  loesen_block: herausloesen(woche, ["Mo"], ["Mo"]),
   tabelle_montag: tabelle(zeile(werktage, "Mo"), {{ min: 40, max: 65, art: "wasser" }})[0],
   montag_werktage: tagesabschnitte(werktage, "Mo"),
   zusammengefasst: nachbarnZusammenfassen(blockraster(gleicheTage)).filter((z) => z.stelle >= 0).map((z) => [z.tage, z.abschnitte[0].wert]),
@@ -152,6 +157,19 @@ def test_eine_zeile_mit_verschiedenen_vortagen_wird_geteilt(rechnung):
         [["Su"], 1, {"von": 0, "bis": 1260, "wert": 43}],
     ]
     assert rechnung["montag_werktage"][0] == {"von": 0, "bis": 330, "wert": 43}
+
+
+def test_eine_geteilte_zeile_traegt_ihren_wert_vom_vortag(rechnung):
+    """Nur geteilte Zeilen nennen den Vortag; eine ganze Zeile braucht den Grund nicht."""
+    assert rechnung["geteilt_vortag"] == [43, 20, 20, 43]
+    assert rechnung["ungeteilt_vortag"] == [None, None, None]
+
+
+def test_speichern_einer_geteilten_zeile_loest_ihre_tage_aus_dem_block(rechnung):
+    assert rechnung["loesen_teil"] == ["Mo", "Tu", "We", "Th", "Fr"]
+    # Wählt der Editor alle Tage des Blocks, bleibt nichts zurück.
+    assert rechnung["loesen_ganz"] is None
+    assert rechnung["loesen_block"] is None
 
 
 def test_die_geteilte_zeile_nennt_ihren_wert_statt_je_nach_vortag(rechnung):

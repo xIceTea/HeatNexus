@@ -186,7 +186,8 @@ const speichernMit = async (bloecke, aendern) => {
       feld.value = "22";
       feld.ausloesen("change");
     });
-    zusammen = { werktage, getrennt, unveraendert, geaendert };
+    const ohneVortag = gruppe(wurzel, "heizen").querySelectorAll(".zp-vortag").length;
+    zusammen = { werktage, getrennt, unveraendert, geaendert, ohneVortag };
   } catch (err) {
     zusammen = { fehler: String((err && err.stack) || err) };
   }
@@ -205,18 +206,23 @@ const speichernMit = async (bloecke, aendern) => {
     };
     const ansicht = (stil) => {
       const heizen = gruppe(bauen({ bloecke: VORTAG, stil }).wurzel, "heizen");
-      return { tage: heizen.querySelectorAll(".zp-tagname").map(text), text: text(heizen) };
+      return {
+        tage: heizen.querySelectorAll(".zp-tagname").map(text),
+        text: text(heizen),
+        vortag: heizen.querySelectorAll(".zp-vortag").map(text),
+      };
     };
     const { wurzel, aufrufe } = bauen({ bloecke: VORTAG });
     gruppe(wurzel, "heizen").querySelector(".zp-zeile").ausloesen("click");
     const editor = gruppe(wurzel, "heizen").querySelector(".zp-zeileneditor");
+    const loesen = text(editor.querySelector(".zp-ze-loesen") || { textContent: "" });
     const feld = editor.querySelector(".zp-wert");
     feld.value = "22";
     feld.ausloesen("change");
     editor.querySelector(".zp-speichern").ausloesen("click");
     await abwarten();
     const geschrieben = zeitprogrammAufrufe(aufrufe).map((aufruf) => aufruf.angaben.blocks);
-    vortag = { tabelle: ansicht("tabelle"), spur: ansicht("spur"), geschrieben };
+    vortag = { tabelle: ansicht("tabelle"), spur: ansicht("spur"), geschrieben, loesen };
   } catch (err) {
     vortag = { fehler: String((err && err.stack) || err) };
   }

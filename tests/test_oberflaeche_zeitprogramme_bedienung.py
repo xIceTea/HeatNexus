@@ -102,6 +102,25 @@ def test_eine_sammelzeile_mit_verschiedenem_vortag_wird_geteilt(befund, stil):
     assert "je nach Vortag" not in ansicht["text"]
 
 
+@pytest.mark.parametrize("stil", ["tabelle", "spur"])
+def test_unter_einer_geteilten_zeile_steht_ihr_wert_vom_vortag(befund, stil):
+    vortag = [zeile.replace(" ", " ") for zeile in _abschnitt(befund, "vortag")[stil]["vortag"]]
+    assert vortag == [
+        "beginnt mit 19 °C vom Vortag",
+        "beginnt mit 16 °C vom Vortag",
+        "beginnt mit 16 °C vom Vortag",
+        "beginnt mit 19 °C vom Vortag",
+    ]
+
+
+def test_eine_ganze_zeile_nennt_keinen_vortag(befund):
+    assert _abschnitt(befund, "zusammen")["ohneVortag"] == 0
+
+
+def test_der_editor_einer_geteilten_zeile_nennt_den_block(befund):
+    assert _abschnitt(befund, "vortag")["loesen"] == "Speichern löst Mo aus dem Block Mo–Fr heraus."
+
+
 def test_eine_geteilte_zeile_schreibt_nur_ihre_tage(befund):
     (bloecke,) = _abschnitt(befund, "vortag")["geschrieben"]
     assert bloecke == [

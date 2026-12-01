@@ -17,6 +17,7 @@ import {
   TAG_MINUTEN,
   schaltetNie,
   skala,
+  tagesbereich,
   uebersichtKnoten,
   wertebereich,
   zeilenvortag,
@@ -25,6 +26,7 @@ import { editorKnoten, zeileneditorKnoten } from "../zeileneditor.js";
 import {
   achseKnoten,
   blockEinsetzen,
+  herausloesen,
   nachbarnZusammenfassen,
   nurLesen,
   ohneFenster,
@@ -34,6 +36,7 @@ import {
   nachTeilen,
   zeilenStelle,
   tagesspur,
+  wertAnzeige,
 } from "../zeitprogrammseite.js";
 
 // Ein offener Zeileneditor speichert nicht über einen neueren Stand der Anlage hinweg.
@@ -487,6 +490,13 @@ export const ZeitprogrammeMixin = (Basis) =>
     tag.textContent = reihe.text;
     zeile.appendChild(tag);
     const code = this._sprachcode(sprache);
+    if (reihe.vortag !== undefined && reihe.vortag !== null) {
+      const vortag = document.createElement("span");
+      vortag.className = "zp-vortag";
+      const wert = wertAnzeige(reihe.vortag, grenzen, { t, sprache: code });
+      vortag.textContent = this._tMit("beginnt mit {wert} vom Vortag", { wert });
+      zeile.appendChild(vortag);
+    }
     const zeilen = tabelle(reihe.abschnitte, grenzen, { t, sprache: code });
     if (ohneFenster(zeilen)) {
       const [{ wert }] = zeilen;
@@ -874,6 +884,12 @@ export const ZeitprogrammeMixin = (Basis) =>
       grenzen,
       t,
       hinweis: offen.hinweis,
+      loesen: (tage) => {
+        const block = herausloesen(bloecke, offen.tage, tage);
+        if (!block) return "";
+        const werte = { tage: tagesbereich(tage, t), block: tagesbereich(block, t) };
+        return this._tMit("Speichern löst {tage} aus dem Block {block} heraus.", werte);
+      },
       abbrechen: schliessen,
       vortag: (block) => zeilenvortag(blockEinsetzen(bloecke, blockStelle(bloecke), block), block.tage),
       speichern: (block) => {

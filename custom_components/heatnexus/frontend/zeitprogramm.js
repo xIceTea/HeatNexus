@@ -405,6 +405,8 @@ export function blockraster(bloecke, t = OHNE) {
       tage: [...gruppe.tage],
       abschnitte: abschnitte(block.punkte, gruppe.wert),
       punkte: [...block.punkte].sort((a, b) => a.zeit - b.zeit),
+      // Eine geteilte Zeile nennt den Wert vom Vortag, der sie vom Rest ihres Blocks trennt.
+      ...(zaehlt ? { vortag: gruppe.wert } : {}),
     }));
   });
   const belegt = new Set(zeilen.flatMap((zeile) => zeile.tage));

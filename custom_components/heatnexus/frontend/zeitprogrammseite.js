@@ -133,11 +133,15 @@ export function farben(stuecke, grenzen) {
  * Die Tabelle unter einer Tageszeile: je Fenster Stufe, Farbe, Zeit und Wert, zuletzt die übrige Zeit.
  * Zeilen: {stufe: "voll"|"halb"|null, farbe, zeit, wert}; `farbe` ist `null`, wo die Spur leer bleibt.
  */
+/** Ein Wert, wie Tabelle und Zeilen ihn schreiben: Tarif, Ein und Aus oder Temperatur. */
+export function wertAnzeige(wert, grenzen, { t = OHNE, sprache } = {}) {
+  return grenzen.tarif ? tarifText(wert, t) : grenzen.schalt ? t(wert >= 0.5 ? "Ein" : "Aus") : temperatur(wert, sprache);
+}
+
 export function tabelle(stuecke, grenzen, { t = OHNE, sprache } = {}) {
   if (!stuecke || !stuecke.length) return [{ stufe: null, zeit: t("Kein Zeitplan"), wert: "" }];
   const zeit = (s) => `${uhrzeit(s.von)} – ${bisText(s.bis)}`;
-  const text = (wert) =>
-    grenzen.tarif ? tarifText(wert, t) : grenzen.schalt ? t(wert >= 0.5 ? "Ein" : "Aus") : temperatur(wert, sprache);
+  const text = (wert) => wertAnzeige(wert, grenzen, { t, sprache });
   const werte = stuecke.map((s) => (grenzen.schalt ? (s.wert >= 0.5 ? 1 : 0) : s.wert));
   const grund = Math.min(...werte);
   const hoch = Math.max(...werte);
@@ -256,6 +260,17 @@ export function zeilenStelle(bloecke, tage) {
   const stelle = (bloecke || []).findIndex((block) => block.tage.some((tag) => tage.includes(tag)));
   if (stelle < 0) return -1;
   return bloecke[stelle].tage.every((tag) => tage.includes(tag)) ? stelle : -1;
+}
+
+/**
+ * Die Tage des Blocks, aus dem Speichern die Tage `tage` einer Zeile herauslöst; 'null', wenn die Zeile
+ * ihren Block ganz ersetzt oder `tage` alle seine Tage umfassen.
+ */
+export function herausloesen(bloecke, zeilentage, tage) {
+  if (zeilenStelle(bloecke, zeilentage) >= 0) return null;
+  const block = (bloecke || []).find((eintrag) => eintrag.tage.some((tag) => zeilentage.includes(tag)));
+  if (!block || block.tage.every((tag) => tage.includes(tag))) return null;
+  return [...block.tage];
 }
 
 /**

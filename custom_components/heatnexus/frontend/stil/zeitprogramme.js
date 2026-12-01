@@ -107,6 +107,8 @@ export const ZEITPROGRAMME = `
   .zp-zeile:hover { background: color-mix(in srgb, var(--hn-flaeche) 60%, transparent); }
   .zp-zeile:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-tagname { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  /* Der Wert vom Vortag, der eine Zeile vom Rest ihres Blocks trennt; leise direkt unter dem Tag. */
+  .zp-vortag { margin-top: -4px; font-size: 12px; color: var(--hn-gedaempft); }
   .zp-rahmen {
     --zp-unter: var(--hn-grund);
     padding: 3px; border: 1px solid var(--hn-linie); border-radius: 12px; background: var(--zp-unter);
@@ -204,6 +206,7 @@ export const ZEITPROGRAMME = `
   .zp-tagwahl:focus-visible, .zp-ze-feld:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-ze-vorschau .zp-rahmen { --zp-unter: var(--hn-karte); }
   .zp-ze-aktionen { display: flex; justify-content: flex-end; gap: 8px; }
+  .zp-ze-loesen { font-size: 13px; color: var(--hn-gedaempft); text-wrap: pretty; }
   .zp-zeileneditor .zp-meldung { margin-top: 0; min-height: 0; }
   .zp-zeileneditor .zp-meldung:empty { display: none; }
   .zp-abschnitt { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--hn-gedaempft); }

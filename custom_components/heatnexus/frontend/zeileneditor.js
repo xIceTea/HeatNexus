@@ -174,9 +174,12 @@ function ueberschrift(text) {
 /**
  * Den Editor bauen. `modell` ({tage, punkte}) ändert er selbst; `speichern` bekommt es sortiert zurück
  * und liefert Fehlertexte oder nichts. `vortag` liefert zum Stand den Wert vor der ersten Schaltzeit.
- * `hinweis` steht beim Öffnen in der Meldungszeile.
+ * `hinweis` steht beim Öffnen in der Meldungszeile; `loesen` nennt zu den gewählten Tagen, was Speichern am Block ändert.
  */
-export function zeileneditorKnoten(modell, { grenzen, t = OHNE, speichern, abbrechen, vortag = () => null, hinweis = "" }) {
+export function zeileneditorKnoten(
+  modell,
+  { grenzen, t = OHNE, speichern, abbrechen, vortag = () => null, hinweis = "", loesen = () => "" }
+) {
   const knoten = document.createElement("div");
   knoten.className = "zp-zeileneditor";
   const vorschau = document.createElement("div");
@@ -218,12 +221,17 @@ export function zeileneditorKnoten(modell, { grenzen, t = OHNE, speichern, abbre
         meldung.textContent = fehler && fehler.length ? fehler.join(" ") : "";
       })
     );
+    const geloest = document.createElement("div");
+    geloest.className = "zp-ze-loesen";
+    geloest.textContent = loesen([...modell.tage]);
+    geloest.hidden = !geloest.textContent;
     knoten.replaceChildren(
       ueberschrift(t("Schaltzeiten · jeder Wert gilt ab seiner Uhrzeit bis zur nächsten")),
       punkte,
       mehr,
       ueberschrift(t("Gilt für")),
       tagLeiste(modell, t, neu),
+      geloest,
       vorschau,
       meldung,
       aktionen
