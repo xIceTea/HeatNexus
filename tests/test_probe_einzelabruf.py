@@ -50,6 +50,9 @@ class SteuerungAttrappe:
             return {"OID": pfad, "value": "41.5"}, 200
         return {"code": 404}, 404
 
+    def datapoint(self, pfad):
+        return {"code": 404}, 404
+
     def map(self, ruf, eintraege):
         return [ruf(eintrag) for eintrag in eintraege]
 
