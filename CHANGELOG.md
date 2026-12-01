@@ -50,7 +50,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Zeitprogramme**
 - „Zeitprogramm setzen“ nimmt höchstens sieben Blöcke an und schreibt nur nach erfolgreichem Lesen.
 - „Zeitprogramm setzen“ weist Wochentage ab, die in mehreren Blöcken stehen.
-- Ein Wert außerhalb des Bereichs erscheint mit Einheit und Dezimalzeichen der Sprache.
+- Ein Wert außerhalb des Bereichs erscheint gerundet, mit Einheit und Dezimalzeichen der Sprache.
 - Der Programmdialog speichert nicht über einen neueren Stand der Anlage.
 - An einem Tag ohne Block gilt in Panel und Automatik der Wert davor.
 - Sammelzeilen und Zeitfenster der Wärmepumpe zeigen „je nach Vortag“, wenn die Vortage abweichen.

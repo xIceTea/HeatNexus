@@ -156,14 +156,16 @@ async def test_ohne_gelesenes_objekt_wird_nichts_geschrieben(antwort):
 @pytest.mark.parametrize(
     ("sprache", "adresse", "wert", "erwartet"),
     [
-        ("de", "3/61", 30.3, {"wert": "30,3 °C", "min": "5 °C", "max": "30 °C"}),
-        ("en", "3/61", 30.3, {"wert": "30.3 °C", "min": "5 °C", "max": "30 °C"}),
-        ("nl", "54/15", 60.8, {"wert": "60,8 °C", "min": "0 °C", "max": "60 °C"}),
+        ("de", "3/61", 30.3, {"wert": "30,5 °C", "min": "5 °C", "max": "30 °C"}),
+        ("en", "3/61", 30.3, {"wert": "30.5 °C", "min": "5 °C", "max": "30 °C"}),
+        ("de", "3/61", 4.7, {"wert": "4,5 °C", "min": "5 °C", "max": "30 °C"}),
+        ("nl", "54/15", 60.8, {"wert": "61 °C", "min": "0 °C", "max": "60 °C"}),
     ],
 )
 async def test_ein_wert_ausserhalb_steht_wie_die_uebrigen_werte_da(
     sprache, adresse, wert, erwartet
 ):
+    """Die Meldung nennt den Wert, wie er geschrieben würde: auf das Raster gerundet."""
     from homeassistant.exceptions import ServiceValidationError
 
     entity, client = _programm(adresse)

@@ -85,7 +85,8 @@ def _auf_wertraster(val: float, grenzen: tuple[float, float], sprache: str = "de
         raise mit_text(
             WindhagerValueError,
             "wert_ausserhalb",
-            wert=_grad(val, sprache),
+            # Genannt wird der Wert, über den entschieden wurde, nicht die Eingabe.
+            wert=_grad(gerundet, sprache),
             min=_grad(unten, sprache),
             max=_grad(oben, sprache),
         )
