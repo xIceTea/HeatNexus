@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -315,3 +316,15 @@ def test_die_art_vom_server_geht_vor_den_werten(tarif):
 
 def test_ohne_art_entscheiden_weiter_die_werte(tarif):
     assert tarif["ohne_art_null"]["schalt"] is True
+
+
+def test_jede_exportierte_bauteilfunktion_hat_einen_aufrufer():
+    """Eine exportierte Funktion, die Knoten baut, wird in einer anderen Datei des Frontends genutzt."""
+    dateien = {datei: datei.read_text(encoding="utf-8") for datei in FRONTEND.rglob("*.js")}
+    ohne = [
+        f"{datei.name}: {name}"
+        for datei, text in dateien.items()
+        for name in re.findall(r"export function (\w+Knoten)\b", text)
+        if not any(re.search(rf"\b{name}\b", rest) for d, rest in dateien.items() if d != datei)
+    ]
+    assert ohne == []

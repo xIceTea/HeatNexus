@@ -52,42 +52,6 @@ export const ZEITPROGRAMME = `
   @media (max-width: 700px) {
     .zahl-pfeil { width: 40px; height: 24px; font-size: 13px; }
   }
-  .zeitraster { display: flex; flex-direction: column; gap: 4px; }
-  .zeitraster-skala {
-    display: flex; justify-content: space-between;
-    margin-left: 92px; font-size: 10px; opacity: 0.45;
-  }
-  .zeitraster-block { padding: 6px 0; }
-  .zeitraster-block + .zeitraster-block { border-top: 1px solid var(--hn-flaeche); }
-  .zeitraster-zeile { display: flex; align-items: center; gap: 8px; }
-  .zeitraster-zeile .tag {
-    width: 84px; flex: none; font-size: 12px; font-weight: 600; opacity: 0.75;
-  }
-  .zeitraster .spur {
-    position: relative; flex: 1; height: 20px; border-radius: 5px;
-    background: var(--hn-flaeche); overflow: hidden;
-  }
-  .zeitraster .spur.duenn { height: 7px; border-radius: 3px; }
-  .zeitraster .spur.leer { opacity: 0.5; }
-  .zeitraster .balken {
-    position: absolute; top: 0; bottom: 0; overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
-  }
-  /* Der Wert im Segment; ein schmales Segment schneidet ihn ab statt umzubrechen. */
-  .zeitraster .balken .zp-segmentwert {
-    font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap;
-    text-shadow: 0 0 3px rgba(0, 0, 0, 0.6); padding: 0 3px;
-  }
-  /* Passt der Wert nicht ins Segment, steht er nur im Tooltip statt abgeschnitten. */
-  .zeitraster .balken { container-type: inline-size; }
-  @container (max-width: 44px) { .zeitraster .balken .zp-segmentwert { visibility: hidden; } }
-  .zeitraster .jetzt-linie {
-    position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px;
-    background: var(--hn-text); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
-  }
-  .zeitraster-zeile.vorlauf { margin-top: 3px; }
-  .zeitraster-zeile.vorlauf .tag { font-weight: 400; opacity: 0.55; }
-  .zeitraster-abschnitt { margin: 10px 0 2px; font-size: 12px; font-weight: 600; opacity: 0.6; }
 
   /* Karte je Anlagenteil: ein Reiter je Programm, je Block eine Spur im Rahmen und darunter die Tabelle.
      Die Farbstufen mischen einen festen Ton mit dem Grund; so passen sie hell und dunkel. */
