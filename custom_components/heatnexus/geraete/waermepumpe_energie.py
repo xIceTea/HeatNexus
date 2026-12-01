@@ -16,7 +16,8 @@ SYMBOL = "mdi:valve"
 SCHAUBILD = "hybridmanager"
 
 # Keiner steht in einer Bedienebene der Datenbank; abgeglichen mit der App an einer
-# BioWIN Hybrid. 50/54 ist die Kessel-/Bypasspumpe, die das Schaubild dreht.
+# BioWIN Hybrid. 50/54 ist der Stellwert des Aktortests der Kessel-/Bypasspumpe und
+# ohne Test 0; ein Istwert der Pumpe ist nicht benannt, das Schaubild dreht nach dem Stellwert.
 EXTRA_OIDS: tuple[str, ...] = ("52/10", "54/49", "50/54")
 KESSELART: str | None = None
 
