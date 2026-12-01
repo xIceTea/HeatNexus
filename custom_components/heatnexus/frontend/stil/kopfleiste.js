@@ -94,6 +94,17 @@ export const KOPFLEISTE = `
     .kopfleiste > .waehler { order: 1; flex-basis: 100%; }
   }
   .reiter { display: flex; gap: 4px; padding: 12px 16px 0; overflow-x: auto; }
+  /* Am Handy rollt die Leiste; ein Schatten am Rand zeigt, dass dort noch Reiter folgen.
+     Die Deckflächen rollen mit und verbergen den Schatten an dem Ende, das schon erreicht ist. */
+  @media (max-width: 700px) {
+    .reiter {
+      background:
+        linear-gradient(to right, var(--hn-grund) 40%, transparent) left / 28px 100% no-repeat local,
+        linear-gradient(to left, var(--hn-grund) 40%, transparent) right / 28px 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.22), transparent) left / 14px 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.22), transparent) right / 14px 100% no-repeat scroll;
+    }
+  }
   .reiter button {
     display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
     padding: 10px 16px; border: none; border-bottom: 2px solid transparent;

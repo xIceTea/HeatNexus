@@ -95,3 +95,12 @@ def test_am_handy_ist_der_liefertag_so_breit_wie_die_zahlenfelder():
     datum = re.search(r"\.befund-felder \.befund-datum \{([^}]*)\}", handy)
     assert datum, "Regel für den Liefertag am Handy fehlt"
     assert f"width: {zahl}" in datum.group(1)
+
+
+def test_am_handy_zeigt_ein_schatten_dass_die_reiterleiste_rollt():
+    """Ein Schatten am Rand erscheint nur, solange in diese Richtung noch Reiter folgen."""
+    handy = "".join(re.findall(r"@media \(max-width: 700px\) \{(.*?)\n  \}", STIL, re.S))
+    reiter = re.search(r"\.reiter \{([^}]*)\}", handy)
+    assert reiter, "Regel für die Reiterleiste am Handy fehlt"
+    assert reiter.group(1).count(" local") == 2
+    assert reiter.group(1).count(" scroll") == 2
