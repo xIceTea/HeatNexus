@@ -64,6 +64,20 @@ def test_heizgrenze_mit_vergleich(m):
     assert energie["vergleich"]["rechengrenze"] == 15.0
 
 
+def test_energie_prueft_die_waerme_an_der_nennleistung_des_kessels(m):
+    aus, arch = m
+    archiv = gefuellt(arch)
+    # 96 kWh am Tag bei zwei Betriebsstunden: mit 40 kW möglich, mit 10 kW nicht.
+    klein = aus.Kontext("DE", kontext(aus).heizkreise, [aus.Kessel("k", "PuroWIN", 10.0)])
+
+    def punkte(k):
+        befunde = aus.anlage(archiv, k)["abschnitte"][-1]["befunde"]
+        return next(b for b in befunde if b["art"] == "energie")["angaben"].get("punkte")
+
+    assert punkte(kontext(aus))
+    assert not punkte(klein)
+
+
 def test_ohne_kessel_verweis_auf_waermeerzeuger(m):
     aus, arch = m
     ergebnis = aus.anlage(gefuellt(arch), kontext(aus, kessel=False))

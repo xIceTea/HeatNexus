@@ -59,6 +59,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Niederländische Namen und Zustände erscheinen ohne Tippfehler und englische Reste.
 - Hinweise und Beschriftungen im Panel erscheinen in der eingestellten Sprache.
 - Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
+- Die Karte Energie je Heizgradtag zeigt keinen negativen Wert mehr.
 - Das Datum unter einer Taste nennt immer das Jahr.
 - „Außentemperatur über Heizgrenze“ zeigt auch direkt nach einem Neustart einen Zustand.
 - Fehlt die Gerätemeldung, zeigen die Meldungssensoren den Stand des Störspeichers.

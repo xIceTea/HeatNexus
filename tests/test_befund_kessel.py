@@ -78,6 +78,55 @@ def test_energie_gerade_je_kelvin(k):
     assert punkte["gerade"] == pytest.approx(10.0)
 
 
+def test_belegte_waerme_braucht_betriebsstunden(k):
+    tage = {
+        "2026-11-01": {"bh": 100.0, "kwh": 50.0},
+        # Zwei Stunden Zuwachs und zwei Stunden Reserve: bis 160 kWh bei 40 kW.
+        "2026-11-02": {"bh": 102.0, "kwh": 150.0},
+        "2026-11-03": {"bh": 102.0, "kwh": 624.0},
+        "2026-11-04": {"bh": 60.0, "kwh": 30.0},
+        "2026-11-05": {"bh": None, "kwh": 40.0},
+        "2026-11-06": {"bh": 63.0, "kwh": 90.0},
+        "2026-11-07": {"bh": 64.0, "kwh": None},
+    }
+    assert k.belegte_waerme(tage, 40.0) == {
+        "2026-11-01": 50.0,
+        "2026-11-02": 150.0,
+        "2026-11-05": 40.0,
+        "2026-11-06": 90.0,
+    }
+
+
+def test_energie_ohne_betriebsstunden_zaehlt_nicht_zum_sockel(k):
+    sommer = reihe(20, monat=8, kwh=20.0, at=22.0, heiztag=False)
+    stehend = [
+        t | {"starts": sommer[-1]["starts"], "bh": sommer[-1]["bh"], "kwh": 624.0, "at": 24.9}
+        for t in reihe(10, monat=9, heiztag=False)
+    ]
+    winter = [t | {"bh": t["bh"] + 100} for t in reihe(10, monat=11, kwh=120.0, at=10.0)]
+    befund = k.energie(sommer + stehend + winter, grenze=15.0, heizgrenze=17.0, nenn=40.0)
+    assert befund.angaben["sockel"] == pytest.approx(20.0)
+    assert befund.wert == pytest.approx(10.0)
+
+
+def test_energie_unter_dem_sockel_hat_keinen_wert(k):
+    sommer = reihe(20, monat=8, kwh=100.0, at=22.0, heiztag=False)
+    winter = reihe(10, monat=11, kwh=80.0, at=10.0)
+    befund = k.energie(sommer + winter, grenze=15.0, heizgrenze=17.0)
+    assert befund.status == "sammelt"
+    assert befund.wert is None
+
+
+def test_energie_gerade_ohne_mehr_waerme_bei_kaelte_entfaellt(k):
+    tage = []
+    for i in range(30):
+        at = 15.0 - i * 0.4
+        tage.append(
+            {"datum": f"2026-11-{i + 1:02d}", "at": at, "kwh": 50 + 10 * at, "heiztag": True}
+        )
+    assert k.energie(tage, grenze=15.0, heizgrenze=17.0).angaben["gerade"] is None
+
+
 def test_wochenpunkte_ueberspringen_luecken(k):
     tage = reihe(20, monat=11, kwh=120.0, at=10.0)
     del tage[8:12]
