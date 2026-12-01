@@ -19,6 +19,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Karte Brennstoff listet die Lieferungen samt Preis und zeigt die Kosten je Jahr.
 - Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen.
 - Eine Auswahl zeigt einen nicht angebotenen Wert der Steuerung als Attribut.
+- AeroWIN: Alarmcode, COP aktuell und die Zustände von PV-Eingang und Silentmode erscheinen.
 - BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters.
 - BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint in der Auswertung.
 - PuroWIN: Die Werksebene zeigt die Mindestflammenstabilisierung von Thermocontrol.
@@ -32,6 +33,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Sensor „Vorratsbehälter Status“ meldet in jeder Sprache dieselben Zustände.
 - Eigene Automationen, die den alten Zustandstext vergleichen, müssen auf die neuen Zustände umgestellt werden.
 - AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt.
+- AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen gehen in die Langzeitstatistik ein.
+- AeroWIN: Die Werte der E-Heizung tragen eigene Namen.
+- AeroWIN: Die Einstellungen des Energy Pilot erscheinen nur, wenn er aktiviert ist.
 - BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
 
 ### Behoben

@@ -18,11 +18,15 @@ RANG = 11
 SYMBOL = "mdi:heat-pump"
 SCHAUBILD = "kessel"
 
-# Kernwerte, die der Hersteller über seine Modbus-Schnittstelle ausgibt; nur Anzeigewerte.
+# Kernwerte aus der Modbus-Schnittstelle des Herstellers und Werte aus den Menüs der Anlage;
+# nur Anzeigewerte.
 EXTRA_OIDS: tuple[str, ...] = (
+    "2/0",
     "50/26",
+    "50/29",
     "50/70",
     "50/76",
+    "52/39",
     "52/49",
     "52/50",
     "52/54",
@@ -30,6 +34,7 @@ EXTRA_OIDS: tuple[str, ...] = (
     "52/59",
     "52/63",
     "52/121",
+    "54/14",
     "54/49",
     "56/29",
     "59/45",
@@ -40,7 +45,14 @@ STATUSZEILEN = statuszeilen.WAERMEPUMPE
 KESSELART: str | None = "waermepumpe"
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
-NAMEN: dict[str, str] = {"59/79": "PV-Überschuss"}
+NAMEN: dict[str, str] = {
+    "50/29": "Zustand Silentmode",
+    "56/6": "Betriebsphase E-Heizung",
+    "56/29": "Betriebsstunden E-Heizung",
+    "59/71": "Anzahl Starts E-Heizung",
+    "59/77": "Vorlauftemperatur Soll E-Heizung",
+    "59/79": "PV-Überschuss",
+}
 
 NUR_BUS: tuple[str, ...] = ()
 
@@ -52,9 +64,16 @@ NUR_ANZEIGE: tuple[str, ...] = (
     "52/57",  # Anzahl Starts Kühlen
     "52/59",  # Wärmemenge Heizen
     "52/63",  # Energiemenge Kühlen
-    "56/29",  # Betriebsstunden
-    "59/71",  # Anzahl Starts
+    "56/29",  # Betriebsstunden E-Heizung
+    "59/71",  # Anzahl Starts E-Heizung
+    "60/18",  # Wärmemenge Heizen
+    "60/19",  # Energiemenge Kühlen
 )
+# Die Einstellungen des Energy Pilot gelten nur, wenn er aktiviert ist.
+BEDINGUNGEN: dict[str, list[dict]] = {
+    a: [{"oid": "60/5", "ausser": ["0"]}]
+    for a in ("59/92", "59/93", "59/95", "59/99", "59/111", "52/82", "52/83")
+}
 ENTITAETEN: list[dict] = []
 
 # Was der Befund für den Gütegrad liest; Phase 4 ist Heizbetrieb. Es gibt nur Gesamtzähler;

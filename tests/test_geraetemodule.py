@@ -209,3 +209,30 @@ def test_hybridmanager_nennt_waermepreis_und_grenz_cop():
 
     assert name_override(26, "54/3") == "Wärmepreis Pellets (ct/kWh)"
     assert name_override(26, "54/4") == "Grenz-COP"
+
+
+def test_aerowin_deluxe_zeigt_alarmcode_pv_eingang_cop_und_silentmode(geraete):
+    """Die Anlage meldet alle vier in ihren Menüs; keine Herstellerebene führt sie."""
+    assert {"2/0", "54/14", "52/39", "50/29"} <= set(geraete.EXTRA_OIDS[27])
+    assert geraete.NAMEN[27]["50/29"] == "Zustand Silentmode"
+
+
+def test_aerowin_deluxe_fuehrt_waerme_und_kuehlmenge_als_anzeige(geraete):
+    """Beide Zähler kommen ohne Schreibschutz; als Zahlenfeld fehlten sie in der Statistik."""
+    assert {"60/18", "60/19"} <= set(geraete.NUR_ANZEIGE[27])
+
+
+def test_aerowin_deluxe_benennt_die_werte_der_e_heizung_eindeutig(geraete):
+    """Die Herstellernamen gleichen den Werten der Wärmepumpe selbst."""
+    namen = geraete.NAMEN[27]
+    assert namen["56/6"] == "Betriebsphase E-Heizung"
+    assert namen["59/77"] == "Vorlauftemperatur Soll E-Heizung"
+    assert namen["56/29"] == "Betriebsstunden E-Heizung"
+    assert namen["59/71"] == "Anzahl Starts E-Heizung"
+
+
+def test_aerowin_deluxe_zeigt_energy_pilot_nur_wenn_er_aktiv_ist(geraete):
+    """Ohne `60/5` entfallen die Einstellungen des Energy Pilot."""
+    gruppe = ("59/92", "59/93", "59/95", "59/99", "59/111", "52/82", "52/83")
+    for adresse in gruppe:
+        assert geraete.BEDINGUNGEN[27][adresse] == [{"oid": "60/5", "ausser": ["0"]}]
