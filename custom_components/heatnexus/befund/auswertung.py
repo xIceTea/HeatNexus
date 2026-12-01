@@ -87,7 +87,7 @@ class Kontext:
     """Was zur Anlage gehört; ohne Kessel und mit fremder Wärme folgt ein Verweis.
 
     `versorgte_heiztage` sind die Heiztage der Anlagen ohne eigenen Kessel, die dieser mitheizt;
-    `versorgte_eingriffe` ihre Tage mit Eingriff der Automatik.
+    `versorgte_eingriffe` ihre Tage mit Eingriff der Automatik, `versorgte_at` ihr Tagesmittel außen.
     """
 
     land: str | None
@@ -96,6 +96,7 @@ class Kontext:
     waermequelle_extern: bool = False
     versorgte_heiztage: dict[str, bool] = field(default_factory=dict)
     versorgte_eingriffe: dict[str, bool | None] = field(default_factory=dict)
+    versorgte_at: dict[str, float] = field(default_factory=dict)
     pflege: list[Pflegegeraet] = field(default_factory=list)
     heute: date | None = None
     abgas: list[Abgasgeraet] = field(default_factory=list)
@@ -149,6 +150,16 @@ def heiztage(archiv: Archiv, kennungen: list[str]) -> dict[str, bool]:
     return heiz_je_tag
 
 
+def aussentage(archiv: Archiv, kennungen: list[str]) -> dict[str, float]:
+    """Je Tag das Tagesmittel außen; der erste Heizkreis mit Wert zählt."""
+    at_je_tag: dict[str, float] = {}
+    for kennung in kennungen:
+        for t in archiv.tage_heizkreis(kennung):
+            if t.get("at") is not None:
+                at_je_tag.setdefault(t["datum"], t["at"])
+    return at_je_tag
+
+
 def eingriffstage(archiv: Archiv, kennungen: list[str]) -> dict[str, bool | None]:
     """Je Tag, ob die Automatik an einem Heizkreis mindestens zwei Stunden eingriff; `None` ohne Angabe."""
     tage: dict[str, bool | None] = {}
@@ -171,11 +182,10 @@ def _oder(a: bool | None, b: bool | None) -> bool | None:
 
 def _anlagentage(archiv: Archiv, kontext: Kontext) -> tuple[dict[str, float], dict[str, bool]]:
     """Tagesmittel außen und ob an dem Tag ein Heizkreis geheizt hat, auch ein mitversorgter."""
-    at_je_tag: dict[str, float] = {}
-    for kreis in kontext.heizkreise:
-        for t in archiv.tage_heizkreis(kreis.kennung):
-            if t.get("at") is not None:
-                at_je_tag.setdefault(t["datum"], t["at"])
+    at_je_tag = aussentage(archiv, [k.kennung for k in kontext.heizkreise])
+    # Im Verbund gilt je Tag das kältere Mittel: Ein Fühler im Warmen misst zu hoch, zu tief keiner.
+    for datum, at in kontext.versorgte_at.items():
+        at_je_tag[datum] = min(at, at_je_tag.get(datum, at))
     heiz_je_tag = heiztage(archiv, [k.kennung for k in kontext.heizkreise])
     for datum, geheizt in kontext.versorgte_heiztage.items():
         heiz_je_tag[datum] = heiz_je_tag.get(datum, False) or geheizt

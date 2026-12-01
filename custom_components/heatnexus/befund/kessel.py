@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from statistics import mean
 from typing import Any
@@ -183,6 +184,9 @@ def energie(
         "ohne_gradtag": sum(gradtage.gradtag(t["at"], grenze) == 0 for t in heiztage[-FENSTER:]),
     }
     if not gt:
+        # Genug Heiztage, aber keiner unter der Rechengrenze: Das Tagesmittel außen ist zu hoch.
+        if len(heiztage) >= ENERGIE_VORLAEUFIG:
+            return replace(form.fehlt("energie", "aussen"), angaben=angaben)
         return form.Befund("energie", form.SAMMELT, angaben=angaben)
     wert = round((sum(t["kwh"] for t in fenster) - sockel * len(fenster)) / gt, 1)
     if wert <= 0:

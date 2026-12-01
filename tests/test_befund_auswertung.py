@@ -219,3 +219,18 @@ def test_brennstoff_abschnitt_aus_lager_und_waerme(m):
     teil = next(x for x in aus.anlage(archiv, k)["abschnitte"] if x["art"] == "brennstoff")
     assert teil["befunde"][0]["wert"] == 56.0
     assert teil["befunde"][0]["angaben"]["einheit"] == "Srm"
+
+
+def test_im_verbund_gilt_je_tag_das_kaeltere_tagesmittel(m):
+    """Ein Fühler im Warmen misst zu hoch; die mitversorgte Anlage liefert dann das Tagesmittel."""
+    aus, arch = m
+    archiv = gefuellt(arch)
+    eigene = aus.aussentage(archiv, ["hk"])
+    tag = sorted(eigene)[0]
+    kreis = aus.Kreis("hk", "Heizkreis", [])
+    kaelter = {tag: eigene[tag] - 9.0, "2026-01-01": 3.0}
+    at, _ = aus._anlagentage(archiv, aus.Kontext("DE", [kreis], [], versorgte_at=kaelter))
+    assert at[tag] == eigene[tag] - 9.0
+    assert at["2026-01-01"] == 3.0
+    waermer = aus.Kontext("DE", [kreis], [], versorgte_at={tag: eigene[tag] + 9.0})
+    assert aus._anlagentage(archiv, waermer)[0][tag] == eigene[tag]

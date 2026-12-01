@@ -502,6 +502,9 @@ class Sammler:
         kennungen = [b["device_id"] for b in self.kreise()]
         return auswertung.heiztage(self.archiv, kennungen)
 
+    def aussentage(self) -> dict[str, float]:
+        return auswertung.aussentage(self.archiv, [b["device_id"] for b in self.kreise()])
+
     def eingriffstage(self) -> dict[str, bool | None]:
         return auswertung.eingriffstage(self.archiv, [b["device_id"] for b in self.kreise()])
 
@@ -513,6 +516,16 @@ class Sammler:
                 continue
             for datum, geheizt in nachbar.heiztage().items():
                 versorgt[datum] = versorgt.get(datum, False) or geheizt
+        return versorgt
+
+    def _versorgte_at(self) -> dict[str, float]:
+        """Tagesmittel außen der Anlagen ohne eigenen Kessel; je Tag das kälteste."""
+        versorgt: dict[str, float] = {}
+        for nachbar in self.nachbarn():
+            if kessel_praefixe(nachbar.coordinator):
+                continue
+            for datum, at in nachbar.aussentage().items():
+                versorgt[datum] = min(at, versorgt.get(datum, at))
         return versorgt
 
     def kontext(self) -> auswertung.Kontext:
@@ -527,6 +540,7 @@ class Sammler:
             waermequelle_extern=not kessel,
             versorgte_heiztage=versorgt,
             versorgte_eingriffe=self._versorgte_eingriffe() if kessel else {},
+            versorgte_at=self._versorgte_at() if kessel else {},
             pflege=pflegelauf.geraete(self.coordinator),
             abgas=abgaslauf.geraete(self.coordinator, self.archiv),
             brennstoff=brennstofflauf.geraete(self.coordinator),

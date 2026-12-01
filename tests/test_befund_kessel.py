@@ -174,3 +174,17 @@ def test_starts_ohne_tage_mit_eingriff_sammelt(k):
 def test_starts_tage_ohne_angabe_zaehlen_nicht(k):
     befund = k.starts(vergleichsreihe(6, 6, offen=5))
     assert befund.angaben["mit"]["tage"] + befund.angaben["ohne"]["tage"] == 11
+
+
+def test_energie_ohne_tag_unter_der_rechengrenze_nennt_den_aussenfuehler(k):
+    """Genug Heiztage, aber kein Tagesmittel unter der Rechengrenze: der Grund statt „sammelt“."""
+    sommer = reihe(20, monat=8, kwh=20.0, at=22.0, heiztag=False)
+    befund = k.energie(
+        sommer + reihe(10, monat=11, kwh=120.0, at=18.0), grenze=15.0, heizgrenze=17.0
+    )
+    assert (befund.status, befund.grund) == ("braucht_daten", "aussen")
+    assert befund.angaben["gradtage"] == 0
+    wenige = k.energie(
+        sommer + reihe(3, monat=11, kwh=120.0, at=18.0), grenze=15.0, heizgrenze=17.0
+    )
+    assert wenige.status == "sammelt"
