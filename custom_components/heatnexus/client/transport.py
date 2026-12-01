@@ -16,7 +16,7 @@ import time
 from typing import Any
 
 import aiohttp
-from homeassistant.const import CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_PORT
 from yarl import URL
 
 from ..const import (
@@ -38,18 +38,49 @@ from .gemeinsam import FEHLGESCHLAGEN
 _LOGGER = logging.getLogger(__name__)
 
 
+def host_trennen(host: str) -> tuple[str, int | None]:
+    """Host ohne Klammern und der Port, der im Host steht.
+
+    Nur ein einzelner Doppelpunkt mit Ziffern trennt einen Port ab; IPv6 ohne Klammern führt keinen.
+    """
+    if host.startswith("["):
+        name, _, rest = host[1:].partition("]")
+        return name, _portzahl(rest[1:]) if rest.startswith(":") else None
+    name, trenner, port = host.rpartition(":")
+    if trenner and name and ":" not in name and (zahl := _portzahl(port)):
+        return name, zahl
+    return host, None
+
+
+def _portzahl(text: str) -> int | None:
+    """Eine gültige Portnummer aus Ziffern, sonst ``None``."""
+    if not (text.isascii() and text.isdigit()):
+        return None
+    zahl = int(text)
+    return zahl if 1 <= zahl <= 65535 else None
+
+
+def wirksamer_port(host: str, port: int | None) -> int:
+    """Port der Verbindung; ein Port im Host gilt, solange kein anderer als 80 gesetzt ist."""
+    gesetzt = int(port or STANDARD_PORT)
+    im_host = host_trennen(host)[1]
+    return im_host if im_host and gesetzt == STANDARD_PORT else gesetzt
+
+
 def netzadresse(host: str, port: int | None) -> str:
     """Host und Port, wie sie in einer URL stehen; Port 80 entfällt, IPv6 steht in Klammern."""
-    if ":" in host and not host.startswith("["):
-        host = f"[{host}]"
-    if port and port != STANDARD_PORT:
-        return f"{host}:{port}"
-    return host
+    port = wirksamer_port(host, port)
+    name = host_trennen(host)[0]
+    if ":" in name:
+        name = f"[{name}]"
+    if port != STANDARD_PORT:
+        return f"{name}:{port}"
+    return name
 
 
 def port_von(system: Mapping[str, Any]) -> int:
     """Port einer gespeicherten Steuerung; ältere Einträge führen keinen und nutzen 80."""
-    return int(system.get(CONF_PORT) or STANDARD_PORT)
+    return wirksamer_port(str(system.get(CONF_HOST) or ""), system.get(CONF_PORT))
 
 
 class TransportMixin:

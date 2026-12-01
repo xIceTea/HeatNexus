@@ -20,7 +20,6 @@ from ..const import (
     ERKENNUNG_MIN_DATENPUNKTE,
     FETCH_CONCURRENCY,
     POLL_CONCURRENCY,
-    STANDARD_PORT,
     STRUKTUR_WARTETAKTE_MAX,
     UPDATE_INTERVAL,
 )
@@ -34,7 +33,7 @@ from .metadaten import MetadatenMixin
 from .netzwerkvariablen import NetzwerkvariablenMixin
 from .stoerspeicher import StoerspeicherMixin
 from .systemzeit import SystemzeitMixin
-from .transport import TransportMixin
+from .transport import TransportMixin, wirksamer_port
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -164,9 +163,9 @@ class WindhagerHttpClient(
     def _zugang_anlegen(
         self, host: str, port: int | None, password: str, username: str | None
     ) -> None:
-        """Adresse und Anmeldung der Steuerung; ohne Port gilt Port 80."""
+        """Adresse und Anmeldung der Steuerung; ohne Port gilt der im Host, sonst Port 80."""
         self.host = host
-        self.port = int(port or STANDARD_PORT)
+        self.port = wirksamer_port(host, port)
         self.password = password
         # Die Anlage kennt zwei Zugänge mit unterschiedlichem Umfang: „USER"
         # sieht Info- und Betreiberebene, „Service" zusätzlich die

@@ -406,11 +406,42 @@ def test_die_adresse_des_objekt_endpunkts_bleibt_unkodiert(client):
         ("heizung.local", 8080, "http://heizung.local:8080"),
         ("2001:db8::1", None, "http://[2001:db8::1]"),
         ("2001:db8::1", 8080, "http://[2001:db8::1]:8080"),
+        ("[2001:db8::1]", None, "http://[2001:db8::1]"),
+        ("[2001:db8::1]:8080", None, "http://[2001:db8::1]:8080"),
+        ("192.0.2.29:8080", None, "http://192.0.2.29:8080"),
+        ("192.0.2.29:8080", 80, "http://192.0.2.29:8080"),
+        ("192.0.2.29:8080", 8081, "http://192.0.2.29:8081"),
+        ("heizung.local:8080", None, "http://heizung.local:8080"),
     ],
 )
 def test_die_url_entsteht_aus_host_und_port(client_module, host, port, basis):
     c = client_module.WindhagerHttpClient(host, "geheim", port=port)
     assert str(c._object_url("/1/15/0/5/64/0")) == f"{basis}/api/1.0/object?OID=/1/15/0/5/64/0"
+
+
+@pytest.mark.parametrize(
+    ("system", "port"),
+    [
+        ({"host": "192.0.2.29"}, 80),
+        ({"host": "192.0.2.29", "port": 8080}, 8080),
+        ({"host": "192.0.2.29:8080"}, 8080),
+        ({"host": "192.0.2.29:8080", "port": 80}, 8080),
+        ({"host": "192.0.2.29:8080", "port": 8081}, 8081),
+        ({"host": "heizung.local:8080"}, 8080),
+        ({"host": "2001:db8::1"}, 80),
+        ({"host": "[2001:db8::1]"}, 80),
+        ({"host": "[2001:db8::1]:8080"}, 8080),
+    ],
+)
+def test_ein_port_im_gespeicherten_host_gilt_ohne_eigenes_portfeld(system, port):
+    from custom_components.heatnexus.client.transport import port_von
+
+    assert port_von(system) == port
+
+
+def test_der_client_fuehrt_den_port_aus_dem_host(client_module):
+    c = client_module.WindhagerHttpClient("192.0.2.29:8080", "geheim")
+    assert (c.host, c.port) == ("192.0.2.29:8080", 8080)
 
 
 async def test_lesen_und_schreiben_gehen_an_den_angegebenen_port(client_module):
