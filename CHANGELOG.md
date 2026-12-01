@@ -13,7 +13,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy nur die erste.
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
-- Eine Befüllung lässt sich in Säcken statt in Tonnen eintragen.
+- Eine Lieferung lässt sich in Säcken statt in Tonnen eintragen.
 - Die Pflegekarten der Auswertung listen die Tage, an denen die Pflege erledigt wurde.
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
 - Die Karte Brennstoff listet die Lieferungen samt Preis und zeigt die Kosten je Jahr.
@@ -26,6 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Die Tasten im Lager heißen „Lieferung eintragen“ und „Vorrat zählen“.
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
 - Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.
 - Gleichnamige Werte an Umschaltung und Pumpe Wärmeerzeuger tragen eigene Namen statt der Adresse.

@@ -1134,7 +1134,7 @@
     },
     "brennstoff_lieferung_aendern": {
       "name": "Change delivery",
-      "description": "Changes the quantity, price, note or delivery date of a recorded delivery. A new quantity also changes the stock, unless a remainder or stock count was entered afterwards.",
+      "description": "Changes the quantity, price, note or delivery date of a recorded delivery. A new quantity also changes the stock, unless a remainder was entered or the stock was counted afterwards.",
       "fields": {
         "lieferung": {
           "name": "Delivery",
@@ -1160,7 +1160,7 @@
     },
     "brennstoff_lieferung_loeschen": {
       "name": "Delete delivery",
-      "description": "Deletes a recorded delivery. The stock drops by its quantity, unless a remainder or stock count was entered afterwards.",
+      "description": "Deletes a recorded delivery. The stock drops by its quantity, unless a remainder was entered or the stock was counted afterwards.",
       "fields": {
         "lieferung": {
           "name": "Delivery",

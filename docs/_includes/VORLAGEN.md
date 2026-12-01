@@ -98,7 +98,7 @@ Reiter Automatik oder mit den Tasten **Empfehlung übernehmen** und
 | `dashboard_ausgeben` | — | Gibt das mitgelieferte Dashboard als YAML zurück. |
 | `brennstoff_geliefert` | Brennstoffvorrat | Trägt eine Lieferung oder Befüllung ein, wahlweise mit Preis, Notiz und Liefertag. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. |
 | `brennstoff_lieferung_aendern` | Brennstoffvorrat | Ändert Menge, Preis, Notiz oder Liefertag einer Lieferung. Ihre Kennung nennt das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“. |
-| `brennstoff_lieferung_loeschen` | Brennstoffvorrat | Löscht eine Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest oder Bestand eingetragen wurde. |
+| `brennstoff_lieferung_loeschen` | Brennstoffvorrat | Löscht eine Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde. |
 | `pflege_erledigung_loeschen` | Datum der letzten Pflege | Löscht einen Tag aus der Liste der Erledigungen. Das Datum folgt dem jüngsten verbleibenden Tag. |
 
 ### Befristete Vorgabe

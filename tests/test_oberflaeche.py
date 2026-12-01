@@ -883,6 +883,7 @@ def eingabe() -> dict:
 @pytest.mark.parametrize(
     "fall",
     [
+        "Lager: Dialogtitel gleich Tastentext",
         "Befüllung ohne Rest: nur die Menge",
         "Befüllung mit Rest: Menge und Rest",
         "Befüllung ohne Menge: kein Aufruf, Hinweis",

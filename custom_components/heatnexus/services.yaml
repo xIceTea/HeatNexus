@@ -259,8 +259,8 @@ brennstoff_lieferung_aendern:
   name: Lieferung ändern
   description: >-
     Ändert Menge, Preis, Notiz oder Liefertag einer eingetragenen Lieferung. Eine neue
-    Menge ändert auch den Vorrat, sofern danach kein Rest oder Bestand
-    eingetragen wurde.
+    Menge ändert auch den Vorrat, sofern danach kein Rest eingetragen und kein
+    Vorrat gezählt wurde.
   target:
     entity:
       integration: heatnexus
@@ -315,7 +315,7 @@ brennstoff_lieferung_loeschen:
   name: Lieferung löschen
   description: >-
     Löscht eine eingetragene Lieferung. Der Vorrat sinkt um ihre Menge, sofern
-    danach kein Rest oder Bestand eingetragen wurde.
+    danach kein Rest eingetragen und kein Vorrat gezählt wurde.
   target:
     entity:
       integration: heatnexus

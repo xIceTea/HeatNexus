@@ -57,7 +57,7 @@ async function speichern(element) {
 const faelle = [];
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   felder(element)[0].value = "12";
   await speichern(element);
   const ruf = gerufen[0];
@@ -67,7 +67,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   felder(element)[0].value = "12";
   felder(element)[1].value = "3";
   await speichern(element);
@@ -76,7 +76,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   await speichern(element);
   const fehler = element.shadowRoot.querySelector(".befund-fehler");
   if (gerufen.length || !fehler || fehler.hidden) throw new Error("leere Menge wurde geschrieben oder nicht gemeldet");
@@ -84,7 +84,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
   taste(element.shadowRoot, "Säcke").ausloesen("click");
   element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "3";
   await speichern(element);
@@ -94,7 +94,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
   taste(element.shadowRoot, "Säcke").ausloesen("click");
   element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "4";
   element.shadowRoot.querySelector(".befund-saecke-gewicht").value = "12.5";
@@ -105,7 +105,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
   taste(element.shadowRoot, "Säcke").ausloesen("click");
   const gewicht = element.shadowRoot.querySelector(".befund-saecke-gewicht");
   const eigenesZeile = () => element.shadowRoot.querySelectorAll(".dialog-zahl-zeile").find((z) => z.dataset.gruppe === "saecke_frei");
@@ -121,13 +121,13 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   if (taste(element.shadowRoot, "Säcke")) throw new Error("Säcke bei Raummeter angeboten");
   faelle.push("Befüllung in Raummeter: keine Säcke");
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   felder(element)[0].value = "12";
   felder(element)[2].value = "600";
   element.shadowRoot.querySelector(".befund-text").value = " Firma A ";
@@ -137,7 +137,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   felder(element)[0].value = "4";
   const tag = element.shadowRoot.querySelector(".befund-liefertag");
   if (!tag || tag.value !== tag.max) throw new Error("Liefertag ohne Vorgabe heute");
@@ -148,7 +148,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   felder(element)[0].value = "4";
   const rest = felder(element)[1];
   rest.value = "1";
@@ -247,7 +247,7 @@ const LIEFERUNGEN = {
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Bestand eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Vorrat zählen");
   if (felder(element)[0].value !== "15") throw new Error(`Vorgabe ${felder(element)[0].value} statt des gerechneten Vorrats`);
   felder(element)[0].value = "7.5";
   await speichern(element);
@@ -280,7 +280,7 @@ const LIEFERUNGEN = {
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Bestand eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Vorrat zählen");
   taste(element.shadowRoot, "Abbrechen").ausloesen("click");
   await abwarten();
   if (gerufen.length || element.shadowRoot.querySelector(".schleier")) throw new Error("Abbruch schrieb oder blieb offen");
@@ -340,7 +340,7 @@ const LIEFERUNGEN = {
 
 {
   // Vor der ersten Befüllung kennt die Karte die Lagereinheit trotzdem; Säcke gehen auch dann.
-  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Befüllung eintragen");
+  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Lieferung eintragen");
   if (!taste(element.shadowRoot, "Säcke")) throw new Error("keine Säcke vor der ersten Befüllung");
   faelle.push("Erste Befüllung: Säcke ohne bekannten Vorrat");
 }
@@ -364,6 +364,16 @@ const LIEFERUNGEN = {
   const ohne = element._befundErledigt({ ...b, eingabe: null });
   if (taste(ohne, "Löschen")) throw new Error("Löschen ohne Pflegedatum");
   faelle.push("Erledigung löschen: Rückfrage, dann Tag an das Pflegedatum");
+}
+
+{
+  // Die Tasten im Lager öffnen Dialoge mit ihrem eigenen Namen.
+  for (const name of ["Lieferung eintragen", "Vorrat zählen"]) {
+    const { element } = oeffnen(BRENNSTOFF, name);
+    const titel = element.shadowRoot.querySelector(".dialog-titel");
+    if (!titel || titel.textContent !== name) throw new Error(`Dialogtitel ${titel && titel.textContent} statt ${name}`);
+  }
+  faelle.push("Lager: Dialogtitel gleich Tastentext");
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

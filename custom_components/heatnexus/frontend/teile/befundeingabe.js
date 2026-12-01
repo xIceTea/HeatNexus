@@ -1,5 +1,5 @@
 /**
- * Eingaben der Auswertung: Pflegedatum und Erledigungen, Befüllung, Bestand und Lieferungen.
+ * Eingaben der Auswertung: Pflegedatum und Erledigungen, Lieferungen und gezählter Vorrat.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Eingaben schreiben
  * nur in HeatNexus (Datums- und Zahlentitäten, Dienste der Auswertung), nie in die Anlage.
@@ -39,8 +39,8 @@ export const BefundEingabeMixin = (Basis) =>
       const leiste = element("div", "befund-eingabe");
       if (e.art === "vorrat") {
         leiste.append(
-          this._befundTaste(this._t("Befüllung eintragen"), () => this._befundBefuellung(e.entity, b)),
-          this._befundTaste(this._t("Bestand eintragen"), () => this._befundBestand(e.entity, b))
+          this._befundTaste(this._t("Lieferung eintragen"), () => this._befundBefuellung(e.entity, b)),
+          this._befundTaste(this._t("Vorrat zählen"), () => this._befundBestand(e.entity, b))
         );
         return leiste;
       }
@@ -89,7 +89,7 @@ export const BefundEingabeMixin = (Basis) =>
       // Säcke lassen sich nur in die Lagereinheit Tonne umrechnen; bei Raummeter fehlt das Gewicht.
       const saecke = einheit === "t" ? this._saeckeFelder() : null;
       this._befundFenster(
-        this._t("Befüllung eintragen"),
+        this._t("Lieferung eintragen"),
         this._t("Eine Lieferung oder eine eigene Befüllung des Lagers. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. Ohne Rest gilt der gerechnete Vorrat. Einen Rest gibt es nur zu einer Lieferung von heute."),
         [
           [this._t("Menge"), menge, einheit, "menge"],
@@ -173,7 +173,7 @@ export const BefundEingabeMixin = (Basis) =>
       const bestand = (b.angaben || {}).bestand;
       if (bestand !== null && bestand !== undefined) vorrat.value = String(bestand);
       this._befundFenster(
-        this._t("Bestand eintragen"),
+        this._t("Vorrat zählen"),
         this._t("Der Vorrat, der jetzt im Lager liegt. Mit dem vorigen Stand ergibt sich der tatsächliche Verbrauch."),
         [[this._t("Vorrat"), vorrat, (b.angaben || {}).einheit || ""]],
         () => {
@@ -200,7 +200,7 @@ export const BefundEingabeMixin = (Basis) =>
       notiz.value = l.notiz || "";
       this._befundFenster(
         this._t("Lieferung ändern"),
-        this._t("Menge, Preis und Lieferant lassen sich korrigieren. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest oder Bestand eingetragen wurde."),
+        this._t("Menge, Preis und Lieferant lassen sich korrigieren. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde."),
         [
           [this._t("Menge"), menge, einheit],
           [this._t("Preis (optional)"), preis, "€"],
@@ -239,7 +239,7 @@ export const BefundEingabeMixin = (Basis) =>
     async _lieferungLoeschen(b, lieferung) {
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
-      const frage = this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest oder Bestand eingetragen wurde.");
+      const frage = this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.");
       if (!(await this._bestaetigen(this._t("Lieferung löschen"), frage, null, { ja: "Löschen" }))) return;
       try {
         await this._hass.callService("heatnexus", "brennstoff_lieferung_loeschen", { lieferung }, { entity_id: entity });

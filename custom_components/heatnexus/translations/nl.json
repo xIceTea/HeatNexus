@@ -1134,7 +1134,7 @@
     },
     "brennstoff_lieferung_aendern": {
       "name": "Levering wijzigen",
-      "description": "Wijzigt hoeveelheid, prijs, notitie of leverdatum van een ingevoerde levering. Een nieuwe hoeveelheid wijzigt ook de voorraad, tenzij daarna een rest of voorraad is ingevoerd.",
+      "description": "Wijzigt hoeveelheid, prijs, notitie of leverdatum van een ingevoerde levering. Een nieuwe hoeveelheid wijzigt ook de voorraad, tenzij daarna een rest is ingevoerd of de voorraad is geteld.",
       "fields": {
         "lieferung": {
           "name": "Levering",
@@ -1160,7 +1160,7 @@
     },
     "brennstoff_lieferung_loeschen": {
       "name": "Levering verwijderen",
-      "description": "Verwijdert een ingevoerde levering. De voorraad daalt met haar hoeveelheid, tenzij daarna een rest of voorraad is ingevoerd.",
+      "description": "Verwijdert een ingevoerde levering. De voorraad daalt met haar hoeveelheid, tenzij daarna een rest is ingevoerd of de voorraad is geteld.",
       "fields": {
         "lieferung": {
           "name": "Levering",
