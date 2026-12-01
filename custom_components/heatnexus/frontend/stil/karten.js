@@ -80,16 +80,16 @@ export const KARTEN = `
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    opacity: 0.55;
+    color: var(--hn-gedaempft);
   }
   .abzeichen {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px;
-    background: rgba(67, 160, 71, 0.15); color: #7bd88f;
+    background: rgba(67, 160, 71, 0.15); color: var(--hn-gut);
   }
   .abzeichen.alarm { background: rgba(229, 57, 53, 0.15); color: var(--hn-fehler); }
   .abzeichen.fehler { background: rgba(255, 193, 7, 0.15); color: var(--hn-warnung); }
-  .abzeichen.info { background: rgba(66, 165, 245, 0.15); color: #64b5f6; }
-  .abzeichen.sonderbetrieb { background: rgba(66, 165, 245, 0.15); color: #64b5f6; margin-top: 6px; }
+  .abzeichen.info { background: rgba(66, 165, 245, 0.15); color: var(--hn-info); }
+  .abzeichen.sonderbetrieb { background: rgba(66, 165, 245, 0.15); color: var(--hn-info); margin-top: 6px; }
   .abzeichen.verbindung { margin-top: 6px; }
 `;

@@ -10,7 +10,7 @@ export const ZEILEN = `
   .zeile + .zeile { margin-top: 6px; }
   .zeile .text { flex: 1; min-width: 0; }
   .zeile .titel { font-size: 14px; font-weight: 600; }
-  .zeile .unter { font-size: 12px; opacity: 0.55; }
+  .zeile .unter { font-size: 12px; color: var(--hn-gedaempft); }
   /* Rechte Spalte einer Zeile: großer Wert, darunter die Bezeichnung. */
   .zeile .rechts { text-align: right; min-width: 0; }
   .zeile .wert {
@@ -18,9 +18,9 @@ export const ZEILEN = `
     overflow-wrap: anywhere;
   }
   .zeile .wert.lang { font-size: 15px; }
-  .zeile .bezeichnung { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+  .zeile .bezeichnung { font-size: 11px; color: var(--hn-gedaempft); margin-top: 2px; }
   .betriebsart-klein { font-size: 12px; font-weight: 600; margin-top: 2px; }
-  .betriebsart-klein.heizt { color: #ffab6f; }
+  .betriebsart-klein.heizt { color: var(--hn-warm); }
   .betriebsart-klein.abgesenkt { color: var(--hn-akzent); }
   .kreis-symbole { display: flex; gap: 10px; margin-left: 12px; }
   /* Abweichung der Automatik unter der Betriebsart; Sonne warm, alles andere im Akzent. */
@@ -35,7 +35,7 @@ export const ZEILEN = `
     color: var(--hn-sonne); background: color-mix(in srgb, var(--hn-sonne) 16%, transparent);
   }
   .kreis-symbole ha-icon { --mdc-icon-size: 20px; opacity: 0.7; }
-  .kreis-symbole ha-icon.heizt { color: #ffab6f; opacity: 1; }
+  .kreis-symbole ha-icon.heizt { color: var(--hn-warm); opacity: 1; }
   .kreis-symbole ha-icon.abgesenkt { color: var(--hn-akzent); opacity: 1; }
   .status-zeile {
     display: flex; align-items: center; gap: 12px; padding: 8px 0;
@@ -57,8 +57,8 @@ export const ZEILEN = `
   /* In der Regelung bleibt der Name ganz; ein langer Wert bricht um. */
   .status-zeile.umbruch .titel { flex: none; }
   .status-zeile.umbruch .wert { flex: 1; max-width: none; white-space: normal; }
-  .status-zeile .wert.zustand { color: #7bd88f; }
-  .status-zeile .wert.warm { color: #ffab6f; }
+  .status-zeile .wert.zustand { color: var(--hn-gut); }
+  .status-zeile .wert.warm { color: var(--hn-warm); }
   .status-erzeuger + .status-erzeuger { border-top: 1px solid var(--hn-flaeche); }
   .status-erzeuger > summary {
     display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; list-style: none;
@@ -68,7 +68,7 @@ export const ZEILEN = `
   .status-erzeuger > summary:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; border-radius: 6px; }
   .erzeuger-name { font-weight: 600; font-size: 14px; flex: none; }
   .erzeuger-werte {
-    flex: 1; min-width: 0; text-align: right; font-weight: 600; font-size: 14px; color: #ffab6f;
+    flex: 1; min-width: 0; text-align: right; font-weight: 600; font-size: 14px; color: var(--hn-warm);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .status-erzeuger .pfeil { --mdc-icon-size: 20px; opacity: 0.6; transform: rotate(-90deg); transition: transform 0.15s; }
@@ -116,7 +116,7 @@ export const ZEILEN = `
   .stoerspeicher-symbol ha-icon { opacity: 1; }
   .stoerspeicher-kachel.alarm, .stoerspeicher-symbol.alarm { --hn-ton: rgba(229, 57, 53, 0.14); --hn-farbe: var(--hn-fehler); }
   .stoerspeicher-kachel.fehler, .stoerspeicher-symbol.fehler { --hn-ton: rgba(255, 193, 7, 0.12); --hn-farbe: var(--hn-warnung); }
-  .stoerspeicher-kachel.info, .stoerspeicher-symbol.info { --hn-ton: rgba(66, 165, 245, 0.14); --hn-farbe: #64b5f6; }
+  .stoerspeicher-kachel.info, .stoerspeicher-symbol.info { --hn-ton: rgba(66, 165, 245, 0.14); --hn-farbe: var(--hn-info); }
   .stoerspeicher-symbol.erledigt { --hn-ton: var(--hn-flaeche); --hn-farbe: var(--hn-gedaempft); }
   .stoerspeicher-kachel .stoerspeicher-symbol { background: rgba(0, 0, 0, 0.18); }
   .stoerspeicher-ende { display: flex; justify-content: center; }

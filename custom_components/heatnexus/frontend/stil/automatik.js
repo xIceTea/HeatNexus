@@ -29,7 +29,7 @@ export const AUTOMATIK = `
     background: color-mix(in srgb, var(--hn-akzent) 14%, transparent); color: var(--hn-akzent);
   }
   .automatik-marke.z-sicherheit, .automatik-marke.z-keine_daten {
-    background: rgba(255, 171, 111, 0.15); color: #ffab6f;
+    background: rgba(255, 171, 111, 0.15); color: var(--hn-warm);
   }
   /* Automatik im Schaubild: Pille im Kopf, Begründung darunter, Marke am Heizkörper. */
   .kartenkopf:has(.im-bild) { flex-wrap: wrap; }
@@ -158,7 +158,7 @@ export const AUTOMATIK = `
     border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .automatik-knopf.klein { padding: 6px 12px; font-size: 13px; }
-  .automatik-knopf.warnung { color: #ffab6f; border-color: rgba(255, 171, 111, 0.45); }
+  .automatik-knopf.warnung { color: var(--hn-warm); border-color: rgba(255, 171, 111, 0.45); }
   .automatik-knopf[disabled], .automatik-segment button[disabled], .automatik-schalter[disabled] {
     opacity: 0.5; cursor: default;
   }
@@ -192,8 +192,8 @@ export const AUTOMATIK = `
   .automatik-wert .raeume .raum { display: flex; justify-content: space-between; gap: 10px; }
   .automatik-wert .raeume .name { color: var(--hn-gedaempft); }
   .automatik-wert .raeume .wert { font-variant-numeric: tabular-nums; text-align: right; }
-  .automatik-wert .raeume .heizt { color: #ffab6f; }
-  .automatik-wert .raeume .veraltet { color: #ffab6f; }
+  .automatik-wert .raeume .heizt { color: var(--hn-warm); }
+  .automatik-wert .raeume .veraltet { color: var(--hn-warm); }
   .automatik-wert .vorschlaege { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
   .automatik-wert .vorschlag { border-top: 1px solid var(--hn-linie); padding-top: 8px; }
   .automatik-wert .vorschlag .kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -480,7 +480,7 @@ export const AUTOMATIK = `
   .automatik-protokoll .art.geschrieben { background: color-mix(in srgb, var(--hn-gut) 16%, transparent); color: var(--hn-gut); }
   .automatik-protokoll .art.haette, .automatik-protokoll .art.empfohlen, .automatik-protokoll .art.verworfen { border: 1px dashed rgba(245, 196, 81, 0.6); color: var(--hn-sonne); }
   .automatik-protokoll .art.abgelehnt { background: rgba(229, 57, 53, 0.15); color: var(--hn-fehler); }
-  .automatik-protokoll .art.budget, .automatik-protokoll .art.eingriff { background: rgba(255, 171, 111, 0.15); color: #ffab6f; }
+  .automatik-protokoll .art.budget, .automatik-protokoll .art.eingriff { background: rgba(255, 171, 111, 0.15); color: var(--hn-warm); }
   .automatik-protokoll .art.geprueft, .automatik-protokoll .art.einstellung { background: var(--hn-flaeche); color: var(--hn-gedaempft); }
   .automatik-protokoll .art.schreibt { background: color-mix(in srgb, var(--hn-gut) 16%, transparent); color: var(--hn-gut); }
   .automatik-protokoll .art.zaehlt, .automatik-protokoll .art.haelt { background: var(--hn-flaeche); color: var(--hn-gedaempft); }
@@ -490,7 +490,7 @@ export const AUTOMATIK = `
   .automatik-kern .anstehend { font-size: 12px; font-weight: 600; margin-right: 4px; }
   .bewertung { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--hn-flaeche); color: var(--hn-gedaempft); max-width: 100%; overflow-wrap: anywhere; }
   /* Unerfüllt in Orange wie andere Hinweise; Rot bleibt der Störung. */
-  .bewertung.nein { background: rgba(255, 171, 111, 0.15); color: #ffab6f; }
+  .bewertung.nein { background: rgba(255, 171, 111, 0.15); color: var(--hn-warm); }
   .bewertung.kern { outline: 1px solid var(--hn-linie); color: inherit; }
 
   /* Einladung */
@@ -503,7 +503,7 @@ export const AUTOMATIK = `
   /* Einrichtungsdialog */
   .automatik-beschriftet { margin-top: 8px; }
   .automatik-unter { font-size: 12px; color: var(--hn-gedaempft); margin-bottom: 4px; }
-  .automatik-haken-zeile.veraltet { color: #ffab6f; }
+  .automatik-haken-zeile.veraltet { color: var(--hn-warm); }
   .automatik-dialog {
     max-width: 560px; max-height: 86vh; padding: 0; overflow: hidden;
     display: flex; flex-direction: column;

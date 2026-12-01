@@ -390,6 +390,72 @@ def test_fehler_und_warnung_halten_auf_hellem_und_dunklem_grund(stand):
     assert not zu_schwach, zu_schwach
 
 
+def test_farbige_schrift_haelt_auf_hellem_und_dunklem_grund(stand):
+    """Grün, Gelb, Orange und Blau der Zustände dunkeln auf heller Karte ab."""
+    grund = _variablen(_regeln(stand["grund"])[":host"])
+    zu_schwach = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**grund, **satz}
+        for token in ("--hn-gut", "--hn-sonne", "--hn-warm", "--hn-info"):
+            for wo, flaeche in _flaechen({":host": {}}, umgebung).items():
+                schrift = _ueber(_wert(f"var({token})", umgebung), flaeche)
+                if (wert := _kontrast(schrift, flaeche)) < MINDESTENS:
+                    zu_schwach.append(f"{name} {token} auf {wo}: {wert:.2f}")
+    assert not zu_schwach, zu_schwach
+
+
+@pytest.mark.parametrize("zustand", [".schaubild .speicher.laedt", ".schaubild .speicher.entlaedt"])
+def test_das_wort_am_puffer_hebt_sich_von_seiner_marke_ab(stand, zustand):
+    """Die Marke im Schaubild ist in jedem Farbsatz dunkel; das Wort darauf muss hell bleiben."""
+    regeln = _regeln(stand["stil"])
+    zu_schwach = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**_variablen(regeln[":host"]), **satz}
+        marke = _ueber(
+            _wert("rgba(10, 14, 19, 0.78)", umgebung), _wert("var(--hn-karte)", umgebung)
+        )
+        schrift = _ueber(_wert(regeln[zustand]["color"], umgebung), marke)
+        if (wert := _kontrast(schrift, marke)) < MINDESTENS:
+            zu_schwach.append(f"{name}: {wert:.2f}")
+    assert not zu_schwach, zu_schwach
+
+
+def test_keine_schrift_traegt_die_festen_hellen_toene(stand):
+    """Die hellen Töne sind nur auf dunklem Grund lesbar; im Schaubild stehen die Marken immer dunkel."""
+    fest = []
+    for waehler, regel in _regeln(stand["stil"]).items():
+        if waehler.startswith(".schaubild"):
+            continue
+        for eigenschaft in ("color", "--hn-farbe"):
+            if regel.get(eigenschaft, "").lower() in ("#7bd88f", "#ffab6f", "#64b5f6"):
+                fest.append(f"{waehler} {eigenschaft}")
+    assert not fest, fest
+
+
+@pytest.mark.parametrize(
+    "waehler",
+    [
+        ".zeile .bezeichnung",
+        ".zeile .unter",
+        ".rueckmeldung",
+        ".regler .sollwert .beschriftung",
+        ".gross .beschriftung",
+        ".feld > .beschriftung > span",
+        ".hinweis",
+        ".mitte .neben",
+        ".zp-einheit",
+        ".zahl-einheit",
+        "h3",
+        ".hilfe-leer",
+    ],
+)
+def test_kleine_beschriftungen_dimmen_mit_farbe(stand, waehler):
+    """Kleine Schrift dimmt über die gedämpfte Farbe; halbe Deckkraft fiele im hellen Erscheinungsbild unter 3:1."""
+    regel = _regeln(stand["stil"])[waehler]
+    assert "opacity" not in regel
+    assert regel.get("color") == "var(--hn-gedaempft)"
+
+
 def test_keine_schrift_traegt_das_feste_rot_oder_gelb(stand):
     """Fehler und Warnung lesen ihre Farbe aus dem Farbsatz; die festen Töne sind nur auf dunklem Grund lesbar."""
     fest = []

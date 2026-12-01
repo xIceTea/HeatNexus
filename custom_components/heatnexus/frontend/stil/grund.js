@@ -30,11 +30,14 @@ export const GRUND = `
     --hn-akzent-text: var(--hn-grund);
     --hn-linie: color-mix(in srgb, var(--hn-text) 14%, transparent);
     --hn-flaeche: color-mix(in srgb, var(--hn-text) 7%, transparent);
-    --hn-sonne: #f5c451;
     --hn-ww: #5aa9e6;
-    --hn-gut: #7bd88f;
     --hn-at: #4fd1b5;
-    /* Fehler und Warnung für Schrift; ohne relative Farben gilt die Schriftfarbe. */
+    /* Zustände, Fehler und Warnung für Schrift; ohne relative Farben gilt die Schriftfarbe.
+       Die Farbsätze setzen Grün und Gelb selbst, Orange und Blau folgen ihrer Karte. */
+    --hn-sonne: ${aufKarte("#f5c451", 0.22)};
+    --hn-gut: ${aufKarte("#7bd88f", 0.25)};
+    --hn-warm: ${aufKarte("#ffab6f", 0.25)};
+    --hn-info: ${aufKarte("#64b5f6", 0.3)};
     --hn-fehler: ${aufKarte("#ff8a80", 0.34)};
     --hn-warnung: ${aufKarte("#ffd54f", 0.2)};
   }

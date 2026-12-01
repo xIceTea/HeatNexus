@@ -33,9 +33,9 @@ export const TASTEN = `
     background: var(--hn-flaeche); color: inherit;
     border: 1px solid var(--hn-linie); font: inherit;
   }
-  .rueckmeldung { font-size: 11px; opacity: 0.5; min-height: 14px; }
-  .rueckmeldung.laeuft { opacity: 0.9; color: var(--hn-akzent); }
-  .rueckmeldung.erfolg { opacity: 1; color: #7bd88f; }
-  .rueckmeldung.fehler { opacity: 1; color: var(--hn-fehler); }
-  .rueckmeldung.wartet { opacity: 0.9; color: #ffab6f; }
+  .rueckmeldung { font-size: 11px; color: var(--hn-gedaempft); min-height: 14px; }
+  .rueckmeldung.laeuft { color: var(--hn-akzent); }
+  .rueckmeldung.erfolg { color: var(--hn-gut); }
+  .rueckmeldung.fehler { color: var(--hn-fehler); }
+  .rueckmeldung.wartet { color: var(--hn-warm); }
 `;

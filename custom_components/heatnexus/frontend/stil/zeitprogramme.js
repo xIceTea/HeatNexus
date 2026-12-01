@@ -10,7 +10,7 @@ export const ZEITPROGRAMME = `
      ist mal eine Spalte breit und mal vier. In Bildpunkten säßen die Zeiten
      schon bei der zweiten Breite daneben. */
   /* Die Einheit hinter dem Eingabefeld: leise, aber da. */
-  .zp-einheit { font-size: 12px; opacity: 0.6; min-width: 20px; }
+  .zp-einheit { font-size: 12px; color: var(--hn-gedaempft); min-width: 20px; }
 
   /* Zahlenfeld in einer Statuszeile - es soll aussehen wie der Wert daneben,
      nicht wie ein Formularfeld. Die Pfeilchen des Browsers sind abgeschaltet:
@@ -33,7 +33,7 @@ export const ZEITPROGRAMME = `
   .zahl-feld input::-webkit-outer-spin-button,
   .zahl-feld input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .zahl-feld input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-  .zahl-einheit { font-size: 13px; opacity: 0.6; }
+  .zahl-einheit { font-size: 13px; color: var(--hn-gedaempft); }
   /* Eigene Pfeile links vom Feld. Am Telefon sind die des Browsers kaum zu
      treffen; diese sind so hoch wie das Feld und je 20 px breit. */
   .zahl-stufen { display: flex; flex-direction: column; gap: 2px; align-self: center; }

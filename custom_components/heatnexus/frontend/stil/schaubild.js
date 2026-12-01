@@ -252,7 +252,8 @@ export const SCHAUBILD = `
     opacity: 0; transition: opacity 0.4s ease;
   }
   .schaubild .speicher.laedt { opacity: 1; color: #ffab6f; }
-  .schaubild .speicher.entlaedt { opacity: 1; color: var(--hn-akzent); }
+  /* Die Marke ist in jedem Farbsatz dunkel; der Akzent wäre im hellen Erscheinungsbild auf ihr kaum lesbar. */
+  .schaubild .speicher.entlaedt { opacity: 1; color: #7fc1f7; }
 
   /* Lampen des Pumpen-/Relaismoduls. Ohne Anforderung unsichtbar – dann steht
      im Bild die gezeichnete Lampe. Mit Anforderung liegt Grün darüber; die

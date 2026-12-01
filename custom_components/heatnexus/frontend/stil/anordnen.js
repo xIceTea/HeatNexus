@@ -10,7 +10,7 @@ export const ANORDNEN = `
     border: 1px solid color-mix(in srgb, var(--hn-akzent) 35%, transparent);
   }
   .anordnen-leiste .titel { font-weight: 700; font-size: 15px; color: var(--hn-akzent); }
-  .anordnen-leiste .hinweis { font-size: 12px; opacity: 0.7; flex: 1; min-width: 180px; }
+  .anordnen-leiste .hinweis { font-size: 12px; flex: 1; min-width: 180px; }
   .anordnen-leiste .abstand { flex: 1; }
   .anordnen-taste {
     display: inline-flex; align-items: center; gap: 6px;

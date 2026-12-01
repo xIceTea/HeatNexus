@@ -16,7 +16,7 @@ export const ALLGEMEIN = `
   .status-zeile.klickbar:hover { background: var(--hn-flaeche); border-radius: 8px; }
   .marke-wert.klickbar:hover { background: rgba(10, 14, 19, 0.92); }
   .klickbar:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
-  .hinweis { opacity: 0.6; font-size: 14px; padding: 6px 0; }
+  .hinweis { color: var(--hn-gedaempft); font-size: 14px; padding: 6px 0; }
   .yaml-feld {
     width: 100%; min-height: 46vh; resize: vertical;
     margin: 10px 0; padding: 10px; border-radius: 10px;
@@ -25,12 +25,12 @@ export const ALLGEMEIN = `
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px; line-height: 1.45; white-space: pre;
   }
-  .gut { color: #7bd88f; }
+  .gut { color: var(--hn-gut); }
   .schlecht { color: var(--hn-fehler); }
   .warnung { color: var(--hn-warnung); }
-  .info-farbe { color: #64b5f6; }
+  .info-farbe { color: var(--hn-info); }
   .mitte { text-align: center; padding: 18px 0; }
   .mitte ha-icon { --mdc-icon-size: 46px; opacity: 0.8; }
   .mitte .haupt { font-size: 16px; font-weight: 600; margin-top: 10px; }
-  .mitte .neben { font-size: 13px; opacity: 0.6; margin-top: 4px; }
+  .mitte .neben { font-size: 13px; color: var(--hn-gedaempft); margin-top: 4px; }
 `;
