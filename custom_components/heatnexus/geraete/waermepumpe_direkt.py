@@ -76,6 +76,18 @@ BEDINGUNGEN: dict[str, list[dict]] = {
 }
 ENTITAETEN: list[dict] = []
 
+# Auswahltexte nur dieser Baureihe; an BioWIN und LogWIN trägt `59/7` andere Schemata.
+AUSWAHLTEXTE: dict[str, dict[int, str]] = {
+    "59/7": {
+        10: "WP",
+        11: "WP + Lastausgleich",
+        12: "WP + Wärme-Puffer",
+        13: "WP + Wärme-Puffer + Kälte-Puffer",
+        14: "WP + Wärme-Puffer + Auto",
+        15: "WP + Kälte-Puffer + Wärme-Puffer + Auto",
+    },
+}
+
 # Was der Befund für den Gütegrad liest; Phase 4 ist Heizbetrieb. Abtauen (6) zeigt das Display
 # als Heizen, es zählt aber nicht: Dabei entzieht die Wärmepumpe dem Heizwasser Wärme.
 # Es gibt nur Gesamtzähler; je Größe gilt die erste gemeldete Adresse.
@@ -87,7 +99,7 @@ BEFUND = {
         "luft": "/52/12/0",
         "leistung": "/50/26/0",
         "eheizung": "/56/5/0",
-        # Meldet die Anlage keine Stufe, zeigt `56/6` Betriebsphase E-Heizung = 4 den Lauf, wie am Touch.
+        # Steht keine Stufe im Abruf, zeigt `56/6` Betriebsphase E-Heizung = 4 den Lauf, wie am Touch.
         "eheizung_phase": ("/56/6/0", 4),
         "waerme": ("/60/18/0", "/52/59/0"),
         "strom": ("/52/81/0", "/52/120/0"),

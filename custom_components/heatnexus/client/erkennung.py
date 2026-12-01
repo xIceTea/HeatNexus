@@ -282,12 +282,16 @@ class ErkennungMixin:
             return {"name": deutsch}
         return {"name": texte.Woerterbuch(self.sprache)(deutsch), "name_de": deutsch}
 
-    def _enum_texte_fuer(self, gnmn: str) -> dict[int, str] | None:
-        """Zustandstexte, die die Anlage selbst für diesen Datenpunkt führt.
+    def _enum_texte_fuer(self, gnmn: str, fct_type: int | None = None) -> dict[int, str] | None:
+        """Zustandstexte, die die Baureihe oder die Anlage selbst für diesen Datenpunkt führt.
 
-        Nur bei fremder Sprache: Auf Deutsch gilt die gepflegte Tabelle, die
-        mehr Datenpunkte abdeckt als das Textwerk der Steuerung.
+        Auf Deutsch gilt sonst die gepflegte Tabelle, die mehr Datenpunkte abdeckt als das Textwerk.
         """
+        if eigene := geraete.AUSWAHLTEXTE.get(fct_type, {}).get(gnmn):
+            woerter = texte.Woerterbuch(self.sprache) if self.sprache != "de" else str
+            # Werte ohne eigenen Text behalten den der Herstellerdatei.
+            basis = get_enum(gnmn, self.sprache) or {}
+            return basis | {wert: woerter(text) for wert, text in eigene.items()}
         if self.sprache == "de":
             return None
         if eigene := geraete.TABELLEN.get(gnmn):
@@ -742,7 +746,7 @@ class ErkennungMixin:
                     # Assistant aktivierbar oder über die Optionen).
                     enabled_default=(level not in ADVANCED_LEVELS or self.enable_advanced),
                     enum=gnmn if get_enum(gnmn) or gnmn in ZUSTANDSSCHLUESSEL else None,
-                    enum_texte=self._enum_texte_fuer(gnmn),
+                    enum_texte=self._enum_texte_fuer(gnmn, fct_type),
                     device_id=self._geraetekennung(prefix),
                     alt_device_id=self._alte_kennung(prefix),
                     device_name=fct["name"],

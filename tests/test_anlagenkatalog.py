@@ -308,6 +308,21 @@ async def test_die_betriebswahl_der_waermepumpe_bietet_keinen_aktorentest_an():
     assert auswahl == {7: [1, 2, 5], 26: [1, 2, 3, 4, 7]}
 
 
+async def test_die_anlagenkonfiguration_traegt_texte_nur_an_der_aerowin_deluxe():
+    """`59/7` Anlagenkonfiguration: 10 bis 15 sind Wärmepumpen-Schemata; an BioWIN und LogWIN gilt anderes."""
+    from custom_components.heatnexus.helpers import enum_texte
+
+    def texte(erg: dict) -> dict[str, dict]:
+        return {
+            d["oid"]: enum_texte(d) for d in erg["devices"] if str(d.get("oid")).endswith("/59/7/0")
+        }
+
+    (aerowin,) = texte(await _lauf("aerowin-deluxe", "alles")).values()
+    assert aerowin[10] == "WP" and aerowin[15] == "WP + Kälte-Puffer + Wärme-Puffer + Auto"
+    for tabelle in texte(await _lauf("duowin", "alles")).values():
+        assert "WP" not in tabelle.values()
+
+
 async def test_das_zufuehrsystem_der_purowin_traegt_auswahltexte():
     """`39/59` heißt am Touch „Zuführsystem“; die Werte 0 bis 2 haben feste Zustandsschlüssel."""
     from custom_components.heatnexus.helpers import enum_texte
