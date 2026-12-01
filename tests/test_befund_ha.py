@@ -1339,3 +1339,34 @@ async def test_ein_fehler_im_befundschritt_haelt_die_stunde_nicht_auf(
         r for r in caplog.records if r.levelno == logging.WARNING and "pflege" in r.getMessage()
     ]
     assert len(warnungen) == 1
+
+
+async def test_der_heizkreis_heisst_in_der_auswertung_wie_in_der_geraeteliste(
+    hass, anlage, monkeypatch
+):
+    """Ein von Hand berichtigter Name mit Umlaut schlägt den Namen, den die Steuerung meldet."""
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.heatnexus.befund.websocket import _entitaeten_einsetzen
+    from custom_components.heatnexus.const import DOMAIN
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    register = dr.async_get(hass)
+    geraet = register.async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN9-14-0")},
+        name="Heizhaus · Hebeb\ufffdhne",
+    )
+    register.async_update_device(geraet.id, name_by_user="Heizhaus · Hebebühne")
+    monkeypatch.setattr(sammler, "geraete", lambda: [("SN9-14-0", "SN9-14-0", ())])
+    stand = {
+        "abschnitte": [
+            {"art": art, "kennung": "SN9-14-0", "titel": "Hebeb\ufffdhne", "befunde": []}
+            for art in ("haus", "heizkreis")
+        ]
+    }
+
+    _entitaeten_einsetzen(hass, sammler, stand)
+
+    assert [a["titel"] for a in stand["abschnitte"]] == ["Hebebühne", "Hebebühne"]
