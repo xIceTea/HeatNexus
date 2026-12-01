@@ -429,4 +429,33 @@ const LIEFERUNGEN = {
   faelle.push("Kosten: Jahre neueste zuerst");
 }
 
+{
+  // Die Rechenweise der Vorschau steht als leiser Satz unter der Tabelle, nicht als Wert in ihr.
+  const { element } = panelBauen();
+  const abschnitt = { art: "pflege", kennung: "k", titel: "PuroWIN" };
+  const karte = (art, vorjahr) =>
+    element._befundKarte(abschnitt, {
+      art,
+      status: "unauffaellig",
+      stufe: "belastbar",
+      wert: 30,
+      angaben: { einheit: "t", bestand: 3, je_tag: 0.02, rest_h: 100, vorjahr },
+    });
+  const saetze = [["brennstoff", false], ["brennstoff", true], ["pflege_reinigung", true]].map(([art, vorjahr]) => {
+    const k = karte(art, vorjahr);
+    const tabelle = k.querySelector(".befund-vergleich");
+    if (tabelle.textContent.includes("Vorschau")) throw new Error(`Vorschau in der Tabelle: ${tabelle.textContent}`);
+    const danach = k.children[k.children.indexOf(tabelle) + 1];
+    if (!danach.classList.contains("befund-leise")) throw new Error("kein leiser Satz unter der Tabelle");
+    return danach.textContent;
+  });
+  const erwartet = [
+    "Die Vorschau beruht auf den letzten 14 Tagen.",
+    "Die Vorschau beruht auf dem Verbrauch des Vorjahrs.",
+    "Die Vorschau beruht auf den Betriebsstunden des Vorjahrs.",
+  ];
+  if (saetze.join("|") !== erwartet.join("|")) throw new Error(saetze.join("|"));
+  faelle.push("Vorschau: leiser Satz unter der Tabelle");
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

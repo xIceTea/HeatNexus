@@ -476,8 +476,7 @@ export const BefundMixin = (Basis) =>
       }
       const bild = this._befundBild(b);
       if (bild) karte.appendChild(bild);
-      const vergleich = this._befundVergleich(b);
-      if (vergleich) karte.appendChild(vergleich);
+      karte.append(...[this._befundVergleich(b), this._befundVorschau(b)].filter(Boolean));
       const erledigt = this._befundErledigt(b);
       if (erledigt) karte.appendChild(erledigt);
       const lieferungen = this._befundLieferungen(b);
@@ -600,7 +599,6 @@ export const BefundMixin = (Basis) =>
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)} ${a.einheit || ""}`],
         [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)} ${a.einheit || ""}`],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
-        [(b.art.startsWith("pflege_") || b.art === "brennstoff") && a.vorjahr !== undefined ? a.vorjahr : null, "Vorschau", (w) => this._t(w ? "nach Betriebsstunden des Vorjahrs" : "nach den letzten 14 Tagen")],
         [a.gemeldet ? kalenderdatumText(a.gemeldet, this._hass) : null, "Wartung gemeldet am", (w) => w],
         [a.bezug_seit ? kalenderdatumText(a.bezug_seit, this._hass) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
         [a.nachgerechnet ? true : null, "Bezug", () => this._t("aus der Langzeitstatistik nachgerechnet")],
@@ -618,6 +616,16 @@ export const BefundMixin = (Basis) =>
       const liste = knoten("div", "befund-vergleich");
       zeilen.forEach(([wert, text, format]) => liste.append(knoten("span", null, this._t(text)), knoten("span", null, format(wert))));
       return liste;
+    }
+
+    /** Worauf die Vorschau von Pflege und Brennstoff beruht, als leiser Satz unter der Tabelle. */
+    _befundVorschau(b) {
+      const a = b.angaben || {};
+      if (!(b.art.startsWith("pflege_") || b.art === "brennstoff") || a.vorjahr === undefined || a.vorjahr === null) return null;
+      const leise = (satz) => knoten("div", "befund-leise", satz);
+      if (!a.vorjahr) return leise(this._t("Die Vorschau beruht auf den letzten 14 Tagen."));
+      if (b.art === "brennstoff") return leise(this._t("Die Vorschau beruht auf dem Verbrauch des Vorjahrs."));
+      return leise(this._t("Die Vorschau beruht auf den Betriebsstunden des Vorjahrs."));
     }
 
     /** Die Lieferungen im Lager, neueste zuerst, und die Kosten je Kalenderjahr. */

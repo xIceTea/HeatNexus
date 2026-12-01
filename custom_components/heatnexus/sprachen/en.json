@@ -1285,9 +1285,6 @@
   "{datum}: {k} K": "{datum}: {k} K",
   "Die Steuerung zählt die Betriebsstunden bis zur nächsten Pflege herunter. Sobald ein Jahr Verlauf vorliegt, beruht das Datum auf den Betriebsstunden des Vorjahrs je Kalendertag. So fällt der Sommer heraus. Sonst beruht es auf der Abnahme der letzten 14 Tage. Ein Sprung des Zählers nach oben gilt als erledigte Pflege. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Ohne Zähler gilt das Intervall der Bedienungsanleitung.": "The controller counts the operating hours down to the next care task. Once a year of history exists, the date is based on last year's operating hours per calendar day. This leaves out the summer. Otherwise it is based on the decrease of the last 14 days. An upward jump of the counter counts as care done. After the “Maintenance” message Windhager allows three months. Without a counter the interval from the operating manual applies.",
   "Fällig in mehr als einem Jahr.": "Due in more than a year.",
-  "Vorschau": "Forecast",
-  "nach Betriebsstunden des Vorjahrs": "from last year's operating hours",
-  "nach den letzten 14 Tagen": "from the last 14 days",
   "Brennstoff im Lager": "Fuel in store",
   "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Die BioWIN zählt ihren Pelletsverbrauch selbst, der LogWIN seine Anheizvorgänge. Sonst rechnet die Karte aus der erzeugten Wärme, dem Heizwert und 90 % Wirkungsgrad. Ein Rest bei einer Lieferung oder ein später gezählter Vorrat korrigiert die Rechnung. Heizwerte nach LWF-Merkblatt 12.": "The stock is the level of the last refill minus the consumption since. The BioWIN counts its pellet consumption itself, the LogWIN its firings. Otherwise the card calculates from the heat produced, the calorific value and 90 % efficiency. A remainder entered with a delivery, or a stock counted later, corrects the calculation. Calorific values after LWF leaflet 12.",
   "Dafür fehlt der Vorrat im Lager. Er lässt sich hier eintragen.": "The stock in the store is missing. It can be entered here.",
@@ -1427,5 +1424,8 @@
   "Speichern löst {tage} aus dem Block {block} heraus.": "Saving detaches {tage} from the block {block}.",
   "automatisch": "automatic",
   "von Hand": "by hand",
-  "nur bei Lieferung von heute": "only for a delivery made today"
+  "nur bei Lieferung von heute": "only for a delivery made today",
+  "Die Vorschau beruht auf den letzten 14 Tagen.": "The forecast is based on the last 14 days.",
+  "Die Vorschau beruht auf dem Verbrauch des Vorjahrs.": "The forecast is based on the previous year's consumption.",
+  "Die Vorschau beruht auf den Betriebsstunden des Vorjahrs.": "The forecast is based on the previous year's operating hours."
 }
