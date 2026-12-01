@@ -24,6 +24,8 @@ PREFIX = "/1/15/0"
 def _coordinator(oids: dict | None = None, neuronen: dict | None = None):
     coordinator = MagicMock()
     coordinator.label = "Heizhaus"
+    coordinator.host = "192.0.2.10"
+    coordinator.client.port = 80
     coordinator.data = {"oids": oids or {}}
     coordinator.client.neuron_by_node = neuronen or {}
     coordinator.client.steuerung_kennung = lambda: "steuerung-0702"
@@ -166,6 +168,7 @@ def test_steuerung_zeigt_keine_seriennummer():
         ("192.0.2.10", 80, "http://192.0.2.10"),
         ("192.0.2.10", 8080, "http://192.0.2.10:8080"),
         ("2001:db8::1", 8080, "http://[2001:db8::1]:8080"),
+        ("192.0.2.29:8080", 80, "http://192.0.2.29:8080"),
     ],
 )
 def test_der_verweis_fuehrt_ueber_den_eingetragenen_port(host, port, url):
