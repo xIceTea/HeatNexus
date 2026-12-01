@@ -32,6 +32,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - Die Auswertung zeigt jeden Kennwert als Kachel; ein Tipp öffnet die Einzelheiten.
+- Ein Strich in jeder Spur der Auswertung zeigt den Wert unter Maus oder Finger.
 - Pflege und Brennstoff stehen im Reiter Wartung; die Tasten am Lager sind immer da.
 - Die Auswertung nennt jeden Heizkreis wie in der Geräteliste.
 - Versorgt ein Kessel eine zweite Anlage, zählt für die Gradtage das kältere Tagesmittel außen.

@@ -79,7 +79,6 @@ export const BEFUND = `
   .befund-detail .befund-wert { align-items: center; margin: 0; }
   .befund-detail .befund-wert .zahl { font-size: 28px; }
   .befund-spur { display: flex; flex-direction: column; gap: 6px; }
-  .befund-spur .zp-stueck { cursor: pointer; }
   .befund-achse {
     position: relative; height: 14px; margin: 0 3px;
     font-size: 11px; color: var(--hn-gedaempft); font-variant-numeric: tabular-nums;
@@ -147,13 +146,33 @@ export const BEFUND = `
   .befund-aeltere { grid-column: 1 / -1; }
   .befund-aeltere > summary { cursor: pointer; color: var(--hn-gedaempft); font-size: 13px; padding: 4px 0; }
   .befund-sprung { align-self: flex-start; margin-top: 10px; font: inherit; font-size: 13px; color: var(--hn-akzent); background: none; border: 1px solid var(--hn-linie); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
-  .befund-feld .ablesbar { cursor: pointer; }
   .befund-feld .treffer { fill: transparent; }
   .befund-feld .stelle { fill: transparent; }
   .befund-feld .gewaehlt .treffer { fill: var(--hn-akzent); opacity: 0.14; }
   .befund-feld .gewaehlt .stelle { fill: var(--hn-akzent); }
   .befund-stapel span.gewaehlt { box-shadow: inset 0 0 0 2px var(--hn-text); }
-  .befund-ablesen { margin-top: 6px; min-height: 1.4em; }
+  .befund-ablesen { margin-top: 6px; }
+  /* Mit Maus zeigt schon das Überfahren den Wert; der Hinweis gilt dem Finger. */
+  @media (hover: hover) { .befund-ablesen { display: none; } }
+
+  /* Der Strich in einer Spur: in Textfarbe, damit er auf hellem und dunklem Grund steht; die Blase darüber.
+     Nichts daran bewegt sich von selbst; er springt mit dem Zeiger. Waagerechtes Ziehen rollt die Seite nicht. */
+  .befund-strichflaeche { touch-action: pan-y; }
+  .befund-strichflaeche[role="slider"] { cursor: crosshair; }
+  .befund-strichflaeche[role="slider"]:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 3px; border-radius: 4px; }
+  .befund-bildflaeche, .befund-stapelflaeche { position: relative; display: block; }
+  .befund-strich {
+    position: absolute; width: 2px; margin-left: -1px; border-radius: 1px;
+    background: var(--hn-text); pointer-events: none; visibility: hidden;
+  }
+  .befund-blase {
+    position: absolute; z-index: 3; margin-bottom: 6px; transform: translateX(-50%);
+    width: max-content; max-width: 220px; padding: 4px 8px; border-radius: 8px;
+    background: var(--hn-text); color: var(--hn-grund); text-align: center;
+    font-size: 12px; font-weight: 600; line-height: 1.3; font-style: normal; font-variant-numeric: tabular-nums;
+    pointer-events: none; visibility: hidden;
+  }
+  .mit-strich > .befund-strich, .mit-strich > .befund-blase { visibility: visible; }
   .befund-eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
   .befund-eingabe .befund-sprung { margin-top: 6px; }
   .befund-felder { display: grid; grid-template-columns: fit-content(55%) auto minmax(0, 1fr); align-items: center; gap: 12px 10px; margin-top: 18px; }

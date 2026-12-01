@@ -2035,12 +2035,16 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const langesFenster = detail(heizkreis, lang);
   const feld = langesFenster.find((t) => t.classList.contains("befund-feld"));
   const balken = [...feld.querySelectorAll(".ablesbar")];
-  balken[1].ausloesen("click");
+  // Die Attrappe kennt keine Lage; mit der Tastatur zählt nur die Folge der Tage.
+  const bildflaeche = feld.querySelector(".befund-bildflaeche");
+  [bildflaeche, ...balken].forEach((k) => (k.getBoundingClientRect = () => ({ left: 0, right: 0, width: 0 })));
+  bildflaeche.ausloesen("keydown", { key: "ArrowRight" });
+  bildflaeche.ausloesen("keydown", { key: "ArrowRight" });
   bilanz.befund.lang = {
     stuecke: flaeche._befundSpur(lang).stuecke.length,
     ersterTipp: flaeche._befundSpur(lang).stuecke[0].tipp,
     balken: balken.length,
-    abgelesen: [...feld.querySelectorAll(".befund-ablesen")].map(text),
+    abgelesen: [...feld.querySelectorAll(".befund-blase")].map(text),
   };
 
   // Mehrere Heizkreise: Was an allen aus demselben Grund fehlt, steht einmal.

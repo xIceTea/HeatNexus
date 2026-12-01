@@ -1021,7 +1021,7 @@
   "der Heizstunden mehr als 3 K unter Soll": "van de stookuren meer dan 3 K onder de setpoint",
   "Ohne Heizung ab jetzt: nach {h} h {k} K kühler ({von} → {nach} °C), bei {aussen} °C außen": "Zonder verwarming vanaf nu: na {h} h {k} K koeler ({von} → {nach} °C), bij {aussen} °C buiten",
   "Die Zahl ist die Zeitkonstante des Hauses nach DIN V 18599-2. In dieser Zeit verliert ein Raum ohne Heizung knapp zwei Drittel seines Abstands zur Außentemperatur. Je größer sie ist, desto länger hält das Haus die Wärme. Eine Einordnung wie leicht oder schwer erscheint erst mit belegter Skala.": "Het getal is de tijdconstante van het huis volgens DIN V 18599-2. In deze tijd verliest een ruimte zonder verwarming bijna twee derde van haar verschil met de buitentemperatuur. Hoe groter het is, hoe langer het huis de warmte vasthoudt. Een indeling als licht of zwaar verschijnt pas met een onderbouwde schaal.",
-  "Antippen zeigt den Wert.": "Tik om de waarde te tonen.",
+  "Halten und ziehen zeigt den Wert.": "Houd vast en sleep om de waarde te tonen.",
   "{datum}: {h} Betriebsstunden": "{datum}: {h} bedrijfsuren",
   "{datum}: {h} h unter Soll": "{datum}: {h} h onder setpoint",
   "{datum}: {wert} K": "{datum}: {wert} K",

@@ -90,11 +90,11 @@ export const BefundFensterMixin = (Basis) =>
       const spur = this._befundLeer(b) ? null : this._befundSpur(b);
       if (spur) {
         const bild = knoten("div", "befund-spur");
-        bild.append(this._befundSpurKnoten(spur), this._befundAchse(spur));
+        bild.append(this._befundSpurKnoten(spur, { beschriftung: this._befundTitel(b) }), this._befundAchse(spur));
         teile.push(bild);
       }
       teile.push(
-        this._befundBild(b),
+        this._befundBildBenannt(b),
         this._befundTabelle(b),
         this._befundVorschau(b),
         this._befundErledigt(b),

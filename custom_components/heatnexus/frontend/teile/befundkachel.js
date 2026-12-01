@@ -3,9 +3,10 @@
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Spur nimmt die Bausteine
  * der Zeitprogramme (`.zp-rahmen`, `.zp-spur`, `.zp-stueck`); hier steht nur, was sie zeigt.
+ * Den Wert unter Maus oder Finger zeigt der Strich (`befundstrich.js`).
  */
 
-import { tippZeigen } from "../zeitprogrammseite.js";
+import { strichAnbringen } from "./befundstrich.js";
 import { heuteServer, kalenderdatumText } from "./zeit.js";
 
 // So viele Stücke trägt eine Spur höchstens; längere Reihen fasst sie zusammen.
@@ -187,7 +188,7 @@ export const BefundKachelMixin = (Basis) =>
         if (b.stufe === "vorlaeufig") zeile.appendChild(knoten("span", "befund-kachelstufe", this._befundStufe(b.stufe)));
         kachel.appendChild(zeile);
         const spur = this._befundSpur(b);
-        if (spur) kachel.appendChild(this._befundSpurKnoten(spur, { klein: true }));
+        if (spur) kachel.appendChild(this._befundSpurKnoten(spur, { taste: kachel }));
       }
       kachel.addEventListener("click", () => this._befundFensterOeffnen(stelle));
       return kachel;
@@ -203,28 +204,27 @@ export const BefundKachelMixin = (Basis) =>
     }
 
     /**
-     * Die Spur im Rahmen. Klein steht sie in der Kachel, ohne Schrift und ohne Tipp; groß im
-     * Fenster zeigt ein Tipp auf ein Stück seinen Wert.
+     * Die Spur im Rahmen. Mit `taste` steht sie klein in der Kachel, ohne Schrift; die Kachel nimmt
+     * die Pfeiltasten an. Groß im Fenster ist die Spur selbst fokussierbar und heißt `beschriftung`.
      */
-    _befundSpurKnoten(spur, { klein = false } = {}) {
+    _befundSpurKnoten(spur, { taste = null, beschriftung = "" } = {}) {
+      const klein = !!taste;
       const rahmen = knoten(klein ? "span" : "div", `zp-rahmen${klein ? " befund-klein" : ""}`);
       const bahn = knoten(klein ? "span" : "div", "zp-spur");
-      spur.stuecke.forEach((teil) => {
+      const ziele = spur.stuecke.map((teil) => {
         const stueck = knoten("i", `zp-stueck${teil.fehlt ? " fehlt" : ""}`, klein ? "" : teil.text || "");
         if (teil.ton) stueck.style.setProperty("--zp-ton", teil.ton);
         stueck.style.flex = `${Math.max(teil.gewicht, 0.5)} 1 0px`;
-        if (!klein) {
-          stueck.title = teil.tipp;
-          stueck.dataset.tipp = teil.tipp;
-          stueck.addEventListener("click", (ereignis) => tippZeigen(bahn, stueck, ereignis));
-        }
+        stueck.dataset.tipp = teil.tipp;
         bahn.appendChild(stueck);
+        return [stueck, teil.tipp];
       });
       if (spur.marke !== null && spur.marke !== undefined) {
         const linie = knoten("i", "jetzt-linie");
         linie.style.left = `${Math.max(0, Math.min(100, spur.marke))}%`;
         bahn.appendChild(linie);
       }
+      strichAnbringen(bahn, ziele, { taste, beschriftung });
       rahmen.appendChild(bahn);
       if (klein) rahmen.setAttribute("aria-hidden", "true");
       return rahmen;

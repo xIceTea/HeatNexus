@@ -6,6 +6,7 @@
  */
 
 import { zahl } from "./automatik.js";
+import { strichAnbringen } from "./befundstrich.js";
 import { kalenderdatumText } from "./zeit.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -117,6 +118,11 @@ const AUSWERTUNG = ["heizkreis", "kessel", "waermepumpe"];
 const MIT_KACHELN = ["befund", "wartung"];
 // So viele Stücke zeigt eine Spur einzeln; darüber fasst sie zusammen, und das Fenster zeigt jeden Tag als Bild.
 const SPUR_STUECKE = 12;
+
+/** Die Zeichenfläche eines Bilds in Prozent seiner `viewBox`; nur dort steht der Strich. */
+function zeichenflaeche([breite, hoehe], [x0, x1, y0, y1]) {
+  return { links: (x0 / breite) * 100, rechts: ((breite - x1) / breite) * 100, oben: (y0 / hoehe) * 100, unten: ((hoehe - y1) / hoehe) * 100 };
+}
 
 export const BefundMixin = (Basis) =>
   class extends Basis {
@@ -649,6 +655,16 @@ export const BefundMixin = (Basis) =>
       return null;
     }
 
+    /** Das Bild eines Kennwerts; eine Fläche ohne eigene Beschriftung heißt wie der Kennwert. */
+    _befundBildBenannt(b) {
+      const bild = this._befundBild(b);
+      if (!bild) return null;
+      bild.querySelectorAll(".befund-strichflaeche").forEach((flaeche) => {
+        if (!flaeche.getAttribute("aria-label")) flaeche.setAttribute("aria-label", this._befundTitel(b));
+      });
+      return bild;
+    }
+
     /** Ein Feld für ein Bild; mit `quelle` öffnet die Beschriftung den Verlauf des Sensors dahinter. */
     _befundFeld(beschriftung, quelle = null) {
       const feld = knoten("div", "befund-feld");
@@ -657,20 +673,17 @@ export const BefundMixin = (Basis) =>
         if (quelle) kopf.prepend(ikone("mdi:chart-line"));
         feld.appendChild(this._klickbar(kopf, quelle));
       }
-      feld.anzeige = knoten("div", "befund-ablesen befund-leise", this._t("Antippen zeigt den Wert."));
+      feld.beschriftung = beschriftung ? this._t(beschriftung) : "";
+      feld.ziele = [];
+      // Mit Maus zeigt schon das Überfahren den Wert; der Hinweis gilt dem Finger.
+      feld.anzeige = knoten("div", "befund-ablesen befund-leise", this._t("Halten und ziehen zeigt den Wert."));
       return feld;
     }
 
-    /** Antippen oder Überfahren schreibt den Wert eines Bildteils unter das Bild. */
+    /** Ein Bildteil, dessen Wert der Strich zeigt. */
     _befundAblesbar(feld, element, text) {
       element.classList.add("ablesbar");
-      const zeigen = () => {
-        feld.anzeige.textContent = text;
-        feld.querySelectorAll(".gewaehlt").forEach((e) => e.classList.remove("gewaehlt"));
-        element.classList.add("gewaehlt");
-      };
-      element.addEventListener("click", zeigen);
-      element.addEventListener("mouseenter", zeigen);
+      feld.ziele.push([element, text]);
     }
 
     /** Ein Punkt mit größerer, unsichtbarer Trefferfläche für den Finger. */
@@ -681,8 +694,12 @@ export const BefundMixin = (Basis) =>
       return g;
     }
 
-    _befundFertig(feld, bild) {
-      feld.append(bild, feld.anzeige);
+    /** Das Bild in seine Fläche für den Strich; `viewBox` und Zeichenfläche begrenzen ihn. */
+    _befundFertig(feld, bild, viewBox, zeichnung) {
+      const flaeche = knoten("div", "befund-bildflaeche");
+      flaeche.appendChild(bild);
+      strichAnbringen(flaeche, feld.ziele, { beschriftung: feld.beschriftung, bereich: zeichenflaeche(viewBox, zeichnung) });
+      feld.append(flaeche, feld.anzeige);
       return feld;
     }
 
@@ -718,9 +735,10 @@ export const BefundMixin = (Basis) =>
         const zeit = t ? `+${t} h` : this._t("jetzt");
         s.appendChild(this._befundPunkt(feld, x(t), y(f(t)), "stelle", this._tMit("{zeit}: {wert} °C", { zeit, wert: this._befundZahl(f(t)) }), 3));
       }
-      return this._befundFertig(feld, s);
+      return this._befundFertig(feld, s, [460, 110], [20, 440, 10, 90]);
     }
 
+    /** Je Raum ein Balken mit eigenem Strich; die Legende darunter gilt für alle. */
     _bildRaeume(jeRaum) {
       const feld = this._befundFeld();
       const klassen = { unter: "unter Ziel", am: "am Ziel ±0,5 K", leicht: "0,5–1 K darüber", ueber: "über 1 K darüber" };
@@ -728,15 +746,19 @@ export const BefundMixin = (Basis) =>
         const zustand = this._hass.states[kennung];
         const name = (zustand && zustand.attributes.friendly_name) || kennung;
         const zeile = knoten("div", "befund-raum");
-        const stapel = knoten("div", "befund-stapel");
+        const flaeche = knoten("span", "befund-stapelflaeche");
+        const stapel = knoten("span", "befund-stapel");
+        const ziele = [];
         ["unter", "am", "leicht", "ueber"].forEach((klasse) => {
           if (!w[klasse]) return;
-          const teil = knoten("span", klasse);
+          const teil = knoten("span", `${klasse} ablesbar`);
           teil.style.width = `${w[klasse]}%`;
-          this._befundAblesbar(feld, teil, this._tMit("{raum}: {p} % {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) }));
+          ziele.push([teil, this._tMit("{raum}: {p} % {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) })]);
           stapel.appendChild(teil);
         });
-        zeile.append(knoten("span", null, name), stapel, knoten("span", "befund-leise", `${w.stunden} h`));
+        flaeche.appendChild(stapel);
+        strichAnbringen(flaeche, ziele, { beschriftung: name });
+        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", `${w.stunden} h`));
         feld.appendChild(zeile);
       });
       const legende = knoten("div", "befund-legende");
@@ -745,7 +767,8 @@ export const BefundMixin = (Basis) =>
         eintrag.prepend(knoten("i", klasse));
         legende.appendChild(eintrag);
       });
-      return this._befundFertig(feld, legende);
+      feld.append(legende, feld.anzeige);
+      return feld;
     }
 
     _bildPunkte(naechte) {
@@ -762,7 +785,7 @@ export const BefundMixin = (Basis) =>
         const text = this._tMit("{datum}: {wert} K", { datum: kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
         s.appendChild(this._befundPunkt(feld, x(i), y(wert), Math.abs(wert) <= 0.5 ? "punkt an" : "punkt", text));
       });
-      return this._befundFertig(feld, s);
+      return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);
     }
 
     /** Balken je Tag; `eintraege` sind [Datum, Wert], `text` beschreibt einen Balken. */
@@ -783,7 +806,7 @@ export const BefundMixin = (Basis) =>
         s.appendChild(g);
       });
       s.append(svg("line", { x1: 30, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 26, y: 14, "text-anchor": "end" }, this._befundZahl(hoch, 0)));
-      return this._befundFertig(feld, s);
+      return this._befundFertig(feld, s, [460, 80], [30, 450, 4, 68]);
     }
 
     _bildSignatur(punkte, quelle) {
@@ -805,6 +828,6 @@ export const BefundMixin = (Basis) =>
         svg("text", { x: 440, y: 144, "text-anchor": "end" }, `${hi} °C`),
         svg("text", { x: 34, y: 16, "text-anchor": "end" }, `${this._befundZahl(kwhMax, 0)} kWh`)
       );
-      return this._befundFertig(feld, s);
+      return this._befundFertig(feld, s, [460, 150], [40, 440, 16, 128]);
     }
   };

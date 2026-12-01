@@ -1016,7 +1016,7 @@
   "der Heizstunden mehr als 3 K unter Soll": "of heating hours more than 3 K below setpoint",
   "Ohne Heizung ab jetzt: nach {h} h {k} K kühler ({von} → {nach} °C), bei {aussen} °C außen": "Without heating from now: {k} K cooler after {h} h ({von} → {nach} °C), at {aussen} °C outdoors",
   "Die Zahl ist die Zeitkonstante des Hauses nach DIN V 18599-2. In dieser Zeit verliert ein Raum ohne Heizung knapp zwei Drittel seines Abstands zur Außentemperatur. Je größer sie ist, desto länger hält das Haus die Wärme. Eine Einordnung wie leicht oder schwer erscheint erst mit belegter Skala.": "The figure is the time constant of the house per DIN V 18599-2. In this time a room without heating loses almost two thirds of its difference to the outdoor temperature. The larger it is, the longer the house holds the heat. A rating such as light or heavy appears only with a documented scale.",
-  "Antippen zeigt den Wert.": "Tap to show the value.",
+  "Halten und ziehen zeigt den Wert.": "Hold and drag to show the value.",
   "{datum}: {h} Betriebsstunden": "{datum}: {h} operating hours",
   "{datum}: {h} h unter Soll": "{datum}: {h} h below setpoint",
   "{datum}: {wert} K": "{datum}: {wert} K",
