@@ -63,8 +63,8 @@ def _hilfe_liste(anlage: dict[str, Any], nutzdaten: dict[str, Any]) -> list[dict
     return [{"titel": titel, "text": gefunden[titel]} for titel in sorted(gefunden)]
 
 
-# Die Zeilen des Systemstatus mit höchstens einem Erzeuger.
-STATUS_EINZELN: tuple[Zeile, ...] = tuple(z.zeile for z in EINZELN if z.panel)
+# Die Zeilen des Systemstatus mit höchstens einem Erzeuger; SG Ready steht im Abschnitt „Regelung“.
+STATUS_EINZELN: tuple[Zeile, ...] = tuple(z.zeile for z in EINZELN if z.panel and not z.regelung)
 
 
 def _zeilen(entitaeten: list[dict[str, Any]], zeilen: list[Statuszeile]) -> list[dict[str, str]]:
@@ -148,7 +148,7 @@ def anlage_daten(
         "kennwerte": uebersicht.kennwerte(anlage),
         "status": status,
         "erzeuger": erzeuger,
-        # Abschnitt „Regelung“ unter den Erzeugern; mit einem Erzeuger `None`.
+        # Abschnitt „Regelung“ unter den Erzeugern; das Panel trägt die Automatik ein.
         "regelung": regelung(anlage),
         "heizkreise": uebersicht.heizkreise(anlage),
         "warmwasser": warmwasser_zeilen(alle),

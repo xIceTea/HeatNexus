@@ -68,6 +68,7 @@ from ..texte import uebersetze_baum, woerterbuch
 from . import marken as markenmodul
 from .daten import anlage_daten
 from .hilfe import hilfe
+from .regelung import abschliessen
 from .suche import erster
 
 # Was von außen benutzt wird. `anlage_daten` und `erster` stehen mit in der
@@ -182,10 +183,11 @@ def _automatik_zuordnen(
 ) -> None:
     """Heizkreise und Regelung erfahren Zustand, Empfehlung und Tasten der Automatik, falls eingerichtet."""
     register = er.async_get(hass)
-    if (regelung := nutzdaten.get("regelung")) and (eintrag := anlage.get("eintrag")):
-        regelung["automatik"] = register.async_get_entity_id(
-            "sensor", DOMAIN, system_unique_id(eintrag, "status")
-        )
+    eintrag = anlage.get("eintrag")
+    automatik = eintrag and register.async_get_entity_id(
+        "sensor", DOMAIN, system_unique_id(eintrag, "status")
+    )
+    nutzdaten["regelung"] = abschliessen(nutzdaten.get("regelung"), automatik or None)
     for kreis in nutzdaten.get("heizkreise") or []:
         geraet = kreis.pop("geraet")
         kreis["automatik"] = _automatik_kennung(hass, geraet, "zustand", "sensor")
