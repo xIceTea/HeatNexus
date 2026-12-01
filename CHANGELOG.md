@@ -21,6 +21,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine Auswahl zeigt einen nicht angebotenen Wert der Steuerung als Attribut.
 - BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters.
 - BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint in der Auswertung.
+- PuroWIN: Die Werksebene zeigt die Mindestflammenstabilisierung von Thermocontrol.
 
 ### Geändert
 
