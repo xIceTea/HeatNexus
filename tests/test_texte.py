@@ -620,8 +620,15 @@ def test_kein_wort_einer_funktion_faellt_mit_einem_anderen_zusammen(sprache):
     gleich = set()
     for fct, ebene in db["layers"].items():
         adressen = {a for teil in ebene.get("groups", {}).values() for a in teil}
-        adressen |= {a for schluessel, teil in ebene.items() if schluessel not in ("groups", "devices") for a in teil}
-        namen = sorted({db["names"][a] for a in adressen if a in db["names"] and db["names"][a] in woerter})
+        adressen |= {
+            a
+            for schluessel, teil in ebene.items()
+            if schluessel not in ("groups", "devices")
+            for a in teil
+        }
+        namen = sorted(
+            {db["names"][a] for a in adressen if a in db["names"] and db["names"][a] in woerter}
+        )
         for i, erster in enumerate(namen):
             for zweiter in namen[i + 1 :]:
                 if woerter[erster].casefold() == woerter[zweiter].casefold():
