@@ -1,0 +1,115 @@
+/**
+ * Karte „Im Blick“ unter „Ansicht bearbeiten“: Taste „+“, Auswahl aller Kennwerte, Entfernen, Ziehen.
+ *
+ * Aufruf: `node imblick-bearbeiten.mjs <panel.js>`. Die Karte wird direkt gebaut; ein Neuaufbau der
+ * Seite ist hier ein neuer Aufruf von `_imBlick`.
+ */
+
+import { pathToFileURL } from "node:url";
+
+import { browserAttrappe } from "./dom-attrappe.mjs";
+
+const [pfadPanel] = process.argv.slice(2);
+browserAttrappe();
+
+await import(pathToFileURL(pfadPanel).href);
+const [klasse] = [...globalThis.customElements._klassen.values()];
+
+const ANLAGE = { id: "anlage-1", name: "Testhaus" };
+const befund = (art, status, wert, einheit = "") => ({ art, status, wert, einheit, stufe: "belastbar", angaben: {}, grund: null, vergleich: {} });
+const STAND = {
+  lage: { seit: "2026-08-01" },
+  abschnitte: [
+    { art: "heizkreis", kennung: "hk", titel: "Heizkreis Süd", befunde: [befund("vorlauf", "unauffaellig", 3.5, "%"), befund("raeume", "hinweis", 54, "%")] },
+    { art: "kessel", kennung: "/1/60/0", titel: "Testhaus", befunde: [befund("laufzeit", "unauffaellig", 2.4, "h")] },
+  ],
+};
+
+const element = new klasse();
+const gesendet = [];
+element._hass = { states: {}, callWS: async (nachricht) => (gesendet.push(nachricht), {}) };
+element._anlagen = () => [ANLAGE];
+element._befund = { [ANLAGE.id]: STAND };
+element._befundZeit = Date.now();
+element._anordnung = { einstellungen: { im_blick: { [ANLAGE.id]: ["hk|raeume", "/1/60/0|laufzeit"] } } };
+element._zeichnen = () => {};
+element._melden = () => {};
+
+const faelle = [];
+const pruefen = (bedingung, fall, beleg) => {
+  if (!bedingung) throw new Error(`${fall}: ${JSON.stringify(beleg)}`);
+  faelle.push(fall);
+};
+const text = (knoten) => String((knoten && knoten.textContent) || "");
+const namen = (karte) => karte.querySelectorAll(".befund-kachelname").map(text);
+const eigene = () => element._einstellungen().im_blick[ANLAGE.id];
+const wurzel = element.shadowRoot;
+
+{
+  element._anordnen = false;
+  const karte = element._imBlick(ANLAGE);
+  pruefen(!karte.querySelector(".befund-plus") && !karte.querySelector(".befund-weg"), "Ohne Bearbeiten: kein „+“, kein Entfernen", null);
+  pruefen(JSON.stringify(namen(karte)) === JSON.stringify(["Räume am Ziel", "Laufzeit je Start"]), "Ohne Bearbeiten: Kacheln wie bisher", namen(karte));
+}
+
+element._anordnen = true;
+{
+  const karte = element._imBlick(ANLAGE);
+  const plus = karte.querySelector(".kartenkopf").querySelector(".befund-plus");
+  pruefen(plus && plus.getAttribute("aria-label") === "Kennwert hinzufügen", "Bearbeiten: „+“ im Kopf der Karte", plus && plus.getAttribute("aria-label"));
+  const weg = karte.querySelectorAll(".befund-weg");
+  pruefen(weg.length === 2 && weg[0].getAttribute("aria-label") === "Entfernen", "Bearbeiten: jede Kachel hat Entfernen", weg.length);
+
+  plus.ausloesen("click");
+  const auswahl = wurzel.querySelector(".imblick-auswahl");
+  pruefen(auswahl, "„+“ öffnet die Auswahl", null);
+  const gruppen = auswahl.querySelectorAll(".imblick-gruppe").map(text);
+  pruefen(JSON.stringify(gruppen) === JSON.stringify(["Heizkreis Süd", "Kessel"]), "Auswahl: gegliedert nach Gruppe", gruppen);
+  pruefen(text(auswahl.querySelector(".befund-ort")) === "Testhaus", "Auswahl: nennt die Anlage", text(auswahl.querySelector(".befund-ort")));
+  const zeilen = () => auswahl.querySelectorAll(".imblick-zeile");
+  const zeile = (name) => zeilen().find((z) => text(z.querySelector(".imblick-name")) === name);
+  pruefen(zeilen().length === 3, "Auswahl: jeder Kennwert der Anlage", zeilen().length);
+  pruefen(text(zeile("Vorlauf unter Soll").querySelector(".imblick-wert")) === "3,5 %", "Auswahl: mit aktuellem Wert", text(zeile("Vorlauf unter Soll")));
+  pruefen(zeile("Räume am Ziel").getAttribute("aria-pressed") === "true" && zeile("Vorlauf unter Soll").getAttribute("aria-pressed") === "false", "Auswahl: Häkchen an den angehefteten", null);
+
+  zeile("Vorlauf unter Soll").ausloesen("click");
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["hk|raeume", "/1/60/0|laufzeit", "hk|vorlauf"]), "Antippen heftet an", eigene());
+  pruefen(gesendet.at(-1).type === "heatnexus/anordnung/einstellungen", "Antippen speichert", gesendet.at(-1));
+  pruefen(zeile("Vorlauf unter Soll").getAttribute("aria-pressed") === "true", "Antippen setzt das Häkchen", null);
+  zeile("Räume am Ziel").ausloesen("click");
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit", "hk|vorlauf"]) && zeile("Räume am Ziel").getAttribute("aria-pressed") === "false", "Erneutes Antippen heftet ab", eigene());
+  auswahl.querySelector(".dialog-taste").ausloesen("click");
+  pruefen(!wurzel.querySelector(".imblick-auswahl"), "Schließen schließt die Auswahl", null);
+}
+
+{
+  const karte = element._imBlick(ANLAGE);
+  const eintraege = karte.querySelectorAll(".befund-imblick-eintrag");
+  pruefen(eintraege.every((e) => e.draggable === true), "Bearbeiten: Kacheln lassen sich ziehen", eintraege.map((e) => e.draggable));
+  // Ziehen: die zweite Kachel vor die erste.
+  let angehalten = false;
+  const daten = { setData() {}, effectAllowed: "" };
+  eintraege[1].ausloesen("dragstart", { stopPropagation: () => (angehalten = true), dataTransfer: daten });
+  pruefen(angehalten, "Ziehen: die Karte darum zieht nicht mit", null);
+  eintraege[0].getBoundingClientRect = () => ({ left: 0, width: 100 });
+  eintraege[0].ausloesen("dragover", { clientX: 10, dataTransfer: daten });
+  eintraege[0].ausloesen("drop", {});
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["hk|vorlauf", "/1/60/0|laufzeit"]), "Ziehen ordnet die Kacheln", eigene());
+
+  element._imBlick(ANLAGE).querySelectorAll(".befund-weg")[0].ausloesen("click");
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit"]), "Entfernen heftet ab", eigene());
+  pruefen(!wurzel.querySelector(".befund-fenster"), "Entfernen öffnet kein Fenster", null);
+}
+
+{
+  element._anordnung = { einstellungen: { im_blick: { [ANLAGE.id]: [] } } };
+  const karte = element._imBlick(ANLAGE);
+  const leer = karte.querySelector(".befund-ohne");
+  pruefen(leer && leer.querySelector(".befund-plus") && karte.querySelector(".kartenkopf").querySelector(".befund-plus").hidden === true, "Leer: nur das „+“ mit Hinweis", text(leer));
+  pruefen(text(leer).includes("Kennwerte aus Auswertung und Wartung hier anheften."), "Leer: kurzer Hinweis", text(leer));
+  element._anordnen = false;
+  const ohne = element._imBlick(ANLAGE);
+  pruefen(text(ohne.querySelector(".befund-ohne")).startsWith("Noch nichts gewählt."), "Leer ohne Bearbeiten: wie bisher", text(ohne));
+}
+
+process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

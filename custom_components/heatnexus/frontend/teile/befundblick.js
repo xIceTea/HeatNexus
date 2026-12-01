@@ -3,9 +3,10 @@
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Wahl gilt je Nutzer und
  * je Anlage und liegt bei den Einstellungen der Oberfläche; ohne eigene Wahl gilt eine Vorgabe.
+ * Unter „Ansicht bearbeiten“ wählt „+“ aus allen Kennwerten; Kacheln lassen sich entfernen und ziehen.
  */
 
-import { IM_BLICK_ANLAGEN, IM_BLICK_MAX } from "../ordnung.js";
+import { IM_BLICK_ANLAGEN, IM_BLICK_MAX, ablegen } from "../ordnung.js";
 
 const ALLE_GRUPPEN = ["heizkreis", "kessel", "waermepumpe", "pflege", "brennstoff"];
 
@@ -54,18 +55,22 @@ export const BefundBlickMixin = (Basis) =>
      * Einen Kennwert in die Übersicht legen oder herausnehmen. Der erste Klick übernimmt die
      * Vorgabe als eigene Wahl; so lässt sich auch ein vorgegebener Eintrag abwählen.
      */
-    _imBlickUmschalten(stelle) {
+    _imBlickUmschalten(stelle, { melden = true } = {}) {
       const anlage = this._imBlickAnlage(stelle.anlageId);
       const kennung = this._befundKennung(stelle);
       const jetzt = this._imBlickKennungen(anlage.id, this._imBlickStellen(anlage));
       const drin = jetzt.includes(kennung);
-      const neu = drin ? jetzt.filter((k) => k !== kennung) : [...jetzt, kennung].slice(-IM_BLICK_MAX);
-      // Die jüngste Anlage steht hinten; über der Grenze am Server fallen die ältesten weg.
-      const bisher = Object.entries(this._einstellungen().im_blick || {}).filter(([id]) => id !== anlage.id);
-      const imBlick = Object.fromEntries([...bisher, [anlage.id, neu]].slice(-IM_BLICK_ANLAGEN));
-      this._einstellungSetzen({ im_blick: imBlick }, "Die Auswahl für die Übersicht konnte nicht gespeichert werden.");
+      this._imBlickSetzen(anlage.id, drin ? jetzt.filter((k) => k !== kennung) : [...jetzt, kennung].slice(-IM_BLICK_MAX));
       this._befundFensterNeu();
-      this._melden(this._t(drin ? "Aus der Übersicht entfernt." : "Steht jetzt in der Übersicht unter „Im Blick“."));
+      if (melden) this._melden(this._t(drin ? "Aus der Übersicht entfernt." : "Steht jetzt in der Übersicht unter „Im Blick“."));
+    }
+
+    /** Die Wahl einer Anlage speichern. */
+    _imBlickSetzen(anlageId, kennungen) {
+      // Die jüngste Anlage steht hinten; über der Grenze am Server fallen die ältesten weg.
+      const bisher = Object.entries(this._einstellungen().im_blick || {}).filter(([id]) => id !== anlageId);
+      const imBlick = Object.fromEntries([...bisher, [anlageId, kennungen]].slice(-IM_BLICK_ANLAGEN));
+      this._einstellungSetzen({ im_blick: imBlick }, "Die Auswahl für die Übersicht konnte nicht gespeichert werden.");
     }
 
     /** Die Taste im Fenster eines Kennwerts. */
@@ -88,7 +93,9 @@ export const BefundBlickMixin = (Basis) =>
       karte.classList.add("befund-karte");
       const inhalt = knoten("div", "befund-imblick");
       karte.appendChild(inhalt);
-      const eintrag = { anlage, karte, inhalt, sicht: this };
+      const plus = this._anordnen ? this._imBlickPlus(anlage) : null;
+      if (plus) karte.querySelector(".kartenkopf").appendChild(plus);
+      const eintrag = { anlage, karte, inhalt, plus, sicht: this };
       this._imBlickKarten = [...(this._imBlickKarten || []), eintrag];
       this._imBlickFuellen(eintrag);
       return karte;
@@ -99,7 +106,7 @@ export const BefundBlickMixin = (Basis) =>
       (this._imBlickKarten || []).forEach((eintrag) => eintrag.sicht._imBlickFuellen(eintrag));
     }
 
-    _imBlickFuellen({ anlage, karte, inhalt }) {
+    _imBlickFuellen({ anlage, karte, inhalt, plus }) {
       while (inhalt.firstChild) inhalt.firstChild.remove();
       const stellen = this._imBlickStellen(anlage);
       if (this._befund === undefined) {
@@ -108,12 +115,14 @@ export const BefundBlickMixin = (Basis) =>
       }
       karte.hidden = !stellen.length;
       if (!stellen.length) return;
-      const gewaehlt = this._imBlickKennungen(anlage.id, stellen)
-        .map((kennung) => stellen.find((s) => this._befundKennung(s) === kennung))
-        .filter(Boolean);
+      const kennungen = this._imBlickKennungen(anlage.id, stellen);
+      const gewaehlt = kennungen.map((kennung) => stellen.find((s) => this._befundKennung(s) === kennung)).filter(Boolean);
+      // Ohne Kachel steht das „+“ allein im Hinweis statt im Kopf.
+      if (plus) plus.hidden = !gewaehlt.length;
       if (!gewaehlt.length) {
         const leer = knoten("div", "zp-ohne-fenster befund-ohne");
-        leer.appendChild(knoten("span", null, this._t("Noch nichts gewählt. Im Fenster eines Kennwerts steht „In Übersicht anzeigen“.")));
+        if (plus) leer.append(this._imBlickPlus(anlage), knoten("span", null, this._t("Kennwerte aus Auswertung und Wartung hier anheften.")));
+        else leer.appendChild(knoten("span", null, this._t("Noch nichts gewählt. Im Fenster eines Kennwerts steht „In Übersicht anzeigen“.")));
         inhalt.appendChild(leer);
         return;
       }
@@ -122,8 +131,118 @@ export const BefundBlickMixin = (Basis) =>
       const mehrfach = (stelle) => gewaehlt.filter((s) => s.b.art === stelle.b.art).length > 1;
       gewaehlt.forEach((stelle) => {
         const name = mehrfach(stelle) ? `${this._befundTitel(stelle.b)} · ${stelle.ort}` : null;
-        kacheln.appendChild(this._befundKachel(stelle, name));
+        const kachel = this._befundKachel(stelle, name);
+        kacheln.appendChild(plus ? this._imBlickEintrag(anlage, stelle, kachel, kennungen) : kachel);
       });
       inhalt.appendChild(kacheln);
+    }
+
+    /** Die Taste „+“; sie öffnet die Auswahl aller Kennwerte der Anlage. */
+    _imBlickPlus(anlage) {
+      const taste = knoten("button", "befund-plus");
+      taste.type = "button";
+      taste.title = this._t("Kennwert hinzufügen");
+      taste.setAttribute("aria-label", this._t("Kennwert hinzufügen"));
+      taste.appendChild(this._symbolKnoten("mdi:plus"));
+      taste.addEventListener("click", () => this._imBlickAuswahl(anlage));
+      return taste;
+    }
+
+    /** Eine angeheftete Kachel unter „Ansicht bearbeiten“: mit Entfernen, zum Ziehen wie die Karten. */
+    _imBlickEintrag(anlage, stelle, kachel, kennungen) {
+      const kennung = this._befundKennung(stelle);
+      const eintrag = knoten("div", "befund-imblick-eintrag");
+      eintrag.draggable = true;
+      const weg = knoten("button", "befund-weg");
+      weg.type = "button";
+      weg.title = this._t("Entfernen");
+      weg.setAttribute("aria-label", this._t("Entfernen"));
+      weg.appendChild(this._symbolKnoten("mdi:close"));
+      weg.addEventListener("click", () => this._imBlickSetzen(anlage.id, kennungen.filter((k) => k !== kennung)));
+      eintrag.append(kachel, weg);
+      this._imBlickZiehen(eintrag, anlage, kennung, kennungen);
+      return eintrag;
+    }
+
+    /** Ziehen und Ablegen innerhalb der Karte; die Karte darum zieht nur an ihrem Griff. */
+    _imBlickZiehen(eintrag, anlage, kennung, kennungen) {
+      const meins = () => this._imBlickGezogen && kennungen.includes(this._imBlickGezogen);
+      eintrag.addEventListener("dragstart", (ereignis) => {
+        ereignis.stopPropagation();
+        this._imBlickGezogen = kennung;
+        ereignis.dataTransfer.effectAllowed = "move";
+        ereignis.dataTransfer.setData("text/plain", kennung);
+      });
+      eintrag.addEventListener("dragend", () => (this._imBlickGezogen = null));
+      eintrag.addEventListener("dragover", (ereignis) => {
+        if (!meins() || this._imBlickGezogen === kennung) return;
+        ereignis.preventDefault();
+        ereignis.stopPropagation();
+        const feld = eintrag.getBoundingClientRect();
+        const davor = ereignis.clientX < feld.left + feld.width / 2;
+        eintrag.classList.toggle("ziel-vor", davor);
+        eintrag.classList.toggle("ziel-nach", !davor);
+      });
+      eintrag.addEventListener("dragleave", () => eintrag.classList.remove("ziel-vor", "ziel-nach"));
+      eintrag.addEventListener("drop", (ereignis) => {
+        const davor = eintrag.classList.contains("ziel-vor");
+        eintrag.classList.remove("ziel-vor", "ziel-nach");
+        if (!meins()) return;
+        ereignis.preventDefault();
+        ereignis.stopPropagation();
+        const gezogen = this._imBlickGezogen;
+        this._imBlickGezogen = null;
+        if (gezogen !== kennung) this._imBlickSetzen(anlage.id, ablegen(kennungen, gezogen, kennung, davor));
+      });
+    }
+
+    /** Alle Kennwerte der Anlage nach Gruppe, je mit Wert und Häkchen; Antippen heftet an oder ab. */
+    _imBlickAuswahl(anlage) {
+      const schleier = knoten("div", "schleier");
+      const dialog = knoten("div", "dialog befund-fenster imblick-auswahl");
+      const ort = knoten("div", "befund-leise befund-ort", anlage.name || "");
+      ort.dataset.roh = "";
+      const liste = knoten("div", "imblick-liste");
+      liste.appendChild(knoten("div", "befund-leise", this._t("Antippen heftet an oder ab.")));
+      const zeilen = [];
+      this._befundGruppenVon(anlage, ALLE_GRUPPEN).forEach((gruppe) => {
+        const kopf = knoten("div", "imblick-gruppe", gruppe.stellen[0].ort);
+        kopf.dataset.roh = "";
+        liste.appendChild(kopf);
+        gruppe.stellen.forEach((stelle) => {
+          const zeile = this._imBlickZeile(stelle);
+          zeilen.push([zeile, stelle]);
+          liste.appendChild(zeile);
+        });
+      });
+      const auffrischen = () => zeilen.forEach(([zeile, stelle]) => zeile.setAttribute("aria-pressed", String(this._imBlickGewaehlt(stelle))));
+      zeilen.forEach(([zeile, stelle]) =>
+        zeile.addEventListener("click", () => {
+          this._imBlickUmschalten(stelle, { melden: false });
+          auffrischen();
+        })
+      );
+      auffrischen();
+      const leiste = knoten("div", "dialog-leiste");
+      const schliessen = knoten("button", "dialog-taste", this._t("Schließen"));
+      schliessen.type = "button";
+      leiste.appendChild(schliessen);
+      dialog.append(knoten("h3", "dialog-titel", this._t("Im Blick")), ort, liste, leiste);
+      schleier.appendChild(dialog);
+      const zu = this._dialogOeffnen(schleier, { fokus: schliessen });
+      schliessen.addEventListener("click", zu);
+    }
+
+    /** Eine Zeile der Auswahl: Häkchen, Name und der Wert wie auf der Kachel. */
+    _imBlickZeile(stelle) {
+      const b = stelle.b;
+      const zeile = knoten("button", "imblick-zeile");
+      zeile.type = "button";
+      const haken = knoten("span", "imblick-haken");
+      haken.appendChild(this._symbolKnoten("mdi:check"));
+      const leer = this._befundLeer(b);
+      const wert = leer ? this._befundGrundKurz(b) : this._befundKachelwert(b);
+      zeile.append(haken, knoten("span", "imblick-name", this._befundTitel(b)), knoten("span", `imblick-wert${leer ? " befund-leise" : ""}`, wert));
+      return zeile;
     }
   };

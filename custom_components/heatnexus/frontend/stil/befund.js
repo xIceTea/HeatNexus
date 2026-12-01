@@ -194,4 +194,41 @@ export const BEFUND = `
   .befund-umschalt { font: inherit; font-size: 13px; color: var(--hn-gedaempft); background: none; border: 0; border-radius: 9px; padding: 6px 16px; cursor: pointer; }
   .befund-umschalt.aktiv { color: var(--hn-text); background: var(--hn-karte); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
   .befund-fehler { margin-top: 12px; color: var(--hn-sonne); }
+
+  /* „Im Blick“ unter „Ansicht bearbeiten“: „+“ im Kopf, Entfernen an jeder Kachel, die Auswahl als Liste. */
+  .befund-plus {
+    flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0;
+    border: 1px solid var(--hn-linie); border-radius: 50%; background: transparent; color: var(--hn-akzent); cursor: pointer;
+  }
+  .befund-plus[hidden] { display: none; }
+  .befund-plus:hover { background: var(--hn-flaeche); }
+  .befund-plus:focus-visible, .befund-weg:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .befund-plus ha-icon { --mdc-icon-size: 18px; }
+  .befund-imblick-eintrag { position: relative; display: flex; min-width: 0; border-radius: 12px; cursor: grab; }
+  .befund-imblick-eintrag > .befund-kachel { flex: 1; min-width: 0; }
+  .befund-imblick-eintrag.ziel-vor { box-shadow: -3px 0 0 0 var(--hn-akzent); }
+  .befund-imblick-eintrag.ziel-nach { box-shadow: 3px 0 0 0 var(--hn-akzent); }
+  .befund-weg {
+    position: absolute; top: -8px; right: -8px; z-index: 1; display: grid; place-items: center;
+    width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--hn-text); color: var(--hn-grund); cursor: pointer;
+  }
+  .befund-weg ha-icon { --mdc-icon-size: 14px; }
+  .imblick-liste { display: grid; gap: 2px; }
+  .imblick-gruppe { margin: 12px 0 2px; font-size: 12px; font-weight: 600; color: var(--hn-gedaempft); }
+  .imblick-zeile {
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+    padding: 8px 6px; border: 0; border-radius: 10px; background: transparent;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  .imblick-zeile:hover { background: var(--hn-flaeche); }
+  .imblick-zeile:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .imblick-haken {
+    display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box;
+    border: 1.5px solid var(--hn-linie); border-radius: 50%; color: transparent;
+  }
+  .imblick-haken ha-icon { --mdc-icon-size: 14px; }
+  .imblick-zeile[aria-pressed="true"] .imblick-haken { background: var(--hn-akzent); border-color: var(--hn-akzent); color: var(--hn-grund); }
+  .imblick-wert { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .imblick-wert.befund-leise { font-weight: normal; }
 `;
