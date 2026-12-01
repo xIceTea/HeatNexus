@@ -26,6 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Die Einrichtung fragt nach dem Passwort des gewählten Zugangs.
 - Die Tasten im Lager heißen „Lieferung eintragen“ und „Vorrat zählen“.
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
 - Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.

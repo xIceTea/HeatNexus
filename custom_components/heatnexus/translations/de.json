@@ -14,7 +14,7 @@
     },
     "error": {
       "cannot_connect": "Verbindung fehlgeschlagen",
-      "invalid_auth": "Anmeldung abgelehnt – bitte Service-Passwort prüfen",
+      "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "already_configured": "Diese Adresse wurde bereits eingetragen",
       "andere_steuerung": "Unter dieser Adresse antwortet eine andere Steuerung",
@@ -36,12 +36,12 @@
       },
       "system": {
         "title": "Steuerung {nummer} von {anzahl}",
-        "description": "Bezeichnung, IP-Adresse, Port, Zugang und Service-Passwort.",
+        "description": "Bezeichnung, IP-Adresse, Port, Zugang und Passwort.",
         "data": {
           "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",
           "port": "Port",
-          "password": "Service-Passwort",
+          "password": "Passwort",
           "username": "Zugang"
         },
         "data_description": {
@@ -80,10 +80,10 @@
       },
       "reauth_confirm": {
         "title": "Passwort erneuern",
-        "description": "Eine Steuerung hat die Anmeldung abgelehnt. Bitte auswählen und das Service-Passwort erneut eingeben.",
+        "description": "Eine Steuerung hat die Anmeldung abgelehnt. Bitte auswählen und das Passwort erneut eingeben.",
         "data": {
           "host": "Steuerung",
-          "password": "Service-Passwort",
+          "password": "Passwort",
           "username": "Zugang"
         },
         "data_description": {
@@ -215,7 +215,7 @@
           "host": "IP-Adresse der Steuerung",
           "port": "Port",
           "username": "Zugang",
-          "password": "Service-Passwort"
+          "password": "Passwort"
         },
         "data_description": {
           "username": "Ab Werk kennt die Anlage „USER“ und „Service“. „Service“ liefert zusätzlich die Fachparameter.",
@@ -251,7 +251,7 @@
       "already_configured": "Diese Adresse steht schon in dieser Heizung.",
       "steuerung_eingerichtet": "Diese Steuerung ist bereits eingerichtet.",
       "cannot_connect": "Verbindung fehlgeschlagen",
-      "invalid_auth": "Anmeldung abgelehnt – bitte Service-Passwort prüfen",
+      "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "ungueltige_adresse": "Diese Adresse ist ungültig.",
       "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen."

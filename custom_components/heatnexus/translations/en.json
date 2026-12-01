@@ -14,7 +14,7 @@
     },
     "error": {
       "cannot_connect": "Failed to connect",
-      "invalid_auth": "Login rejected - check the service password",
+      "invalid_auth": "Login rejected - check the password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "already_configured": "This address was already added",
       "andere_steuerung": "A different controller answers at this address",
@@ -36,12 +36,12 @@
       },
       "system": {
         "title": "Controller {nummer} of {anzahl}",
-        "description": "Label, IP address, port, access and service password.",
+        "description": "Label, IP address, port, access and password.",
         "data": {
           "label": "Controller name",
           "host": "Controller IP address",
           "port": "Port",
-          "password": "Service password",
+          "password": "Password",
           "username": "Account"
         },
         "data_description": {
@@ -80,10 +80,10 @@
       },
       "reauth_confirm": {
         "title": "Update password",
-        "description": "A controller rejected the login. Select it and enter the service password again.",
+        "description": "A controller rejected the login. Select it and enter the password again.",
         "data": {
           "host": "Controller",
-          "password": "Service password",
+          "password": "Password",
           "username": "Account"
         },
         "data_description": {
@@ -215,7 +215,7 @@
           "host": "Controller IP address",
           "port": "Port",
           "username": "Access",
-          "password": "Service password"
+          "password": "Password"
         },
         "data_description": {
           "username": "Out of the box the system knows \"USER\" and \"Service\". \"Service\" also delivers the specialist parameters.",
@@ -251,7 +251,7 @@
       "already_configured": "This address is already part of this heating system.",
       "steuerung_eingerichtet": "This controller is already set up.",
       "cannot_connect": "Failed to connect",
-      "invalid_auth": "Login rejected - check the service password",
+      "invalid_auth": "Login rejected - check the password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "ungueltige_adresse": "This address is invalid.",
       "ungueltiger_port": "The port must be between 1 and 65535."

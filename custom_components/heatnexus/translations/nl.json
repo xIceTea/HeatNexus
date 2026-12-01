@@ -14,7 +14,7 @@
     },
     "error": {
       "cannot_connect": "Verbinding mislukt",
-      "invalid_auth": "Aanmelding geweigerd - controleer het servicewachtwoord",
+      "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "already_configured": "Dit adres is al toegevoegd",
       "andere_steuerung": "Op dit adres antwoordt een andere regelaar",
@@ -36,12 +36,12 @@
       },
       "system": {
         "title": "Regelaar {nummer} van {anzahl}",
-        "description": "Naam, IP-adres, poort, toegang en servicewachtwoord.",
+        "description": "Naam, IP-adres, poort, toegang en wachtwoord.",
         "data": {
           "label": "Naam van de regelaar",
           "host": "IP-adres van de regelaar",
           "port": "Poort",
-          "password": "Servicewachtwoord",
+          "password": "Wachtwoord",
           "username": "Account"
         },
         "data_description": {
@@ -80,10 +80,10 @@
       },
       "reauth_confirm": {
         "title": "Wachtwoord bijwerken",
-        "description": "Een regelaar heeft de aanmelding geweigerd. Kies de regelaar en voer het servicewachtwoord opnieuw in.",
+        "description": "Een regelaar heeft de aanmelding geweigerd. Kies de regelaar en voer het wachtwoord opnieuw in.",
         "data": {
           "host": "Regelaar",
-          "password": "Servicewachtwoord",
+          "password": "Wachtwoord",
           "username": "Account"
         },
         "data_description": {
@@ -215,7 +215,7 @@
           "host": "IP-adres van de regelaar",
           "port": "Poort",
           "username": "Toegang",
-          "password": "Servicewachtwoord"
+          "password": "Wachtwoord"
         },
         "data_description": {
           "username": "Standaard kent de installatie \"USER\" en \"Service\". \"Service\" levert ook de vakmanparameters.",
@@ -251,7 +251,7 @@
       "already_configured": "Dit adres hoort al bij deze verwarmingsinstallatie.",
       "steuerung_eingerichtet": "Deze regelaar is al ingesteld.",
       "cannot_connect": "Verbinding mislukt",
-      "invalid_auth": "Aanmelding geweigerd - controleer het servicewachtwoord",
+      "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
       "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."

@@ -989,3 +989,21 @@ def test_ein_abgewiesenes_passwort_geht_vor():
     nicht_bereit, passwort = ConfigEntryNotReady("weg"), ConfigEntryAuthFailed("falsch")
     assert modul._wichtigster_fehler((nicht_bereit, passwort)) is passwort
     assert modul._wichtigster_fehler((nicht_bereit,)) is nicht_bereit
+
+
+def test_das_passwortfeld_heisst_passwort_gleich_welcher_zugang():
+    """Das Passwort gehört zum gewählten Zugang, auch zu „USER“; das Feld nennt keinen Zugang."""
+    import json
+    from pathlib import Path
+
+    wurzel = Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus"
+    erwartet = {"de.json": "Passwort", "en.json": "Password", "nl.json": "Wachtwoord"}
+    for datei in (wurzel / "strings.json", *sorted((wurzel / "translations").glob("*.json"))):
+        texte = json.loads(datei.read_text(encoding="utf-8"))
+        name = "en.json" if datei.name == "strings.json" else datei.name
+        for bereich in ("config", "options"):
+            for schritt in texte[bereich]["step"].values():
+                if "password" in schritt.get("data", {}):
+                    assert schritt["data"]["password"] == erwartet[name], datei.name
+        fehler = json.dumps([texte[b]["error"] for b in ("config", "options")], ensure_ascii=False)
+        assert "ervice" not in fehler.replace("Service-/", ""), datei.name
