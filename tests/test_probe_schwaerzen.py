@@ -120,6 +120,15 @@ def test_netzangaben_der_steuerung_werden_geschwaerzt(probe_modul, tmp_path):
     )
 
 
+def test_mehrere_dns_server_werden_geschwaerzt(probe_modul, tmp_path):
+    datei = tmp_path / "anlage_endpunkte.json"
+    datei.write_text(json.dumps({"dns": ["198.51.100.53", "198.51.100.54"]}), encoding="utf-8")
+
+    probe_modul.schwaerzen([datei], [], None)
+
+    assert json.loads(datei.read_text(encoding="utf-8")) == {"dns": ["<dns>", "<dns>"]}
+
+
 def test_die_adresse_aus_der_menuedatei_wird_geschwaerzt(probe_modul, tmp_path):
     datei = tmp_path / "anlage_menus.json"
     datei.write_text(json.dumps({"host": "192.0.2.10", **MENUS}), encoding="utf-8")

@@ -40,6 +40,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine bereits eingerichtete Steuerung lässt sich kein zweites Mal einrichten.
 - Aktionen wie „Störung quittieren“ weisen einen unpassenden Sensor mit einer Meldung ab.
 - Die Sonde schwärzt im Protokoll auch die Adresse einer gescheiterten Anlage.
+- Die Sonde schwärzt auch mehrere DNS-Server der Anlage.
+- Nachträglich geschwärzte Abzüge nennen Adresse und Seriennummer nicht im Dateinamen.
 - Niederländische Namen und Zustände erscheinen ohne Tippfehler und englische Reste.
 - Hinweise und Beschriftungen im Panel erscheinen in der eingestellten Sprache.
 - Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.

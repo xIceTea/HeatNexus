@@ -1867,13 +1867,25 @@ AUSKUNFT = {
 _AUSKUNFT_FELD = re.compile(
     rb'"(' + b"|".join(f.encode() for f in AUSKUNFT) + rb')"\s*:\s*"([^"<]+)"', re.IGNORECASE
 )
+# Mehrere Server stehen als Liste: `"dns": ["192.0.2.53", "192.0.2.54"]`.
+_AUSKUNFT_LISTE = re.compile(
+    rb'"(' + b"|".join(f.encode() for f in AUSKUNFT) + rb')"\s*:\s*\[([^\]]*)\]', re.IGNORECASE
+)
+_LISTENWERT = re.compile(rb'"([^"<]+)"')
 
 
 def auskunft_kennungen(dateien: list[Path]) -> dict[str, str]:
     """Kennungen aus den Antworten der Geräteauskunft, die im Abzug stehen."""
     ersatz: dict[str, str] = {}
     for datei in dateien:
-        for feld, wert in _AUSKUNFT_FELD.findall(datei.read_bytes()):
+        inhalt = datei.read_bytes()
+        paare = _AUSKUNFT_FELD.findall(inhalt)
+        paare += [
+            (f, w)
+            for f, liste in _AUSKUNFT_LISTE.findall(inhalt)
+            for w in _LISTENWERT.findall(liste)
+        ]
+        for feld, wert in paare:
             text = wert.decode("utf-8", "replace").strip()
             if len(text) >= KENNUNG_MIN_LAENGE:
                 ersatz[text] = AUSKUNFT[feld.decode().lower()]
@@ -1966,8 +1978,34 @@ def _json_oder_none(pfad: Path):
         return None
 
 
+def _nennt_kennung(name: str, paare: list[tuple[bytes, bytes]]) -> bool:
+    """Ob ein Dateistamm eine Kennung enthält; kurze Kennungen und Adressen nur als ganzes Wort."""
+    text = name.encode()
+    for kennung, _ in paare:
+        if len(kennung) < KENNUNG_WORT_BIS or b"." in kennung:
+            if re.search(rb"(?<![0-9A-Za-z])" + re.escape(kennung) + rb"(?![0-9A-Za-z])", text):
+                return True
+        elif kennung in text:
+            return True
+    return False
+
+
+def _stamm_umbenennen(ordner: Path, stamm: str, dateien: list[Path]) -> dict[Path, Path]:
+    """Die Dateien eines Stamms unter dem ersten freien Namen `anlage<n>` ablegen."""
+    nummer = 1
+    while any(ordner.glob(f"anlage{nummer}_*")):
+        nummer += 1
+    neu = {d: ordner / f"anlage{nummer}{d.name[len(stamm) :]}" for d in dateien}
+    for alt, ziel in neu.items():
+        alt.rename(ziel)
+    return neu
+
+
 def schwaerzen_ordner(ordner: Path) -> list[Path]:
-    """Einen fertigen Abzug nachträglich schwärzen, je Anlage anhand ihrer Menü-Datei."""
+    """Einen fertigen Abzug nachträglich schwärzen, je Anlage anhand ihrer Menü-Datei.
+
+    Nennt ein Dateistamm Adresse oder Seriennummer, heißen seine Dateien danach `anlage<n>_…`.
+    """
     geaendert, alle = [], []
     for menus_datei in sorted(ordner.glob("*_menus.json")):
         stamm = menus_datei.name[: -len("_menus.json")]
@@ -1977,7 +2015,11 @@ def schwaerzen_ordner(ordner: Path) -> list[Path]:
             structure = menus.get("structure") or []
         dateien = [d for d in ordner.glob(f"{stamm}_*") if d.is_file()]
         paare = _ersatzpaare(dateien, structure, menus)
-        geaendert += _ersetzen(dateien, paare)
+        geschwaerzt = _ersetzen(dateien, paare)
+        if _nennt_kennung(stamm, paare):
+            neu = _stamm_umbenennen(ordner, stamm, dateien)
+            geschwaerzt = list(neu.values())
+        geaendert += geschwaerzt
         alle += paare
     if (log := ordner / "sonde.log").is_file():
         geaendert += _ersetzen([log], alle)
