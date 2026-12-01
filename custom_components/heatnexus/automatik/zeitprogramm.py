@@ -73,3 +73,16 @@ def horizont(bloecke: Any, jetzt: datetime, rueckfall: time = time(22, 0)) -> da
             if start > minute and wert < aktuell:
                 return jetzt.replace(hour=start // 60, minute=start % 60, second=0, microsecond=0)
     return jetzt.replace(hour=rueckfall.hour, minute=rueckfall.minute, second=0, microsecond=0)
+
+
+def naechster_wechsel(bloecke: Any, jetzt: datetime) -> datetime | None:
+    """Der nächste Schaltpunkt mit anderem Sollwert, höchstens eine Woche voraus; sonst `None`."""
+    if (aktuell := soll_um(bloecke, jetzt)) is None:
+        return None
+    minute = jetzt.hour * 60 + jetzt.minute
+    for abstand in range(len(TAGE) + 1):
+        tag = jetzt.date() + timedelta(days=abstand)
+        for start, wert in soll_je_minute(bloecke, tag):
+            if (abstand or start > minute) and wert != aktuell:
+                return datetime.combine(tag, time(start // 60, start % 60), jetzt.tzinfo)
+    return None

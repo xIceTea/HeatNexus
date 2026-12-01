@@ -279,7 +279,7 @@ class SystemSonnentagAktiv(SystemEntitaet, BinarySensorEntity):
         jetzt = dt_util.now()
         return any(
             kennzahlen.schaltet(lz)
-            and lz.gedaechtnis.absenkung_art != regel.PAUSE
+            and lz.gedaechtnis.absenkung_art not in (regel.PAUSE, regel.KURVE)
             and regel.absenkung_laeuft(lz.gedaechtnis, jetzt)
             for lz in self._laufzeiten
         )

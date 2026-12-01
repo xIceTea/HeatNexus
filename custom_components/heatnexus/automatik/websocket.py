@@ -175,6 +175,7 @@ def _eintrag(
         beobachtet_seit=laufzeit.beobachtet_seit.isoformat(),
         pausiert_bis=laufzeit.pausiert_bis.isoformat() if laufzeit.pausiert_bis else None,
         entitaeten={**_entitaeten(hass, device_id), "aussen": laufzeit.aussen_entitaet()},
+        heizkurve=laufzeit.kurve_anzeige(),
     )
     return ergebnis
 
@@ -268,6 +269,8 @@ def _uebersetzt(eintrag: dict[str, Any], woerterbuch: texte.Woerterbuch) -> dict
         neu["vorschau"] = [feld(tag, "begruendung") for tag in eintrag["vorschau"]]
     if "protokoll" in eintrag:
         neu["protokoll"] = [feld(e, "text") for e in eintrag["protokoll"]]
+    if isinstance(eintrag.get("heizkurve"), dict):
+        neu["heizkurve"] = feld(eintrag["heizkurve"], "begruendung")
     return neu
 
 
@@ -393,6 +396,11 @@ EINSTELLUNGEN = {
     vol.Optional("fenster_erkennung"): bool,
     vol.Optional("befund_melden"): bool,
     vol.Optional("vorrang"): _liste(LISTEN_MAX["vorrang"]),
+    vol.Optional("heizkurve"): {
+        vol.Optional("aktiv"): bool,
+        vol.Optional("raeume"): _liste(LISTEN_MAX["kurve"]),
+        vol.Optional("alle"): bool,
+    },
 }
 
 

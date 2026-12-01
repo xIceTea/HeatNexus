@@ -6,6 +6,16 @@
  */
 
 import { kelvin, zahl } from "./automatik.js";
+import { tagMonatIn, zeitzone } from "./zeit.js";
+
+// Was die adaptive Heizkurve je Raum meldet; ein Eingriff folgt daraus nicht.
+const KURVE_HINWEISE = {
+  nicht_warm: "{raum} fordert an und wird nicht warm. Heizkörper oder Ventil prüfen.",
+  kalt_ohne_anforderung: "{raum} ist kalt und fordert nichts an. Thermostat prüfen.",
+  stoerung: "Alle Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.",
+};
+const KURVE_HILFE =
+  "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5 K nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.";
 
 /** Lage eines Werts auf einer Skala in Prozent, an den Rändern begrenzt. */
 export function skalaProzent(wert, von, bis) {
@@ -40,6 +50,7 @@ export const KennwerteMixin = (Basis) =>
           this._kachelAussen(kreis),
           this._kachelSonne(kreis),
           this._kachelRaeume(kreis),
+          this._kachelHeizkurve(kreis),
           this._befundKompakt(kreis),
         ].filter(Boolean)
       );
@@ -233,6 +244,39 @@ export const KennwerteMixin = (Basis) =>
       else if (vorhanden(k.soll)) fuss.push(knoten("div", "fuss", this._tMit("Bezug: Sollwert des Heizkreises {soll} °C", { soll: zahl(k.soll) })));
       else fuss.push(knoten("div", "fuss", this._t("Ohne Programm in der Betriebswahl fehlt der Sollwert, an dem die Räume gemessen werden.")));
       return this._raumKlickbar(kreis, this._kachel("raum", "Räume zum Ziel", this._dezimal(kelvin(k.abweichung)), beisatz, skala, fuss));
+    }
+
+    /** Adaptive Heizkurve: Verschiebung bis zur Grenze, Begründung, führender Raum und Hinweise. */
+    _kachelHeizkurve(kreis) {
+      const h = kreis.heizkurve;
+      if (!h || !h.aktiv) return null;
+      const grenze = vorhanden(h.grenze_k) ? Number(h.grenze_k) : -2;
+      const skala = this._skala({
+        von: -2,
+        bis: 0,
+        zonen: [[grenze, 0, "moeglich"]],
+        marken: vorhanden(h.boden) ? [[h.boden, "schwelle", this._t("Untergrenze")]] : [],
+        punkte: [[h.verschiebung, "raum", this._t("Heizkurve")]],
+        achse: [this._dezimal(kelvin(-2)), this._t("Programm")],
+      });
+      const fuss = [];
+      if (h.begruendung) fuss.push(knoten("div", "fuss", h.begruendung));
+      if (h.fuehrend) {
+        fuss.push(knoten("div", "fuss", this._tMit("Führend: {raum} ({anteil} %)", { raum: h.fuehrend, anteil: zahl(h.fuehrend_anteil, 0) })));
+      }
+      if ((kreis.konfig || {}).modus !== "schalten") fuss.push(knoten("div", "fuss", this._t("Rechnet nur. Schreiben im Modus „Automatisch“.")));
+      else if (!h.schreibt && h.schreibt_ab) {
+        const datum = tagMonatIn(new Date(h.schreibt_ab), zeitzone(this._hass));
+        fuss.push(knoten("div", "fuss", this._tMit("Rechnet nur, schreibt ab {datum}", { datum })));
+      }
+      (h.hinweise || []).forEach((hinweis) => {
+        const vorlage = KURVE_HINWEISE[hinweis.art];
+        if (vorlage) fuss.push(knoten("div", "fuss", this._tMit(vorlage, { raum: hinweis.raum || "" })));
+      });
+      const beisatz = this._t(h.schreibt ? "am Raumsollwert" : "hätte, am Raumsollwert");
+      const kachel = this._kachel("heizkurve", "Adaptive Heizkurve", this._dezimal(kelvin(h.verschiebung)), beisatz, skala, fuss);
+      kachel.querySelector(".titel").appendChild(this._fragezeichen("Adaptive Heizkurve", KURVE_HILFE));
+      return kachel;
     }
 
     /** Eine Zeile je Raum: Name, Ist → Ziel, ob er heizt. */

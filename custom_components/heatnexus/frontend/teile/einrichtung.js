@@ -495,6 +495,11 @@ export const EinrichtungMixin = (Basis) =>
           this._melden(this._t("Mindestens ein Raum und eine Wetter-Entität sind nötig."));
           return;
         }
+        const kurve = nachricht.heizkurve;
+        if (kurve && kurve.aktiv && !kurve.raeume.length) {
+          this._melden(this._t("Für die adaptive Heizkurve mindestens ein Thermostat wählen."));
+          return;
+        }
         if (!(await this._automatikAufruf(nachricht))) return;
         weg();
         if (this._reiter === "automatik" && !this._automatikBearbeitet) this._automatikNeuZeichnen();
@@ -536,7 +541,18 @@ export const EinrichtungMixin = (Basis) =>
       const erkennung = document.createElement("input");
       erkennung.type = "checkbox";
       erkennung.checked = !!(k && k.fenster_erkennung);
+      const kurve = (k && k.heizkurve) || {};
+      const haken = (an) => {
+        const eingabe = document.createElement("input");
+        eingabe.type = "checkbox";
+        eingabe.checked = !!an;
+        return eingabe;
+      };
+      const thermostate = (kandidaten.temperatur || []).filter((e) => e.art === "thermostat");
       return {
+        kurveAn: haken(kurve.aktiv),
+        kurveRaeume: this._automatikHaken(thermostate, kurve.raeume || []),
+        kurveAlle: haken(kurve.alle),
         heizflaechen: this._automatikAuswahl(HEIZFLAECHEN, (k && k.heizflaechen) || "gemischt"),
         ausrichtung: this._automatikAuswahl(AUSRICHTUNGEN, (k && k.ausrichtung) || "ausgewogen"),
         raeume: this._automatikHaken(kandidaten.temperatur, k ? k.raeume : []),
@@ -561,7 +577,7 @@ export const EinrichtungMixin = (Basis) =>
       };
     }
 
-    /** Die fünf Abschnitte des Dialogs als Überschrift und Knoten. */
+    /** Die sechs Abschnitte des Dialogs als Überschrift und Knoten. */
     _automatikDialogAbschnitte(f) {
       const b = (text, ...knoten) => this._automatikBeschriftet(this._t(text), ...knoten);
       return [
@@ -592,6 +608,26 @@ export const EinrichtungMixin = (Basis) =>
           this._t("5 · Optional: Wärmequellen mit Vorrang vor dem Kessel"),
           [b("Liefert eine dieser Quellen, soll ihre Wärme den Heizkreis decken statt der Kessel.", f.vorrang)],
         ],
+        [
+          this._t("6 · Optional: Adaptive Heizkurve"),
+          [
+            b(
+              "Die Steuerung stellt die Vorlauftemperatur nach der Außentemperatur ein. Mit der adaptiven Heizkurve senkt die Automatik sie zusätzlich, solange alle Räume warm genug sind. Braucht ein Raum mehr Wärme, hebt sie die Temperatur wieder an. Dafür liest sie die Raumthermostate.",
+              this._automatikMitText(f.kurveAn, this._t("Adaptive Heizkurve einschalten"))
+            ),
+            b(
+              "Alle Räume wählen, die dieser Heizkreis heizt, auch Bad, Schlafzimmer und selten genutzte Räume. Ein kühles Ziel stört nicht, der Raum fordert dann wenig Wärme an. Ein Raum, der nicht warm wird, gehört in die Liste. Ohne ihn senkt die Automatik weiter, und er wird kälter. Ein einzelnes Thermostat gehört nicht in einen Raum mit Sonne oder Ofen.",
+              f.kurveRaeume
+            ),
+            b(
+              "Räume ohne Thermostat sieht die Automatik nicht. Ohne diesen Haken senkt sie deshalb höchstens um 1 K. In den ersten Tagen prüfen, ob diese Räume warm genug bleiben.",
+              this._automatikMitText(f.kurveAlle, this._t("Alle Räume dieses Heizkreises haben ein Thermostat in der Liste"))
+            ),
+            this._hinweisKnoten(
+              this._t("Die ersten 7 Tage rechnet die Automatik nur und schreibt nichts. Danach setzt sie eine Vorgabe für höchstens 3 Stunden, die Klima-Karte und Bediengerät anzeigen. Eine Änderung dort pausiert die Automatik bis zum nächsten Morgen.")
+            ),
+          ],
+        ],
       ];
     }
 
@@ -613,6 +649,7 @@ export const EinrichtungMixin = (Basis) =>
         fenster: gewaehlt(f.fenster),
         vorrang: gewaehlt(f.vorrang),
         fenster_erkennung: f.erkennung.checked,
+        heizkurve: { aktiv: f.kurveAn.checked, raeume: gewaehlt(f.kurveRaeume), alle: f.kurveAlle.checked },
       };
       // Andere Heizflächen heißen anderes Profil; eigene Werte gehen ihm weiter vor.
       if (k && nachricht.heizflaechen !== k.heizflaechen) {

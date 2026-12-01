@@ -10,6 +10,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+- Die Automatik führt mit der Adaptiven Heizkurve den Raumsollwert nach den Thermostaten.
 - Heizen, Warmwasser und Zirkulation lassen sich im Fenster „Darstellung“ auf eigene Karten trennen.
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy die erste vorhandene ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).

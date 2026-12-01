@@ -82,5 +82,6 @@ def auszug(
             "verlauf": laufzeit.verlauf,
             "hausmodell": hausmodell.als_dict(modell) if modell else None,
             "vorhersage": _vorhersage(laufzeit.vorhersage_zuletzt),
+            "heizkurve": {**laufzeit.kurve_anzeige(), "stand": laufzeit.kurve_als_dict()},
         }
     )

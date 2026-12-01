@@ -44,6 +44,7 @@ from . import (
     stundenmodus,
     tagesansicht,
 )
+from .kurvenlauf import KurveMixin
 from .quellen import QuellenMixin, ortszeit
 from .steller import (
     GEPRUEFT,
@@ -155,7 +156,7 @@ def _verlauf_laden(roh: Any) -> dict[str, Any]:
     return {"datum": str(verlauf.get("datum") or ""), "stunden": dict(verlauf.get("stunden") or {})}
 
 
-class Laufzeit(QuellenMixin, VorausschauMixin):
+class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
     """Die Automatik eines Heizkreises."""
 
     def __init__(
@@ -213,6 +214,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         self._ablauf_vorbereiten()
         self._laeufe_laden(z)
         self._offenes_laden(z)
+        self._kurve_laden(z)
 
     def _fluechtiges_vorbereiten(self) -> None:
         """Was nur im Speicher lebt: Lage, Prognose, Fenster, Abwesenheit, fehlende Daten."""
@@ -320,6 +322,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
             "hausmodell": hausmodell.als_dict(self.hausmodell) if self.hausmodell else None,
             "hausmodell_tag": self._fehler_tag,
             "hausmodell_gelernt": self._modell_gelernt,
+            "heizkurve": self.kurve_als_dict(),
         }
 
     # --- Lebenszyklus --------------------------------------------------------
@@ -445,6 +448,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         self._nachgetragen_am = None
         self._lernen_beenden()
         self._gelernt_am = None
+        self._kurve_abmelden()
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         if self._angemeldet:
             client = self.coordinator.client
@@ -549,7 +553,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         if not self.aktiv:
             self.empfehlung = None
             # `3/50` läuft an der Steuerung nicht ab; ohne Automatik bliebe der Heizkreis aus.
-            if self.gedaechtnis.saison == regel.NUR_WW and not self._steuerung_fehlt(jetzt):
+            # Die Vorgabe der Heizkurve endet ebenso sofort, nicht erst am Schaltpunkt.
+            g = self.gedaechtnis
+            kurve = g.absenkung_art == regel.KURVE and regel.absenkung_laeuft(g, jetzt)
+            if (g.saison == regel.NUR_WW or kurve) and not self._steuerung_fehlt(jetzt):
                 await self._zuruecknehmen()
             self._setzen(regel.Zustand.AUS, "Automatik ausgeschaltet.")
             return
@@ -564,6 +571,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         sofort = bestaetigt or self._rueckkehr_nach_dem_start(kandidat)
         entscheidung = self._stabilisieren(kandidat, lage, takt, sofort)
         entscheidung = self._ohne_verworfenes(entscheidung, bestaetigt, jetzt)
+        # Die Heizkurve ist die unterste Stufe: Sie rechnet nach Regel und Ruhe und weicht jedem Eingriff.
+        entscheidung = self._kurve_rechnen(entscheidung, lage)
         angenommen = await self._ausfuehren(entscheidung, lage, jetzt, bestaetigt)
         if not angenommen:
             # Gehalten wird nur, was die Steuerung angenommen hat; Empfohlenes und Verworfenes nicht.
@@ -1244,7 +1253,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         g = self.gedaechtnis
         absenkung = regel.absenkung_laeuft(g, jetzt)
         laeuft = {
-            "absenkung": absenkung and g.absenkung_art != regel.PAUSE,
+            "absenkung": absenkung and g.absenkung_art not in (regel.PAUSE, regel.KURVE),
             "nur_ww": g.saison == regel.NUR_WW,
             "heizpause": absenkung and g.absenkung_art == regel.PAUSE,
         }

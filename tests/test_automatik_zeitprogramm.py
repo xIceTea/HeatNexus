@@ -85,3 +85,22 @@ def test_der_morgen_nach_einem_tag_ohne_block_folgt_dem_letzten_wert_davor(z):
     montag = datetime(2026, 10, 12, 2, 0, tzinfo=TZ)
     assert z.soll_um(programm, montag) == 18
     assert z.soll_um(programm, montag + timedelta(days=2)) == 14
+
+
+@pytest.mark.parametrize(
+    ("jetzt", "erwartet"),
+    [
+        (datetime(2026, 12, 2, 12, 0, tzinfo=TZ), datetime(2026, 12, 2, 23, 30, tzinfo=TZ)),
+        (datetime(2026, 12, 2, 23, 45, tzinfo=TZ), datetime(2026, 12, 3, 2, 0, tzinfo=TZ)),
+        (datetime(2026, 12, 2, 3, 0, tzinfo=TZ), datetime(2026, 12, 2, 5, 0, tzinfo=TZ)),
+    ],
+)
+def test_der_naechste_schaltpunkt_mit_anderem_sollwert(z, jetzt, erwartet):
+    assert z.naechster_wechsel(P1, jetzt) == erwartet
+
+
+def test_ohne_programm_oder_ohne_wechsel_kein_schaltpunkt(z):
+    gleich = [{"weekdays": list(z.TAGE), "switchPoints": [{"time": "06:00", "value": 21}]}]
+    jetzt = datetime(2026, 12, 2, 12, 0, tzinfo=TZ)
+    assert z.naechster_wechsel(None, jetzt) is None
+    assert z.naechster_wechsel(gleich, jetzt) is None

@@ -19,7 +19,7 @@ export const AUTOMATIK_TAKT_MS = 60 * 1000;
 // So viele Protokolleinträge stehen, bis „Alle anzeigen“ den Rest aufklappt.
 const PROTOKOLL_KURZ = 8;
 // Nach diesen Zuständen kehrt die Steuerung von selbst zum Programm zurück, wenn ihre Dauer abläuft.
-const MIT_ABLAUF = new Set(["sonnentag", "heizpause"]);
+const MIT_ABLAUF = new Set(["sonnentag", "heizpause", "heizkurve"]);
 
 export const FELDER = [
   { name: "grenze_versatz", hilfe: "Die Automatik richtet sich nach der Heizgrenze der Steuerung (TA Heizbetrieb) und verschiebt sie um diesen Wert. Negativ schaltet früher auf nur Warmwasser. Die Ausrichtung setzt ihn; hier lässt er sich fein einstellen.", titel: "Abstand zur Heizgrenze", einheit: "K", schritt: 0.5 },
@@ -60,6 +60,7 @@ export const AUTOMATIK_SYMBOLE = {
   heizpause: "mdi:pause-circle-outline",
   nur_ww: "mdi:water-boiler",
   abwesend: "mdi:home-export-outline",
+  heizkurve: "mdi:chart-line-variant",
   pausiert: "mdi:timer-pause-outline",
   fenster: "mdi:window-open-variant",
   sicherheit: "mdi:shield-alert-outline",
@@ -72,6 +73,7 @@ export const ZUSTAENDE = {
   nur_ww: "Nur Warmwasser",
   heizpause: "Heizpause",
   abwesend: "Abwesend",
+  heizkurve: "Adaptive Heizkurve",
   pausiert: "Pausiert",
   fenster: "Fenster offen",
   keine_daten: "Keine Daten",

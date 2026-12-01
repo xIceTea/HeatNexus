@@ -214,3 +214,30 @@ def test_genannte_eigene_werte_bleiben_trotz_gleicher_vorgabe(konfig):
 def test_leere_eigene_werte_setzen_trotz_behalten_zurueck(konfig):
     roh = {"heizkreis": "hk", "raeume": ["sensor.raum"], "wetter": "weather.home", "eigene": {}}
     assert konfig.pruefen(roh, ["stark"])["eigene"] == {}
+
+
+def test_die_heizkurve_ist_ab_werk_aus_und_nimmt_nur_thermostate(konfig):
+    assert konfig.pruefen(roh())["heizkurve"] == {
+        "aktiv": False,
+        "raeume": [],
+        "alle": False,
+        "seit": None,
+    }
+    k = konfig.pruefen(
+        roh(
+            heizkurve={
+                "aktiv": True,
+                "raeume": ["climate.bad", "sensor.flur", "climate.bad", "climate.kueche"],
+                "seit": "2026-12-01T10:00:00+01:00",
+            }
+        )
+    )
+    assert k["heizkurve"]["raeume"] == ["climate.bad", "climate.kueche"]
+    assert k["heizkurve"]["aktiv"] is True
+    assert k["heizkurve"]["seit"] == "2026-12-01T10:00:00+01:00"
+
+
+def test_ohne_thermostat_bleibt_die_heizkurve_aus(konfig):
+    k = konfig.pruefen(roh(heizkurve={"aktiv": True, "raeume": ["sensor.flur"]}))
+    assert k["heizkurve"]["aktiv"] is False
+    assert k["heizkurve"]["seit"] is None
