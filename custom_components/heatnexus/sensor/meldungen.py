@@ -62,14 +62,16 @@ class WindhagerDeviceStatusSensor(MeldungsQuelle, WindhagerEntity, SensorEntity)
         msg = self._raw
         if msg is None:
             return None
-        return msg.strip()[:255]
+        # Leer nur ohne `FE01msg` und ohne aktiven Eintrag im Störspeicher.
+        return (msg.strip() or keine_stoerung(self._sprache))[:255]
 
     @property
     def extra_state_attributes(self):
         msg = self._raw
         if msg is None:
             return None
-        return {"ok": msg.strip().upper().endswith("OK"), "raw": msg}
+        text = msg.strip().upper()
+        return {"ok": not text or text.endswith("OK"), "raw": msg}
 
 
 class WindhagerMessageTextSensor(MeldungsQuelle, WindhagerEntity, SensorEntity):

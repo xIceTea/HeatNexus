@@ -366,11 +366,56 @@ def test_der_zustand_steht_im_attribut_nicht_im_text(sensoren):
 
 
 def test_ohne_daten_ist_die_meldung_nicht_verfuegbar(sensoren):
-    """Kein FE01msg heißt: nichts wissen, nicht „keine Störung"."""
+    """Weder FE01msg noch Störspeicher heißt: nichts wissen, nicht „keine Störung"."""
     entity = _meldung(sensoren, None)
     assert entity.available is False
     assert entity.native_value is None
     assert entity.extra_state_attributes is None
+
+
+def _eintrag(knoten: int = 60, aktiv: bool = True, meldung: str = "PUR 09E346") -> dict:
+    """Ein Eintrag des Störspeichers, wie ihn `eintrag_aufbereiten` liefert."""
+    return {
+        "id": 1,
+        "code": 346,
+        "symbol": "E",
+        "meldung": meldung,
+        "knoten": knoten,
+        "aktiv": aktiv,
+    }
+
+
+def test_ohne_fe01msg_ohne_aktiven_eintrag_steht_keine_stoerung_da(sensoren):
+    entity = _meldung(sensoren, None)
+    entity.coordinator.data["stoerspeicher"] = [_eintrag(aktiv=False), _eintrag(knoten=15)]
+    assert entity.available is True
+    assert entity.native_value == "Keine Störung"
+    assert entity.extra_state_attributes["stoerung_aktiv"] is False
+
+
+@pytest.mark.parametrize("meldung", ["PUR 09E346", ""])
+def test_ohne_fe01msg_zeigt_die_meldung_den_aktiven_eintrag(sensoren, meldung):
+    entity = _meldung(sensoren, None)
+    entity.coordinator.data["stoerspeicher"] = [_eintrag(meldung=meldung)]
+    assert entity.native_value == "Verkleidungstür offen"
+    assert entity.extra_state_attributes["stoerung_aktiv"] is True
+
+
+def test_ohne_fe01msg_folgen_geraetestatus_und_stoerung_dem_stoerspeicher(sensoren):
+    from custom_components.heatnexus.binary_sensor import WindhagerStoerungBinarySensor
+
+    felder = {"node_id": "60", "oid": None}
+    status, koordinator = _entitaet(
+        sensoren.WindhagerDeviceStatusSensor, {}, type="device_status", **felder
+    )
+    stoerung = WindhagerStoerungBinarySensor(koordinator, status._descriptor)
+    koordinator.last_update_success = True
+    koordinator.data["stoerspeicher"] = []
+    assert (status.native_value, status.extra_state_attributes["ok"]) == ("Keine Störung", True)
+    assert stoerung.is_on is False
+    koordinator.data["stoerspeicher"] = [_eintrag()]
+    assert (status.native_value, status.extra_state_attributes["ok"]) == ("PUR 09E346", False)
+    assert stoerung.is_on is True
 
 
 # ---------------------------------------------------------------------------

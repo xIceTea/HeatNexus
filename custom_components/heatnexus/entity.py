@@ -275,9 +275,25 @@ class MeldungsQuelle:
 
     @property
     def _raw(self) -> str | None:
+        """`FExxmsg` des Knotens; fehlt das Feld, die aktiven Einträge des Störspeichers."""
         if not self.coordinator.data:
             return None
-        return self.coordinator.data.get("status", {}).get(self._node_id)
+        roh = self.coordinator.data.get("status", {}).get(self._node_id)
+        return roh if roh is not None else self._aus_stoerspeicher
+
+    @property
+    def _aus_stoerspeicher(self) -> str | None:
+        """Aktive Einträge dieses Knotens im Code-Muster der `FE01msg`; leer ohne Eintrag."""
+        eintraege = self.coordinator.data.get("stoerspeicher")
+        if eintraege is None:
+            return None
+        return "  ".join(
+            e.get("meldung") or f"{e.get('symbol') or 'E'}{e['code']}"
+            for e in eintraege
+            if e.get("aktiv")
+            and str(e.get("knoten")) == self._node_id
+            and (e.get("meldung") or e.get("code") is not None)
+        )
 
     @property
     def _meldungen(self) -> list[dict]:
