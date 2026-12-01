@@ -195,7 +195,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
               <tr><td>BioWIN, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN</td><td>Pellets</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
               <tr><td>LogWIN Klassik und Premium, VarioWIN</td><td>Scheitholz</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
               <tr><td>DuoWIN</td><td>Pellets und Scheitholz</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>AeroWIN</td><td>Strom</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
+              <tr><td>AeroWIN, AeroWIN DELUXE</td><td>Strom</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
               <tr><td>BioWIN Alpha</td><td>Pellets</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
               <tr><td>FireWIN, SilvaWIN, BioWIN XL</td><td>Pellets, Scheitholz</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
 <tr><td>Andere Wärmepumpen</td><td>Strom</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
