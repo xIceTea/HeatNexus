@@ -9,8 +9,9 @@ import logging
 from homeassistant.components.date import DateEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_platform
 
-from .befund.pflege_entitaeten import anmelden_datum
+from .befund.pflege_entitaeten import anmelden_datum, dienst_anmelden
 from .befund.waermepumpe_entitaeten import anmelden_datum as verdampfer_datum
 from .entity import WindhagerEntity, async_setup_entities
 
@@ -36,6 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     """Set up Windhager date entities from a config entry."""
     async_setup_entities(hass, entry, async_add_entities, {"date": WindhagerDate})
     anmelden_datum(hass, entry, async_add_entities)
+    dienst_anmelden(entity_platform.async_get_current_platform())
     verdampfer_datum(hass, entry, async_add_entities)
 
 

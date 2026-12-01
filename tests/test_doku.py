@@ -64,3 +64,17 @@ def test_beide_readmes_fuehren_dieselben_plaketten():
     """Deutsch und Englisch zeigen in der Kopfzeile dieselben Plaketten in derselben Reihenfolge."""
     deutsch, englisch = _plaketten("README.md"), _plaketten("README.en.md")
     assert deutsch and deutsch == englisch
+
+
+def test_vorlagen_in_den_seiten_stehen_in_raw():
+    """Jekyll wertet `{{ … }}` sonst selbst aus, und auf der Seite stünde nur ein leerer Ausdruck."""
+    fehler = []
+    for datei in sorted((WURZEL / "docs" / "_includes").glob("*.md")):
+        text = re.sub(
+            r"\{%\s*raw\s*%\}.*?\{%\s*endraw\s*%\}",
+            "",
+            datei.read_text(encoding="utf-8"),
+            flags=re.S,
+        )
+        fehler += [f"{datei.name}: {zeile.strip()}" for zeile in text.splitlines() if "{{" in zeile]
+    assert not fehler, fehler

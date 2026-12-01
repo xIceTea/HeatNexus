@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from enum import IntFlag
 from typing import Any
 
 from homeassistant.components.button import ButtonEntity
@@ -11,13 +12,34 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.entity_platform import AddEntitiesCallback, EntityPlatform
 from homeassistant.util import dt as dt_util
+import voluptuous as vol
 
+from ..exceptions import mit_text
 from . import pflege
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
-from .pflegelauf import pflegeziele_von
+from .pflegelauf import ziele_mit_entitaet
 from .pflegeziele import Ziel
+
+
+class PflegeMerkmal(IntFlag):
+    """Merkmal des Pflegedatums; `pflege_erledigung_loeschen` gilt nur dort."""
+
+    ERLEDIGUNG = 1
+
+
+@callback
+def dienst_anmelden(plattform: EntityPlatform) -> None:
+    """`pflege_erledigung_loeschen` an der Datumsplattform: ein Tag aus der Liste der Erledigungen."""
+    plattform.async_register_entity_service(
+        "pflege_erledigung_loeschen",
+        {vol.Required("tag"): cv.date},
+        "async_erledigung_loeschen",
+        required_features=[PflegeMerkmal.ERLEDIGUNG],
+    )
 
 
 class _Pflege(ZielEntitaet):
@@ -29,10 +51,12 @@ class _Pflege(ZielEntitaet):
         s = self._sammler
         return s.archiv.pflege_eintrag(self._ziel.prefix, self._ziel.pflege.art) if s else {}
 
-    def _zuletzt_setzen(self, tag: date) -> None:
+    def _zuletzt_setzen(self, tag: date, quelle: str) -> None:
+        self._eintrag_setzen(pflege.zuletzt_gesetzt(self._eintrag(), tag.isoformat(), quelle))
+
+    def _eintrag_setzen(self, eintrag: dict[str, Any]) -> None:
         if (s := self._sammler) is None:
             return
-        eintrag = self._eintrag() | {"zuletzt": tag.isoformat(), "gemeldet": None}
         s.archiv.pflege_setzen(self._ziel.prefix, self._ziel.pflege.art, eintrag)
         s.speichern()
         s.aktualisieren()
@@ -76,6 +100,7 @@ class PflegeZuletzt(_Pflege, DateEntity):
     """Wann die Pflege zuletzt erledigt wurde; von Hand setzbar, ein erkannter Sprung überschreibt."""
 
     _attr_entity_category = EntityCategory.CONFIG
+    _attr_supported_features = PflegeMerkmal.ERLEDIGUNG
 
     def __init__(self, anlage_id: str, ziel: Ziel) -> None:
         super().__init__(anlage_id, ziel)
@@ -88,7 +113,13 @@ class PflegeZuletzt(_Pflege, DateEntity):
         return date.fromisoformat(zuletzt) if zuletzt else None
 
     async def async_set_value(self, value: date) -> None:
-        self._zuletzt_setzen(value)
+        self._zuletzt_setzen(value, "nachgetragen")
+
+    async def async_erledigung_loeschen(self, tag: date) -> None:
+        eintrag = self._eintrag()
+        if not pflege.erledigung_bekannt(eintrag, tag.isoformat()):
+            raise mit_text(ServiceValidationError, "erledigung_unbekannt", tag=tag.isoformat())
+        self._eintrag_setzen(pflege.erledigung_entfernt(eintrag, tag.isoformat()))
 
 
 class PflegeErledigt(_Pflege, ButtonEntity):
@@ -102,7 +133,7 @@ class PflegeErledigt(_Pflege, ButtonEntity):
         self._attr_translation_key = f"pflege_{ziel.pflege.art}_erledigt"
 
     async def async_press(self) -> None:
-        self._zuletzt_setzen(dt_util.now().date())
+        self._zuletzt_setzen(dt_util.now().date(), "taste")
 
 
 def _taste(anlage_id: str, ziel: Ziel) -> list[PflegeErledigt]:
@@ -112,18 +143,20 @@ def _taste(anlage_id: str, ziel: Ziel) -> list[PflegeErledigt]:
 @callback
 def anmelden_sensor(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
     """Je Pflege einen Datumssensor mit dem Termin."""
-    je_ziel_anmelden(hass, entry, add, pflegeziele_von, lambda s, z: [PflegeTermin(s.anlage_id, z)])
+    je_ziel_anmelden(
+        hass, entry, add, ziele_mit_entitaet, lambda s, z: [PflegeTermin(s.anlage_id, z)]
+    )
 
 
 @callback
 def anmelden_datum(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
     """Je Pflege ein Datum der letzten Erledigung."""
     je_ziel_anmelden(
-        hass, entry, add, pflegeziele_von, lambda s, z: [PflegeZuletzt(s.anlage_id, z)]
+        hass, entry, add, ziele_mit_entitaet, lambda s, z: [PflegeZuletzt(s.anlage_id, z)]
     )
 
 
 @callback
 def anmelden_taste(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
     """Eine Taste je Pflege ohne Zähler."""
-    je_ziel_anmelden(hass, entry, add, pflegeziele_von, lambda s, z: _taste(s.anlage_id, z))
+    je_ziel_anmelden(hass, entry, add, ziele_mit_entitaet, lambda s, z: _taste(s.anlage_id, z))

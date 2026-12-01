@@ -13,12 +13,20 @@ wenn dort Vorabversionen zugelassen sind.
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Schaubild zeigt an einer Wärmequelle Temperatur, Vorlauf und Rücklauf nach Wahl.
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
+- Eine Befüllung lässt sich in Säcken statt in Tonnen eintragen.
+- Die Pflegekarten der Auswertung listen die Tage, an denen die Pflege erledigt wurde.
+- Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
+- Die Karte Brennstoff listet die Lieferungen samt Preis und zeigt die Kosten je Jahr.
+- Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen.
+- BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters.
+- BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint in der Auswertung.
 
 ### Geändert
 
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
 - Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.
 - AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt.
+- BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
 
 ### Behoben
 

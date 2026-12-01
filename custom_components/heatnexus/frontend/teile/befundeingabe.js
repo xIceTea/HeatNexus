@@ -1,8 +1,8 @@
 /**
- * Eingaben der Auswertung: Datum der letzten Pflege, Befüllung und Bestand des Lagers.
+ * Eingaben der Auswertung: Pflegedatum und Erledigungen, Befüllung, Bestand und Lieferungen.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Eingaben schreiben
- * nur in HeatNexus (Datums- und Zahlentitäten, Dienst `brennstoff_geliefert`), nie in die Anlage.
+ * nur in HeatNexus (Datums- und Zahlentitäten, Dienste der Auswertung), nie in die Anlage.
  */
 
 import { heuteServer } from "./zeit.js";
@@ -78,25 +78,94 @@ export const BefundEingabeMixin = (Basis) =>
     }
 
     _befundBefuellung(entity, b) {
+      const einheit = (b.angaben || {}).einheit || "";
       const menge = this._befundZahlfeld();
       const rest = this._befundZahlfeld();
-      const einheit = (b.angaben || {}).einheit || "";
+      const preis = this._befundZahlfeld();
+      const notiz = this._befundTextfeld(80);
+      const heute = heuteServer(this._hass);
+      const liefertag = this._befundTagfeld(heute);
+      this._restNurHeute(rest, liefertag, heute);
+      // Säcke lassen sich nur in die Lagereinheit Tonne umrechnen; bei Raummeter fehlt das Gewicht.
+      const saecke = einheit === "t" ? this._saeckeFelder() : null;
       this._befundFenster(
         this._t("Befüllung eintragen"),
-        this._t("Eine Lieferung oder eine eigene Befüllung des Lagers. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. Ohne Rest gilt der gerechnete Vorrat."),
+        this._t("Eine Lieferung oder eine eigene Befüllung des Lagers. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. Ohne Rest gilt der gerechnete Vorrat. Einen Rest gibt es nur zu einer Lieferung von heute."),
         [
-          [this._t("Menge"), menge, einheit],
+          [this._t("Menge"), menge, einheit, "menge"],
+          ...(saecke ? saecke.felder : []),
           [this._t("Rest davor (optional)"), rest, einheit],
+          [this._t("Preis (optional)"), preis, "€"],
+          [this._t("Lieferant oder Hersteller (optional)"), notiz, ""],
+          [this._t("Liefertag"), liefertag, ""],
         ],
         () => {
-          const m = feldZahl(menge);
+          const m = saecke && saecke.modus() === "saecke" ? saecke.menge() : feldZahl(menge);
           const r = feldZahl(rest);
+          const p = feldZahl(preis);
+          const text = String(notiz.value ?? "").trim();
           if (m === null || !Number.isFinite(m) || m <= 0) return null;
           if (r !== null && (!Number.isFinite(r) || r < 0)) return null;
-          return r === null ? { menge: m } : { menge: m, rest: r };
+          if (p !== null && (!Number.isFinite(p) || p < 0)) return null;
+          if (!this._befundTagGueltig(liefertag.value)) return null;
+          const daten = r === null ? { menge: m } : { menge: m, rest: r };
+          if (p !== null) daten.preis = p;
+          if (text) daten.notiz = text.slice(0, 80);
+          // Ohne Angabe gilt heute; nur ein anderer Liefertag geht mit.
+          if (liefertag.value !== heute) daten.tag = liefertag.value;
+          return daten;
         },
-        (daten) => this._hass.callService("heatnexus", "brennstoff_geliefert", daten, { entity_id: entity })
+        (daten) => this._hass.callService("heatnexus", "brennstoff_geliefert", daten, { entity_id: entity }),
+        saecke ? saecke.kopf : null,
+        "menge"
       );
+    }
+
+    /** Der Rest ist der Stand beim Eintragen; an einem älteren Liefertag bleibt das Feld leer und gesperrt. */
+    _restNurHeute(rest, liefertag, heute) {
+      const pruefen = () => {
+        rest.disabled = liefertag.value !== heute;
+        if (rest.disabled) rest.value = "";
+      };
+      liefertag.addEventListener("change", pruefen);
+      liefertag.addEventListener("input", pruefen);
+    }
+
+    /** Anzahl und Gewicht der Säcke mit Umschalter; `menge()` rechnet daraus Tonnen. */
+    _saeckeFelder() {
+      const anzahl = this._saeckeAnzahl();
+      const gewicht = this._saeckeGewicht();
+      const eigenes = this._befundZahlfeld();
+      let modus = "menge";
+      const kopf = (umschalten) => {
+        const eigenesZeigen = () => {
+          const zeile = eigenes.closest(".dialog-zahl-zeile");
+          if (zeile) zeile.hidden = modus !== "saecke" || gewicht.value !== "frei";
+        };
+        gewicht.addEventListener("change", eigenesZeigen);
+        const wechsel = (ziel) => {
+          modus = ziel;
+          umschalten(ziel);
+          eigenesZeigen();
+        };
+        return this._umschalter([
+          [this._t("Menge"), () => wechsel("menge")],
+          [this._t("Säcke"), () => wechsel("saecke")],
+        ]);
+      };
+      const menge = () => {
+        const n = feldZahl(anzahl);
+        const g = gewicht.value === "frei" ? feldZahl(eigenes) : Number(gewicht.value);
+        if (n === null || !Number.isInteger(n) || n <= 0) return null;
+        if (g === null || !Number.isFinite(g) || g <= 0) return null;
+        return Number(((n * g) / 1000).toFixed(4));
+      };
+      const felder = [
+        [this._t("Anzahl Säcke"), anzahl, "", "saecke"],
+        [this._t("Sackgewicht"), gewicht, "", "saecke"],
+        [this._t("Gewicht je Sack"), eigenes, "kg", "saecke_frei"],
+      ];
+      return { felder, kopf, menge, modus: () => modus };
     }
 
     _befundBestand(entity, b) {
@@ -115,6 +184,72 @@ export const BefundEingabeMixin = (Basis) =>
       );
     }
 
+    /** Menge, Preis und Notiz einer Lieferung ändern; `lieferung` ist ihre feste Kennung. */
+    _lieferungBearbeiten(b, l, lieferung) {
+      const entity = (b.eingabe || {}).entity;
+      if (!entity) return;
+      const einheit = (b.angaben || {}).einheit || "";
+      const menge = this._befundZahlfeld();
+      const preis = this._befundZahlfeld();
+      const notiz = this._befundTextfeld(80);
+      const liefertag = this._befundTagfeld(l.tag);
+      // Ein Rest gehört zum Tag, an dem er eingetragen wurde; der Liefertag bleibt dann fest.
+      liefertag.disabled = l.rest !== undefined && l.rest !== null;
+      menge.value = l.menge === undefined || l.menge === null ? "" : String(l.menge);
+      preis.value = l.preis === undefined || l.preis === null ? "" : String(l.preis);
+      notiz.value = l.notiz || "";
+      this._befundFenster(
+        this._t("Lieferung ändern"),
+        this._t("Menge, Preis und Lieferant lassen sich korrigieren. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest oder Bestand eingetragen wurde."),
+        [
+          [this._t("Menge"), menge, einheit],
+          [this._t("Preis (optional)"), preis, "€"],
+          [this._t("Lieferant oder Hersteller (optional)"), notiz, ""],
+          [this._t("Liefertag"), liefertag, ""],
+        ],
+        () => {
+          const m = feldZahl(menge);
+          const p = feldZahl(preis);
+          if (m === null || !Number.isFinite(m) || m <= 0) return null;
+          if (p !== null && (!Number.isFinite(p) || p < 0)) return null;
+          if (!this._befundTagGueltig(liefertag.value)) return null;
+          // Ein geleertes Preisfeld entfernt den Preis; deshalb geht er immer mit.
+          const daten = { lieferung, menge: m, preis: p, notiz: String(notiz.value ?? "").trim().slice(0, 80) };
+          if (liefertag.value !== l.tag) daten.tag = liefertag.value;
+          return daten;
+        },
+        (daten) => this._hass.callService("heatnexus", "brennstoff_lieferung_aendern", daten, { entity_id: entity })
+      );
+    }
+
+    async _erledigungLoeschen(b, tag) {
+      const entity = (b.eingabe || {}).entity;
+      if (!entity) return;
+      const frage = this._t("Diesen Tag aus der Liste der Erledigungen löschen?");
+      if (!(await this._bestaetigen(this._t("Erledigung löschen"), frage, null, { ja: "Löschen" }))) return;
+      try {
+        await this._hass.callService("heatnexus", "pflege_erledigung_loeschen", { tag }, { entity_id: entity });
+        this._befundLaden();
+      } catch (err) {
+        console.warn("HeatNexus: Erledigung nicht gelöscht", err);
+        this._melden(this._t("Die Eingabe konnte nicht gespeichert werden."));
+      }
+    }
+
+    async _lieferungLoeschen(b, lieferung) {
+      const entity = (b.eingabe || {}).entity;
+      if (!entity) return;
+      const frage = this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest oder Bestand eingetragen wurde.");
+      if (!(await this._bestaetigen(this._t("Lieferung löschen"), frage, null, { ja: "Löschen" }))) return;
+      try {
+        await this._hass.callService("heatnexus", "brennstoff_lieferung_loeschen", { lieferung }, { entity_id: entity });
+        this._befundLaden();
+      } catch (err) {
+        console.warn("HeatNexus: Lieferung nicht gelöscht", err);
+        this._melden(this._t("Die Eingabe konnte nicht gespeichert werden."));
+      }
+    }
+
     _befundZahlfeld() {
       const feld = element("input", "dialog-zahl");
       feld.type = "number";
@@ -124,22 +259,94 @@ export const BefundEingabeMixin = (Basis) =>
       return feld;
     }
 
+    /** Ein Datumsfeld bis heute, vorbelegt mit `vorgabe`. */
+    _befundTagfeld(vorgabe) {
+      const feld = element("input", "dialog-zahl befund-datum befund-liefertag");
+      feld.type = "date";
+      feld.max = heuteServer(this._hass);
+      feld.value = vorgabe || feld.max;
+      return feld;
+    }
+
+    _befundTagGueltig(tag) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(tag) && tag <= heuteServer(this._hass);
+    }
+
+    _befundTextfeld(max) {
+      const feld = element("input", "dialog-zahl befund-text");
+      feld.type = "text";
+      feld.maxLength = max;
+      return feld;
+    }
+
+    _saeckeAnzahl() {
+      const feld = element("input", "dialog-zahl befund-saecke-anzahl");
+      feld.type = "number";
+      feld.min = "1";
+      feld.step = "1";
+      feld.inputMode = "numeric";
+      return feld;
+    }
+
+    /** Auswahl des Sackgewichts: zwei übliche Größen und ein eigener Wert. */
+    _saeckeGewicht() {
+      const feld = element("select", "dialog-zahl befund-saecke-gewicht");
+      [
+        ["15", this._t("15 kg")],
+        ["12.5", this._t("12,5 kg")],
+        ["frei", this._t("Eigenes Gewicht")],
+      ].forEach(([wert, text]) => {
+        const option = element("option", null, text);
+        option.value = wert;
+        feld.appendChild(option);
+      });
+      feld.value = "15";
+      return feld;
+    }
+
+    /** Eine Reihe Umschalttasten; die erste gilt, bis eine andere gedrückt wird. */
+    _umschalter(tasten) {
+      const leiste = element("div", "befund-umschalter");
+      const knoepfe = tasten.map(([text, beiKlick], i) => {
+        const taste = element("button", "befund-umschalt", text);
+        taste.type = "button";
+        if (i === 0) taste.classList.add("aktiv");
+        taste.addEventListener("click", () => {
+          knoepfe.forEach((k) => k.classList.remove("aktiv"));
+          taste.classList.add("aktiv");
+          beiKlick();
+        });
+        return taste;
+      });
+      leiste.append(...knoepfe);
+      return leiste;
+    }
+
     /**
      * Ein Fenster mit Feldern; `lesen` gibt die Werte oder `null` bei ungültiger Eingabe,
      * `speichern` schreibt sie. Danach lädt die Auswertung neu.
      */
-    _befundFenster(titel, text, felder, lesen, speichern) {
+    _befundFenster(titel, text, felder, lesen, speichern, kopf = null, standardGruppe = null) {
       const schleier = element("div", "schleier");
       const dialog = element("div", "dialog");
       dialog.append(element("h3", "dialog-titel", titel), element("div", "dialog-text", text));
       // Drei Spalten je Zeile – Beschriftung, Feld, Einheit –, damit die Felder bündig stehen.
       const raster = element("div", "befund-felder");
-      felder.forEach(([beschriftung, feld, einheit]) => {
+      felder.forEach(([beschriftung, feld, einheit, gruppe]) => {
         const zeile = element("label", "dialog-zahl-zeile");
+        if (gruppe) zeile.dataset.gruppe = gruppe;
         zeile.append(element("span", null, beschriftung), feld, element("span", null, einheit));
         raster.appendChild(zeile);
       });
+      // Ein Kopf schaltet zwischen Gruppen; Zeilen ohne Gruppe bleiben immer stehen.
+      const umschalten = (gruppe) => {
+        raster.querySelectorAll(".dialog-zahl-zeile").forEach((zeile) => {
+          zeile.hidden = Boolean(zeile.dataset.gruppe) && zeile.dataset.gruppe !== gruppe;
+        });
+      };
+      if (kopf) dialog.appendChild(kopf(umschalten));
       dialog.appendChild(raster);
+      if (standardGruppe) umschalten(standardGruppe);
       const fehler = element("div", "befund-leise befund-fehler");
       fehler.hidden = true;
       const leiste = element("div", "dialog-leiste");

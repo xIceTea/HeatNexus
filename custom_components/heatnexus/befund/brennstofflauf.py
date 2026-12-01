@@ -90,13 +90,19 @@ def liefern(
     menge: float,
     rest: float | None,
     heute: date,
+    preis: float | None = None,
+    notiz: str | None = None,
+    tag: date | None = None,
 ) -> None:
     """Eine Lieferung eintragen; ohne `rest` gilt der gerechnete Vorrat als Rest."""
     eigen = archiv.lager(prefix)
     lager = vorgabe_ | eigen
     tage_k, zaehler = archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
     roh = brennstoff.tagesverbrauch(lager, tage_k, zaehler, mit_korrektur=False)
-    aktuell = brennstoff.bestand(lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler))
-    neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell)
+    # Ungeklemmt: Die Lieferliste braucht den Überhang, um spätere Änderungen richtig nachzurechnen.
+    aktuell = brennstoff.bestand(
+        lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler), klemmen=False
+    )
+    neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell, preis, notiz, tag)
     # Werte der Anlage bleiben Vorgabe; ins Lager kommt nur, was eingetragen oder gelernt ist.
     archiv.lager_setzen(prefix, {k: v for k, v in neu.items() if k in eigen or k not in vorgabe_})

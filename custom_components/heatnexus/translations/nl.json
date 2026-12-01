@@ -979,6 +979,18 @@
     },
     "nicht_loeschbar": {
       "message": "Item {eintrag} kan pas worden verwijderd als de storing niet meer actief is."
+    },
+    "lieferung_unbekannt": {
+      "message": "Er is geen levering met kenmerk {lieferung}."
+    },
+    "lieferdatum_zukunft": {
+      "message": "De leverdatum {tag} ligt in de toekomst."
+    },
+    "rest_nur_heute": {
+      "message": "Een rest daarvoor geldt alleen voor een levering van vandaag."
+    },
+    "erledigung_unbekannt": {
+      "message": "Op {tag} is geen uitvoering geregistreerd."
     }
   },
   "services": {
@@ -1086,7 +1098,65 @@
         },
         "rest": {
           "name": "Rest daarvoor",
-          "description": "De rest in de opslag vóór de levering. Zonder opgave geldt de berekende voorraad."
+          "description": "De rest in de opslag vóór de levering, alleen bij een levering van vandaag. Zonder opgave geldt de berekende voorraad."
+        },
+        "preis": {
+          "name": "Prijs",
+          "description": "Totaalprijs van de levering in euro; daaruit volgen de kosten per jaar."
+        },
+        "notiz": {
+          "name": "Notitie",
+          "description": "Leverancier of fabrikant als vrije tekst, tot 80 tekens."
+        },
+        "tag": {
+          "name": "Leverdatum",
+          "description": "Dag van de levering voor de lijst en het kostenjaar; zonder opgave vandaag."
+        }
+      }
+    },
+    "brennstoff_lieferung_aendern": {
+      "name": "Levering wijzigen",
+      "description": "Wijzigt hoeveelheid, prijs, notitie of leverdatum van een ingevoerde levering. Een nieuwe hoeveelheid wijzigt ook de voorraad, tenzij daarna een rest of voorraad is ingevoerd.",
+      "fields": {
+        "lieferung": {
+          "name": "Levering",
+          "description": "Kenmerk van de levering, zoals het attribuut `lieferungen` van de sensor „Brandstof volstaat tot” het noemt."
+        },
+        "menge": {
+          "name": "Hoeveelheid",
+          "description": "Nieuwe hoeveelheid in de eenheid van de voorraad."
+        },
+        "preis": {
+          "name": "Prijs",
+          "description": "Nieuwe totaalprijs van de levering in euro; leeg verwijdert de prijs."
+        },
+        "notiz": {
+          "name": "Notitie",
+          "description": "Nieuwe leverancier of fabrikant; leeg verwijdert de notitie."
+        },
+        "tag": {
+          "name": "Leverdatum",
+          "description": "Nieuwe dag van de levering."
+        }
+      }
+    },
+    "brennstoff_lieferung_loeschen": {
+      "name": "Levering verwijderen",
+      "description": "Verwijdert een ingevoerde levering. De voorraad daalt met haar hoeveelheid, tenzij daarna een rest of voorraad is ingevoerd.",
+      "fields": {
+        "lieferung": {
+          "name": "Levering",
+          "description": "Kenmerk van de levering, zoals het attribuut `lieferungen` van de sensor „Brandstof volstaat tot” het noemt."
+        }
+      }
+    },
+    "pflege_erledigung_loeschen": {
+      "name": "Onderhoudsuitvoering verwijderen",
+      "description": "Verwijdert een dag uit de lijst van uitgevoerde onderhoudsbeurten. De datum van het laatste onderhoud volgt daarna de meest recente resterende dag.",
+      "fields": {
+        "tag": {
+          "name": "Dag",
+          "description": "De dag die uit de lijst wordt verwijderd."
         }
       }
     }

@@ -411,6 +411,7 @@ BEFUND = {
         {"art": "asche", "weise": "zaehler", "adresse": "/39/91/0"},
         {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/39/92/0"},
         {"art": "wartung", "weise": "zaehler", "adresse": "/39/93/0", "frist_monate": 3},
+        {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
     ),
     "abgas": {"bezug": "hauptreinigung"},
 }

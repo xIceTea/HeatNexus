@@ -979,6 +979,18 @@
     },
     "nicht_loeschbar": {
       "message": "Entry {eintrag} can only be deleted once the fault is no longer present."
+    },
+    "lieferung_unbekannt": {
+      "message": "There is no delivery with identifier {lieferung}."
+    },
+    "lieferdatum_zukunft": {
+      "message": "The delivery date {tag} is in the future."
+    },
+    "rest_nur_heute": {
+      "message": "A remainder before the delivery applies only to a delivery made today."
+    },
+    "erledigung_unbekannt": {
+      "message": "No completion is recorded on {tag}."
     }
   },
   "services": {
@@ -1086,7 +1098,65 @@
         },
         "rest": {
           "name": "Remaining before",
-          "description": "The remainder in the store before the delivery. Without a value, the calculated stock applies."
+          "description": "The remainder in the store before the delivery, only for a delivery made today. Without a value, the calculated stock applies."
+        },
+        "preis": {
+          "name": "Price",
+          "description": "Total price of the delivery in euros; the yearly costs are derived from it."
+        },
+        "notiz": {
+          "name": "Note",
+          "description": "Supplier or manufacturer as free text, up to 80 characters."
+        },
+        "tag": {
+          "name": "Delivery date",
+          "description": "Day of the delivery for the list and the cost year; today if omitted."
+        }
+      }
+    },
+    "brennstoff_lieferung_aendern": {
+      "name": "Change delivery",
+      "description": "Changes the quantity, price, note or delivery date of a recorded delivery. A new quantity also changes the stock, unless a remainder or stock count was entered afterwards.",
+      "fields": {
+        "lieferung": {
+          "name": "Delivery",
+          "description": "Identifier of the delivery, as listed in the `lieferungen` attribute of the sensor “Fuel lasts until”."
+        },
+        "menge": {
+          "name": "Quantity",
+          "description": "New quantity in the unit of the stock."
+        },
+        "preis": {
+          "name": "Price",
+          "description": "New total price of the delivery in euros; empty removes the price."
+        },
+        "notiz": {
+          "name": "Note",
+          "description": "New supplier or manufacturer; empty removes the note."
+        },
+        "tag": {
+          "name": "Delivery date",
+          "description": "New day of the delivery."
+        }
+      }
+    },
+    "brennstoff_lieferung_loeschen": {
+      "name": "Delete delivery",
+      "description": "Deletes a recorded delivery. The stock drops by its quantity, unless a remainder or stock count was entered afterwards.",
+      "fields": {
+        "lieferung": {
+          "name": "Delivery",
+          "description": "Identifier of the delivery, as listed in the `lieferungen` attribute of the sensor “Fuel lasts until”."
+        }
+      }
+    },
+    "pflege_erledigung_loeschen": {
+      "name": "Delete care completion",
+      "description": "Deletes a day from the list of completions of a care task. The date of the last care then follows the most recent remaining day.",
+      "fields": {
+        "tag": {
+          "name": "Day",
+          "description": "The day that is deleted from the list."
         }
       }
     }

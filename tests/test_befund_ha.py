@@ -369,6 +369,43 @@ async def test_pflege_wird_fortgeschrieben_und_erscheint(hass, anlage):
     assert any(a["art"] == "pflege" for a in sammler.stand()["abschnitte"])
 
 
+def purowin_betriebsart(sammler, wert):
+    """Dem Kessel die Betriebsart `2/59` geben; `9` ist die Kaminkehrerfunktion."""
+    daten = sammler.coordinator.data
+    daten["devices"].append(
+        {
+            "type": "enum_sensor",
+            "id": "SN1-1-1-2-59-0",
+            "device_id": "SN1-1-0",
+            "prefix": KESSEL,
+            "oid": f"{KESSEL}/2/59/0",
+            "fct_type": 25,
+            "device_name": "PuroWIN",
+        }
+    )
+    daten["oids"][f"{KESSEL}/2/59/0"] = wert
+
+
+async def test_kaminkehrer_wird_je_tag_einmal_vermerkt(hass, anlage):
+    """Zwei Abrufe mit der Kaminkehrerfunktion am selben Tag ergeben einen Eintrag."""
+    from datetime import date
+
+    from custom_components.heatnexus.befund import pflegelauf
+
+    sammler = next(iter(anlage[0].sammler.values()))
+    purowin_betriebsart(sammler, "9")
+    pflegelauf.messen(sammler.coordinator, sammler.archiv, date(2026, 11, 20))
+    pflegelauf.messen(sammler.coordinator, sammler.archiv, date(2026, 11, 20))
+    eintrag = sammler.archiv.pflege_eintrag(KESSEL, "kaminkehrer")
+    assert eintrag["erledigt"] == [{"tag": "2026-11-20", "quelle": "sprung"}]
+    # Ohne die Kaminkehrerfunktion kommt kein weiterer Tag dazu.
+    sammler.coordinator.data["oids"][f"{KESSEL}/2/59/0"] = "2"
+    pflegelauf.messen(sammler.coordinator, sammler.archiv, date(2026, 11, 21))
+    assert sammler.archiv.pflege_eintrag(KESSEL, "kaminkehrer")["erledigt"] == [
+        {"tag": "2026-11-20", "quelle": "sprung"}
+    ]
+
+
 async def test_pflege_entitaeten_gelten_nicht_als_verwaist(hass, anlage):
     from custom_components.heatnexus import verwaiste
 
@@ -423,6 +460,66 @@ async def test_logwin_taste_traegt_heute_ein(hass, anlage):
     termin = next(s for s in termine if s.unique_id == "SN1-65-0-befund-pflege-asche")
     termin.hass = hass
     assert termin.native_value is not None
+
+
+async def test_taste_datum_und_loeschdienst_fuehren_die_liste(hass, anlage):
+    """Taste und Datum tragen mit ihrer Herkunft ein; das Datum korrigiert, der Dienst löscht."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    logwin(sammler)
+    tasten, daten = [], []
+    pe.anmelden_taste(hass, eintrag, tasten.extend)
+    pe.anmelden_datum(hass, eintrag, daten.extend)
+    plattform = MockEntityPlatform(hass, domain="date", platform_name="heatnexus")
+    plattform.config_entry = eintrag
+    await plattform.async_add_entities(daten)
+    pe.dienst_anmelden(plattform)
+    asche = next(t for t in tasten if "asche" in t.unique_id)
+    asche.hass = hass
+    datum = next(d for d in daten if d.unique_id == "SN1-65-0-pflege-asche-zuletzt")
+    heute = dt_util.now().date()
+    gestern = heute - timedelta(days=1)
+
+    def liste():
+        return sammler.archiv.pflege_eintrag("/1/65/0", "asche")["erledigt"]
+
+    await datum.async_set_value(heute - timedelta(days=30))
+    await asche.async_press()
+    assert [e["quelle"] for e in liste()] == ["nachgetragen", "taste"]
+    await datum.async_set_value(gestern)
+    assert liste() == [
+        {"tag": str(heute - timedelta(days=30)), "quelle": "nachgetragen"},
+        {"tag": str(gestern), "quelle": "nachgetragen"},
+    ]
+    await hass.services.async_call(
+        "heatnexus",
+        "pflege_erledigung_loeschen",
+        {"tag": str(gestern)},
+        target={"entity_id": datum.entity_id},
+        blocking=True,
+    )
+    assert [e["tag"] for e in liste()] == [str(heute - timedelta(days=30))]
+    assert datum.native_value == heute - timedelta(days=30)
+    # Ein Tag, der nicht in der Liste steht, ändert nichts.
+    from homeassistant.exceptions import ServiceValidationError
+
+    with pytest.raises(ServiceValidationError) as fehler:
+        await hass.services.async_call(
+            "heatnexus",
+            "pflege_erledigung_loeschen",
+            {"tag": str(heute - timedelta(days=3))},
+            target={"entity_id": datum.entity_id},
+            blocking=True,
+        )
+    assert fehler.value.translation_key == "erledigung_unbekannt"
+    assert [e["tag"] for e in liste()] == [str(heute - timedelta(days=30))]
 
 
 async def test_purowin_bekommt_keine_taste(hass, anlage):
@@ -518,6 +615,8 @@ async def test_brennstoff_vorrat_lieferung_und_reichweite(hass, anlage):
     assert reichweite.native_value == heute + timedelta(days=56)
     await vorrat.async_geliefert(menge=20.0, rest=5.0)
     assert vorrat.native_value == 25.0
+    # Die Kennungen stehen am Sensor; ein eingetragener Bestand gehört nicht dazu.
+    assert [e["id"] for e in reichweite.extra_state_attributes["lieferungen"]] == [2]
 
 
 def test_lieferung_speichert_nur_eigene_werte():
@@ -577,6 +676,113 @@ async def test_dienst_traegt_die_lieferung_in_den_vorrat_ein(hass, brennstoffzah
     sammler, vorrat, _ = brennstoffzahlen
     await _liefern(hass, vorrat.entity_id, menge=20.0, rest=5.0)
     assert sammler.archiv.lager(KESSEL)["bestand"] == 25.0
+
+
+async def test_dienst_merkt_preis_und_notiz(hass, brennstoffzahlen):
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, preis=960.0, notiz="Firma A")
+    lieferung = sammler.archiv.lager(KESSEL)["lieferungen"][-1]
+    assert (lieferung["preis"], lieferung["notiz"]) == (960.0, "Firma A")
+
+
+async def test_lieferung_aendern_und_loeschen_per_dienst(hass, brennstoffzahlen):
+    """Bearbeiten ändert nur die genannte Lieferung; Löschen der letzten nimmt ihre Menge zurück."""
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, rest=0.0)
+    await _liefern(hass, vorrat.entity_id, menge=4.0)
+    ziel = {"entity_id": vorrat.entity_id}
+    await hass.services.async_call(
+        "heatnexus",
+        "brennstoff_lieferung_aendern",
+        {"lieferung": 1, "preis": 900.0},
+        target=ziel,
+        blocking=True,
+    )
+    lager = sammler.archiv.lager(KESSEL)
+    assert lager["lieferungen"][0]["preis"] == 900.0
+    bestand = lager["bestand"]
+    await hass.services.async_call(
+        "heatnexus", "brennstoff_lieferung_loeschen", {"lieferung": 2}, target=ziel, blocking=True
+    )
+    lager = sammler.archiv.lager(KESSEL)
+    assert len(lager["lieferungen"]) == 1
+    assert lager["bestand"] == pytest.approx(bestand - 4.0)
+
+
+async def test_lieferung_per_dienst_nur_fuer_echte_lieferungen(hass, brennstoffzahlen):
+    """Eine unbekannte Kennung und ein eingetragener Bestand werden mit Meldung abgewiesen."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, preis=900.0)
+    await vorrat.async_set_native_value(2.0)
+    ziel = {"entity_id": vorrat.entity_id}
+    for kennung in (2, 7):
+        with pytest.raises(ServiceValidationError) as fehler:
+            await hass.services.async_call(
+                "heatnexus",
+                "brennstoff_lieferung_loeschen",
+                {"lieferung": kennung},
+                target=ziel,
+                blocking=True,
+            )
+        assert fehler.value.translation_key == "lieferung_unbekannt"
+    await hass.services.async_call(
+        "heatnexus",
+        "brennstoff_lieferung_aendern",
+        {"lieferung": 1, "preis": None},
+        target=ziel,
+        blocking=True,
+    )
+    assert "preis" not in sammler.archiv.lager(KESSEL)["lieferungen"][0]
+
+
+async def test_lieferdatum_per_dienst_waehlbar_aber_nicht_in_der_zukunft(hass, brennstoffzahlen):
+    from datetime import timedelta
+
+    from homeassistant.exceptions import ServiceValidationError
+    from homeassistant.util import dt as dt_util
+
+    sammler, vorrat, _ = brennstoffzahlen
+    heute = dt_util.now().date()
+    await _liefern(hass, vorrat.entity_id, menge=3.0, tag=str(heute - timedelta(days=3)))
+    assert sammler.archiv.lager(KESSEL)["lieferungen"][-1]["tag"] == str(heute - timedelta(days=3))
+    await hass.services.async_call(
+        "heatnexus",
+        "brennstoff_lieferung_aendern",
+        {"lieferung": 1, "tag": str(heute - timedelta(days=5))},
+        target={"entity_id": vorrat.entity_id},
+        blocking=True,
+    )
+    assert sammler.archiv.lager(KESSEL)["lieferungen"][-1]["tag"] == str(heute - timedelta(days=5))
+    with pytest.raises(ServiceValidationError) as fehler:
+        await _liefern(hass, vorrat.entity_id, menge=1.0, tag=str(heute + timedelta(days=1)))
+    assert fehler.value.translation_key == "lieferdatum_zukunft"
+
+
+async def test_ein_rest_gilt_nur_fuer_eine_lieferung_von_heute(hass, brennstoffzahlen):
+    """Ein Rest ist ein Stand von heute; mit älterem Liefertag verfälschte er Vorrat und Korrektur."""
+    from datetime import timedelta
+
+    from homeassistant.exceptions import ServiceValidationError
+    from homeassistant.util import dt as dt_util
+
+    sammler, vorrat, _ = brennstoffzahlen
+    gestern = str(dt_util.now().date() - timedelta(days=1))
+    with pytest.raises(ServiceValidationError) as fehler:
+        await _liefern(hass, vorrat.entity_id, menge=5.0, rest=1.0, tag=gestern)
+    assert fehler.value.translation_key == "rest_nur_heute"
+    assert sammler.archiv.lager(KESSEL) == {}
+    await _liefern(hass, vorrat.entity_id, menge=5.0, rest=1.0)
+    with pytest.raises(ServiceValidationError) as fehler:
+        await hass.services.async_call(
+            "heatnexus",
+            "brennstoff_lieferung_aendern",
+            {"lieferung": 1, "tag": gestern},
+            target={"entity_id": vorrat.entity_id},
+            blocking=True,
+        )
+    assert fehler.value.translation_key == "rest_nur_heute"
 
 
 async def test_dienst_lehnt_eine_andere_zahl_ab(hass, brennstoffzahlen):

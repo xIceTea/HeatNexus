@@ -95,6 +95,18 @@ export const BEFUND = `
   .befund-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   .befund-vergleich { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; font-size: 14px; margin-top: 12px; }
   .befund-vergleich span:nth-child(odd) { color: var(--hn-gedaempft); }
+  .befund-erledigt { margin-top: 12px; }
+  .befund-erledigt-liste { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 12px; margin-top: 4px; font-size: 14px; }
+  .befund-erledigt-zeile { display: contents; }
+  .befund-erledigt-zeile .befund-sprung { margin-top: 0; padding: 3px 10px; font-size: 12px; }
+  .befund-lieferungen { margin-top: 12px; display: grid; gap: 4px; }
+  .befund-lieferliste { display: grid; gap: 2px; font-size: 14px; }
+  .befund-lieferzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; padding: 4px 0; border-bottom: 1px solid var(--hn-linie); }
+  .befund-liefertasten { display: inline-flex; gap: 6px; }
+  .befund-liefertasten .befund-sprung { margin-top: 0; padding: 3px 10px; font-size: 12px; }
+  .befund-felder .befund-text { min-width: 0; }
+  .befund-aeltere { grid-column: 1 / -1; }
+  .befund-aeltere > summary { cursor: pointer; color: var(--hn-gedaempft); font-size: 13px; padding: 4px 0; }
   .befund-sprung { align-self: flex-start; margin-top: 10px; font: inherit; font-size: 13px; color: var(--hn-akzent); background: none; border: 1px solid var(--hn-linie); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
   .befund-feld .ablesbar { cursor: pointer; }
   .befund-feld .treffer { fill: transparent; }
@@ -111,7 +123,14 @@ export const BEFUND = `
   .befund-offen > .befund-eingabe { margin: -4px 0 4px; }
   .befund-felder { display: grid; grid-template-columns: fit-content(55%) auto minmax(0, 1fr); align-items: center; gap: 12px 10px; margin-top: 18px; }
   .befund-felder .dialog-zahl-zeile { display: contents; }
-  .befund-felder .befund-datum { width: 150px; }
+  .befund-felder .dialog-zahl-zeile[hidden] { display: none; }
+  .befund-felder .befund-datum { width: 150px; grid-column: 2 / 4; }
+  .befund-felder .befund-datum + span { display: none; }
+  .befund-felder .dialog-zahl:disabled { opacity: 0.45; cursor: not-allowed; }
+  .befund-felder select.dialog-zahl { font: inherit; }
+  .befund-umschalter { display: inline-flex; margin-top: 16px; padding: 3px; gap: 3px; background: var(--hn-flaeche); border-radius: 12px; }
+  .befund-umschalt { font: inherit; font-size: 13px; color: var(--hn-gedaempft); background: none; border: 0; border-radius: 9px; padding: 6px 16px; cursor: pointer; }
+  .befund-umschalt.aktiv { color: var(--hn-text); background: var(--hn-karte); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
   .befund-fehler { margin-top: 12px; color: var(--hn-sonne); }
   .befund-fuss { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hn-linie); color: var(--hn-gedaempft); font-size: 13px; }
 `;

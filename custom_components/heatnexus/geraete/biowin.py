@@ -51,6 +51,8 @@ NAMEN: dict[str, str] = {
     # „Gerätetyp" heißt auch 12/38; 39/61 meldet die Leistung in kW.
     "39/61": "Nennleistung",
     "43/103": "Wärmemengenzähler Auswahl",
+    # Die Steuerung fragt „Vorratsbehälter befüllt?“; als Taste gilt die Aussage.
+    "43/45": "Vorratsbehälter befüllt",
 }
 
 NUR_BUS: tuple[str, ...] = ("Brennkammertemperatur", "Gebläsedrehzahl", "Pelletsvorrat")
@@ -155,6 +157,19 @@ ENTITAETEN: list[dict] = [
         "category": "config",
         "icon": "mdi:transfer",
     },
+    # Quittiert die Befüllung des Vorratsbehälters wie das Menü am Gerät. Laut Anleitung
+    # gibt es das Menü nur bei Tages- oder Wochenbehälter (`42/18` = 1 oder 2); bei einer
+    # Saugturbine bleibt die Taste deshalb gesperrt.
+    {
+        "oid": "/43/45/0",
+        "name": "Vorratsbehälter befüllt",
+        "platform": "button",
+        "nachlesen": ("23/100", "43/42"),
+        "press_value": "1",
+        "freigabe": {"42/18": ("1", "2")},
+        "category": "config",
+        "icon": "mdi:silo",
+    },
     *quittung.TASTEN,
 ]
 
@@ -165,6 +180,7 @@ BEFUND = {
         {"art": "reinigung", "weise": "zaehler", "adresse": "/20/61/0"},
         {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/20/62/0"},
         {"art": "wartung", "weise": "zaehler", "adresse": "/20/63/0", "frist_monate": 3},
+        {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
     ),
     "abgas": {"bezug": "hauptreinigung"},
     # Ab Werk führt die BioWIN den Brennstoffverbrauch gesamt in Tonnen.

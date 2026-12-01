@@ -60,6 +60,7 @@ const TITEL = {
   pflege_wartung: "Wartung",
   pflege_asche: "Asche entleeren",
   pflege_jahresreinigung: "Jahresreinigung",
+  pflege_kaminkehrer: "Kaminkehrer",
   abgas: "Abgas über Kessel seit Reinigung",
   abgasverlust: "Mehrverlust Abgas",
   brennstoff: "Brennstoff im Lager",
@@ -77,6 +78,12 @@ const HILFE_WAERMEPUMPE =
 
 const HILFE_PFLEGE =
   "Die Steuerung zählt die Betriebsstunden bis zur nächsten Pflege herunter. Sobald ein Jahr Verlauf vorliegt, beruht das Datum auf den Betriebsstunden des Vorjahrs je Kalendertag. So fällt der Sommer heraus. Sonst beruht es auf der Abnahme der letzten 14 Tage. Ein Sprung des Zählers nach oben gilt als erledigte Pflege. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
+
+const HILFE_KAMINKEHRER =
+  "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.";
+
+// So viele Einträge zeigt eine Liste offen; ältere stehen eingeklappt darunter.
+const KURZLISTE = 5;
 
 const HILFE = {
   waermespeicher:
@@ -100,6 +107,7 @@ const HILFE = {
   pflege_wartung: HILFE_PFLEGE,
   pflege_asche: HILFE_PFLEGE,
   pflege_jahresreinigung: HILFE_PFLEGE,
+  pflege_kaminkehrer: HILFE_KAMINKEHRER,
   abgas: HILFE_ABGAS,
   abgasverlust: HILFE_ABGAS,
   brennstoff: HILFE_BRENNSTOFF,
@@ -123,6 +131,7 @@ const KURZ = {
   pflege_wartung: "Wartung",
   pflege_asche: "Asche",
   pflege_jahresreinigung: "Jahresreinigung",
+  pflege_kaminkehrer: "Kaminkehrer",
   abgas: "Abgas",
   abgasverlust: "Abgasverlust",
   brennstoff: "Brennstoff",
@@ -216,7 +225,9 @@ export const BefundMixin = (Basis) =>
           return;
         }
         abschnitt.befunde.forEach((befund) => {
-          if (befund.wert === null || befund.wert === undefined) {
+          const ohneWert = befund.wert === null || befund.wert === undefined;
+          // Ein Ereignis und eine Karte mit Liste brauchen ihre eigene Karte, auch ohne Wert.
+          if (ohneWert && !(befund.angaben || {}).ereignis && !this._befundMitListe(befund)) {
             offen.push({ abschnitt, b: befund });
             return;
           }
@@ -447,21 +458,41 @@ export const BefundMixin = (Basis) =>
       const marke = { unauffaellig: "unauffällig", hinweis: "Hinweis", sammelt: "sammelt" }[b.status];
       if (marke) kopf.appendChild(knoten("span", `befund-marke ${b.status}`, this._t(marke)));
       karte.appendChild(kopf);
+      // Ein Ereignis ist nur seine Liste von Tagen; Zahl und Verlässlichkeit sagen dort nichts.
+      if ((b.angaben || {}).ereignis) {
+        karte.appendChild(this._befundErledigt(b) || knoten("div", "befund-leise", this._t("Noch kein Kaminkehrer-Einsatz.")));
+        return karte;
+      }
       if (b.art === "heizgrenze") return this._befundPruefung(karte, b);
-      const wert = knoten("div", "befund-wert");
-      const zahlUndEinheit = knoten("span", "befund-zahl");
-      zahlUndEinheit.append(knoten("span", "zahl", this._befundZahl(b.wert)), knoten("span", "einheit", b.einheit));
-      wert.append(this._klickbar(zahlUndEinheit, b.entity), knoten("span", "neben", this._befundBeisatz(b)));
-      karte.appendChild(wert);
+      if (b.wert === null || b.wert === undefined) {
+        // Ohne Ergebnis steht der Grund an Stelle der Zahl; die Listen darunter bleiben bedienbar.
+        karte.appendChild(knoten("div", "befund-leise", this._befundGrund(b)));
+      } else {
+        const wert = knoten("div", "befund-wert");
+        const zahlUndEinheit = knoten("span", "befund-zahl");
+        zahlUndEinheit.append(knoten("span", "zahl", this._befundZahl(b.wert)), knoten("span", "einheit", b.einheit));
+        wert.append(this._klickbar(zahlUndEinheit, b.entity), knoten("span", "neben", this._befundBeisatz(b)));
+        karte.appendChild(wert);
+      }
       const bild = this._befundBild(b);
       if (bild) karte.appendChild(bild);
       const vergleich = this._befundVergleich(b);
       if (vergleich) karte.appendChild(vergleich);
+      const erledigt = this._befundErledigt(b);
+      if (erledigt) karte.appendChild(erledigt);
+      const lieferungen = this._befundLieferungen(b);
+      if (lieferungen) karte.appendChild(lieferungen);
       if (b.art === "raeume" && (b.angaben || {}).zu_warm) karte.appendChild(knoten("div", "befund-leise", this._t("Die Räume liegen meist mehr als 0,5 K über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern.")));
       const eingabe = this._befundEingabe(b);
       if (eingabe) karte.appendChild(eingabe);
       karte.appendChild(knoten("div", "befund-fuss", this._tMit("Verlässlichkeit: {stufe}", { stufe: this._befundStufe(b.stufe) })));
       return karte;
+    }
+
+    /** Ob ein Befund eine Liste trägt, die sich bearbeiten oder lesen lässt. */
+    _befundMitListe(b) {
+      const a = b.angaben || {};
+      return (Array.isArray(a.lieferungen) && a.lieferungen.length > 0) || (Array.isArray(a.erledigt) && a.erledigt.length > 0);
     }
 
     /** Die Heizgrenze als Prüfung: eingestellt gegen gemessen, ohne große Zahl. */
@@ -519,6 +550,11 @@ export const BefundMixin = (Basis) =>
       const a = b.angaben || {};
       if (b.art === "brennstoff") {
         return a.datum ? this._tMit("reicht etwa bis {datum}", { datum: kalenderdatumText(a.datum, this._hass) }) : "";
+      }
+      if (a.ereignis) {
+        const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
+        if (!letzte) return this._t("Noch kein Kaminkehrer-Einsatz.");
+        return this._tMit("zuletzt am {datum}", { datum: kalenderdatumText(letzte.tag, this._hass) });
       }
       if (b.art.startsWith("pflege_")) {
         return a.datum ? this._tMit("fällig etwa am {datum}", { datum: kalenderdatumText(a.datum, this._hass) }) : "";
@@ -581,6 +617,100 @@ export const BefundMixin = (Basis) =>
       const liste = knoten("div", "befund-vergleich");
       zeilen.forEach(([wert, text, format]) => liste.append(knoten("span", null, this._t(text)), knoten("span", null, format(wert))));
       return liste;
+    }
+
+    /** Die Lieferungen im Lager, neueste zuerst, und die Kosten je Kalenderjahr. */
+    _befundLieferungen(b) {
+      const a = b.angaben || {};
+      const lieferungen = a.lieferungen;
+      if (b.art !== "brennstoff" || !Array.isArray(lieferungen) || !lieferungen.length) return null;
+      const einheit = a.einheit || "";
+      const block = knoten("div", "befund-lieferungen");
+      block.appendChild(knoten("div", "befund-leise", this._t("Lieferungen")));
+      const liste = knoten("div", "befund-lieferliste");
+      this._kurzliste(liste, lieferungen.map((l) => this._lieferzeile(b, l, l.id)), "befund-lieferliste");
+      block.appendChild(liste);
+      const kosten = Object.entries(a.kosten || {});
+      if (kosten.length) {
+        const summe = knoten("div", "befund-vergleich");
+        kosten.forEach(([jahr, k]) =>
+          summe.append(
+            knoten("span", null, jahr),
+            knoten("span", null, this._tMit("{preis} € · {je} €/{einheit}", {
+              preis: this._befundZahl(k.preis, 2),
+              je: this._befundZahl(k.je_einheit, 2),
+              einheit,
+            }))
+          )
+        );
+        block.append(knoten("div", "befund-leise", this._t("Kosten")), summe);
+      }
+      return block;
+    }
+
+    /** Eine Zeile der Lieferliste mit Tasten zum Bearbeiten und Löschen. */
+    _lieferzeile(b, l, lieferung) {
+      const einheit = (b.angaben || {}).einheit || "";
+      const zeile = knoten("div", "befund-lieferzeile");
+      const text = [
+        kalenderdatumText(l.tag, this._hass),
+        `${this._befundZahl(l.menge, 3)} ${einheit}`.trim(),
+        l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)} €` : null,
+        l.notiz || null,
+      ].filter(Boolean);
+      zeile.appendChild(knoten("span", "befund-lieferangabe", text.join(" · ")));
+      const tasten = knoten("span", "befund-liefertasten");
+      tasten.append(
+        this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung)),
+        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung))
+      );
+      zeile.appendChild(tasten);
+      return zeile;
+    }
+
+    /** Die bisherigen Erledigungen einer Pflege, neueste zuerst, je mit ihrer Herkunft. */
+    _befundErledigt(b) {
+      const liste = (b.angaben || {}).erledigt;
+      if (!b.art.startsWith("pflege_") || !Array.isArray(liste) || !liste.length) return null;
+      const quelle = {
+        sprung: this._t("erkannt"),
+        taste: this._t("per Taste"),
+        nachgetragen: this._t("nachgetragen"),
+        statistik: this._t("aus dem Verlauf"),
+        uebernommen: this._t("übernommen"),
+      };
+      const block = knoten("div", "befund-erledigt");
+      block.appendChild(knoten("div", "befund-leise", this._t("Erledigt")));
+      const eintraege = knoten("div", "befund-erledigt-liste");
+      const zeilen = [...liste]
+        .sort((x, y) => (x.tag < y.tag ? 1 : -1))
+        .map((e) => {
+          const zeile = knoten("div", "befund-erledigt-zeile");
+          zeile.append(
+            knoten("span", null, kalenderdatumText(e.tag, this._hass)),
+            knoten("span", "befund-leise", quelle[e.quelle] || e.quelle)
+          );
+          // Löschen geht über das Pflegedatum; ein Ereignis wie der Kaminkehrer hat keins.
+          const datum = (b.eingabe || {}).art === "datum";
+          zeile.appendChild(datum ? this._befundTaste(this._t("Löschen"), () => this._erledigungLoeschen(b, e.tag)) : knoten("span"));
+          return zeile;
+        });
+      this._kurzliste(eintraege, zeilen, "befund-erledigt-liste");
+      block.appendChild(eintraege);
+      return block;
+    }
+
+    /** Die neuesten Zeilen offen, die übrigen eingeklappt in derselben Anordnung. */
+    _kurzliste(liste, zeilen, klasse) {
+      zeilen.slice(0, KURZLISTE).forEach((zeile) => liste.appendChild(zeile));
+      const aeltere = zeilen.slice(KURZLISTE);
+      if (!aeltere.length) return;
+      const klappe = knoten("details", "befund-aeltere");
+      klappe.appendChild(knoten("summary", null, this._tMit("{n} ältere", { n: aeltere.length })));
+      const innen = knoten("div", klasse);
+      aeltere.forEach((zeile) => innen.appendChild(zeile));
+      klappe.appendChild(innen);
+      liste.appendChild(klappe);
     }
 
     _befundGruppe(g) {

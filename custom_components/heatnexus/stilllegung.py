@@ -121,7 +121,7 @@ def quelle_abgeschaltet(unique_id: str | None, umfaenge: dict[str, dict]) -> boo
 # keine Lücke der Anlage, sondern eine Entscheidung: Es wird gelöscht, nicht stillgelegt.
 # Ein Eingabefeld auf einer Adresse, die nur Anzeige ist, gehört dazu.
 BEWUSST_ENTFALLEN: frozenset[tuple[str, str]] = frozenset(
-    {("select", "9/75"), ("select", "39/94")}
+    {("select", "9/75"), ("select", "39/94"), ("number", "43/45")}
     | {("number", adresse) for adressen in geraete.NUR_ANZEIGE.values() for adresse in adressen}
 )
 

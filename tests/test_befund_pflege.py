@@ -29,8 +29,9 @@ def zaehler(p, art="hauptreinigung"):
 
 
 def test_tabelle_deckt_biowin_purowin_gas_und_logwin(p):
-    assert [x.adresse for x in p.PFLEGE[9]] == ["/20/61/0", "/20/62/0", "/20/63/0"]
-    assert [x.adresse for x in p.PFLEGE[25]] == ["/39/91/0", "/39/92/0", "/39/93/0"]
+    assert [x.adresse for x in p.PFLEGE[9]] == ["/20/61/0", "/20/62/0", "/20/63/0", "/2/59/0"]
+    assert [x.adresse for x in p.PFLEGE[25]] == ["/39/91/0", "/39/92/0", "/39/93/0", "/2/59/0"]
+    assert p.PFLEGE[9][-1].weise == p.EREIGNIS
     assert p.PFLEGE[6][0].weise == p.SEIT_SERVICE
     assert {x.art for x in p.KALENDERPFLEGE[(10, "2009")]} == {"asche", "jahresreinigung"}
     assert all(x.weise == p.KALENDER for x in p.KALENDERPFLEGE[(10, "2009")])
@@ -202,7 +203,7 @@ def test_kalender_woechentlich_hinweis_erst_am_tag(p):
     assert p.befund(asche, {"zuletzt": "2026-11-13"}, HEUTE).status == "hinweis"
 
 
-def test_letzte_erledigung_aus_statistik(p):
+def test_erledigungen_aus_statistik(p):
     reihe = [
         ("2026-09-01 10", 30.0),
         ("2026-09-01 11", 757.0),
@@ -210,8 +211,63 @@ def test_letzte_erledigung_aus_statistik(p):
         ("2026-10-02 09", 750.0),
         ("2026-10-03 09", 745.0),
     ]
-    assert p.letzte_erledigung(reihe, zaehler(p), None) == "2026-10-02"
-    assert p.letzte_erledigung([("2026-10-02 09", 750.0)], zaehler(p), None) is None
+    assert p.erledigungen(reihe, zaehler(p), None)[-1] == "2026-10-02"
+    assert p.erledigungen([("2026-10-02 09", 750.0)], zaehler(p), None) == []
+
+
+def test_erledigungen_nennt_jeden_sprung(p):
+    """Rückwirkend zählt jeder Sprung der Stundenreihe als eigene Erledigung."""
+    reihe = [
+        ("2026-09-01 10", 30.0),
+        ("2026-09-01 11", 757.0),
+        ("2026-10-02 08", 5.0),
+        ("2026-10-02 09", 750.0),
+        ("2026-10-03 09", 745.0),
+    ]
+    assert p.erledigungen(reihe, zaehler(p), None) == ["2026-09-01", "2026-10-02"]
+
+
+def test_erledigt_ergaenzen_haelt_je_tag_die_verlaesslichere_quelle(p):
+    liste = p.erledigt_ergaenzen([], "2026-10-02", "sprung")
+    assert liste == [{"tag": "2026-10-02", "quelle": "sprung"}]
+    # Taste am selben Tag verdrängt den bloßen Sprung.
+    liste = p.erledigt_ergaenzen(liste, "2026-10-02", "taste")
+    assert liste == [{"tag": "2026-10-02", "quelle": "taste"}]
+    # Ein späterer Sprung verdrängt die Taste nicht; kein Doppeleintrag.
+    liste = p.erledigt_ergaenzen(liste, "2026-10-02", "sprung")
+    assert liste == [{"tag": "2026-10-02", "quelle": "taste"}]
+    # Andere Tage kommen dazu und stehen sortiert.
+    liste = p.erledigt_ergaenzen(liste, "2026-09-01", "sprung")
+    assert [e["tag"] for e in liste] == ["2026-09-01", "2026-10-02"]
+
+
+def test_fortschreiben_traegt_den_sprung_als_erledigung_ein(p):
+    alt = {"rest": 2.0, "hoechst": 757.0}
+    neu = p.fortschreiben(alt, 757.0, HEUTE, None, zaehler(p))
+    assert {"tag": "2026-11-20", "quelle": "sprung"} in neu["erledigt"]
+    assert "erledigt" not in alt
+
+
+def test_der_befund_nennt_die_erledigungen(p):
+    eintrag = {
+        "rest": 400.0,
+        "hoechst": 757.0,
+        "erledigt": [{"tag": "2026-10-02", "quelle": "taste"}],
+    }
+    b = p.befund(zaehler(p), eintrag, HEUTE)
+    assert b.angaben["erledigt"] == [{"tag": "2026-10-02", "quelle": "taste"}]
+
+
+def test_ereignis_zeigt_nur_die_erledigungen(p):
+    """Eine Ereignispflege (Kaminkehrer) hat keinen Termin, nur die Liste der Tage."""
+    kaminkehrer = p.Pflege(art="kaminkehrer", weise=p.EREIGNIS, adresse="/2/59/0")
+    eintrag = {"erledigt": [{"tag": "2026-11-20", "quelle": "sprung"}]}
+    b = p.befund(kaminkehrer, eintrag, HEUTE)
+    assert b.angaben["erledigt"] == [{"tag": "2026-11-20", "quelle": "sprung"}]
+    assert b.angaben.get("datum") is None
+    assert b.status == "unauffaellig"
+    # Ohne eine Erledigung erscheint die Karte dennoch, die Liste ist leer.
+    assert p.befund(kaminkehrer, {}, HEUTE).angaben["erledigt"] == []
 
 
 def test_kennung_des_terminsensors(p):
@@ -273,3 +329,109 @@ def test_sommer_mit_vorjahr_zeigt_datum_statt_ruhe(p):
     eintrag = {"rest": 140.0, "verlauf": verlauf(143.2, 0.2, 16, heute)}
     b = p.befund(zaehler(p), eintrag, heute, jahr)
     assert b.angaben["datum"] > "2027-10-01"
+
+
+@pytest.fixture(scope="module")
+def lauf():
+    load_standalone("befund")
+    return load_standalone("befund.pflegelauf")
+
+
+def _bestandsanlage(lauf):
+    """BioWIN mit Hauptreinigung und Betriebsart, LogWIN mit Kalenderpflege; Stand ohne Liste."""
+    from types import SimpleNamespace
+
+    archiv = load_standalone("befund.archiv").Archiv()
+    beschreibungen = [
+        {"oid": "/1/60/0/20/62/0", "fct_type": 9, "device_id": "bio"},
+        {"oid": "/1/60/0/2/59/0", "fct_type": 9, "device_id": "bio"},
+        {"oid": "/1/65/0/0/11/0", "fct_type": 10, "device_id": "log"},
+    ]
+    coordinator = SimpleNamespace(
+        data={"devices": beschreibungen}, client=SimpleNamespace(geraeteklasse={"65": "2009"})
+    )
+    archiv.pflege_setzen("/1/60/0", "hauptreinigung", {"rest": 700.0, "zuletzt": "2026-08-01"})
+    archiv.pflege_setzen("/1/65/0", "asche", {"zuletzt": "2026-09-01"})
+    return coordinator, archiv
+
+
+def test_eine_bestandsanlage_bekommt_ihre_liste_einmal_nachgerechnet(lauf):
+    """Mit `zuletzt`, aber ohne Liste: Sprünge aus dem Verlauf, der bisherige Tag ohne Herkunft."""
+    coordinator, archiv = _bestandsanlage(lauf)
+    ziele = lauf.offen(coordinator, archiv, lambda geraet, adresse: f"sensor.{geraet}_{adresse}")
+    assert sorted(z.pflege.art for z, _ in ziele) == ["asche", "hauptreinigung", "jahresreinigung"]
+    assert dict((z.pflege.art, e) for z, e in ziele)["asche"] is None
+    zaehler = next(e for z, e in ziele if z.pflege.art == "hauptreinigung")
+    statistik = {
+        zaehler: [
+            {"stunde": "2026-10-02 08", "mean": 5.0},
+            {"stunde": "2026-10-02 09", "mean": 750.0},
+        ]
+    }
+    assert lauf.eintragen(ziele, archiv, statistik, lambda zeile: zeile["stunde"]) == 1
+    haupt = archiv.pflege_eintrag("/1/60/0", "hauptreinigung")
+    assert haupt["zuletzt"] == "2026-10-02"
+    assert haupt["erledigt"] == [
+        {"tag": "2026-08-01", "quelle": "uebernommen"},
+        {"tag": "2026-10-02", "quelle": "statistik"},
+    ]
+    asche = archiv.pflege_eintrag("/1/65/0", "asche")
+    assert asche["erledigt"] == [{"tag": "2026-09-01", "quelle": "uebernommen"}]
+    # Eine Pflege ohne bekannten Tag bleibt ohne Liste; ein zweiter Lauf findet nichts mehr offen.
+    assert "erledigt" not in archiv.pflege_eintrag("/1/65/0", "jahresreinigung")
+    assert [z.pflege.art for z, _ in lauf.offen(coordinator, archiv, lambda *_: None)] == [
+        "jahresreinigung"
+    ]
+
+
+def test_der_kaminkehrer_braucht_keine_statistik(lauf):
+    coordinator, archiv = _bestandsanlage(lauf)
+    ziele = lauf.offen(coordinator, archiv, lambda geraet, adresse: f"sensor.{geraet}")
+    assert "kaminkehrer" not in {z.pflege.art for z, _ in ziele}
+
+
+def test_ein_korrigiertes_datum_ersetzt_den_bisherigen_tag(p):
+    """Das Datum der letzten Pflege nachtragen korrigiert diesen Tag, es kommt kein zweiter dazu."""
+    eintrag = {"zuletzt": "2026-11-02", "erledigt": [{"tag": "2026-11-02", "quelle": "sprung"}]}
+    neu = p.zuletzt_gesetzt(eintrag, "2026-11-01", "nachgetragen")
+    assert neu["erledigt"] == [{"tag": "2026-11-01", "quelle": "nachgetragen"}]
+    assert neu["zuletzt"] == "2026-11-01"
+    # Eine Taste ist eine neue Erledigung und ersetzt nichts.
+    getastet = p.zuletzt_gesetzt(neu, "2026-11-20", "taste")
+    assert [e["tag"] for e in getastet["erledigt"]] == ["2026-11-01", "2026-11-20"]
+
+
+def test_eine_erledigung_laesst_sich_loeschen(p):
+    eintrag = {
+        "zuletzt": "2026-11-20",
+        "erledigt": [
+            {"tag": "2026-10-01", "quelle": "sprung"},
+            {"tag": "2026-11-20", "quelle": "taste"},
+        ],
+    }
+    ohne = p.erledigung_entfernt(eintrag, "2026-11-20")
+    assert ohne["erledigt"] == [{"tag": "2026-10-01", "quelle": "sprung"}]
+    assert ohne["zuletzt"] == "2026-10-01"
+    leer = p.erledigung_entfernt(ohne, "2026-10-01")
+    assert leer["erledigt"] == [] and "zuletzt" not in leer
+
+
+def test_ein_ruecksetzen_ueber_mitternacht_ist_eine_erledigung(p):
+    """Das Stundenmittel der Rücksetzstunde liegt zwischen alt und neu; es bleibt ein Sprung."""
+    reihe = [("2026-10-01 22", 5.0), ("2026-10-01 23", 380.0), ("2026-10-02 00", 757.0)]
+    assert p.erledigungen(reihe, zaehler(p), None) == ["2026-10-01"]
+
+
+def test_seit_service_traegt_den_service_in_die_liste(p):
+    gas = p.PFLEGE[6][0]
+    neu = p.fortschreiben({"rest": 1800.0}, 2.0, HEUTE, None, gas)
+    assert neu["erledigt"] == [{"tag": "2026-11-20", "quelle": "sprung"}]
+
+
+def test_die_pflege_meldet_ihre_adressen_zum_abruf(lauf):
+    """Den Kaminkehrer erkennt der Abruf auch, wenn die Entität der Betriebsart abgeschaltet ist.
+
+    Die Restzähler behalten ihren Takt; schnell gelesen wird nur die Betriebsart.
+    """
+    coordinator, _ = _bestandsanlage(lauf)
+    assert lauf.abruf(coordinator) == {"/1/60/0/2/59/0"}

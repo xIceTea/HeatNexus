@@ -143,6 +143,29 @@ def test_reinigung_bestaetigen_ist_je_arbeit_eine_taste(geraete):
     assert tasten == [e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/39/94/0"]
 
 
+def test_vorratsbehaelter_befuellt_ist_eine_taste(geraete):
+    """`43/45` quittiert die Befüllung: schreibt 1, liest Befüllgrad und Zähler nach."""
+    tasten = [e for e in geraete.biowin.ENTITAETEN if e["oid"] == "/43/45/0"]
+    assert len(tasten) == 1, "genau eine Taste je Vorratsbehälter"
+    taste = tasten[0]
+    assert taste["platform"] == "button"
+    assert taste["press_value"] == "1"
+    assert taste["category"] == "config"
+    assert set(taste["nachlesen"]) == {"23/100", "43/42"}
+    # Bedienbar nur mit Tages- (1) oder Wochenbehälter (2), nicht mit Saugturbine (10–13).
+    assert taste["freigabe"] == {"42/18": ("1", "2")}
+    # Der Vorratsbehälter ist eine BioWIN-Eigenheit; der PuroWIN führt ihn nicht.
+    assert not [e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/43/45/0"]
+
+
+def test_die_freigabe_des_vorratsbehaelters_folgt_dem_zufuehrsystem():
+    freigabe = load_standalone("freigabe")
+    regel, praefix = {"42/18": ("1", "2")}, "/1/60/0"
+    for wert, erwartet in (("1", True), ("2", True), ("11", False), (None, False)):
+        werte = {} if wert is None else {f"{praefix}/42/18/0": wert}
+        assert freigabe.freigegeben(regel, praefix, werte) is erwartet, wert
+
+
 def test_keine_adresse_steht_zweimal(geraete):
     """Zwei Entitäten auf derselben Adresse brauchten einen Namenszusatz."""
     adressen = _adressen(e for e in geraete.biowin.ENTITAETEN if not e.get("key_suffix"))
@@ -194,9 +217,24 @@ def test_ein_zaehler_bleibt_anzeige_auch_wenn_er_schreibbar_ist(geraete, anlagen
     assert {plattform[a] for a in zaehler} == {"sensor"}
 
 
+def _katalog_adressen() -> set[str]:
+    """Adressen, die eine BioWIN-Funktion einer Testanlage im Katalog meldet."""
+    adressen = set()
+    for datei in (Path(__file__).parent / "daten" / "anlagen").glob("*.json"):
+        for funktion in json.loads(datei.read_text(encoding="utf-8"))["funktionen"].values():
+            if funktion.get("fct_type") == int(FCT_BIOWIN):
+                adressen |= {
+                    "/".join(oid.strip("/").split("/")[3:5]) for oid in funktion["datapoints"]
+                }
+    return adressen
+
+
 def test_jede_adresse_meldet_eine_anlage_ausser_der_pumpe(geraete, anlagen):
-    """`0/22` stammt nur aus der Übersicht von `default/9`; keine Anlage meldet sie."""
-    gemeldet = set().union(*(set(klasse) for klasse in anlagen.values()))
+    """`0/22` stammt nur aus der Übersicht von `default/9`; keine Anlage meldet sie.
+
+    `43/45` meldet nur ein Kessel mit Tages- oder Wochenbehälter, im Katalog die BioWIN Hybrid.
+    """
+    gemeldet = set().union(*(set(klasse) for klasse in anlagen.values())) | _katalog_adressen()
     fehlend = sorted(set(_adressen(geraete.biowin.ENTITAETEN)) - gemeldet)
     assert fehlend == ["0/22"]
 
@@ -218,3 +256,8 @@ def test_kesselpumpe_und_mischer_stehen_auf_der_infoebene(db, adresse):
 def test_der_kesselmischer_heisst_nicht_wie_der_des_heizkreises(geraete):
     """Die Erklärung zum Mischer gilt dem Heizkreis; am Kessel regelt er etwas anderes."""
     assert geraete.NAMEN[int(FCT_BIOWIN)]["58/115"] == "Mischer Wärmeerzeuger"
+
+
+def test_die_vorratsbehaelter_taste_hat_einen_gepflegten_namen(geraete):
+    """Ohne ihn hieße die Taste auf Englisch und Niederländisch wie die Frage am Bediengerät."""
+    assert geraete.NAMEN[int(FCT_BIOWIN)]["43/45"] == "Vorratsbehälter befüllt"

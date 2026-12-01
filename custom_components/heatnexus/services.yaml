@@ -202,7 +202,7 @@ brennstoff_geliefert:
   name: Brennstoff nachgefüllt
   description: >-
     Trägt eine Lieferung oder eigene Befüllung in den Vorrat des Kessels ein.
-    Mit dem Rest davor lernt die Rechnung den tatsächlichen Verbrauch.
+    Mit dem Rest davor ergibt sich der tatsächliche Verbrauch.
   # `supported_features` nimmt hier nur Merkmale aus Home Assistant selbst an.
   # Den Vorrat wählt `required_features` (VorratMerkmal) beim Aufruf aus.
   target:
@@ -222,7 +222,9 @@ brennstoff_geliefert:
           mode: box
     rest:
       name: Rest davor
-      description: Was davor noch im Lager lag; leer gilt der gerechnete Vorrat.
+      description: >-
+        Der Rest im Lager vor der Lieferung, nur bei einer Lieferung von heute.
+        Ohne Angabe gilt der gerechnete Vorrat.
       required: false
       selector:
         number:
@@ -230,3 +232,121 @@ brennstoff_geliefert:
           max: 100000
           step: 0.01
           mode: box
+    preis:
+      name: Preis
+      description: Gesamtpreis der Lieferung in Euro; daraus entstehen die Kosten je Jahr.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 0.01
+          mode: box
+    notiz:
+      name: Notiz
+      description: Lieferant oder Hersteller als freier Text, bis zu 80 Zeichen.
+      required: false
+      selector:
+        text:
+    tag:
+      name: Liefertag
+      description: Tag der Lieferung für Liste und Kostenjahr; ohne Angabe heute.
+      required: false
+      selector:
+        date:
+
+brennstoff_lieferung_aendern:
+  name: Lieferung ändern
+  description: >-
+    Ändert Menge, Preis, Notiz oder Liefertag einer eingetragenen Lieferung. Eine neue
+    Menge ändert auch den Vorrat, sofern danach kein Rest oder Bestand
+    eingetragen wurde.
+  target:
+    entity:
+      integration: heatnexus
+      domain: number
+  fields:
+    lieferung:
+      name: Lieferung
+      description: >-
+        Kennung der Lieferung, wie sie das Attribut `lieferungen` des Sensors
+        „Brennstoff reicht bis“ nennt.
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 100000
+          step: 1
+          mode: box
+    menge:
+      name: Menge
+      description: Neue Menge in der Einheit des Vorrats.
+      required: false
+      selector:
+        number:
+          min: 0.01
+          max: 100000
+          step: 0.01
+          mode: box
+    preis:
+      name: Preis
+      description: Neuer Gesamtpreis der Lieferung in Euro; leer entfernt den Preis.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 0.01
+          mode: box
+    notiz:
+      name: Notiz
+      description: Neuer Lieferant oder Hersteller; leer entfernt die Notiz.
+      required: false
+      selector:
+        text:
+    tag:
+      name: Liefertag
+      description: Neuer Tag der Lieferung.
+      required: false
+      selector:
+        date:
+
+brennstoff_lieferung_loeschen:
+  name: Lieferung löschen
+  description: >-
+    Löscht eine eingetragene Lieferung. Der Vorrat sinkt um ihre Menge, sofern
+    danach kein Rest oder Bestand eingetragen wurde.
+  target:
+    entity:
+      integration: heatnexus
+      domain: number
+  fields:
+    lieferung:
+      name: Lieferung
+      description: >-
+        Kennung der Lieferung, wie sie das Attribut `lieferungen` des Sensors
+        „Brennstoff reicht bis“ nennt.
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 100000
+          step: 1
+          mode: box
+
+pflege_erledigung_loeschen:
+  name: Pflege-Erledigung löschen
+  description: >-
+    Löscht einen Tag aus der Liste der Erledigungen einer Pflege. Das Datum der
+    letzten Pflege folgt danach dem jüngsten verbleibenden Tag.
+  target:
+    entity:
+      integration: heatnexus
+      domain: date
+  fields:
+    tag:
+      name: Tag
+      description: Der Tag, der aus der Liste gelöscht wird.
+      required: true
+      selector:
+        date:

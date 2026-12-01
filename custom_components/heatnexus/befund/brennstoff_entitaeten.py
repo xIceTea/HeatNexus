@@ -11,10 +11,13 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_platform import AddEntitiesCallback, EntityPlatform
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from ..exceptions import mit_text
 from . import brennstoff
 from .abgasziele import AbgasZiel
 from .brennstofflauf import einstellung, liefern, vorgabe, ziele_von
@@ -36,10 +39,44 @@ def dienst_anmelden(plattform: EntityPlatform) -> None:
         {
             vol.Required("menge"): vol.All(vol.Coerce(float), vol.Range(min=0)),
             vol.Optional("rest"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+            vol.Optional("preis"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+            vol.Optional("notiz"): vol.All(str, vol.Length(max=80)),
+            vol.Optional("tag"): cv.date,
         },
         "async_geliefert",
         required_features=[VorratMerkmal.LIEFERUNG],
     )
+    plattform.async_register_entity_service(
+        "brennstoff_lieferung_aendern",
+        {
+            vol.Required("lieferung"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+            # Eine Menge von null wäre ein eingetragener Bestand, keine Lieferung mehr.
+            vol.Optional("menge"): vol.All(vol.Coerce(float), vol.Range(min=0, min_included=False)),
+            vol.Optional("preis"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0))),
+            vol.Optional("notiz"): vol.All(str, vol.Length(max=80)),
+            vol.Optional("tag"): cv.date,
+        },
+        "async_lieferung_aendern",
+        required_features=[VorratMerkmal.LIEFERUNG],
+    )
+    plattform.async_register_entity_service(
+        "brennstoff_lieferung_loeschen",
+        {vol.Required("lieferung"): vol.All(vol.Coerce(int), vol.Range(min=1))},
+        "async_lieferung_loeschen",
+        required_features=[VorratMerkmal.LIEFERUNG],
+    )
+
+
+def _nicht_in_der_zukunft(tag: date | None, heute: date) -> None:
+    """Ein Liefertag nach heute ist ein Tippfehler; er landete sonst im falschen Kostenjahr."""
+    if tag is not None and tag > heute:
+        raise mit_text(ServiceValidationError, "lieferdatum_zukunft", tag=tag.isoformat())
+
+
+def _rest_nur_heute(rest: float | None, tag: date | None, heute: date) -> None:
+    """Der Rest ist der Stand beim Eintragen; an einem älteren Liefertag verfälschte er Vorrat und Korrektur."""
+    if rest is not None and tag is not None and tag != heute:
+        raise mit_text(ServiceValidationError, "rest_nur_heute")
 
 
 class _Lager(ZielEntitaet):
@@ -71,6 +108,8 @@ class BrennstoffReichweite(_Lager, SensorEntity):
     """Bis wann der Vorrat reicht; Vorrat, Verbrauch und Korrektur als Attribute."""
 
     _attr_device_class = SensorDeviceClass.DATE
+    # Die Lieferliste nennt die Kennungen für die Dienste; in den Verlauf gehört sie nicht.
+    _unrecorded_attributes = frozenset({"lieferungen"})
 
     def __init__(self, anlage_id: str, ziel: AbgasZiel) -> None:
         super().__init__(anlage_id, ziel)
@@ -90,6 +129,10 @@ class BrennstoffReichweite(_Lager, SensorEntity):
             "status": b.get("status"),
             "verlaesslichkeit": b.get("stufe"),
             **{k: a.get(k) for k in ("bestand", "einheit", "je_tag", "korrektur")},
+            "lieferungen": [
+                {k: eintrag[k] for k in ("id", "tag", "menge", "preis", "notiz") if k in eintrag}
+                for eintrag in a.get("lieferungen") or []
+            ],
         }
 
 
@@ -119,12 +162,47 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         # Ein gezählter Stand ist eine Befüllung ohne Menge: Der Rest korrigiert die Rechnung.
         await self.async_geliefert(menge=0.0, rest=float(value))
 
-    async def async_geliefert(self, menge: float, rest: float | None = None) -> None:
+    async def async_geliefert(
+        self,
+        menge: float,
+        rest: float | None = None,
+        preis: float | None = None,
+        notiz: str | None = None,
+        tag: date | None = None,
+    ) -> None:
         if (s := self._sammler) is None:
             return
-        liefern(s.archiv, self._ziel.prefix, self._vorgabe(), menge, rest, dt_util.now().date())
+        heute = dt_util.now().date()
+        _nicht_in_der_zukunft(tag, heute)
+        _rest_nur_heute(rest, tag, heute)
+        liefern(s.archiv, self._ziel.prefix, self._vorgabe(), menge, rest, heute, preis, notiz, tag)
         s.speichern()
         s.aktualisieren()
+
+    async def async_lieferung_aendern(self, lieferung: int, **felder: Any) -> None:
+        # Nur genannte Felder ändern sich; ein genannter leerer Preis entfernt ihn.
+        if (tag := felder.get("tag")) is not None:
+            _nicht_in_der_zukunft(tag, dt_util.now().date())
+            felder["tag"] = tag.isoformat()
+        self._lieferung_setzen(lieferung, felder)
+
+    async def async_lieferung_loeschen(self, lieferung: int) -> None:
+        self._lieferung_setzen(lieferung, None)
+
+    def _lieferung_setzen(self, lieferung: int, neu: dict[str, Any] | None) -> None:
+        if (s := self._sammler) is None:
+            return
+        lager = s.archiv.lager(self._ziel.prefix)
+        if (nr := brennstoff.platz_der_lieferung(lager, lieferung)) is None:
+            raise mit_text(ServiceValidationError, "lieferung_unbekannt", lieferung=lieferung)
+        eintrag = lager["lieferungen"][nr]
+        if (
+            neu
+            and neu.get("tag") not in (None, eintrag.get("tag"))
+            and eintrag.get("rest") is not None
+        ):
+            raise mit_text(ServiceValidationError, "rest_nur_heute")
+        self._speichern(brennstoff.lieferung_bearbeiten(lager, nr, neu))
 
 
 class BrennstoffEinstellung(_Lager, NumberEntity):

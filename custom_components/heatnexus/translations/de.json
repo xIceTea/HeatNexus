@@ -979,6 +979,18 @@
     },
     "nicht_loeschbar": {
       "message": "Der Eintrag {eintrag} lässt sich erst löschen, wenn die Störung nicht mehr anliegt."
+    },
+    "lieferung_unbekannt": {
+      "message": "Eine Lieferung mit der Kennung {lieferung} gibt es nicht."
+    },
+    "lieferdatum_zukunft": {
+      "message": "Der Liefertag {tag} liegt in der Zukunft."
+    },
+    "rest_nur_heute": {
+      "message": "Ein Rest davor gilt nur für eine Lieferung von heute."
+    },
+    "erledigung_unbekannt": {
+      "message": "Am {tag} ist keine Erledigung eingetragen."
     }
   },
   "services": {
@@ -1086,7 +1098,65 @@
         },
         "rest": {
           "name": "Rest davor",
-          "description": "Der Rest im Lager vor der Lieferung. Ohne Angabe gilt der gerechnete Vorrat."
+          "description": "Der Rest im Lager vor der Lieferung, nur bei einer Lieferung von heute. Ohne Angabe gilt der gerechnete Vorrat."
+        },
+        "preis": {
+          "name": "Preis",
+          "description": "Gesamtpreis der Lieferung in Euro; daraus entstehen die Kosten je Jahr."
+        },
+        "notiz": {
+          "name": "Notiz",
+          "description": "Lieferant oder Hersteller als freier Text, bis zu 80 Zeichen."
+        },
+        "tag": {
+          "name": "Liefertag",
+          "description": "Tag der Lieferung für Liste und Kostenjahr; ohne Angabe heute."
+        }
+      }
+    },
+    "brennstoff_lieferung_aendern": {
+      "name": "Lieferung ändern",
+      "description": "Ändert Menge, Preis, Notiz oder Liefertag einer eingetragenen Lieferung. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest oder Bestand eingetragen wurde.",
+      "fields": {
+        "lieferung": {
+          "name": "Lieferung",
+          "description": "Kennung der Lieferung, wie sie das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“ nennt."
+        },
+        "menge": {
+          "name": "Menge",
+          "description": "Neue Menge in der Einheit des Vorrats."
+        },
+        "preis": {
+          "name": "Preis",
+          "description": "Neuer Gesamtpreis der Lieferung in Euro; leer entfernt den Preis."
+        },
+        "notiz": {
+          "name": "Notiz",
+          "description": "Neuer Lieferant oder Hersteller; leer entfernt die Notiz."
+        },
+        "tag": {
+          "name": "Liefertag",
+          "description": "Neuer Tag der Lieferung."
+        }
+      }
+    },
+    "brennstoff_lieferung_loeschen": {
+      "name": "Lieferung löschen",
+      "description": "Löscht eine eingetragene Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest oder Bestand eingetragen wurde.",
+      "fields": {
+        "lieferung": {
+          "name": "Lieferung",
+          "description": "Kennung der Lieferung, wie sie das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“ nennt."
+        }
+      }
+    },
+    "pflege_erledigung_loeschen": {
+      "name": "Pflege-Erledigung löschen",
+      "description": "Löscht einen Tag aus der Liste der Erledigungen einer Pflege. Das Datum der letzten Pflege folgt danach dem jüngsten verbleibenden Tag.",
+      "fields": {
+        "tag": {
+          "name": "Tag",
+          "description": "Der Tag, der aus der Liste gelöscht wird."
         }
       }
     }

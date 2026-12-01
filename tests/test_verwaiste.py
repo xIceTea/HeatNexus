@@ -452,6 +452,8 @@ def _registereintrag(domaene, adresse):
         ("select", "9/75", True),
         ("number", "43/42", True),
         ("number", "43/78", True),
+        ("number", "43/45", True),
+        ("button", "43/45", False),
         ("button", "9/75", False),
         ("switch", "9/75", False),
         ("sensor", "43/42", False),

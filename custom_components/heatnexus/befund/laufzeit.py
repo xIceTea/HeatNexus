@@ -36,7 +36,7 @@ TAKT = timedelta(minutes=5)
 SPEICHERN_S = 60
 NACHRECHNEN_TAGE = 400
 # Je Teil die Fassung seiner Nachrechnung; eine höhere rechnet nur diesen Teil neu.
-NACHRECHNEN = {"stunden": 5, "pflege": 5, "abgas": 5}
+NACHRECHNEN = {"stunden": 5, "pflege": 6, "abgas": 5}
 # Statistikarten der Stundenreihen von Heizkreis und Kessel.
 STUNDEN_ARTEN = frozenset({"mean", "state"})
 HEIZKREIS = {"at": "/0/0/0", "vl": "/1/2/0", "vi": "/0/2/0", "soll": "/1/1/0"}
@@ -268,10 +268,14 @@ class Sammler:
         return getattr(self.coordinator, "client", None)
 
     def _abruf_anmelden(self) -> None:
-        """Was Abgaswächter und Wärmepumpe brauchen, wird gelesen, auch ohne aktivierte Entität."""
+        """Was Abgaswächter, Wärmepumpe und Pflege brauchen, wird gelesen, auch ohne aktive Entität."""
         if (anmelden := getattr(self._client(), "register_poll_oid", None)) is None:
             return
-        noetig = abgaslauf.abruf(self.coordinator) | waermepumpelauf.abruf(self.coordinator)
+        noetig = (
+            abgaslauf.abruf(self.coordinator)
+            | waermepumpelauf.abruf(self.coordinator)
+            | pflegelauf.abruf(self.coordinator)
+        )
         for oid in sorted(noetig - self._abruf):
             anmelden(oid, POLL_BEFUND)
             self._abruf.add(oid)
@@ -439,7 +443,7 @@ class Sammler:
         )
         abgas = abgaslauf.reihen_von(self.coordinator, entitaet_von) if "abgas" in teile else {}
         ids = {e for felder in (*reihen.values(), *abgas.values()) for e in felder.values()}
-        ids |= {e for _, e in pflege}
+        ids |= {e for _, e in pflege if e}
         arten = STUNDEN_ARTEN | (abgaslauf.ARTEN if abgas else frozenset())
         statistik = await self._statistik(ids, set(arten)) if ids else {}
         neu = self._stunden_eintragen(reihen, statistik)

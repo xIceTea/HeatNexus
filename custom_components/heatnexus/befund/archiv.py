@@ -150,9 +150,28 @@ class Archiv:
         ):
             setattr(archiv, name, _verschachtelt(roh.get(name)))
         archiv.nachgerechnet = _nachrechenstand(roh.get("nachgerechnet"))
+        archiv._lieferungen_kennzeichnen()
         if (roh.get("fassung") or 0) < FASSUNG:
             archiv._tage_heizkreis_neu()
         return archiv
+
+    def _lieferungen_kennzeichnen(self) -> None:
+        """Lieferungen aus älteren Ständen bekommen ihre feste Kennung."""
+        for teil in self.brennstoff.values():
+            lager = teil.get("lager")
+            if not isinstance(lager, dict) or not isinstance(lager.get("lieferungen"), list):
+                continue
+            bekannt = [
+                e["id"]
+                for e in lager["lieferungen"]
+                if isinstance(e, dict) and isinstance(e.get("id"), int)
+            ]
+            zaehler = max([int(lager.get("lieferung_zaehler") or 0), *bekannt])
+            for eintrag in lager["lieferungen"]:
+                if isinstance(eintrag, dict) and "id" not in eintrag:
+                    zaehler += 1
+                    eintrag["id"] = zaehler
+            lager["lieferung_zaehler"] = zaehler
 
     def _tage_heizkreis_neu(self) -> None:
         """Gebildete Heizkreistage aus den gespeicherten Stunden neu zählen, wo diese noch vorliegen."""
