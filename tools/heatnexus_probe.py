@@ -1903,12 +1903,43 @@ def kennungen_ersatz(structure: list, menus: dict | None) -> dict[str, str]:
 KENNUNG_WORT_BIS = 10
 
 
+def _objekt_werte(knoten: object):
+    """Alle Paare (OID, Wert) aus beliebig verschachteltem JSON."""
+    if isinstance(knoten, dict):
+        if isinstance(knoten.get("OID"), str) and isinstance(knoten.get("value"), str):
+            yield knoten["OID"], knoten["value"]
+        for kind in knoten.values():
+            yield from _objekt_werte(kind)
+    elif isinstance(knoten, list):
+        for kind in knoten:
+            yield from _objekt_werte(kind)
+
+
+def objekt_kennungen(dateien: list[Path]) -> dict[str, str]:
+    """MAC und Seriennummer aus allen JSON-Dateien; die Objektabfrage liefert sie auch bei leerem Menüwert."""
+    ersatz: dict[str, str] = {}
+    for datei in dateien:
+        if datei.suffix != ".json":
+            continue
+        try:
+            inhalt = json.loads(datei.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for oid, wert in _objekt_werte(inhalt):
+            platzhalter = KENNUNGEN.get("/".join(oid.strip("/").split("/")[3:5]))
+            text = wert.strip()
+            if platzhalter and len(text) >= KENNUNG_MIN_LAENGE:
+                ersatz[text] = platzhalter
+                ersatz[text.replace(":", "").replace("-", "")] = platzhalter
+    return ersatz
+
+
 def _ersatzpaare(
     dateien: list[Path], structure: list, menus: dict | None
 ) -> list[tuple[bytes, bytes]]:
     """Kennung und Platzhalter als Bytes, die längsten zuerst."""
     ersatz = kennungen_ersatz(structure, menus)
-    auskunft = auskunft_kennungen(dateien)
+    auskunft = {**objekt_kennungen(dateien), **auskunft_kennungen(dateien)}
     ersatz.update({form: p for k, p in auskunft.items() for form in (k, k.upper(), k.lower())})
     # Auf Bytes, weil Namensdateien der Steuerung nicht in UTF-8 vorliegen müssen.
     return [(k.encode(), ersatz[k].encode()) for k in sorted(ersatz, key=len, reverse=True)]
