@@ -10,6 +10,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+- Heizen, Warmwasser und Zirkulation lassen sich im Fenster „Darstellung“ auf eigene Karten trennen.
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy nur die erste ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
@@ -40,7 +41,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Versorgt ein Kessel eine zweite Anlage, zählt für die Gradtage das kältere Tagesmittel außen.
 - Ein Kennwert ohne Ergebnis nennt den Grund, etwa einen zu warmen Außenfühler.
 - Am Handy zeigt ein Schatten am Rand der Reiterleiste, dass sie rollt.
-- Im Reiter Zeitprogramme stehen Karten mit laufendem Programm vorn und sind als aktiv markiert.
+- Im Reiter Zeitprogramme stehen laufende Programme vorn; Kopf und Symbol tragen die Akzentfarbe.
 - Die Einrichtung fragt nach dem Passwort des gewählten Zugangs.
 - Die Tasten im Lager heißen „Lieferung eintragen“ und „Vorrat zählen“.
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.

@@ -169,6 +169,12 @@ export const ZP_SCHALTZEITEN = [
   { schluessel: "spur", titel: "Im Balken", hinweis: "Werte im Balken; Antippen zeigt Zeit und Wert" },
 ];
 
+// Ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen. Muss zu `ZP_KARTEN` in `anordnung.py` passen.
+export const ZP_KARTEN = [
+  { schluessel: "zusammen", titel: "Zusammen", hinweis: "Eine Karte je Anlagenteil" },
+  { schluessel: "getrennt", titel: "Getrennt", hinweis: "Eine Karte je Heizen, Warmwasser und Zirkulation" },
+];
+
 // Wie viele Temperaturen ein Puffer im Bild zeigt. Die dritte erscheint nur, wo er einen mittleren Fühler meldet.
 export const PUFFERWERTE = [
   { schluessel: "zwei", titel: "Oben und unten", hinweis: "Zwei Temperaturen, dazwischen der Ladezustand" },
@@ -313,6 +319,7 @@ export const DARSTELLUNG = {
   verbindung: VERBINDUNGSANZEIGEN,
   verbindung_ms: VERBINDUNG_MS,
   zeitprogramme: ZP_SCHALTZEITEN,
+  zp_karten: ZP_KARTEN,
 };
 
 // Wo der Standard nicht der erste Eintrag der Liste ist.

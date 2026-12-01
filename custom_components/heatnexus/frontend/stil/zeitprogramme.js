@@ -68,13 +68,21 @@ export const ZEITPROGRAMME = `
     --zp-tarif3: oklch(0.632 0.13 320);
     --zp-tarif4: oklch(0.608 0.09 205);
     --zp-tarif5: oklch(0.616 0.015 260);
-    --zp-gilt: #f0882a;
+    --zp-gilt: var(--hn-akzent);
   }
-  .zp-kartensymbol { --mdc-icon-size: 20px; opacity: 0.8; }
-  /* Karte mit laufendem Programm: Rahmen in der Farbe von „gilt“, als Schatten, damit sie nicht springt. */
-  .zp-karte.aktiv { border-color: var(--zp-gilt); box-shadow: 0 0 0 1px var(--zp-gilt); }
-  .zp-laeuft { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--hn-text); }
-  .zp-laeuft[hidden] { display: none; }
+  /* Symbol im Kreis wie eine Kachel von Home Assistant: grau in Ruhe, im Akzent, solange ein Programm läuft. */
+  .zp-kartensymbol {
+    --mdc-icon-size: 20px; flex: none; width: 34px; height: 34px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--hn-flaeche); color: var(--hn-gedaempft);
+  }
+  .zp-karte.aktiv .zp-kartensymbol { background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent); }
+  .zp-karte.aktiv {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--hn-akzent) 20%, var(--hn-karte)) 0, var(--hn-karte) 128px);
+  }
+  .zp-status { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: 13px; color: var(--hn-text); }
+  .kartenkopf:has(.zp-kartensymbol) + .zp-status { margin-left: 42px; }
+  .zp-status b { font-weight: 600; color: var(--hn-text); }
   .zp-gruppe + .zp-gruppe { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hn-linie); }
   .zp-programm { display: flex; flex-direction: column; gap: 10px; }
   .zp-lage { font-size: 13px; color: var(--hn-gedaempft); text-wrap: pretty; }
@@ -91,13 +99,15 @@ export const ZEITPROGRAMME = `
     padding: 7px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--hn-gedaempft);
     font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
   }
-  .zp-reiter button:hover { color: var(--hn-text); }
+  /* Überfahren zeigt einen leisen Rand in Schriftfarbe; der Rand des laufenden Programms bleibt im Akzent. */
+  .zp-reiter button:hover { color: var(--hn-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hn-text) 45%, transparent); }
   .zp-reiter button[aria-selected="true"] {
     background: var(--hn-karte); color: var(--hn-text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   }
   .zp-reiter button.leer, .zp-reiter button.leer[aria-selected="true"] { color: var(--hn-gedaempft); }
   /* Das geltende Programm: oranger Punkt und Rahmen; „gewählt“ ist nur die angehobene Fläche. */
   .zp-reiter button.gilt { box-shadow: inset 0 0 0 1.5px var(--zp-gilt); }
+  .zp-reiter button.gilt .zp-programmname, .zp-reiter button.gilt .zp-mininame { color: var(--zp-gilt); font-weight: 600; }
   .zp-reiter button.gilt[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--zp-gilt), 0 1px 2px rgba(0, 0, 0, 0.25); }
   .zp-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--zp-gilt); }
   .zp-reiter button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }

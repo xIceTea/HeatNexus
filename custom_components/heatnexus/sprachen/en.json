@@ -1496,5 +1496,11 @@
   "Außenfühler misst zu warm": "Outdoor sensor reads too warm",
   "Abgas wärmer als das Kesselwasser, in K": "Flue gas warmer than the boiler water, in K",
   "{datum}: Abgas {wert} K wärmer als das Kesselwasser": "{datum}: flue gas {wert} K warmer than the boiler water",
-  "Abgas wärmer als das Kesselwasser, je Tag": "Flue gas warmer than the boiler water, per day"
+  "Abgas wärmer als das Kesselwasser, je Tag": "Flue gas warmer than the boiler water, per day",
+  "Läuft": "Running",
+  "Heizen": "Heating",
+  "Karten": "Cards",
+  "Eine Karte je Anlagenteil": "One card per system component",
+  "Eine Karte je Heizen, Warmwasser und Zirkulation": "One card each for heating, hot water and circulation",
+  "Legt fest, ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen.": "Sets whether heating, hot water and circulation of a system component share one card."
 }

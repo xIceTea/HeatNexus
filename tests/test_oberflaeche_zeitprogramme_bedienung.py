@@ -242,14 +242,14 @@ def test_mit_maus_bleibt_der_hinweis_verborgen():
 
 
 def _folge(stand: list[dict]) -> list[tuple[str, bool, str]]:
-    return [(karte["titel"], karte["aktiv"], karte["marke"]) for karte in stand]
+    return [(karte["titel"], karte["aktiv"], karte["status"]) for karte in stand]
 
 
 def test_karten_mit_laufendem_programm_stehen_vorn_und_tragen_aktiv(befund):
     """Ein Programm läuft, wenn seine Auswahl darauf steht; Karten ohne bekannte Auswahl zählen nicht."""
     aktiv = _abschnitt(befund, "aktivVorn")
     assert _folge(aktiv["anfang"]) == [
-        ("Heizkreis", True, "aktiv"),
+        ("Heizkreis", True, "Läuft · Heizprogramm 1, WW-Zirkulationsprogramm Zeitsteuerung"),
         ("Puffer", False, ""),
         ("Wärmepumpe", False, ""),
     ]
@@ -258,7 +258,7 @@ def test_karten_mit_laufendem_programm_stehen_vorn_und_tragen_aktiv(befund):
 def test_ohne_laufendes_programm_bleibt_die_bisherige_folge(befund):
     aktiv = _abschnitt(befund, "aktivVorn")
     assert _folge(aktiv["puffer"]) == [
-        ("Puffer", True, "aktiv"),
+        ("Puffer", True, "Läuft · Zeitprogramm"),
         ("Wärmepumpe", False, ""),
         ("Heizkreis", False, ""),
     ]
@@ -270,8 +270,51 @@ def test_ohne_laufendes_programm_bleibt_die_bisherige_folge(befund):
     assert aktiv["rasterKinder"] == 3
 
 
-def test_der_aktive_rahmen_hat_die_farbe_von_gilt():
-    """Orange heißt im Reiter „gilt“; der Rahmen der Karte nimmt dieselbe Farbe."""
+def test_laufen_traegt_die_akzentfarbe_des_farbsatzes():
+    """Kopf, Kreis um das Symbol und der Reiter des laufenden Programms folgen dem Akzent des Farbsatzes."""
     stil = (KOMPONENTE / "frontend" / "stil" / "zeitprogramme.js").read_text(encoding="utf-8")
-    regel = re.search(r"\.zp-karte\.aktiv \{([^}]*)\}", stil)
-    assert regel and "var(--zp-gilt)" in regel.group(1)
+    assert "--zp-gilt: var(--hn-akzent);" in stil
+    kopf = re.search(r"\.zp-karte\.aktiv \{([^}]*)\}", stil)
+    assert kopf and "var(--hn-akzent)" in kopf.group(1)
+    kreis = re.search(r"\.zp-karte\.aktiv \.zp-kartensymbol \{([^}]*)\}", stil)
+    assert kreis and "var(--hn-akzent)" in kreis.group(1)
+    nummer = re.search(r"\.zp-reiter button\.gilt \.zp-programmname[^{]*\{([^}]*)\}", stil)
+    assert nummer and "var(--zp-gilt)" in nummer.group(1)
+
+
+def test_die_statuszeile_steht_in_jeder_sprache(befund):
+    aktiv = _abschnitt(befund, "aktivVorn")
+    assert aktiv["en"] == "Running · Heizprogramm 1, WW-Zirkulationsprogramm Zeitsteuerung"
+    assert aktiv["nl"] == "Actief · Heizprogramm 1, WW-Zirkulationsprogramm Zeitsteuerung"
+
+
+def test_getrennt_steht_je_gruppe_eine_karte_mit_eigenem_zustand(befund):
+    getrennt = _abschnitt(befund, "getrennt")
+    assert [(k["titel"], k["aktiv"], k["status"], k["gruppen"]) for k in getrennt["anfang"]] == [
+        ("Heizkreis · Heizen", True, "Läuft · Heizprogramm 1", ["heizen"]),
+        (
+            "Heizkreis · Zirkulation",
+            True,
+            "Läuft · WW-Zirkulationsprogramm Zeitsteuerung",
+            ["zirkulation"],
+        ),
+        ("Puffer", False, "", ["puffer"]),
+        ("Wärmepumpe", False, "", [""]),
+    ]
+
+
+def test_getrennt_sortiert_je_karte(befund):
+    """Steht der Kreis auf Standby, ruht nur die Karte Heizen; die Zirkulation läuft weiter vorn."""
+    titel = [(k["titel"], k["aktiv"]) for k in _abschnitt(befund, "getrennt")["ohneHeizen"]]
+    assert titel == [
+        ("Heizkreis · Zirkulation", True),
+        ("Puffer", False),
+        ("Wärmepumpe", False),
+        ("Heizkreis · Heizen", False),
+    ]
+
+
+def test_getrennte_karten_sind_eine_spalte_breit_und_uebersetzt(befund):
+    getrennt = _abschnitt(befund, "getrennt")
+    assert set(getrennt["breiten"]) == {1}
+    assert getrennt["englisch"][:2] == ["Heizkreis · Heating", "Heizkreis · Circulation"]

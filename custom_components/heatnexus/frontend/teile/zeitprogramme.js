@@ -57,6 +57,9 @@ const UHR_TAKT_MS = 60 * 1000;
 const GELESEN = new WeakMap();
 let lesestand = 0;
 
+// Titel einer Gruppe, wenn Heizen, Warmwasser und Zirkulation je eine eigene Karte haben.
+const GRUPPENNAMEN = { heizen: "Heizen", warmwasser: "Warmwasser", zirkulation: "Zirkulation", puffer: "Puffer" };
+
 // Die Folge, in der das Raster die Karten gebaut hat; laufende rücken davor, die übrigen behalten sie.
 const RASTERFOLGE = new WeakMap();
 
@@ -69,21 +72,24 @@ export const ZeitprogrammeMixin = (Basis) =>
    */
   _zeitprogrammeReiter(anlage) {
     this._zeitprogrammUhrStellen();
-    const karten = nachTeilen(anlage.zeitprogramme).map((teil) => ({
-      id: `zeitprogramme:${teil.teil}`,
-      titel: this._teilTitel(teil),
-      knoten: this._teilKarte({ ...teil, sprache: anlage.sprache }),
-      breite: 2,
-    }));
+    const getrennt = this._stilwahl("zp_karten") === "getrennt";
+    const karten = nachTeilen(anlage.zeitprogramme).flatMap((teil) =>
+      (getrennt ? this._teilGetrennt(teil) : [teil]).map((stueck) => ({
+        id: `zeitprogramme:${stueck.kennung || stueck.teil}`,
+        titel: stueck.titel || this._teilTitel(stueck),
+        knoten: this._teilKarte({ ...stueck, sprache: anlage.sprache }),
+        breite: getrennt ? 1 : 2,
+      }))
+    );
     // Läuft nach den Bindungen der Karten, damit deren Markierung schon steht.
     const knoten = karten.map((karte) => karte.knoten).filter(Boolean);
     this._bindungen.push(() => this._aktiveVorn(knoten));
     return karten;
   }
 
-  /** Ob an einem Anlagenteil gerade ein Programm läuft: eines, dessen Auswahl bekannt ist und darauf steht. */
-  _teilLaeuft(teil) {
-    return teil.programme.some(
+  /** Die Programme, die an einem Anlagenteil gerade laufen: deren Auswahl bekannt ist und darauf steht. */
+  _laufende(teil) {
+    return teil.programme.filter(
       (programm) => programm.wirkung && this._bloecke(programm.entity) !== null && this._gilt(programm)
     );
   }
@@ -103,6 +109,24 @@ export const ZeitprogrammeMixin = (Basis) =>
     const fokus = this.shadowRoot.activeElement;
     raster.append(...soll);
     if (fokus && fokus !== this.shadowRoot.activeElement && raster.contains(fokus)) fokus.focus({ preventScroll: true });
+  }
+
+  /** Je Gruppe ein eigener Anlagenteil mit Titel „Anlagenteil · Gruppe“; mit nur einer Gruppe bleibt er ganz. */
+  _teilGetrennt(teil) {
+    if (teil.gruppen.length < 2) return [teil];
+    return teil.gruppen.map((gruppe) => {
+      const programme = gruppe.eintraege.flatMap(({ programm, vorlauf }) => [programm, vorlauf].filter(Boolean));
+      const name = GRUPPENNAMEN[gruppe.gruppe] ? this._t(GRUPPENNAMEN[gruppe.gruppe]) : this._programmTitel(programme[0]);
+      const titel = this._teilTitel(teil);
+      return {
+        ...teil,
+        programme,
+        gruppen: [gruppe],
+        kennung: `${teil.teil}:${gruppe.schluessel}`,
+        // Nennt der Anlagenteil die Gruppe schon („Warmwasser“), steht sie nicht zweimal.
+        titel: titel.toLowerCase().includes(name.toLowerCase()) ? titel : `${titel} · ${name}`,
+      };
+    });
   }
 
   /** Gleich benannte Anlagenteile tragen ihr Modell als Titel. */
@@ -200,7 +224,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const offen = this._zpOffen && programme.some((p) => p.entity === this._zpOffen.entity);
     const editor = offen ? `${this._zpOffen.entity}#${this._zpOffen.tage.join()}#${this._zpOffen.hinweis}` : "";
     const benennen = programme.some((p) => p.entity === this._zpBenennen) ? this._zpBenennen : "";
-    const form = this._stilwahl("zeitprogramme");
+    const form = `${this._stilwahl("zeitprogramme")}/${this._stilwahl("zp_karten")}`;
     return [this._ortszeit().tag, this._wahlText(gruppe), wahl, editor, benennen, form, ...teile].join("|");
   }
 
@@ -219,7 +243,7 @@ export const ZeitprogrammeMixin = (Basis) =>
   _teilKarte(teil) {
     if (!teil.programme.some((programm) => this._bloecke(programm.entity) !== null)) return null;
     const hilfe = (teil.programme.find((programm) => programm.hilfe) || {}).hilfe;
-    const karte = this._karte(this._teilTitel(teil), hilfe);
+    const karte = this._karte(teil.titel || this._teilTitel(teil), hilfe);
     karte.classList.add("zp-karte");
     const ueberschrift = karte.querySelector("h2");
     if (ueberschrift) ueberschrift.dataset.roh = "";
@@ -227,23 +251,28 @@ export const ZeitprogrammeMixin = (Basis) =>
     const leit = teil.programme.find((p) => !["warmwasser", "zirkulation"].includes(p.gruppe)) || teil.programme[0];
     const kopf = karte.querySelector(".kartenkopf");
     if (kopf && leit.symbol) kopf.insertBefore(this._symbolKnoten(leit.symbol, "zp-kartensymbol"), kopf.firstChild);
-    if (kopf && ueberschrift) this._laufMarke(karte, kopf, ueberschrift, teil);
+    if (kopf) this._laufMarke(karte, kopf, teil);
     teil.gruppen.forEach((gruppe) => karte.appendChild(this._gruppeKnoten({ ...gruppe, sprache: teil.sprache })));
     return karte;
   }
 
-  /** Läuft ein Programm, trägt die Karte den Rahmen „aktiv“ und im Kopf Punkt und Wort; Farbe allein sagt es nicht. */
-  _laufMarke(karte, kopf, ueberschrift, teil) {
-    const marke = document.createElement("span");
-    marke.className = "zp-laeuft";
+  /** Läuft ein Programm, färben sich Kopf und Symbol im Akzent; die Zeile darunter nennt es, denn Farbe allein sagt es nicht. */
+  _laufMarke(karte, kopf, teil) {
+    const status = document.createElement("div");
+    status.className = "zp-status";
     const punkt = document.createElement("i");
     punkt.className = "zp-punkt-gilt";
-    marke.append(punkt, this._t("aktiv"));
-    kopf.insertBefore(marke, ueberschrift.nextSibling);
+    const wort = document.createElement("b");
+    wort.textContent = this._t("Läuft");
+    const namen = document.createElement("span");
+    namen.dataset.roh = "";
+    status.append(punkt, wort, namen);
+    karte.insertBefore(status, kopf.nextSibling);
     this._bindungen.push(() => {
-      const laeuft = this._teilLaeuft(teil);
-      karte.classList.toggle("aktiv", laeuft);
-      marke.hidden = !laeuft;
+      const laufen = this._laufende(teil);
+      karte.classList.toggle("aktiv", laufen.length > 0);
+      status.hidden = !laufen.length;
+      namen.textContent = laufen.length ? ` · ${laufen.map((programm) => this._programmTitel(programm)).join(", ")}` : "";
     });
   }
 

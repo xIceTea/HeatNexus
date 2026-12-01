@@ -1501,5 +1501,11 @@
   "Außenfühler misst zu warm": "Buitenvoeler meet te warm",
   "Abgas wärmer als das Kesselwasser, in K": "Rookgas warmer dan het ketelwater, in K",
   "{datum}: Abgas {wert} K wärmer als das Kesselwasser": "{datum}: rookgas {wert} K warmer dan het ketelwater",
-  "Abgas wärmer als das Kesselwasser, je Tag": "Rookgas warmer dan het ketelwater, per dag"
+  "Abgas wärmer als das Kesselwasser, je Tag": "Rookgas warmer dan het ketelwater, per dag",
+  "Läuft": "Actief",
+  "Heizen": "Verwarming",
+  "Karten": "Kaarten",
+  "Eine Karte je Anlagenteil": "Eén kaart per installatiedeel",
+  "Eine Karte je Heizen, Warmwasser und Zirkulation": "Eén kaart voor verwarming, warm water en circulatie",
+  "Legt fest, ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen.": "Bepaalt of verwarming, warm water en circulatie van een installatiedeel één kaart delen."
 }

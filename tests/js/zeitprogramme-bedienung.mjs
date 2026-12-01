@@ -81,7 +81,7 @@ function zustaende(bloecke = {}) {
 }
 
 /** Eine Oberfläche im Reiter „Zeitprogramme“; `stil` wählt „tabelle“ oder „spur“. */
-function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null, liste = null, weitere = {} } = {}) {
+function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null, karten = null, liste = null, weitere = {} } = {}) {
   const flaeche = new klasse();
   const aufrufe = [];
   flaeche._texte = texte;
@@ -100,7 +100,7 @@ function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null, liste = null
     },
   };
   flaeche.panel = { config: { daten: { anlagen: [{ id: "a", name: "Heizhaus", zeitprogramme: liste || programme(namen) }] } } };
-  if (stil) flaeche._vorschau = { zeitprogramme: stil };
+  if (stil || karten) flaeche._vorschau = { ...(stil ? { zeitprogramme: stil } : {}), ...(karten ? { zp_karten: karten } : {}) };
   flaeche._gebaut = false;
   flaeche._zeichnen();
   flaeche._aktualisieren();
@@ -367,7 +367,7 @@ abschnitt("hinweis", () => {
 });
 
 // --- Karten mit laufendem Programm zuerst und als aktiv markiert ---------------------
-abschnitt("aktivVorn", () => {
+function aktivAufbau() {
   const WOCHE = [{ weekdays: [...WERKTAGE, "Sa", "Su"], switchPoints: punkte(["06:00", 50], ["22:00", 40]) }];
   const teil = (teilname, anlagenteil, eintrag) => ({ teil: teilname, anlagenteil, symbol: "mdi:clock", ...eintrag });
   const liste = [
@@ -384,20 +384,27 @@ abschnitt("aktivVorn", () => {
     "sensor.puffer_programm": zustand("sensor.puffer_programm", "", { blocks: WOCHE }),
     "sensor.leise": zustand("sensor.leise", "", { blocks: WOCHE }),
   };
+  return { liste, weitere };
+}
+const kartenLesen = (flaeche) =>
+  flaeche.shadowRoot.querySelectorAll(".zp-karte").map((karte) => {
+    const status = karte.querySelector(".zp-status");
+    return {
+      titel: text(karte.querySelector("h2")),
+      aktiv: karte.classList.contains("aktiv"),
+      status: status && !status.hidden ? text(status) : "",
+      gruppen: karte.querySelectorAll(".zp-gruppe").map((knoten) => knoten.dataset.gruppe),
+    };
+  });
+const stellenIn = (flaeche) => (entity, state) => {
+  flaeche._hass.states[entity] = { ...flaeche._hass.states[entity], state };
+  flaeche._aktualisieren();
+};
+abschnitt("aktivVorn", () => {
+  const { liste, weitere } = aktivAufbau();
   const { flaeche, wurzel } = bauen({ liste, weitere });
-  const lesen = () =>
-    flaeche.shadowRoot.querySelectorAll(".zp-karte").map((karte) => {
-      const marke = karte.querySelector(".zp-laeuft");
-      return {
-        titel: text(karte.querySelector("h2")),
-        aktiv: karte.classList.contains("aktiv"),
-        marke: marke && !marke.hidden ? text(marke) : "",
-      };
-    });
-  const stellen = (entity, state) => {
-    flaeche._hass.states[entity] = { ...flaeche._hass.states[entity], state };
-    flaeche._aktualisieren();
-  };
+  const lesen = () => kartenLesen(flaeche);
+  const stellen = stellenIn(flaeche);
   const anfang = lesen();
   stellen("select.betriebswahl", "Standby");
   stellen("select.zirkulation", "Aus");
@@ -406,7 +413,24 @@ abschnitt("aktivVorn", () => {
   stellen("select.puffer_wahl", "Automatikbetrieb");
   const keines = lesen();
   const raster = wurzel.querySelector(".raster");
-  return { anfang, puffer, keines, rasterKinder: raster ? raster.children.length : 0 };
+  const status = (texte) => text(bauen({ liste, weitere, texte }).flaeche.shadowRoot.querySelector(".zp-status"));
+  return {
+    anfang, puffer, keines, rasterKinder: raster ? raster.children.length : 0,
+    en: status(woerterbuch("en")), nl: status(woerterbuch("nl")),
+  };
+});
+
+// --- Getrennt: eine Karte je Gruppe, jede mit eigenem Zustand -------------------------
+abschnitt("getrennt", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche } = bauen({ liste, weitere, karten: "getrennt" });
+  const anfang = kartenLesen(flaeche);
+  stellenIn(flaeche)("select.betriebswahl", "Standby");
+  const ohneHeizen = kartenLesen(flaeche);
+  const breiten = flaeche._zeitprogrammeReiter(flaeche._daten.anlagen[0]).map((karte) => karte.breite);
+  const englisch = kartenLesen(bauen({ liste, weitere, karten: "getrennt", texte: woerterbuch("en") }).flaeche)
+    .map((karte) => karte.titel);
+  return { anfang, ohneHeizen, breiten, englisch };
 });
 
 console.log(JSON.stringify(befund));
