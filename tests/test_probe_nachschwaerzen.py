@@ -56,16 +56,18 @@ def test_alle_dateien_einer_anlage_werden_geschwaerzt(probe_modul, tmp_path):
 
     geschwaerzt = probe_modul.schwaerzen_ordner(tmp_path)
 
-    assert sorted(geschwaerzt) == sorted(dateien)
-    assert all(_sauber(d) for d in dateien)
+    assert sorted(d.name for d in geschwaerzt) == sorted(
+        d.name.replace("192.0.2.10", "anlage1") for d in dateien
+    )
+    assert all(_sauber(d) for d in geschwaerzt)
 
 
 def test_knoten_kommen_auch_aus_den_menues(probe_modul, tmp_path):
-    dateien = _abzug(tmp_path, mit_struktur=False)
+    _abzug(tmp_path, mit_struktur=False)
 
     probe_modul.schwaerzen_ordner(tmp_path)
 
-    assert all(_sauber(d) for d in dateien)
+    assert all(_sauber(d) for d in tmp_path.iterdir())
 
 
 def test_zweiter_durchlauf_aendert_nichts_mehr(probe_modul, tmp_path):
@@ -79,3 +81,15 @@ def test_ordner_ohne_abzug_meldet_nichts(probe_modul, tmp_path):
     (tmp_path / "hosts.txt").write_text("192.0.2.10\n", encoding="utf-8")
 
     assert probe_modul.schwaerzen_ordner(tmp_path) == []
+
+
+def test_dateinamen_nennen_weder_adresse_noch_seriennummer(probe_modul, tmp_path):
+    _abzug(tmp_path)
+    (tmp_path / "W123456789_notiz.txt").write_text("frei", encoding="utf-8")
+    (tmp_path / "W123456789_menus.json").write_text(json.dumps(MENUS), encoding="utf-8")
+
+    probe_modul.schwaerzen_ordner(tmp_path)
+
+    namen = sorted(d.name for d in tmp_path.iterdir())
+    assert not [n for n in namen if "192.0.2.10" in n or "W123456789" in n]
+    assert "anlage1_menus.json" in namen and "anlage2_notiz.txt" in namen
