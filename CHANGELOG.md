@@ -32,6 +32,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine Zeile im Zeitprogramm teilt sich, wenn Tage verschieden vom Vortag beginnen.
 - Der Sensor „Vorratsbehälter Status“ meldet in jeder Sprache dieselben Zustände.
 - Eigene Automationen, die den alten Zustandstext vergleichen, müssen auf die neuen Zustände umgestellt werden.
+- Eine geöffnete Meldung zeigt neben „Schließen“ nur noch eine weitere Taste.
 - AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt.
 - AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen gehen in die Langzeitstatistik ein.
 - AeroWIN: Die Werte der E-Heizung tragen eigene Namen.
@@ -58,6 +59,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Fehlt die Gerätemeldung, zeigen die Meldungssensoren den Stand des Störspeichers.
 - Werte ohne eigenen Namen tragen den Bereichsnamen in der eingestellten Sprache.
 - Die Übersicht zeigt die Pumpe am Wärmeerzeuger nicht als Kessel.
+- Am Handy schneidet eine geöffnete Meldung keine Taste mehr ab.
 - AeroWIN: Die Werte „seit Start“ zählen ab dem passenden Startzähler.
 - LogWIN, DuoWIN: Puffertemperaturen und Beladegrad am Kessel bleiben, wenn das Puffermodul sie nicht liefert.
 

@@ -2042,6 +2042,20 @@ flaeche._aktualisieren();
 const speicherZeilen = [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-zeile")];
 flaeche._stoerspeicherDetail(ANLIEGEND, "sensor.stoerspeicher");
 const tasten = [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());
+const dialogTasten = () => [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());
+const detailTasten = (eintrag) => {
+  // Die erste Taste jedes offenen Dialogs ist „Schließen“.
+  for (const offen of flaeche.shadowRoot.querySelectorAll(".schleier")) offen.querySelector(".dialog-taste").ausloesen("click");
+  flaeche._stoerspeicherDetail({ ...ANLIEGEND, ...eintrag }, "sensor.stoerspeicher");
+  const aus = dialogTasten();
+  flaeche.shadowRoot.querySelector(".schleier").querySelector(".dialog-taste").ausloesen("click");
+  return aus;
+};
+const tastenVarianten = {
+  kessel: detailTasten({ zuruecksetzbar: true, quittierbar: true }),
+  erledigt: detailTasten({ aktiv: false, zuruecksetzbar: false, quittierbar: false, loeschbar: true }),
+  beides: detailTasten({ aktiv: false, zuruecksetzbar: false, quittierbar: true, loeschbar: true }),
+};
 const echtesBestaetigen = flaeche._bestaetigen;
 flaeche._bestaetigen = async () => true;
 const vorQuittung = dienstAufrufe.length;
@@ -2054,6 +2068,7 @@ flaeche._bestaetigen = echtesBestaetigen;
 bilanz.stoerspeicher = {
   zeilen: speicherZeilen.length,
   kacheln: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-kachel")].map((k) => String(k.className)),
+  tastenVarianten,
   kachelTasten: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-taste")].map((t) => t.getAttribute("aria-label")),
   stoerungImKopf: flaeche._stoerung({ stoerungen: [], stoerspeicher: "sensor.stoerspeicher" }),
   stufen: (() => {

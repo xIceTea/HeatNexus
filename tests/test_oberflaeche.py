@@ -1476,7 +1476,7 @@ def test_eine_taste_loescht_alle_erledigten_eintraege(durchlauf):
 
 def test_ein_anliegender_eintrag_wird_kachel_in_der_farbe_seiner_art(durchlauf):
     assert durchlauf["stoerspeicher"]["kacheln"] == ["stoerspeicher-kachel fehler"]
-    assert durchlauf["stoerspeicher"]["kachelTasten"] == ["Zurücksetzen"]
+    assert durchlauf["stoerspeicher"]["kachelTasten"] == ["Meldung zurücksetzen"]
 
 
 def test_ein_anliegender_eintrag_im_stoerspeicher_ist_eine_stoerung(durchlauf):
@@ -1497,7 +1497,15 @@ def test_die_schwerste_anliegende_meldungsart_bestimmt_die_stufe(durchlauf):
 
 def test_das_detail_zeigt_nur_die_erlaubten_tasten(durchlauf):
     """Ohne Erlaubnis kein Reset am Kessel; der neue Eintrag lässt sich zurücksetzen."""
-    assert durchlauf["stoerspeicher"]["tasten"] == ["Schließen", "Zurücksetzen"]
+    assert durchlauf["stoerspeicher"]["tasten"] == ["Schließen", "Meldung zurücksetzen"]
+
+
+def test_das_detail_zeigt_hoechstens_eine_aktionstaste(durchlauf):
+    """Mit Erlaubnis nur der Reset am Kessel; er schließt die Meldung mit. Sonst Zurücksetzen, dann Löschen."""
+    varianten = durchlauf["stoerspeicher"]["tastenVarianten"]
+    assert varianten["kessel"] == ["Schließen", "Störung am Kessel zurücksetzen"]
+    assert varianten["beides"] == ["Schließen", "Meldung zurücksetzen"]
+    assert varianten["erledigt"] == ["Schließen", "Löschen"]
 
 
 def test_quittieren_ruft_den_dienst_mit_dem_eintrag(durchlauf):
