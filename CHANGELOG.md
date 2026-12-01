@@ -18,6 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
 - Die Karte Brennstoff listet die Lieferungen samt Preis und zeigt die Kosten je Jahr.
 - Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen.
+- Eine Auswahl zeigt einen nicht angebotenen Wert der Steuerung als Attribut.
 - BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters.
 - BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint in der Auswertung.
 

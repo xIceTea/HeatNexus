@@ -35,6 +35,8 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
     """
 
     _require_value_for_available = False
+    # Benennt nur das Attribut `rohwert`; der Name bleibt der des Datenpunkts.
+    _attr_translation_key = "heatnexus_select"
 
     def __init__(self, coordinator, device_info: dict) -> None:
         super().__init__(coordinator, device_info)
@@ -56,20 +58,31 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
                 self._value_to_label[value] = label
             self._label_to_value[label] = value
         self._attr_options = [self._value_to_label[v] for v in sorted(self._value_to_label)]
-        self._unbekannt_gemeldet: int | None = None
+        self._unbekannt_gemeldet: set[int] = set()
+
+    @property
+    def _nicht_angeboten(self) -> int | None:
+        """Der gemeldete Wert, wenn er nicht unter den Optionen steht; sonst `None`."""
+        raw = self.int_value
+        return None if raw is None or raw in self._value_to_label else raw
 
     @property
     def current_option(self) -> str | None:
-        raw = self.int_value
-        if raw is None:
-            return None
-        label = self._value_to_label.get(raw)
-        if label is None and raw != self._unbekannt_gemeldet:
-            self._unbekannt_gemeldet = raw
-            _LOGGER.debug(
-                "Enum-Wert %s steht nicht in der Tabelle für %s (%s)", raw, self.name, self._oid
+        # Home Assistant lässt als Zustand nur angebotene Optionen zu; der Rest bleibt unbekannt.
+        fremd = self._nicht_angeboten
+        if fremd is not None and fremd not in self._unbekannt_gemeldet:
+            self._unbekannt_gemeldet.add(fremd)
+            _LOGGER.info(
+                "Wert %s steht nicht in der Auswahl für %s (%s)", fremd, self.name, self._oid
             )
-        return label
+        raw = self.int_value
+        return None if raw is None else self._value_to_label.get(raw)
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        attribute = super().extra_state_attributes
+        fremd = self._nicht_angeboten
+        return attribute if fremd is None else {**(attribute or {}), "rohwert": fremd}
 
     async def async_select_option(self, option: str) -> None:
         value = self._label_to_value.get(option)

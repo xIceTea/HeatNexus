@@ -131,7 +131,7 @@ def test_eine_einstellung_mit_neustart_sagt_es_im_attribut(select_klasse):
 
 
 def test_eine_gewoehnliche_einstellung_traegt_kein_neustart_attribut(select_klasse):
-    entity, _ = _entitaet(select_klasse, {"/1/60/0/9/75/0": "1"}, type="select")
+    entity, _ = _entitaet(select_klasse, {"/1/60/0/9/75/0": "1"}, type="select", enum="3/50")
     assert not entity.extra_state_attributes
 
 
@@ -216,6 +216,57 @@ def test_select_ohne_wert_meldet_keine_auswahl(select_klasse):
     """Solange die Anlage schweigt, steht dort nichts – nicht der erste Eintrag."""
     entity, _ = _entitaet(select_klasse, {}, type="select", enum="3/50")
     assert entity.current_option is None
+    assert not entity.extra_state_attributes
+
+
+def test_select_fuehrt_einen_nicht_angebotenen_wert_als_attribut(select_klasse):
+    """Home Assistant zeigt nur angebotene Optionen; der gemeldete Wert steht im Attribut."""
+    entity, _ = _entitaet(
+        select_klasse,
+        {"/1/60/0/9/75/0": "0"},
+        type="select",
+        enum="3/50",
+        allowed=[1, 4],
+        neustart=True,
+    )
+    assert entity.current_option is None
+    assert entity.extra_state_attributes == {"neustart_erforderlich": True, "rohwert": 0}
+
+
+def test_select_ohne_rohwert_bei_angebotenem_wert(select_klasse):
+    entity, _ = _entitaet(
+        select_klasse, {"/1/60/0/9/75/0": "1"}, type="select", enum="3/50", allowed=[1, 4]
+    )
+    assert entity.current_option == "Programm 1"
+    assert not entity.extra_state_attributes
+
+
+def test_select_protokolliert_jeden_fremden_wert_einmal(select_klasse, caplog):
+    import logging
+
+    entity, koordinator = _entitaet(
+        select_klasse, {"/1/60/0/9/75/0": "0"}, type="select", enum="3/50", allowed=[1, 4]
+    )
+    with caplog.at_level(logging.INFO, logger="custom_components.heatnexus.select"):
+        for wert in ("0", "7", "0", "7"):
+            koordinator.data["oids"]["/1/60/0/9/75/0"] = wert
+            assert entity.current_option is None
+    gemeldet = [r for r in caplog.records if r.name == "custom_components.heatnexus.select"]
+    assert [r.levelno for r in gemeldet] == [logging.INFO, logging.INFO]
+    assert [r.args[0] for r in gemeldet] == [0, 7]
+
+
+def test_der_rohwert_der_auswahl_ist_in_allen_sprachen_benannt(select_klasse):
+    import json
+    from pathlib import Path
+
+    entity, _ = _entitaet(select_klasse, {}, type="select", enum="3/50")
+    schluessel = entity.translation_key
+    wurzel = Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus"
+    for datei in ("strings.json", *sorted((wurzel / "translations").glob("*.json"))):
+        texte = json.loads((wurzel / datei).read_text(encoding="utf-8"))
+        attribute = texte["entity"]["select"][schluessel]["state_attributes"]
+        assert attribute["rohwert"]["name"], datei
 
 
 # ---------------------------------------------------------------------------

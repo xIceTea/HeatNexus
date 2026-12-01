@@ -356,6 +356,13 @@
       }
     },
     "select": {
+      "heatnexus_select": {
+        "state_attributes": {
+          "rohwert": {
+            "name": "Gemeldeter Wert"
+          }
+        }
+      },
       "automatik_modus": {
         "name": "Automatik-Modus",
         "state": {
