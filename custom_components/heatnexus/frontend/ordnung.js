@@ -175,6 +175,13 @@ export const ZP_KARTEN = [
   { schluessel: "getrennt", titel: "Getrennt", hinweis: "Eine Karte je Heizen, Warmwasser und Zirkulation" },
 ];
 
+// Wie die Balken eines Zeitprogramms die Temperatur färben. Muss zu `ZP_FARBSKALEN` in `anordnung.py` passen.
+export const ZP_FARBSKALEN = [
+  { schluessel: "waerme", titel: "Wärmeskala", hinweis: "Von kühl nach warm" },
+  { schluessel: "akzent", titel: "Akzentfarbe", hinweis: "Ein Ton, die Stärke folgt der Temperatur" },
+  { schluessel: "blaurot", titel: "Blau bis Rot", hinweis: "Blau kühl, Orange normal, Rot warm" },
+];
+
 // Wie viele Temperaturen ein Puffer im Bild zeigt. Die dritte erscheint nur, wo er einen mittleren Fühler meldet.
 export const PUFFERWERTE = [
   { schluessel: "zwei", titel: "Oben und unten", hinweis: "Zwei Temperaturen, dazwischen der Ladezustand" },
@@ -320,6 +327,7 @@ export const DARSTELLUNG = {
   verbindung_ms: VERBINDUNG_MS,
   zeitprogramme: ZP_SCHALTZEITEN,
   zp_karten: ZP_KARTEN,
+  zp_farbskala: ZP_FARBSKALEN,
 };
 
 // Wo der Standard nicht der erste Eintrag der Liste ist.

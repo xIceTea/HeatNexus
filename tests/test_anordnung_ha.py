@@ -214,3 +214,24 @@ async def test_der_gespeicherte_alte_farbsatz_wird_beim_laden_uebersetzt(
 
     gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]["einstellungen"]
     assert (gelesen["farbsatz"], gelesen["helligkeit"]) == ("terrakotta", "dunkel")
+
+
+async def test_farbskala_der_zeitprogramme_wird_gespeichert_unbekannte_abgewiesen(
+    hass, hass_ws_client
+):
+    from custom_components.heatnexus.anordnung import async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"zp_farbskala": "blaurot"}
+    )
+    assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["zp_farbskala"] == "blaurot"
+
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"zp_farbskala": "regenbogen"}
+    )
+    assert not antwort["success"]

@@ -19,7 +19,7 @@ import { zeichenKnoten } from "../zeichen.js";
 
 // Wahlen ohne Vorschaubild: eine schmale Leiste aus Tasten nebeneinander.
 const KOMPAKT = new Set([
-  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "zeitprogramme", "zp_karten",
+  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "zeitprogramme", "zp_karten", "zp_farbskala",
 ]);
 
 // Satz und Helligkeit werden zusammen gespeichert; ein Satz allein gälte am Server als alter Wert.
@@ -292,6 +292,11 @@ export const DarstellungMixin = (Basis) =>
           this._t("Karten"),
           this._t("Legt fest, ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen."),
           wahl(this._t("Karten"), "zp_karten", "zp_karten"),
+        ],
+        [
+          this._t("Farben"),
+          this._t("Legt fest, wie die Balken die Temperatur färben."),
+          wahl(this._t("Farben"), "zp_farbskala", "zp_farbskala"),
         ],
       ];
       const gruppen = [["Aussehen", aussehen], ["Schaubild", schaubild], ["Übersicht", uebersicht], ["Zeitprogramme", zeitprogramme]];
