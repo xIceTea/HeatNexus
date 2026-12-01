@@ -49,6 +49,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen gehen in die Langzeitstatistik ein.
 - AeroWIN: Die Werte der E-Heizung tragen eigene Namen.
 - AeroWIN: Die Einstellungen des Energy Pilot erscheinen nur, wenn er aktiviert ist.
+- AeroWIN: Die Laufzeiten aus der Betriebsphase E-Heizung heißen „Laufzeit E-Heizung Zyklus“ und „… heute“.
 - BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
 - PuroWIN: Das Zuführsystem heißt wie am Touch und nennt Direktschnecke oder Saugzuführung als Text.
 
@@ -56,6 +57,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
 - Eine gespeicherte Adresse mit Port im Adressfeld bleibt erreichbar ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: „Laufzeit E-Heizung“ zählt nur die Zeit, in der sie heizt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Betriebsstunden Heizen und Kühlen zeigen auch heute und seit Start ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Die Auswertung erkennt Tage mit E-Heizung auch ohne gemeldete Stufe ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Die Betriebswahl bietet keinen Aktorentest an, auch am Hybridmanager.
 - Im hellen Erscheinungsbild hebt sich farbige und kleine Schrift deutlich vom Grund ab.

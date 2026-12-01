@@ -276,6 +276,27 @@ async def test_der_kesselschalter_liest_die_betriebsart_im_abruf(umfang):
     assert erg["daten"]["oids"].get(schalter["zustand_oid"]) is not None
 
 
+@pytest.mark.parametrize("umfang", sorted(UMFAENGE))
+async def test_die_e_heizung_der_aerowin_deluxe_zaehlt_nur_ihren_lauf(umfang):
+    """`56/6` ist die Phase der E-Heizung; sie läuft nur bei 4 und ersetzt keine Wärmepumpenzähler."""
+    erg = await _lauf("aerowin-deluxe", umfang)
+    eheizung = {
+        d["id"].rsplit("-", 1)[-1] if d["id"].endswith("-heute") else "zyklus": d
+        for d in erg["devices"]
+        if str(d.get("oid")).endswith("/56/6/0") and d.get("laufphasen")
+    }
+    assert {k: (d["name"], d["laufphasen"]) for k, d in eheizung.items()} == {
+        "zyklus": ("Laufzeit E-Heizung Zyklus", [4]),
+        "heute": ("Laufzeit E-Heizung heute", [4]),
+    }
+    abgeleitet = {
+        (d["oid"].split("/", 4)[-1], d["type"])
+        for d in erg["devices"]
+        if d.get("type") in ("zaehler_heute", "zaehler_start")
+    }
+    assert {("52/50/0", "zaehler_heute"), ("52/54/0", "zaehler_heute")} <= abgeleitet
+
+
 async def test_die_betriebswahl_der_waermepumpe_bietet_keinen_aktorentest_an():
     """`50/5` Betriebswahl = 10 ist der Aktorentest; der Touch bietet ihn dort nicht an."""
     erg = await _lauf("biowin-hybrid", "betreiber")

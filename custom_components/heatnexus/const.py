@@ -743,7 +743,8 @@ LAUFPHASEN: dict[str, frozenset[int]] = {
     "2/1": frozenset({5, 6, 7, 8, 15, 16, 17}),
     # Wärmepumpe und Kaskadenstufe: Heizen, Kühlen, Abtauen, Silentmode.
     "50/6": _WP_LAUF,
-    "56/6": _WP_LAUF,
+    # E-Heizung der AeroWIN DELUXE: Sie läuft nur bei 4, so wertet es auch der Touch.
+    "56/6": frozenset({4}),
     # Wärmepumpenmodul: Vorwärmen zählt zum Lauf, Pausenzeit nicht.
     "50/70": frozenset({3, 4, 5, 6}),
     "59/17": frozenset({1}),
@@ -757,7 +758,11 @@ _WP_STUNDEN = frozenset({"52/50", "52/52", "52/54"})
 LAUFZEIT_ERSETZT: dict[str, frozenset[str]] = {
     "2/1": frozenset({"2/81"}),
     "50/6": _WP_STUNDEN,
-    "56/6": _WP_STUNDEN,
+}
+
+# Eigene Namen der Laufzeit, wo die Phase nicht die Wärmepumpe selbst beschreibt.
+LAUFZEIT_NAMEN: dict[str, dict[str, str]] = {
+    "56/6": {"laufzeit": "Laufzeit E-Heizung Zyklus", "laufzeit-heute": "Laufzeit E-Heizung heute"},
 }
 
 

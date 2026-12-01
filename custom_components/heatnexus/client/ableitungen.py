@@ -14,6 +14,7 @@ from ..const import (
     GRUPPE_ZAEHLER,
     LAUFPHASEN,
     LAUFZEIT_ERSETZT,
+    LAUFZEIT_NAMEN,
     SCHALTPUNKTE,
     STARTZAEHLER,
     TAGESWERTE,
@@ -315,6 +316,7 @@ class AbleitungenMixin:
             phasen = LAUFPHASEN.get(str(d.get("enum") or ""))
             if not phasen or not d.get("oid"):
                 continue
+            eigene = LAUFZEIT_NAMEN.get(str(d.get("enum") or ""), {})
             for endung, name in self._LAUFZEITEN.items():
                 neu.append(
                     self._ableitung(
@@ -322,6 +324,7 @@ class AbleitungenMixin:
                         endung,
                         endung.replace("-", "_"),
                         name,
+                        name_ersetzen=eigene.get(endung),
                         unit="min",
                         laufphasen=sorted(phasen),
                         icon="mdi:fire-circle",

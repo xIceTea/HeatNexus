@@ -687,6 +687,8 @@
   "heute": "today",
   "seit Start": "since start",
   "zurücksetzen": "reset",
+  "Laufzeit E-Heizung Zyklus": "Electric heater cycle runtime",
+  "Laufzeit E-Heizung heute": "Electric heater runtime today",
   "Laufzeit Zyklus": "Cycle runtime",
   "Werte jetzt abfragen": "Refresh values now",
   "Datenpunkt {gnmn}": "Datapoint {gnmn}",
