@@ -238,6 +238,7 @@ async def test_die_volle_kette_steht(hass, caplog, tmp_path, anlage, umfang):
 
 # Karten der Übersicht je Testanlage, in der Reihenfolge Kessel, Puffer, Heizkreis, Warmwasser.
 UEBERSICHT_ERWARTET = {
+    "aerowin-deluxe": ["tile", "kennwerte", "kennwerte"],
     "biowin-1403": ["leitwert", "kennwerte", *["tile", "kennwerte"] * 3],
     "biowin-1415-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
     "biowin-1415-touch2": ["leitwert", "kennwerte", "tile", "kennwerte"],

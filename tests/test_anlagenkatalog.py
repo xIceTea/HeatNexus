@@ -135,6 +135,10 @@ async def test_jeder_gemeldete_auswahlwert_hat_einen_text(anlage, umfang):
     assert not fehlend, fehlend
 
 
+# Auswahlen, deren Texte schon die Herstellerdatei leer führt – je (fctType, Adresse).
+OHNE_TEXTE: frozenset[tuple[int, str]] = frozenset({(27, "59/98")})
+
+
 @pytest.mark.parametrize(("anlage", "umfang"), FAELLE)
 async def test_auswahltexte_sind_eindeutig(anlage, umfang):
     from custom_components.heatnexus.helpers import enum_texte
@@ -143,6 +147,8 @@ async def test_auswahltexte_sind_eindeutig(anlage, umfang):
     doppelt = []
     for d in erg["devices"]:
         if d.get("type") != "select":
+            continue
+        if (d.get("fct_type"), "/".join(d["oid"].split("/")[4:6])) in OHNE_TEXTE:
             continue
         texte = enum_texte(d)
         werte = d.get("allowed") or sorted(texte)
@@ -176,6 +182,7 @@ AUSSERHALB_DER_AUSWAHL: dict[tuple[int, str], frozenset[int]] = {
     (9, "39/100"): frozenset({0}),  # BioWIN Wartung
     (10, "9/75"): frozenset({19}),  # LogWIN Betriebswahl
     (10, "43/106"): frozenset({2}),  # LogWIN Volumenstromsensor
+    (27, "43/106"): frozenset({2}),  # AeroWIN DELUXE Volumenstromsensor
     (14, "4/13"): frozenset({0}),  # Heizkreis Außentemperatur
     (26, "50/5"): frozenset({0}),  # Hybrid-Manager Betriebswahl
 }
