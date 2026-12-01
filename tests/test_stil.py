@@ -87,3 +87,11 @@ def test_ein_gesperrtes_feld_hat_platz_fuer_seinen_grund():
     assert "display: none" in _regel(
         ".befund-felder .dialog-zahl:disabled:not(.befund-datum) + span"
     )
+
+
+def test_am_handy_ist_der_liefertag_so_breit_wie_die_zahlenfelder():
+    zahl = re.search(r"\.dialog-zahl \{[^}]*width: (\d+px)", STIL).group(1)
+    handy = "".join(re.findall(r"@media \(max-width: 700px\) \{(.*?)\n  \}", STIL, re.S))
+    datum = re.search(r"\.befund-felder \.befund-datum \{([^}]*)\}", handy)
+    assert datum, "Regel für den Liefertag am Handy fehlt"
+    assert f"width: {zahl}" in datum.group(1)

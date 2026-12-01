@@ -126,6 +126,10 @@ export const BEFUND = `
   .befund-felder .dialog-zahl-zeile[hidden] { display: none; }
   .befund-felder .befund-datum { width: 150px; grid-column: 2 / 4; }
   .befund-felder .befund-datum + span { display: none; }
+  /* Am Handy steht der Liefertag in derselben Spalte und Breite wie die Zahlenfelder. */
+  @media (max-width: 700px) {
+    .befund-felder .befund-datum { width: 96px; justify-self: start; padding: 8px 4px; font: inherit; font-size: 13px; }
+  }
   .befund-felder .dialog-zahl:disabled { opacity: 0.45; cursor: not-allowed; }
   /* Ein gesperrtes Feld nennt im Platzhalter den Grund und nimmt dafür die Spalte der Einheit dazu. */
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) { grid-column: 2 / 4; width: 100%; text-overflow: ellipsis; }
