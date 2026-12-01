@@ -104,3 +104,10 @@ def test_am_handy_zeigt_ein_schatten_dass_die_reiterleiste_rollt():
     assert reiter, "Regel für die Reiterleiste am Handy fehlt"
     assert reiter.group(1).count(" local") == 2
     assert reiter.group(1).count(" scroll") == 2
+
+
+def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
+    """Gruppen stehen nebeneinander, sobald zwei Platz haben; unter der Mindestbreite bleibt eine Spalte."""
+    regel = _regel(".befund-gruppen")
+    assert "repeat(auto-fit, minmax(min(100%, 440px), 1fr))" in regel
+    assert "grid-column: 1 / -1" in _regel(".befund-ganz")

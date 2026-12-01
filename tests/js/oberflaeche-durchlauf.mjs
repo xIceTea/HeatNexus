@@ -2304,6 +2304,47 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 }
 
 // ---------------------------------------------------------------------------
+// Auswertung: Gruppen als Raster, Gründe statt „Sammelt noch Tage“, Wortlaut am Abgas
+// ---------------------------------------------------------------------------
+{
+  const anlageId = (daten.anlagen[0] || {}).id;
+  const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "", stufe: "vorlaeufig", angaben, grund, vergleich: {} });
+  const energie = befund("energie", "braucht_daten", null, { gradtage: 0, heiztage: 75 }, "aussen");
+  const speicher = befund("waermespeicher", "sammelt", null, { vergleiche: 1, noetig: 14, tage: 13 });
+  const fertig = befund("waermespeicher", "sammelt", null, { vergleiche: 14, noetig: 14 });
+  const abgas = { ...befund("abgas", "unauffaellig", 5.2, { je_tag: [["2026-11-01", 57.3], ["2026-11-02", 62.5]] }), einheit: "K" };
+  const spur = flaeche._befundSpur(abgas);
+  bilanz.befundGruende = {
+    aussen: [flaeche._befundGrundKurz(energie), flaeche._befundGrund(energie)],
+    speicher: [flaeche._befundGrundKurz(speicher), flaeche._befundGrund(speicher)],
+    ungenau: [flaeche._befundGrundKurz(fertig), flaeche._befundGrund(fertig)],
+    abgas: { wert: flaeche._befundKachelwert(abgas), beisatz: flaeche._befundBeisatz(abgas), tipp: spur.stuecke[1].tipp, achse: spur.achse[1][1] },
+  };
+  flaeche._befund = {
+    [anlageId]: {
+      lage: { seit: "2026-08-01" },
+      abschnitte: [
+        { art: "heizkreis", kennung: "hk", titel: "Hebebühne", befunde: [befund("vorlauf", "unauffaellig", 3.5)] },
+        { art: "kessel", kennung: "/1/60/0", titel: "Kessel", befunde: [energie] },
+        { art: "waermeerzeuger", kennung: "", titel: "", befunde: [] },
+      ],
+    },
+  };
+  flaeche._befundZeit = Date.now();
+  flaeche._reiter = "befund";
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  const raster = flaeche.shadowRoot.querySelector(".befund-gruppen");
+  bilanz.befundGruende.raster = raster.children.map((feld) => ({
+    ganz: feld.classList.contains("befund-ganz"),
+    teile: feld.children.map((kind) => String(kind.className).split(" ")[0]),
+  }));
+  bilanz.befundGruende.name = String(raster.querySelector(".befund-eigenname").textContent);
+  flaeche._befund = undefined;
+  flaeche._gebaut = false;
+}
+
+// ---------------------------------------------------------------------------
 // Misslungenes Speichern
 //
 // Die Attrappe wirft bei jedem `callWS`. Wer die Farbwahl anfasst, muss das

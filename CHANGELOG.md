@@ -29,6 +29,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Die Auswertung zeigt jeden Kennwert als Kachel; ein Tipp öffnet die Einzelheiten.
 - Pflege und Brennstoff stehen im Reiter Wartung; die Tasten am Lager sind immer da.
+- Die Auswertung nennt jeden Heizkreis wie in der Geräteliste.
+- Versorgt ein Kessel eine zweite Anlage, zählt für die Gradtage das kältere Tagesmittel außen.
+- Ein Kennwert ohne Ergebnis nennt den Grund, etwa einen zu warmen Außenfühler.
 - Am Handy zeigt ein Schatten am Rand der Reiterleiste, dass sie rollt.
 - Im Reiter Zeitprogramme stehen Karten mit laufendem Programm vorn und sind als aktiv markiert.
 - Die Einrichtung fragt nach dem Passwort des gewählten Zugangs.

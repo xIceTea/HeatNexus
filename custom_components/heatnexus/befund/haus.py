@@ -17,6 +17,8 @@ ABWEICHUNG_K = 2.0
 # Freigabe des Hausmodells: Fehler höchstens 0,5 K und höchstens 0,8 × „Raum bleibt“.
 FREIGABE_K = 0.5
 FREIGABE_ANTEIL = 0.8
+# So viele Vergleichstage braucht die Freigabe des Hausmodells (`automatik/hausmodell.FREIGABE_TAGE`).
+FREIGABE_VERGLEICHE = 14
 
 
 def heiztag(tag: dict[str, Any]) -> bool:
@@ -85,6 +87,7 @@ def waermespeicher(
     if not tau or modell.get("status") != "aktiv":
         # Ein Wert aus wenigen Vergleichstagen ist nicht belegt; erst die Freigabe zählt.
         angaben = {k: modell.get(k) for k in ("grund", "vergleiche", "tage")}
+        angaben["noetig"] = FREIGABE_VERGLEICHE
         return form.Befund("waermespeicher", form.SAMMELT, angaben=angaben)
     bleibt = modell.get("fehler_bleibt")
     sonne = modell.get("sonne_k_h") or 0

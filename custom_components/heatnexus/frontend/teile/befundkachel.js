@@ -141,7 +141,13 @@ export const BefundKachelMixin = (Basis) =>
 
     /** Der Grund eines Kennwerts ohne Ergebnis in zwei, drei Wörtern für die Kachel. */
     _befundGrundKurz(b) {
-      if ((b.angaben || {}).ereignis) return this._t("Noch kein Einsatz");
+      const a = b.angaben || {};
+      if (a.ereignis) return this._t("Noch kein Einsatz");
+      // Das Hausmodell zählt Vergleichstage bis zur Freigabe; die Kachel nennt den Stand.
+      if (b.art === "waermespeicher" && a.noetig && a.vergleiche !== null && a.vergleiche !== undefined) {
+        if (a.vergleiche < a.noetig) return this._tMit("{n} von {m} Vergleichstagen", { n: a.vergleiche, m: a.noetig });
+        return this._t("Modell noch zu ungenau");
+      }
       return this._t(
         {
           raeume: "Braucht Räume",
@@ -152,6 +158,7 @@ export const BefundKachelMixin = (Basis) =>
           o2: "Braucht ein O2-Signal",
           pflege: "Kein Restwert gemeldet",
           zuletzt: "Datum fehlt",
+          aussen: "Außenfühler misst zu warm",
         }[b.grund] || "Sammelt noch Tage"
       );
     }
@@ -341,7 +348,7 @@ export const BefundKachelMixin = (Basis) =>
       const form = {
         vorlauf: { summe: true, mitte: "Stunden unter Soll", text: "{datum}: {h} h unter Soll" },
         laufzeit: { summe: true, mitte: "Betriebsstunden", text: "{datum}: {h} Betriebsstunden" },
-        abgas: { mitte: "K über Kessel", text: "{datum}: {wert} K" },
+        abgas: { mitte: "Abgas wärmer als das Kesselwasser, in K", text: "{datum}: Abgas {wert} K wärmer als das Kesselwasser" },
         arbeitszahl: { mal: 100, mitte: "Gütegrad in %", text: null },
       }[b.art];
       if (!form) return null;

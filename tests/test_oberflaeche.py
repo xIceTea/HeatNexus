@@ -1644,6 +1644,45 @@ def test_im_blick_ohne_wahl_nennt_den_weg_und_fehlt_ohne_auswertung(durchlauf):
     assert blick["laedt"] == {"verborgen": False, "text": "Die Auswertung lädt …"}
 
 
+def test_die_gruppen_der_auswertung_sind_felder_eines_rasters(durchlauf):
+    """Je Gruppe ein Feld aus Name und Kacheln; der Verweis nimmt die ganze Zeile. Der Umlaut bleibt."""
+    raster = durchlauf["befundGruende"]["raster"]
+    assert [feld["teile"] for feld in raster] == [
+        ["befund-gruppenname", "befund-kacheln"],
+        ["befund-gruppenname", "befund-kacheln"],
+        ["zp-ohne-fenster"],
+    ]
+    assert [feld["ganz"] for feld in raster] == [False, False, True]
+    assert durchlauf["befundGruende"]["name"] == "Hebebühne"
+
+
+def test_ohne_tag_unter_der_rechengrenze_nennt_die_kachel_den_aussenfuehler(durchlauf):
+    kurz, lang = durchlauf["befundGruende"]["aussen"]
+    assert kurz == "Außenfühler misst zu warm"
+    assert lang.startswith("An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze")
+
+
+def test_der_waermespeicher_nennt_wie_viele_vergleichstage_noch_fehlen(durchlauf):
+    gruende = durchlauf["befundGruende"]
+    assert gruende["speicher"] == [
+        "1 von 14 Vergleichstagen",
+        "Das Hausmodell gilt erst nach 14 Vergleichstagen. Stand: 1 von 14.",
+    ]
+    assert gruende["ungenau"][0] == "Modell noch zu ungenau"
+    assert gruende["ungenau"][1].startswith(
+        "Das Hausmodell weicht noch zu weit von der Messung ab."
+    )
+
+
+def test_am_abgas_sagt_die_spur_den_abstand_und_die_zahl_den_anstieg(durchlauf):
+    """Die Spur zeigt Abgas gegen Kesselwasser je Tag, die große Zahl den Anstieg seit der Reinigung."""
+    abgas = durchlauf["befundGruende"]["abgas"]
+    assert abgas["wert"] == "+5,2 K"
+    assert abgas["beisatz"] == "mehr als nach der Reinigung"
+    assert abgas["tipp"] == "02.11.: Abgas 62,5 K wärmer als das Kesselwasser"
+    assert abgas["achse"] == "Abgas wärmer als das Kesselwasser, in K"
+
+
 # ---------------------------------------------------------------------------
 # Störspeicher in der Störungskarte
 # ---------------------------------------------------------------------------

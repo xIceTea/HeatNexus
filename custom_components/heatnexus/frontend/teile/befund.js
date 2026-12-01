@@ -306,7 +306,14 @@ export const BefundMixin = (Basis) =>
       const hilfe = kopf.querySelector(".fragezeichen");
       kopf.insertBefore(knoten("span", "befund-seit", seit), hilfe);
       kopf.insertBefore(this._befundKopfzahl(gruppen.flatMap((gruppe) => gruppe.stellen)), hilfe);
-      this._befundGemeinsam(gruppen).forEach((gruppe) => karte.append(...this._befundGruppenteile(gruppe)));
+      // Jede Gruppe ist ein Feld des Rasters; auf breitem Bildschirm stehen sie nebeneinander.
+      const raster = knoten("div", "befund-gruppen");
+      this._befundGemeinsam(gruppen).forEach((gruppe) => {
+        const feld = knoten("div", gruppe.art === "verweis" ? "befund-gruppe befund-ganz" : "befund-gruppe");
+        feld.append(...this._befundGruppenteile(gruppe));
+        raster.appendChild(feld);
+      });
+      karte.appendChild(raster);
       return karte;
     }
 
@@ -420,6 +427,12 @@ export const BefundMixin = (Basis) =>
     }
 
     _befundGrund(b) {
+      const a = b.angaben || {};
+      if (b.grund === "aussen") return this._t("An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze der Gradtagzahl. Vermutlich misst der Außenfühler zu warm, etwa in einem Raum oder in der Sonne.");
+      if (b.art === "waermespeicher" && a.noetig && a.vergleiche !== null && a.vergleiche !== undefined) {
+        if (a.vergleiche < a.noetig) return this._tMit("Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}.", { n: a.vergleiche, m: a.noetig });
+        return this._t("Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.");
+      }
       if (b.grund === "raeume") return this._t("Braucht Räume. Die Räume werden in der Automatik gewählt.");
       if (b.grund === "automatik") return this._t("Das Hausmodell entsteht, sobald für diesen Heizkreis die Automatik eingerichtet ist. Der Modus „Beobachten“ genügt; geschrieben wird dann nichts.");
       if (b.grund === "kessel") return this._t("Dafür fehlen die Zähler des Kessels.");
@@ -627,7 +640,7 @@ export const BefundMixin = (Basis) =>
         return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "an", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }));
       }
       if (b.art === "abgas" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Abgas über Kessel je Tag", "an", b.quelle, (d, k) => this._tMit("{datum}: {k} K", { datum: kurzdatum(d), k: this._befundZahl(k) }));
+        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "an", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert} K wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }));
       }
       if (b.art === "arbeitszahl" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Gütegrad je Tag", "an", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }));

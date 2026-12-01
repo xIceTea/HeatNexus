@@ -1263,7 +1263,6 @@
   "Bezug seit (kein Reinigungsdatum)": "Reference since (no cleaning date)",
   "Bezug seit Reinigung": "Reference since cleaning",
   "Abgasverlust zuletzt, Raumluft 20 °C geschätzt": "Recent flue gas loss, room air 20 °C estimated",
-  "Abgas über Kessel je Tag": "Flue gas above boiler per day",
   "{datum}: {k} K": "{datum}: {k} K",
   "Die Steuerung zählt die Betriebsstunden bis zur nächsten Pflege herunter. Sobald ein Jahr Verlauf vorliegt, beruht das Datum auf den Betriebsstunden des Vorjahrs je Kalendertag. So fällt der Sommer heraus. Sonst beruht es auf der Abnahme der letzten 14 Tage. Ein Sprung des Zählers nach oben gilt als erledigte Pflege. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Ohne Zähler gilt das Intervall der Bedienungsanleitung.": "The controller counts the operating hours down to the next care task. Once a year of history exists, the date is based on last year's operating hours per calendar day. This leaves out the summer. Otherwise it is based on the decrease of the last 14 days. An upward jump of the counter counts as care done. After the “Maintenance” message Windhager allows three months. Without a counter the interval from the operating manual applies.",
   "Fällig in mehr als einem Jahr.": "Due in more than a year.",
@@ -1437,7 +1436,6 @@
   "mit Automatik": "with automation",
   "ohne": "without",
   "Stunden unter Soll": "Hours below setpoint",
-  "K über Kessel": "K above boiler",
   "Gütegrad in %": "Efficiency grade in %",
   "{datum}: kein Wert": "{datum}: no value",
   "fällig {datum}": "due {datum}",
@@ -1474,5 +1472,14 @@
   "Steht jetzt in der Übersicht unter „Im Blick“.": "Now shown in the overview under “At a glance”.",
   "Noch nichts gewählt. Im Fenster eines Kennwerts steht „In Übersicht anzeigen“.": "Nothing selected yet. The window of a metric offers “Show in overview”.",
   "Die Auswahl für die Übersicht konnte nicht gespeichert werden.": "The selection for the overview could not be saved.",
-  "Ausgewählte Kennwerte aus Auswertung und Wartung. Ohne eigene Wahl stehen hier der Vorrat, die nächste Pflege und jeder Kennwert mit Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ fest, was hier steht.": "Selected metrics from Analysis and Maintenance. Without a selection of your own, the stock, the next care task and every metric with a note appear here. In the window of a metric, “Show in overview” determines what is shown here."
+  "Ausgewählte Kennwerte aus Auswertung und Wartung. Ohne eigene Wahl stehen hier der Vorrat, die nächste Pflege und jeder Kennwert mit Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ fest, was hier steht.": "Selected metrics from Analysis and Maintenance. Without a selection of your own, the stock, the next care task and every metric with a note appear here. In the window of a metric, “Show in overview” determines what is shown here.",
+  "An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze der Gradtagzahl. Vermutlich misst der Außenfühler zu warm, etwa in einem Raum oder in der Sonne.": "On no heating day was the daily mean outside below the heating limit of the degree days. The outdoor sensor probably reads too warm, for example in a room or in the sun.",
+  "Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}.": "The house model only applies after {m} comparison days. Progress: {n} of {m}.",
+  "Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.": "The house model still deviates too far from the measurement. It applies once the error is small enough.",
+  "{n} von {m} Vergleichstagen": "{n} of {m} comparison days",
+  "Modell noch zu ungenau": "Model not yet accurate enough",
+  "Außenfühler misst zu warm": "Outdoor sensor reads too warm",
+  "Abgas wärmer als das Kesselwasser, in K": "Flue gas warmer than the boiler water, in K",
+  "{datum}: Abgas {wert} K wärmer als das Kesselwasser": "{datum}: flue gas {wert} K warmer than the boiler water",
+  "Abgas wärmer als das Kesselwasser, je Tag": "Flue gas warmer than the boiler water, per day"
 }

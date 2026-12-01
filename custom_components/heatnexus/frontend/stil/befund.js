@@ -33,6 +33,11 @@ export const BEFUND = `
     font-size: 12px; font-weight: 600; color: var(--hn-gedaempft);
   }
   .kartenkopf + .befund-gruppenname { margin-top: 0; }
+  /* Die Gruppen der Auswertung stehen nebeneinander, sobald zwei Platz haben; am Handy untereinander. */
+  .befund-gruppen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 14px 28px; align-items: start; }
+  .befund-gruppe { min-width: 0; }
+  .befund-ganz { grid-column: 1 / -1; }
+  .befund-gruppe > .befund-gruppenname, .befund-gruppe > .befund-verweis { margin-top: 0; }
   .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
   .befund-kachel {
     display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px;

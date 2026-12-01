@@ -1268,7 +1268,6 @@
   "Bezug seit (kein Reinigungsdatum)": "Referentie sinds (geen reinigingsdatum)",
   "Bezug seit Reinigung": "Referentie sinds reiniging",
   "Abgasverlust zuletzt, Raumluft 20 °C geschätzt": "Rookgasverlies recent, ruimtelucht 20 °C geschat",
-  "Abgas über Kessel je Tag": "Rookgas boven ketel per dag",
   "{datum}: {k} K": "{datum}: {k} K",
   "Die Steuerung zählt die Betriebsstunden bis zur nächsten Pflege herunter. Sobald ein Jahr Verlauf vorliegt, beruht das Datum auf den Betriebsstunden des Vorjahrs je Kalendertag. So fällt der Sommer heraus. Sonst beruht es auf der Abnahme der letzten 14 Tage. Ein Sprung des Zählers nach oben gilt als erledigte Pflege. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Ohne Zähler gilt das Intervall der Bedienungsanleitung.": "De regelaar telt de bedrijfsuren af tot de volgende verzorging. Zodra er een jaar historie is, berust de datum op de bedrijfsuren van vorig jaar per kalenderdag. Zo valt de zomer weg. Anders berust hij op de afname van de laatste 14 dagen. Een sprong van de teller omhoog geldt als uitgevoerde verzorging. Na de melding „Onderhoud” geeft Windhager drie maanden. Zonder teller geldt het interval uit de gebruiksaanwijzing.",
   "Fällig in mehr als einem Jahr.": "Over meer dan een jaar nodig.",
@@ -1442,7 +1441,6 @@
   "mit Automatik": "met automatisering",
   "ohne": "zonder",
   "Stunden unter Soll": "Uren onder setpoint",
-  "K über Kessel": "K boven ketel",
   "Gütegrad in %": "Kwaliteitsgraad in %",
   "{datum}: kein Wert": "{datum}: geen waarde",
   "fällig {datum}": "nodig {datum}",
@@ -1479,5 +1477,14 @@
   "Steht jetzt in der Übersicht unter „Im Blick“.": "Staat nu in het overzicht onder ‘In beeld’.",
   "Noch nichts gewählt. Im Fenster eines Kennwerts steht „In Übersicht anzeigen“.": "Nog niets gekozen. In het venster van een kengetal staat ‘In overzicht tonen’.",
   "Die Auswahl für die Übersicht konnte nicht gespeichert werden.": "De keuze voor het overzicht kon niet worden opgeslagen.",
-  "Ausgewählte Kennwerte aus Auswertung und Wartung. Ohne eigene Wahl stehen hier der Vorrat, die nächste Pflege und jeder Kennwert mit Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ fest, was hier steht.": "Gekozen kengetallen uit Analyse en Onderhoud. Zonder eigen keuze staan hier de voorraad, de eerstvolgende verzorging en elk kengetal met een opmerking. In het venster van een kengetal bepaalt ‘In overzicht tonen’ wat hier staat."
+  "Ausgewählte Kennwerte aus Auswertung und Wartung. Ohne eigene Wahl stehen hier der Vorrat, die nächste Pflege und jeder Kennwert mit Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ fest, was hier steht.": "Gekozen kengetallen uit Analyse en Onderhoud. Zonder eigen keuze staan hier de voorraad, de eerstvolgende verzorging en elk kengetal met een opmerking. In het venster van een kengetal bepaalt ‘In overzicht tonen’ wat hier staat.",
+  "An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze der Gradtagzahl. Vermutlich misst der Außenfühler zu warm, etwa in einem Raum oder in der Sonne.": "Op geen enkele stookdag lag het daggemiddelde buiten onder de stookgrens van de graaddagen. De buitenvoeler meet waarschijnlijk te warm, bijvoorbeeld in een ruimte of in de zon.",
+  "Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}.": "Het huismodel geldt pas na {m} vergelijkingsdagen. Stand: {n} van {m}.",
+  "Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.": "Het huismodel wijkt nog te ver af van de meting. Het geldt zodra de fout klein genoeg is.",
+  "{n} von {m} Vergleichstagen": "{n} van {m} vergelijkingsdagen",
+  "Modell noch zu ungenau": "Model nog te onnauwkeurig",
+  "Außenfühler misst zu warm": "Buitenvoeler meet te warm",
+  "Abgas wärmer als das Kesselwasser, in K": "Rookgas warmer dan het ketelwater, in K",
+  "{datum}: Abgas {wert} K wärmer als das Kesselwasser": "{datum}: rookgas {wert} K warmer dan het ketelwater",
+  "Abgas wärmer als das Kesselwasser, je Tag": "Rookgas warmer dan het ketelwater, per dag"
 }
