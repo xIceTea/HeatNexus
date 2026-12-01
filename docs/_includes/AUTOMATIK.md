@@ -261,6 +261,42 @@ jeden Raum mit seinem eigenen Ziel:
 Die Raum-Kachel zeigt dann die Abweichung der Räume von ihrem Ziel, im Mittel
 oder für den kältesten Raum.
 
+## Adaptive Heizkurve
+
+Mit Raumthermostaten lässt sich je Heizkreis die Option „Adaptive Heizkurve“
+einschalten, im Dialog „Einrichtung ändern“ unter Punkt 6. Ab Werk ist sie aus.
+Die Automatik liest dann, wie stark jedes Thermostat Wärme anfordert, und
+verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5 K:
+
+- **Senken**, solange alle gewählten Räume ihr Ziel halten und auch der Raum mit
+  dem höchsten Bedarf über zwei Stunden weniger als 60 % anfordert. Höchstens
+  zwei Schritte am Tag, höchstens 2 K unter das Programm.
+- **Heben**, sobald ein Raum über zwei Stunden mindestens 90 % anfordert und
+  unter seinem Ziel bleibt. Nach einem Heben senkt die Automatik zwei Tage lang
+  nicht unter diese Stufe.
+- **Zurück auf das Programm**, sobald ein Raum seit einer halben Stunde mehr als
+  0,5 K unter seinem Ziel liegt und Wärme anfordert. Bis Mitternacht bleibt die
+  Heizkurve dann gesperrt.
+
+Jeder Raum zählt gegen sein eigenes Ziel; ein kühles Schlafzimmer bremst nicht.
+Ein Raum mit offenem Fenster, ein ausgeschaltetes oder nicht erreichbares
+Thermostat zählen nicht. Nach einer Zielerhöhung und nach dem Lüften heizt ein
+Raum zwei Stunden auf; in dieser Zeit senkt die Automatik nicht.
+
+Geschrieben wird eine befristete Vorgabe wie beim Sonnentag, höchstens drei
+Stunden lang und nie über den nächsten Schaltpunkt des Zeitprogramms hinaus.
+Fällt Home Assistant aus, kehrt die Steuerung danach von selbst zur Heizkurve
+zurück. Jeder andere Eingriff der Automatik geht vor. Im Absenkbetrieb des
+Programms schreibt sie nichts. Die ersten sieben Tage rechnet die Automatik
+nur, danach schreibt sie im Modus „Automatisch“. Haben nicht alle Räume des
+Heizkreises ein Thermostat in der Liste, oder ist es nur eines, senkt sie
+höchstens um 1 K. Das gilt auch für die erste Woche mit Schreiben.
+
+Die Kachel „Adaptive Heizkurve“ zeigt die Verschiebung, den Raum mit dem
+höchsten Bedarf und Hinweise: Ein Raum, der voll anfordert und nicht warm wird,
+braucht einen Blick auf Heizkörper oder Ventil. Ein Raum, der kalt ist und
+nichts anfordert, braucht einen Blick auf das Thermostat.
+
 ## Wärmequellen mit Vorrang
 
 In der Einrichtung lassen sich Wärmequellen von HeatNexus wählen, deren Wärme
