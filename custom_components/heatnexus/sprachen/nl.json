@@ -1429,7 +1429,7 @@
   "Speichern löst {tage} aus dem Block {block} heraus.": "Opslaan maakt {tage} los uit het blok {block}.",
   "automatisch": "automatisch",
   "von Hand": "handmatig",
-  "nur bei Lieferung von heute": "alleen bij een levering van vandaag",
+  "nur am Liefertag": "alleen op de leverdag",
   "Die Vorschau beruht auf den letzten 14 Tagen.": "De prognose is gebaseerd op de laatste 14 dagen.",
   "Die Vorschau beruht auf dem Verbrauch des Vorjahrs.": "De prognose is gebaseerd op het verbruik van het vorige jaar.",
   "Die Vorschau beruht auf den Betriebsstunden des Vorjahrs.": "De prognose is gebaseerd op de bedrijfsuren van het vorige jaar.",

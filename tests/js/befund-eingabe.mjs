@@ -172,7 +172,7 @@ const faelle = [];
   const tag = element.shadowRoot.querySelector(".befund-liefertag");
   tag.value = "2026-10-30";
   tag.ausloesen("change");
-  if (rest.placeholder !== "nur bei Lieferung von heute") throw new Error(`Platzhalter „${rest.placeholder}“`);
+  if (rest.placeholder !== "nur am Liefertag") throw new Error(`Platzhalter „${rest.placeholder}“`);
   // Am schmalen Feld kürzt der Browser den Platzhalter; der Tooltip trägt ihn ganz.
   if (rest.title !== rest.placeholder) throw new Error(`Tooltip „${rest.title}“`);
   tag.value = tag.max;

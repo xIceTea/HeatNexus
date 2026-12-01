@@ -1424,7 +1424,7 @@
   "Speichern löst {tage} aus dem Block {block} heraus.": "Saving detaches {tage} from the block {block}.",
   "automatisch": "automatic",
   "von Hand": "by hand",
-  "nur bei Lieferung von heute": "only for a delivery made today",
+  "nur am Liefertag": "delivery day only",
   "Die Vorschau beruht auf den letzten 14 Tagen.": "The forecast is based on the last 14 days.",
   "Die Vorschau beruht auf dem Verbrauch des Vorjahrs.": "The forecast is based on the previous year's consumption.",
   "Die Vorschau beruht auf den Betriebsstunden des Vorjahrs.": "The forecast is based on the previous year's operating hours.",

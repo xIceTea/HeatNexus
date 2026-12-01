@@ -129,7 +129,7 @@ export const BefundEingabeMixin = (Basis) =>
       const pruefen = () => {
         rest.disabled = liefertag.value !== heute;
         if (rest.disabled) rest.value = "";
-        rest.placeholder = rest.disabled ? this._t("nur bei Lieferung von heute") : "";
+        rest.placeholder = rest.disabled ? this._t("nur am Liefertag") : "";
         rest.title = rest.placeholder;
       };
       liefertag.addEventListener("change", pruefen);

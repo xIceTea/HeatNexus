@@ -81,7 +81,7 @@ def test_am_handy_zeigt_eine_quelle_nur_ihre_temperatur():
 
 
 def test_ein_gesperrtes_feld_hat_platz_fuer_seinen_grund():
-    """Der Platzhalter „nur bei Lieferung von heute“ passt nicht in ein Zahlenfeld; es nimmt die Spalte der Einheit dazu."""
+    """Der Platzhalter „nur am Liefertag“ braucht mehr Platz als ein Zahlenfeld; es nimmt die Spalte der Einheit dazu."""
     regel = _regel(".befund-felder .dialog-zahl:disabled:not(.befund-datum)")
     assert "grid-column: 2 / 4" in regel
     assert "display: none" in _regel(
