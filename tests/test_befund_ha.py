@@ -1318,6 +1318,41 @@ def test_waermepumpe_27_waehlt_zaehler_der_ebenen():
     assert "/1/61/0/56/5/0" in waermepumpelauf.abruf(koordinator)
 
 
+@pytest.mark.parametrize(
+    ("werte", "eheiz"),
+    [
+        ({"56/6": "4"}, True),
+        ({"56/6": "3"}, False),
+        ({"56/5": "0", "56/6": "4"}, False),
+        ({"56/5": "2"}, True),
+    ],
+    ids=["phase_4", "phase_3", "stufe_gilt_vor_phase", "nur_stufe"],
+)
+def test_e_heizungstag_faellt_auf_die_phase_zurueck(werte, eheiz):
+    """Ohne `56/5` Aktuelle Stufe E-Heizung zählt der Tag, an dem `56/6` Betriebsphase 4 meldet."""
+    from datetime import datetime
+
+    from custom_components.heatnexus.befund import waermepumpelauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    def d(gnmn: str, unit: str | None = None) -> dict:
+        return {
+            "type": "sensor",
+            "oid": f"/1/61/0/{gnmn}/0",
+            "device_id": "SN1-61-0",
+            "fct_type": 27,
+            "unit": unit,
+        }
+
+    adressen = [("60/18", "MWh"), ("52/81", "kWh"), ("52/50", "h"), ("50/70", None)]
+    oids = {f"/1/61/0/{gnmn}/0": wert for gnmn, wert in werte.items()}
+    koordinator = SimpleNamespace(data={"devices": [d(*a) for a in adressen], "oids": oids})
+    archiv = Archiv()
+    waermepumpelauf.messen(koordinator, archiv, {}, datetime(2026, 12, 1, 12))
+    assert archiv.wp_tage("/1/61/0")["2026-12-01"].get("eheiz", False) is eheiz
+    assert "/1/61/0/56/6/0" in waermepumpelauf.abruf(koordinator)
+
+
 async def test_abgas_o2_ohne_entitaet_wird_gelesen(hass, anlage):
     """O2 liegt nur auf der Serviceebene; der Wächter meldet sie zum Abruf an und rechnet mit ihr."""
     from custom_components.heatnexus.befund import abgaslauf

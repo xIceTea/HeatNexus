@@ -20,6 +20,7 @@ LEISTUNG = {fct: w["leistung"] for fct, w in _WP.items()}
 TAGESZAEHLER, WW_HEUTE = _WP[7]["tageszaehler"], _WP[7]["ww_heute"]
 VORLAUF, PHASE = waermepumpe.VORLAUF, waermepumpe.PHASE
 EHEIZUNG, BH_27 = _WP[27]["eheizung"], _WP[27]["bh"]
+EHEIZUNG_PHASE, EHEIZUNG_LAEUFT = _WP[27]["eheizung_phase"]
 WAERME_27, STROM_27, KUEHLEN_27 = _WP[27]["waerme"], _WP[27]["strom"], _WP[27]["kuehlen"]
 # Der Bezug beginnt neu mit dem Tag, an dem der Verdampfer gereinigt wurde.
 PFLEGE_ART = "verdampfer"
@@ -84,7 +85,7 @@ def abruf(coordinator: Any) -> set[str]:
     oids: set[str] = set()
     for z in ziele_von(coordinator):
         adressen = [LUFT[z.fct_type], LEISTUNG[z.fct_type], VORLAUF[z.fct_type], PHASE[z.fct_type]]
-        adressen += [WW_HEUTE] if z.fct_type == 7 else [EHEIZUNG]
+        adressen += [WW_HEUTE] if z.fct_type == 7 else [EHEIZUNG, EHEIZUNG_PHASE]
         oids |= {f"{z.prefix}{a}" for a in adressen}
     return oids
 
@@ -106,6 +107,15 @@ def _zaehler(coordinator: Any, z: WpZiel) -> dict[str, float | None]:
     }
 
 
+def _eheizung(wert: Any) -> float | None:
+    """Die Stufe der E-Heizung; ohne sie 1, solange die Betriebsphase den Lauf meldet."""
+    if (stufe := wert(EHEIZUNG)) is not None:
+        return stufe
+    if (phase := wert(EHEIZUNG_PHASE)) is None:
+        return None
+    return 1.0 if int(phase) == EHEIZUNG_LAEUFT else 0.0
+
+
 def messen(
     coordinator: Any, archiv: Any, ww_vorher: dict[str, float | None], zeit: datetime
 ) -> dict[str, float | None]:
@@ -123,7 +133,7 @@ def messen(
             wert(LEISTUNG[z.fct_type]),
             wert(PHASE[z.fct_type]),
             ww,
-            wert(EHEIZUNG) if z.fct_type == 27 else None,
+            _eheizung(wert) if z.fct_type == 27 else None,
         )
         gezaehlt = waermepumpe.zaehlt(z.fct_type, probe, ww_vorher.get(z.prefix))
         tage = waermepumpe.sammeln(

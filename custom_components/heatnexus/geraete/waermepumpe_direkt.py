@@ -87,6 +87,8 @@ BEFUND = {
         "luft": "/52/12/0",
         "leistung": "/50/26/0",
         "eheizung": "/56/5/0",
+        # Meldet die Anlage keine Stufe, zeigt `56/6` Betriebsphase E-Heizung = 4 den Lauf, wie am Touch.
+        "eheizung_phase": ("/56/6/0", 4),
         "waerme": ("/60/18/0", "/52/59/0"),
         "strom": ("/52/81/0", "/52/120/0"),
         "kuehlen": ("/60/19/0", "/52/63/0"),
