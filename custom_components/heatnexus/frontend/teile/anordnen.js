@@ -141,6 +141,8 @@ export const AnordnenMixin = (Basis) =>
         ? this._anordner(karte, breite, istVersteckt, reihenfolge, nachArt)
         : karte.knoten;
       knoten.style.setProperty("--breite", String(breite));
+      // Eine Karte mit `voll` nimmt die ganze Zeile, bis jemand ihre Breite selbst wählt.
+      if (karte.voll && !breiten[kennung]) knoten.classList.add("voll");
       raster.appendChild(knoten);
     });
 

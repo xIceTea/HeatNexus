@@ -26,6 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Die Auswertung zeigt jeden Kennwert als Kachel; ein Tipp öffnet die Einzelheiten.
 - Am Handy zeigt ein Schatten am Rand der Reiterleiste, dass sie rollt.
 - Die Einrichtung fragt nach dem Passwort des gewählten Zugangs.
 - Die Tasten im Lager heißen „Lieferung eintragen“ und „Vorrat zählen“.

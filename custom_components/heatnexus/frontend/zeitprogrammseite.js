@@ -353,7 +353,7 @@ function tippMitte(spur, stueck, tipp) {
 }
 
 /** Der Tipp unter einem Stück; ein zweiter Tipp auf dasselbe Stück schließt ihn. */
-function tippZeigen(spur, stueck, ereignis) {
+export function tippZeigen(spur, stueck, ereignis) {
   ereignis.stopPropagation();
   const offen = offenerTipp && offenerTipp.knoten;
   const gleich = offen && offen.parentElement === spur && offen.dataset.zu === stueck.dataset.tipp;

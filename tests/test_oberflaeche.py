@@ -904,11 +904,11 @@ def eingabe() -> dict:
         "Rest gesperrt: Platzhalter nennt den Grund",
         "Lieferung mit Rest: Liefertag fest",
         "Lange Liste: fünf offen, ältere eingeklappt",
-        "Ohne Ergebnis, aber mit Liste: eigene Karte mit Grund",
+        "Ohne Ergebnis, aber mit Liste: das Fenster trägt Grund und Liste",
         "Erste Befüllung: Säcke ohne bekannten Vorrat",
         "Erledigung löschen: Rückfrage, dann Tag an das Pflegedatum",
         "Lieferung löschen: erst Rückfrage, dann Kennung",
-        "Kaminkehrer: Liste der Tage statt Zahl, in der Sammelkarte der letzte Einsatz",
+        "Kaminkehrer: Kachel mit dem letzten Einsatz, ohne Einsatz gestrichelt",
         "Bestand: Vorgabe gerechnet, Zahl auf den Vorrat",
         "Datum: Tag auf die Datumsentität",
         "Datum in der Zukunft: kein Aufruf",
@@ -1442,51 +1442,121 @@ def test_spaete_texte_folgen_der_sprache_der_anlage(zwei_sprachen):
     assert ergebnis["rueckmeldung"] == "overgenomen ✓"
 
 
-def test_befunde_ohne_wert_stehen_gesammelt_in_einer_kachel(durchlauf):
+def test_die_auswertung_ist_eine_karte_mit_einer_kachel_je_kennwert(durchlauf):
     befund = durchlauf["befund"]
-    assert befund["offen"] == 2
-    assert befund["zurAutomatik"] == 1
-    assert sum("Noch ohne Ergebnis" in titel for titel in befund["titel"]) == 1
+    assert befund["karten"] == 1
+    assert befund["titel"] == ["Auswertung"]
+    assert befund["voll"] is True
+    assert befund["kacheln"] == ["Vorlauf unter Soll", "Wärmespeicher des Hauses", "Nachtabsenkung"]
 
 
-def test_noch_ohne_ergebnis_ist_eingeklappt_und_nennt_die_anzahl(durchlauf):
+def test_haus_und_heizkreis_bilden_eine_gruppe(durchlauf):
+    """Der Name trägt das Wort „Heizkreis“ schon; die Art steht dann nicht davor."""
+    assert durchlauf["befund"]["gruppen"] == ["Heizkreis"]
+
+
+def test_die_kachel_zeigt_zahl_stufe_und_spur(durchlauf):
     befund = durchlauf["befund"]
-    assert befund["eingeklappt"] is True
-    assert befund["zahlmarke"] == "2"
+    assert befund["zahl"] == "3,5"
+    assert befund["stufe"] == "vorläufig"
+    assert befund["stuecke"] == 2
+
+
+def test_ein_kennwert_ohne_ergebnis_ist_eine_gestrichelte_kachel_mit_grund(durchlauf):
+    befund = durchlauf["befund"]
+    assert befund["leer"] == ["Wärmespeicher des Hauses", "Nachtabsenkung"]
+    assert befund["gruende"] == ["Braucht Räume", "Sammelt noch Tage"]
+
+
+def test_der_kopf_der_karte_zaehlt_die_kennwerte_und_nennt_den_beginn(durchlauf):
+    befund = durchlauf["befund"]
+    assert befund["kopfzahl"] == "3 Kennwerte"
+    assert befund["seit"] == "Daten seit 01.08.2026"
+
+
+def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
+    fenster = durchlauf["befund"]["fenster"]
+    assert fenster["titel"] == "Vorlauf unter Soll"
+    assert fenster["ort"] == "Heizkreis"
+    assert fenster["zahl"] == "3,5"
+    assert fenster["beisatz"] == "der Heizstunden mehr als 3 K unter Soll"
+    assert fenster["tipps"] == ["01.10.: 0 h unter Soll", "02.10.: 4 h unter Soll"]
+    assert fenster["achse"] == ["01.10.", "Stunden unter Soll", "02.10."]
+    assert fenster["tabelle"] == ["Verlässlichkeit", "vorläufig"]
+    assert fenster["tasten"] == ["Verlauf", "?", "Schließen"]
+    assert fenster["zu"] is True
+
+
+def test_das_offene_fenster_zeigt_nach_dem_laden_den_neuen_stand(durchlauf):
+    assert durchlauf["befund"]["fenster"]["nachLaden"] == "7"
+
+
+def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durchlauf):
+    ohne = durchlauf["befund"]["ohne"]
+    assert ohne["grund"] == "Braucht Räume. Die Räume werden in der Automatik gewählt."
+    assert ohne["tasten"] == ["Zur Automatik", "?", "Schließen"]
+    assert ohne["reiter"] == "automatik"
+    assert ohne["zu"] is True
+
+
+def test_die_heizgrenze_steht_als_skala_mit_marke(durchlauf):
+    grenze = durchlauf["befund"]["heizgrenze"]
+    assert grenze["wert"] == "16,9 °C"
+    assert grenze["urteil"] == "7,1 K unter der Einstellung"
+    assert grenze["marke"] == 88
+    assert grenze["achse"] == ["10 °C", "eingestellt 24 °C"]
+
+
+def test_eine_lange_reihe_fasst_die_spur_zusammen_und_das_fenster_zeigt_jeden_tag(durchlauf):
+    lang = durchlauf["befund"]["lang"]
+    assert lang["stuecke"] == 10
+    assert lang["ersterTipp"] == "01.10.–03.10.: 3 h unter Soll"
+    assert lang["balken"] == 30
+    assert lang["abgelesen"] == ["02.10.: 1 h unter Soll"]
+
+
+def test_was_an_allen_heizkreisen_gleich_fehlt_steht_einmal(durchlauf):
+    """Nur der Kennwert mit demselben Grund an beiden Heizkreisen wandert in die gemeinsame Gruppe."""
+    mehrere = durchlauf["befund"]["mehrere"]
+    assert mehrere["gruppen"] == ["Heizkreis A", "Heizkreis B", "Alle Heizkreise"]
+    assert mehrere["jeGruppe"] == [
+        ["Vorlauf unter Soll", "Nachtabsenkung"],
+        ["Vorlauf unter Soll", "Nachtabsenkung"],
+        ["Wärmespeicher des Hauses"],
+    ]
 
 
 def test_alle_anlagen_stehen_in_einer_auswertung(durchlauf):
     alle = durchlauf["befundAlle"]
     assert alle["raster"] == 1
+    assert alle["karten"] == 1
     assert alle["trenner"] == 0
-    assert alle["anzahlen"] == ["2", "1", "2"]
+    assert alle["kopfzahl"] == "1 von 6 mit Hinweis"
     assert alle["seit"] == "Daten seit 15.07.2026"
-    assert alle["herkunft"] == ["Anlage B · Kessel · Kessel"]
-    assert alle["offen"] == 2
-    assert alle["waermeerzeuger"] == 0
+    assert alle["verweise"] == 0
 
 
-def test_alle_fasst_denselben_kennwert_in_einer_kachel_zusammen(durchlauf):
-    [karte] = durchlauf["befundAlle"]["sammelkarten"]
-    assert karte["titel"] == "Vorlauf erreicht sein Soll"
-    assert karte["hinweis"] is True
-    assert karte["zeilen"] == [
-        "Anlage A · Heizkreis · Heizkreis",
-        "Anlage B · Heizkreis · Heizkreis 2",
+def test_unter_alle_nennt_jede_gruppe_ihre_anlage(durchlauf):
+    """Ein einzelner Abgaswächter steht beim Kessel und gibt der Gruppe den Namen des Geräts."""
+    assert durchlauf["befundAlle"]["gruppen"] == [
+        "Anlage A Heizkreis",
+        "Anlage B Heizkreis 2",
+        "Anlage B Kessel PuroWIN",
     ]
 
 
-def test_die_automatik_zeigt_die_befunde_ihres_heizkreises(durchlauf):
+def test_ohne_kessel_steht_der_verweis_als_gestrichelte_zeile(durchlauf):
+    [verweis] = durchlauf["befundAlle"]["verweisOhneKessel"]
+    assert verweis.startswith("Wärmeerzeuger")
+    assert "keinen eigenen Kessel" in verweis
+
+
+def test_die_automatik_zeigt_die_kacheln_ihres_heizkreises(durchlauf):
     kompakt = durchlauf["befund"]["automatik"]
-    assert kompakt["zeilen"] == 3
+    assert kompakt["kacheln"] == 3
     assert kompakt["optimierung"] == 0
+    assert kompakt["fenster"] == "Vorlauf unter Soll"
     assert kompakt["nachKlick"] == "befund"
-
-
-def test_antippen_zeigt_den_wert_eines_balkens(durchlauf):
-    befund = durchlauf["befund"]
-    assert befund["ablesbar"] == 2
-    assert befund["abgelesen"] == ["02.10.: 4 h unter Soll"]
 
 
 # ---------------------------------------------------------------------------
@@ -1557,6 +1627,14 @@ def test_starts_mit_und_ohne_automatik_stehen_im_vergleich(durchlauf):
 
 def test_zu_warme_raeume_nennen_die_abhilfe(durchlauf):
     assert "mehr als 0,5 K über dem Ziel" in durchlauf["befund"]["zuWarm"]
+
+
+def test_mehrere_raeume_stehen_gewichtet_in_der_tabelle_und_einzeln_im_bild(durchlauf):
+    """Die Anteile zählen nach Heizstunden; das Bild je Raum bleibt bei mehr als einem Raum."""
+    text = durchlauf["befund"]["zuWarm"]
+    assert "unter Ziel8 %" in text
+    assert "Heizstunden400 h" in text
+    assert "sensor.a" in text and "sensor.b" in text
 
 
 def test_das_automatik_abzeichen_zeigt_nur_abweichungen(durchlauf):

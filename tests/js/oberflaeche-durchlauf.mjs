@@ -1937,29 +1937,22 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 }
 
 // ---------------------------------------------------------------------------
-// Reiter „Befund“
+// Reiter „Auswertung“
 //
-// Ein Befund mit Wert bekommt eine Karte, die übrigen stehen in einer Kachel.
-// Antippen eines Balkens schreibt seinen Wert unter das Bild.
+// Eine Karte mit einer Gruppe je Anlagenteil und einer Kachel je Kennwert. Die Kachel
+// öffnet ein Fenster mit Spur, Tabelle und Tasten; ohne Ergebnis ist sie gestrichelt.
 // ---------------------------------------------------------------------------
 {
   const anlageId = (daten.anlagen[0] || {}).id;
   const kreis = flaeche._automatik.heizkreise.find((k) => k.eingerichtet);
   const kennung = kreis.heizkreis;
   const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "", stufe: "vorlaeufig", angaben, grund, vergleich: {} });
+  const vorlauf = (wert) => befund("vorlauf", "unauffaellig", wert, { je_tag: [["2026-10-01", 0], ["2026-10-02", 4]] });
   const stand = {
     lage: { befunde: 3, seit: "2026-08-01", unauffaellig: 1, hinweise: 0, sammelt: 1, braucht_daten: 1 },
     abschnitte: [
       { art: "haus", kennung, titel: "Heizkreis", befunde: [befund("waermespeicher", "braucht_daten", null, {}, "raeume")] },
-      {
-        art: "heizkreis",
-        kennung,
-        titel: "Heizkreis",
-        befunde: [
-          befund("vorlauf", "unauffaellig", 3.5, { je_tag: [["2026-10-01", 0], ["2026-10-02", 4]] }),
-          befund("naechte", "sammelt", null),
-        ],
-      },
+      { art: "heizkreis", kennung, titel: "Heizkreis", befunde: [{ ...vorlauf(3.5), entity: "sensor.vorlauf_unter_soll" }, befund("naechte", "sammelt", null)] },
     ],
   };
   flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
@@ -1968,30 +1961,113 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._gebaut = false;
   flaeche._zeichnen();
   const wurzel = flaeche.shadowRoot;
-  const balken = wurzel.querySelectorAll(".ablesbar");
-  if (balken[1]) balken[1].ausloesen("click");
-  const klappe = wurzel.querySelector(".klappkarte");
+  const text = (knoten) => String((knoten && knoten.textContent) || "");
+  const kacheln = () => [...wurzel.querySelectorAll(".befund-kachel")];
+  const namen = (liste) => liste.map((k) => text(k.querySelector(".befund-kachelname")));
+  const fenster = () => wurzel.querySelector(".befund-fenster");
+  const gruppennamen = () => [...wurzel.querySelectorAll(".befund-gruppenname")].map((g) => g.children.map(text).join(" "));
   bilanz.befund = {
-    titel: [...wurzel.querySelectorAll(".kartenkopf"), ...wurzel.querySelectorAll("summary")].map((kopf) => String(kopf.textContent || "").trim()),
-    offen: (wurzel.querySelector(".befund-offen") || { children: [] }).children.length,
-    eingeklappt: klappe ? !klappe.open : null,
-    zahlmarke: String((wurzel.querySelector(".befund-zahlmarke") || {}).textContent || ""),
-    zurAutomatik: wurzel.querySelectorAll(".befund-sprung").length,
-    ablesbar: balken.length,
-    abgelesen: [...wurzel.querySelectorAll(".befund-ablesen")].map((a) => String(a.textContent)),
+    karten: wurzel.querySelector(".raster").children.length,
+    titel: [...wurzel.querySelectorAll("h2")].map(text),
+    gruppen: gruppennamen(),
+    kacheln: namen(kacheln()),
+    leer: namen(kacheln().filter((k) => k.classList.contains("leer"))),
+    gruende: kacheln().map((k) => text(k.querySelector(".befund-kachelgrund"))).filter(Boolean),
+    zahl: text(kacheln()[0].querySelector(".befund-kachelzahl")),
+    stufe: text(kacheln()[0].querySelector(".befund-kachelstufe")),
+    stuecke: kacheln()[0].querySelectorAll(".zp-stueck").length,
+    kopfzahl: text(wurzel.querySelector(".befund-kopfzahl")),
+    seit: text(wurzel.querySelector(".befund-seit")),
+    voll: wurzel.querySelector(".raster").children[0].classList.contains("voll"),
   };
-  // Einzelne Karten: Starts mit und ohne Automatik, Räume meist zu warm.
-  const gruppe = (tage, starts, gradtage) => ({ tage, starts, gradtage, starts_je_gt: starts / gradtage });
-  const startsKarte = flaeche._befundKarte(
-    { art: "kessel", kennung: "/1/60/0", titel: "Kessel" },
-    befund("starts", "unauffaellig", -50, { mit: gruppe(6, 6, 60), ohne: gruppe(8, 16, 80) })
-  );
-  const warmKarte = flaeche._befundKarte({ art: "heizkreis", kennung, titel: "Heizkreis" }, befund("raeume", "hinweis", 95, { zu_warm: true }));
-  bilanz.befund.starts = String(startsKarte.textContent || "");
-  bilanz.befund.zuWarm = String(warmKarte.textContent || "");
 
-  // Unter „Alle“ stehen beide Anlagen in einem Stand: eine Kopfkarte, Zählung addiert,
-  // jede Karte mit ihrer Anlage, kein Verweis auf den fremden Kessel.
+  // Das Fenster des Kennwerts mit Wert: Zahl, Spur mit Tipp je Stück, Tabelle, Verlauf.
+  kacheln()[0].ausloesen("click");
+  bilanz.befund.fenster = {
+    titel: text(fenster().querySelector(".dialog-titel")),
+    ort: text(fenster().querySelector(".befund-ort")),
+    zahl: text(fenster().querySelector(".befund-wert").querySelector(".zahl")),
+    beisatz: text(fenster().querySelector(".befund-wert").querySelector(".neben")),
+    tipps: [...fenster().querySelector(".befund-spur").querySelectorAll(".zp-stueck")].map((s) => s.dataset.tipp),
+    achse: fenster().querySelector(".befund-achse").children.map(text),
+    tabelle: fenster().querySelector(".befund-vergleich").children.map(text),
+    tasten: [...fenster().querySelectorAll("button")].map(text),
+  };
+  // Nach dem Neuladen zeigt das offene Fenster den neuen Wert.
+  flaeche._befund = { ...flaeche._befund, [anlageId]: { ...stand, abschnitte: [stand.abschnitte[0], { ...stand.abschnitte[1], befunde: [vorlauf(7)] }] } };
+  flaeche._befundFensterNeu();
+  bilanz.befund.fenster.nachLaden = text(fenster().querySelector(".befund-wert").querySelector(".zahl"));
+  [...fenster().querySelectorAll("button")].find((t) => text(t) === "Schließen").ausloesen("click");
+  bilanz.befund.fenster.zu = !fenster();
+  flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
+
+  // Ohne Ergebnis: der Grund steht im Fenster, und „Zur Automatik“ führt dorthin.
+  kacheln().find((k) => text(k).includes("Wärmespeicher")).ausloesen("click");
+  bilanz.befund.ohne = {
+    grund: text(fenster().querySelector(".befund-ohne")),
+    tasten: [...fenster().querySelectorAll("button")].map(text),
+  };
+  [...fenster().querySelectorAll("button")].find((t) => text(t) === "Zur Automatik").ausloesen("click");
+  bilanz.befund.ohne.reiter = flaeche._reiter;
+  bilanz.befund.ohne.zu = !fenster();
+  clearInterval(flaeche._automatikUhr);
+  flaeche._automatikUhr = null;
+
+  // Einzelne Fenster: Starts mit und ohne Automatik, Räume meist zu warm, Heizgrenze als Skala.
+  const gruppe = (tage, starts, gradtage) => ({ tage, starts, gradtage, starts_je_gt: starts / gradtage });
+  const detail = (abschnitt, b) => flaeche._befundDetail({ abschnitt, b, anlageId, ort: "" });
+  const alles = (teile) => teile.map(text).join(" | ");
+  const kessel = { art: "kessel", kennung: "/1/60/0", titel: "Kessel" };
+  const heizkreis = { art: "heizkreis", kennung, titel: "Heizkreis" };
+  bilanz.befund.starts = alles(detail(kessel, befund("starts", "unauffaellig", -50, { mit: gruppe(6, 6, 60), ohne: gruppe(8, 16, 80) })));
+  const jeRaum = { "sensor.a": { unter: 0, am: 5, leicht: 30, ueber: 65, stunden: 100 }, "sensor.b": { unter: 10, am: 5, leicht: 20, ueber: 65, stunden: 300 } };
+  bilanz.befund.zuWarm = alles(detail(heizkreis, befund("raeume", "hinweis", 95, { zu_warm: true, je_raum: jeRaum })));
+  const grenze = { ...befund("heizgrenze", "hinweis", 16.9, { abweichung: -7.1 }), einheit: "°C", vergleich: { eingestellt: 24 } };
+  const skala = flaeche._befundSpur(grenze);
+  bilanz.befund.heizgrenze = {
+    wert: flaeche._befundKachelwert(grenze),
+    urteil: flaeche._befundBeisatz(grenze),
+    marke: Math.round(skala.marke),
+    achse: skala.achse.map(([, beschriftung]) => beschriftung),
+  };
+  // Eine lange Reihe fasst die Spur zusammen; das Fenster zeigt weiter jeden Tag.
+  const lang = befund("vorlauf", "unauffaellig", 2, { je_tag: Array.from({ length: 30 }, (_, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, i % 3]) });
+  const langesFenster = detail(heizkreis, lang);
+  const feld = langesFenster.find((t) => t.classList.contains("befund-feld"));
+  const balken = [...feld.querySelectorAll(".ablesbar")];
+  balken[1].ausloesen("click");
+  bilanz.befund.lang = {
+    stuecke: flaeche._befundSpur(lang).stuecke.length,
+    ersterTipp: flaeche._befundSpur(lang).stuecke[0].tipp,
+    balken: balken.length,
+    abgelesen: [...feld.querySelectorAll(".befund-ablesen")].map(text),
+  };
+
+  // Mehrere Heizkreise: Was an allen aus demselben Grund fehlt, steht einmal.
+  const zweiKreise = {
+    lage: stand.lage,
+    abschnitte: ["A", "B"].flatMap((name) => [
+      { art: "haus", kennung: `hk-${name}`, titel: name, befunde: [befund("waermespeicher", "sammelt", null)] },
+      {
+        art: "heizkreis",
+        kennung: `hk-${name}`,
+        titel: name,
+        befunde: [vorlauf(name === "A" ? 1 : 12), befund("naechte", name === "A" ? "sammelt" : "braucht_daten", null, {}, name === "A" ? null : "raeume")],
+      },
+    ]),
+  };
+  flaeche._befund = { [anlageId]: zweiKreise };
+  flaeche._reiter = "befund";
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  bilanz.befund.mehrere = {
+    gruppen: gruppennamen(),
+    jeGruppe: [...wurzel.querySelectorAll(".befund-kacheln")].map((g) => namen([...g.children])),
+  };
+  flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
+
+  // Unter „Alle“ stehen beide Anlagen in einer Karte: jede Gruppe mit ihrer Anlage,
+  // kein Verweis auf den fremden Kessel.
   const vorherDaten = flaeche._daten;
   const vorherIndex = flaeche._anlageIndex;
   flaeche._daten = {
@@ -2010,7 +2086,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     lage: { befunde: 2, seit: "2026-07-15", unauffaellig: 1, hinweise: 1, sammelt: 0, braucht_daten: 0 },
     abschnitte: [
       { art: "heizkreis", kennung: "SN9-2-0", titel: "Heizkreis 2", befunde: [befund("vorlauf", "hinweis", 12)] },
-      { art: "kessel", kennung: "/1/60/0", titel: "Kessel", befunde: [befund("laufzeit", "unauffaellig", 2.4)] },
+      { art: "kessel", kennung: "/1/60/0", titel: "Anlage B", befunde: [befund("laufzeit", "unauffaellig", 2.4)] },
+      { art: "abgas", kennung: "geraet-1", titel: "PuroWIN", befunde: [befund("abgas", "unauffaellig", 14.5)] },
     ],
   };
   flaeche._befund = { "anlage-a": ohneKessel, "anlage-b": mitKessel };
@@ -2019,36 +2096,37 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._zeichnen();
   bilanz.befundAlle = {
     raster: wurzel.querySelectorAll(".raster").length,
+    karten: wurzel.querySelector(".raster").children.length,
     trenner: wurzel.querySelectorAll(".anlagen-trenner").length,
-    anzahlen: [...wurzel.querySelectorAll(".befund-anzahl")].map((s) => String(s.textContent)),
-    herkunft: [...wurzel.querySelectorAll(".befund-abschnitt")].map((s) => String(s.textContent)),
-    offen: (wurzel.querySelector(".befund-offen") || { children: [] }).children.length,
-    seit: String((wurzel.querySelector(".befund-seit") || {}).textContent || ""),
-    waermeerzeuger: [...wurzel.querySelectorAll("h2")].filter((h) => String(h.textContent) === "Wärmeerzeuger").length,
-    sammelkarten: [...wurzel.querySelectorAll(".befund-karte")]
-      .filter((k) => k.querySelector(".befund-liste"))
-      .map((k) => ({
-        titel: String(k.querySelector("h2").textContent),
-        hinweis: k.classList.contains("befund-hinweis"),
-        zeilen: [...k.querySelectorAll(".name")].map((n) => String(n.textContent)),
-      })),
+    kopfzahl: text(wurzel.querySelector(".befund-kopfzahl")),
+    seit: text(wurzel.querySelector(".befund-seit")),
+    gruppen: gruppennamen(),
+    verweise: wurzel.querySelectorAll(".befund-verweis").length,
   };
+  // Der Verweis steht, solange keine Anlage einen Kessel hat.
+  flaeche._befund = { "anlage-a": ohneKessel };
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  bilanz.befundAlle.verweisOhneKessel = [...wurzel.querySelectorAll(".befund-verweis")].map(text);
   flaeche._daten = vorherDaten;
   flaeche._anlageIndex = vorherIndex;
   flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
 
-  // Im Reiter Automatik steht dieselbe Liste kompakt; Antippen öffnet den Befund.
+  // Im Reiter Automatik stehen dieselben Kacheln; eine Kachel öffnet ihr Fenster, die Taste den Reiter.
   flaeche._reiter = "automatik";
   flaeche._gebaut = false;
   flaeche._zeichnen();
   clearInterval(flaeche._automatikUhr);
   flaeche._automatikUhr = null;
-  const zeilen = wurzel.querySelectorAll(".befund-zeile");
+  const kompakt = wurzel.querySelector(".befund-kompakt");
   bilanz.befund.automatik = {
-    zeilen: zeilen.length,
+    kacheln: kompakt.querySelectorAll(".befund-kachel").length,
     optimierung: wurzel.querySelectorAll(".optimierung-art").length + wurzel.querySelectorAll(".automatik-optimierung").length,
   };
-  if (zeilen[0]) zeilen[0].ausloesen("click");
+  kompakt.querySelector(".befund-kachel").ausloesen("click");
+  bilanz.befund.automatik.fenster = text(fenster() && fenster().querySelector(".dialog-titel"));
+  flaeche._befundFensterSchliessen();
+  [...kompakt.querySelectorAll("button")].find((t) => text(t) === "Alle Kennwerte").ausloesen("click");
   bilanz.befund.automatik.nachKlick = flaeche._reiter;
   flaeche._befund = undefined;
   flaeche._gebaut = false;

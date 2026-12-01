@@ -1,5 +1,5 @@
 /**
- * Reiter „Auswertung“: gemessene Kennwerte je Anlage, ohne Empfehlung und ohne Bedienung der Anlage.
+ * Reiter „Auswertung“: gemessene Kennwerte je Anlage als Kacheln, ohne Empfehlung und ohne Bedienung der Anlage.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Zahlen rechnet der
  * Server (`befund/`), hier entstehen nur Text und Bild.
@@ -24,15 +24,6 @@ function kurzdatum(datum) {
   return `${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
 }
 
-/** Pfad eines Kreisbogens von `von` bis `bis` Grad, im Uhrzeigersinn ab zwölf Uhr. */
-function bogen(cx, cy, r, von, bis) {
-  const punkt = (grad) => {
-    const w = ((grad - 90) * Math.PI) / 180;
-    return `${(cx + r * Math.cos(w)).toFixed(2)} ${(cy + r * Math.sin(w)).toFixed(2)}`;
-  };
-  return `M${punkt(von)} A${r} ${r} 0 ${bis - von > 180 ? 1 : 0} 1 ${punkt(bis)}`;
-}
-
 function ikone(symbol) {
   const el = document.createElement("ha-icon");
   el.setAttribute("icon", symbol);
@@ -48,11 +39,11 @@ function svg(tag, attribute = {}, text) {
 
 const TITEL = {
   waermespeicher: "Wärmespeicher des Hauses",
-  heizgrenze: "Heizgrenze im Betrieb",
-  raeume: "Räume erreichen ihr Ziel",
-  naechte: "Übergangszeit nachts",
-  vorlauf: "Vorlauf erreicht sein Soll",
-  laufzeit: "Starts und Laufzeit",
+  heizgrenze: "Gemessene Heizgrenze",
+  raeume: "Räume am Ziel",
+  naechte: "Nachtabsenkung",
+  vorlauf: "Vorlauf unter Soll",
+  laufzeit: "Laufzeit je Start",
   starts: "Starts mit Automatik",
   energie: "Energie je Heizgradtag",
   pflege_reinigung: "Reinigung",
@@ -63,8 +54,8 @@ const TITEL = {
   pflege_kaminkehrer: "Kaminkehrer",
   abgas: "Abgas über Kessel seit Reinigung",
   abgasverlust: "Mehrverlust Abgas",
-  brennstoff: "Brennstoff im Lager",
-  arbeitszahl: "Gütegrad der Wärmepumpe seit Reinigung",
+  brennstoff: "Vorrat im Lager",
+  arbeitszahl: "Gütegrad gegenüber Bezug",
 };
 
 const HILFE_ABGAS =
@@ -114,33 +105,16 @@ const HILFE = {
   arbeitszahl: HILFE_WAERMEPUMPE,
 };
 
-const ABSCHNITT = { haus: "Haus", heizkreis: "Heizkreis", kessel: "Kessel", pflege: "Pflege", abgas: "Abgas", brennstoff: "Brennstoff", waermepumpe: "Wärmepumpe" };
+const HILFE_BEOBACHTUNG =
+  "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten.";
 
-// Kurzname je Befund für Aufzählungen in der Kopfkarte.
-const KURZ = {
-  waermespeicher: "Wärmespeicher",
-  heizgrenze: "Heizgrenze",
-  raeume: "Räume",
-  naechte: "Nächte",
-  vorlauf: "Vorlauf",
-  laufzeit: "Laufzeit",
-  starts: "Starts",
-  energie: "Energie",
-  pflege_reinigung: "Reinigung",
-  pflege_hauptreinigung: "Hauptreinigung",
-  pflege_wartung: "Wartung",
-  pflege_asche: "Asche",
-  pflege_jahresreinigung: "Jahresreinigung",
-  pflege_kaminkehrer: "Kaminkehrer",
-  abgas: "Abgas",
-  abgasverlust: "Abgasverlust",
-  brennstoff: "Brennstoff",
-  arbeitszahl: "Gütegrad",
-};
-
-const SYMBOL = { unauffaellig: "mdi:check", hinweis: "mdi:exclamation" };
-
-const MARKE = { unauffaellig: "unauffällig", hinweis: "Hinweis", sammelt: "sammelt", braucht_daten: "nicht eingerichtet" };
+// Welcher Abschnitt des Servers in welcher Gruppe steht, und wie die Gruppe heißt.
+const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff" };
+const GRUPPENTITEL = { heizkreis: "Heizkreis", kessel: "Kessel", waermepumpe: "Wärmepumpe", pflege: "Pflege", brennstoff: "Brennstoff" };
+// Gruppen des Reiters Auswertung; Pflege und Brennstoff stehen im Reiter Wartung.
+const AUSWERTUNG = ["heizkreis", "kessel", "waermepumpe", "pflege", "brennstoff"];
+// So viele Stücke zeigt eine Spur einzeln; darüber fasst sie zusammen, und das Fenster zeigt jeden Tag als Bild.
+const SPUR_STUECKE = 12;
 
 export const BefundMixin = (Basis) =>
   class extends Basis {
@@ -158,18 +132,33 @@ export const BefundMixin = (Basis) =>
         })
         .finally(() => {
           this._befundLaeuft = null;
+          this._befundFensterNeu();
           if (this._reiter === "befund") {
             this._gebaut = false;
             this._zeichnen();
-          } else if (this._reiter === "automatik" && !this._automatikBearbeitet && !this.shadowRoot.querySelector(".schleier")) {
+          } else if (this._reiter === "automatik" && !this._automatikBearbeitet && !this._befundAndererDialog()) {
             this._automatikNeuZeichnen();
           }
         });
     }
 
+    /** Ob außer dem Fenster eines Kennwerts noch ein Dialog offen ist. */
+    _befundAndererDialog() {
+      const eigener = this._befundOffen && this._befundOffen.dialog.parentNode;
+      return [...this.shadowRoot.querySelectorAll(".schleier")].some((schleier) => schleier !== eigener);
+    }
+
     /** Ganze Zahlen ohne Nachkommastelle, sonst wie in der Automatik. */
     _befundZahl(wert, stellen = 1) {
       return this._dezimal(Number.isInteger(Number(wert)) ? zahl(wert, 0) : zahl(wert, stellen));
+    }
+
+    _befundTitel(b) {
+      return this._t(TITEL[b.art] || b.art);
+    }
+
+    _befundHilfe(b) {
+      return HILFE[b.art] ? this._t(HILFE[b.art]) : "";
     }
 
     /** Unter „Alle“ ein gemeinsamer Stand über alle Anlagen, wie in der Automatik. */
@@ -179,125 +168,113 @@ export const BefundMixin = (Basis) =>
     }
 
     /**
-     * Die Stände aller Anlagen zu einem zusammenfassen: Zählung addiert, jeder Abschnitt mit
-     * seiner Anlage. Der Verweis auf den fremden Kessel entfällt, sobald ein Kessel dabei ist.
+     * Die Stände aller Anlagen zu einem zusammenfassen: jeder Abschnitt mit seiner Anlage, das
+     * früheste „Daten seit“. Der Verweis auf den fremden Kessel entfällt, sobald ein Kessel dabei ist.
      */
     _befundGesamt() {
       const staende = this._anlagen()
         .map((anlage) => [anlage, this._befund[anlage.id]])
         .filter(([, stand]) => stand);
-      if (staende.length < 2) return staende.length ? staende[0][1] : null;
+      if (!staende.length) return null;
+      const mehrere = staende.length > 1;
       const mitKessel = staende.some(([, stand]) => stand.abschnitte.some((a) => a.art === "kessel"));
-      const lage = { befunde: 0, unauffaellig: 0, hinweise: 0, sammelt: 0, braucht_daten: 0, seit: null };
+      const lage = { seit: null };
       const abschnitte = [];
       staende.forEach(([anlage, stand]) => {
-        ["befunde", "unauffaellig", "hinweise", "sammelt", "braucht_daten"].forEach((k) => (lage[k] += stand.lage[k] || 0));
         if (stand.lage.seit && (!lage.seit || stand.lage.seit < lage.seit)) lage.seit = stand.lage.seit;
         stand.abschnitte.forEach((abschnitt) => {
-          if (abschnitt.art === "waermeerzeuger" && mitKessel) return;
-          abschnitte.push({ ...abschnitt, anlage: anlage.name || "", anlageId: anlage.id });
+          if (abschnitt.art === "waermeerzeuger" && mitKessel && mehrere) return;
+          abschnitte.push({ ...abschnitt, anlage: mehrere ? anlage.name || "" : "", anlageId: anlage.id, anlagenname: anlage.name || "" });
         });
       });
       return { lage, abschnitte };
     }
 
-    /** „Anlage · Heizkreis · Name“; die Anlage nur, wenn mehrere zusammen stehen. */
-    _befundHerkunft(abschnitt, mitArt = true) {
-      return [abschnitt.anlage, mitArt ? this._t(ABSCHNITT[abschnitt.art] || "") : "", abschnitt.titel].filter(Boolean).join(" · ");
+    /** Der Stand einer Anlage mit ihrer Kennung an jedem Abschnitt. */
+    _befundStand(anlage) {
+      const stand = (this._befund || {})[anlage.id];
+      if (!stand) return null;
+      const abschnitte = stand.abschnitte.map((abschnitt) => ({ ...abschnitt, anlage: "", anlageId: anlage.id, anlagenname: anlage.name || "" }));
+      return { lage: stand.lage, abschnitte };
     }
 
-    /** Karten für das Raster: zuerst die Lage, dann je Abschnitt die Befunde; ohne Anlage alle zusammen. */
+    /**
+     * Die Abschnitte zu Gruppen fassen: Haus und Heizkreis eines Heizkreises, Kessel und Abgas
+     * eines Kessels, sonst je Gerät. Eine Gruppe trägt Art, Namen und ihre Kennwerte.
+     */
+    _befundGruppen(abschnitte, arten) {
+      const gruppen = [];
+      const jeSchluessel = new Map();
+      const abgase = new Map();
+      abschnitte.filter((a) => a.art === "abgas").forEach((a) => abgase.set(a.anlageId, (abgase.get(a.anlageId) || 0) + 1));
+      abschnitte.forEach((abschnitt) => {
+        if (abschnitt.art === "waermeerzeuger") {
+          if (arten.includes("kessel")) gruppen.push({ art: "verweis", anlage: abschnitt.anlage, stellen: [] });
+          return;
+        }
+        const art = GRUPPE[abschnitt.art];
+        if (!art || !arten.includes(art)) return;
+        // Ein einzelner Abgaswächter gehört zum Kessel der Anlage; mehrere stehen je Gerät.
+        const zumKessel = art === "kessel" && (abschnitt.art === "kessel" || abgase.get(abschnitt.anlageId) === 1);
+        const schluessel = `${abschnitt.anlageId}|${art}|${zumKessel ? "" : abschnitt.kennung}`;
+        let gruppe = jeSchluessel.get(schluessel);
+        if (!gruppe) {
+          gruppe = { art, anlage: abschnitt.anlage, anlageId: abschnitt.anlageId, name: "", stellen: [] };
+          jeSchluessel.set(schluessel, gruppe);
+          gruppen.push(gruppe);
+        }
+        // Der Kesselabschnitt heißt wie die Anlage; den Namen bringt das Gerät mit.
+        if (abschnitt.art !== "kessel" || abschnitt.titel !== abschnitt.anlagenname) gruppe.name = gruppe.name || abschnitt.titel;
+        abschnitt.befunde.forEach((b) => gruppe.stellen.push({ abschnitt, b, anlageId: abschnitt.anlageId }));
+      });
+      gruppen.forEach((gruppe) => gruppe.stellen.forEach((stelle) => (stelle.ort = this._befundOrt(gruppe))));
+      return gruppen;
+    }
+
+    /** „Anlage · Heizkreis Name“; das Wort der Art entfällt, wenn der Name es schon trägt. */
+    _befundOrt(gruppe) {
+      const titel = this._t(gruppe.alle ? "Alle Heizkreise" : GRUPPENTITEL[gruppe.art] || "");
+      const name = gruppe.name || "";
+      const teil = name.toLowerCase().includes(titel.toLowerCase()) ? name : [titel, name].filter(Boolean).join(" ");
+      return [gruppe.anlage, teil].filter(Boolean).join(" · ");
+    }
+
+    /**
+     * Fehlt ein Kennwert an jedem Heizkreis einer Anlage aus demselben Grund, steht er einmal in
+     * der Gruppe „Alle Heizkreise“ hinter ihnen statt in jeder Gruppe.
+     */
+    _befundGemeinsam(gruppen) {
+      const ergebnis = [...gruppen];
+      const anlagen = [...new Set(gruppen.filter((g) => g.art === "heizkreis").map((g) => g.anlageId))];
+      anlagen.forEach((anlageId) => {
+        const kreise = ergebnis.filter((g) => g.art === "heizkreis" && g.anlageId === anlageId);
+        if (kreise.length < 2) return;
+        const leer = (gruppe) => gruppe.stellen.filter((s) => this._befundLeer(s.b));
+        const gemeinsam = leer(kreise[0]).filter((erste) =>
+          kreise.every((gruppe) => leer(gruppe).some((s) => s.b.art === erste.b.art && this._befundGrundKurz(s.b) === this._befundGrundKurz(erste.b)))
+        );
+        if (!gemeinsam.length) return;
+        const arten = new Set(gemeinsam.map((s) => s.b.art));
+        const alle = { art: "heizkreis", alle: true, anlage: kreise[0].anlage, anlageId, name: "", stellen: [] };
+        alle.stellen = gemeinsam.map((s) => ({ ...s, ort: this._befundOrt(alle) }));
+        kreise.forEach((gruppe) => (gruppe.stellen = gruppe.stellen.filter((s) => !(arten.has(s.b.art) && this._befundLeer(s.b)))));
+        ergebnis.splice(ergebnis.indexOf(kreise[kreise.length - 1]) + 1, 0, alle);
+      });
+      return ergebnis.filter((gruppe) => gruppe.art === "verweis" || gruppe.stellen.length);
+    }
+
+    /** Karten für das Raster: eine Karte mit allen Kennwerten als Kacheln; ohne Anlage alle zusammen. */
     _befundReiter(anlage) {
       if (this._befund === undefined) {
         this._befundLaden();
         return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis("Die Auswertung lädt …") }];
       }
       if (Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
-      const stand = anlage ? this._befund[anlage.id] : this._befundGesamt();
+      const stand = anlage ? this._befundStand(anlage) : this._befundGesamt();
       if (!stand) return [];
-      const karten = [{ id: "befund-lage", titel: "Auswertung", knoten: this._befundLage(stand), breite: 2 }];
-      const offen = [];
-      // Je Kennwert alle Stellen mit Wert, in der Reihenfolge ihres ersten Auftretens.
-      const jeArt = new Map();
-      stand.abschnitte.forEach((abschnitt) => {
-        if (abschnitt.art === "waermeerzeuger") {
-          karten.push({ id: "befund-waermeerzeuger", titel: "Wärmeerzeuger", knoten: this._befundVerweis() });
-          return;
-        }
-        abschnitt.befunde.forEach((befund) => {
-          const ohneWert = befund.wert === null || befund.wert === undefined;
-          // Ein Ereignis und eine Karte mit Liste brauchen ihre eigene Karte, auch ohne Wert.
-          if (ohneWert && !(befund.angaben || {}).ereignis && !this._befundMitListe(befund)) {
-            offen.push({ abschnitt, b: befund });
-            return;
-          }
-          if (!jeArt.has(befund.art)) jeArt.set(befund.art, []);
-          jeArt.get(befund.art).push({ abschnitt, b: befund });
-        });
-      });
-      jeArt.forEach((stellen, art) => {
-        // Unter „Alle“ fasst eine Kachel denselben Kennwert aller Anlagen zusammen.
-        const einzeln = anlage || stellen.length === 1 ? stellen : null;
-        if (!einzeln) {
-          karten.push({ id: `befund-art:${art}`, titel: this._t(TITEL[art] || art), knoten: this._befundSammelkarte(art, stellen) });
-          return;
-        }
-        einzeln.forEach(({ abschnitt, b }) =>
-          karten.push({
-            id: `befund:${abschnitt.anlageId ? `${abschnitt.anlageId}:` : ""}${abschnitt.kennung}:${b.art}`,
-            titel: this._t(TITEL[b.art] || b.art),
-            knoten: this._befundKarte(abschnitt, b),
-          })
-        );
-      });
-      if (offen.length) karten.push({ id: "befund-offen", titel: "Noch ohne Ergebnis", knoten: this._befundOffen(offen), breite: 2 });
-      return karten;
-    }
-
-    /**
-     * Ein Kennwert mehrerer Stellen in einer Kachel: je Stelle Herkunft, Wert und Stand.
-     * Die Kachel trägt den auffälligsten Stand; eine Zeile öffnet den Verlauf ihres Sensors.
-     */
-    _befundSammelkarte(art, stellen) {
-      const karte = this._karte(this._t(TITEL[art] || art), this._t(HILFE[art] || ""));
-      const status = ["hinweis", "unauffaellig", "sammelt"].find((s) => stellen.some(({ b }) => b.status === s)) || stellen[0].b.status;
-      karte.classList.add("befund-karte", `befund-${status}`);
-      const liste = knoten("div", "befund-liste");
-      stellen.forEach(({ abschnitt, b }) => {
-        const zeile = this._befundZeile(b, this._befundHerkunft(abschnitt));
-        const beisatz = this._befundBeisatz(b);
-        if (beisatz) zeile.appendChild(knoten("span", "befund-leise beisatz", beisatz));
-        liste.appendChild(zeile);
-      });
-      karte.appendChild(liste);
-      return karte;
-    }
-
-    /**
-     * Befunde ohne Wert stehen gesammelt in einer Kachel, je Zeile mit dem Grund. Sie ist
-     * eingeklappt und bleibt offen, wenn jemand sie geöffnet hat.
-     */
-    _befundOffen(offen) {
-      const karte = this._karte(this._t("Noch ohne Ergebnis"));
-      const kopf = karte.querySelector(".kartenkopf");
-      if (kopf) kopf.appendChild(knoten("span", "befund-zahlmarke", String(offen.length)));
-      const liste = knoten("div", "befund-offen");
-      offen.forEach(({ abschnitt, b }) => {
-        const zeile = knoten("div");
-        zeile.append(
-          knoten("span", null, `${this._t(TITEL[b.art] || b.art)} · ${this._befundHerkunft(abschnitt, false)}`),
-          knoten("span", "befund-leise", this._befundGrund(b))
-        );
-        liste.appendChild(zeile);
-        const eingabe = this._befundEingabe(b);
-        if (eingabe) liste.appendChild(eingabe);
-      });
-      karte.appendChild(liste);
-      if (offen.some(({ b }) => b.grund === "raeume" || b.grund === "automatik")) karte.appendChild(this._befundZurAutomatik());
-      const klappe = this._klappbar(karte);
-      klappe.open = Boolean(this._befundOffenAuf);
-      klappe.addEventListener("toggle", () => (this._befundOffenAuf = klappe.open));
-      return klappe;
+      const gruppen = this._befundGruppen(stand.abschnitte, AUSWERTUNG);
+      if (!gruppen.length) return [];
+      return [{ id: "befund-lage", titel: "Auswertung", knoten: this._befundKarte(stand.lage, gruppen), breite: 2, voll: true }];
     }
 
     _befundHinweis(text) {
@@ -306,67 +283,87 @@ export const BefundMixin = (Basis) =>
       return karte;
     }
 
-    /** Kopfkarte: Ring mit einem Teil je Befund, daneben die Zahl je Stand mit den Namen. */
-    _befundLage(stand) {
-      const l = stand.lage;
-      const karte = this._karte(this._t("Auswertung"));
-      const seit = l.seit ? l.seit.split("-").reverse().join(".") : null;
+    /** Die Karte „Auswertung“: im Kopf „Daten seit“ und die Zählung, darunter je Gruppe ihre Kacheln. */
+    _befundKarte(lage, gruppen) {
+      const karte = this._karte(this._t("Auswertung"), this._t(HILFE_BEOBACHTUNG));
+      karte.classList.add("befund-karte");
       const kopf = karte.querySelector(".kartenkopf");
-      const datum = knoten("span", "befund-seit", seit ? this._tMit("Daten seit {datum}", { datum: seit }) : this._t("Sammelt seit dem Start"));
-      if (kopf) kopf.appendChild(datum);
-      else karte.appendChild(datum);
-      const alle = stand.abschnitte.flatMap((a) => a.befunde);
-      const namen = (stati) => [...new Set(alle.filter((b) => stati.includes(b.status)).map((b) => this._t(KURZ[b.art] || b.art)))].join(" · ");
-      const gruppen = [
-        ["gut", l.unauffaellig, "unauffällig", namen(["unauffaellig"]), "Nichts gemessen"],
-        ["hinweis", l.hinweise, "Hinweise", namen(["hinweis"]), "Nichts Auffälliges gemessen"],
-        ["offen", l.sammelt + l.braucht_daten, "noch ohne Ergebnis", namen(["sammelt", "braucht_daten"]), "Alle Kennwerte haben einen Wert"],
-      ];
-      const inhalt = knoten("div", "befund-lage");
-      inhalt.appendChild(this._befundRing(alle, l.befunde));
-      const liste = knoten("div", "befund-gruppen");
-      gruppen.forEach(([klasse, anzahl, titel, text, leer]) => {
-        const zeile = knoten("div", `befund-gruppe ${anzahl ? klasse : "null"}`);
-        const rechts = knoten("div");
-        rechts.append(knoten("div", "befund-gruppentitel", this._t(titel)), knoten("div", "befund-leise", text || this._t(leer)));
-        zeile.append(knoten("span", "befund-anzahl", String(anzahl)), rechts);
-        liste.appendChild(zeile);
-      });
-      inhalt.appendChild(liste);
-      karte.appendChild(inhalt);
-      const fuss = knoten("div", "befund-schutz");
-      fuss.append(ikone("mdi:shield-check-outline"), knoten("span", null, this._t("Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage.")));
-      karte.appendChild(fuss);
+      const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: lage.seit.split("-").reverse().join(".") }) : this._t("Sammelt seit dem Start");
+      const hilfe = kopf.querySelector(".fragezeichen");
+      kopf.insertBefore(knoten("span", "befund-seit", seit), hilfe);
+      kopf.insertBefore(this._befundKopfzahl(gruppen.flatMap((gruppe) => gruppe.stellen)), hilfe);
+      this._befundGemeinsam(gruppen).forEach((gruppe) => karte.append(...this._befundGruppenteile(gruppe)));
       return karte;
     }
 
-    /** Ein Ring aus je einem Bogen pro Befund, in der Farbe seines Stands. */
-    _befundRing(befunde, anzahl) {
-      const s = svg("svg", { viewBox: "0 0 120 120", class: "befund-ring" });
-      const n = Math.max(1, befunde.length);
-      const luecke = n > 1 ? 4 : 0;
-      befunde.forEach((b, i) => {
-        const von = (i * 360) / n + luecke / 2;
-        const bis = ((i + 1) * 360) / n - luecke / 2;
-        s.appendChild(svg("path", { d: bogen(60, 60, 48, von, bis), class: `bogen ${b.status}` }));
-      });
-      s.append(
-        svg("text", { x: 60, y: 62, "text-anchor": "middle", class: "ring-zahl" }, String(anzahl)),
-        svg("text", { x: 60, y: 82, "text-anchor": "middle", class: "ring-text" }, this._t("Kennwerte"))
+    /** Wie viele Kennwerte einen Hinweis tragen; ohne Hinweis ihre Zahl. */
+    _befundKopfzahl(stellen) {
+      const n = stellen.length;
+      const hinweise = stellen.filter((s) => s.b.status === "hinweis" && !this._befundLeer(s.b)).length;
+      const marke = knoten("span", "befund-kopfzahl");
+      const text = hinweise
+        ? this._tMit("{h} von {n} mit Hinweis", { h: hinweise, n })
+        : this._tMit(n === 1 ? "{n} Kennwert" : "{n} Kennwerte", { n });
+      marke.append(knoten("i", `befund-punkt st-${hinweise ? "hinweis" : "unauffaellig"}`), knoten("span", null, text));
+      return marke;
+    }
+
+    /** Name der Gruppe und ihre Kacheln: erst die mit Wert, dann die ohne Ergebnis. */
+    _befundGruppenteile(gruppe) {
+      if (gruppe.art === "verweis") return [this._befundVerweis(gruppe)];
+      const kacheln = knoten("div", "befund-kacheln");
+      const mitWert = gruppe.stellen.filter((s) => !this._befundLeer(s.b));
+      const ohne = gruppe.stellen.filter((s) => this._befundLeer(s.b));
+      [...mitWert, ...ohne].forEach((stelle) => kacheln.appendChild(this._befundKachel(stelle)));
+      return [this._befundGruppenname(gruppe), kacheln];
+    }
+
+    /** Art und Name der Gruppe; unter „Alle“ steht die Anlage davor. */
+    _befundGruppenname(gruppe) {
+      const zeile = knoten("div", "befund-gruppenname");
+      if (gruppe.anlage) {
+        const anlage = knoten("span", "karten-anlage", gruppe.anlage);
+        anlage.dataset.roh = "";
+        zeile.appendChild(anlage);
+      }
+      const titel = this._t(gruppe.alle ? "Alle Heizkreise" : GRUPPENTITEL[gruppe.art] || "");
+      const name = gruppe.name || "";
+      if (!name.toLowerCase().includes(titel.toLowerCase())) zeile.appendChild(knoten("span", null, titel));
+      if (name) {
+        const eigen = knoten("span", "befund-eigenname", name);
+        eigen.dataset.roh = "";
+        zeile.appendChild(eigen);
+      }
+      return zeile;
+    }
+
+    /** Ohne eigenen Kessel steht an seiner Stelle eine gestrichelte Zeile mit dem Verweis. */
+    _befundVerweis(gruppe) {
+      const zeile = knoten("div", "zp-ohne-fenster befund-ohne befund-verweis");
+      if (gruppe.anlage) {
+        const anlage = knoten("span", "karten-anlage", gruppe.anlage);
+        anlage.dataset.roh = "";
+        zeile.appendChild(anlage);
+      }
+      zeile.append(
+        knoten("b", null, this._t("Wärmeerzeuger")),
+        knoten("span", null, this._t("Diese Anlage hat keinen eigenen Kessel. Kessel und Energie stehen bei der Anlage, die die Wärme liefert."))
       );
-      return s;
+      return zeile;
     }
 
     /**
-     * Die Befunde eines Heizkreises im Reiter Automatik: links Zahl und Stand je Befund,
-     * rechts die Liste. Eine Zeile öffnet den Verlauf ihres Sensors.
+     * Die Kennwerte eines Heizkreises im Reiter Automatik: dieselben Kacheln wie in der
+     * Auswertung, dazu der Sprung dorthin.
      */
     _befundKompakt(kreis) {
       if (this._befund === undefined || Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
-      const stand = (this._befund || {})[kreis.anlage_id];
+      const anlage = this._anlagen().find((a) => a.id === kreis.anlage_id) || { id: kreis.anlage_id, name: "" };
+      const stand = this._befundStand(anlage);
       if (!stand) return null;
-      const befunde = stand.abschnitte.filter((a) => a.kennung === kreis.heizkreis).flatMap((a) => a.befunde);
-      if (!befunde.length) return null;
+      const eigene = stand.abschnitte.filter((a) => a.kennung === kreis.heizkreis);
+      const [gruppe] = this._befundGruppen(eigene, ["heizkreis"]);
+      if (!gruppe || !gruppe.stellen.length) return null;
       const kachel = knoten("div", "automatik-wert breit befund-kompakt");
       const kopf = knoten("div", "befund-kompakt-kopf");
       const seit = stand.lage.seit ? this._tMit("Daten seit {datum}", { datum: stand.lage.seit.split("-").reverse().join(".") }) : "";
@@ -374,66 +371,8 @@ export const BefundMixin = (Basis) =>
       alle.type = "button";
       alle.addEventListener("click", () => this._befundOeffnen());
       kopf.append(knoten("div", "titel", this._t("Auswertung")), knoten("span", "befund-leise", seit), alle);
-      const inhalt = knoten("div", "befund-kompakt-inhalt");
-      const liste = knoten("div", "befund-liste");
-      befunde.forEach((b) => liste.appendChild(this._befundZeile(b)));
-      inhalt.append(this._befundUebersicht(befunde), liste);
-      kachel.append(kopf, inhalt, this._befundMerkmale());
+      kachel.append(kopf, this._befundGruppenteile(gruppe)[1]);
       return kachel;
-    }
-
-    /** Große Zahl, ein Kästchen je Befund und die Zählung nach Stand. */
-    _befundUebersicht(befunde) {
-      const links = knoten("div", "befund-uebersicht");
-      const gross = knoten("div", "befund-gross");
-      gross.append(knoten("span", "zahl", String(befunde.length)), knoten("span", "befund-leise", this._t("Kennwerte")));
-      const kaesten = knoten("div", "befund-kaesten");
-      befunde.forEach((b) => {
-        const kasten = knoten("span", `befund-kasten ${b.status}`);
-        kasten.title = this._t(TITEL[b.art] || b.art);
-        kasten.appendChild(ikone(SYMBOL[b.status] || "mdi:clock-outline"));
-        kaesten.appendChild(kasten);
-      });
-      const anzahl = (stati) => befunde.filter((b) => stati.includes(b.status)).length;
-      const zaehlung = knoten("div", "befund-zaehlung");
-      [
-        ["gut", "unauffällig", anzahl(["unauffaellig"])],
-        ["hinweis", "Hinweise", anzahl(["hinweis"])],
-        ["offen", "noch ohne Ergebnis", anzahl(["sammelt", "braucht_daten"])],
-      ].forEach(([klasse, text, n]) => zaehlung.append(knoten("span", null, this._t(text)), knoten("span", `anzahl ${n ? klasse : "null"}`, String(n))));
-      links.append(gross, kaesten, zaehlung);
-      return links;
-    }
-
-    /** Eine Zeile je Befund; `name` ersetzt den Titel, etwa durch die Herkunft. */
-    _befundZeile(b, name = null) {
-      const zeile = knoten("button", `befund-zeile ${b.status}`);
-      zeile.type = "button";
-      const wert = b.wert === null || b.wert === undefined ? "–" : `${this._befundZahl(b.wert)} ${b.einheit}`.trim();
-      zeile.append(
-        knoten("i", "punkt"),
-        knoten("span", "name", name || this._t(TITEL[b.art] || b.art)),
-        knoten("span", "wert", wert),
-        knoten("span", `befund-marke ${b.status}`, this._t(MARKE[b.status] || b.status))
-      );
-      if (b.entity) this._klickbar(zeile, b.entity);
-      else zeile.addEventListener("click", () => this._befundOeffnen());
-      return zeile;
-    }
-
-    /** Drei Merkmale des Befunds als Leiste. */
-    _befundMerkmale() {
-      const leiste = knoten("div", "befund-merkmale");
-      [
-        ["mdi:chart-bar", "Gemessene Werte"],
-        ["mdi:cancel", "Keine Empfehlung"],
-        ["mdi:lock-outline", "Ändert nichts an der Anlage"],
-      ].forEach(([symbol, text]) => {
-        const merkmal = knoten("span", "befund-merkmal");
-        merkmal.append(ikone(symbol), knoten("span", null, this._t(text)));
-        leiste.appendChild(merkmal);
-      });
-      return leiste;
     }
 
     _befundOeffnen() {
@@ -442,77 +381,12 @@ export const BefundMixin = (Basis) =>
       this._zeichnen();
     }
 
-    _befundVerweis() {
-      const karte = this._karte(this._t("Wärmeerzeuger"));
-      karte.appendChild(
-        this._hinweisKnoten(this._t("Diese Anlage hat keinen eigenen Kessel. Kessel und Energie stehen bei der Anlage, die die Wärme liefert."))
-      );
-      return karte;
-    }
-
-    _befundKarte(abschnitt, b) {
-      const karte = this._karte(this._t(TITEL[b.art] || b.art), this._t(HILFE[b.art] || ""));
-      karte.classList.add("befund-karte", `befund-${b.status}`);
-      const kopf = knoten("div", "befund-kopf");
-      kopf.appendChild(knoten("span", "befund-abschnitt", this._befundHerkunft(abschnitt)));
-      const marke = { unauffaellig: "unauffällig", hinweis: "Hinweis", sammelt: "sammelt" }[b.status];
-      if (marke) kopf.appendChild(knoten("span", `befund-marke ${b.status}`, this._t(marke)));
-      karte.appendChild(kopf);
-      // Ein Ereignis ist nur seine Liste von Tagen; Zahl und Verlässlichkeit sagen dort nichts.
-      if ((b.angaben || {}).ereignis) {
-        karte.appendChild(this._befundErledigt(b) || knoten("div", "befund-leise", this._t("Noch kein Kaminkehrer-Einsatz.")));
-        return karte;
-      }
-      if (b.art === "heizgrenze") return this._befundPruefung(karte, b);
-      if (b.wert === null || b.wert === undefined) {
-        // Ohne Ergebnis steht der Grund an Stelle der Zahl; die Listen darunter bleiben bedienbar.
-        karte.appendChild(knoten("div", "befund-leise", this._befundGrund(b)));
-      } else {
-        const wert = knoten("div", "befund-wert");
-        const zahlUndEinheit = knoten("span", "befund-zahl");
-        zahlUndEinheit.append(knoten("span", "zahl", this._befundZahl(b.wert)), knoten("span", "einheit", b.einheit));
-        wert.append(this._klickbar(zahlUndEinheit, b.entity), knoten("span", "neben", this._befundBeisatz(b)));
-        karte.appendChild(wert);
-      }
-      const bild = this._befundBild(b);
-      if (bild) karte.appendChild(bild);
-      karte.append(...[this._befundVergleich(b), this._befundVorschau(b)].filter(Boolean));
-      const erledigt = this._befundErledigt(b);
-      if (erledigt) karte.appendChild(erledigt);
-      const lieferungen = this._befundLieferungen(b);
-      if (lieferungen) karte.appendChild(lieferungen);
-      if (b.art === "raeume" && (b.angaben || {}).zu_warm) karte.appendChild(knoten("div", "befund-leise", this._t("Die Räume liegen meist mehr als 0,5 K über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern.")));
-      const eingabe = this._befundEingabe(b);
-      if (eingabe) karte.appendChild(eingabe);
-      karte.appendChild(knoten("div", "befund-fuss", this._tMit("Verlässlichkeit: {stufe}", { stufe: this._befundStufe(b.stufe) })));
-      return karte;
-    }
-
-    /** Ob ein Befund eine Liste trägt, die sich bearbeiten oder lesen lässt. */
-    _befundMitListe(b) {
-      const a = b.angaben || {};
-      return (Array.isArray(a.lieferungen) && a.lieferungen.length > 0) || (Array.isArray(a.erledigt) && a.erledigt.length > 0);
-    }
-
-    /** Die Heizgrenze als Prüfung: eingestellt gegen gemessen, ohne große Zahl. */
-    _befundPruefung(karte, b) {
-      const v = b.vergleich || {};
+    /** Die gemessene Heizgrenze gegen die eingestellte, als kurzes Urteil. */
+    _befundUrteil(b) {
       const ab = (b.angaben || {}).abweichung;
-      const zeile = knoten("div", "befund-pruefung");
-      const gemessen = knoten("span", null, this._tMit("geheizt ab {wert} °C im Tagesmittel", { wert: this._befundZahl(b.wert) }));
-      zeile.append(
-        knoten("span", null, this._tMit("Eingestellt {wert} °C", { wert: this._befundZahl(v.eingestellt) })),
-        this._klickbar(gemessen, b.entity)
-      );
-      karte.appendChild(zeile);
-      let urteil = this._t("Ohne eingestellte Heizgrenze kein Vergleich.");
-      if (ab !== undefined && ab !== null) {
-        const k = this._befundZahl(Math.abs(ab));
-        if (b.status === "hinweis") urteil = this._tMit(ab < 0 ? "{k} K unter der Einstellung" : "{k} K über der Einstellung", { k });
-        else urteil = this._t("passt zur Einstellung");
-      }
-      karte.appendChild(knoten("div", "befund-leise", urteil));
-      return karte;
+      if (ab === undefined || ab === null) return this._t("Ohne eingestellte Heizgrenze kein Vergleich.");
+      if (b.status !== "hinweis") return this._t("passt zur Einstellung");
+      return this._tMit(ab < 0 ? "{k} K unter der Einstellung" : "{k} K über der Einstellung", { k: this._befundZahl(Math.abs(ab)) });
     }
 
     _befundStufe(stufe) {
@@ -558,6 +432,7 @@ export const BefundMixin = (Basis) =>
       if (b.art.startsWith("pflege_")) {
         return a.datum ? this._tMit("fällig etwa am {datum}", { datum: kalenderdatumText(a.datum, this._hass) }) : "";
       }
+      if (b.art === "heizgrenze") return this._befundUrteil(b);
       if (b.art === "laufzeit" && a.starts_tag !== null && a.starts_tag !== undefined) {
         return this._tMit("je Start · {n} Starts am Tag", { n: this._befundZahl(a.starts_tag) });
       }
@@ -577,7 +452,8 @@ export const BefundMixin = (Basis) =>
       );
     }
 
-    _befundVergleich(b) {
+    /** Die Vergleichswerte eines Kennwerts als Zeilen aus Text und Wert. */
+    _befundVergleichszeilen(b) {
       const v = b.vergleich || {};
       const a = b.angaben || {};
       const grad = (wert) => `${this._befundZahl(wert)} °C`;
@@ -612,10 +488,7 @@ export const BefundMixin = (Basis) =>
         ]),
         [b.art === "arbeitszahl" && a.inkl_warmwasser ? true : null, "Strom", () => this._t("gesamt, mit Warmwasser")],
       ].filter(([wert]) => wert !== null && wert !== undefined);
-      if (!zeilen.length) return null;
-      const liste = knoten("div", "befund-vergleich");
-      zeilen.forEach(([wert, text, format]) => liste.append(knoten("span", null, this._t(text)), knoten("span", null, format(wert))));
-      return liste;
+      return zeilen.map(([wert, text, format]) => [this._t(text), format(wert), null]);
     }
 
     /** Worauf die Vorschau von Pflege und Brennstoff beruht, als leiser Satz unter der Tabelle. */
@@ -726,21 +599,23 @@ export const BefundMixin = (Basis) =>
       return this._tMit("{s} Starts je Gradtag · {n} Tage", { s: this._befundZahl(g.starts_je_gt), n: g.tage });
     }
 
+    /** Das Bild im Fenster, wo die Spur zusammenfasst: jeder Tag, jeder Raum, jeder Wochenpunkt. */
     _befundBild(b) {
       const a = b.angaben || {};
+      const lang = (reihe) => (reihe || []).length > SPUR_STUECKE;
       if (b.art === "waermespeicher" && a.nacht) return this._bildNacht(b.wert, a.nacht);
-      if (b.art === "raeume" && a.je_raum) return this._bildRaeume(a.je_raum);
-      if (b.art === "naechte" && (a.naechte || []).length) return this._bildPunkte(a.naechte);
-      if (b.art === "vorlauf" && (a.je_tag || []).length) {
+      if (b.art === "raeume" && Object.keys(a.je_raum || {}).length > 1) return this._bildRaeume(a.je_raum);
+      if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
+      if (b.art === "vorlauf" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "warn", b.quelle, (d, n) => this._tMit("{datum}: {h} h unter Soll", { datum: kurzdatum(d), h: n }));
       }
-      if (b.art === "laufzeit" && (a.je_tag || []).length) {
+      if (b.art === "laufzeit" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "an", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }));
       }
-      if (b.art === "abgas" && (a.je_tag || []).length) {
+      if (b.art === "abgas" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Abgas über Kessel je Tag", "an", b.quelle, (d, k) => this._tMit("{datum}: {k} K", { datum: kurzdatum(d), k: this._befundZahl(k) }));
       }
-      if (b.art === "arbeitszahl" && (a.je_tag || []).length) {
+      if (b.art === "arbeitszahl" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Gütegrad je Tag", "an", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }));
       }
       if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte, b.quelle);

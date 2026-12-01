@@ -54,6 +54,13 @@ async function speichern(element) {
   await abwarten();
 }
 
+/** Der Inhalt des Fensters zu einem Kennwert, in einem Knoten zum Durchsuchen. */
+function fenster(element, abschnitt, b) {
+  const huelle = document.createElement("div");
+  huelle.append(...element._befundDetail({ abschnitt, b, anlageId: "a", ort: "" }));
+  return huelle;
+}
+
 const faelle = [];
 
 {
@@ -318,18 +325,23 @@ const LIEFERUNGEN = {
     stufe: "belastbar",
     angaben: { ereignis: true, erledigt },
   });
-  const mit = element._befundKarte(abschnitt, kaminkehrer([{ tag: "2026-11-20", quelle: "sprung" }]));
-  if (mit.querySelector(".befund-wert")) throw new Error("Ereignis zeigt eine große Zahl");
+  const einsatz = kaminkehrer([{ tag: "2026-11-20", quelle: "sprung" }]);
+  const mit = fenster(element, abschnitt, einsatz);
   if (!mit.textContent.includes("20.11.2026") || !mit.textContent.includes("automatisch")) throw new Error(mit.textContent);
-  const leer = element._befundKarte(abschnitt, kaminkehrer([]));
+  const kachel = element._befundKachel({ abschnitt, b: einsatz, anlageId: "a" });
+  if (kachel.classList.contains("leer") || kachel.querySelector(".befund-kachelzahl").textContent !== "20.11.2026") throw new Error(kachel.textContent);
+  // Ohne Einsatz bleibt eine kleine gestrichelte Kachel; den ganzen Satz nennt das Fenster.
+  const leereKachel = element._befundKachel({ abschnitt, b: kaminkehrer([]), anlageId: "a" });
+  if (!leereKachel.classList.contains("leer") || !leereKachel.textContent.includes("Noch kein Einsatz")) throw new Error(leereKachel.textContent);
+  const leer = fenster(element, abschnitt, kaminkehrer([]));
   if (!leer.textContent.includes("Noch kein Kaminkehrer-Einsatz.")) throw new Error(leer.textContent);
-  const beisatz = element._befundBeisatz(kaminkehrer([{ tag: "2026-11-20", quelle: "sprung" }]));
+  const beisatz = element._befundBeisatz(einsatz);
   if (beisatz !== "zuletzt am 20.11.2026") throw new Error(beisatz);
-  faelle.push("Kaminkehrer: Liste der Tage statt Zahl, in der Sammelkarte der letzte Einsatz");
+  faelle.push("Kaminkehrer: Kachel mit dem letzten Einsatz, ohne Einsatz gestrichelt");
 }
 
 {
-  // Eine Karte ohne Ergebnis, aber mit Liste, steht als eigene Karte; sonst gingen Bearbeiten und Löschen verloren.
+  // Auch ohne Ergebnis trägt das Fenster die Listen; sonst gingen Bearbeiten und Löschen verloren.
   const { element } = panelBauen();
   const abschnitt = { art: "pflege", kennung: "k", titel: "PuroWIN", befunde: [] };
   const brennstoff = { ...LIEFERUNGEN, art: "brennstoff", status: "sammelt", stufe: "sammelt", wert: null };
@@ -338,20 +350,16 @@ const LIEFERUNGEN = {
     status: "unauffaellig",
     stufe: "vorlaeufig",
     wert: null,
-    angaben: { ueber_jahr: true, erledigt: [{ tag: "2026-10-02", quelle: "taste" }] },
+    angaben: { ueber_jahr: true, rest_h: 900, erledigt: [{ tag: "2026-10-02", quelle: "taste" }] },
   };
-  const ohneAlles = { art: "laufzeit", status: "sammelt", stufe: "sammelt", wert: null, angaben: {} };
-  abschnitt.befunde.push(brennstoff, pflege, ohneAlles);
-  element._befund = { a: { abschnitte: [abschnitt], lage: { befunde: 3, unauffaellig: 1, hinweise: 0, sammelt: 2, braucht_daten: 0 } } };
-  element._befundZeit = Date.now();
-  const karten = element._befundReiter({ id: "a" });
-  const ids = karten.map((k) => k.id);
-  if (!ids.includes("befund:k:brennstoff") || !ids.includes("befund:k:pflege_reinigung")) throw new Error(ids.join(", "));
-  const karte = karten.find((k) => k.id === "befund:k:pflege_reinigung").knoten;
+  const kachel = element._befundKachel({ abschnitt, b: pflege, anlageId: "a" });
+  if (kachel.classList.contains("leer") || kachel.querySelector(".befund-kachelzahl").textContent !== "über 1 Jahr") throw new Error(kachel.textContent);
+  const karte = fenster(element, abschnitt, pflege);
   if (!karte.querySelector(".befund-erledigt") || !karte.textContent.includes("Fällig in mehr als einem Jahr.")) throw new Error(karte.textContent);
-  if (!karten.find((k) => k.id === "befund:k:brennstoff").knoten.querySelector(".befund-lieferungen")) throw new Error("Lieferliste fehlt");
-  if (!ids.includes("befund-offen")) throw new Error("Karte ohne Liste gehört zu „Noch ohne Ergebnis“");
-  faelle.push("Ohne Ergebnis, aber mit Liste: eigene Karte mit Grund");
+  const lager = element._befundKachel({ abschnitt, b: brennstoff, anlageId: "a" });
+  if (!lager.classList.contains("leer")) throw new Error("Lager ohne Vorrat zeigt eine Zahl");
+  if (!fenster(element, abschnitt, brennstoff).querySelector(".befund-lieferungen")) throw new Error("Lieferliste fehlt");
+  faelle.push("Ohne Ergebnis, aber mit Liste: das Fenster trägt Grund und Liste");
 }
 
 {
@@ -403,7 +411,7 @@ const LIEFERUNGEN = {
     wert: 30,
     angaben: { zuletzt: "2026-09-18", rest_h: 100, erledigt },
   });
-  const mit = element._befundKarte(abschnitt, pflege([
+  const mit = fenster(element, abschnitt, pflege([
     { tag: "2026-09-18", quelle: "sprung" },
     { tag: "2026-06-01", quelle: "statistik" },
     { tag: "2026-03-01", quelle: "taste" },
@@ -413,7 +421,7 @@ const LIEFERUNGEN = {
   if (mit.textContent.includes("Zuletzt erledigt")) throw new Error("„Zuletzt erledigt“ neben der Liste");
   const herkunft = mit.querySelectorAll(".befund-erledigt-zeile").map((zeile) => zeile.children[1].textContent);
   if (herkunft.join() !== "automatisch,automatisch,von Hand,von Hand,von Hand") throw new Error(herkunft.join());
-  const ohne = element._befundKarte(abschnitt, pflege([]));
+  const ohne = fenster(element, abschnitt, pflege([]));
   if (!ohne.textContent.includes("Zuletzt erledigt")) throw new Error("ohne Liste fehlt der letzte Tag");
   faelle.push("Pflege: mit Liste ohne „Zuletzt erledigt“, Herkunft automatisch oder von Hand");
 }
@@ -434,7 +442,7 @@ const LIEFERUNGEN = {
   const { element } = panelBauen();
   const abschnitt = { art: "pflege", kennung: "k", titel: "PuroWIN" };
   const karte = (art, vorjahr) =>
-    element._befundKarte(abschnitt, {
+    fenster(element, abschnitt, {
       art,
       status: "unauffaellig",
       stufe: "belastbar",

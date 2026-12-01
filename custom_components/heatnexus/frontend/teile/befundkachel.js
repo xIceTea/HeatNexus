@@ -1,0 +1,406 @@
+/**
+ * Kacheln der Auswertung: je Kennwert Name, Zahl, Zustandspunkt und eine Spur als Bild.
+ *
+ * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Spur nimmt die Bausteine
+ * der Zeitprogramme (`.zp-rahmen`, `.zp-spur`, `.zp-stueck`); hier steht nur, was sie zeigt.
+ */
+
+import { tippZeigen } from "../zeitprogrammseite.js";
+import { heuteServer, kalenderdatumText } from "./zeit.js";
+
+// So viele Stücke trägt eine Spur höchstens; längere Reihen fasst sie zusammen.
+const STUECKE_MAX = 12;
+// Ohne Fälligkeit endet die Frist frühestens in einem Jahr.
+const JAHR_TAGE = 365;
+// Die Skala der Heizgrenze reicht mindestens über diesen Bereich in °C.
+const SKALA = [10, 26];
+const TAG_MS = 24 * 60 * 60 * 1000;
+
+const GUT = "var(--bk-gut)";
+const GUT_BLASS = "var(--bk-gut2)";
+const HINWEIS = "var(--bk-hinweis)";
+const KALT = "var(--zp-t14)";
+const WARM = "var(--zp-t23)";
+const MITTE = "var(--zp-t21)";
+const AUS = "var(--zp-aus)";
+
+function knoten(tag, klasse, text) {
+  const el = document.createElement(tag);
+  if (klasse) el.className = klasse;
+  if (text !== undefined && text !== null) el.textContent = text;
+  return el;
+}
+
+/** „2026-10-01“ wird „01.10.“ */
+function kurzdatum(datum) {
+  return `${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
+}
+
+function tageZwischen(von, bis) {
+  return Math.round((Date.parse(bis) - Date.parse(von)) / TAG_MS);
+}
+
+function tagNach(tag, tage) {
+  return new Date(Date.parse(tag) + tage * TAG_MS).toISOString().slice(0, 10);
+}
+
+/** Farbe für „wenig bis viel“: null ist aus, darüber mischt der Anteil zwischen zwei Stufen. */
+function menge(anteil) {
+  if (!(anteil > 0)) return AUS;
+  return `color-mix(in oklab, ${WARM} ${Math.round(Math.min(1, anteil) * 100)}%, var(--zp-t19))`;
+}
+
+/**
+ * Eine Reihe `[Datum, Wert]` in höchstens zwölf Abschnitte teilen. Jeder Abschnitt trägt
+ * erstes und letztes Datum und seine Werte ohne Lücken.
+ */
+export function abschnitte(reihe, max = STUECKE_MAX) {
+  const breite = Math.max(1, Math.ceil(reihe.length / max));
+  const teile = [];
+  for (let i = 0; i < reihe.length; i += breite) {
+    const stueck = reihe.slice(i, i + breite);
+    teile.push({
+      von: stueck[0][0],
+      bis: stueck[stueck.length - 1][0],
+      werte: stueck.map(([, wert]) => wert).filter((wert) => wert !== null && wert !== undefined),
+    });
+  }
+  return teile;
+}
+
+const summe = (werte) => werte.reduce((s, w) => s + w, 0);
+const mittel = (werte) => (werte.length ? summe(werte) / werte.length : null);
+
+/** Wochenpunkte `[Außentemperatur, kWh]` in Klassen von 2 K, aufsteigend; je Klasse das Mittel. */
+export function klassen(punkte, schritt = 2) {
+  const je = new Map();
+  punkte.forEach(([at, kwh]) => {
+    const unten = Math.floor(at / schritt) * schritt;
+    if (!je.has(unten)) je.set(unten, []);
+    je.get(unten).push(kwh);
+  });
+  return [...je.entries()].sort(([a], [b]) => a - b).map(([unten, werte]) => ({ unten, oben: unten + schritt, wert: mittel(werte) }));
+}
+
+/** Die Anteile aller Räume, nach ihren Heizstunden gewichtet. */
+export function raumanteile(jeRaum) {
+  const raeume = Object.values(jeRaum || {});
+  const stunden = summe(raeume.map((w) => w.stunden || 0));
+  const anteil = (klasse) => {
+    if (!raeume.length) return 0;
+    if (!stunden) return Math.round(mittel(raeume.map((w) => w[klasse] || 0)));
+    return Math.round(summe(raeume.map((w) => (w[klasse] || 0) * (w.stunden || 0))) / stunden);
+  };
+  return { unter: anteil("unter"), am: anteil("am"), leicht: anteil("leicht"), ueber: anteil("ueber"), stunden };
+}
+
+export const RAUMKLASSEN = [
+  ["unter", "unter Ziel", KALT],
+  ["am", "am Ziel ±0,5 K", GUT],
+  ["leicht", "0,5–1 K darüber", GUT_BLASS],
+  ["ueber", "über 1 K darüber", WARM],
+];
+
+export const BefundKachelMixin = (Basis) =>
+  class extends Basis {
+    /** Ob ein Kennwert nichts zu zeigen hat und als gestrichelte Kachel steht. */
+    _befundLeer(b) {
+      const a = b.angaben || {};
+      if (a.ereignis) return !(a.erledigt || []).length;
+      if (b.art === "brennstoff") return a.bestand === null || a.bestand === undefined;
+      if (b.art.startsWith("pflege_")) return (b.wert === null || b.wert === undefined) && !a.ueber_jahr && !a.ruht;
+      return b.wert === null || b.wert === undefined;
+    }
+
+    /** Die Zahl der Kachel, mit Einheit und so kurz wie möglich. */
+    _befundKachelwert(b) {
+      const a = b.angaben || {};
+      if (a.ereignis) {
+        const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
+        return letzte ? kalenderdatumText(letzte.tag, this._hass) : "";
+      }
+      if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)} ${a.einheit || ""}`.trim();
+      if (b.art.startsWith("pflege_")) return this._befundFrist(b);
+      const zahl = this._befundZahl(b.wert);
+      const plus = ["naechte", "abgas", "abgasverlust", "starts", "arbeitszahl"].includes(b.art) && b.wert > 0 ? "+" : "";
+      return `${plus}${zahl} ${b.einheit || ""}`.trim();
+    }
+
+    /** Die Frist einer Pflege in Tagen; ohne Datum der Rest laut Steuerung. */
+    _befundFrist(b) {
+      const a = b.angaben || {};
+      if (b.wert === null || b.wert === undefined) {
+        if (a.ueber_jahr) return this._t("über 1 Jahr");
+        return this._tMit("Rest {h} h", { h: this._befundZahl(a.rest_h) });
+      }
+      const tage = Math.round(b.wert);
+      if (tage < 0) return this._tMit(tage === -1 ? "{n} Tag überfällig" : "{n} Tage überfällig", { n: -tage });
+      if (tage === 0) return this._t("heute fällig");
+      return this._tMit(tage === 1 ? "{n} Tag" : "{n} Tage", { n: tage });
+    }
+
+    /** Der Grund eines Kennwerts ohne Ergebnis in zwei, drei Wörtern für die Kachel. */
+    _befundGrundKurz(b) {
+      if ((b.angaben || {}).ereignis) return this._t("Noch kein Einsatz");
+      return this._t(
+        {
+          raeume: "Braucht Räume",
+          automatik: "Braucht die Automatik",
+          kessel: "Zähler fehlen",
+          energie: "Braucht Kesselleistung",
+          vorrat: "Noch kein Vorrat bekannt",
+          o2: "Braucht ein O2-Signal",
+          pflege: "Kein Restwert gemeldet",
+          zuletzt: "Datum fehlt",
+        }[b.grund] || "Sammelt noch Tage"
+      );
+    }
+
+    /**
+     * Eine Kachel; ein Tipp öffnet das Fenster mit den Einzelheiten. `stelle` trägt Abschnitt,
+     * Kennwert und, wenn mehrere Anlagen zusammenstehen, die Anlage.
+     */
+    _befundKachel(stelle, name = null) {
+      const b = stelle.b;
+      const leer = this._befundLeer(b);
+      const kachel = knoten("button", `befund-kachel${leer ? " leer" : ""}`);
+      kachel.type = "button";
+      kachel.dataset.kennwert = this._befundKennung(stelle);
+      const kopf = knoten("span", "befund-kachelkopf");
+      const punkt = knoten("i", `befund-punkt st-${leer ? "offen" : b.status}`);
+      punkt.setAttribute("role", "img");
+      punkt.setAttribute("aria-label", this._befundStandText(leer ? "offen" : b.status));
+      kopf.append(knoten("span", "befund-kachelname", name || this._befundTitel(b)), punkt);
+      kachel.appendChild(kopf);
+      if (leer) {
+        kachel.appendChild(knoten("span", "befund-kachelgrund", this._befundGrundKurz(b)));
+      } else {
+        const zeile = knoten("span", "befund-kachelzeile");
+        zeile.appendChild(knoten("span", "befund-kachelzahl", this._befundKachelwert(b)));
+        if (b.stufe === "vorlaeufig") zeile.appendChild(knoten("span", "befund-kachelstufe", this._befundStufe(b.stufe)));
+        kachel.appendChild(zeile);
+        const spur = this._befundSpur(b);
+        if (spur) kachel.appendChild(this._befundSpurKnoten(spur, { klein: true }));
+      }
+      kachel.addEventListener("click", () => this._befundFensterOeffnen(stelle));
+      return kachel;
+    }
+
+    _befundStandText(status) {
+      return this._t({ unauffaellig: "unauffällig", hinweis: "Hinweis", sammelt: "sammelt" }[status] || "noch ohne Ergebnis");
+    }
+
+    /** Kennung eines Kennwerts innerhalb seiner Anlage: Anlagenteil und Art. */
+    _befundKennung(stelle) {
+      return `${stelle.abschnitt.kennung}|${stelle.b.art}`;
+    }
+
+    /**
+     * Die Spur im Rahmen. Klein steht sie in der Kachel, ohne Schrift und ohne Tipp; groß im
+     * Fenster zeigt ein Tipp auf ein Stück seinen Wert.
+     */
+    _befundSpurKnoten(spur, { klein = false } = {}) {
+      const rahmen = knoten(klein ? "span" : "div", `zp-rahmen${klein ? " befund-klein" : ""}`);
+      const bahn = knoten(klein ? "span" : "div", "zp-spur");
+      spur.stuecke.forEach((teil) => {
+        const stueck = knoten("i", `zp-stueck${teil.fehlt ? " fehlt" : ""}`, klein ? "" : teil.text || "");
+        if (teil.ton) stueck.style.setProperty("--zp-ton", teil.ton);
+        stueck.style.flex = `${Math.max(teil.gewicht, 0.5)} 1 0px`;
+        if (!klein) {
+          stueck.title = teil.tipp;
+          stueck.dataset.tipp = teil.tipp;
+          stueck.addEventListener("click", (ereignis) => tippZeigen(bahn, stueck, ereignis));
+        }
+        bahn.appendChild(stueck);
+      });
+      if (spur.marke !== null && spur.marke !== undefined) {
+        const linie = knoten("i", "jetzt-linie");
+        linie.style.left = `${Math.max(0, Math.min(100, spur.marke))}%`;
+        bahn.appendChild(linie);
+      }
+      rahmen.appendChild(bahn);
+      if (klein) rahmen.setAttribute("aria-hidden", "true");
+      return rahmen;
+    }
+
+    /** Die Beschriftung unter einer Spur; am Rand bündig, dazwischen mittig oder wie angegeben. */
+    _befundAchse(spur) {
+      const achse = knoten("div", "befund-achse");
+      (spur.achse || []).forEach(([lage, text, seite]) => {
+        const marke = knoten("span", seite || (lage <= 0 ? "li" : lage >= 100 ? "re" : ""), text);
+        marke.style.left = `${Math.max(0, Math.min(100, lage))}%`;
+        achse.appendChild(marke);
+      });
+      return achse;
+    }
+
+    /** Was die Spur eines Kennwerts zeigt: Stücke, Marke und Achse; ohne Bild `null`. */
+    _befundSpur(b) {
+      const a = b.angaben || {};
+      if (b.art === "raeume" && a.je_raum) return this._spurRaeume(a.je_raum);
+      if (b.art === "naechte" && (a.naechte || []).length) return this._spurNaechte(a.naechte);
+      if (b.art === "heizgrenze" && b.wert !== null && b.wert !== undefined) return this._spurHeizgrenze(b);
+      if (b.art === "energie" && (a.punkte || []).length) return this._spurEnergie(a.punkte);
+      if (b.art === "starts" && a.mit && a.ohne) return this._spurStarts(a);
+      if (b.art === "brennstoff") return this._spurVorrat(b);
+      if (b.art.startsWith("pflege_")) return this._spurFrist(b);
+      if ((a.je_tag || []).length) return this._spurFolge(b);
+      return null;
+    }
+
+    _spurRaeume(jeRaum) {
+      const anteile = raumanteile(jeRaum);
+      const stuecke = RAUMKLASSEN.filter(([klasse]) => anteile[klasse] > 0).map(([klasse, text, ton]) => ({
+        gewicht: anteile[klasse],
+        ton,
+        text: anteile[klasse] >= 7 ? `${anteile[klasse]} %` : "",
+        tipp: `${anteile[klasse]} % ${this._t(text)}`,
+      }));
+      if (!stuecke.length) return null;
+      return { stuecke, achse: [[0, this._t("kälter")], [100, this._t("wärmer")]] };
+    }
+
+    _spurNaechte(naechte) {
+      const vz = (wert) => (wert > 0 ? "+" : "") + this._befundZahl(wert);
+      const teile = abschnitte(naechte);
+      const stuecke = teile.map((teil) => {
+        const wert = mittel(teil.werte);
+        const tag = teil.von === teil.bis ? kurzdatum(teil.von) : `${kurzdatum(teil.von)}–${kurzdatum(teil.bis)}`;
+        return {
+          gewicht: 1,
+          ton: wert > 0.5 ? WARM : wert < -0.5 ? KALT : GUT,
+          text: teile.length <= 9 ? vz(Math.round(wert * 10) / 10) : "",
+          tipp: this._tMit("{datum}: {wert} K", { datum: tag, wert: vz(Math.round(wert * 10) / 10) }),
+        };
+      });
+      return { stuecke, achse: this._achseVonBis(naechte, "Raum am Morgen minus Absenkziel") };
+    }
+
+    _achseVonBis(reihe, mitte) {
+      return [[0, kurzdatum(reihe[0][0])], [50, this._t(mitte)], [100, kurzdatum(reihe[reihe.length - 1][0])]];
+    }
+
+    /** Skala der Außentemperatur: links geheizt, der Strich ist die eingestellte Heizgrenze. */
+    _spurHeizgrenze(b) {
+      const eingestellt = (b.vergleich || {}).eingestellt;
+      const werte = [b.wert, eingestellt].filter((w) => w !== null && w !== undefined);
+      const von = Math.min(SKALA[0], Math.floor(Math.min(...werte) - 2));
+      const bis = Math.max(SKALA[1], Math.ceil(Math.max(...werte) + 2));
+      const lage = (wert) => ((wert - von) / (bis - von)) * 100;
+      const mitEinstellung = eingestellt !== null && eingestellt !== undefined;
+      // Die Marke trägt ihre Beschriftung zur freien Seite; am anderen Ende steht die Skala.
+      const achse = [[0, `${von} °C`], [100, `${bis} °C`]];
+      if (mitEinstellung) {
+        const rechts = lage(eingestellt) >= 50;
+        const text = this._tMit("eingestellt {wert} °C", { wert: this._befundZahl(eingestellt) });
+        achse.splice(rechts ? 1 : 0, 1, [lage(eingestellt), text, rechts ? "re" : "li"]);
+      }
+      return {
+        stuecke: [
+          { gewicht: lage(b.wert), ton: MITTE, text: this._t("geheizt"), tipp: this._tMit("geheizt bis {wert} °C im Tagesmittel", { wert: this._befundZahl(b.wert) }) },
+          { gewicht: 100 - lage(b.wert), ton: AUS, text: "", tipp: this._t("nicht geheizt") },
+        ],
+        marke: mitEinstellung ? lage(eingestellt) : null,
+        achse,
+      };
+    }
+
+    _spurEnergie(punkte) {
+      const reihe = klassen(punkte);
+      const hoch = Math.max(1, ...reihe.map((k) => k.wert));
+      const stuecke = reihe.slice(-STUECKE_MAX).map((k) => ({
+        gewicht: 1,
+        ton: menge(k.wert / hoch),
+        text: reihe.length <= 9 ? this._befundZahl(Math.round(k.wert)) : "",
+        tipp: this._tMit("{von} bis {bis} °C außen: {kwh} kWh am Tag", { von: k.unten, bis: k.oben, kwh: this._befundZahl(k.wert) }),
+      }));
+      const erste = reihe.slice(-STUECKE_MAX)[0];
+      return {
+        stuecke,
+        achse: [[0, `${erste.unten} °C`], [50, this._t("kWh am Tag nach Außentemperatur")], [100, `${reihe[reihe.length - 1].oben} °C`]],
+      };
+    }
+
+    /** Starts je Gradtag mit und ohne Eingriff der Automatik als zwei Stücke. */
+    _spurStarts(a) {
+      const stueck = (gruppe, titel, ton) => ({
+        gewicht: Math.max(gruppe.starts_je_gt || 0, 0.01),
+        ton,
+        text: this._befundZahl(gruppe.starts_je_gt),
+        tipp: `${this._t(titel)}: ${this._befundGruppe(gruppe)}`,
+      });
+      if (!(a.mit.starts_je_gt > 0) && !(a.ohne.starts_je_gt > 0)) return null;
+      return {
+        stuecke: [stueck(a.mit, "Mit Eingriff der Automatik", GUT), stueck(a.ohne, "Ohne Eingriff der Automatik", "var(--zp-t19)")],
+        achse: [[0, this._t("mit Automatik")], [100, this._t("ohne")]],
+      };
+    }
+
+    /** Eine Folge je Tag, zu Abschnitten gefasst: Stunden als Summe, Messwerte als Mittel. */
+    _spurFolge(b) {
+      const form = {
+        vorlauf: { summe: true, mitte: "Stunden unter Soll", text: "{datum}: {wert} h unter Soll" },
+        laufzeit: { summe: true, mitte: "Betriebsstunden", text: "{datum}: {wert} Betriebsstunden" },
+        abgas: { mitte: "K über Kessel", text: "{datum}: {wert} K" },
+        arbeitszahl: { mal: 100, mitte: "Gütegrad in %", text: null },
+      }[b.art];
+      if (!form) return null;
+      const reihe = b.angaben.je_tag;
+      const teile = abschnitte(reihe).map((teil) => {
+        const roh = teil.werte.length ? (form.summe ? summe(teil.werte) : mittel(teil.werte)) : null;
+        return { ...teil, wert: roh === null ? null : roh * (form.mal || 1) };
+      });
+      const vorhanden = teile.map((teil) => teil.wert).filter((wert) => wert !== null);
+      const tief = form.summe ? 0 : Math.min(...vorhanden);
+      const hoch = Math.max(...vorhanden, tief + 1e-9);
+      const stuecke = teile.map((teil) => {
+        const tag = teil.von === teil.bis ? kurzdatum(teil.von) : `${kurzdatum(teil.von)}–${kurzdatum(teil.bis)}`;
+        if (teil.wert === null) return { gewicht: 1, fehlt: true, text: "", tipp: this._tMit("{datum}: kein Wert", { datum: tag }) };
+        const anteil = form.summe ? teil.wert / hoch : 0.15 + (0.85 * (teil.wert - tief)) / (hoch - tief);
+        return {
+          gewicht: 1,
+          ton: menge(anteil),
+          text: teile.length <= 9 ? this._befundZahl(Math.round(teil.wert)) : "",
+          tipp: form.text ? this._tMit(form.text, { datum: tag, wert: this._befundZahl(teil.wert) }) : `${tag}: ${this._befundZahl(teil.wert)} %`,
+        };
+      });
+      return { stuecke, achse: this._achseVonBis(reihe, form.mitte) };
+    }
+
+    /** Frist von der letzten Erledigung bis zur Fälligkeit; der Strich ist heute. */
+    _spurFrist(b) {
+      const a = b.angaben || {};
+      if (!a.zuletzt || !(a.datum || a.ueber_jahr)) return null;
+      const heute = heuteServer(this._hass);
+      const ende = a.datum || tagNach(heute, JAHR_TAGE);
+      const rest = a.datum ? this._tMit("fällig {datum}", { datum: kurzdatum(a.datum) }) : this._tMit("Rest {h} h", { h: this._befundZahl(a.rest_h) });
+      return this._fristSpur(a.zuletzt, ende, heute, b.status === "hinweis", {
+        anfang: this._tMit("erledigt {datum}", { datum: kurzdatum(a.zuletzt) }),
+        ende: rest,
+        vergangen: this._tMit("seit {datum} vergangen", { datum: kalenderdatumText(a.zuletzt, this._hass) }),
+        offen: a.datum ? this._tMit("bis {datum}", { datum: kalenderdatumText(a.datum, this._hass) }) : rest,
+      });
+    }
+
+    /** Vorrat von der letzten Lieferung bis zu dem Tag, an dem er aufgebraucht ist. */
+    _spurVorrat(b) {
+      const a = b.angaben || {};
+      const letzte = (a.lieferungen || [])[0];
+      if (!letzte || !a.datum) return null;
+      return this._fristSpur(letzte.tag, a.datum, heuteServer(this._hass), b.status === "hinweis", {
+        anfang: this._tMit("Lieferung {datum}", { datum: kurzdatum(letzte.tag) }),
+        ende: this._tMit("reicht bis {datum}", { datum: kurzdatum(a.datum) }),
+        vergangen: this._tMit("seit {datum} verbraucht", { datum: kalenderdatumText(letzte.tag, this._hass) }),
+        offen: this._tMit("reicht bis {datum}", { datum: kalenderdatumText(a.datum, this._hass) }),
+      });
+    }
+
+    _fristSpur(von, bis, heute, knapp, texte) {
+      const dauer = Math.max(1, tageZwischen(von, bis));
+      const vorbei = Math.max(0, Math.min(100, (tageZwischen(von, heute) / dauer) * 100));
+      const stuecke = [];
+      if (vorbei > 0) stuecke.push({ gewicht: vorbei, ton: AUS, text: "", tipp: texte.vergangen });
+      if (vorbei < 100) stuecke.push({ gewicht: 100 - vorbei, ton: knapp ? HINWEIS : GUT, text: "", tipp: texte.offen });
+      return { stuecke, marke: vorbei, achse: [[0, texte.anfang], [100, texte.ende]] };
+    }
+  };
