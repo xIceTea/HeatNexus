@@ -3,7 +3,7 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
-Vorabversionen tragen ein Suffix (`0.1.0-beta.1`) und erscheinen in HACS nur,
+Vorabversionen tragen ein Suffix (`0.1.0-beta.1`) und erscheinen im Marketplace nur,
 wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
@@ -25,6 +25,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Der Marketplace lädt jede Fassung als fertiges Paket `heatnexus.zip`.
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
 - Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.
 - Gleichnamige Werte an Umschaltung und Pumpe Wärmeerzeuger tragen eigene Namen statt der Adresse.
