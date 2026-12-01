@@ -678,6 +678,12 @@ async def test_dienst_traegt_die_lieferung_in_den_vorrat_ein(hass, brennstoffzah
     assert sammler.archiv.lager(KESSEL)["bestand"] == 25.0
 
 
+async def test_dienst_merkt_die_anzahl_der_saecke(hass, brennstoffzahlen):
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=0.99, saecke=66)
+    assert sammler.archiv.lager(KESSEL)["lieferungen"][-1]["saecke"] == 66
+
+
 async def test_dienst_merkt_preis_und_notiz(hass, brennstoffzahlen):
     sammler, vorrat, _ = brennstoffzahlen
     await _liefern(hass, vorrat.entity_id, menge=3.0, preis=960.0, notiz="Firma A")

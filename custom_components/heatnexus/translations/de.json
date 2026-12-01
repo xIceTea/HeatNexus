@@ -1129,6 +1129,10 @@
         "tag": {
           "name": "Liefertag",
           "description": "Tag der Lieferung für Liste und Kostenjahr; ohne Angabe heute."
+        },
+        "saecke": {
+          "name": "Säcke",
+          "description": "Anzahl der Säcke, wenn die Menge in Säcken eingetragen wurde; die Lieferliste nennt sie."
         }
       }
     },

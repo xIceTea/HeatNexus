@@ -112,6 +112,7 @@ def geliefert(
     preis: float | None = None,
     notiz: str | None = None,
     tag: date | None = None,
+    saecke: int | None = None,
 ) -> dict[str, Any]:
     """Eine Lieferung; mit `rest` lernt die Rechnung aus dem tatsächlichen Verbrauch.
 
@@ -131,7 +132,13 @@ def geliefert(
     # In den Eintrag kommt nur, was angegeben ist, dazu die gelernte Korrektur für das Löschen.
     eintrag = {"tag": (tag or heute).isoformat(), "menge": menge, "rest": rest}
     davor = round(aktuell, 3) if rest is None and aktuell is not None else None
-    zusatz = {"preis": preis, "notiz": notiz or None, "korrektur": gelernt, "davor": davor}
+    zusatz = {
+        "preis": preis,
+        "notiz": notiz or None,
+        "saecke": saecke,
+        "korrektur": gelernt,
+        "davor": davor,
+    }
     eintrag |= {feld: wert for feld, wert in zusatz.items() if wert is not None}
     # Eine feste Kennung je Lieferung; der Zähler vergibt keine Nummer zweimal.
     kennung = int(lager.get("lieferung_zaehler") or 0) + 1
@@ -239,6 +246,9 @@ def _lieferung_geaendert(
     for feld in ("menge", "tag"):
         if neu.get(feld) is not None:
             geaendert[feld] = neu[feld]
+    # Eine neue Menge passt nicht mehr zur Zahl der Säcke.
+    if neu.get("menge") is not None and neu["menge"] != alt.get("menge"):
+        geaendert.pop("saecke", None)
     # Preis und Notiz: genannt und leer heißt entfernen, nicht genannt heißt behalten.
     for feld in ("preis", "notiz"):
         if feld in neu and neu[feld] in (None, ""):

@@ -13,7 +13,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy nur die erste.
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
-- Eine Lieferung lässt sich in Säcken statt in Tonnen eintragen.
+- Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl.
 - Die Pflegekarten der Auswertung listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
 - Die Karte Brennstoff listet die Lieferungen samt Preis und zeigt die Kosten je Jahr.

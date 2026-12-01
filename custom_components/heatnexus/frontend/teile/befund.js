@@ -662,9 +662,11 @@ export const BefundMixin = (Basis) =>
     _lieferzeile(b, l, lieferung) {
       const einheit = (b.angaben || {}).einheit || "";
       const zeile = knoten("div", "befund-lieferzeile");
+      // Zwei Nachkommastellen genügen; drei sähen aus wie ein Messwert.
       const text = [
         kalenderdatumText(l.tag, this._hass),
-        `${this._befundZahl(l.menge, 3)} ${einheit}`.trim(),
+        l.saecke ? this._tMit("{n} Säcke", { n: l.saecke }) : null,
+        `${this._befundZahl(l.menge, 2)} ${einheit}`.trim(),
         l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)} €` : null,
         l.notiz || null,
       ].filter(Boolean);

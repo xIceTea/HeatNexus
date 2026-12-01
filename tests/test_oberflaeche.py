@@ -884,6 +884,7 @@ def eingabe() -> dict:
     "fall",
     [
         "Lager: Dialogtitel gleich Tastentext",
+        "Lieferliste: Säcke mit Anzahl, Tonnen mit zwei Stellen",
         "Vorschau: leiser Satz unter der Tabelle",
         "Kosten: Jahre neueste zuerst",
         "Pflege: mit Liste ohne „Zuletzt erledigt“, Herkunft automatisch oder von Hand",

@@ -43,6 +43,7 @@ def dienst_anmelden(anmelden: Anmelden) -> None:
             vol.Optional("preis"): vol.All(vol.Coerce(float), vol.Range(min=0)),
             vol.Optional("notiz"): vol.All(str, vol.Length(max=80)),
             vol.Optional("tag"): cv.date,
+            vol.Optional("saecke"): vol.All(vol.Coerce(int), vol.Range(min=1)),
         },
         "async_geliefert",
         required_features=[VorratMerkmal.LIEFERUNG],
@@ -131,7 +132,11 @@ class BrennstoffReichweite(_Lager, SensorEntity):
             "verlaesslichkeit": b.get("stufe"),
             **{k: a.get(k) for k in ("bestand", "einheit", "je_tag", "korrektur")},
             "lieferungen": [
-                {k: eintrag[k] for k in ("id", "tag", "menge", "preis", "notiz") if k in eintrag}
+                {
+                    k: eintrag[k]
+                    for k in ("id", "tag", "menge", "saecke", "preis", "notiz")
+                    if k in eintrag
+                }
                 for eintrag in a.get("lieferungen") or []
             ],
         }
@@ -170,13 +175,25 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         preis: float | None = None,
         notiz: str | None = None,
         tag: date | None = None,
+        saecke: int | None = None,
     ) -> None:
         if (s := self._sammler) is None:
             return
         heute = dt_util.now().date()
         _nicht_in_der_zukunft(tag, heute)
         _rest_nur_heute(rest, tag, heute)
-        liefern(s.archiv, self._ziel.prefix, self._vorgabe(), menge, rest, heute, preis, notiz, tag)
+        liefern(
+            s.archiv,
+            self._ziel.prefix,
+            self._vorgabe(),
+            menge,
+            rest,
+            heute,
+            preis,
+            notiz,
+            tag,
+            saecke,
+        )
         s.speichern()
         s.aktualisieren()
 

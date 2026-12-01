@@ -1129,6 +1129,10 @@
         "tag": {
           "name": "Leverdatum",
           "description": "Dag van de levering voor de lijst en het kostenjaar; zonder opgave vandaag."
+        },
+        "saecke": {
+          "name": "Zakken",
+          "description": "Aantal zakken als de hoeveelheid in zakken is ingevoerd; de leveringslijst toont het."
         }
       }
     },

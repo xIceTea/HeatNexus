@@ -88,8 +88,8 @@ const faelle = [];
   taste(element.shadowRoot, "Säcke").ausloesen("click");
   element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "3";
   await speichern(element);
-  // Drei Säcke zu 15 kg sind 0,045 t.
-  if (JSON.stringify(gerufen[0].daten) !== '{"menge":0.045}') throw new Error(JSON.stringify(gerufen));
+  // Drei Säcke zu 15 kg sind 0,045 t; die Anzahl geht für die Lieferliste mit.
+  if (JSON.stringify(gerufen[0].daten) !== '{"menge":0.045,"saecke":3}') throw new Error(JSON.stringify(gerufen));
   faelle.push("Befüllung in Säcken: Anzahl mal Gewicht ergibt die Menge in Tonnen");
 }
 
@@ -100,7 +100,7 @@ const faelle = [];
   element.shadowRoot.querySelector(".befund-saecke-gewicht").value = "12.5";
   await speichern(element);
   // Vier Säcke zu 12,5 kg sind 0,05 t.
-  if (JSON.stringify(gerufen[0].daten) !== '{"menge":0.05}') throw new Error(JSON.stringify(gerufen));
+  if (JSON.stringify(gerufen[0].daten) !== '{"menge":0.05,"saecke":4}') throw new Error(JSON.stringify(gerufen));
   faelle.push("Befüllung in Säcken zu 12,5 kg");
 }
 
@@ -116,7 +116,7 @@ const faelle = [];
   element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "2";
   eigenesZeile().querySelector("input").value = "20";
   await speichern(element);
-  if (JSON.stringify(gerufen[0].daten) !== '{"menge":0.04}') throw new Error(JSON.stringify(gerufen));
+  if (JSON.stringify(gerufen[0].daten) !== '{"menge":0.04,"saecke":2}') throw new Error(JSON.stringify(gerufen));
   faelle.push("Befüllung in Säcken mit eigenem Gewicht");
 }
 
@@ -456,6 +456,19 @@ const LIEFERUNGEN = {
   ];
   if (saetze.join("|") !== erwartet.join("|")) throw new Error(saetze.join("|"));
   faelle.push("Vorschau: leiser Satz unter der Tabelle");
+}
+
+{
+  // Säcke stehen mit Anzahl in der Liste, Tonnen mit zwei Nachkommastellen.
+  const { element } = panelBauen();
+  const lieferungen = [
+    { tag: "2026-11-18", menge: 0.99, saecke: 66, id: 4 },
+    { tag: "2026-11-01", menge: 1.234, id: 2 },
+  ];
+  const block = element._befundLieferungen({ ...LIEFERUNGEN, angaben: { ...LIEFERUNGEN.angaben, lieferungen } });
+  const angaben = block.querySelectorAll(".befund-lieferangabe").map((zeile) => zeile.textContent);
+  if (angaben[0] !== "18.11.2026 · 66 Säcke · 0,99 t" || angaben[1] !== "01.11.2026 · 1,23 t") throw new Error(angaben.join(" | "));
+  faelle.push("Lieferliste: Säcke mit Anzahl, Tonnen mit zwei Stellen");
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

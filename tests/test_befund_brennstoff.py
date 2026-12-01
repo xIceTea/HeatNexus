@@ -175,6 +175,23 @@ def test_befund_zeigt_lieferungen_und_kosten(bs):
     assert angaben["kosten"]["2026"]["je_einheit"] == 320.0
 
 
+def test_lieferung_in_saecken_merkt_ihre_anzahl(bs):
+    neu = bs.geliefert({}, 0.99, None, HEUTE, {}, saecke=66)
+    assert neu["lieferungen"][-1]["saecke"] == 66
+    assert "saecke" not in bs.geliefert({}, 0.99, None, HEUTE, {})["lieferungen"][-1]
+
+
+def test_eine_neue_menge_verwirft_die_anzahl_der_saecke(bs):
+    """Nach einer korrigierten Menge passt die Zahl der Säcke nicht mehr dazu."""
+    lager = {
+        "bestand": 0.99,
+        "seit": "2026-11-18",
+        "lieferungen": [{"tag": "2026-11-18", "menge": 0.99, "saecke": 66}],
+    }
+    assert bs.lieferung_bearbeiten(lager, 0, {"preis": 300.0})["lieferungen"][0]["saecke"] == 66
+    assert "saecke" not in bs.lieferung_bearbeiten(lager, 0, {"menge": 1.2})["lieferungen"][0]
+
+
 def test_lieferung_bearbeiten_aendert_preis_ohne_den_vorrat(bs):
     lager = {
         "bestand": 7.0,

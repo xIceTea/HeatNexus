@@ -1129,6 +1129,10 @@
         "tag": {
           "name": "Delivery date",
           "description": "Day of the delivery for the list and the cost year; today if omitted."
+        },
+        "saecke": {
+          "name": "Bags",
+          "description": "Number of bags when the quantity was entered in bags; the delivery list shows it."
         }
       }
     },

@@ -100,7 +100,8 @@ export const BefundEingabeMixin = (Basis) =>
           [this._t("Liefertag"), liefertag, ""],
         ],
         () => {
-          const m = saecke && saecke.modus() === "saecke" ? saecke.menge() : feldZahl(menge);
+          const inSaecken = saecke && saecke.modus() === "saecke";
+          const m = inSaecken ? saecke.menge() : feldZahl(menge);
           const r = feldZahl(rest);
           const p = feldZahl(preis);
           const text = String(notiz.value ?? "").trim();
@@ -109,6 +110,8 @@ export const BefundEingabeMixin = (Basis) =>
           if (p !== null && (!Number.isFinite(p) || p < 0)) return null;
           if (!this._befundTagGueltig(liefertag.value)) return null;
           const daten = r === null ? { menge: m } : { menge: m, rest: r };
+          // Die Anzahl der Säcke nennt später die Lieferliste.
+          if (inSaecken) daten.saecke = feldZahl(saecke.anzahl);
           if (p !== null) daten.preis = p;
           if (text) daten.notiz = text.slice(0, 80);
           // Ohne Angabe gilt heute; nur ein anderer Liefertag geht mit.
@@ -167,7 +170,7 @@ export const BefundEingabeMixin = (Basis) =>
         [this._t("Sackgewicht"), gewicht, "", "saecke"],
         [this._t("Gewicht je Sack"), eigenes, "kg", "saecke_frei"],
       ];
-      return { felder, kopf, menge, modus: () => modus };
+      return { felder, kopf, menge, anzahl, modus: () => modus };
     }
 
     _befundBestand(entity, b) {

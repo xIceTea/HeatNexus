@@ -93,6 +93,7 @@ def liefern(
     preis: float | None = None,
     notiz: str | None = None,
     tag: date | None = None,
+    saecke: int | None = None,
 ) -> None:
     """Eine Lieferung eintragen; ohne `rest` gilt der gerechnete Vorrat als Rest."""
     eigen = archiv.lager(prefix)
@@ -103,6 +104,6 @@ def liefern(
     aktuell = brennstoff.bestand(
         lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler), klemmen=False
     )
-    neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell, preis, notiz, tag)
+    neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell, preis, notiz, tag, saecke)
     # Werte der Anlage bleiben Vorgabe; ins Lager kommt nur, was eingetragen oder gelernt ist.
     archiv.lager_setzen(prefix, {k: v for k, v in neu.items() if k in eigen or k not in vorgabe_})

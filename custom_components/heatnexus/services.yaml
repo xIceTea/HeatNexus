@@ -254,6 +254,18 @@ brennstoff_geliefert:
       required: false
       selector:
         date:
+    saecke:
+      name: Säcke
+      description: >-
+        Anzahl der Säcke, wenn die Menge in Säcken eingetragen wurde; die Lieferliste
+        nennt sie.
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 10000
+          step: 1
+          mode: box
 
 brennstoff_lieferung_aendern:
   name: Lieferung ändern
