@@ -180,9 +180,9 @@ HILFE_KARTEN = {
         "Steuerung."
     ),
     "Brennstoff": (
-        "Der Vorrat im Lager mit seinen Lieferungen, dazu was gerade verheizt "
-        "wird und wie voll der Vorratsbehälter am Kessel ist. Der Vorrat "
-        "stimmt, wenn jede Lieferung eingetragen ist."
+        "Der Vorrat im Lager mit seinen Lieferungen. Dazu steht hier, was "
+        "gerade verheizt wird und wie voll der Vorratsbehälter am Kessel ist. "
+        "Der Vorrat stimmt, wenn jede Lieferung eingetragen ist."
     ),
     "Zählerstände": (
         "Werte, die nur nach oben laufen. Home Assistant führt daraus eine "

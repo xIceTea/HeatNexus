@@ -9,7 +9,7 @@ export const BEFUND = `
     --bk-hinweis: color-mix(in oklab, oklch(0.8 0.13 82) 90%, var(--hn-grund));
   }
   .befund-karte .kartenkopf { flex-wrap: wrap; }
-  .befund-karte .kartenkopf h2 { flex: none; }
+  .befund-karte.mit-seit .kartenkopf h2 { flex: none; }
   .befund-seit {
     flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     color: var(--hn-gedaempft); font-size: 13px; font-weight: normal;
@@ -18,10 +18,9 @@ export const BEFUND = `
     display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
     font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
   }
-  .befund-kopfzahl { margin-left: auto; }
   /* Am Handy steht „Daten seit“ in einer eigenen Zeile unter dem Kopf. */
   @media (max-width: 700px) {
-    .befund-karte .kartenkopf h2 { flex: 1; }
+    .befund-karte.mit-seit .kartenkopf h2 { flex: 1; }
     .befund-seit { order: 9; flex-basis: 100%; }
   }
   .befund-punkt { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }

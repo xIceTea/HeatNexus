@@ -23,8 +23,8 @@ BEHAELTER_BEFUELLT = "43/45"
 def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
     """Der Reiter „Wartung": Restlaufzeiten, Brennstoff, Zählerstände und die Taste am Brennstoff."""
     # Jede Zeile trägt ihren Anlagenteil: An einer Anlage mit Kessel und
-    # Wärmepumpe hieße „Betriebsstunden“ sonst zweierlei. Das Gerät ordnet sie
-    # den Karten zu, die die Auswertung je Kessel füllt.
+    # Wärmepumpe hieße „Betriebsstunden“ sonst zweierlei. Die Kennung des Geräts
+    # ordnet sie den Karten zu, die die Auswertung je Kessel füllt.
     alle = [(teil, e) for teil in anlage["teile"] for e in teil["entitaeten"]]
 
     def zeilen(bedingung) -> list[dict[str, str]]:
@@ -33,7 +33,7 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
                 "entity": e["entity_id"],
                 "titel": e["name"],
                 "teil": teil["name"],
-                "geraet": teil.get("id"),
+                "geraet": teil.get("kennung"),
             }
             for teil, e in alle
             if e["kategorie"] is None and bedingung(e)
@@ -62,7 +62,7 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
             )
         ),
         "tasten": [
-            {"entity": e["entity_id"], "titel": e["name"], "geraet": teil.get("id")}
+            {"entity": e["entity_id"], "titel": e["name"], "geraet": teil.get("kennung")}
             for teil, e in alle
             if e.get("bereich") == "button" and e.get("adresse") == BEHAELTER_BEFUELLT
         ],

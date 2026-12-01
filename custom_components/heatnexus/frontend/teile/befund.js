@@ -300,7 +300,7 @@ export const BefundMixin = (Basis) =>
     /** Die Karte „Auswertung“: im Kopf „Daten seit“ und die Zählung, darunter je Gruppe ihre Kacheln. */
     _befundKarte(lage, gruppen) {
       const karte = this._karte(this._t("Auswertung"), this._t(HILFE_BEOBACHTUNG));
-      karte.classList.add("befund-karte");
+      karte.classList.add("befund-karte", "mit-seit");
       const kopf = karte.querySelector(".kartenkopf");
       const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: lage.seit.split("-").reverse().join(".") }) : this._t("Sammelt seit dem Start");
       const hilfe = kopf.querySelector(".fragezeichen");

@@ -1468,7 +1468,7 @@
   "Die Steuerung hat die Eingabe nicht angenommen.": "The controller did not accept the input.",
   "Pflege, Brennstoff und Zählerstände. Erreicht eine Restlaufzeit null, fordert die Anlage die Arbeit an.": "Care, fuel and meter readings. When a remaining time reaches zero, the system requests the work.",
   "Wann Reinigung, Wartung und Entleerung fällig sind. Die Spur reicht vom erledigten Tag bis zur Fälligkeit, der Strich ist heute. Ein Tipp auf eine Kachel zeigt die erledigten Tage; dort lässt sich ein Datum nachtragen.": "When cleaning, maintenance and emptying are due. The bar runs from the day the work was done to the due date; the line marks today. Tap a tile to see the days done; a date can be added there.",
-  "Der Vorrat im Lager mit seinen Lieferungen, dazu was gerade verheizt wird und wie voll der Vorratsbehälter am Kessel ist. Der Vorrat stimmt, wenn jede Lieferung eingetragen ist.": "The stock in the store with its deliveries, plus what is currently being burned and how full the hopper at the boiler is. The stock is correct when every delivery has been entered.",
+  "Der Vorrat im Lager mit seinen Lieferungen. Dazu steht hier, was gerade verheizt wird und wie voll der Vorratsbehälter am Kessel ist. Der Vorrat stimmt, wenn jede Lieferung eingetragen ist.": "The stock in the store with its deliveries. It also shows what is currently being burned and how full the hopper at the boiler is. The stock is correct when every delivery has been entered.",
   "Im Blick": "At a glance",
   "In Übersicht": "In overview",
   "In Übersicht anzeigen": "Show in overview",

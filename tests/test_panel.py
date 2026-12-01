@@ -384,12 +384,13 @@ def test_wartung_trennt_restlaufzeit_von_zaehler(panel):
 
 
 def test_wartung_nennt_je_zeile_das_geraet(panel):
-    """Die Karten Pflege und Brennstoff ordnen eine Zeile über das Gerät ihrem Kessel zu."""
+    """Die Karten Pflege und Brennstoff ordnen eine Zeile über die Kennung des Geräts zu."""
     anlagenteil = teil(
         "PuroWIN", 25, [entitaet("sensor.laufzeit_asche", "Laufzeit bis Ascheentleerung")]
     )
+    anlagenteil["kennung"] = "SN1-25-0"
     wartung = panel.anlage_daten(anlage(anlagenteil))["wartung"]
-    assert [z["geraet"] for z in wartung["restlaufzeiten"]] == ["geraet_PuroWIN"]
+    assert [z["geraet"] for z in wartung["restlaufzeiten"]] == ["SN1-25-0"]
 
 
 def test_wartung_bringt_die_taste_des_vorratsbehaelters_mit(panel):
@@ -409,9 +410,10 @@ def test_wartung_bringt_die_taste_des_vorratsbehaelters_mit(panel):
             ),
         ],
     )
+    anlagenteil["kennung"] = "SN1-9-0"
     wartung = panel.anlage_daten(anlage(anlagenteil))["wartung"]
     assert wartung["tasten"] == [
-        {"entity": "button.befuellt", "titel": "Vorratsbehälter befüllt", "geraet": "geraet_BioWIN"}
+        {"entity": "button.befuellt", "titel": "Vorratsbehälter befüllt", "geraet": "SN1-9-0"}
     ]
 
 

@@ -84,6 +84,8 @@ def aufteilung() -> dict:
             _entitaet("sensor.meldung_klartext", "Meldung Klartext", kategorie="diagnostic"),
         ],
     )
+    # Die Karten Pflege und Brennstoff finden die Zeilen des Kessels über seine Kennung.
+    kessel["kennung"] = "SN1-25-0"
     heizkreis = _teil(
         "UMLZ HEIZKREIS",
         14,
