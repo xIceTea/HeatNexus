@@ -35,7 +35,7 @@ export const KARTEN = `
     display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%;
     padding: 3px 9px; border-radius: 999px; overflow-wrap: anywhere;
     font-size: 12px; font-weight: 700; line-height: 1.2;
-    color: var(--hn-akzent); background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
+    color: var(--hn-marke); background: color-mix(in srgb, var(--hn-marke) 15%, transparent);
   }
   .karte > .karten-anlage { align-self: flex-start; margin-bottom: 8px; }
   /* Gleiche Karten mehrerer Anlagen in einem Rahmen: je Anlage ein Abschnitt ohne eigenen Rahmen. */
@@ -50,13 +50,13 @@ export const KARTEN = `
     width: 22px; height: 22px; flex: none; border-radius: 50%; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
     font: inherit; font-size: 13px; font-weight: 700; line-height: 1;
-    cursor: pointer; color: var(--hn-akzent);
-    background: color-mix(in srgb, var(--hn-akzent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--hn-akzent) 35%, transparent);
+    cursor: pointer; color: var(--hn-marke);
+    background: color-mix(in srgb, var(--hn-marke) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--hn-marke) 35%, transparent);
   }
   .fragezeichen:hover {
-    background: color-mix(in srgb, var(--hn-akzent) 28%, transparent);
-    border-color: color-mix(in srgb, var(--hn-akzent) 70%, transparent);
+    background: color-mix(in srgb, var(--hn-marke) 28%, transparent);
+    border-color: color-mix(in srgb, var(--hn-marke) 70%, transparent);
   }
   .fragezeichen.auf-taste { position: absolute; top: 6px; right: 6px; }
   .taste { position: relative; }

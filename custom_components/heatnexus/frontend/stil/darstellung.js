@@ -11,7 +11,7 @@ export const DARSTELLUNG = `
   /* Überschrift je Gruppe; die erste Zeile darunter braucht keine eigene Linie. */
   .darstellung-gruppe {
     margin: 26px 0 0; padding: 0 0 8px; font-size: 12px; font-weight: 700;
-    letter-spacing: 0.8px; text-transform: uppercase; color: var(--hn-akzent);
+    letter-spacing: 0.8px; text-transform: uppercase; color: var(--hn-marke);
     border-bottom: 3px double var(--hn-linie);
   }
   .dialog-text + .darstellung-gruppe { margin-top: 16px; }

@@ -50,7 +50,7 @@ export const ZEILEN = `
      zwanzig Zeilen. Sie werden gekürzt; der volle Text steht im Tooltip und
      in der Detailansicht. */
   .status-zeile .wert {
-    font-weight: 600; font-size: 14px; color: var(--hn-akzent);
+    font-weight: 600; font-size: 14px; color: var(--hn-wert);
     max-width: 60%; text-align: right;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }

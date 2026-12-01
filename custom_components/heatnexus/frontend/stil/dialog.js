@@ -42,11 +42,11 @@ export const DIALOG = `
     border: 1px solid var(--hn-linie);
   }
   .dialog-taste:hover { background: var(--hn-linie); }
-  .dialog-taste.betont { background: rgba(229, 57, 53, 0.2); border-color: rgba(229, 57, 53, 0.5);
-    color: var(--hn-fehler); }
+  .dialog-taste.betont { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
+    color: var(--hn-verwerfen-text); }
   .dialog-taste.akzent {
-    color: var(--hn-akzent); background: color-mix(in srgb, var(--hn-akzent) 18%, transparent);
-    border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent);
+    color: var(--hn-haupttaste-text); background: var(--hn-haupttaste);
+    border-color: var(--hn-haupttaste-rand);
   }
   .dialog-taste[hidden] { display: none; }
 `;

@@ -213,16 +213,16 @@ FARBEN_PFLAUME_HELL: dict[str, str] = {
 
 
 # Dunkle Fassung des Windhager-Stils. Die Bediengeräte kennen keine; Grundton ist
-# das Anthrazit der Kesselgehäuse, Puffer warm und kalt bleiben wie im hellen Satz.
+# neutrales Anthrazit ohne Blaustich, Puffer warm und kalt bleiben wie im hellen Satz.
 FARBEN_WINDHAGER_DUNKEL: dict[str, str] = {
     "vorlauf": FARBE_VORLAUF,
     "ruecklauf": FARBE_RUECKLAUF,
-    "rahmen": "#6b747b",
-    "text": "#d0d4d7",
+    "rahmen": "#737476",
+    "text": "#d4d4d4",
     "titel": "#f2f2f2",
-    "korpus": "#343c42",
-    "korpus_hell": "#3e474e",
-    "korpus_dunkel": "#252c31",
+    "korpus": "#3a3b3d",
+    "korpus_hell": "#454648",
+    "korpus_dunkel": "#2b2c2d",
     "warm": "#e22f43",
     "glut": FARBE_VORLAUF,
     **HOLZ,

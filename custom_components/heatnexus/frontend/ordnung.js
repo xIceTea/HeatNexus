@@ -379,6 +379,31 @@ export function schriftmass(schluessel) {
   return treffer ? treffer.faktor : 1;
 }
 
+// Rollen, die ein Satz einzeln färben kann; jeder Satz nennt sie, sonst bliebe der vorige stehen.
+// Von Haus aus folgen sie dem Akzent wie in `stil/grund.js`.
+const ROLLEN = {
+  "--hn-wert": "var(--hn-akzent)",
+  "--hn-marke": "var(--hn-akzent)",
+  "--hn-haupttaste": "color-mix(in srgb, var(--hn-akzent) 18%, transparent)",
+  "--hn-haupttaste-rand": "color-mix(in srgb, var(--hn-akzent) 50%, transparent)",
+  "--hn-haupttaste-text": "var(--hn-akzent)",
+  "--hn-verwerfen": "rgba(229, 57, 53, 0.2)",
+  "--hn-verwerfen-rand": "rgba(229, 57, 53, 0.5)",
+  "--hn-verwerfen-text": "var(--hn-fehler)",
+};
+
+// Im Windhager-Stil heißt Rot nur Auswahl, aktiver Reiter und Haupttaste; Werte und Marken stehen
+// neutral, damit kein Wert wie eine Störung aussieht.
+const WINDHAGER_ROLLEN = {
+  "--hn-wert": "var(--hn-text)",
+  "--hn-marke": "var(--hn-gedaempft)",
+  "--hn-haupttaste-rand": "var(--hn-haupttaste)",
+  "--hn-haupttaste-text": "#ffffff",
+  "--hn-verwerfen": "var(--hn-flaeche)",
+  "--hn-verwerfen-rand": "var(--hn-linie)",
+  "--hn-verwerfen-text": "var(--hn-text)",
+};
+
 // Was ein Satz in seiner Fassung an der Oberfläche setzt, „<satz>_<hell|dunkel>“.
 // „Home Assistant“ steht nicht darin: Dann gelten die Vorgaben aus `stil.js`,
 // die den Variablen von Home Assistant folgen.
@@ -396,6 +421,7 @@ export const PALETTEN = {
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...ROLLEN,
   },
   heatnexus_hell: {
     "--hn-grund": "#f4f5f7",
@@ -410,6 +436,7 @@ export const PALETTEN = {
     "--hn-ww": "#1d68a8",
     "--hn-gut": "#28752c",
     "--hn-at": "#00736a",
+    ...ROLLEN,
   },
   terrakotta_dunkel: {
     "--hn-grund": "#1a1816",
@@ -424,6 +451,7 @@ export const PALETTEN = {
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...ROLLEN,
   },
   petrol_dunkel: {
     "--hn-grund": "#10171a",
@@ -438,6 +466,7 @@ export const PALETTEN = {
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...ROLLEN,
   },
   pflaume_dunkel: {
     "--hn-grund": "#16121c",
@@ -452,6 +481,7 @@ export const PALETTEN = {
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...ROLLEN,
   },
   // Helle Fassungen: der Satz „hell“, im Ton des jeweiligen Akzents getönt.
   terrakotta_hell: {
@@ -467,6 +497,7 @@ export const PALETTEN = {
     "--hn-ww": "#1d68a8",
     "--hn-gut": "#28752c",
     "--hn-at": "#00736a",
+    ...ROLLEN,
   },
   petrol_hell: {
     "--hn-grund": "#f1f6f5",
@@ -481,6 +512,7 @@ export const PALETTEN = {
     "--hn-ww": "#1d68a8",
     "--hn-gut": "#28752c",
     "--hn-at": "#00736a",
+    ...ROLLEN,
   },
   pflaume_hell: {
     "--hn-grund": "#f6f3f8",
@@ -495,6 +527,7 @@ export const PALETTEN = {
     "--hn-ww": "#1d68a8",
     "--hn-gut": "#28752c",
     "--hn-at": "#00736a",
+    ...ROLLEN,
   },
   // Angelehnt an die Windhager-Bediengeräte, Akzent im Rot der Marke. Grün ist so
   // weit abgedunkelt, dass es als Schrift 4,5 : 1 auf der Karte hält.
@@ -511,22 +544,26 @@ export const PALETTEN = {
     "--hn-ww": "#0064b8",
     "--hn-gut": "#2b7602",
     "--hn-at": "#00736a",
+    ...WINDHAGER_ROLLEN,
+    "--hn-haupttaste": "#c20012",
   },
-  // Die Bediengeräte kennen keine dunkle Fassung. Grundton ist das Anthrazit der
-  // Kesselgehäuse; das Rot ist aufgehellt, damit es als Schrift lesbar bleibt.
+  // Die Bediengeräte kennen keine dunkle Fassung. Grundton ist neutrales Anthrazit ohne Blaustich;
+  // das Rot ist als Schrift aufgehellt, die Haupttaste trägt das Rot der Marke mit weißer Schrift.
   windhager_dunkel: {
-    "--hn-grund": "#1f2428",
-    "--hn-karte": "#283035",
+    "--hn-grund": "#151617",
+    "--hn-karte": "#28292a",
     "--hn-text": "#f2f2f2",
-    "--hn-gedaempft": "#a7aeb3",
-    "--hn-akzent": "#f86a74",
-    "--hn-akzent-text": "#1a1f22",
-    "--hn-linie": "#343c42",
-    "--hn-flaeche": "#323a40",
+    "--hn-gedaempft": "#a8a8a8",
+    "--hn-akzent": "#ff5252",
+    "--hn-akzent-text": "#151617",
+    "--hn-linie": "#38393b",
+    "--hn-flaeche": "#323334",
     "--hn-sonne": "#f5c451",
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...WINDHAGER_ROLLEN,
+    "--hn-haupttaste": "#c8101e",
   },
 };
 

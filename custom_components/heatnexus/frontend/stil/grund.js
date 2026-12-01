@@ -28,6 +28,15 @@ export const GRUND = `
        er dunkler, im dunklen heller; beide erreichen so 4,5:1 zum Grund. */
     --hn-akzent: color-mix(in srgb, var(--primary-color, #6fb2f5) 60%, var(--hn-text));
     --hn-akzent-text: var(--hn-grund);
+    /* Rollen, die ein Farbsatz einzeln umfärben kann; von Haus aus folgen sie dem Akzent. */
+    --hn-wert: var(--hn-akzent);
+    --hn-marke: var(--hn-akzent);
+    --hn-haupttaste: color-mix(in srgb, var(--hn-akzent) 18%, transparent);
+    --hn-haupttaste-rand: color-mix(in srgb, var(--hn-akzent) 50%, transparent);
+    --hn-haupttaste-text: var(--hn-akzent);
+    --hn-verwerfen: rgba(229, 57, 53, 0.2);
+    --hn-verwerfen-rand: rgba(229, 57, 53, 0.5);
+    --hn-verwerfen-text: var(--hn-fehler);
     --hn-linie: color-mix(in srgb, var(--hn-text) 14%, transparent);
     --hn-flaeche: color-mix(in srgb, var(--hn-text) 7%, transparent);
     --hn-ww: #5aa9e6;
