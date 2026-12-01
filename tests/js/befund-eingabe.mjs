@@ -304,7 +304,7 @@ const LIEFERUNGEN = {
   });
   const mit = element._befundKarte(abschnitt, kaminkehrer([{ tag: "2026-11-20", quelle: "sprung" }]));
   if (mit.querySelector(".befund-wert")) throw new Error("Ereignis zeigt eine große Zahl");
-  if (!mit.textContent.includes("20.11.2026") || !mit.textContent.includes("erkannt")) throw new Error(mit.textContent);
+  if (!mit.textContent.includes("20.11.2026") || !mit.textContent.includes("automatisch")) throw new Error(mit.textContent);
   const leer = element._befundKarte(abschnitt, kaminkehrer([]));
   if (!leer.textContent.includes("Noch kein Kaminkehrer-Einsatz.")) throw new Error(leer.textContent);
   const beisatz = element._befundBeisatz(kaminkehrer([{ tag: "2026-11-20", quelle: "sprung" }]));
@@ -374,6 +374,32 @@ const LIEFERUNGEN = {
     if (!titel || titel.textContent !== name) throw new Error(`Dialogtitel ${titel && titel.textContent} statt ${name}`);
   }
   faelle.push("Lager: Dialogtitel gleich Tastentext");
+}
+
+{
+  // Die Pflegekarte nennt den letzten Tag nur ohne Liste; die Herkunft heißt automatisch oder von Hand.
+  const { element } = panelBauen();
+  const abschnitt = { art: "pflege", kennung: "k", titel: "PuroWIN" };
+  const pflege = (erledigt) => ({
+    art: "pflege_reinigung",
+    status: "unauffaellig",
+    stufe: "belastbar",
+    wert: 30,
+    angaben: { zuletzt: "2026-09-18", rest_h: 100, erledigt },
+  });
+  const mit = element._befundKarte(abschnitt, pflege([
+    { tag: "2026-09-18", quelle: "sprung" },
+    { tag: "2026-06-01", quelle: "statistik" },
+    { tag: "2026-03-01", quelle: "taste" },
+    { tag: "2026-01-02", quelle: "nachgetragen" },
+    { tag: "2025-10-01", quelle: "uebernommen" },
+  ]));
+  if (mit.textContent.includes("Zuletzt erledigt")) throw new Error("„Zuletzt erledigt“ neben der Liste");
+  const herkunft = mit.querySelectorAll(".befund-erledigt-zeile").map((zeile) => zeile.children[1].textContent);
+  if (herkunft.join() !== "automatisch,automatisch,von Hand,von Hand,von Hand") throw new Error(herkunft.join());
+  const ohne = element._befundKarte(abschnitt, pflege([]));
+  if (!ohne.textContent.includes("Zuletzt erledigt")) throw new Error("ohne Liste fehlt der letzte Tag");
+  faelle.push("Pflege: mit Liste ohne „Zuletzt erledigt“, Herkunft automatisch oder von Hand");
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

@@ -14,7 +14,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy nur die erste.
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
 - Eine Lieferung lässt sich in Säcken statt in Tonnen eintragen.
-- Die Pflegekarten der Auswertung listen die Tage, an denen die Pflege erledigt wurde.
+- Die Pflegekarten der Auswertung listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
 - Die Karte Brennstoff listet die Lieferungen samt Preis und zeigt die Kosten je Jahr.
 - Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen.

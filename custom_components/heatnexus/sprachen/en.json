@@ -1403,8 +1403,6 @@
   "12,5 kg": "12.5 kg",
   "Eigenes Gewicht": "Custom weight",
   "Erledigt": "Completed",
-  "erkannt": "detected",
-  "nachgetragen": "added later",
   "Noch kein Kaminkehrer-Einsatz.": "No chimney sweep visit yet.",
   "Lieferungen": "Deliveries",
   "Kosten": "Costs",
@@ -1414,9 +1412,6 @@
   "Lieferung ändern": "Change delivery",
   "Lieferung löschen": "Delete delivery",
   "zuletzt am {datum}": "last on {datum}",
-  "per Taste": "by button",
-  "aus dem Verlauf": "from history",
-  "übernommen": "carried over",
   "{n} ältere": "{n} older",
   "Menge, Preis und Lieferant lassen sich korrigieren. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.": "Quantity, price and supplier can be corrected. A new quantity also changes the stock, unless a remainder was entered or the stock was counted afterwards.",
   "Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.": "Delete this delivery? The stock drops by its quantity, unless a remainder was entered or the stock was counted afterwards.",
@@ -1429,5 +1424,7 @@
   "Gemeldet: {wert} (nicht in der Liste)": "Reported: {wert} (not in the list)",
   "Die Steuerung meldet einen Wert, den diese Liste nicht anbietet.": "The controller reports a value that this list does not offer.",
   "beginnt mit {wert} vom Vortag": "starts with {wert} from the previous day",
-  "Speichern löst {tage} aus dem Block {block} heraus.": "Saving detaches {tage} from the block {block}."
+  "Speichern löst {tage} aus dem Block {block} heraus.": "Saving detaches {tage} from the block {block}.",
+  "automatisch": "automatic",
+  "von Hand": "by hand"
 }

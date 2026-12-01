@@ -1408,8 +1408,6 @@
   "12,5 kg": "12,5 kg",
   "Eigenes Gewicht": "Eigen gewicht",
   "Erledigt": "Uitgevoerd",
-  "erkannt": "herkend",
-  "nachgetragen": "later ingevoerd",
   "Noch kein Kaminkehrer-Einsatz.": "Nog geen bezoek van de schoorsteenveger.",
   "Lieferungen": "Leveringen",
   "Kosten": "Kosten",
@@ -1419,9 +1417,6 @@
   "Lieferung ändern": "Levering wijzigen",
   "Lieferung löschen": "Levering verwijderen",
   "zuletzt am {datum}": "laatst op {datum}",
-  "per Taste": "met knop",
-  "aus dem Verlauf": "uit de geschiedenis",
-  "übernommen": "overgenomen",
   "{n} ältere": "{n} oudere",
   "Menge, Preis und Lieferant lassen sich korrigieren. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.": "Hoeveelheid, prijs en leverancier kunnen worden gecorrigeerd. Een nieuwe hoeveelheid wijzigt ook de voorraad, tenzij daarna een rest is ingevoerd of de voorraad is geteld.",
   "Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.": "Deze levering verwijderen? De voorraad daalt met haar hoeveelheid, tenzij daarna een rest is ingevoerd of de voorraad is geteld.",
@@ -1434,5 +1429,7 @@
   "Gemeldet: {wert} (nicht in der Liste)": "Gemeld: {wert} (niet in de lijst)",
   "Die Steuerung meldet einen Wert, den diese Liste nicht anbietet.": "De regelaar meldt een waarde die deze lijst niet aanbiedt.",
   "beginnt mit {wert} vom Vortag": "begint met {wert} van de vorige dag",
-  "Speichern löst {tage} aus dem Block {block} heraus.": "Opslaan maakt {tage} los uit het blok {block}."
+  "Speichern löst {tage} aus dem Block {block} heraus.": "Opslaan maakt {tage} los uit het blok {block}.",
+  "automatisch": "automatisch",
+  "von Hand": "handmatig"
 }

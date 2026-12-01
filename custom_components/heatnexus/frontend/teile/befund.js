@@ -595,7 +595,8 @@ export const BefundMixin = (Basis) =>
         [b.art === "starts" ? a.ohne : null, "Ohne Eingriff der Automatik", (g) => this._befundGruppe(g)],
         [a.rest_h, "Rest laut Steuerung", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
         [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
-        [a.zuletzt ? kalenderdatumText(a.zuletzt, this._hass) : null, "Zuletzt erledigt", (w) => w],
+        // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.
+        [a.zuletzt && !(a.erledigt || []).length ? kalenderdatumText(a.zuletzt, this._hass) : null, "Zuletzt erledigt", (w) => w],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)} ${a.einheit || ""}`],
         [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)} ${a.einheit || ""}`],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
@@ -672,13 +673,10 @@ export const BefundMixin = (Basis) =>
     _befundErledigt(b) {
       const liste = (b.angaben || {}).erledigt;
       if (!b.art.startsWith("pflege_") || !Array.isArray(liste) || !liste.length) return null;
-      const quelle = {
-        sprung: this._t("erkannt"),
-        taste: this._t("per Taste"),
-        nachgetragen: this._t("nachgetragen"),
-        statistik: this._t("aus dem Verlauf"),
-        uebernommen: this._t("übernommen"),
-      };
+      // Erkannt am Zähler oder im Verlauf heißt automatisch; Taste, Datum und ein übernommener Tag von Hand.
+      const automatisch = this._t("automatisch");
+      const vonHand = this._t("von Hand");
+      const quelle = { sprung: automatisch, statistik: automatisch, taste: vonHand, nachgetragen: vonHand, uebernommen: vonHand };
       const block = knoten("div", "befund-erledigt");
       block.appendChild(knoten("div", "befund-leise", this._t("Erledigt")));
       const eintraege = knoten("div", "befund-erledigt-liste");
