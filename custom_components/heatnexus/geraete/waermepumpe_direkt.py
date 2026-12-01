@@ -76,8 +76,9 @@ BEDINGUNGEN: dict[str, list[dict]] = {
 }
 ENTITAETEN: list[dict] = []
 
-# Was der Befund für den Gütegrad liest; Phase 4 ist Heizbetrieb. Es gibt nur Gesamtzähler;
-# je Größe gilt die erste gemeldete Adresse.
+# Was der Befund für den Gütegrad liest; Phase 4 ist Heizbetrieb. Abtauen (6) zeigt das Display
+# als Heizen, es zählt aber nicht: Dabei entzieht die Wärmepumpe dem Heizwasser Wärme.
+# Es gibt nur Gesamtzähler; je Größe gilt die erste gemeldete Adresse.
 BEFUND = {
     "waermepumpe": {
         "vorlauf": "/50/76/0",
