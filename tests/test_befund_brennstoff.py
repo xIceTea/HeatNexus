@@ -78,6 +78,17 @@ def test_zaehlersprung_zaehlt_nicht(bs):
     assert list(verbrauch.values()) == pytest.approx([0.02])
 
 
+def test_verbrauch_aus_waerme_nur_mit_betriebsstunden(bs):
+    erster, zweiter, dritter = tage(3)
+    tage_k = {
+        erster: {"bh": 100.0, "kwh": 120.0},
+        zweiter: {"bh": 100.0, "kwh": 624.0},
+        dritter: {"bh": 103.0, "kwh": 120.0},
+    }
+    lager = {"art": "hackgut", "weise": "waerme", "nennleistung": 40.0}
+    assert set(bs.tagesverbrauch(lager, tage_k, {})) == {erster, dritter}
+
+
 def test_korrektur_wirkt_auf_den_verbrauch(bs):
     tage_k = {d: {"kwh": 120.0} for d in tage(2)}
     lager = {"art": "hackgut", "weise": "waerme", "korrekturen": [1.2, 1.4]}

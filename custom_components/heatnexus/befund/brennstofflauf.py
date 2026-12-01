@@ -41,8 +41,11 @@ def vorgabe(coordinator: Any, z: AbgasZiel) -> dict[str, Any]:
         ergebnis["heizwert"] = heizwert * 1000
     if (grad := _wirkungsgrad(coordinator)) is not None:
         ergebnis["wirkungsgrad"] = grad
+    nenn = next((w for a in NENN if (w := wert(a))), None)
+    if nenn:
+        # Mit ihr prüft die Rechnung, ob die Betriebsstunden die Wärme eines Tages tragen.
+        ergebnis["nennleistung"] = nenn
     if z.ohne_leistung:
-        nenn = next((w for a in NENN if (w := wert(a))), None)
         ergebnis["fuellmenge"] = brennstoff.fuellmenge(nenn)
     return ergebnis
 

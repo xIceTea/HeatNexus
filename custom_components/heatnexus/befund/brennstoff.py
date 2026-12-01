@@ -8,7 +8,7 @@ from itertools import pairwise
 from typing import Any
 
 from ..geraete import BEFUND
-from . import abgas, form
+from . import abgas, form, kessel
 from .pflege import JAHR_MIN_TAGE, VORSCHAU_TAGE, datum_vorschau
 
 EINHEIT = {"pellets": "t", "hackgut": "Srm", "scheitholz": "Rm"}
@@ -83,7 +83,8 @@ def tagesverbrauch(
         nenner = (lager.get("wirkungsgrad") or WIRKUNGSGRAD) * (
             lager.get("heizwert") or HEIZWERT[art]
         )
-        roh = {t: v["kwh"] / nenner for t, v in tage_k.items() if v.get("kwh") is not None}
+        waerme = kessel.belegte_waerme(tage_k, lager.get("nennleistung"))
+        roh = {t: kwh / nenner for t, kwh in waerme.items()}
     faktor = korrektur(lager) if mit_korrektur else 1.0
     return {t: round(v * faktor, 4) for t, v in roh.items()}
 
