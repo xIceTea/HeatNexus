@@ -696,7 +696,7 @@ class HeatNexusPanel extends Grundlage {
       taste.setAttribute("aria-selected", String(reiter.schluessel === this._reiter));
       taste.appendChild(this._symbolKnoten(reiter.symbol));
       const beschriftung = document.createElement("span");
-      beschriftung.textContent = reiter.titel;
+      beschriftung.textContent = this._t(reiter.titel);
       taste.appendChild(beschriftung);
       if (reiter.schluessel === "automatik") this._reiterPunkt(taste);
       taste.addEventListener("click", (ereignis) => {
@@ -784,7 +784,7 @@ class HeatNexusPanel extends Grundlage {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.title = this._t(titel);
-      taste.setAttribute("aria-label", `${this._t(titel)}: ${reiter.titel}`);
+      taste.setAttribute("aria-label", `${this._t(titel)}: ${this._t(reiter.titel)}`);
       taste.appendChild(this._symbolKnoten(symbol));
       taste.addEventListener("click", aktion);
       griffe.appendChild(taste);

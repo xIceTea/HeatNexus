@@ -61,6 +61,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
+- Die Tasten zum Anordnen nennen den Reiter in der Sprache des Panels.
 - Das Panel nennt Zustände wie den der Automatik in seiner eigenen Sprache.
 - Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
 - Eine gespeicherte Adresse mit Port im Adressfeld bleibt erreichbar ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).

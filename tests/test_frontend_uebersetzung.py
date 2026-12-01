@@ -71,3 +71,10 @@ def test_kein_merkmal_traegt_festen_deutschen_text():
         for text in FEST.findall(datei.read_text(encoding="utf-8"))
     ]
     assert not treffer, f"ohne _t: {treffer}"
+
+
+def test_jeder_reitername_geht_durch_das_woerterbuch():
+    """Reiterleiste und Griffe beim Anordnen beschriften ihre Reiter nicht erst im Übersetzungsdurchlauf."""
+    quelltext = (WURZEL / "frontend" / "heatnexus-panel.js").read_text(encoding="utf-8")
+    roh = re.findall(r"(?<!_t\()reiter\.titel\b", quelltext)
+    assert not roh, f"{len(roh)} Reitername(n) ohne _t"
