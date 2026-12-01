@@ -328,3 +328,11 @@ def test_jede_exportierte_bauteilfunktion_hat_einen_aufrufer():
         if not any(re.search(rf"\b{name}\b", rest) for d, rest in dateien.items() if d != datei)
     ]
     assert ohne == []
+
+
+def test_die_felder_der_editoren_entstehen_an_einer_stelle():
+    """Zeit-, Wert- und Ein/Aus-Feld baut nur zeileneditor.js; der Dialog nutzt dieselben Felder."""
+    dateien = {datei.name: datei.read_text(encoding="utf-8") for datei in FRONTEND.rglob("*.js")}
+    for merkmal in ("ZEITRASTER * 60", "String(WERTRASTER)", '["0", "Aus"]'):
+        fundorte = [name for name, text in dateien.items() for _ in range(text.count(merkmal))]
+        assert fundorte == ["zeileneditor.js"], merkmal

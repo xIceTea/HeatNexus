@@ -26,7 +26,7 @@ console.warn = () => {};
 
 await import("__FRONTEND__/heatnexus-panel.js");
 const zp = await import("__FRONTEND__/zeitprogramm.js");
-const { zeileneditorKnoten } = await import("__FRONTEND__/zeileneditor.js");
+const { editorKnoten, zeileneditorKnoten } = await import("__FRONTEND__/zeileneditor.js");
 const [klasse] = [...globalThis.customElements._klassen.values()];
 const woerterbuch = (sprache) => JSON.parse(readFileSync(`__SPRACHEN__/${sprache}.json`, "utf-8"));
 
@@ -145,7 +145,7 @@ await abschnitt("mehr", () => {
   const editor = zeileneditorKnoten(modell, { grenzen, speichern: () => [], abbrechen: () => {} });
   editor.querySelector(".zp-ze-mehr").ausloesen("click");
   editor.querySelector(".zp-ze-mehr").ausloesen("click");
-  const dialog = zp.editorKnoten([{ tage: ["Mo"], punkte: [{ zeit: 1380, wert: 18 }, { zeit: 360, wert: 21 }] }], { grenzen });
+  const dialog = editorKnoten([{ tage: ["Mo"], punkte: [{ zeit: 1380, wert: 18 }, { zeit: 360, wert: 21 }] }], { grenzen });
   const mehr = dialog.knoten.querySelectorAll("button").find((t) => text(t) === "+ Schaltzeit");
   mehr.ausloesen("click");
   return { zeile: modell.punkte.slice(2), dialog: dialog.lesen()[0].punkte };

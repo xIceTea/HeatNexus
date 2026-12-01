@@ -8,7 +8,6 @@ import {
   BEZEICHNUNG_MAX,
   blockraster,
   bloeckeLesen,
-  editorKnoten,
   gleich,
   istFensterprogramm,
   mitBezeichnung,
@@ -22,7 +21,7 @@ import {
   wertebereich,
   zeilenvortag,
 } from "../zeitprogramm.js";
-import { zeileneditorKnoten } from "../zeileneditor.js";
+import { editorKnoten, zeileneditorKnoten } from "../zeileneditor.js";
 import {
   achseKnoten,
   blockEinsetzen,

@@ -23,7 +23,7 @@ def editor(tmp_path_factory) -> dict:
 import {{ browserAttrappe }} from "{(TESTS / "js" / "dom-attrappe.mjs").as_uri()}";
 browserAttrappe();
 const zp = await import("{(FRONTEND / "zeitprogramm.js").as_uri()}");
-const {{ zeileneditorKnoten }} = await import("{(FRONTEND / "zeileneditor.js").as_uri()}");
+const {{ editorKnoten, zeileneditorKnoten }} = await import("{(FRONTEND / "zeileneditor.js").as_uri()}");
 
 const grenzen = {{ ...zp.skala([], "raum"), bereich: zp.wertebereich({{ bereich: [5, 30] }}) }};
 const felder = (knoten) => {{
@@ -41,7 +41,7 @@ const zeile_felder = {{ zeit_schritt: zeit.step, wert_schritt: wert.step, min: w
 const zeile_zeit = [aendern(zeit, "06:07"), aendern(zeit, "23:58")];
 const zeile_wert = [aendern(wert, "21.3"), aendern(wert, "35"), aendern(wert, "2")];
 
-const dialog = zp.editorKnoten([{{ tage: ["Mo"], punkte: [{{ zeit: 360, wert: 21 }}] }}], {{ grenzen }});
+const dialog = editorKnoten([{{ tage: ["Mo"], punkte: [{{ zeit: 360, wert: 21 }}] }}], {{ grenzen }});
 const [dzeit, dwert] = felder(dialog.knoten);
 const dialog_felder = {{ zeit_schritt: dzeit.step, min: dwert.min, max: dwert.max }};
 aendern(dzeit, "08:08");

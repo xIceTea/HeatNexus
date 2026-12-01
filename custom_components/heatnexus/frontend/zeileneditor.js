@@ -1,7 +1,7 @@
 /**
- * Der Editor unter einer Tageszeile: Schaltzeiten eines Blocks, seine Tage, eine Spur zur Kontrolle.
+ * Die Editoren der Zeitprogramme: unter einer Tageszeile und im Dialog über alle Blöcke, mit denselben Feldern.
  *
- * Er arbeitet auf einem Modell, das der Aufrufer hält; so übersteht ein offener Editor das Neuzeichnen.
+ * Der Zeileneditor arbeitet auf einem Modell, das der Aufrufer hält; so übersteht ein offener Editor das Neuzeichnen.
  */
 
 import { SCHALTPUNKTE_MAX } from "./ordnung.js";
@@ -15,7 +15,9 @@ import {
   aufZeitraster,
   minuten,
   neueSchaltzeit,
+  skala,
   spaetesterWert,
+  tagesbereich,
   tagText,
   uhrzeit,
 } from "./zeitprogramm.js";
@@ -34,7 +36,28 @@ function taste(text, klasse, aktion) {
   return knopf;
 }
 
-function wertFeld(punkt, grenzen, t, geaendert) {
+/** Das Feld der Schaltzeit; es rastet auf die Viertelstunde und meldet die neue Zeit. */
+export function zeitFeld(punkt, t, geaendert) {
+  const feld = document.createElement("input");
+  feld.type = "time";
+  feld.step = String(ZEITRASTER * 60);
+  feld.value = uhrzeit(punkt.zeit);
+  feld.setAttribute("aria-label", t("Schaltzeit"));
+  feld.addEventListener("change", () => {
+    const gelesen = minuten(feld.value);
+    if (gelesen === null) {
+      feld.value = uhrzeit(punkt.zeit);
+      return;
+    }
+    const gerastert = aufZeitraster(gelesen);
+    feld.value = uhrzeit(gerastert);
+    geaendert(gerastert);
+  });
+  return feld;
+}
+
+/** Das Feld des Werts: Ein/Aus bei einem Schaltprogramm, sonst eine Temperatur im Raster des Programms. */
+export function wertFeld(punkt, grenzen, t, geaendert) {
   if (grenzen.schalt) {
     const auswahl = document.createElement("select");
     [
@@ -77,23 +100,12 @@ function punktZeile(modell, nummer, { grenzen, t, neu }) {
   const ab = document.createElement("span");
   ab.className = "zp-ze-ab";
   ab.textContent = t("ab");
-  const zeit = document.createElement("input");
-  zeit.type = "time";
-  zeit.className = "zp-ze-feld";
-  zeit.step = String(ZEITRASTER * 60);
-  zeit.value = uhrzeit(punkt.zeit);
-  zeit.setAttribute("aria-label", t("Schaltzeit"));
-  zeit.dataset.fokus = `zeit:${nummer}`;
-  zeit.addEventListener("change", () => {
-    const gelesen = minuten(zeit.value);
-    if (gelesen === null) {
-      zeit.value = uhrzeit(punkt.zeit);
-      return;
-    }
-    punkt.zeit = aufZeitraster(gelesen);
-    zeit.value = uhrzeit(punkt.zeit);
+  const zeit = zeitFeld(punkt, t, (gelesen) => {
+    punkt.zeit = gelesen;
     neu(false);
   });
+  zeit.className = "zp-ze-feld";
+  zeit.dataset.fokus = `zeit:${nummer}`;
   const wert = wertFeld(punkt, grenzen, t, (gelesen) => {
     punkt.wert = gelesen;
     neu(false);
@@ -232,4 +244,193 @@ export function zeileneditorKnoten(modell, { grenzen, t = OHNE, speichern, abbre
   });
   zeichnen();
   return knoten;
+}
+
+/**
+ * Der Dialog-Editor: je Block die Wochentage und eine Tabelle der Schaltzeiten.
+ *
+ * Zurück kommt der Knoten und ein `lesen()`, das den aktuellen Stand als
+ * Blöcke liefert. Der Zustand liegt in einem eigenen Modell und nicht in den
+ * Eingabefeldern: Beim Hinzufügen einer Zeile entstehen die Felder neu, und
+ * was nur im DOM stünde, wäre dann weg.
+ */
+export function editorKnoten(bloecke, optionen = {}) {
+  const t = optionen.t || OHNE;
+  const grenzen = optionen.grenzen || skala(bloecke);
+  // Eine eigene Kopie – solange nicht gespeichert ist, bleibt der Stand der
+  // Anlage unangetastet.
+  const modell = (bloecke || []).map((block) => ({
+    tage: [...block.tage],
+    punkte: block.punkte.map((punkt) => ({ ...punkt })),
+  }));
+
+  const knoten = document.createElement("div");
+  knoten.className = "zp-editor";
+
+  const zeichnen = () => {
+    knoten.textContent = "";
+    modell.forEach((block, stelle) => knoten.appendChild(blockKnoten(block, stelle)));
+
+    const anfuegen = document.createElement("button");
+    anfuegen.type = "button";
+    anfuegen.className = "zp-taste";
+    anfuegen.textContent = t("+ Block");
+    anfuegen.title = t("Ein eigener Wochenplan für weitere Tage");
+    anfuegen.addEventListener("click", () => {
+      const belegt = new Set(modell.flatMap((block) => block.tage));
+      modell.push({
+        tage: TAGE.filter((tag) => !belegt.has(tag)),
+        punkte: [{ zeit: 6 * 60, wert: grenzen.schalt ? 1 : ERSTER_WERT }],
+      });
+      zeichnen();
+    });
+    knoten.appendChild(anfuegen);
+  };
+
+  // Ein Symbol aus dem Vorrat von Home Assistant. Ein „x" sah nach
+  // „Fenster schließen" aus; der Mülleimer sagt, was wirklich passiert.
+  const symbol = (name) => {
+    const ikone = document.createElement("ha-icon");
+    ikone.setAttribute("icon", name);
+    return ikone;
+  };
+
+  const blockKnoten = (block, stelle) => {
+    const kasten = document.createElement("div");
+    kasten.className = "zp-block";
+
+    const kopf = document.createElement("div");
+    kopf.className = "zp-blockkopf";
+    kopf.textContent = `${t("Block")} ${stelle + 1} · ${tagesbereich(block.tage, t)}`;
+    kasten.appendChild(kopf);
+
+    const tage = document.createElement("div");
+    tage.className = "zp-tage";
+    TAGE.forEach((tag) => {
+      const taste = document.createElement("button");
+      taste.type = "button";
+      taste.className = "zp-tag";
+      taste.textContent = tagText(tag, t);
+      const gewaehlt = block.tage.includes(tag);
+      taste.setAttribute("aria-pressed", String(gewaehlt));
+      taste.addEventListener("click", () => {
+        if (block.tage.includes(tag)) {
+          block.tage = block.tage.filter((eintrag) => eintrag !== tag);
+        } else {
+          // Ein Tag gehört immer nur einem Block; sonst stünden für denselben
+          // Tag zwei Programme im Gerät.
+          modell.forEach((anderer) => {
+            if (anderer !== block) anderer.tage = anderer.tage.filter((e) => e !== tag);
+          });
+          block.tage = TAGE.filter((code) => code === tag || block.tage.includes(code));
+        }
+        zeichnen();
+      });
+      tage.appendChild(taste);
+    });
+    kasten.appendChild(tage);
+
+    // **Was hier eingestellt wird, ist der Startpunkt, nicht die Spanne.**
+    // Ein Punkt gilt, bis der nächste kommt; das Ende einer Spanne ist der
+    // Anfang der nächsten. Ohne diese Überschrift liest man die Zeilen wie
+    // die „von – bis" der Leseansicht und stellt das Falsche ein.
+    const wozu = document.createElement("div");
+    wozu.className = "zp-punktekopf";
+    wozu.textContent = t("Startpunkt");
+    kasten.appendChild(wozu);
+
+    const tabelle = document.createElement("div");
+    tabelle.className = "zp-punkte";
+    block.punkte.forEach((punkt, nummer) => {
+      tabelle.appendChild(punktZeile(block, punkt, nummer));
+    });
+    kasten.appendChild(tabelle);
+
+    const leiste = document.createElement("div");
+    leiste.className = "zp-blockleiste";
+
+    const mehr = document.createElement("button");
+    mehr.type = "button";
+    mehr.className = "zp-taste";
+    mehr.textContent = t("+ Schaltzeit");
+    mehr.disabled = block.punkte.length >= SCHALTPUNKTE_MAX || neueSchaltzeit(block.punkte) === null;
+    mehr.addEventListener("click", () => {
+      const zeit = neueSchaltzeit(block.punkte);
+      if (zeit === null) return;
+      const wert = spaetesterWert(block.punkte);
+      block.punkte.push({ zeit, wert: wert !== null ? wert : grenzen.schalt ? 1 : ERSTER_WERT });
+      zeichnen();
+    });
+
+    const weg = document.createElement("button");
+    weg.type = "button";
+    weg.className = "zp-taste";
+    weg.append(symbol("mdi:trash-can-outline"));
+    const wegText = document.createElement("span");
+    wegText.textContent = t("Block entfernen");
+    weg.appendChild(wegText);
+    weg.disabled = modell.length <= 1;
+    weg.addEventListener("click", () => {
+      modell.splice(stelle, 1);
+      zeichnen();
+    });
+
+    leiste.append(mehr, weg);
+    kasten.appendChild(leiste);
+    return kasten;
+  };
+
+  const punktZeile = (block, punkt, nummer) => {
+    const zeile = document.createElement("div");
+    zeile.className = "zp-punkt";
+
+    const zeit = zeitFeld(punkt, t, (gelesen) => {
+      punkt.zeit = gelesen;
+    });
+
+    // Die Einheit hinter der Uhrzeit. Ohne sie steht im Editor eine nackte
+    // Zeit neben einer nackten Zahl, und beim ersten Hinsehen ist nicht klar,
+    // welches Feld was ist.
+    const zeitEinheit = document.createElement("span");
+    zeitEinheit.className = "zp-einheit";
+    zeitEinheit.textContent = t("Uhr");
+
+    const wert = wertFeld(punkt, grenzen, t, (gelesen) => {
+      punkt.wert = gelesen;
+    });
+    wert.className = "zp-wert";
+
+    // Die Einheit hinter das Feld. Ohne sie steht im Editor eine nackte Zahl,
+    // während im Raster darunter „05:30 21 °C" steht – und man rechnet kurz,
+    // ob 21 nun Grad oder eine Uhrzeit ist. Beim Schaltzustand („Ein"/„Aus")
+    // gibt es nichts zu ergänzen.
+    const einheiten = document.createElement("span");
+    einheiten.className = "zp-einheit";
+    einheiten.textContent = grenzen.schalt ? "" : "°C";
+
+    const weg = document.createElement("button");
+    weg.type = "button";
+    weg.className = "zp-weg";
+    weg.appendChild(symbol("mdi:trash-can-outline"));
+    weg.title = t("Schaltzeit entfernen");
+    weg.setAttribute("aria-label", t("Schaltzeit entfernen"));
+    weg.addEventListener("click", () => {
+      block.punkte.splice(nummer, 1);
+      zeichnen();
+    });
+
+    zeile.append(zeit, zeitEinheit, wert, einheiten, weg);
+    return zeile;
+  };
+
+  zeichnen();
+
+  return {
+    knoten,
+    lesen: () =>
+      modell.map((block) => ({
+        tage: TAGE.filter((tag) => block.tage.includes(tag)),
+        punkte: [...block.punkte].sort((a, b) => a.zeit - b.zeit),
+      })),
+  };
 }
