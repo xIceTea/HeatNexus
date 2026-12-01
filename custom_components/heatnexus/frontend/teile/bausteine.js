@@ -64,6 +64,7 @@ export const BausteineMixin = (Basis) =>
           get(ziel, name) {
             if (name === "_texte") return texte;
             if (name === "_sprache") return anlage.sprache;
+            if (name === "_zustaende" && anlage.zustaende) return anlage.zustaende;
             const amElement = AM_ELEMENT.has(name) || name in HTMLElement.prototype;
             const wert = Reflect.get(ziel, name, amElement ? ziel : sicht);
             return amElement && typeof wert === "function" ? wert.bind(ziel) : wert;

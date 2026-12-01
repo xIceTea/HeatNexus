@@ -245,6 +245,11 @@ class HeatNexusPanel extends Grundlage {
     }
   }
 
+  /** Zustandstexte eigener Entitäten in der Sprache des Panels; eine Anlage mit eigener Sprache bringt ihre mit. */
+  get _zustaende() {
+    return (this._daten && this._daten.zustaende) || null;
+  }
+
   async _datenHolen() {
     try {
       const daten = await this._hass.callWS({ type: "heatnexus/panel_daten" });

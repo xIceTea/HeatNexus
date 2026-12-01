@@ -262,6 +262,7 @@ def anlage_in_sprache(
     fertig = {**texte.uebersetze_baum(daten, buch), "sprache": buch.sprache}
     if buch.sprache != gemeinsam.sprache:
         fertig["texte"] = buch.fuer_frontend
+        fertig["zustaende"] = buch.zustaende
     return fertig
 
 

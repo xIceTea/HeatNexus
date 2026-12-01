@@ -22,9 +22,22 @@ export const WerteMixin = (Basis) =>
     _text(entity) {
       const zustand = this._zustand(entity);
       if (!this._hatWert(entity)) return "–";
+      const eigen = this._eigenerZustand(entity, zustand.state);
+      if (eigen) return eigen;
       if (this._hass.formatEntityState) return this._hass.formatEntityState(zustand);
       const einheit = zustand.attributes.unit_of_measurement;
       return einheit ? `${zustand.state} ${einheit}` : zustand.state;
+    }
+
+    /**
+     * Der Zustandstext einer eigenen Entität in der Sprache des Panels. `formatEntityState`
+     * beschriftet in der Sprache des Nutzers und mischte sonst zwei Sprachen auf einer Seite.
+     */
+    _eigenerZustand(entity, wert) {
+      const eintrag = this._hass.entities && this._hass.entities[entity];
+      if (!eintrag || eintrag.platform !== "heatnexus" || !eintrag.translation_key) return null;
+      const texte = this._zustaende && this._zustaende[eintrag.translation_key];
+      return (texte && texte[wert]) || null;
     }
 
     /** Derselbe Text ohne seine Einheit, für eine Zeile, die sie nicht führt. */

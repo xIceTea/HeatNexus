@@ -19,6 +19,7 @@ from .geraetetexte import SPRACHE_AUTO, SPRACHEN, sprache_aufloesen
 _LOGGER = logging.getLogger(__name__)
 
 ORDNER = Path(__file__).parent / "sprachen"
+UEBERSETZUNGEN = Path(__file__).parent / "translations"
 QUELLSPRACHE = "de"
 RUECKFALL = "en"
 
@@ -41,11 +42,32 @@ def _laden(sprache: str) -> dict[str, str]:
     return inhalt if isinstance(inhalt, dict) else {}
 
 
+@lru_cache(maxsize=4)
+def _zustaende_laden(sprache: str) -> dict[str, dict[str, str]]:
+    """Zustandstexte je `translation_key` aus `translations/`; fehlt die Sprache, die englischen."""
+    datei = UEBERSETZUNGEN / f"{sprache}.json"
+    if not datei.is_file():
+        datei = UEBERSETZUNGEN / f"{RUECKFALL}.json"
+    try:
+        inhalt = json.loads(datei.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        _LOGGER.warning("Übersetzung %s ist unlesbar; Zustände folgen Home Assistant", datei.name)
+        return {}
+    arten = inhalt.get("entity", {}) if isinstance(inhalt, dict) else {}
+    return {
+        schluessel: dict(eintrag["state"])
+        for art in arten.values()
+        for schluessel, eintrag in art.items()
+        if isinstance(eintrag, dict) and isinstance(eintrag.get("state"), dict)
+    }
+
+
 def vorladen() -> None:
-    """Alle Wörterbücher einlesen; blockiert, gehört in den Executor."""
+    """Alle Wörterbücher und Zustandstexte einlesen; blockiert, gehört in den Executor."""
     for sprache in SPRACHEN:
         if sprache != QUELLSPRACHE:
             _laden(sprache)
+        _zustaende_laden(sprache)
 
 
 def eigene_fassung(sprache: str, text: str) -> str | None:
@@ -108,6 +130,14 @@ class Woerterbuch:
     def __bool__(self) -> bool:
         """Wahr, sobald es etwas zu übersetzen gibt."""
         return bool(self._eintraege)
+
+    @property
+    def zustaende(self) -> dict[str, dict[str, str]]:
+        """Zustandstexte eigener Entitäten in dieser Sprache, je `translation_key`.
+
+        Home Assistant beschriftet Zustände in der Sprache des Nutzers; das Panel folgt dieser hier.
+        """
+        return _zustaende_laden(self.sprache)
 
     @property
     def fuer_frontend(self) -> dict[str, str]:
