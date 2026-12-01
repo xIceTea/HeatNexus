@@ -259,6 +259,11 @@ export const ZEITPROGRAMME = `
   .zp-taste ha-icon { --mdc-icon-size: 18px; }
   .zp-taste:hover { background: var(--hn-linie); }
   .zp-taste:disabled { opacity: 0.4; cursor: default; }
+  /* „Aktivieren“ ist die eine Handlung der Karte und steht deshalb als Haupttaste da. */
+  .zp-taste.zp-aktivieren {
+    background: var(--hn-haupttaste); border-color: var(--hn-haupttaste-rand); color: var(--hn-haupttaste-text);
+  }
+  .zp-taste.zp-aktivieren:hover { filter: brightness(1.08); }
   .zp-taste.betont { background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent); }
 
   .dialog.zp-dialog { max-width: 560px; }

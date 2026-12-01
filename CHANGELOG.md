@@ -34,6 +34,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - Der Abschnitt Regelung im Systemstatus erscheint auch mit einem oder ohne eigenen Erzeuger.
+- „Aktivieren“ und „Übernehmen“ stehen als gefüllte Taste im Akzent des Farbsatzes.
 - Der Windhager-Stil zeigt Werte in Schriftfarbe; Rot markiert nur Auswahl und Haupttaste.
 - Der dunkle Windhager-Stil nutzt ein tieferes, neutrales Anthrazit.
 - Die Auswertung zeigt jeden Kennwert als Kachel; ein Tipp öffnet die Einzelheiten.

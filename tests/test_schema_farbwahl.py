@@ -227,7 +227,12 @@ def test_werte_marken_und_dialogtasten_folgen_ihren_rollen():
     assert re.search(r"\.karten-anlage \{[^}]*color: var\(--hn-marke\)", karten)
     assert re.search(r"\.fragezeichen \{[^}]*color: var\(--hn-marke\)", karten)
     assert re.search(r"\.dialog-taste\.akzent \{[^}]*background: var\(--hn-haupttaste\)", dialog)
-    assert re.search(r"\.dialog-taste\.betont \{[^}]*color: var\(--hn-verwerfen-text\)", dialog)
+    assert re.search(r"\.dialog-taste\.verwerfen \{[^}]*color: var\(--hn-verwerfen-text\)", dialog)
+    assert re.search(r"\.dialog-taste\.betont \{[^}]*color: var\(--hn-fehler\)", dialog)
+    zeitprogramme = (stil / "zeitprogramme.js").read_text(encoding="utf-8")
+    assert re.search(
+        r"\.zp-taste\.zp-aktivieren \{[^}]*background: var\(--hn-haupttaste\)", zeitprogramme
+    )
     for rolle in ("--hn-wert", "--hn-marke", "--hn-haupttaste", "--hn-verwerfen-text"):
         assert f"{rolle}:" in grund, rolle
 
@@ -237,3 +242,13 @@ def test_schaubild_windhager_dunkel_ohne_blaustich(farben):
         farbe = farben.FARBEN_WINDHAGER_DUNKEL[name]
         r, g, b = (int(farbe[stelle : stelle + 2], 16) for stelle in (1, 3, 5))
         assert max(r, g, b) - min(r, g, b) <= 4, name
+
+
+def test_die_haupttaste_ist_in_jedem_satz_gefuellt_und_lesbar(paletten):
+    """„Übernehmen“ und „Aktivieren“ sind die eine Handlung ihrer Fläche; gefüllt gehen sie auf dunkel nicht unter."""
+    for name, satz in paletten.items():
+        assert _aufgeloest(satz, "--hn-haupttaste").startswith("#"), name
+        wert = _kontrast(
+            _aufgeloest(satz, "--hn-haupttaste-text"), _aufgeloest(satz, "--hn-haupttaste")
+        )
+        assert wert >= 4.5, (name, round(wert, 2))

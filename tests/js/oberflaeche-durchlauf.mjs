@@ -461,7 +461,7 @@ bilanz.gemerkt = { gesetzt: window.localStorage.getItem("heatnexus.farbsatz"), b
     fokusOhneScrollen: !!(schliessen._fokusOptionen && schliessen._fokusOptionen.preventScroll),
     oben: fenster.querySelector(".dialog").scrollTop === 0,
   };
-  const leiste = () => ({ text: String(schliessen.textContent), rot: schliessen.classList.contains("betont"), uebernehmen: !uebernehmen.hidden });
+  const leiste = () => ({ text: String(schliessen.textContent), rot: schliessen.classList.contains("verwerfen"), uebernehmen: !uebernehmen.hidden });
   const leisteNachKlick = leiste();
   // Das Mausrad bleibt im Fenster: am Ende der Liste und neben dem Fenster scrollt die Seite dahinter nicht.
   const rahmen = fenster.querySelector(".dialog");

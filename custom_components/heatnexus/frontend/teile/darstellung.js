@@ -220,7 +220,7 @@ export const DarstellungMixin = (Basis) =>
         const offen = geaendert().length > 0;
         uebernehmen.hidden = !offen;
         schliessen.textContent = this._t(offen ? "Verwerfen" : "Schließen");
-        schliessen.classList.toggle("betont", offen);
+        schliessen.classList.toggle("verwerfen", offen);
       };
       leisteStellen();
 

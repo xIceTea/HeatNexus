@@ -31,9 +31,9 @@ export const GRUND = `
     /* Rollen, die ein Farbsatz einzeln umfärben kann; von Haus aus folgen sie dem Akzent. */
     --hn-wert: var(--hn-akzent);
     --hn-marke: var(--hn-akzent);
-    --hn-haupttaste: color-mix(in srgb, var(--hn-akzent) 18%, transparent);
-    --hn-haupttaste-rand: color-mix(in srgb, var(--hn-akzent) 50%, transparent);
-    --hn-haupttaste-text: var(--hn-akzent);
+    --hn-haupttaste: var(--hn-akzent);
+    --hn-haupttaste-rand: var(--hn-akzent);
+    --hn-haupttaste-text: var(--hn-akzent-text);
     --hn-verwerfen: rgba(229, 57, 53, 0.2);
     --hn-verwerfen-rand: rgba(229, 57, 53, 0.5);
     --hn-verwerfen-text: var(--hn-fehler);
