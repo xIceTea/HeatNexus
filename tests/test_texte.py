@@ -607,3 +607,23 @@ def test_vorladen_fuellt_den_speicher_jeder_fremdsprache(texte):
     assert texte._laden.cache_info().currsize == len(texte.SPRACHEN) - 1
     texte.Woerterbuch("nl")
     assert texte._laden.cache_info().misses == len(texte.SPRACHEN) - 1
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_kein_wort_einer_funktion_faellt_mit_einem_anderen_zusammen(sprache):
+    """Zwei deutsche Datenpunktnamen derselben Funktion brauchen verschiedene Fassungen.
+
+    Sonst trennt der deutsche Name sie nicht mehr, und der Name trägt seine Adresse.
+    """
+    db = json.loads((ORDNER.parent / "device_db.json").read_text(encoding="utf-8"))
+    woerter = json.loads((ORDNER / f"{sprache}.json").read_text(encoding="utf-8"))
+    gleich = set()
+    for fct, ebene in db["layers"].items():
+        adressen = {a for teil in ebene.get("groups", {}).values() for a in teil}
+        adressen |= {a for schluessel, teil in ebene.items() if schluessel not in ("groups", "devices") for a in teil}
+        namen = sorted({db["names"][a] for a in adressen if a in db["names"] and db["names"][a] in woerter})
+        for i, erster in enumerate(namen):
+            for zweiter in namen[i + 1 :]:
+                if woerter[erster].casefold() == woerter[zweiter].casefold():
+                    gleich.add((fct, erster, zweiter, woerter[erster]))
+    assert not gleich, sorted(gleich)

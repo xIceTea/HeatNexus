@@ -59,6 +59,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
 - Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
 - Eine gespeicherte Adresse mit Port im Adressfeld bleibt erreichbar ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: „Laufzeit E-Heizung“ zählt nur die Zeit, in der sie heizt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
