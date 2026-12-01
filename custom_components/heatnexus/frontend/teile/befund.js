@@ -138,6 +138,7 @@ export const BefundMixin = (Basis) =>
         .finally(() => {
           this._befundLaeuft = null;
           this._befundFensterNeu();
+          this._imBlickAlle();
           // Ein unveränderter Stand baut die Seite nicht neu; sonst spränge sie alle fünf Minuten.
           if (MIT_KACHELN.includes(this._reiter) && !(vorher && this._inhaltGleich(vorher, this._befund))) {
             this._gebaut = false;

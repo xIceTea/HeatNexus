@@ -1483,7 +1483,7 @@ def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
     assert fenster["tipps"] == ["01.10.: 0 h unter Soll", "02.10.: 4 h unter Soll"]
     assert fenster["achse"] == ["01.10.", "Stunden unter Soll", "02.10."]
     assert fenster["tabelle"] == ["Verlässlichkeit", "vorläufig"]
-    assert fenster["tasten"] == ["Verlauf", "?", "Schließen"]
+    assert fenster["tasten"] == ["In Übersicht anzeigen", "Verlauf", "?", "Schließen"]
     assert fenster["zu"] is True
 
 
@@ -1494,7 +1494,7 @@ def test_das_offene_fenster_zeigt_nach_dem_laden_den_neuen_stand(durchlauf):
 def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durchlauf):
     ohne = durchlauf["befund"]["ohne"]
     assert ohne["grund"] == "Braucht Räume. Die Räume werden in der Automatik gewählt."
-    assert ohne["tasten"] == ["Zur Automatik", "?", "Schließen"]
+    assert ohne["tasten"] == ["Zur Automatik", "In Übersicht anzeigen", "?", "Schließen"]
     assert ohne["reiter"] == "automatik"
     assert ohne["zu"] is True
 
@@ -1604,6 +1604,42 @@ def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
     ohne = durchlauf["wartungKacheln"]["ohneAuswertung"]
     assert ohne["titel"] == ["Restlaufzeiten", "Brennstoff", "Zählerstände", "Weiteres"]
     assert ohne["kacheln"] == 0
+
+
+def test_im_blick_zeigt_ohne_eigene_wahl_vorrat_naechste_pflege_und_hinweise(durchlauf):
+    """Die Karte steht hinter dem Schaubild; die nächste Pflege ist die mit der kürzesten Frist."""
+    blick = durchlauf["imBlick"]
+    assert blick["folge"] == ["Heizungsübersicht", "Anlagenübersicht", "Im Blick"]
+    assert blick["vorgabe"] == ["Vorrat im Lager", "Asche entleeren", "Räume am Ziel"]
+
+
+def test_die_kachel_in_der_uebersicht_oeffnet_dasselbe_fenster(durchlauf):
+    fenster = durchlauf["imBlick"]["fenster"]
+    assert fenster == {"titel": "Vorrat im Lager", "taste": "In Übersicht", "gedrueckt": "true"}
+
+
+def test_der_erste_klick_macht_aus_der_vorgabe_die_eigene_wahl(durchlauf):
+    """Der abgewählte Eintrag fehlt, die übrigen der Vorgabe bleiben; gespeichert wird je Anlage."""
+    ab = durchlauf["imBlick"]["abgewaehlt"]
+    assert ab["taste"] == "In Übersicht anzeigen"
+    assert ab["gedrueckt"] == "false"
+    assert ab["kacheln"] == ["Asche entleeren", "Räume am Ziel"]
+    assert ab["gesendet"]["type"] == "heatnexus/anordnung/einstellungen"
+    [eigene] = ab["gesendet"]["einstellungen"]["im_blick"].values()
+    assert [k.split("|")[1] for k in eigene] == ["pflege_asche", "raeume"]
+
+
+def test_in_uebersicht_anzeigen_legt_einen_kennwert_dazu(durchlauf):
+    gewaehlt = durchlauf["imBlick"]["gewaehlt"]
+    assert gewaehlt["kacheln"] == ["Asche entleeren", "Räume am Ziel", "Vorlauf unter Soll"]
+    assert gewaehlt["eigene"][-1] == "hk|vorlauf"
+
+
+def test_im_blick_ohne_wahl_nennt_den_weg_und_fehlt_ohne_auswertung(durchlauf):
+    blick = durchlauf["imBlick"]
+    assert "In Übersicht anzeigen" in blick["leer"]
+    assert blick["ohneAuswertung"] is True
+    assert blick["laedt"] == {"verborgen": False, "text": "Die Auswertung lädt …"}
 
 
 # ---------------------------------------------------------------------------

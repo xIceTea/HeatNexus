@@ -58,11 +58,11 @@ ARTEN_KESSEL = ("laufzeit", "starts", "energie")
 # Namen wie im Reiter; in der Seitenleiste nennt die Meldung, wozu es einen Hinweis gibt.
 TITEL = {
     "waermespeicher": "Wärmespeicher des Hauses",
-    "heizgrenze": "Heizgrenze im Betrieb",
-    "raeume": "Räume erreichen ihr Ziel",
-    "naechte": "Übergangszeit nachts",
-    "vorlauf": "Vorlauf erreicht sein Soll",
-    "laufzeit": "Starts und Laufzeit",
+    "heizgrenze": "Gemessene Heizgrenze",
+    "raeume": "Räume am Ziel",
+    "naechte": "Nachtabsenkung",
+    "vorlauf": "Vorlauf unter Soll",
+    "laufzeit": "Laufzeit je Start",
     "starts": "Starts mit Automatik",
     "energie": "Energie je Heizgradtag",
 }

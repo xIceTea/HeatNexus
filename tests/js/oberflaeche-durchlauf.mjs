@@ -2217,6 +2217,93 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 }
 
 // ---------------------------------------------------------------------------
+// Karte „Im Blick“ der Übersicht
+//
+// Ohne eigene Wahl stehen dort der Vorrat, die nächste Pflege und Kennwerte mit Hinweis.
+// „In Übersicht anzeigen“ im Fenster eines Kennwerts macht daraus die eigene Wahl je Anlage.
+// ---------------------------------------------------------------------------
+{
+  const anlage = daten.anlagen[0];
+  const kessel = anlage.wartung.restlaufzeiten[0].geraet;
+  const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "d", stufe: "belastbar", angaben, grund, vergleich: {} });
+  const stand = {
+    lage: { befunde: 5, seit: "2026-08-01", unauffaellig: 3, hinweise: 1, sammelt: 0, braucht_daten: 1 },
+    abschnitte: [
+      { art: "heizkreis", kennung: "hk", titel: "Heizkreis", befunde: [{ ...befund("vorlauf", "unauffaellig", 3.5), einheit: "%" }, { ...befund("raeume", "hinweis", 54), einheit: "%" }] },
+      {
+        art: "pflege",
+        kennung: kessel,
+        titel: "PuroWIN",
+        befunde: [
+          befund("pflege_hauptreinigung", "unauffaellig", 40, { zuletzt: "2026-09-18", datum: "2099-02-01", erledigt: [] }),
+          befund("pflege_asche", "unauffaellig", 12, { zuletzt: "2026-09-18", datum: "2099-01-01", erledigt: [] }),
+        ],
+      },
+      { art: "brennstoff", kennung: kessel, titel: "PuroWIN", befunde: [befund("brennstoff", "braucht_daten", null, { einheit: "t" }, "vorrat")] },
+    ],
+  };
+  const wurzel = flaeche.shadowRoot;
+  const text = (knoten) => String((knoten && knoten.textContent) || "");
+  const zeigen = (reiter, befundStand) => {
+    flaeche._befund = befundStand;
+    flaeche._befundZeit = Date.now();
+    flaeche._reiter = reiter;
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+  };
+  const karte = () => wurzel.querySelector(".raster").children.find((k) => text(k.querySelector("h2")) === "Im Blick");
+  const kacheln = () => [...karte().querySelectorAll(".befund-kachelname")].map(text);
+  const nadel = () => wurzel.querySelector(".befund-nadel");
+  const gesendet = [];
+  const vorherWS = hass.callWS;
+  hass.callWS = async (nachricht) => {
+    gesendet.push(nachricht);
+    return { gespeichert: true };
+  };
+  const vorherAnordnung = flaeche._anordnung;
+
+  zeigen("uebersicht", { [anlage.id]: stand });
+  bilanz.imBlick = { vorgabe: kacheln(), folge: wurzel.querySelector(".raster").children.map((k) => text(k.querySelector("h2"))).slice(0, 3) };
+
+  // Die Kachel öffnet dasselbe Fenster; dort steht die Wahl als gedrückte Taste.
+  karte().querySelector(".befund-kachel").ausloesen("click");
+  bilanz.imBlick.fenster = { titel: text(wurzel.querySelector(".dialog-titel")), taste: text(nadel()), gedrueckt: nadel().getAttribute("aria-pressed") };
+  nadel().ausloesen("click");
+  bilanz.imBlick.abgewaehlt = {
+    taste: text(nadel()),
+    gedrueckt: nadel().getAttribute("aria-pressed"),
+    kacheln: kacheln(),
+    gesendet: gesendet.at(-1),
+  };
+  flaeche._befundFensterSchliessen();
+
+  // Aus der Auswertung kommt ein weiterer Kennwert dazu.
+  zeigen("befund", { [anlage.id]: stand });
+  [...wurzel.querySelectorAll(".befund-kachel")].find((k) => text(k).includes("Vorlauf unter Soll")).ausloesen("click");
+  nadel().ausloesen("click");
+  flaeche._befundFensterSchliessen();
+  zeigen("uebersicht", { [anlage.id]: stand });
+  bilanz.imBlick.gewaehlt = { kacheln: kacheln(), eigene: flaeche._einstellungen().im_blick[anlage.id] };
+
+  // Eine leere eigene Wahl nennt den Weg; ohne Auswertung fehlt die Karte, beim Laden steht sie schon.
+  flaeche._anordnung = { ...flaeche._anordnung, einstellungen: { ...flaeche._einstellungen(), im_blick: { [anlage.id]: [] } } };
+  zeigen("uebersicht", { [anlage.id]: stand });
+  bilanz.imBlick.leer = text(karte().querySelector(".befund-ohne"));
+  zeigen("uebersicht", {});
+  bilanz.imBlick.ohneAuswertung = karte().hidden === true;
+  flaeche._befund = undefined;
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  bilanz.imBlick.laedt = { verborgen: karte().hidden === true, text: text(karte().querySelector(".befund-imblick")) };
+  for (let runde = 0; runde < 5; runde++) await Promise.resolve();
+
+  hass.callWS = vorherWS;
+  flaeche._anordnung = vorherAnordnung;
+  flaeche._befund = undefined;
+  flaeche._gebaut = false;
+}
+
+// ---------------------------------------------------------------------------
 // Misslungenes Speichern
 //
 // Die Attrappe wirft bei jedem `callWS`. Wer die Farbwahl anfasst, muss das

@@ -131,7 +131,16 @@ ERZEUGERWAHL = vol.All(
     {vol.Match(r"^(anlage|alle):[0-9a-zA-Z_-]{1,64}$"): bool}, vol.Length(max=ERZEUGER_MAX)
 )
 
-# Jede Einstellung gilt für die ganze Oberfläche, nicht für eine Anlage.
+# Kennwerte der Auswertung, die die Übersicht in „Im Blick“ zeigt: je Anlage eine Liste aus
+# „<anlagenteil>|<art>“. Muss zu `IM_BLICK_MAX` und `IM_BLICK_ANLAGEN` in `frontend/ordnung.js` passen.
+IM_BLICK_MAX = 24
+IM_BLICK_ANLAGEN = 32
+IM_BLICK = vol.All(
+    {_kennung: vol.All([_kennung], vol.Length(max=IM_BLICK_MAX))},
+    vol.Length(max=IM_BLICK_ANLAGEN),
+)
+
+# Jede Einstellung gilt für die ganze Oberfläche, nicht für eine Anlage; `im_blick` trägt die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
         # Alte Werte schickt ein Browser mit dem Stand vor dem Update; sie werden übersetzt.
@@ -154,6 +163,7 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("reiter"): REITERLISTE,
         vol.Optional("reiter_versteckt"): REITERLISTE,
         vol.Optional("erzeuger"): ERZEUGERWAHL,
+        vol.Optional("im_blick"): IM_BLICK,
     }
 )
 

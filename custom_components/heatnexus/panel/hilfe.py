@@ -153,6 +153,12 @@ HILFE_KARTEN = {
         "Bediengerät zurückgesetzt werden, bevor die Anlage weiterläuft."
     ),
     "Schnellzugriff": "Die Bedienungen, die im Alltag am häufigsten gebraucht werden.",
+    "Im Blick": (
+        "Ausgewählte Kennwerte aus Auswertung und Wartung. Ohne eigene Wahl "
+        "stehen hier der Vorrat, die nächste Pflege und jeder Kennwert mit "
+        "Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ "
+        "fest, was hier steht."
+    ),
     "Kessel": (
         "Die Eingriffe am Kessel. Die Bestätigungstasten setzen jeweils nur "
         "den Zähler zurück, um den es geht – bitte erst drücken, wenn die "

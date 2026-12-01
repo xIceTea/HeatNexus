@@ -322,6 +322,11 @@ export const DARSTELLUNG_STANDARD = { strang_groesse: "mittel", werte_groesse: "
 // `ERZEUGER_MAX` in `anordnung.py` passen.
 export const ERZEUGER_MAX = 64;
 
+// Wie viele Kennwerte je Anlage in der Karte „Im Blick“ stehen und für wie viele Anlagen
+// sich die Wahl merkt. Muss zu `IM_BLICK_MAX` und `IM_BLICK_ANLAGEN` in `anordnung.py` passen.
+export const IM_BLICK_MAX = 24;
+export const IM_BLICK_ANLAGEN = 32;
+
 /** Wo eine Wahl der Darstellung im Browser liegt. */
 export function darstellungSpeicher(schluessel) {
   return `heatnexus.${schluessel}`;

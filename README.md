@@ -25,7 +25,7 @@ zeigt die Anlage als Schaubild.
 - **Wärmepumpe und Hybrid**: AeroWIN und Hybridmanager mit Leistung, COP, SG Ready, Silentmode und Kostenvergleich.
 - **Thermostat je Heizkreis** mit befristeter Vorgabe, wie in der Windhager-App.
 - **Automatik je Heizkreis**: Heizpause an milden Tagen, Absenkung bei Sonne, gelerntes Hausmodell.
-- **Pflege, Abgas, Brennstoff und Wärmepumpe**: Die Auswertung zeigt Pflegetermine, meldet wärmeres Abgas seit der Reinigung und sagt, bis wann der Brennstoff reicht. An der Wärmepumpe vergleicht sie den Gütegrad mit dem Stand nach der Verdampferreinigung.
+- **Pflege, Abgas, Brennstoff und Wärmepumpe**: Auswertung und Wartung zeigen Pflegetermine, melden wärmeres Abgas seit der Reinigung und sagen, bis wann der Brennstoff reicht. An der Wärmepumpe vergleicht die Auswertung den Gütegrad mit dem Stand nach der Verdampferreinigung.
 - **Störungen im Klartext** mit Abhilfe, dazu die Meldungsliste des Bediengeräts.
 - **Anlagenzustand je Steuerung** als Sensor für Benachrichtigungen.
 - **Verbindung und Antwortzeit je Steuerung** als diagnostische Sensoren; ein Reparatureintrag meldet eine überlastete oder gestörte Steuerung.

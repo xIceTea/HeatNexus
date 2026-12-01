@@ -125,6 +125,48 @@ async def test_erzeugerwahl_ohne_ansicht_oder_ueber_der_grenze_wird_abgewiesen(
         assert not antwort["success"], wahl
 
 
+async def test_die_wahl_fuer_im_blick_wird_je_anlage_gespeichert(hass, hass_ws_client):
+    from custom_components.heatnexus.anordnung import async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    wahl = {"anlage1": ["geraet1|brennstoff", "/1/60/0|laufzeit"], "anlage2": []}
+
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"im_blick": wahl}
+    )
+    assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["im_blick"] == wahl
+
+
+async def test_im_blick_ueber_der_grenze_oder_in_falscher_form_wird_abgewiesen(
+    hass, hass_ws_client
+):
+    from custom_components.heatnexus.anordnung import (
+        IM_BLICK_ANLAGEN,
+        IM_BLICK_MAX,
+        async_register_anordnung,
+    )
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    zu_viele = {"anlage1": [f"teil|art{nummer}" for nummer in range(IM_BLICK_MAX + 1)]}
+    zu_viele_anlagen = {f"anlage{nummer}": [] for nummer in range(IM_BLICK_ANLAGEN + 1)}
+
+    for wahl in (
+        ["teil|art"],
+        {"anlage1": "teil|art"},
+        {"anlage1": [""]},
+        zu_viele,
+        zu_viele_anlagen,
+    ):
+        antwort = await _senden(
+            client, type="heatnexus/anordnung/einstellungen", einstellungen={"im_blick": wahl}
+        )
+        assert not antwort["success"], wahl
+
+
 async def test_farbsatz_und_helligkeit_werden_gespeichert(hass, hass_ws_client):
     from custom_components.heatnexus.anordnung import async_register_anordnung
 

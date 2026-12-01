@@ -76,6 +76,7 @@ export const UebersichtMixin = (Basis) =>
     const fest = [
       { id: "seite", titel: "Heizungsübersicht", knoten: this._seite(anlage) },
       { id: "schaubild", titel: "Anlagenübersicht", knoten: this._schaubild(anlage), breite: 2 },
+      { id: "imblick", titel: "Im Blick", knoten: this._imBlick(anlage) },
       { id: "status", titel: "Systemstatus", knoten: this._statuskarte(anlage) },
       { id: "heizkreise", titel: "Heizkreise", knoten: this._heizkreiskarte(anlage) },
       {

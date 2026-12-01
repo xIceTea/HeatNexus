@@ -30,6 +30,7 @@ import { AnordnenMixin } from "./teile/anordnen.js";
 import { AutomatikMixin } from "./teile/automatik.js";
 import { BausteineMixin } from "./teile/bausteine.js";
 import { BefundMixin } from "./teile/befund.js";
+import { BefundBlickMixin } from "./teile/befundblick.js";
 import { BefundEingabeMixin } from "./teile/befundeingabe.js";
 import { BefundFensterMixin } from "./teile/befundfenster.js";
 import { BefundKachelMixin } from "./teile/befundkachel.js";
@@ -61,7 +62,7 @@ const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
     WartungMixin(
       VerlaufMixin(
-        BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundMixin(AutomatikMixin(
+        BefundBlickMixin(BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundMixin(AutomatikMixin(
           EinrichtungMixin(
             KennwerteMixin(
               TagesbildMixin(
@@ -73,7 +74,7 @@ const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
               )
             )
           )
-        )))))
+        ))))))
       )
     )
   )
@@ -406,6 +407,8 @@ class HeatNexusPanel extends Grundlage {
     this._aufbauAbbruch = new AbortController();
     this._gelesen = new Set();
     this._bindungen = [];
+    // Die Karten „Im Blick“ dieses Aufbaus; nach dem Laden der Auswertung füllen sie sich neu.
+    this._imBlickKarten = [];
     this._verlaufskarten = [];
     this._wartend = [];
     // Eine gemerkte Anlage, die es nicht mehr gibt, fällt auf „Alle“ zurück.
