@@ -239,3 +239,39 @@ def test_mit_maus_bleibt_der_hinweis_verborgen():
     stil = (KOMPONENTE / "frontend" / "stil" / "zeitprogramme.js").read_text(encoding="utf-8")
     regel = re.search(r"@media \(hover: hover\) \{([^}]*)\}", stil)
     assert regel and ".zp-tipphinweis" in regel.group(1) and "display: none" in regel.group(1)
+
+
+def _folge(stand: list[dict]) -> list[tuple[str, bool, str]]:
+    return [(karte["titel"], karte["aktiv"], karte["marke"]) for karte in stand]
+
+
+def test_karten_mit_laufendem_programm_stehen_vorn_und_tragen_aktiv(befund):
+    """Ein Programm läuft, wenn seine Auswahl darauf steht; Karten ohne bekannte Auswahl zählen nicht."""
+    aktiv = _abschnitt(befund, "aktivVorn")
+    assert _folge(aktiv["anfang"]) == [
+        ("Heizkreis", True, "aktiv"),
+        ("Puffer", False, ""),
+        ("Wärmepumpe", False, ""),
+    ]
+
+
+def test_ohne_laufendes_programm_bleibt_die_bisherige_folge(befund):
+    aktiv = _abschnitt(befund, "aktivVorn")
+    assert _folge(aktiv["puffer"]) == [
+        ("Puffer", True, "aktiv"),
+        ("Wärmepumpe", False, ""),
+        ("Heizkreis", False, ""),
+    ]
+    assert _folge(aktiv["keines"]) == [
+        ("Puffer", False, ""),
+        ("Wärmepumpe", False, ""),
+        ("Heizkreis", False, ""),
+    ]
+    assert aktiv["rasterKinder"] == 3
+
+
+def test_der_aktive_rahmen_hat_die_farbe_von_gilt():
+    """Orange heißt im Reiter „gilt“; der Rahmen der Karte nimmt dieselbe Farbe."""
+    stil = (KOMPONENTE / "frontend" / "stil" / "zeitprogramme.js").read_text(encoding="utf-8")
+    regel = re.search(r"\.zp-karte\.aktiv \{([^}]*)\}", stil)
+    assert regel and "var(--zp-gilt)" in regel.group(1)

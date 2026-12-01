@@ -30,6 +30,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Auswertung zeigt jeden Kennwert als Kachel; ein Tipp öffnet die Einzelheiten.
 - Pflege und Brennstoff stehen im Reiter Wartung; die Tasten am Lager sind immer da.
 - Am Handy zeigt ein Schatten am Rand der Reiterleiste, dass sie rollt.
+- Im Reiter Zeitprogramme stehen Karten mit laufendem Programm vorn und sind als aktiv markiert.
 - Die Einrichtung fragt nach dem Passwort des gewählten Zugangs.
 - Die Tasten im Lager heißen „Lieferung eintragen“ und „Vorrat zählen“.
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.

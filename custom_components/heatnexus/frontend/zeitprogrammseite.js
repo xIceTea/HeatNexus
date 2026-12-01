@@ -19,6 +19,12 @@ export const GRUPPEN = ["heizen", "warmwasser", "zirkulation", "puffer"];
 
 const OHNE = (text) => text;
 
+/** Erst die Einträge, auf die `istAktiv` zutrifft, dann die übrigen; jede Hälfte in ihrer Folge. */
+export function aktiveZuerst(liste, istAktiv) {
+  const eintraege = [...(liste || [])];
+  return [...eintraege.filter(istAktiv), ...eintraege.filter((eintrag) => !istAktiv(eintrag))];
+}
+
 /** Die Programme je Anlagenteil, in der Reihenfolge, in der die Anlage sie meldet. */
 export function nachTeilen(programme) {
   const teile = new Map();

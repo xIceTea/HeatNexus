@@ -71,6 +71,10 @@ export const ZEITPROGRAMME = `
     --zp-gilt: #f0882a;
   }
   .zp-kartensymbol { --mdc-icon-size: 20px; opacity: 0.8; }
+  /* Karte mit laufendem Programm: Rahmen in der Farbe von „gilt“, als Schatten, damit sie nicht springt. */
+  .zp-karte.aktiv { border-color: var(--zp-gilt); box-shadow: 0 0 0 1px var(--zp-gilt); }
+  .zp-laeuft { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--hn-text); }
+  .zp-laeuft[hidden] { display: none; }
   .zp-gruppe + .zp-gruppe { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hn-linie); }
   .zp-programm { display: flex; flex-direction: column; gap: 10px; }
   .zp-lage { font-size: 13px; color: var(--hn-gedaempft); text-wrap: pretty; }

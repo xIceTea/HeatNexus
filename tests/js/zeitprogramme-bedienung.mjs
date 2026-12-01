@@ -81,14 +81,14 @@ function zustaende(bloecke = {}) {
 }
 
 /** Eine Oberfläche im Reiter „Zeitprogramme“; `stil` wählt „tabelle“ oder „spur“. */
-function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null } = {}) {
+function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null, liste = null, weitere = {} } = {}) {
   const flaeche = new klasse();
   const aufrufe = [];
   flaeche._texte = texte;
   flaeche._reiter = "zeitprogramme";
   flaeche._jetzt = () => new Date("2026-11-18T10:00:00Z");
   flaeche.hass = {
-    states: zustaende(bloecke),
+    states: { ...zustaende(bloecke), ...weitere },
     user: { is_admin: true },
     language: "de",
     locale: { language: "de" },
@@ -99,7 +99,7 @@ function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null } = {}) {
       return true;
     },
   };
-  flaeche.panel = { config: { daten: { anlagen: [{ id: "a", name: "Heizhaus", zeitprogramme: programme(namen) }] } } };
+  flaeche.panel = { config: { daten: { anlagen: [{ id: "a", name: "Heizhaus", zeitprogramme: liste || programme(namen) }] } } };
   if (stil) flaeche._vorschau = { zeitprogramme: stil };
   flaeche._gebaut = false;
   flaeche._zeichnen();
@@ -364,6 +364,49 @@ abschnitt("hinweis", () => {
     en: hinweise({ stil: "spur", texte: woerterbuch("en") }),
     nl: hinweise({ stil: "spur", texte: woerterbuch("nl") }),
   };
+});
+
+// --- Karten mit laufendem Programm zuerst und als aktiv markiert ---------------------
+abschnitt("aktivVorn", () => {
+  const WOCHE = [{ weekdays: [...WERKTAGE, "Sa", "Su"], switchPoints: punkte(["06:00", 50], ["22:00", 40]) }];
+  const teil = (teilname, anlagenteil, eintrag) => ({ teil: teilname, anlagenteil, symbol: "mdi:clock", ...eintrag });
+  const liste = [
+    teil("puffer", "Puffer", {
+      entity: "sensor.puffer_programm", titel: "Zeitprogramm", gruppe: "puffer",
+      wirkung: { entity: "select.puffer_wahl", muster: "auto mit zeitprogramm", ziel: "Auto mit Zeitprogramm" },
+    }),
+    teil("aero", "Wärmepumpe", { entity: "sensor.leise", titel: "Zeitprogramm Silentmode" }),
+    ...programme(),
+  ];
+  const zustand = (entity, state, attributes = {}) => ({ entity_id: entity, state, attributes });
+  const weitere = {
+    "select.puffer_wahl": zustand("select.puffer_wahl", "Automatikbetrieb"),
+    "sensor.puffer_programm": zustand("sensor.puffer_programm", "", { blocks: WOCHE }),
+    "sensor.leise": zustand("sensor.leise", "", { blocks: WOCHE }),
+  };
+  const { flaeche, wurzel } = bauen({ liste, weitere });
+  const lesen = () =>
+    flaeche.shadowRoot.querySelectorAll(".zp-karte").map((karte) => {
+      const marke = karte.querySelector(".zp-laeuft");
+      return {
+        titel: text(karte.querySelector("h2")),
+        aktiv: karte.classList.contains("aktiv"),
+        marke: marke && !marke.hidden ? text(marke) : "",
+      };
+    });
+  const stellen = (entity, state) => {
+    flaeche._hass.states[entity] = { ...flaeche._hass.states[entity], state };
+    flaeche._aktualisieren();
+  };
+  const anfang = lesen();
+  stellen("select.betriebswahl", "Standby");
+  stellen("select.zirkulation", "Aus");
+  stellen("select.puffer_wahl", "Auto mit Zeitprogramm");
+  const puffer = lesen();
+  stellen("select.puffer_wahl", "Automatikbetrieb");
+  const keines = lesen();
+  const raster = wurzel.querySelector(".raster");
+  return { anfang, puffer, keines, rasterKinder: raster ? raster.children.length : 0 };
 });
 
 console.log(JSON.stringify(befund));

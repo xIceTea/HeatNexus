@@ -25,6 +25,7 @@ import {
 import { editorKnoten, zeileneditorKnoten } from "../zeileneditor.js";
 import {
   achseKnoten,
+  aktiveZuerst,
   blockEinsetzen,
   herausloesen,
   nachbarnZusammenfassen,
@@ -56,6 +57,9 @@ const UHR_TAKT_MS = 60 * 1000;
 const GELESEN = new WeakMap();
 let lesestand = 0;
 
+// Die Folge, in der das Raster die Karten gebaut hat; laufende rücken davor, die übrigen behalten sie.
+const RASTERFOLGE = new WeakMap();
+
 export const ZeitprogrammeMixin = (Basis) =>
   class extends Basis {
   /**
@@ -71,7 +75,34 @@ export const ZeitprogrammeMixin = (Basis) =>
       knoten: this._teilKarte({ ...teil, sprache: anlage.sprache }),
       breite: 2,
     }));
+    // Läuft nach den Bindungen der Karten, damit deren Markierung schon steht.
+    const knoten = karten.map((karte) => karte.knoten).filter(Boolean);
+    this._bindungen.push(() => this._aktiveVorn(knoten));
     return karten;
+  }
+
+  /** Ob an einem Anlagenteil gerade ein Programm läuft: eines, dessen Auswahl bekannt ist und darauf steht. */
+  _teilLaeuft(teil) {
+    return teil.programme.some(
+      (programm) => programm.wirkung && this._bloecke(programm.entity) !== null && this._gilt(programm)
+    );
+  }
+
+  /**
+   * Karten mit laufendem Programm rücken im Raster nach vorn; sonst gilt die Folge, in der das Raster sie gebaut hat.
+   * Beim Anordnen bleibt die gespeicherte Folge sichtbar.
+   */
+  _aktiveVorn(knoten) {
+    const raster = knoten.length && knoten[0].closest ? knoten[0].closest(".raster") : null;
+    if (!raster || this._anordnen) return;
+    if (!RASTERFOLGE.has(raster)) RASTERFOLGE.set(raster, [...raster.children]);
+    const laeuft = (kind) => [kind, ...kind.querySelectorAll(".zp-karte")].some((k) => k.classList.contains("aktiv"));
+    const soll = aktiveZuerst(RASTERFOLGE.get(raster), laeuft);
+    if (!soll.some((kind, stelle) => raster.children[stelle] !== kind)) return;
+    // Umgehängte Knoten verlieren den Fokus; wer per Tastatur in einer Karte stand, bleibt dort.
+    const fokus = this.shadowRoot.activeElement;
+    raster.append(...soll);
+    if (fokus && fokus !== this.shadowRoot.activeElement && raster.contains(fokus)) fokus.focus({ preventScroll: true });
   }
 
   /** Gleich benannte Anlagenteile tragen ihr Modell als Titel. */
@@ -196,8 +227,24 @@ export const ZeitprogrammeMixin = (Basis) =>
     const leit = teil.programme.find((p) => !["warmwasser", "zirkulation"].includes(p.gruppe)) || teil.programme[0];
     const kopf = karte.querySelector(".kartenkopf");
     if (kopf && leit.symbol) kopf.insertBefore(this._symbolKnoten(leit.symbol, "zp-kartensymbol"), kopf.firstChild);
+    if (kopf && ueberschrift) this._laufMarke(karte, kopf, ueberschrift, teil);
     teil.gruppen.forEach((gruppe) => karte.appendChild(this._gruppeKnoten({ ...gruppe, sprache: teil.sprache })));
     return karte;
+  }
+
+  /** Läuft ein Programm, trägt die Karte den Rahmen „aktiv“ und im Kopf Punkt und Wort; Farbe allein sagt es nicht. */
+  _laufMarke(karte, kopf, ueberschrift, teil) {
+    const marke = document.createElement("span");
+    marke.className = "zp-laeuft";
+    const punkt = document.createElement("i");
+    punkt.className = "zp-punkt-gilt";
+    marke.append(punkt, this._t("aktiv"));
+    kopf.insertBefore(marke, ueberschrift.nextSibling);
+    this._bindungen.push(() => {
+      const laeuft = this._teilLaeuft(teil);
+      karte.classList.toggle("aktiv", laeuft);
+      marke.hidden = !laeuft;
+    });
   }
 
   _gruppeKnoten(gruppe) {

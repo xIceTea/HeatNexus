@@ -26,14 +26,6 @@ export const KARTEN = `
     padding: 14px 16px;
   }
   .karte + .karte { margin-top: 16px; }
-  /* Das Programm, nach dem die Anlage gerade faehrt. Voller Akzentrahmen und
-     ein Balken an der Kante; der Ring liegt als Schatten aussen an, damit die
-     Karte nicht um einen Punkt springt. Nicht Rot: Das heisst hier Stoerung. */
-  .karte.aktiv {
-    background: color-mix(in srgb, var(--hn-akzent) 12%, var(--hn-karte));
-    border-color: var(--hn-akzent);
-    box-shadow: inset 5px 0 0 0 var(--hn-akzent), 0 0 0 1px var(--hn-akzent);
-  }
   /* Der Abstand liegt am Kopf, nicht am Titel; sonst rückt das „?“ unter die Titelmitte. */
   .kartenkopf { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   .zp-aktiv { margin-left: 6px; color: var(--hn-akzent); font-weight: 600; }
