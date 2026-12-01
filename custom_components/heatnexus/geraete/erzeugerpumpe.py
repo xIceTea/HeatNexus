@@ -16,7 +16,11 @@ EXTRA_OIDS: tuple[str, ...] = ("58/55",)
 KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
-NAMEN: dict[str, str] = {"58/55": "Art des Wärmeerzeugers"}
+NAMEN: dict[str, str] = {
+    "58/55": "Art des Wärmeerzeugers",
+    # „Mischer“ heißt auch der Messwert `58/115`; `63/2` steht im Bereich „Steuersignal invertiert“.
+    "63/2": "Mischer Steuersignal invertiert",
+}
 TABELLEN: dict[str, dict[int, str]] = {"58/55": {1: "Manuell", 2: "Automatisch"}}
 
 NUR_BUS: tuple[str, ...] = ()

@@ -26,6 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
 - Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.
+- Gleichnamige Werte an Umschaltung und Pumpe Wärmeerzeuger tragen eigene Namen statt der Adresse.
 - AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt.
 - BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
 
@@ -44,6 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Datum unter einer Taste nennt immer das Jahr.
 - „Außentemperatur über Heizgrenze“ zeigt auch direkt nach einem Neustart einen Zustand.
 - Fehlt die Gerätemeldung, zeigen die Meldungssensoren den Stand des Störspeichers.
+- Werte ohne eigenen Namen tragen den Bereichsnamen in der eingestellten Sprache.
 - AeroWIN: Die Werte „seit Start“ zählen ab dem passenden Startzähler.
 - LogWIN, DuoWIN: Puffertemperaturen und Beladegrad am Kessel bleiben, wenn das Puffermodul sie nicht liefert.
 

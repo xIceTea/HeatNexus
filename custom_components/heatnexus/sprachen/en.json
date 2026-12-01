@@ -938,6 +938,8 @@
   "WW-Zirkulationsprogramm Zeitsteuerung": "DHW circulation program time control",
   "Heizkreispumpe Drehzahl": "Heating circuit pump speed",
   "Mischer vorhanden": "Mixing valve installed",
+  "Mischer Steuersignal invertiert": "Mixing valve control signal inverted",
+  "Betriebswahl Heizkreis": "Operating mode heating circuit",
   "WW-Ladepumpe Drehzahl": "DHW charging pump speed",
   "WW-Zirkulationspumpe Drehzahl": "DHW circulation pump speed",
   "Wärmemengenzähler Auswahl": "Heat meter selection",

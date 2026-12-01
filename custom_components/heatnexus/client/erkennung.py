@@ -267,8 +267,12 @@ class ErkennungMixin:
         name = self._name_fuer(gnmn, vorgabe, gepflegt)
         if self.sprache == "de":
             return {"name": name or rueckfall}
+        woerterbuch = texte.Woerterbuch(self.sprache)
         if not name and rueckfall == f"Datenpunkt {gnmn}":
-            name = texte.Woerterbuch(self.sprache)("Datenpunkt {gnmn}").replace("{gnmn}", gnmn)
+            name = woerterbuch("Datenpunkt {gnmn}").replace("{gnmn}", gnmn)
+        elif not name and rueckfall and rueckfall.endswith(f" {gnmn}"):
+            # Rückfall „<Bereich> <Adresse>“: Der Bereich steht im Wörterbuch.
+            name = f"{woerterbuch(rueckfall.removesuffix(f' {gnmn}'))} {gnmn}"
         return {"name": name or rueckfall, "name_de": vorgabe or rueckfall}
 
     def _eigener_name(self, deutsch: str) -> dict:

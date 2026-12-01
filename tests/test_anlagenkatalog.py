@@ -1,8 +1,8 @@
 """Jede bekannte Anlage durch Erkennung, Metadaten und ersten Abruf.
 
-Die Testanlagen in `daten/anlagen/` stammen von PuroWIN, UML, BioWIN älterer
-und neuerer Firmware, BioWIN Hybrid, InfoWIN Touch v2, InfoWIN Plus, DuoWIN und
-LogWIN mit Puffermodul. Geprüft werden Regeln je Anlage und ihr Vertrag.
+Die Testanlagen in `daten/anlagen/` stammen von PuroWIN, UML, BioWIN älterer und neuerer
+Firmware, BioWIN Hybrid, InfoWIN Touch v2 und Plus, DuoWIN, LogWIN mit Puffermodul und den
+Herstellerlisten für Baureihen ohne Abzug. Geprüft werden Regeln je Anlage und ihr Vertrag.
 """
 
 from __future__ import annotations
@@ -170,7 +170,7 @@ async def test_geschriebene_werte_bietet_das_geraet_an(anlage, umfang):
 
 
 # Werte, die die Steuerung meldet, aber nicht zur Wahl anbietet – je (fctType, Adresse).
-# Die Auswahl zeigt dort keinen Zustand.
+# Die Auswahl zeigt dort keinen Zustand; den Wert führt sie im Attribut `rohwert`.
 AUSSERHALB_DER_AUSWAHL: dict[tuple[int, str], frozenset[int]] = {
     (7, "50/5"): frozenset({0}),  # AeroWIN Betriebswahl
     (9, "39/100"): frozenset({0}),  # BioWIN Wartung

@@ -356,6 +356,18 @@ def test_auf_deutsch_fuehrt_die_gepflegte_bezeichnung(client_module):
     assert client._name_fuer("0/7", "Kesseltemperatur") == "Kesseltemperatur"
 
 
+@pytest.mark.parametrize(
+    ("sprache", "name"),
+    [("de", "Pumpe ZSK 7/21"), ("en", "Pump ZSK 7/21"), ("nl", "Pomp ZSK 7/21")],
+)
+def test_ein_name_aus_dem_bereich_folgt_der_sprache(client_module, sprache, name):
+    """Ohne eigenen Namen heißt ein Datenpunkt nach seinem Bereich, übersetzt wie dieser."""
+    client = _mit_texten(client_module, sprache, {})
+    felder = client._namensfelder("7/21", None, "Pumpe ZSK 7/21")
+    assert felder["name"] == name
+    assert felder.get("name_de", name) == "Pumpe ZSK 7/21"
+
+
 def test_auf_deutsch_fuellt_die_anlage_nur_luecken(client_module):
     client = _mit_texten(client_module, "de", {"0/7": "Kesseltemperatur Istwert"})
     assert client._name_fuer("0/7", None) == "Kesseltemperatur Istwert"

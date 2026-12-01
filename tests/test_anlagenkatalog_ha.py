@@ -249,6 +249,14 @@ UEBERSICHT_ERWARTET = {
         "kennwerte",
     ],
     "duowin-infowinplus": [*["leitwert", "kennwerte"] * 2, "puffer", "tile", "kennwerte"],
+    # LogWIN mit Kennwerten, die Pumpe am Wärmeerzeuger mit Kessel und Betriebsphase,
+    # Puffer an Kaskade, Umschaltung und Solar.
+    "herstellerliste": [
+        *["leitwert", "kennwerte", "leitwert"],
+        *["puffer"] * 3,
+        *["tile", "kennwerte"] * 2,
+        *["kennwerte"] * 2,
+    ],
     "logwin-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
     "purowin-uml-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
     "uml-puffer": ["puffer", "tile", "kennwerte"],

@@ -943,6 +943,8 @@
   "WW-Zirkulationsprogramm Zeitsteuerung": "Circulatieprogramma tijdsturing",
   "Heizkreispumpe Drehzahl": "CV-groepspomp toerental",
   "Mischer vorhanden": "Mengklep aanwezig",
+  "Mischer Steuersignal invertiert": "Mengklep stuursignaal andersom",
+  "Betriebswahl Heizkreis": "Bedrijfskeuze verwarmingscircuit",
   "WW-Ladepumpe Drehzahl": "Boilerlaadpomp toerental",
   "WW-Zirkulationspumpe Drehzahl": "Circulatiepomp toerental",
   "Wärmemengenzähler Auswahl": "Keuze warmtemeter",

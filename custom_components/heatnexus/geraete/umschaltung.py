@@ -24,6 +24,8 @@ NAMEN: dict[str, str] = {
     "59/24": "Umschaltventil",
     "22/50": "Pufferladepumpe Drehzahl",
     "1/7": "Anforderung an den Kessel",
+    # Heißt beim Hersteller wie `20/15`, führt aber die Betriebsarten eines Heizkreises.
+    "3/50": "Betriebswahl Heizkreis",
 }
 
 NUR_BUS: tuple[str, ...] = ()
