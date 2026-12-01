@@ -72,6 +72,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Vorlagen**
 - „Abwesenheit“ senkt auch in einer anderen Zone ab, bei fehlender Ortung nicht.
 - „Vorrat niedrig“ meldet den leeren Behälter in jeder Sprache.
+- Unveränderte Automations-Vorlagen werden beim Update erneuert, statt als selbst geändert zu gelten.
 
 ## [1.16.0] - 2026-11-21
 

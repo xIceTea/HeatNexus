@@ -8,6 +8,8 @@ Syntaxfehler abgesichert.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -350,6 +352,28 @@ def test_nach_alter_marke_zaehlt_eine_ausgelieferte_fassung_als_unveraendert(mod
     geschrieben, _, uebersprungen = modul._kopieren(ziel, "1.0.1", gewaehlt, tmp_path / "a.yaml")
 
     assert (geschrieben, uebersprungen) == (1, ["stoerung_melden.yaml"])
+
+
+def test_eine_ausgelieferte_fassung_ohne_eintrag_in_der_marke_gilt_als_unveraendert(
+    modul, tmp_path, monkeypatch
+):
+    """Fehlt eine Vorlage in der Marke mit Hashes, entscheidet die Liste ausgelieferter Fassungen."""
+    ziel = tmp_path / "bp"
+    ziel.mkdir()
+    alt = b"alte ausgelieferte Fassung\n"
+    (ziel / "vorrat_niedrig.yaml").write_bytes(alt)
+    marke = {"version": "1.0.0", "dateien": {"stoerung_melden.yaml": "0" * 64}}
+    (ziel / ".heatnexus-version").write_text(json.dumps(marke), encoding="utf-8")
+    monkeypatch.setitem(
+        modul._kopieren.__globals__,
+        "_ausgeliefert",
+        lambda: frozenset({hashlib.sha256(alt).hexdigest()}),
+    )
+
+    _, _, uebersprungen = modul._kopieren(ziel, "1.0.1", {"vorrat_niedrig"}, tmp_path / "a.yaml")
+
+    assert uebersprungen == []
+    assert (ziel / "vorrat_niedrig.yaml").read_bytes() != alt
 
 
 def test_ausgelieferte_fassungen_sind_sha256():
