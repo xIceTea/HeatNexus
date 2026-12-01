@@ -433,7 +433,8 @@ class SystemUeberHeizgrenze(SystemEntitaet, RestoreEntity, BinarySensorEntity):
             )
             if wert is not None:
                 self._halt[lz.device_id] = wert
-            stand[lz.device_id] = wert
+            # Ohne Außentemperatur, etwa vor dem ersten Lauf nach einem Neustart, gilt der letzte Zustand.
+            stand[lz.device_id] = wert if wert is not None else self._halt.get(lz.device_id)
         return self._je_kreis(lambda lz: stand.get(lz.device_id))
 
     @property

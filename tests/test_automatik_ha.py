@@ -1660,7 +1660,7 @@ async def test_sonnentag_aktiv_bleibt_waehrend_der_heizpause_aus(szenario):
     assert sensor.is_on is True
 
 
-async def _heizgrenze_nach_neustart(hass, szenario, gespeichert):
+async def _heizgrenze_nach_neustart(hass, szenario, gespeichert, at=18.4, ohne_lage=False):
     """Der Sensor „über Heizgrenze“ bei AT 18,4 °C, Grenze 18 °C, nach einem Neustart."""
     from homeassistant.core import State
     from pytest_homeassistant_custom_component.common import mock_restore_cache_with_extra_data
@@ -1668,7 +1668,7 @@ async def _heizgrenze_nach_neustart(hass, szenario, gespeichert):
     from custom_components.heatnexus.automatik import system
 
     sz = await szenario(ws=False, takte=True)
-    sz.laufzeit.lage = replace(sz.laufzeit.lage, at=18.4)
+    sz.laufzeit.lage = None if ohne_lage else replace(sz.laufzeit.lage, at=at)
     entity_id = "binary_sensor.automatik_ueber_heizgrenze"
     vorher = [(State(entity_id, "off"), {"heizkreise": gespeichert})] if gespeichert else []
     mock_restore_cache_with_extra_data(hass, vorher)
@@ -1688,6 +1688,16 @@ async def test_heizgrenze_ohne_gespeicherten_zustand_entscheidet_die_seite_der_g
     hass, szenario
 ):
     sensor = await _heizgrenze_nach_neustart(hass, szenario, None)
+    assert sensor.is_on is True
+
+
+@pytest.mark.parametrize("ohne_lage", [False, True])
+async def test_heizgrenze_zeigt_vor_dem_ersten_lauf_den_gespeicherten_zustand(
+    hass, szenario, ohne_lage
+):
+    sensor = await _heizgrenze_nach_neustart(
+        hass, szenario, {HEIZKREIS: True}, at=None, ohne_lage=ohne_lage
+    )
     assert sensor.is_on is True
 
 
