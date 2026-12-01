@@ -649,6 +649,37 @@ bilanz.betriebswahl.spaeteAnzeige = dienstAufrufe
   .slice(vorSpaeterAnzeige)
   .filter((eintrag) => eintrag.dienst === "homeassistant.update_entity").length;
 
+// Ein gemeldeter Wert außerhalb der Liste steht als gesperrte erste Option im Feld.
+const erklaert = [];
+const echtesErklaeren = flaeche._erklaeren;
+flaeche._erklaeren = (titel, text) => erklaert.push(text);
+const gemeldetesFeld = (attribute) => {
+  states["select.fremd"] = {
+    state: "unknown",
+    attributes: { friendly_name: "Betriebswahl", options: ["Programm 2", "Programm 3"], ...attribute },
+  };
+  const feld = flaeche._auswahlFeld("Betriebswahl", "select.fremd", null, null);
+  flaeche._bindungen.at(-1)();
+  const knoten = feld.querySelector("select");
+  const [erste] = knoten.children;
+  const frage = feld.querySelector(".fragezeichen");
+  if (frage && !frage.hidden) frage.ausloesen("click");
+  return {
+    erste: erste.textContent,
+    gesperrt: Boolean(erste.disabled),
+    gewaehlt: knoten.value === erste.value,
+    optionen: knoten.children.length,
+    fragezeichen: Boolean(frage && !frage.hidden),
+  };
+};
+bilanz.gemeldet = {
+  klartext: gemeldetesFeld({ rohwert: 0, rohwert_text: "Standby" }),
+  zahl: gemeldetesFeld({ rohwert: 7 }),
+  ohne: gemeldetesFeld({}),
+  erklaert,
+};
+flaeche._erklaeren = echtesErklaeren;
+
 // Die Steuerung rechnet den Sollwert erst Sekunden nach der Betriebswahl neu.
 // Bis dahin steht „lädt …" statt des alten Werts.
 states["climate.heizkreis"].attributes.temperature = 20;

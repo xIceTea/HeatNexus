@@ -522,7 +522,7 @@ export const SteuerungMixin = (Basis) =>
     // Gerade der Brennstoff braucht die Erklärung: Welche der vier
     // Einstellungen richtig ist, sieht man der Auswahlliste nicht an.
     const text = hilfe || (this._hilfe && this._hilfe[titel]);
-    if (text) beschriftung.appendChild(this._fragezeichen(titel, text));
+    if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity)));
     const auswahl = document.createElement("select");
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
@@ -556,27 +556,68 @@ export const SteuerungMixin = (Basis) =>
 
     this._bindungen.push(() => {
       const zustand = this._zustand(entity);
-      const optionen = (zustand && zustand.attributes.options) || [];
-      if (auswahl.dataset.optionen !== optionen.join("|")) {
-        auswahl.dataset.optionen = optionen.join("|");
-        auswahl.replaceChildren(
-          ...optionen.map((option) => {
-            const knoten = document.createElement("option");
-            knoten.value = option;
-            knoten.textContent = this._optionBeschriftung(entity, option);
-            return knoten;
-          })
-        );
-      }
+      const gemeldet = this._gemeldeterWert(zustand);
+      this._auswahlOptionen(auswahl, entity, zustand, gemeldet);
+      this._gemeldetErklaeren(beschriftung, titel, text, entity);
       if (rueckmeldung.dataset.belegt === "1") return;
       // Die Rückmeldung gehört ausdrücklich zurückgesetzt. Ohne das blieb
       // „übernommen ✓" für immer stehen: `_freigeben` löscht nur die Sperre
       // und stößt die Bindungen an – den Text löscht niemand.
       rueckmeldung.textContent = "";
       rueckmeldung.className = "rueckmeldung";
-      if (zustand) auswahl.value = zustand.state;
+      if (zustand) auswahl.value = gemeldet ? "" : zustand.state;
     });
     return feld;
+  }
+
+  /** Ein gemeldeter Wert, den die Liste nicht anbietet: sein Text, wo die Gerätedatenbank ihn kennt, sonst die Zahl. */
+  _gemeldeterWert(zustand) {
+    const attribute = (zustand && zustand.attributes) || {};
+    if (attribute.rohwert === undefined || attribute.rohwert === null) return null;
+    return String(attribute.rohwert_text || attribute.rohwert);
+  }
+
+  /** Die Optionen der Auswahl; ein gemeldeter Wert außerhalb der Liste steht gesperrt davor. */
+  _auswahlOptionen(auswahl, entity, zustand, gemeldet) {
+    const optionen = (zustand && zustand.attributes.options) || [];
+    const kennung = [...optionen, gemeldet ?? ""].join("|");
+    if (auswahl.dataset.optionen === kennung) return;
+    auswahl.dataset.optionen = kennung;
+    const knoten = optionen.map((option) => {
+      const eintrag = document.createElement("option");
+      eintrag.value = option;
+      eintrag.textContent = this._optionBeschriftung(entity, option);
+      return eintrag;
+    });
+    if (gemeldet !== null) {
+      const fremd = document.createElement("option");
+      fremd.value = "";
+      fremd.disabled = true;
+      fremd.textContent = this._tMit("Gemeldet: {wert} (nicht in der Liste)", { wert: gemeldet });
+      knoten.unshift(fremd);
+    }
+    auswahl.replaceChildren(...knoten);
+  }
+
+  /** Die Erklärung am Fragezeichen der Auswahl; ein gemeldeter Wert außerhalb der Liste bekommt einen Satz dazu. */
+  _auswahlErklaerung(text, entity) {
+    const teile = [text ? this._t(text) : ""];
+    if (this._gemeldeterWert(this._zustand(entity)) !== null) {
+      teile.push(this._t("Die Steuerung meldet einen Wert, den diese Liste nicht anbietet."));
+    }
+    return teile.filter(Boolean).join(" ");
+  }
+
+  /** Ohne eigene Hilfe erscheint das Fragezeichen nur, solange ein Wert außerhalb der Liste gemeldet ist. */
+  _gemeldetErklaeren(beschriftung, titel, text, entity) {
+    const gemeldet = this._gemeldeterWert(this._zustand(entity)) !== null;
+    let frage = beschriftung.querySelector(".fragezeichen");
+    if (!frage && !gemeldet) return;
+    if (!frage) {
+      frage = this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity));
+      beschriftung.appendChild(frage);
+    }
+    frage.hidden = !gemeldet && !text;
   }
 
   /**

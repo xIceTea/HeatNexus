@@ -403,6 +403,33 @@ def test_die_rueckmeldung_durchlaeuft_ihre_drei_stufen(durchlauf):
     assert bedienen["aufgeraeumt"] == ""
 
 
+def test_ein_gemeldeter_wert_ausserhalb_der_liste_steht_im_feld(durchlauf):
+    """Statt eines leeren Felds steht der gemeldete Wert gesperrt an erster Stelle."""
+    gemeldet = durchlauf["gemeldet"]
+    assert gemeldet["klartext"] == {
+        "erste": "Gemeldet: Standby (nicht in der Liste)",
+        "gesperrt": True,
+        "gewaehlt": True,
+        "optionen": 3,
+        "fragezeichen": True,
+    }
+    assert gemeldet["zahl"]["erste"] == "Gemeldet: 7 (nicht in der Liste)"
+    assert gemeldet["ohne"] == {
+        "erste": "Programm 2",
+        "gesperrt": False,
+        "gewaehlt": False,
+        "optionen": 2,
+        "fragezeichen": False,
+    }
+
+
+def test_das_fragezeichen_erklaert_den_gemeldeten_wert(durchlauf):
+    assert (
+        durchlauf["gemeldet"]["erklaert"]
+        == ["Die Steuerung meldet einen Wert, den diese Liste nicht anbietet."] * 2
+    )
+
+
 def test_nach_der_betriebswahl_werden_die_verwandten_werte_gelesen(durchlauf):
     """Die Anlage setzt mit der Betriebswahl auch den Sollwert neu.
 

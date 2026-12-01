@@ -82,7 +82,11 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
     def extra_state_attributes(self) -> dict | None:
         attribute = super().extra_state_attributes
         fremd = self._nicht_angeboten
-        return attribute if fremd is None else {**(attribute or {}), "rohwert": fremd}
+        if fremd is None:
+            return attribute
+        # Kennt die Gerätedatenbank den Wert, zeigt das Panel seinen Text statt der Zahl.
+        text = self.enum_map.get(fremd)
+        return {**(attribute or {}), "rohwert": fremd, **({"rohwert_text": text} if text else {})}
 
     async def async_select_option(self, option: str) -> None:
         value = self._label_to_value.get(option)

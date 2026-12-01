@@ -189,7 +189,8 @@ export const BausteineMixin = (Basis) =>
       taste.setAttribute("aria-label", this._tMit("Erklärung zu {titel}", { titel: this._t(titel) }));
       taste.addEventListener("click", (ereignis) => {
         ereignis.stopPropagation();
-        this._erklaeren(titel, text);
+        // Eine Funktion liefert den Text erst beim Öffnen, für Erklärungen, die vom Zustand abhängen.
+        this._erklaeren(titel, typeof text === "function" ? text() : text);
       });
       return taste;
     }

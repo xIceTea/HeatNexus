@@ -360,6 +360,9 @@
         "state_attributes": {
           "rohwert": {
             "name": "Gemeldeter Wert"
+          },
+          "rohwert_text": {
+            "name": "Gemeldeter Wert als Text"
           }
         }
       },

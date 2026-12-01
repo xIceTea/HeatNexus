@@ -230,7 +230,19 @@ def test_select_fuehrt_einen_nicht_angebotenen_wert_als_attribut(select_klasse):
         neustart=True,
     )
     assert entity.current_option is None
-    assert entity.extra_state_attributes == {"neustart_erforderlich": True, "rohwert": 0}
+    assert entity.extra_state_attributes == {
+        "neustart_erforderlich": True,
+        "rohwert": 0,
+        "rohwert_text": "Standby",
+    }
+
+
+def test_select_ohne_klartext_fuer_einen_unbekannten_wert(select_klasse):
+    """Kennt die Gerätedatenbank den Wert nicht, bleibt es bei der Zahl."""
+    entity, _ = _entitaet(
+        select_klasse, {"/1/60/0/9/75/0": "42"}, type="select", enum="3/50", allowed=[1, 4]
+    )
+    assert entity.extra_state_attributes == {"rohwert": 42}
 
 
 def test_select_ohne_rohwert_bei_angebotenem_wert(select_klasse):
@@ -267,6 +279,7 @@ def test_der_rohwert_der_auswahl_ist_in_allen_sprachen_benannt(select_klasse):
         texte = json.loads((wurzel / datei).read_text(encoding="utf-8"))
         attribute = texte["entity"]["select"][schluessel]["state_attributes"]
         assert attribute["rohwert"]["name"], datei
+        assert attribute["rohwert_text"]["name"], datei
 
 
 # ---------------------------------------------------------------------------

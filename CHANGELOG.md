@@ -18,7 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
 - Die Karte Brennstoff listet die Lieferungen samt Preis und zeigt die Kosten je Jahr.
 - Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen.
-- Eine Auswahl zeigt einen nicht angebotenen Wert der Steuerung als Attribut.
+- Eine Auswahl nennt einen nicht angebotenen Wert der Steuerung im Panel und als Attribut.
 - AeroWIN: Alarmcode, COP aktuell und die Zustände von PV-Eingang und Silentmode erscheinen.
 - BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters.
 - BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint in der Auswertung.
