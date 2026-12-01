@@ -260,8 +260,8 @@ def test_wochentage_werden_zu_spannen_zusammengefasst(rechnung):
 
 
 def test_raster_zeigt_bloecke_statt_sieben_gleicher_zeilen(rechnung):
-    """Ein Block je Zeile – so führt die Anlage das Programm auch."""
-    assert rechnung["bloecke_als_zeilen"] == [["Mo–Fr", 2], ["Sa, So", 1]]
+    """Ein Block je Zeile; Montag erbt vom Sonntag einen anderen Morgen und steht für sich."""
+    assert rechnung["bloecke_als_zeilen"] == [["Mo", 2], ["Di–Fr", 2], ["Sa, So", 1]]
 
 
 def test_tage_ohne_block_bekommen_eine_leere_zeile(rechnung):

@@ -1885,16 +1885,15 @@ def test_die_zeile_oeffnet_den_editor_darunter(durchlauf):
 
 
 def test_speichern_schreibt_das_ganze_programm_mit_den_neuen_tagen(durchlauf):
-    """Samstag wandert aus dem Wochenendblock; die Anlage bekommt beide Blöcke."""
+    """Die Zeile Mo nimmt Samstag auf; Di–Fr und Sonntag behalten ihre Blöcke."""
     editor = durchlauf["zeileneditor"]
+    arbeit = [{"time": "06:00", "value": 21}, {"time": "22:00", "value": 16}]
     assert editor["geschrieben"] == {
         "entity_id": "sensor.programm_1",
         "blocks": [
-            {
-                "weekdays": ["Mo", "Tu", "We", "Th", "Fr", "Sa"],
-                "switch_points": [{"time": "06:00", "value": 21}, {"time": "22:00", "value": 16}],
-            },
+            {"weekdays": ["Tu", "We", "Th", "Fr"], "switch_points": arbeit},
             {"weekdays": ["Su"], "switch_points": [{"time": "07:30", "value": 21}]},
+            {"weekdays": ["Mo", "Sa"], "switch_points": arbeit},
         ],
     }
     assert editor["zu"] is True

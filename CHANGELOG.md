@@ -25,6 +25,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
 - Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.
+- Eine Zeile im Zeitprogramm teilt sich, wenn Tage verschieden vom Vortag beginnen.
 - AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt.
 - BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
 
