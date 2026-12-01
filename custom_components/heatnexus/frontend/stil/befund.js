@@ -127,6 +127,10 @@ export const BEFUND = `
   .befund-felder .befund-datum { width: 150px; grid-column: 2 / 4; }
   .befund-felder .befund-datum + span { display: none; }
   .befund-felder .dialog-zahl:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* Ein gesperrtes Feld nennt im Platzhalter den Grund und nimmt dafür die Spalte der Einheit dazu. */
+  .befund-felder .dialog-zahl:disabled:not(.befund-datum) { grid-column: 2 / 4; width: 100%; text-overflow: ellipsis; }
+  .befund-felder .dialog-zahl:disabled:not(.befund-datum) + span { display: none; }
+  .befund-felder .dialog-zahl:disabled::placeholder { font-size: 13px; }
   .befund-felder select.dialog-zahl { font: inherit; }
   .befund-umschalter { display: inline-flex; margin-top: 16px; padding: 3px; gap: 3px; background: var(--hn-flaeche); border-radius: 12px; }
   .befund-umschalt { font: inherit; font-size: 13px; color: var(--hn-gedaempft); background: none; border: 0; border-radius: 9px; padding: 6px 16px; cursor: pointer; }

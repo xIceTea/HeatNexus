@@ -166,6 +166,22 @@ const faelle = [];
 }
 
 {
+  // Das gesperrte Feld sagt selbst, warum es leer bleibt.
+  const { element } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  const rest = felder(element)[1];
+  const tag = element.shadowRoot.querySelector(".befund-liefertag");
+  tag.value = "2026-10-30";
+  tag.ausloesen("change");
+  if (rest.placeholder !== "nur bei Lieferung von heute") throw new Error(`Platzhalter „${rest.placeholder}“`);
+  // Am schmalen Feld kürzt der Browser den Platzhalter; der Tooltip trägt ihn ganz.
+  if (rest.title !== rest.placeholder) throw new Error(`Tooltip „${rest.title}“`);
+  tag.value = tag.max;
+  tag.ausloesen("change");
+  if (rest.placeholder) throw new Error("Platzhalter bleibt bei heute stehen");
+  faelle.push("Rest gesperrt: Platzhalter nennt den Grund");
+}
+
+{
   const { element } = panelBauen();
   const mitRest = { ...BRENNSTOFF, angaben: { einheit: "t", lieferungen: [{ tag: "2026-11-18", menge: 2, rest: 1, id: 5 }] } };
   taste(element._befundLieferungen(mitRest), "Bearbeiten").ausloesen("click");

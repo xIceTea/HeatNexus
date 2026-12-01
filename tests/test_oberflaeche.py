@@ -898,6 +898,7 @@ def eingabe() -> dict:
         "Lieferung bearbeiten: Liefertag änderbar",
         "Befüllung mit älterem Liefertag",
         "Befüllung mit älterem Liefertag: Rest gesperrt",
+        "Rest gesperrt: Platzhalter nennt den Grund",
         "Lieferung mit Rest: Liefertag fest",
         "Lange Liste: fünf offen, ältere eingeklappt",
         "Ohne Ergebnis, aber mit Liste: eigene Karte mit Grund",

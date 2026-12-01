@@ -1431,5 +1431,6 @@
   "beginnt mit {wert} vom Vortag": "begint met {wert} van de vorige dag",
   "Speichern löst {tage} aus dem Block {block} heraus.": "Opslaan maakt {tage} los uit het blok {block}.",
   "automatisch": "automatisch",
-  "von Hand": "handmatig"
+  "von Hand": "handmatig",
+  "nur bei Lieferung von heute": "alleen bij een levering van vandaag"
 }

@@ -1426,5 +1426,6 @@
   "beginnt mit {wert} vom Vortag": "starts with {wert} from the previous day",
   "Speichern löst {tage} aus dem Block {block} heraus.": "Saving detaches {tage} from the block {block}.",
   "automatisch": "automatic",
-  "von Hand": "by hand"
+  "von Hand": "by hand",
+  "nur bei Lieferung von heute": "only for a delivery made today"
 }
