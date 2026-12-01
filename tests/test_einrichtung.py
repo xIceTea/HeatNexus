@@ -300,6 +300,103 @@ async def test_die_dienste_verlangen_administratorrechte(hass, hass_read_only_us
         )
 
 
+def _alle_dienste() -> set[str]:
+    """Jeder Dienst aus `services.yaml`."""
+    from pathlib import Path
+
+    import yaml
+
+    datei = Path(__file__).parents[1] / "custom_components" / "heatnexus" / "services.yaml"
+    return set(yaml.safe_load(datei.read_text(encoding="utf-8")))
+
+
+def _plattformdienst_fehlt() -> bool:
+    """Ob Home Assistant Entitätsdienste nur an der Plattform anmelden kann."""
+    if ha_fehlt():
+        return True
+    from homeassistant.helpers import service
+
+    return not hasattr(service, "async_register_platform_entity_service")
+
+
+@pytest.mark.skipif(_plattformdienst_fehlt(), reason="Fassung meldet nur an der Plattform an")
+async def test_die_entitaetsdienste_stehen_ohne_eintrag_bereit(hass):
+    """Mit der neuen Schnittstelle meldet `async_setup` auch jeden Entitätsdienst an."""
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, DOMAIN, {})
+
+    assert {d for d in _alle_dienste() if not hass.services.has_service(DOMAIN, d)} == set()
+
+
+@pytest.mark.skipif(_plattformdienst_fehlt(), reason="Fassung meldet nur an der Plattform an")
+@pytest.mark.parametrize(
+    ("domaene", "dienst", "daten", "methode"),
+    [
+        ("climate", "set_vorgabe", {"temperature": 21}, "async_set_vorgabe"),
+        ("sensor", "meldungen_loeschen", {}, "leeren"),
+        ("number", "brennstoff_lieferung_loeschen", {"lieferung": 1}, "async_lieferung_loeschen"),
+        ("date", "pflege_erledigung_loeschen", {"tag": "2026-11-30"}, "async_erledigung_loeschen"),
+    ],
+)
+async def test_ein_entitaetsdienst_erreicht_die_entitaet_seiner_plattform(
+    hass, domaene, dienst, daten, methode
+):
+    """Der in `async_setup` angemeldete Dienst findet die Entität seiner Plattform."""
+    from homeassistant.helpers.entity import Entity
+    from homeassistant.setup import async_setup_component
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    aufrufe: list[dict[str, Any]] = []
+
+    async def aufgerufen(self, **felder) -> None:
+        aufrufe.append(felder)
+
+    attrappe = type(
+        "Ziel",
+        (Entity,),
+        {methode: aufgerufen, "_attr_name": "Ziel", "_attr_supported_features": 0xFF},
+    )()
+    plattform = MockEntityPlatform(hass, domain=domaene, platform_name=DOMAIN)
+    await plattform.async_add_entities([attrappe])
+
+    await hass.services.async_call(
+        DOMAIN, dienst, daten, target={"entity_id": attrappe.entity_id}, blocking=True
+    )
+
+    assert len(aufrufe) == 1
+
+
+async def test_ohne_neue_schnittstelle_meldet_async_setup_keine_entitaetsdienste_an(
+    hass, monkeypatch
+):
+    """Ohne die neue Schnittstelle meldet `async_setup` nur die Dienste der Integration an."""
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.heatnexus import dienste
+
+    monkeypatch.setattr(dienste, "PLATTFORMDIENST", None)
+    assert await async_setup_component(hass, DOMAIN, {})
+
+    assert {d for d in _alle_dienste() if hass.services.has_service(DOMAIN, d)} == {
+        "rediscover",
+        "dashboard_ausgeben",
+    }
+
+
+async def test_ohne_neue_schnittstelle_melden_die_plattformen_die_dienste_an(
+    hass, eintrag, monkeypatch
+):
+    """Ohne die neue Schnittstelle meldet jede Plattform ihre Entitätsdienste beim Einrichten an."""
+    from custom_components.heatnexus import dienste
+
+    monkeypatch.setattr(dienste, "PLATTFORMDIENST", None)
+    assert await _einrichten(hass, eintrag) is True
+
+    assert {d for d in _alle_dienste() if not hass.services.has_service(DOMAIN, d)} == set()
+
+
 async def test_ohne_anlage_im_eintrag_wird_nicht_eingerichtet(hass):
     """Ein Eintrag ohne Anlage ist kein Grund, halb zu starten."""
     from homeassistant.config_entries import ConfigEntryState

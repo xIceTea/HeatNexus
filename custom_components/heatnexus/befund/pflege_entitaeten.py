@@ -14,10 +14,11 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.entity_platform import AddEntitiesCallback, EntityPlatform
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from ..dienste import Anmelden
 from ..exceptions import mit_text
 from . import pflege
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
@@ -32,9 +33,9 @@ class PflegeMerkmal(IntFlag):
 
 
 @callback
-def dienst_anmelden(plattform: EntityPlatform) -> None:
+def dienst_anmelden(anmelden: Anmelden) -> None:
     """`pflege_erledigung_loeschen` an der Datumsplattform: ein Tag aus der Liste der Erledigungen."""
-    plattform.async_register_entity_service(
+    anmelden(
         "pflege_erledigung_loeschen",
         {vol.Required("tag"): cv.date},
         "async_erledigung_loeschen",

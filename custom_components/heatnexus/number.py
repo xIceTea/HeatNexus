@@ -5,9 +5,9 @@ from __future__ import annotations
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_platform
 
 from .befund.brennstoff_entitaeten import anmelden_number, dienst_anmelden
+from .dienste import an_der_plattform_anmelden
 from .entity import WindhagerEntity, async_setup_entities
 from .helpers import nachkommastellen
 
@@ -25,7 +25,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     """Set up Windhager numbers from a config entry."""
     async_setup_entities(hass, entry, async_add_entities, {"number": WindhagerNumber})
     anmelden_number(hass, entry, async_add_entities)
-    dienst_anmelden(entity_platform.async_get_current_platform())
+    an_der_plattform_anmelden(dienst_anmelden)
 
 
 class WindhagerNumber(WindhagerEntity, NumberEntity):

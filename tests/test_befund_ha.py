@@ -480,7 +480,7 @@ async def test_taste_datum_und_loeschdienst_fuehren_die_liste(hass, anlage):
     plattform = MockEntityPlatform(hass, domain="date", platform_name="heatnexus")
     plattform.config_entry = eintrag
     await plattform.async_add_entities(daten)
-    pe.dienst_anmelden(plattform)
+    pe.dienst_anmelden(plattform.async_register_entity_service)
     asche = next(t for t in tasten if "asche" in t.unique_id)
     asche.hass = hass
     datum = next(d for d in daten if d.unique_id == "SN1-65-0-pflege-asche-zuletzt")
@@ -651,7 +651,7 @@ async def brennstoffzahlen(hass, anlage):
     plattform = MockEntityPlatform(hass, domain="number", platform_name="heatnexus")
     plattform.config_entry = eintrag
     await plattform.async_add_entities(zahlen)
-    be.dienst_anmelden(plattform)
+    be.dienst_anmelden(plattform.async_register_entity_service)
     vorrat = next(z for z in zahlen if z.unique_id.endswith("vorrat"))
     heizwert = next(z for z in zahlen if z.unique_id.endswith("heizwert"))
     return sammler, vorrat, heizwert

@@ -14,13 +14,13 @@ from homeassistant.components.climate.const import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 import voluptuous as vol
 
+from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
 from .exceptions import WindhagerValueError, mit_text
 from .helpers import get_oid_value
@@ -68,8 +68,13 @@ NATIVE_TEMPERATUREN = hasattr(ClimateEntity, "native_current_temperature")
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
     """Set up Windhager climates from a config entry."""
-    platform = entity_platform.async_get_current_platform()
-    platform.async_register_entity_service(
+    an_der_plattform_anmelden(dienste_anmelden)
+    async_setup_entities(hass, entry, async_add_entities, {"climate": WindhagerThermostatClimate})
+
+
+def dienste_anmelden(anmelden: Anmelden) -> None:
+    """Die Aktionen am Thermostat."""
+    anmelden(
         "set_current_temp_compensation",
         {
             vol.Required("compensation"): vol.All(vol.Coerce(float), vol.Range(min=-3.0, max=3.0)),
@@ -80,7 +85,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     # Sollwert, nur mit eigener Dauer. Als Dienst statt als zwei
     # Zahlen-Entitäten, damit die Umschaltung aus einem Aus-Modus für alle
     # Wege gilt – Oberfläche, Automation und Sprachassistent.
-    platform.async_register_entity_service(
+    anmelden(
         "set_vorgabe",
         {
             vol.Required("temperature"): vol.All(
@@ -93,13 +98,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         "async_set_vorgabe",
     )
 
-    platform.async_register_entity_service(
+    anmelden(
         "heizkreis_umbenennen",
         {vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1))},
         "async_umbenennen",
     )
-
-    async_setup_entities(hass, entry, async_add_entities, {"climate": WindhagerThermostatClimate})
 
 
 def _gemerkter_modus(attribute, name: str) -> int | None:

@@ -29,11 +29,14 @@ from homeassistant.loader import async_get_integration
 from . import device_db, error_texts, verwaiste, waermequelle
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
+from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
 from .befund.laufzeit import befund_holen
 from .befund.laufzeit import eintrag_entfernt as befund_entfernen
+from .befund.pflege_entitaeten import dienst_anmelden as pflegedienste
 from .blueprints import async_install_blueprints
 from .client import WindhagerHttpClient
 from .client.transport import netzadresse, port_von
+from .climate import dienste_anmelden as klimadienste
 from .const import (
     CONF_DASHBOARD,
     CONF_LABEL,
@@ -50,7 +53,11 @@ from .const import (
 )
 from .coordinator import WindhagerDataUpdateCoordinator
 from .dashboard import async_remove_dashboard, async_setup_dashboard
-from .dienste import async_register_dashboard_export, async_register_rediscover_service
+from .dienste import (
+    async_register_dashboard_export,
+    async_register_rediscover_service,
+    entitaetsdienste_anmelden,
+)
 from .einlesen import meldungs_id, strukturpruefung_anschliessen, vollabzuege_starten
 from .entity import steuerung_info, steuerung_kennung
 from .erkennungsstand import (
@@ -77,6 +84,7 @@ from .migration import (
 )
 from .registrierung import uebergeordnet
 from .repairs import adresshinweise_entfernen
+from .sensor import dienste_anmelden as sensordienste
 from .stilllegung import (
     abgewaehlte_entitaeten_stilllegen,
     abgewaehlte_kennungen,
@@ -104,6 +112,15 @@ PLATFORMS: list[Platform] = [
     Platform.TIME,
     Platform.DATE,
 ]
+
+
+# Die Entitätsdienste je Domäne; jeder erreicht nur die Entitäten dieser Plattform.
+ENTITAETSDIENSTE = {
+    Platform.CLIMATE: klimadienste,
+    Platform.SENSOR: sensordienste,
+    Platform.NUMBER: brennstoffdienste,
+    Platform.DATE: pflegedienste,
+}
 
 
 def _preload_data() -> None:
@@ -162,6 +179,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     _sprachwahl_umstellen(hass)
     async_register_rediscover_service(hass)
     async_register_dashboard_export(hass)
+    entitaetsdienste_anmelden(hass, ENTITAETSDIENSTE)
     verweise_verfolgen(hass)
     # Das Kartenmodul steht vor jeder Anlage bereit: Eine Seite, die während der
     # Einrichtung lädt, kennt es sonst nicht. Es hängt nicht am Panel-Schalter.

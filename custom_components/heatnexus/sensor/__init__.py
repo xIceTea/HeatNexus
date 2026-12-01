@@ -14,7 +14,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import entity_platform
 import voluptuous as vol
 
 from ..automatik.entitaeten import SENSOR_ARTEN
@@ -24,6 +23,7 @@ from ..automatik.system import anmelden as system_anmelden
 from ..befund.brennstoff_entitaeten import anmelden_sensor as brennstoff_anmelden
 from ..befund.entitaeten import anmelden as befund_anmelden
 from ..befund.pflege_entitaeten import anmelden_sensor as pflege_anmelden
+from ..dienste import Anmelden, an_der_plattform_anmelden
 from ..entity import WindhagerEntity, async_setup_entities
 from .ableitungen import (
     WindhagerAbleitungSensor,
@@ -56,7 +56,6 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
     """Set up Windhager sensors from a config entry."""
-    platform = entity_platform.async_get_current_platform()
     for art in SENSOR_ARTEN:
         automatik_anmelden(hass, entry, async_add_entities, art)
     for art in SYSTEM_SENSOREN:
@@ -65,7 +64,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     pflege_anmelden(hass, entry, async_add_entities)
     brennstoff_anmelden(hass, entry, async_add_entities)
 
-    dienste_anmelden(platform)
+    an_der_plattform_anmelden(dienste_anmelden)
     stoerspeicher_anmelden(hass, entry, async_add_entities)
     anlagenzustand_anmelden(hass, entry, async_add_entities)
     verbindung_anmelden(hass, entry, async_add_entities)
@@ -96,11 +95,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     )
 
 
-def dienste_anmelden(platform) -> None:
+def dienste_anmelden(anmelden: Anmelden) -> None:
     """Die Aktionen am Sensor; jede erreicht nur Sensoren, die sie ausführen können."""
-    platform.async_register_entity_service(
-        "meldungen_loeschen", {}, "leeren", required_features=[SensorMerkmal.MELDUNGEN_LEEREN]
-    )
+    anmelden("meldungen_loeschen", {}, "leeren", required_features=[SensorMerkmal.MELDUNGEN_LEEREN])
     # Quittieren, Zurücksetzen und Löschen im Störspeicher des Bediengeräts.
     eintrag = {vol.Required("eintrag"): vol.Coerce(int)}
     stoerspeicher = [SensorMerkmal.STOERSPEICHER]
@@ -109,15 +106,13 @@ def dienste_anmelden(platform) -> None:
         ("stoerung_zuruecksetzen", "async_zuruecksetzen"),
         ("stoerung_loeschen", "async_loeschen"),
     ):
-        platform.async_register_entity_service(
-            name, eintrag, methode, required_features=stoerspeicher
-        )
+        anmelden(name, eintrag, methode, required_features=stoerspeicher)
 
     # Service zum Schreiben eines Zeitprogramms (Heiz-/WW-Programm). Ziel ist
     # eine Zeitprogramm-Sensor-Entity. Entweder mehrere "blocks" (volle
     # Kontrolle, je Block Wochentage + Schaltpunkte) ODER vereinfacht
     # "switch_points" (+ optional "weekdays", Standard: täglich).
-    platform.async_register_entity_service(
+    anmelden(
         "set_time_program",
         {
             vol.Optional("weekdays"): [cv.string],

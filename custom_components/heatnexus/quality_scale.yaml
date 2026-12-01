@@ -9,9 +9,7 @@
 
 rules:
   # ---------------------------------------------------------------- Bronze
-  action-setup:
-    status: todo
-    comment: Entitätsaktionen werden noch beim Einrichten der Plattform angemeldet.
+  action-setup: done
   appropriate-polling: done
   brands: done
   common-modules: done

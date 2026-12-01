@@ -846,7 +846,7 @@ def test_aktionen_erreichen_nur_sensoren_mit_der_methode(sensoren):
     from .test_stoerspeicher import _koordinator
 
     plattform = _Plattform()
-    sensoren.dienste_anmelden(plattform)
+    sensoren.dienste_anmelden(plattform.async_register_entity_service)
     temperatur, _ = _entitaet(sensoren.WindhagerTemperatureSensor, {}, type="temperature")
     alle = [
         temperatur,

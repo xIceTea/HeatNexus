@@ -13,10 +13,11 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.entity_platform import AddEntitiesCallback, EntityPlatform
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from ..dienste import Anmelden
 from ..exceptions import mit_text
 from . import brennstoff
 from .abgasziele import AbgasZiel
@@ -32,9 +33,9 @@ class VorratMerkmal(IntFlag):
 
 
 @callback
-def dienst_anmelden(plattform: EntityPlatform) -> None:
+def dienst_anmelden(anmelden: Anmelden) -> None:
     """`brennstoff_geliefert` an der Zahlenplattform; `rest` ist der Vorrat vor der Lieferung."""
-    plattform.async_register_entity_service(
+    anmelden(
         "brennstoff_geliefert",
         {
             vol.Required("menge"): vol.All(vol.Coerce(float), vol.Range(min=0)),
@@ -46,7 +47,7 @@ def dienst_anmelden(plattform: EntityPlatform) -> None:
         "async_geliefert",
         required_features=[VorratMerkmal.LIEFERUNG],
     )
-    plattform.async_register_entity_service(
+    anmelden(
         "brennstoff_lieferung_aendern",
         {
             vol.Required("lieferung"): vol.All(vol.Coerce(int), vol.Range(min=1)),
@@ -59,7 +60,7 @@ def dienst_anmelden(plattform: EntityPlatform) -> None:
         "async_lieferung_aendern",
         required_features=[VorratMerkmal.LIEFERUNG],
     )
-    plattform.async_register_entity_service(
+    anmelden(
         "brennstoff_lieferung_loeschen",
         {vol.Required("lieferung"): vol.All(vol.Coerce(int), vol.Range(min=1))},
         "async_lieferung_loeschen",
