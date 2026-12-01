@@ -168,6 +168,13 @@ def test_objekt_datenpunkte_je_funktionstyp(device_db):
     assert {"3/61", "3/62", "3/63"} <= objekte
 
 
+def test_das_invertierte_steuersignal_steht_in_eigener_gruppe(device_db):
+    """Der Hersteller führt `63/2` am Infinity-Heizkreis in einem eigenen Bereich."""
+    gruppen = device_db.get_layers(1)["groups"]
+    assert gruppen["Steuersignal invertiert"] == ["63/2"]
+    assert "63/2" not in gruppen["Modulfunktionen"]
+
+
 def test_ruecksetzwert_des_brennstoffzaehlers(device_db):
     assert device_db.get_ruecksetzwerte(FCT_BIOWIN) == {"23/100": "0.00"}
     assert device_db.get_ruecksetzwerte(FCT_PUROWIN) == {}
