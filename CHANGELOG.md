@@ -29,6 +29,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Gleichnamige Werte an Umschaltung und Pumpe Wärmeerzeuger tragen eigene Namen statt der Adresse.
 - Eine Zeile im Zeitprogramm teilt sich, wenn Tage verschieden vom Vortag beginnen.
 - Der Sensor „Vorratsbehälter Status“ meldet in jeder Sprache dieselben Zustände.
+- Eigene Automationen, die den alten Zustandstext vergleichen, müssen auf die neuen Zustände umgestellt werden.
 - AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt.
 - BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
 
