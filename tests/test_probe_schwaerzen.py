@@ -204,3 +204,69 @@ def test_das_archiv_nennt_die_adresse_nicht_im_dateinamen(probe_modul, tmp_path,
         protokoll = abzug.read("probe/sonde.log").decode("utf-8")
     assert sorted(namen) == ["probe/anlage1_menus.json", "probe/sonde.log"]
     assert "192.0.2.10" not in protokoll
+
+
+def test_kennungen_aus_der_objektabfrage_werden_geschwaerzt(probe_modul, tmp_path):
+    """Im Menü leer, in der Objektabfrage gefüllt: MAC und Seriennummer verschwinden trotzdem."""
+    menus = {
+        "functions": [
+            {
+                "prefix": "/1/60/0",
+                "datapoints": {
+                    "/1/60/0/39/112/0": {"value": ""},
+                    "/1/60/0/39/115/0": {"value": ""},
+                },
+            }
+        ]
+    }
+    objekte = tmp_path / "anlage_objekte.json"
+    objekte.write_text(
+        json.dumps(
+            {
+                "/1/60/0/39/112/0": {
+                    "data": {"OID": "/1/60/0/39/112/0", "value": "00-23-43-0A-BC-DE"}
+                },
+                "/1/60/0/39/115/0": {
+                    "data": {"OID": "/1/60/0/39/115/0", "value": "0199999999999999999"}
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    probe_modul.schwaerzen([objekte], STRUKTUR, menus)
+
+    text = objekte.read_text(encoding="utf-8")
+    assert "00-23-43-0A-BC-DE" not in text
+    assert "0199999999999999999" not in text
+    assert "<mac>" in text and "<seriennummer>" in text
+
+
+def test_das_protokoll_nennt_weder_adresse_mit_port_noch_den_ordner(
+    probe_modul, tmp_path, monkeypatch
+):
+    import zipfile
+
+    monkeypatch.setattr(probe_modul, "_im_explorer_zeigen", lambda _datei: None)
+    ziel = tmp_path / "probe"
+    ziel.mkdir()
+    menus = ziel / "192.0.2.10_8080_menus.json"
+    menus.write_text(json.dumps(MENUS), encoding="utf-8")
+    log = ziel / "sonde.log"
+    log.write_text(f"Anlage 192.0.2.10:8080\n      -> {menus}\n", encoding="utf-8")
+    ergebnis = {
+        "host": "192.0.2.10:8080",
+        "ok": True,
+        "datapoints": 3,
+        "seconds": 1.0,
+        "files": [str(menus)],
+        "ersatz": probe_modul._ersatzpaare([], STRUKTUR, {"host": "192.0.2.10:8080", **MENUS}),
+    }
+
+    assert probe_modul._abschluss([ergebnis], ziel, log) == 0
+
+    with zipfile.ZipFile(next(tmp_path.glob("heatnexus-abzug-*.zip"))) as abzug:
+        protokoll = abzug.read("probe/sonde.log").decode("utf-8")
+    assert "192.0.2.10" not in protokoll
+    assert str(tmp_path) not in protokoll
+    assert "anlage1_menus.json" in protokoll
