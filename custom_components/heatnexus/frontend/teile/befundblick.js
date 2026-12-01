@@ -3,10 +3,11 @@
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Wahl gilt je Nutzer und
  * je Anlage und liegt bei den Einstellungen der Oberfläche; ohne eigene Wahl gilt eine Vorgabe.
- * Unter „Ansicht bearbeiten“ wählt „+“ aus allen Kennwerten; Kacheln lassen sich entfernen und ziehen.
+ * Unter „Ansicht bearbeiten“ wählt „+“ aus allen Kennwerten; Kacheln lassen sich entfernen, ziehen und mit
+ * den Pfeiltasten verschieben.
  */
 
-import { IM_BLICK_ANLAGEN, IM_BLICK_MAX, ablegen } from "../ordnung.js";
+import { IM_BLICK_ANLAGEN, IM_BLICK_MAX, ablegen, schritt } from "../ordnung.js";
 
 const ALLE_GRUPPEN = ["heizkreis", "kessel", "waermepumpe", "pflege", "brennstoff"];
 
@@ -166,7 +167,22 @@ export const BefundBlickMixin = (Basis) =>
       weg.addEventListener("click", () => this._imBlickSetzen(anlage.id, kennungen.filter((k) => k !== kennung)));
       eintrag.append(kachel, weg);
       this._imBlickZiehen(eintrag, anlage, kennung, kennungen);
+      this._imBlickPfeile(kachel, anlage, kennung, kennungen);
       return eintrag;
+    }
+
+    /** Ohne Maus: Pfeil links und rechts schieben die Kachel einen Platz; der Fokus bleibt an ihr. */
+    _imBlickPfeile(kachel, anlage, kennung, kennungen) {
+      kachel.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
+      kachel.addEventListener("keydown", (ereignis) => {
+        const richtung = { ArrowLeft: -1, ArrowRight: 1 }[ereignis.key];
+        if (!richtung) return;
+        ereignis.preventDefault();
+        const neu = schritt(kennungen, kennung, richtung);
+        if (neu === kennungen) return;
+        this._tastaturFokus = `.befund-imblick-eintrag [data-kennwert="${kennung}"]`;
+        this._imBlickSetzen(anlage.id, neu);
+      });
     }
 
     /** Ziehen und Ablegen innerhalb der Karte; die Karte darum zieht nur an ihrem Griff. */

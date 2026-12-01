@@ -96,6 +96,19 @@ element._anordnen = true;
   eintraege[0].ausloesen("drop", {});
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["hk|vorlauf", "/1/60/0|laufzeit"]), "Ziehen ordnet die Kacheln", eigene());
 
+  // Tastatur: die Pfeiltasten schieben die Kachel mit dem Fokus um einen Platz.
+  const kachel = (stelle) => element._imBlick(ANLAGE).querySelectorAll(".befund-imblick-eintrag")[stelle].querySelector(".befund-kachel");
+  pruefen(kachel(0).getAttribute("aria-keyshortcuts") === "ArrowLeft ArrowRight", "Tastatur: die Kachel nennt die Pfeiltasten", kachel(0).getAttribute("aria-keyshortcuts"));
+  let abgefangen = false;
+  kachel(0).ausloesen("keydown", { key: "ArrowRight", preventDefault: () => (abgefangen = true) });
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit", "hk|vorlauf"]) && abgefangen, "Tastatur: Pfeil nach rechts schiebt nach hinten", eigene());
+  pruefen(element._tastaturFokus === '.befund-imblick-eintrag [data-kennwert="hk|vorlauf"]', "Tastatur: der Fokus bleibt an der Kachel", element._tastaturFokus);
+  const vorher = gesendet.length;
+  kachel(0).ausloesen("keydown", { key: "ArrowLeft" });
+  pruefen(gesendet.length === vorher && eigene()[0] === "/1/60/0|laufzeit", "Tastatur: am Rand bleibt alles, wie es ist", eigene());
+  kachel(1).ausloesen("keydown", { key: "ArrowLeft" });
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["hk|vorlauf", "/1/60/0|laufzeit"]), "Tastatur: Pfeil nach links schiebt nach vorn", eigene());
+
   element._imBlick(ANLAGE).querySelectorAll(".befund-weg")[0].ausloesen("click");
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit"]), "Entfernen heftet ab", eigene());
   pruefen(!wurzel.querySelector(".befund-fenster"), "Entfernen öffnet kein Fenster", null);

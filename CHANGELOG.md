@@ -17,6 +17,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl.
 - Kennwerte aus Auswertung und Wartung lassen sich in der Übersicht anzeigen.
 - Unter „Ansicht bearbeiten“ lassen sich Kennwerte in „Im Blick“ mit „+“ anheften und entfernen.
+- Kacheln in „Im Blick“ lassen sich mit den Pfeiltasten verschieben.
 - Die Einzelheiten einer Pflege listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
 - Die Einzelheiten zum Brennstoff listen Lieferungen mit Preis und die Kosten je Jahr.
