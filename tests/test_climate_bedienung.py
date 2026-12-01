@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from .conftest import requires_ha
@@ -222,3 +224,76 @@ async def test_ein_gelungener_ruecksprung_setzt_die_versuche_zurueck(thermostat)
     await entitaet._modus_schreiben(6)
     assert entitaet._ruecksprung_fehler == 0
     assert koordinator.client.geschrieben[-1] == ("/1/15/0/3/50/0", "6")
+
+
+@pytest.mark.parametrize("modus", ["2", "3", "4", "5", "7"])
+async def test_einschalten_stellt_die_betriebswahl_vor_dem_ausschalten_wieder_her(
+    thermostat, modus
+):
+    entitaet, koordinator, modul = thermostat
+    koordinator.data["oids"]["/1/15/0/3/50/0"] = modus
+    await entitaet.async_set_hvac_mode("off")
+    assert entitaet.extra_state_attributes[modul.ATTR_MODUS_VOR_AUS] == int(modus)
+    await entitaet.async_set_hvac_mode("heat")
+    assert koordinator.client.geschrieben == [("/1/15/0/3/50/0", "0"), ("/1/15/0/3/50/0", modus)]
+    assert modul.ATTR_MODUS_VOR_AUS not in entitaet.extra_state_attributes
+
+
+async def test_ausschalten_aus_dem_ww_betrieb_merkt_keine_betriebswahl(thermostat):
+    entitaet, koordinator, _ = thermostat
+    await entitaet.async_set_hvac_mode("off")
+    await entitaet.async_set_hvac_mode("heat")
+    assert koordinator.client.geschrieben[-1] == ("/1/15/0/3/50/0", "1")
+
+
+async def test_das_heizprogramm_einer_vorgabe_gilt_nicht_als_betriebswahl_vor_dem_ausschalten(
+    thermostat,
+):
+    """Die Vorgabe hat nur befristet eingeschaltet; davor war der Kreis aus."""
+    entitaet, koordinator, _ = thermostat
+    koordinator.data["oids"]["/1/15/0/3/50/0"] = "3"
+    await entitaet.async_set_hvac_mode("off")
+    entitaet._modus_davor = 0
+    koordinator.data["oids"]["/1/15/0/3/50/0"] = "1"
+    entitaet._optimistic_mode = None
+    await entitaet.async_set_hvac_mode("off")
+    assert entitaet._modus_vor_aus == 3
+
+
+async def test_eine_gewaehlte_voreinstellung_loescht_die_betriebswahl_vor_dem_ausschalten(
+    thermostat,
+):
+    entitaet, _, _ = thermostat
+    entitaet._modus_vor_aus = 3
+    await entitaet.async_set_preset_mode("6")
+    assert entitaet._modus_vor_aus is None
+
+
+async def test_scheitert_das_ausschalten_bleibt_die_alte_betriebswahl_gemerkt(thermostat):
+    entitaet, koordinator, _ = thermostat
+    entitaet._modus_vor_aus = 2
+    koordinator.data["oids"]["/1/15/0/3/50/0"] = "4"
+    _scheitert_bei(koordinator, "/3/50/0")
+    with pytest.raises(RuntimeError):
+        await entitaet.async_set_hvac_mode("off")
+    assert entitaet._modus_vor_aus == 2
+
+
+async def test_die_betriebswahl_vor_dem_ausschalten_uebersteht_einen_neustart(
+    thermostat, monkeypatch
+):
+    entitaet, koordinator, modul = thermostat
+
+    async def nichts(_self) -> None:
+        return None
+
+    async def letzter_zustand():
+        return SimpleNamespace(attributes={modul.ATTR_MODUS_VOR_AUS: 3})
+
+    monkeypatch.setattr(modul.CoordinatorEntity, "async_added_to_hass", nichts)
+    entitaet.async_get_last_state = letzter_zustand
+    await entitaet.async_added_to_hass()
+    koordinator.data["oids"]["/1/15/0/3/50/0"] = "0"
+    await entitaet.async_set_hvac_mode("heat")
+    assert koordinator.client.geschrieben == [("/1/15/0/3/50/0", "3")]
+    assert entitaet._modus_davor is None

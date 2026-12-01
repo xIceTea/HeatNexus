@@ -23,6 +23,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Die Einrichtung meldet eine nicht erreichbare Adresse als fehlgeschlagene Verbindung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Einschalten eines Heizkreises behält eine heizende Betriebswahl.
+- Das Einschalten stellt die Betriebswahl wieder her, die vor dem Ausschalten galt.
 - Werte bleiben sichtbar, wenn eine Einstellung unlesbar ist oder einen unbekannten Wert meldet.
 - Ein unvollständiger Abgleich nach einem Update wird beim nächsten Start wiederholt.
 - Eine bereits eingerichtete Steuerung lässt sich kein zweites Mal einrichten.
