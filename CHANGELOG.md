@@ -21,6 +21,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen.
 - Eine Auswahl nennt einen nicht angebotenen Wert der Steuerung im Panel und als Attribut.
 - AeroWIN: Alarmcode, COP aktuell und die Zustände von PV-Eingang und Silentmode erscheinen.
+- AeroWIN: Ein Sensor zeigt, ob die E-Heizung läuft.
 - AeroWIN: Die Anlagenkonfiguration nennt das Schema der Wärmepumpe als Text.
 - BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters, auch im Reiter Wartung.
 - BioWIN: „Lieferung eintragen“ stellt auch das Warnlevel Lagerraum an der Steuerung ein.

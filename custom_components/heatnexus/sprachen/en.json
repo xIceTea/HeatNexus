@@ -689,6 +689,7 @@
   "zurücksetzen": "reset",
   "Laufzeit E-Heizung Zyklus": "Electric heater cycle runtime",
   "Laufzeit E-Heizung heute": "Electric heater runtime today",
+  "E-Heizung läuft": "Electric heater running",
   "WP": "HP",
   "WP + Lastausgleich": "HP + load balancing",
   "WP + Wärme-Puffer": "HP + heating-buffer",

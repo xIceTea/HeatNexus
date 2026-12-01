@@ -74,7 +74,24 @@ BEDINGUNGEN: dict[str, list[dict]] = {
     a: [{"oid": "60/5", "ausser": ["0"]}]
     for a in ("59/92", "59/93", "59/95", "59/99", "59/111", "52/82", "52/83")
 }
-ENTITAETEN: list[dict] = []
+# Wie am Touch: Die E-Heizung läuft bei `56/6` Betriebsphase E-Heizung = 4.
+ENTITAETEN: list[dict] = [
+    {
+        "oid": "/56/6/0",
+        "name": "E-Heizung läuft",
+        "platform": "binary_sensor",
+        "an_bei": (4,),
+        "key_suffix": "e_heizung_laeuft",
+        "device_class": "running",
+    },
+    # Die Phase selbst ohne Zusatz, damit ihre Kennung aus den Menüs erhalten bleibt.
+    {
+        "oid": "/56/6/0",
+        "name": "Betriebsphase E-Heizung",
+        "platform": "enum_sensor",
+        "enum": "56/6",
+    },
+]
 
 # Auswahltexte nur dieser Baureihe; an BioWIN und LogWIN trägt `59/7` andere Schemata.
 AUSWAHLTEXTE: dict[str, dict[int, str]] = {

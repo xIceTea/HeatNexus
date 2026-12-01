@@ -308,6 +308,18 @@ async def test_die_betriebswahl_der_waermepumpe_bietet_keinen_aktorentest_an():
     assert auswahl == {7: [1, 2, 5], 26: [1, 2, 3, 4, 7]}
 
 
+@pytest.mark.parametrize("umfang", sorted(UMFAENGE))
+async def test_die_aerowin_deluxe_meldet_den_lauf_der_e_heizung(umfang):
+    """Wie am Touch: Die E-Heizung läuft bei `56/6` Betriebsphase E-Heizung = 4."""
+    erg = await _lauf("aerowin-deluxe", umfang)
+    (laeuft,) = [d for d in erg["devices"] if str(d.get("id")).endswith("-56-6-0-e_heizung_laeuft")]
+    assert (laeuft["type"], laeuft["name"], list(laeuft["an_bei"])) == (
+        "binary_sensor",
+        "E-Heizung läuft",
+        [4],
+    )
+
+
 async def test_die_anlagenkonfiguration_traegt_texte_nur_an_der_aerowin_deluxe():
     """`59/7` Anlagenkonfiguration: 10 bis 15 sind Wärmepumpen-Schemata; an BioWIN und LogWIN gilt anderes."""
     from custom_components.heatnexus.helpers import enum_texte
