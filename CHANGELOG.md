@@ -51,6 +51,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Außentemperatur über Heizgrenze“ zeigt auch direkt nach einem Neustart einen Zustand.
 - Fehlt die Gerätemeldung, zeigen die Meldungssensoren den Stand des Störspeichers.
 - Werte ohne eigenen Namen tragen den Bereichsnamen in der eingestellten Sprache.
+- Die Übersicht zeigt die Pumpe am Wärmeerzeuger nicht als Kessel.
 - AeroWIN: Die Werte „seit Start“ zählen ab dem passenden Startzähler.
 - LogWIN, DuoWIN: Puffertemperaturen und Beladegrad am Kessel bleiben, wenn das Puffermodul sie nicht liefert.
 

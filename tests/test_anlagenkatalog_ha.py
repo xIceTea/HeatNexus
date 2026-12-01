@@ -249,10 +249,10 @@ UEBERSICHT_ERWARTET = {
         "kennwerte",
     ],
     "duowin-infowinplus": [*["leitwert", "kennwerte"] * 2, "puffer", "tile", "kennwerte"],
-    # LogWIN mit Kennwerten, die Pumpe am Wärmeerzeuger mit Kessel und Betriebsphase,
-    # Puffer an Kaskade, Umschaltung und Solar.
+    # LogWIN mit Kennwerten, Puffer an Kaskade, Umschaltung und Solar; die Pumpe am
+    # Wärmeerzeuger meldet Kesseltemperatur und Betriebsphase und bleibt ohne Karte.
     "herstellerliste": [
-        *["leitwert", "kennwerte", "leitwert"],
+        *["leitwert", "kennwerte"],
         *["puffer"] * 3,
         *["tile", "kennwerte"] * 2,
         *["kennwerte"] * 2,

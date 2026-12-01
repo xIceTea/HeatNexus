@@ -290,6 +290,14 @@ def _ohne_wert(teil: dict) -> dict:
     return {**teil, "entitaeten": [{**e, "hat_wert": False} for e in teil["entitaeten"]]}
 
 
+def test_eine_pumpe_am_waermeerzeuger_ist_kein_kessel(uebersicht):
+    pumpe = {**_kessel("Pumpe Wärmeerzeuger", "pumpe0123456789", "p"), "fct_type": 24}
+    karten = _abschnitt(uebersicht.uebersicht([_anlage(_kessel(), pumpe)], True, []), "Kesselhaus")
+    assert [k["ueberschrift"] for k in karten if k["type"] == "custom:heatnexus-leitwert"] == [
+        "PuroWIN"
+    ]
+
+
 def test_kessel_ohne_aktuelle_werte_behaelt_seine_karte(uebersicht):
     anlage = _anlage(_ohne_wert(_kessel()))
     karten = _abschnitt(uebersicht.uebersicht([anlage], True, []), "Kesselhaus")
