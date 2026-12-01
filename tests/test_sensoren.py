@@ -535,8 +535,11 @@ def test_ein_wert_im_bereich_bleibt_stehen(sensoren):
 def test_ein_zaehler_ueber_einem_zu_engen_bereich_bleibt_stehen(sensoren):
     """Zähler wie Grenztemperatur in Modulation unterschritten melden 0 bis 1 und zählen weiter."""
     entity, _ = _entitaet(
-        sensoren.WindhagerGenericSensor, {"/1/60/0/43/31/0": "2"},
-        oid="/1/60/0/43/31/0", type="sensor", max=1,
+        sensoren.WindhagerGenericSensor,
+        {"/1/60/0/43/31/0": "2"},
+        oid="/1/60/0/43/31/0",
+        type="sensor",
+        max=1,
     )
     assert entity.native_value == 2
 
