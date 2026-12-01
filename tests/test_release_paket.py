@@ -15,7 +15,9 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 def _workflow() -> dict:
-    return yaml.safe_load((REPO / ".github" / "workflows" / "paket.yml").read_text(encoding="utf-8"))
+    return yaml.safe_load(
+        (REPO / ".github" / "workflows" / "paket.yml").read_text(encoding="utf-8")
+    )
 
 
 def test_marketplace_laedt_das_zip_der_fassung():
