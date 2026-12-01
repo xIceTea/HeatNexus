@@ -42,6 +42,8 @@ export const ZEILEN = `
     border-bottom: 1px solid var(--hn-flaeche);
   }
   .status-zeile:last-child { border-bottom: none; }
+  /* Über einer Abschnittskopfzeile zieht die Kopfzeile die Linie; transparent hält die Höhe. */
+  .status-zeile:has(+ .status-abschnitt) { border-bottom-color: transparent; }
   .status-zeile .titel {
     flex: 1; font-size: 14px; min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
