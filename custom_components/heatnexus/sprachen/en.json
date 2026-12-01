@@ -238,7 +238,6 @@
   "Reiter": "Tab",
   "Restlaufzeit": "Remaining time",
   "Restlaufzeiten": "Remaining times",
-  "Restlaufzeiten bis zur nächsten Arbeit, Brennstoff und Zählerstände. Erreicht eine Restlaufzeit null, fordert die Anlage die Arbeit an.": "Remaining runtimes until the next task, fuel and meter readings. When a remaining runtime reaches zero, the system requests the task.",
   "Ruhige Töne mit Petrolgrün": "Calm tones with petrol green",
   "Rückkehr bei Raum unter Soll minus": "Return when room is below setpoint minus",
   "Spielraum unter Ziel": "Margin below target",
@@ -337,7 +336,6 @@
   "Statistik": "Statistics",
   "Wartung erledigt": "Maintenance done",
   "Was der Kessel gerade tut — von Standby über Vorspülen, Zündphase und Stabilisierung bis Modulation und Ausbrand.": "What the boiler is doing right now - from standby through pre-purge, ignition and stabilisation to modulation and burnout.",
-  "Was gerade verheizt wird und wie voll der Vorratsbehälter ist – nicht der Lagerraum, sondern der Zwischenbehälter am Kessel.": "What is currently being burnt and how full the hopper is - not the storage room, but the intermediate container at the boiler.",
   "Weitere Optionen": "More options",
   "Weiteres": "More",
   "Werkzeuge": "Tools",
@@ -1480,5 +1478,13 @@
   "Quelle": "Source",
   "Verlässlichkeit": "Reliability",
   "Heizstunden": "Heating hours",
-  "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten.": "Observation only: measured values, no recommendation. The analysis changes nothing on the system. Tap a tile to see the details."
+  "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten.": "Observation only: measured values, no recommendation. The analysis changes nothing on the system. Tap a tile to see the details.",
+  "{n} Hinweis": "{n} note",
+  "{n} Hinweise": "{n} notes",
+  "Den Vorratsbehälter als befüllt bestätigen? Die Steuerung zählt den Verbrauch ab jetzt neu.": "Confirm that the hopper has been filled? The controller counts the consumption anew from now on.",
+  "An die Steuerung übertragen.": "Sent to the controller.",
+  "Die Steuerung hat die Eingabe nicht angenommen.": "The controller did not accept the input.",
+  "Pflege, Brennstoff und Zählerstände. Erreicht eine Restlaufzeit null, fordert die Anlage die Arbeit an.": "Care, fuel and meter readings. When a remaining time reaches zero, the system requests the work.",
+  "Wann Reinigung, Wartung und Entleerung fällig sind. Die Spur reicht vom erledigten Tag bis zur Fälligkeit, der Strich ist heute. Ein Tipp auf eine Kachel zeigt die erledigten Tage; dort lässt sich ein Datum nachtragen.": "When cleaning, maintenance and emptying are due. The bar runs from the day the work was done to the due date; the line marks today. Tap a tile to see the days done; a date can be added there.",
+  "Der Vorrat im Lager mit seinen Lieferungen, dazu was gerade verheizt wird und wie voll der Vorratsbehälter am Kessel ist. Der Vorrat stimmt, wenn jede Lieferung eingetragen ist.": "The stock in the store with its deliveries, plus what is currently being burned and how full the hopper at the boiler is. The stock is correct when every delivery has been entered."
 }

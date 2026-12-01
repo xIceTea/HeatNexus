@@ -18,6 +18,7 @@ export const BEFUND = `
     display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
     font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
   }
+  .befund-kopfzahl { margin-left: auto; }
   /* Am Handy steht „Daten seit“ in einer eigenen Zeile unter dem Kopf. */
   @media (max-width: 700px) {
     .befund-karte .kartenkopf h2 { flex: 1; }
@@ -52,6 +53,9 @@ export const BEFUND = `
   .befund-kachelstufe { font-size: 11px; color: var(--hn-gedaempft); }
   .befund-kachel.leer { border-style: dashed; }
   .befund-kachelgrund { font-size: 12px; line-height: 1.35; color: var(--hn-gedaempft); }
+  /* Ein Wert der Steuerung neben dem Vorrat: dieselbe Kachel, die Zahl eine Stufe kleiner. */
+  .befund-kachelwert { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .befund-lagertasten { flex-wrap: wrap; gap: 8px; margin-top: 0; padding-top: 12px; }
   /* Die Spur der Kachel: derselbe Rahmen wie in den Zeitprogrammen, flach und ohne Schrift. */
   .zp-rahmen.befund-klein { display: block; margin-top: auto; padding: 2px; border-radius: 8px; }
   .befund-klein .zp-spur { height: 12px; gap: 1px; }

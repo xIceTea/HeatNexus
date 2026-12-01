@@ -14,19 +14,20 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy nur die erste.
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
 - Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl.
-- Die Pflegekarten der Auswertung listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
+- Die Kacheln der Pflege listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
 - Die Karte Brennstoff listet die Lieferungen samt Preis und zeigt die Kosten je Jahr.
 - Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen.
 - Eine Auswahl nennt einen nicht angebotenen Wert der Steuerung im Panel und als Attribut.
 - AeroWIN: Alarmcode, COP aktuell und die Zustände von PV-Eingang und Silentmode erscheinen.
-- BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters.
-- BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint in der Auswertung.
+- BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters, auch im Reiter Wartung.
+- BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint im Reiter Wartung.
 - PuroWIN: Die Werksebene zeigt die Mindestflammenstabilisierung von Thermocontrol.
 
 ### Geändert
 
 - Die Auswertung zeigt jeden Kennwert als Kachel; ein Tipp öffnet die Einzelheiten.
+- Pflege und Brennstoff stehen im Reiter Wartung; die Tasten am Lager sind immer da.
 - Am Handy zeigt ein Schatten am Rand der Reiterleiste, dass sie rollt.
 - Die Einrichtung fragt nach dem Passwort des gewählten Zugangs.
 - Die Tasten im Lager heißen „Lieferung eintragen“ und „Vorrat zählen“.

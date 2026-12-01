@@ -112,7 +112,9 @@ const HILFE_BEOBACHTUNG =
 const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff" };
 const GRUPPENTITEL = { heizkreis: "Heizkreis", kessel: "Kessel", waermepumpe: "Wärmepumpe", pflege: "Pflege", brennstoff: "Brennstoff" };
 // Gruppen des Reiters Auswertung; Pflege und Brennstoff stehen im Reiter Wartung.
-const AUSWERTUNG = ["heizkreis", "kessel", "waermepumpe", "pflege", "brennstoff"];
+const AUSWERTUNG = ["heizkreis", "kessel", "waermepumpe"];
+// Reiter, die Kacheln aus dem Stand der Auswertung zeigen und nach dem Laden neu entstehen.
+const MIT_KACHELN = ["befund", "wartung"];
 // So viele Stücke zeigt eine Spur einzeln; darüber fasst sie zusammen, und das Fenster zeigt jeden Tag als Bild.
 const SPUR_STUECKE = 12;
 
@@ -120,8 +122,10 @@ export const BefundMixin = (Basis) =>
   class extends Basis {
     _befundLaden() {
       if (this._befundLaeuft) return;
-      this._befundLaeuft = this._hass
-        .callWS({ type: "heatnexus/befund" })
+      const vorher = this._befund;
+      // Auch ein Wurf beim Aufruf landet so im Fehlerzweig statt im Aufbau der Seite.
+      this._befundLaeuft = Promise.resolve()
+        .then(() => this._hass.callWS({ type: "heatnexus/befund" }))
         .then((daten) => {
           this._befund = (daten && daten.anlagen) || {};
           this._befundZeit = Date.now();
@@ -129,11 +133,13 @@ export const BefundMixin = (Basis) =>
         .catch((err) => {
           console.warn("HeatNexus: Befund konnte nicht geladen werden", err);
           this._befund = {};
+          this._befundZeit = Date.now();
         })
         .finally(() => {
           this._befundLaeuft = null;
           this._befundFensterNeu();
-          if (this._reiter === "befund") {
+          // Ein unveränderter Stand baut die Seite nicht neu; sonst spränge sie alle fünf Minuten.
+          if (MIT_KACHELN.includes(this._reiter) && !(vorher && this._inhaltGleich(vorher, this._befund))) {
             this._gebaut = false;
             this._zeichnen();
           } else if (this._reiter === "automatik" && !this._automatikBearbeitet && !this._befundAndererDialog()) {
@@ -188,6 +194,13 @@ export const BefundMixin = (Basis) =>
         });
       });
       return { lage, abschnitte };
+    }
+
+    /** Die Gruppen einer Anlage für einen anderen Reiter; lädt den Stand, wenn er fehlt oder alt ist. */
+    _befundGruppenVon(anlage, arten) {
+      if (this._befund === undefined || Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
+      const stand = this._befundStand(anlage);
+      return stand ? this._befundGruppen(stand.abschnitte, arten).filter((gruppe) => gruppe.stellen.length) : [];
     }
 
     /** Der Stand einer Anlage mit ihrer Kennung an jedem Abschnitt. */

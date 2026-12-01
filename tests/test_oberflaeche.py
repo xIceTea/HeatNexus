@@ -1559,6 +1559,53 @@ def test_die_automatik_zeigt_die_kacheln_ihres_heizkreises(durchlauf):
     assert kompakt["nachKlick"] == "befund"
 
 
+def test_pflege_und_brennstoff_stehen_nicht_mehr_in_der_auswertung(durchlauf):
+    """Die Auswertung zählt nur ihre eigenen Kennwerte."""
+    wartung = durchlauf["wartungKacheln"]
+    assert wartung["auswertung"] == ["Vorlauf unter Soll"]
+    assert wartung["auswertungZahl"] == "1 Kennwert"
+
+
+def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
+    """Die Liste der Restlaufzeiten entfällt, sobald die Auswertung die Pflege des Kessels kennt."""
+    wartung = durchlauf["wartungKacheln"]
+    assert wartung["titel"] == ["Pflege", "Brennstoff", "Zählerstände", "Weiteres"]
+    assert wartung["pflege"] == ["Asche entleeren", "Kaminkehrer"]
+    assert wartung["pflegeZahl"] == "1 Hinweis"
+
+
+def test_der_kaminkehrer_ohne_einsatz_ist_eine_gestrichelte_kachel(durchlauf):
+    assert durchlauf["wartungKacheln"]["pflegeLeer"] == ["Kaminkehrer"]
+
+
+def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
+    """Neben dem Vorrat stehen die Werte der Steuerung; die erste Taste öffnet ihren Dialog."""
+    wartung = durchlauf["wartungKacheln"]
+    assert wartung["brennstoff"] == ["Vorrat im Lager", "Vorratsbehälter", "Gewählter Brennstoff"]
+    assert wartung["wert"] == "21.5 °C"
+    assert wartung["tasten"] == ["Lieferung eintragen", "Vorrat zählen"]
+    assert wartung["dialog"] == "Lieferung eintragen"
+
+
+def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
+    behaelter = durchlauf["wartungKacheln"]["behaelter"]
+    assert behaelter["tasten"] == [
+        "Lieferung eintragen",
+        "Vorrat zählen",
+        "Vorratsbehälter befüllt",
+    ]
+    assert behaelter["frage"].startswith("Den Vorratsbehälter als befüllt bestätigen?")
+    assert behaelter["aufruf"] == [
+        {"dienst": "button.press", "angaben": {"entity_id": "button.vorratsbehaelter_befuellt"}}
+    ]
+
+
+def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
+    ohne = durchlauf["wartungKacheln"]["ohneAuswertung"]
+    assert ohne["titel"] == ["Restlaufzeiten", "Brennstoff", "Zählerstände", "Weiteres"]
+    assert ohne["kacheln"] == 0
+
+
 # ---------------------------------------------------------------------------
 # Störspeicher in der Störungskarte
 # ---------------------------------------------------------------------------

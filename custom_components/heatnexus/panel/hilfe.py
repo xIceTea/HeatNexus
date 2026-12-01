@@ -159,8 +159,14 @@ HILFE_KARTEN = {
         "Arbeit erledigt ist."
     ),
     "Wartung": (
-        "Restlaufzeiten bis zur nächsten Arbeit, Brennstoff und Zählerstände. "
-        "Erreicht eine Restlaufzeit null, fordert die Anlage die Arbeit an."
+        "Pflege, Brennstoff und Zählerstände. Erreicht eine Restlaufzeit "
+        "null, fordert die Anlage die Arbeit an."
+    ),
+    "Pflege": (
+        "Wann Reinigung, Wartung und Entleerung fällig sind. Die Spur reicht "
+        "vom erledigten Tag bis zur Fälligkeit, der Strich ist heute. Ein "
+        "Tipp auf eine Kachel zeigt die erledigten Tage; dort lässt sich ein "
+        "Datum nachtragen."
     ),
     "Restlaufzeiten": (
         "Verbleibende Betriebsstunden bis Ascheentleerung, Hauptreinigung und "
@@ -168,8 +174,9 @@ HILFE_KARTEN = {
         "Steuerung."
     ),
     "Brennstoff": (
-        "Was gerade verheizt wird und wie voll der Vorratsbehälter ist – nicht "
-        "der Lagerraum, sondern der Zwischenbehälter am Kessel."
+        "Der Vorrat im Lager mit seinen Lieferungen, dazu was gerade verheizt "
+        "wird und wie voll der Vorratsbehälter am Kessel ist. Der Vorrat "
+        "stimmt, wenn jede Lieferung eingetragen ist."
     ),
     "Zählerstände": (
         "Werte, die nur nach oben laufen. Home Assistant führt daraus eine "
@@ -205,6 +212,7 @@ KARTE_BEDINGUNG = {
     "Meldungen": "stoerungen",
     "Schnellzugriff": "schnellzugriff",
     "Restlaufzeiten": "wartung",
+    "Pflege": "wartung",
     "Brennstoff": "wartung",
     "Zählerstände": "wartung",
 }

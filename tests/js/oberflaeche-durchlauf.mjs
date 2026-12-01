@@ -2133,6 +2133,90 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 }
 
 // ---------------------------------------------------------------------------
+// Reiter „Wartung“ mit Pflege und Brennstoff
+//
+// Pflege und Brennstoff stehen als Kacheln im Reiter Wartung, nicht in der Auswertung.
+// Die Karte Brennstoff trägt ihre Tasten auch ohne bekannten Vorrat.
+// ---------------------------------------------------------------------------
+{
+  const anlage = daten.anlagen[0];
+  const kessel = anlage.wartung.restlaufzeiten[0].geraet;
+  const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "d", stufe: "belastbar", angaben, grund, vergleich: {} });
+  const lager = { ...befund("brennstoff", "braucht_daten", null, { einheit: "t" }, "vorrat"), eingabe: { art: "vorrat", entity: "number.brennstoffvorrat" } };
+  const stand = {
+    lage: { befunde: 4, seit: "2026-08-01", unauffaellig: 2, hinweise: 1, sammelt: 0, braucht_daten: 1 },
+    abschnitte: [
+      { art: "heizkreis", kennung: "hk", titel: "Heizkreis", befunde: [{ ...befund("vorlauf", "unauffaellig", 3.5), einheit: "%" }] },
+      {
+        art: "pflege",
+        kennung: kessel,
+        titel: "PuroWIN",
+        befunde: [
+          befund("pflege_kaminkehrer", "unauffaellig", null, { ereignis: true, erledigt: [] }),
+          befund("pflege_asche", "hinweis", 3, { zuletzt: "2026-09-18", datum: "2099-01-01", rest_h: 85, erledigt: [] }),
+        ],
+      },
+      { art: "brennstoff", kennung: kessel, titel: "PuroWIN", befunde: [lager] },
+    ],
+  };
+  const wurzel = flaeche.shadowRoot;
+  const text = (knoten) => String((knoten && knoten.textContent) || "");
+  const zeigen = (reiter, befundStand, wartung = anlage.wartung) => {
+    flaeche._daten = { ...daten, anlagen: [{ ...anlage, wartung }, ...daten.anlagen.slice(1)] };
+    flaeche._befund = befundStand;
+    flaeche._befundZeit = Date.now();
+    flaeche._reiter = reiter;
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+  };
+  const karten = () => wurzel.querySelector(".raster").children;
+  const karte = (titel) => karten().find((k) => text(k.querySelector("h2")) === titel);
+  const kachelnamen = (wo) => [...wo.querySelectorAll(".befund-kachelname")].map(text);
+  const tasten = (wo) => [...wo.querySelectorAll(".zp-taste")].map(text);
+  const vorherDaten = flaeche._daten;
+
+  zeigen("befund", { [anlage.id]: stand });
+  bilanz.wartungKacheln = { auswertung: kachelnamen(wurzel), auswertungZahl: text(wurzel.querySelector(".befund-kopfzahl")) };
+
+  zeigen("wartung", { [anlage.id]: stand });
+  const pflege = karte("Pflege");
+  const brennstoff = karte("Brennstoff");
+  Object.assign(bilanz.wartungKacheln, {
+    titel: karten().map((k) => text(k.querySelector("h2"))),
+    pflege: kachelnamen(pflege),
+    pflegeZahl: text(pflege.querySelector(".befund-kopfzahl")),
+    pflegeLeer: kachelnamen(pflege.querySelectorAll(".befund-kachel").find((k) => k.classList.contains("leer"))),
+    brennstoff: kachelnamen(brennstoff),
+    wert: text(brennstoff.querySelector(".befund-kachelwert")),
+    tasten: tasten(brennstoff),
+  });
+  [...brennstoff.querySelectorAll(".zp-taste")][0].ausloesen("click");
+  bilanz.wartungKacheln.dialog = text(wurzel.querySelector(".dialog-titel"));
+  flaeche._dialogeSchliessen();
+
+  // An der BioWIN steht dort auch die Taste des Vorratsbehälters; sie fragt nach und drückt dann.
+  const mitTaste = { ...anlage.wartung, tasten: [{ entity: "button.vorratsbehaelter_befuellt", titel: "Vorratsbehälter befüllt", geraet: kessel }] };
+  zeigen("wartung", { [anlage.id]: stand }, mitTaste);
+  const behaelter = [...karte("Brennstoff").querySelectorAll(".zp-taste")].find((t) => text(t) === "Vorratsbehälter befüllt");
+  const vorher = dienstAufrufe.length;
+  behaelter.ausloesen("click");
+  const frage = text(wurzel.querySelector(".dialog-text"));
+  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Ja, ausführen").ausloesen("click");
+  for (let runde = 0; runde < 5; runde++) await Promise.resolve();
+  bilanz.wartungKacheln.behaelter = { tasten: tasten(karte("Brennstoff")), frage, aufruf: dienstAufrufe.slice(vorher) };
+
+  // Ohne Stand der Auswertung bleiben die Listen der Steuerung.
+  zeigen("wartung", {});
+  bilanz.wartungKacheln.ohneAuswertung = {
+    titel: karten().map((k) => text(k.querySelector("h2"))),
+    kacheln: wurzel.querySelectorAll(".befund-kachel").length,
+  };
+  flaeche._daten = vorherDaten;
+  flaeche._befund = undefined;
+  flaeche._gebaut = false;
+}
+
+// ---------------------------------------------------------------------------
 // Misslungenes Speichern
 //
 // Die Attrappe wirft bei jedem `callWS`. Wer die Farbwahl anfasst, muss das

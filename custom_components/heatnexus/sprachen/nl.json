@@ -238,7 +238,6 @@
   "Reiter": "Tabblad",
   "Restlaufzeit": "Resterende tijd",
   "Restlaufzeiten": "Resterende tijden",
-  "Restlaufzeiten bis zur nächsten Arbeit, Brennstoff und Zählerstände. Erreicht eine Restlaufzeit null, fordert die Anlage die Arbeit an.": "Resterende tijden tot de volgende taak, brandstof en tellerstanden. Bereikt een resterende tijd nul, dan vraagt de installatie om de taak.",
   "Ruhige Töne mit Petrolgrün": "Rustige tinten met petrolgroen",
   "Rückkehr bei Raum unter Soll minus": "Terugkeer bij ruimte onder instelwaarde min",
   "Spielraum unter Ziel": "Marge onder doel",
@@ -337,7 +336,6 @@
   "Statistik": "Statistieken",
   "Wartung erledigt": "Onderhoud gedaan",
   "Was der Kessel gerade tut — von Standby über Vorspülen, Zündphase und Stabilisierung bis Modulation und Ausbrand.": "Wat de ketel nu doet — van stand-by via voorspoelen, ontsteking en stabilisatie tot modulatie en uitbranden.",
-  "Was gerade verheizt wird und wie voll der Vorratsbehälter ist – nicht der Lagerraum, sondern der Zwischenbehälter am Kessel.": "Wat er nu wordt verstookt en hoe vol het reservoir is – niet de brandstofbunker, maar het tussenreservoir bij de ketel.",
   "Weitere Optionen": "Meer opties",
   "Weiteres": "Meer",
   "Werkzeuge": "Gereedschap",
@@ -1485,5 +1483,13 @@
   "Quelle": "Bron",
   "Verlässlichkeit": "Betrouwbaarheid",
   "Heizstunden": "Stookuren",
-  "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten.": "Alleen observatie: gemeten waarden, geen aanbeveling. De analyse verandert niets aan de installatie. Tik op een tegel voor de details."
+  "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten.": "Alleen observatie: gemeten waarden, geen aanbeveling. De analyse verandert niets aan de installatie. Tik op een tegel voor de details.",
+  "{n} Hinweis": "{n} opmerking",
+  "{n} Hinweise": "{n} opmerkingen",
+  "Den Vorratsbehälter als befüllt bestätigen? Die Steuerung zählt den Verbrauch ab jetzt neu.": "Bevestigen dat het reservoir gevuld is? De regeling telt het verbruik vanaf nu opnieuw.",
+  "An die Steuerung übertragen.": "Naar de regeling verzonden.",
+  "Die Steuerung hat die Eingabe nicht angenommen.": "De regeling heeft de invoer niet aangenomen.",
+  "Pflege, Brennstoff und Zählerstände. Erreicht eine Restlaufzeit null, fordert die Anlage die Arbeit an.": "Verzorging, brandstof en tellerstanden. Bereikt een resterende tijd nul, dan vraagt de installatie om het werk.",
+  "Wann Reinigung, Wartung und Entleerung fällig sind. Die Spur reicht vom erledigten Tag bis zur Fälligkeit, der Strich ist heute. Ein Tipp auf eine Kachel zeigt die erledigten Tage; dort lässt sich ein Datum nachtragen.": "Wanneer reiniging, onderhoud en legen nodig zijn. De balk loopt van de dag waarop het werk gedaan is tot de vervaldag; de streep is vandaag. Tik op een tegel voor de gedane dagen; daar kan een datum worden toegevoegd.",
+  "Der Vorrat im Lager mit seinen Lieferungen, dazu was gerade verheizt wird und wie voll der Vorratsbehälter am Kessel ist. Der Vorrat stimmt, wenn jede Lieferung eingetragen ist.": "De voorraad in de opslag met de leveringen, plus wat er nu verstookt wordt en hoe vol het reservoir aan de ketel is. De voorraad klopt als elke levering is ingevoerd."
 }
