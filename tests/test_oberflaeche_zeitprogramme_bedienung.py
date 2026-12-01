@@ -318,3 +318,9 @@ def test_getrennte_karten_sind_eine_spalte_breit_und_uebersetzt(befund):
     getrennt = _abschnitt(befund, "getrennt")
     assert set(getrennt["breiten"]) == {1}
     assert getrennt["englisch"][:2] == ["Heizkreis · Heating", "Heizkreis · Circulation"]
+
+
+def test_die_warnung_ohne_ein_gilt_nur_fuer_die_gewaehlte_steuerung(befund):
+    """Steht die Pumpe auf Temperatursteuerung, ist eine Zeitsteuerung ohne Ein keine Warnung wert."""
+    ohne_ein = _abschnitt(befund, "ohneEin")
+    assert ohne_ein == {"temperatur": 0, "zeit": 1}

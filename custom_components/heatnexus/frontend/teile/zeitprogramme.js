@@ -359,7 +359,8 @@ export const ZeitprogrammeMixin = (Basis) =>
     const { sichtbar, aktiv } = this._gruppenStand(gruppe);
     const gezeigt = this._gezeigt(gruppe, sichtbar, aktiv);
     const inhalt = [];
-    if (sichtbar.some(({ programm }) => this._laeuftNie(programm))) {
+    // Nur das geltende Programm warnt; eine nicht gewählte Zeitsteuerung ohne Ein stört nicht.
+    if (aktiv && this._laeuftNie(aktiv.programm)) {
       const warnung = document.createElement("div");
       warnung.className = "zp-warnung";
       warnung.textContent = this._t(OHNE_EIN);

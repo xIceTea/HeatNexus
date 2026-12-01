@@ -433,4 +433,16 @@ abschnitt("getrennt", () => {
   return { anfang, ohneHeizen, breiten, englisch };
 });
 
+// --- Warnung „alle Schaltzeiten Aus“ nur für das geltende Programm --------------------------
+abschnitt("ohneEin", () => {
+  const AUS = { "sensor.zirkulation_zeit": [{ weekdays: [...WERKTAGE, "Sa", "Su"], switchPoints: punkte(["06:00", 0]) }] };
+  const warnungen = (steuerung) => {
+    const { flaeche } = bauen({ bloecke: AUS });
+    flaeche._hass.states["select.zirkulation"] = { ...flaeche._hass.states["select.zirkulation"], state: steuerung };
+    flaeche._aktualisieren();
+    return gruppe(flaeche.shadowRoot, "zirkulation").querySelectorAll(".zp-warnung").length;
+  };
+  return { temperatur: warnungen("Mit Temperatursteuerung"), zeit: warnungen("Mit Zeitsteuerung") };
+});
+
 console.log(JSON.stringify(befund));
