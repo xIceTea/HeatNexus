@@ -71,6 +71,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Gleichnamige Werte weiterer Funktionen tragen den Menünamen statt der Adresse.
 - Die Tasten zum Anordnen nennen den Reiter in der Sprache des Panels.
 - Das Panel nennt Zustände wie den der Automatik in seiner eigenen Sprache.
+- Zahlen stehen im Format der Panelsprache; ein im Profil gewähltes Zahlenformat geht vor.
 - Die Warnung zur Zirkulation ohne Schaltzeit erscheint nur noch bei gewählter Zeitsteuerung.
 - Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
 - Eine gespeicherte Adresse mit Port im Adressfeld bleibt erreichbar ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).

@@ -82,7 +82,7 @@ export const HybridMixin = (Basis) =>
   }
 
   _hybridZahlText(zahl, stellen) {
-    return zahl.toLocaleString(this._hass?.locale?.language || undefined, {
+    return zahl.toLocaleString(this._zahlSprache(), {
       minimumFractionDigits: stellen,
       maximumFractionDigits: stellen,
     });

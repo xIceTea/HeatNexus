@@ -502,10 +502,9 @@ export const ZeitprogrammeMixin = (Basis) =>
     return taste;
   }
 
-  /** Zahlen im Klartext folgen der Sprache der Anlage; fehlt sie, der von Home Assistant. */
+  /** Zahlen im Klartext folgen dem Zahlenformat des Panels, bei eigener Sprache der Anlage deren. */
   _sprachcode(sprache) {
-    const hass = this._hass || {};
-    return sprache || (hass.locale && hass.locale.language) || hass.language || "de";
+    return this._zahlSprache(sprache);
   }
 
   /**

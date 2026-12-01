@@ -1,0 +1,37 @@
+"""Zahlen im Panel und die Linie über einer Abschnittskopfzeile im Systemstatus."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+import pytest
+
+WURZEL = Path(__file__).resolve().parents[1]
+FRONTEND = WURZEL / "custom_components" / "heatnexus" / "frontend"
+WERTE = FRONTEND / "teile" / "werte.js"
+ZEILEN = FRONTEND / "stil" / "zeilen.js"
+PRUEFUNG = Path(__file__).parent / "js" / "zahlenformat-test.mjs"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node nicht vorhanden")
+def test_messwerte_folgen_dem_zahlenformat_des_panels():
+    lauf = subprocess.run(
+        ["node", str(PRUEFUNG), str(WERTE)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr
+    assert lauf.stdout.strip() == "ok"
+
+
+def test_ueber_einer_abschnittskopfzeile_steht_nur_eine_linie():
+    stil = ZEILEN.read_text(encoding="utf-8")
+    assert re.search(r"\.status-abschnitt\s*\{[^}]*border-top:", stil)
+    regel = re.search(r"\.status-zeile:has\(\+ \.status-abschnitt\)\s*\{([^}]*)\}", stil)
+    assert regel, "die Zeile vor der Kopfzeile zieht ihre eigene Linie"
+    assert "border-bottom-color: transparent" in regel.group(1)

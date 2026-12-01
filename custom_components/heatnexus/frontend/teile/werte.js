@@ -7,6 +7,14 @@
 
 import { OHNE_WERT } from "../ordnung.js";
 
+// Zahlenformate aus dem HA-Profil, wie Home Assistant sie auf eine Sprache abbildet; `system` nimmt den Browser.
+const ZAHLENFORMAT = { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", none: "en-US", system: undefined };
+const ZAHLEN_DOMAENEN = ["sensor", "number", "input_number", "counter"];
+const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "millisecond" };
+// Sprachen mit Leerzeichen vor „%“, wie `blankBeforePercent` in Home Assistant.
+const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
+const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
+
 export const WerteMixin = (Basis) =>
   class extends Basis {
     _zustand(entity) {
@@ -24,6 +32,8 @@ export const WerteMixin = (Basis) =>
       if (!this._hatWert(entity)) return "–";
       const eigen = this._eigenerZustand(entity, zustand.state);
       if (eigen) return eigen;
+      const zahl = this._zahlZustand(entity, zustand);
+      if (zahl) return zahl;
       if (this._hass.formatEntityState) return this._hass.formatEntityState(zustand);
       const einheit = zustand.attributes.unit_of_measurement;
       return einheit ? `${zustand.state} ${einheit}` : zustand.state;
@@ -38,6 +48,46 @@ export const WerteMixin = (Basis) =>
       if (!eintrag || eintrag.platform !== "heatnexus" || !eintrag.translation_key) return null;
       const texte = this._zustaende && this._zustaende[eintrag.translation_key];
       return (texte && texte[wert]) || null;
+    }
+
+    /**
+     * Ein Messwert im Zahlenformat des Panels, solange das HA-Profil „Sprache“ wählt und
+     * Panel und Nutzer verschiedene Sprachen sprechen; sonst formatiert Home Assistant.
+     */
+    _zahlZustand(entity, zustand) {
+      const locale = this._hass.locale || {};
+      if (locale.number_format && locale.number_format !== "language") return null;
+      const sprache = this._panelSprache();
+      if (grundsprache(sprache) === grundsprache(locale.language || this._hass.language || sprache)) return null;
+      const { state, attributes = {} } = zustand;
+      const einheit = attributes.unit_of_measurement;
+      const numerisch = einheit || attributes.state_class;
+      if (!ZAHLEN_DOMAENEN.includes(entity.split(".")[0]) || !numerisch || !/^-?\d+(\.\d+)?$/.test(state)) return null;
+      if (attributes.device_class === "monetary") return null;
+      const zahl = Number(state);
+      if (attributes.device_class === "duration" && DAUER_EINHEITEN[einheit] && Number.isInteger(zahl)) {
+        return zahl.toLocaleString(sprache, { style: "unit", unit: DAUER_EINHEITEN[einheit], unitDisplay: "narrow" });
+      }
+      const eintrag = (this._hass.entities && this._hass.entities[entity]) || {};
+      const stellen = eintrag.display_precision ?? (state.split(".")[1] || "").length;
+      const text = zahl.toLocaleString(sprache, { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+      if (!einheit) return text;
+      const leer = einheit === "°" || (einheit === "%" && !LEER_VOR_PROZENT.includes(grundsprache(sprache))) ? "" : " ";
+      return `${text}${leer}${einheit}`;
+    }
+
+    /** Die Sprache des Panels: die der Anlage, sonst die gemeinsame, sonst die des Nutzers. */
+    _panelSprache() {
+      const hass = this._hass || {};
+      const gemeinsam = this._daten && this._daten.sprache;
+      return this._sprache || gemeinsam || (hass.locale && hass.locale.language) || hass.language || "de";
+    }
+
+    /** Die Sprache für Zahlen: ein im HA-Profil gewähltes Zahlenformat, bei „Sprache“ die des Panels. */
+    _zahlSprache(sprache) {
+      const format = this._hass && this._hass.locale && this._hass.locale.number_format;
+      if (format && format !== "language" && format in ZAHLENFORMAT) return ZAHLENFORMAT[format];
+      return sprache || this._panelSprache();
     }
 
     /** Derselbe Text ohne seine Einheit, für eine Zeile, die sie nicht führt. */
@@ -69,12 +119,9 @@ export const WerteMixin = (Basis) =>
       return this._dezimalpunkt() ? String(text).replace(/(\d),(?=\d)/g, "$1.") : text;
     }
 
-    /** Wie `texte.DEZIMALPUNKT` auf dem Server: Englisch schreibt einen Punkt, die übrigen ein Komma. */
+    /** Ob das Zahlenformat einen Dezimalpunkt schreibt; der Server liefert Texte wie `texte.DEZIMALPUNKT`. */
     _dezimalpunkt() {
-      const hass = this._hass || {};
-      const gemeinsam = this._daten && this._daten.sprache;
-      const sprache = this._sprache || gemeinsam || (hass.locale && hass.locale.language) || hass.language || "de";
-      return String(sprache).toLowerCase().startsWith("en");
+      return (1.5).toLocaleString(this._zahlSprache()).charAt(1) === ".";
     }
 
     _name(entity) {
