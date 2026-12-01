@@ -339,8 +339,8 @@ export const BefundKachelMixin = (Basis) =>
     /** Eine Folge je Tag, zu Abschnitten gefasst: Stunden als Summe, Messwerte als Mittel. */
     _spurFolge(b) {
       const form = {
-        vorlauf: { summe: true, mitte: "Stunden unter Soll", text: "{datum}: {wert} h unter Soll" },
-        laufzeit: { summe: true, mitte: "Betriebsstunden", text: "{datum}: {wert} Betriebsstunden" },
+        vorlauf: { summe: true, mitte: "Stunden unter Soll", text: "{datum}: {h} h unter Soll" },
+        laufzeit: { summe: true, mitte: "Betriebsstunden", text: "{datum}: {h} Betriebsstunden" },
         abgas: { mitte: "K über Kessel", text: "{datum}: {wert} K" },
         arbeitszahl: { mal: 100, mitte: "Gütegrad in %", text: null },
       }[b.art];
@@ -361,7 +361,7 @@ export const BefundKachelMixin = (Basis) =>
           gewicht: 1,
           ton: menge(anteil),
           text: teile.length <= 9 ? this._befundZahl(Math.round(teil.wert)) : "",
-          tipp: form.text ? this._tMit(form.text, { datum: tag, wert: this._befundZahl(teil.wert) }) : `${tag}: ${this._befundZahl(teil.wert)} %`,
+          tipp: form.text ? this._tMit(form.text, { datum: tag, h: this._befundZahl(teil.wert), wert: this._befundZahl(teil.wert) }) : `${tag}: ${this._befundZahl(teil.wert)} %`,
         };
       });
       return { stuecke, achse: this._achseVonBis(reihe, form.mitte) };

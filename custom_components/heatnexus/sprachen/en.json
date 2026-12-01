@@ -1437,8 +1437,6 @@
   "mit Automatik": "with automation",
   "ohne": "without",
   "Stunden unter Soll": "Hours below setpoint",
-  "{datum}: {wert} h unter Soll": "{datum}: {wert} h below setpoint",
-  "{datum}: {wert} Betriebsstunden": "{datum}: {wert} operating hours",
   "K über Kessel": "K above boiler",
   "Gütegrad in %": "Efficiency grade in %",
   "{datum}: kein Wert": "{datum}: no value",

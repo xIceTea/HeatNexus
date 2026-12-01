@@ -1442,8 +1442,6 @@
   "mit Automatik": "met automatisering",
   "ohne": "zonder",
   "Stunden unter Soll": "Uren onder setpoint",
-  "{datum}: {wert} h unter Soll": "{datum}: {wert} u onder setpoint",
-  "{datum}: {wert} Betriebsstunden": "{datum}: {wert} bedrijfsuren",
   "K über Kessel": "K boven ketel",
   "Gütegrad in %": "Kwaliteitsgraad in %",
   "{datum}: kein Wert": "{datum}: geen waarde",
