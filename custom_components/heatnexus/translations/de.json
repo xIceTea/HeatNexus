@@ -637,6 +637,14 @@
       },
       "antwortzeit": {
         "name": "Antwortzeit"
+      },
+      "vorratsbehaelter": {
+        "state": {
+          "fehler": "Fehler Vorratsbehälter",
+          "leer": "Vorratsbehälter leer",
+          "teilgefuellt": "Vorratsbehälter teilgefüllt",
+          "voll": "Vorratsbehälter voll"
+        }
       }
     },
     "binary_sensor": {

@@ -23,6 +23,7 @@ from ..automatik.system import anmelden as system_anmelden
 from ..befund.brennstoff_entitaeten import anmelden_sensor as brennstoff_anmelden
 from ..befund.entitaeten import anmelden as befund_anmelden
 from ..befund.pflege_entitaeten import anmelden_sensor as pflege_anmelden
+from ..const import ZUSTANDSSCHLUESSEL
 from ..dienste import Anmelden, an_der_plattform_anmelden
 from ..entity import WindhagerEntity, async_setup_entities
 from .ableitungen import (
@@ -189,6 +190,8 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
         # die Anzeige meldet auch nicht wählbare Werte. Ein Wert ohne Text kommt
         # erst als aktueller Zustand in `options`.
         self._labels = dict(sorted(self.enum_map.items()))
+        if schluessel := ZUSTANDSSCHLUESSEL.get(self._descriptor.get("enum") or ""):
+            self._attr_translation_key = schluessel[0]
 
     def _ersatzname(self, raw: int) -> str:
         return self._ersatztext("Unbekannt ({wert})", raw)

@@ -6,8 +6,8 @@ blueprint:
 
     Ausgewertet wird der Sensor **Vorratsbehälter Status**. Er ist keine
     Füllstandszahl, sondern eine Zustandsmeldung der Anlage – am PuroWIN:
-    *Vorratsbehälter voll*, *teilgefüllt*, *leer* und *Fehler
-    Vorratsbehälter*. Welche davon eine Meldung wert sind, steht unten.
+    *voll*, *teilgefüllt*, *leer* und *Fehler*. Welche davon eine Meldung
+    wert sind, steht unten.
   domain: automation
   author: HeatNexus
   source_url: https://github.com/xIceTea/HeatNexus/blob/main/custom_components/heatnexus/blueprints/automation/heatnexus/vorrat_niedrig.yaml
@@ -22,16 +22,23 @@ blueprint:
     zustaende:
       name: Zustände, die gemeldet werden
       description: >
-        Genau so schreiben, wie der Sensor sie anzeigt. Die Vorgabe nennt den
-        leeren Behälter des PuroWIN in jeder Sprache von HeatNexus; „Fehler
-        Vorratsbehälter" lässt sich ergänzen.
+        Die Zustände gelten in jeder Sprache. Texte aus früheren Fassungen
+        wie „Vorratsbehälter leer" werden weiter erkannt.
       default:
-        - Vorratsbehälter leer
-        - Fuel hopper empty
-        - Reservoir leeg
+        - leer
       selector:
-        text:
+        select:
           multiple: true
+          custom_value: true
+          options:
+            - label: Vorratsbehälter leer
+              value: leer
+            - label: Fehler Vorratsbehälter
+              value: fehler
+            - label: Vorratsbehälter teilgefüllt
+              value: teilgefuellt
+            - label: Vorratsbehälter voll
+              value: voll
     dauer:
       name: Mindestdauer
       description: So lange muss der Zustand anliegen, bevor gemeldet wird.
@@ -42,7 +49,8 @@ blueprint:
     aktion:
       name: Was soll passieren
       description: >
-        Der Zustand steht als `vorrat_zustand` bereit, der Name des
+        Der Zustand steht als `vorrat_zustand` in der Sprache des Nutzers
+        bereit, als Schlüssel in `vorrat_schluessel`, der Name des
         Anlagenteils als `anlagenteil`.
       selector:
         action: {}
@@ -75,12 +83,27 @@ variables:
   sensor: !input vorrat
   gemeldete_zustaende: !input zustaende
   soll_erinnern: !input erinnern
-  vorrat_zustand: "{{ states(sensor) }}"
+  vorrat_schluessel: "{{ states(sensor) }}"
+  vorrat_zustand: "{{ state_translated(sensor) }}"
   anlagenteil: "{{ device_attr(sensor, 'name_by_user') or device_attr(sensor, 'name') or '' }}"
+  # Bis 1.16 meldete der Sensor Text in der Sprache der Anlage; gewählte Texte gelten weiter.
+  fruehere_texte:
+    fehler: [Fehler Vorratsbehälter, Failure on the hopper, Fout reservoir]
+    leer: [Vorratsbehälter leer, Fuel hopper empty, Reservoir leeg]
+    teilgefuellt: [Vorratsbehälter teilgefüllt, Fuel hopper partly filled, Reservoir deels gevuld]
+    voll: [Vorratsbehälter voll, Fuel hopper full, Reservoir vol]
+  gemeldet: >-
+    {% set ns = namespace(liste=gemeldete_zustaende | map('trim') | list) %}
+    {% for schluessel, texte in fruehere_texte.items() %}
+    {% if texte | select('in', ns.liste) | list | count > 0 %}
+    {% set ns.liste = ns.liste + [schluessel] %}
+    {% endif %}
+    {% endfor %}
+    {{ ns.liste }}
 
 conditions:
   - condition: template
-    value_template: "{{ vorrat_zustand in gemeldete_zustaende }}"
+    value_template: "{{ vorrat_schluessel in gemeldet }}"
 
 actions:
   - sequence: !input aktion
@@ -90,7 +113,7 @@ actions:
     then:
       - repeat:
           sequence:
-            - wait_template: "{{ states(sensor) not in gemeldete_zustaende }}"
+            - wait_template: "{{ states(sensor) not in gemeldet }}"
               timeout: !input abstand
               continue_on_timeout: true
             # wait.completed ist falsch, wenn die Wartezeit abgelaufen ist –

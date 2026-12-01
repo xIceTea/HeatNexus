@@ -113,6 +113,21 @@ def test_enum_sensor_ohne_wert_bleibt_leer(sensoren):
     assert entity.native_value is None
 
 
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_der_vorratsbehaelter_meldet_feste_schluessel(sensoren, sprache):
+    """Automationen hängen am Zustand; er ist in jeder Sprache derselbe Schlüssel."""
+    entity, _ = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": "1"},
+        type="enum_sensor",
+        enum="39/76",
+        sprache=sprache,
+    )
+    assert entity.native_value == "leer"
+    assert entity.translation_key == "vorratsbehaelter"
+    assert entity.options == ["fehler", "leer", "teilgefuellt", "voll"]
+
+
 # ---------------------------------------------------------------------------
 # Störungsmeldung – daran hängt die Automationsvorlage
 # ---------------------------------------------------------------------------
