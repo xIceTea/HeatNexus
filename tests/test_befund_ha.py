@@ -838,6 +838,182 @@ async def test_gezaehlter_bestand_korrigiert_die_rechnung(hass, anlage):
     assert lager["korrekturen"] == [2.0]
 
 
+WARNLEVEL = f"{KESSEL}/43/77/0"
+BEFUELLGRAD = f"{KESSEL}/43/78/0"
+
+
+class _Lagerclient:
+    """Schreibt und liest das Warnlevel; `gelesen` ersetzt den Wert, den die Anlage meldet."""
+
+    def __init__(self, gelesen: str | None = None, fehler: Exception | None = None) -> None:
+        self.geschrieben: list[tuple[str, str]] = []
+        self.gelesen = gelesen
+        self.fehler = fehler
+
+    def steuerung_kennung(self) -> str:
+        return "steuerung-SN1"
+
+    async def update(self, oid: str, wert: str) -> None:
+        if self.fehler:
+            raise self.fehler
+        self.geschrieben.append((oid, wert))
+
+    async def nachlesen(self, oid: str) -> str | None:
+        if self.gelesen is not None:
+            return self.gelesen
+        return self.geschrieben[-1][1] if self.geschrieben else None
+
+
+def biowin_lager(sammler, client: _Lagerclient, warnlevel: str | None = "1.7") -> None:
+    """Die Fixture-Anlage wird zur BioWIN; mit `warnlevel` führt sie das Warnlevel Lagerraum."""
+    koordinator = sammler.coordinator
+    koordinator.client = client
+    koordinator.nachgefasst = []
+    koordinator.nachfassen = lambda oids, **_: koordinator.nachgefasst.extend(oids)
+    koordinator.async_update_listeners = lambda: None
+    daten = koordinator.data
+    daten["devices"].append(
+        {
+            "type": "sensor",
+            "id": "SN1-1-1-0-11-0",
+            "device_id": "SN1-1-0",
+            "oid": f"{KESSEL}/0/11/0",
+            "fct_type": 9,
+            "device_name": "BioWIN",
+        }
+    )
+    daten["oids"][f"{KESSEL}/0/11/0"] = "120"
+    if warnlevel is None:
+        return
+    daten["devices"].append(
+        {
+            "type": "number",
+            "id": "SN1-1-1-43-77-0",
+            "device_id": "SN1-1-0",
+            "oid": WARNLEVEL,
+            "fct_type": 9,
+        }
+    )
+    daten["oids"] |= {WARNLEVEL: warnlevel, BEFUELLGRAD: "12"}
+
+
+async def _biowin_vorrat(hass, anlage, client: _Lagerclient, warnlevel: str | None = "1.7"):
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    biowin_lager(sammler, client, warnlevel)
+    zahlen = []
+    be.anmelden_number(hass, eintrag, zahlen.extend)
+    vorrat = next(z for z in zahlen if z.unique_id.endswith("vorrat"))
+    vorrat.hass = hass
+    return sammler, vorrat
+
+
+async def test_lieferung_setzt_das_warnlevel_lagerraum(hass, anlage):
+    """Rest und Lieferung gehen als Warnlevel an die Steuerung; der Befüllgrad wird nachgelesen."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    await vorrat.async_geliefert(menge=5.5, rest=1.2)
+
+    assert client.geschrieben == [(WARNLEVEL, "6.7")]
+    assert sammler.coordinator.data["oids"][WARNLEVEL] == "6.7"
+    assert BEFUELLGRAD in sammler.coordinator.nachgefasst
+
+
+async def test_ohne_rest_gilt_der_gerechnete_vorrat(hass, anlage):
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    sammler.archiv.lager_setzen(KESSEL, {"bestand": 2.04, "seit": "2026-11-30"})
+
+    await vorrat.async_geliefert(menge=3.0)
+
+    assert client.geschrieben == [(WARNLEVEL, "5.0")]
+
+
+async def test_ueber_30_t_wird_das_warnlevel_begrenzt(hass, anlage):
+    client = _Lagerclient()
+    _, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    await vorrat.async_geliefert(menge=28.0, rest=4.0)
+
+    assert client.geschrieben == [(WARNLEVEL, "30.0")]
+    assert vorrat.native_value == 32.0
+
+
+async def test_ohne_warnlevel_an_der_anlage_wird_nichts_geschrieben(hass, anlage):
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client, warnlevel=None)
+
+    await vorrat.async_geliefert(menge=5.0, rest=1.0)
+
+    assert client.geschrieben == []
+    assert sammler.archiv.lager(KESSEL)["bestand"] == 6.0
+
+
+async def test_gezaehlter_vorrat_schreibt_kein_warnlevel(hass, anlage):
+    """Nur eine Befüllung setzt den Befüllgrad zurück; ein gezählter Stand ist keine."""
+    client = _Lagerclient()
+    _, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    await vorrat.async_set_native_value(3.0)
+
+    assert client.geschrieben == []
+
+
+@pytest.mark.parametrize(
+    "client",
+    [
+        _Lagerclient(gelesen="1.7"),
+        _Lagerclient(gelesen=None, fehler=RuntimeError("abgelehnt")),
+    ],
+    ids=["anlage_meldet_alten_wert", "schreiben_scheitert"],
+)
+async def test_schreibfehler_wird_gemeldet_und_der_vorrat_bleibt(hass, anlage, monkeypatch, client):
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.heatnexus.befund import lagerraum
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    monkeypatch.setattr(lagerraum, "NACHLESE_PAUSE_S", 0)
+    if client.fehler:
+        client.fehler = WindhagerWriteError("abgelehnt")
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    with pytest.raises(HomeAssistantError) as fehler:
+        await vorrat.async_geliefert(menge=5.0, rest=1.0)
+
+    assert fehler.value.translation_key == "warnlevel_nicht_geschrieben"
+    assert fehler.value.translation_placeholders == {"wert": "6.0"}
+    assert sammler.archiv.lager(KESSEL)["bestand"] == 6.0
+
+
+def test_vorgabe_nennt_den_lagerraum_nur_mit_warnlevel(hass):
+    from custom_components.heatnexus.befund.abgasziele import AbgasZiel
+    from custom_components.heatnexus.befund.brennstofflauf import vorgabe
+
+    koordinator = Coordinator()
+    biowin_lager(SimpleNamespace(coordinator=koordinator), _Lagerclient())
+    ziel = AbgasZiel(KESSEL, "SN1-1-0", 9, False, "hauptreinigung")
+    assert vorgabe(koordinator, ziel)["lagerraum"] == {"hoechst": 30.0}
+
+    ohne = Coordinator()
+    biowin_lager(SimpleNamespace(coordinator=ohne), _Lagerclient(), warnlevel=None)
+    assert "lagerraum" not in vorgabe(ohne, ziel)
+
+
+def test_befund_traegt_den_lagerraum_in_die_angaben():
+    from datetime import date
+
+    from custom_components.heatnexus.befund import brennstoff
+
+    lager = {"art": "pellets", "lagerraum": {"hoechst": 30.0}}
+    assert brennstoff.befund(lager, {}, date(2026, 12, 1)).angaben["lagerraum"] == {"hoechst": 30.0}
+    lager |= {"bestand": 3.0, "seit": "2026-12-01"}
+    assert brennstoff.befund(lager, {}, date(2026, 12, 1)).angaben["lagerraum"] == {"hoechst": 30.0}
+
+
 async def test_karten_tragen_ihre_eingabe(hass, anlage):
     """Pflege, Abgas und Wärmepumpe zeigen auf ihr Datum, der Brennstoff auf den Vorrat."""
     from homeassistant.helpers import entity_registry as er

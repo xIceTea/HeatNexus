@@ -1007,6 +1007,9 @@
     "rest_nur_heute": {
       "message": "Een rest daarvoor geldt alleen voor een levering van vandaag."
     },
+    "warnlevel_nicht_geschrieben": {
+      "message": "De levering is opgeslagen, maar de melding bunkerruimte leeg ({wert} t) kon niet naar de regelaar worden geschreven."
+    },
     "erledigung_unbekannt": {
       "message": "Op {tag} is geen uitvoering geregistreerd."
     }
@@ -1108,7 +1111,7 @@
     },
     "brennstoff_geliefert": {
       "name": "Brandstof bijgevuld",
-      "description": "Voegt een levering of een eigen vulling toe aan de brandstofvoorraad van de ketel. Met de rest daarvoor volgt het werkelijke verbruik.",
+      "description": "Voegt een levering of een eigen vulling toe aan de brandstofvoorraad van de ketel. Met de rest daarvoor volgt het werkelijke verbruik. Bij een BioWIN met melding bunkerruimte leeg gaat de nieuwe voorraad ook naar de regelaar, hoogstens 30 t.",
       "fields": {
         "menge": {
           "name": "Hoeveelheid",

@@ -304,12 +304,17 @@ def _mittel(verbrauch: dict[str, float], heute: date) -> float | None:
     return sum(werte) / len(werte) if werte else None
 
 
+def _lagerraum(lager: dict[str, Any]) -> dict[str, Any]:
+    """Der Lagerraum der Steuerung, wo sie ein Warnlevel führt; der Dialog nennt dann die Grenze."""
+    return {"lagerraum": lager["lagerraum"]} if lager.get("lagerraum") else {}
+
+
 def befund(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> form.Befund:
     """Tage, bis der Vorrat aufgebraucht ist; das Datum in den Angaben."""
     vorrat = bestand(lager, verbrauch)
     if vorrat is None:
         # Die Einheit braucht schon die erste Befüllung, etwa für die Eingabe in Säcken.
-        einheit = {"einheit": EINHEIT.get(lager.get("art", "pellets"))}
+        einheit = {"einheit": EINHEIT.get(lager.get("art", "pellets"))} | _lagerraum(lager)
         return dataclasses.replace(form.fehlt("brennstoff", "vorrat"), angaben=einheit)
     mittel, jahr = _mittel(verbrauch, heute), _jahr(verbrauch, heute)
     lieferungen = lieferliste(lager)
@@ -321,7 +326,7 @@ def befund(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> f
         "vorjahr": bool(jahr),
         "lieferungen": lieferungen,
         "kosten": kosten_je_jahr(lieferungen),
-    }
+    } | _lagerraum(lager)
     gezaehlt = lager.get("weise") == "zaehler" or bool(lager.get("korrekturen"))
     stufe = form.BELASTBAR if gezaehlt else form.VORLAEUFIG
     if mittel is None and not jahr:

@@ -1007,6 +1007,9 @@
     "rest_nur_heute": {
       "message": "Ein Rest davor gilt nur für eine Lieferung von heute."
     },
+    "warnlevel_nicht_geschrieben": {
+      "message": "Die Lieferung ist gespeichert, aber das Warnlevel Lagerraum ({wert} t) ließ sich nicht an die Steuerung schreiben."
+    },
     "erledigung_unbekannt": {
       "message": "Am {tag} ist keine Erledigung eingetragen."
     }
@@ -1108,7 +1111,7 @@
     },
     "brennstoff_geliefert": {
       "name": "Brennstoff nachgefüllt",
-      "description": "Trägt eine Lieferung oder eigene Befüllung in den Vorrat des Kessels ein. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch.",
+      "description": "Trägt eine Lieferung oder eigene Befüllung in den Vorrat des Kessels ein. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. An einer BioWIN mit Warnlevel Lagerraum geht der neue Vorrat auch an die Steuerung, höchstens 30 t.",
       "fields": {
         "menge": {
           "name": "Menge",

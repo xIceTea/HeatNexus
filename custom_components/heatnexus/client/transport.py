@@ -359,6 +359,11 @@ class TransportMixin:
         self.vormerken(oid, value)
         _LOGGER.debug("Auf %s geschrieben: %s", oid, value)
 
+    async def nachlesen(self, oid: str) -> str | None:
+        """Den Wert so lesen, wie die Anlage ihn führt; eine Vormerkung bleibt außen vor."""
+        _, wert = await self._fetch_oid(oid)
+        return None if wert is FEHLGESCHLAGEN else wert
+
     def _object_url(self, full_oid: str) -> URL:
         """Build the object-endpoint URL.
 

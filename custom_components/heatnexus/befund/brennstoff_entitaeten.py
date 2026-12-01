@@ -19,7 +19,7 @@ import voluptuous as vol
 
 from ..dienste import Anmelden
 from ..exceptions import mit_text
-from . import brennstoff
+from . import brennstoff, lagerraum
 from .abgasziele import AbgasZiel
 from .brennstofflauf import einstellung, liefern, vorgabe, ziele_von
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
@@ -196,6 +196,10 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         )
         s.speichern()
         s.aktualisieren()
+        # Erst ist der Vorrat gespeichert; ein Fehler an der Steuerung nimmt ihn nicht zurück.
+        if menge > 0 and self._vorgabe().get("lagerraum"):
+            bestand = s.archiv.lager(self._ziel.prefix).get("bestand") or 0.0
+            await lagerraum.warnlevel_setzen(s.coordinator, self._ziel.prefix, bestand)
 
     async def async_lieferung_aendern(self, lieferung: int, **felder: Any) -> None:
         # Nur genannte Felder ändern sich; ein genannter leerer Preis entfernt ihn.

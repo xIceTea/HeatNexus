@@ -444,6 +444,20 @@ def test_der_client_fuehrt_den_port_aus_dem_host(client_module):
     assert (c.host, c.port) == ("192.0.2.29:8080", 8080)
 
 
+async def test_nachlesen_meldet_den_wert_der_anlage_trotz_vormerkung(client):
+    """Ein Schreiben merkt seinen Wert vor; das Nachlesen zeigt, was die Anlage wirklich führt."""
+    c = client(_Antwort(200, b"{}"), _Antwort(200, b'{"value": "1.7"}'))
+
+    await c.update("/1/60/0/43/77/0", "6.7")
+
+    assert await c.nachlesen("/1/60/0/43/77/0") == "1.7"
+
+
+async def test_nachlesen_ohne_antwort_ist_none(client):
+    c = client(_Antwort(500, b""))
+    assert await c.nachlesen("/1/60/0/43/77/0") is None
+
+
 async def test_lesen_und_schreiben_gehen_an_den_angegebenen_port(client_module):
     c = client_module.WindhagerHttpClient("192.0.2.10", "geheim", port=8080)
     c._session = _Sitzung(_Antwort(200, b'{"value": "63.5"}'))

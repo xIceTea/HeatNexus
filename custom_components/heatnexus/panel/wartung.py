@@ -18,6 +18,8 @@ from .muster import (
 
 # `43/45` Vorratsbehälter befüllt: die Taste der BioWIN mit Tages- oder Wochenbehälter.
 BEHAELTER_BEFUELLT = "43/45"
+# `43/78` Befüllgrad Lagerraum: Die Steuerung setzt ihn nach einer Lieferung auf 100 %.
+BEFUELLGRAD_LAGERRAUM = "43/78"
 
 
 def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
@@ -39,16 +41,18 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
             if e["kategorie"] is None and bedingung(e)
         ]
 
+    def brennstoff(e: dict[str, Any]) -> bool:
+        if e.get("adresse") == BEFUELLGRAD_LAGERRAUM:
+            return True
+        return trifft(e, WARTUNG_BRENNSTOFF, *WARTUNG_BRENNSTOFF_SCHLUESSEL) and not trifft(
+            e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL
+        )
+
     return {
         "restlaufzeiten": zeilen(
             lambda e: trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
         ),
-        "brennstoff": zeilen(
-            lambda e: (
-                trifft(e, WARTUNG_BRENNSTOFF, *WARTUNG_BRENNSTOFF_SCHLUESSEL)
-                and not trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
-            )
-        ),
+        "brennstoff": zeilen(brennstoff),
         # Zählerstände erkennt man an der Statistikklasse, nicht am Namen.
         # `total` gehört dazu: Ein Tageswert ist ein Zählerstand, er beginnt
         # nur jeden Tag neu.
@@ -57,7 +61,7 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
             lambda e: (
                 trifft(e, WARTUNG_WEITERE, *WARTUNG_WEITERE_SCHLUESSEL)
                 and not trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
-                and not trifft(e, WARTUNG_BRENNSTOFF, *WARTUNG_BRENNSTOFF_SCHLUESSEL)
+                and not brennstoff(e)
                 and e.get("state_class") not in ("total_increasing", "total")
             )
         ),

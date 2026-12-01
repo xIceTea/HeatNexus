@@ -22,6 +22,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine Auswahl nennt einen nicht angebotenen Wert der Steuerung im Panel und als Attribut.
 - AeroWIN: Alarmcode, COP aktuell und die Zustände von PV-Eingang und Silentmode erscheinen.
 - BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters, auch im Reiter Wartung.
+- BioWIN: „Lieferung eintragen“ stellt auch das Warnlevel Lagerraum an der Steuerung ein.
+- BioWIN: Die Karte Brennstoff zeigt den Befüllgrad Lagerraum.
 - BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint im Reiter Wartung.
 - PuroWIN: Die Werksebene zeigt die Mindestflammenstabilisierung von Thermocontrol.
 

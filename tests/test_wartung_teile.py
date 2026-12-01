@@ -32,3 +32,14 @@ def test_betriebsstunden_von_kessel_und_waermepumpe_bleiben_unterscheidbar():
         ("sensor.k", "BioWIN"),
         ("sensor.w", "AeroWIN"),
     }
+
+
+def test_befuellgrad_lagerraum_steht_beim_brennstoff():
+    """Den Befüllgrad setzt die Steuerung nach einer Lieferung zurück; er gehört zum Lager."""
+    from custom_components.heatnexus.panel.wartung import wartung
+
+    befuellgrad = _e("sensor.b", "Befüllgrad Lagerraum") | {"adresse": "43/78"}
+    anlage = {"teile": [{"name": "BioWIN", "kennung": "SN1-1-0", "entitaeten": [befuellgrad]}]}
+    teile = wartung(anlage)
+    assert [z["entity"] for z in teile["brennstoff"]] == ["sensor.b"]
+    assert teile["weitere"] == []

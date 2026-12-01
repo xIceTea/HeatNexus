@@ -1007,6 +1007,9 @@
     "rest_nur_heute": {
       "message": "A remainder before the delivery applies only to a delivery made today."
     },
+    "warnlevel_nicht_geschrieben": {
+      "message": "The delivery is saved, but the warning level storage room ({wert} t) could not be written to the controller."
+    },
     "erledigung_unbekannt": {
       "message": "No completion is recorded on {tag}."
     }
@@ -1108,7 +1111,7 @@
     },
     "brennstoff_geliefert": {
       "name": "Fuel refilled",
-      "description": "Adds a delivery or your own refill to the boiler's fuel stock. The remaining stock before it yields the actual consumption.",
+      "description": "Adds a delivery or your own refill to the boiler's fuel stock. The remaining stock before it yields the actual consumption. On a BioWIN with a warning level storage room, the new stock is also written to the controller (at most 30 t).",
       "fields": {
         "menge": {
           "name": "Quantity",

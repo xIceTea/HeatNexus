@@ -203,6 +203,7 @@ brennstoff_geliefert:
   description: >-
     Trägt eine Lieferung oder eigene Befüllung in den Vorrat des Kessels ein.
     Mit dem Rest davor ergibt sich der tatsächliche Verbrauch.
+    An einer BioWIN mit Warnlevel Lagerraum geht der neue Vorrat auch an die Steuerung, höchstens 30 t.
   # `supported_features` nimmt hier nur Merkmale aus Home Assistant selbst an.
   # Den Vorrat wählt `required_features` (VorratMerkmal) beim Aufruf aus.
   target:

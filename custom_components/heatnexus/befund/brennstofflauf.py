@@ -6,7 +6,7 @@ from datetime import date
 from typing import Any
 
 from ..helpers import get_oid_value
-from . import brennstoff
+from . import brennstoff, lagerraum
 from .abgaslauf import ziele_von
 from .abgasziele import BRENNSTOFF_PUROWIN, AbgasZiel
 from .auswertung import Brennstoffgeraet
@@ -47,6 +47,8 @@ def vorgabe(coordinator: Any, z: AbgasZiel) -> dict[str, Any]:
         ergebnis["nennleistung"] = nenn
     if z.ohne_leistung:
         ergebnis["fuellmenge"] = brennstoff.fuellmenge(nenn)
+    if raum := lagerraum.angaben(coordinator, z.prefix):
+        ergebnis["lagerraum"] = raum
     return ergebnis
 
 

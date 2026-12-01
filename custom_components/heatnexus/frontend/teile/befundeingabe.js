@@ -88,6 +88,8 @@ export const BefundEingabeMixin = (Basis) =>
       this._restNurHeute(rest, liefertag, heute);
       // Säcke lassen sich nur in die Lagereinheit Tonne umrechnen; bei Raummeter fehlt das Gewicht.
       const saecke = einheit === "t" ? this._saeckeFelder() : null;
+      const mengeJetzt = () => (saecke && saecke.modus() === "saecke" ? saecke.menge() : feldZahl(menge));
+      const warnlevel = this._warnlevelSatz(b, mengeJetzt, rest);
       this._befundFenster(
         this._t("Lieferung eintragen"),
         this._t("Eine Lieferung oder eine eigene Befüllung des Lagers. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. Ohne Rest gilt der gerechnete Vorrat. Einen Rest gibt es nur zu einer Lieferung von heute."),
@@ -101,7 +103,7 @@ export const BefundEingabeMixin = (Basis) =>
         ],
         () => {
           const inSaecken = saecke && saecke.modus() === "saecke";
-          const m = inSaecken ? saecke.menge() : feldZahl(menge);
+          const m = mengeJetzt();
           const r = feldZahl(rest);
           const p = feldZahl(preis);
           const text = String(notiz.value ?? "").trim();
@@ -118,10 +120,45 @@ export const BefundEingabeMixin = (Basis) =>
           if (liefertag.value !== heute) daten.tag = liefertag.value;
           return daten;
         },
-        (daten) => this._hass.callService("heatnexus", "brennstoff_geliefert", daten, { entity_id: entity }),
+        (daten) => this._lieferungSpeichern(entity, daten),
         saecke ? saecke.kopf : null,
-        "menge"
+        "menge",
+        warnlevel
       );
+    }
+
+    /**
+     * Wo die Steuerung ein Warnlevel Lagerraum führt, nennt ein Satz den Wert, der dorthin geht:
+     * Rest (sonst der gerechnete Vorrat) plus Menge, auf 0,1 t gerundet, höchstens der Höchstwert.
+     */
+    _warnlevelSatz(b, mengeJetzt, rest) {
+      const lagerraum = (b.angaben || {}).lagerraum;
+      if (!lagerraum) return null;
+      const satz = element("div", "befund-leise befund-warnlevel");
+      const vorrat = Math.max(Number((b.angaben || {}).bestand) || 0, 0);
+      satz.aktualisieren = () => {
+        const m = mengeJetzt();
+        const r = feldZahl(rest);
+        satz.hidden = m === null || !Number.isFinite(m) || m <= 0 || (r !== null && !Number.isFinite(r));
+        if (satz.hidden) return;
+        const ziel = Math.round(((r === null ? vorrat : r) + m) * 10) / 10;
+        const t = this._befundZahl(Math.min(ziel, lagerraum.hoechst));
+        satz.textContent = ziel > lagerraum.hoechst
+          ? this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t, den Höchstwert.", { t })
+          : this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t.", { t });
+      };
+      satz.aktualisieren();
+      return satz;
+    }
+
+    /** Die Lieferung ist auch dann gespeichert, wenn nur das Warnlevel an der Steuerung scheitert. */
+    async _lieferungSpeichern(entity, daten) {
+      try {
+        await this._hass.callService("heatnexus", "brennstoff_geliefert", daten, { entity_id: entity });
+      } catch (err) {
+        if (!err || err.translation_key !== "warnlevel_nicht_geschrieben") throw err;
+        this._melden(this._t("Die Lieferung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben."));
+      }
     }
 
     /** Der Rest ist der Stand beim Eintragen; an einem älteren Liefertag bleibt das Feld leer und gesperrt. */
@@ -331,7 +368,7 @@ export const BefundEingabeMixin = (Basis) =>
      * Ein Fenster mit Feldern; `lesen` gibt die Werte oder `null` bei ungültiger Eingabe,
      * `speichern` schreibt sie. Danach lädt die Auswertung neu.
      */
-    _befundFenster(titel, text, felder, lesen, speichern, kopf = null, standardGruppe = null) {
+    _befundFenster(titel, text, felder, lesen, speichern, kopf = null, standardGruppe = null, zusatz = null) {
       const schleier = element("div", "schleier");
       const dialog = element("div", "dialog");
       dialog.append(element("h3", "dialog-titel", titel), element("div", "dialog-text", text));
@@ -352,6 +389,11 @@ export const BefundEingabeMixin = (Basis) =>
       if (kopf) dialog.appendChild(kopf(umschalten));
       dialog.appendChild(raster);
       if (standardGruppe) umschalten(standardGruppe);
+      // Ein Zusatz rechnet mit jeder Eingabe und jedem Umschalten neu.
+      if (zusatz) {
+        dialog.appendChild(zusatz);
+        ["input", "change", "click"].forEach((art) => dialog.addEventListener(art, () => zusatz.aktualisieren()));
+      }
       const fehler = element("div", "befund-leise befund-fehler");
       fehler.hidden = true;
       const leiste = element("div", "dialog-leiste");

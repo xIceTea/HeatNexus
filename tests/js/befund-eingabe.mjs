@@ -479,4 +479,42 @@ const LIEFERUNGEN = {
   faelle.push("Lieferliste: Säcke mit Anzahl, Tonnen mit zwei Stellen");
 }
 
+{
+  // Wo die Steuerung ein Warnlevel Lagerraum führt, nennt der Dialog den Wert, der dorthin geht.
+  const lager = { art: "brennstoff", angaben: { einheit: "t", bestand: 2.04, lagerraum: { hoechst: 30 } }, eingabe: { art: "vorrat", entity: VORRAT } };
+  const { element } = oeffnen(lager, "Lieferung eintragen");
+  const dialog = element.shadowRoot.querySelector(".dialog");
+  const satz = () => element.shadowRoot.querySelector(".befund-warnlevel");
+  if (!satz() || !satz().hidden) throw new Error("Satz vor der Eingabe sichtbar");
+  felder(element)[0].value = "4.7";
+  dialog.ausloesen("input");
+  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,7 t.") throw new Error(satz().textContent);
+  felder(element)[0].value = "40";
+  dialog.ausloesen("input");
+  if (satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 30 t, den Höchstwert.") throw new Error(satz().textContent);
+  faelle.push("Lagerraum: Satz nennt das Warnlevel, über 30 t den Höchstwert");
+}
+
+{
+  const { element } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
+  if (element.shadowRoot.querySelector(".befund-warnlevel")) throw new Error("Warnlevel ohne Lagerraum");
+  faelle.push("Lagerraum: ohne Warnlevel an der Steuerung kein Satz");
+}
+
+{
+  // Scheitert nur das Warnlevel, ist die Lieferung gespeichert: Fenster zu, Meldung dazu.
+  const lager = { art: "brennstoff", angaben: { einheit: "t", bestand: 1, lagerraum: { hoechst: 30 } }, eingabe: { art: "vorrat", entity: VORRAT } };
+  const { element } = oeffnen(lager, "Lieferung eintragen");
+  const gemeldet = [];
+  element._melden = (text) => gemeldet.push(text);
+  element._hass.callService = async () => {
+    throw { code: "home_assistant_error", translation_key: "warnlevel_nicht_geschrieben" };
+  };
+  felder(element)[0].value = "5";
+  await speichern(element);
+  if (element.shadowRoot.querySelector(".dialog")) throw new Error("Fenster bleibt offen");
+  if (gemeldet[0] !== "Die Lieferung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben.") throw new Error(gemeldet.join("|"));
+  faelle.push("Lagerraum: Schreibfehler meldet die gespeicherte Lieferung");
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));
