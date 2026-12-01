@@ -261,6 +261,10 @@ class Probe:
         """GET /api/1.0/object?OID=<vollständige OID>."""
         return self.get(f"{self.base}/api/1.0/object?OID={full_oid}")
 
+    def datapoint(self, path: str):
+        """GET /api/1.0/datapoint<path>."""
+        return self.get(f"{self.base}/api/1.0/datapoint{path}")
+
     def ressource(self, pfad: str):
         """GET /res/<pfad> als Text; gibt (text_oder_None, status) zurück.
 
@@ -601,40 +605,44 @@ def statische_navigation(probe: Probe) -> dict:
 # object-Endpunkt ins Leere.
 STOERSPEICHER_GNMN = "2/96"
 STOERSPEICHER_EINTRAEGE = 10
+# Das InfoWIN Touch ab 2.x beantwortet Einzeladressen über `lookup` mit 404; seine
+# Meldungen führt dieser Dienst, den die Endpunktsuche liest.
+STOERSPEICHER_TOUCH = "/InfoWinFehlerlog/api/1.0/fehlerlog"
+
+
+def _stoerspeicher_einer_funktion(probe: Probe, praefix: str, name) -> list[dict]:
+    """Die Einträge einer Funktion lesen; ein 404 oder 409 am ersten beendet sie."""
+    eintraege = []
+    for index in range(STOERSPEICHER_EINTRAEGE):
+        oid = f"{praefix}/{STOERSPEICHER_GNMN}/{index}"
+        data, status = probe.lookup(oid)
+        eintraege.append({"oid": oid, "funktion": name, "status": status, "data": data})
+        grund = str(data.get("reason") or "") if isinstance(data, dict) else ""
+        print(f"    {oid:24} HTTP {status:>3}  {grund[:60]}", flush=True)
+        if status == 200:
+            print(f"    TREFFER  {oid}  {json.dumps(data, ensure_ascii=False)[:200]}")
+        elif status in (404, 409) and index == 0:
+            # Diese Funktion führt keinen Störspeicher – die übrigen
+            # neun Anfragen wären reine Zeitverschwendung.
+            break
+    return eintraege
 
 
 def suche_stoerspeicher(probe: Probe, structure: list) -> dict:
     """Den Störspeicher lesen, so wie die Oberfläche der Anlage es tut."""
-    treffer = []
     ergebnisse = []
     for node in structure:
-        node_id = node.get("nodeId")
         for fct in node.get("functions", []):
             if fct.get("fctType", -1) < 0:
                 continue
-            praefix = f"/1/{node_id}/{fct.get('fctId')}"
-            for index in range(STOERSPEICHER_EINTRAEGE):
-                oid = f"{praefix}/{STOERSPEICHER_GNMN}/{index}"
-                data, status = probe.lookup(oid)
-                eintrag = {
-                    "oid": oid,
-                    "funktion": fct.get("name"),
-                    "status": status,
-                    "data": data,
-                }
-                ergebnisse.append(eintrag)
-                grund = str(data.get("reason") or "") if isinstance(data, dict) else ""
-                print(
-                    f"    {oid:24} HTTP {status:>3}  {grund[:60]}",
-                    flush=True,
-                )
-                if status == 200:
-                    treffer.append(eintrag)
-                    print(f"    TREFFER  {oid}  {json.dumps(data, ensure_ascii=False)[:200]}")
-                elif status == 409 and index == 0:
-                    # Diese Funktion führt keinen Störspeicher – die übrigen
-                    # neun Anfragen wären reine Zeitverschwendung.
-                    break
+            praefix = f"/1/{node.get('nodeId')}/{fct.get('fctId')}"
+            eintraege = _stoerspeicher_einer_funktion(probe, praefix, fct.get("name"))
+            ergebnisse += eintraege
+            if eintraege[0]["status"] == 404:
+                grund = f"lookup kennt keine Einzeladressen (InfoWIN Touch): {STOERSPEICHER_TOUCH}"
+                print(f"    {grund} – Suche übersprungen")
+                return {"treffer": [], "alle": ergebnisse, "uebersprungen": grund}
+    treffer = [e for e in ergebnisse if e["status"] == 200]
     if not treffer:
         print("    kein Störspeicher lesbar")
     return {"treffer": treffer, "alle": ergebnisse}
@@ -747,6 +755,9 @@ ENDPUNKT_BASEN = (
 # als „unklar" gilt. Drei reichen: Die Steuerung verwirft ihren Nonce sporadisch,
 # nicht dauerhaft.
 ENDPUNKT_ANLAEUFE = 3
+# Ohne Antwort in Folge, ab der ein Dienst als nicht vorhanden gilt. Jeder Versuch
+# kostet mit Wiederholungen einige Sekunden; am InfoWIN Touch fehlen ganze Dienste.
+ENDPUNKT_STUMM_GRENZE = 2
 
 
 # ------------------------------------------------------- LON-Netzwerkvariablen
@@ -1186,53 +1197,75 @@ def suche_endpunkte(probe: Probe) -> dict:
 
     Bei ``401`` wird bis zu ``ENDPUNKT_ANLAEUFE``-mal mit frischer Anmeldung
     nachgefasst; bleibt es dabei, gilt der Kandidat als **unklar** und nicht
-    als Fund.
+    als Fund. Status 0 heißt **keine Antwort**: kein Fund. Bleiben
+    ``ENDPUNKT_STUMM_GRENZE`` Kandidaten eines Dienstes in Folge ohne Antwort,
+    fehlt der Dienst, und seine übrigen Kandidaten werden nicht mehr gefragt.
     """
     ergebnisse = []
     for basis in ENDPUNKT_BASEN:
+        stumm_in_folge = 0
         for name in ENDPUNKT_KANDIDATEN:
-            for anlauf in range(ENDPUNKT_ANLAEUFE):
-                data, status = probe.get(f"{probe.base}{basis}{name}")
-                if status != 401:
-                    break
-                # Frische Anmeldung erzwingen und noch einmal.
-                probe._local.opener = None
-                if anlauf + 1 < ENDPUNKT_ANLAEUFE:
-                    time.sleep(0.4)
-            # `get` liefert, was die Anlage schickt – und das ist nicht immer
-            # ein Objekt: `lookup` etwa antwortet mit einer **Liste**. Ein
-            # blindes `.get("reason")` darauf beendet den ganzen Lauf mit
-            # einem AttributeError, noch bevor eine Datei geschrieben ist.
-            grund = str(data.get("reason") or "") if isinstance(data, dict) else ""
-            fehlt = (status == 503 and "does not exist" in grund) or status == 404
-            unklar = status == 401
-            ergebnisse.append(
-                {
-                    "pfad": f"{basis}{name}",
-                    "status": status,
-                    "reason": grund[:200],
-                    "vorhanden": not fehlt and not unklar,
-                    "unklar": unklar,
-                    "inhalt": _gekuerzt(data) if status == 200 else None,
-                }
-            )
-            if ergebnisse[-1]["vorhanden"]:
-                vorschau = ""
-                if status == 200:
-                    vorschau = json.dumps(data, ensure_ascii=False)[:80]
-                print(
-                    f"    GIBT ES  {basis}{name:30} HTTP {status:>3}  {grund[:80]}{vorschau}",
-                    flush=True,
-                )
-            elif unklar:
-                print(f"    unklar   {basis}{name:30} HTTP 401 (Anmeldung)", flush=True)
+            if stumm_in_folge >= ENDPUNKT_STUMM_GRENZE:
+                ergebnisse.append(_endpunkt_eintrag(f"{basis}{name}", None, 0, gefragt=False))
+                continue
+            data, status = _endpunkt_fragen(probe, f"{basis}{name}")
+            stumm_in_folge = stumm_in_folge + 1 if status == 0 else 0
+            ergebnisse.append(_endpunkt_eintrag(f"{basis}{name}", data, status))
+            _endpunkt_melden(ergebnisse[-1], data)
+            if stumm_in_folge == ENDPUNKT_STUMM_GRENZE:
+                print(f"    {basis} antwortet nicht – übrige Namen dort übersprungen", flush=True)
     gefunden = [e for e in ergebnisse if e["vorhanden"]]
     offen = [e for e in ergebnisse if e["unklar"]]
+    stumm = [e["pfad"] for e in ergebnisse if e["ohne_antwort"]]
     print(
-        f"    {len(gefunden)} vorhanden, {len(offen)} unklar, "
-        f"{len(ergebnisse) - len(gefunden) - len(offen)} kennt sie nicht"
+        f"    {len(gefunden)} vorhanden, {len(offen)} unklar, {len(stumm)} ohne Antwort, "
+        f"{len(ergebnisse) - len(gefunden) - len(offen) - len(stumm)} kennt sie nicht"
     )
-    return {"vorhanden": gefunden, "unklar": offen, "alle": ergebnisse}
+    return {"vorhanden": gefunden, "unklar": offen, "ohne_antwort": stumm, "alle": ergebnisse}
+
+
+def _endpunkt_fragen(probe: Probe, pfad: str) -> tuple[object, int]:
+    """Einen Kandidaten mit GET fragen; ein 401 mit frischer Anmeldung wiederholen."""
+    for anlauf in range(ENDPUNKT_ANLAEUFE):
+        data, status = probe.get(f"{probe.base}{pfad}")
+        if status != 401:
+            break
+        # Frische Anmeldung erzwingen und noch einmal.
+        probe._local.opener = None
+        if anlauf + 1 < ENDPUNKT_ANLAEUFE:
+            time.sleep(0.4)
+    return data, status
+
+
+def _endpunkt_eintrag(pfad: str, data, status: int, gefragt: bool = True) -> dict:
+    """Eine Antwort einordnen: vorhanden, unklar (401), ohne Antwort (0) oder unbekannt."""
+    # `get` liefert, was die Anlage schickt – und das ist nicht immer
+    # ein Objekt: `lookup` etwa antwortet mit einer **Liste**.
+    grund = str(data.get("reason") or "") if isinstance(data, dict) else ""
+    fehlt = (status == 503 and "does not exist" in grund) or status == 404
+    unklar = status == 401
+    stumm = status == 0
+    return {
+        "pfad": pfad,
+        "status": status if gefragt else None,
+        "reason": grund[:200] if gefragt else "Dienst antwortet nicht, nicht gefragt",
+        "vorhanden": not (fehlt or unklar or stumm),
+        "unklar": unklar,
+        "ohne_antwort": stumm,
+        "inhalt": _gekuerzt(data) if status == 200 else None,
+    }
+
+
+def _endpunkt_melden(eintrag: dict, data) -> None:
+    """Fund, unklaren Kandidaten oder fehlende Antwort im Protokoll zeigen."""
+    pfad, status, grund = eintrag["pfad"], eintrag["status"], eintrag["reason"]
+    if eintrag["vorhanden"]:
+        vorschau = json.dumps(data, ensure_ascii=False)[:80] if status == 200 else ""
+        print(f"    GIBT ES  {pfad:44} HTTP {status:>3}  {grund[:80]}{vorschau}", flush=True)
+    elif eintrag["unklar"]:
+        print(f"    unklar   {pfad:44} HTTP 401 (Anmeldung)", flush=True)
+    elif eintrag["ohne_antwort"]:
+        print(f"    stumm    {pfad:44} keine Antwort", flush=True)
 
 
 def _ist_nv_antwort(data) -> bool:
@@ -1357,6 +1390,15 @@ def _funktionen_eines_knotens(node: dict) -> list[dict]:
     ]
 
 
+def _fehlend(fct: dict) -> int:
+    """Menü-Einträge, die angekündigt, aber nicht geliefert wurden.
+
+    Je Ebene gezählt: Eine Adresse in zwei Ebenen ist ein Datenpunkt, aber zwei Einträge.
+    """
+    kurz = sum(soll - ist for ist, soll in (fct.get("unvollstaendig") or {}).values())
+    return kurz + sum(fct["menus"].get(m) or 0 for m in fct.get("menu_errors") or {})
+
+
 def fetch_menus(probe: Probe, structure: list) -> dict:
     """Alle Menü-Ebenen je Funktion einlesen (Sammelabruf)."""
     result = {
@@ -1436,11 +1478,8 @@ def fetch_menus(probe: Probe, structure: list) -> dict:
             entry["fallback"] = "Funktions-Root liefert keine Menüliste"
 
         result["functions"].append(entry)
-        soll = sum(v or 0 for v in entry["menus"].values())
         ist = len(entry["datapoints"])
-        hinweis = ""
-        if entry["menus"] and ist < soll:
-            hinweis = f"  ({soll - ist} fehlen)"
+        hinweis = f"  ({fehlen} fehlen)" if (fehlen := _fehlend(entry)) else ""
         if entry["menu_errors"]:
             hinweis += f"  [{len(entry['menu_errors'])} Menüs ohne Antwort]"
         print(
@@ -1646,21 +1685,34 @@ def einzelziele(menus: dict) -> list[dict]:
     return ziele
 
 
+def lies_einzeln(probe: Probe, oid: str) -> tuple[object, int, str, dict[str, int]]:
+    """Eine Adresse lesen: über `lookup`, nach 404 über `datapoint`.
+
+    Das InfoWIN Touch ab 2.x kennt `lookup` nur für Struktur und Menüs;
+    die Integration fällt ebenso auf `datapoint` zurück.
+    """
+    data, status = probe.lookup(oid)
+    antworten = {"lookup": status}
+    if status != 404:
+        return data, status, "lookup", antworten
+    data, status = probe.datapoint(oid)
+    antworten["datapoint"] = status
+    return data, status, "datapoint", antworten
+
+
 def hole_einzelwerte(probe: Probe, ziele: list[dict]) -> dict:
-    """Jede Adresse einzeln über `lookup` lesen und Antwort samt Status festhalten."""
-
-    def read(ziel):
-        data, status = probe.lookup(ziel["oid"])
-        return ziel, data, status
-
+    """Jede Adresse einzeln lesen und Antwort samt Status und Endpunkt festhalten."""
     werte = {}
     lesbar = 0
-    for ziel, data, status in probe.map(read, ziele):
+    antworten_je_ziel = probe.map(lambda ziel: (ziel, *lies_einzeln(probe, ziel["oid"])), ziele)
+    for ziel, data, status, endpunkt, antworten in antworten_je_ziel:
         gnmn = "/".join(ziel["oid"].split("/")[-3:-1])
         werte[ziel["oid"]] = {
             "quelle": ziel["quelle"],
             "name": db_name(gnmn),
             "status": status,
+            "endpunkt": endpunkt,
+            "antworten": antworten,
             "data": _gekuerzt(data),
         }
         if status == 200 and isinstance(data, dict) and "value" in data:
@@ -1790,13 +1842,11 @@ def write_report(path: Path, menus: dict, objects: dict, stats: dict) -> None:
         + (f", abgebrochen: {abbrueche[name]}" if name in abbrueche else "")
         for name, s in (stats.get("etappen") or {}).items()
     ]
-    erwartet = sum(sum(v or 0 for v in f["menus"].values()) for f in menus["functions"])
-    gelesen = sum(len(f["datapoints"]) for f in menus["functions"])
-    if erwartet and gelesen < erwartet:
+    if fehlen := sum(_fehlend(f) for f in menus["functions"]):
         lines += [
-            f"- **Unvollständig:** Das Gerät meldet {erwartet} Datenpunkte in den "
-            f"Menü-Ebenen, gelesen wurden {gelesen}. Ein Menü-Abruf liefert höchstens "
-            f"{PAGE_SIZE} Einträge; Nachladen: {menus.get('seitenmodus', 'nicht getestet')}.",
+            f"- **Unvollständig:** In den Menü-Ebenen fehlen {fehlen} angekündigte Einträge. "
+            f"Manche Geräte liefern je Menü-Abruf höchstens {PAGE_SIZE} Einträge; "
+            f"Nachladen: {menus.get('seitenmodus', 'nicht getestet')}.",
         ]
     lines += [
         "",
@@ -1807,7 +1857,7 @@ def write_report(path: Path, menus: dict, objects: dict, stats: dict) -> None:
     ]
     for fct in menus["functions"]:
         writable = sum(1 for i in fct["datapoints"].values() if not i.get("writeProt"))
-        soll = sum(v or 0 for v in fct["menus"].values())
+        soll = len(fct["datapoints"]) + _fehlend(fct)
         lines.append(
             f"| `{fct['prefix']}` | {fct['fct_type']} | {fct['name']} | "
             f"{len(fct['menus'])} | {soll} | {len(fct['datapoints'])} | {writable} | "
