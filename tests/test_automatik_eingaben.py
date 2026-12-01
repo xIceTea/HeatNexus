@@ -187,7 +187,10 @@ def test_lauf_uebersteht_den_store(eingaben):
         (16.9, True, False),
         (18.0, True, True),
         (18.0, False, False),
-        (18.0, None, None),
+        (18.5, None, True),
+        (17.5, None, False),
+        (18.0, None, False),
+        (None, True, None),
     ],
 )
 def test_heizgrenze_der_steuerung_mit_hysterese(eingaben, at, vorher, erwartet):

@@ -41,6 +41,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Hinweise und Beschriftungen im Panel erscheinen in der eingestellten Sprache.
 - Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
 - Das Datum unter einer Taste nennt immer das Jahr.
+- „Außentemperatur über Heizgrenze“ zeigt auch direkt nach einem Neustart einen Zustand.
 - AeroWIN: Die Werte „seit Start“ zählen ab dem passenden Startzähler.
 - LogWIN, DuoWIN: Puffertemperaturen und Beladegrad am Kessel bleiben, wenn das Puffermodul sie nicht liefert.
 

@@ -219,14 +219,17 @@ def temperatursturz(
 def heizgrenze_halten(
     at: float | None, grenze: float | None, vorher: bool | None, hysterese: float = 1.0
 ) -> bool | None:
-    """Über der Heizgrenze der Steuerung: an über Grenze + Hysterese, aus darunter; dazwischen hält."""
+    """Über der Heizgrenze der Steuerung: an über Grenze + Hysterese, aus darunter; dazwischen hält.
+
+    Ohne Vorzustand entscheidet im Band die Seite der Grenze.
+    """
     if at is None or grenze is None:
         return None
     if at > grenze + hysterese:
         return True
     if at < grenze - hysterese:
         return False
-    return vorher
+    return vorher if vorher is not None else at > grenze
 
 
 def mittel_der_stunde(
