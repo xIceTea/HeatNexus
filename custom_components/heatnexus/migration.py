@@ -39,13 +39,14 @@ BLEIBENDE_KENNUNGEN = ("-laufzeit", "-laufzeit-heute")
 # Ein späterer Name, etwa nach einem Sprachwechsel, ändert sie nicht mehr.
 KENNUNG_FEST = "kennung_fest"
 
-# Zähler ab dem Heizstart heißen „seit Heizstart“ statt „seit Start“. Die feste
-# Kennung zieht dafür einmal nach: je Sprache der alte und der neue Teil der ID.
+# Zähler ab dem Heizstart heißen „seit Heizstart“ statt „seit Start“. Die feste ID
+# zieht einmal nach, wenn sie noch die von HeatNexus gebildete ist; der Merker hält das fest.
 HEIZSTART = (
-    ("seit_start", "seit_heizstart"),
-    ("since_start", "since_heating_start"),
-    ("sinds_start", "sinds_start_verwarming"),
+    ("seit Heizstart", "seit Start"),
+    ("since heating start", "since start"),
+    ("sinds start verwarming", "sinds start"),
 )
+HEIZSTART_NACHGEZOGEN = "heizstart_nachgezogen"
 
 
 def _beschreibungen(coordinators: dict) -> list[dict[str, Any]]:
@@ -216,24 +217,49 @@ def entity_ids_umbenennen(
     return umbenannt
 
 
+def _heizstart_ziel(registry: er.EntityRegistry, eintrag: Any, geraetename: str) -> str | None:
+    """Die neue ID, wenn die alte noch der gebildete Name mit „seit Start“ ist und das Ziel frei."""
+    name = eintrag.original_name or ""
+    for neu, alt in HEIZSTART:
+        if not name.endswith(neu):
+            continue
+        frueher = f"{eintrag.domain}.{slugify(f'{geraetename} {name[: -len(neu)]}{alt}')}"
+        if eintrag.entity_id != frueher:
+            return None
+        gewuenscht = f"{geraetename} {name}"
+        vorschlag = _freie_kennung(registry, eintrag, gewuenscht)
+        return vorschlag if vorschlag == f"{eintrag.domain}.{slugify(gewuenscht)}" else ""
+    return None
+
+
 def _heizstart_nachziehen(hass: HomeAssistant, entry: ConfigEntry) -> int:
-    """Feste IDs der Zähler „seit Heizstart“ an den Zusatz angleichen, bei freiem Ziel."""
+    """IDs der Zähler „seit Heizstart“ einmal angleichen; eine eigene Wahl des Nutzers bleibt."""
     registry = er.async_get(hass)
+    geraete = dr.async_get(hass)
     umbenannt = 0
     for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
-        if eintrag.name or not str(eintrag.unique_id or "").endswith("-start"):
+        optionen = eintrag.options.get(DOMAIN) or {}
+        if eintrag.name or optionen.get(HEIZSTART_NACHGEZOGEN):
             continue
-        name = slugify(eintrag.original_name or "")
-        domaene, objekt = eintrag.entity_id.split(".", 1)
-        for alt, neu in HEIZSTART:
-            if not (name.endswith(neu) and objekt.endswith(f"_{alt}")):
-                continue
-            ziel = f"{domaene}.{objekt[: -len(alt)]}{neu}"
-            if registry.async_get(ziel) is None:
-                registry.async_update_entity(eintrag.entity_id, new_entity_id=ziel)
-                umbenannt += 1
-                _LOGGER.debug("Entität %s -> %s", eintrag.entity_id, ziel)
-            break
+        name = eintrag.original_name or ""
+        if not str(eintrag.unique_id or "").endswith("-start"):
+            continue
+        if not any(name.endswith(neu) for neu, _ in HEIZSTART):
+            continue
+        geraet = geraete.async_get(eintrag.device_id) if eintrag.device_id else None
+        if geraet is None:
+            continue
+        ziel = _heizstart_ziel(registry, eintrag, geraet.name_by_user or geraet.name or "")
+        # Leer heißt: Ziel belegt; ein späterer Start versucht es erneut.
+        if ziel == "":
+            continue
+        kennung = eintrag.entity_id
+        if ziel:
+            registry.async_update_entity(kennung, new_entity_id=ziel)
+            umbenannt += 1
+            kennung = ziel
+        optionen = {**optionen, HEIZSTART_NACHGEZOGEN: True}
+        registry.async_update_entity_options(kennung, DOMAIN, optionen)
     return umbenannt
 
 
