@@ -564,7 +564,14 @@ def test_jeder_name_einer_ableitung_hat_eine_englische_fassung(client_module):
         Path(__file__).parent.parent / "custom_components" / "heatnexus" / "sprachen" / "en.json"
     )
     englisch = json.loads(datei.read_text(encoding="utf-8"))
-    namen = {"heute", "seit Start", "zurücksetzen", "Werte jetzt abfragen", "Datenpunkt {gnmn}"}
+    namen = {
+        "heute",
+        "seit Start",
+        "seit Heizstart",
+        "zurücksetzen",
+        "Werte jetzt abfragen",
+        "Datenpunkt {gnmn}",
+    }
     namen |= set(ableitungen.AbleitungenMixin._LAUFZEITEN.values())
     for regel in [*ableitungen.SCHALTPUNKTE, *ableitungen.VERBRAUCHER_ABSTAND]:
         namen |= {regel[k] for k in ("name", "abstand_name", "schaltpunkt_name") if regel.get(k)}

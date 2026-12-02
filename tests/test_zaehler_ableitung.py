@@ -322,6 +322,49 @@ def test_mit_heizstarts_zaehlt_heizen_ab_dem_heizstart():
     assert bezug == {"52/59": ["52", "49"], "52/61": ["52", "49"]}
 
 
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_ab_dem_heizstart_heisst_der_zusatz_seit_heizstart(sprache):
+    """Die E-Heizung zählt ab dem Heizstart der Wärmepumpe; „seit Start“ hieße ihr eigener."""
+    from custom_components.heatnexus import client as modul
+
+    c = modul.WindhagerHttpClient("192.0.2.10", "geheim", sprache=sprache)
+    c.devices = [
+        {
+            "id": f"SN1-{adresse.replace('/', '-')}",
+            "oid": f"/1/70/0/{adresse}/0",
+            "name": name,
+            "state_class": "total_increasing",
+            "device_id": "SN1-70-0",
+        }
+        for adresse, name in {
+            "52/49": "Anzahl Starts Heizen",
+            "52/59": "Wärmemenge Heizen",
+            "52/57": "Anzahl Starts Kühlen",
+            "52/63": "Energiemenge Kühlen",
+            "59/71": "Anzahl Starts E-Heizung",
+            "56/29": "Betriebsstunden E-Heizung",
+        }.items()
+    ]
+    c._abgeleitete_zaehler()
+    namen = {
+        d["id"]: d.get("name_de") or d["name"]
+        for d in c.devices
+        if d.get("type") == "zaehler_start"
+    }
+    assert namen == {
+        "SN1-52-59-start": "Wärmemenge Heizen seit Heizstart",
+        "SN1-59-71-start": "Anzahl Starts E-Heizung seit Heizstart",
+        "SN1-56-29-start": "Betriebsstunden E-Heizung seit Heizstart",
+        "SN1-52-63-start": "Energiemenge Kühlen seit Start",
+    }
+    zusatz = {"de": "seit Heizstart", "en": "since heating start", "nl": "sinds start verwarming"}
+    assert all(
+        d["name"].endswith(zusatz[sprache])
+        for d in c.devices
+        if d.get("type") == "zaehler_start" and d["id"] != "SN1-52-63-start"
+    )
+
+
 def test_kein_zweiter_tageswert_neben_dem_der_anlage(waermepumpe):
     """Die Wärmepumpe führt „Betriebsstunden Heizen heute" selbst."""
     waermepumpe._abgeleitete_zaehler()

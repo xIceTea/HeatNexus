@@ -59,6 +59,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt.
 - AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen gehen in die Langzeitstatistik ein.
 - AeroWIN: Die Werte der E-Heizung tragen eigene Namen.
+- AeroWIN: Zähler, die ab dem Heizstart zählen, heißen „… seit Heizstart“.
 - AeroWIN: Die Einstellungen des Energy Pilot erscheinen nur, wenn er aktiviert ist.
 - AeroWIN: Die Laufzeiten aus der Betriebsphase E-Heizung heißen „Laufzeit E-Heizung Zyklus“ und „… heute“.
 - BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.

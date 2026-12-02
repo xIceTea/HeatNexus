@@ -265,13 +265,16 @@ class AbleitungenMixin:
                 "device_class": d.get("device_class"),
                 "gruppe": gruppe,
             }
-            bezug = self._startbezug(starts.get(d.get("device_id"), {}), kennung)
+            eigene_starts = starts.get(d.get("device_id"), {})
+            bezug = self._startbezug(eigene_starts, kennung)
             # Der Bezugszähler selbst bekommt keinen Bezug auf sich: Jeder
             # Start setzte die Basis neu, der Wert bliebe immer null.
             if bezug and bezug != d["oid"]:
+                # Ab dem Heizstart zählt auch, was selbst Starts hat, etwa die E-Heizung.
+                zusatz = "seit Heizstart" if bezug == eigene_starts.get("heizen") else "seit Start"
                 neu.append(
                     self._ableitung(
-                        d, "start", "zaehler_start", "seit Start", ausloeser_oid=bezug, **gemeinsam
+                        d, "start", "zaehler_start", zusatz, ausloeser_oid=bezug, **gemeinsam
                     )
                 )
             # Führt die Anlage den Tageswert selbst, gilt ihrer.

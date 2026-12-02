@@ -76,6 +76,7 @@ def test_namenszusaetze_gibt_es_in_jeder_sprache_der_datenpunkte(sprache):
     namen = {
         "heute",
         "seit Start",
+        "seit Heizstart",
         "zurücksetzen",
         "Laufzeit Zyklus",
         "Laufzeit heute",
