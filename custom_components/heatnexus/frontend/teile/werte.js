@@ -10,6 +10,8 @@ import { OHNE_WERT } from "../ordnung.js";
 // Zahlenformate aus dem HA-Profil, wie Home Assistant sie auf eine Sprache abbildet; `system` nimmt den Browser.
 export const ZAHLENFORMAT = { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", none: "en-US", system: undefined };
 const ZAHLEN_DOMAENEN = ["sensor", "number", "input_number", "counter"];
+// Domänen, deren Zustand Home Assistant auch ohne Einheit als Zahl schreibt.
+const STELLWERT_DOMAENEN = ["number", "input_number", "counter"];
 const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "millisecond" };
 // Sprachen mit Leerzeichen vor „%“, wie `blankBeforePercent` in Home Assistant.
 const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
@@ -76,15 +78,18 @@ export const WerteMixin = (Basis) =>
       if (grundsprache(sprache) === grundsprache(locale.language || this._hass.language || sprache)) return null;
       const { state, attributes = {} } = zustand;
       const einheit = attributes.unit_of_measurement;
-      const numerisch = einheit || attributes.state_class;
-      if (!ZAHLEN_DOMAENEN.includes(entity.split(".")[0]) || !numerisch || !/^-?\d+(\.\d+)?$/.test(state)) return null;
+      const domaene = entity.split(".")[0];
+      const numerisch = einheit || attributes.state_class || STELLWERT_DOMAENEN.includes(domaene);
+      if (!ZAHLEN_DOMAENEN.includes(domaene) || !numerisch || !/^-?\d+(\.\d+)?$/.test(state)) return null;
       if (attributes.device_class === "monetary") return null;
       const zahl = Number(state);
       if (attributes.device_class === "duration" && DAUER_EINHEITEN[einheit] && Number.isInteger(zahl)) {
         return zahl.toLocaleString(sprache, { style: "unit", unit: DAUER_EINHEITEN[einheit], unitDisplay: "narrow" });
       }
       const eintrag = (this._hass.entities && this._hass.entities[entity]) || {};
-      const stellen = eintrag.display_precision ?? (state.split(".")[1] || "").length;
+      // Wie `getNumberFormatOptions` in HA: ein ganzer Schritt bei ganzem Wert zeigt keine Nachkommastelle.
+      const ganz = Number.isInteger(Number(attributes.step)) && Number.isInteger(zahl);
+      const stellen = eintrag.display_precision ?? (ganz ? 0 : (state.split(".")[1] || "").length);
       const text = zahl.toLocaleString(sprache, { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
       if (!einheit) return text;
       const leer = einheit === "°" || (einheit === "%" && !LEER_VOR_PROZENT.includes(grundsprache(sprache))) ? "" : " ";

@@ -63,4 +63,17 @@ flaeche._hass = hass(undefined);
 flaeche._daten = { sprache: "en" };
 assert.equal(flaeche._text("sensor.aussen"), "11.7 °C");
 assert.equal(flaeche._zahlSprache("nl"), "nl");
+
+// Einstellwerte (`number`) formatiert HA immer als Zahl, auch ohne Einheit; ganze Schritte ohne Nachkommastelle.
+Object.assign(zustaende, {
+  "number.schritt": { state: "2.5", attributes: { step: 0.5 } },
+  "number.ganz": { state: "65.0", attributes: { unit_of_measurement: "°C", step: 1 } },
+});
+flaeche._hass = hass("language");
+flaeche._daten = { sprache: "en" };
+assert.equal(flaeche._text("number.schritt"), "2.5");
+assert.equal(flaeche._text("number.ganz"), "65 °C");
+flaeche._daten = { sprache: "de" };
+assert.equal(flaeche._text("number.schritt"), "HA:2.5");
+
 console.log("ok");
