@@ -198,6 +198,14 @@ def datum_vorschau(
     return (heute + timedelta(days=tage) if tage <= VORSCHAU_TAGE else None), False
 
 
+def _erledigt(eintrag: dict[str, Any]) -> list[dict[str, str]]:
+    """Die Erledigungen; solange die Liste nie gebaut wurde (ohne Recorder), steht das letzte Datum darin."""
+    if "erledigt" in eintrag:
+        return eintrag["erledigt"] or []
+    zuletzt = eintrag.get("zuletzt")
+    return [{"tag": zuletzt, "quelle": "uebernommen"}] if zuletzt else []
+
+
 def _zaehler(
     art: str, pflege: Pflege, eintrag: dict[str, Any], heute: date, jahr: dict[str, float]
 ) -> form.Befund:
@@ -205,7 +213,7 @@ def _zaehler(
     angaben: dict[str, Any] = {
         "rest_h": rest,
         "zuletzt": eintrag.get("zuletzt"),
-        "erledigt": eintrag.get("erledigt") or [],
+        "erledigt": _erledigt(eintrag),
     }
     if gemeldet := eintrag.get("gemeldet"):
         frist = _monate(date.fromisoformat(gemeldet), pflege.frist_monate or 0)
@@ -236,7 +244,7 @@ def befund(
     """
     art = f"pflege_{pflege.art}"
     if pflege.weise == EREIGNIS:
-        angaben = {"ereignis": True, "erledigt": eintrag.get("erledigt") or []}
+        angaben = {"ereignis": True, "erledigt": _erledigt(eintrag)}
         return form.Befund(art, form.UNAUFFAELLIG, stufe=form.BELASTBAR, angaben=angaben)
     if pflege.weise == ZAEHLER:
         if _zahl(eintrag.get("rest")) is None:
@@ -249,7 +257,7 @@ def befund(
     angaben = {
         "zuletzt": zuletzt,
         "stunden": _zahl(eintrag.get("rest")),
-        "erledigt": eintrag.get("erledigt") or [],
+        "erledigt": _erledigt(eintrag),
     }
     return _termin(art, datum, heute, min(BALD_TAGE, intervall // 7), angaben, form.BELASTBAR)
 

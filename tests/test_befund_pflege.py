@@ -258,6 +258,18 @@ def test_der_befund_nennt_die_erledigungen(p):
     assert b.angaben["erledigt"] == [{"tag": "2026-10-02", "quelle": "taste"}]
 
 
+def test_ohne_gebaute_liste_nennt_der_befund_den_letzten_tag(p):
+    """Ohne Recorder entsteht die Liste nie; das bekannte Datum steht dann allein darin."""
+    asche = next(x for x in p.KALENDERPFLEGE[(10, "2009")] if x.art == "asche")
+    erwartet = [{"tag": "2026-09-01", "quelle": "uebernommen"}]
+    eintrag = {"zuletzt": "2026-09-01"}
+    assert p.befund(asche, eintrag, HEUTE).angaben["erledigt"] == erwartet
+    eintrag |= {"rest": 400.0, "hoechst": 757.0}
+    assert p.befund(zaehler(p), eintrag, HEUTE).angaben["erledigt"] == erwartet
+    # Eine gebaute, auch leere Liste gilt, wie sie ist.
+    assert p.befund(asche, eintrag | {"erledigt": []}, HEUTE).angaben["erledigt"] == []
+
+
 def test_ereignis_zeigt_nur_die_erledigungen(p):
     """Eine Ereignispflege (Kaminkehrer) hat keinen Termin, nur die Liste der Tage."""
     kaminkehrer = p.Pflege(art="kaminkehrer", weise=p.EREIGNIS, adresse="/2/59/0")
