@@ -93,3 +93,32 @@ def test_dateinamen_nennen_weder_adresse_noch_seriennummer(probe_modul, tmp_path
     namen = sorted(d.name for d in tmp_path.iterdir())
     assert not [n for n in namen if "192.0.2.10" in n or "W123456789" in n]
     assert "anlage1_menus.json" in namen and "anlage2_notiz.txt" in namen
+
+
+def test_modbus_abzug_wird_umbenannt_und_geschwaerzt(probe_modul, tmp_path):
+    (tmp_path / "192.0.2.20_modbus.json").write_text('{"basen_belegt": [1000]}', "utf-8")
+    (tmp_path / "192.0.2.20_modbus-uebersicht.md").write_text("Anlage 192.0.2.20\n", "utf-8")
+    (tmp_path / "sonde.log").write_text("Anlage 192.0.2.20 über Modbus TCP\n", "utf-8")
+
+    probe_modul.schwaerzen_ordner(tmp_path)
+
+    namen = sorted(d.name for d in tmp_path.iterdir())
+    assert namen == ["anlage1_modbus-uebersicht.md", "anlage1_modbus.json", "sonde.log"]
+    assert all("192.0.2.20" not in d.read_text(encoding="utf-8") for d in tmp_path.iterdir())
+
+
+def test_modbus_abzug_neben_rest_abzug_bekommt_eigene_nummer(probe_modul, tmp_path):
+    _abzug(tmp_path)
+    (tmp_path / "192.0.2.20_modbus.json").write_text('{"basen_belegt": []}', "utf-8")
+
+    probe_modul.schwaerzen_ordner(tmp_path)
+
+    namen = {d.name for d in tmp_path.iterdir()}
+    assert {"anlage1_menus.json", "anlage2_modbus.json"} <= namen
+
+
+def test_befehl_nimmt_reinen_modbus_abzug_an(probe_modul, tmp_path):
+    (tmp_path / "192.0.2.20_modbus.json").write_text('{"basen_belegt": []}', "utf-8")
+
+    assert probe_modul.schwaerzen_befehl(tmp_path) == 0
+    assert (tmp_path / "anlage1_modbus.json").is_file()

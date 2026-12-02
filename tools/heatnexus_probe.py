@@ -27,6 +27,7 @@ import contextlib
 import contextvars
 import csv
 import datetime as dt
+import functools
 import getpass
 import http.client
 import importlib.util
@@ -2040,7 +2041,7 @@ def schwaerzen_befehl(ordner: Path) -> int:
     if not ordner.is_dir():
         sage(f"  ✗ {_t('Den Ordner gibt es nicht: {}', ordner)}")
         return 1
-    if not any(ordner.glob("*_menus.json")):
+    if not any(ordner.glob("*_menus.json")) and not any(ordner.glob("*_modbus.json")):
         sage(f"  ✗ {_t('In {} liegt kein Abzug der Sonde.', ordner)}")
         return 1
     geaendert = schwaerzen_ordner(ordner)
@@ -2101,6 +2102,16 @@ def schwaerzen_ordner(ordner: Path) -> list[Path]:
             neu = _stamm_umbenennen(ordner, stamm, dateien)
             geschwaerzt = list(neu.values())
         geaendert += geschwaerzt
+        alle += paare
+    for modbus_datei in sorted(ordner.glob("*_modbus.json")):
+        # Ein Modbus-Abzug hat keine Menü-Datei; seine Kennung ist die Adresse im Dateistamm.
+        stamm = modbus_datei.name[: -len("_modbus.json")]
+        if "." not in (adresse := stamm.split("_")[0]):
+            continue
+        dateien = [d for d in ordner.glob(f"{stamm}_*") if d.is_file()]
+        paare = [(adresse.encode(), b"<ip>")]
+        _ersetzen(dateien, paare)
+        geaendert += list(_stamm_umbenennen(ordner, stamm, dateien).values())
         alle += paare
     if (log := ordner / "sonde.log").is_file():
         geaendert += _ersetzen([log], alle)
@@ -2164,6 +2175,9 @@ EN = {
         "Check the password – the same as in the integration"
     ),
     "keine Verbindung: {}": "no connection: {}",
+    "keine Modbus-Antwort auf Port {}. Adresse und Netzweg prüfen.": (
+        "no Modbus response on port {}. Check the address and the network path."
+    ),
     "Port 80 antwortet nicht": "port 80 does not respond",
     "Seriennummer, Netzangaben und Knotenkennungen sind geschwärzt.": (
         "Serial number, network details and node IDs are redacted."
@@ -2195,9 +2209,6 @@ EN = {
     ),
     "Nur Modbus TCP über Port 502 (ohne Passwort)": "Modbus TCP on port 502 only (no password)",
     "Auswahl [1]: ": "Choice [1]: ",
-    "Service-Passwort der Anlage (Eingabe bleibt verdeckt): ": (
-        "Service password of the controller (input stays hidden): "
-    ),
 }
 
 
@@ -2741,13 +2752,6 @@ def _modus_erfragen() -> str:
     return {"1": "auto", "2": "rest", "3": "modbus"}.get(wahl, "auto")
 
 
-def _passwort_einmal() -> str:
-    """Ein Service-Passwort für alle REST-Anlagen, verdeckt eingegeben."""
-    return os.environ.get("HEATNEXUS_PW") or getpass.getpass(
-        "\n  " + _t("Service-Passwort der Anlage (Eingabe bleibt verdeckt): ")
-    )
-
-
 def _empfehlung_zeigen() -> None:
     sage()
     sage(f"  {_t('Empfehlung: HeatNexus in Home Assistant für die Dauer des Laufs deaktivieren.')}")
@@ -2795,7 +2799,8 @@ def _abschluss(results: list[dict], out_dir: Path, log: Path) -> int:
                 f"{dauer // 60}:{dauer % 60:02d}"
             )
         else:
-            sage(f"  ✗ {res['host']:<16} {_t('fehlgeschlagen')}")
+            hinweis = f": {res['hinweis']}" if res.get("hinweis") else ""
+            sage(f"  ✗ {res['host']:<16} {_t('fehlgeschlagen')}{hinweis}")
     if not gut:
         sage(f"\n  {_t('Keine Anlage ließ sich auslesen.')}")
         return 1
@@ -2851,7 +2856,7 @@ def _gefuehrt_lauf(
     if modus == "modbus":
         return [_modbus_host_lauf(host, out_dir) for host in hosts]
     if modus == "auto":
-        return auto_befehl(hosts, out_dir, lambda: passwords.get("_rest", ""), actions, wege=wege)
+        return auto_befehl(hosts, out_dir, lambda h: passwords.get(h, ""), actions, wege=wege)
     return [run_host(h, passwords[h], actions, out_dir, DEFAULT_WORKERS) for h in hosts]
 
 
@@ -2861,8 +2866,8 @@ def _gefuehrt_passwoerter(
     """Passwörter vor der Ausgabeumleitung erfragen – nur, wenn REST drankommt."""
     if modus == "rest":
         return _passwoerter_erfragen(hosts)
-    if modus == "auto" and (wege or _auto_wege(hosts))[0]:
-        return {"_rest": _passwort_einmal()}
+    if modus == "auto" and (rest := (wege or _auto_wege(hosts))[0]):
+        return _passwoerter_erfragen(rest)
     return {}
 
 
@@ -2960,6 +2965,7 @@ class ModbusLeser:
         self.port = int(p) if p else (port or MODBUS_PORT)
         self.timeout = timeout
         self.anfragen = 0
+        self.antworten = 0
         self._sock: socket.socket | None = None
         self._tid = 0
 
@@ -2987,6 +2993,7 @@ class ModbusLeser:
         except (OSError, struct.error, IndexError) as fehler:
             eintrag["fehler"] = f"{type(fehler).__name__}: {fehler}"
             return eintrag
+        self.antworten += 1
         if art == "ausnahme":
             eintrag["ausnahme"] = inhalt
             return eintrag
@@ -3129,10 +3136,15 @@ def _modbus_host_lauf(host: str, out_dir: Path) -> dict:
     try:
         with ModbusLeser(host) as leser:
             befund = modbus_abtasten(leser)
-            anfragen = leser.anfragen
+            anfragen, antworten = leser.anfragen, leser.antworten
     except OSError as fehler:
         print(f"    ✗ keine Verbindung: {fehler}")
         return {"host": host, "ok": False, "weg": "modbus"}
+    if not antworten:
+        # Die Verbindung stand, aber keine Anfrage kam durch: Ein leerer Abzug hilft niemandem.
+        hinweis = _t("keine Modbus-Antwort auf Port {}. Adresse und Netzweg prüfen.", MODBUS_PORT)
+        print(f"    ✗ {hinweis}")
+        return {"host": host, "ok": False, "weg": "modbus", "hinweis": hinweis}
     stem = safe_name(host)
     pfad = out_dir / f"{stem}_modbus.json"
     pfad.write_text(json.dumps(befund, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -3192,8 +3204,9 @@ def auto_befehl(
     ergebnisse = [_modbus_host_lauf(host.partition(":")[0], out_dir) for host in modbus]
     if rest:
         # Das Passwort erst holen, wenn wirklich eine Anlage über REST gelesen wird.
-        passwort = passwort_holen()
-        ergebnisse += [run_host(h, passwort, actions, out_dir, workers, username) for h in rest]
+        ergebnisse += [
+            run_host(h, passwort_holen(h), actions, out_dir, workers, username) for h in rest
+        ]
     return ergebnisse
 
 
@@ -3295,8 +3308,10 @@ def main() -> int:
         ziel = zielordner(args.out)
         if not _ensure_dir(ziel):
             return 1
+        # Auf der Kommandozeile gilt ein Passwort für alle Anlagen, wie bei den übrigen Befehlen.
+        passwort = functools.cache(lambda: _password_for(args))
         ergebnisse = auto_befehl(
-            hosts, ziel, lambda: _password_for(args), workers=args.workers, username=args.user
+            hosts, ziel, lambda _h: passwort(), workers=args.workers, username=args.user
         )
         return 0 if ergebnisse and all(r["ok"] for r in ergebnisse) else 1
 
