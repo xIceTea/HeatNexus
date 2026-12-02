@@ -252,7 +252,7 @@ def test_auto_nimmt_modbus_wenn_rest_fehlt(probe_modul, tmp_path, monkeypatch):
         # Der Port in „ip:port" gilt dem REST-Weg; Modbus geht auf den Modbus-Port.
         monkeypatch.setattr(probe_modul, "MODBUS_PORT", server.port)
         ergebnisse = probe_modul.auto_befehl(
-            ["127.0.0.1:8080"], tmp_path, lambda: gerufen.append("pw") or "pw"
+            ["127.0.0.1:8080"], tmp_path, lambda _host: gerufen.append("pw") or "pw"
         )
     assert gerufen == [], "ohne REST-Anlage wird kein Passwort erfragt"
     assert len(ergebnisse) == 1
@@ -267,7 +267,7 @@ def test_auto_folgt_vorab_bestimmten_wegen(probe_modul, tmp_path, monkeypatch):
     monkeypatch.setattr(probe_modul, "reachable", nicht_erneut)
     monkeypatch.setattr(probe_modul, "run_host", lambda host, *_a, **_k: {"host": host, "ok": True})
     ergebnisse = probe_modul.auto_befehl(
-        ["192.0.2.10"], tmp_path, lambda: "pw", wege=(["192.0.2.10"], [])
+        ["192.0.2.10"], tmp_path, lambda _host: "pw", wege=(["192.0.2.10"], [])
     )
     assert ergebnisse == [{"host": "192.0.2.10", "ok": True}]
 
@@ -294,8 +294,47 @@ def test_auto_nimmt_rest_wenn_erreichbar(probe_modul, tmp_path, monkeypatch):
         }
 
     monkeypatch.setattr(probe_modul, "run_host", stub_run_host)
-    ergebnisse = probe_modul.auto_befehl(["192.0.2.10"], tmp_path, lambda: "geheim")
+    ergebnisse = probe_modul.auto_befehl(["192.0.2.10"], tmp_path, lambda _host: "geheim")
     assert gerufen["host"] == "192.0.2.10"
     assert gerufen["passwort"] == "geheim", "das Passwort wird nur für den REST-Weg geholt"
     assert ergebnisse[0]["ok"]
     assert not list(tmp_path.glob("*_modbus.json")), "eine erreichbare Anlage geht über REST"
+
+
+def test_ohne_jede_antwort_gilt_der_lauf_als_gescheitert(probe_modul, tmp_path):
+    # Jede Antwort ist ein zu kurzer Rahmen: Die Verbindung steht, keine Anfrage gelingt.
+    with FakeModbusServer(TABELLE, kurz=True) as server:
+        ergebnis = probe_modul._modbus_host_lauf(f"127.0.0.1:{server.port}", tmp_path)
+        code = probe_modul.modbus_befehl([f"127.0.0.1:{server.port}"], tmp_path)
+    assert ergebnis["ok"] is False, "null Antworten sind kein gelungener Lauf"
+    assert ergebnis.get("hinweis"), "der Nutzer bekommt einen Hinweis"
+    assert code == 1
+    assert not list(tmp_path.glob("*_modbus.json")), "kein leerer Abzug"
+
+
+def test_abschluss_zeigt_den_hinweis(probe_modul, tmp_path, capsys):
+    log = tmp_path / "sonde.log"
+    log.write_text("", encoding="utf-8")
+    fehlschlag = {"host": "192.0.2.20", "ok": False, "weg": "modbus", "hinweis": "Prüfhinweis"}
+    assert probe_modul._abschluss([fehlschlag], tmp_path, log) == 1
+    assert "Prüfhinweis" in capsys.readouterr().out
+
+
+def test_automatik_fragt_je_rest_anlage_ihr_passwort(probe_modul, tmp_path, monkeypatch):
+    monkeypatch.delenv("HEATNEXUS_PW", raising=False)
+    monkeypatch.setattr("builtins.input", lambda *_: "n")
+    antworten = iter(["pw-heizhaus", "pw-wohnhaus"])
+    monkeypatch.setattr(probe_modul.getpass, "getpass", lambda *_: next(antworten))
+    gerufen = []
+
+    def stub_run_host(host, passwort, *_a, **_k):
+        gerufen.append((host, passwort))
+        return {"host": host, "ok": True}
+
+    monkeypatch.setattr(probe_modul, "run_host", stub_run_host)
+    hosts = ["192.0.2.10", "192.0.2.11"]
+    wege = (hosts, [])
+    passwoerter = probe_modul._gefuehrt_passwoerter("auto", hosts, wege)
+    actions = {name for name, _ in probe_modul.ACTIONS.values()}
+    probe_modul._gefuehrt_lauf("auto", hosts, actions, tmp_path, passwoerter, wege)
+    assert gerufen == [("192.0.2.10", "pw-heizhaus"), ("192.0.2.11", "pw-wohnhaus")]
