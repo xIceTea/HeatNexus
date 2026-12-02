@@ -297,3 +297,35 @@ async def test_die_betriebswahl_vor_dem_ausschalten_uebersteht_einen_neustart(
     await entitaet.async_set_hvac_mode("heat")
     assert koordinator.client.geschrieben == [("/1/15/0/3/50/0", "3")]
     assert entitaet._modus_davor is None
+
+
+@pytest.mark.parametrize(
+    ("gemerkt", "erlaubt"),
+    [(9, None), (-1, None), (5, [0, 1, 2, 3, 6]), (3, [0, 1, 2, 3, 6])],
+    ids=["ausserhalb", "negativ", "an_der_anlage_nicht_angeboten", "angeboten"],
+)
+async def test_eine_gemerkte_betriebswahl_gilt_nur_mit_erlaubtem_wert(
+    thermostat, monkeypatch, gemerkt, erlaubt
+):
+    """Der gespeicherte Zustand ist keine Quelle der Anlage; an `3/50` geht nur ein angebotener Wert."""
+    entitaet, koordinator, modul = thermostat
+    if erlaubt is not None:
+        entitaet._preset_modes = [str(v) for v in erlaubt]
+
+    async def nichts(_self) -> None:
+        return None
+
+    async def letzter_zustand():
+        return SimpleNamespace(
+            attributes={modul.ATTR_MODUS_VOR_AUS: gemerkt, modul.ATTR_MODUS_DAVOR: gemerkt}
+        )
+
+    monkeypatch.setattr(modul.CoordinatorEntity, "async_added_to_hass", nichts)
+    entitaet.async_get_last_state = letzter_zustand
+    await entitaet.async_added_to_hass()
+    angeboten = str(gemerkt) in entitaet._preset_modes
+    assert entitaet._modus_davor == (gemerkt if angeboten else None)
+    koordinator.data["oids"]["/1/15/0/3/50/0"] = "0"
+    await entitaet.async_set_hvac_mode("heat")
+    erwartet = str(gemerkt) if angeboten else "1"
+    assert koordinator.client.geschrieben == [("/1/15/0/3/50/0", erwartet)]

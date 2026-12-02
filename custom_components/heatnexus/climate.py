@@ -105,16 +105,22 @@ def dienste_anmelden(anmelden: Anmelden) -> None:
     )
 
 
-def _gemerkter_modus(attribute, name: str) -> int | None:
-    """Eine gemerkte Betriebswahl aus dem letzten Zustand; unlesbar gilt als keine."""
+def _gemerkter_modus(attribute, name: str, erlaubt: list[str]) -> int | None:
+    """Eine gemerkte Betriebswahl aus dem letzten Zustand; unlesbar oder nicht angeboten gilt als keine.
+
+    Der gespeicherte Zustand stammt nicht von der Anlage; an `3/50` geht nur ein Wert, den sie anbietet.
+    """
     gemerkt = attribute.get(name)
     if gemerkt is None:
         return None
     try:
-        return int(gemerkt)
+        modus = int(gemerkt)
     except (TypeError, ValueError):
-        _LOGGER.debug("Gemerkte Betriebswahl %s=%r unlesbar", name, gemerkt)
+        modus = None
+    if modus is None or str(modus) not in erlaubt:
+        _LOGGER.debug("Gemerkte Betriebswahl %s=%r unlesbar oder nicht angeboten", name, gemerkt)
         return None
+    return modus
 
 
 class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
@@ -275,8 +281,9 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         await super().async_added_to_hass()
         if (letzter := await self.async_get_last_state()) is None:
             return
-        self._modus_vor_aus = _gemerkter_modus(letzter.attributes, ATTR_MODUS_VOR_AUS)
-        if (davor := _gemerkter_modus(letzter.attributes, ATTR_MODUS_DAVOR)) is None:
+        erlaubt = self._preset_modes
+        self._modus_vor_aus = _gemerkter_modus(letzter.attributes, ATTR_MODUS_VOR_AUS, erlaubt)
+        if (davor := _gemerkter_modus(letzter.attributes, ATTR_MODUS_DAVOR, erlaubt)) is None:
             return
         self._modus_davor = davor
         # Über einen Neustart hinweg gilt die Vorgabe als gesehen: Der Merker
