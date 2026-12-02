@@ -8,7 +8,7 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
-import { zeitzone } from "./zeit.js";
+import { meldezeitText } from "./zeit.js";
 
 // Art des Eintrags nach dem Kennbuchstaben der Meldung: Alarm, Fehler, Info.
 const ARTEN = {
@@ -61,22 +61,8 @@ export const StoerspeicherMixin = (Basis) =>
     }
 
     _stoerspeicherZeit(iso, mitJahr) {
-      if (!iso) return "";
-      const sprache = (this._hass && this._hass.locale && this._hass.locale.language) || undefined;
-      try {
-        const zeit = new Date(iso);
-        return new Intl.DateTimeFormat(sprache, {
-          weekday: mitJahr ? "short" : undefined,
-          day: "2-digit",
-          month: "2-digit",
-          year: mitJahr || zeit.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZone: zeitzone(this._hass),
-        }).format(zeit);
-      } catch {
-        return iso;
-      }
+      if (!iso || Number.isNaN(new Date(iso).getTime())) return iso || "";
+      return meldezeitText(iso, this._hass, { sprache: this._panelSprache(), mitJahr: !!mitJahr });
     }
 
     _stoerspeicherHerkunft(eintrag) {

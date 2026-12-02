@@ -357,7 +357,7 @@ export const UebersichtMixin = (Basis) =>
     const minuten = Number(zustand.attributes.override_restzeit_min) || 0;
     if (minuten <= 0) return "";
     const ende = new Date(Date.now() + minuten * 60000);
-    const uhrzeit = uhrzeitText(ende, this._hass);
+    const uhrzeit = uhrzeitText(ende, this._hass, this._panelSprache());
     return minuten >= 60
       ? this._tMit("noch bis {zeit}", { zeit: uhrzeit })
       : this._tMit("noch {minuten} min (bis {zeit})", { minuten, zeit: uhrzeit });

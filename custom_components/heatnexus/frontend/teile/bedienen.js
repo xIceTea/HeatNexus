@@ -282,7 +282,7 @@ export const BedienenMixin = (Basis) =>
     if (bereich === "button") {
       const zeitpunkt = new Date(zustand.state);
       if (Number.isNaN(zeitpunkt.getTime())) return this._t("noch nie ausgelöst");
-      return this._tMit("zuletzt {zeit}", { zeit: zeitpunktText(zeitpunkt, this._hass) });
+      return this._tMit("zuletzt {zeit}", { zeit: zeitpunktText(zeitpunkt, this._hass, undefined, this._panelSprache()) });
     }
     return this._t(laeuft ? "läuft" : "aus");
   }

@@ -35,3 +35,20 @@ def test_ueber_einer_abschnittskopfzeile_steht_nur_eine_linie():
     regel = re.search(r"\.status-zeile:has\(\+ \.status-abschnitt\)\s*\{([^}]*)\}", stil)
     assert regel, "die Zeile vor der Kopfzeile zieht ihre eigene Linie"
     assert "border-bottom-color: transparent" in regel.group(1)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node nicht vorhanden")
+def test_datum_und_uhrzeit_folgen_der_sprache_des_panels():
+    lauf = subprocess.run(
+        [
+            "node",
+            str(Path(__file__).parent / "js" / "zeitformat-test.mjs"),
+            str(FRONTEND / "teile" / "zeit.js"),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr
+    assert lauf.stdout.strip() == "ok"

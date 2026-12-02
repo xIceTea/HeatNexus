@@ -292,9 +292,9 @@ export function vorhanden(wert) {
   return wert !== null && wert !== undefined;
 }
 
-/** Uhrzeit aus einem ISO-Zeitpunkt, in Zone und Zeitformat aus Home Assistant. */
-export function uhrAus(iso, hass) {
-  return uhrzeitText(iso, hass);
+/** Uhrzeit aus einem ISO-Zeitpunkt, in Zone und Zeitformat aus Home Assistant und der Sprache des Panels. */
+export function uhrAus(iso, hass, sprache) {
+  return uhrzeitText(iso, hass, sprache);
 }
 
 /** Datum „T.M.“ aus einem Zeitpunkt; ohne Zone in der des Browsers. */
@@ -561,10 +561,10 @@ export const AutomatikMixin = (Basis) =>
       const entitaeten = kreis.entitaeten || {};
       this._klickbar(teil(this._tMit("{zahl} von {budget} Eingriffen heute", { zahl: k.eingriffe ?? 0, budget: k.budget ?? "–" })), entitaeten.eingriffe);
       if (k.fruehester_beginn) {
-        this._klickbar(teil(this._tMit("Frühester Beginn {zeit}", { zeit: uhrAus(k.fruehester_beginn, this._hass) })), entitaeten.naechste_entscheidung);
+        this._klickbar(teil(this._tMit("Frühester Beginn {zeit}", { zeit: uhrAus(k.fruehester_beginn, this._hass, this._panelSprache()) })), entitaeten.naechste_entscheidung);
       }
       if (k.modus_seit && kreis.zustand !== "programm" && ZUSTAENDE[kreis.zustand]) {
-        teil(this._tMit("{modus} seit {zeit}", { modus: this._t(ZUSTAENDE[kreis.zustand]), zeit: uhrAus(k.modus_seit, this._hass) }));
+        teil(this._tMit("{modus} seit {zeit}", { modus: this._t(ZUSTAENDE[kreis.zustand]), zeit: uhrAus(k.modus_seit, this._hass, this._panelSprache()) }));
       }
       return meta;
     }
@@ -661,7 +661,7 @@ export const AutomatikMixin = (Basis) =>
         const text = document.createElement("span");
         text.className = "anstehend";
         text.textContent = a.halten_bis
-          ? this._tMit("Hält bis {zeit}", { zeit: uhrAus(a.halten_bis, this._hass) })
+          ? this._tMit("Hält bis {zeit}", { zeit: uhrAus(a.halten_bis, this._hass, this._panelSprache()) })
           : this._tMit("{zustand} in Sicht – {n} von {noetig}", {
               zustand: this._t(ZUSTAENDE[a.zustand] || a.zustand),
               n: a.zaehler,
@@ -698,7 +698,7 @@ export const AutomatikMixin = (Basis) =>
       const zeile = document.createElement("li");
       const zeit = document.createElement("span");
       zeit.className = "zeit";
-      zeit.textContent = uhrAus(e.zeit, this._hass);
+      zeit.textContent = uhrAus(e.zeit, this._hass, this._panelSprache());
       const inhalt = document.createElement("div");
       inhalt.className = "inhalt";
       const kopf = this._laufKopf(e);
@@ -816,7 +816,7 @@ export const AutomatikMixin = (Basis) =>
       const zeile = document.createElement("li");
       const zeit = document.createElement("span");
       zeit.className = "zeit";
-      zeit.textContent = uhrAus(new Date(eintrag.zeit), this._hass);
+      zeit.textContent = uhrAus(new Date(eintrag.zeit), this._hass, this._panelSprache());
       const inhalt = document.createElement("div");
       inhalt.className = "inhalt";
       const text = document.createElement("div");

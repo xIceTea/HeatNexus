@@ -118,7 +118,7 @@ export const BefundKachelMixin = (Basis) =>
       const a = b.angaben || {};
       if (a.ereignis) {
         const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
-        return letzte ? kalenderdatumText(letzte.tag, this._hass) : "";
+        return letzte ? kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) : "";
       }
       if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)} ${a.einheit || ""}`.trim();
       if (b.art.startsWith("pflege_")) return this._befundFrist(b);
@@ -384,8 +384,8 @@ export const BefundKachelMixin = (Basis) =>
       return this._fristSpur(a.zuletzt, ende, heute, b.status === "hinweis", {
         anfang: this._tMit("erledigt {datum}", { datum: kurzdatum(a.zuletzt) }),
         ende: rest,
-        vergangen: this._tMit("seit {datum} vergangen", { datum: kalenderdatumText(a.zuletzt, this._hass) }),
-        offen: a.datum ? this._tMit("bis {datum}", { datum: kalenderdatumText(a.datum, this._hass) }) : rest,
+        vergangen: this._tMit("seit {datum} vergangen", { datum: kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) }),
+        offen: a.datum ? this._tMit("bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : rest,
       });
     }
 
@@ -397,8 +397,8 @@ export const BefundKachelMixin = (Basis) =>
       return this._fristSpur(letzte.tag, a.datum, heuteServer(this._hass), b.status === "hinweis", {
         anfang: this._tMit("Lieferung {datum}", { datum: kurzdatum(letzte.tag) }),
         ende: this._tMit("reicht bis {datum}", { datum: kurzdatum(a.datum) }),
-        vergangen: this._tMit("seit {datum} verbraucht", { datum: kalenderdatumText(letzte.tag, this._hass) }),
-        offen: this._tMit("reicht bis {datum}", { datum: kalenderdatumText(a.datum, this._hass) }),
+        vergangen: this._tMit("seit {datum} verbraucht", { datum: kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) }),
+        offen: this._tMit("reicht bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }),
       });
     }
 
