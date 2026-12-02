@@ -85,7 +85,7 @@ export const BefundBlickMixin = (Basis) =>
       const taste = knoten("button", "zp-taste befund-leisetaste befund-nadel");
       taste.type = "button";
       taste.setAttribute("aria-pressed", String(drin));
-      taste.append(this._symbolKnoten(drin ? "mdi:pin" : "mdi:pin-outline"), knoten("span", null, this._t(drin ? "In Übersicht" : "In Übersicht anzeigen")));
+      taste.append(this._symbolKnoten(drin ? "mdi:check" : "mdi:pin-outline"), knoten("span", null, this._t(drin ? "In Übersicht" : "In Übersicht anzeigen")));
       taste.addEventListener("click", () => this._imBlickUmschalten(stelle));
       return taste;
     }
@@ -145,13 +145,13 @@ export const BefundBlickMixin = (Basis) =>
       inhalt.appendChild(kacheln);
     }
 
-    /** Die Taste „+“; sie öffnet die Auswahl aller Kennwerte der Anlage. */
+    /** Die Taste „+ Kennwert“; beschriftet, weil die Leiste darüber ein „+“ für die Breite trägt. */
     _imBlickPlus(anlage) {
       const taste = knoten("button", "befund-plus");
       taste.type = "button";
       taste.title = this._t("Kennwert hinzufügen");
       taste.setAttribute("aria-label", this._t("Kennwert hinzufügen"));
-      taste.appendChild(this._symbolKnoten("mdi:plus"));
+      taste.textContent = this._t("+ Kennwert");
       taste.addEventListener("click", () => this._imBlickAuswahl(anlage));
       return taste;
     }

@@ -87,7 +87,7 @@ export const BEFUND = `
   .befund-achse span.li { transform: none; }
   .befund-achse span.re { transform: translateX(-100%); }
   .befund-vergleich .zp-feld { display: inline-block; margin-right: 8px; vertical-align: -1px; }
-  .befund-quelle { color: var(--hn-akzent); text-align: right; cursor: pointer; }
+  .befund-quelle { color: var(--hn-akzent-schrift); text-align: right; cursor: pointer; }
   .befund-detailleiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .befund-detailleiste .befund-eingabe .befund-sprung, .befund-detailleiste > .befund-sprung { margin-top: 0; }
   .befund-luecke { flex: 1; }
@@ -96,14 +96,18 @@ export const BEFUND = `
     color: var(--hn-gedaempft); font-weight: 500;
   }
   .zp-taste.befund-leisetaste:hover { background: var(--hn-flaeche); color: var(--hn-text); }
-  .zp-taste.befund-leisetaste[aria-pressed="true"] { color: var(--hn-akzent); }
+  /* Angeheftet: Häkchen auf einer Fläche im Akzent wie „.zp-taste.betont“, damit der Zustand nicht am Wortlaut hängt. */
+  .zp-taste.befund-leisetaste[aria-pressed="true"] {
+    color: var(--hn-text); background: color-mix(in srgb, var(--hn-akzent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent);
+  }
 
   /* Kachel „Auswertung“ im Reiter Automatik. */
   .automatik-wert.befund-kompakt { grid-column: 1 / -1; }
   .befund-kompakt-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
   .befund-kompakt-kopf .befund-sprung { margin: 0 0 0 auto; }
   .befund-kompakt .befund-kacheln { margin-top: 12px; }
-  .befund-feldkopf.klickbar { display: inline-flex; align-items: center; gap: 6px; color: var(--hn-akzent); cursor: pointer; }
+  .befund-feldkopf.klickbar { display: inline-flex; align-items: center; gap: 6px; color: var(--hn-akzent-schrift); cursor: pointer; }
   .befund-feldkopf ha-icon { --mdc-icon-size: 16px; }
   .befund-leise { color: var(--hn-gedaempft); font-size: 13px; }
   .befund-wert { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 6px 0 4px; }
@@ -145,7 +149,7 @@ export const BEFUND = `
   .befund-felder .befund-text { min-width: 0; }
   .befund-aeltere { grid-column: 1 / -1; }
   .befund-aeltere > summary { cursor: pointer; color: var(--hn-gedaempft); font-size: 13px; padding: 4px 0; }
-  .befund-sprung { align-self: flex-start; margin-top: 10px; font: inherit; font-size: 13px; color: var(--hn-akzent); background: none; border: 1px solid var(--hn-linie); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
+  .befund-sprung { align-self: flex-start; margin-top: 10px; font: inherit; font-size: 13px; color: var(--hn-akzent-schrift); background: none; border: 1px solid var(--hn-linie); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
   .befund-feld .treffer { fill: transparent; }
   .befund-feld .stelle { fill: transparent; }
   .befund-feld .gewaehlt .treffer { fill: var(--hn-akzent); opacity: 0.14; }
@@ -200,15 +204,15 @@ export const BEFUND = `
   .befund-umschalt.aktiv { color: var(--hn-text); background: var(--hn-karte); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
   .befund-fehler { margin-top: 12px; color: var(--hn-sonne); }
 
-  /* „Im Blick“ unter „Ansicht bearbeiten“: „+“ im Kopf, Entfernen an jeder Kachel, die Auswahl als Liste. */
+  /* „Im Blick“ unter „Ansicht bearbeiten“: „+ Kennwert“ im Kopf, Entfernen an jeder Kachel, die Auswahl als Liste. */
   .befund-plus {
-    flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0;
-    border: 1px solid var(--hn-linie); border-radius: 50%; background: transparent; color: var(--hn-akzent); cursor: pointer;
+    flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
+    border: 1px solid var(--hn-linie); border-radius: 16px; background: transparent; color: var(--hn-akzent-schrift);
+    font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
   }
   .befund-plus[hidden] { display: none; }
   .befund-plus:hover { background: var(--hn-flaeche); }
   .befund-plus:focus-visible, .befund-weg:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
-  .befund-plus ha-icon { --mdc-icon-size: 18px; }
   .befund-imblick-eintrag { position: relative; display: flex; min-width: 0; border-radius: 12px; cursor: grab; }
   .befund-imblick-eintrag > .befund-kachel { flex: 1; min-width: 0; }
   .befund-imblick-eintrag.ziel-vor { box-shadow: -3px 0 0 0 var(--hn-akzent); }

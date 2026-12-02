@@ -120,7 +120,7 @@ export const AUTOMATIK = `
   }
   .automatik-segment button:hover:not([disabled]) { color: var(--hn-text); }
   .automatik-segment button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent); font-weight: 600;
+    background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent-schrift); font-weight: 600;
   }
   .automatik-segment button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .automatik-hinweis {
@@ -154,7 +154,7 @@ export const AUTOMATIK = `
   .automatik-knopf.leise { background: transparent; color: inherit; border-color: var(--hn-linie); }
   .automatik-knopf.leise:hover:not([disabled]) { background: var(--hn-flaeche); filter: none; }
   .automatik-knopf.umriss {
-    background: color-mix(in srgb, var(--hn-akzent) 10%, transparent); color: var(--hn-akzent);
+    background: color-mix(in srgb, var(--hn-akzent) 10%, transparent); color: var(--hn-akzent-schrift);
     border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .automatik-knopf.klein { padding: 6px 12px; font-size: 13px; }
@@ -254,7 +254,7 @@ export const AUTOMATIK = `
     color: var(--hn-gedaempft); font: inherit; font-size: 13px; font-weight: 500;
   }
   .automatik-tagwahl button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent); font-weight: 600;
+    background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent-schrift); font-weight: 600;
   }
   .automatik-stundenlegende {
     display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto;
@@ -323,7 +323,7 @@ export const AUTOMATIK = `
     background: var(--hn-flaeche); color: var(--hn-gedaempft); opacity: 0.75;
   }
   .automatik-korrekturmarke.wirkt {
-    opacity: 1; background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); color: var(--hn-akzent);
+    opacity: 1; background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); color: var(--hn-akzent-schrift);
   }
   .automatik-stundenkasten .protokoll { font-size: 12px; color: var(--hn-gedaempft); margin-top: 2px; }
   .automatik-tag-bild {
@@ -449,7 +449,7 @@ export const AUTOMATIK = `
   .automatik-protokollkarte > .kartenkopf { margin-bottom: 0; }
   .automatik-verweis {
     padding: 0; border: none; background: none; cursor: pointer;
-    font: inherit; font-size: 13px; color: var(--hn-akzent);
+    font: inherit; font-size: 13px; color: var(--hn-akzent-schrift);
   }
   .automatik-verweis:hover { text-decoration: underline; }
   .automatik-protokolltag {

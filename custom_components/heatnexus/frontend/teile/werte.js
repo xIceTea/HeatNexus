@@ -18,6 +18,8 @@ const STELLWERT_DOMAENEN = ["number", "input_number", "counter"];
 const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "millisecond" };
 // Sprachen mit Leerzeichen vor „%“, wie `blankBeforePercent` in Home Assistant.
 const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
+// Dauern formatiert `Intl` schmal ohne Abstand („18.127h“); vor einer Einheit steht wie sonst in HA ein Leerzeichen.
+const mitAbstand = (text) => String(text).replace(/(\d)(\p{L})/gu, "$1 $2");
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
 const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === ".";
 // Ein und Aus je Sprache und Geräteklasse, wörtlich aus den Übersetzungen von Home Assistant
@@ -56,7 +58,10 @@ export const WerteMixin = (Basis) =>
       if (eigen) return eigen;
       const zahl = this._zahlZustand(entity, zustand) || this._datumZustand(entity, zustand) || this._zeitZustand(entity, zustand);
       if (zahl) return zahl;
-      if (this._hass.formatEntityState) return this._hass.formatEntityState(zustand);
+      if (this._hass.formatEntityState) {
+        const text = this._hass.formatEntityState(zustand);
+        return zustand.attributes.device_class === "duration" ? mitAbstand(text) : text;
+      }
       const einheit = zustand.attributes.unit_of_measurement;
       return einheit ? `${zustand.state} ${einheit}` : zustand.state;
     }
@@ -93,7 +98,7 @@ export const WerteMixin = (Basis) =>
       if (attributes.device_class === "monetary") return null;
       const zahl = Number(state);
       if (attributes.device_class === "duration" && DAUER_EINHEITEN[einheit] && Number.isInteger(zahl)) {
-        return zahl.toLocaleString(sprache, { style: "unit", unit: DAUER_EINHEITEN[einheit], unitDisplay: "narrow" });
+        return mitAbstand(zahl.toLocaleString(sprache, { style: "unit", unit: DAUER_EINHEITEN[einheit], unitDisplay: "narrow" }));
       }
       const eintrag = (this._hass.entities && this._hass.entities[entity]) || {};
       // Wie `getNumberFormatOptions` in HA: ein ganzer Schritt bei ganzem Wert zeigt keine Nachkommastelle.

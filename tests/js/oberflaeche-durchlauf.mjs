@@ -2280,11 +2280,14 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 
   // Die Kachel öffnet dasselbe Fenster; dort steht die Wahl als gedrückte Taste.
   karte().querySelector(".befund-kachel").ausloesen("click");
+  const symbol = () => nadel().querySelector("ha-icon").getAttribute("icon");
   bilanz.imBlick.fenster = { titel: text(wurzel.querySelector(".dialog-titel")), taste: text(nadel()), gedrueckt: nadel().getAttribute("aria-pressed") };
+  bilanz.imBlick.fensterSymbol = symbol();
   nadel().ausloesen("click");
   bilanz.imBlick.abgewaehlt = {
     taste: text(nadel()),
     gedrueckt: nadel().getAttribute("aria-pressed"),
+    symbol: symbol(),
     kacheln: kacheln(),
     gesendet: gesendet.at(-1),
   };

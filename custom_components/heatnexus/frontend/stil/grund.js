@@ -28,15 +28,17 @@ export const GRUND = `
        er dunkler, im dunklen heller; beide erreichen so 4,5:1 zum Grund. */
     --hn-akzent: color-mix(in srgb, var(--primary-color, #6fb2f5) 60%, var(--hn-text));
     --hn-akzent-text: var(--hn-grund);
-    /* Rollen, die ein Farbsatz einzeln umfärben kann; von Haus aus folgen sie dem Akzent. */
-    --hn-wert: var(--hn-akzent);
-    --hn-marke: var(--hn-akzent);
+    /* Rollen, die ein Farbsatz einzeln umfärben kann. Schrift im Akzent nimmt etwas Textfarbe dazu
+       und hält so 4,5:1 auch auf einem Hauch Akzent (Chips, „?“, Linien). */
+    --hn-akzent-schrift: color-mix(in srgb, var(--hn-akzent) 70%, var(--hn-text));
+    --hn-wert: var(--hn-akzent-schrift);
+    --hn-marke: var(--hn-akzent-schrift);
     --hn-haupttaste: var(--hn-akzent);
     --hn-haupttaste-rand: var(--hn-akzent);
     --hn-haupttaste-text: var(--hn-akzent-text);
     --hn-verwerfen: rgba(229, 57, 53, 0.2);
     --hn-verwerfen-rand: rgba(229, 57, 53, 0.5);
-    --hn-verwerfen-text: var(--hn-fehler);
+    --hn-verwerfen-text: var(--hn-fehler-schrift);
     --hn-linie: color-mix(in srgb, var(--hn-text) 14%, transparent);
     --hn-flaeche: color-mix(in srgb, var(--hn-text) 7%, transparent);
     --hn-ww: #5aa9e6;
@@ -48,6 +50,8 @@ export const GRUND = `
     --hn-warm: ${aufKarte("#ffab6f", 0.25)};
     --hn-info: ${aufKarte("#64b5f6", 0.3)};
     --hn-fehler: ${aufKarte("#ff8a80", 0.34)};
+    /* Fehler als Schrift auf rotem Hauch („Löschen“). */
+    --hn-fehler-schrift: color-mix(in srgb, var(--hn-fehler) 70%, var(--hn-text));
     --hn-warnung: ${aufKarte("#ffd54f", 0.2)};
   }
 

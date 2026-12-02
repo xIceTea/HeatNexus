@@ -43,7 +43,7 @@ export const DIALOG = `
   }
   .dialog-taste:hover { background: var(--hn-linie); }
   .dialog-taste.betont { background: rgba(229, 57, 53, 0.2); border-color: rgba(229, 57, 53, 0.5);
-    color: var(--hn-fehler); }
+    color: var(--hn-fehler-schrift); }
   .dialog-taste.verwerfen { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
     color: var(--hn-verwerfen-text); }
   .dialog-taste.akzent {

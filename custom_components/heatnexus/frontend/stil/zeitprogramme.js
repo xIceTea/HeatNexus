@@ -87,7 +87,7 @@ export const ZEITPROGRAMME = `
     display: inline-flex; align-items: center; justify-content: center;
     background: var(--hn-flaeche); color: var(--hn-gedaempft);
   }
-  .zp-karte.aktiv .zp-kartensymbol { background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent); }
+  .zp-karte.aktiv .zp-kartensymbol { background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent-schrift); }
   .zp-karte.aktiv {
     background: linear-gradient(180deg, color-mix(in srgb, var(--hn-akzent) 20%, var(--hn-karte)) 0, var(--hn-karte) 128px);
   }
@@ -292,7 +292,7 @@ export const ZEITPROGRAMME = `
     background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); }
   .zp-spanne.jetzt .zp-spannezeit { font-weight: 600; }
   .zp-jetzt { font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
-    text-transform: uppercase; color: var(--hn-akzent); }
+    text-transform: uppercase; color: var(--hn-akzent-schrift); }
   /* Ueber der Punktetabelle: was hier eingestellt wird, ist der Start einer
      Spanne, nicht die Spanne selbst. */
   .zp-punktekopf {

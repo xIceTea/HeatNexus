@@ -388,21 +388,23 @@ export function schriftmass(schluessel) {
 }
 
 // Rollen, die ein Satz einzeln färben kann; jeder Satz nennt sie, sonst bliebe der vorige stehen.
-// Von Haus aus folgen sie dem Akzent wie in `stil/grund.js`.
+// Von Haus aus folgen sie dem Akzent wie in `stil/grund.js`; als Schrift mit etwas Textfarbe, damit sie 4,5:1 hält.
 const ROLLEN = {
-  "--hn-wert": "var(--hn-akzent)",
-  "--hn-marke": "var(--hn-akzent)",
+  "--hn-akzent-schrift": "color-mix(in srgb, var(--hn-akzent) 70%, var(--hn-text))",
+  "--hn-wert": "var(--hn-akzent-schrift)",
+  "--hn-marke": "var(--hn-akzent-schrift)",
   "--hn-haupttaste": "var(--hn-akzent)",
   "--hn-haupttaste-rand": "var(--hn-akzent)",
   "--hn-haupttaste-text": "var(--hn-akzent-text)",
   "--hn-verwerfen": "rgba(229, 57, 53, 0.2)",
   "--hn-verwerfen-rand": "rgba(229, 57, 53, 0.5)",
-  "--hn-verwerfen-text": "var(--hn-fehler)",
+  "--hn-verwerfen-text": "var(--hn-fehler-schrift)",
 };
 
 // Im Windhager-Stil heißt Rot Auswahl, Bedienbares und Laufendes; Werte und Marken stehen
 // neutral, damit kein Wert wie eine Störung aussieht.
 const WINDHAGER_ROLLEN = {
+  "--hn-akzent-schrift": "color-mix(in srgb, var(--hn-akzent) 70%, var(--hn-text))",
   "--hn-wert": "var(--hn-text)",
   "--hn-marke": "var(--hn-gedaempft)",
   "--hn-haupttaste-rand": "var(--hn-haupttaste)",
@@ -543,7 +545,7 @@ export const PALETTEN = {
     "--hn-grund": "#f2f2f2",
     "--hn-karte": "#ffffff",
     "--hn-text": "#404040",
-    "--hn-gedaempft": "#666666",
+    "--hn-gedaempft": "#5c5c5c",
     "--hn-akzent": "#c20012",
     "--hn-akzent-text": "#ffffff",
     "--hn-linie": "#e5e5e5",
@@ -561,7 +563,7 @@ export const PALETTEN = {
     "--hn-grund": "#151617",
     "--hn-karte": "#28292a",
     "--hn-text": "#f2f2f2",
-    "--hn-gedaempft": "#a8a8a8",
+    "--hn-gedaempft": "#b0b0b0",
     "--hn-akzent": "#ff5252",
     "--hn-akzent-text": "#151617",
     "--hn-linie": "#38393b",

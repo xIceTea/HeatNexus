@@ -1647,6 +1647,12 @@ def test_die_kachel_in_der_uebersicht_oeffnet_dasselbe_fenster(durchlauf):
     assert fenster == {"titel": "Vorrat im Lager", "taste": "In Übersicht", "gedrueckt": "true"}
 
 
+def test_die_angeheftete_taste_zeigt_ihren_zustand_mit_haekchen(durchlauf):
+    """Angeheftet trägt die Taste ein Häkchen statt der Nadel; der Zustand hängt nicht am Wortlaut allein."""
+    assert durchlauf["imBlick"]["fensterSymbol"] == "mdi:check"
+    assert durchlauf["imBlick"]["abgewaehlt"]["symbol"] == "mdi:pin-outline"
+
+
 def test_der_erste_klick_macht_aus_der_vorgabe_die_eigene_wahl(durchlauf):
     """Der abgewählte Eintrag fehlt, die übrigen der Vorgabe bleiben; gespeichert wird je Anlage."""
     ab = durchlauf["imBlick"]["abgewaehlt"]

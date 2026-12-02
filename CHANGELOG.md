@@ -16,7 +16,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
 - Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl.
 - Kennwerte aus Auswertung und Wartung lassen sich in der Übersicht anzeigen.
-- Unter „Ansicht bearbeiten“ lassen sich Kennwerte in „Im Blick“ mit „+“ anheften und entfernen.
+- Unter „Ansicht bearbeiten“ lassen sich Kennwerte in „Im Blick“ mit „+ Kennwert“ anheften und entfernen.
 - Kacheln in „Im Blick“ lassen sich mit den Pfeiltasten verschieben.
 - Die Farbskala der Zeitprogramme lässt sich im Fenster „Darstellung“ wählen.
 - Die Einzelheiten einer Pflege listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
@@ -36,6 +36,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Im Reiter Zeitprogramme steht jede Karte eine Spalte breit; am Desktop stehen drei nebeneinander.
 - Karten heben sich in den dunklen Farbsätzen deutlicher vom Hintergrund ab.
 - Raum und Wasser haben in den Zeitprogrammen je eine eigene Farbspanne.
 - Der Abschnitt Regelung im Systemstatus erscheint auch mit einem oder ohne eigenen Erzeuger.
@@ -71,6 +72,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Akzentschrift, Fragezeichen und gewählte Anlage halten in jedem Farbsatz 4,5:1 Kontrast.
+- Dauern wie Betriebsstunden stehen mit Leerzeichen vor der Einheit.
 - Nach einem Neustart erscheint das Prognose-Tagesmittel der Automatik innerhalb weniger Minuten.
 - Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
 - Gleichnamige Werte weiterer Funktionen tragen den Menünamen statt der Adresse.

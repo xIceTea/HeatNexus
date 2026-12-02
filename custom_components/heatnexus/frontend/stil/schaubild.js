@@ -423,7 +423,7 @@ export const SCHAUBILD = `
   /* Die laufende Pumpe tritt hervor. Der Faktor bleibt klein: Eine Marke, die
      doppelt so groß wird, ragte in Kessel und Speicher hinein. */
   .schaubild .pumpe.laeuft {
-    color: var(--hn-akzent); border-color: color-mix(in srgb, var(--hn-akzent) 60%, transparent);
+    color: var(--hn-akzent-schrift); border-color: color-mix(in srgb, var(--hn-akzent) 60%, transparent);
     box-shadow: 0 0 10px color-mix(in srgb, var(--hn-akzent) 35%, transparent);
     transform: translate(-50%, -50%) scale(1.18);
   }
@@ -500,7 +500,7 @@ export const SCHAUBILD = `
   .linie {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 3px 4px 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
-    color: var(--hn-akzent);
+    color: var(--hn-akzent-schrift);
     background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
     border: 1px solid color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
