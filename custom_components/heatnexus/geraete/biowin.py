@@ -57,6 +57,9 @@ NAMEN: dict[str, str] = {
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
     # Die Werksebene nennt den zweiten Zähler mit seiner Breite.
     "43/100": "Wärmemengenzähler 16 Bit",
+    # Die Brennstoffmenge gibt es je Wochenbehälter.
+    "42/31": "Brennstoffmenge nach IN 581 Wochenbehälter 1",
+    "42/32": "Brennstoffmenge nach IN 581 Wochenbehälter 2",
 }
 
 NUR_BUS: tuple[str, ...] = ("Brennkammertemperatur", "Gebläsedrehzahl", "Pelletsvorrat")

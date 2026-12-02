@@ -42,7 +42,10 @@ STATUSZEILEN = statuszeilen.WAERMEPUMPE
 KESSELART: str | None = "waermepumpe"
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
-NAMEN: dict[str, str] = {}
+NAMEN: dict[str, str] = {
+    # Heißt wie `50/5`; `51/100` wählt den Betrieb der ganzen Anlage.
+    "51/100": "Anlagenbetriebswahl",
+}
 
 # Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.
 WAEHLBAR: dict[str, tuple[int, ...]] = {"50/5": (1, 2, 3, 4, 5)}

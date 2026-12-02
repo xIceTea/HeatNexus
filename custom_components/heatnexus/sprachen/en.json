@@ -1532,5 +1532,18 @@
   "Kesseltemperatur Minimalwert": "Boiler temperature minimum",
   "Kesseltemperatur Maximalwert": "Boiler temperature maximum",
   "Aktorentest Saugzuggebläse-Drehzahl": "Actuator test induced draught fan speed",
-  "Wärmemengenzähler 16 Bit": "Heat flow meter 16 bit"
+  "Wärmemengenzähler 16 Bit": "Heat flow meter 16 bit",
+  "Vorlauftemperatur Inneneinheit": "Flow temperature indoor unit",
+  "Vorlauftemperatur Wärmepumpe": "Flow temperature heat pump",
+  "Wärmemenge Heizen 16 Bit": "Heat quantity heating 16 bit",
+  "Energiemenge Kühlen 16 Bit": "Energy quantity cooling 16 bit",
+  "Aktorentest Ventil Inneneinheit": "Actuator test valve indoor unit",
+  "Zustand Ventil Inneneinheit": "Valve indoor unit status",
+  "Hysterese Puffertemperatur Minimalwert": "Hysteresis accumulator tank temperature minimum",
+  "Umschaltverzögerung": "Switch-over delay",
+  "Betriebswahl Energy Pilot": "Select mode Energy Pilot",
+  "Brennstoffmenge nach IN 581 Wochenbehälter 1": "Fuel quantity after IN 581 weekly hopper 1",
+  "Brennstoffmenge nach IN 581 Wochenbehälter 2": "Fuel quantity after IN 581 weekly hopper 2",
+  "Anlagenbetriebswahl": "System select mode",
+  "Modulfunktion Pumpensteuerung": "Module function pump control"
 }

@@ -52,6 +52,20 @@ NAMEN: dict[str, str] = {
     "59/71": "Anzahl Starts E-Heizung",
     "59/77": "Vorlauftemperatur Soll E-Heizung",
     "59/79": "PV-Überschuss",
+    # Zwei Fühler: `50/76` an der Inneneinheit, `52/15` am Wasseraustritt der Außeneinheit.
+    "50/76": "Vorlauftemperatur Inneneinheit",
+    "52/15": "Vorlauftemperatur Wärmepumpe",
+    # Werksmenü der Frostschutzgrenzen; die Tabelle führt die Namen ohne den Menütitel.
+    "3/23": "Frostschutzgrenze Außentemperatur",
+    "7/45": "Frostschutzgrenze Vorlauftemperatur",
+    # Dieselbe Gesamtmenge wie `60/18` und `60/19`, als 16-Bit-Zähler in 0,01 MWh.
+    "52/59": "Wärmemenge Heizen 16 Bit",
+    "52/63": "Energiemenge Kühlen 16 Bit",
+    # Das Umschaltventil einmal als Stellwert im Aktorentest, einmal als Zustand.
+    "59/112": "Aktorentest Ventil Inneneinheit",
+    "60/9": "Zustand Ventil Inneneinheit",
+    # Heißt wie `50/68`; `59/99` wählt den Betrieb des Energy Pilot.
+    "59/99": "Betriebswahl Energy Pilot",
 }
 
 NUR_BUS: tuple[str, ...] = ()
@@ -62,8 +76,8 @@ NUR_ANZEIGE: tuple[str, ...] = (
     "52/50",  # Betriebsstunden Heizen
     "52/54",  # Betriebsstunden Kühlen
     "52/57",  # Anzahl Starts Kühlen
-    "52/59",  # Wärmemenge Heizen
-    "52/63",  # Energiemenge Kühlen
+    "52/59",  # Wärmemenge Heizen 16 Bit
+    "52/63",  # Energiemenge Kühlen 16 Bit
     "56/29",  # Betriebsstunden E-Heizung
     "59/71",  # Anzahl Starts E-Heizung
     "60/18",  # Wärmemenge Heizen

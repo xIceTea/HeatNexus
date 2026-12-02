@@ -33,6 +33,9 @@ NAMEN: dict[str, str] = {
     # Beide heißen „Freigabe starten“; der Hersteller trennt sie nur über ihre Gruppe.
     "2/16": "WW-Ladefreigabe starten",
     "58/113": "WW-Hygiene-Programm starten",
+    # Die Herstellertabelle vergibt diesen Namen zweimal, wie am Heizkreis.
+    "5/64": "WW-Zirkulationsprogramm Temperatursteuerung",
+    "5/65": "WW-Zirkulationsprogramm Zeitsteuerung",
 }
 
 NUR_BUS: tuple[str, ...] = ()

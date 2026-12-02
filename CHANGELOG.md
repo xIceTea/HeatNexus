@@ -73,6 +73,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
 - Gleichnamige Werte weiterer Funktionen tragen den Menünamen statt der Adresse.
+- AeroWIN: Gleichnamige Werte wie Vorlauftemperatur und Wärmemenge tragen eigene Namen statt der Adresse.
 - Die Tasten zum Anordnen nennen den Reiter in der Sprache des Panels.
 - Panel und Karte nennen Zustände wie „Außer Betrieb“ in der Sprache von HeatNexus.
 - Zahlen, Datum und Uhrzeit, auch im Verlauf, folgen der Panelsprache; ein gewähltes Format geht vor.

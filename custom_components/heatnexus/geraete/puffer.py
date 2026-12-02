@@ -21,7 +21,10 @@ EXTRA_OIDS: tuple[str, ...] = ("0/7", "2/9", "4/82")
 KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
-NAMEN: dict[str, str] = {}
+NAMEN: dict[str, str] = {
+    # Heißt beim Hersteller wie `20/15`, führt aber die Betriebsarten eines Heizkreises.
+    "3/50": "Betriebswahl Heizkreis",
+}
 
 NUR_BUS: tuple[str, ...] = ()
 

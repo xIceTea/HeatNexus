@@ -17,7 +17,10 @@ EXTRA_OIDS: tuple[str, ...] = ("0/7", "1/7", "4/92", "4/93")
 KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
-NAMEN: dict[str, str] = {}
+NAMEN: dict[str, str] = {
+    # Heißt wie die Pumpenwahl `20/18`; `29/1` schaltet die Modulfunktion ein.
+    "29/1": "Modulfunktion Pumpensteuerung",
+}
 
 NUR_BUS: tuple[str, ...] = ()
 

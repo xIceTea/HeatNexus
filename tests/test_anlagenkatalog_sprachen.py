@@ -88,26 +88,23 @@ async def test_jeder_angezeigte_zustand_hat_einen_text_in_der_sprache(anlage, sp
 
 BEDIENER_UND_SERVICE = {"levels": ["info", "operate", "service"]}
 _MIT_SERVICE: dict[tuple[str, str], list[dict]] = {}
-# Paare, für die der Hersteller nirgends zwei verschiedene Namen führt; sie behalten ihre Adresse.
+# Paare (fctType, Adresse), für die der Hersteller nirgends zwei verschiedene Namen führt.
 OHNE_BELEGTEN_NAMEN = {
-    ("herstellerliste", "46/1"),
-    ("herstellerliste", "59/58"),
-    ("aerowin-deluxe", "50/76"),
-    ("aerowin-deluxe", "52/15"),
-    ("herstellerliste", "50/76"),
-    ("herstellerliste", "52/15"),
-    ("herstellerliste", "52/59"),
-    ("herstellerliste", "60/18"),
-    ("herstellerliste", "52/63"),
-    ("herstellerliste", "60/19"),
+    # Externer Kessel: zwei „Maximalwert“ ohne Beleg, welche Grenze zu welcher Kesselart gehört.
+    (24, "46/1"),
+    (24, "59/58"),
+    # BioWIN: zwei „Betriebsart“ ohne Auswahltexte für `20/64`.
+    (9, "2/59"),
+    (9, "20/64"),
+    # Puffermodul: `22/75` ist dieselbe Pumpe wie Bit 6 von `2/2` Aktive Aktoren.
+    (15, "2/2"),
+    (15, "22/75"),
 }
 ADRESSE_IM_NAMEN = re.compile(r"\((\d+/\d+)\)")
 
 
-@pytest.mark.parametrize("sprache", ("de", *SPRACHEN))
-@pytest.mark.parametrize("anlage", anlagen())
-async def test_kein_name_traegt_seine_adresse(anlage, sprache):
-    """Gleichnamige Datenpunkte einer Funktion bekommen einen Namen aus ihrem Menü, keine Adresse."""
+async def _bediener_und_service(anlage: str, sprache: str) -> list[dict]:
+    """Einmal je Anlage und Sprache ohne Werksebene erkennen."""
     if (anlage, sprache) not in _MIT_SERVICE:
         from custom_components.heatnexus.client import WindhagerHttpClient
 
@@ -116,10 +113,18 @@ async def test_kein_name_traegt_seine_adresse(anlage, sprache):
         await client.async_init_basic()
         await client.async_init()
         _MIT_SERVICE[(anlage, sprache)] = json.loads(json.dumps(client.devices, default=str))
+    return _MIT_SERVICE[(anlage, sprache)]
+
+
+@pytest.mark.parametrize("umfang", ("bediener_und_service", "alles"))
+@pytest.mark.parametrize("sprache", ("de", *SPRACHEN))
+@pytest.mark.parametrize("anlage", anlagen())
+async def test_kein_name_traegt_seine_adresse(anlage, sprache, umfang):
+    """Gleichnamige Datenpunkte einer Funktion bekommen einen Namen aus ihrem Menü, keine Adresse."""
+    lesen = _beschreibungen if umfang == "alles" else _bediener_und_service
     mit_adresse = {
-        (anlage, treffer.group(1))
-        for d in _MIT_SERVICE[(anlage, sprache)]
+        (d.get("fct_type"), treffer.group(1))
+        for d in await lesen(anlage, sprache)
         if (treffer := ADRESSE_IM_NAMEN.search(d.get("name") or ""))
     }
-    erwartet = {eintrag for eintrag in OHNE_BELEGTEN_NAMEN if eintrag[0] == anlage}
-    assert mit_adresse == erwartet
+    assert mit_adresse <= OHNE_BELEGTEN_NAMEN

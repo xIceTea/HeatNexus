@@ -1537,5 +1537,18 @@
   "Kesseltemperatur Minimalwert": "Keteltemperatuur minimaal",
   "Kesseltemperatur Maximalwert": "Keteltemperatuur maximaal",
   "Aktorentest Saugzuggebläse-Drehzahl": "Aggregatentest toerental rookgasventilator",
-  "Wärmemengenzähler 16 Bit": "Warmtestroommeter 16 bit"
+  "Wärmemengenzähler 16 Bit": "Warmtestroommeter 16 bit",
+  "Vorlauftemperatur Inneneinheit": "Aanvoertemperatuur binnenunit",
+  "Vorlauftemperatur Wärmepumpe": "Aanvoertemperatuur warmtepomp",
+  "Wärmemenge Heizen 16 Bit": "Energiemeting verwarmen 16 bit",
+  "Energiemenge Kühlen 16 Bit": "Hoeveelheid energie voor koeling 16 bit",
+  "Aktorentest Ventil Inneneinheit": "Aggregatentest ventiel binnenunit",
+  "Zustand Ventil Inneneinheit": "Status ventiel binnenunit",
+  "Hysterese Puffertemperatur Minimalwert": "Hysterese buffertemperatuur minimaal",
+  "Umschaltverzögerung": "Omschakelvertraging",
+  "Betriebswahl Energy Pilot": "Bedrijfskeuze Energy Pilot",
+  "Brennstoffmenge nach IN 581 Wochenbehälter 1": "Hoeveelheid brandstof na IN 581 weekreservoir 1",
+  "Brennstoffmenge nach IN 581 Wochenbehälter 2": "Hoeveelheid brandstof na IN 581 weekreservoir 2",
+  "Anlagenbetriebswahl": "Bedrijfskeuze installatie",
+  "Modulfunktion Pumpensteuerung": "Modulefunctie pompenbesturing"
 }

@@ -139,7 +139,7 @@ WERTE_JE_ART: dict[str, tuple[Wert, ...]] = {
     # mit Vorlauf und Leistungszahl im Bild. Kein Schlüssel `flow_temperature`:
     # der gehört dem Heizkreis.
     "waermepumpe": (
-        (r"^vorlauftemperatur$", "Vorlauf", ()),
+        (r"^vorlauftemperatur( inneneinheit)?$", "Vorlauf", ()),
         (r"^cop aktuell$", "COP", ()),
     ),
 }

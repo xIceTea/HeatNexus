@@ -31,6 +31,9 @@ NAMEN: dict[str, str] = {
     "10/31": "Kesseltemperatur Maximalwert",
     "20/10": "Puffertemperatur Minimalwert",
     "20/16": "Puffertemperatur Maximalwert",
+    # Beide heißen „Wert“; erst der Menütitel sagt, was sie einstellen.
+    "20/12": "Hysterese Puffertemperatur Minimalwert",
+    "20/13": "Umschaltverzögerung",
 }
 
 NUR_BUS: tuple[str, ...] = ()
