@@ -29,7 +29,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: Ein Sensor zeigt, ob die E-Heizung läuft.
 - AeroWIN: Die Anlagenkonfiguration nennt das Schema der Wärmepumpe als Text.
 - BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters, auch im Reiter Wartung.
-- BioWIN: „Lieferung eintragen“ stellt auch das Warnlevel Lagerraum an der Steuerung ein.
+- BioWIN: Eintragen, Ändern und Löschen einer Lieferung stellen das Warnlevel Lagerraum ein.
 - BioWIN: Die Karte Brennstoff zeigt den Befüllgrad Lagerraum.
 - BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint im Reiter Wartung.
 - PuroWIN: Die Werksebene zeigt die Mindestflammenstabilisierung von Thermocontrol.
@@ -90,7 +90,6 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: Betriebsstunden Heizen und Kühlen zeigen auch heute und seit Start ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Die Auswertung erkennt Tage mit E-Heizung auch ohne gemeldete Stufe ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Die Betriebswahl bietet keinen Aktorentest an, auch am Hybridmanager.
-- BioWIN: Ändern und Löschen einer Lieferung setzen das Warnlevel Lagerraum neu.
 - Im hellen Erscheinungsbild hebt sich farbige und kleine Schrift deutlich vom Grund ab.
 - Die Werte im Schaubild schrumpfen mit der Zeichnung und überdecken sich am Handy nicht.
 - Die Einrichtung meldet eine nicht erreichbare Adresse als fehlgeschlagene Verbindung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
