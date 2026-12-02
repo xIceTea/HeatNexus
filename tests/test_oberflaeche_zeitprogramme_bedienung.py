@@ -288,6 +288,13 @@ def test_aktivieren_steht_bei_mehreren_programmen_unter_den_reitern(befund):
     assert ort["kopfbereich"]
 
 
+def test_nach_einem_reiterwechsel_zeigt_die_gruppe_wieder_das_laufende_programm(befund):
+    """Die Wahl eines Programmreiters ist nur eine Ansicht; wer den Reiter verlässt, findet das laufende wieder."""
+    wahl = _abschnitt(befund, "wahlZurueck")
+    assert wahl["anderer"] in wahl["geklickt"]
+    assert wahl["zurueck"] == wahl["vorher"]
+
+
 def test_laufen_traegt_die_akzentfarbe_des_farbsatzes():
     """Kopf, Kreis um das Symbol und der Reiter des laufenden Programms folgen dem Akzent des Farbsatzes."""
     stil = (KOMPONENTE / "frontend" / "stil" / "zeitprogramme.js").read_text(encoding="utf-8")

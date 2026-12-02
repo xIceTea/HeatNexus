@@ -130,6 +130,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Rand zeigt das gewählte Programm; das laufende trägt Tönung und Punkt.
 - Bei laufendem Programm ist nur der Kopf der Karte getönt und durch eine Linie abgetrennt.
 - „Ansicht bearbeiten“ zeigt die Zeitprogramme in derselben Folge wie die Ansicht.
+- Nach einem Wechsel des Reiters zeigen die Zeitprogramme wieder das laufende Programm.
 
 **Auswertung**
 - Der Abgaswächter wertet die letzten sieben vollen Tage aus.

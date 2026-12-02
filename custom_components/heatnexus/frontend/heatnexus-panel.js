@@ -341,6 +341,8 @@ class HeatNexusPanel extends Grundlage {
   _zeichnen() {
     if (!this._hass || !this._daten) return;
     if (!this._gebaut) {
+      // Ein gewählter Programmreiter ist nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
+      if (this._reiter !== "zeitprogramme") this._zpWahl = null;
       this._aufbauen();
       this._uebersetzen(this.shadowRoot);
       this._gebaut = true;

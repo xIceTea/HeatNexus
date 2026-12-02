@@ -464,6 +464,28 @@ abschnitt("tastenOrt", () => {
   };
 });
 
+// --- Die Programmwahl gilt nur, solange der Reiter offen ist ----------------------------
+abschnitt("wahlZurueck", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche } = bauen({ liste, weitere });
+  const gewaehlt = () =>
+    flaeche.shadowRoot.querySelectorAll("[data-zpreiter]")
+      .filter((r) => r.getAttribute("aria-selected") === "true")
+      .map((r) => r.dataset.zpreiter);
+  const vorher = gewaehlt();
+  const anderer = flaeche.shadowRoot.querySelectorAll("[data-zpreiter]").find((r) => r.getAttribute("aria-selected") !== "true");
+  anderer.ausloesen("click");
+  const geklickt = gewaehlt();
+  const wechseln = (reiter) => {
+    flaeche._reiter = reiter;
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+  };
+  wechseln("hilfe");
+  wechseln("zeitprogramme");
+  return { vorher, geklickt, zurueck: gewaehlt(), anderer: anderer.dataset.zpreiter };
+});
+
 // --- Warnung „alle Schaltzeiten Aus“ nur für das geltende Programm --------------------------
 abschnitt("ohneEin", () => {
   const AUS = { "sensor.zirkulation_zeit": [{ weekdays: [...WERKTAGE, "Sa", "Su"], switchPoints: punkte(["06:00", 0]) }] };
