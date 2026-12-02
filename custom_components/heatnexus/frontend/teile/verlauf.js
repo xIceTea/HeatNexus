@@ -93,6 +93,7 @@ export const VerlaufMixin = (Basis) =>
     wahl.platz = document.createElement("div");
     wahl.platz.dataset.verlauf = "1";
     wahl.platz.dataset.stunden = String(stunden);
+    wahl.platz.dataset.sprache = this._panelSprache();
     wahl.platz.dataset.entities = JSON.stringify([...wahl.gewaehlt]);
     karte.appendChild(wahl.platz);
     this._linienChips(wahl);
@@ -314,7 +315,8 @@ export const VerlaufMixin = (Basis) =>
       hours_to_show: Number(platz.dataset.stunden) || 24,
       entities: [...gewaehlt],
     });
-    karte.hass = this._hass;
+    karte.dataset.sprache = platz.dataset.sprache || "";
+    karte.hass = this._kartenHass(karte);
     platz.replaceChildren(karte);
     const alt = this._verlaufskarten.findIndex((k) => k.parentElement === platz);
     if (alt >= 0) this._verlaufskarten[alt] = karte;
@@ -353,9 +355,24 @@ export const VerlaufMixin = (Basis) =>
               entities: JSON.parse(platz.dataset.entities),
             }
       );
-      karte.hass = this._hass;
+      karte.dataset.sprache = platz.dataset.sprache || "";
+      karte.hass = this._kartenHass(karte);
       platz.replaceChildren(karte);
       this._verlaufskarten.push(karte);
     });
+  }
+
+  /**
+   * Diagramme von Home Assistant formatieren Zahl und Datum nach `hass.locale.language`.
+   * Sie bekommen die Sprache ihrer Anlage; im Profil gewählte Formate behält `locale` bei.
+   */
+  _kartenHass(karte) {
+    const hass = this._hass;
+    const sprache = (karte && karte.dataset && karte.dataset.sprache) || this._panelSprache();
+    if (!hass || !hass.locale || hass.locale.language === sprache) return hass;
+    if (!this._kartenHassMerker || this._kartenHassMerker.hass !== hass) this._kartenHassMerker = { hass, je: {} };
+    const je = this._kartenHassMerker.je;
+    if (!je[sprache]) je[sprache] = { ...hass, locale: { ...hass.locale, language: sprache } };
+    return je[sprache];
   }
   };

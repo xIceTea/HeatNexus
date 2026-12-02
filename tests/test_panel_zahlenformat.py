@@ -52,3 +52,21 @@ def test_datum_und_uhrzeit_folgen_der_sprache_des_panels():
     )
     assert lauf.returncode == 0, lauf.stderr
     assert lauf.stdout.strip() == "ok"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node nicht vorhanden")
+def test_diagramme_von_home_assistant_bekommen_die_sprache_der_anlage():
+    lauf = subprocess.run(
+        [
+            "node",
+            str(Path(__file__).parent / "js" / "verlauf-sprache.mjs"),
+            str(FRONTEND / "teile" / "verlauf.js"),
+            str(WERTE),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr
+    assert lauf.stdout.strip() == "ok"

@@ -850,7 +850,7 @@ class HeatNexusPanel extends Grundlage {
     this._bindungen.forEach((binden) => binden());
     this._pruefeWartende();
     (this._verlaufskarten || []).forEach((karte) => {
-      karte.hass = this._hass;
+      karte.hass = this._kartenHass(karte);
     });
   }
 }
