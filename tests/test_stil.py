@@ -120,7 +120,6 @@ AKZENT_ERLAUBT = {
     '.spaltenwahl button[aria-pressed="true"]',
     '.automatik-segment button[aria-pressed="true"]',
     '.automatik-tagwahl button[aria-pressed="true"]',
-    '.zp-taste.befund-leisetaste[aria-pressed="true"]',
     '.waehler button[aria-selected="true"]',
     '.reiter button[aria-selected="true"]',
     ".linie",
@@ -163,3 +162,10 @@ def test_die_rolle_marke_ist_ueberall_eine_farbe():
     werte = re.findall(r"--hn-marke:\s*([^;]+);", STIL)
     assert werte
     assert [wert for wert in werte if not wert.startswith(("var(--hn-", "#"))] == []
+
+
+def test_die_angeheftete_taste_ist_gefuellt():
+    """Gedrückt steht die Taste „In Übersicht“ auf einer Fläche im Akzent, nicht nur in anderer Schrift."""
+    regel = _regel('.zp-taste.befund-leisetaste[aria-pressed="true"]')
+    assert "background:" in regel
+    assert "border-color:" in regel

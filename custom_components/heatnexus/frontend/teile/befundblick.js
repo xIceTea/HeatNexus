@@ -85,7 +85,7 @@ export const BefundBlickMixin = (Basis) =>
       const taste = knoten("button", "zp-taste befund-leisetaste befund-nadel");
       taste.type = "button";
       taste.setAttribute("aria-pressed", String(drin));
-      taste.append(this._symbolKnoten(drin ? "mdi:pin" : "mdi:pin-outline"), knoten("span", null, this._t(drin ? "In Übersicht" : "In Übersicht anzeigen")));
+      taste.append(this._symbolKnoten(drin ? "mdi:check" : "mdi:pin-outline"), knoten("span", null, this._t(drin ? "In Übersicht" : "In Übersicht anzeigen")));
       taste.addEventListener("click", () => this._imBlickUmschalten(stelle));
       return taste;
     }

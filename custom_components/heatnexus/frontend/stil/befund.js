@@ -96,7 +96,11 @@ export const BEFUND = `
     color: var(--hn-gedaempft); font-weight: 500;
   }
   .zp-taste.befund-leisetaste:hover { background: var(--hn-flaeche); color: var(--hn-text); }
-  .zp-taste.befund-leisetaste[aria-pressed="true"] { color: var(--hn-akzent); }
+  /* Angeheftet: Häkchen auf einer Fläche im Akzent wie „.zp-taste.betont“, damit der Zustand nicht am Wortlaut hängt. */
+  .zp-taste.befund-leisetaste[aria-pressed="true"] {
+    color: var(--hn-text); background: color-mix(in srgb, var(--hn-akzent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent);
+  }
 
   /* Kachel „Auswertung“ im Reiter Automatik. */
   .automatik-wert.befund-kompakt { grid-column: 1 / -1; }
