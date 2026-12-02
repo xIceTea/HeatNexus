@@ -7,13 +7,15 @@ Sie setzt dann `43/78` Befüllgrad Lagerraum auf 100 % und startet die Laufzeit 
 from __future__ import annotations
 
 import asyncio
-import contextlib
+import logging
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
 
 from ..exceptions import mit_text
 from .pflegelauf import beschreibungen
+
+_LOGGER = logging.getLogger(__name__)
 
 WARNLEVEL = "/43/77/0"
 BEFUELLGRAD = "/43/78/0"
@@ -64,7 +66,10 @@ async def warnlevel_setzen(coordinator: Any, prefix: str, bestand: float) -> Non
             raise
         raise fehler from ursache
     coordinator.data.setdefault("oids", {})[oid] = gelesen
-    with contextlib.suppress(Exception):
+    try:
         coordinator.async_update_listeners()
+    except Exception:
+        # Das Warnlevel steht schon an der Steuerung; ein Fehler der Anzeige ist kein Schreibfehler.
+        _LOGGER.exception("Anzeige nach dem Warnlevel Lagerraum nicht aktualisiert")
     # Den Befüllgrad setzt die Steuerung selbst auf 100 %; die Karte soll das gleich zeigen.
     coordinator.nachfassen([f"{prefix}{BEFUELLGRAD}"])

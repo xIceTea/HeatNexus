@@ -961,6 +961,22 @@ async def test_lieferung_setzt_das_warnlevel_lagerraum(hass, anlage):
     assert BEFUELLGRAD in sammler.coordinator.nachgefasst
 
 
+async def test_ein_fehler_beim_anzeigen_wird_protokolliert(hass, anlage, caplog):
+    """Das Warnlevel steht an der Steuerung; ein Fehler der Anzeige bricht den Dienst nicht ab."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    def scheitert():
+        raise RuntimeError("Anzeige kaputt")
+
+    sammler.coordinator.async_update_listeners = scheitert
+
+    await vorrat.async_geliefert(menge=5.5, rest=1.2)
+
+    assert BEFUELLGRAD in sammler.coordinator.nachgefasst
+    assert "Anzeige kaputt" in caplog.text
+
+
 async def test_ohne_rest_gilt_der_gerechnete_vorrat(hass, anlage):
     client = _Lagerclient()
     sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
