@@ -529,3 +529,6 @@ def test_die_farbstufen_mischen_nicht_mit_dem_grund(stand):
     familien = ("--zp-w", "--zp-blau", "--zp-orange", "--zp-rot")
     stufen = {k: v for k, v in _regeln(stand["css"])[":host"].items() if k.startswith(familien)}
     assert stufen and not any("--hn-grund" in wert for wert in stufen.values())
+    # Auch der Ruhewert eines Tages steht in seiner vollen Farbe.
+    ruhe = _regeln(stand["css"]).get(".zp-stueck.ruhe", {})
+    assert not any("--zp-unter" in wert or "--hn-grund" in wert for wert in ruhe.values()), ruhe

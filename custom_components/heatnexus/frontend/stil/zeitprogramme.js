@@ -144,18 +144,13 @@ export const ZEITPROGRAMME = `
   }
   .zp-spur { position: relative; display: flex; gap: 2px; height: 30px; }
   /* Die Schrift im Stück ist Schwarz oder Weiß, je nach seiner Farbe; ohne relative Farben gilt die erste Angabe.
-     Der Ruhewert tritt zurück, indem seine Fläche mit dem Grund mischt; die Schrift bleibt voll deckend. */
+     Auch der Ruhewert steht in voller Farbe: Mit dem Grund gemischt würden die Stufen trüb. */
   .zp-stueck {
     --zp-fond: var(--zp-ton, var(--zp-aus));
     flex: 0 0 auto; min-width: 0; height: 100%; border-radius: 8px; background: var(--zp-fond);
     display: grid; place-items: center; overflow: hidden; white-space: nowrap;
     font-size: 11.5px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums;
     color: rgba(10, 15, 20, 0.82);
-    color: ${gegenpol("var(--zp-fond)")};
-  }
-  .zp-stueck.ruhe {
-    --zp-fond: color-mix(in srgb, var(--zp-ton, var(--zp-aus)) 60%, var(--zp-unter));
-    color: var(--hn-text);
     color: ${gegenpol("var(--zp-fond)")};
   }
   .zp-spur .jetzt-linie {
