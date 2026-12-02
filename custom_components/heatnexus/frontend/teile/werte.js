@@ -54,10 +54,9 @@ export const WerteMixin = (Basis) =>
      * Ein Messwert im Zahlenformat des Panels, solange das HA-Profil „Sprache“ wählt und
      * Panel und Nutzer verschiedene Sprachen sprechen; sonst formatiert Home Assistant.
      */
-    _zahlZustand(entity, zustand) {
+    _zahlZustand(entity, zustand, sprache = this._panelSprache()) {
       const locale = this._hass.locale || {};
       if (locale.number_format && locale.number_format !== "language") return null;
-      const sprache = this._panelSprache();
       if (grundsprache(sprache) === grundsprache(locale.language || this._hass.language || sprache)) return null;
       const { state, attributes = {} } = zustand;
       const einheit = attributes.unit_of_measurement;

@@ -363,8 +363,8 @@ export const VerlaufMixin = (Basis) =>
   }
 
   /**
-   * Diagramme von Home Assistant formatieren Zahl und Datum nach `hass.locale.language`.
-   * Sie bekommen die Sprache ihrer Anlage; im Profil gewählte Formate behält `locale` bei.
+   * Diagramme von Home Assistant formatieren nach `hass.locale` und `formatEntityState`.
+   * Beide bekommen die Sprache der Anlage; im Profil gewählte Formate bleiben.
    */
   _kartenHass(karte) {
     const hass = this._hass;
@@ -372,7 +372,15 @@ export const VerlaufMixin = (Basis) =>
     if (!hass || !hass.locale || hass.locale.language === sprache) return hass;
     if (!this._kartenHassMerker || this._kartenHassMerker.hass !== hass) this._kartenHassMerker = { hass, je: {} };
     const je = this._kartenHassMerker.je;
-    if (!je[sprache]) je[sprache] = { ...hass, locale: { ...hass.locale, language: sprache } };
+    if (!je[sprache]) {
+      const zustandText = (zustand, wert) => {
+        // Eine Zahl (kein Text) zeigt wie bei Home Assistant höchstens drei Nachkommastellen.
+        const roh = typeof wert === "number" ? String(Number(wert.toFixed(3))) : wert;
+        const mitWert = roh === undefined ? zustand : { ...zustand, state: String(roh) };
+        return (zustand && this._zahlZustand(zustand.entity_id, mitWert, sprache)) || hass.formatEntityState(zustand, wert);
+      };
+      je[sprache] = { ...hass, locale: { ...hass.locale, language: sprache }, formatEntityState: zustandText };
+    }
     return je[sprache];
   }
   };
