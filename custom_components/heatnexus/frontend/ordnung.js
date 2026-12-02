@@ -392,7 +392,7 @@ const ROLLEN = {
   "--hn-verwerfen-text": "var(--hn-fehler)",
 };
 
-// Im Windhager-Stil heißt Rot nur Auswahl, aktiver Reiter und Haupttaste; Werte und Marken stehen
+// Im Windhager-Stil heißt Rot Auswahl, Bedienbares und Laufendes; Werte und Marken stehen
 // neutral, damit kein Wert wie eine Störung aussieht.
 const WINDHAGER_ROLLEN = {
   "--hn-wert": "var(--hn-text)",
