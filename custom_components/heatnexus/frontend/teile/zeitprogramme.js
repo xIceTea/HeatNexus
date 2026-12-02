@@ -96,11 +96,11 @@ export const ZeitprogrammeMixin = (Basis) =>
 
   /**
    * Karten mit laufendem Programm rücken im Raster nach vorn; sonst gilt die Folge, in der das Raster sie gebaut hat.
-   * Beim Anordnen bleibt die gespeicherte Folge sichtbar.
+   * Beim Anordnen gilt dieselbe Folge, damit die Ansicht nicht springt; nur während des Ziehens bleibt sie stehen.
    */
   _aktiveVorn(knoten) {
     const raster = knoten.length && knoten[0].closest ? knoten[0].closest(".raster") : null;
-    if (!raster || this._anordnen) return;
+    if (!raster || this._gezogen) return;
     if (!RASTERFOLGE.has(raster)) RASTERFOLGE.set(raster, [...raster.children]);
     const laeuft = (kind) => [kind, ...kind.querySelectorAll(".zp-karte")].some((k) => k.classList.contains("aktiv"));
     const soll = aktiveZuerst(RASTERFOLGE.get(raster), laeuft);
@@ -267,7 +267,11 @@ export const ZeitprogrammeMixin = (Basis) =>
     const namen = document.createElement("span");
     namen.dataset.roh = "";
     status.append(punkt, wort, namen);
-    karte.insertBefore(status, kopf.nextSibling);
+    // Kopf und Laufzeile bilden den Bereich, der bei laufendem Programm getönt und unten abgegrenzt ist.
+    const bereich = document.createElement("div");
+    bereich.className = "zp-kopfbereich";
+    karte.insertBefore(bereich, kopf);
+    bereich.append(kopf, status);
     this._bindungen.push(() => {
       const laufen = this._laufende(teil);
       karte.classList.toggle("aktiv", laufen.length > 0);
@@ -417,6 +421,9 @@ export const ZeitprogrammeMixin = (Basis) =>
     knoten.appendChild(kopf);
     const hinweis = this._lageZeile(gruppe, stand);
     if (hinweis) knoten.appendChild(hinweis);
+    // Mit mehreren Programmen steht „Aktivieren“ gleich unter den Reitern; lange Programme schöben es sonst weit nach unten.
+    const oben = stand.sichtbar.length > 1;
+    if (oben) knoten.appendChild(this._zpLeiste([eigene.aktivieren, eigene.rueckmeldung], "oben"));
     if (this._zpBenennen === programm.entity) knoten.appendChild(this._benennenKnoten(programm));
     const zeit = this._ortszeit();
     knoten.appendChild(this._tageszeilen(programm, zeit, eigene.rueckmeldung, gruppe.sprache));
@@ -428,12 +435,16 @@ export const ZeitprogrammeMixin = (Basis) =>
       knoten.append(titel, this._tageszeilen(vorlauf, zeit, eigene.vorlaufRueckmeldung, gruppe.sprache));
     }
     this._tipphinweis(knoten);
-    const leiste = document.createElement("div");
-    leiste.className = "zp-karteleiste";
-    const knoepfe = [eigene.aktivieren, eigene.rueckmeldung, eigene.vorlaufRueckmeldung];
-    leiste.append(...knoepfe.filter(Boolean));
-    knoten.appendChild(leiste);
+    const unten = oben ? [eigene.vorlaufRueckmeldung] : [eigene.aktivieren, eigene.rueckmeldung, eigene.vorlaufRueckmeldung];
+    knoten.appendChild(this._zpLeiste(unten));
     return knoten;
+  }
+
+  _zpLeiste(knoepfe, zusatz) {
+    const leiste = document.createElement("div");
+    leiste.className = zusatz ? `zp-karteleiste ${zusatz}` : "zp-karteleiste";
+    leiste.append(...knoepfe.filter(Boolean));
+    return leiste;
   }
 
   /** Stehen die Werte im Balken, zeigt erst Antippen Zeit und Wert eines Abschnitts; ein Satz darunter sagt es. */

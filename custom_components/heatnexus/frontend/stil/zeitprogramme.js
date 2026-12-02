@@ -88,9 +88,12 @@ export const ZEITPROGRAMME = `
     background: var(--hn-flaeche); color: var(--hn-gedaempft);
   }
   .zp-karte.aktiv .zp-kartensymbol { background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent-schrift); }
-  .zp-karte.aktiv {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--hn-akzent) 20%, var(--hn-karte)) 0, var(--hn-karte) 128px);
+  .zp-kopfbereich { display: contents; }
+  .zp-karte.aktiv .zp-kopfbereich {
+    display: block; margin: -14px -16px 12px; padding: 14px 16px 10px; border-radius: 15px 15px 0 0;
+    background: color-mix(in srgb, var(--hn-akzent) 20%, var(--hn-karte)); border-bottom: 1px solid var(--hn-linie);
   }
+  .zp-karte.aktiv .zp-kopfbereich .zp-status { margin-bottom: 0; }
   .zp-status { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: 13px; color: var(--hn-text); }
   .kartenkopf:has(.zp-kartensymbol) + .zp-status { margin-left: 42px; }
   .zp-status b { font-weight: 600; color: var(--hn-text); }
@@ -111,19 +114,17 @@ export const ZEITPROGRAMME = `
     padding: 7px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--hn-gedaempft);
     font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
   }
-  /* Überfahren zeigt einen leisen Rand in Schriftfarbe; der Rand des laufenden Programms bleibt im Akzent. */
+  /* Überfahren zeigt einen leisen Rand in Schriftfarbe; der Rand des gewählten Programms bleibt im Akzent. */
   .zp-reiter button:hover { color: var(--hn-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hn-text) 45%, transparent); }
+  /* Der Rand im Akzent zeigt das gewählte Programm; das laufende behält Tönung und Punkt. */
   .zp-reiter button[aria-selected="true"] {
-    background: var(--hn-karte); color: var(--hn-text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    background: var(--hn-karte); color: var(--hn-text);
+    box-shadow: inset 0 0 0 1.5px var(--zp-gilt), 0 1px 2px rgba(0, 0, 0, 0.25);
   }
   .zp-reiter button.leer, .zp-reiter button.leer[aria-selected="true"] { color: var(--hn-gedaempft); }
-  /* Das geltende Programm: oranger Punkt und Rahmen; „gewählt“ ist nur die angehobene Fläche. */
-  /* Das laufende Programm: getönte Fläche, Rand und Punkt im Akzent; die Nummer in Schriftfarbe hält so 4,5 : 1. */
-  .zp-reiter button.gilt {
-    background: color-mix(in srgb, var(--zp-gilt) 14%, var(--hn-karte)); box-shadow: inset 0 0 0 1.5px var(--zp-gilt);
-  }
+  /* Das laufende Programm: getönte Fläche und Punkt im Akzent; die Nummer in Schriftfarbe hält so 4,5 : 1. */
+  .zp-reiter button.gilt { background: color-mix(in srgb, var(--zp-gilt) 14%, var(--hn-karte)); }
   .zp-reiter button.gilt .zp-programmname, .zp-reiter button.gilt .zp-mininame { color: var(--hn-text); font-weight: 600; }
-  .zp-reiter button.gilt[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--zp-gilt), 0 1px 2px rgba(0, 0, 0, 0.25); }
   .zp-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--zp-gilt); }
   .zp-reiter button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-reiter .zp-programmname, .zp-reiter .zp-mininame { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -255,6 +256,8 @@ export const ZEITPROGRAMME = `
     display: flex; align-items: center; justify-content: flex-start;
     gap: 12px; margin-top: auto; padding-top: 14px;
   }
+  .zp-karteleiste.oben { margin-top: 0; padding-top: 0; }
+  .zp-karteleiste:empty { display: none; }
   .zp-taste {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 7px 12px; border-radius: 10px; font: inherit; font-size: 13px;

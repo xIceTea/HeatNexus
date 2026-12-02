@@ -406,6 +406,15 @@ abschnitt("aktivVorn", () => {
   const lesen = () => kartenLesen(flaeche);
   const stellen = stellenIn(flaeche);
   const anfang = lesen();
+  flaeche._anordnen = true;
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._aktualisieren();
+  const anordnen = lesen().map((karte) => karte.titel);
+  flaeche._anordnen = false;
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._aktualisieren();
   stellen("select.betriebswahl", "Standby");
   stellen("select.zirkulation", "Aus");
   stellen("select.puffer_wahl", "Auto mit Zeitprogramm");
@@ -415,7 +424,7 @@ abschnitt("aktivVorn", () => {
   const raster = wurzel.querySelector(".raster");
   const status = (texte) => text(bauen({ liste, weitere, texte }).flaeche.shadowRoot.querySelector(".zp-status"));
   return {
-    anfang, puffer, keines, rasterKinder: raster ? raster.children.length : 0,
+    anfang, puffer, anordnen, keines, rasterKinder: raster ? raster.children.length : 0,
     en: status(woerterbuch("en")), nl: status(woerterbuch("nl")),
   };
 });
@@ -431,6 +440,28 @@ abschnitt("getrennt", () => {
   const englisch = kartenLesen(bauen({ liste, weitere, karten: "getrennt", texte: woerterbuch("en") }).flaeche)
     .map((karte) => karte.titel);
   return { anfang, ohneHeizen, breiten, englisch };
+});
+
+// --- „Aktivieren“ unter den Reitern bei mehreren Programmen, sonst unten -------------
+abschnitt("tastenOrt", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche } = bauen({ liste, weitere });
+  const je = {};
+  flaeche.shadowRoot.querySelectorAll(".zp-gruppe").forEach((knoten) => {
+    const oben = knoten.querySelector(".oben");
+    const alle = knoten.querySelectorAll(".zp-karteleiste");
+    je[knoten.dataset.gruppe] = {
+      reiter: knoten.querySelectorAll("[data-zpreiter]").length,
+      oben: !!(oben && oben.querySelector(".zp-aktivieren")),
+      unten: !!alle.find((l) => l !== oben && l.querySelector(".zp-aktivieren")),
+    };
+  });
+  const karte = flaeche.shadowRoot.querySelector(".zp-karte");
+  const kopfbereich = karte.querySelector(".zp-kopfbereich");
+  return {
+    je,
+    kopfbereich: !!(kopfbereich && kopfbereich.querySelector(".kartenkopf") && kopfbereich.querySelector(".zp-status")),
+  };
 });
 
 // --- Warnung „alle Schaltzeiten Aus“ nur für das geltende Programm --------------------------

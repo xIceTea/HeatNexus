@@ -255,6 +255,12 @@ def test_karten_mit_laufendem_programm_stehen_vorn_und_tragen_aktiv(befund):
     ]
 
 
+def test_beim_anordnen_bleibt_die_folge_der_ansicht(befund):
+    """„Ansicht bearbeiten“ zeigt die Karten in derselben Folge wie die Ansicht."""
+    aktiv = _abschnitt(befund, "aktivVorn")
+    assert aktiv["anordnen"] == [karte[0] for karte in _folge(aktiv["anfang"])]
+
+
 def test_ohne_laufendes_programm_bleibt_die_bisherige_folge(befund):
     aktiv = _abschnitt(befund, "aktivVorn")
     assert _folge(aktiv["puffer"]) == [
@@ -270,19 +276,33 @@ def test_ohne_laufendes_programm_bleibt_die_bisherige_folge(befund):
     assert aktiv["rasterKinder"] == 3
 
 
+def test_aktivieren_steht_bei_mehreren_programmen_unter_den_reitern(befund):
+    """Lange Programme schieben die Taste sonst weit nach unten; ein einzelnes Programm behält sie unten."""
+    ort = _abschnitt(befund, "tastenOrt")
+    for gruppe, stand in ort["je"].items():
+        if stand["reiter"] > 1:
+            assert (stand["oben"], stand["unten"]) == (True, False), gruppe
+        elif stand["oben"] or stand["unten"]:
+            assert (stand["oben"], stand["unten"]) == (False, True), gruppe
+    assert any(stand["reiter"] > 1 for stand in ort["je"].values())
+    assert ort["kopfbereich"]
+
+
 def test_laufen_traegt_die_akzentfarbe_des_farbsatzes():
     """Kopf, Kreis um das Symbol und der Reiter des laufenden Programms folgen dem Akzent des Farbsatzes."""
     stil = (KOMPONENTE / "frontend" / "stil" / "zeitprogramme.js").read_text(encoding="utf-8")
     assert "--zp-gilt: var(--hn-akzent);" in stil
-    kopf = re.search(r"\.zp-karte\.aktiv \{([^}]*)\}", stil)
-    assert kopf and "var(--hn-akzent)" in kopf.group(1)
+    kopf = re.search(r"\.zp-karte\.aktiv \.zp-kopfbereich \{([^}]*)\}", stil)
+    assert kopf and "var(--hn-akzent)" in kopf.group(1) and "border-bottom" in kopf.group(1)
     kreis = re.search(r"\.zp-karte\.aktiv \.zp-kartensymbol \{([^}]*)\}", stil)
     assert kreis and "var(--hn-akzent)" in kreis.group(1)
     nummer = re.search(r"\.zp-reiter button\.gilt \.zp-programmname[^{]*\{([^}]*)\}", stil)
     assert nummer and "var(--hn-text)" in nummer.group(1)
     reiter = re.search(r"\.zp-reiter button\.gilt \{([^}]*)\}", stil)
     assert reiter and "color-mix(in srgb, var(--zp-gilt) 14%, var(--hn-karte))" in reiter.group(1)
-    assert "inset 0 0 0 1.5px var(--zp-gilt)" in reiter.group(1)
+    assert "box-shadow" not in reiter.group(1)
+    gewaehlt = re.search(r"\.zp-reiter button\[aria-selected=\"true\"\] \{([^}]*)\}", stil)
+    assert gewaehlt and "inset 0 0 0 1.5px var(--zp-gilt)" in gewaehlt.group(1)
 
 
 def test_die_statuszeile_steht_in_jeder_sprache(befund):

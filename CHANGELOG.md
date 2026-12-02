@@ -126,6 +126,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Programmdialog speichert nicht über einen neueren Stand der Anlage.
 - An einem Tag ohne Block gilt in Panel und Automatik der Wert davor.
 - Sammelzeilen und Zeitfenster der Wärmepumpe zeigen „je nach Vortag“, wenn die Vortage abweichen.
+- Mit mehreren Programmen steht „Aktivieren“ direkt unter den Reitern.
+- Der Rand zeigt das gewählte Programm; das laufende trägt Tönung und Punkt.
+- Bei laufendem Programm ist nur der Kopf der Karte getönt und durch eine Linie abgetrennt.
+- „Ansicht bearbeiten“ zeigt die Zeitprogramme in derselben Folge wie die Ansicht.
 
 **Auswertung**
 - Der Abgaswächter wertet die letzten sieben vollen Tage aus.
