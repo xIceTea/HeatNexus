@@ -2040,7 +2040,7 @@ def schwaerzen_befehl(ordner: Path) -> int:
     if not ordner.is_dir():
         sage(f"  ✗ {_t('Den Ordner gibt es nicht: {}', ordner)}")
         return 1
-    if not any(ordner.glob("*_menus.json")):
+    if not any(ordner.glob("*_menus.json")) and not any(ordner.glob("*_modbus.json")):
         sage(f"  ✗ {_t('In {} liegt kein Abzug der Sonde.', ordner)}")
         return 1
     geaendert = schwaerzen_ordner(ordner)
@@ -2101,6 +2101,16 @@ def schwaerzen_ordner(ordner: Path) -> list[Path]:
             neu = _stamm_umbenennen(ordner, stamm, dateien)
             geschwaerzt = list(neu.values())
         geaendert += geschwaerzt
+        alle += paare
+    for modbus_datei in sorted(ordner.glob("*_modbus.json")):
+        # Ein Modbus-Abzug hat keine Menü-Datei; seine Kennung ist die Adresse im Dateistamm.
+        stamm = modbus_datei.name[: -len("_modbus.json")]
+        if "." not in (adresse := stamm.split("_")[0]):
+            continue
+        dateien = [d for d in ordner.glob(f"{stamm}_*") if d.is_file()]
+        paare = [(adresse.encode(), b"<ip>")]
+        _ersetzen(dateien, paare)
+        geaendert += list(_stamm_umbenennen(ordner, stamm, dateien).values())
         alle += paare
     if (log := ordner / "sonde.log").is_file():
         geaendert += _ersetzen([log], alle)
