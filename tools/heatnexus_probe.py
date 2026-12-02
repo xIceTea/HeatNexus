@@ -27,6 +27,7 @@ import contextlib
 import contextvars
 import csv
 import datetime as dt
+import functools
 import getpass
 import http.client
 import importlib.util
@@ -2208,9 +2209,6 @@ EN = {
     ),
     "Nur Modbus TCP über Port 502 (ohne Passwort)": "Modbus TCP on port 502 only (no password)",
     "Auswahl [1]: ": "Choice [1]: ",
-    "Service-Passwort der Anlage (Eingabe bleibt verdeckt): ": (
-        "Service password of the controller (input stays hidden): "
-    ),
 }
 
 
@@ -2754,13 +2752,6 @@ def _modus_erfragen() -> str:
     return {"1": "auto", "2": "rest", "3": "modbus"}.get(wahl, "auto")
 
 
-def _passwort_einmal() -> str:
-    """Ein Service-Passwort für alle REST-Anlagen, verdeckt eingegeben."""
-    return os.environ.get("HEATNEXUS_PW") or getpass.getpass(
-        "\n  " + _t("Service-Passwort der Anlage (Eingabe bleibt verdeckt): ")
-    )
-
-
 def _empfehlung_zeigen() -> None:
     sage()
     sage(f"  {_t('Empfehlung: HeatNexus in Home Assistant für die Dauer des Laufs deaktivieren.')}")
@@ -2865,7 +2856,7 @@ def _gefuehrt_lauf(
     if modus == "modbus":
         return [_modbus_host_lauf(host, out_dir) for host in hosts]
     if modus == "auto":
-        return auto_befehl(hosts, out_dir, lambda: passwords.get("_rest", ""), actions, wege=wege)
+        return auto_befehl(hosts, out_dir, lambda h: passwords.get(h, ""), actions, wege=wege)
     return [run_host(h, passwords[h], actions, out_dir, DEFAULT_WORKERS) for h in hosts]
 
 
@@ -2875,8 +2866,8 @@ def _gefuehrt_passwoerter(
     """Passwörter vor der Ausgabeumleitung erfragen – nur, wenn REST drankommt."""
     if modus == "rest":
         return _passwoerter_erfragen(hosts)
-    if modus == "auto" and (wege or _auto_wege(hosts))[0]:
-        return {"_rest": _passwort_einmal()}
+    if modus == "auto" and (rest := (wege or _auto_wege(hosts))[0]):
+        return _passwoerter_erfragen(rest)
     return {}
 
 
@@ -3213,8 +3204,9 @@ def auto_befehl(
     ergebnisse = [_modbus_host_lauf(host.partition(":")[0], out_dir) for host in modbus]
     if rest:
         # Das Passwort erst holen, wenn wirklich eine Anlage über REST gelesen wird.
-        passwort = passwort_holen()
-        ergebnisse += [run_host(h, passwort, actions, out_dir, workers, username) for h in rest]
+        ergebnisse += [
+            run_host(h, passwort_holen(h), actions, out_dir, workers, username) for h in rest
+        ]
     return ergebnisse
 
 
@@ -3316,8 +3308,10 @@ def main() -> int:
         ziel = zielordner(args.out)
         if not _ensure_dir(ziel):
             return 1
+        # Auf der Kommandozeile gilt ein Passwort für alle Anlagen, wie bei den übrigen Befehlen.
+        passwort = functools.cache(lambda: _password_for(args))
         ergebnisse = auto_befehl(
-            hosts, ziel, lambda: _password_for(args), workers=args.workers, username=args.user
+            hosts, ziel, lambda _h: passwort(), workers=args.workers, username=args.user
         )
         return 0 if ergebnisse and all(r["ok"] for r in ergebnisse) else 1
 
