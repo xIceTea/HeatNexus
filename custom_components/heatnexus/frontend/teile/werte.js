@@ -17,6 +17,7 @@ const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "
 // Sprachen mit Leerzeichen vor „%“, wie `blankBeforePercent` in Home Assistant.
 const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
+const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === ".";
 // Ein und Aus je Geräteklasse, wie Home Assistant sie benennt; das Wörterbuch übersetzt sie.
 const SCHALTWORTE = {
   running: ["In Betrieb", "Außer Betrieb"],
@@ -162,14 +163,19 @@ export const WerteMixin = (Basis) =>
       return this._dezimalpunkt() ? text : text.replace(".", ",");
     }
 
-    /** Ein fertiger Text mit dem Dezimalzeichen der Anlagensprache; Ziffern um ein Komma werden ein Punkt. */
+    /**
+     * Ein fertiger Text mit dem Dezimalzeichen des Zahlenformats, in beide Richtungen. Ein Punkt
+     * wird nur in Texten einer Punktsprache ein Komma, und nie in Ketten wie 1.17.0 oder Adressen.
+     */
     _dezimal(text) {
-      return this._dezimalpunkt() ? String(text).replace(/(\d),(?=\d)/g, "$1.") : text;
+      if (this._dezimalpunkt()) return String(text).replace(/(\d),(?=\d)/g, "$1.");
+      if (!schreibtPunkt(this._panelSprache())) return text;
+      return String(text).replace(/(?<![\d.])(\d+)\.(\d+)(?!\.?\d)/g, "$1,$2");
     }
 
     /** Ob das Zahlenformat einen Dezimalpunkt schreibt; der Server liefert Texte wie `texte.DEZIMALPUNKT`. */
     _dezimalpunkt() {
-      return (1.5).toLocaleString(this._zahlSprache()).charAt(1) === ".";
+      return schreibtPunkt(this._zahlSprache());
     }
 
     _name(entity) {

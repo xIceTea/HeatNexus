@@ -45,6 +45,8 @@ flaeche._sprache = undefined;
 flaeche._daten = { sprache: "de" };
 assert.equal(flaeche._text("sensor.aussen"), "HA:11.7");
 assert.equal(flaeche._zahlText(1.5), "1,5");
+// Ein deutscher Text schreibt schon Komma; ein Punkt darin ist keine Dezimalstelle.
+assert.equal(flaeche._dezimal("am 05.03. um 1.5"), "am 05.03. um 1.5");
 
 // Ein bewusst gewähltes Zahlenformat gilt, auch im englischen Panel.
 flaeche._daten = { sprache: "en" };
@@ -52,6 +54,10 @@ flaeche._hass = hass("decimal_comma");
 assert.equal(flaeche._text("sensor.aussen"), "HA:11.7");
 assert.equal(flaeche._zahlText(1.5), "1,5");
 assert.equal(flaeche._dezimal("1,5 K"), "1,5 K");
+// Englische Texte vom Server bekommen das Komma des Profils; Ketten wie Fassung oder Adresse bleiben.
+assert.equal(flaeche._dezimal("1.5 K"), "1,5 K");
+assert.equal(flaeche._dezimal("Ø -0.5 °C bis 21.5."), "Ø -0,5 °C bis 21,5.");
+assert.equal(flaeche._dezimal("Fassung 1.17.0, Anlage 192.0.2.10"), "Fassung 1.17.0, Anlage 192.0.2.10");
 assert.equal(flaeche._zahlSprache("nl"), "de");
 flaeche._hass = hass("comma_decimal");
 flaeche._daten = { sprache: "de" };
