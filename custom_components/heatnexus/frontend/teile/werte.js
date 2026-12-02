@@ -45,9 +45,25 @@ export const WerteMixin = (Basis) =>
      */
     _eigenerZustand(entity, wert) {
       const eintrag = this._hass.entities && this._hass.entities[entity];
-      if (!eintrag || eintrag.platform !== "heatnexus" || !eintrag.translation_key) return null;
-      const texte = this._zustaende && this._zustaende[eintrag.translation_key];
-      return (texte && texte[wert]) || null;
+      if (!eintrag || eintrag.platform !== "heatnexus") return null;
+      const texte = eintrag.translation_key && this._zustaende && this._zustaende[eintrag.translation_key];
+      return (texte && texte[wert]) || this._schaltzustand(entity, wert);
+    }
+
+    /** Ein und Aus eigener Melder und Schalter, benannt nach ihrer Geräteklasse wie in Home Assistant. */
+    _schaltzustand(entity, wert) {
+      if (!/^(binary_sensor|switch)\./.test(entity) || (wert !== "on" && wert !== "off")) return null;
+      const an = wert === "on";
+      switch ((this._zustand(entity).attributes || {}).device_class) {
+        case "running":
+          return an ? this._t("In Betrieb") : this._t("Außer Betrieb");
+        case "problem":
+          return an ? this._t("Problem") : this._t("OK");
+        case "connectivity":
+          return an ? this._t("Verbunden") : this._t("Nicht verbunden");
+        default:
+          return an ? this._t("Ein") : this._t("Aus");
+      }
     }
 
     /**
