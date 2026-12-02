@@ -36,9 +36,12 @@ Meldet sich, wenn der Vorratsbehälter leer ist, und erinnert daran, solange
 sich nichts ändert.
 
 Ausgewertet wird der Sensor **Vorratsbehälter Status**. Er ist keine
-Füllstandszahl, sondern eine Zustandsmeldung — am PuroWIN *voll*,
-*teilgefüllt*, *leer* und *Fehler Vorratsbehälter*. Welche davon eine Meldung
-wert sind, wird als Text eingetragen, genau so, wie der Sensor sie anzeigt.
+Füllstandszahl, sondern eine Zustandsmeldung. Am PuroWIN meldet er *voll*,
+*teilgefüllt*, *leer* und *Fehler*. Welche davon eine Meldung wert sind, wird
+aus einer Liste gewählt; die Auswahl gilt in jeder Sprache. In der Aktion steht
+der Zustand als `vorrat_zustand` in der Sprache des Nutzers bereit. Der
+Schlüssel steht in `vorrat_schluessel`, der Name des Anlagenteils in
+`anlagenteil`.
 
 ### Heizkreis bei Abwesenheit absenken
 

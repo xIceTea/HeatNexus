@@ -17,11 +17,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl.
 - Kennwerte aus Auswertung und Wartung lassen sich in der Übersicht anzeigen.
 - Unter „Ansicht bearbeiten“ lassen sich Kennwerte in „Im Blick“ mit „+“ anheften und entfernen.
-- Die Kacheln der Pflege listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
+- Die Einzelheiten einer Pflege listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
-- Die Karte Brennstoff listet die Lieferungen samt Preis und zeigt die Kosten je Jahr.
+- Die Einzelheiten zum Brennstoff listen Lieferungen mit Preis und die Kosten je Jahr.
 - Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen.
 - Eine Auswahl nennt einen nicht angebotenen Wert der Steuerung im Panel und als Attribut.
+- Die Sonde liest eine Anlage auch über Modbus TCP ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Alarmcode, COP aktuell und die Zustände von PV-Eingang und Silentmode erscheinen.
 - AeroWIN: Ein Sensor zeigt, ob die E-Heizung läuft.
 - AeroWIN: Die Anlagenkonfiguration nennt das Schema der Wärmepumpe als Text.
@@ -53,6 +54,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine Zeile im Zeitprogramm teilt sich nach dem Wert vom Vortag und nennt ihn.
 - Der Sensor „Vorratsbehälter Status“ meldet in jeder Sprache dieselben Zustände.
 - Eigene Automationen, die den alten Zustandstext vergleichen, müssen auf die neuen Zustände umgestellt werden.
+- Manche niederländischen Auswahlwerte heißen anders; Automationen mit dem alten Text brauchen den neuen.
 - Eine geöffnete Meldung zeigt neben „Schließen“ nur noch eine weitere Taste.
 - AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt.
 - AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen gehen in die Langzeitstatistik ein.
@@ -70,6 +72,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Warnung zur Zirkulation ohne Schaltzeit erscheint nur noch bei gewählter Zeitsteuerung.
 - Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
 - Eine gespeicherte Adresse mit Port im Adressfeld bleibt erreichbar ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Eine gespeicherte Adresse mit Port im Adressfeld erscheint nicht als neuer Fund.
 - AeroWIN: „Laufzeit E-Heizung“ zählt nur die Zeit, in der sie heizt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Betriebsstunden Heizen und Kühlen zeigen auch heute und seit Start ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Die Auswertung erkennt Tage mit E-Heizung auch ohne gemeldete Stufe ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
@@ -81,7 +84,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Einschalten stellt die Betriebswahl wieder her, die vor dem Ausschalten galt.
 - Werte bleiben sichtbar, wenn eine Einstellung unlesbar ist oder einen unbekannten Wert meldet.
 - Ein unvollständiger Abgleich nach einem Update wird beim nächsten Start wiederholt.
-- Eine bereits eingerichtete Steuerung lässt sich kein zweites Mal einrichten.
+- Dieselbe Steuerung lässt sich nur einmal einrichten, auch über IP und Hostname zugleich.
 - Aktionen wie „Störung quittieren“ weisen einen unpassenden Sensor mit einer Meldung ab.
 - Die Sonde schwärzt im Protokoll auch die Adresse einer gescheiterten Anlage.
 - Die Sonde schwärzt auch mehrere DNS-Server der Anlage.
