@@ -32,18 +32,35 @@ class VorratMerkmal(IntFlag):
     LIEFERUNG = 1
 
 
+# Wie die Eingabefelder in `services.yaml`; die Grenze hält `inf` aus Vorrat und Archiv.
+HOECHST_ZAHL = 100000.0
+HOECHST_SAECKE = 10000
+
+
+def _zahl(*, null_erlaubt: bool = True) -> vol.All:
+    return vol.All(vol.Coerce(float), vol.Range(min=0, max=HOECHST_ZAHL, min_included=null_erlaubt))
+
+
+def _ganze_saecke(wert: Any) -> int:
+    """Säcke werden gezählt; 2,5 ist ein Tippfehler und wird nicht still zu 2."""
+    zahl = vol.Coerce(float)(wert)
+    if not zahl.is_integer():
+        raise vol.Invalid("Anzahl der Säcke ist keine ganze Zahl")
+    return int(zahl)
+
+
 @callback
 def dienst_anmelden(anmelden: Anmelden) -> None:
     """`brennstoff_geliefert` an der Zahlenplattform; `rest` ist der Vorrat vor der Lieferung."""
     anmelden(
         "brennstoff_geliefert",
         {
-            vol.Required("menge"): vol.All(vol.Coerce(float), vol.Range(min=0)),
-            vol.Optional("rest"): vol.All(vol.Coerce(float), vol.Range(min=0)),
-            vol.Optional("preis"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+            vol.Required("menge"): _zahl(),
+            vol.Optional("rest"): _zahl(),
+            vol.Optional("preis"): _zahl(),
             vol.Optional("notiz"): vol.All(str, vol.Length(max=80)),
             vol.Optional("tag"): cv.date,
-            vol.Optional("saecke"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+            vol.Optional("saecke"): vol.All(_ganze_saecke, vol.Range(min=1, max=HOECHST_SAECKE)),
         },
         "async_geliefert",
         required_features=[VorratMerkmal.LIEFERUNG],
@@ -53,8 +70,8 @@ def dienst_anmelden(anmelden: Anmelden) -> None:
         {
             vol.Required("lieferung"): vol.All(vol.Coerce(int), vol.Range(min=1)),
             # Eine Menge von null wäre ein eingetragener Bestand, keine Lieferung mehr.
-            vol.Optional("menge"): vol.All(vol.Coerce(float), vol.Range(min=0, min_included=False)),
-            vol.Optional("preis"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0))),
+            vol.Optional("menge"): _zahl(null_erlaubt=False),
+            vol.Optional("preis"): vol.Any(None, _zahl()),
             vol.Optional("notiz"): vol.All(str, vol.Length(max=80)),
             vol.Optional("tag"): cv.date,
         },

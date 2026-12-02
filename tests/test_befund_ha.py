@@ -791,6 +791,45 @@ async def test_ein_rest_gilt_nur_fuer_eine_lieferung_von_heute(hass, brennstoffz
     assert fehler.value.translation_key == "rest_nur_heute"
 
 
+@pytest.mark.parametrize(
+    "daten",
+    [
+        {"menge": float("inf")},
+        {"menge": "nan"},
+        {"menge": 1.0, "rest": float("inf")},
+        {"menge": 1.0, "preis": float("inf")},
+        {"menge": 100000.5},
+        {"menge": 1.0, "saecke": 2.5},
+    ],
+)
+async def test_dienst_lehnt_unsinnige_zahlen_ab(hass, brennstoffzahlen, daten):
+    """Unendlich, keine Zahl, über dem Eingabefeld oder ein halber Sack: nichts wird eingetragen."""
+    import voluptuous as vol
+
+    sammler, vorrat, _ = brennstoffzahlen
+    with pytest.raises(vol.Invalid):
+        await _liefern(hass, vorrat.entity_id, **daten)
+    assert sammler.archiv.lager(KESSEL) == {}
+
+
+@pytest.mark.parametrize("daten", [{"menge": float("inf")}, {"preis": float("inf")}])
+async def test_lieferung_aendern_lehnt_unendlich_ab(hass, brennstoffzahlen, daten):
+    import voluptuous as vol
+
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, rest=0.0)
+    lieferung = sammler.archiv.lager(KESSEL)["lieferungen"][-1]
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(
+            "heatnexus",
+            "brennstoff_lieferung_aendern",
+            {"lieferung": lieferung["id"], **daten},
+            target={"entity_id": vorrat.entity_id},
+            blocking=True,
+        )
+    assert sammler.archiv.lager(KESSEL)["lieferungen"][-1] == lieferung
+
+
 async def test_dienst_lehnt_eine_andere_zahl_ab(hass, brennstoffzahlen):
     """Eine ausdrücklich genannte Zahl ohne Merkmal bricht ab, ohne etwas einzutragen."""
     from homeassistant.exceptions import ServiceNotSupported
