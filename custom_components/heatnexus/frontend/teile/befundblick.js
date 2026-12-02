@@ -145,13 +145,13 @@ export const BefundBlickMixin = (Basis) =>
       inhalt.appendChild(kacheln);
     }
 
-    /** Die Taste „+“; sie öffnet die Auswahl aller Kennwerte der Anlage. */
+    /** Die Taste „+ Kennwert“; beschriftet, weil die Leiste darüber ein „+“ für die Breite trägt. */
     _imBlickPlus(anlage) {
       const taste = knoten("button", "befund-plus");
       taste.type = "button";
       taste.title = this._t("Kennwert hinzufügen");
       taste.setAttribute("aria-label", this._t("Kennwert hinzufügen"));
-      taste.appendChild(this._symbolKnoten("mdi:plus"));
+      taste.textContent = this._t("+ Kennwert");
       taste.addEventListener("click", () => this._imBlickAuswahl(anlage));
       return taste;
     }

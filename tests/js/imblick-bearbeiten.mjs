@@ -57,6 +57,7 @@ element._anordnen = true;
   const karte = element._imBlick(ANLAGE);
   const plus = karte.querySelector(".kartenkopf").querySelector(".befund-plus");
   pruefen(plus && plus.getAttribute("aria-label") === "Kennwert hinzufügen", "Bearbeiten: „+“ im Kopf der Karte", plus && plus.getAttribute("aria-label"));
+  pruefen(text(plus).trim() === "+ Kennwert", "Bearbeiten: „+“ trägt die Beschriftung „Kennwert“", text(plus));
   const weg = karte.querySelectorAll(".befund-weg");
   pruefen(weg.length === 2 && weg[0].getAttribute("aria-label") === "Entfernen", "Bearbeiten: jede Kachel hat Entfernen", weg.length);
 

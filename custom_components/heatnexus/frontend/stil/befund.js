@@ -195,15 +195,15 @@ export const BEFUND = `
   .befund-umschalt.aktiv { color: var(--hn-text); background: var(--hn-karte); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
   .befund-fehler { margin-top: 12px; color: var(--hn-sonne); }
 
-  /* „Im Blick“ unter „Ansicht bearbeiten“: „+“ im Kopf, Entfernen an jeder Kachel, die Auswahl als Liste. */
+  /* „Im Blick“ unter „Ansicht bearbeiten“: „+ Kennwert“ im Kopf, Entfernen an jeder Kachel, die Auswahl als Liste. */
   .befund-plus {
-    flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0;
-    border: 1px solid var(--hn-linie); border-radius: 50%; background: transparent; color: var(--hn-akzent); cursor: pointer;
+    flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
+    border: 1px solid var(--hn-linie); border-radius: 16px; background: transparent; color: var(--hn-akzent);
+    font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
   }
   .befund-plus[hidden] { display: none; }
   .befund-plus:hover { background: var(--hn-flaeche); }
   .befund-plus:focus-visible, .befund-weg:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
-  .befund-plus ha-icon { --mdc-icon-size: 18px; }
   .befund-imblick-eintrag { position: relative; display: flex; min-width: 0; border-radius: 12px; cursor: grab; }
   .befund-imblick-eintrag > .befund-kachel { flex: 1; min-width: 0; }
   .befund-imblick-eintrag.ziel-vor { box-shadow: -3px 0 0 0 var(--hn-akzent); }
