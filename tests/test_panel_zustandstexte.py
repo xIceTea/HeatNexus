@@ -68,3 +68,32 @@ def test_eine_anlage_mit_eigener_sprache_bringt_ihre_zustandstexte_mit():
     gleich = anlage_in_sprache({"name": "A"}, gemeinsam, gemeinsam)
     assert eigen["zustaende"]["automatik_system_status"]["bereit"] == "Active"
     assert "zustaende" not in gleich
+
+
+KARTE = WERTE.parents[1] / "heatnexus-schaubild-karte.js"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node nicht vorhanden")
+def test_die_karte_beschriftet_eigene_zustaende_wie_das_panel():
+    lauf = subprocess.run(
+        ["node", str(Path(__file__).parent / "js" / "karte-zustaende.mjs"), str(KARTE)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr
+    assert lauf.stdout.strip() == "ok"
+
+
+@requires_ha()
+def test_die_karte_holt_die_zustandstexte_der_gemeinsamen_sprache():
+    from unittest.mock import MagicMock, patch
+
+    from custom_components.heatnexus import karte
+    from custom_components.heatnexus.texte import Woerterbuch
+
+    verbindung = MagicMock()
+    with patch.object(karte, "woerterbuch", return_value=Woerterbuch("en")):
+        karte._ws_zustaende(None, verbindung, {"id": 7})
+    verbindung.send_result.assert_called_once_with(7, Woerterbuch("en").zustaende)

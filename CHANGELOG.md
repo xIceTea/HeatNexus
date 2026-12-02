@@ -70,7 +70,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
 - Gleichnamige Werte weiterer Funktionen tragen den Menünamen statt der Adresse.
 - Die Tasten zum Anordnen nennen den Reiter in der Sprache des Panels.
-- Das Panel nennt Zustände wie den der Automatik in seiner eigenen Sprache.
+- Panel und Karte nennen Zustände wie den der Automatik in der Sprache von HeatNexus.
 - Zahlen, Datum und Uhrzeit, auch im Verlauf, folgen der Panelsprache; ein gewähltes Format geht vor.
 - Die Kacheln im Dashboard schreiben Zahlen in der Sprache der Beschriftung.
 - Die Warnung zur Zirkulation ohne Schaltzeit erscheint nur noch bei gewählter Zeitsteuerung.

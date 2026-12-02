@@ -90,6 +90,13 @@ def _ws_texte(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     connection.send_result(msg["id"], woerterbuch(hass).fuer_frontend)
 
 
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/zustaende"})
+@callback
+def _ws_zustaende(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Zustandstexte eigener Entitäten in der gemeinsamen Sprache, wie sie das Panel mitbekommt."""
+    connection.send_result(msg["id"], woerterbuch(hass).zustaende)
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/fassung"})
 @callback
 def _ws_fassung(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -124,6 +131,7 @@ async def async_setup_karte(hass: HomeAssistant, version: str = "") -> None:
         if not hass.data.get(f"{DOMAIN}_karte_ws"):
             websocket_api.async_register_command(hass, _ws_schaubild)
             websocket_api.async_register_command(hass, _ws_texte)
+            websocket_api.async_register_command(hass, _ws_zustaende)
             websocket_api.async_register_command(hass, _ws_fassung)
             hass.data[f"{DOMAIN}_karte_ws"] = True
         karte_anmelden(hass, version)

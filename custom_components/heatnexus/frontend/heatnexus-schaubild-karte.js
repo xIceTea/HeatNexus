@@ -209,6 +209,10 @@ class HeatNexusSchaubildKarte extends Grundlage {
       if (!this._texte) {
         this._texte = await this._hass.callWS({ type: "heatnexus/texte" }).catch(() => ({}));
       }
+      // Zustände eigener Entitäten in der Sprache von HeatNexus, wie im Panel.
+      if (!this._zustaende) {
+        this._zustaende = (await this._hass.callWS({ type: "heatnexus/zustaende" }).catch(() => null)) || null;
+      }
       if (this._anlagen.length) this._inSpeicher(this._anlagen);
     } catch (err) {
       console.warn("HeatNexus: Schaubild konnte nicht geladen werden", err);
