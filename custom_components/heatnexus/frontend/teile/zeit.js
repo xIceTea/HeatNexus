@@ -155,7 +155,9 @@ export function meldezeitText(datum, hass, { sprache, mitJahr = false, jetzt = n
   const teile = [datumZiffern(zeit, hass, sprache, optionen, zone), uhrzeitText(zeit, hass, sprache)];
   if (mitJahr) {
     const format = hass && hass.locale && hass.locale.date_format;
-    teile.unshift(formatierer(anzeigeSprache(hass, sprache, format), { weekday: "short" }, zone).format(zeit));
+    // Allein hieße der Wochentag auf Deutsch „Do“; neben einem Tag „Do.“, wie bei Home Assistant.
+    const tagesteile = formatierer(anzeigeSprache(hass, sprache, format), { weekday: "short", day: "2-digit" }, zone);
+    teile.unshift(tagesteile.formatToParts(zeit).find((teil) => teil.type === "weekday").value);
   }
   return teile.join(", ");
 }

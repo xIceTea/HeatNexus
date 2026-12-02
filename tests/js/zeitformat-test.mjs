@@ -30,5 +30,6 @@ const jetzt = new Date("2026-11-01T12:00:00Z");
 assert.equal(zeit.meldezeitText(sieben, hass(), { sprache: "en", jetzt }), "09/28, 05:00 AM");
 assert.equal(zeit.meldezeitText(sieben, hass(), { sprache: "nl", jetzt: new Date("2027-02-01T12:00:00Z") }), "28-09-2026, 05:00");
 assert.equal(zeit.meldezeitText(sieben, hass(), { sprache: "en", mitJahr: true, jetzt }), "Mon, 09/28/2026, 05:00 AM");
-assert.match(zeit.meldezeitText(sieben, hass(), { sprache: "de", mitJahr: true, jetzt }), /^Mo\.?, 28\.09\.2026, 05:00$/);
+// Neben einem Datum kürzt Home Assistant den deutschen Wochentag mit Punkt.
+assert.equal(zeit.meldezeitText(sieben, hass(), { sprache: "de", mitJahr: true, jetzt }), "Mo., 28.09.2026, 05:00");
 console.log("ok");
