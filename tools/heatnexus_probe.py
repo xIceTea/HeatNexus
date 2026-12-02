@@ -2104,10 +2104,12 @@ def schwaerzen_ordner(ordner: Path) -> list[Path]:
         geaendert += geschwaerzt
         alle += paare
     for modbus_datei in sorted(ordner.glob("*_modbus.json")):
-        # Ein Modbus-Abzug hat keine Menü-Datei; seine Kennung ist die Adresse im Dateistamm.
+        # Ein Modbus-Abzug hat keine Menü-Datei; seine Kennung ist die Adresse im Dateistamm,
+        # IP oder Hostname, ein Port hängt mit `_` an. `anlage<n>` ist schon geschwärzt.
         stamm = modbus_datei.name[: -len("_modbus.json")]
-        if "." not in (adresse := stamm.split("_")[0]):
+        if re.fullmatch(r"anlage\d+", stamm):
             continue
+        adresse = re.sub(r"_\d+$", "", stamm) or stamm
         dateien = [d for d in ordner.glob(f"{stamm}_*") if d.is_file()]
         paare = [(adresse.encode(), b"<ip>")]
         _ersetzen(dateien, paare)
