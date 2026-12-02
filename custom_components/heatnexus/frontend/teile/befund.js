@@ -455,6 +455,7 @@ export const BefundMixin = (Basis) =>
     _befundBeisatz(b) {
       const a = b.angaben || {};
       if (b.art === "brennstoff") {
+        if (a.leer) return this._t("Lager leer?");
         return a.datum ? this._tMit("reicht etwa bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : "";
       }
       if (a.ereignis) {
@@ -528,6 +529,8 @@ export const BefundMixin = (Basis) =>
     _befundVorschau(b) {
       const a = b.angaben || {};
       if (!(b.art.startsWith("pflege_") || b.art === "brennstoff") || a.vorjahr === undefined || a.vorjahr === null) return null;
+      // Ohne Datum gibt es keine Vorschau; ein leeres Lager hat keine.
+      if (!(a.datum || a.ueber_jahr) || a.leer) return null;
       const leise = (satz) => knoten("div", "befund-leise", satz);
       if (!a.vorjahr) return leise(this._t("Die Vorschau beruht auf den letzten 14 Tagen."));
       if (b.art === "brennstoff") return leise(this._t("Die Vorschau beruht auf dem Verbrauch des Vorjahrs."));
@@ -543,7 +546,9 @@ export const BefundMixin = (Basis) =>
       const block = knoten("div", "befund-lieferungen");
       block.appendChild(knoten("div", "befund-leise", this._t("Lieferungen")));
       const liste = knoten("div", "befund-lieferliste");
-      this._kurzliste(liste, lieferungen.map((l) => this._lieferzeile(b, l, l.id)), "befund-lieferliste");
+      // Alle Mengen der Liste mit gleich vielen Nachkommastellen; ganze Zahlen ohne.
+      const stellen = lieferungen.every((l) => Number.isInteger(Number(l.menge))) ? 0 : 2;
+      this._kurzliste(liste, lieferungen.map((l) => this._lieferzeile(b, l, l.id, stellen)), "befund-lieferliste");
       block.appendChild(liste);
       // Jahre als Schlüssel ordnet JavaScript aufsteigend; wie die Lieferungen steht das neueste vorn.
       const kosten = Object.entries(a.kosten || {}).sort(([x], [y]) => Number(y) - Number(x));
@@ -565,14 +570,14 @@ export const BefundMixin = (Basis) =>
     }
 
     /** Eine Zeile der Lieferliste mit Tasten zum Bearbeiten und Löschen. */
-    _lieferzeile(b, l, lieferung) {
+    _lieferzeile(b, l, lieferung, stellen = null) {
       const einheit = (b.angaben || {}).einheit || "";
       const zeile = knoten("div", "befund-lieferzeile");
       // Zwei Nachkommastellen genügen; drei sähen aus wie ein Messwert.
       const text = [
         kalenderdatumText(l.tag, this._hass, this._panelSprache()),
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
-        `${this._befundZahl(l.menge, 2)} ${einheit}`.trim(),
+        `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))} ${einheit}`.trim(),
         l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)} €` : null,
         l.notiz || null,
       ].filter(Boolean);
@@ -580,7 +585,7 @@ export const BefundMixin = (Basis) =>
       const tasten = knoten("span", "befund-liefertasten");
       tasten.append(
         this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung)),
-        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung))
+        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l))
       );
       zeile.appendChild(tasten);
       return zeile;

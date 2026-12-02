@@ -63,12 +63,19 @@ export const WartungMixin = (Basis) =>
       });
     }
 
-    /** Wie viele Kacheln einer Karte einen Hinweis tragen; ohne Hinweis „unauffällig“. */
-    _wartungKopfzahl(karte, stellen) {
+    /**
+     * Wie viele Kacheln einer Karte einen Hinweis tragen; ohne Hinweis „unauffällig“.
+     * Fehlt einer Kachel der Wert, nennt `ohneWert` das statt „unauffällig“.
+     */
+    _wartungKopfzahl(karte, stellen, ohneWert = null) {
       const hinweise = stellen.filter((s) => s.b.status === "hinweis" && !this._befundLeer(s.b)).length;
+      const offen = !hinweise && ohneWert !== null && stellen.some((s) => this._befundLeer(s.b));
       const marke = knoten("span", "befund-kopfzahl");
-      const text = hinweise ? this._tMit(hinweise === 1 ? "{n} Hinweis" : "{n} Hinweise", { n: hinweise }) : this._t("unauffällig");
-      marke.append(knoten("i", `befund-punkt st-${hinweise ? "hinweis" : "unauffaellig"}`), knoten("span", null, text));
+      const text = hinweise
+        ? this._tMit(hinweise === 1 ? "{n} Hinweis" : "{n} Hinweise", { n: hinweise })
+        : offen ? ohneWert : this._t("unauffällig");
+      const stand = hinweise ? "hinweis" : offen ? "offen" : "unauffaellig";
+      marke.append(knoten("i", `befund-punkt st-${stand}`), knoten("span", null, text));
       const kopf = karte.querySelector(".kartenkopf");
       kopf.insertBefore(marke, kopf.querySelector(".fragezeichen"));
     }
@@ -103,7 +110,7 @@ export const WartungMixin = (Basis) =>
       if (!gruppen.length) return this._wartungListe("Brennstoff", zeilen);
       const karte = this._karte("Brennstoff");
       karte.classList.add("befund-karte");
-      this._wartungKopfzahl(karte, gruppen.flatMap((gruppe) => gruppe.stellen));
+      this._wartungKopfzahl(karte, gruppen.flatMap((gruppe) => gruppe.stellen), this._t("Vorrat fehlt"));
       const geraete = new Set();
       gruppen.forEach((gruppe) => {
         const [stelle] = gruppe.stellen;

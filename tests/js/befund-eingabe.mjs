@@ -447,7 +447,7 @@ const LIEFERUNGEN = {
       status: "unauffaellig",
       stufe: "belastbar",
       wert: 30,
-      angaben: { einheit: "t", bestand: 3, je_tag: 0.02, rest_h: 100, vorjahr },
+      angaben: { einheit: "t", bestand: 3, je_tag: 0.02, rest_h: 100, vorjahr, datum: "2026-12-20" },
     });
   const saetze = [["brennstoff", false], ["brennstoff", true], ["pflege_reinigung", true]].map(([art, vorjahr]) => {
     const k = karte(art, vorjahr);
@@ -524,6 +524,138 @@ const LIEFERUNGEN = {
   if (!zeile(1).includes("1 Sack ·")) throw new Error(zeile(1));
   if (!zeile(2).includes("2 Säcke ·")) throw new Error(zeile(2));
   faelle.push("Lieferliste: ein Sack in der Einzahl");
+}
+
+{
+  // Ohne Datum gibt es keine Vorschau und keinen Satz dazu; ebenso bei leerem Lager.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const ohne = fenster(element, abschnitt, { art: "brennstoff", status: "sammelt", stufe: "sammelt", wert: null, angaben: { einheit: "Srm", bestand: 4, vorjahr: false } });
+  const leer = fenster(element, abschnitt, { art: "brennstoff", status: "hinweis", stufe: "vorlaeufig", wert: 0, angaben: { einheit: "Srm", bestand: 0, vorjahr: false, leer: true, datum: "2026-12-02" } });
+  for (const k of [ohne, leer]) if (k.textContent.includes("Die Vorschau beruht")) throw new Error(k.textContent);
+  faelle.push("Vorschau: Satz nur mit Vorschau");
+}
+
+{
+  // Ein leeres Lager nennt neben der Zahl den Hinweis.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const leer = fenster(element, abschnitt, { art: "brennstoff", status: "hinweis", stufe: "vorlaeufig", wert: 0, angaben: { einheit: "Srm", bestand: 0, vorjahr: false, leer: true, datum: "2026-12-02" } });
+  if (!leer.textContent.includes("Lager leer?")) throw new Error(leer.textContent);
+  faelle.push("Leeres Lager: Hinweis „Lager leer?“");
+}
+
+{
+  // Alle Mengen einer Liste mit gleich vielen Stellen; ganze Zahlen ohne.
+  const { element } = panelBauen();
+  const liste = (einheit, mengen) =>
+    element
+      ._befundLieferungen({ ...LIEFERUNGEN, angaben: { einheit, lieferungen: mengen.map((menge, i) => ({ tag: "2026-12-01", menge, id: i + 1 })) } })
+      .querySelectorAll(".befund-lieferangabe")
+      .map((zeile) => zeile.textContent.split(" · ")[1]);
+  const t = liste("t", [2, 4.7]);
+  if (t.join("|") !== "2,00 t|4,70 t") throw new Error(t.join("|"));
+  const srm = liste("Srm", [10, 12]);
+  if (srm.join("|") !== "10 Srm|12 Srm") throw new Error(srm.join("|"));
+  faelle.push("Lieferliste: gleich viele Nachkommastellen");
+}
+
+{
+  // Der Satz zum Warnlevel steht über den Tasten, in normaler Schrift.
+  const lager = { art: "brennstoff", angaben: { einheit: "t", bestand: 2, lagerraum: { hoechst: 30 } }, eingabe: { art: "vorrat", entity: VORRAT } };
+  const { element } = oeffnen(lager, "Lieferung eintragen");
+  const satz = element.shadowRoot.querySelector(".befund-warnlevel");
+  if (!satz.parentNode.classList.contains("dialog-leiste") || satz.classList.contains("befund-leise")) throw new Error("Satz nicht über den Tasten");
+  faelle.push("Lagerraum: Satz über den Tasten");
+}
+
+const MIT_LAGERRAUM = {
+  ...BRENNSTOFF,
+  angaben: {
+    einheit: "t",
+    bestand: 8.5,
+    lagerraum: { hoechst: 30, gebucht: 8.7, verbraucht: 0.2 },
+    lieferungen: [
+      { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5 },
+      { tag: "2026-11-01", menge: 3, id: 4, danach: null },
+    ],
+  },
+};
+
+{
+  // Ändern: Der Dialog nennt das neue Warnlevel, solange die Menge den Vorrat ändert.
+  const { element, gerufen } = panelBauen();
+  taste(element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[0], "Bearbeiten").ausloesen("click");
+  const dialog = element.shadowRoot.querySelector(".dialog");
+  const satz = () => element.shadowRoot.querySelector(".befund-warnlevel");
+  if (!satz() || !satz().hidden) throw new Error("Satz ohne Änderung sichtbar");
+  felder(element)[0].value = "3";
+  dialog.ausloesen("input");
+  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 9,5 t.") throw new Error(satz().textContent);
+  await speichern(element);
+  if (gerufen[0].dienst !== "brennstoff_lieferung_aendern") throw new Error(JSON.stringify(gerufen));
+  // Hinter einem späteren Rest ändert die Menge den Vorrat nicht; dann kein Satz.
+  const zweites = panelBauen();
+  taste(zweites.element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[1], "Bearbeiten").ausloesen("click");
+  felder(zweites.element)[0].value = "5";
+  zweites.element.shadowRoot.querySelector(".dialog").ausloesen("input");
+  if (!zweites.element.shadowRoot.querySelector(".befund-warnlevel").hidden) throw new Error("Satz trotz späterem Rest");
+  faelle.push("Lieferung ändern: Satz nennt das neue Warnlevel");
+}
+
+{
+  // Die Überhänge späterer Lieferungen fangen eine Änderung ab, wie auf dem Server.
+  const { element } = panelBauen();
+  const b = { angaben: { bestand: 3, lagerraum: { hoechst: 30, gebucht: 3, verbraucht: 0 } } };
+  const l = { menge: 2, danach: [-0.5] };
+  if (element._vorratNachMenge(b, l, 4) !== 4.5) throw new Error(String(element._vorratNachMenge(b, l, 4)));
+  if (element._vorratNachMenge(b, l, 1) !== null) throw new Error("Überhang fängt die Minderung nicht ab");
+  if (element._vorratNachMenge(b, l, 2) !== null) throw new Error("ohne Änderung ein Wert");
+  faelle.push("Lieferung ändern: Überhang späterer Lieferungen");
+}
+
+{
+  // Löschen: Die Rückfrage nennt das Warnlevel nach dem Löschen.
+  const { element, gerufen } = panelBauen();
+  taste(element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[0], "Löschen").ausloesen("click");
+  await abwarten();
+  const text = element.shadowRoot.querySelector(".dialog-text").textContent;
+  if (!text.includes("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,5 t.")) throw new Error(text);
+  taste(element.shadowRoot, "Löschen").ausloesen("click");
+  await abwarten();
+  if (gerufen[0].dienst !== "brennstoff_lieferung_loeschen" || gerufen[0].daten.lieferung !== 5) throw new Error(JSON.stringify(gerufen));
+  faelle.push("Lieferung löschen: Rückfrage nennt das Warnlevel");
+}
+
+{
+  // Scheitert beim Löschen nur das Warnlevel, meldet die Oberfläche die gespeicherte Änderung.
+  const { element } = panelBauen();
+  const gemeldet = [];
+  element._melden = (text) => gemeldet.push(text);
+  element._hass.callService = async () => {
+    throw { code: "home_assistant_error", translation_key: "warnlevel_nicht_geschrieben" };
+  };
+  taste(element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[0], "Löschen").ausloesen("click");
+  await abwarten();
+  taste(element.shadowRoot, "Löschen").ausloesen("click");
+  await abwarten();
+  if (gemeldet[0] !== "Die Änderung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben.") throw new Error(gemeldet.join("|"));
+  faelle.push("Lieferung löschen: Schreibfehler meldet die gespeicherte Änderung");
+}
+
+{
+  // Der Kopf der Karte Brennstoff: ohne Vorrat „Vorrat fehlt“, bei leerem Lager ein Hinweis.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const kopf = (b) => {
+    const karte = element._wartungBrennstoff([{ art: "brennstoff", name: "PuroWIN", stellen: [{ abschnitt, b, anlageId: "a" }] }], {});
+    return karte.querySelector(".befund-kopfzahl").textContent;
+  };
+  const ohne = kopf({ art: "brennstoff", status: "braucht_daten", grund: "vorrat", angaben: { einheit: "Srm" } });
+  if (ohne !== "Vorrat fehlt") throw new Error(ohne);
+  const leer = kopf({ art: "brennstoff", status: "hinweis", stufe: "vorlaeufig", wert: 0, angaben: { einheit: "Srm", bestand: 0, leer: true, datum: "2026-12-02" } });
+  if (leer !== "1 Hinweis") throw new Error(leer);
+  faelle.push("Karte Brennstoff: Kopf nennt fehlenden Vorrat und leeres Lager");
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

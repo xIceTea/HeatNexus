@@ -175,15 +175,20 @@ export const BEFUND = `
   .mit-strich > .befund-strich, .mit-strich > .befund-blase { visibility: visible; }
   .befund-eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
   .befund-eingabe .befund-sprung { margin-top: 6px; }
-  .befund-felder { display: grid; grid-template-columns: fit-content(55%) auto minmax(0, 1fr); align-items: center; gap: 12px 10px; margin-top: 18px; }
+  .befund-felder { display: grid; grid-template-columns: fit-content(50%) auto minmax(0, 1fr); align-items: center; gap: 12px 10px; margin-top: 18px; }
   .befund-felder .dialog-zahl-zeile { display: contents; }
   .befund-felder .dialog-zahl-zeile[hidden] { display: none; }
-  .befund-felder .befund-datum { width: 150px; grid-column: 2 / 4; }
+  /* Alle Felder gleich breit; der Liefertag passt hinein, ein Lieferant mit üblicher Länge auch. */
+  .befund-felder .dialog-zahl { box-sizing: border-box; width: 150px; }
+  .befund-felder .befund-datum { grid-column: 2 / 4; justify-self: start; }
   .befund-felder .befund-datum + span { display: none; }
-  /* Am Handy steht der Liefertag in derselben Spalte und Breite wie die Zahlenfelder. */
   @media (max-width: 700px) {
-    .befund-felder .befund-datum { width: 96px; justify-self: start; padding: 8px 4px; font: inherit; font-size: 13px; }
+    .befund-felder .dialog-zahl { width: 116px; }
+    .befund-felder .befund-datum { padding: 8px 4px; font: inherit; font-size: 13px; }
   }
+  /* Was Speichern an die Steuerung gibt, steht in normaler Schrift direkt über den Tasten. */
+  .dialog-leiste.mit-zusatz { flex-wrap: wrap; }
+  .dialog-leiste > .befund-warnlevel { flex: 1 0 100%; font-size: 14px; line-height: 1.45; }
   .befund-felder .dialog-zahl:disabled { opacity: 0.45; cursor: not-allowed; }
   /* Ein gesperrtes Feld nennt im Platzhalter den Grund und nimmt dafür die Spalte der Einheit dazu. */
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) { grid-column: 2 / 4; width: 100%; text-overflow: ellipsis; }
