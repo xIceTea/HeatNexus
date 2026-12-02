@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -84,15 +85,37 @@ def test_zahlen_folgen_der_sprache_der_beschriftung(bilanz):
 def test_schaltzustaende_folgen_der_sprache_der_karte(bilanz):
     assert "LadungOn" in bilanz["pufferEnglisch"] and "Läuft" not in bilanz["pufferEnglisch"]
     assert bilanz["schaltEnglisch"] == "On"
+    assert bilanz["schaltNiederlaendisch"] == "Aan"
     assert bilanz["schaltDeutsch"] == "Ein"
     # Gleiche Sprache: Home Assistant benennt den Zustand selbst.
     assert bilanz["schaltGleich"] == "Läuft"
 
 
-def test_der_server_kennt_dieselben_schaltworte_wie_die_karte():
+PAAR = re.compile(r'(\w+): \["([^"]+)", "([^"]+)"\]')
+
+
+def _schaltworte() -> dict[str, dict[str, list[str]]]:
     quelle = (FRONTEND / "teile" / "werte.js").read_text(encoding="utf-8")
-    block = re.search(r"const SCHALTWORTE = \{(.*?)\};", quelle, re.S).group(1)
-    kacheln = (FRONTEND.parent / "dashboard" / "kacheln.py").read_text(encoding="utf-8")
-    server = re.search(r"SCHALTWORTE = \((.*?)\)\n", kacheln, re.S)
-    assert server, "dashboard/kacheln.py führt keine SCHALTWORTE"
-    assert set(re.findall(r'"([^"]+)"', block)) == set(re.findall(r'"([^"]+)"', server.group(1)))
+    block = re.search(r"const SCHALTWORTE = \{(.*?)\n\};", quelle, re.S).group(1)
+    return {
+        sprache: {klasse: [an, aus] for klasse, an, aus in PAAR.findall(inhalt)}
+        for sprache, inhalt in re.findall(r"^  (\w+): \{(.*?)\},?$", block, re.M)
+    }
+
+
+def test_schaltworte_lauten_wie_in_home_assistant():
+    """Dialog und Panel nennen Ein und Aus mit denselben Wörtern, je Sprache und Geräteklasse."""
+    fund = importlib.util.find_spec("homeassistant")
+    if fund is None:
+        pytest.skip("Home Assistant ist nicht installiert")
+    komponenten = Path(fund.origin).parent / "components"
+    worte = _schaltworte()
+    assert set(worte) == {"de", "en", "nl"}
+    for sprache, klassen in worte.items():
+        for komponente in ("binary_sensor", "switch"):
+            datei = komponenten / komponente / "translations" / f"{sprache}.json"
+            ha = json.loads(datei.read_text(encoding="utf-8"))["entity_component"]
+            for klasse, paar in klassen.items():
+                if klasse in ha and (komponente == "binary_sensor" or klasse == "_"):
+                    erwartet = [ha[klasse]["state"]["on"], ha[klasse]["state"]["off"]]
+                    assert paar == erwartet, (sprache, komponente, klasse)

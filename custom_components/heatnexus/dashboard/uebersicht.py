@@ -9,7 +9,7 @@ from typing import Any
 
 from ..texte import LOVELACE_FELDER, Woerterbuch, uebersetze_baum
 from .anlage import meldungsabschnitt, schaubild
-from .kacheln import KENNWERTE, LEITWERT, PUFFER, SCHALTWORTE, VOLLE_BREITE, anlagenkarten
+from .kacheln import KENNWERTE, LEITWERT, PUFFER, VOLLE_BREITE, anlagenkarten
 from .karten import ansicht, pfad_anlage, ueberschrift
 
 # Beschriftungen der eigenen Karten; sie gehen wie die Lovelace-Felder durch das Wörterbuch.
@@ -33,10 +33,7 @@ def _mit_sprache(karte: dict[str, Any], buch: Woerterbuch | None) -> dict[str, A
     """Eigene Kacheln erfahren die Sprache ihrer Beschriftung; Zahlen und Ein/Aus folgen ihr."""
     if buch is None or karte.get("type") not in (LEITWERT, KENNWERTE, PUFFER):
         return karte
-    if not buch:
-        return {**karte, "sprache": buch.sprache}
-    schalttexte = {wort: buch(wort) for wort in SCHALTWORTE}
-    return {**karte, "sprache": buch.sprache, "schalttexte": schalttexte}
+    return {**karte, "sprache": buch.sprache}
 
 
 def _bild(

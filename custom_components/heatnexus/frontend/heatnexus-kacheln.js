@@ -74,15 +74,15 @@ export function zahlenSprache(hass, sprache) {
 
 /**
  * Zahl mit Einheit im Format der Kartensprache, Text unverändert. Ein und Aus stehen in der
- * Sprache der Karte, wenn sie von der des Nutzers abweicht; `schalttexte` liefert der Server.
+ * Sprache der Karte, wenn sie von der des Nutzers abweicht.
  */
-export function anzeige(hass, entity, stellen, sprache, schalttexte) {
+export function anzeige(hass, entity, stellen, sprache) {
   const s = zustand(hass, entity);
   if (!s) return LEER;
   const zahl = Number(s.state);
-  const wort = schaltwort(entity, s);
   const nutzer = (hass.locale && hass.locale.language) || hass.language;
-  if (wort && sprache && grundsprache(sprache) !== grundsprache(nutzer)) return (schalttexte && schalttexte[wort]) || wort;
+  const wort = sprache && grundsprache(sprache) !== grundsprache(nutzer) && schaltwort(entity, s, sprache);
+  if (wort) return wort;
   // Ein/Aus übersetzt Home Assistant selbst; roh stünde dort „on“.
   if (Number.isNaN(zahl) && String(entity).startsWith("binary_sensor.") && typeof hass.formatEntityState === "function") {
     return hass.formatEntityState(s);
@@ -100,12 +100,12 @@ export function istAn(hass, entity) {
 }
 
 /** Ein Schaltzustand als Wort, eine Drehzahl als Zahl. */
-function schaltwert(hass, w, sprache, schalttexte) {
+function schaltwert(hass, w, sprache) {
   const s = zustand(hass, w.entity);
   const roh = s ? String(s.state).toLowerCase() : "";
   if (roh === AN) return w.an || s.state;
   if (roh === AUS) return w.aus || s.state;
-  return anzeige(hass, w.entity, w.stellen, sprache, schalttexte);
+  return anzeige(hass, w.entity, w.stellen, sprache);
 }
 
 /** Farbe einer Wassertemperatur, kalt nach heiß. */
@@ -241,13 +241,13 @@ class HeatNexusLeitwert extends Grundkarte {
     const raster = this._el("div", "raster");
     const links = this._el("div");
     links.append(this._el("div", "ueber", c.ueberschrift || ""));
-    const z = this._klickbar(this._el("div", "zustand", anzeige(this._hass, c.zustand, undefined, c.sprache, c.schalttexte)), c.zustand);
+    const z = this._klickbar(this._el("div", "zustand", anzeige(this._hass, c.zustand, undefined, c.sprache)), c.zustand);
     const aktuell = zustand(this._hass, c.zustand);
     if (aktuell && (c.aktiv || []).includes(aktuell.state)) z.style.color = "var(--hn-akzent)";
     links.append(z);
-    const neben = (c.neben || []).map((n) => `${n.name || ""} ${anzeige(this._hass, n.entity, n.stellen, c.sprache, c.schalttexte)}`);
+    const neben = (c.neben || []).map((n) => `${n.name || ""} ${anzeige(this._hass, n.entity, n.stellen, c.sprache)}`);
     links.append(this._el("div", "klein", neben.join(" · ")));
-    const rechts = this._klickbar(this._el("div", "gross", anzeige(this._hass, c.gross, 0, c.sprache, c.schalttexte)), c.gross);
+    const rechts = this._klickbar(this._el("div", "gross", anzeige(this._hass, c.gross, 0, c.sprache)), c.gross);
     rechts.append(this._el("div", "klein", c.gross_name || ""));
     raster.append(links, rechts);
     card.append(raster);
@@ -285,8 +285,8 @@ class HeatNexusKennwerte extends Grundkarte {
   }
 
   _text(w) {
-    if (w.art === "schalter") return schaltwert(this._hass, w, this._config.sprache, this._config.schalttexte);
-    return anzeige(this._hass, w.entity, w.stellen, this._config.sprache, this._config.schalttexte);
+    if (w.art === "schalter") return schaltwert(this._hass, w, this._config.sprache);
+    return anzeige(this._hass, w.entity, w.stellen, this._config.sprache);
   }
 
   _farbe(w) {
@@ -367,10 +367,10 @@ class HeatNexusPuffer extends Grundkarte {
       const zelle = this._klickbar(this._el("div"), entity);
       const wert = this._el("div", "wert");
       if (eintrag && eintrag.art === "schalter") {
-        wert.textContent = schaltwert(this._hass, eintrag, this._config.sprache, this._config.schalttexte);
+        wert.textContent = schaltwert(this._hass, eintrag, this._config.sprache);
         if (istAn(this._hass, entity)) wert.style.color = "var(--success-color, #3ecf8e)";
       } else {
-        wert.textContent = anzeige(this._hass, entity, stellen, this._config.sprache, this._config.schalttexte);
+        wert.textContent = anzeige(this._hass, entity, stellen, this._config.sprache);
       }
       zelle.append(this._el("div", "klein", name || ""), wert);
       werte.append(zelle);

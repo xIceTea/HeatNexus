@@ -18,19 +18,20 @@ const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "
 const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
 const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === ".";
-// Ein und Aus je Geräteklasse, wie Home Assistant sie benennt; das Wörterbuch übersetzt sie.
+// Ein und Aus je Sprache und Geräteklasse, wörtlich aus den Übersetzungen von Home Assistant
+// (`binary_sensor`, `switch`). Eine eigene Tabelle, weil „Getrennt“ im Wörterbuch „Separate“ heißt.
 const SCHALTWORTE = {
-  running: ["In Betrieb", "Außer Betrieb"],
-  problem: ["Problem", "OK"],
-  connectivity: ["Verbunden", "Nicht verbunden"],
-  _: ["Ein", "Aus"],
+  de: { running: ["In Betrieb", "Außer Betrieb"], problem: ["Problem", "OK"], connectivity: ["Verbunden", "Getrennt"], _: ["Ein", "Aus"] },
+  en: { running: ["Running", "Not running"], problem: ["Problem", "OK"], connectivity: ["Connected", "Disconnected"], _: ["On", "Off"] },
+  nl: { running: ["Actief", "Niet actief"], problem: ["Probleem", "OK"], connectivity: ["Verbonden", "Verbroken"], _: ["Aan", "Uit"] },
 };
 
-/** Das deutsche Wort für den Zustand eines Melders oder Schalters, oder nichts. */
-export function schaltwort(entity, zustand) {
+/** Ein oder Aus eines Melders oder Schalters in der Sprache, sonst nichts; andere Sprachen lesen Englisch wie im Wörterbuch. */
+export function schaltwort(entity, zustand, sprache) {
   const wert = zustand && zustand.state;
   if (!/^(binary_sensor|switch)\./.test(entity) || (wert !== "on" && wert !== "off")) return null;
-  const [an, aus] = SCHALTWORTE[(zustand.attributes || {}).device_class] || SCHALTWORTE._;
+  const worte = SCHALTWORTE[grundsprache(sprache)] || SCHALTWORTE.en;
+  const [an, aus] = worte[(zustand.attributes || {}).device_class] || worte._;
   return wert === "on" ? an : aus;
 }
 
@@ -69,10 +70,9 @@ export const WerteMixin = (Basis) =>
       return (texte && texte[wert]) || this._schaltzustand(entity, wert);
     }
 
-    /** Ein und Aus eigener Melder und Schalter, benannt nach ihrer Geräteklasse wie in Home Assistant. */
+    /** Ein und Aus eigener Melder und Schalter in der Sprache des Panels, nach Geräteklasse wie in Home Assistant. */
     _schaltzustand(entity, wert) {
-      const wort = schaltwort(entity, { ...this._zustand(entity), state: wert });
-      return wort && this._t(wort);
+      return schaltwort(entity, { ...this._zustand(entity), state: wert }, this._panelSprache());
     }
 
     /**

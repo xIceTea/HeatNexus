@@ -24,9 +24,8 @@ flaeche._zustaende = { automatik_system_status: { bereit: "Active" } };
 assert.equal(flaeche._text("sensor.status"), "Active");
 assert.equal(flaeche._text("sensor.fremd"), "Aktiv");
 assert.equal(flaeche._text("sensor.temperatur"), "21.5 °C");
-// Ein und Aus eigener Melder kommen aus dem Wörterbuch des Panels, nicht von Home Assistant.
-const englisch = { "Außer Betrieb": "Not running", "In Betrieb": "Running", OK: "OK", Ein: "On", Aus: "Off" };
-flaeche._t = (text) => englisch[text] || text;
+// Ein und Aus eigener Melder stehen in der Sprache des Panels, mit den Wörtern von Home Assistant.
+flaeche._daten = { sprache: "en" };
 Object.assign(flaeche._hass.states, {
   "binary_sensor.pumpe": { state: "off", attributes: { device_class: "running" } },
   "binary_sensor.stoerung": { state: "off", attributes: { device_class: "problem" } },
@@ -44,6 +43,14 @@ assert.equal(flaeche._text("binary_sensor.pumpe"), "Not running");
 assert.equal(flaeche._text("binary_sensor.stoerung"), "OK");
 assert.equal(flaeche._text("switch.schalter"), "On");
 assert.equal(flaeche._text("binary_sensor.fremd"), "Außer Betrieb");
+flaeche._daten = { sprache: "nl" };
+flaeche._hass.states["binary_sensor.verbindung"] = { state: "off", attributes: { device_class: "connectivity" } };
+flaeche._hass.entities["binary_sensor.verbindung"] = { platform: "heatnexus" };
+assert.equal(flaeche._text("binary_sensor.verbindung"), "Verbroken");
+assert.equal(flaeche._text("binary_sensor.pumpe"), "Niet actief");
+flaeche._daten = { sprache: "fr" };
+assert.equal(flaeche._text("binary_sensor.pumpe"), "Not running");
+flaeche._daten = undefined;
 flaeche._hass.formatEntityState = (zustand) => (zustand.state === "bereit" ? "Aktiv" : `${zustand.state} °C`);
 flaeche._zustaende = undefined;
 assert.equal(flaeche._text("sensor.status"), "Aktiv");
