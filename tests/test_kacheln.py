@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -78,3 +79,20 @@ def test_zahlen_folgen_der_sprache_der_beschriftung(bilanz):
     assert bilanz["anzeigeEnglisch"] == "45.2 °C"
     assert bilanz["anzeigeGewaehlt"] == "45,2 °C"
     assert bilanz["kennwerteEnglisch"][0] == "45.2 °C"
+
+
+def test_schaltzustaende_folgen_der_sprache_der_karte(bilanz):
+    assert "LadungOn" in bilanz["pufferEnglisch"] and "Läuft" not in bilanz["pufferEnglisch"]
+    assert bilanz["schaltEnglisch"] == "On"
+    assert bilanz["schaltDeutsch"] == "Ein"
+    # Gleiche Sprache: Home Assistant benennt den Zustand selbst.
+    assert bilanz["schaltGleich"] == "Läuft"
+
+
+def test_der_server_kennt_dieselben_schaltworte_wie_die_karte():
+    quelle = (FRONTEND / "teile" / "werte.js").read_text(encoding="utf-8")
+    block = re.search(r"const SCHALTWORTE = \{(.*?)\};", quelle, re.S).group(1)
+    kacheln = (FRONTEND.parent / "dashboard" / "kacheln.py").read_text(encoding="utf-8")
+    server = re.search(r"SCHALTWORTE = \((.*?)\)\n", kacheln, re.S)
+    assert server, "dashboard/kacheln.py führt keine SCHALTWORTE"
+    assert set(re.findall(r'"([^"]+)"', block)) == set(re.findall(r'"([^"]+)"', server.group(1)))

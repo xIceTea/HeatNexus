@@ -16,7 +16,22 @@ const STELLWERT_DOMAENEN = ["number", "input_number", "counter"];
 const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "millisecond" };
 // Sprachen mit Leerzeichen vor „%“, wie `blankBeforePercent` in Home Assistant.
 const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
-const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
+export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
+// Ein und Aus je Geräteklasse, wie Home Assistant sie benennt; das Wörterbuch übersetzt sie.
+const SCHALTWORTE = {
+  running: ["In Betrieb", "Außer Betrieb"],
+  problem: ["Problem", "OK"],
+  connectivity: ["Verbunden", "Nicht verbunden"],
+  _: ["Ein", "Aus"],
+};
+
+/** Das deutsche Wort für den Zustand eines Melders oder Schalters, oder nichts. */
+export function schaltwort(entity, zustand) {
+  const wert = zustand && zustand.state;
+  if (!/^(binary_sensor|switch)\./.test(entity) || (wert !== "on" && wert !== "off")) return null;
+  const [an, aus] = SCHALTWORTE[(zustand.attributes || {}).device_class] || SCHALTWORTE._;
+  return wert === "on" ? an : aus;
+}
 
 export const WerteMixin = (Basis) =>
   class extends Basis {
@@ -55,18 +70,8 @@ export const WerteMixin = (Basis) =>
 
     /** Ein und Aus eigener Melder und Schalter, benannt nach ihrer Geräteklasse wie in Home Assistant. */
     _schaltzustand(entity, wert) {
-      if (!/^(binary_sensor|switch)\./.test(entity) || (wert !== "on" && wert !== "off")) return null;
-      const an = wert === "on";
-      switch ((this._zustand(entity).attributes || {}).device_class) {
-        case "running":
-          return an ? this._t("In Betrieb") : this._t("Außer Betrieb");
-        case "problem":
-          return an ? this._t("Problem") : this._t("OK");
-        case "connectivity":
-          return an ? this._t("Verbunden") : this._t("Nicht verbunden");
-        default:
-          return an ? this._t("Ein") : this._t("Aus");
-      }
+      const wort = schaltwort(entity, { ...this._zustand(entity), state: wert });
+      return wort && this._t(wort);
     }
 
     /**

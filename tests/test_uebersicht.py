@@ -481,5 +481,8 @@ def test_eigene_kacheln_nennen_die_sprache_ihrer_beschriftung(uebersicht):
     ]
     kacheln = [k for k in eigene if k["type"] != "custom:heatnexus-schaubild"]
     assert kacheln and all(k["sprache"] == "en" for k in kacheln)
+    assert all(k["schalttexte"]["Ein"] == "On" for k in kacheln)
+    deutsch = uebersicht.anlagenabschnitt(_anlage(_kessel()), True, Woerterbuch("de"))
+    assert all("schalttexte" not in k for k in deutsch[0]["cards"])
     ohne = uebersicht.anlagenabschnitt(_anlage(_kessel()), True)
     assert all("sprache" not in k for k in ohne[0]["cards"])

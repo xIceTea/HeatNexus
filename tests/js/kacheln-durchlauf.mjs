@@ -154,4 +154,13 @@ bilanz.anzeigeGewaehlt = modul.anzeige(
 const englisch = karte("heatnexus-kennwerte", { ...KENNWERTE, sprache: "en" }, hass);
 bilanz.kennwerteEnglisch = englisch.shadowRoot.querySelectorAll(".wert").map((z) => z.textContent);
 
+// Schaltzustände einer Karte mit eigener Sprache: Wörter der Karte, nicht die von Home Assistant.
+const schalttexte = { Ein: "On", Aus: "Off" };
+const pufferEnglisch = karte("heatnexus-puffer", { ...PUFFER, sprache: "en", schalttexte }, hass);
+bilanz.pufferEnglisch = text(pufferEnglisch.shadowRoot);
+bilanz.schaltEnglisch = modul.anzeige(hass, "binary_sensor.ladung", undefined, "en", schalttexte);
+const haEnglisch = { ...hass, language: "en", locale: { language: "en" } };
+bilanz.schaltDeutsch = modul.anzeige(haEnglisch, "binary_sensor.ladung", undefined, "de");
+bilanz.schaltGleich = modul.anzeige(hass, "binary_sensor.ladung", undefined, "de", schalttexte);
+
 process.stdout.write(JSON.stringify(bilanz));

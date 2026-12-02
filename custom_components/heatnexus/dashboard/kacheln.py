@@ -28,6 +28,17 @@ WARMWASSER = "warmwasser"
 ROLLEN = (KESSEL, PUFFERSPEICHER, HEIZKREIS, WARMWASSER)
 
 SCHALTER = {"art": "schalter"}
+# Ein und Aus je Geräteklasse wie `SCHALTWORTE` in frontend/teile/werte.js; die Karte übersetzt nicht selbst.
+SCHALTWORTE = (
+    "Ein",
+    "Aus",
+    "In Betrieb",
+    "Außer Betrieb",
+    "Problem",
+    "OK",
+    "Verbunden",
+    "Nicht verbunden",
+)
 GANZ = {"stellen": 0}
 
 # Je Kennwert: kanonischer Schlüssel, Beschriftung, weitere Angaben der Zelle.

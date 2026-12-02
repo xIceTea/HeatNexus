@@ -4,11 +4,11 @@
  * und Puffer (Säule mit Farbverlauf). Farben und Formen kommen aus dem Theme.
  *
  * Beschriftungen stehen in der Konfiguration; der Server setzt sie in der
- * Sprache der Anlage und nennt sie unter `sprache`. Zahlen folgen ihr.
+ * Sprache der Anlage und nennt sie unter `sprache`. Zahlen und Schaltzustände folgen ihr.
  */
 
 import { anmelden } from "./kartenhuelle.js";
-import { ZAHLENFORMAT } from "./teile/werte.js";
+import { ZAHLENFORMAT, grundsprache, schaltwort } from "./teile/werte.js";
 
 const LEER = "–";
 const AN = "on";
@@ -72,11 +72,17 @@ export function zahlenSprache(hass, sprache) {
   return sprache || (hass.locale && hass.locale.language) || hass.language || "de";
 }
 
-/** Zahl mit Einheit im Format der Kartensprache, Text unverändert. */
-export function anzeige(hass, entity, stellen, sprache) {
+/**
+ * Zahl mit Einheit im Format der Kartensprache, Text unverändert. Ein und Aus stehen in der
+ * Sprache der Karte, wenn sie von der des Nutzers abweicht; `schalttexte` liefert der Server.
+ */
+export function anzeige(hass, entity, stellen, sprache, schalttexte) {
   const s = zustand(hass, entity);
   if (!s) return LEER;
   const zahl = Number(s.state);
+  const wort = schaltwort(entity, s);
+  const nutzer = (hass.locale && hass.locale.language) || hass.language;
+  if (wort && sprache && grundsprache(sprache) !== grundsprache(nutzer)) return (schalttexte && schalttexte[wort]) || wort;
   // Ein/Aus übersetzt Home Assistant selbst; roh stünde dort „on“.
   if (Number.isNaN(zahl) && String(entity).startsWith("binary_sensor.") && typeof hass.formatEntityState === "function") {
     return hass.formatEntityState(s);
@@ -94,12 +100,12 @@ export function istAn(hass, entity) {
 }
 
 /** Ein Schaltzustand als Wort, eine Drehzahl als Zahl. */
-function schaltwert(hass, w, sprache) {
+function schaltwert(hass, w, sprache, schalttexte) {
   const s = zustand(hass, w.entity);
   const roh = s ? String(s.state).toLowerCase() : "";
   if (roh === AN) return w.an || s.state;
   if (roh === AUS) return w.aus || s.state;
-  return anzeige(hass, w.entity, w.stellen, sprache);
+  return anzeige(hass, w.entity, w.stellen, sprache, schalttexte);
 }
 
 /** Farbe einer Wassertemperatur, kalt nach heiß. */
@@ -235,13 +241,13 @@ class HeatNexusLeitwert extends Grundkarte {
     const raster = this._el("div", "raster");
     const links = this._el("div");
     links.append(this._el("div", "ueber", c.ueberschrift || ""));
-    const z = this._klickbar(this._el("div", "zustand", anzeige(this._hass, c.zustand, undefined, c.sprache)), c.zustand);
+    const z = this._klickbar(this._el("div", "zustand", anzeige(this._hass, c.zustand, undefined, c.sprache, c.schalttexte)), c.zustand);
     const aktuell = zustand(this._hass, c.zustand);
     if (aktuell && (c.aktiv || []).includes(aktuell.state)) z.style.color = "var(--hn-akzent)";
     links.append(z);
-    const neben = (c.neben || []).map((n) => `${n.name || ""} ${anzeige(this._hass, n.entity, n.stellen, c.sprache)}`);
+    const neben = (c.neben || []).map((n) => `${n.name || ""} ${anzeige(this._hass, n.entity, n.stellen, c.sprache, c.schalttexte)}`);
     links.append(this._el("div", "klein", neben.join(" · ")));
-    const rechts = this._klickbar(this._el("div", "gross", anzeige(this._hass, c.gross, 0, c.sprache)), c.gross);
+    const rechts = this._klickbar(this._el("div", "gross", anzeige(this._hass, c.gross, 0, c.sprache, c.schalttexte)), c.gross);
     rechts.append(this._el("div", "klein", c.gross_name || ""));
     raster.append(links, rechts);
     card.append(raster);
@@ -279,8 +285,8 @@ class HeatNexusKennwerte extends Grundkarte {
   }
 
   _text(w) {
-    if (w.art === "schalter") return schaltwert(this._hass, w, this._config.sprache);
-    return anzeige(this._hass, w.entity, w.stellen, this._config.sprache);
+    if (w.art === "schalter") return schaltwert(this._hass, w, this._config.sprache, this._config.schalttexte);
+    return anzeige(this._hass, w.entity, w.stellen, this._config.sprache, this._config.schalttexte);
   }
 
   _farbe(w) {
@@ -361,10 +367,10 @@ class HeatNexusPuffer extends Grundkarte {
       const zelle = this._klickbar(this._el("div"), entity);
       const wert = this._el("div", "wert");
       if (eintrag && eintrag.art === "schalter") {
-        wert.textContent = schaltwert(this._hass, eintrag, this._config.sprache);
+        wert.textContent = schaltwert(this._hass, eintrag, this._config.sprache, this._config.schalttexte);
         if (istAn(this._hass, entity)) wert.style.color = "var(--success-color, #3ecf8e)";
       } else {
-        wert.textContent = anzeige(this._hass, entity, stellen, this._config.sprache);
+        wert.textContent = anzeige(this._hass, entity, stellen, this._config.sprache, this._config.schalttexte);
       }
       zelle.append(this._el("div", "klein", name || ""), wert);
       werte.append(zelle);
