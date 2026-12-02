@@ -6,6 +6,7 @@ Dieser Test rechnet sie aus dem Stylesheet nach und misst den Kontrast nach WCAG
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 from pathlib import Path
@@ -62,33 +63,41 @@ const {{ farbe, skala }} = await import("{datei("zeitprogramm.js")}");
 const {{ tagesspur }} = await import("{datei("zeitprogrammseite.js")}");
 
 const stuecke = [];
-const lesen = (art, wert, rolle, tag, stelle) => {{
+const lesen = (art, wert, rolle, tag, stelle, farbskala = "waerme") => {{
   const bloecke = [{{ tage: ["Mo"], punkte: tag.map(([zeit, w]) => ({{ zeit, wert: w }})) }}];
   const teile = [{{ von: 0, bis: 600, wert: tag[0][1] }}, {{ von: 600, bis: 1440, wert: tag[1][1] }}];
-  const spur = tagesspur(teile, skala(bloecke, art), {{ beschriften: true }}).querySelector(".zp-spur");
+  const spur = tagesspur(teile, {{ ...skala(bloecke, art), farbskala }}, {{ beschriften: true }}).querySelector(".zp-spur");
   const stueck = spur.children[stelle];
   stuecke.push({{
-    art, wert, rolle,
+    art, wert, rolle, farbskala,
     klassen: stueck.className,
     text: stueck.textContent,
     stil: JSON.parse(JSON.stringify(stueck.style)),
   }});
 }};
-for (let wert = 14; wert <= 24; wert += 0.25) {{
-  lesen("raum", wert, "wert", [[0, 13], [600, wert]], 1);
-  lesen("raum", wert, "ruhe", [[0, wert], [600, 25]], 0);
+const FARBSKALEN = ["waerme", "akzent", "blaurot"];
+for (const farbskala of FARBSKALEN) {{
+  for (let wert = 14; wert <= 26; wert += 0.25) {{
+    lesen("raum", wert, "wert", [[0, 13], [600, wert]], 1, farbskala);
+    lesen("raum", wert, "ruhe", [[0, wert], [600, 28]], 0, farbskala);
+  }}
+  for (let wert = 40; wert <= 65; wert += 0.5) {{
+    lesen("wasser", wert, "wert", [[0, 35], [600, wert]], 1, farbskala);
+    lesen("wasser", wert, "ruhe", [[0, wert], [600, 70]], 0, farbskala);
+  }}
 }}
-for (let wert = 40; wert <= 65; wert += 0.5) {{
-  lesen("wasser", wert, "wert", [[0, 35], [600, wert]], 1);
-  lesen("wasser", wert, "ruhe", [[0, wert], [600, 70]], 0);
-}}
+// Neun gleiche Schritte je Spanne und Skala, für die Ordnung in Graustufen.
+const skalenfarben = Object.fromEntries(FARBSKALEN.map((farbskala) => [farbskala, {{
+  raum: [...Array(9).keys()].map((n) => farbe(16 + (9 * n) / 8, {{ ...skala([], "raum"), farbskala }})),
+  wasser: [...Array(9).keys()].map((n) => farbe(40 + (25 * n) / 8, {{ ...skala([], "wasser"), farbskala }})),
+}}]));
 lesen("schalt", 1, "ein", [[0, 0], [600, 1]], 1);
 const tarife = [0, 1, 2, 3, 4].map((wert) => farbe(wert, skala([], "tarif")));
 for (const wert of [0, 1, 2, 3, 4]) {{
   lesen("tarif", wert, "wert", [[0, wert === 0 ? 1 : 0], [600, wert]], 1);
   if (wert < 4) lesen("tarif", wert, "ruhe", [[0, wert], [600, 4]], 0);
 }}
-console.log(JSON.stringify({{ paletten: PALETTEN, css: ZEITPROGRAMME, grund: GRUND, stil: STIL, stuecke, tarife }}));
+console.log(JSON.stringify({{ paletten: PALETTEN, css: ZEITPROGRAMME, grund: GRUND, stil: STIL, stuecke, tarife, skalenfarben }}));
 """,
         encoding="utf-8",
     )
@@ -305,7 +314,7 @@ def test_jede_beschriftung_im_balken_hebt_sich_ab(stand):
             wert = _kontrast(grund, schrift)
             if wert < MINDESTENS:
                 zu_schwach.append(
-                    f"{name} {stueck['art']} {stueck['rolle']} {stueck['wert']}: {wert:.2f}"
+                    f"{name} {stueck['farbskala']} {stueck['art']} {stueck['rolle']} {stueck['wert']}: {wert:.2f}"
                 )
     assert not zu_schwach, (
         f"{len(zu_schwach)} Beschriftungen unter {MINDESTENS}:1: {zu_schwach[:12]}"
@@ -489,3 +498,34 @@ def test_die_rechnung_trifft_bekannte_werte():
     mitte = _wert("color-mix(in srgb, #ffffff 50%, #000000)", {})
     assert mitte[0] == pytest.approx((0.5, 0.5, 0.5))
     assert _wert("oklch(1 0 0)", {})[0] == pytest.approx((1.0, 1.0, 1.0), abs=1e-4)
+
+
+def _leuchtdichte(farbe) -> float:
+    r, g, b = (_linear(k) for k in farbe[0])
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _geordnet(werte: list[float]) -> bool:
+    paare = list(itertools.pairwise(werte))
+    return all(a > b for a, b in paare) or all(a < b for a, b in paare)
+
+
+def test_die_stufen_bleiben_in_graustufen_geordnet(stand):
+    """Wärme- und Akzentskala über die ganze Spanne, Blau bis Rot innerhalb jeder Tonfamilie."""
+    regeln = _regeln(stand["css"])
+    ungeordnet = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**_variablen(regeln[":host"]), **satz}
+        for farbskala, arten in stand["skalenfarben"].items():
+            for art, farben in arten.items():
+                hell = [_leuchtdichte(_wert(f, umgebung)) for f in farben]
+                teile = [hell[0:3], hell[3:6], hell[6:9]] if farbskala == "blaurot" else [hell]
+                if not all(_geordnet(teil) for teil in teile):
+                    ungeordnet.append(f"{name} {farbskala} {art}")
+    assert not ungeordnet, ungeordnet
+
+
+def test_die_farbstufen_mischen_nicht_mit_dem_grund(stand):
+    familien = ("--zp-w", "--zp-blau", "--zp-orange", "--zp-rot")
+    stufen = {k: v for k, v in _regeln(stand["css"])[":host"].items() if k.startswith(familien)}
+    assert stufen and not any("--hn-grund" in wert for wert in stufen.values())

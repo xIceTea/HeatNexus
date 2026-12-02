@@ -18,6 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Kennwerte aus Auswertung und Wartung lassen sich in der Übersicht anzeigen.
 - Unter „Ansicht bearbeiten“ lassen sich Kennwerte in „Im Blick“ mit „+“ anheften und entfernen.
 - Kacheln in „Im Blick“ lassen sich mit den Pfeiltasten verschieben.
+- Die Farbskala der Zeitprogramme lässt sich im Fenster „Darstellung“ wählen.
 - Die Einzelheiten einer Pflege listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
 - Die Einzelheiten zum Brennstoff listen Lieferungen mit Preis und die Kosten je Jahr.
@@ -36,6 +37,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - Karten heben sich in den dunklen Farbsätzen deutlicher vom Hintergrund ab.
+- Raum und Wasser haben in den Zeitprogrammen je eine eigene Farbspanne.
 - Der Abschnitt Regelung im Systemstatus erscheint auch mit einem oder ohne eigenen Erzeuger.
 - „Aktivieren“ und „Übernehmen“ stehen als gefüllte Taste im Akzent des Farbsatzes.
 - Der Windhager-Stil zeigt Werte und Hinweise neutral; Rot markiert Auswahl, Tasten und Laufendes.

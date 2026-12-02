@@ -176,8 +176,22 @@ console.log(
     skala_vorlauf: skala(vorlauf, "vorlauf"),
     skala_geraten: [skala(heizen).art, skala(vorlauf).art],
     farbe_gleich: farbe(21, skala(nur21, "raum")) === farbe(21, skala(warmUndKalt, "raum")),
-    farbe_raender: [farbe(5, skala(heizen, "raum")) === farbe(14, skala(heizen, "raum")),
-      farbe(30, skala(heizen, "raum")) === farbe(24, skala(heizen, "raum"))],
+    farbe_raender: [farbe(5, skala(heizen, "raum")) === farbe(16, skala(heizen, "raum")),
+      farbe(30, skala(heizen, "raum")) === farbe(25, skala(heizen, "raum"))],
+    farbskalen: ["waerme", "akzent", "blaurot"].map((farbskala) => {{
+      const raum = {{ ...skala(heizen, "raum"), farbskala }};
+      const wasser = {{ ...skala(vorlauf, "vorlauf"), farbskala }};
+      return {{
+        raender: [farbe(10, raum) === farbe(16, raum), farbe(30, raum) === farbe(25, raum),
+          farbe(30, wasser) === farbe(40, wasser), farbe(80, wasser) === farbe(65, wasser)],
+        innen: [farbe(17, raum) !== farbe(16, raum), farbe(24, raum) !== farbe(25, raum),
+          farbe(41, wasser) !== farbe(40, wasser), farbe(64, wasser) !== farbe(65, wasser)],
+        wasser: [45, 52, 62].map((wert) => farbe(wert, wasser)),
+        grund: [16, 20, 25, 40, 55, 65].some((wert) => farbe(wert, wert < 30 ? raum : wasser).includes("--hn-grund")),
+      }};
+    }}),
+    farbskala_ohne_wahl: farbe(55, skala(vorlauf, "vorlauf")) === farbe(55, {{ ...skala(vorlauf, "vorlauf"), farbskala: "waerme" }}),
+    farbskala_unbekannt: farbe(55, {{ ...skala(vorlauf, "vorlauf"), farbskala: "regenbogen" }}) === farbe(55, skala(vorlauf, "vorlauf")),
     schalttext: [1, 0].map((wert) => wertText(wert, skala(schalten))),
     schalttext_englisch: [1, 0].map((wert) =>
       wertText(wert, skala(schalten), (text) => ({{ Ein: "On", Aus: "Off" }})[text])
@@ -328,6 +342,33 @@ def test_die_farbskala_ist_fest(rechnung):
     assert rechnung["farbe_gleich"] is True
     # Außerhalb der Skala gilt die Endfarbe.
     assert rechnung["farbe_raender"] == [True, True]
+
+
+def test_jede_farbskala_hat_eigene_spannen_je_art(rechnung):
+    """Raum färbt über 16–25 °C, Wasser und Vorlauf über 40–65 °C; außerhalb gilt die Endfarbe."""
+    for skala in rechnung["farbskalen"]:
+        assert skala["raender"] == [True, True, True, True]
+        assert skala["innen"] == [True, True, True, True]
+
+
+def test_die_farbskalen_unterscheiden_sich_und_mischen_nicht_mit_dem_grund(rechnung):
+    waerme, akzent, blaurot = (skala["wasser"] for skala in rechnung["farbskalen"])
+    assert waerme != akzent != blaurot != waerme
+    assert not any(skala["grund"] for skala in rechnung["farbskalen"])
+    assert all("--hn-akzent" in farbe for farbe in akzent)
+
+
+def test_blau_rot_wechselt_die_tonfamilie_hart(rechnung):
+    """Blau, Orange und Rot je für ein Drittel der Spanne; gemischt wird nur innerhalb einer Familie."""
+    familien = ("--zp-blau", "--zp-orange", "--zp-rot")
+    blaurot = rechnung["farbskalen"][2]["wasser"]
+    for farbe, familie in zip(blaurot, familien, strict=True):
+        assert [f for f in familien if f in farbe] == [familie], farbe
+
+
+def test_ohne_oder_mit_unbekannter_wahl_gilt_die_waermeskala(rechnung):
+    assert rechnung["farbskala_ohne_wahl"] is True
+    assert rechnung["farbskala_unbekannt"] is True
 
 
 def test_vorlauf_liegt_auf_der_wasserskala(rechnung):

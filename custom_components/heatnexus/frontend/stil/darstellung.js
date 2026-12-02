@@ -41,7 +41,7 @@ export const DARSTELLUNG = `
   .muster-name { font-size: 13px; font-weight: 600; }
 
   /* Jede Vorschau ist ein Ausschnitt der Oberfläche: gleiche Fläche, gleicher Rahmen. */
-  .farb-vorschau, .kopf-vorschau, .alle-vorschau, .strang-vorschau {
+  .farb-vorschau, .kopf-vorschau, .alle-vorschau, .strang-vorschau, .skala-vorschau {
     position: relative; box-sizing: border-box; height: 52px; border-radius: 8px; overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--hn-text) 18%, transparent);
   }
@@ -49,6 +49,9 @@ export const DARSTELLUNG = `
   .farb-vorschau .balken { top: 8px; right: auto; width: 30px; height: 5px; }
   .farb-vorschau .flaeche { top: 19px; bottom: 8px; }
   .kopf-vorschau { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+  /* Die Farbskala als kurze Spur über die ganze Spanne, von kühl nach warm. */
+  .skala-vorschau { display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--hn-karte); }
+  .skala-vorschau i { flex: 1; height: 20px; border-radius: 5px; }
   .kopf-vorschau .zeichen { width: 26px; height: 26px; flex: none; }
   .kopf-vorschau ha-icon { --mdc-icon-size: 22px; color: var(--hn-gedaempft); }
   .kopf-vorschau > i { flex: 0 1 44px; min-width: 12px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--hn-text) 22%, transparent); }

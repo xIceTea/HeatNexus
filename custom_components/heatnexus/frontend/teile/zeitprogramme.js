@@ -523,7 +523,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       liste.appendChild(leer);
       return liste;
     }
-    const grenzen = { ...skala(bloecke, programm.art), bereich: wertebereich(programm) };
+    const grenzen = this._zpGrenzen(bloecke, programm);
     const lesen = nurLesen(programm) || istFensterprogramm(bloecke);
     const reihen = nachbarnZusammenfassen(blockraster(bloecke, t), t);
     if (!lesen) this._zeileAbgleichen(programm, bloecke, reihen);
@@ -722,6 +722,11 @@ export const ZeitprogrammeMixin = (Basis) =>
     return new Date();
   }
 
+  /** Skala, Wertebereich und gewählte Farbskala eines Programms. */
+  _zpGrenzen(bloecke, programm) {
+    return { ...skala(bloecke, programm.art), bereich: wertebereich(programm), farbskala: this._stilwahl("zp_farbskala") };
+  }
+
   /**
    * Das Programm als Dialog – dieselbe Form wie Rückfrage und Erklärung.
    *
@@ -740,7 +745,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const zustand = this._zustand(programm.entity);
     let bloecke = bloeckeLesen(zustand && zustand.attributes && zustand.attributes.blocks);
     if (!bloecke.length) return;
-    const grenzen = { ...skala(bloecke, programm.art), bereich: wertebereich(programm) };
+    const grenzen = this._zpGrenzen(bloecke, programm);
 
     const schleier = document.createElement("div");
     schleier.className = "schleier";

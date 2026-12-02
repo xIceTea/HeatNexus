@@ -300,6 +300,16 @@ def test_in_der_spur_stehen_die_werte_statt_der_tabelle(durchlauf):
     assert in_der_spur["tipps"] >= in_der_spur["werte"]
 
 
+def test_die_spur_folgt_der_gewaehlten_farbskala(durchlauf):
+    """Wahl unter „Darstellung“: Wärmeskala, Blau bis Rot oder Akzentfarbe."""
+    toene = durchlauf["heute"]["farbskala"]
+    assert toene["waerme"] and all("--zp-w" in ton for ton in toene["waerme"]), toene
+    assert toene["blaurot"] and all(
+        any(f in ton for f in ("--zp-blau", "--zp-orange", "--zp-rot")) for ton in toene["blaurot"]
+    ), toene
+    assert toene["akzent"] and all("--hn-akzent" in ton for ton in toene["akzent"]), toene
+
+
 def test_es_gibt_keine_heute_karte_und_keine_legende(durchlauf):
     """Die Lage steht in jeder Karte; eine eigene Karte „Heute“ wiederholte sie nur."""
     assert durchlauf["zeitprogramme"]["heuteKarten"] == 0

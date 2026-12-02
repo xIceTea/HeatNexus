@@ -41,15 +41,19 @@ WOCHENTAGE.forEach(([code, text]) => {
   TAG_CODE.set(text.toLowerCase(), code);
 });
 
-// Farbstufen der Spur von Schiefer über Sand zu Orange; die Werte stehen hell und dunkel in stil/zeitprogramme.js.
+// Die Farbskalen der Spur; die Töne stehen in stil/zeitprogramme.js. Eine Stufe ist [Anteil der Spanne, Variable].
 // Gemischt wird in oklab, damit zwischen zwei Stufen kein fremder Ton entsteht.
-const STUFEN = [
-  [14, "--zp-t14"],
-  [17, "--zp-t17"],
-  [19, "--zp-t19"],
-  [21, "--zp-t21"],
-  [23, "--zp-t23"],
+const WAERME = [
+  [0, "--zp-w0"],
+  [1 / 3, "--zp-w1"],
+  [5 / 9, "--zp-w2"],
+  [7 / 9, "--zp-w3"],
+  [1, "--zp-w4"],
 ];
+// Blau, Orange und Rot je für ein Drittel der Spanne; gemischt wird nur innerhalb einer Familie.
+const BLAUROT = ["blau", "orange", "rot"].map((familie) => [0, 0.5, 1].map((stelle, n) => [stelle, `--zp-${familie}${n}`]));
+// Eigene Spanne je Art, wie am Bediengerät: 65 °C Wasser sieht nicht aus wie 25 °C Raum.
+const FARBSPANNEN = { raum: [16, 25], wasser: [40, 65] };
 const FARBE_AUS = "var(--zp-aus)";
 const FARBE_EIN = "var(--hn-akzent)";
 
@@ -473,27 +477,35 @@ export function tarifText(wert, t = OHNE) {
   return `${t("Tarif")} ${Math.round(wert) + 1}`;
 }
 
-// Warmwasser 40–60 °C liegt auf denselben Stufen wie ein Raum von 17 bis 23 °C.
-const WASSER = { von: 40, bis: 60, unten: 17, oben: 23 };
+/** Zwischen den Stufen einer Liste mischen; `anteil` läuft von 0 bis 1. */
+function stufenfarbe(stufen, anteil) {
+  if (anteil <= stufen[0][0]) return `var(${stufen[0][1]})`;
+  for (let n = 1; n < stufen.length; n += 1) {
+    const [oben, obenFarbe] = stufen[n];
+    const [unten, untenFarbe] = stufen[n - 1];
+    if (anteil < oben) {
+      const prozent = Math.round(((anteil - unten) / (oben - unten)) * 100);
+      return prozent ? `color-mix(in oklab, var(${obenFarbe}) ${prozent}%, var(${untenFarbe}))` : `var(${untenFarbe})`;
+    }
+  }
+  return `var(${stufen[stufen.length - 1][1]})`;
+}
 
 /** Farbe eines Abschnitts als CSS-Wert: die Stufe seiner Temperatur, der Ton seines Tarifs, bzw. Ein und Aus. */
 export function farbe(wert, grenzen) {
   if (grenzen.schalt) return wert >= 0.5 ? FARBE_EIN : FARBE_AUS;
   if (grenzen.tarif) return `var(--zp-tarif${Math.min(Math.max(Math.round(wert), 0), TARIFE - 1) + 1})`;
-  const stufe =
-    grenzen.art === "wasser"
-      ? WASSER.unten + ((wert - WASSER.von) / (WASSER.bis - WASSER.von)) * (WASSER.oben - WASSER.unten)
-      : wert;
-  if (stufe <= STUFEN[0][0]) return `var(${STUFEN[0][1]})`;
-  for (let n = 1; n < STUFEN.length; n += 1) {
-    const [oben, obenFarbe] = STUFEN[n];
-    const [unten, untenFarbe] = STUFEN[n - 1];
-    if (stufe < oben) {
-      const anteil = Math.round(((stufe - unten) / (oben - unten)) * 100);
-      return anteil ? `color-mix(in oklab, var(${obenFarbe}) ${anteil}%, var(${untenFarbe}))` : `var(${untenFarbe})`;
-    }
+  const [von, bis] = FARBSPANNEN[grenzen.art === "wasser" ? "wasser" : "raum"];
+  const anteil = Math.min(Math.max((wert - von) / (bis - von), 0), 1);
+  if (grenzen.farbskala === "akzent") {
+    // Ein Ton: der Akzent auf der Karte, von blass bis voll.
+    return `color-mix(in oklab, var(--hn-akzent) ${Math.round(22 + anteil * 78)}%, var(--hn-karte))`;
   }
-  return `var(${STUFEN[STUFEN.length - 1][1]})`;
+  if (grenzen.farbskala === "blaurot") {
+    const familie = Math.min(Math.floor(anteil * 3), 2);
+    return stufenfarbe(BLAUROT[familie], anteil * 3 - familie);
+  }
+  return stufenfarbe(WAERME, anteil);
 }
 
 /** Ein Wert, wie er am Balken und in der Tabelle steht; `t` übersetzt Ein und Aus. */

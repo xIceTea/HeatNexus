@@ -1107,6 +1107,15 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     werte: [...wurzel.querySelectorAll(".zp-stueck")].map(text).filter(Boolean).length,
     tipps: [...wurzel.querySelectorAll(".zp-stueck")].filter((stueck) => stueck.dataset.tipp).length,
   };
+  // „Darstellung“: die Farbskala färbt die Spur.
+  const toene = () => [...wurzel.querySelectorAll(".zp-stueck")].map((stueck) => stueck.style["--zp-ton"]).filter(Boolean);
+  heute.farbskala = {};
+  for (const farbskala of ["waerme", "blaurot", "akzent"]) {
+    flaeche._vorschau = { zp_farbskala: farbskala };
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+    heute.farbskala[farbskala] = toene();
+  }
   flaeche._vorschau = null;
   flaeche._gebaut = false;
   flaeche._zeichnen();

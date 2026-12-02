@@ -232,6 +232,8 @@ async def test_farbskala_der_zeitprogramme_wird_gespeichert_unbekannte_abgewiese
     assert gelesen["einstellungen"]["zp_farbskala"] == "blaurot"
 
     antwort = await _senden(
-        client, type="heatnexus/anordnung/einstellungen", einstellungen={"zp_farbskala": "regenbogen"}
+        client,
+        type="heatnexus/anordnung/einstellungen",
+        einstellungen={"zp_farbskala": "regenbogen"},
     )
     assert not antwort["success"]

@@ -54,13 +54,24 @@ export const ZEITPROGRAMME = `
   }
 
   /* Karte je Anlagenteil: ein Reiter je Programm, je Block eine Spur im Rahmen und darunter die Tabelle.
-     Die Farbstufen mischen einen festen Ton mit dem Grund; so passen sie hell und dunkel. */
+     Die Farbstufen sind feste Töne ohne Grund darin; jede Skala wird zur Wärme hin dunkler oder bleibt je Familie geordnet. */
   :host {
-    --zp-t14: color-mix(in oklab, oklch(0.6 0.05 250) 65%, var(--hn-grund));
-    --zp-t17: color-mix(in oklab, oklch(0.66 0.02 250) 65%, var(--hn-grund));
-    --zp-t19: color-mix(in oklab, oklch(0.76 0.08 82) 82%, var(--hn-grund));
-    --zp-t21: color-mix(in oklab, oklch(0.76 0.13 66) 90%, var(--hn-grund));
-    --zp-t23: color-mix(in oklab, oklch(0.68 0.17 44) 95%, var(--hn-grund));
+    /* Wärmeskala: kühles Grau-Blau über Sand und Orange zu Orange-Rot. */
+    --zp-w0: oklch(0.91 0.03 240);
+    --zp-w1: oklch(0.83 0.08 92);
+    --zp-w2: oklch(0.75 0.12 76);
+    --zp-w3: oklch(0.66 0.16 56);
+    --zp-w4: oklch(0.56 0.19 38);
+    /* Blau bis Rot in drei Tonfamilien: Blau von kräftig nach hell, Orange von hell nach kräftig, Rot von hell nach tief. */
+    --zp-blau0: oklch(0.55 0.16 252);
+    --zp-blau1: oklch(0.67 0.15 242);
+    --zp-blau2: oklch(0.8 0.11 232);
+    --zp-orange0: oklch(0.89 0.09 78);
+    --zp-orange1: oklch(0.81 0.14 64);
+    --zp-orange2: oklch(0.74 0.17 52);
+    --zp-rot0: oklch(0.66 0.21 32);
+    --zp-rot1: oklch(0.57 0.21 28);
+    --zp-rot2: oklch(0.47 0.18 24);
     --zp-aus: color-mix(in srgb, var(--hn-text) 8%, var(--hn-grund));
     /* Tarife tragen feste Töne ohne Rangfolge; ihre Helligkeit hält hell wie dunkel 3:1 zu jeder Fläche. */
     --zp-tarif1: oklch(0.618 0.12 258);

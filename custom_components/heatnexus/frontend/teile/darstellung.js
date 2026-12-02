@@ -16,11 +16,15 @@ import {
   darstellungWahl,
 } from "../ordnung.js";
 import { zeichenKnoten } from "../zeichen.js";
+import { farbe } from "../zeitprogramm.js";
 
 // Wahlen ohne Vorschaubild: eine schmale Leiste aus Tasten nebeneinander.
 const KOMPAKT = new Set([
-  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "zeitprogramme", "zp_karten", "zp_farbskala",
+  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "zeitprogramme", "zp_karten",
 ]);
+
+// Die Vorschau einer Farbskala: Warmwasser in gleichen Schritten über die ganze Spanne.
+const SKALA_VORSCHAU = [40, 45, 50, 55, 60, 65];
 
 // Satz und Helligkeit werden zusammen gespeichert; ein Satz allein gälte am Server als alter Wert.
 const FARBPAAR = ["farbsatz", "helligkeit"];
@@ -605,6 +609,15 @@ export const DarstellungMixin = (Basis) =>
           const dunkel = PALETTEN.heatnexus_dunkel["--hn-grund"];
           const hell = PALETTEN.heatnexus_hell["--hn-grund"];
           bild.style.background = `linear-gradient(135deg, ${dunkel} 50%, ${hell} 50%)`;
+        }
+        return bild;
+      }
+      if (art === "zp_farbskala") {
+        bild.className = "skala-vorschau";
+        for (const wert of SKALA_VORSCHAU) {
+          const stufe = document.createElement("i");
+          stufe.style.background = farbe(wert, { art: "wasser", farbskala: schluessel });
+          bild.appendChild(stufe);
         }
         return bild;
       }

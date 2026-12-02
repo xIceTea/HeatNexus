@@ -20,9 +20,9 @@ const TAG_MS = 24 * 60 * 60 * 1000;
 const GUT = "var(--bk-gut)";
 const GUT_BLASS = "var(--bk-gut2)";
 const HINWEIS = "var(--bk-hinweis)";
-const KALT = "var(--zp-t14)";
-const WARM = "var(--zp-t23)";
-const MITTE = "var(--zp-t21)";
+const KALT = "var(--zp-w0)";
+const WARM = "var(--zp-w4)";
+const MITTE = "var(--zp-w3)";
 const AUS = "var(--zp-aus)";
 
 function knoten(tag, klasse, text) {
@@ -48,7 +48,7 @@ function tagNach(tag, tage) {
 /** Farbe für „wenig bis viel“: null ist aus, darüber mischt der Anteil zwischen zwei Stufen. */
 function menge(anteil) {
   if (!(anteil > 0)) return AUS;
-  return `color-mix(in oklab, ${WARM} ${Math.round(Math.min(1, anteil) * 100)}%, var(--zp-t19))`;
+  return `color-mix(in oklab, ${WARM} ${Math.round(Math.min(1, anteil) * 100)}%, var(--zp-w2))`;
 }
 
 /**
@@ -338,7 +338,7 @@ export const BefundKachelMixin = (Basis) =>
       });
       if (!(a.mit.starts_je_gt > 0) && !(a.ohne.starts_je_gt > 0)) return null;
       return {
-        stuecke: [stueck(a.mit, "Mit Eingriff der Automatik", GUT), stueck(a.ohne, "Ohne Eingriff der Automatik", "var(--zp-t19)")],
+        stuecke: [stueck(a.mit, "Mit Eingriff der Automatik", GUT), stueck(a.ohne, "Ohne Eingriff der Automatik", "var(--zp-w2)")],
         achse: [[0, this._t("mit Automatik")], [100, this._t("ohne")]],
       };
     }
