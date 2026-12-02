@@ -17,6 +17,7 @@
       "invalid_auth": "Login rejected - check the password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "already_configured": "This address was already added",
+      "steuerung_bekannt": "This controller was already added",
       "andere_steuerung": "A different controller answers at this address",
       "ungueltige_adresse": "This address is invalid.",
       "ungueltiger_port": "The port must be between 1 and 65535."

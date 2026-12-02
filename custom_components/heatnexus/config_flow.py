@@ -8,6 +8,7 @@ Adresse). In Home Assistant erscheint das als ein Gerät mit Untergeräten.
 from __future__ import annotations
 
 from collections.abc import Mapping
+import ipaddress
 import logging
 import re
 from typing import TYPE_CHECKING, Any
@@ -43,7 +44,7 @@ import voluptuous as vol
 
 from . import steuerungen
 from .blueprints import verfuegbare as verfuegbare_vorlagen
-from .client.transport import netzadresse, port_von
+from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
     BEFUND_UMZUG,
     CONF_AUSSENTEMPERATUR,
@@ -206,6 +207,20 @@ def _steuerung_eingerichtet(eintraege: list[ConfigEntry], kennung: str) -> bool:
     )
 
 
+def _host_schluessel(host: str) -> str:
+    """Host ohne Port und Klammern, klein; eine IP-Adresse in ihrer kurzen Form."""
+    name = host_trennen(host.strip())[0].lower()
+    try:
+        return str(ipaddress.ip_address(name))
+    except ValueError:
+        return name
+
+
+def _gleicher_host(a: str, b: str) -> bool:
+    """Ob zwei Adressen denselben Host nennen; ältere Einträge führen den Port im Host."""
+    return _host_schluessel(a) == _host_schluessel(b)
+
+
 def _erreichbar(entry: ConfigEntry, host: str) -> bool:
     """Ob die Steuerung unter ihrer eingetragenen Adresse zuletzt geantwortet hat."""
     if entry.state is not ConfigEntryState.LOADED:
@@ -268,7 +283,11 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
         # Auch ein abgeschalteter Eintrag behält seine Adressen.
         alle = self._async_current_entries(include_ignore=False)
-        if any(s.get(CONF_HOST) == host for e in alle for s in e.data.get(CONF_SYSTEMS, [])):
+        if any(
+            _gleicher_host(str(s.get(CONF_HOST) or ""), host)
+            for e in alle
+            for s in e.data.get(CONF_SYSTEMS, [])
+        ):
             return self.async_abort(reason="already_configured")
         eintraege = self._aktive_eintraege()
         self._gefunden = host
@@ -375,19 +394,23 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             host, port, fehler = adresse_lesen(user_input)
             if fehler:
                 errors["base"] = fehler
-            elif any(s[CONF_HOST] == host for s in self._systeme):
+            elif any(
+                _gleicher_host(s[CONF_HOST], host) and s[CONF_PORT] == port for s in self._systeme
+            ):
                 errors["base"] = "already_configured"
             else:
                 benutzer = (user_input.get(CONF_USERNAME) or DEFAULT_USERNAME).strip()
                 struktur, fehler = await _verbindung_pruefen(
                     host, user_input[CONF_PASSWORD], benutzer, port
                 )
+                kennung = anlagenkennung(struktur) if not fehler else ""
                 if fehler:
                     errors["base"] = fehler
                 elif _steuerung_eingerichtet(
-                    self._async_current_entries(include_ignore=False), anlagenkennung(struktur)
-                ):
-                    return self.async_abort(reason="already_configured")
+                    self._async_current_entries(include_ignore=False), kennung
+                ) or (kennung and any(s.get("kennung") == kennung for s in self._systeme)):
+                    # Die übrigen Eingaben bleiben; eine andere Adresse lässt sich eintragen.
+                    errors["base"] = "steuerung_bekannt"
                 else:
                     self._systeme.append(
                         {
@@ -399,7 +422,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                             "gefunden": beschreibe(
                                 struktur, woerterbuch_zu(self)("keine Funktionen gemeldet")
                             ),
-                            "kennung": anlagenkennung(struktur),
+                            "kennung": kennung,
                         }
                     )
                     if len(self._systeme) < self._anzahl:

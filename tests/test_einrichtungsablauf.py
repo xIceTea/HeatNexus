@@ -177,8 +177,27 @@ async def test_eine_eingerichtete_steuerung_kommt_in_keinen_zweiten_eintrag(hass
                 {"label": host, "host": host, "username": "USER", "password": "geheim"},
             )
 
-    assert ablauf == {**ablauf, "type": "abort", "reason": "already_configured"}
+    assert ablauf == {**ablauf, "type": "form", "step_id": "system"}
+    assert ablauf["errors"] == {"base": "steuerung_bekannt"}
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+
+async def test_dieselbe_steuerung_unter_zwei_adressen_kommt_nur_einmal_in_den_ablauf(hass):
+    """Per IP und per Hostname eingetragen ergäbe dieselbe Seriennummer zweimal in der Kennung."""
+    with patch("custom_components.heatnexus.config_flow.validate_connection", _verbindung()):
+        ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        ablauf = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"], {"name": "Anlage", "count": 2}
+        )
+        for host in (NEU, "heizung.example"):
+            ablauf = await hass.config_entries.flow.async_configure(
+                ablauf["flow_id"],
+                {"label": host, "host": host, "username": "USER", "password": "geheim"},
+            )
+
+    assert ablauf == {**ablauf, "type": "form", "step_id": "system"}
+    assert ablauf["errors"] == {"base": "steuerung_bekannt"}
+    assert ablauf["description_placeholders"]["nummer"] == "2"
 
 
 # ---------------------------------------------------------------------------
@@ -533,6 +552,17 @@ async def _gefunden(hass, info, verbindung=None) -> tuple[dict, AsyncMock]:
 
 
 async def test_eine_eingetragene_adresse_wird_nicht_angeboten(hass, eintrag):
+    ergebnis, verbindung = await _gefunden(hass, _mdns(ALT))
+
+    assert ergebnis["reason"] == "already_configured"
+    verbindung.assert_not_called()
+
+
+@pytest.mark.parametrize("gespeichert", [f"{ALT}:8080", f"{ALT}:80"])
+async def test_eine_eingetragene_adresse_mit_port_im_host_wird_nicht_angeboten(hass, gespeichert):
+    """Ältere Einträge führen den Port im Host; der Fund vergleicht nur den Host."""
+    _eintrag_mit(hass, gespeichert)
+
     ergebnis, verbindung = await _gefunden(hass, _mdns(ALT))
 
     assert ergebnis["reason"] == "already_configured"
