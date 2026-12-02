@@ -623,8 +623,8 @@ def _stoerspeicher_einer_funktion(probe: Probe, praefix: str, name) -> list[dict
         if status == 200:
             print(f"    TREFFER  {oid}  {json.dumps(data, ensure_ascii=False)[:200]}")
         elif status in (404, 409) and index == 0:
-            # Diese Funktion führt keinen Störspeicher – die übrigen
-            # neun Anfragen wären reine Zeitverschwendung.
+            # Diese Funktion führt keinen Störspeicher; die übrigen neun
+            # Anfragen fänden nichts und verlängerten nur den Lauf.
             break
     return eintraege
 
@@ -3143,7 +3143,7 @@ def _modbus_host_lauf(host: str, out_dir: Path) -> dict:
         print(f"    ✗ keine Verbindung: {fehler}")
         return {"host": host, "ok": False, "weg": "modbus"}
     if not antworten:
-        # Die Verbindung stand, aber keine Anfrage kam durch: Ein leerer Abzug hilft niemandem.
+        # Die Verbindung stand, aber keine Anfrage kam durch; ohne Antwort entsteht kein Abzug.
         hinweis = _t("keine Modbus-Antwort auf Port {}. Adresse und Netzweg prüfen.", MODBUS_PORT)
         print(f"    ✗ {hinweis}")
         return {"host": host, "ok": False, "weg": "modbus", "hinweis": hinweis}
