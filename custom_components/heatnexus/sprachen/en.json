@@ -1482,6 +1482,7 @@
   "Im Blick": "At a glance",
   "In Übersicht": "In overview",
   "In Übersicht anzeigen": "Show in overview",
+  "„Im Blick“ zeigt höchstens {max} Kennwerte. Erst einen entfernen, dann anheften.": "“At a glance” shows at most {max} metrics. Remove one first, then pin.",
   "Aus der Übersicht entfernt.": "Removed from the overview.",
   "Steht jetzt in der Übersicht unter „Im Blick“.": "Now shown in the overview under “At a glance”.",
   "Kennwert hinzufügen": "Add metric",

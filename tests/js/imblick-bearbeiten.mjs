@@ -112,4 +112,16 @@ element._anordnen = true;
   pruefen(text(ohne.querySelector(".befund-ohne")).startsWith("Noch nichts gewählt."), "Leer ohne Bearbeiten: wie bisher", text(ohne));
 }
 
+{
+  // Volle Liste: Anheften ändert nichts und sagt, warum.
+  const voll = Array.from({ length: 24 }, (_, nr) => `teil${nr}|art`);
+  element._anordnung = { einstellungen: { im_blick: { [ANLAGE.id]: voll } } };
+  const gemeldet = [];
+  element._melden = (meldung) => gemeldet.push(meldung);
+  const stelle = element._imBlickStellen(ANLAGE).find((s) => element._befundKennung(s) === "hk|vorlauf");
+  element._imBlickUmschalten(stelle, { melden: false });
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(voll), "Volle Liste: nichts fällt heraus", eigene());
+  pruefen(gemeldet[0] === "„Im Blick“ zeigt höchstens 24 Kennwerte. Erst einen entfernen, dann anheften.", "Volle Liste: Meldung nennt die Grenze", gemeldet);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

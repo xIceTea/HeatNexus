@@ -54,6 +54,8 @@ def bearbeiten() -> dict:
         "Leer: nur das „+“ mit Hinweis",
         "Leer: kurzer Hinweis",
         "Leer ohne Bearbeiten: wie bisher",
+        "Volle Liste: nichts fällt heraus",
+        "Volle Liste: Meldung nennt die Grenze",
     ],
 )
 def test_im_blick_bearbeiten(bearbeiten, fall):

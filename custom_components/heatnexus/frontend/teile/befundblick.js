@@ -60,7 +60,12 @@ export const BefundBlickMixin = (Basis) =>
       const kennung = this._befundKennung(stelle);
       const jetzt = this._imBlickKennungen(anlage.id, this._imBlickStellen(anlage));
       const drin = jetzt.includes(kennung);
-      this._imBlickSetzen(anlage.id, drin ? jetzt.filter((k) => k !== kennung) : [...jetzt, kennung].slice(-IM_BLICK_MAX));
+      // Bei voller Liste bleibt die Wahl, wie sie ist; das „+“ bleibt offen, weil die Auswahl auch abheftet.
+      if (!drin && jetzt.length >= IM_BLICK_MAX) {
+        this._melden(this._tMit("„Im Blick“ zeigt höchstens {max} Kennwerte. Erst einen entfernen, dann anheften.", { max: IM_BLICK_MAX }));
+        return;
+      }
+      this._imBlickSetzen(anlage.id, drin ? jetzt.filter((k) => k !== kennung) : [...jetzt, kennung]);
       this._befundFensterNeu();
       if (melden) this._melden(this._t(drin ? "Aus der Übersicht entfernt." : "Steht jetzt in der Übersicht unter „Im Blick“."));
     }
