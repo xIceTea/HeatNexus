@@ -39,7 +39,8 @@ NAMEN: dict[str, str] = {
     # „Gerätetyp" heißt auch 12/38; 39/61 meldet die Leistung in kW.
     "39/61": "Nennleistung",
     "43/103": "Wärmemengenzähler Auswahl",
-    # Heißt wie `23/88`; die Gruppe 39 führt die Testpunkte, der Hersteller nennt diesen Aktorentest.
+    # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
+    # der Hersteller nennt diesen Aktorentest.
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
 }
 

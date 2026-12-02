@@ -43,7 +43,7 @@ KESSELART: str | None = "waermepumpe"
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
 NAMEN: dict[str, str] = {
-    # Heißt wie `50/5`; `51/100` wählt den Betrieb der ganzen Anlage.
+    # Heißt wie `50/5` Betriebswahl; `51/100` Betriebswahl wählt den Betrieb der ganzen Anlage.
     "51/100": "Anlagenbetriebswahl",
 }
 

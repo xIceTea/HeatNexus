@@ -18,7 +18,7 @@ KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
 NAMEN: dict[str, str] = {
-    # Heißt wie die Pumpenwahl `20/18`; `29/1` schaltet die Modulfunktion ein.
+    # Heißt wie `20/18` Pumpensteuerung; `29/1` Pumpensteuerung schaltet die Modulfunktion ein.
     "29/1": "Modulfunktion Pumpensteuerung",
 }
 

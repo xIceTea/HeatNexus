@@ -53,7 +53,8 @@ NAMEN: dict[str, str] = {
     "43/103": "Wärmemengenzähler Auswahl",
     # Die Steuerung fragt „Vorratsbehälter befüllt?“; als Taste gilt die Aussage.
     "43/45": "Vorratsbehälter befüllt",
-    # Heißt wie `23/88`; die Gruppe 39 führt die Testpunkte, der Hersteller nennt diesen Aktorentest.
+    # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
+    # der Hersteller nennt diesen Aktorentest.
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
     # Die Werksebene nennt den zweiten Zähler mit seiner Breite.
     "43/100": "Wärmemengenzähler 16 Bit",
