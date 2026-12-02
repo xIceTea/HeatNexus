@@ -518,6 +518,32 @@ def test_ein_belegtes_ziel_laesst_die_kennung_stehen(migration, hass):
     assert registry.async_get(entitaet.entity_id) is not None
 
 
+def test_der_ladeweg_zieht_eine_feste_kennung_nach(migration, hass):
+    """Über `async_entity_ids_umstellen`: die alte ID ist schon fest und folgt trotzdem einmal."""
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag, registry, entitaet = _heizstart_eintrag(hass, "Wärmemenge Heizen seit Heizstart")
+    registry.async_update_entity_options(entitaet.entity_id, DOMAIN, {migration.KENNUNG_FEST: True})
+
+    migration.async_entity_ids_umstellen(hass, eintrag)
+
+    neu = registry.async_get("sensor.beispielhaus_warmepumpe_warmemenge_heizen_seit_heizstart")
+    assert neu is not None
+    assert neu.options[DOMAIN][migration.KENNUNG_FEST] is True
+
+
+def test_ein_vom_nutzer_umbenanntes_geraet_laesst_die_kennung_stehen(migration, hass):
+    """Passt die alte ID nicht zum heutigen Gerätenamen, war sie eine Wahl; sie bleibt."""
+    from homeassistant.helpers import device_registry as dr
+
+    eintrag, registry, entitaet = _heizstart_eintrag(hass, "Wärmemenge Heizen seit Heizstart")
+    geraete = dr.async_get(hass)
+    geraete.async_update_device(entitaet.device_id, name_by_user="Keller")
+
+    assert migration._heizstart_nachziehen(hass, eintrag) == 0
+    assert registry.async_get(entitaet.entity_id) is not None
+
+
 def test_seit_start_ohne_heizstart_behaelt_die_kennung(migration, hass):
     """Ein Zähler, der weiter ab jedem Start zählt, bleibt."""
     eintrag, registry, entitaet = _heizstart_eintrag(hass, "Betriebsstunden seit Start")
