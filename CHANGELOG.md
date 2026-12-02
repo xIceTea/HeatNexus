@@ -87,6 +87,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: Betriebsstunden Heizen und Kühlen zeigen auch heute und seit Start ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Die Auswertung erkennt Tage mit E-Heizung auch ohne gemeldete Stufe ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Die Betriebswahl bietet keinen Aktorentest an, auch am Hybridmanager.
+- BioWIN: Ändern und Löschen einer Lieferung setzen das Warnlevel Lagerraum neu.
 - Im hellen Erscheinungsbild hebt sich farbige und kleine Schrift deutlich vom Grund ab.
 - Die Werte im Schaubild schrumpfen mit der Zeichnung und überdecken sich am Handy nicht.
 - Die Einrichtung meldet eine nicht erreichbare Adresse als fehlgeschlagene Verbindung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
@@ -100,6 +101,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Sonde schwärzt im Protokoll auch die Adresse einer gescheiterten Anlage.
 - Die Sonde schwärzt auch mehrere DNS-Server der Anlage.
 - Nachträglich geschwärzte Abzüge nennen Adresse und Seriennummer nicht im Dateinamen.
+- Ein leerer Vorrat im Lager zeigt den Hinweis „Lager leer?“.
 - Die Sonde liest ein InfoWIN Touch schneller und mit allen Einzelwerten ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Die Sonde schwärzt MAC, Seriennummer und Ordnerpfad auch in Objektabfrage und Protokoll ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Niederländische Namen und Zustände erscheinen ohne Tippfehler und englische Reste.

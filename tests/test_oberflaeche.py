@@ -934,6 +934,15 @@ def eingabe() -> dict:
         "Datum in der Zukunft: kein Aufruf",
         "Abbruch: kein Aufruf",
         "ohne Eingabe: keine Tasten",
+        "Vorschau: Satz nur mit Vorschau",
+        "Leeres Lager: Hinweis „Lager leer?“",
+        "Lieferliste: gleich viele Nachkommastellen",
+        "Lagerraum: Satz über den Tasten",
+        "Lieferung ändern: Satz nennt das neue Warnlevel",
+        "Lieferung ändern: Überhang späterer Lieferungen",
+        "Lieferung löschen: Rückfrage nennt das Warnlevel",
+        "Lieferung löschen: Schreibfehler meldet die gespeicherte Änderung",
+        "Karte Brennstoff: Kopf nennt fehlenden Vorrat und leeres Lager",
     ],
 )
 def test_eingaben_der_auswertung(eingabe, fall):

@@ -1070,6 +1070,60 @@ async def test_schreibfehler_wird_gemeldet_und_der_vorrat_bleibt(hass, anlage, m
     assert sammler.archiv.lager(KESSEL)["bestand"] == 6.0
 
 
+async def test_loeschen_setzt_das_warnlevel_auf_den_vorrat_davor(hass, anlage):
+    """6,7 t, Lieferung 2 t, gelöscht: Das Warnlevel folgt dem Vorrat zurück auf 6,7 t."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_set_native_value(6.7)
+    await vorrat.async_geliefert(menge=2.0)
+    kennung = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+
+    await vorrat.async_lieferung_loeschen(kennung)
+
+    assert client.geschrieben == [(WARNLEVEL, "8.7"), (WARNLEVEL, "6.7")]
+    assert vorrat.native_value == 6.7
+
+
+async def test_eine_neue_menge_setzt_das_warnlevel_neu(hass, anlage):
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_geliefert(menge=5.5, rest=1.2)
+    kennung = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+
+    await vorrat.async_lieferung_aendern(kennung, menge=3.5)
+
+    assert client.geschrieben == [(WARNLEVEL, "6.7"), (WARNLEVEL, "4.7")]
+
+
+async def test_ohne_neuen_vorrat_bleibt_das_warnlevel(hass, anlage):
+    """Preis allein oder eine Lieferung hinter einem späteren Rest ändern den Vorrat nicht."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_geliefert(menge=5.0, rest=1.0)
+    erste = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+    await vorrat.async_geliefert(menge=2.0, rest=4.0)
+    client.geschrieben.clear()
+
+    await vorrat.async_lieferung_aendern(erste, preis=900.0)
+    await vorrat.async_lieferung_aendern(erste, menge=3.0)
+    await vorrat.async_lieferung_loeschen(erste)
+
+    assert client.geschrieben == []
+    assert vorrat.native_value == 6.0
+
+
+async def test_korrektur_ohne_warnlevel_an_der_anlage_schreibt_nichts(hass, anlage):
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client, warnlevel=None)
+    await vorrat.async_geliefert(menge=5.0, rest=1.0)
+    kennung = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+
+    await vorrat.async_lieferung_aendern(kennung, menge=3.0)
+    await vorrat.async_lieferung_loeschen(kennung)
+
+    assert client.geschrieben == []
+
+
 def test_vorgabe_nennt_den_lagerraum_nur_mit_warnlevel(hass):
     from custom_components.heatnexus.befund.abgasziele import AbgasZiel
     from custom_components.heatnexus.befund.brennstofflauf import vorgabe
@@ -1092,7 +1146,8 @@ def test_befund_traegt_den_lagerraum_in_die_angaben():
     lager = {"art": "pellets", "lagerraum": {"hoechst": 30.0}}
     assert brennstoff.befund(lager, {}, date(2026, 12, 1)).angaben["lagerraum"] == {"hoechst": 30.0}
     lager |= {"bestand": 3.0, "seit": "2026-12-01"}
-    assert brennstoff.befund(lager, {}, date(2026, 12, 1)).angaben["lagerraum"] == {"hoechst": 30.0}
+    angaben = brennstoff.befund(lager, {}, date(2026, 12, 1)).angaben
+    assert angaben["lagerraum"] == {"hoechst": 30.0, "gebucht": 3.0, "verbraucht": 0.0}
 
 
 async def test_karten_tragen_ihre_eingabe(hass, anlage):

@@ -134,21 +134,67 @@ export const BefundEingabeMixin = (Basis) =>
     _warnlevelSatz(b, mengeJetzt, rest) {
       const lagerraum = (b.angaben || {}).lagerraum;
       if (!lagerraum) return null;
-      const satz = element("div", "befund-leise befund-warnlevel");
+      const satz = element("div", "befund-warnlevel");
       const vorrat = Math.max(Number((b.angaben || {}).bestand) || 0, 0);
       satz.aktualisieren = () => {
         const m = mengeJetzt();
         const r = feldZahl(rest);
         satz.hidden = m === null || !Number.isFinite(m) || m <= 0 || (r !== null && !Number.isFinite(r));
         if (satz.hidden) return;
-        const ziel = Math.round(((r === null ? vorrat : r) + m) * 10) / 10;
-        const t = this._befundZahl(Math.min(ziel, lagerraum.hoechst));
-        satz.textContent = ziel > lagerraum.hoechst
-          ? this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t, den Höchstwert.", { t })
-          : this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t.", { t });
+        satz.textContent = this._warnlevelText((r === null ? vorrat : r) + m, lagerraum.hoechst);
       };
       satz.aktualisieren();
       return satz;
+    }
+
+    /** Der Satz zum Warnlevel für einen Vorrat: auf 0,1 t gerundet, höchstens der Höchstwert. */
+    _warnlevelText(vorrat, hoechst) {
+      const ziel = Math.round(vorrat * 10) / 10;
+      const t = this._befundZahl(Math.min(ziel, hoechst));
+      return ziel > hoechst
+        ? this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t, den Höchstwert.", { t })
+        : this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t.", { t });
+    }
+
+    /**
+     * Der Vorrat nach einer neuen Menge, gerechnet wie der Server: Die Änderung läuft über die Stände
+     * davor der späteren Lieferungen (`danach`). `null`, wenn der Vorrat bleibt.
+     */
+    _vorratNachMenge(b, l, menge) {
+      const a = b.angaben || {};
+      const raum = a.lagerraum || {};
+      if (!Array.isArray(l.danach) || typeof raum.gebucht !== "number") return null;
+      const rund = (x) => Math.round(x * 1000) / 1000;
+      let aenderung = menge - (Number(l.menge) || 0);
+      for (const davor of l.danach) aenderung = Math.max(davor + aenderung, 0) - Math.max(davor, 0);
+      const gebucht = Math.max(rund(raum.gebucht + aenderung), 0);
+      const vorrat = Math.max(rund(gebucht - (Number(raum.verbraucht) || 0)), 0);
+      return vorrat === rund(Number(a.bestand) || 0) ? null : vorrat;
+    }
+
+    /** Im Dialog „Lieferung ändern“ der Satz zum Warnlevel; er steht nur, wenn sich der Vorrat ändert. */
+    _warnlevelNachAenderung(b, l, menge) {
+      const lagerraum = (b.angaben || {}).lagerraum;
+      if (!lagerraum) return null;
+      const satz = element("div", "befund-warnlevel");
+      satz.aktualisieren = () => {
+        const m = feldZahl(menge);
+        const vorrat = m === null || !Number.isFinite(m) || m <= 0 ? null : this._vorratNachMenge(b, l, m);
+        satz.hidden = vorrat === null;
+        if (!satz.hidden) satz.textContent = this._warnlevelText(vorrat, lagerraum.hoechst);
+      };
+      satz.aktualisieren();
+      return satz;
+    }
+
+    /** Ändern oder Löschen ist auch dann gespeichert, wenn nur das Warnlevel an der Steuerung scheitert. */
+    async _korrekturSpeichern(dienst, daten, entity) {
+      try {
+        await this._hass.callService("heatnexus", dienst, daten, { entity_id: entity });
+      } catch (err) {
+        if (!err || err.translation_key !== "warnlevel_nicht_geschrieben") throw err;
+        this._melden(this._t("Die Änderung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben."));
+      }
     }
 
     /** Die Lieferung ist auch dann gespeichert, wenn nur das Warnlevel an der Steuerung scheitert. */
@@ -260,7 +306,10 @@ export const BefundEingabeMixin = (Basis) =>
           if (liefertag.value !== l.tag) daten.tag = liefertag.value;
           return daten;
         },
-        (daten) => this._hass.callService("heatnexus", "brennstoff_lieferung_aendern", daten, { entity_id: entity })
+        (daten) => this._korrekturSpeichern("brennstoff_lieferung_aendern", daten, entity),
+        null,
+        null,
+        this._warnlevelNachAenderung(b, l, menge)
       );
     }
 
@@ -278,13 +327,16 @@ export const BefundEingabeMixin = (Basis) =>
       }
     }
 
-    async _lieferungLoeschen(b, lieferung) {
+    async _lieferungLoeschen(b, lieferung, l = {}) {
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
-      const frage = this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.");
-      if (!(await this._bestaetigen(this._t("Lieferung löschen"), frage, null, { ja: "Löschen" }))) return;
+      const saetze = [this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.")];
+      // Wo die Steuerung ein Warnlevel führt, nennt die Rückfrage den neuen Wert.
+      const lagerraum = (b.angaben || {}).lagerraum;
+      if (lagerraum && typeof l.ohne === "number") saetze.push(this._warnlevelText(l.ohne, lagerraum.hoechst));
+      if (!(await this._bestaetigen(this._t("Lieferung löschen"), saetze.join("\n\n"), null, { ja: "Löschen" }))) return;
       try {
-        await this._hass.callService("heatnexus", "brennstoff_lieferung_loeschen", { lieferung }, { entity_id: entity });
+        await this._korrekturSpeichern("brennstoff_lieferung_loeschen", { lieferung }, entity);
         this._befundLaden();
       } catch (err) {
         console.warn("HeatNexus: Lieferung nicht gelöscht", err);
@@ -389,14 +441,15 @@ export const BefundEingabeMixin = (Basis) =>
       if (kopf) dialog.appendChild(kopf(umschalten));
       dialog.appendChild(raster);
       if (standardGruppe) umschalten(standardGruppe);
-      // Ein Zusatz rechnet mit jeder Eingabe und jedem Umschalten neu.
-      if (zusatz) {
-        dialog.appendChild(zusatz);
-        ["input", "change", "click"].forEach((art) => dialog.addEventListener(art, () => zusatz.aktualisieren()));
-      }
       const fehler = element("div", "befund-leise befund-fehler");
       fehler.hidden = true;
       const leiste = element("div", "dialog-leiste");
+      // Ein Zusatz steht direkt über den Tasten und rechnet mit jeder Eingabe und jedem Umschalten neu.
+      if (zusatz) {
+        leiste.classList.add("mit-zusatz");
+        leiste.appendChild(zusatz);
+        ["input", "change", "click"].forEach((art) => dialog.addEventListener(art, () => zusatz.aktualisieren()));
+      }
       const abbrechen = element("button", "dialog-taste", this._t("Abbrechen"));
       const sichern = element("button", "dialog-taste akzent", this._t("Speichern"));
       abbrechen.type = sichern.type = "button";

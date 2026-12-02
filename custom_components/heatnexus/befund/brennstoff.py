@@ -309,6 +309,57 @@ def _lagerraum(lager: dict[str, Any]) -> dict[str, Any]:
     return {"lagerraum": lager["lagerraum"]} if lager.get("lagerraum") else {}
 
 
+def vorrat_nach(
+    lager: dict[str, Any], verbrauch: dict[str, float], nr: int, neu: dict[str, Any] | None
+) -> float | None:
+    """Der Vorrat heute, wenn die Lieferung an Platz `nr` geändert (`neu`) oder gelöscht wird."""
+    return bestand(lieferung_bearbeiten(lager, nr, neu), verbrauch)
+
+
+def _danach(lieferungen: list[dict[str, Any]], nr: int) -> list[float] | None:
+    """Die Stände davor der späteren Lieferungen, wie `_weiterreichen` sie durchgeht; `None` bei Rest."""
+    staende = []
+    for eintrag in lieferungen[nr + 1 :]:
+        if eintrag.get("rest") is not None:
+            return None
+        if eintrag.get("davor") is not None:
+            staende.append(eintrag["davor"])
+    return staende
+
+
+def _wirkung(
+    lager: dict[str, Any], verbrauch: dict[str, float], vorrat: float
+) -> dict[int, dict[str, Any]]:
+    """Je Lieferung, was Löschen und eine neue Menge am Vorrat ändern; der Dialog nennt das Warnlevel."""
+    lieferungen = lager.get("lieferungen") or []
+    wirkung: dict[int, dict[str, Any]] = {}
+    for nr, eintrag in enumerate(lieferungen):
+        if (eintrag.get("menge") or 0) <= 0:
+            continue
+        ohne = vorrat_nach(lager, verbrauch, nr, None)
+        wirkung[eintrag.get("id")] = {"danach": _danach(lieferungen, nr)} | (
+            {"ohne": ohne} if ohne is not None and ohne != vorrat else {}
+        )
+    return wirkung
+
+
+def _lagerraum_mit_wirkung(
+    lager: dict[str, Any], verbrauch: dict[str, float], vorrat: float, liste: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Lagerraum samt dem, womit der Dialog das Warnlevel nach einer Korrektur nachrechnet."""
+    if not lager.get("lagerraum"):
+        return {}
+    roh = bestand(lager, verbrauch, klemmen=False) or 0.0
+    wirkung = _wirkung(lager, verbrauch, vorrat)
+    for eintrag in liste:
+        eintrag |= wirkung.get(eintrag.get("id"), {})
+    gebucht = lager["bestand"]
+    return {
+        "lagerraum": lager["lagerraum"]
+        | {"gebucht": gebucht, "verbraucht": round(gebucht - roh, 4)}
+    }
+
+
 def befund(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> form.Befund:
     """Tage, bis der Vorrat aufgebraucht ist; das Datum in den Angaben."""
     vorrat = bestand(lager, verbrauch)
@@ -326,9 +377,13 @@ def befund(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> f
         "vorjahr": bool(jahr),
         "lieferungen": lieferungen,
         "kosten": kosten_je_jahr(lieferungen),
-    } | _lagerraum(lager)
+    } | _lagerraum_mit_wirkung(lager, verbrauch, vorrat, lieferungen)
     gezaehlt = lager.get("weise") == "zaehler" or bool(lager.get("korrekturen"))
     stufe = form.BELASTBAR if gezaehlt else form.VORLAEUFIG
+    if vorrat <= 0:
+        # Ein leeres Lager ist ein Hinweis, auch bevor genug Tage für eine Vorschau da sind.
+        angaben |= {"leer": True, "datum": heute.isoformat()}
+        return form.Befund("brennstoff", form.HINWEIS, 0.0, "d", stufe, angaben)
     if mittel is None and not jahr:
         return form.Befund("brennstoff", form.SAMMELT, angaben=angaben)
     datum, ruht = datum_vorschau(max(vorrat, 0.0), mittel, heute, jahr, ruhe=0.0)
