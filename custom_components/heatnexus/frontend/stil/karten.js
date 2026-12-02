@@ -28,7 +28,7 @@ export const KARTEN = `
   .karte + .karte { margin-top: 16px; }
   /* Der Abstand liegt am Kopf, nicht am Titel; sonst rückt das „?“ unter die Titelmitte. */
   .kartenkopf { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .zp-aktiv { margin-left: 6px; color: var(--hn-akzent); font-weight: 600; }
+  .zp-aktiv { margin-left: 6px; color: var(--hn-akzent-schrift); font-weight: 600; }
   .kartenkopf h2 { flex: 1; margin-bottom: 0; }
   /* Unter „Alle“ der Name der Anlage vor dem Kartentitel; mehrere Namen brechen am Telefon um. */
   .karten-anlage {

@@ -87,7 +87,7 @@ export const KOPFLEISTE = `
   .waehler button[aria-selected="true"] {
     background: color-mix(in srgb, var(--hn-akzent) 18%, transparent);
     border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent);
-    color: var(--hn-akzent);
+    color: var(--hn-akzent-schrift);
   }
   /* Am Telefon steht die Anlagenwahl in eigenen Zeilen; das Menü bleibt oben neben der Marke. */
   @media (max-width: 700px) {
@@ -113,7 +113,7 @@ export const KOPFLEISTE = `
   }
   .reiter button:hover { color: var(--hn-text); }
   .reiter button[aria-selected="true"] {
-    color: var(--hn-akzent); border-bottom-color: var(--hn-akzent);
+    color: var(--hn-akzent-schrift); border-bottom-color: var(--hn-akzent);
   }
   .reiter button.punkt { position: relative; }
   .reiter button.punkt::after {

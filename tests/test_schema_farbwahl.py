@@ -160,11 +160,24 @@ def _kontrast(a: str, b: str) -> float:
     return (hell + 0.05) / (dunkel + 0.05)
 
 
+def _mischen(a: str, b: str, anteil: float) -> str:
+    """`color-mix(in srgb, a anteil, b)` als Hexwert."""
+    kanaele = [
+        round(int(a[i : i + 2], 16) * anteil + int(b[i : i + 2], 16) * (1 - anteil))
+        for i in (1, 3, 5)
+    ]
+    return "#" + "".join(f"{k:02x}" for k in kanaele)
+
+
 def _aufgeloest(palette: dict, name: str) -> str:
-    """Ein Wert der Palette; `var(--x)` zeigt auf einen anderen Wert derselben Palette."""
+    """Ein Wert der Palette; `var(--x)` zeigt auf einen anderen Wert, `color-mix` mischt zwei."""
     wert = palette[name]
     while wert.startswith("var("):
         wert = palette[wert[4:-1]]
+    mix = re.fullmatch(r"color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, var\((--[\w-]+)\)\)", wert)
+    if mix:
+        a, b = _aufgeloest(palette, mix[1]), _aufgeloest(palette, mix[3])
+        return _mischen(a, b, int(mix[2]) / 100)
     return wert
 
 
@@ -211,7 +224,49 @@ def test_windhager_faerbt_nur_auswahl_und_haupttaste_rot(paletten, fassung):
 def test_die_uebrigen_saetze_behalten_werte_im_akzent(paletten):
     for name, satz in paletten.items():
         if not name.startswith("windhager"):
-            assert satz["--hn-wert"] == satz["--hn-marke"] == "var(--hn-akzent)", name
+            assert satz["--hn-wert"] == satz["--hn-marke"] == "var(--hn-akzent-schrift)", name
+
+
+@pytest.mark.parametrize("deckung", [0.12, 0.15, 0.18])
+def test_schrift_im_akzent_haelt_auf_getoenter_flaeche(paletten, deckung):
+    """Chips, „?“ und Linien tragen Akzentschrift auf einem Hauch Akzent; das hält 4,5:1 auf jedem Grund."""
+    for name, satz in paletten.items():
+        for schrift, ton in (("--hn-akzent-schrift", "--hn-akzent"), ("--hn-marke", "--hn-marke")):
+            farbe = _aufgeloest(satz, schrift)
+            for flaeche in ("--hn-karte", "--hn-grund", "--hn-flaeche"):
+                unter = _aufgeloest(satz, flaeche)
+                if flaeche == "--hn-flaeche" and deckung > 0.12:
+                    continue
+                getoent = _mischen(_aufgeloest(satz, ton), unter, deckung)
+                wert = _kontrast(farbe, getoent)
+                assert wert >= 4.5, (name, schrift, flaeche, deckung, round(wert, 2))
+
+
+def _fehler_auf_karte(karte: str) -> str:
+    """`--hn-fehler` aus `stil/grund.js`: Auf heller Karte dunkelt der Ton im linearen sRGB auf 0,34 ab."""
+    faktor = 0.34 if _leuchtdichte(karte) > 0.18 else 1
+
+    def kanal(wert: int) -> int:
+        k = wert / 255
+        lin = (k / 12.92 if k <= 0.04045 else ((k + 0.055) / 1.055) ** 2.4) * faktor
+        return round(255 * (lin * 12.92 if lin <= 0.0031308 else 1.055 * lin ** (1 / 2.4) - 0.055))
+
+    return "#" + "".join(f"{kanal(int('ff8a80'[i : i + 2], 16)):02x}" for i in (0, 2, 4))
+
+
+def test_loeschen_haelt_auf_seinem_roten_hauch(paletten):
+    """„Löschen“ steht in `--hn-fehler-schrift` auf 20 % Rot; das hält 4,5:1 in jedem Satz."""
+    grund = (KOMPONENTE / "frontend" / "stil" / "grund.js").read_text(encoding="utf-8")
+    anteil = re.search(
+        r"--hn-fehler-schrift: color-mix\(in srgb, var\(--hn-fehler\) (\d+)%, var\(--hn-text\)\)",
+        grund,
+    )
+    assert anteil
+    for name, satz in paletten.items():
+        karte, text = _aufgeloest(satz, "--hn-karte"), _aufgeloest(satz, "--hn-text")
+        schrift = _mischen(_fehler_auf_karte(karte), text, int(anteil[1]) / 100)
+        wert = _kontrast(schrift, _mischen("#e53935", karte, 0.2))
+        assert wert >= 4.5, (name, round(wert, 2))
 
 
 def test_werte_marken_und_dialogtasten_folgen_ihren_rollen():
@@ -225,7 +280,7 @@ def test_werte_marken_und_dialogtasten_folgen_ihren_rollen():
     assert re.search(r"\.fragezeichen \{[^}]*color: var\(--hn-marke\)", karten)
     assert re.search(r"\.dialog-taste\.akzent \{[^}]*background: var\(--hn-haupttaste\)", dialog)
     assert re.search(r"\.dialog-taste\.verwerfen \{[^}]*color: var\(--hn-verwerfen-text\)", dialog)
-    assert re.search(r"\.dialog-taste\.betont \{[^}]*color: var\(--hn-fehler\)", dialog)
+    assert re.search(r"\.dialog-taste\.betont \{[^}]*color: var\(--hn-fehler-schrift\)", dialog)
     zeitprogramme = (stil / "zeitprogramme.js").read_text(encoding="utf-8")
     assert re.search(
         r"\.zp-taste\.zp-aktivieren \{[^}]*background: var\(--hn-haupttaste\)", zeitprogramme

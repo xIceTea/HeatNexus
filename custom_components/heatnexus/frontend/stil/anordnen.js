@@ -9,7 +9,7 @@ export const ANORDNEN = `
     background: color-mix(in srgb, var(--hn-akzent) 12%, transparent);
     border: 1px solid color-mix(in srgb, var(--hn-akzent) 35%, transparent);
   }
-  .anordnen-leiste .titel { font-weight: 700; font-size: 15px; color: var(--hn-akzent); }
+  .anordnen-leiste .titel { font-weight: 700; font-size: 15px; color: var(--hn-akzent-schrift); }
   .anordnen-leiste .hinweis { font-size: 12px; flex: 1; min-width: 180px; }
   .anordnen-leiste .abstand { flex: 1; }
   .anordnen-taste {
@@ -39,7 +39,7 @@ export const ANORDNEN = `
     border: 1px solid var(--hn-linie);
   }
   .spaltenwahl button[aria-pressed="true"] {
-    opacity: 1; color: var(--hn-akzent);
+    opacity: 1; color: var(--hn-akzent-schrift);
     background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
     border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }

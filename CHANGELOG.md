@@ -71,6 +71,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Akzentschrift, Fragezeichen und gewählte Anlage halten in jedem Farbsatz 4,5:1 Kontrast.
 - Zähler ohne Einheit wie Brennerstarts stehen im Systemstatus in der Farbe der übrigen Zahlen.
 - Dauern wie Betriebsstunden stehen mit Leerzeichen vor der Einheit.
 - Nach einem Neustart erscheint das Prognose-Tagesmittel der Automatik innerhalb weniger Minuten.

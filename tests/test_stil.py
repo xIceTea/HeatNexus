@@ -146,7 +146,7 @@ def _schrift_im_akzent() -> set[str]:
     """Die Auswahlen aller Regeln, deren Schrift `--hn-akzent` trägt."""
     funde: set[str] = set()
     for treffer in re.finditer(r"([^{}]*)\{([^{}]*)\}", STIL):
-        if not re.search(r"(?<![-\w])color:\s*var\(--hn-akzent\)", treffer.group(2)):
+        if not re.search(r"(?<![-\w])color:\s*var\(--hn-akzent(?:-schrift)?\)", treffer.group(2)):
             continue
         kopf = re.split(r"\*/|`", treffer.group(1))[-1]
         funde.update(" ".join(teil.split()) for teil in kopf.split(","))
