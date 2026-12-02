@@ -99,6 +99,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Sonde schwärzt im Protokoll auch die Adresse einer gescheiterten Anlage.
 - Die Sonde schwärzt auch mehrere DNS-Server der Anlage.
 - Nachträglich geschwärzte Abzüge nennen Adresse und Seriennummer nicht im Dateinamen.
+- Die Sonde liest ein InfoWIN Touch schneller und mit allen Einzelwerten ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Die Sonde schwärzt MAC, Seriennummer und Ordnerpfad auch in Objektabfrage und Protokoll ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Niederländische Namen und Zustände erscheinen ohne Tippfehler und englische Reste.
 - Hinweise und Beschriftungen im Panel erscheinen in der Sprache von HeatNexus.
 - Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
