@@ -13,11 +13,11 @@
       "default": "Die Anlage ist eingerichtet. Damit die Karten im Dashboard erscheinen, die Seite einmal neu laden."
     },
     "error": {
-      "cannot_connect": "Verbindung fehlgeschlagen",
+      "cannot_connect": "Keine Antwort von {adresse}.",
       "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "already_configured": "Diese Adresse wurde bereits eingetragen",
-      "steuerung_bekannt": "Diese Steuerung ist bereits eingetragen",
+      "steuerung_bekannt": "Diese Steuerung ist bereits unter „{eintrag}“ eingetragen.",
       "andere_steuerung": "Unter dieser Adresse antwortet eine andere Steuerung",
       "ungueltige_adresse": "Diese Adresse ist ungültig.",
       "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen."
@@ -250,8 +250,8 @@
     "error": {
       "bestaetigung_fehlt": "Bitte bestätigen, dass die Steuerung mit allem entfernt werden soll.",
       "already_configured": "Diese Adresse steht schon in dieser Heizung.",
-      "steuerung_eingerichtet": "Diese Steuerung ist bereits eingerichtet.",
-      "cannot_connect": "Verbindung fehlgeschlagen",
+      "steuerung_eingerichtet": "Diese Steuerung ist bereits unter „{eintrag}“ eingerichtet.",
+      "cannot_connect": "Keine Antwort von {adresse}.",
       "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "ungueltige_adresse": "Diese Adresse ist ungültig.",
