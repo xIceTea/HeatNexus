@@ -477,6 +477,9 @@ def test_bewusst_entfallene_zeilen_werden_nur_in_ihrer_domaene_geloescht(
         ("switch", "SN1-25-9-75-0-ein_aus", False),
         ("select", "SN1-2-0-automatik-modus", False),
         ("sensor", "SN1-2-0-automatik-schalter", False),
+        ("sensor", "SN1-27-52-56-0-start", True),
+        ("sensor", "SN1-27-52-49-0-start", False),
+        ("sensor", "SN1-27-52-56-0-heute", False),
     ],
 )
 def test_ein_ersetzter_eintrag_wird_geloescht(domaene, kennung, erwartet):

@@ -133,6 +133,8 @@ ERSETZT: frozenset[tuple[str, str]] = frozenset(
         ("switch", "-automatik-schalter"),
         ("switch", "-9-75-0-kaminkehrer"),
         ("switch", "-9-75-0-befuellen"),
+        # Starts der Wärmepumpe ab ihrem eigenen Start zählen nichts; der Wert entfällt.
+        ("sensor", "-52-56-0-start"),
     }
 )
 

@@ -437,6 +437,82 @@ def test_ein_spaeterer_name_aendert_die_angeglichene_kennung_nicht(migration, ha
     assert registry.async_get(kennung) is not None
 
 
+@pytest.mark.parametrize(
+    ("name", "alt", "neu"),
+    [
+        ("Wärmemenge Heizen seit Heizstart", "seit_start", "seit_heizstart"),
+        ("Heat quantity heating since heating start", "since_start", "since_heating_start"),
+        (
+            "Warmtehoeveelheid verwarmen sinds start verwarming",
+            "sinds_start",
+            "sinds_start_verwarming",
+        ),
+    ],
+)
+def test_seit_heizstart_zieht_die_feste_kennung_einmal_nach(migration, hass, name, alt, neu):
+    """Der Zusatz „seit Heizstart“ ersetzt „seit Start“; die feste Kennung folgt einmal."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN1-27-0")},
+        name="Beispielhaus · Wärmepumpe",
+    )
+    registry = er.async_get(hass)
+    entitaet = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "SN1-27-52-59-0-start",
+        config_entry=eintrag,
+        device_id=geraet.id,
+        original_name=name,
+        suggested_object_id=f"beispielhaus_warmepumpe_menge_{alt}",
+    )
+    registry.async_update_entity_options(entitaet.entity_id, DOMAIN, {migration.KENNUNG_FEST: True})
+
+    assert migration._heizstart_nachziehen(hass, eintrag) == 1
+    assert registry.async_get(f"sensor.beispielhaus_warmepumpe_menge_{neu}") is not None
+    assert migration._heizstart_nachziehen(hass, eintrag) == 0
+
+
+def test_seit_start_ohne_heizstart_behaelt_die_kennung(migration, hass):
+    """Ein Zähler, der weiter ab jedem Start zählt, und ein belegtes Ziel bleiben."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN1-27-0")},
+        name="Beispielhaus · Wärmepumpe",
+    )
+    registry = er.async_get(hass)
+    for kennung, name, objekt in (
+        ("SN1-27-52-50-0-start", "Betriebsstunden seit Start", "wp_stunden_seit_start"),
+        ("SN1-27-52-59-0-start", "Wärmemenge Heizen seit Heizstart", "wp_menge_seit_start"),
+        ("SN1-27-52-59-0-heute", "Wärmemenge Heizen heute", "wp_menge_seit_heizstart"),
+    ):
+        registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            kennung,
+            config_entry=eintrag,
+            device_id=geraet.id,
+            original_name=name,
+            suggested_object_id=objekt,
+        )
+
+    assert migration._heizstart_nachziehen(hass, eintrag) == 0
+    assert registry.async_get("sensor.wp_stunden_seit_start") is not None
+    assert registry.async_get("sensor.wp_menge_seit_start") is not None
+
+
 def test_ein_frei_gewordenes_ziel_wird_spaeter_genommen(migration, hass):
     """Ist der Zielname belegt, bleibt die Entität offen für einen späteren Lauf."""
     from homeassistant.helpers import device_registry as dr

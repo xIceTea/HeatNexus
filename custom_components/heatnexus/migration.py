@@ -39,6 +39,14 @@ BLEIBENDE_KENNUNGEN = ("-laufzeit", "-laufzeit-heute")
 # Ein späterer Name, etwa nach einem Sprachwechsel, ändert sie nicht mehr.
 KENNUNG_FEST = "kennung_fest"
 
+# Zähler ab dem Heizstart heißen „seit Heizstart“ statt „seit Start“. Die feste
+# Kennung zieht dafür einmal nach: je Sprache der alte und der neue Teil der ID.
+HEIZSTART = (
+    ("seit_start", "seit_heizstart"),
+    ("since_start", "since_heating_start"),
+    ("sinds_start", "sinds_start_verwarming"),
+)
+
 
 def _beschreibungen(coordinators: dict) -> list[dict[str, Any]]:
     return [
@@ -208,9 +216,30 @@ def entity_ids_umbenennen(
     return umbenannt
 
 
+def _heizstart_nachziehen(hass: HomeAssistant, entry: ConfigEntry) -> int:
+    """Feste IDs der Zähler „seit Heizstart“ an den Zusatz angleichen, bei freiem Ziel."""
+    registry = er.async_get(hass)
+    umbenannt = 0
+    for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
+        if eintrag.name or not str(eintrag.unique_id or "").endswith("-start"):
+            continue
+        name = slugify(eintrag.original_name or "")
+        domaene, objekt = eintrag.entity_id.split(".", 1)
+        for alt, neu in HEIZSTART:
+            if not (name.endswith(neu) and objekt.endswith(f"_{alt}")):
+                continue
+            ziel = f"{domaene}.{objekt[: -len(alt)]}{neu}"
+            if registry.async_get(ziel) is None:
+                registry.async_update_entity(eintrag.entity_id, new_entity_id=ziel)
+                umbenannt += 1
+                _LOGGER.debug("Entität %s -> %s", eintrag.entity_id, ziel)
+            break
+    return umbenannt
+
+
 def async_entity_ids_umstellen(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Die Entitäts-IDs an das Namensschema angleichen."""
-    umbenannt = _entity_ids_umstellen(hass, entry)
+    umbenannt = _entity_ids_umstellen(hass, entry) + _heizstart_nachziehen(hass, entry)
     if umbenannt:
         _LOGGER.info(
             "%d Entitäten umbenannt – die Kennung enthält jetzt Anlage und Anlagenteil.",
