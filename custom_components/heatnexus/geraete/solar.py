@@ -29,6 +29,9 @@ KESSELART: str | None = None
 NAMEN: dict[str, str] = {
     "58/71": "Solarladung",
     "58/112": "Solar-Energiefluss",
+    # Beide heißen „Maximalwert“; die Gruppe nennt, wessen Temperatur sie begrenzen.
+    "10/31": "Puffertemperatur Maximalwert",
+    "58/58": "Kollektortemperatur Maximalwert",
 }
 TABELLEN: dict[str, dict[int, str]] = {"58/112": {0: "Pufferspeicher", 1: "Warmwasserspeicher"}}
 

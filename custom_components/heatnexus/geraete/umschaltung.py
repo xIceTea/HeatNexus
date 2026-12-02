@@ -26,6 +26,11 @@ NAMEN: dict[str, str] = {
     "1/7": "Anforderung an den Kessel",
     # Heißt beim Hersteller wie `20/15`, führt aber die Betriebsarten eines Heizkreises.
     "3/50": "Betriebswahl Heizkreis",
+    # Minimal- und Maximalwert gibt es je für Kessel und Puffer; ihre Gruppe trennt sie.
+    "9/32": "Kesseltemperatur Minimalwert",
+    "10/31": "Kesseltemperatur Maximalwert",
+    "20/10": "Puffertemperatur Minimalwert",
+    "20/16": "Puffertemperatur Maximalwert",
 }
 
 NUR_BUS: tuple[str, ...] = ()

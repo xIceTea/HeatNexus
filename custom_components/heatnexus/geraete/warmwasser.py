@@ -30,6 +30,9 @@ KESSELART: str | None = None
 NAMEN: dict[str, str] = {
     "58/52": "WW-Ladepumpe Drehzahl",
     "59/18": "WW-Zirkulationspumpe Drehzahl",
+    # Beide heißen „Freigabe starten“; der Hersteller trennt sie nur über ihre Gruppe.
+    "2/16": "WW-Ladefreigabe starten",
+    "58/113": "WW-Hygiene-Programm starten",
 }
 
 NUR_BUS: tuple[str, ...] = ()

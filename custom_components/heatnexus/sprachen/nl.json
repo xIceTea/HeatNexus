@@ -1508,5 +1508,18 @@
   "Karten": "Kaarten",
   "Eine Karte je Anlagenteil": "Eén kaart per installatiedeel",
   "Eine Karte je Heizen, Warmwasser und Zirkulation": "Eén kaart voor verwarming, warm water en circulatie",
-  "Legt fest, ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen.": "Bepaalt of verwarming, warm water en circulatie van een installatiedeel één kaart delen."
+  "Legt fest, ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen.": "Bepaalt of verwarming, warm water en circulatie van een installatiedeel één kaart delen.",
+  "WW-Ladefreigabe starten": "Boiler opwarmcommando vrijgeven",
+  "WW-Hygiene-Programm starten": "Hygiëneprogramma voor warm water vrijgeven",
+  "Zusatzkessel ZSK Minimalwert": "Piek-ketel ZSK minimaal",
+  "Zusatzkessel ZSK Hysterese": "Piek-ketel ZSK hysterese",
+  "Weichen-/Puffertemperatur Minimalwert": "Verdeler-/buffertemperatuur minimaal",
+  "Weichen-/Puffertemperatur Hysterese": "Verdeler-/buffertemperatuur hysterese",
+  "Puffertemperatur Maximalwert": "Buffertemperatuur maximaal",
+  "Puffertemperatur Minimalwert": "Buffertemperatuur minimaal",
+  "Kollektortemperatur Maximalwert": "Collectortemperatuur maximaal",
+  "Kesseltemperatur Minimalwert": "Keteltemperatuur minimaal",
+  "Kesseltemperatur Maximalwert": "Keteltemperatuur maximaal",
+  "Aktorentest Saugzuggebläse-Drehzahl": "Aggregatentest toerental rookgasventilator",
+  "Wärmemengenzähler 16 Bit": "Warmtestroommeter 16 bit"
 }

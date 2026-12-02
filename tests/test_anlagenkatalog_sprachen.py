@@ -7,6 +7,7 @@ eine Anlage ohne eigene Textdateien anzeigt; dort greifen nur die Tabellen.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -83,3 +84,42 @@ async def test_jeder_angezeigte_zustand_hat_einen_text_in_der_sprache(anlage, sp
         fremd = {int(w) for w in d.get("enum_texte") or {}}
         fehlt += [f"{gnmn}={wert}" for wert in sorted(set(deutsch) - fremd)]
     assert fehlt == []
+
+
+BEDIENER_UND_SERVICE = {"levels": ["info", "operate", "service"]}
+_MIT_SERVICE: dict[tuple[str, str], list[dict]] = {}
+# Paare, für die der Hersteller nirgends zwei verschiedene Namen führt; sie behalten ihre Adresse.
+OHNE_BELEGTEN_NAMEN = {
+    ("herstellerliste", "46/1"),
+    ("herstellerliste", "59/58"),
+    ("aerowin-deluxe", "50/76"),
+    ("aerowin-deluxe", "52/15"),
+    ("herstellerliste", "50/76"),
+    ("herstellerliste", "52/15"),
+    ("herstellerliste", "52/59"),
+    ("herstellerliste", "60/18"),
+    ("herstellerliste", "52/63"),
+    ("herstellerliste", "60/19"),
+}
+ADRESSE_IM_NAMEN = re.compile(r"\((\d+/\d+)\)")
+
+
+@pytest.mark.parametrize("sprache", ("de", *SPRACHEN))
+@pytest.mark.parametrize("anlage", anlagen())
+async def test_kein_name_traegt_seine_adresse(anlage, sprache):
+    """Gleichnamige Datenpunkte einer Funktion bekommen einen Namen aus ihrem Menü, keine Adresse."""
+    if (anlage, sprache) not in _MIT_SERVICE:
+        from custom_components.heatnexus.client import WindhagerHttpClient
+
+        client = WindhagerHttpClient(HOST, "x", sprache=sprache, **BEDIENER_UND_SERVICE)
+        Nachspiel(anlage).einsetzen(client)
+        await client.async_init_basic()
+        await client.async_init()
+        _MIT_SERVICE[(anlage, sprache)] = json.loads(json.dumps(client.devices, default=str))
+    mit_adresse = {
+        (anlage, treffer.group(1))
+        for d in _MIT_SERVICE[(anlage, sprache)]
+        if (treffer := ADRESSE_IM_NAMEN.search(d.get("name") or ""))
+    }
+    erwartet = {eintrag for eintrag in OHNE_BELEGTEN_NAMEN if eintrag[0] == anlage}
+    assert mit_adresse == erwartet

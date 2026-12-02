@@ -1503,5 +1503,18 @@
   "Karten": "Cards",
   "Eine Karte je Anlagenteil": "One card per system component",
   "Eine Karte je Heizen, Warmwasser und Zirkulation": "One card each for heating, hot water and circulation",
-  "Legt fest, ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen.": "Sets whether heating, hot water and circulation of a system component share one card."
+  "Legt fest, ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen.": "Sets whether heating, hot water and circulation of a system component share one card.",
+  "WW-Ladefreigabe starten": "Enable DHW clearance",
+  "WW-Hygiene-Programm starten": "Enable hot water hygiene programme",
+  "Zusatzkessel ZSK Minimalwert": "Peak load boiler ZSK minimum",
+  "Zusatzkessel ZSK Hysterese": "Peak load boiler ZSK hysteresis",
+  "Weichen-/Puffertemperatur Minimalwert": "Switch/accumulator temperature minimum",
+  "Weichen-/Puffertemperatur Hysterese": "Switch/accumulator temperature hysteresis",
+  "Puffertemperatur Maximalwert": "Accumulator tank temperature maximum",
+  "Puffertemperatur Minimalwert": "Accumulator tank temperature minimum",
+  "Kollektortemperatur Maximalwert": "Collector temperature maximum",
+  "Kesseltemperatur Minimalwert": "Boiler temperature minimum",
+  "Kesseltemperatur Maximalwert": "Boiler temperature maximum",
+  "Aktorentest Saugzuggebläse-Drehzahl": "Actuator test induced draught fan speed",
+  "Wärmemengenzähler 16 Bit": "Heat flow meter 16 bit"
 }

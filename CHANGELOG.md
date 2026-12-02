@@ -68,6 +68,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
+- Gleichnamige Werte weiterer Funktionen tragen den Menünamen statt der Adresse.
 - Die Tasten zum Anordnen nennen den Reiter in der Sprache des Panels.
 - Das Panel nennt Zustände wie den der Automatik in seiner eigenen Sprache.
 - Die Warnung zur Zirkulation ohne Schaltzeit erscheint nur noch bei gewählter Zeitsteuerung.
