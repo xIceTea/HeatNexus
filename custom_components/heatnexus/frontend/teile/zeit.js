@@ -79,6 +79,18 @@ export function kalenderdatumText(tag, hass, sprache) {
   return datumZiffern(new Date(Date.UTC(jahr, monat - 1, wert)), hass, sprache, optionen, "UTC");
 }
 
+/**
+ * Ein Kalendertag „JJJJ-MM-TT“ mit Monatsnamen, wie Home Assistant den Zustand eines Datums zeigt.
+ * Wählt das Profil ein Datumsformat, stehen Ziffern in dessen Reihenfolge.
+ */
+export function kalendertagText(tag, hass, sprache) {
+  const format = hass && hass.locale && hass.locale.date_format;
+  if (format && format !== "language") return kalenderdatumText(tag, hass, sprache);
+  const [jahr, monat, wert] = String(tag).split("-").map(Number);
+  const optionen = { year: "numeric", month: "long", day: "numeric" };
+  return formatierer(anzeigeSprache(hass, sprache), optionen, "UTC").format(new Date(Date.UTC(jahr, monat - 1, wert)));
+}
+
 /** Heute als „JJJJ-MM-TT“ in der Zeitzone, mit der Home Assistant rechnet. */
 export function heuteServer(hass) {
   const { jahr, monat, tag } = zeitTeile(new Date(), serverzone(hass));

@@ -68,6 +68,7 @@ assert.equal(flaeche._zahlSprache("nl"), "nl");
 Object.assign(zustaende, {
   "number.schritt": { state: "2.5", attributes: { step: 0.5 } },
   "number.ganz": { state: "65.0", attributes: { unit_of_measurement: "°C", step: 1 } },
+  "date.reinigung": { state: "2026-09-28", attributes: {} },
 });
 flaeche._hass = hass("language");
 flaeche._daten = { sprache: "en" };
@@ -76,4 +77,16 @@ assert.equal(flaeche._text("number.ganz"), "65 °C");
 flaeche._daten = { sprache: "de" };
 assert.equal(flaeche._text("number.schritt"), "HA:2.5");
 
+// Ein Datum (`date`) mit Monatsnamen wie bei HA, aber in der Sprache des Panels.
+flaeche._daten = { sprache: "en" };
+assert.equal(flaeche._text("date.reinigung"), "September 28, 2026");
+flaeche._sprache = "nl";
+assert.equal(flaeche._text("date.reinigung"), "28 september 2026");
+flaeche._sprache = undefined;
+// Ein im Profil gewähltes Datumsformat ordnet die Ziffern; Monatsnamen in fremder Sprache entfallen.
+flaeche._hass = { ...hass("language"), locale: { language: "de", number_format: "language", date_format: "DMY" } };
+assert.equal(flaeche._text("date.reinigung"), "28/09/2026");
+// Gleiche Sprache: Home Assistant formatiert wie bisher.
+flaeche._daten = { sprache: "de" };
+assert.equal(flaeche._text("date.reinigung"), "HA:2026-09-28");
 console.log("ok");

@@ -6,6 +6,7 @@
  */
 
 import { OHNE_WERT } from "../ordnung.js";
+import { kalendertagText } from "./zeit.js";
 
 // Zahlenformate aus dem HA-Profil, wie Home Assistant sie auf eine Sprache abbildet; `system` nimmt den Browser.
 export const ZAHLENFORMAT = { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", none: "en-US", system: undefined };
@@ -34,7 +35,7 @@ export const WerteMixin = (Basis) =>
       if (!this._hatWert(entity)) return "–";
       const eigen = this._eigenerZustand(entity, zustand.state);
       if (eigen) return eigen;
-      const zahl = this._zahlZustand(entity, zustand);
+      const zahl = this._zahlZustand(entity, zustand) || this._datumZustand(entity, zustand);
       if (zahl) return zahl;
       if (this._hass.formatEntityState) return this._hass.formatEntityState(zustand);
       const einheit = zustand.attributes.unit_of_measurement;
@@ -75,7 +76,7 @@ export const WerteMixin = (Basis) =>
     _zahlZustand(entity, zustand, sprache = this._panelSprache()) {
       const locale = this._hass.locale || {};
       if (locale.number_format && locale.number_format !== "language") return null;
-      if (grundsprache(sprache) === grundsprache(locale.language || this._hass.language || sprache)) return null;
+      if (!this._fremdeSprache(sprache)) return null;
       const { state, attributes = {} } = zustand;
       const einheit = attributes.unit_of_measurement;
       const domaene = entity.split(".")[0];
@@ -94,6 +95,22 @@ export const WerteMixin = (Basis) =>
       if (!einheit) return text;
       const leer = einheit === "°" || (einheit === "%" && !LEER_VOR_PROZENT.includes(grundsprache(sprache))) ? "" : " ";
       return `${text}${leer}${einheit}`;
+    }
+
+    /**
+     * Ein Datum (`date`) mit Monatsnamen wie bei Home Assistant, aber in der Sprache des Panels,
+     * wenn sie von der des Nutzers abweicht; ein im Profil gewähltes Datumsformat ordnet die Ziffern.
+     */
+    _datumZustand(entity, zustand, sprache = this._panelSprache()) {
+      if (!entity.startsWith("date.") || !/^\d{4}-\d{2}-\d{2}$/.test(zustand.state)) return null;
+      return this._fremdeSprache(sprache) ? kalendertagText(zustand.state, this._hass, sprache) : null;
+    }
+
+    /** Ob das Panel eine andere Sprache spricht als der Nutzer in Home Assistant. */
+    _fremdeSprache(sprache = this._panelSprache()) {
+      const hass = this._hass || {};
+      const nutzer = (hass.locale && hass.locale.language) || hass.language || sprache;
+      return grundsprache(sprache) !== grundsprache(nutzer);
     }
 
     /** Die Sprache des Panels: die der Anlage, sonst die gemeinsame, sonst die des Nutzers. */
