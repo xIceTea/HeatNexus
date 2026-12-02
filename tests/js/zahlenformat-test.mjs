@@ -89,4 +89,18 @@ assert.equal(flaeche._text("date.reinigung"), "28/09/2026");
 // Gleiche Sprache: Home Assistant formatiert wie bisher.
 flaeche._daten = { sprache: "de" };
 assert.equal(flaeche._text("date.reinigung"), "HA:2026-09-28");
+
+// Eine Uhrzeit (`time`) wie bei HA, aber in der Sprache des Panels; ein gewähltes Zeitformat gilt.
+zustaende["time.start"] = { state: "06:30:00", attributes: {} };
+const mitZeit = (time_format) => ({ ...hass("language"), locale: { language: "de", number_format: "language", time_format } });
+flaeche._hass = mitZeit("language");
+flaeche._daten = { sprache: "en" };
+assert.equal(flaeche._text("time.start"), "6:30 AM");
+flaeche._sprache = "nl";
+assert.equal(flaeche._text("time.start"), "06:30");
+flaeche._sprache = undefined;
+flaeche._hass = mitZeit("24");
+assert.equal(flaeche._text("time.start"), "06:30");
+flaeche._daten = { sprache: "de" };
+assert.equal(flaeche._text("time.start"), "HA:06:30:00");
 console.log("ok");

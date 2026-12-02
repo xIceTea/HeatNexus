@@ -91,6 +91,20 @@ export function kalendertagText(tag, hass, sprache) {
   return formatierer(anzeigeSprache(hass, sprache), optionen, "UTC").format(new Date(Date.UTC(jahr, monat - 1, wert)));
 }
 
+/**
+ * Eine Uhrzeit „HH:MM[:SS]“ ohne Zone, wie Home Assistant den Zustand einer Zeit zeigt. Bei „Sprache“
+ * entscheidet die Anzeigesprache über 12 oder 24 Stunden, ein gewähltes Zeitformat geht vor.
+ */
+export function tageszeitText(zeit, hass, sprache) {
+  const format = hass && hass.locale && hass.locale.time_format;
+  const anzeige = anzeigeSprache(hass, sprache, format);
+  const [stunde, minute] = String(zeit).split(":").map(Number);
+  const probe = formatierer(anzeige, { hour: "numeric" }, "UTC").format(new Date(Date.UTC(2023, 0, 1, 22)));
+  const zwoelf = format === "12" || (format !== "24" && probe.includes("10"));
+  const optionen = { hour: zwoelf ? "numeric" : "2-digit", minute: "2-digit", hourCycle: zwoelf ? "h12" : "h23" };
+  return formatierer(anzeige, optionen, "UTC").format(new Date(Date.UTC(1970, 0, 1, stunde, minute)));
+}
+
 /** Heute als „JJJJ-MM-TT“ in der Zeitzone, mit der Home Assistant rechnet. */
 export function heuteServer(hass) {
   const { jahr, monat, tag } = zeitTeile(new Date(), serverzone(hass));

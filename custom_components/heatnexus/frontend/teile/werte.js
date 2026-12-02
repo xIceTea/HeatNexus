@@ -6,7 +6,7 @@
  */
 
 import { OHNE_WERT } from "../ordnung.js";
-import { kalendertagText } from "./zeit.js";
+import { kalendertagText, tageszeitText } from "./zeit.js";
 
 // Zahlenformate aus dem HA-Profil, wie Home Assistant sie auf eine Sprache abbildet; `system` nimmt den Browser.
 export const ZAHLENFORMAT = { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", none: "en-US", system: undefined };
@@ -50,7 +50,7 @@ export const WerteMixin = (Basis) =>
       if (!this._hatWert(entity)) return "–";
       const eigen = this._eigenerZustand(entity, zustand.state);
       if (eigen) return eigen;
-      const zahl = this._zahlZustand(entity, zustand) || this._datumZustand(entity, zustand);
+      const zahl = this._zahlZustand(entity, zustand) || this._datumZustand(entity, zustand) || this._zeitZustand(entity, zustand);
       if (zahl) return zahl;
       if (this._hass.formatEntityState) return this._hass.formatEntityState(zustand);
       const einheit = zustand.attributes.unit_of_measurement;
@@ -109,6 +109,12 @@ export const WerteMixin = (Basis) =>
     _datumZustand(entity, zustand, sprache = this._panelSprache()) {
       if (!entity.startsWith("date.") || !/^\d{4}-\d{2}-\d{2}$/.test(zustand.state)) return null;
       return this._fremdeSprache(sprache) ? kalendertagText(zustand.state, this._hass, sprache) : null;
+    }
+
+    /** Eine Uhrzeit (`time`) wie bei Home Assistant, in der Sprache des Panels, wenn sie von der des Nutzers abweicht. */
+    _zeitZustand(entity, zustand, sprache = this._panelSprache()) {
+      if (!entity.startsWith("time.") || !/^\d{2}:\d{2}(:\d{2})?$/.test(zustand.state)) return null;
+      return this._fremdeSprache(sprache) ? tageszeitText(zustand.state, this._hass, sprache) : null;
     }
 
     /** Ob das Panel eine andere Sprache spricht als der Nutzer in Home Assistant. */
