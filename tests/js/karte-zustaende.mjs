@@ -27,4 +27,19 @@ karte.hass = {
 };
 await karte._laden;
 assert.equal(karte._text("sensor.status"), "Active");
+
+// HeatNexus auf Deutsch, Profil auf Englisch: Zahlen stehen wie die Beschriftung auf Deutsch.
+const deutsch = new Klasse();
+deutsch.setConfig({});
+deutsch.hass = {
+  locale: { language: "en", number_format: "language" },
+  states: { "sensor.temp": { state: "21.5", attributes: { unit_of_measurement: "°C" } } },
+  entities: {},
+  themes: { darkMode: false },
+  formatEntityState: () => "21.5 °C",
+  callWS: async ({ type, mit_sprache }) =>
+    type === "heatnexus/texte" && mit_sprache ? { texte: {}, sprache: "de" } : antworten[type],
+};
+await deutsch._laden;
+assert.equal(deutsch._text("sensor.temp"), "21,5 °C");
 console.log("ok");

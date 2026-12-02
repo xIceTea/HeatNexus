@@ -97,3 +97,19 @@ def test_die_karte_holt_die_zustandstexte_der_gemeinsamen_sprache():
     with patch.object(karte, "woerterbuch", return_value=Woerterbuch("en")):
         karte._ws_zustaende(None, verbindung, {"id": 7})
     verbindung.send_result.assert_called_once_with(7, Woerterbuch("en").zustaende)
+
+
+@requires_ha()
+def test_die_karte_holt_texte_mit_der_gemeinsamen_sprache():
+    from unittest.mock import MagicMock, patch
+
+    from custom_components.heatnexus import karte
+    from custom_components.heatnexus.texte import Woerterbuch
+
+    verbindung = MagicMock()
+    with patch.object(karte, "woerterbuch", return_value=Woerterbuch("en")):
+        karte._ws_texte(None, verbindung, {"id": 7, "mit_sprache": True})
+        karte._ws_texte(None, verbindung, {"id": 8})
+    buch = Woerterbuch("en").fuer_frontend
+    assert verbindung.send_result.call_args_list[0].args == (7, {"texte": buch, "sprache": "en"})
+    assert verbindung.send_result.call_args_list[1].args == (8, buch)

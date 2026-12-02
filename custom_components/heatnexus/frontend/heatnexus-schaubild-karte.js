@@ -207,7 +207,10 @@ class HeatNexusSchaubildKarte extends Grundlage {
       this._anlagen = await this._hass.callWS(anfrage);
       this._darstellung = await darstellung;
       if (!this._texte) {
-        this._texte = await this._hass.callWS({ type: "heatnexus/texte" }).catch(() => ({}));
+        const texte = await this._hass.callWS({ type: "heatnexus/texte", mit_sprache: true }).catch(() => ({}));
+        this._texte = texte.texte || {};
+        // Wie die Nutzlast des Panels: Zahlen und Daten folgen der gemeinsamen Sprache, nicht dem Profil.
+        this._daten = { sprache: texte.sprache };
       }
       // Zustände eigener Entitäten in der Sprache von HeatNexus, wie im Panel.
       if (!this._zustaende) {

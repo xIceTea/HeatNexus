@@ -79,15 +79,22 @@ def _ws_schaubild(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     )
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/texte"})
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/texte", vol.Optional("mit_sprache"): bool}
+)
 @callback
 def _ws_texte(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Das Wörterbuch für die Texte, die der Browser selbst setzt.
 
     Die Oberfläche bekommt es in ihrer Nutzlast mit; Karte und Karteneditor
-    holen es hierüber, weil sie ohne die Oberfläche laufen.
+    holen es hierüber, weil sie ohne die Oberfläche laufen. `mit_sprache`
+    legt die gemeinsame Sprache bei, nach der die Karte Zahlen schreibt.
     """
-    connection.send_result(msg["id"], woerterbuch(hass).fuer_frontend)
+    buch = woerterbuch(hass)
+    if msg.get("mit_sprache"):
+        connection.send_result(msg["id"], {"texte": buch.fuer_frontend, "sprache": buch.sprache})
+        return
+    connection.send_result(msg["id"], buch.fuer_frontend)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/zustaende"})
