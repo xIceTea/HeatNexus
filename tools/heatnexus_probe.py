@@ -623,8 +623,8 @@ def _stoerspeicher_einer_funktion(probe: Probe, praefix: str, name) -> list[dict
         if status == 200:
             print(f"    TREFFER  {oid}  {json.dumps(data, ensure_ascii=False)[:200]}")
         elif status in (404, 409) and index == 0:
-            # Diese Funktion führt keinen Störspeicher – die übrigen
-            # neun Anfragen wären reine Zeitverschwendung.
+            # Diese Funktion führt keinen Störspeicher; die übrigen neun
+            # Anfragen fänden nichts und verlängerten nur den Lauf.
             break
     return eintraege
 
@@ -2104,10 +2104,12 @@ def schwaerzen_ordner(ordner: Path) -> list[Path]:
         geaendert += geschwaerzt
         alle += paare
     for modbus_datei in sorted(ordner.glob("*_modbus.json")):
-        # Ein Modbus-Abzug hat keine Menü-Datei; seine Kennung ist die Adresse im Dateistamm.
+        # Ein Modbus-Abzug hat keine Menü-Datei; seine Kennung ist die Adresse im Dateistamm,
+        # IP oder Hostname, ein Port hängt mit `_` an. `anlage<n>` ist schon geschwärzt.
         stamm = modbus_datei.name[: -len("_modbus.json")]
-        if "." not in (adresse := stamm.split("_")[0]):
+        if re.fullmatch(r"anlage\d+", stamm):
             continue
+        adresse = re.sub(r"_\d+$", "", stamm) or stamm
         dateien = [d for d in ordner.glob(f"{stamm}_*") if d.is_file()]
         paare = [(adresse.encode(), b"<ip>")]
         _ersetzen(dateien, paare)
@@ -3141,7 +3143,7 @@ def _modbus_host_lauf(host: str, out_dir: Path) -> dict:
         print(f"    ✗ keine Verbindung: {fehler}")
         return {"host": host, "ok": False, "weg": "modbus"}
     if not antworten:
-        # Die Verbindung stand, aber keine Anfrage kam durch: Ein leerer Abzug hilft niemandem.
+        # Die Verbindung stand, aber keine Anfrage kam durch; ohne Antwort entsteht kein Abzug.
         hinweis = _t("keine Modbus-Antwort auf Port {}. Adresse und Netzweg prüfen.", MODBUS_PORT)
         print(f"    ✗ {hinweis}")
         return {"host": host, "ok": False, "weg": "modbus", "hinweis": hinweis}

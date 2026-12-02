@@ -107,6 +107,21 @@ def test_modbus_abzug_wird_umbenannt_und_geschwaerzt(probe_modul, tmp_path):
     assert all("192.0.2.20" not in d.read_text(encoding="utf-8") for d in tmp_path.iterdir())
 
 
+@pytest.mark.parametrize(
+    ("host", "stamm"), [("heizung", "heizung"), ("heizung:5020", "heizung_5020")]
+)
+def test_modbus_abzug_mit_hostname_wird_geschwaerzt(probe_modul, tmp_path, host, stamm):
+    """Ein Hostname ohne Punkt ist genauso eine Adresse wie eine IP."""
+    (tmp_path / f"{stamm}_modbus.json").write_text('{"basen_belegt": [1000]}', "utf-8")
+    (tmp_path / "sonde.log").write_text(f"Anlage {host} über Modbus TCP\n", "utf-8")
+
+    probe_modul.schwaerzen_ordner(tmp_path)
+    probe_modul.schwaerzen_ordner(tmp_path)
+
+    assert sorted(d.name for d in tmp_path.iterdir()) == ["anlage1_modbus.json", "sonde.log"]
+    assert "heizung" not in (tmp_path / "sonde.log").read_text(encoding="utf-8")
+
+
 def test_modbus_abzug_neben_rest_abzug_bekommt_eigene_nummer(probe_modul, tmp_path):
     _abzug(tmp_path)
     (tmp_path / "192.0.2.20_modbus.json").write_text('{"basen_belegt": []}', "utf-8")
