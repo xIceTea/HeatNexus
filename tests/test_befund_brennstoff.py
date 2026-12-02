@@ -448,3 +448,77 @@ def test_eine_lieferung_traegt_ihren_liefertag(bs):
     lager = bs.lieferung_bearbeiten(lager, 1, {"tag": "2025-12-01"})
     assert [x["tag"] for x in bs.lieferliste(lager)] == ["2025-12-30", "2025-12-01"]
     assert list(bs.kosten_je_jahr(bs.lieferliste(lager))) == ["2025"]
+
+
+@pytest.mark.parametrize(
+    "verbrauch",
+    [{}, {d: 0.0 for d in tage(14)}, {d: 1.0 for d in tage(14)}],
+    ids=["ohne_tage", "ruht", "aufgebraucht"],
+)
+def test_leerer_vorrat_ist_immer_ein_hinweis(bs, verbrauch):
+    """Vorrat null: „Lager leer?“ steht an, ob schon Tage gesammelt sind oder nicht."""
+    lager = {"art": "hackgut", "weise": "waerme", "bestand": 0.0, "seit": "2026-11-01"}
+    b = bs.befund(lager, verbrauch, HEUTE)
+    assert b.status == "hinweis"
+    assert b.angaben["leer"] is True
+    assert b.wert == 0.0
+    assert b.angaben["datum"] == HEUTE.isoformat()
+
+
+def test_der_verbrauch_zehrt_den_vorrat_auf_und_loeschen_stellt_null_wieder_her(bs):
+    """Ist der gerechnete Vorrat aufgebraucht, bringt das Löschen einer neuen Lieferung null zurück.
+
+    Der Stand davor liegt dann unter null; das Löschen setzt nichts Neues, es stellt ihn wieder her.
+    """
+    frueher = [{"tag": "2026-11-01", "menge": 10.0, "rest": 5.0, "id": 3}]
+    lager = {"art": "hackgut", "bestand": 15.0, "seit": "2026-11-01", "lieferungen": frueher}
+    verbrauch = {(date(2026, 11, 1) + timedelta(days=i)).isoformat(): 1.0 for i in range(1, 19)}
+    aktuell = bs.bestand(lager, verbrauch, klemmen=False)
+    assert aktuell == -3.0
+    neu = bs.geliefert(lager, 2.0, None, HEUTE, verbrauch, aktuell)
+    assert bs.bestand(neu, verbrauch) == 2.0
+    ohne = bs.lieferung_bearbeiten(neu, len(neu["lieferungen"]) - 1, None)
+    assert bs.bestand(ohne, verbrauch) == 0.0
+    # Mit Vorrat davor kehrt genau dieser zurück.
+    neu = bs.geliefert(lager, 2.0, None, HEUTE, {}, 15.0)
+    assert bs.bestand(bs.lieferung_bearbeiten(neu, 1, None), {}) == 15.0
+
+
+def test_lieferliste_nennt_die_wirkung_auf_den_vorrat(bs):
+    """Mit Lagerraum trägt jede Lieferung, was Löschen und eine neue Menge am Vorrat ändern."""
+    gestern = HEUTE - timedelta(days=1)
+    gezaehlt = [{"tag": "2026-11-01", "menge": 0.0, "rest": 6.7, "id": 1}]
+    lager = {"art": "pellets", "lagerraum": {"hoechst": 30.0}, "bestand": 6.7, "seit": "2026-11-01"}
+    lager = bs.geliefert(
+        lager | {"lieferungen": gezaehlt, "lieferung_zaehler": 1}, 2.0, None, gestern, {}, 6.7
+    )
+    verbrauch = {HEUTE.isoformat(): 0.2}
+    angaben = bs.befund(lager, verbrauch, HEUTE).angaben
+    assert angaben["lagerraum"] == {"hoechst": 30.0, "gebucht": 8.7, "verbraucht": 0.2}
+    [eintrag] = angaben["lieferungen"]
+    assert eintrag["ohne"] == 6.5
+    assert eintrag["danach"] == []
+    # Ein späterer Rest hält den Vorrat fest: Ändern und Löschen wirken nicht mehr.
+    lager = bs.geliefert(lager, 1.0, 8.0, HEUTE, {}, 8.5)
+    eintraege = {e["id"]: e for e in bs.befund(lager, verbrauch, HEUTE).angaben["lieferungen"]}
+    assert eintraege[2]["danach"] is None
+    assert "ohne" not in eintraege[2]
+    assert eintraege[3]["danach"] == []
+
+
+def test_lieferliste_reicht_die_aenderung_ueber_spaetere_lieferungen(bs):
+    """Spätere Lieferungen ohne Rest geben ihren Stand davor mit; der Dialog rechnet damit nach."""
+    lager = {"art": "pellets", "lagerraum": {"hoechst": 30.0}, "bestand": 1.0, "seit": "2026-11-01"}
+    lager = bs.geliefert(lager, 2.0, None, HEUTE, {}, 1.0)
+    lager = bs.geliefert(lager, 3.0, None, HEUTE, {}, -0.5)
+    eintraege = {e["id"]: e for e in bs.befund(lager, {}, HEUTE).angaben["lieferungen"]}
+    assert eintraege[1]["danach"] == [-0.5]
+    assert eintraege[2]["danach"] == []
+
+
+def test_ohne_lagerraum_bleibt_die_lieferliste_schlank(bs):
+    lager = bs.geliefert(
+        {"art": "pellets", "bestand": 1.0, "seit": "2026-11-01"}, 2.0, None, HEUTE, {}, 1.0
+    )
+    [eintrag] = bs.befund(lager, {}, HEUTE).angaben["lieferungen"]
+    assert "danach" not in eintrag and "ohne" not in eintrag

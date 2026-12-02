@@ -88,6 +88,15 @@ def kennungen(coordinator: Any) -> dict[str, str]:
     return gefunden
 
 
+def vorrat_jetzt(archiv: Any, prefix: str, vorgabe_: dict[str, Any]) -> float | None:
+    """Der Vorrat heute, gerechnet wie im Befund; ohne Eintragung `None`."""
+    lager = vorgabe_ | archiv.lager(prefix)
+    verbrauch = brennstoff.tagesverbrauch(
+        lager, archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
+    )
+    return brennstoff.bestand(lager, verbrauch)
+
+
 def liefern(
     archiv: Any,
     prefix: str,

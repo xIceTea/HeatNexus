@@ -22,7 +22,7 @@ from ..dienste import Anmelden
 from ..exceptions import mit_text
 from . import brennstoff, lagerraum
 from .abgasziele import AbgasZiel
-from .brennstofflauf import einstellung, liefern, vorgabe, ziele_von
+from .brennstofflauf import einstellung, liefern, vorgabe, vorrat_jetzt, ziele_von
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
 from .laufzeit import Sammler, unique_id
 
@@ -226,20 +226,38 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         )
         s.speichern()
         s.aktualisieren()
-        # Erst ist der Vorrat gespeichert; ein Fehler an der Steuerung nimmt ihn nicht zurück.
-        if menge > 0 and self._vorgabe().get("lagerraum"):
-            bestand = s.archiv.lager(self._ziel.prefix).get("bestand") or 0.0
-            await lagerraum.warnlevel_setzen(s.coordinator, self._ziel.prefix, bestand)
+        # Ein gezählter Stand ist keine Befüllung und setzt den Befüllgrad nicht zurück.
+        if menge > 0:
+            await self._warnlevel_abgleichen()
 
     async def async_lieferung_aendern(self, lieferung: int, **felder: Any) -> None:
         # Nur genannte Felder ändern sich; ein genannter leerer Preis entfernt ihn.
         if (tag := felder.get("tag")) is not None:
             _nicht_in_der_zukunft(tag, dt_util.now().date())
             felder["tag"] = tag.isoformat()
+        vorher = self._vorrat_jetzt()
         self._lieferung_setzen(lieferung, felder)
+        await self._warnlevel_abgleichen(vorher)
 
     async def async_lieferung_loeschen(self, lieferung: int) -> None:
+        vorher = self._vorrat_jetzt()
         self._lieferung_setzen(lieferung, None)
+        await self._warnlevel_abgleichen(vorher)
+
+    def _vorrat_jetzt(self) -> float | None:
+        s = self._sammler
+        return vorrat_jetzt(s.archiv, self._ziel.prefix, self._vorgabe()) if s else None
+
+    async def _warnlevel_abgleichen(self, vorher: float | None = None) -> None:
+        """Nach einer Lageränderung das Warnlevel Lagerraum auf den Vorrat; nur wenn er sich ändert.
+
+        Erst ist der Vorrat gespeichert; ein Fehler an der Steuerung nimmt ihn nicht zurück.
+        """
+        if (s := self._sammler) is None or not self._vorgabe().get("lagerraum"):
+            return
+        if (jetzt := self._vorrat_jetzt()) is None or jetzt == vorher:
+            return
+        await lagerraum.warnlevel_setzen(s.coordinator, self._ziel.prefix, jetzt)
 
     def _lieferung_setzen(self, lieferung: int, neu: dict[str, Any] | None) -> None:
         if (s := self._sammler) is None:
