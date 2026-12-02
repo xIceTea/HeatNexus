@@ -36,6 +36,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Im Reiter Zeitprogramme steht jede Karte eine Spalte breit; am Desktop stehen drei nebeneinander.
 - Karten heben sich in den dunklen Farbsätzen deutlicher vom Hintergrund ab.
 - Raum und Wasser haben in den Zeitprogrammen je eine eigene Farbspanne.
 - Der Abschnitt Regelung im Systemstatus erscheint auch mit einem oder ohne eigenen Erzeuger.
