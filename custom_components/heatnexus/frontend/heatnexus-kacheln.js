@@ -4,10 +4,11 @@
  * und Puffer (Säule mit Farbverlauf). Farben und Formen kommen aus dem Theme.
  *
  * Beschriftungen stehen in der Konfiguration; der Server setzt sie in der
- * Sprache der Anlage. Die Karten zeigen Zahlen selbst formatiert.
+ * Sprache der Anlage und nennt sie unter `sprache`. Zahlen folgen ihr.
  */
 
 import { anmelden } from "./kartenhuelle.js";
+import { ZAHLENFORMAT } from "./teile/werte.js";
 
 const LEER = "–";
 const AN = "on";
@@ -64,8 +65,15 @@ function zustand(hass, entity) {
   return s && !UNGUELTIG.has(String(s.state).toLowerCase()) ? s : null;
 }
 
-/** Zahl mit Einheit im Format der HA-Sprache, Text unverändert. */
-export function anzeige(hass, entity, stellen) {
+/** Die Sprache für Zahlen: ein im HA-Profil gewähltes Zahlenformat, bei „Sprache“ die der Beschriftung. */
+export function zahlenSprache(hass, sprache) {
+  const format = hass.locale && hass.locale.number_format;
+  if (format && format !== "language" && format in ZAHLENFORMAT) return ZAHLENFORMAT[format];
+  return sprache || (hass.locale && hass.locale.language) || hass.language || "de";
+}
+
+/** Zahl mit Einheit im Format der Kartensprache, Text unverändert. */
+export function anzeige(hass, entity, stellen, sprache) {
   const s = zustand(hass, entity);
   if (!s) return LEER;
   const zahl = Number(s.state);
@@ -76,8 +84,7 @@ export function anzeige(hass, entity, stellen) {
   if (Number.isNaN(zahl)) return s.state;
   const einheit = s.attributes && s.attributes.unit_of_measurement;
   const d = stellen ?? (Math.abs(zahl) >= 100 ? 0 : 1);
-  const sprache = (hass.locale && hass.locale.language) || hass.language || "de";
-  const text = zahl.toLocaleString(sprache, { minimumFractionDigits: d, maximumFractionDigits: d });
+  const text = zahl.toLocaleString(zahlenSprache(hass, sprache), { minimumFractionDigits: d, maximumFractionDigits: d });
   return einheit ? `${text} ${einheit}` : text;
 }
 
@@ -87,12 +94,12 @@ export function istAn(hass, entity) {
 }
 
 /** Ein Schaltzustand als Wort, eine Drehzahl als Zahl. */
-function schaltwert(hass, w) {
+function schaltwert(hass, w, sprache) {
   const s = zustand(hass, w.entity);
   const roh = s ? String(s.state).toLowerCase() : "";
   if (roh === AN) return w.an || s.state;
   if (roh === AUS) return w.aus || s.state;
-  return anzeige(hass, w.entity, w.stellen);
+  return anzeige(hass, w.entity, w.stellen, sprache);
 }
 
 /** Farbe einer Wassertemperatur, kalt nach heiß. */
@@ -228,13 +235,13 @@ class HeatNexusLeitwert extends Grundkarte {
     const raster = this._el("div", "raster");
     const links = this._el("div");
     links.append(this._el("div", "ueber", c.ueberschrift || ""));
-    const z = this._klickbar(this._el("div", "zustand", anzeige(this._hass, c.zustand)), c.zustand);
+    const z = this._klickbar(this._el("div", "zustand", anzeige(this._hass, c.zustand, undefined, c.sprache)), c.zustand);
     const aktuell = zustand(this._hass, c.zustand);
     if (aktuell && (c.aktiv || []).includes(aktuell.state)) z.style.color = "var(--hn-akzent)";
     links.append(z);
-    const neben = (c.neben || []).map((n) => `${n.name || ""} ${anzeige(this._hass, n.entity, n.stellen)}`);
+    const neben = (c.neben || []).map((n) => `${n.name || ""} ${anzeige(this._hass, n.entity, n.stellen, c.sprache)}`);
     links.append(this._el("div", "klein", neben.join(" · ")));
-    const rechts = this._klickbar(this._el("div", "gross", anzeige(this._hass, c.gross, 0)), c.gross);
+    const rechts = this._klickbar(this._el("div", "gross", anzeige(this._hass, c.gross, 0, c.sprache)), c.gross);
     rechts.append(this._el("div", "klein", c.gross_name || ""));
     raster.append(links, rechts);
     card.append(raster);
@@ -272,8 +279,8 @@ class HeatNexusKennwerte extends Grundkarte {
   }
 
   _text(w) {
-    if (w.art === "schalter") return schaltwert(this._hass, w);
-    return anzeige(this._hass, w.entity, w.stellen);
+    if (w.art === "schalter") return schaltwert(this._hass, w, this._config.sprache);
+    return anzeige(this._hass, w.entity, w.stellen, this._config.sprache);
   }
 
   _farbe(w) {
@@ -354,10 +361,10 @@ class HeatNexusPuffer extends Grundkarte {
       const zelle = this._klickbar(this._el("div"), entity);
       const wert = this._el("div", "wert");
       if (eintrag && eintrag.art === "schalter") {
-        wert.textContent = schaltwert(this._hass, eintrag);
+        wert.textContent = schaltwert(this._hass, eintrag, this._config.sprache);
         if (istAn(this._hass, entity)) wert.style.color = "var(--success-color, #3ecf8e)";
       } else {
-        wert.textContent = anzeige(this._hass, entity, stellen);
+        wert.textContent = anzeige(this._hass, entity, stellen, this._config.sprache);
       }
       zelle.append(this._el("div", "klein", name || ""), wert);
       werte.append(zelle);

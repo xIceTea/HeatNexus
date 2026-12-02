@@ -8,7 +8,7 @@
 import { OHNE_WERT } from "../ordnung.js";
 
 // Zahlenformate aus dem HA-Profil, wie Home Assistant sie auf eine Sprache abbildet; `system` nimmt den Browser.
-const ZAHLENFORMAT = { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", none: "en-US", system: undefined };
+export const ZAHLENFORMAT = { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", none: "en-US", system: undefined };
 const ZAHLEN_DOMAENEN = ["sensor", "number", "input_number", "counter"];
 const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "millisecond" };
 // Sprachen mit Leerzeichen vor „%“, wie `blankBeforePercent` in Home Assistant.

@@ -72,3 +72,9 @@ def test_ein_klick_oeffnet_den_verlauf(bilanz):
     assert bilanz["klickOeffnet"] == "sensor.vorlauf"
     assert bilanz["anzeige"] == "45,2 °C"
     assert bilanz["anzeigeFehlt"] == "–"
+
+
+def test_zahlen_folgen_der_sprache_der_beschriftung(bilanz):
+    assert bilanz["anzeigeEnglisch"] == "45.2 °C"
+    assert bilanz["anzeigeGewaehlt"] == "45,2 °C"
+    assert bilanz["kennwerteEnglisch"][0] == "45.2 °C"

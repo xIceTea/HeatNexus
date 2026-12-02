@@ -9,7 +9,7 @@ from typing import Any
 
 from ..texte import LOVELACE_FELDER, Woerterbuch, uebersetze_baum
 from .anlage import meldungsabschnitt, schaubild
-from .kacheln import VOLLE_BREITE, anlagenkarten
+from .kacheln import KENNWERTE, LEITWERT, PUFFER, VOLLE_BREITE, anlagenkarten
 from .karten import ansicht, pfad_anlage, ueberschrift
 
 # Beschriftungen der eigenen Karten; sie gehen wie die Lovelace-Felder durch das Wörterbuch.
@@ -27,6 +27,13 @@ KARTENFELDER = LOVELACE_FELDER | {
 
 def _in_sprache(daten: Any, buch: Woerterbuch | None) -> Any:
     return daten if buch is None else uebersetze_baum(daten, buch, KARTENFELDER)
+
+
+def _mit_sprache(karte: dict[str, Any], buch: Woerterbuch | None) -> dict[str, Any]:
+    """Eigene Kacheln erfahren die Sprache ihrer Beschriftung; ihre Zahlen folgen ihr."""
+    if buch is None or karte.get("type") not in (LEITWERT, KENNWERTE, PUFFER):
+        return karte
+    return {**karte, "sprache": buch.sprache}
 
 
 def _bild(
@@ -48,7 +55,7 @@ def anlagenabschnitt(
         "icon": "mdi:fire",
     }
     bild = _bild(anlage, als_karte, buch)
-    karten = [*([bild] if bild else []), *anlagenkarten(anlage)]
+    karten = [*([bild] if bild else []), *(_mit_sprache(k, buch) for k in anlagenkarten(anlage))]
     return [{"type": "grid", "cards": [kopf, *karten]}] if karten else []
 
 

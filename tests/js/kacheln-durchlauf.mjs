@@ -146,5 +146,12 @@ bilanz.klickOeffnet = geoeffnet;
 // Hilfen: Zahl im Format der Sprache, Wärmefarbe.
 bilanz.anzeige = modul.anzeige(hass, "sensor.vorlauf");
 bilanz.anzeigeFehlt = modul.anzeige(hass, "sensor.gibt_es_nicht");
+// Englisch beschriftete Karte auf deutschem Home Assistant; ein gewähltes Zahlenformat geht vor.
+bilanz.anzeigeEnglisch = modul.anzeige(hass, "sensor.vorlauf", undefined, "en");
+bilanz.anzeigeGewaehlt = modul.anzeige(
+  { ...hass, locale: { language: "de", number_format: "decimal_comma" } }, "sensor.vorlauf", undefined, "en"
+);
+const englisch = karte("heatnexus-kennwerte", { ...KENNWERTE, sprache: "en" }, hass);
+bilanz.kennwerteEnglisch = englisch.shadowRoot.querySelectorAll(".wert").map((z) => z.textContent);
 
 process.stdout.write(JSON.stringify(bilanz));

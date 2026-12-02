@@ -470,3 +470,16 @@ async def test_das_dashboard_baut_die_uebersicht_je_anlage_in_ihrer_sprache(hass
         "Kesselhaus",
         "Werkstatt",
     ]
+
+
+def test_eigene_kacheln_nennen_die_sprache_ihrer_beschriftung(uebersicht):
+    from custom_components.heatnexus.texte import Woerterbuch
+
+    abschnitt = uebersicht.anlagenabschnitt(_anlage(_kessel(), _puffer()), True, Woerterbuch("en"))
+    eigene = [
+        k for k in abschnitt[0]["cards"] if str(k.get("type", "")).startswith("custom:heatnexus-")
+    ]
+    kacheln = [k for k in eigene if k["type"] != "custom:heatnexus-schaubild"]
+    assert kacheln and all(k["sprache"] == "en" for k in kacheln)
+    ohne = uebersicht.anlagenabschnitt(_anlage(_kessel()), True)
+    assert all("sprache" not in k for k in ohne[0]["cards"])
