@@ -182,9 +182,6 @@ def test_windhager_dunkel_ist_anthrazit_ohne_blaustich(paletten):
     for name in ("--hn-grund", "--hn-karte", "--hn-linie", "--hn-flaeche", "--hn-gedaempft"):
         r, g, b = (int(satz[name][stelle : stelle + 2], 16) for stelle in (1, 3, 5))
         assert max(r, g, b) - min(r, g, b) <= 4, name
-    assert _leuchtdichte(satz["--hn-grund"]) <= _leuchtdichte(
-        paletten["heatnexus_dunkel"]["--hn-grund"]
-    )
     assert _kontrast(satz["--hn-karte"], satz["--hn-grund"]) >= 1.15
 
 
@@ -252,3 +249,18 @@ def test_die_haupttaste_ist_in_jedem_satz_gefuellt_und_lesbar(paletten):
             _aufgeloest(satz, "--hn-haupttaste-text"), _aufgeloest(satz, "--hn-haupttaste")
         )
         assert wert >= 4.5, (name, round(wert, 2))
+
+
+@pytest.mark.parametrize("satz", ["heatnexus", "terrakotta", "petrol", "pflaume"])
+def test_dunkle_karten_heben_sich_vom_grund_ab(paletten, farben, satz):
+    """Karte und Grund liegen in dunklen Sätzen sichtbar auseinander; Schrift bleibt auf beiden lesbar."""
+    farbe = paletten[f"{satz}_dunkel"]
+    assert _kontrast(farbe["--hn-karte"], farbe["--hn-grund"]) >= 1.19
+    for flaeche in ("--hn-karte", "--hn-grund"):
+        for schrift in ("--hn-text", "--hn-gedaempft", "--hn-akzent"):
+            wert = _kontrast(_aufgeloest(farbe, schrift), _aufgeloest(farbe, flaeche))
+            assert wert >= 4.5, (schrift, flaeche, round(wert, 2))
+    if satz != "heatnexus":
+        schaubild = getattr(farben, f"FARBEN_{satz.upper()}")
+        assert schaubild["korpus"] == farbe["--hn-karte"]
+        assert schaubild["korpus_dunkel"] == farbe["--hn-grund"]

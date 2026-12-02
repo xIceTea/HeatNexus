@@ -35,6 +35,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Karten heben sich in den dunklen Farbsätzen deutlicher vom Hintergrund ab.
 - Der Abschnitt Regelung im Systemstatus erscheint auch mit einem oder ohne eigenen Erzeuger.
 - „Aktivieren“ und „Übernehmen“ stehen als gefüllte Taste im Akzent des Farbsatzes.
 - Der Windhager-Stil zeigt Werte und Hinweise neutral; Rot markiert Auswahl, Tasten und Laufendes.
