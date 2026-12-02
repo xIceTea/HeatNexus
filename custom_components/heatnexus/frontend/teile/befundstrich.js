@@ -31,11 +31,11 @@ function teilBei(ziele, x) {
 }
 
 /**
- * Den Strich an eine Fläche hängen. `ziele` sind Paare aus Element und Text. Mit `taste` nimmt
- * ein anderes Element die Pfeiltasten an (die Kachel); sonst ist die Fläche selbst fokussierbar
- * und trägt `beschriftung` als Namen. `bereich` begrenzt den Strich in Prozent der Fläche.
+ * Den Strich an eine Fläche hängen. `ziele` sind Paare aus Element und Text. Mit `taste` nimmt die Kachel
+ * die Pfeiltasten an, ohne `tasten` niemand; sonst ist die Fläche fokussierbar und heißt `beschriftung`.
+ * `bereich` begrenzt den Strich in Prozent der Fläche.
  */
-export function strichAnbringen(flaeche, ziele, { taste = null, beschriftung = "", bereich = {} } = {}) {
+export function strichAnbringen(flaeche, ziele, { taste = null, tasten = true, beschriftung = "", bereich = {} } = {}) {
   if (!ziele.length) return;
   const { links = 0, rechts = 0, oben = 0, unten = 0 } = bereich;
   const linie = knoten("i", "befund-strich");
@@ -119,6 +119,8 @@ export function strichAnbringen(flaeche, ziele, { taste = null, beschriftung = "
   });
 
   const fokus = taste || flaeche;
+  fokus.addEventListener("blur", verbergen);
+  if (!tasten) return;
   fokus.addEventListener("keydown", (ereignis) => {
     if (ereignis.key === "Escape" && stelle >= 0) {
       verbergen();
@@ -137,5 +139,4 @@ export function strichAnbringen(flaeche, ziele, { taste = null, beschriftung = "
     const r = ziele[i][0].getBoundingClientRect();
     zeigen(r.left + r.width / 2, i);
   });
-  fokus.addEventListener("blur", verbergen);
 }

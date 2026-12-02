@@ -137,4 +137,23 @@ element._anordnen = true;
   pruefen(gemeldet[0] === "„Im Blick“ zeigt höchstens 24 Kennwerte. Erst einen entfernen, dann anheften.", "Volle Liste: Meldung nennt die Grenze", gemeldet);
 }
 
+{
+  // Kachel mit Spur und ein gespeicherter Kennwert ohne Kachel: Pfeile schieben nur zwischen sichtbaren.
+  element._befund = {
+    [ANLAGE.id]: {
+      ...STAND,
+      abschnitte: [{ art: "kessel", kennung: "k", titel: "Kessel", befunde: [befund("heizgrenze", "unauffaellig", 14.5, "°C"), befund("laufzeit", "unauffaellig", 2.4, "h")] }],
+    },
+  };
+  element._anordnung = { einstellungen: { im_blick: { [ANLAGE.id]: ["k|heizgrenze", "weg|art", "k|laufzeit"] } } };
+  element._anordnen = false;
+  const ansicht = element._imBlick(ANLAGE).querySelector('[data-kennwert="k|heizgrenze"]');
+  pruefen(ansicht.querySelector(".zp-spur") && ansicht.hoererZahl("keydown") === 1, "Ohne Bearbeiten: die Pfeile laufen über die Spur", ansicht.hoererZahl("keydown"));
+  element._anordnen = true;
+  const kachel = element._imBlick(ANLAGE).querySelector('[data-kennwert="k|heizgrenze"]');
+  pruefen(kachel.hoererZahl("keydown") === 1, "Bearbeiten: die Spur nimmt keine Pfeile an", kachel.hoererZahl("keydown"));
+  kachel.ausloesen("keydown", { key: "ArrowRight" });
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["weg|art", "k|laufzeit", "k|heizgrenze"]), "Tastatur: ein Druck tauscht mit der nächsten sichtbaren Kachel", eigene());
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

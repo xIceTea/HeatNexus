@@ -168,7 +168,7 @@ export const BefundKachelMixin = (Basis) =>
      * Eine Kachel; ein Tipp öffnet das Fenster mit den Einzelheiten. `stelle` trägt Abschnitt,
      * Kennwert und, wenn mehrere Anlagen zusammenstehen, die Anlage.
      */
-    _befundKachel(stelle, name = null) {
+    _befundKachel(stelle, name = null, { spurTasten = true } = {}) {
       const b = stelle.b;
       const leer = this._befundLeer(b);
       const kachel = knoten("button", `befund-kachel${leer ? " leer" : ""}`);
@@ -188,7 +188,7 @@ export const BefundKachelMixin = (Basis) =>
         if (b.stufe === "vorlaeufig") zeile.appendChild(knoten("span", "befund-kachelstufe", this._befundStufe(b.stufe)));
         kachel.appendChild(zeile);
         const spur = this._befundSpur(b);
-        if (spur) kachel.appendChild(this._befundSpurKnoten(spur, { taste: kachel }));
+        if (spur) kachel.appendChild(this._befundSpurKnoten(spur, { taste: kachel, tasten: spurTasten }));
       }
       kachel.addEventListener("click", () => this._befundFensterOeffnen(stelle));
       return kachel;
@@ -207,7 +207,7 @@ export const BefundKachelMixin = (Basis) =>
      * Die Spur im Rahmen. Mit `taste` steht sie klein in der Kachel, ohne Schrift; die Kachel nimmt
      * die Pfeiltasten an. Groß im Fenster ist die Spur selbst fokussierbar und heißt `beschriftung`.
      */
-    _befundSpurKnoten(spur, { taste = null, beschriftung = "" } = {}) {
+    _befundSpurKnoten(spur, { taste = null, tasten = true, beschriftung = "" } = {}) {
       const klein = !!taste;
       const rahmen = knoten(klein ? "span" : "div", `zp-rahmen${klein ? " befund-klein" : ""}`);
       const bahn = knoten(klein ? "span" : "div", "zp-spur");
@@ -224,7 +224,7 @@ export const BefundKachelMixin = (Basis) =>
         linie.style.left = `${Math.max(0, Math.min(100, spur.marke))}%`;
         bahn.appendChild(linie);
       }
-      strichAnbringen(bahn, ziele, { taste, beschriftung });
+      strichAnbringen(bahn, ziele, { taste, tasten, beschriftung });
       rahmen.appendChild(bahn);
       if (klein) rahmen.setAttribute("aria-hidden", "true");
       return rahmen;

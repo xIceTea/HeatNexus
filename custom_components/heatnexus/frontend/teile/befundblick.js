@@ -7,7 +7,7 @@
  * den Pfeiltasten verschieben.
  */
 
-import { IM_BLICK_ANLAGEN, IM_BLICK_MAX, ablegen, schritt } from "../ordnung.js";
+import { IM_BLICK_ANLAGEN, IM_BLICK_MAX, ablegen } from "../ordnung.js";
 
 const ALLE_GRUPPEN = ["heizkreis", "kessel", "waermepumpe", "pflege", "brennstoff"];
 
@@ -135,10 +135,12 @@ export const BefundBlickMixin = (Basis) =>
       const kacheln = knoten("div", "befund-kacheln");
       // Derselbe Kennwert mehrerer Heizkreise oder Kessel trägt seinen Ort im Namen.
       const mehrfach = (stelle) => gewaehlt.filter((s) => s.b.art === stelle.b.art).length > 1;
+      const sichtbar = (stelle) => this._befundKennung(stelle);
       gewaehlt.forEach((stelle) => {
         const name = mehrfach(stelle) ? `${this._befundTitel(stelle.b)} · ${stelle.ort}` : null;
-        const kachel = this._befundKachel(stelle, name);
-        kacheln.appendChild(plus ? this._imBlickEintrag(anlage, stelle, kachel, kennungen) : kachel);
+        // Unter „Bearbeiten“ verschieben die Pfeile die Kachel; die Spur bleibt dann still.
+        const kachel = this._befundKachel(stelle, name, { spurTasten: !plus });
+        kacheln.appendChild(plus ? this._imBlickEintrag(anlage, stelle, kachel, kennungen, gewaehlt.map(sichtbar)) : kachel);
       });
       inhalt.appendChild(kacheln);
     }
@@ -155,7 +157,7 @@ export const BefundBlickMixin = (Basis) =>
     }
 
     /** Eine angeheftete Kachel unter „Ansicht bearbeiten“: mit Entfernen, zum Ziehen wie die Karten. */
-    _imBlickEintrag(anlage, stelle, kachel, kennungen) {
+    _imBlickEintrag(anlage, stelle, kachel, kennungen, sichtbar) {
       const kennung = this._befundKennung(stelle);
       const eintrag = knoten("div", "befund-imblick-eintrag");
       eintrag.draggable = true;
@@ -167,21 +169,24 @@ export const BefundBlickMixin = (Basis) =>
       weg.addEventListener("click", () => this._imBlickSetzen(anlage.id, kennungen.filter((k) => k !== kennung)));
       eintrag.append(kachel, weg);
       this._imBlickZiehen(eintrag, anlage, kennung, kennungen);
-      this._imBlickPfeile(kachel, anlage, kennung, kennungen);
+      this._imBlickPfeile(kachel, anlage, kennung, kennungen, sichtbar);
       return eintrag;
     }
 
-    /** Ohne Maus: Pfeil links und rechts schieben die Kachel einen Platz; der Fokus bleibt an ihr. */
-    _imBlickPfeile(kachel, anlage, kennung, kennungen) {
+    /**
+     * Ohne Maus: Pfeil links und rechts tauschen die Kachel mit ihrer sichtbaren Nachbarin; der Fokus
+     * bleibt an ihr. Gespeicherte Kennwerte ohne Kachel behalten ihren Platz in der Liste.
+     */
+    _imBlickPfeile(kachel, anlage, kennung, kennungen, sichtbar) {
       kachel.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
       kachel.addEventListener("keydown", (ereignis) => {
         const richtung = { ArrowLeft: -1, ArrowRight: 1 }[ereignis.key];
         if (!richtung) return;
         ereignis.preventDefault();
-        const neu = schritt(kennungen, kennung, richtung);
-        if (neu === kennungen) return;
+        const nachbarin = sichtbar[sichtbar.indexOf(kennung) + richtung];
+        if (!nachbarin) return;
         this._tastaturFokus = `.befund-imblick-eintrag [data-kennwert="${kennung}"]`;
-        this._imBlickSetzen(anlage.id, neu);
+        this._imBlickSetzen(anlage.id, ablegen(kennungen, kennung, nachbarin, richtung < 0));
       });
     }
 
