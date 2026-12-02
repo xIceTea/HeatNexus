@@ -799,7 +799,6 @@ async def test_ein_rest_gilt_nur_fuer_eine_lieferung_von_heute(hass, brennstoffz
         {"menge": 1.0, "rest": float("inf")},
         {"menge": 1.0, "preis": float("inf")},
         {"menge": 100000.5},
-        {"menge": 1.0, "saecke": 2.5},
     ],
 )
 async def test_dienst_lehnt_unsinnige_zahlen_ab(hass, brennstoffzahlen, daten):
@@ -810,6 +809,33 @@ async def test_dienst_lehnt_unsinnige_zahlen_ab(hass, brennstoffzahlen, daten):
     with pytest.raises(vol.Invalid):
         await _liefern(hass, vorrat.entity_id, **daten)
     assert sammler.archiv.lager(KESSEL) == {}
+
+
+@pytest.mark.parametrize(
+    ("dienst", "daten", "schluessel"),
+    [
+        ("brennstoff_geliefert", {"menge": 1.0, "saecke": 2.5}, "saecke_keine_ganze_zahl"),
+        ("brennstoff_geliefert", {"menge": 1.0, "saecke": float("inf")}, "saecke_keine_ganze_zahl"),
+        ("brennstoff_lieferung_aendern", {"lieferung": float("inf")}, "lieferung_unbekannt"),
+        ("brennstoff_lieferung_loeschen", {"lieferung": float("inf")}, "lieferung_unbekannt"),
+        ("brennstoff_lieferung_loeschen", {"lieferung": 1.5}, "lieferung_unbekannt"),
+    ],
+)
+async def test_gezaehlte_werte_ohne_ganze_zahl_als_uebersetzter_fehler(
+    hass, brennstoffzahlen, dienst, daten, schluessel
+):
+    """Ein halber Sack oder eine unendliche Kennung: Hinweis in der Sprache des Nutzers, nichts geändert."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, rest=0.0)
+    vorher = sammler.archiv.lager(KESSEL)
+    with pytest.raises(ServiceValidationError) as fehler:
+        await hass.services.async_call(
+            "heatnexus", dienst, daten, target={"entity_id": vorrat.entity_id}, blocking=True
+        )
+    assert fehler.value.translation_key == schluessel
+    assert sammler.archiv.lager(KESSEL) == vorher
 
 
 @pytest.mark.parametrize("daten", [{"menge": float("inf")}, {"preis": float("inf")}])

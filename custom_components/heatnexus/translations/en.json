@@ -1009,6 +1009,9 @@
     "lieferung_unbekannt": {
       "message": "There is no delivery with identifier {lieferung}."
     },
+    "saecke_keine_ganze_zahl": {
+      "message": "The number of bags is not a whole number: {wert}."
+    },
     "lieferdatum_zukunft": {
       "message": "The delivery date {tag} is in the future."
     },

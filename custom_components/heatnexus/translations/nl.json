@@ -1009,6 +1009,9 @@
     "lieferung_unbekannt": {
       "message": "Er is geen levering met kenmerk {lieferung}."
     },
+    "saecke_keine_ganze_zahl": {
+      "message": "Het aantal zakken is geen geheel getal: {wert}."
+    },
     "lieferdatum_zukunft": {
       "message": "De leverdatum {tag} ligt in de toekomst."
     },

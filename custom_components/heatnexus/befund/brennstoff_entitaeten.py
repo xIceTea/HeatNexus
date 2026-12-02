@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from enum import IntFlag
 from typing import Any
@@ -41,12 +42,22 @@ def _zahl(*, null_erlaubt: bool = True) -> vol.All:
     return vol.All(vol.Coerce(float), vol.Range(min=0, max=HOECHST_ZAHL, min_included=null_erlaubt))
 
 
-def _ganze_saecke(wert: Any) -> int:
-    """Säcke werden gezählt; 2,5 ist ein Tippfehler und wird nicht still zu 2."""
-    zahl = vol.Coerce(float)(wert)
-    if not zahl.is_integer():
-        raise vol.Invalid("Anzahl der Säcke ist keine ganze Zahl")
-    return int(zahl)
+def _ganze_zahl(schluessel: str, platzhalter: str) -> Callable[[Any], int]:
+    """Anzahl und Kennung sind ganz; 2,5 wird nicht still zu 2, unendlich nicht zum Überlauf.
+
+    Der Fehler kommt übersetzt; eine Meldung von `vol.Invalid` bliebe in jeder Sprache deutsch.
+    """
+
+    def pruefen(wert: Any) -> int:
+        zahl = vol.Coerce(float)(wert)
+        if not zahl.is_integer():
+            raise mit_text(ServiceValidationError, schluessel, **{platzhalter: wert})
+        return int(zahl)
+
+    return pruefen
+
+
+_LIEFERUNG = vol.All(_ganze_zahl("lieferung_unbekannt", "lieferung"), vol.Range(min=1))
 
 
 @callback
@@ -60,7 +71,9 @@ def dienst_anmelden(anmelden: Anmelden) -> None:
             vol.Optional("preis"): _zahl(),
             vol.Optional("notiz"): vol.All(str, vol.Length(max=80)),
             vol.Optional("tag"): cv.date,
-            vol.Optional("saecke"): vol.All(_ganze_saecke, vol.Range(min=1, max=HOECHST_SAECKE)),
+            vol.Optional("saecke"): vol.All(
+                _ganze_zahl("saecke_keine_ganze_zahl", "wert"), vol.Range(min=1, max=HOECHST_SAECKE)
+            ),
         },
         "async_geliefert",
         required_features=[VorratMerkmal.LIEFERUNG],
@@ -68,7 +81,7 @@ def dienst_anmelden(anmelden: Anmelden) -> None:
     anmelden(
         "brennstoff_lieferung_aendern",
         {
-            vol.Required("lieferung"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+            vol.Required("lieferung"): _LIEFERUNG,
             # Eine Menge von null wäre ein eingetragener Bestand, keine Lieferung mehr.
             vol.Optional("menge"): _zahl(null_erlaubt=False),
             vol.Optional("preis"): vol.Any(None, _zahl()),
@@ -80,7 +93,7 @@ def dienst_anmelden(anmelden: Anmelden) -> None:
     )
     anmelden(
         "brennstoff_lieferung_loeschen",
-        {vol.Required("lieferung"): vol.All(vol.Coerce(int), vol.Range(min=1))},
+        {vol.Required("lieferung"): _LIEFERUNG},
         "async_lieferung_loeschen",
         required_features=[VorratMerkmal.LIEFERUNG],
     )

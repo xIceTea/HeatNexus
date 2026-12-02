@@ -1009,6 +1009,9 @@
     "lieferung_unbekannt": {
       "message": "Eine Lieferung mit der Kennung {lieferung} gibt es nicht."
     },
+    "saecke_keine_ganze_zahl": {
+      "message": "Die Anzahl der Säcke ist keine ganze Zahl: {wert}."
+    },
     "lieferdatum_zukunft": {
       "message": "Der Liefertag {tag} liegt in der Zukunft."
     },
