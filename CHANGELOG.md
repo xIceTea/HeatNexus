@@ -12,7 +12,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Heizen, Warmwasser und Zirkulation lassen sich im Fenster „Darstellung“ auf eigene Karten trennen.
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
-- Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy nur die erste ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy die erste mit Wert ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
 - Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl.
 - Kennwerte aus Auswertung und Wartung lassen sich in der Übersicht anzeigen.

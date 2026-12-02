@@ -71,7 +71,7 @@ export const SchaubildWerteMixin = (Basis) =>
       return [...gruppen.values()].filter((gruppe) => gruppe.length > 1);
     }
 
-    /** Der Tooltip der ersten Marke einer Quelle: jeder ihrer Werte mit Namen. */
+    /** Der Tooltip der Hauptmarke einer Quelle: jeder ihrer Werte mit Namen. */
     _quellentitel(gruppe) {
       return gruppe
         .filter((eintrag) => this._wertDa(eintrag))
@@ -79,20 +79,25 @@ export const SchaubildWerteMixin = (Basis) =>
         .join(", ");
     }
 
-    /** Die Zahlen als Marken auf der Fläche `huelle`. Am Handy zeigt eine Quelle nur ihre erste Marke. */
+    /** Die Zahlen als Marken auf der Fläche `huelle`. Am Handy zeigt eine Quelle nur ihre erste Marke mit Wert. */
     _wertmarken(huelle, anlage, werte = this._zahlwerte(anlage)) {
       const quellen = this._quellengruppen(werte);
       werte.forEach((eintrag) => {
         const marke = document.createElement("div");
         marke.className = eintrag.fuellgrad ? "marke-wert fuellgrad" : "marke-wert";
         const gruppe = quellen.find((werteDerQuelle) => werteDerQuelle.includes(eintrag));
-        if (gruppe) marke.classList.add(gruppe[0] === eintrag ? "quelle-haupt" : "quelle-neben");
         marke.style.left = eintrag.left;
         marke.style.top = eintrag.top;
         // Im Bild steht beim Behälter nur die Zahl; der Name erscheint beim Überfahren.
         if (eintrag.fuellgrad) marke.title = eintrag.name;
         huelle.appendChild(this._klickbar(marke, eintrag.entity));
         this._bindungen.push(() => {
+          const haupt = gruppe && gruppe.find((werteDerQuelle) => this._wertDa(werteDerQuelle)) === eintrag;
+          if (gruppe) {
+            marke.classList.toggle("quelle-haupt", haupt);
+            marke.classList.toggle("quelle-neben", !haupt);
+            marke.title = "";
+          }
           // Ohne Wert keine Marke: Ein „–" mitten im Heizkörper sah aus wie ein
           // Symbol und nicht wie ein fehlender Messwert.
           const da = this._wertDa(eintrag);
@@ -108,7 +113,7 @@ export const SchaubildWerteMixin = (Basis) =>
             marke.append(name, " ");
           }
           marke.append(this._text(eintrag.entity));
-          if (gruppe && gruppe[0] === eintrag) marke.title = this._quellentitel(gruppe);
+          if (haupt) marke.title = this._quellentitel(gruppe);
         });
       });
     }

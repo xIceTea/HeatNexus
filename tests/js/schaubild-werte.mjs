@@ -207,10 +207,10 @@ ergebnis.puffer_drei = puffer({ werte_lage: "bild", puffer_werte: "drei" });
 ergebnis.puffer_ohne_beladegrad = puffer({ werte_lage: "bild" }, "unavailable");
 
 // Eine Wärmequelle mit Temperatur, Vorlauf und Rücklauf an derselben Stelle.
-const quelle = () => {
+const quelle = (kollektor = "6.0") => {
   const element = panel({ werte_lage: "bild" });
   Object.assign(element._hass.states, {
-    "sensor.kollektor": zustand("6.0", "°C"),
+    "sensor.kollektor": zustand(kollektor, "°C"),
     "sensor.solar_vl": zustand("35.7", "°C"),
     "sensor.solar_rl": zustand("30.5", "°C"),
   });
@@ -232,5 +232,6 @@ const quelle = () => {
   }));
 };
 ergebnis.quelle = quelle();
+ergebnis.quelle_ohne_temperatur = quelle("unavailable");
 
 console.log(JSON.stringify(ergebnis));

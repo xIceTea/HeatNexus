@@ -135,6 +135,15 @@ def test_an_einer_quelle_traegt_die_temperatur_vorlauf_und_ruecklauf_im_tooltip(
     assert [vorlauf["titel"], ruecklauf["titel"]] == ["", ""]
 
 
+def test_fehlt_der_ersten_marke_der_wert_zeigt_die_quelle_die_naechste(werte):
+    """Am Handy steht sonst an der Quelle gar keine Zahl."""
+    temperatur, vorlauf, ruecklauf = werte["quelle_ohne_temperatur"]
+    assert temperatur["klassen"] == ["quelle-neben"]
+    assert vorlauf["klassen"] == ["quelle-haupt"]
+    assert vorlauf["titel"] == "Vorlauf 35.7 °C, Rücklauf 30.5 °C"
+    assert [ruecklauf["klassen"], ruecklauf["titel"]] == [["quelle-neben"], ""]
+
+
 def test_marken_ohne_quelle_bleiben_ohne_tooltip(werte):
     assert werte["puffer_zwei"]["marken"] == ["60.5 °C", "46.6 °C"]
     assert "quelle" not in json.dumps(werte["bild_marken"])
