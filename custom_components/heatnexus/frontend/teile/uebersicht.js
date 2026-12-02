@@ -381,14 +381,14 @@ export const UebersichtMixin = (Basis) =>
       const inhalt = text();
       wert.textContent = inhalt;
       wert.title = inhalt;
-      // Farbe nach Art des Wertes: kurze Zustandstexte grün, Leistungen orange, Zahlen in der
-      // Rolle `--hn-wert`, auch ohne Einheit wie Brennerstarts. Ein langer Text bleibt neutral.
+      // Farbe nach Art des Wertes: kurze Zustände grün, Leistungen orange,
+      // Zahlen blau – so wie im Muster. Ein langer Text bleibt neutral, sonst
+      // leuchtet die halbe Karte.
       const zustand = entity && this._zustand(entity);
       const einheit = zustand && zustand.attributes.unit_of_measurement;
-      const zahl = zustand && /^-?\d+(\.\d+)?$/.test(String(zustand.state));
       wert.className = "wert";
       if (einheit === "%" || einheit === "kW") wert.classList.add("warm");
-      else if (!einheit && !zahl && zustand && this._hatWert(entity) && inhalt.length <= 20) {
+      else if (!einheit && zustand && this._hatWert(entity) && inhalt.length <= 20) {
         wert.classList.add("zustand");
       }
     });
