@@ -26,7 +26,7 @@ export const AUTOMATIK = `
   .automatik-marke.z-nur_ww { background: color-mix(in srgb, var(--hn-ww) 16%, transparent); color: var(--hn-ww); }
   .automatik-marke.z-programm { background: color-mix(in srgb, var(--hn-gut) 16%, transparent); color: var(--hn-gut); }
   .automatik-marke.z-pausiert, .automatik-marke.z-fenster, .automatik-marke.z-abwesend {
-    background: color-mix(in srgb, var(--hn-akzent) 14%, transparent); color: var(--hn-akzent);
+    background: color-mix(in srgb, var(--hn-marke) 14%, transparent); color: var(--hn-marke);
   }
   .automatik-marke.z-sicherheit, .automatik-marke.z-keine_daten {
     background: rgba(255, 171, 111, 0.15); color: var(--hn-warm);
@@ -39,7 +39,7 @@ export const AUTOMATIK = `
   .automatik-marke.im-bild span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .bild-automatik-kreis { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
   .automatik-marke.im-bild::before { display: none; }
-  .automatik-marke.z-empfehlung { background: color-mix(in srgb, var(--hn-akzent) 15%, transparent); color: var(--hn-akzent); }
+  .automatik-marke.z-empfehlung { background: color-mix(in srgb, var(--hn-marke) 15%, transparent); color: var(--hn-marke); }
   .bild-automatik { display: flex; flex-direction: column; gap: 6px; margin: -4px 0 10px; }
   .bild-automatik-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--hn-gedaempft); }
   .bild-automatik-zeile .automatik-knopf { padding: 4px 12px; border-radius: 999px; font-size: 12px; }
@@ -48,7 +48,7 @@ export const AUTOMATIK = `
   .schaubild .automatik-bildmarke {
     position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
     left: var(--bild-links); top: var(--bild-oben); width: var(--bild-groesse);
-    cursor: pointer; color: var(--hn-akzent);
+    cursor: pointer; color: var(--hn-marke);
     background: color-mix(in srgb, currentColor 22%, var(--hn-karte));
     box-shadow: 0 0 0 2px var(--hn-karte);
   }
@@ -131,13 +131,13 @@ export const AUTOMATIK = `
   }
   .automatik-hinweis .text { flex: 1; }
   .automatik-hinweis.empfehlung {
-    padding: 12px 16px; border: 1px solid var(--hn-akzent);
-    background: color-mix(in srgb, var(--hn-akzent) 16%, transparent);
-    box-shadow: inset 4px 0 0 var(--hn-akzent);
+    padding: 12px 16px; border: 1px solid var(--hn-marke);
+    background: color-mix(in srgb, var(--hn-marke) 16%, transparent);
+    box-shadow: inset 4px 0 0 var(--hn-marke);
   }
   .empfehlung-titel {
     display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
-    font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hn-akzent);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hn-marke);
   }
   .empfehlung-titel ha-icon { --mdc-icon-size: 16px; }
   .empfehlung-grund { font-size: 14px; line-height: 1.45; }
@@ -484,7 +484,7 @@ export const AUTOMATIK = `
   .automatik-protokoll .art.geprueft, .automatik-protokoll .art.einstellung { background: var(--hn-flaeche); color: var(--hn-gedaempft); }
   .automatik-protokoll .art.schreibt { background: color-mix(in srgb, var(--hn-gut) 16%, transparent); color: var(--hn-gut); }
   .automatik-protokoll .art.zaehlt, .automatik-protokoll .art.haelt { background: var(--hn-flaeche); color: var(--hn-gedaempft); }
-  .automatik-protokoll .art.wechselt { background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); color: var(--hn-akzent); }
+  .automatik-protokoll .art.wechselt { background: color-mix(in srgb, var(--hn-marke) 16%, transparent); color: var(--hn-marke); }
   .automatik-protokoll .lauf.schreibt, .automatik-protokoll .lauf.wechselt { font-weight: 600; }
   .automatik-kern { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; max-width: 100%; }
   .automatik-kern .anstehend { font-size: 12px; font-weight: 600; margin-right: 4px; }

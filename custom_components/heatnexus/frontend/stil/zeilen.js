@@ -21,13 +21,13 @@ export const ZEILEN = `
   .zeile .bezeichnung { font-size: 11px; color: var(--hn-gedaempft); margin-top: 2px; }
   .betriebsart-klein { font-size: 12px; font-weight: 600; margin-top: 2px; }
   .betriebsart-klein.heizt { color: var(--hn-warm); }
-  .betriebsart-klein.abgesenkt { color: var(--hn-akzent); }
+  .betriebsart-klein.abgesenkt { color: var(--hn-wert); }
   .kreis-symbole { display: flex; gap: 10px; margin-left: 12px; }
-  /* Abweichung der Automatik unter der Betriebsart; Sonne warm, alles andere im Akzent. */
+  /* Abweichung der Automatik unter der Betriebsart; Sonne warm, alles andere in der Farbe der Marken. */
   .automatik-abzeichen {
     display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px 2px 6px;
     border: none; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
-    color: var(--hn-akzent); background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
+    color: var(--hn-marke); background: color-mix(in srgb, var(--hn-marke) 15%, transparent);
     --mdc-icon-size: 15px;
   }
   .automatik-abzeichen[hidden] { display: none; }
@@ -36,7 +36,7 @@ export const ZEILEN = `
   }
   .kreis-symbole ha-icon { --mdc-icon-size: 20px; opacity: 0.7; }
   .kreis-symbole ha-icon.heizt { color: var(--hn-warm); opacity: 1; }
-  .kreis-symbole ha-icon.abgesenkt { color: var(--hn-akzent); opacity: 1; }
+  .kreis-symbole ha-icon.abgesenkt { color: var(--hn-wert); opacity: 1; }
   .status-zeile {
     display: flex; align-items: center; gap: 12px; padding: 8px 0;
     border-bottom: 1px solid var(--hn-flaeche);

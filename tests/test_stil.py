@@ -113,6 +113,51 @@ def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
     assert "grid-column: 1 / -1" in _regel(".befund-ganz")
 
 
+# Schrift im Akzent nur, wo der Nutzer wählt oder bedient oder wo gerade etwas läuft.
+# Werte und Marken tragen die Rollen `--hn-wert` und `--hn-marke`; im Windhager-Stil sind sie neutral.
+AKZENT_ERLAUBT = {
+    # Auswahl
+    '.spaltenwahl button[aria-pressed="true"]',
+    '.automatik-segment button[aria-pressed="true"]',
+    '.automatik-tagwahl button[aria-pressed="true"]',
+    '.zp-taste.befund-leisetaste[aria-pressed="true"]',
+    '.waehler button[aria-selected="true"]',
+    '.reiter button[aria-selected="true"]',
+    ".linie",
+    # Bedienbares
+    ".automatik-knopf.umriss",
+    ".automatik-verweis",
+    ".befund-quelle",
+    ".befund-feldkopf.klickbar",
+    ".befund-sprung",
+    ".befund-plus",
+    ".taste.an",
+    # Laufendes
+    ".anordnen-leiste .titel",
+    ".automatik-korrekturmarke.wirkt",
+    ".rueckmeldung.laeuft",
+    ".schaubild .pumpe.laeuft",
+    ".zp-aktiv",
+    ".zp-karte.aktiv .zp-kartensymbol",
+    ".zp-jetzt",
+}
+
+
+def _schrift_im_akzent() -> set[str]:
+    """Die Auswahlen aller Regeln, deren Schrift `--hn-akzent` trägt."""
+    funde: set[str] = set()
+    for treffer in re.finditer(r"([^{}]*)\{([^{}]*)\}", STIL):
+        if not re.search(r"(?<![-\w])color:\s*var\(--hn-akzent\)", treffer.group(2)):
+            continue
+        kopf = re.split(r"\*/|`", treffer.group(1))[-1]
+        funde.update(" ".join(teil.split()) for teil in kopf.split(","))
+    return funde
+
+
+def test_schrift_im_akzent_nur_fuer_auswahl_bedienung_und_laufendes():
+    assert _schrift_im_akzent() - AKZENT_ERLAUBT == set()
+
+
 def test_die_rolle_marke_ist_ueberall_eine_farbe():
     """`--hn-marke` färbt Marken; eine gleichnamige Größe nähme den Marken im Schaubild die Farbe."""
     werte = re.findall(r"--hn-marke:\s*([^;]+);", STIL)
