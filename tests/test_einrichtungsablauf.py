@@ -580,6 +580,17 @@ async def test_neu_anmelden_meldet_einen_unerwarteten_fehler(hass, eintrag):
     assert ergebnis["errors"] == {"base": "unknown"}
 
 
+async def test_neu_anmelden_ohne_verbindung_nennt_die_adresse(hass, eintrag_mit_port):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    ergebnis = await _neu_anmelden(
+        hass, eintrag_mit_port, verbindung=_verbindung(fehler=CannotConnect())
+    )
+
+    assert ergebnis["errors"] == {"base": "cannot_connect"}
+    assert ergebnis["description_placeholders"]["adresse"] == f"{ALT}:8080"
+
+
 # ---------------------------------------------------------------------------
 # Im Netz gefunden
 # ---------------------------------------------------------------------------
