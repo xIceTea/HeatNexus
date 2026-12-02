@@ -18,7 +18,7 @@ const STELLWERT_DOMAENEN = ["number", "input_number", "counter"];
 const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "millisecond" };
 // Sprachen mit Leerzeichen vor „%“, wie `blankBeforePercent` in Home Assistant.
 const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
-// Dauern formatiert `Intl` schmal ohne Abstand („18.127h“); vor einer Einheit steht wie sonst in HA ein Leerzeichen.
+// Dauern formatiert `Intl` schmal ohne Abstand („1.234h“); vor einer Einheit steht wie sonst in HA ein Leerzeichen.
 const mitAbstand = (text) => String(text).replace(/(\d)(\p{L})/gu, "$1 $2");
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
 const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === ".";
