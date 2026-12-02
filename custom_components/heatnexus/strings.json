@@ -13,11 +13,11 @@
       "default": "The system is set up. Reload the page once so that the cards appear in the dashboard."
     },
     "error": {
-      "cannot_connect": "Failed to connect",
+      "cannot_connect": "No response from {adresse}.",
       "invalid_auth": "Login rejected - check the password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "already_configured": "This address was already added",
-      "steuerung_bekannt": "This controller was already added",
+      "steuerung_bekannt": "This controller was already added as “{eintrag}”.",
       "andere_steuerung": "A different controller answers at this address",
       "ungueltige_adresse": "This address is invalid.",
       "ungueltiger_port": "The port must be between 1 and 65535."
@@ -250,8 +250,8 @@
     "error": {
       "bestaetigung_fehlt": "Please confirm that the controller should be removed with everything attached to it.",
       "already_configured": "This address is already part of this heating system.",
-      "steuerung_eingerichtet": "This controller is already set up.",
-      "cannot_connect": "Failed to connect",
+      "steuerung_eingerichtet": "This controller is already set up in “{eintrag}”.",
+      "cannot_connect": "No response from {adresse}.",
       "invalid_auth": "Login rejected - check the password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "ungueltige_adresse": "This address is invalid.",

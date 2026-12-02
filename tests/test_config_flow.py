@@ -719,7 +719,10 @@ async def test_eine_steuerung_eines_anderen_eintrags_kommt_nicht_dazu(flow, monk
     geschrieben = {}
     optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
     anderer = SimpleNamespace(
-        entry_id="e2", unique_id="kb", data={CONF_SYSTEMS: [{"host": B, "label": "Werkstatt"}]}
+        entry_id="e2",
+        unique_id="kb",
+        title="Werkstatt-Heizung",
+        data={CONF_SYSTEMS: [{"host": B, "label": "Werkstatt"}]},
     )
     optionen.hass.config_entries.async_entries = lambda _domain: [anderer]
 
@@ -732,6 +735,7 @@ async def test_eine_steuerung_eines_anderen_eintrags_kommt_nicht_dazu(flow, monk
     )
 
     assert ergebnis["errors"] == {"base": "steuerung_eingerichtet"}
+    assert ergebnis["description_placeholders"]["eintrag"] == "Werkstatt-Heizung"
     assert not geschrieben
 
 
@@ -750,6 +754,13 @@ async def test_ohne_verbindung_kommt_keine_steuerung_dazu(flow, monkeypatch):
     )
 
     assert ergebnis["errors"] == {"base": "cannot_connect"}
+    assert ergebnis["description_placeholders"]["adresse"] == C
+    vorbelegt = {
+        str(feld.schema): feld.description["suggested_value"]
+        for feld in ergebnis["data_schema"].schema
+        if (feld.description or {}).get("suggested_value") is not None
+    }
+    assert vorbelegt["host"] == C and "password" not in vorbelegt
     assert not geschrieben
 
 

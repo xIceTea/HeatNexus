@@ -13,11 +13,11 @@
       "default": "De installatie is ingericht. Laad de pagina één keer opnieuw, zodat de kaarten in het dashboard verschijnen."
     },
     "error": {
-      "cannot_connect": "Verbinding mislukt",
+      "cannot_connect": "Geen antwoord van {adresse}.",
       "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "already_configured": "Dit adres is al toegevoegd",
-      "steuerung_bekannt": "Deze regelaar is al toegevoegd",
+      "steuerung_bekannt": "Deze regelaar is al toegevoegd als “{eintrag}”.",
       "andere_steuerung": "Op dit adres antwoordt een andere regelaar",
       "ungueltige_adresse": "Dit adres is ongeldig.",
       "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."
@@ -250,8 +250,8 @@
     "error": {
       "bestaetigung_fehlt": "Bevestig dat de regelaar met alles wat eraan hangt moet worden verwijderd.",
       "already_configured": "Dit adres hoort al bij deze verwarmingsinstallatie.",
-      "steuerung_eingerichtet": "Deze regelaar is al ingesteld.",
-      "cannot_connect": "Verbinding mislukt",
+      "steuerung_eingerichtet": "Deze regelaar is al ingesteld in “{eintrag}”.",
+      "cannot_connect": "Geen antwoord van {adresse}.",
       "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "ungueltige_adresse": "Dit adres is ongeldig.",

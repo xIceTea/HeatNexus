@@ -198,6 +198,59 @@ async def test_dieselbe_steuerung_unter_zwei_adressen_kommt_nur_einmal_in_den_ab
     assert ablauf == {**ablauf, "type": "form", "step_id": "system"}
     assert ablauf["errors"] == {"base": "steuerung_bekannt"}
     assert ablauf["description_placeholders"]["nummer"] == "2"
+    assert ablauf["description_placeholders"]["eintrag"] == NEU
+
+
+def _vorbelegung(ablauf: dict) -> dict[str, Any]:
+    """Die Werte, mit denen das Formular nach einem Fehler wieder erscheint."""
+    return {
+        str(feld.schema): (feld.description or {}).get("suggested_value")
+        for feld in ablauf["data_schema"].schema
+        if (feld.description or {}).get("suggested_value") is not None
+    }
+
+
+async def _bis_zur_steuerung(hass) -> dict:
+    ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    return await hass.config_entries.flow.async_configure(
+        ablauf["flow_id"], {"name": "Zweite", "count": 1}
+    )
+
+
+async def test_ohne_verbindung_bleiben_die_eingaben_ausser_dem_passwort(hass):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    with patch(
+        "custom_components.heatnexus.config_flow.validate_connection",
+        _verbindung(fehler=CannotConnect()),
+    ):
+        ablauf = await _bis_zur_steuerung(hass)
+        ablauf = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"],
+            {"label": "Keller", "host": ALT, "port": 8080, "username": "Service", "password": "x"},
+        )
+
+    assert ablauf["errors"] == {"base": "cannot_connect"}
+    assert _vorbelegung(ablauf) == {
+        "label": "Keller",
+        "host": ALT,
+        "port": 8080,
+        "username": "Service",
+    }
+    assert ablauf["description_placeholders"]["adresse"] == f"{ALT}:8080"
+
+
+async def test_eine_eingetragene_steuerung_nennt_ihren_eintrag(hass, eintrag):
+    with patch("custom_components.heatnexus.config_flow.validate_connection", _verbindung()):
+        ablauf = await _bis_zur_steuerung(hass)
+        ablauf = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"],
+            {"label": "Keller", "host": NEU, "username": "USER", "password": "geheim"},
+        )
+
+    assert ablauf["errors"] == {"base": "steuerung_bekannt"}
+    assert ablauf["description_placeholders"]["eintrag"] == "Heizhaus"
+    assert _vorbelegung(ablauf)["host"] == NEU
 
 
 # ---------------------------------------------------------------------------
@@ -436,6 +489,19 @@ async def test_neu_konfigurieren_meldet_einen_unerwarteten_fehler(hass, eintrag)
 
     assert ergebnis["type"] == "form"
     assert ergebnis["errors"] == {"base": "unknown"}
+
+
+async def test_neu_konfigurieren_ohne_verbindung_nennt_die_adresse(hass, eintrag):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    ergebnis = await _neu_konfigurieren(
+        hass, eintrag, verbindung=_verbindung(fehler=CannotConnect()), port=8080
+    )
+
+    assert ergebnis["errors"] == {"base": "cannot_connect"}
+    assert ergebnis["description_placeholders"]["adresse"] == f"{NEU}:8080"
+    assert _vorbelegung(ergebnis)["host"] == NEU
+    assert _vorbelegung(ergebnis)["port"] == 8080
 
 
 async def test_neu_konfigurieren_raeumt_hinweise_und_erkennungsstand_der_alten_adresse_ab(
