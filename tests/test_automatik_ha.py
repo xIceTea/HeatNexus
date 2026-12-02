@@ -2666,6 +2666,15 @@ async def test_leere_vorhersage_beim_start_holt_der_zweite_versuch_nach(hass, sz
     assert laufzeit._prognose_versuch is None
 
 
+async def test_eine_leere_gesicherte_vorhersage_gilt_nicht_als_treffer(hass, szenario):
+    sz = await szenario(ws=False)
+    sz.verwaltung._prognosen[("weather.home", "daily")] = (_jetzt(), [])
+
+    daten = await sz.verwaltung.prognose("weather.home", "daily")
+
+    assert daten
+
+
 # --- Eigene Werte -------------------------------------------------------------
 async def test_alle_eigenen_werte_lassen_sich_zugleich_speichern(szenario):
     """Weicht jedes Feld unter „Erweitert“ vom Profil ab, nimmt das Speichern trotzdem alle an."""

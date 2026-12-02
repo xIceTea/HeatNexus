@@ -344,9 +344,9 @@ class Verwaltung:
         """Vorhersage einer Wetter-Entität, kurz zwischengespeichert; ein Fehler steht in `prognose_fehler`."""
         async with self._prognose_sperre:
             jetzt = dt_util.now()
-            if (treffer := self._prognosen.get((wetter, art))) and jetzt - treffer[
-                0
-            ] < PROGNOSE_GUELTIG:
+            treffer = self._prognosen.get((wetter, art))
+            # Eine leere gesicherte Vorhersage gilt nicht als Treffer.
+            if treffer and treffer[1] and jetzt - treffer[0] < PROGNOSE_GUELTIG:
                 return treffer[1]
             try:
                 antwort = await self.hass.services.async_call(
