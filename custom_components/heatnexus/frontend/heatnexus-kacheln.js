@@ -8,7 +8,7 @@
  */
 
 import { anmelden } from "./kartenhuelle.js";
-import { ZAHLENFORMAT, grundsprache, schaltwort } from "./teile/werte.js";
+import { ZAHLENFORMAT, grundsprache, ohneGruppen, schaltwort } from "./teile/werte.js";
 
 const LEER = "–";
 const AN = "on";
@@ -90,7 +90,11 @@ export function anzeige(hass, entity, stellen, sprache) {
   if (Number.isNaN(zahl)) return s.state;
   const einheit = s.attributes && s.attributes.unit_of_measurement;
   const d = stellen ?? (Math.abs(zahl) >= 100 ? 0 : 1);
-  const text = zahl.toLocaleString(zahlenSprache(hass, sprache), { minimumFractionDigits: d, maximumFractionDigits: d });
+  const text = zahl.toLocaleString(zahlenSprache(hass, sprache), {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+    ...ohneGruppen(hass),
+  });
   return einheit ? `${text} ${einheit}` : text;
 }
 

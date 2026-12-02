@@ -10,6 +10,8 @@ import { kalendertagText, tageszeitText } from "./zeit.js";
 
 // Zahlenformate aus dem HA-Profil, wie Home Assistant sie auf eine Sprache abbildet; `system` nimmt den Browser.
 export const ZAHLENFORMAT = { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", none: "en-US", system: undefined };
+// „Keine Formatierung“ schreibt Home Assistant wie en-US, aber ohne Tausendertrenner.
+export const ohneGruppen = (hass) => (hass && hass.locale && hass.locale.number_format === "none" ? { useGrouping: false } : {});
 const ZAHLEN_DOMAENEN = ["sensor", "number", "input_number", "counter"];
 // Domänen, deren Zustand Home Assistant auch ohne Einheit als Zahl schreibt.
 const STELLWERT_DOMAENEN = ["number", "input_number", "counter"];

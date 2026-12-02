@@ -9,6 +9,8 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
+import { ohneGruppen } from "./werte.js";
+
 export const HybridMixin = (Basis) =>
   class extends Basis {
   /** Die Karte „Hybridmanager“ für die Steuerung; ohne Hybridmanager `null`. */
@@ -86,6 +88,7 @@ export const HybridMixin = (Basis) =>
     return zahl.toLocaleString(this._zahlSprache(), {
       minimumFractionDigits: stellen,
       maximumFractionDigits: stellen,
+      ...ohneGruppen(this._hass),
     });
   }
 

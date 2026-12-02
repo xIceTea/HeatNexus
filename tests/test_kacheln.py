@@ -79,6 +79,7 @@ def test_ein_klick_oeffnet_den_verlauf(bilanz):
 def test_zahlen_folgen_der_sprache_der_beschriftung(bilanz):
     assert bilanz["anzeigeEnglisch"] == "45.2 °C"
     assert bilanz["anzeigeGewaehlt"] == "45,2 °C"
+    assert bilanz["anzeigeOhneGruppen"] == "12345.6 kWh"
     assert bilanz["kennwerteEnglisch"][0] == "45.2 °C"
 
 

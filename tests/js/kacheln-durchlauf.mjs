@@ -151,6 +151,9 @@ bilanz.anzeigeEnglisch = modul.anzeige(hass, "sensor.vorlauf", undefined, "en");
 bilanz.anzeigeGewaehlt = modul.anzeige(
   { ...hass, locale: { language: "de", number_format: "decimal_comma" } }, "sensor.vorlauf", undefined, "en"
 );
+// Profil „keine Formatierung“: wie Home Assistant ohne Tausendertrenner.
+const ohneFormat = { states: { "sensor.zaehler": zustand("12345.6", { unit_of_measurement: "kWh" }) }, locale: { language: "de", number_format: "none" } };
+bilanz.anzeigeOhneGruppen = modul.anzeige(ohneFormat, "sensor.zaehler", 1, "en");
 const englisch = karte("heatnexus-kennwerte", { ...KENNWERTE, sprache: "en" }, hass);
 bilanz.kennwerteEnglisch = englisch.shadowRoot.querySelectorAll(".wert").map((z) => z.textContent);
 
