@@ -14,21 +14,21 @@ wenn dort Vorabversionen zugelassen sind.
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy die erste vorhandene ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
-- Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl.
+- Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - Kennwerte aus Auswertung und Wartung lassen sich in der Übersicht anzeigen.
 - Unter „Ansicht bearbeiten“ lassen sich Kennwerte in „Im Blick“ mit „+ Kennwert“ anheften und entfernen.
 - Kacheln in „Im Blick“ lassen sich mit den Pfeiltasten verschieben.
 - Die Farbskala der Zeitprogramme lässt sich im Fenster „Darstellung“ wählen.
-- Die Einzelheiten einer Pflege listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen.
+- Die Einzelheiten einer Pflege listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
-- Die Einzelheiten zum Brennstoff listen Lieferungen mit Preis und die Kosten je Jahr.
-- Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen.
+- Die Einzelheiten zum Brennstoff listen Lieferungen mit Preis und die Kosten je Jahr ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - Eine Auswahl nennt einen nicht angebotenen Wert der Steuerung im Panel und als Attribut.
 - Die Sonde liest eine Anlage auch über Modbus TCP ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Alarmcode, COP aktuell und die Zustände von PV-Eingang und Silentmode erscheinen.
 - AeroWIN: Ein Sensor zeigt, ob die E-Heizung läuft.
 - AeroWIN: Die Anlagenkonfiguration nennt das Schema der Wärmepumpe als Text.
-- BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters, auch im Reiter Wartung.
+- BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters, auch im Reiter Wartung ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - BioWIN: Eintragen, Ändern und Löschen einer Lieferung stellen das Warnlevel Lagerraum ein.
 - BioWIN: Die Karte Brennstoff zeigt den Befüllgrad Lagerraum.
 - BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint im Reiter Wartung.
