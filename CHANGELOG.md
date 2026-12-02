@@ -71,6 +71,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Nach einem Neustart erscheint das Prognose-Tagesmittel der Automatik innerhalb weniger Minuten.
 - Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
 - Gleichnamige Werte weiterer Funktionen tragen den Menünamen statt der Adresse.
 - AeroWIN: Gleichnamige Werte wie Vorlauftemperatur und Wärmemenge tragen eigene Namen statt der Adresse.

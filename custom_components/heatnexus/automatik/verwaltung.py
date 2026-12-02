@@ -369,6 +369,9 @@ class Verwaltung:
                 return None
             self.prognose_fehler.pop((wetter, art), None)
             daten = list(((antwort or {}).get(wetter) or {}).get("forecast") or [])
+            if not daten:
+                # Template-Wetter rechnet erst nach dem Start; leer heißt: noch keine Vorhersage.
+                return None
             self._prognosen[(wetter, art)] = (jetzt, daten)
             self._prognose_store.async_delay_save(self._prognosen_abzug, SPEICHER_RUHIG_S)
             return daten

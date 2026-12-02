@@ -2487,7 +2487,7 @@ async def test_reparaturmeldung_verschwindet_wenn_die_vorhersage_wieder_kommt(
     assert _issue(hass, "automatik_prognose") is not None
 
     async def liefern(call):
-        return {"weather.home": {"forecast": []}}
+        return {"weather.home": {"forecast": [{"datetime": _jetzt().isoformat()}]}}
 
     _vorhersage_dienst(hass, liefern)
     await sz.laufzeit._prognose_holen()
@@ -2636,6 +2636,33 @@ async def test_ohne_vorhersage_fragt_die_automatik_bald_wieder(hass, szenario, f
     await weiter()
 
     assert laufzeit.prognose_frisch is True
+    assert laufzeit._prognose_versuch is None
+
+
+async def test_leere_vorhersage_beim_start_holt_der_zweite_versuch_nach(hass, szenario, freezer):
+    """Template-Wetter liefert vor dem Start von Home Assistant `[]`; das gilt nicht als Vorhersage."""
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    async def leer(call):
+        return {"weather.home": {"forecast": []}}
+
+    _vorhersage_dienst(hass, leer)
+    laufzeit = (await szenario(ws=False)).laufzeit
+    await hass.async_block_till_done()
+    heute = _jetzt().date()
+    assert laufzeit.tagesmittel(heute) is None
+    assert laufzeit._prognose_versuch is not None
+
+    async def liefern(call):
+        eintraege = [{"datetime": _jetzt().isoformat(), "temperature": 14, "templow": 6}]
+        return {"weather.home": {"forecast": eintraege}}
+
+    _vorhersage_dienst(hass, liefern)
+    freezer.tick(timedelta(seconds=121))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert laufzeit.tagesmittel(heute) is not None
     assert laufzeit._prognose_versuch is None
 
 
