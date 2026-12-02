@@ -903,6 +903,7 @@ def eingabe() -> dict:
         "Befüllung in Säcken zu 12,5 kg",
         "Befüllung in Säcken mit eigenem Gewicht",
         "Befüllung mit Preis und Notiz",
+        "Lieferliste: ein Sack in der Einzahl",
         "Lieferung bearbeiten: Kennung und neue Werte",
         "Lieferung bearbeiten: geleerter Preis entfernt ihn",
         "Lieferung bearbeiten: Liefertag änderbar",

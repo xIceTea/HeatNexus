@@ -517,4 +517,13 @@ const LIEFERUNGEN = {
   faelle.push("Lagerraum: Schreibfehler meldet die gespeicherte Lieferung");
 }
 
+{
+  const { element } = panelBauen();
+  const zeile = (saecke) =>
+    element._lieferzeile({ angaben: { einheit: "t" } }, { tag: "2026-11-01", saecke, menge: 0.5 }, {}).querySelector(".befund-lieferangabe").textContent;
+  if (!zeile(1).includes("1 Sack ·")) throw new Error(zeile(1));
+  if (!zeile(2).includes("2 Säcke ·")) throw new Error(zeile(2));
+  faelle.push("Lieferliste: ein Sack in der Einzahl");
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

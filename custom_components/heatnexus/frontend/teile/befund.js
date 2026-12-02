@@ -571,7 +571,7 @@ export const BefundMixin = (Basis) =>
       // Zwei Nachkommastellen genügen; drei sähen aus wie ein Messwert.
       const text = [
         kalenderdatumText(l.tag, this._hass, this._panelSprache()),
-        l.saecke ? this._tMit("{n} Säcke", { n: l.saecke }) : null,
+        l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
         `${this._befundZahl(l.menge, 2)} ${einheit}`.trim(),
         l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)} €` : null,
         l.notiz || null,
