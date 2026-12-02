@@ -2253,3 +2253,13 @@ def test_am_hybridmanager_stroemen_die_erzeuger_mit_ihrer_leistung(karte):
     assert pumpen["BioWIN"]["entity"] == "sensor.kl"
     assert pumpen["AeroWIN"]["entity"] == "sensor.wp_l"
     assert pumpen["Hybrid"]["erzeuger"] is True
+
+
+def test_kollektor_nimmt_nicht_den_maximalwert(werte):
+    """„Kollektortemperatur Maximalwert“ ist ein Einsteller; er steht nicht als Kollektor im Bild."""
+    entitaeten = [
+        {"entity_id": "number.max", "name": "Kollektortemperatur Maximalwert", "hat_wert": True},
+        {"entity_id": "sensor.kollektor", "name": "Kollektortemperatur", "hat_wert": False},
+    ]
+    kollektor = [w for w in werte._werte(entitaeten, "solar") if w["beschriftung"] == "Kollektor"]
+    assert [w["entity_id"] for w in kollektor] == ["sensor.kollektor"]

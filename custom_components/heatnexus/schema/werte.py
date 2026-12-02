@@ -126,7 +126,7 @@ WERTE_JE_ART: dict[str, tuple[Wert, ...]] = {
     # Die Warmwasser-Zirkulation.
     "zirkulation": ((ZIRKULATION_IST, "Zirkulation", ("dhw_circulation_temperature",)),),
     "solar": (
-        (r"kollektortemperatur", "Kollektor", ("collector_temperature",)),
+        (r"^kollektortemperatur$", "Kollektor", ("collector_temperature",)),
         (
             r"ww[- ]temperatur solar|puffertemperatur tps",
             "Speicher",
