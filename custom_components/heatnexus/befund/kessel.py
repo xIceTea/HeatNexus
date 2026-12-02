@@ -58,10 +58,17 @@ def belegte_waerme(tage: dict[str, dict[str, Any]], nenn: float | None) -> dict[
 
 
 def _getragen(kwh: float, lauf: float | None, nenn: float | None) -> bool:
-    """Mehr als Nennleistung über die gezählten Stunden samt Reserve liefert kein Kessel."""
+    """Mehr als Nennleistung über die gezählten Stunden samt Reserve liefert kein Kessel.
+
+    Ohne Nennleistung fehlt das Maß für die Reserve; dann braucht Wärme einen Stundenzuwachs.
+    """
     if lauf is None:
         return True
-    return lauf >= 0 and (not nenn or kwh <= (lauf + LAUF_RESERVE_H) * nenn)
+    if lauf < 0:
+        return False
+    if not nenn:
+        return lauf > 0 or kwh == 0
+    return kwh <= (lauf + LAUF_RESERVE_H) * nenn
 
 
 def laufzeit(tage: list[dict[str, Any]], zaehler: tuple[float, float] | None) -> form.Befund:

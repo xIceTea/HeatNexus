@@ -90,7 +90,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Hinweise und Beschriftungen im Panel erscheinen in der eingestellten Sprache.
 - Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
 - Die Karte Energie je Heizgradtag zeigt keinen negativen Wert mehr.
-- Tage mit Kesselleistung ohne Betriebsstunden fließen nicht in Energie je Heizgradtag und Brennstoffverbrauch ein.
+- In Energie je Heizgradtag und Brennstoffverbrauch zählen nur Tage, deren Wärme die Betriebsstunden belegen.
 - Das Datum unter einer Taste nennt immer das Jahr.
 - „Außentemperatur über Heizgrenze“ zeigt auch direkt nach einem Neustart einen Zustand.
 - Fehlt die Gerätemeldung, zeigen die Meldungssensoren den Stand des Störspeichers.

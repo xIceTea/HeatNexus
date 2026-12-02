@@ -97,6 +97,21 @@ def test_belegte_waerme_braucht_betriebsstunden(k):
     }
 
 
+def test_belegte_waerme_ohne_nennleistung_braucht_einen_brennerlauf(k):
+    """Ohne Nennleistung gibt es keine Reserve: Wärme ohne Stundenzuwachs zählt nicht."""
+    tage = {
+        "2026-11-01": {"bh": 100.0, "kwh": 50.0},
+        "2026-11-02": {"bh": 100.0, "kwh": 624.0},
+        "2026-11-03": {"bh": 100.0, "kwh": 0.0},
+        "2026-11-04": {"bh": 101.0, "kwh": 80.0},
+    }
+    assert k.belegte_waerme(tage, None) == {
+        "2026-11-01": 50.0,
+        "2026-11-03": 0.0,
+        "2026-11-04": 80.0,
+    }
+
+
 def test_energie_ohne_betriebsstunden_zaehlt_nicht_zum_sockel(k):
     sommer = reihe(20, monat=8, kwh=20.0, at=22.0, heiztag=False)
     stehend = [
