@@ -75,10 +75,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
 - Gleichnamige Werte weiterer Funktionen tragen den Menünamen statt der Adresse.
 - AeroWIN: Gleichnamige Werte wie Vorlauftemperatur und Wärmemenge tragen eigene Namen statt der Adresse.
-- Die Tasten zum Anordnen nennen den Reiter in der Sprache des Panels.
+- Die Tasten zum Anordnen nennen den Reiter in der Sprache von HeatNexus.
 - Panel und Karte nennen Zustände wie „Außer Betrieb“ in der Sprache von HeatNexus.
-- Zahlen, Datum und Uhrzeit, auch im Verlauf, folgen der Panelsprache; ein gewähltes Format geht vor.
-- Dashboard-Kacheln schreiben Zahlen sowie Ein und Aus in der Sprache der Beschriftung.
+- Zahlen, Datum und Uhrzeit folgen der Sprache von HeatNexus; ein gewähltes Format geht vor.
+- Dashboard-Kacheln schreiben Zahlen sowie Ein und Aus in der Sprache von HeatNexus.
 - Die Warnung zur Zirkulation ohne Schaltzeit erscheint nur noch bei gewählter Zeitsteuerung.
 - Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
 - Eine gespeicherte Adresse mit Port im Adressfeld bleibt erreichbar ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
@@ -100,14 +100,14 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Sonde schwärzt auch mehrere DNS-Server der Anlage.
 - Nachträglich geschwärzte Abzüge nennen Adresse und Seriennummer nicht im Dateinamen.
 - Niederländische Namen und Zustände erscheinen ohne Tippfehler und englische Reste.
-- Hinweise und Beschriftungen im Panel erscheinen in der eingestellten Sprache.
+- Hinweise und Beschriftungen im Panel erscheinen in der Sprache von HeatNexus.
 - Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
 - Die Karte Energie je Heizgradtag zeigt keinen negativen Wert mehr.
 - In Energie je Heizgradtag und Brennstoffverbrauch zählen nur Tage, deren Wärme die Betriebsstunden belegen.
 - Das Datum unter einer Taste nennt immer das Jahr.
 - „Außentemperatur über Heizgrenze“ zeigt auch direkt nach einem Neustart einen Zustand.
 - Fehlt die Gerätemeldung, zeigen die Meldungssensoren den Stand des Störspeichers.
-- Werte ohne eigenen Namen tragen den Bereichsnamen in der eingestellten Sprache.
+- Werte ohne eigenen Namen tragen den Bereichsnamen in der Sprache von HeatNexus.
 - Die Übersicht zeigt die Pumpe am Wärmeerzeuger nicht als Kessel.
 - Am Handy schneidet eine geöffnete Meldung keine Taste mehr ab.
 - AeroWIN: Die Werte „seit Start“ zählen ab dem passenden Startzähler.
