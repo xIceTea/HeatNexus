@@ -78,7 +78,7 @@ export const ZeitprogrammeMixin = (Basis) =>
         id: `zeitprogramme:${stueck.kennung || stueck.teil}`,
         titel: stueck.titel || this._teilTitel(stueck),
         knoten: this._teilKarte({ ...stueck, sprache: anlage.sprache }),
-        breite: 1,
+        breite: getrennt ? 1 : 2,
       }))
     );
     // Läuft nach den Bindungen der Karten, damit deren Markierung schon steht.

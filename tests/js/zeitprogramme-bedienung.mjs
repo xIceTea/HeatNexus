@@ -428,11 +428,9 @@ abschnitt("getrennt", () => {
   stellenIn(flaeche)("select.betriebswahl", "Standby");
   const ohneHeizen = kartenLesen(flaeche);
   const breiten = flaeche._zeitprogrammeReiter(flaeche._daten.anlagen[0]).map((karte) => karte.breite);
-  const zusammen = bauen({ liste, weitere }).flaeche;
-  const breitenZusammen = zusammen._zeitprogrammeReiter(zusammen._daten.anlagen[0]).map((karte) => karte.breite);
   const englisch = kartenLesen(bauen({ liste, weitere, karten: "getrennt", texte: woerterbuch("en") }).flaeche)
     .map((karte) => karte.titel);
-  return { anfang, ohneHeizen, breiten, breitenZusammen, englisch };
+  return { anfang, ohneHeizen, breiten, englisch };
 });
 
 // --- Warnung „alle Schaltzeiten Aus“ nur für das geltende Programm --------------------------

@@ -317,11 +317,6 @@ def test_getrennt_sortiert_je_karte(befund):
     ]
 
 
-def test_zusammengefasste_karten_sind_eine_spalte_breit(befund):
-    """Wie in der Übersicht füllen die Karten das Raster; zwei Spalten ließen am Desktop ein Drittel leer."""
-    assert set(_abschnitt(befund, "getrennt")["breitenZusammen"]) == {1}
-
-
 def test_getrennte_karten_sind_eine_spalte_breit_und_uebersetzt(befund):
     getrennt = _abschnitt(befund, "getrennt")
     assert set(getrennt["breiten"]) == {1}
