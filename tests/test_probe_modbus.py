@@ -299,3 +299,23 @@ def test_auto_nimmt_rest_wenn_erreichbar(probe_modul, tmp_path, monkeypatch):
     assert gerufen["passwort"] == "geheim", "das Passwort wird nur für den REST-Weg geholt"
     assert ergebnisse[0]["ok"]
     assert not list(tmp_path.glob("*_modbus.json")), "eine erreichbare Anlage geht über REST"
+
+
+def test_ohne_jede_antwort_gilt_der_lauf_als_gescheitert(probe_modul, tmp_path):
+    # Jede Antwort ist ein zu kurzer Rahmen: Die Verbindung steht, keine Anfrage gelingt.
+    with FakeModbusServer(TABELLE, kurz=True) as server:
+        ergebnis = probe_modul._modbus_host_lauf(f"127.0.0.1:{server.port}", tmp_path)
+        code = probe_modul.modbus_befehl([f"127.0.0.1:{server.port}"], tmp_path)
+    assert ergebnis["ok"] is False, "null Antworten sind kein gelungener Lauf"
+    assert ergebnis.get("hinweis"), "der Nutzer bekommt einen Hinweis"
+    assert code == 1
+    assert not list(tmp_path.glob("*_modbus.json")), "kein leerer Abzug"
+
+
+def test_abschluss_zeigt_den_hinweis(probe_modul, tmp_path, capsys):
+    log = tmp_path / "sonde.log"
+    log.write_text("", encoding="utf-8")
+    fehlschlag = {"host": "192.0.2.20", "ok": False, "weg": "modbus", "hinweis": "Prüfhinweis"}
+    assert probe_modul._abschluss([fehlschlag], tmp_path, log) == 1
+    assert "Prüfhinweis" in capsys.readouterr().out
+

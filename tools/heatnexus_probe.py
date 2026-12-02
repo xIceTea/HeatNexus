@@ -2174,6 +2174,9 @@ EN = {
         "Check the password – the same as in the integration"
     ),
     "keine Verbindung: {}": "no connection: {}",
+    "keine Modbus-Antwort auf Port {}. Adresse und Netzweg prüfen.": (
+        "no Modbus response on port {}. Check the address and the network path."
+    ),
     "Port 80 antwortet nicht": "port 80 does not respond",
     "Seriennummer, Netzangaben und Knotenkennungen sind geschwärzt.": (
         "Serial number, network details and node IDs are redacted."
@@ -2805,7 +2808,8 @@ def _abschluss(results: list[dict], out_dir: Path, log: Path) -> int:
                 f"{dauer // 60}:{dauer % 60:02d}"
             )
         else:
-            sage(f"  ✗ {res['host']:<16} {_t('fehlgeschlagen')}")
+            hinweis = f": {res['hinweis']}" if res.get("hinweis") else ""
+            sage(f"  ✗ {res['host']:<16} {_t('fehlgeschlagen')}{hinweis}")
     if not gut:
         sage(f"\n  {_t('Keine Anlage ließ sich auslesen.')}")
         return 1
@@ -2970,6 +2974,7 @@ class ModbusLeser:
         self.port = int(p) if p else (port or MODBUS_PORT)
         self.timeout = timeout
         self.anfragen = 0
+        self.antworten = 0
         self._sock: socket.socket | None = None
         self._tid = 0
 
@@ -2997,6 +3002,7 @@ class ModbusLeser:
         except (OSError, struct.error, IndexError) as fehler:
             eintrag["fehler"] = f"{type(fehler).__name__}: {fehler}"
             return eintrag
+        self.antworten += 1
         if art == "ausnahme":
             eintrag["ausnahme"] = inhalt
             return eintrag
@@ -3139,10 +3145,15 @@ def _modbus_host_lauf(host: str, out_dir: Path) -> dict:
     try:
         with ModbusLeser(host) as leser:
             befund = modbus_abtasten(leser)
-            anfragen = leser.anfragen
+            anfragen, antworten = leser.anfragen, leser.antworten
     except OSError as fehler:
         print(f"    ✗ keine Verbindung: {fehler}")
         return {"host": host, "ok": False, "weg": "modbus"}
+    if not antworten:
+        # Die Verbindung stand, aber keine Anfrage kam durch: Ein leerer Abzug hilft niemandem.
+        hinweis = _t("keine Modbus-Antwort auf Port {}. Adresse und Netzweg prüfen.", MODBUS_PORT)
+        print(f"    ✗ {hinweis}")
+        return {"host": host, "ok": False, "weg": "modbus", "hinweis": hinweis}
     stem = safe_name(host)
     pfad = out_dir / f"{stem}_modbus.json"
     pfad.write_text(json.dumps(befund, indent=2, ensure_ascii=False), encoding="utf-8")
