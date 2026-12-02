@@ -523,9 +523,18 @@ class MetadatenMixin:
             return
         quellen = {oid: dict(m) for oid, m in stand["quellen"].items()}
         offen = [oid for oid in quellen if oid not in self._letzte_werte]
-        antworten = await asyncio.gather(*(self._datapoint_lesen(oid) for oid in offen))
+        antworten = await asyncio.gather(
+            *(self._datapoint_lesen(oid) for oid in offen), return_exceptions=True
+        )
         frisch = {oid: self._letzte_werte[oid] for oid in quellen if oid in self._letzte_werte}
-        for oid, (daten, status) in zip(offen, antworten, strict=True):
+        for oid, antwort in zip(offen, antworten, strict=True):
+            if isinstance(antwort, BaseException):
+                # Ein Abbruch geht weiter; Netz- und Zeitfehler gelten als fehlende Antwort.
+                if not isinstance(antwort, Exception):
+                    raise antwort
+                _LOGGER.debug("Schaltwert %s nicht lesbar: %r", oid, antwort)
+                continue
+            daten, status = antwort
             if status == 200 and isinstance(daten, dict):
                 frisch[oid] = daten.get("value")
         for oid, wert in frisch.items():

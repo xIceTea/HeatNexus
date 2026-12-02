@@ -1046,6 +1046,21 @@ async def test_ohne_belegte_wirkung_bleibt_die_einstellung_ruhig(client_module, 
     assert client.strukturaenderung_abholen() is False
 
 
+async def test_ein_timeout_am_schaltwert_laesst_den_takt_weiterlaufen(client_module):
+    """Ohne Antwort gilt der Wert vom Einlesen; der langsame Takt scheitert nicht."""
+    client = _warmwasser_eingelesen(client_module, "2")
+
+    async def lesen(oid):
+        raise TimeoutError
+
+    client._datapoint_lesen = lesen
+
+    await client._schaltwerte_pruefen()
+    await client._schaltwerte_pruefen()
+
+    assert client.strukturaenderung_abholen() is False
+
+
 async def test_ein_abgefragter_schaltwert_kostet_keine_anfrage(client_module):
     client = _warmwasser_eingelesen(client_module, "0")
     _steuerung_meldet(client, "0")
