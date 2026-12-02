@@ -103,7 +103,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Hinweise und Beschriftungen im Panel erscheinen in der Sprache von HeatNexus.
 - Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
 - Die Karte Energie je Heizgradtag zeigt keinen negativen Wert mehr.
-- In Energie je Heizgradtag und Brennstoffverbrauch zählen nur Tage, deren Wärme die Betriebsstunden belegen.
+- Energie je Heizgradtag und Brennstoffverbrauch zählen nur Tage, deren Wärme zu den Betriebsstunden passt.
 - Das Datum unter einer Taste nennt immer das Jahr.
 - „Außentemperatur über Heizgrenze“ zeigt auch direkt nach einem Neustart einen Zustand.
 - Fehlt die Gerätemeldung, zeigen die Meldungssensoren den Stand des Störspeichers.
