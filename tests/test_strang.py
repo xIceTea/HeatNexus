@@ -84,7 +84,7 @@ def test_nur_die_zeichnung_wird_geschnitten():
 def test_laufrad_steht_auf_geraden_pixelmassen():
     """Kasten und Rad runden auf gerade Pixel, damit der Abstand ganzzahlig bleibt."""
     stil = (FRONTEND / "stil" / "schaubild.js").read_text(encoding="utf-8")
-    assert ".schaubild .pumpe { width: round(var(--hn-marke), 2px); }" in stil
+    assert ".schaubild .pumpe { width: round(var(--hn-markengroesse), 2px); }" in stil
     assert re.search(r"\.pumpe \.rad \{ width: round\(.*, 2px\); \}", stil)
 
 

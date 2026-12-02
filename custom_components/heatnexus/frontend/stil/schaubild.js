@@ -16,7 +16,7 @@ export const SCHAUBILD = `
     /* Pumpenmarke und Leitung teilen sich eine Begrenzung, damit ihr
        Größenverhältnis in jeder Breite dasselbe bleibt. Ohne sie steht die
        Marke auf schmalen Anzeigen als Klecks auf einem Haarstrich. */
-    --hn-marke: clamp(16px, calc(var(--hn-einheit) * 28), 40px);
+    --hn-markengroesse: clamp(16px, calc(var(--hn-einheit) * 28), 40px);
     --hn-strang: clamp(3.43px, calc(var(--hn-einheit) * 6), 8.57px);
     /* Farbe der Wärmeübergabe. Dieselbe, in der die Vorlaufbänder strömen.
        Ein Laufrad sind drei Schaufeln um eine Nabe; in Signalgelb liest sich
@@ -391,7 +391,7 @@ export const SCHAUBILD = `
 
   .schaubild .pumpe {
     position: absolute; transform: translate(-50%, -50%);
-    width: var(--hn-marke);
+    width: var(--hn-markengroesse);
     aspect-ratio: 1; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     /* Die stehende Pumpe nimmt den Grund der Karte an. Eine feste dunkle
@@ -417,8 +417,8 @@ export const SCHAUBILD = `
      ganzzahlig, und beide runden beim Zeichnen in dieselbe Richtung. Bei krummen Maßen,
      wie sie eine schmale Reihe ergibt, sitzt das Rad am Handy sonst neben der Mitte. */
   @supports (width: round(1px, 2px)) {
-    .schaubild .pumpe { width: round(var(--hn-marke), 2px); }
-    .schaubild .pumpe .rad { width: round(calc((var(--hn-marke) - 2px) * 0.62), 2px); }
+    .schaubild .pumpe { width: round(var(--hn-markengroesse), 2px); }
+    .schaubild .pumpe .rad { width: round(calc((var(--hn-markengroesse) - 2px) * 0.62), 2px); }
   }
   /* Die laufende Pumpe tritt hervor. Der Faktor bleibt klein: Eine Marke, die
      doppelt so groß wird, ragte in Kessel und Speicher hinein. */

@@ -111,3 +111,10 @@ def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
     regel = _regel(".befund-gruppen")
     assert "repeat(auto-fit, minmax(min(100%, 440px), 1fr))" in regel
     assert "grid-column: 1 / -1" in _regel(".befund-ganz")
+
+
+def test_die_rolle_marke_ist_ueberall_eine_farbe():
+    """`--hn-marke` färbt Marken; eine gleichnamige Größe nähme den Marken im Schaubild die Farbe."""
+    werte = re.findall(r"--hn-marke:\s*([^;]+);", STIL)
+    assert werte
+    assert [wert for wert in werte if not wert.startswith(("var(--hn-", "#"))] == []
