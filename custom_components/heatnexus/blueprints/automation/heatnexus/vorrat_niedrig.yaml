@@ -86,7 +86,7 @@ variables:
   vorrat_schluessel: "{{ states(sensor) }}"
   vorrat_zustand: "{{ state_translated(sensor) }}"
   anlagenteil: "{{ device_attr(sensor, 'name_by_user') or device_attr(sensor, 'name') or '' }}"
-  # Bis 1.16 meldete der Sensor Text in der Sprache der Anlage; gewählte Texte gelten weiter.
+  # Eine früher gespeicherte Auswahl kann Anzeigetexte statt Schlüssel enthalten; sie gilt weiter.
   fruehere_texte:
     fehler: [Fehler Vorratsbehälter, Failure on the hopper, Fout reservoir]
     leer: [Vorratsbehälter leer, Fuel hopper empty, Reservoir leeg]
