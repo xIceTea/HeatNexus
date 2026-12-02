@@ -338,7 +338,8 @@ def test_nur_ein_schaltprogramm_voll_aus_schaltet_nie(rechnung):
 
 def test_die_farbskala_ist_fest(rechnung):
     """Gleiche Temperatur, gleiche Farbe – unabhängig von den übrigen Werten des Programms."""
-    assert rechnung["skala_heizen"] == {"min": 14, "max": 24, "schalt": False, "art": "raum"}
+    # Die Skala nennt dieselbe Spanne, nach der die Balken gefärbt sind.
+    assert rechnung["skala_heizen"] == {"min": 16, "max": 25, "schalt": False, "art": "raum"}
     assert rechnung["farbe_gleich"] is True
     # Außerhalb der Skala gilt die Endfarbe.
     assert rechnung["farbe_raender"] == [True, True]

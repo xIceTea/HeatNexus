@@ -52,8 +52,6 @@ const WAERME = [
 ];
 // Blau, Orange und Rot je für ein Drittel der Spanne; gemischt wird nur innerhalb einer Familie.
 const BLAUROT = ["blau", "orange", "rot"].map((familie) => [0, 0.5, 1].map((stelle, n) => [stelle, `--zp-${familie}${n}`]));
-// Eigene Spanne je Art, wie am Bediengerät: 65 °C Wasser sieht nicht aus wie 25 °C Raum.
-const FARBSPANNEN = { raum: [16, 25], wasser: [40, 65] };
 const FARBE_AUS = "var(--zp-aus)";
 const FARBE_EIN = "var(--hn-akzent)";
 
@@ -440,9 +438,12 @@ export function schaltetNie(bloecke) {
   return istSchaltprogramm(bloecke) && werte.every((wert) => wert === 0);
 }
 
-/** Feste Farbskalen: gleiche Temperatur, gleiche Farbe, in jedem Programm. */
+/**
+ * Feste Farbspanne je Art, wie am Bediengerät: gleiche Temperatur, gleiche Farbe in jedem
+ * Programm, und 65 °C Wasser sieht nicht aus wie 25 °C Raum. Darunter und darüber gilt die Endfarbe.
+ */
 export const SKALEN = {
-  raum: { min: 14, max: 24 },
+  raum: { min: 16, max: 25 },
   wasser: { min: 40, max: 65 },
 };
 
@@ -495,8 +496,8 @@ function stufenfarbe(stufen, anteil) {
 export function farbe(wert, grenzen) {
   if (grenzen.schalt) return wert >= 0.5 ? FARBE_EIN : FARBE_AUS;
   if (grenzen.tarif) return `var(--zp-tarif${Math.min(Math.max(Math.round(wert), 0), TARIFE - 1) + 1})`;
-  const [von, bis] = FARBSPANNEN[grenzen.art === "wasser" ? "wasser" : "raum"];
-  const anteil = Math.min(Math.max((wert - von) / (bis - von), 0), 1);
+  const { min, max } = SKALEN[grenzen.art === "wasser" ? "wasser" : "raum"];
+  const anteil = Math.min(Math.max((wert - min) / (max - min), 0), 1);
   if (grenzen.farbskala === "akzent") {
     // Ein Ton: der Akzent auf der Karte, von blass bis voll.
     return `color-mix(in oklab, var(--hn-akzent) ${Math.round(22 + anteil * 78)}%, var(--hn-karte))`;
