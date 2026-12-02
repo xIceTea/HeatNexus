@@ -116,6 +116,9 @@ const ergebnis = {};
   ergebnis.kopf_bio = kopftext(bio);
   ergebnis.offen_je_anlage = bloecke(karte).map((b) => b.open);
   ergebnis.zeilen_aero = aero.querySelectorAll(".status-zeile").map((z) => z.querySelector(".titel").textContent);
+  ergebnis.wertart = Object.fromEntries(
+    karte.querySelectorAll(".status-zeile").map((z) => [z.querySelector(".titel").textContent, z.querySelector(".wert").className])
+  );
   const abschnitt = karte.children.findIndex((k) => k.className === "status-abschnitt");
   ergebnis.oben = karte.children
     .slice(0, abschnitt)

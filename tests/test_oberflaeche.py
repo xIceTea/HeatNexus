@@ -2017,6 +2017,12 @@ def test_die_kopfwerte_stehen_nicht_noch_einmal_darunter(erzeuger):
     assert erzeuger["oben"] == ["Außentemperatur"]
 
 
+def test_ein_zaehler_ohne_einheit_ist_kein_zustand(erzeuger):
+    """Starts sind eine Zahl und stehen wie Betriebsstunden; grün bleibt kurzen Zustandstexten."""
+    assert erzeuger["wertart"]["Starts"] == "wert"
+    assert erzeuger["wertart"]["SG Ready"] == "wert zustand"
+
+
 def test_die_regelung_steht_unter_den_erzeugern(erzeuger):
     """Heizkreise, Hybridmanager, SG Ready und zuletzt die Automatik."""
     assert erzeuger["regelung_nach_erzeugern"] is True

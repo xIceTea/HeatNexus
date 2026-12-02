@@ -71,6 +71,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Zähler ohne Einheit wie Brennerstarts stehen im Systemstatus in der Farbe der übrigen Zahlen.
 - Dauern wie Betriebsstunden stehen mit Leerzeichen vor der Einheit.
 - Nach einem Neustart erscheint das Prognose-Tagesmittel der Automatik innerhalb weniger Minuten.
 - Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
