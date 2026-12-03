@@ -648,6 +648,11 @@ VORRANG_ERLAUBT = re.compile(
     r"takes precedence|dhw priority",
     re.IGNORECASE,
 )
+# Gespeicherte Protokolleinträge können diese Texte tragen; das Wörterbuch übersetzt sie weiter.
+ALTE_PROTOKOLLTEXTE = (
+    "Vorrangquelle",
+    "Keine Wärme aus den Vorrangquellen seit {zeit} – Absenkung beendet.",
+)
 
 
 def _alle_texte(knoten):
@@ -665,13 +670,29 @@ def test_kein_nutzertext_nennt_fremdwaerme_vorrang(sprache):
     texte = list(_alle_texte(_json(ORDNER.parent / "translations" / f"{sprache}.json")))
     woerter = _json(ORDNER / "en.json")
     if sprache == "de":
-        texte += list(woerter)
+        texte += [t for t in woerter if t not in ALTE_PROTOKOLLTEXTE]
     else:
         texte += list(_json(ORDNER / f"{sprache}.json").values())
     treffer = [
         t for t in texte if VORRANG_WORT[sprache].search(VORRANG_ERLAUBT.sub("", t)) is not None
     ]
     assert not treffer, treffer
+
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+@pytest.mark.parametrize(
+    "eintrag",
+    [
+        "Vorrangquelle liefert – 18,0 °C bis 14:00.",
+        "Vorrangquelle liefert",
+        "Keine Wärme aus den Vorrangquellen seit 10:00 – Absenkung beendet.",
+    ],
+)
+def test_alte_protokolleintraege_zur_fremdwaerme_bleiben_uebersetzt(texte, sprache, eintrag):
+    uebersetzt = texte.Woerterbuch(sprache).satz(eintrag)
+    assert "Vorrang" not in uebersetzt, uebersetzt
+    assert VORRANG_WORT[sprache].search(uebersetzt) is None, uebersetzt
 
 
 def _json(pfad: Path):
