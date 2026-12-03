@@ -283,3 +283,31 @@ async def test_automatik_aus_beendet_die_vorgabe_der_heizkurve(hass, szenario, m
     await sz.laufzeit.auswerten()
     assert sz.geschrieben == [ha.ENDE]
     assert sz.laufzeit.zustand == regel.Zustand.AUS
+
+
+async def test_beim_einrichten_mit_heizkurve_beginnen_die_sieben_tage(hass, szenario):
+    from datetime import datetime
+
+    from homeassistant.util import dt as dt_util
+
+    sz = await szenario(einrichten=False)
+    _thermostate(hass)
+    await sz.einrichten(heizkurve={"aktiv": True, "raeume": RAEUME})
+    gespeichert = sz.verwaltung._daten["heizkreise"][ha.HEIZKREIS]["konfig"]["heizkurve"]
+    assert datetime.fromisoformat(gespeichert["seit"]) == dt_util.now()
+    assert sz.laufzeit.kurve_anzeige()["schreibt_ab"] is not None
+
+
+def test_zusammenfuehren_setzt_den_beginn_nur_beim_einschalten():
+    from datetime import UTC, datetime
+
+    from custom_components.heatnexus.automatik.verwaltung import _kurve_zusammenfuehren
+
+    jetzt = datetime(2026, 12, 3, 10, tzinfo=UTC)
+    an = {"heizkurve": {"aktiv": True, "raeume": RAEUME}}
+    neu = _kurve_zusammenfuehren({}, an, jetzt)
+    assert neu["heizkurve"]["seit"] == jetzt.isoformat()
+    frueher = {"heizkurve": {**an["heizkurve"], "seit": "2026-11-01T10:00:00+00:00"}}
+    weiter = _kurve_zusammenfuehren(frueher, {"heizkurve": {"alle": True}}, jetzt)
+    assert weiter["heizkurve"]["seit"] == "2026-11-01T10:00:00+00:00"
+    assert _kurve_zusammenfuehren({}, {"modus": "schalten"}, jetzt) == {"modus": "schalten"}

@@ -521,6 +521,7 @@ class Verwaltung:
     async def einrichten(self, entry: ConfigEntry, roh: dict[str, Any]) -> dict[str, Any]:
         """Eine Automatik anlegen; sie startet im Beobachtungsmodus."""
         await self.laden()
+        roh = _kurve_zusammenfuehren({}, roh, dt_util.now())
         konfig = konfig_modul.pruefen({**roh, "entry_id": entry.entry_id, "modus": "beobachten"})
         if konfig is None:
             raise ValueError("Raumfühler und Wetter-Entität sind nötig.")
