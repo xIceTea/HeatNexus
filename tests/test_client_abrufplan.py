@@ -204,6 +204,56 @@ def test_abgewaehlte_entitaeten_kosten_keinen_abruf(client):
     assert client.poll_class["/1/60/0/9/31/0"] == "slow"
 
 
+def _abgeschaltet_ab_werk_an(client):
+    client.devices = [
+        {"id": "A-0-7", "oid": "/1/60/0/0/7/0", "name": "Kesseltemperatur Ist"},
+        {"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"},
+    ]
+    client.abgeschaltet = {"A-43-34"}
+    client._compute_poll_oids()
+
+
+def test_eine_abgeschaltete_entitaet_kostet_keinen_abruf(client):
+    """Auch wenn sie ab Werk eingeschaltet ist: Wer sie abschaltet, will die Anfrage sparen."""
+    _abgeschaltet_ab_werk_an(client)
+    assert client.poll_oids == {"/1/60/0/0/7/0"}
+
+
+def test_eine_geteilte_adresse_bleibt_fuer_die_eingeschaltete_entitaet(client):
+    client.devices = [
+        {"id": "Z", "oid": "/1/60/0/2/80/0", "name": "Brennerstarts"},
+        {"id": "Z-heute", "oid": "/1/60/0/2/80/0", "name": "Brennerstarts heute"},
+    ]
+    client.abgeschaltet = {"Z-heute"}
+    client._compute_poll_oids()
+    assert client.poll_oids == {"/1/60/0/2/80/0"}
+
+
+def test_ein_interner_leser_holt_eine_ruhende_adresse_zurueck(client):
+    """Anlagenzustand und Auswertungen lesen Werte, deren Entität abgeschaltet sein kann."""
+    _abgeschaltet_ab_werk_an(client)
+    client.bedarf_melden("/1/60/0/43/34/0")
+    assert "/1/60/0/43/34/0" in client._faellig()
+    # Ein neues Einlesen legt sie nicht wieder still.
+    client._compute_poll_oids()
+    assert "/1/60/0/43/34/0" in client.poll_oids
+
+
+def test_abschalten_im_laufenden_betrieb_nimmt_die_adresse_heraus(client):
+    client.devices = [{"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"}]
+    client._compute_poll_oids()
+    client.entitaet_abgeschaltet("A-43-34")
+    assert client.poll_oids == set()
+
+
+def test_die_softwareversion_bleibt_fuer_die_geraeteinfo(client):
+    """Die Geräteinfo liest sie beim Anlegen, bevor ein Leser sich melden könnte."""
+    client.devices = [{"id": "V", "oid": "/1/60/0/4/92/0", "name": "Softwareversion"}]
+    client.abgeschaltet = {"V"}
+    client._compute_poll_oids()
+    assert client.poll_oids == {"/1/60/0/4/92/0"}
+
+
 def test_ein_thermostat_zieht_seine_hilfswerte_mit(client):
     """Ohne sie zeigte die Klimakarte Soll- und Istwert nicht an."""
     client.devices = [{"type": "climate", "prefix": "/1/15/0"}]

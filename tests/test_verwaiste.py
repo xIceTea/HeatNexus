@@ -762,3 +762,15 @@ def test_eine_abwahl_loescht_auch_eine_behaltene(hass, modul):
     stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, {"a": _koordinator(["fremd"])})
 
     assert er.async_get(hass).async_get(entitaet) is None
+
+
+def test_abgeschaltete_kennungen_kommen_aus_der_registry(hass):
+    """Der Abruf lässt beim Start die Adressen abgeschalteter Entitäten ruhen."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import stilllegung
+
+    eintrag, entity_id = _eintrag_mit_entitaet(hass, "SN1-0-43-34-0")
+    _eintrag_mit_entitaet(hass, "SN1-0-0-7-0")
+    er.async_get(hass).async_update_entity(entity_id, disabled_by=er.RegistryEntryDisabler.USER)
+    assert stilllegung.abgeschaltete_kennungen(hass, eintrag) == {"SN1-0-43-34-0"}

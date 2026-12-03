@@ -61,3 +61,8 @@ def test_zwei_kreise_zaehlen_einzeln(zirkulation):
     laeuft["oids"]["/1/15/1/5/6/0"] = "1"
     laeuft["objects"]["/1/15/1/5/65/0"] = daten("1", 0)["objects"][PROGRAMM]
     assert zirkulation.steht_still(laeuft) is True
+
+
+def test_der_modus_gehoert_zum_bedarf(zirkulation):
+    """Ohne ihn bleibt die Prüfung stumm, wenn die Entität des Modus abgeschaltet ist."""
+    assert zirkulation.modus_adressen(daten("1", 0)) == [MODUS]

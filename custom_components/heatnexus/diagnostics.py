@@ -331,6 +331,8 @@ def _anlage(coordinator) -> dict[str, Any]:
             "entitaeten": len(beschreibungen),
             "zyklisch_abgefragt": len(client.poll_oids),
             "zusaetzlich_angemeldet": len(client._dynamic_oids),
+            # Adressen abgeschalteter Entitäten, die kein interner Leser braucht.
+            "ruhend": len(getattr(client, "_ruhend", ())),
             "abrufklassen": dict(sorted(nach_klasse.items())),
             "zeitprogramme": len(client.time_programs),
             "objekt_endpunkt": client._objects_supported,

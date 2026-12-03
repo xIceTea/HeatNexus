@@ -19,7 +19,12 @@ WIRKUNGSGRAD_HYBRID = "/54/2/0"
 
 
 def _wirkungsgrad(coordinator: Any) -> float | None:
-    for oid in (coordinator.data or {}).get("oids") or {}:
+    # Gesucht wird auch in den Beschreibungen: Eine ruhende Adresse fehlt unter den Werten.
+    daten = coordinator.data or {}
+    adressen = set(daten.get("oids") or {}) | {
+        d.get("oid") or "" for d in daten.get("devices") or []
+    }
+    for oid in sorted(adressen):
         if oid.endswith(WIRKUNGSGRAD_HYBRID):
             wert = get_oid_value(coordinator, oid)
             return wert / 100 if wert else None

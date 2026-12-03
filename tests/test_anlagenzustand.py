@@ -151,3 +151,19 @@ def test_der_sensor_bleibt_verfuegbar_wenn_die_steuerung_schweigt(modul):
     assert sensor.available is True
     assert sensor.native_value == "nicht_erreichbar"
     assert sensor.unique_id == "steuerung-SN1-anlagenzustand"
+
+
+def test_der_sensor_meldet_die_kesselwerte_als_bedarf(modul):
+    """Ist die Entität „Betriebsart“ abgeschaltet, liest der Abruf ihren Wert trotzdem."""
+    gemeldet: list[str] = []
+    client = SimpleNamespace(
+        devices=BESCHREIBUNGEN,
+        steuerung_kennung=lambda: "steuerung-SN1",
+        bedarf_melden=gemeldet.append,
+    )
+    coordinator = SimpleNamespace(
+        data=_daten(), last_update_success=True, client=client, async_add_listener=None
+    )
+    modul.AnlagenzustandSensor(coordinator)
+
+    assert set(gemeldet) == {f"{KESSEL}/2/59/0", f"{KESSEL}/9/75/0", f"{KESSEL}/2/1/0"}

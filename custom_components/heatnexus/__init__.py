@@ -86,6 +86,7 @@ from .registrierung import uebergeordnet
 from .repairs import adresshinweise_entfernen
 from .sensor import dienste_anmelden as sensordienste
 from .stilllegung import (
+    abgeschaltete_kennungen,
     abgewaehlte_entitaeten_stilllegen,
     abgewaehlte_kennungen,
     abwahl_aus_stand,
@@ -413,6 +414,8 @@ async def _anlage_verbinden(
     label = system.get(CONF_LABEL) or host
     fingerprint = umfang_fingerprint(scope)
     store = Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host))
+    # Vor dem Abrufplan: Abgeschaltete Entitäten kosten keine Anfrage.
+    client.abgeschaltet = abgeschaltete_kennungen(hass, entry)
     cache_key = _zwischenspeicher_schluessel(system, fingerprint, scope["sprache"])
     restored, abgleichen = await _erkennungsstand_laden(
         hass, entry, client, store, host, scope, fingerprint, cache_key, mem_cache, version

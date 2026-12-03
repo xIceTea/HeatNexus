@@ -235,3 +235,11 @@ def test_jeder_schluessel_des_vorratsbehaelters_ist_uebersetzt(sprache):
         schluessel: tabelle["39/76"][str(wert)].strip()
         for wert, schluessel in VORRAT_SCHLUESSEL.items()
     }
+
+def test_ein_gelesener_wert_meldet_seinen_bedarf(helpers):
+    """Eine ruhende Adresse kommt zurück in den Abruf, sobald ein interner Leser sie braucht."""
+    gemeldet: list[str] = []
+    coordinator = _Coordinator({})
+    coordinator.client = type("Client", (), {"bedarf_melden": staticmethod(gemeldet.append)})()
+    helpers.get_oid_raw(coordinator, "/2/59/0", "/1/60/0")
+    assert gemeldet == ["/1/60/0/2/59/0"]

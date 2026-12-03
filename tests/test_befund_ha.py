@@ -1717,3 +1717,15 @@ async def test_der_heizkreis_heisst_in_der_auswertung_wie_in_der_geraeteliste(
     _entitaeten_einsetzen(hass, sammler, stand)
 
     assert [a["titel"] for a in stand["abschnitte"]] == ["Hebebühne", "Hebebühne"]
+
+def test_der_wirkungsgrad_des_hybridmanagers_holt_eine_ruhende_adresse():
+    """Ist seine Entität abgeschaltet, fehlt der Wert im Abruf; die Beschreibung führt ihn trotzdem."""
+    from custom_components.heatnexus.befund import brennstofflauf
+
+    gemeldet: list[str] = []
+    coordinator = SimpleNamespace(
+        data={"oids": {}, "devices": [{"oid": "/1/30/0/54/2/0"}]},
+        client=SimpleNamespace(bedarf_melden=gemeldet.append),
+    )
+    assert brennstofflauf._wirkungsgrad(coordinator) is None
+    assert gemeldet == ["/1/30/0/54/2/0"]

@@ -26,7 +26,7 @@ from .const import (
 )
 from .exceptions import mit_text
 from .texte import woerterbuch
-from .zirkulation import steht_still
+from .zirkulation import modus_adressen, steht_still
 
 if TYPE_CHECKING:
     from .verbindung_lauf import VerbindungLauf
@@ -144,6 +144,9 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
 
     def _zirkulation_pruefen(self, daten: dict) -> None:
         """Ein Reparatureintrag, solange die Zirkulationspumpe nach ihren Schaltzeiten nie läuft."""
+        if melden := getattr(self.client, "bedarf_melden", None):
+            for oid in modus_adressen(daten):
+                melden(oid)
         stillstand = steht_still(daten)
         if stillstand is None:
             return
