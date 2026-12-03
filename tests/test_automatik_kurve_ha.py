@@ -188,3 +188,98 @@ async def test_die_erste_schreibwoche_zaehlt_ab_dem_ersten_schreiben(hass, szena
     assert sz.laufzeit.kurve_anzeige()["grenze_k"] == -1.0
     sz.laufzeit.kurve = replace(sz.laufzeit.kurve, erstes_schreiben=geschrieben - timedelta(days=8))
     assert sz.laufzeit.kurve_anzeige()["grenze_k"] == -2.0
+
+
+def _programm_fest(monkeypatch, bis_wechsel: timedelta | None, soll: float = 21.0) -> None:
+    """Programm-Soll und nächsten Schaltpunkt unabhängig von der Uhrzeit des Laufs."""
+    from custom_components.heatnexus.automatik import zeitprogramm
+
+    monkeypatch.setattr(zeitprogramm, "soll_um", lambda _b, _j: soll)
+    monkeypatch.setattr(
+        zeitprogramm,
+        "naechster_wechsel",
+        lambda _b, jetzt: None if bis_wechsel is None else jetzt + bis_wechsel,
+    )
+
+
+@pytest.mark.parametrize(
+    ("bis_wechsel", "erwartet"),
+    [
+        (timedelta(minutes=40), [(f"{PREFIX}/3/4/0", "20.0"), (f"{PREFIX}/2/10/0", "40")]),
+        (timedelta(minutes=10), []),
+        (None, [(f"{PREFIX}/3/4/0", "20.0"), (f"{PREFIX}/2/10/0", "180")]),
+    ],
+)
+async def test_die_vorgabe_endet_am_naechsten_schaltpunkt(
+    hass, szenario, monkeypatch, bis_wechsel, erwartet
+):
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, bis_wechsel)
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == erwartet
+
+
+@pytest.mark.parametrize(("rest", "erneuert"), [(5, True), (30, False)])
+async def test_erneuert_wird_erst_kurz_vor_ablauf(hass, szenario, monkeypatch, rest, erneuert):
+    from homeassistant.util import dt as dt_util
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    await sz.laufzeit.auswerten()
+    sz.geschrieben.clear()
+    bis = dt_util.now() + timedelta(minutes=rest)
+    sz.laufzeit.gedaechtnis = replace(sz.laufzeit.gedaechtnis, absenkung_bis=bis)
+    await sz.laufzeit.auswerten()
+    neu = [(f"{PREFIX}/3/4/0", "20.0"), (f"{PREFIX}/2/10/0", "180")]
+    assert sz.geschrieben == (neu if erneuert else [])
+
+
+@pytest.mark.parametrize(
+    ("oids", "grund"),
+    [
+        ({"/2/9/0": "2"}, "Absenkbetrieb"),
+        ({"/0/1/0": "20.5", "/3/7/0": "2"}, "Raumeinfluss der Steuerung aktiv"),
+        ({"/0/1/0": "20.5"}, "Raumeinfluss der Steuerung aktiv"),
+    ],
+)
+async def test_absenkbetrieb_und_raumeinfluss_lassen_sie_warten(
+    hass, szenario, monkeypatch, oids, grund
+):
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    for adresse, wert in oids.items():
+        sz.oids[f"{PREFIX}{adresse}"] = wert
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == []
+    assert sz.laufzeit.kurve_ergebnis.begruendung.startswith(grund)
+    assert sz.laufzeit.kurve.verschiebung == -1.0
+
+
+async def test_ohne_kompensation_zaehlt_der_raumfuehler_nicht(hass, szenario, monkeypatch):
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    sz.oids[f"{PREFIX}/0/1/0"] = "20.5"
+    sz.oids[f"{PREFIX}/3/7/0"] = "0"
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "20.0"), (f"{PREFIX}/2/10/0", "180")]
+
+
+async def test_weicht_der_raumsoll_vom_programm_ab_beginnt_sie_nichts(hass, szenario, monkeypatch):
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    sz.oids[f"{PREFIX}/1/1/0"] = "19.0"
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == []
+
+
+async def test_automatik_aus_beendet_die_vorgabe_der_heizkurve(hass, szenario, monkeypatch):
+    from custom_components.heatnexus.automatik import regel
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    await sz.laufzeit.auswerten()
+    sz.geschrieben.clear()
+    sz.laufzeit.konfig = {**sz.laufzeit.konfig, "aktiv": False}
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == [ha.ENDE]
+    assert sz.laufzeit.zustand == regel.Zustand.AUS
