@@ -55,6 +55,8 @@ from .zeichnung import (
     ZSP_GEHAEUSE,
     ZSP_KLEMMEN,
     ZSP_PUMPE,
+    angeschlossen,
+    rohrlaenge,
     speicherfuehler,
 )
 
@@ -76,6 +78,8 @@ class Rahmen:
     # Wer dem Speicher Wärme zuführt, ohne an der Steuerung zu hängen. Eine
     # liefernde Quelle lädt ihn, auch wenn die Ladepumpe steht.
     lieferungen: tuple[str, ...]
+    # Länge von Vor- und Rücklauf; ohne Angabe über die ganze Breite.
+    rohre: float | None = None
 
     @classmethod
     def aus_modulen(cls, module: list[dict[str, Any]], breite: float) -> Rahmen:
@@ -85,7 +89,10 @@ class Rahmen:
             entnahme=tuple(
                 m["pumpe"] for m in module if m.get("pumpe") and m["art"] in ENTNAHME_ARTEN
             ),
-            lieferungen=tuple(m["lieferung"] for m in module if m.get("lieferung")),
+            lieferungen=tuple(
+                m["lieferung"] for m in module if m.get("lieferung") and angeschlossen(m)
+            ),
+            rohre=rohrlaenge(module, int(breite)),
         )
 
 
@@ -192,7 +199,7 @@ def pumpen(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
         mitte = _mitte(platz)
         if modul.get("pumpe"):
             ergebnis.append(_pumpe(modul, mitte, rahmen))
-        if modul.get("lieferung"):
+        if modul.get("lieferung") and angeschlossen(modul):
             ergebnis.append(
                 _strang(
                     modul["lieferung"],
@@ -657,7 +664,9 @@ def leitungen(rahmen: Rahmen) -> dict[str, str]:
     """
     return {
         "left": _pct(RAND, rahmen.breite),
-        "width": _pct(rahmen.breite - 2 * RAND, rahmen.breite),
+        "width": _pct(
+            rahmen.breite - 2 * RAND if rahmen.rohre is None else rahmen.rohre, rahmen.breite
+        ),
         "vorlauf_top": _pct(VORLAUF_Y, HOEHE),
         "ruecklauf_top": _pct(RUECKLAUF_Y, HOEHE),
     }

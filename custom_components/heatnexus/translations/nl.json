@@ -318,7 +318,8 @@
         "solar": "Zonneboilersysteem",
         "heizstab": "Elektrisch verwarmingselement",
         "waermepumpe": "Warmtepomp",
-        "fremdquelle": "Stadsverwarming of andere bron"
+        "fremdquelle": "Stadsverwarming of andere bron",
+        "ofen": "Kachel (tegel-, haard- of houtkachel)"
       }
     },
     "bedingungsart": {
@@ -847,7 +848,7 @@
             "vorlauf": "Het schema toont deze met het label „Aanvoer”.",
             "ruecklauf": "Het schema toont deze met het label „Retour”.",
             "name": "Onder deze naam verschijnt de bron in HeatNexus.",
-            "art": "Bepaalt hoe de bron in het schema wordt getekend.",
+            "art": "Bepaalt hoe de bron in het schema wordt getekend. Een kachel verwarmt de ruimte en heeft daarom geen leiding naar het buffervat.",
             "bedingung_art": "Bepaalt waaraan HeatNexus herkent dat de bron warmte levert: aan een toestand, een drempel of het verschil tussen twee sensoren. De waarden volgen in de volgende stap."
           }
         },

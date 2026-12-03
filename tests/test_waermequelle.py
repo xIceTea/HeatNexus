@@ -141,6 +141,17 @@ def test_eine_quelle_unbekannter_bauart_wird_nicht_gebaut(modul):
     assert beschreibungen == []
 
 
+def test_ein_ofen_ist_als_bauart_waehlbar(modul):
+    """Kachel-, Kamin- und Scheitholzofen stehen in der Auswahl und werden gebaut."""
+    from custom_components.heatnexus.waermequelle_flow import quellen_schema
+
+    ofen = {**SOLAR, "art": "ofen"}
+    feld = next(s for k, s in quellen_schema({}).schema.items() if str(k) == "art")
+
+    assert "ofen" in feld.config["options"]
+    assert [b["art"] for b in modul.beschreibungen(_eintrag([ofen]), _koordinator())] == ["ofen"]
+
+
 def test_quellen_einer_anderen_anlage_bleiben_dort(modul):
     beschreibungen = modul.beschreibungen(_eintrag([SOLAR]), _koordinator(host="192.0.2.99"))
 

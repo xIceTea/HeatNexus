@@ -11,6 +11,7 @@ from collections.abc import Callable
 import re
 from typing import Any
 
+from ..const import QUELLE_IM_RAUM
 from .bauteile import aus_datei
 from .farben import FARBE_RAHMEN, FARBE_RUECKLAUF, FARBE_TITEL, FARBE_VORLAUF, FARBEN, SCHRIFT
 from .werte import WERTE_JE_ART
@@ -126,12 +127,29 @@ def hat_speicherfarbe(modul: dict[str, Any]) -> bool:
 # ---------------------------------------------------------------------------
 # Zeichnen
 # ---------------------------------------------------------------------------
-def _rohre(breite: int) -> str:
+def angeschlossen(modul: dict[str, Any]) -> bool:
+    """Ob ein Anlagenteil an Vor- und Rücklauf hängt; ein Ofen heizt den Raum."""
+    return modul["art"] not in QUELLE_IM_RAUM
+
+
+def rohrlaenge(module: list[dict[str, Any]], breite: int) -> int:
+    """Vor- und Rücklauf enden vor Anlagenteilen ohne Anschluss, die hinten stehen."""
+    hinten = 0
+    for modul in reversed(module):
+        if angeschlossen(modul):
+            break
+        hinten += 1
+    if hinten in (0, len(module)):
+        return breite - 2 * RAND
+    return (len(module) - hinten) * MODUL_BREITE
+
+
+def _rohre(laenge: int) -> str:
     """Vor- und Rücklauf als durchgehende Linien."""
     return (
-        f'<rect x="{RAND}" y="{VORLAUF_Y - 3}" width="{breite - 2 * RAND}" height="6" rx="3" '
+        f'<rect x="{RAND}" y="{VORLAUF_Y - 3}" width="{laenge}" height="6" rx="3" '
         f'fill="{FARBE_VORLAUF}" opacity="0.85"/>'
-        f'<rect x="{RAND}" y="{RUECKLAUF_Y - 3}" width="{breite - 2 * RAND}" height="6" rx="3" '
+        f'<rect x="{RAND}" y="{RUECKLAUF_Y - 3}" width="{laenge}" height="6" rx="3" '
         f'fill="{FARBE_RUECKLAUF}" opacity="0.85"/>'
     )
 
@@ -460,6 +478,8 @@ def _kasten(
         f'fill="{FARBE_VORLAUF}" opacity="0.7"/>'
         f'<rect x="{MITTE - 2}" y="{unten}" width="4" height="{RUECKLAUF_Y - unten}" '
         f'fill="{FARBE_RUECKLAUF}" opacity="0.7"/>'
+        if angeschlossen(modul)
+        else ""
     )
     titel = _name(platz, x + MITTE, (buch or _gleich)(modul["titel"]))
     return f'<g transform="translate({x},0)">{anschluss}{inhalt}</g>{titel}'
@@ -552,7 +572,7 @@ def schaubild_svg(
     teile = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {breite} {HOEHE}" '
         f'width="{breite}" height="{HOEHE}">',
-        _rohre(breite),
+        _rohre(rohrlaenge(module, breite)),
     ]
     for platz, modul in enumerate(module):
         teile.append(_kasten(RAND + platz * MODUL_BREITE, platz, modul, mischer, buch))

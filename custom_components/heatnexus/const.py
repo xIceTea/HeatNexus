@@ -76,6 +76,7 @@ QUELLE_SOLAR = "solar"
 QUELLE_HEIZSTAB = "heizstab"
 QUELLE_FREMD = "fremdquelle"
 QUELLE_WAERMEPUMPE = "waermepumpe"
+QUELLE_OFEN = "ofen"
 # Temperaturen, die eine Wärmequelle freiwillig ins Schaubild bringt, in dieser Reihenfolge.
 QUELLEN_TEMPERATUREN = ("temperatur", "vorlauf", "ruecklauf")
 QUELLEN_ARTEN = {
@@ -83,25 +84,37 @@ QUELLEN_ARTEN = {
     QUELLE_HEIZSTAB: "Heizstab",
     QUELLE_WAERMEPUMPE: "Wärmepumpe",
     QUELLE_FREMD: "Fernwärme oder sonstige Quelle",
+    QUELLE_OFEN: "Ofen",
 }
 
 # Der Heizstab sitzt im Puffer und wird auf dessen Zeichnung gelegt; die
 # übrigen Arten bekommen einen eigenen Kasten neben der Anlage.
 QUELLE_IM_PUFFER = frozenset({QUELLE_HEIZSTAB})
 
+# Ein Ofen heizt den Raum, nicht den Puffer: im Schaubild ohne Leitung, und seine
+# Wärme erreicht den Raum, ohne dass der Vorlauf des Heizkreises sie zeigt.
+QUELLE_IM_RAUM = frozenset({QUELLE_OFEN})
+
 # Deckel gegen eine Liste, die das Schaubild nicht mehr fassen kann.
 QUELLEN_MAX = 8
 
 # Platz im Schaubild und in der Geräteliste. Die Solaranlage steht neben der
 # gleichnamigen Windhager-Funktion, der Heizstab beim Puffer, alles Übrige
-# hinter dem Kessel.
-QUELLEN_RANG = {QUELLE_SOLAR: 44, QUELLE_HEIZSTAB: 22, QUELLE_WAERMEPUMPE: 16, QUELLE_FREMD: 16}
+# hinter dem Kessel. Der Ofen steht ganz hinten, abseits der Leitungen.
+QUELLEN_RANG = {
+    QUELLE_SOLAR: 44,
+    QUELLE_HEIZSTAB: 22,
+    QUELLE_WAERMEPUMPE: 16,
+    QUELLE_FREMD: 16,
+    QUELLE_OFEN: 90,
+}
 
 QUELLEN_SYMBOLE = {
     QUELLE_SOLAR: "mdi:solar-power-variant",
     QUELLE_HEIZSTAB: "mdi:heating-coil",
     QUELLE_WAERMEPUMPE: "mdi:heat-pump",
     QUELLE_FREMD: "mdi:heat-wave",
+    QUELLE_OFEN: "mdi:fireplace",
 }
 
 # Genau die beiden Datenpunkte, die die Steuerung selbst stellt (2/70 und

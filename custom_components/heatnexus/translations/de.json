@@ -318,7 +318,8 @@
         "solar": "Solaranlage",
         "heizstab": "Heizstab",
         "waermepumpe": "Wärmepumpe",
-        "fremdquelle": "Fernwärme oder sonstige Quelle"
+        "fremdquelle": "Fernwärme oder sonstige Quelle",
+        "ofen": "Ofen (Kachel-, Kamin-, Scheitholzofen)"
       }
     },
     "bedingungsart": {
@@ -847,7 +848,7 @@
             "vorlauf": "Das Schaubild zeigt sie mit der Beschriftung „Vorlauf“.",
             "ruecklauf": "Das Schaubild zeigt sie mit der Beschriftung „Rücklauf“.",
             "name": "Unter diesem Namen erscheint die Quelle in HeatNexus.",
-            "art": "Legt fest, wie die Quelle im Schaubild gezeichnet wird.",
+            "art": "Legt fest, wie die Quelle im Schaubild gezeichnet wird. Ein Ofen heizt den Raum und hat deshalb keine Leitung zum Puffer.",
             "bedingung_art": "Legt fest, woran HeatNexus erkennt, dass die Quelle liefert: an einem Zustand, an einer Schwelle oder an der Differenz zweier Fühler. Die Werte folgen im nächsten Schritt."
           }
         },

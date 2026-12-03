@@ -757,6 +757,7 @@
   "BioWIN Pelletskessel": "BioWIN pellet boiler",
   "Diese Anlage liefert nur über den Bus: {begriffe}.": "This system delivers these values only over the bus: {begriffe}.",
   "Fernwärme oder sonstige Quelle": "District heating or other source",
+  "Ofen": "Stove",
   "Gas-/Ölkessel": "Gas / oil boiler",
   "Gebläsedrehzahl": "Fan speed",
   "HeatNexus Automatik": "HeatNexus Automation",
