@@ -13,7 +13,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from .. import waermequelle
+from ..const import DOMAIN, QUELLE_IM_RAUM
 from . import (
     eingaben,
     hausmodell,
@@ -46,6 +47,8 @@ class Reihen(NamedTuple):
     heizen: Reihe
     wolken: Reihe
     wind: Reihe
+    # Schaltreihen der Fremdwärme, die am Vorlauf vorbei in den Raum geht.
+    fremd: tuple[Reihe, ...] = ()
 
 
 def _schaltreihe(zustaende: list[Any]) -> Reihe:
@@ -63,11 +66,16 @@ class _Stundenreihen(NamedTuple):
     heizen: eingaben.Stundenreihe
     wolken: eingaben.Stundenreihe
     wind: eingaben.Stundenreihe
+    fremd: list[eingaben.Stundenreihe]
 
     @classmethod
     def aus(cls, reihen: Reihen) -> _Stundenreihen:
         r = eingaben.Stundenreihe
-        return cls([r(raum) for raum in reihen.raeume], *map(r, reihen[1:]))
+        return cls(
+            [r(raum) for raum in reihen.raeume],
+            *map(r, reihen[1:5]),
+            [r(fremd) for fremd in reihen.fremd],
+        )
 
 
 def _lernstunde(
@@ -77,7 +85,9 @@ def _lernstunde(
     zeit: datetime,
     bogen: tuple[float, float] | None,
 ) -> hausmodell.Stunde | None:
-    """Eine Stunde mit allen Werten; fehlt einer, entfällt sie."""
+    """Eine Stunde mit allen Werten; fehlt einer oder liefert ein Ofen, entfällt sie."""
+    if any((fremd.mittel(zeit) or 0.0) > 0.0 for fremd in reihen.fremd):
+        return None
     # Stundenmittel statt Augenblickswert: Raumfühler springen, die Pumpe zählt als Anteil der Stunde.
     at = reihen.at.mittel(zeit)
     quelle = reihen.heizen.mittel(zeit)
@@ -309,7 +319,17 @@ class VorausschauMixin:
         boegen = self._sonnenboegen({z.date() for z in zeiten})
         return lernstunden(reihen, art, self.konfig["raum_art"], zeiten, boegen)
 
-    def _reihen(self, zustaende: dict[str, list[Any]], art: str, heizer: str) -> Reihen:
+    def _fremdwaerme_im_raum(self) -> list[str]:
+        """Die gewählten Fremdwärme-Quellen, deren Wärme der Vorlauf nicht zeigt."""
+        return [
+            kennung
+            for kennung in self.konfig["vorrang"]
+            if waermequelle.bauart(self.hass, kennung) in QUELLE_IM_RAUM
+        ]
+
+    def _reihen(
+        self, zustaende: dict[str, list[Any]], art: str, heizer: str, fremd: list[str]
+    ) -> Reihen:
         k, aussen = self.konfig, self.aussen_entitaet()
         wetter = zustaende.get(k["wetter"], [])
         heizen = zustaende.get(heizer, [])
@@ -319,6 +339,7 @@ class VorausschauMixin:
             _schaltreihe(heizen) if art == "pumpe" else nachladen.zeitreihe(heizen, luecken=True),
             nachladen.zeitreihe(wetter, "cloud_coverage", luecken=True),
             nachladen.zeitreihe(wetter, "wind_speed", luecken=True),
+            tuple(_schaltreihe(zustaende.get(kennung, [])) for kennung in fremd),
         )
 
     async def _lerndaten(self) -> tuple[str, dict[date, list[hausmodell.Stunde]]] | None:
@@ -329,14 +350,15 @@ class VorausschauMixin:
         k, aussen = self.konfig, self.aussen_entitaet()
         thermostate = [r for r in k["raeume"] if eingaben.ist_thermostat(r)]
         einfach = [r for r in k["raeume"] if r not in thermostate]
-        einfach += [entitaet for _, entitaet in quellen] + ([aussen] if aussen else [])
+        fremd = self._fremdwaerme_im_raum()
+        einfach += [entitaet for _, entitaet in quellen] + ([aussen] if aussen else []) + fremd
         jetzt = dt_util.now()
         zustaende = await self._verlauf_lesen([k["wetter"], *thermostate], einfach, jetzt)
         if not zustaende:
             return None
         # Hat der Vorlauf keinen Verlauf, zählt die Pumpe.
         for art, heizer in quellen:
-            reihen = self._reihen(zustaende, art, heizer)
+            reihen = self._reihen(zustaende, art, heizer, fremd)
             if any(wert is not None for _, wert in reihen.heizen):
                 return art, self._je_tag(reihen, art, _lernzeiten(jetzt.date()))
         return None

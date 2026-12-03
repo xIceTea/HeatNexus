@@ -299,6 +299,33 @@ async def test_die_alte_auswahl_wandert_in_einen_subeintrag(hass):
     assert eintrag.minor_version == 2
 
 
+async def test_die_lieferung_nennt_die_bauart_ihrer_quelle(hass):
+    """Die Automatik erkennt daran einen Ofen unter den gewählten Quellen."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import async_migrate_entry, waermequelle
+    from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN
+
+    ofen = {**SOLAR, "id": "q2", "name": "Kachelofen", "art": "ofen"}
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR, ofen]}})
+    await async_migrate_entry(hass, eintrag)
+    register = er.async_get(hass)
+    kennung = {
+        sub.data["art"]: register.async_get_or_create(
+            "binary_sensor",
+            DOMAIN,
+            f"SN1-waermequelle-{sub.data['id']}",
+            config_entry=eintrag,
+            config_subentry_id=sub.subentry_id,
+        ).entity_id
+        for sub in eintrag.subentries.values()
+    }
+
+    assert waermequelle.bauart(hass, kennung["ofen"]) == "ofen"
+    assert waermequelle.bauart(hass, kennung["solar"]) == "solar"
+    assert waermequelle.bauart(hass, "binary_sensor.unbekannt") is None
+
+
 async def test_ein_zweiter_lauf_legt_nichts_doppelt_an(hass):
     from custom_components.heatnexus import async_migrate_entry
     from custom_components.heatnexus.const import CONF_QUELLEN, SUBEINTRAG_QUELLE

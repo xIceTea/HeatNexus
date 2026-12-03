@@ -2268,6 +2268,37 @@ async def test_pumpe_liefert_die_heizart_aus_dem_verlauf(
     assert (erster[3].heizen, erster[12].heizen) == (1.0, 0.0)
 
 
+@pytest.mark.parametrize(("bauart", "stunden"), [("ofen", 336 - 3), ("solar", 336)])
+async def test_stunden_mit_liefernder_fremdwaerme_im_raum_lernt_es_nicht(
+    hass, szenario, monkeypatch, bauart, stunden
+):
+    """Ein Ofen wärmt den Raum am Vorlauf vorbei; eine Quelle am Puffer zeigt der Vorlauf."""
+    from homeassistant.core import State
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus import waermequelle
+
+    sz = await szenario(einrichten=False)
+    aussen, vorlauf = _entitaeten(hass, VORLAUF)
+    quelle = _quelle(hass, "off")
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: bauart if k == quelle else None)
+    laufzeit = await sz.einrichten(vorrang=[quelle])
+    anfang = dt_util.start_of_local_day(_jetzt().date() - timedelta(days=14))
+    zeiten = [anfang + timedelta(hours=i) for i in range(14 * 24 + 1)]
+    zustaende = _basis_zustaende(zeiten, aussen)
+    zustaende[vorlauf] = [State(vorlauf, "40.0", {}, last_updated=zeiten[0])]
+    # Der Ofen liefert in den Stunden 50 bis 52.
+    zustaende[quelle] = [
+        State(quelle, z, {}, last_updated=zeiten[i])
+        for i, z in ((0, "off"), (50, "on"), (53, "off"))
+    ]
+    _verlauf_bereit(hass, monkeypatch, zustaende)
+
+    _, je_tag = await laufzeit._lerndaten()
+
+    assert sum(len(s) for s in je_tag.values()) == stunden
+
+
 # --- Vorhersage mit Hausmodell ----------------------------------------------------
 def _stundenprognose(at: float) -> list[dict]:
     """Heute jede Stunde dieselbe AT, sonnig wie die Prognose der Attrappe."""
