@@ -22,7 +22,7 @@ ERSTE_WOCHE_TAGE = 14
 # Ein Thermostatwert, der so lange nicht erneuert wurde, gilt als nicht erreichbar.
 VERALTET = timedelta(minutes=30)
 KENNZAHL_TAGE = 30
-# So lange merkt sich die Regel, welcher Raum gefuehrt hat; fehlt er, senkt sie nicht.
+# So lange merkt sich die Regel, welcher Raum geführt hat; fehlt er, senkt sie nicht.
 FUEHRER_MERKEN = timedelta(hours=24)
 KALT_OHNE_ANFORDERUNG = timedelta(hours=6)
 # Ein voller Tag gilt, wenn der Raum in drei Vierteln der Takte gezählt war.
@@ -32,7 +32,7 @@ STOERUNG_ANTEIL = 0.75
 
 @dataclass(frozen=True)
 class Schwellen:
-    """Schwellen der Regel; die Vorgabe stammt aus der Nachrechnung an vierzehn Tagen Ventilbild."""
+    """Schwellen der Regel; `takt` rechnet ohne Angabe mit diesen Vorgaben."""
 
     senken_unter: float = 60.0
     heben_ab: float = 90.0
