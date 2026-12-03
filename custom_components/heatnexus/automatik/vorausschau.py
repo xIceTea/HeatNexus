@@ -78,6 +78,17 @@ class _Stundenreihen(NamedTuple):
         )
 
 
+def _liefert_fremd(fremd: list[eingaben.Stundenreihe], zeit: datetime) -> bool:
+    """Ob eine Fremdwärme im Raum in dieser Stunde lieferte."""
+    return any((reihe.mittel(zeit) or 0.0) > 0.0 for reihe in fremd)
+
+
+def fremd_tage(reihen: Reihen, zeiten: list[datetime]) -> frozenset[date]:
+    """Die Tage, denen Stunden mit Fremdwärme im Raum fehlen."""
+    fremd = [eingaben.Stundenreihe(reihe) for reihe in reihen.fremd]
+    return frozenset(z.date() for z in zeiten if fremd and _liefert_fremd(fremd, z))
+
+
 def _lernstunde(
     reihen: _Stundenreihen,
     art: str,
@@ -86,7 +97,7 @@ def _lernstunde(
     bogen: tuple[float, float] | None,
 ) -> hausmodell.Stunde | None:
     """Eine Stunde mit allen Werten; fehlt einer oder liefert ein Ofen, entfällt sie."""
-    if any((fremd.mittel(zeit) or 0.0) > 0.0 for fremd in reihen.fremd):
+    if _liefert_fremd(reihen.fremd, zeit):
         return None
     # Stundenmittel statt Augenblickswert: Raumfühler springen, die Pumpe zählt als Anteil der Stunde.
     at = reihen.at.mittel(zeit)
@@ -342,8 +353,10 @@ class VorausschauMixin:
             tuple(_schaltreihe(zustaende.get(kennung, [])) for kennung in fremd),
         )
 
-    async def _lerndaten(self) -> tuple[str, dict[date, list[hausmodell.Stunde]]] | None:
-        """Die Heizart und die Stunden der letzten 14 Tage aus dem Verlauf, je Tag."""
+    async def _lerndaten(
+        self,
+    ) -> tuple[str, dict[date, list[hausmodell.Stunde]], frozenset[date]] | None:
+        """Heizart, Stunden der letzten 14 Tage je Tag und die Tage mit Fremdwärme im Raum."""
         quellen = self._heizquellen()
         if not quellen:
             return None
@@ -360,7 +373,8 @@ class VorausschauMixin:
         for art, heizer in quellen:
             reihen = self._reihen(zustaende, art, heizer, fremd)
             if any(wert is not None for _, wert in reihen.heizen):
-                return art, self._je_tag(reihen, art, _lernzeiten(jetzt.date()))
+                zeiten = _lernzeiten(jetzt.date())
+                return art, self._je_tag(reihen, art, zeiten), fremd_tage(reihen, zeiten)
         return None
 
     def _mit_fehlern(
@@ -426,11 +440,15 @@ class VorausschauMixin:
         self._speichern()
 
     async def _mit_ablage(
-        self, heiz_art: str, aus_verlauf: dict[date, list[hausmodell.Stunde]]
+        self,
+        heiz_art: str,
+        aus_verlauf: dict[date, list[hausmodell.Stunde]],
+        fremd: frozenset[date] = frozenset(),
     ) -> dict[date, list[hausmodell.Stunde]]:
         """Der Verlauf, ergänzt um abgelegte Tage; danach abgelegt.
 
-        Je Tag gilt die Fassung mit mehr Stunden, bei Gleichstand die Aufzeichnung.
+        Je Tag gilt die Fassung mit mehr Stunden, bei Gleichstand die Aufzeichnung. An Tagen mit
+        Fremdwärme im Raum gilt nur die Aufzeichnung: Nur sie kennt die Stunden, die wegfallen.
         """
         if (weg := self._ablage_weg) is not None:
             # Geschützt: Ein Abbruch dieses Laufs bricht das Löschen nicht mit ab.
@@ -449,7 +467,7 @@ class VorausschauMixin:
         heute = dt_util.now().date()
         erster = heute - timedelta(days=LERNTAGE)
         abgelegt = await lernablage.laden(self.hass, self.device_id, heiz_art)
-        tage = {t: s for t, s in abgelegt.items() if erster <= t < heute}
+        tage = {t: s for t, s in abgelegt.items() if erster <= t < heute and t not in fremd}
         for tag, stunden in aus_verlauf.items():
             if len(stunden) >= len(tage.get(tag, [])):
                 tage[tag] = stunden
