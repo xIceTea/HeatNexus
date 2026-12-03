@@ -492,7 +492,9 @@ def _senken(stand: Stand, t: _Takt) -> _Schritt:
     """Fordert auch der führende Raum wenig an und halten alle ihr Ziel, senkt sie um einen Schritt."""
     fuehrend = t.bild.mittel.get(t.bild.fuehrend) if t.bild.fuehrend else None
     jetzt_k = kelvin(stand.verschiebung)
-    if fuehrend is None or fuehrend >= t.s.senken_unter:
+    if fuehrend is None:
+        return stand, f"Noch zu wenige Werte – Heizkurve hält {jetzt_k}.", None
+    if fuehrend >= t.s.senken_unter:
         name = t.name(t.bild.fuehrend)
         return stand, f"Heizkurve {jetzt_k} – {name} fordert {_prozent(fuehrend)}.", None
     if (grund := _senken_gesperrt(stand, t)) is not None:

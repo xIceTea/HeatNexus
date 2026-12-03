@@ -56,6 +56,12 @@ def test_ruhige_raeume_am_ziel_senken_nach_zwei_stunden_um_einen_schritt(m):
     assert ergebnis.fuehrend == "bad"
 
 
+def test_ohne_fuehrenden_raum_nennt_die_begruendung_zu_wenige_werte(m):
+    ergebnis, _ = laufen(m, ruhig(m), timedelta(0))
+    assert ergebnis.fuehrend is None
+    assert ergebnis.begruendung == "Noch zu wenige Werte – Heizkurve hält ±0,0 K."
+
+
 def test_vor_zwei_stunden_werten_senkt_sie_nicht(m):
     _, schritte = laufen(m, ruhig(m), timedelta(minutes=80))
     assert schritte == []
