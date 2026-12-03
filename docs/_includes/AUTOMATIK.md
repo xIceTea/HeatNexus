@@ -29,8 +29,8 @@ ohnehin tut:
   schaltet den Heizkreis damit ab und nimmt ihn bei Kälte wieder in Betrieb.
   Auslöser sind eine gedämpfte Außentemperatur über der Heizgrenze, ein
   Tagesmittel ab der Heizgrenze, eine Prognose, nach der die Steuerung in den
-  nächsten zwei Stunden selbst abschaltet, starke Sonne oder eine laufende
-  Vorrangquelle. Die Vorgabe läuft ab. Die Automatik erneuert sie nur,
+  nächsten zwei Stunden selbst abschaltet, starke Sonne oder laufende
+  Fremdwärme. Die Vorgabe läuft ab. Die Automatik erneuert sie nur,
   solange die Pause passt.
 - **Abwesenheit und Fenster** sind freiwillig. Sind alle Personen weg, senkt
   sie ab. Ein offenes Fenster setzt die Entscheidungen aus.
@@ -208,6 +208,8 @@ Assistant lernt nur, wenn an diesem Tag noch kein Modell entstanden ist. Die
 Automatik legt die Lernstunden in einer eigenen Datei ab. So bleiben auch Tage
 im Lernfenster, die die Aufzeichnung schon gelöscht hat. Fehlen der
 Aufzeichnung Stunden eines Tages, gilt der vollständige Tag aus der Ablage.
+Stunden, in denen ein gewählter Ofen liefert, zählen nicht zum Lernen: Seine
+Wärme erreicht den Raum, ohne dass der Vorlauf des Heizkreises sie zeigt.
 Eine neue Auskühlzeit gilt erst, wenn die bisherige die neuen Stunden um mehr
 als 10 % schlechter trifft. Der Fehler ändert sich über die Auskühlzeit nur wenig; ohne diese
 Schwelle wechselt sie mit jedem Lernlauf.
@@ -297,12 +299,13 @@ höchsten Bedarf und Hinweise: Ein Raum, der voll anfordert und nicht warm wird,
 braucht einen Blick auf Heizkörper oder Ventil. Ein Raum, der kalt ist und
 nichts anfordert, braucht einen Blick auf das Thermostat.
 
-## Wärmequellen mit Vorrang
+## Fremdwärme
 
-In der Einrichtung lassen sich Wärmequellen von HeatNexus wählen, deren Wärme
-Vorrang vor dem Kessel hat, etwa eine Solaranlage oder ein Heizstab am
-PV-Überschuss. Ob eine Quelle Vorrang bekommt, entscheidet jede Anlage selbst;
-ab Werk ist keine gewählt.
+Fremdwärme ist Wärme, die nicht vom Kessel kommt: eine Solaranlage, ein Heizstab
+am PV-Überschuss oder ein Kachel-, Kamin- oder Scheitholzofen im Wohnraum. In der
+Einrichtung lassen sich dafür Wärmequellen von HeatNexus wählen; ab Werk ist
+keine gewählt. Die Automatik sperrt dabei nichts und schaltet keinen Kessel. Sie
+senkt den Heizkreis ab, damit die Fremdwärme genutzt wird.
 
 - Liefert eine gewählte Quelle, gilt der Tag als Sonnentag, auch wenn die
   Prognose vorsichtiger ist. Der früheste Beginn gilt dafür nicht.
