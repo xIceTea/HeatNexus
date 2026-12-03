@@ -1796,3 +1796,5 @@ def test_der_dialogtext_zur_fremdwaerme_nennt_die_bedingungen_der_absenkung(m):
     ):
         assert teil in text, teil
     assert "Sobald eine dieser Quellen liefert, senkt" not in text
+    # Drei Stunden gelten für den Beginn; die Absenkung endet zwei Stunden vor Sonnenuntergang.
+    assert "Absenkung beginnt nur bei eingeschaltetem Sonnentag" in text
