@@ -319,7 +319,7 @@
         "heizstab": "Elektrisch verwarmingselement",
         "waermepumpe": "Warmtepomp",
         "fremdquelle": "Stadsverwarming of andere bron",
-        "ofen": "Kachel (tegel-, haard- of houtkachel)"
+        "ofen": "Kachel, niet watervoerend (tegel-, haard- of houtkachel)"
       }
     },
     "bedingungsart": {

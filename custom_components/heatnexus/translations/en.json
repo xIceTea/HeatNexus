@@ -319,7 +319,7 @@
         "heizstab": "Heating element",
         "waermepumpe": "Heat pump",
         "fremdquelle": "District heating or other source",
-        "ofen": "Stove (tiled, fireplace or log stove)"
+        "ofen": "Stove without water jacket (tiled, fireplace or log stove)"
       }
     },
     "bedingungsart": {

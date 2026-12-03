@@ -319,7 +319,7 @@
         "heizstab": "Heizstab",
         "waermepumpe": "Wärmepumpe",
         "fremdquelle": "Fernwärme oder sonstige Quelle",
-        "ofen": "Ofen (Kachel-, Kamin-, Scheitholzofen)"
+        "ofen": "Ofen, nicht wasserführend (Kachel-, Kamin-, Scheitholzofen)"
       }
     },
     "bedingungsart": {

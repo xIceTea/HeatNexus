@@ -152,6 +152,22 @@ def test_ein_ofen_ist_als_bauart_waehlbar(modul):
     assert [b["art"] for b in modul.beschreibungen(_eintrag([ofen]), _koordinator())] == ["ofen"]
 
 
+def test_die_bauart_ofen_schliesst_wasserfuehrende_oefen_aus():
+    """Ein wasserführender Ofen heizt den Puffer und gehört zu „sonstige Quelle“."""
+    import json
+    from pathlib import Path
+
+    wurzel = Path(__file__).parents[1] / "custom_components/heatnexus"
+    erwartet = {
+        "de": "nicht wasserführend",
+        "en": "without water jacket",
+        "nl": "niet watervoerend",
+    }
+    for sprache, teil in erwartet.items():
+        texte = json.loads((wurzel / f"translations/{sprache}.json").read_text(encoding="utf-8"))
+        assert teil in texte["selector"]["quellenart"]["options"]["ofen"], sprache
+
+
 def test_quellen_einer_anderen_anlage_bleiben_dort(modul):
     beschreibungen = modul.beschreibungen(_eintrag([SOLAR]), _koordinator(host="192.0.2.99"))
 
