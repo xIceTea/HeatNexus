@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
+
 from . import test_automatik_ha as ha
 from .conftest import requires_ha
 
@@ -109,3 +111,25 @@ async def test_der_stand_der_heizkurve_steht_im_store(hass, szenario):
     assert neu.kurve.verschiebung == -1.0
     assert neu.gedaechtnis.absenkung_art == "heizkurve"
     assert neu.kurve_anzeige()["schreibt"] is True
+
+
+@pytest.mark.parametrize(
+    ("andere", "erwartet"),
+    [(("nur_ww",), ["absenkung_ende", "nur_ww"]), (("absenken",), ["absenken"])],
+)
+async def test_ausgeschaltet_bleibt_die_aktion_eines_anderen_eingriffs(
+    hass, szenario, andere, erwartet
+):
+    from custom_components.heatnexus.automatik import regel
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    await sz.laufzeit.auswerten()
+    sz.laufzeit.konfig = {**sz.laufzeit.konfig, "heizkurve": {"aktiv": False, "raeume": RAEUME}}
+    aktionen = tuple(regel.Aktion(art, soll=19.0, minuten=60) for art in andere)
+    anderer = regel.Entscheidung(
+        regel.Zustand.NUR_WW, aktionen, "Anderer Eingriff.", sz.laufzeit.gedaechtnis
+    )
+    e = sz.laufzeit._kurve_rechnen(anderer, sz.laufzeit.lage)
+    assert [a.art for a in e.aktionen] == erwartet
+    assert e.zustand == regel.Zustand.NUR_WW
+    assert e.begruendung == "Anderer Eingriff."

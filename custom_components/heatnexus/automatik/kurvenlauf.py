@@ -45,6 +45,8 @@ _WARTEN = {
     regel.Zustand.FENSTER: "Fenster offen",
     regel.Zustand.KEINE_DATEN: "Daten fehlen",
 }
+# Diese Aktionen ersetzen oder beenden eine laufende Vorgabe schon selbst.
+_ERSETZT_VORGABE = frozenset({"absenken", "pause", "kurve", "absenkung_ende"})
 
 
 def kurve_konfig(konfig: dict[str, Any]) -> dict[str, Any]:
@@ -259,8 +261,13 @@ class KurveMixin:
         self.steller.vermerken(lage.jetzt, "haette", ergebnis.begruendung, paare, (aktion,))
 
     def _kurve_ende(self, entscheidung: regel.Entscheidung, text: str) -> regel.Entscheidung:
+        """Die laufende Vorgabe beenden; Aktionen eines anderen Eingriffs im selben Takt bleiben."""
+        if any(a.art in _ERSETZT_VORGABE for a in entscheidung.aktionen):
+            return entscheidung
         neu = regel.ohne_absenkung(entscheidung.gedaechtnis)
         aktion = regel.Aktion("absenkung_ende")
+        if entscheidung.aktionen:
+            return replace(entscheidung, aktionen=(aktion, *entscheidung.aktionen), gedaechtnis=neu)
         return regel.Entscheidung(regel.Zustand.PROGRAMM, (aktion,), text, neu)
 
     def _kurve_vorgabe(
