@@ -1587,7 +1587,7 @@
   "Rechnet nur, schreibt ab {datum}": "Calculating only, writes from {datum}",
   "{raum} fordert an und wird nicht warm. Heizkörper oder Ventil prüfen.": "{raum} demands heat and does not get warm. Check the radiator or valve.",
   "{raum} ist kalt und fordert nichts an. Thermostat prüfen.": "{raum} is cold and demands nothing. Check the thermostat.",
-  "Alle Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.": "All rooms demand heat and do not get warm. Check the heating circuit.",
+  "Mindestens drei Viertel der Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.": "At least three quarters of the rooms demand heat and do not get warm. Check the heating circuit.",
   "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5 K nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.": "The automation shifts the room setpoint of the heating circuit in steps of 0.5 K according to the demand of the room thermostats. It lowers while all rooms hold their target and demand little. If a room demands fully and stays cold, it raises again. It never raises above the program.",
   "am Raumsollwert": "at the room setpoint",
   "hätte, am Raumsollwert": "would have, at the room setpoint",

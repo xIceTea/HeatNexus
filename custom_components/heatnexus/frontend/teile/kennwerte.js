@@ -12,7 +12,7 @@ import { tagMonatIn, zeitzone } from "./zeit.js";
 const KURVE_HINWEISE = {
   nicht_warm: "{raum} fordert an und wird nicht warm. Heizkörper oder Ventil prüfen.",
   kalt_ohne_anforderung: "{raum} ist kalt und fordert nichts an. Thermostat prüfen.",
-  stoerung: "Alle Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.",
+  stoerung: "Mindestens drei Viertel der Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.",
 };
 const KURVE_HILFE =
   "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5 K nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.";

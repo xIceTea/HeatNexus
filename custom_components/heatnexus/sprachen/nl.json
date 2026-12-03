@@ -1592,7 +1592,7 @@
   "Rechnet nur, schreibt ab {datum}": "Rekent alleen, schrijft vanaf {datum}",
   "{raum} fordert an und wird nicht warm. Heizkörper oder Ventil prüfen.": "{raum} vraagt warmte en wordt niet warm. Radiator of klep controleren.",
   "{raum} ist kalt und fordert nichts an. Thermostat prüfen.": "{raum} is koud en vraagt niets. Thermostaat controleren.",
-  "Alle Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.": "Alle ruimtes vragen warmte en worden niet warm. Verwarmingscircuit controleren.",
+  "Mindestens drei Viertel der Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.": "Minstens driekwart van de ruimtes vraagt warmte en wordt niet warm. Verwarmingscircuit controleren.",
   "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5 K nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.": "De automatisering verschuift de ruimtesetpoint van het verwarmingscircuit in stappen van 0,5 K naar de vraag van de ruimtethermostaten. Ze verlaagt zolang alle ruimtes hun doel halen en weinig vragen. Vraagt een ruimte volledig en blijft ze koud, dan verhoogt ze weer. Boven het programma verhoogt ze nooit.",
   "am Raumsollwert": "op de ruimtesetpoint",
   "hätte, am Raumsollwert": "zou hebben, op de ruimtesetpoint",
