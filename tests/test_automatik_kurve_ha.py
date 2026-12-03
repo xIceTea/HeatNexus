@@ -311,3 +311,15 @@ def test_zusammenfuehren_setzt_den_beginn_nur_beim_einschalten():
     weiter = _kurve_zusammenfuehren(frueher, {"heizkurve": {"alle": True}}, jetzt)
     assert weiter["heizkurve"]["seit"] == "2026-11-01T10:00:00+00:00"
     assert _kurve_zusammenfuehren({}, {"modus": "schalten"}, jetzt) == {"modus": "schalten"}
+
+
+async def test_sicherheit_ohne_eingriff_haelt_die_heizkurve_an(hass, szenario, monkeypatch):
+    from custom_components.heatnexus.automatik import regel
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    hass.states.async_set("sensor.wohnzimmer", "15.0", {"device_class": "temperature"})
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == []
+    assert sz.laufzeit.zustand == regel.Zustand.SICHERHEIT
+    assert sz.laufzeit.kurve.verschiebung == 0.0

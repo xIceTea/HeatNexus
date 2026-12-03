@@ -172,6 +172,9 @@ class KurveMixin:
         """Ein anderer Eingriff ersetzt die Heizkurve; danach beginnt sie bei null."""
         g = entscheidung.gedaechtnis
         eigene_aktionen = all(a.art == "kurve" for a in entscheidung.aktionen)
+        # Auch ohne Aktion: Sonst beendete der nächste Takt der Sicherheit die neue Vorgabe wieder.
+        if entscheidung.zustand == regel.Zustand.SICHERHEIT:
+            return _ANDERE[regel.Zustand.SICHERHEIT]
         if entscheidung.aktionen and not eigene_aktionen:
             return _ANDERE.get(entscheidung.zustand, "Anderer Eingriff geht vor")
         if g.saison == regel.NUR_WW:
