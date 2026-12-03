@@ -288,11 +288,14 @@ Raum zwei Stunden auf; in dieser Zeit senkt die Automatik nicht.
 Geschrieben wird eine befristete Vorgabe wie beim Sonnentag, höchstens drei
 Stunden lang und nie über den nächsten Schaltpunkt des Zeitprogramms hinaus.
 Fällt Home Assistant aus, kehrt die Steuerung danach von selbst zur Heizkurve
-zurück. Jeder andere Eingriff der Automatik geht vor. Im Absenkbetrieb des
+zurück. Jeder andere Eingriff der Automatik geht vor. Wird nur Warmwasser bald
+möglich, oder geht die Heizkurve wegen eines kalten Raums auf null, beendet die
+Automatik ihre Vorgabe sofort. Im Absenkbetrieb des
 Programms schreibt sie nichts. Die ersten sieben Tage rechnet die Automatik
 nur, danach schreibt sie im Modus „Automatisch“. Haben nicht alle Räume des
 Heizkreises ein Thermostat in der Liste, oder ist es nur eines, senkt sie
-höchstens um 1 K. Das gilt auch für die erste Woche mit Schreiben.
+höchstens um 1 K. Das gilt auch, bis sie zum ersten Mal schreibt, und eine
+Woche danach.
 
 Die Kachel „Adaptive Heizkurve“ zeigt die Verschiebung, den Raum mit dem
 höchsten Bedarf und Hinweise: Ein Raum, der voll anfordert und nicht warm wird,
@@ -304,11 +307,19 @@ nichts anfordert, braucht einen Blick auf das Thermostat.
 Fremdwärme ist Wärme, die nicht vom Kessel kommt: eine Solaranlage, ein Heizstab
 am PV-Überschuss oder ein Kachel-, Kamin- oder Scheitholzofen im Wohnraum. In der
 Einrichtung lassen sich dafür Wärmequellen von HeatNexus wählen; ab Werk ist
-keine gewählt. Die Automatik sperrt dabei nichts und schaltet keinen Kessel. Sie
-senkt den Heizkreis ab, damit die Fremdwärme genutzt wird.
+keine gewählt. Die Automatik sperrt dabei nichts und schaltet keinen Kessel.
+Liefert eine Quelle, nutzt sie die Wege von Sonnentag, Heizpause und nur
+Warmwasser:
 
 - Liefert eine gewählte Quelle, gilt der Tag als Sonnentag, auch wenn die
-  Prognose vorsichtiger ist. Der früheste Beginn gilt dafür nicht.
+  Prognose vorsichtiger ist. Der früheste Beginn gilt dafür nicht. Die übrigen
+  Bedingungen des Sonnentags bleiben: Er muss eingeschaltet sein, die gedämpfte
+  Außentemperatur darf nicht unter „Sonnentag ohne Hausmodell ab“ liegen, und
+  bis Sonnenuntergang müssen noch drei Stunden bleiben.
+- Liefert eine Quelle seit einer Stunde, ist an milden Tagen eine Heizpause
+  möglich.
+- Hat eine Quelle an zwei der letzten drei Tage geliefert, genügt für nur
+  Warmwasser eine Prognose 1 K unter der Heizgrenze.
 - Beginnt eine gewählte Quelle zu liefern, prüft die Automatik sofort, statt
   bis zur nächsten Prüfung im Takt zu warten.
 - Hat vier Stunden nach Beginn einer Absenkung keine gewählte Quelle Wärme
