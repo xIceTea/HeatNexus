@@ -201,6 +201,8 @@ class TransportMixin:
             self.auth_errors += 1
         else:
             self.auth_errors = 0
+        if ret.status >= 500:
+            self.fehlantworten[ret.status] = self.fehlantworten.get(ret.status, 0) + 1
         try:
             return json.loads(self._decode(raw)), ret.status
         except ValueError:

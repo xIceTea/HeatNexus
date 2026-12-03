@@ -485,6 +485,8 @@ class AbrufMixin:
             "anfragen": self.request_count,
             "anfragen_je_stunde": round(self.request_count / laufzeit * 3600),
             "anfragen_fehlgeschlagen": self.request_errors,
+            # Antworten wie 502 oder 504: Die Steuerung antwortete, lieferte aber keinen Wert.
+            "fehlantworten": dict(sorted(self.fehlantworten.items())),
             "dauer_je_anfrage_ms": (
                 round(self.request_seconds / self.request_count * 1000, 1)
                 if self.request_count

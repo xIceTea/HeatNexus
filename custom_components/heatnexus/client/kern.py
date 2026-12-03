@@ -232,6 +232,8 @@ class WindhagerHttpClient(
         self.request_seconds = 0.0
         self.queue_seconds = 0.0
         self.request_errors = 0
+        # Antworten ab 500 je Status. `request_errors` zählt nur Anfragen ganz ohne Antwort.
+        self.fehlantworten: dict[int, int] = {}
         # Abgewiesene Anfragen in Folge (401/403). Erst wenn es mehrere sind,
         # ist es wirklich das Passwort und nicht ein verbrauchter Nonce.
         self.auth_errors = 0
