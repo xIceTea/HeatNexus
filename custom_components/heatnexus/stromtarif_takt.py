@@ -1,0 +1,175 @@
+"""Lokaler Stromtarif in Home Assistant: Takt je Anlage, gespeicherte Tageslisten, Reparaturmeldung."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime
+import logging
+import time
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
+from .erkennungsstand import laufzeitdaten, systems
+from .stromtarif_lauf import TAKT, Lieferung, Quelle
+
+_LOGGER = logging.getLogger(__name__)
+
+STORE_VERSION = 1
+HINWEIS = "stromtarif_pruefung"
+_LAEUFE = "stromtarif"
+
+
+@dataclass
+class Lauf:
+    """Takt, Lieferung und Ablage einer Anlage."""
+
+    lieferung: Lieferung
+    quelle: str
+    ablage: Store
+    begonnen: float = field(default_factory=time.monotonic)
+    abmelden: CALLBACK_TYPE | None = None
+
+
+def einstellung(entry: ConfigEntry, host: str) -> str | None:
+    """Die gewählte Preis-Entität, wenn die Funktion für diese Anlage eingeschaltet ist."""
+    je_anlage = (entry.options or {}).get(host) or {}
+    if not je_anlage.get(CONF_STROMTARIF):
+        return None
+    return str(je_anlage.get(CONF_STROMTARIF_QUELLE) or "").strip() or None
+
+
+def hinweis_kennung(entry: ConfigEntry, host: str) -> str:
+    """Kennung der Reparaturmeldung einer Anlage."""
+    return f"{HINWEIS}_{entry.entry_id}_{host}"
+
+
+def _ablage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> Store:
+    return Store(hass, STORE_VERSION, f"{DOMAIN}.stromtarif_{entry.entry_id}_{host}")
+
+
+async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Je Anlage mit eingeschalteter Funktion und Wärmepumpe einen Takt starten."""
+    daten = laufzeitdaten(entry)
+    if not daten:
+        return
+    laeufe: dict[str, Lauf] = daten.setdefault(_LAEUFE, {})
+    for system in systems(entry):
+        host = system[CONF_HOST]
+        coordinator = (daten.get("coordinators") or {}).get(host)
+        if host in laeufe or coordinator is None or not (quelle := einstellung(entry, host)):
+            continue
+        client = coordinator.client
+        ablage = _ablage(hass, entry, host)
+        gespeichert = await ablage.async_load() or {}
+        lieferung = Lieferung(client, dt_util.get_default_time_zone(), gespeichert.get("tage"))
+        client.stromtarif = lieferung
+        lauf = Lauf(lieferung, quelle, ablage)
+        laeufe[host] = lauf
+
+        async def takt(_jetzt: datetime | None = None, _lauf=lauf, _host=host) -> None:
+            await _takt(hass, entry, _host, _lauf)
+
+        lauf.abmelden = async_track_time_interval(hass, takt, TAKT)
+        entry.async_create_background_task(hass, takt(), f"{DOMAIN} Stromtarif {host}")
+
+
+async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) -> None:
+    zustand = hass.states.get(lauf.quelle)
+    quelle = (
+        Quelle(
+            zustand.state,
+            zustand.attributes.get("unit_of_measurement"),
+            zustand.attributes.get("data"),
+        )
+        if zustand
+        else None
+    )
+    lieferung = lauf.lieferung
+    try:
+        await lieferung.takt(quelle, dt_util.utcnow(), time.monotonic() - lauf.begonnen)
+    except Exception:
+        _LOGGER.exception("Stromtarif-Takt für %s gescheitert", host)
+    lieferung.client.stromtarif_geliefert = lieferung.geliefert_um
+    if lieferung.tage_geaendert:
+        lieferung.tage_geaendert = False
+        await lauf.ablage.async_save({"tage": lieferung.tage})
+    if lieferung.reparatur_offen:
+        lieferung.reparatur_offen = False
+        _hinweis_setzen(hass, entry, host, lieferung.gestoppt or "")
+    elif lieferung.geprueft:
+        ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
+
+
+def _hinweis_setzen(hass: HomeAssistant, entry: ConfigEntry, host: str, grund: str) -> None:
+    system = next((s for s in systems(entry) if s.get(CONF_HOST) == host), {})
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        hinweis_kennung(entry, host),
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=HINWEIS,
+        translation_placeholders={
+            "anlage": str(system.get(CONF_LABEL) or host),
+            "adresse": grund.split(":", 1)[0],
+        },
+    )
+
+
+async def eintrag_stoppen(
+    hass: HomeAssistant, entry: ConfigEntry, nur: set[str] | None = None
+) -> None:
+    """Die Takte anhalten (alle oder die der genannten Anlagen) und je einmal neutral stellen."""
+    laeufe: dict[str, Lauf] = (laufzeitdaten(entry) or {}).get(_LAEUFE) or {}
+    for host in [h for h in laeufe if nur is None or h in nur]:
+        lauf = laeufe.pop(host)
+        if lauf.abmelden:
+            lauf.abmelden()
+        try:
+            await lauf.lieferung.beenden()
+        except Exception as fehler:
+            _LOGGER.debug("Stromtarif für %s ließ sich nicht beenden: %s", host, fehler)
+        lauf.lieferung.client.stromtarif_geliefert = None
+
+
+def neu_pruefen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+    """Nach erneutem Speichern der Optionen: Stopp aufheben, Selbstprüfung von vorn."""
+    laeufe = (laufzeitdaten(entry) or {}).get(_LAEUFE) or {}
+    if (lauf := laeufe.get(host)) is not None:
+        lauf.lieferung.gestoppt = None
+        lauf.lieferung.geprueft = False
+    ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
+
+
+def nur_stromtarif_geaendert(alt: dict[str, Any], neu: dict[str, Any]) -> set[str]:
+    """Die Anlagen, an denen sich nur die Felder des Stromtarifs geändert haben; leer bei mehr."""
+    if alt == neu or set(alt) != set(neu):
+        return set()
+
+    def ohne(optionen: dict[str, Any]) -> dict[str, Any]:
+        return {
+            k: (
+                {f: w for f, w in v.items() if f not in (CONF_STROMTARIF, CONF_STROMTARIF_QUELLE)}
+                if isinstance(v, dict)
+                else v
+            )
+            for k, v in optionen.items()
+        }
+
+    if ohne(alt) != ohne(neu):
+        return set()
+    return {k for k in neu if alt.get(k) != neu.get(k)}
+
+
+async def entfernen(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Gespeicherte Tageslisten des Eintrags löschen."""
+    for system in systems(entry):
+        await _ablage(hass, entry, system[CONF_HOST]).async_remove()

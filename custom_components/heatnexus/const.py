@@ -189,6 +189,9 @@ CONF_KESSELWERT = "kesselwert"
 # Drehzahl auch ohne angeschlossene Pumpe; ohne Bestätigung bleibt sie deshalb
 # aus dem Schaubild draußen.
 CONF_MODULPUMPE = "modulpumpe"
+# Strompreise aus einer Preis-Entität an den Energy Pilot der Wärmepumpe liefern; ab Werk aus.
+CONF_STROMTARIF = "stromtarif"
+CONF_STROMTARIF_QUELLE = "stromtarif_quelle"
 KESSELWERT_LEISTUNG = "leistung"
 KESSELWERT_BRENNKAMMER = "brennkammer"
 KESSELWERTE = (KESSELWERT_LEISTUNG, KESSELWERT_BRENNKAMMER)

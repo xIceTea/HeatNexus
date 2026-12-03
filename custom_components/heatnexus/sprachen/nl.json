@@ -1605,5 +1605,10 @@
   "Adaptive Heizkurve einschalten": "Adaptieve stooklijn inschakelen",
   "Alle Räume dieses Heizkreises haben ein Thermostat in der Liste": "Alle ruimtes van dit verwarmingscircuit hebben een thermostaat in de lijst",
   "Die ersten 7 Tage rechnet die Automatik nur und schreibt nichts. Danach setzt sie eine Vorgabe für höchstens 3 Stunden, die Klima-Karte und Bediengerät anzeigen. Eine Änderung dort pausiert die Automatik bis zum nächsten Morgen.": "De eerste 7 dagen rekent de automatisering alleen en schrijft niets. Daarna stelt ze een instelling in voor hoogstens 3 uur, die de klimaatkaart en het bedieningspaneel tonen. Een wijziging daar pauzeert de automatisering tot de volgende ochtend.",
-  "Für die adaptive Heizkurve mindestens ein Thermostat wählen.": "Kies minstens één thermostaat voor de adaptieve stooklijn."
+  "Für die adaptive Heizkurve mindestens ein Thermostat wählen.": "Kies minstens één thermostaat voor de adaptieve stooklijn.",
+  "Marktpreis jetzt": "Marktprijs nu",
+  "Preiskategorie": "Prijscategorie",
+  "Tagesminimum": "Dagminimum",
+  "Niedrig": "Laag",
+  "Hoch": "Hoog"
 }

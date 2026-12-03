@@ -1,0 +1,219 @@
+"""Lokaler Stromtarif in Home Assistant: Option ab Werk aus, Takt je Anlage, E384-Regel, Reparatur."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+import time
+from types import SimpleNamespace
+
+from .conftest import requires_ha
+from .test_stromtarif_lauf import Anlage
+
+pytestmark = requires_ha()
+
+HOST = "192.0.2.10"
+
+
+def _anlage_mit_tarif() -> Anlage:
+    return Anlage()
+
+
+def _quellzustand(hass):
+    """Preis-Entität wie EPEX Spot mit den Stunden des heutigen Ortstags."""
+    from homeassistant.util import dt as dt_util
+
+    anfang = dt_util.as_utc(dt_util.start_of_local_day())
+    ende = dt_util.as_utc(dt_util.start_of_local_day(dt_util.now().date() + timedelta(days=1)))
+    daten = []
+    while anfang < ende:
+        daten.append(
+            {
+                "start_time": dt_util.as_local(anfang).isoformat(),
+                "end_time": dt_util.as_local(anfang + timedelta(hours=1)).isoformat(),
+                "price_per_kwh": (10.0 + len(daten)) / 100,
+            }
+        )
+        anfang += timedelta(hours=1)
+    hass.states.async_set(
+        "sensor.epex_spot_data_market_price",
+        "0.1",
+        {"unit_of_measurement": "€/kWh", "data": daten},
+    )
+
+
+def _eintrag(hass, anlage, optionen):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
+
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_SYSTEMS: [{"host": HOST, "label": "Haus"}]},
+        options={HOST: optionen},
+    )
+    eintrag.add_to_hass(hass)
+    eintrag.runtime_data = {"coordinators": {HOST: SimpleNamespace(client=anlage)}}
+    return eintrag
+
+
+EIN = {"stromtarif": True, "stromtarif_quelle": "sensor.epex_spot_data_market_price"}
+
+
+def test_ab_werk_steht_nichts_vom_stromtarif_in_den_optionen():
+    from custom_components.heatnexus.formulare import normalize_options
+
+    assert "stromtarif" not in normalize_options({})
+    assert "stromtarif_quelle" not in normalize_options({"stromtarif_quelle": " "})
+    optionen = normalize_options({**EIN, "stromtarif_quelle": " sensor.preis "})
+    assert optionen["stromtarif"] is True
+    assert optionen["stromtarif_quelle"] == "sensor.preis"
+
+
+async def test_ohne_einschalten_gibt_es_keinen_takt_und_keine_schreibanfrage(hass):
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    for optionen in ({}, {"stromtarif": True}, {"stromtarif_quelle": EIN["stromtarif_quelle"]}):
+        eintrag = _eintrag(hass, anlage, optionen)
+        await stromtarif_takt.eintrag_starten(hass, eintrag)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert "stromtarif" not in eintrag.runtime_data or not eintrag.runtime_data["stromtarif"]
+    assert anlage.geschrieben == []
+
+
+async def test_eingeschaltet_liefert_der_erste_takt_und_entladen_stellt_neutral(hass):
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [g for g, _ in anlage.geschrieben] == ["59/102", "59/103", "59/104"]
+    assert anlage.stromtarif_geliefert is not None
+    anlage.geschrieben.clear()
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert anlage.geschrieben == [("59/103", "1")]
+    assert anlage.stromtarif_geliefert is None
+
+
+async def test_fehlgeschlagene_pruefung_meldet_eine_reparatur_bis_erneut_gespeichert(hass):
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus import stromtarif_takt
+    from custom_components.heatnexus.const import DOMAIN
+
+    anlage = _anlage_mit_tarif()
+    anlage.meta["59/103"]["writeProt"] = True
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    kennung = stromtarif_takt.hinweis_kennung(eintrag, HOST)
+    hinweis = ir.async_get(hass).async_get_issue(DOMAIN, kennung)
+    assert hinweis is not None
+    assert hinweis.translation_placeholders == {"anlage": "Haus", "adresse": "59/103"}
+    stromtarif_takt.neu_pruefen(hass, eintrag, HOST)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, kennung) is None
+    lauf = eintrag.runtime_data["stromtarif"][HOST]
+    assert lauf.lieferung.gestoppt is None and not lauf.lieferung.geprueft
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+
+
+async def test_die_tagesliste_wird_je_anlage_gespeichert(hass, hass_storage):
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    schluessel = f"heatnexus.stromtarif_{eintrag.entry_id}_{HOST}"
+    assert hass_storage[schluessel]["data"]["tage"]
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+
+
+def test_nur_die_felder_des_stromtarifs_geaendert():
+    from custom_components.heatnexus.stromtarif_takt import nur_stromtarif_geaendert
+
+    alt = {HOST: {"levels": ["info"]}, "192.0.2.11": {"levels": ["info"]}, "sprache": "de"}
+    assert nur_stromtarif_geaendert(alt, {**alt, HOST: {"levels": ["info"], **EIN}}) == {HOST}
+    assert nur_stromtarif_geaendert(alt, {**alt, HOST: {"levels": ["operate"], **EIN}}) == set()
+    assert nur_stromtarif_geaendert(alt, {**alt, "sprache": "en"}) == set()
+    assert nur_stromtarif_geaendert(alt, alt) == set()
+
+
+def _speicher(liefert: bool):
+    from custom_components.heatnexus.client.stoerspeicher import StoerspeicherMixin
+
+    speicher = StoerspeicherMixin()
+    speicher._stoerspeicher_partner = {"nodeId": 90, "peerId": 60, "subnet": 1}
+    speicher.stromtarif_geliefert = time.monotonic() - (10 if liefert else 200)
+    return speicher
+
+
+def _e384(knoten=90):
+    from custom_components.heatnexus.client.stoerspeicher import eintrag_aufbereiten
+
+    jetzt = datetime(2026, 12, 1, 12, 0)
+    roh = {
+        "id": 7,
+        "nodeId": knoten,
+        "code": 384,
+        "symbol": "E",
+        "active": True,
+        "lastRxTime": "2026-12-01 11:59:30",
+        "FE01Msg": "MB1 00E384",
+    }
+    return eintrag_aufbereiten(roh, {}, jetzt)
+
+
+def test_e384_des_bediengeraets_liegt_nicht_an_solange_heatnexus_liefert():
+    from custom_components.heatnexus.sensor.anlagenzustand import meldungsstufe
+
+    status = {"90": "MB1 00E384", "60": "FMP 09I OK"}
+    neu_status, eintraege = _speicher(True).stromtarif_ueberdecken(status, [_e384()])
+    assert neu_status["90"] == "MB1"
+    assert eintraege[0]["aktiv"] is False and eintraege[0]["zuruecksetzbar"] is False
+    assert meldungsstufe({"status": neu_status, "stoerspeicher": eintraege}) == "ok"
+    assert status["90"] == "MB1 00E384"
+
+
+def test_e384_zaehlt_wieder_wenn_heatnexus_nicht_mehr_liefert():
+    from custom_components.heatnexus.sensor.anlagenzustand import meldungsstufe
+
+    status = {"90": "MB1 00E384"}
+    neu_status, eintraege = _speicher(False).stromtarif_ueberdecken(status, [_e384()])
+    assert neu_status == status and eintraege[0]["aktiv"] is True
+    assert meldungsstufe({"status": neu_status, "stoerspeicher": eintraege}) == "fehler"
+
+
+def test_e384_eines_anderen_knotens_bleibt_unberuehrt():
+    status = {"60": "MB1 00E384"}
+    neu_status, eintraege = _speicher(True).stromtarif_ueberdecken(status, [_e384(60)])
+    assert neu_status == status and eintraege[0]["aktiv"] is True
+
+
+def test_andere_meldungen_des_bediengeraets_bleiben_stehen():
+    from custom_components.heatnexus.client.stoerspeicher import ohne_stromtarifmeldung
+
+    assert ohne_stromtarifmeldung("MB1 00E384  MB1 00E101") == "MB1  MB1 00E101"
+    assert ohne_stromtarifmeldung("MB1 00E3841") == "MB1 00E3841"
+
+
+async def test_die_diagnose_nennt_den_stromtarif(hass):
+    from custom_components.heatnexus import stromtarif_takt
+    from custom_components.heatnexus.diagnostics import _stromtarif
+
+    anlage = _anlage_mit_tarif()
+    anlage.stromtarif_liefert = lambda: True
+    assert _stromtarif(anlage) is None
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    diagnose = _stromtarif(anlage)
+    assert diagnose["pruefung"]["ergebnis"] == "bestanden"
+    assert diagnose["e384_ueberdeckt"] is True
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)

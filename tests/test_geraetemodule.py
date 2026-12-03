@@ -231,6 +231,19 @@ def test_aerowin_deluxe_benennt_die_werte_der_e_heizung_eindeutig(geraete):
     assert namen["59/71"] == "Anzahl Starts E-Heizung"
 
 
+def test_aerowin_deluxe_zeigt_die_strompreise_des_energy_pilot_nur_an(geraete):
+    """Marktpreis, Kategorie und Tagesminimum schreibt nur der Stromtarif, keine Entität."""
+    for adresse in ("59/102", "59/103", "59/104"):
+        assert adresse in geraete.NUR_ANZEIGE[27]
+        assert geraete.NAMEN[27][adresse]
+    assert {"59/102", "59/104"} <= set(geraete.EXTRA_OIDS[27])
+    assert geraete.TABELLEN["59/103"] == {0: "Niedrig", 1: "Mittel", 2: "Hoch"}
+    kategorie = [e for e in geraete.ENTITAETEN[27] if e["oid"] == "/59/103/0"]
+    assert kategorie == [
+        {"oid": "/59/103/0", "name": "Preiskategorie", "platform": "enum_sensor", "enum": "59/103"}
+    ]
+
+
 def test_aerowin_deluxe_zeigt_energy_pilot_nur_wenn_er_aktiv_ist(geraete):
     """Ohne `60/5` entfallen die Einstellungen des Energy Pilot."""
     gruppe = ("59/92", "59/93", "59/95", "59/99", "59/111", "52/82", "52/83")

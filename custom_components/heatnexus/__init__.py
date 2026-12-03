@@ -26,7 +26,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
-from . import device_db, error_texts, verwaiste, waermequelle
+from . import device_db, error_texts, stromtarif_takt, verwaiste, waermequelle
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
 from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
@@ -487,6 +487,7 @@ async def _entitaeten_einrichten(
     geraetenamen_angleichen(registry, entry, coordinators)
     await verwaltung_holen(hass).eintrag_starten(entry)
     await befund_holen(hass).eintrag_starten(entry)
+    await stromtarif_takt.eintrag_starten(hass, entry)
     async_entity_ids_umstellen(hass, entry)
     # Beim ersten Lauf steht in der Registrierung noch der alte Anzeigename –
     # die Plattformen melden ihn erst danach an. Ein zweiter Lauf, sobald Home
@@ -613,6 +614,7 @@ async def _einrichtung_zuruecknehmen(
 ) -> None:
     """Nach einem Fehler mitten im Setup aufräumen; Home Assistant ruft dann kein Entladen auf."""
     daten = laufzeitdaten(entry) or {}
+    await stromtarif_takt.eintrag_stoppen(hass, entry)
     for name, holen in (("Automatik", verwaltung_holen), ("Befund", befund_holen)):
         try:
             await holen(hass).eintrag_stoppen(entry)
@@ -701,6 +703,14 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         daten["untereintraege"] = untereintraege
         await verwaltung_holen(hass).untereintrag_pruefen(entry)
         return
+    if geaendert := stromtarif_takt.nur_stromtarif_geaendert(
+        daten.get("optionen") or {}, dict(entry.options or {})
+    ):
+        # Schalter oder Preis-Entität: nur der Takt dieser Anlagen beginnt neu, ohne Neuladen.
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        await stromtarif_takt.eintrag_stoppen(hass, entry, geaendert)
+        await stromtarif_takt.eintrag_starten(hass, entry)
+        return
     if nur_anzeige_geaendert(daten.get("optionen") or {}, dict(entry.options or {})):
         # Das Dashboard wird bei jedem Öffnen neu gebaut, die Oberfläche nicht:
         # Sie trägt einen Abzug aus dem Augenblick der Anmeldung. Ohne
@@ -729,6 +739,8 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Einen Konfigurationseintrag entladen."""
+    # Zuerst: Die Preiskategorie wird über die noch offene Verbindung neutral gestellt.
+    await stromtarif_takt.eintrag_stoppen(hass, entry)
     await verwaltung_holen(hass).eintrag_stoppen(entry)
     await befund_holen(hass).eintrag_stoppen(entry)
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
@@ -749,6 +761,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Der Eintrag bleibt geladen; dann läuft auch weiter, was zu ihm gehört.
         await verwaltung_holen(hass).eintrag_starten(entry)
         await befund_holen(hass).eintrag_starten(entry)
+        await stromtarif_takt.eintrag_starten(hass, entry)
     return unload_ok
 
 
@@ -767,6 +780,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Gespeicherten Erkennungsstand und Dashboard abräumen."""
     await verwaltung_holen(hass).eintrag_entfernt(entry)
     await befund_entfernen(hass, entry)
+    await stromtarif_takt.entfernen(hass, entry)
     persistent_notification.async_dismiss(hass, meldungs_id(entry))
     verwaiste.hinweis_pflegen(hass, entry, 0)
     adresshinweise_entfernen(hass, entry.entry_id)

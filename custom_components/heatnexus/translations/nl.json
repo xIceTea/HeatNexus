@@ -178,7 +178,9 @@
           "lon_grundumfang": "Basiswaarden van de LON-bus toevoegen",
           "zusatzgruppen": "Afgeleide waarden",
           "marken": "Labels in de interface tonen",
-          "marken_status": "Deze labels in de installatiestatus opnemen"
+          "marken_status": "Deze labels in de installatiestatus opnemen",
+          "stromtarif": "Stroomprijzen aan de Energy Pilot leveren (voorbeeld)",
+          "stromtarif_quelle": "Prijsentiteit"
         },
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
@@ -195,7 +197,9 @@
           "lon_grundumfang": "Leest pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie ze niet als datapunt levert; anders ontbreken ze in het schema. \"Waarden van de LON-bus lezen\" hoeft daarvoor niet aan te staan. Waar het datapunt bestaat, geldt het datapunt.",
           "zusatzgruppen": "Waarden die HeatNexus afleidt uit bestaande tellers en toestanden: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, wordt uitgeschakeld aangemaakt. Met „Individueel” volgt na OK een tweede stap met de afzonderlijke waarden.",
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
-          "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen."
+          "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen.",
+          "stromtarif": "Voor een warmtepomp met de Energy Pilot op \"Variabele elektriciteitstarieven\". HeatNexus schrijft elke minuut de prijs van het lopende uur, de prijscategorie en het dagminimum. Zonder vinkje schrijft HeatNexus niets.",
+          "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot. De entiteit heeft het attribuut \"data\" met de prijzen van de hele dag nodig."
         }
       },
       "zusatzwerte": {
@@ -796,6 +800,10 @@
     "zirkulation_ohne_ein": {
       "title": "Circulatiepomp van {anlage} draait niet",
       "description": "De circulatiepomp van **{anlage}** staat op tijd- of impulssturing, maar alle schakeltijden in het tijdprogramma staan op Uit. De pomp draait daardoor nooit.\n\nZet in het tijdprogramma minstens één schakeltijd op Aan of kies een andere sturing. Deze melding verdwijnt daarna vanzelf."
+    },
+    "stromtarif_pruefung": {
+      "title": "Warmtepomp van {anlage} neemt de stroomprijs niet over",
+      "description": "De warmtepomp van **{anlage}** neemt de stroomprijs niet over (adres {adresse}). HeatNexus levert daarom geen stroomprijzen meer en heeft de prijscategorie op \"Middel\" gezet.\n\nDe diagnose van de integratie toont de details. Sla de opties van de installatie opnieuw op om de controle te herhalen."
     }
   },
   "config_subentries": {

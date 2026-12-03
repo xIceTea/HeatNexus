@@ -1600,5 +1600,10 @@
   "Adaptive Heizkurve einschalten": "Switch on adaptive heating curve",
   "Alle Räume dieses Heizkreises haben ein Thermostat in der Liste": "All rooms of this heating circuit have a thermostat in the list",
   "Die ersten 7 Tage rechnet die Automatik nur und schreibt nichts. Danach setzt sie eine Vorgabe für höchstens 3 Stunden, die Klima-Karte und Bediengerät anzeigen. Eine Änderung dort pausiert die Automatik bis zum nächsten Morgen.": "For the first 7 days the automation only calculates and writes nothing. After that it sets an override for at most 3 hours, shown by the climate card and the control unit. A change there pauses the automation until the next morning.",
-  "Für die adaptive Heizkurve mindestens ein Thermostat wählen.": "Select at least one thermostat for the adaptive heating curve."
+  "Für die adaptive Heizkurve mindestens ein Thermostat wählen.": "Select at least one thermostat for the adaptive heating curve.",
+  "Marktpreis jetzt": "Market price now",
+  "Preiskategorie": "Price category",
+  "Tagesminimum": "Daily minimum",
+  "Niedrig": "Low",
+  "Hoch": "High"
 }

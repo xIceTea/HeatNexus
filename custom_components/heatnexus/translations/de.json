@@ -178,7 +178,9 @@
           "lon_grundumfang": "Grundumfang aus dem LON-Bus ergänzen",
           "zusatzgruppen": "Zusatzwerte",
           "marken": "Labels in der Oberfläche zeigen",
-          "marken_status": "Diese Labels in den Systemstatus"
+          "marken_status": "Diese Labels in den Systemstatus",
+          "stromtarif": "Strompreise an den Energy Pilot liefern (Vorschau)",
+          "stromtarif_quelle": "Preis-Entität"
         },
         "data_description": {
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
@@ -195,7 +197,9 @@
           "lon_grundumfang": "Holt Pumpe, Mischer und die Kernwerte des Kessels aus dem Bus, wo die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Dafür muss „Werte vom LON-Bus lesen“ nicht eingeschaltet sein. Wo es den Datenpunkt gibt, gilt der Datenpunkt.",
           "zusatzgruppen": "Werte, die HeatNexus aus vorhandenen Zählern und Zuständen bildet: Laufzeiten (heute, seit dem letzten Start), Zähler (Starts, Verbrauch, Wärmemenge) und die Betriebsdauer. Was nicht angekreuzt ist, entsteht abgeschaltet. Mit „Individuell“ folgt nach OK ein zweiter Schritt mit den Einzelwerten.",
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
-          "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird."
+          "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
+          "stromtarif": "Für eine Wärmepumpe mit Energy Pilot auf „Variable Stromtarife“. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
+          "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot. Die Entität braucht das Attribut „data“ mit den Preisen des ganzen Tages."
         }
       },
       "zusatzwerte": {
@@ -796,6 +800,10 @@
     "zirkulation_ohne_ein": {
       "title": "Zirkulationspumpe von {anlage} läuft nicht",
       "description": "Die Zirkulationspumpe von **{anlage}** steht auf Zeit- oder Impulssteuerung, aber alle Schaltzeiten in ihrem Zeitprogramm stehen auf Aus. Die Pumpe läuft dadurch nie.\n\nStelle im Zeitprogramm mindestens eine Schaltzeit auf Ein oder wähle eine andere Steuerungsart. Der Hinweis verschwindet danach von selbst."
+    },
+    "stromtarif_pruefung": {
+      "title": "Wärmepumpe von {anlage} nimmt den Strompreis nicht an",
+      "description": "Die Wärmepumpe von **{anlage}** nimmt den Strompreis nicht an (Adresse {adresse}). HeatNexus liefert deshalb keine Strompreise mehr und hat die Preiskategorie auf „Mittel“ gestellt.\n\nDie Diagnose der Integration zeigt die Einzelheiten. Speichere die Optionen der Anlage erneut, um die Prüfung zu wiederholen."
     }
   },
   "config_subentries": {

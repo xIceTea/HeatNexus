@@ -178,7 +178,9 @@
           "lon_grundumfang": "Add basic values from the LON bus",
           "zusatzgruppen": "Derived values",
           "marken": "Show labels in the interface",
-          "marken_status": "Put these labels into the system status"
+          "marken_status": "Put these labels into the system status",
+          "stromtarif": "Supply electricity prices to the Energy Pilot (preview)",
+          "stromtarif_quelle": "Price entity"
         },
         "data_description": {
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
@@ -195,7 +197,9 @@
           "lon_grundumfang": "Reads pump, mixing valve and the core boiler values from the bus where the system does not provide them as data points; otherwise they are missing in the diagram. \"Read values from the LON bus\" does not need to be switched on for this. Where the data point exists, the data point applies.",
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Individuell”, pressing OK opens a second step listing the individual values.",
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
-          "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected."
+          "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected.",
+          "stromtarif": "For a heat pump with the Energy Pilot set to \"Variable electricity tariffs\". Every minute HeatNexus writes the price of the current hour, the price category and the daily minimum. Unchecked, HeatNexus writes nothing.",
+          "stromtarif_quelle": "Preferably the market price, for example from EPEX Spot. The entity needs the attribute \"data\" with the prices of the whole day."
         }
       },
       "zusatzwerte": {
@@ -796,6 +800,10 @@
     "zirkulation_ohne_ein": {
       "title": "Circulation pump of {anlage} does not run",
       "description": "The circulation pump of **{anlage}** is set to time or pulse control, but all switching times in its time program are set to Off. The pump therefore never runs.\n\nSet at least one switching time to On in the time program or choose another control mode. This notice then disappears on its own."
+    },
+    "stromtarif_pruefung": {
+      "title": "Heat pump of {anlage} does not accept the electricity price",
+      "description": "The heat pump of **{anlage}** does not accept the electricity price (address {adresse}). HeatNexus therefore no longer supplies electricity prices and has set the price category to \"Medium\".\n\nThe diagnostics of the integration show the details. Save the options of the system again to repeat the check."
     }
   },
   "config_subentries": {
