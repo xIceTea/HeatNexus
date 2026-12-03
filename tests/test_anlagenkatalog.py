@@ -315,7 +315,7 @@ async def test_die_aerowin_deluxe_meldet_den_lauf_der_e_heizung(umfang):
     (laeuft,) = [d for d in erg["devices"] if str(d.get("id")).endswith("-56-6-0-e_heizung_laeuft")]
     assert (laeuft["type"], laeuft["name"], list(laeuft["an_bei"])) == (
         "binary_sensor",
-        "E-Heizung läuft",
+        "E-Heizung",
         [4],
     )
 

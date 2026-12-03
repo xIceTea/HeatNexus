@@ -90,11 +90,11 @@ BEDINGUNGEN: dict[str, list[dict]] = {
     a: [{"oid": "60/5", "ausser": ["0"]}]
     for a in ("59/92", "59/93", "59/95", "59/99", "59/111", "52/82", "52/83")
 }
-# Wie am Touch: Die E-Heizung läuft bei `56/6` Betriebsphase E-Heizung = 4.
+# Wie am Touch (Symbol E-Heizung): in Betrieb bei `56/6` Betriebsphase E-Heizung = 4.
 ENTITAETEN: list[dict] = [
     {
         "oid": "/56/6/0",
-        "name": "E-Heizung läuft",
+        "name": "E-Heizung",
         "platform": "binary_sensor",
         "an_bei": (4,),
         "key_suffix": "e_heizung_laeuft",
