@@ -1769,3 +1769,22 @@ def test_nur_warmwasser_in_reichweite_sobald_die_thermostate_ruhig_waeren(m, w):
     assert m.entscheiden(warm, m.Gedaechtnis(), w).zustand != m.Zustand.NUR_WW
     assert m.nur_ww_in_reichweite(warm, m.Gedaechtnis(), w) is True
     assert m.nur_ww_in_reichweite(lage(m, at=5.0, at_gedaempft=5.0), m.Gedaechtnis(), w) is False
+
+
+def test_der_dialogtext_zur_fremdwaerme_nennt_die_bedingungen_der_absenkung(m):
+    """Fremdwärme macht den Tag zum Sonnentag; dessen übrige Bedingungen gelten weiter."""
+    from pathlib import Path
+
+    js = Path(__file__).parents[1] / "custom_components/heatnexus/frontend/teile/einrichtung.js"
+    abschnitt = js.read_text(encoding="utf-8").split('"5 · Optional: Fremdwärme"')[1]
+    text = re.search(r'b\("([^"]+)", f\.vorrang\)', abschnitt).group(1)
+    letzter_beginn = m.VORLAUF_UNTERGANG + timedelta(minutes=m.MIN_MINUTEN)
+    assert letzter_beginn == timedelta(hours=3)
+    for teil in (
+        "zählt der Tag als Sonnentag",
+        "drei Stunden vor Sonnenuntergang",
+        "Sonnentag ohne Hausmodell ab",
+        "Heizpause",
+    ):
+        assert teil in text, teil
+    assert "Sobald eine dieser Quellen liefert, senkt" not in text

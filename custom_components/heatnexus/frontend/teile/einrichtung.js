@@ -606,7 +606,7 @@ export const EinrichtungMixin = (Basis) =>
         ],
         [
           this._t("5 · Optional: Fremdwärme"),
-          [b("Sobald eine dieser Quellen liefert, senkt die Automatik den Heizkreis ab. Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells.", f.vorrang)],
+          [b("Liefert eine dieser Quellen, zählt der Tag als Sonnentag. Abgesenkt wird nur bei eingeschaltetem Sonnentag und bis drei Stunden vor Sonnenuntergang. Liegt die gedämpfte Außentemperatur unter „Sonnentag ohne Hausmodell ab“, bleibt der Heizkreis im Programm. Liefert eine Quelle seit einer Stunde, ist an milden Tagen auch eine Heizpause möglich. Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells.", f.vorrang)],
         ],
         [
           this._t("6 · Optional: Adaptive Heizkurve"),
