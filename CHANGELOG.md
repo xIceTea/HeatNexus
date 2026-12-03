@@ -6,13 +6,22 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 Vorabversionen tragen ein Suffix (`0.1.0-beta.1`) und erscheinen in HACS nur,
 wenn dort Vorabversionen zugelassen sind.
 
-## [1.17.0-beta.1] - 2026-12-02
+## [Unveröffentlicht]
 
 ### Neu
 
 - Die Automatik führt mit der adaptiven Heizkurve den Raumsollwert nach den Thermostaten.
 - Eine Wärmequelle lässt sich als Ofen anlegen; das Schaubild zeigt ihn ohne Leitung ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+
+### Geändert
+
+- Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+
+## [1.17.0-beta.1] - 2026-12-02
+
+### Neu
+
 - Heizen, Warmwasser und Zirkulation lassen sich im Fenster „Darstellung“ auf eigene Karten trennen.
 - Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy die erste vorhandene ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
@@ -39,7 +48,6 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
-- Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Karten heben sich in den dunklen Farbsätzen deutlicher vom Hintergrund ab.
 - Raum und Wasser haben in den Zeitprogrammen je eine eigene Farbspanne.
 - Der Abschnitt Regelung im Systemstatus erscheint auch mit einem oder ohne eigenen Erzeuger.
