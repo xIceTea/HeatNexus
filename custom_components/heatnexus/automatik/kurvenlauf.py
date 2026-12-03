@@ -228,17 +228,35 @@ class KurveMixin:
             ergebnis,
         )
         self._kurve_poll()
-        if umfeld.zuruecksetzen is not None or entscheidung.aktionen:
+        laeuft = eigen and regel.absenkung_laeuft(self.gedaechtnis, lage.jetzt)
+        if entscheidung.aktionen:
+            return entscheidung
+        if laeuft and self._kurve_auf_null(entscheidung, lage, umfeld, ergebnis):
+            return self._kurve_ende(entscheidung, ergebnis.begruendung)
+        if umfeld.zuruecksetzen is not None:
             return entscheidung
         if not umfeld.schreibt:
             self._kurve_haette(lage, ergebnis)
             return entscheidung
         if umfeld.warten is not None:
-            # Wartet sie, beginnt sie nichts; eine laufende Vorgabe läuft an der Steuerung aus.
-            if eigen and regel.absenkung_laeuft(self.gedaechtnis, lage.jetzt):
-                return replace(entscheidung, zustand=regel.Zustand.HEIZKURVE)
-            return entscheidung
+            # Wartet sie mit Verschiebung, beginnt sie nichts; die laufende Vorgabe läuft aus.
+            return (
+                replace(entscheidung, zustand=regel.Zustand.HEIZKURVE) if laeuft else entscheidung
+            )
         return self._kurve_vorgabe(entscheidung, lage, bloecke, ergebnis)
+
+    def _kurve_auf_null(
+        self,
+        entscheidung: regel.Entscheidung,
+        lage: regel.Lage,
+        umfeld: heizkurve.Umfeld,
+        ergebnis: heizkurve.Ergebnis,
+    ) -> bool:
+        """Ob die laufende Vorgabe jetzt endet: Die Kurve steht wartend auf null oder weicht."""
+        if entscheidung.zustand in _WARTEN or not lage.absenkung_moeglich:
+            return False
+        warten_auf_null = umfeld.warten is not None and ergebnis.verschiebung >= 0
+        return umfeld.zuruecksetzen is not None or warten_auf_null
 
     def _kurve_poll(self) -> None:
         """`3/7` zählt nur mit eigenem Raumfühler; dann wird er mitgelesen."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -133,3 +134,44 @@ async def test_ausgeschaltet_bleibt_die_aktion_eines_anderen_eingriffs(
     assert [a.art for a in e.aktionen] == erwartet
     assert e.zustand == regel.Zustand.NUR_WW
     assert e.begruendung == "Anderer Eingriff."
+
+
+async def test_nur_warmwasser_in_reichweite_beendet_die_laufende_vorgabe(
+    hass, szenario, monkeypatch
+):
+    from custom_components.heatnexus.automatik import regel
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    await sz.laufzeit.auswerten()
+    sz.geschrieben.clear()
+    monkeypatch.setattr(regel, "nur_ww_in_reichweite", lambda *_: True)
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == [ha.ENDE]
+    assert sz.laufzeit.gedaechtnis.absenkung_art is None
+    assert sz.laufzeit.kurve.verschiebung == 0.0
+
+
+async def test_geht_die_kurve_beim_warten_auf_null_endet_die_vorgabe(hass, szenario):
+    from homeassistant.util import dt as dt_util
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    await sz.laufzeit.auswerten()
+    sz.geschrieben.clear()
+    heute = dt_util.now().date().isoformat()
+    sz.laufzeit.kurve = replace(sz.laufzeit.kurve, gesperrt_tag=heute)
+    sz.laufzeit._kurve_wartet = lambda _lage, _bloecke: "Absenkbetrieb"
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == [ha.ENDE]
+    assert sz.laufzeit.gedaechtnis.absenkung_art is None
+
+
+async def test_wartet_sie_mit_verschiebung_laeuft_die_vorgabe_aus(hass, szenario):
+    from custom_components.heatnexus.automatik import regel
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    await sz.laufzeit.auswerten()
+    sz.geschrieben.clear()
+    sz.laufzeit._kurve_wartet = lambda _lage, _bloecke: "Absenkbetrieb"
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == []
+    assert sz.laufzeit.zustand == regel.Zustand.HEIZKURVE
