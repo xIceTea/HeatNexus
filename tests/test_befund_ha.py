@@ -1725,7 +1725,7 @@ def test_der_wirkungsgrad_des_hybridmanagers_holt_eine_ruhende_adresse():
     gemeldet: list[str] = []
     coordinator = SimpleNamespace(
         data={"oids": {}, "devices": [{"oid": "/1/30/0/54/2/0"}]},
-        client=SimpleNamespace(bedarf_melden=gemeldet.append),
+        client=SimpleNamespace(bedarf_melden=lambda *oids: gemeldet.extend(oids)),
     )
     assert brennstofflauf._wirkungsgrad(coordinator) is None
     assert gemeldet == ["/1/30/0/54/2/0"]

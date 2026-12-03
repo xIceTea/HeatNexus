@@ -243,7 +243,7 @@ def test_abschalten_im_laufenden_betrieb_nimmt_die_adresse_heraus(client):
     client.devices = [{"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"}]
     client._compute_poll_oids()
     client.entitaet_abgeschaltet("A-43-34")
-    assert client.poll_oids == set()
+    assert client.abrufplan == set()
 
 
 def test_die_softwareversion_bleibt_fuer_die_geraeteinfo(client):

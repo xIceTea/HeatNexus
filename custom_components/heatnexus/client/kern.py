@@ -8,6 +8,7 @@ andere steht in den Modulen daneben.
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 import copy
 import logging
 import time
@@ -174,6 +175,8 @@ class WindhagerHttpClient(
         self._ruhend: set[str] = set()
         # Adressen, die interne Leser (Anlagenzustand, Auswertungen) verlangt haben.
         self._bedarf: set[str] = set()
+        # Eine Entität wurde abgeschaltet; der Plan entsteht beim nächsten Abruf neu.
+        self._plan_veraltet = False
         # Dynamisch angemeldete OIDs, etwa eine vom Nutzer eingeschaltete Service-Entity.
         self._dynamic_oids: set = set()
         # Klassen der Anmeldungen, je Klasse gezählt; getrennt, weil ein neues Einlesen `poll_class` ersetzt.
@@ -242,7 +245,7 @@ class WindhagerHttpClient(
         self.queue_seconds = 0.0
         self.request_errors = 0
         # Antworten ab 500 je Status. `request_errors` zählt nur Anfragen ganz ohne Antwort.
-        self.fehlantworten: dict[int, int] = {}
+        self.fehlantworten: Counter[int] = Counter()
         # Abgewiesene Anfragen in Folge (401/403). Erst wenn es mehrere sind,
         # ist es wirklich das Passwort und nicht ein verbrauchter Nonce.
         self.auth_errors = 0

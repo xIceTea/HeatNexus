@@ -114,6 +114,8 @@ class AbrufMixin:
         Fest angemeldete, von Entitäten nachgemeldete, abzüglich der von der
         Anlage abgelehnten. Die eine Stelle, an der das steht.
         """
+        if self._plan_veraltet:
+            self._compute_poll_oids()
         return (self.poll_oids | self._dynamic_oids) - self._abgemeldet
 
     def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
@@ -161,19 +163,18 @@ class AbrufMixin:
             and not oid.endswith(IMMER_GELESEN)
         )
 
-    def bedarf_melden(self, oid: str) -> None:
-        """Ein interner Leser braucht eine ruhende Adresse; sie kommt im nächsten Abruf wieder."""
-        if oid not in self._ruhend:
-            return
-        self._ruhend.discard(oid)
-        self._bedarf.add(oid)
-        self.poll_oids.add(oid)
-        self._rest.add(oid)
+    def bedarf_melden(self, *oids: str) -> None:
+        """Ein interner Leser braucht ruhende Adressen; sie kommen im nächsten Abruf wieder."""
+        for oid in self._ruhend.intersection(oids):
+            self._ruhend.remove(oid)
+            self._bedarf.add(oid)
+            self.poll_oids.add(oid)
+            self._rest.add(oid)
 
     def entitaet_abgeschaltet(self, kennung: str) -> None:
-        """Eine Entität wurde in HA abgeschaltet; ihre Adresse ruht, wenn niemand sonst sie liest."""
+        """Eine Entität wurde in HA abgeschaltet; der Plan entsteht beim nächsten Abruf einmal neu."""
         self.abgeschaltet.add(kennung)
-        self._compute_poll_oids()
+        self._plan_veraltet = True
 
     def _klasse_austragen(self, oid: str, klasse: str | None) -> None:
         """Nimmt eine Anmeldung mit Klasse zurück; danach gilt die schnellste übrige Klasse."""
@@ -262,6 +263,7 @@ class AbrufMixin:
         sie werden erst gepollt, wenn der Nutzer sie in HA aktiviert und
         die Entity sich per register_poll_oid() dynamisch anmeldet.
         """
+        self._plan_veraltet = False
         poll: set = set()
         ruhend: set = set()
         klassen: dict[str, str] = {}

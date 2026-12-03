@@ -159,7 +159,7 @@ def test_der_sensor_meldet_die_kesselwerte_als_bedarf(modul):
     client = SimpleNamespace(
         devices=BESCHREIBUNGEN,
         steuerung_kennung=lambda: "steuerung-SN1",
-        bedarf_melden=gemeldet.append,
+        bedarf_melden=lambda *oids: gemeldet.extend(oids),
     )
     coordinator = SimpleNamespace(
         data=_daten(), last_update_success=True, client=client, async_add_listener=None

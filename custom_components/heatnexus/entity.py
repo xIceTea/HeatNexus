@@ -401,10 +401,8 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         if self._register_poll_oid and self._oid and not self._descriptor.get("objekt"):
             self.coordinator.client.unregister_poll_oid(self._oid)
             # Beim Abschalten lädt HA den Eintrag nicht neu; der feste Abruf muss es selbst erfahren.
-            eintrag = self.registry_entry
-            abschalten = getattr(self.coordinator.client, "entitaet_abgeschaltet", None)
-            if eintrag is not None and eintrag.disabled_by is not None and abschalten:
-                abschalten(self.unique_id)
+            if (eintrag := self.registry_entry) is not None and eintrag.disabled_by is not None:
+                self.coordinator.client.entitaet_abgeschaltet(self.unique_id)
         await super().async_will_remove_from_hass()
 
     async def async_update(self) -> None:

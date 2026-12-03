@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from itertools import chain
 from typing import Any
 
 from ..helpers import get_oid_value
@@ -21,14 +22,15 @@ WIRKUNGSGRAD_HYBRID = "/54/2/0"
 def _wirkungsgrad(coordinator: Any) -> float | None:
     # Gesucht wird auch in den Beschreibungen: Eine ruhende Adresse fehlt unter den Werten.
     daten = coordinator.data or {}
-    adressen = set(daten.get("oids") or {}) | {
-        d.get("oid") or "" for d in daten.get("devices") or []
-    }
-    for oid in sorted(adressen):
-        if oid.endswith(WIRKUNGSGRAD_HYBRID):
-            wert = get_oid_value(coordinator, oid)
-            return wert / 100 if wert else None
-    return None
+    beschrieben = (d.get("oid") or "" for d in daten.get("devices") or [])
+    oid = next(
+        (o for o in chain(daten.get("oids") or {}, beschrieben) if o.endswith(WIRKUNGSGRAD_HYBRID)),
+        None,
+    )
+    if oid is None:
+        return None
+    wert = get_oid_value(coordinator, oid)
+    return wert / 100 if wert else None
 
 
 def vorgabe(coordinator: Any, z: AbgasZiel) -> dict[str, Any]:

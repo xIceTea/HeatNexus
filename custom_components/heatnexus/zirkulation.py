@@ -16,22 +16,23 @@ def _schaltet_nie(bloecke: list[dict[str, Any]]) -> bool:
     return bool(punkte) and all(punkt.get("value") == 0 for punkt in punkte)
 
 
+def _modus_zu(oid: str) -> str | None:
+    """Die Adresse des Modus `5/6` zu den Schaltzeiten `5/65` derselben Funktion."""
+    return oid.removesuffix(_PROGRAMM) + _MODUS if oid.endswith(f"/{_PROGRAMM}") else None
+
+
 def modus_adressen(daten: dict[str, Any]) -> list[str]:
-    """Der Modus `5/6` jeder Funktion mit Schaltzeiten `5/65`; die Prüfung braucht ihn im Abruf."""
-    return [
-        oid.removesuffix(_PROGRAMM) + _MODUS
-        for oid in daten.get("objects") or {}
-        if oid.endswith(f"/{_PROGRAMM}")
-    ]
+    """Der Modus jeder Funktion mit Schaltzeiten; die Prüfung braucht ihn im Abruf."""
+    return [modus for oid in daten.get("objects") or {} if (modus := _modus_zu(oid))]
 
 
 def steht_still(daten: dict[str, Any]) -> bool | None:
     """Ob eine Zirkulationspumpe der Anlage nie läuft; `None`, solange Modus oder Programm fehlen."""
     stillstand = None
     for oid, bloecke in (daten.get("objects") or {}).items():
-        if not oid.endswith(f"/{_PROGRAMM}") or not isinstance(bloecke, list):
+        if (adresse := _modus_zu(oid)) is None or not isinstance(bloecke, list):
             continue
-        modus = (daten.get("oids") or {}).get(oid.removesuffix(_PROGRAMM) + _MODUS)
+        modus = (daten.get("oids") or {}).get(adresse)
         try:
             modus = int(float(modus))
         except (TypeError, ValueError):

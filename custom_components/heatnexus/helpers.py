@@ -242,14 +242,19 @@ def messgroesse(beschreibung: dict[str, Any]) -> dict[str, Any]:
     return beschreibung
 
 
+def bedarf_melden(coordinator: Any, *oids: str) -> None:
+    """Wer liest, braucht den Wert: Eine ruhende Adresse kommt so zurück in den Abruf."""
+    if melden := getattr(getattr(coordinator, "client", None), "bedarf_melden", None):
+        melden(*oids)
+
+
 def get_oid_raw(coordinator: Any, oid: str, prefix: str = "") -> str | None:
     """Get the raw string value for an OID (or None)."""
-    # Wer liest, braucht den Wert: Eine ruhende Adresse kommt so zurück in den Abruf.
-    if melden := getattr(getattr(coordinator, "client", None), "bedarf_melden", None):
-        melden(f"{prefix}{oid}")
+    adresse = f"{prefix}{oid}"
+    bedarf_melden(coordinator, adresse)
     if not coordinator.data:
         return None
-    return coordinator.data.get("oids", {}).get(f"{prefix}{oid}")
+    return coordinator.data.get("oids", {}).get(adresse)
 
 
 def get_oid_value(

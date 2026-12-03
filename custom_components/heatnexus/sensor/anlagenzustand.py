@@ -26,7 +26,7 @@ from ..dashboard.kesselzustand import (
 )
 from ..entity import steuerung_kennung
 from ..error_texts import meldungscodes
-from ..helpers import enum_texte, parse_value
+from ..helpers import bedarf_melden, enum_texte, parse_value
 
 _STUFEN = ("alarm", "fehler", "info")
 _STUFENSYMBOL = {
@@ -167,9 +167,7 @@ class AnlagenzustandSensor(CoordinatorEntity, SensorEntity):
     def _auswerten(self) -> None:
         """Zustand, Symbol und Attribute einmal je Abruf bestimmen."""
         beschreibungen = getattr(self.coordinator.client, "devices", None) or []
-        if melden := getattr(self.coordinator.client, "bedarf_melden", None):
-            for oid in adressen(beschreibungen):
-                melden(oid)
+        bedarf_melden(self.coordinator, *adressen(beschreibungen))
         (
             self._attr_native_value,
             self._attr_icon,
