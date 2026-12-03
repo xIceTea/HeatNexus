@@ -635,3 +635,44 @@ def test_kein_wort_einer_funktion_faellt_mit_einem_anderen_zusammen(sprache):
                 if woerter[erster].casefold() == woerter[zweiter].casefold():
                     gleich.add((fct, erster, zweiter, woerter[erster]))
     assert not gleich, sorted(gleich)
+
+
+# Wo „Vorrang“ ein Begriff des Herstellers oder eine Bedienregel ist, bleibt das Wort.
+VORRANG_WORT = {
+    "de": re.compile(r"vorrang", re.IGNORECASE),
+    "en": re.compile(r"\bpriority\b", re.IGNORECASE),
+    "nl": re.compile(r"voorrang", re.IGNORECASE),
+}
+VORRANG_ERLAUBT = re.compile(
+    r"ladevorrang|ww-vorrang|p-vorrang|vorrang wärmepumpe|hat vorrang|heeft voorrang|"
+    r"takes precedence|dhw priority",
+    re.IGNORECASE,
+)
+
+
+def _alle_texte(knoten):
+    """Jeder Text eines verschachtelten JSON-Baums."""
+    if isinstance(knoten, dict):
+        for wert in knoten.values():
+            yield from _alle_texte(wert)
+    elif isinstance(knoten, str):
+        yield knoten
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_kein_nutzertext_nennt_fremdwaerme_vorrang(sprache):
+    """Fremdwärme sperrt nichts und hat keinen Vorrang; das Wort bleibt Herstellerbegriffen vorbehalten."""
+    texte = list(_alle_texte(_json(ORDNER.parent / "translations" / f"{sprache}.json")))
+    woerter = _json(ORDNER / "en.json")
+    if sprache == "de":
+        texte += list(woerter)
+    else:
+        texte += list(_json(ORDNER / f"{sprache}.json").values())
+    treffer = [
+        t for t in texte if VORRANG_WORT[sprache].search(VORRANG_ERLAUBT.sub("", t)) is not None
+    ]
+    assert not treffer, treffer
+
+
+def _json(pfad: Path):
+    return json.loads(pfad.read_text(encoding="utf-8"))

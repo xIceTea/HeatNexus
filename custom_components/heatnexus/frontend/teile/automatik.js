@@ -100,7 +100,7 @@ export const BEWERTUNGEN = {
   fenster: "Fenster",
   beginn: "Ab",
   sonne: "Sonne",
-  vorrang: "Vorrang",
+  vorrang: "Fremdwärme",
   raeume: "Räume",
   thermostate: "Thermostate",
   at_gedaempft: "Gedämpfte AT",
@@ -228,9 +228,9 @@ function beginnAussage(b, t) {
   return t("Sonnenfenster vorbei ({zeit})", { zeit: b.schwelle });
 }
 
-/** Die Vorrangquelle mit Namen; ohne Namen das Wort „Vorrangquelle“. */
+/** Die Fremdwärmequelle mit Namen; ohne Namen das Wort „Fremdwärmequelle“. */
 function vorrangAussage(b, t) {
-  const quelle = b.quelle || t("Vorrangquelle");
+  const quelle = b.quelle || t("Fremdwärmequelle");
   if (!b.erfuellt) return t("{quelle} liefert nicht", { quelle });
   if (b.wert === null || b.wert === undefined) return t("{quelle} liefert", { quelle });
   return t("{quelle} liefert seit {minuten} min", { quelle, minuten: zahl(b.wert, 0) });

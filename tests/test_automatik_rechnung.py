@@ -58,7 +58,7 @@ SPRECHENDE_NAMEN = {
     ("sensor", "automatik_system_raeume"): "Mittlere Raumtemperatur",
     ("sensor", "automatik_system_sonnentag_heute"): "Dauer Sonnentag heute",
     ("sensor", "automatik_system_nur_ww_heute"): "Dauer nur Warmwasser heute",
-    ("sensor", "automatik_system_vorrang_heute"): "Laufzeit Vorrangquelle heute",
+    ("sensor", "automatik_system_vorrang_heute"): "Laufzeit Fremdwärme heute",
     ("binary_sensor", "automatik_system_ueber_heizgrenze"): "Außentemperatur über Heizgrenze",
 }
 

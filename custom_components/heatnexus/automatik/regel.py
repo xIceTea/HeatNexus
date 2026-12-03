@@ -776,7 +776,7 @@ def _sonnentag_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
         return Entscheidung(
             Zustand.PROGRAMM,
             (Aktion("absenkung_ende"),),
-            f"Keine Wärme aus den Vorrangquellen seit {_uhr(g.absenkung_von)} – Absenkung beendet.",
+            f"Keine Fremdwärme seit {_uhr(g.absenkung_von)} – Absenkung beendet.",
             ohne_absenkung(g),
         )
     k = sonne_absenkung(lage, w)
@@ -879,7 +879,7 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
     return Entscheidung(
         Zustand.SONNENTAG,
         (Aktion("absenken", soll=ziel_soll, minuten=minuten),),
-        f"{f'{lage.vorrang_name or "Vorrangquelle"} liefert' if lage.vorrang_laeuft else f'Sonnenquote {quote:.0f} %'} – "
+        f"{f'{lage.vorrang_name or "Fremdwärmequelle"} liefert' if lage.vorrang_laeuft else f'Sonnenquote {quote:.0f} %'} – "
         f"{_zahl(ziel_soll)} °C bis {_uhr(ziel)}." + _kaelte_text(lage, k, w),
         neu,
     )
@@ -924,7 +924,7 @@ def _pause_anlass(lage: Lage, soll: float, w: Werte) -> tuple[str, str] | None:
     ):
         return "sonne", f"Sonnenquote {lage.sonnenquote:.0f} %"
     if lage.vorrang_laeuft and (lage.vorrang_minuten or 0.0) >= VORRANG_PAUSE_MINUTEN:
-        return "vorrang", f"{lage.vorrang_name or 'Vorrangquelle'} liefert"
+        return "vorrang", f"{lage.vorrang_name or 'Fremdwärmequelle'} liefert"
     return _pause_anlass_mild(lage, soll, w)
 
 

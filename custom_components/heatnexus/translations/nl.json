@@ -496,7 +496,7 @@
         "name": "Duur alleen warm water vandaag"
       },
       "automatik_system_vorrang_heute": {
-        "name": "Looptijd voorrangsbron vandaag"
+        "name": "Looptijd externe warmte vandaag"
       },
       "automatik_system_absenkung_bis": {
         "name": "Verlaging tot"

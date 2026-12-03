@@ -202,7 +202,7 @@ const kasten = stundenKasten(
 assert.equal(kasten[0], "07:00–08:00 · Sonnentag");
 assert.ok(kasten.includes("07:30 Sonnenquote 82 % – 21,0 °C bis 16:54."));
 assert.ok(!kasten.some((z) => z.startsWith("09:10")));
-assert.ok(kasten.includes("Vorrangquelle lieferte"));
+assert.ok(kasten.includes("Fremdwärmequelle lieferte"));
 assert.ok(kasten.includes("Außen gemessen 9,3 °C"));
 assert.ok(kasten.includes("Räume 20,5 °C"));
 assert.equal(stundenKasten({ stunden: [] }, 23, [])[0], "23:00–24:00 · Programm");
@@ -261,7 +261,7 @@ assert.equal(aussage({ name: "beginn", wert: "11:21", schwelle: "16:16" }), "Son
 assert.equal(aussage({ name: "beginn", erfuellt: false, wert: "05:01", schwelle: "07:31" }), "Sonnenfenster ab 07:31");
 assert.equal(aussage({ name: "beginn", erfuellt: false, wert: "16:21", schwelle: "16:16" }), "Sonnenfenster vorbei (16:16)");
 assert.equal(aussage({ name: "vorrang", wert: 9.6, quelle: "Solaranlage" }), "Solaranlage liefert seit 10 min");
-assert.equal(aussage({ name: "vorrang", erfuellt: false, wert: 70.1 }), "Vorrangquelle liefert nicht");
+assert.equal(aussage({ name: "vorrang", erfuellt: false, wert: 70.1 }), "Fremdwärmequelle liefert nicht");
 assert.equal(aussage({ name: "raeume", wert: 0.2 }), "Räume 0,2 K über Ziel");
 assert.equal(aussage({ name: "raeume", erfuellt: false, wert: -1 }), "Räume 1,0 K unter Ziel");
 assert.equal(aussage({ name: "raeume", wert: -0.04 }), "Räume am Ziel");

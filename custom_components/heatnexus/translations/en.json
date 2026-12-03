@@ -496,7 +496,7 @@
         "name": "Hot water only duration today"
       },
       "automatik_system_vorrang_heute": {
-        "name": "Priority source runtime today"
+        "name": "External heat runtime today"
       },
       "automatik_system_absenkung_bis": {
         "name": "Setback until"

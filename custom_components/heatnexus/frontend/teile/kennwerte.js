@@ -176,8 +176,8 @@ export const KennwerteMixin = (Basis) =>
       let vorrang = "";
       if (k.vorrang) {
         vorrang = k.vorrang.laeuft
-          ? this._t("Vorrangquelle liefert")
-          : this._tMit("Vorrangquellen {stunden} h", { stunden: zahl((k.vorrang.minuten || 0) / 60) });
+          ? this._t("Fremdwärmequelle liefert")
+          : this._tMit("Fremdwärme {stunden} h", { stunden: zahl((k.vorrang.minuten || 0) / 60) });
       }
       const skala = this._skala({
         von: 0,

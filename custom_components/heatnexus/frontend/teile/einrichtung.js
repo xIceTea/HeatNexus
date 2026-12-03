@@ -605,8 +605,8 @@ export const EinrichtungMixin = (Basis) =>
           ],
         ],
         [
-          this._t("5 · Optional: Wärmequellen mit Vorrang vor dem Kessel"),
-          [b("Liefert eine dieser Quellen, soll ihre Wärme den Heizkreis decken statt der Kessel.", f.vorrang)],
+          this._t("5 · Optional: Fremdwärme"),
+          [b("Sobald eine dieser Quellen liefert, senkt die Automatik den Heizkreis ab. Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells.", f.vorrang)],
         ],
         [
           this._t("6 · Optional: Adaptive Heizkurve"),

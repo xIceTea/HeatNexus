@@ -496,7 +496,7 @@
         "name": "Dauer nur Warmwasser heute"
       },
       "automatik_system_vorrang_heute": {
-        "name": "Laufzeit Vorrangquelle heute"
+        "name": "Laufzeit Fremdwärme heute"
       },
       "automatik_system_absenkung_bis": {
         "name": "Absenkung bis"
