@@ -17,8 +17,8 @@ SPIELRAUM_K = -2.0
 # Mit nur einem Thermostat oder Räumen ohne Thermostat sieht die Regel nicht jeden Raum am Kreis.
 SPIELRAUM_KLEIN_K = -1.0
 HAETTE_TAGE = 7
-# In der ersten Woche mit Schreiben gilt der kleine Spielraum.
-ERSTE_WOCHE_TAGE = 14
+# Bis zum ersten Schreiben und eine Woche danach gilt der kleine Spielraum.
+ERSTE_WOCHE_TAGE = 7
 # Ein Thermostatwert, der so lange nicht erneuert wurde, gilt als nicht erreichbar.
 VERALTET = timedelta(minutes=30)
 KENNZAHL_TAGE = 30
@@ -126,6 +126,7 @@ class Stand:
     heute: Tag = field(default_factory=Tag)
     tage: tuple[dict[str, Any], ...] = ()
     nicht_warm: tuple[str, ...] = ()
+    erstes_schreiben: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -184,11 +185,11 @@ def _prozent(wert: float | None) -> str:
 
 
 def spielraum(
-    raeume: int, alle_mit_thermostat: bool, seit: datetime | None, jetzt: datetime
+    raeume: int, alle_mit_thermostat: bool, erstes: datetime | None, jetzt: datetime
 ) -> float:
     """Tiefste Verschiebung: klein mit einem Thermostat, mit Räumen ohne Thermostat und in der ersten Woche."""
     klein = raeume < 2 or not alle_mit_thermostat
-    erste_woche = seit is not None and jetzt < seit + timedelta(days=ERSTE_WOCHE_TAGE)
+    erste_woche = erstes is None or jetzt < erstes + timedelta(days=ERSTE_WOCHE_TAGE)
     return SPIELRAUM_KLEIN_K if klein or erste_woche else SPIELRAUM_K
 
 
@@ -613,6 +614,7 @@ def stand_als_dict(stand: Stand) -> dict[str, Any]:
         },
         "tage": list(stand.tage),
         "nicht_warm": list(stand.nicht_warm),
+        "erstes_schreiben": stand.erstes_schreiben.isoformat() if stand.erstes_schreiben else None,
     }
 
 
@@ -658,4 +660,5 @@ def stand_aus_dict(roh: Any) -> Stand:
         heute=_tag_aus_dict(roh.get("heute")),
         tage=tuple(t for t in roh.get("tage") or () if isinstance(t, Mapping))[-KENNZAHL_TAGE:],
         nicht_warm=tuple(str(k) for k in roh.get("nicht_warm") or () if isinstance(k, str)),
+        erstes_schreiben=_zeit(roh.get("erstes_schreiben")),
     )

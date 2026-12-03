@@ -255,13 +255,21 @@ def test_ein_einziger_raum_ueber_ziel_senkt_nicht(m):
 
 @pytest.mark.parametrize(
     ("raeume", "alle", "tage", "erwartet"),
-    [(4, True, 20, -2.0), (1, True, 20, -1.0), (4, False, 20, -1.0), (4, True, 10, -1.0)],
+    [
+        (4, True, 20, -2.0),
+        (4, True, 8, -2.0),
+        (1, True, 20, -1.0),
+        (4, False, 20, -1.0),
+        (4, True, 6, -1.0),
+        (4, True, None, -1.0),
+    ],
 )
 def test_der_spielraum_ist_mit_wenig_sicht_und_in_der_ersten_schreibwoche_klein(
     m, raeume, alle, tage, erwartet
 ):
-    seit = START - timedelta(days=tage)
-    assert m.spielraum(raeume, alle, seit, START) == erwartet
+    """`tage` zählt ab dem ersten Schreiben; ohne Schreiben gilt die erste Woche noch."""
+    erstes = None if tage is None else START - timedelta(days=tage)
+    assert m.spielraum(raeume, alle, erstes, START) == erwartet
 
 
 def test_die_ersten_sieben_tage_schreibt_sie_nicht(m):
@@ -318,6 +326,11 @@ def test_der_stand_uebersteht_den_store(m):
     ergebnis, _ = laufen(m, ruhig(m), timedelta(hours=26))
     roh = m.stand_als_dict(ergebnis.stand)
     assert m.stand_aus_dict(roh) == ergebnis.stand
+
+
+def test_das_erste_schreiben_uebersteht_den_store(m):
+    stand = m.Stand(verschiebung=-0.5, erstes_schreiben=START)
+    assert m.stand_aus_dict(m.stand_als_dict(stand)) == stand
 
 
 def test_unlesbares_aus_dem_store_ergibt_einen_leeren_stand(m):

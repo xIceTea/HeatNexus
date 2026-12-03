@@ -175,3 +175,16 @@ async def test_wartet_sie_mit_verschiebung_laeuft_die_vorgabe_aus(hass, szenario
     await sz.laufzeit.auswerten()
     assert sz.geschrieben == []
     assert sz.laufzeit.zustand == regel.Zustand.HEIZKURVE
+
+
+async def test_die_erste_schreibwoche_zaehlt_ab_dem_ersten_schreiben(hass, szenario):
+    sz = await _mit_kurve(hass, szenario, tage=20)
+    assert sz.laufzeit.kurve_anzeige()["grenze_k"] == -1.0
+    await sz.laufzeit.auswerten()
+    geschrieben = sz.laufzeit.gedaechtnis.absenkung_von
+    assert geschrieben is not None
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.kurve.erstes_schreiben == geschrieben
+    assert sz.laufzeit.kurve_anzeige()["grenze_k"] == -1.0
+    sz.laufzeit.kurve = replace(sz.laufzeit.kurve, erstes_schreiben=geschrieben - timedelta(days=8))
+    assert sz.laufzeit.kurve_anzeige()["grenze_k"] == -2.0

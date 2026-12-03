@@ -193,7 +193,7 @@ class KurveMixin:
         return heizkurve.Umfeld(
             jetzt=jetzt,
             grenze_k=heizkurve.spielraum(
-                len(k.get("raeume") or ()), bool(k.get("alle")), self._kurve_seit(), jetzt
+                len(k.get("raeume") or ()), bool(k.get("alle")), self.kurve.erstes_schreiben, jetzt
             ),
             at_gedaempft=lage.at_gedaempft,
             warten=warten,
@@ -217,6 +217,7 @@ class KurveMixin:
                     entscheidung, "Adaptive Heizkurve ausgeschaltet – Vorgabe beendet."
                 )
             return entscheidung
+        self._kurve_erstes_merken()
         bloecke = self._zeitprogramm(lage.betriebswahl)
         umfeld = self._kurve_umfeld(entscheidung, lage, bloecke)
         ergebnis = heizkurve.takt(
@@ -257,6 +258,12 @@ class KurveMixin:
             return False
         warten_auf_null = umfeld.warten is not None and ergebnis.verschiebung >= 0
         return umfeld.zuruecksetzen is not None or warten_auf_null
+
+    def _kurve_erstes_merken(self) -> None:
+        """Die erste angenommene Vorgabe beginnt die Woche mit kleinem Spielraum."""
+        g = self.gedaechtnis
+        if self.kurve.erstes_schreiben is None and g.absenkung_art == regel.KURVE:
+            self.kurve = replace(self.kurve, erstes_schreiben=g.absenkung_von)
 
     def _kurve_poll(self) -> None:
         """`3/7` zählt nur mit eigenem Raumfühler; dann wird er mitgelesen."""
@@ -363,7 +370,7 @@ class KurveMixin:
             "schreibt": self.kurve_schreibt(jetzt),
             "verschiebung": self.kurve.verschiebung,
             "grenze_k": heizkurve.spielraum(
-                len(k.get("raeume") or ()), bool(k.get("alle")), seit, jetzt
+                len(k.get("raeume") or ()), bool(k.get("alle")), self.kurve.erstes_schreiben, jetzt
             ),
             "boden": self.kurve.boden,
             "gesperrt": self.kurve.gesperrt_tag == jetzt.date().isoformat(),
