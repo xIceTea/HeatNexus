@@ -323,3 +323,16 @@ async def test_sicherheit_ohne_eingriff_haelt_die_heizkurve_an(hass, szenario, m
     assert sz.geschrieben == []
     assert sz.laufzeit.zustand == regel.Zustand.SICHERHEIT
     assert sz.laufzeit.kurve.verschiebung == 0.0
+
+
+async def test_ausgeschaltet_liest_sie_die_kompensation_nicht_mehr(hass, szenario, monkeypatch):
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    sz.oids[f"{PREFIX}/0/1/0"] = "20.5"
+    sz.oids[f"{PREFIX}/3/7/0"] = "0"
+    abgemeldet: list[str] = []
+    monkeypatch.setattr(sz.coordinator.client, "unregister_poll_oid", abgemeldet.append)
+    await sz.laufzeit.auswerten()
+    sz.laufzeit.konfig = {**sz.laufzeit.konfig, "heizkurve": {"aktiv": False, "raeume": RAEUME}}
+    await sz.laufzeit.auswerten()
+    assert abgemeldet == [f"{PREFIX}/3/7/0"]

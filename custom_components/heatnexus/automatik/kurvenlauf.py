@@ -215,6 +215,7 @@ class KurveMixin:
         if not kurve_an(self.konfig):
             # Ausgeschaltet beginnt sie beim nächsten Einschalten neu; die Kennzahlen bleiben.
             self.kurve, self.kurve_ergebnis = heizkurve.Stand(tage=self.kurve.tage), None
+            self._kurve_abmelden()
             if eigen and regel.absenkung_laeuft(self.gedaechtnis, lage.jetzt):
                 return self._kurve_ende(
                     entscheidung, "Adaptive Heizkurve ausgeschaltet – Vorgabe beendet."
