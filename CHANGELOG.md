@@ -10,7 +10,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
-- Die Automatik führt mit der Adaptiven Heizkurve den Raumsollwert nach den Thermostaten.
+- Die Automatik führt mit der adaptiven Heizkurve den Raumsollwert nach den Thermostaten.
 - Eine Wärmequelle lässt sich als Ofen anlegen; das Schaubild zeigt ihn ohne Leitung ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Heizen, Warmwasser und Zirkulation lassen sich im Fenster „Darstellung“ auf eigene Karten trennen.
