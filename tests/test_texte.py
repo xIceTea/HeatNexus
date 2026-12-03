@@ -679,7 +679,6 @@ def test_kein_nutzertext_nennt_fremdwaerme_vorrang(sprache):
     assert not treffer, treffer
 
 
-
 @pytest.mark.parametrize("sprache", ["en", "nl"])
 @pytest.mark.parametrize(
     "eintrag",

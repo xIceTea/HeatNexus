@@ -1757,6 +1757,14 @@ def test_der_sonnentag_ersetzt_die_heizkurve(m, w):
     assert e.aktionen[0].soll == round(22.0 - w.absenkung_k, 1)
 
 
+def test_der_starke_sonnentag_beendet_die_vorgabe_der_heizkurve(m, w):
+    stand = lage(m, soll=21.0, raum=23.2, sonnenquote=85.0, at=18.0, betriebsart=m.VORGABE)
+    e = m.entscheiden(stand, kurve(m), replace(w, stark=True))
+    assert e.zustand == m.Zustand.NUR_WW
+    assert [a.art for a in e.aktionen] == ["absenkung_ende", "nur_ww"]
+    assert e.gedaechtnis.absenkung_art is None
+
+
 def test_die_eigene_vorgabe_der_heizkurve_ist_keine_fremde(m, w):
     stand = lage(m, soll=21.0, betriebsart=m.VORGABE, restzeit=110.0, sonnenquote=10.0)
     e = m.entscheiden(stand, kurve(m), w)

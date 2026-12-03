@@ -855,9 +855,11 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
         neu = replace(
             ohne_absenkung(g), saison=NUR_WW, saison_soll=soll, stark_bis=lage.sonnenuntergang
         )
+        # Wie beim Wechsel der Saison: Eine laufende Vorgabe endet, sonst gälte sie danach als fremde.
+        ende = (Aktion("absenkung_ende"),) if absenkung_laeuft(g, lage.jetzt) else ()
         return Entscheidung(
             Zustand.NUR_WW,
-            (Aktion("nur_ww"),),
+            (*ende, Aktion("nur_ww")),
             f"Sonnenquote {quote:.0f} %, Raum über Soll – nur Warmwasser bis "
             f"{_uhr(lage.sonnenuntergang)}.",
             neu,

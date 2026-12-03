@@ -306,13 +306,14 @@ def test_hinweis_heizkreis_pruefen_wenn_alle_raeume_voll_fordern_und_kalt_sind(m
     assert ("stoerung", "") in ergebnis.hinweise
 
 
-
 def test_der_hinweis_heizkreis_pruefen_nennt_den_anteil_der_regel(m):
     """Der Text der Anzeige nennt denselben Anteil, ab dem die Regel den Hinweis gibt."""
     assert m.STOERUNG_ANTEIL == 0.75
     js = Path(__file__).parents[1] / "custom_components/heatnexus/frontend/teile/kennwerte.js"
     text = re.search(r'stoerung: "([^"]+)"', js.read_text(encoding="utf-8")).group(1)
     assert text.startswith("Mindestens drei Viertel der Räume"), text
+
+
 def test_der_stand_uebersteht_den_store(m):
     ergebnis, _ = laufen(m, ruhig(m), timedelta(hours=26))
     roh = m.stand_als_dict(ergebnis.stand)
