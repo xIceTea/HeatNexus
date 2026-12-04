@@ -151,4 +151,89 @@ export const DARSTELLUNG = `
   .darstellung-unter.aus .darstellung-wahl { opacity: 0.4; }
   .darstellung-unter.aus .darstellung-muster { cursor: not-allowed; }
   .darstellung-unter.aus .darstellung-muster:hover { background: var(--hn-grund); }
+
+  /* Der Schleier misst den Platz für das Fenster; unter 868 px steht der Streifen statt der Spalte. */
+  .schleier.mit-vorschau { container: dv-platz / inline-size; }
+  /* Vorschau: breit eine Spalte rechts, die beim Blättern stehen bleibt; die runde Taste klappt sie ein.
+     Ein Raster statt Flex: Die Zeile wächst mit der Auswahl, so reicht die Spalte bis ans Ende. */
+  .dialog.darstellung.mit-vorschau {
+    max-width: 968px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 344px;
+  }
+  .dialog.darstellung.mit-vorschau.zu { max-width: 640px; grid-template-columns: minmax(0, 1fr) 40px; }
+  .dialog.mit-vorschau > .d-inhalt { min-width: 0; padding: 22px 24px; }
+  .dv {
+    --dv-rand: 20px; position: relative; min-width: 0; padding: 22px var(--dv-rand);
+    border-left: 1px solid var(--hn-linie); background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
+  }
+  .dialog.mit-vorschau.zu .dv { --dv-rand: 0px; }
+  .dialog.mit-vorschau.zu .dv-inhalt { display: none; }
+  .dv-halt { position: sticky; top: 22px; }
+  .dv-klappe {
+    position: absolute; left: calc(-15px - var(--dv-rand)); top: -6px; z-index: 2;
+    display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+    background: var(--hn-karte); border: 1px solid var(--hn-linie); color: var(--hn-text); cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); --mdc-icon-size: 18px;
+  }
+  .dv-klappe ha-icon { transition: transform 0.2s ease; }
+  .dialog.mit-vorschau.zu .dv-klappe ha-icon { transform: rotate(180deg); }
+  .dv-klappe:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
+  .dv-kopf {
+    margin: 0 0 12px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; color: var(--hn-marke);
+  }
+  .dv-flaeche {
+    display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px;
+    background: var(--hn-grund); border: 1px solid var(--hn-linie); color: var(--hn-text);
+  }
+  .dv-flaeche .markenblock .zeichen { width: 26px; height: 26px; }
+  .dv-flaeche .markenblock ha-icon { --mdc-icon-size: 22px; color: var(--hn-gedaempft); }
+  .dv-flaeche .wortmarke .marke { font-size: 16px; }
+  .dv-flaeche .wortmarke.farbig .marke { font-size: 17px; }
+  .dv-reiter {
+    display: flex; gap: 2px; border-bottom: 1px solid var(--hn-flaeche);
+    font-size: 12.5px; font-weight: 600; color: var(--hn-gedaempft);
+  }
+  .dv-reiter span { padding: 6px 10px; border-bottom: 2px solid transparent; }
+  .dv-reiter span.an { color: var(--hn-akzent-schrift); border-bottom-color: var(--hn-akzent); }
+  .dv-flaeche .karte { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; }
+  .dv-flaeche .kartenkopf { margin: 0; }
+  .dv-flaeche .karte h2 { margin: 0; font-size: 14px; }
+  .dv-flaeche .fragezeichen { cursor: default; }
+  .dv-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+  .dv-zeile b { color: var(--hn-wert); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dv-lage { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--hn-gedaempft); }
+  .dv-lage i { width: 7px; height: 7px; border-radius: 50%; background: var(--hn-akzent); }
+  .dv-lage b { color: var(--hn-text); font-weight: 600; }
+  .dv-flaeche .zp-tabelle { font-size: 12.5px; column-gap: 10px; row-gap: 3px; }
+  .dv-unten { display: flex; gap: 10px; align-items: stretch; }
+  .dv-unten .befund-kachel { flex: 0 1 170px; background: var(--hn-karte); cursor: default; }
+  .dv-unten .befund-kachel:hover { background: var(--hn-karte); }
+  .dv-tasten { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+  .dv-tasten .zp-taste { cursor: default; }
+  .dv-tasten .zp-taste:hover { background: var(--hn-flaeche); }
+  .dv-tasten .zp-taste.zp-aktivieren:hover { background: var(--hn-haupttaste); filter: none; }
+
+  /* Schmal deckt das Fenster das Panel; ein Streifen oben zeigt die Wahl und bleibt beim Blättern stehen. */
+  .dv-streifen {
+    display: none; position: sticky; top: 0; z-index: 3; margin: -22px -24px 14px; padding: 10px 12px;
+    border-radius: 15px 15px 0 0; border-bottom: 1px solid var(--hn-linie);
+    background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
+  }
+  .dv-streifen .dv-flaeche { padding: 8px 10px; gap: 8px; border-radius: 12px; }
+  .dv-streifenzeile { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .dv-streifenzeile .markenblock { min-width: 0; }
+  .dv-streifenzeile .dv-wert {
+    margin-left: auto; font-weight: 600; color: var(--hn-wert); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .dv-streifenzeile .dv-tasten { flex-direction: row; }
+  .dv-streifen .zp-taste { padding: 5px 10px; font-size: 12px; }
+  .dv-streifen .zp-rahmen { padding: 2px; border-radius: 9px; }
+  .dv-streifen .zp-spur { height: 16px; }
+  .dv-streifen .zp-stueck { font-size: 0; border-radius: 6px; }
+  .dv-streifen .jetzt-linie { top: -3px; bottom: -3px; }
+  @container dv-platz (width < 868px) {
+    .dialog.darstellung.mit-vorschau, .dialog.darstellung.mit-vorschau.zu { max-width: 600px; display: block; }
+    .dialog.mit-vorschau > .dv { display: none; }
+    .dv-streifen { display: block; }
+  }
 `;

@@ -170,6 +170,8 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("reiter_versteckt"): REITERLISTE,
         vol.Optional("erzeuger"): ERZEUGERWAHL,
         vol.Optional("im_blick"): IM_BLICK,
+        # Ob die Vorschau im Fenster „Darstellung“ eingeklappt ist.
+        vol.Optional("vorschau_zu"): bool,
     }
 )
 

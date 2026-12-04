@@ -61,6 +61,7 @@ const {{ GRUND }} = await import("{datei("stil/grund.js")}");
 const {{ STIL }} = await import("{datei("stil.js")}");
 const {{ farbe, skala }} = await import("{datei("zeitprogramm.js")}");
 const {{ tagesspur }} = await import("{datei("zeitprogrammseite.js")}");
+const {{ menge }} = await import("{datei("teile/befundkachel.js")}");
 
 const stuecke = [];
 const lesen = (art, wert, rolle, tag, stelle, farbskala = "waerme") => {{
@@ -97,7 +98,8 @@ for (const wert of [0, 1, 2, 3, 4]) {{
   lesen("tarif", wert, "wert", [[0, wert === 0 ? 1 : 0], [600, wert]], 1);
   if (wert < 4) lesen("tarif", wert, "ruhe", [[0, wert], [600, 4]], 0);
 }}
-console.log(JSON.stringify({{ paletten: PALETTEN, css: ZEITPROGRAMME, grund: GRUND, stil: STIL, stuecke, tarife, skalenfarben }}));
+console.log(JSON.stringify({{ paletten: PALETTEN, css: ZEITPROGRAMME, grund: GRUND, stil: STIL, stuecke, tarife, skalenfarben,
+  mengen: [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 1].map(menge) }}));
 """,
         encoding="utf-8",
     )
@@ -532,3 +534,51 @@ def test_die_farbstufen_mischen_nicht_mit_dem_grund(stand):
     # Auch der Ruhewert eines Tages steht in seiner vollen Farbe.
     ruhe = _regeln(stand["css"]).get(".zp-stueck.ruhe", {})
     assert not any("--zp-unter" in wert or "--hn-grund" in wert for wert in ruhe.values()), ruhe
+
+
+GRAFIK = 3.0
+
+
+@pytest.mark.parametrize("rolle", ["--hn-menge", "--bk-gut", "--bk-gut2", "--bk-hinweis"])
+def test_menge_und_bewertung_heben_sich_ab(stand, rolle):
+    """Die Rollen der Spuren in der Auswertung halten 3:1 zu Karte und Grund, wie es Grafik braucht."""
+    host = _variablen(_regeln(stand["stil"])[":host"])
+    zu_schwach = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**host, **satz}
+        for wo, flaeche in _flaechen({":host": {}}, umgebung).items():
+            if wo == "flaeche":
+                continue
+            farbe = _ueber(_wert(f"var({rolle})", umgebung), flaeche)
+            if (wert := _kontrast(farbe, flaeche)) < GRAFIK:
+                zu_schwach.append(f"{name} auf {wo}: {wert:.2f}")
+    assert not zu_schwach, zu_schwach
+
+
+def test_jede_stufe_der_menge_hebt_sich_ab(stand):
+    """Auch die blasseste Stufe einer Spur hält 3:1 zu Karte und Grund, nicht nur die volle Rolle."""
+    host = _variablen(_regeln(stand["stil"])[":host"])
+    zu_schwach = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**host, **satz}
+        for wo, flaeche in _flaechen({":host": {}}, umgebung).items():
+            if wo == "flaeche":
+                continue
+            for ton in stand["mengen"]:
+                farbe = _ueber(_wert(ton, umgebung), flaeche)
+                if (wert := _kontrast(farbe, flaeche)) < GRAFIK:
+                    zu_schwach.append(f"{name} {ton} auf {wo}: {wert:.2f}")
+    assert not zu_schwach, zu_schwach
+
+
+def test_die_menge_ist_im_windhager_stil_neutral(stand):
+    """Rot heißt dort Auswahl und Bedienung; jeder andere Satz zeigt die Menge im Akzent."""
+    host = _variablen(_regeln(stand["stil"])[":host"])
+    for name, satz in _saetze(stand).items():
+        umgebung = {**host, **satz}
+        menge = _wert("var(--hn-menge)", umgebung)[0]
+        if name.startswith("windhager"):
+            _, a, b = _oklab(menge)
+            assert math.hypot(a, b) < 0.01, name
+        else:
+            assert menge == pytest.approx(_wert("var(--hn-akzent)", umgebung)[0]), name

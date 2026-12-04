@@ -396,19 +396,21 @@ const ROLLEN = {
   "--hn-haupttaste": "var(--hn-akzent)",
   "--hn-haupttaste-rand": "var(--hn-akzent)",
   "--hn-haupttaste-text": "var(--hn-akzent-text)",
+  "--hn-menge": "var(--hn-akzent)",
   "--hn-verwerfen": "rgba(229, 57, 53, 0.2)",
   "--hn-verwerfen-rand": "rgba(229, 57, 53, 0.5)",
   "--hn-verwerfen-text": "var(--hn-fehler-schrift)",
 };
 
-// Im Windhager-Stil heißt Rot Auswahl, Bedienbares und Laufendes; Werte und Marken stehen
-// neutral, damit kein Wert wie eine Störung aussieht.
+// Im Windhager-Stil heißt Rot Auswahl, Bedienbares und Laufendes; Werte, Marken und Mengen
+// stehen neutral, damit kein Wert wie eine Störung aussieht.
 const WINDHAGER_ROLLEN = {
   "--hn-akzent-schrift": "color-mix(in srgb, var(--hn-akzent) 70%, var(--hn-text))",
   "--hn-wert": "var(--hn-text)",
   "--hn-marke": "var(--hn-gedaempft)",
   "--hn-haupttaste-rand": "var(--hn-haupttaste)",
   "--hn-haupttaste-text": "#ffffff",
+  "--hn-menge": "color-mix(in srgb, var(--hn-text) 72%, var(--hn-karte))",
   "--hn-verwerfen": "var(--hn-flaeche)",
   "--hn-verwerfen-rand": "var(--hn-linie)",
   "--hn-verwerfen-text": "var(--hn-text)",

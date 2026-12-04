@@ -1610,5 +1610,8 @@
   "Preiskategorie": "Prijscategorie",
   "Tagesminimum": "Dagminimum",
   "Niedrig": "Laag",
-  "Hoch": "Hoog"
+  "Hoch": "Hoog",
+  "Vorschau": "Voorbeeld",
+  "Vorschau einklappen": "Voorbeeld inklappen",
+  "Vorschau ausklappen": "Voorbeeld uitklappen"
 }

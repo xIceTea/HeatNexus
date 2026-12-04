@@ -50,6 +50,7 @@ import { WartungMixin } from "./teile/wartung.js";
 import { WerteMixin } from "./teile/werte.js";
 import { ZeitprogrammeMixin } from "./teile/zeitprogramme.js";
 import { DarstellungMixin } from "./teile/darstellung.js";
+import { DarstellungsvorschauMixin } from "./teile/darstellungsvorschau.js";
 import { GemeinsamMixin } from "./teile/gemeinsam.js";
 
 /** Das Stylesheet wird je Seitensitzung einmal geparst und von allen Instanzen geteilt. */
@@ -68,7 +69,7 @@ const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
               TagesbildMixin(
                 SteuerungMixin(
                   UebersichtMixin(StoerspeicherMixin(
-                    SchaubildMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(WerteMixin(HTMLElement)))))))
+                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(WerteMixin(HTMLElement))))))))
                   ))
                 )
               )

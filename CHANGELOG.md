@@ -18,10 +18,12 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: Die Meldung E384 gilt nicht als Störung, solange HeatNexus Strompreise liefert.
 - AeroWIN: HeatNexus stellt die Preiskategorie neutral, sobald Home Assistant stoppt oder neu startet.
 - AeroWIN: HeatNexus wiederholt die Selbstprüfung des Stromtarifs bei vorübergehenden Fehlern, statt sofort zu stoppen.
+- Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
 
 ### Geändert
 
 - Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
 
 ## [1.17.0-beta.1] - 2026-12-02
 
