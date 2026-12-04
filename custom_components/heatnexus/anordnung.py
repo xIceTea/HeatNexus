@@ -148,6 +148,10 @@ IM_BLICK = vol.All(
 GRUPPEN_MAX = 128
 GRUPPENLISTE = vol.All([_kennung], vol.Length(max=GRUPPEN_MAX))
 
+# Breite Kacheln der Auswertung, je „<anlage>|<anlagenteil>|<art>“. Muss zu `KACHELN_BREIT_MAX` in `frontend/ordnung.js` passen.
+KACHELN_BREIT_MAX = 256
+KACHELLISTE = vol.All([_kennung], vol.Length(max=KACHELN_BREIT_MAX))
+
 # Jede Einstellung gilt für die ganze Oberfläche, nicht für eine Anlage; `im_blick` trägt die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
@@ -177,6 +181,7 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         # Ob die Vorschau im Fenster „Darstellung“ eingeklappt ist.
         vol.Optional("vorschau_zu"): bool,
         vol.Optional("gruppen_versteckt"): GRUPPENLISTE,
+        vol.Optional("kacheln_breit"): KACHELLISTE,
     }
 )
 

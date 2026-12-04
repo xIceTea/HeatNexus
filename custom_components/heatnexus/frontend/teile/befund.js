@@ -5,7 +5,7 @@
  * Server (`befund/`), hier entstehen nur Text und Bild.
  */
 
-import { GRUPPEN_MAX } from "../ordnung.js";
+import { GRUPPEN_MAX, KACHELN_BREIT_MAX } from "../ordnung.js";
 import { ZUSTAENDE, zahl } from "./automatik.js";
 import { strichAnbringen } from "./befundstrich.js";
 import { kalenderdatumText } from "./zeit.js";
@@ -320,12 +320,14 @@ export const BefundMixin = (Basis) =>
       const alle = this._befundGemeinsam(gruppen, versteckt);
       const sichtbar = alle.filter((gruppe) => !versteckt.has(gruppe.kennung));
       kopf.insertBefore(this._befundKopfzahl(sichtbar.flatMap((gruppe) => gruppe.stellen)), hilfe);
+      const gezeigt = this._anordnen ? alle : sichtbar;
+      if (this._anordnen) kopf.insertBefore(this._befundAlleBreit(gezeigt.flatMap((gruppe) => gruppe.stellen)), hilfe);
       // Jede Gruppe ist ein Feld des Rasters; auf breitem Bildschirm stehen sie nebeneinander.
       const raster = knoten("div", "befund-gruppen");
-      (this._anordnen ? alle : sichtbar).forEach((gruppe) => {
+      gezeigt.forEach((gruppe) => {
         const feld = knoten("div", gruppe.art === "verweis" ? "befund-gruppe befund-ganz" : "befund-gruppe");
         feld.classList.toggle("versteckt", versteckt.has(gruppe.kennung));
-        feld.append(...this._befundGruppenteile(gruppe, versteckt.has(gruppe.kennung)));
+        feld.append(...this._befundGruppenteile(gruppe, versteckt.has(gruppe.kennung), { breite: true }));
         raster.appendChild(feld);
       });
       if (!raster.children.length) raster.appendChild(knoten("div", "befund-leise", this._t("Alle Gruppen sind ausgeblendet. Unter „Ansicht bearbeiten“ lassen sie sich wieder einblenden.")));
@@ -345,6 +347,49 @@ export const BefundMixin = (Basis) =>
       this._einstellungSetzen({ gruppen_versteckt: [...versteckt].slice(-GRUPPEN_MAX) }, "Die ausgeblendeten Gruppen konnten nicht gespeichert werden.");
     }
 
+    /** Kennung einer Kachel über alle Anlagen: Anlage, Anlagenteil und Art. */
+    _befundKachelKennung(stelle) {
+      return `${stelle.anlageId}|${this._befundKennung(stelle)}`;
+    }
+
+    /** Die breiten Kacheln der Auswertung; der Nutzer wählt sie unter „Ansicht bearbeiten“. */
+    _befundKachelnBreit() {
+      return new Set(this._einstellungen().kacheln_breit || []);
+    }
+
+    _befundBreiteSetzen(kennungen, breit) {
+      const gewaehlt = this._befundKachelnBreit();
+      kennungen.forEach((kennung) => (breit ? gewaehlt.add(kennung) : gewaehlt.delete(kennung)));
+      this._einstellungSetzen({ kacheln_breit: [...gewaehlt].slice(-KACHELN_BREIT_MAX) }, "Die Breite der Kacheln konnte nicht gespeichert werden.");
+    }
+
+    /** „Alle breiter“, solange eine Kachel schmal ist; sonst „Alle schmal“. */
+    _befundAlleBreit(stellen) {
+      const kennungen = stellen.map((stelle) => this._befundKachelKennung(stelle));
+      const gewaehlt = this._befundKachelnBreit();
+      const breit = kennungen.length > 0 && kennungen.every((kennung) => gewaehlt.has(kennung));
+      const taste = knoten("button", "befund-plus befund-allebreit");
+      taste.type = "button";
+      taste.append(this._symbolKnoten(breit ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-expand-horizontal"), knoten("span", null, this._t(breit ? "Alle schmal" : "Alle breiter")));
+      taste.addEventListener("click", () => this._befundBreiteSetzen(kennungen, !breit));
+      return taste;
+    }
+
+    /** Unter „Ansicht bearbeiten“ trägt eine Kachel an der Ecke die Taste für ihre Breite. */
+    _befundBreitenhuelle(stelle, kachel, breit) {
+      const huelle = knoten("div", `befund-kachelhuelle${breit ? " breit" : ""}`);
+      const titel = breit ? "Schmaler" : "Breiter";
+      const taste = knoten("button", "befund-weg befund-breite");
+      taste.type = "button";
+      taste.title = this._t(titel);
+      taste.setAttribute("aria-label", `${this._t(titel)}: ${kachel.querySelector(".befund-kachelname").textContent}`);
+      taste.setAttribute("aria-pressed", String(breit));
+      taste.appendChild(this._symbolKnoten(breit ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-expand-horizontal"));
+      taste.addEventListener("click", () => this._befundBreiteSetzen([this._befundKachelKennung(stelle)], !breit));
+      huelle.append(kachel, taste);
+      return huelle;
+    }
+
     /** Wie viele Kennwerte einen Hinweis tragen; ohne Hinweis ihre Zahl. */
     _befundKopfzahl(stellen) {
       const n = stellen.length;
@@ -357,13 +402,18 @@ export const BefundMixin = (Basis) =>
       return marke;
     }
 
-    /** Name der Gruppe und ihre Kacheln: erst die mit Wert, dann die ohne Ergebnis. */
-    _befundGruppenteile(gruppe, versteckt = false) {
+    /** Name der Gruppe und ihre Kacheln: erst die mit Wert, dann die ohne Ergebnis; in der Auswertung mit `breite`. */
+    _befundGruppenteile(gruppe, versteckt = false, { breite = false } = {}) {
       if (gruppe.art === "verweis") return [this._befundVerweis(gruppe)];
       const kacheln = knoten("div", "befund-kacheln");
       const mitWert = gruppe.stellen.filter((s) => !this._befundLeer(s.b));
       const ohne = gruppe.stellen.filter((s) => this._befundLeer(s.b));
-      [...mitWert, ...ohne].forEach((stelle) => kacheln.appendChild(this._befundKachel(stelle)));
+      const breitGewaehlt = breite ? this._befundKachelnBreit() : new Set();
+      [...mitWert, ...ohne].forEach((stelle) => {
+        const breit = breitGewaehlt.has(this._befundKachelKennung(stelle));
+        const kachel = this._befundKachel(stelle, null, { breit });
+        kacheln.appendChild(breite && this._anordnen ? this._befundBreitenhuelle(stelle, kachel, breit) : kachel);
+      });
       const name = this._befundGruppenname(gruppe);
       return [this._anordnen && gruppe.kennung ? this._befundGruppenrahmen(gruppe, name, versteckt) : name, kacheln];
     }

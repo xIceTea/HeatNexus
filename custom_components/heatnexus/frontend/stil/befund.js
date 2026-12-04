@@ -39,7 +39,13 @@ export const BEFUND = `
   .befund-gruppe { min-width: 0; }
   .befund-ganz { grid-column: 1 / -1; }
   .befund-gruppe > .befund-gruppenname, .befund-gruppe > .befund-verweis { margin-top: 0; }
-  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; container-type: inline-size; }
+  /* Eine breite Kachel belegt zwei Spalten, sobald zwei Platz haben; darunter bliebe sonst eine Spalte außerhalb. */
+  @container (min-width: 272px) { .befund-kacheln > .breit { grid-column: span 2; } }
+  .befund-kachel .befund-achse { display: block; margin: -2px 2px 0; }
+  .befund-kachelhuelle { position: relative; display: flex; flex-direction: column; min-width: 0; }
+  .befund-kachelhuelle > .befund-kachel { flex: 1; min-width: 0; }
+  .befund-plus ha-icon { --mdc-icon-size: 16px; margin-right: 6px; }
   /* Beim Bearbeiten: Gruppenname im Rahmen wie ein Reiter; eine ausgeblendete Gruppe bleibt blass stehen. */
   .befund-gruppenkopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
   .befund-gruppenrahmen {

@@ -1669,5 +1669,8 @@
   "Die Wärmepumpe hat nicht geantwortet.": "The heat pump did not respond.",
   "Die Wärmepumpe hat den Einstellmodus nicht innerhalb von 25 Minuten erreicht.": "The heat pump did not reach setting mode within 25 minutes.",
   "Die Wärmepumpe hat den neuen Wert nicht übernommen.": "The heat pump did not accept the new value.",
-  "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "The heat pump rejected a write."
+  "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "The heat pump rejected a write.",
+  "Alle breiter": "All wider",
+  "Alle schmal": "All narrow",
+  "Die Breite der Kacheln konnte nicht gespeichert werden.": "The width of the tiles could not be saved."
 }

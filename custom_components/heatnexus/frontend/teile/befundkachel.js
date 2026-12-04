@@ -172,12 +172,13 @@ export const BefundKachelMixin = (Basis) =>
      * Eine Kachel; ein Tipp öffnet das Fenster mit den Einzelheiten. `stelle` trägt Abschnitt,
      * Kennwert und, wenn mehrere Anlagen zusammenstehen, die Anlage.
      */
-    _befundKachel(stelle, name = null, { spurTasten = true } = {}) {
+    _befundKachel(stelle, name = null, { spurTasten = true, breit = false } = {}) {
       const b = stelle.b;
       const leer = this._befundLeer(b);
-      const kachel = knoten("button", `befund-kachel${leer ? " leer" : ""}`);
+      const kachel = knoten("button", `befund-kachel${leer ? " leer" : ""}${breit ? " breit" : ""}`);
       kachel.type = "button";
       kachel.dataset.kennwert = this._befundKennung(stelle);
+      kachel.dataset.anlage = stelle.anlageId || "";
       const kopf = knoten("span", "befund-kachelkopf");
       const punkt = knoten("i", `befund-punkt st-${leer ? "offen" : b.status}`);
       punkt.setAttribute("role", "img");
@@ -193,6 +194,8 @@ export const BefundKachelMixin = (Basis) =>
         kachel.appendChild(zeile);
         const spur = this._befundSpur(b);
         if (spur) kachel.appendChild(this._befundSpurKnoten(spur, { taste: kachel, tasten: spurTasten }));
+        // Eine breite Kachel hat Platz für den Zeitraum; die Mitte der Achse bleibt dem Fenster.
+        if (spur && breit) kachel.appendChild(this._befundAchse({ achse: (spur.achse || []).filter(([lage, , seite]) => seite || lage <= 0 || lage >= 100) }, "span"));
       }
       kachel.addEventListener("click", () => this._befundFensterOeffnen(stelle));
       return kachel;
@@ -235,8 +238,8 @@ export const BefundKachelMixin = (Basis) =>
     }
 
     /** Die Beschriftung unter einer Spur; am Rand bündig, dazwischen mittig oder wie angegeben. */
-    _befundAchse(spur) {
-      const achse = knoten("div", "befund-achse");
+    _befundAchse(spur, tag = "div") {
+      const achse = knoten(tag, "befund-achse");
       (spur.achse || []).forEach(([lage, text, seite]) => {
         const marke = knoten("span", seite || (lage <= 0 ? "li" : lage >= 100 ? "re" : ""), text);
         marke.style.left = `${Math.max(0, Math.min(100, lage))}%`;

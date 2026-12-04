@@ -28,6 +28,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
+- Kacheln der Auswertung lassen sich breiter stellen und zeigen dann den Zeitraum.
 
 - Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
 - Die Auswertung zeigt je Puffer den Abstand zur nächsten Anforderung und den Trend.
