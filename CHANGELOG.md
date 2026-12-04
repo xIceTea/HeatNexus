@@ -22,7 +22,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
 - BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
-- PuroWIN, BioWIN: „Wartung durchgeführt“ startet wie am Touch die Laufzeit bis Wartung neu.
+- PuroWIN, BioWIN, DuoWIN: „Wartung durchgeführt“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
 - LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
 
 ### Geändert
@@ -41,7 +41,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
-- Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
+- PuroWIN, BioWIN, LogWIN: Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
 - PuroWIN: „Kaminkehrer starten“ ist im Festbrennstoff-/Pufferbetrieb gesperrt, wie am Touch.
 - PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
 - LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
