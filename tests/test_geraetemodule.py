@@ -265,7 +265,13 @@ def test_purowin_liest_den_alarmcode_wie_der_biowin(geraete):
     """`0/97` beantworten nicht alle PuroWIN; `2/0` Alarmcode meldet die Anlage im Menü."""
     assert "2/0" in geraete.purowin.EXTRA_OIDS
     eintrag = next(e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/2/0/0")
-    assert (eintrag["name"], eintrag["platform"], eintrag["max"]) == ("Alarmcode", "sensor", 65534)
+    assert (eintrag["platform"], eintrag["max"]) == ("sensor", 65534)
+    # Antworten beide, steht der Alarmcode nicht zweimal gleich benannt da.
+    alt = next(
+        e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/0/97/0" and "key_suffix" not in e
+    )
+    assert eintrag["name"] != alt["name"]
+    assert geraete.purowin.NAMEN["2/0"] == eintrag["name"] == "Alarmcode Wärmeerzeuger"
     assert eintrag["category"] == "diagnostic"
     # Der bisherige Weg bleibt, damit vorhandene Entitäten nicht verwaisen.
     assert "0/97" in geraete.purowin.EXTRA_OIDS

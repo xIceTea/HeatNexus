@@ -42,6 +42,8 @@ NAMEN: dict[str, str] = {
     # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
     # der Hersteller nennt diesen Aktorentest.
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
+    # Heißt wie die Anzeige an `0/97`; die Modbus-Liste des Herstellers nennt `2/0` „Alarmcode WEZ“.
+    "2/0": "Alarmcode Wärmeerzeuger",
 }
 
 NUR_BUS: tuple[str, ...] = ()
@@ -121,7 +123,7 @@ ENTITAETEN: list[dict] = [
     # Nicht jede PuroWIN beantwortet `0/97`; `2/0` führt den Code wie am BioWIN.
     {
         "oid": "/2/0/0",
-        "name": "Alarmcode",
+        "name": "Alarmcode Wärmeerzeuger",
         "platform": "sensor",
         # 65535 liegt über dem gemeldeten Bereich und steht für „kein Code".
         "max": 65534,
