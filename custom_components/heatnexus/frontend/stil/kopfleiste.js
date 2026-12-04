@@ -1,5 +1,7 @@
 /** Stil: Kopfleiste mit Menütaste, Marke, Anlagenwahl und Reitern. Zusammengesetzt in `stil.js`. */
 
+import { VERLAUF_HEAT, VERLAUF_NEXUS } from "../zeichen.js";
+
 export const KOPFLEISTE = `
   /* --- Kopfleiste: Menütaste, Marke, Anlagenwahl, Reiter --------------- */
   /* Kopfleiste und Reiter bleiben beim Blättern stehen; nur die Karten
@@ -47,8 +49,8 @@ export const KOPFLEISTE = `
   .wortmarke.farbig .heat, .wortmarke.farbig .nexus {
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  .wortmarke.farbig .heat { background-image: linear-gradient(90deg, #f7a23b, #ee5a30); }
-  .wortmarke.farbig .nexus { background-image: linear-gradient(90deg, #3d9fe6, #46b6f0); }
+  .wortmarke.farbig .heat { background-image: ${VERLAUF_HEAT}; }
+  .wortmarke.farbig .nexus { background-image: ${VERLAUF_NEXUS}; }
   /* Werkzeuge der Kopfzeile: ein Knopf, darunter die Liste. */
   /* Ganz nach rechts, auch wenn die Kopfzeile umbricht: Sonst klebt der
      Knopf an der letzten Anlagentaste statt am Rand. */

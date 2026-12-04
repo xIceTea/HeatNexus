@@ -190,8 +190,6 @@ def test_leiste_und_griffe_beim_bearbeiten_tragen_keine_akzentflaeche():
 
 # Feste Farben stehen nur in `grund.js` (Rollen) und `schaubild.js` (Medienfarben der Leitungen).
 OHNE_ROLLEN = ("grund.js", "schaubild.js")
-# Die Wortmarke nimmt ihre Werte in Abschnitt D aus `zeichen.js` (Spec C15).
-AUSNAHMEN = (".wortmarke.farbig .heat", ".wortmarke.farbig .nexus")
 # Alle Farbnamen aus CSS Color 4; `transparent`, `currentColor` und `inherit` sind keine festen Farben.
 # Eine relative Farbe (`color(from var(--hn-…) …)`) leitet sich aus einer Rolle ab und zählt nicht.
 FARBNAMEN = (
@@ -241,7 +239,7 @@ def test_teilstile_lesen_farben_nur_aus_rollen(datei):
         for nummer, zeile in enumerate(
             _ohne_kommentare(datei.read_text(encoding="utf-8")).splitlines(), 1
         )
-        if FESTE_FARBE.search(zeile) and not zeile.strip().startswith(AUSNAHMEN)
+        if FESTE_FARBE.search(zeile)
     ]
     assert not funde, "\n".join(funde)
 
@@ -278,6 +276,13 @@ def test_der_waechter_erkennt_jede_schreibweise_fester_farben(angabe):
 )
 def test_der_waechter_laesst_rollen_und_schluesselwoerter_stehen(angabe):
     assert not FESTE_FARBE.search(angabe), angabe
+
+
+def test_die_wortmarke_nimmt_ihre_verlaeufe_aus_dem_zeichen():
+    kopfleiste = (FRONTEND / "stil" / "kopfleiste.js").read_text(encoding="utf-8")
+    assert 'import { VERLAUF_HEAT, VERLAUF_NEXUS } from "../zeichen.js";' in kopfleiste
+    assert ".wortmarke.farbig .heat { background-image: ${VERLAUF_HEAT}; }" in kopfleiste
+    assert ".wortmarke.farbig .nexus { background-image: ${VERLAUF_NEXUS}; }" in kopfleiste
 
 
 def test_die_betonte_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():

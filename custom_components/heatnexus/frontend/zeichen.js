@@ -42,3 +42,7 @@ export function zeichenKnoten() {
     <circle class="knoten" cx="16" cy="29.68" r="1.55" stroke="#2fa8dc" stroke-width="0.8"/>`;
   return svg;
 }
+
+/** Verläufe der Wortmarke aus den Farben des Zeichens. */
+export const VERLAUF_HEAT = "linear-gradient(90deg, #f7a83b, #ef5530)";
+export const VERLAUF_NEXUS = "linear-gradient(90deg, #2fa8dc, #3bb4f2)";

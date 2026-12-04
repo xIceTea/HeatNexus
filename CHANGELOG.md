@@ -84,6 +84,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Umschalter in Auswertung und Darstellung heben die Auswahl wie die Zeitprogramme hervor.
 - Tooltips erscheinen in allen Reitern in umgekehrten Farben.
 - Gesperrte Tasten erscheinen in allen Reitern gleich blass.
+- Der farbige Schriftzug trägt die Farben des Zeichens.
 - Auswertung, Einrichtung, Kacheln und Schaubild halten Zahl und Einheit beim Zeilenumbruch zusammen.
 
 ### Behoben
