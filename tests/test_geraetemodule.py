@@ -269,3 +269,9 @@ def test_purowin_liest_den_alarmcode_wie_der_biowin(geraete):
     assert eintrag["category"] == "diagnostic"
     # Der bisherige Weg bleibt, damit vorhandene Entitäten nicht verwaisen.
     assert "0/97" in geraete.purowin.EXTRA_OIDS
+
+
+def test_der_logwin_meldet_offene_tueren(geraete):
+    """`46/65` Kesseltür = 1 heißt am Touch „Türen schließen“: Tür offen bei heißem Kessel."""
+    assert "46/65" in geraete.EXTRA_OIDS[10]
+    assert geraete.NAMEN[10]["46/65"] == "Türen schließen"

@@ -1484,6 +1484,7 @@
    "KAT10N065-0-46-100-0-zuendung_sperren": "button an -",
    "KAT10N065-0-46-101-0": "time an wert",
    "KAT10N065-0-46-102-0": "date an wert",
+   "KAT10N065-0-46-65-0": "binary_sensor an wert",
    "KAT10N065-0-58-115-0": "sensor an wert",
    "KAT10N065-0-58-12-0": "sensor an wert",
    "KAT10N065-0-abfragen": "refresh an -",

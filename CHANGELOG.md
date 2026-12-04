@@ -22,6 +22,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
 - BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
+- LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
 
 ### Geändert
 

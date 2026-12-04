@@ -21,8 +21,8 @@ SCHAUBILD = "kessel"
 
 STATUSZEILEN = statuszeilen.KESSEL
 # Die Istdrehzahl des Saugzugs steht in der Datenpunktliste der Steuerung, in keinem Menü;
-# die Restzeit bis zur Kaminkehrermessung im Menü, in keiner Herstellerebene.
-EXTRA_OIDS: tuple[str, ...] = ("23/89", "43/20")
+# die Restzeit bis zur Kaminkehrermessung und die Kesseltür im Menü, in keiner Herstellerebene.
+EXTRA_OIDS: tuple[str, ...] = ("23/89", "43/20", "46/65")
 KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
@@ -37,6 +37,8 @@ NAMEN: dict[str, str] = {
     "12/105": "Elektrische Zündung",
     "46/103": "Zündzeit Vorgabe",
     "46/104": "Zündmodus",
+    # `46/65` Kesseltür = 1: Tür offen bei heißem Kessel; der Touch zeigt dann „Türen schließen“.
+    "46/65": "Türen schließen",
     # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
     # der Hersteller nennt diesen Aktorentest.
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
