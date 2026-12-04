@@ -8,20 +8,6 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
-### Geändert
-
-**Automatik**
-- Modus und Stil zeigen mit einem Punkt, was gilt, etwa „Beobachten“ in einer Rechenwoche.
-
-**Oberfläche**
-- Tasten, Felder, Karten und Umschalter tragen in allen Reitern dieselben runden Ecken.
-- Umschalter in Auswertung und Darstellung heben die Auswahl wie die Zeitprogramme hervor.
-- Tooltips erscheinen in allen Reitern in umgekehrten Farben.
-- Gesperrte Tasten erscheinen in allen Reitern gleich blass.
-- Auswertung, Einrichtung, Kacheln und Schaubild halten Zahl und Einheit beim Zeilenumbruch zusammen.
-
-## [Unveröffentlicht]
-
 ### Highlight: Adaptive Heizkurve und Energy Pilot
 
 Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume aus, die ein Ofen heizt. An der AeroWIN liefert HeatNexus dem Energy Pilot Strompreise aus Home Assistant und schaltet ihn ohne Serviceebene ein und aus.
@@ -76,6 +62,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - „Starts mit Automatik“ zeigt erst einen Wert, sobald die Messung der Wirkung belastbar ist.
 - Hausmodell und Diagnose-Export der Automatik führen keinen Wind mehr.
 - Die Hilfe zur Automatik beschreibt den WW-Betrieb nach einem Ausfall von Home Assistant.
+- Modus und Stil zeigen mit einem Punkt, was gilt, etwa „Beobachten“ in einer Rechenwoche.
 
 **Auswertung**
 - Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
@@ -93,6 +80,11 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Automatik zeigt Messwerte mit schmalem Leerzeichen vor jeder Einheit.
 - Bei Heizpause und Nur Warmwasser trägt nur der Punkt die Farbe des Zustands.
 - Modus und Stil der Automatik heben die Auswahl wie die Zeitprogramme hervor.
+- Tasten, Felder, Karten und Umschalter tragen in allen Reitern dieselben runden Ecken.
+- Umschalter in Auswertung und Darstellung heben die Auswahl wie die Zeitprogramme hervor.
+- Tooltips erscheinen in allen Reitern in umgekehrten Farben.
+- Gesperrte Tasten erscheinen in allen Reitern gleich blass.
+- Auswertung, Einrichtung, Kacheln und Schaubild halten Zahl und Einheit beim Zeilenumbruch zusammen.
 
 ### Behoben
 
