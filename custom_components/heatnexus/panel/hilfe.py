@@ -161,7 +161,9 @@ HILFE_KARTEN = {
         "Jeder Raum zählt gegen sein eigenes Ziel; Thermostate liefern es selbst. "
         "Im Beobachtungsmodus schreibt sie nichts und zeigt im Protokoll, was sie "
         "getan hätte. Eine Bedienung von Hand pausiert sie bis 05:00. Unter 16 °C "
-        "im Raum nimmt sie jeden eigenen Eingriff sofort zurück."
+        "im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Bei mehreren "
+        "Heizkreisen wählst du oben den Kreis; die Wahl bleibt für deinen "
+        "Benutzer gespeichert."
     ),
     "Lagerraum befüllen": (
         "Erst anfordern, dann warten, bis „freigegeben“ angezeigt wird. Vorher darf "
