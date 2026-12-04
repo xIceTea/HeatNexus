@@ -210,6 +210,22 @@ async def test_reiter_auswertung_zuruecksetzen_blendet_die_gruppen_wieder_ein(ha
     assert "gruppen_versteckt" not in (gelesen.get("einstellungen") or {})
 
 
+async def test_reiter_auswertung_zuruecksetzen_macht_kacheln_schmal(hass, hass_ws_client):
+    from custom_components.heatnexus.anordnung import async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    einstellungen = {
+        "kacheln_breit": ["anlage1|/1/60/0|laufzeit"],
+        "hinweise_versteckt": ["anlage1|hk|raeume"],
+    }
+    await _senden(client, type="heatnexus/anordnung/einstellungen", einstellungen=einstellungen)
+    await _senden(client, type="heatnexus/anordnung/zuruecksetzen", reiter="befund")
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]["einstellungen"]
+    assert "kacheln_breit" not in gelesen
+    assert gelesen["hinweise_versteckt"] == einstellungen["hinweise_versteckt"]
+
+
 async def test_breite_kacheln_der_auswertung_werden_je_nutzer_gespeichert(hass, hass_ws_client):
     from custom_components.heatnexus.anordnung import KACHELN_BREIT_MAX, async_register_anordnung
 

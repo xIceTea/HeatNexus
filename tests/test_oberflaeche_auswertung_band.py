@@ -41,6 +41,7 @@ def faelle() -> list[str]:
         "Breite: „Alle breiter“ macht jede Kachel breit",
         "Breite: danach heißt die Taste „Alle schmal“",
         "Breite: „Alle schmal“ nimmt alle zurück",
+        "Breite: Reiter zurücksetzen macht Kacheln schmal, Hinweise bleiben aus",
         "Band: drei Hinweise stehen alle da, belastbare zuerst",
         "Band: Zeile nennt Ort und Kurzgrund",
         "Band: „vorläufig“ steht nur am vorläufigen Hinweis",

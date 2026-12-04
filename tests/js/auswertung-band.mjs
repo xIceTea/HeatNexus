@@ -82,6 +82,10 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   nachher.ausloesen("click");
   pruefen(element._einstellungen().kacheln_breit.length === 0, "Breite: „Alle schmal“ nimmt alle zurück", element._einstellungen().kacheln_breit);
   element._anordnen = false;
+  element._anordnung = { einstellungen: { kacheln_breit: [LAUFZEIT], hinweise_versteckt: [`${ANLAGE.id}|hk|raeume`] } };
+  await element._zuruecksetzen("befund");
+  const nachReset = element._einstellungen();
+  pruefen(!nachReset.kacheln_breit && nachReset.hinweise_versteckt.length === 1, "Breite: Reiter zurücksetzen macht Kacheln schmal, Hinweise bleiben aus", nachReset);
 }
 
 {
