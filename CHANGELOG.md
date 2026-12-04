@@ -8,69 +8,98 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Highlight: Adaptive Heizkurve und Energy Pilot
+
+Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume aus, die ein Ofen heizt. An der AeroWIN liefert HeatNexus dem Energy Pilot Strompreise aus Home Assistant und schaltet ihn ohne Serviceebene ein und aus.
+
 ### Neu
 
+**Automatik**
 - Die Automatik führt mit der adaptiven Heizkurve den Raumsollwert nach den Thermostaten.
 - Eine Wärmequelle lässt sich als Ofen anlegen; das Schaubild zeigt ihn ohne Leitung ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Die adaptive Heizkurve senkt nicht wegen eines Raums, den ein Ofen heizt oder nachwärmt ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
-- Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
 - Auf Wunsch misst die Automatik die eigene Wirkung im Wechsel von Schreib- und Rechenwochen.
 - Die Kachel „Wirkung der Automatik“ zählt die Eingriffe je Woche.
 - „Starts mit Automatik“ führt die Grenzen der Spanne als Attribute.
+
+**Energy Pilot**
 - AeroWIN: HeatNexus liefert dem Energy Pilot Strompreise aus Home Assistant, als Vorschau ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Der Energy Pilot lässt sich samt Betriebswahl ohne Serviceebene schalten.
+- AeroWIN: Die Einrichtung fragt, ob der Energy Pilot laufen soll.
 - AeroWIN: Marktpreis, Preiskategorie und Tagesminimum des Energy Pilot erscheinen als Sensoren.
 - AeroWIN: Die Meldung E384 gilt nicht als Störung, solange HeatNexus Strompreise liefert.
 - AeroWIN: HeatNexus stellt die Preiskategorie neutral, sobald Home Assistant stoppt oder neu startet.
-- AeroWIN: HeatNexus wiederholt die Selbstprüfung des Stromtarifs bei vorübergehenden Fehlern, statt sofort zu stoppen.
-- AeroWIN: Der Energy Pilot lässt sich samt Betriebswahl ohne Serviceebene schalten.
-- AeroWIN: Die Einrichtung fragt, ob der Energy Pilot laufen soll.
 - AeroWIN: Vor dem Ausschalten des Energy Pilot stellt HeatNexus die Preiskategorie neutral.
-- Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
-- Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
-- Kacheln der Auswertung lassen sich breiter stellen und zeigen dann den Zeitraum.
+- AeroWIN: HeatNexus wiederholt die Selbstprüfung des Stromtarifs bei vorübergehenden Fehlern, statt sofort zu stoppen.
+
+**Auswertung**
 - Oben in der Auswertung stehen die Hinweise; einzelne lassen sich je Nutzer ausblenden.
+- Kacheln der Auswertung lassen sich breiter stellen und zeigen dann den Zeitraum.
 - Die Auswertung zeigt je Puffer den Abstand zur nächsten Anforderung und den Trend.
-- BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
-- PuroWIN, BioWIN, DuoWIN: „Wartungsintervall neu starten“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
-- LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
+- Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
 - Eine abweichende Heizgrenze nennt, was die Windhager-Anleitung prüfen lässt.
+
+**Kessel**
+- PuroWIN, BioWIN, DuoWIN: „Wartungsintervall neu starten“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
+- BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
+- LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
+
+**Oberfläche**
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
-- Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
+- Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
+- Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
+
+**Diagnose**
+- Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
 
 ### Geändert
 
+**Automatik**
 - Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
-- Hausmodell und Diagnose-Export der Automatik führen keinen Wind mehr.
-- Die Hilfe zur Automatik beschreibt den WW-Betrieb nach einem Ausfall von Home Assistant.
 - Die Automatik zeigt einen Heizkreis; mehrere stehen zur Wahl wie die Anlagen.
 - „Starts mit Automatik“ zeigt erst einen Wert, sobald die Messung der Wirkung belastbar ist.
+- Hausmodell und Diagnose-Export der Automatik führen keinen Wind mehr.
+- Die Hilfe zur Automatik beschreibt den WW-Betrieb nach einem Ausfall von Home Assistant.
+
+**Auswertung**
 - Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
 - BioWIN: Ändern oder Löschen einer früher eingetragenen Lieferung lässt das Warnlevel Lagerraum stehen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - BioWIN: Der Lieferdialog nennt, dass der Befüllgrad Lagerraum wieder bei 100 % beginnt ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+
+**Oberfläche**
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
 
 ### Behoben
 
-- Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
-- Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
-- Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
-- Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
-- Eine neue Betriebswahl am Heizkreis beendet ein anstehendes Ferienprogramm, wie am Touch.
+**Abruf**
+- Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+
+**Kessel**
 - PuroWIN, BioWIN, LogWIN: Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
 - PuroWIN: „Kaminkehrer starten“ ist im Festbrennstoff-/Pufferbetrieb gesperrt, wie am Touch.
 - PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
 - PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“.
 - LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
-- BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.
-- Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
-- Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Eine neue Betriebswahl am Heizkreis beendet ein anstehendes Ferienprogramm, wie am Touch.
+
+**Auswertung**
+- Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
+- Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
+
+**Oberfläche**
 - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
-- „Im Blick“ lässt sich am Handy über die Tasten Nach vorn und Nach hinten umsortieren.
+- „Im Blick“ lässt sich am Handy mit den Tasten Nach vorn und Nach hinten sortieren.
 - Die Leitwert-Karte zeigt den aktiven Zustand auch auf hellem Grund lesbar.
 - Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
+- Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
+
+**Sprache**
+- Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
 - „Sonne heute“ nennt das Wetter in der Sprache der Oberfläche.
+- BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.
 
 ## [1.17.0-beta.1] - 2026-12-02
 
