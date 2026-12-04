@@ -651,6 +651,7 @@
    "KAT01N060-0-10-110-0": "number an wert",
    "KAT01N060-0-12-38-0": "string_sensor an wert",
    "KAT01N060-0-14-75-0": "number an wert",
+   "KAT01N060-0-2-0-0": "sensor aus -",
    "KAT01N060-0-2-1-0": "enum_sensor an wert",
    "KAT01N060-0-2-1-0-laufzeit": "laufzeit aus wert",
    "KAT01N060-0-2-1-0-laufzeit-heute": "laufzeit_heute aus wert",

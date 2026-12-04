@@ -259,3 +259,13 @@ def test_restlaufzeit_bis_messung_kaminkehrer(geraete, modul):
     eintrag = next(e for e in baureihe.ENTITAETEN if e["oid"] == "/43/20/0")
     assert eintrag["name"] == "Restlaufzeit bis Messung Kaminkehrer"
     assert (eintrag["platform"], eintrag["unit"], eintrag["max"]) == ("sensor", "min", 15)
+
+
+def test_purowin_liest_den_alarmcode_wie_der_biowin(geraete):
+    """`0/97` beantworten nicht alle PuroWIN; `2/0` Alarmcode meldet die Anlage im Menü."""
+    assert "2/0" in geraete.purowin.EXTRA_OIDS
+    eintrag = next(e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/2/0/0")
+    assert (eintrag["name"], eintrag["platform"], eintrag["max"]) == ("Alarmcode", "sensor", 65534)
+    assert eintrag["category"] == "diagnostic"
+    # Der bisherige Weg bleibt, damit vorhandene Entitäten nicht verwaisen.
+    assert "0/97" in geraete.purowin.EXTRA_OIDS

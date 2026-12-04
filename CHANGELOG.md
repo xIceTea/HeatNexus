@@ -40,6 +40,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
 - PuroWIN: „Kaminkehrer starten“ ist im Festbrennstoff-/Pufferbetrieb gesperrt, wie am Touch.
+- PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
 - LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
 
 ## [1.17.0-beta.1] - 2026-12-02

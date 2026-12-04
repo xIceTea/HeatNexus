@@ -23,7 +23,7 @@ RUNDINSTRUMENTE: tuple[tuple[str, dict], ...] = (
 
 # Störcode, Softwarestand und die Lagerraumbefüllung stehen in keiner
 # Bedienebene; das InfoWIN Touch zeigt sie trotzdem an.
-EXTRA_OIDS: tuple[str, ...] = ("0/97", "4/92", "39/107", "39/5")
+EXTRA_OIDS: tuple[str, ...] = ("0/97", "2/0", "4/92", "39/107", "39/5")
 STATUSZEILEN = statuszeilen.KESSEL
 # Füllstand des Vorratsbehälters in Stufen; das Schaubild füllt damit den Behälter.
 BEHAELTER = "39/76"
@@ -120,6 +120,16 @@ ENTITAETEN: list[dict] = [
         "category": "diagnostic",
     },
     {"oid": "/0/97/0", "name": "Alarmcode", "platform": "sensor", "category": "diagnostic"},
+    # Nicht jede PuroWIN beantwortet `0/97`; `2/0` führt den Code wie am BioWIN.
+    {
+        "oid": "/2/0/0",
+        "name": "Alarmcode",
+        "platform": "sensor",
+        # 65535 liegt über dem gemeldeten Bereich und steht für „kein Code".
+        "max": 65534,
+        "category": "diagnostic",
+        "icon": "mdi:alert-circle-outline",
+    },
     {
         "oid": "/4/92/0",
         "name": "Softwareversion",
