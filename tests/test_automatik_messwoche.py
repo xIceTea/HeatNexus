@@ -42,13 +42,14 @@ def lauf(mw, gedaechtnis_bleibt=False, messblock=None):
     class Lauf(m.MesswocheMixin):
         def __init__(self):
             self.konfig = dict(KONFIG)
-            self.gedaechtnis = regel.Gedaechtnis(absenkung_art="absenken")
+            self.gedaechtnis = regel.Gedaechtnis(saison=regel.NUR_WW)
             self.beobachtet_seit = None
             self.zurueck = 0
             self.geleert = 0
             self._messwoche_laden({"messblock": messblock})
 
         async def _zuruecknehmen(self):
+            # Wie die Laufzeit: Erfolg leert das Gedächtnis, Ablehnung lässt „Nur Warmwasser“ stehen.
             self.zurueck += 1
             if not gedaechtnis_bleibt:
                 self.gedaechtnis = regel.Gedaechtnis()
@@ -87,3 +88,16 @@ def test_neustart_in_derselben_woche_aendert_nichts(mw):
     lz = lauf(mw, messblock=m.HAETTE)
     asyncio.run(lz._messwoche_wechseln(datetime(2026, 1, 21, 9, 0)))
     assert (lz.zurueck, lz.geleert) == (0, 0)
+
+
+def test_eingriff_laeuft_nach_dem_gedaechtnis(mw):
+    m, regel = mw
+    jetzt = datetime(2026, 1, 19, 0, 5)
+    assert m.eingriff_laeuft(regel.Gedaechtnis(saison=regel.NUR_WW), jetzt) is True
+    laeuft = regel.Gedaechtnis(absenkung_art="absenken", absenkung_bis=datetime(2026, 1, 19, 2, 0))
+    assert m.eingriff_laeuft(laeuft, jetzt) is True
+    # Was nur Verlauf ist, hält die Rechenwoche nicht auf.
+    assert (
+        m.eingriff_laeuft(regel.Gedaechtnis(pause_sperre="2026-01-18", saison_seit=jetzt), jetzt)
+        is False
+    )

@@ -84,8 +84,8 @@ def test_andere_modulfunktion_zeigt_nichts(p):
     w = p.Werte(soll=59.5, hysterese=16.0, tpe=55.0)
     assert p.befund(w, p.Verlauf(), False, 1) is None
     assert p.befund(w, p.Verlauf(), False, 2) is not None
-    # Ohne gelesene Modulfunktion zählt die Schwelle, wenn Soll und Hysterese vorliegen.
-    assert p.befund(w, p.Verlauf(), False, None) is not None
+    # Ohne gelesene Modulfunktion ist die Regel nicht belegt.
+    assert p.befund(w, p.Verlauf(), False, None) is None
 
 
 def test_trend_und_minuten_bis_zur_schwelle(p):
@@ -110,3 +110,12 @@ def test_ohne_temperatur_oben_fehlt_die_lage(p):
     befund = p.befund(w, p.Verlauf(), False, 3)
     assert befund.status == "braucht_daten"
     assert befund.grund == "tpe"
+
+
+def test_hysterese_setzt_die_schwelle(p):
+    # Die halbe Hysterese liegt unter dem Sollwert; ohne gelesene Hysterese gibt es keine Schwelle.
+    assert p.schwelle(p.Werte(soll=60.0, hysterese=10.0), liefernd=False) == (55.0, False)
+    assert p.schwelle(p.Werte(soll=60.0, hysterese=20.0), liefernd=False) == (50.0, False)
+    ohne = p.Werte(soll=60.0, tpe=52.0)
+    assert p.schwelle(ohne, liefernd=False) == (None, False)
+    assert p.befund(ohne, p.Verlauf(), False, 3) is None

@@ -2047,7 +2047,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     wochen: { schreibt: 4, haette: 4 },
     aktivitaet: [["2026-01-12", "schreibt", { heizpause: 14 }, 3], ["2026-01-19", "haette", {}, null]],
     komfort: { schreibt: 3.5, haette: 2.8 },
-    starts: { schreibt: 0.4, haette: 0.6, prozent: -32, spanne: [-40, -24] },
+    starts: { schreibt: 0.4, haette: 0.6, prozent: -32, spanne: [-40, -24], mit_pv: true },
     laufzeit: { prozent: 1, spanne: [-5, 7] },
   };
   bilanz.befund.starts = alles(detail(kessel, befund("starts", "unauffaellig", -32, wirkung)));

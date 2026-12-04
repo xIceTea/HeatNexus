@@ -93,7 +93,7 @@ const HILFE = {
   laufzeit:
     "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden. Verglichen wird nur mit dem Kessel selbst; für die Laufzeit je Start gibt es weder Norm noch Herstellerangabe.",
   starts:
-    "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen, bereinigt um den Ertrag der PV-Anlage. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20 °C minus Tagesmittel außen.",
+    "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20 °C minus Tagesmittel außen.",
   energie:
     "Erzeugte Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Die Gradtagzahl nach VDI 3807 rechnet das Wetter heraus; so lassen sich Jahre vergleichen. Sie zählt jeden Tag, dessen Mittel außen unter der Heizgrenze der Norm liegt, mit 20 °C minus Tagesmittel. Diese Grenze ist ein fester Rechenwert, in Deutschland 15 °C, in Österreich und der Schweiz 12 °C, und keine Einstellung der Anlage. Der Wert gilt für die ganze Anlage. Als Heiztag zählt auch ein Tag, an dem eine mitversorgte Anlage ohne eigenen Kessel geheizt hat.",
   pflege_reinigung: HILFE_PFLEGE,
@@ -712,6 +712,7 @@ export const BefundMixin = (Basis) =>
         [mitWert && a.starts ? a.starts.schreibt : null, "Starts je Gradtag, Automatik schreibt", (w) => this._befundZahl(w, 2)],
         [mitWert && a.starts ? a.starts.haette : null, "Starts je Gradtag, Automatik rechnet nur", (w) => this._befundZahl(w, 2)],
         [mitWert && a.starts ? a.starts : null, "Spanne mit 95 % Sicherheit", spanne],
+        [mitWert && a.starts && a.starts.mit_pv ? true : null, "Starts je Gradtag", () => this._t("bereinigt um den Ertrag der PV-Anlage")],
         [mitWert ? laufzeit : null, "Laufzeit je Gradtag", (v) => `${this._befundZahl(v.prozent)} % (${spanne(v)})`],
       ];
     }

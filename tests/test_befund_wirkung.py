@@ -154,3 +154,72 @@ def test_spanne_als_attribute_nur_mit_wert(w):
     assert w.attribute(mit | {"wert": None}) == {}
     assert w.attribute(mit | {"art": "laufzeit"}) == {}
     assert w.attribute(None) == {}
+
+
+def wochen(werte, g=70.0, pv=None):
+    """Wochen für den Vergleich direkt: `(Block, Starts je Gradtag)` je Woche."""
+    return [
+        {"block": b, "s": s, "h": s, "g": g, "pv": None if pv is None else pv[i]}
+        for i, (b, s) in enumerate(werte)
+    ]
+
+
+def test_wochen_zaehlen_nach_gradtagen(w):
+    liste = wochen([("schreibt", 0.8), ("schreibt", 0.8), ("haette", 1.0), ("haette", 1.0)])
+    # Eine fast warme Woche mit einem Gradtag zieht das Mittel kaum.
+    liste.append({"block": "haette", "s": 3.0, "h": 3.0, "g": 1.0, "pv": None})
+    assert w.vergleich(liste, "s")["prozent"] == pytest.approx(-21.1, abs=0.1)
+
+
+def test_pv_bereinigung_rechnet_die_sonne_heraus(w):
+    # Ohne Sonne 1,0 Starts je Gradtag, Schreiben −0,2, je kWh PV −0,02; Rechenwochen sonniger.
+    plan = [("schreibt", 0), ("schreibt", 2), ("haette", 9), ("haette", 11), ("schreibt", 1)]
+    liste = wochen([(b, 1.0 - 0.2 * (b == "schreibt") - 0.02 * pv) for b, pv in plan])
+    for eintrag, (_, pv) in zip(liste, plan, strict=True):
+        eintrag["pv"] = float(pv)
+    v = w.vergleich(liste, "s")
+    # Roh lägen beide Gruppen fast gleich; bereinigt auf die Sonne der Rechenwochen −25 %.
+    assert v["mit_pv"] is True
+    assert v["prozent"] == pytest.approx(-25.0, abs=0.1)
+    assert (v["schreibt"], v["haette"]) == (pytest.approx(0.6), pytest.approx(0.8))
+
+
+def test_pv_ohne_streuung_rechnet_ohne_pv(w):
+    liste = wochen(
+        [("schreibt", 0.8), ("schreibt", 0.9), ("haette", 1.0), ("haette", 1.1)], pv=[5.0] * 4
+    )
+    v = w.vergleich(liste, "s")
+    assert v is not None
+    assert v["mit_pv"] is False
+
+
+def test_spanne_traegt_die_unsicherheit_des_bezugs(w):
+    s = [0.7, 0.9, 0.8]
+    h = [0.9, 1.3, 1.1]
+    v = w.vergleich(wochen([("schreibt", x) for x in s] + [("haette", x) for x in h]), "s")
+    ms, mh = sum(s) / 3, sum(h) / 3
+    rest = sum((x - ms) ** 2 for x in s) + sum((x - mh) ** 2 for x in h)
+    s2 = rest / 4
+    b1, r = ms - mh, (ms - mh) / mh
+    var = (s2 * (1 / 3 + 1 / 3) - 2 * r * (-s2 / 3) + r**2 * s2 / 3) / mh**2
+    breite = 2.776 * var**0.5
+    assert v["spanne"] == [
+        pytest.approx(100 * (r - breite), abs=0.1),
+        pytest.approx(100 * (r + breite), abs=0.1),
+    ]
+    assert b1 < 0
+
+
+def test_t_quantil_ueber_dreissig_freiheitsgraden(w):
+    assert w._t(40) == pytest.approx(2.021, abs=0.001)
+    assert w._t(60) == pytest.approx(2.000, abs=0.001)
+    assert w._t(120) == pytest.approx(1.980, abs=0.001)
+
+
+def test_rechenwoche_zaehlt_vorgemerkte_stunden(w):
+    tag = {
+        "datum": "2026-01-19",
+        "zustand_h": {"programm": 24.0},
+        "vorgemerkt_h": {"sonnentag": 3.0},
+    }
+    assert w.kreistage([tag])["2026-01-19"]["eingriff_h"] == {"sonnentag": 3.0}

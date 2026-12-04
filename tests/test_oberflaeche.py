@@ -1834,6 +1834,7 @@ def test_wirkung_zeigt_eingriffe_komfort_und_spanne(durchlauf):
     assert "0 Eingriffe" not in text
     assert "3,5 K·h je Woche" in text
     assert "-40 bis -24 %" in text
+    assert "bereinigt um den Ertrag der PV-Anlage" in text
     # Die Laufzeit liegt im Rauschen und erscheint nicht.
     assert "Laufzeit je Gradtag" not in text
 
@@ -1844,6 +1845,7 @@ def test_wirkung_ohne_belastbaren_wert_nennt_keinen_vergleich(durchlauf):
     assert "4 Wochen mit Schreiben" in text
     assert "Starts je Gradtag" not in text
     assert "bis 5 %" not in text
+    assert "PV-Anlage" not in text
 
 
 def test_zu_warme_raeume_nennen_die_abhilfe(durchlauf):

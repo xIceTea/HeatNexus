@@ -20,7 +20,7 @@ BELASTBAR_WOCHEN = 4
 AKTIVITAET_WOCHEN = 4
 # Zustände der Automatik, in denen sie am Heizkreis eingreift.
 EINGRIFFE = ("sonnentag", "nur_ww", "heizpause", "abwesend", "heizkurve")
-# 97,5-%-Quantil der t-Verteilung je Freiheitsgrad; darüber gilt die Normalverteilung.
+# 97,5-%-Quantil der t-Verteilung je Freiheitsgrad bis 30; darüber die Reihe in `_t`.
 T_QUANTIL = (
     12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
     2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086,
@@ -29,7 +29,16 @@ T_QUANTIL = (
 
 
 def _t(freiheitsgrade: int) -> float:
-    return T_QUANTIL[freiheitsgrade - 1] if freiheitsgrade <= len(T_QUANTIL) else 1.96
+    """97,5-%-Quantil; über 30 Freiheitsgrade die Cornish-Fisher-Reihe, genauer als 0,001."""
+    if freiheitsgrade <= len(T_QUANTIL):
+        return T_QUANTIL[freiheitsgrade - 1]
+    z, n = 1.959964, freiheitsgrade
+    return (
+        z
+        + (z**3 + z) / (4 * n)
+        + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * n**2)
+        + (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / (384 * n**3)
+    )
 
 
 def woche(tag: str) -> int:
@@ -51,7 +60,9 @@ def kreistage(tage: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         t["datum"]: {
             "block": t.get("block"),
             "eingriff_h": {
-                z: h for z, h in (t.get("zustand_h") or {}).items() if z in EINGRIFFE and h > 0
+                z: h
+                for z, h in _summen(t.get("zustand_h") or {}, t.get("vorgemerkt_h") or {}).items()
+                if z in EINGRIFFE and h > 0
             },
             "komfort_kh": t.get("komfort_kh"),
             "pv_kwh": t.get("pv_kwh"),
@@ -106,6 +117,7 @@ def _wochen(tage: list[dict[str, Any]], kreis: dict[str, dict[str, Any]]) -> lis
             "block": w["bloecke"].pop(),
             "s": w["s"] / w["g"],
             "h": w["h"] / w["g"],
+            "g": w["g"],
             "pv": None if None in w["pv"] else sum(w["pv"]) / len(w["pv"]),
         }
         for _, w in sorted(gesammelt.items())
@@ -129,47 +141,63 @@ def _loesen(matrix: list[list[float]], rechts: list[float]) -> list[float] | Non
     return [a[i][n] / a[i][i] for i in range(n)]
 
 
-def vergleich(wochen: list[dict[str, Any]], feld: str) -> dict[str, Any] | None:
-    """Schreib- gegen Rechenwochen als Regression mit PV als Kovariate, wo jede Woche PV kennt.
-
-    Liefert Mittel je Gruppe, Unterschied in Prozent der Rechenwochen und seine 95-%-Spanne.
-    """
-    schreibt = [w for w in wochen if w["block"] == SCHREIBT]
-    haette = [w for w in wochen if w["block"] == HAETTE]
-    if min(len(schreibt), len(haette)) < GRUPPE_MIN_WOCHEN:
-        return None
-    mit_pv = all(w["pv"] is not None for w in wochen)
+def _regression(
+    wochen: list[dict[str, Any]], feld: str, mit_pv: bool
+) -> tuple[list[float], list[list[float]], int] | None:
+    """Gewichtet nach Gradtagen: Koeffizienten, ihre Kovarianz und die Freiheitsgrade."""
     zeilen = [[1.0, float(w["block"] == SCHREIBT)] + ([w["pv"]] if mit_pv else []) for w in wochen]
+    gewichte = [w["g"] for w in wochen]
     y = [w[feld] for w in wochen]
     k = len(zeilen[0])
     freiheitsgrade = len(wochen) - k
-    xtx = [[sum(z[i] * z[j] for z in zeilen) for j in range(k)] for i in range(k)]
-    xty = [sum(z[i] * yi for z, yi in zip(zeilen, y, strict=True)) for i in range(k)]
-    beta = _loesen(xtx, xty)
-    if beta is None or freiheitsgrade < 1:
+    if freiheitsgrade < 1:
+        return None
+    paare = list(zip(gewichte, zeilen, y, strict=True))
+    xtx = [[sum(g * z[i] * z[j] for g, z, _ in paare) for j in range(k)] for i in range(k)]
+    beta = _loesen(xtx, [sum(g * z[i] * yi for g, z, yi in paare) for i in range(k)])
+    inverse = [_loesen(xtx, [float(i == j) for i in range(k)]) for j in range(k)]
+    if beta is None or any(spalte is None for spalte in inverse):
         return None
     rest = sum(
-        (yi - sum(b * x for b, x in zip(beta, z, strict=True))) ** 2
-        for z, yi in zip(zeilen, y, strict=True)
+        g * (yi - sum(b * x for b, x in zip(beta, z, strict=True))) ** 2 for g, z, yi in paare
     )
-    einheit = [float(i == 1) for i in range(k)]
-    spalte = _loesen(xtx, einheit)
-    if spalte is None:
+    streuung = rest / freiheitsgrade
+    kovarianz = [[streuung * inverse[j][i] for j in range(k)] for i in range(k)]  # type: ignore[index]
+    return beta, kovarianz, freiheitsgrade
+
+
+def vergleich(wochen: list[dict[str, Any]], feld: str) -> dict[str, Any] | None:
+    """Schreib- gegen Rechenwochen, bereinigt um PV, wo jede Woche PV kennt und die Rechnung trägt.
+
+    Liefert bereinigte Mittel, den Unterschied in Prozent der Rechenwochen und seine 95-%-Spanne.
+    """
+    haette = [w for w in wochen if w["block"] == HAETTE]
+    if min(len(wochen) - len(haette), len(haette)) < GRUPPE_MIN_WOCHEN:
         return None
-    fehler = (rest / freiheitsgrade * spalte[1]) ** 0.5
+    mit_pv = all(w["pv"] is not None for w in wochen)
+    ergebnis = _regression(wochen, feld, True) if mit_pv else None
+    if ergebnis is None:
+        mit_pv, ergebnis = False, _regression(wochen, feld, False)
+    if ergebnis is None:
+        return None
+    beta, kovarianz, freiheitsgrade = ergebnis
     pv_mittel = sum(w["pv"] for w in haette) / len(haette) if mit_pv else 0.0
-    bezug = beta[0] + (beta[2] * pv_mittel if mit_pv else 0.0)
+    a = [1.0, 0.0] + ([pv_mittel] if mit_pv else [])
+    bezug = sum(x * b for x, b in zip(a, beta, strict=True))
     if bezug <= 0:
         return None
-    breite = _t(freiheitsgrade) * fehler
+    anteil = beta[1] / bezug
+    # Delta-Methode: Die Unsicherheit des Bezugs geht in die Spanne des Quotienten ein.
+    gradient = [(float(i == 1) - anteil * x) / bezug for i, x in enumerate(a)]
+    varianz = sum(
+        gi * kovarianz[i][j] * gj for i, gi in enumerate(gradient) for j, gj in enumerate(gradient)
+    )
+    breite = _t(freiheitsgrade) * max(varianz, 0.0) ** 0.5
     return {
-        "schreibt": round(sum(w[feld] for w in schreibt) / len(schreibt), 3),
-        "haette": round(sum(w[feld] for w in haette) / len(haette), 3),
-        "prozent": round(100 * beta[1] / bezug, 1),
-        "spanne": [
-            round(100 * (beta[1] - breite) / bezug, 1),
-            round(100 * (beta[1] + breite) / bezug, 1),
-        ],
+        "schreibt": round(bezug + beta[1], 3),
+        "haette": round(bezug, 3),
+        "prozent": round(100 * anteil, 1),
+        "spanne": [round(100 * (anteil - breite), 1), round(100 * (anteil + breite), 1)],
         "mit_pv": mit_pv,
     }
 

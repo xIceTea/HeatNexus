@@ -29,6 +29,11 @@ def block_heute(konfig: dict[str, Any], tag: date) -> str | None:
     return block(tag)
 
 
+def eingriff_laeuft(g: regel.Gedaechtnis, jetzt: datetime) -> bool:
+    """Ob an der Steuerung noch ein eigener Eingriff steht: „Nur Warmwasser“ oder eine Vorgabe."""
+    return g.saison == regel.NUR_WW or regel.absenkung_laeuft(g, jetzt)
+
+
 class MesswocheMixin:
     """Der Wechsel der Wochen als Teil der Laufzeit eines Heizkreises."""
 
@@ -47,7 +52,7 @@ class MesswocheMixin:
         if neu == HAETTE:
             await self._zuruecknehmen()
             # Lehnt die Steuerung die Rücknahme ab, bleibt es beim Schreiben; der nächste Lauf versucht es neu.
-            if self.gedaechtnis != regel.Gedaechtnis():
+            if eingriff_laeuft(self.gedaechtnis, jetzt):
                 return
             self.beobachtet_seit = jetzt
         elif vorher == HAETTE:

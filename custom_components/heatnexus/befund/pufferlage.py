@@ -96,8 +96,8 @@ def fortschreiben(v: Verlauf, zeit: datetime, w: Werte, liefernd: bool) -> Verla
 
 
 def befund(w: Werte, v: Verlauf, liefernd: bool, modulfunktion: int | None) -> form.Befund | None:
-    """Abstand der Temperatur oben zur Schwelle in K; ohne Schwelle oder bei anderer Modulfunktion nichts."""
-    if modulfunktion is not None and modulfunktion not in MIT_SCHWELLE:
+    """Abstand der Temperatur oben zur Schwelle in K; ohne Schwelle oder gelesene Modulfunktion 2/3 nichts."""
+    if modulfunktion not in MIT_SCHWELLE:
         return None
     wert, bei_anforderung = schwelle(w, liefernd)
     if wert is None:

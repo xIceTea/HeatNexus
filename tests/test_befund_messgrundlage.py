@@ -64,6 +64,7 @@ def test_automatik_nennt_zustand_fremdwaerme_und_absenkung(m, regel):
     )
     assert m.automatik(laufzeit, jetzt) == {
         "zustand": "sonnentag",
+        "zustand_vorgemerkt": None,
         "vorrang": True,
         "absenkung": 1.5,
         "kurve": -0.5,
@@ -71,6 +72,11 @@ def test_automatik_nennt_zustand_fremdwaerme_und_absenkung(m, regel):
         "pv": 4.2,
     }
     assert m.automatik(None, jetzt) == {}
+    # In einer Rechenwoche wirkt an der Steuerung das Programm; der Sonnentag ist nur vorgemerkt.
+    laufzeit.beobachten = True
+    rechnet = m.automatik(laufzeit, jetzt)
+    assert (rechnet["zustand"], rechnet["zustand_vorgemerkt"]) == ("programm", "sonnentag")
+    assert (rechnet["absenkung"], rechnet["kurve"]) == (0.0, 0.0)
 
 
 def test_umstellung_an_der_anlage_wird_erkannt(m):
@@ -120,3 +126,16 @@ def test_schreiben_der_automatik_zaehlt_je_heizkreis_einmal(m):
     assert m.eingriffe(u.automatik, "/1/15/1") == 0
     u.pruefen(client, daten(), 1600.0)
     assert m.eingriffe(u.automatik, "/1/15/0") == 0
+
+
+def test_betriebswahl_waehrend_der_warmwasserladung_ist_keine_umstellung(m):
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(**{"/1/15/0/2/9/0": "1"}), 1000.0)
+    laedt = daten(**{"/1/15/0/3/50/0": "6", "/1/15/0/2/9/0": "3"})
+    assert u.pruefen(client, laedt, 1300.0) == []
+    # Nach der Ladung stellt die Steuerung zurück; auch das zählt nicht.
+    assert u.pruefen(client, daten(**{"/1/15/0/2/9/0": "1"}), 1600.0) == []
+    # Später von Hand umgestellt zählt wieder.
+    gefunden = u.pruefen(client, daten(**{"/1/15/0/3/50/0": "2", "/1/15/0/2/9/0": "1"}), 1900.0)
+    assert gefunden == [("/1/15/0/3/50/0", "2", "anlage")]

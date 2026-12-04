@@ -578,6 +578,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
             kurve = g.absenkung_art == regel.KURVE and regel.absenkung_laeuft(g, jetzt)
             if (g.saison == regel.NUR_WW or kurve) and not self._steuerung_fehlt(jetzt):
                 await self._zuruecknehmen()
+            # Ohne Automatik gibt es keinen Block der Messung; das Archiv vermerkt keinen.
+            self.messblock = None
             self._setzen(regel.Zustand.AUS, "Automatik ausgeschaltet.")
             return
         self._wartet = self._steuerung_fehlt(jetzt)

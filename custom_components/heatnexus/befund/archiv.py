@@ -26,7 +26,7 @@ LAUF_LUECKE = timedelta(minutes=15)
 UMSTELLUNGEN_JE_TAG = 100
 # Ein Tag gehört zu einem Block der Messung, wenn so viele Stunden ihn tragen und keine einen anderen.
 BLOCK_STUNDEN = 20
-# Unbehagen in K·h zählt erst ab dieser Abweichung unter dem Ziel, wie beim Vergleich von Better Thermostat.
+# Unbehagen in K·h zählt erst ab dieser Abweichung unter dem Ziel; kleinere liegen im Messrauschen.
 KOMFORT_TOTBAND_K = 0.2
 
 
@@ -60,23 +60,28 @@ def _stunde_heizkreis(messungen: list[dict[str, Any]]) -> dict[str, Any]:
     return stunde | _stunde_automatik(messungen)
 
 
+def _anteile(messungen: list[dict[str, Any]], feld: str) -> dict[str, float] | None:
+    """Anteil der Takte je Zustand, mit Fremdwärme als eigenem Anteil; ohne Angabe `None`."""
+    mit = [m for m in messungen if m.get(feld) is not None]
+    if not mit:
+        return None
+    zaehler: dict[str, int] = {}
+    for m in mit:
+        for name in (m[feld], "vorrang" if m.get("vorrang") and feld == "zustand" else None):
+            if name is not None:
+                zaehler[name] = zaehler.get(name, 0) + 1
+    return {n: round(z / len(mit), 2) for n, z in zaehler.items()}
+
+
 def _stunde_automatik(messungen: list[dict[str, Any]]) -> dict[str, Any]:
     """Anteil je Zustand, Absenkung und Verschiebung in K, Anforderung je Raum in Prozent."""
-    zustaende = [m for m in messungen if m.get("zustand") is not None]
-    zustand: dict[str, float] | None = None
-    if zustaende:
-        zustand = {}
-        for m in zustaende:
-            for name in (m["zustand"], "vorrang" if m.get("vorrang") else None):
-                if name is not None:
-                    zustand[name] = zustand.get(name, 0) + 1
-        zustand = {n: round(z / len(zustaende), 2) for n, z in zustand.items()}
     anforderung: dict[str, list[Any]] = {}
     for m in messungen:
         for raum, wert in (m.get("anforderung") or {}).items():
             anforderung.setdefault(raum, []).append(wert)
     return {
-        "zustand": zustand,
+        "zustand": _anteile(messungen, "zustand"),
+        "zustand_vorgemerkt": _anteile(messungen, "zustand_vorgemerkt"),
         "absenkung": _mittel(m.get("absenkung") for m in messungen),
         "kurve": _mittel(m.get("kurve") for m in messungen),
         "anforderung": {r: w for r, ws in anforderung.items() if (w := _mittel(ws)) is not None},
@@ -135,6 +140,7 @@ def _tag_heizkreis(stunden: list[dict[str, Any]]) -> dict[str, Any]:
         "folge": folge,
         "automatik_h": sum(bekannt) if (bekannt := _bekannt(stunden, "automatik")) else None,
         "zustand_h": _zustand_h(stunden),
+        "vorgemerkt_h": _zustand_h(stunden, "zustand_vorgemerkt"),
         "absenkung_kh": _summe(s.get("absenkung") for s in stunden),
         "block": _block_des_tags(stunden),
         "komfort_kh": _summe(_unbehagen(s) for s in stunden),
@@ -160,9 +166,9 @@ def _unbehagen(stunde: dict[str, Any]) -> float | None:
     return sum(werte) / len(werte) if werte else None
 
 
-def _zustand_h(stunden: list[dict[str, Any]]) -> dict[str, float] | None:
+def _zustand_h(stunden: list[dict[str, Any]], feld: str = "zustand") -> dict[str, float] | None:
     """Stunden je Zustand der Automatik; `None`, wenn keine Stunde ihn kennt."""
-    bekannt = [s["zustand"] for s in stunden if isinstance(s.get("zustand"), dict)]
+    bekannt = [s[feld] for s in stunden if isinstance(s.get(feld), dict)]
     if not bekannt:
         return None
     summe: dict[str, float] = {}

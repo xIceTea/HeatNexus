@@ -287,6 +287,21 @@ def test_tag_zaehlt_eingriffe_der_automatik_nur_mit_angabe(a):
     assert alt.tage_heizkreis("hk")[0]["eingriffe"] is None
 
 
+def test_rechenwoche_fuehrt_vorgemerktes_getrennt(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(25):
+        vorgemerkt = "sonnentag" if 10 <= h < 13 else "programm"
+        archiv.messen(
+            "hk",
+            t + timedelta(hours=h),
+            werte() | {"zustand": "programm", "zustand_vorgemerkt": vorgemerkt},
+        )
+    tag = archiv.tage_heizkreis("hk")[0]
+    assert tag["zustand_h"] == {"programm": 24.0}
+    assert tag["vorgemerkt_h"] == {"programm": 21.0, "sonnentag": 3.0}
+
+
 def test_tag_mit_wechsel_der_woche_hat_keinen_block(a):
     archiv = a.Archiv()
     t = datetime(2026, 10, 1, 0, 0)
@@ -294,6 +309,28 @@ def test_tag_mit_wechsel_der_woche_hat_keinen_block(a):
         block = "schreibt" if h < 12 else "haette"
         archiv.messen("hk", t + timedelta(hours=h), werte() | {"block": block})
     assert archiv.tage_heizkreis("hk")[0]["block"] is None
+
+
+def test_archiv_der_fassung_2_laedt_ohne_messgrundlage(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(25):
+        archiv.messen("hk", t + timedelta(hours=h), werte())
+    roh = archiv.als_dict() | {"fassung": 2}
+    for stunde in roh["stunden_hk"]["hk"].values():
+        for feld in ("zustand", "absenkung", "kurve", "anforderung", "block", "pv", "eingriffe"):
+            stunde.pop(feld, None)
+    for feld in ("kessellauf", "lauf_offen", "umstellungen"):
+        roh.pop(feld)
+    alt = a.Archiv.aus_dict(roh)
+    tag = alt.tage_heizkreis("hk")[0]
+    assert (tag["zustand_h"], tag["block"], tag["eingriffe"], tag["komfort_kh"]) == (
+        None,
+        None,
+        None,
+        0.0,
+    )
+    assert alt.laeufe("k") == {} and alt.umstellungen == {}
 
 
 def test_archiv_der_fassung_3_laedt_ohne_zustand(a):

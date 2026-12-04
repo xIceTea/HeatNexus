@@ -8,17 +8,26 @@ from typing import Any
 
 from ..automatik.eingaben import NICHT_ERREICHBAR, ist_thermostat, zahl
 from ..automatik.regel import absenkung_laeuft
+from ..automatik.steller import WW_LADUNG
 
 # Typen der Beschreibungen, deren Wert man an der Steuerung einstellt.
 STELLWERTE = frozenset({"number", "select", "switch", "time", "date"})
 # Die Restzeit einer Vorgabe zählt an der Steuerung herunter; ihr Wechsel ist keine Umstellung.
 NICHT_VERGLEICHEN = ("/2/10/0",)
+# Während der Warmwasserladung (`2/9`) stellt die Steuerung `3/50` Betriebswahl selbst um.
+BETRIEBSWAHL = "/3/50/0"
+BETRIEBSART = "/2/9/0"
 # So lange nach einem Schreibvorgang über HeatNexus gilt derselbe Wert im Abruf als dessen Folge.
 NACHLAUF_S = 1800
+# Zustände, in denen die Automatik an die Steuerung schreibt; beim Beobachten nur vorgemerkt.
+EINGRIFFE = frozenset({"sonnentag", "nur_ww", "heizpause", "abwesend", "heizkurve"})
 
 
 def automatik(laufzeit: Any, jetzt: datetime) -> dict[str, Any]:
-    """Zustand, Fremdwärme, eigene Absenkung in K und Verschiebung der Heizkurve; ohne Automatik leer."""
+    """Zustand, Fremdwärme, eigene Absenkung in K und Verschiebung der Heizkurve; ohne Automatik leer.
+
+    Beim Beobachten und in Rechenwochen gilt, was an der Steuerung wirkt; das Vorgemerkte steht getrennt.
+    """
     if laufzeit is None:
         return {}
     g = laufzeit.gedaechtnis
@@ -29,12 +38,19 @@ def automatik(laufzeit: Any, jetzt: datetime) -> dict[str, Any]:
         and g.absenkung_soll is not None
     ):
         absenkung = round(g.absenkung_basis - g.absenkung_soll, 1)
-    kurve = getattr(laufzeit, "kurve", None)
+    kurve = getattr(getattr(laufzeit, "kurve", None), "verschiebung", None)
+    zustand = str(getattr(laufzeit.zustand, "value", laufzeit.zustand))
+    vorgemerkt = None
+    if getattr(laufzeit, "beobachten", False):
+        vorgemerkt = zustand
+        zustand = "programm" if zustand in EINGRIFFE else zustand
+        absenkung, kurve = 0.0, 0.0 if kurve is not None else None
     return {
-        "zustand": str(getattr(laufzeit.zustand, "value", laufzeit.zustand)),
+        "zustand": zustand,
+        "zustand_vorgemerkt": vorgemerkt,
         "vorrang": bool(laufzeit.vorrang_liefert()) if laufzeit.konfig.get("vorrang") else None,
         "absenkung": absenkung,
-        "kurve": getattr(kurve, "verschiebung", None),
+        "kurve": kurve,
         "block": getattr(laufzeit, "messblock", None),
         "pv": (getattr(laufzeit, "pv_tage", None) or {}).get(jetzt.date().isoformat()),
     }
@@ -69,6 +85,7 @@ class Umstellungen:
     def __init__(self) -> None:
         self._vorher: dict[str, str] | None = None
         self._gesehen = 0
+        self._ladung: set[str] = set()
         # Adressen, die die Automatik seit dem letzten Takt geschrieben hat.
         self.automatik: list[str] = []
 
@@ -86,6 +103,8 @@ class Umstellungen:
         self.automatik = [e[2] for e in geschrieben if e[4] == "automatik"]
         jetzt_werte = stellwerte(daten)
         vorher, self._vorher = self._vorher, jetzt_werte
+        ladung, self._ladung = self._ladung, _in_ladung(daten)
+        ladung |= self._ladung
         if vorher is None:
             return gefunden
         frisch = [e for e in getattr(client, "schreibvorgaenge", ()) if jetzt - e[1] <= NACHLAUF_S]
@@ -93,9 +112,21 @@ class Umstellungen:
             alt = vorher.get(adresse)
             if alt is None or _gleich(alt, wert):
                 continue
+            # Beginn und Ende der Ladung: die Steuerung stellt um und zurück.
+            if adresse.endswith(BETRIEBSWAHL) and adresse[: -len(BETRIEBSWAHL)] in ladung:
+                continue
             if not any(e[2] == adresse and _gleich(e[3], wert) for e in frisch):
                 gefunden.append((adresse, wert, "anlage"))
         return gefunden
+
+
+def _in_ladung(daten: Mapping[str, Any]) -> set[str]:
+    """Präfixe der Heizkreise, deren Betriebsart gerade eine Warmwasserladung ist."""
+    ergebnis = set()
+    for adresse, wert in (daten.get("oids") or {}).items():
+        if adresse.endswith(BETRIEBSART) and (z := zahl(wert)) is not None and int(z) in WW_LADUNG:
+            ergebnis.add(adresse[: -len(BETRIEBSART)])
+    return ergebnis
 
 
 def eingriffe(adressen: list[str], prefix: str) -> int:
