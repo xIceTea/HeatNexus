@@ -79,6 +79,20 @@
           "lon_grundumfang": "Haalt pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie er geen datapunt voor heeft — anders ontbreken ze in het schema. Geen dubbele waarden: waar een datapunt bestaat, geldt het datapunt."
         }
       },
+      "energy_pilot": {
+        "title": "Energy Pilot",
+        "description": "Moet de Energy Pilot op {anlage} draaien? De warmtepomp staat daarbij tot 20 minuten stil. De wijziging wordt van kracht na uit- en weer inschakelen.",
+        "data": {
+          "einschalten": "Energy Pilot activeren"
+        },
+        "data_description": {
+          "einschalten": "Het omschakelen begint zodra de installatie is voltooid."
+        }
+      },
+      "energy_pilot_aktiv": {
+        "title": "Energy Pilot",
+        "description": "De Energy Pilot is op {anlage} al actief."
+      },
       "reauth_confirm": {
         "title": "Wachtwoord bijwerken",
         "description": "Een regelaar heeft de aanmelding geweigerd. Kies de regelaar en voer het wachtwoord opnieuw in.",

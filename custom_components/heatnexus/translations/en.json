@@ -79,6 +79,20 @@
           "lon_grundumfang": "Fetches pump, mixer and the boiler's core readings from the bus where the system has no datapoint for them — otherwise they are missing from the diagram. No duplicates: where a datapoint exists, it wins."
         }
       },
+      "energy_pilot": {
+        "title": "Energy Pilot",
+        "description": "Should the Energy Pilot run on {anlage}? The heat pump stops for up to 20 minutes. The change takes effect after switching it off and on again.",
+        "data": {
+          "einschalten": "Activate Energy Pilot"
+        },
+        "data_description": {
+          "einschalten": "Switching starts as soon as the setup is complete."
+        }
+      },
+      "energy_pilot_aktiv": {
+        "title": "Energy Pilot",
+        "description": "The Energy Pilot is already active on {anlage}."
+      },
       "reauth_confirm": {
         "title": "Update password",
         "description": "A controller rejected the login. Select it and enter the password again.",

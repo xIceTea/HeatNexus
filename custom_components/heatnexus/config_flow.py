@@ -85,6 +85,7 @@ from .const import (
     SUBEINTRAG_QUELLE,
     UPDATE_INTERVAL,
 )
+from .energy_pilot import einschalten_vormerken
 from .erkennungsstand import laufzeitdaten, store_key
 from .exceptions import CannotConnect, InvalidAuth
 from .formulare import (
@@ -92,12 +93,14 @@ from .formulare import (
     anlagenkennung,
     benutzer_auswahl,
     beschreibe,
+    energy_pilot_praefix,
     gruppen_ableiten,
     gruppen_aufloesen,
     level_schema,
     normalize_options,
     port_feld,
     validate_connection,
+    wert_lesen,
     zusatzgruppen_feld,
     zusatzwerte_feld,
 )
@@ -278,6 +281,10 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         self._gefunden: str = ""
         # Ob die gefundene Adresse beim Prüfen eines Umzugs eine Anmeldung angenommen hat.
         self._umzug_geantwortet: bool = False
+        # Optionen des neuen Eintrags; Steuerungen, deren Energy Pilot noch zu fragen ist, und die Antworten.
+        self._optionen: dict[str, Any] = {}
+        self._energy_pilot_offen: list[tuple[dict[str, Any], str]] = []
+        self._energy_pilot_ja: dict[str, str] = {}
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
         """Eine Steuerung, die sich per mDNS anmeldet."""
@@ -447,6 +454,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                                 struktur, woerterbuch_zu(self)("keine Funktionen gemeldet")
                             ),
                             "kennung": kennung,
+                            "energy_pilot": energy_pilot_praefix(struktur),
                         }
                     )
                     if len(self._systeme) < self._anzahl:
@@ -501,24 +509,9 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             await self.async_set_unique_id("-".join(kennungen))
             self._abort_if_unique_id_configured()
             self._funde_schliessen({s[CONF_HOST] for s in self._systeme})
-
-            return self.async_create_entry(
-                title=self._name,
-                data={
-                    CONF_NAME: self._name,
-                    CONF_SYSTEMS: [
-                        {
-                            CONF_LABEL: s[CONF_LABEL],
-                            CONF_HOST: s[CONF_HOST],
-                            CONF_PORT: s[CONF_PORT],
-                            CONF_USERNAME: s[CONF_USERNAME],
-                            CONF_PASSWORD: s[CONF_PASSWORD],
-                        }
-                        for s in self._systeme
-                    ],
-                },
-                options=options,
-            )
+            self._optionen = options
+            await self._energy_pilot_lesen()
+            return await self.async_step_energy_pilot()
 
         uebersicht = "\n".join(
             f"- **{s[CONF_LABEL]}** ({netzadresse(s[CONF_HOST], s[CONF_PORT])}): {s['gefunden']}"
@@ -528,6 +521,63 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="scope",
             data_schema=level_schema({}),
             description_placeholders={"gefunden": uebersicht},
+        )
+
+    async def _energy_pilot_lesen(self) -> None:
+        """`60/5` jeder Wärmepumpe mit Energy Pilot lesen; nur 0 und 1 führen zu einem Schritt."""
+        self._energy_pilot_offen, self._energy_pilot_ja = [], {}
+        for s in self._systeme:
+            if not (praefix := s.get("energy_pilot")):
+                continue
+            wert = await wert_lesen(
+                s[CONF_HOST], s[CONF_PASSWORD], s[CONF_USERNAME], s[CONF_PORT], f"{praefix}/60/5/0"
+            )
+            if wert in ("0", "1"):
+                self._energy_pilot_offen.append((s, wert))
+
+    async def async_step_energy_pilot(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Je Wärmepumpe: bei `60/5` = 0 die Frage, bei 1 nur der Hinweis; geschrieben wird hier nichts."""
+        if user_input is not None and self._energy_pilot_offen:
+            system, _wert = self._energy_pilot_offen.pop(0)
+            if user_input.get("einschalten"):
+                self._energy_pilot_ja[system[CONF_HOST]] = system["energy_pilot"]
+        if not self._energy_pilot_offen:
+            return self._eintrag_anlegen()
+        system, wert = self._energy_pilot_offen[0]
+        felder = {} if wert == "1" else {vol.Required("einschalten", default=False): bool}
+        return self.async_show_form(
+            step_id="energy_pilot_aktiv" if wert == "1" else "energy_pilot",
+            data_schema=vol.Schema(felder),
+            description_placeholders={"anlage": system[CONF_LABEL]},
+        )
+
+    async def async_step_energy_pilot_aktiv(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Der Hinweis „bereits aktiv“ führt zum selben Ablauf weiter."""
+        return await self.async_step_energy_pilot(user_input)
+
+    def _eintrag_anlegen(self) -> ConfigFlowResult:
+        """Den Eintrag anlegen; ein „Ja“ zum Energy Pilot wirkt erst nach dem Laden."""
+        einschalten_vormerken(self.hass, self.unique_id or "", self._energy_pilot_ja)
+        return self.async_create_entry(
+            title=self._name,
+            data={
+                CONF_NAME: self._name,
+                CONF_SYSTEMS: [
+                    {
+                        CONF_LABEL: s[CONF_LABEL],
+                        CONF_HOST: s[CONF_HOST],
+                        CONF_PORT: s[CONF_PORT],
+                        CONF_USERNAME: s[CONF_USERNAME],
+                        CONF_PASSWORD: s[CONF_PASSWORD],
+                    }
+                    for s in self._systeme
+                ],
+            },
+            options=self._optionen,
         )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:

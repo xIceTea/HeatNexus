@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import ipaddress
+import logging
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -73,6 +74,9 @@ from .const import (
     ZUSATZGRUPPEN,
 )
 from .exceptions import CannotConnect, InvalidAuth
+from .geraete import waermepumpe_direkt
+
+_LOGGER = logging.getLogger(__name__)
 
 HOECHSTER_PORT = 65535
 
@@ -168,6 +172,27 @@ async def validate_connection(
     if status != 200 or not isinstance(data, list):
         raise CannotConnect
     return data
+
+
+def energy_pilot_praefix(struktur: list | None) -> str | None:
+    """Funktionspräfix der Wärmepumpe mit Energy Pilot (fctType 27) aus `/1`, sonst None."""
+    for knoten in struktur or []:
+        for funktion in knoten.get("functions") or []:
+            if funktion.get("fctType") == waermepumpe_direkt.FCT_TYPE and not funktion.get("lock"):
+                return f"/1/{knoten.get('nodeId')}/{funktion.get('fctId')}"
+    return None
+
+
+async def wert_lesen(host: str, password: str, username: str, port: int, oid: str) -> str | None:
+    """Einen Wert einmal lesen, ohne Eintrag; ohne Antwort None."""
+    client = WindhagerHttpClient(host=host, password=password, username=username, port=port)
+    try:
+        return await client.nachlesen(oid)
+    except Exception as fehler:
+        _LOGGER.debug("%s an %s nicht lesbar: %s", oid, host, fehler)
+        return None
+    finally:
+        await client.close()
 
 
 def anlagenkennung(struktur: list) -> str:

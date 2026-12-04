@@ -79,6 +79,20 @@
           "lon_grundumfang": "Holt Pumpe, Mischer und die Kernmesswerte des Kessels aus dem Bus, wenn die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Doppelte Werte entstehen dabei nicht: Wo es den Datenpunkt gibt, gilt er."
         }
       },
+      "energy_pilot": {
+        "title": "Energy Pilot",
+        "description": "Soll der Energy Pilot an {anlage} laufen? Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam.",
+        "data": {
+          "einschalten": "Energy Pilot aktivieren"
+        },
+        "data_description": {
+          "einschalten": "Die Umstellung beginnt, sobald die Einrichtung abgeschlossen ist."
+        }
+      },
+      "energy_pilot_aktiv": {
+        "title": "Energy Pilot",
+        "description": "Der Energy Pilot ist an {anlage} bereits aktiv."
+      },
       "reauth_confirm": {
         "title": "Passwort erneuern",
         "description": "Eine Steuerung hat die Anmeldung abgelehnt. Bitte auswählen und das Passwort erneut eingeben.",

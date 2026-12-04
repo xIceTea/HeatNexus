@@ -35,6 +35,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Kachel „Wirkung der Automatik“ zählt die Eingriffe je Woche.
 - „Starts mit Automatik“ führt die Grenzen der Spanne als Attribute.
 - AeroWIN: Der Energy Pilot lässt sich samt Betriebswahl ohne Serviceebene schalten.
+- AeroWIN: Die Einrichtung fragt, ob der Energy Pilot laufen soll.
 
 ### Geändert
 

@@ -22,6 +22,8 @@ _LOGGER = logging.getLogger(__name__)
 STORE_VERSION = 1
 _DATEN = "energy_pilot"
 _STOPP = "energy_pilot_stopp"
+# Die Einrichtung merkt hier vor, wo der Energy Pilot nach dem Laden einzuschalten ist.
+EINSCHALTEN = "_energy_pilot_einschalten"
 # Beim Entladen und beim HA-Stopp so lange versuchen; der Merker hält den Rest bis zum Start.
 STOPP_FRIST_S = 20.0
 
@@ -62,6 +64,12 @@ def steuerung(entry: ConfigEntry | None, host: str) -> Steuerung | None:
     return ((daten or {}).get(_DATEN) or {}).get(host)
 
 
+def einschalten_vormerken(hass: HomeAssistant, kennung: str, je_anlage: dict[str, str]) -> None:
+    """Aus der Einrichtung: nach dem Laden des Eintrags `60/5` = 1, je Anlage mit Funktionspräfix."""
+    if je_anlage:
+        hass.data.setdefault(DOMAIN, {}).setdefault(EINSCHALTEN, {})[kennung] = dict(je_anlage)
+
+
 async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Je Anlage den Ablauf anlegen; ein stehender Merker stellt `50/59` sofort zurück."""
     daten = laufzeitdaten(entry)
@@ -81,6 +89,10 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
                 "Grundzustand an %s wird nach einer offenen Umstellung zurückgestellt", host
             )
             _aufgabe(hass, entry, host, praefix, None)
+    vorgemerkt = (hass.data.get(DOMAIN) or {}).get(EINSCHALTEN) or {}
+    for host, praefix in (vorgemerkt.pop(entry.unique_id or "", None) or {}).items():
+        if host in je_anlage:
+            anstossen(hass, entry, host, praefix, 1)
     if je_anlage and _STOPP not in daten:
 
         async def beim_stopp(_event: Event) -> None:
