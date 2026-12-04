@@ -1064,7 +1064,7 @@
    "5": "Inbetriebnahme",
    "6": "Serviceausbrand",
    "7": "Lagerraum befüllen",
-   "8": "Festbrennstoff-/Pufferbetrieb"
+   "8": "Grundeinstellungen"
   }
  },
  "layers": {
@@ -8283,7 +8283,7 @@
      "5": "Start-up",
      "6": "Service burn-off",
      "7": "Fill storage room",
-     "8": "Solid fuel/Accumulator mode"
+     "8": "Basic settings"
     }
    },
    "names": {
@@ -12261,7 +12261,7 @@
      "5": "Inbedrijfname",
      "6": "Service uitbrandcyclus ",
      "7": "Brandstof vullen",
-     "8": "Vastebrandstof-/Bufferbedrijf"
+     "8": "Basisinstellingen   "
     }
    },
    "names": {

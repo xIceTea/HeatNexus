@@ -35,6 +35,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
+### Behoben
+
+- Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
+
 ## [1.17.0-beta.1] - 2026-12-02
 
 ### Neu

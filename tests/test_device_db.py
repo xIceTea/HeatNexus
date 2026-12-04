@@ -162,6 +162,15 @@ def test_die_betriebswahl_des_kessels_bleibt_auf_der_werksebene(device_db, fct):
     assert "2/0" in ebenen["info"]
 
 
+@pytest.mark.parametrize(
+    ("sprache", "text"),
+    [("de", "Grundeinstellungen"), ("en", "Basic settings"), ("nl", "Basisinstellingen")],
+)
+def test_betriebswahl_8_heisst_grundeinstellungen(device_db, sprache, text):
+    """Der Touch schreibt `9/75` = 8 nach dem Dialog „Einstellungen“ für geschultes Servicepersonal."""
+    assert device_db.get_enum("9/75", sprache)[8].strip() == text
+
+
 def test_objekt_datenpunkte_je_funktionstyp(device_db):
     """Der Hersteller nennt die Programme 1–3 des Infinity-Heizkreises als Objekte."""
     objekte = device_db.get_objekte(1)
