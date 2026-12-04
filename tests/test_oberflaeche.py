@@ -907,6 +907,7 @@ def eingabe() -> dict:
         "Befüllung ohne Rest: nur die Menge",
         "Lagerraum: Satz nennt das Warnlevel, über 30 t den Höchstwert",
         "Lagerraum: ohne Warnlevel an der Steuerung kein Satz",
+        "Früher eingetragene Lieferung: Ändern ohne Warnlevel, Löschen nennt es unverändert",
         "Lagerraum: Schreibfehler meldet die gespeicherte Lieferung",
         "Befüllung mit Rest: Menge und Rest",
         "Befüllung ohne Menge: kein Aufruf, Hinweis",

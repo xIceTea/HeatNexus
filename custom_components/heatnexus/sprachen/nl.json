@@ -1312,6 +1312,8 @@
   "Menge": "Hoeveelheid",
   "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t.": "HeatNexus zet de melding bunkerruimte leeg van de regelaar op {t} t.",
   "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t, den Höchstwert.": "HeatNexus zet de melding bunkerruimte leeg van de regelaar op {t} t, de hoogste waarde.",
+  "Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.": "Het vulniveau bunker begint dan weer bij 100 %.",
+  "Das Warnlevel Lagerraum der Steuerung bleibt unverändert.": "De melding bunkerruimte leeg van de regelaar blijft ongewijzigd.",
   "Die Lieferung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben.": "De levering is opgeslagen. De melding bunkerruimte leeg kon niet naar de regelaar worden geschreven.",
   "Lager leer?": "Opslag leeg?",
   "Vorrat fehlt": "Voorraad ontbreekt",

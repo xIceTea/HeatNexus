@@ -488,10 +488,10 @@ const LIEFERUNGEN = {
   if (!satz() || !satz().hidden) throw new Error("Satz vor der Eingabe sichtbar");
   felder(element)[0].value = "4.7";
   dialog.ausloesen("input");
-  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,7 t.") throw new Error(satz().textContent);
+  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,7 t. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
   felder(element)[0].value = "40";
   dialog.ausloesen("input");
-  if (satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 30 t, den Höchstwert.") throw new Error(satz().textContent);
+  if (satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 30 t, den Höchstwert. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
   faelle.push("Lagerraum: Satz nennt das Warnlevel, über 30 t den Höchstwert");
 }
 
@@ -576,7 +576,7 @@ const MIT_LAGERRAUM = {
     bestand: 8.5,
     lagerraum: { hoechst: 30, gebucht: 8.7, verbraucht: 0.2 },
     lieferungen: [
-      { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5 },
+      { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5, zuletzt_eingetragen: true },
       { tag: "2026-11-01", menge: 3, id: 4, danach: null },
     ],
   },
@@ -591,7 +591,7 @@ const MIT_LAGERRAUM = {
   if (!satz() || !satz().hidden) throw new Error("Satz ohne Änderung sichtbar");
   felder(element)[0].value = "3";
   dialog.ausloesen("input");
-  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 9,5 t.") throw new Error(satz().textContent);
+  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 9,5 t. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
   await speichern(element);
   if (gerufen[0].dienst !== "brennstoff_lieferung_aendern") throw new Error(JSON.stringify(gerufen));
   // Hinter einem späteren Rest ändert die Menge den Vorrat nicht; dann kein Satz.
@@ -599,8 +599,33 @@ const MIT_LAGERRAUM = {
   taste(zweites.element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[1], "Bearbeiten").ausloesen("click");
   felder(zweites.element)[0].value = "5";
   zweites.element.shadowRoot.querySelector(".dialog").ausloesen("input");
-  if (!zweites.element.shadowRoot.querySelector(".befund-warnlevel").hidden) throw new Error("Satz trotz späterem Rest");
+  if (zweites.element.shadowRoot.querySelector(".befund-warnlevel")) throw new Error("Satz bei älterer Lieferung");
   faelle.push("Lieferung ändern: Satz nennt das neue Warnlevel");
+}
+
+{
+  // Eine früher eingetragene Lieferung gab der Steuerung kein Warnlevel; es bleibt, wie es ist.
+  const aelter = {
+    ...MIT_LAGERRAUM,
+    angaben: {
+      ...MIT_LAGERRAUM.angaben,
+      lieferungen: [
+        { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5, zuletzt_eingetragen: true },
+        { tag: "2026-11-01", menge: 3, id: 4, danach: [6.7], ohne: 5.5 },
+      ],
+    },
+  };
+  const { element } = panelBauen();
+  taste(element._befundLieferungen(aelter).querySelectorAll(".befund-lieferzeile")[1], "Bearbeiten").ausloesen("click");
+  felder(element)[0].value = "5";
+  element.shadowRoot.querySelector(".dialog").ausloesen("input");
+  if (element.shadowRoot.querySelector(".befund-warnlevel")) throw new Error("Satz bei älterer Lieferung");
+  const zweites = panelBauen();
+  taste(zweites.element._befundLieferungen(aelter).querySelectorAll(".befund-lieferzeile")[1], "Löschen").ausloesen("click");
+  await abwarten();
+  const text = zweites.element.shadowRoot.querySelector(".dialog-text").textContent;
+  if (!text.includes("Das Warnlevel Lagerraum der Steuerung bleibt unverändert.") || text.includes("HeatNexus stellt")) throw new Error(text);
+  faelle.push("Früher eingetragene Lieferung: Ändern ohne Warnlevel, Löschen nennt es unverändert");
 }
 
 {
@@ -620,7 +645,7 @@ const MIT_LAGERRAUM = {
   taste(element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[0], "Löschen").ausloesen("click");
   await abwarten();
   const text = element.shadowRoot.querySelector(".dialog-text").textContent;
-  if (!text.includes("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,5 t.")) throw new Error(text);
+  if (!text.includes("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,5 t. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.")) throw new Error(text);
   taste(element.shadowRoot, "Löschen").ausloesen("click");
   await abwarten();
   if (gerufen[0].dienst !== "brennstoff_lieferung_loeschen" || gerufen[0].daten.lieferung !== 5) throw new Error(JSON.stringify(gerufen));
