@@ -34,7 +34,7 @@ export const KARTEN = `
   .karten-anlage {
     display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%;
     padding: 3px 9px; border-radius: var(--hn-radius-pille); overflow-wrap: anywhere;
-    font-size: 12px; font-weight: 700; line-height: 1.2;
+    font-size: var(--hn-schrift-12); font-weight: 700; line-height: 1.2;
     color: var(--hn-marke); background: var(--hn-marke-hauch);
   }
   .karte > .karten-anlage { align-self: flex-start; margin-bottom: 8px; }
@@ -49,7 +49,7 @@ export const KARTEN = `
   .fragezeichen {
     width: 22px; height: 22px; flex: none; border-radius: var(--hn-radius-kreis); padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    font: inherit; font-size: 13px; font-weight: 700; line-height: 1;
+    font: inherit; font-size: var(--hn-schrift-13); font-weight: 700; line-height: 1;
     cursor: pointer; color: var(--hn-marke);
     background: var(--hn-marke-hauch);
     border: 1px solid color-mix(in srgb, var(--hn-marke) 35%, transparent);
@@ -64,13 +64,13 @@ export const KARTEN = `
   .taste { position: relative; }
   h2 {
     margin: 0 0 12px;
-    font-size: 17px;
+    font-size: var(--hn-schrift-17);
     font-weight: 600;
     letter-spacing: 0.2px;
   }
   h3 {
     margin: 18px 0 10px;
-    font-size: 13px;
+    font-size: var(--hn-schrift-13);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.6px;
@@ -78,7 +78,7 @@ export const KARTEN = `
   }
   .abzeichen {
     display: inline-flex; align-items: center; gap: 8px;
-    padding: 8px 14px; border-radius: var(--hn-radius-pille); font-weight: 600; font-size: 14px;
+    padding: 8px 14px; border-radius: var(--hn-radius-pille); font-weight: 600; font-size: var(--hn-schrift-14);
     background: var(--hn-gut-hauch); color: var(--hn-gut);
   }
   .abzeichen.alarm { background: var(--hn-fehler-hauch); color: var(--hn-fehler); }

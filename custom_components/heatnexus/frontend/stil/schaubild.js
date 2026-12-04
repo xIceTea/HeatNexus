@@ -182,13 +182,13 @@ export const SCHAUBILD = `
   .karte-zweispaltig .zeile { min-height: 56px; }
   .karte-zweispaltig .zeile.knapp { min-height: 40px; }
   @container (max-width: 340px) {
-    .karte-zweispaltig .zeile .wert { font-size: 16px; }
-    .karte-zweispaltig .zeile .wert.lang { font-size: 12px; }
-    .karte-zweispaltig .zeile .titel { font-size: 12px; }
-    .karte-zweispaltig .zeile .bezeichnung { font-size: 10px; }
+    .karte-zweispaltig .zeile .wert { font-size: var(--hn-schrift-17); }
+    .karte-zweispaltig .zeile .wert.lang { font-size: var(--hn-schrift-12); }
+    .karte-zweispaltig .zeile .titel { font-size: var(--hn-schrift-12); }
+    .karte-zweispaltig .zeile .bezeichnung { font-size: var(--hn-schrift-11); }
     .karte-zweispaltig .zeile { gap: 8px; padding: 8px 10px; min-height: 48px; }
     .karte-zweispaltig .zeile.knapp { min-height: 36px; }
-    .karte-zweispaltig .kartenkopf h2 { font-size: 15px; }
+    .karte-zweispaltig .kartenkopf h2 { font-size: var(--hn-schrift-14); }
   }
   /* Noch schmaler passen Titel und Wert nicht mehr nebeneinander. Dann
      untereinander statt in immer kleinerer Schrift. */
@@ -198,8 +198,8 @@ export const SCHAUBILD = `
     }
     .karte-zweispaltig .zeile.knapp { min-height: 0; }
     .karte-zweispaltig .zeile .rechts { text-align: left; }
-    .karte-zweispaltig .zeile .wert { font-size: 15px; }
-    .karte-zweispaltig .zeile .wert.lang { font-size: 12px; }
+    .karte-zweispaltig .zeile .wert { font-size: var(--hn-schrift-14); }
+    .karte-zweispaltig .zeile .wert.lang { font-size: var(--hn-schrift-12); }
   }
   .karte-zweispaltig.lage-rechts { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
   .karte-zweispaltig.lage-unten { grid-template-columns: minmax(0, 1fr); }
@@ -500,21 +500,21 @@ export const SCHAUBILD = `
   .linienwahl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .linie {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 4px 3px 10px; border-radius: var(--hn-radius-pille); font-size: 12px; font-weight: 600;
+    padding: 3px 4px 3px 10px; border-radius: var(--hn-radius-pille); font-size: var(--hn-schrift-12); font-weight: 600;
     color: var(--hn-akzent-schrift);
     background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
     border: 1px solid color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .linie-weg {
     width: 20px; height: 20px; padding: 0; border: none; border-radius: var(--hn-radius-kreis);
-    font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
+    font: inherit; font-size: var(--hn-schrift-14); line-height: 1; cursor: pointer;
     color: inherit; background: transparent;
   }
   .linie-weg:hover { background: color-mix(in srgb, var(--hn-akzent) 25%, transparent); }
   .linie-weg:focus-visible, .linien-standard:focus-visible, .linien-suche:focus-visible {
     outline: 2px solid var(--hn-akzent); outline-offset: 2px;
   }
-  .linien-leer { font-size: 12px; color: var(--hn-gedaempft); padding: 4px 0; }
+  .linien-leer { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); padding: 4px 0; }
   .linien-werkzeuge { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
   .linien-suche-huelle { position: relative; flex: 1; min-width: 0; }
   .linien-suche {
@@ -536,13 +536,13 @@ export const SCHAUBILD = `
   }
   .linien-vorschlaege[hidden], .linien-standard[hidden] { display: none; }
   .linien-vorschlag { display: flex; flex-direction: column; padding: 6px 10px; cursor: pointer; }
-  .linien-vorschlag small { color: var(--hn-gedaempft); font-size: 11px; overflow-wrap: anywhere; }
+  .linien-vorschlag small { color: var(--hn-gedaempft); font-size: var(--hn-schrift-11); overflow-wrap: anywhere; }
   .linien-vorschlag[aria-selected="true"], .linien-vorschlag:hover {
     background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
   }
   .linien-vorschlag.leer { cursor: default; color: var(--hn-gedaempft); background: none; }
   .linien-standard {
-    padding: 6px 12px; border-radius: var(--hn-radius-feld); font: inherit; font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-12); font-weight: 600;
     cursor: pointer; color: inherit; background: var(--hn-flaeche); border: 1px solid var(--hn-linie);
   }
   .linien-standard:hover { border-color: var(--hn-akzent); }

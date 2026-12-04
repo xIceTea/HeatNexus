@@ -10,7 +10,7 @@ export const ZEITPROGRAMME = `
      ist mal eine Spalte breit und mal vier. In Bildpunkten säßen die Zeiten
      schon bei der zweiten Breite daneben. */
   /* Die Einheit hinter dem Eingabefeld: leise, aber da. */
-  .zp-einheit { font-size: 12px; color: var(--hn-gedaempft); min-width: 20px; }
+  .zp-einheit { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); min-width: 20px; }
 
   /* Zahlenfeld in einer Statuszeile - es soll aussehen wie der Wert daneben,
      nicht wie ein Formularfeld. Die Pfeilchen des Browsers sind abgeschaltet:
@@ -22,7 +22,7 @@ export const ZEITPROGRAMME = `
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-feld);
     padding: 4px 8px;
-    font: inherit; font-size: 14px; font-weight: 600;
+    font: inherit; font-size: var(--hn-schrift-14); font-weight: 600;
     color: var(--hn-text);
   }
   .zahl-feld input:focus-visible {
@@ -33,7 +33,7 @@ export const ZEITPROGRAMME = `
   .zahl-feld input::-webkit-outer-spin-button,
   .zahl-feld input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .zahl-feld input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-  .zahl-einheit { font-size: 13px; color: var(--hn-gedaempft); }
+  .zahl-einheit { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   /* Eigene Pfeile links vom Feld. Am Telefon sind die des Browsers kaum zu
      treffen; diese sind so hoch wie das Feld und je 20 px breit. */
   .zahl-stufen { display: flex; flex-direction: column; gap: 2px; align-self: center; }
@@ -43,14 +43,14 @@ export const ZEITPROGRAMME = `
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-klein);
     color: var(--hn-text);
-    font-size: 9px; cursor: pointer;
+    font-size: var(--hn-schrift-11); cursor: pointer;
   }
   .zahl-pfeil:hover { background: color-mix(in srgb, var(--hn-akzent) 18%, transparent); border-color: var(--hn-akzent); }
   .zahl-pfeil:active { background: color-mix(in srgb, var(--hn-akzent) 30%, transparent); }
   .zahl-pfeil:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   /* Am Telefon braucht ein Finger mehr Fläche als ein Mauszeiger. */
   @media (max-width: 700px) {
-    .zahl-pfeil { width: 40px; height: 24px; font-size: 13px; }
+    .zahl-pfeil { width: 40px; height: 24px; font-size: var(--hn-schrift-13); }
   }
 
   /* Karte je Anlagenteil: ein Reiter je Programm, je Block eine Spur im Rahmen und darunter die Tabelle.
@@ -71,12 +71,12 @@ export const ZEITPROGRAMME = `
     background: color-mix(in srgb, var(--hn-akzent) 20%, var(--hn-karte)); border-bottom: 1px solid var(--hn-linie);
   }
   .zp-karte.aktiv .zp-kopfbereich .zp-status { margin-bottom: 0; }
-  .zp-status { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: 13px; color: var(--hn-text); }
+  .zp-status { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: var(--hn-schrift-13); color: var(--hn-text); }
   .kartenkopf:has(.zp-kartensymbol) + .zp-status { margin-left: 42px; }
   .zp-status b { font-weight: 600; color: var(--hn-text); }
   .zp-gruppe + .zp-gruppe { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hn-linie); }
   .zp-programm { display: flex; flex-direction: column; gap: 10px; }
-  .zp-lage { font-size: 13px; color: var(--hn-gedaempft); text-wrap: pretty; }
+  .zp-lage { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); text-wrap: pretty; }
   .zp-programmname { font-weight: 600; color: var(--hn-text); }
   /* Nur für Vorleser; sichtbar steht der Punkt. */
   .zp-aktiv {
@@ -89,7 +89,7 @@ export const ZEITPROGRAMME = `
   .zp-reiter button {
     position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
     padding: 7px 8px; border: 0; border-radius: calc(var(--hn-radius-zeile) - 3px); background: transparent; color: var(--hn-gedaempft);
-    font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
+    font: inherit; font-size: var(--hn-schrift-13); white-space: nowrap; cursor: pointer;
   }
   /* Überfahren zeigt einen leisen Rand in Schriftfarbe; der Rand des gewählten Programms bleibt im Akzent. */
   .zp-reiter button:hover { color: var(--hn-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hn-text) 45%, transparent); }
@@ -113,9 +113,9 @@ export const ZEITPROGRAMME = `
   .zp-zeile + .zp-zeile { border-top: 1px solid var(--hn-linie); }
   .zp-zeile:hover { background: color-mix(in srgb, var(--hn-flaeche) 60%, transparent); }
   .zp-zeile:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
-  .zp-tagname { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .zp-tagname { font-size: var(--hn-schrift-13); font-weight: 600; white-space: nowrap; }
   /* Der Wert vom Vortag, der eine Zeile vom Rest ihres Blocks trennt; leise direkt unter dem Tag. */
-  .zp-vortag { margin-top: -4px; font-size: 12px; color: var(--hn-gedaempft); }
+  .zp-vortag { margin-top: -4px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .zp-rahmen {
     --zp-unter: var(--hn-grund);
     padding: 3px; border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); background: var(--zp-unter);
@@ -127,7 +127,7 @@ export const ZEITPROGRAMME = `
     --zp-fond: var(--zp-ton, var(--zp-aus));
     flex: 0 0 auto; min-width: 0; height: 100%; border-radius: var(--hn-radius-feld); background: var(--zp-fond);
     display: grid; place-items: center; overflow: hidden; white-space: nowrap;
-    font-size: 11.5px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums;
+    font-size: var(--hn-schrift-12); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums;
     color: var(--hn-dunkle-schrift);
     color: ${gegenpol("var(--zp-fond)")};
   }
@@ -141,10 +141,10 @@ export const ZEITPROGRAMME = `
     box-shadow: var(--hn-schatten-schwebend); font-size: var(--hn-schrift-12); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none;
   }
   .zp-achse {
-    position: relative; height: 14px; margin: 0 3px; font-size: 11px; color: var(--hn-gedaempft);
+    position: relative; height: 14px; margin: 0 3px; font-size: var(--hn-schrift-11); color: var(--hn-gedaempft);
     font-variant-numeric: tabular-nums;
   }
-  .zp-tipphinweis { font-size: 12px; color: var(--hn-gedaempft); }
+  .zp-tipphinweis { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   /* Mit Maus zeigt schon das Überfahren Zeit und Wert; der Hinweis gilt dem Finger. */
   @media (hover: hover) { .zp-tipphinweis { display: none; } }
   .zp-achse span { position: absolute; transform: translateX(-50%); }
@@ -152,7 +152,7 @@ export const ZEITPROGRAMME = `
   .zp-achse span:last-child { transform: translateX(-100%); }
   .zp-tabelle {
     display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px;
-    align-items: center; font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums;
+    align-items: center; font-size: var(--hn-schrift-13); line-height: 1.35; font-variant-numeric: tabular-nums;
   }
   .zp-feld { width: 10px; height: 10px; border-radius: var(--hn-radius-klein); background: var(--hn-akzent); }
   .zp-feld.leer { background: transparent; }
@@ -160,12 +160,12 @@ export const ZEITPROGRAMME = `
   .zp-tzeit.rest, .zp-twert.rest { color: var(--hn-gedaempft); font-weight: 400; }
   .zp-ohne-fenster {
     display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 1px dashed var(--hn-linie);
-    border-radius: var(--hn-radius-zeile); color: var(--hn-gedaempft); font-size: 13px;
+    border-radius: var(--hn-radius-zeile); color: var(--hn-gedaempft); font-size: var(--hn-schrift-13);
   }
   .zp-ohne-fenster b { color: var(--hn-text); font-weight: 600; }
   .zp-kopfzeile { display: flex; align-items: center; gap: 8px; }
-  .zp-titel { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--hn-text); }
-  .zp-vorsatz { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--hn-text); }
+  .zp-titel { flex: 1; min-width: 0; font-size: var(--hn-schrift-14); font-weight: 600; line-height: 1.3; color: var(--hn-text); }
+  .zp-vorsatz { font-size: var(--hn-schrift-14); font-weight: 600; line-height: 1.3; color: var(--hn-text); }
   .zp-stift {
     flex: none; display: inline-flex; padding: 3px; border: 0; border-radius: var(--hn-radius-feld); background: transparent;
     color: var(--hn-gedaempft); cursor: pointer; --mdc-icon-size: 18px;
@@ -182,24 +182,24 @@ export const ZEITPROGRAMME = `
     display: flex; flex-direction: column; gap: 8px; margin: 0 0 6px; padding: 10px 12px 12px;
     border-radius: 0 0 var(--hn-radius-zeile) var(--hn-radius-zeile); background: var(--hn-flaeche);
   }
-  .zp-ze-kopf { font-size: 12px; font-weight: 600; color: var(--hn-gedaempft); text-wrap: pretty; }
+  .zp-ze-kopf { font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); text-wrap: pretty; }
   .zp-ze-punkte { display: flex; flex-direction: column; gap: 6px; }
   .zp-ze-punkt { display: grid; grid-template-columns: auto minmax(0, 7em) minmax(0, 6em) auto auto; gap: 6px 8px; align-items: center; }
-  .zp-ze-ab { font-size: 13px; color: var(--hn-gedaempft); }
+  .zp-ze-ab { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .zp-ze-feld {
-    min-width: 0; padding: 5px 8px; border-radius: var(--hn-radius-feld); font: inherit; font-size: 13px; font-weight: 600;
+    min-width: 0; padding: 5px 8px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-13); font-weight: 600;
     color: inherit; background: var(--hn-karte); border: 1px solid var(--hn-linie);
   }
   .zp-ze-weg, .zp-ze-mehr {
-    font: inherit; font-size: 13px; color: var(--hn-gedaempft); background: transparent; cursor: pointer;
+    font: inherit; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); background: transparent; cursor: pointer;
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-pille); padding: 3px 10px;
   }
-  .zp-ze-weg { border: 0; font-size: 15px; }
+  .zp-ze-weg { border: 0; font-size: var(--hn-schrift-14); }
   .zp-ze-mehr { align-self: flex-start; }
   .zp-ze-mehr:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .zp-ze-tage { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   .zp-tagwahl {
-    padding: 4px 0; border-radius: var(--hn-radius-pille); font: inherit; font-size: 13px; cursor: pointer; color: inherit;
+    padding: 4px 0; border-radius: var(--hn-radius-pille); font: inherit; font-size: var(--hn-schrift-13); cursor: pointer; color: inherit;
     background: transparent; border: 1px solid var(--hn-linie);
   }
   .zp-tagwahl[aria-pressed="true"] {
@@ -208,15 +208,15 @@ export const ZEITPROGRAMME = `
   .zp-tagwahl:focus-visible, .zp-ze-feld:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-ze-vorschau .zp-rahmen { --zp-unter: var(--hn-karte); }
   .zp-ze-aktionen { display: flex; justify-content: flex-end; gap: 8px; }
-  .zp-ze-loesen { font-size: 13px; color: var(--hn-gedaempft); text-wrap: pretty; }
+  .zp-ze-loesen { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); text-wrap: pretty; }
   .zp-zeileneditor .zp-meldung { margin-top: 0; min-height: 0; }
   .zp-zeileneditor .zp-meldung:empty { display: none; }
-  .zp-abschnitt { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--hn-gedaempft); }
-  .zp-leer { font-size: 12px; font-style: italic; }
-  .zp-zustand { font-size: 13px; opacity: 0.75; margin-bottom: 2px; }
-  .zp-warnung { font-size: 13px; margin-bottom: 2px; color: var(--hn-warnung); }
+  .zp-abschnitt { margin-top: 4px; font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); }
+  .zp-leer { font-size: var(--hn-schrift-12); font-style: italic; }
+  .zp-zustand { font-size: var(--hn-schrift-13); opacity: 0.75; margin-bottom: 2px; }
+  .zp-warnung { font-size: var(--hn-schrift-13); margin-bottom: 2px; color: var(--hn-warnung); }
   .zp-fuss {
-    margin-top: auto; padding-top: 12px; font-size: 12px; opacity: 0.6;
+    margin-top: auto; padding-top: 12px; font-size: var(--hn-schrift-12); opacity: 0.6;
     display: flex; flex-direction: column; gap: 3px;
   }
   .zp-gruppe:last-of-type { margin-bottom: 4px; }
@@ -232,7 +232,7 @@ export const ZEITPROGRAMME = `
   .zp-karteleiste:empty { display: none; }
   .zp-taste {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 12px; border-radius: var(--hn-radius-taste); font: inherit; font-size: 13px;
+    padding: 7px 12px; border-radius: var(--hn-radius-taste); font: inherit; font-size: var(--hn-schrift-13);
     font-weight: 600; cursor: pointer; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
@@ -249,7 +249,7 @@ export const ZEITPROGRAMME = `
 
   .dialog.zp-dialog { max-width: 560px; }
   .zp-bezeichnung-zeile { display: flex; flex-direction: column; gap: 6px;
-    margin-bottom: 12px; font-size: 13px; }
+    margin-bottom: 12px; font-size: var(--hn-schrift-13); }
   .zp-bezeichnung { font: inherit; padding: 7px 10px; border-radius: var(--hn-radius-feld);
     border: 1px solid var(--hn-linie); background: var(--hn-flaeche); color: inherit; }
   .zp-editor { max-height: 58vh; overflow-y: auto; display: flex;
@@ -259,30 +259,30 @@ export const ZEITPROGRAMME = `
   .zp-uebersicht { max-height: 58vh; overflow-y: auto; display: flex;
     flex-direction: column; gap: 12px; }
   .zp-spannen { display: flex; flex-direction: column; gap: 7px; }
-  .zp-spanne { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+  .zp-spanne { display: flex; align-items: center; gap: 9px; font-size: var(--hn-schrift-14); }
   .zp-spanne i { width: 9px; height: 9px; border-radius: var(--hn-radius-klein); flex: none; }
   .zp-spannezeit { font-variant-numeric: tabular-nums; }
   .zp-spannewert { margin-left: auto; font-weight: 600; }
   .zp-spanne.jetzt { margin: 0 -6px; padding: 3px 6px; border-radius: var(--hn-radius-feld);
     background: var(--hn-akzent-hauch); }
   .zp-spanne.jetzt .zp-spannezeit { font-weight: 600; }
-  .zp-jetzt { font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+  .zp-jetzt { font-size: var(--hn-schrift-11); font-weight: 600; letter-spacing: 0.04em;
     text-transform: uppercase; color: var(--hn-akzent-schrift); }
   /* Ueber der Punktetabelle: was hier eingestellt wird, ist der Start einer
      Spanne, nicht die Spanne selbst. */
   .zp-punktekopf {
-    font-size: 11px; font-weight: 600; opacity: 0.5; margin-bottom: 6px;
+    font-size: var(--hn-schrift-11); font-weight: 600; opacity: 0.5; margin-bottom: 6px;
     text-transform: uppercase; letter-spacing: 0.04em;
   }
   .zp-block {
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); padding: 12px;
   }
   .zp-blockkopf {
-    font-size: 12px; font-weight: 600; opacity: 0.6; margin-bottom: 8px;
+    font-size: var(--hn-schrift-12); font-weight: 600; opacity: 0.6; margin-bottom: 8px;
   }
   .zp-tage { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .zp-tag {
-    width: 36px; padding: 6px 0; border-radius: var(--hn-radius-feld); font: inherit; font-size: 12px;
+    width: 36px; padding: 6px 0; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-12);
     font-weight: 600; cursor: pointer; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
@@ -293,7 +293,7 @@ export const ZEITPROGRAMME = `
   .zp-punkte { display: flex; flex-direction: column; gap: 6px; }
   .zp-punkt { display: flex; align-items: center; gap: 8px; }
   .zp-punkt input, .zp-punkt select {
-    padding: 6px 8px; border-radius: var(--hn-radius-feld); font: inherit; font-size: 13px;
+    padding: 6px 8px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-13);
     color: inherit; background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
   }
@@ -307,6 +307,6 @@ export const ZEITPROGRAMME = `
   .zp-weg ha-icon { --mdc-icon-size: 18px; }
   .zp-weg:hover { background: var(--hn-verwerfen); color: var(--hn-verwerfen-text); }
   .zp-blockleiste { display: flex; gap: 8px; margin-top: 10px; }
-  .zp-meldung { font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .zp-meldung { font-size: var(--hn-schrift-13); margin-top: 10px; min-height: 18px; }
   .zp-meldung.fehler { color: var(--hn-fehler); }
 `;

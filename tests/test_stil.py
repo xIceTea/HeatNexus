@@ -467,6 +467,63 @@ def test_jede_karte_hat_denselben_innenabstand(auswahl):
     assert "padding: var(--hn-abstand-karte);" in regel.group(1)
 
 
+# Schriftgrößen sind die Stufen aus `grund.js` (C11); sie wachsen mit der Schriftgröße von HA.
+SCHRIFTSTUFEN = re.findall(
+    r"(--hn-(?:schrift|zahl)-\d+):", (FRONTEND / "stil" / "grund.js").read_text(encoding="utf-8")
+)
+SCHRIFTGROESSE = re.compile(r"(?<![-\w])font-size\s*:\s*([^;{}]+)")
+# Im Schaubild wächst die Schrift mit der Zeichnung: `clamp`, ein Vielfaches von `--hn-schrift`, `em`.
+SCHRIFT_MIT_ZEICHNUNG = re.compile(r"clamp\(.*\)|calc\(\d+px \* var\(--hn-schrift\)\)|\d*\.?\d+em")
+
+
+def _schrift_ohne_stufe(wert: str, datei: str = "") -> bool:
+    wert = wert.strip()
+    if wert == "0" or wert in {f"var({stufe})" for stufe in SCHRIFTSTUFEN}:
+        return False
+    return not (datei == "schaubild.js" and SCHRIFT_MIT_ZEICHNUNG.fullmatch(wert))
+
+
+@pytest.mark.parametrize("datei", TEILSTILE, ids=lambda datei: datei.name)
+def test_schriftgroessen_kommen_aus_stufen(datei):
+    css = _ohne_kommentare(datei.read_text(encoding="utf-8"))
+    funde = [
+        f"{datei.name}:{css[: treffer.start()].count(chr(10)) + 1}: font-size: {wert}"
+        for treffer in SCHRIFTGROESSE.finditer(css)
+        if _schrift_ohne_stufe(wert := " ".join(treffer.group(1).split()), datei.name)
+    ]
+    assert not funde, "\n".join(funde)
+
+
+def test_schriftstufen_stehen_in_grund():
+    erwartet = [
+        *(f"--hn-schrift-{n}" for n in (11, 12, 13, 14, 17)),
+        *(f"--hn-zahl-{n}" for n in (20, 30, 44)),
+    ]
+    assert erwartet == SCHRIFTSTUFEN
+
+
+@pytest.mark.parametrize(
+    ("wert", "ohne_stufe"),
+    [
+        ("13px", True),
+        ("0.8rem", True),
+        ("var(--hn-schrift-15)", True),
+        ("calc(var(--hn-schrift-13) * 1.2)", True),
+        ("var(--hn-schrift-13)", False),
+        ("var(--hn-zahl-44)", False),
+        ("0", False),
+    ],
+)
+def test_der_schriftwaechter_kennt_nur_die_stufen(wert, ohne_stufe):
+    assert _schrift_ohne_stufe(wert) is ohne_stufe
+
+
+@pytest.mark.parametrize("wert", ["clamp(8px, calc(var(--hn-einheit) * 13), 15px)", "0.85em"])
+def test_nur_im_schaubild_waechst_die_schrift_mit_der_zeichnung(wert):
+    assert not _schrift_ohne_stufe(wert, "schaubild.js")
+    assert _schrift_ohne_stufe(wert, "karten.js")
+
+
 # Gewählt (C5): Segmente heben die gewählte Taste an, Pillen und Tage tragen einen Hauch; beide mit Akzentrand.
 GEWAEHLT_SEGMENT = (
     '.zp-reiter button[aria-selected="true"]',

@@ -9,13 +9,13 @@ export const ANORDNEN = `
     background: var(--hn-karte); border: 1px solid var(--hn-linie);
     box-shadow: var(--hn-schatten-angehoben);
   }
-  .anordnen-leiste .titel { font-weight: 700; font-size: 15px; }
-  .anordnen-leiste .hinweis { font-size: 12px; flex: 1; min-width: 180px; color: var(--hn-gedaempft); }
+  .anordnen-leiste .titel { font-weight: 700; font-size: var(--hn-schrift-14); }
+  .anordnen-leiste .hinweis { font-size: var(--hn-schrift-12); flex: 1; min-width: 180px; color: var(--hn-gedaempft); }
   .anordnen-leiste .abstand { flex: 1; }
   .anordnen-taste {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 8px 14px; border-radius: var(--hn-radius-pille); cursor: pointer;
-    font: inherit; font-size: 13px; font-weight: 600; color: inherit;
+    font: inherit; font-size: var(--hn-schrift-13); font-weight: 600; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
   }
@@ -33,17 +33,17 @@ export const ANORDNEN = `
     .anordnen-leiste .hinweis { flex-basis: 100%; }
     .anordnen-leiste .titel { flex: 1; order: -2; }
     .anordnen-taste.mehr { order: -1; }
-    .anordnen-taste.fertig { order: 9; flex: 1 0 100%; justify-content: center; padding: 12px; font-size: 14px; }
+    .anordnen-taste.fertig { order: 9; flex: 1 0 100%; justify-content: center; padding: 12px; font-size: var(--hn-schrift-14); }
   }
   /* Die Spaltenwahl sieht aus wie die Anlagenwahl oben – gleiche Geste. */
   /* Umbrechend statt überlaufend: Was auf einem Telefon rechts hinausläuft,
      ist nicht erreichbar. */
   .spaltenwahl { display: flex; flex-wrap: wrap; gap: 4px; max-width: 100%; }
   .spalten-feld { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .wahl-name { font-size: 13px; font-weight: 600; color: var(--hn-gedaempft); }
+  .wahl-name { font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft); }
   .spaltenwahl button {
     min-width: 34px; padding: 7px 10px; border-radius: var(--hn-radius-pille);
-    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    font: inherit; font-size: var(--hn-schrift-13); font-weight: 600; cursor: pointer;
     color: inherit; opacity: 0.6;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
@@ -70,7 +70,7 @@ export const ANORDNEN = `
     background: var(--hn-flaeche);
   }
   .anordner-griff .name {
-    flex: 1; min-width: 0; font-size: 12px; font-weight: 600;
+    flex: 1; min-width: 0; font-size: var(--hn-schrift-12); font-weight: 600;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .anordner-griff button {
@@ -86,7 +86,7 @@ export const ANORDNEN = `
      davon. */
   .anordner-griff .breite {
     flex: none; min-width: 26px; padding: 0 2px;
-    font-size: 12px; font-weight: 700; text-align: center;
+    font-size: var(--hn-schrift-12); font-weight: 700; text-align: center;
     font-variant-numeric: tabular-nums;
   }
   .anordner.gezogen { opacity: 0.4; }

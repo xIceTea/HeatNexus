@@ -10,7 +10,7 @@ export const TASTEN = `
     color: inherit; font: inherit; text-align: center;
   }
   .taste:hover { background: var(--hn-linie); }
-  .taste .beschriftung { font-size: 13px; font-weight: 600; }
+  .taste .beschriftung { font-size: var(--hn-schrift-13); font-weight: 600; }
   .taste.an { border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent); color: var(--hn-akzent-schrift); }
   .taste.an .beschriftung { text-shadow: 0 0 12px color-mix(in srgb, var(--hn-akzent) 60%, transparent); }
   /* Läuft die Ladung, bricht dieselbe Taste sie ab. Eigene Farbe statt der
@@ -33,7 +33,7 @@ export const TASTEN = `
     background: var(--hn-flaeche); color: inherit;
     border: 1px solid var(--hn-linie); font: inherit;
   }
-  .rueckmeldung { font-size: 11px; color: var(--hn-gedaempft); min-height: 14px; }
+  .rueckmeldung { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); min-height: 14px; }
   .rueckmeldung.laeuft { color: var(--hn-akzent-schrift); }
   .rueckmeldung.erfolg { color: var(--hn-gut); }
   .rueckmeldung.fehler { color: var(--hn-fehler); }

@@ -42,10 +42,10 @@ export const KOPFLEISTE = `
   .markenblock.kurz { gap: 8px; }
   .markenblock.kurz .zeichen { width: 26px; height: 26px; }
   .zeichen .knoten { fill: var(--hn-grund); }
-  .wortmarke .marke { font-size: 18px; font-weight: 500; line-height: 1.15; }
-  .wortmarke .unterzeile { font-size: 12px; color: var(--hn-gedaempft); }
-  .wortmarke.farbig .marke { font-size: 19px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.15; }
-  .markenblock.kurz .wortmarke .marke { font-size: 20px; }
+  .wortmarke .marke { font-size: var(--hn-schrift-17); font-weight: 500; line-height: 1.15; }
+  .wortmarke .unterzeile { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
+  .wortmarke.farbig .marke { font-size: var(--hn-zahl-20); font-weight: 700; letter-spacing: -0.4px; line-height: 1.15; }
+  .markenblock.kurz .wortmarke .marke { font-size: var(--hn-zahl-20); }
   .wortmarke.farbig .heat, .wortmarke.farbig .nexus {
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
@@ -67,20 +67,20 @@ export const KOPFLEISTE = `
     display: flex; align-items: center; gap: 10px; width: 100%;
     padding: 9px 10px; border-radius: calc(var(--hn-radius-zeile) - 3px); cursor: pointer;
     background: none; border: none; color: inherit; text-align: left;
-    font: inherit; font-size: 14px; font-weight: 600;
+    font: inherit; font-size: var(--hn-schrift-14); font-weight: 600;
   }
   .werkzeugliste button:hover { background: var(--hn-flaeche); }
   .werkzeugliste ha-icon { --mdc-icon-size: 20px; }
   .kopfleiste .abstand { flex: 1; }
   .aussen {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 12px; border-radius: var(--hn-radius-pille); font-size: 14px; font-weight: 600;
+    padding: 7px 12px; border-radius: var(--hn-radius-pille); font-size: var(--hn-schrift-14); font-weight: 600;
     background: var(--hn-flaeche);
   }
   .aussen ha-icon { --mdc-icon-size: 18px; }
   .waehler { display: flex; gap: 6px; flex-wrap: wrap; }
   .waehler button {
-    padding: 8px 14px; border-radius: var(--hn-radius-pille); font: inherit; font-size: 13px;
+    padding: 8px 14px; border-radius: var(--hn-radius-pille); font: inherit; font-size: var(--hn-schrift-13);
     font-weight: 600; cursor: pointer; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
@@ -108,7 +108,7 @@ export const KOPFLEISTE = `
   .reiter button {
     display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
     padding: 10px 16px; border: none; border-bottom: 2px solid transparent;
-    background: none; font: inherit; font-size: 14px;
+    background: none; font: inherit; font-size: var(--hn-schrift-14);
     font-weight: 600; cursor: pointer; color: var(--hn-gedaempft);
   }
   .reiter button:hover { color: var(--hn-text); }
@@ -149,7 +149,7 @@ export const KOPFLEISTE = `
   .anlagen-trenner {
     display: flex; align-items: center; gap: 12px;
     margin: 8px 16px 0; padding-top: 16px;
-    font-size: 15px; font-weight: 700; letter-spacing: 0.3px;
+    font-size: var(--hn-schrift-14); font-weight: 700; letter-spacing: 0.3px;
     border-top: 1px solid var(--hn-linie);
   }
   .anlagen-trenner:first-of-type { border-top: none; padding-top: 4px; }

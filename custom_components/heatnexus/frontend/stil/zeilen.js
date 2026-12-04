@@ -9,24 +9,24 @@ export const ZEILEN = `
   }
   .zeile + .zeile { margin-top: 6px; }
   .zeile .text { flex: 1; min-width: 0; }
-  .zeile .titel { font-size: 14px; font-weight: 600; }
-  .zeile .unter { font-size: 12px; color: var(--hn-gedaempft); }
+  .zeile .titel { font-size: var(--hn-schrift-14); font-weight: 600; }
+  .zeile .unter { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   /* Rechte Spalte einer Zeile: großer Wert, darunter die Bezeichnung. */
   .zeile .rechts { text-align: right; min-width: 0; }
   .zeile .wert {
-    font-size: 20px; font-weight: 600; line-height: 1.2;
+    font-size: var(--hn-zahl-20); font-weight: 600; line-height: 1.2;
     overflow-wrap: anywhere;
   }
-  .zeile .wert.lang { font-size: 15px; }
-  .zeile .bezeichnung { font-size: 11px; color: var(--hn-gedaempft); margin-top: 2px; }
-  .betriebsart-klein { font-size: 12px; font-weight: 600; margin-top: 2px; }
+  .zeile .wert.lang { font-size: var(--hn-schrift-14); }
+  .zeile .bezeichnung { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); margin-top: 2px; }
+  .betriebsart-klein { font-size: var(--hn-schrift-12); font-weight: 600; margin-top: 2px; }
   .betriebsart-klein.heizt { color: var(--hn-warm); }
   .betriebsart-klein.abgesenkt { color: var(--hn-wert); }
   .kreis-symbole { display: flex; gap: 10px; margin-left: 12px; }
   /* Abweichung der Automatik unter der Betriebsart; Sonne warm, alles andere in der Farbe der Marken. */
   .automatik-abzeichen {
     display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px 2px 6px;
-    border: none; border-radius: var(--hn-radius-pille); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    border: none; border-radius: var(--hn-radius-pille); font: inherit; font-size: var(--hn-schrift-12); font-weight: 600; cursor: pointer;
     color: var(--hn-marke); background: var(--hn-marke-hauch);
     --mdc-icon-size: 15px;
   }
@@ -45,14 +45,14 @@ export const ZEILEN = `
   /* Über einer Abschnittskopfzeile zieht die Kopfzeile die Linie; transparent hält die Höhe. */
   .status-zeile:has(+ .status-abschnitt) { border-bottom-color: transparent; }
   .status-zeile .titel {
-    flex: 1; font-size: 14px; min-width: 0;
+    flex: 1; font-size: var(--hn-schrift-14); min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   /* Lange Werte (z.B. ein ganzes Zeitprogramm) sprengten die Karte über
      zwanzig Zeilen. Sie werden gekürzt; der volle Text steht im Tooltip und
      in der Detailansicht. */
   .status-zeile .wert {
-    font-weight: 600; font-size: 14px; color: var(--hn-wert);
+    font-weight: 600; font-size: var(--hn-schrift-14); color: var(--hn-wert);
     max-width: 60%; text-align: right;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
@@ -68,21 +68,21 @@ export const ZEILEN = `
   .status-erzeuger > summary::-webkit-details-marker { display: none; }
   .status-erzeuger[open] > summary { border-bottom: 1px solid var(--hn-flaeche); }
   .status-erzeuger > summary:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; border-radius: var(--hn-radius-feld); }
-  .erzeuger-name { font-weight: 600; font-size: 14px; flex: none; }
+  .erzeuger-name { font-weight: 600; font-size: var(--hn-schrift-14); flex: none; }
   .erzeuger-werte {
-    flex: 1; min-width: 0; text-align: right; font-weight: 600; font-size: 14px; color: var(--hn-warm);
+    flex: 1; min-width: 0; text-align: right; font-weight: 600; font-size: var(--hn-schrift-14); color: var(--hn-warm);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .status-erzeuger .pfeil { --mdc-icon-size: 20px; opacity: 0.6; transform: rotate(-90deg); transition: transform 0.15s; }
   .status-erzeuger[open] > summary .pfeil { transform: none; }
   .abhilfe {
-    font-size: 13px; color: var(--hn-gedaempft);
+    font-size: var(--hn-schrift-13); color: var(--hn-gedaempft);
     padding: 0 0 8px; white-space: pre-line;
   }
   ha-icon { --mdc-icon-size: 22px; opacity: 0.85; flex: none; }
   .stoerspeicher-kopf, .status-abschnitt {
     margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hn-flaeche);
-    font-size: 13px; font-weight: 600; color: var(--hn-gedaempft);
+    font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft);
   }
   .stoerspeicher-kacheln { display: grid; }
   .stoerspeicher-kachel, .stoerspeicher-zeile {
@@ -109,8 +109,8 @@ export const ZEILEN = `
   .stoerspeicher-leeren:hover { background: var(--hn-flaeche); color: var(--hn-text, inherit); }
   .stoerspeicher-leeren[hidden] { display: none; }
   .stoerspeicher-taste:hover, .stoerspeicher-muell:hover { background: var(--hn-flaeche); }
-  .stoerspeicher-text { font-size: 14px; overflow-wrap: anywhere; }
-  .stoerspeicher-herkunft { font-size: 12px; color: var(--hn-gedaempft); }
+  .stoerspeicher-text { font-size: var(--hn-schrift-14); overflow-wrap: anywhere; }
+  .stoerspeicher-herkunft { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .stoerspeicher-symbol {
     width: 36px; height: 36px; border-radius: var(--hn-radius-feld); display: flex; align-items: center; justify-content: center;
     background: var(--hn-ton); color: var(--hn-farbe);
