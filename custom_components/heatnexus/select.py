@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 from .automatik.entitaeten import anmelden as automatik_anmelden
 from .entity import WindhagerEntity, async_setup_entities
 from .exceptions import WindhagerValueError, mit_text
-from .ferienprogramm import URLAUB_BIS, schreibwert
+from .ferienprogramm import URLAUB_BIS, beenden
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -111,10 +111,6 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
         """Nach der Betriebswahl ein anstehendes Ferienprogramm beenden, wie am Touch."""
         if not (ende := self._descriptor.get("ferien_ende")):
             return
-        praefix = self._oid.rsplit("/", 3)[0]
-        oid = f"{praefix}/{URLAUB_BIS}/0"
-        aktuell = ((self.coordinator.data or {}).get("oids") or {}).get(oid)
-        if wert := schreibwert(ende, aktuell, heute()):
-            await self.coordinator.client.update(oid, wert)
-            if self.coordinator.data is not None:
-                self.coordinator.data.setdefault("oids", {})[oid] = wert
+        oid = f"{self._oid.rsplit('/', 3)[0]}/{URLAUB_BIS}/0"
+        if await beenden(self.coordinator.client, self.coordinator.data, oid, ende, heute()):
+            self.coordinator.async_update_listeners()

@@ -25,8 +25,8 @@ import voluptuous as vol
 from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
 from .exceptions import WindhagerValueError, mit_text
-from .ferienprogramm import URLAUB_BIS, schreibwert
-from .helpers import get_oid_raw, get_oid_value
+from .ferienprogramm import URLAUB_BIS, beenden
+from .helpers import get_oid_value
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -499,8 +499,8 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._set_optimistic_mode(int(preset_mode))
         # Eine laufende Vorgabe endet mit der neuen Wahl.
         werte = [("/3/50/0", preset_mode)] + ([("/2/10/0", "0")] if laeuft else [])
-        werte += self._ferienprogramm_beenden()
         await self._schreiben(stand, *werte)
+        await self._ferienprogramm_beenden()
         self._start_fast_refresh()
 
     async def async_set_hvac_mode(self, hvac_mode: str) -> None:
@@ -522,16 +522,15 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             self.async_write_ha_state()
             return
         self._set_optimistic_mode(new_mode)
-        await self._schreiben(stand, ("/3/50/0", str(new_mode)), *self._ferienprogramm_beenden())
+        await self._schreiben(stand, ("/3/50/0", str(new_mode)))
+        await self._ferienprogramm_beenden()
         self._start_fast_refresh()
 
-    def _ferienprogramm_beenden(self) -> list[tuple[str, str]]:
+    async def _ferienprogramm_beenden(self) -> None:
         """Ein anstehendes Ferienprogramm endet mit der gewählten Betriebswahl, wie am Touch."""
-        adresse = f"/{URLAUB_BIS}/0"
-        wert = schreibwert(
-            self._ferien_ende, get_oid_raw(self.coordinator, adresse, self._prefix), heute()
-        )
-        return [(adresse, wert)] if wert else []
+        oid = f"{self._prefix}/{URLAUB_BIS}/0"
+        if await beenden(self.client, self.coordinator.data, oid, self._ferien_ende, heute()):
+            self.coordinator.async_update_listeners()
 
     async def async_set_temperature(self, **kwargs) -> None:
         """Set the room comfort setpoint as a timed override (like the app)."""
