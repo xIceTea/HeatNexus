@@ -31,6 +31,7 @@ async def _lauf(anlage: str, umfang: str) -> dict:
         "daten": daten,
         "spiel": spiel,
         "poll": set(client.poll_oids),
+        "klasse": {oid: client.abrufklasse(oid) for oid in client.poll_oids},
     }
     _ERGEBNISSE[(anlage, umfang)] = ergebnis
     return ergebnis
@@ -393,3 +394,21 @@ async def test_seit_start_zaehlt_ab_dem_passenden_start(umfang):
         if d.get("type") == "zaehler_start" and d["oid"].startswith("/1/60/1/")
     }
     assert bezug == {"52/59": "/1/60/1/52/56/0", "52/61": "/1/60/1/52/56/0"}
+
+
+@pytest.mark.parametrize(("anlage", "umfang"), FAELLE)
+async def test_ein_messwert_zeigt_die_stellen_seiner_schrittweite(anlage, umfang):
+    """Die Schrittweite der Anlage gilt auch für nur lesbare Werte; weniger Stellen gibt es nie."""
+    from custom_components.heatnexus.helpers import nachkommastellen
+
+    erg = await _lauf(anlage, umfang)
+    zu_grob = []
+    for d in erg["devices"]:
+        if d.get("type") != "sensor" or not d.get("unit"):
+            continue
+        meta = erg["spiel"].metadaten(d.get("oid") or "") or {}
+        stellen = nachkommastellen(meta.get("step"))
+        if stellen and d.get("precision") is not None and d["precision"] < stellen:
+            zu_grob.append((d["oid"], meta.get("step"), d["precision"]))
+    assert not zu_grob, zu_grob[:10]
+
