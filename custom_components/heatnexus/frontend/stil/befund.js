@@ -24,6 +24,45 @@ export const BEFUND = `
     .befund-karte.mit-seit .kartenkopf h2 { flex: 1; }
     .befund-seit { order: 9; flex-basis: 100%; }
   }
+  /* Band mit den Hinweisen über den Gruppen, nach dem Muster der Reparaturen in Home Assistant. */
+  .befund-band { display: grid; gap: 2px; margin: 0 0 16px; padding: 4px; border-radius: 12px; background: var(--hn-flaeche); }
+  .befund-band-liste, .befund-band-ausliste { display: grid; gap: 2px; }
+  .befund-band-zeile { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .befund-band-sprung {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border: 0; border-radius: 9px; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  .befund-band-sprung:hover { background: var(--hn-karte); }
+  .befund-band-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .befund-band-titel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; font-weight: 600; }
+  .befund-band-angabe { font-size: 13px; color: var(--hn-gedaempft); overflow-wrap: anywhere; }
+  .befund-band-weg {
+    flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+    border: 0; border-radius: 9px; background: transparent; color: var(--hn-gedaempft); cursor: pointer;
+  }
+  .befund-band-weg:hover { background: var(--hn-karte); color: var(--hn-text); }
+  .befund-band-weg ha-icon { --mdc-icon-size: 18px; }
+  .befund-band-fuss { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 2px 6px 4px; }
+  .befund-band-taste {
+    display: inline-flex; align-items: center; gap: 4px; padding: 6px 4px; border: 0; background: none;
+    font: inherit; font-size: 13px; font-weight: 600; color: var(--hn-akzent-schrift); cursor: pointer;
+  }
+  .befund-band-taste.leise { color: var(--hn-gedaempft); font-weight: 500; }
+  .befund-band-taste ha-icon { --mdc-icon-size: 16px; }
+  .befund-band-zeile.aus { justify-content: space-between; gap: 10px; padding: 6px 6px 6px 28px; }
+  .befund-band-zeile.aus .befund-band-name { font-size: 14px; }
+  .befund-band-zeile.aus .befund-sprung { margin: 0; flex: none; }
+  .befund-band-sprung:focus-visible, .befund-band-weg:focus-visible, .befund-band-taste:focus-visible {
+    outline: 2px solid var(--hn-akzent); outline-offset: 1px;
+  }
+  .befund-kachel.angesprungen { animation: befund-aufleuchten 1.6s ease-out; }
+  @keyframes befund-aufleuchten {
+    from { box-shadow: 0 0 0 3px var(--hn-akzent); }
+    to { box-shadow: 0 0 0 3px transparent; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .befund-kachel.angesprungen { animation: none; outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  }
   .befund-punkt { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }
   /* Der Stand trägt einen Vorsatz: „hinweis“ allein ist die allgemeine Hinweisklasse mit eigenem Abstand. */
   .befund-punkt.st-unauffaellig { background: var(--hn-gut); }

@@ -345,6 +345,8 @@ export const IM_BLICK_ANLAGEN = 32;
 export const GRUPPEN_MAX = 128;
 // So viele breite Kacheln der Auswertung merkt sich die Oberfläche. Muss zu `KACHELN_BREIT_MAX` in `anordnung.py` passen.
 export const KACHELN_BREIT_MAX = 256;
+// So viele ausgeblendete Hinweise der Auswertung merkt sich die Oberfläche. Muss zu `HINWEISE_MAX` in `anordnung.py` passen.
+export const HINWEISE_MAX = 128;
 
 /** Wo eine Wahl der Darstellung im Browser liegt. */
 export function darstellungSpeicher(schluessel) {

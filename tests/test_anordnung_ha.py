@@ -233,6 +233,31 @@ async def test_breite_kacheln_der_auswertung_werden_je_nutzer_gespeichert(hass, 
         assert not antwort["success"], falsch
 
 
+async def test_ausgeblendete_hinweise_der_auswertung_werden_je_nutzer_gespeichert(
+    hass, hass_ws_client
+):
+    from custom_components.heatnexus.anordnung import HINWEISE_MAX, async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    wahl = ["anlage1|/1/15/0|raeume"]
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"hinweise_versteckt": wahl}
+    )
+    assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["hinweise_versteckt"] == wahl
+
+    zu_viele = [f"anlage|teil|art{nummer}" for nummer in range(HINWEISE_MAX + 1)]
+    for falsch in ("anlage1|/1/15/0|raeume", [""], zu_viele):
+        antwort = await _senden(
+            client,
+            type="heatnexus/anordnung/einstellungen",
+            einstellungen={"hinweise_versteckt": falsch},
+        )
+        assert not antwort["success"], falsch
+
+
 async def test_farbsatz_und_helligkeit_werden_gespeichert(hass, hass_ws_client):
     from custom_components.heatnexus.anordnung import async_register_anordnung
 

@@ -1677,5 +1677,11 @@
   "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "De warmtepomp heeft een schrijfopdracht geweigerd.",
   "Alle breiter": "Alle breder",
   "Alle schmal": "Alle smal",
-  "Die Breite der Kacheln konnte nicht gespeichert werden.": "De breedte van de tegels kon niet worden opgeslagen."
+  "Die Breite der Kacheln konnte nicht gespeichert werden.": "De breedte van de tegels kon niet worden opgeslagen.",
+  "Hinweise der Auswertung": "Opmerkingen van de analyse",
+  "Hinweis ausblenden": "Opmerking verbergen",
+  "Wieder zeigen": "Weer tonen",
+  "{n} ausgeblendet": "{n} verborgen",
+  "Alle {n} Hinweise": "Alle {n} opmerkingen",
+  "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.": "De verborgen opmerkingen konden niet worden opgeslagen."
 }

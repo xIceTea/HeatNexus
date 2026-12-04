@@ -50,6 +50,7 @@ const klassen = (knoten) => String(knoten.className || "").split(" ");
 const karte = () => element._befundReiter(ANLAGE)[0].knoten;
 const kachel = (k, art) => k.querySelectorAll(".befund-kachel").find((x) => x.dataset.kennwert.endsWith(`|${art}`));
 const LAUFZEIT = `${ANLAGE.id}|/1/60/0|laufzeit`;
+const wurzel = (knoten) => knoten.getRootNode().activeElement;
 
 {
   // Breite Kacheln: je Nutzer gemerkt, breit mit Zeitraum unter der Spur.
@@ -81,6 +82,67 @@ const LAUFZEIT = `${ANLAGE.id}|/1/60/0|laufzeit`;
   nachher.ausloesen("click");
   pruefen(element._einstellungen().kacheln_breit.length === 0, "Breite: „Alle schmal“ nimmt alle zurück", element._einstellungen().kacheln_breit);
   element._anordnen = false;
+}
+
+{
+  // Band mit den Hinweisen oben in der Karte.
+  element._anordnung = { einstellungen: {} };
+  const band = (k) => k.querySelector(".befund-band");
+  const zeilen = (k) => band(k).querySelector(".befund-band-liste").children;
+  const sichtbare = (k) => zeilen(k).filter((z) => !z.hidden);
+  const name = (z) => text(z.querySelector(".befund-band-name"));
+  const kopfzahl = (k) => text(k.querySelector(".befund-kopfzahl"));
+  let k = karte();
+  pruefen(JSON.stringify(sichtbare(k).map(name)) === JSON.stringify(["Räume am Ziel", "Laufzeit je Start", "Vorlauf unter Soll"]) && !band(k).querySelector(".befund-band-taste"), "Band: drei Hinweise stehen alle da, belastbare zuerst", sichtbare(k).map(name));
+  const raeume = zeilen(k)[0];
+  pruefen(text(raeume.querySelector(".befund-band-angabe")) === "Heizkreis Süd · 54 % der Heizstunden am Ziel oder darüber", "Band: Zeile nennt Ort und Kurzgrund", text(raeume.querySelector(".befund-band-angabe")));
+  pruefen(text(zeilen(k)[2]).includes("vorläufig") && !text(raeume).includes("vorläufig"), "Band: „vorläufig“ steht nur am vorläufigen Hinweis", text(zeilen(k)[2]));
+  raeume.querySelector(".befund-band-sprung").ausloesen("click");
+  const ziel = kachel(k, "raeume");
+  pruefen(klassen(ziel).includes("angesprungen") && wurzel(ziel) === ziel, "Band: Tipp springt zur Kachel", klassen(ziel));
+  pruefen(kopfzahl(k) === "3 von 5 mit Hinweis", "Band: Kopfzahl zählt jeden Hinweis", kopfzahl(k));
+
+  raeume.querySelector(".befund-band-weg").ausloesen("click");
+  pruefen(JSON.stringify(element._einstellungen().hinweise_versteckt) === JSON.stringify([`${ANLAGE.id}|hk|raeume`]) && gesendet.at(-1).einstellungen.hinweise_versteckt.length === 1, "Ausblenden: speichert den Hinweis je Nutzer", element._einstellungen());
+  k = karte();
+  pruefen(JSON.stringify(sichtbare(k).map(name)) === JSON.stringify(["Laufzeit je Start", "Vorlauf unter Soll"]), "Ausblenden: der Hinweis fehlt im Band", sichtbare(k).map(name));
+  pruefen(kopfzahl(k) === "2 von 5 mit Hinweis", "Ausblenden: zählt nicht in der Kopfzahl", kopfzahl(k));
+  const vorgabe = element._imBlickVorgabe(element._imBlickStellen(ANLAGE));
+  pruefen(!vorgabe.includes("hk|raeume") && vorgabe.includes("/1/60/0|laufzeit"), "Ausblenden: zählt nicht für die Vorgabe von „Im Blick“", vorgabe);
+  const ausTaste = band(k).querySelectorAll(".befund-band-taste").find((t) => t.dataset.band === "aus");
+  pruefen(ausTaste && text(ausTaste) === "1 ausgeblendet" && !band(k).querySelector(".befund-band-ausliste"), "Ausblenden: das Band nennt die Zahl der ausgeblendeten", text(ausTaste));
+  ausTaste.ausloesen("click");
+  k = karte();
+  const aus = band(k).querySelector(".befund-band-ausliste");
+  pruefen(aus && text(aus).includes("Räume am Ziel") && text(aus.querySelector(".befund-band-zeigen")) === "Wieder zeigen", "Ausblenden: Liste „ausgeblendet“ mit „Wieder zeigen“", text(aus));
+  aus.querySelector(".befund-band-zeigen").ausloesen("click");
+  pruefen(element._einstellungen().hinweise_versteckt.length === 0 && sichtbare(karte()).length === 3, "Wieder zeigen: der Hinweis steht wieder im Band", element._einstellungen());
+  element._befundBandAusOffen = false;
+
+  // Gespeicherte Einträge ohne Hinweis fallen beim nächsten Speichern weg; unbekannte bleiben.
+  element._anordnung = { einstellungen: { hinweise_versteckt: [`${ANLAGE.id}|hk|naechte`, "andere|teil|art"] } };
+  zeilen(karte())[0].querySelector(".befund-band-weg").ausloesen("click");
+  pruefen(JSON.stringify(element._einstellungen().hinweise_versteckt) === JSON.stringify(["andere|teil|art", `${ANLAGE.id}|hk|raeume`]), "Ausblenden: Einträge ohne Hinweis fallen weg", element._einstellungen().hinweise_versteckt);
+
+  // Vier Hinweise: zwei Zeilen und „Alle 4 Hinweise“.
+  element._anordnung = { einstellungen: {} };
+  STAND.abschnitte[1].befunde[1].status = "hinweis";
+  k = karte();
+  const mehr = band(k).querySelectorAll(".befund-band-taste").find((t) => t.dataset.band === "mehr");
+  pruefen(sichtbare(k).length === 2 && zeilen(k).length === 4 && mehr && text(mehr) === "Alle 4 Hinweise", "Band: bei vier Hinweisen zwei Zeilen und „Alle 4 Hinweise“", text(mehr));
+  mehr.ausloesen("click");
+  k = karte();
+  const weniger = band(k).querySelectorAll(".befund-band-taste").find((t) => t.dataset.band === "mehr");
+  pruefen(sichtbare(k).length === 4 && text(weniger) === "Weniger anzeigen" && weniger.getAttribute("aria-expanded") === "true", "Band: „Alle“ klappt die volle Liste auf", text(weniger));
+  element._befundBandOffen = false;
+  STAND.abschnitte[1].befunde[1].status = "unauffaellig";
+
+  element._anordnung = { einstellungen: { gruppen_versteckt: [`${ANLAGE.id}|heizkreis|hk`] } };
+  pruefen(JSON.stringify(sichtbare(karte()).map(name)) === JSON.stringify(["Laufzeit je Start"]), "Band: zählt nur sichtbare Gruppen", sichtbare(karte()).map(name));
+
+  element._anordnung = { einstellungen: { gruppen_versteckt: [`${ANLAGE.id}|heizkreis|hk`, `${ANLAGE.id}|kessel|`] } };
+  pruefen(!band(karte()), "Band: ohne Hinweis kein Band", null);
+  element._anordnung = { einstellungen: {} };
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

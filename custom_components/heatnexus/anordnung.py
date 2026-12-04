@@ -152,6 +152,10 @@ GRUPPENLISTE = vol.All([_kennung], vol.Length(max=GRUPPEN_MAX))
 KACHELN_BREIT_MAX = 256
 KACHELLISTE = vol.All([_kennung], vol.Length(max=KACHELN_BREIT_MAX))
 
+# Ausgeblendete Hinweise der Auswertung, je „<anlage>|<anlagenteil>|<art>“. Muss zu `HINWEISE_MAX` in `frontend/ordnung.js` passen.
+HINWEISE_MAX = 128
+HINWEISLISTE = vol.All([_kennung], vol.Length(max=HINWEISE_MAX))
+
 # Jede Einstellung gilt für die ganze Oberfläche, nicht für eine Anlage; `im_blick` trägt die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
@@ -182,6 +186,7 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("vorschau_zu"): bool,
         vol.Optional("gruppen_versteckt"): GRUPPENLISTE,
         vol.Optional("kacheln_breit"): KACHELLISTE,
+        vol.Optional("hinweise_versteckt"): HINWEISLISTE,
     }
 )
 

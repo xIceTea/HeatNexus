@@ -322,6 +322,8 @@ export const BefundMixin = (Basis) =>
       kopf.insertBefore(this._befundKopfzahl(sichtbar.flatMap((gruppe) => gruppe.stellen)), hilfe);
       const gezeigt = this._anordnen ? alle : sichtbar;
       if (this._anordnen) kopf.insertBefore(this._befundAlleBreit(gezeigt.flatMap((gruppe) => gruppe.stellen)), hilfe);
+      const band = this._befundBand(sichtbar);
+      if (band) karte.appendChild(band);
       // Jede Gruppe ist ein Feld des Rasters; auf breitem Bildschirm stehen sie nebeneinander.
       const raster = knoten("div", "befund-gruppen");
       gezeigt.forEach((gruppe) => {
@@ -390,10 +392,11 @@ export const BefundMixin = (Basis) =>
       return huelle;
     }
 
-    /** Wie viele Kennwerte einen Hinweis tragen; ohne Hinweis ihre Zahl. */
+    /** Wie viele Kennwerte einen Hinweis tragen, ohne ausgeblendete; ohne Hinweis ihre Zahl. */
     _befundKopfzahl(stellen) {
       const n = stellen.length;
-      const hinweise = stellen.filter((s) => s.b.status === "hinweis" && !this._befundLeer(s.b)).length;
+      const versteckt = this._befundHinweiseVersteckt();
+      const hinweise = stellen.filter((s) => this._befundZaehltAlsHinweis(s, versteckt)).length;
       const marke = knoten("span", "befund-kopfzahl");
       const text = hinweise
         ? this._tMit("{h} von {n} mit Hinweis", { h: hinweise, n })

@@ -1672,5 +1672,11 @@
   "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "The heat pump rejected a write.",
   "Alle breiter": "All wider",
   "Alle schmal": "All narrow",
-  "Die Breite der Kacheln konnte nicht gespeichert werden.": "The width of the tiles could not be saved."
+  "Die Breite der Kacheln konnte nicht gespeichert werden.": "The width of the tiles could not be saved.",
+  "Hinweise der Auswertung": "Notes of the analysis",
+  "Hinweis ausblenden": "Hide note",
+  "Wieder zeigen": "Show again",
+  "{n} ausgeblendet": "{n} hidden",
+  "Alle {n} Hinweise": "All {n} notes",
+  "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.": "The hidden notes could not be saved."
 }
