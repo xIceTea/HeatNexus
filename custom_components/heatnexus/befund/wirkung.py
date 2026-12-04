@@ -242,8 +242,10 @@ def _komfort(kreis: dict[str, dict[str, Any]]) -> dict[str, float | None]:
 def attribute(befund: dict[str, Any] | None) -> dict[str, float]:
     """Grenzen der 95-%-Spanne für die Entität; ohne Wert keine."""
     b = befund or {}
+    if b.get("art") != "starts" or b.get("wert") is None:
+        return {}
     spanne = ((b.get("angaben") or {}).get("starts") or {}).get("spanne")
-    if b.get("art") != "starts" or b.get("wert") is None or not spanne:
+    if not spanne:
         return {}
     return {"spanne_unten": spanne[0], "spanne_oben": spanne[1]}
 

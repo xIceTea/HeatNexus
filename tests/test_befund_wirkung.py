@@ -223,3 +223,9 @@ def test_rechenwoche_zaehlt_vorgemerkte_stunden(w):
         "vorgemerkt_h": {"sonnentag": 3.0},
     }
     assert w.kreistage([tag])["2026-01-19"]["eingriff_h"] == {"sonnentag": 3.0}
+
+
+def test_attribute_anderer_befunde_mit_zahl_unter_starts(w):
+    """Andere Kennwerte führen unter ``angaben.starts`` eine Zahl."""
+    anderer = {"art": "laufzeit", "wert": 42.0, "angaben": {"starts": 3.0}}
+    assert w.attribute(anderer) == {}
