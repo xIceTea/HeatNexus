@@ -57,7 +57,8 @@ def schwelle(w: Werte, liefernd: bool) -> tuple[float | None, bool]:
     """Die Schwelle und ob sie erst bei einer externen Anforderung gälte."""
     if w.hysterese is None:
         return None, False
-    if w.soll is not None and w.soll > 0:
+    # Ein Sollwert, der keine Schwelle über 0 °C ergibt, steht für „keine Anforderung“.
+    if w.soll is not None and w.soll - w.hysterese / 2 > 0:
         return round(w.soll - w.hysterese / 2, 1), False
     if liefernd and w.extern is not None:
         return round(w.extern + w.hysterese / 2, 1), True

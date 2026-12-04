@@ -57,6 +57,12 @@ def test_anfordernder_puffer_ohne_soll_zeigt_nichts(p):
     assert p.befund(ruhe, p.Verlauf(), False, 3) is None
 
 
+def test_sollwert_ohne_schwelle_ueber_null_gilt_als_ohne_anforderung(p):
+    rest = p.Werte(soll=1.1, hysterese=17.0, extern=57.0, tpe=60.0)
+    assert p.schwelle(rest, liefernd=True) == (65.5, True)
+    assert p.befund(rest, p.Verlauf(), False, 3) is None
+
+
 def test_sollsprung_ueber_die_temperatur_oben_ist_ein_eigener_fall(p):
     vorher = p.Werte(soll=70.0, hysterese=17.0, tpe=63.0)
     nachher = p.Werte(soll=74.0, hysterese=17.0, tpe=63.0)
