@@ -41,11 +41,15 @@ GRUENDE = {
     ),
     "nicht_uebernommen": "Die Wärmepumpe hat den neuen Wert nicht übernommen.",
     "fehler": "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.",
+    "abgebrochen": "Ein Neuladen der Integration hat die Umstellung abgebrochen.",
 }
 
 
 class EintragsMerker:
-    """Alle Merker eines Eintrags in einer Ablage: Kennung der Funktion → Funktionspräfix."""
+    """Alle Merker eines Eintrags in einer Ablage: Kennung der Funktion → Funktionspräfix.
+
+    Daneben `offen`: Umstellungen, die ein Neuladen abgebrochen hat, mit Anlage, Präfix und Ziel.
+    """
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self._ablage: Store[dict[str, Any]] = Store(
@@ -53,22 +57,48 @@ class EintragsMerker:
         )
         self._sperre = asyncio.Lock()
 
-    async def alle(self) -> dict[str, str]:
+    async def _laden(self) -> dict[str, Any]:
         daten = await self._ablage.async_load()
-        merker = (daten or {}).get("merker") if isinstance(daten, dict) else None
+        return daten if isinstance(daten, dict) else {}
+
+    async def _aendern(self, teil: str, kennung: str, wert: Any) -> None:
+        async with self._sperre:
+            daten = await self._laden()
+            eintraege = dict(daten.get(teil) or {})
+            if eintraege.get(kennung) == (wert or None):
+                return
+            if wert:
+                eintraege[kennung] = wert
+            else:
+                eintraege.pop(kennung, None)
+            daten[teil] = eintraege
+            daten = {k: v for k, v in daten.items() if v}
+            if daten:
+                await self._ablage.async_save(daten)
+            else:
+                await self._ablage.async_remove()
+
+    async def alle(self) -> dict[str, str]:
+        merker = (await self._laden()).get("merker")
         return {str(k): str(v) for k, v in (merker or {}).items() if v}
 
     async def aendern(self, kennung: str, praefix: str | None) -> None:
-        async with self._sperre:
-            merker = await self.alle()
-            if praefix:
-                merker[kennung] = praefix
-            else:
-                merker.pop(kennung, None)
-            if merker:
-                await self._ablage.async_save({"merker": merker})
-            else:
-                await self._ablage.async_remove()
+        await self._aendern("merker", kennung, praefix)
+
+    async def offene(self) -> dict[str, dict[str, Any]]:
+        """Abgebrochene Umstellungen; ein unvollständiger Eintrag zählt nicht."""
+        offen = (await self._laden()).get("offen") or {}
+        return {
+            str(k): v
+            for k, v in offen.items()
+            if isinstance(v, dict)
+            and v.get("host")
+            and v.get("praefix")
+            and v.get("ziel") in (0, 1)
+        }
+
+    async def offen_aendern(self, kennung: str, eintrag: dict[str, Any] | None) -> None:
+        await self._aendern("offen", kennung, eintrag)
 
     async def entfernen(self) -> None:
         await self._ablage.async_remove()
@@ -105,8 +135,11 @@ class Steuerung:
 
     umstellung: Umstellung
     coordinator: Any
+    ablage: EintragsMerker
     aufgabe: asyncio.Task | None = None
     praefix: str | None = None
+    # Das Ziel des laufenden Ablaufs; `None` beim bloßen Zurückstellen.
+    ziel: int | None = None
 
 
 def steuerung(entry: ConfigEntry | None, host: str) -> Steuerung | None:
@@ -137,8 +170,10 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         if host not in je_anlage:
             merker = SpeicherMerker(ablage, coordinator.client)
             umstellung = Umstellung(coordinator.client, merker, coordinator.async_update_listeners)
-            je_anlage[host] = Steuerung(umstellung, coordinator)
-    await _merker_auswerten(hass, entry, ablage, je_anlage)
+            je_anlage[host] = Steuerung(umstellung, coordinator, ablage)
+    offen = await ablage.offene()
+    await _merker_auswerten(hass, entry, ablage, je_anlage, offen)
+    await _offene_fortsetzen(hass, entry, ablage, je_anlage, offen)
     _vormerkung_einloesen(hass, entry, je_anlage)
     if je_anlage and _STOPP not in daten:
 
@@ -150,9 +185,12 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def _merker_auswerten(
-    hass: HomeAssistant, entry: ConfigEntry, ablage: EintragsMerker, je_anlage: dict
+    hass: HomeAssistant, entry: ConfigEntry, ablage: EintragsMerker, je_anlage: dict, offen: dict
 ) -> None:
-    """Jeder Merker gehört zu genau einer Anlage; deren Ablauf stellt `50/59` zurück."""
+    """Jeder Merker gehört zu genau einer Anlage; deren Ablauf stellt `50/59` zurück.
+
+    Wartet an derselben Funktion eine abgebrochene Umstellung, folgt sie im selben Ablauf.
+    """
     for kennung, praefix in (await ablage.alle()).items():
         host = next(
             (h for h, st in je_anlage.items() if st.umstellung.merker.kennung(praefix) == kennung),
@@ -165,7 +203,30 @@ async def _merker_auswerten(
         if st.aufgabe is not None and not st.aufgabe.done():
             continue
         _LOGGER.info("Grundzustand an %s wird nach einer offenen Umstellung zurückgestellt", host)
-        _aufgabe(hass, entry, host, praefix, None)
+        ziel = (offen.pop(kennung, None) or {}).get("ziel")
+        _aufgabe(hass, entry, host, praefix, ziel, zurueck_zuerst=ziel is not None)
+
+
+async def _offene_fortsetzen(
+    hass: HomeAssistant, entry: ConfigEntry, ablage: EintragsMerker, je_anlage: dict, offen: dict
+) -> None:
+    """Eine abgebrochene Umstellung läuft nach dem Start weiter; ohne ihre Anlage als Reparatur.
+
+    Der Eintrag bleibt stehen, bis der Ablauf endet; bricht ihn das nächste Neuladen ab, gilt er weiter.
+    """
+    for kennung, eintrag in offen.items():
+        praefix = str(eintrag["praefix"])
+        host = next(
+            (h for h, st in je_anlage.items() if st.umstellung.merker.kennung(praefix) == kennung),
+            None,
+        )
+        if host is None:
+            _LOGGER.warning("Abgebrochene Umstellung des Energy Pilot ohne Anlage: %s", kennung)
+            _hinweis_setzen(hass, entry, str(eintrag["host"]), Abbruch("abgebrochen"))
+            await ablage.offen_aendern(kennung, None)
+            continue
+        _LOGGER.info("Energy Pilot an %s: abgebrochene Umstellung wird fortgesetzt", host)
+        _aufgabe(hass, entry, host, praefix, int(eintrag["ziel"]))
 
 
 def _vormerkung_einloesen(hass: HomeAssistant, entry: ConfigEntry, je_anlage: dict) -> None:
@@ -196,19 +257,24 @@ def anstossen(hass: HomeAssistant, entry: ConfigEntry, host: str, praefix: str, 
 
 
 def _aufgabe(
-    hass: HomeAssistant, entry: ConfigEntry, host: str, praefix: str, ziel: int | None
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    host: str,
+    praefix: str,
+    ziel: int | None,
+    zurueck_zuerst: bool = False,
 ) -> None:
     st = steuerung(entry, host)
     if st is None:
         return
-    st.praefix = praefix
+    st.praefix, st.ziel = praefix, ziel
 
     async def lauf() -> None:
         try:
             with schreibherkunft(HERKUNFT):
-                if ziel is None:
+                if ziel is None or zurueck_zuerst:
                     await st.umstellung.zurueckstellen(praefix)
-                else:
+                if ziel is not None:
                     await st.umstellung.ausfuehren(praefix, ziel)
                     ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
         except Abbruch as abbruch:
@@ -218,6 +284,9 @@ def _aufgabe(
             # Den neuen Wert sofort lesen; der Takt käme sonst erst später.
             with contextlib.suppress(Exception):
                 st.coordinator.nachfassen([adresse(praefix, AKTIVIEREN)], anzahl=1, abstand=0)
+        # Nur ein zu Ende gelaufener Ablauf erledigt eine abgebrochene Umstellung.
+        if ziel is not None:
+            await _offen_erledigt(st, host, praefix)
 
     st.aufgabe = entry.async_create_background_task(hass, lauf(), f"{DOMAIN} Energy Pilot {host}")
 
@@ -248,18 +317,38 @@ async def eintrag_stoppen(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if abmelden := daten.pop(_STOPP, None):
         abmelden()
     je_anlage: dict[str, Steuerung] = daten.pop(_DATEN, None) or {}
-    await asyncio.gather(*(_anhalten(st) for st in je_anlage.values()))
+    await asyncio.gather(*(_anhalten(hass, entry, h, st) for h, st in je_anlage.items()))
 
 
-async def _anhalten(st: Steuerung) -> None:
+async def _anhalten(hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steuerung) -> None:
     if st.aufgabe is not None and not st.aufgabe.done():
         st.aufgabe.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await st.aufgabe
+        if st.ziel is not None and st.praefix:
+            await _offen_merken(hass, entry, host, st)
     gemerkt = await st.umstellung.merker.lesen()
     if (praefix := gemerkt or st.praefix) and (gemerkt or st.umstellung.laeuft):
         with schreibherkunft(HERKUNFT):
             await st.umstellung.zurueckstellen(praefix, STOPP_FRIST_S)
+
+
+async def _offen_erledigt(st: Steuerung, host: str, praefix: str) -> None:
+    try:
+        await st.ablage.offen_aendern(st.umstellung.merker.kennung(praefix), None)
+    except Exception as fehler:  # der nächste Start versucht es noch einmal
+        _LOGGER.warning("Energy Pilot an %s: Vormerkung nicht gelöscht: %s", host, fehler)
+
+
+async def _offen_merken(hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steuerung) -> None:
+    """Ein abgebrochener Ablauf mit Ziel läuft nach dem nächsten Start weiter."""
+    praefix = str(st.praefix)
+    eintrag = {"host": host, "praefix": praefix, "ziel": st.ziel}
+    try:
+        await st.ablage.offen_aendern(st.umstellung.merker.kennung(praefix), eintrag)
+    except Exception as fehler:  # ohne Ablage bleibt nur die Meldung an den Nutzer
+        _LOGGER.warning("Energy Pilot an %s: Umstellung nicht vorgemerkt: %s", host, fehler)
+        _hinweis_setzen(hass, entry, host, Abbruch("abgebrochen"))
 
 
 async def entfernen(hass: HomeAssistant, entry: ConfigEntry) -> None:
