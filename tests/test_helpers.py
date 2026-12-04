@@ -237,10 +237,11 @@ def test_jeder_schluessel_des_vorratsbehaelters_ist_uebersetzt(sprache):
     }
 
 
-def test_ein_gelesener_wert_meldet_seinen_bedarf(helpers):
-    """Eine ruhende Adresse kommt zurück in den Abruf, sobald ein interner Leser sie braucht."""
-    gemeldet: list[str] = []
-    coordinator = _Coordinator({})
-    coordinator.client = type("Client", (), {"bedarf_melden": staticmethod(gemeldet.append)})()
-    helpers.get_oid_raw(coordinator, "/2/59/0", "/1/60/0")
-    assert gemeldet == ["/1/60/0/2/59/0"]
+def test_die_geraeteinfo_liest_soft_und_hardwarestand(helpers):
+    beschreibungen = [
+        {"oid": "/1/60/0/4/92/0"},
+        {"oid": "/1/60/0/4/93/0"},
+        {"oid": "/1/60/0/0/7/0"},
+        {"type": "climate"},
+    ]
+    assert helpers.modul_adressen(beschreibungen) == ["/1/60/0/4/92/0", "/1/60/0/4/93/0"]

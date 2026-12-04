@@ -75,6 +75,7 @@ from .erkennungsstand import (
     untereintraege_abzug,
 )
 from .exceptions import InvalidAuth, mit_text
+from .helpers import modul_adressen
 from .karte import async_setup_karte
 from .migration import (
     async_entity_ids_umstellen,
@@ -85,6 +86,7 @@ from .migration import (
 from .registrierung import uebergeordnet
 from .repairs import adresshinweise_entfernen
 from .sensor import dienste_anmelden as sensordienste
+from .sensor.anlagenzustand import adressen as kesselzustand_adressen
 from .stilllegung import (
     abgeschaltete_kennungen,
     abgewaehlte_entitaeten_stilllegen,
@@ -98,8 +100,13 @@ from .verbindung_lauf import STORE_VERSION as VERBINDUNG_STORE_VERSION
 from .verbindung_lauf import VerbindungLauf
 from .verbindung_lauf import store_key as verbindung_store_key
 from .verweise import verweise_verfolgen
+from .zirkulation import modus_adressen
 
 _LOGGER = logging.getLogger(__name__)
+
+
+# Was die Integration selbst liest; diese Adressen bleiben im Abruf, auch wenn ihre Entität aus ist.
+INTERNE_LESER = (modul_adressen, kesselzustand_adressen, modus_adressen)
 
 
 PLATFORMS: list[Platform] = [
@@ -414,8 +421,9 @@ async def _anlage_verbinden(
     label = system.get(CONF_LABEL) or host
     fingerprint = umfang_fingerprint(scope)
     store = Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host))
-    # Vor dem Abrufplan: Abgeschaltete Entitäten kosten keine Anfrage.
+    # Vor dem Abrufplan: Abgeschaltete Entitäten kosten keine Anfrage, interne Leser bleiben versorgt.
     client.abgeschaltet = abgeschaltete_kennungen(hass, entry)
+    client.interne_leser = INTERNE_LESER
     cache_key = _zwischenspeicher_schluessel(system, fingerprint, scope["sprache"])
     restored, abgleichen = await _erkennungsstand_laden(
         hass, entry, client, store, host, scope, fingerprint, cache_key, mem_cache, version

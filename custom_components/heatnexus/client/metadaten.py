@@ -19,7 +19,8 @@ from .. import geraete, texte
 from ..const import (
     ADVANCED_LEVELS,
     GATEWAY_FEHLER,
-    IMMER_GELESEN,
+    OID_HARDWAREVERSION,
+    OID_SOFTWAREVERSION,
     ROLLEN_FILTER,
     SYSTEMZEIT_NAMEN,
 )
@@ -423,7 +424,7 @@ class MetadatenMixin:
             return "string_sensor"
         # Eine Fassungsnummer ist keine Messgröße. Manche Baureihen melden sie
         # als gewöhnlichen Datenpunkt, dessen Wert wie eine Kommazahl aussieht.
-        if d.get("oid", "").endswith(IMMER_GELESEN):
+        if d.get("oid", "").endswith((f"/{OID_SOFTWAREVERSION}/0", f"/{OID_HARDWAREVERSION}/0")):
             return "string_sensor"
         # Ein Ausgang, der nur 0 oder 1 kennt, ist ein Schaltzustand. Die
         # Steuerung führt Schaltzustände und Drehzahlen unter derselben

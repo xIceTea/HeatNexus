@@ -420,8 +420,6 @@ UPDATE_INTERVAL = 30
 # Datenpunkte, die jedes Modul über sich selbst führt.
 OID_SOFTWAREVERSION = "4/92"
 OID_HARDWAREVERSION = "4/93"
-# Die Geräteinfo liest sie beim Anlegen; sie bleiben im Abruf, auch wenn ihre Entität aus ist.
-IMMER_GELESEN = (f"/{OID_SOFTWAREVERSION}/0", f"/{OID_HARDWAREVERSION}/0")
 
 # Zeitprogramme, deren Werte nicht Temperaturen sind oder nicht nach Ein/Aus aussehen dürfen.
 # „schalt“: 0 Aus, 1 Ein · „tarif“: 0–4 für Tarif 1–5 · „wasser“: 0–60 °C, auch 0 ist eine Temperatur.

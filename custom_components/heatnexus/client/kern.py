@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
+from collections.abc import Callable, Iterable
 import copy
 import logging
 import time
@@ -170,11 +171,11 @@ class WindhagerHttpClient(
         """Welche Adressen der zyklische Abruf liest und warum."""
         # Statisch immer gepollte OIDs (aktive Entities + Climate).
         self.poll_oids: set = set()
-        # Kennungen der in HA abgeschalteten Entitäten; ihre Adressen ruhen, bis ein Leser sie braucht.
+        # Kennungen der in HA abgeschalteten Entitäten; ihre Adressen ruhen, wenn kein interner Leser sie braucht.
         self.abgeschaltet: set[str] = set()
         self._ruhend: set[str] = set()
-        # Adressen, die interne Leser (Anlagenzustand, Auswertungen) verlangt haben.
-        self._bedarf: set[str] = set()
+        # Je Leser eine Funktion: Beschreibungen hinein, Adressen heraus; sie stehen vor dem ersten Abruf im Plan.
+        self.interne_leser: tuple[Callable[[list[dict]], Iterable[str]], ...] = ()
         # Eine Entität wurde abgeschaltet; der Plan entsteht beim nächsten Abruf neu.
         self._plan_veraltet = False
         # Dynamisch angemeldete OIDs, etwa eine vom Nutzer eingeschaltete Service-Entity.

@@ -17,6 +17,8 @@ from .const import (
     EINHEITEN,
     ENUMS,
     MESSWERT_OHNE_EINHEIT,
+    OID_HARDWAREVERSION,
+    OID_SOFTWAREVERSION,
     POLL_ZIEL_SEKUNDEN,
     UPDATE_INTERVAL,
     ZAEHLER_AUSNAHMEN,
@@ -242,19 +244,17 @@ def messgroesse(beschreibung: dict[str, Any]) -> dict[str, Any]:
     return beschreibung
 
 
-def bedarf_melden(coordinator: Any, *oids: str) -> None:
-    """Wer liest, braucht den Wert: Eine ruhende Adresse kommt so zurück in den Abruf."""
-    if melden := getattr(getattr(coordinator, "client", None), "bedarf_melden", None):
-        melden(*oids)
+def modul_adressen(beschreibungen: list[dict[str, Any]]) -> list[str]:
+    """Software- und Hardwarestand je Modul; die Geräteinfo liest sie beim Anlegen."""
+    endungen = (f"/{OID_SOFTWAREVERSION}/0", f"/{OID_HARDWAREVERSION}/0")
+    return [d["oid"] for d in beschreibungen if str(d.get("oid") or "").endswith(endungen)]
 
 
 def get_oid_raw(coordinator: Any, oid: str, prefix: str = "") -> str | None:
     """Get the raw string value for an OID (or None)."""
-    adresse = f"{prefix}{oid}"
-    bedarf_melden(coordinator, adresse)
     if not coordinator.data:
         return None
-    return coordinator.data.get("oids", {}).get(adresse)
+    return coordinator.data.get("oids", {}).get(f"{prefix}{oid}")
 
 
 def get_oid_value(

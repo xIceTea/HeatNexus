@@ -21,9 +21,9 @@ def _modus_zu(oid: str) -> str | None:
     return oid.removesuffix(_PROGRAMM) + _MODUS if oid.endswith(f"/{_PROGRAMM}") else None
 
 
-def modus_adressen(daten: dict[str, Any]) -> list[str]:
+def modus_adressen(beschreibungen: list[dict[str, Any]]) -> list[str]:
     """Der Modus jeder Funktion mit Schaltzeiten; die Prüfung braucht ihn im Abruf."""
-    return [modus for oid in daten.get("objects") or {} if (modus := _modus_zu(oid))]
+    return [m for d in beschreibungen if (m := _modus_zu(str(d.get("oid") or "")))]
 
 
 def steht_still(daten: dict[str, Any]) -> bool | None:

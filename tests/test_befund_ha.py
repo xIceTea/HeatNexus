@@ -1719,14 +1719,12 @@ async def test_der_heizkreis_heisst_in_der_auswertung_wie_in_der_geraeteliste(
     assert [a["titel"] for a in stand["abschnitte"]] == ["Hebebühne", "Hebebühne"]
 
 
-def test_der_wirkungsgrad_des_hybridmanagers_holt_eine_ruhende_adresse():
-    """Ist seine Entität abgeschaltet, fehlt der Wert im Abruf; die Beschreibung führt ihn trotzdem."""
+def test_die_brennstoffvorgabe_meldet_ihre_adressen_zum_abruf(monkeypatch):
+    """Heizwert, Nennleistung und Wirkungsgrad bleiben gelesen, auch wenn ihre Entität aus ist."""
     from custom_components.heatnexus.befund import brennstofflauf
 
-    gemeldet: list[str] = []
-    coordinator = SimpleNamespace(
-        data={"oids": {}, "devices": [{"oid": "/1/30/0/54/2/0"}]},
-        client=SimpleNamespace(bedarf_melden=lambda *oids: gemeldet.extend(oids)),
-    )
-    assert brennstofflauf._wirkungsgrad(coordinator) is None
-    assert gemeldet == ["/1/30/0/54/2/0"]
+    ziel = SimpleNamespace(prefix="/1/60/0", fct_type=9)
+    monkeypatch.setattr(brennstofflauf, "ziele_von", lambda _c: [ziel])
+    beschrieben = ["/1/60/0/43/104/0", "/1/60/0/39/61/0", "/1/30/0/54/2/0"]
+    coordinator = SimpleNamespace(data={"devices": [{"oid": o} for o in beschrieben]})
+    assert brennstofflauf.abruf(coordinator) == set(beschrieben)

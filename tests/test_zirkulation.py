@@ -63,6 +63,7 @@ def test_zwei_kreise_zaehlen_einzeln(zirkulation):
     assert zirkulation.steht_still(laeuft) is True
 
 
-def test_der_modus_gehoert_zum_bedarf(zirkulation):
+def test_der_modus_steht_im_abruf(zirkulation):
     """Ohne ihn bleibt die Prüfung stumm, wenn die Entität des Modus abgeschaltet ist."""
-    assert zirkulation.modus_adressen(daten("1", 0)) == [MODUS]
+    beschreibungen = [{"oid": PROGRAMM, "type": "time_program"}, {"oid": MODUS}, {"type": "x"}]
+    assert zirkulation.modus_adressen(beschreibungen) == [MODUS]

@@ -15,7 +15,6 @@ import time
 
 from ..const import (
     FETCH_CONCURRENCY,
-    IMMER_GELESEN,
     POLL_BEFUND,
     POLL_BLOCK,
     POLL_CONCURRENCY,
@@ -154,22 +153,15 @@ class AbrufMixin:
         # Auch das vorgemerkte Erstlesen entfällt: Niemand wartet mehr darauf.
         self._rest.discard(oid)
 
-    def _ruht(self, beschreibung: dict) -> bool:
-        """Ob die Adresse einer ab Werk eingeschalteten Beschreibung aus dem festen Abruf fällt."""
-        oid = beschreibung["oid"]
-        return (
-            beschreibung.get("id") in self.abgeschaltet
-            and oid not in self._bedarf
-            and not oid.endswith(IMMER_GELESEN)
-        )
-
-    def bedarf_melden(self, *oids: str) -> None:
-        """Ein interner Leser braucht ruhende Adressen; sie kommen im nächsten Abruf wieder."""
-        for oid in self._ruhend.intersection(oids):
-            self._ruhend.remove(oid)
-            self._bedarf.add(oid)
-            self.poll_oids.add(oid)
-            self._rest.add(oid)
+    def _intern_gelesen(self) -> set[str]:
+        """Was Anlagenzustand, Geräteinfo und Prüfungen lesen, gleich ob ihre Entität an ist."""
+        bekannt = self.oids or set()
+        return {
+            oid
+            for leser in self.interne_leser
+            for oid in leser(self.devices)
+            if not bekannt or oid in bekannt
+        }
 
     def entitaet_abgeschaltet(self, kennung: str) -> None:
         """Eine Entität wurde in HA abgeschaltet; der Plan entsteht beim nächsten Abruf einmal neu."""
@@ -287,7 +279,8 @@ class AbrufMixin:
                 continue
             self._klasse_eintragen(klassen, d["oid"], self._poll_klasse(d))
             if d.get("enabled_default", True):
-                (ruhend if self._ruht(d) else poll).add(d["oid"])
+                (ruhend if d.get("id") in self.abgeschaltet else poll).add(d["oid"])
+        poll |= self._intern_gelesen()
         # Die Climate-Endungen kommen ungeprüft dazu – ob eine Anlage die
         # Heizkreispumpe führt, weiß erst ihre Antwort. Ohne diesen Abzug
         # stünden abgelehnte Positionen nach jedem Neustart und jedem neuen
