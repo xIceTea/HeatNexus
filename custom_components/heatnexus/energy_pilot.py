@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 from dataclasses import dataclass
 import logging
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -32,6 +33,8 @@ HERKUNFT = "energy_pilot"
 EINSCHALTEN = "_energy_pilot_einschalten"
 # Beim Entladen und beim HA-Stopp so lange versuchen; der Merker hält den Rest bis zum Start.
 STOPP_FRIST_S = 20.0
+# Eine abgebrochene Umstellung läuft nach dem Start nur so lange danach weiter.
+FORTSETZEN_S = 3600.0
 # Text der Reparaturmeldung je Grund eines Abbruchs.
 GRUENDE = {
     "grundzustand": "Die Wärmepumpe stand nicht im Grundzustand.",
@@ -45,14 +48,17 @@ GRUENDE = {
         "Die Umstellung wurde beim Neuladen der Integration oder beim Neustart von Home Assistant"
         " unterbrochen."
     ),
+    "veraltet": (
+        "Die Umstellung wurde vor mehr als einer Stunde unterbrochen und deshalb nicht fortgesetzt."
+    ),
 }
 
 
 class EintragsMerker:
     """Alle Merker eines Eintrags in einer Ablage: Kennung der Funktion → Funktionspräfix.
 
-    Daneben `offen`: beim Neuladen oder Neustart abgebrochene Umstellungen mit Anlage, Präfix
-    und Ziel.
+    Daneben `offen`: beim Neuladen oder Neustart abgebrochene Umstellungen mit Anlage, Präfix,
+    Ziel und Zeitpunkt.
     """
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -175,7 +181,7 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
             merker = SpeicherMerker(ablage, coordinator.client)
             umstellung = Umstellung(coordinator.client, merker, coordinator.async_update_listeners)
             je_anlage[host] = Steuerung(umstellung, coordinator, ablage)
-    offen = await ablage.offene()
+    offen = await _frische_offene(hass, entry, ablage)
     await _merker_auswerten(hass, entry, ablage, je_anlage, offen)
     await _offene_fortsetzen(hass, entry, ablage, je_anlage, offen)
     _vormerkung_einloesen(hass, entry, je_anlage)
@@ -186,6 +192,22 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
             await eintrag_stoppen(hass, entry)
 
         daten[_STOPP] = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, beim_stopp)
+
+
+async def _frische_offene(
+    hass: HomeAssistant, entry: ConfigEntry, ablage: EintragsMerker
+) -> dict[str, dict[str, Any]]:
+    """Abgebrochene Umstellungen bis `FORTSETZEN_S` danach; ältere als Reparatur, ohne Schreiben."""
+    frisch = {}
+    for kennung, eintrag in (await ablage.offene()).items():
+        seit = eintrag.get("seit")
+        if isinstance(seit, (int, float)) and 0 <= time.time() - seit <= FORTSETZEN_S:
+            frisch[kennung] = eintrag
+            continue
+        _LOGGER.warning("Energy Pilot: abgebrochene Umstellung zu alt, verworfen: %s", kennung)
+        _hinweis_setzen(hass, entry, str(eintrag["host"]), Abbruch("veraltet"))
+        await ablage.offen_aendern(kennung, None)
+    return frisch
 
 
 async def _merker_auswerten(
@@ -347,7 +369,7 @@ async def _offen_erledigt(st: Steuerung, host: str, praefix: str) -> None:
 async def _offen_merken(hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steuerung) -> None:
     """Ein abgebrochener Ablauf mit Ziel läuft nach dem nächsten Start weiter."""
     praefix = str(st.praefix)
-    eintrag = {"host": host, "praefix": praefix, "ziel": st.ziel}
+    eintrag = {"host": host, "praefix": praefix, "ziel": st.ziel, "seit": time.time()}
     try:
         await st.ablage.offen_aendern(st.umstellung.merker.kennung(praefix), eintrag)
     except Exception as fehler:  # ohne Ablage bleibt nur die Meldung an den Nutzer
