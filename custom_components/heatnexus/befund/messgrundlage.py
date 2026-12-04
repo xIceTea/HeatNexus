@@ -20,7 +20,10 @@ BETRIEBSART = "/2/9/0"
 # So lange nach einem Schreibvorgang über HeatNexus gilt derselbe Wert im Abruf als dessen Folge.
 NACHLAUF_S = 1800
 # Herkunft der Schreibvorgänge, die von selbst laufen; sie sind keine Umstellung von Hand.
-SELBSTTAETIG = frozenset({"automatik", "stromtarif", "energy_pilot"})
+SELBSTTAETIG = frozenset({"automatik", "stromtarif"})
+# Der Energy Pilot schaltet `50/59` Grundzustand hin und zurück; nur `60/5` zählt als Umstellung.
+ENERGY_PILOT = "energy_pilot"
+GRUNDZUSTAND = "/50/59/0"
 # Zustände, in denen die Automatik an die Steuerung schreibt; beim Beobachten nur vorgemerkt.
 EINGRIFFE = frozenset({"sonnentag", "nur_ww", "heizpause", "abwesend", "heizkurve"})
 
@@ -109,7 +112,7 @@ class Umstellungen:
         geschrieben = [e for e in getattr(client, "schreibvorgaenge", ()) if e[0] > self._gesehen]
         if geschrieben:
             self._gesehen = geschrieben[-1][0]
-        gefunden = [(e[2], e[3], "heatnexus") for e in geschrieben if e[4] not in SELBSTTAETIG]
+        gefunden = [(e[2], e[3], "heatnexus") for e in geschrieben if not _selbsttaetig(e)]
         self.automatik = [e[2] for e in geschrieben if e[4] == "automatik"]
         jetzt_werte = stellwerte(daten)
         vorher, self._vorher = self._vorher, jetzt_werte
@@ -128,6 +131,14 @@ class Umstellungen:
             if not any(e[2] == adresse and _gleich(e[3], wert) for e in frisch):
                 gefunden.append((adresse, wert, "anlage"))
         return gefunden
+
+
+def _selbsttaetig(eintrag: tuple) -> bool:
+    """Ein Schreibvorgang `(Nummer, Zeit, Adresse, Wert, Herkunft)`, der keine Umstellung von Hand ist."""
+    herkunft = eintrag[4]
+    return herkunft in SELBSTTAETIG or (
+        herkunft == ENERGY_PILOT and str(eintrag[2]).endswith(GRUNDZUSTAND)
+    )
 
 
 def _in_ladung(daten: Mapping[str, Any]) -> set[str]:
