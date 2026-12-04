@@ -347,6 +347,34 @@ def test_die_laufzeit_behaelt_ihre_entity_id(migration, hass):
     assert registry.async_get(entitaet.entity_id) is not None
 
 
+def test_eine_taste_mit_zusatz_behaelt_ihre_entity_id(migration, hass):
+    """Der eigene Name einer Quittungstaste ändert den Anzeigenamen, nicht die Kennung."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN1-3-0")},
+        name="Beispielhaus · Musterkessel",
+    )
+    registry = er.async_get(hass)
+    entitaet = registry.async_get_or_create(
+        "button",
+        DOMAIN,
+        "SN1-3-0-39-94-0-hauptreinigung",
+        config_entry=eintrag,
+        device_id=geraet.id,
+        original_name="Hauptreinigung durchgeführt",
+        suggested_object_id="beispielhaus_musterkessel_reinigung_bestaetigen_2",
+    )
+
+    assert migration._entity_ids_umstellen(hass, eintrag) == 0
+    assert registry.async_get(entitaet.entity_id) is not None
+
+
 class AlteRegistry:
     """Eine Registry ohne die neuere Funktion und ohne das Schlüsselwort."""
 

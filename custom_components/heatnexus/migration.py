@@ -27,6 +27,7 @@ from homeassistant.util import slugify
 
 from .const import DOMAIN
 from .entity import steuerung_kennung
+from .geraete import ENTITAETEN
 from .registrierung import geraet_suchen
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,6 +35,18 @@ _LOGGER = logging.getLogger(__name__)
 # Kennungsendungen, deren ``entity_id`` bleibt. Ihr Anzeigename darf sich
 # ändern, ihre Kennung nicht: Sie steckt in fremden Automationen und Karten.
 BLEIBENDE_KENNUNGEN = ("-laufzeit", "-laufzeit-heute")
+# Werte mit Zusatz an einer geteilten Adresse, etwa die Quittungstasten an `39/94`; ihr Name
+# folgt dem Eintrag, ihre Kennung bleibt die einmal angelegte.
+ZUSATZ_KENNUNGEN = tuple(
+    sorted(
+        {
+            f"-{d['key_suffix']}"
+            for liste in ENTITAETEN.values()
+            for d in liste
+            if d.get("key_suffix")
+        }
+    )
+)
 
 # Merker in den Entitätsoptionen: Diese ``entity_id`` ist angeglichen und bleibt.
 # Ein späterer Name, etwa nach einem Sprachwechsel, ändert sie nicht mehr.
@@ -139,7 +152,7 @@ def _entity_ids_umstellen(hass: HomeAssistant, entry: ConfigEntry) -> int:
     for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
         if eintrag.name or (eintrag.options.get(DOMAIN) or {}).get(KENNUNG_FEST):
             continue
-        if str(eintrag.unique_id or "").endswith(BLEIBENDE_KENNUNGEN):
+        if str(eintrag.unique_id or "").endswith(BLEIBENDE_KENNUNGEN + ZUSATZ_KENNUNGEN):
             continue
         geraet = geraete.async_get(eintrag.device_id) if eintrag.device_id else None
         if geraet is None:
