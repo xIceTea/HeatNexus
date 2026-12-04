@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -573,3 +574,24 @@ async def test_waehrend_einer_fortsetzung_faellt_die_vormerkung_der_einrichtung(
     await energy_pilot.eintrag_starten(hass, eintrag)
     assert hass.data[DOMAIN][energy_pilot.EINSCHALTEN] == {}
     await energy_pilot.eintrag_stoppen(hass, eintrag)
+
+
+async def test_der_stopp_haelt_seine_grenze_auch_beim_nachholen_des_stromtarifs(hass, monkeypatch):
+    """Sperre und Schreiben des Stromtarifs nach dem Zurückstellen zählen zur Grenze des Stopps."""
+    from custom_components.heatnexus import energy_pilot
+
+    async def vorher(_neutral, beginnen):
+        beginnen()
+
+    async def haengt():
+        await asyncio.Event().wait()
+
+    eintrag, client = _eintrag(hass)
+    client.stromtarif = SimpleNamespace(vor_der_umstellung=vorher, nach_der_umstellung=haengt)
+    client.einstieg_nach = None
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
+    await _bis_eingestellt(client)
+    monkeypatch.setattr(energy_pilot, "STOPP_GRENZE_S", 0.2)
+    await asyncio.wait_for(energy_pilot.eintrag_stoppen(hass, eintrag), 5)
+    assert client.werte[oid("50/59")] == "1"

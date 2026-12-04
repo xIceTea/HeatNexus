@@ -33,6 +33,8 @@ HERKUNFT = "energy_pilot"
 EINSCHALTEN = "_energy_pilot_einschalten"
 # Beim Entladen und beim HA-Stopp so lange versuchen; der Merker hält den Rest bis zum Start.
 STOPP_FRIST_S = 20.0
+# Der ganze Stopp einer Anlage samt Stromtarif; Home Assistant wartet beim Stopp höchstens 100 s.
+STOPP_GRENZE_S = 60.0
 # Eine abgebrochene Umstellung läuft nach dem Start nur so lange danach weiter.
 FORTSETZEN_S = 3600.0
 # Text der Reparaturmeldung je Grund eines Abbruchs.
@@ -352,6 +354,18 @@ async def eintrag_stoppen(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def _anhalten(hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steuerung) -> None:
+    try:
+        async with asyncio.timeout(STOPP_GRENZE_S):
+            await _anhalten_in_frist(hass, entry, host, st)
+    except TimeoutError:
+        _LOGGER.warning(
+            "Energy Pilot an %s: Stopp nicht in %s s abgeschlossen", host, STOPP_GRENZE_S
+        )
+
+
+async def _anhalten_in_frist(
+    hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steuerung
+) -> None:
     if st.aufgabe is not None and not st.aufgabe.done():
         st.aufgabe.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
