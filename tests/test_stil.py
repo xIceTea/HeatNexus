@@ -286,7 +286,12 @@ def test_die_wortmarke_nimmt_ihre_verlaeufe_aus_dem_zeichen():
 
 
 @pytest.mark.parametrize(
-    ("datei", "vorsatz"), [("kopfleiste.js", ""), ("darstellung.js", ".kopf-vorschau "), ("darstellung.js", ".dv-flaeche ")]
+    ("datei", "vorsatz"),
+    [
+        ("kopfleiste.js", ""),
+        ("darstellung.js", ".kopf-vorschau "),
+        ("darstellung.js", ".dv-flaeche "),
+    ],
 )
 def test_die_wortmarke_ist_schlicht_und_farbig_gleich_gross(datei, vorsatz):
     """Die Vorschauen geben die Kopfleiste wieder; die Marke hat in jeder Form eine Größe."""
@@ -482,7 +487,12 @@ def test_jede_karte_hat_denselben_innenabstand(auswahl):
 
 @pytest.mark.parametrize(
     "auswahl",
-    [".automatik-einstellungskopf", ".automatik-einstellungstasten", ".automatik-gruppen", ".automatik-leiste"],
+    [
+        ".automatik-einstellungskopf",
+        ".automatik-einstellungstasten",
+        ".automatik-gruppen",
+        ".automatik-leiste",
+    ],
 )
 def test_die_einstellungskarte_rueckt_wie_jede_karte_ein(auswahl):
     """Die Teile der Einstellungskarte rücken so weit ein wie jede Karte; die Textkanten fluchten."""
@@ -506,7 +516,7 @@ SCHRIFT_MIT_ZEICHNUNG_STELLEN = {
     "schaubild.js: .schaubild .marke-wert": "Werte auf der Zeichnung wachsen mit ihr",
     "schaubild.js: .schaubild .marke-wert .marke-name": "Name folgt der Schrift seiner Marke",
     "schaubild.js: .schaubild .marke-wert.fuellgrad": "Füllgrad im Behälter wächst mit der Zeichnung",
-    "schaubild.js: .schaubild .vorrat[data-stufe=\"fehler\"]::after": "Warnzeichen am Vorrat wächst mit der Zeichnung",
+    'schaubild.js: .schaubild .vorrat[data-stufe="fehler"]::after': "Warnzeichen am Vorrat wächst mit der Zeichnung",
     "schaubild.js: .wertleiste": "Werte unter dem Bild folgen der Schriftwahl des Schaubilds",
     "schaubild.js: .leiste-name": "Name folgt der Schrift seiner Spalte",
 }
@@ -537,7 +547,9 @@ def _schriften(css: str):
 
 
 def _mit_zeichnung(datei: str, auswahl: str, wert: str) -> bool:
-    return f"{datei}: {auswahl}" in SCHRIFT_MIT_ZEICHNUNG_STELLEN and bool(SCHRIFT_MIT_ZEICHNUNG.fullmatch(wert))
+    return f"{datei}: {auswahl}" in SCHRIFT_MIT_ZEICHNUNG_STELLEN and bool(
+        SCHRIFT_MIT_ZEICHNUNG.fullmatch(wert)
+    )
 
 
 @pytest.mark.parametrize("datei", TEILSTILE, ids=lambda datei: datei.name)
@@ -561,7 +573,9 @@ def test_jede_mitwachsende_schrift_steht_noch_im_schaubild():
         ), stelle
 
 
-@pytest.mark.parametrize("datei", sorted((FRONTEND / "teile").glob("*.js")), ids=lambda datei: datei.name)
+@pytest.mark.parametrize(
+    "datei", sorted((FRONTEND / "teile").glob("*.js")), ids=lambda datei: datei.name
+)
 def test_teile_setzen_keine_schriftgroesse(datei):
     funde = [
         f"{datei.name}:{nummer}: {zeile.strip()}"
@@ -602,7 +616,11 @@ def test_der_schriftwaechter_kennt_nur_die_stufen(wert, kurzschrift, ohne_stufe)
 @pytest.mark.parametrize(
     ("datei", "auswahl", "wert"),
     [
-        ("schaubild.js", ".schaubild .marke-wert", "clamp(8px, calc(var(--hn-einheit) * 13), 15px)"),
+        (
+            "schaubild.js",
+            ".schaubild .marke-wert",
+            "clamp(8px, calc(var(--hn-einheit) * 13), 15px)",
+        ),
         ("schaubild.js", ".leiste-name", "0.85em"),
     ],
 )
