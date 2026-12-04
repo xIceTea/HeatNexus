@@ -475,7 +475,7 @@ const LIEFERUNGEN = {
   ];
   const block = element._befundLieferungen({ ...LIEFERUNGEN, angaben: { ...LIEFERUNGEN.angaben, lieferungen } });
   const angaben = block.querySelectorAll(".befund-lieferangabe").map((zeile) => zeile.textContent);
-  if (angaben[0] !== "18.11.2026 · 66 Säcke · 0,99 t" || angaben[1] !== "01.11.2026 · 1,23 t") throw new Error(angaben.join(" | "));
+  if (angaben[0] !== "18.11.2026 · 66 Säcke · 0,99\u202ft" || angaben[1] !== "01.11.2026 · 1,23\u202ft") throw new Error(angaben.join(" | "));
   faelle.push("Lieferliste: Säcke mit Anzahl, Tonnen mit zwei Stellen");
 }
 
@@ -554,9 +554,9 @@ const LIEFERUNGEN = {
       .querySelectorAll(".befund-lieferangabe")
       .map((zeile) => zeile.textContent.split(" · ")[1]);
   const t = liste("t", [2, 4.7]);
-  if (t.join("|") !== "2,00 t|4,70 t") throw new Error(t.join("|"));
+  if (t.join("|") !== "2,00\u202ft|4,70\u202ft") throw new Error(t.join("|"));
   const srm = liste("Srm", [10, 12]);
-  if (srm.join("|") !== "10 Srm|12 Srm") throw new Error(srm.join("|"));
+  if (srm.join("|") !== "10\u202fSrm|12\u202fSrm") throw new Error(srm.join("|"));
   faelle.push("Lieferliste: gleich viele Nachkommastellen");
 }
 

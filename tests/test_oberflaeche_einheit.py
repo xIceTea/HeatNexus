@@ -31,6 +31,20 @@ def test_vor_grad_steht_das_schmale_leerzeichen(datei):
     assert not funde, funde
 
 
+# Eine Einheit aus einer Variablen kann °C sein; davor steht deshalb immer das schmale Leerzeichen.
+BREIT_VOR_VARIABLER_EINHEIT = re.compile(r"\}[ \u00a0]\$\{[^}]*[eE]inheit")
+
+
+@pytest.mark.parametrize("datei", DATEIEN, ids=lambda datei: datei.name)
+def test_vor_einer_variablen_einheit_steht_das_schmale_leerzeichen(datei):
+    funde = [
+        f"{datei.name}:{nummer}"
+        for nummer, zeile in enumerate(datei.read_text(encoding="utf-8").splitlines(), 1)
+        if BREIT_VOR_VARIABLER_EINHEIT.search(zeile)
+    ]
+    assert not funde, funde
+
+
 def _texte_im_code(baum: ast.AST):
     """Zeichenketten eines Moduls ohne Docstrings; ein f-String mit {} an Stelle der Werte."""
     kommentare = {

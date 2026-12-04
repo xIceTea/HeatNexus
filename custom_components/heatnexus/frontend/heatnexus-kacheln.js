@@ -95,7 +95,7 @@ export function anzeige(hass, entity, stellen, sprache) {
     maximumFractionDigits: d,
     ...ohneGruppen(hass),
   });
-  return einheit ? `${text} ${einheit}` : text;
+  return einheit ? `${text}\u202f${einheit}` : text;
 }
 
 export function istAn(hass, entity) {

@@ -143,7 +143,7 @@ export const EinrichtungMixin = (Basis) =>
         const geaendert = wert !== basis;
         if (geaendert) abweichend += 1;
         const basisText = typeof basis === "number" ? this._dezimal(zahl(basis, Number.isInteger(basis) ? 0 : 1)) : basis || "–";
-        const anzeige = feld.art === "janein" ? this._t(basis ? "Ein" : "Aus") : `${basisText} ${feld.einheit ? this._t(feld.einheit) : ""}`.trim();
+        const anzeige = feld.art === "janein" ? this._t(basis ? "Ein" : "Aus") : `${basisText}\u202f${feld.einheit ? this._t(feld.einheit) : ""}`.trim();
         const unter = geaendert ? this._tMit("Profil: {wert}", { wert: anzeige || "–" }) : feld.unter ? this._t(feld.unter) : "";
         const zeile = this._automatikFeld(feld.titel, unter, geaendert, feld.hilfe);
         const eingabe = this._automatikEingabe(feld, wert, darf);
@@ -382,7 +382,7 @@ export const EinrichtungMixin = (Basis) =>
         feld.optionen.forEach((option) => {
           const eintrag = document.createElement("option");
           eintrag.value = String(option);
-          eintrag.textContent = feld.einheit ? `${option} ${this._t(feld.einheit)}` : String(option);
+          eintrag.textContent = feld.einheit ? `${option}\u202f${this._t(feld.einheit)}` : String(option);
           eintrag.selected = Number(wert) === option;
           wahl.appendChild(eintrag);
         });
