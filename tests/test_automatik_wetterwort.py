@@ -58,4 +58,8 @@ def test_wetterworte_lauten_wie_in_home_assistant():
     uebersetzungen = Path(fund.origin).parent / "components" / "weather" / "translations"
     for sprache, tabelle in worte.items():
         ha = json.loads((uebersetzungen / f"{sprache}.json").read_text(encoding="utf-8"))
-        assert tabelle == ha["entity_component"]["_"]["state"], sprache
+        # Neuere Fassungen ergänzen Wörter; was beide kennen, muss gleich lauten.
+        zustaende = ha["entity_component"]["_"]["state"]
+        gemeinsam = set(tabelle) & set(zustaende)
+        assert len(gemeinsam) >= 14, sprache
+        assert {k: tabelle[k] for k in gemeinsam} == {k: zustaende[k] for k in gemeinsam}, sprache
