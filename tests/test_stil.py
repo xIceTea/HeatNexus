@@ -285,6 +285,19 @@ def test_die_wortmarke_nimmt_ihre_verlaeufe_aus_dem_zeichen():
     assert ".wortmarke.farbig .nexus { background-image: ${VERLAUF_NEXUS}; }" in kopfleiste
 
 
+@pytest.mark.parametrize(
+    ("datei", "vorsatz"), [("kopfleiste.js", ""), ("darstellung.js", ".kopf-vorschau "), ("darstellung.js", ".dv-flaeche ")]
+)
+def test_die_wortmarke_ist_schlicht_und_farbig_gleich_gross(datei, vorsatz):
+    """Die Vorschauen geben die Kopfleiste wieder; die Marke hat in jeder Form eine Größe."""
+    css = (FRONTEND / "stil" / datei).read_text(encoding="utf-8")
+    for auswahl in (".wortmarke .marke", ".wortmarke.farbig .marke"):
+        regel = re.search(rf"(?m)^\s*{re.escape(vorsatz + auswahl)}\s*\{{([^}}]*)\}}", css)
+        assert regel, vorsatz + auswahl
+        assert "font-size: var(--hn-schrift-17);" in regel.group(1), vorsatz + auswahl
+    assert ".markenblock.kurz .wortmarke .marke" not in css
+
+
 def test_die_betonte_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
     """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die betonte Taste folgt ihm wie „Verwerfen“."""
     regel = _regel(".dialog-taste.betont")

@@ -44,8 +44,7 @@ export const KOPFLEISTE = `
   .zeichen .knoten { fill: var(--hn-grund); }
   .wortmarke .marke { font-size: var(--hn-schrift-17); font-weight: 500; line-height: 1.15; }
   .wortmarke .unterzeile { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
-  .wortmarke.farbig .marke { font-size: var(--hn-zahl-20); font-weight: 700; letter-spacing: -0.4px; line-height: 1.15; }
-  .markenblock.kurz .wortmarke .marke { font-size: var(--hn-zahl-20); }
+  .wortmarke.farbig .marke { font-size: var(--hn-schrift-17); font-weight: 700; letter-spacing: -0.4px; line-height: 1.15; }
   .wortmarke.farbig .heat, .wortmarke.farbig .nexus {
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
