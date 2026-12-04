@@ -135,6 +135,13 @@ Weitere Regeln:
   3 °C außen schaltet sie „nur Warmwasser“ sofort zurück. Den Frostschutz der
   Anlage ersetzt sie nicht.
 - Wird die Automatik ausgeschaltet, nimmt sie ihre eigenen Eingriffe zurück.
+- Nur Warmwasser stellt die Betriebswahl des Heizkreises auf WW-Betrieb. Diese
+  Einstellung bleibt an der Steuerung stehen, bis jemand sie ändert. Wenn Home
+  Assistant ausfällt, während der Heizkreis auf nur Warmwasser steht, bleibt er
+  im WW-Betrieb, auch wenn es kälter wird. Bei einem längeren Ausfall lässt sich
+  die Betriebswahl am Bediengerät auf das gewohnte Programm zurückstellen, meist
+  Programm 1. Sobald Home Assistant wieder läuft, entscheidet die Automatik
+  wieder selbst.
 
 ## Wenn die Wettervorhersage fehlt
 

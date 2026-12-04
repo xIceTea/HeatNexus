@@ -26,6 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
 - Hausmodell und Diagnose-Export der Automatik führen keinen Wind mehr.
+- Die Hilfe zur Automatik beschreibt den WW-Betrieb nach einem Ausfall von Home Assistant.
 
 ## [1.17.0-beta.1] - 2026-12-02
 
