@@ -110,6 +110,16 @@ element._anordnen = true;
   kachel(1).ausloesen("keydown", { key: "ArrowLeft" });
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["hk|vorlauf", "/1/60/0|laufzeit"]), "Tastatur: Pfeil nach links schiebt nach vorn", eigene());
 
+  // Tasten ohne Maus und ohne Ziehen: „Nach vorn“ und „Nach hinten“ wie am Griff der Karten.
+  const schieben = (stelle) => element._imBlick(ANLAGE).querySelectorAll(".befund-imblick-eintrag")[stelle].querySelector(".befund-schieben").querySelectorAll("button");
+  const [vorn0, hinten0] = schieben(0);
+  pruefen(vorn0.getAttribute("aria-label") === "Nach vorn" && hinten0.getAttribute("aria-label") === "Nach hinten", "Tasten: Nach vorn und Nach hinten an jeder Kachel", [vorn0.getAttribute("aria-label"), hinten0.getAttribute("aria-label")]);
+  pruefen(vorn0.disabled === true && schieben(1)[1].disabled === true && hinten0.disabled === false, "Tasten: am Rand gesperrt", [vorn0.disabled, hinten0.disabled]);
+  hinten0.ausloesen("click");
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit", "hk|vorlauf"]), "Tasten: Nach hinten tauscht mit der Nachbarin", eigene());
+  schieben(1)[0].ausloesen("click");
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["hk|vorlauf", "/1/60/0|laufzeit"]), "Tasten: Nach vorn tauscht zurück", eigene());
+
   element._imBlick(ANLAGE).querySelectorAll(".befund-weg")[0].ausloesen("click");
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit"]), "Entfernen heftet ab", eigene());
   pruefen(!wurzel.querySelector(".befund-fenster"), "Entfernen öffnet kein Fenster", null);

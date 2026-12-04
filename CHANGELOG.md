@@ -50,6 +50,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Spur und Zahl am Abgas zeigen den Anstieg seit der Reinigung; Achsen nennen die Einheit.
 - - Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
 - - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
+- - „Im Blick“ lässt sich am Handy über Pfeiltasten umsortieren.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

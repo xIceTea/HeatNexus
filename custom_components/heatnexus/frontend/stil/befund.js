@@ -215,7 +215,16 @@ export const BEFUND = `
   .befund-plus[hidden] { display: none; }
   .befund-plus:hover { background: var(--hn-flaeche); }
   .befund-plus:focus-visible, .befund-weg:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
-  .befund-imblick-eintrag { position: relative; display: flex; min-width: 0; border-radius: 12px; cursor: grab; }
+  .befund-imblick-eintrag { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 12px; cursor: grab; }
+  .befund-schieben { display: flex; justify-content: center; gap: 8px; padding-top: 6px; }
+  .befund-schieben button {
+    display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 28px; padding: 0;
+    border-radius: 8px; background: var(--hn-flaeche); border: 1px solid var(--hn-linie); color: inherit; cursor: pointer;
+  }
+  .befund-schieben button:hover { background: var(--hn-linie); }
+  .befund-schieben button:disabled { opacity: 0.3; cursor: default; }
+  .befund-schieben button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .befund-schieben ha-icon { --mdc-icon-size: 16px; }
   .befund-imblick-eintrag > .befund-kachel { flex: 1; min-width: 0; }
   .befund-imblick-eintrag.ziel-vor { box-shadow: -3px 0 0 0 var(--hn-akzent); }
   .befund-imblick-eintrag.ziel-nach { box-shadow: 3px 0 0 0 var(--hn-akzent); }

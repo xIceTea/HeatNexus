@@ -167,10 +167,38 @@ export const BefundBlickMixin = (Basis) =>
       weg.setAttribute("aria-label", this._t("Entfernen"));
       weg.appendChild(this._symbolKnoten("mdi:close"));
       weg.addEventListener("click", () => this._imBlickSetzen(anlage.id, kennungen.filter((k) => k !== kennung)));
-      eintrag.append(kachel, weg);
+      eintrag.append(kachel, weg, this._imBlickSchiebetasten(anlage, kennung, kennungen, sichtbar));
       this._imBlickZiehen(eintrag, anlage, kennung, kennungen);
       this._imBlickPfeile(kachel, anlage, kennung, kennungen, sichtbar);
       return eintrag;
+    }
+
+    /** „Nach vorn“ und „Nach hinten“ wie am Griff der Karten; am Handy gibt es kein Ziehen. */
+    _imBlickSchiebetasten(anlage, kennung, kennungen, sichtbar) {
+      const leiste = knoten("div", "befund-schieben");
+      const stelle = sichtbar.indexOf(kennung);
+      [
+        ["mdi:chevron-left", "Nach vorn", -1],
+        ["mdi:chevron-right", "Nach hinten", 1],
+      ].forEach(([symbol, beschriftung, richtung]) => {
+        const taste = knoten("button");
+        taste.type = "button";
+        taste.title = this._t(beschriftung);
+        taste.setAttribute("aria-label", this._t(beschriftung));
+        taste.disabled = !sichtbar[stelle + richtung];
+        taste.appendChild(this._symbolKnoten(symbol));
+        taste.addEventListener("click", () => this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung));
+        leiste.appendChild(taste);
+      });
+      return leiste;
+    }
+
+    /** Tauscht die Kachel mit ihrer sichtbaren Nachbarin; am Rand bleibt alles, wie es ist. */
+    _imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung) {
+      const nachbarin = sichtbar[sichtbar.indexOf(kennung) + richtung];
+      if (!nachbarin) return false;
+      this._imBlickSetzen(anlage.id, ablegen(kennungen, kennung, nachbarin, richtung < 0));
+      return true;
     }
 
     /**
@@ -183,10 +211,9 @@ export const BefundBlickMixin = (Basis) =>
         const richtung = { ArrowLeft: -1, ArrowRight: 1 }[ereignis.key];
         if (!richtung) return;
         ereignis.preventDefault();
-        const nachbarin = sichtbar[sichtbar.indexOf(kennung) + richtung];
-        if (!nachbarin) return;
+        if (!sichtbar[sichtbar.indexOf(kennung) + richtung]) return;
         this._tastaturFokus = `.befund-imblick-eintrag [data-kennwert="${kennung}"]`;
-        this._imBlickSetzen(anlage.id, ablegen(kennungen, kennung, nachbarin, richtung < 0));
+        this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung);
       });
     }
 
