@@ -146,9 +146,9 @@ export const DARSTELLUNG = `
     box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben);
   }
   .darstellung-wahl.kompakt .darstellung-muster:focus-visible { outline-offset: -3px; }
-  .darstellung-unter.aus .darstellung-wahl { opacity: 0.4; }
-  .darstellung-unter.aus .darstellung-muster { cursor: not-allowed; }
-  .darstellung-unter.aus .darstellung-muster:hover { background: var(--hn-grund); }
+  .darstellung-unter.gesperrt .darstellung-wahl { opacity: var(--hn-gesperrt); }
+  .darstellung-unter.gesperrt .darstellung-muster { cursor: not-allowed; }
+  .darstellung-unter.gesperrt .darstellung-muster:hover { background: var(--hn-grund); }
 
   /* Der Schleier misst den Platz für das Fenster; unter 868 px steht der Streifen statt der Spalte. */
   .schleier.mit-vorschau { container: dv-platz / inline-size; }
