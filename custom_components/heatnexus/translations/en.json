@@ -80,7 +80,7 @@
         }
       },
       "energy_pilot": {
-        "title": "Energy Pilot",
+        "title": "Heat pump Energy Pilot",
         "description": "Should the Energy Pilot run on {anlage}? The heat pump stops for up to 20 minutes. The change takes effect after switching it off and on again.",
         "data": {
           "einschalten": "Activate Energy Pilot"
@@ -90,7 +90,7 @@
         }
       },
       "energy_pilot_aktiv": {
-        "title": "Energy Pilot",
+        "title": "Heat pump Energy Pilot",
         "description": "The Energy Pilot is already active on {anlage}."
       },
       "reauth_confirm": {

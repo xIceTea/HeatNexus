@@ -80,7 +80,7 @@
         }
       },
       "energy_pilot": {
-        "title": "Energy Pilot",
+        "title": "Energy Pilot van de warmtepomp",
         "description": "Moet de Energy Pilot op {anlage} draaien? De warmtepomp staat daarbij tot 20 minuten stil. De wijziging wordt van kracht na uit- en weer inschakelen.",
         "data": {
           "einschalten": "Energy Pilot activeren"
@@ -90,7 +90,7 @@
         }
       },
       "energy_pilot_aktiv": {
-        "title": "Energy Pilot",
+        "title": "Energy Pilot van de warmtepomp",
         "description": "De Energy Pilot is op {anlage} al actief."
       },
       "reauth_confirm": {

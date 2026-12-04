@@ -80,7 +80,7 @@
         }
       },
       "energy_pilot": {
-        "title": "Energy Pilot",
+        "title": "Energy Pilot der Wärmepumpe",
         "description": "Soll der Energy Pilot an {anlage} laufen? Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam.",
         "data": {
           "einschalten": "Energy Pilot aktivieren"
@@ -90,7 +90,7 @@
         }
       },
       "energy_pilot_aktiv": {
-        "title": "Energy Pilot",
+        "title": "Energy Pilot der Wärmepumpe",
         "description": "Der Energy Pilot ist an {anlage} bereits aktiv."
       },
       "reauth_confirm": {

@@ -36,6 +36,8 @@ async def _bis_nach_scope(hass, struktur, energy_pilot: str | None):
             AsyncMock(return_value=struktur),
         ),
         patch("custom_components.heatnexus.config_flow.wert_lesen", lesen),
+        # Ohne Frage entsteht der Eintrag schon hier und lädt sofort.
+        patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
     ):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         ablauf = await hass.config_entries.flow.async_configure(
@@ -46,6 +48,7 @@ async def _bis_nach_scope(hass, struktur, energy_pilot: str | None):
             {"label": "Haus", "host": HOST, "username": "USER", "password": "geheim"},
         )
         ablauf = await hass.config_entries.flow.async_configure(ablauf["flow_id"], {})
+        await hass.async_block_till_done()
     return ablauf, lesen
 
 
