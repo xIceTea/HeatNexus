@@ -152,6 +152,8 @@ export const DARSTELLUNG = `
   .darstellung-unter.aus .darstellung-muster { cursor: not-allowed; }
   .darstellung-unter.aus .darstellung-muster:hover { background: var(--hn-grund); }
 
+  /* Der Schleier misst den Platz für das Fenster; unter 868 px steht der Streifen statt der Spalte. */
+  .schleier.mit-vorschau { container: dv-platz / inline-size; }
   /* Vorschau: breit eine Spalte rechts, die beim Blättern stehen bleibt; die runde Taste klappt sie ein.
      Ein Raster statt Flex: Die Zeile wächst mit der Auswahl, so reicht die Spalte bis ans Ende. */
   .dialog.darstellung.mit-vorschau {
@@ -227,7 +229,7 @@ export const DARSTELLUNG = `
   .dv-streifen .zp-spur { height: 16px; }
   .dv-streifen .zp-stueck { font-size: 0; border-radius: 6px; }
   .dv-streifen .jetzt-linie { top: -3px; bottom: -3px; }
-  @media (max-width: 899px) {
+  @container dv-platz (width < 868px) {
     .dialog.darstellung.mit-vorschau, .dialog.darstellung.mit-vorschau.zu { max-width: 600px; display: block; }
     .dialog.mit-vorschau > .dv { display: none; }
     .dv-streifen { display: block; }

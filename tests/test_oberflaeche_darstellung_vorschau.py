@@ -37,6 +37,7 @@ def vorschau() -> dict:
         "Spalte und Streifen stehen im Fenster",
         "Die Spalte steht neben der Auswahl",
         "Der Streifen steht über der Auswahl",
+        "Der Schleier misst den Platz des Fensters",
         "Die Vorschau bleibt für Vorleser verborgen",
         "Die Spalte heißt Vorschau",
         "Kopfzeile, Reiter, Zeitprogramm, Kachel und Tasten",
@@ -66,7 +67,10 @@ def test_schmal_steht_der_streifen_statt_der_spalte():
     stil = (FRONTEND / "stil" / "darstellung.js").read_text(encoding="utf-8")
     streifen = re.search(r"\n  \.dv-streifen \{([^}]*)\}", stil)[1]
     assert "display: none" in streifen and "position: sticky" in streifen and "top: 0" in streifen
-    schmal = stil[stil.index("@media (max-width: 899px)") :]
+    # Der Umbruch folgt dem Platz, den das Fenster im Schleier hat, nicht dem ganzen Bildschirm.
+    assert ".schleier.mit-vorschau { container: dv-platz / inline-size; }" in stil
+    assert "@media" not in stil[stil.index("/* Vorschau") :]
+    schmal = stil[stil.index("@container dv-platz (width < 868px)") :]
     assert ".dialog.mit-vorschau > .dv { display: none; }" in schmal
     assert ".dv-streifen { display: block; }" in schmal
 

@@ -196,7 +196,7 @@ export const DarstellungMixin = (Basis) =>
      */
     _darstellungOeffnen() {
       const schleier = document.createElement("div");
-      schleier.className = "schleier";
+      schleier.className = "schleier mit-vorschau";
       const dialog = document.createElement("div");
       dialog.className = "dialog darstellung mit-vorschau";
       const inhalt = document.createElement("div");
