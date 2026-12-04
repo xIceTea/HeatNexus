@@ -483,6 +483,9 @@ def test_bewusst_entfallene_zeilen_werden_nur_in_ihrer_domaene_geloescht(
         ("sensor", "SN1-27-52-56-0-start", True),
         ("sensor", "SN1-27-52-49-0-start", False),
         ("sensor", "SN1-27-52-56-0-heute", False),
+        # Der Fehlertext auf `0/97` entfällt, der Sollwert derselben Adresse bleibt.
+        ("sensor", "SN1-25-0-97-0-text", True),
+        ("sensor", "SN1-25-0-97-0", False),
     ],
 )
 def test_ein_ersetzter_eintrag_wird_geloescht(domaene, kennung, erwartet):

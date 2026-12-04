@@ -21,7 +21,7 @@ MELDUNGEN_MAX = 50
 
 
 class WindhagerErrorTextSensor(WindhagerEntity, SensorEntity):
-    """Maps a Windhager alarm code (e.g. 0/97) to its error text."""
+    """Maps a Windhager alarm code (e.g. 2/0) to its error text."""
 
     _attr_icon = "mdi:alert-circle-outline"
 
