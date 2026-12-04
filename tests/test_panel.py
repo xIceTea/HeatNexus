@@ -1878,3 +1878,49 @@ async def test_die_automatik_haengt_an_der_kennung_des_heizkreises(hass, panel):
         "verwerfen": erwartet["empfehlung_verwerfen"],
     }
     assert ohne["automatik"] is None and "geraet" not in ohne
+
+
+async def test_automatik_steht_nur_bei_der_anlage_mit_automatik_kreis(hass, panel):
+    """Zwei Steuerungen in einem Eintrag: Die Zeile Automatik steht nur dort, wo ein Kreis unter Automatik läuft."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.automatik.verwaltung import system_unique_id, unique_id
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = MockConfigEntry(domain=DOMAIN, entry_id="zweianlagen", data={}, options={})
+    eintrag.add_to_hass(hass)
+    geraete = dr.async_get(hass)
+    mit_automatik = geraete.async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN2-1-0")},
+        name="Heizkreis Wohnhaus",
+    )
+    ohne_automatik = geraete.async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN1-1-0")},
+        name="Heizkreis Heizhaus",
+    )
+    register = er.async_get(hass)
+    register.async_get_or_create(
+        "sensor", DOMAIN, unique_id("SN2-1-0", "zustand"), config_entry=eintrag
+    )
+    status = register.async_get_or_create(
+        "sensor", DOMAIN, system_unique_id(eintrag.entry_id, "status"), config_entry=eintrag
+    ).entity_id
+    leer = {"hybrid": None, "zeilen": []}
+    wohnhaus = {
+        "regelung": dict(leer),
+        "heizkreise": [{"titel": "Wohnhaus", "geraet": mit_automatik.id}],
+    }
+    heizhaus = {
+        "regelung": dict(leer),
+        "heizkreise": [{"titel": "Heizhaus", "geraet": ohne_automatik.id}],
+    }
+
+    panel._automatik_zuordnen(hass, {"eintrag": eintrag.entry_id}, wohnhaus)
+    panel._automatik_zuordnen(hass, {"eintrag": eintrag.entry_id}, heizhaus)
+
+    assert wohnhaus["regelung"]["automatik"] == status
+    assert heizhaus["regelung"] is None

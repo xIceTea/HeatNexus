@@ -182,13 +182,8 @@ def _automatik_zuordnen(
     hass: HomeAssistant, anlage: dict[str, Any], nutzdaten: dict[str, Any]
 ) -> None:
     """Heizkreise und Regelung erfahren Zustand, Empfehlung und Tasten der Automatik, falls eingerichtet."""
-    register = er.async_get(hass)
-    eintrag = anlage.get("eintrag")
-    automatik = eintrag and register.async_get_entity_id(
-        "sensor", DOMAIN, system_unique_id(eintrag, "status")
-    )
-    nutzdaten["regelung"] = abschliessen(nutzdaten.get("regelung"), automatik or None)
-    for kreis in nutzdaten.get("heizkreise") or []:
+    kreise = nutzdaten.get("heizkreise") or []
+    for kreis in kreise:
         geraet = kreis.pop("geraet")
         kreis["automatik"] = _automatik_kennung(hass, geraet, "zustand", "sensor")
         kreis["automatik_empfehlung"] = _automatik_kennung(hass, geraet, "empfehlung", "sensor")
@@ -196,6 +191,16 @@ def _automatik_zuordnen(
             art: _automatik_kennung(hass, geraet, f"empfehlung_{art}", "button")
             for art in ("uebernehmen", "verwerfen")
         }
+    # Die Automatik gilt je Eintrag; eine Steuerung ohne Kreis unter Automatik zeigt sie nicht.
+    eintrag = anlage.get("eintrag")
+    automatik = (
+        eintrag
+        and any(kreis["automatik"] for kreis in kreise)
+        and er.async_get(hass).async_get_entity_id(
+            "sensor", DOMAIN, system_unique_id(eintrag, "status")
+        )
+    )
+    nutzdaten["regelung"] = abschliessen(nutzdaten.get("regelung"), automatik or None)
 
 
 def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
