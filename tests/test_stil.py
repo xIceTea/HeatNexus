@@ -496,25 +496,77 @@ def test_die_einstellungskarte_rueckt_wie_jede_karte_ein(auswahl):
 SCHRIFTSTUFEN = re.findall(
     r"(--hn-(?:schrift|zahl)-\d+):", (FRONTEND / "stil" / "grund.js").read_text(encoding="utf-8")
 )
-SCHRIFTGROESSE = re.compile(r"(?<![-\w])font-size\s*:\s*([^;{}]+)")
+# `font-size` und die Kurzschrift `font`; eine Kurzschrift ohne Größe ist ein Schlüsselwort wie `inherit`.
+SCHRIFT = re.compile(r"(?<![-\w])font(-size)?\s*:\s*([^;{}]+)")
+SCHRIFT_OHNE_GROESSE = {"inherit", "initial", "unset", "revert"}
 # Im Schaubild wächst die Schrift mit der Zeichnung: `clamp`, ein Vielfaches von `--hn-schrift`, `em`.
 SCHRIFT_MIT_ZEICHNUNG = re.compile(r"clamp\(.*\)|calc\(\d+px \* var\(--hn-schrift\)\)|\d*\.?\d+em")
+SCHRIFT_MIT_ZEICHNUNG_STELLEN = {
+    "schaubild.js: .schaubild .speicher": "Ladezustand des Puffers wächst mit der Zeichnung",
+    "schaubild.js: .schaubild .marke-wert": "Werte auf der Zeichnung wachsen mit ihr",
+    "schaubild.js: .schaubild .marke-wert .marke-name": "Name folgt der Schrift seiner Marke",
+    "schaubild.js: .schaubild .marke-wert.fuellgrad": "Füllgrad im Behälter wächst mit der Zeichnung",
+    "schaubild.js: .schaubild .vorrat[data-stufe=\"fehler\"]::after": "Warnzeichen am Vorrat wächst mit der Zeichnung",
+    "schaubild.js: .wertleiste": "Werte unter dem Bild folgen der Schriftwahl des Schaubilds",
+    "schaubild.js: .leiste-name": "Name folgt der Schrift seiner Spalte",
+}
+# Schriftgrößen gehören in den Stil; ein Teil setzt sie weder inline noch als SVG-Attribut.
+SCHRIFT_IM_TEIL = re.compile(
+    r"\.style\.font(?:Size)?\b|fontSize|setProperty\(\s*[\"']font(?:-size)?[\"']|font-size\s*[:=]|(?<![-\w])font\s*:"
+)
 
 
-def _schrift_ohne_stufe(wert: str, datei: str = "") -> bool:
-    wert = wert.strip()
-    if wert == "0" or wert in {f"var({stufe})" for stufe in SCHRIFTSTUFEN}:
-        return False
-    return not (datei == "schaubild.js" and SCHRIFT_MIT_ZEICHNUNG.fullmatch(wert))
+def _schrift_ohne_stufe(wert: str, kurzschrift: bool = False) -> bool:
+    wert = " ".join(wert.split())
+    stufen = {f"var({stufe})" for stufe in SCHRIFTSTUFEN}
+    if kurzschrift:
+        teile = [teil for stueck in _teile(wert, " ") for teil in stueck.split("/")]
+        return wert not in SCHRIFT_OHNE_GROESSE and not stufen.intersection(teile)
+    return wert != "0" and wert not in stufen
+
+
+def _schriften(css: str):
+    """Jede Schriftangabe als (Zeile, Auswahl, Wert, Kurzschrift); ein Wert über mehrere Zeilen zählt als einer."""
+    css = _ohne_kommentare(css)
+    for treffer in SCHRIFT.finditer(css):
+        vorher = css[: treffer.start()]
+        davor = vorher[: vorher.rfind("{")]
+        kopf = davor[max(davor.rfind("{"), davor.rfind("}"), davor.rfind("`")) + 1 :]
+        wert = " ".join(treffer.group(2).split())
+        yield vorher.count("\n") + 1, " ".join(kopf.split()), wert, treffer.group(1) is None
+
+
+def _mit_zeichnung(datei: str, auswahl: str, wert: str) -> bool:
+    return f"{datei}: {auswahl}" in SCHRIFT_MIT_ZEICHNUNG_STELLEN and bool(SCHRIFT_MIT_ZEICHNUNG.fullmatch(wert))
 
 
 @pytest.mark.parametrize("datei", TEILSTILE, ids=lambda datei: datei.name)
 def test_schriftgroessen_kommen_aus_stufen(datei):
-    css = _ohne_kommentare(datei.read_text(encoding="utf-8"))
     funde = [
-        f"{datei.name}:{css[: treffer.start()].count(chr(10)) + 1}: font-size: {wert}"
-        for treffer in SCHRIFTGROESSE.finditer(css)
-        if _schrift_ohne_stufe(wert := " ".join(treffer.group(1).split()), datei.name)
+        f"{datei.name}:{zeile}: {auswahl} {{ font{'' if kurz else '-size'}: {wert} }}"
+        for zeile, auswahl, wert, kurz in _schriften(datei.read_text(encoding="utf-8"))
+        if _schrift_ohne_stufe(wert, kurz) and not _mit_zeichnung(datei.name, auswahl, wert)
+    ]
+    assert not funde, "\n".join(funde)
+
+
+def test_jede_mitwachsende_schrift_steht_noch_im_schaubild():
+    for stelle, grund in SCHRIFT_MIT_ZEICHNUNG_STELLEN.items():
+        name, auswahl = stelle.split(": ")
+        css = (FRONTEND / "stil" / name).read_text(encoding="utf-8")
+        assert grund, stelle
+        assert any(
+            gefunden == auswahl and _mit_zeichnung(name, auswahl, wert)
+            for _, gefunden, wert, _ in _schriften(css)
+        ), stelle
+
+
+@pytest.mark.parametrize("datei", sorted((FRONTEND / "teile").glob("*.js")), ids=lambda datei: datei.name)
+def test_teile_setzen_keine_schriftgroesse(datei):
+    funde = [
+        f"{datei.name}:{nummer}: {zeile.strip()}"
+        for nummer, zeile in enumerate(datei.read_text(encoding="utf-8").splitlines(), 1)
+        if SCHRIFT_IM_TEIL.search(zeile)
     ]
     assert not funde, "\n".join(funde)
 
@@ -528,25 +580,36 @@ def test_schriftstufen_stehen_in_grund():
 
 
 @pytest.mark.parametrize(
-    ("wert", "ohne_stufe"),
+    ("wert", "kurzschrift", "ohne_stufe"),
     [
-        ("13px", True),
-        ("0.8rem", True),
-        ("var(--hn-schrift-15)", True),
-        ("calc(var(--hn-schrift-13) * 1.2)", True),
-        ("var(--hn-schrift-13)", False),
-        ("var(--hn-zahl-44)", False),
-        ("0", False),
+        ("13px", False, True),
+        ("0.8rem", False, True),
+        ("var(--hn-schrift-15)", False, True),
+        ("calc(var(--hn-schrift-13) * 1.2)", False, True),
+        ("var(--hn-schrift-13)", False, False),
+        ("var(--hn-zahl-44)", False, False),
+        ("0", False, False),
+        ("inherit", True, False),
+        ("600 var(--hn-schrift-13)/1.2 sans-serif", True, False),
+        ("600 13px/1.2 sans-serif", True, True),
+        ("italic 1rem serif", True, True),
     ],
 )
-def test_der_schriftwaechter_kennt_nur_die_stufen(wert, ohne_stufe):
-    assert _schrift_ohne_stufe(wert) is ohne_stufe
+def test_der_schriftwaechter_kennt_nur_die_stufen(wert, kurzschrift, ohne_stufe):
+    assert _schrift_ohne_stufe(wert, kurzschrift) is ohne_stufe
 
 
-@pytest.mark.parametrize("wert", ["clamp(8px, calc(var(--hn-einheit) * 13), 15px)", "0.85em"])
-def test_nur_im_schaubild_waechst_die_schrift_mit_der_zeichnung(wert):
-    assert not _schrift_ohne_stufe(wert, "schaubild.js")
-    assert _schrift_ohne_stufe(wert, "karten.js")
+@pytest.mark.parametrize(
+    ("datei", "auswahl", "wert"),
+    [
+        ("schaubild.js", ".schaubild .marke-wert", "clamp(8px, calc(var(--hn-einheit) * 13), 15px)"),
+        ("schaubild.js", ".leiste-name", "0.85em"),
+    ],
+)
+def test_nur_an_genannten_stellen_waechst_die_schrift_mit_der_zeichnung(datei, auswahl, wert):
+    assert _mit_zeichnung(datei, auswahl, wert)
+    assert not _mit_zeichnung(datei, ".schaubild .neu", wert)
+    assert not _mit_zeichnung("karten.js", auswahl, wert)
 
 
 # Gewählt (C5): Segmente heben die gewählte Taste an, Pillen und Tage tragen einen Hauch; beide mit Akzentrand.
