@@ -73,9 +73,10 @@ assert.equal(Object.keys(ZUSTAENDE).length, 11);
 assert.equal(kelvin(-0.14), "−0,1 K");
 assert.equal(kelvin(0.5), "+0,5 K");
 assert.equal(kelvin(null), "–");
-assert.equal(raumzeile({ name: "Bad", wert: 20.8, ziel: 21, heizt: true }), "Bad 20,8 °C → 21,0 °C · heizt");
-assert.equal(raumzeile({ name: "Küche", wert: 18.9, ziel: null, heizt: null }), "Küche 18,9 °C");
-assert.equal(raumzeile({ name: "Bad", wert: 20.1, ziel: null, heizt: false, aus: true }), "Bad 20,1 °C · aus");
+// Zwischen Zahl und °C ein schmales geschütztes Leerzeichen (U+202F); es trennt nicht am Zeilenende.
+assert.equal(raumzeile({ name: "Bad", wert: 20.8, ziel: 21, heizt: true }), "Bad 20,8 °C → 21,0 °C · heizt");
+assert.equal(raumzeile({ name: "Küche", wert: 18.9, ziel: null, heizt: null }), "Küche 18,9 °C");
+assert.equal(raumzeile({ name: "Bad", wert: 20.1, ziel: null, heizt: false, aus: true }), "Bad 20,1 °C · aus");
 
 // Temperaturen: gemessen bis jetzt, angepasste Prognose ab jetzt, Heizgrenze.
 const mitTemperatur = tagesleisteSvg(
@@ -266,6 +267,7 @@ assert.equal(aussage({ name: "raeume", wert: 0.2 }), "Räume 0,2 K über Ziel");
 assert.equal(aussage({ name: "raeume", erfuellt: false, wert: -1 }), "Räume 1,0 K unter Ziel");
 assert.equal(aussage({ name: "raeume", wert: -0.04 }), "Räume am Ziel");
 assert.equal(aussage({ name: "thermostate", erfuellt: false }), "Thermostate fordern Wärme");
+assert.equal(aussage({ name: "tagesmittel", wert: 12.4, schwelle: 15 }), "Tagesmittel 12,4 °C (Grenze 15,0 °C)");
 assert.equal(aussage({ name: "sonne", erfuellt: false, wert: 36.9, schwelle: 40 }), "Sonne 37 % (ab 40 %)");
 assert.equal(aussage({ name: "programmwahl", wert: 1 }), "Betriebswahl Heizprogramm 1");
 assert.equal(aussage({ name: "programmwahl", erfuellt: false, wert: 0 }), "Betriebswahl Standby");

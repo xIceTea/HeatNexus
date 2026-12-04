@@ -191,6 +191,16 @@ def _relativ(rest: str, umgebung: dict):
     return tuple(_gamma(rechnen(a)) for a in ausdruecke), alpha
 
 
+def _anteil(text: str, umgebung: dict) -> float | None:
+    """Der Anteil einer Farbe in `color-mix`: `12%` oder eine Variable, die auf einen Prozentwert zeigt."""
+    if text.endswith("%"):
+        return float(text[:-1]) / 100
+    variable = re.fullmatch(r"var\((--[\w-]+)\)", text)
+    if variable and umgebung.get(variable[1], "").strip().endswith("%"):
+        return _anteil(umgebung[variable[1]].strip(), umgebung)
+    return None
+
+
 def _wert(text: str, umgebung: dict):
     """Einen CSS-Farbwert in (rgb, alpha) übersetzen."""
     text = text.strip()
@@ -223,7 +233,7 @@ def _wert(text: str, umgebung: dict):
         teile = []
         for eintrag in farben:
             stuecke = _teilen(eintrag, " ")
-            anteil = float(stuecke[-1][:-1]) / 100 if stuecke[-1].endswith("%") else None
+            anteil = _anteil(stuecke[-1], umgebung) if len(stuecke) > 1 else None
             teile.append((" ".join(stuecke[:-1]) if anteil is not None else eintrag, anteil))
         (eine, p1), (andere, p2) = teile
         anteil = p1 if p1 is not None else (1 - p2 if p2 is not None else 0.5)
@@ -500,6 +510,8 @@ def test_die_rechnung_trifft_bekannte_werte():
     mitte = _wert("color-mix(in srgb, #ffffff 50%, #000000)", {})
     assert mitte[0] == pytest.approx((0.5, 0.5, 0.5))
     assert _wert("oklch(1 0 0)", {})[0] == pytest.approx((1.0, 1.0, 1.0), abs=1e-4)
+    viertel = _wert("color-mix(in srgb, #ffffff var(--x), #000000)", {"--x": "25%"})
+    assert viertel[0] == pytest.approx((0.25, 0.25, 0.25))
 
 
 def _leuchtdichte(farbe) -> float:

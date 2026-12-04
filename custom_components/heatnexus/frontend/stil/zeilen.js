@@ -32,7 +32,7 @@ export const ZEILEN = `
   }
   .automatik-abzeichen[hidden] { display: none; }
   .automatik-abzeichen[data-zustand="sonnentag"] {
-    color: var(--hn-sonne); background: color-mix(in srgb, var(--hn-sonne) 16%, transparent);
+    color: var(--hn-sonne); background: var(--hn-sonne-hauch);
   }
   .kreis-symbole ha-icon { --mdc-icon-size: 20px; opacity: 0.7; }
   .kreis-symbole ha-icon.heizt { color: var(--hn-warm); opacity: 1; }

@@ -27,7 +27,7 @@ export const AUTOMATIK = `
     background: var(--hn-flaeche); color: var(--hn-gedaempft);
   }
   .automatik-marke::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .automatik-marke.z-sonnentag { background: color-mix(in srgb, var(--hn-sonne) 16%, transparent); color: var(--hn-sonne); }
+  .automatik-marke.z-sonnentag { background: var(--hn-sonne-hauch); color: var(--hn-sonne); }
   .automatik-marke.z-heizpause { background: color-mix(in srgb, var(--hn-at) 16%, transparent); color: var(--hn-at); }
   .automatik-marke.z-nur_ww { background: color-mix(in srgb, var(--hn-ww) 16%, transparent); color: var(--hn-ww); }
   .automatik-marke.z-programm { background: color-mix(in srgb, var(--hn-gut) 16%, transparent); color: var(--hn-gut); }
@@ -139,7 +139,7 @@ export const AUTOMATIK = `
   .automatik-hinweis .text { flex: 1; }
   .automatik-hinweis.empfehlung {
     padding: 12px 16px; border: 1px solid var(--hn-marke);
-    background: color-mix(in srgb, var(--hn-marke) 16%, transparent);
+    background: var(--hn-marke-hauch);
     box-shadow: inset 4px 0 0 var(--hn-marke);
   }
   .empfehlung-titel {
