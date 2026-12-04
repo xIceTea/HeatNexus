@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
-from collections.abc import Mapping
-from contextlib import asynccontextmanager
+from collections.abc import Iterator, Mapping
+from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 import json
 import logging
@@ -39,9 +39,19 @@ from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, m
 from .gemeinsam import FEHLGESCHLAGEN
 
 _LOGGER = logging.getLogger(__name__)
-# Wer gerade schreibt; die Automatik setzt „automatik“, damit der Befund Umstellungen von Hand erkennt.
+# Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
 SCHREIBHERKUNFT: ContextVar[str | None] = ContextVar("heatnexus_schreibherkunft", default=None)
 SCHREIBVORGAENGE_MAX = 50
+
+
+@contextmanager
+def schreibherkunft(name: str) -> Iterator[None]:
+    """Was in diesem Block geschrieben wird, trägt die Herkunft `name`."""
+    marke = SCHREIBHERKUNFT.set(name)
+    try:
+        yield
+    finally:
+        SCHREIBHERKUNFT.reset(marke)
 
 
 def host_trennen(host: str) -> tuple[str, int | None]:

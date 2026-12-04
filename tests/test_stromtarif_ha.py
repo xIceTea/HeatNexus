@@ -358,3 +358,25 @@ async def test_ein_takt_nach_dem_beenden_meldet_nichts(hass):
     assert anlage.stromtarif_geliefert is None
     kennung = stromtarif_takt.hinweis_kennung(eintrag, HOST)
     assert ir.async_get(hass).async_get_issue(DOMAIN, kennung) is None
+
+
+async def test_der_takt_schreibt_mit_eigener_herkunft(hass):
+    """Der Befund zählt die Werte des Stromtarifs nicht als Umstellung von Hand."""
+    from custom_components.heatnexus import stromtarif_takt
+    from custom_components.heatnexus.client.transport import SCHREIBHERKUNFT
+
+    anlage = _anlage_mit_tarif()
+    herkunft: list[str | None] = []
+    schreiben = anlage.update
+
+    async def merken(adresse, wert):
+        herkunft.append(SCHREIBHERKUNFT.get())
+        await schreiben(adresse, wert)
+
+    anlage.update = merken
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert herkunft == ["stromtarif"] * 4

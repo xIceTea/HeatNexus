@@ -107,6 +107,17 @@ def test_schreiben_ueber_heatnexus_ausser_der_automatik(m):
     assert u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1600.0) == []
 
 
+def test_stromtarif_und_energy_pilot_sind_keine_umstellung(m):
+    """Sie schreiben von selbst; minütlich gezählt füllten sie die Tagesgrenze des Archivs."""
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(), 1000.0)
+    client.schreibvorgaenge.append((1, 1100.0, "/1/60/0/59/103/0", "2", "stromtarif"))
+    client.schreibvorgaenge.append((2, 1150.0, "/1/60/0/50/59/0", "3", "energy_pilot"))
+    assert u.pruefen(client, daten(), 1300.0) == []
+    assert u.automatik == []
+
+
 def test_geschriebener_wert_in_anderer_schreibweise(m):
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())

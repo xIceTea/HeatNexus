@@ -15,6 +15,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
 from . import texte
+from .client.transport import schreibherkunft
 from .const import CONF_LABEL, DOMAIN
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch, Umstellung, adresse
 from .erkennungsstand import laufzeitdaten, systems
@@ -25,6 +26,8 @@ STORE_VERSION = 1
 _DATEN = "energy_pilot"
 _STOPP = "energy_pilot_stopp"
 HINWEIS = "energy_pilot_gescheitert"
+# Herkunft der Schreibvorgänge im Befund; sie zählen dort nicht als Umstellung.
+HERKUNFT = "energy_pilot"
 # Die Einrichtung merkt hier vor, wo der Energy Pilot nach dem Laden einzuschalten ist.
 EINSCHALTEN = "_energy_pilot_einschalten"
 # Beim Entladen und beim HA-Stopp so lange versuchen; der Merker hält den Rest bis zum Start.
@@ -202,11 +205,12 @@ def _aufgabe(
 
     async def lauf() -> None:
         try:
-            if ziel is None:
-                await st.umstellung.zurueckstellen(praefix)
-            else:
-                await st.umstellung.ausfuehren(praefix, ziel)
-                ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
+            with schreibherkunft(HERKUNFT):
+                if ziel is None:
+                    await st.umstellung.zurueckstellen(praefix)
+                else:
+                    await st.umstellung.ausfuehren(praefix, ziel)
+                    ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
         except Abbruch as abbruch:
             _LOGGER.warning("Energy Pilot an %s nicht umgestellt: %s", host, abbruch)
             _hinweis_setzen(hass, entry, host, abbruch)
@@ -254,7 +258,8 @@ async def _anhalten(st: Steuerung) -> None:
             await st.aufgabe
     gemerkt = await st.umstellung.merker.lesen()
     if (praefix := gemerkt or st.praefix) and (gemerkt or st.umstellung.laeuft):
-        await st.umstellung.zurueckstellen(praefix, STOPP_FRIST_S)
+        with schreibherkunft(HERKUNFT):
+            await st.umstellung.zurueckstellen(praefix, STOPP_FRIST_S)
 
 
 async def entfernen(hass: HomeAssistant, entry: ConfigEntry) -> None:

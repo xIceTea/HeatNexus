@@ -409,3 +409,23 @@ async def test_ohne_antwort_meldet_der_schalter_nicht_erreichbar(hass):
     with pytest.raises(HomeAssistantError) as fehler:
         await schalter.async_select_option("Ja")
     assert fehler.value.translation_key == "energy_pilot_nicht_erreichbar"
+
+
+async def test_der_ablauf_schreibt_mit_eigener_herkunft(hass):
+    """Der Befund zählt die Schritte des Energy Pilot nicht als Umstellung von Hand."""
+    from custom_components.heatnexus import energy_pilot
+    from custom_components.heatnexus.client.transport import SCHREIBHERKUNFT
+
+    eintrag, client = _eintrag(hass)
+    herkunft: list[str | None] = []
+    schreiben = client.update
+
+    async def merken(adresse: str, wert: str) -> None:
+        herkunft.append(SCHREIBHERKUNFT.get())
+        await schreiben(adresse, wert)
+
+    client.update = merken
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert herkunft == ["energy_pilot"] * 3

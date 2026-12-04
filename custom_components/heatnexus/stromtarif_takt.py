@@ -17,6 +17,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .client.transport import schreibherkunft
 from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
 from .erkennungsstand import laufzeitdaten, systems
 from .stromtarif_lauf import TAKT, Lieferung, Quelle
@@ -25,6 +26,8 @@ _LOGGER = logging.getLogger(__name__)
 
 STORE_VERSION = 1
 HINWEIS = "stromtarif_pruefung"
+# Herkunft der Schreibvorgänge im Befund; sie zählen dort nicht als Umstellung.
+HERKUNFT = "stromtarif"
 _LAEUFE = "stromtarif"
 _STOPP = "stromtarif_stopp"
 # Alle Anlagen zusammen; die Stopp-Phase von Home Assistant wartet höchstens 100 s.
@@ -110,7 +113,8 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) 
     )
     lieferung = lauf.lieferung
     try:
-        await lieferung.takt(quelle, dt_util.utcnow(), time.monotonic() - lauf.begonnen)
+        with schreibherkunft(HERKUNFT):
+            await lieferung.takt(quelle, dt_util.utcnow(), time.monotonic() - lauf.begonnen)
     except Exception:
         _LOGGER.exception("Stromtarif-Takt für %s gescheitert", host)
     if lieferung.beendet:
@@ -166,7 +170,8 @@ async def eintrag_stoppen(
 
 async def _beenden(host: str, lauf: Lauf) -> None:
     try:
-        await lauf.lieferung.beenden()
+        with schreibherkunft(HERKUNFT):
+            await lauf.lieferung.beenden()
     except Exception as fehler:
         _LOGGER.debug("Stromtarif für %s ließ sich nicht beenden: %s", host, fehler)
 
