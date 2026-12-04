@@ -360,6 +360,26 @@ async def test_ein_takt_nach_dem_beenden_meldet_nichts(hass):
     assert ir.async_get(hass).async_get_issue(DOMAIN, kennung) is None
 
 
+async def test_abgeschaltet_verschwindet_die_reparaturmeldung(hass):
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus import stromtarif_takt
+    from custom_components.heatnexus.const import DOMAIN
+
+    anlage = _anlage_mit_tarif()
+    anlage.meta["59/103"]["writeProt"] = True
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    kennung = stromtarif_takt.hinweis_kennung(eintrag, HOST)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, kennung) is not None
+    hass.config_entries.async_update_entry(eintrag, options={HOST: {}})
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag, {HOST})
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, kennung) is None
+
+
 async def test_der_takt_schreibt_mit_eigener_herkunft(hass):
     """Der Befund zählt die Werte des Stromtarifs nicht als Umstellung von Hand."""
     from custom_components.heatnexus import stromtarif_takt

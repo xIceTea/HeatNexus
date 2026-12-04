@@ -70,6 +70,9 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
     laeufe: dict[str, Lauf] = daten.setdefault(_LAEUFE, {})
     for system in systems(entry):
         host = system[CONF_HOST]
+        if not einstellung(entry, host):
+            # Abgeschaltet gibt es nichts mehr zu prüfen; eine stehende Meldung wäre verwaist.
+            ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
         coordinator = (daten.get("coordinators") or {}).get(host)
         if host in laeufe or coordinator is None or not (quelle := einstellung(entry, host)):
             continue
