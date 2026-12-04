@@ -547,8 +547,8 @@ export const AutomatikMixin = (Basis) =>
       return karte;
     }
 
-    /** Ein Segment aus Tasten; die gewählte ist hervorgehoben. */
-    _automatikSegment(titel, klasse, eintraege, gewaehlt, darf, waehlen) {
+    /** Ein Segment aus Tasten: die gewählte trägt den Rand, die geltende Tönung und Punkt wie in den Zeitprogrammen. */
+    _automatikSegment(titel, klasse, eintraege, gewaehlt, gilt, darf, waehlen) {
       const gruppe = document.createElement("div");
       gruppe.className = "automatik-gruppe";
       const beschriftung = document.createElement("span");
@@ -559,8 +559,18 @@ export const AutomatikMixin = (Basis) =>
       eintraege.forEach(([wert, text, tipp]) => {
         const taste = document.createElement("button");
         taste.type = "button";
-        taste.textContent = this._t(text);
+        const name = document.createElement("span");
+        name.textContent = this._t(text);
+        if (gilt === wert) {
+          taste.classList.add("gilt");
+          taste.setAttribute("aria-label", this._tMit("{programm}, gilt", { programm: name.textContent }));
+          const punkt = document.createElement("i");
+          punkt.className = "automatik-punkt-gilt";
+          taste.appendChild(punkt);
+        }
+        taste.appendChild(name);
         if (tipp) taste.title = this._t(tipp);
+        else if (gilt === wert) taste.title = this._t("gilt");
         taste.disabled = !darf;
         taste.setAttribute("aria-pressed", String(gewaehlt === wert));
         taste.addEventListener("click", () => {
@@ -575,9 +585,19 @@ export const AutomatikMixin = (Basis) =>
       return gruppe;
     }
 
+    /** Was wirkt: in einer Rechenwoche nur Beobachten, pausiert nichts; der Stil wirkt nur bei eingeschalteter Automatik. */
+    _automatikGilt(kreis, modus, stil) {
+      if (kreis.zustand === "pausiert") return { modus: null, stil: null };
+      if (modus === "aus") return { modus, stil: null };
+      return { modus: kreis.messblock === "haette" ? "beobachten" : modus, stil };
+    }
+
     _automatikSteuerzeile(kreis, darf) {
       const zeile = document.createElement("div");
       zeile.className = "automatik-zeile";
+      const gewaehlt = kreis.konfig.aktiv ? kreis.konfig.modus : "aus";
+      const stilGewaehlt = kreis.konfig.ausrichtung || "ausgewogen";
+      const gilt = this._automatikGilt(kreis, gewaehlt, stilGewaehlt);
       // „Aus" ist dieselbe Auswahl wie die Modi, wie bei der Entität „Automatik-Modus".
       const modus = this._automatikSegment(
         "Modus",
@@ -588,7 +608,8 @@ export const AutomatikMixin = (Basis) =>
           ["empfehlen", "Manuell mit Empfehlung"],
           ["schalten", "Automatisch"],
         ],
-        kreis.konfig.aktiv ? kreis.konfig.modus : "aus",
+        gewaehlt,
+        gilt.modus,
         darf,
         (wert) =>
           this._automatikEinstellen(kreis, wert === "aus" ? { aktiv: false } : { aktiv: true, modus: wert })
@@ -602,7 +623,8 @@ export const AutomatikMixin = (Basis) =>
           ["ausgewogen", "Ausgewogen", AUSRICHTUNGEN[1][1]],
           ["komfort", "Komfort", AUSRICHTUNGEN[2][1]],
         ],
-        kreis.konfig.ausrichtung || "ausgewogen",
+        stilGewaehlt,
+        gilt.stil,
         darf,
         (wert) => this._automatikEinstellen(kreis, { ausrichtung: wert })
       );
