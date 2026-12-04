@@ -68,6 +68,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - BioWIN: Ändern oder Löschen einer früher eingetragenen Lieferung lässt das Warnlevel Lagerraum stehen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - BioWIN: Der Lieferdialog nennt, dass der Befüllgrad Lagerraum wieder bei 100 % beginnt ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 
+**Wärmepumpe**
+- AeroWIN: Der Sensor „E-Heizung läuft“ heißt wie beim Hersteller „E-Heizung“.
+
 **Oberfläche**
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
 
