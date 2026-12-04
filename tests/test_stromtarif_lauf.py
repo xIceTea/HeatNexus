@@ -742,6 +742,19 @@ async def test_gescheitertes_neutralstellen_vor_der_umstellung_steht_als_warnung
     assert any("nicht neutral" in r.getMessage() for r in caplog.records)
 
 
+async def test_das_ende_der_umstellung_holt_das_neutralstellen_nach(lauf):
+    """Auch wenn der Tarif inzwischen abgeschaltet ist; danach steht die Kategorie neutral."""
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), JETZT - timedelta(hours=10), 0)
+    anlage.geschrieben.clear()
+    anlage.energy_pilot_umstellung = True
+    await lieferung.beenden()
+    anlage.energy_pilot_umstellung = False
+    await lieferung.nach_der_umstellung()
+    await lieferung.nach_der_umstellung()
+    assert anlage.geschrieben == [("59/103", "1")]
+
+
 async def test_beenden_waehrend_der_umstellung_schreibt_nicht(lauf):
     """Steht `50/59` auf Einstellen, nimmt die Wärmepumpe `59/103` nicht an."""
     anlage, lieferung = neu(lauf)

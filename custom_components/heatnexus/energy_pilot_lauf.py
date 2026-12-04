@@ -157,6 +157,19 @@ class Umstellung:
                 return
         raise Abbruch("nicht_uebernommen", gelesen)
 
+    async def _stromtarif_nachholen(self) -> None:
+        """Was der Stromtarif während der Umstellung nicht schreiben durfte, folgt jetzt."""
+        if (
+            nachholen := getattr(
+                getattr(self.client, "stromtarif", None), "nach_der_umstellung", None
+            )
+        ) is None:
+            return
+        try:
+            await nachholen()
+        except Exception as fehler:
+            _LOGGER.warning("Preiskategorie an %s nicht neutral: %s", self.client.host, fehler)
+
     async def zurueckstellen(self, praefix: str, frist_s: float | None = None) -> bool:
         """`50/59` = 1 schreiben und zurücklesen, bis es stimmt; mit `frist_s` höchstens so lange.
 
@@ -171,6 +184,7 @@ class Umstellung:
                 if await self.client.nachlesen(oid) == GRUND_BETRIEB:
                     await self.merker.loeschen()
                     self._laeuft(False)
+                    await self._stromtarif_nachholen()
                     return True
             except Exception as fehler:
                 _LOGGER.debug(

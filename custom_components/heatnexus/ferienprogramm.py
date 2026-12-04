@@ -31,6 +31,19 @@ def ende_aus_metadaten(meta: dict | None) -> str | None:
     return wert if _datum(wert) else None
 
 
+def adressen(beschreibungen: list[dict[str, Any]]) -> list[str]:
+    """`3/78` jeder Betriebswahl, die ein Ferienprogramm beendet; ohne gelesenen Wert entfiele das."""
+    gefunden = []
+    for d in beschreibungen:
+        if not d.get("ferien_ende"):
+            continue
+        oid = str(d.get("oid") or "")
+        praefix = d.get("prefix") if d.get("type") == "climate" else oid.rsplit("/", 3)[0]
+        if praefix:
+            gefunden.append(f"{praefix}/{URLAUB_BIS}/0")
+    return gefunden
+
+
 def schreibwert(ende: str | None, aktuell: object, heute: date) -> str | None:
     """Was nach der Betriebswahl an `3/78` geht; nichts, wenn kein Ferienprogramm ansteht.
 

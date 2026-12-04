@@ -120,6 +120,18 @@ def kessel_praefixe(coordinator: Any) -> list[str]:
     return sorted({k[: -len(STARTS)] for k in adressen if k.endswith(STARTS)})
 
 
+def abruf(coordinator: Any) -> set[str]:
+    """Was Heizkreise und Kessel im Takt lesen; auch ohne eingeschaltete Entität, soweit beschrieben."""
+    daten = coordinator.data or {}
+    beschreibungen = daten.get("devices") or []
+    vorhanden = {str(d.get("oid") or "") for d in beschreibungen}
+    kreise = {d.get("prefix") for d in beschreibungen if d.get("type") == "climate"}
+    adressen = {f"{p}{a}" for p in kreise if p for a in (*HEIZKREIS.values(), RESTZEIT)}
+    adressen |= {f"{p}{a}" for p in kessel_praefixe(coordinator) for a in (*KESSEL.values(), *NENN)}
+    adressen |= {a for a in vorhanden if a.endswith(MINDESTLAUFZEIT)}
+    return (adressen & vorhanden) | messgrundlage.abruf(daten)
+
+
 def kessel_geraet(coordinator: Any, prefix: str) -> str | None:
     """Das Gerät eines Kessels; Sensor-Beschreibungen tragen nur ihre volle Adresse."""
     oid = f"{prefix}{STARTS}"
@@ -283,11 +295,12 @@ class Sammler:
         return getattr(self.coordinator, "client", None)
 
     def _abruf_anmelden(self) -> None:
-        """Was Abgaswächter, Wärmepumpe und Pflege brauchen, wird gelesen, auch ohne aktive Entität."""
+        """Was Befund, Abgaswächter, Wärmepumpe und Pflege brauchen, wird gelesen, auch ohne aktive Entität."""
         if (anmelden := getattr(self._client(), "register_poll_oid", None)) is None:
             return
         noetig = (
-            abgaslauf.abruf(self.coordinator)
+            abruf(self.coordinator)
+            | abgaslauf.abruf(self.coordinator)
             | brennstofflauf.abruf(self.coordinator)
             | waermepumpelauf.abruf(self.coordinator)
             | pflegelauf.abruf(self.coordinator)
