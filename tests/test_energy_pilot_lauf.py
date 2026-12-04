@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 
 import pytest
 
@@ -242,3 +243,51 @@ async def test_waehrend_der_umstellung_lehnt_die_vorpruefung_ab(lauf):
     with pytest.raises(lauf.Abbruch) as fehler:
         await umstellung.vorpruefen(PRAEFIX, 1)
     assert fehler.value.grund == "laeuft"
+
+
+class Preise:
+    """Wie `stromtarif_lauf.Lieferung`: vermerkt das Neutralstellen und ob die Umstellung schon gilt."""
+
+    def __init__(self, protokoll: list, anlage: Anlage, fehler: Exception | None = None) -> None:
+        """`fehler` wird beim Neutralstellen geworfen."""
+        self.protokoll, self.anlage, self.fehler = protokoll, anlage, fehler
+
+    async def vor_dem_ausschalten(self) -> None:
+        self.protokoll.append(("preis", "neutral", self.anlage.energy_pilot_umstellung))
+        if self.fehler:
+            raise self.fehler
+
+
+async def test_ausschalten_stellt_zuerst_die_preiskategorie_neutral(lauf):
+    umstellung, anlage, _merker, _uhr, protokoll, _ = _aufbau(lauf)
+    anlage.werte[oid("60/5")] = "1"
+    anlage.stromtarif = Preise(protokoll, anlage)
+    await umstellung.ausfuehren(PRAEFIX, 0)
+    assert protokoll[:3] == [
+        ("preis", "neutral", True),
+        ("merker", "setzen"),
+        ("schreiben", "50/59", "3"),
+    ]
+    assert anlage.werte[oid("60/5")] == "0"
+
+
+async def test_einschalten_laesst_die_preiskategorie_unberuehrt(lauf):
+    umstellung, anlage, _merker, _uhr, protokoll, _ = _aufbau(lauf)
+    anlage.stromtarif = Preise(protokoll, anlage)
+    await umstellung.ausfuehren(PRAEFIX, 1)
+    assert not [e for e in protokoll if e[0] == "preis"]
+
+
+async def test_scheitert_das_neutralstellen_laeuft_das_ausschalten_weiter(lauf):
+    umstellung, anlage, merker, _uhr, protokoll, _ = _aufbau(lauf)
+    anlage.werte[oid("60/5")] = "1"
+    anlage.stromtarif = Preise(protokoll, anlage, Schreibfehler("59/103"))
+    await umstellung.ausfuehren(PRAEFIX, 0)
+    assert anlage.werte[oid("60/5")] == "0"
+    assert merker.praefix is None
+
+
+def test_die_lieferung_des_stromtarifs_bietet_das_neutralstellen():
+    """`Umstellung` findet die Lieferung über `client.stromtarif` und ruft sie beim Namen."""
+    lieferung = load_standalone("stromtarif_lauf").Lieferung
+    assert inspect.iscoroutinefunction(lieferung.vor_dem_ausschalten)

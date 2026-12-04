@@ -36,6 +36,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Starts mit Automatik“ führt die Grenzen der Spanne als Attribute.
 - AeroWIN: Der Energy Pilot lässt sich samt Betriebswahl ohne Serviceebene schalten.
 - AeroWIN: Die Einrichtung fragt, ob der Energy Pilot laufen soll.
+- AeroWIN: Vor dem Ausschalten des Energy Pilot stellt HeatNexus die Preiskategorie neutral.
 
 ### Geändert
 

@@ -107,6 +107,8 @@ class Umstellung:
             return
         self._laeuft(True)
         try:
+            if ziel == 0:
+                await self._preis_neutral()
             await self.merker.setzen(praefix)
         except Exception:
             self._laeuft(False)
@@ -122,6 +124,16 @@ class Umstellung:
         if fehler is not None:
             raise fehler
         _LOGGER.info("Energy Pilot an %s auf %s umgestellt", self.client.host, ziel)
+
+    async def _preis_neutral(self) -> None:
+        """Liefert HeatNexus Strompreise, steht `59/103` Preiskategorie vor dem Ausschalten auf 1."""
+        if (lieferung := getattr(self.client, "stromtarif", None)) is None:
+            return
+        try:
+            await lieferung.vor_dem_ausschalten()
+        except Exception as fehler:
+            # Der Takt des Stromtarifs stellt nach dem Ausschalten selbst neutral.
+            _LOGGER.debug("Preiskategorie an %s nicht neutral: %s", self.client.host, fehler)
 
     async def _umstellen(self, praefix: str, ziel: int) -> None:
         await self.client.update(adresse(praefix, GRUNDZUSTAND), GRUND_EINSTELLEN)

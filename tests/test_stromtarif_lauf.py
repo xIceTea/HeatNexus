@@ -639,3 +639,37 @@ async def test_andere_lesefehler_der_betriebswahl_bleiben_voruebergehend(lauf):
     anlage.meta_stoerung["59/99"] = 503
     assert await lieferung.takt(quelle(lauf), FRUEH, 60) == lauf.GRUND_LESEN
     assert anlage.geschrieben == []
+
+
+async def test_waehrend_der_umstellung_des_energy_pilot_ruht_der_takt(lauf):
+    """Auch das Neutralstellen wartet, bis `50/59` wieder im Grundzustand steht."""
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), JETZT - timedelta(hours=10), 0)
+    anlage.geschrieben.clear()
+    anlage.energy_pilot_umstellung = True
+    assert await lieferung.takt(quelle(lauf), JETZT, 60) == lauf.GRUND_UMSTELLUNG
+    anlage.werte[oid("60/5")] = "0"
+    assert await lieferung.takt(quelle(lauf), JETZT, 120) == lauf.GRUND_UMSTELLUNG
+    assert anlage.geschrieben == []
+    anlage.energy_pilot_umstellung = False
+    await lieferung.takt(quelle(lauf), JETZT, 180)
+    assert anlage.geschrieben == [("59/103", "1")]
+
+
+async def test_vor_dem_ausschalten_steht_die_kategorie_genau_einmal_neutral(lauf):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), JETZT - timedelta(hours=10), 0)
+    anlage.geschrieben.clear()
+    await lieferung.vor_dem_ausschalten()
+    anlage.werte[oid("60/5")] = "0"
+    await lieferung.takt(quelle(lauf), JETZT, 60)
+    assert anlage.geschrieben == [("59/103", "1")]
+    assert lieferung.beendet is False
+
+
+async def test_vor_dem_ausschalten_ohne_lieferung_schreibt_nichts(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.tarifliste = ({"data": [{"tarif": 1}]}, 200)
+    await lieferung.takt(quelle(lauf), JETZT, 0)
+    await lieferung.vor_dem_ausschalten()
+    assert anlage.geschrieben == []

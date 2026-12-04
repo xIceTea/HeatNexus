@@ -56,6 +56,7 @@ GRUND_LAEUFT = "takt_laeuft"
 GRUND_KEINE_WAERMEPUMPE = "keine_waermepumpe"
 GRUND_PRUEFUNG_WIEDERHOLT = "pruefung_wiederholt"
 GRUND_BEENDET = "beendet"
+GRUND_UMSTELLUNG = "energy_pilot_umstellung"
 
 
 @dataclass(frozen=True)
@@ -147,6 +148,9 @@ class Lieferung:
         return grund
 
     async def _takt(self, quelle: Quelle | None, jetzt: datetime, seit_start: float) -> str:
+        if getattr(self.client, "energy_pilot_umstellung", False):
+            # `50/59` steht auf Einstellen; erst nach dem Zurückstellen wird wieder gelesen und geschrieben.
+            return GRUND_UMSTELLUNG
         if self.gestoppt:
             if self.zuletzt_geliefert:
                 # Das Neutralstellen beim Stopp ist gescheitert.
@@ -438,6 +442,15 @@ class Lieferung:
             _LOGGER.debug("Stromtarif an %s: Takt beim Beenden abgebrochen", self.praefix)
             self._laufender.cancel()
             gesperrt = await self._sperre_holen()
+        try:
+            await self._einmal_neutral()
+        finally:
+            if gesperrt:
+                self._sperre.release()
+
+    async def vor_dem_ausschalten(self) -> None:
+        """Vor `60/5` Energy Pilot aktivieren = 0: laufenden Takt abwarten, `59/103` Preiskategorie = 1."""
+        gesperrt = await self._sperre_holen()
         try:
             await self._einmal_neutral()
         finally:
