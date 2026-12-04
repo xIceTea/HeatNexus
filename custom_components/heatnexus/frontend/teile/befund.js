@@ -111,7 +111,7 @@ const HILFE = {
 };
 
 const HILFE_BEOBACHTUNG =
-  "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten.";
+  "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten. Oben stehen die Kennwerte mit Hinweis; ein Tipp führt zur Kachel. Mit dem Auge blendest du einen Hinweis für dich aus.";
 
 // Welcher Abschnitt des Servers in welcher Gruppe steht, und wie die Gruppe heißt.
 const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", puffer: "puffer", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff" };

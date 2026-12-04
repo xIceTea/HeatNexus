@@ -119,7 +119,9 @@ HILFE_KARTEN = {
         "des Reiters. Karten lassen sich am Griff ziehen oder mit den Pfeilen "
         "verschieben. Am Griff stellst du auch ihre Breite ein oder blendest "
         "sie aus. In der Leiste wählst du die Zahl der Spalten. Reiter und "
-        "Gruppen der Auswertung lassen sich ebenso ausblenden. Unter „Im Blick“"
+        "Gruppen der Auswertung lassen sich ebenso ausblenden. Kacheln der "
+        "Auswertung machst du mit der runden Taste an ihrer Ecke breiter. "
+        "Unter „Im Blick“"
         " fügt „+ Kennwert“ weitere Kennwerte hinzu. Die Anordnung gilt nur für"
         " dich; das Menü in der Leiste setzt sie zurück."
     ),
