@@ -28,6 +28,7 @@ from . import bedingung, waermequelle
 from .const import (
     CONF_LABEL,
     CONF_SYSTEMS,
+    QUELLE_IM_PUFFER,
     QUELLE_IM_RAUM,
     QUELLE_SOLAR,
     QUELLEN_ARTEN,
@@ -103,8 +104,8 @@ def leitung_schema(vorhanden: Mapping[str, Any]) -> vol.Schema:
 
 
 def hat_leitung(art: Any) -> bool:
-    """Ob die Bauart eine Leitung zum Puffer hat; ein Ofen heizt den Raum."""
-    return art not in QUELLE_IM_RAUM
+    """Ob die Bauart eine Leitung zum Puffer hat; ein Ofen heizt den Raum, ein Heizstab sitzt im Puffer."""
+    return art not in QUELLE_IM_RAUM | QUELLE_IM_PUFFER
 
 
 def zustandsvorschlaege(hass: Any, entity_id: str | None) -> list[str]:

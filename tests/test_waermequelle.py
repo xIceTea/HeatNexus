@@ -827,12 +827,32 @@ def test_ein_ofen_hat_keine_leitung_im_schaubild():
     assert {str(k) for k in quellen_schema({}).schema} & {"pumpe", "vorlauf", "ruecklauf"} == set()
 
 
-async def test_die_leitung_steht_im_zweiten_schritt_ausser_beim_ofen(hass):
+def test_ein_heizstab_bekommt_keine_pumpe_und_keine_leitung():
+    """Der Heizstab liegt auf der Zeichnung des Puffers; Pumpe, Vorlauf und Rücklauf entfallen."""
+    from custom_components.heatnexus.waermequelle_flow import quelle_aus_eingabe
+
+    eingabe = {
+        "name": "Heizstab",
+        "art": "heizstab",
+        "pumpe": True,
+        "vorlauf": "sensor.vl",
+        "ruecklauf": "sensor.rl",
+        "bedingung_art": "zustand",
+        "quelle": "binary_sensor.heizstab",
+    }
+    quelle, fehler = quelle_aus_eingabe(eingabe)
+
+    assert fehler == {}
+    assert (quelle["pumpe"], quelle["vorlauf"], quelle["ruecklauf"]) == (False, None, None)
+
+
+async def test_die_leitung_steht_im_zweiten_schritt_ausser_bei_ofen_und_heizstab(hass):
+    """Ein Heizstab sitzt im Puffer und hat wie der Ofen keine eigene Leitung."""
     from custom_components.heatnexus.const import SUBEINTRAG_QUELLE
 
     hass.states.async_set("binary_sensor.quelle", "on")
     felder = {}
-    for art in ("solar", "ofen"):
+    for art in ("solar", "ofen", "heizstab"):
         eintrag = _mock_eintrag(hass, {})
         ablauf = await hass.config_entries.subentries.async_init(
             (eintrag.entry_id, SUBEINTRAG_QUELLE), context={"source": "user"}
@@ -845,3 +865,4 @@ async def test_die_leitung_steht_im_zweiten_schritt_ausser_beim_ofen(hass):
 
     assert {"pumpe", "vorlauf", "ruecklauf"} <= felder["solar"]
     assert {"pumpe", "vorlauf", "ruecklauf"} & felder["ofen"] == set()
+    assert {"pumpe", "vorlauf", "ruecklauf"} & felder["heizstab"] == set()

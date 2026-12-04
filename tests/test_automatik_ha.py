@@ -701,6 +701,36 @@ async def test_ohne_programm_misst_die_kachel_nicht_gegen_den_frostschutz(szenar
     assert AutomatikAbweichung._wert(None, sz.laufzeit) is None
 
 
+async def test_heizkreis_aus_steht_am_sensor_und_im_panel(hass, szenario):
+    """Betriebswahl Standby an der Steuerung: Zustandssensor und WebSocket melden den Kreis als aus."""
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    from custom_components.heatnexus.automatik.entitaeten import KLASSEN
+    from custom_components.heatnexus.automatik.verwaltung import unique_id
+
+    sz = await szenario(zeit=None)
+    plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
+    plattform.config_entry = sz.eintrag
+    zustand = KLASSEN["zustand"](sz.verwaltung, HEIZKREIS)
+    await plattform.async_add_entities([zustand])
+    sensor = er.async_get(hass).async_get_entity_id(
+        "sensor", "heatnexus", unique_id(HEIZKREIS, "zustand")
+    )
+
+    async def melden(wahl: str) -> tuple[bool, bool]:
+        sz.oids[f"{PREFIX}/3/50/0"] = wahl
+        await sz.laufzeit.auswerten()
+        zustand.async_write_ha_state()
+        await hass.async_block_till_done()
+        return hass.states.get(sensor).attributes["heizkreis_aus"], (await sz.kreis())[
+            "heizkreis_aus"
+        ]
+
+    assert await melden("1") == (False, False)
+    assert await melden("0") == (True, True)
+
+
 async def test_lage_kennt_at_und_vorlauf_der_steuerung(szenario):
     sz = await szenario(zeit=None)
     sz.oids[f"{PREFIX}/0/0/0"] = "18.4"
