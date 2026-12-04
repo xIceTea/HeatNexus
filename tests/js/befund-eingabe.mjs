@@ -576,7 +576,7 @@ const MIT_LAGERRAUM = {
     bestand: 8.5,
     lagerraum: { hoechst: 30, gebucht: 8.7, verbraucht: 0.2 },
     lieferungen: [
-      { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5, juengste: true },
+      { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5, zuletzt_eingetragen: true },
       { tag: "2026-11-01", menge: 3, id: 4, danach: null },
     ],
   },
@@ -604,13 +604,13 @@ const MIT_LAGERRAUM = {
 }
 
 {
-  // Eine ältere Lieferung gab der Steuerung kein Warnlevel; Ändern und Löschen nennen keins.
+  // Eine früher eingetragene Lieferung gab der Steuerung kein Warnlevel; es bleibt, wie es ist.
   const aelter = {
     ...MIT_LAGERRAUM,
     angaben: {
       ...MIT_LAGERRAUM.angaben,
       lieferungen: [
-        { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5, juengste: true },
+        { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5, zuletzt_eingetragen: true },
         { tag: "2026-11-01", menge: 3, id: 4, danach: [6.7], ohne: 5.5 },
       ],
     },
@@ -624,8 +624,8 @@ const MIT_LAGERRAUM = {
   taste(zweites.element._befundLieferungen(aelter).querySelectorAll(".befund-lieferzeile")[1], "Löschen").ausloesen("click");
   await abwarten();
   const text = zweites.element.shadowRoot.querySelector(".dialog-text").textContent;
-  if (text.includes("Warnlevel")) throw new Error(text);
-  faelle.push("Ältere Lieferung: kein Warnlevel beim Ändern und Löschen");
+  if (!text.includes("Das Warnlevel Lagerraum der Steuerung bleibt unverändert.") || text.includes("HeatNexus stellt")) throw new Error(text);
+  faelle.push("Früher eingetragene Lieferung: Ändern ohne Warnlevel, Löschen nennt es unverändert");
 }
 
 {

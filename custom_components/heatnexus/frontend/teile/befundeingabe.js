@@ -177,7 +177,7 @@ export const BefundEingabeMixin = (Basis) =>
     /** Im Dialog „Lieferung ändern“ der Satz zum Warnlevel; nur bei der letzten Befüllung und neuem Vorrat. */
     _warnlevelNachAenderung(b, l, menge) {
       const lagerraum = (b.angaben || {}).lagerraum;
-      if (!lagerraum || !l.juengste) return null;
+      if (!lagerraum || !l.zuletzt_eingetragen) return null;
       const satz = element("div", "befund-warnlevel");
       satz.aktualisieren = () => {
         const m = feldZahl(menge);
@@ -333,9 +333,13 @@ export const BefundEingabeMixin = (Basis) =>
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
       const saetze = [this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.")];
-      // Wo die Steuerung ein Warnlevel führt, nennt die Rückfrage bei der letzten Befüllung den neuen Wert.
+      // Wo die Steuerung ein Warnlevel führt, nennt die Rückfrage den neuen Wert; nur die zuletzt eingetragene Befüllung ändert ihn.
       const lagerraum = (b.angaben || {}).lagerraum;
-      if (lagerraum && l.juengste && typeof l.ohne === "number") saetze.push(this._warnlevelText(l.ohne, lagerraum.hoechst));
+      if (lagerraum && typeof l.ohne === "number") {
+        saetze.push(l.zuletzt_eingetragen
+          ? this._warnlevelText(l.ohne, lagerraum.hoechst)
+          : this._t("Das Warnlevel Lagerraum der Steuerung bleibt unverändert."));
+      }
       if (!(await this._bestaetigen(this._t("Lieferung löschen"), saetze.join("\n\n"), null, { ja: "Löschen" }))) return;
       try {
         await this._korrekturSpeichern("brennstoff_lieferung_loeschen", { lieferung }, entity);

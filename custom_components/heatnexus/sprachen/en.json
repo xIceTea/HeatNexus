@@ -1308,6 +1308,7 @@
   "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t.": "HeatNexus sets the controller's warning level storage room to {t} t.",
   "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t, den Höchstwert.": "HeatNexus sets the controller's warning level storage room to {t} t, the maximum.",
   "Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.": "The fuel level storage room then starts again at 100 %.",
+  "Das Warnlevel Lagerraum der Steuerung bleibt unverändert.": "The controller's warning level storage room stays unchanged.",
   "Die Lieferung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben.": "The delivery is saved. The warning level storage room could not be written to the controller.",
   "Lager leer?": "Store empty?",
   "Vorrat fehlt": "Stock missing",

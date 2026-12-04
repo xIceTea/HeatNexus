@@ -162,7 +162,7 @@ def platz_der_lieferung(lager: dict[str, Any], kennung: int) -> int | None:
     return None
 
 
-def juengste_lieferung(lager: dict[str, Any]) -> int | None:
+def zuletzt_eingetragen(lager: dict[str, Any]) -> int | None:
     """Die zuletzt eingetragene Befüllung; nur sie gab der Steuerung das Warnlevel Lagerraum."""
     mit_menge = [e for e in lager.get("lieferungen") or [] if (e.get("menge") or 0) > 0]
     return mit_menge[-1].get("id") if mit_menge else None
@@ -338,7 +338,7 @@ def _wirkung(
 ) -> dict[int, dict[str, Any]]:
     """Je Lieferung, was Löschen und eine neue Menge am Vorrat ändern; der Dialog nennt das Warnlevel."""
     lieferungen = lager.get("lieferungen") or []
-    juengste = juengste_lieferung(lager)
+    letzte = zuletzt_eingetragen(lager)
     wirkung: dict[int, dict[str, Any]] = {}
     for nr, eintrag in enumerate(lieferungen):
         if (eintrag.get("menge") or 0) <= 0:
@@ -347,7 +347,7 @@ def _wirkung(
         wirkung[eintrag.get("id")] = (
             {"danach": _danach(lieferungen, nr)}
             | ({"ohne": ohne} if ohne is not None and ohne != vorrat else {})
-            | ({"juengste": True} if eintrag.get("id") == juengste else {})
+            | ({"zuletzt_eingetragen": True} if eintrag.get("id") == letzte else {})
         )
     return wirkung
 

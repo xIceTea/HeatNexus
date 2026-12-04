@@ -243,13 +243,13 @@ class BrennstoffVorrat(_Lager, NumberEntity):
     async def _korrigieren(self, lieferung: int, felder: dict[str, Any] | None) -> None:
         """Das Warnlevel setzt den Befüllgrad Lagerraum auf 100 %; deshalb nur bei der letzten Befüllung."""
         s = self._sammler
-        juengste = (
+        letzte = (
             s is not None
-            and brennstoff.juengste_lieferung(s.archiv.lager(self._ziel.prefix)) == lieferung
+            and brennstoff.zuletzt_eingetragen(s.archiv.lager(self._ziel.prefix)) == lieferung
         )
         vorher = self._vorrat_jetzt()
         self._lieferung_setzen(lieferung, felder)
-        if juengste:
+        if letzte:
             await self._warnlevel_abgleichen(vorher)
 
     def _vorrat_jetzt(self) -> float | None:
