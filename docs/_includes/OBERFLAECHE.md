@@ -117,10 +117,22 @@ rechnet HeatNexus die vergangenen Tage aus der Langzeitstatistik nach.
 Jeder Kennwert steht auch als Sensor bereit. Auffällige Ergebnisse lassen sich
 auf Wunsch als Hinweis in der Seitenleiste melden.
 
+Die Spur unter einer Zahl trennt Menge und Bewertung. Mengen wie Laufzeit oder
+Starts stehen in einer Farbe; je kräftiger, desto mehr. Grün und Gelb bewerten
+wie der Punkt neben dem Namen: Grün liegt im Ziel, Gelb zeigt einen Hinweis.
+Im Windhager-Stil stehen Mengen in Grau, weil Rot dort die Auswahl zeigt.
+
 ## Fenster „Darstellung“
 
 Das Fenster gilt nur für den eigenen Benutzer. Ein Klick zeigt die Wahl sofort,
 „Übernehmen“ speichert sie.
+
+Eine Vorschau zeigt jede Wahl an Kopfzeile, Reitern, einem Zeitprogramm, einer
+Kachel und den Tasten. Bei genug Platz steht sie rechts neben der Auswahl und
+bleibt beim Blättern stehen. Die runde Taste am Rand klappt sie ein, und sie
+bleibt eingeklappt, bis derselbe Benutzer sie wieder öffnet. In einem schmalen
+Fenster, etwa am Handy, steht oben ein Streifen mit Kopfzeile, Wert, Haupttaste
+und Zeitprogramm.
 
 - **Farbsatz und Helligkeit:** Der Farbsatz färbt Oberfläche und Schaubild,
   die Helligkeit wählt seine dunkle oder helle Fassung. `Automatisch` folgt
