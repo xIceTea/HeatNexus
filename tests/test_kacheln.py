@@ -60,12 +60,12 @@ def test_der_aktive_zustand_steht_in_der_schriftfassung_des_akzents(bilanz):
 
 
 def test_werte_stehen_mit_einheit_und_farbe(bilanz):
-    assert "Modulation" in bilanz["leitwertText"] and "71 °C" in bilanz["leitwertText"]
-    assert "Leistung 55 %" in bilanz["leitwertText"]
+    assert "Modulation" in bilanz["leitwertText"] and "71\u202f°C" in bilanz["leitwertText"]
+    assert "Leistung 55\u202f%" in bilanz["leitwertText"]
     assert bilanz["leitwertAktiv"] is True
-    assert bilanz["kennwerte"] == ["45,2 °C", "12 h", "läuft", "80 %"]
+    assert bilanz["kennwerte"] == ["45,2\u202f°C", "12\u202fh", "läuft", "80\u202f%"]
     assert bilanz["warnfarbe"] is True and bilanz["ohneWarnfarbe"] is True
-    assert "68,0 °C" in bilanz["pufferText"] and bilanz["saeuleVerlauf"] is True
+    assert "68,0\u202f°C" in bilanz["pufferText"] and bilanz["saeuleVerlauf"] is True
 
 
 def test_der_puffer_zeigt_schaltwerte_als_wort_nicht_als_on(bilanz):
@@ -78,15 +78,15 @@ def test_der_puffer_zeigt_schaltwerte_als_wort_nicht_als_on(bilanz):
 
 def test_ein_klick_oeffnet_den_verlauf(bilanz):
     assert bilanz["klickOeffnet"] == "sensor.vorlauf"
-    assert bilanz["anzeige"] == "45,2 °C"
+    assert bilanz["anzeige"] == "45,2\u202f°C"
     assert bilanz["anzeigeFehlt"] == "–"
 
 
 def test_zahlen_folgen_der_sprache_der_beschriftung(bilanz):
-    assert bilanz["anzeigeEnglisch"] == "45.2 °C"
-    assert bilanz["anzeigeGewaehlt"] == "45,2 °C"
-    assert bilanz["anzeigeOhneGruppen"] == "12345.6 kWh"
-    assert bilanz["kennwerteEnglisch"][0] == "45.2 °C"
+    assert bilanz["anzeigeEnglisch"] == "45.2\u202f°C"
+    assert bilanz["anzeigeGewaehlt"] == "45,2\u202f°C"
+    assert bilanz["anzeigeOhneGruppen"] == "12345.6\u202fkWh"
+    assert bilanz["kennwerteEnglisch"][0] == "45.2\u202f°C"
 
 
 def test_schaltzustaende_folgen_der_sprache_der_karte(bilanz):

@@ -1547,7 +1547,7 @@ def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durc
 
 def test_die_heizgrenze_steht_als_skala_mit_marke(durchlauf):
     grenze = durchlauf["befund"]["heizgrenze"]
-    assert grenze["wert"] == "16,9 °C"
+    assert grenze["wert"] == "16,9\u202f°C"
     assert grenze["urteil"] == "7,1 K unter der Einstellung"
     assert grenze["marke"] == 88
     assert grenze["achse"] == ["10\u202f°C", "eingestellt 24\u202f°C"]
@@ -1751,7 +1751,7 @@ def test_der_waermespeicher_nennt_wie_viele_vergleichstage_noch_fehlen(durchlauf
 def test_am_abgas_zeigen_zahl_und_spur_denselben_abstand_zum_bezug(durchlauf):
     """Zahl und Spur der Kachel nennen den Anstieg gegen den Bezug nach der Reinigung."""
     abgas = durchlauf["befundGruende"]["abgas"]
-    assert abgas["wert"] == "+5,2 K"
+    assert abgas["wert"] == "+5,2\u202fK"
     assert abgas["beisatz"] == "mehr als nach der Reinigung"
     assert abgas["tipp"] == "02.11.: +5,2 K gegenüber dem Bezug"
     assert abgas["achse"] == "Abgas über dem Bezug nach der Reinigung, in K"
@@ -1767,7 +1767,7 @@ def test_ohne_reinigungsdatum_nennt_die_achse_die_ersten_tage(durchlauf):
 
 def test_das_bild_am_abgas_traegt_einheit_und_bezugslinie(durchlauf):
     """Im Fenster stehen die Messwerte je Tag; die Achse nennt die Einheit, die Linie den Bezug."""
-    assert durchlauf["befundGruende"]["abgas"]["bild"] == ["73 K", "Bezug 57,3 K"]
+    assert durchlauf["befundGruende"]["abgas"]["bild"] == ["73\u202fK", "Bezug 57,3 K"]
 
 
 # ---------------------------------------------------------------------------
@@ -2087,7 +2087,7 @@ def erzeuger() -> dict:
 def test_die_kopfzeile_reiht_die_kopfwerte_mit_vorsatz(erzeuger):
     """Ein Wert ohne Zustand fällt weg, statt als „unavailable“ im Kopf zu stehen."""
     assert erzeuger["namen"] == ["AeroWIN", "BioWIN"]
-    assert erzeuger["kopf_aero"] == "Heizen · 62 % · COP 3.6"
+    assert erzeuger["kopf_aero"] == "Heizen · 62\u202f% · COP 3.6"
     assert erzeuger["kopf_bio"] == "Standby"
 
 

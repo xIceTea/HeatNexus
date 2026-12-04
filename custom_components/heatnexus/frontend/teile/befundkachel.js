@@ -124,11 +124,11 @@ export const BefundKachelMixin = (Basis) =>
         const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
         return letzte ? kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) : "";
       }
-      if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)} ${a.einheit || ""}`.trim();
+      if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)}\u202f${a.einheit || ""}`.trim();
       if (b.art.startsWith("pflege_")) return this._befundFrist(b);
       const zahl = this._befundZahl(b.wert);
       const plus = ["naechte", "abgas", "abgasverlust", "starts", "arbeitszahl"].includes(b.art) && b.wert > 0 ? "+" : "";
-      return `${plus}${zahl} ${b.einheit || ""}`.trim();
+      return `${plus}${zahl}\u202f${b.einheit || ""}`.trim();
     }
 
     /** Die Frist einer Pflege in Tagen; ohne Datum der Rest laut Steuerung. */

@@ -65,7 +65,7 @@ export const WerteMixin = (Basis) =>
         return zustand.attributes.device_class === "duration" ? mitAbstand(text) : text;
       }
       const einheit = zustand.attributes.unit_of_measurement;
-      return einheit ? `${zustand.state} ${einheit}` : zustand.state;
+      return einheit ? `${zustand.state}\u202f${einheit}` : zustand.state;
     }
 
     /**

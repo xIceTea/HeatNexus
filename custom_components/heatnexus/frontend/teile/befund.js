@@ -625,8 +625,8 @@ export const BefundMixin = (Basis) =>
         [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
         // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.
         [a.zuletzt && !(a.erledigt || []).length ? kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) : null, "Zuletzt erledigt", (w) => w],
-        [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)} ${a.einheit || ""}`],
-        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)} ${a.einheit || ""}`],
+        [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`],
+        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
         [a.gemeldet ? kalenderdatumText(a.gemeldet, this._hass, this._panelSprache()) : null, "Wartung gemeldet am", (w) => w],
         [a.bezug_seit ? kalenderdatumText(a.bezug_seit, this._hass, this._panelSprache()) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
@@ -696,7 +696,7 @@ export const BefundMixin = (Basis) =>
       const text = [
         kalenderdatumText(l.tag, this._hass, this._panelSprache()),
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
-        `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))} ${einheit}`.trim(),
+        `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim(),
         l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)} €` : null,
         l.notiz || null,
       ].filter(Boolean);
@@ -956,7 +956,7 @@ export const BefundMixin = (Basis) =>
         this._befundAblesbar(feld, g, text(eintraege[i][0], wert));
         s.appendChild(g);
       });
-      s.append(svg("line", { x1: 40, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 36, y: 14, "text-anchor": "end" }, `${this._befundZahl(hoch * mal, 0)} ${einheit}`.trim()));
+      s.append(svg("line", { x1: 40, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 36, y: 14, "text-anchor": "end" }, `${this._befundZahl(hoch * mal, 0)}\u202f${einheit}`.trim()));
       if (mitBezug) {
         const y = 68 - (bezug / hoch) * 60;
         s.append(

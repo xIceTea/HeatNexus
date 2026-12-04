@@ -73,7 +73,7 @@ def test_die_huelle_zeichnet_mit_der_geladenen_fassung(bilanz):
         "heatnexus-kennwerte-a",
         "heatnexus-schaubild-a",
     ]
-    assert "68,0 °C" in start["text"] and "–" in start["text"]
+    assert "68,0\u202f°C" in start["text"] and "–" in start["text"]
     assert start["hassGereicht"] is True and start["layoutGereicht"] == "grid"
     assert start["hinweis"] == 0
     assert bilanz["groesseOhneHass"] == [2, 12, 6]
@@ -91,7 +91,7 @@ def test_eine_neue_fassung_des_servers_wird_nachgeladen(bilanz):
     nach = bilanz["nachWechsel"]
     assert bilanz["getauscht"] is True
     assert nach["innen"] == ["heatnexus-puffer-b", "heatnexus-kennwerte-b", "heatnexus-schaubild-b"]
-    assert "68,0 °C" in nach["text"] and "neu" in nach["text"]
+    assert "68,0\u202f°C" in nach["text"] and "neu" in nach["text"]
     assert nach["hassGereicht"] is True and nach["layoutGereicht"] == "grid"
     assert nach["schaubildNeuGefragt"] is True
     assert nach["hinweis"] == 0 and nach["warnungen"] == 0

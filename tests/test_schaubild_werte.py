@@ -37,7 +37,7 @@ def werte() -> dict:
 def test_unter_dem_bild_steht_jede_zahl_in_der_spalte_ihres_anlagenteils(werte):
     """Zwei Reihen zu 4 und 3 Teilen; jede Zahl trägt ihren Namen."""
     assert werte["unter_leisten"] == [
-        [["Vorratsbehälter63 %"], [], [], ["Kessel71.5 °C"]],
+        [["Vorratsbehälter63\u202f%"], [], [], ["Kessel71.5\u202f°C"]],
         [[], [], ["COP3.6"]],
     ]
     assert werte["unter_marken"] == []
@@ -51,13 +51,13 @@ def test_im_bild_gibt_es_keine_wertleiste(werte):
     assert werte["bild_leisten"] == [None, None]
     assert "COP 3.6" in werte["bild_marken"]
     # Am Behälter steht im Bild nur die Zahl, ohne das Wort „Vorratsbehälter“.
-    assert "63 %" in werte["bild_marken"]
+    assert "63\u202f%" in werte["bild_marken"]
     assert not any("Vorratsbehälter" in marke for marke in werte["bild_marken"])
 
 
 def test_im_bild_steht_jede_zahl_nur_in_ihrer_reihe(werte):
     """Die Zahlen liegen ungeschnitten über der Zeichnung und zeigen sich nur einmal."""
-    assert werte["bild_je_reihe"] == [["71.5 °C", "63 %"], ["COP 3.6"]]
+    assert werte["bild_je_reihe"] == [["71.5\u202f°C", "63\u202f%"], ["COP 3.6"]]
 
 
 def test_automatisch_folgt_der_tatsaechlichen_breite(werte):
@@ -68,7 +68,7 @@ def test_automatisch_folgt_der_tatsaechlichen_breite(werte):
 
 
 def test_der_befuellgrad_bleibt_bei_null_prozent_weg(werte):
-    assert werte["lager_null"] == ["71.5 °C", "COP 3.6"]
+    assert werte["lager_null"] == ["71.5\u202f°C", "COP 3.6"]
 
 
 def test_der_behaelter_zeigt_seine_stufe_mit_koernung_und_umriss(werte):
@@ -94,24 +94,24 @@ def test_der_luefter_laeuft_an_der_leistung_oder_an_der_waermelieferung(werte):
 
 
 def test_der_puffer_zeigt_ohne_wahl_zwei_zahlen(werte):
-    assert werte["puffer_zwei"]["marken"] == ["60.5 °C", "46.6 °C"]
+    assert werte["puffer_zwei"]["marken"] == ["60.5\u202f°C", "46.6\u202f°C"]
     assert werte["puffer_zwei"]["wort"] == "50%"
 
 
 def test_mit_drei_pufferwerten_rueckt_das_wort_nach_oben(werte):
-    assert werte["puffer_drei"]["marken"] == ["60.5 °C", "46.6 °C", "50.7 °C"]
+    assert werte["puffer_drei"]["marken"] == ["60.5\u202f°C", "46.6\u202f°C", "50.7\u202f°C"]
     assert werte["puffer_drei"]["wort"] == "30%"
 
 
 def test_der_tooltip_nennt_mitte_und_beladegrad(werte):
     assert werte["puffer_zwei"]["titel"] == (
-        "Puffer: oben 60.5 °C, Mitte 50.7 °C, unten 46.6 °C, Beladegrad 38 %"
+        "Puffer: oben 60.5\u202f°C, Mitte 50.7\u202f°C, unten 46.6\u202f°C, Beladegrad 38\u202f%"
     )
 
 
 def test_ohne_beladegrad_bleibt_der_tooltip_bei_den_fuehlern(werte):
     assert werte["puffer_ohne_beladegrad"]["titel"] == (
-        "Puffer: oben 60.5 °C, Mitte 50.7 °C, unten 46.6 °C"
+        "Puffer: oben 60.5\u202f°C, Mitte 50.7\u202f°C, unten 46.6\u202f°C"
     )
 
 
@@ -130,7 +130,7 @@ def test_an_einer_quelle_traegt_die_temperatur_vorlauf_und_ruecklauf_im_tooltip(
     """Am Handy bleibt nur die erste Marke sichtbar; ihr Tooltip nennt alle Werte der Quelle."""
     haupt, vorlauf, ruecklauf = werte["quelle"]
     assert haupt["klassen"] == ["quelle-haupt"]
-    assert haupt["titel"] == "Kollektor 6.0 °C, Vorlauf 35.7 °C, Rücklauf 30.5 °C"
+    assert haupt["titel"] == "Kollektor 6.0\u202f°C, Vorlauf 35.7\u202f°C, Rücklauf 30.5\u202f°C"
     assert [vorlauf["klassen"], ruecklauf["klassen"]] == [["quelle-neben"], ["quelle-neben"]]
     assert [vorlauf["titel"], ruecklauf["titel"]] == ["", ""]
 
@@ -140,10 +140,10 @@ def test_fehlt_der_ersten_marke_der_wert_zeigt_die_quelle_die_naechste(werte):
     temperatur, vorlauf, ruecklauf = werte["quelle_ohne_temperatur"]
     assert temperatur["klassen"] == ["quelle-neben"]
     assert vorlauf["klassen"] == ["quelle-haupt"]
-    assert vorlauf["titel"] == "Vorlauf 35.7 °C, Rücklauf 30.5 °C"
+    assert vorlauf["titel"] == "Vorlauf 35.7\u202f°C, Rücklauf 30.5\u202f°C"
     assert [ruecklauf["klassen"], ruecklauf["titel"]] == [["quelle-neben"], ""]
 
 
 def test_marken_ohne_quelle_bleiben_ohne_tooltip(werte):
-    assert werte["puffer_zwei"]["marken"] == ["60.5 °C", "46.6 °C"]
+    assert werte["puffer_zwei"]["marken"] == ["60.5\u202f°C", "46.6\u202f°C"]
     assert "quelle" not in json.dumps(werte["bild_marken"])

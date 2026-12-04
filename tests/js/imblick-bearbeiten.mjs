@@ -83,7 +83,7 @@ element._anordnen = true;
   const zeilen = () => auswahl.querySelectorAll(".imblick-zeile");
   const zeile = (name) => zeilen().find((z) => text(z.querySelector(".imblick-name")) === name);
   pruefen(zeilen().length === 3, "Auswahl: jeder Kennwert der Anlage", zeilen().length);
-  pruefen(text(zeile("Vorlauf unter Soll").querySelector(".imblick-wert")) === "3,5 %", "Auswahl: mit aktuellem Wert", text(zeile("Vorlauf unter Soll")));
+  pruefen(text(zeile("Vorlauf unter Soll").querySelector(".imblick-wert")) === "3,5\u202f%", "Auswahl: mit aktuellem Wert", text(zeile("Vorlauf unter Soll")));
   pruefen(zeile("Räume am Ziel").getAttribute("aria-pressed") === "true" && zeile("Vorlauf unter Soll").getAttribute("aria-pressed") === "false", "Auswahl: Häkchen an den angehefteten", null);
 
   zeile("Vorlauf unter Soll").ausloesen("click");
