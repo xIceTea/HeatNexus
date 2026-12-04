@@ -69,6 +69,8 @@ class Umstellungen:
     def __init__(self) -> None:
         self._vorher: dict[str, str] | None = None
         self._gesehen = 0
+        # Adressen, die die Automatik seit dem letzten Takt geschrieben hat.
+        self.automatik: list[str] = []
 
     def pruefen(
         self, client: Any, daten: Mapping[str, Any], jetzt: float
@@ -81,6 +83,7 @@ class Umstellungen:
         if geschrieben:
             self._gesehen = geschrieben[-1][0]
         gefunden = [(e[2], e[3], "heatnexus") for e in geschrieben if e[4] != "automatik"]
+        self.automatik = [e[2] for e in geschrieben if e[4] == "automatik"]
         jetzt_werte = stellwerte(daten)
         vorher, self._vorher = self._vorher, jetzt_werte
         if vorher is None:
@@ -93,6 +96,11 @@ class Umstellungen:
             if not any(e[2] == adresse and _gleich(e[3], wert) for e in frisch):
                 gefunden.append((adresse, wert, "anlage"))
         return gefunden
+
+
+def eingriffe(adressen: list[str], prefix: str) -> int:
+    """Ein Eingriff je Takt mit Schreiben an diesem Heizkreis; Temperatur und Dauer zählen als einer."""
+    return int(any(a.startswith(f"{prefix}/") for a in adressen))
 
 
 def _gleich(a: str, b: str) -> bool:

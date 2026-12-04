@@ -1658,5 +1658,7 @@
   "In dieser Woche der Messung merkt die Automatik Eingriffe nur vor. Schutz bei Gefahr und die Rücknahme eigener Eingriffe laufen weiter.": "In this measurement week the automation only notes interventions. Protection against danger and the withdrawal of its own interventions keep running.",
   "Wirkung": "Effect",
   "Wirkung messen": "Measure effect",
-  "Die Automatik schreibt im Wechsel eine Woche lang und rechnet in der nächsten Woche nur. Die Auswertung vergleicht die Brennerstarts je Gradtag beider Arten von Wochen.": "The automation alternates: it writes for one week and only calculates in the next. The analysis compares burner starts per degree day of both kinds of weeks."
+  "Die Automatik schreibt im Wechsel eine Woche lang und rechnet in der nächsten Woche nur. Die Auswertung vergleicht die Brennerstarts je Gradtag beider Arten von Wochen.": "The automation alternates: it writes for one week and only calculates in the next. The analysis compares burner starts per degree day of both kinds of weeks.",
+  "{n} Eingriff": "{n} intervention",
+  "{n} Eingriffe": "{n} interventions"
 }

@@ -374,6 +374,8 @@ class Sammler:
             werte["automatik"] = self._automatik_greift(b["device_id"])
             werte["raeume"] = self._raeume(b["device_id"])
             werte["anforderung"] = self._anforderung(b["device_id"])
+            # Das Schreiben des letzten Takts; die Umstellungen laufen nach den Heizkreisen.
+            werte["eingriffe"] = messgrundlage.eingriffe(self._umstellungen.automatik, p)
             laufzeit = verwaltung_holen(self.hass).laufzeiten.get(b["device_id"])
             werte |= messgrundlage.automatik(laufzeit, dt_util.as_local(jetzt))
             geschlossen |= self.archiv.messen(b["device_id"], zeit, werte)

@@ -33,6 +33,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
 - Die Auswertung zeigt je Puffer den Abstand zur nächsten Anforderung und den Trend.
 - Auf Wunsch misst die Automatik die eigene Wirkung im Wechsel von Schreib- und Rechenwochen.
+- Die Kachel „Wirkung der Automatik“ zählt die Eingriffe je Woche.
+- „Starts mit Automatik“ führt die Grenzen der Spanne als Attribute.
 
 ### Geändert
 

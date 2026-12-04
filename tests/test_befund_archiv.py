@@ -274,6 +274,19 @@ def test_tag_traegt_block_der_messung_komfort_und_pv(a):
     assert tag["pv_kwh"] == pytest.approx(5.75)
 
 
+def test_tag_zaehlt_eingriffe_der_automatik_nur_mit_angabe(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(25):
+        archiv.messen("hk", t + timedelta(hours=h), werte() | {"eingriffe": int(h in (6, 7, 18))})
+    assert archiv.stunden("hk")[6]["eingriffe"] == 1
+    assert archiv.tage_heizkreis("hk")[0]["eingriffe"] == 3
+    alt = a.Archiv()
+    for h in range(25):
+        alt.messen("hk", t + timedelta(hours=h), werte())
+    assert alt.tage_heizkreis("hk")[0]["eingriffe"] is None
+
+
 def test_tag_mit_wechsel_der_woche_hat_keinen_block(a):
     archiv = a.Archiv()
     t = datetime(2026, 10, 1, 0, 0)

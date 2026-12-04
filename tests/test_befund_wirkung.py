@@ -91,8 +91,13 @@ def test_aktivitaet_und_komfort_je_block(w):
     tage, kreis = reihe(w, [5, 6])
     befund = w.befund(tage, kreis, True, START + timedelta(days=13))
     assert befund.angaben["aktivitaet"] == [
-        [START.isoformat(), "schreibt", {"sonnentag": 7.0, "heizpause": 14.0}],
-        [(START + timedelta(days=7)).isoformat(), "haette", {"sonnentag": 7.0, "heizpause": 14.0}],
+        [START.isoformat(), "schreibt", {"sonnentag": 7.0, "heizpause": 14.0}, None],
+        [
+            (START + timedelta(days=7)).isoformat(),
+            "haette",
+            {"sonnentag": 7.0, "heizpause": 14.0},
+            None,
+        ],
     ]
     assert befund.angaben["komfort"] == {"schreibt": 3.5, "haette": 2.8}
 
@@ -129,4 +134,23 @@ def test_mehrere_heizkreise_brauchen_denselben_block(w):
         "eingriff_h": {"heizpause": 1.0, "sonnentag": 0.5},
         "komfort_kh": 2.0,
         "pv_kwh": 2.0,
+        "eingriffe": None,
     }
+
+
+def test_eingriffe_je_woche_nur_mit_zaehler(w):
+    tage, kreis = reihe(w, [5, 6])
+    for i, datum in enumerate(sorted(kreis)[:7]):
+        kreis[datum]["eingriffe"] = 1 if i % 2 == 0 else 0
+    zeilen = w.befund(tage, kreis, True, START + timedelta(days=13)).angaben["aktivitaet"]
+    # Die erste Woche zählt vier Eingriffe; die zweite stammt aus einem Archiv ohne Zähler.
+    assert [z[3] for z in zeilen] == [4, None]
+
+
+def test_spanne_als_attribute_nur_mit_wert(w):
+    angaben = {"starts": {"spanne": [-40.0, -24.0]}}
+    mit = {"art": "starts", "wert": -32.0, "angaben": angaben}
+    assert w.attribute(mit) == {"spanne_unten": -40.0, "spanne_oben": -24.0}
+    assert w.attribute(mit | {"wert": None}) == {}
+    assert w.attribute(mit | {"art": "laufzeit"}) == {}
+    assert w.attribute(None) == {}

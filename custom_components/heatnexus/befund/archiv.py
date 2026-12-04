@@ -82,7 +82,14 @@ def _stunde_automatik(messungen: list[dict[str, Any]]) -> dict[str, Any]:
         "anforderung": {r: w for r, ws in anforderung.items() if (w := _mittel(ws)) is not None},
         "block": _gemeinsam(m.get("block") for m in messungen),
         "pv": max((p for m in messungen if (p := m.get("pv")) is not None), default=None),
+        "eingriffe": _anzahl(m.get("eingriffe") for m in messungen),
     }
+
+
+def _anzahl(werte: Iterable[Any]) -> int | None:
+    """Summe ganzer Zahlen; ohne jede Angabe `None`, damit ältere Archive keine 0 zeigen."""
+    zahlen = [w for w in werte if isinstance(w, int) and not isinstance(w, bool)]
+    return sum(zahlen) if zahlen else None
 
 
 def _gemeinsam(werte: Iterable[Any]) -> str | None:
@@ -132,6 +139,7 @@ def _tag_heizkreis(stunden: list[dict[str, Any]]) -> dict[str, Any]:
         "block": _block_des_tags(stunden),
         "komfort_kh": _summe(_unbehagen(s) for s in stunden),
         "pv_kwh": max((p for s in stunden if (p := s.get("pv")) is not None), default=None),
+        "eingriffe": _anzahl(s.get("eingriffe") for s in stunden),
     }
 
 

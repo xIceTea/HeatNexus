@@ -55,6 +55,7 @@ def kreistage(tage: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
             },
             "komfort_kh": t.get("komfort_kh"),
             "pv_kwh": t.get("pv_kwh"),
+            "eingriffe": t.get("eingriffe"),
         }
         for t in tage
     }
@@ -71,11 +72,13 @@ def zusammenfuehren(*quellen: dict[str, dict[str, Any]]) -> dict[str, dict[str, 
         bloecke = {e["block"] for e in eintraege if e.get("block") in (SCHREIBT, HAETTE)}
         komfort = [e["komfort_kh"] for e in eintraege if e.get("komfort_kh") is not None]
         pv = [e["pv_kwh"] for e in eintraege if e.get("pv_kwh") is not None]
+        zahl = [e["eingriffe"] for e in eintraege if e.get("eingriffe") is not None]
         ergebnis[datum] = {
             "block": bloecke.pop() if len(bloecke) == 1 else None,
             "eingriff_h": _summen(*(e.get("eingriff_h") or {} for e in eintraege)),
             "komfort_kh": sum(komfort) / len(komfort) if komfort else None,
             "pv_kwh": max(pv) if pv else None,
+            "eingriffe": sum(zahl) if zahl else None,
         }
     return ergebnis
 
@@ -172,7 +175,7 @@ def vergleich(wochen: list[dict[str, Any]], feld: str) -> dict[str, Any] | None:
 
 
 def _aktivitaet(kreis: dict[str, dict[str, Any]], heute: date) -> list[list[Any]]:
-    """Die letzten Wochen: Montag, Block, Stunden je Eingriff (in Rechenwochen nur vorgemerkt)."""
+    """Die letzten Wochen: Montag, Block, Stunden je Eingriff (in Rechenwochen nur vorgemerkt), Eingriffe."""
     zeilen = []
     for n in range(AKTIVITAET_WOCHEN - 1, -1, -1):
         montag = heute - timedelta(days=heute.weekday() + 7 * n)
@@ -183,7 +186,15 @@ def _aktivitaet(kreis: dict[str, dict[str, Any]], heute: date) -> list[list[Any]
         bloecke = {t.get("block") for t in tage} - {None}
         block = bloecke.pop() if len(bloecke) == 1 else None
         stunden = _summen(*(t["eingriff_h"] for t in tage))
-        zeilen.append([montag.isoformat(), block, {z: round(h, 1) for z, h in stunden.items()}])
+        zahl = [t["eingriffe"] for t in tage if t.get("eingriffe") is not None]
+        zeilen.append(
+            [
+                montag.isoformat(),
+                block,
+                {z: round(h, 1) for z, h in stunden.items()},
+                sum(zahl) if zahl else None,
+            ]
+        )
     return zeilen
 
 
@@ -198,6 +209,15 @@ def _komfort(kreis: dict[str, dict[str, Any]]) -> dict[str, float | None]:
         ]
         ergebnis[block] = round(7 * sum(werte) / len(werte), 1) if werte else None
     return ergebnis
+
+
+def attribute(befund: dict[str, Any] | None) -> dict[str, float]:
+    """Grenzen der 95-%-Spanne für die Entität; ohne Wert keine."""
+    b = befund or {}
+    spanne = ((b.get("angaben") or {}).get("starts") or {}).get("spanne")
+    if b.get("art") != "starts" or b.get("wert") is None or not spanne:
+        return {}
+    return {"spanne_unten": spanne[0], "spanne_oben": spanne[1]}
 
 
 def befund(

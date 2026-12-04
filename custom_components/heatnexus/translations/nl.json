@@ -539,7 +539,15 @@
         "name": "Analyse looptijd per start"
       },
       "befund_starts": {
-        "name": "Analyse starts met automatisering"
+        "name": "Analyse starts met automatisering",
+        "state_attributes": {
+          "spanne_unten": {
+            "name": "Ondergrens van de marge"
+          },
+          "spanne_oben": {
+            "name": "Bovengrens van de marge"
+          }
+        }
       },
       "befund_energie": {
         "name": "Analyse energie per graaddag"

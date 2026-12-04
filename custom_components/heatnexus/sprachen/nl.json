@@ -1663,5 +1663,7 @@
   "In dieser Woche der Messung merkt die Automatik Eingriffe nur vor. Schutz bei Gefahr und die Rücknahme eigener Eingriffe laufen weiter.": "In deze meetweek noteert de automatisering ingrepen alleen. Bescherming bij gevaar en het terugdraaien van eigen ingrepen blijven actief.",
   "Wirkung": "Effect",
   "Wirkung messen": "Effect meten",
-  "Die Automatik schreibt im Wechsel eine Woche lang und rechnet in der nächsten Woche nur. Die Auswertung vergleicht die Brennerstarts je Gradtag beider Arten von Wochen.": "De automatisering wisselt af: ze schrijft een week lang en rekent de week daarna alleen. De analyse vergelijkt de branderstarts per graaddag van beide soorten weken."
+  "Die Automatik schreibt im Wechsel eine Woche lang und rechnet in der nächsten Woche nur. Die Auswertung vergleicht die Brennerstarts je Gradtag beider Arten von Wochen.": "De automatisering wisselt af: ze schrijft een week lang en rekent de week daarna alleen. De analyse vergelijkt de branderstarts per graaddag van beide soorten weken.",
+  "{n} Eingriff": "{n} ingreep",
+  "{n} Eingriffe": "{n} ingrepen"
 }

@@ -1828,8 +1828,10 @@ def test_quittieren_ruft_den_dienst_mit_dem_eintrag(durchlauf):
 
 def test_wirkung_zeigt_eingriffe_komfort_und_spanne(durchlauf):
     text = durchlauf["befund"]["starts"]
-    assert "Heizpause 14 h" in text
+    assert "Heizpause 14 h · 3 Eingriffe" in text
+    # Ohne Zähler im Archiv steht keine Zahl, auch keine 0.
     assert "kein Eingriff" in text
+    assert "0 Eingriffe" not in text
     assert "3,5 K·h je Woche" in text
     assert "-40 bis -24 %" in text
     # Die Laufzeit liegt im Rauschen und erscheint nicht.

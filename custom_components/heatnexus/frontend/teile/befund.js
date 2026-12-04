@@ -697,10 +697,12 @@ export const BefundMixin = (Basis) =>
       const mitWert = b.wert !== null && b.wert !== undefined;
       const spanne = (v) => this._tMit("{u} bis {o} %", { u: this._befundZahl(v.spanne[0]), o: this._befundZahl(v.spanne[1]) });
       const laufzeit = a.laufzeit && !(a.laufzeit.spanne[0] <= 0 && a.laufzeit.spanne[1] >= 0) ? a.laufzeit : null;
-      const woche = ([montag, block, stunden]) => [
+      // Ältere Archive zählen keine Eingriffe; dann bleibt die Zahl weg.
+      const anzahl = (zahl) => (zahl === null || zahl === undefined ? [] : [this._tMit(zahl === 1 ? "{n} Eingriff" : "{n} Eingriffe", { n: zahl })]);
+      const woche = ([montag, block, stunden, zahl]) => [
         stunden,
         this._tMit(block === "haette" ? "Woche ab {datum}, nur gerechnet" : "Woche ab {datum}", { datum: kalenderdatumText(montag, this._hass, this._panelSprache()) }),
-        (h) => Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)} h`).join(" · ") || this._t("kein Eingriff"),
+        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)} h`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
       ];
       const komfort = (wert) => this._tMit("{k} K·h je Woche", { k: this._befundZahl(wert) });
       return [

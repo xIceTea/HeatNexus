@@ -107,3 +107,16 @@ def test_geschriebener_wert_in_anderer_schreibweise(m):
     u.pruefen(client, daten(), 1000.0)
     client.schreibvorgaenge.append((1, 1100.0, "/1/15/0/3/21/0", "15", "automatik"))
     assert u.pruefen(client, daten(**{"/1/15/0/3/21/0": "15.0"}), 1300.0) == []
+
+
+def test_schreiben_der_automatik_zaehlt_je_heizkreis_einmal(m):
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(), 1000.0)
+    client.schreibvorgaenge.append((1, 1100.0, "/1/15/0/3/4/0", "19.5", "automatik"))
+    client.schreibvorgaenge.append((2, 1101.0, "/1/15/0/2/10/0", "120", "automatik"))
+    u.pruefen(client, daten(), 1300.0)
+    assert m.eingriffe(u.automatik, "/1/15/0") == 1
+    assert m.eingriffe(u.automatik, "/1/15/1") == 0
+    u.pruefen(client, daten(), 1600.0)
+    assert m.eingriffe(u.automatik, "/1/15/0") == 0
