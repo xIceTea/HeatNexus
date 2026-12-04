@@ -585,7 +585,8 @@ export const AutomatikMixin = (Basis) =>
       return gruppe;
     }
 
-    /** Was wirkt, in der Reihenfolge von `kennzahlen.status`: aus, Störung, Pause, dann Beobachten in einer Rechenwoche. */
+    /** Was wirkt: aus, Sicherheitsregel, Pause oder Fenster, dann Beobachten in einer Rechenwoche.
+        Die Sperre der Steuerung aus `kennzahlen.gestoert` kommt nicht im Kreis an und zählt hier nicht. */
     _automatikGilt(kreis, modus, stil) {
       if (modus === "aus") return { modus, stil: null };
       if (["sicherheit", "pausiert", "fenster"].includes(kreis.zustand)) return { modus: null, stil: null };
