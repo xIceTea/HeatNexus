@@ -352,10 +352,14 @@ class ErkennungMixin:
             # `base`, nicht `prefix`: Knotenweite Datenpunkte hängen am Gerät,
             # nicht an der Funktion – sonst schneidet `_gnmn` die falsche
             # Länge ab.
+            # Ein Eintrag mit Zusatz ist ein eigener Wert an derselben Adresse; der gepflegte
+            # Name der Adresse gälte sonst auch für ihn.
             **self._namensfelder(
                 self._gnmn(base, oid),
                 definition["name"],
-                gepflegt=name_override(fct.get("fctType"), self._gnmn(base, oid)),
+                gepflegt=definition["name"]
+                if definition.get("key_suffix")
+                else name_override(fct.get("fctType"), self._gnmn(base, oid)),
             ),
             type=definition["platform"],
             # Die Ebene des Herstellers gilt auch hier: Sie entscheidet, ob ein

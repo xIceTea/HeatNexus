@@ -274,9 +274,7 @@ def test_purowin_0_97_heisst_wie_am_touch(geraete):
     eintrag = next(
         e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/0/97/0" and "key_suffix" not in e
     )
-    assert eintrag["name"] == "Anlage Sollwert Warmwasserbetrieb"
-    # Ein gepflegter Name in NAMEN gälte auch für den Alarmtext an derselben Adresse.
-    assert "0/97" not in geraete.purowin.NAMEN
+    assert eintrag["name"] == geraete.purowin.NAMEN["0/97"] == "Anlage Sollwert Warmwasserbetrieb"
     # Die Adresse bleibt, damit vorhandene Entitäten nicht verwaisen.
     assert "0/97" in geraete.purowin.EXTRA_OIDS
 

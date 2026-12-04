@@ -42,6 +42,8 @@ NAMEN: dict[str, str] = {
     # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
     # der Hersteller nennt diesen Aktorentest.
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
+    # Touch-Text der PuroWIN; die Anlage beantwortet die Adresse oft mit 409.
+    "0/97": "Anlage Sollwert Warmwasserbetrieb",
 }
 
 NUR_BUS: tuple[str, ...] = ()
@@ -117,7 +119,7 @@ ENTITAETEN: list[dict] = [
         "platform": "binary_sensor",
         "category": "diagnostic",
     },
-    # Name aus den Touch-Texten der PuroWIN. Kein Eintrag in NAMEN: der gälte auch für den Alarmtext.
+    # Name aus den Touch-Texten der PuroWIN.
     {
         "oid": "/0/97/0",
         "name": "Anlage Sollwert Warmwasserbetrieb",

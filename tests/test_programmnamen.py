@@ -170,3 +170,33 @@ async def test_auf_englisch_keine_adresse_die_es_auf_deutsch_nicht_gibt(monkeypa
         if "(" in name and "(" not in namen["de"].get(kennung, "(")
     ]
     assert nur_englisch == []
+
+
+def _namen_je_kennung(c) -> dict[str, str]:
+    return {d["id"]: d["name"] for d in c.devices if d.get("oid")}
+
+
+@requires_ha()
+@pytest.mark.parametrize(
+    ("sprache", "erwartet"),
+    [("en", "System setpoint DHW mode"), ("nl", "Installatie streefwaarde warmwaterbedrijf")],
+)
+async def test_der_gepflegte_name_trifft_nur_den_eintrag_ohne_zusatz(
+    monkeypatch, sprache, erwartet
+):
+    """`0/97` Anlage Sollwert Warmwasserbetrieb wird übersetzt, der Alarmtext daneben nicht umbenannt."""
+    deutsch = _namen_je_kennung(await _erkennen(monkeypatch, sprache="de", fct_type=25))
+    fremd = _namen_je_kennung(await _erkennen(monkeypatch, sprache=sprache, fct_type=25))
+    sensor = next(k for k, n in deutsch.items() if n == "Anlage Sollwert Warmwasserbetrieb")
+    alarmtext = next(k for k, n in deutsch.items() if n == "Alarmtext")
+    assert fremd[sensor] == erwartet
+    assert fremd[alarmtext] != erwartet
+
+
+@requires_ha()
+async def test_ein_eintrag_mit_zusatz_traegt_seinen_eigenen_namen(monkeypatch):
+    """Die E-Heizung an `56/6` heißt nicht wie die Betriebsphase derselben Adresse."""
+    deutsch = _namen_je_kennung(await _erkennen(monkeypatch, sprache="de", fct_type=27))
+    englisch = _namen_je_kennung(await _erkennen(monkeypatch, sprache="en", fct_type=27))
+    kennung = next(k for k, n in deutsch.items() if n == "E-Heizung")
+    assert englisch[kennung] == "E-Heater"
