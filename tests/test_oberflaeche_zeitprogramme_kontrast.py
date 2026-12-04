@@ -609,8 +609,16 @@ def _gestapelt(umgebung, schichten):
 
 
 GEWAEHLT = {
-    "Modus": ('.automatik-segment button[aria-pressed="true"]', ".automatik-segment", "var(--hn-karte)"),
-    "Tag": ('.automatik-tagwahl button[aria-pressed="true"]', ".automatik-tagwahl", "var(--hn-karte)"),
+    "Modus": (
+        '.automatik-segment button[aria-pressed="true"]',
+        ".automatik-segment",
+        "var(--hn-karte)",
+    ),
+    "Tag": (
+        '.automatik-tagwahl button[aria-pressed="true"]',
+        ".automatik-tagwahl",
+        "var(--hn-karte)",
+    ),
     "Heizkreis": ('.waehler button[aria-selected="true"]', None, "var(--hn-grund)"),
 }
 
@@ -623,7 +631,9 @@ def test_die_gewaehlte_taste_einer_auswahl_hebt_sich_ab(stand, teil):
     zu_schwach = []
     for name, satz in _saetze(stand).items():
         umgebung = {**_variablen(regeln[":host"]), **satz}
-        schichten = [unten] + ([regeln[leiste]["background"]] if leiste else []) + [taste["background"]]
+        schichten = (
+            [unten] + ([regeln[leiste]["background"]] if leiste else []) + [taste["background"]]
+        )
         grund = _gestapelt(umgebung, schichten)
         schrift = _ueber(_wert(taste["color"], umgebung), grund)
         if (wert := _kontrast(schrift, grund)) < MINDESTENS:
