@@ -17,7 +17,7 @@ export const AUTOMATIK = `
   .automatik-bereich h3 { margin: 0; font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: normal; opacity: 1; }
 
   /* Kopfkarte */
-  .karte.automatik { padding: 18px 20px; }
+  .karte.automatik { padding: var(--hn-abstand-karte); }
   .karte.automatik > .kartenkopf { margin-bottom: 0; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
   .karte.automatik > .kartenkopf h2 { flex: 0 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; line-height: 1.25; }
   .karte.automatik > .kartenkopf .automatik-knopf { margin-left: auto; }
@@ -187,7 +187,7 @@ export const AUTOMATIK = `
   /* Kennwerte */
   .automatik-werte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .automatik-wert {
-    padding: 16px 18px; border-radius: var(--hn-radius-karte); min-width: 0;
+    padding: var(--hn-abstand-karte); border-radius: var(--hn-radius-karte); min-width: 0;
     background: var(--hn-karte); border: 1px solid var(--hn-flaeche);
   }
   .automatik-wert .titel {
@@ -256,7 +256,7 @@ export const AUTOMATIK = `
   .automatik-skala .achse .vorrang-zeile { color: var(--hn-gedaempft); }
 
   /* Tagesverlauf */
-  .karte.automatik-verlauf { padding: 18px 20px; }
+  .karte.automatik-verlauf { padding: var(--hn-abstand-karte); }
   .automatik-verlaufkopf { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 14px; }
   .automatik-verlaufkopf .automatik-tagwahl { margin: 0; }
   .automatik-tagwahl {
@@ -460,7 +460,7 @@ export const AUTOMATIK = `
   .automatik-leiste { display: flex; gap: 8px; margin: 0; padding: 16px 20px; flex-wrap: wrap; }
 
   /* Protokoll */
-  .automatik-protokollkarte { padding: 18px 20px; }
+  .automatik-protokollkarte { padding: var(--hn-abstand-karte); }
   .automatik-protokollkarte > .kartenkopf { margin-bottom: 0; }
   .automatik-verweis {
     padding: 0; border: none; background: none; cursor: pointer;
@@ -509,7 +509,7 @@ export const AUTOMATIK = `
   .bewertung.kern { outline: 1px solid var(--hn-linie); color: inherit; }
 
   /* Einladung */
-  .automatik-einladungskarte { border-style: dashed; padding: 18px 20px; }
+  .automatik-einladungskarte { border-style: dashed; padding: var(--hn-abstand-karte); }
   .automatik-einladungskarte > .kartenkopf { margin-bottom: 0; }
   .automatik-stand { margin-left: auto; font-size: 12px; color: var(--hn-gedaempft); white-space: nowrap; }
   .automatik-einladung { font-size: 13px; line-height: 1.55; color: var(--hn-gedaempft); margin: 10px 0 14px; }

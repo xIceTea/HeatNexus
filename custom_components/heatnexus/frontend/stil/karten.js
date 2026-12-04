@@ -23,7 +23,7 @@ export const KARTEN = `
     background: var(--hn-karte);
     border: 1px solid var(--hn-flaeche);
     border-radius: var(--hn-radius-karte);
-    padding: 14px 16px;
+    padding: var(--hn-abstand-karte);
   }
   .karte + .karte { margin-top: 16px; }
   /* Der Abstand liegt am Kopf, nicht am Titel; sonst rückt das „?“ unter die Titelmitte. */

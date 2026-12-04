@@ -450,6 +450,23 @@ def test_schattenrollen_stehen_in_grund():
         assert f"--hn-schatten-{rolle}:" in grund, rolle
 
 
+@pytest.mark.parametrize(
+    "auswahl",
+    [
+        ".karte",
+        ".karte.automatik",
+        ".automatik-wert",
+        ".karte.automatik-verlauf",
+        ".automatik-protokollkarte",
+        ".automatik-einladungskarte",
+    ],
+)
+def test_jede_karte_hat_denselben_innenabstand(auswahl):
+    regel = re.search(rf"(?m)^\s*{re.escape(auswahl)}\s*\{{([^}}]*)\}}", STIL)
+    assert regel, auswahl
+    assert "padding: var(--hn-abstand-karte);" in regel.group(1)
+
+
 # Gewählt (C5): Segmente heben die gewählte Taste an, Pillen und Tage tragen einen Hauch; beide mit Akzentrand.
 GEWAEHLT_SEGMENT = (
     '.zp-reiter button[aria-selected="true"]',
