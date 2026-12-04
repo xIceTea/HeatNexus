@@ -27,8 +27,14 @@ export const DIALOG = `
   .dialog-leiste { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
   /* Ein Fenster ist höchstens so hoch wie der Bildschirm und scrollt in sich. Die Leiste mit
      Schließen und Übernehmen klebt unten; sie reicht über den Innenabstand bis an den Rand. */
-  .dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
-    overscroll-behavior: contain; }
+  .dialog { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain;
+    max-height: calc(100dvh - var(--hn-rand-oben, 16px) - var(--hn-rand-unten, 16px)); }
+  /* Am Handy bleiben Statusleiste und Home-Balken frei. */
+  .schleier {
+    --hn-rand-oben: max(16px, env(safe-area-inset-top, 0px));
+    --hn-rand-unten: max(16px, env(safe-area-inset-bottom, 0px));
+    padding-top: var(--hn-rand-oben); padding-bottom: var(--hn-rand-unten);
+  }
   .dialog:not(.automatik-dialog) > .dialog-leiste, .dialog > .d-inhalt > .dialog-leiste {
     position: sticky; bottom: -22px; z-index: 1;
     margin: 8px -24px -22px; padding: 14px 24px 22px;
