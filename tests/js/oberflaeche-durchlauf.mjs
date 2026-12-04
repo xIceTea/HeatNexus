@@ -2038,6 +2038,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     urteil: flaeche._befundBeisatz(grenze),
     marke: Math.round(skala.marke),
     achse: skala.achse.map(([, beschriftung]) => beschriftung),
+    fenster: alles(detail(heizkreis, grenze)),
+    fensterPasst: alles(detail(heizkreis, { ...grenze, status: "unauffaellig" })),
   };
   // Eine lange Reihe fasst die Spur zusammen; das Fenster zeigt weiter jeden Tag.
   const lang = befund("vorlauf", "unauffaellig", 2, { je_tag: Array.from({ length: 30 }, (_, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, i % 3]) });

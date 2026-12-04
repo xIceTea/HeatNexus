@@ -24,6 +24,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
 - PuroWIN, BioWIN, DuoWIN: „Wartungsintervall neu starten“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
 - LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
+- Eine abweichende Heizgrenze nennt, was die Windhager-Anleitung prüfen lässt.
 
 ### Geändert
 

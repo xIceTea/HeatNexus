@@ -1537,6 +1537,13 @@ def test_die_heizgrenze_steht_als_skala_mit_marke(durchlauf):
     assert grenze["achse"] == ["10 °C", "eingestellt 24 °C"]
 
 
+def test_eine_abweichende_heizgrenze_nennt_was_die_anleitung_prueft(durchlauf):
+    grenze = durchlauf["befund"]["heizgrenze"]
+    satz = "Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen."
+    assert satz in grenze["fenster"]
+    assert satz not in grenze["fensterPasst"]
+
+
 def test_eine_lange_reihe_fasst_die_spur_zusammen_und_das_fenster_zeigt_jeden_tag(durchlauf):
     lang = durchlauf["befund"]["lang"]
     assert lang["stuecke"] == 10

@@ -1624,5 +1624,6 @@
   "Abgas über dem Bezug nach der Reinigung, in K": "Rookgas boven de referentie na reiniging, in K",
   "{datum}: {wert} K gegenüber dem Bezug": "{datum}: {wert} K ten opzichte van de referentie",
   "Bezug {wert} K": "Referentie {wert} K",
-  "Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel.": "De voorraad in de opslag volgt de ingevoerde leveringen. De regeling berekent het vulniveau van de bunker vanaf het laatste waarschuwingsniveau."
+  "Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel.": "De voorraad in de opslag volgt de ingevoerde leveringen. De regeling berekent het vulniveau van de bunker vanaf het laatste waarschuwingsniveau.",
+  "Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen.": "Het verwarmingscircuit verwarmt bij andere buitentemperaturen dan ingesteld. Volgens de Windhager-handleiding helpt: sensorwaarden, bedrijfskeuze en ingestelde verwarmingsgrenzen controleren."
 }
