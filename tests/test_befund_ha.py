@@ -1813,3 +1813,14 @@ def test_die_zaehler_der_waermepumpe_bleiben_ohne_entitaet_im_plan():
     beschreibungen = _sensoren(AEROWIN, adressen, fct_type=7)
     plan = _plan_ohne_entitaeten(beschreibungen, waermepumpelauf.abruf)
     assert {f"{AEROWIN}{a}" for a in ("/52/60/0", "/52/87/0", "/52/51/0")} <= plan
+
+
+def test_die_zaehler_der_waermepumpe_27_bleiben_ohne_entitaet_im_plan():
+    """Bei fctType 27 liest der Befund Wärme, Strom, Kühlen und Betriebsstunden selbst."""
+    from custom_components.heatnexus.befund import waermepumpelauf
+
+    prefix = "/1/61/0"
+    zaehler = ("/60/18/0", "/52/81/0", "/60/19/0", "/52/50/0")
+    beschreibungen = _sensoren(prefix, (*zaehler, "/50/76/0", "/50/70/0"), fct_type=27)
+    plan = _plan_ohne_entitaeten(beschreibungen, waermepumpelauf.abruf)
+    assert {f"{prefix}{a}" for a in zaehler} <= plan
