@@ -1013,10 +1013,17 @@ def test_je_anlagenteil_ein_leitwert(panel, kessel_und_heizkreis):
     """
     daten = panel.anlage_daten(kessel_und_heizkreis)
     leitwerte = [
-        e for e in daten["kennwerte"] if e["untertitel"] not in ("Warmwasser", "Zirkulation")
+        e for e in daten["kennwerte"] if e["titel"] not in ("Warmwasser", "Zirkulation")
     ]
     assert len(leitwerte) == len(kessel_und_heizkreis["teile"])
     assert daten["kennwerte"][0]["entity"] == "sensor.kesseltemperatur_ist"
+
+
+def test_die_warmwasserzeile_heisst_warmwasser_und_nennt_das_modul_klein(panel, kessel_und_heizkreis):
+    """Der Name des Heizkreismoduls steht schon an dessen Leitwert; WW trägt ihn nur klein."""
+    daten = panel.anlage_daten(kessel_und_heizkreis)
+    zeile = next(e for e in daten["kennwerte"] if e["entity"] == "sensor.warmwasser_ist")
+    assert (zeile["titel"], zeile["untertitel"]) == ("Warmwasser", "UMLZ HEIZKREIS")
 
 
 def test_ein_eigener_warmwasserspeicher_erscheint_einmal(panel):

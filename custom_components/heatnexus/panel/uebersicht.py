@@ -87,7 +87,10 @@ def _warmwasser_kennwerte(teil: dict[str, Any], gelistet: set[str]) -> list[dict
     ):
         treffer = erster(teil["entitaeten"], muster, *schluessel)
         if treffer is not None and treffer["entity_id"] not in gelistet:
-            zeilen.append(_zeile(treffer, teil, beschriftung, symbol))
+            # Der Modulname steht schon am Leitwert des Kreises; hier heißt die Zeile wie im Schaubild.
+            zeile = _zeile(treffer, teil, beschriftung, symbol)
+            zeile["titel"], zeile["untertitel"] = beschriftung, teil["name"]
+            zeilen.append(zeile)
     return zeilen
 
 
