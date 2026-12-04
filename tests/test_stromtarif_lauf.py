@@ -87,11 +87,15 @@ class Anlage:
         if url.endswith("/ElectricityTariff/list"):
             return self.tarifliste
         gnmn = "/".join(url.rstrip("/").split("/")[-3:-1])
-        self.gelesen_meta.append(gnmn)
         if (stoerung := self.meta_stoerung.get(gnmn)) is not None:
             if isinstance(stoerung, Exception):
                 raise stoerung
             return None, stoerung
+        if gnmn == "59/99":
+            # Bei Energy Pilot aus kennt das Modul die Betriebswahl nicht: 404.
+            wert = self.werte.get(oid(gnmn))
+            return ({"value": wert}, 200) if wert is not None else (None, 404)
+        self.gelesen_meta.append(gnmn)
         if gnmn not in self.meta:
             return None, 404
         return {"OID": url, "value": self.werte.get(oid(gnmn)), **self.meta[gnmn]}, 200
@@ -613,3 +617,25 @@ async def test_ein_takt_der_nach_dem_beenden_endet_liefert_nicht(lauf):
     await ende[0]
     assert lieferung.geliefert_um is None
     assert anlage.geschrieben[-1] == ("59/103", "1")
+
+
+async def test_unbekannte_betriebswahl_heisst_energy_pilot_aus(lauf, caplog):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.geschrieben.clear()
+    del anlage.werte[oid("59/99")]
+    with caplog.at_level(logging.WARNING):
+        for sekunden in (60, 120):
+            assert await lieferung.takt(quelle(lauf), FRUEH, sekunden) == lauf.GRUND_BEDINGUNG
+    assert anlage.geschrieben == [("59/103", "1")]
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert not lieferung.reparatur_offen
+
+
+async def test_andere_lesefehler_der_betriebswahl_bleiben_voruebergehend(lauf):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.geschrieben.clear()
+    anlage.meta_stoerung["59/99"] = 503
+    assert await lieferung.takt(quelle(lauf), FRUEH, 60) == lauf.GRUND_LESEN
+    assert anlage.geschrieben == []

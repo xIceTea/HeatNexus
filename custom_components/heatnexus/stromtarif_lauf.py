@@ -200,11 +200,31 @@ class Lieferung:
     async def _bedingung(self) -> str | None:
         """`None`, wenn Energy Pilot aktiv ist und die Betriebswahl variable Tarife nutzt."""
         pilot = _ganzzahl(await self.client.nachlesen(self._oid(ENERGY_PILOT)))
-        betrieb = _ganzzahl(await self.client.nachlesen(self._oid(BETRIEBSWAHL)))
-        self.letzter["bedingung"] = {ENERGY_PILOT: pilot, BETRIEBSWAHL: betrieb}
+        betrieb, unbekannt = await self._betriebswahl()
+        self.letzter["bedingung"] = {ENERGY_PILOT: pilot, BETRIEBSWAHL: betrieb or unbekannt}
+        if unbekannt:
+            return GRUND_BEDINGUNG
         if pilot is None or betrieb is None:
             return GRUND_LESEN
         return None if pilot == 1 and betrieb in TARIF_BETRIEB else GRUND_BEDINGUNG
+
+    async def _betriebswahl(self) -> tuple[int | None, str | None]:
+        """`59/99` Betriebswahl Energy Pilot; 404 heißt wie im Hersteller-Stack: Energy Pilot aus.
+
+        Bei `60/5` Energy Pilot aktivieren = 0 kennt das Modul die Adresse nicht.
+        """
+        try:
+            daten, status = await self.client._get(
+                f"{self.client.basis}/api/1.0/datapoint{self._oid(BETRIEBSWAHL)}"
+            )
+        except Exception as fehler:
+            _LOGGER.debug("Betriebswahl Energy Pilot nicht lesbar: %s", fehler)
+            return None, None
+        if status == 404:
+            return None, "unbekannt"
+        if status != 200 or not isinstance(daten, Mapping):
+            return None, None
+        return _ganzzahl(daten.get("value")), None
 
     def _werte(self, quelle: Quelle | None, jetzt: datetime) -> rechnung.Werte | None:
         if quelle is None or quelle.zustand in _KEIN_ZUSTAND:
