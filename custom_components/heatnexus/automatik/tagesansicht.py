@@ -136,7 +136,6 @@ def hausmodell_stand(laufzeit: Laufzeit) -> dict[str, Any]:
         "auskuehlzeit_h": round(modell.auskuehlzeit_h, 0),
         "sonne_k_h": round(modell.sonne_k_h, 2),
         "heizwirkung": round(modell.heizwirkung, 2),
-        "wind": modell.wind_je_ms > 0,
         "fehler": _gerundet(hausmodell.mittlerer_fehler(modell), 2),
         "fehler_bleibt": _gerundet(hausmodell.mittlerer_fehler_bleibt(modell), 2),
         "vergleiche": len(modell.fehler),

@@ -336,3 +336,156 @@ async def test_ausgeschaltet_liest_sie_die_kompensation_nicht_mehr(hass, szenari
     sz.laufzeit.konfig = {**sz.laufzeit.konfig, "heizkurve": {"aktiv": False, "raeume": RAEUME}}
     await sz.laufzeit.auswerten()
     assert abgemeldet == [f"{PREFIX}/3/7/0"]
+
+
+def _bereich_zuweisen(hass, kennung: str, bereich: str | None) -> None:
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import entity_registry as er
+
+    register = er.async_get(hass)
+    domain, name = kennung.split(".")
+    if register.async_get(kennung) is None:
+        # Ein vorhandener Zustand belegt die Kennung; ohne ihn bekommt der Eintrag genau sie.
+        zustand = hass.states.get(kennung)
+        hass.states.async_remove(kennung)
+        register.async_get_or_create(domain, "test", name, suggested_object_id=name)
+        if zustand is not None:
+            hass.states.async_set(kennung, zustand.state, zustand.attributes)
+    area_id = None
+    if bereich is not None:
+        bereiche = ar.async_get(hass)
+        area_id = (bereiche.async_get_area_by_name(bereich) or bereiche.async_create(bereich)).id
+    register.async_update_entity(kennung, area_id=area_id)
+
+
+@pytest.mark.parametrize(
+    ("ofen_bereich", "zustand", "erwartet"),
+    [
+        ("Bad", "on", {"climate.bad"}),
+        ("Bad", "off", set()),
+        (None, "on", set(RAEUME)),
+    ],
+)
+async def test_ein_liefernder_ofen_markiert_die_raeume_seines_bereichs(
+    hass, szenario, monkeypatch, ofen_bereich, zustand, erwartet
+):
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus import waermequelle
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    ofen = ha._quelle(hass, zustand)
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: "ofen" if k == ofen else None)
+    sz.laufzeit.konfig = {**sz.laufzeit.konfig, "vorrang": [ofen]}
+    _bereich_zuweisen(hass, ofen, ofen_bereich)
+    _bereich_zuweisen(hass, "climate.bad", "Bad")
+    _bereich_zuweisen(hass, "climate.kueche", "Küche")
+
+    proben = sz.laufzeit._kurve_proben(dt_util.now())
+
+    assert {k for k, p in proben.items() if p.fremdwaerme} == erwartet
+
+
+async def test_eine_andere_fremdwaerme_markiert_keinen_raum(hass, szenario, monkeypatch):
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus import waermequelle
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    solar = ha._quelle(hass, "on")
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: "solar" if k == solar else None)
+    sz.laufzeit.konfig = {**sz.laufzeit.konfig, "vorrang": [solar]}
+
+    proben = sz.laufzeit._kurve_proben(dt_util.now())
+
+    assert not any(p.fremdwaerme for p in proben.values())
+
+
+def _geraet_im_bereich(hass, kennung: str, bereich: str) -> None:
+    """Die Entität ohne eigenen Bereich an einem Gerät, das im Bereich steht."""
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    _bereich_zuweisen(hass, kennung, None)
+    eintrag = MockConfigEntry(domain="test")
+    eintrag.add_to_hass(hass)
+    bereiche = ar.async_get(hass)
+    area_id = (bereiche.async_get_area_by_name(bereich) or bereiche.async_create(bereich)).id
+    geraete = dr.async_get(hass)
+    geraet = geraete.async_get_or_create(
+        config_entry_id=eintrag.entry_id, identifiers={("test", kennung)}
+    )
+    geraete.async_update_device(geraet.id, area_id=area_id)
+    er.async_get(hass).async_update_entity(kennung, device_id=geraet.id)
+
+
+async def _ofen_szenario(hass, szenario, monkeypatch, oefen: dict[str, str]):
+    """Kurve mit den Öfen `{kennung: zustand}` als Vorrang."""
+    from custom_components.heatnexus import waermequelle
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    for kennung, zustand in oefen.items():
+        hass.states.async_set(kennung, zustand)
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: "ofen" if k in oefen else None)
+    sz.laufzeit.konfig = {**sz.laufzeit.konfig, "vorrang": list(oefen)}
+    return sz
+
+
+def _ofenraeume(sz) -> set[str]:
+    from homeassistant.util import dt as dt_util
+
+    return {k for k, p in sz.laufzeit._kurve_proben(dt_util.now()).items() if p.fremdwaerme}
+
+
+async def test_der_bereich_am_geraet_genuegt_fuer_ofen_und_thermostat(hass, szenario, monkeypatch):
+    sz = await _ofen_szenario(hass, szenario, monkeypatch, {"binary_sensor.kachelofen": "on"})
+    _geraet_im_bereich(hass, "binary_sensor.kachelofen", "Bad")
+    _geraet_im_bereich(hass, "climate.bad", "Bad")
+    _bereich_zuweisen(hass, "climate.kueche", "Küche")
+
+    assert _ofenraeume(sz) == {"climate.bad"}
+
+
+@pytest.mark.parametrize("registriert", [True, False])
+async def test_ein_thermostat_ohne_bereich_ist_kein_ofenraum(
+    hass, szenario, monkeypatch, registriert
+):
+    sz = await _ofen_szenario(hass, szenario, monkeypatch, {"binary_sensor.kachelofen": "on"})
+    _bereich_zuweisen(hass, "binary_sensor.kachelofen", "Bad")
+    if registriert:
+        _bereich_zuweisen(hass, "climate.bad", None)
+    _bereich_zuweisen(hass, "climate.kueche", "Küche")
+
+    assert _ofenraeume(sz) == set()
+
+
+@pytest.mark.parametrize(("zweiter", "erwartet"), [("on", set(RAEUME)), ("off", {"climate.bad"})])
+async def test_ein_liefernder_ofen_ohne_bereich_unter_mehreren_gilt_fuer_alle(
+    hass, szenario, monkeypatch, zweiter, erwartet
+):
+    oefen = {"binary_sensor.kachelofen": "on", "binary_sensor.kaminofen": zweiter}
+    sz = await _ofen_szenario(hass, szenario, monkeypatch, oefen)
+    _bereich_zuweisen(hass, "binary_sensor.kachelofen", "Bad")
+    _bereich_zuweisen(hass, "binary_sensor.kaminofen", None)
+    _bereich_zuweisen(hass, "climate.bad", "Bad")
+    _bereich_zuweisen(hass, "climate.kueche", "Küche")
+
+    assert _ofenraeume(sz) == erwartet
+
+
+async def test_nach_geloeschtem_bereich_gilt_der_ofen_fuer_alle_raeume(hass, szenario, monkeypatch):
+    from homeassistant.helpers import area_registry as ar
+
+    sz = await _ofen_szenario(hass, szenario, monkeypatch, {"binary_sensor.kachelofen": "on"})
+    _bereich_zuweisen(hass, "binary_sensor.kachelofen", "Wohnen")
+    _bereich_zuweisen(hass, "climate.bad", "Bad")
+    _bereich_zuweisen(hass, "climate.kueche", "Küche")
+    assert _ofenraeume(sz) == set()
+
+    bereiche = ar.async_get(hass)
+    bereiche.async_delete(bereiche.async_get_area_by_name("Wohnen").id)
+    await hass.async_block_till_done()
+
+    assert _ofenraeume(sz) == set(RAEUME)

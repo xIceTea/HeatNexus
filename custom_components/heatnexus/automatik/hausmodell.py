@@ -1,7 +1,7 @@
 """Hausmodell je Heizkreis: ein Wärmespeicher, gelernt aus Stundenwerten.
 
-Je Stunde ändert sich der Raum um Auskühlen gegen die Außenluft (durch Wind
-verstärkt), Sonnengewinn und Heizen. Gelernt wird aus Stunden ohne Heizen, weil
+Je Stunde ändert sich der Raum um Auskühlen gegen die Außenluft, Sonnengewinn
+und Heizen. Gelernt wird aus Stunden ohne Heizen, weil
 das Modell vorhersagt, was eine Heizpause bewirkt. Ohne Home Assistant testbar.
 """
 
@@ -45,7 +45,6 @@ class Stunde:
     raum_danach: float | None
     at: float
     sonne: float
-    wind: float | None
     heizen: float
 
 
@@ -54,13 +53,11 @@ class Modell:
     """Gelernte Hauswerte und die Treffsicherheit der letzten Tage."""
 
     auskuehlzeit_h: float
-    wind_je_ms: float
     sonne_k_h: float
     heizwirkung: float
     heiz_art: str
     tage: int
     fehler: tuple[float, ...] = ()
-    wind_mittel: float = 0.0
     fehler_bleibt: tuple[float, ...] = ()
 
 
@@ -188,7 +185,7 @@ def _aus_heizstunden(
     heiz = _minimum(lambda h: _laufen(bisher, sonne_k, h, fenster), 0.0, oben)[0]
     if heiz < oben * 1e-3:
         return None
-    return Modell(bisher, 0.0, sonne_k, heiz, heiz_art, tage)
+    return Modell(bisher, sonne_k, heiz, heiz_art, tage)
 
 
 def lernen(
@@ -210,25 +207,22 @@ def lernen(
         return None
     tau, sonne_k = passend
     gut = [s for s in stunden if s.raum_danach is not None]
-    return Modell(tau, 0.0, sonne_k, _heizwirkung(gut, heiz_art, tau, sonne_k), heiz_art, tage)
+    return Modell(tau, sonne_k, _heizwirkung(gut, heiz_art, tau, sonne_k), heiz_art, tage)
 
 
-def schritt(
-    modell: Modell, raum: float, at: float, sonne: float, wind: float | None, heizen: float
-) -> float:
-    """Der Raumwert eine Stunde später; fehlender Wind gilt als mittlerer Wind des Lernens."""
-    ms = modell.wind_mittel if wind is None else wind
-    verlust = (raum - at) * (1 + modell.wind_je_ms * ms) / modell.auskuehlzeit_h
+def schritt(modell: Modell, raum: float, at: float, sonne: float, heizen: float) -> float:
+    """Der Raumwert eine Stunde später."""
+    verlust = (raum - at) / modell.auskuehlzeit_h
     return raum - verlust + modell.sonne_k_h * sonne + modell.heizwirkung * heizen
 
 
 def vorhersagen(
-    modell: Modell, raum: float, eingaben: list[tuple[float, float, float | None, float]]
+    modell: Modell, raum: float, eingaben: list[tuple[float, float, float]]
 ) -> list[float]:
     """Raumwerte nach jeder Stunde; `heizen` je Stunde kommt vom Aufrufer."""
     werte = []
-    for at, sonne, wind, heizen in eingaben:
-        raum = schritt(modell, raum, at, sonne, wind, heizen)
+    for at, sonne, heizen in eingaben:
+        raum = schritt(modell, raum, at, sonne, heizen)
         werte.append(raum)
     return werte
 
@@ -302,8 +296,8 @@ def als_dict(modell: Modell) -> dict[str, Any]:
 
 
 def _gueltig(modell: Modell) -> bool:
-    zahlen = (modell.auskuehlzeit_h, modell.wind_je_ms, modell.sonne_k_h, modell.heizwirkung)
-    zahlen += (modell.wind_mittel, *modell.fehler, *modell.fehler_bleibt)
+    zahlen = (modell.auskuehlzeit_h, modell.sonne_k_h, modell.heizwirkung)
+    zahlen += (*modell.fehler, *modell.fehler_bleibt)
     return (
         all(math.isfinite(z) for z in zahlen)
         and modell.auskuehlzeit_h > 0
@@ -312,19 +306,20 @@ def _gueltig(modell: Modell) -> bool:
 
 
 def aus_dict(roh: Any) -> Modell | None:
-    """Aus dem Store; Unlesbares oder Unsinniges ergibt `None`."""
+    """Aus dem Store; Unlesbares oder Unsinniges ergibt `None`.
+
+    Felder zum Wind aus älteren Ständen bleiben unbeachtet; das Modell hat ihn nie gelernt.
+    """
     if not isinstance(roh, dict) or roh.get("fassung") != FASSUNG:
         return None
     try:
         modell = Modell(
             float(roh["auskuehlzeit_h"]),
-            float(roh["wind_je_ms"]),
             float(roh["sonne_k_h"]),
             float(roh["heizwirkung"]),
             str(roh["heiz_art"]),
             int(roh["tage"]),
             tuple(float(f) for f in roh.get("fehler", ()))[-FEHLER_TAGE:],
-            float(roh.get("wind_mittel", 0.0)),
             tuple(float(f) for f in roh.get("fehler_bleibt", ()))[-FEHLER_TAGE:],
         )
     except (KeyError, TypeError, ValueError, OverflowError):

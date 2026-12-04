@@ -13,6 +13,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Automatik führt mit der adaptiven Heizkurve den Raumsollwert nach den Thermostaten.
 - Eine Wärmequelle lässt sich als Ofen anlegen; das Schaubild zeigt ihn ohne Leitung ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Die adaptive Heizkurve senkt nicht wegen eines Raums, den ein Ofen heizt oder nachwärmt ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - AeroWIN: HeatNexus liefert dem Energy Pilot Strompreise aus Home Assistant, als Vorschau ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Marktpreis, Preiskategorie und Tagesminimum des Energy Pilot erscheinen als Sensoren.
 - AeroWIN: Die Meldung E384 gilt nicht als Störung, solange HeatNexus Strompreise liefert.
@@ -24,6 +25,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 - Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
+- Hausmodell und Diagnose-Export der Automatik führen keinen Wind mehr.
+- Die Hilfe zur Automatik beschreibt den WW-Betrieb nach einem Ausfall von Home Assistant.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

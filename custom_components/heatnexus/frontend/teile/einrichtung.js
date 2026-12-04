@@ -606,7 +606,7 @@ export const EinrichtungMixin = (Basis) =>
         ],
         [
           this._t("5 · Optional: Fremdwärme"),
-          [b("Liefert eine dieser Quellen, zählt der Tag als Sonnentag. Eine Absenkung beginnt nur bei eingeschaltetem Sonnentag und spätestens drei Stunden vor Sonnenuntergang. Liegt die gedämpfte Außentemperatur unter „Sonnentag ohne Hausmodell ab“, bleibt der Heizkreis im Programm. Liefert eine Quelle seit einer Stunde, ist an milden Tagen auch eine Heizpause möglich. Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells.", f.vorrang)],
+          [b("Liefert eine dieser Quellen, zählt der Tag als Sonnentag. Eine Absenkung beginnt nur bei eingeschaltetem Sonnentag und spätestens drei Stunden vor Sonnenuntergang. Liegt die gedämpfte Außentemperatur unter „Sonnentag ohne Hausmodell ab“, bleibt der Heizkreis im Programm. Liefert eine Quelle seit einer Stunde, ist an milden Tagen auch eine Heizpause möglich. Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells. Ein Raum im Bereich eines liefernden Ofens zählt bei der adaptiven Heizkurve nicht als Grund zum Senken. Das gilt nach dem Abschalten weiter, bis der Raum wieder Wärme anfordert, höchstens zwölf Stunden. Hat der Ofen keinen Bereich, gilt das für alle Räume.", f.vorrang)],
         ],
         [
           this._t("6 · Optional: Adaptive Heizkurve"),

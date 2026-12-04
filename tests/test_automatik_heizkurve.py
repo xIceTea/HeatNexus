@@ -253,6 +253,89 @@ def test_ein_einziger_raum_ueber_ziel_senkt_nicht(m):
     assert "Sonne oder Ofen" in ergebnis.begruendung
 
 
+def test_fuehrt_ein_raum_mit_fremdwaerme_senkt_sie_nicht(m):
+    proben = {"wohnen": probe(m, anf=40.0, fremdwaerme=True), "kueche": probe(m, anf=10.0)}
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=3))
+    assert schritte == []
+    assert ergebnis.begruendung == "Fremdwärme in wohnen – Heizkurve hält ±0,0 K."
+
+
+def test_fremdwaerme_im_raum_ohne_fuehrung_haelt_das_senken_nicht_auf(m):
+    proben = {"wohnen": probe(m, ist=22.0, anf=0.0, fremdwaerme=True), "kueche": probe(m, anf=30.0)}
+    _, schritte = laufen(m, proben, timedelta(hours=2))
+    assert [s[1] for s in schritte] == ["senken"]
+
+
+def test_mit_fremdwaerme_in_der_haelfte_der_raeume_senkt_sie_nicht(m):
+    proben = {
+        "wohnen": probe(m, ist=22.0, anf=0.0, fremdwaerme=True),
+        "essen": probe(m, ist=22.0, anf=0.0, fremdwaerme=True),
+        "kueche": probe(m, anf=30.0),
+    }
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=3))
+    assert schritte == []
+    assert ergebnis.begruendung.startswith("Fremdwärme in wohnen")
+
+
+def test_einziger_raum_mit_fremdwaerme_senkt_nicht(m):
+    proben = {"wohnen": probe(m, ist=21.2, anf=10.0, fremdwaerme=True)}
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=3))
+    assert schritte == []
+    assert ergebnis.begruendung.startswith("Fremdwärme in wohnen")
+
+
+def test_fremdwaerme_haelt_das_heben_nicht_auf(m):
+    proben = {
+        "wohnen": probe(m, ist=20.5, anf=95.0, fremdwaerme=True),
+        "kueche": probe(m, anf=10.0),
+    }
+    _, schritte = laufen(m, proben, timedelta(hours=2), stand=m.Stand(verschiebung=-1.0))
+    assert [s[1] for s in schritte] == ["heben"]
+
+
+def _ofen_aus(m, aus_ab, wohnen_danach):
+    """Wohnen führt mit Ofen bis `aus_ab`, danach ohne Ofen mit der Probe `wohnen_danach`."""
+
+    def proben(zeit):
+        wohnen = probe(m, anf=40.0, fremdwaerme=True) if zeit < aus_ab else wohnen_danach
+        return {"wohnen": wohnen, "kueche": probe(m, anf=10.0)}
+
+    return proben
+
+
+def test_nach_dem_ofen_haelt_die_nachwaerme_das_senken_auf(m):
+    aus = START + timedelta(hours=2)
+    ergebnis, schritte = laufen(
+        m, _ofen_aus(m, aus, probe(m, ist=21.5, anf=0.0)), timedelta(hours=8)
+    )
+    assert schritte == []
+    assert ergebnis.begruendung == "Nachwärme in wohnen – Heizkurve hält ±0,0 K."
+
+
+def test_die_nachwaerme_endet_sobald_der_raum_wieder_anfordert(m):
+    aus = START + timedelta(hours=2)
+    _, schritte = laufen(m, _ofen_aus(m, aus, probe(m, anf=20.0)), timedelta(hours=3))
+    assert [(s[0], s[1]) for s in schritte] == [(aus, "senken")]
+
+
+def test_die_nachwaerme_endet_nach_zwoelf_stunden(m):
+    aus = START + timedelta(hours=2)
+    _, schritte = laufen(m, _ofen_aus(m, aus, probe(m, ist=21.5, anf=0.0)), timedelta(hours=15))
+    assert schritte[0][1] == "senken"
+    # Die letzte Ofenstunde endet einen Takt vor `aus`; ab dort zählen die zwölf Stunden.
+    assert schritte[0][0] == aus - TAKT + timedelta(hours=12)
+
+
+def test_offene_fenster_heissen_nicht_fremdwaerme(m):
+    proben = {
+        "wohnen": probe(m, ist=22.0, anf=0.0, fremdwaerme=True),
+        "bad": probe(m, fenster=True),
+        "kueche": probe(m, fenster=True),
+    }
+    ergebnis, _ = laufen(m, proben, timedelta(hours=3))
+    assert ergebnis.begruendung.startswith("Zu wenige Räume gezählt")
+
+
 @pytest.mark.parametrize(
     ("raeume", "alle", "tage", "erwartet"),
     [

@@ -11,12 +11,15 @@ from datetime import datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from . import eingaben, heizkurve, regel, zeitprogramm
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,7 +64,16 @@ def kurve_an(konfig: dict[str, Any]) -> bool:
     return bool(k.get("aktiv")) and bool(k.get("raeume"))
 
 
-def _probe(zustand: Any, jetzt: datetime, fenster: bool) -> heizkurve.Probe:
+def _bereich(hass: HomeAssistant, kennung: str) -> str | None:
+    """Bereich der Entität, sonst der ihres Geräts."""
+    eintrag = er.async_get(hass).async_get(kennung)
+    if eintrag is None or eintrag.area_id:
+        return eintrag.area_id if eintrag else None
+    geraet = dr.async_get(hass).async_get(eintrag.device_id) if eintrag.device_id else None
+    return geraet.area_id if geraet else None
+
+
+def _probe(zustand: Any, jetzt: datetime, fenster: bool, fremd: bool) -> heizkurve.Probe:
     """Ein Thermostat als Probe; ohne Prozentwert zählt `hvac_action` als 0 oder 100 %."""
     if zustand is None:
         return heizkurve.Probe(None, None, None, gueltig=False)
@@ -78,6 +90,7 @@ def _probe(zustand: Any, jetzt: datetime, fenster: bool) -> heizkurve.Probe:
         anforderung,
         gueltig=gueltig,
         fenster=fenster,
+        fremdwaerme=fremd,
     )
 
 
@@ -90,6 +103,8 @@ class KurveMixin:
     coordinator: Any
     prefix: str
     steller: Any
+    _fremdwaerme_im_raum: Callable[[], list[str]]
+    vorrang_liefert: Callable[[], list[str]]
 
     def _kurve_laden(self, z: dict[str, Any]) -> None:
         self.kurve = heizkurve.stand_aus_dict(z.get("heizkurve"))
@@ -115,16 +130,29 @@ class KurveMixin:
             return gemeinsam
         return any((z := self.hass.states.get(e)) is not None and z.state == "on" for e in eigene)
 
+    def _kurve_fremdwaerme(self, raeume: list[str]) -> set[str]:
+        """Räume im Bereich eines liefernden Ofens; ein Ofen ohne Bereich gilt für alle Räume."""
+        oefen = set(self._fremdwaerme_im_raum()) & set(self.vorrang_liefert())
+        bereiche = {_bereich(self.hass, ofen) for ofen in oefen}
+        if None in bereiche:
+            return set(raeume)
+        return {raum for raum in raeume if bereiche and _bereich(self.hass, raum) in bereiche}
+
     def _kurve_proben(self, jetzt: datetime) -> dict[str, heizkurve.Probe]:
         gemeinsam = any(
             (z := self.hass.states.get(e)) is not None and z.state == "on"
             for e in self.konfig.get("fenster") or ()
         )
+        raeume = list(kurve_konfig(self.konfig).get("raeume") or ())
+        fremd = self._kurve_fremdwaerme(raeume)
         return {
             kennung: _probe(
-                self.hass.states.get(kennung), jetzt, self._kurve_fenster(kennung, gemeinsam)
+                self.hass.states.get(kennung),
+                jetzt,
+                self._kurve_fenster(kennung, gemeinsam),
+                kennung in fremd,
             )
-            for kennung in kurve_konfig(self.konfig).get("raeume") or ()
+            for kennung in raeume
         }
 
     def _kurve_namen(self) -> dict[str, str]:

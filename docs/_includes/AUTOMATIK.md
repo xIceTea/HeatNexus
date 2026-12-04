@@ -132,9 +132,16 @@ Weitere Regeln:
 - Höchstens vier Eingriffe am Tag gehen an die Steuerung; die Zahl lässt sich
   einstellen.
 - Unter 16 °C im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Unter
-  3 °C außen schaltet sie „nur Warmwasser“ sofort zurück. Den Frostschutz der
+  3 °C außen schaltet sie „Nur Warmwasser“ sofort zurück. Den Frostschutz der
   Anlage ersetzt sie nicht.
 - Wird die Automatik ausgeschaltet, nimmt sie ihre eigenen Eingriffe zurück.
+- „Nur Warmwasser“ stellt die Betriebswahl des Heizkreises auf WW-Betrieb. Diese
+  Einstellung bleibt an der Steuerung stehen, bis jemand sie ändert. Fällt Home
+  Assistant aus, während „Nur Warmwasser“ gilt, bleibt der Heizkreis im
+  WW-Betrieb, auch wenn es kälter wird. Bei einem längeren Ausfall lässt sich
+  die Betriebswahl am Bediengerät auf das gewohnte Programm zurückstellen, meist
+  Programm 1. Sobald Home Assistant wieder läuft, entscheidet die Automatik
+  wieder selbst.
 
 ## Wenn die Wettervorhersage fehlt
 
@@ -284,6 +291,18 @@ Jeder Raum zählt gegen sein eigenes Ziel; ein kühles Schlafzimmer bremst nicht
 Ein Raum mit offenem Fenster, ein ausgeschaltetes oder nicht erreichbares
 Thermostat zählen nicht. Nach einer Zielerhöhung und nach dem Lüften heizt ein
 Raum zwei Stunden auf; in dieser Zeit senkt die Automatik nicht.
+
+Ein gewählter Ofen (siehe Fremdwärme) wärmt nur seinen Raum, die übrigen Räume
+am Heizkreis brauchen deshalb nicht weniger. Ein Raum im Bereich des Ofens gilt
+als Ofenraum, solange der Ofen liefert. Ein Kachelofen wärmt nach dem Abschalten
+weiter; der Raum bleibt deshalb Ofenraum, bis er wieder Wärme anfordert,
+höchstens zwölf Stunden. Die Automatik senkt nicht, wenn ein Ofenraum in den
+letzten 24 Stunden den höchsten Bedarf hatte oder wenn ohne die Ofenräume
+weniger als die Hälfte aller Räume zählt. Dafür braucht der Ofen in Home
+Assistant denselben Bereich wie das Thermostat seines Raums; der Bereich kann an
+der Entität oder an ihrem Gerät stehen. Hat der Ofen keinen Bereich, gelten alle
+Räume als Ofenräume, und die Automatik senkt nicht, solange er liefert und
+nachwärmt.
 
 Geschrieben wird eine befristete Vorgabe wie beim Sonnentag, höchstens drei
 Stunden lang und nie über den nächsten Schaltpunkt des Zeitprogramms hinaus.

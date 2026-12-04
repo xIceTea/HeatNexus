@@ -25,6 +25,8 @@ KENNZAHL_TAGE = 30
 # So lange merkt sich die Regel, welcher Raum geführt hat; fehlt er, senkt sie nicht.
 FUEHRER_MERKEN = timedelta(hours=24)
 KALT_OHNE_ANFORDERUNG = timedelta(hours=6)
+# Ein Kachelofen wärmt nach dem Abschalten weiter; so lange gilt sein Raum höchstens noch als Ofenraum.
+NACHWAERME = timedelta(hours=12)
 # Ein voller Tag gilt, wenn der Raum in drei Vierteln der Takte gezählt war.
 TAG_ABDECKUNG = 0.75
 STOERUNG_ANTEIL = 0.75
@@ -53,13 +55,17 @@ class Schwellen:
 
 @dataclass(frozen=True)
 class Probe:
-    """Ein Raum zu einem Takt; `anforderung` in Prozent, ohne Prozentwert 0 oder 100 nach `hvac_action`."""
+    """Ein Raum zu einem Takt; `anforderung` in Prozent, ohne Prozentwert 0 oder 100 nach `hvac_action`.
+
+    `fremdwaerme`: Ein Ofen im Raum liefert gerade; der Raum begründet dann kein Senken.
+    """
 
     ist: float | None
     ziel: float | None
     anforderung: float | None
     gueltig: bool = True
     fenster: bool = False
+    fremdwaerme: bool = False
 
     @property
     def zaehlt(self) -> bool:
@@ -85,6 +91,8 @@ class Spur:
     erholt_bis: datetime | None = None
     kalt_seit: datetime | None = None
     leer_seit: datetime | None = None
+    # Bis dahin wirkt ein Ofen nach; fordert der Raum wieder Wärme an, endet es früher.
+    ofen_bis: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -216,6 +224,15 @@ def wirksam(
 # --- Spuren -----------------------------------------------------------------
 
 
+def _ofen_bis(spur: Spur, probe: Probe, jetzt: datetime) -> datetime | None:
+    """Liefert der Ofen, wirkt er bis `NACHWAERME` danach; eine Anforderung des Raums beendet das."""
+    if probe.fremdwaerme:
+        return jetzt + NACHWAERME
+    if spur.ofen_bis is None or jetzt >= spur.ofen_bis or (probe.anforderung or 0.0) > 0:
+        return None
+    return spur.ofen_bis
+
+
 def _spur_fortschreiben(spur: Spur, probe: Probe, jetzt: datetime, s: Schwellen) -> Spur:
     """Erholung nach einer Zielerhöhung oder nach „Fenster zu“, dann die Probe anhängen."""
     erholt_bis = spur.erholt_bis
@@ -243,6 +260,7 @@ def _spur_fortschreiben(spur: Spur, probe: Probe, jetzt: datetime, s: Schwellen)
         erholt_bis=erholt_bis,
         kalt_seit=(spur.kalt_seit or jetzt) if kalt else None,
         leer_seit=(spur.leer_seit or jetzt) if leer else None,
+        ofen_bis=_ofen_bis(spur, probe, jetzt),
     )
 
 
@@ -462,6 +480,23 @@ def _heben(stand: Stand, t: _Takt) -> _Schritt | None:
     return None
 
 
+def _fremdwaerme_sperrt(stand: Stand, t: _Takt) -> str | None:
+    """Ein Ofen wärmt seinen Raum, die übrigen Räume am Kreis brauchen deshalb nicht weniger.
+
+    Führte ein Ofenraum in den letzten 24 h oder zählt ohne die Ofenräume nicht die Hälfte, senkt sie nicht.
+    """
+    fremd = [k for k in t.bild.gezaehlt if t.spuren.raeume[k].ofen_bis is not None]
+    if not fremd:
+        return None
+    gefuehrt = [k for k in fremd if k in {f for f, _ in stand.fuehrer}]
+    if not gefuehrt and 2 * (len(t.bild.gezaehlt) - len(fremd)) >= len(t.proben):
+        return None
+    kennung = (gefuehrt or fremd)[0]
+    if t.proben[kennung].fremdwaerme:
+        return f"Fremdwärme in {t.name(kennung)}"
+    return f"Nachwärme in {t.name(kennung)}"
+
+
 def _senken_gesperrt(stand: Stand, t: _Takt) -> str | None:
     """Der erste Grund, der ein Senken verhindert; `None`, wenn es erlaubt ist."""
     bild, s, u = t.bild, t.s, t.u
@@ -473,6 +508,8 @@ def _senken_gesperrt(stand: Stand, t: _Takt) -> str | None:
         return f"{t.name(bild.erholend[0])} heizt auf"
     if 2 * len(bild.gezaehlt) < len(t.proben):
         return "Zu wenige Räume gezählt"
+    if (fremd := _fremdwaerme_sperrt(stand, t)) is not None:
+        return fremd
     if fehlt:
         return f"{t.name(fehlt[0])} fehlt"
     if any(m is None for m in bild.mittel.values()):
