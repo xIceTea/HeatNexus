@@ -208,8 +208,14 @@ export const BefundBlickMixin = (Basis) =>
         taste.title = this._t(beschriftung);
         taste.setAttribute("aria-label", this._t(beschriftung));
         taste.disabled = !sichtbar[stelle + richtung];
+        taste.dataset.schieben = `${kennung}|${richtung}`;
         taste.appendChild(this._symbolKnoten(symbol));
-        taste.addEventListener("click", () => this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung));
+        taste.addEventListener("click", () => {
+          // Nach dem Neuzeichnen bleibt der Fokus an der Kachel; am Rand an ihrer anderen Taste.
+          const weiter = sichtbar[stelle + 2 * richtung] ? richtung : -richtung;
+          this._tastaturFokus = `[data-schieben="${kennung}|${weiter}"]`;
+          this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung);
+        });
         leiste.appendChild(taste);
       });
       return leiste;

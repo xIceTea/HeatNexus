@@ -375,7 +375,11 @@ export const BefundMixin = (Basis) =>
       auge.title = this._t(titel);
       auge.setAttribute("aria-label", `${this._t(titel)}: ${name.textContent}`);
       auge.appendChild(this._symbolKnoten(versteckt ? "mdi:eye-off-outline" : "mdi:eye-outline"));
-      auge.addEventListener("click", () => this._befundGruppeUmschalten(gruppe.kennung));
+      auge.dataset.gruppe = gruppe.kennung;
+      auge.addEventListener("click", () => {
+        this._tastaturFokus = `[data-gruppe="${gruppe.kennung}"]`;
+        this._befundGruppeUmschalten(gruppe.kennung);
+      });
       rahmen.append(name, knoten("span", "trenner"), auge);
       zeile.appendChild(rahmen);
       if (versteckt) zeile.appendChild(knoten("span", "befund-leise", this._t("ausgeblendet")));

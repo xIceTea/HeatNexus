@@ -130,8 +130,10 @@ element._anordnen = true;
   pruefen(vorn0.disabled === true && schieben(1)[1].disabled === true && hinten0.disabled === false, "Tasten: am Rand gesperrt", [vorn0.disabled, hinten0.disabled]);
   hinten0.ausloesen("click");
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit", "hk|vorlauf"]), "Tasten: Nach hinten tauscht mit der Nachbarin", eigene());
+  pruefen(element._tastaturFokus === '[data-schieben="hk|vorlauf|-1"]', "Tasten: am Rand geht der Fokus an die andere Taste", element._tastaturFokus);
   schieben(1)[0].ausloesen("click");
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["hk|vorlauf", "/1/60/0|laufzeit"]), "Tasten: Nach vorn tauscht zurück", eigene());
+  pruefen(element._tastaturFokus === '[data-schieben="hk|vorlauf|1"]', "Tasten: der Fokus bleibt an der Kachel", element._tastaturFokus);
 
   element._imBlick(ANLAGE).querySelectorAll(".befund-weg")[0].ausloesen("click");
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit"]), "Entfernen heftet ab", eigene());
@@ -208,6 +210,7 @@ element._anordnen = true;
   augen[1].ausloesen("click");
   const gespeichert = element._einstellungen().gruppen_versteckt;
   pruefen(JSON.stringify(gespeichert) === JSON.stringify([HK, KESSEL]) && gesendet.at(-1).einstellungen.gruppen_versteckt.length === 2, "Gruppen: Auge blendet aus und speichert", gespeichert);
+  pruefen(element._tastaturFokus === `[data-gruppe="${KESSEL}"]`, "Gruppen: der Fokus bleibt am Auge", element._tastaturFokus);
   element._anordnen = false;
   pruefen(text(karte()).includes("Alle Gruppen sind ausgeblendet."), "Gruppen: alle ausgeblendet nennt den Weg zurück", text(karte()));
 }

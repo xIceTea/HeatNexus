@@ -61,7 +61,9 @@ def bearbeiten() -> dict:
         "Tasten: Nach vorn und Nach hinten an jeder Kachel",
         "Tasten: am Rand gesperrt",
         "Tasten: Nach hinten tauscht mit der Nachbarin",
+        "Tasten: am Rand geht der Fokus an die andere Taste",
         "Tasten: Nach vorn tauscht zurück",
+        "Tasten: der Fokus bleibt an der Kachel",
         "Entfernen heftet ab",
         "Entfernen öffnet kein Fenster",
         "Leer: nur das „+“ mit Hinweis",
@@ -76,6 +78,7 @@ def bearbeiten() -> dict:
         "Gruppen: beim Bearbeiten blass mit Hinweis",
         "Gruppen: Auge im Rahmen nennt die Wirkung",
         "Gruppen: Auge blendet aus und speichert",
+        "Gruppen: der Fokus bleibt am Auge",
         "Gruppen: alle ausgeblendet nennt den Weg zurück",
     ],
 )
