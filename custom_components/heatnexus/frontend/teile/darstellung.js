@@ -234,11 +234,19 @@ export const DarstellungMixin = (Basis) =>
       leisteStellen();
 
       const nachWahl = [leisteStellen, () => this._vorschauZeigen(entwurf), vorschau.zeichnen];
+      // Safari verschiebt beim Neuzeichnen die Stelle in der Liste; sie wird danach und im nächsten Bild zurückgesetzt.
+      const nachWahlStellen = () => {
+        const lagen = [inhalt, dialog].map((element) => [element, element.scrollTop]);
+        nachWahl.forEach((stellen) => stellen());
+        const halten = () => lagen.forEach(([element, oben]) => { if (element.scrollTop !== oben) element.scrollTop = oben; });
+        halten();
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(halten);
+      };
       const wahl = (name, art, schluessel) => {
         const waehlen = (stil) => {
           if (FARBPAAR.includes(schluessel)) FARBPAAR.forEach((s) => (entwurf[s] = wert(s)));
           entwurf[schluessel] = stil;
-          nachWahl.forEach((stellen) => stellen());
+          nachWahlStellen();
         };
         return this._darstellungGruppe(name, art, DARSTELLUNG[schluessel], () => wert(schluessel), waehlen);
       };
@@ -277,7 +285,7 @@ export const DarstellungMixin = (Basis) =>
           this._t("Legt Hintergrund und Schriftfarbe der Werte und Namen im Schaubild fest."),
           this._beschriftungWahl(wert, (schluessel, neu) => {
             entwurf[schluessel] = neu;
-            nachWahl.forEach((stellen) => stellen());
+            nachWahlStellen();
           }),
         ],
       ];

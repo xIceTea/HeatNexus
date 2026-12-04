@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { browserAttrappe } from "./dom-attrappe.mjs";
 
 const [pfadPanel] = process.argv.slice(2);
-browserAttrappe();
+const attrappe = browserAttrappe();
 
 await import(pathToFileURL(pfadPanel).href);
 const [klasse] = [...globalThis.customElements._klassen.values()];
@@ -105,6 +105,26 @@ const schliessen = (fenster) => fenster.querySelector(".dialog-leiste").querySel
   pruefen(dialog.classList.contains("zu"), "Das nächste Fenster beginnt eingeklappt", dialog.className);
   dialog.querySelector(".dv-klappe").ausloesen("click");
   pruefen(!dialog.classList.contains("zu") && gesendet[gesendet.length - 1].einstellungen.vorschau_zu === false, "Ausklappen wird gespeichert", gesendet[gesendet.length - 1]);
+  schliessen(fenster);
+}
+
+{
+  // Ganz unten eine Farbe wählen: Das Neuzeichnen dahinter darf die Liste nicht verschieben,
+  // weder sofort noch im nächsten Bild (Safari setzt die Stelle beim Neuzeichnen zurück).
+  const fenster = oeffnen();
+  const dialog = fenster.querySelector(".dialog");
+  const inhalt = dialog.querySelector(".d-inhalt");
+  const zeichnen = element._zeichnen;
+  element._zeichnen = () => {
+    inhalt.scrollTop = 400;
+    requestAnimationFrame(() => (inhalt.scrollTop = 300));
+  };
+  inhalt.scrollTop = 2500;
+  muster(fenster, "Farben", "akzent").ausloesen("click");
+  pruefen(inhalt.scrollTop === 2500, "Die Liste bleibt nach einer Wahl an ihrer Stelle", inhalt.scrollTop);
+  attrappe.bilderLaufenLassen();
+  pruefen(inhalt.scrollTop === 2500, "Die Liste bleibt auch im nächsten Bild an ihrer Stelle", inhalt.scrollTop);
+  element._zeichnen = zeichnen;
   schliessen(fenster);
 }
 

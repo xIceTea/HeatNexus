@@ -57,6 +57,8 @@ def vorschau() -> dict:
         "Das Einklappen speichert keine Wahl aus dem Entwurf",
         "Das nächste Fenster beginnt eingeklappt",
         "Ausklappen wird gespeichert",
+        "Die Liste bleibt nach einer Wahl an ihrer Stelle",
+        "Die Liste bleibt auch im nächsten Bild an ihrer Stelle",
     ],
 )
 def test_vorschau(vorschau, fall):
