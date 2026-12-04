@@ -401,7 +401,7 @@ export const AUTOMATIK = `
   /* Einstellungen */
   .karte.automatik-erweitert { padding: 0; }
   .automatik-einstellungskopf {
-    display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 20px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px var(--hn-abstand-karte-x);
     cursor: pointer; list-style: none;
   }
   .automatik-einstellungskopf::-webkit-details-marker { display: none; }
@@ -413,12 +413,12 @@ export const AUTOMATIK = `
   /* Die Tasten stehen nach dem summary und sitzen optisch in dessen Zeile; zugeklappt sind sie verborgen. */
   .automatik-einstellungstasten {
     display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
-    position: absolute; top: 14px; right: 20px;
+    position: absolute; top: 14px; right: var(--hn-abstand-karte-x);
   }
   .automatik-erweitert[open] > .automatik-einstellungskopf { padding-right: 380px; }
   .automatik-erweitert:not([open]) .automatik-einstellungstasten { display: none; }
   .automatik-gruppen {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0 20px 4px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0 var(--hn-abstand-karte-x) 4px;
   }
   .automatik-einstellungsgruppe {
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); padding: 4px 16px 6px; min-width: 0;
@@ -457,7 +457,7 @@ export const AUTOMATIK = `
   .automatik-feld.geaendert input, .automatik-feld.geaendert select { border-color: color-mix(in srgb, var(--hn-akzent) 55%, transparent); }
   .automatik-feld input:focus-visible, .automatik-feld select:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .automatik-feld .einheit { width: 28px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
-  .automatik-leiste { display: flex; gap: 8px; margin: 0; padding: 16px 20px; flex-wrap: wrap; }
+  .automatik-leiste { display: flex; gap: 8px; margin: 0; padding: 16px var(--hn-abstand-karte-x); flex-wrap: wrap; }
 
   /* Protokoll */
   .automatik-protokollkarte { padding: var(--hn-abstand-karte); }

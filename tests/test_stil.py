@@ -467,6 +467,18 @@ def test_jede_karte_hat_denselben_innenabstand(auswahl):
     assert "padding: var(--hn-abstand-karte);" in regel.group(1)
 
 
+@pytest.mark.parametrize(
+    "auswahl",
+    [".automatik-einstellungskopf", ".automatik-einstellungstasten", ".automatik-gruppen", ".automatik-leiste"],
+)
+def test_die_einstellungskarte_rueckt_wie_jede_karte_ein(auswahl):
+    """Die Teile der Einstellungskarte rücken so weit ein wie jede Karte; die Textkanten fluchten."""
+    regel = re.search(rf"(?m)^\s*{re.escape(auswahl)}\s*\{{([^}}]*)\}}", STIL)
+    assert regel, auswahl
+    assert "var(--hn-abstand-karte-x)" in regel.group(1)
+    assert "20px" not in regel.group(1)
+
+
 # Schriftgrößen sind die Stufen aus `grund.js` (C11); sie wachsen mit der Schriftgröße von HA.
 SCHRIFTSTUFEN = re.findall(
     r"(--hn-(?:schrift|zahl)-\d+):", (FRONTEND / "stil" / "grund.js").read_text(encoding="utf-8")

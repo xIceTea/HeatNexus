@@ -119,7 +119,9 @@ export const GRUND = `
     --hn-radius-kreis: 50%;
     /* Marken bis etwa 14 px: Legendenfelder, kleine Stücke, Fokus um Text. */
     --hn-radius-klein: 4px;
-    --hn-abstand-karte: 14px 16px;
+    --hn-abstand-karte-y: 14px;
+    --hn-abstand-karte-x: 16px;
+    --hn-abstand-karte: var(--hn-abstand-karte-y) var(--hn-abstand-karte-x);
     /* Schriftstufen wachsen mit der Schriftgröße von Home Assistant. */
     --hn-schrift-11: calc(11px * var(--ha-font-size-scale, 1));
     --hn-schrift-12: calc(12px * var(--ha-font-size-scale, 1));
