@@ -58,6 +58,7 @@ const TITEL = {
   abgasverlust: "Mehrverlust Abgas",
   brennstoff: "Vorrat im Lager",
   arbeitszahl: "Gütegrad gegenüber Bezug",
+  pufferlage: "Abstand zur Anforderung",
 };
 
 const HILFE_ABGAS =
@@ -105,16 +106,18 @@ const HILFE = {
   abgasverlust: HILFE_ABGAS,
   brennstoff: HILFE_BRENNSTOFF,
   arbeitszahl: HILFE_WAERMEPUMPE,
+  pufferlage:
+    "Der Puffer fordert Wärme an, sobald die Temperatur oben unter die Schwelle fällt. Die Schwelle ist der Puffertemperatur-Sollwert minus die halbe Hysterese. Ein Puffer am Kessel führt ohne Anforderung keinen Sollwert. Die Karte zeigt dann die Schwelle, die bei einer Anforderung gälte. Sie ist die Solltemperatur der externen Wärmeanforderung plus die halbe Hysterese. Der Trend ist die Änderung oben über die letzte halbe Stunde. Sobald der Sollwert über die Temperatur oben steigt, beginnt die Anforderung sofort.",
 };
 
 const HILFE_BEOBACHTUNG =
   "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten.";
 
 // Welcher Abschnitt des Servers in welcher Gruppe steht, und wie die Gruppe heißt.
-const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff" };
-const GRUPPENTITEL = { heizkreis: "Heizkreis", kessel: "Kessel", waermepumpe: "Wärmepumpe", pflege: "Pflege", brennstoff: "Brennstoff" };
+const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", puffer: "puffer", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff" };
+const GRUPPENTITEL = { heizkreis: "Heizkreis", kessel: "Kessel", puffer: "Puffer", waermepumpe: "Wärmepumpe", pflege: "Pflege", brennstoff: "Brennstoff" };
 // Gruppen des Reiters Auswertung; Pflege und Brennstoff stehen im Reiter Wartung.
-const AUSWERTUNG = ["heizkreis", "kessel", "waermepumpe"];
+const AUSWERTUNG = ["heizkreis", "kessel", "puffer", "waermepumpe"];
 // Reiter, die Kacheln aus dem Stand der Auswertung zeigen und nach dem Laden neu entstehen.
 const MIT_KACHELN = ["befund", "wartung"];
 // So viele Stücke zeigt eine Spur einzeln; darüber fasst sie zusammen, und das Fenster zeigt jeden Tag als Bild.
@@ -508,6 +511,10 @@ export const BefundMixin = (Basis) =>
         return a.datum ? this._tMit("fällig etwa am {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : "";
       }
       if (b.art === "heizgrenze") return this._befundUrteil(b);
+      if (b.art === "pufferlage") {
+        if (a.fall === "sollsprung") return this._t("Sollwert über die Temperatur oben gestiegen");
+        return this._t(a.fall === "unter" ? "unter der Schwelle" : "über der Schwelle");
+      }
       if (b.art === "laufzeit" && a.starts_tag !== null && a.starts_tag !== undefined) {
         return this._tMit("je Start · {n} Starts am Tag", { n: this._befundZahl(a.starts_tag) });
       }
@@ -543,6 +550,11 @@ export const BefundMixin = (Basis) =>
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
         [b.art === "starts" ? a.mit : null, "Mit Eingriff der Automatik", (g) => this._befundGruppe(g)],
         [b.art === "starts" ? a.ohne : null, "Ohne Eingriff der Automatik", (g) => this._befundGruppe(g)],
+        [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],
+        [b.art === "pufferlage" ? a.tpe : null, "Temperatur oben", grad],
+        [b.art === "pufferlage" ? a.trend : null, "Trend", (w) => this._tMit("{k} K je Stunde", { k: this._befundZahl(w) })],
+        [b.art === "pufferlage" ? a.minuten : null, "Bis zur Schwelle bei gleichem Trend", (w) => this._tMit("etwa {n} min", { n: w })],
+        [b.art === "pufferlage" ? a.anforderung : null, "Anforderung", (w) => this._t(w ? "läuft" : "keine")],
         [a.rest_h, "Rest laut Steuerung", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
         [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
         // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.

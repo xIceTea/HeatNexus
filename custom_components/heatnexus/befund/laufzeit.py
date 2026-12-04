@@ -35,6 +35,7 @@ from . import (
     brennstofflauf,
     messgrundlage,
     pflegelauf,
+    pufferlauf,
     waermepumpelauf,
 )
 from .archiv import STUNDE, Archiv
@@ -218,6 +219,8 @@ class Sammler:
         # Teile des Takts, deren Fehler schon als Warnung im Protokoll steht.
         self._gewarnt: set[str] = set()
         self._umstellungen = messgrundlage.Umstellungen()
+        # Je Puffer die Temperaturen der letzten halben Stunde; nur im Speicher.
+        self._puffer: dict[str, Any] = {}
 
     # --- Speicher -----------------------------------------------------------
     async def laden(self) -> None:
@@ -287,6 +290,7 @@ class Sammler:
             | brennstofflauf.abruf(self.coordinator)
             | waermepumpelauf.abruf(self.coordinator)
             | pflegelauf.abruf(self.coordinator)
+            | pufferlauf.abruf(self.coordinator)
         )
         for oid in sorted(noetig - self._abruf):
             anmelden(oid, POLL_BEFUND)
@@ -380,6 +384,12 @@ class Sammler:
             laeuft = None if leistung is None else leistung > 0
             self.archiv.kessel_lauf(p, zeit, laeuft, self._mindestlaufzeit())
         self._schritt("umstellung", lambda: self._umstellungen_vermerken(zeit), None)
+        liefernd = bool(kessel_praefixe(self.coordinator))
+        self._puffer = self._schritt(
+            "puffer",
+            lambda: pufferlauf.messen(self.coordinator, self._puffer, zeit, liefernd),
+            self._puffer,
+        )
         c, archiv = self.coordinator, self.archiv
         self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, zeit.date()), None)
         self._schritt("brennstoff", lambda: brennstofflauf.messen(c, archiv, zeit.date()), None)
@@ -588,6 +598,7 @@ class Sammler:
             abgas=abgaslauf.geraete(self.coordinator, self.archiv),
             brennstoff=brennstofflauf.geraete(self.coordinator),
             waermepumpe=waermepumpelauf.geraete(self.coordinator, self.archiv),
+            puffer=pufferlauf.geraete(self.coordinator, self._puffer, bool(kessel)),
             heute=dt_util.now().date(),
         )
 

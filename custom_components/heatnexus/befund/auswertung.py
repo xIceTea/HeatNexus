@@ -6,7 +6,18 @@ from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import Any
 
-from . import abgas, brennstoff, form, gradtage, haus, heizkreis, kessel, pflege, waermepumpe
+from . import (
+    abgas,
+    brennstoff,
+    form,
+    gradtage,
+    haus,
+    heizkreis,
+    kessel,
+    pflege,
+    pufferlage,
+    waermepumpe,
+)
 from .archiv import Archiv
 from .pflegeziele import Ziel
 
@@ -83,6 +94,18 @@ class Waermepumpengeraet:
 
 
 @dataclass(frozen=True)
+class Puffergeraet:
+    """Ein Puffer mit seinen Werten; `liefernd`, wenn an derselben Steuerung ein Kessel hängt."""
+
+    kennung: str
+    name: str
+    werte: pufferlage.Werte
+    verlauf: pufferlage.Verlauf
+    liefernd: bool = False
+    modulfunktion: int | None = None
+
+
+@dataclass(frozen=True)
 class Kontext:
     """Was zur Anlage gehört; ohne Kessel und mit fremder Wärme folgt ein Verweis.
 
@@ -102,6 +125,7 @@ class Kontext:
     abgas: list[Abgasgeraet] = field(default_factory=list)
     brennstoff: list[Brennstoffgeraet] = field(default_factory=list)
     waermepumpe: list[Waermepumpengeraet] = field(default_factory=list)
+    puffer: list[Puffergeraet] = field(default_factory=list)
 
 
 def _als_dict(befund: form.Befund, **vergleich: Any) -> dict[str, Any]:
@@ -255,6 +279,13 @@ def _waermepumpe(archiv: Archiv, g: Waermepumpengeraet, heute: date) -> dict[str
     }
 
 
+def _puffer(g: Puffergeraet) -> dict[str, Any] | None:
+    befund = pufferlage.befund(g.werte, g.verlauf, g.liefernd, g.modulfunktion)
+    if befund is None:
+        return None
+    return {"art": "puffer", "kennung": g.kennung, "titel": g.name, "befunde": [_als_dict(befund)]}
+
+
 def _lage(abschnitte: list[dict[str, Any]], archiv: Archiv) -> dict[str, Any]:
     befunde = [b for a in abschnitte for b in a["befunde"]]
     tage = [d for eintraege in archiv.tage_hk.values() for d in eintraege]
@@ -280,6 +311,7 @@ def anlage(archiv: Archiv, kontext: Kontext) -> dict[str, Any]:
         heizgrenze = heizgrenze if heizgrenze is not None else eigene
         abschnitte += [teil, _heizkreis(archiv, kreis, eigene)]
     abschnitte += [_kessel(archiv, k, kontext, grenze, heizgrenze) for k in kontext.kessel]
+    abschnitte += [a for g in kontext.puffer if (a := _puffer(g)) is not None]
     heute = kontext.heute or date.today()
     abschnitte += [_pflege(archiv, g, heute) for g in kontext.pflege if g.ziele]
     abschnitte += [_abgas(archiv, g, heute) for g in kontext.abgas]

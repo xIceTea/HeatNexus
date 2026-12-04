@@ -1629,5 +1629,17 @@
   "ausgeblendet": "hidden",
   "Alle Gruppen sind ausgeblendet. Unter „Ansicht bearbeiten“ lassen sie sich wieder einblenden.": "All groups are hidden. They can be shown again under “Edit view”.",
   "Die ausgeblendeten Gruppen konnten nicht gespeichert werden.": "The hidden groups could not be saved.",
-  "Abgas über dem Bezug der ersten Tage, in K": "Flue gas above the reference of the first days, in K"
+  "Abgas über dem Bezug der ersten Tage, in K": "Flue gas above the reference of the first days, in K",
+  "Abstand zur Anforderung": "Margin to the next demand",
+  "Sollwert über die Temperatur oben gestiegen": "Setpoint rose above the top temperature",
+  "unter der Schwelle": "below the threshold",
+  "über der Schwelle": "above the threshold",
+  "Schwelle bei einer Anforderung": "Threshold during a demand",
+  "Schwelle": "Threshold",
+  "Temperatur oben": "Top temperature",
+  "Trend": "Trend",
+  "{k} K je Stunde": "{k} K per hour",
+  "Bis zur Schwelle bei gleichem Trend": "Until the threshold at the same trend",
+  "etwa {n} min": "about {n} min",
+  "Der Puffer fordert Wärme an, sobald die Temperatur oben unter die Schwelle fällt. Die Schwelle ist der Puffertemperatur-Sollwert minus die halbe Hysterese. Ein Puffer am Kessel führt ohne Anforderung keinen Sollwert. Die Karte zeigt dann die Schwelle, die bei einer Anforderung gälte. Sie ist die Solltemperatur der externen Wärmeanforderung plus die halbe Hysterese. Der Trend ist die Änderung oben über die letzte halbe Stunde. Sobald der Sollwert über die Temperatur oben steigt, beginnt die Anforderung sofort.": "The tank demands heat as soon as the top temperature falls below the threshold. The threshold is the tank temperature setpoint minus half the hysteresis. A tank at the boiler has no setpoint without a demand. The card then shows the threshold that would apply during a demand. It is the setpoint of the external heat demand plus half the hysteresis. The trend is the change at the top over the last half hour. As soon as the setpoint rises above the top temperature, the demand starts at once."
 }

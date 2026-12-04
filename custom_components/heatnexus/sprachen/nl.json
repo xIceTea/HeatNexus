@@ -1634,5 +1634,17 @@
   "ausgeblendet": "verborgen",
   "Alle Gruppen sind ausgeblendet. Unter „Ansicht bearbeiten“ lassen sie sich wieder einblenden.": "Alle groepen zijn verborgen. Onder „Weergave bewerken” zijn ze weer te tonen.",
   "Die ausgeblendeten Gruppen konnten nicht gespeichert werden.": "De verborgen groepen konden niet worden opgeslagen.",
-  "Abgas über dem Bezug der ersten Tage, in K": "Rookgas boven de referentie van de eerste dagen, in K"
+  "Abgas über dem Bezug der ersten Tage, in K": "Rookgas boven de referentie van de eerste dagen, in K",
+  "Abstand zur Anforderung": "Afstand tot de volgende vraag",
+  "Sollwert über die Temperatur oben gestiegen": "Gewenste waarde boven de temperatuur boven gestegen",
+  "unter der Schwelle": "onder de drempel",
+  "über der Schwelle": "boven de drempel",
+  "Schwelle bei einer Anforderung": "Drempel bij een vraag",
+  "Schwelle": "Drempel",
+  "Temperatur oben": "Temperatuur boven",
+  "Trend": "Trend",
+  "{k} K je Stunde": "{k} K per uur",
+  "Bis zur Schwelle bei gleichem Trend": "Tot de drempel bij gelijke trend",
+  "etwa {n} min": "ongeveer {n} min",
+  "Der Puffer fordert Wärme an, sobald die Temperatur oben unter die Schwelle fällt. Die Schwelle ist der Puffertemperatur-Sollwert minus die halbe Hysterese. Ein Puffer am Kessel führt ohne Anforderung keinen Sollwert. Die Karte zeigt dann die Schwelle, die bei einer Anforderung gälte. Sie ist die Solltemperatur der externen Wärmeanforderung plus die halbe Hysterese. Der Trend ist die Änderung oben über die letzte halbe Stunde. Sobald der Sollwert über die Temperatur oben steigt, beginnt die Anforderung sofort.": "Het buffervat vraagt warmte zodra de temperatuur boven onder de drempel daalt. De drempel is de gewenste buffertemperatuur min de halve hysterese. Een buffervat bij de ketel heeft zonder vraag geen gewenste waarde. De kaart toont dan de drempel die bij een vraag zou gelden. Die is de gewenste temperatuur van de externe warmtevraag plus de halve hysterese. De trend is de verandering boven over het laatste halfuur. Zodra de gewenste waarde boven de temperatuur boven stijgt, begint de vraag meteen."
 }

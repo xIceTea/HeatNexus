@@ -31,6 +31,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 
 - Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
+- Die Auswertung zeigt je Puffer den Abstand zur nächsten Anforderung und den Trend.
 
 ### Geändert
 
