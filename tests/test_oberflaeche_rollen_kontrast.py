@@ -27,7 +27,8 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht
 FRONTEND = Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus" / "frontend"
 TEXT = 4.5
 GRENZE = 3.0
-STATUS = ("gut", "warnung", "fehler", "info", "warm", "sonne")
+STATUS = ("gut", "warnung", "fehler", "info", "warm", "sonne", "marke")
+HAUCH_ROLLE = re.compile(r"var\(--hn-[a-z]+-hauch\)")
 
 # Karte und Text der Vorgabe von Home Assistant (`color.globals.ts` Z. 46/344/347, neutral-05),
 # Akzent `--ha-color-primary-40`; Stand `6496c9f`.
@@ -94,24 +95,30 @@ def _knapp(paare: list[tuple[str, float]], mindestens: float) -> list[str]:
     return [f"{name}: {wert:.2f}" for name, wert in paare if wert < mindestens]
 
 
-@pytest.mark.parametrize("status", STATUS)
-def test_statusschrift_haelt_auf_ihrem_hauch(stand, status):
+def _unterlagen(umgebung: dict) -> tuple[tuple[str, object], ...]:
+    """Ein Hauch liegt auf der Karte oder auf einer Zeile mit Fläche."""
+    karte = _wert("var(--hn-karte)", umgebung)
+    return (("Karte", karte), ("Fläche", _deckend(umgebung, "var(--hn-flaeche)", karte)))
+
+
+def _auf_hauch(stand: dict, hauch: str, schrift: str) -> list[tuple[str, float]]:
     paare = []
     for name, umgebung in _umgebungen(stand).items():
-        karte = _wert("var(--hn-karte)", umgebung)
-        hauch = _deckend(umgebung, f"var(--hn-{status}-hauch)", karte)
-        schrift = _deckend(umgebung, f"var(--hn-{status})", hauch)
-        paare.append((name, _kontrast(schrift, hauch)))
+        for wo, unter in _unterlagen(umgebung):
+            grund = _deckend(umgebung, hauch, unter)
+            farbe = _deckend(umgebung, schrift, grund)
+            paare.append((f"{name} {wo}", _kontrast(farbe, grund)))
+    return paare
+
+
+@pytest.mark.parametrize("status", STATUS)
+def test_statusschrift_haelt_auf_ihrem_hauch(stand, status):
+    paare = _auf_hauch(stand, f"var(--hn-{status}-hauch)", f"var(--hn-{status})")
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
 
 
 def test_akzentschrift_haelt_auf_dem_akzenthauch(stand):
-    paare = []
-    for name, umgebung in _umgebungen(stand).items():
-        karte = _wert("var(--hn-karte)", umgebung)
-        hauch = _deckend(umgebung, "var(--hn-akzent-hauch)", karte)
-        schrift = _deckend(umgebung, "var(--hn-akzent-schrift)", hauch)
-        paare.append((name, _kontrast(schrift, hauch)))
+    paare = _auf_hauch(stand, "var(--hn-akzent-hauch)", "var(--hn-akzent-schrift)")
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
 
 
@@ -160,12 +167,8 @@ def test_schrift_auf_dem_hauch_einer_stelle_haelt(stand, stelle):
     regeln = _regeln(stand["grund"] + stand["stil"])
     flaeche, schriftregel = HAUCH_STELLEN[stelle]
     hintergrund = regeln[flaeche]["background"]
-    assert "hauch" in hintergrund, f"{flaeche} nimmt keine Hauch-Rolle: {hintergrund}"
-    farbe = regeln[schriftregel or flaeche]["color"]
-    paare = []
-    for name, umgebung in _umgebungen(stand).items():
-        grund = _deckend(umgebung, hintergrund, _wert("var(--hn-karte)", umgebung))
-        paare.append((name, _kontrast(_deckend(umgebung, farbe, grund), grund)))
+    assert HAUCH_ROLLE.fullmatch(hintergrund), f"{flaeche} nimmt keine Hauch-Rolle: {hintergrund}"
+    paare = _auf_hauch(stand, hintergrund, regeln[schriftregel or flaeche]["color"])
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
 
 

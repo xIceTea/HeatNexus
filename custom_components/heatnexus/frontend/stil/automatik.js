@@ -139,7 +139,7 @@ export const AUTOMATIK = `
   .automatik-hinweis .text { flex: 1; }
   .automatik-hinweis.empfehlung {
     padding: 12px 16px; border: 1px solid var(--hn-marke);
-    background: color-mix(in srgb, var(--hn-marke) var(--hn-hauch-anteil), transparent);
+    background: var(--hn-marke-hauch);
     box-shadow: inset 4px 0 0 var(--hn-marke);
   }
   .empfehlung-titel {

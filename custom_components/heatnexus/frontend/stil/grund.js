@@ -48,15 +48,15 @@ export const GRUND = `
     --hn-at: #4fd1b5;
     /* Zustände, Fehler und Warnung für Schrift; ohne relative Farben gilt die Schriftfarbe.
        Die Farbsätze setzen Grün und Gelb selbst, Orange und Blau folgen ihrer Karte. */
-    --hn-sonne: ${aufKarte("#f5c451", 0.22)};
-    --hn-gut: ${aufKarte("#7bd88f", 0.25)};
-    --hn-warm: ${aufKarte("#ffab6f", 0.25)};
-    --hn-info: ${aufKarte("#64b5f6", 0.3)};
-    --hn-fehler: ${aufKarte("#ff8a80", 0.34)};
+    --hn-sonne: ${aufKarte("#f5c451", 0.2)};
+    --hn-gut: ${aufKarte("#7bd88f", 0.21)};
+    --hn-warm: ${aufKarte("#ffab6f", 0.22)};
+    --hn-info: ${aufKarte("#64b5f6", 0.27)};
+    --hn-fehler: ${aufKarte("#ff8a80", 0.28)};
     /* Fehler als Schrift auf rotem Hauch („Löschen“). */
     --hn-fehler-schrift: color-mix(in srgb, var(--hn-fehler) 70%, var(--hn-text));
-    --hn-warnung: ${aufKarte("#ffd54f", 0.2)};
-    /* Ein Hauch hinter Statusschrift; 12 % halten die Schrift darauf bei 4,5:1. */
+    --hn-warnung: ${aufKarte("#ffd54f", 0.16)};
+    /* Ein Hauch hinter Statusschrift; die Schrift hält darauf 4,5:1, auf der Karte und auf einer Fläche. */
     --hn-hauch-anteil: 12%;
     --hn-gut-hauch: color-mix(in srgb, var(--hn-gut) var(--hn-hauch-anteil), transparent);
     --hn-warnung-hauch: color-mix(in srgb, var(--hn-warnung) var(--hn-hauch-anteil), transparent);
@@ -65,6 +65,7 @@ export const GRUND = `
     --hn-warm-hauch: color-mix(in srgb, var(--hn-warm) var(--hn-hauch-anteil), transparent);
     --hn-sonne-hauch: color-mix(in srgb, var(--hn-sonne) var(--hn-hauch-anteil), transparent);
     --hn-akzent-hauch: color-mix(in srgb, var(--hn-akzent) var(--hn-hauch-anteil), transparent);
+    --hn-marke-hauch: color-mix(in srgb, var(--hn-marke) var(--hn-hauch-anteil), transparent);
     /* Gewählt: angehobene Fläche oder Hauch, immer mit Akzentrand, der 3:1 zur Umgebung hält. */
     --hn-gewaehlt-flaeche: var(--hn-karte);
     --hn-gewaehlt-rand: color-mix(in srgb, var(--hn-akzent) 90%, var(--hn-karte));
