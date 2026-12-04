@@ -514,8 +514,10 @@ export const AutomatikMixin = (Basis) =>
       const darf = !!daten.darf_aendern;
       const kopf = karte.querySelector(".kartenkopf");
       const marke = document.createElement("span");
-      marke.className = `automatik-marke z-${kreis.zustand}`;
-      marke.textContent = this._t(ZUSTAENDE[kreis.zustand] || kreis.zustand);
+      // Im Programm, aber an der Steuerung abgeschaltet: Die Marke sagt das, statt „Heizen nach Programm“.
+      const aus = kreis.zustand === "programm" && !!kreis.heizkreis_aus;
+      marke.className = `automatik-marke z-${aus ? "steuerung-aus" : kreis.zustand}`;
+      marke.textContent = this._t(aus ? "Heizkreis aus" : ZUSTAENDE[kreis.zustand] || kreis.zustand);
       if (kreis.konfig.modus === "beobachten" && kreis.konfig.aktiv) {
         marke.textContent += ` · ${this._t("beobachtet")}`;
       }

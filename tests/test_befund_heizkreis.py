@@ -143,3 +143,36 @@ def test_raeume_am_ziel_sind_nicht_zu_warm(hk):
     befund = hk.raeume(stunden, grenze=17.0)
     assert befund.angaben["zu_warm"] is False
     assert befund.status == "unauffaellig"
+
+
+def test_zu_warme_raeume_nennen_den_anteil_ueber_dem_ziel_als_anlass(hk):
+    stunden = []
+    for d in range(1, 8):
+        stunden += tagesstunden(f"2026-10-{d:02d}", 21.8)
+    befund = hk.raeume(stunden, grenze=17.0)
+    assert befund.angaben["anlass"] == {"art": "warm", "anteil": 100}
+
+
+def test_ein_kalter_raum_ist_der_anlass_mit_seinem_anteil(hk):
+    def kalt(h):
+        return 19.0 if h < 10 else 21.0
+
+    stunden = []
+    for d in range(1, 8):
+        datum = f"2026-10-{d:02d}"
+        stunden += [
+            stunde(
+                f"{datum} {h:02d}", raeume={"climate.a": [21.0, 21.0], "climate.b": [kalt(h), 21.0]}
+            )
+            for h in range(6, 22)
+        ]
+    befund = hk.raeume(stunden, grenze=17.0)
+    assert befund.status == "hinweis"
+    assert befund.angaben["anlass"] == {"art": "unter", "anteil": 25, "raum": "climate.b"}
+
+
+def test_ohne_hinweis_gibt_es_keinen_anlass(hk):
+    stunden = []
+    for d in range(1, 8):
+        stunden += tagesstunden(f"2026-10-{d:02d}", 21.3)
+    assert hk.raeume(stunden, grenze=17.0).angaben["anlass"] is None

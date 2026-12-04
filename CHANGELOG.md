@@ -76,6 +76,10 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 ### Behoben
 
+**Automatik**
+- Die Automatik zeigt „Heizkreis aus“, solange die Steuerung den Heizkreis abgeschaltet hat.
+- Der Einrichtungsdialog der Automatik zeigt Zustände und Temperaturen in der Sprache der Oberfläche.
+
 **Abruf**
 - Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).

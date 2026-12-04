@@ -619,7 +619,6 @@ async def test_beim_aendern_stehen_die_grenzen_im_zweiten_schritt(hass):
         {
             "name": "Solaranlage",
             "art": "solar",
-            "pumpe": False,
             "bedingung_art": "differenz",
             "quelle": "sensor.kollektor",
         },
@@ -636,19 +635,18 @@ async def test_beim_aendern_stehen_die_zustaende_zur_wahl(hass):
     hass.states.async_set("sensor.solarstatus", "Solaranlage inaktiv")
     _, _, ablauf = await _aenderung_beginnen(hass, KLARTEXT)
 
-    assert _vorbelegung(ablauf["data_schema"], "pumpe") is True
     regel = await hass.config_entries.subentries.async_configure(
         ablauf["flow_id"],
         {
             "name": "Solaranlage",
             "art": "solar",
-            "pumpe": True,
             "bedingung_art": "zustand",
             "quelle": "sensor.solarstatus",
         },
     )
 
     assert _vorbelegung(regel["data_schema"], "zustaende") == ["Solaranlage aktiv"]
+    assert _vorbelegung(regel["data_schema"], "pumpe") is True
 
 
 async def test_beim_aendern_bleibt_die_kennung_der_quelle(hass):
@@ -663,13 +661,12 @@ async def test_beim_aendern_bleibt_die_kennung_der_quelle(hass):
         {
             "name": "Solar Dach",
             "art": "solar",
-            "pumpe": False,
             "bedingung_art": "zustand",
             "quelle": "sensor.solarstatus",
         },
     )
     ergebnis = await hass.config_entries.subentries.async_configure(
-        ablauf["flow_id"], {"zustaende": ["Solaranlage aktiv"]}
+        ablauf["flow_id"], {"zustaende": ["Solaranlage aktiv"], "pumpe": False}
     )
     await hass.async_block_till_done()
 
@@ -682,8 +679,8 @@ async def test_beim_aendern_bleibt_die_kennung_der_quelle(hass):
     assert geaendert.data["bedingung"]["zustaende"] == ["Solaranlage aktiv"]
 
 
-async def _aendern(hass, eintrag, sub, erster_schritt):
-    """Eine Quelle mit den Feldern des ersten Schritts zu Ende ändern."""
+async def _aendern(hass, eintrag, sub, erster_schritt, leitung=None):
+    """Eine Quelle mit den Feldern des ersten Schritts und der Leitung zu Ende ändern."""
     from custom_components.heatnexus.const import SUBEINTRAG_QUELLE
 
     ablauf = await hass.config_entries.subentries.async_init(
@@ -692,7 +689,7 @@ async def _aendern(hass, eintrag, sub, erster_schritt):
     )
     await hass.config_entries.subentries.async_configure(ablauf["flow_id"], erster_schritt)
     await hass.config_entries.subentries.async_configure(
-        ablauf["flow_id"], {"zustaende": ["Solaranlage aktiv"]}
+        ablauf["flow_id"], {"zustaende": ["Solaranlage aktiv"], "pumpe": True, **(leitung or {})}
     )
     await hass.async_block_till_done()
     return ablauf
@@ -705,18 +702,13 @@ async def test_die_temperatur_der_quelle_laesst_sich_setzen_und_leeren(hass):
     felder = {
         "name": "Solaranlage",
         "art": "solar",
-        "pumpe": True,
         "bedingung_art": "zustand",
         "quelle": "sensor.solarstatus",
     }
+    leitung = {"vorlauf": "sensor.solar_vl", "ruecklauf": "sensor.solar_rl"}
+    temperaturen = {"temperatur": "sensor.kollektor", **leitung}
 
-    temperaturen = {
-        "temperatur": "sensor.kollektor",
-        "vorlauf": "sensor.solar_vl",
-        "ruecklauf": "sensor.solar_rl",
-    }
-
-    await _aendern(hass, eintrag, sub, {**felder, **temperaturen})
+    await _aendern(hass, eintrag, sub, {**felder, "temperatur": "sensor.kollektor"}, leitung)
     daten = eintrag.subentries[sub.subentry_id].data
     assert {feld: daten[feld] for feld in temperaturen} == temperaturen
 
@@ -813,3 +805,43 @@ async def test_die_schaltzustaende_folgen_der_sprache_der_anlage(hass):
     schema = regel["data_schema"]
     auswahl = schema.schema[next(m for m in schema.schema if m == "zustaende")]
     assert ("on", "On") in [(o["value"], o["label"]) for o in auswahl.config["options"]]
+
+
+def test_ein_ofen_hat_keine_leitung_im_schaubild():
+    """Ein nicht wasserführender Ofen heizt den Raum: Pumpe, Vorlauf und Rücklauf entfallen."""
+    from custom_components.heatnexus.waermequelle_flow import quelle_aus_eingabe, quellen_schema
+
+    eingabe = {
+        "name": "Kaminofen",
+        "art": "ofen",
+        "pumpe": True,
+        "vorlauf": "sensor.vl",
+        "ruecklauf": "sensor.rl",
+        "bedingung_art": "zustand",
+        "quelle": "binary_sensor.ofen",
+    }
+    quelle, fehler = quelle_aus_eingabe(eingabe)
+
+    assert fehler == {}
+    assert (quelle["pumpe"], quelle["vorlauf"], quelle["ruecklauf"]) == (False, None, None)
+    assert {str(k) for k in quellen_schema({}).schema} & {"pumpe", "vorlauf", "ruecklauf"} == set()
+
+
+async def test_die_leitung_steht_im_zweiten_schritt_ausser_beim_ofen(hass):
+    from custom_components.heatnexus.const import SUBEINTRAG_QUELLE
+
+    hass.states.async_set("binary_sensor.quelle", "on")
+    felder = {}
+    for art in ("solar", "ofen"):
+        eintrag = _mock_eintrag(hass, {})
+        ablauf = await hass.config_entries.subentries.async_init(
+            (eintrag.entry_id, SUBEINTRAG_QUELLE), context={"source": "user"}
+        )
+        regel = await hass.config_entries.subentries.async_configure(
+            ablauf["flow_id"],
+            {"name": art, "art": art, "bedingung_art": "zustand", "quelle": "binary_sensor.quelle"},
+        )
+        felder[art] = {str(k) for k in regel["data_schema"].schema}
+
+    assert {"pumpe", "vorlauf", "ruecklauf"} <= felder["solar"]
+    assert {"pumpe", "vorlauf", "ruecklauf"} & felder["ofen"] == set()

@@ -1288,6 +1288,18 @@ async def test_zur_wahl_stehen_fremde_thermostate_waermequellen_und_wetter_mit_v
     assert {"weather.tage", "weather.home"} <= wetter
 
 
+async def test_eine_waermequelle_nennt_in_der_wahl_ihre_bauart(hass, szenario, monkeypatch):
+    from custom_components.heatnexus import waermequelle
+
+    sz = await szenario(zeit=None, einrichten=False)
+    quelle = _quelle(hass)
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: "ofen" if k == quelle else None)
+
+    ergebnis = (await sz.senden(type="heatnexus/automatik/kandidaten"))["result"]
+
+    assert [e.get("bauart") for e in ergebnis["vorrang"]] == ["Ofen"]
+
+
 async def test_eingefrorenes_thermostat_wird_aus_dem_verlauf_erkannt(
     hass, szenario, monkeypatch, freezer
 ):

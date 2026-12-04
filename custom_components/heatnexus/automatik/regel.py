@@ -52,6 +52,8 @@ PAUSE_SONNE_PLUS = 20.0
 VORRANG_PAUSE_MINUTEN = 60.0
 VORRANG_TAGE_MILD = 2
 PROGRAMMWAHL = frozenset({1, 2, 3, 4, 5})
+# Betriebswahl Heizkreis `3/50`, in der der Kreis nicht heizt: 0 Standby und 6 WW-Betrieb.
+WAHL_OHNE_HEIZEN = frozenset({0, 6})
 # `2/9` im Absenkbetrieb des Zeitprogramms; `1/1` zeigt dann den Absenksoll.
 ABSENKBETRIEB = 2
 # Ohne lesbare Heizgrenze der Steuerung (`3/21`) gilt dieser Wert; außerhalb des Bereichs ebenso.
@@ -734,6 +736,13 @@ def _abwesenheit(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
         f"Niemand zu Hause – {_zahl(ziel)} °C bis {_uhr(bis)}.",
         neu,
     )
+
+
+def heizkreis_aus(lage: Lage | None) -> bool:
+    """Ob die Steuerung den Kreis abgeschaltet hat: Betriebswahl ohne Heizen oder kein Vorlauf-Soll."""
+    if lage is None:
+        return False
+    return lage.betriebswahl in WAHL_OHNE_HEIZEN or (lage.vl_soll is not None and lage.vl_soll <= 0)
 
 
 def _programm(lage: Lage, g: Gedaechtnis) -> Entscheidung:
