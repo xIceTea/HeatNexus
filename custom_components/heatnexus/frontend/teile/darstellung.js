@@ -524,7 +524,7 @@ export const DarstellungMixin = (Basis) =>
 
     /** Gilt die Wahl gerade nicht, wird sie blass und nimmt keinen Klick an; der Hinweis sagt warum. */
     _unterwahlStellen(block, gilt) {
-      block.classList.toggle("aus", !gilt);
+      block.classList.toggle("gesperrt", !gilt);
       block.querySelector(".unter-bedingung").hidden = gilt;
       block.querySelectorAll("button").forEach((taste) => {
         taste.disabled = !gilt;
