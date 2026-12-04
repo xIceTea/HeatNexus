@@ -213,12 +213,13 @@ export const DARSTELLUNG = `
   .dv-tasten .zp-taste:hover { background: var(--hn-flaeche); }
   .dv-tasten .zp-taste.zp-aktivieren:hover { background: var(--hn-haupttaste); filter: none; }
 
-  /* Schmal deckt das Fenster das Panel; ein Streifen oben zeigt die Wahl und bleibt beim Blättern stehen. */
+  /* Schmal deckt das Fenster das Panel; der Streifen oben zeigt die Wahl, darunter blättert nur die Auswahl. */
   .dv-streifen {
-    display: none; position: sticky; top: 0; z-index: 3; margin: -22px -24px 14px; padding: 10px 12px;
+    display: none; flex: none; padding: 10px 12px;
     border-radius: 15px 15px 0 0; border-bottom: 1px solid var(--hn-linie);
     background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
   }
+  .dv-streifen .dv-kopf { margin: 0 0 6px 4px; font-size: 11px; }
   .dv-streifen .dv-flaeche { padding: 8px 10px; gap: 8px; border-radius: 12px; }
   .dv-streifenzeile { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .dv-streifenzeile .markenblock { min-width: 0; }
@@ -232,7 +233,10 @@ export const DARSTELLUNG = `
   .dv-streifen .zp-stueck { font-size: 0; border-radius: 6px; }
   .dv-streifen .jetzt-linie { top: -3px; bottom: -3px; }
   @container dv-platz (width < 868px) {
-    .dialog.darstellung.mit-vorschau, .dialog.darstellung.mit-vorschau.zu { max-width: 600px; display: block; }
+    .dialog.darstellung.mit-vorschau, .dialog.darstellung.mit-vorschau.zu {
+      max-width: 600px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .dialog.mit-vorschau > .d-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
     .dialog.mit-vorschau > .dv { display: none; }
     .dv-streifen { display: block; }
   }

@@ -106,6 +106,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Leitwert-Karte zeigt den aktiven Zustand auch auf hellem Grund lesbar.
 - Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
 - Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
+- Fenster lassen am Handy die Statusleiste und den unteren Rand frei.
 
 **Sprache**
 - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
