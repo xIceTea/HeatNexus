@@ -2262,6 +2262,8 @@ def test_unter_alle_steht_jeder_automatik_kreis_in_der_sprache_seiner_anlage(zwe
     assert texte, "kein Heizkreis der niederländischen Anlage in ihrer Sprache"
     assert not reste, f"Automatik von Anlage B unter „Alle“ noch deutsch: {reste[:5]}"
     assert any(DEUTSCH.search(t) for t in ergebnis["automatikAlle"]["rahmen"])
+    # Die Chip-Leiste bedient das Panel und spricht dessen Sprache.
+    assert "Heizkreis wählen" in ergebnis["automatikAlle"]["rahmen"]
 
 
 @pytest.mark.parametrize("reiter", ["uebersicht", "steuerung"])

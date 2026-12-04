@@ -226,7 +226,9 @@ async def test_reiter_auswertung_zuruecksetzen_macht_kacheln_schmal(hass, hass_w
     assert gelesen["hinweise_versteckt"] == einstellungen["hinweise_versteckt"]
 
 
-async def test_breite_kacheln_der_auswertung_werden_je_nutzer_gespeichert(hass, hass_ws_client):
+async def test_breite_kacheln_der_auswertung_werden_je_nutzer_gespeichert(
+    hass, hass_ws_client, hass_admin_user, hass_read_only_user, hass_read_only_access_token
+):
     from custom_components.heatnexus.anordnung import KACHELN_BREIT_MAX, async_register_anordnung
 
     async_register_anordnung(hass)
@@ -236,6 +238,21 @@ async def test_breite_kacheln_der_auswertung_werden_je_nutzer_gespeichert(hass, 
         client, type="heatnexus/anordnung/einstellungen", einstellungen={"kacheln_breit": wahl}
     )
     assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["kacheln_breit"] == wahl
+
+    # Ein zweiter Benutzer sieht die Wahl nicht und behält seine eigene.
+    assert hass_admin_user.id != hass_read_only_user.id
+    andere = await hass_ws_client(hass, hass_read_only_access_token)
+    fremd = (await _senden(andere, type="heatnexus/anordnung"))["result"]
+    assert "kacheln_breit" not in (fremd.get("einstellungen") or {})
+    eigene = ["anlage1|/1/15/0|raeume"]
+    antwort = await _senden(
+        andere, type="heatnexus/anordnung/einstellungen", einstellungen={"kacheln_breit": eigene}
+    )
+    assert antwort["success"], antwort
+    fremd = (await _senden(andere, type="heatnexus/anordnung"))["result"]
+    assert fremd["einstellungen"]["kacheln_breit"] == eigene
     gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
     assert gelesen["einstellungen"]["kacheln_breit"] == wahl
 
@@ -250,7 +267,7 @@ async def test_breite_kacheln_der_auswertung_werden_je_nutzer_gespeichert(hass, 
 
 
 async def test_ausgeblendete_hinweise_der_auswertung_werden_je_nutzer_gespeichert(
-    hass, hass_ws_client
+    hass, hass_ws_client, hass_admin_user, hass_read_only_user, hass_read_only_access_token
 ):
     from custom_components.heatnexus.anordnung import HINWEISE_MAX, async_register_anordnung
 
@@ -264,6 +281,23 @@ async def test_ausgeblendete_hinweise_der_auswertung_werden_je_nutzer_gespeicher
     gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
     assert gelesen["einstellungen"]["hinweise_versteckt"] == wahl
 
+    # Ein zweiter Benutzer sieht die Wahl nicht und behält seine eigene.
+    assert hass_admin_user.id != hass_read_only_user.id
+    andere = await hass_ws_client(hass, hass_read_only_access_token)
+    fremd = (await _senden(andere, type="heatnexus/anordnung"))["result"]
+    assert "hinweise_versteckt" not in (fremd.get("einstellungen") or {})
+    eigene = ["anlage1|kessel|laufzeit"]
+    antwort = await _senden(
+        andere,
+        type="heatnexus/anordnung/einstellungen",
+        einstellungen={"hinweise_versteckt": eigene},
+    )
+    assert antwort["success"], antwort
+    fremd = (await _senden(andere, type="heatnexus/anordnung"))["result"]
+    assert fremd["einstellungen"]["hinweise_versteckt"] == eigene
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["hinweise_versteckt"] == wahl
+
     zu_viele = [f"anlage|teil|art{nummer}" for nummer in range(HINWEISE_MAX + 1)]
     for falsch in ("anlage1|/1/15/0|raeume", [""], zu_viele):
         antwort = await _senden(
@@ -274,7 +308,9 @@ async def test_ausgeblendete_hinweise_der_auswertung_werden_je_nutzer_gespeicher
         assert not antwort["success"], falsch
 
 
-async def test_gewaehlter_heizkreis_der_automatik_wird_je_nutzer_gespeichert(hass, hass_ws_client):
+async def test_gewaehlter_heizkreis_der_automatik_wird_je_nutzer_gespeichert(
+    hass, hass_ws_client, hass_admin_user, hass_read_only_user, hass_read_only_access_token
+):
     from custom_components.heatnexus.anordnung import HEIZKREISWAHL_MAX, async_register_anordnung
 
     async_register_anordnung(hass)
@@ -284,6 +320,21 @@ async def test_gewaehlter_heizkreis_der_automatik_wird_je_nutzer_gespeichert(has
         client, type="heatnexus/anordnung/einstellungen", einstellungen={"heizkreis_wahl": wahl}
     )
     assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["heizkreis_wahl"] == wahl
+
+    # Ein zweiter Benutzer sieht die Wahl nicht und behält seine eigene.
+    assert hass_admin_user.id != hass_read_only_user.id
+    andere = await hass_ws_client(hass, hass_read_only_access_token)
+    fremd = (await _senden(andere, type="heatnexus/anordnung"))["result"]
+    assert "heizkreis_wahl" not in (fremd.get("einstellungen") or {})
+    eigene = {"anlage1": "geraet-hk1"}
+    antwort = await _senden(
+        andere, type="heatnexus/anordnung/einstellungen", einstellungen={"heizkreis_wahl": eigene}
+    )
+    assert antwort["success"], antwort
+    fremd = (await _senden(andere, type="heatnexus/anordnung"))["result"]
+    assert fremd["einstellungen"]["heizkreis_wahl"] == eigene
     gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
     assert gelesen["einstellungen"]["heizkreis_wahl"] == wahl
 

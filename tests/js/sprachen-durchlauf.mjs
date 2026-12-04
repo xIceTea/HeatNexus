@@ -58,7 +58,9 @@ const MERKMALE = ["title", "aria-label", "placeholder"];
 /** Texte eines Teilbaums, getrennt nach Rahmen, Anlage mit eigener Sprache und Fenster. */
 const texte = (wurzel, ablage, bereich = "rahmen") => {
   if (wurzel.tagName === "STYLE" || wurzel.tagName === "SCRIPT") return;
-  if (wurzel.getAttribute("lang")) bereich = "anlage";
+  // Bedienteile mit der Sprache des Panels (Chip-Leiste der Automatik) gehören zum Rahmen.
+  const lang = wurzel.getAttribute("lang");
+  if (lang) bereich = lang === flaeche._panelSprache() ? "rahmen" : "anlage";
   if (wurzel.classList.contains("schleier")) bereich = "fenster";
   MERKMALE.forEach((merkmal) => {
     const wert = wurzel.getAttribute(merkmal);

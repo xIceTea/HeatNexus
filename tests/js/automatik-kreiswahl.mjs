@@ -82,4 +82,44 @@ const DREI = [kreis("hk1", "Heizkreis Süd"), kreis("hk2", "Heizkreis Nord", tru
   pruefen(element._automatikReiter(ANLAGE)[0].id === "automatik:hk1", "Wahl: ein verschwundener Kreis fällt auf den ersten zurück", null);
 }
 
+{
+  // Chips steuern den Block darunter wie Reiter ihre Fläche.
+  element._anordnung = { einstellungen: {} };
+  element._automatik = { darf_aendern: true, heizkreise: DREI };
+  const huelle = element._automatikReiter(ANLAGE)[0].knoten;
+  const chips = huelle.querySelector(".automatik-kreiswahl").querySelectorAll('[role="tab"]');
+  pruefen(huelle.getAttribute("role") === "tabpanel" && huelle.id && chips.every((c) => c.getAttribute("aria-controls") === huelle.id) && huelle.getAttribute("aria-labelledby") === chips[0].id && new Set(chips.map((c) => c.id)).size === 3, "Wahl: Chips steuern den Block als tabpanel", { id: huelle.id, von: huelle.getAttribute("aria-labelledby"), chips: chips.map((c) => [c.id, c.getAttribute("aria-controls")]) });
+}
+
+// Unter „Alle“: zwei Anlagen, deren Kreise gleich heißen.
+const HAUS_A = { id: "haus-a", name: "Haus A" };
+const HAUS_B = { id: "haus-b", name: "Haus B", sprache: "nl", texte: { "Heizkreis": "Verwarmingscircuit", "Heizkreis wählen": "Verwarmingscircuit kiezen", "Empfehlung offen": "Aanbeveling open" } };
+const imHaus = (haus, heizkreis, extra = {}) => ({ ...kreis(heizkreis, "Heizkreis"), anlage: haus.name, anlage_id: haus.id, ...extra });
+{
+  element._anlagen = () => [HAUS_A, { ...HAUS_B, sprache: undefined, texte: undefined }];
+  element._automatik = { darf_aendern: true, heizkreise: [imHaus(HAUS_A, "a-hk"), imHaus(HAUS_B, "b-hk")] };
+  element._anordnung = { einstellungen: {} };
+  let wahl = element._automatikReiter(null)[0].knoten.querySelector(".automatik-kreiswahl");
+  let chips = wahl.querySelectorAll('[role="tab"]');
+  pruefen(chips.map(text).join("|") === "Haus A · Heizkreis|Haus B · Heizkreis" && chips[0].id !== chips[1].id, "Alle: gleich benannte Kreise tragen ihre Anlage und eigene Kennungen", chips.map((c) => [text(c), c.id]));
+  chips[1].ausloesen("click", { detail: 1 });
+  const danach = element._automatikReiter(null);
+  wahl = danach[0].knoten.querySelector(".automatik-kreiswahl");
+  chips = wahl.querySelectorAll('[role="tab"]');
+  pruefen(JSON.stringify(element._einstellungen().heizkreis_wahl) === JSON.stringify({ "*alle": "b-hk" }) && danach[0].id === "automatik:b-hk" && chips[1].getAttribute("aria-selected") === "true", "Alle: der gleich benannte Kreis der zweiten Anlage lässt sich wählen", { wahl: element._einstellungen().heizkreis_wahl, id: danach[0].id });
+}
+
+{
+  // Die Leiste spricht die Sprache des Panels, jeder Name die seiner Anlage.
+  element._anlagen = () => [HAUS_A, HAUS_B];
+  element._automatik = { darf_aendern: true, heizkreise: [imHaus(HAUS_A, "a-hk"), imHaus(HAUS_B, "b-hk", { empfehlung: { begruendung: "x" }, konfig: { aktiv: true, modus: "empfehlen" } })] };
+  element._anordnung = { einstellungen: { heizkreis_wahl: { "*alle": "b-hk" } } };
+  const huelle = element._automatikReiter(null)[0].knoten;
+  const wahl = huelle.querySelector(".automatik-kreiswahl");
+  const chips = wahl.querySelectorAll('[role="tab"]');
+  pruefen(wahl.getAttribute("aria-label") === "Heizkreis wählen" && wahl.getAttribute("lang") === element._panelSprache() && chips[1].title === "Empfehlung offen", "Sprache: die Leiste spricht die Sprache des Panels", { label: wahl.getAttribute("aria-label"), lang: wahl.getAttribute("lang"), titel: chips[1].title });
+  pruefen(text(chips[0]) === "Haus A · Heizkreis" && text(chips[1]) === "Haus B · Verwarmingscircuit" && chips[1].getAttribute("lang") === "nl", "Sprache: jeder Chip nennt den Kreis in der Sprache seiner Anlage", chips.map(text));
+  element._anlagen = () => [ANLAGE];
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

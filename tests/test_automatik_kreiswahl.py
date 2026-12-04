@@ -41,6 +41,11 @@ def faelle() -> list[str]:
         "Wahl: danach steht der gewählte Block da",
         "Wahl: ein nicht eingerichteter Kreis zeigt die Einladung unter den Chips",
         "Wahl: ein verschwundener Kreis fällt auf den ersten zurück",
+        "Wahl: Chips steuern den Block als tabpanel",
+        "Alle: gleich benannte Kreise tragen ihre Anlage und eigene Kennungen",
+        "Alle: der gleich benannte Kreis der zweiten Anlage lässt sich wählen",
+        "Sprache: die Leiste spricht die Sprache des Panels",
+        "Sprache: jeder Chip nennt den Kreis in der Sprache seiner Anlage",
     ],
 )
 def test_automatik_kreiswahl(faelle, fall):
