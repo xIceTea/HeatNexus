@@ -42,7 +42,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.storage import Store
 import voluptuous as vol
 
-from . import steuerungen
+from . import steuerungen, stromtarif_takt
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
@@ -62,6 +62,8 @@ from .const import (
     CONF_SPRACHE_ANLAGE,
     CONF_STARTWERTE,
     CONF_STOERUNG_ZURUECKSETZEN,
+    CONF_STROMTARIF,
+    CONF_STROMTARIF_QUELLE,
     CONF_SYSTEMS,
     CONF_UPDATE_INTERVAL,
     CONF_VORLAGEN,
@@ -102,6 +104,7 @@ from .formulare import (
 from .geraetetexte import SPRACHE_AUTO, SPRACHEN
 from .migration import entity_ids_umbenennen
 from .repairs import adresshinweise_entfernen
+from .stromtarif_lauf import praefix_der_waermepumpe
 from .texte import gemeinsame_wahl, woerterbuch_zu
 from .waermequelle_flow import WaermequelleSubentryFlow
 
@@ -1020,6 +1023,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                 return await self.async_step_zusatzwerte()
             options[host] = normalize_options(user_input)
             self._zugang_uebernehmen(host, benutzer, options)
+            self._stromtarif_neu_pruefen(host, options[host])
             return self.async_create_entry(data=options)
 
         label = system.get(CONF_LABEL) or host
@@ -1050,6 +1054,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                 ): LabelSelector(LabelSelectorConfig(multiple=True)),
             }
         )
+        schema = schema.extend(self._stromtariffelder(host, je_anlage))
         kandidaten = self._zusatzkandidaten(host)
         schema = schema.extend(
             zusatzgruppen_feld(
@@ -1064,6 +1069,26 @@ class WindhagerOptionsFlow(OptionsFlow):
                 "bus_hinweis": self._bus_hinweis(host),
             },
         )
+
+    def _stromtariffelder(self, host: str, je_anlage: Mapping[str, Any]) -> dict:
+        """Schalter und Preis-Entität des lokalen Stromtarifs, nur an einer Anlage mit Wärmepumpe."""
+        daten = getattr(self.config_entry, "runtime_data", None) or {}
+        coordinator = (daten.get("coordinators") or {}).get(host)
+        beschreibungen = getattr(getattr(coordinator, "client", None), "devices", []) or []
+        if praefix_der_waermepumpe(beschreibungen) is None and not je_anlage.get(CONF_STROMTARIF):
+            return {}
+        return {
+            vol.Required(CONF_STROMTARIF, default=bool(je_anlage.get(CONF_STROMTARIF))): bool,
+            vol.Optional(
+                CONF_STROMTARIF_QUELLE,
+                description={"suggested_value": je_anlage.get(CONF_STROMTARIF_QUELLE, "")},
+            ): EntitySelector(EntitySelectorConfig(domain="sensor")),
+        }
+
+    def _stromtarif_neu_pruefen(self, host: str, je_anlage: Mapping[str, Any]) -> None:
+        """Erneutes Speichern hebt einen Stopp nach fehlgeschlagener Selbstprüfung auf."""
+        if je_anlage.get(CONF_STROMTARIF):
+            stromtarif_takt.neu_pruefen(self.hass, self.config_entry, host)
 
     def _bus_hinweis(self, host: str) -> str:
         """Was die Baureihen dieser Anlage nur über den LON-Bus hergeben.
@@ -1131,6 +1156,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                 ],
             }
             self._zugang_uebernehmen(host, benutzer, options)
+            self._stromtarif_neu_pruefen(host, options[host])
             return self.async_create_entry(data=options)
         return self.async_show_form(
             step_id="zusatzwerte",

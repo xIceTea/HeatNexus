@@ -1,7 +1,7 @@
 """Gespeicherte Verweise auf Entitäten folgen, wenn deren ID umbenannt wird.
 
-Automatik, Wärmequellen und die gewählte Außentemperatur halten Entitäts-IDs
-fest. Ohne Nachziehen zeigten sie nach einer Umbenennung ins Leere.
+Automatik, Wärmequellen, die gewählte Außentemperatur und die Preis-Entität des
+Stromtarifs halten Entitäts-IDs fest. Ohne Nachziehen zeigten sie nach einer Umbenennung ins Leere.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from homeassistant.helpers import entity_registry as er
 
 from . import waermequelle
 from .automatik.verwaltung import verwaltung_holen
-from .const import CONF_AUSSENTEMPERATUR, DOMAIN
+from .const import CONF_AUSSENTEMPERATUR, CONF_STROMTARIF_QUELLE, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,6 +33,17 @@ def automatik_umschreiben(konfig: Mapping[str, Any], alt: str, neu: str) -> dict
         if alt in liste:
             aenderung[feld] = [neu if eintrag == alt else eintrag for eintrag in liste]
     return aenderung
+
+
+def anlagenoptionen_umschreiben(
+    optionen: Mapping[str, Any], alt: str, neu: str
+) -> dict[str, dict[str, Any]]:
+    """Die Optionen je Anlage, deren Preis-Entität des Stromtarifs `alt` nennt, mit `neu`."""
+    return {
+        host: {**je_anlage, CONF_STROMTARIF_QUELLE: neu}
+        for host, je_anlage in optionen.items()
+        if isinstance(je_anlage, Mapping) and je_anlage.get(CONF_STROMTARIF_QUELLE) == alt
+    }
 
 
 def bedingung_umschreiben(regel: Mapping[str, Any], alt: str, neu: str) -> dict[str, Any] | None:
@@ -69,6 +80,8 @@ async def verweise_umschreiben(hass: HomeAssistant, alt: str, neu: str) -> None:
             hass.config_entries.async_update_entry(
                 entry, options={**entry.options, CONF_AUSSENTEMPERATUR: neu}
             )
+        if anlagen := anlagenoptionen_umschreiben(entry.options or {}, alt, neu):
+            hass.config_entries.async_update_entry(entry, options={**entry.options, **anlagen})
         for sub in waermequelle.subeintraege(entry):
             regel = (sub.data or {}).get("bedingung")
             if isinstance(regel, Mapping) and (neue := bedingung_umschreiben(regel, alt, neu)):

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 import logging
+import re
+import time
 
 from homeassistant.util import dt as dt_util
 
@@ -26,6 +28,10 @@ KESSELKNOTEN = range(55, 81)
 # Nach so vielen Abrufen fragt eine Steuerung ohne Störspeicher erneut nach.
 NEU_PRUEFEN_NACH = 120
 _ZEIT = "%Y-%m-%d %H:%M:%S"
+# Das Bediengerät meldet E384, solange der Tarif für den Energy Pilot fehlt. Liefert HeatNexus
+# ihn selbst, liegt die Meldung nicht an, bis der letzte vollständige Takt älter ist als das hier.
+STROMTARIF_FRISCH_S = 180.0
+_STROMTARIF_RE = re.compile(r"\s*\d*E0*384(?!\d)")
 
 
 def _zeit(roh) -> datetime | None:
@@ -83,6 +89,26 @@ def eintrag_aufbereiten(
     }
 
 
+def ohne_stromtarifmeldung(roh: str) -> str:
+    """Die Gerätemeldung ohne E384; die übrigen Codes bleiben stehen."""
+    return _STROMTARIF_RE.sub("", roh)
+
+
+def _stromtarifmeldung(eintrag: dict, knoten: int) -> bool:
+    return (
+        eintrag.get("knoten") == knoten
+        and eintrag.get("symbol") in ("E", None)
+        and str(eintrag.get("code")).lstrip("0") == "384"
+    )
+
+
+def _ganz(wert) -> int | None:
+    try:
+        return int(wert)
+    except (TypeError, ValueError):
+        return None
+
+
 def _code(roh: dict) -> int | None:
     try:
         return int(roh.get("code"))
@@ -98,6 +124,8 @@ class StoerspeicherMixin:
     _stoerspeicher: list[dict] | None = None
     _stoerspeicher_partner: dict | None = None
     _stoerspeicher_tick: int = 0
+    # Zeitpunkt (monoton) des letzten vollständigen Takts des lokalen Stromtarifs.
+    stromtarif_geliefert: float | None = None
 
     def _stoerspeicher_url(self, rest: str = "") -> str:
         return f"{self.basis}{PFAD}{rest}"
@@ -121,7 +149,32 @@ class StoerspeicherMixin:
     async def meldungsliste_nachlesen(self) -> tuple[dict, list[dict] | None]:
         """Gerätemeldungen und Meldungsliste sofort neu lesen, etwa nach einer Aktion."""
         status = await self._fetch_status()
-        return status, await self._fetch_stoerspeicher(status)
+        return self.stromtarif_ueberdecken(status, await self._fetch_stoerspeicher(status))
+
+    def stromtarif_liefert(self) -> bool:
+        """Ob der letzte vollständige Takt des lokalen Stromtarifs frisch genug ist."""
+        zuletzt = self.stromtarif_geliefert
+        return zuletzt is not None and time.monotonic() - zuletzt <= STROMTARIF_FRISCH_S
+
+    def stromtarif_ueberdecken(
+        self, status: dict, eintraege: list[dict] | None
+    ) -> tuple[dict, list[dict] | None]:
+        """E384 des Bediengeräts gilt nicht als anliegend, solange HeatNexus den Tarif liefert."""
+        knoten = _ganz((self._stoerspeicher_partner or {}).get("nodeId"))
+        if knoten is None or not self.stromtarif_liefert():
+            return status, eintraege
+        status = {
+            k: ohne_stromtarifmeldung(v) if k == str(knoten) and isinstance(v, str) else v
+            for k, v in (status or {}).items()
+        }
+        if eintraege is not None:
+            eintraege = [
+                {**e, "aktiv": False, "zuruecksetzbar": False, "loeschbar": True}
+                if _stromtarifmeldung(e, knoten)
+                else e
+                for e in eintraege
+            ]
+        return status, eintraege
 
     async def _fetch_stoerspeicher(self, meldungen: dict | None = None) -> list[dict] | None:
         """Die Einträge lesen; `None`, wenn die Steuerung keinen Störspeicher hat.

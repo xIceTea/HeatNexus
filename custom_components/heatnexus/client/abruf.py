@@ -784,6 +784,7 @@ class AbrufMixin:
             await self._struktur_pruefen(antwort)
             await self._schaltwerte_pruefen()
         stoerspeicher = await self._fetch_stoerspeicher(status)
+        status, stoerspeicher = self.stromtarif_ueberdecken(status, stoerspeicher)
         systemzeit = await self._systemzeit_lesen() if langsam_faellig else self._systemzeit
         faellig = self._faellig(tick)
         # Ein misslungener Abruf ist kein Messwert: Der zuletzt gelesene Wert

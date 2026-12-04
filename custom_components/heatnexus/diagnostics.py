@@ -19,6 +19,7 @@ from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import laufzeitdaten
+from .stromtarif_lauf import Lieferung
 
 # Zugangsdaten und eindeutige Gerätekennungen bleiben draußen.
 #
@@ -268,6 +269,14 @@ def _abrufzustand(coordinator) -> dict[str, Any]:
     }
 
 
+def _stromtarif(client) -> dict[str, Any] | None:
+    """Lokaler Stromtarif: Tageslisten, Selbstprüfung, letzter Takt, Zustand der E384-Regel."""
+    lieferung = getattr(client, "stromtarif", None)
+    if not isinstance(lieferung, Lieferung):
+        return None
+    return {**lieferung.diagnose(), "e384_ueberdeckt": client.stromtarif_liefert()}
+
+
 def _anlage(coordinator) -> dict[str, Any]:
     """Kennzahlen und Daten einer einzelnen Anlage."""
     client = coordinator.client
@@ -341,10 +350,9 @@ def _anlage(coordinator) -> dict[str, Any]:
         # Anlagenteile stehen gar nicht darin.
         "geraete": async_redact_data(_geraete(beschreibungen), ZU_SCHWAERZEN),
         "meldungen": daten.get("status", {}),
+        "stromtarif": _stromtarif(client),
         # Was die Sichtbarkeitsregeln beim Einlesen wegnahmen, je Adresse mit Regel und Schaltwert.
-        "wegnahmebericht": (
-            client.wegnahmebericht() if hasattr(client, "wegnahmebericht") else None
-        ),
+        "wegnahmebericht": getattr(client, "wegnahmebericht", lambda: None)(),
         "beschreibungen": async_redact_data(beschreibungen, ZU_SCHWAERZEN),
         "werte": daten.get("oids", {}),
     }

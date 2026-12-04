@@ -40,6 +40,9 @@ EXTRA_OIDS: tuple[str, ...] = (
     "59/45",
     "59/71",
     "59/79",
+    # Strompreis für den Energy Pilot, den das Bediengerät oder HeatNexus liefert.
+    "59/102",
+    "59/104",
 )
 STATUSZEILEN = statuszeilen.WAERMEPUMPE
 KESSELART: str | None = "waermepumpe"
@@ -68,6 +71,9 @@ NAMEN: dict[str, str] = {
     "60/9": "Zustand Ventil Inneneinheit",
     # Heißt wie `50/68` Betriebswahl; `59/99` Betriebswahl wählt den Betrieb des Energy Pilot.
     "59/99": "Betriebswahl Energy Pilot",
+    "59/102": "Marktpreis jetzt",
+    "59/103": "Preiskategorie",
+    "59/104": "Tagesminimum",
 }
 
 NUR_BUS: tuple[str, ...] = ()
@@ -84,6 +90,9 @@ NUR_ANZEIGE: tuple[str, ...] = (
     "59/71",  # Anzahl Starts E-Heizung
     "60/18",  # Wärmemenge Heizen
     "60/19",  # Energiemenge Kühlen
+    "59/102",  # Marktpreis jetzt
+    "59/103",  # Preiskategorie
+    "59/104",  # Tagesminimum
 )
 # Die Einstellungen des Energy Pilot gelten nur, wenn er aktiviert ist.
 BEDINGUNGEN: dict[str, list[dict]] = {
@@ -107,7 +116,15 @@ ENTITAETEN: list[dict] = [
         "platform": "enum_sensor",
         "enum": "56/6",
     },
+    {
+        "oid": "/59/103/0",
+        "name": "Preiskategorie",
+        "platform": "enum_sensor",
+        "enum": "59/103",
+    },
 ]
+# Preiskategorie des Energy Pilot; 1 lässt die Raumsollwerte unverändert.
+TABELLEN: dict[str, dict[int, str]] = {"59/103": {0: "Niedrig", 1: "Mittel", 2: "Hoch"}}
 
 # Auswahltexte nur dieser Baureihe; an BioWIN und LogWIN trägt `59/7` andere Schemata.
 AUSWAHLTEXTE: dict[str, dict[int, str]] = {

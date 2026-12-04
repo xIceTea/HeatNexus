@@ -44,6 +44,8 @@ from .const import (
     CONF_MARKEN_STATUS,
     CONF_MODULPUMPE,
     CONF_PANEL,
+    CONF_STROMTARIF,
+    CONF_STROMTARIF_QUELLE,
     CONF_UPDATE_INTERVAL,
     CONF_WRITABLE_ADVANCED,
     CONF_ZEITWERTE,
@@ -423,4 +425,9 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
     for schluessel in (CONF_ECO_TEMP, CONF_ECO_DAUER, CONF_COMFORT_TEMP, CONF_COMFORT_DAUER):
         if schluessel in raw:
             ergebnis[schluessel] = float(raw[schluessel])
+    # Lokaler Stromtarif: nur gespeichert, wenn gewählt; ab Werk steht nichts davon in den Optionen.
+    if raw.get(CONF_STROMTARIF):
+        ergebnis[CONF_STROMTARIF] = True
+    if quelle := str(raw.get(CONF_STROMTARIF_QUELLE) or "").strip():
+        ergebnis[CONF_STROMTARIF_QUELLE] = quelle
     return ergebnis

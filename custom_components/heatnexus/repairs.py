@@ -21,6 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 ADRESSHINWEISE = (
     "nicht_erreichbar",
     "sprache_neustart",
+    "stromtarif_pruefung",
     "stumme_teile",
     "zirkulation_ohne_ein",
 )
