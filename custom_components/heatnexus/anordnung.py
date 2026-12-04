@@ -265,6 +265,14 @@ async def anordnung_zuruecksetzen(
     else:
         eigene = dict(alle.get(benutzer_id) or {})
         eigene.pop(reiter, None)
+        # Die ausgeblendeten Gruppen gehören zum Reiter Auswertung und gehen mit ihm zurück.
+        if (
+            reiter == "befund"
+            and (eigene.get(EINSTELLUNGEN) or {}).get("gruppen_versteckt") is not None
+        ):
+            eigene[EINSTELLUNGEN] = {
+                k: v for k, v in eigene[EINSTELLUNGEN].items() if k != "gruppen_versteckt"
+            }
         if eigene:
             alle[benutzer_id] = eigene
         else:

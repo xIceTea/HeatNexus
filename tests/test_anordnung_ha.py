@@ -192,6 +192,24 @@ async def test_ausgeblendete_gruppen_der_auswertung_werden_je_nutzer_gespeichert
         assert not antwort["success"], falsch
 
 
+async def test_reiter_auswertung_zuruecksetzen_blendet_die_gruppen_wieder_ein(hass, hass_ws_client):
+    from custom_components.heatnexus.anordnung import async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    wahl = ["anlage1|kessel|"]
+    await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"gruppen_versteckt": wahl}
+    )
+    await _senden(client, type="heatnexus/anordnung/zuruecksetzen", reiter="uebersicht")
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["gruppen_versteckt"] == wahl
+
+    await _senden(client, type="heatnexus/anordnung/zuruecksetzen", reiter="befund")
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert "gruppen_versteckt" not in (gelesen.get("einstellungen") or {})
+
+
 async def test_farbsatz_und_helligkeit_werden_gespeichert(hass, hass_ws_client):
     from custom_components.heatnexus.anordnung import async_register_anordnung
 

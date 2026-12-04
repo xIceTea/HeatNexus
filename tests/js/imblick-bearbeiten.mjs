@@ -213,6 +213,8 @@ element._anordnen = true;
   pruefen(element._tastaturFokus === `[data-gruppe="${KESSEL}"]`, "Gruppen: der Fokus bleibt am Auge", element._tastaturFokus);
   element._anordnen = false;
   pruefen(text(karte()).includes("Alle Gruppen sind ausgeblendet."), "Gruppen: alle ausgeblendet nennt den Weg zurück", text(karte()));
+  await element._zuruecksetzen("befund");
+  pruefen(!element._einstellungen().gruppen_versteckt && gruppen(karte()).length === 2, "Gruppen: Reiter zurücksetzen blendet sie wieder ein", element._einstellungen());
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

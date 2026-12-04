@@ -80,6 +80,7 @@ def bearbeiten() -> dict:
         "Gruppen: Auge blendet aus und speichert",
         "Gruppen: der Fokus bleibt am Auge",
         "Gruppen: alle ausgeblendet nennt den Weg zurück",
+        "Gruppen: Reiter zurücksetzen blendet sie wieder ein",
     ],
 )
 def test_im_blick_bearbeiten(bearbeiten, fall):

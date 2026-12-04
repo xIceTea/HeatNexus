@@ -486,6 +486,11 @@ export const AnordnenMixin = (Basis) =>
     if (reiter) {
       const rest = { ...this._anordnung };
       delete rest[reiter];
+      // Wie am Server gehen die ausgeblendeten Gruppen mit dem Reiter Auswertung zurück.
+      if (reiter === "befund" && rest.einstellungen) {
+        const { gruppen_versteckt: _weg, ...einstellungen } = rest.einstellungen;
+        rest.einstellungen = einstellungen;
+      }
       this._anordnung = rest;
     } else {
       this._anordnung = {};
