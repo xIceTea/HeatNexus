@@ -17,6 +17,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: Marktpreis, Preiskategorie und Tagesminimum des Energy Pilot erscheinen als Sensoren.
 - AeroWIN: Die Meldung E384 gilt nicht als Störung, solange HeatNexus Strompreise liefert.
 - AeroWIN: HeatNexus stellt die Preiskategorie neutral, sobald Home Assistant stoppt oder neu startet.
+- AeroWIN: HeatNexus wiederholt die Selbstprüfung des Stromtarifs bei vorübergehenden Fehlern, statt sofort zu stoppen.
 
 ### Geändert
 

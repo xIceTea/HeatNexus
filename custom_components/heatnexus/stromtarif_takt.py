@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime
 import logging
@@ -26,6 +27,8 @@ STORE_VERSION = 1
 HINWEIS = "stromtarif_pruefung"
 _LAEUFE = "stromtarif"
 _STOPP = "stromtarif_stopp"
+# Alle Anlagen zusammen; die Stopp-Phase von Home Assistant wartet höchstens 100 s.
+STOPP_GRENZE_S = 60.0
 
 
 @dataclass
@@ -110,6 +113,9 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) 
         await lieferung.takt(quelle, dt_util.utcnow(), time.monotonic() - lauf.begonnen)
     except Exception:
         _LOGGER.exception("Stromtarif-Takt für %s gescheitert", host)
+    if lieferung.beendet:
+        # Nach dem Beenden zählt weder Lieferung noch Reparatur; der Eintrag ist schon abgeräumt.
+        return
     lieferung.client.stromtarif_geliefert = lieferung.geliefert_um
     if lieferung.tage_geaendert:
         lieferung.tage_geaendert = False
@@ -145,15 +151,24 @@ async def eintrag_stoppen(
     if nur is None and (abmelden := daten.pop(_STOPP, None)):
         abmelden()
     laeufe: dict[str, Lauf] = daten.get(_LAEUFE) or {}
-    for host in [h for h in laeufe if nur is None or h in nur]:
-        lauf = laeufe.pop(host)
+    gestoppt = {h: laeufe.pop(h) for h in list(laeufe) if nur is None or h in nur}
+    for lauf in gestoppt.values():
         if lauf.abmelden:
             lauf.abmelden()
-        try:
-            await lauf.lieferung.beenden()
-        except Exception as fehler:
-            _LOGGER.debug("Stromtarif für %s ließ sich nicht beenden: %s", host, fehler)
+    try:
+        async with asyncio.timeout(STOPP_GRENZE_S):
+            await asyncio.gather(*(_beenden(h, lauf) for h, lauf in gestoppt.items()))
+    except TimeoutError:
+        _LOGGER.warning("Stromtarif: Preiskategorie nicht in %s s neutral gestellt", STOPP_GRENZE_S)
+    for lauf in gestoppt.values():
         lauf.lieferung.client.stromtarif_geliefert = None
+
+
+async def _beenden(host: str, lauf: Lauf) -> None:
+    try:
+        await lauf.lieferung.beenden()
+    except Exception as fehler:
+        _LOGGER.debug("Stromtarif für %s ließ sich nicht beenden: %s", host, fehler)
 
 
 def neu_pruefen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
@@ -162,6 +177,7 @@ def neu_pruefen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
     if (lauf := laeufe.get(host)) is not None:
         lauf.lieferung.gestoppt = None
         lauf.lieferung.geprueft = False
+        lauf.lieferung.fehlversuche = 0
     ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
 
 

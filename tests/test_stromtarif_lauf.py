@@ -315,7 +315,7 @@ async def test_abgelehnter_schreibzugriff_im_ersten_takt_stoppt(lauf):
 
 
 @pytest.mark.parametrize(
-    ("gnmn", "gespeichert"), [("59/102", "15.8"), ("59/103", "0"), ("59/104", "abc")]
+    ("gnmn", "gespeichert"), [("59/102", "15.8"), ("59/103", "0"), ("59/104", "7")]
 )
 async def test_abweichender_gespeicherter_wert_stoppt_und_stellt_neutral(lauf, gnmn, gespeichert):
     anlage, lieferung = neu(lauf)
@@ -561,3 +561,55 @@ async def test_gescheitertes_neutralstellen_nach_dem_stopp_wird_wiederholt(lauf)
     for sekunden in (120, 180):
         assert await lieferung.takt(quelle(lauf), FRUEH, sekunden) == lauf.GRUND_GESTOPPT
     assert anlage.geschrieben == [("59/103", "1")]
+
+
+async def test_platzhalter_statt_zahl_gilt_als_nicht_lesbar(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.verfaelschen["59/103"] = "---"
+    assert await lieferung.takt(quelle(lauf), JETZT, 0) == lauf.GRUND_PRUEFUNG_WIEDERHOLT
+    assert lieferung.gestoppt is None and "nicht_lesbar" in lieferung.pruefung["ergebnis"]
+
+
+async def test_haengender_takt_wird_beim_beenden_abgebrochen(lauf, monkeypatch):
+    monkeypatch.setattr(lauf, "BEENDEN_WARTEN_S", 0.05)
+    anlage, lieferung = neu(lauf)
+    anlage.werte[oid("59/103")] = "0"
+    sperre = asyncio.Event()
+    original = anlage.update
+
+    async def haengt(adresse, wert):
+        if _gnmn(adresse) == "59/102":
+            await sperre.wait()
+        await original(adresse, wert)
+
+    anlage.update = haengt
+    takt = asyncio.create_task(lieferung.takt(quelle(lauf), FRUEH, 0))
+    for _ in range(20):
+        await asyncio.sleep(0)
+    await lieferung.beenden()
+    assert takt.done()
+    sperre.set()
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert anlage.geschrieben == [("59/103", "1")]
+    assert lieferung.zuletzt_geliefert is False
+
+
+async def test_ein_takt_der_nach_dem_beenden_endet_liefert_nicht(lauf):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.geschrieben.clear()
+    original = anlage.update
+    ende: list[asyncio.Task] = []
+
+    async def beenden_beim_letzten(adresse, wert):
+        await original(adresse, wert)
+        if _gnmn(adresse) == "59/104" and not ende:
+            ende.append(asyncio.create_task(lieferung.beenden()))
+            await asyncio.sleep(0)
+
+    anlage.update = beenden_beim_letzten
+    assert await lieferung.takt(quelle(lauf), FRUEH, 60) == lauf.GRUND_BEENDET
+    await ende[0]
+    assert lieferung.geliefert_um is None
+    assert anlage.geschrieben[-1] == ("59/103", "1")

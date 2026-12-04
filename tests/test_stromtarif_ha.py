@@ -114,10 +114,12 @@ async def test_fehlgeschlagene_pruefung_meldet_eine_reparatur_bis_erneut_gespeic
     hinweis = ir.async_get(hass).async_get_issue(DOMAIN, kennung)
     assert hinweis is not None
     assert hinweis.translation_placeholders == {"anlage": "Haus", "adresse": "59/103"}
+    lauf = eintrag.runtime_data["stromtarif"][HOST]
+    lauf.lieferung.fehlversuche = 3
     stromtarif_takt.neu_pruefen(hass, eintrag, HOST)
     assert ir.async_get(hass).async_get_issue(DOMAIN, kennung) is None
-    lauf = eintrag.runtime_data["stromtarif"][HOST]
     assert lauf.lieferung.gestoppt is None and not lauf.lieferung.geprueft
+    assert lauf.lieferung.fehlversuche == 0
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
 
 
@@ -265,3 +267,94 @@ async def test_entladen_meldet_den_hoerer_auf_den_stopp_ab(hass):
     assert hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0) == vorher + 1
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
     assert hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0) == vorher
+
+
+def _zwei_anlagen(hass, erste, zweite):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
+
+    zweiter = "192.0.2.11"
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_SYSTEMS: [{"host": HOST, "label": "Haus"}, {"host": zweiter, "label": "Hof"}]},
+        options={HOST: EIN, zweiter: EIN},
+    )
+    eintrag.add_to_hass(hass)
+    eintrag.runtime_data = {
+        "coordinators": {
+            HOST: SimpleNamespace(client=erste),
+            zweiter: SimpleNamespace(client=zweite),
+        }
+    }
+    return eintrag
+
+
+async def test_beim_stopp_enden_die_anlagen_gleichzeitig(hass, monkeypatch):
+    import asyncio
+
+    from custom_components.heatnexus import stromtarif_takt
+
+    monkeypatch.setattr(stromtarif_takt, "STOPP_GRENZE_S", 2.0, raising=False)
+    erste, zweite = _anlage_mit_tarif(), _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _zwei_anlagen(hass, erste, zweite)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    # Jede Anlage schreibt erst, wenn auch die andere so weit ist.
+    beide = asyncio.Barrier(2)
+    for anlage in (erste, zweite):
+        anlage.geschrieben.clear()
+
+        async def wartet(adresse, wert, _original=anlage.update):
+            async with asyncio.timeout(1):
+                await beide.wait()
+            await _original(adresse, wert)
+
+        anlage.update = wartet
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert erste.geschrieben == [("59/103", "1")]
+    assert zweite.geschrieben == [("59/103", "1")]
+
+
+async def test_das_beenden_hat_eine_gesamtgrenze(hass, monkeypatch):
+    import asyncio
+
+    from custom_components.heatnexus import stromtarif_takt
+
+    monkeypatch.setattr(stromtarif_takt, "STOPP_GRENZE_S", 0.2, raising=False)
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    async def haengt(adresse, wert):
+        await asyncio.sleep(3600)
+
+    anlage.update = haengt
+    async with asyncio.timeout(5):
+        await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert anlage.stromtarif_geliefert is None
+
+
+async def test_ein_takt_nach_dem_beenden_meldet_nichts(hass):
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus import stromtarif_takt
+    from custom_components.heatnexus.const import DOMAIN
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    lauf = eintrag.runtime_data["stromtarif"][HOST]
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    lieferung = lauf.lieferung
+    lieferung.geliefert_um, lieferung.reparatur_offen = 123.0, True
+    lieferung.gestoppt = "59/102: schreibgeschuetzt"
+    await stromtarif_takt._takt(hass, eintrag, HOST, lauf)
+    assert anlage.stromtarif_geliefert is None
+    kennung = stromtarif_takt.hinweis_kennung(eintrag, HOST)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, kennung) is None

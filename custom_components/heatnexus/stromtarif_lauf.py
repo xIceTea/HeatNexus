@@ -36,7 +36,8 @@ RUECKLESEN_PAUSE_S = 1.0
 PRUEFVERSUCHE = 5
 # Adresse fehlt; jeder andere Status beim Lesen der Metadaten gilt als vorübergehend.
 FEHLT = (404, 409)
-# Beim Beenden höchstens so lange auf einen laufenden Takt warten; eine Anfrage darf länger dauern.
+# Beim Beenden höchstens so lange auf einen laufenden Takt warten, dann bricht er ab.
+# Eine einzelne Anfrage an die Steuerung kann bis zu `ANFRAGE_TIMEOUT` dauern.
 BEENDEN_WARTEN_S = 10.0
 _KEIN_ZUSTAND = (None, "", "unavailable", "unknown")
 
@@ -122,6 +123,7 @@ class Lieferung:
         self.zustaendig = False
         self.beendet = False
         self._sperre = asyncio.Lock()
+        self._laufender: asyncio.Task | None = None
         self._gemeldet: str | None = None
 
     def _oid(self, gnmn: str) -> str:
@@ -135,7 +137,11 @@ class Lieferung:
             if self.beendet:
                 return GRUND_BEENDET
             self.letzter = {"zeit": jetzt.isoformat()}
-            grund = await self._takt(quelle, jetzt, seit_start)
+            self._laufender = asyncio.current_task()
+            try:
+                grund = await self._takt(quelle, jetzt, seit_start)
+            finally:
+                self._laufender = None
         self.letzter["grund"] = grund
         self._protokollieren(grund)
         return grund
@@ -296,6 +302,8 @@ class Lieferung:
             else:
                 ergebnis[gnmn] = "ok"
                 self.zuletzt_geliefert = True
+        if self.beendet:
+            return GRUND_BEENDET
         self.letzter["geschrieben"] = texte
         self.letzter["ergebnis"] = ergebnis
         if not self.geprueft:
@@ -343,20 +351,21 @@ class Lieferung:
                 zurueck[gnmn] = await self.client.nachlesen(self._oid(gnmn))
                 if self._abweichung(gnmn, text, zurueck[gnmn]) is None:
                     del offen[gnmn]
+                if self.beendet:
+                    break
             if not offen or self.beendet:
                 break
         if not offen:
             return None
         gnmn, text = next(iter(offen.items()))
-        fehler = self._abweichung(gnmn, text, zurueck[gnmn]) or gnmn
-        return fehler, zurueck[gnmn] is not None
+        fehler = self._abweichung(gnmn, text, zurueck.get(gnmn)) or gnmn
+        return fehler, _zahl(zurueck.get(gnmn)) is not None
 
     def _abweichung(self, gnmn: str, text: str, zurueck: str | None) -> str | None:
-        if zurueck is None:
-            return f"{gnmn}: nicht_lesbar"
         geschrieben, gelesen = _zahl(text), _zahl(zurueck)
+        # Keine Zahl (z. B. ein Platzhalter „---“) ist keine Ablehnung, sondern nicht lesbar.
         if gelesen is None or geschrieben is None:
-            return f"{gnmn}: {zurueck} != {text}"
+            return f"{gnmn}: nicht_lesbar"
         if gnmn == KATEGORIE:
             return (
                 None if _ganzzahl(zurueck) == int(geschrieben) else f"{gnmn}: {zurueck} != {text}"
@@ -372,7 +381,7 @@ class Lieferung:
         self.gestoppt = fehler
         self.reparatur_offen = True
         self.fehlversuche = 0
-        # Auch ohne Metadaten von `59/103`: Die Kategorie kann aus einem früheren Lauf stammen.
+        # Auch ohne Metadaten von `59/103` Preiskategorie: Sie kann aus einem früheren Lauf stammen.
         await self._neutral()
         _LOGGER.warning("Stromtarif an %s gestoppt: %s", self.praefix, fehler)
         return GRUND_GESTOPPT
@@ -403,17 +412,25 @@ class Lieferung:
         """Beim Entladen oder Stopp: laufenden Takt abwarten, dann einmal neutral stellen."""
         self.beendet = True
         self.geliefert_um = None
+        gesperrt = await self._sperre_holen()
+        if not gesperrt and self._laufender is not None:
+            # Ein PUT, der noch unterwegs ist, käme sonst nach dem Neutralstellen an.
+            _LOGGER.debug("Stromtarif an %s: Takt beim Beenden abgebrochen", self.praefix)
+            self._laufender.cancel()
+            gesperrt = await self._sperre_holen()
+        try:
+            await self._einmal_neutral()
+        finally:
+            if gesperrt:
+                self._sperre.release()
+
+    async def _sperre_holen(self) -> bool:
         try:
             async with asyncio.timeout(BEENDEN_WARTEN_S):
                 await self._sperre.acquire()
         except TimeoutError:
-            _LOGGER.debug("Stromtarif an %s: Takt läuft beim Beenden noch", self.praefix)
-            await self._einmal_neutral()
-            return
-        try:
-            await self._einmal_neutral()
-        finally:
-            self._sperre.release()
+            return False
+        return True
 
     async def _einmal_neutral(self) -> None:
         # Unbekannt, ob die Werte von hier stammen: nur, wenn kein Bediengerät den Tarif führt.
