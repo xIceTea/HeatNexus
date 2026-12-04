@@ -42,8 +42,6 @@ NAMEN: dict[str, str] = {
     # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
     # der Hersteller nennt diesen Aktorentest.
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
-    # Heißt wie `0/97` Alarmcode; die Modbus-Liste des Herstellers nennt `2/0` „Alarmcode WEZ“.
-    "2/0": "Alarmcode Wärmeerzeuger",
 }
 
 NUR_BUS: tuple[str, ...] = ()
@@ -119,11 +117,17 @@ ENTITAETEN: list[dict] = [
         "platform": "binary_sensor",
         "category": "diagnostic",
     },
-    {"oid": "/0/97/0", "name": "Alarmcode", "platform": "sensor", "category": "diagnostic"},
-    # Nicht jede PuroWIN beantwortet `0/97` Alarmcode; `2/0` Alarmcode führt ihn wie am BioWIN.
+    # Name aus den Touch-Texten der PuroWIN. Kein Eintrag in NAMEN: der gälte auch für den Alarmtext.
+    {
+        "oid": "/0/97/0",
+        "name": "Anlage Sollwert Warmwasserbetrieb",
+        "platform": "sensor",
+        "category": "diagnostic",
+    },
+    # Den Alarmcode führt `2/0` Alarmcode, wie am BioWIN.
     {
         "oid": "/2/0/0",
-        "name": "Alarmcode Wärmeerzeuger",
+        "name": "Alarmcode",
         "platform": "sensor",
         # 65535 liegt über dem gemeldeten Bereich und steht für „kein Code".
         "max": 65534,
@@ -417,9 +421,8 @@ ENTITAETEN: list[dict] = [
         "key_suffix": "status",
         "category": "diagnostic",
     },
-    # Fehlertext zu `0/97` Alarmcode. Das gepackte Roh-Meldungsregister
-    # (`/32/0/14` Statusregister) wurde entfernt – die lesbare Geräte-Meldung kommt jetzt aus
-    # FE01msg ("<Gerät> Meldung"-Sensor, device_status).
+    # Fehlertext zu `0/97` Anlage Sollwert Warmwasserbetrieb; bleibt, damit nichts verwaist.
+    # Die lesbare Geräte-Meldung kommt aus FE01msg ("<Gerät> Meldung"-Sensor, device_status).
     {"oid": "/0/97/0", "name": "Alarmtext", "platform": "error_sensor", "key_suffix": "text"},
 ]
 

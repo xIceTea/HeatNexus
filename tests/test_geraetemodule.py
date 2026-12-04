@@ -262,18 +262,22 @@ def test_restlaufzeit_bis_messung_kaminkehrer(geraete, modul):
 
 
 def test_purowin_liest_den_alarmcode_wie_der_biowin(geraete):
-    """`0/97` beantworten nicht alle PuroWIN; `2/0` Alarmcode meldet die Anlage im Menü."""
+    """`2/0` Alarmcode meldet die Anlage im Menü, mit dem Namen des Herstellers."""
     assert "2/0" in geraete.purowin.EXTRA_OIDS
     eintrag = next(e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/2/0/0")
-    assert (eintrag["platform"], eintrag["max"]) == ("sensor", 65534)
-    # Antworten beide, steht der Alarmcode nicht zweimal gleich benannt da.
-    alt = next(
+    assert (eintrag["name"], eintrag["platform"], eintrag["max"]) == ("Alarmcode", "sensor", 65534)
+    assert eintrag["category"] == "diagnostic"
+
+
+def test_purowin_0_97_heisst_wie_am_touch(geraete):
+    """Die Touch-Texte der PuroWIN nennen `0/97` „Anlage Sollwert Warmwasserbetrieb“."""
+    eintrag = next(
         e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/0/97/0" and "key_suffix" not in e
     )
-    assert eintrag["name"] != alt["name"]
-    assert geraete.purowin.NAMEN["2/0"] == eintrag["name"] == "Alarmcode Wärmeerzeuger"
-    assert eintrag["category"] == "diagnostic"
-    # Der bisherige Weg bleibt, damit vorhandene Entitäten nicht verwaisen.
+    assert eintrag["name"] == "Anlage Sollwert Warmwasserbetrieb"
+    # Ein gepflegter Name in NAMEN gälte auch für den Alarmtext an derselben Adresse.
+    assert "0/97" not in geraete.purowin.NAMEN
+    # Die Adresse bleibt, damit vorhandene Entitäten nicht verwaisen.
     assert "0/97" in geraete.purowin.EXTRA_OIDS
 
 
