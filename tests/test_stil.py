@@ -116,7 +116,7 @@ def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
 
 
 # Schrift im Akzent nur, wo der Nutzer wählt oder bedient oder wo gerade etwas läuft.
-# Werte und Marken tragen die Rollen `--hn-wert` und `--hn-marke`; im Windhager-Stil sind sie neutral.
+# Werte und Marken tragen die Rollen `--hn-wert` (Text) und `--hn-marke` (gedämpft), in jedem Satz.
 AKZENT_ERLAUBT = {
     # Auswahl
     '.spaltenwahl button[aria-pressed="true"]',

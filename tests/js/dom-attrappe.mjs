@@ -335,6 +335,9 @@ export function browserAttrappe() {
         getPropertyValue(name) {
           return this._werte.get(name) || "";
         },
+        [Symbol.iterator]() {
+          return this._werte.keys();
+        },
       };
     }
     attachShadow() {

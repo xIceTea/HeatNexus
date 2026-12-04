@@ -202,7 +202,7 @@ def test_windhager_dunkel_ist_anthrazit_ohne_blaustich(paletten):
 def test_windhager_schrift_haelt_den_kontrast(paletten, fassung):
     satz = paletten[fassung]
     for flaeche in ("--hn-karte", "--hn-grund"):
-        for schrift in ("--hn-text", "--hn-gedaempft", "--hn-akzent", "--hn-wert", "--hn-marke"):
+        for schrift in ("--hn-text", "--hn-gedaempft", "--hn-akzent"):
             wert = _kontrast(_aufgeloest(satz, schrift), _aufgeloest(satz, flaeche))
             assert wert >= 4.5, (schrift, flaeche, round(wert, 2))
     haupttaste = _kontrast(
@@ -213,25 +213,34 @@ def test_windhager_schrift_haelt_den_kontrast(paletten, fassung):
 
 @pytest.mark.parametrize("fassung", ["windhager_hell", "windhager_dunkel"])
 def test_windhager_faerbt_nur_auswahl_und_haupttaste_rot(paletten, fassung):
-    """Werte und Marken stehen neutral; das Rot bleibt Auswahl, Reiter und „Übernehmen“."""
+    """Verwerfen steht neutral; das Rot bleibt Auswahl, Reiter und „Übernehmen“."""
     satz = paletten[fassung]
-    assert satz["--hn-wert"] == "var(--hn-text)"
-    assert satz["--hn-marke"] == "var(--hn-gedaempft)"
     assert satz["--hn-verwerfen-text"] == "var(--hn-text)"
     assert _aufgeloest(satz, "--hn-haupttaste-text") == "#ffffff"
 
 
-def test_die_uebrigen_saetze_behalten_werte_im_akzent(paletten):
-    for name, satz in paletten.items():
-        if not name.startswith("windhager"):
-            assert satz["--hn-wert"] == satz["--hn-marke"] == "var(--hn-akzent-schrift)", name
+def test_werte_und_marken_setzt_kein_satz(paletten):
+    """Werte stehen in Textfarbe, Marken gedämpft, in jedem Satz; die Rollen stehen nur in `grund.js`."""
+    grund = (KOMPONENTE / "frontend" / "stil" / "grund.js").read_text(encoding="utf-8")
+    assert "--hn-wert: var(--hn-text);" in grund
+    assert "--hn-marke: var(--hn-gedaempft);" in grund
+    gesetzt = [
+        f"{name} {rolle}"
+        for name, satz in paletten.items()
+        for rolle in ("--hn-wert", "--hn-marke")
+        if rolle in satz
+    ]
+    assert not gesetzt, gesetzt
 
 
 @pytest.mark.parametrize("deckung", [0.12, 0.15, 0.18])
 def test_schrift_im_akzent_haelt_auf_getoenter_flaeche(paletten, deckung):
-    """Chips, „?“ und Linien tragen Akzentschrift auf einem Hauch Akzent; das hält 4,5:1 auf jedem Grund."""
+    """Chips, „?“ und Linien tragen Akzentschrift auf einem Hauch Akzent; das hält 4,5:1 auf jedem Grund.
+
+    Marken stehen gedämpft; ihren Hauch prüft `test_oberflaeche_rollen_kontrast.py` je Stelle.
+    """
     for name, satz in paletten.items():
-        for schrift, ton in (("--hn-akzent-schrift", "--hn-akzent"), ("--hn-marke", "--hn-marke")):
+        for schrift, ton in (("--hn-akzent-schrift", "--hn-akzent"),):
             farbe = _aufgeloest(satz, schrift)
             for flaeche in ("--hn-karte", "--hn-grund", "--hn-flaeche"):
                 unter = _aufgeloest(satz, flaeche)

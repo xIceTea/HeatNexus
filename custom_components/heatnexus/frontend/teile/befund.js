@@ -605,7 +605,7 @@ export const BefundMixin = (Basis) =>
     _befundVergleichszeilen(b) {
       const v = b.vergleich || {};
       const a = b.angaben || {};
-      const grad = (wert) => `${this._befundZahl(wert)} °C`;
+      const grad = (wert) => `${this._befundZahl(wert)}\u202f°C`;
       const zeilen = [
         [v.eingestellt, "Eingestellt an der Steuerung (TA Heizbetrieb)", grad],
         [v.rechengrenze, "Heizgrenze der Gradtagzahl (VDI 3807, fester Rechenwert)", grad],

@@ -158,7 +158,7 @@ export function kelvin(wert) {
 
 /** Temperatur mit Komma und Einheit; ohne Wert ein Strich. */
 function grad(wert) {
-  return wert === null || wert === undefined ? "–" : `${zahl(wert)} °C`;
+  return wert === null || wert === undefined ? "–" : `${zahl(wert)}\u202f°C`;
 }
 
 // Betriebsarten des Heizkreises (`2/9`), die einen Eingriff aufhalten; deckt sich mit `regel.SONDERBETRIEB`.
@@ -282,8 +282,8 @@ export function schalterKnopf(an, darf, klein = false) {
 
 /** Ein Raum mit Ist, eigenem Ziel und Wärmeanforderung. */
 export function raumzeile(raum, t = (text) => text) {
-  let text = `${raum.name} ${zahl(raum.wert)} °C`;
-  if (raum.ziel !== null && raum.ziel !== undefined) text += ` → ${zahl(raum.ziel)} °C`;
+  let text = `${raum.name} ${zahl(raum.wert)}\u202f°C`;
+  if (raum.ziel !== null && raum.ziel !== undefined) text += ` → ${zahl(raum.ziel)}\u202f°C`;
   if (raum.heizt) text += ` · ${t("heizt")}`;
   if (raum.aus) text += ` · ${t("aus")}`;
   return text;

@@ -368,13 +368,12 @@ class HeatNexusPanel extends Grundlage {
 
   /** Den gewählten Farbsatz am Wirtselement setzen; `auto` räumt ihn ab. */
   _paletteAnwenden() {
-    const palette = PALETTEN[paletteSchluessel(this._farbsatz(), this._helligkeit(), this._dunkelModus())] || null;
-    // Alle Farbsätze zusammen nennen die Eigenschaften, die wieder zu entfernen sind.
-    const bekannt = new Set(Object.values(PALETTEN).flatMap((satz) => Object.keys(satz)));
-    bekannt.forEach((name) => {
-      if (palette) this.style.setProperty(name, palette[name]);
-      else this.style.removeProperty(name);
-    });
+    const palette = PALETTEN[paletteSchluessel(this._farbsatz(), this._helligkeit(), this._dunkelModus())] || {};
+    // Was der Satz nicht nennt, gilt wieder aus `stil/grund.js`, auch eine Rolle einer früheren Fassung.
+    [...this.style]
+      .filter((name) => name.startsWith("--hn-") && !(name in palette))
+      .forEach((name) => this.style.removeProperty(name));
+    Object.entries(palette).forEach(([name, wert]) => this.style.setProperty(name, wert));
   }
 
   /**

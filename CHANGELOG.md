@@ -73,6 +73,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Oberfläche**
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
+- Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.
+- In Automatik und Auswertung bleibt °C beim Zeilenumbruch bei der Zahl.
 
 ### Behoben
 
