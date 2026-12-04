@@ -122,9 +122,30 @@ ENTITAETEN: list[dict] = [
         "platform": "enum_sensor",
         "enum": "59/103",
     },
+    # Bedienbar ohne Freigabe der Serviceebene; die Wärmepumpe nimmt den Wert nur im Einstellmodus an.
+    {
+        "oid": "/60/5/0",
+        "name": "Energy Pilot aktivieren",
+        "platform": "select",
+        "ebene": "operate",
+        "enum": "60/5",
+        "category": "config",
+        "schreibweg": "energy_pilot",
+    },
+    # Steht in keinem Menü und gehört zur Betreiberebene; bei `60/5` = 0 kennt die Wärmepumpe sie nicht.
+    {
+        "oid": "/59/99/0",
+        "name": "Betriebswahl Energy Pilot",
+        "platform": "select",
+        "ebene": "operate",
+        "enum": "59/99",
+        "category": "config",
+    },
 ]
 # Preiskategorie des Energy Pilot; 1 lässt die Raumsollwerte unverändert.
 TABELLEN: dict[str, dict[int, str]] = {"59/103": {0: "Niedrig", 1: "Mittel", 2: "Hoch"}}
+# Fehlt beim Einlesen, solange das Modul den Energy Pilot nicht kennt; erscheint ohne `rediscover`.
+NACHSUCHEN: tuple[str, ...] = ("59/99",)
 
 # Auswahltexte nur dieser Baureihe; an BioWIN und LogWIN trägt `59/7` andere Schemata.
 AUSWAHLTEXTE: dict[str, dict[int, str]] = {

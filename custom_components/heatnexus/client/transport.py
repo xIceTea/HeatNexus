@@ -34,7 +34,8 @@ from ..const import (
     STANDARD_PORT,
     VERBINDUNG_TIMEOUT,
 )
-from ..exceptions import CannotConnect, WindhagerWriteError, mit_text
+from ..energy_pilot_lauf import FREI_WAEHREND
+from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
 from .gemeinsam import FEHLGESCHLAGEN
 
 _LOGGER = logging.getLogger(__name__)
@@ -352,8 +353,18 @@ class TransportMixin:
             await asyncio.sleep(SCHREIB_WIEDERHOLPAUSE_S * (versuch + 1))
         return status, body
 
+    def _umstellung_sperrt(self, oid: str) -> None:
+        """Während der Umstellung des Energy Pilot nimmt dessen Funktion nur `50/59` und `60/5` an."""
+        praefix = self.energy_pilot_praefix
+        if not self.energy_pilot_umstellung or not praefix:
+            return
+        rest = str(oid).removeprefix(f"{praefix}/").split("/")
+        if str(oid).startswith(f"{praefix}/") and "/".join(rest[:2]) not in FREI_WAEHREND:
+            raise mit_text(UmstellungLaeuft, "energy_pilot_schreibsperre")
+
     async def update(self, oid, value):
         """PUT a new value to a datapoint."""
+        self._umstellung_sperrt(oid)
         rumpf = json.dumps(
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False
         )
@@ -410,6 +421,7 @@ class TransportMixin:
         self, full_oid, payload: dict, abgelehnt: str = "zeitprogramm_abgelehnt"
     ):
         """PUT a structured object (Zeitprogramm, Name) via ?OID=<full_oid>."""
+        self._umstellung_sperrt(full_oid)
         rumpf = bytes(json.dumps(payload), "utf-8")
         status, body = await self._put(self._object_url(full_oid), rumpf, full_oid)
         if status >= 400:

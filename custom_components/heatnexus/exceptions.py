@@ -45,6 +45,12 @@ class WindhagerWriteError(WindhagerError):
     pass
 
 
+class UmstellungLaeuft(WindhagerWriteError):
+    """Während der Energy Pilot umgestellt wird, nimmt die Wärmepumpe keine anderen Werte an."""
+
+    pass
+
+
 def mit_text[F: HomeAssistantError](klasse: type[F], schluessel: str, **werte: object) -> F:
     """Ein Fehler, dessen Meldung Home Assistant in der Sprache des Nutzers zeigt.
 

@@ -65,6 +65,7 @@ KANNFELDER = (
     "BEFUND",
     "WAEHLBAR",
     "AUSWAHLTEXTE",
+    "NACHSUCHEN",
 )
 
 MODULE: tuple[ModuleType, ...] = (
@@ -234,6 +235,10 @@ SPIEGEL: dict[int, dict[int, tuple[str, ...]]] = {
 }
 
 # Begriffe, die eine Baureihe nur über den LON-Bus hergibt.
+# Adressen, die der langsame Takt erneut sucht, wenn sie beim Einlesen fehlten und ihre Bedingung gilt.
+NACHSUCHEN: dict[int, frozenset[str]] = {
+    m.FCT_TYPE: frozenset(m.NACHSUCHEN) for m in MODULE if getattr(m, "NACHSUCHEN", None)
+}
 NUR_BUS: dict[int, tuple[str, ...]] = {m.FCT_TYPE: m.NUR_BUS for m in MODULE if m.NUR_BUS}
 
 # Adressen, die eine Anzeige bleiben, auch wenn die Steuerung sie schreiben lässt.

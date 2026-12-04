@@ -79,6 +79,20 @@
           "lon_grundumfang": "Haalt pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie er geen datapunt voor heeft — anders ontbreken ze in het schema. Geen dubbele waarden: waar een datapunt bestaat, geldt het datapunt."
         }
       },
+      "energy_pilot": {
+        "title": "Energy Pilot van de warmtepomp",
+        "description": "Moet de Energy Pilot op {anlage} draaien? De warmtepomp staat daarbij tot 20 minuten stil. De wijziging wordt van kracht na uit- en weer inschakelen.",
+        "data": {
+          "einschalten": "Energy Pilot activeren"
+        },
+        "data_description": {
+          "einschalten": "Het omschakelen begint zodra de installatie is voltooid."
+        }
+      },
+      "energy_pilot_aktiv": {
+        "title": "Energy Pilot van de warmtepomp",
+        "description": "De Energy Pilot is op {anlage} al actief."
+      },
       "reauth_confirm": {
         "title": "Wachtwoord bijwerken",
         "description": "Een regelaar heeft de aanmelding geweigerd. Kies de regelaar en voer het wachtwoord opnieuw in.",
@@ -198,7 +212,7 @@
           "zusatzgruppen": "Waarden die HeatNexus afleidt uit bestaande tellers en toestanden: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, wordt uitgeschakeld aangemaakt. Met „Individueel” volgt na OK een tweede stap met de afzonderlijke waarden.",
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
           "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen.",
-          "stromtarif": "Voor een warmtepomp met de Energy Pilot op \"Variabele elektriciteitstarieven\". HeatNexus schrijft elke minuut de prijs van het lopende uur, de prijscategorie en het dagminimum. Zonder vinkje schrijft HeatNexus niets.",
+          "stromtarif": "Vereist dat \"Energy Pilot activeren\" op \"Ja\" staat. \"Bedrijfskeuze Energy Pilot\" moet op \"Variabele elektriciteitstarieven\" of \"PV-overschot en variabele elektriciteitstarieven\" staan. HeatNexus schrijft elke minuut de prijs van het lopende uur, de prijscategorie en het dagminimum. Zonder vinkje schrijft HeatNexus niets.",
           "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot. De entiteit heeft het attribuut \"data\" met de prijzen van de hele dag nodig."
         }
       },
@@ -369,6 +383,9 @@
           },
           "rohwert_text": {
             "name": "Gemelde waarde als tekst"
+          },
+          "hinweis": {
+            "name": "Opmerking"
           }
         }
       },
@@ -812,6 +829,10 @@
     "stromtarif_pruefung": {
       "title": "Warmtepomp van {anlage} neemt de stroomprijs niet over",
       "description": "De warmtepomp van **{anlage}** neemt de stroomprijs niet over (adres {adresse}). HeatNexus levert daarom geen stroomprijzen meer en heeft de prijscategorie op \"Middel\" gezet.\n\nDe diagnose van de integratie toont de details. Sla de opties van de installatie opnieuw op om de controle te herhalen."
+    },
+    "energy_pilot_gescheitert": {
+      "title": "Energy Pilot op {anlage} niet omgeschakeld",
+      "description": "Het omschakelen van de Energy Pilot op **{anlage}** is mislukt. {grund}\n\nDe warmtepomp staat weer in de basistoestand. De entiteit \"Energy Pilot activeren\" toont de huidige stand; daar kun je het omschakelen opnieuw starten."
     }
   },
   "config_subentries": {
@@ -1042,6 +1063,18 @@
     },
     "erledigung_unbekannt": {
       "message": "Op {tag} is geen uitvoering geregistreerd."
+    },
+    "energy_pilot_grundzustand": {
+      "message": "De warmtepomp staat niet in de basistoestand (waarde {wert}), bijvoorbeeld omdat hij op het bedieningspaneel wordt ingesteld. De Energy Pilot blijft ongewijzigd."
+    },
+    "energy_pilot_laeuft": {
+      "message": "De Energy Pilot wordt nog omgeschakeld."
+    },
+    "energy_pilot_nicht_erreichbar": {
+      "message": "De warmtepomp reageert niet. De Energy Pilot blijft ongewijzigd."
+    },
+    "energy_pilot_schreibsperre": {
+      "message": "De Energy Pilot wordt omgeschakeld. Tot het omschakelen klaar is, neemt de warmtepomp geen andere instellingen aan."
     }
   },
   "services": {

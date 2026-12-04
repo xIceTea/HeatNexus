@@ -1662,5 +1662,12 @@
   "{n} Eingriffe": "{n} interventions",
   "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20 °C minus Tagesmittel außen.": "With measurement switched on, the automation writes for one week and only calculates in the next. Burner starts per degree day are compared between both kinds of weeks. A value only appears once the range at 95 % confidence excludes zero. A degree day here is 20 °C minus the daily mean outside.",
   "bereinigt um den Ertrag der PV-Anlage": "adjusted for the yield of the PV system",
-  "Starts je Gradtag": "Starts per degree day"
+  "Starts je Gradtag": "Starts per degree day",
+  "Wird umgestellt …": "Switching …",
+  "Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam.": "The heat pump stops for up to 20 minutes. The change takes effect after switching it off and on again.",
+  "Die Wärmepumpe stand nicht im Grundzustand.": "The heat pump was not in its basic state.",
+  "Die Wärmepumpe hat nicht geantwortet.": "The heat pump did not respond.",
+  "Die Wärmepumpe hat den Einstellmodus nicht innerhalb von 25 Minuten erreicht.": "The heat pump did not reach setting mode within 25 minutes.",
+  "Die Wärmepumpe hat den neuen Wert nicht übernommen.": "The heat pump did not accept the new value.",
+  "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "The heat pump rejected a write."
 }
