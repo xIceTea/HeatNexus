@@ -235,14 +235,22 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         if (tag := felder.get("tag")) is not None:
             _nicht_in_der_zukunft(tag, dt_util.now().date())
             felder["tag"] = tag.isoformat()
-        vorher = self._vorrat_jetzt()
-        self._lieferung_setzen(lieferung, felder)
-        await self._warnlevel_abgleichen(vorher)
+        await self._korrigieren(lieferung, felder)
 
     async def async_lieferung_loeschen(self, lieferung: int) -> None:
+        await self._korrigieren(lieferung, None)
+
+    async def _korrigieren(self, lieferung: int, felder: dict[str, Any] | None) -> None:
+        """Das Warnlevel setzt den Befüllgrad Lagerraum auf 100 %; deshalb nur bei der letzten Befüllung."""
+        s = self._sammler
+        juengste = (
+            s is not None
+            and brennstoff.juengste_lieferung(s.archiv.lager(self._ziel.prefix)) == lieferung
+        )
         vorher = self._vorrat_jetzt()
-        self._lieferung_setzen(lieferung, None)
-        await self._warnlevel_abgleichen(vorher)
+        self._lieferung_setzen(lieferung, felder)
+        if juengste:
+            await self._warnlevel_abgleichen(vorher)
 
     def _vorrat_jetzt(self) -> float | None:
         s = self._sammler

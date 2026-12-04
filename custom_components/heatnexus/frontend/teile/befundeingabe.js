@@ -147,13 +147,15 @@ export const BefundEingabeMixin = (Basis) =>
       return satz;
     }
 
-    /** Der Satz zum Warnlevel für einen Vorrat: auf 0,1 t gerundet, höchstens der Höchstwert. */
+    /** Die Sätze zum Warnlevel für einen Vorrat: auf 0,1 t gerundet, höchstens der Höchstwert. */
     _warnlevelText(vorrat, hoechst) {
       const ziel = Math.round(vorrat * 10) / 10;
       const t = this._befundZahl(Math.min(ziel, hoechst));
-      return ziel > hoechst
+      const wert = ziel > hoechst
         ? this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t, den Höchstwert.", { t })
         : this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t.", { t });
+      // Die Steuerung nimmt jedes neue Warnlevel als Befüllung.
+      return `${wert} ${this._t("Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.")}`;
     }
 
     /**
@@ -172,10 +174,10 @@ export const BefundEingabeMixin = (Basis) =>
       return vorrat === rund(Number(a.bestand) || 0) ? null : vorrat;
     }
 
-    /** Im Dialog „Lieferung ändern“ der Satz zum Warnlevel; er steht nur, wenn sich der Vorrat ändert. */
+    /** Im Dialog „Lieferung ändern“ der Satz zum Warnlevel; nur bei der letzten Befüllung und neuem Vorrat. */
     _warnlevelNachAenderung(b, l, menge) {
       const lagerraum = (b.angaben || {}).lagerraum;
-      if (!lagerraum) return null;
+      if (!lagerraum || !l.juengste) return null;
       const satz = element("div", "befund-warnlevel");
       satz.aktualisieren = () => {
         const m = feldZahl(menge);
@@ -331,9 +333,9 @@ export const BefundEingabeMixin = (Basis) =>
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
       const saetze = [this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.")];
-      // Wo die Steuerung ein Warnlevel führt, nennt die Rückfrage den neuen Wert.
+      // Wo die Steuerung ein Warnlevel führt, nennt die Rückfrage bei der letzten Befüllung den neuen Wert.
       const lagerraum = (b.angaben || {}).lagerraum;
-      if (lagerraum && typeof l.ohne === "number") saetze.push(this._warnlevelText(l.ohne, lagerraum.hoechst));
+      if (lagerraum && l.juengste && typeof l.ohne === "number") saetze.push(this._warnlevelText(l.ohne, lagerraum.hoechst));
       if (!(await this._bestaetigen(this._t("Lieferung löschen"), saetze.join("\n\n"), null, { ja: "Löschen" }))) return;
       try {
         await this._korrekturSpeichern("brennstoff_lieferung_loeschen", { lieferung }, entity);

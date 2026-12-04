@@ -28,6 +28,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
 - Hausmodell und Diagnose-Export der Automatik führen keinen Wind mehr.
 - Die Hilfe zur Automatik beschreibt den WW-Betrieb nach einem Ausfall von Home Assistant.
+- BioWIN: Ändern oder Löschen einer älteren Lieferung lässt das Warnlevel Lagerraum stehen.
+- BioWIN: Der Lieferdialog nennt, dass der Befüllgrad Lagerraum wieder bei 100 % beginnt.
 
 ### Behoben
 

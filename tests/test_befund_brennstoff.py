@@ -516,6 +516,17 @@ def test_lieferliste_reicht_die_aenderung_ueber_spaetere_lieferungen(bs):
     assert eintraege[2]["danach"] == []
 
 
+def test_nur_die_juengste_lieferung_traegt_das_warnlevel(bs):
+    """Der Dialog nennt das Warnlevel nur bei der letzten Befüllung; nur sie schreibt es."""
+    lager = {"art": "pellets", "lagerraum": {"hoechst": 30.0}, "bestand": 1.0, "seit": "2026-11-01"}
+    lager = bs.geliefert(lager, 2.0, None, HEUTE, {}, 1.0)
+    lager = bs.geliefert(lager, 3.0, None, HEUTE - timedelta(days=3), {}, 3.0)
+    assert bs.juengste_lieferung(lager) == 2
+    eintraege = {e["id"]: e for e in bs.befund(lager, {}, HEUTE).angaben["lieferungen"]}
+    assert eintraege[2]["juengste"] is True
+    assert "juengste" not in eintraege[1]
+
+
 def test_ohne_lagerraum_bleibt_die_lieferliste_schlank(bs):
     lager = bs.geliefert(
         {"art": "pellets", "bestand": 1.0, "seit": "2026-11-01"}, 2.0, None, HEUTE, {}, 1.0

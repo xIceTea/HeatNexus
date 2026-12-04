@@ -1112,6 +1112,35 @@ async def test_ohne_neuen_vorrat_bleibt_das_warnlevel(hass, anlage):
     assert vorrat.native_value == 6.0
 
 
+async def test_eine_aeltere_lieferung_setzt_das_warnlevel_nicht(hass, anlage):
+    """Das Warnlevel gilt der letzten Befüllung; es setzt den Befüllgrad Lagerraum auf 100 %."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_geliefert(menge=5.0, rest=1.0)
+    erste = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+    await vorrat.async_geliefert(menge=2.0)
+    client.geschrieben.clear()
+
+    await vorrat.async_lieferung_aendern(erste, menge=3.0)
+    await vorrat.async_lieferung_loeschen(erste)
+
+    assert client.geschrieben == []
+    assert vorrat.native_value == 3.0
+
+
+async def test_ohne_vorrat_nach_dem_loeschen_bleibt_das_warnlevel(hass, anlage):
+    """Die einzige Lieferung ohne Rest gelöscht: Der Vorrat ist unbekannt, das Warnlevel bleibt."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_geliefert(menge=2.0)
+    kennung = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+    client.geschrieben.clear()
+
+    await vorrat.async_lieferung_loeschen(kennung)
+
+    assert client.geschrieben == []
+
+
 async def test_korrektur_ohne_warnlevel_an_der_anlage_schreibt_nichts(hass, anlage):
     client = _Lagerclient()
     sammler, vorrat = await _biowin_vorrat(hass, anlage, client, warnlevel=None)
