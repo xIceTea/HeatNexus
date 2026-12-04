@@ -54,7 +54,9 @@ export const KARTEN = `
     background: color-mix(in srgb, var(--hn-marke) 12%, transparent);
     border: 1px solid color-mix(in srgb, var(--hn-marke) 35%, transparent);
   }
+  /* Auf der dichteren Fläche reicht die Markenfarbe nicht für 4,5:1; die Schrift übernimmt. */
   .fragezeichen:hover {
+    color: var(--hn-text);
     background: color-mix(in srgb, var(--hn-marke) 28%, transparent);
     border-color: color-mix(in srgb, var(--hn-marke) 70%, transparent);
   }

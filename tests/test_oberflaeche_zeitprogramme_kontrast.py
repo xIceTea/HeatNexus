@@ -582,3 +582,19 @@ def test_die_menge_ist_im_windhager_stil_neutral(stand):
             assert math.hypot(a, b) < 0.01, name
         else:
             assert menge == pytest.approx(_wert("var(--hn-akzent)", umgebung)[0]), name
+
+
+@pytest.mark.parametrize("zustand", [".fragezeichen", ".fragezeichen:hover"])
+def test_das_fragezeichen_hebt_sich_in_jedem_zustand_ab(stand, zustand):
+    regeln = _regeln(stand["grund"] + stand["stil"])
+    ruhe, angabe = regeln[".fragezeichen"], {**regeln[".fragezeichen"], **regeln.get(zustand, {})}
+    assert ruhe["color"]
+    zu_schwach = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**_variablen(regeln[":host"]), **satz}
+        karte = _wert("var(--hn-karte)", umgebung)
+        grund = _ueber(_wert(angabe["background"], umgebung), karte)
+        schrift = _ueber(_wert(angabe["color"], umgebung), grund)
+        if (wert := _kontrast(schrift, grund)) < MINDESTENS:
+            zu_schwach.append(f"{name}: {wert:.2f}")
+    assert not zu_schwach, zu_schwach

@@ -72,6 +72,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
 - Die Leitwert-Karte zeigt den aktiven Zustand auch auf hellem Grund lesbar.
 - BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.
+- Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
 
 ## [1.17.0-beta.1] - 2026-12-02
 
