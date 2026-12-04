@@ -98,6 +98,27 @@ def client(client_module):
     return bauen
 
 
+async def test_die_sitzung_schickt_keinen_user_agent(client_module, monkeypatch):
+    """Das Bediengerät protokolliert jede Anfrage; ohne Kennung bleibt die Zeile kurz."""
+    import aiohttp
+
+    gebaut: dict = {}
+
+    class _Erfasst:
+        def __init__(self, **kwargs):
+            gebaut.update(kwargs)
+
+        async def close(self):
+            return None
+
+    monkeypatch.setattr(aiohttp, "ClientSession", _Erfasst)
+    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    await c._ensure_session()
+
+    assert "User-Agent" in gebaut["skip_auto_headers"]
+    assert any(isinstance(m, aiohttp.DigestAuthMiddleware) for m in gebaut["middlewares"])
+
+
 # ---------------------------------------------------------------------------
 # Lesen
 # ---------------------------------------------------------------------------
