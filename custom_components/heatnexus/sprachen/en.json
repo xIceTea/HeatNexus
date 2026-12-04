@@ -1620,5 +1620,6 @@
   "{datum}: {wert} K gegenüber dem Bezug": "{datum}: {wert} K compared with the reference",
   "Bezug {wert} K": "Reference {wert} K",
   "Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel.": "The stock in storage follows the deliveries entered. The controller calculates the storage room fill level from the last warning level.",
-  "Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen.": "The heating circuit heats at other outdoor temperatures than set. According to the Windhager manual: check sensor values, select mode and the set heating limits."
+  "Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen.": "The heating circuit heats at other outdoor temperatures than set. According to the Windhager manual: check sensor values, select mode and the set heating limits.",
+  "Befüllgrad Vorratsbehälter": "Fuel level hopper"
 }

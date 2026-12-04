@@ -235,3 +235,9 @@ def test_jeder_name_und_auswahltext_hat_eine_fassung_in_der_sprache(device_db, s
         if wert not in (db["sprachen"][sprache]["enums"].get(g) or {})
     )
     assert (namen, auswahl) == ([], [])
+
+
+def test_vorratsbehaelter_heisst_auf_niederlaendisch_nach_dem_brennstoff(device_db):
+    """Die Herstellertabelle nennt den Pelletbehälter wie das Wasserreservoir der Notkühlung."""
+    assert device_db.get_name("43/42", "nl") == "Vulniveau brandstofreservoir"
+    assert device_db.get_name("43/45", "nl") == "Brandstofreservoir gevuld?"
