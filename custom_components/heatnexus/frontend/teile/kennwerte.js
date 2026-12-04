@@ -6,7 +6,6 @@
  */
 
 import { kelvin, zahl } from "./automatik.js";
-import { wetterwort } from "./werte.js";
 import { tagMonatIn, zeitzone } from "./zeit.js";
 
 // Was die adaptive Heizkurve je Raum meldet; ein Eingriff folgt daraus nicht.
@@ -168,7 +167,9 @@ export const KennwerteMixin = (Basis) =>
       if (!Number.isNaN(auf) && !Number.isNaN(unter) && (jetzt < auf || jetzt >= unter)) return this._t("Nacht");
       const wetter = (kreis.konfig || {}).wetter;
       if (!wetter || !this._hatWert(wetter)) return null;
-      const wort = this._fremdeSprache() ? wetterwort(wetter, this._zustand(wetter), this._panelSprache()) : null;
+      // Home Assistant beschriftet in der Sprache des Nutzers; bei anderer Sprache des Panels gelten dessen Wörter.
+      const worte = /^weather\./.test(wetter) && this._fremdeSprache() ? this._wetterworte(this._panelSprache()) : null;
+      const wort = worte && worte[this._zustand(wetter).state];
       return wort || this._text(wetter);
     }
 
