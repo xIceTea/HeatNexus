@@ -81,6 +81,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Automatik**
 - Die Automatik zeigt „Heizkreis aus“, solange die Steuerung den Heizkreis abgeschaltet hat.
+- Die Übersicht zeigt die Automatik nur bei der Anlage, deren Heizkreis sie führt.
 - Der Einrichtungsdialog der Automatik zeigt Zustände und Temperaturen in der Sprache der Oberfläche.
 
 **Abruf**
