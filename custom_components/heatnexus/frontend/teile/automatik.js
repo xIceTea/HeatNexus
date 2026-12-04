@@ -585,10 +585,10 @@ export const AutomatikMixin = (Basis) =>
       return gruppe;
     }
 
-    /** Was wirkt: in einer Rechenwoche nur Beobachten, pausiert nichts; der Stil wirkt nur bei eingeschalteter Automatik. */
+    /** Was wirkt, in der Reihenfolge von `kennzahlen.status`: aus, Störung, Pause, dann Beobachten in einer Rechenwoche. */
     _automatikGilt(kreis, modus, stil) {
-      if (kreis.zustand === "pausiert") return { modus: null, stil: null };
       if (modus === "aus") return { modus, stil: null };
+      if (["sicherheit", "pausiert", "fenster"].includes(kreis.zustand)) return { modus: null, stil: null };
       return { modus: kreis.messblock === "haette" ? "beobachten" : modus, stil };
     }
 

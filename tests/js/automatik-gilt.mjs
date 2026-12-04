@@ -75,6 +75,21 @@ const lesen = (k) => {
   pruefen(stil.gewaehlt === "eco" && stil.gilt === null && stil.punkte === 0, "Gilt: pausiert gilt kein Stil", stil);
 }
 {
+  const { modus, stil } = lesen(kreis({}, { zustand: "fenster" }));
+  pruefen(modus.gilt === null && modus.punkte === 0, "Gilt: offenes Fenster gilt kein Modus", modus);
+  pruefen(stil.gilt === null && stil.punkte === 0, "Gilt: offenes Fenster gilt kein Stil", stil);
+}
+{
+  const { modus, stil } = lesen(kreis({ messung: true }, { zustand: "sicherheit", messblock: "haette" }));
+  pruefen(modus.gilt === null && modus.punkte === 0, "Gilt: bei einer Störung gilt kein Modus", modus);
+  pruefen(stil.gilt === null && stil.punkte === 0, "Gilt: bei einer Störung gilt kein Stil", stil);
+}
+{
+  const { modus, stil } = lesen(kreis({ aktiv: false }, { zustand: "pausiert" }));
+  pruefen(modus.gewaehlt === "aus" && modus.gilt === "aus", "Gilt: ausgeschaltet und pausiert gilt „Aus“", modus);
+  pruefen(stil.gilt === null, "Gilt: ausgeschaltet und pausiert gilt kein Stil", stil);
+}
+{
   const { modus, stil } = lesen(kreis({ aktiv: false }));
   pruefen(modus.gewaehlt === "aus" && modus.gilt === "aus", "Gilt: ausgeschaltet gilt „Aus“", modus);
   pruefen(stil.gewaehlt === "eco" && stil.gilt === null, "Gilt: ausgeschaltet gilt kein Stil", stil);
