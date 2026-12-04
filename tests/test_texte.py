@@ -696,3 +696,42 @@ def test_alte_protokolleintraege_zur_fremdwaerme_bleiben_uebersetzt(texte, sprac
 
 def _json(pfad: Path):
     return json.loads(pfad.read_text(encoding="utf-8"))
+
+
+class _EintragMitSprache:
+    def __init__(self, sprache: str) -> None:
+        self.options = {"sprache_anlage": sprache}
+
+
+def _benannt(texte, schluessel: str, sprache: str, attr_name: str | None = None):
+    """Eine eigene Entität mit `translation_key` in einem Eintrag der gewählten Sprache, HA auf Englisch."""
+    from types import SimpleNamespace
+
+    class Basis:
+        @property
+        def name(self):
+            return "Name aus Home Assistant"
+
+    class Entitaet(texte.NameInSpracheDesEintrags, Basis):
+        translation_key = schluessel
+
+    entitaet = Entitaet()
+    entitaet.hass = SimpleNamespace(config=SimpleNamespace(language="en"))
+    entitaet.platform = SimpleNamespace(domain="sensor", config_entry=_EintragMitSprache(sprache))
+    if attr_name is not None:
+        entitaet._attr_name = attr_name
+    return entitaet
+
+
+def test_eigene_entitaeten_heissen_in_der_sprache_des_eintrags(texte):
+    """Wie die Datenpunkte folgt der Name der Anlage, nicht der Systemsprache."""
+    texte.vorladen()
+    assert _benannt(texte, "befund_vorlauf", "de").name == "Auswertung Vorlauf unter Soll"
+    assert _benannt(texte, "anlagenzustand", "nl").name != "Name aus Home Assistant"
+
+
+def test_ohne_eintrag_oder_mit_eigenem_namen_bleibt_der_name_von_home_assistant(texte):
+    assert _benannt(texte, "gibt_es_nicht", "de").name == "Name aus Home Assistant"
+    assert (
+        _benannt(texte, "befund_vorlauf", "de", attr_name="Eigen").name == "Name aus Home Assistant"
+    )

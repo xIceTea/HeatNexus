@@ -51,6 +51,7 @@ wenn dort Vorabversionen zugelassen sind.
 - - Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
 - - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
 - - „Im Blick“ lässt sich am Handy über Pfeiltasten umsortieren.
+- - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

@@ -27,6 +27,7 @@ from ..dashboard.kesselzustand import (
 from ..entity import steuerung_kennung
 from ..error_texts import meldungscodes
 from ..helpers import enum_texte, parse_value
+from ..texte import NameInSpracheDesEintrags
 
 _STUFEN = ("alarm", "fehler", "info")
 _STUFENSYMBOL = {
@@ -145,7 +146,7 @@ def ermitteln(
     return zustand, _STUFENSYMBOL[zustand], attribute
 
 
-class AnlagenzustandSensor(CoordinatorEntity, SensorEntity):
+class AnlagenzustandSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
     """Ob die Anlage in Ordnung ist, eine Meldung anliegt, der Kessel etwas Besonderes tut."""
 
     _attr_has_entity_name = True

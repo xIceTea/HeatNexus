@@ -394,6 +394,32 @@ async def test_empfehlung_als_sensor_und_taste(hass, szenario):
     assert hass.states.get(taste).state == "unavailable"
 
 
+async def test_entitaeten_heissen_in_der_sprache_der_anlage(hass, szenario):
+    """Wie die Datenpunkte folgt der Name der Anlage, nicht der Systemsprache."""
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    from custom_components.heatnexus.automatik.entitaeten import KLASSEN
+    from custom_components.heatnexus.automatik.verwaltung import unique_id
+
+    sz = await szenario(modus="empfehlen", takte=True)
+    hass.config.language = "en"
+    hass.config_entries.async_update_entry(
+        sz.eintrag, options={"sprache": "en", "sprache_anlage": "de"}
+    )
+    plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
+    plattform.config_entry = sz.eintrag
+    await plattform.async_add_entities([KLASSEN["empfehlung"](sz.verwaltung, HEIZKREIS)])
+    await hass.async_block_till_done()
+
+    eintrag = er.async_get(hass).async_get(
+        er.async_get(hass).async_get_entity_id(
+            "sensor", "heatnexus", unique_id(HEIZKREIS, "empfehlung")
+        )
+    )
+    assert eintrag.original_name == "Empfehlung"
+
+
 @pytest.mark.parametrize("melden", [True, False])
 async def test_empfehlung_steht_in_der_seitenleiste_bis_sie_erledigt_ist(hass, szenario, melden):
     from homeassistant.components.persistent_notification import (
