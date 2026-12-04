@@ -77,14 +77,14 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 ### Behoben
 
 **Abruf**
-- Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Neue Einrichtungen fragen alle 60 Sekunden ab, abgeschaltete Entitäten gar nicht mehr ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 
 **Kessel**
 - PuroWIN, BioWIN, LogWIN: Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
 - PuroWIN: „Kaminkehrer starten“ ist im Festbrennstoff-/Pufferbetrieb gesperrt, wie am Touch.
 - PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
-- PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“.
+- PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“, „Alarmtext“ entfällt.
 - LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
 - Eine neue Betriebswahl am Heizkreis beendet ein anstehendes Ferienprogramm, wie am Touch.
 

@@ -290,6 +290,15 @@ def test_purowin_0_97_heisst_wie_am_touch(geraete):
     assert "0/97" in geraete.purowin.EXTRA_OIDS
 
 
+def test_purowin_liest_0_97_nicht_als_alarmcode(geraete):
+    """`0/97` ist ein Sollwert; kein Fehlertext liest die Adresse als Alarmcode."""
+    assert not [
+        e
+        for e in geraete.purowin.ENTITAETEN
+        if e["oid"] == "/0/97/0" and e["platform"] == "error_sensor"
+    ]
+
+
 def test_der_logwin_meldet_offene_tueren(geraete):
     """`46/65` Kesseltür = 1 heißt am Touch „Türen schließen“: Tür offen bei heißem Kessel."""
     assert "46/65" in geraete.EXTRA_OIDS[10]

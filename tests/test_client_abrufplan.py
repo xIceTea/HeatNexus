@@ -459,8 +459,9 @@ def test_ein_befundwert_kommt_im_takt_des_befunds(client):
     client._compute_poll_oids()
     client.register_poll_oid(oid, "befund")
     client._rest = set()
-    assert client._takte()["befund"] == 10
-    client._tick = 10
+    takt = client._takte()["befund"]
+    assert takt * client.update_interval == 300
+    client._tick = takt
     assert oid in client._faellig()
     client._tick = 1
     assert oid not in client._faellig()
