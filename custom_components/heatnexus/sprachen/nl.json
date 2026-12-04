@@ -1523,7 +1523,6 @@
   "{n} von {m} Vergleichstagen": "{n} van {m} vergelijkingsdagen",
   "Modell noch zu ungenau": "Model nog te onnauwkeurig",
   "Außenfühler misst zu warm": "Buitenvoeler meet te warm",
-  "Abgas wärmer als das Kesselwasser, in K": "Rookgas warmer dan het ketelwater, in K",
   "{datum}: Abgas {wert} K wärmer als das Kesselwasser": "{datum}: rookgas {wert} K warmer dan het ketelwater",
   "Abgas wärmer als das Kesselwasser, je Tag": "Rookgas warmer dan het ketelwater, per dag",
   "Läuft": "Actief",
@@ -1621,5 +1620,8 @@
   "Hoch": "Hoog",
   "Vorschau": "Voorbeeld",
   "Vorschau einklappen": "Voorbeeld inklappen",
-  "Vorschau ausklappen": "Voorbeeld uitklappen"
+  "Vorschau ausklappen": "Voorbeeld uitklappen",
+  "Abgas über dem Bezug nach der Reinigung, in K": "Rookgas boven de referentie na reiniging, in K",
+  "{datum}: {wert} K gegenüber dem Bezug": "{datum}: {wert} K ten opzichte van de referentie",
+  "Bezug {wert} K": "Referentie {wert} K"
 }

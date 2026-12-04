@@ -1708,13 +1708,18 @@ def test_der_waermespeicher_nennt_wie_viele_vergleichstage_noch_fehlen(durchlauf
     )
 
 
-def test_am_abgas_sagt_die_spur_den_abstand_und_die_zahl_den_anstieg(durchlauf):
-    """Die Spur zeigt Abgas gegen Kesselwasser je Tag, die große Zahl den Anstieg seit der Reinigung."""
+def test_am_abgas_zeigen_zahl_und_spur_denselben_abstand_zum_bezug(durchlauf):
+    """Zahl und Spur der Kachel nennen den Anstieg gegen den Bezug nach der Reinigung."""
     abgas = durchlauf["befundGruende"]["abgas"]
     assert abgas["wert"] == "+5,2 K"
     assert abgas["beisatz"] == "mehr als nach der Reinigung"
-    assert abgas["tipp"] == "02.11.: Abgas 62,5 K wärmer als das Kesselwasser"
-    assert abgas["achse"] == "Abgas wärmer als das Kesselwasser, in K"
+    assert abgas["tipp"] == "02.11.: +5,2 K gegenüber dem Bezug"
+    assert abgas["achse"] == "Abgas über dem Bezug nach der Reinigung, in K"
+
+
+def test_das_bild_am_abgas_traegt_einheit_und_bezugslinie(durchlauf):
+    """Im Fenster stehen die Messwerte je Tag; die Achse nennt die Einheit, die Linie den Bezug."""
+    assert durchlauf["befundGruende"]["abgas"]["bild"] == ["73 K", "Bezug 57,3 K"]
 
 
 # ---------------------------------------------------------------------------

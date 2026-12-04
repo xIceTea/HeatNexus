@@ -171,6 +171,7 @@ def test_vergleich_zeigt_anstieg_seit_reinigung(ab):
     assert dt.wert == pytest.approx(22.0)
     assert dt.status == "hinweis"
     assert dt.stufe == "vorlaeufig"
+    assert dt.angaben["bezug_k"] == pytest.approx(40.0)
     assert verlust.wert == pytest.approx(22.0 * (0.68 / 14 + 0.0085), abs=0.01)
 
 

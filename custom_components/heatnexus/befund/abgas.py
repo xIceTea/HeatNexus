@@ -182,11 +182,16 @@ def _zeitraeume(
     return bezug, jetzt, (bezug[0] if bezug else ab)
 
 
+def _haeufigste(tage: dict[str, dict[str, list[float]]], stufen: list[str]) -> str:
+    """Die Stufe mit den meisten Messungen; ihr Verlauf steht im Bild der Karte."""
+    return max(stufen, key=lambda s: sum(v.get(s, [0, 0])[1] for v in tage.values()))
+
+
 def _verlaeufe(tage: dict[str, dict[str, list[float]]], stufen: list[str]) -> list[list[Any]]:
     """`dT` je Tag in der häufigsten gemeinsamen Stufe, für das Bild der Karte."""
     if not stufen:
         return []
-    haeufig = max(stufen, key=lambda s: sum(v.get(s, [0, 0])[1] for v in tage.values()))
+    haeufig = _haeufigste(tage, stufen)
     return [
         [d, round(v[haeufig][0] / v[haeufig][1], 1)]
         for d, v in sorted(tage.items())
@@ -253,6 +258,9 @@ def vergleich(
     angaben["stufen"] = {
         s: [round(b[s][0] / b[s][1], 1), round(v[s][0] / v[s][1], 1)] for s in stufen
     }
+    # Der Bezug der Stufe im Bild: Die Karte zeigt daran, wie weit jeder Tag darüber liegt.
+    haeufig = _haeufigste(tage, stufen)
+    angaben["bezug_k"] = round(b[haeufig][0] / b[haeufig][1], 1)
     viele = ohne_leistung and all(min(b[s][1], v[s][1]) >= LOGWIN_BELASTBAR for s in stufen)
     stufe_ = form.BELASTBAR if len(stufen) >= 2 or viele else form.VORLAEUFIG
     status = form.status_aus(stufe_, anstieg >= GRENZE_K)

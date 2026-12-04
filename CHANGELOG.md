@@ -46,6 +46,7 @@ wenn dort Vorabversionen zugelassen sind.
 - PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
 - PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“.
 - LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
+- Spur und Zahl am Abgas zeigen den Anstieg seit der Reinigung; Achsen nennen die Einheit.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

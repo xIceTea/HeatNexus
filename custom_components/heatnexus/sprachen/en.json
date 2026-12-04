@@ -1518,7 +1518,6 @@
   "{n} von {m} Vergleichstagen": "{n} of {m} comparison days",
   "Modell noch zu ungenau": "Model not yet accurate enough",
   "Außenfühler misst zu warm": "Outdoor sensor reads too warm",
-  "Abgas wärmer als das Kesselwasser, in K": "Flue gas warmer than the boiler water, in K",
   "{datum}: Abgas {wert} K wärmer als das Kesselwasser": "{datum}: flue gas {wert} K warmer than the boiler water",
   "Abgas wärmer als das Kesselwasser, je Tag": "Flue gas warmer than the boiler water, per day",
   "Läuft": "Running",
@@ -1616,5 +1615,8 @@
   "Hoch": "High",
   "Vorschau": "Preview",
   "Vorschau einklappen": "Collapse preview",
-  "Vorschau ausklappen": "Expand preview"
+  "Vorschau ausklappen": "Expand preview",
+  "Abgas über dem Bezug nach der Reinigung, in K": "Flue gas above the reference after cleaning, in K",
+  "{datum}: {wert} K gegenüber dem Bezug": "{datum}: {wert} K compared with the reference",
+  "Bezug {wert} K": "Reference {wert} K"
 }

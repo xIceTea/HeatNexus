@@ -72,6 +72,7 @@ export function abschnitte(reihe, max = STUECKE_MAX) {
   return teile;
 }
 
+const vorzeichen = (plus) => (plus ? "+" : "");
 const summe = (werte) => werte.reduce((s, w) => s + w, 0);
 const mittel = (werte) => (werte.length ? summe(werte) / werte.length : null);
 
@@ -352,14 +353,17 @@ export const BefundKachelMixin = (Basis) =>
       const form = {
         vorlauf: { summe: true, mitte: "Stunden unter Soll", text: "{datum}: {h} h unter Soll" },
         laufzeit: { summe: true, mitte: "Betriebsstunden", text: "{datum}: {h} Betriebsstunden" },
-        abgas: { mitte: "Abgas wärmer als das Kesselwasser, in K", text: "{datum}: Abgas {wert} K wärmer als das Kesselwasser" },
+        abgas: { mitte: "Abgas über dem Bezug nach der Reinigung, in K", text: "{datum}: {wert} K gegenüber dem Bezug", gegen: "bezug_k" },
         arbeitszahl: { mal: 100, mitte: "Gütegrad in %", text: null },
       }[b.art];
       if (!form) return null;
       const reihe = b.angaben.je_tag;
+      // Wie die Zahl der Kachel zeigt die Spur den Abstand zum Bezug, nicht den Messwert selbst.
+      const bezug = form.gegen ? b.angaben[form.gegen] : null;
+      const ab = typeof bezug === "number" ? bezug : 0;
       const teile = abschnitte(reihe).map((teil) => {
         const roh = teil.werte.length ? (form.summe ? summe(teil.werte) : mittel(teil.werte)) : null;
-        return { ...teil, wert: roh === null ? null : roh * (form.mal || 1) };
+        return { ...teil, wert: roh === null ? null : (roh - ab) * (form.mal || 1) };
       });
       const vorhanden = teile.map((teil) => teil.wert).filter((wert) => wert !== null);
       const tief = form.summe ? 0 : Math.min(...vorhanden);
@@ -372,7 +376,7 @@ export const BefundKachelMixin = (Basis) =>
           gewicht: 1,
           ton: menge(anteil),
           text: teile.length <= 9 ? this._befundZahl(Math.round(teil.wert)) : "",
-          tipp: form.text ? this._tMit(form.text, { datum: tag, h: this._befundZahl(teil.wert), wert: this._befundZahl(teil.wert) }) : `${tag}: ${this._befundZahl(teil.wert)} %`,
+          tipp: form.text ? this._tMit(form.text, { datum: tag, h: this._befundZahl(teil.wert), wert: vorzeichen(form.gegen && teil.wert > 0) + this._befundZahl(teil.wert) }) : `${tag}: ${this._befundZahl(teil.wert)} %`,
         };
       });
       return { stuecke, achse: this._achseVonBis(reihe, form.mitte) };

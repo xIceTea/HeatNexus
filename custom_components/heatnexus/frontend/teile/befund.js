@@ -645,16 +645,16 @@ export const BefundMixin = (Basis) =>
       if (b.art === "raeume" && Object.keys(a.je_raum || {}).length > 1) return this._bildRaeume(a.je_raum);
       if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
       if (b.art === "vorlauf" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h} h unter Soll", { datum: kurzdatum(d), h: n }));
+        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h} h unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
       }
       if (b.art === "laufzeit" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }));
+        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
       }
       if (b.art === "abgas" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert} K wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }));
+        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert} K wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
       }
       if (b.art === "arbeitszahl" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }));
+        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
       }
       if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte, b.quelle);
       return null;
@@ -793,25 +793,36 @@ export const BefundMixin = (Basis) =>
       return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);
     }
 
-    /** Balken je Tag; `eintraege` sind [Datum, Wert], `text` beschreibt einen Balken. */
-    _bildBalken(eintraege, beschriftung, klasse, quelle, text) {
+    /**
+     * Balken je Tag; `eintraege` sind [Datum, Wert], `text` beschreibt einen Balken. Die Achse trägt
+     * `einheit`, Werte in Bruchteilen zeigt sie mal `mal`; `bezug` zieht eine Linie mit seinem Wert.
+     */
+    _bildBalken(eintraege, beschriftung, klasse, quelle, text, { einheit = "", mal = 1, bezug = null } = {}) {
       const feld = this._befundFeld(beschriftung, quelle);
       const s = svg("svg", { viewBox: "0 0 460 80" });
       const werte = eintraege.map(([, wert]) => wert || 0);
-      const hoch = Math.max(1, ...werte);
-      const breite = 420 / werte.length;
+      const mitBezug = typeof bezug === "number";
+      const hoch = Math.max(1, ...werte, mitBezug ? bezug : 0);
+      const breite = 410 / werte.length;
       werte.forEach((wert, i) => {
         const h = (wert / hoch) * 60;
         const g = svg("g");
         g.append(
-          svg("rect", { x: 30 + i * breite, y: 4, width: breite, height: 64, class: "treffer" }),
-          svg("rect", { x: 30 + i * breite + 0.5, y: 68 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: `balken ${klasse}` })
+          svg("rect", { x: 40 + i * breite, y: 4, width: breite, height: 64, class: "treffer" }),
+          svg("rect", { x: 40 + i * breite + 0.5, y: 68 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: `balken ${klasse}` })
         );
         this._befundAblesbar(feld, g, text(eintraege[i][0], wert));
         s.appendChild(g);
       });
-      s.append(svg("line", { x1: 30, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 26, y: 14, "text-anchor": "end" }, this._befundZahl(hoch, 0)));
-      return this._befundFertig(feld, s, [460, 80], [30, 450, 4, 68]);
+      s.append(svg("line", { x1: 40, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 36, y: 14, "text-anchor": "end" }, `${this._befundZahl(hoch * mal, 0)} ${einheit}`.trim()));
+      if (mitBezug) {
+        const y = 68 - (bezug / hoch) * 60;
+        s.append(
+          svg("line", { x1: 40, x2: 450, y1: y, y2: y, class: "marke" }),
+          svg("text", { x: 450, y: y - 3, "text-anchor": "end", class: "bezug" }, this._tMit("Bezug {wert} K", { wert: this._befundZahl(bezug) }))
+        );
+      }
+      return this._befundFertig(feld, s, [460, 80], [40, 450, 4, 68]);
     }
 
     _bildSignatur(punkte, quelle) {
