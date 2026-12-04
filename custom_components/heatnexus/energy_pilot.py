@@ -306,6 +306,9 @@ def _aufgabe(
         except Abbruch as abbruch:
             _LOGGER.warning("Energy Pilot an %s nicht umgestellt: %s", host, abbruch)
             _hinweis_setzen(hass, entry, host, abbruch)
+        except Exception:
+            _LOGGER.exception("Energy Pilot an %s nicht umgestellt", host)
+            _hinweis_setzen(hass, entry, host, Abbruch("fehler"))
         finally:
             # Den neuen Wert sofort lesen; der Takt käme sonst erst später.
             with contextlib.suppress(Exception):

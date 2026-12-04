@@ -534,3 +534,28 @@ async def test_eine_junge_abgebrochene_umstellung_laeuft_weiter(hass):
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _geschrieben(client) == [("50/59", "3"), ("60/5", "1"), ("50/59", "1")]
     assert await _ablage(hass, eintrag).async_load() is None
+
+
+async def test_ein_unerwarteter_fehler_raeumt_die_fortsetzung_und_meldet_sich(
+    hass, monkeypatch, caplog
+):
+    """Scheitert der Merker, versucht nicht jeder Start dieselbe Umstellung ohne Meldung neu."""
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus import energy_pilot
+
+    async def scheitert(_self, _praefix):
+        raise RuntimeError("Ablage nicht beschreibbar")
+
+    monkeypatch.setattr(energy_pilot.SpeicherMerker, "setzen", scheitert)
+    eintrag, client = _eintrag(hass)
+    await _ablage(hass, eintrag).async_save(_offen(60.0))
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _geschrieben(client) == []
+    assert await _ablage(hass, eintrag).async_load() is None
+    meldung = ir.async_get(hass).async_get_issue(
+        "heatnexus", energy_pilot.hinweis_kennung(eintrag, HOST)
+    )
+    assert meldung.translation_placeholders["grund"] == "The heat pump rejected a write."
+    assert "Ablage nicht beschreibbar" in caplog.text
