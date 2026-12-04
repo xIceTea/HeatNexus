@@ -24,16 +24,16 @@ export const STEUERUNG = `
   .laufzeit-abbruch {
     margin-left: 4px; padding: 2px 8px; border-radius: 999px;
     font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
-    color: var(--hn-fehler);
-    background: rgba(229, 57, 53, 0.18);
-    border: 1px solid rgba(229, 57, 53, 0.45);
+    color: var(--hn-verwerfen-text);
+    background: var(--hn-verwerfen);
+    border: 1px solid var(--hn-verwerfen-rand);
   }
-  .laufzeit-abbruch:hover { background: rgba(229, 57, 53, 0.3); }
+  .laufzeit-abbruch:hover { background: color-mix(in srgb, var(--hn-verwerfen-rand) 60%, transparent); }
   .laufzeit-abbruch:disabled { opacity: 0.5; cursor: default; }
   .laufzeit {
     display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
     padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
-    background: rgba(255, 171, 111, 0.15); color: var(--hn-warm);
+    background: var(--hn-warm-hauch); color: var(--hn-warm);
   }
   .feld { margin-top: 12px; }
   /* Die Blässe sitzt auf dem Wort, nicht auf der Zeile: Ein durchsichtiger

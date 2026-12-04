@@ -109,7 +109,7 @@ export const DarstellungsvorschauMixin = (Basis) =>
       const kopf = knoten("div", "kartenkopf");
       kopf.append(knoten("h2", null, this._t("Heizkreis")), knoten("span", "fragezeichen", "?"));
       const zeile = knoten("div", "dv-zeile");
-      zeile.append(knoten("span", null, this._t("Raumtemperatur")), knoten("b", null, `${this._befundZahl(RAUM)} °C`));
+      zeile.append(knoten("span", null, this._t("Raumtemperatur")), knoten("b", null, `${this._befundZahl(RAUM)}\u202f°C`));
       const lage = knoten("div", "dv-lage");
       lage.append(knoten("i"), knoten("b", null, this._t("Heizprogramm 1")), knoten("span", null, this._t("läuft")));
       const imBalken = wert("zeitprogramme") === "spur";
@@ -156,7 +156,7 @@ export const DarstellungsvorschauMixin = (Basis) =>
       flaeche.setAttribute("aria-hidden", "true");
       flaeche.dataset.roh = "";
       const zeile = knoten("div", "dv-streifenzeile");
-      zeile.append(this._vorschaubildMarke(wert), knoten("span", "dv-wert", `${this._befundZahl(RAUM)} °C`), this._vorschaubildTasten(true));
+      zeile.append(this._vorschaubildMarke(wert), knoten("span", "dv-wert", `${this._befundZahl(RAUM)}\u202f°C`), this._vorschaubildTasten(true));
       flaeche.append(zeile, this._vorschaubildSpur(wert, false).spur);
       return flaeche;
     }

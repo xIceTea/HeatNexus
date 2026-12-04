@@ -409,7 +409,7 @@ export function editorKnoten(bloecke, optionen = {}) {
     wert.className = "zp-wert";
 
     // Die Einheit hinter das Feld. Ohne sie steht im Editor eine nackte Zahl,
-    // während im Raster darunter „05:30 21 °C" steht – und man rechnet kurz,
+    // während im Raster darunter „05:30“ und „21“ mit °C stehen – und man rechnet kurz,
     // ob 21 nun Grad oder eine Uhrzeit ist. Beim Schaltzustand („Ein"/„Aus")
     // gibt es nichts zu ergänzen.
     const einheiten = document.createElement("span");

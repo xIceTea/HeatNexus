@@ -258,7 +258,7 @@ _KURZ = {
 def kurz(zustand: Zustand, g: Gedaechtnis, pausiert_bis: datetime | None = None) -> str | None:
     """Der Zustand in wenigen Worten, für eine Badge; im Programm nichts."""
     if name := _KURZ_MIT_SOLL.get(zustand):
-        return name if g.absenkung_soll is None else f"{name} · {_zahl(g.absenkung_soll)} °C"
+        return name if g.absenkung_soll is None else f"{name} · {_zahl(g.absenkung_soll)}\u202f°C"
     if zustand is Zustand.PAUSIERT and pausiert_bis is not None:
         return f"Pausiert bis {_uhr(pausiert_bis)}"
     return _KURZ.get(zustand)
@@ -444,7 +444,7 @@ def _kaelte_text(lage: Lage, k: float, w: Werte) -> str:
     if k >= w.absenkung_k:
         return ""
     at = lage.at_gedaempft if lage.at_gedaempft is not None else lage.at
-    return f" Gedämpfte AT {_zahl(at)} °C – Absenkung nur {_zahl(k)} K."
+    return f" Gedämpfte AT {_zahl(at)}\u202f°C – Absenkung nur {_zahl(k)} K."
 
 
 def pause_soll(lage: Lage, w: Werte) -> float | None:
@@ -471,9 +471,9 @@ def _zurueck(lage: Lage, g: Gedaechtnis, grund: str) -> Entscheidung:
 def _sicherheit(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entscheidung | None:
     # Frost zählt nur bei abgeschaltetem Heizkreis; kalte klare Tage bringen die meiste Sonne.
     if g.saison == NUR_WW and lage.at is not None and lage.at < AT_FROST:
-        anlass = f"Außen {_zahl(lage.at)} °C"
+        anlass = f"Außen {_zahl(lage.at)}\u202f°C"
     elif lage.raum is not None and lage.raum < RAUM_MIN:
-        anlass = f"Raum {_zahl(lage.raum)} °C"
+        anlass = f"Raum {_zahl(lage.raum)}\u202f°C"
     elif (
         g.saison == NUR_WW
         and lage.daten_fehlen_seit is not None
@@ -520,7 +520,7 @@ def _fremde_vorgabe(
         return None
     if lage.restzeit and lage.soll is not None:
         bis = _uhr(nach_minuten(lage.jetzt, lage.restzeit))
-        text = f"Vorgabe {_zahl(lage.soll)} °C an der Steuerung bis {bis} – keine Eingriffe."
+        text = f"Vorgabe {_zahl(lage.soll)}\u202f°C an der Steuerung bis {bis} – keine Eingriffe."
     else:
         text = "Vorgabe an der Steuerung – keine Eingriffe."
     return Entscheidung(Zustand.PAUSIERT, (), text, g)
@@ -615,29 +615,27 @@ def _saison_nur_ww(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entsche
         return _zurueck(
             lage,
             g,
-            f"Außen {_zahl(lage.at)} °C unter {_zahl(unten)} °C, Thermostate fordern Wärme "
+            f"Außen {_zahl(lage.at)}\u202f°C unter {_zahl(unten)}\u202f°C, Thermostate fordern Wärme "
             "an – zurück ins Programm.",
         )
     kalt = [x for x in (lage.at, lage.at_vor_einer_stunde) if x is not None]
     if len(kalt) == 2 and max(kalt) < unten:
         return _zurueck(
-            lage, g, f"Außen seit einer Stunde unter {_zahl(unten)} °C – zurück ins Programm."
+            lage, g, f"Außen seit einer Stunde unter {_zahl(unten)}\u202f°C – zurück ins Programm."
         )
     kuehl = lage.at_gedaempft is not None and lage.at_gedaempft < unten
     if kuehl and _bereit(g, lage.jetzt, w) and abstand < -SAISON_RAUM_K:
         return _zurueck(
             lage,
             g,
-            f"Gedämpfte AT {_zahl(lage.at_gedaempft)} °C unter "
-            f"{_zahl(unten)} °C – zurück ins Programm.",
+            f"Gedämpfte AT {_zahl(lage.at_gedaempft)}\u202f°C unter "
+            f"{_zahl(unten)}\u202f°C – zurück ins Programm.",
         )
     mittel = [x for x in (lage.mittel_heute, lage.mittel_morgen) if x is not None]
     if g.saison_grund == "prognose" and mittel:
-        text = (
-            f"Übergangszeit – nur Warmwasser nach Prognose, Tagesmittel ab {_zahl(min(mittel))} °C."
-        )
+        text = f"Übergangszeit – nur Warmwasser nach Prognose, Tagesmittel ab {_zahl(min(mittel))}\u202f°C."
     else:
-        text = f"Übergangszeit – nur Warmwasser, gedämpfte AT {_zahl(lage.at_gedaempft)} °C."
+        text = f"Übergangszeit – nur Warmwasser, gedämpfte AT {_zahl(lage.at_gedaempft)}\u202f°C."
     return Entscheidung(Zustand.NUR_WW, (), text, g)
 
 
@@ -654,7 +652,7 @@ def _gleitend(lage: Lage, e: Entscheidung, soll: float, w: Werte) -> Entscheidun
     if (anlass := _pause_anlass(lage, soll, w)) is None or (ziel := pause_soll(lage, w)) is None:
         return e
     bis = nach_minuten(lage.jetzt, MAX_MINUTEN)
-    text = f"{e.begruendung} Danach Heizpause, {_zahl(ziel)} °C bis {_uhr(bis)}."
+    text = f"{e.begruendung} Danach Heizpause, {_zahl(ziel)}\u202f°C bis {_uhr(bis)}."
     pause = _pause_schreiben(
         lage, e.gedaechtnis, soll, ziel, text, erneuern=False, anlass=anlass[0]
     )
@@ -688,11 +686,11 @@ def _saison(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung |
         return None
     if warm:
         grund = (
-            f"Gedämpfte AT {_zahl(lage.at_gedaempft)} °C über "
-            f"{_zahl(schwelle + w.hysterese)} °C – nur Warmwasser."
+            f"Gedämpfte AT {_zahl(lage.at_gedaempft)}\u202f°C über "
+            f"{_zahl(schwelle + w.hysterese)}\u202f°C – nur Warmwasser."
         )
     else:
-        grund = f"Prognose heute und morgen im Mittel ab {_zahl(mild_ab)} °C – nur Warmwasser."
+        grund = f"Prognose heute und morgen im Mittel ab {_zahl(mild_ab)}\u202f°C – nur Warmwasser."
     neu = Gedaechtnis(
         saison=NUR_WW,
         saison_seit=lage.jetzt,
@@ -735,7 +733,7 @@ def _abwesenheit(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
     return Entscheidung(
         Zustand.ABWESEND,
         (Aktion("absenken", soll=ziel, minuten=MAX_MINUTEN),),
-        f"Niemand zu Hause – {_zahl(ziel)} °C bis {_uhr(bis)}.",
+        f"Niemand zu Hause – {_zahl(ziel)}\u202f°C bis {_uhr(bis)}.",
         neu,
     )
 
@@ -753,11 +751,11 @@ def _programm(lage: Lage, g: Gedaechtnis) -> Entscheidung:
     # Aus heißt: Betriebswahl ohne Heizen oder ohne Vorlauf-Soll über der Heizgrenze.
     if heizkreis_aus(lage):
         at = lage.at_steuerung if lage.at_steuerung is not None else lage.at
-        text = f"Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT {_zahl(at)} °C."
+        text = f"Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT {_zahl(at)}\u202f°C."
     else:
         text = (
-            f"Heizt nach Programm – gedämpfte AT {_zahl(lage.at_gedaempft)} °C, "
-            f"Raum {_zahl(lage.raum)} °C."
+            f"Heizt nach Programm – gedämpfte AT {_zahl(lage.at_gedaempft)}\u202f°C, "
+            f"Raum {_zahl(lage.raum)}\u202f°C."
         )
     if lage.ruhig is False:
         text += " Die Räume fordern Wärme an."
@@ -801,7 +799,7 @@ def _sonnentag_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
         return Entscheidung(
             Zustand.SONNENTAG,
             (Aktion("absenken", soll=ziel_soll, minuten=minuten),),
-            f"Sonnentag verlängert – {_zahl(ziel_soll)} °C bis {_uhr(bis)}."
+            f"Sonnentag verlängert – {_zahl(ziel_soll)}\u202f°C bis {_uhr(bis)}."
             + _kaelte_text(lage, k, w),
             replace(g, absenkung_bis=bis, absenkung_soll=ziel_soll, verlaengert=True),
         )
@@ -809,7 +807,7 @@ def _sonnentag_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
     # Die Steuerung hält den geschriebenen Wert, auch wenn sich die Einstellung seither geändert hat.
     aktiv = ziel_soll if g.absenkung_soll is None else g.absenkung_soll
     return Entscheidung(
-        Zustand.SONNENTAG, (), f"Sonnentag – {_zahl(aktiv)} °C bis {_uhr(ende)}.", g
+        Zustand.SONNENTAG, (), f"Sonnentag – {_zahl(aktiv)}\u202f°C bis {_uhr(ende)}.", g
     )
 
 
@@ -820,7 +818,7 @@ def _sonne_reicht_nicht(lage: Lage, g: Gedaechtnis, quote: float, w: Werte) -> E
     # Bei Frost deckt die Sonne den Verlust selten; ohne Hausmodell fehlt der Beleg, dass sie wärmt.
     elif lage.at_gedaempft is not None and lage.at_gedaempft < w.sonne_frost_at:
         text = (
-            f"Gedämpfte AT {_zahl(lage.at_gedaempft)} °C unter {_zahl(w.sonne_frost_at)} °C "
+            f"Gedämpfte AT {_zahl(lage.at_gedaempft)}\u202f°C unter {_zahl(w.sonne_frost_at)}\u202f°C "
             "– ohne Hausmodell keine Absenkung."
         )
     else:
@@ -895,7 +893,7 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
         Zustand.SONNENTAG,
         (Aktion("absenken", soll=ziel_soll, minuten=minuten),),
         f"{f'{lage.vorrang_name or "Fremdwärmequelle"} liefert' if lage.vorrang_laeuft else f'Sonnenquote {quote:.0f} %'} – "
-        f"{_zahl(ziel_soll)} °C bis {_uhr(ziel)}." + _kaelte_text(lage, k, w),
+        f"{_zahl(ziel_soll)}\u202f°C bis {_uhr(ziel)}." + _kaelte_text(lage, k, w),
         neu,
     )
 
@@ -914,7 +912,7 @@ def bald_aus(lage: Lage, w: Werte) -> str | None:
     schwelle = bald_schwelle(lage, w) + w.hysterese
     if min(lage.at_prognose) < schwelle:
         return None
-    return f"AT laut Prognose über {_zahl(schwelle)} °C"
+    return f"AT laut Prognose über {_zahl(schwelle)}\u202f°C"
 
 
 def _pause_anlass(lage: Lage, soll: float, w: Werte) -> tuple[str, str] | None:
@@ -928,9 +926,12 @@ def _pause_anlass(lage: Lage, soll: float, w: Werte) -> tuple[str, str] | None:
         return _pause_anlass_mild(lage, soll, w)
     if lage.at_gedaempft is not None and lage.at_gedaempft > schwelle + w.hysterese:
         oben = _zahl(schwelle + w.hysterese)
-        return "at_gedaempft", f"Gedämpfte AT {_zahl(lage.at_gedaempft)} °C über {oben} °C"
+        return (
+            "at_gedaempft",
+            f"Gedämpfte AT {_zahl(lage.at_gedaempft)}\u202f°C über {oben}\u202f°C",
+        )
     if lage.mittel_heute is not None and lage.mittel_heute >= schwelle:
-        return "tagesmittel", f"Tagesmittel heute {_zahl(lage.mittel_heute)} °C"
+        return "tagesmittel", f"Tagesmittel heute {_zahl(lage.mittel_heute)}\u202f°C"
     sonne_scheint = sonne_im_fenster(lage)
     if (
         sonne_scheint
@@ -1021,10 +1022,10 @@ def _heizpause_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
         # Ein tieferer Wert hielte den Heizkreis bei fallender AT länger aus; nachrücken nur nach oben.
         ziel = max(ziel, alt)
         bis = nach_minuten(lage.jetzt, MAX_MINUTEN)
-        text = f"Heizpause verlängert – {_zahl(ziel)} °C bis {_uhr(bis)}."
+        text = f"Heizpause verlängert – {_zahl(ziel)}\u202f°C bis {_uhr(bis)}."
         return _pause_schreiben(lage, g, soll, ziel, text, erneuern=True)
     return Entscheidung(
-        Zustand.HEIZPAUSE, (), f"Heizpause – {_zahl(alt)} °C bis {_uhr(g.absenkung_bis)}.", g
+        Zustand.HEIZPAUSE, (), f"Heizpause – {_zahl(alt)}\u202f°C bis {_uhr(g.absenkung_bis)}.", g
     )
 
 
@@ -1050,18 +1051,14 @@ def _heizpause(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
         return None
     bis = nach_minuten(lage.jetzt, MAX_MINUTEN)
     name, grund = anlass
-    text = f"{grund}: Heizpause, {_zahl(ziel)} °C bis {_uhr(bis)}."
+    text = f"{grund}: Heizpause, {_zahl(ziel)}\u202f°C bis {_uhr(bis)}."
     return _pause_schreiben(lage, g, soll, ziel, text, erneuern=False, anlass=name)
 
 
 def _text_stufe(v: Vorhersage) -> str:
     if v.stufe == V_PAUSE:
-        return (
-            f"Räume halten laut Prognose bis {_uhr(v.bis)} über {_zahl(v.tiefst)} °C – Heizpause."
-        )
-    return (
-        f"Mit Absenkung halten die Räume bis {_uhr(v.bis)} über {_zahl(v.tiefst)} °C – Absenkung."
-    )
+        return f"Räume halten laut Prognose bis {_uhr(v.bis)} über {_zahl(v.tiefst)}\u202f°C – Heizpause."
+    return f"Mit Absenkung halten die Räume bis {_uhr(v.bis)} über {_zahl(v.tiefst)}\u202f°C – Absenkung."
 
 
 def _vorausschau_ende(lage: Lage, g: Gedaechtnis, v: Vorhersage, eigen: bool) -> Entscheidung:
@@ -1069,13 +1066,13 @@ def _vorausschau_ende(lage: Lage, g: Gedaechtnis, v: Vorhersage, eigen: bool) ->
     # Wie nach einer beendeten Heizpause: heute beginnt keine neue Stufe, sonst pendelt es.
     neu = replace(ohne_absenkung(g), pause_sperre=lage.jetzt.date().isoformat())
     if v.rueckkehr and eigen:
-        text = f"Raum {_zahl(lage.raum)} °C weicht von der Vorhersage ab – zurück ins Programm."
+        text = (
+            f"Raum {_zahl(lage.raum)}\u202f°C weicht von der Vorhersage ab – zurück ins Programm."
+        )
         return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, neu)
     folge = "zurück ins Programm" if eigen else "kein Eingriff"
     if v.stufe == PROGRAMM_STUFE:
-        text = (
-            f"Laut Prognose fielen die Räume ohne Programm unter {_zahl(v.ziel_min)} °C – {folge}."
-        )
+        text = f"Laut Prognose fielen die Räume ohne Programm unter {_zahl(v.ziel_min)}\u202f°C – {folge}."
     else:
         text = f"Bis zum Horizont um {_uhr(v.bis)} bleibt keine Stunde – {folge}."
     if not eigen:
@@ -1109,7 +1106,7 @@ def _modell_ohne_vorausschau(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) 
         text = f"Bis zum Horizont um {_uhr(ende)} bleibt keine Stunde – zurück ins Programm."
         return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, gesperrt)
     name = "Heizpause" if g.absenkung_art == PAUSE else "Sonnentag"
-    text = f"{name} – {_zahl(g.absenkung_soll)} °C bis {_uhr(g.absenkung_bis)}."
+    text = f"{name} – {_zahl(g.absenkung_soll)}\u202f°C bis {_uhr(g.absenkung_bis)}."
     return Entscheidung(ZUSTAND_JE_ART.get(g.absenkung_art, Zustand.PROGRAMM), (), text, g)
 
 

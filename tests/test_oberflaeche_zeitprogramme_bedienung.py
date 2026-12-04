@@ -298,7 +298,7 @@ def test_nach_einem_reiterwechsel_zeigt_die_gruppe_wieder_das_laufende_programm(
 def test_laufen_traegt_die_akzentfarbe_des_farbsatzes():
     """Kopf, Kreis um das Symbol und der Reiter des laufenden Programms folgen dem Akzent des Farbsatzes."""
     stil = (KOMPONENTE / "frontend" / "stil" / "zeitprogramme.js").read_text(encoding="utf-8")
-    assert "--zp-gilt: var(--hn-akzent);" in stil
+    assert "var(--hn-gilt-flaeche)" in stil and "var(--hn-gilt)" in stil
     kopf = re.search(r"\.zp-karte\.aktiv \.zp-kopfbereich \{([^}]*)\}", stil)
     assert kopf and "var(--hn-akzent)" in kopf.group(1) and "border-bottom" in kopf.group(1)
     kreis = re.search(r"\.zp-karte\.aktiv \.zp-kartensymbol \{([^}]*)\}", stil)
@@ -306,10 +306,10 @@ def test_laufen_traegt_die_akzentfarbe_des_farbsatzes():
     nummer = re.search(r"\.zp-reiter button\.gilt \.zp-programmname[^{]*\{([^}]*)\}", stil)
     assert nummer and "var(--hn-text)" in nummer.group(1)
     reiter = re.search(r"\.zp-reiter button\.gilt \{([^}]*)\}", stil)
-    assert reiter and "color-mix(in srgb, var(--zp-gilt) 14%, var(--hn-karte))" in reiter.group(1)
+    assert reiter and "var(--hn-gilt-flaeche)" in reiter.group(1)
     assert "box-shadow" not in reiter.group(1)
     gewaehlt = re.search(r"\.zp-reiter button\[aria-selected=\"true\"\] \{([^}]*)\}", stil)
-    assert gewaehlt and "inset 0 0 0 1.5px var(--zp-gilt)" in gewaehlt.group(1)
+    assert gewaehlt and "inset 0 0 0 1.5px var(--hn-gewaehlt-rand)" in gewaehlt.group(1)
 
 
 def test_die_statuszeile_steht_in_jeder_sprache(befund):

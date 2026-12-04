@@ -305,15 +305,15 @@ export const BefundKachelMixin = (Basis) =>
       const lage = (wert) => ((wert - von) / (bis - von)) * 100;
       const mitEinstellung = eingestellt !== null && eingestellt !== undefined;
       // Die Marke trägt ihre Beschriftung zur freien Seite; am anderen Ende steht die Skala.
-      const achse = [[0, `${von} °C`], [100, `${bis} °C`]];
+      const achse = [[0, `${von}\u202f°C`], [100, `${bis}\u202f°C`]];
       if (mitEinstellung) {
         const rechts = lage(eingestellt) >= 50;
-        const text = this._tMit("eingestellt {wert} °C", { wert: this._befundZahl(eingestellt) });
+        const text = this._tMit("eingestellt {wert}\u202f°C", { wert: this._befundZahl(eingestellt) });
         achse.splice(rechts ? 1 : 0, 1, [lage(eingestellt), text, rechts ? "re" : "li"]);
       }
       return {
         stuecke: [
-          { gewicht: lage(b.wert), ton: menge(0.75), text: this._t("geheizt"), tipp: this._tMit("geheizt bis {wert} °C im Tagesmittel", { wert: this._befundZahl(b.wert) }) },
+          { gewicht: lage(b.wert), ton: menge(0.75), text: this._t("geheizt"), tipp: this._tMit("geheizt bis {wert}\u202f°C im Tagesmittel", { wert: this._befundZahl(b.wert) }) },
           { gewicht: 100 - lage(b.wert), ton: AUS, text: "", tipp: this._t("nicht geheizt") },
         ],
         marke: mitEinstellung ? lage(eingestellt) : null,
@@ -328,12 +328,12 @@ export const BefundKachelMixin = (Basis) =>
         gewicht: 1,
         ton: menge(k.wert / hoch),
         text: reihe.length <= 9 ? this._befundZahl(Math.round(k.wert)) : "",
-        tipp: this._tMit("{von} bis {bis} °C außen: {kwh} kWh am Tag", { von: k.unten, bis: k.oben, kwh: this._befundZahl(k.wert) }),
+        tipp: this._tMit("{von} bis {bis}\u202f°C außen: {kwh} kWh am Tag", { von: k.unten, bis: k.oben, kwh: this._befundZahl(k.wert) }),
       }));
       const erste = reihe.slice(-STUECKE_MAX)[0];
       return {
         stuecke,
-        achse: [[0, `${erste.unten} °C`], [50, this._t("kWh am Tag nach Außentemperatur")], [100, `${reihe[reihe.length - 1].oben} °C`]],
+        achse: [[0, `${erste.unten}\u202f°C`], [50, this._t("kWh am Tag nach Außentemperatur")], [100, `${reihe[reihe.length - 1].oben}\u202f°C`]],
       };
     }
 

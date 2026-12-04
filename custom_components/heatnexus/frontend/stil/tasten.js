@@ -16,7 +16,7 @@ export const TASTEN = `
   /* Läuft die Ladung, bricht dieselbe Taste sie ab. Eigene Farbe statt der
      von „an": Blau mit gleichfarbigem Schein sackt auf dunklem Grund ab, und
      warm sagt, dass ein Druck hier einen Gegenbefehl auslöst. */
-  .taste.abbrechen { border-color: rgba(255, 176, 122, 0.55); color: #ffc9a3; }
+  .taste.abbrechen { border-color: color-mix(in srgb, var(--hn-warm) 55%, transparent); color: var(--hn-warm); }
   .taste.abbrechen .beschriftung { text-shadow: none; }
   /* Zweimal rot aufblitzen, wenn die Anlage einen Eingriff nicht annimmt.
      Der Grund steht klein darunter und wird sonst überlesen. */

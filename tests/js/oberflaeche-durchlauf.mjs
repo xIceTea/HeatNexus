@@ -184,7 +184,7 @@ REITER.forEach((reiter) => {
     ),
     bindungen: flaeche._bindungen.length,
     // Zahlen vor einer Einheit, wie sie dastehen; das Dezimalzeichen folgt der Sprache der Anlage.
-    zahlen: blaetter(flaeche.shadowRoot).filter((t) => /^[-−+]?\d+([.,]\d+)? ?(°C|K|%|min|h)/.test(t)),
+    zahlen: blaetter(flaeche.shadowRoot).filter((t) => /^[-−+]?\d+([.,]\d+)?[ \u202f]?(°C|K|%|min|h)/.test(t)),
     // Die hervorgehobene Karte: das Programm, auf dem die Betriebswahl steht.
     // Einfache Wähler, keine zusammengesetzten – mehr kann die DOM-Attrappe nicht.
     aktiveKarten: [...flaeche.shadowRoot.querySelectorAll(".karte")]

@@ -98,7 +98,7 @@ for (const wert of [0, 1, 2, 3, 4]) {{
   lesen("tarif", wert, "wert", [[0, wert === 0 ? 1 : 0], [600, wert]], 1);
   if (wert < 4) lesen("tarif", wert, "ruhe", [[0, wert], [600, 4]], 0);
 }}
-console.log(JSON.stringify({{ paletten: PALETTEN, css: ZEITPROGRAMME, grund: GRUND, stil: STIL, stuecke, tarife, skalenfarben,
+console.log(JSON.stringify({{ paletten: PALETTEN, css: GRUND + ZEITPROGRAMME, grund: GRUND, stil: STIL, stuecke, tarife, skalenfarben,
   mengen: [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 1].map(menge) }}));
 """,
         encoding="utf-8",
@@ -191,14 +191,15 @@ def _relativ(rest: str, umgebung: dict):
     return tuple(_gamma(rechnen(a)) for a in ausdruecke), alpha
 
 
-def _anteil(text: str, umgebung: dict) -> float | None:
+def _anteil(text: str, umgebung: dict) -> float:
     """Der Anteil einer Farbe in `color-mix`: `12%` oder eine Variable, die auf einen Prozentwert zeigt."""
     if text.endswith("%"):
         return float(text[:-1]) / 100
     variable = re.fullmatch(r"var\((--[\w-]+)\)", text)
-    if variable and umgebung.get(variable[1], "").strip().endswith("%"):
-        return _anteil(umgebung[variable[1]].strip(), umgebung)
-    return None
+    assert variable and umgebung.get(variable[1], "").strip().endswith("%"), (
+        f"Anteil {text} ist nicht auflösbar"
+    )
+    return _anteil(umgebung[variable[1]].strip(), umgebung)
 
 
 def _wert(text: str, umgebung: dict):
@@ -236,6 +237,7 @@ def _wert(text: str, umgebung: dict):
             anteil = _anteil(stuecke[-1], umgebung) if len(stuecke) > 1 else None
             teile.append((" ".join(stuecke[:-1]) if anteil is not None else eintrag, anteil))
         (eine, p1), (andere, p2) = teile
+        # Ohne Anteil an beiden Farben mischt CSS zu gleichen Teilen.
         anteil = p1 if p1 is not None else (1 - p2 if p2 is not None else 0.5)
         return _mischen(raum.split()[-1], _wert(eine, umgebung), _wert(andere, umgebung), anteil)
     if name == "color" and rest.startswith("from "):
@@ -334,7 +336,7 @@ def test_jede_beschriftung_im_balken_hebt_sich_ab(stand):
 
 
 def test_die_warnung_hebt_sich_von_der_karte_ab(stand):
-    regeln = _regeln(stand["css"])
+    regeln = _regeln(stand["grund"] + stand["css"])
     zu_schwach = []
     for name, satz in _saetze(stand).items():
         umgebung = {**_variablen(regeln[":host"]), **satz}
@@ -374,7 +376,9 @@ def test_tarife_heben_sich_von_jeder_flaeche_ab(stand):
 def test_tarife_tragen_eigene_farben(stand):
     """Keine Stufe der Temperaturfarben, und je zwei Tarife unterscheiden sich sichtbar."""
     regeln = _regeln(stand["css"])
-    assert not any("--zp-t" in ton.replace("--zp-tarif", "") for ton in stand["tarife"])
+    assert all(re.fullmatch(r"var\(--hn-tarif[1-5]\)", ton) for ton in stand["tarife"]), stand[
+        "tarife"
+    ]
     for name, satz in _saetze(stand).items():
         umgebung = {**_variablen(regeln[":host"]), **satz}
         lab = [_oklab(_wert(ton, umgebung)[0]) for ton in stand["tarife"]]
@@ -540,7 +544,7 @@ def test_die_stufen_bleiben_in_graustufen_geordnet(stand):
 
 
 def test_die_farbstufen_mischen_nicht_mit_dem_grund(stand):
-    familien = ("--zp-w", "--zp-blau", "--zp-orange", "--zp-rot")
+    familien = ("--hn-waerme", "--hn-blau", "--hn-orange", "--hn-rot")
     stufen = {k: v for k, v in _regeln(stand["css"])[":host"].items() if k.startswith(familien)}
     assert stufen and not any("--hn-grund" in wert for wert in stufen.values())
     # Auch der Ruhewert eines Tages steht in seiner vollen Farbe.
@@ -669,3 +673,11 @@ def test_der_punkt_am_heizkreis_chip_hebt_sich_ab(stand, gewaehlt):
             if (wert := _kontrast(farbe, grund)) < FLAECHE:
                 zu_schwach.append(f"{name} auf {wo}: {wert:.2f}")
     assert not zu_schwach, zu_schwach
+
+
+def test_ein_unaufloesbarer_anteil_faellt_auf():
+    """Ein Anteil, der auf keinen Prozentwert zeigt, darf nicht still zur Hälfte mischen."""
+    with pytest.raises(AssertionError, match="nicht auflösbar"):
+        _wert("color-mix(in srgb, #000 var(--fehlt), #fff)", {})
+    with pytest.raises(AssertionError, match="nicht auflösbar"):
+        _wert("color-mix(in srgb, #000 var(--farbe), #fff)", {"--farbe": "#123456"})

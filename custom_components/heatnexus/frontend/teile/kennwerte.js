@@ -24,7 +24,7 @@ export function skalaProzent(wert, von, bis) {
   return Math.round(Math.max(0, Math.min(100, anteil)) * 10) / 10;
 }
 
-/** Bereich der Außentemperatur-Skala: um die Heizgrenze der Steuerung, sonst 5 bis 25 °C. */
+/** Bereich der Außentemperatur-Skala: um die Heizgrenze der Steuerung, sonst 5 bis 25 Grad. */
 export function aussenBereich(grenze) {
   if (grenze === null || grenze === undefined || Number.isNaN(Number(grenze))) return [5, 25];
   return [Number(grenze) - 12, Number(grenze) + 8];
@@ -134,20 +134,20 @@ export const KennwerteMixin = (Basis) =>
           bezug === null
             ? []
             : [
-                this._tMit("Heizt unter {ein} °C", { ein: zahl(bezug - hysterese, 0) }),
-                this._tMit("Aus über {aus} °C", { aus: zahl(bezug + hysterese, 0) }),
+                this._tMit("Heizt unter {ein}\u202f°C", { ein: zahl(bezug - hysterese, 0) }),
+                this._tMit("Aus über {aus}\u202f°C", { aus: zahl(bezug + hysterese, 0) }),
               ],
       });
       const fuss = [];
-      if (steuerung === null) fuss.push(knoten("div", "fuss", this._t("Heizgrenze der Steuerung nicht lesbar – es gilt 17 °C.")));
+      if (steuerung === null) fuss.push(knoten("div", "fuss", this._t("Heizgrenze der Steuerung nicht lesbar – es gilt 17\u202f°C.")));
       else if (eigene) {
-        fuss.push(knoten("div", "fuss", this._tMit("Automatik: {grenze} °C, {versatz} zur Steuerung", { grenze: zahl(k.heizgrenze), versatz: kelvin(k.versatz) })));
+        fuss.push(knoten("div", "fuss", this._tMit("Automatik: {grenze}\u202f°C, {versatz} zur Steuerung", { grenze: zahl(k.heizgrenze), versatz: kelvin(k.versatz) })));
       }
       const kachel = this._kachel(
         "aussentemperatur",
         "Außentemperatur",
-        this._dezimal(`${zahl(k.at)} °C`),
-        this._tMit("gedämpft {wert} °C", { wert: zahl(k.at_gedaempft) }),
+        this._dezimal(`${zahl(k.at)}\u202f°C`),
+        this._tMit("gedämpft {wert}\u202f°C", { wert: zahl(k.at_gedaempft) }),
         skala,
         fuss
       );
@@ -212,7 +212,7 @@ export const KennwerteMixin = (Basis) =>
       const k = kreis.kennwerte || {};
       const raeume = k.raeume || [];
       const minimum = k.raum_art === "minimum";
-      const beisatz = this._dezimal(`${minimum ? this._t("kältester Raum") : "Ø"} ${zahl(k.raum)} °C`);
+      const beisatz = this._dezimal(`${minimum ? this._t("kältester Raum") : "Ø"} ${zahl(k.raum)}\u202f°C`);
       const rk = vorhanden(k.rueckkehr_k) ? Number(k.rueckkehr_k) : 1;
       const sonnig = vorhanden(k.sonne_raum_k) ? Number(k.sonne_raum_k) : 0.5;
       const stark = vorhanden(k.stark_k) ? Number(k.stark_k) : null;
@@ -245,7 +245,7 @@ export const KennwerteMixin = (Basis) =>
       });
       const fuss = [];
       if (raeume.length > 1 || k.eigene_ziele) fuss.push(this._raumliste(raeume));
-      else if (vorhanden(k.soll)) fuss.push(knoten("div", "fuss", this._tMit("Bezug: Sollwert des Heizkreises {soll} °C", { soll: zahl(k.soll) })));
+      else if (vorhanden(k.soll)) fuss.push(knoten("div", "fuss", this._tMit("Bezug: Sollwert des Heizkreises {soll}\u202f°C", { soll: zahl(k.soll) })));
       else fuss.push(knoten("div", "fuss", this._t("Ohne Programm in der Betriebswahl fehlt der Sollwert, an dem die Räume gemessen werden.")));
       return this._raumKlickbar(kreis, this._kachel("raum", "Räume zum Ziel", this._dezimal(kelvin(k.abweichung)), beisatz, skala, fuss));
     }
@@ -290,10 +290,10 @@ export const KennwerteMixin = (Basis) =>
         const zeile = knoten("div", raum.veraltet ? "raum veraltet" : "raum");
         zeile.appendChild(knoten("span", "name", raum.name));
         const wert = knoten("span", "wert");
-        if (raum.veraltet) wert.textContent = this._tMit("{wert} °C – veraltet", { wert: zahl(raum.wert) });
+        if (raum.veraltet) wert.textContent = this._tMit("{wert}\u202f°C – veraltet", { wert: zahl(raum.wert) });
         else {
           const ziel = raum.ziel === null || raum.ziel === undefined ? "" : ` → ${zahl(raum.ziel)}`;
-          wert.textContent = this._dezimal(`${zahl(raum.wert)}${ziel} °C`);
+          wert.textContent = this._dezimal(`${zahl(raum.wert)}${ziel}\u202f°C`);
           if (raum.heizt) wert.appendChild(knoten("span", "heizt", ` · ${this._t("heizt")}`));
           if (raum.aus) wert.appendChild(knoten("span", "aus", ` · ${this._t("aus")}`));
         }

@@ -361,7 +361,7 @@ def test_die_farbskalen_unterscheiden_sich_und_mischen_nicht_mit_dem_grund(rechn
 
 def test_blau_rot_wechselt_die_tonfamilie_hart(rechnung):
     """Blau, Orange und Rot je für ein Drittel der Spanne; gemischt wird nur innerhalb einer Familie."""
-    familien = ("--zp-blau", "--zp-orange", "--zp-rot")
+    familien = ("--hn-blau", "--hn-orange", "--hn-rot")
     blaurot = rechnung["farbskalen"][2]["wasser"]
     for farbe, familie in zip(blaurot, familien, strict=True):
         assert [f for f in familien if f in farbe] == [familie], farbe
@@ -427,7 +427,7 @@ def test_ein_tag_ohne_block_wartet_auf_den_naechsten_schaltpunkt(rechnung):
 def test_schaltwerte_folgen_der_sprache(rechnung):
     assert rechnung["schalttext"] == ["Ein", "Aus"]
     assert rechnung["schalttext_englisch"] == ["On", "Off"]
-    assert rechnung["temperaturtext"] == "20.6 °C"
+    assert rechnung["temperaturtext"] == "20.6\u202f°C"
 
 
 def test_die_nutzlast_hat_die_form_des_dienstes(rechnung):

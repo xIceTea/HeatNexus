@@ -20,6 +20,8 @@ const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "
 const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
 // Dauern formatiert `Intl` schmal ohne Abstand („1.234h“); vor einer Einheit steht wie sonst in HA ein Leerzeichen.
 const mitAbstand = (text) => String(text).replace(/(\d)(\p{L})/gu, "$1 $2");
+// Attribute tragen vor °C ein normales Leerzeichen, weil Vorlagen sie lesen; die Anzeige trennt schmal.
+export const schmalVorGrad = (text) => String(text).replace(/(\d) °C/g, "$1\u202f°C");
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
 const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === ".";
 // Ein und Aus je Sprache und Geräteklasse, wörtlich aus den Übersetzungen von Home Assistant
@@ -128,7 +130,7 @@ export const WerteMixin = (Basis) =>
       const stellen = eintrag.display_precision ?? (ganz ? 0 : (state.split(".")[1] || "").length);
       const text = zahl.toLocaleString(sprache, { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
       if (!einheit) return text;
-      const leer = einheit === "°" || (einheit === "%" && !LEER_VOR_PROZENT.includes(grundsprache(sprache))) ? "" : " ";
+      const leer = einheit === "°" || (einheit === "%" && !LEER_VOR_PROZENT.includes(grundsprache(sprache))) ? "" : einheit === "°C" ? "\u202f" : " ";
       return `${text}${leer}${einheit}`;
     }
 

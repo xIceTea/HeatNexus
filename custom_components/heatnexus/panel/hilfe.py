@@ -100,7 +100,7 @@ HILFE: tuple[tuple[str, str], ...] = (
     ),
     (
         r"^sollwert$|raumtemperatur",
-        "Ein hier gesetzter Wert gilt befristet und stellt danach von selbst auf die Betriebswahl zurück; die Zeitprogramme bleiben unverändert. Die Anlage nennt das „Eco / Comfort“ — gedacht zum Absenken beim Lüften oder zum Aufheizen für ein paar Stunden. Dauer 0 bis 400 Minuten, Temperatur 6 bis 30 °C.",
+        "Ein hier gesetzter Wert gilt befristet und stellt danach von selbst auf die Betriebswahl zurück; die Zeitprogramme bleiben unverändert. Die Anlage nennt das „Eco / Comfort“ — gedacht zum Absenken beim Lüften oder zum Aufheizen für ein paar Stunden. Dauer 0 bis 400 Minuten, Temperatur 6 bis 30\u202f°C.",
     ),
     (
         r"zeitprogramm|^programm [0-9]",
@@ -160,7 +160,7 @@ HILFE_KARTEN = {
         "auf nur Warmwasser und bei kühlerem Wetter zurück. "
         "Jeder Raum zählt gegen sein eigenes Ziel; Thermostate liefern es selbst. "
         "Im Beobachtungsmodus schreibt sie nichts und zeigt im Protokoll, was sie "
-        "getan hätte. Eine Bedienung von Hand pausiert sie bis 05:00. Unter 16 °C "
+        "getan hätte. Eine Bedienung von Hand pausiert sie bis 05:00. Unter 16\u202f°C "
         "im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Bei mehreren "
         "Heizkreisen wählst du oben den Kreis; die Wahl bleibt für deinen "
         "Benutzer gespeichert."

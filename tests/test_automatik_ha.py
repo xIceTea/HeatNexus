@@ -344,6 +344,9 @@ async def test_empfehlen_legt_eine_empfehlung_an_und_meldet_sie(hass, szenario):
     assert (daten["heizkreis"], daten["zustand"], daten["taste"]) == (HEIZKREIS, "sonnentag", None)
     assert daten["name"] == f"{ANLAGE} · Heizkreis"
     assert daten["begruendung"] != laufzeit.empfehlung["begruendung"]
+    # Ereignisdaten lesen Vorlagen; vor der Einheit steht ein normales Leerzeichen.
+    assert " °C" in daten["begruendung"] and "\u202f" not in daten["begruendung"]
+    assert "\u202f°C" in laufzeit.empfehlung["begruendung"]
 
     await sz.takte()
     await hass.async_block_till_done()
@@ -384,6 +387,11 @@ async def test_empfehlung_als_sensor_und_taste(hass, szenario):
     )
     assert hass.states.get(sensor).state == "sonnentag"
     assert hass.states.get(sensor).attributes["seit"] == laufzeit.empfehlung["seit"]
+    begruendung = hass.states.get(sensor).attributes["begruendung"]
+    assert " °C" in begruendung and "\u202f" not in begruendung
+    zustand = KLASSEN["zustand"](sz.verwaltung, HEIZKREIS)
+    zustand.hass = hass
+    assert "\u202f" not in str(zustand.extra_state_attributes)
     assert hass.states.get(taste).state != "unavailable"
     assert hass.states.get(verwerfen).state != "unavailable"
 
@@ -483,7 +491,7 @@ async def test_wechsel_weg_vom_schalten_beendet_den_eingriff_und_rechnet_neu(sze
     await sz.takte()
     if modus == "empfehlen":
         assert sz.laufzeit.empfehlung["zustand"] == "sonnentag"
-        assert "19,5 °C" in sz.laufzeit.empfehlung["begruendung"]
+        assert "19,5\u202f°C" in sz.laufzeit.empfehlung["begruendung"]
     else:
         assert sz.protokoll[0]["art"] == "haette"
 
@@ -790,7 +798,7 @@ async def test_fremde_vorgabe_an_der_steuerung_bleibt_unberuehrt(szenario):
 
     assert sz.geschrieben == []
     assert sz.laufzeit.zustand.value == "pausiert"
-    assert sz.laufzeit.begruendung.startswith("Vorgabe 21,0 °C an der Steuerung bis 10:")
+    assert sz.laufzeit.begruendung.startswith("Vorgabe 21,0\u202f°C an der Steuerung bis 10:")
 
 
 async def test_moduswechsel_in_der_nacht_schreibt_keine_vorgabe(szenario):
@@ -1675,7 +1683,7 @@ async def test_teilweise_gesetzte_heizgrenzen_stehen_im_protokoll(hass, szenario
     assert "Absenkbetrieb" in antwort["error"]["message"]
     assert geschrieben == [(f"{PREFIX}/3/21/0", "17.5")]
     assert sz.protokoll[0]["art"] == "einstellung"
-    assert "Heizbetrieb 17,5 °C" in sz.protokoll[0]["text"]
+    assert "Heizbetrieb 17,5\u202f°C" in sz.protokoll[0]["text"]
 
 
 # --- System-Gerät -------------------------------------------------------------

@@ -296,10 +296,10 @@ def _bauart(hass: HomeAssistant, entity_id: str, ziel: str) -> dict[str, str]:
 def _anzeigewert(zustand: Any, art: str) -> str:
     if art != "thermostat":
         einheit = zustand.attributes.get("unit_of_measurement") or ""
-        return f"{zustand.state} {einheit}".strip()
+        return f"{zustand.state}\u202f{einheit}" if einheit else str(zustand.state)
     ist = zustand.attributes.get("current_temperature")
     ziel = zustand.attributes.get("temperature")
-    return f"{ist} °C → {ziel} °C" if ziel is not None else f"{ist} °C"
+    return f"{ist}\u202f°C → {ziel}\u202f°C" if ziel is not None else f"{ist}\u202f°C"
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/automatik/kandidaten"})

@@ -122,7 +122,7 @@ export const BedienenMixin = (Basis) =>
         const beschriftung = document.createElement("label");
         beschriftung.className = "dialog-zahl-zeile";
         beschriftung.append(vorgabe.beschriftung || "Wert", feld);
-        if (vorgabe.einheit) beschriftung.append(" " + vorgabe.einheit);
+        if (vorgabe.einheit) beschriftung.append((vorgabe.einheit === "°C" ? "\u202f" : " ") + vorgabe.einheit);
         eingaben.push({ feld, zeile: beschriftung });
       }
 

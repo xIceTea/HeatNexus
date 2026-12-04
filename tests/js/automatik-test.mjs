@@ -178,13 +178,13 @@ const tagMitWerten = {
 };
 assert.deepEqual(tagesleisteTipp(tagMitWerten, 10), [
   "10:00 · Sonnentag",
-  "Außen gemessen 12,9 °C",
-  "Außen Prognose 13,8 °C",
-  "gedämpfte AT 12,4 °C",
-  "Räume 20,6 °C",
+  "Außen gemessen 12,9\u202f°C",
+  "Außen Prognose 13,8\u202f°C",
+  "gedämpfte AT 12,4\u202f°C",
+  "Räume 20,6\u202f°C",
   "Sonne 50 %",
 ]);
-assert.deepEqual(tagesleisteTipp(tagMitWerten, 20), ["20:00 · Programm", "Außen Prognose 18,1 °C"]);
+assert.deepEqual(tagesleisteTipp(tagMitWerten, 20), ["20:00 · Programm", "Außen Prognose 18,1\u202f°C"]);
 assert.deepEqual(tagesleisteTipp({}, 5), ["05:00"]);
 // Skalen der Kennwerte: Lage eines Werts in Prozent, an den Rändern begrenzt.
 // Kasten einer Stunde: nur Protokolleinträge von heute aus dieser Stunde.
@@ -204,8 +204,8 @@ assert.equal(kasten[0], "07:00–08:00 · Sonnentag");
 assert.ok(kasten.includes("07:30 Sonnenquote 82 % – 21,0 °C bis 16:54."));
 assert.ok(!kasten.some((z) => z.startsWith("09:10")));
 assert.ok(kasten.includes("Fremdwärmequelle lieferte"));
-assert.ok(kasten.includes("Außen gemessen 9,3 °C"));
-assert.ok(kasten.includes("Räume 20,5 °C"));
+assert.ok(kasten.includes("Außen gemessen 9,3\u202f°C"));
+assert.ok(kasten.includes("Räume 20,5\u202f°C"));
 assert.equal(stundenKasten({ stunden: [] }, 23, [])[0], "23:00–24:00 · Programm");
 
 const kennwerte = await import(new URL("./kennwerte.js", pathToFileURL(process.argv[2])).href);

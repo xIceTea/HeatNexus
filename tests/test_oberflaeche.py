@@ -314,9 +314,9 @@ def test_in_der_spur_stehen_die_werte_statt_der_tabelle(durchlauf):
 def test_die_spur_folgt_der_gewaehlten_farbskala(durchlauf):
     """Wahl unter „Darstellung“: Wärmeskala, Blau bis Rot oder Akzentfarbe."""
     toene = durchlauf["heute"]["farbskala"]
-    assert toene["waerme"] and all("--zp-w" in ton for ton in toene["waerme"]), toene
+    assert toene["waerme"] and all("--hn-waerme" in ton for ton in toene["waerme"]), toene
     assert toene["blaurot"] and all(
-        any(f in ton for f in ("--zp-blau", "--zp-orange", "--zp-rot")) for ton in toene["blaurot"]
+        any(f in ton for f in ("--hn-blau", "--hn-orange", "--hn-rot")) for ton in toene["blaurot"]
     ), toene
     assert toene["akzent"] and all("--hn-akzent" in ton for ton in toene["akzent"]), toene
 
@@ -502,8 +502,8 @@ def test_nach_der_betriebswahl_laedt_der_sollwert(durchlauf):
     """Der alte Sollwert stünde sonst neben „übernommen ✓", bis die Steuerung nachrechnet."""
     sollwert = durchlauf["betriebswahl"]["sollwert"]
     assert sollwert["wartet"] == "lädt …"
-    assert sollwert["nachgezogen"] == "21,5 °C"
-    assert sollwert["danach"] == "20 °C"
+    assert sollwert["nachgezogen"] == "21,5\u202f°C"
+    assert sollwert["danach"] == "20\u202f°C"
 
 
 def test_der_sollwert_im_regler_oeffnet_den_heizkreis(durchlauf):
@@ -513,7 +513,7 @@ def test_der_sollwert_im_regler_oeffnet_den_heizkreis(durchlauf):
 
 def test_eine_abgelehnte_betriebswahl_laesst_den_sollwert_stehen(durchlauf):
     """Nach einer Ablehnung kommt kein neuer Sollwert, auf den zu warten wäre."""
-    assert durchlauf["betriebswahl"]["sollwert"]["abgelehnt"] == "20 °C"
+    assert durchlauf["betriebswahl"]["sollwert"]["abgelehnt"] == "20\u202f°C"
 
 
 def test_die_eigene_auswahl_beendet_das_nachfassen_nicht(durchlauf):
@@ -1236,9 +1236,9 @@ def test_der_reiter_automatik_laedt_nach_ohne_zu_stoeren(durchlauf):
     ]
     assert automatik["dialogKopf"] is True
     assert automatik["kreuzSchliesst"] is True
-    assert automatik["raumliste"] == [["Bad", "20,8 → 21,0 °C · heizt"]]
+    assert automatik["raumliste"] == [["Bad", "20,8 → 21,0\u202f°C · heizt"]]
     assert automatik["raumSkalaMitListe"] == 4
-    assert automatik["raumKachel"] == ["−0,2 K", "Ø 21,4 °C"]
+    assert automatik["raumKachel"] == ["−0,2 K", "Ø 21,4\u202f°C"]
     assert automatik["vorrangWahl"] is True
     assert automatik["wetterOptionen"] == ["weather.alt – ohne Vorhersage"]
     assert automatik["vorrangZeile"] == ["Fremdwärme 1,5 h"]
@@ -1550,7 +1550,7 @@ def test_die_heizgrenze_steht_als_skala_mit_marke(durchlauf):
     assert grenze["wert"] == "16,9 °C"
     assert grenze["urteil"] == "7,1 K unter der Einstellung"
     assert grenze["marke"] == 88
-    assert grenze["achse"] == ["10 °C", "eingestellt 24 °C"]
+    assert grenze["achse"] == ["10\u202f°C", "eingestellt 24\u202f°C"]
 
 
 def test_eine_abweichende_heizgrenze_nennt_was_die_anleitung_prueft(durchlauf):
@@ -1869,7 +1869,7 @@ def test_das_automatik_abzeichen_zeigt_nur_abweichungen(durchlauf):
     assert abzeichen["imProgramm"] is True
     assert abzeichen["sonnentag"] == {
         "verborgen": False,
-        "text": "Sonnentag · 19 °C",
+        "text": "Sonnentag · 19\u202f°C",
         "zustand": "sonnentag",
     }
     assert abzeichen["reiter"] == "automatik"
@@ -1913,7 +1913,7 @@ def test_das_schaubild_zeigt_den_zustand_der_automatik(durchlauf):
     assert bild["programm"]["grund"] is None
     assert bild["programm"]["marke"] is None
     assert bild["programm"]["block"] is False
-    assert bild["sonnentag"]["pille"] == "Sonnentag · 19,5 °C"
+    assert bild["sonnentag"]["pille"] == "Sonnentag · 19,5\u202f°C"
     assert bild["sonnentag"]["marke"] == "sonnentag"
     assert bild["sonnentag"]["tasten"] is False
     assert bild["empfehlung"] == {
@@ -2271,8 +2271,8 @@ def test_zahlen_vor_einer_einheit_stehen_mit_komma(durchlauf, reiter):
     """Ist- und Sollwert des Heizkreises kommen roh aus den Attributen der Klima-Entität."""
     # Die übrigen Zahlen formatiert Home Assistant; die Attrappe gibt sie roh zurück.
     zahlen = durchlauf[reiter]["zahlen"]
-    assert "20,8 °C" in zahlen
-    assert "20.8 °C" not in zahlen
+    assert "20,8\u202f°C" in zahlen
+    assert "20.8\u202f°C" not in zahlen
 
 
 def test_die_zahl_steht_mit_dem_dezimalzeichen_der_anlage(
@@ -2280,10 +2280,10 @@ def test_die_zahl_steht_mit_dem_dezimalzeichen_der_anlage(
 ):
     """Niederländisch schreibt ein Komma, Englisch einen Punkt."""
     _, ergebnis = zwei_sprachen
-    assert "20,8 °C" in ergebnis["seite"]["anlage"]
+    assert "20,8\u202f°C" in ergebnis["seite"]["anlage"]
     englisch = _sprachen_durchlauf(_in_sprachen(aufteilung, "en"), tmp_path_factory)
-    assert "20.8 °C" in englisch["seite"]["anlage"]
-    assert "20,8 °C" not in englisch["seite"]["anlage"]
+    assert "20.8\u202f°C" in englisch["seite"]["anlage"]
+    assert "20,8\u202f°C" not in englisch["seite"]["anlage"]
 
 
 def test_die_automatik_schreibt_zahlen_mit_dem_dezimalzeichen_der_anlage(

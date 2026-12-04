@@ -376,7 +376,7 @@ class KurveMixin:
         aktion = regel.Aktion("kurve", soll=soll, minuten=minuten, erneuern=gleich)
         bis = regel.nach_minuten(jetzt, minuten).strftime("%H:%M")
         wert = f"{soll:.1f}".replace(".", ",")
-        text = f"Heizkurve {heizkurve.kelvin(ziel)} – {wert} °C bis {bis}."
+        text = f"Heizkurve {heizkurve.kelvin(ziel)} – {wert}\u202f°C bis {bis}."
         if ergebnis.schritt:
             text = ergebnis.begruendung
         return regel.Entscheidung(regel.Zustand.HEIZKURVE, (aktion,), text, neu)

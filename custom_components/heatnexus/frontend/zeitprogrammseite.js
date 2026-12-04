@@ -99,7 +99,7 @@ function bisText(minute) {
   return minute >= TAG_MINUTEN ? "24:00" : uhrzeit(minute);
 }
 
-// „20 °C“ und „20,5 °C“: ein glatter Wert ohne „,0“.
+// „20“ und „20,5“ vor schmalem Leerzeichen und °C: ein glatter Wert ohne „,0“.
 function zahlText(wert, sprache) {
   return Number(wert).toLocaleString(sprache || undefined, { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 }

@@ -27,7 +27,7 @@ export const ZEILEN = `
   .automatik-abzeichen {
     display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px 2px 6px;
     border: none; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
-    color: var(--hn-marke); background: color-mix(in srgb, var(--hn-marke) 15%, transparent);
+    color: var(--hn-marke); background: var(--hn-marke-hauch);
     --mdc-icon-size: 15px;
   }
   .automatik-abzeichen[hidden] { display: none; }
@@ -106,9 +106,9 @@ export const ZEILEN = `
     margin-left: auto; background: none; border: 1px solid var(--hn-linie); border-radius: 6px;
     color: var(--hn-gedaempft); font: inherit; font-weight: 500; padding: 2px 8px; cursor: pointer;
   }
-  .stoerspeicher-leeren:hover { background: rgba(255, 255, 255, 0.08); color: var(--hn-text, inherit); }
+  .stoerspeicher-leeren:hover { background: var(--hn-flaeche); color: var(--hn-text, inherit); }
   .stoerspeicher-leeren[hidden] { display: none; }
-  .stoerspeicher-taste:hover, .stoerspeicher-muell:hover { background: rgba(255, 255, 255, 0.08); }
+  .stoerspeicher-taste:hover, .stoerspeicher-muell:hover { background: var(--hn-flaeche); }
   .stoerspeicher-text { font-size: 14px; overflow-wrap: anywhere; }
   .stoerspeicher-herkunft { font-size: 12px; color: var(--hn-gedaempft); }
   .stoerspeicher-symbol {
@@ -116,10 +116,10 @@ export const ZEILEN = `
     background: var(--hn-ton); color: var(--hn-farbe);
   }
   .stoerspeicher-symbol ha-icon { opacity: 1; }
-  .stoerspeicher-kachel.alarm, .stoerspeicher-symbol.alarm { --hn-ton: rgba(229, 57, 53, 0.14); --hn-farbe: var(--hn-fehler); }
-  .stoerspeicher-kachel.fehler, .stoerspeicher-symbol.fehler { --hn-ton: rgba(255, 193, 7, 0.12); --hn-farbe: var(--hn-warnung); }
-  .stoerspeicher-kachel.info, .stoerspeicher-symbol.info { --hn-ton: rgba(66, 165, 245, 0.14); --hn-farbe: var(--hn-info); }
+  .stoerspeicher-kachel.alarm, .stoerspeicher-symbol.alarm { --hn-ton: var(--hn-fehler-hauch); --hn-farbe: var(--hn-fehler); }
+  .stoerspeicher-kachel.fehler, .stoerspeicher-symbol.fehler { --hn-ton: var(--hn-warnung-hauch); --hn-farbe: var(--hn-warnung); }
+  .stoerspeicher-kachel.info, .stoerspeicher-symbol.info { --hn-ton: var(--hn-info-hauch); --hn-farbe: var(--hn-info); }
   .stoerspeicher-symbol.erledigt { --hn-ton: var(--hn-flaeche); --hn-farbe: var(--hn-gedaempft); }
-  .stoerspeicher-kachel .stoerspeicher-symbol { background: rgba(0, 0, 0, 0.18); }
+  .stoerspeicher-kachel .stoerspeicher-symbol { background: var(--hn-vertiefung); }
   .stoerspeicher-ende { display: flex; justify-content: center; }
 `;

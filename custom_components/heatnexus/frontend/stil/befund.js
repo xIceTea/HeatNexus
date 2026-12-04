@@ -66,7 +66,7 @@ export const BEFUND = `
   .befund-punkt { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }
   /* Der Stand trägt einen Vorsatz: „hinweis“ allein ist die allgemeine Hinweisklasse mit eigenem Abstand. */
   .befund-punkt.st-unauffaellig { background: var(--hn-gut); }
-  .befund-punkt.st-hinweis { background: var(--hn-sonne); }
+  .befund-punkt.st-hinweis { background: var(--hn-warnung); }
   .befund-punkt.st-sammelt, .befund-punkt.st-braucht_daten, .befund-punkt.st-offen { box-shadow: inset 0 0 0 1.5px var(--hn-gedaempft); }
   .befund-gruppenname {
     display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 14px 0 6px;
@@ -164,7 +164,7 @@ export const BEFUND = `
   .zp-taste.befund-leisetaste:hover { background: var(--hn-flaeche); color: var(--hn-text); }
   /* Angeheftet: Häkchen auf einer Fläche im Akzent wie „.zp-taste.betont“, damit der Zustand nicht am Wortlaut hängt. */
   .zp-taste.befund-leisetaste[aria-pressed="true"] {
-    color: var(--hn-text); background: color-mix(in srgb, var(--hn-akzent) 16%, transparent);
+    color: var(--hn-text); background: var(--hn-akzent-hauch);
     border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent);
   }
 
@@ -287,7 +287,7 @@ export const BEFUND = `
   .befund-kachel.plus:hover { background: color-mix(in srgb, var(--hn-akzent) 8%, transparent); }
   .befund-kachel.plus .plus-kreis {
     display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-    background: color-mix(in srgb, var(--hn-akzent) 14%, transparent);
+    background: var(--hn-akzent-hauch);
   }
   .befund-kachel.plus .plus-text { font-size: 12px; font-weight: 600; }
   .befund-schieben { display: flex; justify-content: center; gap: 8px; padding-top: 6px; }
