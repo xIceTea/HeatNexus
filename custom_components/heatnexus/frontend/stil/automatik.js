@@ -123,6 +123,7 @@ export const AUTOMATIK = `
     background: var(--hn-flaeche); border: 1px solid var(--hn-linie);
   }
   .automatik-segment button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     padding: 6px 12px; border-radius: calc(var(--hn-radius-zeile) - 3px); border: none; background: none; cursor: pointer;
     color: var(--hn-gedaempft); font: inherit; font-size: 13px; font-weight: 500;
   }
@@ -132,6 +133,9 @@ export const AUTOMATIK = `
     background: var(--hn-gewaehlt-flaeche); color: var(--hn-text); font-weight: 600;
     box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben);
   }
+  /* Was gerade wirkt: getönte Fläche und Punkt wie das laufende Zeitprogramm, ohne zweiten Rand. */
+  .automatik-segment button.gilt { background: var(--hn-gilt-flaeche); color: var(--hn-text); }
+  .automatik-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: var(--hn-radius-kreis); background: var(--hn-gilt); }
   .automatik-segment button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .automatik-hinweis {
     display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 10px 14px;

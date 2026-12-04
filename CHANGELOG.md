@@ -10,6 +10,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+**Automatik**
+- Modus und Stil zeigen mit einem Punkt, was gilt, etwa „Beobachten“ in einer Rechenwoche.
+
 **Oberfläche**
 - Tasten, Felder, Karten und Umschalter tragen in allen Reitern dieselben runden Ecken.
 - Umschalter in Auswertung und Darstellung heben die Auswahl wie die Zeitprogramme hervor.
