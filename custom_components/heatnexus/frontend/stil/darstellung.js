@@ -210,6 +210,8 @@ export const DARSTELLUNG = `
   .dv-unten .befund-kachel:hover { background: var(--hn-karte); }
   .dv-tasten { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .dv-tasten .zp-taste { cursor: default; }
+  .dv-tasten .zp-taste:hover { background: var(--hn-flaeche); }
+  .dv-tasten .zp-taste.zp-aktivieren:hover { background: var(--hn-haupttaste); filter: none; }
 
   /* Schmal deckt das Fenster das Panel; ein Streifen oben zeigt die Wahl und bleibt beim Blättern stehen. */
   .dv-streifen {

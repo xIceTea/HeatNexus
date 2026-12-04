@@ -79,3 +79,13 @@ def test_die_leiste_klebt_auch_neben_der_vorschau():
     """Schließen und Übernehmen bleiben unten sichtbar, auch wenn die Auswahl in einer Spalte steht."""
     stil = (FRONTEND / "stil" / "dialog.js").read_text(encoding="utf-8")
     assert ".dialog > .d-inhalt > .dialog-leiste {" in stil
+
+
+def test_die_tasten_der_vorschau_reagieren_nicht_auf_den_zeiger():
+    """Die Tasten sind ein Bild; ein Hover wie bei echten Tasten lädt zum Klicken ein."""
+    stil = (FRONTEND / "stil" / "darstellung.js").read_text(encoding="utf-8")
+    assert ".dv-tasten .zp-taste:hover { background: var(--hn-flaeche); }" in stil
+    assert (
+        ".dv-tasten .zp-taste.zp-aktivieren:hover { background: var(--hn-haupttaste); filter: none; }"
+        in stil
+    )
