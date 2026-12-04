@@ -114,6 +114,24 @@ HILFE: tuple[tuple[str, str], ...] = (
 
 # Erklärungen für ganze Karten der Oberfläche.
 HILFE_KARTEN = {
+    "Ansicht bearbeiten": (
+        "Im Werkzeugmenü oben rechts öffnet „Ansicht bearbeiten“ die Anordnung "
+        "des Reiters. Karten lassen sich am Griff ziehen oder mit den Pfeilen "
+        "verschieben. Am Griff stellst du auch ihre Breite ein oder blendest "
+        "sie aus. In der Leiste wählst du die Zahl der Spalten. Reiter und "
+        "Gruppen der Auswertung lassen sich ebenso ausblenden. Unter „Im Blick“"
+        " fügt „+ Kennwert“ weitere Kennwerte hinzu. Die Anordnung gilt nur für"
+        " dich; das Menü in der Leiste setzt sie zurück."
+    ),
+    "Darstellung": (
+        "Im Werkzeugmenü oben rechts legt „Darstellung“ fest, wie HeatNexus "
+        "aussieht. Dort wählst du Farbsatz, Helligkeit, Kopfzeile und "
+        "Seitenleiste. Im Schaubild lassen sich Werte, Beschriftung und "
+        "Anordnung einstellen. Dazu kommen die Plakette der Verbindung und die "
+        "Form der Zeitprogramme. Heizen, Warmwasser und Zirkulation lassen sich"
+        " auf eigene Karten trennen. Die Wahl gilt für alle Reiter und nur für "
+        "dich."
+    ),
     "Anlagenübersicht": (
         "Der hydraulische Aufbau, gezeichnet aus dem, was die Anlage meldet. "
         "Rot ist der Vorlauf, blau der Rücklauf; eine Pumpe dreht sich, "

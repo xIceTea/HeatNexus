@@ -1275,6 +1275,14 @@ def test_hilfe_liste_zeigt_nur_was_die_anlage_fuehrt(panel):
     assert "Lagerraum befüllen" not in titel
 
 
+def test_hilfe_erklaert_ansicht_bearbeiten_und_darstellung(panel, kessel_und_heizkreis):
+    """Beide stehen im Werkzeugmenü jeder Anlage; die Suche muss sie finden."""
+    daten = panel.anlage_daten(kessel_und_heizkreis)
+    texte = {e["titel"]: e["text"] for e in daten["hilfe_liste"]}
+    assert "Spalten" in texte["Ansicht bearbeiten"]
+    assert "Farbsatz" in texte["Darstellung"]
+
+
 def test_hilfe_liste_ist_sortiert_und_ohne_dubletten(panel, kessel_und_heizkreis):
     daten = panel.anlage_daten(kessel_und_heizkreis)
     titel = [e["titel"] for e in daten["hilfe_liste"]]
