@@ -22,6 +22,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

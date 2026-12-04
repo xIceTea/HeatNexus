@@ -532,3 +532,35 @@ def test_die_farbstufen_mischen_nicht_mit_dem_grund(stand):
     # Auch der Ruhewert eines Tages steht in seiner vollen Farbe.
     ruhe = _regeln(stand["css"]).get(".zp-stueck.ruhe", {})
     assert not any("--zp-unter" in wert or "--hn-grund" in wert for wert in ruhe.values()), ruhe
+
+
+GRAFIK = 3.0
+
+
+@pytest.mark.parametrize("rolle", ["--hn-menge", "--bk-gut", "--bk-gut2", "--bk-hinweis"])
+def test_menge_und_bewertung_heben_sich_ab(stand, rolle):
+    """Die Rollen der Spuren in der Auswertung halten 3:1 zu Karte und Grund, wie es Grafik braucht."""
+    host = _variablen(_regeln(stand["stil"])[":host"])
+    zu_schwach = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**host, **satz}
+        for wo, flaeche in _flaechen({":host": {}}, umgebung).items():
+            if wo == "flaeche":
+                continue
+            farbe = _ueber(_wert(f"var({rolle})", umgebung), flaeche)
+            if (wert := _kontrast(farbe, flaeche)) < GRAFIK:
+                zu_schwach.append(f"{name} auf {wo}: {wert:.2f}")
+    assert not zu_schwach, zu_schwach
+
+
+def test_die_menge_ist_im_windhager_stil_neutral(stand):
+    """Rot heißt dort Auswahl und Bedienung; jeder andere Satz zeigt die Menge im Akzent."""
+    host = _variablen(_regeln(stand["stil"])[":host"])
+    for name, satz in _saetze(stand).items():
+        umgebung = {**host, **satz}
+        menge = _wert("var(--hn-menge)", umgebung)[0]
+        if name.startswith("windhager"):
+            _, a, b = _oklab(menge)
+            assert math.hypot(a, b) < 0.01, name
+        else:
+            assert menge == pytest.approx(_wert("var(--hn-akzent)", umgebung)[0]), name

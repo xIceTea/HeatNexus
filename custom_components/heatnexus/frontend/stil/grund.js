@@ -36,6 +36,8 @@ export const GRUND = `
     --hn-haupttaste: var(--hn-akzent);
     --hn-haupttaste-rand: var(--hn-akzent);
     --hn-haupttaste-text: var(--hn-akzent-text);
+    /* Spuren und Balken für „wenig bis viel“; Grün und Gelb bleiben der Bewertung. */
+    --hn-menge: var(--hn-akzent);
     --hn-verwerfen: rgba(229, 57, 53, 0.2);
     --hn-verwerfen-rand: rgba(229, 57, 53, 0.5);
     --hn-verwerfen-text: var(--hn-fehler-schrift);

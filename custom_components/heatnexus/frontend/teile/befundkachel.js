@@ -17,12 +17,11 @@ const JAHR_TAGE = 365;
 const SKALA = [10, 26];
 const TAG_MS = 24 * 60 * 60 * 1000;
 
+// Zwei Arten von Spur: eine Menge in einem Ton, kräftiger heißt mehr; eine Bewertung in den Farben
+// des Zustandspunkts. Rot kommt nicht vor, es bleibt Störungen vorbehalten.
 const GUT = "var(--bk-gut)";
 const GUT_BLASS = "var(--bk-gut2)";
 const HINWEIS = "var(--bk-hinweis)";
-const KALT = "var(--zp-w0)";
-const WARM = "var(--zp-w4)";
-const MITTE = "var(--zp-w3)";
 const AUS = "var(--zp-aus)";
 
 function knoten(tag, klasse, text) {
@@ -45,10 +44,10 @@ function tagNach(tag, tage) {
   return new Date(Date.parse(tag) + tage * TAG_MS).toISOString().slice(0, 10);
 }
 
-/** Farbe für „wenig bis viel“: null ist aus, darüber mischt der Anteil zwischen zwei Stufen. */
-function menge(anteil) {
+/** Farbe für „wenig bis viel“: null ist aus, darüber die Mengenfarbe von blass bis voll. */
+export function menge(anteil) {
   if (!(anteil > 0)) return AUS;
-  return `color-mix(in oklab, ${WARM} ${Math.round(Math.min(1, anteil) * 100)}%, var(--zp-w2))`;
+  return `color-mix(in oklab, var(--hn-menge) ${Math.round(24 + Math.min(1, anteil) * 76)}%, var(--hn-karte))`;
 }
 
 /**
@@ -96,10 +95,10 @@ export function raumanteile(jeRaum) {
 }
 
 export const RAUMKLASSEN = [
-  ["unter", "unter Ziel", KALT],
+  ["unter", "unter Ziel", HINWEIS],
   ["am", "am Ziel ±0,5 K", GUT],
   ["leicht", "0,5–1 K darüber", GUT_BLASS],
-  ["ueber", "über 1 K darüber", WARM],
+  ["ueber", "über 1 K darüber", HINWEIS],
 ];
 
 export const BefundKachelMixin = (Basis) =>
@@ -275,7 +274,7 @@ export const BefundKachelMixin = (Basis) =>
         const tag = teil.von === teil.bis ? kurzdatum(teil.von) : `${kurzdatum(teil.von)}–${kurzdatum(teil.bis)}`;
         return {
           gewicht: 1,
-          ton: wert > 0.5 ? WARM : wert < -0.5 ? KALT : GUT,
+          ton: Math.abs(wert) > 0.5 ? HINWEIS : GUT,
           text: teile.length <= 9 ? vz(Math.round(wert * 10) / 10) : "",
           tipp: this._tMit("{datum}: {wert} K", { datum: tag, wert: vz(Math.round(wert * 10) / 10) }),
         };
@@ -304,7 +303,7 @@ export const BefundKachelMixin = (Basis) =>
       }
       return {
         stuecke: [
-          { gewicht: lage(b.wert), ton: MITTE, text: this._t("geheizt"), tipp: this._tMit("geheizt bis {wert} °C im Tagesmittel", { wert: this._befundZahl(b.wert) }) },
+          { gewicht: lage(b.wert), ton: menge(0.75), text: this._t("geheizt"), tipp: this._tMit("geheizt bis {wert} °C im Tagesmittel", { wert: this._befundZahl(b.wert) }) },
           { gewicht: 100 - lage(b.wert), ton: AUS, text: "", tipp: this._t("nicht geheizt") },
         ],
         marke: mitEinstellung ? lage(eingestellt) : null,
@@ -328,17 +327,18 @@ export const BefundKachelMixin = (Basis) =>
       };
     }
 
-    /** Starts je Gradtag mit und ohne Eingriff der Automatik als zwei Stücke. */
+    /** Starts je Gradtag mit und ohne Eingriff der Automatik als zwei Stücke, kräftiger heißt mehr. */
     _spurStarts(a) {
-      const stueck = (gruppe, titel, ton) => ({
+      const hoch = Math.max(a.mit.starts_je_gt || 0, a.ohne.starts_je_gt || 0);
+      const stueck = (gruppe, titel) => ({
         gewicht: Math.max(gruppe.starts_je_gt || 0, 0.01),
-        ton,
+        ton: menge(hoch ? (gruppe.starts_je_gt || 0) / hoch : 0),
         text: this._befundZahl(gruppe.starts_je_gt),
         tipp: `${this._t(titel)}: ${this._befundGruppe(gruppe)}`,
       });
       if (!(a.mit.starts_je_gt > 0) && !(a.ohne.starts_je_gt > 0)) return null;
       return {
-        stuecke: [stueck(a.mit, "Mit Eingriff der Automatik", GUT), stueck(a.ohne, "Ohne Eingriff der Automatik", "var(--zp-w2)")],
+        stuecke: [stueck(a.mit, "Mit Eingriff der Automatik"), stueck(a.ohne, "Ohne Eingriff der Automatik")],
         achse: [[0, this._t("mit Automatik")], [100, this._t("ohne")]],
       };
     }
