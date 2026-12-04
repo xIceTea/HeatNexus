@@ -86,6 +86,11 @@ def abruf(coordinator: Any) -> set[str]:
     for z in ziele_von(coordinator):
         adressen = [LUFT[z.fct_type], LEISTUNG[z.fct_type], VORLAUF[z.fct_type], PHASE[z.fct_type]]
         adressen += [WW_HEUTE] if z.fct_type == 7 else [EHEIZUNG, EHEIZUNG_PHASE]
+        # Die Zähler der Arbeitszahl; `ziele_von` setzt sie als beschrieben voraus.
+        if z.fct_type == 7:
+            adressen += list(TAGESZAEHLER.values())
+        else:
+            adressen += [a for a in (z.waerme, z.strom, z.kuehlen, BH_27) if a]
         oids |= {f"{z.prefix}{a}" for a in adressen}
     return oids
 

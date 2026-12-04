@@ -68,6 +68,14 @@ def anforderung(entity_id: str, zustand: str, attribute: Mapping[str, Any]) -> f
     return None if aktion is None else (100.0 if aktion == "heating" else 0.0)
 
 
+def abruf(daten: Mapping[str, Any]) -> set[str]:
+    """`2/9` Betriebsart jedes Heizkreises, soweit beschrieben; sie erkennt die Warmwasserladung."""
+    beschreibungen = daten.get("devices") or []
+    vorhanden = {d.get("oid") for d in beschreibungen}
+    kreise = {d.get("prefix") for d in beschreibungen if d.get("type") == "climate"}
+    return {f"{p}{BETRIEBSART}" for p in kreise if p and f"{p}{BETRIEBSART}" in vorhanden}
+
+
 def stellwerte(daten: Mapping[str, Any]) -> dict[str, str]:
     """Die gelesenen Werte aller Stellwerte einer Anlage, nach voller Adresse."""
     werte = daten.get("oids") or {}

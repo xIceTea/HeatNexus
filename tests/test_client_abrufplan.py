@@ -302,6 +302,24 @@ def test_die_integration_meldet_ihre_internen_leser_an():
     assert {"/1/60/0/4/92/0", "/1/60/0/2/59/0", "/1/60/0/9/75/0", "/1/15/0/5/6/0"} <= gelesen
 
 
+def test_das_ferienende_bleibt_ohne_entitaet_im_plan(client):
+    """Die Betriebswahl beendet ein Ferienprogramm nur, wenn `3/78` gelesen ist."""
+    from custom_components.heatnexus import INTERNE_LESER
+
+    client.interne_leser = INTERNE_LESER
+    client.devices = [
+        {"type": "climate", "id": "HK", "prefix": "/1/15/0", "ferien_ende": "01.01.2000"},
+        {"type": "select", "id": "WW", "oid": "/1/15/1/3/50/0", "ferien_ende": "01.01.2000"},
+        {"type": "sensor", "id": "U1", "oid": "/1/15/0/3/78/0"},
+        {"type": "sensor", "id": "U2", "oid": "/1/15/1/3/78/0"},
+    ]
+    client.oids = {"/1/15/0/3/78/0", "/1/15/1/3/78/0", "/1/15/1/3/50/0"}
+    client._compute_poll_oids()
+    for kennung in ("U1", "U2", "WW"):
+        client.entitaet_abgeschaltet(kennung)
+    assert {"/1/15/0/3/78/0", "/1/15/1/3/78/0"} <= client.abrufplan
+
+
 def test_ein_thermostat_zieht_seine_hilfswerte_mit(client):
     """Ohne sie zeigte die Klimakarte Soll- und Istwert nicht an."""
     client.devices = [{"type": "climate", "prefix": "/1/15/0"}]

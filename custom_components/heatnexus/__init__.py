@@ -75,6 +75,7 @@ from .erkennungsstand import (
     untereintraege_abzug,
 )
 from .exceptions import InvalidAuth, mit_text
+from .ferienprogramm import adressen as ferien_adressen
 from .helpers import modul_adressen
 from .karte import async_setup_karte
 from .migration import (
@@ -106,7 +107,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 # Was die Integration selbst liest; diese Adressen bleiben im Abruf, auch wenn ihre Entität aus ist.
-INTERNE_LESER = (modul_adressen, kesselzustand_adressen, modus_adressen)
+INTERNE_LESER = (modul_adressen, kesselzustand_adressen, modus_adressen, ferien_adressen)
 
 
 PLATFORMS: list[Platform] = [
