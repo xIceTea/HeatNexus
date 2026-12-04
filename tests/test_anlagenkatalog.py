@@ -412,3 +412,11 @@ async def test_ein_messwert_zeigt_die_stellen_seiner_schrittweite(anlage, umfang
             zu_grob.append((d["oid"], meta.get("step"), d["precision"]))
     assert not zu_grob, zu_grob[:10]
 
+
+@pytest.mark.parametrize("umfang", sorted(UMFAENGE))
+async def test_die_wirkleistung_der_aerowin_laeuft_schnell_mit_zwei_stellen(umfang):
+    """`52/80` meldet Schritte von 0,01 kW und ändert sich laufend, obwohl ihr Name einen Zähler nennt."""
+    erg = await _lauf("aerowin-deluxe", umfang)
+    (leistung,) = [d for d in erg["devices"] if str(d.get("oid")).endswith("/52/80/0")]
+    assert (leistung["device_class"], leistung["precision"]) == ("power", 2)
+    assert erg["klasse"][leistung["oid"]] == "fast"
