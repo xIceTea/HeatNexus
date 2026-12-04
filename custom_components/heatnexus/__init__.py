@@ -26,7 +26,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
-from . import device_db, error_texts, stromtarif_takt, verwaiste, waermequelle
+from . import device_db, energy_pilot, error_texts, stromtarif_takt, verwaiste, waermequelle
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
 from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
@@ -499,6 +499,7 @@ async def _entitaeten_einrichten(
     await verwaltung_holen(hass).eintrag_starten(entry)
     await befund_holen(hass).eintrag_starten(entry)
     await stromtarif_takt.eintrag_starten(hass, entry)
+    await energy_pilot.eintrag_starten(hass, entry)
     async_entity_ids_umstellen(hass, entry)
     # Beim ersten Lauf steht in der Registrierung noch der alte Anzeigename –
     # die Plattformen melden ihn erst danach an. Ein zweiter Lauf, sobald Home
@@ -625,6 +626,7 @@ async def _einrichtung_zuruecknehmen(
 ) -> None:
     """Nach einem Fehler mitten im Setup aufräumen; Home Assistant ruft dann kein Entladen auf."""
     daten = laufzeitdaten(entry) or {}
+    await energy_pilot.eintrag_stoppen(hass, entry)
     await stromtarif_takt.eintrag_stoppen(hass, entry)
     for name, holen in (("Automatik", verwaltung_holen), ("Befund", befund_holen)):
         try:
@@ -750,7 +752,8 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Einen Konfigurationseintrag entladen."""
-    # Zuerst: Die Preiskategorie wird über die noch offene Verbindung neutral gestellt.
+    # Zuerst über die noch offene Verbindung: `50/59` in den Grundzustand, dann die Preiskategorie neutral.
+    await energy_pilot.eintrag_stoppen(hass, entry)
     await stromtarif_takt.eintrag_stoppen(hass, entry)
     await verwaltung_holen(hass).eintrag_stoppen(entry)
     await befund_holen(hass).eintrag_stoppen(entry)
@@ -773,6 +776,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await verwaltung_holen(hass).eintrag_starten(entry)
         await befund_holen(hass).eintrag_starten(entry)
         await stromtarif_takt.eintrag_starten(hass, entry)
+        await energy_pilot.eintrag_starten(hass, entry)
     return unload_ok
 
 
@@ -792,6 +796,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await verwaltung_holen(hass).eintrag_entfernt(entry)
     await befund_entfernen(hass, entry)
     await stromtarif_takt.entfernen(hass, entry)
+    await energy_pilot.entfernen(hass, entry)
     persistent_notification.async_dismiss(hass, meldungs_id(entry))
     verwaiste.hinweis_pflegen(hass, entry, 0)
     adresshinweise_entfernen(hass, entry.entry_id)

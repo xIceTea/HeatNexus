@@ -457,6 +457,9 @@ def _registereintrag(domaene, adresse):
         ("button", "9/75", False),
         ("switch", "9/75", False),
         ("sensor", "43/42", False),
+        # Die Anzeige `60/5` Energy Pilot aktivieren ist zur Auswahl geworden.
+        ("sensor", "60/5", True),
+        ("select", "60/5", False),
     ],
 )
 def test_bewusst_entfallene_zeilen_werden_nur_in_ihrer_domaene_geloescht(

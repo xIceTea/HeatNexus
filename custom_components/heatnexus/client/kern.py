@@ -54,6 +54,9 @@ class WindhagerHttpClient(
 ):
     """Zugriff auf eine Anlage: Erkennung, Metadaten und zyklischer Abruf."""
 
+    # Solange `True`, stellt HeatNexus den Energy Pilot um; andere Schreiber halten dann still.
+    energy_pilot_umstellung: bool = False
+
     def __init__(
         self,
         host,

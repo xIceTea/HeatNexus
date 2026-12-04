@@ -1042,6 +1042,12 @@
     },
     "erledigung_unbekannt": {
       "message": "Op {tag} is geen uitvoering geregistreerd."
+    },
+    "energy_pilot_grundzustand": {
+      "message": "De warmtepomp staat niet in de basistoestand (waarde {wert}), bijvoorbeeld omdat hij op het bedieningspaneel wordt ingesteld. De Energy Pilot blijft ongewijzigd."
+    },
+    "energy_pilot_laeuft": {
+      "message": "De Energy Pilot wordt nog omgeschakeld."
     }
   },
   "services": {

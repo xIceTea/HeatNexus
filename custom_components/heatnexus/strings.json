@@ -1042,6 +1042,12 @@
     },
     "erledigung_unbekannt": {
       "message": "No completion is recorded on {tag}."
+    },
+    "energy_pilot_grundzustand": {
+      "message": "The heat pump is not in its basic state (value {wert}), for example because it is being set up at the control unit. The Energy Pilot stays unchanged."
+    },
+    "energy_pilot_laeuft": {
+      "message": "The Energy Pilot is still being switched."
     }
   },
   "services": {

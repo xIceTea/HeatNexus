@@ -1042,6 +1042,12 @@
     },
     "erledigung_unbekannt": {
       "message": "Am {tag} ist keine Erledigung eingetragen."
+    },
+    "energy_pilot_grundzustand": {
+      "message": "Die Wärmepumpe steht nicht im Grundzustand (Wert {wert}), zum Beispiel weil sie gerade am Bediengerät eingestellt wird. Der Energy Pilot bleibt unverändert."
+    },
+    "energy_pilot_laeuft": {
+      "message": "Die Umstellung des Energy Pilot läuft noch."
     }
   },
   "services": {

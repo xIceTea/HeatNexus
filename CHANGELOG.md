@@ -34,6 +34,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Auf Wunsch misst die Automatik die eigene Wirkung im Wechsel von Schreib- und Rechenwochen.
 - Die Kachel „Wirkung der Automatik“ zählt die Eingriffe je Woche.
 - „Starts mit Automatik“ führt die Grenzen der Spanne als Attribute.
+- AeroWIN: Der Energy Pilot lässt sich samt Betriebswahl ohne Serviceebene schalten.
 
 ### Geändert
 

@@ -62,6 +62,8 @@ class MetadatenMixin:
     _schaltstand: dict | None = None
     _schalt_kandidat: list[str] | None = None
     _schalt_gemeldet: list[str] | None = None
+    # Adressen aus `geraete.NACHSUCHEN`, die schon ein Einlesen ausgelöst haben; jede nur einmal.
+    _nachsuche_ausgeloest: frozenset[str] = frozenset()
 
     async def _apply_metadata(self):
         """Read metadata for every OID once and refine the descriptors.
@@ -98,6 +100,35 @@ class MetadatenMixin:
         self.oids -= missing
         await self._nachbearbeiten(meta)
         self._wurzel_luecken_ueberbruecken()
+
+    async def _nachsuchen(self, praefixe: dict[str, int], quellen: dict[str, dict]) -> bool:
+        """Eine fehlende Adresse aus `geraete.NACHSUCHEN`, deren Bedingung gilt, erneut lesen.
+
+        True heißt: Sie antwortet jetzt, die Anlage wird neu eingelesen.
+        """
+        vorhanden = {d.get("oid") for d in self.devices}
+        weg = self._wegnahme(praefixe, quellen.get)
+        for p, fct in sorted(praefixe.items()):
+            for gnmn in sorted(geraete.NACHSUCHEN.get(fct, ())):
+                oid = f"{p}/{gnmn}/0"
+                if oid in vorhanden or oid in self._nachsuche_ausgeloest or gnmn in weg.get(p, ()):
+                    continue
+                if await self._antwortet(oid):
+                    self._nachsuche_ausgeloest |= {oid}
+                    _LOGGER.info(
+                        "%s: %s antwortet jetzt; die Anlage wird neu eingelesen.", self.host, oid
+                    )
+                    return True
+        return False
+
+    async def _antwortet(self, oid: str) -> bool:
+        """Ob die Anlage die Adresse jetzt kennt; ohne Antwort gilt: nein."""
+        try:
+            _daten, status = await self._datapoint_lesen(oid)
+        except Exception as fehler:
+            _LOGGER.debug("%s nicht lesbar: %r", oid, fehler)
+            return False
+        return status == 200
 
     def _wurzel_luecken_ueberbruecken(self) -> None:
         """Die bekannten Beschreibungen eines Teils behalten, dessen Menüwurzel schwieg.
@@ -567,6 +598,9 @@ class MetadatenMixin:
         for oid, wert in frisch.items():
             if geraete.schaltwert({**quellen[oid], "value": wert}) is not None:
                 quellen[oid]["value"] = wert
+        if await self._nachsuchen(stand["praefixe"], quellen):
+            self._struktur_geaendert = True
+            return
         abdruck = _abdruck(self._wegnahme(stand["praefixe"], quellen.get))
         if abdruck == stand["weg"]:
             self._schalt_kandidat = None

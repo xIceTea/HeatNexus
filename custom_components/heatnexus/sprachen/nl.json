@@ -1667,5 +1667,7 @@
   "{n} Eingriffe": "{n} ingrepen",
   "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20 °C minus Tagesmittel außen.": "Met ingeschakelde meting schrijft de automatisering een week lang en rekent ze de week daarna alleen. Vergeleken worden branderstarts per graaddag van beide soorten weken. Een waarde verschijnt pas wanneer de marge met 95 % zekerheid nul uitsluit. Een graaddag is hier 20 °C min het daggemiddelde buiten.",
   "bereinigt um den Ertrag der PV-Anlage": "gecorrigeerd voor de opbrengst van de PV-installatie",
-  "Starts je Gradtag": "Starts per graaddag"
+  "Starts je Gradtag": "Starts per graaddag",
+  "Wird umgestellt …": "Wordt omgeschakeld …",
+  "Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam.": "De warmtepomp staat daarbij tot 20 minuten stil. De wijziging wordt van kracht na uit- en weer inschakelen."
 }

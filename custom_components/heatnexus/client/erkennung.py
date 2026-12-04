@@ -73,6 +73,8 @@ DESKRIPTOR_VORGABE: dict = {
     "zustand_oid": None,
     "zustand_aus": None,
     "write_prot": None,
+    # Eigener Schreibweg statt PUT auf die Adresse, etwa „energy_pilot“ für `60/5`.
+    "schreibweg": None,
     # Eine Änderung startet die Steuerung neu (Merkmal `restart` des Herstellers).
     "neustart": None,
     "nv_name": None,
@@ -385,6 +387,7 @@ class ErkennungMixin:
             aus_wert=definition.get("aus_wert"),
             zustand_oid=f"{base}/{zustand}/0" if (zustand := definition.get("zustand")) else None,
             zustand_aus=definition.get("zustand_aus"),
+            schreibweg=definition.get("schreibweg"),
             # Wie die Menüwerte der Fachebene: ohne „Fachebene anzeigen“ ab Werk abgeschaltet.
             enabled_default=definition.get("enabled_default", True)
             and (definition.get("ebene") not in ADVANCED_LEVELS or self.enable_advanced),
