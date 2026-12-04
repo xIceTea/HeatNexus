@@ -54,8 +54,6 @@ NAMEN: dict[str, str] = {
     # „Gerätetyp" heißt auch 12/38; 39/61 meldet die Leistung in kW.
     "39/61": "Nennleistung",
     "43/103": "Wärmemengenzähler Auswahl",
-    # Das niederländische Textwerk nennt den Pelletbehälter wie das Reservoir der Notkühlung.
-    "43/42": "Befüllgrad Vorratsbehälter",
     # Die Steuerung fragt „Vorratsbehälter befüllt?“; als Taste gilt die Aussage.
     "43/45": "Vorratsbehälter befüllt",
     # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
