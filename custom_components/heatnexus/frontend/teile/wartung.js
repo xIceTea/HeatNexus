@@ -128,7 +128,7 @@ export const WartungMixin = (Basis) =>
         werte.forEach((zeile) => kacheln.appendChild(this._wartungWertkachel(zeile)));
         // Vorrat und Befüllgrad weichen voneinander ab; der Satz sagt, woher jeder stammt.
         const satz = werte.some((zeile) => zeile.adresse === BEFUELLGRAD_LAGERRAUM)
-          ? knoten("div", "befund-leise befund-lagersatz", this._t("Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel."))
+          ? knoten("div", "befund-leise befund-lagersatz", this._t("Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel Lagerraum."))
           : null;
         const tasten = (wartung.tasten || []).filter((taste) => taste.geraet === geraet);
         karte.append(...[kacheln, satz, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));

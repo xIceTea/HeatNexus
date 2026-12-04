@@ -55,7 +55,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
 - Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
 - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
-- „Im Blick“ lässt sich am Handy über Pfeiltasten umsortieren.
+- „Im Blick“ lässt sich am Handy über die Tasten Nach vorn und Nach hinten umsortieren.
 - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
 - Die Leitwert-Karte zeigt den aktiven Zustand auch auf hellem Grund lesbar.
 - BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.

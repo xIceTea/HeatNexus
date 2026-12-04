@@ -1660,8 +1660,8 @@ def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
 def test_neben_dem_befuellgrad_lagerraum_steht_woher_die_werte_stammen(durchlauf):
     wartung = durchlauf["wartungKacheln"]
     assert wartung["lagersatzOhne"] == ""
-    assert wartung["lagersatz"].startswith(
-        "Der Vorrat im Lager folgt den eingetragenen Lieferungen."
+    assert wartung["lagersatz"] == (
+        "Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel Lagerraum."
     )
 
 
