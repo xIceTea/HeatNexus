@@ -414,9 +414,9 @@ POLL_WOERTER_SCHNELL = (
     "rücklauf",
     "ruecklauf",
 )
-# Poll-Intervall (s). 30 s für spürbar schnellere Aktualisierung der Climate-/
-# Sensorwerte; dank schlankem Poll-Set (nur aktive OIDs) gut vertretbar.
-UPDATE_INTERVAL = 30
+# Vorgabe für neue Einrichtungen (s). Das Bediengerät protokolliert jede
+# Anfrage im Arbeitsspeicher; seltener fragen hält es länger bedienbar.
+UPDATE_INTERVAL = 60
 
 
 # Datenpunkte, die jedes Modul über sich selbst führt.
