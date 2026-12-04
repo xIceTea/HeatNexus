@@ -210,6 +210,17 @@ def test_anordnen_gibt_jeder_karte_einen_griff(durchlauf):
     assert durchlauf["anordnen"]["griffe"] > 0
 
 
+def test_beim_bearbeiten_steht_jeder_reiter_in_einem_rahmen(durchlauf):
+    """Name, zwei Pfeile und Auge in einem Rahmen; am Rand ist der Pfeil nach außen gesperrt."""
+    anordnen = durchlauf["anordnen"]
+    assert anordnen["leisteBearbeiten"] is True
+    assert all(anordnen["rahmen"]) and set(anordnen["inhalt"]) == {4}
+    assert anordnen["gewaehlt"] == ["uebersicht"]
+    assert anordnen["randGesperrt"] == [True, True, False]
+    assert anordnen["trenner"] is True
+    assert anordnen["fertig"] is True and anordnen["mehr"] is True
+
+
 def test_ohne_waermeanforderung_steht_ein_strich(durchlauf):
     """Liegt keine Wärmeanforderung an, steht in der Zeile ein Strich.
 

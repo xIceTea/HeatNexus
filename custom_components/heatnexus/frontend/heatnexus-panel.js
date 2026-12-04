@@ -689,7 +689,8 @@ class HeatNexusPanel extends Grundlage {
     if (!this._anordnen && !sichtbar.some((reiter) => reiter.schluessel === this._reiter) && sichtbar.length) {
       this._reiter = sichtbar[0].schluessel;
     }
-    (this._anordnen ? folge : sichtbar).forEach((reiter) => {
+    if (this._anordnen) leiste.classList.add("bearbeiten");
+    (this._anordnen ? folge : sichtbar).forEach((reiter, stelle, alle) => {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.dataset.reiter = reiter.schluessel;
@@ -709,8 +710,18 @@ class HeatNexusPanel extends Grundlage {
         this._gebaut = false;
         this._zeichnen();
       });
-      leiste.appendChild(taste);
-      if (this._anordnen) leiste.appendChild(this._reiterGriffe(reiter, versteckt.has(reiter.schluessel)));
+      if (!this._anordnen) {
+        leiste.appendChild(taste);
+        return;
+      }
+      // Beim Bearbeiten stehen Name, Pfeile und Auge eines Reiters in einem Rahmen, wie am Griff einer Karte.
+      const rahmen = document.createElement("div");
+      rahmen.className = "rahmen";
+      rahmen.classList.toggle("an", reiter.schluessel === this._reiter);
+      rahmen.classList.toggle("versteckt", versteckt.has(reiter.schluessel));
+      const rand = { erster: stelle === 0, letzter: stelle === alle.length - 1 };
+      rahmen.append(taste, ...this._reiterGriffe(reiter, versteckt.has(reiter.schluessel), rand));
+      leiste.appendChild(rahmen);
     });
     this._reiterTastatur(leiste);
     return leiste;
@@ -739,7 +750,7 @@ class HeatNexusPanel extends Grundlage {
    * Pfeile, Pos1 und Ende bewegen den Fokus, Eingabe wählt.
    */
   _reiterTastatur(leiste) {
-    const reiter = [...leiste.children].filter((kind) => kind.getAttribute("role") === "tab");
+    const reiter = [...leiste.querySelectorAll('[role="tab"]')];
     reiter.forEach((taste) => {
       taste.setAttribute("tabindex", taste.getAttribute("aria-selected") === "true" ? "0" : "-1");
     });
@@ -775,24 +786,27 @@ class HeatNexusPanel extends Grundlage {
     inhalt.querySelectorAll('[role="tab"]').forEach((taste) => taste.setAttribute("aria-controls", ids.join(" ")));
   }
 
-  /** Beim Bearbeiten: Reiter nach links, nach rechts, aus- oder einblenden. */
-  _reiterGriffe(reiter, verborgen) {
-    const griffe = document.createElement("div");
-    griffe.className = "reiter-griffe";
-    [
-      ["mdi:chevron-left", "Nach links", () => this._reiterVerschieben(reiter.schluessel, -1)],
-      ["mdi:chevron-right", "Nach rechts", () => this._reiterVerschieben(reiter.schluessel, 1)],
-      [verborgen ? "mdi:eye-off-outline" : "mdi:eye-outline", verborgen ? "Einblenden" : "Ausblenden", () => this._reiterAusblenden(reiter.schluessel)],
-    ].forEach(([symbol, titel, aktion]) => {
+  /** Beim Bearbeiten: Reiter nach links, nach rechts, aus- oder einblenden; am Rand ist der Pfeil gesperrt. */
+  _reiterGriffe(reiter, verborgen, { erster = false, letzter = false } = {}) {
+    const tasten = [
+      ["mdi:chevron-left", "Nach links", erster, () => this._reiterVerschieben(reiter.schluessel, -1)],
+      ["mdi:chevron-right", "Nach rechts", letzter, () => this._reiterVerschieben(reiter.schluessel, 1)],
+      [verborgen ? "mdi:eye-off-outline" : "mdi:eye-outline", verborgen ? "Einblenden" : "Ausblenden", false, () => this._reiterAusblenden(reiter.schluessel)],
+    ].map(([symbol, titel, gesperrt, aktion]) => {
       const taste = document.createElement("button");
       taste.type = "button";
+      taste.className = "reiter-griff";
       taste.title = this._t(titel);
       taste.setAttribute("aria-label", `${this._t(titel)}: ${this._t(reiter.titel)}`);
+      taste.disabled = gesperrt;
       taste.appendChild(this._symbolKnoten(symbol));
       taste.addEventListener("click", aktion);
-      griffe.appendChild(taste);
+      return taste;
     });
-    return griffe;
+    const trenner = document.createElement("span");
+    trenner.className = "trenner";
+    tasten.splice(2, 0, trenner);
+    return tasten;
   }
 
   /** Der Inhalt einer Anlage in ihrer Sprache. */

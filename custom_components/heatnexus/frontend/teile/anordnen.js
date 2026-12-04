@@ -443,7 +443,7 @@ export const AnordnenMixin = (Basis) =>
     // dort wirft eine ganze Anordnung weg, die niemand wiederherstellen kann.
     const mehr = document.createElement("button");
     mehr.type = "button";
-    mehr.className = "anordnen-taste";
+    mehr.className = "anordnen-taste mehr";
     mehr.title = this._t("Weitere Optionen");
     mehr.setAttribute("aria-label", this._t("Weitere Optionen"));
     mehr.appendChild(this._symbolKnoten("mdi:dots-vertical"));

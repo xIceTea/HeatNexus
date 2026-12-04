@@ -562,7 +562,23 @@ flaeche._reiter = "uebersicht";
 flaeche._anordnen = true;
 flaeche._gebaut = false;
 flaeche._zeichnen();
-bilanz.anordnen = { griffe: flaeche.shadowRoot.querySelectorAll(".anordner-griff").length };
+{
+  const rahmen = flaeche.shadowRoot.querySelector(".reiter").children;
+  const knopf = (r, nr) => r.querySelectorAll("button")[nr];
+  const leistentasten = flaeche.shadowRoot.querySelectorAll(".anordnen-taste");
+  const fertig = leistentasten.find((taste) => taste.className.split(" ").includes("fertig"));
+  bilanz.anordnen = {
+    griffe: flaeche.shadowRoot.querySelectorAll(".anordner-griff").length,
+    leisteBearbeiten: flaeche.shadowRoot.querySelector(".reiter").className.split(" ").includes("bearbeiten"),
+    rahmen: rahmen.map((r) => r.classList.contains("rahmen")),
+    inhalt: rahmen.map((r) => r.querySelectorAll("button").length),
+    gewaehlt: rahmen.filter((r) => r.classList.contains("an")).map((r) => knopf(r, 0).dataset.reiter),
+    randGesperrt: [knopf(rahmen[0], 1).disabled, knopf(rahmen[rahmen.length - 1], 2).disabled, knopf(rahmen[0], 2).disabled],
+    trenner: rahmen.every((r) => !!r.querySelector(".trenner")),
+    fertig: !!fertig,
+    mehr: leistentasten.some((taste) => taste.className.split(" ").includes("mehr")),
+  };
+}
 flaeche._anordnen = false;
 
 // ---------------------------------------------------------------------------
