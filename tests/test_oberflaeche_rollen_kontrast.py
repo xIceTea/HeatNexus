@@ -175,7 +175,7 @@ def test_aus_haelt_auf_karte_grund_und_flaeche(stand):
 
 
 def test_der_rand_von_gewaehlt_hebt_sich_von_jeder_nachbarflaeche_ab(stand):
-    """WCAG 1.4.11: Der Zustand „gewählt“ hält 3:1 gegen Karte, Grund, Fläche und den eigenen Hauch."""
+    """WCAG 1.4.11: Der Zustand „gewählt“ hält 3:1 gegen Karte, Grund, Fläche, den eigenen Hauch und „gilt“."""
     paare = []
     for name, umgebung in _umgebungen(stand).items():
         karte = _wert("var(--hn-karte)", umgebung)
@@ -185,6 +185,7 @@ def test_der_rand_von_gewaehlt_hebt_sich_von_jeder_nachbarflaeche_ab(stand):
             ("Grund", _wert("var(--hn-grund)", umgebung)),
             ("Fläche", _deckend(umgebung, "var(--hn-flaeche)", karte)),
             ("Hauch", _deckend(umgebung, "var(--hn-gewaehlt-hauch)", karte)),
+            ("Gilt", _deckend(umgebung, "var(--hn-gilt-flaeche)", karte)),
         ):
             paare.append((f"{name} {wo}", _kontrast(rand, nachbar)))
     assert not _knapp(paare, GRENZE), _knapp(paare, GRENZE)
