@@ -30,10 +30,22 @@ export const BefundBandMixin = (Basis) =>
       return stelle.b.status === "hinweis" && !this._befundLeer(stelle.b) && !versteckt.has(this._befundKachelKennung(stelle));
     }
 
-    /** Der Hinweis in wenigen Wörtern: das Urteil der Heizgrenze, sonst Zahl und Beisatz der Kachel. */
+    /** Der Hinweis in wenigen Wörtern: das Urteil der Heizgrenze, der auslösende Anteil, sonst Zahl und Beisatz der Kachel. */
     _befundKurzgrund(b) {
       if (b.art === "heizgrenze") return this._befundUrteil(b);
+      const anlass = b.art === "raeume" && (b.angaben || {}).anlass;
+      if (anlass) return this._befundRaumanlass(anlass);
       return `${this._befundKachelwert(b)} ${this._befundBeisatz(b)}`.trim();
+    }
+
+    /** Was „Räume am Ziel“ zum Hinweis macht: zu warm im Mittel oder ein Raum zu oft daneben. */
+    _befundRaumanlass(anlass) {
+      const n = anlass.anteil;
+      if (anlass.art === "warm") return this._tMit("{n} % der Heizstunden mehr als 0,5 K über dem Ziel", { n });
+      const zustand = this._hass && this._hass.states && this._hass.states[anlass.raum];
+      const raum = (zustand && zustand.attributes.friendly_name) || anlass.raum;
+      const text = anlass.art === "unter" ? "{raum}: {n} % der Heizstunden mehr als 0,5 K unter dem Ziel" : "{raum}: {n} % der Heizstunden mehr als 1 K über dem Ziel";
+      return this._tMit(text, { raum, n });
     }
 
     /** Einen Hinweis aus- oder wieder einblenden; Einträge ohne anstehenden Hinweis fallen dabei weg. */

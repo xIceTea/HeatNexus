@@ -547,7 +547,7 @@ export const BefundMixin = (Basis) =>
       }
       if (b.grund === "raeume") return this._t("Braucht Räume. Die Räume werden in der Automatik gewählt.");
       if (b.grund === "automatik") return this._t("Das Hausmodell entsteht, sobald für diesen Heizkreis die Automatik eingerichtet ist. Der Modus „Beobachten“ genügt; geschrieben wird dann nichts.");
-      if (b.art === "starts" && b.grund === "messung") return this._t("Die Wirkung zeigt sich erst im Vergleich von Wochen. Die Messung lässt sich in der Einrichtung der Automatik unter „Wirkung messen“ einschalten.");
+      if (b.art === "starts" && b.grund === "messung") return this._t("Die Wirkung zeigt sich erst im Vergleich von Wochen. Der Schalter „Wirkung messen“ steht im Reiter Automatik unter Einstellungen › Wirkung.");
       if (b.art === "starts" && b.grund === "wochen") {
         const w = a.wochen || {};
         return this._tMit("Noch nicht messbar. Bisher zählen {s} Wochen mit Schreiben und {h} Wochen, in denen die Automatik nur rechnet.", { s: w.schreibt || 0, h: w.haette || 0 });

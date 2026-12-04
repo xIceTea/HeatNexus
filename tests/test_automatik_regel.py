@@ -1209,6 +1209,15 @@ def test_programm_nennt_den_von_der_steuerung_ausgeschalteten_heizkreis(m, w):
     )
 
 
+@pytest.mark.parametrize("betriebswahl", [0, 6])
+def test_programm_nennt_den_per_betriebswahl_abgeschalteten_heizkreis(m, w, betriebswahl):
+    """Standby oder WW-Betrieb an der Steuerung: Begründung und Marke sagen beide „aus“."""
+    felder = {"at": 8.0, "at_steuerung": 8.0, "vl_soll": 35.0, "betriebswahl": betriebswahl}
+    e = m.entscheiden(lage(m, fruehester_beginn=SPAET, **felder), m.Gedaechtnis(), w)
+    assert e.zustand == m.Zustand.PROGRAMM
+    assert e.begruendung == "Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT 8,0 °C."
+
+
 @pytest.mark.parametrize(
     ("sprache", "erwartet"),
     [
@@ -1791,8 +1800,12 @@ def test_der_dialogtext_zur_fremdwaerme_nennt_die_bedingungen_der_absenkung(m):
     from pathlib import Path
 
     js = Path(__file__).parents[1] / "custom_components/heatnexus/frontend/teile/einrichtung.js"
-    abschnitt = js.read_text(encoding="utf-8").split('"5 · Optional: Fremdwärme"')[1]
-    text = re.search(r'b\("([^"]+)", f\.vorrang\)', abschnitt).group(1)
+    abschnitt = (
+        js.read_text(encoding="utf-8")
+        .split('"5 · Optional: Fremdwärme"')[1]
+        .split('"6 · Optional')[0]
+    )
+    text = " ".join(re.findall(r'b\("([^"]+)"', abschnitt))
     letzter_beginn = m.VORLAUF_UNTERGANG + timedelta(minutes=m.MIN_MINUTEN)
     assert letzter_beginn == timedelta(hours=3)
     for teil in (
@@ -1805,3 +1818,23 @@ def test_der_dialogtext_zur_fremdwaerme_nennt_die_bedingungen_der_absenkung(m):
     assert "Sobald eine dieser Quellen liefert, senkt" not in text
     # Drei Stunden gelten für den Beginn; die Absenkung endet zwei Stunden vor Sonnenuntergang.
     assert "Absenkung beginnt nur bei eingeschaltetem Sonnentag" in text
+
+
+@pytest.mark.parametrize(
+    ("felder", "aus"),
+    [
+        ({"betriebswahl": 1, "vl_soll": 35.0}, False),
+        ({"betriebswahl": 0, "vl_soll": 35.0}, True),  # Standby
+        ({"betriebswahl": 6}, True),  # WW-Betrieb
+        ({"betriebswahl": 1, "vl_soll": 0.0}, True),  # über der Heizgrenze der Steuerung
+        ({"betriebswahl": 7, "vl_soll": 40.0}, False),  # Handbetrieb heizt
+        # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um.
+        ({"betriebswahl": 6, "betriebsart": 3, "vl_soll": 35.0}, False),
+        ({"betriebswahl": 0, "betriebsart": 17, "vl_soll": 35.0}, False),
+        ({"betriebswahl": 6, "betriebsart": 18, "vl_soll": 35.0}, False),
+        ({"betriebswahl": 6, "betriebsart": 18, "vl_soll": 0.0}, True),
+    ],
+)
+def test_heizkreis_aus_folgt_betriebswahl_und_vorlauf_soll(m, felder, aus):
+    assert m.heizkreis_aus(lage(m, **felder)) is aus
+    assert m.heizkreis_aus(None) is False

@@ -167,7 +167,7 @@ export const BefundFensterMixin = (Basis) =>
       const leiste = knoten("div", "befund-detailleiste");
       const eingabe = this._befundEingabe(b);
       if (eingabe) leiste.appendChild(eingabe);
-      if (this._befundLeer(b) && (b.grund === "raeume" || b.grund === "automatik")) {
+      if (this._befundLeer(b) && ["raeume", "automatik", "messung"].includes(b.grund)) {
         const sprung = this._befundZurAutomatik();
         sprung.addEventListener("click", () => this._befundFensterSchliessen());
         leiste.appendChild(sprung);

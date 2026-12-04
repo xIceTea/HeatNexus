@@ -15,6 +15,7 @@ from typing import Any
 from .regel import (
     NUR_WW,
     PROGRAMMWAHL,
+    WW_LADUNG,
     Aktion,
     Entscheidung,
     Gedaechtnis,
@@ -30,8 +31,6 @@ OID_DAUER = "/2/10/0"
 WW_BETRIEB = 6
 STANDBY = 0
 PROGRAMM_1 = 1
-# Betriebsarten (`2/9`), in denen die Anlage die Betriebswahl selbst umstellt.
-WW_LADUNG = frozenset({3, 17, 18})
 PROTOKOLL_MAX = 200
 TOLERANZ_MIN = 5.0
 RAUMSOLL_TOLERANZ = 0.3

@@ -491,7 +491,7 @@ export const EinrichtungMixin = (Basis) =>
       abbrechen.textContent = this._t("Abbrechen");
       const einrichten = document.createElement("button");
       einrichten.type = "button";
-      einrichten.className = "dialog-taste bestaetigen";
+      einrichten.className = "dialog-taste akzent";
       einrichten.textContent = k ? this._t("Übernehmen") : this._t("Einrichten");
       leiste.append(abbrechen, einrichten);
       dialog.appendChild(leiste);
@@ -615,7 +615,12 @@ export const EinrichtungMixin = (Basis) =>
         ],
         [
           this._t("5 · Optional: Fremdwärme"),
-          [b("Liefert eine dieser Quellen, zählt der Tag als Sonnentag. Eine Absenkung beginnt nur bei eingeschaltetem Sonnentag und spätestens drei Stunden vor Sonnenuntergang. Liegt die gedämpfte Außentemperatur unter „Sonnentag ohne Hausmodell ab“, bleibt der Heizkreis im Programm. Liefert eine Quelle seit einer Stunde, ist an milden Tagen auch eine Heizpause möglich. Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells. Ein Raum im Bereich eines liefernden Ofens zählt bei der adaptiven Heizkurve nicht als Grund zum Senken. Das gilt nach dem Abschalten weiter, bis der Raum wieder Wärme anfordert, höchstens zwölf Stunden. Hat der Ofen keinen Bereich, gilt das für alle Räume.", f.vorrang)],
+          [
+            b("Sobald eine dieser Quellen liefert, zählt der Tag als Sonnentag. Die Absenkung beginnt nur bei eingeschaltetem Sonnentag und spätestens drei Stunden vor Sonnenuntergang. Solange die gedämpfte Außentemperatur unter „Sonnentag ohne Hausmodell ab“ liegt, bleibt der Heizkreis im Programm."),
+            b("An milden Tagen ist auch eine Heizpause möglich, sobald eine Quelle seit einer Stunde liefert."),
+            b("Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells. Bei der adaptiven Heizkurve gilt ein Raum im Bereich des Ofens nicht als Grund zum Senken. Das bleibt so, bis der Raum wieder Wärme anfordert, höchstens zwölf Stunden nach dem Abschalten."),
+            b("Den Bereich des Ofens legst du in Home Assistant an seinem Gerät fest. Ohne Bereich gilt das für alle Räume.", f.vorrang),
+          ],
         ],
         [
           this._t("6 · Optional: Adaptive Heizkurve"),
@@ -690,7 +695,8 @@ export const EinrichtungMixin = (Basis) =>
         haken.type = "checkbox";
         haken.value = eintrag.entity_id;
         haken.checked = gewaehlt.includes(eintrag.entity_id);
-        const teile = [eintrag.name, eintrag.bereich, eintrag.art === "thermostat" ? this._t("Thermostat") : "", eintrag.wert].filter(Boolean);
+        const art = eintrag.art === "thermostat" ? this._t("Thermostat") : eintrag.bauart ? this._t(eintrag.bauart) : "";
+        const teile = [eintrag.name, eintrag.bereich, art, this._automatikListenwert(eintrag)].filter(Boolean);
         const alter = eintrag.seit ? (Date.now() - Date.parse(eintrag.seit)) / 3600000 : 0;
         if (alter > VERALTET_STUNDEN) {
           teile.push(
@@ -704,6 +710,17 @@ export const EinrichtungMixin = (Basis) =>
         liste.appendChild(zeile);
       });
       return liste;
+    }
+
+    /** Der Wert einer Zeile wie im Panel: Zustände übersetzt, Zahlen im Format der Sprache. */
+    _automatikListenwert(eintrag) {
+      const zustand = this._hass && this._hass.states && this._hass.states[eintrag.entity_id];
+      if (!zustand) return eintrag.wert;
+      if (eintrag.art !== "thermostat") return this._text(eintrag.entity_id);
+      const { current_temperature: ist, temperature: ziel } = zustand.attributes || {};
+      if (ist === null || ist === undefined) return eintrag.wert;
+      const grad = (wert) => `${zahl(wert)} °C`;
+      return this._dezimal(ziel === null || ziel === undefined ? grad(ist) : `${grad(ist)} → ${grad(ziel)}`);
     }
 
     _automatikBeschriftet(text, ...knoten) {

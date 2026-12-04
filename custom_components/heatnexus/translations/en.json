@@ -71,7 +71,7 @@
           "levels": "Info: readings. Operator: mode, setpoints, programs. Service: heating curve, limits. Factory: combustion control, drives.",
           "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling.",
           "writable_advanced": "Unchecked, these parameters are shown read-only.",
-          "update_interval": "How often the system is queried. The value applies to fast values (thermostat, temperatures, pumps); slower values keep their own spacing — 2 minutes for operating values, 15 minutes for meters. Recommended: 30 seconds for one system, 60 seconds for several or for systems with many datapoints.",
+          "update_interval": "How often the system is queried. The value applies to fast values (thermostat, temperatures, pumps); slower values keep their own spacing — 2 minutes for operating values, 15 minutes for meters. 60 seconds is recommended and spares the control unit. With 30 seconds, changes appear sooner.",
           "dashboard": "Adds a “Heating” dashboard to the sidebar that builds itself from the discovered devices.",
           "panel": "Adds a “HeatNexus” entry to the sidebar with a plant diagram, status, heating circuits and quick actions.",
           "zeitwerte": "The controller's own clock. Without the tick they are created disabled; all other time and date fields are unaffected.",
@@ -81,7 +81,7 @@
       },
       "energy_pilot": {
         "title": "Heat pump Energy Pilot",
-        "description": "Should the Energy Pilot run on {anlage}? The heat pump stops for up to 20 minutes. The change takes effect after switching it off and on again.",
+        "description": "With the Energy Pilot the heat pump prefers to run when electricity is cheap, for example with PV surplus or a low price. Should it run on {anlage}? HeatNexus briefly switches the heat pump off and on again for this; it stands still for up to 20 minutes.",
         "data": {
           "einschalten": "Activate Energy Pilot"
         },
@@ -91,7 +91,7 @@
       },
       "energy_pilot_aktiv": {
         "title": "Heat pump Energy Pilot",
-        "description": "The Energy Pilot is already active on {anlage}."
+        "description": "The Energy Pilot is already active on {anlage}; HeatNexus leaves it as it is. HeatNexus supplies the electricity prices from Home Assistant once this is switched on in the options of the system."
       },
       "reauth_confirm": {
         "title": "Update password",
@@ -160,7 +160,7 @@
           "heizraum": "Boiler room sensor"
         },
         "data_description": {
-          "update_interval": "How often the system is queried. The value applies to fast values (thermostat, temperatures, pumps); slower values keep their own spacing — 2 minutes for operating values, 15 minutes for meters. Recommended: 30 seconds for one system, 60 seconds for several or for systems with many datapoints.",
+          "update_interval": "How often the system is queried. The value applies to fast values (thermostat, temperatures, pumps); slower values keep their own spacing — 2 minutes for operating values, 15 minutes for meters. 60 seconds is recommended and spares the control unit. With 30 seconds, changes appear sooner.",
           "dashboard": "Adds a “Heating” dashboard to the sidebar that builds itself from the discovered devices.",
           "panel": "Adds a “HeatNexus” entry to the sidebar with a plant diagram, status, heating circuits and quick actions.",
           "meldung_einlesen": "Shows a notification while HeatNexus reads the plant.",
@@ -435,6 +435,9 @@
           },
           "eingriffe_heute": {
             "name": "Interventions today"
+          },
+          "heizkreis_aus": {
+            "name": "Heating circuit off at the controller"
           }
         }
       },
@@ -871,21 +874,15 @@
           "data": {
             "name": "Name",
             "art": "Type",
-            "pumpe": "Show pump in the diagram",
             "temperatur": "Temperature in the diagram",
-            "vorlauf": "Flow temperature",
-            "ruecklauf": "Return temperature",
             "bedingung_art": "Condition",
             "quelle": "Entity"
           },
           "data_description": {
             "quelle": "The value that decides about the source.",
-            "pumpe": "Draws an impeller in the pipe of the source while it delivers heat.",
             "temperatur": "The diagram shows this value in the drawing of the source, for example the collector temperature of a solar system.",
-            "vorlauf": "The diagram shows it labelled “Flow”.",
-            "ruecklauf": "The diagram shows it labelled “Return”.",
             "name": "The source appears under this name in HeatNexus.",
-            "art": "Sets how the source is drawn in the diagram. A stove heats the room and therefore has no pipe to the accumulator tank.",
+            "art": "Sets how the source is drawn in the diagram. A stove heats the room and therefore has no pipe to the accumulator tank. Set its area on its device after creating it. The automation uses it to identify the rooms it heats.",
             "bedingung_art": "Sets how HeatNexus recognises that the source delivers heat: by a state, a threshold or the difference between two sensors. The values follow in the next step."
           }
         },
@@ -896,13 +893,19 @@
             "zustaende": "States that count as on",
             "gegen": "Second entity",
             "ein": "Switch-on value",
-            "aus": "Switch-off value"
+            "aus": "Switch-off value",
+            "pumpe": "Show pump in the diagram",
+            "vorlauf": "Flow temperature",
+            "ruecklauf": "Return temperature"
           },
           "data_description": {
             "zustaende": "Only these states count as delivering, every other one as off. Missing states can be added to the list.",
             "gegen": "Its value is subtracted from the first entity.",
             "ein": "From this value the source counts as delivering.",
-            "aus": "Only below this it counts as off again. Empty means the same value."
+            "aus": "Only below this it counts as off again. Empty means the same value.",
+            "pumpe": "Draws an impeller in the pipe of the source while it delivers heat.",
+            "vorlauf": "The diagram shows it labelled “Flow”.",
+            "ruecklauf": "The diagram shows it labelled “Return”."
           }
         }
       },

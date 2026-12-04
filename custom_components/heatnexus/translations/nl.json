@@ -71,7 +71,7 @@
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
           "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd.",
           "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
-          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen: 30 seconden voor één installatie, 60 seconden voor meerdere of voor installaties met veel datapunten.",
+          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen is 60 seconden, dat ontziet het bedieningspaneel. Met 30 seconden verschijnen wijzigingen sneller.",
           "dashboard": "Voegt een dashboard “Verwarming” toe aan de zijbalk, dat zich opbouwt uit de gevonden apparaten.",
           "panel": "Voegt een item “HeatNexus” toe aan de zijbalk met installatieschema, status, verwarmingscircuits en snelle bediening.",
           "zeitwerte": "De klok van de regelaar. Zonder vinkje uitgeschakeld aangemaakt; alle andere tijd- en datumvelden blijven hierdoor ongewijzigd.",
@@ -81,7 +81,7 @@
       },
       "energy_pilot": {
         "title": "Energy Pilot van de warmtepomp",
-        "description": "Moet de Energy Pilot op {anlage} draaien? De warmtepomp staat daarbij tot 20 minuten stil. De wijziging wordt van kracht na uit- en weer inschakelen.",
+        "description": "Met de Energy Pilot draait de warmtepomp bij voorkeur wanneer stroom goedkoop is, bijvoorbeeld bij PV-overschot of een lage stroomprijs. Moet hij op {anlage} draaien? HeatNexus schakelt de warmtepomp daarvoor kort uit en weer in; hij staat daarbij tot 20 minuten stil.",
         "data": {
           "einschalten": "Energy Pilot activeren"
         },
@@ -91,7 +91,7 @@
       },
       "energy_pilot_aktiv": {
         "title": "Energy Pilot van de warmtepomp",
-        "description": "De Energy Pilot is op {anlage} al actief."
+        "description": "De Energy Pilot is op {anlage} al actief; HeatNexus verandert daar niets aan. De stroomprijzen uit Home Assistant levert HeatNexus zodra dat in de opties van de installatie is ingeschakeld."
       },
       "reauth_confirm": {
         "title": "Wachtwoord bijwerken",
@@ -160,7 +160,7 @@
           "heizraum": "Sensor stookruimte"
         },
         "data_description": {
-          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen: 30 seconden voor één installatie, 60 seconden voor meerdere of voor installaties met veel datapunten.",
+          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen is 60 seconden, dat ontziet het bedieningspaneel. Met 30 seconden verschijnen wijzigingen sneller.",
           "dashboard": "Voegt een dashboard “Verwarming” toe aan de zijbalk, dat zich opbouwt uit de gevonden apparaten.",
           "panel": "Voegt een item “HeatNexus” toe aan de zijbalk met installatieschema, status, verwarmingscircuits en snelle bediening.",
           "meldung_einlesen": "Toont een melding zolang HeatNexus de installatie inleest.",
@@ -435,6 +435,9 @@
           },
           "eingriffe_heute": {
             "name": "Ingrepen vandaag"
+          },
+          "heizkreis_aus": {
+            "name": "Verwarmingscircuit uit op de regeling"
           }
         }
       },
@@ -871,21 +874,15 @@
           "data": {
             "name": "Naam",
             "art": "Soort",
-            "pumpe": "Pomp in het schema tonen",
             "temperatur": "Temperatuur in het schema",
-            "vorlauf": "Aanvoertemperatuur",
-            "ruecklauf": "Retourtemperatuur",
             "bedingung_art": "Voorwaarde",
             "quelle": "Entiteit"
           },
           "data_description": {
             "quelle": "De waarde die over de bron beslist.",
-            "pumpe": "Tekent een pompwaaier in de leiding van de bron zolang ze warmte levert.",
             "temperatur": "Het schema toont deze waarde in de tekening van de bron, bijvoorbeeld de collectortemperatuur van een zonneboilersysteem.",
-            "vorlauf": "Het schema toont deze met het label „Aanvoer”.",
-            "ruecklauf": "Het schema toont deze met het label „Retour”.",
             "name": "Onder deze naam verschijnt de bron in HeatNexus.",
-            "art": "Bepaalt hoe de bron in het schema wordt getekend. Een kachel verwarmt de ruimte en heeft daarom geen leiding naar het buffervat.",
+            "art": "Bepaalt hoe de bron in het schema wordt getekend. Een kachel verwarmt de ruimte en heeft daarom geen leiding naar het buffervat. Stel na het aanmaken de ruimte in op het apparaat van de kachel. Daaraan herkent de automatisering de kamers die hij verwarmt.",
             "bedingung_art": "Bepaalt waaraan HeatNexus herkent dat de bron warmte levert: aan een toestand, een drempel of het verschil tussen twee sensoren. De waarden volgen in de volgende stap."
           }
         },
@@ -896,13 +893,19 @@
             "zustaende": "Toestanden die als aan gelden",
             "gegen": "Tweede entiteit",
             "ein": "Inschakelwaarde",
-            "aus": "Uitschakelwaarde"
+            "aus": "Uitschakelwaarde",
+            "pumpe": "Pomp in het schema tonen",
+            "vorlauf": "Aanvoertemperatuur",
+            "ruecklauf": "Retourtemperatuur"
           },
           "data_description": {
             "zustaende": "Alleen deze toestanden gelden als leverend, elke andere als uit. Ontbrekende toestanden kunnen aan de lijst worden toegevoegd.",
             "gegen": "De waarde ervan wordt van de eerste entiteit afgetrokken.",
             "ein": "Vanaf deze waarde geldt de bron als leverend.",
-            "aus": "Pas daaronder geldt ze weer als uit. Leeg betekent dezelfde waarde."
+            "aus": "Pas daaronder geldt ze weer als uit. Leeg betekent dezelfde waarde.",
+            "pumpe": "Tekent een pompwaaier in de leiding van de bron zolang ze warmte levert.",
+            "vorlauf": "Het schema toont deze met het label „Aanvoer”.",
+            "ruecklauf": "Het schema toont deze met het label „Retour”."
           }
         }
       },

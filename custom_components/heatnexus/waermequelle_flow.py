@@ -1,7 +1,7 @@
 """Der Subeintrag für eine Wärmequelle ohne Windhager-Steuerung.
 
-Zwei Schritte: erst Name, Bauart und Bedingungsart, dann nur die Felder der
-gewählten Art. Die Regel selbst prüft `bedingung.py`.
+Zwei Schritte: erst Name, Bauart und Bedingungsart, dann die Felder der
+gewählten Art und, außer beim Ofen, die Leitung im Schaubild. Die Regel selbst prüft `bedingung.py`.
 """
 
 from __future__ import annotations
@@ -28,6 +28,8 @@ from . import bedingung, waermequelle
 from .const import (
     CONF_LABEL,
     CONF_SYSTEMS,
+    QUELLE_IM_PUFFER,
+    QUELLE_IM_RAUM,
     QUELLE_SOLAR,
     QUELLEN_ARTEN,
     QUELLEN_MAX,
@@ -45,6 +47,8 @@ ZUSTANDSTEXTE = {"on": "Ein", "off": "Aus"}
 # Ersatzzustände von Home Assistant. Als Bedingung gewählt stünde die Quelle
 # auf einem Zustand, den sie im Betrieb nie meldet.
 OHNE_WAHL = frozenset({"unavailable", "unknown", "none", ""})
+# Was die Leitung zum Puffer zeigt; ein Ofen heizt den Raum und hat keine.
+LEITUNG_TEMPERATUREN = ("vorlauf", "ruecklauf")
 
 
 def quellen_schema(vorhanden: Mapping[str, Any]) -> vol.Schema:
@@ -60,16 +64,10 @@ def quellen_schema(vorhanden: Mapping[str, Any]) -> vol.Schema:
                     translation_key="quellenart",
                 )
             ),
-            vol.Required("pumpe", default=bool(vorhanden.get("pumpe", False))): bool,
-            # Freiwillig, auch aus fremden Integrationen; das Schaubild zeigt die Werte in der Quelle.
-            **{
-                vol.Optional(feld, description={"suggested_value": vorhanden.get(feld)}): (
-                    EntitySelector(
-                        EntitySelectorConfig(domain="sensor", device_class="temperature")
-                    )
-                )
-                for feld in QUELLEN_TEMPERATUREN
-            },
+            # Freiwillig, auch aus fremden Integrationen; das Schaubild zeigt den Wert in der Quelle.
+            vol.Optional(
+                "temperatur", description={"suggested_value": vorhanden.get("temperatur")}
+            ): _temperaturwahl(),
             vol.Required(
                 "bedingung_art", default=regel.get("art", bedingung.ART_ZUSTAND)
             ): SelectSelector(
@@ -84,6 +82,30 @@ def quellen_schema(vorhanden: Mapping[str, Any]) -> vol.Schema:
             ): EntitySelector(),
         }
     )
+
+
+def _temperaturwahl() -> EntitySelector:
+    return EntitySelector(EntitySelectorConfig(domain="sensor", device_class="temperature"))
+
+
+def leitung_schema(vorhanden: Mapping[str, Any]) -> vol.Schema:
+    """Pumpe, Vorlauf und Rücklauf der Leitung zum Puffer; nur für Quellen mit Leitung."""
+    return vol.Schema(
+        {
+            vol.Required("pumpe", default=bool(vorhanden.get("pumpe", False))): bool,
+            **{
+                vol.Optional(feld, description={"suggested_value": vorhanden.get(feld)}): (
+                    _temperaturwahl()
+                )
+                for feld in LEITUNG_TEMPERATUREN
+            },
+        }
+    )
+
+
+def hat_leitung(art: Any) -> bool:
+    """Ob die Bauart eine Leitung zum Puffer hat; ein Ofen heizt den Raum, ein Heizstab sitzt im Puffer."""
+    return art not in QUELLE_IM_RAUM | QUELLE_IM_PUFFER
 
 
 def zustandsvorschlaege(hass: Any, entity_id: str | None) -> list[str]:
@@ -164,13 +186,24 @@ def _temperaturen(user_input: Mapping[str, Any]) -> dict[str, Any]:
     return {feld: user_input.get(feld) or None for feld in QUELLEN_TEMPERATUREN}
 
 
+def _leitung(user_input: Mapping[str, Any]) -> dict[str, Any]:
+    """Die Felder der Leitung, soweit die Eingabe sie trägt; der erste Schritt fragt sie nicht ab."""
+    stand: dict[str, Any] = {}
+    if "pumpe" in user_input:
+        stand["pumpe"] = bool(user_input["pumpe"])
+    stand.update(
+        {feld: user_input[feld] or None for feld in LEITUNG_TEMPERATUREN if feld in user_input}
+    )
+    return stand
+
+
 def eingabe_als_stand(user_input: Mapping[str, Any]) -> dict[str, Any]:
     """Die Eingabe in die Form bringen, die das Formular als Vorgabe liest."""
     return {
         "name": user_input.get("name", ""),
         "art": user_input.get("art", QUELLE_SOLAR),
-        "pumpe": bool(user_input.get("pumpe", False)),
-        **_temperaturen(user_input),
+        "temperatur": user_input.get("temperatur") or None,
+        **_leitung(user_input),
         "bedingung": {
             "art": user_input.get("bedingung_art"),
             "quelle": user_input.get("quelle"),
@@ -231,14 +264,17 @@ def quelle_aus_eingabe(
     if not bedingung.vollstaendig(regel):
         return None, {"base": "bedingung_unvollstaendig"}
     art = user_input.get("art", QUELLE_SOLAR)
+    temperaturen = _temperaturen(user_input)
+    if not hat_leitung(art):
+        temperaturen.update(dict.fromkeys(LEITUNG_TEMPERATUREN))
     return {
         # Ein leerer Name ließe den Subeintrag ohne Titel in der Übersicht
         # stehen. Die Bauart benennt die Quelle dann für ihn.
         "name": (user_input.get("name") or "").strip()
         or uebersetzt(QUELLEN_ARTEN.get(art, "Wärmequelle")),
         "art": art,
-        "pumpe": bool(user_input.get("pumpe", False)),
-        **_temperaturen(user_input),
+        "pumpe": hat_leitung(art) and bool(user_input.get("pumpe", False)),
+        **temperaturen,
         "bedingung": waermequelle.bedingung_pruefen(regel),
     }, {}
 
@@ -336,11 +372,15 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
     async def async_step_regel(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Wann die Quelle liefert. Jede Bedingungsart fragt eigene Felder ab."""
+        """Wann die Quelle liefert. Jede Bedingungsart fragt eigene Felder ab, dazu die Leitung."""
         regel = dict(self._stand.get("bedingung") or {})
+        leitung = hat_leitung(self._stand.get("art"))
         errors: dict[str, str] = {}
         if user_input is not None:
             eingabe = {**stand_als_eingabe(self._stand), **user_input}
+            # Ein geleertes Feld fehlt in der Eingabe; es darf den alten Wert nicht stehen lassen.
+            if leitung:
+                eingabe.update({feld: user_input.get(feld) for feld in LEITUNG_TEMPERATUREN})
             quelle, errors = quelle_aus_eingabe(
                 eingabe, woerterbuch_des_eintrags(self.hass, self._get_entry())
             )
@@ -350,14 +390,17 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
             self._stand = stand_zusammenfuehren(self._stand, eingabe)
             regel = dict(self._stand.get("bedingung") or {})
 
+        schema = regel_schema(
+            str(regel.get("art") or ""),
+            self._stand,
+            zustandsvorschlaege(self.hass, regel.get("quelle")),
+            woerterbuch_des_eintrags(self.hass, self._get_entry()),
+        )
+        if leitung:
+            schema = schema.extend(leitung_schema(self._stand).schema)
         return self.async_show_form(
             step_id="regel",
-            data_schema=regel_schema(
-                str(regel.get("art") or ""),
-                self._stand,
-                zustandsvorschlaege(self.hass, regel.get("quelle")),
-                woerterbuch_des_eintrags(self.hass, self._get_entry()),
-            ),
+            data_schema=schema,
             errors=errors,
             description_placeholders={"quelle": self._quellenname(regel.get("quelle"))},
         )

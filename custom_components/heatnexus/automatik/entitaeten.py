@@ -153,6 +153,7 @@ class AutomatikZustand(AutomatikEntitaet, SensorEntity):
             "kurz": t.satz(kurz) if kurz else None,
             "pausiert_bis": laufzeit.pausiert_bis.isoformat() if laufzeit.pausiert_bis else None,
             "eingriffe_heute": laufzeit.steller.stand.eingriffe,
+            "heizkreis_aus": regel.heizkreis_aus(laufzeit.lage),
         }
 
 

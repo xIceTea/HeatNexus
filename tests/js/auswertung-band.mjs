@@ -24,7 +24,7 @@ const STAND = {
       art: "heizkreis",
       kennung: "hk",
       titel: "Heizkreis Süd",
-      befunde: [befund("vorlauf", "hinweis", 12, "%", { je_tag: TAGE }, "vorlaeufig"), befund("raeume", "hinweis", 54, "%"), befund("naechte", "unauffaellig", 0.2, "K")],
+      befunde: [befund("vorlauf", "hinweis", 12, "%", { je_tag: TAGE }, "vorlaeufig"), befund("raeume", "hinweis", 54, "%", { anlass: { art: "warm", anteil: 41 } }), befund("naechte", "unauffaellig", 0.2, "K")],
     },
     { art: "kessel", kennung: "/1/60/0", titel: "Testhaus", befunde: [befund("laufzeit", "hinweis", 2.4, "h", { je_tag: TAGE }), befund("starts", "unauffaellig", 4, "%")] },
   ],
@@ -102,7 +102,13 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   let k = karte();
   pruefen(JSON.stringify(sichtbare(k).map(name)) === JSON.stringify(["Räume am Ziel", "Laufzeit je Start", "Vorlauf unter Soll"]) && !band(k).querySelector(".befund-band-taste"), "Band: drei Hinweise stehen alle da, belastbare zuerst", sichtbare(k).map(name));
   const raeume = zeilen(k)[0];
-  pruefen(text(raeume.querySelector(".befund-band-angabe")) === "Heizkreis Süd · 54 % der Heizstunden am Ziel oder darüber", "Band: Zeile nennt Ort und Kurzgrund", text(raeume.querySelector(".befund-band-angabe")));
+  pruefen(text(raeume.querySelector(".befund-band-angabe")) === "Heizkreis Süd · 41 % der Heizstunden mehr als 0,5 K über dem Ziel", "Band: Zeile nennt Ort und Kurzgrund", text(raeume.querySelector(".befund-band-angabe")));
+  // Ein einzelner Raum löst den Hinweis aus: Das Band nennt ihn mit seinem Anteil.
+  const raumBefund = STAND.abschnitte[0].befunde[1];
+  raumBefund.angaben.anlass = { art: "unter", anteil: 25, raum: "climate.bad" };
+  element._hass.states["climate.bad"] = { state: "heat", attributes: { friendly_name: "Bad" } };
+  pruefen(text(zeilen(karte())[0].querySelector(".befund-band-angabe")) === "Heizkreis Süd · Bad: 25 % der Heizstunden mehr als 0,5 K unter dem Ziel", "Band: ein kalter Raum steht mit Namen und Anteil", text(zeilen(karte())[0]));
+  raumBefund.angaben.anlass = { art: "warm", anteil: 41 };
   pruefen(text(zeilen(k)[2]).includes("vorläufig") && !text(raeume).includes("vorläufig"), "Band: „vorläufig“ steht nur am vorläufigen Hinweis", text(zeilen(k)[2]));
   raeume.querySelector(".befund-band-sprung").ausloesen("click");
   const ziel = kachel(k, "raeume");
@@ -174,6 +180,22 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   element._anordnung = { einstellungen: { gruppen_versteckt: [`${ANLAGE.id}|heizkreis|hk`, `${ANLAGE.id}|kessel|`] } };
   pruefen(!band(karte()), "Band: ohne Hinweis kein Band", null);
   element._anordnung = { einstellungen: {} };
+}
+
+{
+  // Die Wirkung der Automatik ohne Ergebnis: Die Kachel nennt den Grund, nicht „Sammelt noch Tage“.
+  const starts = STAND.abschnitte[1].befunde[1];
+  const vorher = { ...starts };
+  const grund = () => text(kachel(karte(), "starts").querySelector(".befund-kachelgrund"));
+  Object.assign(starts, { status: "sammelt", wert: null, einheit: null, grund: "messung" });
+  pruefen(grund() === "Messung ist aus", "Kachel: ohne Messung „Messung ist aus“", grund());
+  const fenster = element._befundGrund(starts);
+  pruefen(fenster.includes("Einstellungen › Wirkung"), "Fenster: nennt den Ort des Schalters", fenster);
+  const leiste = element._befundDetailleiste({ b: starts, anlageId: ANLAGE.id, abschnitt: STAND.abschnitte[1] });
+  pruefen(text(leiste.querySelector(".befund-sprung")) === "Zur Automatik", "Fenster: ohne Messung springt eine Taste zur Automatik", text(leiste));
+  starts.grund = "wochen";
+  pruefen(grund() === "Sammelt noch Wochen", "Kachel: mit Messung „Sammelt noch Wochen“", grund());
+  Object.assign(starts, vorher);
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));
