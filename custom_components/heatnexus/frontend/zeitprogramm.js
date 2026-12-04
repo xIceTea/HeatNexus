@@ -44,14 +44,14 @@ WOCHENTAGE.forEach(([code, text]) => {
 // Die Farbskalen der Spur; die Töne stehen in stil/zeitprogramme.js. Eine Stufe ist [Anteil der Spanne, Variable].
 // Gemischt wird in oklab, damit zwischen zwei Stufen kein fremder Ton entsteht.
 const WAERME = [
-  [0, "--zp-w0"],
-  [1 / 3, "--zp-w1"],
-  [5 / 9, "--zp-w2"],
-  [7 / 9, "--zp-w3"],
-  [1, "--zp-w4"],
+  [0, "--hn-waerme0"],
+  [1 / 3, "--hn-waerme1"],
+  [5 / 9, "--hn-waerme2"],
+  [7 / 9, "--hn-waerme3"],
+  [1, "--hn-waerme4"],
 ];
 // Blau, Orange und Rot je für ein Drittel der Spanne; gemischt wird nur innerhalb einer Familie.
-const BLAUROT = ["blau", "orange", "rot"].map((familie) => [0, 0.5, 1].map((stelle, n) => [stelle, `--zp-${familie}${n}`]));
+const BLAUROT = ["blau", "orange", "rot"].map((familie) => [0, 0.5, 1].map((stelle, n) => [stelle, `--hn-${familie}${n}`]));
 const FARBE_AUS = "var(--zp-aus)";
 const FARBE_EIN = "var(--hn-akzent)";
 
@@ -262,7 +262,7 @@ export function zeilenvortag(bloecke, tage) {
   return gruppen.length ? gruppen[0].wert : null;
 }
 
-/** „je nach Vortag: Mo 43\u202f°C, Di–Fr 20\u202f°C“; `text` schreibt einen Wert. */
+/** „je nach Vortag: Mo 43, Di–Fr 20“ mit schmalem Leerzeichen vor °C; `text` schreibt einen Wert. */
 export function vortagText(gruppen, text, t = OHNE) {
   const werte = (gruppen || []).map((gruppe) => `${tagesbereich(gruppe.tage, t)} ${text(gruppe.wert)}`);
   return `${t("je nach Vortag")}: ${werte.join(", ")}`;
@@ -425,7 +425,7 @@ export function blockraster(bloecke, t = OHNE) {
  * Zirkulation und Freigabezeiten schreiben 0/1, Heizprogramme Temperaturen.
  * Die Anlage sagt es nicht dazu; sie steht in beiden Fällen unter derselben
  * Typkennung. Am Wertebereich ist es aber eindeutig – eine Solltemperatur von
- * 1\u202f°C gibt es nicht.
+ * 1 Grad gibt es nicht.
  */
 export function istSchaltprogramm(bloecke) {
   const werte = (bloecke || []).flatMap((block) => block.punkte.map((punkt) => punkt.wert));
@@ -440,14 +440,14 @@ export function schaltetNie(bloecke) {
 
 /**
  * Feste Farbspanne je Art, wie am Bediengerät: gleiche Temperatur, gleiche Farbe in jedem
- * Programm, und 65\u202f°C Wasser sieht nicht aus wie 25\u202f°C Raum. Darunter und darüber gilt die Endfarbe.
+ * Programm, und 65 Grad Wasser sieht nicht aus wie 25 Grad Raum. Darunter und darüber gilt die Endfarbe.
  */
 export const SKALEN = {
   raum: { min: 16, max: 25 },
   wasser: { min: 40, max: 65 },
 };
 
-// Ohne Angabe des Servers entscheidet der Wert: eine Raumtemperatur über 30\u202f°C gibt es nicht.
+// Ohne Angabe des Servers entscheidet der Wert: eine Raumtemperatur über 30 Grad gibt es nicht.
 const RAUM_HOECHSTENS = 30;
 
 /**
@@ -495,7 +495,7 @@ function stufenfarbe(stufen, anteil) {
 /** Farbe eines Abschnitts als CSS-Wert: die Stufe seiner Temperatur, der Ton seines Tarifs, bzw. Ein und Aus. */
 export function farbe(wert, grenzen) {
   if (grenzen.schalt) return wert >= 0.5 ? FARBE_EIN : FARBE_AUS;
-  if (grenzen.tarif) return `var(--zp-tarif${Math.min(Math.max(Math.round(wert), 0), TARIFE - 1) + 1})`;
+  if (grenzen.tarif) return `var(--hn-tarif${Math.min(Math.max(Math.round(wert), 0), TARIFE - 1) + 1})`;
   const { min, max } = SKALEN[grenzen.art === "wasser" ? "wasser" : "raum"];
   const anteil = Math.min(Math.max((wert - min) / (max - min), 0), 1);
   if (grenzen.farbskala === "akzent") {

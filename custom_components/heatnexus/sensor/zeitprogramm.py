@@ -19,6 +19,7 @@ from ..const import (
 from ..entity import WindhagerEntity
 from ..error_texts import textsprache
 from ..exceptions import WindhagerError, WindhagerValueError, mit_text
+from ..texte import SCHMAL
 from .gemeinsam import SensorMerkmal
 
 # Schaltpunkt: {"time": "HH:MM", "value": <Temperatur>}
@@ -71,10 +72,10 @@ def _auf_zeitraster(t: str) -> str:
     return f"{minute // 60:02d}:{minute % 60:02d}"
 
 
-def _grad(wert: float, sprache: str) -> str:
-    """„27,5 °C“; Englisch mit Punkt."""
+def _grad(wert: float, sprache: str, trenner: str = " ") -> str:
+    """„27,5 °C“; Englisch mit Punkt. Der Zustand ist Daten für Vorlagen und trennt normal."""
     text = _zahl(round(float(wert), 1))
-    return f"{text if sprache == 'en' else text.replace('.', ',')}\u202f°C"
+    return f"{text if sprache == 'en' else text.replace('.', ',')}{trenner}°C"
 
 
 def _auf_wertraster(val: float, grenzen: tuple[float, float], sprache: str = "de") -> float:
@@ -86,9 +87,9 @@ def _auf_wertraster(val: float, grenzen: tuple[float, float], sprache: str = "de
             WindhagerValueError,
             "wert_ausserhalb",
             # Genannt wird der Wert, über den entschieden wurde, nicht die Eingabe.
-            wert=_grad(gerundet, sprache),
-            min=_grad(unten, sprache),
-            max=_grad(oben, sprache),
+            wert=_grad(gerundet, sprache, SCHMAL),
+            min=_grad(unten, sprache, SCHMAL),
+            max=_grad(oben, sprache, SCHMAL),
         )
     return gerundet
 

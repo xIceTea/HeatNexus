@@ -24,7 +24,7 @@ export function skalaProzent(wert, von, bis) {
   return Math.round(Math.max(0, Math.min(100, anteil)) * 10) / 10;
 }
 
-/** Bereich der Außentemperatur-Skala: um die Heizgrenze der Steuerung, sonst 5 bis 25\u202f°C. */
+/** Bereich der Außentemperatur-Skala: um die Heizgrenze der Steuerung, sonst 5 bis 25 Grad. */
 export function aussenBereich(grenze) {
   if (grenze === null || grenze === undefined || Number.isNaN(Number(grenze))) return [5, 25];
   return [Number(grenze) - 12, Number(grenze) + 8];

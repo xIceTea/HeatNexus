@@ -46,7 +46,7 @@ def test_temperaturprogramm_bleibt_in_grad(sensoren):
     punkte = [{"time": "06:00", "value": 21}, {"time": "22:00", "value": 0}]
     klasse = sensoren.WindhagerTimeProgramSensor
     assert klasse._schaltet([{"switchPoints": punkte}]) is False
-    assert klasse._fmt_points(punkte) == "06:00→21\u202f°C, 22:00→0\u202f°C"
+    assert klasse._fmt_points(punkte) == "06:00→21 °C, 22:00→0 °C"
 
 
 # ---------------------------------------------------------------------------
@@ -582,9 +582,9 @@ def test_zeitprogramm_fasst_wochentage_und_schaltpunkte_zusammen(sensoren):
 @pytest.mark.parametrize(
     ("sprache", "erwartet"),
     [
-        ("de", "Mo, Di: 06:00→21\u202f°C | täglich: keine Schaltpunkte"),
-        ("en", "Mo, Tu: 06:00→21\u202f°C | daily: no switch points"),
-        ("nl", "Ma, Di: 06:00→21\u202f°C | dagelijks: geen schakelpunten"),
+        ("de", "Mo, Di: 06:00→21 °C | täglich: keine Schaltpunkte"),
+        ("en", "Mo, Tu: 06:00→21 °C | daily: no switch points"),
+        ("nl", "Ma, Di: 06:00→21 °C | dagelijks: geen schakelpunten"),
     ],
 )
 def test_zeitprogramm_folgt_der_sprache_der_datenpunkte(sensoren, sprache, erwartet):
@@ -677,9 +677,9 @@ async def test_stromtarifprogramm_lehnt_das_schreiben_ab(sensoren):
 @pytest.mark.parametrize(
     ("sprache", "erwartet"),
     [
-        ("de", "Mo–Fr: 06:00→27,5\u202f°C, 22:00→25,5\u202f°C | Sa, So: 07:00→21\u202f°C"),
-        ("en", "Mo–Fr: 06:00→27.5\u202f°C, 22:00→25.5\u202f°C | Sa, Su: 07:00→21\u202f°C"),
-        ("nl", "Ma–Vr: 06:00→27,5\u202f°C, 22:00→25,5\u202f°C | Za, Zo: 07:00→21\u202f°C"),
+        ("de", "Mo–Fr: 06:00→27,5 °C, 22:00→25,5 °C | Sa, So: 07:00→21 °C"),
+        ("en", "Mo–Fr: 06:00→27.5 °C, 22:00→25.5 °C | Sa, Su: 07:00→21 °C"),
+        ("nl", "Ma–Vr: 06:00→27,5 °C, 22:00→25,5 °C | Za, Zo: 07:00→21 °C"),
     ],
 )
 def test_zustand_fasst_tage_zusammen_und_schreibt_zahlen_der_sprache(sensoren, sprache, erwartet):
@@ -755,7 +755,7 @@ def test_das_pufferprogramm_des_hybridmanagers_zeigt_auch_null_in_grad(sensoren)
     """`54/15` führt 0–60 °C; eine 0 ist dort kein „Aus“."""
     entity = _programm_an(sensoren, "/1/60/2/54/15/0", [{"time": "06:00", "value": 0}])
 
-    assert entity.native_value == "Mo: 06:00→0\u202f°C"
+    assert entity.native_value == "Mo: 06:00→0 °C"
 
 
 @pytest.mark.parametrize("oid", ["/1/60/1/50/14/0", "/1/60/1/59/95/0", "/1/15/0/5/65/0"])

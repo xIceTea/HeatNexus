@@ -21,12 +21,12 @@ assert.equal(englisch.locale.date_format, "DMY");
 assert.equal(englisch.states, hass.states);
 assert.equal(flaeche._kartenHass({ dataset: { sprache: "en" } }), englisch);
 // Legende und Tooltip fragen `formatEntityState`, auch mit einem Wert aus dem Verlauf.
-assert.equal(englisch.formatEntityState(aussen), "11.7 °C");
-assert.equal(englisch.formatEntityState(aussen, "1234.5"), "1,234.5 °C");
+assert.equal(englisch.formatEntityState(aussen), "11.7\u202f°C");
+assert.equal(englisch.formatEntityState(aussen, "1234.5"), "1,234.5\u202f°C");
 assert.equal(englisch.formatEntityState({ entity_id: "sensor.phase", state: "an", attributes: {} }), "HA:an");
 const niederlaendisch = flaeche._kartenHass({ dataset: { sprache: "nl" } });
-assert.equal(niederlaendisch.formatEntityState(aussen, 1234.5), "1.234,5 °C");
-assert.equal(niederlaendisch.formatEntityState(aussen, 11.733333), "11,733 °C");
+assert.equal(niederlaendisch.formatEntityState(aussen, 1234.5), "1.234,5\u202f°C");
+assert.equal(niederlaendisch.formatEntityState(aussen, 11.733333), "11,733\u202f°C");
 assert.equal(flaeche._kartenHass({ dataset: { sprache: "" } }).locale.language, "en");
 assert.equal(flaeche._kartenHass({ dataset: { sprache: "de" } }), hass);
 console.log("ok");

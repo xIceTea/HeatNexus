@@ -20,6 +20,7 @@ import {
 } from "../ordnung.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
 import { kesselzustand } from "./kesselzustand.js";
+import { schmalVorGrad } from "./werte.js";
 import { uhrzeitText } from "./zeit.js";
 
 // Großes Symbol und Abzeichen je Stufe, in den Farben der Meldungsarten von Windhager:
@@ -173,7 +174,7 @@ export const UebersichtMixin = (Basis) =>
           kennwert.symbol,
           // Was statt einer Zahl dasteht, solange der Wert nicht über null
           // liegt – bei der Wärmeanforderung des Pumpen-/Relaismoduls ein
-          // Strich. Ein „0,0\u202f°C" behauptete dort eine Anforderung mit null
+          // Strich. Ein „0,0“ mit °C behauptete dort eine Anforderung mit null
           // Grad.
           kennwert.ersatz_unter_null
         )
@@ -330,7 +331,7 @@ export const UebersichtMixin = (Basis) =>
       const kurz = zustand && zustand.attributes.kurz;
       abzeichen.hidden = !kurz;
       if (!kurz) return;
-      text.textContent = kurz;
+      text.textContent = schmalVorGrad(kurz);
       abzeichen.dataset.zustand = zustand.state;
       symbol.setAttribute("icon", AUTOMATIK_SYMBOLE[zustand.state] || "mdi:robot-outline");
     });

@@ -48,6 +48,8 @@ export const GRUND = `
     --hn-rollschatten: rgba(0, 0, 0, 0.22);
     /* Dunkle Schrift auf hellen Spuren, solange der Browser keine relativen Farben kennt. */
     --hn-dunkle-schrift: rgba(10, 15, 20, 0.82);
+    /* Marke im Schaubild unter dem Mauszeiger, wenn sie ein Fenster öffnet. */
+    --hn-marke-grund-hover: rgba(10, 14, 19, 0.92);
     /* Farbrad der Taste für eine eigene Farbe; bunt in jedem Farbsatz. */
     --hn-farbrad: conic-gradient(#ef5350, #ffca28, #66bb6a, #29b6f6, #ab47bc, #ef5350);
     --hn-farbrad-symbol: #fff;
@@ -86,6 +88,28 @@ export const GRUND = `
     --hn-gilt: var(--hn-akzent);
     --hn-gilt-flaeche: color-mix(in srgb, var(--hn-akzent) 14%, var(--hn-karte));
     --hn-aus: var(--hn-gedaempft);
+    /* Stufen der Zeitprogramme. Wärmeskala: kühles Grau-Blau über Sand und Orange zu Orange-Rot. */
+    --hn-waerme0: oklch(0.91 0.03 240);
+    --hn-waerme1: oklch(0.83 0.08 92);
+    --hn-waerme2: oklch(0.75 0.12 76);
+    --hn-waerme3: oklch(0.66 0.16 56);
+    --hn-waerme4: oklch(0.56 0.19 38);
+    /* Blau bis Rot in drei Tonfamilien: Blau von kräftig nach hell, Orange von hell nach kräftig, Rot von hell nach tief. */
+    --hn-blau0: oklch(0.55 0.16 252);
+    --hn-blau1: oklch(0.67 0.15 242);
+    --hn-blau2: oklch(0.8 0.11 232);
+    --hn-orange0: oklch(0.89 0.09 78);
+    --hn-orange1: oklch(0.81 0.14 64);
+    --hn-orange2: oklch(0.74 0.17 52);
+    --hn-rot0: oklch(0.66 0.21 32);
+    --hn-rot1: oklch(0.57 0.21 28);
+    --hn-rot2: oklch(0.47 0.18 24);
+    /* Tarife tragen feste Töne ohne Rangfolge; ihre Helligkeit hält hell wie dunkel 3:1 zu jeder Fläche. */
+    --hn-tarif1: oklch(0.618 0.12 258);
+    --hn-tarif2: oklch(0.62 0.11 80);
+    --hn-tarif3: oklch(0.632 0.13 320);
+    --hn-tarif4: oklch(0.608 0.09 205);
+    --hn-tarif5: oklch(0.616 0.015 260);
     --hn-gesperrt: 0.38;
     --hn-radius-karte: 16px;
     --hn-radius-zeile: 12px;

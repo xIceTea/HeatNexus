@@ -344,6 +344,9 @@ async def test_empfehlen_legt_eine_empfehlung_an_und_meldet_sie(hass, szenario):
     assert (daten["heizkreis"], daten["zustand"], daten["taste"]) == (HEIZKREIS, "sonnentag", None)
     assert daten["name"] == f"{ANLAGE} · Heizkreis"
     assert daten["begruendung"] != laufzeit.empfehlung["begruendung"]
+    # Ereignisdaten lesen Vorlagen; vor der Einheit steht ein normales Leerzeichen.
+    assert " °C" in daten["begruendung"] and "\u202f" not in daten["begruendung"]
+    assert "\u202f°C" in laufzeit.empfehlung["begruendung"]
 
     await sz.takte()
     await hass.async_block_till_done()
@@ -384,6 +387,11 @@ async def test_empfehlung_als_sensor_und_taste(hass, szenario):
     )
     assert hass.states.get(sensor).state == "sonnentag"
     assert hass.states.get(sensor).attributes["seit"] == laufzeit.empfehlung["seit"]
+    begruendung = hass.states.get(sensor).attributes["begruendung"]
+    assert " °C" in begruendung and "\u202f" not in begruendung
+    zustand = KLASSEN["zustand"](sz.verwaltung, HEIZKREIS)
+    zustand.hass = hass
+    assert "\u202f" not in str(zustand.extra_state_attributes)
     assert hass.states.get(taste).state != "unavailable"
     assert hass.states.get(verwerfen).state != "unavailable"
 

@@ -314,9 +314,9 @@ def test_in_der_spur_stehen_die_werte_statt_der_tabelle(durchlauf):
 def test_die_spur_folgt_der_gewaehlten_farbskala(durchlauf):
     """Wahl unter „Darstellung“: Wärmeskala, Blau bis Rot oder Akzentfarbe."""
     toene = durchlauf["heute"]["farbskala"]
-    assert toene["waerme"] and all("--zp-w" in ton for ton in toene["waerme"]), toene
+    assert toene["waerme"] and all("--hn-waerme" in ton for ton in toene["waerme"]), toene
     assert toene["blaurot"] and all(
-        any(f in ton for f in ("--zp-blau", "--zp-orange", "--zp-rot")) for ton in toene["blaurot"]
+        any(f in ton for f in ("--hn-blau", "--hn-orange", "--hn-rot")) for ton in toene["blaurot"]
     ), toene
     assert toene["akzent"] and all("--hn-akzent" in ton for ton in toene["akzent"]), toene
 
@@ -1869,7 +1869,7 @@ def test_das_automatik_abzeichen_zeigt_nur_abweichungen(durchlauf):
     assert abzeichen["imProgramm"] is True
     assert abzeichen["sonnentag"] == {
         "verborgen": False,
-        "text": "Sonnentag · 19 °C",
+        "text": "Sonnentag · 19\u202f°C",
         "zustand": "sonnentag",
     }
     assert abzeichen["reiter"] == "automatik"
@@ -1913,7 +1913,7 @@ def test_das_schaubild_zeigt_den_zustand_der_automatik(durchlauf):
     assert bild["programm"]["grund"] is None
     assert bild["programm"]["marke"] is None
     assert bild["programm"]["block"] is False
-    assert bild["sonnentag"]["pille"] == "Sonnentag · 19,5 °C"
+    assert bild["sonnentag"]["pille"] == "Sonnentag · 19,5\u202f°C"
     assert bild["sonnentag"]["marke"] == "sonnentag"
     assert bild["sonnentag"]["tasten"] is False
     assert bild["empfehlung"] == {

@@ -1,6 +1,7 @@
-"""Zwischen Zahl und °C steht ein schmales geschütztes Leerzeichen (U+202F), in Frontend und Backend.
+"""In jeder Anzeige steht zwischen Zahl und °C ein schmales geschütztes Leerzeichen (U+202F).
 
 Normales und geschütztes Leerzeichen trennen sichtbar breit oder brechen am Zeilenende um.
+Zustände, Attribute und Ereignisdaten sind Daten und behalten das normale Leerzeichen.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ import ast
 import json
 from pathlib import Path
 import re
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -122,3 +124,52 @@ def test_die_vergleichswerte_der_auswertung_trennen_nicht_vor_grad():
     assert zeile, "Formel für °C in _befundVergleichszeilen nicht gefunden"
     # Im Quelltext als Escape geschrieben, damit es nicht wie ein Leerzeichen aussieht.
     assert zeile[1] in ("\\u202f", chr(0x202F)), repr(zeile[1])
+
+
+# Texte, die als Zustand, Attribut oder Ereignis bei Home Assistant ankommen. Vorlagen und
+# Automationen vergleichen sie; dort steht vor der Einheit das normale Leerzeichen.
+DATEN_MIT_NORMALEM_LEERZEICHEN = {
+    "sensor/zeitprogramm.py: _grad": "Zustand des Zeitprogramm-Sensors",
+    "texte.py: als_daten": "Gründe der Automatik als Attribut und im Ereignis",
+}
+
+
+def test_der_zustand_des_zeitprogramms_trennt_mit_normalem_leerzeichen():
+    from custom_components.heatnexus.sensor.zeitprogramm import _grad
+
+    assert _grad(21, "de") == "21 °C"
+    assert _grad(27.5, "en") == "27.5 °C"
+
+
+def test_gruende_der_automatik_werden_an_der_datengrenze_zu_normalem_leerzeichen():
+    from custom_components.heatnexus.texte import als_daten
+
+    assert als_daten("21,0" + chr(0x202F) + "°C über Soll") == "21,0 °C über Soll"
+    assert als_daten("") == ""
+    assert als_daten(None) is None
+
+
+def test_die_ausnahmen_nennen_ihren_grund():
+    for stelle, grund in DATEN_MIT_NORMALEM_LEERZEICHEN.items():
+        datei, name = stelle.split(": ")
+        assert grund, stelle
+        assert f"def {name}(" in (KOMPONENTE / datei).read_text(encoding="utf-8"), stelle
+
+
+# Messwerte im Panel formatiert `werte.js` (geprüft in `js/zahlenformat-test.mjs`);
+# die Einheit im Rückfragedialog setzt `bedienen.js`.
+def test_der_rueckfragedialog_trennt_nur_vor_grad_schmal():
+    wurzel = Path(__file__).resolve().parents[1]
+    lauf = subprocess.run(
+        [
+            "node",
+            str(wurzel / "tests" / "js" / "kaminkehrer-dialog.mjs"),
+            str(KOMPONENTE / "frontend" / "heatnexus-panel.js"),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr or lauf.stdout
+    assert "Einheit: schmal vor °C, normal vor %" in json.loads(lauf.stdout)["faelle"]

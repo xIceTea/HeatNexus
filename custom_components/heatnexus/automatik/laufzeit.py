@@ -30,7 +30,7 @@ from ..client.transport import SCHREIBHERKUNFT
 from ..const import DOMAIN
 from ..helpers import get_oid_value
 from ..registrierung import geraetename
-from ..texte import woerterbuch
+from ..texte import als_daten, woerterbuch
 from . import (
     bewertung,
     dynamik,
@@ -884,7 +884,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
                 "heizkreis": self.device_id,
                 "name": self.bezeichnung,
                 "zustand": neu,
-                "begruendung": woerterbuch(self.hass).satz(entscheidung.begruendung),
+                "begruendung": als_daten(woerterbuch(self.hass).satz(entscheidung.begruendung)),
                 "taste": self._taste("empfehlung_uebernehmen"),
                 "verwerfen": self._taste("empfehlung_verwerfen"),
             },

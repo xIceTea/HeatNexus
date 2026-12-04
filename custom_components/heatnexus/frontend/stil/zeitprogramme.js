@@ -54,31 +54,9 @@ export const ZEITPROGRAMME = `
   }
 
   /* Karte je Anlagenteil: ein Reiter je Programm, je Block eine Spur im Rahmen und darunter die Tabelle.
-     Die Farbstufen sind feste Töne ohne Grund darin; jede Skala wird zur Wärme hin dunkler oder bleibt je Familie geordnet. */
+     Die Farbstufen stehen als Rollen in grund.js; jede Skala wird zur Wärme hin dunkler oder bleibt je Familie geordnet. */
   :host {
-    /* Wärmeskala: kühles Grau-Blau über Sand und Orange zu Orange-Rot. */
-    --zp-w0: oklch(0.91 0.03 240);
-    --zp-w1: oklch(0.83 0.08 92);
-    --zp-w2: oklch(0.75 0.12 76);
-    --zp-w3: oklch(0.66 0.16 56);
-    --zp-w4: oklch(0.56 0.19 38);
-    /* Blau bis Rot in drei Tonfamilien: Blau von kräftig nach hell, Orange von hell nach kräftig, Rot von hell nach tief. */
-    --zp-blau0: oklch(0.55 0.16 252);
-    --zp-blau1: oklch(0.67 0.15 242);
-    --zp-blau2: oklch(0.8 0.11 232);
-    --zp-orange0: oklch(0.89 0.09 78);
-    --zp-orange1: oklch(0.81 0.14 64);
-    --zp-orange2: oklch(0.74 0.17 52);
-    --zp-rot0: oklch(0.66 0.21 32);
-    --zp-rot1: oklch(0.57 0.21 28);
-    --zp-rot2: oklch(0.47 0.18 24);
     --zp-aus: color-mix(in srgb, var(--hn-text) 8%, var(--hn-grund));
-    /* Tarife tragen feste Töne ohne Rangfolge; ihre Helligkeit hält hell wie dunkel 3:1 zu jeder Fläche. */
-    --zp-tarif1: oklch(0.618 0.12 258);
-    --zp-tarif2: oklch(0.62 0.11 80);
-    --zp-tarif3: oklch(0.632 0.13 320);
-    --zp-tarif4: oklch(0.608 0.09 205);
-    --zp-tarif5: oklch(0.616 0.015 260);
   }
   /* Symbol im Kreis wie eine Kachel von Home Assistant: grau in Ruhe, im Akzent, solange ein Programm läuft. */
   .zp-kartensymbol {

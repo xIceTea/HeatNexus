@@ -41,5 +41,5 @@ deutsch.hass = {
     type === "heatnexus/texte" && mit_sprache ? { texte: {}, sprache: "de" } : antworten[type],
 };
 await deutsch._laden;
-assert.equal(deutsch._text("sensor.temp"), "21,5 °C");
+assert.equal(deutsch._text("sensor.temp"), "21,5\u202f°C");
 console.log("ok");
