@@ -10,17 +10,17 @@ export const DARSTELLUNG = `
   .dialog-text + .darstellung-zeile { margin-top: 14px; }
   /* Überschrift je Gruppe; die erste Zeile darunter braucht keine eigene Linie. */
   .darstellung-gruppe {
-    margin: 26px 0 0; padding: 0 0 8px; font-size: 12px; font-weight: 700;
+    margin: 26px 0 0; padding: 0 0 8px; font-size: var(--hn-schrift-12); font-weight: 700;
     letter-spacing: 0.8px; text-transform: uppercase; color: var(--hn-marke);
     border-bottom: 3px double var(--hn-linie);
   }
   .dialog-text + .darstellung-gruppe { margin-top: 16px; }
   .darstellung-gruppe + .darstellung-zeile { border-top: none; }
   .darstellung-name {
-    margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0;
+    margin: 0; font-size: var(--hn-schrift-14); font-weight: 600; letter-spacing: 0;
     text-transform: none; opacity: 1; color: var(--hn-text);
   }
-  .darstellung-erklaerung { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--hn-gedaempft); }
+  .darstellung-erklaerung { margin: 4px 0 0; font-size: var(--hn-schrift-12); line-height: 1.4; color: var(--hn-gedaempft); }
   /* Schmal steht die Erklärung über der Wahl. */
   @media (max-width: 560px) {
     .darstellung-zeile { grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -38,7 +38,7 @@ export const DARSTELLUNG = `
   .darstellung-muster:hover { border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent); }
   .darstellung-muster[aria-pressed="true"] { border-color: var(--hn-akzent); }
   .darstellung-muster:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
-  .muster-name { font-size: 13px; font-weight: 600; }
+  .muster-name { font-size: var(--hn-schrift-13); font-weight: 600; }
 
   /* Jede Vorschau ist ein Ausschnitt der Oberfläche: gleiche Fläche, gleicher Rahmen. */
   .farb-vorschau, .kopf-vorschau, .alle-vorschau, .strang-vorschau, .skala-vorschau {
@@ -55,8 +55,8 @@ export const DARSTELLUNG = `
   .kopf-vorschau .zeichen { width: 26px; height: 26px; flex: none; }
   .kopf-vorschau ha-icon { --mdc-icon-size: 22px; color: var(--hn-gedaempft); }
   .kopf-vorschau > i { flex: 0 1 44px; min-width: 12px; height: 6px; border-radius: var(--hn-radius-pille); background: color-mix(in srgb, var(--hn-text) 22%, transparent); }
-  .kopf-vorschau .wortmarke .marke { font-size: 15px; }
-  .kopf-vorschau .wortmarke.farbig .marke { font-size: 16px; }
+  .kopf-vorschau .wortmarke .marke { font-size: var(--hn-schrift-14); }
+  .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-17); }
 
   /* Anlagenteile als Kärtchen an einer Leitung, wie im Schaubild. */
   .strang-vorschau { display: flex; align-items: center; justify-content: center; }
@@ -95,11 +95,11 @@ export const DARSTELLUNG = `
   .beschriftung-wahl { display: flex; flex-direction: column; gap: 10px; }
   .beschriftung-feld {
     display: grid; grid-template-columns: minmax(0, 1fr) auto 3.5em; align-items: center; gap: 10px;
-    font-size: 13px; color: var(--hn-text);
+    font-size: var(--hn-schrift-13); color: var(--hn-text);
   }
-  .beschriftung-farbzeile { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--hn-text); }
+  .beschriftung-farbzeile { display: flex; flex-direction: column; gap: 6px; font-size: var(--hn-schrift-13); color: var(--hn-text); }
   .beschriftung-farben { display: flex; flex-wrap: wrap; gap: 8px; }
-  .beschriftung-warnung { margin: 0; font-size: 12px; color: var(--hn-warnung); }
+  .beschriftung-warnung { margin: 0; font-size: var(--hn-schrift-12); color: var(--hn-warnung); }
   .beschriftung-farbe, .beschriftung-eigene {
     width: 34px; height: 34px; padding: 0; border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-kreis);
     cursor: pointer;
@@ -123,13 +123,13 @@ export const DARSTELLUNG = `
     outline: 2px solid var(--hn-akzent); outline-offset: 4px;
   }
   .beschriftung-feld input[type="range"] { width: 140px; accent-color: var(--hn-akzent); }
-  .beschriftung-zahl { font-size: 12px; color: var(--hn-gedaempft); font-variant-numeric: tabular-nums; }
+  .beschriftung-zahl { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); font-variant-numeric: tabular-nums; }
   .beschriftung-zurueck { align-self: flex-start; }
   /* Eine Wahl, die nur bei einer anderen gilt, steht darunter als schmaler Umschalter. */
   .darstellung-unter { margin-top: 14px; }
   .unter-name {
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px;
-    margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--hn-text);
+    margin-bottom: 6px; font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-text);
   }
   .unter-bedingung { font-weight: 400; color: var(--hn-gedaempft); }
   .darstellung-wahl.kompakt {
@@ -176,7 +176,7 @@ export const DARSTELLUNG = `
   .dialog.mit-vorschau.zu .dv-klappe ha-icon { transform: rotate(180deg); }
   .dv-klappe:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .dv-kopf {
-    margin: 0 0 12px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.8px;
+    margin: 0 0 12px 14px; font-size: var(--hn-schrift-12); font-weight: 700; letter-spacing: 0.8px;
     text-transform: uppercase; color: var(--hn-marke);
   }
   .dv-flaeche {
@@ -185,24 +185,24 @@ export const DARSTELLUNG = `
   }
   .dv-flaeche .markenblock .zeichen { width: 26px; height: 26px; }
   .dv-flaeche .markenblock ha-icon { --mdc-icon-size: 22px; color: var(--hn-gedaempft); }
-  .dv-flaeche .wortmarke .marke { font-size: 16px; }
-  .dv-flaeche .wortmarke.farbig .marke { font-size: 17px; }
+  .dv-flaeche .wortmarke .marke { font-size: var(--hn-schrift-17); }
+  .dv-flaeche .wortmarke.farbig .marke { font-size: var(--hn-schrift-17); }
   .dv-reiter {
     display: flex; gap: 2px; border-bottom: 1px solid var(--hn-flaeche);
-    font-size: 12.5px; font-weight: 600; color: var(--hn-gedaempft);
+    font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft);
   }
   .dv-reiter span { padding: 6px 10px; border-bottom: 2px solid transparent; }
   .dv-reiter span.an { color: var(--hn-akzent-schrift); border-bottom-color: var(--hn-akzent); }
   .dv-flaeche .karte { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--hn-radius-karte); }
   .dv-flaeche .kartenkopf { margin: 0; }
-  .dv-flaeche .karte h2 { margin: 0; font-size: 14px; }
+  .dv-flaeche .karte h2 { margin: 0; font-size: var(--hn-schrift-14); }
   .dv-flaeche .fragezeichen { cursor: default; }
-  .dv-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+  .dv-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: var(--hn-schrift-13); }
   .dv-zeile b { color: var(--hn-wert); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .dv-lage { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--hn-gedaempft); }
+  .dv-lage { display: flex; align-items: center; gap: 6px; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .dv-lage i { width: 7px; height: 7px; border-radius: var(--hn-radius-kreis); background: var(--hn-akzent); }
   .dv-lage b { color: var(--hn-text); font-weight: 600; }
-  .dv-flaeche .zp-tabelle { font-size: 12.5px; column-gap: 10px; row-gap: 3px; }
+  .dv-flaeche .zp-tabelle { font-size: var(--hn-schrift-13); column-gap: 10px; row-gap: 3px; }
   .dv-unten { display: flex; gap: 10px; align-items: stretch; }
   .dv-unten .befund-kachel { flex: 0 1 170px; background: var(--hn-karte); cursor: default; }
   .dv-unten .befund-kachel:hover { background: var(--hn-karte); }
@@ -217,7 +217,7 @@ export const DARSTELLUNG = `
     border-radius: calc(var(--hn-radius-karte) - 1px) calc(var(--hn-radius-karte) - 1px) 0 0; border-bottom: 1px solid var(--hn-linie);
     background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
   }
-  .dv-streifen .dv-kopf { margin: 0 0 6px 4px; font-size: 11px; }
+  .dv-streifen .dv-kopf { margin: 0 0 6px 4px; font-size: var(--hn-schrift-11); }
   .dv-streifen .dv-flaeche { padding: 8px 10px; gap: 8px; border-radius: var(--hn-radius-zeile); }
   .dv-streifenzeile { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .dv-streifenzeile .markenblock { min-width: 0; }
@@ -225,7 +225,7 @@ export const DARSTELLUNG = `
     margin-left: auto; font-weight: 600; color: var(--hn-wert); font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   .dv-streifenzeile .dv-tasten { flex-direction: row; }
-  .dv-streifen .zp-taste { padding: 5px 10px; font-size: 12px; }
+  .dv-streifen .zp-taste { padding: 5px 10px; font-size: var(--hn-schrift-12); }
   .dv-streifen .zp-rahmen { padding: 2px; border-radius: calc(var(--hn-radius-zeile) - 3px); }
   .dv-streifen .zp-spur { height: 16px; }
   .dv-streifen .zp-stueck { font-size: 0; border-radius: var(--hn-radius-feld); }

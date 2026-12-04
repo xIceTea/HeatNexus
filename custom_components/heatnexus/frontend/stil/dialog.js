@@ -13,17 +13,17 @@ export const DIALOG = `
     border-radius: var(--hn-radius-karte); padding: 22px 24px; max-width: 420px; width: 100%;
     box-shadow: var(--hn-schatten-schwebend);
   }
-  .dialog-titel { margin: 0 0 10px; font-size: 17px; font-weight: 600;
+  .dialog-titel { margin: 0 0 10px; font-size: var(--hn-schrift-17); font-weight: 600;
     text-transform: none; letter-spacing: 0; opacity: 1; }
   /* pre-line: Die Erklärungen bringen Absätze und Aufzählungen mit; ohne das
      liefen sie zu einem einzigen Block zusammen. */
-  .dialog-text { font-size: 14px; line-height: 1.5; opacity: 0.8; white-space: pre-line; }
+  .dialog-text { font-size: var(--hn-schrift-14); line-height: 1.5; opacity: 0.8; white-space: pre-line; }
   .dialog.erklaerung { max-width: 520px; }
   .dialog.erklaerung .dialog-text { max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; }
-  .dialog-zahl-zeile { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 14px; }
+  .dialog-zahl-zeile { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: var(--hn-schrift-14); }
   .dialog-zahl { width: 96px; padding: 8px 10px; border-radius: var(--hn-radius-feld);
     border: 1px solid var(--hn-linie); background: var(--hn-flaeche);
-    color: var(--hn-text); font-size: 15px; }
+    color: var(--hn-text); font-size: var(--hn-schrift-14); }
   .dialog-leiste { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
   /* Ein Fenster ist höchstens so hoch wie der Bildschirm und scrollt in sich. Die Leiste mit
      Schließen und Übernehmen klebt unten; sie reicht über den Innenabstand bis an den Rand. */

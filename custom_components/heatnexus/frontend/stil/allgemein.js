@@ -15,14 +15,14 @@ export const ALLGEMEIN = `
   .schaubild .pumpe.klickbar:hover { background-color: color-mix(in srgb, var(--hn-text) 7%, var(--hn-karte)); }
   .status-zeile.klickbar:hover { background: var(--hn-flaeche); border-radius: var(--hn-radius-feld); }
   .klickbar:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
-  .hinweis { color: var(--hn-gedaempft); font-size: 14px; padding: 6px 0; }
+  .hinweis { color: var(--hn-gedaempft); font-size: var(--hn-schrift-14); padding: 6px 0; }
   .yaml-feld {
     width: 100%; min-height: 46vh; resize: vertical;
     margin: 10px 0; padding: 10px; border-radius: var(--hn-radius-feld);
     background: var(--hn-flaeche); color: inherit;
     border: 1px solid var(--hn-linie);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px; line-height: 1.45; white-space: pre;
+    font-size: var(--hn-schrift-12); line-height: 1.45; white-space: pre;
   }
   .gut { color: var(--hn-gut); }
   .schlecht { color: var(--hn-fehler); }
@@ -30,6 +30,6 @@ export const ALLGEMEIN = `
   .info-farbe { color: var(--hn-info); }
   .mitte { text-align: center; padding: 18px 0; }
   .mitte ha-icon { --mdc-icon-size: 46px; opacity: 0.8; }
-  .mitte .haupt { font-size: 16px; font-weight: 600; margin-top: 10px; }
-  .mitte .neben { font-size: 13px; color: var(--hn-gedaempft); margin-top: 4px; }
+  .mitte .haupt { font-size: var(--hn-schrift-17); font-weight: 600; margin-top: 10px; }
+  .mitte .neben { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); margin-top: 4px; }
 `;
