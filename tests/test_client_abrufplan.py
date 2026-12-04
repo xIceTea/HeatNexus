@@ -275,6 +275,22 @@ def test_abschalten_im_betrieb_laesst_dem_internen_leser_seinen_wert(client):
     assert client.abrufplan == {"/1/60/0/43/34/0"}
 
 
+def test_abschalten_waehrend_des_einlesens_wartet_auf_dessen_ende(client):
+    """Die Deskriptoren sind dann halb gebaut; ein Plan daraus verlöre Werte."""
+    client.devices = [
+        {"id": "A-0-7", "oid": "/1/60/0/0/7/0", "name": "Kesseltemperatur Ist"},
+        {"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"},
+    ]
+    client._compute_poll_oids()
+    client._geraete_waehrend_einlesen = list(client.devices)
+    client.devices = []
+    client.entitaet_abgeschaltet("A-43-34")
+    assert client.abrufplan == {"/1/60/0/0/7/0", "/1/60/0/43/34/0"}
+    client.devices = list(client._geraete_waehrend_einlesen)
+    client._geraete_waehrend_einlesen = None
+    assert client.abrufplan == {"/1/60/0/0/7/0"}
+
+
 def test_ein_interner_leser_fragt_keine_unbekannte_adresse_an(client):
     _mit_leser(client)
     client.oids = {"/1/60/0/0/7/0"}

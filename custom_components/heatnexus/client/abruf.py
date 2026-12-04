@@ -114,7 +114,8 @@ class AbrufMixin:
         Fest angemeldete, von Entitäten nachgemeldete, abzüglich der von der
         Anlage abgelehnten. Die eine Stelle, an der das steht.
         """
-        if self._plan_veraltet:
+        # Während des Einlesens sind die Deskriptoren halb gebaut; das Ende rechnet ohnehin neu.
+        if self._plan_veraltet and self._geraete_waehrend_einlesen is None:
             self._compute_poll_oids()
         return (self.poll_oids | self._dynamic_oids) - self._abgemeldet
 
