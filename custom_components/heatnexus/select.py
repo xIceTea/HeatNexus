@@ -129,7 +129,7 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
 
 
 class EnergyPilotSchalter(WindhagerSelect):
-    """`60/5` Energy Pilot aktivieren: schaltet über den Ablauf des Touch, nie mit einem einzelnen PUT."""
+    """`60/5` Energy Pilot aktivieren: schaltet über den Einstellmodus, nie mit einem einzelnen PUT."""
 
     @property
     def _umstellung_laeuft(self) -> bool:
@@ -179,6 +179,8 @@ class EnergyPilotSchalter(WindhagerSelect):
         except Abbruch as abbruch:
             if abbruch.grund == "laeuft":
                 raise mit_text(WindhagerWriteError, "energy_pilot_laeuft") from abbruch
+            if abbruch.grund == "nicht_erreichbar":
+                raise mit_text(WindhagerWriteError, "energy_pilot_nicht_erreichbar") from abbruch
             raise mit_text(
                 WindhagerWriteError, "energy_pilot_grundzustand", wert=abbruch.wert or "-"
             ) from abbruch

@@ -1669,5 +1669,10 @@
   "bereinigt um den Ertrag der PV-Anlage": "gecorrigeerd voor de opbrengst van de PV-installatie",
   "Starts je Gradtag": "Starts per graaddag",
   "Wird umgestellt …": "Wordt omgeschakeld …",
-  "Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam.": "De warmtepomp staat daarbij tot 20 minuten stil. De wijziging wordt van kracht na uit- en weer inschakelen."
+  "Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam.": "De warmtepomp staat daarbij tot 20 minuten stil. De wijziging wordt van kracht na uit- en weer inschakelen.",
+  "Die Wärmepumpe stand nicht im Grundzustand.": "De warmtepomp stond niet in de basistoestand.",
+  "Die Wärmepumpe hat nicht geantwortet.": "De warmtepomp heeft niet gereageerd.",
+  "Die Wärmepumpe hat den Einstellmodus nicht innerhalb von 25 Minuten erreicht.": "De warmtepomp heeft de instelmodus niet binnen 25 minuten bereikt.",
+  "Die Wärmepumpe hat den neuen Wert nicht übernommen.": "De warmtepomp heeft de nieuwe waarde niet overgenomen.",
+  "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "De warmtepomp heeft een schrijfopdracht geweigerd."
 }

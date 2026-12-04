@@ -1664,5 +1664,10 @@
   "bereinigt um den Ertrag der PV-Anlage": "adjusted for the yield of the PV system",
   "Starts je Gradtag": "Starts per degree day",
   "Wird umgestellt …": "Switching …",
-  "Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam.": "The heat pump stops for up to 20 minutes. The change takes effect after switching it off and on again."
+  "Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam.": "The heat pump stops for up to 20 minutes. The change takes effect after switching it off and on again.",
+  "Die Wärmepumpe stand nicht im Grundzustand.": "The heat pump was not in its basic state.",
+  "Die Wärmepumpe hat nicht geantwortet.": "The heat pump did not respond.",
+  "Die Wärmepumpe hat den Einstellmodus nicht innerhalb von 25 Minuten erreicht.": "The heat pump did not reach setting mode within 25 minutes.",
+  "Die Wärmepumpe hat den neuen Wert nicht übernommen.": "The heat pump did not accept the new value.",
+  "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "The heat pump rejected a write."
 }

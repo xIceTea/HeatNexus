@@ -14,6 +14,8 @@ pytestmark = requires_ha()
 
 HOST = "192.0.2.10"
 PRAEFIX = "/1/60/0"
+KENNUNG = "0000ABCD1234-0"
+MERKER = {"merker": {KENNUNG: PRAEFIX}}
 
 
 class Client(Anlage):
@@ -50,22 +52,22 @@ def kurze_pausen(monkeypatch):
     monkeypatch.setattr(energy_pilot_lauf, "ZURUECK_PAUSE_S", 0.01)
 
 
-def _eintrag(hass):
+def _eintrag(hass, host: str = HOST):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
 
-    eintrag = MockConfigEntry(domain=DOMAIN, data={CONF_SYSTEMS: [{"host": HOST, "label": "Haus"}]})
+    eintrag = MockConfigEntry(domain=DOMAIN, data={CONF_SYSTEMS: [{"host": host, "label": "Haus"}]})
     eintrag.add_to_hass(hass)
     koordinator = Koordinator(eintrag)
-    eintrag.runtime_data = {"coordinators": {HOST: koordinator}}
+    eintrag.runtime_data = {"coordinators": {host: koordinator}}
     return eintrag, koordinator.client
 
 
 def _ablage(hass, eintrag):
     from homeassistant.helpers.storage import Store
 
-    return Store(hass, 1, f"heatnexus.energy_pilot_{eintrag.entry_id}_{HOST}")
+    return Store(hass, 1, f"heatnexus.energy_pilot_{eintrag.entry_id}")
 
 
 def _geschrieben(client) -> list[tuple[str, str]]:
@@ -87,7 +89,7 @@ async def test_ein_stehender_merker_stellt_beim_start_zurueck(hass):
 
     eintrag, client = _eintrag(hass)
     client.werte[oid("50/59")] = "3"
-    await _ablage(hass, eintrag).async_save({"praefix": PRAEFIX})
+    await _ablage(hass, eintrag).async_save(MERKER)
     await energy_pilot.eintrag_starten(hass, eintrag)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _geschrieben(client) == [("50/59", "1")]
@@ -127,6 +129,7 @@ async def test_entladen_und_ha_stopp_mitten_im_ablauf_stellen_zurueck(hass, weg)
     await energy_pilot.eintrag_starten(hass, eintrag)
     energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
     await _bis_eingestellt(client)
+    steuerung = energy_pilot.steuerung(eintrag, HOST)
     if weg == "entladen":
         await energy_pilot.eintrag_stoppen(hass, eintrag)
     else:
@@ -135,7 +138,7 @@ async def test_entladen_und_ha_stopp_mitten_im_ablauf_stellen_zurueck(hass, weg)
     assert _geschrieben(client) == [("50/59", "3"), ("50/59", "1")]
     assert client.werte[oid("60/5")] == "0"
     assert await _ablage(hass, eintrag).async_load() is None
-    assert energy_pilot.steuerung(eintrag, HOST).aufgabe.done()
+    assert steuerung.aufgabe.done()
 
 
 async def test_scheitert_das_zurueckstellen_beim_stopp_bleibt_der_merker(hass):
@@ -152,7 +155,7 @@ async def test_scheitert_das_zurueckstellen_beim_stopp_bleibt_der_merker(hass):
         await energy_pilot.eintrag_stoppen(hass, eintrag)
     finally:
         energy_pilot.STOPP_FRIST_S = alt
-    assert await _ablage(hass, eintrag).async_load() == {"praefix": PRAEFIX}
+    assert await _ablage(hass, eintrag).async_load() == MERKER
 
 
 async def test_ein_zweiter_anstoss_waehrend_des_ablaufs_wird_abgelehnt(hass):
@@ -278,3 +281,131 @@ async def test_ohne_grundzustand_1_lehnt_der_schalter_ab_und_schreibt_nichts(has
     assert fehler.value.translation_placeholders == {"wert": "3"}
     await hass.async_block_till_done(wait_background_tasks=True)
     assert client.protokoll == []
+
+
+async def test_der_merker_haengt_an_der_seriennummer_nicht_an_der_adresse(hass):
+    """Nach einem Adresswechsel stellt die Anlage mit derselben Seriennummer zurück."""
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass, "192.0.2.99")
+    client.werte[oid("50/59")] = "3"
+    await _ablage(hass, eintrag).async_save(MERKER)
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _geschrieben(client) == [("50/59", "1")]
+    assert await _ablage(hass, eintrag).async_load() is None
+
+
+async def test_ein_fremder_merker_bleibt_stehen(hass, caplog):
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass)
+    fremd = {"merker": {"FFFF0000-0": PRAEFIX}}
+    await _ablage(hass, eintrag).async_save(fremd)
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.protokoll == []
+    assert await _ablage(hass, eintrag).async_load() == fremd
+    assert "ohne geladene Anlage" in caplog.text
+
+
+async def test_ha_stopp_nach_abgebrochener_hintergrundaufgabe_stellt_zurueck(hass):
+    """Home Assistant bricht Hintergrundaufgaben beim Stopp ab; der Merker trägt den Rest."""
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass)
+    client.einstieg_nach = None
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
+    await _bis_eingestellt(client)
+    aufgabe = energy_pilot.steuerung(eintrag, HOST).aufgabe
+    aufgabe.cancel()
+    await asyncio.sleep(0)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert _geschrieben(client) == [("50/59", "3"), ("50/59", "1")]
+    assert await _ablage(hass, eintrag).async_load() is None
+    assert client.energy_pilot_umstellung is False
+
+
+async def test_nach_gescheitertem_entladen_wertet_der_neustart_den_merker_aus(hass):
+    """Bleibt der Eintrag geladen, darf „wird umgestellt“ nicht ohne Ende stehen bleiben."""
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass)
+    client.einstieg_nach = None
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
+    await _bis_eingestellt(client)
+    client.fehler_bei["50/59"] = 10**6
+    energy_pilot.STOPP_FRIST_S, alt = 0.05, energy_pilot.STOPP_FRIST_S
+    try:
+        await energy_pilot.eintrag_stoppen(hass, eintrag)
+    finally:
+        energy_pilot.STOPP_FRIST_S = alt
+    assert client.energy_pilot_umstellung is True
+    client.fehler_bei.clear()
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.werte[oid("50/59")] == "1"
+    assert client.energy_pilot_umstellung is False
+    assert await _ablage(hass, eintrag).async_load() is None
+
+
+async def test_ein_abgelehnter_anstoss_aus_der_einrichtung_bleibt_vorgemerkt(hass, caplog):
+    from custom_components.heatnexus import energy_pilot
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag, client = _eintrag(hass)
+    client.werte[oid("50/59")] = "3"
+    client.fehler_bei["50/59"] = 10**6
+    await _ablage(hass, eintrag).async_save(MERKER)
+    energy_pilot.einschalten_vormerken(hass, eintrag.unique_id or "", {HOST: PRAEFIX})
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    assert "nicht eingeschaltet" in caplog.text
+    assert hass.data[DOMAIN][energy_pilot.EINSCHALTEN] == {eintrag.unique_id or "": {HOST: PRAEFIX}}
+    client.fehler_bei.clear()
+    await energy_pilot.eintrag_stoppen(hass, eintrag)
+
+
+async def test_ein_gescheiterter_ablauf_meldet_sich_als_reparatur_bis_zum_naechsten_erfolg(
+    hass, monkeypatch
+):
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus import energy_pilot, energy_pilot_lauf
+
+    monkeypatch.setattr(energy_pilot_lauf, "WARTEN_S", 0.05)
+    eintrag, client = _eintrag(hass)
+    client.einstieg_nach = None
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    kennung = energy_pilot.hinweis_kennung(eintrag, HOST)
+    meldung = ir.async_get(hass).async_get_issue("heatnexus", kennung)
+    assert meldung is not None
+    assert meldung.translation_placeholders == {
+        "anlage": "Haus",
+        "grund": "The heat pump did not reach setting mode within 25 minutes.",
+    }
+    client.einstieg_nach = 0
+    energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.werte[oid("60/5")] == "1"
+    assert ir.async_get(hass).async_get_issue("heatnexus", kennung) is None
+
+
+async def test_ohne_antwort_meldet_der_schalter_nicht_erreichbar(hass):
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass)
+    client.werte[oid("50/59")] = None
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    schalter = _schalter(hass, eintrag)
+    with pytest.raises(HomeAssistantError) as fehler:
+        await schalter.async_select_option("Ja")
+    assert fehler.value.translation_key == "energy_pilot_nicht_erreichbar"

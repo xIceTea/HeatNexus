@@ -212,7 +212,7 @@
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Individuell”, pressing OK opens a second step listing the individual values.",
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
           "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected.",
-          "stromtarif": "For a heat pump with the Energy Pilot set to \"Variable electricity tariffs\". Every minute HeatNexus writes the price of the current hour, the price category and the daily minimum. Unchecked, HeatNexus writes nothing.",
+          "stromtarif": "Requires \"Activate Energy Pilot\" set to \"Yes\". \"Select mode Energy Pilot\" must be set to \"Variable electricity tariffs\" or \"PV surplus and variable electricity tariffs\". Every minute HeatNexus writes the price of the current hour, the price category and the daily minimum. Unchecked, HeatNexus writes nothing.",
           "stromtarif_quelle": "Preferably the market price, for example from EPEX Spot. The entity needs the attribute \"data\" with the prices of the whole day."
         }
       },
@@ -383,6 +383,9 @@
           },
           "rohwert_text": {
             "name": "Reported value as text"
+          },
+          "hinweis": {
+            "name": "Note"
           }
         }
       },
@@ -826,6 +829,10 @@
     "stromtarif_pruefung": {
       "title": "Heat pump of {anlage} does not accept the electricity price",
       "description": "The heat pump of **{anlage}** does not accept the electricity price (address {adresse}). HeatNexus therefore no longer supplies electricity prices and has set the price category to \"Medium\".\n\nThe diagnostics of the integration show the details. Save the options of the system again to repeat the check."
+    },
+    "energy_pilot_gescheitert": {
+      "title": "Energy Pilot on {anlage} not switched",
+      "description": "Switching the Energy Pilot on **{anlage}** failed. {grund}\n\nThe heat pump is back in its basic state. The entity \"Activate Energy Pilot\" shows the current setting; you can start the switch again there."
     }
   },
   "config_subentries": {
@@ -1062,6 +1069,12 @@
     },
     "energy_pilot_laeuft": {
       "message": "The Energy Pilot is still being switched."
+    },
+    "energy_pilot_nicht_erreichbar": {
+      "message": "The heat pump does not respond. The Energy Pilot stays unchanged."
+    },
+    "energy_pilot_schreibsperre": {
+      "message": "The Energy Pilot is being switched. Until the switch is complete, the heat pump accepts no other settings."
     }
   },
   "services": {

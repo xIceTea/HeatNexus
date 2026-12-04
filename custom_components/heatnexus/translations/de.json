@@ -212,7 +212,7 @@
           "zusatzgruppen": "Werte, die HeatNexus aus vorhandenen Zählern und Zuständen bildet: Laufzeiten (heute, seit dem letzten Start), Zähler (Starts, Verbrauch, Wärmemenge) und die Betriebsdauer. Was nicht angekreuzt ist, entsteht abgeschaltet. Mit „Individuell“ folgt nach OK ein zweiter Schritt mit den Einzelwerten.",
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
-          "stromtarif": "Für eine Wärmepumpe mit Energy Pilot auf „Variable Stromtarife“. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
+          "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
           "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot. Die Entität braucht das Attribut „data“ mit den Preisen des ganzen Tages."
         }
       },
@@ -383,6 +383,9 @@
           },
           "rohwert_text": {
             "name": "Gemeldeter Wert als Text"
+          },
+          "hinweis": {
+            "name": "Hinweis"
           }
         }
       },
@@ -826,6 +829,10 @@
     "stromtarif_pruefung": {
       "title": "Wärmepumpe von {anlage} nimmt den Strompreis nicht an",
       "description": "Die Wärmepumpe von **{anlage}** nimmt den Strompreis nicht an (Adresse {adresse}). HeatNexus liefert deshalb keine Strompreise mehr und hat die Preiskategorie auf „Mittel“ gestellt.\n\nDie Diagnose der Integration zeigt die Einzelheiten. Speichere die Optionen der Anlage erneut, um die Prüfung zu wiederholen."
+    },
+    "energy_pilot_gescheitert": {
+      "title": "Energy Pilot an {anlage} nicht umgestellt",
+      "description": "Die Umstellung des Energy Pilot an **{anlage}** ist gescheitert. {grund}\n\nDie Wärmepumpe steht wieder im Grundzustand. Die Entität „Energy Pilot aktivieren“ zeigt den aktuellen Stand; dort lässt sich die Umstellung erneut starten."
     }
   },
   "config_subentries": {
@@ -1062,6 +1069,12 @@
     },
     "energy_pilot_laeuft": {
       "message": "Die Umstellung des Energy Pilot läuft noch."
+    },
+    "energy_pilot_nicht_erreichbar": {
+      "message": "Die Wärmepumpe antwortet nicht. Der Energy Pilot bleibt unverändert."
+    },
+    "energy_pilot_schreibsperre": {
+      "message": "Der Energy Pilot wird gerade umgestellt. Bis die Umstellung abgeschlossen ist, nimmt die Wärmepumpe keine anderen Einstellungen an."
     }
   },
   "services": {
