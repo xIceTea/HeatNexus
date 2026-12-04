@@ -104,14 +104,18 @@ class MetadatenMixin:
     async def _nachsuchen(self, praefixe: dict[str, int], quellen: dict[str, dict]) -> bool:
         """Eine fehlende Adresse aus `geraete.NACHSUCHEN`, deren Bedingung gilt, erneut lesen.
 
-        True heißt: Sie antwortet jetzt, die Anlage wird neu eingelesen.
+        True heißt: Sie antwortet jetzt, die Anlage wird neu eingelesen. Steht sie danach in der
+        Anlage oder fällt ihre Bedingung wieder weg, darf die Suche später erneut auslösen.
         """
         vorhanden = {d.get("oid") for d in self.devices}
         weg = self._wegnahme(praefixe, quellen.get)
         for p, fct in sorted(praefixe.items()):
             for gnmn in sorted(geraete.NACHSUCHEN.get(fct, ())):
                 oid = f"{p}/{gnmn}/0"
-                if oid in vorhanden or oid in self._nachsuche_ausgeloest or gnmn in weg.get(p, ()):
+                if oid in vorhanden or gnmn in weg.get(p, ()):
+                    self._nachsuche_ausgeloest -= {oid}
+                    continue
+                if oid in self._nachsuche_ausgeloest:
                     continue
                 if await self._antwortet(oid):
                     self._nachsuche_ausgeloest |= {oid}

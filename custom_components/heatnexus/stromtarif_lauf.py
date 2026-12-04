@@ -6,7 +6,7 @@ Ohne Home Assistant: Der Takt bekommt Zustand der Preis-Entität, Uhrzeit und La
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, tzinfo
 import logging
@@ -436,26 +436,42 @@ class Lieferung:
         """Beim Entladen oder Stopp: laufenden Takt abwarten, dann einmal neutral stellen."""
         self.beendet = True
         self.geliefert_um = None
-        gesperrt = await self._sperre_holen()
-        if not gesperrt and self._laufender is not None:
-            # Ein PUT, der noch unterwegs ist, käme sonst nach dem Neutralstellen an.
-            _LOGGER.debug("Stromtarif an %s: Takt beim Beenden abgebrochen", self.praefix)
-            self._laufender.cancel()
-            gesperrt = await self._sperre_holen()
+        gesperrt = await self._takt_anhalten()
         try:
-            await self._einmal_neutral()
+            # Steht `50/59` noch auf Einstellen, nimmt die Wärmepumpe `59/103` nicht an.
+            if not getattr(self.client, "energy_pilot_umstellung", False):
+                await self._einmal_neutral()
         finally:
             if gesperrt:
                 self._sperre.release()
 
-    async def vor_dem_ausschalten(self) -> None:
-        """Vor `60/5` Energy Pilot aktivieren = 0: laufenden Takt abwarten, `59/103` Preiskategorie = 1."""
-        gesperrt = await self._sperre_holen()
+    async def vor_der_umstellung(self, neutral: bool, beginnen: Callable[[], None]) -> None:
+        """Laufenden Takt abwarten, bei `neutral` `59/103` Preiskategorie = 1, dann `beginnen()`."""
+        gesperrt = await self._takt_anhalten()
         try:
-            await self._einmal_neutral()
+            if neutral:
+                self.letzter.pop("neutral", None)
+                await self._einmal_neutral()
+                if self.letzter.get("neutral") not in (None, "ok"):
+                    _LOGGER.warning(
+                        "Preiskategorie an %s nicht neutral: %s",
+                        self.praefix,
+                        self.letzter["neutral"],
+                    )
+            beginnen()
         finally:
             if gesperrt:
                 self._sperre.release()
+
+    async def _takt_anhalten(self) -> bool:
+        """Die Sperre des Takts holen; hängt ein Takt länger, wird er abgebrochen."""
+        gesperrt = await self._sperre_holen()
+        if not gesperrt and self._laufender is not None:
+            # Ein PUT, der noch unterwegs ist, käme sonst nach dem Neutralstellen an.
+            _LOGGER.debug("Stromtarif an %s: laufender Takt abgebrochen", self.praefix)
+            self._laufender.cancel()
+            gesperrt = await self._sperre_holen()
+        return gesperrt
 
     async def _sperre_holen(self) -> bool:
         try:

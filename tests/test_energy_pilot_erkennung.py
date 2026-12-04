@@ -123,3 +123,50 @@ async def test_bei_energy_pilot_aus_wird_die_betriebswahl_nicht_gesucht():
     spiel.anfragen.clear()
     await client._schaltwerte_pruefen()
     assert not [u for u, _ in spiel.anfragen if "/59/99/" in u]
+
+
+async def test_zweimal_aus_und_ein_im_selben_lauf_findet_die_betriebswahl_wieder():
+    client, spiel = await _erkennen("betreiber", energy_pilot="1")
+    for runde in range(2):
+        spiel.einzel[oid("59/99")] = (dict(BETRIEBSWAHL), 200)
+        await client._schaltwerte_pruefen()
+        assert client._struktur_geaendert is True, runde
+        client._struktur_geaendert = False
+        await client.async_init(erzwingen=True)
+        assert "59/99/0" in _je_adresse(client)
+        _setzen(spiel, oid("60/5"), "0")
+        spiel.einzel[oid("59/99")] = FEHLT_404
+        await client._schaltwerte_pruefen()
+        client._struktur_geaendert = False
+        await client.async_init(erzwingen=True)
+        assert "59/99/0" not in _je_adresse(client)
+        _setzen(spiel, oid("60/5"), "1")
+        await client._schaltwerte_pruefen()
+        client._struktur_geaendert = False
+        # Neu eingelesen mit `60/5` = 1 und noch ohne Antwort an `59/99`.
+        await client.async_init(erzwingen=True)
+        await client._schaltwerte_pruefen()
+        assert client._struktur_geaendert is False
+
+
+async def test_waehrend_der_umstellung_lehnt_der_client_andere_werte_der_funktion_ab():
+    from unittest.mock import AsyncMock
+
+    from custom_components.heatnexus.client import WindhagerHttpClient
+    from custom_components.heatnexus.exceptions import UmstellungLaeuft
+
+    client = WindhagerHttpClient(HOST, "x")
+    client._put = AsyncMock(return_value=(200, ""))
+    client.energy_pilot_umstellung, client.energy_pilot_praefix = True, WP
+    for gesperrt in (oid("59/99"), oid("59/103")):
+        with pytest.raises(UmstellungLaeuft) as fehler:
+            await client.update(gesperrt, "1")
+        assert fehler.value.translation_key == "energy_pilot_schreibsperre"
+    with pytest.raises(UmstellungLaeuft):
+        await client.write_object(oid("59/48"), {})
+    for frei in (oid("50/59"), oid("60/5"), "/1/15/0/3/50/0"):
+        await client.update(frei, "1")
+    assert client._put.await_count == 3
+    client.energy_pilot_umstellung = False
+    await client.update(oid("59/99"), "2")
+    assert client._put.await_count == 4

@@ -1,4 +1,4 @@
-"""Energy Pilot ein- und ausschalten wie am Touch: Einstellungsmodus, `60/5`, Grundzustand zurück.
+"""Energy Pilot ein- und ausschalten: Einstellmodus, `60/5`, Grundzustand zurück.
 
 Ohne Home Assistant: Client, Merker und Uhr kommen von außen.
 """
@@ -14,26 +14,28 @@ from typing import Any, Protocol
 _LOGGER = logging.getLogger(__name__)
 
 AKTIVIEREN = "60/5"  # Energy Pilot aktivieren
-# Beide ohne Namen beim Hersteller; der Touch nennt sie „Betriebswahl Grundzustand“ und „Betriebsart“.
+# Die Wärmepumpe nimmt `60/5` nur im Einstellmodus an: `50/59` = 3 schaltet ihn ein, `50/3` = 12 meldet ihn.
 GRUNDZUSTAND = "50/59"
 BETRIEBSART = "50/3"
 GRUND_BETRIEB = "1"
 GRUND_EINSTELLEN = "3"
 EINSTELLMODUS = "12"
-# Der Touch kündigt bis zu 20 Minuten für den Einstieg an; danach gilt der Versuch als gescheitert.
+# Der Einstieg in den Einstellmodus dauert bis zu 20 Minuten; danach gilt der Versuch als gescheitert.
 WARTEN_S = 25 * 60.0
 ABSTAND_S = 20.0
 RUECKLESEN_VERSUCHE = 3
 RUECKLESEN_PAUSE_S = 2.0
 # Zurückstellen wiederholt, bis `50/59` = 1 zurückgelesen wird; zwischen den Versuchen diese Pause.
 ZURUECK_PAUSE_S = 30.0
+# Während der Umstellung nimmt die Funktion nur diese Schreibvorgänge an.
+FREI_WAEHREND = frozenset({GRUNDZUSTAND, AKTIVIEREN})
 
 
 class Abbruch(Exception):
     """Die Umstellung hat nicht stattgefunden; `grund` sagt, woran sie scheiterte."""
 
     def __init__(self, grund: str, wert: str | None = None) -> None:
-        """`grund`: grundzustand, laeuft, zeitueberschreitung, nicht_uebernommen oder fehler."""
+        """`grund`: grundzustand, nicht_erreichbar, laeuft, zeitueberschreitung, nicht_uebernommen, fehler."""
         super().__init__(f"{grund} ({wert})" if wert is not None else grund)
         self.grund = grund
         self.wert = wert
@@ -72,13 +74,16 @@ class Umstellung:
         self.schlafen = schlafen
         self.uhr = uhr
         client.energy_pilot_umstellung = False
+        client.energy_pilot_praefix = None
 
     @property
     def laeuft(self) -> bool:
         """Ob gerade umgestellt oder noch zurückgestellt wird."""
         return bool(self.client.energy_pilot_umstellung)
 
-    def _laeuft(self, wert: bool) -> None:
+    def _laeuft(self, wert: bool, praefix: str | None = None) -> None:
+        if wert and praefix:
+            self.client.energy_pilot_praefix = praefix
         if self.laeuft == wert:
             return
         self.client.energy_pilot_umstellung = wert
@@ -92,9 +97,12 @@ class Umstellung:
         """Nur lesen: False, wenn `60/5` schon auf `ziel` steht; `Abbruch`, wenn `50/59` ≠ 1."""
         if self.laeuft:
             raise Abbruch("laeuft")
-        if await self._lesen(praefix, AKTIVIEREN) == str(ziel):
+        if (aktiv := await self._lesen(praefix, AKTIVIEREN)) == str(ziel):
             return False
-        if (grund := await self._lesen(praefix, GRUNDZUSTAND)) != GRUND_BETRIEB:
+        grund = await self._lesen(praefix, GRUNDZUSTAND)
+        if aktiv is None or grund is None:
+            raise Abbruch("nicht_erreichbar")
+        if grund != GRUND_BETRIEB:
             raise Abbruch("grundzustand", grund)
         return True
 
@@ -105,10 +113,8 @@ class Umstellung:
         """
         if not await self.vorpruefen(praefix, ziel):
             return
-        self._laeuft(True)
+        await self._beginnen(praefix, ziel)
         try:
-            if ziel == 0:
-                await self._preis_neutral()
             await self.merker.setzen(praefix)
         except Exception:
             self._laeuft(False)
@@ -125,15 +131,15 @@ class Umstellung:
             raise fehler
         _LOGGER.info("Energy Pilot an %s auf %s umgestellt", self.client.host, ziel)
 
-    async def _preis_neutral(self) -> None:
-        """Liefert HeatNexus Strompreise, steht `59/103` Preiskategorie vor dem Ausschalten auf 1."""
-        if (lieferung := getattr(self.client, "stromtarif", None)) is None:
-            return
-        try:
-            await lieferung.vor_dem_ausschalten()
-        except Exception as fehler:
-            # Der Takt des Stromtarifs stellt nach dem Ausschalten selbst neutral.
-            _LOGGER.debug("Preiskategorie an %s nicht neutral: %s", self.client.host, fehler)
+    async def _beginnen(self, praefix: str, ziel: int) -> None:
+        """Erst ruht der Takt des Stromtarifs, dann gilt die Umstellung; vor dem Ausschalten `59/103` = 1."""
+        if (lieferung := getattr(self.client, "stromtarif", None)) is not None:
+            try:
+                await lieferung.vor_der_umstellung(ziel == 0, lambda: self._laeuft(True, praefix))
+            except Exception as fehler:
+                # Der Takt des Stromtarifs stellt nach dem Ausschalten selbst neutral.
+                _LOGGER.warning("Preiskategorie an %s nicht neutral: %s", self.client.host, fehler)
+        self._laeuft(True, praefix)
 
     async def _umstellen(self, praefix: str, ziel: int) -> None:
         await self.client.update(adresse(praefix, GRUNDZUSTAND), GRUND_EINSTELLEN)
@@ -156,7 +162,7 @@ class Umstellung:
 
         Erst danach fällt der Merker; misslingt es in der Frist, bleibt er für den nächsten Start.
         """
-        self._laeuft(True)
+        self._laeuft(True, praefix)
         ende = None if frist_s is None else self.uhr() + frist_s
         oid = adresse(praefix, GRUNDZUSTAND)
         while True:

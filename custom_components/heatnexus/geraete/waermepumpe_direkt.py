@@ -122,7 +122,7 @@ ENTITAETEN: list[dict] = [
         "platform": "enum_sensor",
         "enum": "59/103",
     },
-    # Bedienbar ohne Freigabe der Serviceebene; geschrieben wird über den Ablauf des Touch.
+    # Bedienbar ohne Freigabe der Serviceebene; die Wärmepumpe nimmt den Wert nur im Einstellmodus an.
     {
         "oid": "/60/5/0",
         "name": "Energy Pilot aktivieren",
@@ -132,7 +132,7 @@ ENTITAETEN: list[dict] = [
         "category": "config",
         "schreibweg": "energy_pilot",
     },
-    # Steht in keinem Menü; der Touch bedient sie in der Ansicht Energy Pilot ohne Anmeldung.
+    # Steht in keinem Menü und gehört zur Betreiberebene; bei `60/5` = 0 kennt die Wärmepumpe sie nicht.
     {
         "oid": "/59/99/0",
         "name": "Betriebswahl Energy Pilot",

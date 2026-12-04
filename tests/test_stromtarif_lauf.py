@@ -660,7 +660,9 @@ async def test_vor_dem_ausschalten_steht_die_kategorie_genau_einmal_neutral(lauf
     anlage, lieferung = neu(lauf)
     await lieferung.takt(quelle(lauf), JETZT - timedelta(hours=10), 0)
     anlage.geschrieben.clear()
-    await lieferung.vor_dem_ausschalten()
+    begonnen: list[bool] = []
+    await lieferung.vor_der_umstellung(True, lambda: begonnen.append(True))
+    assert begonnen == [True]
     anlage.werte[oid("60/5")] = "0"
     await lieferung.takt(quelle(lauf), JETZT, 60)
     assert anlage.geschrieben == [("59/103", "1")]
@@ -671,5 +673,80 @@ async def test_vor_dem_ausschalten_ohne_lieferung_schreibt_nichts(lauf):
     anlage, lieferung = neu(lauf)
     anlage.tarifliste = ({"data": [{"tarif": 1}]}, 200)
     await lieferung.takt(quelle(lauf), JETZT, 0)
-    await lieferung.vor_dem_ausschalten()
+    await lieferung.vor_der_umstellung(True, lambda: None)
+    assert anlage.geschrieben == []
+
+
+async def test_vor_dem_einschalten_wird_nichts_geschrieben(lauf):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), JETZT - timedelta(hours=10), 0)
+    anlage.geschrieben.clear()
+    await lieferung.vor_der_umstellung(False, lambda: None)
+    assert anlage.geschrieben == []
+
+
+async def test_die_umstellung_beginnt_erst_nach_dem_laufenden_takt(lauf):
+    """Kein PUT des Takts darf in die Umstellung fallen."""
+    anlage, lieferung = neu(lauf)
+    sperre = asyncio.Event()
+    original = anlage.update
+    folge: list[str] = []
+
+    async def langsam(adresse, wert):
+        await sperre.wait()
+        folge.append(_gnmn(adresse))
+        await original(adresse, wert)
+
+    anlage.update = langsam
+    takt = asyncio.create_task(lieferung.takt(quelle(lauf), JETZT, 0))
+    for _ in range(20):
+        await asyncio.sleep(0)
+    umstellung = asyncio.create_task(
+        lieferung.vor_der_umstellung(False, lambda: folge.append("beginn"))
+    )
+    await asyncio.sleep(0)
+    sperre.set()
+    await asyncio.gather(takt, umstellung)
+    assert folge[-1] == "beginn"
+    assert folge[:3] == ["59/102", "59/103", "59/104"]
+
+
+async def test_ein_haengender_takt_wird_vor_der_umstellung_abgebrochen(lauf, monkeypatch):
+    monkeypatch.setattr(lauf, "BEENDEN_WARTEN_S", 0.05)
+    anlage, lieferung = neu(lauf)
+    sperre = asyncio.Event()
+    original = anlage.update
+
+    async def haengt(adresse, wert):
+        if _gnmn(adresse) == "59/102":
+            await sperre.wait()
+        await original(adresse, wert)
+
+    anlage.update = haengt
+    takt = asyncio.create_task(lieferung.takt(quelle(lauf), FRUEH, 0))
+    for _ in range(20):
+        await asyncio.sleep(0)
+    begonnen: list[bool] = []
+    await lieferung.vor_der_umstellung(False, lambda: begonnen.append(True))
+    assert takt.done()
+    assert begonnen == [True]
+    assert not lieferung._sperre.locked()
+
+
+async def test_gescheitertes_neutralstellen_vor_der_umstellung_steht_als_warnung(lauf, caplog):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), JETZT - timedelta(hours=10), 0)
+    anlage.ablehnen = {"59/103"}
+    caplog.set_level(logging.WARNING)
+    await lieferung.vor_der_umstellung(True, lambda: None)
+    assert any("nicht neutral" in r.getMessage() for r in caplog.records)
+
+
+async def test_beenden_waehrend_der_umstellung_schreibt_nicht(lauf):
+    """Steht `50/59` auf Einstellen, nimmt die Wärmepumpe `59/103` nicht an."""
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), JETZT - timedelta(hours=10), 0)
+    anlage.geschrieben.clear()
+    anlage.energy_pilot_umstellung = True
+    await lieferung.beenden()
     assert anlage.geschrieben == []
