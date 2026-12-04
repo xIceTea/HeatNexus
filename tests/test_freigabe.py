@@ -130,3 +130,16 @@ def test_kaminkehrer_starten_nicht_im_festbrennstoffbetrieb(freigabe, purowin, b
 
 def test_kaminkehrer_beenden_geht_immer(purowin):
     assert not _purowin_taste(purowin, "Kaminkehrer beenden").get("freigabe")
+
+
+def test_eine_regel_kann_einzelne_werte_ausnehmen(freigabe):
+    """Alle Werte außer den genannten; ein fehlender Wert sperrt weiterhin."""
+    regeln = {"2/59": {"ausser": ("2",)}}
+    assert freigabe.freigegeben(regeln, PRAEFIX, _werte(**{"2_59": "40"}))
+    assert not freigabe.freigegeben(regeln, PRAEFIX, _werte(**{"2_59": "2"}))
+    assert not freigabe.freigegeben(regeln, PRAEFIX, {})
+
+
+def test_kaminkehrer_nimmt_nur_den_festbrennstoffbetrieb_aus(purowin):
+    regeln = _purowin_taste(purowin, "Kaminkehrer starten")["freigabe"]
+    assert regeln == {"2/59": {"ausser": ("2",)}}
