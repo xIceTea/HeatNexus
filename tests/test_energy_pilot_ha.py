@@ -559,3 +559,17 @@ async def test_ein_unerwarteter_fehler_raeumt_die_fortsetzung_und_meldet_sich(
     )
     assert meldung.translation_placeholders["grund"] == "The heat pump rejected a write."
     assert "Ablage nicht beschreibbar" in caplog.text
+
+
+async def test_waehrend_einer_fortsetzung_faellt_die_vormerkung_der_einrichtung(hass):
+    """Die Vormerkung käme sonst beim nächsten Start mit einem veralteten Ziel."""
+    from custom_components.heatnexus import energy_pilot
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag, client = _eintrag(hass)
+    client.einstieg_nach = None
+    await _ablage(hass, eintrag).async_save(_offen(60.0))
+    energy_pilot.einschalten_vormerken(hass, eintrag.unique_id or "", {HOST: PRAEFIX})
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    assert hass.data[DOMAIN][energy_pilot.EINSCHALTEN] == {}
+    await energy_pilot.eintrag_stoppen(hass, eintrag)

@@ -266,7 +266,9 @@ def _vormerkung_einloesen(hass: HomeAssistant, entry: ConfigEntry, je_anlage: di
             anstossen(hass, entry, host, praefix, 1)
         except Abbruch as abbruch:
             _LOGGER.warning("Energy Pilot an %s nicht eingeschaltet: %s", host, abbruch)
-            continue
+            # Eine fortgesetzte Umstellung hat ein eigenes Ziel; die Vormerkung käme später veraltet.
+            if (st := steuerung(entry, host)) is None or st.ziel is None:
+                continue
         offen.pop(host)
     if not offen:
         vorgemerkt.pop(entry.unique_id or "", None)
