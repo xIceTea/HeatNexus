@@ -10,8 +10,8 @@ export const DIALOG = `
   .dialog {
     background: var(--hn-karte);
     border: 1px solid var(--hn-linie);
-    border-radius: 16px; padding: 22px 24px; max-width: 420px; width: 100%;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+    border-radius: var(--hn-radius-karte); padding: 22px 24px; max-width: 420px; width: 100%;
+    box-shadow: var(--hn-schatten-schwebend);
   }
   .dialog-titel { margin: 0 0 10px; font-size: 17px; font-weight: 600;
     text-transform: none; letter-spacing: 0; opacity: 1; }
@@ -21,7 +21,7 @@ export const DIALOG = `
   .dialog.erklaerung { max-width: 520px; }
   .dialog.erklaerung .dialog-text { max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; }
   .dialog-zahl-zeile { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 14px; }
-  .dialog-zahl { width: 96px; padding: 8px 10px; border-radius: 8px;
+  .dialog-zahl { width: 96px; padding: 8px 10px; border-radius: var(--hn-radius-feld);
     border: 1px solid var(--hn-linie); background: var(--hn-flaeche);
     color: var(--hn-text); font-size: 15px; }
   .dialog-leiste { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
@@ -39,10 +39,10 @@ export const DIALOG = `
     position: sticky; bottom: -22px; z-index: 1;
     margin: 8px -24px -22px; padding: 14px 24px 22px;
     background: var(--hn-karte);
-    box-shadow: 0 -10px 12px -10px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--hn-schatten-leiste);
   }
   .dialog-taste {
-    padding: 9px 16px; border-radius: 10px; font: inherit; font-weight: 600;
+    padding: 9px 16px; border-radius: var(--hn-radius-taste); font: inherit; font-weight: 600;
     cursor: pointer; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);

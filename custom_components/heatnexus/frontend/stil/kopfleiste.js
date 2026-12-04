@@ -27,7 +27,7 @@ export const KOPFLEISTE = `
     display: inline-flex;
     align-items: center; justify-content: center;
     width: 44px; height: 44px; flex: none;
-    border-radius: 50%; cursor: pointer;
+    border-radius: var(--hn-radius-kreis); cursor: pointer;
     background: none; border: none; padding: 0;
     color: inherit;
   }
@@ -55,15 +55,15 @@ export const KOPFLEISTE = `
   .werkzeuge { position: relative; flex: none; margin-left: auto; }
   .werkzeugliste {
     position: absolute; right: 0; top: calc(100% + 6px); z-index: 20;
-    min-width: 220px; padding: 6px; border-radius: 12px;
+    min-width: 220px; padding: 6px; border-radius: var(--hn-radius-zeile);
     background: var(--hn-karte);
     border: 1px solid var(--hn-linie);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--hn-schatten-schwebend);
   }
   .werkzeugliste[hidden] { display: none; }
   .werkzeugliste button {
     display: flex; align-items: center; gap: 10px; width: 100%;
-    padding: 9px 10px; border-radius: 9px; cursor: pointer;
+    padding: 9px 10px; border-radius: calc(var(--hn-radius-zeile) - 3px); cursor: pointer;
     background: none; border: none; color: inherit; text-align: left;
     font: inherit; font-size: 14px; font-weight: 600;
   }
@@ -72,22 +72,20 @@ export const KOPFLEISTE = `
   .kopfleiste .abstand { flex: 1; }
   .aussen {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 12px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    padding: 7px 12px; border-radius: var(--hn-radius-pille); font-size: 14px; font-weight: 600;
     background: var(--hn-flaeche);
   }
   .aussen ha-icon { --mdc-icon-size: 18px; }
   .waehler { display: flex; gap: 6px; flex-wrap: wrap; }
   .waehler button {
-    padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 13px;
+    padding: 8px 14px; border-radius: var(--hn-radius-pille); font: inherit; font-size: 13px;
     font-weight: 600; cursor: pointer; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
   }
   .waehler button:hover { background: var(--hn-linie); }
   .waehler button[aria-selected="true"] {
-    background: color-mix(in srgb, var(--hn-akzent) 18%, transparent);
-    border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent);
-    color: var(--hn-akzent-schrift);
+    background: var(--hn-gewaehlt-hauch); border-color: var(--hn-gewaehlt-rand); color: var(--hn-text);
   }
   /* Am Telefon steht die Anlagenwahl in eigenen Zeilen; das Menü bleibt oben neben der Marke. */
   @media (max-width: 700px) {
@@ -117,7 +115,7 @@ export const KOPFLEISTE = `
   }
   .reiter button.punkt { position: relative; }
   .reiter button.punkt::after {
-    content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%;
+    content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: var(--hn-radius-kreis);
     background: var(--hn-akzent); box-shadow: 0 0 0 2px var(--hn-grund);
   }
   .reiter button.versteckt { text-decoration: line-through; color: var(--hn-gedaempft); }
@@ -125,15 +123,15 @@ export const KOPFLEISTE = `
   .reiter.bearbeiten { gap: 8px; padding-bottom: 12px; }
   .reiter .rahmen {
     display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 3px;
-    border: 1px solid var(--hn-linie); border-radius: 12px; background: var(--hn-karte);
+    border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
   }
   .reiter .rahmen button[role="tab"] { padding: 5px 8px 5px 10px; border-bottom: none; }
   .reiter .rahmen .reiter-griff {
     display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0;
-    border: none; border-radius: 9px; color: var(--hn-gedaempft);
+    border: none; border-radius: calc(var(--hn-radius-zeile) - 3px); color: var(--hn-gedaempft);
   }
   .reiter .rahmen .reiter-griff:hover { background: var(--hn-flaeche); color: var(--hn-text); }
-  .reiter .rahmen .reiter-griff:disabled { opacity: 0.3; cursor: default; background: none; }
+  .reiter .rahmen .reiter-griff:disabled { opacity: var(--hn-gesperrt); cursor: default; background: none; }
   .reiter .rahmen .reiter-griff ha-icon { --mdc-icon-size: 18px; }
   .reiter .rahmen .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
   .reiter .rahmen.an { border-color: color-mix(in srgb, var(--hn-akzent) 60%, transparent); }

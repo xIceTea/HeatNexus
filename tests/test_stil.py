@@ -225,19 +225,9 @@ def _leer(text: str) -> str:
     return "\n" * text.count("\n")
 
 
-def _ohne_schatten(css: str) -> str:
-    """Kommentare, Schatten und Keyframes tragen eigene Farben (Spec C0)."""
-    css = re.sub(r"/\*.*?\*/", lambda t: _leer(t[0]), css, flags=re.S)
-    while (start := css.find("@keyframes")) >= 0:
-        tiefe, stelle = 0, css.index("{", start)
-        while True:
-            tiefe += {"{": 1, "}": -1}.get(css[stelle], 0)
-            if tiefe == 0:
-                break
-            stelle += 1
-        css = css[:start] + _leer(css[start : stelle + 1]) + css[stelle + 1 :]
-    css = re.sub(r"(?:box|text)-shadow:[^;{}]*", lambda t: _leer(t[0]), css)
-    return re.sub(r"drop-shadow\([^()]*(?:\([^()]*\)[^()]*)*\)", "", css)
+def _ohne_kommentare(css: str) -> str:
+    """Kommentare fallen weg; Schatten und Keyframes lesen ihre Farben wie alles andere aus Rollen."""
+    return re.sub(r"/\*.*?\*/", lambda t: _leer(t[0]), css, flags=re.S)
 
 
 @pytest.mark.parametrize(
@@ -249,7 +239,7 @@ def test_teilstile_lesen_farben_nur_aus_rollen(datei):
     funde = [
         f"{datei.name}:{nummer}: {zeile.strip()}"
         for nummer, zeile in enumerate(
-            _ohne_schatten(datei.read_text(encoding="utf-8")).splitlines(), 1
+            _ohne_kommentare(datei.read_text(encoding="utf-8")).splitlines(), 1
         )
         if FESTE_FARBE.search(zeile) and not zeile.strip().startswith(AUSNAHMEN)
     ]
@@ -302,3 +292,151 @@ def test_die_marke_unter_dem_mauszeiger_liest_ihren_grund_aus_einer_rolle():
     assert "var(--hn-marke-grund-hover)" in regel
     assert not FESTE_FARBE.search(regel), regel
     assert "--hn-marke-grund-hover:" in (FRONTEND / "stil" / "grund.js").read_text(encoding="utf-8")
+
+
+# Formen (Spec C5, C7–C9, C13, C14, C17): Radien und Schatten stehen nur als Rollen in `grund.js`.
+RADIUS_ROLLE = r"var\(--hn-radius-[a-z]+\)"
+# Ein innerer Radius folgt dem äußeren: Stufe minus Innenabstand.
+RADIUS_WERT = re.compile(rf"0|inherit|{RADIUS_ROLLE}|calc\({RADIUS_ROLLE} - \d+px\)")
+# Die Marken im Schaubild wachsen mit ihrer Schrift; ihr Radius in `em` wächst mit (wie Spec D).
+RADIUS_MIT_SCHRIFT = re.compile(r"\d*\.?\d+em")
+RADIUS = re.compile(r"(?<![-\w])border(?:-[a-z]+)*-radius\s*:\s*([^;{}]+)")
+# Schein der Lampen und Leitungen gehört zur Zeichnung des Schaubilds, nicht zu den Formen.
+SCHATTEN_DER_ZEICHNUNG = ("schaubild.js",)
+TEILSTILE = [d for d in sorted((FRONTEND / "stil").glob("*.js")) if d.name != "grund.js"]
+
+
+def _teile(wert: str, trenner: str) -> list[str]:
+    """Teilt an `trenner` außerhalb von Klammern."""
+    teile, tiefe, anfang = [], 0, 0
+    for stelle, zeichen in enumerate(wert):
+        tiefe += {"(": 1, ")": -1}.get(zeichen, 0)
+        if zeichen == trenner and tiefe == 0:
+            teile.append(wert[anfang:stelle])
+            anfang = stelle + 1
+    teile.append(wert[anfang:])
+    return [teil.strip() for teil in teile if teil.strip()]
+
+
+def _zeilen(datei: Path):
+    return enumerate(_ohne_kommentare(datei.read_text(encoding="utf-8")).splitlines(), 1)
+
+
+@pytest.mark.parametrize("datei", TEILSTILE, ids=lambda datei: datei.name)
+def test_radien_kommen_aus_rollen(datei):
+    funde = []
+    for nummer, zeile in _zeilen(datei):
+        for treffer in RADIUS.finditer(zeile):
+            for teil in _teile(treffer.group(1).replace("/", " "), " "):
+                if RADIUS_WERT.fullmatch(teil):
+                    continue
+                if datei.name == "schaubild.js" and RADIUS_MIT_SCHRIFT.fullmatch(teil):
+                    continue
+                funde.append(f"{datei.name}:{nummer}: {zeile.strip()}")
+    assert not funde, "\n".join(dict.fromkeys(funde))
+
+
+def _schatten_ohne_rolle(wert: str) -> bool:
+    """Ein weicher Schatten ohne Rolle; ein harter Ring oder Strich (Unschärfe 0) zeichnet eine Form."""
+    for schatten in _teile(wert, ","):
+        if schatten == "none" or re.fullmatch(r"var\(--hn-schatten-[a-z]+\)", schatten):
+            continue
+        laengen = [
+            teil
+            for teil in _teile(schatten, " ")
+            if teil != "inset" and re.fullmatch(r"-?\d*\.?\d+(?:px)?|calc\(.*\)", teil)
+        ]
+        if len(laengen) >= 3 and not re.fullmatch(r"0(?:px)?", laengen[2]):
+            return True
+    return False
+
+
+@pytest.mark.parametrize(
+    "datei",
+    [d for d in TEILSTILE if d.name not in SCHATTEN_DER_ZEICHNUNG],
+    ids=lambda datei: datei.name,
+)
+def test_weiche_schatten_kommen_aus_rollen(datei):
+    funde = [
+        f"{datei.name}:{nummer}: {zeile.strip()}"
+        for nummer, zeile in _zeilen(datei)
+        for treffer in re.finditer(r"(?<![-\w])box-shadow\s*:\s*([^;{}]+)", zeile)
+        if _schatten_ohne_rolle(treffer.group(1))
+    ]
+    assert not funde, "\n".join(funde)
+
+
+@pytest.mark.parametrize(
+    ("wert", "ohne_rolle"),
+    [
+        ("0 18px 50px rgba(0, 0, 0, 0.5)", True),
+        ("0 -10px 12px -10px var(--hn-rollschatten)", True),
+        ("inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben)", False),
+        ("0 0 0 2px var(--hn-grund)", False),
+        ("var(--hn-schatten-schwebend)", False),
+        ("none", False),
+    ],
+)
+def test_der_schattenwaechter_trennt_schatten_und_ring(wert, ohne_rolle):
+    assert _schatten_ohne_rolle(wert) is ohne_rolle
+
+
+def test_schattenrollen_stehen_in_grund():
+    grund = (FRONTEND / "stil" / "grund.js").read_text(encoding="utf-8")
+    for rolle in ("angehoben", "schwebend", "leiste", "kontur"):
+        assert f"--hn-schatten-{rolle}:" in grund, rolle
+
+
+# Gewählt (C5): Segmente heben die gewählte Taste an, Pillen und Tage tragen einen Hauch; beide mit Akzentrand.
+GEWAEHLT_SEGMENT = (
+    '.zp-reiter button[aria-selected="true"]',
+    ".befund-umschalt.aktiv",
+    '.automatik-segment button[aria-pressed="true"]',
+    '.automatik-tagwahl button[aria-pressed="true"]',
+    '.darstellung-wahl.kompakt .darstellung-muster[aria-pressed="true"]',
+)
+GEWAEHLT_PILLE = (
+    '.waehler button[aria-selected="true"]',
+    '.spaltenwahl button[aria-pressed="true"]',
+    '.zp-tagwahl[aria-pressed="true"]',
+    '.zp-tag[aria-pressed="true"]',
+)
+
+
+@pytest.mark.parametrize("auswahl", GEWAEHLT_SEGMENT)
+def test_gewaehltes_segment_ist_angehoben_mit_akzentrand(auswahl):
+    regel = _regel(auswahl)
+    assert "var(--hn-gewaehlt-flaeche)" in regel
+    assert "var(--hn-gewaehlt-rand)" in regel
+    assert "var(--hn-schatten-angehoben)" in regel
+
+
+@pytest.mark.parametrize("auswahl", GEWAEHLT_PILLE)
+def test_gewaehlte_pille_traegt_hauch_und_akzentrand(auswahl):
+    regel = _regel(auswahl)
+    assert "var(--hn-gewaehlt-hauch)" in regel
+    assert "var(--hn-gewaehlt-rand)" in regel
+    assert "color: var(--hn-text)" in regel
+
+
+@pytest.mark.parametrize("auswahl", [".zp-tipp", ".befund-blase", ".automatik-tipp"])
+def test_ein_tooltip_ist_invertiert(auswahl):
+    """Grund in Textfarbe, Schrift im Grund: hält in beiden Erscheinungsbildern den vollen Kontrast (C14)."""
+    regel = _regel(auswahl)
+    assert "background: var(--hn-text)" in regel
+    assert "color: var(--hn-grund)" in regel
+    assert "border-radius: var(--hn-radius-feld)" in regel
+    assert "var(--hn-schatten-schwebend)" in regel
+
+
+def test_gesperrte_bedienelemente_nehmen_die_rolle():
+    """Gesperrt heißt überall dieselbe Deckkraft (C17); `anordnen.js` blendet im Anordnen-Modus anders ab."""
+    funde = []
+    for treffer in re.finditer(r"([^{}]*)\{([^{}]*)\}", _ohne_kommentare(STIL)):
+        kopf, rumpf = treffer.group(1), treffer.group(2)
+        if not re.search(r":disabled|\[disabled\]|\.gesperrt\b", kopf.split("`")[-1]):
+            continue
+        for wert in re.findall(r"(?<![-\w])opacity:\s*([^;]+)", rumpf):
+            if wert.strip() not in ("var(--hn-gesperrt)", "1"):
+                funde.append(f"{' '.join(kopf.split())}: opacity {wert.strip()}")
+    assert not funde, "\n".join(funde)

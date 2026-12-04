@@ -4,17 +4,17 @@ export const ANORDNEN = `
   /* --- Anordnen -------------------------------------------------------- */
   .anordnen-leiste {
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-    margin: 10px 16px 12px; padding: 10px 14px; border-radius: 14px;
+    margin: 10px 16px 12px; padding: 10px 14px; border-radius: var(--hn-radius-karte);
     max-height: 45vh; overflow-y: auto;
     background: var(--hn-karte); border: 1px solid var(--hn-linie);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--hn-schatten-angehoben);
   }
   .anordnen-leiste .titel { font-weight: 700; font-size: 15px; }
   .anordnen-leiste .hinweis { font-size: 12px; flex: 1; min-width: 180px; color: var(--hn-gedaempft); }
   .anordnen-leiste .abstand { flex: 1; }
   .anordnen-taste {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    padding: 8px 14px; border-radius: var(--hn-radius-pille); cursor: pointer;
     font: inherit; font-size: 13px; font-weight: 600; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
@@ -42,16 +42,15 @@ export const ANORDNEN = `
   .spalten-feld { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .wahl-name { font-size: 13px; font-weight: 600; color: var(--hn-gedaempft); }
   .spaltenwahl button {
-    min-width: 34px; padding: 7px 10px; border-radius: 999px;
+    min-width: 34px; padding: 7px 10px; border-radius: var(--hn-radius-pille);
     font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
     color: inherit; opacity: 0.6;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
   }
   .spaltenwahl button[aria-pressed="true"] {
-    opacity: 1; color: var(--hn-akzent-schrift);
-    background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
-    border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent);
+    opacity: 1; color: var(--hn-text);
+    background: var(--hn-gewaehlt-hauch); border-color: var(--hn-gewaehlt-rand);
   }
 
   /* Die Hülle, die im Anordnen-Modus um jede Karte liegt. Ohne sie müsste die
@@ -67,7 +66,7 @@ export const ANORDNEN = `
     display: flex; align-items: center; gap: 4px;
     padding: 6px 8px; cursor: grab;
     border: 1px solid var(--hn-linie); border-bottom: none;
-    border-radius: 14px 14px 0 0;
+    border-radius: var(--hn-radius-karte) var(--hn-radius-karte) 0 0;
     background: var(--hn-flaeche);
   }
   .anordner-griff .name {
@@ -76,12 +75,12 @@ export const ANORDNEN = `
   }
   .anordner-griff button {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; flex: none; border-radius: 8px;
+    width: 28px; height: 28px; flex: none; border-radius: var(--hn-radius-feld);
     background: var(--hn-karte); border: 1px solid var(--hn-linie);
     color: inherit; font: inherit; cursor: pointer;
   }
   .anordner-griff button:hover { background: var(--hn-linie); }
-  .anordner-griff button:disabled { opacity: 0.3; cursor: default; }
+  .anordner-griff button:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .anordner-griff button ha-icon { --mdc-icon-size: 16px; }
   /* Die Breite ist eine Anzeige, keine Taste – geklickt wird links und rechts
      davon. */

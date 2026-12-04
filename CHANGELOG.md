@@ -8,6 +8,16 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+**Oberfläche**
+- Tasten, Felder, Karten und Umschalter tragen in allen Reitern dieselben runden Ecken.
+- Umschalter in Auswertung und Darstellung heben die Auswahl wie die Zeitprogramme hervor.
+- Tooltips erscheinen in allen Reitern in umgekehrten Farben.
+- Gesperrte Tasten erscheinen in allen Reitern gleich blass.
+
+## [Unveröffentlicht]
+
 ### Highlight: Adaptive Heizkurve und Energy Pilot
 
 Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume aus, die ein Ofen heizt. An der AeroWIN liefert HeatNexus dem Energy Pilot Strompreise aus Home Assistant und schaltet ihn ohne Serviceebene ein und aus.

@@ -4,7 +4,7 @@ export const STEUERUNG = `
   /* --- Steuerung ------------------------------------------------------- */
   .regler { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
   .regler button {
-    width: 42px; height: 42px; border-radius: 12px; font: inherit;
+    width: 42px; height: 42px; border-radius: var(--hn-radius-zeile); font: inherit;
     font-size: 20px; font-weight: 600; cursor: pointer; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
@@ -22,17 +22,17 @@ export const STEUERUNG = `
   .gross .beschriftung { font-size: 12px; color: var(--hn-gedaempft); }
   .trenner { height: 1px; background: var(--hn-flaeche); margin: 14px 0; }
   .laufzeit-abbruch {
-    margin-left: 4px; padding: 2px 8px; border-radius: 999px;
+    margin-left: 4px; padding: 2px 8px; border-radius: var(--hn-radius-pille);
     font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
     color: var(--hn-verwerfen-text);
     background: var(--hn-verwerfen);
     border: 1px solid var(--hn-verwerfen-rand);
   }
   .laufzeit-abbruch:hover { background: color-mix(in srgb, var(--hn-verwerfen-rand) 60%, transparent); }
-  .laufzeit-abbruch:disabled { opacity: 0.5; cursor: default; }
+  .laufzeit-abbruch:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .laufzeit {
     display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
-    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    padding: 5px 10px; border-radius: var(--hn-radius-pille); font-size: 12px; font-weight: 600;
     background: var(--hn-warm-hauch); color: var(--hn-warm);
   }
   .feld { margin-top: 12px; }

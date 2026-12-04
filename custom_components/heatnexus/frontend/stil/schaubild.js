@@ -40,7 +40,7 @@ export const SCHAUBILD = `
   .strang-ausschnitt > .schaubild, .strang-reihe > .schaubild { position: absolute; top: 0; }
   .strang-schrift { pointer-events: none; }
   .strang-schrift .marke-wert { pointer-events: auto; }
-  .schaubild img { width: 100%; display: block; border-radius: 12px; }
+  .schaubild img { width: 100%; display: block; border-radius: var(--hn-radius-zeile); }
 
   /* --- Bewegung im Schaubild ------------------------------------------- */
   /* Das Bild selbst ist eine Daten-URL in einem <img> und kennt keine
@@ -53,7 +53,7 @@ export const SCHAUBILD = `
     position: absolute;
     height: var(--hn-strang);
     transform: translateY(-50%);
-    border-radius: 999px; pointer-events: none;
+    border-radius: var(--hn-radius-pille); pointer-events: none;
     opacity: 0; transition: opacity 0.4s ease;
     background-repeat: repeat-x;
     background-size: calc(var(--hn-einheit) * 26) 100%;
@@ -112,7 +112,7 @@ export const SCHAUBILD = `
     position: absolute;
     height: calc(var(--hn-einheit) * 26);
     transform: translate(-50%, -50%);
-    border-radius: 999px; pointer-events: auto; cursor: pointer;
+    border-radius: var(--hn-radius-pille); pointer-events: auto; cursor: pointer;
     opacity: 0; transition: opacity 0.6s ease;
     background: radial-gradient(
       ellipse at center, #ffb347 0%, #e2543a 45%, rgba(226, 84, 58, 0) 75%);
@@ -125,7 +125,7 @@ export const SCHAUBILD = `
     position: absolute;
     width: calc(var(--hn-einheit) * 4);
     transform: translateX(-50%);
-    pointer-events: none; border-radius: 999px; opacity: 0.85;
+    pointer-events: none; border-radius: var(--hn-radius-pille); opacity: 0.85;
     transition: background 0.8s ease;
   }
   .schaubild .mischer {
@@ -134,7 +134,7 @@ export const SCHAUBILD = `
     cursor: pointer;
   }
   .schaubild .mischer .zeiger {
-    width: calc(var(--hn-einheit) * 3); height: 62%; border-radius: 999px;
+    width: calc(var(--hn-einheit) * 3); height: 62%; border-radius: var(--hn-radius-pille);
     background: #f2f6fa;
     box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
     transform-origin: 50% 50%;
@@ -164,7 +164,7 @@ export const SCHAUBILD = `
      zwar mitskalierend. */
   .schaubild .heizkoerper .glied {
     position: absolute; top: 0; bottom: 0;
-    border-radius: 999px;
+    border-radius: var(--hn-radius-pille);
     transition: background 1.2s ease;
   }
   .schaubild .heizkoerper.da { opacity: 1; }
@@ -240,7 +240,7 @@ export const SCHAUBILD = `
   /* Ladezustand des Puffers, zwischen seinen beiden Temperaturen. */
   .schaubild .speicher {
     position: absolute; transform: translate(-50%, -50%);
-    padding: 0.2em 0.7em; border-radius: 999px;
+    padding: 0.2em 0.7em; border-radius: var(--hn-radius-pille);
     font-size: clamp(
       min(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 18 * var(--hn-schrift))),
       calc(var(--hn-einheit) * 12 * var(--hn-schrift)),
@@ -260,7 +260,7 @@ export const SCHAUBILD = `
      Betriebslampe deckt das gezeichnete Rot vollständig ab. */
   .schaubild .lampe {
     position: absolute; transform: translate(-50%, -50%);
-    aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+    aspect-ratio: 1; border-radius: var(--hn-radius-kreis); pointer-events: none;
     opacity: 0; transition: opacity 0.4s ease;
     /* Innen fast weiß, außen grün: So leuchtet die Lampe, statt nur grün zu
        sein – auf dem dunklen Gehäuse sonst kaum zu sehen. */
@@ -306,7 +306,7 @@ export const SCHAUBILD = `
      eines runden Scheins ein flaches Band hinter der Scheibe. */
   .schaubild .uebergabe .glut {
     position: absolute; left: 50%; top: 53%; width: 112%; height: auto; aspect-ratio: 1.15;
-    transform: translate(-50%, -50%); border-radius: 50%;
+    transform: translate(-50%, -50%); border-radius: var(--hn-radius-kreis);
     background: radial-gradient(circle, var(--hn-uebergabe) 0%,
       color-mix(in srgb, var(--hn-uebergabe) 55%, transparent) 45%,
       transparent 72%);
@@ -326,7 +326,7 @@ export const SCHAUBILD = `
      Wachsende Ringe neben dem drehenden Rad hinterließen in Firefox Bruchstücke auf dem Rad. */
   .schaubild .uebergabe .welle {
     position: absolute; left: 50%; top: 53%; width: 62%; aspect-ratio: 1;
-    transform: translate(-50%, -50%); border-radius: 50%;
+    transform: translate(-50%, -50%); border-radius: var(--hn-radius-kreis);
     border: 2px solid var(--hn-uebergabe); opacity: 0;
     animation: uebergabe-abgabe 3s ease-out infinite;
   }
@@ -341,7 +341,7 @@ export const SCHAUBILD = `
      als eine Pumpe: Hier fließt keine Fördermenge, hier geht Wärme über. */
   .schaubild .uebergabe-rad {
     position: absolute; transform: translate(-50%, -50%);
-    aspect-ratio: 1; border-radius: 50%; cursor: pointer;
+    aspect-ratio: 1; border-radius: var(--hn-radius-kreis); cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     background: var(--hn-karte, #151d26);
     color: var(--hn-gedaempft);
@@ -368,16 +368,16 @@ export const SCHAUBILD = `
   .schaubild .hybrid-teil.oben { clip-path: polygon(0 100%, 100% 100%, 50% 0); }
   /* Die Lampe des liefernden Erzeugers pulst grün wie die Lampe am Erzeuger selbst. */
   .schaubild .hybrid-teil.lampe {
-    aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+    aspect-ratio: 1; border-radius: var(--hn-radius-kreis); transform: translate(-50%, -50%);
     background: radial-gradient(circle at 50% 40%, #d6ffe2 0%, #4ade6a 55%, #2f9e46 100%);
     box-shadow: 0 0 7px 2px rgba(74, 222, 106, 0.7);
   }
   .schaubild .hybrid-teil.lampe.an { animation: lampe-blinken 2.6s ease-in-out infinite; }
   .schaubild .hybrid-teil.lampe.klickbar { pointer-events: auto; cursor: pointer; }
-  .schaubild .hybrid-ventil { position: absolute; cursor: pointer; border-radius: 8px; }
+  .schaubild .hybrid-ventil { position: absolute; cursor: pointer; border-radius: var(--hn-radius-feld); }
   .schaubild .hybrid-ventil:focus-visible { outline: 2px solid var(--hn-uebergabe); }
   /* Am Lüfter ist die Glut rund wie das Gitter, und das Rad dreht schneller. */
-  .schaubild .uebergabe.luefter { border-radius: 50%; }
+  .schaubild .uebergabe.luefter { border-radius: var(--hn-radius-kreis); }
   .schaubild .uebergabe.luefter .glut { top: 50%; }
   .schaubild .uebergabe-rad.luefter.an .rad { animation-duration: 3s; }
   @media (prefers-reduced-motion: reduce) {
@@ -392,7 +392,7 @@ export const SCHAUBILD = `
   .schaubild .pumpe {
     position: absolute; transform: translate(-50%, -50%);
     width: var(--hn-markengroesse);
-    aspect-ratio: 1; border-radius: 50%;
+    aspect-ratio: 1; border-radius: var(--hn-radius-kreis);
     display: flex; align-items: center; justify-content: center;
     /* Die stehende Pumpe nimmt den Grund der Karte an. Eine feste dunkle
        Scheibe wirkt im hellen Farbsatz wie ein Loch in der Leitung. */
@@ -482,7 +482,7 @@ export const SCHAUBILD = `
   .schaubild .vorrat[data-stufe="fehler"] .umriss { visibility: visible; }
   .schaubild .vorrat[data-stufe="fehler"]::after {
     content: "!"; position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%);
-    width: 1.4em; height: 1.4em; border-radius: 50%; display: grid; place-items: center;
+    width: 1.4em; height: 1.4em; border-radius: var(--hn-radius-kreis); display: grid; place-items: center;
     background: #f59e0b; color: #1a1205; font-weight: 800; line-height: 1;
     font-size: clamp(8px, calc(var(--hn-einheit) * 13), 15px);
   }
@@ -491,7 +491,7 @@ export const SCHAUBILD = `
   .wertleiste > div { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
   /* Jedes Anlagenteil mit Werten bekommt einen Kasten in den Farben des Themas. */
   .wertleiste > div:has(> .leiste-wert:not([hidden])) {
-    background: var(--hn-flaeche); border: 1px solid var(--hn-linie); border-radius: 8px; padding: 5px 4px;
+    background: var(--hn-flaeche); border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-feld); padding: 5px 4px;
   }
   .leiste-wert { display: flex; flex-direction: column; align-items: center; max-width: 100%; line-height: 1.2; text-align: center; }
   .leiste-name { font-size: 0.85em; opacity: 0.7; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -500,13 +500,13 @@ export const SCHAUBILD = `
   .linienwahl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .linie {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 4px 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    padding: 3px 4px 3px 10px; border-radius: var(--hn-radius-pille); font-size: 12px; font-weight: 600;
     color: var(--hn-akzent-schrift);
     background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
     border: 1px solid color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .linie-weg {
-    width: 20px; height: 20px; padding: 0; border: none; border-radius: 50%;
+    width: 20px; height: 20px; padding: 0; border: none; border-radius: var(--hn-radius-kreis);
     font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
     color: inherit; background: transparent;
   }
@@ -518,21 +518,21 @@ export const SCHAUBILD = `
   .linien-werkzeuge { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
   .linien-suche-huelle { position: relative; flex: 1; min-width: 0; }
   .linien-suche {
-    width: 100%; box-sizing: border-box; padding: 6px 34px 6px 10px; border-radius: 8px;
+    width: 100%; box-sizing: border-box; padding: 6px 34px 6px 10px; border-radius: var(--hn-radius-feld);
     border: 1px solid var(--hn-linie); background: var(--hn-flaeche); color: inherit; font: inherit;
   }
   .linien-aufklappen {
     position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
-    display: inline-flex; padding: 3px; border: none; border-radius: 6px; cursor: pointer;
+    display: inline-flex; padding: 3px; border: none; border-radius: var(--hn-radius-feld); cursor: pointer;
     background: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px;
   }
   .linien-aufklappen:hover { color: var(--hn-text); }
   .linien-vorschlaege {
     position: absolute; z-index: 3; left: 0; right: 0; top: calc(100% + 4px);
     margin: 0; padding: 4px 0; list-style: none; max-height: 280px; overflow-y: auto;
-    border-radius: 8px; border: 1px solid var(--hn-linie);
+    border-radius: var(--hn-radius-feld); border: 1px solid var(--hn-linie);
     background: var(--hn-karte);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--hn-schatten-schwebend);
   }
   .linien-vorschlaege[hidden], .linien-standard[hidden] { display: none; }
   .linien-vorschlag { display: flex; flex-direction: column; padding: 6px 10px; cursor: pointer; }
@@ -542,7 +542,7 @@ export const SCHAUBILD = `
   }
   .linien-vorschlag.leer { cursor: default; color: var(--hn-gedaempft); background: none; }
   .linien-standard {
-    padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: var(--hn-radius-feld); font: inherit; font-size: 12px; font-weight: 600;
     cursor: pointer; color: inherit; background: var(--hn-flaeche); border: 1px solid var(--hn-linie);
   }
   .linien-standard:hover { border-color: var(--hn-akzent); }

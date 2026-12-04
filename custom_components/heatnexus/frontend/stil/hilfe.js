@@ -6,7 +6,7 @@ export const HILFE = `
     box-sizing: border-box;
     margin-bottom: 12px;
     padding: 8px 10px;
-    border-radius: 8px;
+    border-radius: var(--hn-radius-feld);
     border: 1px solid var(--hn-linie);
     background: var(--hn-flaeche);
     color: inherit;

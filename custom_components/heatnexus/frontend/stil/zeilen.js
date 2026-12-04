@@ -4,7 +4,7 @@ export const ZEILEN = `
   /* --- Zeilen ---------------------------------------------------------- */
   .zeile {
     display: flex; align-items: center; gap: 12px;
-    padding: 10px 12px; border-radius: 12px;
+    padding: 10px 12px; border-radius: var(--hn-radius-zeile);
     background: var(--hn-flaeche);
   }
   .zeile + .zeile { margin-top: 6px; }
@@ -26,7 +26,7 @@ export const ZEILEN = `
   /* Abweichung der Automatik unter der Betriebsart; Sonne warm, alles andere in der Farbe der Marken. */
   .automatik-abzeichen {
     display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px 2px 6px;
-    border: none; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    border: none; border-radius: var(--hn-radius-pille); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
     color: var(--hn-marke); background: var(--hn-marke-hauch);
     --mdc-icon-size: 15px;
   }
@@ -67,7 +67,7 @@ export const ZEILEN = `
   }
   .status-erzeuger > summary::-webkit-details-marker { display: none; }
   .status-erzeuger[open] > summary { border-bottom: 1px solid var(--hn-flaeche); }
-  .status-erzeuger > summary:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; border-radius: 6px; }
+  .status-erzeuger > summary:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; border-radius: var(--hn-radius-feld); }
   .erzeuger-name { font-weight: 600; font-size: 14px; flex: none; }
   .erzeuger-werte {
     flex: 1; min-width: 0; text-align: right; font-weight: 600; font-size: 14px; color: var(--hn-warm);
@@ -98,13 +98,13 @@ export const ZEILEN = `
   .stoerspeicher-zeile:last-child { border-bottom: none; }
   .stoerspeicher-taste, .stoerspeicher-muell {
     background: none; border: none; color: var(--hn-gedaempft); cursor: pointer; padding: 4px;
-    display: flex; align-items: center; justify-content: center; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; border-radius: var(--hn-radius-feld);
   }
   .stoerspeicher-taste { color: var(--hn-farbe); }
   .stoerspeicher-kopf { align-items: center; gap: 8px; }
   .stoerspeicher-leeren {
-    margin-left: auto; background: none; border: 1px solid var(--hn-linie); border-radius: 6px;
-    color: var(--hn-gedaempft); font: inherit; font-weight: 500; padding: 2px 8px; cursor: pointer;
+    margin-left: auto; background: none; border: 0; border-radius: var(--hn-radius-feld);
+    color: var(--hn-gedaempft); font: inherit; font-weight: 500; padding: 3px 8px; cursor: pointer;
   }
   .stoerspeicher-leeren:hover { background: var(--hn-flaeche); color: var(--hn-text, inherit); }
   .stoerspeicher-leeren[hidden] { display: none; }
@@ -112,14 +112,14 @@ export const ZEILEN = `
   .stoerspeicher-text { font-size: 14px; overflow-wrap: anywhere; }
   .stoerspeicher-herkunft { font-size: 12px; color: var(--hn-gedaempft); }
   .stoerspeicher-symbol {
-    width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: var(--hn-radius-feld); display: flex; align-items: center; justify-content: center;
     background: var(--hn-ton); color: var(--hn-farbe);
   }
   .stoerspeicher-symbol ha-icon { opacity: 1; }
   .stoerspeicher-kachel.alarm, .stoerspeicher-symbol.alarm { --hn-ton: var(--hn-fehler-hauch); --hn-farbe: var(--hn-fehler); }
   .stoerspeicher-kachel.fehler, .stoerspeicher-symbol.fehler { --hn-ton: var(--hn-warnung-hauch); --hn-farbe: var(--hn-warnung); }
   .stoerspeicher-kachel.info, .stoerspeicher-symbol.info { --hn-ton: var(--hn-info-hauch); --hn-farbe: var(--hn-info); }
-  .stoerspeicher-symbol.erledigt { --hn-ton: var(--hn-flaeche); --hn-farbe: var(--hn-gedaempft); }
+  .stoerspeicher-symbol.erledigt { --hn-ton: var(--hn-flaeche); --hn-farbe: var(--hn-aus); }
   .stoerspeicher-kachel .stoerspeicher-symbol { background: var(--hn-vertiefung); }
   .stoerspeicher-ende { display: flex; justify-content: center; }
 `;
