@@ -26,7 +26,8 @@ export const BefundBlickMixin = (Basis) =>
     }
 
     /** Ohne eigene Wahl: der Vorrat, die nächste fällige Pflege und jeder Kennwert mit Hinweis. */
-    _imBlickVorgabe(stellen) {
+    _imBlickVorgabe(alle) {
+      const stellen = alle.filter((stelle) => !this._imBlickVerborgen(stelle));
       const mitFrist = stellen.filter((s) => s.b.art.startsWith("pflege_") && s.b.wert !== null && s.b.wert !== undefined);
       const naechste = [...mitFrist].sort((a, b) => a.b.wert - b.b.wert)[0];
       const gewaehlt = [
@@ -35,6 +36,15 @@ export const BefundBlickMixin = (Basis) =>
         ...stellen.filter((s) => s.b.status === "hinweis" && !this._befundLeer(s.b)),
       ].filter(Boolean);
       return [...new Set(gewaehlt.map((s) => this._befundKennung(s)))].slice(0, IM_BLICK_MAX);
+    }
+
+    /** Ausgeblendet ist eine Gruppe der Auswertung oder in der Wartung die Karte Pflege oder Brennstoff. */
+    _imBlickVerborgen(stelle) {
+      if (this._befundGruppenVersteckt().has(stelle.gruppe)) return true;
+      const art = String(stelle.gruppe || "").split("|")[1];
+      if (art !== "pflege" && art !== "brennstoff") return false;
+      const karten = ((this._anordnung || {}).wartung || {}).versteckt || [];
+      return karten.includes(`${stelle.anlageId}|${art}`);
     }
 
     /** Die Kennungen, die die Übersicht für eine Anlage zeigt: die eigene Wahl, sonst die Vorgabe. */
@@ -142,7 +152,19 @@ export const BefundBlickMixin = (Basis) =>
         const kachel = this._befundKachel(stelle, name, { spurTasten: !plus });
         kacheln.appendChild(plus ? this._imBlickEintrag(anlage, stelle, kachel, kennungen, gewaehlt.map(sichtbar)) : kachel);
       });
+      if (plus) kacheln.appendChild(this._imBlickNeueKachel(anlage));
       inhalt.appendChild(kacheln);
+    }
+
+    /** Am Ende der Reihe unter „Ansicht bearbeiten“: eine leere Kachel, die die Auswahl öffnet. */
+    _imBlickNeueKachel(anlage) {
+      const kachel = knoten("button", "befund-kachel plus");
+      kachel.type = "button";
+      const kreis = knoten("span", "plus-kreis");
+      kreis.appendChild(this._symbolKnoten("mdi:plus"));
+      kachel.append(kreis, knoten("span", "plus-text", this._t("Kennwert hinzufügen")));
+      kachel.addEventListener("click", () => this._imBlickAuswahl(anlage));
+      return kachel;
     }
 
     /** Die Taste „+ Kennwert“; beschriftet, weil die Leiste darüber ein „+“ für die Breite trägt. */
@@ -167,10 +189,44 @@ export const BefundBlickMixin = (Basis) =>
       weg.setAttribute("aria-label", this._t("Entfernen"));
       weg.appendChild(this._symbolKnoten("mdi:close"));
       weg.addEventListener("click", () => this._imBlickSetzen(anlage.id, kennungen.filter((k) => k !== kennung)));
-      eintrag.append(kachel, weg);
+      eintrag.append(kachel, weg, this._imBlickSchiebetasten(anlage, kennung, kennungen, sichtbar));
       this._imBlickZiehen(eintrag, anlage, kennung, kennungen);
       this._imBlickPfeile(kachel, anlage, kennung, kennungen, sichtbar);
       return eintrag;
+    }
+
+    /** „Nach vorn“ und „Nach hinten“ wie am Griff der Karten; am Handy gibt es kein Ziehen. */
+    _imBlickSchiebetasten(anlage, kennung, kennungen, sichtbar) {
+      const leiste = knoten("div", "befund-schieben");
+      const stelle = sichtbar.indexOf(kennung);
+      [
+        ["mdi:chevron-left", "Nach vorn", -1],
+        ["mdi:chevron-right", "Nach hinten", 1],
+      ].forEach(([symbol, beschriftung, richtung]) => {
+        const taste = knoten("button");
+        taste.type = "button";
+        taste.title = this._t(beschriftung);
+        taste.setAttribute("aria-label", this._t(beschriftung));
+        taste.disabled = !sichtbar[stelle + richtung];
+        taste.dataset.schieben = `${kennung}|${richtung}`;
+        taste.appendChild(this._symbolKnoten(symbol));
+        taste.addEventListener("click", () => {
+          // Nach dem Neuzeichnen bleibt der Fokus an der Kachel; am Rand an ihrer anderen Taste.
+          const weiter = sichtbar[stelle + 2 * richtung] ? richtung : -richtung;
+          this._tastaturFokus = `[data-schieben="${kennung}|${weiter}"]`;
+          this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung);
+        });
+        leiste.appendChild(taste);
+      });
+      return leiste;
+    }
+
+    /** Tauscht die Kachel mit ihrer sichtbaren Nachbarin; am Rand bleibt alles, wie es ist. */
+    _imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung) {
+      const nachbarin = sichtbar[sichtbar.indexOf(kennung) + richtung];
+      if (!nachbarin) return false;
+      this._imBlickSetzen(anlage.id, ablegen(kennungen, kennung, nachbarin, richtung < 0));
+      return true;
     }
 
     /**
@@ -183,10 +239,9 @@ export const BefundBlickMixin = (Basis) =>
         const richtung = { ArrowLeft: -1, ArrowRight: 1 }[ereignis.key];
         if (!richtung) return;
         ereignis.preventDefault();
-        const nachbarin = sichtbar[sichtbar.indexOf(kennung) + richtung];
-        if (!nachbarin) return;
+        if (!sichtbar[sichtbar.indexOf(kennung) + richtung]) return;
         this._tastaturFokus = `.befund-imblick-eintrag [data-kennwert="${kennung}"]`;
-        this._imBlickSetzen(anlage.id, ablegen(kennungen, kennung, nachbarin, richtung < 0));
+        this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung);
       });
     }
 

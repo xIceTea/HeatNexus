@@ -24,7 +24,7 @@ from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
-from ..texte import woerterbuch
+from ..texte import NameInSpracheDesEintrags, woerterbuch
 from . import eingaben, kennzahlen, regel
 from .laufzeit import SIGNAL_SYSTEM, Laufzeit
 from .verwaltung import (
@@ -62,7 +62,7 @@ def kreisnamen(laufzeiten: list[Laufzeit]) -> dict[str, str]:
     }
 
 
-class SystemEntitaet(Entity):
+class SystemEntitaet(NameInSpracheDesEintrags, Entity):
     """Grundlage: Kennung, Gerät, Signal des Eintrags."""
 
     _attr_has_entity_name = True

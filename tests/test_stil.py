@@ -134,9 +134,9 @@ AKZENT_ERLAUBT = {
     ".befund-feldkopf.klickbar",
     ".befund-sprung",
     ".befund-plus",
+    ".befund-kachel.plus",
     ".taste.an",
     # Laufendes
-    ".anordnen-leiste .titel",
     ".automatik-korrekturmarke.wirkt",
     ".rueckmeldung.laeuft",
     ".schaubild .pumpe.laeuft",
@@ -173,3 +173,16 @@ def test_die_angeheftete_taste_ist_gefuellt():
     regel = _regel('.zp-taste.befund-leisetaste[aria-pressed="true"]')
     assert "background:" in regel
     assert "border-color:" in regel
+
+
+def test_fertig_ist_die_haupttaste_der_leiste():
+    """Eine feste Farbe für „Fertig“ passte zu keinem Farbsatz; die Rolle folgt ihm."""
+    regel = _regel(".anordnen-taste.fertig")
+    assert "var(--hn-haupttaste)" in regel and "var(--hn-haupttaste-text)" in regel
+    assert "#cfe6ff" not in STIL
+
+
+def test_leiste_und_griffe_beim_bearbeiten_tragen_keine_akzentflaeche():
+    """Im Windhager-Stil wäre jede Fläche im Akzent rot."""
+    for auswahl in (".anordnen-leiste", ".anordner-griff"):
+        assert "--hn-akzent" not in _regel(auswahl), auswahl

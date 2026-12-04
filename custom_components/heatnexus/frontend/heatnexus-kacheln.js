@@ -242,12 +242,14 @@ class HeatNexusLeitwert extends Grundkarte {
     const c = this._config;
     const card = this._rahmen(STIL_LEITWERT);
     card.style.setProperty("--hn-akzent", c.akzent || "var(--deep-orange-color, #ff8a3d)");
+    // Schrift im Akzent mischt sich wie im Panel mit der Textfarbe, damit sie auf hellem Grund lesbar bleibt.
+    card.style.setProperty("--hn-akzent-schrift", "color-mix(in srgb, var(--hn-akzent) 70%, var(--primary-text-color))");
     const raster = this._el("div", "raster");
     const links = this._el("div");
     links.append(this._el("div", "ueber", c.ueberschrift || ""));
     const z = this._klickbar(this._el("div", "zustand", anzeige(this._hass, c.zustand, undefined, c.sprache)), c.zustand);
     const aktuell = zustand(this._hass, c.zustand);
-    if (aktuell && (c.aktiv || []).includes(aktuell.state)) z.style.color = "var(--hn-akzent)";
+    if (aktuell && (c.aktiv || []).includes(aktuell.state)) z.style.color = "var(--hn-akzent-schrift)";
     links.append(z);
     const neben = (c.neben || []).map((n) => `${n.name || ""} ${anzeige(this._hass, n.entity, n.stellen, c.sprache)}`);
     links.append(this._el("div", "klein", neben.join(" · ")));

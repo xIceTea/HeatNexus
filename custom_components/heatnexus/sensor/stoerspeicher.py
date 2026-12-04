@@ -91,7 +91,7 @@ def zuruecksetzen_erlaubt(coordinator: Any) -> bool:
     return bool((getattr(eintrag, "options", None) or {}).get(CONF_STOERUNG_ZURUECKSETZEN, False))
 
 
-class StoerspeicherSensor(CoordinatorEntity, SensorEntity):
+class StoerspeicherSensor(texte.NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
     """Die Einträge im Störspeicher des Bediengeräts."""
 
     _attr_has_entity_name = True

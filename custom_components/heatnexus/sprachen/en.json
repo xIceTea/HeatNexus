@@ -1518,7 +1518,6 @@
   "{n} von {m} Vergleichstagen": "{n} of {m} comparison days",
   "Modell noch zu ungenau": "Model not yet accurate enough",
   "Außenfühler misst zu warm": "Outdoor sensor reads too warm",
-  "Abgas wärmer als das Kesselwasser, in K": "Flue gas warmer than the boiler water, in K",
   "{datum}: Abgas {wert} K wärmer als das Kesselwasser": "{datum}: flue gas {wert} K warmer than the boiler water",
   "Abgas wärmer als das Kesselwasser, je Tag": "Flue gas warmer than the boiler water, per day",
   "Läuft": "Running",
@@ -1616,5 +1615,19 @@
   "Hoch": "High",
   "Vorschau": "Preview",
   "Vorschau einklappen": "Collapse preview",
-  "Vorschau ausklappen": "Expand preview"
+  "Vorschau ausklappen": "Expand preview",
+  "Abgas über dem Bezug nach der Reinigung, in K": "Flue gas above the reference after cleaning, in K",
+  "{datum}: {wert} K gegenüber dem Bezug": "{datum}: {wert} K compared with the reference",
+  "Bezug {wert} K": "Reference {wert} K",
+  "Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel Lagerraum.": "The stock in storage follows the deliveries entered. The controller calculates the fuel level storage room from the last warning level storage room.",
+  "Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen.": "The heating circuit heats at other outdoor temperatures than set. According to the Windhager manual: check sensor values, operating mode and the set heating limits.",
+  "Befüllgrad Vorratsbehälter": "Fuel level hopper",
+  "Im Werkzeugmenü oben rechts öffnet „Ansicht bearbeiten“ die Anordnung des Reiters. Karten lassen sich am Griff ziehen oder mit den Pfeilen verschieben. Am Griff stellst du auch ihre Breite ein oder blendest sie aus. In der Leiste wählst du die Zahl der Spalten. Reiter und Gruppen der Auswertung lassen sich ebenso ausblenden. Unter „Im Blick“ fügt „+ Kennwert“ weitere Kennwerte hinzu. Die Anordnung gilt nur für dich; das Menü in der Leiste setzt sie zurück.": "In the tools menu at the top right, “Edit view” opens the layout of the tab. Cards can be dragged by their handle or moved with the arrows. The handle also sets their width or hides them. The bar sets the number of columns. Tabs and groups of the analysis can be hidden the same way. Under “At a glance”, “+ Metric” adds further metrics. The layout applies only to you; the menu in the bar resets it.",
+  "Im Werkzeugmenü oben rechts legt „Darstellung“ fest, wie HeatNexus aussieht. Dort wählst du Farbsatz, Helligkeit, Kopfzeile und Seitenleiste. Im Schaubild lassen sich Werte, Beschriftung und Anordnung einstellen. Dazu kommen die Plakette der Verbindung und die Form der Zeitprogramme. Heizen, Warmwasser und Zirkulation lassen sich auf eigene Karten trennen. Die Wahl gilt für alle Reiter und nur für dich.": "In the tools menu at the top right, “Appearance” sets how HeatNexus looks. There you choose colour set, brightness, header and sidebar. In the diagram, values, labels and layout can be set. Also included are the connection badge and the form of the time programs. Heating, hot water and circulation can be split onto separate cards. The choice applies to all tabs and only to you.",
+  "Gruppe ausblenden": "Hide group",
+  "Gruppe einblenden": "Show group",
+  "ausgeblendet": "hidden",
+  "Alle Gruppen sind ausgeblendet. Unter „Ansicht bearbeiten“ lassen sie sich wieder einblenden.": "All groups are hidden. They can be shown again under “Edit view”.",
+  "Die ausgeblendeten Gruppen konnten nicht gespeichert werden.": "The hidden groups could not be saved.",
+  "Abgas über dem Bezug der ersten Tage, in K": "Flue gas above the reference of the first days, in K"
 }

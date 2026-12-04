@@ -1012,11 +1012,18 @@ def test_je_anlagenteil_ein_leitwert(panel, kessel_und_heizkreis):
     und das Warmwasser gar nicht.
     """
     daten = panel.anlage_daten(kessel_und_heizkreis)
-    leitwerte = [
-        e for e in daten["kennwerte"] if e["untertitel"] not in ("Warmwasser", "Zirkulation")
-    ]
+    leitwerte = [e for e in daten["kennwerte"] if e["titel"] not in ("Warmwasser", "Zirkulation")]
     assert len(leitwerte) == len(kessel_und_heizkreis["teile"])
     assert daten["kennwerte"][0]["entity"] == "sensor.kesseltemperatur_ist"
+
+
+def test_die_warmwasserzeile_heisst_warmwasser_und_nennt_das_modul_klein(
+    panel, kessel_und_heizkreis
+):
+    """Der Name des Heizkreismoduls steht schon an dessen Leitwert; WW trägt ihn nur klein."""
+    daten = panel.anlage_daten(kessel_und_heizkreis)
+    zeile = next(e for e in daten["kennwerte"] if e["entity"] == "sensor.warmwasser_ist")
+    assert (zeile["titel"], zeile["untertitel"]) == ("Warmwasser", "UMLZ HEIZKREIS")
 
 
 def test_ein_eigener_warmwasserspeicher_erscheint_einmal(panel):
@@ -1266,6 +1273,14 @@ def test_hilfe_liste_zeigt_nur_was_die_anlage_fuehrt(panel):
     # „Lagerraum befüllen" hat einen Kartentext, aber diese Anlage baut die
     # Karte nicht.
     assert "Lagerraum befüllen" not in titel
+
+
+def test_hilfe_erklaert_ansicht_bearbeiten_und_darstellung(panel, kessel_und_heizkreis):
+    """Beide stehen im Werkzeugmenü jeder Anlage; die Suche muss sie finden."""
+    daten = panel.anlage_daten(kessel_und_heizkreis)
+    texte = {e["titel"]: e["text"] for e in daten["hilfe_liste"]}
+    assert "Spalten" in texte["Ansicht bearbeiten"]
+    assert "Farbsatz" in texte["Darstellung"]
 
 
 def test_hilfe_liste_ist_sortiert_und_ohne_dubletten(panel, kessel_und_heizkreis):

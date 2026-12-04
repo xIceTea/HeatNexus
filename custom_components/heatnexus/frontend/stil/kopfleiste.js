@@ -121,9 +121,27 @@ export const KOPFLEISTE = `
     background: var(--hn-akzent); box-shadow: 0 0 0 2px var(--hn-grund);
   }
   .reiter button.versteckt { text-decoration: line-through; color: var(--hn-gedaempft); }
-  .reiter .reiter-griffe { display: inline-flex; align-items: center; margin-right: 8px; }
-  .reiter .reiter-griffe button { padding: 4px; border-bottom: none; }
-  .reiter .reiter-griffe button:hover { color: var(--hn-text); }
+  /* Beim Bearbeiten: Name, Pfeile und Auge eines Reiters in einem Rahmen, wie am Griff der Karten. */
+  .reiter.bearbeiten { gap: 8px; padding-bottom: 12px; }
+  .reiter .rahmen {
+    display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 3px;
+    border: 1px solid var(--hn-linie); border-radius: 12px; background: var(--hn-karte);
+  }
+  .reiter .rahmen button[role="tab"] { padding: 5px 8px 5px 10px; border-bottom: none; }
+  .reiter .rahmen .reiter-griff {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0;
+    border: none; border-radius: 9px; color: var(--hn-gedaempft);
+  }
+  .reiter .rahmen .reiter-griff:hover { background: var(--hn-flaeche); color: var(--hn-text); }
+  .reiter .rahmen .reiter-griff:disabled { opacity: 0.3; cursor: default; background: none; }
+  .reiter .rahmen .reiter-griff ha-icon { --mdc-icon-size: 18px; }
+  .reiter .rahmen .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
+  .reiter .rahmen.an { border-color: color-mix(in srgb, var(--hn-akzent) 60%, transparent); }
+  .reiter .rahmen.versteckt { border-style: dashed; background: transparent; }
+  .reiter .rahmen.versteckt button[role="tab"] { opacity: 0.65; }
+  @media (max-width: 700px) {
+    .reiter .rahmen .reiter-griff { width: 36px; height: 36px; }
+  }
   .menue-taste:focus-visible, .werkzeugliste button:focus-visible,
   .waehler button:focus-visible, .reiter button:focus-visible {
     outline: 2px solid var(--hn-akzent); outline-offset: 2px;

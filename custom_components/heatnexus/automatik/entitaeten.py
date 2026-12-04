@@ -22,7 +22,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from ..const import DOMAIN
 from ..registrierung import uebergeordnet
-from ..texte import woerterbuch
+from ..texte import NameInSpracheDesEintrags, woerterbuch
 from . import hausmodell, kennzahlen, regel
 from .konfig import MODI
 from .laufzeit import SIGNAL_AKTUALISIERT, Laufzeit
@@ -55,7 +55,7 @@ def geraet_info(laufzeit: Laufzeit) -> DeviceInfo:
     )
 
 
-class AutomatikEntitaet(Entity):
+class AutomatikEntitaet(NameInSpracheDesEintrags, Entity):
     """Gemeinsame Grundlage: Kennung, Gerät, Signal."""
 
     _attr_has_entity_name = True

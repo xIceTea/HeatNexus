@@ -62,12 +62,62 @@ def _zustaende_laden(sprache: str) -> dict[str, dict[str, str]]:
     }
 
 
+@lru_cache(maxsize=4)
+def _namen_laden(sprache: str) -> dict[tuple[str, str], str]:
+    """Entitätsnamen je Plattform und `translation_key` aus `translations/`, ohne Rückfall."""
+    datei = UEBERSETZUNGEN / f"{sprache}.json"
+    try:
+        inhalt = json.loads(datei.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        _LOGGER.warning("Übersetzung %s ist unlesbar; Namen folgen Home Assistant", datei.name)
+        return {}
+    arten = inhalt.get("entity", {}) if isinstance(inhalt, dict) else {}
+    return {
+        (art, schluessel): eintrag["name"]
+        for art, eintraege in arten.items()
+        for schluessel, eintrag in eintraege.items()
+        if isinstance(eintrag, dict) and isinstance(eintrag.get("name"), str)
+    }
+
+
 def vorladen() -> None:
     """Alle Wörterbücher und Zustandstexte einlesen; blockiert, gehört in den Executor."""
     for sprache in SPRACHEN:
         if sprache != QUELLSPRACHE:
             _laden(sprache)
         _zustaende_laden(sprache)
+        _namen_laden(sprache)
+
+
+class NameInSpracheDesEintrags:
+    """Eigene Entitäten mit `translation_key` heißen in der Sprache ihres Eintrags wie die Datenpunkte.
+
+    Home Assistant nähme die Systemsprache; ein eigener `_attr_name` geht vor.
+    """
+
+    @property
+    def name(self):
+        plattform = getattr(self, "platform", None)
+        hass = getattr(self, "hass", None)
+        schluessel = getattr(self, "translation_key", None)
+        if hasattr(self, "_attr_name") or None in (plattform, hass, schluessel):
+            return super().name
+        sprache = sprache_des_eintrags(hass, getattr(plattform, "config_entry", None))
+        return _namen_laden(sprache).get((plattform.domain, schluessel)) or super().name
+
+    @property
+    def suggested_object_id(self):
+        """Die entity_id entsteht wie bei `Entity` aus der englischen Übersetzung, nicht aus `name`."""
+        daten = getattr(self, "platform_data", None) or getattr(self, "platform", None)
+        uebersetzungen = getattr(daten, "object_id_platform_translations", None)
+        if uebersetzungen is None:
+            return super().suggested_object_id
+        from homeassistant.helpers.typing import UNDEFINED
+
+        name = self._name_internal(self._object_id_device_class_name, uebersetzungen)
+        return None if name is UNDEFINED else name
 
 
 def eigene_fassung(sprache: str, text: str) -> str | None:

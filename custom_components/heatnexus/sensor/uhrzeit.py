@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ..const import DOMAIN
 from ..entity import steuerung_kennung
+from ..texte import NameInSpracheDesEintrags
 
 
 def kennung(coordinator: Any) -> str:
@@ -31,7 +32,7 @@ def kennungen(coordinators: dict) -> set[str]:
     }
 
 
-class UhrabweichungSensor(CoordinatorEntity, SensorEntity):
+class UhrabweichungSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
     """Wie weit die Uhr der Steuerung vor (positiv) oder nach (negativ) Home Assistant geht."""
 
     _attr_has_entity_name = True

@@ -443,7 +443,7 @@ export const AnordnenMixin = (Basis) =>
     // dort wirft eine ganze Anordnung weg, die niemand wiederherstellen kann.
     const mehr = document.createElement("button");
     mehr.type = "button";
-    mehr.className = "anordnen-taste";
+    mehr.className = "anordnen-taste mehr";
     mehr.title = this._t("Weitere Optionen");
     mehr.setAttribute("aria-label", this._t("Weitere Optionen"));
     mehr.appendChild(this._symbolKnoten("mdi:dots-vertical"));
@@ -486,6 +486,11 @@ export const AnordnenMixin = (Basis) =>
     if (reiter) {
       const rest = { ...this._anordnung };
       delete rest[reiter];
+      // Wie am Server gehen die ausgeblendeten Gruppen mit dem Reiter Auswertung zurück.
+      if (reiter === "befund" && rest.einstellungen) {
+        const { gruppen_versteckt: _weg, ...einstellungen } = rest.einstellungen;
+        rest.einstellungen = einstellungen;
+      }
       this._anordnung = rest;
     } else {
       this._anordnung = {};

@@ -24,6 +24,10 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
 - PuroWIN, BioWIN, DuoWIN: „Wartungsintervall neu starten“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
 - LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
+- Eine abweichende Heizgrenze nennt, was die Windhager-Anleitung prüfen lässt.
+- Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
+- Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
+- Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
 
 ### Geändert
 
@@ -33,6 +37,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Hilfe zur Automatik beschreibt den WW-Betrieb nach einem Ausfall von Home Assistant.
 - BioWIN: Ändern oder Löschen einer früher eingetragenen Lieferung lässt das Warnlevel Lagerraum stehen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - BioWIN: Der Lieferdialog nennt, dass der Befüllgrad Lagerraum wieder bei 100 % beginnt ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
 
 ### Behoben
 
@@ -46,6 +51,13 @@ wenn dort Vorabversionen zugelassen sind.
 - PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
 - PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“.
 - LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
+- Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
+- Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
+- Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
+- „Im Blick“ lässt sich am Handy über die Tasten Nach vorn und Nach hinten umsortieren.
+- Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
+- Die Leitwert-Karte zeigt den aktiven Zustand auch auf hellem Grund lesbar.
+- BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

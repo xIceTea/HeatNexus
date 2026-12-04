@@ -5,6 +5,7 @@
  * Server (`befund/`), hier entstehen nur Text und Bild.
  */
 
+import { GRUPPEN_MAX } from "../ordnung.js";
 import { zahl } from "./automatik.js";
 import { strichAnbringen } from "./befundstrich.js";
 import { kalenderdatumText } from "./zeit.js";
@@ -239,13 +240,13 @@ export const BefundMixin = (Basis) =>
         const schluessel = `${abschnitt.anlageId}|${art}|${zumKessel ? "" : abschnitt.kennung}`;
         let gruppe = jeSchluessel.get(schluessel);
         if (!gruppe) {
-          gruppe = { art, anlage: abschnitt.anlage, anlageId: abschnitt.anlageId, name: "", stellen: [] };
+          gruppe = { art, kennung: schluessel, anlage: abschnitt.anlage, anlageId: abschnitt.anlageId, name: "", stellen: [] };
           jeSchluessel.set(schluessel, gruppe);
           gruppen.push(gruppe);
         }
         // Der Kesselabschnitt heißt wie die Anlage; den Namen bringt das Gerät mit.
         if (abschnitt.art !== "kessel" || abschnitt.titel !== abschnitt.anlagenname) gruppe.name = gruppe.name || abschnitt.titel;
-        abschnitt.befunde.forEach((b) => gruppe.stellen.push({ abschnitt, b, anlageId: abschnitt.anlageId }));
+        abschnitt.befunde.forEach((b) => gruppe.stellen.push({ abschnitt, b, anlageId: abschnitt.anlageId, gruppe: schluessel }));
       });
       gruppen.forEach((gruppe) => gruppe.stellen.forEach((stelle) => (stelle.ort = this._befundOrt(gruppe))));
       return gruppen;
@@ -261,13 +262,13 @@ export const BefundMixin = (Basis) =>
 
     /**
      * Fehlt ein Kennwert an jedem Heizkreis einer Anlage aus demselben Grund, steht er einmal in
-     * der Gruppe „Alle Heizkreise“ hinter ihnen statt in jeder Gruppe.
+     * der Gruppe „Alle Heizkreise“ hinter ihnen statt in jeder Gruppe. Ausgeblendete Heizkreise zählen nicht mit.
      */
-    _befundGemeinsam(gruppen) {
+    _befundGemeinsam(gruppen, versteckt = new Set()) {
       const ergebnis = [...gruppen];
       const anlagen = [...new Set(gruppen.filter((g) => g.art === "heizkreis").map((g) => g.anlageId))];
       anlagen.forEach((anlageId) => {
-        const kreise = ergebnis.filter((g) => g.art === "heizkreis" && g.anlageId === anlageId);
+        const kreise = ergebnis.filter((g) => g.art === "heizkreis" && g.anlageId === anlageId && !versteckt.has(g.kennung));
         if (kreise.length < 2) return;
         const leer = (gruppe) => gruppe.stellen.filter((s) => this._befundLeer(s.b));
         const gemeinsam = leer(kreise[0]).filter((erste) =>
@@ -275,7 +276,7 @@ export const BefundMixin = (Basis) =>
         );
         if (!gemeinsam.length) return;
         const arten = new Set(gemeinsam.map((s) => s.b.art));
-        const alle = { art: "heizkreis", alle: true, anlage: kreise[0].anlage, anlageId, name: "", stellen: [] };
+        const alle = { art: "heizkreis", alle: true, kennung: `${anlageId}|heizkreis|*alle`, anlage: kreise[0].anlage, anlageId, name: "", stellen: [] };
         alle.stellen = gemeinsam.map((s) => ({ ...s, ort: this._befundOrt(alle) }));
         kreise.forEach((gruppe) => (gruppe.stellen = gruppe.stellen.filter((s) => !(arten.has(s.b.art) && this._befundLeer(s.b)))));
         ergebnis.splice(ergebnis.indexOf(kreise[kreise.length - 1]) + 1, 0, alle);
@@ -311,16 +312,34 @@ export const BefundMixin = (Basis) =>
       const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: lage.seit.split("-").reverse().join(".") }) : this._t("Sammelt seit dem Start");
       const hilfe = kopf.querySelector(".fragezeichen");
       kopf.insertBefore(knoten("span", "befund-seit", seit), hilfe);
-      kopf.insertBefore(this._befundKopfzahl(gruppen.flatMap((gruppe) => gruppe.stellen)), hilfe);
+      // Ausgeblendete Gruppen zählen nicht mit; beim Bearbeiten stehen sie blass an ihrem Platz.
+      const versteckt = this._befundGruppenVersteckt();
+      const alle = this._befundGemeinsam(gruppen, versteckt);
+      const sichtbar = alle.filter((gruppe) => !versteckt.has(gruppe.kennung));
+      kopf.insertBefore(this._befundKopfzahl(sichtbar.flatMap((gruppe) => gruppe.stellen)), hilfe);
       // Jede Gruppe ist ein Feld des Rasters; auf breitem Bildschirm stehen sie nebeneinander.
       const raster = knoten("div", "befund-gruppen");
-      this._befundGemeinsam(gruppen).forEach((gruppe) => {
+      (this._anordnen ? alle : sichtbar).forEach((gruppe) => {
         const feld = knoten("div", gruppe.art === "verweis" ? "befund-gruppe befund-ganz" : "befund-gruppe");
-        feld.append(...this._befundGruppenteile(gruppe));
+        feld.classList.toggle("versteckt", versteckt.has(gruppe.kennung));
+        feld.append(...this._befundGruppenteile(gruppe, versteckt.has(gruppe.kennung)));
         raster.appendChild(feld);
       });
+      if (!raster.children.length) raster.appendChild(knoten("div", "befund-leise", this._t("Alle Gruppen sind ausgeblendet. Unter „Ansicht bearbeiten“ lassen sie sich wieder einblenden.")));
       karte.appendChild(raster);
       return karte;
+    }
+
+    /** Die Gruppen der Auswertung, die der Nutzer ausgeblendet hat. */
+    _befundGruppenVersteckt() {
+      return new Set(this._einstellungen().gruppen_versteckt || []);
+    }
+
+    _befundGruppeUmschalten(kennung) {
+      const versteckt = this._befundGruppenVersteckt();
+      if (versteckt.has(kennung)) versteckt.delete(kennung);
+      else versteckt.add(kennung);
+      this._einstellungSetzen({ gruppen_versteckt: [...versteckt].slice(-GRUPPEN_MAX) }, "Die ausgeblendeten Gruppen konnten nicht gespeichert werden.");
     }
 
     /** Wie viele Kennwerte einen Hinweis tragen; ohne Hinweis ihre Zahl. */
@@ -336,13 +355,35 @@ export const BefundMixin = (Basis) =>
     }
 
     /** Name der Gruppe und ihre Kacheln: erst die mit Wert, dann die ohne Ergebnis. */
-    _befundGruppenteile(gruppe) {
+    _befundGruppenteile(gruppe, versteckt = false) {
       if (gruppe.art === "verweis") return [this._befundVerweis(gruppe)];
       const kacheln = knoten("div", "befund-kacheln");
       const mitWert = gruppe.stellen.filter((s) => !this._befundLeer(s.b));
       const ohne = gruppe.stellen.filter((s) => this._befundLeer(s.b));
       [...mitWert, ...ohne].forEach((stelle) => kacheln.appendChild(this._befundKachel(stelle)));
-      return [this._befundGruppenname(gruppe), kacheln];
+      const name = this._befundGruppenname(gruppe);
+      return [this._anordnen && gruppe.kennung ? this._befundGruppenrahmen(gruppe, name, versteckt) : name, kacheln];
+    }
+
+    /** Beim Bearbeiten steht der Name im selben Rahmen wie ein Reiter, mit dem Auge darin. */
+    _befundGruppenrahmen(gruppe, name, versteckt) {
+      const zeile = knoten("div", "befund-gruppenkopf");
+      const rahmen = knoten("div", "befund-gruppenrahmen");
+      const titel = versteckt ? "Gruppe einblenden" : "Gruppe ausblenden";
+      const auge = knoten("button", "befund-gruppenauge");
+      auge.type = "button";
+      auge.title = this._t(titel);
+      auge.setAttribute("aria-label", `${this._t(titel)}: ${name.textContent}`);
+      auge.appendChild(this._symbolKnoten(versteckt ? "mdi:eye-off-outline" : "mdi:eye-outline"));
+      auge.dataset.gruppe = gruppe.kennung;
+      auge.addEventListener("click", () => {
+        this._tastaturFokus = `[data-gruppe="${gruppe.kennung}"]`;
+        this._befundGruppeUmschalten(gruppe.kennung);
+      });
+      rahmen.append(name, knoten("span", "trenner"), auge);
+      zeile.appendChild(rahmen);
+      if (versteckt) zeile.appendChild(knoten("span", "befund-leise", this._t("ausgeblendet")));
+      return zeile;
     }
 
     /** Art und Name der Gruppe; unter „Alle“ steht die Anlage davor. */
@@ -645,16 +686,16 @@ export const BefundMixin = (Basis) =>
       if (b.art === "raeume" && Object.keys(a.je_raum || {}).length > 1) return this._bildRaeume(a.je_raum);
       if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
       if (b.art === "vorlauf" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h} h unter Soll", { datum: kurzdatum(d), h: n }));
+        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h} h unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
       }
       if (b.art === "laufzeit" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }));
+        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
       }
       if (b.art === "abgas" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert} K wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }));
+        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert} K wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
       }
       if (b.art === "arbeitszahl" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }));
+        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
       }
       if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte, b.quelle);
       return null;
@@ -793,25 +834,36 @@ export const BefundMixin = (Basis) =>
       return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);
     }
 
-    /** Balken je Tag; `eintraege` sind [Datum, Wert], `text` beschreibt einen Balken. */
-    _bildBalken(eintraege, beschriftung, klasse, quelle, text) {
+    /**
+     * Balken je Tag; `eintraege` sind [Datum, Wert], `text` beschreibt einen Balken. Die Achse trägt
+     * `einheit`, Werte in Bruchteilen zeigt sie mal `mal`; `bezug` zieht eine Linie mit seinem Wert.
+     */
+    _bildBalken(eintraege, beschriftung, klasse, quelle, text, { einheit = "", mal = 1, bezug = null } = {}) {
       const feld = this._befundFeld(beschriftung, quelle);
       const s = svg("svg", { viewBox: "0 0 460 80" });
       const werte = eintraege.map(([, wert]) => wert || 0);
-      const hoch = Math.max(1, ...werte);
-      const breite = 420 / werte.length;
+      const mitBezug = typeof bezug === "number";
+      const hoch = Math.max(1, ...werte, mitBezug ? bezug : 0);
+      const breite = 410 / werte.length;
       werte.forEach((wert, i) => {
         const h = (wert / hoch) * 60;
         const g = svg("g");
         g.append(
-          svg("rect", { x: 30 + i * breite, y: 4, width: breite, height: 64, class: "treffer" }),
-          svg("rect", { x: 30 + i * breite + 0.5, y: 68 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: `balken ${klasse}` })
+          svg("rect", { x: 40 + i * breite, y: 4, width: breite, height: 64, class: "treffer" }),
+          svg("rect", { x: 40 + i * breite + 0.5, y: 68 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: `balken ${klasse}` })
         );
         this._befundAblesbar(feld, g, text(eintraege[i][0], wert));
         s.appendChild(g);
       });
-      s.append(svg("line", { x1: 30, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 26, y: 14, "text-anchor": "end" }, this._befundZahl(hoch, 0)));
-      return this._befundFertig(feld, s, [460, 80], [30, 450, 4, 68]);
+      s.append(svg("line", { x1: 40, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 36, y: 14, "text-anchor": "end" }, `${this._befundZahl(hoch * mal, 0)} ${einheit}`.trim()));
+      if (mitBezug) {
+        const y = 68 - (bezug / hoch) * 60;
+        s.append(
+          svg("line", { x1: 40, x2: 450, y1: y, y2: y, class: "marke" }),
+          svg("text", { x: 450, y: y - 3, "text-anchor": "end", class: "bezug" }, this._tMit("Bezug {wert} K", { wert: this._befundZahl(bezug) }))
+        );
+      }
+      return this._befundFertig(feld, s, [460, 80], [40, 450, 4, 68]);
     }
 
     _bildSignatur(punkte, quelle) {

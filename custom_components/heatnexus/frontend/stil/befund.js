@@ -40,6 +40,25 @@ export const BEFUND = `
   .befund-ganz { grid-column: 1 / -1; }
   .befund-gruppe > .befund-gruppenname, .befund-gruppe > .befund-verweis { margin-top: 0; }
   .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  /* Beim Bearbeiten: Gruppenname im Rahmen wie ein Reiter; eine ausgeblendete Gruppe bleibt blass stehen. */
+  .befund-gruppenkopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
+  .befund-gruppenrahmen {
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px; max-width: 100%;
+    border: 1px solid var(--hn-linie); border-radius: 10px; background: var(--hn-karte);
+  }
+  .befund-gruppenrahmen .befund-gruppenname { margin: 0; padding: 4px 4px 4px 9px; min-width: 0; }
+  .befund-gruppenrahmen .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
+  .befund-gruppenauge {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; flex: none;
+    border: none; border-radius: 9px; background: transparent; color: var(--hn-gedaempft); cursor: pointer;
+  }
+  .befund-gruppenauge:hover { background: var(--hn-flaeche); color: var(--hn-text); }
+  .befund-gruppenauge:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .befund-gruppenauge ha-icon { --mdc-icon-size: 18px; }
+  .befund-gruppe.versteckt .befund-gruppenrahmen { border-style: dashed; background: transparent; }
+  .befund-gruppe.versteckt .befund-gruppenrahmen .befund-gruppenname { text-decoration: line-through; }
+  .befund-gruppe.versteckt .befund-kacheln { opacity: 0.35; filter: grayscale(1); }
+  @media (max-width: 700px) { .befund-gruppenauge { width: 36px; height: 36px; } }
   .befund-kachel {
     display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px;
     border: 1px solid var(--hn-linie); border-radius: 12px; background: transparent;
@@ -61,6 +80,7 @@ export const BEFUND = `
   /* Ein Wert der Steuerung neben dem Vorrat: dieselbe Kachel, die Zahl eine Stufe kleiner. */
   .befund-kachelwert { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
   .befund-lagertasten { flex-wrap: wrap; gap: 8px; margin-top: 0; padding-top: 12px; }
+  .befund-lagersatz { margin-top: 10px; }
   /* Die Spur der Kachel: derselbe Rahmen wie in den Zeitprogrammen, flach und ohne Schrift. */
   .zp-rahmen.befund-klein { display: block; margin-top: auto; padding: 2px; border-radius: 8px; }
   .befund-klein .zp-spur { height: 12px; gap: 1px; }
@@ -214,7 +234,26 @@ export const BEFUND = `
   .befund-plus[hidden] { display: none; }
   .befund-plus:hover { background: var(--hn-flaeche); }
   .befund-plus:focus-visible, .befund-weg:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
-  .befund-imblick-eintrag { position: relative; display: flex; min-width: 0; border-radius: 12px; cursor: grab; }
+  .befund-imblick-eintrag { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 12px; cursor: grab; }
+  .befund-kachel.plus {
+    align-items: center; justify-content: center; gap: 8px; min-height: 92px; border-style: dashed;
+    border-color: color-mix(in srgb, var(--hn-akzent) 45%, var(--hn-linie)); color: var(--hn-akzent-schrift); text-align: center;
+  }
+  .befund-kachel.plus:hover { background: color-mix(in srgb, var(--hn-akzent) 8%, transparent); }
+  .befund-kachel.plus .plus-kreis {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    background: color-mix(in srgb, var(--hn-akzent) 14%, transparent);
+  }
+  .befund-kachel.plus .plus-text { font-size: 12px; font-weight: 600; }
+  .befund-schieben { display: flex; justify-content: center; gap: 8px; padding-top: 6px; }
+  .befund-schieben button {
+    display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 28px; padding: 0;
+    border-radius: 8px; background: var(--hn-flaeche); border: 1px solid var(--hn-linie); color: inherit; cursor: pointer;
+  }
+  .befund-schieben button:hover { background: var(--hn-linie); }
+  .befund-schieben button:disabled { opacity: 0.3; cursor: default; }
+  .befund-schieben button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .befund-schieben ha-icon { --mdc-icon-size: 16px; }
   .befund-imblick-eintrag > .befund-kachel { flex: 1; min-width: 0; }
   .befund-imblick-eintrag.ziel-vor { box-shadow: -3px 0 0 0 var(--hn-akzent); }
   .befund-imblick-eintrag.ziel-nach { box-shadow: 3px 0 0 0 var(--hn-akzent); }

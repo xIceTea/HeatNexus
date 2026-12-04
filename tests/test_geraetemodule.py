@@ -160,6 +160,17 @@ def test_jeder_gepflegte_name_hat_eine_eigene_fassung(geraete):
         assert not fehlend, (sprache, fehlend)
 
 
+def test_biowin_wiederholt_keinen_herstellernamen(geraete):
+    """Ein gepflegter Name gleich dem Herstellernamen wäre doppelt; Korrekturen stehen in den Herstellerdaten."""
+    import json
+    from pathlib import Path
+
+    db = Path(__file__).parent.parent / "custom_components" / "heatnexus" / "device_db.json"
+    hersteller = json.loads(db.read_text(encoding="utf-8"))["names"]
+    doppelt = sorted(g for g, name in geraete.NAMEN[9].items() if hersteller.get(g) == name)
+    assert not doppelt
+
+
 def test_kein_modul_fuehrt_ein_unbekanntes_feld(geraete):
     """Ein Tippfehler im Feldnamen bliebe sonst ohne Wirkung und ohne Meldung."""
     erlaubt = set(geraete.PFLICHTFELDER) | set(geraete.KANNFELDER)

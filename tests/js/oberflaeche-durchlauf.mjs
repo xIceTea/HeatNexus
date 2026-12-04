@@ -562,7 +562,23 @@ flaeche._reiter = "uebersicht";
 flaeche._anordnen = true;
 flaeche._gebaut = false;
 flaeche._zeichnen();
-bilanz.anordnen = { griffe: flaeche.shadowRoot.querySelectorAll(".anordner-griff").length };
+{
+  const rahmen = flaeche.shadowRoot.querySelector(".reiter").children;
+  const knopf = (r, nr) => r.querySelectorAll("button")[nr];
+  const leistentasten = flaeche.shadowRoot.querySelectorAll(".anordnen-taste");
+  const fertig = leistentasten.find((taste) => taste.className.split(" ").includes("fertig"));
+  bilanz.anordnen = {
+    griffe: flaeche.shadowRoot.querySelectorAll(".anordner-griff").length,
+    leisteBearbeiten: flaeche.shadowRoot.querySelector(".reiter").className.split(" ").includes("bearbeiten"),
+    rahmen: rahmen.map((r) => r.classList.contains("rahmen")),
+    inhalt: rahmen.map((r) => r.querySelectorAll("button").length),
+    gewaehlt: rahmen.filter((r) => r.classList.contains("an")).map((r) => knopf(r, 0).dataset.reiter),
+    randGesperrt: [knopf(rahmen[0], 1).disabled, knopf(rahmen[rahmen.length - 1], 2).disabled, knopf(rahmen[0], 2).disabled],
+    trenner: rahmen.every((r) => !!r.querySelector(".trenner")),
+    fertig: !!fertig,
+    mehr: leistentasten.some((taste) => taste.className.split(" ").includes("mehr")),
+  };
+}
 flaeche._anordnen = false;
 
 // ---------------------------------------------------------------------------
@@ -2038,6 +2054,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     urteil: flaeche._befundBeisatz(grenze),
     marke: Math.round(skala.marke),
     achse: skala.achse.map(([, beschriftung]) => beschriftung),
+    fenster: alles(detail(heizkreis, grenze)),
+    fensterPasst: alles(detail(heizkreis, { ...grenze, status: "unauffaellig" })),
   };
   // Eine lange Reihe fasst die Spur zusammen; das Fenster zeigt weiter jeden Tag.
   const lang = befund("vorlauf", "unauffaellig", 2, { je_tag: Array.from({ length: 30 }, (_, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, i % 3]) });
@@ -2218,6 +2236,13 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   for (let runde = 0; runde < 5; runde++) await Promise.resolve();
   bilanz.wartungKacheln.behaelter = { tasten: tasten(karte("Brennstoff")), frage, aufruf: dienstAufrufe.slice(vorher) };
 
+  // Mit dem Befüllgrad Lagerraum der Steuerung sagt ein Satz, woher Vorrat und Befüllgrad stammen.
+  const satz = () => text(karte("Brennstoff").querySelector(".befund-lagersatz"));
+  bilanz.wartungKacheln.lagersatzOhne = satz();
+  const befuellgrad = { entity: "sensor.befuellgrad_lagerraum", titel: "Befüllgrad Lagerraum", teil: "PuroWIN", geraet: kessel, adresse: "43/78" };
+  zeigen("wartung", { [anlage.id]: stand }, { ...anlage.wartung, brennstoff: [...(anlage.wartung.brennstoff || []), befuellgrad] });
+  bilanz.wartungKacheln.lagersatz = satz();
+
   // Ohne Stand der Auswertung bleiben die Listen der Steuerung.
   zeigen("wartung", {});
   bilanz.wartungKacheln.ohneAuswertung = {
@@ -2328,13 +2353,17 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const energie = befund("energie", "braucht_daten", null, { gradtage: 0, heiztage: 75 }, "aussen");
   const speicher = befund("waermespeicher", "sammelt", null, { vergleiche: 1, noetig: 14, tage: 13 });
   const fertig = befund("waermespeicher", "sammelt", null, { vergleiche: 14, noetig: 14 });
-  const abgas = { ...befund("abgas", "unauffaellig", 5.2, { je_tag: [["2026-11-01", 57.3], ["2026-11-02", 62.5]] }), einheit: "K" };
+  const abgas = { ...befund("abgas", "unauffaellig", 5.2, { je_tag: [["2026-11-01", 57.3], ["2026-11-02", 62.5]], bezug_k: 57.3 }), einheit: "K" };
   const spur = flaeche._befundSpur(abgas);
+  // Im Fenster jeder Tag als Balken: die Achse mit Einheit, der Bezug als Linie.
+  const tage = Array.from({ length: 14 }, (_, nr) => [`2026-11-${String(nr + 1).padStart(2, "0")}`, 60 + nr]);
+  const bild = flaeche._befundBild({ ...abgas, angaben: { ...abgas.angaben, je_tag: tage } });
+  const bildtexte = bild.querySelectorAll("text").map((knoten) => knoten.textContent);
   bilanz.befundGruende = {
     aussen: [flaeche._befundGrundKurz(energie), flaeche._befundGrund(energie)],
     speicher: [flaeche._befundGrundKurz(speicher), flaeche._befundGrund(speicher)],
     ungenau: [flaeche._befundGrundKurz(fertig), flaeche._befundGrund(fertig)],
-    abgas: { wert: flaeche._befundKachelwert(abgas), beisatz: flaeche._befundBeisatz(abgas), tipp: spur.stuecke[1].tipp, achse: spur.achse[1][1] },
+    abgas: { wert: flaeche._befundKachelwert(abgas), beisatz: flaeche._befundBeisatz(abgas), tipp: spur.stuecke[1].tipp, achse: spur.achse[1][1], achseOhneDatum: flaeche._befundSpur({ ...abgas, angaben: { ...abgas.angaben, ohne_reinigungsdatum: true } }).achse[1][1], bild: bildtexte },
   };
   flaeche._befund = {
     [anlageId]: {
@@ -2690,6 +2719,21 @@ bilanz.meldungBeimSpeichern = meldungen;
     nurSchrift,
   };
   flaeche._vorschau = vorherVorschau;
+}
+
+{
+  // Gleichnamige Bedienungen: der Anlagenteil steht als Name der Steuerung daneben, nicht im übersetzten Titel.
+  const karte = flaeche._schnellzugriff({
+    schnellzugriff: [
+      { entity: "select.betriebswahl_hk1", titel: "Betriebswahl", anlagenteil: "Heizkreis (1)" },
+      { entity: "button.ausbrand_k2", titel: "Serviceausbrand", anlagenteil: "Kessel 2" },
+    ],
+  });
+  const beschriftungen = karte.querySelectorAll(".beschriftung");
+  bilanz.schnellzugriffTeil = beschriftungen.map((b) => ({
+    text: text(b),
+    roh: b.querySelectorAll("[data-roh]").map((r) => text(r)),
+  }));
 }
 
 console.log(JSON.stringify(bilanz));

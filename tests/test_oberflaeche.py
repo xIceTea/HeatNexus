@@ -210,6 +210,17 @@ def test_anordnen_gibt_jeder_karte_einen_griff(durchlauf):
     assert durchlauf["anordnen"]["griffe"] > 0
 
 
+def test_beim_bearbeiten_steht_jeder_reiter_in_einem_rahmen(durchlauf):
+    """Name, zwei Pfeile und Auge in einem Rahmen; am Rand ist der Pfeil nach außen gesperrt."""
+    anordnen = durchlauf["anordnen"]
+    assert anordnen["leisteBearbeiten"] is True
+    assert all(anordnen["rahmen"]) and set(anordnen["inhalt"]) == {4}
+    assert anordnen["gewaehlt"] == ["uebersicht"]
+    assert anordnen["randGesperrt"] == [True, True, False]
+    assert anordnen["trenner"] is True
+    assert anordnen["fertig"] is True and anordnen["mehr"] is True
+
+
 def test_ohne_waermeanforderung_steht_ein_strich(durchlauf):
     """Liegt keine Wärmeanforderung an, steht in der Zeile ein Strich.
 
@@ -1537,6 +1548,22 @@ def test_die_heizgrenze_steht_als_skala_mit_marke(durchlauf):
     assert grenze["achse"] == ["10 °C", "eingestellt 24 °C"]
 
 
+def test_eine_abweichende_heizgrenze_nennt_was_die_anleitung_prueft(durchlauf):
+    grenze = durchlauf["befund"]["heizgrenze"]
+    satz = "Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen."
+    assert satz in grenze["fenster"]
+    assert satz not in grenze["fensterPasst"]
+
+
+def test_der_satz_zur_heizgrenze_nennt_auf_englisch_operating_mode():
+    """Im Satz ist die Betriebswahl des Heizkreises gemeint, nicht die Auswahl eines Modus."""
+    satz = (
+        "Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung "
+        "hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen."
+    )
+    assert "operating mode" in json.loads(WOERTERBUCH.read_text(encoding="utf-8"))[satz]
+
+
 def test_eine_lange_reihe_fasst_die_spur_zusammen_und_das_fenster_zeigt_jeden_tag(durchlauf):
     lang = durchlauf["befund"]["lang"]
     assert lang["stuecke"] == 10
@@ -1630,6 +1657,14 @@ def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
     ]
 
 
+def test_neben_dem_befuellgrad_lagerraum_steht_woher_die_werte_stammen(durchlauf):
+    wartung = durchlauf["wartungKacheln"]
+    assert wartung["lagersatzOhne"] == ""
+    assert wartung["lagersatz"] == (
+        "Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel Lagerraum."
+    )
+
+
 def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
     ohne = durchlauf["wartungKacheln"]["ohneAuswertung"]
     assert ohne["titel"] == ["Restlaufzeiten", "Brennstoff", "Zählerstände", "Weiteres"]
@@ -1708,13 +1743,26 @@ def test_der_waermespeicher_nennt_wie_viele_vergleichstage_noch_fehlen(durchlauf
     )
 
 
-def test_am_abgas_sagt_die_spur_den_abstand_und_die_zahl_den_anstieg(durchlauf):
-    """Die Spur zeigt Abgas gegen Kesselwasser je Tag, die große Zahl den Anstieg seit der Reinigung."""
+def test_am_abgas_zeigen_zahl_und_spur_denselben_abstand_zum_bezug(durchlauf):
+    """Zahl und Spur der Kachel nennen den Anstieg gegen den Bezug nach der Reinigung."""
     abgas = durchlauf["befundGruende"]["abgas"]
     assert abgas["wert"] == "+5,2 K"
     assert abgas["beisatz"] == "mehr als nach der Reinigung"
-    assert abgas["tipp"] == "02.11.: Abgas 62,5 K wärmer als das Kesselwasser"
-    assert abgas["achse"] == "Abgas wärmer als das Kesselwasser, in K"
+    assert abgas["tipp"] == "02.11.: +5,2 K gegenüber dem Bezug"
+    assert abgas["achse"] == "Abgas über dem Bezug nach der Reinigung, in K"
+
+
+def test_ohne_reinigungsdatum_nennt_die_achse_die_ersten_tage(durchlauf):
+    """Ohne eingetragene Reinigung bilden die ersten Tage den Bezug; die Achse sagt das."""
+    assert (
+        durchlauf["befundGruende"]["abgas"]["achseOhneDatum"]
+        == "Abgas über dem Bezug der ersten Tage, in K"
+    )
+
+
+def test_das_bild_am_abgas_traegt_einheit_und_bezugslinie(durchlauf):
+    """Im Fenster stehen die Messwerte je Tag; die Achse nennt die Einheit, die Linie den Bezug."""
+    assert durchlauf["befundGruende"]["abgas"]["bild"] == ["73 K", "Bezug 57,3 K"]
 
 
 # ---------------------------------------------------------------------------
@@ -2230,3 +2278,10 @@ def test_die_automatik_schreibt_zahlen_mit_dem_dezimalzeichen_der_anlage(
     reste = sorted(t for t in texte if komma.search(t) and not t.startswith("<"))
     assert texte
     assert not reste, f"Dezimalkomma in der englischen Automatik: {reste}"
+
+
+def test_der_anlagenteil_im_schnellzugriff_steht_als_name_der_steuerung(durchlauf):
+    """Der Titel wird übersetzt; der Name des Anlagenteils kommt von der Steuerung und bleibt roh."""
+    teile = durchlauf["schnellzugriffTeil"]
+    assert [t["roh"] for t in teile] == [["Heizkreis (1)"], ["Kessel 2"]]
+    assert teile[0]["text"].startswith("Betriebswahl · Heizkreis (1)")

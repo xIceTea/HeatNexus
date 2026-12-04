@@ -50,6 +50,19 @@ const wurzel = element.shadowRoot;
   const karte = element._imBlick(ANLAGE);
   pruefen(!karte.querySelector(".befund-plus") && !karte.querySelector(".befund-weg"), "Ohne Bearbeiten: kein „+“, kein Entfernen", null);
   pruefen(JSON.stringify(namen(karte)) === JSON.stringify(["Räume am Ziel", "Laufzeit je Start"]), "Ohne Bearbeiten: Kacheln wie bisher", namen(karte));
+  pruefen(!karte.querySelectorAll(".befund-kachel").some((k) => k.className.split(" ").includes("plus")), "Ohne Bearbeiten: keine leere Kachel", null);
+}
+
+element._anordnen = true;
+{
+  // Am Ende der Reihe steht beim Bearbeiten eine leere Kachel; ein Tipp öffnet die Auswahl.
+  const kacheln = element._imBlick(ANLAGE).querySelector(".befund-kacheln").children;
+  const letzte = kacheln[kacheln.length - 1];
+  pruefen(letzte.className.split(" ").includes("plus") && text(letzte).includes("Kennwert hinzufügen"), "Bearbeiten: leere Kachel am Ende der Reihe", letzte.className);
+  letzte.ausloesen("click");
+  const auswahl = wurzel.querySelector(".imblick-auswahl");
+  pruefen(auswahl, "Leere Kachel öffnet die Auswahl", null);
+  auswahl.querySelector(".dialog-taste").ausloesen("click");
 }
 
 element._anordnen = true;
@@ -110,6 +123,18 @@ element._anordnen = true;
   kachel(1).ausloesen("keydown", { key: "ArrowLeft" });
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["hk|vorlauf", "/1/60/0|laufzeit"]), "Tastatur: Pfeil nach links schiebt nach vorn", eigene());
 
+  // Tasten ohne Maus und ohne Ziehen: „Nach vorn“ und „Nach hinten“ wie am Griff der Karten.
+  const schieben = (stelle) => element._imBlick(ANLAGE).querySelectorAll(".befund-imblick-eintrag")[stelle].querySelector(".befund-schieben").querySelectorAll("button");
+  const [vorn0, hinten0] = schieben(0);
+  pruefen(vorn0.getAttribute("aria-label") === "Nach vorn" && hinten0.getAttribute("aria-label") === "Nach hinten", "Tasten: Nach vorn und Nach hinten an jeder Kachel", [vorn0.getAttribute("aria-label"), hinten0.getAttribute("aria-label")]);
+  pruefen(vorn0.disabled === true && schieben(1)[1].disabled === true && hinten0.disabled === false, "Tasten: am Rand gesperrt", [vorn0.disabled, hinten0.disabled]);
+  hinten0.ausloesen("click");
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit", "hk|vorlauf"]), "Tasten: Nach hinten tauscht mit der Nachbarin", eigene());
+  pruefen(element._tastaturFokus === '[data-schieben="hk|vorlauf|-1"]', "Tasten: am Rand geht der Fokus an die andere Taste", element._tastaturFokus);
+  schieben(1)[0].ausloesen("click");
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["hk|vorlauf", "/1/60/0|laufzeit"]), "Tasten: Nach vorn tauscht zurück", eigene());
+  pruefen(element._tastaturFokus === '[data-schieben="hk|vorlauf|1"]', "Tasten: der Fokus bleibt an der Kachel", element._tastaturFokus);
+
   element._imBlick(ANLAGE).querySelectorAll(".befund-weg")[0].ausloesen("click");
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit"]), "Entfernen heftet ab", eigene());
   pruefen(!wurzel.querySelector(".befund-fenster"), "Entfernen öffnet kein Fenster", null);
@@ -155,6 +180,54 @@ element._anordnen = true;
   pruefen(kachel.hoererZahl("keydown") === 1, "Bearbeiten: die Spur nimmt keine Pfeile an", kachel.hoererZahl("keydown"));
   kachel.ausloesen("keydown", { key: "ArrowRight" });
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["weg|art", "k|laufzeit", "k|heizgrenze"]), "Tastatur: ein Druck tauscht mit der nächsten sichtbaren Kachel", eigene());
+}
+
+{
+  // Gruppen der Auswertung ausblenden: je Nutzer, ohne Zählung im Kopf und ohne Platz in der Vorgabe für „Im Blick“.
+  element._befund = { [ANLAGE.id]: STAND };
+  const HK = `${ANLAGE.id}|heizkreis|hk`;
+  const KESSEL = `${ANLAGE.id}|kessel|`;
+  const karte = () => element._befundReiter(ANLAGE)[0].knoten;
+  const gruppen = (k) => k.querySelectorAll(".befund-gruppe");
+  const kopfzahl = (k) => text(k.querySelector(".befund-kopfzahl"));
+  element._anordnen = false;
+  element._anordnung = { einstellungen: {} };
+  pruefen(kopfzahl(karte()) === "1 von 3 mit Hinweis" && gruppen(karte()).length === 2, "Gruppen: ohne Wahl alle sichtbar", kopfzahl(karte()));
+  const vorgabe = () => element._imBlickKennungen(ANLAGE.id, element._imBlickStellen(ANLAGE));
+  pruefen(vorgabe().includes("hk|raeume"), "Gruppen: Vorgabe nimmt den Hinweis", vorgabe());
+
+  element._anordnung = { einstellungen: { gruppen_versteckt: [HK] } };
+  pruefen(gruppen(karte()).length === 1 && kopfzahl(karte()) === "1 Kennwert", "Gruppen: ausgeblendete fehlt und zählt nicht", kopfzahl(karte()));
+  pruefen(!vorgabe().includes("hk|raeume"), "Gruppen: Vorgabe für Im Blick ohne ausgeblendete Gruppe", vorgabe());
+
+  element._anordnen = true;
+  const bearbeitet = karte();
+  const felder = gruppen(bearbeitet);
+  const blass = felder.filter((f) => f.className.split(" ").includes("versteckt"));
+  pruefen(felder.length === 2 && blass.length === 1 && text(blass[0]).includes("ausgeblendet"), "Gruppen: beim Bearbeiten blass mit Hinweis", felder.map((f) => f.className));
+  const augen = bearbeitet.querySelectorAll(".befund-gruppenauge");
+  pruefen(augen.length === 2 && augen[0].getAttribute("aria-label").startsWith("Gruppe einblenden"), "Gruppen: Auge im Rahmen nennt die Wirkung", augen.map((a) => a.getAttribute("aria-label")));
+  augen[1].ausloesen("click");
+  const gespeichert = element._einstellungen().gruppen_versteckt;
+  pruefen(JSON.stringify(gespeichert) === JSON.stringify([HK, KESSEL]) && gesendet.at(-1).einstellungen.gruppen_versteckt.length === 2, "Gruppen: Auge blendet aus und speichert", gespeichert);
+  pruefen(element._tastaturFokus === `[data-gruppe="${KESSEL}"]`, "Gruppen: der Fokus bleibt am Auge", element._tastaturFokus);
+  element._anordnen = false;
+  pruefen(text(karte()).includes("Alle Gruppen sind ausgeblendet."), "Gruppen: alle ausgeblendet nennt den Weg zurück", text(karte()));
+  await element._zuruecksetzen("befund");
+  pruefen(!element._einstellungen().gruppen_versteckt && gruppen(karte()).length === 2, "Gruppen: Reiter zurücksetzen blendet sie wieder ein", element._einstellungen());
+}
+
+{
+  // Ein ausgeblendeter Heizkreis zählt nicht mehr zu „Alle Heizkreise“.
+  const kreis = (kennung) => ({ art: "heizkreis", kennung, titel: `Heizkreis ${kennung}`, befunde: [befund("vorlauf", "unauffaellig", 3.5, "%"), befund("raeume", "unauffaellig", null, "%")] });
+  element._befund = { [ANLAGE.id]: { ...STAND, abschnitte: [kreis("a"), kreis("b")] } };
+  element._anordnen = false;
+  const karte = () => element._befundReiter(ANLAGE)[0].knoten;
+  element._anordnung = { einstellungen: {} };
+  pruefen(text(karte()).includes("Alle Heizkreise"), "Gruppen: gemeinsame Lücke steht unter „Alle Heizkreise“", text(karte()));
+  element._anordnung = { einstellungen: { gruppen_versteckt: [`${ANLAGE.id}|heizkreis|b`] } };
+  const rest = karte();
+  pruefen(!text(rest).includes("Alle Heizkreise") && rest.querySelectorAll(".befund-gruppe").length === 1, "Gruppen: ausgeblendeter Heizkreis fehlt auch in „Alle Heizkreise“", text(rest));
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));
