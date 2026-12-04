@@ -2363,7 +2363,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     aussen: [flaeche._befundGrundKurz(energie), flaeche._befundGrund(energie)],
     speicher: [flaeche._befundGrundKurz(speicher), flaeche._befundGrund(speicher)],
     ungenau: [flaeche._befundGrundKurz(fertig), flaeche._befundGrund(fertig)],
-    abgas: { wert: flaeche._befundKachelwert(abgas), beisatz: flaeche._befundBeisatz(abgas), tipp: spur.stuecke[1].tipp, achse: spur.achse[1][1], bild: bildtexte },
+    abgas: { wert: flaeche._befundKachelwert(abgas), beisatz: flaeche._befundBeisatz(abgas), tipp: spur.stuecke[1].tipp, achse: spur.achse[1][1], achseOhneDatum: flaeche._befundSpur({ ...abgas, angaben: { ...abgas.angaben, ohne_reinigungsdatum: true } }).achse[1][1], bild: bildtexte },
   };
   flaeche._befund = {
     [anlageId]: {

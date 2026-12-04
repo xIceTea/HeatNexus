@@ -1743,6 +1743,14 @@ def test_am_abgas_zeigen_zahl_und_spur_denselben_abstand_zum_bezug(durchlauf):
     assert abgas["achse"] == "Abgas über dem Bezug nach der Reinigung, in K"
 
 
+def test_ohne_reinigungsdatum_nennt_die_achse_die_ersten_tage(durchlauf):
+    """Ohne eingetragene Reinigung bilden die ersten Tage den Bezug; die Achse sagt das."""
+    assert (
+        durchlauf["befundGruende"]["abgas"]["achseOhneDatum"]
+        == "Abgas über dem Bezug der ersten Tage, in K"
+    )
+
+
 def test_das_bild_am_abgas_traegt_einheit_und_bezugslinie(durchlauf):
     """Im Fenster stehen die Messwerte je Tag; die Achse nennt die Einheit, die Linie den Bezug."""
     assert durchlauf["befundGruende"]["abgas"]["bild"] == ["73 K", "Bezug 57,3 K"]

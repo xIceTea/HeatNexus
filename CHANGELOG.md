@@ -52,6 +52,7 @@ wenn dort Vorabversionen zugelassen sind.
 - PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“.
 - LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
 - Spur und Zahl am Abgas zeigen den Anstieg seit der Reinigung; Achsen nennen die Einheit.
+- Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
 - Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
 - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
 - „Im Blick“ lässt sich am Handy über Pfeiltasten umsortieren.

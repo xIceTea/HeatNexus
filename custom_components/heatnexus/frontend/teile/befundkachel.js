@@ -379,7 +379,9 @@ export const BefundKachelMixin = (Basis) =>
           tipp: form.text ? this._tMit(form.text, { datum: tag, h: this._befundZahl(teil.wert), wert: vorzeichen(form.gegen && teil.wert > 0) + this._befundZahl(teil.wert) }) : `${tag}: ${this._befundZahl(teil.wert)} %`,
         };
       });
-      return { stuecke, achse: this._achseVonBis(reihe, form.mitte) };
+      // Ohne eingetragene Reinigung bilden die ersten Tage mit Daten den Bezug.
+      const mitte = b.art === "abgas" && b.angaben.ohne_reinigungsdatum ? "Abgas über dem Bezug der ersten Tage, in K" : form.mitte;
+      return { stuecke, achse: this._achseVonBis(reihe, mitte) };
     }
 
     /** Frist von der letzten Erledigung bis zur Fälligkeit; der Strich ist heute. */

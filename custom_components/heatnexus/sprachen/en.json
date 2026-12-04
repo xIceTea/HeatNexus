@@ -1628,5 +1628,6 @@
   "Gruppe einblenden": "Show group",
   "ausgeblendet": "hidden",
   "Alle Gruppen sind ausgeblendet. Unter „Ansicht bearbeiten“ lassen sie sich wieder einblenden.": "All groups are hidden. They can be shown again under “Edit view”.",
-  "Die ausgeblendeten Gruppen konnten nicht gespeichert werden.": "The hidden groups could not be saved."
+  "Die ausgeblendeten Gruppen konnten nicht gespeichert werden.": "The hidden groups could not be saved.",
+  "Abgas über dem Bezug der ersten Tage, in K": "Flue gas above the reference of the first days, in K"
 }
