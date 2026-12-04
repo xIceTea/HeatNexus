@@ -27,6 +27,8 @@ EXTRA_OIDS: tuple[str, ...] = ("0/97", "4/92", "39/107", "39/5")
 STATUSZEILEN = statuszeilen.KESSEL
 # Füllstand des Vorratsbehälters in Stufen; das Schaubild füllt damit den Behälter.
 BEHAELTER = "39/76"
+# Die Anlage meldet `2/59` Betriebsart mit den Werten 0–31.
+_betriebsart_ohne_festbrennstoff = tuple(str(wert) for wert in range(32) if wert != 2)
 
 # Was diese Baureihe nur über den LON-Bus hergibt. Leer: Ihre Netzwerknamen
 # tragen nichts bei, was nicht schon als Datenpunkt dasteht.
@@ -358,8 +360,10 @@ ENTITAETEN: list[dict] = [
         "oid": "/9/75/0",
         "name": "Kaminkehrer starten",
         "platform": "button",
-        "nachlesen": ("9/90", "2/1"),
+        "nachlesen": ("9/90", "2/1", "2/59"),
         "press_value": "3",
+        # Wie am Touch nicht bei `2/59` Betriebsart = 2 Festbrennstoff-/Pufferbetrieb; Beenden geht immer.
+        "freigabe": {"2/59": _betriebsart_ohne_festbrennstoff},
         "key_suffix": "kaminkehrer",
         "category": "config",
         "icon": "mdi:account-hard-hat",

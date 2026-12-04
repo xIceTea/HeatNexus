@@ -110,3 +110,23 @@ def test_abbrechen_auch_beim_zuenden_per_app(freigabe, zuendung):
 
 def test_zuendmodus_4_heisst_wie_am_touch(zuendung):
     assert zuendung.TABELLEN["46/104"][4] == "Zünden per App"
+
+
+@pytest.fixture(scope="module")
+def purowin():
+    return load_standalone("geraete").purowin
+
+
+def _purowin_taste(purowin, name: str) -> dict:
+    return next(e for e in purowin.ENTITAETEN if e.get("name") == name)
+
+
+@pytest.mark.parametrize(("betriebsart", "frei"), [("2", False), ("0", True), ("3", True)])
+def test_kaminkehrer_starten_nicht_im_festbrennstoffbetrieb(freigabe, purowin, betriebsart, frei):
+    """Wie am Touch: kein Kaminkehrer bei `2/59` Betriebsart = 2 Festbrennstoff-/Pufferbetrieb."""
+    regeln = _purowin_taste(purowin, "Kaminkehrer starten")["freigabe"]
+    assert freigabe.freigegeben(regeln, PRAEFIX, _werte(**{"2_59": betriebsart})) is frei
+
+
+def test_kaminkehrer_beenden_geht_immer(purowin):
+    assert not _purowin_taste(purowin, "Kaminkehrer beenden").get("freigabe")
