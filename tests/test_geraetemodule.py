@@ -249,3 +249,13 @@ def test_aerowin_deluxe_zeigt_energy_pilot_nur_wenn_er_aktiv_ist(geraete):
     gruppe = ("59/92", "59/93", "59/95", "59/99", "59/111", "52/82", "52/83")
     for adresse in gruppe:
         assert geraete.BEDINGUNGEN[27][adresse] == [{"oid": "60/5", "ausser": ["0"]}]
+
+
+@pytest.mark.parametrize("modul", ["biowin", "automatikkessel"])
+def test_restlaufzeit_bis_messung_kaminkehrer(geraete, modul):
+    """Der Touch zeigt `43/20` am Kaminkehrerdialog; keine Herstellerebene führt die Adresse."""
+    baureihe = getattr(geraete, modul)
+    assert "43/20" in baureihe.EXTRA_OIDS
+    eintrag = next(e for e in baureihe.ENTITAETEN if e["oid"] == "/43/20/0")
+    assert eintrag["name"] == "Restlaufzeit bis Messung Kaminkehrer"
+    assert (eintrag["platform"], eintrag["unit"], eintrag["max"]) == ("sensor", "min", 15)

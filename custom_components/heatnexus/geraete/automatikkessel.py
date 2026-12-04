@@ -20,8 +20,9 @@ SYMBOL = "mdi:fire"
 SCHAUBILD = "kessel"
 
 STATUSZEILEN = statuszeilen.KESSEL
-# Die Istdrehzahl des Saugzugs steht in der Datenpunktliste der Steuerung, in keinem Menü.
-EXTRA_OIDS: tuple[str, ...] = ("23/89",)
+# Die Istdrehzahl des Saugzugs steht in der Datenpunktliste der Steuerung, in keinem Menü;
+# die Restzeit bis zur Kaminkehrermessung im Menü, in keiner Herstellerebene.
+EXTRA_OIDS: tuple[str, ...] = ("23/89", "43/20")
 KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
@@ -87,6 +88,19 @@ ENTITAETEN: list[dict] = [
     _zuendtaste(
         "Zündung abbrechen", "0", "zuendung_abbrechen", "mdi:close-circle", _zuendung_laeuft
     ),
+    # Restzeit bis zur Abgasmessung im Kaminkehrerbetrieb, wie im Kaminkehrerdialog des Touch;
+    # 0 heißt bereit. Über 15 meldet die Anlage nur die Platzhaltermarke.
+    {
+        "oid": "/43/20/0",
+        "name": "Restlaufzeit bis Messung Kaminkehrer",
+        "platform": "sensor",
+        "unit": "min",
+        "max": 15,
+        "device_class": "duration",
+        "state_class": "measurement",
+        "category": "diagnostic",
+        "icon": "mdi:account-hard-hat",
+    },
     {
         "oid": "/46/101/0",
         "name": "Zündung um",

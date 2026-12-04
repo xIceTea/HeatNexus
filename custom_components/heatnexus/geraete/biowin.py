@@ -26,7 +26,8 @@ RUNDINSTRUMENTE: tuple[tuple[str, dict], ...] = (
 STATUSZEILEN = statuszeilen.KESSEL
 # Befüllgrad des Vorratsbehälters am Kessel in Prozent; das Schaubild füllt ihn danach.
 FUELLGRAD = "43/42"
-EXTRA_OIDS: tuple[str, ...] = ()
+# Die Restzeit bis zur Kaminkehrermessung steht im Menü der Anlage, in keiner Herstellerebene.
+EXTRA_OIDS: tuple[str, ...] = ("43/20",)
 
 # Was diese Baureihe nur über den LON-Bus hergibt. Die Brennkammertemperatur
 # steht in der Serviceebene des Herstellers, wird als Datenpunkt aber nicht
@@ -154,6 +155,19 @@ ENTITAETEN: list[dict] = [
         "max": 65534,
         "category": "diagnostic",
         "icon": "mdi:alert-circle-outline",
+    },
+    # Restzeit bis zur Abgasmessung im Kaminkehrerbetrieb, wie im Kaminkehrerdialog des Touch;
+    # 0 heißt bereit. Über 15 meldet die Anlage nur die Platzhaltermarke.
+    {
+        "oid": "/43/20/0",
+        "name": "Restlaufzeit bis Messung Kaminkehrer",
+        "platform": "sensor",
+        "unit": "min",
+        "max": 15,
+        "device_class": "duration",
+        "state_class": "measurement",
+        "category": "diagnostic",
+        "icon": "mdi:account-hard-hat",
     },
     # Betreiberebene beider BioWIN-Geräteklassen, an der Anlage schreibbar.
     # Meldet die Steuerung Schreibschutz, entsteht daraus die Anzeige.

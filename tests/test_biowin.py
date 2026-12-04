@@ -32,6 +32,8 @@ WERKZEUG = Path(__file__).resolve().parents[1] / "tools" / "build_device_db.py"
 # Einträge der Tabelle, die nur über eine belegte Hebung des Generators in den
 # Ebenen stehen. Wächst die Liste, braucht die neue Adresse einen Messbeleg.
 AUS_HEBUNG: tuple[str, ...] = ("2/0",)
+# Einträge, die nur das Menü der Anlage meldet und der Touch zeigt; sie stehen in `EXTRA_OIDS`.
+AUS_MENUE: tuple[str, ...] = ("43/20",)
 
 
 @pytest.fixture(scope="module")
@@ -61,7 +63,8 @@ def test_der_biowin_hat_ueberhaupt_eine_tabelle(geraete):
 
 def test_jede_adresse_steht_in_der_geraete_datenbank(geraete, db):
     """Eine erfundene Adresse fiele hier auf, nicht erst an der Anlage."""
-    fehlend = [a for a in _adressen(geraete.biowin.ENTITAETEN) if a not in db["names"]]
+    adressen = set(_adressen(geraete.biowin.ENTITAETEN)) - set(AUS_MENUE)
+    fehlend = sorted(a for a in adressen if a not in db["names"])
     assert fehlend == [], f"nicht in device_db.json: {fehlend}"
 
 
@@ -97,7 +100,7 @@ def test_nichts_steht_darin_das_der_hersteller_nicht_nennt(geraete, db):
     hebungen = _hebungen_des_generators()
     hersteller = set(ebenen["overview"]) | set(ebenen["info"]) | set(ebenen["operate"])
     hersteller -= hebungen
-    ueberzaehlig = set(_adressen(geraete.biowin.ENTITAETEN)) - hersteller
+    ueberzaehlig = set(_adressen(geraete.biowin.ENTITAETEN)) - hersteller - set(AUS_MENUE)
     assert sorted(ueberzaehlig - hebungen) == [], "weder Herstellerliste noch Hebung"
     assert sorted(ueberzaehlig) == sorted(AUS_HEBUNG), "Hebung ohne Eintrag in AUS_HEBUNG"
 
@@ -261,3 +264,8 @@ def test_der_kesselmischer_heisst_nicht_wie_der_des_heizkreises(geraete):
 def test_die_vorratsbehaelter_taste_hat_einen_gepflegten_namen(geraete):
     """Ohne ihn hieße die Taste auf Englisch und Niederländisch wie die Frage am Bediengerät."""
     assert geraete.NAMEN[int(FCT_BIOWIN)]["43/45"] == "Vorratsbehälter befüllt"
+
+
+def test_menueadressen_werden_ergaenzt_abgefragt(geraete):
+    """Ohne Eintrag in `EXTRA_OIDS` entstünde die Entität nicht; keine Herstellerebene führt sie."""
+    assert set(AUS_MENUE) <= set(geraete.biowin.EXTRA_OIDS)

@@ -21,6 +21,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: HeatNexus wiederholt die Selbstprüfung des Stromtarifs bei vorübergehenden Fehlern, statt sofort zu stoppen.
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
+- BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
 
 ### Geändert
 
