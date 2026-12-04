@@ -169,6 +169,8 @@ class MetadatenMixin:
             return False
         if m and not self._metadaten_anwenden(d, m):
             return False
+        if not self._fachtaste_bedienbar(d):
+            return False
         self._fachebene_nur_lesend(d)
         if d["type"] == "climate":
             m50 = meta.get(f"{d['prefix']}/3/50/0")
@@ -325,6 +327,17 @@ class MetadatenMixin:
             if d.get("category") == "config":
                 d["category"] = None
         d["write_prot"] = m.get("writeProt")
+
+    def _fachtaste_bedienbar(self, d: dict) -> bool:
+        """Eine Taste hat keine Anzeige; ohne Freigabe der Service- und Werksebene entfällt sie."""
+        if (
+            d["type"] == "button"
+            and d.get("level") in ADVANCED_LEVELS
+            and not self.writable_advanced
+        ):
+            _LOGGER.debug("%s (%s) entfällt: Fachebene nicht bedienbar", d["name"], d.get("oid"))
+            return False
+        return True
 
     def _fachebene_nur_lesend(self, d: dict) -> None:
         """Service- und Werksebene bleiben nur lesbar, solange der Nutzer sie nicht freigibt."""

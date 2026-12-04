@@ -100,6 +100,9 @@ def test_nichts_steht_darin_das_der_hersteller_nicht_nennt(geraete, db):
     hebungen = _hebungen_des_generators()
     hersteller = set(ebenen["overview"]) | set(ebenen["info"]) | set(ebenen["operate"])
     hersteller -= hebungen
+    # Was ausdrücklich auf der Serviceebene steht, belegt deren Herstellerliste.
+    service = [e for e in geraete.biowin.ENTITAETEN if e.get("ebene") == "service"]
+    hersteller |= set(_adressen(service)) & set(ebenen["service"])
     ueberzaehlig = set(_adressen(geraete.biowin.ENTITAETEN)) - hersteller - set(AUS_MENUE)
     assert sorted(ueberzaehlig - hebungen) == [], "weder Herstellerliste noch Hebung"
     assert sorted(ueberzaehlig) == sorted(AUS_HEBUNG), "Hebung ohne Eintrag in AUS_HEBUNG"

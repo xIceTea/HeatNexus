@@ -275,3 +275,19 @@ def test_der_logwin_meldet_offene_tueren(geraete):
     """`46/65` Kesseltür = 1 heißt am Touch „Türen schließen“: Tür offen bei heißem Kessel."""
     assert "46/65" in geraete.EXTRA_OIDS[10]
     assert geraete.NAMEN[10]["46/65"] == "Türen schließen"
+
+
+@pytest.mark.parametrize(("modul", "zaehler"), [("purowin", "39/93"), ("biowin", "20/63")])
+def test_wartung_bestaetigen_wie_der_touch(geraete, modul, zaehler):
+    """Der Touch-Dialog „Wartung“ der Serviceebene schreibt 3 an `39/100` Wartung."""
+    taste = next(e for e in getattr(geraete, modul).ENTITAETEN if e["oid"] == "/39/100/0")
+    assert (taste["platform"], taste["press_value"], taste["ebene"]) == ("button", "3", "service")
+    assert taste["name"] == "Wartung durchgeführt"
+    # Nur bei `40/28` Wartung Aus/Ein = Ein; danach beginnt die Laufzeit bis Wartung neu.
+    assert taste["freigabe"] == {"40/28": ("1",)}
+    assert zaehler in taste["nachlesen"]
+
+
+@pytest.mark.parametrize("modul", ["automatikkessel", "waermepumpe_direkt"])
+def test_logwin_und_aerowin_haben_keine_wartungstaste(geraete, modul):
+    assert not [e for e in getattr(geraete, modul).ENTITAETEN if e["oid"] == "/39/100/0"]

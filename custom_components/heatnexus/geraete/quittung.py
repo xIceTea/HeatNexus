@@ -1,4 +1,4 @@
-"""Quittung der Wartungsarbeiten (`39/94`), gleich an PuroWIN und BioWIN."""
+"""Quittung der Wartungsarbeiten (`39/94`, `39/100`), gleich an PuroWIN und BioWIN."""
 
 from __future__ import annotations
 
@@ -49,5 +49,28 @@ TASTEN: list[dict] = [
         "key_suffix": "hauptreinigung_asche",
         "category": "config",
         "icon": "mdi:delete-empty-outline",
+    },
+    # Wie der Touch-Dialog „Wartung“ der Serviceebene: 3 an `39/100` Wartung startet die Laufzeit
+    # bis zur nächsten Wartung neu. Nur bei `40/28` Wartung Aus/Ein = Ein und mit Freigabe der Fachebene.
+    {
+        "oid": "/39/100/0",
+        "name": "Wartung durchgeführt",
+        "platform": "button",
+        "ebene": "service",
+        "nachlesen": ("39/93", "20/63", "40/28"),
+        "press_value": "3",
+        "freigabe": {"40/28": ("1",)},
+        "key_suffix": "wartung_bestaetigt",
+        "category": "config",
+        "icon": "mdi:wrench-check-outline",
+    },
+    # Die Auswahl selbst ohne Zusatz, damit ihre Kennung aus den Menüs erhalten bleibt.
+    {
+        "oid": "/39/100/0",
+        "name": "Wartung",
+        "platform": "auto",
+        "enum": "39/100",
+        "ebene": "service",
+        "category": "config",
     },
 ]
