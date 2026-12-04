@@ -394,7 +394,9 @@ async def test_empfehlung_als_sensor_und_taste(hass, szenario):
     assert hass.states.get(taste).state == "unavailable"
 
 
-async def test_entitaeten_heissen_in_der_sprache_der_anlage(hass, szenario):
+async def test_entitaeten_heissen_in_der_sprache_der_anlage(
+    hass, szenario, enable_custom_integrations
+):
     """Wie die Datenpunkte folgt der Name der Anlage, nicht der Systemsprache."""
     from homeassistant.helpers import entity_registry as er
     from pytest_homeassistant_custom_component.common import MockEntityPlatform
@@ -409,6 +411,7 @@ async def test_entitaeten_heissen_in_der_sprache_der_anlage(hass, szenario):
     )
     plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
     plattform.config_entry = sz.eintrag
+    await plattform.platform_data.async_load_translations()
     await plattform.async_add_entities([KLASSEN["empfehlung"](sz.verwaltung, HEIZKREIS)])
     await hass.async_block_till_done()
 
@@ -418,6 +421,8 @@ async def test_entitaeten_heissen_in_der_sprache_der_anlage(hass, szenario):
         )
     )
     assert eintrag.original_name == "Empfehlung"
+    # Die entity_id folgt wie bei Home Assistant der englischen Übersetzung.
+    assert eintrag.entity_id.endswith("_recommendation"), eintrag.entity_id
 
 
 @pytest.mark.parametrize("melden", [True, False])

@@ -107,6 +107,18 @@ class NameInSpracheDesEintrags:
         sprache = sprache_des_eintrags(hass, getattr(plattform, "config_entry", None))
         return _namen_laden(sprache).get((plattform.domain, schluessel)) or super().name
 
+    @property
+    def suggested_object_id(self):
+        """Die entity_id entsteht wie bei `Entity` aus der englischen Übersetzung, nicht aus `name`."""
+        daten = getattr(self, "platform_data", None) or getattr(self, "platform", None)
+        uebersetzungen = getattr(daten, "object_id_platform_translations", None)
+        if uebersetzungen is None:
+            return super().suggested_object_id
+        from homeassistant.helpers.typing import UNDEFINED
+
+        name = self._name_internal(self._object_id_device_class_name, uebersetzungen)
+        return None if name is UNDEFINED else name
+
 
 def eigene_fassung(sprache: str, text: str) -> str | None:
     """Die Fassung eines Textes im Wörterbuch genau dieser Sprache, ohne Rückfall."""
