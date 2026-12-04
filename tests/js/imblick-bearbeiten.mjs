@@ -217,4 +217,17 @@ element._anordnen = true;
   pruefen(!element._einstellungen().gruppen_versteckt && gruppen(karte()).length === 2, "Gruppen: Reiter zurücksetzen blendet sie wieder ein", element._einstellungen());
 }
 
+{
+  // Ein ausgeblendeter Heizkreis zählt nicht mehr zu „Alle Heizkreise“.
+  const kreis = (kennung) => ({ art: "heizkreis", kennung, titel: `Heizkreis ${kennung}`, befunde: [befund("vorlauf", "unauffaellig", 3.5, "%"), befund("raeume", "unauffaellig", null, "%")] });
+  element._befund = { [ANLAGE.id]: { ...STAND, abschnitte: [kreis("a"), kreis("b")] } };
+  element._anordnen = false;
+  const karte = () => element._befundReiter(ANLAGE)[0].knoten;
+  element._anordnung = { einstellungen: {} };
+  pruefen(text(karte()).includes("Alle Heizkreise"), "Gruppen: gemeinsame Lücke steht unter „Alle Heizkreise“", text(karte()));
+  element._anordnung = { einstellungen: { gruppen_versteckt: [`${ANLAGE.id}|heizkreis|b`] } };
+  const rest = karte();
+  pruefen(!text(rest).includes("Alle Heizkreise") && rest.querySelectorAll(".befund-gruppe").length === 1, "Gruppen: ausgeblendeter Heizkreis fehlt auch in „Alle Heizkreise“", text(rest));
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

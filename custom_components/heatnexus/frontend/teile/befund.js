@@ -262,13 +262,13 @@ export const BefundMixin = (Basis) =>
 
     /**
      * Fehlt ein Kennwert an jedem Heizkreis einer Anlage aus demselben Grund, steht er einmal in
-     * der Gruppe „Alle Heizkreise“ hinter ihnen statt in jeder Gruppe.
+     * der Gruppe „Alle Heizkreise“ hinter ihnen statt in jeder Gruppe. Ausgeblendete Heizkreise zählen nicht mit.
      */
-    _befundGemeinsam(gruppen) {
+    _befundGemeinsam(gruppen, versteckt = new Set()) {
       const ergebnis = [...gruppen];
       const anlagen = [...new Set(gruppen.filter((g) => g.art === "heizkreis").map((g) => g.anlageId))];
       anlagen.forEach((anlageId) => {
-        const kreise = ergebnis.filter((g) => g.art === "heizkreis" && g.anlageId === anlageId);
+        const kreise = ergebnis.filter((g) => g.art === "heizkreis" && g.anlageId === anlageId && !versteckt.has(g.kennung));
         if (kreise.length < 2) return;
         const leer = (gruppe) => gruppe.stellen.filter((s) => this._befundLeer(s.b));
         const gemeinsam = leer(kreise[0]).filter((erste) =>
@@ -314,7 +314,7 @@ export const BefundMixin = (Basis) =>
       kopf.insertBefore(knoten("span", "befund-seit", seit), hilfe);
       // Ausgeblendete Gruppen zählen nicht mit; beim Bearbeiten stehen sie blass an ihrem Platz.
       const versteckt = this._befundGruppenVersteckt();
-      const alle = this._befundGemeinsam(gruppen);
+      const alle = this._befundGemeinsam(gruppen, versteckt);
       const sichtbar = alle.filter((gruppe) => !versteckt.has(gruppe.kennung));
       kopf.insertBefore(this._befundKopfzahl(sichtbar.flatMap((gruppe) => gruppe.stellen)), hilfe);
       // Jede Gruppe ist ein Feld des Rasters; auf breitem Bildschirm stehen sie nebeneinander.

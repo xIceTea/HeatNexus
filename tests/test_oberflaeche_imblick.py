@@ -81,6 +81,8 @@ def bearbeiten() -> dict:
         "Gruppen: der Fokus bleibt am Auge",
         "Gruppen: alle ausgeblendet nennt den Weg zurück",
         "Gruppen: Reiter zurücksetzen blendet sie wieder ein",
+        "Gruppen: gemeinsame Lücke steht unter „Alle Heizkreise“",
+        "Gruppen: ausgeblendeter Heizkreis fehlt auch in „Alle Heizkreise“",
     ],
 )
 def test_im_blick_bearbeiten(bearbeiten, fall):
