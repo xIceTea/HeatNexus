@@ -68,11 +68,9 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if not daten:
         return
     laeufe: dict[str, Lauf] = daten.setdefault(_LAEUFE, {})
+    _verwaiste_meldungen_loeschen(hass, entry)
     for system in systems(entry):
         host = system[CONF_HOST]
-        if not einstellung(entry, host):
-            # Abgeschaltet gibt es nichts mehr zu prüfen; eine stehende Meldung wäre verwaist.
-            ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
         coordinator = (daten.get("coordinators") or {}).get(host)
         if host in laeufe or coordinator is None or not (quelle := einstellung(entry, host)):
             continue
@@ -91,6 +89,19 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         entry.async_create_background_task(hass, takt(), f"{DOMAIN} Stromtarif {host}")
     if laeufe and _STOPP not in daten:
         _stopp_anmelden(hass, entry, daten)
+
+
+def _verwaiste_meldungen_loeschen(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Meldungen von Anlagen ohne eingeschalteten Tarif, auch von entfernten Anlagen löschen."""
+    aktiv = {s[CONF_HOST] for s in systems(entry) if einstellung(entry, s[CONF_HOST])}
+    praefix = hinweis_kennung(entry, "")
+    for bereich, kennung in list(ir.async_get(hass).issues):
+        if (
+            bereich == DOMAIN
+            and kennung.startswith(praefix)
+            and kennung[len(praefix) :] not in aktiv
+        ):
+            ir.async_delete_issue(hass, DOMAIN, kennung)
 
 
 def _stopp_anmelden(hass: HomeAssistant, entry: ConfigEntry, daten: dict) -> None:
