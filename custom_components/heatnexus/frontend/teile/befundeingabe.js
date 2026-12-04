@@ -152,8 +152,8 @@ export const BefundEingabeMixin = (Basis) =>
       const ziel = Math.round(vorrat * 10) / 10;
       const t = this._befundZahl(Math.min(ziel, hoechst));
       const wert = ziel > hoechst
-        ? this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t, den Höchstwert.", { t })
-        : this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t} t.", { t });
+        ? this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t}\u202ft, den Höchstwert.", { t })
+        : this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t}\u202ft.", { t });
       // Die Steuerung nimmt jedes neue Warnlevel als Befüllung.
       return `${wert} ${this._t("Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.")}`;
     }

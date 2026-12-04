@@ -75,7 +75,7 @@ export const SchaubildWerteMixin = (Basis) =>
       const fuehler = { entity_id: FUEHLER, state: wert.toFixed(einheit === "°C" ? 1 : 0), attributes };
       const text = this._zahlZustand(FUEHLER, fuehler);
       if (text) return text;
-      return this._hass.formatEntityState ? this._hass.formatEntityState(fuehler) : `${fuehler.state} ${einheit}`;
+      return this._hass.formatEntityState ? this._hass.formatEntityState(fuehler) : `${fuehler.state}\u202f${einheit}`;
     }
 
     /** Die Zahlen an den Anlagenteilen einer Reihe. */
