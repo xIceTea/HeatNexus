@@ -123,6 +123,8 @@ class Lieferung:
         # Die letzte Tarifliste war leer: Die Werte in der Anlage kann nur HeatNexus setzen.
         self.zustaendig = False
         self.beendet = False
+        # Beim Beenden lief eine Umstellung des Energy Pilot; ihr Ende holt das Neutralstellen nach.
+        self.neutral_offen = False
         self._sperre = asyncio.Lock()
         self._laufender: asyncio.Task | None = None
         self._gemeldet: str | None = None
@@ -439,8 +441,22 @@ class Lieferung:
         gesperrt = await self._takt_anhalten()
         try:
             # Steht `50/59` noch auf Einstellen, nimmt die Wärmepumpe `59/103` nicht an.
-            if not getattr(self.client, "energy_pilot_umstellung", False):
+            if getattr(self.client, "energy_pilot_umstellung", False):
+                self.neutral_offen = True
+            else:
                 await self._einmal_neutral()
+        finally:
+            if gesperrt:
+                self._sperre.release()
+
+    async def nach_der_umstellung(self) -> None:
+        """Ein beim Beenden ausgelassenes Neutralstellen nachholen; gilt auch nach dem Beenden."""
+        if not self.neutral_offen:
+            return
+        self.neutral_offen = False
+        gesperrt = await self._takt_anhalten()
+        try:
+            await self._einmal_neutral()
         finally:
             if gesperrt:
                 self._sperre.release()

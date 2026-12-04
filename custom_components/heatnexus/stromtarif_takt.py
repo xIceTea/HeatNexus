@@ -17,6 +17,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .client.transport import schreibherkunft
 from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
 from .erkennungsstand import laufzeitdaten, systems
 from .stromtarif_lauf import TAKT, Lieferung, Quelle
@@ -25,6 +26,8 @@ _LOGGER = logging.getLogger(__name__)
 
 STORE_VERSION = 1
 HINWEIS = "stromtarif_pruefung"
+# Herkunft der Schreibvorgänge im Befund; sie zählen dort nicht als Umstellung.
+HERKUNFT = "stromtarif"
 _LAEUFE = "stromtarif"
 _STOPP = "stromtarif_stopp"
 # Alle Anlagen zusammen; die Stopp-Phase von Home Assistant wartet höchstens 100 s.
@@ -65,6 +68,7 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if not daten:
         return
     laeufe: dict[str, Lauf] = daten.setdefault(_LAEUFE, {})
+    _verwaiste_meldungen_loeschen(hass, entry)
     for system in systems(entry):
         host = system[CONF_HOST]
         coordinator = (daten.get("coordinators") or {}).get(host)
@@ -85,6 +89,19 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         entry.async_create_background_task(hass, takt(), f"{DOMAIN} Stromtarif {host}")
     if laeufe and _STOPP not in daten:
         _stopp_anmelden(hass, entry, daten)
+
+
+def _verwaiste_meldungen_loeschen(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Meldungen von Anlagen ohne eingeschalteten Tarif, auch von entfernten Anlagen löschen."""
+    aktiv = {s[CONF_HOST] for s in systems(entry) if einstellung(entry, s[CONF_HOST])}
+    praefix = hinweis_kennung(entry, "")
+    for bereich, kennung in list(ir.async_get(hass).issues):
+        if (
+            bereich == DOMAIN
+            and kennung.startswith(praefix)
+            and kennung[len(praefix) :] not in aktiv
+        ):
+            ir.async_delete_issue(hass, DOMAIN, kennung)
 
 
 def _stopp_anmelden(hass: HomeAssistant, entry: ConfigEntry, daten: dict) -> None:
@@ -110,7 +127,8 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) 
     )
     lieferung = lauf.lieferung
     try:
-        await lieferung.takt(quelle, dt_util.utcnow(), time.monotonic() - lauf.begonnen)
+        with schreibherkunft(HERKUNFT):
+            await lieferung.takt(quelle, dt_util.utcnow(), time.monotonic() - lauf.begonnen)
     except Exception:
         _LOGGER.exception("Stromtarif-Takt für %s gescheitert", host)
     if lieferung.beendet:
@@ -166,7 +184,8 @@ async def eintrag_stoppen(
 
 async def _beenden(host: str, lauf: Lauf) -> None:
     try:
-        await lauf.lieferung.beenden()
+        with schreibherkunft(HERKUNFT):
+            await lauf.lieferung.beenden()
     except Exception as fehler:
         _LOGGER.debug("Stromtarif für %s ließ sich nicht beenden: %s", host, fehler)
 

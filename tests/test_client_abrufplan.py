@@ -275,6 +275,22 @@ def test_abschalten_im_betrieb_laesst_dem_internen_leser_seinen_wert(client):
     assert client.abrufplan == {"/1/60/0/43/34/0"}
 
 
+def test_abschalten_waehrend_des_einlesens_wartet_auf_dessen_ende(client):
+    """Die Deskriptoren sind dann halb gebaut; ein Plan daraus verlöre Werte."""
+    client.devices = [
+        {"id": "A-0-7", "oid": "/1/60/0/0/7/0", "name": "Kesseltemperatur Ist"},
+        {"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"},
+    ]
+    client._compute_poll_oids()
+    client._geraete_waehrend_einlesen = list(client.devices)
+    client.devices = []
+    client.entitaet_abgeschaltet("A-43-34")
+    assert client.abrufplan == {"/1/60/0/0/7/0", "/1/60/0/43/34/0"}
+    client.devices = list(client._geraete_waehrend_einlesen)
+    client._geraete_waehrend_einlesen = None
+    assert client.abrufplan == {"/1/60/0/0/7/0"}
+
+
 def test_ein_interner_leser_fragt_keine_unbekannte_adresse_an(client):
     _mit_leser(client)
     client.oids = {"/1/60/0/0/7/0"}
@@ -300,6 +316,24 @@ def test_die_integration_meldet_ihre_internen_leser_an():
     ]
     gelesen = {oid for leser in INTERNE_LESER for oid in leser(beschreibungen)}
     assert {"/1/60/0/4/92/0", "/1/60/0/2/59/0", "/1/60/0/9/75/0", "/1/15/0/5/6/0"} <= gelesen
+
+
+def test_das_ferienende_bleibt_ohne_entitaet_im_plan(client):
+    """Die Betriebswahl beendet ein Ferienprogramm nur, wenn `3/78` gelesen ist."""
+    from custom_components.heatnexus import INTERNE_LESER
+
+    client.interne_leser = INTERNE_LESER
+    client.devices = [
+        {"type": "climate", "id": "HK", "prefix": "/1/15/0", "ferien_ende": "01.01.2000"},
+        {"type": "select", "id": "WW", "oid": "/1/15/1/3/50/0", "ferien_ende": "01.01.2000"},
+        {"type": "sensor", "id": "U1", "oid": "/1/15/0/3/78/0"},
+        {"type": "sensor", "id": "U2", "oid": "/1/15/1/3/78/0"},
+    ]
+    client.oids = {"/1/15/0/3/78/0", "/1/15/1/3/78/0", "/1/15/1/3/50/0"}
+    client._compute_poll_oids()
+    for kennung in ("U1", "U2", "WW"):
+        client.entitaet_abgeschaltet(kennung)
+    assert {"/1/15/0/3/78/0", "/1/15/1/3/78/0"} <= client.abrufplan
 
 
 def test_ein_thermostat_zieht_seine_hilfswerte_mit(client):

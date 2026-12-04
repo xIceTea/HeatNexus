@@ -1684,6 +1684,8 @@
   "Die Wärmepumpe hat den Einstellmodus nicht innerhalb von 25 Minuten erreicht.": "De warmtepomp heeft de instelmodus niet binnen 25 minuten bereikt.",
   "Die Wärmepumpe hat den neuen Wert nicht übernommen.": "De warmtepomp heeft de nieuwe waarde niet overgenomen.",
   "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "De warmtepomp heeft een schrijfopdracht geweigerd.",
+  "Die Umstellung wurde beim Neuladen der Integration oder beim Neustart von Home Assistant unterbrochen.": "Het omschakelen werd onderbroken bij het herladen van de integratie of het herstarten van Home Assistant.",
+  "Die Umstellung wurde vor mehr als einer Stunde unterbrochen und deshalb nicht fortgesetzt.": "Het omschakelen werd meer dan een uur geleden onderbroken en daarom niet voortgezet.",
   "Alle breiter": "Alle breder",
   "Alle schmal": "Alle smal",
   "Die Breite der Kacheln konnte nicht gespeichert werden.": "De breedte van de tegels kon niet worden opgeslagen.",

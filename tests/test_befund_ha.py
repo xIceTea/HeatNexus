@@ -1299,9 +1299,11 @@ async def test_waermepumpe_meldet_ihre_adressen_zum_abruf(hass, anlage):
     jetzt = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
     await sammler.messen(jetzt)
     await sammler.messen(jetzt + timedelta(minutes=5))
-    erwartet = {f"{AEROWIN}{a}" for a in ("/52/12/0", "/52/15/0", "/50/6/0", "/50/26/0")}
-    assert erwartet | {f"{AEROWIN}/52/62/0"} == set(angemeldet)
-    assert len(angemeldet) == 5
+    temperaturen = ("/52/12/0", "/52/15/0", "/50/6/0", "/50/26/0", "/52/62/0")
+    zaehler = ("/52/60/0", "/52/87/0", "/52/51/0")
+    erwartet = {f"{AEROWIN}{a}" for a in temperaturen + zaehler}
+    assert erwartet == {o for o in angemeldet if o.startswith(AEROWIN)}
+    assert len(angemeldet) == len(set(angemeldet))
     assert klassen == {"befund"}
     await sammler.beenden()
     assert sorted(abgemeldet) == sorted(angemeldet)
@@ -1757,3 +1759,68 @@ def test_die_brennstoffvorgabe_meldet_ihre_adressen_zum_abruf(monkeypatch):
     beschrieben = ["/1/60/0/43/104/0", "/1/60/0/39/61/0", "/1/30/0/54/2/0"]
     coordinator = SimpleNamespace(data={"devices": [{"oid": o} for o in beschrieben]})
     assert brennstofflauf.abruf(coordinator) == set(beschrieben)
+
+
+def _plan_ohne_entitaeten(beschreibungen: list[dict], leser) -> set[str]:
+    """Der Befund meldet seine Adressen an, dann schaltet der Nutzer jede Entität ab."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    client = WindhagerHttpClient("192.0.2.10", "geheim")
+    client.devices = beschreibungen
+    client._compute_poll_oids()
+    koordinator = SimpleNamespace(data={"devices": beschreibungen, "oids": {}}, client=client)
+    for oid in leser(koordinator):
+        client.register_poll_oid(oid, "befund")
+    for d in beschreibungen:
+        if d.get("id"):
+            client.entitaet_abgeschaltet(d["id"])
+    return client.abrufplan
+
+
+def _sensoren(prefix: str, adressen: tuple[str, ...], **zusatz) -> list[dict]:
+    return [
+        {
+            "type": "sensor",
+            "id": f"{prefix}{a}",
+            "oid": f"{prefix}{a}",
+            "device_id": prefix,
+            **zusatz,
+        }
+        for a in adressen
+    ]
+
+
+def test_heizkreis_und_kessel_bleiben_ohne_entitaet_im_plan():
+    """Außentemperatur, Vorlauf, Starts, Leistung und Mindestlaufzeit liest der Befund selbst."""
+    from custom_components.heatnexus.befund import laufzeit
+
+    kreis = ("/0/0/0", "/1/2/0", "/0/2/0", "/1/1/0", "/2/10/0", "/2/9/0")
+    kessel = ("/2/80/0", "/2/81/0", "/0/9/0", "/11/2/0")
+    beschreibungen = [{"type": "climate", "id": "kreis", "prefix": PREFIX, "device_id": "kreis"}]
+    beschreibungen += _sensoren(PREFIX, kreis) + _sensoren(KESSEL, kessel)
+    beschreibungen += _sensoren("/1/15/2", ("/20/28/0",))
+    plan = _plan_ohne_entitaeten(beschreibungen, laufzeit.abruf)
+    erwartet = {f"{PREFIX}{a}" for a in kreis} | {f"{KESSEL}{a}" for a in kessel}
+    assert erwartet | {"/1/15/2/20/28/0"} <= plan
+    # Nur beschriebene Adressen: `39/61` führt dieser Kessel nicht.
+    assert f"{KESSEL}/39/61/0" not in plan
+
+
+def test_die_zaehler_der_waermepumpe_bleiben_ohne_entitaet_im_plan():
+    from custom_components.heatnexus.befund import waermepumpelauf
+
+    adressen = ("/52/15/0", "/52/60/0", "/52/87/0", "/52/51/0", "/52/62/0", "/50/26/0", "/50/6/0")
+    beschreibungen = _sensoren(AEROWIN, adressen, fct_type=7)
+    plan = _plan_ohne_entitaeten(beschreibungen, waermepumpelauf.abruf)
+    assert {f"{AEROWIN}{a}" for a in ("/52/60/0", "/52/87/0", "/52/51/0")} <= plan
+
+
+def test_die_zaehler_der_waermepumpe_27_bleiben_ohne_entitaet_im_plan():
+    """Bei fctType 27 liest der Befund Wärme, Strom, Kühlen und Betriebsstunden selbst."""
+    from custom_components.heatnexus.befund import waermepumpelauf
+
+    prefix = "/1/61/0"
+    zaehler = ("/60/18/0", "/52/81/0", "/60/19/0", "/52/50/0")
+    beschreibungen = _sensoren(prefix, (*zaehler, "/50/76/0", "/50/70/0"), fct_type=27)
+    plan = _plan_ohne_entitaeten(beschreibungen, waermepumpelauf.abruf)
+    assert {f"{prefix}{a}" for a in zaehler} <= plan

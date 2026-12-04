@@ -107,6 +107,29 @@ def test_schreiben_ueber_heatnexus_ausser_der_automatik(m):
     assert u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1600.0) == []
 
 
+def test_stromtarif_und_energy_pilot_sind_keine_umstellung(m):
+    """Sie schreiben von selbst; minütlich gezählt füllten sie die Tagesgrenze des Archivs."""
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(), 1000.0)
+    client.schreibvorgaenge.append((1, 1100.0, "/1/60/0/59/103/0", "2", "stromtarif"))
+    client.schreibvorgaenge.append((2, 1150.0, "/1/60/0/50/59/0", "3", "energy_pilot"))
+    assert u.pruefen(client, daten(), 1300.0) == []
+    assert u.automatik == []
+
+
+def test_das_umschalten_des_energy_pilot_zaehlt_einmal(m):
+    """Die Schritte an `50/59` Grundzustand zählen nicht, die Änderung von `60/5` schon."""
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(), 1000.0)
+    for nummer, (gnmn, wert) in enumerate((("50/59", "3"), ("60/5", "1"), ("50/59", "1")), 1):
+        client.schreibvorgaenge.append(
+            (nummer, 1100.0 + nummer, f"/1/60/0/{gnmn}/0", wert, "energy_pilot")
+        )
+    assert u.pruefen(client, daten(), 1300.0) == [("/1/60/0/60/5/0", "1", "heatnexus")]
+
+
 def test_geschriebener_wert_in_anderer_schreibweise(m):
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
