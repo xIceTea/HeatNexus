@@ -52,6 +52,10 @@ PAUSE_SONNE_PLUS = 20.0
 VORRANG_PAUSE_MINUTEN = 60.0
 VORRANG_TAGE_MILD = 2
 PROGRAMMWAHL = frozenset({1, 2, 3, 4, 5})
+# Betriebswahl Heizkreis `3/50`, in der der Kreis nicht heizt: 0 Standby und 6 WW-Betrieb.
+WAHL_OHNE_HEIZEN = frozenset({0, 6})
+# Betriebsarten (`2/9`), in denen die Anlage die Betriebswahl selbst umstellt.
+WW_LADUNG = frozenset({3, 17, 18})
 # `2/9` im Absenkbetrieb des Zeitprogramms; `1/1` zeigt dann den Absenksoll.
 ABSENKBETRIEB = 2
 # Ohne lesbare Heizgrenze der Steuerung (`3/21`) gilt dieser Wert; außerhalb des Bereichs ebenso.
@@ -736,9 +740,18 @@ def _abwesenheit(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
     )
 
 
+def heizkreis_aus(lage: Lage | None) -> bool:
+    """Ob die Steuerung den Kreis abgeschaltet hat: Betriebswahl ohne Heizen oder kein Vorlauf-Soll."""
+    if lage is None:
+        return False
+    # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um.
+    wahl_aus = lage.betriebswahl in WAHL_OHNE_HEIZEN and lage.betriebsart not in WW_LADUNG
+    return wahl_aus or (lage.vl_soll is not None and lage.vl_soll <= 0)
+
+
 def _programm(lage: Lage, g: Gedaechtnis) -> Entscheidung:
-    # Ohne Vorlauf-Soll ist der Heizkreis an der Steuerung aus, über ihrer Heizgrenze.
-    if lage.vl_soll is not None and lage.vl_soll <= 0:
+    # Aus heißt: Betriebswahl ohne Heizen oder ohne Vorlauf-Soll über der Heizgrenze.
+    if heizkreis_aus(lage):
         at = lage.at_steuerung if lage.at_steuerung is not None else lage.at
         text = f"Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT {_zahl(at)} °C."
     else:

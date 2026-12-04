@@ -101,9 +101,27 @@ def raeume(
         "je_raum": je_raum,
         "tage": tage[band],
         "zu_warm": zu_warm,
+        "anlass": _anlass(je_raum, zu_warm),
     }
     status = form.status_aus(stufe, auffaellig or zu_warm)
     return form.Befund("raeume", status, warm, "%", stufe, angaben)
+
+
+def _anlass(je_raum: dict[str, dict[str, int]], zu_warm: bool) -> dict[str, Any] | None:
+    """Der Anteil, der den Hinweis auslöst; das Band nennt ihn statt des Anteils am Ziel."""
+    if zu_warm:
+        anteil = round(mean(w["leicht"] + w["ueber"] for w in je_raum.values()))
+        return {"art": "warm", "anteil": anteil}
+    faelle = [
+        (w[klasse], klasse, raum)
+        for raum, w in je_raum.items()
+        for klasse in ("unter", "ueber")
+        if w[klasse] >= HINWEIS_ANTEIL
+    ]
+    if not faelle:
+        return None
+    anteil, klasse, raum = max(faelle)
+    return {"art": klasse, "anteil": anteil, "raum": raum}
 
 
 def _nur(raeume: dict[str, Any] | None, gewaehlt: list[str]) -> dict[str, Any]:

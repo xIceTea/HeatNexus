@@ -81,7 +81,7 @@
       },
       "energy_pilot": {
         "title": "Energy Pilot der Wärmepumpe",
-        "description": "Soll der Energy Pilot an {anlage} laufen? Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam.",
+        "description": "Mit dem Energy Pilot läuft die Wärmepumpe bevorzugt, wenn Strom günstig ist, etwa bei PV-Überschuss oder niedrigem Strompreis. Soll er an {anlage} laufen? HeatNexus schaltet die Wärmepumpe dafür kurz aus und wieder ein; sie steht dabei bis zu 20 Minuten.",
         "data": {
           "einschalten": "Energy Pilot aktivieren"
         },
@@ -91,7 +91,7 @@
       },
       "energy_pilot_aktiv": {
         "title": "Energy Pilot der Wärmepumpe",
-        "description": "Der Energy Pilot ist an {anlage} bereits aktiv."
+        "description": "Der Energy Pilot ist an {anlage} bereits aktiv, HeatNexus ändert daran nichts. Die Strompreise aus Home Assistant liefert HeatNexus, sobald das in den Optionen der Anlage eingeschaltet ist."
       },
       "reauth_confirm": {
         "title": "Passwort erneuern",
@@ -435,6 +435,9 @@
           },
           "eingriffe_heute": {
             "name": "Eingriffe heute"
+          },
+          "heizkreis_aus": {
+            "name": "Heizkreis an der Steuerung aus"
           }
         }
       },
@@ -871,21 +874,15 @@
           "data": {
             "name": "Name",
             "art": "Bauart",
-            "pumpe": "Pumpe im Schaubild zeigen",
             "temperatur": "Temperatur im Schaubild",
-            "vorlauf": "Vorlauftemperatur",
-            "ruecklauf": "Rücklauftemperatur",
             "bedingung_art": "Bedingung",
             "quelle": "Entität"
           },
           "data_description": {
             "quelle": "Der Wert, der über die Quelle entscheidet.",
-            "pumpe": "Zeichnet ein Laufrad in die Leitung der Quelle, solange sie liefert.",
             "temperatur": "Das Schaubild zeigt diesen Wert in der Zeichnung der Quelle, zum Beispiel die Kollektortemperatur einer Solaranlage.",
-            "vorlauf": "Das Schaubild zeigt sie mit der Beschriftung „Vorlauf“.",
-            "ruecklauf": "Das Schaubild zeigt sie mit der Beschriftung „Rücklauf“.",
             "name": "Unter diesem Namen erscheint die Quelle in HeatNexus.",
-            "art": "Legt fest, wie die Quelle im Schaubild gezeichnet wird. Ein Ofen heizt den Raum und hat deshalb keine Leitung zum Puffer.",
+            "art": "Legt fest, wie die Quelle im Schaubild gezeichnet wird. Ein Ofen heizt den Raum und hat deshalb keine Leitung zum Puffer. Seinen Bereich legst du nach dem Anlegen an seinem Gerät fest. Daran erkennt die Automatik die Räume, die er heizt.",
             "bedingung_art": "Legt fest, woran HeatNexus erkennt, dass die Quelle liefert: an einem Zustand, an einer Schwelle oder an der Differenz zweier Fühler. Die Werte folgen im nächsten Schritt."
           }
         },
@@ -896,13 +893,19 @@
             "zustaende": "Zustände, die als an gelten",
             "gegen": "Zweite Entität",
             "ein": "Einschaltwert",
-            "aus": "Ausschaltwert"
+            "aus": "Ausschaltwert",
+            "pumpe": "Pumpe im Schaubild zeigen",
+            "vorlauf": "Vorlauftemperatur",
+            "ruecklauf": "Rücklauftemperatur"
           },
           "data_description": {
             "zustaende": "Nur diese Zustände gelten als liefernd, jeder andere als aus. Fehlende Zustände lassen sich in der Liste ergänzen.",
             "gegen": "Ihr Wert wird von der ersten Entität abgezogen.",
             "ein": "Ab diesem Wert gilt die Quelle als liefernd.",
-            "aus": "Erst darunter gilt sie wieder als aus. Leer heißt: derselbe Wert."
+            "aus": "Erst darunter gilt sie wieder als aus. Leer heißt: derselbe Wert.",
+            "pumpe": "Zeichnet ein Laufrad in die Leitung der Quelle, solange sie liefert.",
+            "vorlauf": "Das Schaubild zeigt sie mit der Beschriftung „Vorlauf“.",
+            "ruecklauf": "Das Schaubild zeigt sie mit der Beschriftung „Rücklauf“."
           }
         }
       },

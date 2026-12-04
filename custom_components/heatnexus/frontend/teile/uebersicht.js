@@ -479,12 +479,17 @@ export const UebersichtMixin = (Basis) =>
     karte.append(kopf, ...inhalt);
   }
 
-  /** Nur die Kreise, an denen die Automatik vom Programm abweicht; sonst „Heizen nach Programm“. */
+  /**
+   * Nur die Kreise, an denen die Automatik vom Programm abweicht oder die die Steuerung abgeschaltet hat;
+   * sonst „Heizen nach Programm“.
+   */
   _kreiseText(kreise) {
     const ruhig = ["programm", "aus", "keine_daten", "unknown", "unavailable"];
+    const zustand = (kreis) => this._zustand(kreis.automatik) || {};
+    const aus = (kreis) => zustand(kreis).state === "programm" && !!(zustand(kreis).attributes || {}).heizkreis_aus;
     const abweichend = kreise
-      .filter((kreis) => !ruhig.includes((this._zustand(kreis.automatik) || {}).state || "unknown"))
-      .map((kreis) => `${kreis.titel} ${this._text(kreis.automatik)}`);
+      .filter((kreis) => aus(kreis) || !ruhig.includes(zustand(kreis).state || "unknown"))
+      .map((kreis) => `${kreis.titel} ${aus(kreis) ? this._t("Heizkreis aus") : this._text(kreis.automatik)}`);
     return abweichend.length ? abweichend.join(" · ") : this._t("Heizen nach Programm");
   }
 

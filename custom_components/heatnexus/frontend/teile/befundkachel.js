@@ -164,6 +164,8 @@ export const BefundKachelMixin = (Basis) =>
           pflege: "Kein Restwert gemeldet",
           zuletzt: "Datum fehlt",
           aussen: "Außenfühler misst zu warm",
+          messung: "Messung ist aus",
+          wochen: "Sammelt noch Wochen",
         }[b.grund] || "Sammelt noch Tage"
       );
     }
