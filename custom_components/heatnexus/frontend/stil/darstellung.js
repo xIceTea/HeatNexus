@@ -31,7 +31,7 @@ export const DARSTELLUNG = `
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   }
   .darstellung-muster {
-    display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px;
+    display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: var(--hn-radius-zeile);
     font: inherit; color: inherit; text-align: left; cursor: pointer;
     background: var(--hn-grund); border: 2px solid var(--hn-linie);
   }
@@ -42,19 +42,19 @@ export const DARSTELLUNG = `
 
   /* Jede Vorschau ist ein Ausschnitt der Oberfläche: gleiche Fläche, gleicher Rahmen. */
   .farb-vorschau, .kopf-vorschau, .alle-vorschau, .strang-vorschau, .skala-vorschau {
-    position: relative; box-sizing: border-box; height: 52px; border-radius: 8px; overflow: hidden;
+    position: relative; box-sizing: border-box; height: 52px; border-radius: var(--hn-radius-feld); overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--hn-text) 18%, transparent);
   }
-  .farb-vorschau i { position: absolute; left: 8px; right: 8px; border-radius: 4px; }
+  .farb-vorschau i { position: absolute; left: 8px; right: 8px; border-radius: var(--hn-radius-klein); }
   .farb-vorschau .balken { top: 8px; right: auto; width: 30px; height: 5px; }
   .farb-vorschau .flaeche { top: 19px; bottom: 8px; }
   .kopf-vorschau { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
   /* Die Farbskala als kurze Spur über die ganze Spanne, von kühl nach warm. */
   .skala-vorschau { display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--hn-karte); }
-  .skala-vorschau i { flex: 1; height: 20px; border-radius: 5px; }
+  .skala-vorschau i { flex: 1; height: 20px; border-radius: var(--hn-radius-klein); }
   .kopf-vorschau .zeichen { width: 26px; height: 26px; flex: none; }
   .kopf-vorschau ha-icon { --mdc-icon-size: 22px; color: var(--hn-gedaempft); }
-  .kopf-vorschau > i { flex: 0 1 44px; min-width: 12px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--hn-text) 22%, transparent); }
+  .kopf-vorschau > i { flex: 0 1 44px; min-width: 12px; height: 6px; border-radius: var(--hn-radius-pille); background: color-mix(in srgb, var(--hn-text) 22%, transparent); }
   .kopf-vorschau .wortmarke .marke { font-size: 15px; }
   .kopf-vorschau .wortmarke.farbig .marke { font-size: 16px; }
 
@@ -67,13 +67,13 @@ export const DARSTELLUNG = `
     background: color-mix(in srgb, var(--hn-akzent) 70%, transparent);
   }
   .strang-vorschau i, .alle-vorschau i {
-    position: relative; box-sizing: border-box; border-radius: 3px; background: var(--hn-karte);
+    position: relative; box-sizing: border-box; border-radius: var(--hn-radius-klein); background: var(--hn-karte);
     border: 1px solid color-mix(in srgb, var(--hn-text) 16%, transparent);
   }
   .strang-vorschau i { width: 20px; height: 15px; }
   .strang-vorschau i::after {
     content: ""; position: absolute; left: 3px; top: 3px; width: 4px; height: 4px;
-    border-radius: 50%; background: var(--hn-akzent);
+    border-radius: var(--hn-radius-kreis); background: var(--hn-akzent);
   }
   .strang-vorschau.verkleinern i { width: 12px; height: 10px; }
   .strang-vorschau.verkleinern i::after { left: 2px; top: 2px; width: 3px; height: 3px; }
@@ -85,7 +85,7 @@ export const DARSTELLUNG = `
   .alle-vorschau i.b { border-top-color: var(--hn-gedaempft); }
   .alle-vorschau.zusammen { flex-direction: row; }
   .alle-vorschau.zusammen .gruppe {
-    flex-direction: column; gap: 3px; padding: 3px; border-radius: 4px; background: var(--hn-karte);
+    flex-direction: column; gap: 3px; padding: 3px; border-radius: var(--hn-radius-klein); background: var(--hn-karte);
     border: 1px solid color-mix(in srgb, var(--hn-text) 16%, transparent);
   }
   .alle-vorschau.zusammen i { border-left: 0; border-right: 0; border-bottom: 0;
@@ -101,7 +101,7 @@ export const DARSTELLUNG = `
   .beschriftung-farben { display: flex; flex-wrap: wrap; gap: 8px; }
   .beschriftung-warnung { margin: 0; font-size: 12px; color: var(--hn-warnung); }
   .beschriftung-farbe, .beschriftung-eigene {
-    width: 34px; height: 34px; padding: 0; border: 1px solid var(--hn-linie); border-radius: 50%;
+    width: 34px; height: 34px; padding: 0; border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-kreis);
     cursor: pointer;
   }
   /* Der Regenbogen und die Pipette kennzeichnen das freie Feld; gewählt zeigt es die Farbe selbst. */
@@ -111,7 +111,7 @@ export const DARSTELLUNG = `
     background: var(--hn-farbrad);
   }
   .beschriftung-eigene.gewaehlt { background: var(--eigene-farbe); }
-  .beschriftung-eigene ha-icon { pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
+  .beschriftung-eigene ha-icon { pointer-events: none; filter: drop-shadow(var(--hn-schatten-kontur)); }
   .beschriftung-eigene input {
     position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: none;
     opacity: 0; cursor: pointer;
@@ -133,19 +133,17 @@ export const DARSTELLUNG = `
   }
   .unter-bedingung { font-weight: 400; color: var(--hn-gedaempft); }
   .darstellung-wahl.kompakt {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0;
-    border: 1px solid var(--hn-linie); border-radius: 10px; overflow: hidden;
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px;
+    border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche);
   }
   .darstellung-wahl.kompakt .darstellung-muster {
-    justify-content: center; align-items: center; text-align: center; padding: 8px 6px;
-    border: 0; border-radius: 0; background: var(--hn-grund);
+    justify-content: center; align-items: center; text-align: center; padding: 6px;
+    border: 0; border-radius: calc(var(--hn-radius-zeile) - 3px); background: none; color: var(--hn-gedaempft);
   }
-  .darstellung-wahl.kompakt .darstellung-muster + .darstellung-muster { border-left: 1px solid var(--hn-linie); }
-  .darstellung-wahl.kompakt .darstellung-muster:hover {
-    background: color-mix(in srgb, var(--hn-akzent) 14%, var(--hn-grund));
-  }
+  .darstellung-wahl.kompakt .darstellung-muster:hover { color: var(--hn-text); }
   .darstellung-wahl.kompakt .darstellung-muster[aria-pressed="true"] {
-    background: var(--hn-akzent); color: var(--hn-akzent-text);
+    background: var(--hn-gewaehlt-flaeche); color: var(--hn-text);
+    box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben);
   }
   .darstellung-wahl.kompakt .darstellung-muster:focus-visible { outline-offset: -3px; }
   .darstellung-unter.aus .darstellung-wahl { opacity: 0.4; }
@@ -170,9 +168,9 @@ export const DARSTELLUNG = `
   .dv-halt { position: sticky; top: 22px; }
   .dv-klappe {
     position: absolute; left: calc(-15px - var(--dv-rand)); top: -6px; z-index: 2;
-    display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+    display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: var(--hn-radius-kreis);
     background: var(--hn-karte); border: 1px solid var(--hn-linie); color: var(--hn-text); cursor: pointer;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); --mdc-icon-size: 18px;
+    box-shadow: var(--hn-schatten-angehoben); --mdc-icon-size: 18px;
   }
   .dv-klappe ha-icon { transition: transform 0.2s ease; }
   .dialog.mit-vorschau.zu .dv-klappe ha-icon { transform: rotate(180deg); }
@@ -182,7 +180,7 @@ export const DARSTELLUNG = `
     text-transform: uppercase; color: var(--hn-marke);
   }
   .dv-flaeche {
-    display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px;
+    display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--hn-radius-karte);
     background: var(--hn-grund); border: 1px solid var(--hn-linie); color: var(--hn-text);
   }
   .dv-flaeche .markenblock .zeichen { width: 26px; height: 26px; }
@@ -195,14 +193,14 @@ export const DARSTELLUNG = `
   }
   .dv-reiter span { padding: 6px 10px; border-bottom: 2px solid transparent; }
   .dv-reiter span.an { color: var(--hn-akzent-schrift); border-bottom-color: var(--hn-akzent); }
-  .dv-flaeche .karte { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; }
+  .dv-flaeche .karte { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--hn-radius-karte); }
   .dv-flaeche .kartenkopf { margin: 0; }
   .dv-flaeche .karte h2 { margin: 0; font-size: 14px; }
   .dv-flaeche .fragezeichen { cursor: default; }
   .dv-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
   .dv-zeile b { color: var(--hn-wert); font-weight: 600; font-variant-numeric: tabular-nums; }
   .dv-lage { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--hn-gedaempft); }
-  .dv-lage i { width: 7px; height: 7px; border-radius: 50%; background: var(--hn-akzent); }
+  .dv-lage i { width: 7px; height: 7px; border-radius: var(--hn-radius-kreis); background: var(--hn-akzent); }
   .dv-lage b { color: var(--hn-text); font-weight: 600; }
   .dv-flaeche .zp-tabelle { font-size: 12.5px; column-gap: 10px; row-gap: 3px; }
   .dv-unten { display: flex; gap: 10px; align-items: stretch; }
@@ -216,11 +214,11 @@ export const DARSTELLUNG = `
   /* Schmal deckt das Fenster das Panel; der Streifen oben zeigt die Wahl, darunter blättert nur die Auswahl. */
   .dv-streifen {
     display: none; flex: none; padding: 10px 12px;
-    border-radius: 15px 15px 0 0; border-bottom: 1px solid var(--hn-linie);
+    border-radius: calc(var(--hn-radius-karte) - 1px) calc(var(--hn-radius-karte) - 1px) 0 0; border-bottom: 1px solid var(--hn-linie);
     background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
   }
   .dv-streifen .dv-kopf { margin: 0 0 6px 4px; font-size: 11px; }
-  .dv-streifen .dv-flaeche { padding: 8px 10px; gap: 8px; border-radius: 12px; }
+  .dv-streifen .dv-flaeche { padding: 8px 10px; gap: 8px; border-radius: var(--hn-radius-zeile); }
   .dv-streifenzeile { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .dv-streifenzeile .markenblock { min-width: 0; }
   .dv-streifenzeile .dv-wert {
@@ -228,9 +226,9 @@ export const DARSTELLUNG = `
   }
   .dv-streifenzeile .dv-tasten { flex-direction: row; }
   .dv-streifen .zp-taste { padding: 5px 10px; font-size: 12px; }
-  .dv-streifen .zp-rahmen { padding: 2px; border-radius: 9px; }
+  .dv-streifen .zp-rahmen { padding: 2px; border-radius: calc(var(--hn-radius-zeile) - 3px); }
   .dv-streifen .zp-spur { height: 16px; }
-  .dv-streifen .zp-stueck { font-size: 0; border-radius: 6px; }
+  .dv-streifen .zp-stueck { font-size: 0; border-radius: var(--hn-radius-feld); }
   .dv-streifen .jetzt-linie { top: -3px; bottom: -3px; }
   @container dv-platz (width < 868px) {
     .dialog.darstellung.mit-vorschau, .dialog.darstellung.mit-vorschau.zu {

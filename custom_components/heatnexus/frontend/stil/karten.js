@@ -22,7 +22,7 @@ export const KARTEN = `
   .karte {
     background: var(--hn-karte);
     border: 1px solid var(--hn-flaeche);
-    border-radius: 16px;
+    border-radius: var(--hn-radius-karte);
     padding: 14px 16px;
   }
   .karte + .karte { margin-top: 16px; }
@@ -33,7 +33,7 @@ export const KARTEN = `
   /* Unter „Alle“ der Name der Anlage vor dem Kartentitel; mehrere Namen brechen am Telefon um. */
   .karten-anlage {
     display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%;
-    padding: 3px 9px; border-radius: 999px; overflow-wrap: anywhere;
+    padding: 3px 9px; border-radius: var(--hn-radius-pille); overflow-wrap: anywhere;
     font-size: 12px; font-weight: 700; line-height: 1.2;
     color: var(--hn-marke); background: var(--hn-marke-hauch);
   }
@@ -47,7 +47,7 @@ export const KARTEN = `
   }
   .eingebettet .karten-anlage { margin-right: auto; }
   .fragezeichen {
-    width: 22px; height: 22px; flex: none; border-radius: 50%; padding: 0;
+    width: 22px; height: 22px; flex: none; border-radius: var(--hn-radius-kreis); padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
     font: inherit; font-size: 13px; font-weight: 700; line-height: 1;
     cursor: pointer; color: var(--hn-marke);
@@ -78,7 +78,7 @@ export const KARTEN = `
   }
   .abzeichen {
     display: inline-flex; align-items: center; gap: 8px;
-    padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px;
+    padding: 8px 14px; border-radius: var(--hn-radius-pille); font-weight: 600; font-size: 14px;
     background: var(--hn-gut-hauch); color: var(--hn-gut);
   }
   .abzeichen.alarm { background: var(--hn-fehler-hauch); color: var(--hn-fehler); }

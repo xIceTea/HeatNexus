@@ -13,12 +13,12 @@ export const ALLGEMEIN = `
      bleiben dem Zustand überlassen, sonst sähe eine laufende Pumpe beim
      Überfahren wie eine stehende aus. */
   .schaubild .pumpe.klickbar:hover { background-color: color-mix(in srgb, var(--hn-text) 7%, var(--hn-karte)); }
-  .status-zeile.klickbar:hover { background: var(--hn-flaeche); border-radius: 8px; }
+  .status-zeile.klickbar:hover { background: var(--hn-flaeche); border-radius: var(--hn-radius-feld); }
   .klickbar:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .hinweis { color: var(--hn-gedaempft); font-size: 14px; padding: 6px 0; }
   .yaml-feld {
     width: 100%; min-height: 46vh; resize: vertical;
-    margin: 10px 0; padding: 10px; border-radius: 10px;
+    margin: 10px 0; padding: 10px; border-radius: var(--hn-radius-feld);
     background: var(--hn-flaeche); color: inherit;
     border: 1px solid var(--hn-linie);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

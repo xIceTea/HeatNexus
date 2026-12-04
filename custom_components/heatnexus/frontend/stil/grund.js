@@ -117,6 +117,8 @@ export const GRUND = `
     --hn-radius-feld: 8px;
     --hn-radius-pille: 999px;
     --hn-radius-kreis: 50%;
+    /* Marken bis etwa 14 px: Legendenfelder, kleine Stücke, Fokus um Text. */
+    --hn-radius-klein: 4px;
     --hn-abstand-karte: 14px 16px;
     /* Schriftstufen wachsen mit der Schriftgröße von Home Assistant. */
     --hn-schrift-11: calc(11px * var(--ha-font-size-scale, 1));
@@ -130,6 +132,9 @@ export const GRUND = `
     /* Schatten von Home Assistant; der Rückfall gilt nur außerhalb davon. */
     --hn-schatten-angehoben: var(--ha-box-shadow-s, 0 1px 2px 0 rgba(0, 0, 0, 0.08), 0 1px 3px 0 rgba(0, 0, 0, 0.12));
     --hn-schatten-schwebend: var(--ha-box-shadow-l, 0 6px 12px -3px rgba(0, 0, 0, 0.12), 0 16px 32px -6px rgba(0, 0, 0, 0.2));
+    /* Kante einer festen Leiste über blätterndem Inhalt; Umriss eines Symbols auf jeder Farbe. */
+    --hn-schatten-leiste: 0 -10px 12px -10px rgba(0, 0, 0, 0.45);
+    --hn-schatten-kontur: 0 0 1px rgba(0, 0, 0, 0.9);
   }
 
   :host {
