@@ -68,7 +68,24 @@ def zeichen_js() -> str:
     ):
         teil = teil.replace(kennung, "${" + name + "}")
     eingerueckt = "".join(f"    {zeile}\n" for zeile in teil.splitlines())
-    return JS_KOPF + eingerueckt.rstrip("\n") + JS_FUSS
+    return JS_KOPF + eingerueckt.rstrip("\n") + JS_FUSS + verlaeufe_der_wortmarke()
+
+
+def _farben(kennung: str) -> list[str]:
+    """Die Farben eines Verlaufs der Vorlage in ihrer Reihenfolge."""
+    verlauf = re.search(rf'<linearGradient id="{kennung}".*?</linearGradient>', innen(), re.S)
+    return re.findall(r'stop-color="(#[0-9a-f]{6})"', verlauf.group(0))
+
+
+def verlaeufe_der_wortmarke() -> str:
+    """„Heat“ glüht wie die Heizkörper; „Nexus“ nimmt die Blautöne des unteren Rings, dunkel nach hell."""
+    heat = ", ".join(_farben("zeichen-glut"))
+    nexus = ", ".join(reversed(_farben("zeichen-unten")[1:]))
+    return (
+        "\n/** Verläufe der Wortmarke aus den Farben des Zeichens. */\n"
+        f'export const VERLAUF_HEAT = "linear-gradient(90deg, {heat})";\n'
+        f'export const VERLAUF_NEXUS = "linear-gradient(90deg, {nexus})";\n'
+    )
 
 
 def haus_der_projektseite() -> str:
