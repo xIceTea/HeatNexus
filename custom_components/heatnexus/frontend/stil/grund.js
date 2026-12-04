@@ -75,6 +75,9 @@ export const GRUND = `
     --hn-sonne-hauch: color-mix(in srgb, var(--hn-sonne) var(--hn-hauch-anteil), transparent);
     --hn-akzent-hauch: color-mix(in srgb, var(--hn-akzent) var(--hn-hauch-anteil), transparent);
     --hn-marke-hauch: color-mix(in srgb, var(--hn-marke) var(--hn-hauch-anteil), transparent);
+    /* Außen und Warmwasser tragen auf ihrem Hauch nur den Punkt; die Schrift bleibt Text. */
+    --hn-at-hauch: color-mix(in srgb, var(--hn-at) var(--hn-hauch-anteil), transparent);
+    --hn-ww-hauch: color-mix(in srgb, var(--hn-ww) var(--hn-hauch-anteil), transparent);
     /* Gewählt: angehobene Fläche oder Hauch, immer mit Akzentrand, der 3:1 zur Umgebung hält. */
     --hn-gewaehlt-flaeche: var(--hn-karte);
     --hn-gewaehlt-rand: color-mix(in srgb, var(--hn-akzent) 90%, var(--hn-karte));

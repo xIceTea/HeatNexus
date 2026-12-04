@@ -74,7 +74,7 @@ def _auf_zeitraster(t: str) -> str:
 def _grad(wert: float, sprache: str) -> str:
     """„27,5 °C“; Englisch mit Punkt."""
     text = _zahl(round(float(wert), 1))
-    return f"{text if sprache == 'en' else text.replace('.', ',')} °C"
+    return f"{text if sprache == 'en' else text.replace('.', ',')}\u202f°C"
 
 
 def _auf_wertraster(val: float, grenzen: tuple[float, float], sprache: str = "de") -> float:

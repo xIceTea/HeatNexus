@@ -170,7 +170,7 @@
           "sprache": "Geldt voor alle installaties in HeatNexus: namen van datapunten, interface en dashboard. Bij “Automatisch” geldt de taal van Home Assistant. Een wijziging hier geldt voor alle installaties.",
           "sprache_anlage": "Stelt alleen voor deze installatie een eigen taal in: voor namen, toestanden, storingsteksten en de eigen pagina in de interface. “Zoals HeatNexus” gebruikt de taal van HeatNexus.",
           "stoerung_zuruecksetzen": "Schakelt in de meldingenlijst de knop „Storing aan de ketel resetten” vrij. Besturingen vanaf versie 2 heffen daarmee een storing aan de ketel op, ook een vergrendelende. Reset alleen als u de oorzaak kent en hebt verholpen.",
-          "heizraum": "Temperatuursensor in de stookruimte. De rookgasbewaking berekent het rookgasverlies daarmee in plaats van met geschatte 20 °C.",
+          "heizraum": "Temperatuursensor in de stookruimte. De rookgasbewaking berekent het rookgasverlies daarmee in plaats van met geschatte 20\u202f°C.",
           "startwerte": "Bij het starten neemt HeatNexus de laatst gelezen waarden uit het geheugen van de regelaar over, als ze jonger zijn dan de gekozen grens. De waarden verschijnen zo sneller. Bij “uit” verschijnen ze pas bij de eerste opvraging."
         }
       },
@@ -1126,7 +1126,7 @@
       "fields": {
         "switch_points": {
           "name": "Schakelpunten",
-          "description": "Lijst van schakelpunten met tijd en waarde. time als HH:MM, value = gewenste temperatuur, of 1 voor aan en 0 voor uit bij een schakelprogramma. Geldt voor het blok uit weekdays. Maximaal zes schakelpunten per blok. De tijd wordt afgerond op 15 minuten, de waarde op 0,5. Toegestaan zijn ruimte en koelen 5–30 °C, aanvoer en buffer 0–90 °C, warm water 10–75 °C, buffer bij de hybridemanager 0–60 °C."
+          "description": "Lijst van schakelpunten met tijd en waarde. time als HH:MM, value = gewenste temperatuur, of 1 voor aan en 0 voor uit bij een schakelprogramma. Geldt voor het blok uit weekdays. Maximaal zes schakelpunten per blok. De tijd wordt afgerond op 15 minuten, de waarde op 0,5. Toegestaan zijn ruimte en koelen 5–30\u202f°C, aanvoer en buffer 0–90\u202f°C, warm water 10–75\u202f°C, buffer bij de hybridemanager 0–60\u202f°C."
         },
         "weekdays": {
           "name": "Weekdagen",

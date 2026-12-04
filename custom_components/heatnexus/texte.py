@@ -207,6 +207,7 @@ _DEZIMALKOMMA = re.compile(r"(?<=\d),(?=\d)")
 _PLATZHALTER = re.compile(r"\{(\w+)\}")
 # Kürzere feste Anteile trügen zu wenig, um einen Satz sicher zu erkennen.
 MUSTER_MIN_ZEICHEN = 6
+_SCHMAL = chr(0x202F)
 
 
 @lru_cache(maxsize=4)
@@ -220,6 +221,8 @@ def _muster(sprache: str) -> tuple[tuple[re.Pattern[str], tuple[str, ...], str],
         if not namen or len(fest.strip()) < MUSTER_MIN_ZEICHEN:
             continue
         suche = "".join(re.escape(t) if i % 2 == 0 else "(.+?)" for i, t in enumerate(teile))
+        # Gespeicherte Protokolleinträge können vor der Einheit ein normales Leerzeichen tragen.
+        suche = suche.replace(_SCHMAL, f"[ {_SCHMAL}]")
         gefunden.append((len(fest), re.compile(suche + r"\Z", re.DOTALL), namen, fremd))
     gefunden.sort(key=lambda eintrag: -eintrag[0])
     return tuple((suche, namen, fremd) for _, suche, namen, fremd in gefunden)

@@ -75,7 +75,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
 - Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.
 - In hellen Farbsätzen bleiben Hinweise und Zustände auch auf grauen Flächen gut lesbar.
-- °C bleibt beim Zeilenumbruch in allen Reitern bei der Zahl.
+- °C bleibt beim Zeilenumbruch in allen Reitern und Texten der Automatik bei der Zahl.
+- Bei Heizpause und Nur Warmwasser trägt nur der Punkt die Farbe des Zustands.
 - Auswahl, laufendes Programm und Abzeichen sehen in allen Reitern gleich aus.
 
 ### Behoben

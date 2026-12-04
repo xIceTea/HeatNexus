@@ -156,10 +156,10 @@ async def test_ohne_gelesenes_objekt_wird_nichts_geschrieben(antwort):
 @pytest.mark.parametrize(
     ("sprache", "adresse", "wert", "erwartet"),
     [
-        ("de", "3/61", 30.3, {"wert": "30,5 °C", "min": "5 °C", "max": "30 °C"}),
-        ("en", "3/61", 30.3, {"wert": "30.5 °C", "min": "5 °C", "max": "30 °C"}),
-        ("de", "3/61", 4.7, {"wert": "4,5 °C", "min": "5 °C", "max": "30 °C"}),
-        ("nl", "54/15", 60.8, {"wert": "61 °C", "min": "0 °C", "max": "60 °C"}),
+        ("de", "3/61", 30.3, {"wert": "30,5\u202f°C", "min": "5\u202f°C", "max": "30\u202f°C"}),
+        ("en", "3/61", 30.3, {"wert": "30.5\u202f°C", "min": "5\u202f°C", "max": "30\u202f°C"}),
+        ("de", "3/61", 4.7, {"wert": "4,5\u202f°C", "min": "5\u202f°C", "max": "30\u202f°C"}),
+        ("nl", "54/15", 60.8, {"wert": "61\u202f°C", "min": "0\u202f°C", "max": "60\u202f°C"}),
     ],
 )
 async def test_ein_wert_ausserhalb_steht_wie_die_uebrigen_werte_da(

@@ -170,7 +170,7 @@
           "sprache": "Applies to every system in HeatNexus: datapoint names, interface and dashboard. With “Automatic” the language of Home Assistant applies. A change here switches all systems.",
           "sprache_anlage": "Sets a separate language for this system only: for names, states, fault texts and its page in the interface. “Same as HeatNexus” uses the HeatNexus language.",
           "stoerung_zuruecksetzen": "Enables the “Reset fault at the boiler” button in the message list. Controllers from version 2 clear a fault at the boiler with it, including a locking one. Only reset when you know the cause and have fixed it.",
-          "heizraum": "Temperature sensor in the boiler room. The flue gas monitor uses it for the flue gas loss instead of an estimated 20 °C.",
+          "heizraum": "Temperature sensor in the boiler room. The flue gas monitor uses it for the flue gas loss instead of an estimated 20\u202f°C.",
           "startwerte": "At startup HeatNexus takes the last read values from the memory of the controller if they are newer than the selected limit. The values then appear sooner. With “off” they appear with the first poll."
         }
       },
@@ -1126,7 +1126,7 @@
       "fields": {
         "switch_points": {
           "name": "Switching points",
-          "description": "List of switching points with time and value. time as HH:MM, value = target temperature, or 1 for on and 0 for off in a switching program. Applies to the block from weekdays. At most six switching points per block. The time is rounded to 15 minutes, the value to 0.5. Allowed are room and cooling 5–30 °C, flow and buffer 0–90 °C, hot water 10–75 °C, buffer at the hybrid manager 0–60 °C."
+          "description": "List of switching points with time and value. time as HH:MM, value = target temperature, or 1 for on and 0 for off in a switching program. Applies to the block from weekdays. At most six switching points per block. The time is rounded to 15 minutes, the value to 0.5. Allowed are room and cooling 5–30\u202f°C, flow and buffer 0–90\u202f°C, hot water 10–75\u202f°C, buffer at the hybrid manager 0–60\u202f°C."
         },
         "weekdays": {
           "name": "Weekdays",

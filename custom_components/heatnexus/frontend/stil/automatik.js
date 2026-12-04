@@ -28,8 +28,10 @@ export const AUTOMATIK = `
   }
   .automatik-marke::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .automatik-marke.z-sonnentag { background: var(--hn-sonne-hauch); color: var(--hn-sonne); }
-  .automatik-marke.z-heizpause { background: color-mix(in srgb, var(--hn-at) var(--hn-hauch-anteil), transparent); color: var(--hn-at); }
-  .automatik-marke.z-nur_ww { background: color-mix(in srgb, var(--hn-ww) var(--hn-hauch-anteil), transparent); color: var(--hn-ww); }
+  .automatik-marke.z-heizpause { background: var(--hn-at-hauch); color: var(--hn-text); }
+  .automatik-marke.z-heizpause::before { background: var(--hn-at); }
+  .automatik-marke.z-nur_ww { background: var(--hn-ww-hauch); color: var(--hn-text); }
+  .automatik-marke.z-nur_ww::before { background: var(--hn-ww); }
   .automatik-marke.z-programm { background: var(--hn-gut-hauch); color: var(--hn-gut); }
   .automatik-marke.z-pausiert, .automatik-marke.z-fenster, .automatik-marke.z-abwesend {
     background: var(--hn-marke-hauch); color: var(--hn-marke);
@@ -134,7 +136,7 @@ export const AUTOMATIK = `
   .automatik-hinweis {
     display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 10px 14px;
     border-radius: 12px; font-size: 13px;
-    background: color-mix(in srgb, var(--hn-akzent) 10%, transparent);
+    background: var(--hn-akzent-hauch);
     border: 1px dashed color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .automatik-hinweis .text { flex: 1; }
@@ -162,7 +164,7 @@ export const AUTOMATIK = `
   .automatik-knopf.leise { background: transparent; color: inherit; border-color: var(--hn-linie); }
   .automatik-knopf.leise:hover:not([disabled]) { background: var(--hn-flaeche); filter: none; }
   .automatik-knopf.umriss {
-    background: color-mix(in srgb, var(--hn-akzent) 10%, transparent); color: var(--hn-akzent-schrift);
+    background: var(--hn-akzent-hauch); color: var(--hn-akzent-schrift);
     border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .automatik-knopf.klein { padding: 6px 12px; font-size: 13px; }

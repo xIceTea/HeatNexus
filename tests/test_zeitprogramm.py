@@ -427,7 +427,7 @@ def test_ein_tag_ohne_block_wartet_auf_den_naechsten_schaltpunkt(rechnung):
 def test_schaltwerte_folgen_der_sprache(rechnung):
     assert rechnung["schalttext"] == ["Ein", "Aus"]
     assert rechnung["schalttext_englisch"] == ["On", "Off"]
-    assert rechnung["temperaturtext"] == "20.6 °C"
+    assert rechnung["temperaturtext"] == "20.6\u202f°C"
 
 
 def test_die_nutzlast_hat_die_form_des_dienstes(rechnung):

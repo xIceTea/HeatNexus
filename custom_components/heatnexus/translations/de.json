@@ -170,7 +170,7 @@
           "sprache": "Gilt für alle Anlagen in HeatNexus: Namen der Datenpunkte, Oberfläche und Dashboard. Bei „Automatisch“ gilt die Sprache von Home Assistant. Eine Änderung hier stellt alle Anlagen um.",
           "sprache_anlage": "Legt eine eigene Sprache nur für diese Anlage fest: für Namen, Zustände, Störungstexte und ihre Seite in der Oberfläche. „Wie HeatNexus“ übernimmt die Sprache von HeatNexus.",
           "stoerung_zuruecksetzen": "Schaltet in der Meldungsliste die Taste „Störung am Kessel zurücksetzen“ frei. Steuerungen ab Fassung 2 heben damit eine Störung am Kessel auf, auch eine verriegelnde. Zurücksetzen sollte nur, wer die Ursache kennt und behoben hat.",
-          "heizraum": "Temperaturfühler im Heizraum. Der Abgaswächter rechnet den Abgasverlust damit statt mit geschätzten 20 °C.",
+          "heizraum": "Temperaturfühler im Heizraum. Der Abgaswächter rechnet den Abgasverlust damit statt mit geschätzten 20\u202f°C.",
           "startwerte": "Beim Start übernimmt HeatNexus zuletzt gelesene Werte aus dem Speicher der Steuerung, wenn sie jünger als die gewählte Grenze sind. Die Werte erscheinen so schneller. Bei „aus“ erscheinen sie erst mit dem ersten Abruf."
         }
       },
@@ -1126,7 +1126,7 @@
       "fields": {
         "switch_points": {
           "name": "Schaltpunkte",
-          "description": "Liste von Schaltpunkten mit time und value. time im Format HH:MM, value = Soll-Temperatur, bei einem Schaltprogramm 1 für Ein und 0 für Aus. Gilt für den Block aus weekdays. Höchstens sechs Schaltpunkte je Block. Die Zeit wird auf 15 Minuten gerundet, der Wert auf 0,5. Erlaubt sind Raum und Kühlen 5–30 °C, Vorlauf und Puffer 0–90 °C, Warmwasser 10–75 °C, Puffer am Hybridmanager 0–60 °C."
+          "description": "Liste von Schaltpunkten mit time und value. time im Format HH:MM, value = Soll-Temperatur, bei einem Schaltprogramm 1 für Ein und 0 für Aus. Gilt für den Block aus weekdays. Höchstens sechs Schaltpunkte je Block. Die Zeit wird auf 15 Minuten gerundet, der Wert auf 0,5. Erlaubt sind Raum und Kühlen 5–30\u202f°C, Vorlauf und Puffer 0–90\u202f°C, Warmwasser 10–75\u202f°C, Puffer am Hybridmanager 0–60\u202f°C."
         },
         "weekdays": {
           "name": "Wochentage",

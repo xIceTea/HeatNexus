@@ -160,7 +160,7 @@ def test_unter_der_frostgrenze_kein_sonnentag_ohne_modell(m, w):
     e = m.entscheiden(stand, m.Gedaechtnis(), w)
     assert e.zustand == m.Zustand.PROGRAMM
     assert e.aktionen == ()
-    assert "-6,0 °C" in e.begruendung
+    assert "-6,0\u202f°C" in e.begruendung
 
 
 def test_frostgrenze_ist_einstellbar(m, w):
@@ -359,7 +359,7 @@ def test_sonnentag_senkt_bei_kaelte_weniger_ab(m, w, gedaempft, soll):
 def test_kleinere_absenkung_steht_in_der_begruendung(m, w):
     stand = lage(m, at=5.0, at_gedaempft=5.0)
     e = m.entscheiden(stand, m.Gedaechtnis(), w)
-    assert e.begruendung.endswith("Gedämpfte AT 5,0 °C – Absenkung nur 1,0 K.")
+    assert e.begruendung.endswith("Gedämpfte AT 5,0\u202f°C – Absenkung nur 1,0 K.")
     assert e.gedaechtnis.absenkung_soll == 20.0
 
 
@@ -647,7 +647,7 @@ def test_fremde_vorgabe_wird_nicht_abgesenkt(m, w, felder):
 
 def test_fremde_vorgabe_nennt_sollwert_und_ende(m, w):
     e = m.entscheiden(lage(m, **FREMD, restzeit=120.0), m.Gedaechtnis(), w)
-    assert e.begruendung == "Vorgabe 24,0 °C an der Steuerung bis 09:00 – keine Eingriffe."
+    assert e.begruendung == "Vorgabe 24,0\u202f°C an der Steuerung bis 09:00 – keine Eingriffe."
 
 
 def test_fremde_vorgabe_verhindert_die_heizpause(m, w):
@@ -948,7 +948,10 @@ def test_vorlauf_im_nachlauf_beendet_die_pause_nicht(m, w):
 
 
 def test_kurzfassung_der_heizpause(m):
-    assert m.kurz(m.Zustand.HEIZPAUSE, m.Gedaechtnis(absenkung_soll=16.5)) == "Heizpause · 16,5 °C"
+    assert (
+        m.kurz(m.Zustand.HEIZPAUSE, m.Gedaechtnis(absenkung_soll=16.5))
+        == "Heizpause · 16,5\u202f°C"
+    )
 
 
 def test_ende_des_starken_sonnentags_geht_in_die_heizpause(m, w):
@@ -1023,7 +1026,9 @@ def test_vorrangtage_machen_einen_knapp_kuehlen_tag_mild(m, w):
     mit = m.entscheiden(lage(m, **felder, vorrang_tage=2), m.Gedaechtnis(), w)
     assert "nur_ww" not in [a.art for a in ohne.aktionen]
     assert "nur_ww" in [a.art for a in mit.aktionen]
-    assert mit.begruendung == "Prognose heute und morgen im Mittel ab 16,0 °C – nur Warmwasser."
+    assert (
+        mit.begruendung == "Prognose heute und morgen im Mittel ab 16,0\u202f°C – nur Warmwasser."
+    )
 
 
 def test_vorrangquelle_ersetzt_eine_fehlende_sonnenquote(m, w):
@@ -1083,7 +1088,7 @@ def test_niedrige_heizgrenze_der_steuerung_erlaubt_nur_ww(m, w):
     stand = lage(m, at=17.5, mittel_heute=19.0, mittel_morgen=19.0, grenze_steuerung=18.0)
     e = m.entscheiden(stand, m.Gedaechtnis(), w)
     assert [a.art for a in e.aktionen] == ["nur_ww"]
-    assert "18,0 °C" in e.begruendung
+    assert "18,0\u202f°C" in e.begruendung
 
 
 def test_ohne_heizgrenze_der_steuerung_gilt_der_rueckfall(m, w):
@@ -1166,9 +1171,9 @@ def test_jede_begruendung_kommt_auf_englisch_an(m, w):
 @pytest.mark.parametrize(
     ("zustand", "felder", "erwartet"),
     [
-        ("SONNENTAG", {"absenkung_soll": 19.5}, "Sonnentag · 19,5 °C"),
+        ("SONNENTAG", {"absenkung_soll": 19.5}, "Sonnentag · 19,5\u202f°C"),
         ("SONNENTAG", {}, "Sonnentag"),
-        ("ABWESEND", {"absenkung_soll": 18.0}, "Abwesend · 18,0 °C"),
+        ("ABWESEND", {"absenkung_soll": 18.0}, "Abwesend · 18,0\u202f°C"),
         ("NUR_WW", {}, "Nur Warmwasser"),
         ("PROGRAMM", {"absenkung_soll": 19.5}, None),
         ("AUS", {}, None),
@@ -1199,7 +1204,7 @@ def test_programm_nennt_den_von_der_steuerung_ausgeschalteten_heizkreis(m, w):
     e = m.entscheiden(lage(m, fruehester_beginn=SPAET, **felder), m.Gedaechtnis(), w)
     assert e.zustand == m.Zustand.PROGRAMM
     assert e.begruendung == (
-        "Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT 17,6 °C. "
+        "Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT 17,6\u202f°C. "
         "Die Räume fordern Wärme an."
     )
 
@@ -1209,11 +1214,11 @@ def test_programm_nennt_den_von_der_steuerung_ausgeschalteten_heizkreis(m, w):
     [
         (
             "en",
-            "No intervention – the heating circuit is off at the controller, outdoor temp. 17.6 °C.",
+            "No intervention – the heating circuit is off at the controller, outdoor temp. 17.6\u202f°C.",
         ),
         (
             "nl",
-            "Geen ingreep – het verwarmingscircuit staat uit op de regeling, buitentemp. 17,6 °C.",
+            "Geen ingreep – het verwarmingscircuit staat uit op de regeling, buitentemp. 17,6\u202f°C.",
         ),
     ],
 )
@@ -1283,7 +1288,9 @@ def test_vorausschau_schreibt_den_sollwert_der_stufe(m, w, vh):
     absenk_e = m.entscheiden(lage(m, **MILD, vorhersage=_vh(vh, "absenkung")), m.Gedaechtnis(), w)
     assert (pause_e.aktionen[0].soll, pause_e.aktionen[0].minuten) == (17.0, 400)
     assert absenk_e.aktionen[0].soll == round(21.0 - w.absenkung_k, 1)
-    assert pause_e.begruendung == "Räume halten laut Prognose bis 17:00 über 20,9 °C – Heizpause."
+    assert (
+        pause_e.begruendung == "Räume halten laut Prognose bis 17:00 über 20,9\u202f°C – Heizpause."
+    )
 
 
 def test_vorausschau_endet_am_horizont(m, w, vh):
@@ -1305,7 +1312,7 @@ def test_rueckkehr_beendet_den_eingriff_des_modells(m, w, vh):
     e = m.entscheiden(lage(m, **MILD, vorhersage=_vh(vh, "pause", rueckkehr=True)), g, w)
     assert [a.art for a in e.aktionen] == ["absenkung_ende"]
     assert e.zustand == m.Zustand.PROGRAMM
-    assert e.begruendung == "Raum 21,4 °C weicht von der Vorhersage ab – zurück ins Programm."
+    assert e.begruendung == "Raum 21,4\u202f°C weicht von der Vorhersage ab – zurück ins Programm."
     assert e.gedaechtnis.absenkung_art is None
     assert e.gedaechtnis.pause_sperre == MORGEN.date().isoformat()
 
@@ -1647,12 +1654,12 @@ BALD = {
 def test_bald_abschaltende_steuerung_beginnt_die_heizpause_auch_nachts(m, w):
     e = m.entscheiden(lage(m, **BALD, at_prognose=(18.2, 18.6)), m.Gedaechtnis(), w)
     assert e.zustand == m.Zustand.HEIZPAUSE
-    assert e.begruendung.startswith("AT laut Prognose über 18,0 °C")
+    assert e.begruendung.startswith("AT laut Prognose über 18,0\u202f°C")
 
 
 def test_im_absenkbetrieb_zaehlt_ta_absenkbetrieb(m, w):
     stand = lage(m, **BALD, at_prognose=(6.5, 7.0), betriebsart=m.ABSENKBETRIEB, grenze_absenk=5.0)
-    assert m.bald_aus(stand, w) == "AT laut Prognose über 6,0 °C"
+    assert m.bald_aus(stand, w) == "AT laut Prognose über 6,0\u202f°C"
 
 
 @pytest.mark.parametrize("prognose", [(), (18.2,), (17.5, 18.6)])
@@ -1729,7 +1736,7 @@ def kurve(m, **felder):
 def test_die_vorgabe_der_heizkurve_zeigt_ihren_zustand(m):
     g = kurve(m)
     assert m.zustand_aus(g, MORGEN) == m.Zustand.HEIZKURVE
-    assert m.kurz(m.Zustand.HEIZKURVE, g) == "Heizkurve · 21,0 °C"
+    assert m.kurz(m.Zustand.HEIZKURVE, g) == "Heizkurve · 21,0\u202f°C"
 
 
 def test_abwesend_ersetzt_die_heizkurve_und_rechnet_vom_programm(m, w):

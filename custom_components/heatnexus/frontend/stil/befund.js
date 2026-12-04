@@ -287,7 +287,7 @@ export const BEFUND = `
   .befund-kachel.plus:hover { background: color-mix(in srgb, var(--hn-akzent) 8%, transparent); }
   .befund-kachel.plus .plus-kreis {
     display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-    background: color-mix(in srgb, var(--hn-akzent) 14%, transparent);
+    background: var(--hn-akzent-hauch);
   }
   .befund-kachel.plus .plus-text { font-size: 12px; font-weight: 600; }
   .befund-schieben { display: flex; justify-content: center; gap: 8px; padding-top: 6px; }

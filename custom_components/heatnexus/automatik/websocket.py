@@ -292,7 +292,7 @@ def _anzeigewert(zustand: Any, art: str) -> str:
         return f"{zustand.state} {einheit}".strip()
     ist = zustand.attributes.get("current_temperature")
     ziel = zustand.attributes.get("temperature")
-    return f"{ist} °C → {ziel} °C" if ziel is not None else f"{ist} °C"
+    return f"{ist}\u202f°C → {ziel}\u202f°C" if ziel is not None else f"{ist}\u202f°C"
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/automatik/kandidaten"})

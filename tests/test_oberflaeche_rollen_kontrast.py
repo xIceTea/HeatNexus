@@ -51,11 +51,16 @@ HAUCH_STELLEN = {
     "Sonnentag am Heizkreis": ('.automatik-abzeichen[data-zustand="sonnentag"]', None),
     "Abweichung am Heizkreis": (".automatik-abzeichen", None),
     "Marke Sonnentag": (".automatik-marke.z-sonnentag", None),
+    "Marke Heizpause": (".automatik-marke.z-heizpause", None),
+    "Marke nur Warmwasser": (".automatik-marke.z-nur_ww", None),
     "Marke Programm": (".automatik-marke.z-programm", None),
     "Marke pausiert": (".automatik-marke.z-pausiert", None),
     "Marke Sicherheit": (".automatik-marke.z-sicherheit", None),
     "Marke Empfehlung": (".automatik-marke.z-empfehlung", None),
     "Empfehlung": (".automatik-hinweis.empfehlung", ".empfehlung-titel"),
+    "Hinweis der Automatik": (".automatik-hinweis", "var(--hn-text)"),
+    "Taste mit Umriss": (".automatik-knopf.umriss", None),
+    "Neue Kachel": (".befund-kachel.plus .plus-kreis", ".befund-kachel.plus"),
     "Korrektur wirkt": (".automatik-korrekturmarke.wirkt", None),
     "Protokoll geschrieben": (".automatik-protokoll .art.geschrieben", None),
     "Protokoll schreibt": (".automatik-protokoll .art.schreibt", None),
@@ -194,6 +199,14 @@ def test_schrift_auf_dem_hauch_einer_stelle_haelt(stand, stelle):
     schrift = schriftregel if (schriftregel or "").startswith("var(") else None
     paare = _auf_hauch(stand, hintergrund, schrift or regeln[schriftregel or flaeche]["color"])
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
+
+
+@pytest.mark.parametrize(("zustand", "rolle"), [("heizpause", "at"), ("nur_ww", "ww")])
+def test_zustandsmarken_faerben_nur_den_punkt(stand, zustand, rolle):
+    """Schrift in at oder ww erreicht auf hellem Hauch keine 4,5:1; wie HA-Chips trägt nur der Punkt die Farbe."""
+    regeln = _regeln(stand["grund"] + stand["stil"])
+    assert regeln[f".automatik-marke.z-{zustand}"]["color"] == "var(--hn-text)"
+    assert regeln[f".automatik-marke.z-{zustand}::before"]["background"] == f"var(--hn-{rolle})"
 
 
 FORMROLLEN = {
