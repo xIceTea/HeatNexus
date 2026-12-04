@@ -55,7 +55,7 @@ export const DARSTELLUNG = `
   .kopf-vorschau .zeichen { width: 26px; height: 26px; flex: none; }
   .kopf-vorschau ha-icon { --mdc-icon-size: 22px; color: var(--hn-gedaempft); }
   .kopf-vorschau > i { flex: 0 1 44px; min-width: 12px; height: 6px; border-radius: var(--hn-radius-pille); background: color-mix(in srgb, var(--hn-text) 22%, transparent); }
-  .kopf-vorschau .wortmarke .marke { font-size: var(--hn-schrift-14); }
+  .kopf-vorschau .wortmarke .marke { font-size: var(--hn-schrift-17); }
   .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-17); }
 
   /* Anlagenteile als Kärtchen an einer Leitung, wie im Schaubild. */
