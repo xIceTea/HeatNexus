@@ -2705,4 +2705,19 @@ bilanz.meldungBeimSpeichern = meldungen;
   flaeche._vorschau = vorherVorschau;
 }
 
+{
+  // Gleichnamige Bedienungen: der Anlagenteil steht als Name der Steuerung daneben, nicht im übersetzten Titel.
+  const karte = flaeche._schnellzugriff({
+    schnellzugriff: [
+      { entity: "select.betriebswahl_hk1", titel: "Betriebswahl", anlagenteil: "Heizkreis (1)" },
+      { entity: "button.ausbrand_k2", titel: "Serviceausbrand", anlagenteil: "Kessel 2" },
+    ],
+  });
+  const beschriftungen = karte.querySelectorAll(".beschriftung");
+  bilanz.schnellzugriffTeil = beschriftungen.map((b) => ({
+    text: text(b),
+    roh: b.querySelectorAll("[data-roh]").map((r) => text(r)),
+  }));
+}
+
 console.log(JSON.stringify(bilanz));

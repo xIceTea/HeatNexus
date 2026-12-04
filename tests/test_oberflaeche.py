@@ -2250,3 +2250,10 @@ def test_die_automatik_schreibt_zahlen_mit_dem_dezimalzeichen_der_anlage(
     reste = sorted(t for t in texte if komma.search(t) and not t.startswith("<"))
     assert texte
     assert not reste, f"Dezimalkomma in der englischen Automatik: {reste}"
+
+
+def test_der_anlagenteil_im_schnellzugriff_steht_als_name_der_steuerung(durchlauf):
+    """Der Titel wird übersetzt; der Name des Anlagenteils kommt von der Steuerung und bleibt roh."""
+    teile = durchlauf["schnellzugriffTeil"]
+    assert [t["roh"] for t in teile] == [["Heizkreis (1)"], ["Kessel 2"]]
+    assert teile[0]["text"].startswith("Betriebswahl · Heizkreis (1)")

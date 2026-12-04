@@ -598,18 +598,31 @@ export const UebersichtMixin = (Basis) =>
       // Gleichnamige Bedienungen verschiedener Anlagenteile tragen ihren Teil.
       const eintrag = roh.anlagenteil ? { ...roh, titel: `${roh.titel} · ${roh.anlagenteil}` } : roh;
       if (istAuswahl(eintrag)) {
-        const huelle = this._auswahlFeld(eintrag.titel, eintrag.entity, eintrag.hilfe);
+        const huelle = this._auswahlFeld(roh.titel, eintrag.entity, eintrag.hilfe);
+        this._anlagenteilAnhaengen((huelle.querySelector(".beschriftung") || {}).firstChild, roh);
         huelle.style.gridColumn = "1 / -1";
         gitter.appendChild(huelle);
         return;
       }
       const taste = this._bedientaste(eintrag, false);
+      const beschriftung = taste.querySelector(".beschriftung");
+      if (roh.anlagenteil && beschriftung) beschriftung.textContent = roh.titel;
+      this._anlagenteilAnhaengen(beschriftung, roh);
       if (alleinstehend) taste.style.gridColumn = "1 / -1";
       gitter.appendChild(taste);
     });
 
     karte.appendChild(gitter);
     return karte;
+  }
+
+  /** Der Name des Anlagenteils kommt von der Steuerung; er steht neben dem Titel und bleibt unübersetzt. */
+  _anlagenteilAnhaengen(ziel, roh) {
+    if (!ziel || !roh.anlagenteil) return;
+    const teil = document.createElement("span");
+    teil.dataset.roh = "";
+    teil.textContent = roh.anlagenteil;
+    ziel.append(" · ", teil);
   }
 
   /** Eine Kachel, die einen Befehl auslöst – mit Rückfrage und Rückmeldung. */
