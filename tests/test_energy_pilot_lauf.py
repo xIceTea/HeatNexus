@@ -275,6 +275,9 @@ class Preise:
         beginnen()
         self.protokoll.append(("preis", "begonnen", self.anlage.energy_pilot_umstellung))
 
+    async def nach_der_umstellung(self) -> None:
+        self.protokoll.append(("preis", "nachgeholt", self.anlage.energy_pilot_umstellung))
+
 
 async def test_ausschalten_stellt_zuerst_die_preiskategorie_neutral(lauf):
     umstellung, anlage, _merker, _uhr, protokoll, _ = _aufbau(lauf)
@@ -312,6 +315,16 @@ def test_die_lieferung_des_stromtarifs_bietet_den_beginn_der_umstellung():
     """`Umstellung` findet die Lieferung über `client.stromtarif` und ruft sie beim Namen."""
     lieferung = load_standalone("stromtarif_lauf").Lieferung
     assert inspect.iscoroutinefunction(lieferung.vor_der_umstellung)
+    assert inspect.iscoroutinefunction(lieferung.nach_der_umstellung)
+
+
+async def test_nach_dem_zurueckstellen_holt_der_stromtarif_nach(lauf):
+    """Was der Stromtarif während der Umstellung auslassen musste, folgt im Grundzustand."""
+    umstellung, anlage, _merker, _uhr, protokoll, _ = _aufbau(lauf, PRAEFIX)
+    anlage.stromtarif = Preise(protokoll, anlage)
+    anlage.werte[oid("50/59")] = "3"
+    await umstellung.zurueckstellen(PRAEFIX)
+    assert protokoll[-2:] == [("merker", "loeschen"), ("preis", "nachgeholt", False)]
 
 
 def test_waehrend_der_umstellung_kennt_der_client_die_funktion(lauf):
