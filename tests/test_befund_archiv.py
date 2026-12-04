@@ -259,6 +259,30 @@ def test_tag_zaehlt_stunden_je_zustand_und_kelvinstunden(a):
     assert tag["absenkung_kh"] == 8.0
 
 
+def test_tag_traegt_block_der_messung_komfort_und_pv(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(25):
+        # Vier Stunden 1,2 K unter dem Ziel: abzüglich 0,2 K Totband 4 K·h.
+        raum = 19.8 if 6 <= h < 10 else 21.0
+        archiv.messen(
+            "hk", t + timedelta(hours=h), werte(raum=raum) | {"block": "haette", "pv": h / 4}
+        )
+    tag = archiv.tage_heizkreis("hk")[0]
+    assert tag["block"] == "haette"
+    assert tag["komfort_kh"] == pytest.approx(4.0)
+    assert tag["pv_kwh"] == pytest.approx(5.75)
+
+
+def test_tag_mit_wechsel_der_woche_hat_keinen_block(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(25):
+        block = "schreibt" if h < 12 else "haette"
+        archiv.messen("hk", t + timedelta(hours=h), werte() | {"block": block})
+    assert archiv.tage_heizkreis("hk")[0]["block"] is None
+
+
 def test_archiv_der_fassung_3_laedt_ohne_zustand(a):
     archiv = a.Archiv()
     t = datetime(2026, 10, 1, 0, 0)

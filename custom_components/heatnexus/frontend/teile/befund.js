@@ -6,7 +6,7 @@
  */
 
 import { GRUPPEN_MAX } from "../ordnung.js";
-import { zahl } from "./automatik.js";
+import { ZUSTAENDE, zahl } from "./automatik.js";
 import { strichAnbringen } from "./befundstrich.js";
 import { kalenderdatumText } from "./zeit.js";
 
@@ -46,7 +46,7 @@ const TITEL = {
   naechte: "Nachtabsenkung",
   vorlauf: "Vorlauf unter Soll",
   laufzeit: "Laufzeit je Start",
-  starts: "Starts mit Automatik",
+  starts: "Wirkung der Automatik",
   energie: "Energie je Heizgradtag",
   pflege_reinigung: "Reinigung",
   pflege_hauptreinigung: "Hauptreinigung",
@@ -93,7 +93,7 @@ const HILFE = {
   laufzeit:
     "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden. Verglichen wird nur mit dem Kessel selbst; für die Laufzeit je Start gibt es weder Norm noch Herstellerangabe.",
   starts:
-    "Verglichen werden Brennerstarts je Gradtag an Heiztagen mit Eingriff der Automatik und an Heiztagen ohne. Als Eingriff zählen mindestens zwei Stunden Sonnentag, Heizpause, nur Warmwasser oder Abwesenheit. Ein Gradtag ist hier 20 °C minus Tagesmittel außen. Die Automatik greift eher an milden, sonnigen Tagen ein; der Wert zeigt deshalb einen Zusammenhang, keinen Beweis.",
+    "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen, bereinigt um den Ertrag der PV-Anlage. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20 °C minus Tagesmittel außen.",
   energie:
     "Erzeugte Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Die Gradtagzahl nach VDI 3807 rechnet das Wetter heraus; so lassen sich Jahre vergleichen. Sie zählt jeden Tag, dessen Mittel außen unter der Heizgrenze der Norm liegt, mit 20 °C minus Tagesmittel. Diese Grenze ist ein fester Rechenwert, in Deutschland 15 °C, in Österreich und der Schweiz 12 °C, und keine Einstellung der Anlage. Der Wert gilt für die ganze Anlage. Als Heiztag zählt auch ein Tag, an dem eine mitversorgte Anlage ohne eigenen Kessel geheizt hat.",
   pflege_reinigung: HILFE_PFLEGE,
@@ -485,6 +485,11 @@ export const BefundMixin = (Basis) =>
       }
       if (b.grund === "raeume") return this._t("Braucht Räume. Die Räume werden in der Automatik gewählt.");
       if (b.grund === "automatik") return this._t("Das Hausmodell entsteht, sobald für diesen Heizkreis die Automatik eingerichtet ist. Der Modus „Beobachten“ genügt; geschrieben wird dann nichts.");
+      if (b.art === "starts" && b.grund === "messung") return this._t("Die Wirkung zeigt sich erst im Vergleich von Wochen. Die Messung lässt sich in der Einrichtung der Automatik unter „Wirkung messen“ einschalten.");
+      if (b.art === "starts" && b.grund === "wochen") {
+        const w = a.wochen || {};
+        return this._tMit("Noch nicht messbar. Bisher zählen {s} Wochen mit Schreiben und {h} Wochen, in denen die Automatik nur rechnet.", { s: w.schreibt || 0, h: w.haette || 0 });
+      }
       if (b.grund === "kessel") return this._t("Dafür fehlen die Zähler des Kessels.");
       if (b.grund === "energie") return this._t("Braucht Kesselleistung und Nennleistung.");
       if (b.grund === "vorrat") return this._t("Dafür fehlt der Vorrat im Lager. Er lässt sich hier eintragen.");
@@ -525,7 +530,7 @@ export const BefundMixin = (Basis) =>
           naechte: "am Morgen über dem Absenkziel",
           vorlauf: "der Heizstunden mehr als 3 K unter Soll",
           laufzeit: "je Start",
-          starts: "Starts je Gradtag mit Automatik gegenüber ohne",
+          starts: "Brennerstarts je Gradtag gegenüber den Rechenwochen",
           abgas: "mehr als nach der Reinigung",
           abgasverlust: "Prozentpunkte mehr Abgasverlust",
           arbeitszahl: "Gütegrad gegenüber Bezug",
@@ -548,8 +553,7 @@ export const BefundMixin = (Basis) =>
         [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh} kWh am Tag", { kwh: this._befundZahl(w) })],
         [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)} kWh`],
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
-        [b.art === "starts" ? a.mit : null, "Mit Eingriff der Automatik", (g) => this._befundGruppe(g)],
-        [b.art === "starts" ? a.ohne : null, "Ohne Eingriff der Automatik", (g) => this._befundGruppe(g)],
+        ...this._befundWirkungszeilen(b),
         [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],
         [b.art === "pufferlage" ? a.tpe : null, "Temperatur oben", grad],
         [b.art === "pufferlage" ? a.trend : null, "Trend", (w) => this._tMit("{k} K je Stunde", { k: this._befundZahl(w) })],
@@ -686,8 +690,28 @@ export const BefundMixin = (Basis) =>
       liste.appendChild(klappe);
     }
 
-    _befundGruppe(g) {
-      return this._tMit("{s} Starts je Gradtag · {n} Tage", { s: this._befundZahl(g.starts_je_gt), n: g.tage });
+    /** Wirkung der Automatik: Eingriffe je Woche, Komfort je Art der Woche, Vergleich erst mit Wert. */
+    _befundWirkungszeilen(b) {
+      const a = b.angaben || {};
+      if (b.art !== "starts") return [];
+      const mitWert = b.wert !== null && b.wert !== undefined;
+      const spanne = (v) => this._tMit("{u} bis {o} %", { u: this._befundZahl(v.spanne[0]), o: this._befundZahl(v.spanne[1]) });
+      const laufzeit = a.laufzeit && !(a.laufzeit.spanne[0] <= 0 && a.laufzeit.spanne[1] >= 0) ? a.laufzeit : null;
+      const woche = ([montag, block, stunden]) => [
+        stunden,
+        this._tMit(block === "haette" ? "Woche ab {datum}, nur gerechnet" : "Woche ab {datum}", { datum: kalenderdatumText(montag, this._hass, this._panelSprache()) }),
+        (h) => Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)} h`).join(" · ") || this._t("kein Eingriff"),
+      ];
+      const komfort = (wert) => this._tMit("{k} K·h je Woche", { k: this._befundZahl(wert) });
+      return [
+        ...(a.aktivitaet || []).map(woche),
+        [(a.komfort || {}).schreibt, "Unter dem Raumziel, Automatik schreibt", komfort],
+        [(a.komfort || {}).haette, "Unter dem Raumziel, Automatik rechnet nur", komfort],
+        [mitWert && a.starts ? a.starts.schreibt : null, "Starts je Gradtag, Automatik schreibt", (w) => this._befundZahl(w, 2)],
+        [mitWert && a.starts ? a.starts.haette : null, "Starts je Gradtag, Automatik rechnet nur", (w) => this._befundZahl(w, 2)],
+        [mitWert && a.starts ? a.starts : null, "Spanne mit 95 % Sicherheit", spanne],
+        [mitWert ? laufzeit : null, "Laufzeit je Gradtag", (v) => `${this._befundZahl(v.prozent)} % (${spanne(v)})`],
+      ];
     }
 
     /** Das Bild im Fenster, wo die Spur zusammenfasst: jeder Tag, jeder Raum, jeder Wochenpunkt. */

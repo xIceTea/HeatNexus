@@ -27,7 +27,7 @@ const kennwerte = {
   naechte: befund("naechte", { naechte: [["2026-10-01", 0.2], ["2026-10-02", 1.4], ["2026-10-03", -1.1]] }),
   heizgrenze: befund("heizgrenze", {}, { wert: 16.9, vergleich: { eingestellt: 15 } }),
   energie: befund("energie", { punkte: [[0.5, 40], [2.5, 30], [5, 20]] }),
-  starts: befund("starts", { mit: { starts_je_gt: 0.1, tage: 6 }, ohne: { starts_je_gt: 0.25, tage: 8 } }),
+  starts: befund("starts", { starts: { schreibt: 0.1, haette: 0.25, prozent: -60, spanne: [-70, -50] } }),
   vorlauf: befund("vorlauf", { je_tag: tage(5, (i) => i) }),
   laufzeit: befund("laufzeit", { je_tag: tage(5, (i) => i + 2) }),
   abgas: befund("abgas", { je_tag: tage(5, (i) => 50 + i) }),

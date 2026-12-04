@@ -24,6 +24,10 @@ NACHRECHNEN_TEILE = ("stunden", "pflege", "abgas")
 LAUF_LUECKE = timedelta(minutes=15)
 # Höchstens so viele Umstellungen je Tag; mehr wäre ein Fehler im Vergleich, kein Bedienen.
 UMSTELLUNGEN_JE_TAG = 100
+# Ein Tag gehört zu einem Block der Messung, wenn so viele Stunden ihn tragen und keine einen anderen.
+BLOCK_STUNDEN = 20
+# Unbehagen in K·h zählt erst ab dieser Abweichung unter dem Ziel, wie beim Vergleich von Better Thermostat.
+KOMFORT_TOTBAND_K = 0.2
 
 
 def _schluessel(zeit: datetime) -> str:
@@ -76,7 +80,17 @@ def _stunde_automatik(messungen: list[dict[str, Any]]) -> dict[str, Any]:
         "absenkung": _mittel(m.get("absenkung") for m in messungen),
         "kurve": _mittel(m.get("kurve") for m in messungen),
         "anforderung": {r: w for r, ws in anforderung.items() if (w := _mittel(ws)) is not None},
+        "block": _gemeinsam(m.get("block") for m in messungen),
+        "pv": max((p for m in messungen if (p := m.get("pv")) is not None), default=None),
     }
+
+
+def _gemeinsam(werte: Iterable[Any]) -> str | None:
+    """Der eine Wert aller Angaben; verschiedene ergeben „gemischt“, keine Angabe `None`."""
+    verschieden = {w for w in werte if w is not None}
+    if not verschieden:
+        return None
+    return verschieden.pop() if len(verschieden) == 1 else "gemischt"
 
 
 def _stunde_kessel(messungen: list[dict[str, Any]]) -> dict[str, Any]:
@@ -115,7 +129,27 @@ def _tag_heizkreis(stunden: list[dict[str, Any]]) -> dict[str, Any]:
         "automatik_h": sum(bekannt) if (bekannt := _bekannt(stunden, "automatik")) else None,
         "zustand_h": _zustand_h(stunden),
         "absenkung_kh": _summe(s.get("absenkung") for s in stunden),
+        "block": _block_des_tags(stunden),
+        "komfort_kh": _summe(_unbehagen(s) for s in stunden),
+        "pv_kwh": max((p for s in stunden if (p := s.get("pv")) is not None), default=None),
     }
+
+
+def _block_des_tags(stunden: list[dict[str, Any]]) -> str | None:
+    bloecke = [s.get("block") for s in stunden if s.get("block") is not None]
+    if len(bloecke) < BLOCK_STUNDEN or len(set(bloecke)) != 1 or bloecke[0] == "gemischt":
+        return None
+    return bloecke[0]
+
+
+def _unbehagen(stunde: dict[str, Any]) -> float | None:
+    """Mittel der Räume: wie weit sie mehr als 0,2 K unter ihrem Ziel lagen, in K für diese Stunde."""
+    werte = [
+        max(ziel - ist - KOMFORT_TOTBAND_K, 0.0)
+        for ist, ziel in (stunde.get("raeume") or {}).values()
+        if ist is not None and ziel is not None
+    ]
+    return sum(werte) / len(werte) if werte else None
 
 
 def _zustand_h(stunden: list[dict[str, Any]]) -> dict[str, float] | None:

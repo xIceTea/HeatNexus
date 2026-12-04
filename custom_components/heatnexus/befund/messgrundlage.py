@@ -35,6 +35,8 @@ def automatik(laufzeit: Any, jetzt: datetime) -> dict[str, Any]:
         "vorrang": bool(laufzeit.vorrang_liefert()) if laufzeit.konfig.get("vorrang") else None,
         "absenkung": absenkung,
         "kurve": getattr(kurve, "verschiebung", None),
+        "block": getattr(laufzeit, "messblock", None),
+        "pv": (getattr(laufzeit, "pv_tage", None) or {}).get(jetzt.date().isoformat()),
     }
 
 

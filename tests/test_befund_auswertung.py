@@ -132,11 +132,16 @@ def test_kessel_vergleicht_starts_mit_und_ohne_automatik(m):
     assert [b["art"] for b in befunde] == ["laufzeit", "starts", "energie"]
 
 
-def test_eingriffstage_der_mitversorgten_zaehlen_beim_kessel(m):
+def test_wirkungstage_ohne_messung_tragen_keinen_block(m):
     aus, arch = m
-    archiv = gefuellt(arch)
-    tage = aus.eingriffstage(archiv, ["hk"])
-    assert tage and set(tage.values()) == {None}
+    tage = aus.wirkungstage(gefuellt(arch), ["hk"])
+    assert tage and {t["block"] for t in tage.values()} == {None}
+    starts = next(
+        b
+        for b in aus.anlage(gefuellt(arch), kontext(aus))["abschnitte"][-1]["befunde"]
+        if b["art"] == "starts"
+    )
+    assert (starts["status"], starts["grund"]) == ("sammelt", "messung")
 
 
 def test_pflege_abschnitt_je_geraet(m):

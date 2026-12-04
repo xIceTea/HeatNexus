@@ -17,12 +17,10 @@ from . import (
     pflege,
     pufferlage,
     waermepumpe,
+    wirkung,
 )
 from .archiv import Archiv
 from .pflegeziele import Ziel
-
-# Ab so vielen Stunden mit Eingriff der Automatik zählt ein Tag als Tag mit Eingriff.
-EINGRIFF_H = 2
 
 
 @dataclass(frozen=True)
@@ -110,7 +108,7 @@ class Kontext:
     """Was zur Anlage gehört; ohne Kessel und mit fremder Wärme folgt ein Verweis.
 
     `versorgte_heiztage` sind die Heiztage der Anlagen ohne eigenen Kessel, die dieser mitheizt;
-    `versorgte_eingriffe` ihre Tage mit Eingriff der Automatik, `versorgte_at` ihr Tagesmittel außen.
+    `versorgte_wirkung` ihre Tage für die Wirkung der Automatik, `versorgte_at` ihr Tagesmittel außen.
     """
 
     land: str | None
@@ -118,7 +116,9 @@ class Kontext:
     kessel: list[Kessel] = field(default_factory=list)
     waermequelle_extern: bool = False
     versorgte_heiztage: dict[str, bool] = field(default_factory=dict)
-    versorgte_eingriffe: dict[str, bool | None] = field(default_factory=dict)
+    versorgte_wirkung: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Ob an einem Heizkreis dieses Kessels die Messung der Wirkung eingeschaltet ist.
+    messung: bool = False
     versorgte_at: dict[str, float] = field(default_factory=dict)
     pflege: list[Pflegegeraet] = field(default_factory=list)
     heute: date | None = None
@@ -184,24 +184,11 @@ def aussentage(archiv: Archiv, kennungen: list[str]) -> dict[str, float]:
     return at_je_tag
 
 
-def eingriffstage(archiv: Archiv, kennungen: list[str]) -> dict[str, bool | None]:
-    """Je Tag, ob die Automatik an einem Heizkreis mindestens zwei Stunden eingriff; `None` ohne Angabe."""
-    tage: dict[str, bool | None] = {}
-    for kennung in kennungen:
-        for t in archiv.tage_heizkreis(kennung):
-            tage[t["datum"]] = _oder(tage.get(t["datum"]), _eingriff(t.get("automatik_h")))
-    return tage
-
-
-def _eingriff(stunden: int | None) -> bool | None:
-    return None if stunden is None else stunden >= EINGRIFF_H
-
-
-def _oder(a: bool | None, b: bool | None) -> bool | None:
-    """Wahr, wenn eins wahr ist; unbekannt nur, wenn beide unbekannt sind."""
-    if a is None or b is None:
-        return b if a is None else a
-    return a or b
+def wirkungstage(archiv: Archiv, kennungen: list[str]) -> dict[str, dict[str, Any]]:
+    """Je Tag Block der Messung, Stunden mit Eingriff, Unbehagen und PV über die Heizkreise."""
+    return wirkung.zusammenfuehren(
+        *(wirkung.kreistage(archiv.tage_heizkreis(k)) for k in kennungen)
+    )
 
 
 def _anlagentage(archiv: Archiv, kontext: Kontext) -> tuple[dict[str, float], dict[str, bool]]:
@@ -220,16 +207,16 @@ def _kessel(
     archiv: Archiv, k: Kessel, kontext: Kontext, grenze: float, heizgrenze: float | None
 ) -> dict[str, Any]:
     at_je_tag, heiz_je_tag = _anlagentage(archiv, kontext)
-    eingriffe = eingriffstage(archiv, [kreis.kennung for kreis in kontext.heizkreise])
-    for datum, eingriff in kontext.versorgte_eingriffe.items():
-        eingriffe[datum] = _oder(eingriffe.get(datum), eingriff)
+    eigene = wirkungstage(archiv, [kreis.kennung for kreis in kontext.heizkreise])
+    kreis = wirkung.zusammenfuehren(eigene, kontext.versorgte_wirkung)
     tage = [
-        t | {"heiztag": heiz_je_tag.get(t["datum"], False), "eingriff": eingriffe.get(t["datum"])}
+        t | {"heiztag": heiz_je_tag.get(t["datum"], False)}
         for t in archiv.tage_kessel(k.kennung, at_je_tag)
     ]
+    heute = kontext.heute or date.today()
     befunde = [
         _als_dict(kessel.laufzeit(tage, k.zaehler, archiv.laeufe(k.kennung))),
-        _als_dict(kessel.starts(tage)),
+        _als_dict(wirkung.befund(tage, kreis, kontext.messung, heute)),
         _als_dict(
             kessel.energie(tage, grenze, heizgrenze, k.nennleistung),
             nennleistung=k.nennleistung,

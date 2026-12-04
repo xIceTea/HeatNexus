@@ -34,6 +34,8 @@ def test_vollstaendige_einstellung_wird_ergaenzt(konfig):
     assert k["personen"] == []
     assert k["pv"] is None
     assert k["eigene"] == {}
+    # Die Messung der Wirkung kostet Eingriffe und bleibt ab Werk aus.
+    assert k["messung"] is False
 
 
 @pytest.mark.parametrize(

@@ -46,6 +46,7 @@ from . import (
     tagesansicht,
 )
 from .kurvenlauf import KurveMixin
+from .messwoche import HAETTE, MesswocheMixin
 from .quellen import QuellenMixin, ortszeit
 from .steller import (
     GEPRUEFT,
@@ -172,7 +173,7 @@ def _verlauf_laden(roh: Any) -> dict[str, Any]:
     return {"datum": str(verlauf.get("datum") or ""), "stunden": dict(verlauf.get("stunden") or {})}
 
 
-class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
+class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
     """Die Automatik eines Heizkreises."""
 
     def __init__(
@@ -231,6 +232,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
         self._laeufe_laden(z)
         self._offenes_laden(z)
         self._kurve_laden(z)
+        self._messwoche_laden(z)
 
     def _fluechtiges_vorbereiten(self) -> None:
         """Was nur im Speicher lebt: Lage, Prognose, Fenster, Abwesenheit, fehlende Daten."""
@@ -293,7 +295,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
 
     @property
     def beobachten(self) -> bool:
-        return self.konfig.get("modus") == "beobachten"
+        """Im Modus „Beobachten“ und in den Rechenwochen der Messung geht nichts an die Steuerung."""
+        return self.konfig.get("modus") == "beobachten" or self.messblock == HAETTE
 
     @property
     def bezeichnung(self) -> str:
@@ -339,6 +342,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
             "hausmodell_tag": self._fehler_tag,
             "hausmodell_gelernt": self._modell_gelernt,
             "heizkurve": self.kurve_als_dict(),
+            "messblock": self.messblock,
         }
 
     # --- Lebenszyklus --------------------------------------------------------
@@ -580,6 +584,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
         if self._wartet:
             self._warten(bestaetigung, takt)
             return
+        await self._messwoche_wechseln(jetzt)
         lage = self._handeingriff_pruefen(lage, jetzt)
         kandidat = regel.entscheiden(lage, self.gedaechtnis, self.werte)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)

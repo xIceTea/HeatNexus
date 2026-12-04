@@ -19,6 +19,7 @@ export const EINSTELLUNGSGRUPPEN = [
   ["Zeitplan", ["beginn_art", "beginn_uhrzeit", "beginn_laeufe", "ende_laeufe", "halten_min", "mindestdauer_h", "budget"]],
   ["Schutz und Prognose", ["rueckkehr_k", "spielraum_k", "ruhe_h", "fenster_k_je_h", "raum_fehlt_min", "anpassen", "lernfenster"]],
   ["Benachrichtigungen", ["melden", "befund_melden"]],
+  ["Wirkung", ["messung"]],
 ];
 
 export const EinrichtungMixin = (Basis) =>
@@ -91,9 +92,17 @@ export const EinrichtungMixin = (Basis) =>
       befundSchalter.addEventListener("click", () => this._automatikEinstellen(kreis, { befund_melden: !melden }));
       befund.querySelector(".eingabe").appendChild(befundSchalter);
 
+      // Die Messung gilt ebenso sofort; sie wechselt Schreib- und Rechenwochen.
+      const misst = !!kreis.konfig.messung;
+      const messung = this._automatikFeld("Wirkung messen", "Die Automatik schreibt im Wechsel eine Woche lang und rechnet in der nächsten Woche nur. Die Auswertung vergleicht die Brennerstarts je Gradtag beider Arten von Wochen.");
+      const messSchalter = schalterKnopf(misst, darf);
+      messSchalter.setAttribute("aria-label", this._t("Wirkung messen"));
+      messSchalter.addEventListener("click", () => this._automatikEinstellen(kreis, { messung: !misst }));
+      messung.querySelector(".eingabe").appendChild(messSchalter);
+
       const gruppen = document.createElement("div");
       gruppen.className = "automatik-gruppen";
-      const zeilen = { ...felder.zeilen, befund_melden: befund };
+      const zeilen = { ...felder.zeilen, befund_melden: befund, messung };
       EINSTELLUNGSGRUPPEN.forEach(([ueberschrift, gruppenNamen]) => {
         const gruppe = document.createElement("section");
         gruppe.className = "automatik-einstellungsgruppe";

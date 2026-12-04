@@ -1,0 +1,223 @@
+"""Wirkung der Automatik: Schreib- gegen Rechenwochen, Brennerstarts und Laufzeit je Gradtag.
+
+Die Wochen sind die Einheit, nicht die Tage: Das Wetter einer Woche hängt zusammen. Die Spanne ist
+ein 95-%-Vertrauensbereich; ein Wert erscheint erst, wenn sie die Null ausschließt.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Any
+
+from ..automatik.messwoche import BEZUG, HAETTE, SCHREIBT
+from . import form
+from .kessel import RAUM, deltas
+
+# Mindestens so viele Heiztage mit Gradtag braucht eine Woche, um zu zählen.
+WOCHE_MIN_TAGE = 5
+GRUPPE_MIN_WOCHEN = 2
+BELASTBAR_WOCHEN = 4
+AKTIVITAET_WOCHEN = 4
+# Zustände der Automatik, in denen sie am Heizkreis eingreift.
+EINGRIFFE = ("sonnentag", "nur_ww", "heizpause", "abwesend", "heizkurve")
+# 97,5-%-Quantil der t-Verteilung je Freiheitsgrad; darüber gilt die Normalverteilung.
+T_QUANTIL = (
+    12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
+    2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086,
+    2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042,
+)  # fmt: skip
+
+
+def _t(freiheitsgrade: int) -> float:
+    return T_QUANTIL[freiheitsgrade - 1] if freiheitsgrade <= len(T_QUANTIL) else 1.96
+
+
+def woche(tag: str) -> int:
+    """Nummer der Woche ab dem Bezugsmontag der Messung."""
+    return (date.fromisoformat(tag) - BEZUG).days // 7
+
+
+def _summen(*teile: dict[str, float]) -> dict[str, float]:
+    summe: dict[str, float] = {}
+    for teil in teile:
+        for schluessel, wert in teil.items():
+            summe[schluessel] = summe.get(schluessel, 0.0) + wert
+    return summe
+
+
+def kreistage(tage: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Aus den Tagen eines Heizkreises: Block, Stunden je Eingriff, Unbehagen in K·h, PV."""
+    return {
+        t["datum"]: {
+            "block": t.get("block"),
+            "eingriff_h": {
+                z: h for z, h in (t.get("zustand_h") or {}).items() if z in EINGRIFFE and h > 0
+            },
+            "komfort_kh": t.get("komfort_kh"),
+            "pv_kwh": t.get("pv_kwh"),
+        }
+        for t in tage
+    }
+
+
+def zusammenfuehren(*quellen: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Mehrere Heizkreise je Tag: ein Block nur, wenn alle mit Messung denselben tragen."""
+    je_tag: dict[str, list[dict[str, Any]]] = {}
+    for quelle in quellen:
+        for datum, eintrag in quelle.items():
+            je_tag.setdefault(datum, []).append(eintrag)
+    ergebnis = {}
+    for datum, eintraege in je_tag.items():
+        bloecke = {e["block"] for e in eintraege if e.get("block") in (SCHREIBT, HAETTE)}
+        komfort = [e["komfort_kh"] for e in eintraege if e.get("komfort_kh") is not None]
+        pv = [e["pv_kwh"] for e in eintraege if e.get("pv_kwh") is not None]
+        ergebnis[datum] = {
+            "block": bloecke.pop() if len(bloecke) == 1 else None,
+            "eingriff_h": _summen(*(e.get("eingriff_h") or {} for e in eintraege)),
+            "komfort_kh": sum(komfort) / len(komfort) if komfort else None,
+            "pv_kwh": max(pv) if pv else None,
+        }
+    return ergebnis
+
+
+def _wochen(tage: list[dict[str, Any]], kreis: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Je Woche mit einem Block: Starts, Betriebsstunden, Gradtage, PV je Tag."""
+    gesammelt: dict[int, dict[str, Any]] = {}
+    for t, s, h in zip(tage, deltas(tage, "starts"), deltas(tage, "bh"), strict=True):
+        k = kreis.get(t["datum"]) or {}
+        if k.get("block") is None or s is None or h is None or t.get("at") is None:
+            continue
+        if not t.get("heiztag") or t["at"] >= RAUM:
+            continue
+        w = gesammelt.setdefault(
+            woche(t["datum"]), {"bloecke": set(), "tage": 0, "s": 0.0, "h": 0.0, "g": 0.0, "pv": []}
+        )
+        w["bloecke"].add(k["block"])
+        w["tage"] += 1
+        w["s"] += s
+        w["h"] += h
+        w["g"] += RAUM - t["at"]
+        w["pv"].append(k.get("pv_kwh"))
+    return [
+        {
+            "block": w["bloecke"].pop(),
+            "s": w["s"] / w["g"],
+            "h": w["h"] / w["g"],
+            "pv": None if None in w["pv"] else sum(w["pv"]) / len(w["pv"]),
+        }
+        for _, w in sorted(gesammelt.items())
+        if len(w["bloecke"]) == 1 and w["tage"] >= WOCHE_MIN_TAGE and w["g"] > 0
+    ]
+
+
+def _loesen(matrix: list[list[float]], rechts: list[float]) -> list[float] | None:
+    """Lineares Gleichungssystem nach Gauß; `None`, wenn es keine eindeutige Lösung hat."""
+    n = len(rechts)
+    a = [[*zeile, r] for zeile, r in zip(matrix, rechts, strict=True)]
+    for i in range(n):
+        pivot = max(range(i, n), key=lambda z: abs(a[z][i]))
+        if abs(a[pivot][i]) < 1e-12:
+            return None
+        a[i], a[pivot] = a[pivot], a[i]
+        for z in range(n):
+            if z != i:
+                faktor = a[z][i] / a[i][i]
+                a[z] = [x - faktor * y for x, y in zip(a[z], a[i], strict=True)]
+    return [a[i][n] / a[i][i] for i in range(n)]
+
+
+def vergleich(wochen: list[dict[str, Any]], feld: str) -> dict[str, Any] | None:
+    """Schreib- gegen Rechenwochen als Regression mit PV als Kovariate, wo jede Woche PV kennt.
+
+    Liefert Mittel je Gruppe, Unterschied in Prozent der Rechenwochen und seine 95-%-Spanne.
+    """
+    schreibt = [w for w in wochen if w["block"] == SCHREIBT]
+    haette = [w for w in wochen if w["block"] == HAETTE]
+    if min(len(schreibt), len(haette)) < GRUPPE_MIN_WOCHEN:
+        return None
+    mit_pv = all(w["pv"] is not None for w in wochen)
+    zeilen = [[1.0, float(w["block"] == SCHREIBT)] + ([w["pv"]] if mit_pv else []) for w in wochen]
+    y = [w[feld] for w in wochen]
+    k = len(zeilen[0])
+    freiheitsgrade = len(wochen) - k
+    xtx = [[sum(z[i] * z[j] for z in zeilen) for j in range(k)] for i in range(k)]
+    xty = [sum(z[i] * yi for z, yi in zip(zeilen, y, strict=True)) for i in range(k)]
+    beta = _loesen(xtx, xty)
+    if beta is None or freiheitsgrade < 1:
+        return None
+    rest = sum(
+        (yi - sum(b * x for b, x in zip(beta, z, strict=True))) ** 2
+        for z, yi in zip(zeilen, y, strict=True)
+    )
+    einheit = [float(i == 1) for i in range(k)]
+    spalte = _loesen(xtx, einheit)
+    if spalte is None:
+        return None
+    fehler = (rest / freiheitsgrade * spalte[1]) ** 0.5
+    pv_mittel = sum(w["pv"] for w in haette) / len(haette) if mit_pv else 0.0
+    bezug = beta[0] + (beta[2] * pv_mittel if mit_pv else 0.0)
+    if bezug <= 0:
+        return None
+    breite = _t(freiheitsgrade) * fehler
+    return {
+        "schreibt": round(sum(w[feld] for w in schreibt) / len(schreibt), 3),
+        "haette": round(sum(w[feld] for w in haette) / len(haette), 3),
+        "prozent": round(100 * beta[1] / bezug, 1),
+        "spanne": [
+            round(100 * (beta[1] - breite) / bezug, 1),
+            round(100 * (beta[1] + breite) / bezug, 1),
+        ],
+        "mit_pv": mit_pv,
+    }
+
+
+def _aktivitaet(kreis: dict[str, dict[str, Any]], heute: date) -> list[list[Any]]:
+    """Die letzten Wochen: Montag, Block, Stunden je Eingriff (in Rechenwochen nur vorgemerkt)."""
+    zeilen = []
+    for n in range(AKTIVITAET_WOCHEN - 1, -1, -1):
+        montag = heute - timedelta(days=heute.weekday() + 7 * n)
+        tage = [kreis.get((montag + timedelta(days=i)).isoformat()) for i in range(7)]
+        tage = [t for t in tage if t]
+        if not tage:
+            continue
+        bloecke = {t.get("block") for t in tage} - {None}
+        block = bloecke.pop() if len(bloecke) == 1 else None
+        stunden = _summen(*(t["eingriff_h"] for t in tage))
+        zeilen.append([montag.isoformat(), block, {z: round(h, 1) for z, h in stunden.items()}])
+    return zeilen
+
+
+def _komfort(kreis: dict[str, dict[str, Any]]) -> dict[str, float | None]:
+    """Unbehagen in K·h je Woche, gemittelt über die Tage je Block."""
+    ergebnis: dict[str, float | None] = {}
+    for block in (SCHREIBT, HAETTE):
+        werte = [
+            t["komfort_kh"]
+            for t in kreis.values()
+            if t.get("block") == block and t.get("komfort_kh") is not None
+        ]
+        ergebnis[block] = round(7 * sum(werte) / len(werte), 1) if werte else None
+    return ergebnis
+
+
+def befund(
+    tage: list[dict[str, Any]], kreis: dict[str, dict[str, Any]], messung: bool, heute: date
+) -> form.Befund:
+    """Kennwert „Starts mit Automatik“: Unterschied der Brennerstarts je Gradtag in Prozent."""
+    wochen = _wochen(tage, kreis)
+    starts = vergleich(wochen, "s")
+    angaben = {
+        "messung": messung,
+        "wochen": {b: sum(w["block"] == b for w in wochen) for b in (SCHREIBT, HAETTE)},
+        "aktivitaet": _aktivitaet(kreis, heute),
+        "komfort": _komfort(kreis),
+        "starts": starts,
+        "laufzeit": vergleich(wochen, "h"),
+    }
+    if starts is None or starts["spanne"][0] <= 0 <= starts["spanne"][1]:
+        grund = "wochen" if messung or any(angaben["wochen"].values()) else "messung"
+        return form.Befund("starts", form.SAMMELT, angaben=angaben, grund=grund)
+    stufe = (
+        form.BELASTBAR if min(angaben["wochen"].values()) >= BELASTBAR_WOCHEN else form.VORLAEUFIG
+    )
+    return form.Befund("starts", form.UNAUFFAELLIG, starts["prozent"], "%", stufe, angaben)

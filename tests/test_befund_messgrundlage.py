@@ -59,12 +59,16 @@ def test_automatik_nennt_zustand_fremdwaerme_und_absenkung(m, regel):
         konfig={"vorrang": ["binary_sensor.ofen"]},
         vorrang_liefert=lambda: ["binary_sensor.ofen"],
         kurve=SimpleNamespace(verschiebung=-0.5),
+        messblock="haette",
+        pv_tage={"2026-10-01": 4.2},
     )
     assert m.automatik(laufzeit, jetzt) == {
         "zustand": "sonnentag",
         "vorrang": True,
         "absenkung": 1.5,
         "kurve": -0.5,
+        "block": "haette",
+        "pv": 4.2,
     }
     assert m.automatik(None, jetzt) == {}
 

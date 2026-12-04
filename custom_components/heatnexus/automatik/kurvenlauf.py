@@ -167,7 +167,8 @@ class KurveMixin:
     def kurve_schreibt(self, jetzt: datetime) -> bool:
         """Ob die Heizkurve jetzt schreiben darf: Modus „Schalten“ und die sieben Tage vorbei."""
         ab = heizkurve.schreibt_ab(self._kurve_seit())
-        return self.konfig.get("modus") == "schalten" and ab is not None and jetzt >= ab
+        schalten = self.konfig.get("modus") == "schalten" and not self.beobachten
+        return schalten and ab is not None and jetzt >= ab
 
     def _kurve_seit(self) -> datetime | None:
         seit = kurve_konfig(self.konfig).get("seit")

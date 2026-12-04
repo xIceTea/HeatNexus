@@ -617,6 +617,15 @@ export const AutomatikMixin = (Basis) =>
       if (empfohlen) return empfohlen;
       const pausiert = kreis.zustand === "pausiert";
       const beobachtet = kreis.konfig.modus === "beobachten" && kreis.konfig.aktiv;
+      if (!pausiert && !beobachtet && kreis.messblock === "haette") {
+        const messung = document.createElement("div");
+        messung.className = "automatik-hinweis";
+        const satz = document.createElement("div");
+        satz.className = "text";
+        satz.textContent = this._t("In dieser Woche der Messung merkt die Automatik Eingriffe nur vor. Schutz bei Gefahr und die Rücknahme eigener Eingriffe laufen weiter.");
+        messung.append(satz);
+        return messung;
+      }
       if (!pausiert && !beobachtet) return null;
       const hinweis = document.createElement("div");
       hinweis.className = "automatik-hinweis";

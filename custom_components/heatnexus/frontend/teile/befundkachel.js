@@ -252,7 +252,7 @@ export const BefundKachelMixin = (Basis) =>
       if (b.art === "naechte" && (a.naechte || []).length) return this._spurNaechte(a.naechte);
       if (b.art === "heizgrenze" && b.wert !== null && b.wert !== undefined) return this._spurHeizgrenze(b);
       if (b.art === "energie" && (a.punkte || []).length) return this._spurEnergie(a.punkte);
-      if (b.art === "starts" && a.mit && a.ohne) return this._spurStarts(a);
+      if (b.art === "starts" && b.wert !== null && b.wert !== undefined && a.starts) return this._spurStarts(a.starts);
       if (b.art === "brennstoff") return this._spurVorrat(b);
       if (b.art.startsWith("pflege_")) return this._spurFrist(b);
       if ((a.je_tag || []).length) return this._spurFolge(b);
@@ -332,19 +332,22 @@ export const BefundKachelMixin = (Basis) =>
       };
     }
 
-    /** Starts je Gradtag mit und ohne Eingriff der Automatik als zwei Stücke, kräftiger heißt mehr. */
-    _spurStarts(a) {
-      const hoch = Math.max(a.mit.starts_je_gt || 0, a.ohne.starts_je_gt || 0);
-      const stueck = (gruppe, titel) => ({
-        gewicht: Math.max(gruppe.starts_je_gt || 0, 0.01),
-        ton: menge(hoch ? (gruppe.starts_je_gt || 0) / hoch : 0),
-        text: this._befundZahl(gruppe.starts_je_gt),
-        tipp: `${this._t(titel)}: ${this._befundGruppe(gruppe)}`,
+    /** Starts je Gradtag in Schreib- und Rechenwochen als zwei Stücke, kräftiger heißt mehr. */
+    _spurStarts(v) {
+      const hoch = Math.max(v.schreibt || 0, v.haette || 0);
+      const stueck = (wert, titel) => ({
+        gewicht: Math.max(wert || 0, 0.01),
+        ton: menge(hoch ? (wert || 0) / hoch : 0),
+        text: this._befundZahl(wert, 2),
+        tipp: this._tMit(titel, { s: this._befundZahl(wert, 2) }),
       });
-      if (!(a.mit.starts_je_gt > 0) && !(a.ohne.starts_je_gt > 0)) return null;
+      if (!(v.schreibt > 0) && !(v.haette > 0)) return null;
       return {
-        stuecke: [stueck(a.mit, "Mit Eingriff der Automatik"), stueck(a.ohne, "Ohne Eingriff der Automatik")],
-        achse: [[0, this._t("mit Automatik")], [100, this._t("ohne")]],
+        stuecke: [
+          stueck(v.schreibt, "{s} Starts je Gradtag, Automatik schreibt"),
+          stueck(v.haette, "{s} Starts je Gradtag, Automatik rechnet nur"),
+        ],
+        achse: [[0, this._t("Automatik schreibt")], [100, this._t("rechnet nur")]],
       };
     }
 

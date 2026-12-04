@@ -37,6 +37,7 @@ from . import (
     pflegelauf,
     pufferlauf,
     waermepumpelauf,
+    wirkung,
 )
 from .archiv import STUNDE, Archiv
 
@@ -558,8 +559,13 @@ class Sammler:
     def aussentage(self) -> dict[str, float]:
         return auswertung.aussentage(self.archiv, [b["device_id"] for b in self.kreise()])
 
-    def eingriffstage(self) -> dict[str, bool | None]:
-        return auswertung.eingriffstage(self.archiv, [b["device_id"] for b in self.kreise()])
+    def wirkungstage(self) -> dict[str, dict[str, Any]]:
+        return auswertung.wirkungstage(self.archiv, [b["device_id"] for b in self.kreise()])
+
+    def messung(self) -> bool:
+        """Ob an einem Heizkreis dieser Anlage die Messung der Wirkung eingeschaltet ist."""
+        verwaltung = verwaltung_holen(self.hass)
+        return any((verwaltung.konfig(b["device_id"]) or {}).get("messung") for b in self.kreise())
 
     def _versorgte_heiztage(self) -> dict[str, bool]:
         """Heiztage der Anlagen ohne eigenen Kessel; ihre Wärme kommt aus diesem."""
@@ -592,7 +598,8 @@ class Sammler:
             kessel,
             waermequelle_extern=not kessel,
             versorgte_heiztage=versorgt,
-            versorgte_eingriffe=self._versorgte_eingriffe() if kessel else {},
+            versorgte_wirkung=self._versorgte_wirkung() if kessel else {},
+            messung=bool(kessel) and self._messung_versorgt(),
             versorgte_at=self._versorgte_at() if kessel else {},
             pflege=pflegelauf.geraete(self.coordinator),
             abgas=abgaslauf.geraete(self.coordinator, self.archiv),
@@ -602,16 +609,16 @@ class Sammler:
             heute=dt_util.now().date(),
         )
 
-    def _versorgte_eingriffe(self) -> dict[str, bool | None]:
-        """Tage mit Eingriff der Automatik in Anlagen ohne eigenen Kessel, die dieser mitheizt."""
-        versorgt: dict[str, bool | None] = {}
-        for nachbar in self.nachbarn():
-            if kessel_praefixe(nachbar.coordinator):
-                continue
-            for datum, eingriff in nachbar.eingriffstage().items():
-                alt = versorgt.get(datum)
-                versorgt[datum] = eingriff if alt is None else (alt or bool(eingriff))
-        return versorgt
+    def _messung_versorgt(self) -> bool:
+        """Ob an einem Heizkreis dieser oder einer mitgeheizten Anlage die Messung läuft."""
+        mitgeheizt = (n for n in self.nachbarn() if not kessel_praefixe(n.coordinator))
+        return self.messung() or any(n.messung() for n in mitgeheizt)
+
+    def _versorgte_wirkung(self) -> dict[str, dict[str, Any]]:
+        """Tage der Anlagen ohne eigenen Kessel, die dieser mitheizt, für die Wirkung der Automatik."""
+        return wirkung.zusammenfuehren(
+            *(n.wirkungstage() for n in self.nachbarn() if not kessel_praefixe(n.coordinator))
+        )
 
     def stand(self, kontext: auswertung.Kontext | None = None) -> dict[str, Any]:
         ergebnis = auswertung.anlage(self.archiv, kontext or self.kontext())
