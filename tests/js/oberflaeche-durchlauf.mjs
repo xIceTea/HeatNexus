@@ -1360,6 +1360,25 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
       .children.map((k) => (k.tagName === "H2" ? "h2" : String(k.className).split(" ")[0])),
   };
 
+  // Zwei Heizkreise: Chips wählen einen; der zweite lädt zum Einrichten ein.
+  bilanz.automatik.kreiswahl = wurzel
+    .querySelectorAll(".automatik-kreiswahl")
+    .flatMap((wahl) => wahl.querySelectorAll('[role="tab"]'))
+    .map((chip) => [String(chip.textContent || ""), chip.getAttribute("aria-selected")]);
+  {
+    const vorherAnordnung = flaeche._anordnung;
+    flaeche._anordnung = { ...vorherAnordnung, einstellungen: { ...((vorherAnordnung || {}).einstellungen || {}), heizkreis_wahl: { [anlageId]: "SN1-3-0" } } };
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+    bilanz.automatik.einladungNachWahl = wurzel.querySelectorAll(".automatik-einladung").length;
+    bilanz.automatik.protokollNachWahl = wurzel.querySelectorAll(".automatik-protokoll").length;
+    flaeche._anordnung = vorherAnordnung;
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+    clearInterval(flaeche._automatikUhr);
+    flaeche._automatikUhr = null;
+  }
+
   // Ein Klick auf einen Ja/Nein-Schalter ist eine Änderung wie jede Eingabe: Speichern wird aktiv.
   {
     const speichern = wurzel.querySelectorAll(".automatik-knopf").find((k) => k.classList.contains("speichern"));
@@ -1875,6 +1894,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._automatikUhr = null;
   const wurzel = flaeche.shadowRoot;
   bilanz.automatikAlle = {
+    chips: wurzel.querySelectorAll(".automatik-kreiswahl").flatMap((wahl) => wahl.querySelectorAll('[role="tab"]')).map((chip) => String(chip.textContent || "")),
     raster: wurzel.querySelectorAll(".raster").length,
     trenner: wurzel.querySelectorAll(".anlagen-trenner").length,
     titel: [...wurzel.querySelectorAll(".karte")].map((karte) => {

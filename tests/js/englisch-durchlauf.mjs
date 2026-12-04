@@ -169,6 +169,14 @@ flaeche._automatikOffen = new Set(["SN1-2-0"]);
     flaeche._aktualisieren();
     gehe(flaeche.shadowRoot);
   });
+  // Der zweite Heizkreis steht erst nach seiner Wahl da und lädt zum Einrichten ein.
+  const vorherAnordnung = flaeche._anordnung;
+  flaeche._anordnung = { ...vorherAnordnung, einstellungen: { ...((vorherAnordnung || {}).einstellungen || {}), heizkreis_wahl: { [anlageId]: "SN1-3-0" } } };
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._aktualisieren();
+  gehe(flaeche.shadowRoot);
+  flaeche._anordnung = vorherAnordnung;
 });
 
 clearInterval(flaeche._automatikUhr);

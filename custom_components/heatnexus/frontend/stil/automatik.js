@@ -8,6 +8,12 @@ export const AUTOMATIK = `
   /* Die Hauptspalte reicht über viele Zeilen; Protokoll und Einladungen stapeln sich rechts daneben. */
   @media (min-width: 1181px) { .raster > .automatik-bereich { grid-row: span 24; } }
   .automatik-bereich > .karte + .karte { margin-top: 0; }
+  /* Wahl des Heizkreises: Chips wie die Anlagenwahl; der Punkt nennt eine offene Empfehlung. */
+  .automatik-kreiswahl button { position: relative; }
+  .automatik-kreiswahl button.punkt::after {
+    content: ""; position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--hn-akzent); box-shadow: 0 0 0 2px var(--hn-grund);
+  }
   .automatik-bereich h3 { margin: 0; font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: normal; opacity: 1; }
 
   /* Kopfkarte */

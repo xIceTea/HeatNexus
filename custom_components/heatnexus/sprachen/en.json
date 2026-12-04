@@ -1678,5 +1678,7 @@
   "Wieder zeigen": "Show again",
   "{n} ausgeblendet": "{n} hidden",
   "Alle {n} Hinweise": "All {n} notes",
-  "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.": "The hidden notes could not be saved."
+  "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.": "The hidden notes could not be saved.",
+  "Heizkreis wählen": "Select heating circuit",
+  "Die Wahl des Heizkreises konnte nicht gespeichert werden.": "The heating circuit selection could not be saved."
 }

@@ -1683,5 +1683,7 @@
   "Wieder zeigen": "Weer tonen",
   "{n} ausgeblendet": "{n} verborgen",
   "Alle {n} Hinweise": "Alle {n} opmerkingen",
-  "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.": "De verborgen opmerkingen konden niet worden opgeslagen."
+  "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.": "De verborgen opmerkingen konden niet worden opgeslagen.",
+  "Heizkreis wählen": "Verwarmingscircuit kiezen",
+  "Die Wahl des Heizkreises konnte nicht gespeichert werden.": "De keuze van het verwarmingscircuit kon niet worden opgeslagen."
 }

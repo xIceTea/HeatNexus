@@ -1075,7 +1075,10 @@ def test_der_reiter_automatik_folgt_dem_entwurf(durchlauf):
     )  # Profil, zwei Heizgrenzen, fünfundzwanzig Werte, die Auswertung und die Messung
     assert automatik["geaendert"] == 1
     assert automatik["protokoll"] == 1
-    assert automatik["einladungen"] == 1
+    # Zwei Heizkreise: nur der gewählte steht da, der zweite lädt nach seiner Wahl zum Einrichten ein.
+    assert automatik["einladungen"] == 0
+    assert automatik["kreiswahl"] == [["Heizkreis", "true"], ["Heizkreis 2", "false"]]
+    assert (automatik["einladungNachWahl"], automatik["protokollNachWahl"]) == (1, 0)
     assert automatik["tagesleiste"] == 1
     assert "Einrichtung bearbeiten" in automatik["knoepfe"]
     assert "Automatik entfernen" in automatik["knoepfe"]
@@ -1285,12 +1288,12 @@ def test_eine_offene_empfehlung_hat_einen_uebernehmen_knopf(durchlauf):
 
 
 def test_die_automatik_steht_bei_allen_anlagen_in_einem_raster(durchlauf):
-    """Eingerichtete Kreise zuerst, über Anlagen hinweg; die Anlage steht im Titel."""
+    """Eingerichtete Kreise zuerst, über Anlagen hinweg; die Anlage steht im Titel und am Chip."""
     alle = durchlauf["automatikAlle"]
     assert alle["raster"] == 1
     assert alle["trenner"] == 0
     assert alle["titel"][0] == "Anlage B · Heizkreis"
-    assert alle["titel"][-1] == "Anlage A · Heizkreis 2"
+    assert alle["chips"] == ["Anlage B · Heizkreis", "Anlage A · Heizkreis 2"]
 
 
 ENGLISCH = Path(__file__).parent / "js" / "englisch-durchlauf.mjs"

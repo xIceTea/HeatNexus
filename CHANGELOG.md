@@ -49,6 +49,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Ändern oder Löschen einer früher eingetragenen Lieferung lässt das Warnlevel Lagerraum stehen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - BioWIN: Der Lieferdialog nennt, dass der Befüllgrad Lagerraum wieder bei 100 % beginnt ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
+- Die Automatik zeigt einen Heizkreis; mehrere stehen zur Wahl wie die Anlagen.
 
 - „Starts mit Automatik“ zeigt erst einen Wert, sobald die Messung der Wirkung belastbar ist.
 

@@ -258,6 +258,29 @@ async def test_ausgeblendete_hinweise_der_auswertung_werden_je_nutzer_gespeicher
         assert not antwort["success"], falsch
 
 
+async def test_gewaehlter_heizkreis_der_automatik_wird_je_nutzer_gespeichert(hass, hass_ws_client):
+    from custom_components.heatnexus.anordnung import HEIZKREISWAHL_MAX, async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    wahl = {"anlage1": "geraet-hk2", "*alle": "geraet-hk1"}
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"heizkreis_wahl": wahl}
+    )
+    assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["heizkreis_wahl"] == wahl
+
+    zu_viele = {f"anlage{nummer}": "hk" for nummer in range(HEIZKREISWAHL_MAX + 1)}
+    for falsch in ("geraet-hk2", {"anlage1": ""}, zu_viele):
+        antwort = await _senden(
+            client,
+            type="heatnexus/anordnung/einstellungen",
+            einstellungen={"heizkreis_wahl": falsch},
+        )
+        assert not antwort["success"], falsch
+
+
 async def test_farbsatz_und_helligkeit_werden_gespeichert(hass, hass_ws_client):
     from custom_components.heatnexus.anordnung import async_register_anordnung
 

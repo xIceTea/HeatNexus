@@ -156,6 +156,11 @@ KACHELLISTE = vol.All([_kennung], vol.Length(max=KACHELN_BREIT_MAX))
 HINWEISE_MAX = 128
 HINWEISLISTE = vol.All([_kennung], vol.Length(max=HINWEISE_MAX))
 
+# Der gewählte Heizkreis der Automatik je Anlage, „*alle“ für alle Anlagen zusammen.
+# Muss zu `HEIZKREISWAHL_MAX` in `frontend/ordnung.js` passen.
+HEIZKREISWAHL_MAX = 32
+HEIZKREISWAHL = vol.All({_kennung: _kennung}, vol.Length(max=HEIZKREISWAHL_MAX))
+
 # Jede Einstellung gilt für die ganze Oberfläche, nicht für eine Anlage; `im_blick` trägt die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
@@ -187,6 +192,7 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("gruppen_versteckt"): GRUPPENLISTE,
         vol.Optional("kacheln_breit"): KACHELLISTE,
         vol.Optional("hinweise_versteckt"): HINWEISLISTE,
+        vol.Optional("heizkreis_wahl"): HEIZKREISWAHL,
     }
 )
 

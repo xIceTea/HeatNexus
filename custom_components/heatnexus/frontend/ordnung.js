@@ -347,6 +347,8 @@ export const GRUPPEN_MAX = 128;
 export const KACHELN_BREIT_MAX = 256;
 // So viele ausgeblendete Hinweise der Auswertung merkt sich die Oberfläche. Muss zu `HINWEISE_MAX` in `anordnung.py` passen.
 export const HINWEISE_MAX = 128;
+// Für so viele Anlagen merkt sich die Automatik den gewählten Heizkreis. Muss zu `HEIZKREISWAHL_MAX` in `anordnung.py` passen.
+export const HEIZKREISWAHL_MAX = 32;
 
 /** Wo eine Wahl der Darstellung im Browser liegt. */
 export function darstellungSpeicher(schluessel) {
