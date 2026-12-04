@@ -1555,6 +1555,15 @@ def test_eine_abweichende_heizgrenze_nennt_was_die_anleitung_prueft(durchlauf):
     assert satz not in grenze["fensterPasst"]
 
 
+def test_der_satz_zur_heizgrenze_nennt_auf_englisch_operating_mode():
+    """Im Satz ist die Betriebswahl des Heizkreises gemeint, nicht die Auswahl eines Modus."""
+    satz = (
+        "Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung "
+        "hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen."
+    )
+    assert "operating mode" in json.loads(WOERTERBUCH.read_text(encoding="utf-8"))[satz]
+
+
 def test_eine_lange_reihe_fasst_die_spur_zusammen_und_das_fenster_zeigt_jeden_tag(durchlauf):
     lang = durchlauf["befund"]["lang"]
     assert lang["stuecke"] == 10
