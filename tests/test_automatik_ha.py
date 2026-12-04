@@ -411,7 +411,8 @@ async def test_entitaeten_heissen_in_der_sprache_der_anlage(
     )
     plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
     plattform.config_entry = sz.eintrag
-    await plattform.platform_data.async_load_translations()
+    # Ältere Home-Assistant-Fassungen laden die Übersetzungen an der Plattform selbst.
+    await getattr(plattform, "platform_data", plattform).async_load_translations()
     await plattform.async_add_entities([KLASSEN["empfehlung"](sz.verwaltung, HEIZKREIS)])
     await hass.async_block_till_done()
 
