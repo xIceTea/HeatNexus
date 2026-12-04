@@ -50,8 +50,7 @@ def _linear(reihen, art, raum_art, zeiten, boegen):
         bogen = boegen.get(z.date())
         sonne = 0.0 if bogen is None else tagesansicht.sonnenanteil(z.hour, *bogen, wolken)
         heizen = quelle if art == "pumpe" else max(0.0, quelle - r)
-        wind = eingaben.wert_zur_stunde(reihen.wind, z)
-        ganz.append(hausmodell.Stunde(r, None, at, sonne, wind, heizen))
+        ganz.append(hausmodell.Stunde(r, None, at, sonne, heizen))
     ergebnis = {}
     for i, stunde in enumerate(ganz[:-1]):
         if stunde is not None:
@@ -66,7 +65,7 @@ def _zufallsreihen(saat: int, stunden: int):
     zufall = random.Random(saat)
     return Reihen(
         [zufallsreihe(zufall, ANFANG, stunden) for _ in range(3)],
-        *(zufallsreihe(zufall, ANFANG, stunden) for _ in range(4)),
+        *(zufallsreihe(zufall, ANFANG, stunden) for _ in range(3)),
     )
 
 
@@ -89,7 +88,7 @@ def test_lernstunden_aus_minutenwerten_blockieren_nicht():
 
     # Ein Fühler mit Minutentakt über vierzehn Tage, je Raum, Außentemperatur und Vorlauf.
     minuten = [(ANFANG + timedelta(minutes=i), 20.0 + i % 7 / 10) for i in range(14 * 24 * 60)]
-    reihen = Reihen([minuten, minuten, minuten], minuten, minuten, [], [])
+    reihen = Reihen([minuten, minuten, minuten], minuten, minuten, [])
     zeiten = [ANFANG + timedelta(hours=h) for h in range(14 * 24 + 1)]
 
     beginn = time.perf_counter()

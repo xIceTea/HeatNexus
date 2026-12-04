@@ -46,7 +46,6 @@ class Reihen(NamedTuple):
     at: Reihe
     heizen: Reihe
     wolken: Reihe
-    wind: Reihe
     # Schaltreihen der Fremdwärme, die am Vorlauf vorbei in den Raum geht.
     fremd: tuple[Reihe, ...] = ()
 
@@ -65,7 +64,6 @@ class _Stundenreihen(NamedTuple):
     at: eingaben.Stundenreihe
     heizen: eingaben.Stundenreihe
     wolken: eingaben.Stundenreihe
-    wind: eingaben.Stundenreihe
     fremd: list[eingaben.Stundenreihe]
 
     @classmethod
@@ -73,7 +71,7 @@ class _Stundenreihen(NamedTuple):
         r = eingaben.Stundenreihe
         return cls(
             [r(raum) for raum in reihen.raeume],
-            *map(r, reihen[1:5]),
+            *map(r, reihen[1:4]),
             [r(fremd) for fremd in reihen.fremd],
         )
 
@@ -107,8 +105,7 @@ def _lernstunde(
     wolken = reihen.wolken.zur_stunde(zeit)
     sonne = 0.0 if bogen is None else tagesansicht.sonnenanteil(zeit.hour, *bogen, wolken)
     heizen = quelle if art == "pumpe" else max(0.0, quelle - raum)
-    wind = reihen.wind.zur_stunde(zeit)
-    return hausmodell.Stunde(raum, None, at, sonne, wind, heizen)
+    return hausmodell.Stunde(raum, None, at, sonne, heizen)
 
 
 def lernstunden(
@@ -349,7 +346,6 @@ class VorausschauMixin:
             nachladen.zeitreihe(zustaende.get(aussen, []), luecken=True) if aussen else [],
             _schaltreihe(heizen) if art == "pumpe" else nachladen.zeitreihe(heizen, luecken=True),
             nachladen.zeitreihe(wetter, "cloud_coverage", luecken=True),
-            nachladen.zeitreihe(wetter, "wind_speed", luecken=True),
             tuple(_schaltreihe(zustaende.get(kennung, [])) for kennung in fremd),
         )
 
@@ -520,7 +516,7 @@ class VorausschauMixin:
             if at is None or ziel is None:
                 return None
             anteil = sonne[zeit.hour] if zeit.hour < len(sonne) else 0.0
-            eingaenge.append(vorhersage.Stundeneingang(zeit, at, anteil, stunde.get("wind"), ziel))
+            eingaenge.append(vorhersage.Stundeneingang(zeit, at, anteil, ziel))
             zeit += timedelta(hours=1)
         return eingaenge or None
 

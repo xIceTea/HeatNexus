@@ -22,13 +22,11 @@ def v():
 @pytest.fixture(scope="module")
 def modell():
     h = load_standalone("automatik.hausmodell")
-    return h.Modell(40.0, 0.0, 0.6, 0.03, "vorlauf", 10, (0.2,))
+    return h.Modell(40.0, 0.6, 0.03, "vorlauf", 10, (0.2,))
 
 
 def _tag(v, at, sonne, ziel=21.0, stunden=12):
-    return [
-        v.Stundeneingang(START + timedelta(hours=n), at, sonne, None, ziel) for n in range(stunden)
-    ]
+    return [v.Stundeneingang(START + timedelta(hours=n), at, sonne, ziel) for n in range(stunden)]
 
 
 def test_sonniger_milder_tag_ergibt_heizpause(v, modell):
@@ -66,7 +64,7 @@ def test_ohne_vorlauf_gibt_es_keine_absenkung(v, modell):
 
 def test_modellfehler_macht_vorsichtiger(v):
     h = load_standalone("automatik.hausmodell")
-    ungenau = h.Modell(40.0, 0.0, 0.6, 0.03, "vorlauf", 10, (0.45,))
+    ungenau = h.Modell(40.0, 0.6, 0.03, "vorlauf", 10, (0.45,))
     e = v.waehlen(ungenau, 21.0, 40.0, _tag(v, 12.0, 0.15), 2.0, 0.5, START + timedelta(hours=12))
     assert e.ziel_min == pytest.approx(21.0 - 0.5 + 0.45)
 

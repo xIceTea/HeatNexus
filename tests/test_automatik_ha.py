@@ -7,7 +7,7 @@ wird und was nicht.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import json
 import logging
 import math
@@ -1927,9 +1927,7 @@ async def test_umbenannter_raumfuehler_bleibt_in_der_automatik(hass, szenario):
 def _modell(paare: int, tage: int = 14):
     from custom_components.heatnexus.automatik import hausmodell
 
-    return hausmodell.Modell(
-        40.0, 0.0, 0.6, 0.03, "vorlauf", tage, (0.3,) * paare, 0.0, (0.5,) * paare
-    )
+    return hausmodell.Modell(40.0, 0.6, 0.03, "vorlauf", tage, (0.3,) * paare, (0.5,) * paare)
 
 
 async def test_hausmodell_wird_gespeichert_und_geladen(szenario):
@@ -1966,7 +1964,7 @@ def _lernstunden(tage: int):
             sonne = max(0.0, math.sin((stunde - 7) / 12 * math.pi)) if 7 < stunde < 19 else 0.0
             heizen = max(0.0, (40.0 if raum < 21.0 else 0.0) - raum)
             danach = raum - (raum - at) / 40.0 + 0.6 * sonne + 0.03 * heizen
-            stunden.append(hausmodell.Stunde(raum, danach, at, sonne, 3.0, heizen))
+            stunden.append(hausmodell.Stunde(raum, danach, at, sonne, heizen))
             raum = danach
         ergebnis[heute - timedelta(days=tage - tag)] = stunden
     return ergebnis
@@ -2031,6 +2029,22 @@ async def test_neustart_lernt_nur_ohne_modell_vom_selben_tag(hass, szenario, mon
         assert len(laeufe) == erwartet
 
 
+async def test_ablage_mit_windwert_wird_weiter_gelesen_und_gleich_geschrieben(hass, hass_storage):
+    from custom_components.heatnexus.automatik import hausmodell, lernablage
+
+    schluessel = f"heatnexus.hausmodell_{HEIZKREIS}"
+    zeile = [20.0, 20.1, 5.0, 0.3, 3.0, 12.0]
+    roh = {"heiz_art": "vorlauf", "tage": {"2026-11-01": [zeile]}}
+    hass_storage[schluessel] = {"version": 1, "key": schluessel, "data": roh}
+
+    tage = await lernablage.laden(hass, HEIZKREIS, "vorlauf")
+    assert tage == {date(2026, 11, 1): [hausmodell.Stunde(20.0, 20.1, 5.0, 0.3, 12.0)]}
+
+    await lernablage.sichern(hass, HEIZKREIS, "vorlauf", tage)
+    gesichert = hass_storage[schluessel]["data"]["tage"]["2026-11-01"]
+    assert gesichert == [[20.0, 20.1, 5.0, 0.3, None, 12.0]]
+
+
 async def test_ablage_haelt_tage_die_die_aufzeichnung_nicht_mehr_hat(
     hass, hass_storage, szenario, monkeypatch
 ):
@@ -2093,7 +2107,7 @@ async def test_hausmodell_nennt_den_grund_ohne_modell(szenario, monkeypatch):
     laufzeit = sz.laufzeit
     # Raum gleich Außenluft und kein Heizen: keine Auskühlzeit passt besser als eine andere.
     unpassend = {
-        tag: [hausmodell.Stunde(21.0, 21.0, 21.0, 0.0, None, 0.0)] * 24 for tag in _lernstunden(7)
+        tag: [hausmodell.Stunde(21.0, 21.0, 21.0, 0.0, 0.0)] * 24 for tag in _lernstunden(7)
     }
 
     async def ohne_daten():
@@ -2210,7 +2224,7 @@ async def test_lerndaten_kommen_stundenweise_aus_dem_verlauf(hass, szenario, mon
     assert erste[0].raum_danach == erste[1].raum
     assert erste[23].raum_danach == je_tag[tage[1]][0].raum
     assert erste[3].heizen == pytest.approx(40.0 - erste[3].raum)
-    assert (erste[3].wind, erste[3].at, erste[3].sonne) == (3.0, 5.0, 0.0)
+    assert (erste[3].at, erste[3].sonne) == (5.0, 0.0)
     assert erste[12].sonne > 0.0
 
 
@@ -2310,7 +2324,7 @@ async def test_an_tagen_mit_ofen_gilt_die_aufzeichnung_vor_der_ablage(hass, szen
     # Stunden 50 bis 52 und der ganze dritte Tag (72 bis 95) mit Ofen.
     ofen = ((0, "off"), (50, "on"), (53, "off"), (72, "on"), (96, "off"))
     laufzeit, zeiten = await _ofenverlauf(hass, szenario, monkeypatch, "ofen", ofen)
-    stunde = hausmodell.Stunde(20.0, 20.1, 5.0, 0.0, 3.0, 20.0)
+    stunde = hausmodell.Stunde(20.0, 20.1, 5.0, 0.0, 20.0)
     teils, ganz, ohne = zeiten[48].date(), zeiten[72].date(), zeiten[24].date()
     abgelegt = {tag: [stunde] * 24 for tag in (teils, ganz, ohne)}
     await lernablage.sichern(hass, HEIZKREIS, "vorlauf", abgelegt)
@@ -2394,7 +2408,6 @@ async def test_kennwerte_zeigen_das_freigegebene_hausmodell(szenario):
         "auskuehlzeit_h": 40.0,
         "sonne_k_h": 0.6,
         "heizwirkung": 0.03,
-        "wind": False,
         "fehler": 0.3,
         "fehler_bleibt": 0.5,
         "vergleiche": 14,
@@ -2437,6 +2450,7 @@ async def test_diagnose_enthaelt_hausmodell_und_vorhersage(hass, szenario):
 
     assert auszug["hausmodell"]["auskuehlzeit_h"] == 40.0
     assert auszug["hausmodell"]["fehler_bleibt"] == [0.5] * 14
+    assert not any(schluessel.startswith("wind") for schluessel in auszug["hausmodell"])
     v = sz.laufzeit._vorhersage_zuletzt
     assert auszug["vorhersage"] == {
         "stufe": "pause",
