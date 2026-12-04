@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 # Funktionstypen, die mindestens abgedeckt sein müssen
+KOMPONENTE = Path(__file__).parent.parent / "custom_components" / "heatnexus"
 FCT_HEIZKREIS = 14
 FCT_PUFFER = 16
 FCT_PUROWIN = 25
@@ -168,7 +172,17 @@ def test_die_betriebswahl_des_kessels_bleibt_auf_der_werksebene(device_db, fct):
 )
 def test_betriebswahl_8_heisst_grundeinstellungen(device_db, sprache, text):
     """Der Touch schreibt `9/75` = 8 nach dem Dialog „Einstellungen“ für geschultes Servicepersonal."""
-    assert device_db.get_enum("9/75", sprache)[8].strip() == text
+    assert device_db.get_enum("9/75", sprache)[8] == text
+
+
+def test_die_erzeugte_datei_fuehrt_keine_leerzeichen_am_rand():
+    """Die Herstellerdateien hängen an manche Auswahltexte Leerzeichen; der Generator nimmt sie ab."""
+    db = json.loads((KOMPONENTE / "device_db.json").read_text(encoding="utf-8"))
+    tabellen = [db["enums"], *(inhalt["enums"] for inhalt in db["sprachen"].values())]
+    mit_rand = [
+        v for t in tabellen for werte in t.values() for v in werte.values() if v != v.strip()
+    ]
+    assert mit_rand == []
 
 
 def test_objekt_datenpunkte_je_funktionstyp(device_db):

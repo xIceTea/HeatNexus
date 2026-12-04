@@ -132,7 +132,11 @@ ENUM_PRAEZISIERUNG: dict[str, dict[str, dict[str, str]]] = {
 
 def sammle_enums(parameter: dict, sprache: str = "de") -> dict[str, dict]:
     """Enum-Tabellen der Datei samt `ENUM_ERGAENZUNG` und `ENUM_PRAEZISIERUNG`."""
-    enums = {k: dict(v) for k, v in parameter.get("enums", {}).items() if isinstance(v, dict)}
+    enums = {
+        k: {w: t.strip() if isinstance(t, str) else t for w, t in v.items()}
+        for k, v in parameter.get("enums", {}).items()
+        if isinstance(v, dict)
+    }
     for adresse, werte in ENUM_ERGAENZUNG.items():
         for wert, (quelle, quellwert) in werte.items():
             text = (enums.get(quelle) or {}).get(quellwert)
