@@ -16,6 +16,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: HeatNexus liefert dem Energy Pilot Strompreise aus Home Assistant, als Vorschau ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Marktpreis, Preiskategorie und Tagesminimum des Energy Pilot erscheinen als Sensoren.
 - AeroWIN: Die Meldung E384 gilt nicht als Störung, solange HeatNexus Strompreise liefert.
+- AeroWIN: HeatNexus stellt die Preiskategorie neutral, sobald Home Assistant stoppt oder neu startet.
 
 ### Geändert
 

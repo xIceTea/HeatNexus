@@ -9,8 +9,8 @@ import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -25,6 +25,7 @@ _LOGGER = logging.getLogger(__name__)
 STORE_VERSION = 1
 HINWEIS = "stromtarif_pruefung"
 _LAEUFE = "stromtarif"
+_STOPP = "stromtarif_stopp"
 
 
 @dataclass
@@ -79,6 +80,18 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
         lauf.abmelden = async_track_time_interval(hass, takt, TAKT)
         entry.async_create_background_task(hass, takt(), f"{DOMAIN} Stromtarif {host}")
+    if laeufe and _STOPP not in daten:
+        _stopp_anmelden(hass, entry, daten)
+
+
+def _stopp_anmelden(hass: HomeAssistant, entry: ConfigEntry, daten: dict) -> None:
+    """Beim Stopp oder Neustart entlädt Home Assistant nicht; die Takte enden dann hier."""
+
+    async def beim_stopp(_event: Event) -> None:
+        daten.pop(_STOPP, None)
+        await eintrag_stoppen(hass, entry)
+
+    daten[_STOPP] = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, beim_stopp)
 
 
 async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) -> None:
@@ -128,7 +141,10 @@ async def eintrag_stoppen(
     hass: HomeAssistant, entry: ConfigEntry, nur: set[str] | None = None
 ) -> None:
     """Die Takte anhalten (alle oder die der genannten Anlagen) und je einmal neutral stellen."""
-    laeufe: dict[str, Lauf] = (laufzeitdaten(entry) or {}).get(_LAEUFE) or {}
+    daten = laufzeitdaten(entry) or {}
+    if nur is None and (abmelden := daten.pop(_STOPP, None)):
+        abmelden()
+    laeufe: dict[str, Lauf] = daten.get(_LAEUFE) or {}
     for host in [h for h in laeufe if nur is None or h in nur]:
         lauf = laeufe.pop(host)
         if lauf.abmelden:

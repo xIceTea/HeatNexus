@@ -217,3 +217,51 @@ async def test_die_diagnose_nennt_den_stromtarif(hass):
     assert diagnose["pruefung"]["ergebnis"] == "bestanden"
     assert diagnose["e384_ueberdeckt"] is True
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+
+
+async def test_stopp_von_home_assistant_stellt_genau_einmal_neutral(hass):
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    # Wie nach dem Speichern der Optionen: Der Takt beginnt neu, ohne Neuladen.
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag, {HOST})
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    anlage.geschrieben.clear()
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert anlage.geschrieben == [("59/103", "1")]
+    assert anlage.stromtarif_geliefert is None
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert anlage.geschrieben == [("59/103", "1")]
+
+
+async def test_ohne_eingeschalteten_stromtarif_hoert_niemand_auf_den_stopp(hass):
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    from custom_components.heatnexus import stromtarif_takt
+
+    vorher = hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0)
+    eintrag = _eintrag(hass, _anlage_mit_tarif(), {})
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    assert hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0) == vorher
+
+
+async def test_entladen_meldet_den_hoerer_auf_den_stopp_ab(hass):
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    from custom_components.heatnexus import stromtarif_takt
+
+    vorher = hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0)
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, _anlage_mit_tarif(), EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0) == vorher + 1
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0) == vorher

@@ -5,6 +5,7 @@ Ohne Home Assistant: Der Takt bekommt Zustand der Preis-Entität, Uhrzeit und La
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, tzinfo
@@ -28,6 +29,15 @@ TAKT = timedelta(seconds=60)
 ANLAUF_S = 600.0
 # Ohne `step` in den Metadaten darf der zurückgelesene Preis so weit abweichen.
 TOLERANZ_OHNE_STEP = 1.0
+# Die Steuerung übernimmt einen geschriebenen Wert nicht immer bis zum nächsten Lesen.
+RUECKLESEN_VERSUCHE = 3
+RUECKLESEN_PAUSE_S = 1.0
+# So viele Takte in Folge darf die Selbstprüfung an vorübergehenden Fehlern scheitern.
+PRUEFVERSUCHE = 5
+# Adresse fehlt; jeder andere Status beim Lesen der Metadaten gilt als vorübergehend.
+FEHLT = (404, 409)
+# Beim Beenden höchstens so lange auf einen laufenden Takt warten; eine Anfrage darf länger dauern.
+BEENDEN_WARTEN_S = 10.0
 _KEIN_ZUSTAND = (None, "", "unavailable", "unknown")
 
 # Gründe eines Takts, für Diagnose und Protokoll.
@@ -43,6 +53,8 @@ GRUND_GESTOPPT = "pruefung_fehlgeschlagen"
 GRUND_SCHREIBEN = "schreibfehler"
 GRUND_LAEUFT = "takt_laeuft"
 GRUND_KEINE_WAERMEPUMPE = "keine_waermepumpe"
+GRUND_PRUEFUNG_WIEDERHOLT = "pruefung_wiederholt"
+GRUND_BEENDET = "beendet"
 
 
 @dataclass(frozen=True)
@@ -79,6 +91,11 @@ def _zahl(wert) -> float | None:
         return None
 
 
+def _abgelehnt(fehler: Exception) -> bool:
+    """Die Anlage hat den Wert mit 4xx abgewiesen; Zeitüberschreitung und 5xx sind vorübergehend."""
+    return getattr(fehler, "translation_key", None) == "wert_abgelehnt"
+
+
 class Lieferung:
     """Ein Takt je Minute liefert Marktpreis, Kategorie und Tagesminimum an eine Wärmepumpe."""
 
@@ -92,6 +109,7 @@ class Lieferung:
         self.tage_geaendert = False
         self.gestoppt: str | None = None
         self.geprueft = False
+        self.fehlversuche = 0
         self.reparatur_offen = False
         self.metadaten: dict[str, dict] = {}
         self.pruefung: dict[str, Any] = {}
@@ -100,7 +118,10 @@ class Lieferung:
         self.geliefert_um: float | None = None
         self.quelle_gemeldet = False
         self.letzter: dict[str, Any] = {}
-        self._laeuft = False
+        # Die letzte Tarifliste war leer: Die Werte in der Anlage kann nur HeatNexus setzen.
+        self.zustaendig = False
+        self.beendet = False
+        self._sperre = asyncio.Lock()
         self._gemeldet: str | None = None
 
     def _oid(self, gnmn: str) -> str:
@@ -108,30 +129,35 @@ class Lieferung:
 
     async def takt(self, quelle: Quelle | None, jetzt: datetime, seit_start: float) -> str:
         """Ein Takt; ein zweiter startet nicht, solange der vorige läuft."""
-        if self._laeuft:
+        if self._sperre.locked():
             return GRUND_LAEUFT
-        self._laeuft = True
-        self.letzter = {"zeit": jetzt.isoformat()}
-        try:
+        async with self._sperre:
+            if self.beendet:
+                return GRUND_BEENDET
+            self.letzter = {"zeit": jetzt.isoformat()}
             grund = await self._takt(quelle, jetzt, seit_start)
-        finally:
-            self._laeuft = False
         self.letzter["grund"] = grund
         self._protokollieren(grund)
         return grund
 
     async def _takt(self, quelle: Quelle | None, jetzt: datetime, seit_start: float) -> str:
         if self.gestoppt:
+            if self.zuletzt_geliefert:
+                # Das Neutralstellen beim Stopp ist gescheitert.
+                await self._neutral()
             return GRUND_GESTOPPT
         self.praefix = self.praefix or praefix_der_waermepumpe(self.client.devices or [])
         if self.praefix is None:
             return GRUND_KEINE_WAERMEPUMPE
         liste = await self._tarifliste()
+        if liste in (GRUND_TOUCH, GRUND_KEIN_DIENST):
+            self.zustaendig = False
         if liste == GRUND_TOUCH:
             # Das Bediengerät liefert selbst; seine Werte bleiben unberührt.
             self.zuletzt_geliefert = False
         if liste:
             return liste
+        self.zustaendig = True
         bedingung = await self._bedingung()
         if bedingung:
             if bedingung == GRUND_BEDINGUNG:
@@ -144,7 +170,7 @@ class Lieferung:
             await self._neutral()
             return GRUND_QUELLE
         if not self.geprueft and (fehler := await self._metadaten_pruefen()):
-            return await self._stoppen(fehler)
+            return await self._pruefung_gescheitert(*fehler)
         return await self._schreiben(werte)
 
     async def _tarifliste(self) -> str | None:
@@ -213,24 +239,35 @@ class Lieferung:
             return None
         return [rechnung.Stunde(datetime.fromisoformat(b).astimezone(UTC), p) for b, p in gemerkt]
 
-    async def _metadaten_pruefen(self) -> str | None:
-        """Vor dem ersten Schreiben prüfen, dass jede Adresse da und beschreibbar ist."""
+    async def _metadaten_pruefen(self) -> tuple[str, bool] | None:
+        """Vor dem ersten Schreiben prüfen, dass jede Adresse da und beschreibbar ist.
+
+        Zurück kommen Grund und ob der Fehler dauerhaft ist.
+        """
         for gnmn in GESCHRIEBEN:
             try:
                 daten, status = await self.client._get(
                     f"{self.client.basis}/api/1.0/datapoint{self._oid(gnmn)}"
                 )
             except Exception as fehler:
-                return f"{gnmn}: {fehler}"
+                return f"{gnmn}: {str(fehler) or type(fehler).__name__}", False
             if status != 200 or not isinstance(daten, Mapping):
-                return f"{gnmn}: HTTP {status}"
+                return f"{gnmn}: HTTP {status}", status in FEHLT
             self.metadaten[gnmn] = {
                 k: daten.get(k)
                 for k in ("writeProt", "typeId", "unitId", "unit", "step", "minValue", "maxValue")
             }
             if daten.get("writeProt") in (True, "true", 1):
-                return f"{gnmn}: schreibgeschuetzt"
+                return f"{gnmn}: schreibgeschuetzt", True
         return None
+
+    async def _pruefung_gescheitert(self, fehler: str, dauerhaft: bool) -> str:
+        """Dauerhaft oder zu oft in Folge: stoppen; sonst prüft der nächste Takt erneut."""
+        self.fehlversuche += 1
+        if dauerhaft or self.fehlversuche >= PRUEFVERSUCHE:
+            return await self._stoppen(fehler)
+        self.letzter["pruefung"] = fehler
+        return GRUND_PRUEFUNG_WIEDERHOLT
 
     def _untergrenze(self, gnmn: str) -> float | None:
         return _zahl((self.metadaten.get(gnmn) or {}).get("minValue"))
@@ -246,46 +283,80 @@ class Lieferung:
             ),
         }
         ergebnis: dict[str, str] = {}
+        abgelehnt: list[str] = []
         for gnmn, text in texte.items():
+            if self.beendet:
+                return GRUND_BEENDET
             try:
                 await self.client.update(self._oid(gnmn), text)
             except Exception as fehler:
                 ergebnis[gnmn] = str(fehler) or type(fehler).__name__
+                if _abgelehnt(fehler):
+                    abgelehnt.append(gnmn)
             else:
                 ergebnis[gnmn] = "ok"
                 self.zuletzt_geliefert = True
         self.letzter["geschrieben"] = texte
         self.letzter["ergebnis"] = ergebnis
         if not self.geprueft:
-            if fehler := await self._zuruecklesen(texte, ergebnis):
-                return await self._stoppen(fehler)
+            fehler = await self._zuruecklesen(texte, ergebnis, abgelehnt)
+            if self.beendet:
+                return GRUND_BEENDET
+            if fehler:
+                return await self._pruefung_gescheitert(*fehler)
             self.geprueft = True
+            self.fehlversuche = 0
         if any(e != "ok" for e in ergebnis.values()):
             return GRUND_SCHREIBEN
         self.geliefert_um = time.monotonic()
         return LIEFERT
 
-    async def _zuruecklesen(self, texte: dict[str, str], ergebnis: dict[str, str]) -> str | None:
+    async def _zuruecklesen(
+        self, texte: dict[str, str], ergebnis: dict[str, str], abgelehnt: list[str]
+    ) -> tuple[str, bool] | None:
         """Erster Takt: jede Antwort und jeden zurückgelesenen Wert gegen das Geschriebene halten."""
         zurueck: dict[str, str | None] = {}
-        fehler = next((f"{g}: abgelehnt" for g, e in ergebnis.items() if e != "ok"), None)
-        if fehler is None:
-            for gnmn, text in texte.items():
-                zurueck[gnmn] = await self.client.nachlesen(self._oid(gnmn))
-                fehler = fehler or self._abweichung(gnmn, text, zurueck[gnmn])
+        if abgelehnt:
+            fehler: tuple[str, bool] | None = (f"{abgelehnt[0]}: abgelehnt", True)
+        elif offen := [g for g, e in ergebnis.items() if e != "ok"]:
+            fehler = (f"{offen[0]}: {ergebnis[offen[0]]}", False)
+        else:
+            fehler = await self._werte_zuruecklesen(texte, zurueck)
         self.pruefung = {
             "metadaten": self.metadaten,
             "geschrieben": texte,
             "antwort": ergebnis,
             "zurueckgelesen": zurueck,
-            "ergebnis": fehler or "bestanden",
+            "ergebnis": fehler[0] if fehler else "bestanden",
         }
         return fehler
 
+    async def _werte_zuruecklesen(
+        self, texte: dict[str, str], zurueck: dict[str, str | None]
+    ) -> tuple[str, bool] | None:
+        """Abweichende Werte nach kurzer Pause erneut lesen; nicht lesbar gilt als vorübergehend."""
+        offen = dict(texte)
+        for versuch in range(RUECKLESEN_VERSUCHE):
+            if versuch:
+                await asyncio.sleep(RUECKLESEN_PAUSE_S)
+            for gnmn, text in list(offen.items()):
+                zurueck[gnmn] = await self.client.nachlesen(self._oid(gnmn))
+                if self._abweichung(gnmn, text, zurueck[gnmn]) is None:
+                    del offen[gnmn]
+            if not offen or self.beendet:
+                break
+        if not offen:
+            return None
+        gnmn, text = next(iter(offen.items()))
+        fehler = self._abweichung(gnmn, text, zurueck[gnmn]) or gnmn
+        return fehler, zurueck[gnmn] is not None
+
     def _abweichung(self, gnmn: str, text: str, zurueck: str | None) -> str | None:
+        if zurueck is None:
+            return f"{gnmn}: nicht_lesbar"
         geschrieben, gelesen = _zahl(text), _zahl(zurueck)
         if gelesen is None or geschrieben is None:
-            return f"{gnmn}: nicht_lesbar"
+            return f"{gnmn}: {zurueck} != {text}"
         if gnmn == KATEGORIE:
             return (
                 None if _ganzzahl(zurueck) == int(geschrieben) else f"{gnmn}: {zurueck} != {text}"
@@ -300,10 +371,9 @@ class Lieferung:
         """Nicht weiter schreiben, einmal neutral stellen und eine Reparaturmeldung verlangen."""
         self.gestoppt = fehler
         self.reparatur_offen = True
-        self.geliefert_um = None
-        if KATEGORIE in self.metadaten:
-            await self._neutral()
-        self.zuletzt_geliefert = False
+        self.fehlversuche = 0
+        # Auch ohne Metadaten von `59/103`: Die Kategorie kann aus einem früheren Lauf stammen.
+        await self._neutral()
         _LOGGER.warning("Stromtarif an %s gestoppt: %s", self.praefix, fehler)
         return GRUND_GESTOPPT
 
@@ -330,14 +400,31 @@ class Lieferung:
         self.zuletzt_geliefert = False
 
     async def beenden(self) -> None:
-        """Beim Entladen oder Abschalten: genau ein Versuch, neutral zu stellen."""
+        """Beim Entladen oder Stopp: laufenden Takt abwarten, dann einmal neutral stellen."""
+        self.beendet = True
         self.geliefert_um = None
-        if self.zuletzt_geliefert is not True:
+        try:
+            async with asyncio.timeout(BEENDEN_WARTEN_S):
+                await self._sperre.acquire()
+        except TimeoutError:
+            _LOGGER.debug("Stromtarif an %s: Takt läuft beim Beenden noch", self.praefix)
+            await self._einmal_neutral()
             return
         try:
-            await self.client.update(self._oid(KATEGORIE), str(rechnung.MITTEL))
-        except Exception as fehler:
-            _LOGGER.debug("Preiskategorie beim Beenden nicht zurückgesetzt: %s", fehler)
+            await self._einmal_neutral()
+        finally:
+            self._sperre.release()
+
+    async def _einmal_neutral(self) -> None:
+        # Unbekannt, ob die Werte von hier stammen: nur, wenn kein Bediengerät den Tarif führt.
+        if self.praefix is None or self.zuletzt_geliefert is False:
+            return
+        if self.zuletzt_geliefert is None and not self.zustaendig:
+            return
+        self.letzter.pop("neutral", None)
+        await self._neutral()
+        if self.letzter.get("neutral") not in (None, "ok"):
+            _LOGGER.debug("Preiskategorie beim Beenden nicht zurückgesetzt: %s", self.letzter)
         self.zuletzt_geliefert = False
 
     def _protokollieren(self, grund: str) -> None:
@@ -345,7 +432,13 @@ class Lieferung:
         if grund == self._gemeldet:
             return
         self._gemeldet = grund
-        if grund in (GRUND_SCHREIBEN, GRUND_LISTE, GRUND_LESEN, GRUND_QUELLE):
+        if grund in (
+            GRUND_SCHREIBEN,
+            GRUND_LISTE,
+            GRUND_LESEN,
+            GRUND_QUELLE,
+            GRUND_PRUEFUNG_WIEDERHOLT,
+        ):
             _LOGGER.warning("Stromtarif an %s: %s (%s)", self.praefix, grund, self.letzter)
         else:
             _LOGGER.debug("Stromtarif an %s: %s", self.praefix, grund)

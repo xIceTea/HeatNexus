@@ -25,8 +25,27 @@ def lauf():
     return load_standalone("stromtarif_lauf")
 
 
+@pytest.fixture(autouse=True)
+def ohne_pause(lauf, monkeypatch):
+    """Das Zurücklesen wartet zwischen den Versuchen nicht."""
+    monkeypatch.setattr(lauf, "RUECKLESEN_PAUSE_S", 0, raising=False)
+
+
 def oid(gnmn: str) -> str:
     return f"{PRAEFIX}/{gnmn}/0"
+
+
+def _gnmn(adresse: str) -> str:
+    return "/".join(adresse.strip("/").split("/")[3:5])
+
+
+class Schreibfehler(Exception):
+    """Wie `WindhagerWriteError`: Der Grund steht im Übersetzungsschlüssel."""
+
+    def __init__(self, schluessel: str) -> None:
+        """Schlüssel wie in `translations/` unter `exceptions`."""
+        super().__init__(schluessel)
+        self.translation_key = schluessel
 
 
 class Anlage:
@@ -55,6 +74,13 @@ class Anlage:
         self.geschrieben: list[tuple[str, str]] = []
         self.gelesen_meta: list[str] = []
         self.ablehnen: set[str] = set()
+        # PUT ohne Antwort der Anlage; Metadaten mit Ausnahme oder Status statt Antwort.
+        self.stoeren: set[str] = set()
+        self.meta_stoerung: dict[str, object] = {}
+        # So viele Lesevorgänge nach einem PUT liefern noch den alten Wert.
+        self.verzoegern: dict[str, int] = {}
+        self.vorher: dict[str, str | None] = {}
+        self.nicht_lesbar: set[str] = set()
         self.verfaelschen: dict[str, str] = {}
 
     async def _get(self, url: str, semaphore=None):
@@ -62,18 +88,31 @@ class Anlage:
             return self.tarifliste
         gnmn = "/".join(url.rstrip("/").split("/")[-3:-1])
         self.gelesen_meta.append(gnmn)
+        if (stoerung := self.meta_stoerung.get(gnmn)) is not None:
+            if isinstance(stoerung, Exception):
+                raise stoerung
+            return None, stoerung
         if gnmn not in self.meta:
             return None, 404
         return {"OID": url, "value": self.werte.get(oid(gnmn)), **self.meta[gnmn]}, 200
 
     async def nachlesen(self, adresse: str):
+        gnmn = _gnmn(adresse)
+        if gnmn in self.nicht_lesbar:
+            return None
+        if self.verzoegern.get(gnmn):
+            self.verzoegern[gnmn] -= 1
+            return self.vorher.get(adresse)
         return self.werte.get(adresse)
 
     async def update(self, adresse: str, wert):
-        gnmn = "/".join(adresse.strip("/").split("/")[3:5])
+        gnmn = _gnmn(adresse)
         if gnmn in self.ablehnen:
-            raise RuntimeError("HTTP 400")
+            raise Schreibfehler("wert_abgelehnt")
+        if gnmn in self.stoeren:
+            raise Schreibfehler("schreiben_nicht_erreichbar")
         self.geschrieben.append((gnmn, str(wert)))
+        self.vorher[adresse] = self.werte.get(adresse)
         self.werte[adresse] = self.verfaelschen.get(gnmn, str(wert))
 
 
@@ -386,3 +425,139 @@ async def test_diagnose_nennt_tage_mit_kategorie_und_pruefung(lauf):
     assert diagnose["tage"]["2026-12-01"][0][2] == 0
     assert diagnose["pruefung"]["ergebnis"] == "bestanden"
     assert diagnose["letzter_takt"]["grund"] == lauf.LIEFERT
+
+
+# Stunde 1 Ortszeit ist die günstigste: Kategorie 0.
+FRUEH = datetime(2026, 12, 1, 1, 30, tzinfo=ZONE).astimezone(UTC)
+
+
+async def test_beenden_im_anlauf_stellt_eine_abweichende_kategorie_neutral(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.werte[oid("59/103")] = "0"
+    grund = await lieferung.takt(lauf.Quelle("unavailable", None, None), JETZT, 30)
+    assert grund == lauf.GRUND_ANLAUF
+    await lieferung.beenden()
+    await lieferung.beenden()
+    assert anlage.geschrieben == [("59/103", "1")]
+
+
+async def test_beenden_im_anlauf_laesst_eine_neutrale_kategorie_stehen(lauf):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(lauf.Quelle("unavailable", None, None), JETZT, 30)
+    await lieferung.beenden()
+    assert anlage.geschrieben == []
+
+
+async def test_beenden_ohne_tarifdienst_des_bediengeraets_schreibt_nichts(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.tarifliste = (None, 404)
+    anlage.werte[oid("59/103")] = "0"
+    await lieferung.takt(quelle(lauf), JETZT, 0)
+    await lieferung.beenden()
+    assert anlage.geschrieben == []
+
+
+async def test_beenden_wartet_auf_den_laufenden_takt(lauf):
+    anlage, lieferung = neu(lauf)
+    sperre = asyncio.Event()
+    original = anlage.update
+
+    async def langsam(adresse, wert):
+        await sperre.wait()
+        await original(adresse, wert)
+
+    anlage.update = langsam
+    takt = asyncio.create_task(lieferung.takt(quelle(lauf), FRUEH, 0))
+    for _ in range(20):
+        await asyncio.sleep(0)
+    ende = asyncio.create_task(lieferung.beenden())
+    await asyncio.sleep(0)
+    sperre.set()
+    await asyncio.gather(takt, ende)
+    assert anlage.werte[oid("59/103")] == "1"
+    assert anlage.geschrieben[-1] == ("59/103", "1")
+
+
+async def test_nach_dem_beenden_schreibt_kein_takt_mehr(lauf):
+    anlage, lieferung = neu(lauf)
+    await lieferung.beenden()
+    assert await lieferung.takt(quelle(lauf), JETZT, 0) == lauf.GRUND_BEENDET
+    assert anlage.geschrieben == []
+
+
+async def test_spaet_uebernommener_wert_besteht_beim_naechsten_zuruecklesen(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.verzoegern = {"59/104": 1, "59/102": 2}
+    assert await lieferung.takt(quelle(lauf), JETZT, 0) == lauf.LIEFERT
+    assert lieferung.pruefung["ergebnis"] == "bestanden"
+
+
+async def test_bleibt_der_alte_wert_stehen_stoppt_die_pruefung(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.verzoegern = {"59/104": 99}
+    assert await lieferung.takt(quelle(lauf), JETZT, 0) == lauf.GRUND_GESTOPPT
+    assert lieferung.gestoppt.startswith("59/104")
+
+
+@pytest.mark.parametrize("stoerung", [TimeoutError("zeit"), 503, 401])
+async def test_voruebergehender_fehler_der_metadaten_stoppt_nicht(lauf, stoerung):
+    anlage, lieferung = neu(lauf)
+    anlage.meta_stoerung["59/103"] = stoerung
+    grund = await lieferung.takt(quelle(lauf), JETZT, 0)
+    assert grund == lauf.GRUND_PRUEFUNG_WIEDERHOLT
+    assert lieferung.gestoppt is None and not lieferung.reparatur_offen
+    assert anlage.geschrieben == []
+    anlage.meta_stoerung.clear()
+    assert await lieferung.takt(quelle(lauf), JETZT, 60) == lauf.LIEFERT
+
+
+async def test_anhaltender_fehler_der_metadaten_stoppt_nach_den_versuchen(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.meta_stoerung["59/102"] = 503
+    for versuch in range(lauf.PRUEFVERSUCHE - 1):
+        grund = await lieferung.takt(quelle(lauf), JETZT, 60 * versuch)
+        assert grund == lauf.GRUND_PRUEFUNG_WIEDERHOLT
+    assert await lieferung.takt(quelle(lauf), JETZT, 600) == lauf.GRUND_GESTOPPT
+    assert lieferung.reparatur_offen and lieferung.gestoppt.startswith("59/102")
+
+
+async def test_unerreichbarer_schreibzugriff_im_ersten_takt_stoppt_nicht(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.stoeren = {"59/104"}
+    grund = await lieferung.takt(quelle(lauf), JETZT, 0)
+    assert grund == lauf.GRUND_PRUEFUNG_WIEDERHOLT
+    assert lieferung.gestoppt is None and not lieferung.geprueft
+    anlage.stoeren = set()
+    assert await lieferung.takt(quelle(lauf), JETZT, 60) == lauf.LIEFERT
+    assert lieferung.geprueft
+
+
+async def test_nicht_lesbarer_wert_beim_zuruecklesen_stoppt_nicht(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.nicht_lesbar = {"59/102"}
+    assert await lieferung.takt(quelle(lauf), JETZT, 0) == lauf.GRUND_PRUEFUNG_WIEDERHOLT
+    assert lieferung.gestoppt is None
+    anlage.nicht_lesbar = set()
+    assert await lieferung.takt(quelle(lauf), JETZT, 60) == lauf.LIEFERT
+
+
+async def test_stopp_vor_den_metadaten_der_kategorie_stellt_neutral(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.werte[oid("59/103")] = "0"
+    del anlage.meta["59/102"]
+    assert await lieferung.takt(quelle(lauf), JETZT, 0) == lauf.GRUND_GESTOPPT
+    assert anlage.geschrieben == [("59/103", "1")]
+
+
+async def test_gescheitertes_neutralstellen_nach_dem_stopp_wird_wiederholt(lauf):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.geschrieben.clear()
+    lieferung.geprueft = False
+    anlage.meta["59/102"]["writeProt"] = True
+    anlage.ablehnen = {"59/103"}
+    assert await lieferung.takt(quelle(lauf), FRUEH, 60) == lauf.GRUND_GESTOPPT
+    anlage.ablehnen = set()
+    for sekunden in (120, 180):
+        assert await lieferung.takt(quelle(lauf), FRUEH, sekunden) == lauf.GRUND_GESTOPPT
+    assert anlage.geschrieben == [("59/103", "1")]
