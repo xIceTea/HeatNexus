@@ -123,6 +123,8 @@ const leitwert = karte("heatnexus-leitwert", LEITWERT, hass);
 bilanz.leitwertText = text(leitwert.shadowRoot);
 const zustandFeld = leitwert.shadowRoot.querySelector(".zustand");
 bilanz.leitwertAktiv = !!zustandFeld && !!zustandFeld.style.color;
+bilanz.leitwertSchrift = zustandFeld ? zustandFeld.style.color : null;
+bilanz.leitwertSchriftRolle = leitwert.shadowRoot.querySelector("ha-card") ? leitwert.shadowRoot.querySelector("ha-card").style["--hn-akzent-schrift"] : null;
 
 const kennwerte = karte("heatnexus-kennwerte", KENNWERTE, hass);
 const zellen = kennwerte.shadowRoot.querySelectorAll(".wert");

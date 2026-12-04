@@ -52,6 +52,7 @@ wenn dort Vorabversionen zugelassen sind.
 - - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
 - - „Im Blick“ lässt sich am Handy über Pfeiltasten umsortieren.
 - - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
+- - Leitwert-Karte: Der aktive Zustand bleibt auf hellem Grund lesbar.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

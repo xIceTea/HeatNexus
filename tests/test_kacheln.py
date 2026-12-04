@@ -53,6 +53,12 @@ def test_fehlende_entitaeten_ergeben_striche_statt_fehler(bilanz):
     assert bilanz["leereKonfiguration"] is True
 
 
+def test_der_aktive_zustand_steht_in_der_schriftfassung_des_akzents(bilanz):
+    """Schrift in der reinen Akzentfarbe erreicht auf hellem Grund den Kontrast nicht."""
+    assert bilanz["leitwertSchrift"] == "var(--hn-akzent-schrift)"
+    assert bilanz["leitwertSchriftRolle"].startswith("color-mix(")
+
+
 def test_werte_stehen_mit_einheit_und_farbe(bilanz):
     assert "Modulation" in bilanz["leitwertText"] and "71 °C" in bilanz["leitwertText"]
     assert "Leistung 55 %" in bilanz["leitwertText"]
