@@ -17,6 +17,7 @@ alle Anpassungen des Nutzers bleiben damit erhalten.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -35,16 +36,20 @@ _LOGGER = logging.getLogger(__name__)
 # Kennungsendungen, deren ``entity_id`` bleibt. Ihr Anzeigename darf sich
 # ändern, ihre Kennung nicht: Sie steckt in fremden Automationen und Karten.
 BLEIBENDE_KENNUNGEN = ("-laufzeit", "-laufzeit-heute")
-# Werte mit Zusatz an einer geteilten Adresse, etwa die Quittungstasten an `39/94`; ihr Name
-# folgt dem Eintrag, ihre Kennung bleibt die einmal angelegte.
-ZUSATZ_KENNUNGEN = tuple(
-    sorted(
-        {
-            f"-{d['key_suffix']}"
-            for liste in ENTITAETEN.values()
-            for d in liste
-            if d.get("key_suffix")
-        }
+# Werte mit Zusatz an einer geteilten Adresse, etwa die Quittungstasten an `39/94`: Ihr Name
+# folgt dem Eintrag, ihre Kennung `…-<gn>-<mn>-<idx>-<zusatz>` bleibt die einmal angelegte.
+ZUSATZ_KENNUNG = re.compile(
+    r"-\d+-\d+-\d+-(?:{})$".format(
+        "|".join(
+            sorted(
+                {
+                    re.escape(d["key_suffix"])
+                    for liste in ENTITAETEN.values()
+                    for d in liste
+                    if d.get("key_suffix")
+                }
+            )
+        )
     )
 )
 
@@ -152,7 +157,8 @@ def _entity_ids_umstellen(hass: HomeAssistant, entry: ConfigEntry) -> int:
     for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
         if eintrag.name or (eintrag.options.get(DOMAIN) or {}).get(KENNUNG_FEST):
             continue
-        if str(eintrag.unique_id or "").endswith(BLEIBENDE_KENNUNGEN + ZUSATZ_KENNUNGEN):
+        kennung = str(eintrag.unique_id or "")
+        if kennung.endswith(BLEIBENDE_KENNUNGEN) or ZUSATZ_KENNUNG.search(kennung):
             continue
         geraet = geraete.async_get(eintrag.device_id) if eintrag.device_id else None
         if geraet is None:

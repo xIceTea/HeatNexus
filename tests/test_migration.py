@@ -375,6 +375,35 @@ def test_eine_taste_mit_zusatz_behaelt_ihre_entity_id(migration, hass):
     assert registry.async_get(entitaet.entity_id) is not None
 
 
+@pytest.mark.parametrize(
+    "kennung", ["{eintrag}-automatik-system-status", "SN1-15-0-automatik-status"]
+)
+def test_eine_gleiche_endung_ohne_adresse_wird_angeglichen(migration, hass, kennung):
+    """Nur `…-<gn>-<mn>-<idx>-<zusatz>` ist eine Taste mit Zusatz; `-status` allein zählt nicht."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN1-15-0")},
+        name="Beispielhaus · Heizkreis",
+    )
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        kennung.format(eintrag=eintrag.entry_id),
+        config_entry=eintrag,
+        device_id=geraet.id,
+        original_name="Automatik",
+        suggested_object_id="irgendwas_altes",
+    )
+
+    assert migration._entity_ids_umstellen(hass, eintrag) == 1
+
+
 class AlteRegistry:
     """Eine Registry ohne die neuere Funktion und ohne das Schlüsselwort."""
 
