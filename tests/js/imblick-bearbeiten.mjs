@@ -50,6 +50,19 @@ const wurzel = element.shadowRoot;
   const karte = element._imBlick(ANLAGE);
   pruefen(!karte.querySelector(".befund-plus") && !karte.querySelector(".befund-weg"), "Ohne Bearbeiten: kein „+“, kein Entfernen", null);
   pruefen(JSON.stringify(namen(karte)) === JSON.stringify(["Räume am Ziel", "Laufzeit je Start"]), "Ohne Bearbeiten: Kacheln wie bisher", namen(karte));
+  pruefen(!karte.querySelectorAll(".befund-kachel").some((k) => k.className.split(" ").includes("plus")), "Ohne Bearbeiten: keine leere Kachel", null);
+}
+
+element._anordnen = true;
+{
+  // Am Ende der Reihe steht beim Bearbeiten eine leere Kachel; ein Tipp öffnet die Auswahl.
+  const kacheln = element._imBlick(ANLAGE).querySelector(".befund-kacheln").children;
+  const letzte = kacheln[kacheln.length - 1];
+  pruefen(letzte.className.split(" ").includes("plus") && text(letzte).includes("Kennwert hinzufügen"), "Bearbeiten: leere Kachel am Ende der Reihe", letzte.className);
+  letzte.ausloesen("click");
+  const auswahl = wurzel.querySelector(".imblick-auswahl");
+  pruefen(auswahl, "Leere Kachel öffnet die Auswahl", null);
+  auswahl.querySelector(".dialog-taste").ausloesen("click");
 }
 
 element._anordnen = true;

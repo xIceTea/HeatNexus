@@ -34,6 +34,9 @@ def bearbeiten() -> dict:
     [
         "Ohne Bearbeiten: kein „+“, kein Entfernen",
         "Ohne Bearbeiten: Kacheln wie bisher",
+        "Ohne Bearbeiten: keine leere Kachel",
+        "Bearbeiten: leere Kachel am Ende der Reihe",
+        "Leere Kachel öffnet die Auswahl",
         "Bearbeiten: „+“ im Kopf der Karte",
         "Bearbeiten: „+“ trägt die Beschriftung „Kennwert“",
         "Bearbeiten: jede Kachel hat Entfernen",

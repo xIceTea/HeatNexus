@@ -142,7 +142,19 @@ export const BefundBlickMixin = (Basis) =>
         const kachel = this._befundKachel(stelle, name, { spurTasten: !plus });
         kacheln.appendChild(plus ? this._imBlickEintrag(anlage, stelle, kachel, kennungen, gewaehlt.map(sichtbar)) : kachel);
       });
+      if (plus) kacheln.appendChild(this._imBlickNeueKachel(anlage));
       inhalt.appendChild(kacheln);
+    }
+
+    /** Am Ende der Reihe unter „Ansicht bearbeiten“: eine leere Kachel, die die Auswahl öffnet. */
+    _imBlickNeueKachel(anlage) {
+      const kachel = knoten("button", "befund-kachel plus");
+      kachel.type = "button";
+      const kreis = knoten("span", "plus-kreis");
+      kreis.appendChild(this._symbolKnoten("mdi:plus"));
+      kachel.append(kreis, knoten("span", "plus-text", this._t("Kennwert hinzufügen")));
+      kachel.addEventListener("click", () => this._imBlickAuswahl(anlage));
+      return kachel;
     }
 
     /** Die Taste „+ Kennwert“; beschriftet, weil die Leiste darüber ein „+“ für die Breite trägt. */

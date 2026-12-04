@@ -134,6 +134,7 @@ AKZENT_ERLAUBT = {
     ".befund-feldkopf.klickbar",
     ".befund-sprung",
     ".befund-plus",
+    ".befund-kachel.plus",
     ".taste.an",
     # Laufendes
     ".automatik-korrekturmarke.wirkt",

@@ -26,6 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 - LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
 - Eine abweichende Heizgrenze nennt, was die Windhager-Anleitung prüfen lässt.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
+- Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 
 ### Geändert
 

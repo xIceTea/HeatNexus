@@ -216,6 +216,16 @@ export const BEFUND = `
   .befund-plus:hover { background: var(--hn-flaeche); }
   .befund-plus:focus-visible, .befund-weg:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .befund-imblick-eintrag { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 12px; cursor: grab; }
+  .befund-kachel.plus {
+    align-items: center; justify-content: center; gap: 8px; min-height: 92px; border-style: dashed;
+    border-color: color-mix(in srgb, var(--hn-akzent) 45%, var(--hn-linie)); color: var(--hn-akzent-schrift); text-align: center;
+  }
+  .befund-kachel.plus:hover { background: color-mix(in srgb, var(--hn-akzent) 8%, transparent); }
+  .befund-kachel.plus .plus-kreis {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    background: color-mix(in srgb, var(--hn-akzent) 14%, transparent);
+  }
+  .befund-kachel.plus .plus-text { font-size: 12px; font-weight: 600; }
   .befund-schieben { display: flex; justify-content: center; gap: 8px; padding-top: 6px; }
   .befund-schieben button {
     display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 28px; padding: 0;
