@@ -177,6 +177,18 @@ def test_schalter_und_intervall_werden_uebernommen(formulare):
     assert options[CONF_UPDATE_INTERVAL] == 45
 
 
+def test_die_einrichtung_schlaegt_60_sekunden_vor(formulare):
+    """Jede Anfrage belegt Platz im Protokoll des Bediengeräts; seltener fragen schont es."""
+    from custom_components.heatnexus.const import CONF_UPDATE_INTERVAL
+
+    feld = next(
+        schluessel
+        for schluessel in formulare.level_schema({}).schema
+        if schluessel == CONF_UPDATE_INTERVAL
+    )
+    assert feld.default() == 60
+
+
 def test_zeitwerte_sind_abwaehlbar_und_standardmaessig_aus(formulare):
     """Uhrzeiten und Datumsfelder sind Einstellwerte, keine Messwerte.
 

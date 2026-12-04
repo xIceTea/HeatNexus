@@ -81,7 +81,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Der Einrichtungsdialog der Automatik zeigt Zustände und Temperaturen in der Sprache der Oberfläche.
 
 **Abruf**
-- Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Neue Einrichtungen fragen alle 60 Sekunden ab, abgeschaltete Entitäten gar nicht mehr ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 
 **Kessel**

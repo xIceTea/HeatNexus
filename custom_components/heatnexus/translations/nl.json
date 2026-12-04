@@ -71,7 +71,7 @@
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
           "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd.",
           "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
-          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen: 30 seconden voor één installatie, 60 seconden voor meerdere of voor installaties met veel datapunten.",
+          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen is 60 seconden, dat ontziet het bedieningspaneel. Met 30 seconden verschijnen wijzigingen sneller.",
           "dashboard": "Voegt een dashboard “Verwarming” toe aan de zijbalk, dat zich opbouwt uit de gevonden apparaten.",
           "panel": "Voegt een item “HeatNexus” toe aan de zijbalk met installatieschema, status, verwarmingscircuits en snelle bediening.",
           "zeitwerte": "De klok van de regelaar. Zonder vinkje uitgeschakeld aangemaakt; alle andere tijd- en datumvelden blijven hierdoor ongewijzigd.",
@@ -160,7 +160,7 @@
           "heizraum": "Sensor stookruimte"
         },
         "data_description": {
-          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen: 30 seconden voor één installatie, 60 seconden voor meerdere of voor installaties met veel datapunten.",
+          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen is 60 seconden, dat ontziet het bedieningspaneel. Met 30 seconden verschijnen wijzigingen sneller.",
           "dashboard": "Voegt een dashboard “Verwarming” toe aan de zijbalk, dat zich opbouwt uit de gevonden apparaten.",
           "panel": "Voegt een item “HeatNexus” toe aan de zijbalk met installatieschema, status, verwarmingscircuits en snelle bediening.",
           "meldung_einlesen": "Toont een melding zolang HeatNexus de installatie inleest.",

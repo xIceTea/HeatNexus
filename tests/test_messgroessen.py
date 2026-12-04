@@ -272,7 +272,7 @@ def test_poll_takt_haengt_am_intervall(helpers, intervall, schnell, normal, lang
 
 
 def test_poll_takt_ohne_angabe_nutzt_die_voreinstellung(helpers):
-    assert helpers.poll_takte(None) == helpers.poll_takte(30)
+    assert helpers.poll_takte(None) == helpers.poll_takte(helpers.UPDATE_INTERVAL)
 
 
 @pytest.mark.parametrize("intervall", [15, 30, 60, 120, 300])
