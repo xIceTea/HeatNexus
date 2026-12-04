@@ -300,6 +300,23 @@ async def test_ein_wert_wird_geschrieben(client):
     assert rumpf == b'{"OID":"/1/15/0/3/4/0","value":"21.5"}'
 
 
+async def test_schreibvorgaenge_tragen_ihre_herkunft(client):
+    from custom_components.heatnexus.client.transport import SCHREIBHERKUNFT
+
+    c = client(_Antwort(200, b""))
+    await c.update("/1/15/0/3/50/0", 6)
+    marke = SCHREIBHERKUNFT.set("automatik")
+    try:
+        await c.update("/1/15/0/3/4/0", "19.5")
+    finally:
+        SCHREIBHERKUNFT.reset(marke)
+    vorgaenge = [(e[0], e[2], e[3], e[4]) for e in c.schreibvorgaenge]
+    assert vorgaenge == [
+        (1, "/1/15/0/3/50/0", "6", None),
+        (2, "/1/15/0/3/4/0", "19.5", "automatik"),
+    ]
+
+
 async def test_ein_zahlwert_geht_als_zeichenkette(client):
     c = client(_Antwort(200, b""))
     await c.update("/1/15/0/3/50/0", 3)

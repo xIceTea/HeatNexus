@@ -203,3 +203,19 @@ def test_energie_ohne_tag_unter_der_rechengrenze_nennt_den_aussenfuehler(k):
         sommer + reihe(3, monat=11, kwh=120.0, at=18.0), grenze=15.0, heizgrenze=17.0
     )
     assert wenige.status == "sammelt"
+
+
+def test_laeufe_je_tag_mit_anteil_unter_der_mindestlaufzeit(k):
+    laeufe = {
+        "2026-10-01": [["06:10", 150, 145.0], ["09:00", 60, 145.0]],
+        "2026-10-02": [["07:00", 30, None]],
+    }
+    assert k.laeufe_je_tag(laeufe) == [
+        ["2026-10-01", 2, 210, 0.5],
+        ["2026-10-02", 1, 30, None],
+    ]
+
+
+def test_laufzeit_fuehrt_die_laeufe_je_tag(k):
+    befund = k.laufzeit(reihe(3), None, {"2026-10-01": [["06:10", 150, 145.0]]})
+    assert befund.angaben["laeufe"] == [["2026-10-01", 1, 150, 0.0]]

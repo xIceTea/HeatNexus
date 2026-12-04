@@ -29,6 +29,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
 
+
+- Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
+
 ### Geändert
 
 - Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).

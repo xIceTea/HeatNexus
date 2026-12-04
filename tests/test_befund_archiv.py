@@ -210,3 +210,109 @@ def test_brennstoff_lager_und_zaehler(a):
     wieder.kuerzen(date(2026, 11, 20))
     assert wieder.zaehler("/1/60/0") == {"2026-11-19": 11.5}
     assert wieder.lager("/1/61/0") == {}
+
+
+def test_stunde_fuehrt_zustand_absenkung_und_anforderung(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 10, 0)
+    for m in range(0, 60, 5):
+        archiv.messen(
+            "hk",
+            t + timedelta(minutes=m),
+            werte()
+            | {
+                "zustand": "nur_ww" if m < 30 else "programm",
+                "vorrang": m >= 30,
+                "absenkung": 0.0,
+                "kurve": -0.5,
+                "anforderung": {"climate.a": 100.0 if m < 15 else 0.0},
+            },
+        )
+    archiv.messen("hk", t + timedelta(hours=1), werte())
+    stunde = archiv.stunden("hk")[0]
+    assert stunde["zustand"] == {"nur_ww": 0.5, "programm": 0.5, "vorrang": 0.5}
+    assert stunde["absenkung"] == 0.0
+    assert stunde["kurve"] == -0.5
+    assert stunde["anforderung"] == {"climate.a": 25.0}
+
+
+def test_stunde_ohne_angabe_zur_automatik_bleibt_offen(a):
+    archiv = a.Archiv()
+    archiv.messen("hk", datetime(2026, 10, 1, 10, 0), werte())
+    archiv.messen("hk", datetime(2026, 10, 1, 11, 0), werte())
+    stunde = archiv.stunden("hk")[0]
+    assert stunde["zustand"] is None
+    assert stunde["absenkung"] is None
+    assert stunde["anforderung"] == {}
+
+
+def test_tag_zaehlt_stunden_je_zustand_und_kelvinstunden(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(25):
+        zustand = "heizpause" if h < 4 else "programm"
+        archiv.messen(
+            "hk", t + timedelta(hours=h), werte() | {"zustand": zustand, "absenkung": 2.0 * (h < 4)}
+        )
+    tag = archiv.tage_heizkreis("hk")[0]
+    assert tag["zustand_h"] == {"heizpause": 4.0, "programm": 20.0}
+    assert tag["absenkung_kh"] == 8.0
+
+
+def test_archiv_der_fassung_3_laedt_ohne_zustand(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(25):
+        archiv.messen("hk", t + timedelta(hours=h), werte())
+    roh = archiv.als_dict() | {"fassung": 3}
+    for stunde in roh["stunden_hk"]["hk"].values():
+        for feld in ("zustand", "absenkung", "kurve", "anforderung"):
+            stunde.pop(feld)
+    for feld in ("kessellauf", "lauf_offen", "umstellungen"):
+        roh.pop(feld)
+    alt = a.Archiv.aus_dict(roh)
+    assert alt.stunden("hk")[0].get("zustand") is None
+    assert alt.tage_heizkreis("hk")[0]["zustand_h"] is None
+    assert alt.laeufe("k") == {}
+    assert alt.umstellungen == {}
+
+
+def test_kessellauf_je_tag_mit_mindestlaufzeit(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 6, 0)
+    leistung = [False] * 2 + [True] * 30 + [False] * 4 + [True] * 12 + [False] * 2
+    for i, laeuft in enumerate(leistung):
+        archiv.kessel_lauf("k", t + timedelta(minutes=5 * i), laeuft, 145.0)
+    assert archiv.laeufe("k") == {"2026-10-01": [["06:10", 150, 145.0], ["09:00", 60, 145.0]]}
+
+
+def test_kessellauf_uebersteht_einen_neustart(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 6, 0)
+    for i in range(6):
+        archiv.kessel_lauf("k", t + timedelta(minutes=5 * i), True)
+    wieder = a.Archiv.aus_dict(archiv.als_dict())
+    wieder.kessel_lauf("k", t + timedelta(minutes=35), True)
+    wieder.kessel_lauf("k", t + timedelta(minutes=40), False)
+    assert wieder.laeufe("k") == {"2026-10-01": [["06:00", 40, None]]}
+
+
+def test_kessellauf_endet_nach_einer_luecke_beim_letzten_takt(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 6, 0)
+    archiv.kessel_lauf("k", t, True)
+    archiv.kessel_lauf("k", t + timedelta(minutes=10), True)
+    archiv.kessel_lauf("k", t + timedelta(hours=2), True)
+    archiv.kessel_lauf("k", t + timedelta(hours=2, minutes=10), None)
+    archiv.kessel_lauf("k", t + timedelta(hours=2, minutes=15), False)
+    assert archiv.laeufe("k") == {"2026-10-01": [["06:00", 10, None], ["08:00", 15, None]]}
+
+
+def test_umstellungen_je_tag_bleiben_und_werden_gekuerzt(a):
+    archiv = a.Archiv()
+    archiv.umstellen(datetime(2026, 1, 1, 8, 15), "/1/15/0/3/21/0", "16.0", "anlage")
+    archiv.umstellen(datetime(2026, 10, 1, 9, 30), "/1/15/0/3/50/0", "6", "heatnexus")
+    wieder = a.Archiv.aus_dict(archiv.als_dict())
+    assert wieder.umstellungen["2026-10-01"] == [["09:30", "/1/15/0/3/50/0", "6", "heatnexus"]]
+    wieder.kuerzen(date(2027, 2, 15))
+    assert list(wieder.umstellungen) == ["2026-10-01"]

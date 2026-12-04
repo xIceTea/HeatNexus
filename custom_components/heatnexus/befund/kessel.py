@@ -71,7 +71,22 @@ def _getragen(kwh: float, lauf: float | None, nenn: float | None) -> bool:
     return kwh <= (lauf + LAUF_RESERVE_H) * nenn
 
 
-def laufzeit(tage: list[dict[str, Any]], zaehler: tuple[float, float] | None) -> form.Befund:
+def laeufe_je_tag(laeufe: dict[str, list[list[Any]]]) -> list[list[Any]]:
+    """Je Tag `[Datum, Läufe, Minuten, Anteil unter Mindestlaufzeit]`; ohne `20/28` ist der Anteil offen."""
+    zeilen = []
+    for datum, liste in sorted(laeufe.items()):
+        bekannt = [lauf for lauf in liste if len(lauf) > 2 and lauf[2]]
+        unter = sum(lauf[1] < lauf[2] for lauf in bekannt)
+        anteil = round(unter / len(bekannt), 2) if bekannt else None
+        zeilen.append([datum, len(liste), sum(lauf[1] for lauf in liste), anteil])
+    return zeilen
+
+
+def laufzeit(
+    tage: list[dict[str, Any]],
+    zaehler: tuple[float, float] | None,
+    laeufe: dict[str, list[list[Any]]] | None = None,
+) -> form.Befund:
     """Laufzeit je Start und Starts je Tag über die letzten Heiztage; dazu der Gesamtstand."""
     if not tage and zaehler is None:
         return form.fehlt("laufzeit", "kessel")
@@ -86,6 +101,7 @@ def laufzeit(tage: list[dict[str, Any]], zaehler: tuple[float, float] | None) ->
         "zaehler": list(zaehler) if zaehler else None,
         "gesamt_h_je_start": round(zaehler[1] / zaehler[0], 2) if zaehler and zaehler[0] else None,
         "je_tag": [[t["datum"], b, bool(t.get("heiztag"))] for t, _, b in paare],
+        "laeufe": laeufe_je_tag(laeufe or {})[-FENSTER:],
     }
     if not starts:
         return form.Befund("laufzeit", form.SAMMELT, angaben=angaben)

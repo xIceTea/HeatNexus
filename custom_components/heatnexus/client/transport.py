@@ -8,8 +8,10 @@ Zeichensatzkette in `_decode`.
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from collections.abc import Mapping
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 import json
 import logging
 import time
@@ -36,6 +38,9 @@ from ..exceptions import CannotConnect, WindhagerWriteError, mit_text
 from .gemeinsam import FEHLGESCHLAGEN
 
 _LOGGER = logging.getLogger(__name__)
+# Wer gerade schreibt; die Automatik setzt „automatik“, damit der Befund Umstellungen von Hand erkennt.
+SCHREIBHERKUNFT: ContextVar[str | None] = ContextVar("heatnexus_schreibherkunft", default=None)
+SCHREIBVORGAENGE_MAX = 50
 
 
 def host_trennen(host: str) -> tuple[str, int | None]:
@@ -359,7 +364,14 @@ class TransportMixin:
             schluessel = "schreiben_ohne_antwort" if status >= 500 else "wert_abgelehnt"
             raise mit_text(WindhagerWriteError, schluessel, oid=oid, status=status)
         self.vormerken(oid, value)
+        self._schreibvorgang_merken(oid, str(value))
         _LOGGER.debug("Auf %s geschrieben: %s", oid, value)
+
+    def _schreibvorgang_merken(self, oid: str, wert: str) -> None:
+        """Die letzten Schreibvorgänge `(Nummer, Zeit, Adresse, Wert, Herkunft)` für den Befund."""
+        liste = self.__dict__.setdefault("schreibvorgaenge", deque(maxlen=SCHREIBVORGAENGE_MAX))
+        nummer = liste[-1][0] + 1 if liste else 1
+        liste.append((nummer, time.monotonic(), oid, wert, SCHREIBHERKUNFT.get()))
 
     async def nachlesen(self, oid: str) -> str | None:
         """Den Wert so lesen, wie die Anlage ihn führt; eine Vormerkung bleibt außen vor."""

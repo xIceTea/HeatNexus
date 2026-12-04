@@ -26,6 +26,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
+from ..client.transport import SCHREIBHERKUNFT
 from ..const import DOMAIN
 from ..helpers import get_oid_value
 from ..registrierung import geraetename
@@ -96,6 +97,21 @@ EREIGNIS_EMPFEHLUNG = f"{DOMAIN}_automatik_empfehlung"
 EMPFEHLUNG_MAX = timedelta(hours=6)
 # So lange gilt nach einer Rücknahme der Raumsoll vor dem Eingriff, solange `1/1` noch den geschriebenen zeigt.
 SOLL_NACHLAUF = timedelta(minutes=10)
+
+
+def _als_automatik(
+    schreiben: Callable[[str, str], Awaitable[None]],
+) -> Callable[[str, str], Awaitable[None]]:
+    """Schreibvorgänge der Automatik tragen ihre Herkunft; der Befund zählt sie nicht als Umstellung."""
+
+    async def schreiben_als_automatik(oid: str, wert: str) -> None:
+        marke = SCHREIBHERKUNFT.set("automatik")
+        try:
+            await schreiben(oid, wert)
+        finally:
+            SCHREIBHERKUNFT.reset(marke)
+
+    return schreiben_als_automatik
 
 
 def _messwert(zustand: Any) -> Any:
@@ -192,7 +208,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
         self.steller = Steller(
             self.prefix,
             beschreibung.get("preset_allowed") or [],
-            coordinator.client.update,
+            _als_automatik(coordinator.client.update),
             Stand.aus_dict(z.get("stand")),
         )
         self._stufen_laden(z)

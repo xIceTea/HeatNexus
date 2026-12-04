@@ -204,7 +204,7 @@ def _kessel(
         for t in archiv.tage_kessel(k.kennung, at_je_tag)
     ]
     befunde = [
-        _als_dict(kessel.laufzeit(tage, k.zaehler)),
+        _als_dict(kessel.laufzeit(tage, k.zaehler, archiv.laeufe(k.kennung))),
         _als_dict(kessel.starts(tage)),
         _als_dict(
             kessel.energie(tage, grenze, heizgrenze, k.nennleistung),
