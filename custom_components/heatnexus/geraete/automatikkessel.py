@@ -44,7 +44,13 @@ NAMEN: dict[str, str] = {
 }
 
 TABELLEN: dict[str, dict[int, str]] = {
-    "46/104": {0: "Keine Zündung", 1: "Sofort", 2: "Automatisch", 3: "Sperrzeit", 4: "Fern"},
+    "46/104": {
+        0: "Keine Zündung",
+        1: "Sofort",
+        2: "Automatisch",
+        3: "Sperrzeit",
+        4: "Zünden per App",
+    },
 }
 
 NUR_BUS: tuple[str, ...] = ()
@@ -53,8 +59,8 @@ NUR_BUS: tuple[str, ...] = ()
 # eingeschalteter elektrischer Zündung (`12/105`) und in Standby, Zündphase oder
 # „Zündung bereit" (`2/1` = 3, 6, 13); ein brennender Kessel wird nicht gezündet.
 _zuendbereit = {"12/105": ("1",), "2/1": ("3", "6", "13")}
-# Abbrechen geht nur, solange ein Zündauftrag läuft (`46/104` sofort, automatisch, Sperrzeit).
-_zuendung_laeuft = {**_zuendbereit, "46/104": ("1", "2", "3")}
+# Abbrechen geht nur, solange ein Zündauftrag läuft (`46/104` Zündmodus ≠ 0 Keine Zündung), wie am Touch.
+_zuendung_laeuft = {**_zuendbereit, "46/104": ("1", "2", "3", "4")}
 _nachlesen = ("46/104", "2/1")
 
 

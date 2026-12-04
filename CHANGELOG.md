@@ -38,6 +38,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
+- LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

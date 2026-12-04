@@ -98,3 +98,15 @@ def test_abbrechen_nur_bei_laufender_zuendung(freigabe, zuendung):
 def test_jede_freigabeadresse_wird_nachgelesen(zuendung):
     for taste in (e for e in zuendung.ENTITAETEN if e.get("platform") == "button"):
         assert set(taste["freigabe"]) <= set(taste["nachlesen"]) | {"12/105"}, taste["name"]
+
+
+def test_abbrechen_auch_beim_zuenden_per_app(freigabe, zuendung):
+    """Der Touch bricht jede gewählte Zündung ab, auch `46/104` Zündmodus = 4 Zünden per App."""
+    regeln = _taste(zuendung, "0")["freigabe"]
+    assert freigabe.freigegeben(
+        regeln, PRAEFIX, _werte(**{"12_105": "1", "2_1": "6", "46_104": "4"})
+    )
+
+
+def test_zuendmodus_4_heisst_wie_am_touch(zuendung):
+    assert zuendung.TABELLEN["46/104"][4] == "Zünden per App"
