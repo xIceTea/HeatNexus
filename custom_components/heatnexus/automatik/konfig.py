@@ -139,6 +139,8 @@ def pruefen(roh: Mapping[str, Any], behalten: Collection[str] = ()) -> dict[str,
         "fenster": _liste(roh.get("fenster"), LISTEN_MAX["fenster"]),
         "fenster_erkennung": bool(roh.get("fenster_erkennung", False)),
         "befund_melden": bool(roh.get("befund_melden", False)),
+        # Wirkung messen: Schreib- und Rechenwochen im Wechsel; ab Werk aus, weil es Eingriffe kostet.
+        "messung": bool(roh.get("messung", False)),
         "vorrang": _liste(roh.get("vorrang"), LISTEN_MAX["vorrang"]),
         "heizkurve": heizkurve(roh.get("heizkurve")),
         "eigene": abweichungen(profil, eigene, ausrichtung, behalten),

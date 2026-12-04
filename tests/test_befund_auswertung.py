@@ -132,11 +132,16 @@ def test_kessel_vergleicht_starts_mit_und_ohne_automatik(m):
     assert [b["art"] for b in befunde] == ["laufzeit", "starts", "energie"]
 
 
-def test_eingriffstage_der_mitversorgten_zaehlen_beim_kessel(m):
+def test_wirkungstage_ohne_messung_tragen_keinen_block(m):
     aus, arch = m
-    archiv = gefuellt(arch)
-    tage = aus.eingriffstage(archiv, ["hk"])
-    assert tage and set(tage.values()) == {None}
+    tage = aus.wirkungstage(gefuellt(arch), ["hk"])
+    assert tage and {t["block"] for t in tage.values()} == {None}
+    starts = next(
+        b
+        for b in aus.anlage(gefuellt(arch), kontext(aus))["abschnitte"][-1]["befunde"]
+        if b["art"] == "starts"
+    )
+    assert (starts["status"], starts["grund"]) == ("sammelt", "messung")
 
 
 def test_pflege_abschnitt_je_geraet(m):
@@ -234,3 +239,17 @@ def test_im_verbund_gilt_je_tag_das_kaeltere_tagesmittel(m):
     assert at["2026-01-01"] == 3.0
     waermer = aus.Kontext("DE", [kreis], [], versorgte_at={tag: eigene[tag] + 9.0})
     assert aus._anlagentage(archiv, waermer)[0][tag] == eigene[tag]
+
+
+def test_puffer_mit_schwelle_bekommt_einen_abschnitt(m):
+    aus, arch = m
+    lage = load_standalone("befund.pufferlage")
+    werte = lage.Werte(soll=59.5, hysterese=16.0, tpe=55.0)
+    mit = aus.Puffergeraet("pu", "Puffer", werte, lage.Verlauf(), modulfunktion=3)
+    ohne = aus.Puffergeraet("pu2", "Puffer 2", werte, lage.Verlauf(), modulfunktion=0)
+    k = kontext(aus)
+    k = aus.Kontext(k.land, k.heizkreise, k.kessel, puffer=[mit, ohne])
+    abschnitte = aus.anlage(gefuellt(arch), k)["abschnitte"]
+    puffer = [a for a in abschnitte if a["art"] == "puffer"]
+    assert [a["kennung"] for a in puffer] == ["pu"]
+    assert puffer[0]["befunde"][0]["wert"] == pytest.approx(3.5)

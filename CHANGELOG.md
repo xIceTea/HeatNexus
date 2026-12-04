@@ -29,6 +29,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
 
+- Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
+- Die Auswertung zeigt je Puffer den Abstand zur nächsten Anforderung und den Trend.
+- Auf Wunsch misst die Automatik die eigene Wirkung im Wechsel von Schreib- und Rechenwochen.
+- Die Kachel „Wirkung der Automatik“ zählt die Eingriffe je Woche.
+- „Starts mit Automatik“ führt die Grenzen der Spanne als Attribute.
+
 ### Geändert
 
 - Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
@@ -38,6 +44,8 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Ändern oder Löschen einer früher eingetragenen Lieferung lässt das Warnlevel Lagerraum stehen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - BioWIN: Der Lieferdialog nennt, dass der Befüllgrad Lagerraum wieder bei 100 % beginnt ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
+
+- „Starts mit Automatik“ zeigt erst einen Wert, sobald die Messung der Wirkung belastbar ist.
 
 ### Behoben
 

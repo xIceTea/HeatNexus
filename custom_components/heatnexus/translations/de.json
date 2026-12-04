@@ -539,7 +539,15 @@
         "name": "Auswertung Laufzeit je Start"
       },
       "befund_starts": {
-        "name": "Auswertung Starts mit Automatik"
+        "name": "Auswertung Starts mit Automatik",
+        "state_attributes": {
+          "spanne_unten": {
+            "name": "Untere Grenze der Spanne"
+          },
+          "spanne_oben": {
+            "name": "Obere Grenze der Spanne"
+          }
+        }
       },
       "befund_energie": {
         "name": "Auswertung Energie je Heizgradtag"

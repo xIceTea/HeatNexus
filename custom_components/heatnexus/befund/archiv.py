@@ -12,7 +12,7 @@ TAGE_TAGE = 400
 UNTER_K = 3.0
 # Ein abgeschalteter Heizkreis meldet je nach Steuerung 0 oder sein Frostschutz-Soll von 5 °C.
 SOLL_AUS_C = 5.0
-FASSUNG = 3
+FASSUNG = 4
 HEIZKREIS = "hk"
 KESSEL = "k"
 MESSWERTE = ("at", "vl", "vi", "soll")
@@ -20,6 +20,14 @@ MESSWERTE = ("at", "vl", "vi", "soll")
 STUNDE = "%Y-%m-%d %H"
 # Teile, die aus der Langzeitstatistik nachgerechnet werden; jeder führt seinen eigenen Stand.
 NACHRECHNEN_TEILE = ("stunden", "pflege", "abgas")
+# Ein Lauf, dessen letzter Wert länger zurückliegt, endete unbeobachtet, etwa bei einem Neustart.
+LAUF_LUECKE = timedelta(minutes=15)
+# Höchstens so viele Umstellungen je Tag; mehr wäre ein Fehler im Vergleich, kein Bedienen.
+UMSTELLUNGEN_JE_TAG = 100
+# Ein Tag gehört zu einem Block der Messung, wenn so viele Stunden ihn tragen und keine einen anderen.
+BLOCK_STUNDEN = 20
+# Unbehagen in K·h zählt erst ab dieser Abweichung unter dem Ziel; kleinere liegen im Messrauschen.
+KOMFORT_TOTBAND_K = 0.2
 
 
 def _schluessel(zeit: datetime) -> str:
@@ -49,7 +57,52 @@ def _stunde_heizkreis(messungen: list[dict[str, Any]]) -> dict[str, Any]:
     stunde["raeume"] = {
         r: [_mittel(p[0] for p in ps), _mittel(p[1] for p in ps)] for r, ps in raeume.items()
     }
-    return stunde
+    return stunde | _stunde_automatik(messungen)
+
+
+def _anteile(messungen: list[dict[str, Any]], feld: str) -> dict[str, float] | None:
+    """Anteil der Takte je Zustand, mit Fremdwärme als eigenem Anteil; ohne Angabe `None`."""
+    mit = [m for m in messungen if m.get(feld) is not None]
+    if not mit:
+        return None
+    zaehler: dict[str, int] = {}
+    for m in mit:
+        for name in (m[feld], "vorrang" if m.get("vorrang") and feld == "zustand" else None):
+            if name is not None:
+                zaehler[name] = zaehler.get(name, 0) + 1
+    return {n: round(z / len(mit), 2) for n, z in zaehler.items()}
+
+
+def _stunde_automatik(messungen: list[dict[str, Any]]) -> dict[str, Any]:
+    """Anteil je Zustand, Absenkung und Verschiebung in K, Anforderung je Raum in Prozent."""
+    anforderung: dict[str, list[Any]] = {}
+    for m in messungen:
+        for raum, wert in (m.get("anforderung") or {}).items():
+            anforderung.setdefault(raum, []).append(wert)
+    return {
+        "zustand": _anteile(messungen, "zustand"),
+        "zustand_vorgemerkt": _anteile(messungen, "zustand_vorgemerkt"),
+        "absenkung": _mittel(m.get("absenkung") for m in messungen),
+        "kurve": _mittel(m.get("kurve") for m in messungen),
+        "anforderung": {r: w for r, ws in anforderung.items() if (w := _mittel(ws)) is not None},
+        "block": _gemeinsam(m.get("block") for m in messungen),
+        "pv": max((p for m in messungen if (p := m.get("pv")) is not None), default=None),
+        "eingriffe": _anzahl(m.get("eingriffe") for m in messungen),
+    }
+
+
+def _anzahl(werte: Iterable[Any]) -> int | None:
+    """Summe ganzer Zahlen; ohne jede Angabe `None`, damit ältere Archive keine 0 zeigen."""
+    zahlen = [w for w in werte if isinstance(w, int) and not isinstance(w, bool)]
+    return sum(zahlen) if zahlen else None
+
+
+def _gemeinsam(werte: Iterable[Any]) -> str | None:
+    """Der eine Wert aller Angaben; verschiedene ergeben „gemischt“, keine Angabe `None`."""
+    verschieden = {w for w in werte if w is not None}
+    if not verschieden:
+        return None
+    return verschieden.pop() if len(verschieden) == 1 else "gemischt"
 
 
 def _stunde_kessel(messungen: list[dict[str, Any]]) -> dict[str, Any]:
@@ -86,7 +139,48 @@ def _tag_heizkreis(stunden: list[dict[str, Any]]) -> dict[str, Any]:
         "unter": unter,
         "folge": folge,
         "automatik_h": sum(bekannt) if (bekannt := _bekannt(stunden, "automatik")) else None,
+        "zustand_h": _zustand_h(stunden),
+        "vorgemerkt_h": _zustand_h(stunden, "zustand_vorgemerkt"),
+        "absenkung_kh": _summe(s.get("absenkung") for s in stunden),
+        "block": _block_des_tags(stunden),
+        "komfort_kh": _summe(_unbehagen(s) for s in stunden),
+        "pv_kwh": max((p for s in stunden if (p := s.get("pv")) is not None), default=None),
+        "eingriffe": _anzahl(s.get("eingriffe") for s in stunden),
     }
+
+
+def _block_des_tags(stunden: list[dict[str, Any]]) -> str | None:
+    bloecke = [s.get("block") for s in stunden if s.get("block") is not None]
+    if len(bloecke) < BLOCK_STUNDEN or len(set(bloecke)) != 1 or bloecke[0] == "gemischt":
+        return None
+    return bloecke[0]
+
+
+def _unbehagen(stunde: dict[str, Any]) -> float | None:
+    """Mittel der Räume: wie weit sie mehr als 0,2 K unter ihrem Ziel lagen, in K für diese Stunde."""
+    werte = [
+        max(ziel - ist - KOMFORT_TOTBAND_K, 0.0)
+        for ist, ziel in (stunde.get("raeume") or {}).values()
+        if ist is not None and ziel is not None
+    ]
+    return sum(werte) / len(werte) if werte else None
+
+
+def _zustand_h(stunden: list[dict[str, Any]], feld: str = "zustand") -> dict[str, float] | None:
+    """Stunden je Zustand der Automatik; `None`, wenn keine Stunde ihn kennt."""
+    bekannt = [s[feld] for s in stunden if isinstance(s.get(feld), dict)]
+    if not bekannt:
+        return None
+    summe: dict[str, float] = {}
+    for anteile in bekannt:
+        for name, anteil in anteile.items():
+            summe[name] = summe.get(name, 0.0) + anteil
+    return {n: round(h, 2) for n, h in summe.items()}
+
+
+def _summe(werte: Iterable[Any]) -> float | None:
+    zahlen = [w for w in werte if isinstance(w, int | float) and not isinstance(w, bool)]
+    return round(sum(zahlen), 2) if zahlen else None
 
 
 def _bekannt(stunden: list[dict[str, Any]], feld: str) -> list[bool]:
@@ -129,6 +223,11 @@ class Archiv:
         self.brennstoff: dict[str, dict[str, dict[str, Any]]] = {}
         # Je Wärmepumpe und Tag Temperatursummen und Zählerstände; die Logik steht in `waermepumpe.py`.
         self.wp: dict[str, dict[str, dict[str, Any]]] = {}
+        # Je Kessel und Tag die Brennerläufe `[Beginn, Minuten, Mindestlaufzeit]`; `lauf_offen` der laufende.
+        self.kessellauf: dict[str, dict[str, dict[str, Any]]] = {}
+        self.lauf_offen: dict[str, dict[str, str]] = {}
+        # Je Tag die Umstellungen `[Uhrzeit, Adresse, Wert, Quelle]`.
+        self.umstellungen: dict[str, list[list[Any]]] = {}
         self._offen: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
         self.nachgerechnet: dict[str, int] = {}
 
@@ -147,8 +246,11 @@ class Archiv:
             "abgas",
             "brennstoff",
             "wp",
+            "kessellauf",
         ):
             setattr(archiv, name, _verschachtelt(roh.get(name)))
+        archiv.lauf_offen = _offene_laeufe(roh.get("lauf_offen"))
+        archiv.umstellungen = _umstellungen(roh.get("umstellungen"))
         archiv.nachgerechnet = _nachrechenstand(roh.get("nachgerechnet"))
         archiv._lieferungen_kennzeichnen()
         if (roh.get("fassung") or 0) < FASSUNG:
@@ -191,6 +293,9 @@ class Archiv:
             "abgas": self.abgas,
             "brennstoff": self.brennstoff,
             "wp": self.wp,
+            "kessellauf": self.kessellauf,
+            "lauf_offen": self.lauf_offen,
+            "umstellungen": self.umstellungen,
         }
 
     def _quellen(self, art: str) -> tuple[dict, dict]:
@@ -236,6 +341,51 @@ class Archiv:
         stunden, _ = self._quellen(art)
         verdichten = _stunde_heizkreis if art == HEIZKREIS else _stunde_kessel
         stunden.setdefault(kennung, {})[schluessel] = verdichten(messungen)
+
+    def kessel_lauf(
+        self, kessel: str, zeit: datetime, laeuft: bool | None, mindest: float | None = None
+    ) -> None:
+        """Ein Takt des Brenners; ein Lauf endet mit dem ersten Takt ohne Leistung.
+
+        Ohne Angabe bleibt alles, wie es ist. Fehlen Takte länger als `LAUF_LUECKE`, endet ein
+        offener Lauf beim letzten gesehenen Takt.
+        """
+        if laeuft is None:
+            return
+        offen = self.lauf_offen.get(kessel)
+        zuletzt = datetime.fromisoformat(offen["zuletzt"]) if offen else None
+        if offen and zuletzt is not None and zeit - zuletzt > LAUF_LUECKE:
+            self._lauf_schliessen(kessel, offen, zuletzt)
+            offen = None
+        if laeuft:
+            beginn = offen["beginn"] if offen else zeit.isoformat()
+            self.lauf_offen[kessel] = {"beginn": beginn, "zuletzt": zeit.isoformat()}
+            if mindest is not None:
+                self.lauf_offen[kessel]["mindest"] = mindest
+        elif offen:
+            self._lauf_schliessen(kessel, offen, zeit)
+
+    def _lauf_schliessen(self, kessel: str, offen: dict[str, Any], ende: datetime) -> None:
+        self.lauf_offen.pop(kessel, None)
+        beginn = datetime.fromisoformat(offen["beginn"])
+        minuten = round((ende - beginn).total_seconds() / 60)
+        tag = self.kessellauf.setdefault(kessel, {}).setdefault(beginn.date().isoformat(), {})
+        tag.setdefault("laeufe", []).append(
+            [beginn.strftime("%H:%M"), minuten, offen.get("mindest")]
+        )
+
+    def laeufe(self, kessel: str) -> dict[str, list[list[Any]]]:
+        """Brennerläufe je Tag, als Kopie."""
+        return {
+            tag: [list(lauf) for lauf in v.get("laeufe", [])]
+            for tag, v in sorted(self.kessellauf.get(kessel, {}).items())
+        }
+
+    def umstellen(self, zeit: datetime, adresse: str, wert: Any, quelle: str) -> None:
+        """Eine Umstellung an der Steuerung: von Hand über HeatNexus oder an der Anlage selbst."""
+        liste = self.umstellungen.setdefault(zeit.date().isoformat(), [])
+        if len(liste) < UMSTELLUNGEN_JE_TAG:
+            liste.append([zeit.strftime("%H:%M"), adresse, wert, quelle])
 
     # --- Nachtragen -------------------------------------------------------
     def nachtragen(self, kreis: str, stunden: dict[str, dict[str, Any]]) -> int:
@@ -327,9 +477,10 @@ class Archiv:
         for quelle in (self.stunden_hk, self.stunden_k):
             for kennung, eintraege in quelle.items():
                 quelle[kennung] = {k: v for k, v in eintraege.items() if k[:10] >= grenze_s}
-        for quelle in (self.tage_hk, self.tage_k, self.abgas, self.wp):
+        for quelle in (self.tage_hk, self.tage_k, self.abgas, self.wp, self.kessellauf):
             for kennung, eintraege in quelle.items():
                 quelle[kennung] = {d: v for d, v in eintraege.items() if d >= grenze_t}
+        self.umstellungen = {d: v for d, v in self.umstellungen.items() if d >= grenze_t}
         for eintrag in self.brennstoff.values():
             if "zaehler" in eintrag:
                 eintrag["zaehler"] = {d: v for d, v in eintrag["zaehler"].items() if d >= grenze_t}
@@ -337,6 +488,31 @@ class Archiv:
 
 def _ganzzahl(wert: Any) -> bool:
     return isinstance(wert, int) and not isinstance(wert, bool)
+
+
+def _offene_laeufe(roh: Any) -> dict[str, dict[str, Any]]:
+    """Offene Läufe mit lesbarem Beginn und letztem Takt; alles andere verwerfen."""
+    if not isinstance(roh, dict):
+        return {}
+    gueltig = {}
+    for kessel, lauf in roh.items():
+        try:
+            datetime.fromisoformat(lauf["beginn"])
+            datetime.fromisoformat(lauf["zuletzt"])
+        except (TypeError, KeyError, ValueError):
+            continue
+        gueltig[str(kessel)] = dict(lauf)
+    return gueltig
+
+
+def _umstellungen(roh: Any) -> dict[str, list[list[Any]]]:
+    if not isinstance(roh, dict):
+        return {}
+    return {
+        str(tag): [list(e) for e in liste if isinstance(e, list) and len(e) == 4]
+        for tag, liste in roh.items()
+        if isinstance(liste, list)
+    }
 
 
 def _nachrechenstand(roh: Any) -> dict[str, int]:

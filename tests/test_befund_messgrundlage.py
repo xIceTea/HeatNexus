@@ -1,0 +1,141 @@
+"""Messgrundlage des Befunds: Zustand der Automatik, Anforderung je Raum, Umstellungen."""
+
+from __future__ import annotations
+
+from collections import deque
+from datetime import datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
+
+from .conftest import load_standalone
+
+
+@pytest.fixture(scope="module")
+def m():
+    load_standalone("automatik")
+    load_standalone("befund")
+    return load_standalone("befund.messgrundlage")
+
+
+@pytest.fixture(scope="module")
+def regel():
+    return load_standalone("automatik.regel")
+
+
+def daten(**werte):
+    """Eine Anlage mit Betriebswahl, Heizgrenze, Restzeit und einem Messwert."""
+    beschreibungen = [
+        {"oid": "/1/15/0/3/50/0", "type": "select"},
+        {"oid": "/1/15/0/3/21/0", "type": "number"},
+        {"oid": "/1/15/0/2/10/0", "type": "number"},
+        {"oid": "/1/15/0/0/0/0", "type": "temperature"},
+    ]
+    oids = {"/1/15/0/3/50/0": "1", "/1/15/0/3/21/0": "16.0", "/1/15/0/2/10/0": "120"}
+    oids["/1/15/0/0/0/0"] = "8.4"
+    return {"devices": beschreibungen, "oids": oids | werte}
+
+
+def test_anforderung_aus_prozent_oder_aktion(m):
+    assert m.anforderung("climate.a", "heat", {"heating_power": 40}) == 40.0
+    assert m.anforderung("climate.a", "heat", {"hvac_action": "heating"}) == 100.0
+    assert m.anforderung("climate.a", "heat", {"hvac_action": "idle"}) == 0.0
+    assert m.anforderung("climate.a", "off", {}) == 0.0
+    assert m.anforderung("climate.a", "unavailable", {"heating_power": 40}) is None
+    assert m.anforderung("sensor.raum", "21.0", {}) is None
+
+
+def test_automatik_nennt_zustand_fremdwaerme_und_absenkung(m, regel):
+    jetzt = datetime(2026, 10, 1, 10, 0).astimezone()
+    g = regel.Gedaechtnis(
+        absenkung_art="absenken",
+        absenkung_bis=jetzt + timedelta(hours=1),
+        absenkung_basis=21.0,
+        absenkung_soll=19.5,
+    )
+    laufzeit = SimpleNamespace(
+        zustand=regel.Zustand.SONNENTAG,
+        gedaechtnis=g,
+        konfig={"vorrang": ["binary_sensor.ofen"]},
+        vorrang_liefert=lambda: ["binary_sensor.ofen"],
+        kurve=SimpleNamespace(verschiebung=-0.5),
+        messblock="haette",
+        pv_tage={"2026-10-01": 4.2},
+    )
+    assert m.automatik(laufzeit, jetzt) == {
+        "zustand": "sonnentag",
+        "zustand_vorgemerkt": None,
+        "vorrang": True,
+        "absenkung": 1.5,
+        "kurve": -0.5,
+        "block": "haette",
+        "pv": 4.2,
+    }
+    assert m.automatik(None, jetzt) == {}
+    # In einer Rechenwoche wirkt an der Steuerung das Programm; der Sonnentag ist nur vorgemerkt.
+    laufzeit.beobachten = True
+    rechnet = m.automatik(laufzeit, jetzt)
+    assert (rechnet["zustand"], rechnet["zustand_vorgemerkt"]) == ("programm", "sonnentag")
+    assert (rechnet["absenkung"], rechnet["kurve"]) == (0.0, 0.0)
+
+
+def test_umstellung_an_der_anlage_wird_erkannt(m):
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    assert u.pruefen(client, daten(), 1000.0) == []
+    gefunden = u.pruefen(client, daten(**{"/1/15/0/3/21/0": "15.0"}), 1300.0)
+    assert gefunden == [("/1/15/0/3/21/0", "15.0", "anlage")]
+
+
+def test_restzeit_und_messwerte_sind_keine_umstellung(m):
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(), 1000.0)
+    neu = daten(**{"/1/15/0/2/10/0": "115", "/1/15/0/0/0/0": "7.9"})
+    assert u.pruefen(client, neu, 1300.0) == []
+
+
+def test_schreiben_ueber_heatnexus_ausser_der_automatik(m):
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(), 1000.0)
+    client.schreibvorgaenge.append((1, 1100.0, "/1/15/0/3/50/0", "6", None))
+    client.schreibvorgaenge.append((2, 1150.0, "/1/15/0/3/4/0", "19.5", "automatik"))
+    gefunden = u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1300.0)
+    # Der Wert im Abruf folgt dem eigenen Schreiben und zählt nicht ein zweites Mal.
+    assert gefunden == [("/1/15/0/3/50/0", "6", "heatnexus")]
+    assert u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1600.0) == []
+
+
+def test_geschriebener_wert_in_anderer_schreibweise(m):
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(), 1000.0)
+    client.schreibvorgaenge.append((1, 1100.0, "/1/15/0/3/21/0", "15", "automatik"))
+    assert u.pruefen(client, daten(**{"/1/15/0/3/21/0": "15.0"}), 1300.0) == []
+
+
+def test_schreiben_der_automatik_zaehlt_je_heizkreis_einmal(m):
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(), 1000.0)
+    client.schreibvorgaenge.append((1, 1100.0, "/1/15/0/3/4/0", "19.5", "automatik"))
+    client.schreibvorgaenge.append((2, 1101.0, "/1/15/0/2/10/0", "120", "automatik"))
+    u.pruefen(client, daten(), 1300.0)
+    assert m.eingriffe(u.automatik, "/1/15/0") == 1
+    assert m.eingriffe(u.automatik, "/1/15/1") == 0
+    u.pruefen(client, daten(), 1600.0)
+    assert m.eingriffe(u.automatik, "/1/15/0") == 0
+
+
+def test_betriebswahl_waehrend_der_warmwasserladung_ist_keine_umstellung(m):
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, daten(**{"/1/15/0/2/9/0": "1"}), 1000.0)
+    laedt = daten(**{"/1/15/0/3/50/0": "6", "/1/15/0/2/9/0": "3"})
+    assert u.pruefen(client, laedt, 1300.0) == []
+    # Nach der Ladung stellt die Steuerung zurück; auch das zählt nicht.
+    assert u.pruefen(client, daten(**{"/1/15/0/2/9/0": "1"}), 1600.0) == []
+    # Später von Hand umgestellt zählt wieder.
+    gefunden = u.pruefen(client, daten(**{"/1/15/0/3/50/0": "2", "/1/15/0/2/9/0": "1"}), 1900.0)
+    assert gefunden == [("/1/15/0/3/50/0", "2", "anlage")]

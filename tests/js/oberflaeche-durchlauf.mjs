@@ -2038,13 +2038,21 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   clearInterval(flaeche._automatikUhr);
   flaeche._automatikUhr = null;
 
-  // Einzelne Fenster: Starts mit und ohne Automatik, Räume meist zu warm, Heizgrenze als Skala.
-  const gruppe = (tage, starts, gradtage) => ({ tage, starts, gradtage, starts_je_gt: starts / gradtage });
+  // Einzelne Fenster: Wirkung der Automatik, Räume meist zu warm, Heizgrenze als Skala.
   const detail = (abschnitt, b) => flaeche._befundDetail({ abschnitt, b, anlageId, ort: "" });
   const alles = (teile) => teile.map(text).join(" | ");
   const kessel = { art: "kessel", kennung: "/1/60/0", titel: "Kessel" };
   const heizkreis = { art: "heizkreis", kennung, titel: "Heizkreis" };
-  bilanz.befund.starts = alles(detail(kessel, befund("starts", "unauffaellig", -50, { mit: gruppe(6, 6, 60), ohne: gruppe(8, 16, 80) })));
+  const wirkung = {
+    wochen: { schreibt: 4, haette: 4 },
+    aktivitaet: [["2026-01-12", "schreibt", { heizpause: 14 }, 3], ["2026-01-19", "haette", {}, null]],
+    komfort: { schreibt: 3.5, haette: 2.8 },
+    starts: { schreibt: 0.4, haette: 0.6, prozent: -32, spanne: [-40, -24], mit_pv: true },
+    laufzeit: { prozent: 1, spanne: [-5, 7] },
+  };
+  bilanz.befund.starts = alles(detail(kessel, befund("starts", "unauffaellig", -32, wirkung)));
+  const leer = { ...wirkung, starts: { ...wirkung.starts, spanne: [-40, 5] } };
+  bilanz.befund.startsOhneWert = alles(detail(kessel, befund("starts", "sammelt", null, leer, "wochen")));
   const jeRaum = { "sensor.a": { unter: 0, am: 5, leicht: 30, ueber: 65, stunden: 100 }, "sensor.b": { unter: 10, am: 5, leicht: 20, ueber: 65, stunden: 300 } };
   bilanz.befund.zuWarm = alles(detail(heizkreis, befund("raeume", "hinweis", 95, { zu_warm: true, je_raum: jeRaum })));
   const grenze = { ...befund("heizgrenze", "hinweis", 16.9, { abweichung: -7.1 }), einheit: "°C", vergleich: { eingestellt: 24 } };

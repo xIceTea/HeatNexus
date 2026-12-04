@@ -26,6 +26,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
+from ..client.transport import SCHREIBHERKUNFT
 from ..const import DOMAIN
 from ..helpers import get_oid_value
 from ..registrierung import geraetename
@@ -45,6 +46,7 @@ from . import (
     tagesansicht,
 )
 from .kurvenlauf import KurveMixin
+from .messwoche import HAETTE, MesswocheMixin
 from .quellen import QuellenMixin, ortszeit
 from .steller import (
     GEPRUEFT,
@@ -96,6 +98,21 @@ EREIGNIS_EMPFEHLUNG = f"{DOMAIN}_automatik_empfehlung"
 EMPFEHLUNG_MAX = timedelta(hours=6)
 # So lange gilt nach einer Rücknahme der Raumsoll vor dem Eingriff, solange `1/1` noch den geschriebenen zeigt.
 SOLL_NACHLAUF = timedelta(minutes=10)
+
+
+def _als_automatik(
+    schreiben: Callable[[str, str], Awaitable[None]],
+) -> Callable[[str, str], Awaitable[None]]:
+    """Schreibvorgänge der Automatik tragen ihre Herkunft; der Befund zählt sie nicht als Umstellung."""
+
+    async def schreiben_als_automatik(oid: str, wert: str) -> None:
+        marke = SCHREIBHERKUNFT.set("automatik")
+        try:
+            await schreiben(oid, wert)
+        finally:
+            SCHREIBHERKUNFT.reset(marke)
+
+    return schreiben_als_automatik
 
 
 def _messwert(zustand: Any) -> Any:
@@ -156,7 +173,7 @@ def _verlauf_laden(roh: Any) -> dict[str, Any]:
     return {"datum": str(verlauf.get("datum") or ""), "stunden": dict(verlauf.get("stunden") or {})}
 
 
-class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
+class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
     """Die Automatik eines Heizkreises."""
 
     def __init__(
@@ -192,7 +209,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
         self.steller = Steller(
             self.prefix,
             beschreibung.get("preset_allowed") or [],
-            coordinator.client.update,
+            _als_automatik(coordinator.client.update),
             Stand.aus_dict(z.get("stand")),
         )
         self._stufen_laden(z)
@@ -215,6 +232,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
         self._laeufe_laden(z)
         self._offenes_laden(z)
         self._kurve_laden(z)
+        self._messwoche_laden(z)
 
     def _fluechtiges_vorbereiten(self) -> None:
         """Was nur im Speicher lebt: Lage, Prognose, Fenster, Abwesenheit, fehlende Daten."""
@@ -277,7 +295,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
 
     @property
     def beobachten(self) -> bool:
-        return self.konfig.get("modus") == "beobachten"
+        """Im Modus „Beobachten“ und in den Rechenwochen der Messung geht nichts an die Steuerung."""
+        return self.konfig.get("modus") == "beobachten" or self.messblock == HAETTE
 
     @property
     def bezeichnung(self) -> str:
@@ -323,6 +342,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
             "hausmodell_tag": self._fehler_tag,
             "hausmodell_gelernt": self._modell_gelernt,
             "heizkurve": self.kurve_als_dict(),
+            "messblock": self.messblock,
         }
 
     # --- Lebenszyklus --------------------------------------------------------
@@ -558,12 +578,15 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin):
             kurve = g.absenkung_art == regel.KURVE and regel.absenkung_laeuft(g, jetzt)
             if (g.saison == regel.NUR_WW or kurve) and not self._steuerung_fehlt(jetzt):
                 await self._zuruecknehmen()
+            # Ohne Automatik gibt es keinen Block der Messung; das Archiv vermerkt keinen.
+            self.messblock = None
             self._setzen(regel.Zustand.AUS, "Automatik ausgeschaltet.")
             return
         self._wartet = self._steuerung_fehlt(jetzt)
         if self._wartet:
             self._warten(bestaetigung, takt)
             return
+        await self._messwoche_wechseln(jetzt)
         lage = self._handeingriff_pruefen(lage, jetzt)
         kandidat = regel.entscheiden(lage, self.gedaechtnis, self.werte)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)

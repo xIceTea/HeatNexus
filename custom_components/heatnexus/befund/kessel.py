@@ -25,11 +25,9 @@ MAX_JE_TAG = {"starts": 100.0, "bh": 24.0}
 LAUF_RESERVE_H = 2.0
 # Gradtage des Vergleichs: 20 °C minus Tagesmittel an jedem Heiztag, auch an milden Tagen.
 RAUM = 20.0
-VERGLEICH_TAGE = 90
-STARTS_STUFEN = {"vorlaeufig": 5, "belastbar": 14}
 
 
-def _deltas(tage: list[dict[str, Any]], feld: str) -> list[float | None]:
+def deltas(tage: list[dict[str, Any]], feld: str) -> list[float | None]:
     """Tageszuwachs eines Zählers; Rücksprung oder unmöglicher Zuwachs zählt als Lücke."""
     werte: list[float | None] = []
     vorher = None
@@ -71,11 +69,26 @@ def _getragen(kwh: float, lauf: float | None, nenn: float | None) -> bool:
     return kwh <= (lauf + LAUF_RESERVE_H) * nenn
 
 
-def laufzeit(tage: list[dict[str, Any]], zaehler: tuple[float, float] | None) -> form.Befund:
+def laeufe_je_tag(laeufe: dict[str, list[list[Any]]]) -> list[list[Any]]:
+    """Je Tag `[Datum, Läufe, Minuten, Anteil unter Mindestlaufzeit]`; ohne `20/28` ist der Anteil offen."""
+    zeilen = []
+    for datum, liste in sorted(laeufe.items()):
+        bekannt = [lauf for lauf in liste if len(lauf) > 2 and lauf[2]]
+        unter = sum(lauf[1] < lauf[2] for lauf in bekannt)
+        anteil = round(unter / len(bekannt), 2) if bekannt else None
+        zeilen.append([datum, len(liste), sum(lauf[1] for lauf in liste), anteil])
+    return zeilen
+
+
+def laufzeit(
+    tage: list[dict[str, Any]],
+    zaehler: tuple[float, float] | None,
+    laeufe: dict[str, list[list[Any]]] | None = None,
+) -> form.Befund:
     """Laufzeit je Start und Starts je Tag über die letzten Heiztage; dazu der Gesamtstand."""
     if not tage and zaehler is None:
         return form.fehlt("laufzeit", "kessel")
-    paare = list(zip(tage, _deltas(tage, "starts"), _deltas(tage, "bh"), strict=True))
+    paare = list(zip(tage, deltas(tage, "starts"), deltas(tage, "bh"), strict=True))
     fenster = [p for p in paare if p[0].get("heiztag") and None not in p[1:]][-FENSTER:]
     starts = sum(p[1] for p in fenster)
     stunden = sum(p[2] for p in fenster)
@@ -86,49 +99,13 @@ def laufzeit(tage: list[dict[str, Any]], zaehler: tuple[float, float] | None) ->
         "zaehler": list(zaehler) if zaehler else None,
         "gesamt_h_je_start": round(zaehler[1] / zaehler[0], 2) if zaehler and zaehler[0] else None,
         "je_tag": [[t["datum"], b, bool(t.get("heiztag"))] for t, _, b in paare],
+        "laeufe": laeufe_je_tag(laeufe or {})[-FENSTER:],
     }
     if not starts:
         return form.Befund("laufzeit", form.SAMMELT, angaben=angaben)
     stufe = form.stufe(len(fenster), **LAUFZEIT_STUFEN)
     return form.Befund(
         "laufzeit", form.UNAUFFAELLIG, round(stunden / starts, 1), "h", stufe, angaben
-    )
-
-
-def _gruppe(paare: list[tuple[dict[str, Any], float]]) -> dict[str, Any]:
-    gradtage = sum(RAUM - t["at"] for t, _ in paare)
-    starts = sum(s for _, s in paare)
-    return {
-        "tage": len(paare),
-        "starts": starts,
-        "gradtage": round(gradtage, 1),
-        "starts_je_gt": round(starts / gradtage, 3) if gradtage > 0 else None,
-    }
-
-
-def starts(tage: list[dict[str, Any]]) -> form.Befund:
-    """Starts je Gradtag an Heiztagen mit Eingriff der Automatik gegen Tage ohne.
-
-    Ein Zusammenhang, kein Beweis: Die Automatik greift eher an milden, sonnigen Tagen ein.
-    """
-    paare = [
-        (t, s)
-        for t, s in zip(tage, _deltas(tage, "starts"), strict=True)
-        if t.get("heiztag")
-        and t.get("eingriff") is not None
-        and s is not None
-        and t.get("at") is not None
-        and t["at"] < RAUM
-    ][-VERGLEICH_TAGE:]
-    mit = _gruppe([p for p in paare if p[0]["eingriff"]])
-    ohne = _gruppe([p for p in paare if not p[0]["eingriff"]])
-    angaben = {"mit": mit, "ohne": ohne}
-    stufe = form.stufe(min(mit["tage"], ohne["tage"]), **STARTS_STUFEN)
-    if stufe == form.SAMMELT or not ohne["starts_je_gt"] or mit["starts_je_gt"] is None:
-        return form.Befund("starts", form.SAMMELT, angaben=angaben)
-    verhaeltnis = (mit["starts"] / mit["gradtage"]) / (ohne["starts"] / ohne["gradtage"])
-    return form.Befund(
-        "starts", form.UNAUFFAELLIG, round(100 * (verhaeltnis - 1)), "%", stufe, angaben
     )
 
 

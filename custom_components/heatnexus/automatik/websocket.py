@@ -176,6 +176,7 @@ def _eintrag(
         pausiert_bis=laufzeit.pausiert_bis.isoformat() if laufzeit.pausiert_bis else None,
         entitaeten={**_entitaeten(hass, device_id), "aussen": laufzeit.aussen_entitaet()},
         heizkurve=laufzeit.kurve_anzeige(),
+        messblock=laufzeit.messblock,
     )
     return ergebnis
 
@@ -395,6 +396,7 @@ EINSTELLUNGEN = {
     vol.Optional("fenster"): _liste(LISTEN_MAX["fenster"]),
     vol.Optional("fenster_erkennung"): bool,
     vol.Optional("befund_melden"): bool,
+    vol.Optional("messung"): bool,
     vol.Optional("vorrang"): _liste(LISTEN_MAX["vorrang"]),
     vol.Optional("heizkurve"): {
         vol.Optional("aktiv"): bool,

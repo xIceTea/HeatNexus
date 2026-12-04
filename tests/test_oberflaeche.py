@@ -1071,8 +1071,8 @@ def test_der_reiter_automatik_folgt_dem_entwurf(durchlauf):
     automatik = durchlauf["automatik"]
     assert automatik["marken"] == ["Sonnentag · beobachtet"]
     assert (
-        automatik["felder"] == 29
-    )  # Profil, zwei Heizgrenzen, fünfundzwanzig Werte und die Auswertung
+        automatik["felder"] == 30
+    )  # Profil, zwei Heizgrenzen, fünfundzwanzig Werte, die Auswertung und die Messung
     assert automatik["geaendert"] == 1
     assert automatik["protokoll"] == 1
     assert automatik["einladungen"] == 1
@@ -1095,6 +1095,7 @@ def test_der_reiter_automatik_folgt_dem_entwurf(durchlauf):
         "Zeitplan",
         "Schutz und Prognose",
         "Benachrichtigungen",
+        "Wirkung",
     ]
     assert automatik["ausrichtung"] == [
         ["Eco", "false"],
@@ -1154,6 +1155,7 @@ def test_ja_nein_felder_der_einstellungen_sind_schalter(durchlauf):
         ["Prognose an Standort anpassen", "false"],
         ["Empfehlung in der Seitenleiste melden", "false"],
         ["Hinweise der Auswertung in der Seitenleiste melden", "false"],
+        ["Wirkung messen", "false"],
     ]
     # Ein Klick schaltet um und gilt als Änderung; zurückgeschaltet ist Speichern wieder grau.
     assert automatik["jaNeinKlick"] == ["false", "true", "true", False]
@@ -1824,11 +1826,26 @@ def test_quittieren_ruft_den_dienst_mit_dem_eintrag(durchlauf):
     }
 
 
-def test_starts_mit_und_ohne_automatik_stehen_im_vergleich(durchlauf):
+def test_wirkung_zeigt_eingriffe_komfort_und_spanne(durchlauf):
     text = durchlauf["befund"]["starts"]
-    assert "Mit Eingriff der Automatik" in text
-    assert "0,1 Starts je Gradtag · 6 Tage" in text
-    assert "0,2 Starts je Gradtag · 8 Tage" in text
+    assert "Heizpause 14 h · 3 Eingriffe" in text
+    # Ohne Zähler im Archiv steht keine Zahl, auch keine 0.
+    assert "kein Eingriff" in text
+    assert "0 Eingriffe" not in text
+    assert "3,5 K·h je Woche" in text
+    assert "-40 bis -24 %" in text
+    assert "bereinigt um den Ertrag der PV-Anlage" in text
+    # Die Laufzeit liegt im Rauschen und erscheint nicht.
+    assert "Laufzeit je Gradtag" not in text
+
+
+def test_wirkung_ohne_belastbaren_wert_nennt_keinen_vergleich(durchlauf):
+    text = durchlauf["befund"]["startsOhneWert"]
+    assert "Noch nicht messbar" in text
+    assert "4 Wochen mit Schreiben" in text
+    assert "Starts je Gradtag" not in text
+    assert "bis 5 %" not in text
+    assert "PV-Anlage" not in text
 
 
 def test_zu_warme_raeume_nennen_die_abhilfe(durchlauf):

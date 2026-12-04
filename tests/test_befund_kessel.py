@@ -149,48 +149,6 @@ def test_wochenpunkte_ueberspringen_luecken(k):
     assert len(punkte) == 2
 
 
-def vergleichsreihe(ohne: int, mit: int, offen: int = 0):
-    """Ohne Eingriff zwei Starts am Tag, mit Eingriff einer; jeweils 10 Gradtage."""
-    tage, starts, bh = [], 1000.0, 5000.0
-    arten = [False] * ohne + [True] * mit + [None] * offen
-    for i, eingriff in enumerate(arten):
-        starts += 1 if eingriff else 2
-        bh += 3
-        tage.append(
-            {
-                "datum": f"2026-10-{i + 1:02d}",
-                "starts": starts,
-                "bh": bh,
-                "at": 10.0,
-                "heiztag": True,
-                "eingriff": eingriff,
-            }
-        )
-    return tage
-
-
-def test_starts_je_gradtag_mit_und_ohne_automatik(k):
-    befund = k.starts(vergleichsreihe(10, 10))
-    assert befund.art == "starts"
-    assert befund.wert == -50
-    assert befund.einheit == "%"
-    assert befund.status == "unauffaellig"
-    assert befund.stufe == "vorlaeufig"
-    assert befund.angaben["mit"]["tage"] == 10
-    assert befund.angaben["ohne"]["starts_je_gt"] == pytest.approx(0.2)
-
-
-def test_starts_ohne_tage_mit_eingriff_sammelt(k):
-    befund = k.starts(vergleichsreihe(12, 0))
-    assert befund.status == "sammelt"
-    assert befund.wert is None
-
-
-def test_starts_tage_ohne_angabe_zaehlen_nicht(k):
-    befund = k.starts(vergleichsreihe(6, 6, offen=5))
-    assert befund.angaben["mit"]["tage"] + befund.angaben["ohne"]["tage"] == 11
-
-
 def test_energie_ohne_tag_unter_der_rechengrenze_nennt_den_aussenfuehler(k):
     """Genug Heiztage, aber kein Tagesmittel unter der Rechengrenze: der Grund statt „sammelt“."""
     sommer = reihe(20, monat=8, kwh=20.0, at=22.0, heiztag=False)
@@ -203,3 +161,19 @@ def test_energie_ohne_tag_unter_der_rechengrenze_nennt_den_aussenfuehler(k):
         sommer + reihe(3, monat=11, kwh=120.0, at=18.0), grenze=15.0, heizgrenze=17.0
     )
     assert wenige.status == "sammelt"
+
+
+def test_laeufe_je_tag_mit_anteil_unter_der_mindestlaufzeit(k):
+    laeufe = {
+        "2026-10-01": [["06:10", 150, 145.0], ["09:00", 60, 145.0]],
+        "2026-10-02": [["07:00", 30, None]],
+    }
+    assert k.laeufe_je_tag(laeufe) == [
+        ["2026-10-01", 2, 210, 0.5],
+        ["2026-10-02", 1, 30, None],
+    ]
+
+
+def test_laufzeit_fuehrt_die_laeufe_je_tag(k):
+    befund = k.laufzeit(reihe(3), None, {"2026-10-01": [["06:10", 150, 145.0]]})
+    assert befund.angaben["laeufe"] == [["2026-10-01", 1, 150, 0.0]]
