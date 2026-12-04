@@ -58,7 +58,7 @@ def tasten(zaehler: tuple[str, str, str]) -> list[dict]:
         # bis zur nächsten Wartung neu. Nur bei `40/28` Wartung Aus/Ein = Ein und mit Freigabe der Fachebene.
         {
             "oid": "/39/100/0",
-            "name": "Wartung durchgeführt",
+            "name": "Wartungsintervall neu starten",
             "platform": "button",
             "ebene": "service",
             "nachlesen": (zaehler[-1], "40/28"),

@@ -99,7 +99,7 @@ def test_das_alte_eingabefeld_eines_fachparameters_wird_geloescht(hass):
 
 @pytest.mark.parametrize(("freigabe", "bleibt"), [(False, False), (True, True)])
 def test_eine_taste_der_serviceebene_braucht_die_freigabe(client_module, freigabe, bleibt):
-    """Ohne Haken „Service-/Werksebene bedienbar“ entfällt „Wartung durchgeführt“ an `39/100`."""
+    """Ohne Haken „Service-/Werksebene bedienbar“ entfällt „Wartungsintervall neu starten“ an `39/100` Wartung."""
     c = client_module.WindhagerHttpClient(
         "192.0.2.10", "geheim", levels=["info", "operate"], writable_advanced=freigabe
     )

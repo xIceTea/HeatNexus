@@ -293,7 +293,7 @@ def test_wartung_bestaetigen_wie_der_touch(geraete, modul, zaehler):
     """Der Touch-Dialog „Wartung“ der Serviceebene schreibt 3 an `39/100` Wartung."""
     taste = next(e for e in getattr(geraete, modul).ENTITAETEN if e["oid"] == "/39/100/0")
     assert (taste["platform"], taste["press_value"], taste["ebene"]) == ("button", "3", "service")
-    assert taste["name"] == "Wartung durchgeführt"
+    assert taste["name"] == "Wartungsintervall neu starten"
     # Nur bei `40/28` Wartung Aus/Ein = Ein; danach beginnt die Laufzeit bis Wartung neu.
     assert taste["freigabe"] == {"40/28": ("1",)}
     assert zaehler in taste["nachlesen"]
@@ -318,3 +318,10 @@ def test_logwin_und_aerowin_haben_keine_wartungstaste(geraete, modul):
 def test_restlaufzeit_bis_messung_hat_einen_gepflegten_namen(geraete, fct_type):
     """Ohne Herstellernamen fiele eine fremde Sprache auf den deutschen Namen zurück."""
     assert geraete.NAMEN[fct_type]["43/20"] == "Restlaufzeit bis Messung Kaminkehrer"
+
+
+def test_keine_zwei_tasten_eines_geraets_heissen_gleich(geraete):
+    """`39/94` = 3 und `39/100` = 3 quittieren Verschiedenes; gleich benannt wären sie nicht zu trennen."""
+    for modul in geraete.MODULE:
+        namen = [e["name"] for e in modul.ENTITAETEN if e.get("platform") == "button"]
+        assert len(namen) == len(set(namen)), modul.__name__
