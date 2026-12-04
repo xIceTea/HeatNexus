@@ -29,6 +29,8 @@ KESSELART: str | None = None
 # Der Kesselmischer heißt in der Tabelle wie der Heizkreismischer.
 NAMEN: dict[str, str] = {
     "20/108": "Betriebszustand",
+    # Ohne Herstellernamen; so trägt auch die Übersetzung den Namen des Touch.
+    "43/20": "Restlaufzeit bis Messung Kaminkehrer",
     "0/7": "Kesseltemperatur Ist",
     "58/115": "Mischer Wärmeerzeuger",
     # „Gerätetyp" heißt auch 12/38; 39/61 meldet die Leistung in kW.

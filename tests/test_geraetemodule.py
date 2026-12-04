@@ -291,3 +291,9 @@ def test_wartung_bestaetigen_wie_der_touch(geraete, modul, zaehler):
 @pytest.mark.parametrize("modul", ["automatikkessel", "waermepumpe_direkt"])
 def test_logwin_und_aerowin_haben_keine_wartungstaste(geraete, modul):
     assert not [e for e in getattr(geraete, modul).ENTITAETEN if e["oid"] == "/39/100/0"]
+
+
+@pytest.mark.parametrize("fct_type", [9, 10])
+def test_restlaufzeit_bis_messung_hat_einen_gepflegten_namen(geraete, fct_type):
+    """Ohne Herstellernamen fiele eine fremde Sprache auf den deutschen Namen zurück."""
+    assert geraete.NAMEN[fct_type]["43/20"] == "Restlaufzeit bis Messung Kaminkehrer"

@@ -37,6 +37,8 @@ KESSELART: str | None = None
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
 NAMEN: dict[str, str] = {
     "20/108": "Betriebszustand",
+    # Ohne Herstellernamen; so trägt auch die Übersetzung den Namen des Touch.
+    "43/20": "Restlaufzeit bis Messung Kaminkehrer",
     # Die Tabelle nennt hier nur den Messgrößenteil; wozu er gehört, sagt erst
     # die Einheit und der Bereich, den die Anlage meldet.
     "9/90": "Kaminkehrer Restlaufzeit",
