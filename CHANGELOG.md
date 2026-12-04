@@ -20,6 +20,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: HeatNexus stellt die Preiskategorie neutral, sobald Home Assistant stoppt oder neu startet.
 - AeroWIN: HeatNexus wiederholt die Selbstprüfung des Stromtarifs bei vorübergehenden Fehlern, statt sofort zu stoppen.
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
+- Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
 
 ### Geändert
 
@@ -27,6 +28,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
 - Hausmodell und Diagnose-Export der Automatik führen keinen Wind mehr.
 - Die Hilfe zur Automatik beschreibt den WW-Betrieb nach einem Ausfall von Home Assistant.
+
+### Behoben
+
+- Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 ## [1.17.0-beta.1] - 2026-12-02
 
