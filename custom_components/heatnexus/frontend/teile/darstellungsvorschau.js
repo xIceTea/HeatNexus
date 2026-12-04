@@ -32,12 +32,12 @@ function knoten(tag, klasse, text) {
 export const DarstellungsvorschauMixin = (Basis) =>
   class extends Basis {
     /** Ob die Vorschau neben der Auswahl eingeklappt ist; gilt je Benutzer. */
-    _vorschauZu() {
+    _vorschaubildZu() {
       return this._einstellungen().vorschau_zu === true;
     }
 
     /** Die Wahl speichern, ohne die Oberfläche neu zu bauen; das Fenster steht schon richtig. */
-    _vorschauZuMerken(zu) {
+    _vorschaubildZuMerken(zu) {
       this._anordnung = { ...this._anordnung, einstellungen: { ...this._einstellungen(), vorschau_zu: zu } };
       this._hass.callWS({ type: "heatnexus/anordnung/einstellungen", einstellungen: { vorschau_zu: zu } }).catch((err) => {
         console.warn("HeatNexus: Einstellung konnte nicht gespeichert werden", err);
@@ -49,7 +49,7 @@ export const DarstellungsvorschauMixin = (Basis) =>
      * Spalte und Streifen der Vorschau für das Fenster; `wert` liefert die Wahl im Entwurf.
      * Breit steht die Spalte rechts, schmal der Streifen oben. `zeichnen` stellt beide neu.
      */
-    _vorschauBauen(dialog, wert) {
+    _vorschaubildBauen(dialog, wert) {
       const spalte = knoten("div", "dv");
       const halt = knoten("div", "dv-halt");
       const klappe = knoten("button", "dv-klappe");
@@ -69,19 +69,19 @@ export const DarstellungsvorschauMixin = (Basis) =>
       klappe.addEventListener("click", () => {
         const zu = !dialog.classList.contains("zu");
         klappeStellen(zu);
-        this._vorschauZuMerken(zu);
+        this._vorschaubildZuMerken(zu);
       });
-      klappeStellen(this._vorschauZu());
+      klappeStellen(this._vorschaubildZu());
       const zeichnen = () => {
-        inhalt.replaceChildren(knoten("div", "dv-kopf", this._t("Vorschau")), this._vorschauFlaeche(wert));
-        streifen.replaceChildren(this._vorschauStreifen(wert));
+        inhalt.replaceChildren(knoten("div", "dv-kopf", this._t("Vorschau")), this._vorschaubildFlaeche(wert));
+        streifen.replaceChildren(this._vorschaubildStreifen(wert));
       };
       zeichnen();
       return { spalte, streifen, zeichnen };
     }
 
     /** Zeichen und Name wie in der Kopfzeile, mit der Menütaste davor, wenn sie gewählt ist. */
-    _vorschauMarke(wert) {
+    _vorschaubildMarke(wert) {
       const { farbig, unterzeile } = this._kopfmerkmale(wert("kopf"));
       const block = knoten("div", ["markenblock", farbig && "farbig", !unterzeile && "kurz"].filter(Boolean).join(" "));
       if (wert("menue") === "taste") block.appendChild(this._symbolKnoten("mdi:menu"));
@@ -90,14 +90,14 @@ export const DarstellungsvorschauMixin = (Basis) =>
     }
 
     /** Die Spur des Beispieltags in der gewählten Farbskala, mit Werten darin oder ohne. */
-    _vorschauSpur(wert, beschriften) {
+    _vorschaubildSpur(wert, beschriften) {
       const grenzen = { ...skala([], "raum"), farbskala: wert("zp_farbskala") };
       const sprache = this._sprachcode(this._panelSprache());
       return { grenzen, sprache, spur: tagesspur(BEISPIELTAG, grenzen, { t: this._t.bind(this), jetzt: JETZT, beschriften, sprache }) };
     }
 
     /** Die Fläche in der Spalte: Kopfzeile, Reiter, eine Karte mit Zeitprogramm, Kachel und Tasten. */
-    _vorschauFlaeche(wert) {
+    _vorschaubildFlaeche(wert) {
       const flaeche = knoten("div", "dv-flaeche");
       flaeche.setAttribute("aria-hidden", "true");
       flaeche.dataset.roh = "";
@@ -113,17 +113,17 @@ export const DarstellungsvorschauMixin = (Basis) =>
       const lage = knoten("div", "dv-lage");
       lage.append(knoten("i"), knoten("b", null, this._t("Heizprogramm 1")), knoten("span", null, this._t("läuft")));
       const imBalken = wert("zeitprogramme") === "spur";
-      const { grenzen, sprache, spur } = this._vorschauSpur(wert, imBalken);
+      const { grenzen, sprache, spur } = this._vorschaubildSpur(wert, imBalken);
       karte.append(kopf, zeile, lage, spur);
       if (!imBalken) karte.appendChild(this._schaltzeitenTabelle(tabelle(BEISPIELTAG, grenzen, { t: this._t.bind(this), sprache })));
       const unten = knoten("div", "dv-unten");
-      unten.append(this._vorschauKachel(), this._vorschauTasten());
-      flaeche.append(this._vorschauMarke(wert), reiter, karte, unten);
+      unten.append(this._vorschaubildKachel(), this._vorschaubildTasten());
+      flaeche.append(this._vorschaubildMarke(wert), reiter, karte, unten);
       return flaeche;
     }
 
     /** Eine Kachel der Auswertung mit Zustandspunkt und Spur in der Mengenfarbe. */
-    _vorschauKachel() {
+    _vorschaubildKachel() {
       const kachel = knoten("div", "befund-kachel");
       const kopf = knoten("span", "befund-kachelkopf");
       kopf.append(knoten("span", "befund-kachelname", this._t("Laufzeit je Start")), knoten("i", "befund-punkt st-unauffaellig"));
@@ -143,7 +143,7 @@ export const DarstellungsvorschauMixin = (Basis) =>
     }
 
     /** Haupttaste und gewöhnliche Taste; nur zum Ansehen, sie nehmen keinen Klick an. */
-    _vorschauTasten(nurHaupttaste = false) {
+    _vorschaubildTasten(nurHaupttaste = false) {
       const tasten = knoten("div", "dv-tasten");
       tasten.appendChild(knoten("span", "zp-taste zp-aktivieren", this._t("Aktivieren")));
       if (!nurHaupttaste) tasten.appendChild(knoten("span", "zp-taste", this._t("Bearbeiten")));
@@ -151,13 +151,13 @@ export const DarstellungsvorschauMixin = (Basis) =>
     }
 
     /** Der Streifen am Handy: Zeichen und Name, Raumtemperatur, Haupttaste und die Spur darunter. */
-    _vorschauStreifen(wert) {
+    _vorschaubildStreifen(wert) {
       const flaeche = knoten("div", "dv-flaeche");
       flaeche.setAttribute("aria-hidden", "true");
       flaeche.dataset.roh = "";
       const zeile = knoten("div", "dv-streifenzeile");
-      zeile.append(this._vorschauMarke(wert), knoten("span", "dv-wert", `${this._befundZahl(RAUM)} °C`), this._vorschauTasten(true));
-      flaeche.append(zeile, this._vorschauSpur(wert, false).spur);
+      zeile.append(this._vorschaubildMarke(wert), knoten("span", "dv-wert", `${this._befundZahl(RAUM)} °C`), this._vorschaubildTasten(true));
+      flaeche.append(zeile, this._vorschaubildSpur(wert, false).spur);
       return flaeche;
     }
   };

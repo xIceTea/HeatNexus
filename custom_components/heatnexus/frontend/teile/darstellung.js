@@ -210,7 +210,7 @@ export const DarstellungMixin = (Basis) =>
       hinweis.textContent = this._t("Gilt für alle Reiter und das Schaubild, nur für dich.");
       const entwurf = {};
       const wert = (schluessel) => (schluessel in entwurf ? entwurf[schluessel] : this._stilGespeichert(schluessel));
-      const vorschau = this._vorschauBauen(dialog, wert);
+      const vorschau = this._vorschaubildBauen(dialog, wert);
       inhalt.append(vorschau.streifen, ueberschrift, hinweis);
       const geaendert = () =>
         mitFarbpaar(Object.keys(entwurf).filter((schluessel) => entwurf[schluessel] !== this._stilGespeichert(schluessel)));
