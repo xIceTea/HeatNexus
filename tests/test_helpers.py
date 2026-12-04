@@ -235,3 +235,13 @@ def test_jeder_schluessel_des_vorratsbehaelters_ist_uebersetzt(sprache):
         schluessel: tabelle["39/76"][str(wert)].strip()
         for wert, schluessel in VORRAT_SCHLUESSEL.items()
     }
+
+
+def test_die_geraeteinfo_liest_soft_und_hardwarestand(helpers):
+    beschreibungen = [
+        {"oid": "/1/60/0/4/92/0"},
+        {"oid": "/1/60/0/4/93/0"},
+        {"oid": "/1/60/0/0/7/0"},
+        {"type": "climate"},
+    ]
+    assert helpers.modul_adressen(beschreibungen) == ["/1/60/0/4/92/0", "/1/60/0/4/93/0"]

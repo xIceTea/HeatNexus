@@ -8,6 +8,8 @@ andere steht in den Modulen daneben.
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
+from collections.abc import Callable, Iterable
 import copy
 import logging
 import time
@@ -113,14 +115,7 @@ class WindhagerHttpClient(
         # Metadaten aus den Menü-Ebenen: OID -> vollständiger Datenpunkt.
         # Damit entfällt für diese OIDs die einzelne Metadaten-Abfrage.
         self.menu_meta: dict = {}
-        # Statisch immer gepollte OIDs (aktive Entities + Climate).
-        self.poll_oids: set = set()
-        # Dynamisch angemeldete OIDs, etwa eine vom Nutzer eingeschaltete Service-Entity.
-        self._dynamic_oids: set = set()
-        # Klassen der Anmeldungen, je Klasse gezählt; getrennt, weil ein neues Einlesen `poll_class` ersetzt.
-        self._dynamic_klassen: dict[str, dict[str, int]] = {}
-        # Wie viele Entitäten eine dynamisch angemeldete Adresse brauchen.
-        self._oid_nutzer: dict[str, int] = {}
+        self._abrufplan_anlegen()
         # Zeitprogramme (typeId 30) werden nicht über lookup, sondern über den
         # object-Endpunkt gelesen. Liste der Programm-Deskriptoren + Flag, ob
         # das Gerät den object-Endpunkt lokal unterstützt (None = noch ungetestet).
@@ -171,6 +166,24 @@ class WindhagerHttpClient(
         # sieht Info- und Betreiberebene, „Service" zusätzlich die
         # Fachparameter. Welcher gilt, entscheidet der Nutzer bei der Einrichtung.
         self.username = username or DEFAULT_USERNAME
+
+    def _abrufplan_anlegen(self) -> None:
+        """Welche Adressen der zyklische Abruf liest und warum."""
+        # Statisch immer gepollte OIDs (aktive Entities + Climate).
+        self.poll_oids: set = set()
+        # Kennungen der in HA abgeschalteten Entitäten; ihre Adressen ruhen, wenn kein interner Leser sie braucht.
+        self.abgeschaltet: set[str] = set()
+        self._ruhend: set[str] = set()
+        # Je Leser eine Funktion: Beschreibungen hinein, Adressen heraus; sie stehen vor dem ersten Abruf im Plan.
+        self.interne_leser: tuple[Callable[[list[dict]], Iterable[str]], ...] = ()
+        # Eine Entität wurde abgeschaltet; der Plan entsteht beim nächsten Abruf neu.
+        self._plan_veraltet = False
+        # Dynamisch angemeldete OIDs, etwa eine vom Nutzer eingeschaltete Service-Entity.
+        self._dynamic_oids: set = set()
+        # Klassen der Anmeldungen, je Klasse gezählt; getrennt, weil ein neues Einlesen `poll_class` ersetzt.
+        self._dynamic_klassen: dict[str, dict[str, int]] = {}
+        # Wie viele Entitäten eine dynamisch angemeldete Adresse brauchen.
+        self._oid_nutzer: dict[str, int] = {}
 
     def _erkennungslauf_anlegen(self) -> None:
         """Was ein Erkennungslauf über sich selbst festhält."""
@@ -232,6 +245,8 @@ class WindhagerHttpClient(
         self.request_seconds = 0.0
         self.queue_seconds = 0.0
         self.request_errors = 0
+        # Antworten ab 500 je Status. `request_errors` zählt nur Anfragen ganz ohne Antwort.
+        self.fehlantworten: Counter[int] = Counter()
         # Abgewiesene Anfragen in Folge (401/403). Erst wenn es mehrere sind,
         # ist es wirklich das Passwort und nicht ein verbrauchter Nonce.
         self.auth_errors = 0
@@ -301,6 +316,7 @@ class WindhagerHttpClient(
         "oids",
         "menu_meta",
         "poll_oids",
+        "_ruhend",
         "poll_class",
         "time_programs",
         "objekt_texte",

@@ -37,6 +37,7 @@ class FakeClient:
         """Leere Aufzeichnung anlegen."""
         self.geschrieben: list[tuple[str, str]] = []
         self.angemeldet: list[str] = []
+        self.abgeschaltet: list[str] = []
 
     async def update(self, oid: str, wert: str) -> None:
         self.geschrieben.append((oid, wert))
@@ -53,6 +54,9 @@ class FakeClient:
 
     def unregister_poll_oid(self, oid: str) -> None:
         self.angemeldet.remove(oid)
+
+    def entitaet_abgeschaltet(self, kennung: str) -> None:
+        self.abgeschaltet.append(kennung)
 
 
 class FakeCoordinator:
@@ -128,6 +132,18 @@ def test_select_schreibt_die_zahl_nicht_die_beschriftung(select_klasse):
 def test_eine_einstellung_mit_neustart_sagt_es_im_attribut(select_klasse):
     entity, _ = _entitaet(select_klasse, {"/1/60/0/42/18/0": "1"}, type="select", neustart=True)
     assert entity.extra_state_attributes == {"neustart_erforderlich": True}
+
+
+@pytest.mark.parametrize(("abgeschaltet", "erwartet"), [("user", ["SN1-3-0-9-75-0"]), (None, [])])
+async def test_abschalten_legt_die_adresse_still(select_klasse, abgeschaltet, erwartet):
+    """Nur abschalten, nicht entladen: Beim Neuladen bleibt die Adresse im Abruf."""
+    from types import SimpleNamespace
+
+    entity, koordinator = _entitaet(select_klasse, {}, type="select")
+    entity.registry_entry = SimpleNamespace(disabled_by=abgeschaltet)
+    koordinator.client.angemeldet.append("/1/60/0/9/75/0")
+    await entity.async_will_remove_from_hass()
+    assert koordinator.client.abgeschaltet == erwartet
 
 
 def test_eine_gewoehnliche_einstellung_traegt_kein_neustart_attribut(select_klasse):

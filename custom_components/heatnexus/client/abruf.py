@@ -113,6 +113,8 @@ class AbrufMixin:
         Fest angemeldete, von Entitäten nachgemeldete, abzüglich der von der
         Anlage abgelehnten. Die eine Stelle, an der das steht.
         """
+        if self._plan_veraltet:
+            self._compute_poll_oids()
         return (self.poll_oids | self._dynamic_oids) - self._abgemeldet
 
     def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
@@ -150,6 +152,21 @@ class AbrufMixin:
         self._dynamic_klassen.pop(oid, None)
         # Auch das vorgemerkte Erstlesen entfällt: Niemand wartet mehr darauf.
         self._rest.discard(oid)
+
+    def _intern_gelesen(self) -> set[str]:
+        """Was Anlagenzustand, Geräteinfo und Prüfungen lesen, gleich ob ihre Entität an ist."""
+        bekannt = self.oids or set()
+        return {
+            oid
+            for leser in self.interne_leser
+            for oid in leser(self.devices)
+            if not bekannt or oid in bekannt
+        }
+
+    def entitaet_abgeschaltet(self, kennung: str) -> None:
+        """Eine Entität wurde in HA abgeschaltet; der Plan entsteht beim nächsten Abruf einmal neu."""
+        self.abgeschaltet.add(kennung)
+        self._plan_veraltet = True
 
     def _klasse_austragen(self, oid: str, klasse: str | None) -> None:
         """Nimmt eine Anmeldung mit Klasse zurück; danach gilt die schnellste übrige Klasse."""
@@ -238,7 +255,9 @@ class AbrufMixin:
         sie werden erst gepollt, wenn der Nutzer sie in HA aktiviert und
         die Entity sich per register_poll_oid() dynamisch anmeldet.
         """
+        self._plan_veraltet = False
         poll: set = set()
+        ruhend: set = set()
         klassen: dict[str, str] = {}
         for d in self.devices:
             if d.get("type") == "climate":
@@ -260,12 +279,14 @@ class AbrufMixin:
                 continue
             self._klasse_eintragen(klassen, d["oid"], self._poll_klasse(d))
             if d.get("enabled_default", True):
-                poll.add(d["oid"])
+                (ruhend if d.get("id") in self.abgeschaltet else poll).add(d["oid"])
+        poll |= self._intern_gelesen()
         # Die Climate-Endungen kommen ungeprüft dazu – ob eine Anlage die
         # Heizkreispumpe führt, weiß erst ihre Antwort. Ohne diesen Abzug
         # stünden abgelehnte Positionen nach jedem Neustart und jedem neuen
         # Einlesen wieder im Abruf, bis die Anlage sie erneut ablehnt.
         self.poll_oids = poll - self._abgemeldet
+        self._ruhend = ruhend - poll
         self.poll_class = klassen
         self.time_programs = [d for d in self.devices if d.get("type") == "time_program"]
         self.objekt_texte = [
@@ -485,6 +506,8 @@ class AbrufMixin:
             "anfragen": self.request_count,
             "anfragen_je_stunde": round(self.request_count / laufzeit * 3600),
             "anfragen_fehlgeschlagen": self.request_errors,
+            # Antworten wie 502 oder 504: Die Steuerung antwortete, lieferte aber keinen Wert.
+            "fehlantworten": dict(sorted(self.fehlantworten.items())),
             "dauer_je_anfrage_ms": (
                 round(self.request_seconds / self.request_count * 1000, 1)
                 if self.request_count

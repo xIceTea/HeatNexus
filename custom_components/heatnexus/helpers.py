@@ -17,6 +17,8 @@ from .const import (
     EINHEITEN,
     ENUMS,
     MESSWERT_OHNE_EINHEIT,
+    OID_HARDWAREVERSION,
+    OID_SOFTWAREVERSION,
     POLL_ZIEL_SEKUNDEN,
     UPDATE_INTERVAL,
     ZAEHLER_AUSNAHMEN,
@@ -240,6 +242,12 @@ def messgroesse(beschreibung: dict[str, Any]) -> dict[str, Any]:
         genauer = nachkommastellen(beschreibung.get("step"))
         beschreibung["precision"] = max(stellen, genauer) if genauer else stellen
     return beschreibung
+
+
+def modul_adressen(beschreibungen: list[dict[str, Any]]) -> list[str]:
+    """Software- und Hardwarestand je Modul; die Geräteinfo liest sie beim Anlegen."""
+    endungen = (f"/{OID_SOFTWAREVERSION}/0", f"/{OID_HARDWAREVERSION}/0")
+    return [d["oid"] for d in beschreibungen if str(d.get("oid") or "").endswith(endungen)]
 
 
 def get_oid_raw(coordinator: Any, oid: str, prefix: str = "") -> str | None:

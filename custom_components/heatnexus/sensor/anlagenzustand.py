@@ -82,6 +82,13 @@ def _kessel(beschreibungen: list[dict]) -> str | None:
     return erster["oid"][: -len(endung)]
 
 
+def adressen(beschreibungen: list[dict]) -> list[str]:
+    """Die Kesselwerte, aus denen der Zustand entsteht."""
+    if (praefix := _kessel(beschreibungen)) is None:
+        return []
+    return [f"{praefix}/{adresse}/0" for adresse in (BETRIEBSART, BETRIEBSWAHL, PHASE)]
+
+
 def _zahl(oids: dict[str, Any], oid: str) -> int | None:
     return parse_value(oids.get(oid), int, oid)
 

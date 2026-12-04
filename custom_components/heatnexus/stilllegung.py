@@ -154,6 +154,16 @@ def nur_lesende_fachparameter(coordinators: dict) -> frozenset[str]:
     )
 
 
+def abgeschaltete_kennungen(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
+    """Kennungen der Entitäten dieses Eintrags, die in HA abgeschaltet sind."""
+    registry = er.async_get(hass)
+    return {
+        eintrag.unique_id
+        for eintrag in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if eintrag.disabled_by is not None
+    }
+
+
 def endgueltig_weg(
     eintrag: er.RegistryEntry, umfaenge: dict[str, dict], nur_lesend: frozenset[str] = frozenset()
 ) -> bool:

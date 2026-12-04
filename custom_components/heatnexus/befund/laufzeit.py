@@ -273,6 +273,7 @@ class Sammler:
             return
         noetig = (
             abgaslauf.abruf(self.coordinator)
+            | brennstofflauf.abruf(self.coordinator)
             | waermepumpelauf.abruf(self.coordinator)
             | pflegelauf.abruf(self.coordinator)
         )

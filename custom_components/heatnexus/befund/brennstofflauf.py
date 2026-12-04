@@ -10,7 +10,7 @@ from . import brennstoff, lagerraum
 from .abgaslauf import ziele_von
 from .abgasziele import BRENNSTOFF_PUROWIN, AbgasZiel
 from .auswertung import Brennstoffgeraet
-from .pflegelauf import beschrieben, geraetename
+from .pflegelauf import beschreibungen, beschrieben, geraetename
 
 HEIZWERT_BIOWIN = "/43/104/0"
 NENN = ("/39/61/0", "/11/2/0")
@@ -24,6 +24,22 @@ def _wirkungsgrad(coordinator: Any) -> float | None:
             wert = get_oid_value(coordinator, oid)
             return wert / 100 if wert else None
     return None
+
+
+def abruf(coordinator: Any) -> set[str]:
+    """Was Vorgabe und Zählerstand lesen; auch ohne eingeschaltete Entität, soweit beschrieben."""
+    adressen = {
+        f"{z.prefix}{a}"
+        for z in ziele_von(coordinator)
+        for a in (BRENNSTOFF_PUROWIN, HEIZWERT_BIOWIN, *NENN, brennstoff.ZAEHLER.get(z.fct_type))
+        if a
+    }
+    adressen |= {
+        oid
+        for b in beschreibungen(coordinator)
+        if (oid := b.get("oid") or "").endswith(WIRKUNGSGRAD_HYBRID)
+    }
+    return {oid for oid in adressen if beschrieben(coordinator, oid)}
 
 
 def vorgabe(coordinator: Any, z: AbgasZiel) -> dict[str, Any]:

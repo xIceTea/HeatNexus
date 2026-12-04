@@ -204,6 +204,79 @@ def test_abgewaehlte_entitaeten_kosten_keinen_abruf(client):
     assert client.poll_class["/1/60/0/9/31/0"] == "slow"
 
 
+def _abgeschaltet_ab_werk_an(client):
+    client.devices = [
+        {"id": "A-0-7", "oid": "/1/60/0/0/7/0", "name": "Kesseltemperatur Ist"},
+        {"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"},
+    ]
+    client.abgeschaltet = {"A-43-34"}
+    client._compute_poll_oids()
+
+
+def test_eine_abgeschaltete_entitaet_kostet_keinen_abruf(client):
+    """Auch wenn sie ab Werk eingeschaltet ist: Wer sie abschaltet, will die Anfrage sparen."""
+    _abgeschaltet_ab_werk_an(client)
+    assert client.poll_oids == {"/1/60/0/0/7/0"}
+
+
+def test_eine_geteilte_adresse_bleibt_fuer_die_eingeschaltete_entitaet(client):
+    client.devices = [
+        {"id": "Z", "oid": "/1/60/0/2/80/0", "name": "Brennerstarts"},
+        {"id": "Z-heute", "oid": "/1/60/0/2/80/0", "name": "Brennerstarts heute"},
+    ]
+    client.abgeschaltet = {"Z-heute"}
+    client._compute_poll_oids()
+    assert client.poll_oids == {"/1/60/0/2/80/0"}
+
+
+def _mit_leser(client):
+    client.interne_leser = (lambda beschreibungen: ["/1/60/0/43/34/0"],)
+
+
+def test_ein_interner_leser_steht_vor_dem_ersten_abruf_im_plan(client):
+    """Anlagenzustand und Prüfungen lesen Werte, deren Entität abgeschaltet sein kann."""
+    _mit_leser(client)
+    _abgeschaltet_ab_werk_an(client)
+    assert "/1/60/0/43/34/0" in client.poll_oids
+    assert client._ruhend == set()
+
+
+def test_abschalten_im_betrieb_laesst_dem_internen_leser_seinen_wert(client):
+    """Fällt die Adresse aus dem Plan, löscht der Abruf ihren letzten Wert; ein Leser braucht ihn."""
+    _mit_leser(client)
+    client.devices = [{"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"}]
+    client._compute_poll_oids()
+    client.entitaet_abgeschaltet("A-43-34")
+    assert client.abrufplan == {"/1/60/0/43/34/0"}
+
+
+def test_ein_interner_leser_fragt_keine_unbekannte_adresse_an(client):
+    _mit_leser(client)
+    client.oids = {"/1/60/0/0/7/0"}
+    _abgeschaltet_ab_werk_an(client)
+    assert client.poll_oids == {"/1/60/0/0/7/0"}
+
+
+def test_abschalten_im_laufenden_betrieb_nimmt_die_adresse_heraus(client):
+    client.devices = [{"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"}]
+    client._compute_poll_oids()
+    client.entitaet_abgeschaltet("A-43-34")
+    assert client.abrufplan == set()
+
+
+def test_die_integration_meldet_ihre_internen_leser_an():
+    """Geräteinfo, Anlagenzustand und Zirkulationsprüfung lesen vor dem ersten Abruf mit."""
+    from custom_components.heatnexus import INTERNE_LESER
+
+    beschreibungen = [
+        {"oid": "/1/60/0/4/92/0", "type": "string_sensor"},
+        {"oid": "/1/60/0/2/59/0", "type": "enum_sensor", "fct_type": 25},
+        {"oid": "/1/15/0/5/65/0", "type": "time_program"},
+    ]
+    gelesen = {oid for leser in INTERNE_LESER for oid in leser(beschreibungen)}
+    assert {"/1/60/0/4/92/0", "/1/60/0/2/59/0", "/1/60/0/9/75/0", "/1/15/0/5/6/0"} <= gelesen
+
+
 def test_ein_thermostat_zieht_seine_hilfswerte_mit(client):
     """Ohne sie zeigte die Klimakarte Soll- und Istwert nicht an."""
     client.devices = [{"type": "climate", "prefix": "/1/15/0"}]

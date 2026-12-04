@@ -279,6 +279,15 @@ async def test_ein_abbruch_wird_als_fehler_gezaehlt(client, client_module):
     assert c.request_count == 1
 
 
+async def test_fehlantworten_zaehlen_je_status(client):
+    """Ein 504 ist eine Antwort, kein Abbruch: Die Statistik führt ihn getrennt."""
+    c = client(_Antwort(504), _Antwort(502, b""), _Antwort(504), _Antwort(200))
+    for _ in range(4):
+        await c._get("http://egal/")
+    assert c.request_errors == 0
+    assert c.statistik()["fehlantworten"] == {502: 1, 504: 2}
+
+
 # ---------------------------------------------------------------------------
 # Schreiben
 # ---------------------------------------------------------------------------
