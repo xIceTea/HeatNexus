@@ -1215,7 +1215,7 @@ def test_programm_nennt_den_per_betriebswahl_abgeschalteten_heizkreis(m, w, betr
     felder = {"at": 8.0, "at_steuerung": 8.0, "vl_soll": 35.0, "betriebswahl": betriebswahl}
     e = m.entscheiden(lage(m, fruehester_beginn=SPAET, **felder), m.Gedaechtnis(), w)
     assert e.zustand == m.Zustand.PROGRAMM
-    assert e.begruendung == "Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT 8,0 °C."
+    assert e.begruendung == "Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT 8,0\u202f°C."
 
 
 @pytest.mark.parametrize(

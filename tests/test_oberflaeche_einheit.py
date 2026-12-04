@@ -9,6 +9,7 @@ import ast
 import json
 from pathlib import Path
 import re
+from types import SimpleNamespace
 
 import pytest
 
@@ -90,6 +91,29 @@ def test_uebersetzungen_trennen_nicht_vor_grad(datei):
     texte = _alle_texte(json.loads(datei.read_text(encoding="utf-8")))
     funde = [text for text in texte if BREIT.search(text)]
     assert not funde, funde
+
+
+# Blueprints und Dienste zeigt Home Assistant als Text; Kommentarzeilen sieht niemand.
+YAML_TEXTE = sorted([KOMPONENTE / "services.yaml", *(KOMPONENTE / "blueprints").rglob("*.yaml")])
+
+
+@pytest.mark.parametrize("datei", YAML_TEXTE, ids=lambda datei: datei.name)
+def test_yaml_texte_trennen_nicht_vor_grad(datei):
+    funde = [
+        f"{datei.name}:{nummer}"
+        for nummer, zeile in enumerate(datei.read_text(encoding="utf-8").splitlines(), 1)
+        if not zeile.lstrip().startswith("#") and BREIT.search(zeile)
+    ]
+    assert not funde, funde
+
+
+def test_messwerte_der_automatik_trennen_nicht_vor_der_einheit():
+    from custom_components.heatnexus.automatik.websocket import _anzeigewert
+
+    zustand = SimpleNamespace(state="21.5", attributes={"unit_of_measurement": "°C"})
+    assert _anzeigewert(zustand, "sensor") == "21.5" + chr(0x202F) + "°C"
+    ohne_einheit = SimpleNamespace(state="an", attributes={})
+    assert _anzeigewert(ohne_einheit, "sensor") == "an"
 
 
 def test_die_vergleichswerte_der_auswertung_trennen_nicht_vor_grad():
