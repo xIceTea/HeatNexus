@@ -1605,5 +1605,8 @@
   "Preiskategorie": "Price category",
   "Tagesminimum": "Daily minimum",
   "Niedrig": "Low",
-  "Hoch": "High"
+  "Hoch": "High",
+  "Vorschau": "Preview",
+  "Vorschau einklappen": "Collapse preview",
+  "Vorschau ausklappen": "Expand preview"
 }

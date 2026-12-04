@@ -237,3 +237,21 @@ async def test_farbskala_der_zeitprogramme_wird_gespeichert_unbekannte_abgewiese
         einstellungen={"zp_farbskala": "regenbogen"},
     )
     assert not antwort["success"]
+
+
+async def test_die_eingeklappte_vorschau_wird_je_benutzer_gespeichert(hass, hass_ws_client):
+    from custom_components.heatnexus.anordnung import async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"vorschau_zu": True}
+    )
+    assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["vorschau_zu"] is True
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"vorschau_zu": "zu"}
+    )
+    assert not antwort["success"], antwort

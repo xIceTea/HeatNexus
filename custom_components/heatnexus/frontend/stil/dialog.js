@@ -29,7 +29,7 @@ export const DIALOG = `
      Schließen und Übernehmen klebt unten; sie reicht über den Innenabstand bis an den Rand. */
   .dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
     overscroll-behavior: contain; }
-  .dialog:not(.automatik-dialog) > .dialog-leiste {
+  .dialog:not(.automatik-dialog) > .dialog-leiste, .dialog > .d-inhalt > .dialog-leiste {
     position: sticky; bottom: -22px; z-index: 1;
     margin: 8px -24px -22px; padding: 14px 24px 22px;
     background: var(--hn-karte);

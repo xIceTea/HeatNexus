@@ -190,12 +190,17 @@ export const DarstellungMixin = (Basis) =>
       this._zeichnenAnOrt();
     }
 
-    /** Das Fenster „Darstellung“: Ein Klick zeigt die Wahl sofort, „Übernehmen“ speichert, „Verwerfen“ stellt zurück. */
+    /**
+     * Das Fenster „Darstellung“: Ein Klick zeigt die Wahl sofort, auch in der Vorschau daneben;
+     * „Übernehmen“ speichert, „Verwerfen“ stellt zurück.
+     */
     _darstellungOeffnen() {
       const schleier = document.createElement("div");
       schleier.className = "schleier";
       const dialog = document.createElement("div");
-      dialog.className = "dialog darstellung";
+      dialog.className = "dialog darstellung mit-vorschau";
+      const inhalt = document.createElement("div");
+      inhalt.className = "d-inhalt";
 
       const ueberschrift = document.createElement("h3");
       ueberschrift.className = "dialog-titel";
@@ -203,10 +208,10 @@ export const DarstellungMixin = (Basis) =>
       const hinweis = document.createElement("p");
       hinweis.className = "dialog-text";
       hinweis.textContent = this._t("Gilt für alle Reiter und das Schaubild, nur für dich.");
-      dialog.append(ueberschrift, hinweis);
-
       const entwurf = {};
       const wert = (schluessel) => (schluessel in entwurf ? entwurf[schluessel] : this._stilGespeichert(schluessel));
+      const vorschau = this._vorschauBauen(dialog, wert);
+      inhalt.append(vorschau.streifen, ueberschrift, hinweis);
       const geaendert = () =>
         mitFarbpaar(Object.keys(entwurf).filter((schluessel) => entwurf[schluessel] !== this._stilGespeichert(schluessel)));
 
@@ -228,7 +233,7 @@ export const DarstellungMixin = (Basis) =>
       };
       leisteStellen();
 
-      const nachWahl = [leisteStellen, () => this._vorschauZeigen(entwurf)];
+      const nachWahl = [leisteStellen, () => this._vorschauZeigen(entwurf), vorschau.zeichnen];
       const wahl = (name, art, schluessel) => {
         const waehlen = (stil) => {
           if (FARBPAAR.includes(schluessel)) FARBPAAR.forEach((s) => (entwurf[s] = wert(s)));
@@ -308,10 +313,11 @@ export const DarstellungMixin = (Basis) =>
         const kopf = document.createElement("h3");
         kopf.className = "darstellung-gruppe";
         kopf.textContent = this._t(titel);
-        dialog.appendChild(kopf);
-        zeilen.forEach(([name, text, ...inhalt]) => dialog.appendChild(this._darstellungZeile(name, text, inhalt)));
+        inhalt.appendChild(kopf);
+        zeilen.forEach(([name, text, ...wahlen]) => inhalt.appendChild(this._darstellungZeile(name, text, wahlen)));
       }
-      dialog.appendChild(leiste);
+      inhalt.appendChild(leiste);
+      dialog.append(inhalt, vorschau.spalte);
 
       schleier.appendChild(dialog);
       const verwerfen = () => this._vorschauZeigen(null);
