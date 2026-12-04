@@ -30,6 +30,7 @@ import { AnordnenMixin } from "./teile/anordnen.js";
 import { AutomatikMixin } from "./teile/automatik.js";
 import { BausteineMixin } from "./teile/bausteine.js";
 import { BefundMixin } from "./teile/befund.js";
+import { BefundBandMixin } from "./teile/befundband.js";
 import { BefundBlickMixin } from "./teile/befundblick.js";
 import { BefundEingabeMixin } from "./teile/befundeingabe.js";
 import { BefundFensterMixin } from "./teile/befundfenster.js";
@@ -63,7 +64,7 @@ const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
     WartungMixin(
       VerlaufMixin(
-        BefundBlickMixin(BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundMixin(AutomatikMixin(
+        BefundBandMixin(BefundBlickMixin(BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundMixin(AutomatikMixin(
           EinrichtungMixin(
             KennwerteMixin(
               TagesbildMixin(
@@ -75,7 +76,7 @@ const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
               )
             )
           )
-        ))))))
+        )))))))
       )
     )
   )

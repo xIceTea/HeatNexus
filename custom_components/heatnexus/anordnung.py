@@ -148,6 +148,21 @@ IM_BLICK = vol.All(
 GRUPPEN_MAX = 128
 GRUPPENLISTE = vol.All([_kennung], vol.Length(max=GRUPPEN_MAX))
 
+# Breite Kacheln der Auswertung, je „<anlage>|<anlagenteil>|<art>“. Muss zu `KACHELN_BREIT_MAX` in `frontend/ordnung.js` passen.
+KACHELN_BREIT_MAX = 256
+KACHELLISTE = vol.All([_kennung], vol.Length(max=KACHELN_BREIT_MAX))
+
+# Ausgeblendete Hinweise der Auswertung, je „<anlage>|<anlagenteil>|<art>“. Muss zu `HINWEISE_MAX` in `frontend/ordnung.js` passen.
+HINWEISE_MAX = 128
+HINWEISLISTE = vol.All([_kennung], vol.Length(max=HINWEISE_MAX))
+
+# Der gewählte Heizkreis der Automatik je Anlage, „*alle“ für alle Anlagen zusammen.
+# Muss zu `HEIZKREISWAHL_MAX` in `frontend/ordnung.js` passen.
+HEIZKREISWAHL_MAX = 32
+HEIZKREISWAHL = vol.All({_kennung: _kennung}, vol.Length(max=HEIZKREISWAHL_MAX))
+# Einstellungen, die „Zurücksetzen“ eines Reiters mit dessen Anordnung löscht; muss zu anordnen.js passen.
+MIT_DEM_REITER = {"befund": ("gruppen_versteckt", "kacheln_breit")}
+
 # Jede Einstellung gilt für die ganze Oberfläche, nicht für eine Anlage; `im_blick` trägt die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
@@ -177,6 +192,9 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         # Ob die Vorschau im Fenster „Darstellung“ eingeklappt ist.
         vol.Optional("vorschau_zu"): bool,
         vol.Optional("gruppen_versteckt"): GRUPPENLISTE,
+        vol.Optional("kacheln_breit"): KACHELLISTE,
+        vol.Optional("hinweise_versteckt"): HINWEISLISTE,
+        vol.Optional("heizkreis_wahl"): HEIZKREISWAHL,
     }
 )
 
@@ -265,13 +283,11 @@ async def anordnung_zuruecksetzen(
     else:
         eigene = dict(alle.get(benutzer_id) or {})
         eigene.pop(reiter, None)
-        # Die ausgeblendeten Gruppen gehören zum Reiter Auswertung und gehen mit ihm zurück.
-        if (
-            reiter == "befund"
-            and (eigene.get(EINSTELLUNGEN) or {}).get("gruppen_versteckt") is not None
-        ):
+        # Ausgeblendete Gruppen und breite Kacheln gehören zum Reiter Auswertung und gehen mit ihm zurück.
+        mit_reiter = MIT_DEM_REITER.get(reiter, ())
+        if any(k in (eigene.get(EINSTELLUNGEN) or {}) for k in mit_reiter):
             eigene[EINSTELLUNGEN] = {
-                k: v for k, v in eigene[EINSTELLUNGEN].items() if k != "gruppen_versteckt"
+                k: v for k, v in eigene[EINSTELLUNGEN].items() if k not in mit_reiter
             }
         if eigene:
             alle[benutzer_id] = eigene

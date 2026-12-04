@@ -77,6 +77,28 @@ export const WerteMixin = (Basis) =>
       return (texte && texte[wert]) || this._schaltzustand(entity, wert);
     }
 
+    /**
+     * Die Wetterwörter von Home Assistant in einer Sprache, so wie die laufende Fassung sie nennt.
+     * Beim ersten Bedarf geholt; bis dahin `null`, danach zeichnet das Panel an Ort und Stelle neu.
+     */
+    _wetterworte(sprache) {
+      if (!this._wetterLager) this._wetterLager = {};
+      const lager = this._wetterLager;
+      if (sprache in lager) return lager[sprache];
+      lager[sprache] = null;
+      const vorne = "component.weather.entity_component._.state.";
+      this._hass
+        .callWS({ type: "frontend/get_translations", language: sprache, category: "entity_component", integration: ["weather"] })
+        .then((antwort) => {
+          const eintraege = Object.entries((antwort && antwort.resources) || {}).filter(([schluessel]) => schluessel.startsWith(vorne));
+          lager[sprache] = Object.fromEntries(eintraege.map(([schluessel, wort]) => [schluessel.slice(vorne.length), wort]));
+          this._gebaut = false;
+          this._zeichnenAnOrt();
+        })
+        .catch((err) => console.warn("HeatNexus: Wetterwörter nicht geladen", err));
+      return null;
+    }
+
     /** Ein und Aus eigener Melder und Schalter in der Sprache des Panels, nach Geräteklasse wie in Home Assistant. */
     _schaltzustand(entity, wert) {
       return schaltwort(entity, { ...this._zustand(entity), state: wert }, this._panelSprache());

@@ -101,6 +101,8 @@ hervorgehoben, die gerade gilt.
 Der Reiter **Automatik** zeigt je Heizkreis Zustand, Begründung, Tagesverlauf,
 Protokoll und Einstellungen. Wie sie entscheidet und was sie an die Steuerung
 schreibt, steht unter [Automatik](#automatik).
+Bei mehreren Heizkreisen wählst du den Kreis oben wie die Anlage. Die Wahl
+bleibt für deinen Benutzer gespeichert.
 
 ## Auswertung
 
@@ -121,6 +123,14 @@ Die Spur unter einer Zahl trennt Menge und Bewertung. Mengen wie Laufzeit oder
 Starts stehen in einer Farbe; je kräftiger, desto mehr. Grün und Gelb bewerten
 wie der Punkt neben dem Namen: Grün liegt im Ziel, Gelb zeigt einen Hinweis.
 Im Windhager-Stil stehen Mengen in Grau, weil Rot dort die Auswahl zeigt.
+
+Oben in der Karte stehen die Kennwerte mit Hinweis, je mit Ort und kurzem
+Grund. Ein Tipp auf eine Zeile führt zur Kachel. Einen Hinweis kannst du für
+deinen Benutzer ausblenden; er zählt dann nicht mehr mit, bis du ihn unter
+„ausgeblendet“ wieder zeigst. Sobald der Hinweis nicht mehr ansteht, endet das
+Ausblenden, und ein späterer Hinweis erscheint wie neu. Unter „Ansicht
+bearbeiten“ stellst du Kacheln breiter, und eine breite Kachel nennt unter der
+Spur den Zeitraum.
 
 ## Fenster „Darstellung“
 

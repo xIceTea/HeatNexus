@@ -25,7 +25,7 @@ export const BefundBlickMixin = (Basis) =>
       return this._befundGruppenVon(anlage, ALLE_GRUPPEN).flatMap((gruppe) => gruppe.stellen);
     }
 
-    /** Ohne eigene Wahl: der Vorrat, die nächste fällige Pflege und jeder Kennwert mit Hinweis. */
+    /** Ohne eigene Wahl: der Vorrat, die nächste fällige Pflege und jeder Hinweis, der nicht ausgeblendet ist. */
     _imBlickVorgabe(alle) {
       const stellen = alle.filter((stelle) => !this._imBlickVerborgen(stelle));
       const mitFrist = stellen.filter((s) => s.b.art.startsWith("pflege_") && s.b.wert !== null && s.b.wert !== undefined);
@@ -33,7 +33,7 @@ export const BefundBlickMixin = (Basis) =>
       const gewaehlt = [
         stellen.find((s) => s.b.art === "brennstoff"),
         naechste,
-        ...stellen.filter((s) => s.b.status === "hinweis" && !this._befundLeer(s.b)),
+        ...stellen.filter((s) => this._befundZaehltAlsHinweis(s)),
       ].filter(Boolean);
       return [...new Set(gewaehlt.map((s) => this._befundKennung(s)))].slice(0, IM_BLICK_MAX);
     }

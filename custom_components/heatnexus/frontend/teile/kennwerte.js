@@ -166,7 +166,11 @@ export const KennwerteMixin = (Basis) =>
       const jetzt = Date.now();
       if (!Number.isNaN(auf) && !Number.isNaN(unter) && (jetzt < auf || jetzt >= unter)) return this._t("Nacht");
       const wetter = (kreis.konfig || {}).wetter;
-      return wetter && this._hatWert(wetter) ? this._text(wetter) : null;
+      if (!wetter || !this._hatWert(wetter)) return null;
+      // Home Assistant beschriftet in der Sprache des Nutzers; bei anderer Sprache des Panels gelten dessen Wörter.
+      const worte = /^weather\./.test(wetter) && this._fremdeSprache() ? this._wetterworte(this._panelSprache()) : null;
+      const wort = worte && worte[this._zustand(wetter).state];
+      return wort || this._text(wetter);
     }
 
     _kachelSonne(kreis) {

@@ -9,7 +9,7 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
-import { BETRIEBSARTEN } from "../ordnung.js";
+import { BETRIEBSARTEN, HEIZKREISWAHL_MAX } from "../ordnung.js";
 import { kalendertagIn, tagMonatIn, uhrzeitText, zeitzone } from "./zeit.js";
 
 // Wie auf dem Server: So lange darf ein Raumfühler denselben Wert zeigen, dann gilt er als veraltet.
@@ -324,13 +324,75 @@ export const AutomatikMixin = (Basis) =>
       );
       // Im gemeinsamen Raster aller Anlagen sagt erst die Anlage, welcher Kreis gemeint ist.
       const mitAnlage = !anlage && this._anlagen().length > 1;
-      return kreise.flatMap((roh) => {
-        const kreis = mitAnlage && roh.anlage ? { ...roh, name: `${roh.anlage} · ${roh.name}` } : roh;
-        // Unter „Alle“ steht jeder Kreis in der Sprache seiner Anlage, wie die übrigen Reiter.
-        const eigene = mitAnlage && this._anlagen().find((a) => a.id && a.id === kreis.anlage_id);
-        if (!eigene) return this._automatikKreisKarten(kreis, daten);
-        return this._kartenInSprache(eigene, (sicht) => sicht._automatikKreisKarten(kreis, daten));
+      const sichtVon = (roh) => this._sicht(this._anlagen().find((a) => a.id && a.id === roh.anlage_id));
+      const benannt = kreise.map((roh) => (mitAnlage && roh.anlage ? { ...roh, name: `${roh.anlage} · ${sichtVon(roh)._t(roh.name)}` } : roh));
+      // Mehrere Heizkreise stehen nicht untereinander: Chips wählen einen, nur er steht darunter.
+      const ort = anlage && anlage.id ? anlage.id : "*alle";
+      const gemerkt = (this._einstellungen().heizkreis_wahl || {})[ort];
+      const kreis = benannt.find((k) => k.heizkreis === gemerkt) || benannt[0];
+      if (!kreis) return [];
+      // Unter „Alle“ steht jeder Kreis in der Sprache seiner Anlage, wie die übrigen Reiter.
+      const ihre = mitAnlage && this._anlagen().find((a) => a.id && a.id === kreis.anlage_id);
+      const bauen = (sicht) => sicht._automatikMitWahl(ort, benannt, kreis, daten);
+      return ihre ? this._kartenInSprache(ihre, bauen) : bauen(this);
+    }
+
+    /** Die Karten des gewählten Kreises; bei mehreren Kreisen stehen die Chips oben in seinem Block. */
+    _automatikMitWahl(ort, kreise, kreis, daten) {
+      const karten = this._automatikKreisKarten(kreis, daten);
+      if (kreise.length < 2 || !karten.length) return karten;
+      const bereich = karten[0].knoten.classList.contains("automatik-bereich") ? karten[0].knoten : document.createElement("div");
+      if (bereich !== karten[0].knoten) {
+        bereich.className = "automatik-bereich";
+        bereich.appendChild(karten[0].knoten);
+      }
+      const sauber = (teil) => String(teil).replace(/[^A-Za-z0-9_-]/g, "-");
+      const ids = { bereich: `automatik-kreis-${sauber(ort)}`, chip: (heizkreis) => `automatik-chip-${sauber(ort)}-${sauber(heizkreis)}` };
+      bereich.id = ids.bereich;
+      bereich.setAttribute("role", "tabpanel");
+      bereich.setAttribute("aria-labelledby", ids.chip(kreis.heizkreis));
+      bereich.prepend(this._automatikKreiswahl(ort, kreise, kreis, ids));
+      return [{ ...karten[0], knoten: bereich, breite: 3 }, ...karten.slice(1)];
+    }
+
+    /**
+     * Die Heizkreise als Chips wie die Anlagenwahl; die Wahl gilt je Nutzer und Anlage. Die Leiste
+     * bedient das Panel und spricht dessen Sprache; jeder Name steht in der Sprache seiner Anlage.
+     */
+    _automatikKreiswahl(ort, kreise, gewaehlt, ids) {
+      const panel = this._sicht(null);
+      const wahl = document.createElement("div");
+      wahl.className = "waehler automatik-kreiswahl";
+      wahl.setAttribute("role", "tablist");
+      wahl.setAttribute("lang", panel._panelSprache());
+      wahl.setAttribute("aria-label", panel._t("Heizkreis wählen"));
+      kreise.forEach((kreis) => {
+        const anlage = this._anlagen().find((a) => a.id && a.id === kreis.anlage_id);
+        const taste = document.createElement("button");
+        taste.type = "button";
+        taste.id = ids.chip(kreis.heizkreis);
+        taste.setAttribute("role", "tab");
+        taste.setAttribute("aria-selected", String(kreis === gewaehlt));
+        taste.setAttribute("aria-controls", ids.bereich);
+        taste.dataset.heizkreis = kreis.heizkreis;
+        taste.textContent = this._sicht(anlage)._t(kreis.name);
+        if (anlage && anlage.sprache) taste.setAttribute("lang", anlage.sprache);
+        // Eine offene Empfehlung eines anderen Kreises bleibt sichtbar, wie der Punkt am Reiter.
+        const empfehlung = kreis.empfehlung && kreis.konfig && kreis.konfig.aktiv && kreis.konfig.modus === "empfehlen";
+        if (empfehlung) {
+          taste.classList.add("punkt");
+          taste.title = panel._t("Empfehlung offen");
+        }
+        taste.addEventListener("click", (ereignis) => {
+          this._tastaturFokus = ereignis.detail === 0 ? `[data-heizkreis="${kreis.heizkreis}"]` : null;
+          const bisher = Object.entries(this._einstellungen().heizkreis_wahl || {}).filter(([schluessel]) => schluessel !== ort);
+          const neu = Object.fromEntries([...bisher, [ort, kreis.heizkreis]].slice(-HEIZKREISWAHL_MAX));
+          this._einstellungSetzen({ heizkreis_wahl: neu }, "Die Wahl des Heizkreises konnte nicht gespeichert werden.");
+        });
+        wahl.appendChild(taste);
       });
+      this._reiterTastatur(wahl);
+      return wahl;
     }
 
     /** Die Karten eines Heizkreises: Einladung, oder Bereich und Protokoll. */

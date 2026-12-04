@@ -28,6 +28,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
+- Kacheln der Auswertung lassen sich breiter stellen und zeigen dann den Zeitraum.
+- Oben in der Auswertung stehen die Hinweise; einzelne lassen sich je Nutzer ausblenden.
 
 - Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
 - Die Auswertung zeigt je Puffer den Abstand zur nächsten Anforderung und den Trend.
@@ -47,6 +49,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Ändern oder Löschen einer früher eingetragenen Lieferung lässt das Warnlevel Lagerraum stehen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - BioWIN: Der Lieferdialog nennt, dass der Befüllgrad Lagerraum wieder bei 100 % beginnt ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
+- Die Automatik zeigt einen Heizkreis; mehrere stehen zur Wahl wie die Anlagen.
 
 - „Starts mit Automatik“ zeigt erst einen Wert, sobald die Messung der Wirkung belastbar ist.
 
@@ -69,6 +72,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
 - Die Leitwert-Karte zeigt den aktiven Zustand auch auf hellem Grund lesbar.
 - BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.
+- Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
+- Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
+- „Sonne heute“ nennt das Wetter in der Sprache der Oberfläche.
 
 ## [1.17.0-beta.1] - 2026-12-02
 
