@@ -371,6 +371,8 @@ POLL_ZIEL_SEKUNDEN = {POLL_FAST: 30, POLL_NORMAL: 120, POLL_BEFUND: 300, POLL_SL
 POLL_TYPEN_SCHNELL = frozenset(
     {"climate", "temperature", "device_status", "message_text", "binary_sensor"}
 )
+# Geräteklassen von Augenblickswerten: schnell, auch wenn der Name einen Zähler nennt.
+POLL_GERAETEKLASSEN_SCHNELL = frozenset({"power"})
 # Stellwerte ändern sich nur, wenn jemand sie ändert – im Haus oder am
 # Bediengerät. Sie laufen deshalb höchstens im mittleren Takt, auch wenn ihr
 # Name nach Messwert klingt („Raumtemperatur Heizbetrieb").

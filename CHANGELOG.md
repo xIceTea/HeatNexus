@@ -56,6 +56,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - Eine neue Betriebswahl am Heizkreis beendet ein anstehendes Ferienprogramm, wie am Touch.
 
 ### Behoben

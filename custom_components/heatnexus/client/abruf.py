@@ -20,6 +20,7 @@ from ..const import (
     POLL_CONCURRENCY,
     POLL_EINHEITEN_TRAEGE,
     POLL_FAST,
+    POLL_GERAETEKLASSEN_SCHNELL,
     POLL_KLASSEN,
     POLL_NORMAL,
     POLL_SLOW,
@@ -225,6 +226,13 @@ class AbrufMixin:
 
         typ = beschreibung.get("type") or ""
         if typ in POLL_TYPEN_SCHNELL:
+            return POLL_FAST
+        # „Energiezähler Wärmepumpe Wirkleistung“ ist eine Leistung, kein Zählerstand.
+        if (
+            beschreibung.get("device_class") in POLL_GERAETEKLASSEN_SCHNELL
+            and typ not in POLL_TYPEN_STELLWERT
+            and beschreibung.get("enabled_default", True)
+        ):
             return POLL_FAST
 
         name = mustername(beschreibung).lower()

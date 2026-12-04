@@ -336,7 +336,15 @@ class MetadatenMixin:
 
     @staticmethod
     def _zahlenbereich(d: dict, m: dict) -> None:
-        """Grenzen und Schrittweite einer Zahl aus den Metadaten."""
+        """Grenzen und Schrittweite einer Zahl aus den Metadaten.
+
+        Ein Messwert übernimmt nur die Schrittweite; aus ihr folgen seine Nachkommastellen.
+        """
+        if d["type"] == "sensor":
+            with contextlib.suppress(ValueError, TypeError):
+                if m.get("step") not in (None, "") and (st := float(m["step"])) > 0:
+                    d["step"] = st
+            return
         if d["type"] != "number":
             return
         with contextlib.suppress(ValueError, TypeError, KeyError):

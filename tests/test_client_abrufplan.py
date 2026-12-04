@@ -146,6 +146,31 @@ def test_ein_abgewaehlter_fachparameter_wird_traege_gelesen(client_module):
     assert client_module.WindhagerHttpClient._poll_klasse(beschreibung) == "slow"
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Energiezähler Wärmepumpe Wirkleistung",
+        "Energiezähler PV-Überschuss Wirkleistung",
+        "Aktuelle Leistungsaufnahme",
+    ],
+)
+def test_eine_leistung_wird_schnell_gelesen(client_module, name):
+    """Eine Leistung ist ein Augenblickswert, auch wenn ihr Name einen Zähler nennt."""
+    beschreibung = {"type": "sensor", "name": name, "unit": "kW", "device_class": "power"}
+    assert client_module.WindhagerHttpClient._poll_klasse(beschreibung) == "fast"
+
+
+def test_eine_abgewaehlte_leistung_bleibt_traege(client_module):
+    beschreibung = {
+        "type": "sensor",
+        "name": "Leistung Heizen",
+        "unit": "kW",
+        "device_class": "power",
+        "enabled_default": False,
+    }
+    assert client_module.WindhagerHttpClient._poll_klasse(beschreibung) == "slow"
+
+
 def test_eine_temperatur_wird_schnell_gelesen(client_module):
     assert client_module.WindhagerHttpClient._poll_klasse({"type": "temperature"}) == "fast"
 
