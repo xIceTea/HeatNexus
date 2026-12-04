@@ -285,6 +285,14 @@ Ein Raum mit offenem Fenster, ein ausgeschaltetes oder nicht erreichbares
 Thermostat zählen nicht. Nach einer Zielerhöhung und nach dem Lüften heizt ein
 Raum zwei Stunden auf; in dieser Zeit senkt die Automatik nicht.
 
+Ein gewählter Ofen (siehe Fremdwärme) wärmt nur seinen Raum, die übrigen Räume
+am Heizkreis brauchen deshalb nicht weniger. Solange er liefert, senkt die
+Automatik nicht, wenn ein Raum in seinem Bereich in den letzten 24 Stunden den
+höchsten Bedarf hatte. Dasselbe gilt, wenn mehr als die Hälfte der Räume in
+seinem Bereich liegt. Dafür braucht das Gerät des Ofens in Home Assistant
+denselben Bereich wie das Thermostat seines Raums. Ein Ofen ohne Bereich gilt
+für alle Räume.
+
 Geschrieben wird eine befristete Vorgabe wie beim Sonnentag, höchstens drei
 Stunden lang und nie über den nächsten Schaltpunkt des Zeitprogramms hinaus.
 Fällt Home Assistant aus, kehrt die Steuerung danach von selbst zur Heizkurve

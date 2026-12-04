@@ -336,3 +336,66 @@ async def test_ausgeschaltet_liest_sie_die_kompensation_nicht_mehr(hass, szenari
     sz.laufzeit.konfig = {**sz.laufzeit.konfig, "heizkurve": {"aktiv": False, "raeume": RAEUME}}
     await sz.laufzeit.auswerten()
     assert abgemeldet == [f"{PREFIX}/3/7/0"]
+
+
+def _bereich_zuweisen(hass, kennung: str, bereich: str | None) -> None:
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import entity_registry as er
+
+    register = er.async_get(hass)
+    domain, name = kennung.split(".")
+    if register.async_get(kennung) is None:
+        # Ein vorhandener Zustand belegt die Kennung; ohne ihn bekommt der Eintrag genau sie.
+        zustand = hass.states.get(kennung)
+        hass.states.async_remove(kennung)
+        register.async_get_or_create(domain, "test", name, suggested_object_id=name)
+        if zustand is not None:
+            hass.states.async_set(kennung, zustand.state, zustand.attributes)
+    area_id = None
+    if bereich is not None:
+        bereiche = ar.async_get(hass)
+        area_id = (bereiche.async_get_area_by_name(bereich) or bereiche.async_create(bereich)).id
+    register.async_update_entity(kennung, area_id=area_id)
+
+
+@pytest.mark.parametrize(
+    ("ofen_bereich", "zustand", "erwartet"),
+    [
+        ("Bad", "on", {"climate.bad"}),
+        ("Bad", "off", set()),
+        (None, "on", set(RAEUME)),
+    ],
+)
+async def test_ein_liefernder_ofen_markiert_die_raeume_seines_bereichs(
+    hass, szenario, monkeypatch, ofen_bereich, zustand, erwartet
+):
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus import waermequelle
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    ofen = ha._quelle(hass, zustand)
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: "ofen" if k == ofen else None)
+    sz.laufzeit.konfig = {**sz.laufzeit.konfig, "vorrang": [ofen]}
+    _bereich_zuweisen(hass, ofen, ofen_bereich)
+    _bereich_zuweisen(hass, "climate.bad", "Bad")
+    _bereich_zuweisen(hass, "climate.kueche", "Küche")
+
+    proben = sz.laufzeit._kurve_proben(dt_util.now())
+
+    assert {k for k, p in proben.items() if p.fremdwaerme} == erwartet
+
+
+async def test_eine_andere_fremdwaerme_markiert_keinen_raum(hass, szenario, monkeypatch):
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus import waermequelle
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    solar = ha._quelle(hass, "on")
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: "solar" if k == solar else None)
+    sz.laufzeit.konfig = {**sz.laufzeit.konfig, "vorrang": [solar]}
+
+    proben = sz.laufzeit._kurve_proben(dt_util.now())
+
+    assert not any(p.fremdwaerme for p in proben.values())

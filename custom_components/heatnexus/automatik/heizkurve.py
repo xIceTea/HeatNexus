@@ -53,13 +53,17 @@ class Schwellen:
 
 @dataclass(frozen=True)
 class Probe:
-    """Ein Raum zu einem Takt; `anforderung` in Prozent, ohne Prozentwert 0 oder 100 nach `hvac_action`."""
+    """Ein Raum zu einem Takt; `anforderung` in Prozent, ohne Prozentwert 0 oder 100 nach `hvac_action`.
+
+    `fremdwaerme`: Ein Ofen im Raum liefert gerade; der Raum begründet dann kein Senken.
+    """
 
     ist: float | None
     ziel: float | None
     anforderung: float | None
     gueltig: bool = True
     fenster: bool = False
+    fremdwaerme: bool = False
 
     @property
     def zaehlt(self) -> bool:
@@ -462,6 +466,20 @@ def _heben(stand: Stand, t: _Takt) -> _Schritt | None:
     return None
 
 
+def _fremdwaerme_sperrt(stand: Stand, t: _Takt) -> str | None:
+    """Ein Ofen wärmt seinen Raum, die übrigen Räume am Kreis brauchen deshalb nicht weniger.
+
+    Führte er in den letzten 24 h oder bleibt ohne ihn nicht die Hälfte gezählt, senkt sie nicht.
+    """
+    fremd = [k for k in t.bild.gezaehlt if t.proben[k].fremdwaerme]
+    if not fremd:
+        return None
+    gefuehrt = [k for k in fremd if k in {f for f, _ in stand.fuehrer}]
+    if gefuehrt or 2 * (len(t.bild.gezaehlt) - len(fremd)) < len(t.proben):
+        return f"Fremdwärme in {t.name((gefuehrt or fremd)[0])}"
+    return None
+
+
 def _senken_gesperrt(stand: Stand, t: _Takt) -> str | None:
     """Der erste Grund, der ein Senken verhindert; `None`, wenn es erlaubt ist."""
     bild, s, u = t.bild, t.s, t.u
@@ -471,6 +489,8 @@ def _senken_gesperrt(stand: Stand, t: _Takt) -> str | None:
         return f"Heizkurve {kelvin(stand.verschiebung)} am Spielraum."
     if bild.erholend:
         return f"{t.name(bild.erholend[0])} heizt auf"
+    if (fremd := _fremdwaerme_sperrt(stand, t)) is not None:
+        return fremd
     if 2 * len(bild.gezaehlt) < len(t.proben):
         return "Zu wenige Räume gezählt"
     if fehlt:

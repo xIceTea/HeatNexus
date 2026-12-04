@@ -19,6 +19,7 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: HeatNexus stellt die Preiskategorie neutral, sobald Home Assistant stoppt oder neu startet.
 - AeroWIN: HeatNexus wiederholt die Selbstprüfung des Stromtarifs bei vorübergehenden Fehlern, statt sofort zu stoppen.
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
+- Die adaptive Heizkurve senkt nicht wegen eines Raums, den gerade ein Ofen heizt ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
 
 ### Geändert
 
