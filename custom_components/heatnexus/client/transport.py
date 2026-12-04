@@ -139,6 +139,8 @@ class TransportMixin:
                 middlewares=(
                     aiohttp.DigestAuthMiddleware(login=self.username, password=self.password),
                 ),
+                # Das Bediengerät schreibt jede Anfrage samt Kennung ins Protokoll.
+                skip_auto_headers=("User-Agent",),
             )
 
     async def close(self):
