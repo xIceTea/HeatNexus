@@ -61,6 +61,7 @@ export const BEFUND = `
   /* Ein Wert der Steuerung neben dem Vorrat: dieselbe Kachel, die Zahl eine Stufe kleiner. */
   .befund-kachelwert { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
   .befund-lagertasten { flex-wrap: wrap; gap: 8px; margin-top: 0; padding-top: 12px; }
+  .befund-lagersatz { margin-top: 10px; }
   /* Die Spur der Kachel: derselbe Rahmen wie in den Zeitprogrammen, flach und ohne Schrift. */
   .zp-rahmen.befund-klein { display: block; margin-top: auto; padding: 2px; border-radius: 8px; }
   .befund-klein .zp-spur { height: 12px; gap: 1px; }

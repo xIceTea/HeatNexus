@@ -9,6 +9,9 @@
  * Methoden unverändert an derselben Klasse hängen. Siehe dort.
  */
 
+// `43/78` Befüllgrad Lagerraum: rechnet die Steuerung selbst, unabhängig vom Vorrat der Auswertung.
+const BEFUELLGRAD_LAGERRAUM = "43/78";
+
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
   if (klasse) el.className = klasse;
@@ -121,11 +124,14 @@ export const WartungMixin = (Basis) =>
         kacheln.appendChild(this._befundKachel(stelle));
         // Vorrat und Reichweite rechnet die Auswertung selbst; die Kachel zeigt sie schon.
         const eigene = [stelle.b.entity, (stelle.b.eingabe || {}).entity];
-        zeilen
-          .filter((zeile) => zeile.geraet === geraet && !eigene.includes(zeile.entity))
-          .forEach((zeile) => kacheln.appendChild(this._wartungWertkachel(zeile)));
+        const werte = zeilen.filter((zeile) => zeile.geraet === geraet && !eigene.includes(zeile.entity));
+        werte.forEach((zeile) => kacheln.appendChild(this._wartungWertkachel(zeile)));
+        // Vorrat und Befüllgrad weichen voneinander ab; der Satz sagt, woher jeder stammt.
+        const satz = werte.some((zeile) => zeile.adresse === BEFUELLGRAD_LAGERRAUM)
+          ? knoten("div", "befund-leise befund-lagersatz", this._t("Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel."))
+          : null;
         const tasten = (wartung.tasten || []).filter((taste) => taste.geraet === geraet);
-        karte.append(...[kacheln, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
+        karte.append(...[kacheln, satz, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
       });
       const uebrige = zeilen.filter((zeile) => !geraete.has(zeile.geraet));
       if (uebrige.length) this._wartungZeilen(karte, uebrige);

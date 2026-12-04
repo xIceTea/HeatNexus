@@ -1623,5 +1623,6 @@
   "Vorschau ausklappen": "Voorbeeld uitklappen",
   "Abgas über dem Bezug nach der Reinigung, in K": "Rookgas boven de referentie na reiniging, in K",
   "{datum}: {wert} K gegenüber dem Bezug": "{datum}: {wert} K ten opzichte van de referentie",
-  "Bezug {wert} K": "Referentie {wert} K"
+  "Bezug {wert} K": "Referentie {wert} K",
+  "Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel.": "De voorraad in de opslag volgt de ingevoerde leveringen. De regeling berekent het vulniveau van de bunker vanaf het laatste waarschuwingsniveau."
 }

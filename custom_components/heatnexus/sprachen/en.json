@@ -1618,5 +1618,6 @@
   "Vorschau ausklappen": "Expand preview",
   "Abgas über dem Bezug nach der Reinigung, in K": "Flue gas above the reference after cleaning, in K",
   "{datum}: {wert} K gegenüber dem Bezug": "{datum}: {wert} K compared with the reference",
-  "Bezug {wert} K": "Reference {wert} K"
+  "Bezug {wert} K": "Reference {wert} K",
+  "Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel.": "The stock in storage follows the deliveries entered. The controller calculates the storage room fill level from the last warning level."
 }

@@ -2218,6 +2218,13 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   for (let runde = 0; runde < 5; runde++) await Promise.resolve();
   bilanz.wartungKacheln.behaelter = { tasten: tasten(karte("Brennstoff")), frage, aufruf: dienstAufrufe.slice(vorher) };
 
+  // Mit dem Befüllgrad Lagerraum der Steuerung sagt ein Satz, woher Vorrat und Befüllgrad stammen.
+  const satz = () => text(karte("Brennstoff").querySelector(".befund-lagersatz"));
+  bilanz.wartungKacheln.lagersatzOhne = satz();
+  const befuellgrad = { entity: "sensor.befuellgrad_lagerraum", titel: "Befüllgrad Lagerraum", teil: "PuroWIN", geraet: kessel, adresse: "43/78" };
+  zeigen("wartung", { [anlage.id]: stand }, { ...anlage.wartung, brennstoff: [...(anlage.wartung.brennstoff || []), befuellgrad] });
+  bilanz.wartungKacheln.lagersatz = satz();
+
   // Ohne Stand der Auswertung bleiben die Listen der Steuerung.
   zeigen("wartung", {});
   bilanz.wartungKacheln.ohneAuswertung = {

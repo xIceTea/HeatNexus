@@ -36,6 +36,7 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
                 "titel": e["name"],
                 "teil": teil["name"],
                 "geraet": teil.get("kennung"),
+                "adresse": e.get("adresse"),
             }
             for teil, e in alle
             if e["kategorie"] is None and bedingung(e)
@@ -55,8 +56,10 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
         "brennstoff": zeilen(brennstoff),
         # Zählerstände erkennt man an der Statistikklasse, nicht am Namen.
         # `total` gehört dazu: Ein Tageswert ist ein Zählerstand, er beginnt
-        # nur jeden Tag neu.
-        "zaehler": zeilen(lambda e: e.get("state_class") in ("total_increasing", "total")),
+        # nur jeden Tag neu. Was beim Brennstoff steht, steht dort allein.
+        "zaehler": zeilen(
+            lambda e: e.get("state_class") in ("total_increasing", "total") and not brennstoff(e)
+        ),
         "weitere": zeilen(
             lambda e: (
                 trifft(e, WARTUNG_WEITERE, *WARTUNG_WEITERE_SCHLUESSEL)
