@@ -1718,6 +1718,7 @@ async def test_der_heizkreis_heisst_in_der_auswertung_wie_in_der_geraeteliste(
 
     assert [a["titel"] for a in stand["abschnitte"]] == ["Hebebühne", "Hebebühne"]
 
+
 def test_der_wirkungsgrad_des_hybridmanagers_holt_eine_ruhende_adresse():
     """Ist seine Entität abgeschaltet, fehlt der Wert im Abruf; die Beschreibung führt ihn trotzdem."""
     from custom_components.heatnexus.befund import brennstofflauf

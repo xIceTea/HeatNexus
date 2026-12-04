@@ -277,6 +277,30 @@ def _stromtarif(client) -> dict[str, Any] | None:
     return {**lieferung.diagnose(), "e384_ueberdeckt": client.stromtarif_liefert()}
 
 
+def _umfang(client, entitaeten: int) -> dict[str, Any]:
+    """Was die Erkennung fand und was der Abruf davon liest."""
+    nach_klasse: dict[str, int] = {}
+    for oid in client.abrufplan:
+        klasse = client.abrufklasse(oid) or "unbekannt"
+        nach_klasse[klasse] = nach_klasse.get(klasse, 0) + 1
+    return {
+        "vollstaendig_eingelesen": getattr(client, "_vollstaendig", None),
+        "datenpunkte": len(client.oids or []),
+        "entitaeten": entitaeten,
+        "zyklisch_abgefragt": len(client.poll_oids),
+        "zusaetzlich_angemeldet": len(client._dynamic_oids),
+        # Adressen abgeschalteter Entitäten, die kein interner Leser braucht.
+        "ruhend": len(getattr(client, "_ruhend", ())),
+        "abrufklassen": dict(sorted(nach_klasse.items())),
+        "zeitprogramme": len(client.time_programs),
+        "objekt_endpunkt": client._objects_supported,
+        "anfragen_seit_start": client.request_count,
+        "bedienebenen": client.levels,
+        "fachparameter_aktiv": client.enable_advanced,
+        "fachparameter_bedienbar": client.writable_advanced,
+    }
+
+
 def _anlage(coordinator) -> dict[str, Any]:
     """Kennzahlen und Daten einer einzelnen Anlage."""
     client = coordinator.client
@@ -300,10 +324,6 @@ def _anlage(coordinator) -> dict[str, Any]:
     ]
     nach_typ: dict[str, int] = {}
     nach_ebene: dict[str, int] = {}
-    nach_klasse: dict[str, int] = {}
-    for oid in plan:
-        klasse = client.abrufklasse(oid) or "unbekannt"
-        nach_klasse[klasse] = nach_klasse.get(klasse, 0) + 1
     for beschreibung in beschreibungen:
         typ = beschreibung.get("type", "unbekannt")
         nach_typ[typ] = nach_typ.get(typ, 0) + 1
@@ -325,22 +345,7 @@ def _anlage(coordinator) -> dict[str, Any]:
             "stoerspeicher_eintraege": len(daten.get("stoerspeicher") or []),
             "kopplung": getattr(client, "_stoerspeicher_partner", None),
         },
-        "anlage": {
-            "vollstaendig_eingelesen": getattr(client, "_vollstaendig", None),
-            "datenpunkte": len(client.oids or []),
-            "entitaeten": len(beschreibungen),
-            "zyklisch_abgefragt": len(client.poll_oids),
-            "zusaetzlich_angemeldet": len(client._dynamic_oids),
-            # Adressen abgeschalteter Entitäten, die kein interner Leser braucht.
-            "ruhend": len(getattr(client, "_ruhend", ())),
-            "abrufklassen": dict(sorted(nach_klasse.items())),
-            "zeitprogramme": len(client.time_programs),
-            "objekt_endpunkt": client._objects_supported,
-            "anfragen_seit_start": client.request_count,
-            "bedienebenen": client.levels,
-            "fachparameter_aktiv": client.enable_advanced,
-            "fachparameter_bedienbar": client.writable_advanced,
-        },
+        "anlage": _umfang(client, len(beschreibungen)),
         # Ohne diese Zahlen ist jede Aussage über das Abrufverhalten geschätzt.
         "abrufverhalten": client.statistik() if hasattr(client, "statistik") else {},
         "abruf": _abrufzustand(coordinator),

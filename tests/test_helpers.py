@@ -236,6 +236,7 @@ def test_jeder_schluessel_des_vorratsbehaelters_ist_uebersetzt(sprache):
         for wert, schluessel in VORRAT_SCHLUESSEL.items()
     }
 
+
 def test_ein_gelesener_wert_meldet_seinen_bedarf(helpers):
     """Eine ruhende Adresse kommt zurück in den Abruf, sobald ein interner Leser sie braucht."""
     gemeldet: list[str] = []
