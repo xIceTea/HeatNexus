@@ -135,6 +135,8 @@ ERSETZT: frozenset[tuple[str, str]] = frozenset(
         ("switch", "-9-75-0-befuellen"),
         # Starts der Wärmepumpe ab ihrem eigenen Start zählen nichts; der Wert entfällt.
         ("sensor", "-52-56-0-start"),
+        # `0/97` ist ein Sollwert und kein Alarmcode; der Fehlertext darauf entfällt.
+        ("sensor", "-0-97-0-text"),
     }
 )
 

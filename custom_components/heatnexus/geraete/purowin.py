@@ -423,9 +423,6 @@ ENTITAETEN: list[dict] = [
         "key_suffix": "status",
         "category": "diagnostic",
     },
-    # Fehlertext zu `0/97` Anlage Sollwert Warmwasserbetrieb; bleibt, damit nichts verwaist.
-    # Die lesbare Geräte-Meldung kommt aus FE01msg ("<Gerät> Meldung"-Sensor, device_status).
-    {"oid": "/0/97/0", "name": "Alarmtext", "platform": "error_sensor", "key_suffix": "text"},
 ]
 
 # Was der Befund auswertet; die PuroWIN zählt keinen Brennstoff.

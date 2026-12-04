@@ -181,16 +181,13 @@ def _namen_je_kennung(c) -> dict[str, str]:
     ("sprache", "erwartet"),
     [("en", "System setpoint DHW mode"), ("nl", "Installatie streefwaarde warmwaterbedrijf")],
 )
-async def test_der_gepflegte_name_trifft_nur_den_eintrag_ohne_zusatz(
-    monkeypatch, sprache, erwartet
-):
-    """`0/97` Anlage Sollwert Warmwasserbetrieb wird übersetzt, der Alarmtext daneben nicht umbenannt."""
+async def test_der_gepflegte_name_von_0_97_wird_uebersetzt(monkeypatch, sprache, erwartet):
+    """`0/97` Anlage Sollwert Warmwasserbetrieb trägt den gepflegten Namen der Sprache."""
     deutsch = _namen_je_kennung(await _erkennen(monkeypatch, sprache="de", fct_type=25))
     fremd = _namen_je_kennung(await _erkennen(monkeypatch, sprache=sprache, fct_type=25))
     sensor = next(k for k, n in deutsch.items() if n == "Anlage Sollwert Warmwasserbetrieb")
-    alarmtext = next(k for k, n in deutsch.items() if n == "Alarmtext")
     assert fremd[sensor] == erwartet
-    assert fremd[alarmtext] != erwartet
+    assert "Alarmtext" not in deutsch.values()
 
 
 @requires_ha()
