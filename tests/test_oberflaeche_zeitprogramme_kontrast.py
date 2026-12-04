@@ -61,6 +61,7 @@ const {{ GRUND }} = await import("{datei("stil/grund.js")}");
 const {{ STIL }} = await import("{datei("stil.js")}");
 const {{ farbe, skala }} = await import("{datei("zeitprogramm.js")}");
 const {{ tagesspur }} = await import("{datei("zeitprogrammseite.js")}");
+const {{ menge }} = await import("{datei("teile/befundkachel.js")}");
 
 const stuecke = [];
 const lesen = (art, wert, rolle, tag, stelle, farbskala = "waerme") => {{
@@ -97,7 +98,8 @@ for (const wert of [0, 1, 2, 3, 4]) {{
   lesen("tarif", wert, "wert", [[0, wert === 0 ? 1 : 0], [600, wert]], 1);
   if (wert < 4) lesen("tarif", wert, "ruhe", [[0, wert], [600, 4]], 0);
 }}
-console.log(JSON.stringify({{ paletten: PALETTEN, css: ZEITPROGRAMME, grund: GRUND, stil: STIL, stuecke, tarife, skalenfarben }}));
+console.log(JSON.stringify({{ paletten: PALETTEN, css: ZEITPROGRAMME, grund: GRUND, stil: STIL, stuecke, tarife, skalenfarben,
+  mengen: [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 1].map(menge) }}));
 """,
         encoding="utf-8",
     )
@@ -550,6 +552,22 @@ def test_menge_und_bewertung_heben_sich_ab(stand, rolle):
             farbe = _ueber(_wert(f"var({rolle})", umgebung), flaeche)
             if (wert := _kontrast(farbe, flaeche)) < GRAFIK:
                 zu_schwach.append(f"{name} auf {wo}: {wert:.2f}")
+    assert not zu_schwach, zu_schwach
+
+
+def test_jede_stufe_der_menge_hebt_sich_ab(stand):
+    """Auch die blasseste Stufe einer Spur hält 3:1 zu Karte und Grund, nicht nur die volle Rolle."""
+    host = _variablen(_regeln(stand["stil"])[":host"])
+    zu_schwach = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**host, **satz}
+        for wo, flaeche in _flaechen({":host": {}}, umgebung).items():
+            if wo == "flaeche":
+                continue
+            for ton in stand["mengen"]:
+                farbe = _ueber(_wert(ton, umgebung), flaeche)
+                if (wert := _kontrast(farbe, flaeche)) < GRAFIK:
+                    zu_schwach.append(f"{name} {ton} auf {wo}: {wert:.2f}")
     assert not zu_schwach, zu_schwach
 
 

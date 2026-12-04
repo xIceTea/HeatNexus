@@ -44,10 +44,14 @@ function tagNach(tag, tage) {
   return new Date(Date.parse(tag) + tage * TAG_MS).toISOString().slice(0, 10);
 }
 
+// Blasseste Stufe einer Menge: darunter fällt sie in einem der Farbsätze unter 3:1 zur Karte.
+const MENGE_BLASS = 84;
+
 /** Farbe für „wenig bis viel“: null ist aus, darüber die Mengenfarbe von blass bis voll. */
 export function menge(anteil) {
   if (!(anteil > 0)) return AUS;
-  return `color-mix(in oklab, var(--hn-menge) ${Math.round(24 + Math.min(1, anteil) * 76)}%, var(--hn-karte))`;
+  const anteilFarbe = Math.round(MENGE_BLASS + Math.min(1, anteil) * (100 - MENGE_BLASS));
+  return `color-mix(in oklab, var(--hn-menge) ${anteilFarbe}%, var(--hn-karte))`;
 }
 
 /**
