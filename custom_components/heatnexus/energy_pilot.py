@@ -41,14 +41,18 @@ GRUENDE = {
     ),
     "nicht_uebernommen": "Die Wärmepumpe hat den neuen Wert nicht übernommen.",
     "fehler": "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.",
-    "abgebrochen": "Ein Neuladen der Integration hat die Umstellung abgebrochen.",
+    "abgebrochen": (
+        "Die Umstellung wurde beim Neuladen der Integration oder beim Neustart von Home Assistant"
+        " unterbrochen."
+    ),
 }
 
 
 class EintragsMerker:
     """Alle Merker eines Eintrags in einer Ablage: Kennung der Funktion → Funktionspräfix.
 
-    Daneben `offen`: Umstellungen, die ein Neuladen abgebrochen hat, mit Anlage, Präfix und Ziel.
+    Daneben `offen`: beim Neuladen oder Neustart abgebrochene Umstellungen mit Anlage, Präfix
+    und Ziel.
     """
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:

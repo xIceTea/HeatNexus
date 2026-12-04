@@ -450,7 +450,7 @@ async def test_ohne_ihre_anlage_meldet_sich_die_abgebrochene_umstellung_als_repa
     )
     assert meldung is not None
     assert meldung.translation_placeholders["grund"] == (
-        "Reloading the integration interrupted the switch."
+        "The switch was interrupted when the integration was reloaded or Home Assistant restarted."
     )
     assert _geschrieben(client) == []
     assert await _ablage(hass, eintrag).async_load() is None

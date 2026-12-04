@@ -1670,7 +1670,7 @@
   "Die Wärmepumpe hat den Einstellmodus nicht innerhalb von 25 Minuten erreicht.": "The heat pump did not reach setting mode within 25 minutes.",
   "Die Wärmepumpe hat den neuen Wert nicht übernommen.": "The heat pump did not accept the new value.",
   "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "The heat pump rejected a write.",
-  "Ein Neuladen der Integration hat die Umstellung abgebrochen.": "Reloading the integration interrupted the switch.",
+  "Die Umstellung wurde beim Neuladen der Integration oder beim Neustart von Home Assistant unterbrochen.": "The switch was interrupted when the integration was reloaded or Home Assistant restarted.",
   "Alle breiter": "All wider",
   "Alle schmal": "All narrow",
   "Die Breite der Kacheln konnte nicht gespeichert werden.": "The width of the tiles could not be saved.",
