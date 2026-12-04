@@ -82,7 +82,7 @@ export const AnordnenMixin = (Basis) =>
     this._anordnung = { ...this._anordnung, einstellungen: { ...this._einstellungen(), ...teil } };
     this._einstellungenMerken();
     this._gebaut = false;
-    this._zeichnen();
+    this._zeichnenAnOrt();
     this._hass.callWS({ type: "heatnexus/anordnung/einstellungen", einstellungen: teil }).catch((err) => {
       console.warn("HeatNexus: Einstellung konnte nicht gespeichert werden", err);
       this._melden(meldung);

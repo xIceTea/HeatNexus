@@ -36,10 +36,7 @@ export const BefundBandMixin = (Basis) =>
       return `${this._befundKachelwert(b)} ${this._befundBeisatz(b)}`.trim();
     }
 
-    /**
-     * Einen Hinweis aus- oder wieder einblenden. Gespeicherte Einträge, deren Kennwert gerade keinen
-     * Hinweis trägt, fallen dabei weg; kommt der Hinweis wieder, erscheint er wie neu.
-     */
+    /** Einen Hinweis aus- oder wieder einblenden; Einträge ohne anstehenden Hinweis fallen dabei weg. */
     _befundHinweisUmschalten(stelle, aus) {
       const kennung = this._befundKachelKennung(stelle);
       const bleiben = [...this._befundHinweiseVersteckt()].filter((k) => k !== kennung && this._befundNochHinweis(k));
@@ -51,11 +48,27 @@ export const BefundBandMixin = (Basis) =>
     _befundNochHinweis(kennung) {
       const teile = kennung.split("|");
       const stelle = this._befundStelle(teile[0], teile.slice(1).join("|"));
-      return !stelle || stelle.b.status === "hinweis";
+      return !stelle || (stelle.b.status === "hinweis" && !this._befundLeer(stelle.b));
+    }
+
+    /**
+     * Steht ein ausgeblendeter Hinweis nicht mehr an, fällt sein Eintrag weg; kommt er wieder, erscheint
+     * er wie neu. Gespeichert wird nach dem Zeichnen, weil Speichern selbst neu zeichnet.
+     */
+    _befundVersteckteAufraeumen() {
+      const veraltet = () => [...this._befundHinweiseVersteckt()].some((k) => !this._befundNochHinweis(k));
+      if (this._befundAufraeumen || !veraltet()) return;
+      this._befundAufraeumen = setTimeout(() => {
+        this._befundAufraeumen = null;
+        if (!veraltet()) return;
+        const bleiben = [...this._befundHinweiseVersteckt()].filter((k) => this._befundNochHinweis(k));
+        this._einstellungSetzen({ hinweise_versteckt: bleiben }, "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.");
+      }, 0);
     }
 
     /** Das Band über den Gruppen; ohne Hinweis und ohne ausgeblendeten Hinweis gibt es keins. */
     _befundBand(gruppen) {
+      this._befundVersteckteAufraeumen();
       const versteckt = this._befundHinweiseVersteckt();
       const mitHinweis = gruppen.flatMap((gruppe) => gruppe.stellen).filter((s) => s.b.status === "hinweis" && !this._befundLeer(s.b));
       const aus = mitHinweis.filter((s) => versteckt.has(this._befundKachelKennung(s)));
@@ -69,7 +82,7 @@ export const BefundBandMixin = (Basis) =>
       band.setAttribute("aria-label", this._t("Hinweise der Auswertung"));
       const sichtbar = offen.length <= BAND_ZEILEN + 1 ? offen.length : BAND_ZEILEN;
       const zeilen = offen.map((stelle, stelleNr) => {
-        const zeile = this._befundBandZeile(stelle);
+        const zeile = this._befundBandZeile(stelle, offen[stelleNr + 1]);
         zeile.hidden = stelleNr >= sichtbar && !this._befundBandOffen;
         return zeile;
       });
@@ -83,7 +96,7 @@ export const BefundBandMixin = (Basis) =>
     }
 
     /** Eine Zeile: Sprung zur Kachel mit Name, Ort und Kurzgrund, dahinter das Ausblenden. */
-    _befundBandZeile(stelle) {
+    _befundBandZeile(stelle, naechste) {
       const b = stelle.b;
       const zeile = knoten("div", "befund-band-zeile");
       const sprung = knoten("button", "befund-band-sprung");
@@ -102,7 +115,12 @@ export const BefundBandMixin = (Basis) =>
       weg.title = this._t("Hinweis ausblenden");
       weg.setAttribute("aria-label", `${this._t("Hinweis ausblenden")}: ${this._befundTitel(b)}`);
       weg.appendChild(this._symbolKnoten("mdi:eye-off-outline"));
-      weg.addEventListener("click", () => this._befundHinweisUmschalten(stelle, true));
+      weg.dataset.hinweis = this._befundKachelKennung(stelle);
+      // Danach steht der Fokus am nächsten Auge; ohne weiteres an „ausgeblendet“.
+      weg.addEventListener("click", () => {
+        this._tastaturFokus = naechste ? `[data-hinweis="${this._befundKachelKennung(naechste)}"]` : '[data-band="aus"]';
+        this._befundHinweisUmschalten(stelle, true);
+      });
       zeile.append(sprung, weg);
       return zeile;
     }
@@ -144,7 +162,11 @@ export const BefundBandMixin = (Basis) =>
         text.append(knoten("span", "befund-band-name", this._befundTitel(stelle.b)), ort);
         const zeigen = knoten("button", "befund-sprung befund-band-zeigen", this._t("Wieder zeigen"));
         zeigen.type = "button";
-        zeigen.addEventListener("click", () => this._befundHinweisUmschalten(stelle, false));
+        // Bleibt nichts ausgeblendet, fällt „ausgeblendet“ weg; dann trägt das Auge der Zeile den Fokus.
+      zeigen.addEventListener("click", () => {
+        this._tastaturFokus = aus.length > 1 ? '[data-band="aus"]' : `[data-hinweis="${this._befundKachelKennung(stelle)}"]`;
+        this._befundHinweisUmschalten(stelle, false);
+      });
         zeile.append(text, zeigen);
         liste.appendChild(zeile);
       });

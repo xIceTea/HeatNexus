@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { browserAttrappe } from "./dom-attrappe.mjs";
 
 const [pfadPanel] = process.argv.slice(2);
-browserAttrappe();
+const attrappe = browserAttrappe();
 
 await import(pathToFileURL(pfadPanel).href);
 const [klasse] = [...globalThis.customElements._klassen.values()];
@@ -68,6 +68,8 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   const laufzeit = tasten.find((t) => t.getAttribute("aria-label").includes("Laufzeit je Start"));
   laufzeit.ausloesen("click");
   pruefen(JSON.stringify(element._einstellungen().kacheln_breit) === JSON.stringify([LAUFZEIT]) && gesendet.at(-1).einstellungen.kacheln_breit.length === 1, "Breite: Taste an der Ecke macht breit und speichert", element._einstellungen());
+  const neueTaste = karte().querySelectorAll(".befund-breite").find((t) => t.dataset.breite === LAUFZEIT);
+  pruefen(element._tastaturFokus === `[data-breite="${LAUFZEIT}"]` && neueTaste && neueTaste.getAttribute("aria-pressed") === "true", "Fokus: die Breite-Taste behält den Fokus", element._tastaturFokus);
 
   element._anordnen = false;
   const breit = kachel(karte(), "laufzeit");
@@ -76,6 +78,7 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
 
   element._anordnen = true;
   karte().querySelector(".befund-allebreit").ausloesen("click");
+  pruefen(element._tastaturFokus === '[data-breite="alle"]' && karte().querySelector(".befund-allebreit").dataset.breite === "alle", "Fokus: „Alle breiter“ behält den Fokus", element._tastaturFokus);
   pruefen(element._einstellungen().kacheln_breit.length === 5, "Breite: „Alle breiter“ macht jede Kachel breit", element._einstellungen().kacheln_breit);
   const nachher = karte().querySelector(".befund-allebreit");
   pruefen(text(nachher) === "Alle schmal", "Breite: danach heißt die Taste „Alle schmal“", text(nachher));
@@ -107,6 +110,7 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   pruefen(kopfzahl(k) === "3 von 5 mit Hinweis", "Band: Kopfzahl zählt jeden Hinweis", kopfzahl(k));
 
   raeume.querySelector(".befund-band-weg").ausloesen("click");
+  pruefen(element._tastaturFokus === `[data-hinweis="${LAUFZEIT}"]`, "Fokus: Ausblenden führt zum nächsten Auge im Band", element._tastaturFokus);
   pruefen(JSON.stringify(element._einstellungen().hinweise_versteckt) === JSON.stringify([`${ANLAGE.id}|hk|raeume`]) && gesendet.at(-1).einstellungen.hinweise_versteckt.length === 1, "Ausblenden: speichert den Hinweis je Nutzer", element._einstellungen());
   k = karte();
   pruefen(JSON.stringify(sichtbare(k).map(name)) === JSON.stringify(["Laufzeit je Start", "Vorlauf unter Soll"]), "Ausblenden: der Hinweis fehlt im Band", sichtbare(k).map(name));
@@ -120,7 +124,18 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   const aus = band(k).querySelector(".befund-band-ausliste");
   pruefen(aus && text(aus).includes("Räume am Ziel") && text(aus.querySelector(".befund-band-zeigen")) === "Wieder zeigen", "Ausblenden: Liste „ausgeblendet“ mit „Wieder zeigen“", text(aus));
   aus.querySelector(".befund-band-zeigen").ausloesen("click");
+  pruefen(element._tastaturFokus === `[data-hinweis="${ANLAGE.id}|hk|raeume"]`, "Fokus: „Wieder zeigen“ führt zum Auge der Zeile, wenn nichts mehr ausgeblendet ist", element._tastaturFokus);
   pruefen(element._einstellungen().hinweise_versteckt.length === 0 && sichtbare(karte()).length === 3, "Wieder zeigen: der Hinweis steht wieder im Band", element._einstellungen());
+  element._befundBandAusOffen = false;
+
+  // Am letzten Auge gibt es kein nächstes; der Fokus geht an „ausgeblendet“.
+  const letzte = zeilen(karte()).at(-1);
+  letzte.querySelector(".befund-band-weg").ausloesen("click");
+  pruefen(element._tastaturFokus === '[data-band="aus"]' && band(karte()).querySelectorAll(".befund-band-taste").some((t) => t.dataset.band === "aus"), "Fokus: Ausblenden am letzten Auge führt zu „ausgeblendet“", element._tastaturFokus);
+  element._anordnung = { einstellungen: { hinweise_versteckt: [`${ANLAGE.id}|hk|raeume`, LAUFZEIT] } };
+  element._befundBandAusOffen = true;
+  band(karte()).querySelector(".befund-band-zeigen").ausloesen("click");
+  pruefen(element._tastaturFokus === '[data-band="aus"]', "Fokus: „Wieder zeigen“ führt zu „ausgeblendet“, solange weitere ausgeblendet sind", element._tastaturFokus);
   element._befundBandAusOffen = false;
 
   // Gespeicherte Einträge ohne Hinweis fallen beim nächsten Speichern weg; unbekannte bleiben.
@@ -140,6 +155,18 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   pruefen(sichtbare(k).length === 4 && text(weniger) === "Weniger anzeigen" && weniger.getAttribute("aria-expanded") === "true", "Band: „Alle“ klappt die volle Liste auf", text(weniger));
   element._befundBandOffen = false;
   STAND.abschnitte[1].befunde[1].status = "unauffaellig";
+
+  // Steht ein ausgeblendeter Hinweis nicht mehr an, fällt sein Eintrag nach dem Zeichnen weg.
+  const takt = () => attrappe.zeitLaufenLassen();
+  takt();
+  element._anordnung = { einstellungen: { hinweise_versteckt: [`${ANLAGE.id}|hk|raeume`, "andere|teil|art"] } };
+  STAND.abschnitte[0].befunde[1].status = "unauffaellig";
+  karte();
+  takt();
+  pruefen(JSON.stringify(element._einstellungen().hinweise_versteckt) === JSON.stringify(["andere|teil|art"]) && gesendet.at(-1).einstellungen.hinweise_versteckt.length === 1, "Ausblenden: ohne anstehenden Hinweis fällt der Eintrag beim Zeichnen weg", element._einstellungen());
+  STAND.abschnitte[0].befunde[1].status = "hinweis";
+  pruefen(sichtbare(karte()).map(name).includes("Räume am Ziel"), "Ausblenden: kehrt der Hinweis zurück, steht er wie neu im Band", sichtbare(karte()).map(name));
+  takt();
 
   element._anordnung = { einstellungen: { gruppen_versteckt: [`${ANLAGE.id}|heizkreis|hk`] } };
   pruefen(JSON.stringify(sichtbare(karte()).map(name)) === JSON.stringify(["Laufzeit je Start"]), "Band: zählt nur sichtbare Gruppen", sichtbare(karte()).map(name));

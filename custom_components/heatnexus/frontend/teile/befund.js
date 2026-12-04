@@ -373,7 +373,11 @@ export const BefundMixin = (Basis) =>
       const taste = knoten("button", "befund-plus befund-allebreit");
       taste.type = "button";
       taste.append(this._symbolKnoten(breit ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-expand-horizontal"), knoten("span", null, this._t(breit ? "Alle schmal" : "Alle breiter")));
-      taste.addEventListener("click", () => this._befundBreiteSetzen(kennungen, !breit));
+      taste.dataset.breite = "alle";
+      taste.addEventListener("click", () => {
+        this._tastaturFokus = '[data-breite="alle"]';
+        this._befundBreiteSetzen(kennungen, !breit);
+      });
       return taste;
     }
 
@@ -387,7 +391,12 @@ export const BefundMixin = (Basis) =>
       taste.setAttribute("aria-label", `${this._t(titel)}: ${kachel.querySelector(".befund-kachelname").textContent}`);
       taste.setAttribute("aria-pressed", String(breit));
       taste.appendChild(this._symbolKnoten(breit ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-expand-horizontal"));
-      taste.addEventListener("click", () => this._befundBreiteSetzen([this._befundKachelKennung(stelle)], !breit));
+      const kennung = this._befundKachelKennung(stelle);
+      taste.dataset.breite = kennung;
+      taste.addEventListener("click", () => {
+        this._tastaturFokus = `[data-breite="${kennung}"]`;
+        this._befundBreiteSetzen([kennung], !breit);
+      });
       huelle.append(kachel, taste);
       return huelle;
     }

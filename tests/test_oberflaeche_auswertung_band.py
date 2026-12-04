@@ -59,6 +59,14 @@ def faelle() -> list[str]:
         "Band: „Alle“ klappt die volle Liste auf",
         "Band: zählt nur sichtbare Gruppen",
         "Band: ohne Hinweis kein Band",
+        "Fokus: die Breite-Taste behält den Fokus",
+        "Fokus: „Alle breiter“ behält den Fokus",
+        "Fokus: Ausblenden führt zum nächsten Auge im Band",
+        "Fokus: „Wieder zeigen“ führt zum Auge der Zeile, wenn nichts mehr ausgeblendet ist",
+        "Fokus: Ausblenden am letzten Auge führt zu „ausgeblendet“",
+        "Fokus: „Wieder zeigen“ führt zu „ausgeblendet“, solange weitere ausgeblendet sind",
+        "Ausblenden: ohne anstehenden Hinweis fällt der Eintrag beim Zeichnen weg",
+        "Ausblenden: kehrt der Hinweis zurück, steht er wie neu im Band",
     ],
 )
 def test_auswertung_band(faelle, fall):

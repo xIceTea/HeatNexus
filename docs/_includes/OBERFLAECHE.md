@@ -127,8 +127,10 @@ Im Windhager-Stil stehen Mengen in Grau, weil Rot dort die Auswahl zeigt.
 Oben in der Karte stehen die Kennwerte mit Hinweis, je mit Ort und kurzem
 Grund. Ein Tipp auf eine Zeile führt zur Kachel. Einen Hinweis kannst du für
 deinen Benutzer ausblenden; er zählt dann nicht mehr mit, bis du ihn unter
-„ausgeblendet“ wieder zeigst. Unter „Ansicht bearbeiten“ stellst du Kacheln
-breiter, und eine breite Kachel nennt unter der Spur den Zeitraum.
+„ausgeblendet“ wieder zeigst. Sobald der Hinweis nicht mehr ansteht, endet das
+Ausblenden, und ein späterer Hinweis erscheint wie neu. Unter „Ansicht
+bearbeiten“ stellst du Kacheln breiter, und eine breite Kachel nennt unter der
+Spur den Zeitraum.
 
 ## Fenster „Darstellung“
 
