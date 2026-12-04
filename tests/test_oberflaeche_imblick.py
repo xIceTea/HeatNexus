@@ -69,6 +69,14 @@ def bearbeiten() -> dict:
         "Leer ohne Bearbeiten: wie bisher",
         "Volle Liste: nichts fällt heraus",
         "Volle Liste: Meldung nennt die Grenze",
+        "Gruppen: ohne Wahl alle sichtbar",
+        "Gruppen: Vorgabe nimmt den Hinweis",
+        "Gruppen: ausgeblendete fehlt und zählt nicht",
+        "Gruppen: Vorgabe für Im Blick ohne ausgeblendete Gruppe",
+        "Gruppen: beim Bearbeiten blass mit Hinweis",
+        "Gruppen: Auge im Rahmen nennt die Wirkung",
+        "Gruppen: Auge blendet aus und speichert",
+        "Gruppen: alle ausgeblendet nennt den Weg zurück",
     ],
 )
 def test_im_blick_bearbeiten(bearbeiten, fall):

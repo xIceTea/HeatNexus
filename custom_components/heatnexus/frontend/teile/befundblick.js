@@ -26,7 +26,8 @@ export const BefundBlickMixin = (Basis) =>
     }
 
     /** Ohne eigene Wahl: der Vorrat, die nächste fällige Pflege und jeder Kennwert mit Hinweis. */
-    _imBlickVorgabe(stellen) {
+    _imBlickVorgabe(alle) {
+      const stellen = alle.filter((stelle) => !this._imBlickVerborgen(stelle));
       const mitFrist = stellen.filter((s) => s.b.art.startsWith("pflege_") && s.b.wert !== null && s.b.wert !== undefined);
       const naechste = [...mitFrist].sort((a, b) => a.b.wert - b.b.wert)[0];
       const gewaehlt = [
@@ -35,6 +36,15 @@ export const BefundBlickMixin = (Basis) =>
         ...stellen.filter((s) => s.b.status === "hinweis" && !this._befundLeer(s.b)),
       ].filter(Boolean);
       return [...new Set(gewaehlt.map((s) => this._befundKennung(s)))].slice(0, IM_BLICK_MAX);
+    }
+
+    /** Ausgeblendet ist eine Gruppe der Auswertung oder in der Wartung die Karte Pflege oder Brennstoff. */
+    _imBlickVerborgen(stelle) {
+      if (this._befundGruppenVersteckt().has(stelle.gruppe)) return true;
+      const art = String(stelle.gruppe || "").split("|")[1];
+      if (art !== "pflege" && art !== "brennstoff") return false;
+      const karten = ((this._anordnung || {}).wartung || {}).versteckt || [];
+      return karten.includes(`${stelle.anlageId}|${art}`);
     }
 
     /** Die Kennungen, die die Übersicht für eine Anlage zeigt: die eigene Wahl, sonst die Vorgabe. */

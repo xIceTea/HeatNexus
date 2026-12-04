@@ -40,6 +40,25 @@ export const BEFUND = `
   .befund-ganz { grid-column: 1 / -1; }
   .befund-gruppe > .befund-gruppenname, .befund-gruppe > .befund-verweis { margin-top: 0; }
   .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  /* Beim Bearbeiten: Gruppenname im Rahmen wie ein Reiter; eine ausgeblendete Gruppe bleibt blass stehen. */
+  .befund-gruppenkopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
+  .befund-gruppenrahmen {
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px; max-width: 100%;
+    border: 1px solid var(--hn-linie); border-radius: 10px; background: var(--hn-karte);
+  }
+  .befund-gruppenrahmen .befund-gruppenname { margin: 0; padding: 4px 4px 4px 9px; min-width: 0; }
+  .befund-gruppenrahmen .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
+  .befund-gruppenauge {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; flex: none;
+    border: none; border-radius: 9px; background: transparent; color: var(--hn-gedaempft); cursor: pointer;
+  }
+  .befund-gruppenauge:hover { background: var(--hn-flaeche); color: var(--hn-text); }
+  .befund-gruppenauge:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .befund-gruppenauge ha-icon { --mdc-icon-size: 18px; }
+  .befund-gruppe.versteckt .befund-gruppenrahmen { border-style: dashed; background: transparent; }
+  .befund-gruppe.versteckt .befund-gruppenrahmen .befund-gruppenname { text-decoration: line-through; }
+  .befund-gruppe.versteckt .befund-kacheln { opacity: 0.35; filter: grayscale(1); }
+  @media (max-width: 700px) { .befund-gruppenauge { width: 36px; height: 36px; } }
   .befund-kachel {
     display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px;
     border: 1px solid var(--hn-linie); border-radius: 12px; background: transparent;

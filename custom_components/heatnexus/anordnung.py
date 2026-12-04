@@ -144,6 +144,10 @@ IM_BLICK = vol.All(
     vol.Length(max=IM_BLICK_ANLAGEN),
 )
 
+# Ausgeblendete Gruppen der Auswertung, je „<anlage>|<art>|<gerät>“. Muss zu `GRUPPEN_MAX` in `frontend/ordnung.js` passen.
+GRUPPEN_MAX = 128
+GRUPPENLISTE = vol.All([_kennung], vol.Length(max=GRUPPEN_MAX))
+
 # Jede Einstellung gilt für die ganze Oberfläche, nicht für eine Anlage; `im_blick` trägt die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
@@ -172,6 +176,7 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("im_blick"): IM_BLICK,
         # Ob die Vorschau im Fenster „Darstellung“ eingeklappt ist.
         vol.Optional("vorschau_zu"): bool,
+        vol.Optional("gruppen_versteckt"): GRUPPENLISTE,
     }
 )
 

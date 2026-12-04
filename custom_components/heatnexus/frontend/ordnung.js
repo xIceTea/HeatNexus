@@ -341,6 +341,8 @@ export const ERZEUGER_MAX = 64;
 // sich die Wahl merkt. Muss zu `IM_BLICK_MAX` und `IM_BLICK_ANLAGEN` in `anordnung.py` passen.
 export const IM_BLICK_MAX = 24;
 export const IM_BLICK_ANLAGEN = 32;
+// So viele ausgeblendete Gruppen der Auswertung merkt sich die Oberfläche. Muss zu `GRUPPEN_MAX` in `anordnung.py` passen.
+export const GRUPPEN_MAX = 128;
 
 /** Wo eine Wahl der Darstellung im Browser liegt. */
 export function darstellungSpeicher(schluessel) {

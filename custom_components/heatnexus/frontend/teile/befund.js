@@ -5,6 +5,7 @@
  * Server (`befund/`), hier entstehen nur Text und Bild.
  */
 
+import { GRUPPEN_MAX } from "../ordnung.js";
 import { zahl } from "./automatik.js";
 import { strichAnbringen } from "./befundstrich.js";
 import { kalenderdatumText } from "./zeit.js";
@@ -239,13 +240,13 @@ export const BefundMixin = (Basis) =>
         const schluessel = `${abschnitt.anlageId}|${art}|${zumKessel ? "" : abschnitt.kennung}`;
         let gruppe = jeSchluessel.get(schluessel);
         if (!gruppe) {
-          gruppe = { art, anlage: abschnitt.anlage, anlageId: abschnitt.anlageId, name: "", stellen: [] };
+          gruppe = { art, kennung: schluessel, anlage: abschnitt.anlage, anlageId: abschnitt.anlageId, name: "", stellen: [] };
           jeSchluessel.set(schluessel, gruppe);
           gruppen.push(gruppe);
         }
         // Der Kesselabschnitt heißt wie die Anlage; den Namen bringt das Gerät mit.
         if (abschnitt.art !== "kessel" || abschnitt.titel !== abschnitt.anlagenname) gruppe.name = gruppe.name || abschnitt.titel;
-        abschnitt.befunde.forEach((b) => gruppe.stellen.push({ abschnitt, b, anlageId: abschnitt.anlageId }));
+        abschnitt.befunde.forEach((b) => gruppe.stellen.push({ abschnitt, b, anlageId: abschnitt.anlageId, gruppe: schluessel }));
       });
       gruppen.forEach((gruppe) => gruppe.stellen.forEach((stelle) => (stelle.ort = this._befundOrt(gruppe))));
       return gruppen;
@@ -275,7 +276,7 @@ export const BefundMixin = (Basis) =>
         );
         if (!gemeinsam.length) return;
         const arten = new Set(gemeinsam.map((s) => s.b.art));
-        const alle = { art: "heizkreis", alle: true, anlage: kreise[0].anlage, anlageId, name: "", stellen: [] };
+        const alle = { art: "heizkreis", alle: true, kennung: `${anlageId}|heizkreis|*alle`, anlage: kreise[0].anlage, anlageId, name: "", stellen: [] };
         alle.stellen = gemeinsam.map((s) => ({ ...s, ort: this._befundOrt(alle) }));
         kreise.forEach((gruppe) => (gruppe.stellen = gruppe.stellen.filter((s) => !(arten.has(s.b.art) && this._befundLeer(s.b)))));
         ergebnis.splice(ergebnis.indexOf(kreise[kreise.length - 1]) + 1, 0, alle);
@@ -311,16 +312,34 @@ export const BefundMixin = (Basis) =>
       const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: lage.seit.split("-").reverse().join(".") }) : this._t("Sammelt seit dem Start");
       const hilfe = kopf.querySelector(".fragezeichen");
       kopf.insertBefore(knoten("span", "befund-seit", seit), hilfe);
-      kopf.insertBefore(this._befundKopfzahl(gruppen.flatMap((gruppe) => gruppe.stellen)), hilfe);
+      // Ausgeblendete Gruppen zählen nicht mit; beim Bearbeiten stehen sie blass an ihrem Platz.
+      const versteckt = this._befundGruppenVersteckt();
+      const alle = this._befundGemeinsam(gruppen);
+      const sichtbar = alle.filter((gruppe) => !versteckt.has(gruppe.kennung));
+      kopf.insertBefore(this._befundKopfzahl(sichtbar.flatMap((gruppe) => gruppe.stellen)), hilfe);
       // Jede Gruppe ist ein Feld des Rasters; auf breitem Bildschirm stehen sie nebeneinander.
       const raster = knoten("div", "befund-gruppen");
-      this._befundGemeinsam(gruppen).forEach((gruppe) => {
+      (this._anordnen ? alle : sichtbar).forEach((gruppe) => {
         const feld = knoten("div", gruppe.art === "verweis" ? "befund-gruppe befund-ganz" : "befund-gruppe");
-        feld.append(...this._befundGruppenteile(gruppe));
+        feld.classList.toggle("versteckt", versteckt.has(gruppe.kennung));
+        feld.append(...this._befundGruppenteile(gruppe, versteckt.has(gruppe.kennung)));
         raster.appendChild(feld);
       });
+      if (!raster.children.length) raster.appendChild(knoten("div", "befund-leise", this._t("Alle Gruppen sind ausgeblendet. Unter „Ansicht bearbeiten“ lassen sie sich wieder einblenden.")));
       karte.appendChild(raster);
       return karte;
+    }
+
+    /** Die Gruppen der Auswertung, die der Nutzer ausgeblendet hat. */
+    _befundGruppenVersteckt() {
+      return new Set(this._einstellungen().gruppen_versteckt || []);
+    }
+
+    _befundGruppeUmschalten(kennung) {
+      const versteckt = this._befundGruppenVersteckt();
+      if (versteckt.has(kennung)) versteckt.delete(kennung);
+      else versteckt.add(kennung);
+      this._einstellungSetzen({ gruppen_versteckt: [...versteckt].slice(-GRUPPEN_MAX) }, "Die ausgeblendeten Gruppen konnten nicht gespeichert werden.");
     }
 
     /** Wie viele Kennwerte einen Hinweis tragen; ohne Hinweis ihre Zahl. */
@@ -336,13 +355,31 @@ export const BefundMixin = (Basis) =>
     }
 
     /** Name der Gruppe und ihre Kacheln: erst die mit Wert, dann die ohne Ergebnis. */
-    _befundGruppenteile(gruppe) {
+    _befundGruppenteile(gruppe, versteckt = false) {
       if (gruppe.art === "verweis") return [this._befundVerweis(gruppe)];
       const kacheln = knoten("div", "befund-kacheln");
       const mitWert = gruppe.stellen.filter((s) => !this._befundLeer(s.b));
       const ohne = gruppe.stellen.filter((s) => this._befundLeer(s.b));
       [...mitWert, ...ohne].forEach((stelle) => kacheln.appendChild(this._befundKachel(stelle)));
-      return [this._befundGruppenname(gruppe), kacheln];
+      const name = this._befundGruppenname(gruppe);
+      return [this._anordnen && gruppe.kennung ? this._befundGruppenrahmen(gruppe, name, versteckt) : name, kacheln];
+    }
+
+    /** Beim Bearbeiten steht der Name im selben Rahmen wie ein Reiter, mit dem Auge darin. */
+    _befundGruppenrahmen(gruppe, name, versteckt) {
+      const zeile = knoten("div", "befund-gruppenkopf");
+      const rahmen = knoten("div", "befund-gruppenrahmen");
+      const titel = versteckt ? "Gruppe einblenden" : "Gruppe ausblenden";
+      const auge = knoten("button", "befund-gruppenauge");
+      auge.type = "button";
+      auge.title = this._t(titel);
+      auge.setAttribute("aria-label", `${this._t(titel)}: ${name.textContent}`);
+      auge.appendChild(this._symbolKnoten(versteckt ? "mdi:eye-off-outline" : "mdi:eye-outline"));
+      auge.addEventListener("click", () => this._befundGruppeUmschalten(gruppe.kennung));
+      rahmen.append(name, knoten("span", "trenner"), auge);
+      zeile.appendChild(rahmen);
+      if (versteckt) zeile.appendChild(knoten("span", "befund-leise", this._t("ausgeblendet")));
+      return zeile;
     }
 
     /** Art und Name der Gruppe; unter „Alle“ steht die Anlage davor. */

@@ -180,4 +180,36 @@ element._anordnen = true;
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["weg|art", "k|laufzeit", "k|heizgrenze"]), "Tastatur: ein Druck tauscht mit der nächsten sichtbaren Kachel", eigene());
 }
 
+{
+  // Gruppen der Auswertung ausblenden: je Nutzer, ohne Zählung im Kopf und ohne Platz in der Vorgabe für „Im Blick“.
+  element._befund = { [ANLAGE.id]: STAND };
+  const HK = `${ANLAGE.id}|heizkreis|hk`;
+  const KESSEL = `${ANLAGE.id}|kessel|`;
+  const karte = () => element._befundReiter(ANLAGE)[0].knoten;
+  const gruppen = (k) => k.querySelectorAll(".befund-gruppe");
+  const kopfzahl = (k) => text(k.querySelector(".befund-kopfzahl"));
+  element._anordnen = false;
+  element._anordnung = { einstellungen: {} };
+  pruefen(kopfzahl(karte()) === "1 von 3 mit Hinweis" && gruppen(karte()).length === 2, "Gruppen: ohne Wahl alle sichtbar", kopfzahl(karte()));
+  const vorgabe = () => element._imBlickKennungen(ANLAGE.id, element._imBlickStellen(ANLAGE));
+  pruefen(vorgabe().includes("hk|raeume"), "Gruppen: Vorgabe nimmt den Hinweis", vorgabe());
+
+  element._anordnung = { einstellungen: { gruppen_versteckt: [HK] } };
+  pruefen(gruppen(karte()).length === 1 && kopfzahl(karte()) === "1 Kennwert", "Gruppen: ausgeblendete fehlt und zählt nicht", kopfzahl(karte()));
+  pruefen(!vorgabe().includes("hk|raeume"), "Gruppen: Vorgabe für Im Blick ohne ausgeblendete Gruppe", vorgabe());
+
+  element._anordnen = true;
+  const bearbeitet = karte();
+  const felder = gruppen(bearbeitet);
+  const blass = felder.filter((f) => f.className.split(" ").includes("versteckt"));
+  pruefen(felder.length === 2 && blass.length === 1 && text(blass[0]).includes("ausgeblendet"), "Gruppen: beim Bearbeiten blass mit Hinweis", felder.map((f) => f.className));
+  const augen = bearbeitet.querySelectorAll(".befund-gruppenauge");
+  pruefen(augen.length === 2 && augen[0].getAttribute("aria-label").startsWith("Gruppe einblenden"), "Gruppen: Auge im Rahmen nennt die Wirkung", augen.map((a) => a.getAttribute("aria-label")));
+  augen[1].ausloesen("click");
+  const gespeichert = element._einstellungen().gruppen_versteckt;
+  pruefen(JSON.stringify(gespeichert) === JSON.stringify([HK, KESSEL]) && gesendet.at(-1).einstellungen.gruppen_versteckt.length === 2, "Gruppen: Auge blendet aus und speichert", gespeichert);
+  element._anordnen = false;
+  pruefen(text(karte()).includes("Alle Gruppen sind ausgeblendet."), "Gruppen: alle ausgeblendet nennt den Weg zurück", text(karte()));
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

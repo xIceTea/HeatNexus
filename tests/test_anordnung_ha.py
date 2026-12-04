@@ -167,6 +167,31 @@ async def test_im_blick_ueber_der_grenze_oder_in_falscher_form_wird_abgewiesen(
         assert not antwort["success"], wahl
 
 
+async def test_ausgeblendete_gruppen_der_auswertung_werden_je_nutzer_gespeichert(
+    hass, hass_ws_client
+):
+    from custom_components.heatnexus.anordnung import GRUPPEN_MAX, async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    wahl = ["anlage1|heizkreis|/1/15/0", "anlage1|kessel|"]
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"gruppen_versteckt": wahl}
+    )
+    assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["gruppen_versteckt"] == wahl
+
+    zu_viele = [f"anlage|heizkreis|{nummer}" for nummer in range(GRUPPEN_MAX + 1)]
+    for falsch in ("anlage1|kessel|", [""], zu_viele):
+        antwort = await _senden(
+            client,
+            type="heatnexus/anordnung/einstellungen",
+            einstellungen={"gruppen_versteckt": falsch},
+        )
+        assert not antwort["success"], falsch
+
+
 async def test_farbsatz_und_helligkeit_werden_gespeichert(hass, hass_ws_client):
     from custom_components.heatnexus.anordnung import async_register_anordnung
 
