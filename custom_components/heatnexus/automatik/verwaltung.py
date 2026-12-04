@@ -155,6 +155,19 @@ def _normalisiert(roh: Any) -> dict[str, Any]:
     return {"heizkreise": ergebnis}
 
 
+def _kurve_zusammenfuehren(
+    alt: dict[str, Any], aenderung: dict[str, Any], jetzt: datetime
+) -> dict[str, Any]:
+    """Felder der Heizkurve einzeln übernehmen; beim Einschalten beginnen die sieben Tage „hätte“."""
+    if not isinstance(aenderung.get("heizkurve"), dict):
+        return aenderung
+    vorher = konfig_modul.heizkurve(alt.get("heizkurve"))
+    neu = {**vorher, **aenderung["heizkurve"]}
+    if neu.get("aktiv") and not vorher["aktiv"]:
+        neu["seit"] = jetzt.isoformat()
+    return {**aenderung, "heizkurve": neu}
+
+
 def datei_sichern(pfad: str) -> None:
     """Eine unlesbare Datei neben sich kopieren, bevor der nächste Schreibvorgang sie ersetzt."""
     datei = Path(pfad)
@@ -508,6 +521,7 @@ class Verwaltung:
     async def einrichten(self, entry: ConfigEntry, roh: dict[str, Any]) -> dict[str, Any]:
         """Eine Automatik anlegen; sie startet im Beobachtungsmodus."""
         await self.laden()
+        roh = _kurve_zusammenfuehren({}, roh, dt_util.now())
         konfig = konfig_modul.pruefen({**roh, "entry_id": entry.entry_id, "modus": "beobachten"})
         if konfig is None:
             raise ValueError("Raumfühler und Wetter-Entität sind nötig.")
@@ -544,6 +558,7 @@ class Verwaltung:
         if eintrag is None:
             raise ValueError("Für diesen Heizkreis gibt es keine Automatik.")
         alt = eintrag["konfig"]
+        aenderung = _kurve_zusammenfuehren(alt, aenderung, dt_util.now())
         neu = konfig_modul.pruefen({**alt, **aenderung}, alt["eigene"])
         if neu is None:
             raise ValueError("Raumfühler und Wetter-Entität sind nötig.")

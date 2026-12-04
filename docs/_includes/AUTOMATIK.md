@@ -29,8 +29,8 @@ ohnehin tut:
   schaltet den Heizkreis damit ab und nimmt ihn bei Kälte wieder in Betrieb.
   Auslöser sind eine gedämpfte Außentemperatur über der Heizgrenze, ein
   Tagesmittel ab der Heizgrenze, eine Prognose, nach der die Steuerung in den
-  nächsten zwei Stunden selbst abschaltet, starke Sonne oder eine laufende
-  Vorrangquelle. Die Vorgabe läuft ab. Die Automatik erneuert sie nur,
+  nächsten zwei Stunden selbst abschaltet, starke Sonne oder laufende
+  Fremdwärme. Die Vorgabe läuft ab. Die Automatik erneuert sie nur,
   solange die Pause passt.
 - **Abwesenheit und Fenster** sind freiwillig. Sind alle Personen weg, senkt
   sie ab. Ein offenes Fenster setzt die Entscheidungen aus.
@@ -208,6 +208,8 @@ Assistant lernt nur, wenn an diesem Tag noch kein Modell entstanden ist. Die
 Automatik legt die Lernstunden in einer eigenen Datei ab. So bleiben auch Tage
 im Lernfenster, die die Aufzeichnung schon gelöscht hat. Fehlen der
 Aufzeichnung Stunden eines Tages, gilt der vollständige Tag aus der Ablage.
+Stunden, in denen ein gewählter Ofen liefert, zählen nicht zum Lernen: Seine
+Wärme erreicht den Raum, ohne dass der Vorlauf des Heizkreises sie zeigt.
 Eine neue Auskühlzeit gilt erst, wenn die bisherige die neuen Stunden um mehr
 als 10 % schlechter trifft. Der Fehler ändert sich über die Auskühlzeit nur wenig; ohne diese
 Schwelle wechselt sie mit jedem Lernlauf.
@@ -261,15 +263,63 @@ jeden Raum mit seinem eigenen Ziel:
 Die Raum-Kachel zeigt dann die Abweichung der Räume von ihrem Ziel, im Mittel
 oder für den kältesten Raum.
 
-## Wärmequellen mit Vorrang
+## Adaptive Heizkurve
 
-In der Einrichtung lassen sich Wärmequellen von HeatNexus wählen, deren Wärme
-Vorrang vor dem Kessel hat, etwa eine Solaranlage oder ein Heizstab am
-PV-Überschuss. Ob eine Quelle Vorrang bekommt, entscheidet jede Anlage selbst;
-ab Werk ist keine gewählt.
+Mit Raumthermostaten lässt sich je Heizkreis die Option „Adaptive Heizkurve“
+einschalten, im Dialog „Einrichtung ändern“ unter Punkt 6. Ab Werk ist sie aus.
+Die Automatik liest dann, wie stark jedes Thermostat Wärme anfordert, und
+verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5 K:
+
+- **Senken**, solange alle gewählten Räume ihr Ziel halten und auch der Raum mit
+  dem höchsten Bedarf über zwei Stunden weniger als 60 % anfordert. Höchstens
+  zwei Schritte am Tag, höchstens 2 K unter das Programm.
+- **Heben**, sobald ein Raum über zwei Stunden mindestens 90 % anfordert und
+  unter seinem Ziel bleibt. Nach einem Heben senkt die Automatik zwei Tage lang
+  nicht unter diese Stufe.
+- **Zurück auf das Programm**, sobald ein Raum seit einer halben Stunde mehr als
+  0,5 K unter seinem Ziel liegt und Wärme anfordert. Bis Mitternacht bleibt die
+  Heizkurve dann gesperrt.
+
+Jeder Raum zählt gegen sein eigenes Ziel; ein kühles Schlafzimmer bremst nicht.
+Ein Raum mit offenem Fenster, ein ausgeschaltetes oder nicht erreichbares
+Thermostat zählen nicht. Nach einer Zielerhöhung und nach dem Lüften heizt ein
+Raum zwei Stunden auf; in dieser Zeit senkt die Automatik nicht.
+
+Geschrieben wird eine befristete Vorgabe wie beim Sonnentag, höchstens drei
+Stunden lang und nie über den nächsten Schaltpunkt des Zeitprogramms hinaus.
+Fällt Home Assistant aus, kehrt die Steuerung danach von selbst zur Heizkurve
+zurück. Jeder andere Eingriff der Automatik geht vor. Wird nur Warmwasser bald
+möglich, oder geht die Heizkurve wegen eines kalten Raums auf null, beendet die
+Automatik ihre Vorgabe sofort. Im Absenkbetrieb des
+Programms schreibt sie nichts. Die ersten sieben Tage rechnet die Automatik
+nur, danach schreibt sie im Modus „Automatisch“. Haben nicht alle Räume des
+Heizkreises ein Thermostat in der Liste, oder ist es nur eines, senkt sie
+höchstens um 1 K. Das gilt auch, bis sie zum ersten Mal schreibt, und eine
+Woche danach.
+
+Die Kachel „Adaptive Heizkurve“ zeigt die Verschiebung, den Raum mit dem
+höchsten Bedarf und Hinweise: Ein Raum, der voll anfordert und nicht warm wird,
+braucht einen Blick auf Heizkörper oder Ventil. Ein Raum, der kalt ist und
+nichts anfordert, braucht einen Blick auf das Thermostat.
+
+## Fremdwärme
+
+Fremdwärme ist Wärme, die nicht vom Kessel kommt: eine Solaranlage, ein Heizstab
+am PV-Überschuss oder ein Kachel-, Kamin- oder Scheitholzofen im Wohnraum. In der
+Einrichtung lassen sich dafür Wärmequellen von HeatNexus wählen; ab Werk ist
+keine gewählt. Die Automatik sperrt dabei nichts und schaltet keinen Kessel.
+Liefert eine Quelle, nutzt sie die Wege von Sonnentag, Heizpause und nur
+Warmwasser:
 
 - Liefert eine gewählte Quelle, gilt der Tag als Sonnentag, auch wenn die
-  Prognose vorsichtiger ist. Der früheste Beginn gilt dafür nicht.
+  Prognose vorsichtiger ist. Der früheste Beginn gilt dafür nicht. Die übrigen
+  Bedingungen des Sonnentags bleiben: Er muss eingeschaltet sein, die gedämpfte
+  Außentemperatur darf nicht unter „Sonnentag ohne Hausmodell ab“ liegen, und
+  bis Sonnenuntergang müssen noch drei Stunden bleiben.
+- Liefert eine Quelle seit einer Stunde, ist an milden Tagen eine Heizpause
+  möglich.
+- Hat eine Quelle an zwei der letzten drei Tage geliefert, genügt für nur
+  Warmwasser eine Prognose 1 K unter der Heizgrenze.
 - Beginnt eine gewählte Quelle zu liefern, prüft die Automatik sofort, statt
   bis zur nächsten Prüfung im Takt zu warten.
 - Hat vier Stunden nach Beginn einer Absenkung keine gewählte Quelle Wärme

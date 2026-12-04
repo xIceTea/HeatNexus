@@ -52,6 +52,8 @@ SPERRE_OHNE_ANTWORT = timedelta(minutes=5)
 RUECKKEHR = frozenset({"zurueck", "absenkung_ende"})
 # Diese Eingriffe heizen weniger; im Modus „empfehlen" warten sie auf eine Bestätigung.
 BESTAETIGEN = frozenset({"nur_ww", "absenken", "pause"})
+# Die adaptive Heizkurve begrenzt ihre Schritte selbst; das Tagesbudget gilt den übrigen Eingriffen.
+EIGENES_BUDGET = frozenset({"kurve"})
 
 Schreiber = Callable[[str, str], Awaitable[None]]
 
@@ -210,7 +212,7 @@ class Steller:
         if aktion.art == "zurueck":
             vorher = self.stand.betriebswahl_vorher
             return [(OID_BETRIEBSWAHL, str(PROGRAMM_1 if vorher is None else vorher))]
-        if aktion.art in ("absenken", "pause"):
+        if aktion.art in ("absenken", "pause", "kurve"):
             return [(OID_TEMPERATUR, f"{aktion.soll:.1f}"), (OID_DAUER, str(aktion.minuten))]
         if aktion.art == "absenkung_ende":
             return [(OID_DAUER, "0")]
@@ -250,7 +252,9 @@ class Steller:
         if not erzwingen and self._gesperrt(jetzt, sicherheit):
             return False
         zaehlt = any(
-            aktion.art not in RUECKKEHR and not aktion.sicherheit and not aktion.erneuern
+            aktion.art not in RUECKKEHR | EIGENES_BUDGET
+            and not aktion.sicherheit
+            and not aktion.erneuern
             for aktion in entscheidung.aktionen
         )
         if zaehlt and self.stand.eingriffe >= budget:
@@ -437,6 +441,6 @@ class Steller:
             elif aktion.art == "zurueck":
                 wirksam = int(self.schreibvorgaenge(aktion)[0][1])
                 stand = replace(stand, betriebswahl_vorher=None, erwartet=None)
-            elif aktion.art in ("absenken", "pause") and stand.erwartet is None:
+            elif aktion.art in ("absenken", "pause", "kurve") and stand.erwartet is None:
                 stand = replace(stand, erwartet=wirksam)
         self.stand = stand

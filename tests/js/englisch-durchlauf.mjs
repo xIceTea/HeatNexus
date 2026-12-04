@@ -135,6 +135,23 @@ flaeche._automatik = {
         { zeit: "2026-09-20T07:00:00+02:00", art: "haette", text: "Sunny day over – back to the program." },
       ],
       beobachtet_seit: "2026-09-20T07:00:00+02:00",
+      // Die Kachel der adaptiven Heizkurve erscheint nur mit eingeschalteter Option und zeigt dann Hinweise.
+      heizkurve: {
+        aktiv: true,
+        schreibt: false,
+        schreibt_ab: "2026-10-05T07:00:00+02:00",
+        verschiebung: -1,
+        grenze_k: -2,
+        boden: -0.5,
+        begruendung: "All rooms at target, Bath demands 30 % – heating curve −1.0 K.",
+        fuehrend: "Bath",
+        fuehrend_anteil: 30,
+        hinweise: [
+          { art: "nicht_warm", raum: "Bath" },
+          { art: "kalt_ohne_anforderung", raum: "Bath" },
+          { art: "stoerung", raum: null },
+        ],
+      },
     },
     { heizkreis: "SN1-3-0", name: "Heizkreis 2", anlage_id: anlageId, eingerichtet: false },
   ],

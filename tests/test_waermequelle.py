@@ -141,6 +141,33 @@ def test_eine_quelle_unbekannter_bauart_wird_nicht_gebaut(modul):
     assert beschreibungen == []
 
 
+def test_ein_ofen_ist_als_bauart_waehlbar(modul):
+    """Kachel-, Kamin- und Scheitholzofen stehen in der Auswahl und werden gebaut."""
+    from custom_components.heatnexus.waermequelle_flow import quellen_schema
+
+    ofen = {**SOLAR, "art": "ofen"}
+    feld = next(s for k, s in quellen_schema({}).schema.items() if str(k) == "art")
+
+    assert "ofen" in feld.config["options"]
+    assert [b["art"] for b in modul.beschreibungen(_eintrag([ofen]), _koordinator())] == ["ofen"]
+
+
+def test_die_bauart_ofen_schliesst_wasserfuehrende_oefen_aus():
+    """Ein wasserführender Ofen heizt den Puffer und gehört zu „sonstige Quelle“."""
+    import json
+    from pathlib import Path
+
+    wurzel = Path(__file__).parents[1] / "custom_components/heatnexus"
+    erwartet = {
+        "de": "nicht wasserführend",
+        "en": "without water jacket",
+        "nl": "niet watervoerend",
+    }
+    for sprache, teil in erwartet.items():
+        texte = json.loads((wurzel / f"translations/{sprache}.json").read_text(encoding="utf-8"))
+        assert teil in texte["selector"]["quellenart"]["options"]["ofen"], sprache
+
+
 def test_quellen_einer_anderen_anlage_bleiben_dort(modul):
     beschreibungen = modul.beschreibungen(_eintrag([SOLAR]), _koordinator(host="192.0.2.99"))
 
@@ -286,6 +313,33 @@ async def test_die_alte_auswahl_wandert_in_einen_subeintrag(hass):
     assert CONF_QUELLEN not in eintrag.options["192.0.2.10"]
     assert eintrag.options["192.0.2.10"]["modulpumpe"] is True
     assert eintrag.minor_version == 2
+
+
+async def test_die_lieferung_nennt_die_bauart_ihrer_quelle(hass):
+    """Die Automatik erkennt daran einen Ofen unter den gewählten Quellen."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import async_migrate_entry, waermequelle
+    from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN
+
+    ofen = {**SOLAR, "id": "q2", "name": "Kachelofen", "art": "ofen"}
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR, ofen]}})
+    await async_migrate_entry(hass, eintrag)
+    register = er.async_get(hass)
+    kennung = {
+        sub.data["art"]: register.async_get_or_create(
+            "binary_sensor",
+            DOMAIN,
+            f"SN1-waermequelle-{sub.data['id']}",
+            config_entry=eintrag,
+            config_subentry_id=sub.subentry_id,
+        ).entity_id
+        for sub in eintrag.subentries.values()
+    }
+
+    assert waermequelle.bauart(hass, kennung["ofen"]) == "ofen"
+    assert waermequelle.bauart(hass, kennung["solar"]) == "solar"
+    assert waermequelle.bauart(hass, "binary_sensor.unbekannt") is None
 
 
 async def test_ein_zweiter_lauf_legt_nichts_doppelt_an(hass):

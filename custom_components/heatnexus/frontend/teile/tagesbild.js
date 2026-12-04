@@ -43,7 +43,7 @@ export function stundenKasten(tag, stunde, protokoll, t = (text) => text, zone =
     .filter((e) => zeitTeile(e.zeit, zone).stunde === stunde && kalendertagIn(e.zeit, zone) === heute)
     .sort((a, b) => new Date(a.zeit) - new Date(b.zeit))
     .forEach((e) => zeilen.push(`${uhr24(e.zeit, zone)} ${e.text}`));
-  if (eintrag.vorrang) zeilen.push(t("Vorrangquelle lieferte"));
+  if (eintrag.vorrang) zeilen.push(t("Fremdwärmequelle lieferte"));
   [
     ["Außen gemessen", eintrag.at],
     ["Räume", eintrag.raum],
@@ -511,7 +511,7 @@ export const TagesbildMixin = (Basis) =>
       if (eintrag.vorrang) {
         const laufend = heute && stunde === Math.floor(Number(kreis.tag.jetzt));
         const quelle = ((kreis.kennwerte || {}).vorrang || {}).entity;
-        this._klickbar(teil("vorrang", this._t(laufend ? "Vorrangquelle liefert" : "Vorrangquelle lieferte")), quelle);
+        this._klickbar(teil("vorrang", this._t(laufend ? "Fremdwärmequelle liefert" : "Fremdwärmequelle lieferte")), quelle);
       }
       kasten.appendChild(zeile);
       // Die Protokolleinträge dieser Stunde; Kopf und Messwerte stehen schon in der Zeile.

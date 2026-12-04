@@ -2200,7 +2200,7 @@ async def _lernverlauf(hass, szenario, monkeypatch, plattformen, heizung, raum_a
 async def test_lerndaten_kommen_stundenweise_aus_dem_verlauf(hass, szenario, monkeypatch):
     laufzeit, _, _ = await _lernverlauf(hass, szenario, monkeypatch, VORLAUF, [[(0, "40.0")]])
 
-    art, je_tag = await laufzeit._lerndaten()
+    art, je_tag, _ = await laufzeit._lerndaten()
 
     assert art == "vorlauf"
     assert len(je_tag) == 14
@@ -2226,7 +2226,7 @@ async def test_angeschnittener_tag_bleibt_mit_seinen_stunden(hass, szenario, mon
         *zustaende["sensor.wohnzimmer"][5:],
     ]
 
-    _, je_tag = await laufzeit._lerndaten()
+    _, je_tag, _ = await laufzeit._lerndaten()
 
     assert len(je_tag) == 14
     assert 0 < len(je_tag[zeiten[0].date()]) < 24
@@ -2238,7 +2238,7 @@ async def test_ausfall_wird_nicht_mit_dem_letzten_wert_ueberbrueckt(hass, szenar
         hass, szenario, monkeypatch, VORLAUF, [[(0, "40.0")]], range(100, 131)
     )
 
-    _, je_tag = await laufzeit._lerndaten()
+    _, je_tag, _ = await laufzeit._lerndaten()
 
     tage = sorted(je_tag)
     assert sum(len(je_tag[tag]) for tag in tage) == 336 - 31
@@ -2261,11 +2261,67 @@ async def test_pumpe_liefert_die_heizart_aus_dem_verlauf(
     pumpe = [(0, "on"), (10, "off")]
     laufzeit, _, _ = await _lernverlauf(hass, szenario, monkeypatch, plattformen, [*vorlauf, pumpe])
 
-    art, je_tag = await laufzeit._lerndaten()
+    art, je_tag, _ = await laufzeit._lerndaten()
 
     assert art == "pumpe"
     erster = je_tag[sorted(je_tag)[0]]
     assert (erster[3].heizen, erster[12].heizen) == (1.0, 0.0)
+
+
+async def _ofenverlauf(hass, szenario, monkeypatch, bauart: str, ofen):
+    """Vierzehn Tage Verlauf mit einer Fremdwärme `bauart`, die nach `ofen` schaltet."""
+    from homeassistant.core import State
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus import waermequelle
+
+    sz = await szenario(einrichten=False)
+    aussen, vorlauf = _entitaeten(hass, VORLAUF)
+    quelle = _quelle(hass, "off")
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: bauart if k == quelle else None)
+    laufzeit = await sz.einrichten(vorrang=[quelle])
+    anfang = dt_util.start_of_local_day(_jetzt().date() - timedelta(days=14))
+    zeiten = [anfang + timedelta(hours=i) for i in range(14 * 24 + 1)]
+    zustaende = _basis_zustaende(zeiten, aussen)
+    zustaende[vorlauf] = [State(vorlauf, "40.0", {}, last_updated=zeiten[0])]
+    zustaende[quelle] = [State(quelle, z, {}, last_updated=zeiten[i]) for i, z in ofen]
+    _verlauf_bereit(hass, monkeypatch, zustaende)
+    return laufzeit, zeiten
+
+
+@pytest.mark.parametrize(("bauart", "stunden"), [("ofen", 336 - 3), ("solar", 336)])
+async def test_stunden_mit_liefernder_fremdwaerme_im_raum_lernt_es_nicht(
+    hass, szenario, monkeypatch, bauart, stunden
+):
+    """Ein Ofen wärmt den Raum am Vorlauf vorbei; eine Quelle am Puffer zeigt der Vorlauf."""
+    # Der Ofen liefert in den Stunden 50 bis 52.
+    ofen = ((0, "off"), (50, "on"), (53, "off"))
+    laufzeit, _ = await _ofenverlauf(hass, szenario, monkeypatch, bauart, ofen)
+
+    _, je_tag, _ = await laufzeit._lerndaten()
+
+    assert sum(len(s) for s in je_tag.values()) == stunden
+
+
+async def test_an_tagen_mit_ofen_gilt_die_aufzeichnung_vor_der_ablage(hass, szenario, monkeypatch):
+    """Die Ablage kennt die Ofenstunden ungefiltert; mehr Stunden gewinnen an diesen Tagen nicht."""
+    from custom_components.heatnexus.automatik import hausmodell, lernablage
+
+    # Stunden 50 bis 52 und der ganze dritte Tag (72 bis 95) mit Ofen.
+    ofen = ((0, "off"), (50, "on"), (53, "off"), (72, "on"), (96, "off"))
+    laufzeit, zeiten = await _ofenverlauf(hass, szenario, monkeypatch, "ofen", ofen)
+    stunde = hausmodell.Stunde(20.0, 20.1, 5.0, 0.0, 3.0, 20.0)
+    teils, ganz, ohne = zeiten[48].date(), zeiten[72].date(), zeiten[24].date()
+    abgelegt = {tag: [stunde] * 24 for tag in (teils, ganz, ohne)}
+    await lernablage.sichern(hass, HEIZKREIS, "vorlauf", abgelegt)
+
+    tage = await laufzeit._mit_ablage(*await laufzeit._lerndaten())
+
+    assert len(tage[teils]) == 21
+    assert tage[teils][0] != stunde
+    assert ganz not in tage
+    assert len(tage[ohne]) == 24
+    assert ganz not in await lernablage.laden(hass, HEIZKREIS, "vorlauf")
 
 
 # --- Vorhersage mit Hausmodell ----------------------------------------------------

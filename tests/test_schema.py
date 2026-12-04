@@ -1939,7 +1939,7 @@ def test_ein_solarkreis_der_steuerung_traegt_keine_lieferung(werte):
     assert module[0]["lieferung"] is None
 
 
-@pytest.mark.parametrize("art", ["heizstab", "fremdquelle"])
+@pytest.mark.parametrize("art", ["heizstab", "fremdquelle", "ofen"])
 def test_jede_bauart_hat_ihre_zeichnung(bauteile, art):
     assert f"{art}.svg" in bauteile.BAUTEILE
 
@@ -1949,7 +1949,7 @@ def test_eine_quelle_speist_ein_statt_abzunehmen(werte):
     assert {"heizstab", "fremdquelle", "solar"} <= werte.ERZEUGER_ARTEN
 
 
-@pytest.mark.parametrize("art", ["solar", "heizstab", "fremdquelle"])
+@pytest.mark.parametrize("art", ["solar", "heizstab", "fremdquelle", "ofen"])
 def test_jede_bauart_nennt_ihre_betriebslampe(bauteile, art):
     assert bauteile.lampenpunkt(art) is not None
 
@@ -2017,7 +2017,7 @@ def test_die_quelle_zeichnet_ihr_laufrad_nur_auf_wunsch(karte):
     assert stumpf and stumpf[0]["nur_strang"]
 
 
-@pytest.mark.parametrize("art", ["solar", "heizstab", "fremdquelle"])
+@pytest.mark.parametrize("art", ["solar", "heizstab", "fremdquelle", "ofen"])
 def test_jede_bauart_nennt_ihre_waermeflaeche(bauteile, art):
     """Ohne markierte Fläche bliebe die Quelle im Bild unbeteiligt."""
     flaeche = bauteile.waermeflaeche(art)
@@ -2035,6 +2035,32 @@ def test_die_flaeche_der_quelle_haengt_an_der_lieferung(karte):
     assert len(waerme) == 1
     assert waerme[0]["entity"] == "binary_sensor.solar_waermelieferung"
     assert waerme[0]["dreh"] == -14
+
+
+def test_ein_ofen_hat_keine_leitung_zum_puffer(karte):
+    """Ein Ofen heizt den Raum: kein Strang, keine Ladung des Speichers, nur seine Lampe."""
+    lieferung = "binary_sensor.solar_waermelieferung"
+    bild = karte.anlagenschema([*_anlage_mit_ladepumpe(), _quelle("Kachelofen", "ofen")])
+
+    assert not [p for p in bild["pumpen"] if p["entity"] == lieferung]
+    assert all(lieferung not in p.get("quellen", []) for p in bild["pumpen"])
+    assert all(lieferung not in s.get("quellen", []) for s in bild["speicher"])
+    assert [e for e in bild["lampen"] if e["entity"] == lieferung]
+
+
+def test_der_ofen_steht_ohne_stutzen_neben_den_leitungen(karte, werte, zeichnung):
+    """Vor- und Rücklauf enden vor dem Ofen, und er bekommt keinen Anschluss."""
+    teile = [*_anlage_mit_ladepumpe(), _quelle("Kachelofen", "ofen")]
+    bild = karte.anlagenschema(teile)
+    ohne = karte.anlagenschema(_anlage_mit_ladepumpe())
+    ofen = werte.zeichenbare_module([_quelle("Kachelofen", "ofen")])[0]
+
+    def laenge(b):
+        return float(b["leitungen"]["width"].rstrip("%")) / 100 * b["breite"]
+
+    assert laenge(bild) == pytest.approx(laenge(ohne), abs=0.5)
+    assert f'width="{bild["breite"] - 2 * zeichnung.RAND}" height="6"' not in bild["svg"]
+    assert f'y="{zeichnung.VORLAUF_Y}"' not in zeichnung._kasten(0, 0, ofen)
 
 
 def test_ohne_quelle_bleibt_die_flaeche_leer(karte):

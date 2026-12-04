@@ -12,6 +12,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from . import bedingung, texte
@@ -112,6 +113,19 @@ def der_anlage(entry: ConfigEntry, host: str) -> list[dict[str, Any]]:
             }
         )
     return quellen
+
+
+def bauart(hass: Any, entity_id: str) -> str | None:
+    """Bauart der Quelle hinter ihrer Wärmelieferung; eine fremde Entität hat keine."""
+    eintrag = er.async_get(hass).async_get(entity_id)
+    sub_id = getattr(eintrag, "config_subentry_id", None)
+    if eintrag is None or eintrag.platform != DOMAIN or sub_id is None:
+        return None
+    entry = hass.config_entries.async_get_entry(eintrag.config_entry_id)
+    sub = (entry.subentries or {}).get(sub_id) if entry is not None else None
+    if sub is None or sub.subentry_type != TYP:
+        return None
+    return (sub.data or {}).get("art")
 
 
 def geraete_entflechten(registry: Any, entry: ConfigEntry) -> int:

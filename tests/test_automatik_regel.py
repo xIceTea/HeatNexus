@@ -1711,3 +1711,90 @@ def test_ohne_prognose_endet_die_heizpause_bei_waermebedarf(m, w):
     e = m.entscheiden(stand, pause(m), w)
     assert [a.art for a in e.aktionen] == ["absenkung_ende"]
     assert e.gedaechtnis.pause_sperre == stand.jetzt.date().isoformat()
+
+
+# --- Adaptive Heizkurve als unterste Stufe ----------------------------------
+def kurve(m, **felder):
+    werte = {
+        "absenkung_art": m.KURVE,
+        "absenkung_von": MORGEN - timedelta(hours=1),
+        "absenkung_bis": MORGEN + timedelta(hours=2),
+        "absenkung_basis": 22.0,
+        "absenkung_soll": 21.0,
+    }
+    werte.update(felder)
+    return m.Gedaechtnis(**werte)
+
+
+def test_die_vorgabe_der_heizkurve_zeigt_ihren_zustand(m):
+    g = kurve(m)
+    assert m.zustand_aus(g, MORGEN) == m.Zustand.HEIZKURVE
+    assert m.kurz(m.Zustand.HEIZKURVE, g) == "Heizkurve · 21,0 °C"
+
+
+def test_abwesend_ersetzt_die_heizkurve_und_rechnet_vom_programm(m, w):
+    e = m.entscheiden(lage(m, soll=21.0, abwesend=True, sonnenquote=10.0), kurve(m), w)
+    assert e.zustand == m.Zustand.ABWESEND
+    assert e.aktionen[0].soll == 22.0 - m.ABWESEND_K
+    assert e.gedaechtnis.absenkung_art == m.ABWESEND
+
+
+def test_die_heizpause_ersetzt_die_heizkurve(m, w):
+    e = m.entscheiden(lage(m, soll=21.0, raum=22.2, **MILD, sonnenquote=10.0), kurve(m), w)
+    assert e.zustand == m.Zustand.HEIZPAUSE
+    assert e.gedaechtnis.absenkung_basis == 22.0
+
+
+def test_die_vorausschau_ersetzt_die_heizkurve(m, w, vh):
+    e = m.entscheiden(lage(m, soll=21.0, **MILD, vorhersage=_vh(vh, "pause")), kurve(m), w)
+    assert e.zustand == m.Zustand.HEIZPAUSE
+    assert [a.art for a in e.aktionen] == ["pause"]
+
+
+def test_der_sonnentag_ersetzt_die_heizkurve(m, w):
+    e = m.entscheiden(lage(m, soll=21.0, raum=22.2, betriebsart=m.VORGABE), kurve(m), w)
+    assert e.zustand == m.Zustand.SONNENTAG
+    assert e.aktionen[0].soll == round(22.0 - w.absenkung_k, 1)
+
+
+def test_der_starke_sonnentag_beendet_die_vorgabe_der_heizkurve(m, w):
+    stand = lage(m, soll=21.0, raum=23.2, sonnenquote=85.0, at=18.0, betriebsart=m.VORGABE)
+    e = m.entscheiden(stand, kurve(m), replace(w, stark=True))
+    assert e.zustand == m.Zustand.NUR_WW
+    assert [a.art for a in e.aktionen] == ["absenkung_ende", "nur_ww"]
+    assert e.gedaechtnis.absenkung_art is None
+
+
+def test_die_eigene_vorgabe_der_heizkurve_ist_keine_fremde(m, w):
+    stand = lage(m, soll=21.0, betriebsart=m.VORGABE, restzeit=110.0, sonnenquote=10.0)
+    e = m.entscheiden(stand, kurve(m), w)
+    assert e.zustand == m.Zustand.PROGRAMM
+    assert e.aktionen == ()
+
+
+def test_nur_warmwasser_in_reichweite_sobald_die_thermostate_ruhig_waeren(m, w):
+    warm = lage(m, at=20.0, at_gedaempft=19.5, ruhig=False, mittel_heute=18.0, mittel_morgen=18.0)
+    assert m.entscheiden(warm, m.Gedaechtnis(), w).zustand != m.Zustand.NUR_WW
+    assert m.nur_ww_in_reichweite(warm, m.Gedaechtnis(), w) is True
+    assert m.nur_ww_in_reichweite(lage(m, at=5.0, at_gedaempft=5.0), m.Gedaechtnis(), w) is False
+
+
+def test_der_dialogtext_zur_fremdwaerme_nennt_die_bedingungen_der_absenkung(m):
+    """Fremdwärme macht den Tag zum Sonnentag; dessen übrige Bedingungen gelten weiter."""
+    from pathlib import Path
+
+    js = Path(__file__).parents[1] / "custom_components/heatnexus/frontend/teile/einrichtung.js"
+    abschnitt = js.read_text(encoding="utf-8").split('"5 · Optional: Fremdwärme"')[1]
+    text = re.search(r'b\("([^"]+)", f\.vorrang\)', abschnitt).group(1)
+    letzter_beginn = m.VORLAUF_UNTERGANG + timedelta(minutes=m.MIN_MINUTEN)
+    assert letzter_beginn == timedelta(hours=3)
+    for teil in (
+        "zählt der Tag als Sonnentag",
+        "drei Stunden vor Sonnenuntergang",
+        "Sonnentag ohne Hausmodell ab",
+        "Heizpause",
+    ):
+        assert teil in text, teil
+    assert "Sobald eine dieser Quellen liefert, senkt" not in text
+    # Drei Stunden gelten für den Beginn; die Absenkung endet zwei Stunden vor Sonnenuntergang.
+    assert "Absenkung beginnt nur bei eingeschaltetem Sonnentag" in text

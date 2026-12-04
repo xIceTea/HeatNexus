@@ -190,9 +190,12 @@ Geräteseite öffnet dieselben Angaben wieder, „Löschen" entfernt sie.
 Je Quelle werden angegeben:
 
 - **Name** und **Bauart** (Solaranlage, Heizstab, Wärmepumpe, Fernwärme oder
-  sonstige Quelle). Die Bauart wählt das Symbol und den Platz im Schaubild: Der
+  sonstige Quelle, Ofen). Die Bauart wählt das Symbol und den Platz im Schaubild: Der
   Heizstab liegt auf der Pufferzeichnung, alles Übrige bekommt einen eigenen
-  Kasten. Eine Wärmepumpe erscheint wie die AeroWIN, mit Lüfter und
+  Kasten. Ein Kachel-, Kamin- oder Scheitholzofen heizt den Raum, nicht den
+  Puffer. Er steht deshalb ganz hinten, ohne Leitung. Ein wasserführender Ofen
+  gibt seine Wärme an den Puffer ab und gehört deshalb zu „Fernwärme oder sonstige Quelle“.
+  Eine Wärmepumpe erscheint wie die AeroWIN, mit Lüfter und
   Betriebslampe. Das gilt auch für eine sonstige Quelle mit „Wärmepumpe“ im Namen.
 - **Bedingung**, wann die Quelle Wärme liefert — ein Zustand („an"), eine
   Schwelle (ab diesem Wert) oder die Differenz zweier Entitäten, etwa Kollektor

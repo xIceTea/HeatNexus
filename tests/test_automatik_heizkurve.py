@@ -1,0 +1,377 @@
+"""Adaptive Heizkurve: wann sie senkt, hält, hebt und wann sie zurückgeht.
+
+Geprüft wird vor allem das Gegenteil eines Schritts: Eine zu tiefe Kurve macht Räume kalt,
+ein Pendeln schreibt ständig an die Steuerung.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import random
+import re
+
+import pytest
+
+from .conftest import load_standalone
+
+TZ = timezone(timedelta(hours=1))
+START = datetime(2026, 12, 2, 6, 0, tzinfo=TZ)
+TAKT = timedelta(minutes=5)
+
+
+@pytest.fixture(scope="module")
+def m():
+    load_standalone("automatik")
+    return load_standalone("automatik.heizkurve")
+
+
+def probe(m, ist=21.0, ziel=21.0, anf=20.0, **felder):
+    return m.Probe(ist, ziel, anf, **felder)
+
+
+def laufen(m, proben, dauer, stand=None, spuren=None, ab=START, **umfeld):
+    """Takte über `dauer`; `proben` ist ein Wörterbuch oder eine Funktion der Zeit."""
+    stand = stand or m.Stand()
+    spuren = spuren or m.Spuren()
+    schritte, ergebnis = [], None
+    zeit = ab
+    while zeit <= ab + dauer:
+        aktuell = proben(zeit) if callable(proben) else proben
+        ergebnis = m.takt(stand, spuren, aktuell, m.Umfeld(jetzt=zeit, **umfeld))
+        stand, spuren = ergebnis.stand, ergebnis.spuren
+        if ergebnis.schritt:
+            schritte.append((zeit, ergebnis.schritt, stand.verschiebung))
+        zeit += TAKT
+    return ergebnis, schritte
+
+
+def ruhig(m):
+    return {"bad": probe(m, anf=30.0), "kueche": probe(m, anf=10.0)}
+
+
+def test_ruhige_raeume_am_ziel_senken_nach_zwei_stunden_um_einen_schritt(m):
+    ergebnis, schritte = laufen(m, ruhig(m), timedelta(hours=2))
+    assert [s[1] for s in schritte] == ["senken"]
+    assert ergebnis.verschiebung == -0.5
+    assert ergebnis.fuehrend == "bad"
+
+
+def test_ohne_fuehrenden_raum_nennt_die_begruendung_zu_wenige_werte(m):
+    ergebnis, _ = laufen(m, ruhig(m), timedelta(0))
+    assert ergebnis.fuehrend is None
+    assert ergebnis.begruendung == "Noch zu wenige Werte – Heizkurve hält ±0,0 K."
+
+
+def test_vor_zwei_stunden_werten_senkt_sie_nicht(m):
+    _, schritte = laufen(m, ruhig(m), timedelta(minutes=80))
+    assert schritte == []
+
+
+def test_ein_raum_mit_hoher_anforderung_haelt_die_kurve(m):
+    proben = {"bad": probe(m, anf=75.0), "kueche": probe(m, anf=10.0)}
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=6))
+    assert schritte == []
+    assert ergebnis.verschiebung == 0.0
+    assert "fordert 75 %" in ergebnis.begruendung
+
+
+def test_ein_raum_unter_ziel_haelt_auch_bei_wenig_anforderung(m):
+    proben = {"bad": probe(m, ist=20.6, anf=30.0), "kueche": probe(m, anf=10.0)}
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=4))
+    assert schritte == []
+    assert ergebnis.begruendung.startswith("Nicht alle Räume am Ziel")
+
+
+def test_zwischen_zwei_schritten_liegen_zwei_stunden_und_hoechstens_zwei_senkschritte_je_tag(m):
+    _, schritte = laufen(m, ruhig(m), timedelta(hours=12))
+    zeiten = [s[0] for s in schritte]
+    assert len(zeiten) == 2
+    assert zeiten[1] - zeiten[0] >= timedelta(hours=2)
+
+
+def test_nicht_tiefer_als_der_spielraum(m):
+    stand = m.Stand(verschiebung=-1.0)
+    ergebnis, schritte = laufen(m, ruhig(m), timedelta(hours=4), stand=stand, grenze_k=-1.0)
+    assert schritte == []
+    assert "am Spielraum" in ergebnis.begruendung
+
+
+def test_ein_voll_anfordernder_kalter_raum_hebt_und_setzt_einen_boden(m):
+    stand = m.Stand(verschiebung=-1.5)
+    proben = {"bad": probe(m, ist=20.6, anf=95.0), "kueche": probe(m, anf=10.0)}
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=2), stand=stand)
+    assert [s[1] for s in schritte] == ["heben"]
+    assert ergebnis.verschiebung == -1.0
+    assert ergebnis.stand.boden == -1.0
+
+
+def test_ohne_verschiebung_hebt_sie_nie_ueber_das_programm(m):
+    proben = {"bad": probe(m, ist=20.0, anf=100.0)}
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=4))
+    assert schritte == []
+    assert ergebnis.verschiebung == 0.0
+
+
+def test_der_boden_verhindert_das_senken_bis_er_nach_zwei_tagen_sinkt(m):
+    stand = m.Stand(verschiebung=-1.0, boden=-1.0, boden_seit=START, boden_at=3.0)
+    _, schritte = laufen(m, ruhig(m), timedelta(hours=30), stand=stand, at_gedaempft=3.0)
+    assert schritte == []
+    ergebnis, schritte = laufen(
+        m,
+        ruhig(m),
+        timedelta(hours=4),
+        stand=stand,
+        ab=START + timedelta(hours=48),
+        at_gedaempft=3.0,
+    )
+    assert [s[1] for s in schritte] == ["senken"]
+    assert ergebnis.verschiebung == -1.5
+
+
+def test_steigt_die_gedaempfte_at_um_zwei_kelvin_faellt_der_boden(m):
+    stand = m.Stand(verschiebung=-1.0, boden=-1.0, boden_seit=START, boden_at=3.0)
+    ergebnis, schritte = laufen(m, ruhig(m), timedelta(hours=2), stand=stand, at_gedaempft=5.0)
+    assert [s[1] for s in schritte] == ["senken"]
+    assert ergebnis.stand.boden is None
+
+
+def test_eine_zielerhoehung_sperrt_das_senken_zwei_stunden(m):
+    erhoeht = START + timedelta(hours=1)
+
+    def proben(zeit):
+        hoch = zeit >= erhoeht
+        return {
+            "bad": probe(m, ziel=21.5 if hoch else 21.0, ist=21.5 if hoch else 21.0),
+            "kueche": probe(m, anf=10.0),
+        }
+
+    _, schritte = laufen(m, proben, timedelta(hours=5))
+    assert schritte
+    assert schritte[0][0] >= erhoeht + timedelta(hours=2)
+
+
+def test_ein_aufheizender_raum_hebt_nicht(m):
+    stand = m.Stand(verschiebung=-1.0)
+
+    def proben(zeit):
+        return {"bad": probe(m, ziel=22.0 if zeit > START else 21.0, ist=21.0, anf=100.0)}
+
+    _, schritte = laufen(m, proben, timedelta(minutes=115), stand=stand)
+    assert schritte == []
+
+
+def test_nach_fenster_zu_zaehlt_der_raum_zwei_stunden_als_erholend(m):
+    def proben(zeit):
+        offen = START + timedelta(hours=1) <= zeit < START + timedelta(hours=1, minutes=20)
+        return {"bad": probe(m, fenster=offen), "kueche": probe(m, anf=10.0)}
+
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=3))
+    assert schritte == []
+    assert "heizt auf" in ergebnis.begruendung
+
+
+def test_der_waechter_setzt_auf_null_und_sperrt_bis_morgen(m):
+    stand = m.Stand(verschiebung=-1.5)
+
+    def proben(zeit):
+        kalt = zeit >= START + timedelta(minutes=30)
+        return {"bad": probe(m, ist=20.3 if kalt else 21.0, anf=60.0), "kueche": probe(m)}
+
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=1, minutes=5), stand=stand)
+    assert [s[1] for s in schritte] == ["zurueck"]
+    assert ergebnis.verschiebung == 0.0
+    assert ergebnis.stand.gesperrt_tag == START.date().isoformat()
+    assert ergebnis.stand.boden == -1.0
+    ergebnis, schritte = laufen(
+        m, ruhig(m), timedelta(hours=8), stand=ergebnis.stand, ab=START + timedelta(hours=4)
+    )
+    assert schritte == []
+    assert "gesperrt" in ergebnis.begruendung
+
+
+def test_ein_kalter_raum_ohne_anforderung_loest_den_waechter_nicht_aus(m):
+    stand = m.Stand(verschiebung=-1.0)
+    proben = {"kind": probe(m, ist=19.0, anf=0.0), "bad": probe(m, anf=10.0)}
+    _, schritte = laufen(m, proben, timedelta(hours=1), stand=stand)
+    assert "zurueck" not in [s[1] for s in schritte]
+
+
+def test_mit_zu_wenigen_gezaehlten_raeumen_senkt_sie_nicht(m):
+    proben = {
+        "bad": probe(m, anf=10.0),
+        "a": probe(m, gueltig=False),
+        "b": probe(m, gueltig=False),
+        "c": probe(m, fenster=True),
+    }
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=3), raum_fehlt=timedelta(days=1))
+    assert schritte == []
+    assert "Zu wenige Räume" in ergebnis.begruendung
+
+
+def test_fehlt_die_mehrheit_zu_lange_geht_die_kurve_auf_null(m):
+    stand = m.Stand(verschiebung=-1.0)
+    proben = {"bad": probe(m), "a": probe(m, gueltig=False), "b": probe(m, gueltig=False)}
+    ergebnis, schritte = laufen(m, proben, timedelta(minutes=20), stand=stand)
+    assert [s[1] for s in schritte] == ["zurueck"]
+    assert ergebnis.begruendung.startswith("Raumwerte fehlen")
+
+
+def test_fehlt_der_raum_der_zuletzt_fuehrte_senkt_sie_nicht(m):
+    stand = m.Stand(fuehrer=(("bad", START - timedelta(hours=3)),))
+    proben = {
+        "bad": probe(m, gueltig=False),
+        "kueche": probe(m, anf=10.0),
+        "flur": probe(m, anf=5.0),
+    }
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=3), stand=stand)
+    assert schritte == []
+    assert "fehlt" in ergebnis.begruendung
+
+
+def test_ein_anderer_eingriff_setzt_auf_null_und_sie_beginnt_neu(m):
+    stand = m.Stand(verschiebung=-1.0, letzter_schritt=START)
+    ergebnis, schritte = laufen(m, ruhig(m), timedelta(0), stand=stand, zuruecksetzen="Heizpause")
+    assert schritte[0][1] == "zurueck"
+    assert ergebnis.stand.letzter_schritt is None
+
+
+def test_warten_haelt_die_verschiebung(m):
+    stand = m.Stand(verschiebung=-1.0)
+    ergebnis, schritte = laufen(
+        m, ruhig(m), timedelta(hours=3), stand=stand, warten="Absenkbetrieb"
+    )
+    assert schritte == []
+    assert ergebnis.verschiebung == -1.0
+    assert ergebnis.begruendung == "Absenkbetrieb – Heizkurve hält −1,0 K."
+
+
+def test_ein_einziger_raum_ueber_ziel_senkt_nicht(m):
+    proben = {"wohnen": probe(m, ist=21.6, anf=0.0)}
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=3))
+    assert schritte == []
+    assert "Sonne oder Ofen" in ergebnis.begruendung
+
+
+@pytest.mark.parametrize(
+    ("raeume", "alle", "tage", "erwartet"),
+    [
+        (4, True, 20, -2.0),
+        (4, True, 8, -2.0),
+        (1, True, 20, -1.0),
+        (4, False, 20, -1.0),
+        (4, True, 6, -1.0),
+        (4, True, None, -1.0),
+    ],
+)
+def test_der_spielraum_ist_mit_wenig_sicht_und_in_der_ersten_schreibwoche_klein(
+    m, raeume, alle, tage, erwartet
+):
+    """`tage` zählt ab dem ersten Schreiben; ohne Schreiben gilt die erste Woche noch."""
+    erstes = None if tage is None else START - timedelta(days=tage)
+    assert m.spielraum(raeume, alle, erstes, START) == erwartet
+
+
+def test_die_ersten_sieben_tage_schreibt_sie_nicht(m):
+    assert m.schreibt_ab(START) == START + timedelta(days=7)
+
+
+@pytest.mark.parametrize(
+    ("verschiebung", "bezug", "at", "erwartet"),
+    [
+        (-2.0, 22.0, 5.0, -2.0),
+        (-2.0, 20.0, 17.0, -1.0),
+        (-2.0, 20.0, 18.5, 0.0),
+        (-1.0, 22.0, None, -1.0),
+    ],
+)
+def test_der_geschriebene_raumsoll_bleibt_zwei_kelvin_ueber_der_at(
+    m, verschiebung, bezug, at, erwartet
+):
+    assert m.wirksam(verschiebung, bezug, at) == erwartet
+
+
+def test_kennzahlen_und_hinweis_fordert_an_wird_nicht_warm_am_tageswechsel(m):
+    proben = {"wohnen": probe(m, ist=21.6, ziel=22.5, anf=100.0), "bad": probe(m, anf=10.0)}
+    ab = datetime(2026, 12, 2, 0, 0, tzinfo=TZ)
+    ergebnis, _ = laufen(m, proben, timedelta(hours=24, minutes=5), ab=ab)
+    tag = ergebnis.stand.tage[-1]
+    assert tag["datum"] == "2026-12-02"
+    assert tag["minuten_unter"] >= 24 * 60 - 5
+    assert ergebnis.stand.nicht_warm == ("wohnen",)
+    assert ("nicht_warm", "wohnen") in ergebnis.hinweise
+
+
+def test_hinweis_kalt_ohne_anforderung_nach_sechs_stunden(m):
+    proben = {"kind": probe(m, ist=20.0, anf=0.0), "bad": probe(m, anf=10.0)}
+    ergebnis, _ = laufen(m, proben, timedelta(hours=6))
+    assert ("kalt_ohne_anforderung", "kind") in ergebnis.hinweise
+
+
+def test_hinweis_heizkreis_pruefen_wenn_alle_raeume_voll_fordern_und_kalt_sind(m):
+    proben = {k: probe(m, ist=20.0, anf=95.0) for k in ("a", "b", "c")}
+    ergebnis, _ = laufen(m, proben, timedelta(0))
+    assert ("stoerung", "") in ergebnis.hinweise
+
+
+def test_der_hinweis_heizkreis_pruefen_nennt_den_anteil_der_regel(m):
+    """Der Text der Anzeige nennt denselben Anteil, ab dem die Regel den Hinweis gibt."""
+    assert m.STOERUNG_ANTEIL == 0.75
+    js = Path(__file__).parents[1] / "custom_components/heatnexus/frontend/teile/kennwerte.js"
+    text = re.search(r'stoerung: "([^"]+)"', js.read_text(encoding="utf-8")).group(1)
+    assert text.startswith("Mindestens drei Viertel der Räume"), text
+
+
+def test_der_stand_uebersteht_den_store(m):
+    ergebnis, _ = laufen(m, ruhig(m), timedelta(hours=26))
+    roh = m.stand_als_dict(ergebnis.stand)
+    assert m.stand_aus_dict(roh) == ergebnis.stand
+
+
+def test_das_erste_schreiben_uebersteht_den_store(m):
+    stand = m.Stand(verschiebung=-0.5, erstes_schreiben=START)
+    assert m.stand_aus_dict(m.stand_als_dict(stand)) == stand
+
+
+def test_unlesbares_aus_dem_store_ergibt_einen_leeren_stand(m):
+    assert m.stand_aus_dict({"verschiebung": 3.0, "letzter_schritt": "gestern"}) == m.Stand()
+    assert m.stand_aus_dict(None) == m.Stand()
+
+
+DEUTSCH = re.compile(
+    r"[äöüÄÖÜß]|\b(und|der|die|das|nicht|bis|von|mit|keine|seit|oder|zum|Ziel|Räume|Raum|"
+    r"Heizkurve|fordert|hält|gesperrt|zurück|fehlt|heizt|Programm|Spielraum)\b"
+)
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_jede_begruendung_kommt_uebersetzt_an(m, sprache):
+    """Ein festes Zufallsraster über Räume und Umfeld; kein Satz bleibt deutsch."""
+    woerterbuch = load_standalone("texte").Woerterbuch(sprache)
+    zufall = random.Random(11)
+    reste = set()
+    for _ in range(300):
+        stand = m.Stand(
+            verschiebung=zufall.choice([0.0, -0.5, -1.5, -2.0]),
+            boden=zufall.choice([None, -0.5]),
+            boden_seit=START,
+            gesperrt_tag=zufall.choice(["", START.date().isoformat()]),
+            letzter_schritt=zufall.choice([None, START + timedelta(hours=1)]),
+        )
+
+        z = zufall.random()
+        proben = {
+            "Bad": probe(m, ist=21.0 - (z > 0.7) * 0.6, anf=100.0 * z, gueltig=z > 0.1),
+            "Küche": probe(m, anf=40.0 * z, fenster=z > 0.9),
+        }
+
+        umfeld = zufall.choice(
+            [{}, {"warten": "Absenkbetrieb"}, {"zuruecksetzen": "Heizpause"}, {"grenze_k": -0.5}]
+        )
+        ergebnis, _ = laufen(
+            m, proben, timedelta(hours=zufall.choice([0, 2, 3])), stand=stand, **umfeld
+        )
+        uebersetzt = woerterbuch.satz(ergebnis.begruendung).replace("Küche", "").replace("Bad", "")
+        if DEUTSCH.search(uebersetzt):
+            reste.add(ergebnis.begruendung)
+    assert not reste, sorted(reste)

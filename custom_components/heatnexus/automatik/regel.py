@@ -74,6 +74,8 @@ HEIZEN = "heizen"
 NUR_WW = "nur_ww"
 SONNE = "sonne"
 ABWESEND = "abwesend"
+# Vorgabe der adaptiven Heizkurve: unterste Stufe, jeder andere Eingriff ersetzt sie.
+KURVE = "heizkurve"
 # Woher eine Absenkung kommt: Sonnenquote, Vorrangquelle oder Hausmodell.
 ANLASS_QUOTE = "quote"
 ANLASS_VORRANG = "vorrang"
@@ -88,6 +90,7 @@ class Zustand(StrEnum):
     NUR_WW = "nur_ww"
     HEIZPAUSE = "heizpause"
     ABWESEND = "abwesend"
+    HEIZKURVE = "heizkurve"
     PAUSIERT = "pausiert"
     FENSTER = "fenster"
     KEINE_DATEN = "keine_daten"
@@ -191,7 +194,7 @@ class Gedaechtnis:
 
 @dataclass(frozen=True)
 class Aktion:
-    """Ein Eingriff: nur_ww, zurueck, absenken, pause oder absenkung_ende."""
+    """Ein Eingriff: nur_ww, zurueck, absenken, pause, kurve oder absenkung_ende."""
 
     art: str
     soll: float | None = None
@@ -237,6 +240,7 @@ _KURZ_MIT_SOLL = {
     Zustand.SONNENTAG: "Sonnentag",
     Zustand.ABWESEND: "Abwesend",
     Zustand.HEIZPAUSE: "Heizpause",
+    Zustand.HEIZKURVE: "Heizkurve",
 }
 _KURZ = {
     Zustand.NUR_WW: "Nur Warmwasser",
@@ -316,7 +320,12 @@ def fremde_vorgabe(lage: Lage, g: Gedaechtnis) -> bool:
     return laeuft and not _eigene_vorgabe(lage, g)
 
 
-ZUSTAND_JE_ART = {SONNE: Zustand.SONNENTAG, ABWESEND: Zustand.ABWESEND, PAUSE: Zustand.HEIZPAUSE}
+ZUSTAND_JE_ART = {
+    SONNE: Zustand.SONNENTAG,
+    ABWESEND: Zustand.ABWESEND,
+    PAUSE: Zustand.HEIZPAUSE,
+    KURVE: Zustand.HEIZKURVE,
+}
 
 
 def zustand_aus(g: Gedaechtnis, jetzt: datetime) -> Zustand:
@@ -767,7 +776,7 @@ def _sonnentag_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
         return Entscheidung(
             Zustand.PROGRAMM,
             (Aktion("absenkung_ende"),),
-            f"Keine Wärme aus den Vorrangquellen seit {_uhr(g.absenkung_von)} – Absenkung beendet.",
+            f"Keine Fremdwärme seit {_uhr(g.absenkung_von)} – Absenkung beendet.",
             ohne_absenkung(g),
         )
     k = sonne_absenkung(lage, w)
@@ -846,9 +855,11 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
         neu = replace(
             ohne_absenkung(g), saison=NUR_WW, saison_soll=soll, stark_bis=lage.sonnenuntergang
         )
+        # Wie beim Wechsel der Saison: Eine laufende Vorgabe endet, sonst gälte sie danach als fremde.
+        ende = (Aktion("absenkung_ende"),) if absenkung_laeuft(g, lage.jetzt) else ()
         return Entscheidung(
             Zustand.NUR_WW,
-            (Aktion("nur_ww"),),
+            (*ende, Aktion("nur_ww")),
             f"Sonnenquote {quote:.0f} %, Raum über Soll – nur Warmwasser bis "
             f"{_uhr(lage.sonnenuntergang)}.",
             neu,
@@ -870,7 +881,7 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
     return Entscheidung(
         Zustand.SONNENTAG,
         (Aktion("absenken", soll=ziel_soll, minuten=minuten),),
-        f"{f'{lage.vorrang_name or "Vorrangquelle"} liefert' if lage.vorrang_laeuft else f'Sonnenquote {quote:.0f} %'} – "
+        f"{f'{lage.vorrang_name or "Fremdwärmequelle"} liefert' if lage.vorrang_laeuft else f'Sonnenquote {quote:.0f} %'} – "
         f"{_zahl(ziel_soll)} °C bis {_uhr(ziel)}." + _kaelte_text(lage, k, w),
         neu,
     )
@@ -915,7 +926,7 @@ def _pause_anlass(lage: Lage, soll: float, w: Werte) -> tuple[str, str] | None:
     ):
         return "sonne", f"Sonnenquote {lage.sonnenquote:.0f} %"
     if lage.vorrang_laeuft and (lage.vorrang_minuten or 0.0) >= VORRANG_PAUSE_MINUTEN:
-        return "vorrang", f"{lage.vorrang_name or 'Vorrangquelle'} liefert"
+        return "vorrang", f"{lage.vorrang_name or 'Fremdwärmequelle'} liefert"
     return _pause_anlass_mild(lage, soll, w)
 
 
@@ -1147,8 +1158,8 @@ def _vorausschau(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
     gesperrt = lage.abwesend or not lage.absenkung_moeglich or lage.betriebswahl not in PROGRAMMWAHL
     if v is None or gesperrt:
         return _modell_ohne_vorausschau(lage, g, soll, w) if eigen else None
-    # Eine Absenkung der bisherigen Regel läuft nach ihren eigenen Bedingungen zu Ende.
-    if g.absenkung_art is not None and not eigen:
+    # Eine Absenkung der bisherigen Regel läuft nach ihren eigenen Bedingungen zu Ende; die Heizkurve weicht.
+    if g.absenkung_art not in (None, KURVE) and not eigen:
         return None
     zu_nah = dauer(lage.jetzt, v.bis) < timedelta(minutes=MIN_MINUTEN)
     if (v.rueckkehr and eigen) or v.stufe == PROGRAMM_STUFE or zu_nah:
@@ -1158,6 +1169,14 @@ def _vorausschau(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
     if v.stufe != V_PAUSE and (verboten := _absenkung_verboten(lage, g, w, v, eigen)):
         return verboten
     return _vorausschau_stufe(lage, g, soll, w, v, eigen)
+
+
+def nur_ww_in_reichweite(lage: Lage, g: Gedaechtnis, werte: Werte) -> bool:
+    """Ob nur Warmwasser beginnen könnte, sobald die Thermostate ruhig sind; die Heizkurve weicht dann."""
+    soll = soll_bezug(lage, g)
+    if soll is None or g.saison == NUR_WW:
+        return False
+    return _saison(replace(lage, ruhig=True), g, soll, werte) is not None
 
 
 def entscheiden(lage: Lage, alt: Gedaechtnis, werte: Werte) -> Entscheidung:

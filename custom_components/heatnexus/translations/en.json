@@ -318,7 +318,8 @@
         "solar": "Solar system",
         "heizstab": "Heating element",
         "waermepumpe": "Heat pump",
-        "fremdquelle": "District heating or other source"
+        "fremdquelle": "District heating or other source",
+        "ofen": "Stove without water jacket (tiled, fireplace or log stove)"
       }
     },
     "bedingungsart": {
@@ -394,6 +395,7 @@
           "nur_ww": "Hot water only",
           "heizpause": "Heating pause",
           "abwesend": "Away",
+          "heizkurve": "Adaptive heating curve",
           "pausiert": "Paused",
           "fenster": "Window open",
           "keine_daten": "No data",
@@ -424,6 +426,7 @@
           "nur_ww": "Hot water only",
           "heizpause": "Heating pause",
           "abwesend": "Away",
+          "heizkurve": "Adaptive heating curve",
           "pausiert": "Paused",
           "fenster": "Window open",
           "keine_daten": "No data",
@@ -493,7 +496,7 @@
         "name": "Hot water only duration today"
       },
       "automatik_system_vorrang_heute": {
-        "name": "Priority source runtime today"
+        "name": "External heat runtime today"
       },
       "automatik_system_absenkung_bis": {
         "name": "Setback until"
@@ -845,7 +848,7 @@
             "vorlauf": "The diagram shows it labelled “Flow”.",
             "ruecklauf": "The diagram shows it labelled “Return”.",
             "name": "The source appears under this name in HeatNexus.",
-            "art": "Sets how the source is drawn in the diagram.",
+            "art": "Sets how the source is drawn in the diagram. A stove heats the room and therefore has no pipe to the accumulator tank.",
             "bedingung_art": "Sets how HeatNexus recognises that the source delivers heat: by a state, a threshold or the difference between two sensors. The values follow in the next step."
           }
         },
