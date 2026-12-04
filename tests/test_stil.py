@@ -301,8 +301,19 @@ RADIUS_WERT = re.compile(rf"0|inherit|{RADIUS_ROLLE}|calc\({RADIUS_ROLLE} - \d+p
 # Die Marken im Schaubild wachsen mit ihrer Schrift; ihr Radius in `em` wächst mit (wie Spec D).
 RADIUS_MIT_SCHRIFT = re.compile(r"\d*\.?\d+em")
 RADIUS = re.compile(r"(?<![-\w])border(?:-[a-z]+)*-radius\s*:\s*([^;{}]+)")
-# Schein der Lampen und Leitungen gehört zur Zeichnung des Schaubilds, nicht zu den Formen.
-SCHATTEN_DER_ZEICHNUNG = ("schaubild.js",)
+# Ein Schein oder eine Kontur auf der Zeichnung ist kein Schatten einer Fläche; je Stelle mit Grund.
+SCHEIN_STATT_SCHATTEN = {
+    "schaubild.js: .schaubild .mischer .zeiger": "Kontur hebt den Zeiger von der Zeichnung ab",
+    "schaubild.js: .schaubild .lampe.betrieb": "Lampe leuchtet im Betrieb",
+    "schaubild.js: .schaubild .lampe.klemme": "Lampe leuchtet an der Klemme",
+    "schaubild.js: .schaubild .hybrid-teil.lampe": "Lampe leuchtet im Betrieb",
+    "schaubild.js: .schaubild .pumpe.laeuft": "laufende Pumpe leuchtet in der Akzentfarbe",
+    "schaubild.js: .schaubild .marke-wert.fuellgrad": "Kontur hält die Zahl auf der Zeichnung lesbar",
+    "tasten.js: .taste.an .beschriftung": "Beschriftung einer eingeschalteten Taste leuchtet",
+}
+SCHATTEN = re.compile(
+    r"(?<![-\w])(?:box-shadow|text-shadow)\s*:\s*([^;{}]+)|(?<![-\w])drop-shadow\("
+)
 TEILSTILE = [d for d in sorted((FRONTEND / "stil").glob("*.js")) if d.name != "grund.js"]
 
 
@@ -344,26 +355,70 @@ def _schatten_ohne_rolle(wert: str) -> bool:
         laengen = [
             teil
             for teil in _teile(schatten, " ")
-            if teil != "inset" and re.fullmatch(r"-?\d*\.?\d+(?:px)?|calc\(.*\)", teil)
+            if teil != "inset" and re.fullmatch(r"-?\d*\.?\d+(?:px|em|rem)?|calc\(.*\)", teil)
         ]
-        if len(laengen) >= 3 and not re.fullmatch(r"0(?:px)?", laengen[2]):
+        if len(laengen) >= 3 and not re.fullmatch(r"0(?:px|em|rem)?", laengen[2]):
             return True
     return False
 
 
-@pytest.mark.parametrize(
-    "datei",
-    [d for d in TEILSTILE if d.name not in SCHATTEN_DER_ZEICHNUNG],
-    ids=lambda datei: datei.name,
-)
+def _klammer(text: str, anfang: int) -> str:
+    """Inhalt der Klammer, die bei `anfang` öffnet."""
+    tiefe = 0
+    for stelle in range(anfang, len(text)):
+        tiefe += {"(": 1, ")": -1}.get(text[stelle], 0)
+        if tiefe == 0:
+            return text[anfang + 1 : stelle]
+    return text[anfang + 1 :]
+
+
+def _schatten(css: str):
+    """Jeder Schatten als (Zeile, Auswahl, Wert); ein Wert über mehrere Zeilen zählt als einer."""
+    css = _ohne_kommentare(css)
+    for treffer in SCHATTEN.finditer(css):
+        vorher = css[: treffer.start()]
+        davor = vorher[: vorher.rfind("{")]
+        kopf = davor[max(davor.rfind("{"), davor.rfind("}"), davor.rfind("`")) + 1 :]
+        wert = treffer.group(1)
+        if wert is None:
+            wert = _klammer(css, treffer.end() - 1)
+        yield vorher.count("\n") + 1, " ".join(kopf.split()), " ".join(wert.split())
+
+
+@pytest.mark.parametrize("datei", TEILSTILE, ids=lambda datei: datei.name)
 def test_weiche_schatten_kommen_aus_rollen(datei):
     funde = [
-        f"{datei.name}:{nummer}: {zeile.strip()}"
-        for nummer, zeile in _zeilen(datei)
-        for treffer in re.finditer(r"(?<![-\w])box-shadow\s*:\s*([^;{}]+)", zeile)
-        if _schatten_ohne_rolle(treffer.group(1))
+        f"{datei.name}:{zeile}: {auswahl} {{ {wert} }}"
+        for zeile, auswahl, wert in _schatten(datei.read_text(encoding="utf-8"))
+        if _schatten_ohne_rolle(wert) and f"{datei.name}: {auswahl}" not in SCHEIN_STATT_SCHATTEN
     ]
     assert not funde, "\n".join(funde)
+
+
+def test_jeder_schein_statt_schatten_steht_noch_im_stil():
+    for stelle, grund in SCHEIN_STATT_SCHATTEN.items():
+        name, auswahl = stelle.split(": ")
+        css = (FRONTEND / "stil" / name).read_text(encoding="utf-8")
+        assert grund, stelle
+        assert any(
+            gefunden == auswahl and _schatten_ohne_rolle(wert)
+            for _, gefunden, wert in _schatten(css)
+        ), stelle
+
+
+def test_der_schattenwaechter_liest_jede_schreibweise():
+    css = """
+  .a { box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.2); }
+  .b, .c { text-shadow: 0 1px 2px black; }
+  .d { filter: drop-shadow(0 0 0.5em var(--hn-text)); }
+  .e { filter: drop-shadow(var(--hn-schatten-kontur)); }
+  .f { transition: box-shadow 0.4s ease; }
+"""
+    funde = [
+        (zeile, auswahl) for zeile, auswahl, wert in _schatten(css) if _schatten_ohne_rolle(wert)
+    ]
+    assert funde == [(2, ".a"), (4, ".b, .c"), (5, ".d")]
 
 
 @pytest.mark.parametrize(
@@ -371,8 +426,11 @@ def test_weiche_schatten_kommen_aus_rollen(datei):
     [
         ("0 18px 50px rgba(0, 0, 0, 0.5)", True),
         ("0 -10px 12px -10px var(--hn-rollschatten)", True),
+        ("0 0 0.5em rgba(0, 0, 0, 0.5)", True),
+        ("0 0 12px color-mix(in srgb, var(--hn-akzent) 60%, transparent)", True),
         ("inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben)", False),
         ("0 0 0 2px var(--hn-grund)", False),
+        ("0 0 0 0.1rem var(--hn-grund)", False),
         ("var(--hn-schatten-schwebend)", False),
         ("none", False),
     ],
