@@ -281,6 +281,9 @@ def test_der_logwin_meldet_offene_tueren(geraete):
     """`46/65` Kesseltür = 1 heißt am Touch „Türen schließen“: Tür offen bei heißem Kessel."""
     assert "46/65" in geraete.EXTRA_OIDS[10]
     assert geraete.NAMEN[10]["46/65"] == "Türen schließen"
+    # Der Kessel hat Brennraum- und Aschetür; „voordeur“ hieße Haustür.
+    texte = load_standalone("texte")
+    assert texte.eigene_fassung("nl", "Türen schließen") == "Deuren sluiten"
 
 
 @pytest.mark.parametrize(("modul", "zaehler"), [("purowin", "39/93"), ("biowin", "20/63")])
