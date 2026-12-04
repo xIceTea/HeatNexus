@@ -598,3 +598,52 @@ def test_das_fragezeichen_hebt_sich_in_jedem_zustand_ab(stand, zustand):
         if (wert := _kontrast(schrift, grund)) < MINDESTENS:
             zu_schwach.append(f"{name}: {wert:.2f}")
     assert not zu_schwach, zu_schwach
+
+
+def _gestapelt(umgebung, schichten):
+    """Hintergründe von unten nach oben übereinander legen; die unterste ist deckend."""
+    grund = _wert(schichten[0], umgebung)
+    for schicht in schichten[1:]:
+        grund = _ueber(_wert(schicht, umgebung), grund)
+    return grund
+
+
+GEWAEHLT = {
+    "Modus": ('.automatik-segment button[aria-pressed="true"]', ".automatik-segment", "var(--hn-karte)"),
+    "Tag": ('.automatik-tagwahl button[aria-pressed="true"]', ".automatik-tagwahl", "var(--hn-karte)"),
+    "Heizkreis": ('.waehler button[aria-selected="true"]', None, "var(--hn-grund)"),
+}
+
+
+@pytest.mark.parametrize("teil", list(GEWAEHLT))
+def test_die_gewaehlte_taste_einer_auswahl_hebt_sich_ab(stand, teil):
+    regeln = _regeln(stand["grund"] + stand["stil"])
+    auswahl, leiste, unten = GEWAEHLT[teil]
+    taste = regeln[auswahl]
+    zu_schwach = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**_variablen(regeln[":host"]), **satz}
+        schichten = [unten] + ([regeln[leiste]["background"]] if leiste else []) + [taste["background"]]
+        grund = _gestapelt(umgebung, schichten)
+        schrift = _ueber(_wert(taste["color"], umgebung), grund)
+        if (wert := _kontrast(schrift, grund)) < MINDESTENS:
+            zu_schwach.append(f"{name}: {wert:.2f}")
+    assert not zu_schwach, zu_schwach
+
+
+@pytest.mark.parametrize("gewaehlt", [False, True])
+def test_der_punkt_am_heizkreis_chip_hebt_sich_ab(stand, gewaehlt):
+    regeln = _regeln(stand["grund"] + stand["stil"])
+    chip = regeln['.waehler button[aria-selected="true"]' if gewaehlt else ".waehler button"]
+    punkt = regeln[".automatik-kreiswahl button.punkt::after"]
+    zu_schwach = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**_variablen(regeln[":host"]), **satz}
+        farbe = _gestapelt(umgebung, ["var(--hn-grund)", punkt["background"]])
+        for wo, grund in (
+            ("Chip", _gestapelt(umgebung, ["var(--hn-grund)", chip["background"]])),
+            ("Seite", _wert("var(--hn-grund)", umgebung)),
+        ):
+            if (wert := _kontrast(farbe, grund)) < FLAECHE:
+                zu_schwach.append(f"{name} auf {wo}: {wert:.2f}")
+    assert not zu_schwach, zu_schwach

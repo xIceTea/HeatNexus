@@ -125,8 +125,9 @@ export const AUTOMATIK = `
     color: var(--hn-gedaempft); font: inherit; font-size: 13px; font-weight: 500;
   }
   .automatik-segment button:hover:not([disabled]) { color: var(--hn-text); }
+  /* Mehr Tönung drückt die Akzentschrift im dunklen Windhager-Stil unter 4,5:1. */
   .automatik-segment button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent-schrift); font-weight: 600;
+    background: color-mix(in srgb, var(--hn-akzent) 12%, transparent); color: var(--hn-akzent-schrift); font-weight: 600;
   }
   .automatik-segment button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .automatik-hinweis {
@@ -260,7 +261,7 @@ export const AUTOMATIK = `
     color: var(--hn-gedaempft); font: inherit; font-size: 13px; font-weight: 500;
   }
   .automatik-tagwahl button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent-schrift); font-weight: 600;
+    background: color-mix(in srgb, var(--hn-akzent) 12%, transparent); color: var(--hn-akzent-schrift); font-weight: 600;
   }
   .automatik-stundenlegende {
     display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto;

@@ -73,6 +73,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Leitwert-Karte zeigt den aktiven Zustand auch auf hellem Grund lesbar.
 - BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.
 - Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
+- Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
 
 ## [1.17.0-beta.1] - 2026-12-02
 
