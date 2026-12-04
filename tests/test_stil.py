@@ -120,7 +120,6 @@ def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
 AKZENT_ERLAUBT = {
     # Auswahl
     '.spaltenwahl button[aria-pressed="true"]',
-    '.automatik-segment button[aria-pressed="true"]',
     '.automatik-tagwahl button[aria-pressed="true"]',
     '.waehler button[aria-selected="true"]',
     '.reiter button[aria-selected="true"]',
@@ -187,3 +186,46 @@ def test_leiste_und_griffe_beim_bearbeiten_tragen_keine_akzentflaeche():
     """Im Windhager-Stil wäre jede Fläche im Akzent rot."""
     for auswahl in (".anordnen-leiste", ".anordner-griff"):
         assert "--hn-akzent" not in _regel(auswahl), auswahl
+
+
+# Feste Farben stehen nur in `grund.js` (Rollen) und `schaubild.js` (Medienfarben der Leitungen).
+OHNE_ROLLEN = ("grund.js", "schaubild.js")
+# Die Wortmarke nimmt ihre Werte in Abschnitt D aus `zeichen.js` (Spec C15).
+AUSNAHMEN = (".wortmarke.farbig .heat", ".wortmarke.farbig .nexus")
+FESTE_FARBE = re.compile(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|var\(--[a-z-]+-color\b")
+
+
+def _leer(text: str) -> str:
+    """Nur die Zeilenumbrüche bleiben, damit die Zeilennummern stimmen."""
+    return "\n" * text.count("\n")
+
+
+def _ohne_schatten(css: str) -> str:
+    """Kommentare, Schatten und Keyframes tragen eigene Farben (Spec C0)."""
+    css = re.sub(r"/\*.*?\*/", lambda t: _leer(t[0]), css, flags=re.S)
+    while (start := css.find("@keyframes")) >= 0:
+        tiefe, stelle = 0, css.index("{", start)
+        while True:
+            tiefe += {"{": 1, "}": -1}.get(css[stelle], 0)
+            if tiefe == 0:
+                break
+            stelle += 1
+        css = css[:start] + _leer(css[start : stelle + 1]) + css[stelle + 1 :]
+    css = re.sub(r"(?:box|text)-shadow:[^;{}]*", lambda t: _leer(t[0]), css)
+    return re.sub(r"drop-shadow\([^()]*(?:\([^()]*\)[^()]*)*\)", "", css)
+
+
+@pytest.mark.parametrize(
+    "datei",
+    [d for d in sorted((FRONTEND / "stil").glob("*.js")) if d.name not in OHNE_ROLLEN],
+    ids=lambda datei: datei.name,
+)
+def test_teilstile_lesen_farben_nur_aus_rollen(datei):
+    funde = [
+        f"{datei.name}:{nummer}: {zeile.strip()}"
+        for nummer, zeile in enumerate(
+            _ohne_schatten(datei.read_text(encoding="utf-8")).splitlines(), 1
+        )
+        if FESTE_FARBE.search(zeile) and not zeile.strip().startswith(AUSNAHMEN)
+    ]
+    assert not funde, "\n".join(funde)

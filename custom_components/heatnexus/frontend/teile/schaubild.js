@@ -427,7 +427,7 @@ export const SchaubildMixin = (Basis) =>
             const kalt = Number(eintrag.ersatz_min) || 100;
             const heiss = Number(eintrag.ersatz_max) || 500;
             anteil = Math.max(0, Math.min(1, (grad - kalt) / (heiss - kalt)));
-            text = `${Math.round(grad)} °C`;
+            text = `${Math.round(grad)}\u202f°C`;
           }
         }
         const brennt = anteil !== null && anteil > 0;
@@ -606,7 +606,7 @@ export const SchaubildMixin = (Basis) =>
           lampe.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : "aus")}`;
         } else {
           lampe.title = an
-            ? `${eintrag.titel} – ${this._tMit("fordert {grad} °C", { grad: Math.round(wert) })}`
+            ? `${eintrag.titel} – ${this._tMit("fordert {grad}\u202f°C", { grad: Math.round(wert) })}`
             : `${eintrag.titel} – ${this._t("keine Anforderung")}`;
         }
       });
@@ -642,7 +642,7 @@ export const SchaubildMixin = (Basis) =>
         feld.classList.toggle("an", an);
         rad.classList.toggle("an", an);
         rad.title = an
-          ? this._tMit("{titel} – gibt Wärme ab, {wert} °C", { titel: eintrag.titel, wert: Math.round(soll) })
+          ? this._tMit("{titel} – gibt Wärme ab, {wert}\u202f°C", { titel: eintrag.titel, wert: Math.round(soll) })
           : this._tMit("{titel} – keine Übergabe", { titel: eintrag.titel });
       });
     });

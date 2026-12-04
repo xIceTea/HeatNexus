@@ -99,7 +99,7 @@ export const DARSTELLUNG = `
   }
   .beschriftung-farbzeile { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--hn-text); }
   .beschriftung-farben { display: flex; flex-wrap: wrap; gap: 8px; }
-  .beschriftung-warnung { margin: 0; font-size: 12px; color: var(--hn-sonne); }
+  .beschriftung-warnung { margin: 0; font-size: 12px; color: var(--hn-warnung); }
   .beschriftung-farbe, .beschriftung-eigene {
     width: 34px; height: 34px; padding: 0; border: 1px solid var(--hn-linie); border-radius: 50%;
     cursor: pointer;
@@ -107,8 +107,8 @@ export const DARSTELLUNG = `
   /* Der Regenbogen und die Pipette kennzeichnen das freie Feld; gewählt zeigt es die Farbe selbst. */
   .beschriftung-eigene {
     position: relative; box-sizing: border-box; display: grid; place-items: center;
-    color: #fff; --mdc-icon-size: 18px;
-    background: conic-gradient(#ef5350, #ffca28, #66bb6a, #29b6f6, #ab47bc, #ef5350);
+    color: var(--hn-farbrad-symbol); --mdc-icon-size: 18px;
+    background: var(--hn-farbrad);
   }
   .beschriftung-eigene.gewaehlt { background: var(--eigene-farbe); }
   .beschriftung-eigene ha-icon { pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
@@ -145,7 +145,7 @@ export const DARSTELLUNG = `
     background: color-mix(in srgb, var(--hn-akzent) 14%, var(--hn-grund));
   }
   .darstellung-wahl.kompakt .darstellung-muster[aria-pressed="true"] {
-    background: var(--hn-akzent); color: var(--hn-akzent-text, #fff);
+    background: var(--hn-akzent); color: var(--hn-akzent-text);
   }
   .darstellung-wahl.kompakt .darstellung-muster:focus-visible { outline-offset: -3px; }
   .darstellung-unter.aus .darstellung-wahl { opacity: 0.4; }

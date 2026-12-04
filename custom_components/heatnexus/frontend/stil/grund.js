@@ -42,6 +42,15 @@ export const GRUND = `
     --hn-verwerfen: rgba(229, 57, 53, 0.2);
     --hn-verwerfen-rand: rgba(229, 57, 53, 0.5);
     --hn-verwerfen-text: var(--hn-fehler-schrift);
+    /* Schleier hinter Dialogen, Vertiefung unter Symbolen, Schatten am Rand einer rollenden Leiste. */
+    --hn-schleier: rgba(0, 0, 0, 0.55);
+    --hn-vertiefung: rgba(0, 0, 0, 0.18);
+    --hn-rollschatten: rgba(0, 0, 0, 0.22);
+    /* Dunkle Schrift auf hellen Spuren, solange der Browser keine relativen Farben kennt. */
+    --hn-dunkle-schrift: rgba(10, 15, 20, 0.82);
+    /* Farbrad der Taste für eine eigene Farbe; bunt in jedem Farbsatz. */
+    --hn-farbrad: conic-gradient(#ef5350, #ffca28, #66bb6a, #29b6f6, #ab47bc, #ef5350);
+    --hn-farbrad-symbol: #fff;
     --hn-linie: color-mix(in srgb, var(--hn-text) 14%, transparent);
     --hn-flaeche: color-mix(in srgb, var(--hn-text) 7%, transparent);
     --hn-ww: #5aa9e6;

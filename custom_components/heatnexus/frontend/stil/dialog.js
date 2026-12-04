@@ -5,7 +5,7 @@ export const DIALOG = `
   .schleier {
     position: fixed; inset: 0; z-index: 20;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(0, 0, 0, 0.55); padding: 16px;
+    background: var(--hn-schleier); padding: 16px;
   }
   .dialog {
     background: var(--hn-karte);
@@ -22,8 +22,8 @@ export const DIALOG = `
   .dialog.erklaerung .dialog-text { max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; }
   .dialog-zahl-zeile { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 14px; }
   .dialog-zahl { width: 96px; padding: 8px 10px; border-radius: 8px;
-    border: 1px solid var(--divider-color); background: var(--card-background-color);
-    color: var(--primary-text-color); font-size: 15px; }
+    border: 1px solid var(--hn-linie); background: var(--hn-flaeche);
+    color: var(--hn-text); font-size: 15px; }
   .dialog-leiste { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
   /* Ein Fenster ist höchstens so hoch wie der Bildschirm und scrollt in sich. Die Leiste mit
      Schließen und Übernehmen klebt unten; sie reicht über den Innenabstand bis an den Rand. */
@@ -42,7 +42,7 @@ export const DIALOG = `
     border: 1px solid var(--hn-linie);
   }
   .dialog-taste:hover { background: var(--hn-linie); }
-  .dialog-taste.betont { background: rgba(229, 57, 53, 0.2); border-color: rgba(229, 57, 53, 0.5);
+  .dialog-taste.betont { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
     color: var(--hn-fehler-schrift); }
   .dialog-taste.verwerfen { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
     color: var(--hn-verwerfen-text); }

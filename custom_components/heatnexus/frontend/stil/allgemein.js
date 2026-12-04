@@ -12,9 +12,8 @@ export const ALLGEMEIN = `
   /* Die Pumpe behält ihre Scheibe und tritt nur etwas hervor. Farbe und Rand
      bleiben dem Zustand überlassen, sonst sähe eine laufende Pumpe beim
      Überfahren wie eine stehende aus. */
-  .schaubild .pumpe.klickbar:hover { background-color: rgba(34, 42, 52, 0.96); }
+  .schaubild .pumpe.klickbar:hover { background-color: color-mix(in srgb, var(--hn-text) 7%, var(--hn-karte)); }
   .status-zeile.klickbar:hover { background: var(--hn-flaeche); border-radius: 8px; }
-  .marke-wert.klickbar:hover { background: rgba(10, 14, 19, 0.92); }
   .klickbar:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .hinweis { color: var(--hn-gedaempft); font-size: 14px; padding: 6px 0; }
   .yaml-feld {

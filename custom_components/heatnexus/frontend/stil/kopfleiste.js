@@ -101,8 +101,8 @@ export const KOPFLEISTE = `
       background:
         linear-gradient(to right, var(--hn-grund) 40%, transparent) left / 28px 100% no-repeat local,
         linear-gradient(to left, var(--hn-grund) 40%, transparent) right / 28px 100% no-repeat local,
-        radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.22), transparent) left / 14px 100% no-repeat scroll,
-        radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.22), transparent) right / 14px 100% no-repeat scroll;
+        radial-gradient(farthest-side at 0 50%, var(--hn-rollschatten), transparent) left / 14px 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, var(--hn-rollschatten), transparent) right / 14px 100% no-repeat scroll;
     }
   }
   .reiter button {

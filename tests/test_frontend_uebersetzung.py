@@ -13,10 +13,15 @@ AUFRUF = re.compile(r'(?:\bt\(|\bsatz\(|\._t\(|\._tMit\(|\bhilfe:)\s*"([^"]+)"')
 GLEICH = {"+ Block", "Block", "HeatNexus"}
 
 
+def _entschluesselt(text: str) -> str:
+    """Der Text, wie JavaScript ihn liest: `\u202f` wird zum Zeichen."""
+    return re.sub(r"\\u([0-9a-fA-F]{4})", lambda t: chr(int(t[1], 16)), text)
+
+
 def test_jeder_uebersetzte_text_steht_in_en_json():
     englisch = json.loads((WURZEL / "sprachen" / "en.json").read_text(encoding="utf-8"))
     verwendet = {
-        text
+        _entschluesselt(text)
         for datei in (WURZEL / "frontend").rglob("*.js")
         for text in AUFRUF.findall(datei.read_text(encoding="utf-8"))
         if re.search(r"[^\W\d_]", text)

@@ -79,7 +79,6 @@ export const ZEITPROGRAMME = `
     --zp-tarif3: oklch(0.632 0.13 320);
     --zp-tarif4: oklch(0.608 0.09 205);
     --zp-tarif5: oklch(0.616 0.015 260);
-    --zp-gilt: var(--hn-akzent);
   }
   /* Symbol im Kreis wie eine Kachel von Home Assistant: grau in Ruhe, im Akzent, solange ein Programm läuft. */
   .zp-kartensymbol {
@@ -119,13 +118,13 @@ export const ZEITPROGRAMME = `
   /* Der Rand im Akzent zeigt das gewählte Programm; das laufende behält Tönung und Punkt. */
   .zp-reiter button[aria-selected="true"] {
     background: var(--hn-karte); color: var(--hn-text);
-    box-shadow: inset 0 0 0 1.5px var(--zp-gilt), 0 1px 2px rgba(0, 0, 0, 0.25);
+    box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), 0 1px 2px rgba(0, 0, 0, 0.25);
   }
   .zp-reiter button.leer, .zp-reiter button.leer[aria-selected="true"] { color: var(--hn-gedaempft); }
   /* Das laufende Programm: getönte Fläche und Punkt im Akzent; die Nummer in Schriftfarbe hält so 4,5 : 1. */
-  .zp-reiter button.gilt { background: color-mix(in srgb, var(--zp-gilt) 14%, var(--hn-karte)); }
+  .zp-reiter button.gilt { background: var(--hn-gilt-flaeche); }
   .zp-reiter button.gilt .zp-programmname, .zp-reiter button.gilt .zp-mininame { color: var(--hn-text); font-weight: 600; }
-  .zp-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--zp-gilt); }
+  .zp-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hn-gilt); }
   .zp-reiter button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-reiter .zp-programmname, .zp-reiter .zp-mininame { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 420px) {
@@ -151,7 +150,7 @@ export const ZEITPROGRAMME = `
     flex: 0 0 auto; min-width: 0; height: 100%; border-radius: 8px; background: var(--zp-fond);
     display: grid; place-items: center; overflow: hidden; white-space: nowrap;
     font-size: 11.5px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums;
-    color: rgba(10, 15, 20, 0.82);
+    color: var(--hn-dunkle-schrift);
     color: ${gegenpol("var(--zp-fond)")};
   }
   .zp-spur .jetzt-linie {
@@ -237,12 +236,7 @@ export const ZEITPROGRAMME = `
   .zp-abschnitt { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--hn-gedaempft); }
   .zp-leer { font-size: 12px; font-style: italic; }
   .zp-zustand { font-size: 13px; opacity: 0.75; margin-bottom: 2px; }
-  /* Das Orange von Home Assistant ist auf heller Karte zu schwach; es mischt deshalb mit dem Pol der Karte. */
-  .zp-warnung {
-    font-size: 13px; margin-bottom: 2px;
-    color: var(--warning-color);
-    color: color-mix(in oklab, var(--warning-color, #ffa600) 70%, ${gegenpol("var(--hn-karte)")});
-  }
+  .zp-warnung { font-size: 13px; margin-bottom: 2px; color: var(--hn-warnung); }
   .zp-fuss {
     margin-top: auto; padding-top: 12px; font-size: 12px; opacity: 0.6;
     display: flex; flex-direction: column; gap: 3px;
@@ -273,7 +267,7 @@ export const ZEITPROGRAMME = `
     background: var(--hn-haupttaste); border-color: var(--hn-haupttaste-rand); color: var(--hn-haupttaste-text);
   }
   .zp-taste.zp-aktivieren:hover { filter: brightness(1.08); }
-  .zp-taste.betont { background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent); }
+  .zp-taste.betont { background: var(--hn-akzent-hauch); border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent); }
 
   .dialog.zp-dialog { max-width: 560px; }
   .zp-bezeichnung-zeile { display: flex; flex-direction: column; gap: 6px;
@@ -292,7 +286,7 @@ export const ZEITPROGRAMME = `
   .zp-spannezeit { font-variant-numeric: tabular-nums; }
   .zp-spannewert { margin-left: auto; font-weight: 600; }
   .zp-spanne.jetzt { margin: 0 -6px; padding: 3px 6px; border-radius: 6px;
-    background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); }
+    background: var(--hn-akzent-hauch); }
   .zp-spanne.jetzt .zp-spannezeit { font-weight: 600; }
   .zp-jetzt { font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
     text-transform: uppercase; color: var(--hn-akzent-schrift); }
@@ -333,7 +327,7 @@ export const ZEITPROGRAMME = `
     border: 1px solid var(--hn-linie);
   }
   .zp-weg ha-icon { --mdc-icon-size: 18px; }
-  .zp-weg:hover { background: rgba(229, 57, 53, 0.25); color: var(--hn-fehler); }
+  .zp-weg:hover { background: var(--hn-verwerfen); color: var(--hn-verwerfen-text); }
   .zp-blockleiste { display: flex; gap: 8px; margin-top: 10px; }
   .zp-meldung { font-size: 13px; margin-top: 10px; min-height: 18px; }
   .zp-meldung.fehler { color: var(--hn-fehler); }

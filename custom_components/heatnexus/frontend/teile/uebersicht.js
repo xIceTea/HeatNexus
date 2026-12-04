@@ -173,7 +173,7 @@ export const UebersichtMixin = (Basis) =>
           kennwert.symbol,
           // Was statt einer Zahl dasteht, solange der Wert nicht über null
           // liegt – bei der Wärmeanforderung des Pumpen-/Relaismoduls ein
-          // Strich. Ein „0,0 °C" behauptete dort eine Anforderung mit null
+          // Strich. Ein „0,0\u202f°C" behauptete dort eine Anforderung mit null
           // Grad.
           kennwert.ersatz_unter_null
         )
@@ -289,9 +289,9 @@ export const UebersichtMixin = (Basis) =>
       }
       const ist = zustand.attributes.current_temperature;
       const soll = zustand.attributes.temperature;
-      wert.textContent = ist !== undefined && ist !== null ? `${this._zahlText(ist)} °C` : "–";
+      wert.textContent = ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : "–";
       sollzeile.textContent =
-        soll !== undefined && soll !== null ? `${this._zahlText(soll)} °C` : this._t("Raumtemperatur");
+        soll !== undefined && soll !== null ? `${this._zahlText(soll)}\u202f°C` : this._t("Raumtemperatur");
 
       const art = zustand.attributes.preset_mode ? this._presetName(zustand) : "";
       const rest = this._restzeit(zustand);
@@ -692,7 +692,7 @@ export const UebersichtMixin = (Basis) =>
           this._abgelehnt(
             taste,
             rueckmeldung,
-            this._tMit("schon {ist} °C – erst ab {ab} °C", {
+            this._tMit("schon {ist}\u202f°C – erst ab {ab}\u202f°C", {
               ist: Math.round(ist),
               ab: Math.round(soll - abstand),
             })

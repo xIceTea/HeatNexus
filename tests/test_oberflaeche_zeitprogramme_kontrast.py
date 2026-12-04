@@ -334,7 +334,7 @@ def test_jede_beschriftung_im_balken_hebt_sich_ab(stand):
 
 
 def test_die_warnung_hebt_sich_von_der_karte_ab(stand):
-    regeln = _regeln(stand["css"])
+    regeln = _regeln(stand["grund"] + stand["css"])
     zu_schwach = []
     for name, satz in _saetze(stand).items():
         umgebung = {**_variablen(regeln[":host"]), **satz}

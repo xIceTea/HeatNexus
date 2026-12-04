@@ -45,11 +45,34 @@ HOME_ASSISTANT = {
     },
 }
 
-# Die Stellen, die heute einen Hauch hinter Statusschrift legen: Schrift auf Hintergrund.
+# Die Stellen mit einem Hauch hinter Schrift: Regel des Hintergrunds, dazu die Regel der Schrift
+# oder die Schriftfarbe selbst, wenn sie geerbt ist.
 HAUCH_STELLEN = {
     "Sonnentag am Heizkreis": ('.automatik-abzeichen[data-zustand="sonnentag"]', None),
+    "Abweichung am Heizkreis": (".automatik-abzeichen", None),
     "Marke Sonnentag": (".automatik-marke.z-sonnentag", None),
+    "Marke Programm": (".automatik-marke.z-programm", None),
+    "Marke pausiert": (".automatik-marke.z-pausiert", None),
+    "Marke Sicherheit": (".automatik-marke.z-sicherheit", None),
+    "Marke Empfehlung": (".automatik-marke.z-empfehlung", None),
     "Empfehlung": (".automatik-hinweis.empfehlung", ".empfehlung-titel"),
+    "Korrektur wirkt": (".automatik-korrekturmarke.wirkt", None),
+    "Protokoll geschrieben": (".automatik-protokoll .art.geschrieben", None),
+    "Protokoll schreibt": (".automatik-protokoll .art.schreibt", None),
+    "Protokoll wechselt": (".automatik-protokoll .art.wechselt", None),
+    "Protokoll abgelehnt": (".automatik-protokoll .art.abgelehnt", None),
+    "Protokoll Budget": (".automatik-protokoll .art.budget", None),
+    "Bewertung unerfüllt": (".bewertung.nein", None),
+    "Anlage im Kartenkopf": (".karten-anlage", None),
+    "Fragezeichen": (".fragezeichen", None),
+    "Abzeichen": (".abzeichen", None),
+    "Abzeichen Alarm": (".abzeichen.alarm", None),
+    "Abzeichen Fehler": (".abzeichen.fehler", None),
+    "Abzeichen Info": (".abzeichen.info", None),
+    "Laufzeit": (".laufzeit", None),
+    "Angeheftet": ('.zp-taste.befund-leisetaste[aria-pressed="true"]', None),
+    "Betonte Taste": (".zp-taste.betont", "var(--hn-text)"),
+    "Laufende Spanne": (".zp-spanne.jetzt", "var(--hn-text)"),
 }
 
 
@@ -168,7 +191,8 @@ def test_schrift_auf_dem_hauch_einer_stelle_haelt(stand, stelle):
     flaeche, schriftregel = HAUCH_STELLEN[stelle]
     hintergrund = regeln[flaeche]["background"]
     assert HAUCH_ROLLE.fullmatch(hintergrund), f"{flaeche} nimmt keine Hauch-Rolle: {hintergrund}"
-    paare = _auf_hauch(stand, hintergrund, regeln[schriftregel or flaeche]["color"])
+    schrift = schriftregel if (schriftregel or "").startswith("var(") else None
+    paare = _auf_hauch(stand, hintergrund, schrift or regeln[schriftregel or flaeche]["color"])
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
 
 

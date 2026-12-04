@@ -35,7 +35,7 @@ export const KARTEN = `
     display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%;
     padding: 3px 9px; border-radius: 999px; overflow-wrap: anywhere;
     font-size: 12px; font-weight: 700; line-height: 1.2;
-    color: var(--hn-marke); background: color-mix(in srgb, var(--hn-marke) 15%, transparent);
+    color: var(--hn-marke); background: var(--hn-marke-hauch);
   }
   .karte > .karten-anlage { align-self: flex-start; margin-bottom: 8px; }
   /* Gleiche Karten mehrerer Anlagen in einem Rahmen: je Anlage ein Abschnitt ohne eigenen Rahmen. */
@@ -51,7 +51,7 @@ export const KARTEN = `
     display: inline-flex; align-items: center; justify-content: center;
     font: inherit; font-size: 13px; font-weight: 700; line-height: 1;
     cursor: pointer; color: var(--hn-marke);
-    background: color-mix(in srgb, var(--hn-marke) 12%, transparent);
+    background: var(--hn-marke-hauch);
     border: 1px solid color-mix(in srgb, var(--hn-marke) 35%, transparent);
   }
   /* Auf der dichteren Fläche reicht die Markenfarbe nicht für 4,5:1; die Schrift übernimmt. */
@@ -79,11 +79,11 @@ export const KARTEN = `
   .abzeichen {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px;
-    background: rgba(67, 160, 71, 0.15); color: var(--hn-gut);
+    background: var(--hn-gut-hauch); color: var(--hn-gut);
   }
-  .abzeichen.alarm { background: rgba(229, 57, 53, 0.15); color: var(--hn-fehler); }
-  .abzeichen.fehler { background: rgba(255, 193, 7, 0.15); color: var(--hn-warnung); }
-  .abzeichen.info { background: rgba(66, 165, 245, 0.15); color: var(--hn-info); }
-  .abzeichen.sonderbetrieb { background: rgba(66, 165, 245, 0.15); color: var(--hn-info); margin-top: 6px; }
+  .abzeichen.alarm { background: var(--hn-fehler-hauch); color: var(--hn-fehler); }
+  .abzeichen.fehler { background: var(--hn-warnung-hauch); color: var(--hn-warnung); }
+  .abzeichen.info { background: var(--hn-info-hauch); color: var(--hn-info); }
+  .abzeichen.sonderbetrieb { background: var(--hn-info-hauch); color: var(--hn-info); margin-top: 6px; }
   .abzeichen.verbindung { margin-top: 6px; }
 `;

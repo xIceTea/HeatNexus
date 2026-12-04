@@ -262,7 +262,7 @@ export function zeilenvortag(bloecke, tage) {
   return gruppen.length ? gruppen[0].wert : null;
 }
 
-/** „je nach Vortag: Mo 43 °C, Di–Fr 20 °C“; `text` schreibt einen Wert. */
+/** „je nach Vortag: Mo 43\u202f°C, Di–Fr 20\u202f°C“; `text` schreibt einen Wert. */
 export function vortagText(gruppen, text, t = OHNE) {
   const werte = (gruppen || []).map((gruppe) => `${tagesbereich(gruppe.tage, t)} ${text(gruppe.wert)}`);
   return `${t("je nach Vortag")}: ${werte.join(", ")}`;
@@ -425,7 +425,7 @@ export function blockraster(bloecke, t = OHNE) {
  * Zirkulation und Freigabezeiten schreiben 0/1, Heizprogramme Temperaturen.
  * Die Anlage sagt es nicht dazu; sie steht in beiden Fällen unter derselben
  * Typkennung. Am Wertebereich ist es aber eindeutig – eine Solltemperatur von
- * 1 °C gibt es nicht.
+ * 1\u202f°C gibt es nicht.
  */
 export function istSchaltprogramm(bloecke) {
   const werte = (bloecke || []).flatMap((block) => block.punkte.map((punkt) => punkt.wert));
@@ -440,14 +440,14 @@ export function schaltetNie(bloecke) {
 
 /**
  * Feste Farbspanne je Art, wie am Bediengerät: gleiche Temperatur, gleiche Farbe in jedem
- * Programm, und 65 °C Wasser sieht nicht aus wie 25 °C Raum. Darunter und darüber gilt die Endfarbe.
+ * Programm, und 65\u202f°C Wasser sieht nicht aus wie 25\u202f°C Raum. Darunter und darüber gilt die Endfarbe.
  */
 export const SKALEN = {
   raum: { min: 16, max: 25 },
   wasser: { min: 40, max: 65 },
 };
 
-// Ohne Angabe des Servers entscheidet der Wert: eine Raumtemperatur über 30 °C gibt es nicht.
+// Ohne Angabe des Servers entscheidet der Wert: eine Raumtemperatur über 30\u202f°C gibt es nicht.
 const RAUM_HOECHSTENS = 30;
 
 /**
@@ -514,7 +514,7 @@ export function wertText(wert, grenzen, t = OHNE) {
   if (grenzen.schalt) return wert >= 0.5 ? t("Ein") : t("Aus");
   if (grenzen.tarif) return tarifText(wert, t);
   const gerundet = Math.round(wert * 10) / 10;
-  return `${gerundet} °C`;
+  return `${gerundet}\u202f°C`;
 }
 
 /** Platzhalter wie `{nummer}` durch Werte ersetzen. */
