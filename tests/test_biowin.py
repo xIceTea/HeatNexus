@@ -146,7 +146,12 @@ def test_reinigung_bestaetigen_ist_je_arbeit_eine_taste(geraete):
     tasten = [e for e in geraete.biowin.ENTITAETEN if e["oid"] == "/39/94/0"]
     assert {e["platform"] for e in tasten} == {"button"}
     assert {e["press_value"] for e in tasten} == {"1", "2", "3", "4"}
-    assert tasten == [e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/39/94/0"]
+    andere = [e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/39/94/0"]
+
+    def ohne_zaehler(eintraege):
+        return [{k: v for k, v in e.items() if k != "nachlesen"} for e in eintraege]
+
+    assert ohne_zaehler(tasten) == ohne_zaehler(andere)
 
 
 def test_vorratsbehaelter_befuellt_ist_eine_taste(geraete):

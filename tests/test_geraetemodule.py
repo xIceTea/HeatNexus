@@ -294,6 +294,16 @@ def test_wartung_bestaetigen_wie_der_touch(geraete, modul, zaehler):
     assert zaehler in taste["nachlesen"]
 
 
+@pytest.mark.parametrize(("modul", "fremd"), [("purowin", "20/"), ("biowin", "39/")])
+def test_quittungen_lesen_nur_die_zaehler_der_baureihe(geraete, modul, fremd):
+    """Die PuroWIN führt `39/91–93`, die BioWIN `20/61–63`; die anderen gibt es dort nicht."""
+    eintraege = getattr(geraete, modul).ENTITAETEN
+    tasten = [e for e in eintraege if e["oid"] in ("/39/94/0", "/39/100/0") and "nachlesen" in e]
+    assert len(tasten) == 5
+    for taste in tasten:
+        assert not [a for a in taste.get("nachlesen", ()) if a.startswith(fremd)], taste["name"]
+
+
 @pytest.mark.parametrize("modul", ["automatikkessel", "waermepumpe_direkt"])
 def test_logwin_und_aerowin_haben_keine_wartungstaste(geraete, modul):
     assert not [e for e in getattr(geraete, modul).ENTITAETEN if e["oid"] == "/39/100/0"]

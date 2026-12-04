@@ -194,7 +194,7 @@ ENTITAETEN: list[dict] = [
         "category": "config",
         "icon": "mdi:silo",
     },
-    *quittung.TASTEN,
+    *quittung.tasten(quittung.BIOWIN),
 ]
 
 # Was der Befund auswertet. Die Intervalle der Restzähler hängen von Kesselgröße und Ausführung

@@ -408,7 +408,7 @@ ENTITAETEN: list[dict] = [
         "category": "config",
         "icon": "mdi:warehouse",
     },
-    *quittung.TASTEN,
+    *quittung.tasten(quittung.PUROWIN),
     {
         "oid": "/9/75/0",
         "name": "Betriebswahl Kessel",
