@@ -39,6 +39,22 @@ export function schaltwort(entity, zustand, sprache) {
   return wert === "on" ? an : aus;
 }
 
+// Wetterzustände in der Sprache des Panels, Wörter wie Home Assistant; `formatEntityState` nähme die des Nutzers.
+const WETTERWORTE = {
+  de: { "clear-night": "Klare Nacht", "cloudy": "Bewölkt", "exceptional": "Außergewöhnlich", "fog": "Nebel", "hail": "Hagel", "lightning": "Gewitter", "lightning-rainy": "Gewitter, regnerisch", "partlycloudy": "Teilweise bewölkt", "pouring": "Strömender Regen", "rainy": "Regnerisch", "snowy": "Schneefall", "snowy-rainy": "Schneeregen", "sunny": "Sonnig", "windy": "Windig", "windy-variant": "Windig, bewölkt" },
+  en: { "clear-night": "Clear, night", "cloudy": "Cloudy", "exceptional": "Exceptional", "fog": "Fog", "hail": "Hail", "lightning": "Lightning", "lightning-rainy": "Lightning, rainy", "partlycloudy": "Partly cloudy", "pouring": "Pouring", "rainy": "Rainy", "snowy": "Snowy", "snowy-rainy": "Snowy, rainy", "sunny": "Sunny", "windy": "Windy", "windy-variant": "Windy, cloudy" },
+  nl: { "clear-night": "Helder, nacht", "cloudy": "Bewolkt", "exceptional": "Uitzonderlijk", "fog": "Mist", "hail": "Hagel", "lightning": "Bliksem", "lightning-rainy": "Bliksem, regenachtig", "partlycloudy": "Gedeeltelijk bewolkt", "pouring": "Regen", "rainy": "Regenachtig", "snowy": "Sneeuwachtig", "snowy-rainy": "Sneeuw-, regenachtig", "sunny": "Zonnig", "windy": "Winderig" },
+};
+
+/** Der Zustand einer Wetter-Entität in der Sprache, sonst nichts; fehlt ein Wort, gilt Englisch wie in Home Assistant. */
+export function wetterwort(entity, zustand, sprache) {
+  const wert = zustand && zustand.state;
+  if (!/^weather\./.test(entity) || !wert) return null;
+  const worte = WETTERWORTE[grundsprache(sprache)];
+  if (!worte) return null;
+  return worte[wert] || WETTERWORTE.en[wert] || null;
+}
+
 export const WerteMixin = (Basis) =>
   class extends Basis {
     _zustand(entity) {

@@ -74,6 +74,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.
 - Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
 - Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
+- „Sonne heute“ nennt das Wetter in der Sprache der Oberfläche.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

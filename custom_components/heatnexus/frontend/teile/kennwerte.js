@@ -6,6 +6,7 @@
  */
 
 import { kelvin, zahl } from "./automatik.js";
+import { wetterwort } from "./werte.js";
 import { tagMonatIn, zeitzone } from "./zeit.js";
 
 // Was die adaptive Heizkurve je Raum meldet; ein Eingriff folgt daraus nicht.
@@ -166,7 +167,9 @@ export const KennwerteMixin = (Basis) =>
       const jetzt = Date.now();
       if (!Number.isNaN(auf) && !Number.isNaN(unter) && (jetzt < auf || jetzt >= unter)) return this._t("Nacht");
       const wetter = (kreis.konfig || {}).wetter;
-      return wetter && this._hatWert(wetter) ? this._text(wetter) : null;
+      if (!wetter || !this._hatWert(wetter)) return null;
+      const wort = this._fremdeSprache() ? wetterwort(wetter, this._zustand(wetter), this._panelSprache()) : null;
+      return wort || this._text(wetter);
     }
 
     _kachelSonne(kreis) {
