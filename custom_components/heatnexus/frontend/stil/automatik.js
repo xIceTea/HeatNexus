@@ -535,7 +535,7 @@ export const AUTOMATIK = `
   .dialog-schliessen {
     flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--hn-radius-kreis);
     border: none; background: transparent; color: inherit; opacity: 0.7;
-    font-size: var(--hn-zahl-20); line-height: 1; cursor: pointer;
+    font-size: var(--hn-schrift-17); line-height: 1; cursor: pointer;
   }
   .dialog-schliessen:hover { background: var(--hn-flaeche); opacity: 1; }
   .dialog-schliessen:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
