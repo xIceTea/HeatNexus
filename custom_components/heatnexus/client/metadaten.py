@@ -15,7 +15,7 @@ import json
 import logging
 import re as _re
 
-from .. import geraete, texte
+from .. import ferienprogramm, geraete, texte
 from ..const import (
     ADVANCED_LEVELS,
     GATEWAY_FEHLER,
@@ -175,10 +175,24 @@ class MetadatenMixin:
             if m50 and m50.get("enum"):
                 with contextlib.suppress(ValueError, TypeError):
                     d["preset_allowed"] = [int(v) for v in json.loads(m50["enum"])]
+        self._ferienende_merken(d, meta)
         # Zum Schluss, wenn der endgültige Typ feststeht: Einheit in die
         # HA-Schreibweise bringen und Geräte-/Statistikklasse setzen.
         messgroesse(d)
         return True
+
+    @staticmethod
+    def _ferienende_merken(d: dict, meta: dict) -> None:
+        """Wer die Betriebswahl schreibt, beendet danach das Ferienprogramm mit diesem Wert."""
+        if d["type"] == "climate":
+            praefix = d.get("prefix")
+        elif d["type"] == "select" and gnmn_aus_oid(d.get("oid")) == ferienprogramm.BETRIEBSWAHL:
+            praefix = str(d["oid"]).rsplit("/", 3)[0]
+        else:
+            return
+        m78 = meta.get(f"{praefix}/{ferienprogramm.URLAUB_BIS}/0")
+        if ende := ferienprogramm.ende_aus_metadaten(m78):
+            d["ferien_ende"] = ende
 
     def _auto_aufloesen(self, d: dict, m: dict | None) -> bool:
         """Einem automatisch erkannten Datenpunkt seine Plattform geben."""

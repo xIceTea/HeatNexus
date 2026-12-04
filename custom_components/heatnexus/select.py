@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import date
 import logging
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .automatik.entitaeten import anmelden as automatik_anmelden
 from .entity import WindhagerEntity, async_setup_entities
 from .exceptions import WindhagerValueError, mit_text
+from .ferienprogramm import URLAUB_BIS, schreibwert
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -18,6 +21,11 @@ from .exceptions import WindhagerValueError, mit_text
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def heute() -> date:
+    """Das heutige Datum in der Zeitzone von Home Assistant."""
+    return dt_util.now().date()
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
@@ -97,3 +105,16 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
                 WindhagerValueError, "einstellung_unbekannt", name=self.name, option=option
             )
         await self._async_write(str(value))
+        await self._ferienprogramm_beenden()
+
+    async def _ferienprogramm_beenden(self) -> None:
+        """Nach der Betriebswahl ein anstehendes Ferienprogramm beenden, wie am Touch."""
+        if not (ende := self._descriptor.get("ferien_ende")):
+            return
+        praefix = self._oid.rsplit("/", 3)[0]
+        oid = f"{praefix}/{URLAUB_BIS}/0"
+        aktuell = ((self.coordinator.data or {}).get("oids") or {}).get(oid)
+        if wert := schreibwert(ende, aktuell, heute()):
+            await self.coordinator.client.update(oid, wert)
+            if self.coordinator.data is not None:
+                self.coordinator.data.setdefault("oids", {})[oid] = wert

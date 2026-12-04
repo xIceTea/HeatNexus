@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 import logging
 import time
 
@@ -18,12 +19,14 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
 from .exceptions import WindhagerValueError, mit_text
-from .helpers import get_oid_value
+from .ferienprogramm import URLAUB_BIS, schreibwert
+from .helpers import get_oid_raw, get_oid_value
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -31,6 +34,12 @@ from .helpers import get_oid_value
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def heute() -> date:
+    """Das heutige Datum in der Zeitzone von Home Assistant."""
+    return dt_util.now().date()
+
 
 # Raumtemperatur-Sollwertgrenzen laut Betreiberebene (3/51, 3/53: 10..30 °C)
 MIN_TEMP = 10.0
@@ -156,6 +165,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         # The old code used only the node id and hardcoded fctId 0 in every
         # path, which silently broke for any function with fctId != 0.
         self._prefix = device_info.get("prefix", "")
+        self._ferien_ende = device_info.get("ferien_ende")
         # Presets auf die vom Gerät gemeldeten Betriebswahl-Werte einschränken
         # (z.B. hat ein Heizkreis ohne WW keinen Modus 6 "WW-Betrieb")
         allowed = device_info.get("preset_allowed")
@@ -489,6 +499,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._set_optimistic_mode(int(preset_mode))
         # Eine laufende Vorgabe endet mit der neuen Wahl.
         werte = [("/3/50/0", preset_mode)] + ([("/2/10/0", "0")] if laeuft else [])
+        werte += self._ferienprogramm_beenden()
         await self._schreiben(stand, *werte)
         self._start_fast_refresh()
 
@@ -511,8 +522,16 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             self.async_write_ha_state()
             return
         self._set_optimistic_mode(new_mode)
-        await self._schreiben(stand, ("/3/50/0", str(new_mode)))
+        await self._schreiben(stand, ("/3/50/0", str(new_mode)), *self._ferienprogramm_beenden())
         self._start_fast_refresh()
+
+    def _ferienprogramm_beenden(self) -> list[tuple[str, str]]:
+        """Ein anstehendes Ferienprogramm endet mit der gewählten Betriebswahl, wie am Touch."""
+        adresse = f"/{URLAUB_BIS}/0"
+        wert = schreibwert(
+            self._ferien_ende, get_oid_raw(self.coordinator, adresse, self._prefix), heute()
+        )
+        return [(adresse, wert)] if wert else []
 
     async def async_set_temperature(self, **kwargs) -> None:
         """Set the room comfort setpoint as a timed override (like the app)."""

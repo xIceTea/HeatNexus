@@ -36,6 +36,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Eine neue Betriebswahl am Heizkreis beendet ein anstehendes Ferienprogramm, wie am Touch.
 
 ### Behoben
 
