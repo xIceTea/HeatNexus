@@ -156,8 +156,8 @@ export const BefundFensterMixin = (Basis) =>
       const jeRaum = (b.angaben || {}).je_raum;
       if (b.art !== "raeume" || !jeRaum) return [];
       const anteile = raumanteile(jeRaum);
-      const zeilen = RAUMKLASSEN.map(([klasse, text, ton]) => [this._t(text), `${anteile[klasse]} %`, ton]);
-      if (anteile.stunden) zeilen.push([this._t("Heizstunden"), this._tMit("{h} h", { h: this._befundZahl(anteile.stunden) }), null]);
+      const zeilen = RAUMKLASSEN.map(([klasse, text, ton]) => [this._t(text), `${anteile[klasse]}\u202f%`, ton]);
+      if (anteile.stunden) zeilen.push([this._t("Heizstunden"), this._tMit("{h}\u202fh", { h: this._befundZahl(anteile.stunden) }), null]);
       return zeilen;
     }
 

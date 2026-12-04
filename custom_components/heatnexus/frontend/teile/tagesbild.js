@@ -26,7 +26,7 @@ export function tagesleisteTipp(tag, stunde, t = (text) => text) {
     if (wert !== null && wert !== undefined) zeilen.push(`${t(titel)} ${zahl(wert)}\u202f°C`);
   });
   const sonne = ((tag && tag.sonne) || [])[stunde];
-  if (sonne) zeilen.push(`${t("Sonne")} ${Math.round(sonne * 100)} %`);
+  if (sonne) zeilen.push(`${t("Sonne")} ${Math.round(sonne * 100)}\u202f%`);
   return zeilen;
 }
 
@@ -205,7 +205,7 @@ export function korrekturMarken(k, t = (text) => text) {
   const da = (wert) => wert !== null && wert !== undefined;
   const prozent = (faktor) => {
     const p = Math.round((Number(faktor) - 1) * 100);
-    return `${p > 0 ? "+" : p < 0 ? "−" : "±"}${Math.abs(p)} %`;
+    return `${p > 0 ? "+" : p < 0 ? "−" : "±"}${Math.abs(p)}\u202f%`;
   };
   // Vor dem letzten Lerntag steht der bisherige Wert als vorläufig da; er wirkt noch nicht.
   const vorlaeufig = (eintrag) => ` (${t("vorläufig")} ${eintrag.tage || 0}/${k.noetig})`;

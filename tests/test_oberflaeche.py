@@ -914,6 +914,7 @@ def eingabe() -> dict:
         "Lieferliste: Säcke mit Anzahl, Tonnen mit zwei Stellen",
         "Vorschau: leiser Satz unter der Tabelle",
         "Kosten: Jahre neueste zuerst",
+        "Vorrat ohne Einheit: kein Leerzeichen am Ende",
         "Pflege: mit Liste ohne „Zuletzt erledigt“, Herkunft automatisch oder von Hand",
         "Befüllung ohne Rest: nur die Menge",
         "Lagerraum: Satz nennt das Warnlevel, über 30 t den Höchstwert",
@@ -1177,7 +1178,7 @@ def test_laeufe_der_regel_stehen_aufklappbar_zwischen_den_eintraegen(durchlauf):
     assert laeufe["zeilenText"] == [
         ["Sonnentag endet", "Steuerung kehrt zum Programm zurück", "Thermostate fordern Wärme"],
         ["Sonnentag läuft"],
-        ["Sonnentag geschrieben", "Sonne 78 % (ab 60 %)"],
+        ["Sonnentag geschrieben", "Sonne 78\u202f% (ab 60\u202f%)"],
     ]
     assert laeufe["offen"] == [True, False]
     assert laeufe["regellaufKarte"] == 0
@@ -1193,7 +1194,7 @@ def test_prognose_anpassen_zeigt_seine_wirkung(durchlauf):
     """Neben dem Schalter steht, um wie viel die Anpassung die Prognose verschiebt."""
     automatik = durchlauf["automatik"]
     assert automatik["korrekturSchalter"] == ["true"]
-    assert automatik["korrektur"] == [["Außen −1,4 K", True], ["Sonne +12 %", True]]
+    assert automatik["korrektur"] == [["Außen −1,4\u202fK", True], ["Sonne +12\u202f%", True]]
 
 
 def test_eine_offene_eingabe_uebersteht_den_neuaufbau(durchlauf):
@@ -1238,10 +1239,10 @@ def test_der_reiter_automatik_laedt_nach_ohne_zu_stoeren(durchlauf):
     assert automatik["kreuzSchliesst"] is True
     assert automatik["raumliste"] == [["Bad", "20,8 → 21,0\u202f°C · heizt"]]
     assert automatik["raumSkalaMitListe"] == 4
-    assert automatik["raumKachel"] == ["−0,2 K", "Ø 21,4\u202f°C"]
+    assert automatik["raumKachel"] == ["−0,2\u202fK", "Ø 21,4\u202f°C"]
     assert automatik["vorrangWahl"] is True
     assert automatik["wetterOptionen"] == ["weather.alt – ohne Vorhersage"]
-    assert automatik["vorrangZeile"] == ["Fremdwärme 1,5 h"]
+    assert automatik["vorrangZeile"] == ["Fremdwärme 1,5\u202fh"]
     assert automatik["modusStunden"] > 0
     assert automatik["stundenLegende"] == 1
     # Die Erklärung der Farben ist auch am Handy erreichbar, nicht nur als Tooltip.
@@ -1526,7 +1527,7 @@ def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
     assert fenster["ort"] == "Heizkreis"
     assert fenster["zahl"] == "3,5"
     assert fenster["beisatz"] == "der Heizstunden mehr als 3 K unter Soll"
-    assert fenster["tipps"] == ["01.10.: 0 h unter Soll", "02.10.: 4 h unter Soll"]
+    assert fenster["tipps"] == ["01.10.: 0\u202fh unter Soll", "02.10.: 4\u202fh unter Soll"]
     assert fenster["achse"] == ["01.10.", "Stunden unter Soll", "02.10."]
     assert fenster["tabelle"] == ["Verlässlichkeit", "vorläufig"]
     assert fenster["tasten"] == ["In Übersicht anzeigen", "Verlauf", "?", "Schließen"]
@@ -1548,7 +1549,7 @@ def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durc
 def test_die_heizgrenze_steht_als_skala_mit_marke(durchlauf):
     grenze = durchlauf["befund"]["heizgrenze"]
     assert grenze["wert"] == "16,9\u202f°C"
-    assert grenze["urteil"] == "7,1 K unter der Einstellung"
+    assert grenze["urteil"] == "7,1\u202fK unter der Einstellung"
     assert grenze["marke"] == 88
     assert grenze["achse"] == ["10\u202f°C", "eingestellt 24\u202f°C"]
 
@@ -1572,9 +1573,9 @@ def test_der_satz_zur_heizgrenze_nennt_auf_englisch_operating_mode():
 def test_eine_lange_reihe_fasst_die_spur_zusammen_und_das_fenster_zeigt_jeden_tag(durchlauf):
     lang = durchlauf["befund"]["lang"]
     assert lang["stuecke"] == 10
-    assert lang["ersterTipp"] == "01.10.–03.10.: 3 h unter Soll"
+    assert lang["ersterTipp"] == "01.10.–03.10.: 3\u202fh unter Soll"
     assert lang["balken"] == 30
-    assert lang["abgelesen"] == ["02.10.: 1 h unter Soll"]
+    assert lang["abgelesen"] == ["02.10.: 1\u202fh unter Soll"]
 
 
 def test_was_an_allen_heizkreisen_gleich_fehlt_steht_einmal(durchlauf):
@@ -1753,7 +1754,7 @@ def test_am_abgas_zeigen_zahl_und_spur_denselben_abstand_zum_bezug(durchlauf):
     abgas = durchlauf["befundGruende"]["abgas"]
     assert abgas["wert"] == "+5,2\u202fK"
     assert abgas["beisatz"] == "mehr als nach der Reinigung"
-    assert abgas["tipp"] == "02.11.: +5,2 K gegenüber dem Bezug"
+    assert abgas["tipp"] == "02.11.: +5,2\u202fK gegenüber dem Bezug"
     assert abgas["achse"] == "Abgas über dem Bezug nach der Reinigung, in K"
 
 
@@ -1767,7 +1768,7 @@ def test_ohne_reinigungsdatum_nennt_die_achse_die_ersten_tage(durchlauf):
 
 def test_das_bild_am_abgas_traegt_einheit_und_bezugslinie(durchlauf):
     """Im Fenster stehen die Messwerte je Tag; die Achse nennt die Einheit, die Linie den Bezug."""
-    assert durchlauf["befundGruende"]["abgas"]["bild"] == ["73\u202fK", "Bezug 57,3 K"]
+    assert durchlauf["befundGruende"]["abgas"]["bild"] == ["73\u202fK", "Bezug 57,3\u202fK"]
 
 
 # ---------------------------------------------------------------------------
@@ -1831,12 +1832,12 @@ def test_quittieren_ruft_den_dienst_mit_dem_eintrag(durchlauf):
 
 def test_wirkung_zeigt_eingriffe_komfort_und_spanne(durchlauf):
     text = durchlauf["befund"]["starts"]
-    assert "Heizpause 14 h · 3 Eingriffe" in text
+    assert "Heizpause 14\u202fh · 3 Eingriffe" in text
     # Ohne Zähler im Archiv steht keine Zahl, auch keine 0.
     assert "kein Eingriff" in text
     assert "0 Eingriffe" not in text
-    assert "3,5 K·h je Woche" in text
-    assert "-40 bis -24 %" in text
+    assert "3,5\u202fK·h je Woche" in text
+    assert "-40 bis -24\u202f%" in text
     assert "bereinigt um den Ertrag der PV-Anlage" in text
     # Die Laufzeit liegt im Rauschen und erscheint nicht.
     assert "Laufzeit je Gradtag" not in text
@@ -1858,8 +1859,8 @@ def test_zu_warme_raeume_nennen_die_abhilfe(durchlauf):
 def test_mehrere_raeume_stehen_gewichtet_in_der_tabelle_und_einzeln_im_bild(durchlauf):
     """Die Anteile zählen nach Heizstunden; das Bild je Raum bleibt bei mehr als einem Raum."""
     text = durchlauf["befund"]["zuWarm"]
-    assert "unter Ziel8 %" in text
-    assert "Heizstunden400 h" in text
+    assert "unter Ziel8\u202f%" in text
+    assert "Heizstunden400\u202fh" in text
     assert "sensor.a" in text and "sensor.b" in text
 
 

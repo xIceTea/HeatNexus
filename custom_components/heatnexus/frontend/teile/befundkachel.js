@@ -136,7 +136,7 @@ export const BefundKachelMixin = (Basis) =>
       const a = b.angaben || {};
       if (b.wert === null || b.wert === undefined) {
         if (a.ueber_jahr) return this._t("über 1 Jahr");
-        return this._tMit("Rest {h} h", { h: this._befundZahl(a.rest_h) });
+        return this._tMit("Rest {h}\u202fh", { h: this._befundZahl(a.rest_h) });
       }
       const tage = Math.round(b.wert);
       if (tage < 0) return this._tMit(tage === -1 ? "{n} Tag überfällig" : "{n} Tage überfällig", { n: -tage });
@@ -269,8 +269,8 @@ export const BefundKachelMixin = (Basis) =>
       const stuecke = RAUMKLASSEN.filter(([klasse]) => anteile[klasse] > 0).map(([klasse, text, ton]) => ({
         gewicht: anteile[klasse],
         ton,
-        text: anteile[klasse] >= 7 ? `${anteile[klasse]} %` : "",
-        tipp: `${anteile[klasse]} % ${this._t(text)}`,
+        text: anteile[klasse] >= 7 ? `${anteile[klasse]}\u202f%` : "",
+        tipp: `${anteile[klasse]}\u202f% ${this._t(text)}`,
       }));
       if (!stuecke.length) return null;
       return { stuecke, achse: [[0, this._t("kälter")], [100, this._t("wärmer")]] };
@@ -286,7 +286,7 @@ export const BefundKachelMixin = (Basis) =>
           gewicht: 1,
           ton: Math.abs(wert) > 0.5 ? HINWEIS : GUT,
           text: teile.length <= 9 ? vz(Math.round(wert * 10) / 10) : "",
-          tipp: this._tMit("{datum}: {wert} K", { datum: tag, wert: vz(Math.round(wert * 10) / 10) }),
+          tipp: this._tMit("{datum}: {wert}\u202fK", { datum: tag, wert: vz(Math.round(wert * 10) / 10) }),
         };
       });
       return { stuecke, achse: this._achseVonBis(naechte, "Raum am Morgen minus Absenkziel") };
@@ -328,7 +328,7 @@ export const BefundKachelMixin = (Basis) =>
         gewicht: 1,
         ton: menge(k.wert / hoch),
         text: reihe.length <= 9 ? this._befundZahl(Math.round(k.wert)) : "",
-        tipp: this._tMit("{von} bis {bis}\u202f°C außen: {kwh} kWh am Tag", { von: k.unten, bis: k.oben, kwh: this._befundZahl(k.wert) }),
+        tipp: this._tMit("{von} bis {bis}\u202f°C außen: {kwh}\u202fkWh am Tag", { von: k.unten, bis: k.oben, kwh: this._befundZahl(k.wert) }),
       }));
       const erste = reihe.slice(-STUECKE_MAX)[0];
       return {
@@ -359,9 +359,9 @@ export const BefundKachelMixin = (Basis) =>
     /** Eine Folge je Tag, zu Abschnitten gefasst: Stunden als Summe, Messwerte als Mittel. */
     _spurFolge(b) {
       const form = {
-        vorlauf: { summe: true, mitte: "Stunden unter Soll", text: "{datum}: {h} h unter Soll" },
+        vorlauf: { summe: true, mitte: "Stunden unter Soll", text: "{datum}: {h}\u202fh unter Soll" },
         laufzeit: { summe: true, mitte: "Betriebsstunden", text: "{datum}: {h} Betriebsstunden" },
-        abgas: { mitte: "Abgas über dem Bezug nach der Reinigung, in K", text: "{datum}: {wert} K gegenüber dem Bezug", gegen: "bezug_k" },
+        abgas: { mitte: "Abgas über dem Bezug nach der Reinigung, in K", text: "{datum}: {wert}\u202fK gegenüber dem Bezug", gegen: "bezug_k" },
         arbeitszahl: { mal: 100, mitte: "Gütegrad in %", text: null },
       }[b.art];
       if (!form) return null;
@@ -384,7 +384,7 @@ export const BefundKachelMixin = (Basis) =>
           gewicht: 1,
           ton: menge(anteil),
           text: teile.length <= 9 ? this._befundZahl(Math.round(teil.wert)) : "",
-          tipp: form.text ? this._tMit(form.text, { datum: tag, h: this._befundZahl(teil.wert), wert: vorzeichen(form.gegen && teil.wert > 0) + this._befundZahl(teil.wert) }) : `${tag}: ${this._befundZahl(teil.wert)} %`,
+          tipp: form.text ? this._tMit(form.text, { datum: tag, h: this._befundZahl(teil.wert), wert: vorzeichen(form.gegen && teil.wert > 0) + this._befundZahl(teil.wert) }) : `${tag}: ${this._befundZahl(teil.wert)}\u202f%`,
         };
       });
       // Ohne eingetragene Reinigung bilden die ersten Tage mit Daten den Bezug.
@@ -398,7 +398,7 @@ export const BefundKachelMixin = (Basis) =>
       if (!a.zuletzt || !(a.datum || a.ueber_jahr)) return null;
       const heute = heuteServer(this._hass);
       const ende = a.datum || tagNach(heute, JAHR_TAGE);
-      const rest = a.datum ? this._tMit("fällig {datum}", { datum: kurzdatum(a.datum) }) : this._tMit("Rest {h} h", { h: this._befundZahl(a.rest_h) });
+      const rest = a.datum ? this._tMit("fällig {datum}", { datum: kurzdatum(a.datum) }) : this._tMit("Rest {h}\u202fh", { h: this._befundZahl(a.rest_h) });
       return this._fristSpur(a.zuletzt, ende, heute, b.status === "hinweis", {
         anfang: this._tMit("erledigt {datum}", { datum: kurzdatum(a.zuletzt) }),
         ende: rest,

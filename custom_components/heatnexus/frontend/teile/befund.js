@@ -519,7 +519,7 @@ export const BefundMixin = (Basis) =>
       const ab = (b.angaben || {}).abweichung;
       if (ab === undefined || ab === null) return this._t("Ohne eingestellte Heizgrenze kein Vergleich.");
       if (b.status !== "hinweis") return this._t("passt zur Einstellung");
-      return this._tMit(ab < 0 ? "{k} K unter der Einstellung" : "{k} K über der Einstellung", { k: this._befundZahl(Math.abs(ab)) });
+      return this._tMit(ab < 0 ? "{k}\u202fK unter der Einstellung" : "{k}\u202fK über der Einstellung", { k: this._befundZahl(Math.abs(ab)) });
     }
 
     _befundStufe(stufe) {
@@ -610,34 +610,34 @@ export const BefundMixin = (Basis) =>
         [v.eingestellt, "Eingestellt an der Steuerung (TA Heizbetrieb)", grad],
         [v.rechengrenze, "Heizgrenze der Gradtagzahl (VDI 3807, fester Rechenwert)", grad],
         [v.ta_absenk, "Heizgrenze Absenkbetrieb (TA Absenkbetrieb)", grad],
-        [a.sonne, "Sonne wärmt bei vollem Sonnenschein", (w) => this._tMit("+{k} K je Stunde", { k: this._befundZahl(w) })],
-        [a.gesamt_h_je_start, "Seit Inbetriebnahme", (w) => this._tMit("{h} h je Start", { h: this._befundZahl(w) })],
-        [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh} kWh am Tag", { kwh: this._befundZahl(w) })],
-        [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)} kWh`],
+        [a.sonne, "Sonne wärmt bei vollem Sonnenschein", (w) => this._tMit("+{k}\u202fK je Stunde", { k: this._befundZahl(w) })],
+        [a.gesamt_h_je_start, "Seit Inbetriebnahme", (w) => this._tMit("{h}\u202fh je Start", { h: this._befundZahl(w) })],
+        [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(w) })],
+        [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)}\u202fkWh`],
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
         ...this._befundWirkungszeilen(b),
         [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],
         [b.art === "pufferlage" ? a.tpe : null, "Temperatur oben", grad],
-        [b.art === "pufferlage" ? a.trend : null, "Trend", (w) => this._tMit("{k} K je Stunde", { k: this._befundZahl(w) })],
-        [b.art === "pufferlage" ? a.minuten : null, "Bis zur Schwelle bei gleichem Trend", (w) => this._tMit("etwa {n} min", { n: w })],
+        [b.art === "pufferlage" ? a.trend : null, "Trend", (w) => this._tMit("{k}\u202fK je Stunde", { k: this._befundZahl(w) })],
+        [b.art === "pufferlage" ? a.minuten : null, "Bis zur Schwelle bei gleichem Trend", (w) => this._tMit("etwa {n}\u202fmin", { n: w })],
         [b.art === "pufferlage" ? a.anforderung : null, "Anforderung", (w) => this._t(w ? "läuft" : "keine")],
-        [a.rest_h, "Rest laut Steuerung", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
-        [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
+        [a.rest_h, "Rest laut Steuerung", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
+        [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
         // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.
         [a.zuletzt && !(a.erledigt || []).length ? kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) : null, "Zuletzt erledigt", (w) => w],
-        [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`],
-        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`],
+        [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
+        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
         [a.gemeldet ? kalenderdatumText(a.gemeldet, this._hass, this._panelSprache()) : null, "Wartung gemeldet am", (w) => w],
         [a.bezug_seit ? kalenderdatumText(a.bezug_seit, this._hass, this._panelSprache()) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
         [a.nachgerechnet ? true : null, "Bezug", () => this._t("aus der Langzeitstatistik nachgerechnet")],
-        [a.verlust_jetzt, a.luft_geschaetzt === false ? "Abgasverlust zuletzt, Raumluft gemessen" : "Abgasverlust zuletzt, Raumluft 20\u202f°C geschätzt", (w) => `${this._befundZahl(w)} %`],
+        [a.verlust_jetzt, a.luft_geschaetzt === false ? "Abgasverlust zuletzt, Raumluft gemessen" : "Abgasverlust zuletzt, Raumluft 20\u202f°C geschätzt", (w) => `${this._befundZahl(w)}\u202f%`],
         [a.arbeitszahl_jetzt, "Arbeitszahl der letzten 28 Tage", (w) => this._befundZahl(w, 2)],
-        [a.guete_jetzt, "Gütegrad der letzten 28 Tage", (w) => `${this._befundZahl(w * 100)} %`],
+        [a.guete_jetzt, "Gütegrad der letzten 28 Tage", (w) => `${this._befundZahl(w * 100)}\u202f%`],
         ...Object.entries(b.art === "arbeitszahl" ? a.baender || {} : {}).sort(([x], [y]) => x - y).map(([unten, [bezug, jetzt]]) => [
           jetzt,
           this._tMit("Luft {von} bis {bis}\u202f°C, Gütegrad", { von: unten, bis: Number(unten) + 5 }),
-          (w) => `${this._befundZahl(bezug * 100)} % → ${this._befundZahl(w * 100)} %`,
+          (w) => `${this._befundZahl(bezug * 100)}\u202f% → ${this._befundZahl(w * 100)}\u202f%`,
         ]),
         [b.art === "arbeitszahl" && a.inkl_warmwasser ? true : null, "Strom", () => this._t("gesamt, mit Warmwasser")],
       ].filter(([wert]) => wert !== null && wert !== undefined);
@@ -676,7 +676,7 @@ export const BefundMixin = (Basis) =>
         kosten.forEach(([jahr, k]) =>
           summe.append(
             knoten("span", null, jahr),
-            knoten("span", null, this._tMit("{preis} € · {je} €/{einheit}", {
+            knoten("span", null, this._tMit("{preis}\u202f€ · {je}\u202f€/{einheit}", {
               preis: this._befundZahl(k.preis, 2),
               je: this._befundZahl(k.je_einheit, 2),
               einheit,
@@ -697,7 +697,7 @@ export const BefundMixin = (Basis) =>
         kalenderdatumText(l.tag, this._hass, this._panelSprache()),
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
         `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim(),
-        l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)} €` : null,
+        l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)}\u202f€` : null,
         l.notiz || null,
       ].filter(Boolean);
       zeile.appendChild(knoten("span", "befund-lieferangabe", text.join(" · ")));
@@ -757,16 +757,16 @@ export const BefundMixin = (Basis) =>
       const a = b.angaben || {};
       if (b.art !== "starts") return [];
       const mitWert = b.wert !== null && b.wert !== undefined;
-      const spanne = (v) => this._tMit("{u} bis {o} %", { u: this._befundZahl(v.spanne[0]), o: this._befundZahl(v.spanne[1]) });
+      const spanne = (v) => this._tMit("{u} bis {o}\u202f%", { u: this._befundZahl(v.spanne[0]), o: this._befundZahl(v.spanne[1]) });
       const laufzeit = a.laufzeit && !(a.laufzeit.spanne[0] <= 0 && a.laufzeit.spanne[1] >= 0) ? a.laufzeit : null;
       // Ältere Archive zählen keine Eingriffe; dann bleibt die Zahl weg.
       const anzahl = (zahl) => (zahl === null || zahl === undefined ? [] : [this._tMit(zahl === 1 ? "{n} Eingriff" : "{n} Eingriffe", { n: zahl })]);
       const woche = ([montag, block, stunden, zahl]) => [
         stunden,
         this._tMit(block === "haette" ? "Woche ab {datum}, nur gerechnet" : "Woche ab {datum}", { datum: kalenderdatumText(montag, this._hass, this._panelSprache()) }),
-        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)} h`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
+        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)}\u202fh`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
       ];
-      const komfort = (wert) => this._tMit("{k} K·h je Woche", { k: this._befundZahl(wert) });
+      const komfort = (wert) => this._tMit("{k}\u202fK·h je Woche", { k: this._befundZahl(wert) });
       return [
         ...(a.aktivitaet || []).map(woche),
         [(a.komfort || {}).schreibt, "Unter dem Raumziel, Automatik schreibt", komfort],
@@ -775,7 +775,7 @@ export const BefundMixin = (Basis) =>
         [mitWert && a.starts ? a.starts.haette : null, "Starts je Gradtag, Automatik rechnet nur", (w) => this._befundZahl(w, 2)],
         [mitWert && a.starts ? a.starts : null, "Spanne mit 95 % Sicherheit", spanne],
         [mitWert && a.starts && a.starts.mit_pv ? true : null, "Starts je Gradtag", () => this._t("bereinigt um den Ertrag der PV-Anlage")],
-        [mitWert ? laufzeit : null, "Laufzeit je Gradtag", (v) => `${this._befundZahl(v.prozent)} % (${spanne(v)})`],
+        [mitWert ? laufzeit : null, "Laufzeit je Gradtag", (v) => `${this._befundZahl(v.prozent)}\u202f% (${spanne(v)})`],
       ];
     }
 
@@ -787,16 +787,16 @@ export const BefundMixin = (Basis) =>
       if (b.art === "raeume" && Object.keys(a.je_raum || {}).length > 1) return this._bildRaeume(a.je_raum);
       if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
       if (b.art === "vorlauf" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h} h unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
+        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
       }
       if (b.art === "laufzeit" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
       }
       if (b.art === "abgas" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert} K wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
+        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert}\u202fK wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
       }
       if (b.art === "arbeitszahl" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
+        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g}\u202f%", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
       }
       if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte, b.quelle);
       return null;
@@ -854,7 +854,7 @@ export const BefundMixin = (Basis) =>
       const feld = this._befundFeld();
       const kuehler = this._befundZahl(nacht.von - nacht.nach);
       feld.appendChild(
-        knoten("div", "befund-leise", this._tMit("Ohne Heizung ab jetzt: nach {h} h {k} K kühler ({von} → {nach}\u202f°C), bei {aussen}\u202f°C außen", {
+        knoten("div", "befund-leise", this._tMit("Ohne Heizung ab jetzt: nach {h}\u202fh {k}\u202fK kühler ({von} → {nach}\u202f°C), bei {aussen}\u202f°C außen", {
           h: nacht.stunden,
           k: kuehler,
           von: this._befundZahl(nacht.von),
@@ -879,7 +879,7 @@ export const BefundMixin = (Basis) =>
         svg("text", { x: 440, y: 106, "text-anchor": "end" }, "+24 h")
       );
       for (let t = 0; t <= 24; t += 2) {
-        const zeit = t ? `+${t} h` : this._t("jetzt");
+        const zeit = t ? `+${t}\u202fh` : this._t("jetzt");
         s.appendChild(this._befundPunkt(feld, x(t), y(f(t)), "stelle", this._tMit("{zeit}: {wert}\u202f°C", { zeit, wert: this._befundZahl(f(t)) }), 3));
       }
       return this._befundFertig(feld, s, [460, 110], [20, 440, 10, 90]);
@@ -900,12 +900,12 @@ export const BefundMixin = (Basis) =>
           if (!w[klasse]) return;
           const teil = knoten("span", `${klasse} ablesbar`);
           teil.style.width = `${w[klasse]}%`;
-          ziele.push([teil, this._tMit("{raum}: {p} % {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) })]);
+          ziele.push([teil, this._tMit("{raum}: {p}\u202f% {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) })]);
           stapel.appendChild(teil);
         });
         flaeche.appendChild(stapel);
         strichAnbringen(flaeche, ziele, { beschriftung: name });
-        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", `${w.stunden} h`));
+        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", `${w.stunden}\u202fh`));
         feld.appendChild(zeile);
       });
       const legende = knoten("div", "befund-legende");
@@ -929,7 +929,7 @@ export const BefundMixin = (Basis) =>
         svg("text", { x: 26, y: y(0) + 4, "text-anchor": "end" }, this._t("Ziel"))
       );
       naechte.forEach(([datum, wert], i) => {
-        const text = this._tMit("{datum}: {wert} K", { datum: kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
+        const text = this._tMit("{datum}: {wert}\u202fK", { datum: kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
         s.appendChild(this._befundPunkt(feld, x(i), y(wert), Math.abs(wert) <= 0.5 ? "punkt an" : "punkt", text));
       });
       return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);
@@ -961,7 +961,7 @@ export const BefundMixin = (Basis) =>
         const y = 68 - (bezug / hoch) * 60;
         s.append(
           svg("line", { x1: 40, x2: 450, y1: y, y2: y, class: "marke" }),
-          svg("text", { x: 450, y: y - 3, "text-anchor": "end", class: "bezug" }, this._tMit("Bezug {wert} K", { wert: this._befundZahl(bezug) }))
+          svg("text", { x: 450, y: y - 3, "text-anchor": "end", class: "bezug" }, this._tMit("Bezug {wert}\u202fK", { wert: this._befundZahl(bezug) }))
         );
       }
       return this._befundFertig(feld, s, [460, 80], [40, 450, 4, 68]);
@@ -978,13 +978,13 @@ export const BefundMixin = (Basis) =>
       const y = (v) => 128 - (v / kwhMax) * 112;
       s.appendChild(svg("line", { x1: 40, x2: 440, y1: 128, y2: 128, class: "achse" }));
       punkte.forEach(([at, kwh]) => {
-        const text = `${this._befundZahl(at)}\u202f°C: ${this._tMit("{kwh} kWh am Tag", { kwh: this._befundZahl(kwh) })}`;
+        const text = `${this._befundZahl(at)}\u202f°C: ${this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(kwh) })}`;
         s.appendChild(this._befundPunkt(feld, x(at), y(kwh), "punkt menge", text, 4));
       });
       s.append(
         svg("text", { x: 40, y: 144 }, `${lo}\u202f°C`),
         svg("text", { x: 440, y: 144, "text-anchor": "end" }, `${hi}\u202f°C`),
-        svg("text", { x: 34, y: 16, "text-anchor": "end" }, `${this._befundZahl(kwhMax, 0)} kWh`)
+        svg("text", { x: 34, y: 16, "text-anchor": "end" }, `${this._befundZahl(kwhMax, 0)}\u202fkWh`)
       );
       return this._befundFertig(feld, s, [460, 150], [40, 440, 16, 128]);
     }

@@ -55,9 +55,9 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
   pruefen(strich(flaeche) && !sichtbar(flaeche), "Kachel: Strich angelegt, aber verborgen", flaeche.className);
   flaeche.ausloesen("pointermove", { pointerType: "mouse", clientX: 45 });
   pruefen(sichtbar(flaeche) && strich(flaeche).style.left === "45px", "Maus: Strich steht an der Maus", strich(flaeche).style.left);
-  pruefen(blase(flaeche).textContent === "60 % am Ziel ±0,5 K", "Segmente: Blase nennt das Segment unter dem Strich", blase(flaeche).textContent);
+  pruefen(blase(flaeche).textContent === "60\u202f% am Ziel ±0,5 K", "Segmente: Blase nennt das Segment unter dem Strich", blase(flaeche).textContent);
   flaeche.ausloesen("pointermove", { pointerType: "mouse", clientX: 500 });
-  pruefen(strich(flaeche).style.left === "120px" && blase(flaeche).textContent === "10 % über 1 K darüber", "Maus: Strich bleibt in der Spur", strich(flaeche).style.left);
+  pruefen(strich(flaeche).style.left === "120px" && blase(flaeche).textContent === "10\u202f% über 1 K darüber", "Maus: Strich bleibt in der Spur", strich(flaeche).style.left);
   flaeche.ausloesen("pointerleave", { pointerType: "mouse" });
   pruefen(!sichtbar(flaeche), "Maus: Verlassen blendet aus", flaeche.className);
   pruefen(kachel.querySelector(".zp-rahmen").getAttribute("aria-hidden") === "true", "Kachel: Spur bleibt für Vorleser verborgen", null);
@@ -67,9 +67,9 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
   flaeche.setPointerCapture = (kennung) => gehalten.push(kennung);
   flaeche.hasPointerCapture = (kennung) => gehalten.includes(kennung);
   flaeche.ausloesen("pointerdown", { pointerType: "touch", pointerId: 7, clientX: 5 });
-  pruefen(sichtbar(flaeche) && gehalten[0] === 7 && blase(flaeche).textContent === "8 % unter Ziel", "Finger: Halten zeigt den Strich", blase(flaeche).textContent);
+  pruefen(sichtbar(flaeche) && gehalten[0] === 7 && blase(flaeche).textContent === "8\u202f% unter Ziel", "Finger: Halten zeigt den Strich", blase(flaeche).textContent);
   flaeche.ausloesen("pointermove", { pointerType: "touch", pointerId: 7, clientX: 70 });
-  pruefen(blase(flaeche).textContent === "22 % 0,5–1 K darüber", "Finger: Ziehen bewegt den Strich", blase(flaeche).textContent);
+  pruefen(blase(flaeche).textContent === "22\u202f% 0,5–1 K darüber", "Finger: Ziehen bewegt den Strich", blase(flaeche).textContent);
   flaeche.ausloesen("pointerup", { pointerType: "touch", pointerId: 7 });
   pruefen(!sichtbar(flaeche), "Finger: Loslassen blendet aus", flaeche.className);
   // Nach dem Ziehen öffnet derselbe Finger nicht das Fenster.
@@ -81,11 +81,11 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
   // Tastatur: Die Kachel ist der Fokus, die Pfeile bewegen den Strich.
   let verhindert = false;
   kachel.ausloesen("keydown", { key: "ArrowRight", preventDefault: () => (verhindert = true) });
-  pruefen(sichtbar(flaeche) && verhindert && blase(flaeche).textContent === "8 % unter Ziel", "Tastatur: erster Pfeil nach rechts zeigt das erste Teil", blase(flaeche).textContent);
+  pruefen(sichtbar(flaeche) && verhindert && blase(flaeche).textContent === "8\u202f% unter Ziel", "Tastatur: erster Pfeil nach rechts zeigt das erste Teil", blase(flaeche).textContent);
   kachel.ausloesen("keydown", { key: "ArrowRight" });
-  pruefen(blase(flaeche).textContent === "60 % am Ziel ±0,5 K" && strich(flaeche).style.left === "45px", "Tastatur: Pfeil setzt den Strich auf die Mitte des nächsten Teils", strich(flaeche).style.left);
+  pruefen(blase(flaeche).textContent === "60\u202f% am Ziel ±0,5 K" && strich(flaeche).style.left === "45px", "Tastatur: Pfeil setzt den Strich auf die Mitte des nächsten Teils", strich(flaeche).style.left);
   kachel.ausloesen("keydown", { key: "End" });
-  pruefen(blase(flaeche).textContent === "10 % über 1 K darüber", "Tastatur: Ende springt ans letzte Teil", blase(flaeche).textContent);
+  pruefen(blase(flaeche).textContent === "10\u202f% über 1 K darüber", "Tastatur: Ende springt ans letzte Teil", blase(flaeche).textContent);
   kachel.ausloesen("blur");
   pruefen(!sichtbar(flaeche), "Tastatur: Fokus weg blendet aus", flaeche.className);
 }
@@ -108,9 +108,9 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
   pruefen(flaeche.getAttribute("aria-label") === "Vorlauf unter Soll", "Fenster: Spur trägt den Namen des Kennwerts", flaeche.getAttribute("aria-label"));
   pruefen(stuecke.every((s) => !s.title), "Fenster: kein verzögerter Titel am Stück", stuecke.map((s) => s.title));
   flaeche.ausloesen("pointermove", { pointerType: "mouse", clientX: 150 });
-  pruefen(blase(flaeche).textContent === "02.10.: 0 h unter Soll", "Zeitspur: Blase nennt Datum und Wert", blase(flaeche).textContent);
+  pruefen(blase(flaeche).textContent === "02.10.: 0\u202fh unter Soll", "Zeitspur: Blase nennt Datum und Wert", blase(flaeche).textContent);
   flaeche.ausloesen("keydown", { key: "ArrowLeft" });
-  pruefen(blase(flaeche).textContent === "01.10.: 1 h unter Soll" && flaeche.getAttribute("aria-valuetext") === "01.10.: 1 h unter Soll", "Fenster: Pfeil nach links ab der Maus, Wert für Vorleser", flaeche.getAttribute("aria-valuetext"));
+  pruefen(blase(flaeche).textContent === "01.10.: 1\u202fh unter Soll" && flaeche.getAttribute("aria-valuetext") === "01.10.: 1\u202fh unter Soll", "Fenster: Pfeil nach links ab der Maus, Wert für Vorleser", flaeche.getAttribute("aria-valuetext"));
   flaeche.ausloesen("keydown", { key: "Escape" });
   pruefen(!sichtbar(flaeche), "Fenster: Escape blendet aus", flaeche.className);
 }
@@ -139,7 +139,7 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
     punkt.getBoundingClientRect = () => ({ left: 40 + i * 100, right: 50 + i * 100, width: 10, top: 0, bottom: 10, height: 10 });
   });
   flaeche.ausloesen("pointermove", { pointerType: "mouse", clientX: 120 });
-  pruefen(blase(flaeche).textContent === "05.10.: -0,8 K", "Punktspur: nächster Punkt zum Strich", blase(flaeche).textContent);
+  pruefen(blase(flaeche).textContent === "05.10.: -0,8\u202fK", "Punktspur: nächster Punkt zum Strich", blase(flaeche).textContent);
 }
 
 // Räume je Raum: jeder Balken eine eigene Spur, der Strich bleibt in seiner Zeile.

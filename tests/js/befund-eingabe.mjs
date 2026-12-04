@@ -427,6 +427,17 @@ const LIEFERUNGEN = {
 }
 
 {
+  // Ohne Einheit endet der Wert mit der Zahl, ohne Leerzeichen dahinter.
+  const { element } = panelBauen();
+  const werte = (einheit) =>
+    element._befundVergleichszeilen({ art: "brennstoff", angaben: { einheit, bestand: 15, je_tag: 0.25 } }).map(([, wert]) => wert);
+  const ohne = werte("");
+  if (!ohne.length || ohne.some((w) => /\s$/.test(w))) throw new Error(JSON.stringify(ohne));
+  if (!werte("t").every((w) => w.endsWith("\u202ft"))) throw new Error(JSON.stringify(werte("t")));
+  faelle.push("Vorrat ohne Einheit: kein Leerzeichen am Ende");
+}
+
+{
   // Zahlenschlüssel ordnet JavaScript aufsteigend; die Kosten stehen wie die Lieferungen neueste zuerst.
   const { element } = panelBauen();
   const kosten = { 2025: { preis: 900, menge: 3, je_einheit: 300 }, 2026: { preis: 640, menge: 2, je_einheit: 320 } };
@@ -488,10 +499,10 @@ const LIEFERUNGEN = {
   if (!satz() || !satz().hidden) throw new Error("Satz vor der Eingabe sichtbar");
   felder(element)[0].value = "4.7";
   dialog.ausloesen("input");
-  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,7 t. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
+  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,7\u202ft. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
   felder(element)[0].value = "40";
   dialog.ausloesen("input");
-  if (satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 30 t, den Höchstwert. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
+  if (satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 30\u202ft, den Höchstwert. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
   faelle.push("Lagerraum: Satz nennt das Warnlevel, über 30 t den Höchstwert");
 }
 
@@ -591,7 +602,7 @@ const MIT_LAGERRAUM = {
   if (!satz() || !satz().hidden) throw new Error("Satz ohne Änderung sichtbar");
   felder(element)[0].value = "3";
   dialog.ausloesen("input");
-  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 9,5 t. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
+  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 9,5\u202ft. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
   await speichern(element);
   if (gerufen[0].dienst !== "brennstoff_lieferung_aendern") throw new Error(JSON.stringify(gerufen));
   // Hinter einem späteren Rest ändert die Menge den Vorrat nicht; dann kein Satz.
@@ -645,7 +656,7 @@ const MIT_LAGERRAUM = {
   taste(element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[0], "Löschen").ausloesen("click");
   await abwarten();
   const text = element.shadowRoot.querySelector(".dialog-text").textContent;
-  if (!text.includes("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,5 t. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.")) throw new Error(text);
+  if (!text.includes("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,5\u202ft. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.")) throw new Error(text);
   taste(element.shadowRoot, "Löschen").ausloesen("click");
   await abwarten();
   if (gerufen[0].dienst !== "brennstoff_lieferung_loeschen" || gerufen[0].daten.lieferung !== 5) throw new Error(JSON.stringify(gerufen));

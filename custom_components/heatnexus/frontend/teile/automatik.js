@@ -153,7 +153,7 @@ export function zahl(wert, stellen = 1) {
 export function kelvin(wert) {
   if (wert === null || wert === undefined || Number.isNaN(Number(wert))) return "–";
   const v = Math.round(Number(wert) * 10) / 10;
-  return `${v > 0 ? "+" : v < 0 ? "−" : "±"}${zahl(Math.abs(v))} K`;
+  return `${v > 0 ? "+" : v < 0 ? "−" : "±"}${zahl(Math.abs(v))}\u202fK`;
 }
 
 /** Temperatur mit Komma und Einheit; ohne Wert ein Strich. */
@@ -190,7 +190,7 @@ export function markeAussage(b, t = fuellen) {
       return beginnAussage(b, t);
     case "sonne":
       if (b.wert === null || b.wert === undefined) return t("Sonnenquote fehlt");
-      return t("Sonne {wert} % (ab {schwelle} %)", { wert: zahl(b.wert, 0), schwelle: zahl(b.schwelle, 0) });
+      return t("Sonne {wert}\u202f% (ab {schwelle}\u202f%)", { wert: zahl(b.wert, 0), schwelle: zahl(b.schwelle, 0) });
     case "vorrang":
       return vorrangAussage(b, t);
     case "raeume":
@@ -233,7 +233,7 @@ function vorrangAussage(b, t) {
   const quelle = b.quelle || t("Fremdwärmequelle");
   if (!b.erfuellt) return t("{quelle} liefert nicht", { quelle });
   if (b.wert === null || b.wert === undefined) return t("{quelle} liefert", { quelle });
-  return t("{quelle} liefert seit {minuten} min", { quelle, minuten: zahl(b.wert, 0) });
+  return t("{quelle} liefert seit {minuten}\u202fmin", { quelle, minuten: zahl(b.wert, 0) });
 }
 
 /** Abstand der Räume zum Ziel in Worten. */
@@ -241,7 +241,7 @@ function raeumeAussage(b, t) {
   if (b.wert === null || b.wert === undefined) return t("Räume ohne Wert");
   const v = Math.round(Number(b.wert) * 10) / 10;
   if (v === 0) return t("Räume am Ziel");
-  const abstand = `${zahl(Math.abs(v))} K`;
+  const abstand = `${zahl(Math.abs(v))}\u202fK`;
   return v > 0 ? t("Räume {abstand} über Ziel", { abstand }) : t("Räume {abstand} unter Ziel", { abstand });
 }
 

@@ -361,7 +361,7 @@ export const UebersichtMixin = (Basis) =>
     const uhrzeit = uhrzeitText(ende, this._hass, this._panelSprache());
     return minuten >= 60
       ? this._tMit("noch bis {zeit}", { zeit: uhrzeit })
-      : this._tMit("noch {minuten} min (bis {zeit})", { minuten, zeit: uhrzeit });
+      : this._tMit("noch {minuten}\u202fmin (bis {zeit})", { minuten, zeit: uhrzeit });
   }
 
   // -------------------------------------------------------------------

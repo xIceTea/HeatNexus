@@ -420,7 +420,7 @@ export const SchaubildMixin = (Basis) =>
         let text = "";
         if (leistung !== null) {
           anteil = Math.max(0, Math.min(100, leistung)) / 100;
-          text = `${Math.round(leistung)} %`;
+          text = `${Math.round(leistung)}\u202f%`;
         } else if (eintrag.ersatz) {
           const grad = this._zahl(eintrag.ersatz);
           if (grad !== null) {
@@ -474,7 +474,7 @@ export const SchaubildMixin = (Basis) =>
           anlage,
           "vorlauf"
         )} ${Math.round(anteil * 100)}%, ${this._farbe(anlage, "ruecklauf")})`;
-        marke.title = this._tMit("{titel} – Mischer {wert} %", { titel: eintrag.titel, wert: Math.round(stellwert) });
+        marke.title = this._tMit("{titel} – Mischer {wert}\u202f%", { titel: eintrag.titel, wert: Math.round(stellwert) });
       });
     });
 

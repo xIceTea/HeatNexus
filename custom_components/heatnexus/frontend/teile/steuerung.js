@@ -120,7 +120,7 @@ export const SteuerungMixin = (Basis) =>
       rueckmeldung.className = "rueckmeldung";
       const grad = Number(werte.temperatur);
       rueckmeldung.textContent = Number.isFinite(grad)
-        ? `${this._zahlText(grad)}\u202f°C · ${Math.round(Number(werte.dauer) || 0)} min`
+        ? `${this._zahlText(grad)}\u202f°C · ${Math.round(Number(werte.dauer) || 0)}\u202fmin`
         : "";
     });
     return taste;

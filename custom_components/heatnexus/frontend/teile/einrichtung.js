@@ -702,7 +702,7 @@ export const EinrichtungMixin = (Basis) =>
           teile.push(
             alter >= 48
               ? this._tMit("seit {tage} Tagen unverändert", { tage: Math.floor(alter / 24) })
-              : this._tMit("seit {stunden} h unverändert", { stunden: Math.floor(alter) })
+              : this._tMit("seit {stunden}\u202fh unverändert", { stunden: Math.floor(alter) })
           );
         }
         const zeile = this._automatikMitText(haken, teile.join(" · "));
