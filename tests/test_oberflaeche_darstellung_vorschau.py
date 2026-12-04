@@ -40,6 +40,7 @@ def vorschau() -> dict:
         "Der Schleier misst den Platz des Fensters",
         "Die Vorschau bleibt für Vorleser verborgen",
         "Die Spalte heißt Vorschau",
+        "Der Streifen heißt Vorschau",
         "Kopfzeile, Reiter, Zeitprogramm, Kachel und Tasten",
         "In der Vorschau lässt sich nichts bedienen",
         "Die Kachel zeigt die Mengenfarbe",
@@ -63,16 +64,32 @@ def test_vorschau(vorschau, fall):
 
 
 def test_schmal_steht_der_streifen_statt_der_spalte():
-    """Am Handy deckt das Fenster das Panel; der Streifen klebt oben, die Spalte entfällt."""
+    """Am Handy deckt das Fenster das Panel; der Streifen steht oben, darunter blättert nur die Auswahl."""
     stil = (FRONTEND / "stil" / "darstellung.js").read_text(encoding="utf-8")
     streifen = re.search(r"\n  \.dv-streifen \{([^}]*)\}", stil)[1]
-    assert "display: none" in streifen and "position: sticky" in streifen and "top: 0" in streifen
+    # Im blätternden Teil läge der Streifen über der Bildlaufleiste.
+    assert "display: none" in streifen and "sticky" not in streifen
     # Der Umbruch folgt dem Platz, den das Fenster im Schleier hat, nicht dem ganzen Bildschirm.
     assert ".schleier.mit-vorschau { container: dv-platz / inline-size; }" in stil
     assert "@media" not in stil[stil.index("/* Vorschau") :]
     schmal = stil[stil.index("@container dv-platz (width < 868px)") :]
     assert ".dialog.mit-vorschau > .dv { display: none; }" in schmal
     assert ".dv-streifen { display: block; }" in schmal
+    assert "display: flex; flex-direction: column; overflow: hidden;" in schmal
+    assert (
+        ".dialog.mit-vorschau > .d-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto;"
+        in schmal
+    )
+
+
+def test_fenster_halten_statusleiste_und_home_balken_frei():
+    """In der App reicht die Seite unter die Statusleiste; Schleier und Höhe rechnen den sicheren Rand ein."""
+    stil = (FRONTEND / "stil" / "dialog.js").read_text(encoding="utf-8")
+    assert "--hn-rand-oben: max(16px, env(safe-area-inset-top, 0px));" in stil
+    assert "--hn-rand-unten: max(16px, env(safe-area-inset-bottom, 0px));" in stil
+    assert (
+        "max-height: calc(100dvh - var(--hn-rand-oben, 16px) - var(--hn-rand-unten, 16px));" in stil
+    )
 
 
 def test_die_leiste_klebt_auch_neben_der_vorschau():

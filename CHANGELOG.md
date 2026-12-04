@@ -65,7 +65,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Auswertung**
 - Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
-- BioWIN: Ändern oder Löschen einer früher eingetragenen Lieferung lässt das Warnlevel Lagerraum stehen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- BioWIN: Ändern oder Löschen einer älteren Lieferung lässt das Warnlevel Lagerraum stehen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 - BioWIN: Der Lieferdialog nennt, dass der Befüllgrad Lagerraum wieder bei 100 % beginnt ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
 
 **Wärmepumpe**
@@ -84,6 +84,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Automatik**
 - Die Automatik zeigt „Heizkreis aus“, solange die Steuerung den Heizkreis abgeschaltet hat.
+- Die Übersicht zeigt die Automatik nur bei der Anlage, deren Heizkreis sie führt.
 - Der Einrichtungsdialog der Automatik zeigt Zustände und Temperaturen in der Sprache der Oberfläche.
 
 **Abruf**
@@ -104,10 +105,11 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Oberfläche**
 - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
-- „Im Blick“ lässt sich am Handy mit den Tasten Nach vorn und Nach hinten sortieren.
+- Am Handy lassen sich Kacheln in „Im Blick“ per Taste verschieben.
 - Die Leitwert-Karte zeigt den aktiven Zustand auch auf hellem Grund lesbar.
 - Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
 - Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
+- Fenster lassen am Handy die Statusleiste und den unteren Rand frei.
 
 **Sprache**
 - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.

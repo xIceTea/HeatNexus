@@ -50,8 +50,9 @@ const schliessen = (fenster) => fenster.querySelector(".dialog-leiste").querySel
   const spalte = dialog.querySelector(".dv");
   const streifen = dialog.querySelector(".dv-streifen");
   pruefen(dialog.classList.contains("mit-vorschau") && spalte && streifen, "Spalte und Streifen stehen im Fenster", dialog.className);
-  pruefen(dialog.children.length === 2 && dialog.children[1] === spalte, "Die Spalte steht neben der Auswahl", dialog.children.map((k) => k.className));
-  pruefen(dialog.querySelector(".d-inhalt").children[0] === streifen, "Der Streifen steht über der Auswahl", null);
+  pruefen(dialog.children.length === 3 && dialog.children[2] === spalte, "Die Spalte steht neben der Auswahl", dialog.children.map((k) => k.className));
+  pruefen(dialog.children[0] === streifen && dialog.children[1].className === "d-inhalt", "Der Streifen steht über der Auswahl", dialog.children.map((k) => k.className));
+  pruefen(streifen.querySelector(".dv-kopf")?.textContent === "Vorschau", "Der Streifen heißt Vorschau", streifen.querySelector(".dv-kopf")?.textContent);
   pruefen(fenster.classList.contains("mit-vorschau"), "Der Schleier misst den Platz des Fensters", fenster.className);
   const flaeche = spalte.querySelector(".dv-flaeche");
   pruefen(flaeche.getAttribute("aria-hidden") === "true", "Die Vorschau bleibt für Vorleser verborgen", null);

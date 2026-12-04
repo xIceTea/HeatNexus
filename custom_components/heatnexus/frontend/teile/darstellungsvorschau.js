@@ -74,7 +74,7 @@ export const DarstellungsvorschauMixin = (Basis) =>
       klappeStellen(this._vorschaubildZu());
       const zeichnen = () => {
         inhalt.replaceChildren(knoten("div", "dv-kopf", this._t("Vorschau")), this._vorschaubildFlaeche(wert));
-        streifen.replaceChildren(this._vorschaubildStreifen(wert));
+        streifen.replaceChildren(knoten("div", "dv-kopf", this._t("Vorschau")), this._vorschaubildStreifen(wert));
       };
       zeichnen();
       return { spalte, streifen, zeichnen };

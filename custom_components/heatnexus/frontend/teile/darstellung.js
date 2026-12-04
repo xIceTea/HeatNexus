@@ -211,7 +211,7 @@ export const DarstellungMixin = (Basis) =>
       const entwurf = {};
       const wert = (schluessel) => (schluessel in entwurf ? entwurf[schluessel] : this._stilGespeichert(schluessel));
       const vorschau = this._vorschaubildBauen(dialog, wert);
-      inhalt.append(vorschau.streifen, ueberschrift, hinweis);
+      inhalt.append(ueberschrift, hinweis);
       const geaendert = () =>
         mitFarbpaar(Object.keys(entwurf).filter((schluessel) => entwurf[schluessel] !== this._stilGespeichert(schluessel)));
 
@@ -317,7 +317,7 @@ export const DarstellungMixin = (Basis) =>
         zeilen.forEach(([name, text, ...wahlen]) => inhalt.appendChild(this._darstellungZeile(name, text, wahlen)));
       }
       inhalt.appendChild(leiste);
-      dialog.append(inhalt, vorschau.spalte);
+      dialog.append(vorschau.streifen, inhalt, vorschau.spalte);
 
       schleier.appendChild(dialog);
       const verwerfen = () => this._vorschauZeigen(null);
