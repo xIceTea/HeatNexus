@@ -249,3 +249,79 @@ def test_aerowin_deluxe_zeigt_energy_pilot_nur_wenn_er_aktiv_ist(geraete):
     gruppe = ("59/92", "59/93", "59/95", "59/99", "59/111", "52/82", "52/83")
     for adresse in gruppe:
         assert geraete.BEDINGUNGEN[27][adresse] == [{"oid": "60/5", "ausser": ["0"]}]
+
+
+@pytest.mark.parametrize("modul", ["biowin", "automatikkessel"])
+def test_restlaufzeit_bis_messung_kaminkehrer(geraete, modul):
+    """Der Touch zeigt `43/20` am Kaminkehrerdialog; keine Herstellerebene führt die Adresse."""
+    baureihe = getattr(geraete, modul)
+    assert "43/20" in baureihe.EXTRA_OIDS
+    eintrag = next(e for e in baureihe.ENTITAETEN if e["oid"] == "/43/20/0")
+    assert eintrag["name"] == "Restlaufzeit bis Messung Kaminkehrer"
+    assert (eintrag["platform"], eintrag["unit"], eintrag["max"]) == ("sensor", "min", 15)
+
+
+def test_purowin_liest_den_alarmcode_wie_der_biowin(geraete):
+    """`2/0` Alarmcode meldet die Anlage im Menü, mit dem Namen des Herstellers."""
+    assert "2/0" in geraete.purowin.EXTRA_OIDS
+    eintrag = next(e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/2/0/0")
+    assert (eintrag["name"], eintrag["platform"], eintrag["max"]) == ("Alarmcode", "sensor", 65534)
+    assert eintrag["category"] == "diagnostic"
+
+
+def test_purowin_0_97_heisst_wie_am_touch(geraete):
+    """Die Touch-Texte der PuroWIN nennen `0/97` „Anlage Sollwert Warmwasserbetrieb“."""
+    eintrag = next(
+        e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/0/97/0" and "key_suffix" not in e
+    )
+    assert eintrag["name"] == geraete.purowin.NAMEN["0/97"] == "Anlage Sollwert Warmwasserbetrieb"
+    # Die Adresse bleibt, damit vorhandene Entitäten nicht verwaisen.
+    assert "0/97" in geraete.purowin.EXTRA_OIDS
+
+
+def test_der_logwin_meldet_offene_tueren(geraete):
+    """`46/65` Kesseltür = 1 heißt am Touch „Türen schließen“: Tür offen bei heißem Kessel."""
+    assert "46/65" in geraete.EXTRA_OIDS[10]
+    assert geraete.NAMEN[10]["46/65"] == "Türen schließen"
+    # Der Kessel hat Brennraum- und Aschetür; „voordeur“ hieße Haustür.
+    texte = load_standalone("texte")
+    assert texte.eigene_fassung("nl", "Türen schließen") == "Deuren sluiten"
+
+
+@pytest.mark.parametrize(("modul", "zaehler"), [("purowin", "39/93"), ("biowin", "20/63")])
+def test_wartung_bestaetigen_wie_der_touch(geraete, modul, zaehler):
+    """Der Touch-Dialog „Wartung“ der Serviceebene schreibt 3 an `39/100` Wartung."""
+    taste = next(e for e in getattr(geraete, modul).ENTITAETEN if e["oid"] == "/39/100/0")
+    assert (taste["platform"], taste["press_value"], taste["ebene"]) == ("button", "3", "service")
+    assert taste["name"] == "Wartungsintervall neu starten"
+    # Nur bei `40/28` Wartung Aus/Ein = Ein; danach beginnt die Laufzeit bis Wartung neu.
+    assert taste["freigabe"] == {"40/28": ("1",)}
+    assert zaehler in taste["nachlesen"]
+
+
+@pytest.mark.parametrize(("modul", "fremd"), [("purowin", "20/"), ("biowin", "39/")])
+def test_quittungen_lesen_nur_die_zaehler_der_baureihe(geraete, modul, fremd):
+    """Die PuroWIN führt `39/91–93`, die BioWIN `20/61–63`; die anderen gibt es dort nicht."""
+    eintraege = getattr(geraete, modul).ENTITAETEN
+    tasten = [e for e in eintraege if e["oid"] in ("/39/94/0", "/39/100/0") and "nachlesen" in e]
+    assert len(tasten) == 5
+    for taste in tasten:
+        assert not [a for a in taste.get("nachlesen", ()) if a.startswith(fremd)], taste["name"]
+
+
+@pytest.mark.parametrize("modul", ["automatikkessel", "waermepumpe_direkt"])
+def test_logwin_und_aerowin_haben_keine_wartungstaste(geraete, modul):
+    assert not [e for e in getattr(geraete, modul).ENTITAETEN if e["oid"] == "/39/100/0"]
+
+
+@pytest.mark.parametrize("fct_type", [9, 10])
+def test_restlaufzeit_bis_messung_hat_einen_gepflegten_namen(geraete, fct_type):
+    """Ohne Herstellernamen fiele eine fremde Sprache auf den deutschen Namen zurück."""
+    assert geraete.NAMEN[fct_type]["43/20"] == "Restlaufzeit bis Messung Kaminkehrer"
+
+
+def test_keine_zwei_tasten_eines_geraets_heissen_gleich(geraete):
+    """`39/94` = 3 und `39/100` = 3 quittieren Verschiedenes; gleich benannt wären sie nicht zu trennen."""
+    for modul in geraete.MODULE:
+        namen = [e["name"] for e in modul.ENTITAETEN if e.get("platform") == "button"]
+        assert len(namen) == len(set(namen)), modul.__name__

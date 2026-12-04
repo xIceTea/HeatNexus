@@ -21,6 +21,9 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: HeatNexus wiederholt die Selbstprüfung des Stromtarifs bei vorübergehenden Fehlern, statt sofort zu stoppen.
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
+- BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
+- PuroWIN, BioWIN, DuoWIN: „Wartungsintervall neu starten“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
+- LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
 
 ### Geändert
 
@@ -34,6 +37,15 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Abgeschaltete Entitäten werden nicht mehr abgefragt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Eine neue Betriebswahl am Heizkreis beendet ein anstehendes Ferienprogramm, wie am Touch.
+
+### Behoben
+
+- PuroWIN, BioWIN, LogWIN: Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
+- PuroWIN: „Kaminkehrer starten“ ist im Festbrennstoff-/Pufferbetrieb gesperrt, wie am Touch.
+- PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
+- PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“.
+- LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
 
 ## [1.17.0-beta.1] - 2026-12-02
 

@@ -352,10 +352,14 @@ class ErkennungMixin:
             # `base`, nicht `prefix`: Knotenweite Datenpunkte hängen am Gerät,
             # nicht an der Funktion – sonst schneidet `_gnmn` die falsche
             # Länge ab.
+            # Ein Eintrag mit Zusatz ist ein eigener Wert an derselben Adresse; der gepflegte
+            # Name der Adresse gälte sonst auch für ihn.
             **self._namensfelder(
                 self._gnmn(base, oid),
                 definition["name"],
-                gepflegt=name_override(fct.get("fctType"), self._gnmn(base, oid)),
+                gepflegt=definition["name"]
+                if definition.get("key_suffix")
+                else name_override(fct.get("fctType"), self._gnmn(base, oid)),
             ),
             type=definition["platform"],
             # Die Ebene des Herstellers gilt auch hier: Sie entscheidet, ob ein
@@ -381,7 +385,9 @@ class ErkennungMixin:
             aus_wert=definition.get("aus_wert"),
             zustand_oid=f"{base}/{zustand}/0" if (zustand := definition.get("zustand")) else None,
             zustand_aus=definition.get("zustand_aus"),
-            enabled_default=definition.get("enabled_default", True),
+            # Wie die Menüwerte der Fachebene: ohne „Fachebene anzeigen“ ab Werk abgeschaltet.
+            enabled_default=definition.get("enabled_default", True)
+            and (definition.get("ebene") not in ADVANCED_LEVELS or self.enable_advanced),
             device_id=self._geraetekennung(prefix),
             alt_device_id=self._alte_kennung(prefix),
             device_name=fct["name"],
@@ -622,6 +628,11 @@ class ErkennungMixin:
             klasse = self.geraeteklasse.get(prefix.split("/")[2])
             for definition in FCT_ENTITY_MAP.get(fct_type, []):
                 if (klassen := definition.get("klassen")) and klasse not in klassen:
+                    continue
+                # Ausdrücklich der Fachebene zugeordnet: nur, wenn sie gelesen wird.
+                if (
+                    ebene := definition.get("ebene")
+                ) in ADVANCED_LEVELS and ebene not in self.levels:
                     continue
                 self._add_entity(definition, prefix, device_id, fct, level_of)
 

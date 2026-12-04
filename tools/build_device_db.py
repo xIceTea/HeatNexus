@@ -101,9 +101,9 @@ def _uebernehmen(namen: dict[str, str], quelle: dict) -> None:
             namen[adresse] = text.strip()
 
 
-# Werte, die Geräte melden, die keine Tabelle des Herstellers nennt. `9/75 = 8`: Als Wahl bleibt
-# nur die Betriebsart, die die Anleitung ohne eigenen Wert führt (Festbrennstoff-/Pufferbetrieb).
-ENUM_ERGAENZUNG: dict[str, dict[str, tuple[str, str]]] = {"9/75": {"8": ("2/59", "2")}}
+# Werte, die Geräte melden, die keine Tabelle des Herstellers nennt. `9/75` Betriebswahl = 8 schreibt
+# der Touch nach dem Dialog „Einstellungen“; der Text kommt von `2/59` Betriebsart = 16 Grundeinstellungen.
+ENUM_ERGAENZUNG: dict[str, dict[str, tuple[str, str]]] = {"9/75": {"8": ("2/59", "16")}}
 
 
 # Werte, die die Tabelle mit dem Text eines anderen Werts benennt. `2/9 = 8` ist der Stillstand
@@ -132,7 +132,11 @@ ENUM_PRAEZISIERUNG: dict[str, dict[str, dict[str, str]]] = {
 
 def sammle_enums(parameter: dict, sprache: str = "de") -> dict[str, dict]:
     """Enum-Tabellen der Datei samt `ENUM_ERGAENZUNG` und `ENUM_PRAEZISIERUNG`."""
-    enums = {k: dict(v) for k, v in parameter.get("enums", {}).items() if isinstance(v, dict)}
+    enums = {
+        k: {w: t.strip() if isinstance(t, str) else t for w, t in v.items()}
+        for k, v in parameter.get("enums", {}).items()
+        if isinstance(v, dict)
+    }
     for adresse, werte in ENUM_ERGAENZUNG.items():
         for wert, (quelle, quellwert) in werte.items():
             text = (enums.get(quelle) or {}).get(quellwert)

@@ -23,7 +23,7 @@ RUNDINSTRUMENTE: tuple[tuple[str, dict], ...] = (
 
 # Störcode, Softwarestand und die Lagerraumbefüllung stehen in keiner
 # Bedienebene; das InfoWIN Touch zeigt sie trotzdem an.
-EXTRA_OIDS: tuple[str, ...] = ("0/97", "4/92", "39/107", "39/5")
+EXTRA_OIDS: tuple[str, ...] = ("0/97", "2/0", "4/92", "39/107", "39/5")
 STATUSZEILEN = statuszeilen.KESSEL
 # Füllstand des Vorratsbehälters in Stufen; das Schaubild füllt damit den Behälter.
 BEHAELTER = "39/76"
@@ -42,6 +42,8 @@ NAMEN: dict[str, str] = {
     # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
     # der Hersteller nennt diesen Aktorentest.
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
+    # Touch-Text der PuroWIN; die Anlage beantwortet die Adresse oft mit 409.
+    "0/97": "Anlage Sollwert Warmwasserbetrieb",
 }
 
 NUR_BUS: tuple[str, ...] = ()
@@ -117,7 +119,23 @@ ENTITAETEN: list[dict] = [
         "platform": "binary_sensor",
         "category": "diagnostic",
     },
-    {"oid": "/0/97/0", "name": "Alarmcode", "platform": "sensor", "category": "diagnostic"},
+    # Name aus den Touch-Texten der PuroWIN.
+    {
+        "oid": "/0/97/0",
+        "name": "Anlage Sollwert Warmwasserbetrieb",
+        "platform": "sensor",
+        "category": "diagnostic",
+    },
+    # Den Alarmcode führt `2/0` Alarmcode, wie am BioWIN.
+    {
+        "oid": "/2/0/0",
+        "name": "Alarmcode",
+        "platform": "sensor",
+        # 65535 liegt über dem gemeldeten Bereich und steht für „kein Code".
+        "max": 65534,
+        "category": "diagnostic",
+        "icon": "mdi:alert-circle-outline",
+    },
     {
         "oid": "/4/92/0",
         "name": "Softwareversion",
@@ -358,8 +376,10 @@ ENTITAETEN: list[dict] = [
         "oid": "/9/75/0",
         "name": "Kaminkehrer starten",
         "platform": "button",
-        "nachlesen": ("9/90", "2/1"),
+        "nachlesen": ("9/90", "2/1", "2/59"),
         "press_value": "3",
+        # Wie am Touch nicht bei `2/59` Betriebsart = 2 Festbrennstoff-/Pufferbetrieb; Beenden geht immer.
+        "freigabe": {"2/59": {"ausser": ("2",)}},
         "key_suffix": "kaminkehrer",
         "category": "config",
         "icon": "mdi:account-hard-hat",
@@ -394,7 +414,7 @@ ENTITAETEN: list[dict] = [
         "category": "config",
         "icon": "mdi:warehouse",
     },
-    *quittung.TASTEN,
+    *quittung.tasten(quittung.PUROWIN),
     {
         "oid": "/9/75/0",
         "name": "Betriebswahl Kessel",
@@ -403,9 +423,8 @@ ENTITAETEN: list[dict] = [
         "key_suffix": "status",
         "category": "diagnostic",
     },
-    # Fehlertext zum Alarmcode (0/97). Das gepackte Roh-Meldungsregister
-    # (/32/0/14) wurde entfernt – die lesbare Geräte-Meldung kommt jetzt aus
-    # FE01msg ("<Gerät> Meldung"-Sensor, device_status).
+    # Fehlertext zu `0/97` Anlage Sollwert Warmwasserbetrieb; bleibt, damit nichts verwaist.
+    # Die lesbare Geräte-Meldung kommt aus FE01msg ("<Gerät> Meldung"-Sensor, device_status).
     {"oid": "/0/97/0", "name": "Alarmtext", "platform": "error_sensor", "key_suffix": "text"},
 ]
 
