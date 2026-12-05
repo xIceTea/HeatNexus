@@ -38,6 +38,7 @@ from ..energy_pilot_lauf import FREI_WAEHREND
 from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
 from .antwortzeit import IM_ABRUF
 from .gemeinsam import FEHLGESCHLAGEN
+from .schreibsperre import grund as sperrgrund
 
 _LOGGER = logging.getLogger(__name__)
 # Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
@@ -388,8 +389,25 @@ class TransportMixin:
         if str(oid).startswith(f"{praefix}/") and "/".join(rest[:2]) not in FREI_WAEHREND:
             raise mit_text(UmstellungLaeuft, "energy_pilot_schreibsperre")
 
+    def _schreibsperre_pruefen(self, oid: str) -> None:
+        """Gesperrte Datenpunkte abweisen; jeder Schreibweg führt hier durch."""
+        einlesen = not self.devices or self._geraete_waehrend_einlesen is not None
+        alle = self._geraete_waehrend_einlesen or self.devices or ()
+        # Ohne eigene Entität gilt der Funktionstyp einer Nachbaradresse derselben Funktion.
+        praefix = str(oid).rsplit("/", 3)[0]
+        beschreibung = next((d for d in alle if d.get("oid") == oid), None) or {
+            "oid": oid,
+            "fct_type": next(
+                (d.get("fct_type") for d in alle if str(d.get("oid")).startswith(f"{praefix}/")),
+                None,
+            ),
+        }
+        if schluessel := sperrgrund(beschreibung, alle, einlesen):
+            raise mit_text(WindhagerWriteError, schluessel, oid=oid)
+
     async def update(self, oid, value):
         """PUT a new value to a datapoint."""
+        self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
         rumpf = json.dumps(
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False

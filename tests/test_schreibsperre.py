@@ -7,14 +7,13 @@ import asyncio
 import pytest
 
 from .conftest import requires_ha
-from .test_plattformen import _entitaet
 
 pytestmark = requires_ha()
 
 
 @pytest.fixture(scope="module")
 def sperre():
-    from custom_components.heatnexus import schreibsperre
+    from custom_components.heatnexus.client import schreibsperre
 
     return schreibsperre
 
@@ -41,19 +40,49 @@ def test_an_einem_kessel_bleibt_alles_schreibbar(sperre):
     assert sperre.grund(_kessel(60, "3/50"), [_kessel(60), _kessel(65)]) is None
 
 
-def test_die_entitaet_weist_den_schreibversuch_ab():
-    from custom_components.heatnexus.exceptions import WindhagerWriteError
-    from custom_components.heatnexus.select import WindhagerSelect
+def _client(geraete: list[dict]):
+    """Ein Client ohne Anlage; jeder PUT wird nur gemerkt."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
 
-    entity, koordinator = _entitaet(
-        WindhagerSelect,
-        {"/1/60/4/51/114/0": "0"},
-        oid="/1/60/4/51/114/0",
-        type="select",
-        fct_type=7,
-        enum_texte={"0": "Aus", "1": "Ein"},
-    )
+    client = WindhagerHttpClient("192.0.2.10", "x")
+    client.devices = geraete
+    client.gesendet = []
+
+    async def put(url, rumpf, oid):
+        client.gesendet.append(oid)
+        return 200, ""
+
+    client._put = put
+    return client
+
+
+def test_der_client_schreibt_den_fernzugriff_nicht():
+    """Jeder Schreibweg geht durch `client.update`, auch einer ohne Entität."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    oid = "/1/60/4/51/114/0"
+    client = _client([{"oid": oid, "fct_type": 7}])
     with pytest.raises(WindhagerWriteError) as fehler:
-        asyncio.run(entity.async_select_option("Ein"))
+        asyncio.run(client.update(oid, "1"))
     assert fehler.value.translation_key == "schreiben_fernzugriff"
-    assert koordinator.client.geschrieben == []
+    assert client.gesendet == []
+
+
+def test_waehrend_des_einlesens_bleibt_der_kombikessel_gesperrt():
+    """Ohne Geräteliste ist die Zahl der Kessel offen; im Zweifel wird gesperrt."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _client([])
+    with pytest.raises(WindhagerWriteError) as fehler:
+        asyncio.run(client.update("/1/60/0/20/118/0", "1"))
+    assert fehler.value.translation_key == "schreiben_beim_einlesen"
+    assert client.gesendet == []
+
+    client.devices = [_kessel(60)]
+    client._geraete_waehrend_einlesen = [_kessel(60)]
+    with pytest.raises(WindhagerWriteError):
+        asyncio.run(client.update("/1/60/0/59/7/0", "1"))
+
+    client._geraete_waehrend_einlesen = None
+    asyncio.run(client.update("/1/60/0/59/7/0", "1"))
+    assert client.gesendet == ["/1/60/0/59/7/0"]
