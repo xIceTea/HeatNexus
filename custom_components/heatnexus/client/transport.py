@@ -36,8 +36,9 @@ from ..const import (
 )
 from ..energy_pilot_lauf import FREI_WAEHREND
 from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
+from . import schreibsperre
 from .antwortzeit import IM_ABRUF
-from .gemeinsam import FEHLGESCHLAGEN
+from .gemeinsam import FEHLGESCHLAGEN, gnmn_aus_oid, praefix_aus_oid
 
 _LOGGER = logging.getLogger(__name__)
 # Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
@@ -109,6 +110,8 @@ class TransportMixin:
     anfragen_im_abruf: int = 0
     # Erfährt Adresse und Wert jedes gelungenen Schreibens; der Abruf der Anlage hängt sich hier ein.
     nach_dem_schreiben: Callable[[str, str], None] | None = None
+    # Kesselzahl zum Abdruck aus `/1`; ein neuer Abdruck ist ein neues Objekt.
+    _kessel_je_aufbau: tuple[list[str], int] | None = None
 
     def anfrage_zaehlen(self) -> None:
         """Eine Anfrage zählen, und für den Durchlauf, wenn sie aus ihm kommt."""
@@ -390,8 +393,23 @@ class TransportMixin:
         if str(oid).startswith(f"{praefix}/") and "/".join(rest[:2]) not in FREI_WAEHREND:
             raise mit_text(UmstellungLaeuft, "energy_pilot_schreibsperre")
 
+    def _schreibsperre_pruefen(self, oid: str) -> None:
+        """Gesperrte Datenpunkte abweisen; jeder Schreibweg führt hier durch."""
+        gnmn = gnmn_aus_oid(oid)
+        if gnmn not in schreibsperre.GESPERRT:
+            return
+        struktur, fct_type, kessel = self._struktur, None, None
+        if struktur is not None:
+            if self._kessel_je_aufbau is None or self._kessel_je_aufbau[0] is not struktur:
+                self._kessel_je_aufbau = (struktur, schreibsperre.kesselzahl(struktur))
+            kessel = self._kessel_je_aufbau[1]
+            fct_type = schreibsperre.funktionstyp(struktur, praefix_aus_oid(oid))
+        if schluessel := schreibsperre.grund(gnmn, fct_type, kessel):
+            raise mit_text(WindhagerWriteError, schluessel, oid=oid)
+
     async def update(self, oid, value):
         """PUT a new value to a datapoint."""
+        self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
         rumpf = json.dumps(
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False

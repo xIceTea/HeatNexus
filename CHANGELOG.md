@@ -44,6 +44,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - PuroWIN, BioWIN, DuoWIN: „Wartungsintervall neu starten“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
 - BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
 - LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
+- PuroWIN, BioWIN, LogWIN, DuoWIN: Der Betriebszustand nennt die Sonderbetriebsart als Text, etwa Grundeinstellungen.
 
 **Oberfläche**
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
@@ -75,6 +76,12 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Wärmepumpe**
 - AeroWIN: Der Sensor „E-Heizung läuft“ heißt wie beim Hersteller „E-Heizung“.
+- AeroWIN: Wärmeleistung, Umwälzpumpe, WW-Normaltemperatur und Comfort Modus der EVO tragen eindeutige Namen.
+- AeroWIN, BioWIN: Betriebsart, Betriebswahl Grundzustand und SGR-Anforderung heißen wie am Touch.
+- AeroWIN: „Fernzugriff aktivieren“ lässt sich nur am Bediengerät schalten.
+
+**Puffer**
+- Am Puffermodul heißt der Aktorentest der Pumpe „Aktorentest Puffertransferpumpe“.
 
 **Oberfläche**
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
@@ -90,6 +97,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - InfoWIN Touch: HeatNexus fragt Einstellwerte seltener ab als Messwerte, höchstens alle 15 Minuten ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Nach einer Änderung aus Home Assistant liest HeatNexus auch die zugehörigen Werte sofort nach.
 
+**Diagnose**
+- Die MAC-Adresse steht unter Diagnose und ist ab Werk ausgeschaltet.
+
 ### Behoben
 
 **Automatik**
@@ -101,10 +111,12 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Neue Einrichtungen fragen alle 60 Sekunden ab, abgeschaltete Entitäten gar nicht mehr ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: HeatNexus fragt so selten, dass das Zugriffsprotokoll klein bleibt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Datenpunkte, die eine Menüseite beim Einlesen auslässt, werden einzeln nachgelesen.
 
 **Kessel**
 - PuroWIN, BioWIN, LogWIN: Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
 - PuroWIN: „Kaminkehrer starten“ ist im Festbrennstoff-/Pufferbetrieb gesperrt, wie am Touch.
+- An Anlagen mit zwei Kesseln stellt nur das Bediengerät Kombikessel, Uhrzeit und Anlagenkonfiguration ein.
 - PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
 - PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“, „Alarmtext“ entfällt.
 - LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.

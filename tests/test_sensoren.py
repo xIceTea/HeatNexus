@@ -128,6 +128,45 @@ def test_der_vorratsbehaelter_meldet_feste_schluessel(sensoren, sprache):
     assert entity.options == ["fehler", "leer", "teilgefuellt", "voll"]
 
 
+@pytest.mark.parametrize(
+    ("roh", "zustand"),
+    [
+        ("10010210", "kein_sonderbetrieb"),
+        ("20000000", "handbetrieb"),
+        ("30000000", "kaminkehrer"),
+        ("40000000", "aktorentest"),
+        ("50000000", "inbetriebnahme"),
+        ("80000210", "grundeinstellungen"),
+    ],
+)
+def test_betriebszustand_liest_das_erste_byte(sensoren, roh, zustand):
+    """Der Kessel meldet den Zustand als Hexadezimaltext; das erste Byte nennt die Sonderbetriebsart."""
+    entity, _ = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": roh},
+        type="enum_sensor",
+        enum="20/108",
+    )
+    assert entity.native_value == zustand
+    assert entity.translation_key == "betriebszustand"
+
+
+def test_betriebszustand_als_plattform_nur_lesbar(sensoren):
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    meta = {"writeProt": False, "typeId": 29, "value": "10010210"}
+    assert WindhagerHttpClient._resolve_auto_type({"enum": "20/108"}, meta) == "enum_sensor"
+
+
+def test_betriebszustand_ohne_hexadezimaltext_bleibt_zahl(sensoren):
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    d = {"enum": "20/108"}
+    meta = {"writeProt": True, "typeId": 3, "value": "4"}
+    assert WindhagerHttpClient._resolve_auto_type(d, meta) == "sensor"
+    assert d["enum"] is None
+
+
 # ---------------------------------------------------------------------------
 # Störungsmeldung – daran hängt die Automationsvorlage
 # ---------------------------------------------------------------------------

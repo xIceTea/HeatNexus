@@ -1539,6 +1539,7 @@
   "Kollektortemperatur Maximalwert": "Collector temperature maximum",
   "Kesseltemperatur Minimalwert": "Boiler temperature minimum",
   "Kesseltemperatur Maximalwert": "Boiler temperature maximum",
+  "Aktorentest Puffertransferpumpe": "Actuator test buffer transfer pump",
   "Aktorentest Saugzuggebläse-Drehzahl": "Actuator test induced draught fan speed",
   "Wärmemengenzähler 16 Bit": "Heat flow meter 16 bit",
   "Vorlauftemperatur Inneneinheit": "Flow temperature indoor unit",
@@ -1691,5 +1692,13 @@
   "Alle {n} Hinweise": "All {n} notes",
   "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.": "The hidden notes could not be saved.",
   "Heizkreis wählen": "Select heating circuit",
-  "Die Wahl des Heizkreises konnte nicht gespeichert werden.": "The heating circuit selection could not be saved."
+  "Die Wahl des Heizkreises konnte nicht gespeichert werden.": "The heating circuit selection could not be saved.",
+  "Wärmeleistung": "Heat output",
+  "Umwälzpumpe Stellwert": "Circulation pump control value",
+  "WW-Normaltemperatur": "DHW normal temperature",
+  "Comfort Modus Ende": "Comfort mode end",
+  "Comfort Modus aktivieren": "Activate comfort mode",
+  "SGR-Anforderung Einmalladung": "SGR one-time charge request",
+  "Betriebsart AeroWIN DELUXE": "AeroWIN DELUXE operating mode",
+  "Betriebswahl Grundzustand": "Select mode basic state"
 }

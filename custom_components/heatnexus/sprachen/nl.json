@@ -1544,6 +1544,7 @@
   "Kollektortemperatur Maximalwert": "Collectortemperatuur maximaal",
   "Kesseltemperatur Minimalwert": "Keteltemperatuur minimaal",
   "Kesseltemperatur Maximalwert": "Keteltemperatuur maximaal",
+  "Aktorentest Puffertransferpumpe": "Aggregatentest buffertransportpomp",
   "Aktorentest Saugzuggebläse-Drehzahl": "Aggregatentest toerental rookgasventilator",
   "Wärmemengenzähler 16 Bit": "Warmtestroommeter 16 bit",
   "Vorlauftemperatur Inneneinheit": "Aanvoertemperatuur binnenunit",
@@ -1696,5 +1697,13 @@
   "Alle {n} Hinweise": "Alle {n} opmerkingen",
   "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.": "De verborgen opmerkingen konden niet worden opgeslagen.",
   "Heizkreis wählen": "Verwarmingscircuit kiezen",
-  "Die Wahl des Heizkreises konnte nicht gespeichert werden.": "De keuze van het verwarmingscircuit kon niet worden opgeslagen."
+  "Die Wahl des Heizkreises konnte nicht gespeichert werden.": "De keuze van het verwarmingscircuit kon niet worden opgeslagen.",
+  "Wärmeleistung": "Warmtevermogen",
+  "Umwälzpumpe Stellwert": "Circulatiepomp stuurwaarde",
+  "WW-Normaltemperatur": "Boiler normaaltemperatuur",
+  "Comfort Modus Ende": "Comfort-modus einde",
+  "Comfort Modus aktivieren": "Comfort-modus activeren",
+  "SGR-Anforderung Einmalladung": "SGR-aanvraag eenmalige lading",
+  "Betriebsart AeroWIN DELUXE": "Bedrijfsmodus AeroWIN DELUXE",
+  "Betriebswahl Grundzustand": "Bedrijfskeuze basistoestand"
 }

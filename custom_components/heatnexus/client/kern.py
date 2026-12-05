@@ -149,9 +149,8 @@ class WindhagerHttpClient(
         # Ob diese Steuerung eine ganze Menü-Ebene auf einmal liefert. Unbekannt
         # bis zum ersten Versuch; danach wird nicht mehr vergeblich gefragt.
         self._sammelseite: bool | None = None
-        # Funktionen, von denen eine Menü-Ebene ausfiel; ihre Ebenenadressen
-        # prüft die Erkennung einzeln.
-        self._menue_luecken: set[str] = set()
+        # Je Funktion mit Lücke im Menü die Adressen kurzer Ebenen; `None` heißt die ganze Funktion.
+        self._menue_luecken: dict[str, set[str] | None] = {}
         # Ob Einzeladressen über `datapoint` statt `lookup` zu lesen sind; offen bis zur ersten Antwort.
         self._datapoint_statt_lookup: bool | None = None
         self._letzte_werte: dict[str, str | None] = {}

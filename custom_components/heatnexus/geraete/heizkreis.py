@@ -45,6 +45,10 @@ KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
 NAMEN: dict[str, str] = {
+    # Beide stehen im Menü „Comfort Modus“; allein heißen sie nur „Ende“ und „Funktion aktivieren“.
+    # Die Herstellerliste führt beide nur an der Klasse 1417, deshalb gilt der Name je Funktionstyp.
+    "51/105": "Comfort Modus Ende",
+    "51/106": "Comfort Modus aktivieren",
     "59/90": "Einfluss Energy Pilot",
     # Menü „Frostschutzgrenzen": Die Herstellertabelle führt die Namen ohne
     # den Menütitel, unter dem sie am Gerät stehen.
@@ -65,6 +69,9 @@ NAMEN: dict[str, str] = {
     "5/64": "WW-Zirkulationsprogramm Temperatursteuerung",
     "5/65": "WW-Zirkulationsprogramm Zeitsteuerung",
 }
+
+# Öffnet am Bediengerät einen Zugang von außen; das entscheidet man dort, nicht aus Home Assistant.
+SCHREIBSPERRE: dict[str, str] = {"51/114": "immer"}
 
 NUR_BUS: tuple[str, ...] = ()
 

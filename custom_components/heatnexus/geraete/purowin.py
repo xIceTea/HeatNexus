@@ -46,6 +46,13 @@ NAMEN: dict[str, str] = {
     "0/97": "Anlage Sollwert Warmwasserbetrieb",
 }
 
+# An Anlagen mit mehreren Kesseln stellt das Bediengerät diese Werte selbst ein und hält sie gleich.
+SCHREIBSPERRE: dict[str, str] = {
+    "20/118": "mehrere Kessel",
+    "2/72": "mehrere Kessel",
+    "59/7": "mehrere Kessel",
+}
+
 NUR_BUS: tuple[str, ...] = ()
 
 ENTITAETEN: list[dict] = [
