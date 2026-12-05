@@ -1,4 +1,4 @@
-"""Der gemeinsame Schreibweg: sofort anzeigen, nachlesen, die Gruppe des Werts einmal mitlesen.
+"""Der gemeinsame Schreibweg: sofort anzeigen, nachlesen, Folgewerte und im Schongang die Gruppe mitlesen.
 
 Echter Client an einer Testanlage des Katalogs, echter Koordinator, ohne Netz.
 """
@@ -20,13 +20,20 @@ pytestmark = requires_ha()
 
 if not ha_fehlt():
     from custom_components.heatnexus import schreibfolge
-    from custom_components.heatnexus.const import NACHFASS_ANZAHL, PROFIL_SCHONGANG
+    from custom_components.heatnexus.const import (
+        NACHFASS_ANZAHL,
+        PROFIL_SCHONGANG,
+        PROFIL_STANDARD,
+    )
     from custom_components.heatnexus.coordinator import WindhagerDataUpdateCoordinator
 
 HEIZKREIS = "/1/15/0"
 HEIZBETRIEB, ABSENKBETRIEB = f"{HEIZKREIS}/3/51/0", f"{HEIZKREIS}/3/53/0"
 VORGABE, DAUER = f"{HEIZKREIS}/3/4/0", f"{HEIZKREIS}/2/10/0"
 BETRIEBSWAHL = f"{HEIZKREIS}/3/50/0"
+BEHAGLICHKEIT = f"{HEIZKREIS}/3/58/0"
+RAUMSOLL, VORLAUFSOLL = f"{HEIZKREIS}/1/1/0", f"{HEIZKREIS}/1/2/0"
+KESSEL = "/1/60/0"
 HEIZGRENZEN = [f"{HEIZKREIS}/{adresse}/0" for adresse in ("7/8", "7/2", "3/21", "3/2")]
 
 
@@ -87,9 +94,9 @@ async def test_ein_wert_der_entitaet_steht_sofort_da_und_bleibt_nach_der_vormerk
 
     assert anlage.koordinator.data["oids"][HEIZBETRIEB] == "21.5"
     await hass.async_block_till_done()
-    # Der Wert und der zweite seiner Gruppe sind je einmal gelesen und stehen im Bestand.
+    # Der Wert ist einmal gelesen; im Schongang auch der zweite seiner Gruppe, der träge läuft.
     assert lesungen(spiel, HEIZBETRIEB) == 1
-    assert lesungen(spiel, ABSENKBETRIEB) == 1
+    assert lesungen(spiel, ABSENKBETRIEB) == (1 if profil == PROFIL_SCHONGANG else 0)
     assert client._letzte_werte[HEIZBETRIEB] == "21.5"
     # Der nächste Durchlauf liest den Wert nicht; es bleibt der neue, auch ohne Vormerkung.
     client._vorgemerkt.clear()
@@ -132,6 +139,7 @@ async def test_was_unbestaetigt_bleibt_liest_der_naechste_durchlauf(hass, anlage
 
 async def test_ein_takt_der_denselben_wert_wiederholt_kostet_keine_lesung(hass, anlage):
     client, spiel = anlage.client, anlage.spiel
+    client.profil_waehlen(PROFIL_SCHONGANG)
 
     for _ in range(3):
         await client.update(HEIZBETRIEB, "21.5")
@@ -142,21 +150,23 @@ async def test_ein_takt_der_denselben_wert_wiederholt_kostet_keine_lesung(hass, 
 
 async def test_die_eigene_stufung_der_anlage_gilt_als_antwort(hass, anlage):
     client, spiel = anlage.client, anlage.spiel
+    client.profil_waehlen(PROFIL_SCHONGANG)
     anlage.auftrag.meldet = {"21.34": "21.5"}
 
     for _ in range(3):
         await client.update(HEIZBETRIEB, "21.34")
         await hass.async_block_till_done()
 
-    # Eine Lesung zeigt die Antwort; der nächste Durchlauf liest noch einmal, die Wiederholung nicht.
+    # Eine frische, andere Antwort schließt ab; weder der Durchlauf noch die Wiederholung liest noch einmal.
     assert (lesungen(spiel, HEIZBETRIEB), lesungen(spiel, ABSENKBETRIEB)) == (1, 1)
     assert client._letzte_werte[HEIZBETRIEB] == "21.5"
-    assert HEIZBETRIEB in client._rest
+    assert HEIZBETRIEB not in client._rest
 
 
 async def test_ohne_bekannten_stand_liest_jedes_schreiben_die_gruppe(hass, anlage):
     client, spiel = anlage.client, anlage.spiel
     nachbar, befehl = HEIZGRENZEN[0], HEIZGRENZEN[3]
+    client.profil_waehlen(PROFIL_SCHONGANG)
     client.register_poll_oid(nachbar, "slow")
     anlage.koordinator.data = await client.fetch_all()
     spiel.anfragen.clear()
@@ -171,6 +181,7 @@ async def test_ohne_bekannten_stand_liest_jedes_schreiben_die_gruppe(hass, anlag
 
 async def test_eine_wiederholung_nach_laengerer_zeit_liest_wieder(hass, anlage, monkeypatch):
     client, spiel = anlage.client, anlage.spiel
+    client.profil_waehlen(PROFIL_SCHONGANG)
     for _ in range(2):
         await client.update(HEIZBETRIEB, "21.5")
         await hass.async_block_till_done()
@@ -184,6 +195,7 @@ async def test_eine_wiederholung_nach_laengerer_zeit_liest_wieder(hass, anlage, 
 
 async def test_das_zurueckstellen_vor_der_lesung_hebt_den_auftrag_auf(hass, anlage):
     client, spiel = anlage.client, anlage.spiel
+    client.profil_waehlen(PROFIL_SCHONGANG)
     alt = client._letzte_werte[HEIZBETRIEB]
 
     await client.update(HEIZBETRIEB, "21.5")
@@ -232,6 +244,7 @@ async def test_eingriff_und_ruecknahme_der_automatik_stehen_im_bestand(hass, anl
 async def test_eine_heizgrenze_zieht_die_angemeldeten_ihrer_gruppe_nach(hass, anlage):
     client, spiel = anlage.client, anlage.spiel
     assert all(grenze in spiel.einzel for grenze in HEIZGRENZEN)
+    client.profil_waehlen(PROFIL_SCHONGANG)
     # Die Automatik meldet ihre Heizgrenzen an; die vierte liest niemand.
     for grenze in HEIZGRENZEN[:3]:
         client.register_poll_oid(grenze, "slow")
@@ -339,20 +352,69 @@ async def test_ein_unbekannter_vorwert_beendet_das_nachlesen_nicht(hass, anlage)
     assert client._letzte_werte[HEIZBETRIEB] == "21.5"
 
 
-async def test_nachfassen_prueft_die_erwartung_an_der_meldung_der_anlage(hass, anlage):
-    from custom_components.heatnexus import coordinator as modul
-
+@pytest.mark.parametrize(
+    ("profil", "adresse", "wert", "anfragen"),
+    [
+        (PROFIL_STANDARD, HEIZBETRIEB, "21.5", 1),
+        (PROFIL_SCHONGANG, HEIZBETRIEB, "21.5", 2),
+        (PROFIL_STANDARD, BEHAGLICHKEIT, "1.0", 3),
+        (PROFIL_SCHONGANG, BEHAGLICHKEIT, "1.0", 3),
+        (PROFIL_STANDARD, BETRIEBSWAHL, "1", 2),
+        (PROFIL_SCHONGANG, BETRIEBSWAHL, "1", 2),
+    ],
+)
+async def test_anfragen_je_bedienung(hass, anlage, profil, adresse, wert, anfragen):
     client, spiel = anlage.client, anlage.spiel
-    anlage.auftrag.ab_runde = 3
-    anlage.auftrag.offen[HEIZBETRIEB] = "21.5"
-    client.vormerken(HEIZBETRIEB, "21.5")
-    assert modul.asyncio.sleep is schreibfolge.asyncio.sleep
+    client.profil_waehlen(profil)
+    for folgewert in (RAUMSOLL, VORLAUFSOLL):
+        anlage.auftrag.offen[folgewert] = "30.0"
 
-    anlage.koordinator.nachfassen([HEIZBETRIEB], erwartet={HEIZBETRIEB: "21.5"})
+    await client.update(adresse, wert)
     await hass.async_block_till_done()
 
-    # Die Vormerkung zeigt den Wert schon; gelesen wird, bis die Anlage ihn selbst meldet.
-    assert lesungen(spiel, HEIZBETRIEB) == 3
+    # Der Wert selbst, seine Folgewerte bis sie sich bewegen, die Gruppe nur im Schongang.
+    assert len(spiel.anfragen) == anfragen
+
+
+async def test_die_behaglichkeit_liest_raum_und_vorlaufsoll_bis_sie_sich_bewegen(hass, anlage):
+    client, spiel = anlage.client, anlage.spiel
+    anlage.auftrag.ab_runde = 2
+
+    await client.update(BEHAGLICHKEIT, "1.0")
+    anlage.auftrag.offen[RAUMSOLL] = "22.5"
+    await hass.async_block_till_done()
+
+    # Das Raumsoll bewegt sich mit der zweiten Lesung; das Vorlaufsoll bleibt und wird nicht nachgeholt.
+    assert lesungen(spiel, RAUMSOLL) == 2
+    assert lesungen(spiel, VORLAUFSOLL) == NACHFASS_ANZAHL
+    assert client._letzte_werte[RAUMSOLL] == "22.5"
+    assert VORLAUFSOLL not in client._rest
+
+
+async def test_ein_unbekannter_folgewert_ist_mit_der_ersten_lesung_beantwortet(hass, anlage):
+    client, spiel = anlage.client, anlage.spiel
+    for folgewert in (RAUMSOLL, VORLAUFSOLL):
+        client._letzte_werte.pop(folgewert)
+
+    await client.update(BEHAGLICHKEIT, "1.0")
+    await hass.async_block_till_done()
+
+    assert (lesungen(spiel, RAUMSOLL), lesungen(spiel, VORLAUFSOLL)) == (1, 1)
+
+
+async def test_die_taste_bestimmt_mit_ihrem_wert_die_folgewerte(anlage):
+    client = anlage.client
+    befehl = f"{KESSEL}/9/75/0"
+    adressen = {f"{KESSEL}/{a}/0" for a in ("2/59", "2/1", "9/90", "39/5", "39/107")}
+    assert adressen <= client.abrufplan
+
+    # Kaminkehrer starten (3) nennt seine Folgewerte, Kessel AUS (0) nur den Zustand `2/59`.
+    assert client.mitzulesen(befehl, "3")[1] == {f"{KESSEL}/{a}/0" for a in ("9/90", "2/1", "2/59")}
+    assert client.mitzulesen(befehl, "0")[1] == {f"{KESSEL}/2/59/0"}
+    # Die 1 beendet Kaminkehrer und Lagerraumbefüllung und schaltet den Kessel ein.
+    assert client.mitzulesen(befehl, "1")[1] == adressen
+    reinigung = {f"{KESSEL}/39/{mn}/0" for mn in (91, 92, 93)}
+    assert client.mitzulesen(f"{KESSEL}/39/94/0", "1") == (set(), reinigung)
 
 
 async def test_der_thermostat_liest_nicht_doppelt(hass, anlage):

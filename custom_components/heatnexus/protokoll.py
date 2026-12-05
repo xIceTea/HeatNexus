@@ -26,7 +26,6 @@ from .client.abrufumfang import (
     kosten_s,
     laufzeit_gueltig,
 )
-from .client.gemeinsam import ist_touch
 from .const import DOMAIN, LAUFZEIT_VORGABE
 from .erkennungsstand import laufzeitdaten, systems
 
@@ -40,11 +39,6 @@ DRINGEND_BYTE = 30_000_000
 BYTE_JE_MB = 1_000_000
 # Mehr Schuld bleibt nicht stehen; nach einer Entlastung gilt so bald wieder der gewählte Takt.
 SCHULD_MAX_S = 2 * ABSTAND_MAX_S
-
-
-def betroffen(geraeteinfo: object) -> bool:
-    """Ob die Steuerung ein InfoWIN Touch ist; nur dort zählt HeatNexus mit."""
-    return ist_touch(geraeteinfo)
 
 
 def store_key(entry_id: str, host: str) -> str:

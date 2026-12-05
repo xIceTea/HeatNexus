@@ -52,9 +52,6 @@ class FakeClient:
     def climate_oids(self, prefix: str) -> list[str]:
         return [f"{prefix}/1/1/0"]
 
-    def mitzulesen(self, oid: str) -> set[str]:
-        return set()
-
     def register_poll_oid(self, oid: str) -> None:
         self.angemeldet.append(oid)
 
@@ -435,40 +432,6 @@ def test_button_schreibt_seinen_festen_wert():
     assert koordinator.client.geschrieben == [("/1/60/0/9/75/0", "7")]
 
 
-@pytest.mark.parametrize(
-    ("oid", "press_value", "endung", "folgen"),
-    [
-        (
-            "/1/60/0/39/94/0",
-            "1",
-            "reinigung",
-            ["/1/60/0/39/91/0", "/1/60/0/39/92/0", "/1/60/0/39/93/0"],
-        ),
-        ("/1/60/0/9/75/0", "7", "befuellen", ["/1/60/0/39/5/0", "/1/60/0/39/107/0"]),
-        ("/1/60/0/9/75/0", "1", "befuellen_aus", ["/1/60/0/39/5/0", "/1/60/0/39/107/0"]),
-        ("/1/60/0/9/75/0", "1", "kaminkehrer_aus", ["/1/60/0/9/90/0", "/1/60/0/2/1/0"]),
-    ],
-)
-def test_eine_taste_liest_sofort_nach_was_sie_veraendert(oid, press_value, endung, folgen):
-    """Nicht erst im Takt; zwei Tasten mit 1 auf `9/75` trennt das Kennungsende."""
-    from custom_components.heatnexus.button import WindhagerButton
-
-    entity, koordinator = _entitaet(
-        WindhagerButton,
-        {},
-        type="button",
-        id=f"SN1-3-0-{oid.split('/', 4)[4].replace('/', '-')}-{endung}",
-        oid=oid,
-        press_value=press_value,
-        fct_type=25,
-    )
-    entity.hass = object()
-    koordinator.client.abrufplan = set(folgen)
-    asyncio.run(entity.async_press())
-
-    assert koordinator.nachgefasst == [folgen]
-
-
 _ZUENDOPTION = "/1/65/0/46/100/0"
 _ZUENDBEREIT = {"12/105": ("1",), "2/1": ("3", "6", "13")}
 
@@ -700,7 +663,7 @@ def test_schreiben_wartet_keinen_vollen_durchlauf_ab():
     gerufen: list[str] = []
     koordinator.async_request_refresh = _merker(gerufen)
     koordinator.async_update_listeners = lambda: None
-    koordinator.nachfassen = lambda oids, erwartet=None: gerufen.append(oids[0])
+    koordinator.nachfassen = lambda oids, *_a, **_k: gerufen.append(oids[0])
 
     asyncio.run(entity.async_turn_on())
     assert koordinator.client.geschrieben == [("/1/60/0/9/75/0", "1")]
@@ -871,14 +834,6 @@ async def test_nimmt_die_anlage_das_ausschalten_nicht_an_gilt_wieder_die_betrieb
 
     await entitaet.async_turn_off()
     assert entitaet.is_on is True
-
-
-def test_der_kesselschalter_liest_nach_dem_schalten_die_betriebsart_nach(schalter_modul):
-    entitaet, koordinator = _kesselschalter(schalter_modul, {KESSEL: None, BETRIEBSART: "5"})
-    entitaet.hass = object()
-
-    asyncio.run(entitaet.async_turn_off())
-    assert koordinator.nachgefasst == [[BETRIEBSART]]
 
 
 async def test_der_kesselschalter_meldet_die_betriebsart_zum_abruf_an(schalter_modul, monkeypatch):

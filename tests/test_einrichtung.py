@@ -115,6 +115,9 @@ class AttrappenClient:
         self.sprache = kwargs.get("sprache", "de")
         AttrappenClient.letzte = self
 
+    def profil_waehlen(self, wahl: str | None) -> None:
+        self.profil_wahl = wahl
+
     async def _lese_geraeteinfo(self) -> None:
         self.geraeteinfo_abrufe += 1
         self.geraeteinfo = {"device": "MB66xx", "version": "1.0"}

@@ -15,6 +15,7 @@ import time
 
 from ..const import (
     BETRIEBSWERTE,
+    FCT_ENTITY_MAP,
     FETCH_CONCURRENCY,
     FOLGEWERTE,
     POLL_BEFUND,
@@ -43,7 +44,13 @@ from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
 from .abrufumfang import umfang
-from .gemeinsam import FEHLGESCHLAGEN, MELDUNGS_SENSOREN, gnmn_aus_oid, ist_touch
+from .gemeinsam import (
+    FEHLGESCHLAGEN,
+    MELDUNGS_SENSOREN,
+    gleicher_wert,
+    gnmn_aus_oid,
+    ist_touch,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -126,12 +133,19 @@ class AbrufMixin:
         Anlage abgelehnten. Die eine Stelle, an der das steht.
         """
         self._plan_auffrischen()
-        return (self.poll_oids | self._dynamic_oids) - self._abgemeldet
+        mengen = (self.poll_oids, self._dynamic_oids, self._abgemeldet)
+        stand = (self._planstand, *((id(m), len(m)) for m in mengen))
+        if self._plan_zwischenstand is None or self._plan_zwischenstand[0] != stand:
+            plan = frozenset((self.poll_oids | self._dynamic_oids) - self._abgemeldet)
+            self._plan_zwischenstand = (stand, plan)
+        return self._plan_zwischenstand[1]
 
     def _plan_auffrischen(self) -> None:
         """Adressen und Klassen neu bestimmen, wenn eine Abschaltung oder das Profil sie ändert."""
         # Während des Einlesens sind die Deskriptoren halb gebaut; das Ende rechnet ohnehin neu.
-        if self._plan_veraltet and self._geraete_waehrend_einlesen is None:
+        if self._geraete_waehrend_einlesen is not None:
+            return
+        if self._plan_veraltet or self._plan_profil not in (None, self.profil):
             self._compute_poll_oids()
 
     def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
@@ -148,6 +162,7 @@ class AbrufMixin:
                 anmeldungen[klasse] = anmeldungen.get(klasse, 0) + 1
             neu = oid not in self._dynamic_oids
             self._dynamic_oids.add(oid)
+            self._planstand += neu
             self._oid_nutzer[oid] = self._oid_nutzer.get(oid, 0) + 1
             if neu and oid not in self._letzte_werte:
                 self._rest.add(oid)
@@ -167,6 +182,7 @@ class AbrufMixin:
         self._oid_nutzer.pop(oid, None)
         self._dynamic_oids.discard(oid)
         self._dynamic_klassen.pop(oid, None)
+        self._planstand += 1
         # Auch das vorgemerkte Erstlesen entfällt: Niemand wartet mehr darauf.
         self._rest.discard(oid)
 
@@ -216,6 +232,7 @@ class AbrufMixin:
         self._oid_nutzer.pop(oid, None)
         self._dynamic_klassen.pop(oid, None)
         self._rest.discard(oid)
+        self._planstand += 1
         return True
 
     @staticmethod
@@ -227,10 +244,6 @@ class AbrufMixin:
         und Betriebszustände in Sekunden. Im Zweifel bleibt es beim mittleren
         Takt – lieber einmal zu oft gelesen als eine Anzeige, die nachhinkt.
         """
-        # Was die kuratierte Tabelle selbst festlegt, gilt: Art und Name
-        # treffen einen Eingriff in die Betriebswahl nicht.
-        if (vorgabe := beschreibung.get("poll_class")) in POLL_KLASSEN:
-            return vorgabe
         # Netzwerkvariablen sind die zweite Quelle, nie die erste: Was sie
         # führen, steht meist schon als Datenpunkt da. Sie laufen deshalb
         # langsam, außer die Namenstabelle nennt einen anderen Takt – Pumpe
@@ -282,52 +295,75 @@ class AbrufMixin:
     def profil_waehlen(self, wahl: str | None) -> None:
         """Das Profil festlegen; ohne gültige Wahl entscheidet die Art der Steuerung."""
         self.profil_wahl = wahl if wahl in PROFILE else None
-        self._plan_veraltet = True
+
+    @staticmethod
+    def _kuratierte_klasse(beschreibung: dict) -> str | None:
+        """Der Takt, den die kuratierte Tabelle für den Datenpunkt festlegt, sonst None.
+
+        Art und Name treffen einen Eingriff in die Betriebswahl nicht: Er ist Stellwert und Zustand.
+        """
+        oid = str(beschreibung.get("oid") or "")
+        for definition in FCT_ENTITY_MAP.get(beschreibung.get("fct_type"), ()):
+            if (
+                definition.get("poll_class") in POLL_KLASSEN
+                and oid.endswith(definition["oid"])
+                and definition.get("key_suffix") == beschreibung.get("zusatz")
+            ):
+                return definition["poll_class"]
+        return None
 
     def _klasse_im_profil(self, beschreibung: dict) -> str:
         """Die Klasse eines Datenpunkts; im Schongang laufen Einstellwerte träge.
 
-        Im mittleren Takt bleibt, was die kuratierte Tabelle einstuft oder die Steuerung selbst umstellt.
+        Im mittleren Takt bleibt, was die Steuerung selbst umstellt (`BETRIEBSWERTE`).
         """
+        if kuratiert := self._kuratierte_klasse(beschreibung):
+            return kuratiert
         klasse = self._poll_klasse(beschreibung)
         if (
             self.profil == PROFIL_SCHONGANG
             and klasse == POLL_NORMAL
             and beschreibung.get("type") in POLL_TYPEN_STELLWERT
-            and beschreibung.get("poll_class") not in POLL_KLASSEN
             and gnmn_aus_oid(beschreibung.get("oid")) not in BETRIEBSWERTE
         ):
             return POLL_SLOW
         return klasse
 
-    def mitzulesen(self, oid: str) -> set[str]:
-        """Was nach dem Schreiben auf `oid` einmal mitgelesen wird, soweit es im Abruf steht.
+    def mitzulesen(self, oid: str, wert: str) -> tuple[set[str], set[str]]:
+        """Was nach dem Schreiben von `wert` auf `oid` mitgelesen wird, soweit es im Abruf steht.
 
-        Die Werte derselben Gruppe der Herstellerliste und belegte Folgewerte.
+        Die Gruppe der Herstellerliste einmal, nur im Schongang und nur ihre trägen Stellwerte;
+        ohne Beschreibung, wie die Heizgrenzen der Automatik, gilt eine Adresse als Stellwert.
+        Die Folgewerte, bis sie sich bewegen.
         """
         gnmn = gnmn_aus_oid(oid)
         if not gnmn:
-            return set()
-        praefix = str(oid).removesuffix(f"/{gnmn}/0")
-        nachbarn = set(FOLGEWERTE.get(gnmn, ()))
-        gruppen = (get_layers(self._funktionstyp(oid, praefix)) or {}).get("groups") or {}
-        for mitglieder in gruppen.values():
-            if gnmn in mitglieder:
-                nachbarn.update(mitglieder)
-        nachbarn.discard(gnmn)
-        return {f"{praefix}/{nachbar}/0" for nachbar in nachbarn} & self.abrufplan
-
-    def _funktionstyp(self, oid: str, praefix: str) -> int | None:
-        """Der Funktionstyp zur Adresse, sonst der eines Datenpunkts derselben Funktion."""
-        typ = None
-        for d in self.geraeteliste:
-            if d.get("fct_type") is None or not d.get("oid"):
+            return set(), set()
+        plan = self.abrufplan
+        praefix = self._praefix_aus_oid(oid)
+        typ = self._funktionstypen.get(praefix)
+        folgen = set(FOLGEWERTE.get(gnmn, ()))
+        for definition in FCT_ENTITY_MAP.get(typ, ()):
+            if definition["oid"] != f"/{gnmn}/0":
                 continue
-            if d["oid"] == oid:
-                return d["fct_type"]
-            if typ is None and d["oid"].startswith(f"{praefix}/"):
-                typ = d["fct_type"]
-        return typ
+            # Mehrere Tasten teilen sich eine Adresse; der geschriebene Wert trennt sie.
+            if definition.get("platform") != "button" or definition.get("press_value", "1") == wert:
+                folgen.update(definition.get("nachlesen", ()))
+            if zustand := definition.get("zustand"):
+                folgen.add(zustand)
+        folgen_oids = {f"{praefix}/{f}/0" for f in folgen - {gnmn}} & plan
+        if self.profil != PROFIL_SCHONGANG:
+            return set(), folgen_oids
+        gruppe = {
+            nachbar
+            for mitglieder in ((get_layers(typ) or {}).get("groups") or {}).values()
+            if gnmn in mitglieder
+            for g in mitglieder
+            if (nachbar := f"{praefix}/{g}/0") not in self._messwerte
+            and nachbar in plan
+            and self.abrufklasse(nachbar) == POLL_SLOW
+        }
+        return gruppe - folgen_oids - {oid}, folgen_oids
 
     def _compute_poll_oids(self) -> None:
         """Statisches Poll-Set: aktive Entities + Climate-Hilfs-OIDs.
@@ -337,10 +373,19 @@ class AbrufMixin:
         die Entity sich per register_poll_oid() dynamisch anmeldet.
         """
         self._plan_veraltet = False
+        self._plan_profil = self.profil
+        self._planstand += 1
         poll: set = set()
         ruhend: set = set()
         klassen: dict[str, str] = {}
+        self._funktionstypen = {}
+        beschrieben, stellwerte = set(), set()
         for d in self.devices:
+            if d.get("fct_type") is not None and d.get("oid"):
+                self._funktionstypen.setdefault(self._praefix_aus_oid(d["oid"]), d["fct_type"])
+                beschrieben.add(d["oid"])
+                if d.get("type") in POLL_TYPEN_STELLWERT:
+                    stellwerte.add(d["oid"])
             if d.get("type") == "climate":
                 prefix = d.get("prefix", "")
                 for suffix in self._CLIMATE_POLL_SUFFIXES:
@@ -361,6 +406,7 @@ class AbrufMixin:
             self._klasse_eintragen(klassen, d["oid"], self._klasse_im_profil(d))
             if d.get("enabled_default", True):
                 (ruhend if d.get("id") in self.abgeschaltet else poll).add(d["oid"])
+        self._messwerte = beschrieben - stellwerte
         poll |= self._intern_gelesen()
         # Die Climate-Endungen kommen ungeprüft dazu – ob eine Anlage die
         # Heizkreispumpe führt, weiß erst ihre Antwort. Ohne diesen Abzug
@@ -443,15 +489,7 @@ class AbrufMixin:
 
     def gemeldet(self, oid: str, wert: str) -> bool:
         """Ob die Anlage diesen Wert zuletzt selbst gemeldet hat, gleich in welcher Schreibweise."""
-        gelesen = self._letzte_werte.get(oid)
-        if gelesen is None:
-            return False
-        if str(gelesen) == str(wert):
-            return True
-        try:
-            return float(gelesen) == float(wert)
-        except ValueError:
-            return False
+        return gleicher_wert(self._letzte_werte.get(oid), wert)
 
     def nachholen(self, oids) -> None:
         """Adressen des Abrufplans im nächsten Durchlauf lesen, gleich welcher Klasse."""

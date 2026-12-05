@@ -45,14 +45,7 @@ async def test_ein_fehlschlag_beim_nachlesen_bleibt_still(coordinator):
     assert coordinator.data["oids"][OID] == "0"
 
 
-async def test_das_nachfassen_endet_mit_dem_erwarteten_wert(coordinator, hass):
-    coordinator.nachfassen([OID], {OID: "1"}, anzahl=6, abstand=3)
-    await hass.async_block_till_done()
-
-    assert coordinator.client.fetch_oids.await_count == 1
-
-
-async def test_ohne_erwartung_liest_es_jedes_mal(coordinator, hass):
+async def test_nachfassen_liest_so_oft_wie_verlangt(coordinator, hass):
     coordinator.nachfassen([OID], anzahl=4, abstand=3)
     await hass.async_block_till_done()
 
@@ -140,14 +133,13 @@ async def test_schreiben_wartet_nicht_auf_den_abruf(hass):
     koordinator.nachfassen.assert_not_called()
 
 
-async def test_behaglichkeit_liest_raum_und_vorlaufsoll_gezielt_nach(hass):
+async def test_behaglichkeit_schreibt_ohne_durchlauf(hass):
     from custom_components.heatnexus.climate import WindhagerThermostatClimate
 
     from .test_plattformen import FakeCoordinator
 
     koordinator = FakeCoordinator({"/1/15/0/1/1/0": "22.0"})
     koordinator.client.update = AsyncMock()
-    koordinator.async_update_listeners = MagicMock()
     koordinator.async_request_refresh = AsyncMock()
     koordinator.nachfassen = MagicMock()
     klima = WindhagerThermostatClimate(
@@ -157,10 +149,7 @@ async def test_behaglichkeit_liest_raum_und_vorlaufsoll_gezielt_nach(hass):
 
     await klima.set_current_temp_compensation(1.0)
 
+    # Raum- und Vorlaufsoll liest die Schreibfolge nach (siehe test_nachfassen_schreibweg).
     koordinator.async_request_refresh.assert_not_awaited()
+    koordinator.nachfassen.assert_not_called()
     koordinator.client.update.assert_awaited_once_with("/1/15/0/3/58/0", "1.0")
-    assert koordinator.nachfassen.call_args.args[0] == ["/1/15/0/1/1/0", "/1/15/0/1/2/0"]
-    assert koordinator.nachfassen.call_args.kwargs["vorher"] == {
-        "/1/15/0/1/1/0": "22.0",
-        "/1/15/0/1/2/0": None,
-    }

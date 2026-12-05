@@ -142,7 +142,6 @@ def test_die_betriebswahl_am_thermostat_beendet_das_ferienprogramm(monkeypatch, 
     koordinator.async_update_listeners = lambda: benachrichtigt.append(True)
     entity.hass = None
     entity.async_write_ha_state = lambda: None
-    entity._start_fast_refresh = lambda *_geschrieben: None
     if aufruf == "preset":
         asyncio.run(entity.async_set_preset_mode("0"))
     else:
@@ -179,7 +178,6 @@ def test_scheitert_das_ende_bleibt_die_betriebswahl_stehen(monkeypatch):
     koordinator.async_update_listeners = lambda: benachrichtigt.append(True)
     entity.hass = None
     entity.async_write_ha_state = lambda: None
-    entity._start_fast_refresh = lambda *_geschrieben: None
     asyncio.run(entity.async_set_preset_mode("0"))
     assert geschrieben == [(f"{PRAEFIX}/3/50/0", "0")]
     assert entity._optimistic_mode == 0

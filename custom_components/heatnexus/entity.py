@@ -513,7 +513,6 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         if not self.freigegeben:
             raise mit_text(WindhagerWriteError, "bedienung_gesperrt", oid=self._oid)
         await self.coordinator.client.update(self._oid, value)
-        self._nachfassen(value)
 
     # ------------------------------------------------------------------
     def _wert_sofort_holen(self) -> None:
@@ -529,9 +528,3 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         if self._oid in vorhanden:
             return
         self.coordinator.nachfassen([self._oid], anzahl=1, abstand=0)
-
-    def _nachfassen(self, erwartet: str | None = None) -> None:
-        """Lesen, was die Bedienung über die eigene Adresse und ihre Gruppe hinaus bewegt.
-
-        Die eigene Adresse liest der Abruf nach jedem Schreiben selbst nach.
-        """
