@@ -215,10 +215,9 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
     @property
     def int_value(self) -> int | None:
         """Der Zahlenwert; bei einem Zustandsbyte das erste Byte des Hexadezimaltexts."""
-        if (self._descriptor.get("enum") or "") not in ZUSTAND_IM_ERSTEN_BYTE:
-            return super().int_value
         roh = self.raw_value
-        if isinstance(roh, str) and len(roh) == 8:
+        zustand = (self._descriptor.get("enum") or "") in ZUSTAND_IM_ERSTEN_BYTE
+        if zustand and isinstance(roh, str) and len(roh) == 8:
             try:
                 return int(roh[:2], 16)
             except ValueError:

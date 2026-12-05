@@ -158,6 +158,15 @@ def test_betriebszustand_als_plattform_nur_lesbar(sensoren):
     assert WindhagerHttpClient._resolve_auto_type({"enum": "20/108"}, meta) == "enum_sensor"
 
 
+def test_betriebszustand_ohne_hexadezimaltext_bleibt_zahl(sensoren):
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    d = {"enum": "20/108"}
+    meta = {"writeProt": True, "typeId": 3, "value": "4"}
+    assert WindhagerHttpClient._resolve_auto_type(d, meta) == "sensor"
+    assert d["enum"] is None
+
+
 # ---------------------------------------------------------------------------
 # Störungsmeldung – daran hängt die Automationsvorlage
 # ---------------------------------------------------------------------------

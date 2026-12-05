@@ -238,9 +238,6 @@ class MetadatenMixin:
         if not m:
             _LOGGER.debug("%s (%s) entfällt: keine Metadaten", d["name"], oid)
             return False
-        # Ein Zustandsbyte trägt nur der achtstellige Hexadezimaltext (`typeId` 29).
-        if d.get("enum") in ZUSTAND_IM_ERSTEN_BYTE and m.get("typeId") != 29:
-            d["enum"] = None
         resolved = self._resolve_auto_type(d, m)
         if not resolved:
             _LOGGER.debug("%s (%s) entfällt: unlesbare Datenpunktart", d["name"], oid)
@@ -465,8 +462,11 @@ class MetadatenMixin:
     def _auswahl_oder_zeit(d: dict, m: dict, writable: bool) -> str | None:
         """Plattform für Auswahl, Uhrzeit und Datum; sonst `None`."""
         value = m.get("value")
+        # Ein Zustandsbyte trägt nur der achtstellige Hexadezimaltext (`typeId` 29); sonst die Zahl.
         if d.get("enum") in ZUSTAND_IM_ERSTEN_BYTE:
-            return "enum_sensor"
+            if m.get("typeId") == 29:
+                return "enum_sensor"
+            d["enum"] = None
         if m.get("enum") or get_enum(d.get("enum") or ""):
             return "select" if writable else "enum_sensor"
         if isinstance(value, str) and _re.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?", value):
