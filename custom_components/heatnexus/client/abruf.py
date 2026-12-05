@@ -1028,10 +1028,8 @@ class AbrufMixin:
             self._tick = 1
         self.poll_count += 1
         self.poll_seconds += time.monotonic() - poll_begonnen
-        werte = dict(self._letzte_werte)
-        werte.update(self._object_texts)
-        werte.update(self._alarmcodes(stoerspeicher))
-        werte = self.ueberlagern(werte)
+        alarmcodes = self._alarmcodes(stoerspeicher)
+        werte = self.ueberlagern({**self._letzte_werte, **self._object_texts, **alarmcodes})
         return {
             "devices": self.geraeteliste,
             "oids": werte,
