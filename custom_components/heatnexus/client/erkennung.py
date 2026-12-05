@@ -19,6 +19,7 @@ from ..const import (
     FCT_CLIMATE_TYPES,
     FCT_ENTITY_MAP,
     FCT_NV,
+    KENNUNG_AB_WERK_AUS,
     ZUSTANDSSCHLUESSEL,
 )
 from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabelle
@@ -773,7 +774,11 @@ class ErkennungMixin:
                     # Service- und Werksebene sind vorhanden, aber
                     # standardmäßig deaktiviert (pro Entity in Home
                     # Assistant aktivierbar oder über die Optionen).
-                    enabled_default=(level not in ADVANCED_LEVELS or self.enable_advanced),
+                    enabled_default=(
+                        (level not in ADVANCED_LEVELS or self.enable_advanced)
+                        and gnmn not in KENNUNG_AB_WERK_AUS
+                    ),
+                    category="diagnostic" if gnmn in KENNUNG_AB_WERK_AUS else None,
                     enum=gnmn if get_enum(gnmn) or gnmn in ZUSTANDSSCHLUESSEL else None,
                     enum_texte=self._enum_texte_fuer(gnmn, fct_type),
                     device_id=self._geraetekennung(prefix),

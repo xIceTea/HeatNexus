@@ -91,6 +91,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Abruf**
 - InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
+**Diagnose**
+- Die MAC-Adresse steht unter Diagnose und ist ab Werk ausgeschaltet.
+
 ### Behoben
 
 **Automatik**
