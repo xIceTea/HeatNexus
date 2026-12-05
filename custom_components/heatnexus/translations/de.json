@@ -790,6 +790,28 @@
       "title": "Sprache geändert – Neustart erforderlich",
       "description": "Die Sprache der Bezeichnungen wurde geändert. Die neuen Namen liest HeatNexus bereits von der Anlage; sichtbar werden sie nach einem Neustart von Home Assistant.\n\nDiese Meldung verschwindet dann von selbst."
     },
+    "protokoll_voll": {
+      "title": "{anlage}: Protokoll des InfoWIN Touch wird voll",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "InfoWIN Touch stromlos neu starten",
+            "description": "Das InfoWIN Touch von **{anlage}** schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Das Protokoll wächst, bis das Gerät neu startet. Sobald der Speicher knapp wird, bleibt die Anzeige schwarz oder die Steuerung fällt aus.\n\nHeatNexus fragt das Touch deshalb nur so oft, wie das Protokoll es verträgt, und zählt dabei mit. Ab etwa {hinweis_mb} MB erscheint dieser Hinweis, ab {pause_mb} MB hält HeatNexus den Abruf an.\n\nLeer wird das Protokoll erst, wenn das Touch stromlos war. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nBestätigen Sie hier, sobald das Touch stromlos war. HeatNexus zählt dann von vorn."
+          }
+        }
+      }
+    },
+    "protokoll_pause": {
+      "title": "{anlage}: Abruf angehalten, Protokoll des InfoWIN Touch voll",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "InfoWIN Touch stromlos neu starten",
+            "description": "Das InfoWIN Touch von **{anlage}** schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Das Protokoll wächst, bis das Gerät neu startet. Sobald der Speicher knapp wird, bleibt die Anzeige schwarz oder die Steuerung fällt aus.\n\nHeatNexus fragt das Touch deshalb nur so oft, wie das Protokoll es verträgt, und zählt dabei mit. Ab etwa {hinweis_mb} MB erscheint dieser Hinweis, ab {pause_mb} MB hält HeatNexus den Abruf an.\n\nLeer wird das Protokoll erst, wenn das Touch stromlos war. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nBestätigen Sie hier, sobald das Touch stromlos war. HeatNexus zählt dann von vorn."
+          }
+        }
+      }
+    },
     "verwaiste_entitaeten": {
       "title": "{anzahl} Entitäten ohne Datenpunkt",
       "fix_flow": {
@@ -1000,6 +1022,9 @@
     },
     "anmeldung_abgewiesen": {
       "message": "Die Anlage {anlage} weist die Anmeldung ab."
+    },
+    "protokoll_pause": {
+      "message": "Abruf von {anlage} angehalten: Das Protokoll des InfoWIN Touch ist fast voll. Der Hinweis unter Reparaturen sagt, was zu tun ist."
     },
     "antwortet_nicht": {
       "message": "Die Anlage {anlage} antwortet wiederholt nicht: {fehler}"

@@ -29,6 +29,7 @@ from .texte import woerterbuch
 from .zirkulation import steht_still
 
 if TYPE_CHECKING:
+    from .protokoll import Protokollbudget
     from .verbindung_lauf import VerbindungLauf
 
 _LOGGER = logging.getLogger(__name__)
@@ -46,6 +47,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         label,
         verbindung: VerbindungLauf,
         update_interval=UPDATE_INTERVAL,
+        protokoll: Protokollbudget | None = None,
     ):
         """Coordinator für genau eine Anlage."""
         super().__init__(
@@ -83,6 +85,10 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self.verbindung = verbindung
         # Gehalten, solange ein Abruf läuft; `async_shutdown` wartet ihn damit ab.
         self._abruf_laeuft = asyncio.Lock()
+        # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
+        self.protokoll = protokoll
+        # Ab null, damit auch die Anfragen des Einrichtens mitzählen.
+        self._anfragen_gezaehlt = 0
 
     def _langsamer_fragen(self) -> None:
         """Nach einem Fehlschlag den Abstand verdoppeln.
@@ -172,6 +178,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self):
         """Werte der Anlage holen; danach die Verbindung bewerten, auch nach einem Fehlschlag."""
         async with self._abruf_laeuft:
+            if self.protokoll is not None and self.protokoll.pausiert and self.data:
+                raise mit_text(UpdateFailed, "protokoll_pause", anlage=self.label or self.host)
             erfolgreich = False
             try:
                 daten = await self._abrufen()
@@ -180,6 +188,22 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 return daten
             finally:
                 self._verbindung_bewerten(erfolgreich)
+                self._protokoll_fuehren()
+
+    def _anfragen_insgesamt(self) -> int:
+        wert = getattr(self.client, "anfragen_insgesamt", 0)
+        return wert if isinstance(wert, int) else 0
+
+    def _protokoll_fuehren(self) -> None:
+        """Am Touch alle Anfragen seit dem letzten Abruf zählen und den nächsten danach strecken."""
+        jetzt = self._anfragen_insgesamt()
+        neu, self._anfragen_gezaehlt = jetzt - self._anfragen_gezaehlt, jetzt
+        if self.protokoll is None:
+            return
+        self.protokoll.zaehlen(neu)
+        abstand = timedelta(seconds=self.protokoll.abstand(neu, self._takt))
+        if self.update_interval is None or self.update_interval < abstand:
+            self.update_interval = abstand
 
     async def async_shutdown(self) -> None:
         """Keine neuen Abrufe mehr starten und einen laufenden zu Ende gehen lassen."""

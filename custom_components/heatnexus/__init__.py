@@ -26,7 +26,15 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
-from . import device_db, energy_pilot, error_texts, stromtarif_takt, verwaiste, waermequelle
+from . import (
+    device_db,
+    energy_pilot,
+    error_texts,
+    protokoll,
+    stromtarif_takt,
+    verwaiste,
+    waermequelle,
+)
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
 from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
@@ -435,8 +443,11 @@ async def _anlage_verbinden(
         await _geraeteinfo_nachholen(client, mem_cache, cache_key)
 
     verbindung = await VerbindungLauf.laden(hass, entry.entry_id, host, label)
+    budget = None
+    if protokoll.betroffen(client.geraeteinfo):
+        budget = await protokoll.Protokollbudget.laden(hass, entry.entry_id, host, label)
     coordinator = WindhagerDataUpdateCoordinator(
-        hass, client, entry, host, label, verbindung, scope["update_interval"]
+        hass, client, entry, host, label, verbindung, scope["update_interval"], protokoll=budget
     )
     await _vorabstand_setzen(entry, client, coordinator, host)
     await coordinator.async_config_entry_first_refresh()
@@ -649,6 +660,8 @@ async def _anlage_schliessen(coordinator: WindhagerDataUpdateCoordinator) -> Non
     """Den Abruf einstellen und abwarten, die Bewertung sichern, dann die Verbindung schließen."""
     await coordinator.async_shutdown()
     await coordinator.verbindung.async_entladen()
+    if coordinator.protokoll is not None:
+        await coordinator.protokoll.async_entladen()
     await coordinator.client.close()
 
 
@@ -807,6 +820,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         ).async_remove()
         await Store(
             hass, VERBINDUNG_STORE_VERSION, verbindung_store_key(entry.entry_id, system[CONF_HOST])
+        ).async_remove()
+        await Store(
+            hass, protokoll.STORE_VERSION, protokoll.store_key(entry.entry_id, system[CONF_HOST])
         ).async_remove()
     if not hass.config_entries.async_entries(DOMAIN):
         await async_remove_dashboard(hass)
