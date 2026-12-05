@@ -396,8 +396,13 @@ BETRIEBSWERTE = frozenset(
         *(f"43/{mn}" for mn in range(34, 42)),  # Sonde 1 bis 8, die Steuerung schaltet sie selbst
     }
 )
-# Schreiben auf die Adresse links bewegt die Werte rechts, auch ohne gemeinsame Gruppe.
-FOLGEWERTE = {"43/77": ("43/78",)}  # Warnlevel Lagerraum -> Befüllgrad Lagerraum
+# Schreiben auf die Adresse links bewegt die Werte rechts, wo keine kuratierte Taste sie nennt.
+FOLGEWERTE = {
+    "43/77": ("43/78",),  # Warnlevel Lagerraum -> Befüllgrad Lagerraum
+    "3/50": ("1/1",),  # Betriebswahl Heizkreis -> Raumtemperatur Soll
+    "3/4": ("1/1",),  # Eco/Comfort Temperatur -> Raumtemperatur Soll
+    "3/58": ("1/1", "1/2"),  # Behaglichkeitskorrektur -> Raum- und Vorlaufsoll
+}
 # Namensbestandteile träger Werte (Zählerstände, Wartungsfristen, Kennungen).
 POLL_WOERTER_TRAEGE = (
     "betriebsstunden",
@@ -494,8 +499,6 @@ BACKOFF_MAX = 300
 # Poll-Set: Das kostet sechs Anfragen statt sechsmal siebzig.
 NACHFASS_ANZAHL = 6
 NACHFASS_INTERVALL = 3
-# Folgewerte einer Taste stehen nach wenigen Sekunden; mehr Durchgänge kosten nur Anfragen.
-NACHFASS_FOLGEN = 3
 
 # Wie lange ein geschriebener Wert angezeigt wird, bevor die Anlage ihn
 # bestätigt hat. Bestätigt sie früher, endet die Vormerkung sofort.

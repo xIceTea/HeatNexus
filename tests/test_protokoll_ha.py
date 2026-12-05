@@ -21,6 +21,7 @@ if not ha_fehlt():
     from homeassistant.helpers import issue_registry as ir
 
     from custom_components.heatnexus import protokoll as pk
+    from custom_components.heatnexus.client.gemeinsam import ist_touch
     from custom_components.heatnexus.client.transport import TransportMixin
     from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
 
@@ -70,13 +71,13 @@ def dringend(hass):
 
 
 def test_nur_der_touch_ist_betroffen():
-    assert pk.betroffen(TOUCH)
-    assert pk.betroffen({"device": "mb6620-TEM/MB6621", "version": "3.3.0"})
+    assert ist_touch(TOUCH)
+    assert ist_touch({"device": "mb6620-TEM/MB6621", "version": "3.3.0"})
     # Nur das InfoWIN Touch zählt; Gateway und InfoWIN Plus bleiben beim gewählten Takt.
-    assert not pk.betroffen({"device": "MB6621", "version": "0.10.8"})
-    assert not pk.betroffen({"device": "dhcom1bimx6ull/IWP05", "version": "V 2.42"})
-    assert not pk.betroffen({})
-    assert not pk.betroffen(None)
+    assert not ist_touch({"device": "MB6621", "version": "0.10.8"})
+    assert not ist_touch({"device": "dhcom1bimx6ull/IWP05", "version": "V 2.42"})
+    assert not ist_touch({})
+    assert not ist_touch(None)
 
 
 def test_abstand_folgt_den_anfragen_des_abrufs(hass):

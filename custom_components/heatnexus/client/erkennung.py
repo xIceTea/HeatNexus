@@ -78,10 +78,6 @@ DESKRIPTOR_VORGABE: dict = {
     # Eine Änderung startet die Steuerung neu (Merkmal `restart` des Herstellers).
     "neustart": None,
     "nv_name": None,
-    # Abruftakt, wo die Einstufung nach Art und Name danebenliegt: Ein
-    # Eingriff in die Betriebswahl ist ein Stellwert und zugleich der
-    # Zustand, den man nach dem Schalten sofort sehen will.
-    "poll_class": None,
     # Abgeleitete Werte: Bezugsadresse bzw. die Codes, die als Lauf gelten.
     "ausloeser_oid": None,
     # Bruchteil und Vorzeichen der Hysterese bei einem Schaltpunkt, dazu ihr
@@ -209,10 +205,7 @@ class ErkennungMixin:
         leer und die Geräteseite zeigt weiterhin nur „Steuerung".
         """
         daten, status = await self._get(f"{self.basis}/api/1.0/info/deviceinfo")
-        vorher = self.profil
         self.geraeteinfo = daten if status == 200 and isinstance(daten, dict) else {}
-        # Ohne gewähltes Profil entscheidet die Art der Steuerung über die Klassen.
-        self._plan_veraltet = self._plan_veraltet or self.profil != vorher
         # Bleibt die Auskunft leer, fragt der nächste Lauf neu; die LON-Fassung allein füllte sie.
         if not self.geraeteinfo:
             return
@@ -391,7 +384,6 @@ class ErkennungMixin:
             zustand_oid=f"{base}/{zustand}/0" if (zustand := definition.get("zustand")) else None,
             zustand_aus=definition.get("zustand_aus"),
             schreibweg=definition.get("schreibweg"),
-            poll_class=definition.get("poll_class"),
             # Wie die Menüwerte der Fachebene: ohne „Fachebene anzeigen“ ab Werk abgeschaltet.
             enabled_default=definition.get("enabled_default", True)
             and (definition.get("ebene") not in ADVANCED_LEVELS or self.enable_advanced),
@@ -872,19 +864,6 @@ class ErkennungMixin:
             "schaltstand": self._schaltstand,
         }
 
-    @staticmethod
-    def _kuratierte_klasse(beschreibung: dict) -> str | None:
-        """Die Klasse, die die kuratierte Tabelle für diese Adresse festlegt, sonst None."""
-        oid = str(beschreibung.get("oid") or "")
-        for definition in FCT_ENTITY_MAP.get(beschreibung.get("fct_type"), ()):
-            if (
-                definition.get("poll_class")
-                and oid.endswith(definition["oid"])
-                and definition.get("key_suffix") == beschreibung.get("zusatz")
-            ):
-                return definition["poll_class"]
-        return None
-
     def restore_discovery(self, data: dict) -> None:
         """Discovery-Ergebnis aus dem Cache übernehmen (überspringt async_init)."""
         self.oids = set(data["oids"]) if data.get("oids") is not None else set()
@@ -910,9 +889,6 @@ class ErkennungMixin:
         for d in self.devices:
             if d.get("type") in self.ZUSATZTYPEN:
                 d["enabled_default"] = d["id"] in self.zusatzwerte
-            # Ein Stand älterer Fassungen führt die kuratierte Klasse noch nicht.
-            if d.get("poll_class") is None and (klasse := self._kuratierte_klasse(d)):
-                d["poll_class"] = klasse
         # Abrufplan, Poll-Klassen und Zeitprogramme leiten sich aus den
         # Deskriptoren ab und werden deshalb neu bestimmt. Aus dem Zwischen-
         # speicher übernommen überlebte ein lückenhafter Plan jeden Neustart.

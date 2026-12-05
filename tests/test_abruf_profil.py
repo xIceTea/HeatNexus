@@ -122,39 +122,42 @@ async def test_das_profil_laesst_kennungen_und_entitaeten_unberuehrt(name):
     assert set(client.abgeschaltet) == abgeschaltet
 
 
-async def test_die_kuratierte_klasse_kommt_in_der_beschreibung_an():
-    client = await anlage("purowin-uml-puffer")
-    gefunden = {
-        gnmn_aus_oid(d["oid"]): d["poll_class"] for d in client.devices if d.get("poll_class")
+def kuratiert(client) -> dict[str, str]:
+    """`gn/mn` und Takt der Datenpunkte, deren Takt die kuratierte Tabelle festlegt."""
+    return {
+        gnmn_aus_oid(d["oid"]): klasse
+        for d in client.devices
+        if (klasse := client._kuratierte_klasse(d))
     }
-    assert gefunden == KURATIERT
-    kessel = next(d["oid"] for d in client.devices if d.get("poll_class") == "fast")
+
+
+async def test_die_kuratierte_tabelle_setzt_den_takt_in_beiden_profilen():
+    client = await anlage("purowin-uml-puffer")
+    assert kuratiert(client) == KURATIERT
+    kessel = next(oid for oid in client.abrufplan if oid.endswith("/9/75/0"))
     for profil in (PROFIL_STANDARD, PROFIL_SCHONGANG):
         klassen = plan(client, profil)
         assert klassen[kessel] == "fast", profil
         assert klassen[kessel.replace("/9/75/0", "/37/53/0")] == "slow", profil
 
 
-async def test_ein_alter_erkennungsstand_bekommt_die_kuratierte_klasse_beim_laden():
+async def test_ein_geladener_erkennungsstand_kennt_den_takt_der_tabelle():
     client = await anlage("purowin-uml-puffer")
-    stand = client.export_discovery()
-    for d in stand["devices"]:
-        d.pop("poll_class", None)
-
     neu = WindhagerHttpClient(HOST, "x")
-    neu.restore_discovery(stand)
+    neu.restore_discovery(client.export_discovery())
 
-    gefunden = {gnmn_aus_oid(d["oid"]): d["poll_class"] for d in neu.devices if d.get("poll_class")}
-    assert gefunden == KURATIERT
+    kessel = next(oid for oid in neu.abrufplan if oid.endswith("/9/75/0"))
+    assert neu.abrufklasse(kessel) == "fast"
+    assert kuratiert(neu) == KURATIERT
 
 
 @pytest.mark.parametrize("name", ANLAGEN)
-async def test_im_standard_aendert_nur_die_kuratierte_klasse_den_plan(name):
+async def test_im_standard_aendert_nur_die_kuratierte_klasse_den_plan(name, monkeypatch):
     client = await anlage(name)
     mit = plan(client, PROFIL_STANDARD)
     # Ohne die Vorgabe der Tabelle entsteht die Einstufung allein aus Art und Name.
-    for d in client.devices:
-        d["poll_class"] = None
+    monkeypatch.setattr(WindhagerHttpClient, "_kuratierte_klasse", staticmethod(lambda _d: None))
+    client._plan_veraltet = True
     ohne = plan(client, PROFIL_STANDARD)
 
     assert set(mit) == set(ohne)
@@ -207,7 +210,6 @@ async def test_die_wahl_steht_in_den_optionen_der_anlage(hass):
     ohne = umfang_der_anlage(hass, eintrag, andere)
 
     assert gewaehlt["profil"] == PROFIL_SCHONGANG
-    assert ohne["profil"] is None
     zugang = {"host": HOST, "password": "geheim"}
     assert _client_bauen(zugang, gewaehlt).profil == PROFIL_SCHONGANG
     assert _client_bauen(zugang, ohne).profil == PROFIL_STANDARD
@@ -215,19 +217,22 @@ async def test_die_wahl_steht_in_den_optionen_der_anlage(hass):
     assert umfang_fingerprint(gewaehlt) == umfang_fingerprint(ohne)
 
 
-async def test_mitgelesen_wird_die_gruppe_des_werts_soweit_sie_im_abruf_steht():
+async def test_die_gruppe_liest_nur_der_schongang_und_nur_ihre_traegen_stellwerte():
     client = await anlage("purowin-uml-puffer")
     heizkreis = next(d["prefix"] for d in client.devices if d.get("type") == "climate")
-    temperatur, dauer = f"{heizkreis}/3/4/0", f"{heizkreis}/2/10/0"
+    heizbetrieb, absenkbetrieb = f"{heizkreis}/3/51/0", f"{heizkreis}/3/53/0"
 
-    assert client.mitzulesen(temperatur) == {dauer}
-    assert client.mitzulesen(dauer) == {temperatur}
-    # Ohne Gruppe in den Herstellerdaten und ohne belegten Folgewert bleibt es bei der Adresse.
-    assert client.mitzulesen(f"{heizkreis}/3/78/0") == set()
+    client.profil_waehlen(PROFIL_STANDARD)
+    assert client.mitzulesen(heizbetrieb, "21.5") == (set(), set())
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    assert client.mitzulesen(heizbetrieb, "21.5") == ({absenkbetrieb}, set())
+    # Die Dauer der Vorgabe teilt die Gruppe, läuft aber mit dem Thermostat schnell.
+    assert client.mitzulesen(f"{heizkreis}/3/4/0", "23.0")[0] == set()
     for oid in client.abrufplan:
-        nachbarn = client.mitzulesen(oid)
-        assert oid not in nachbarn
-        assert nachbarn <= client.abrufplan
+        gruppe, folgen = client.mitzulesen(oid, "1")
+        assert oid not in gruppe | folgen
+        assert gruppe | folgen <= client.abrufplan
+        assert {client.abrufklasse(nachbar) for nachbar in gruppe} <= {"slow"}
 
 
 async def test_ein_belegter_folgewert_wird_mitgelesen(monkeypatch):
@@ -237,7 +242,22 @@ async def test_ein_belegter_folgewert_wird_mitgelesen(monkeypatch):
     warnlevel = next(oid for oid in client.abrufplan if oid.endswith("/43/77/0"))
     befuellgrad = warnlevel.replace("/43/77/0", "/43/78/0")
 
-    assert befuellgrad in client.mitzulesen(warnlevel)
+    assert befuellgrad in client.mitzulesen(warnlevel, "5.0")[1]
     # Die Herstellerliste führt beide in keiner gemeinsamen Gruppe; es verbindet sie nur die Tabelle.
     monkeypatch.setattr(abruf, "FOLGEWERTE", {})
-    assert befuellgrad not in client.mitzulesen(warnlevel)
+    assert befuellgrad not in client.mitzulesen(warnlevel, "5.0")[1]
+
+
+async def test_der_plan_folgt_jeder_an_und_abmeldung():
+    client = await anlage("purowin-uml-puffer")
+    erste, zweite = [
+        d["oid"] for d in client.devices if d.get("oid") and d["oid"] not in client.abrufplan
+    ][:2]
+    client.register_poll_oid(erste)
+    assert erste in client.abrufplan
+
+    # Eine An- und eine Abmeldung lassen die Zahl der Adressen gleich; der Plan folgt trotzdem.
+    client.register_poll_oid(zweite)
+    client.unregister_poll_oid(erste)
+    assert zweite in client.abrufplan
+    assert erste not in client.abrufplan

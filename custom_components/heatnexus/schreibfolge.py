@@ -1,4 +1,4 @@
-"""Was auf ein Schreiben folgt: den Wert sofort zeigen, ihn und seine Gruppe gezielt nachlesen.
+"""Was auf ein Schreiben folgt: den Wert sofort zeigen, ihn und seine Folgewerte gezielt nachlesen.
 
 Jeder Schreibvorgang des Clients kommt hier an, gleich wer schreibt. Gelesen wird nur, was im
 Abruf steht, und nur, wenn das Schreiben an der Anlage etwas ändert.
@@ -23,14 +23,13 @@ WIEDERHOLUNG_S = 300
 
 
 class Schreibfolge:
-    """Zeigt geschriebene Werte einer Anlage sofort und liest sie samt Gruppe nach."""
+    """Zeigt geschriebene Werte einer Anlage sofort und liest sie samt Folgewerten nach."""
 
     def __init__(self, coordinator: WindhagerDataUpdateCoordinator) -> None:
         """Hängt sich an jeden Schreibvorgang des Clients."""
         self._coordinator = coordinator
-        # Adresse -> geschriebener Wert und was die Anlage davor meldete.
-        self._nachzulesen: dict[str, tuple[str, str | None]] = {}
-        self._mitzulesen: set[str] = set()
+        # Adresse -> geschriebener Wert (None bei Folgewert und Gruppe), Stand davor, schon gelesen.
+        self._nachzulesen: dict[str, tuple[str | None, str | None, bool]] = {}
         # Adresse -> geschriebener Wert, was die Anlage darauf meldete, und wann.
         self._beantwortet: dict[str, tuple[str, str | None, float]] = {}
         self._lauf: asyncio.Task | None = None
@@ -44,20 +43,21 @@ class Schreibfolge:
             _LOGGER.exception("Nachlesen nach dem Schreiben auf %s nicht vorbereitet", oid)
 
     def _vormerken(self, oid: str, wert: str) -> None:
-        k = self._coordinator
-        im_abruf = oid in k.client.abrufplan
-        stand = k.client.gemeldeter_wert(oid)
+        k, client = self._coordinator, self._coordinator.client
+        im_abruf = oid in client.abrufplan
+        stand = client.gemeldeter_wert(oid)
         # Führt die Anlage den Wert schon oder wiederholt ein Takt das Schreiben, kostet es keine Lesung.
-        if k.client.gemeldet(oid, wert) or (
-            stand is not None and self._wiederholt(oid, wert, stand)
-        ):
+        if client.gemeldet(oid, wert) or (stand is not None and self._wiederholt(oid, wert, stand)):
             self._nachzulesen.pop(oid, None)
         else:
-            self._mitzulesen |= k.client.mitzulesen(oid)
+            gruppe, folgen = client.mitzulesen(oid, wert)
+            # Ein Folgewert ist beantwortet, sobald er sich bewegt; die Gruppe mit der ersten Lesung.
+            for folge in folgen:
+                self._nachzulesen.setdefault(folge, (None, client.gemeldeter_wert(folge), False))
+            for nachbar in gruppe:
+                self._nachzulesen.setdefault(nachbar, (None, None, False))
             if im_abruf:
-                self._nachzulesen[oid] = (wert, stand)
-            else:
-                self._beantwortet[oid] = (wert, stand, time.monotonic())
+                self._nachzulesen[oid] = (wert, stand, False)
             self._lauf_sichern()
         werte = k.data.setdefault("oids", {}) if im_abruf and k.data is not None else None
         # Die Zuhörer erfahren nur einen Wert, den die Anzeige noch nicht zeigt.
@@ -75,8 +75,7 @@ class Schreibfolge:
 
     def _lauf_sichern(self) -> None:
         """Eine Aufgabe des Eintrags liest nach; beim Entladen bricht Home Assistant sie ab."""
-        offen = self._nachzulesen or self._mitzulesen
-        if not offen or (self._lauf is not None and not self._lauf.done()):
+        if not self._nachzulesen or (self._lauf is not None and not self._lauf.done()):
             return
         k = self._coordinator
         self._lauf = k.config_entry.async_create_background_task(
@@ -84,64 +83,51 @@ class Schreibfolge:
         )
 
     async def _nachlesen(self) -> None:
-        """Eben Geschriebenes lesen, bis die Anlage darauf antwortet; die Gruppe dabei einmal mit.
-
-        Was sie nicht bestätigt, liest der nächste Durchlauf noch einmal, gleich welcher Klasse.
-        """
-        gelesen: set[tuple[str, tuple[str, str | None]]] = set()
-        weiter = False
+        """Lesen, bis die Anlage auf jedes Schreiben antwortet; den Rest liest der nächste Durchlauf."""
+        alle_runden = False
         try:
             for _ in range(NACHFASS_ANZAHL):
                 await asyncio.sleep(NACHFASS_INTERVALL)
-                eigene = self._noch_offen()
-                nachbarn, self._mitzulesen = self._mitzulesen - eigene.keys(), set()
-                adressen = sorted(eigene.keys() | nachbarn)
-                if not adressen or await self._coordinator.werte_nachlesen(adressen) is None:
+                self._antworten_pruefen()
+                offen = dict(self._nachzulesen)
+                if not offen or await self._coordinator.werte_nachlesen(sorted(offen)) is None:
                     return
-                gelesen |= set(eigene.items())
-                for oid, auftrag in eigene.items():
-                    if self._nachzulesen.get(oid) == auftrag:
-                        self._antwort_pruefen(oid, *auftrag)
-                if not self._nachzulesen and not self._mitzulesen:
-                    return
-            weiter = True
+                for oid, (wert, vorher, _) in offen.items():
+                    if self._nachzulesen.get(oid) == offen[oid]:
+                        self._nachzulesen[oid] = (wert, vorher, True)
+            self._antworten_pruefen()
+            alle_runden = True
         finally:
-            self._lauf_beenden(gelesen if weiter else None)
+            self._lauf_beenden(alle_runden)
 
-    def _noch_offen(self) -> dict[str, tuple[str, str | None]]:
-        """Die offenen Aufträge; was ein anderer Leser schon bestätigt sah, kostet keine Lesung."""
+    def _antworten_pruefen(self) -> None:
+        """Erledigt ist, was die Anlage meldet oder sichtbar übernommen hat, gleich wer es las."""
         client = self._coordinator.client
-        for oid, (wert, _) in list(self._nachzulesen.items()):
-            if client.gemeldet(oid, wert):
+        for oid, (wert, vorher, gelesen) in list(self._nachzulesen.items()):
+            if wert is not None and client.gemeldet(oid, wert):
                 del self._nachzulesen[oid]
-        return dict(self._nachzulesen)
+            elif (vorher is None and gelesen and wert is None) or (
+                vorher is not None and client.gemeldeter_wert(oid) != vorher
+            ):
+                self._abschliessen(oid, nachholen=False)
 
-    def _lauf_beenden(self, gelesen: set[tuple[str, tuple[str, str | None]]] | None) -> None:
-        """Abschließen, was gelesen ist; der Rest liest der nächste Durchlauf.
+    def _lauf_beenden(self, alle_runden: bool) -> None:
+        """Abschließen, was gelesen ist; was während der letzten Runde dazukam, bekommt einen Lauf.
 
-        Nach allen Runden bekommt, was während der letzten geschrieben wurde, einen eigenen Lauf.
+        Ein abgebrochener Lauf gibt alles Offene dem nächsten Durchlauf.
         """
-        for oid, auftrag in list(self._nachzulesen.items()):
-            if gelesen is None or (oid, auftrag) in gelesen:
-                self._abschliessen(oid)
-        if gelesen is not None and (self._nachzulesen or self._mitzulesen):
+        for oid, (wert, _, gelesen) in list(self._nachzulesen.items()):
+            if not alle_runden or gelesen:
+                self._abschliessen(oid, nachholen=wert is not None or not gelesen)
+        if self._nachzulesen:
             self._lauf = None
             self._lauf_sichern()
-            return
-        self._coordinator.client.nachholen(self._mitzulesen)
-        self._mitzulesen.clear()
 
-    def _antwort_pruefen(self, oid: str, wert: str, vorher: str | None) -> None:
-        """Erledigt ist, was die Anlage meldet oder auf ihre Weise übernommen hat."""
+    def _abschliessen(self, oid: str, nachholen: bool) -> None:
+        """Den Eintrag beenden; die Antwort auf ein Schreiben bleibt für Wiederholungen gemerkt."""
         client = self._coordinator.client
-        if client.gemeldet(oid, wert):
-            del self._nachzulesen[oid]
-        elif vorher is not None and client.gemeldeter_wert(oid) != vorher:
-            self._abschliessen(oid)
-
-    def _abschliessen(self, oid: str) -> None:
-        """Ohne Bestätigung beenden: die Antwort merken, der nächste Durchlauf liest noch einmal."""
-        client = self._coordinator.client
-        wert, _ = self._nachzulesen.pop(oid)
-        self._beantwortet[oid] = (wert, client.gemeldeter_wert(oid), time.monotonic())
-        client.nachholen([oid])
+        wert, _, _ = self._nachzulesen.pop(oid)
+        if wert is not None:
+            self._beantwortet[oid] = (wert, client.gemeldeter_wert(oid), time.monotonic())
+        if nachholen:
+            client.nachholen([oid])

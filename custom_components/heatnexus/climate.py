@@ -446,18 +446,6 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             attrs[ATTR_MODUS_VOR_AUS] = self._modus_vor_aus
         return attrs
 
-    def _start_fast_refresh(self, *geschrieben: str) -> None:
-        """Nach einer Bedienung lesen, was die Anlage daraus ableitet, bis sich davon etwas bewegt.
-
-        Das Geschriebene und seine Gruppe liest die Schreibfolge, die Raumtemperatur ist ein Messwert.
-        """
-        eigene = {f"{self._prefix}{suffix}" for suffix in geschrieben}
-        schon = eigene.union(*(self.client.mitzulesen(oid) for oid in eigene))
-        schon.add(f"{self._prefix}/0/1/0")
-        folgen = [oid for oid in self.client.climate_oids(self._prefix) if oid not in schon]
-        bekannt = (self.coordinator.data or {}).get("oids", {})
-        self.coordinator.nachfassen(folgen, vorher={oid: bekannt.get(oid) for oid in folgen})
-
     async def _werte_nachlesen(self) -> None:
         """Die Werte dieses Heizkreises gezielt lesen und eintragen."""
         await self.coordinator.werte_nachlesen(self.client.climate_oids(self._prefix))
@@ -509,7 +497,6 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         werte = [("/3/50/0", preset_mode)] + ([("/2/10/0", "0")] if laeuft else [])
         await self._schreiben(stand, *werte)
         await self._ferienprogramm_beenden()
-        self._start_fast_refresh(*(suffix for suffix, _ in werte))
 
     async def async_set_hvac_mode(self, hvac_mode: str) -> None:
         """OFF = Standby; HEAT = die heizende Betriebswahl vor dem Ausschalten, sonst Programm 1."""
@@ -532,7 +519,6 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._set_optimistic_mode(new_mode)
         await self._schreiben(stand, ("/3/50/0", str(new_mode)))
         await self._ferienprogramm_beenden()
-        self._start_fast_refresh("/3/50/0")
 
     async def _ferienprogramm_beenden(self) -> None:
         """Ein anstehendes Ferienprogramm endet mit der gewählten Betriebswahl, wie am Touch."""
@@ -596,7 +582,6 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             if umschalten:
                 await self._umschaltung_zuruecknehmen(mode)
             raise
-        self._start_fast_refresh("/3/50/0", "/3/4/0", "/2/10/0")
 
     async def _umschaltung_zuruecknehmen(self, modus: int) -> None:
         """Nach einer gescheiterten Vorgabe die Betriebswahl von davor zurückschreiben."""
@@ -647,9 +632,4 @@ class WindhagerThermostatClimate(WindhagerBaseThermostat):
 
     async def set_current_temp_compensation(self, compensation: float) -> None:
         """Set the heating-curve comfort correction (Behaglichkeit, 3/58)."""
-        oid, wert = f"{self._prefix}/3/58/0", f"{compensation:.1f}"
-        await self.client.update(oid, wert)
-        # Die Behaglichkeit verschiebt Raum- und Vorlaufsoll; gelesen wird nur, was sich bewegt.
-        folgen = [f"{self._prefix}/1/1/0", f"{self._prefix}/1/2/0"]
-        bekannt = (self.coordinator.data or {}).get("oids", {})
-        self.coordinator.nachfassen(folgen, vorher={o: bekannt.get(o) for o in folgen})
+        await self.client.update(f"{self._prefix}/3/58/0", f"{compensation:.1f}")

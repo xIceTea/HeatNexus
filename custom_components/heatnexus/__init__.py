@@ -293,7 +293,7 @@ def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
         update_interval=scope["update_interval"],
         sprache=scope["sprache"],
     )
-    client.profil_wahl = scope.get("profil")
+    client.profil_waehlen(scope.get("profil"))
     return client
 
 

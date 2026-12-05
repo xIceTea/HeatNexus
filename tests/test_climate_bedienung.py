@@ -144,10 +144,12 @@ async def test_die_optimistische_anzeige_laeuft_auch_ohne_abruf_ab(thermostat):
     assert min(entitaet.geplant) > modul.OPTIMISTIC_MAX_AGE_S
 
 
-async def test_nach_der_bedienung_liest_der_koordinator_nach(thermostat):
+async def test_die_bedienung_ueberlaesst_das_nachlesen_dem_schreibweg(thermostat):
     entitaet, koordinator, _ = thermostat
     await entitaet.async_set_preset_mode("4")
-    assert koordinator.nachgefasst
+    # Raumsoll und Betriebswahl liest die Schreibfolge nach (test_nachfassen_schreibweg).
+    assert koordinator.client.geschrieben
+    assert not koordinator.nachgefasst
 
 
 async def test_eine_laufende_vorgabe_meldet_die_echte_betriebswahl(thermostat):
