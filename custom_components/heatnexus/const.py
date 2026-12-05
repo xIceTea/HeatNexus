@@ -599,8 +599,9 @@ GERAETEINFO_ADRESSEN = frozenset(
     }
 )
 
-# Kennungen eines Geräts: Diagnose und ab Werk aus, der Diagnose-Export schwärzt sie.
-KENNUNG_AB_WERK_AUS = frozenset({"39/112"})  # MAC-Adresse
+# Feste Deskriptorfelder einzelner Adressen. Die MAC-Adresse ist Diagnose und ab Werk aus;
+# der Diagnose-Export schwärzt sie über das Muster in `diagnostics.py`.
+ADRESSFELDER: dict[str, dict] = {"39/112": {"category": "diagnostic", "enabled_default": False}}
 
 # Namensbestandteile von Differenzen: Die Anlage gibt sie in °C an, gemeint ist Kelvin.
 DIFFERENZ_WOERTER = ("hysterese", "differenz", "spreizung")

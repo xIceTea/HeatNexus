@@ -14,12 +14,12 @@ from xml.etree import ElementTree
 
 from .. import geraete, geraetetexte, texte
 from ..const import (
+    ADRESSFELDER,
     ADVANCED_LEVELS,
     EXTRA_OIDS_BY_FCT,
     FCT_CLIMATE_TYPES,
     FCT_ENTITY_MAP,
     FCT_NV,
-    KENNUNG_AB_WERK_AUS,
     ZUSTANDSSCHLUESSEL,
 )
 from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabelle
@@ -771,11 +771,7 @@ class ErkennungMixin:
                     # Service- und Werksebene sind vorhanden, aber
                     # standardmäßig deaktiviert (pro Entity in Home
                     # Assistant aktivierbar oder über die Optionen).
-                    enabled_default=(
-                        (level not in ADVANCED_LEVELS or self.enable_advanced)
-                        and gnmn not in KENNUNG_AB_WERK_AUS
-                    ),
-                    category="diagnostic" if gnmn in KENNUNG_AB_WERK_AUS else None,
+                    enabled_default=level not in ADVANCED_LEVELS or self.enable_advanced,
                     enum=gnmn if get_enum(gnmn) or gnmn in ZUSTANDSSCHLUESSEL else None,
                     enum_texte=self._enum_texte_fuer(gnmn, fct_type),
                     device_id=self._geraetekennung(prefix),
@@ -783,6 +779,7 @@ class ErkennungMixin:
                     device_name=fct["name"],
                     fct_type=fct_type,
                 )
+                | ADRESSFELDER.get(gnmn, {})
             )
             self.oids.add(oid)
 
