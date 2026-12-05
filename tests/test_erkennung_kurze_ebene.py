@@ -10,7 +10,9 @@ pytestmark = requires_ha()
 
 def _einzellesungen(spiel) -> list[str]:
     """Abrufe einer einzelnen Adresse (`/api/1.0/lookup/1/<knoten>/<fct>/<gn>/<mn>/0`)."""
-    return [p for p, _ in spiel.anfragen if p.startswith("/api/1.0/lookup/1/") and p.count("/") >= 9]
+    return [
+        p for p, _ in spiel.anfragen if p.startswith("/api/1.0/lookup/1/") and p.count("/") >= 9
+    ]
 
 
 async def test_eine_kurze_ebene_liest_nur_ihre_bereiche_nach():
