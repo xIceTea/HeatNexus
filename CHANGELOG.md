@@ -106,6 +106,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“, „Alarmtext“ entfällt.
 - LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
 - Eine neue Betriebswahl am Heizkreis beendet ein anstehendes Ferienprogramm, wie am Touch.
+- PuroWIN: Schalter und Betriebswahl des Kessels zeigen eine Bedienung am Gerät schneller.
 
 **Auswertung**
 - Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.

@@ -388,6 +388,7 @@ class ErkennungMixin:
             zustand_oid=f"{base}/{zustand}/0" if (zustand := definition.get("zustand")) else None,
             zustand_aus=definition.get("zustand_aus"),
             schreibweg=definition.get("schreibweg"),
+            poll_class=definition.get("poll_class"),
             # Wie die Menüwerte der Fachebene: ohne „Fachebene anzeigen“ ab Werk abgeschaltet.
             enabled_default=definition.get("enabled_default", True)
             and (definition.get("ebene") not in ADVANCED_LEVELS or self.enable_advanced),
