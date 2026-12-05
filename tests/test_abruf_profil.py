@@ -18,6 +18,7 @@ if not ha_fehlt():
     from custom_components.heatnexus.const import (
         BETRIEBSWERTE,
         CONF_PROFIL,
+        GERAETEINFO_ADRESSEN,
         POLL_TYPEN_STELLWERT,
         PROFIL_SCHONGANG,
         PROFIL_STANDARD,
@@ -59,10 +60,10 @@ async def test_im_schongang_sinkt_die_zahl_der_abfragen_je_durchlauf(name):
 
     # Dieselben Adressen bleiben im Abruf; nur ihr Takt ändert sich.
     assert set(standard) == set(schongang)
-    geaendert = {oid for oid in standard if standard[oid] != schongang[oid]}
+    geaendert = {oid for oid in standard if standard[oid] == "normal" != schongang[oid]}
     assert geaendert
     for oid in geaendert:
-        assert (standard[oid], schongang[oid]) == ("normal", "slow"), oid
+        assert schongang[oid] == "slow", oid
         assert arten(client, oid) <= POLL_TYPEN_STELLWERT, oid
         assert gnmn_aus_oid(oid) not in BETRIEBSWERTE, oid
 
@@ -77,6 +78,34 @@ async def test_der_schongang_spart_die_gezaehlten_abfragen(name, mindestens):
     standard = je_durchlauf(client, plan(client, PROFIL_STANDARD))
     schongang = je_durchlauf(client, plan(client, PROFIL_SCHONGANG))
     assert 1 - schongang / standard >= mindestens
+
+
+@pytest.mark.parametrize("name", ANLAGEN)
+async def test_im_schongang_laufen_sollwerte_mittel_und_festwerte_traege(name):
+    client = await anlage(name)
+    standard = plan(client, PROFIL_STANDARD)
+    schongang = plan(client, PROFIL_SCHONGANG)
+
+    herabgestuft = {oid for oid in standard if standard[oid] == "fast" != schongang[oid]}
+    assert herabgestuft
+    for oid in herabgestuft:
+        gnmn = gnmn_aus_oid(oid)
+        assert schongang[oid] == ("slow" if gnmn in GERAETEINFO_ADRESSEN else "normal"), oid
+        assert gnmn not in client._THERMOSTATWERTE, oid
+    # Gemessene Werte und Zustände bleiben schnell.
+    for oid in standard:
+        if standard[oid] == "fast" and "temperature" in arten(client, oid):
+            namen = {d.get("name", "") for d in client.devices if d.get("oid") == oid}
+            if not any("soll" in n.lower() for n in namen):
+                assert schongang[oid] == "fast", oid
+
+
+async def test_nennleistung_traege_und_kesselsoll_mittel_im_schongang():
+    client = await anlage("purowin-uml-puffer")
+    schongang = plan(client, PROFIL_SCHONGANG)
+    assert schongang["/1/60/0/39/61/0"] == "slow"
+    assert schongang["/1/60/0/1/7/0"] == "normal"
+    assert plan(client, PROFIL_STANDARD)["/1/60/0/1/7/0"] == "fast"
 
 
 def test_betriebswerte_sind_die_liste_des_specs_und_die_sonden():
