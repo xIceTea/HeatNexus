@@ -35,8 +35,30 @@ def speicher():
     return store
 
 
-def budget_bauen(hass, anfragen=0):
-    return pk.Protokollbudget(hass, "abc123", HOST, "Heizhaus", speicher(), anfragen=anfragen)
+class Uhr:
+    """Stellbare Uhr; die Schuld des Budgets sinkt nur mit der Zeit, die hier vergeht."""
+
+    jetzt = 1000.0
+
+    def __call__(self):
+        return self.jetzt
+
+    def vor(self, sekunden):
+        self.jetzt += sekunden
+
+
+def budget_bauen(hass, anfragen=0, uhr=None):
+    return pk.Protokollbudget(
+        hass, "abc123", HOST, "Heizhaus", speicher(), anfragen=anfragen, uhr=uhr or Uhr()
+    )
+
+
+def gespeichert(hass_storage, host, anfragen):
+    hass_storage[pk.store_key("abc123", host)] = {
+        "version": pk.STORE_VERSION,
+        "key": pk.store_key("abc123", host),
+        "data": {"anfragen": anfragen, "seit": "2026-11-01T00:00:00+00:00"},
+    }
 
 
 def hinweis(hass):
@@ -58,25 +80,50 @@ def test_nur_der_touch_ist_betroffen():
 
 
 def test_abstand_folgt_den_anfragen_des_abrufs(hass):
-    budget = budget_bauen(hass)
+    uhr = Uhr()
+    budget = budget_bauen(hass, uhr=uhr)
     # Ein kleiner Abruf bleibt beim gewählten Takt.
     assert budget.abstand(1, 60) == 60
+    uhr.vor(60)
     # 30 Anfragen kosten 30 Anteile des Tagesbudgets an Zeit.
-    assert budget.abstand(30, 60) == math.ceil(30 * 86400 / pk.ANFRAGEN_JE_TAG)
+    assert budget.abstand(30, 60) == math.ceil(30 * pk.KOSTEN_S)
+    uhr.vor(budget.abstand_s)
     assert budget.abstand(1, 60) == 60
 
 
-def test_grosser_abruf_wird_auf_die_folgenden_umgelegt(hass):
-    budget = budget_bauen(hass)
-    # Ein Abstand dauert höchstens eine Stunde; der Rest bleibt als Schuld stehen.
+def test_ein_frueher_abruf_traegt_die_offene_schuld_weiter(hass):
+    uhr = Uhr()
+    budget = budget_bauen(hass, uhr=uhr)
+    budget.abstand(30, 60)
+    # Kommt der nächste Abruf vor dem geplanten Abstand, zählt nur die vergangene Zeit.
+    uhr.vor(10)
+    assert budget.abstand(30, 60) == math.ceil(2 * 30 * pk.KOSTEN_S - 10)
+
+
+def test_die_schuld_ist_begrenzt(hass):
+    uhr = Uhr()
+    budget = budget_bauen(hass, uhr=uhr)
+    # Ein Abstand dauert höchstens eine Stunde; darüber hinaus bleibt nur begrenzt Schuld stehen.
     assert budget.abstand(5000, 60) == pk.ABSTAND_MAX_S
-    assert budget.abstand(0, 60) == pk.ABSTAND_MAX_S
-    tage = 0.0
-    for _ in range(100):
-        tage += budget.abstand(0, 60)
-    assert budget.abstand(0, 60) == 60
-    # Über alle Abrufe hinweg hält der Abstand das Tagesbudget ein.
-    assert tage + 2 * pk.ABSTAND_MAX_S >= 5000 * 86400 / pk.ANFRAGEN_JE_TAG
+    assert pk.SCHULD_MAX_S >= pk.ABSTAND_MAX_S
+    uhr.vor(pk.SCHULD_MAX_S)
+    # Nach einer Entlastung gilt wieder der gewählte Takt, sobald die Obergrenze abgetragen ist.
+    assert budget.abstand(1, 60) == 60
+
+
+def test_diagnose_nennt_schuld_und_ob_der_horizont_haelt(hass):
+    uhr = Uhr()
+    budget = budget_bauen(hass, uhr=uhr)
+    assert budget.diagnose()["horizont_gehalten"] is None
+    budget.abstand(30, 60)
+    stand = budget.diagnose()
+    assert stand["schuld_s"] == round(30 * pk.KOSTEN_S)
+    assert stand["horizont_gehalten"] is True
+    uhr.vor(600)
+    assert budget.diagnose()["schuld_s"] == round(30 * pk.KOSTEN_S - 600)
+    # Kostet ein Durchlauf mehr als der längste Abstand, wächst das Protokoll schneller als geplant.
+    budget.abstand(int(pk.ABSTAND_MAX_S / pk.KOSTEN_S) + 1, 60)
+    assert budget.diagnose()["horizont_gehalten"] is False
 
 
 def test_tagesbudget_reicht_bis_zum_hinweis_ueber_den_horizont():
@@ -139,11 +186,7 @@ def test_diagnose_nennt_beide_schwellen_und_kein_anhalten(hass):
 
 
 async def test_zaehler_ueberlebt_den_neustart(hass, hass_storage):
-    hass_storage[pk.store_key("abc123", HOST)] = {
-        "version": pk.STORE_VERSION,
-        "key": pk.store_key("abc123", HOST),
-        "data": {"anfragen": 12345, "seit": "2026-11-01T00:00:00+00:00"},
-    }
+    gespeichert(hass_storage, HOST, 12345)
     budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
     assert budget.anfragen == 12345
     assert budget.seit == "2026-11-01T00:00:00+00:00"
@@ -169,19 +212,49 @@ async def test_speicher_ohne_dict_beginnt_bei_null(hass, hass_storage):
     assert budget.anfragen == 0
 
 
-async def test_zaehler_zieht_mit_der_adresse_um(hass, hass_storage):
-    neu = "192.0.2.8"
-    hass_storage[pk.store_key("abc123", HOST)] = {
-        "version": pk.STORE_VERSION,
-        "key": pk.store_key("abc123", HOST),
-        "data": {"anfragen": 777, "seit": "2026-11-01T00:00:00+00:00"},
-    }
-    hass.data.setdefault(pk.UMZUG, {})[("abc123", neu)] = HOST
-    budget = await pk.Protokollbudget.laden(hass, "abc123", neu, "Heizhaus")
-    assert budget.anfragen == 777
-    assert hass_storage[pk.store_key("abc123", neu)]["data"]["anfragen"] == 777
+NEU = "192.0.2.8"
+
+
+async def test_zaehler_zieht_sofort_mit_der_adresse_um(hass, hass_storage):
+    gespeichert(hass_storage, HOST, 777)
+    await pk.umziehen(hass, "abc123", HOST, NEU)
+    assert hass_storage[pk.store_key("abc123", NEU)]["data"]["anfragen"] == 777
     assert pk.store_key("abc123", HOST) not in hass_storage
-    assert not hass.data[pk.UMZUG]
+    budget = await pk.Protokollbudget.laden(hass, "abc123", NEU, "Heizhaus")
+    assert budget.anfragen == 777
+
+
+async def test_umzug_ohne_zaehler_legt_keinen_an(hass, hass_storage):
+    await pk.umziehen(hass, "abc123", HOST, NEU)
+    assert pk.store_key("abc123", NEU) not in hass_storage
+
+
+async def test_laufendes_budget_zaehlt_unter_der_neuen_adresse_weiter(hass, hass_storage):
+    gespeichert(hass_storage, HOST, 777)
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
+    await budget.async_umziehen(NEU)
+    budget.zaehlen(3)
+    await budget.async_entladen()
+    assert hass_storage[pk.store_key("abc123", NEU)]["data"]["anfragen"] == 780
+    assert pk.store_key("abc123", HOST) not in hass_storage
+
+
+async def test_entferntes_budget_schreibt_nichts_mehr(hass, hass_storage):
+    gespeichert(hass_storage, HOST, 777)
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
+    await budget.async_entfernen()
+    assert pk.store_key("abc123", HOST) not in hass_storage
+    # Das Entladen nach dem Entfernen der Steuerung legt Speicher und Hinweis nicht wieder an.
+    budget.zaehlen(pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
+    await budget.async_entladen()
+    assert pk.store_key("abc123", HOST) not in hass_storage
+    assert hinweis(hass) is None and dringend(hass) is None
+
+
+async def test_entfernen_ohne_geladene_anlage_loescht_den_speicher(hass, hass_storage):
+    gespeichert(hass_storage, HOST, 777)
+    await pk.entfernen(hass, "abc123", HOST)
+    assert pk.store_key("abc123", HOST) not in hass_storage
 
 
 async def test_entladen_speichert_sofort(hass):
@@ -198,6 +271,8 @@ def client_bauen(anfragen_je_abruf):
     client.noch_offen = 0
     client.messreihe = Messreihe()
     client.anfragen_insgesamt = 0
+    client.geraeteinfo = {}
+    client.close = AsyncMock()
 
     async def fetch_all(budget=None):
         client.anfragen_insgesamt += anfragen_je_abruf
@@ -211,20 +286,54 @@ def koordinator(hass, client, budget):
     eintrag = MagicMock()
     eintrag.entry_id = "abc123"
     lauf = VerbindungLauf(hass, "abc123", HOST, "Heizhaus", speicher(), [])
-    return WindhagerDataUpdateCoordinator(
-        hass, client, eintrag, HOST, "Heizhaus", lauf, 60, protokoll=budget
-    )
+    coordinator = WindhagerDataUpdateCoordinator(hass, client, eintrag, HOST, "Heizhaus", lauf, 60)
+    coordinator.protokoll = budget
+    return coordinator
 
 
-async def test_koordinator_zaehlt_und_streckt_den_abstand(hass):
+async def test_koordinator_zaehlt_alles_und_streckt_nur_um_den_durchlauf(hass):
     client = client_bauen(40)
+    # Anfragen vor dem ersten Durchlauf, etwa vom Einlesen.
     client.anfragen_insgesamt = 500
-    budget = budget_bauen(hass)
+    uhr = Uhr()
+    budget = budget_bauen(hass, uhr=uhr)
     coordinator = koordinator(hass, client, budget)
     await coordinator._async_update_data()
     assert budget.anfragen == 540
-    # Alle Anfragen seit dem Start kosten Zeit, auch die beim Einrichten.
-    assert coordinator.update_interval == timedelta(seconds=pk.ABSTAND_MAX_S)
+    durchlauf = timedelta(seconds=math.ceil(40 * pk.KOSTEN_S))
+    assert coordinator.update_interval == durchlauf
+    # Auch zwischen zwei Durchläufen zählt jede Anfrage, streckt den Abstand aber nicht.
+    client.anfragen_insgesamt += 500
+    uhr.vor(budget.abstand_s)
+    await coordinator._async_update_data()
+    assert budget.anfragen == 1080
+    assert coordinator.update_interval == durchlauf
+
+
+async def test_budget_entsteht_sobald_das_touch_bekannt_ist(hass, hass_storage):
+    client = client_bauen(40)
+    coordinator = koordinator(hass, client, None)
+    await coordinator._async_update_data()
+    assert coordinator.protokoll is None
+    client.geraeteinfo = dict(TOUCH)
+    await coordinator._async_update_data()
+    # Die Anfragen seit dem Start zählen mit.
+    assert coordinator.protokoll.anfragen == 80
+    await coordinator.protokoll_abschliessen()
+    assert hass_storage[pk.store_key("abc123", HOST)]["data"]["anfragen"] == 80
+
+
+async def test_entladen_zaehlt_den_offenen_rest(hass):
+    from custom_components.heatnexus import _anlage_schliessen
+
+    client = client_bauen(40)
+    budget = budget_bauen(hass)
+    coordinator = koordinator(hass, client, budget)
+    await coordinator._async_update_data()
+    client.anfragen_insgesamt += 7
+    await _anlage_schliessen(coordinator)
+    assert budget.anfragen == 47
+    budget._store.async_save.assert_awaited_with({"anfragen": 47, "seit": budget.seit})
 
 
 async def test_koordinator_ohne_touch_bleibt_beim_takt(hass):

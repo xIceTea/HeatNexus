@@ -25,11 +25,11 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .exceptions import mit_text
+from .protokoll import Protokollbudget, betroffen
 from .texte import woerterbuch
 from .zirkulation import steht_still
 
 if TYPE_CHECKING:
-    from .protokoll import Protokollbudget
     from .verbindung_lauf import VerbindungLauf
 
 _LOGGER = logging.getLogger(__name__)
@@ -47,7 +47,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         label,
         verbindung: VerbindungLauf,
         update_interval=UPDATE_INTERVAL,
-        protokoll: Protokollbudget | None = None,
     ):
         """Coordinator für genau eine Anlage."""
         super().__init__(
@@ -86,7 +85,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         # Gehalten, solange ein Abruf läuft; `async_shutdown` wartet ihn damit ab.
         self._abruf_laeuft = asyncio.Lock()
         # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
-        self.protokoll = protokoll
+        self.protokoll: Protokollbudget | None = None
         # Ab null, damit auch die Anfragen des Einrichtens mitzählen.
         self._anfragen_gezaehlt = 0
 
@@ -179,6 +178,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         """Werte der Anlage holen; danach die Verbindung bewerten, auch nach einem Fehlschlag."""
         async with self._abruf_laeuft:
             erfolgreich = False
+            vorher = self._anfragen_insgesamt()
             try:
                 daten = await self._abrufen()
                 # Ein einzelner Fehlschlag liefert alte Werte; gelungen ist nur ein Abruf ohne ihn.
@@ -186,22 +186,43 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 return daten
             finally:
                 self._verbindung_bewerten(erfolgreich)
-                self._protokoll_fuehren()
+                await self._protokoll_fuehren(self._anfragen_insgesamt() - vorher)
 
     def _anfragen_insgesamt(self) -> int:
         wert = getattr(self.client, "anfragen_insgesamt", 0)
         return wert if isinstance(wert, int) else 0
 
-    def _protokoll_fuehren(self) -> None:
-        """Am Touch alle Anfragen seit dem letzten Abruf zählen und den nächsten danach strecken."""
-        jetzt = self._anfragen_insgesamt()
-        neu, self._anfragen_gezaehlt = jetzt - self._anfragen_gezaehlt, jetzt
+    async def _protokoll_nachholen(self) -> None:
+        """Das Budget anlegen, sobald die Steuerung als InfoWIN Touch bekannt ist."""
+        if self.protokoll is None and betroffen(getattr(self.client, "geraeteinfo", None)):
+            self.protokoll = await Protokollbudget.laden(
+                self.hass, self.config_entry.entry_id, self.host, self.label
+            )
+
+    def _anfragen_zaehlen(self) -> None:
+        """Alle Anfragen seit dem letzten Zählen ins Budget geben, gleich woher sie kamen."""
         if self.protokoll is None:
             return
+        jetzt = self._anfragen_insgesamt()
+        neu, self._anfragen_gezaehlt = jetzt - self._anfragen_gezaehlt, jetzt
         self.protokoll.zaehlen(neu)
-        abstand = timedelta(seconds=self.protokoll.abstand(neu, self._takt))
+
+    async def _protokoll_fuehren(self, im_durchlauf: int) -> None:
+        """Am Touch jede Anfrage zählen; nur die des Durchlaufs strecken den nächsten Abstand."""
+        await self._protokoll_nachholen()
+        if self.protokoll is None:
+            return
+        self._anfragen_zaehlen()
+        abstand = timedelta(seconds=self.protokoll.abstand(im_durchlauf, self._takt))
         if self.update_interval is None or self.update_interval < abstand:
             self.update_interval = abstand
+
+    async def protokoll_abschliessen(self) -> None:
+        """Vor dem Entladen die Anfragen seit dem letzten Durchlauf zählen und sofort speichern."""
+        await self._protokoll_nachholen()
+        if self.protokoll is not None:
+            self._anfragen_zaehlen()
+            await self.protokoll.async_entladen()
 
     async def async_shutdown(self) -> None:
         """Keine neuen Abrufe mehr starten und einen laufenden zu Ende gehen lassen."""

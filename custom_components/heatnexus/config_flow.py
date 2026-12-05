@@ -732,7 +732,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             self._quellen_umstellen(entry, alt, neu_host)
             # Das Archiv zieht erst beim Neuladen um, nachdem der alte Sammler gespeichert hat.
             self.hass.data.setdefault(BEFUND_UMZUG, {})[(entry.entry_id, neu_host)] = alt
-            self.hass.data.setdefault(protokoll.UMZUG, {})[(entry.entry_id, neu_host)] = alt
+            await protokoll.umziehen(self.hass, entry.entry_id, alt, neu_host)
         return self._uebernehmen_und_beenden(
             entry, {**entry.data, CONF_SYSTEMS: neu}, grund, options=optionen
         )

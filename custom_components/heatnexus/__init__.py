@@ -443,11 +443,8 @@ async def _anlage_verbinden(
         await _geraeteinfo_nachholen(client, mem_cache, cache_key)
 
     verbindung = await VerbindungLauf.laden(hass, entry.entry_id, host, label)
-    budget = None
-    if protokoll.betroffen(client.geraeteinfo):
-        budget = await protokoll.Protokollbudget.laden(hass, entry.entry_id, host, label)
     coordinator = WindhagerDataUpdateCoordinator(
-        hass, client, entry, host, label, verbindung, scope["update_interval"], protokoll=budget
+        hass, client, entry, host, label, verbindung, scope["update_interval"]
     )
     await _vorabstand_setzen(entry, client, coordinator, host)
     await coordinator.async_config_entry_first_refresh()
@@ -660,8 +657,7 @@ async def _anlage_schliessen(coordinator: WindhagerDataUpdateCoordinator) -> Non
     """Den Abruf einstellen und abwarten, die Bewertung sichern, dann die Verbindung schließen."""
     await coordinator.async_shutdown()
     await coordinator.verbindung.async_entladen()
-    if coordinator.protokoll is not None:
-        await coordinator.protokoll.async_entladen()
+    await coordinator.protokoll_abschliessen()
     await coordinator.client.close()
 
 
