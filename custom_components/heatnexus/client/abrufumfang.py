@@ -24,10 +24,10 @@ TAG_S = 86400
 def laufzeit_gueltig(wahl: object) -> int:
     """Die gewählte Laufzeit bis zum Hinweis, auch als Text; ohne gültige Wahl die Vorgabe."""
     try:
-        tage = int(str(wahl))
+        zahl = float(str(wahl))
     except ValueError:
         return LAUFZEIT_VORGABE
-    return tage if tage in LAUFZEITEN_TAGE else LAUFZEIT_VORGABE
+    return int(zahl) if zahl in LAUFZEITEN_TAGE else LAUFZEIT_VORGABE
 
 
 def anfragen_je_tag(laufzeit_tage: int) -> int:

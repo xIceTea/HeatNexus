@@ -57,7 +57,7 @@ def test_ein_zu_grosser_durchlauf_nennt_die_erreichbare_laufzeit():
     assert stand["tage_bis_hinweis"] == pytest.approx(55.6, abs=0.1)
 
 
-@pytest.mark.parametrize(("wahl", "tage"), [(14, 14), ("120", 120), (15, 60), (None, 60)])
+@pytest.mark.parametrize(("wahl", "tage"), [(14, 14), ("120", 120), (14.0, 14), (14.5, 60), (15, 60), (None, 60)])
 def test_nur_eine_angebotene_laufzeit_gilt(wahl, tage):
     assert au.laufzeit_gueltig(wahl) == tage
 
