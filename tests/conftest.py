@@ -72,12 +72,15 @@ def _an_paket_binden(voller_name: str) -> None:
 
     Findet ein Paket ein Untermodul schon im Speicher, bindet Python es nicht nach.
     """
+    modul = sys.modules[voller_name]
     eltern, _, kind = voller_name.rpartition(".")
     if (paket := sys.modules.get(eltern)) is not None:
-        setattr(paket, kind, sys.modules[voller_name])
+        setattr(paket, kind, modul)
+    if not hasattr(modul, "__path__"):
+        return
     for name, untermodul in list(sys.modules.items()):
         if name.rpartition(".")[0] == voller_name:
-            setattr(sys.modules[voller_name], name.rpartition(".")[2], untermodul)
+            setattr(modul, name.rpartition(".")[2], untermodul)
 
 
 def ha_fehlt() -> bool:
