@@ -120,3 +120,41 @@ async def test_falsches_passwort_kommt_nicht_durch(anlage):
         await client.close()
 
     assert status == 401
+
+
+async def test_jeder_sendeversuch_zaehlt_auch_die_aufforderung(anlage):
+    """Das InfoWIN Touch protokolliert auch die 401; danach meldet sich der Client gleich mit an."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    client = WindhagerHttpClient(f"{anlage.host}:{anlage.port}", PASSWORT, username=BENUTZER)
+    url = f"http://{anlage.host}:{anlage.port}/api/1.0/lookup/1/15/0/0/0/0"
+    try:
+        await client._get(url)
+        assert (client.anfragen_insgesamt, client.anmeldeaufforderungen) == (2, 1)
+        await client._get(url)
+    finally:
+        await client.close()
+
+    assert client.anfragen_insgesamt == len(anlage.versuche) == 3
+    assert client.anmeldeaufforderungen == 1
+
+
+async def test_nur_anfragen_des_abrufs_zaehlen_fuer_den_durchlauf(anlage):
+    """Schreiben und andere Anfragen nebenher strecken den Abstand am Touch nicht."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+    from custom_components.heatnexus.client.antwortzeit import IM_ABRUF
+
+    client = WindhagerHttpClient(f"{anlage.host}:{anlage.port}", PASSWORT, username=BENUTZER)
+    url = f"http://{anlage.host}:{anlage.port}/api/1.0/lookup/1/15/0/0/0/0"
+    try:
+        token = IM_ABRUF.set(True)
+        try:
+            await client._get(url)
+        finally:
+            IM_ABRUF.reset(token)
+        await client._get(url)
+    finally:
+        await client.close()
+
+    assert client.anfragen_im_abruf == 2
+    assert client.anfragen_insgesamt == 3
