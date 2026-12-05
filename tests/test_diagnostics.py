@@ -403,6 +403,23 @@ def test_am_touch_im_schongang_nennt_der_export_abstand_und_laufzeit(diagnostics
     assert budget["alter_s"]["slow"] == 30 * budget["abstand_s"]
 
 
+def test_am_touch_im_standard_nennt_der_export_die_tage_bis_zum_hinweis(diagnostics):
+    from custom_components.heatnexus.client import abrufumfang as au
+
+    coordinator = _coordinator()
+    coordinator.client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+    coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 53.0, "takte": {}}
+    coordinator._takt = 60
+
+    menge = diagnostics._anlage(coordinator)["abfragemenge"]
+    assert "budget" not in menge
+    assert menge["ohne_budget"] == {
+        "abstand_s": 60,
+        "tage_bis_hinweis": round(au.tage_bis_hinweis(53, 60), 1),
+    }
+    assert menge["ohne_budget"]["tage_bis_hinweis"] == 1.7
+
+
 def test_ein_zeitprogramm_wird_nicht_als_fehlend_gelesen(diagnostics):
     """Es läuft über den object-Endpunkt; die Frage nach dem Abruf entfällt."""
     koordinator = _coordinator()

@@ -17,7 +17,8 @@ from . import verwaiste
 from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
-from .client.abrufumfang import rechnung
+from .client.abrufumfang import rechnung, tage_bis_hinweis
+from .client.gemeinsam import ist_touch
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import laufzeitdaten
 from .stromtarif_lauf import Lieferung
@@ -271,12 +272,24 @@ def _abrufzustand(coordinator) -> dict[str, Any]:
 
 
 def _abfragemenge(coordinator) -> dict[str, Any]:
-    """Anfragen je Durchlauf je Klasse und Gerät; am Touch im Schongang dazu Abstand und Laufzeit."""
+    """Anfragen je Durchlauf je Klasse und Gerät; am Touch dazu Abstand und Tage bis zum Hinweis.
+
+    Im Schongang rechnet das Budget den Abstand, im Standard gilt der eingestellte Takt.
+    """
     client = coordinator.client
     umfang = client.abrufumfang()
-    if not client.unter_budget:
+    if not client.unter_budget and not ist_touch(client.geraeteinfo):
         return umfang
     takt = int(coordinator._takt)
+    if not client.unter_budget:
+        tage = tage_bis_hinweis(umfang["anfragen_je_durchlauf"], takt)
+        return {
+            **umfang,
+            "ohne_budget": {
+                "abstand_s": takt,
+                "tage_bis_hinweis": None if tage is None else round(tage, 1),
+            },
+        }
     return {
         **umfang,
         "budget": rechnung(
@@ -371,7 +384,11 @@ def _anlage(coordinator) -> dict[str, Any]:
         "abfragemenge": _abfragemenge(coordinator),
         "verbindung": coordinator.verbindung.diagnose(),
         # Nur am InfoWIN Touch: geschätzter Anteil am Zugriffsprotokoll und Abstand der Abrufe.
-        "zugriffsprotokoll": coordinator.protokoll.diagnose() if coordinator.protokoll else None,
+        "zugriffsprotokoll": (
+            coordinator.protokoll.diagnose(coordinator.laufzeit_tage)
+            if coordinator.protokoll
+            else None
+        ),
         "entitaeten_nach_typ": dict(sorted(nach_typ.items())),
         "entitaeten_nach_ebene": dict(sorted(nach_ebene.items())),
         # Je Gerät eine Zeile, nicht je Datenpunkt: Sonst füllen die
