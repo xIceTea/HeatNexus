@@ -26,7 +26,15 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
-from . import device_db, energy_pilot, error_texts, stromtarif_takt, verwaiste, waermequelle
+from . import (
+    device_db,
+    energy_pilot,
+    error_texts,
+    protokoll,
+    stromtarif_takt,
+    verwaiste,
+    waermequelle,
+)
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
 from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
@@ -808,6 +816,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         await Store(
             hass, VERBINDUNG_STORE_VERSION, verbindung_store_key(entry.entry_id, system[CONF_HOST])
         ).async_remove()
+        await protokoll.entfernen(hass, entry.entry_id, system[CONF_HOST])
     if not hass.config_entries.async_entries(DOMAIN):
         await async_remove_dashboard(hass)
         await karte_ressource_entfernen(hass)

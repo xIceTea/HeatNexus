@@ -800,6 +800,28 @@
       "title": "Taal gewijzigd – herstart nodig",
       "description": "De taal van de namen is gewijzigd. HeatNexus leest de nieuwe namen al van de regelaar; ze worden zichtbaar na een herstart van Home Assistant.\n\nDaarna verdwijnt deze melding vanzelf."
     },
+    "protokoll_voll": {
+      "title": "{anlage}: logboek van de InfoWIN Touch raakt vol",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "InfoWIN Touch stroomloos herstarten",
+            "description": "De InfoWIN Touch van **{anlage}** schrijft elke opvraging in een logboek in het werkgeheugen. Het logboek groeit tot het apparaat opnieuw opstart. Raakt het geheugen op, dan blijft het scherm zwart of valt de regeling uit.\n\nHeatNexus telt de opvragingen mee. Vanaf ongeveer {hinweis_mb} MB verschijnt deze melding, vanaf ongeveer {dringend_mb} MB een tweede, dringende. HeatNexus blijft uitlezen, en het logboek groeit met elke opvraging.\n\nHet logboek wordt pas leeg als de Touch zonder stroom is geweest. Opnieuw starten via het menu van de Touch is niet genoeg, dat start alleen het scherm opnieuw. Een ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel. Volg bij het uit- en inschakelen de handleiding van de ketel.\n\nBevestig hier zodra de Touch zonder stroom is geweest. HeatNexus begint dan opnieuw te tellen."
+          }
+        }
+      }
+    },
+    "protokoll_dringend": {
+      "title": "{anlage}: het scherm van de InfoWIN Touch kan uitvallen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "InfoWIN Touch stroomloos herstarten",
+            "description": "Het logboek van de InfoWIN Touch van **{anlage}** is volgens de telling van HeatNexus tot ongeveer {dringend_mb} MB gegroeid. Het scherm van de Touch kan nu uitvallen en blijft dan zwart.\n\nHeatNexus blijft uitlezen, en het logboek groeit met elke opvraging.\n\nMaak de verwarming kort stroomloos; pas dan is het logboek leeg. Opnieuw starten via het menu van de Touch is niet genoeg, dat start alleen het scherm opnieuw. Een ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel. Volg bij het uit- en inschakelen de handleiding van de ketel.\n\nBevestig daarna deze melding. HeatNexus begint dan opnieuw te tellen."
+          }
+        }
+      }
+    },
     "verwaiste_entitaeten": {
       "title": "{anzahl} entiteiten zonder datapunt",
       "fix_flow": {
