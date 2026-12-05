@@ -108,6 +108,47 @@ async def test_nennleistung_traege_und_kesselsoll_mittel_im_schongang():
     assert plan(client, PROFIL_STANDARD)["/1/60/0/1/7/0"] == "fast"
 
 
+async def test_im_schongang_am_touch_kommt_der_alarmcode_aus_dem_stoerspeicher(monkeypatch):
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    alarmcode = "/1/60/0/2/0/0"
+    eintraege = [{"id": 2, "knoten": 60, "code": "0384", "aktiv": True}]
+
+    async def stoerspeicher(_meldungen=None):
+        client.stoerspeicher_vorhanden = True
+        return eintraege
+
+    gelesen: list[str] = []
+    lesen = client._fetch_oid
+
+    async def fetch_oid(oid):
+        gelesen.append(oid)
+        return await lesen(oid)
+
+    monkeypatch.setattr(client, "_fetch_stoerspeicher", stoerspeicher)
+    monkeypatch.setattr(client, "_fetch_oid", fetch_oid)
+    client.geraeteinfo = dict(TOUCH)
+    client._rest.add(alarmcode)
+
+    daten = await client.fetch_all()
+    assert daten["oids"][alarmcode] == "384"
+    assert alarmcode not in gelesen
+    assert alarmcode not in client.abrufplan
+
+    eintraege[0]["aktiv"] = False
+    assert (await client.fetch_all())["oids"][alarmcode] == "65535"
+
+    # Im Standard liest der Abruf die Adresse wieder selbst.
+    client.profil_waehlen(PROFIL_STANDARD)
+    assert alarmcode in client.abrufplan
+
+
+async def test_ohne_stoerspeicher_bleibt_der_alarmcode_im_abruf():
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    client.geraeteinfo = dict(TOUCH)
+    client.stoerspeicher_vorhanden = False
+    assert "/1/60/0/2/0/0" in client.abrufplan
+
+
 def test_betriebswerte_sind_die_liste_des_specs_und_die_sonden():
     assert {"39/95", "39/57", "43/79"}.isdisjoint(BETRIEBSWERTE)
     assert {f"43/{mn}" for mn in range(34, 42)} <= BETRIEBSWERTE
