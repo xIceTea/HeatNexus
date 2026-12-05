@@ -158,3 +158,101 @@ async def test_nur_anfragen_des_abrufs_zaehlen_fuer_den_durchlauf(anlage):
 
     assert client.anfragen_im_abruf == 2
     assert client.anfragen_insgesamt == 3
+
+
+@pytest.fixture
+async def steuerung(aiohttp_server, socket_enabled):
+    """Wie `anlage`, dazu Schreiben, Objekte, Fehlantworten und eine Antwort, die ausbleibt.
+
+    `folge[(Methode, Pfad)]` nennt die Status der angemeldeten Antworten der Reihe nach, danach 200.
+    """
+    import asyncio
+
+    from aiohttp import web
+
+    versuche: list[str] = []
+    folge: dict[tuple[str, str], list[int]] = {}
+
+    async def antworten(request: web.Request) -> web.Response:
+        kopf = request.headers.get("Authorization", "")
+        versuche.append(kopf)
+        if not kopf.startswith("Digest "):
+            return web.Response(
+                status=401,
+                headers={
+                    "WWW-Authenticate": f'Digest realm="{REALM}", qop="auth", nonce="{NONCE}"'
+                },
+            )
+        if request.path.endswith("/0/7/0"):
+            await asyncio.sleep(5)
+        status = (folge.get((request.method, request.path)) or [200]).pop(0)
+        return web.json_response({"value": "12.5"}, status=status)
+
+    app = web.Application()
+    app.router.add_route("*", "/api/1.0/{pfad:.*}", antworten)
+    server = await aiohttp_server(app)
+    server.versuche = versuche
+    server.folge = folge
+    return server
+
+
+@pytest.fixture
+def ohne_pausen(monkeypatch):
+    from custom_components.heatnexus.client import transport
+
+    monkeypatch.setattr(transport, "LESE_WIEDERHOLPAUSE_S", 0)
+    monkeypatch.setattr(transport, "SCHREIB_WIEDERHOLPAUSE_S", 0)
+    monkeypatch.setattr(transport, "ANFRAGE_TIMEOUT", 0.5)
+
+
+def _verbinden(server):
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    return WindhagerHttpClient(f"{server.host}:{server.port}", PASSWORT, username=BENUTZER)
+
+
+async def test_wiederholtes_lesen_nach_502_zaehlt_jeden_versuch(steuerung, ohne_pausen):
+    client = _verbinden(steuerung)
+    steuerung.folge[("GET", "/api/1.0/datapoint/1/60/0/1/7/0")] = [502]
+    try:
+        _, status = await client._datapoint_lesen("/1/60/0/1/7/0")
+    finally:
+        await client.close()
+    assert status == 200
+    # Aufforderung, 502, Wiederholung.
+    assert client.anfragen_insgesamt == len(steuerung.versuche) == 3
+
+
+async def test_schreiben_mit_wiederholung_zaehlt_jeden_versuch(steuerung, ohne_pausen):
+    client = _verbinden(steuerung)
+    steuerung.folge[("PUT", "/api/1.0/datapoint")] = [503, 502]
+    try:
+        await client.update("/1/60/0/3/50/0", "3")
+    finally:
+        await client.close()
+    assert client.anfragen_insgesamt == len(steuerung.versuche) == 4
+
+
+async def test_objekt_und_zeitueberschreitung_zaehlen_je_einmal(steuerung, ohne_pausen):
+    client = _verbinden(steuerung)
+    try:
+        _, status = await client.fetch_object("/1/60/0/3/61/0")
+        assert status == 200
+        with pytest.raises(TimeoutError):
+            await client._get(f"{client.basis}/api/1.0/datapoint/1/60/0/0/7/0")
+    finally:
+        await client.close()
+    # Aufforderung und Objekt, dann die Anfrage ohne Antwort.
+    assert client.anfragen_insgesamt == len(steuerung.versuche) == 3
+
+
+async def test_eine_anfrage_nach_dem_schliessen_zaehlt_nicht(steuerung):
+    """Sie geht nicht hinaus und landet darum nicht im Protokoll des Touch."""
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    client = _verbinden(steuerung)
+    await client._get(f"{client.basis}/api/1.0/datapoint/1/60/0/1/7/0")
+    await client.close()
+    with pytest.raises(CannotConnect):
+        await client._get(f"{client.basis}/api/1.0/datapoint/1/60/0/1/7/0")
+    assert client.anfragen_insgesamt == len(steuerung.versuche) == 2

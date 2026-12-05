@@ -851,17 +851,3 @@ async def test_die_vormerkung_verfaellt(client, monkeypatch):
     monkeypatch.setattr(time, "monotonic", lambda: gesetzt + VORMERK_MAX_ALTER_S + 1)
     assert c.ueberlagern({"/1/60/0/9/75/0": "1"}) == {"/1/60/0/9/75/0": "1"}
     assert c._vorgemerkt == {}
-
-
-async def test_eine_anfrage_nach_dem_schliessen_zaehlt_nicht(client_module):
-    """Sie geht nicht hinaus und landet darum nicht im Protokoll des Touch."""
-    from custom_components.heatnexus.exceptions import CannotConnect
-
-    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
-    c._session = _Sitzung(_Antwort(200, b'{"value": "63.5"}'))
-    await c.close()
-
-    with pytest.raises(CannotConnect):
-        await c._get(f"{c.basis}/api/1.0/lr/1/60/0/0/7/0")
-
-    assert c.anfragen_insgesamt == 0
