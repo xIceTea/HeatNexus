@@ -18,6 +18,7 @@ from ..const import (
     FCT_ENTITY_MAP,
     FETCH_CONCURRENCY,
     FOLGEWERTE,
+    GERAETEINFO_ADRESSEN,
     POLL_BEFUND,
     POLL_BLOCK,
     POLL_CONCURRENCY,
@@ -56,6 +57,11 @@ _LOGGER = logging.getLogger(__name__)
 OBJEKTE_JE_STAPEL = 3
 # Anteil des Zeitfensters, den die Zeitprogramme höchstens bekommen.
 OBJEKTE_ANTEIL = 0.5
+# Software- und Hardwarestand, Gerätetyp: ändern sich nur mit einem Update der Anlage.
+TEXTE_ABSTAND_S = 24 * 3600
+# `2/0` Alarmcode; 65535 meldet die Anlage, wenn kein Code anliegt.
+ALARMCODE = "2/0"
+KEIN_ALARMCODE = "65535"
 
 
 def ist_zeitprogramm(wert) -> bool:
@@ -93,6 +99,7 @@ class AbrufMixin:
         "/3/58/0",  # Behaglichkeitskorrektur
         "/1/20/0",  # Heizkreispumpe (für hvac_action)
     )
+    _THERMOSTATWERTE = frozenset(s.strip("/").rsplit("/", 1)[0] for s in _CLIMATE_POLL_SUFFIXES)
 
     # Alle Meldungsfelder eines Geräts (FE01msg, FE02msg, …) – mehrere
     # gleichzeitige Störungen reihen sich aneinander.
@@ -132,11 +139,38 @@ class AbrufMixin:
         """
         self._plan_auffrischen()
         mengen = (self.poll_oids, self._dynamic_oids, self._abgemeldet)
-        stand = (self._planstand, *((id(m), len(m)) for m in mengen))
+        ersetzt = self._alarmcode_aus_stoerspeicher()
+        stand = (self._planstand, ersetzt, *((id(m), len(m)) for m in mengen))
         if self._plan_zwischenstand is None or self._plan_zwischenstand[0] != stand:
-            plan = frozenset((self.poll_oids | self._dynamic_oids) - self._abgemeldet)
-            self._plan_zwischenstand = (stand, plan)
+            plan = (self.poll_oids | self._dynamic_oids) - self._abgemeldet
+            if ersetzt:
+                plan = {oid for oid in plan if gnmn_aus_oid(oid) != ALARMCODE}
+            self._plan_zwischenstand = (stand, frozenset(plan))
         return self._plan_zwischenstand[1]
+
+    def _alarmcode_aus_stoerspeicher(self) -> bool:
+        """Im Schongang am Touch: Das Bediengerät füllt den Störspeicher selbst aus `2/0` Alarmcode."""
+        return (
+            self.profil == PROFIL_SCHONGANG
+            and ist_touch(self.geraeteinfo)
+            and self.stoerspeicher_vorhanden is True
+        )
+
+    def _alarmcodes(self, eintraege: list[dict] | None) -> dict[str, str]:
+        """`2/0` Alarmcode je Knoten aus dem jüngsten anliegenden Eintrag des Störspeichers."""
+        if eintraege is None or not self._alarmcode_aus_stoerspeicher():
+            return {}
+        codes: dict[str, str] = {}
+        for eintrag in eintraege:
+            code = str(eintrag.get("code") or "").strip()
+            if eintrag.get("aktiv") and code.isdigit():
+                codes.setdefault(str(eintrag.get("knoten")), str(int(code)))
+        adressen = (self.poll_oids | self._dynamic_oids) - self._abgemeldet
+        return {
+            oid: codes.get(oid.split("/")[2], KEIN_ALARMCODE)
+            for oid in adressen
+            if gnmn_aus_oid(oid) == ALARMCODE
+        }
 
     def _plan_auffrischen(self) -> None:
         """Adressen und Klassen neu bestimmen, wenn eine Abschaltung oder das Profil sie ändert."""
@@ -318,6 +352,8 @@ class AbrufMixin:
         if kuratiert := self._kuratierte_klasse(beschreibung):
             return kuratiert
         klasse = self._poll_klasse(beschreibung)
+        if self.profil == PROFIL_SCHONGANG and klasse == POLL_FAST:
+            return self._schnell_im_schongang(beschreibung)
         if (
             self.profil == PROFIL_SCHONGANG
             and klasse == POLL_NORMAL
@@ -326,6 +362,24 @@ class AbrufMixin:
         ):
             return POLL_SLOW
         return klasse
+
+    @classmethod
+    def _schnell_im_schongang(cls, beschreibung: dict) -> str:
+        """Schnell bleibt, was sich laufend bewegt; Thermostatwerte immer.
+
+        Vom Regler gerechnete Sollwerte und ihre Schaltpunkte laufen im mittleren Takt, Festwerte träge.
+        """
+        gnmn = gnmn_aus_oid(beschreibung.get("oid"))
+        if gnmn in cls._THERMOSTATWERTE:
+            return POLL_FAST
+        if gnmn in GERAETEINFO_ADRESSEN:
+            return POLL_SLOW
+        typ = beschreibung.get("type")
+        if typ == "schaltpunkt" or (
+            typ not in POLL_TYPEN_STELLWERT and "soll" in mustername(beschreibung).lower()
+        ):
+            return POLL_NORMAL
+        return POLL_FAST
 
     def mitzulesen(self, oid: str, wert: str) -> tuple[set[str], set[str]]:
         """Was nach dem Schreiben von `wert` auf `oid` mitgelesen wird, soweit es im Abruf steht.
@@ -504,7 +558,7 @@ class AbrufMixin:
             self._objekte_offen = []
             return {}
         if not self._objekte_offen:
-            self._objekte_offen = list(objekte)
+            self._objekte_offen = self.time_programs + self._faellige_texte()
             self._objekte_status = []
 
         # Ungelesene behalten ihren letzten Stand; nur eine Absage nimmt ein Objekt weg.
@@ -537,6 +591,17 @@ class AbrufMixin:
 
     # Antworten, mit denen die Anlage ein Objekt ausdrücklich nicht führt.
     _OBJEKT_ABSAGE = (404, 409)
+
+    # Zeitpunkt (monoton), zu dem die Textobjekte zuletzt alle anstanden.
+    _texte_angestanden: float | None = None
+
+    def _faellige_texte(self) -> list[dict]:
+        """Textobjekte beim Start und einmal am Tag; ein neues sofort, sonst stünde es leer da."""
+        jetzt = time.monotonic()
+        if self._texte_angestanden is None or jetzt - self._texte_angestanden >= TEXTE_ABSTAND_S:
+            self._texte_angestanden = jetzt
+            return list(self.objekt_texte)
+        return [d for d in self.objekt_texte if d["oid"] not in self._objekte_versucht]
 
     def _objekt_einordnen(self, tp: dict, wert, objects: dict) -> None:
         """Ein gelesenes Objekt als Zeitprogramm oder als Textwert ablegen."""
@@ -706,7 +771,7 @@ class AbrufMixin:
                 faellig.add(oid)
         # Was beim letzten Mal nicht mehr in die Zeit passte, ist weiterhin
         # fällig – unabhängig von seiner Klasse.
-        return faellig | (self._rest - self._abgemeldet)
+        return faellig | ((self._rest - self._abgemeldet) & (self.abrufplan | self._ruhend))
 
     async def _lese_faellige(self, faellig: set, ende: float | None = None) -> tuple[set, int]:
         """Die fälligen OIDs lesen – jede einzeln, bis die Zeit aufgebraucht ist.
@@ -965,6 +1030,7 @@ class AbrufMixin:
         self.poll_seconds += time.monotonic() - poll_begonnen
         werte = dict(self._letzte_werte)
         werte.update(self._object_texts)
+        werte.update(self._alarmcodes(stoerspeicher))
         werte = self.ueberlagern(werte)
         return {
             "devices": self.geraeteliste,
