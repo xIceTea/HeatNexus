@@ -796,18 +796,18 @@
         "step": {
           "confirm": {
             "title": "InfoWIN Touch stromlos neu starten",
-            "description": "Das InfoWIN Touch von **{anlage}** schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Das Protokoll wächst, bis das Gerät neu startet. Sobald der Speicher knapp wird, bleibt die Anzeige schwarz oder die Steuerung fällt aus.\n\nHeatNexus fragt das Touch deshalb nur so oft, wie das Protokoll es verträgt, und zählt dabei mit. Ab etwa {hinweis_mb} MB erscheint dieser Hinweis, ab {pause_mb} MB hält HeatNexus den Abruf an.\n\nLeer wird das Protokoll erst, wenn das Touch stromlos war. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nBestätigen Sie hier, sobald das Touch stromlos war. HeatNexus zählt dann von vorn."
+            "description": "Das InfoWIN Touch von **{anlage}** schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Das Protokoll wächst, bis das Gerät neu startet. Sobald der Speicher knapp wird, bleibt die Anzeige schwarz oder die Steuerung fällt aus.\n\nHeatNexus zählt die Abfragen mit. Ab etwa {hinweis_mb} MB erscheint dieser Hinweis, ab etwa {dringend_mb} MB ein zweiter, dringender. HeatNexus fragt weiter ab, und das Protokoll wächst mit jeder Abfrage.\n\nLeer wird das Protokoll erst, wenn das Touch stromlos war. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nBestätigen Sie hier, sobald das Touch stromlos war. HeatNexus zählt dann von vorn."
           }
         }
       }
     },
-    "protokoll_pause": {
-      "title": "{anlage}: Abruf angehalten, Protokoll des InfoWIN Touch voll",
+    "protokoll_dringend": {
+      "title": "{anlage}: Anzeige des InfoWIN Touch kann ausfallen",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "InfoWIN Touch stromlos neu starten",
-            "description": "Das InfoWIN Touch von **{anlage}** schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Das Protokoll wächst, bis das Gerät neu startet. Sobald der Speicher knapp wird, bleibt die Anzeige schwarz oder die Steuerung fällt aus.\n\nHeatNexus fragt das Touch deshalb nur so oft, wie das Protokoll es verträgt, und zählt dabei mit. Ab etwa {hinweis_mb} MB erscheint dieser Hinweis, ab {pause_mb} MB hält HeatNexus den Abruf an.\n\nLeer wird das Protokoll erst, wenn das Touch stromlos war. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nBestätigen Sie hier, sobald das Touch stromlos war. HeatNexus zählt dann von vorn."
+            "description": "Das Protokoll des InfoWIN Touch von **{anlage}** ist nach der Zählung von HeatNexus auf etwa {dringend_mb} MB gewachsen. Die Anzeige des Touch kann jetzt ausfallen und bleibt dann schwarz.\nHeatNexus fragt weiter ab, und das Protokoll wächst mit jeder Abfrage.\nMachen Sie die Heizung kurz stromlos, erst dann ist das Protokoll leer. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\nBestätigen Sie danach diesen Hinweis. HeatNexus zählt dann von vorn."
           }
         }
       }
@@ -1022,9 +1022,6 @@
     },
     "anmeldung_abgewiesen": {
       "message": "Die Anlage {anlage} weist die Anmeldung ab."
-    },
-    "protokoll_pause": {
-      "message": "Abruf von {anlage} angehalten: Das Protokoll des InfoWIN Touch ist fast voll. Der Hinweis unter Reparaturen sagt, was zu tun ist."
     },
     "antwortet_nicht": {
       "message": "Die Anlage {anlage} antwortet wiederholt nicht: {fehler}"

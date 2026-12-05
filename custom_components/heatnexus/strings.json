@@ -796,18 +796,18 @@
         "step": {
           "confirm": {
             "title": "Power-cycle the InfoWIN Touch",
-            "description": "The InfoWIN Touch of **{anlage}** writes every request to a log kept in memory. The log grows until the device restarts. When memory runs low, the display stays black or the controller fails.\n\nHeatNexus therefore polls the Touch only as often as the log allows and keeps count. This notice appears at about {hinweis_mb} MB; at {pause_mb} MB HeatNexus stops polling.\n\nThe log is only cleared once the Touch has been without power. The restart in the Touch menu is not enough, it only restarts the display. A built-in Touch loses power when the boiler's main switch is turned off. Follow the boiler's manual when switching it off and on.\n\nConfirm here once the Touch has been without power. HeatNexus then starts counting from zero."
+            "description": "The InfoWIN Touch of **{anlage}** writes every request to a log kept in memory. The log grows until the device restarts. When memory runs low, the display stays black or the controller fails.\n\nHeatNexus keeps count of the requests. This notice appears at about {hinweis_mb} MB, a second, urgent one at about {dringend_mb} MB. HeatNexus keeps polling, and the log grows with every request.\n\nThe log is only cleared once the Touch has been without power. The restart in the Touch menu is not enough, it only restarts the display. A built-in Touch loses power when the boiler's main switch is turned off. Follow the boiler's manual when switching it off and on.\n\nConfirm here once the Touch has been without power. HeatNexus then starts counting from zero."
           }
         }
       }
     },
-    "protokoll_pause": {
-      "title": "{anlage}: polling stopped, InfoWIN Touch log is full",
+    "protokoll_dringend": {
+      "title": "{anlage}: the InfoWIN Touch display may fail",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Power-cycle the InfoWIN Touch",
-            "description": "The InfoWIN Touch of **{anlage}** writes every request to a log kept in memory. The log grows until the device restarts. When memory runs low, the display stays black or the controller fails.\n\nHeatNexus therefore polls the Touch only as often as the log allows and keeps count. This notice appears at about {hinweis_mb} MB; at {pause_mb} MB HeatNexus stops polling.\n\nThe log is only cleared once the Touch has been without power. The restart in the Touch menu is not enough, it only restarts the display. A built-in Touch loses power when the boiler's main switch is turned off. Follow the boiler's manual when switching it off and on.\n\nConfirm here once the Touch has been without power. HeatNexus then starts counting from zero."
+            "description": "By HeatNexus's count, the log of the InfoWIN Touch of **{anlage}** has grown to about {dringend_mb} MB. The display of the Touch may now fail and then stays black.\nHeatNexus keeps polling, and the log grows with every request.\nBriefly cut the power to the heating system; only then is the log empty. The restart in the Touch menu is not enough, it only restarts the display. A built-in Touch loses power when the boiler's main switch is turned off. Follow the boiler's manual when switching it off and on.\nThen confirm this notice. HeatNexus then starts counting from zero."
           }
         }
       }
@@ -1022,9 +1022,6 @@
     },
     "anmeldung_abgewiesen": {
       "message": "The system {anlage} rejects the login."
-    },
-    "protokoll_pause": {
-      "message": "Polling of {anlage} stopped: the InfoWIN Touch log is almost full. The notice under Repairs explains what to do."
     },
     "antwortet_nicht": {
       "message": "The system {anlage} repeatedly does not respond: {fehler}"

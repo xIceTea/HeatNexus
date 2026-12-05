@@ -21,6 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 ADRESSHINWEISE = (
     "nicht_erreichbar",
     "protokoll",
+    "protokoll_dringend",
     "sprache_neustart",
     "stromtarif_pruefung",
     "stumme_teile",
@@ -95,7 +96,7 @@ class VerwaisteFlow(RepairsFlow):
 
 
 class ProtokollFlow(RepairsFlow):
-    """Bestätigt den Neustart des InfoWIN Touch; danach zählt HeatNexus von vorn."""
+    """Bestätigt den Neustart des InfoWIN Touch, für beide Hinweise; danach zählt HeatNexus neu."""
 
     def __init__(self, entry_id: str, host: str, anlage: str) -> None:
         self._entry_id = entry_id
@@ -112,7 +113,7 @@ class ProtokollFlow(RepairsFlow):
                 description_placeholders={
                     "anlage": self._anlage or self._host,
                     "hinweis_mb": str(protokoll.HINWEIS_BYTE // 1_000_000),
-                    "pause_mb": str(protokoll.PAUSE_BYTE // 1_000_000),
+                    "dringend_mb": str(protokoll.DRINGEND_BYTE // 1_000_000),
                 },
             )
         await protokoll.zuruecksetzen(self.hass, self._entry_id, self._host)

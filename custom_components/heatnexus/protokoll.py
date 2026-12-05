@@ -27,13 +27,13 @@ UMZUG = f"{DOMAIN}_protokoll_umzug"
 
 # Eine Protokollzeile je Anfrage, ohne Kennung des Absenders.
 ZEILE_BYTE = 150
-# Ab hier der Hinweis, ab hier hält der Abruf an; beides deutlich unter dem Ausfall im Feld.
+# Ab hier der erste Hinweis, ab hier der dringende; der Abruf läuft in beiden Fällen weiter.
 HINWEIS_BYTE = 20_000_000
-PAUSE_BYTE = 30_000_000
+DRINGEND_BYTE = 30_000_000
 # So lange reicht das Tagesbudget bis zum Hinweis.
 HORIZONT_TAGE = 60
 ANFRAGEN_JE_TAG = HINWEIS_BYTE // ZEILE_BYTE // HORIZONT_TAGE
-# Längste Pause zwischen zwei Abrufen; was darüber hinausgeht, tragen die folgenden ab.
+# Längster Abstand zwischen zwei Abrufen; was darüber hinausgeht, tragen die folgenden ab.
 ABSTAND_MAX_S = 3600
 
 
@@ -48,8 +48,13 @@ def store_key(entry_id: str, host: str) -> str:
 
 
 def issue_key(entry_id: str, host: str) -> str:
-    """Kennung des Reparatureintrags einer Steuerung."""
+    """Kennung des ersten Hinweises einer Steuerung."""
     return f"protokoll_{entry_id}_{host}"
+
+
+def dringend_key(entry_id: str, host: str) -> str:
+    """Kennung des dringenden Hinweises; eigene, damit ein übergangener erster ihn nicht verdeckt."""
+    return f"protokoll_dringend_{entry_id}_{host}"
 
 
 def _jetzt() -> str:
@@ -112,8 +117,8 @@ class Protokollbudget:
         return self.anfragen * ZEILE_BYTE
 
     @property
-    def pausiert(self) -> bool:
-        return self.byte_geschaetzt >= PAUSE_BYTE
+    def dringend(self) -> bool:
+        return self.byte_geschaetzt >= DRINGEND_BYTE
 
     def _daten(self) -> dict[str, Any]:
         return {"anfragen": self.anfragen, "seit": self.seit}
@@ -145,19 +150,22 @@ class Protokollbudget:
         self._hinweis_pflegen()
 
     def _hinweis_pflegen(self) -> None:
-        kennung = issue_key(self._entry_id, self._host)
+        """Unter der ersten Schwelle kein Hinweis, darüber genau einer; der dringende löst ab."""
+        erster = issue_key(self._entry_id, self._host)
+        zweiter = dringend_key(self._entry_id, self._host)
         if self.byte_geschaetzt < HINWEIS_BYTE:
-            ir.async_delete_issue(self.hass, DOMAIN, kennung)
+            ir.async_delete_issue(self.hass, DOMAIN, erster)
+            ir.async_delete_issue(self.hass, DOMAIN, zweiter)
             return
-        voll = self.pausiert
+        ir.async_delete_issue(self.hass, DOMAIN, erster if self.dringend else zweiter)
         ir.async_create_issue(
             self.hass,
             DOMAIN,
-            kennung,
+            zweiter if self.dringend else erster,
             is_fixable=True,
             is_persistent=False,
-            severity=ir.IssueSeverity.ERROR if voll else ir.IssueSeverity.WARNING,
-            translation_key="protokoll_pause" if voll else "protokoll_voll",
+            severity=ir.IssueSeverity.ERROR if self.dringend else ir.IssueSeverity.WARNING,
+            translation_key="protokoll_dringend" if self.dringend else "protokoll_voll",
             translation_placeholders={"anlage": self._label or self._host},
             data={"entry_id": self._entry_id, "host": self._host, "anlage": self._label},
         )
@@ -168,10 +176,10 @@ class Protokollbudget:
             "seit": self.seit,
             "mb_geschaetzt": round(self.byte_geschaetzt / 1_000_000, 1),
             "hinweis_ab_mb": HINWEIS_BYTE // 1_000_000,
-            "pause_ab_mb": PAUSE_BYTE // 1_000_000,
+            "dringend_ab_mb": DRINGEND_BYTE // 1_000_000,
             "anfragen_je_tag_budget": ANFRAGEN_JE_TAG,
             "abstand_s": self.abstand_s,
-            "pausiert": self.pausiert,
+            "dringend": self.dringend,
         }
 
 
@@ -189,3 +197,4 @@ async def zuruecksetzen(hass: HomeAssistant, entry_id: str, host: str) -> None:
         {"anfragen": 0, "seit": _jetzt()}
     )
     ir.async_delete_issue(hass, DOMAIN, issue_key(entry_id, host))
+    ir.async_delete_issue(hass, DOMAIN, dringend_key(entry_id, host))

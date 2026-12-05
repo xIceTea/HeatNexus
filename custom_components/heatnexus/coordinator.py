@@ -178,8 +178,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self):
         """Werte der Anlage holen; danach die Verbindung bewerten, auch nach einem Fehlschlag."""
         async with self._abruf_laeuft:
-            if self.protokoll is not None and self.protokoll.pausiert and self.data:
-                raise mit_text(UpdateFailed, "protokoll_pause", anlage=self.label or self.host)
             erfolgreich = False
             try:
                 daten = await self._abrufen()
