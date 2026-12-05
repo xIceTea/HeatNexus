@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import logging
 from typing import Any
 
@@ -507,28 +506,13 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         return super().available and self._alter_zustand is not None
 
     async def _async_write(self, value: str) -> None:
-        """Einen Wert schreiben, sofort anzeigen und gezielt nachlesen.
+        """Einen Wert schreiben; der Abruf zeigt ihn sofort und liest ihn samt Gruppe nach.
 
         Kein voller Durchlauf: Ein Dienstaufruf wartete sonst, bis die ganze Anlage gelesen ist.
         """
         if not self.freigegeben:
             raise mit_text(WindhagerWriteError, "bedienung_gesperrt", oid=self._oid)
         await self.coordinator.client.update(self._oid, value)
-        self._sofort_anzeigen(value)
-        self._nachfassen(value)
-
-    def _sofort_anzeigen(self, value: str) -> None:
-        """Den geschriebenen Wert in den Bestand des Abrufs legen.
-
-        Die Vormerkung im Client hält ihn dort, bis die Anlage ihn bestätigt;
-        hier steht er ohne Wartezeit, auch für die Entitäten derselben Adresse.
-        """
-        daten = self.coordinator.data
-        if daten is None or not self._oid:
-            return
-        daten.setdefault("oids", {})[self._oid] = str(value)
-        with contextlib.suppress(Exception):
-            self.coordinator.async_update_listeners()
 
     # ------------------------------------------------------------------
     def _wert_sofort_holen(self) -> None:
@@ -544,19 +528,3 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         if self._oid in vorhanden:
             return
         self.coordinator.nachfassen([self._oid], anzahl=1, abstand=0)
-
-    def _nachfassen(self, erwartet: str | None = None) -> None:
-        """Den geschriebenen Datenpunkt kurz engmaschig nachlesen.
-
-        Die Anlage nimmt einen Auftrag entgegen und arbeitet ihn ab; der
-        Abruf unmittelbar danach liest deshalb oft noch den alten Wert. Ohne
-        Nachfassen stünde bis zum nächsten Takt der alte Stand da, und die
-        Bedienung wirkte folgenlos.
-
-        Gelesen wird nur diese eine Adresse – nicht das ganze Poll-Set.
-        """
-        if not self._oid or not self.hass:
-            return
-        self.coordinator.nachfassen(
-            [self._oid], {self._oid: str(erwartet)} if erwartet is not None else None
-        )

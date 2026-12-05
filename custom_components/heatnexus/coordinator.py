@@ -13,6 +13,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
+from .client.gemeinsam import ist_touch
 from .const import (
     ABRUF_RESERVE,
     ABRUF_TIMEOUT,
@@ -25,7 +26,8 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .exceptions import mit_text
-from .protokoll import Protokollbudget, betroffen
+from .protokoll import Protokollbudget
+from .schreibfolge import Schreibfolge
 from .texte import woerterbuch
 from .zirkulation import steht_still
 
@@ -68,6 +70,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             always_update=False,
         )
         self.client = client
+        # Jedes Schreiben des Clients zeigt seinen Wert sofort und liest ihn samt Gruppe nach.
+        self.schreibfolge = Schreibfolge(self)
         self.host = host
         self.label = label
         # Der gewählte Takt. Bei Störungen wird langsamer gefragt, danach
@@ -188,7 +192,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
 
     async def _protokoll_nachholen(self) -> None:
         """Das Budget anlegen, sobald die Steuerung als InfoWIN Touch bekannt ist."""
-        if self.protokoll is None and betroffen(getattr(self.client, "geraeteinfo", None)):
+        if self.protokoll is None and ist_touch(getattr(self.client, "geraeteinfo", None)):
             self.protokoll = await Protokollbudget.laden(
                 self.hass, self.config_entry.entry_id, self.host, self.label
             )
@@ -333,18 +337,16 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     def nachfassen(
         self,
         oids: list[str],
-        erwartet: dict[str, str] | None = None,
         anzahl: int = NACHFASS_ANZAHL,
         abstand: float = NACHFASS_INTERVALL,
-        vorher: dict[str, str | None] | None = None,
     ) -> None:
-        """Adressen nach einer Bedienung kurz engmaschig nachlesen.
+        """Adressen außerhalb des Takts nachlesen, `anzahl` Mal im `abstand`.
 
         Als Aufgabe des Eintrags: Beim Entladen bricht Home Assistant sie ab.
         """
         self.config_entry.async_create_background_task(
             self.hass,
-            self._nachfass_lauf(list(oids), erwartet, anzahl, abstand, vorher),
+            self._nachfass_lauf(list(oids), anzahl, abstand),
             name=f"{DOMAIN}_nachfassen_{self.host}",
         )
 
@@ -374,22 +376,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             if liste != vorher:
                 return
 
-    async def _nachfass_lauf(
-        self,
-        oids: list[str],
-        erwartet: dict[str, str] | None,
-        anzahl: int,
-        abstand: float,
-        vorher: dict[str, str | None] | None = None,
-    ) -> None:
+    async def _nachfass_lauf(self, oids: list[str], anzahl: int, abstand: float) -> None:
         for _ in range(anzahl):
             await asyncio.sleep(abstand)
-            gelesen = await self.werte_nachlesen(oids)
-            if gelesen is None:
-                return
-            # Meldet die Anlage den erwarteten Wert, ist nichts mehr nachzufassen.
-            if erwartet and all(str(gelesen.get(o)) == str(w) for o, w in erwartet.items()):
-                return
-            # Hat sich ein Folgewert bewegt, hat die Anlage den Auftrag angenommen.
-            if vorher and any(o in gelesen and gelesen[o] != w for o, w in vorher.items()):
+            if await self.werte_nachlesen(oids) is None:
                 return

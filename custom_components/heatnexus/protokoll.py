@@ -43,12 +43,6 @@ ABSTAND_MAX_S = 3600
 SCHULD_MAX_S = 2 * ABSTAND_MAX_S
 
 
-def betroffen(geraeteinfo: object) -> bool:
-    """Ob die Steuerung ein InfoWIN Touch ist; nur dort zählt HeatNexus mit."""
-    info = geraeteinfo if isinstance(geraeteinfo, dict) else {}
-    return "mb6620" in str(info.get("device") or "").lower()
-
-
 def store_key(entry_id: str, host: str) -> str:
     """Speicherschlüssel des Zählers einer Steuerung."""
     return f"{DOMAIN}_protokoll_{entry_id}_{host.replace('.', '_')}"

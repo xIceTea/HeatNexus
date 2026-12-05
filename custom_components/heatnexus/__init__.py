@@ -278,7 +278,7 @@ def _zwischenspeicher_schluessel(system: dict, fingerprint: str, sprache: str) -
 
 def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
     """Den Client einer Anlage mit ihrem Umfang anlegen."""
-    return WindhagerHttpClient(
+    client = WindhagerHttpClient(
         host=system[CONF_HOST],
         port=port_von(system),
         password=system[CONF_PASSWORD],
@@ -293,6 +293,8 @@ def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
         update_interval=scope["update_interval"],
         sprache=scope["sprache"],
     )
+    client.profil_waehlen(scope.get("profil"))
+    return client
 
 
 async def _erkennungsstand_laden(

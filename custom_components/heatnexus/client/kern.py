@@ -183,6 +183,14 @@ class WindhagerHttpClient(
         self.interne_leser: tuple[Callable[[list[dict]], Iterable[str]], ...] = ()
         # Eine Entität wurde abgeschaltet; der Plan entsteht beim nächsten Abruf neu.
         self._plan_veraltet = False
+        # Profil, mit dem der Plan entstand; None, solange keiner berechnet ist.
+        self._plan_profil: str | None = None
+        # Zählt jede Änderung am Plan; mit ihm gilt der zwischengespeicherte Plan.
+        self._planstand = 0
+        self._plan_zwischenstand: tuple[tuple, frozenset[str]] | None = None
+        # Je Präfix der Funktionstyp und die beschriebenen Adressen ohne Stellwert, aus dem letzten Plan.
+        self._funktionstypen: dict[str, int] = {}
+        self._messwerte: set[str] = set()
         # Dynamisch angemeldete OIDs, etwa eine vom Nutzer eingeschaltete Service-Entity.
         self._dynamic_oids: set = set()
         # Klassen der Anmeldungen, je Klasse gezählt; getrennt, weil ein neues Einlesen `poll_class` ersetzt.

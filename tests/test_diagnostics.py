@@ -363,6 +363,16 @@ async def test_jede_beschreibung_nennt_ihre_klasse_und_ob_sie_gelesen_wird(expor
     assert anlage["anlage"]["abrufklassen"] == {"fast": 1}
 
 
+def test_der_export_nennt_das_profil_des_abrufs_je_anlage(diagnostics):
+    """Das geltende Profil und die Wahl; ohne Wahl entscheidet die Art der Steuerung."""
+    coordinator = _coordinator()
+    coordinator.client.profil, coordinator.client.profil_wahl = "schongang", None
+
+    umfang = diagnostics._anlage(coordinator)["anlage"]
+
+    assert (umfang["profil"], umfang["profil_gewaehlt"]) == ("schongang", None)
+
+
 def test_die_klasse_folgt_dem_takt_in_dem_gelesen_wird(diagnostics):
     """Meldet der Befund eine träge Adresse an, steht ihr tatsächlicher Takt im Export."""
     coordinator = _coordinator()

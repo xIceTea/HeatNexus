@@ -78,10 +78,6 @@ DESKRIPTOR_VORGABE: dict = {
     # Eine Änderung startet die Steuerung neu (Merkmal `restart` des Herstellers).
     "neustart": None,
     "nv_name": None,
-    # Abruftakt, wo die Einstufung nach Art und Name danebenliegt: Ein
-    # Eingriff in die Betriebswahl ist ein Stellwert und zugleich der
-    # Zustand, den man nach dem Schalten sofort sehen will.
-    "poll_class": None,
     # Abgeleitete Werte: Bezugsadresse bzw. die Codes, die als Lauf gelten.
     "ausloeser_oid": None,
     # Bruchteil und Vorzeichen der Hysterese bei einem Schaltpunkt, dazu ihr

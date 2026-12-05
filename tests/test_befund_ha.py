@@ -976,7 +976,7 @@ async def _biowin_vorrat(hass, anlage, client: _Lagerclient, warnlevel: str | No
 
 
 async def test_lieferung_setzt_das_warnlevel_lagerraum(hass, anlage):
-    """Rest und Lieferung gehen als Warnlevel an die Steuerung; der Befüllgrad wird nachgelesen."""
+    """Rest und Lieferung gehen als Warnlevel an die Steuerung."""
     client = _Lagerclient()
     sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
 
@@ -984,7 +984,8 @@ async def test_lieferung_setzt_das_warnlevel_lagerraum(hass, anlage):
 
     assert client.geschrieben == [(WARNLEVEL, "6.7")]
     assert sammler.coordinator.data["oids"][WARNLEVEL] == "6.7"
-    assert BEFUELLGRAD in sammler.coordinator.nachgefasst
+    # Den Befüllgrad liest die Schreibfolge des Koordinators als Folgewert, nicht der Befund.
+    assert BEFUELLGRAD not in sammler.coordinator.nachgefasst
 
 
 async def test_ein_fehler_beim_anzeigen_wird_protokolliert(hass, anlage, caplog):
@@ -999,7 +1000,7 @@ async def test_ein_fehler_beim_anzeigen_wird_protokolliert(hass, anlage, caplog)
 
     await vorrat.async_geliefert(menge=5.5, rest=1.2)
 
-    assert BEFUELLGRAD in sammler.coordinator.nachgefasst
+    assert sammler.coordinator.data["oids"][WARNLEVEL] == "6.7"
     assert "Anzeige kaputt" in caplog.text
 
 

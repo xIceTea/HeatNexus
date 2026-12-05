@@ -38,9 +38,12 @@ class FakeClient:
         self.geschrieben: list[tuple[str, str]] = []
         self.angemeldet: list[str] = []
         self.abgeschaltet: list[str] = []
+        self.nach_dem_schreiben = None
 
     async def update(self, oid: str, wert: str) -> None:
         self.geschrieben.append((oid, wert))
+        if self.nach_dem_schreiben is not None:
+            self.nach_dem_schreiben(oid, wert)
 
     def steuerung_kennung(self) -> str:
         """Die Kennung aus den Seriennummern, wie sie der echte Client bildet."""
@@ -66,6 +69,8 @@ class FakeCoordinator:
         """Koordinator mit einem festen Satz Rohwerte."""
         self.client = FakeClient()
         self.data = {"oids": dict(werte or {}), "devices": [], "objects": {}, "status": {}}
+        # Wie am echten Koordinator steht Geschriebenes sofort im Bestand.
+        self.client.nach_dem_schreiben = self.data["oids"].__setitem__
         self.label = "Heizhaus"
         self.host = "192.0.2.10"
         self.neuron_id = "SN1"
@@ -427,40 +432,6 @@ def test_button_schreibt_seinen_festen_wert():
     assert koordinator.client.geschrieben == [("/1/60/0/9/75/0", "7")]
 
 
-@pytest.mark.parametrize(
-    ("oid", "press_value", "endung", "folgen"),
-    [
-        (
-            "/1/60/0/39/94/0",
-            "1",
-            "reinigung",
-            ["/1/60/0/39/91/0", "/1/60/0/39/92/0", "/1/60/0/39/93/0"],
-        ),
-        ("/1/60/0/9/75/0", "7", "befuellen", ["/1/60/0/39/5/0", "/1/60/0/39/107/0"]),
-        ("/1/60/0/9/75/0", "1", "befuellen_aus", ["/1/60/0/39/5/0", "/1/60/0/39/107/0"]),
-        ("/1/60/0/9/75/0", "1", "kaminkehrer_aus", ["/1/60/0/9/90/0", "/1/60/0/2/1/0"]),
-    ],
-)
-def test_eine_taste_liest_sofort_nach_was_sie_veraendert(oid, press_value, endung, folgen):
-    """Nicht erst im Takt; zwei Tasten mit 1 auf `9/75` trennt das Kennungsende."""
-    from custom_components.heatnexus.button import WindhagerButton
-
-    entity, koordinator = _entitaet(
-        WindhagerButton,
-        {},
-        type="button",
-        id=f"SN1-3-0-{oid.split('/', 4)[4].replace('/', '-')}-{endung}",
-        oid=oid,
-        press_value=press_value,
-        fct_type=25,
-    )
-    entity.hass = object()
-    koordinator.client.abrufplan = set(folgen)
-    asyncio.run(entity.async_press())
-
-    assert koordinator.nachgefasst == [folgen]
-
-
 _ZUENDOPTION = "/1/65/0/46/100/0"
 _ZUENDBEREIT = {"12/105": ("1",), "2/1": ("3", "6", "13")}
 
@@ -683,12 +654,8 @@ def test_stoerungssensor_wird_nicht_gepollt():
 # ---------------------------------------------------------------------------
 # Gemeinsames Verhalten aller schreibenden Plattformen
 # ---------------------------------------------------------------------------
-def test_schreiben_stoesst_das_nachfassen_an():
-    """Nach jedem Schreiben wird die geschriebene Adresse nachgelesen.
-
-    Ohne das stünde bis zum nächsten Takt der alte Wert da, und die Bedienung
-    wirkte folgenlos. Ein voller Durchlauf wird dabei nicht abgewartet.
-    """
+def test_schreiben_wartet_keinen_vollen_durchlauf_ab():
+    """Die eigene Adresse liest der Abruf nach; die Entität fordert weder sie noch einen Durchlauf an."""
     from custom_components.heatnexus.switch import WindhagerSwitch
 
     entity, koordinator = _entitaet(WindhagerSwitch, {}, type="switch")
@@ -696,10 +663,11 @@ def test_schreiben_stoesst_das_nachfassen_an():
     gerufen: list[str] = []
     koordinator.async_request_refresh = _merker(gerufen)
     koordinator.async_update_listeners = lambda: None
-    koordinator.nachfassen = lambda oids, erwartet=None: gerufen.append(oids[0])
+    koordinator.nachfassen = lambda oids, *_a, **_k: gerufen.append(oids[0])
 
     asyncio.run(entity.async_turn_on())
-    assert gerufen == ["/1/60/0/9/75/0"]
+    assert koordinator.client.geschrieben == [("/1/60/0/9/75/0", "1")]
+    assert gerufen == []
 
 
 def _merker(liste: list[str]):
@@ -866,14 +834,6 @@ async def test_nimmt_die_anlage_das_ausschalten_nicht_an_gilt_wieder_die_betrieb
 
     await entitaet.async_turn_off()
     assert entitaet.is_on is True
-
-
-def test_der_kesselschalter_liest_nach_dem_schalten_die_betriebsart_nach(schalter_modul):
-    entitaet, koordinator = _kesselschalter(schalter_modul, {KESSEL: None, BETRIEBSART: "5"})
-    entitaet.hass = object()
-
-    asyncio.run(entitaet.async_turn_off())
-    assert koordinator.nachgefasst == [[KESSEL, BETRIEBSART]]
 
 
 async def test_der_kesselschalter_meldet_die_betriebsart_zum_abruf_an(schalter_modul, monkeypatch):
