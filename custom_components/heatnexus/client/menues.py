@@ -79,7 +79,7 @@ class MenuesMixin:
                 self._sammelseite = len(data) > MENU_PAGE_SIZE
                 if self._sammelseite:
                     items = [i for i in data if brauchbar(i)]
-                    self._kurze_ebene(prefix, menu_id, len(items), expected)
+                    self._kurze_ebene(prefix, menu_id, items, expected, schluessel)
                     return items
 
         while True:
@@ -110,19 +110,28 @@ class MenuesMixin:
                 return items
             offset += MENU_PAGE_SIZE
 
-        self._kurze_ebene(prefix, menu_id, len(items), expected)
+        self._kurze_ebene(prefix, menu_id, items, expected, schluessel)
         return items
 
-    def _kurze_ebene(self, prefix: str, menu_id: str, gelesen: int, erwartet: int) -> None:
-        """Eine Ebene mit weniger Datenpunkten als angekündigt als Lücke führen.
+    def _kurze_ebene(
+        self, prefix: str, menu_id: str, items: list, erwartet: int, schluessel: str
+    ) -> None:
+        """Eine Ebene mit weniger Datenpunkten als angekündigt merken.
 
-        Manche Steuerungen lassen fehlerhafte Plätze still weg; die Erkennung prüft die Funktion dann einzeln.
+        Manche Steuerungen lassen fehlerhafte Plätze still weg; die Erkennung liest die Ebene dann nach.
         """
-        if erwartet and gelesen < erwartet:
-            _LOGGER.debug(
-                "Menü %s/%s: %d von %d Datenpunkten gelesen", prefix, menu_id, gelesen, erwartet
-            )
+        if not erwartet or len(items) >= erwartet:
+            return
+        _LOGGER.debug(
+            "Menü %s/%s: %d von %d Datenpunkten gelesen", prefix, menu_id, len(items), erwartet
+        )
+        # Ohne gelieferte Adresse ist die Ebene nicht zuzuordnen; dann gilt die ganze Funktion.
+        if not items or schluessel != "OID":
             self._menue_luecken.add(prefix)
+            return
+        self._kurze_ebenen.setdefault(prefix, set()).update(
+            self._gnmn(prefix, i[schluessel]) for i in items
+        )
 
     @staticmethod
     def _ebene_ohne_antwort(prefix: str, menu_id: str, fehler: BaseException) -> None:

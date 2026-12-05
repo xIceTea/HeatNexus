@@ -1238,8 +1238,8 @@ async def test_eine_ebene_ohne_antwort_gilt_als_luecke(client, monkeypatch):
     assert client._menue_luecken == {"/1/60/0"}
 
 
-async def test_eine_ebene_mit_fehlenden_plaetzen_gilt_als_luecke(client, monkeypatch):
-    """Liefert die Ebene weniger Datenpunkte als angekündigt, prüft die Erkennung einzeln nach."""
+async def test_eine_ebene_mit_fehlenden_plaetzen_merkt_ihre_adressen(client, monkeypatch):
+    """Liefert die Ebene weniger Datenpunkte als angekündigt, liest die Erkennung ihre Bereiche nach."""
 
     async def antwort(url, semaphore=None):
         return [{"OID": "/1/60/0/0/7/0"}, {"OID": "/1/60/0/0/8/0"}], 200
@@ -1247,7 +1247,20 @@ async def test_eine_ebene_mit_fehlenden_plaetzen_gilt_als_luecke(client, monkeyp
     monkeypatch.setattr(client, "_get", antwort)
 
     await client._read_menu("/1/60/0", "98", 2, None)
+    assert client._kurze_ebenen == {}
+
+    await client._read_menu("/1/60/0", "103", 3, None)
+    assert client._kurze_ebenen == {"/1/60/0": {"0/7", "0/8"}}
     assert client._menue_luecken == set()
+
+
+async def test_eine_leere_kurze_ebene_gilt_fuer_die_ganze_funktion(client, monkeypatch):
+    """Ohne gelieferte Adresse ist die Ebene keinem Bereich zuzuordnen."""
+
+    async def antwort(url, semaphore=None):
+        return [], 200
+
+    monkeypatch.setattr(client, "_get", antwort)
 
     await client._read_menu("/1/60/0", "103", 3, None)
     assert client._menue_luecken == {"/1/60/0"}

@@ -419,6 +419,7 @@ class ErkennungMixin:
         self.oids = set()
         self.devices = []
         self._menue_luecken = set()
+        self._kurze_ebenen = {}
         self._wurzel_luecken = set()
         self._wurzel_ueberbrueckt = set()
         self._wurzel_ohne_antwort = set()
@@ -696,13 +697,27 @@ class ErkennungMixin:
             candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
             ergaenzt.add(gnmn)
 
-        if not menu_data or prefix in self._menue_luecken:
-            # Ohne Menüliste oder mit ausgefallener Ebene: auf die
-            # Datenbank zurückfallen und jeden Datenpunkt einzeln prüfen.
-            for liste in gelesene_ebenen(self.levels):
-                for gnmn in layers.get(liste, []):
-                    candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
+        for gnmn in self._nachzulesen(prefix, menu_data, layers):
+            candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
         return candidates, ergaenzt
+
+    def _nachzulesen(self, prefix: str, menu_data: dict, layers: dict) -> list[str]:
+        """Die Adressen der gewählten Ebenen, die die Erkennung einzeln prüft.
+
+        Ohne Menüliste oder mit ausgefallener Ebene alle. Bei einer kurzen Ebene nur die Bereiche, aus denen sie lieferte.
+        """
+        gewaehlt = [g for liste in gelesene_ebenen(self.levels) for g in layers.get(liste, [])]
+        if not menu_data or prefix in self._menue_luecken:
+            return gewaehlt
+        # Eine Bedienebene der Datenbank umfasst mehrere Menüs; erst ihre Bereiche grenzen eines ein.
+        anker = self._kurze_ebenen.get(prefix, set())
+        bereiche = {
+            g
+            for adressen in (layers.get("groups") or {}).values()
+            if anker & set(adressen)
+            for g in adressen
+        }
+        return [g for g in gewaehlt if g in bereiche]
 
     @staticmethod
     def _ebenen_und_gruppen(layers: dict) -> tuple[dict[str, str], dict[str, str]]:
