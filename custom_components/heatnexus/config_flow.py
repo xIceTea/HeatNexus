@@ -42,7 +42,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.storage import Store
 import voluptuous as vol
 
-from . import steuerungen, stromtarif_takt
+from . import protokoll, steuerungen, stromtarif_takt
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
@@ -732,6 +732,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             self._quellen_umstellen(entry, alt, neu_host)
             # Das Archiv zieht erst beim Neuladen um, nachdem der alte Sammler gespeichert hat.
             self.hass.data.setdefault(BEFUND_UMZUG, {})[(entry.entry_id, neu_host)] = alt
+            self.hass.data.setdefault(protokoll.UMZUG, {})[(entry.entry_id, neu_host)] = alt
         return self._uebernehmen_und_beenden(
             entry, {**entry.data, CONF_SYSTEMS: neu}, grund, options=optionen
         )

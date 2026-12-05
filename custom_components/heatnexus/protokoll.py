@@ -22,6 +22,8 @@ _LOGGER = logging.getLogger(__name__)
 
 STORE_VERSION = 1
 SPEICHERN_NACH_S = 60
+# Neue Adresse nach Alt-Adresse je Eintrag; der Zähler zieht beim nächsten Laden um.
+UMZUG = f"{DOMAIN}_protokoll_umzug"
 
 # Eine Protokollzeile je Anfrage, ohne Kennung des Absenders.
 ZEILE_BYTE = 150
@@ -31,7 +33,7 @@ PAUSE_BYTE = 30_000_000
 # So lange reicht das Tagesbudget bis zum Hinweis.
 HORIZONT_TAGE = 60
 ANFRAGEN_JE_TAG = HINWEIS_BYTE // ZEILE_BYTE // HORIZONT_TAGE
-# Ein Einlesen kostet Tausende Anfragen; danach höchstens so lange Pause.
+# Längste Pause zwischen zwei Abrufen; was darüber hinausgeht, tragen die folgenden ab.
 ABSTAND_MAX_S = 3600
 
 
@@ -80,17 +82,26 @@ class Protokollbudget:
         self.anfragen = anfragen
         self.seit = seit or _jetzt()
         self.abstand_s: int | None = None
+        # Zeit, die gezählte Anfragen noch vom Tagesbudget beanspruchen.
+        self._schuld_s = 0.0
 
     @classmethod
     async def laden(
         cls, hass: HomeAssistant, entry_id: str, host: str, label: str
     ) -> Protokollbudget:
         store: Store = Store(hass, STORE_VERSION, store_key(entry_id, host))
+        alt = hass.data.get(UMZUG, {}).pop((entry_id, host), None)
+        quelle = Store(hass, STORE_VERSION, store_key(entry_id, alt)) if alt else store
         try:
-            daten = await store.async_load() or {}
+            daten = await quelle.async_load() or {}
         except Exception as err:
             _LOGGER.warning("Zähler des Zugriffsprotokolls von %s nicht lesbar: %s", host, err)
             daten = {}
+        if not isinstance(daten, dict):
+            daten = {}
+        if alt:
+            await store.async_save(daten)
+            await quelle.async_remove()
         seit = daten.get("seit") if isinstance(daten.get("seit"), str) else None
         budget = cls(hass, entry_id, host, label, store, _anfragen_lesen(daten), seit)
         budget._hinweis_pflegen()
@@ -115,11 +126,16 @@ class Protokollbudget:
         self._store.async_delay_save(self._daten, SPEICHERN_NACH_S)
         self._hinweis_pflegen()
 
-    def abstand(self, anfragen_im_abruf: int, takt: int) -> int:
+    def abstand(self, anfragen: int, takt: int) -> int:
         """Sekunden bis zum nächsten Abruf: jede Anfrage kostet ihren Anteil am Tagesbudget."""
-        noetig = math.ceil(anfragen_im_abruf * 86400 / ANFRAGEN_JE_TAG)
-        self.abstand_s = min(ABSTAND_MAX_S, max(takt, noetig))
+        self._schuld_s += max(anfragen, 0) * 86400 / ANFRAGEN_JE_TAG
+        self.abstand_s = min(ABSTAND_MAX_S, max(takt, math.ceil(self._schuld_s)))
+        self._schuld_s = max(0.0, self._schuld_s - self.abstand_s)
         return self.abstand_s
+
+    async def async_entladen(self) -> None:
+        """Beim Entladen sofort speichern; ein späterer Schreibauftrag ginge sonst verloren."""
+        await self._store.async_save(self._daten())
 
     async def zuruecksetzen(self) -> None:
         """Nach einem Neustart des Touch: von vorn zählen."""

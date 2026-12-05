@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import math
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -55,10 +56,21 @@ def test_abstand_folgt_den_anfragen_des_abrufs(hass):
     # Ein kleiner Abruf bleibt beim gewählten Takt.
     assert budget.abstand(1, 60) == 60
     # 30 Anfragen kosten 30 Anteile des Tagesbudgets an Zeit.
-    erwartet = round(30 * 86400 / pk.ANFRAGEN_JE_TAG)
-    assert budget.abstand(30, 60) == erwartet
-    # Ein großer Abruf (Einlesen) hält den Abruf nicht stundenlang an.
+    assert budget.abstand(30, 60) == math.ceil(30 * 86400 / pk.ANFRAGEN_JE_TAG)
+    assert budget.abstand(1, 60) == 60
+
+
+def test_grosser_abruf_wird_auf_die_folgenden_umgelegt(hass):
+    budget = budget_bauen(hass)
+    # Eine Pause dauert höchstens eine Stunde; der Rest bleibt als Schuld stehen.
     assert budget.abstand(5000, 60) == pk.ABSTAND_MAX_S
+    assert budget.abstand(0, 60) == pk.ABSTAND_MAX_S
+    tage = 0.0
+    for _ in range(100):
+        tage += budget.abstand(0, 60)
+    assert budget.abstand(0, 60) == 60
+    # Über alle Abrufe hinweg hält der Abstand das Tagesbudget ein.
+    assert tage + 2 * pk.ABSTAND_MAX_S >= 5000 * 86400 / pk.ANFRAGEN_JE_TAG
 
 
 def test_tagesbudget_reicht_bis_zum_hinweis_ueber_den_horizont():
@@ -116,6 +128,38 @@ async def test_unlesbarer_speicher_beginnt_bei_null(hass, hass_storage):
     assert budget.anfragen == 0
 
 
+async def test_speicher_ohne_dict_beginnt_bei_null(hass, hass_storage):
+    hass_storage[pk.store_key("abc123", HOST)] = {
+        "version": pk.STORE_VERSION,
+        "key": pk.store_key("abc123", HOST),
+        "data": ["kein", "dict"],
+    }
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
+    assert budget.anfragen == 0
+
+
+async def test_zaehler_zieht_mit_der_adresse_um(hass, hass_storage):
+    neu = "192.0.2.8"
+    hass_storage[pk.store_key("abc123", HOST)] = {
+        "version": pk.STORE_VERSION,
+        "key": pk.store_key("abc123", HOST),
+        "data": {"anfragen": 777, "seit": "2026-11-01T00:00:00+00:00"},
+    }
+    hass.data.setdefault(pk.UMZUG, {})[("abc123", neu)] = HOST
+    budget = await pk.Protokollbudget.laden(hass, "abc123", neu, "Heizhaus")
+    assert budget.anfragen == 777
+    assert hass_storage[pk.store_key("abc123", neu)]["data"]["anfragen"] == 777
+    assert pk.store_key("abc123", HOST) not in hass_storage
+    assert not hass.data[pk.UMZUG]
+
+
+async def test_entladen_speichert_sofort(hass):
+    budget = budget_bauen(hass)
+    budget.zaehlen(5)
+    await budget.async_entladen()
+    budget._store.async_save.assert_awaited_once_with({"anfragen": 5, "seit": budget.seit})
+
+
 def client_bauen(anfragen_je_abruf):
     client = MagicMock()
     client.auth_errors = 0
@@ -143,14 +187,13 @@ def koordinator(hass, client, budget):
 
 async def test_koordinator_zaehlt_und_streckt_den_abstand(hass):
     client = client_bauen(40)
-    # Anfragen beim Einrichten zählen mit, bestimmen aber nicht den Abstand.
     client.anfragen_insgesamt = 500
     budget = budget_bauen(hass)
     coordinator = koordinator(hass, client, budget)
     await coordinator._async_update_data()
     assert budget.anfragen == 540
-    assert coordinator.update_interval == timedelta(seconds=budget.abstand(40, 60))
-    assert coordinator.update_interval > timedelta(seconds=60)
+    # Alle Anfragen seit dem Start kosten Zeit, auch die beim Einrichten.
+    assert coordinator.update_interval == timedelta(seconds=pk.ABSTAND_MAX_S)
 
 
 async def test_koordinator_ohne_touch_bleibt_beim_takt(hass):

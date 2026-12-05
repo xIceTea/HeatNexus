@@ -660,6 +660,8 @@ async def _anlage_schliessen(coordinator: WindhagerDataUpdateCoordinator) -> Non
     """Den Abruf einstellen und abwarten, die Bewertung sichern, dann die Verbindung schließen."""
     await coordinator.async_shutdown()
     await coordinator.verbindung.async_entladen()
+    if coordinator.protokoll is not None:
+        await coordinator.protokoll.async_entladen()
     await coordinator.client.close()
 
 

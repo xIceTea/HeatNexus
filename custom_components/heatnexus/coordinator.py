@@ -180,7 +180,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         async with self._abruf_laeuft:
             if self.protokoll is not None and self.protokoll.pausiert and self.data:
                 raise mit_text(UpdateFailed, "protokoll_pause", anlage=self.label or self.host)
-            vorher = self._anfragen_insgesamt()
             erfolgreich = False
             try:
                 daten = await self._abrufen()
@@ -189,20 +188,20 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 return daten
             finally:
                 self._verbindung_bewerten(erfolgreich)
-                self._protokoll_fuehren(vorher)
+                self._protokoll_fuehren()
 
     def _anfragen_insgesamt(self) -> int:
         wert = getattr(self.client, "anfragen_insgesamt", 0)
         return wert if isinstance(wert, int) else 0
 
-    def _protokoll_fuehren(self, vorher: int) -> None:
-        """Am Touch alle Anfragen zählen und den nächsten Abruf nach denen dieses Abrufs strecken."""
+    def _protokoll_fuehren(self) -> None:
+        """Am Touch alle Anfragen seit dem letzten Abruf zählen und den nächsten danach strecken."""
         jetzt = self._anfragen_insgesamt()
         neu, self._anfragen_gezaehlt = jetzt - self._anfragen_gezaehlt, jetzt
         if self.protokoll is None:
             return
         self.protokoll.zaehlen(neu)
-        abstand = timedelta(seconds=self.protokoll.abstand(jetzt - vorher, self._takt))
+        abstand = timedelta(seconds=self.protokoll.abstand(neu, self._takt))
         if self.update_interval is None or self.update_interval < abstand:
             self.update_interval = abstand
 
