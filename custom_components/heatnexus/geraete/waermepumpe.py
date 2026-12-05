@@ -45,6 +45,9 @@ KESSELART: str | None = "waermepumpe"
 NAMEN: dict[str, str] = {
     # Heißt wie `50/5` Betriebswahl; `51/100` Betriebswahl wählt den Betrieb der ganzen Anlage.
     "51/100": "Anlagenbetriebswahl",
+    # Die Herstellernamen von `52/0` und `52/5` passen nicht zur Größe, die der Regler dort führt.
+    "52/0": "Wärmeleistung",
+    "52/5": "Umwälzpumpe Stellwert",
 }
 
 # Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.

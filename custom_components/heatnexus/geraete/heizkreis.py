@@ -45,6 +45,9 @@ KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
 NAMEN: dict[str, str] = {
+    # Beide stehen im Menü „Comfort Modus“; allein heißen sie nur „Ende“ und „Funktion aktivieren“.
+    "51/105": "Comfort Modus Ende",
+    "51/106": "Comfort Modus aktivieren",
     "59/90": "Einfluss Energy Pilot",
     # Menü „Frostschutzgrenzen": Die Herstellertabelle führt die Namen ohne
     # den Menütitel, unter dem sie am Gerät stehen.

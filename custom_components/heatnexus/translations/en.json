@@ -698,6 +698,16 @@
           "teilgefuellt": "Fuel hopper partly filled",
           "voll": "Fuel hopper full"
         }
+      },
+      "betriebszustand": {
+        "state": {
+          "normalbetrieb": "Normal operation",
+          "handbetrieb": "Manual mode",
+          "kaminkehrer": "Chimney sweep",
+          "aktorentest": "Actuator test",
+          "inbetriebnahme": "Start-up",
+          "grundeinstellungen": "Basic settings"
+        }
       }
     },
     "binary_sensor": {
@@ -925,6 +935,12 @@
     },
     "bedienung_gesperrt": {
       "message": "The system does not allow this action in its current state. Data point {oid}."
+    },
+    "schreiben_fernzugriff": {
+      "message": "This value enables access from outside on the control unit. It can therefore only be set there; Home Assistant only shows it. Datapoint {oid}."
+    },
+    "schreiben_zwei_kessel": {
+      "message": "On systems with two boilers, the control unit sets this value itself and keeps both boilers the same. Home Assistant only shows it. Datapoint {oid}."
     },
     "schreiben_nicht_erreichbar": {
       "message": "The system {anlage} did not answer the write request: no connection or timed out. A later attempt usually succeeds. Data point {oid}."

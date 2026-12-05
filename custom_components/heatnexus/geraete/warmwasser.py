@@ -36,6 +36,8 @@ NAMEN: dict[str, str] = {
     # Die Herstellertabelle vergibt diesen Namen zweimal, wie am Heizkreis.
     "5/64": "WW-Zirkulationsprogramm Temperatursteuerung",
     "5/65": "WW-Zirkulationsprogramm Zeitsteuerung",
+    # Heißt wie `1/4` WW-Temperatur Sollwert, ist aber der eingestellte Normalwert.
+    "51/104": "WW-Normaltemperatur",
 }
 
 NUR_BUS: tuple[str, ...] = ()

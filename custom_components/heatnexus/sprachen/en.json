@@ -1691,5 +1691,13 @@
   "Alle {n} Hinweise": "All {n} notes",
   "Die ausgeblendeten Hinweise konnten nicht gespeichert werden.": "The hidden notes could not be saved.",
   "Heizkreis wählen": "Select heating circuit",
-  "Die Wahl des Heizkreises konnte nicht gespeichert werden.": "The heating circuit selection could not be saved."
+  "Die Wahl des Heizkreises konnte nicht gespeichert werden.": "The heating circuit selection could not be saved.",
+  "Wärmeleistung": "Heat output",
+  "Umwälzpumpe Stellwert": "Circulation pump control value",
+  "WW-Normaltemperatur": "DHW normal temperature",
+  "Comfort Modus Ende": "Comfort mode end",
+  "Comfort Modus aktivieren": "Activate comfort mode",
+  "SGR-Anforderung Einmalladung": "SGR one-time charge request",
+  "Betriebsart AeroWIN DELUXE": "AeroWIN DELUXE operating mode",
+  "Betriebswahl Grundzustand": "Select mode basic state"
 }

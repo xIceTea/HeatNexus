@@ -700,7 +700,21 @@ ZUSTANDSSCHLUESSEL: dict[str, tuple[str, dict[int, str]]] = {
         {0: "direktschnecke", 1: "saugzufuehrung_hackgut", 2: "saugzufuehrung_pellets"},
     ),
     "39/76": ("vorratsbehaelter", {0: "fehler", 1: "leer", 2: "teilgefuellt", 3: "voll"}),
+    # Das erste Byte nennt die Sonderbetriebsart, die die Anzeige des Bediengeräts gerade zeigt.
+    "20/108": (
+        "betriebszustand",
+        {
+            0x10: "normalbetrieb",
+            0x20: "handbetrieb",
+            0x30: "kaminkehrer",
+            0x40: "aktorentest",
+            0x50: "inbetriebnahme",
+            0x80: "grundeinstellungen",
+        },
+    ),
 }
+# Zustände, die als Hexadezimaltext gemeldet werden und deren erstes Byte zählt.
+ZUSTAND_IM_ERSTEN_BYTE: frozenset[str] = frozenset({"20/108"})
 
 # ---------------------------------------------------------------------------
 # Declarative entity definitions per function type.

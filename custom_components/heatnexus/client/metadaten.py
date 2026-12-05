@@ -23,6 +23,7 @@ from ..const import (
     OID_SOFTWAREVERSION,
     ROLLEN_FILTER,
     SYSTEMZEIT_NAMEN,
+    ZUSTAND_IM_ERSTEN_BYTE,
 )
 from ..const import ENUMS as ENUMS_FALLBACK
 from ..device_db import get_conditions, get_enum, get_neustart, get_programme
@@ -458,18 +459,27 @@ class MetadatenMixin:
                 d["neustart"] = True
 
     @staticmethod
-    def _resolve_auto_type(d: dict, m: dict) -> str | None:
-        """Map an auto-discovered datapoint to a HA platform via metadata."""
-        writable = m.get("writeProt") is False and not _nur_anzeige(d)
+    def _auswahl_oder_zeit(d: dict, m: dict, writable: bool) -> str | None:
+        """Plattform für Auswahl, Uhrzeit und Datum; sonst `None`."""
         value = m.get("value")
-        unit = m.get("unit") or ""
-        has_enum = bool(m.get("enum")) or bool(get_enum(d.get("enum") or ""))
-        if has_enum:
+        if d.get("enum") in ZUSTAND_IM_ERSTEN_BYTE:
+            return "enum_sensor"
+        if m.get("enum") or get_enum(d.get("enum") or ""):
             return "select" if writable else "enum_sensor"
         if isinstance(value, str) and _re.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?", value):
             return "time" if writable else "string_sensor"
         if isinstance(value, str) and _re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", value):
             return "date" if writable else "string_sensor"
+        return None
+
+    @staticmethod
+    def _resolve_auto_type(d: dict, m: dict) -> str | None:
+        """Map an auto-discovered datapoint to a HA platform via metadata."""
+        writable = m.get("writeProt") is False and not _nur_anzeige(d)
+        value = m.get("value")
+        unit = m.get("unit") or ""
+        if art := MetadatenMixin._auswahl_oder_zeit(d, m, writable):
+            return art
         # Die Funktionsliste (30/10) ist Struktur, kein Wert – auch wo die Baureihe sie mitschickt.
         if m.get("typeId") == 30 and m.get("subtypeId") == 10:
             return None

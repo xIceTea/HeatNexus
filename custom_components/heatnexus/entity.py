@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback, async_get
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import freigabe, texte
+from . import freigabe, schreibsperre, texte
 from .client.transport import netzadresse
 from .const import (
     DOMAIN,
@@ -511,6 +511,9 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
 
         Kein voller Durchlauf: Ein Dienstaufruf wartete sonst, bis die ganze Anlage gelesen ist.
         """
+        alle = getattr(self.coordinator.client, "devices", None) or ()
+        if grund := schreibsperre.grund(self._descriptor, alle):
+            raise mit_text(WindhagerWriteError, grund, oid=self._oid)
         if not self.freigegeben:
             raise mit_text(WindhagerWriteError, "bedienung_gesperrt", oid=self._oid)
         await self.coordinator.client.update(self._oid, value)

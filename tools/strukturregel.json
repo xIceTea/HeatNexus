@@ -2,9 +2,6 @@
  "custom_components/heatnexus/client/kern.py::WindhagerHttpClient.__init__": {
   "zeilen": 100
  },
- "custom_components/heatnexus/client/metadaten.py::MetadatenMixin._resolve_auto_type": {
-  "komplexitaet": 16
- },
  "custom_components/heatnexus/client/netzwerkvariablen.py::NetzwerkvariablenMixin._nv_deskriptor": {
   "zeilen": 82
  },

@@ -698,6 +698,16 @@
           "teilgefuellt": "Vorratsbehälter teilgefüllt",
           "voll": "Vorratsbehälter voll"
         }
+      },
+      "betriebszustand": {
+        "state": {
+          "normalbetrieb": "Normalbetrieb",
+          "handbetrieb": "Handbetrieb",
+          "kaminkehrer": "Kaminkehrer",
+          "aktorentest": "Aktorentest",
+          "inbetriebnahme": "Inbetriebnahme",
+          "grundeinstellungen": "Grundeinstellungen"
+        }
       }
     },
     "binary_sensor": {
@@ -925,6 +935,12 @@
     },
     "bedienung_gesperrt": {
       "message": "Die Anlage lässt diese Bedienung im aktuellen Zustand nicht zu. Datenpunkt {oid}."
+    },
+    "schreiben_fernzugriff": {
+      "message": "Mit diesem Wert schaltet man am Bediengerät einen Zugang von außen frei. Er lässt sich deshalb nur dort einstellen, Home Assistant zeigt ihn nur an. Datenpunkt {oid}."
+    },
+    "schreiben_zwei_kessel": {
+      "message": "An Anlagen mit zwei Kesseln stellt das Bediengerät diesen Wert selbst ein und hält beide Kessel gleich. Home Assistant zeigt ihn nur an. Datenpunkt {oid}."
     },
     "schreiben_nicht_erreichbar": {
       "message": "Die Anlage {anlage} hat den Schreibvorgang nicht beantwortet: keine Verbindung oder Zeit abgelaufen. Ein späterer Versuch gelingt meist. Datenpunkt {oid}."

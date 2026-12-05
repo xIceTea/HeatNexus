@@ -78,7 +78,9 @@ class MenuesMixin:
                 # einzelne Störung das Sammeln dauerhaft ab.
                 self._sammelseite = len(data) > MENU_PAGE_SIZE
                 if self._sammelseite:
-                    return [i for i in data if brauchbar(i)]
+                    items = [i for i in data if brauchbar(i)]
+                    self._kurze_ebene(prefix, menu_id, len(items), expected)
+                    return items
 
         while True:
             url = base if offset == 0 else f"{base}?offset={offset}"
@@ -105,14 +107,22 @@ class MenuesMixin:
                     prefix,
                     menu_id,
                 )
-                break
+                return items
             offset += MENU_PAGE_SIZE
 
-        if expected and len(items) < expected:
-            _LOGGER.debug(
-                "Menü %s/%s: %d von %d Datenpunkten gelesen", prefix, menu_id, len(items), expected
-            )
+        self._kurze_ebene(prefix, menu_id, len(items), expected)
         return items
+
+    def _kurze_ebene(self, prefix: str, menu_id: str, gelesen: int, erwartet: int) -> None:
+        """Eine Ebene mit weniger Datenpunkten als angekündigt als Lücke führen.
+
+        Manche Steuerungen lassen fehlerhafte Plätze still weg; die Erkennung prüft die Funktion dann einzeln.
+        """
+        if erwartet and gelesen < erwartet:
+            _LOGGER.debug(
+                "Menü %s/%s: %d von %d Datenpunkten gelesen", prefix, menu_id, gelesen, erwartet
+            )
+            self._menue_luecken.add(prefix)
 
     @staticmethod
     def _ebene_ohne_antwort(prefix: str, menu_id: str, fehler: BaseException) -> None:

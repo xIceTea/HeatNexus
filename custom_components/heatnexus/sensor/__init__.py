@@ -23,7 +23,7 @@ from ..automatik.system import anmelden as system_anmelden
 from ..befund.brennstoff_entitaeten import anmelden_sensor as brennstoff_anmelden
 from ..befund.entitaeten import anmelden as befund_anmelden
 from ..befund.pflege_entitaeten import anmelden_sensor as pflege_anmelden
-from ..const import ZUSTANDSSCHLUESSEL
+from ..const import ZUSTAND_IM_ERSTEN_BYTE, ZUSTANDSSCHLUESSEL
 from ..dienste import Anmelden, an_der_plattform_anmelden
 from ..entity import WindhagerEntity, async_setup_entities
 from .ableitungen import (
@@ -211,6 +211,19 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
         if (aktuell := self.native_value) is not None:
             namen.add(aktuell)
         return sorted(namen)
+
+    @property
+    def int_value(self) -> int | None:
+        """Der Zahlenwert; bei einem Zustandsbyte das erste Byte des Hexadezimaltexts."""
+        if (self._descriptor.get("enum") or "") not in ZUSTAND_IM_ERSTEN_BYTE:
+            return super().int_value
+        roh = self.raw_value
+        if isinstance(roh, str) and len(roh) == 8:
+            try:
+                return int(roh[:2], 16)
+            except ValueError:
+                return None
+        return super().int_value
 
     @property
     def native_value(self) -> str | None:

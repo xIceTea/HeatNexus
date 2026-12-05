@@ -1238,6 +1238,33 @@ async def test_eine_ebene_ohne_antwort_gilt_als_luecke(client, monkeypatch):
     assert client._menue_luecken == {"/1/60/0"}
 
 
+async def test_eine_ebene_mit_fehlenden_plaetzen_gilt_als_luecke(client, monkeypatch):
+    """Liefert die Ebene weniger Datenpunkte als angekündigt, prüft die Erkennung einzeln nach."""
+
+    async def antwort(url, semaphore=None):
+        return [{"OID": "/1/60/0/0/7/0"}, {"OID": "/1/60/0/0/8/0"}], 200
+
+    monkeypatch.setattr(client, "_get", antwort)
+
+    await client._read_menu("/1/60/0", "98", 2, None)
+    assert client._menue_luecken == set()
+
+    await client._read_menu("/1/60/0", "103", 3, None)
+    assert client._menue_luecken == {"/1/60/0"}
+
+
+async def test_eine_bewusst_uebersprungene_ebene_ist_keine_luecke(client, monkeypatch):
+    """Enthält die erste Seite nichts Gewünschtes, fehlen die übrigen Plätze absichtlich."""
+
+    async def antwort(url, semaphore=None):
+        return [{"OID": f"/1/60/0/9/{n}/0"} for n in range(10)], 200
+
+    monkeypatch.setattr(client, "_get", antwort)
+
+    await client._read_menu("/1/60/0", "103", 85, lambda gnmn: False)
+    assert client._menue_luecken == set()
+
+
 def test_eine_taste_kostet_keinen_abruf(client):
     """Sie zeigt nichts an; ihre Adresse wird nur beschrieben."""
     client.devices = [
