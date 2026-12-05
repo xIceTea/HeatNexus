@@ -377,6 +377,31 @@ POLL_GERAETEKLASSEN_SCHNELL = frozenset({"power"})
 # Bediengerät. Sie laufen deshalb höchstens im mittleren Takt, auch wenn ihr
 # Name nach Messwert klingt („Raumtemperatur Heizbetrieb").
 POLL_TYPEN_STELLWERT = frozenset({"number", "select", "switch", "date", "time"})
+
+# Profil des Abrufs je Anlage. Im Schongang laufen Einstellwerte träge; der Schreibweg
+# liest sie nach. Ohne Wahl gilt am InfoWIN Touch der Schongang, sonst der Standard.
+CONF_PROFIL = "profil"
+PROFIL_STANDARD = "standard"
+PROFIL_SCHONGANG = "schongang"
+PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG)
+# Einstellwerte, die auch die Steuerung oder ihr Programm umstellt; sie bleiben im mittleren Takt.
+BETRIEBSWERTE = frozenset(
+    {
+        "3/50",  # Betriebswahl Heizkreis
+        "20/15",  # Betriebswahl Pumpensteuerung
+        "2/16",  # WW-Ladefreigabe starten
+        "3/78",  # Urlaubsprogramm bis Datum
+        "3/4",  # Eco/Comfort Temperatur
+        "5/6",  # WW-Zirkulationspumpe Modus
+        *(f"43/{mn}" for mn in range(34, 42)),  # Sonde 1 bis 8
+        # Ob die Steuerung die folgenden selbst zurückstellt, ist nicht belegt.
+        "39/95",  # Brennstoffzuführung anfordern
+        "39/57",  # Aschetonne entleeren
+        "43/79",  # Sonden zurücksetzen
+    }
+)
+# Schreiben auf die Adresse links bewegt die Werte rechts, auch ohne gemeinsame Gruppe.
+FOLGEWERTE = {"43/77": ("43/78",)}  # Warnlevel Lagerraum -> Befüllgrad Lagerraum
 # Namensbestandteile träger Werte (Zählerstände, Wartungsfristen, Kennungen).
 POLL_WOERTER_TRAEGE = (
     "betriebsstunden",

@@ -20,6 +20,12 @@ def gnmn_aus_oid(oid: str | None) -> str | None:
     return "/".join(teile[-3:-1]) if len(teile) >= 3 else None
 
 
+def ist_touch(geraeteinfo: object) -> bool:
+    """Ob die Auskunft der Steuerung ein InfoWIN Touch nennt."""
+    info = geraeteinfo if isinstance(geraeteinfo, dict) else {}
+    return "mb6620" in str(info.get("device") or "").lower()
+
+
 def gelesene_ebenen(levels) -> list[str]:
     """Die Listen der Datenbank, die zu den gewählten Ebenen gehören."""
     return [*levels, "overview"] if "info" in levels else list(levels)

@@ -14,7 +14,9 @@ import re as _re
 import time
 
 from ..const import (
+    BETRIEBSWERTE,
     FETCH_CONCURRENCY,
+    FOLGEWERTE,
     POLL_BEFUND,
     POLL_BLOCK,
     POLL_CONCURRENCY,
@@ -28,14 +30,18 @@ from ..const import (
     POLL_TYPEN_STELLWERT,
     POLL_WOERTER_SCHNELL,
     POLL_WOERTER_TRAEGE,
+    PROFIL_SCHONGANG,
+    PROFIL_STANDARD,
+    PROFILE,
     SYSTEMZEIT_NAMEN,
     UHR_TIMEOUT,
     VORMERK_MAX_ALTER_S,
 )
+from ..device_db import get_layers
 from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
-from .gemeinsam import FEHLGESCHLAGEN, MELDUNGS_SENSOREN
+from .gemeinsam import FEHLGESCHLAGEN, MELDUNGS_SENSOREN, gnmn_aus_oid, ist_touch
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -66,6 +72,9 @@ class AbrufMixin:
 
     # Je schneller die Klasse, desto kleiner der Rang.
     _KLASSEN_RANG = {POLL_FAST: 0, POLL_NORMAL: 1, POLL_BEFUND: 2, POLL_SLOW: 3}
+
+    # Gewähltes Profil des Abrufs; `None` überlässt die Wahl der Art der Steuerung.
+    profil_wahl: str | None = None
 
     # OIDs, die statisch immer mitgepollt werden müssen, weil eine
     # Climate-Entity sie für Anzeige/Berechnung braucht.
@@ -114,10 +123,14 @@ class AbrufMixin:
         Fest angemeldete, von Entitäten nachgemeldete, abzüglich der von der
         Anlage abgelehnten. Die eine Stelle, an der das steht.
         """
+        self._plan_auffrischen()
+        return (self.poll_oids | self._dynamic_oids) - self._abgemeldet
+
+    def _plan_auffrischen(self) -> None:
+        """Adressen und Klassen neu bestimmen, wenn eine Abschaltung oder das Profil sie ändert."""
         # Während des Einlesens sind die Deskriptoren halb gebaut; das Ende rechnet ohnehin neu.
         if self._plan_veraltet and self._geraete_waehrend_einlesen is None:
             self._compute_poll_oids()
-        return (self.poll_oids | self._dynamic_oids) - self._abgemeldet
 
     def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         """Eine Entity meldet ihre OID zum zyklischen Polling an.
@@ -257,6 +270,63 @@ class AbrufMixin:
             return POLL_FAST
         return POLL_NORMAL
 
+    @property
+    def profil(self) -> str:
+        """Das Profil des Abrufs: die Wahl, sonst am InfoWIN Touch der Schongang."""
+        if self.profil_wahl in PROFILE:
+            return self.profil_wahl
+        return PROFIL_SCHONGANG if ist_touch(self.geraeteinfo) else PROFIL_STANDARD
+
+    def profil_waehlen(self, wahl: str | None) -> None:
+        """Das Profil festlegen; ohne gültige Wahl entscheidet die Art der Steuerung."""
+        self.profil_wahl = wahl if wahl in PROFILE else None
+        self._plan_veraltet = True
+
+    def _klasse_im_profil(self, beschreibung: dict) -> str:
+        """Die Klasse eines Datenpunkts; im Schongang laufen Einstellwerte träge.
+
+        Im mittleren Takt bleibt, was die kuratierte Tabelle einstuft oder die Steuerung selbst umstellt.
+        """
+        klasse = self._poll_klasse(beschreibung)
+        if (
+            self.profil == PROFIL_SCHONGANG
+            and klasse == POLL_NORMAL
+            and beschreibung.get("type") in POLL_TYPEN_STELLWERT
+            and beschreibung.get("poll_class") not in POLL_KLASSEN
+            and gnmn_aus_oid(beschreibung.get("oid")) not in BETRIEBSWERTE
+        ):
+            return POLL_SLOW
+        return klasse
+
+    def mitzulesen(self, oid: str) -> set[str]:
+        """Was nach dem Schreiben auf `oid` einmal mitgelesen wird, soweit es im Abruf steht.
+
+        Die Werte derselben Gruppe der Herstellerliste und belegte Folgewerte.
+        """
+        gnmn = gnmn_aus_oid(oid)
+        if not gnmn:
+            return set()
+        praefix = str(oid).removesuffix(f"/{gnmn}/0")
+        nachbarn = set(FOLGEWERTE.get(gnmn, ()))
+        gruppen = (get_layers(self._funktionstyp(oid, praefix)) or {}).get("groups") or {}
+        for mitglieder in gruppen.values():
+            if gnmn in mitglieder:
+                nachbarn.update(mitglieder)
+        nachbarn.discard(gnmn)
+        return {f"{praefix}/{nachbar}/0" for nachbar in nachbarn} & self.abrufplan
+
+    def _funktionstyp(self, oid: str, praefix: str) -> int | None:
+        """Der Funktionstyp zur Adresse, sonst der eines Datenpunkts derselben Funktion."""
+        typ = None
+        for d in self.geraeteliste:
+            if d.get("fct_type") is None or not d.get("oid"):
+                continue
+            if d["oid"] == oid:
+                return d["fct_type"]
+            if typ is None and d["oid"].startswith(f"{praefix}/"):
+                typ = d["fct_type"]
+        return typ
+
     def _compute_poll_oids(self) -> None:
         """Statisches Poll-Set: aktive Entities + Climate-Hilfs-OIDs.
 
@@ -286,7 +356,7 @@ class AbrufMixin:
                 continue
             if not d.get("oid"):
                 continue
-            self._klasse_eintragen(klassen, d["oid"], self._poll_klasse(d))
+            self._klasse_eintragen(klassen, d["oid"], self._klasse_im_profil(d))
             if d.get("enabled_default", True):
                 (ruhend if d.get("id") in self.abgeschaltet else poll).add(d["oid"])
         poll |= self._intern_gelesen()
@@ -364,6 +434,26 @@ class AbrufMixin:
                 continue
             werte[oid] = wert
         return werte
+
+    def gemeldeter_wert(self, oid: str) -> str | None:
+        """Was die Anlage für die Adresse zuletzt selbst gemeldet hat; eine Vormerkung zählt nicht."""
+        return self._letzte_werte.get(oid)
+
+    def gemeldet(self, oid: str, wert: str) -> bool:
+        """Ob die Anlage diesen Wert zuletzt selbst gemeldet hat, gleich in welcher Schreibweise."""
+        gelesen = self._letzte_werte.get(oid)
+        if gelesen is None:
+            return False
+        if str(gelesen) == str(wert):
+            return True
+        try:
+            return float(gelesen) == float(wert)
+        except ValueError:
+            return False
+
+    def nachholen(self, oids) -> None:
+        """Adressen des Abrufplans im nächsten Durchlauf lesen, gleich welcher Klasse."""
+        self._rest.update(set(oids) & self.abrufplan)
 
     async def _fetch_time_programs(self, ende: float | None = None) -> dict:
         """Read the known time programs via the object endpoint, within `ende`.
@@ -551,6 +641,7 @@ class AbrufMixin:
 
     def abrufklasse(self, oid: str) -> str:
         """Die schnellere Klasse aus Beschreibung und Anmeldung; ohne beide der mittlere Takt."""
+        self._plan_auffrischen()
         klassen = set(self._dynamic_klassen.get(oid, ()))
         if beschrieben := self.poll_class.get(oid):
             klassen.add(beschrieben)

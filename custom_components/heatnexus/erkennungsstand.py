@@ -23,6 +23,7 @@ from .const import (
     CONF_LON,
     CONF_LON_GRUNDUMFANG,
     CONF_MODULPUMPE,
+    CONF_PROFIL,
     CONF_SYSTEMS,
     CONF_UPDATE_INTERVAL,
     CONF_WRITABLE_ADVANCED,
@@ -32,6 +33,7 @@ from .const import (
     DEFAULT_USERNAME,
     DISCOVERY_MAX_AGE_DAYS,
     DOMAIN,
+    PROFILE,
     SUBEINTRAG_AUTOMATIK,
     UPDATE_INTERVAL,
 )
@@ -71,6 +73,8 @@ def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dic
         # Aufgelöst, nicht „auto": Sonst läse die Wahl von „auto" auf die
         # gleiche Sprache neu ein, obwohl sich nichts ändert.
         "sprache": sprache_des_eintrags(hass, entry),
+        # Nur eine gültige Wahl zählt; ohne sie entscheidet die Art der Steuerung.
+        "profil": wahl if (wahl := je_anlage.get(CONF_PROFIL)) in PROFILE else None,
     }
 
 

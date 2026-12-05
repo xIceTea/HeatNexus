@@ -209,7 +209,10 @@ class ErkennungMixin:
         leer und die Geräteseite zeigt weiterhin nur „Steuerung".
         """
         daten, status = await self._get(f"{self.basis}/api/1.0/info/deviceinfo")
+        vorher = self.profil
         self.geraeteinfo = daten if status == 200 and isinstance(daten, dict) else {}
+        # Ohne gewähltes Profil entscheidet die Art der Steuerung über die Klassen.
+        self._plan_veraltet = self._plan_veraltet or self.profil != vorher
         # Bleibt die Auskunft leer, fragt der nächste Lauf neu; die LON-Fassung allein füllte sie.
         if not self.geraeteinfo:
             return

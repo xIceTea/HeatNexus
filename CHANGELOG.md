@@ -57,6 +57,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Diagnose**
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
+- Der Diagnose-Export nennt je Anlage das Profil des Abrufs.
 
 ### Geändert
 
@@ -86,6 +87,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Abruf**
 - InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: HeatNexus fragt Einstellwerte nur noch alle 15 Minuten ab ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 ### Behoben
 
