@@ -68,6 +68,20 @@ def _jetzt() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+def _stand(anfragen: int = 0, seit: str | None = None) -> dict[str, Any]:
+    """Der gespeicherte Aufbau; ohne Angaben der leere Stand ab jetzt."""
+    return {"anfragen": anfragen, "seit": seit or _jetzt()}
+
+
+def _speicher(hass: HomeAssistant, entry_id: str, host: str) -> Store:
+    return Store(hass, STORE_VERSION, store_key(entry_id, host))
+
+
+def _hinweise_entfernen(hass: HomeAssistant, entry_id: str, host: str) -> None:
+    ir.async_delete_issue(hass, DOMAIN, issue_key(entry_id, host))
+    ir.async_delete_issue(hass, DOMAIN, dringend_key(entry_id, host))
+
+
 def _anfragen_lesen(daten: dict[str, Any]) -> int:
     wert = daten.get("anfragen")
     return wert if isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0 else 0
@@ -98,7 +112,7 @@ class Protokollbudget:
         self.abstand_s: int | None = None
         # Zeit, die Anfragen der Durchläufe noch vom Tagesbudget beanspruchen, und ihr Zeitpunkt.
         self._schuld_s = 0.0
-        self._schuld_von: float | None = None
+        self._schuld_von = uhr()
         self._kosten_s: float | None = None
         # Gesetzt, sobald die Steuerung entfernt ist; danach entsteht kein Speicher mehr.
         self._entfernt = False
@@ -107,7 +121,7 @@ class Protokollbudget:
     async def laden(
         cls, hass: HomeAssistant, entry_id: str, host: str, label: str
     ) -> Protokollbudget:
-        store: Store = Store(hass, STORE_VERSION, store_key(entry_id, host))
+        store = _speicher(hass, entry_id, host)
         daten = await _gespeichert(store, host)
         seit = daten.get("seit") if isinstance(daten.get("seit"), str) else None
         budget = cls(hass, entry_id, host, label, store, _anfragen_lesen(daten), seit)
@@ -128,7 +142,7 @@ class Protokollbudget:
         return None if self._kosten_s is None else self._kosten_s <= ABSTAND_MAX_S
 
     def _daten(self) -> dict[str, Any]:
-        return {"anfragen": self.anfragen, "seit": self.seit}
+        return _stand(self.anfragen, self.seit)
 
     def zaehlen(self, anzahl: int) -> None:
         """Anfragen dazuzählen, gespeichert wird gebündelt."""
@@ -140,8 +154,7 @@ class Protokollbudget:
 
     def _schuld_jetzt(self) -> float:
         """Die Schuld sinkt nur um die Zeit, die seit dem letzten Durchlauf vergangen ist."""
-        vergangen = 0.0 if self._schuld_von is None else self._uhr() - self._schuld_von
-        return max(0.0, self._schuld_s - vergangen)
+        return max(0.0, self._schuld_s - (self._uhr() - self._schuld_von))
 
     def abstand(self, anfragen: int, takt: int) -> int:
         """Sekunden bis zum nächsten Abruf: jede Anfrage des Durchlaufs kostet Zeit vom Tagesbudget."""
@@ -160,7 +173,7 @@ class Protokollbudget:
         """Unter der neuen Adresse der Steuerung weiterzählen; der Speicher der alten entfällt."""
         alt = self._store
         self._host = host
-        self._store = Store(self.hass, STORE_VERSION, store_key(self._entry_id, host))
+        self._store = _speicher(self.hass, self._entry_id, host)
         await self._store.async_save(self._daten())
         await alt.async_remove()
         self._hinweis_pflegen()
@@ -172,19 +185,19 @@ class Protokollbudget:
 
     async def zuruecksetzen(self) -> None:
         """Nach einem Neustart des Touch: von vorn zählen."""
-        self.anfragen = 0
-        self.seit = _jetzt()
-        await self._store.async_save(self._daten())
+        leer = _stand()
+        self.anfragen, self.seit = leer["anfragen"], leer["seit"]
+        await self._store.async_save(leer)
         self._hinweis_pflegen()
 
     def _hinweis_pflegen(self) -> None:
         """Unter der ersten Schwelle kein Hinweis, darüber genau einer; der dringende löst ab."""
+        if self.byte_geschaetzt < HINWEIS_BYTE:
+            _hinweise_entfernen(self.hass, self._entry_id, self._host)
+            return
         erster = issue_key(self._entry_id, self._host)
         zweiter = dringend_key(self._entry_id, self._host)
-        if self.byte_geschaetzt < HINWEIS_BYTE:
-            ir.async_delete_issue(self.hass, DOMAIN, erster)
-            ir.async_delete_issue(self.hass, DOMAIN, zweiter)
-            return
+        anlage = self._label or self._host
         ir.async_delete_issue(self.hass, DOMAIN, erster if self.dringend else zweiter)
         ir.async_create_issue(
             self.hass,
@@ -194,8 +207,8 @@ class Protokollbudget:
             is_persistent=False,
             severity=ir.IssueSeverity.ERROR if self.dringend else ir.IssueSeverity.WARNING,
             translation_key="protokoll_dringend" if self.dringend else "protokoll_voll",
-            translation_placeholders={"anlage": self._label or self._host},
-            data={"entry_id": self._entry_id, "host": self._host, "anlage": self._label},
+            translation_placeholders={"anlage": anlage},
+            data={"entry_id": self._entry_id, "host": self._host, "anlage": anlage},
         )
 
     def diagnose(self) -> dict[str, Any]:
@@ -248,11 +261,8 @@ async def zuruecksetzen(hass: HomeAssistant, entry_id: str, host: str) -> None:
         await koordinator.async_request_refresh()
         return
     if _gehoert_zum_eintrag(hass, entry_id, host):
-        await Store(hass, STORE_VERSION, store_key(entry_id, host)).async_save(
-            {"anfragen": 0, "seit": _jetzt()}
-        )
-    ir.async_delete_issue(hass, DOMAIN, issue_key(entry_id, host))
-    ir.async_delete_issue(hass, DOMAIN, dringend_key(entry_id, host))
+        await _speicher(hass, entry_id, host).async_save(_stand())
+    _hinweise_entfernen(hass, entry_id, host)
 
 
 async def umziehen(hass: HomeAssistant, entry_id: str, alt: str, neu: str) -> None:
@@ -261,9 +271,9 @@ async def umziehen(hass: HomeAssistant, entry_id: str, alt: str, neu: str) -> No
     if budget is not None:
         await budget.async_umziehen(neu)
         return
-    quelle: Store = Store(hass, STORE_VERSION, store_key(entry_id, alt))
+    quelle = _speicher(hass, entry_id, alt)
     if daten := await _gespeichert(quelle, alt):
-        await Store(hass, STORE_VERSION, store_key(entry_id, neu)).async_save(daten)
+        await _speicher(hass, entry_id, neu).async_save(daten)
     await quelle.async_remove()
 
 
@@ -273,4 +283,4 @@ async def entfernen(hass: HomeAssistant, entry_id: str, host: str) -> None:
     if budget is not None:
         await budget.async_entfernen()
         return
-    await Store(hass, STORE_VERSION, store_key(entry_id, host)).async_remove()
+    await _speicher(hass, entry_id, host).async_remove()

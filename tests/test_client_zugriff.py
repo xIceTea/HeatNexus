@@ -882,3 +882,17 @@ async def test_nur_anfragen_des_abrufs_zaehlen_fuer_den_durchlauf(client_module)
 
     assert c.anfragen_im_abruf == 1
     assert c.anfragen_insgesamt == 3
+
+
+async def test_eine_anfrage_nach_dem_schliessen_zaehlt_nicht(client_module):
+    """Sie geht nicht hinaus und landet darum nicht im Protokoll des Touch."""
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    c._session = _Sitzung(_Antwort(200, b'{"value": "63.5"}'))
+    await c.close()
+
+    with pytest.raises(CannotConnect):
+        await c._get(f"{c.basis}/api/1.0/lr/1/60/0/0/7/0")
+
+    assert c.anfragen_insgesamt == 0

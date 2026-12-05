@@ -446,12 +446,8 @@ async def _anlage_verbinden(
     coordinator = WindhagerDataUpdateCoordinator(
         hass, client, entry, host, label, verbindung, scope["update_interval"]
     )
-    try:
-        await _vorabstand_setzen(entry, client, coordinator, host)
-        await coordinator.async_config_entry_first_refresh()
-    except BaseException:
-        await _protokoll_sichern(coordinator)
-        raise
+    await _vorabstand_setzen(entry, client, coordinator, host)
+    await coordinator.async_config_entry_first_refresh()
     return _Anlage(
         host, label, coordinator, client, store, fingerprint, cache_key, restored, abgleichen
     )
@@ -584,22 +580,8 @@ async def _anlagen_vorbereiten(
         return [aufgabe.result() for aufgabe in aufgaben]
     for aufgabe in aufgaben:
         if aufgabe.done() and not aufgabe.cancelled() and aufgabe.exception() is None:
-            await _protokoll_sichern(aufgabe.result().coordinator)
             await aufgabe.result().client.close()
     raise fehler
-
-
-async def _protokoll_sichern(coordinator: WindhagerDataUpdateCoordinator) -> None:
-    """Nach gescheiterter Einrichtung den Zähler sofort speichern.
-
-    Ein verzögerter Schreibauftrag überschriebe sonst den Stand des nächsten Versuchs.
-    """
-    try:
-        await coordinator.protokoll_abschliessen()
-    except Exception:
-        _LOGGER.exception(
-            "Zähler des Zugriffsprotokolls von %s nicht gespeichert", coordinator.host
-        )
 
 
 async def _anlagen_einbinden(
@@ -675,7 +657,6 @@ async def _anlage_schliessen(coordinator: WindhagerDataUpdateCoordinator) -> Non
     """Den Abruf einstellen und abwarten, die Bewertung sichern, dann die Verbindung schließen."""
     await coordinator.async_shutdown()
     await coordinator.verbindung.async_entladen()
-    await coordinator.protokoll_abschliessen()
     await coordinator.client.close()
 
 
@@ -835,9 +816,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         await Store(
             hass, VERBINDUNG_STORE_VERSION, verbindung_store_key(entry.entry_id, system[CONF_HOST])
         ).async_remove()
-        await Store(
-            hass, protokoll.STORE_VERSION, protokoll.store_key(entry.entry_id, system[CONF_HOST])
-        ).async_remove()
+        await protokoll.entfernen(hass, entry.entry_id, system[CONF_HOST])
     if not hass.config_entries.async_entries(DOMAIN):
         await async_remove_dashboard(hass)
         await karte_ressource_entfernen(hass)

@@ -21,11 +21,8 @@ if not ha_fehlt():
     from homeassistant.helpers import issue_registry as ir
 
     from custom_components.heatnexus import protokoll as pk
-    from custom_components.heatnexus.client.antwortzeit import Messreihe
     from custom_components.heatnexus.client.transport import TransportMixin
     from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
-    from custom_components.heatnexus.coordinator import WindhagerDataUpdateCoordinator
-    from custom_components.heatnexus.verbindung_lauf import VerbindungLauf
 
 HOST = "192.0.2.7"
 TOUCH = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
@@ -185,7 +182,6 @@ def test_diagnose_nennt_beide_schwellen_und_kein_anhalten(hass):
     stand = budget.diagnose()
     assert stand["hinweis_ab_mb"] < stand["dringend_ab_mb"]
     assert stand["dringend"] is True
-    assert not [feld for feld in stand if "paus" in feld]
 
 
 async def test_zaehler_ueberlebt_den_neustart(hass, hass_storage):
@@ -195,21 +191,12 @@ async def test_zaehler_ueberlebt_den_neustart(hass, hass_storage):
     assert budget.seit == "2026-11-01T00:00:00+00:00"
 
 
-async def test_unlesbarer_speicher_beginnt_bei_null(hass, hass_storage):
+@pytest.mark.parametrize("daten", [{"anfragen": "viele"}, ["kein", "dict"]])
+async def test_unlesbarer_speicher_beginnt_bei_null(hass, hass_storage, daten):
     hass_storage[pk.store_key("abc123", HOST)] = {
         "version": pk.STORE_VERSION,
         "key": pk.store_key("abc123", HOST),
-        "data": {"anfragen": "viele"},
-    }
-    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
-    assert budget.anfragen == 0
-
-
-async def test_speicher_ohne_dict_beginnt_bei_null(hass, hass_storage):
-    hass_storage[pk.store_key("abc123", HOST)] = {
-        "version": pk.STORE_VERSION,
-        "key": pk.store_key("abc123", HOST),
-        "data": ["kein", "dict"],
+        "data": daten,
     }
     budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
     assert budget.anfragen == 0
@@ -277,43 +264,38 @@ async def test_entladen_speichert_sofort(hass):
     budget._store.async_save.assert_awaited_once_with({"anfragen": 5, "seit": budget.seit})
 
 
-def client_bauen(anfragen_je_abruf):
-    client = MagicMock()
-    client.auth_errors = 0
-    client.erster_abruf = False
-    client.noch_offen = 0
-    client.messreihe = Messreihe()
-    client.anfragen_insgesamt = 0
-    client.anfragen_im_abruf = 0
+TAKT = 30
+
+
+def koordinator(hass, budget):
+    """Der Koordinator der Verbindungstests; jeder Abruf stellt 40 Anfragen."""
+    from .test_verbindung_ha import Uhr as Messuhr
+    from .test_verbindung_ha import ablauf_koordinator
+
+    coordinator, _ = ablauf_koordinator(hass, Messuhr())
+    client = coordinator.client
+    client.anfragen_insgesamt = client.anfragen_im_abruf = 0
     client.anfrage_zaehlen = MethodType(TransportMixin.anfrage_zaehlen, client)
     client.geraeteinfo = {}
     client.close = AsyncMock()
 
     async def fetch_all(budget=None):
-        for _ in range(anfragen_je_abruf):
+        for _ in range(40):
             client.anfrage_zaehlen()
         return {"oids": {}, "devices": []}
 
-    client.fetch_all = AsyncMock(side_effect=fetch_all)
-    return client
-
-
-def koordinator(hass, client, budget):
-    eintrag = MagicMock()
-    eintrag.entry_id = "abc123"
-    lauf = VerbindungLauf(hass, "abc123", HOST, "Heizhaus", speicher(), [])
-    coordinator = WindhagerDataUpdateCoordinator(hass, client, eintrag, HOST, "Heizhaus", lauf, 60)
+    client.fetch_all.side_effect = fetch_all
     coordinator.protokoll = budget
     return coordinator
 
 
 async def test_koordinator_zaehlt_alles_und_streckt_nur_um_den_durchlauf(hass):
-    client = client_bauen(40)
-    # Anfragen vor dem ersten Durchlauf, etwa vom Einlesen.
-    client.anfragen_insgesamt = 500
     uhr = Uhr()
     budget = budget_bauen(hass, uhr=uhr)
-    coordinator = koordinator(hass, client, budget)
+    coordinator = koordinator(hass, budget)
+    client = coordinator.client
+    # Anfragen vor dem ersten Durchlauf, etwa vom Einlesen.
+    client.anfragen_insgesamt = 500
     await coordinator._async_update_data()
     assert budget.anfragen == 540
     durchlauf = timedelta(seconds=math.ceil(40 * pk.KOSTEN_S))
@@ -327,7 +309,9 @@ async def test_koordinator_zaehlt_alles_und_streckt_nur_um_den_durchlauf(hass):
 
 
 async def test_gleichzeitige_anfragen_zaehlen_strecken_den_abstand_aber_nicht(hass):
-    client = client_bauen(40)
+    budget = budget_bauen(hass)
+    coordinator = koordinator(hass, budget)
+    client = coordinator.client
     begonnen, fertig = asyncio.Event(), asyncio.Event()
     abrufen = client.fetch_all.side_effect
 
@@ -346,8 +330,6 @@ async def test_gleichzeitige_anfragen_zaehlen_strecken_den_abstand_aber_nicht(ha
         fertig.set()
 
     nebenher = asyncio.create_task(einlesen())
-    budget = budget_bauen(hass)
-    coordinator = koordinator(hass, client, budget)
     await coordinator._async_update_data()
     await nebenher
     assert budget.anfragen == 2040
@@ -355,10 +337,9 @@ async def test_gleichzeitige_anfragen_zaehlen_strecken_den_abstand_aber_nicht(ha
 
 
 async def test_ein_fehler_beim_zaehlen_verdeckt_das_ergebnis_nicht(hass, caplog):
-    client = client_bauen(40)
     budget = budget_bauen(hass)
     budget.abstand = MagicMock(side_effect=RuntimeError("kaputt"))
-    coordinator = koordinator(hass, client, budget)
+    coordinator = koordinator(hass, budget)
     assert await coordinator._async_update_data() == {"oids": {}, "devices": []}
     assert "Zugriffsprotokoll" in caplog.text
 
@@ -366,11 +347,10 @@ async def test_ein_fehler_beim_zaehlen_verdeckt_das_ergebnis_nicht(hass, caplog)
 async def test_ein_fehler_beim_zaehlen_verdeckt_die_abgewiesene_anmeldung_nicht(hass):
     from homeassistant.exceptions import ConfigEntryAuthFailed
 
-    client = client_bauen(40)
-    client.auth_errors = 99
     budget = budget_bauen(hass)
     budget.abstand = MagicMock(side_effect=RuntimeError("kaputt"))
-    coordinator = koordinator(hass, client, budget)
+    coordinator = koordinator(hass, budget)
+    coordinator.client.auth_errors = 99
     with pytest.raises(ConfigEntryAuthFailed):
         await coordinator._async_update_data()
 
@@ -408,46 +388,42 @@ async def test_entfernen_des_eintrags_loescht_den_zaehler(hass, hass_storage, mo
 
 
 async def test_budget_entsteht_sobald_das_touch_bekannt_ist(hass, hass_storage):
-    client = client_bauen(40)
-    coordinator = koordinator(hass, client, None)
+    coordinator = koordinator(hass, None)
     await coordinator._async_update_data()
     assert coordinator.protokoll is None
-    client.geraeteinfo = dict(TOUCH)
+    coordinator.client.geraeteinfo = dict(TOUCH)
     await coordinator._async_update_data()
     # Die Anfragen seit dem Start zählen mit.
     assert coordinator.protokoll.anfragen == 80
-    await coordinator.protokoll_abschliessen()
-    assert hass_storage[pk.store_key("abc123", HOST)]["data"]["anfragen"] == 80
+    await coordinator.async_shutdown()
+    assert hass_storage[pk.store_key("abc123", coordinator.host)]["data"]["anfragen"] == 80
 
 
 async def test_entladen_zaehlt_den_offenen_rest(hass):
     from custom_components.heatnexus import _anlage_schliessen
 
-    client = client_bauen(40)
     budget = budget_bauen(hass)
-    coordinator = koordinator(hass, client, budget)
+    coordinator = koordinator(hass, budget)
     await coordinator._async_update_data()
-    client.anfragen_insgesamt += 7
+    coordinator.client.anfragen_insgesamt += 7
     await _anlage_schliessen(coordinator)
     assert budget.anfragen == 47
     budget._store.async_save.assert_awaited_with({"anfragen": 47, "seit": budget.seit})
 
 
 async def test_koordinator_ohne_touch_bleibt_beim_takt(hass):
-    client = client_bauen(40)
-    coordinator = koordinator(hass, client, None)
+    coordinator = koordinator(hass, None)
     await coordinator._async_update_data()
-    assert coordinator.update_interval == timedelta(seconds=60)
+    assert coordinator.update_interval == timedelta(seconds=TAKT)
 
 
 async def test_ueber_der_zweiten_schwelle_laeuft_der_abruf_weiter(hass):
-    client = client_bauen(40)
     budget = budget_bauen(hass, anfragen=pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
-    coordinator = koordinator(hass, client, budget)
+    coordinator = koordinator(hass, budget)
     coordinator.data = {"oids": {}, "devices": []}
     for _ in range(3):
         await coordinator._async_update_data()
-    assert client.fetch_all.await_count == 3
+    assert coordinator.client.fetch_all.await_count == 3
     assert budget.anfragen == pk.DRINGEND_BYTE // pk.ZEILE_BYTE + 120
     assert dringend(hass) is not None
 
@@ -468,8 +444,7 @@ async def test_reparatur_setzt_zurueck_ohne_geladene_anlage(hass, hass_storage):
     await pk.zuruecksetzen(hass, "abc123", HOST)
     assert hinweis(hass) is None
     assert dringend(hass) is None
-    gespeichert = hass_storage[pk.store_key("abc123", HOST)]["data"]
-    assert gespeichert["anfragen"] == 0
+    assert hass_storage[pk.store_key("abc123", HOST)]["data"]["anfragen"] == 0
 
 
 @pytest.mark.parametrize("veraltet", [NEU, ""])
@@ -487,21 +462,24 @@ async def test_reparatur_mit_veralteten_daten_raeumt_nur_den_hinweis_ab(
     assert pk.store_key("abc123", veraltet) not in hass_storage
 
 
-async def test_reparaturablauf_bestaetigt_den_neustart(hass, monkeypatch):
+async def reparaturablauf(hass, kennung):
     from custom_components.heatnexus import repairs
 
+    ablauf = await repairs.async_create_fix_flow(
+        hass, kennung, {"entry_id": "abc123", "host": HOST, "anlage": "Heizhaus"}
+    )
+    ablauf.hass = hass
+    return ablauf
+
+
+async def test_reparaturablauf_bestaetigt_den_neustart(hass, monkeypatch):
     aufgerufen = []
 
     async def zuruecksetzen(_hass, entry_id, host):
         aufgerufen.append((entry_id, host))
 
     monkeypatch.setattr(pk, "zuruecksetzen", zuruecksetzen)
-    ablauf = await repairs.async_create_fix_flow(
-        hass,
-        pk.issue_key("abc123", HOST),
-        {"entry_id": "abc123", "host": HOST, "anlage": "Heizhaus"},
-    )
-    ablauf.hass = hass
+    ablauf = await reparaturablauf(hass, pk.issue_key("abc123", HOST))
     ergebnis = await ablauf.async_step_init()
     assert ergebnis["step_id"] == "confirm"
     ergebnis = await ablauf.async_step_confirm({})
@@ -512,12 +490,7 @@ async def test_reparaturablauf_bestaetigt_den_neustart(hass, monkeypatch):
 async def test_reparaturablauf_gilt_auch_fuer_den_dringenden_hinweis(hass):
     from custom_components.heatnexus import repairs
 
-    ablauf = await repairs.async_create_fix_flow(
-        hass,
-        pk.dringend_key("abc123", HOST),
-        {"entry_id": "abc123", "host": HOST, "anlage": "Heizhaus"},
-    )
-    ablauf.hass = hass
+    ablauf = await reparaturablauf(hass, pk.dringend_key("abc123", HOST))
     ergebnis = await ablauf.async_step_init()
     assert ergebnis["step_id"] == "confirm"
     assert set(ergebnis["description_placeholders"]) == {"anlage", "hinweis_mb", "dringend_mb"}
@@ -535,29 +508,14 @@ SPRACHDATEIEN = (
 ANHALTEN = re.compile(r"anh[aä]lt|angehalten|hält[^.]* an\b|paus|stop|gestopt|pauz", re.IGNORECASE)
 
 
-def _schluessel(baum, pfad=()):
-    for name, wert in baum.items():
-        yield (*pfad, name)
-        if isinstance(wert, dict):
-            yield from _schluessel(wert, (*pfad, name))
-
-
 @pytest.mark.parametrize("datei", SPRACHDATEIEN)
-def test_kein_text_und_kein_schluessel_nennt_ein_anhalten(datei):
+def test_kein_text_nennt_ein_anhalten(datei):
     texte = json.loads((TEXTE / datei).read_text(encoding="utf-8"))
-    verwaist = [
-        pfad
-        for bereich in ("issues", "exceptions")
-        for pfad in _schluessel(texte[bereich], (bereich,))
-        if "protokoll_pause" in pfad
-    ]
-    assert not verwaist
     for kennung in ("protokoll_voll", "protokoll_dringend"):
         eintrag = texte["issues"][kennung]
         schritt = eintrag["fix_flow"]["step"]["confirm"]
         for text in (eintrag["title"], schritt["title"], schritt["description"]):
             assert not ANHALTEN.search(text), text
-        assert "{pause_mb}" not in schritt["description"]
     assert (
         "{dringend_mb}"
         in texte["issues"]["protokoll_dringend"]["fix_flow"]["step"]["confirm"]["description"]

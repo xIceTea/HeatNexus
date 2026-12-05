@@ -111,7 +111,7 @@ class ProtokollFlow(RepairsFlow):
             return self.async_show_form(
                 step_id="confirm",
                 description_placeholders={
-                    "anlage": self._anlage or self._host,
+                    "anlage": self._anlage,
                     "hinweis_mb": str(protokoll.HINWEIS_BYTE // protokoll.BYTE_JE_MB),
                     "dringend_mb": str(protokoll.DRINGEND_BYTE // protokoll.BYTE_JE_MB),
                 },
@@ -133,7 +133,7 @@ async def async_create_fix_flow(
         return ProtokollFlow(
             str(daten.get("entry_id", "")),
             str(daten.get("host", "")),
-            str(daten.get("anlage") or ""),
+            str(daten.get("anlage", "")),
         )
     if not issue_id.startswith(verwaiste.SCHLUESSEL):
         raise ValueError(f"Kein Reparaturablauf für {issue_id}")

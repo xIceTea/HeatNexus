@@ -89,6 +89,8 @@ class AttrappenClient:
     erkennung_unvollstaendig = False
     stumme_teile: tuple[str, ...] = ()
     erster_abruf = False
+    anfragen_insgesamt = 0
+    anfragen_im_abruf = 0
 
     def __init__(self, **kwargs: Any) -> None:
         """Die Anlagenangaben nimmt sie entgegen und legt sie beiseite."""

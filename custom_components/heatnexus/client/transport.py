@@ -199,11 +199,11 @@ class TransportMixin:
         Warteschlange und hält eine schnelle Anlage für langsam.
         """
         self.request_count += 1
-        self.anfrage_zaehlen()
         angefragt = time.monotonic()
         async with semaphore or self._semaphore:
             # Erst nach dem Warten: Wer in der Zwischenzeit entlädt, bekommt `CannotConnect`.
             await self._ensure_session()
+            self.anfrage_zaehlen()
             begonnen = time.monotonic()
             self.queue_seconds += begonnen - angefragt
             status: int | None = None
