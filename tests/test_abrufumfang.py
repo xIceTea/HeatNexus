@@ -57,7 +57,9 @@ def test_ein_zu_grosser_durchlauf_nennt_die_erreichbare_laufzeit():
     assert stand["tage_bis_hinweis"] == pytest.approx(55.6, abs=0.1)
 
 
-@pytest.mark.parametrize(("wahl", "tage"), [(14, 14), ("120", 120), (14.0, 14), (14.5, 60), (15, 60), (None, 60)])
+@pytest.mark.parametrize(
+    ("wahl", "tage"), [(14, 14), ("120", 120), (14.0, 14), (14.5, 60), (15, 60), (None, 60)]
+)
 def test_nur_eine_angebotene_laufzeit_gilt(wahl, tage):
     assert au.laufzeit_gueltig(wahl) == tage
 
@@ -96,6 +98,26 @@ async def test_umfang_einer_testanlage_je_geraet():
     assert umfang["anfragen_je_durchlauf"] == pytest.approx(gesamt, abs=0.1)
     geraete = {d.get("device_id") for d in client.geraeteliste}
     assert {z["geraet"] for z in umfang["je_geraet"]} <= geraete
+
+
+async def test_abfragemenge_der_touch_nachbildung_aus_dem_echten_abrufplan():
+    # Klassen, Gerät und Nebenher kommen aus dem Planbau, nicht aus einer Vorgabe.
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    client.geraeteinfo = TOUCH
+    client.update_interval = 60
+    client.stoerspeicher_vorhanden = True
+
+    schongang = client.abrufumfang()
+    assert schongang["adressen"] == 45
+    assert schongang["adressen_je_klasse"] == {"fast": 17, "normal": 9, "slow": 19}
+    # Meldungen und Störspeicher je Durchlauf, drei Textobjekte jeden 30.
+    assert schongang["nebenher_je_durchlauf"] == pytest.approx(2.1)
+    assert schongang["anfragen_je_durchlauf"] == pytest.approx(22.0)
+
+    client.profil_waehlen(PROFIL_STANDARD)
+    standard = client.abrufumfang()
+    assert standard["adressen_je_klasse"] == {"fast": 17, "normal": 20, "slow": 8}
+    assert standard["anfragen_je_durchlauf"] == pytest.approx(29.7)
 
 
 async def test_die_laufzeit_steht_in_den_optionen_der_anlage(hass):
