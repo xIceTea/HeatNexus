@@ -446,8 +446,12 @@ async def _anlage_verbinden(
     coordinator = WindhagerDataUpdateCoordinator(
         hass, client, entry, host, label, verbindung, scope["update_interval"]
     )
-    await _vorabstand_setzen(entry, client, coordinator, host)
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        await _vorabstand_setzen(entry, client, coordinator, host)
+        await coordinator.async_config_entry_first_refresh()
+    except BaseException:
+        await _protokoll_sichern(coordinator)
+        raise
     return _Anlage(
         host, label, coordinator, client, store, fingerprint, cache_key, restored, abgleichen
     )
@@ -580,8 +584,22 @@ async def _anlagen_vorbereiten(
         return [aufgabe.result() for aufgabe in aufgaben]
     for aufgabe in aufgaben:
         if aufgabe.done() and not aufgabe.cancelled() and aufgabe.exception() is None:
+            await _protokoll_sichern(aufgabe.result().coordinator)
             await aufgabe.result().client.close()
     raise fehler
+
+
+async def _protokoll_sichern(coordinator: WindhagerDataUpdateCoordinator) -> None:
+    """Nach gescheiterter Einrichtung den Zähler sofort speichern.
+
+    Ein verzögerter Schreibauftrag überschriebe sonst den Stand des nächsten Versuchs.
+    """
+    try:
+        await coordinator.protokoll_abschliessen()
+    except Exception:
+        _LOGGER.exception(
+            "Zähler des Zugriffsprotokolls von %s nicht gespeichert", coordinator.host
+        )
 
 
 async def _anlagen_einbinden(

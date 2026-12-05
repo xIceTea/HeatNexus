@@ -178,7 +178,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         """Werte der Anlage holen; danach die Verbindung bewerten, auch nach einem Fehlschlag."""
         async with self._abruf_laeuft:
             erfolgreich = False
-            vorher = self._anfragen_insgesamt()
+            vorher = self._zaehler("anfragen_im_abruf")
             try:
                 daten = await self._abrufen()
                 # Ein einzelner Fehlschlag liefert alte Werte; gelungen ist nur ein Abruf ohne ihn.
@@ -186,10 +186,10 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 return daten
             finally:
                 self._verbindung_bewerten(erfolgreich)
-                await self._protokoll_fuehren(self._anfragen_insgesamt() - vorher)
+                await self._protokoll_fuehren(self._zaehler("anfragen_im_abruf") - vorher)
 
-    def _anfragen_insgesamt(self) -> int:
-        wert = getattr(self.client, "anfragen_insgesamt", 0)
+    def _zaehler(self, name: str) -> int:
+        wert = getattr(self.client, name, 0)
         return wert if isinstance(wert, int) else 0
 
     async def _protokoll_nachholen(self) -> None:
@@ -203,19 +203,25 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         """Alle Anfragen seit dem letzten Zählen ins Budget geben, gleich woher sie kamen."""
         if self.protokoll is None:
             return
-        jetzt = self._anfragen_insgesamt()
+        jetzt = self._zaehler("anfragen_insgesamt")
         neu, self._anfragen_gezaehlt = jetzt - self._anfragen_gezaehlt, jetzt
         self.protokoll.zaehlen(neu)
 
     async def _protokoll_fuehren(self, im_durchlauf: int) -> None:
-        """Am Touch jede Anfrage zählen; nur die des Durchlaufs strecken den nächsten Abstand."""
-        await self._protokoll_nachholen()
-        if self.protokoll is None:
-            return
-        self._anfragen_zaehlen()
-        abstand = timedelta(seconds=self.protokoll.abstand(im_durchlauf, self._takt))
-        if self.update_interval is None or self.update_interval < abstand:
-            self.update_interval = abstand
+        """Am Touch jede Anfrage zählen; nur die des Durchlaufs strecken den nächsten Abstand.
+
+        Ein Fehler hier darf das Ergebnis des Abrufs nicht verdecken.
+        """
+        try:
+            await self._protokoll_nachholen()
+            if self.protokoll is None:
+                return
+            self._anfragen_zaehlen()
+            abstand = timedelta(seconds=self.protokoll.abstand(im_durchlauf, self._takt))
+            if self.update_interval is None or self.update_interval < abstand:
+                self.update_interval = abstand
+        except Exception:
+            _LOGGER.exception("Zählung für das Zugriffsprotokoll von %s gescheitert", self.host)
 
     async def protokoll_abschliessen(self) -> None:
         """Vor dem Entladen die Anfragen seit dem letzten Durchlauf zählen und sofort speichern."""

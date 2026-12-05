@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import json
 import math
 from pathlib import Path
 import re
+from types import MethodType
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -20,7 +22,8 @@ if not ha_fehlt():
 
     from custom_components.heatnexus import protokoll as pk
     from custom_components.heatnexus.client.antwortzeit import Messreihe
-    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.client.transport import TransportMixin
+    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
     from custom_components.heatnexus.coordinator import WindhagerDataUpdateCoordinator
     from custom_components.heatnexus.verbindung_lauf import VerbindungLauf
 
@@ -72,7 +75,7 @@ def dringend(hass):
 def test_nur_der_touch_ist_betroffen():
     assert pk.betroffen(TOUCH)
     assert pk.betroffen({"device": "mb6620-TEM/MB6621", "version": "3.3.0"})
-    # Gateway 0.10.x und InfoWIN Plus schreiben kein Protokoll dieser Art bzw. ohne Feldbefund.
+    # Nur das InfoWIN Touch zählt; Gateway und InfoWIN Plus bleiben beim gewählten Takt.
     assert not pk.betroffen({"device": "MB6621", "version": "0.10.8"})
     assert not pk.betroffen({"device": "dhcom1bimx6ull/IWP05", "version": "V 2.42"})
     assert not pk.betroffen({})
@@ -239,6 +242,16 @@ async def test_laufendes_budget_zaehlt_unter_der_neuen_adresse_weiter(hass, hass
     assert pk.store_key("abc123", HOST) not in hass_storage
 
 
+async def test_umzug_zeigt_den_hinweis_unter_der_neuen_adresse(hass, hass_storage):
+    gespeichert(hass_storage, HOST, pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
+    assert dringend(hass) is not None
+    await budget.async_umziehen(NEU)
+    neu = ir.async_get(hass).async_get_issue(DOMAIN, pk.dringend_key("abc123", NEU))
+    assert neu is not None
+    assert neu.data["host"] == NEU
+
+
 async def test_entferntes_budget_schreibt_nichts_mehr(hass, hass_storage):
     gespeichert(hass_storage, HOST, 777)
     budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
@@ -271,11 +284,14 @@ def client_bauen(anfragen_je_abruf):
     client.noch_offen = 0
     client.messreihe = Messreihe()
     client.anfragen_insgesamt = 0
+    client.anfragen_im_abruf = 0
+    client.anfrage_zaehlen = MethodType(TransportMixin.anfrage_zaehlen, client)
     client.geraeteinfo = {}
     client.close = AsyncMock()
 
     async def fetch_all(budget=None):
-        client.anfragen_insgesamt += anfragen_je_abruf
+        for _ in range(anfragen_je_abruf):
+            client.anfrage_zaehlen()
         return {"oids": {}, "devices": []}
 
     client.fetch_all = AsyncMock(side_effect=fetch_all)
@@ -308,6 +324,87 @@ async def test_koordinator_zaehlt_alles_und_streckt_nur_um_den_durchlauf(hass):
     await coordinator._async_update_data()
     assert budget.anfragen == 1080
     assert coordinator.update_interval == durchlauf
+
+
+async def test_gleichzeitige_anfragen_zaehlen_strecken_den_abstand_aber_nicht(hass):
+    client = client_bauen(40)
+    begonnen, fertig = asyncio.Event(), asyncio.Event()
+    abrufen = client.fetch_all.side_effect
+
+    async def fetch_all(budget=None):
+        begonnen.set()
+        await fertig.wait()
+        return await abrufen(budget)
+
+    client.fetch_all.side_effect = fetch_all
+
+    async def einlesen():
+        # Läuft neben dem Durchlauf, etwa das vollständige Einlesen nach einem Update.
+        await begonnen.wait()
+        for _ in range(2000):
+            client.anfrage_zaehlen()
+        fertig.set()
+
+    nebenher = asyncio.create_task(einlesen())
+    budget = budget_bauen(hass)
+    coordinator = koordinator(hass, client, budget)
+    await coordinator._async_update_data()
+    await nebenher
+    assert budget.anfragen == 2040
+    assert coordinator.update_interval == timedelta(seconds=math.ceil(40 * pk.KOSTEN_S))
+
+
+async def test_ein_fehler_beim_zaehlen_verdeckt_das_ergebnis_nicht(hass, caplog):
+    client = client_bauen(40)
+    budget = budget_bauen(hass)
+    budget.abstand = MagicMock(side_effect=RuntimeError("kaputt"))
+    coordinator = koordinator(hass, client, budget)
+    assert await coordinator._async_update_data() == {"oids": {}, "devices": []}
+    assert "Zugriffsprotokoll" in caplog.text
+
+
+async def test_ein_fehler_beim_zaehlen_verdeckt_die_abgewiesene_anmeldung_nicht(hass):
+    from homeassistant.exceptions import ConfigEntryAuthFailed
+
+    client = client_bauen(40)
+    client.auth_errors = 99
+    budget = budget_bauen(hass)
+    budget.abstand = MagicMock(side_effect=RuntimeError("kaputt"))
+    coordinator = koordinator(hass, client, budget)
+    with pytest.raises(ConfigEntryAuthFailed):
+        await coordinator._async_update_data()
+
+
+def test_diagnose_export_nennt_das_zugriffsprotokoll(hass):
+    from custom_components.heatnexus import diagnostics
+
+    from .test_diagnostics import _coordinator
+
+    koordinator_ohne = _coordinator()
+    assert diagnostics._anlage(koordinator_ohne)["zugriffsprotokoll"] is None
+    mit_touch = _coordinator()
+    mit_touch.protokoll = budget_bauen(hass, anfragen=1000)
+    assert diagnostics._anlage(mit_touch)["zugriffsprotokoll"] == mit_touch.protokoll.diagnose()
+
+
+async def test_entfernen_des_eintrags_loescht_den_zaehler(hass, hass_storage, monkeypatch):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    import custom_components.heatnexus as modul
+
+    eintrag = MockConfigEntry(
+        domain=DOMAIN, entry_id="abc123", data={CONF_SYSTEMS: [{"host": HOST, "password": "x"}]}
+    )
+    eintrag.add_to_hass(hass)
+    gespeichert(hass_storage, HOST, 777)
+    monkeypatch.setattr(modul, "befund_entfernen", AsyncMock())
+    monkeypatch.setattr(modul.stromtarif_takt, "entfernen", AsyncMock())
+    monkeypatch.setattr(modul.energy_pilot, "entfernen", AsyncMock())
+    monkeypatch.setattr(
+        modul, "verwaltung_holen", lambda _h: MagicMock(eintrag_entfernt=AsyncMock())
+    )
+    await modul.async_remove_entry(hass, eintrag)
+    assert pk.store_key("abc123", HOST) not in hass_storage
 
 
 async def test_budget_entsteht_sobald_das_touch_bekannt_ist(hass, hass_storage):
@@ -355,7 +452,16 @@ async def test_ueber_der_zweiten_schwelle_laeuft_der_abruf_weiter(hass):
     assert dringend(hass) is not None
 
 
+def eintrag_anlegen(hass):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    MockConfigEntry(
+        domain=DOMAIN, entry_id="abc123", data={CONF_SYSTEMS: [{"host": HOST, "password": "x"}]}
+    ).add_to_hass(hass)
+
+
 async def test_reparatur_setzt_zurueck_ohne_geladene_anlage(hass, hass_storage):
+    eintrag_anlegen(hass)
     budget = budget_bauen(hass, anfragen=pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
     budget.zaehlen(1)
     assert dringend(hass) is not None
@@ -364,6 +470,21 @@ async def test_reparatur_setzt_zurueck_ohne_geladene_anlage(hass, hass_storage):
     assert dringend(hass) is None
     gespeichert = hass_storage[pk.store_key("abc123", HOST)]["data"]
     assert gespeichert["anfragen"] == 0
+
+
+@pytest.mark.parametrize("veraltet", [NEU, ""])
+async def test_reparatur_mit_veralteten_daten_raeumt_nur_den_hinweis_ab(
+    hass, hass_storage, veraltet
+):
+    eintrag_anlegen(hass)
+    pk.Protokollbudget(
+        hass, "abc123", veraltet, "Heizhaus", speicher(), anfragen=pk.DRINGEND_BYTE // pk.ZEILE_BYTE
+    ).zaehlen(1)
+    schluessel = pk.dringend_key("abc123", veraltet)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, schluessel) is not None
+    await pk.zuruecksetzen(hass, "abc123", veraltet)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, schluessel) is None
+    assert pk.store_key("abc123", veraltet) not in hass_storage
 
 
 async def test_reparaturablauf_bestaetigt_den_neustart(hass, monkeypatch):

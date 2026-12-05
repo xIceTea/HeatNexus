@@ -13,12 +13,13 @@ import math
 import time
 from typing import Any
 
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
-from .erkennungsstand import laufzeitdaten
+from .erkennungsstand import laufzeitdaten, systems
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,6 +31,7 @@ ZEILE_BYTE = 150
 # Ab hier der erste Hinweis, ab hier der dringende; der Abruf läuft in beiden Fällen weiter.
 HINWEIS_BYTE = 20_000_000
 DRINGEND_BYTE = 30_000_000
+BYTE_JE_MB = 1_000_000
 # So lange reicht das Tagesbudget bis zum Hinweis.
 HORIZONT_TAGE = 60
 ANFRAGEN_JE_TAG = HINWEIS_BYTE // ZEILE_BYTE // HORIZONT_TAGE
@@ -161,6 +163,7 @@ class Protokollbudget:
         self._store = Store(self.hass, STORE_VERSION, store_key(self._entry_id, host))
         await self._store.async_save(self._daten())
         await alt.async_remove()
+        self._hinweis_pflegen()
 
     async def async_entfernen(self) -> None:
         """Die Steuerung ist entfernt: Speicher löschen, das folgende Entladen schreibt nichts mehr."""
@@ -199,9 +202,9 @@ class Protokollbudget:
         return {
             "anfragen_seit_neustart": self.anfragen,
             "seit": self.seit,
-            "mb_geschaetzt": round(self.byte_geschaetzt / 1_000_000, 1),
-            "hinweis_ab_mb": HINWEIS_BYTE // 1_000_000,
-            "dringend_ab_mb": DRINGEND_BYTE // 1_000_000,
+            "mb_geschaetzt": round(self.byte_geschaetzt / BYTE_JE_MB, 1),
+            "hinweis_ab_mb": HINWEIS_BYTE // BYTE_JE_MB,
+            "dringend_ab_mb": DRINGEND_BYTE // BYTE_JE_MB,
             "anfragen_je_tag_budget": ANFRAGEN_JE_TAG,
             "abstand_s": self.abstand_s,
             "schuld_s": round(self._schuld_jetzt()),
@@ -229,16 +232,25 @@ def _laufend(hass: HomeAssistant, entry_id: str, host: str) -> tuple[Any, Protok
     return koordinator, budget if isinstance(budget, Protokollbudget) else None
 
 
+def _gehoert_zum_eintrag(hass: HomeAssistant, entry_id: str, host: str) -> bool:
+    eintrag = hass.config_entries.async_get_entry(entry_id)
+    return eintrag is not None and any(s.get(CONF_HOST) == host for s in systems(eintrag))
+
+
 async def zuruecksetzen(hass: HomeAssistant, entry_id: str, host: str) -> None:
-    """Zähler einer Steuerung zurücksetzen, auch wenn die Anlage gerade nicht geladen ist."""
+    """Zähler einer Steuerung zurücksetzen, auch wenn die Anlage gerade nicht geladen ist.
+
+    Gehört die Adresse nicht mehr zum Eintrag, entfällt nur der Hinweis.
+    """
     koordinator, budget = _laufend(hass, entry_id, host)
     if budget is not None:
         await budget.zuruecksetzen()
         await koordinator.async_request_refresh()
         return
-    await Store(hass, STORE_VERSION, store_key(entry_id, host)).async_save(
-        {"anfragen": 0, "seit": _jetzt()}
-    )
+    if _gehoert_zum_eintrag(hass, entry_id, host):
+        await Store(hass, STORE_VERSION, store_key(entry_id, host)).async_save(
+            {"anfragen": 0, "seit": _jetzt()}
+        )
     ir.async_delete_issue(hass, DOMAIN, issue_key(entry_id, host))
     ir.async_delete_issue(hass, DOMAIN, dringend_key(entry_id, host))
 

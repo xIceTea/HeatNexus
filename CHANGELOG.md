@@ -84,6 +84,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Bei Heizpause und Nur Warmwasser trägt nur der Punkt die Farbe des Zustands.
 - Modus und Stil der Automatik heben die Auswahl wie die Zeitprogramme hervor.
 
+**Abruf**
+- InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+
 ### Behoben
 
 **Automatik**
@@ -94,7 +97,6 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Abruf**
 - Neue Einrichtungen fragen alle 60 Sekunden ab, abgeschaltete Entitäten gar nicht mehr ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: HeatNexus fragt so selten, dass das Zugriffsprotokoll klein bleibt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
-- InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 
 **Kessel**

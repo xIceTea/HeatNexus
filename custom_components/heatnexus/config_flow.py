@@ -727,12 +727,13 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             umfang = (laufzeitdaten(entry) or {}).get("umfang")
             if isinstance(umfang, dict) and alt in umfang:
                 umfang[neu_host] = umfang.pop(alt)
+            # Erst umziehen: Sonst legt ein Durchlauf den Hinweis der alten Adresse neu an.
+            await protokoll.umziehen(self.hass, entry.entry_id, alt, neu_host)
             adresshinweise_entfernen(self.hass, entry.entry_id, alt)
             await Store(self.hass, DISCOVERY_STORE_VERSION, store_key(entry, alt)).async_remove()
             self._quellen_umstellen(entry, alt, neu_host)
             # Das Archiv zieht erst beim Neuladen um, nachdem der alte Sammler gespeichert hat.
             self.hass.data.setdefault(BEFUND_UMZUG, {})[(entry.entry_id, neu_host)] = alt
-            await protokoll.umziehen(self.hass, entry.entry_id, alt, neu_host)
         return self._uebernehmen_und_beenden(
             entry, {**entry.data, CONF_SYSTEMS: neu}, grund, options=optionen
         )

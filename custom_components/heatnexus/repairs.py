@@ -112,8 +112,8 @@ class ProtokollFlow(RepairsFlow):
                 step_id="confirm",
                 description_placeholders={
                     "anlage": self._anlage or self._host,
-                    "hinweis_mb": str(protokoll.HINWEIS_BYTE // 1_000_000),
-                    "dringend_mb": str(protokoll.DRINGEND_BYTE // 1_000_000),
+                    "hinweis_mb": str(protokoll.HINWEIS_BYTE // protokoll.BYTE_JE_MB),
+                    "dringend_mb": str(protokoll.DRINGEND_BYTE // protokoll.BYTE_JE_MB),
                 },
             )
         await protokoll.zuruecksetzen(self.hass, self._entry_id, self._host)

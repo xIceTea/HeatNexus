@@ -487,6 +487,65 @@ async def test_scheitert_eine_anlage_schliesst_auch_die_andere(hass):
     await hass.config_entries.async_unload(zwei.entry_id)
 
 
+class Touch(AttrappenClient):
+    """Meldet sich als InfoWIN Touch und hat schon Anfragen gestellt."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        """Wie die Attrappe, mit den Anfragen bis zum Erstabruf."""
+        super().__init__(**kwargs)
+        self.anfragen_insgesamt = 25
+
+    async def async_init_basic(self) -> None:
+        self.basic_aufgerufen += 1
+        self.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+
+
+async def test_ein_gescheiterter_erstabruf_speichert_den_zaehler_des_touch(
+    hass, eintrag, hass_storage
+):
+    """Sofort gespeichert: Ein späterer Schreibauftrag überschriebe sonst den nächsten Versuch."""
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.heatnexus import protokoll
+
+    class OhneWerte(Touch):
+        async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
+            raise OSError("Anlage antwortet nicht")
+
+    with patch("custom_components.heatnexus.WindhagerHttpClient", OhneWerte):
+        await hass.config_entries.async_setup(eintrag.entry_id)
+        await hass.async_block_till_done()
+
+    assert eintrag.state is ConfigEntryState.SETUP_RETRY
+    schluessel = protokoll.store_key(eintrag.entry_id, "192.0.2.10")
+    assert hass_storage[schluessel]["data"]["anfragen"] == 25
+    await hass.config_entries.async_unload(eintrag.entry_id)
+
+
+async def test_scheitert_eine_anlage_speichert_die_andere_ihren_zaehler(hass, hass_storage):
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.heatnexus import protokoll
+
+    zwei = _zwei_anlagen(hass)
+
+    class EineFehlt(Touch):
+        async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
+            if self.host == "192.0.2.11":
+                await asyncio.sleep(0.05)
+                raise OSError("Anlage antwortet nicht")
+            return await super().fetch_all(budget)
+
+    with patch("custom_components.heatnexus.WindhagerHttpClient", EineFehlt):
+        await hass.config_entries.async_setup(zwei.entry_id)
+        await hass.async_block_till_done()
+
+    assert zwei.state is ConfigEntryState.SETUP_RETRY
+    for host in ("192.0.2.10", "192.0.2.11"):
+        assert hass_storage[protokoll.store_key(zwei.entry_id, host)]["data"]["anfragen"] == 25
+    await hass.config_entries.async_unload(zwei.entry_id)
+
+
 def _zwei_anlagen(hass):
     """Ein Eintrag mit zwei Steuerungen."""
     from pytest_homeassistant_custom_component.common import MockConfigEntry
