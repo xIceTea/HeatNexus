@@ -12,13 +12,13 @@ from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
 
+from ..client.gemeinsam import gleicher_wert
 from ..exceptions import mit_text
 from .pflegelauf import beschreibungen
 
 _LOGGER = logging.getLogger(__name__)
 
 WARNLEVEL = "/43/77/0"
-BEFUELLGRAD = "/43/78/0"
 # Grenzen des Eingabefelds an der Steuerung: 0,0 bis 30,0 t in Schritten von 0,1 t.
 HOECHST_T = 30.0
 NACHLESEVERSUCHE = 3
@@ -40,13 +40,6 @@ def zielwert(bestand: float) -> float:
     return min(HOECHST_T, max(0.0, round(bestand, 1)))
 
 
-def _gleich(gelesen: str | None, wert: float) -> bool:
-    try:
-        return gelesen is not None and abs(float(gelesen) - wert) < 0.05
-    except ValueError:
-        return False
-
-
 async def warnlevel_setzen(coordinator: Any, prefix: str, bestand: float) -> None:
     """Das Warnlevel schreiben und nachlesen; bleibt die Anlage beim alten Wert, ist das ein Fehler."""
     oid, wert = f"{prefix}{WARNLEVEL}", zielwert(bestand)
@@ -57,7 +50,7 @@ async def warnlevel_setzen(coordinator: Any, prefix: str, bestand: float) -> Non
         for versuch in range(NACHLESEVERSUCHE):
             if versuch:
                 await asyncio.sleep(NACHLESE_PAUSE_S)
-            if _gleich(gelesen := await coordinator.client.nachlesen(oid), wert):
+            if gleicher_wert(gelesen := await coordinator.client.nachlesen(oid), text):
                 break
         else:
             raise fehler
@@ -71,5 +64,3 @@ async def warnlevel_setzen(coordinator: Any, prefix: str, bestand: float) -> Non
     except Exception:
         # Das Warnlevel steht schon an der Steuerung; ein Fehler der Anzeige ist kein Schreibfehler.
         _LOGGER.exception("Anzeige nach dem Warnlevel Lagerraum nicht aktualisiert")
-    # Den Befüllgrad setzt die Steuerung selbst auf 100 %; die Karte soll das gleich zeigen.
-    coordinator.nachfassen([f"{prefix}{BEFUELLGRAD}"])

@@ -291,6 +291,9 @@ def _umfang(client, entitaeten: int) -> dict[str, Any]:
         "zusaetzlich_angemeldet": len(client._dynamic_oids),
         # Adressen abgeschalteter Entitäten, die kein interner Leser braucht.
         "ruhend": len(getattr(client, "_ruhend", ())),
+        # Das geltende Profil des Abrufs und die Wahl; ohne Wahl entscheidet die Art der Steuerung.
+        "profil": getattr(client, "profil", None),
+        "profil_gewaehlt": getattr(client, "profil_wahl", None),
         "abrufklassen": dict(sorted(nach_klasse.items())),
         "zeitprogramme": len(client.time_programs),
         "objekt_endpunkt": client._objects_supported,

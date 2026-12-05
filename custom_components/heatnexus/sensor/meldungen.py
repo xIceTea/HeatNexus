@@ -207,7 +207,7 @@ class WindhagerMessageListSensor(WindhagerEntity, SensorEntity):
             self.coordinator.meldungen_nachfassen()
             return
         self._eintraege.clear()
-        # Wie in `entity._nachfassen`: Ohne angemeldete Entität gibt es
+        # Ohne angemeldete Entität gibt es
         # nichts zu schreiben. Home Assistant leitet einen Dienst zwar nur an
         # angemeldete Entitäten weiter, aber ein Aufruf ohne `hass` wäre ein
         # Absturz statt einer wirkungslosen Zeile.

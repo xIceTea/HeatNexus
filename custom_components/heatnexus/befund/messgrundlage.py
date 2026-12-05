@@ -9,6 +9,7 @@ from typing import Any
 from ..automatik.eingaben import NICHT_ERREICHBAR, ist_thermostat, zahl
 from ..automatik.regel import absenkung_laeuft
 from ..automatik.steller import WW_LADUNG
+from ..client.gemeinsam import gleicher_wert
 
 # Typen der Beschreibungen, deren Wert man an der Steuerung einstellt.
 STELLWERTE = frozenset({"number", "select", "switch", "time", "date"})
@@ -123,12 +124,12 @@ class Umstellungen:
         frisch = [e for e in getattr(client, "schreibvorgaenge", ()) if jetzt - e[1] <= NACHLAUF_S]
         for adresse, wert in sorted(jetzt_werte.items()):
             alt = vorher.get(adresse)
-            if alt is None or _gleich(alt, wert):
+            if alt is None or gleicher_wert(alt, wert):
                 continue
             # Beginn und Ende der Ladung: die Steuerung stellt um und zurück.
             if adresse.endswith(BETRIEBSWAHL) and adresse[: -len(BETRIEBSWAHL)] in ladung:
                 continue
-            if not any(e[2] == adresse and _gleich(e[3], wert) for e in frisch):
+            if not any(e[2] == adresse and gleicher_wert(e[3], wert) for e in frisch):
                 gefunden.append((adresse, wert, "anlage"))
         return gefunden
 
@@ -153,9 +154,3 @@ def _in_ladung(daten: Mapping[str, Any]) -> set[str]:
 def eingriffe(adressen: list[str], prefix: str) -> int:
     """Ein Eingriff je Takt mit Schreiben an diesem Heizkreis; Temperatur und Dauer zählen als einer."""
     return int(any(a.startswith(f"{prefix}/") for a in adressen))
-
-
-def _gleich(a: str, b: str) -> bool:
-    """Gleich als Zahl, sonst als Text; die Steuerung meldet „15.0“, wo „15“ geschrieben wurde."""
-    x, y = zahl(a), zahl(b)
-    return x == y if x is not None and y is not None else a == b

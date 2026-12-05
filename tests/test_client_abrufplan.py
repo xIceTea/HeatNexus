@@ -1474,13 +1474,23 @@ def test_die_tabelle_darf_den_takt_selbst_setzen(client_module):
     Nach Art allein käme er auf den mittleren Takt und stünde nach dem
     Schalten zwei Minuten falsch da.
     """
-    klasse = client_module.WindhagerHttpClient._poll_klasse
-    assert klasse({"type": "switch", "name": "Kaminkehrerbetrieb"}) == "normal"
-    assert klasse({"type": "switch", "name": "Kaminkehrerbetrieb", "poll_class": "fast"}) == "fast"
-    # Unbekannte Angaben werden übergangen, nicht durchgereicht.
-    assert klasse({"type": "switch", "name": "Kaminkehrerbetrieb", "poll_class": "sofort"}) == (
-        "normal"
+    from custom_components.heatnexus.const import FCT_ENTITY_MAP
+
+    typ, eintrag = next(
+        (typ, d) for typ, ds in FCT_ENTITY_MAP.items() for d in ds if d.get("poll_class") == "fast"
     )
+    beschreibung = {
+        "type": "switch",
+        "name": "Kessel",
+        "fct_type": typ,
+        "oid": f"/1/60/0{eintrag['oid']}",
+        "zusatz": eintrag.get("key_suffix"),
+    }
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    assert client._poll_klasse(beschreibung) == "normal"
+    assert client._klasse_im_profil(beschreibung) == "fast"
+    # Ein anderer Eintrag an derselben Adresse bleibt bei der Einstufung nach Art.
+    assert client._klasse_im_profil({**beschreibung, "zusatz": "kaminkehrer"}) == "normal"
 
 
 def test_betriebswahl_und_restlaufzeit_laufen_schnell(client_module):

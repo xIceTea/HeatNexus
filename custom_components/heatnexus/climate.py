@@ -446,10 +446,6 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             attrs[ATTR_MODUS_VOR_AUS] = self._modus_vor_aus
         return attrs
 
-    def _start_fast_refresh(self) -> None:
-        """Die Werte dieses Heizkreises nach einer Bedienung kurz engmaschig nachlesen."""
-        self.coordinator.nachfassen(self.client.climate_oids(self._prefix))
-
     async def _werte_nachlesen(self) -> None:
         """Die Werte dieses Heizkreises gezielt lesen und eintragen."""
         await self.coordinator.werte_nachlesen(self.client.climate_oids(self._prefix))
@@ -501,7 +497,6 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         werte = [("/3/50/0", preset_mode)] + ([("/2/10/0", "0")] if laeuft else [])
         await self._schreiben(stand, *werte)
         await self._ferienprogramm_beenden()
-        self._start_fast_refresh()
 
     async def async_set_hvac_mode(self, hvac_mode: str) -> None:
         """OFF = Standby; HEAT = die heizende Betriebswahl vor dem Ausschalten, sonst Programm 1."""
@@ -524,7 +519,6 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._set_optimistic_mode(new_mode)
         await self._schreiben(stand, ("/3/50/0", str(new_mode)))
         await self._ferienprogramm_beenden()
-        self._start_fast_refresh()
 
     async def _ferienprogramm_beenden(self) -> None:
         """Ein anstehendes Ferienprogramm endet mit der gewählten Betriebswahl, wie am Touch."""
@@ -588,7 +582,6 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             if umschalten:
                 await self._umschaltung_zuruecknehmen(mode)
             raise
-        self._start_fast_refresh()
 
     async def _umschaltung_zuruecknehmen(self, modus: int) -> None:
         """Nach einer gescheiterten Vorgabe die Betriebswahl von davor zurückschreiben."""
@@ -639,12 +632,4 @@ class WindhagerThermostatClimate(WindhagerBaseThermostat):
 
     async def set_current_temp_compensation(self, compensation: float) -> None:
         """Set the heating-curve comfort correction (Behaglichkeit, 3/58)."""
-        oid, wert = f"{self._prefix}/3/58/0", f"{compensation:.1f}"
-        await self.client.update(oid, wert)
-        if (daten := self.coordinator.data) is not None:
-            daten.setdefault("oids", {})[oid] = wert
-            self.coordinator.async_update_listeners()
-        # Die Behaglichkeit verschiebt Raum- und Vorlaufsoll; gelesen wird nur, was sich bewegt.
-        folgen = [oid, f"{self._prefix}/1/1/0", f"{self._prefix}/1/2/0"]
-        vorher = {o: (daten or {}).get("oids", {}).get(o) for o in folgen[1:]}
-        self.coordinator.nachfassen(folgen, vorher=vorher)
+        await self.client.update(f"{self._prefix}/3/58/0", f"{compensation:.1f}")

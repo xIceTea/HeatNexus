@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 import json
@@ -108,6 +108,8 @@ class TransportMixin:
     anfragen_insgesamt: int = 0
     # Davon die Anfragen der Durchläufe; nur sie strecken am Touch den Abstand.
     anfragen_im_abruf: int = 0
+    # Erfährt Adresse und Wert jedes gelungenen Schreibens; der Abruf der Anlage hängt sich hier ein.
+    nach_dem_schreiben: Callable[[str, str], None] | None = None
 
     def anfrage_zaehlen(self) -> None:
         """Eine Anfrage zählen, und für den Durchlauf, wenn sie aus ihm kommt."""
@@ -413,14 +415,23 @@ class TransportMixin:
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False
         )
         url = f"{self.basis}/api/1.0/datapoint"
-        status, body = await self._put(url, rumpf.encode(), oid)
+        try:
+            status, body = await self._put(url, rumpf.encode(), oid)
+        except WindhagerWriteError:
+            # Ohne Antwort kann der Wert trotzdem stehen; der nächste Durchlauf liest ihn.
+            self.nachholen([oid])
+            raise
         if status >= 400:
             _LOGGER.debug("Schreiben auf %s scheitert mit HTTP %s: %s", oid, status, body)
+            if status >= 500:
+                self.nachholen([oid])
             schluessel = "schreiben_ohne_antwort" if status >= 500 else "wert_abgelehnt"
             raise mit_text(WindhagerWriteError, schluessel, oid=oid, status=status)
         self.vormerken(oid, value)
         self._schreibvorgang_merken(oid, str(value))
         _LOGGER.debug("Auf %s geschrieben: %s", oid, value)
+        if self.nach_dem_schreiben is not None:
+            self.nach_dem_schreiben(oid, str(value))
 
     def _schreibvorgang_merken(self, oid: str, wert: str) -> None:
         """Die letzten Schreibvorgänge `(Nummer, Zeit, Adresse, Wert, Herkunft)` für den Befund."""
@@ -429,9 +440,15 @@ class TransportMixin:
         liste.append((nummer, time.monotonic(), oid, wert, SCHREIBHERKUNFT.get()))
 
     async def nachlesen(self, oid: str) -> str | None:
-        """Den Wert so lesen, wie die Anlage ihn führt; eine Vormerkung bleibt außen vor."""
+        """Den Wert so lesen, wie die Anlage ihn führt; eine Vormerkung bleibt außen vor.
+
+        Steht die Adresse im Abruf, geht die Antwort in den Bestand; so liest sie niemand doppelt.
+        """
         _, wert = await self._fetch_oid(oid)
-        return None if wert is FEHLGESCHLAGEN else wert
+        if wert is FEHLGESCHLAGEN:
+            return None
+        self._gelesenes_uebernehmen([(oid, wert)], nur_plan=True)
+        return wert
 
     def _object_url(self, full_oid: str) -> URL:
         """Build the object-endpoint URL.
