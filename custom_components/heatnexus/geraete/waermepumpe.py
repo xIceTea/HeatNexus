@@ -53,6 +53,9 @@ NAMEN: dict[str, str] = {
 # Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.
 WAEHLBAR: dict[str, tuple[int, ...]] = {"50/5": (1, 2, 3, 4, 5)}
 
+# Öffnet am Bediengerät einen Zugang von außen; das entscheidet man dort, nicht aus Home Assistant.
+SCHREIBSPERRE: dict[str, str] = {"51/114": "immer"}
+
 NUR_BUS: tuple[str, ...] = ()
 
 # Zählerstände, die die Steuerung ohne Schreibschutz meldet: Betriebsstunden,

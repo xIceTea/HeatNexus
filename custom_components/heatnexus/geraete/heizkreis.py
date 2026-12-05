@@ -70,6 +70,9 @@ NAMEN: dict[str, str] = {
     "5/65": "WW-Zirkulationsprogramm Zeitsteuerung",
 }
 
+# Öffnet am Bediengerät einen Zugang von außen; das entscheidet man dort, nicht aus Home Assistant.
+SCHREIBSPERRE: dict[str, str] = {"51/114": "immer"}
+
 NUR_BUS: tuple[str, ...] = ()
 
 VERBRAUCHER_ABSTAND: tuple[dict[str, object], ...] = (

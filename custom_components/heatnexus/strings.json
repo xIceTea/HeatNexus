@@ -964,8 +964,8 @@
     "schreiben_zwei_kessel": {
       "message": "On systems with two boilers, the control unit sets this value itself and keeps both boilers the same. Home Assistant only shows it. Data point {oid}."
     },
-    "schreiben_beim_einlesen": {
-      "message": "On systems with two boilers, the control unit sets this value itself. It therefore cannot be written while HeatNexus is reading in the system. Data point {oid}."
+    "schreiben_aufbau_unbekannt": {
+      "message": "HeatNexus does not know the layout of the system yet. Once it is known, this value can be written if the system has only one boiler. Data point {oid}."
     },
     "schreiben_nicht_erreichbar": {
       "message": "The system {anlage} did not answer the write request: no connection or timed out. A later attempt usually succeeds. Data point {oid}."

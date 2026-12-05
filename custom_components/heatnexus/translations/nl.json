@@ -964,8 +964,8 @@
     "schreiben_zwei_kessel": {
       "message": "Bij installaties met twee ketels stelt het bedieningspaneel deze waarde zelf in en houdt het beide ketels gelijk. Home Assistant toont ze alleen. Datapunt {oid}."
     },
-    "schreiben_beim_einlesen": {
-      "message": "Bij installaties met twee ketels stelt het bedieningspaneel deze waarde zelf in. Zolang HeatNexus de installatie inleest, is ze daarom niet te schrijven. Datapunt {oid}."
+    "schreiben_aufbau_unbekannt": {
+      "message": "HeatNexus kent de opbouw van de installatie nog niet. Zodra die bekend is, is deze waarde te schrijven als de installatie maar één ketel heeft. Datapunt {oid}."
     },
     "schreiben_nicht_erreichbar": {
       "message": "De installatie {anlage} heeft de schrijfopdracht niet beantwoord: geen verbinding of tijd verstreken. Een latere poging lukt meestal. Datapunt {oid}."

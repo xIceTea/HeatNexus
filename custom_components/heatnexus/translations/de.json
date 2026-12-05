@@ -964,8 +964,8 @@
     "schreiben_zwei_kessel": {
       "message": "An Anlagen mit zwei Kesseln stellt das Bediengerät diesen Wert selbst ein und hält beide Kessel gleich. Home Assistant zeigt ihn nur an. Datenpunkt {oid}."
     },
-    "schreiben_beim_einlesen": {
-      "message": "An Anlagen mit zwei Kesseln stellt das Bediengerät diesen Wert selbst ein. Solange HeatNexus die Anlage einliest, lässt er sich deshalb nicht schreiben. Datenpunkt {oid}."
+    "schreiben_aufbau_unbekannt": {
+      "message": "HeatNexus kennt den Aufbau der Anlage noch nicht. Sobald er bekannt ist, lässt sich dieser Wert schreiben, wenn die Anlage nur einen Kessel hat. Datenpunkt {oid}."
     },
     "schreiben_nicht_erreichbar": {
       "message": "Die Anlage {anlage} hat den Schreibvorgang nicht beantwortet: keine Verbindung oder Zeit abgelaufen. Ein späterer Versuch gelingt meist. Datenpunkt {oid}."

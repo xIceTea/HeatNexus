@@ -66,6 +66,13 @@ NAMEN: dict[str, str] = {
     "42/32": "Brennstoffmenge nach IN 581 Wochenbehälter 2",
 }
 
+# An Anlagen mit mehreren Kesseln stellt das Bediengerät diese Werte selbst ein und hält sie gleich.
+SCHREIBSPERRE: dict[str, str] = {
+    "20/118": "mehrere Kessel",
+    "2/72": "mehrere Kessel",
+    "59/7": "mehrere Kessel",
+}
+
 NUR_BUS: tuple[str, ...] = ("Brennkammertemperatur", "Gebläsedrehzahl", "Pelletsvorrat")
 
 # Errechnete Werte, die die Steuerung ohne Schreibschutz meldet. Der Befüllgrad
