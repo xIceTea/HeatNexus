@@ -20,6 +20,7 @@ from .const import (
     BACKOFF_MAX,
     DOMAIN,
     ERSTABRUF_TIMEOUT,
+    LAUFZEIT_VORGABE,
     NACHFASS_ANZAHL,
     NACHFASS_INTERVALL,
     UPDATE_INTERVAL,
@@ -89,6 +90,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._abruf_laeuft = asyncio.Lock()
         # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
         self.protokoll: Protokollbudget | None = None
+        # Gewählte Tage bis zum Hinweis; das Budget hält sie im Schongang ein.
+        self.laufzeit_tage = LAUFZEIT_VORGABE
         # Ab null, damit auch die Anfragen des Einrichtens mitzählen.
         self._anfragen_gezaehlt = 0
 
@@ -193,7 +196,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         """Das Budget anlegen, sobald die Steuerung als InfoWIN Touch bekannt ist."""
         if self.protokoll is None and betroffen(getattr(self.client, "geraeteinfo", None)):
             self.protokoll = await Protokollbudget.laden(
-                self.hass, self.config_entry.entry_id, self.host, self.label
+                self.hass, self.config_entry.entry_id, self.host, self.label, self.laufzeit_tage
             )
 
     def _anfragen_zaehlen(self) -> None:
@@ -205,7 +208,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self.protokoll.zaehlen(neu)
 
     async def _protokoll_fuehren(self, vorher: int) -> int | None:
-        """Am Touch jede Anfrage zählen; zurück kommt der Abstand des Budgets, sonst None.
+        """Am Touch jede Anfrage zählen; zurück kommt im Schongang der Abstand des Budgets, sonst None.
 
         Nur die Anfragen des Durchlaufs strecken ihn. Ein Fehler hier verdeckt das Ergebnis nicht.
         """
@@ -214,6 +217,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             if self.protokoll is None:
                 return None
             self._anfragen_zaehlen()
+            if not self.client.unter_budget:
+                return None
             return self.protokoll.abstand(self.client.anfragen_im_abruf - vorher, self._takt)
         except Exception:
             _LOGGER.exception("Zählung für das Zugriffsprotokoll von %s gescheitert", self.host)

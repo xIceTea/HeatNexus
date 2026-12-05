@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 import json
+import math
 from types import SimpleNamespace
 
 import pytest
@@ -48,6 +49,8 @@ def _client():
         poll_class={"/1/60/0/0/7/0": "fast", "/1/60/0/2/1/0": "slow"},
         abrufklasse=lambda oid: {"/1/60/0/0/7/0": "fast", "/1/60/0/2/1/0": "slow"}.get(oid),
         abrufplan={"/1/60/0/0/7/0"},
+        abrufumfang=lambda: {"adressen": 1, "anfragen_je_durchlauf": 1.0, "takte": {"fast": 1}},
+        unter_budget=False,
         _dynamic_oids=set(),
         time_programs=[],
         _objects_supported=True,
@@ -382,6 +385,22 @@ def test_die_klasse_folgt_dem_takt_in_dem_gelesen_wird(diagnostics):
     nach_oid = {b["oid"]: b for b in anlage["beschreibungen"]}
     assert nach_oid["/1/60/0/2/1/0"]["poll_klasse"] == "befund"
     assert anlage["anlage"]["abrufklassen"] == {"befund": 1, "fast": 1}
+
+
+def test_am_touch_im_schongang_nennt_der_export_abstand_und_laufzeit(diagnostics):
+    from custom_components.heatnexus.client import abrufumfang as au
+
+    coordinator = _coordinator()
+    assert "budget" not in diagnostics._anlage(coordinator)["abfragemenge"]
+    takte = {"fast": 1, "normal": 4, "befund": 10, "slow": 30}
+    coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 46.0, "takte": takte}
+    coordinator.client.unter_budget = True
+    coordinator._takt, coordinator.laufzeit_tage = 300, 14
+
+    budget = diagnostics._anlage(coordinator)["abfragemenge"]["budget"]
+    assert budget["laufzeit_tage"] == 14
+    assert budget["abstand_s"] == math.ceil(46 * au.kosten_s(14))
+    assert budget["alter_s"]["slow"] == 30 * budget["abstand_s"]
 
 
 def test_ein_zeitprogramm_wird_nicht_als_fehlend_gelesen(diagnostics):

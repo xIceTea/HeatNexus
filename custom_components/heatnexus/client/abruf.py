@@ -26,6 +26,7 @@ from ..const import (
     POLL_KLASSEN,
     POLL_NORMAL,
     POLL_SLOW,
+    POLL_TAKTE_UNTER_BUDGET,
     POLL_TYPEN_SCHNELL,
     POLL_TYPEN_STELLWERT,
     POLL_WOERTER_SCHNELL,
@@ -41,6 +42,7 @@ from ..device_db import get_layers
 from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
+from .abrufumfang import umfang
 from .gemeinsam import FEHLGESCHLAGEN, MELDUNGS_SENSOREN, gnmn_aus_oid, ist_touch
 
 _LOGGER = logging.getLogger(__name__)
@@ -605,6 +607,9 @@ class AbrufMixin:
             "anfragen": self.request_count,
             "anfragen_je_stunde": round(self.request_count / laufzeit * 3600),
             "anfragen_fehlgeschlagen": self.request_errors,
+            # Jeder Sendeversuch samt Aufforderung zur Anmeldung (401), wie ihn ein Webserver protokolliert.
+            "sendeversuche": self.anfragen_insgesamt,
+            "anmeldeaufforderungen": self.anmeldeaufforderungen,
             # Antworten wie 502 oder 504: Die Steuerung antwortete, lieferte aber keinen Wert.
             "fehlantworten": dict(sorted(self.fehlantworten.items())),
             "dauer_je_anfrage_ms": (
@@ -635,9 +640,43 @@ class AbrufMixin:
             "abgemeldet": len(self._abgemeldet),
         }
 
+    @property
+    def unter_budget(self) -> bool:
+        """Ob das Budget des InfoWIN Touch den Abstand bestimmt: nur dort und nur im Schongang."""
+        return ist_touch(self.geraeteinfo) and self.profil == PROFIL_SCHONGANG
+
     def _takte(self) -> dict[str, int]:
-        """Wie viele Durchläufe eine Poll-Klasse aussetzt (siehe helpers)."""
+        """Wie viele Durchläufe eine Poll-Klasse aussetzt; unter dem Budget fest (siehe helpers)."""
+        if self.unter_budget:
+            return dict(POLL_TAKTE_UNTER_BUDGET)
         return poll_takte(self.update_interval)
+
+    def abrufumfang(self) -> dict:
+        """Anfragen je Durchlauf aus dem Abrufplan, je Klasse und je Gerät."""
+        takte = self._takte()
+        geraete = self._geraet_je_oid()
+        adressen = {oid: (self.abrufklasse(oid), geraete.get(oid)) for oid in self.abrufplan}
+        return umfang(adressen, takte, self._nebenher_je_durchlauf(takte))
+
+    def _geraet_je_oid(self) -> dict[str, str]:
+        """Gerät je Adresse; die Hilfsadressen des Thermostats gehören zu seinem Heizkreis."""
+        geraete: dict[str, str] = {}
+        for d in self.geraeteliste:
+            if d.get("type") == "climate":
+                for oid in self.climate_oids(d.get("prefix", "")):
+                    geraete.setdefault(oid, d.get("device_id"))
+            elif d.get("oid"):
+                geraete.setdefault(d["oid"], d.get("device_id"))
+        return geraete
+
+    def _nebenher_je_durchlauf(self, takte: dict[str, int]) -> float:
+        """Meldungen und Störspeicher je Durchlauf, Objekte und Uhrzeit im trägen Takt."""
+        typen = {typ for _, typ, _, _ in MELDUNGS_SENSOREN}
+        meldungen = any(d.get("type") in typen for d in self.geraeteliste)
+        stoerspeicher = getattr(self, "stoerspeicher_vorhanden", None) is not False
+        traege = len(self.time_programs) + len(self.objekt_texte)
+        traege += getattr(self, "systemzeit_vorhanden", None) is not False
+        return meldungen + stoerspeicher + traege / takte.get(POLL_SLOW, 1)
 
     def abrufklasse(self, oid: str) -> str:
         """Die schnellere Klasse aus Beschreibung und Anmeldung; ohne beide der mittlere Takt."""

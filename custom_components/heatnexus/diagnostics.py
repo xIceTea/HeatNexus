@@ -17,6 +17,7 @@ from . import verwaiste
 from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
+from .client.abrufumfang import rechnung
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import laufzeitdaten
 from .stromtarif_lauf import Lieferung
@@ -269,6 +270,21 @@ def _abrufzustand(coordinator) -> dict[str, Any]:
     }
 
 
+def _abfragemenge(coordinator) -> dict[str, Any]:
+    """Anfragen je Durchlauf je Klasse und Gerät; am Touch im Schongang dazu Abstand und Laufzeit."""
+    client = coordinator.client
+    umfang = client.abrufumfang()
+    if not client.unter_budget:
+        return umfang
+    takt = int(coordinator._takt)
+    return {
+        **umfang,
+        "budget": rechnung(
+            umfang["anfragen_je_durchlauf"], coordinator.laufzeit_tage, takt, umfang["takte"]
+        ),
+    }
+
+
 def _stromtarif(client) -> dict[str, Any] | None:
     """Lokaler Stromtarif: Tageslisten, Selbstprüfung, letzter Takt, Zustand der E384-Regel."""
     lieferung = getattr(client, "stromtarif", None)
@@ -352,6 +368,7 @@ def _anlage(coordinator) -> dict[str, Any]:
         # Ohne diese Zahlen ist jede Aussage über das Abrufverhalten geschätzt.
         "abrufverhalten": client.statistik() if hasattr(client, "statistik") else {},
         "abruf": _abrufzustand(coordinator),
+        "abfragemenge": _abfragemenge(coordinator),
         "verbindung": coordinator.verbindung.diagnose(),
         # Nur am InfoWIN Touch: geschätzter Anteil am Zugriffsprotokoll und Abstand der Abrufe.
         "zugriffsprotokoll": coordinator.protokoll.diagnose() if coordinator.protokoll else None,

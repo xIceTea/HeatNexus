@@ -21,10 +21,17 @@ if not ha_fehlt():
     from homeassistant.helpers import issue_registry as ir
 
     from custom_components.heatnexus import protokoll as pk
+    from custom_components.heatnexus.client import abrufumfang as au
     from custom_components.heatnexus.client.transport import TransportMixin
     from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
 
 HOST = "192.0.2.7"
+
+
+def kosten(laufzeit=60):
+    return au.kosten_s(laufzeit)
+
+
 TOUCH = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
 
 
@@ -86,7 +93,7 @@ def test_abstand_folgt_den_anfragen_des_abrufs(hass):
     assert budget.abstand(1, 60) == 60
     uhr.vor(60)
     # 30 Anfragen kosten 30 Anteile des Tagesbudgets an Zeit.
-    assert budget.abstand(30, 60) == math.ceil(30 * pk.KOSTEN_S)
+    assert budget.abstand(30, 60) == math.ceil(30 * kosten())
     uhr.vor(budget.abstand_s)
     assert budget.abstand(1, 60) == 60
 
@@ -97,7 +104,7 @@ def test_ein_frueher_abruf_traegt_die_offene_schuld_weiter(hass):
     budget.abstand(30, 60)
     # Kommt der nächste Abruf vor dem geplanten Abstand, zählt nur die vergangene Zeit.
     uhr.vor(10)
-    assert budget.abstand(30, 60) == math.ceil(2 * 30 * pk.KOSTEN_S - 10)
+    assert budget.abstand(30, 60) == math.ceil(2 * 30 * kosten() - 10)
 
 
 def test_die_schuld_ist_begrenzt(hass):
@@ -117,19 +124,31 @@ def test_diagnose_nennt_schuld_und_ob_der_horizont_haelt(hass):
     assert budget.diagnose()["horizont_gehalten"] is None
     budget.abstand(30, 60)
     stand = budget.diagnose()
-    assert stand["schuld_s"] == round(30 * pk.KOSTEN_S)
+    assert stand["schuld_s"] == round(30 * kosten())
     assert stand["horizont_gehalten"] is True
     uhr.vor(600)
-    assert budget.diagnose()["schuld_s"] == round(30 * pk.KOSTEN_S - 600)
+    assert budget.diagnose()["schuld_s"] == round(30 * kosten() - 600)
     # Kostet ein Durchlauf mehr als der längste Abstand, wächst das Protokoll schneller als geplant.
-    budget.abstand(int(pk.ABSTAND_MAX_S / pk.KOSTEN_S) + 1, 60)
+    budget.abstand(int(pk.ABSTAND_MAX_S / kosten()) + 1, 60)
     assert budget.diagnose()["horizont_gehalten"] is False
 
 
-def test_tagesbudget_reicht_bis_zum_hinweis_ueber_den_horizont():
-    tage = pk.HINWEIS_BYTE / pk.ZEILE_BYTE / pk.ANFRAGEN_JE_TAG
-    assert tage == pytest.approx(pk.HORIZONT_TAGE, rel=0.01)
+@pytest.mark.parametrize("laufzeit", [7, 14, 30, 60, 120])
+def test_tagesbudget_reicht_bis_zum_hinweis_ueber_die_gewaehlte_laufzeit(laufzeit):
+    tage = pk.HINWEIS_BYTE / pk.ZEILE_BYTE / au.anfragen_je_tag(laufzeit)
+    assert tage == pytest.approx(laufzeit, rel=0.01)
     assert pk.HINWEIS_BYTE < pk.DRINGEND_BYTE
+
+
+def test_die_gewaehlte_laufzeit_bestimmt_den_abstand(hass):
+    budget = pk.Protokollbudget(
+        hass, "abc123", HOST, "Heizhaus", speicher(), uhr=Uhr(), laufzeit=14
+    )
+    assert budget.abstand(30, 60) == math.ceil(30 * kosten(14))
+    assert budget.diagnose()["laufzeit_tage"] == 14
+    # Eine ungültige Wahl fällt auf die Vorgabe zurück.
+    ungueltig = pk.Protokollbudget(hass, "abc123", HOST, "Heizhaus", speicher(), laufzeit=15)
+    assert ungueltig.laufzeit_tage == 60
 
 
 async def test_erster_hinweis_ab_der_grenze_und_ein_dringender_danach(hass):
@@ -277,6 +296,7 @@ def koordinator(hass, budget):
     client.anfragen_insgesamt = client.anfragen_im_abruf = 0
     client.anfrage_zaehlen = MethodType(TransportMixin.anfrage_zaehlen, client)
     client.geraeteinfo = {}
+    client.unter_budget = True
     client.close = AsyncMock()
 
     async def fetch_all(budget=None):
@@ -298,7 +318,7 @@ async def test_koordinator_zaehlt_alles_und_streckt_nur_um_den_durchlauf(hass):
     client.anfragen_insgesamt = 500
     await coordinator._async_update_data()
     assert budget.anfragen == 540
-    durchlauf = timedelta(seconds=math.ceil(40 * pk.KOSTEN_S))
+    durchlauf = timedelta(seconds=math.ceil(40 * kosten()))
     assert coordinator.update_interval == durchlauf
     # Auch zwischen zwei Durchläufen zählt jede Anfrage, streckt den Abstand aber nicht.
     client.anfragen_insgesamt += 500
@@ -333,7 +353,7 @@ async def test_gleichzeitige_anfragen_zaehlen_strecken_den_abstand_aber_nicht(ha
     await coordinator._async_update_data()
     await nebenher
     assert budget.anfragen == 2040
-    assert coordinator.update_interval == timedelta(seconds=math.ceil(40 * pk.KOSTEN_S))
+    assert coordinator.update_interval == timedelta(seconds=math.ceil(40 * kosten()))
 
 
 async def test_ein_fehler_beim_zaehlen_verdeckt_das_ergebnis_nicht(hass, caplog):
@@ -409,6 +429,15 @@ async def test_entladen_zaehlt_den_offenen_rest(hass):
     await _anlage_schliessen(coordinator)
     assert budget.anfragen == 47
     budget._store.async_save.assert_awaited_with({"anfragen": 47, "seit": budget.seit})
+
+
+async def test_im_standard_zaehlt_das_touch_mit_ohne_den_abstand_zu_strecken(hass):
+    budget = budget_bauen(hass)
+    coordinator = koordinator(hass, budget)
+    coordinator.client.unter_budget = False
+    await coordinator._async_update_data()
+    assert budget.anfragen == 40
+    assert coordinator.update_interval == timedelta(seconds=TAKT)
 
 
 async def test_koordinator_ohne_touch_bleibt_beim_takt(hass):

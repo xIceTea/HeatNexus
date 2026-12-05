@@ -18,8 +18,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
+from .client.abrufumfang import (
+    ABSTAND_MAX_S,
+    HINWEIS_BYTE,
+    ZEILE_BYTE,
+    anfragen_je_tag,
+    kosten_s,
+    laufzeit_gueltig,
+)
 from .client.gemeinsam import ist_touch
-from .const import DOMAIN
+from .const import DOMAIN, LAUFZEIT_VORGABE
 from .erkennungsstand import laufzeitdaten, systems
 
 _LOGGER = logging.getLogger(__name__)
@@ -27,19 +35,9 @@ _LOGGER = logging.getLogger(__name__)
 STORE_VERSION = 1
 SPEICHERN_NACH_S = 60
 
-# Eine Protokollzeile je Anfrage, ohne Kennung des Absenders.
-ZEILE_BYTE = 150
-# Ab hier der erste Hinweis, ab hier der dringende; der Abruf läuft in beiden Fällen weiter.
-HINWEIS_BYTE = 20_000_000
+# Ab hier der dringende Hinweis (der erste ab `HINWEIS_BYTE`); der Abruf läuft in beiden Fällen weiter.
 DRINGEND_BYTE = 30_000_000
 BYTE_JE_MB = 1_000_000
-# So lange reicht das Tagesbudget bis zum Hinweis.
-HORIZONT_TAGE = 60
-ANFRAGEN_JE_TAG = HINWEIS_BYTE // ZEILE_BYTE // HORIZONT_TAGE
-# Zeit, die eine Anfrage vom Tagesbudget beansprucht.
-KOSTEN_S = 86400 / ANFRAGEN_JE_TAG
-# Längster Abstand zwischen zwei Abrufen; was darüber hinausgeht, tragen die folgenden ab.
-ABSTAND_MAX_S = 3600
 # Mehr Schuld bleibt nicht stehen; nach einer Entlastung gilt so bald wieder der gewählte Takt.
 SCHULD_MAX_S = 2 * ABSTAND_MAX_S
 
@@ -100,6 +98,7 @@ class Protokollbudget:
         anfragen: int = 0,
         seit: str | None = None,
         uhr: Callable[[], float] = time.monotonic,
+        laufzeit: int = LAUFZEIT_VORGABE,
     ) -> None:
         self.hass = hass
         self._entry_id = entry_id
@@ -107,6 +106,7 @@ class Protokollbudget:
         self._label = label
         self._store = store
         self._uhr = uhr
+        self.laufzeit_tage = laufzeit_gueltig(laufzeit)
         self.anfragen = anfragen
         self.seit = seit or _jetzt()
         self.abstand_s: int | None = None
@@ -119,12 +119,18 @@ class Protokollbudget:
 
     @classmethod
     async def laden(
-        cls, hass: HomeAssistant, entry_id: str, host: str, label: str
+        cls,
+        hass: HomeAssistant,
+        entry_id: str,
+        host: str,
+        label: str,
+        laufzeit: int = LAUFZEIT_VORGABE,
     ) -> Protokollbudget:
         store = _speicher(hass, entry_id, host)
         daten = await _gespeichert(store, host)
         seit = daten.get("seit") if isinstance(daten.get("seit"), str) else None
-        budget = cls(hass, entry_id, host, label, store, _anfragen_lesen(daten), seit)
+        anfragen = _anfragen_lesen(daten)
+        budget = cls(hass, entry_id, host, label, store, anfragen, seit, laufzeit=laufzeit)
         budget._hinweis_pflegen()
         return budget
 
@@ -158,7 +164,7 @@ class Protokollbudget:
 
     def abstand(self, anfragen: int, takt: int) -> int:
         """Sekunden bis zum nächsten Abruf: jede Anfrage des Durchlaufs kostet Zeit vom Tagesbudget."""
-        self._kosten_s = max(anfragen, 0) * KOSTEN_S
+        self._kosten_s = max(anfragen, 0) * kosten_s(self.laufzeit_tage)
         self._schuld_s = min(SCHULD_MAX_S, self._schuld_jetzt() + self._kosten_s)
         self._schuld_von = self._uhr()
         self.abstand_s = min(ABSTAND_MAX_S, max(takt, math.ceil(self._schuld_s)))
@@ -218,7 +224,8 @@ class Protokollbudget:
             "mb_geschaetzt": round(self.byte_geschaetzt / BYTE_JE_MB, 1),
             "hinweis_ab_mb": HINWEIS_BYTE // BYTE_JE_MB,
             "dringend_ab_mb": DRINGEND_BYTE // BYTE_JE_MB,
-            "anfragen_je_tag_budget": ANFRAGEN_JE_TAG,
+            "laufzeit_tage": self.laufzeit_tage,
+            "anfragen_je_tag_budget": anfragen_je_tag(self.laufzeit_tage),
             "abstand_s": self.abstand_s,
             "schuld_s": round(self._schuld_jetzt()),
             "horizont_gehalten": self.horizont_gehalten,

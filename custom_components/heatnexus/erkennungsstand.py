@@ -14,11 +14,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
+from .client.abrufumfang import laufzeit_gueltig
 from .const import (
     CONF_ENABLE_ADVANCED,
     CONF_KESSELART,
     CONF_KESSELWERT,
     CONF_LABEL,
+    CONF_LAUFZEIT,
     CONF_LEVELS,
     CONF_LON,
     CONF_LON_GRUNDUMFANG,
@@ -75,6 +77,7 @@ def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dic
         "sprache": sprache_des_eintrags(hass, entry),
         # Nur eine gültige Wahl zählt; ohne sie entscheidet die Art der Steuerung.
         "profil": wahl if (wahl := je_anlage.get(CONF_PROFIL)) in PROFILE else None,
+        "laufzeit_tage": laufzeit_gueltig(je_anlage.get(CONF_LAUFZEIT)),
     }
 
 
