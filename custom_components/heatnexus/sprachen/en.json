@@ -1539,6 +1539,7 @@
   "Kollektortemperatur Maximalwert": "Collector temperature maximum",
   "Kesseltemperatur Minimalwert": "Boiler temperature minimum",
   "Kesseltemperatur Maximalwert": "Boiler temperature maximum",
+  "Aktorentest Puffertransferpumpe": "Actuator test buffer transfer pump",
   "Aktorentest Saugzuggebläse-Drehzahl": "Actuator test induced draught fan speed",
   "Wärmemengenzähler 16 Bit": "Heat flow meter 16 bit",
   "Vorlauftemperatur Inneneinheit": "Flow temperature indoor unit",

@@ -79,6 +79,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - AeroWIN, BioWIN: Betriebsart, Betriebswahl Grundzustand und SGR-Anforderung heißen wie am Touch.
 - AeroWIN: „Fernzugriff aktivieren“ lässt sich nur am Bediengerät schalten.
 
+**Puffer**
+- Am Puffermodul heißt der Aktorentest der Pumpe „Aktorentest Puffertransferpumpe“.
+
 **Oberfläche**
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
 - Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.
