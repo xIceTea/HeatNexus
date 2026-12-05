@@ -20,6 +20,12 @@ def gnmn_aus_oid(oid: str | None) -> str | None:
     return "/".join(teile[-3:-1]) if len(teile) >= 3 else None
 
 
+def praefix_aus_oid(oid: str | None) -> str:
+    """Knoten und Funktion aus einer vollständigen OID, also `/1/16/1`; sonst leer."""
+    teile = str(oid or "").strip("/").split("/")
+    return "/" + "/".join(teile[:3]) if len(teile) >= 6 else ""
+
+
 def ist_touch(geraeteinfo: object) -> bool:
     """Ob die Auskunft der Steuerung ein InfoWIN Touch nennt."""
     info = geraeteinfo if isinstance(geraeteinfo, dict) else {}

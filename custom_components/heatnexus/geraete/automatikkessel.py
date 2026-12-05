@@ -58,6 +58,13 @@ TABELLEN: dict[str, dict[int, str]] = {
     },
 }
 
+# An Anlagen mit mehreren Kesseln stellt das Bediengerät diese Werte selbst ein und hält sie gleich.
+SCHREIBSPERRE: dict[str, str] = {
+    "20/118": "mehrere Kessel",
+    "2/72": "mehrere Kessel",
+    "59/7": "mehrere Kessel",
+}
+
 NUR_BUS: tuple[str, ...] = ()
 
 # Zündung des LogWIN 2025 über die Zündoption `46/100`. Bedienbar nur bei

@@ -35,6 +35,8 @@ NAMEN: dict[str, str] = {
     # Beide heißen „Wert“; erst der Menütitel sagt, was sie einstellen.
     "20/12": "Hysterese Puffertemperatur Minimalwert",
     "20/13": "Umschaltverzögerung",
+    # Steht im Aktorentest-Menü; heißt beim Hersteller wie Bit 6 von `2/2` Aktive Aktoren.
+    "22/75": "Aktorentest Puffertransferpumpe",
 }
 
 NUR_BUS: tuple[str, ...] = ()

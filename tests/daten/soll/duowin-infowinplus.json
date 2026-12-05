@@ -102,7 +102,7 @@
    "KAT08N060-0-20-101-0": "sensor aus -",
    "KAT08N060-0-20-102-0": "temperature aus -",
    "KAT08N060-0-20-104-0": "sensor an wert",
-   "KAT08N060-0-20-108-0": "sensor an wert",
+   "KAT08N060-0-20-108-0": "enum_sensor an wert",
    "KAT08N060-0-20-116-0": "number an wert",
    "KAT08N060-0-20-117-0": "sensor aus -",
    "KAT08N060-0-20-123-0": "temperature an wert",
