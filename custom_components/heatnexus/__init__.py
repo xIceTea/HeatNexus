@@ -446,9 +446,15 @@ async def _anlage_verbinden(
 
     verbindung = await VerbindungLauf.laden(hass, entry.entry_id, host, label)
     coordinator = WindhagerDataUpdateCoordinator(
-        hass, client, entry, host, label, verbindung, scope["update_interval"]
+        hass,
+        client,
+        entry,
+        host,
+        label,
+        verbindung,
+        scope["update_interval"],
+        laufzeit_tage=scope["laufzeit_tage"],
     )
-    coordinator.laufzeit_tage = scope["laufzeit_tage"]
     await _vorabstand_setzen(entry, client, coordinator, host)
     await coordinator.async_config_entry_first_refresh()
     return _Anlage(

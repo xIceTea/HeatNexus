@@ -645,7 +645,8 @@ class AbrufMixin:
             "anfragen": self.request_count,
             "anfragen_je_stunde": round(self.request_count / laufzeit * 3600),
             "anfragen_fehlgeschlagen": self.request_errors,
-            # Jeder Sendeversuch samt Aufforderung zur Anmeldung (401), wie ihn ein Webserver protokolliert.
+            # Jeder Sendeversuch samt Aufforderung zur Anmeldung (401); auch einer, der die Anlage
+            # nie erreicht und deshalb nicht im Protokoll des Webservers steht.
             "sendeversuche": self.anfragen_insgesamt,
             "anmeldeaufforderungen": self.anmeldeaufforderungen,
             # Antworten wie 502 oder 504: Die Steuerung antwortete, lieferte aber keinen Wert.
@@ -711,9 +712,9 @@ class AbrufMixin:
         """Meldungen und Störspeicher je Durchlauf, Objekte und Uhrzeit im trägen Takt."""
         typen = {typ for _, typ, _, _ in MELDUNGS_SENSOREN}
         meldungen = any(d.get("type") in typen for d in self.geraeteliste)
-        stoerspeicher = getattr(self, "stoerspeicher_vorhanden", None) is not False
+        stoerspeicher = self.stoerspeicher_vorhanden is not False
         traege = len(self.time_programs) + len(self.objekt_texte)
-        traege += getattr(self, "systemzeit_vorhanden", None) is not False
+        traege += self.systemzeit_vorhanden is not False
         return meldungen + stoerspeicher + traege / takte.get(POLL_SLOW, 1)
 
     def abrufklasse(self, oid: str) -> str:

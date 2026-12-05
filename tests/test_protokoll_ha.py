@@ -142,14 +142,10 @@ def test_tagesbudget_reicht_bis_zum_hinweis_ueber_die_gewaehlte_laufzeit(laufzei
 
 
 def test_die_gewaehlte_laufzeit_bestimmt_den_abstand(hass):
-    budget = pk.Protokollbudget(
-        hass, "abc123", HOST, "Heizhaus", speicher(), uhr=Uhr(), laufzeit=14
-    )
-    assert budget.abstand(30, 60) == math.ceil(30 * kosten(14))
-    assert budget.diagnose()["laufzeit_tage"] == 14
-    # Eine ungültige Wahl fällt auf die Vorgabe zurück.
-    ungueltig = pk.Protokollbudget(hass, "abc123", HOST, "Heizhaus", speicher(), laufzeit=15)
-    assert ungueltig.laufzeit_tage == 60
+    budget = budget_bauen(hass)
+    assert budget.abstand(30, 60, 14) == math.ceil(30 * kosten(14))
+    assert budget.diagnose(14)["laufzeit_tage"] == 14
+    assert budget.diagnose(14)["anfragen_je_tag_budget"] == au.anfragen_je_tag(14)
 
 
 async def test_erster_hinweis_ab_der_grenze_und_ein_dringender_danach(hass):
@@ -385,7 +381,8 @@ def test_diagnose_export_nennt_das_zugriffsprotokoll(hass):
     assert diagnostics._anlage(koordinator_ohne)["zugriffsprotokoll"] is None
     mit_touch = _coordinator()
     mit_touch.protokoll = budget_bauen(hass, anfragen=1000)
-    assert diagnostics._anlage(mit_touch)["zugriffsprotokoll"] == mit_touch.protokoll.diagnose()
+    mit_touch.laufzeit_tage = 14
+    assert diagnostics._anlage(mit_touch)["zugriffsprotokoll"] == mit_touch.protokoll.diagnose(14)
 
 
 async def test_entfernen_des_eintrags_loescht_den_zaehler(hass, hass_storage, monkeypatch):

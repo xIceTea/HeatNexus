@@ -50,6 +50,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         label,
         verbindung: VerbindungLauf,
         update_interval=UPDATE_INTERVAL,
+        laufzeit_tage: int = LAUFZEIT_VORGABE,
     ):
         """Coordinator für genau eine Anlage."""
         super().__init__(
@@ -91,8 +92,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._abruf_laeuft = asyncio.Lock()
         # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
         self.protokoll: Protokollbudget | None = None
-        # Gewählte Tage bis zum Hinweis; das Budget hält sie im Schongang ein.
-        self.laufzeit_tage = LAUFZEIT_VORGABE
+        # Tage bis zum Hinweis, geprüft beim Lesen der Optionen; das Budget hält sie im Schongang ein.
+        self.laufzeit_tage = laufzeit_tage
         # Ab null, damit auch die Anfragen des Einrichtens mitzählen.
         self._anfragen_gezaehlt = 0
 
@@ -197,7 +198,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         """Das Budget anlegen, sobald die Steuerung als InfoWIN Touch bekannt ist."""
         if self.protokoll is None and ist_touch(getattr(self.client, "geraeteinfo", None)):
             self.protokoll = await Protokollbudget.laden(
-                self.hass, self.config_entry.entry_id, self.host, self.label, self.laufzeit_tage
+                self.hass, self.config_entry.entry_id, self.host, self.label
             )
 
     def _anfragen_zaehlen(self) -> None:
@@ -220,7 +221,9 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             self._anfragen_zaehlen()
             if not self.client.unter_budget:
                 return None
-            return self.protokoll.abstand(self.client.anfragen_im_abruf - vorher, self._takt)
+            return self.protokoll.abstand(
+                self.client.anfragen_im_abruf - vorher, self._takt, self.laufzeit_tage
+            )
         except Exception:
             _LOGGER.exception("Zählung für das Zugriffsprotokoll von %s gescheitert", self.host)
             return None

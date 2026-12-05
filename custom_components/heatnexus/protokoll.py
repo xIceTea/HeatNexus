@@ -24,7 +24,6 @@ from .client.abrufumfang import (
     ZEILE_BYTE,
     anfragen_je_tag,
     kosten_s,
-    laufzeit_gueltig,
 )
 from .const import DOMAIN, LAUFZEIT_VORGABE
 from .erkennungsstand import laufzeitdaten, systems
@@ -92,7 +91,6 @@ class Protokollbudget:
         anfragen: int = 0,
         seit: str | None = None,
         uhr: Callable[[], float] = time.monotonic,
-        laufzeit: int = LAUFZEIT_VORGABE,
     ) -> None:
         self.hass = hass
         self._entry_id = entry_id
@@ -100,7 +98,6 @@ class Protokollbudget:
         self._label = label
         self._store = store
         self._uhr = uhr
-        self.laufzeit_tage = laufzeit_gueltig(laufzeit)
         self.anfragen = anfragen
         self.seit = seit or _jetzt()
         self.abstand_s: int | None = None
@@ -118,13 +115,12 @@ class Protokollbudget:
         entry_id: str,
         host: str,
         label: str,
-        laufzeit: int = LAUFZEIT_VORGABE,
     ) -> Protokollbudget:
         store = _speicher(hass, entry_id, host)
         daten = await _gespeichert(store, host)
         seit = daten.get("seit") if isinstance(daten.get("seit"), str) else None
         anfragen = _anfragen_lesen(daten)
-        budget = cls(hass, entry_id, host, label, store, anfragen, seit, laufzeit=laufzeit)
+        budget = cls(hass, entry_id, host, label, store, anfragen, seit)
         budget._hinweis_pflegen()
         return budget
 
@@ -156,9 +152,9 @@ class Protokollbudget:
         """Die Schuld sinkt nur um die Zeit, die seit dem letzten Durchlauf vergangen ist."""
         return max(0.0, self._schuld_s - (self._uhr() - self._schuld_von))
 
-    def abstand(self, anfragen: int, takt: int) -> int:
+    def abstand(self, anfragen: int, takt: int, laufzeit_tage: int = LAUFZEIT_VORGABE) -> int:
         """Sekunden bis zum nächsten Abruf: jede Anfrage des Durchlaufs kostet Zeit vom Tagesbudget."""
-        self._kosten_s = max(anfragen, 0) * kosten_s(self.laufzeit_tage)
+        self._kosten_s = max(anfragen, 0) * kosten_s(laufzeit_tage)
         self._schuld_s = min(SCHULD_MAX_S, self._schuld_jetzt() + self._kosten_s)
         self._schuld_von = self._uhr()
         self.abstand_s = min(ABSTAND_MAX_S, max(takt, math.ceil(self._schuld_s)))
@@ -211,15 +207,15 @@ class Protokollbudget:
             data={"entry_id": self._entry_id, "host": self._host, "anlage": anlage},
         )
 
-    def diagnose(self) -> dict[str, Any]:
+    def diagnose(self, laufzeit_tage: int = LAUFZEIT_VORGABE) -> dict[str, Any]:
         return {
             "anfragen_seit_neustart": self.anfragen,
             "seit": self.seit,
             "mb_geschaetzt": round(self.byte_geschaetzt / BYTE_JE_MB, 1),
             "hinweis_ab_mb": HINWEIS_BYTE // BYTE_JE_MB,
             "dringend_ab_mb": DRINGEND_BYTE // BYTE_JE_MB,
-            "laufzeit_tage": self.laufzeit_tage,
-            "anfragen_je_tag_budget": anfragen_je_tag(self.laufzeit_tage),
+            "laufzeit_tage": laufzeit_tage,
+            "anfragen_je_tag_budget": anfragen_je_tag(laufzeit_tage),
             "abstand_s": self.abstand_s,
             "schuld_s": round(self._schuld_jetzt()),
             "horizont_gehalten": self.horizont_gehalten,
