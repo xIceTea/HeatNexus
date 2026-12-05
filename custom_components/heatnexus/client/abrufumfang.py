@@ -19,6 +19,8 @@ HINWEIS_BYTE = 20_000_000
 # Längster Abstand zwischen zwei Abrufen; was darüber hinausgeht, tragen die folgenden ab.
 ABSTAND_MAX_S = 3600
 TAG_S = 86400
+# So viele Anfragen fasst das Zugriffsprotokoll bis zum ersten Hinweis.
+ANFRAGEN_BIS_HINWEIS = HINWEIS_BYTE // ZEILE_BYTE
 
 
 def laufzeit_gueltig(wahl: object) -> int:
@@ -32,7 +34,7 @@ def laufzeit_gueltig(wahl: object) -> int:
 
 def anfragen_je_tag(laufzeit_tage: int) -> int:
     """So viele Anfragen am Tag erreichen den Hinweis erst nach `laufzeit_tage`."""
-    return HINWEIS_BYTE // ZEILE_BYTE // max(1, laufzeit_tage)
+    return ANFRAGEN_BIS_HINWEIS // max(1, laufzeit_tage)
 
 
 def kosten_s(laufzeit_tage: int) -> float:
@@ -40,28 +42,38 @@ def kosten_s(laufzeit_tage: int) -> float:
     return TAG_S / anfragen_je_tag(laufzeit_tage)
 
 
-def tage_bis_hinweis(anfragen: float, abstand_s: float) -> float | None:
-    """Tage bis zum Hinweis, wenn je `abstand_s` ein Durchlauf mit `anfragen` läuft."""
-    if anfragen <= 0 or abstand_s <= 0:
+def abstand_s(bedarf_s: float, takt_s: int) -> int:
+    """Abstand, der `bedarf_s` abträgt: mindestens der Takt, höchstens `ABSTAND_MAX_S`."""
+    return min(ABSTAND_MAX_S, max(takt_s, math.ceil(bedarf_s)))
+
+
+def laufzeit_gehalten(bedarf_s: float) -> bool:
+    """Ob der längste Abstand `bedarf_s` noch abträgt; sonst reicht die Laufzeit nicht."""
+    return abstand_s(bedarf_s, 0) >= bedarf_s
+
+
+def tage_bis_hinweis(anfragen: float, abstand: float) -> float | None:
+    """Tage bis zum Hinweis, wenn je `abstand` Sekunden ein Durchlauf mit `anfragen` läuft."""
+    if anfragen <= 0 or abstand <= 0:
         return None
-    return HINWEIS_BYTE / ZEILE_BYTE / (anfragen * TAG_S / abstand_s)
+    return ANFRAGEN_BIS_HINWEIS / (anfragen * TAG_S / abstand)
 
 
 def rechnung(
-    anfragen: float, laufzeit_tage: int, takt_s: int, takte: Mapping[str, int]
+    anfragen: float, takt_s: int, takte: Mapping[str, int], laufzeit_tage: int | None = None
 ) -> dict[str, Any]:
-    """Abstand unter dem Budget, Alter der Werte je Klasse und die Laufzeit, die der Abstand trägt.
+    """Abstand, Alter der Werte je Klasse und Tage bis zum Hinweis.
 
-    Kostet ein Durchlauf mehr Zeit, als der längste Abstand abträgt, reicht die Laufzeit nur so weit.
+    Mit `laufzeit_tage` rechnet das Budget den Abstand, ohne gilt der Takt. Kostet ein Durchlauf
+    mehr Zeit, als der längste Abstand abträgt, reicht die Laufzeit nur so weit.
     """
-    bedarf = anfragen * kosten_s(laufzeit_tage)
-    abstand = min(ABSTAND_MAX_S, max(takt_s, math.ceil(bedarf)))
+    bedarf = 0.0 if laufzeit_tage is None else anfragen * kosten_s(laufzeit_tage)
+    abstand = abstand_s(bedarf, takt_s)
     tage = tage_bis_hinweis(anfragen, abstand)
     return {
-        "laufzeit_tage": laufzeit_tage,
         "abstand_s": abstand,
         "alter_s": {klasse: abstand * takt for klasse, takt in takte.items()},
-        "laufzeit_gehalten": bedarf <= ABSTAND_MAX_S,
+        "laufzeit_gehalten": None if laufzeit_tage is None else laufzeit_gehalten(bedarf),
         "tage_bis_hinweis": None if tage is None else round(tage, 1),
     }
 

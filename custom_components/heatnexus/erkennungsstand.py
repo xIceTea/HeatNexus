@@ -54,6 +54,13 @@ def systems(entry: ConfigEntry) -> list[dict]:
 # Optionen, die allein das Schaubild betreffen: Sie ändern keine Entität und
 # keinen Abruf, also braucht ihre Änderung kein Neuladen.
 NUR_ANZEIGE_OPTIONEN = frozenset({CONF_KESSELART, CONF_KESSELWERT, CONF_MODULPUMPE})
+# Die Laufzeit des Zugriffsprotokolls ändert nur den Abstand; das Budget übernimmt sie im Lauf.
+NUR_LAUFZEIT_OPTIONEN = frozenset({CONF_LAUFZEIT})
+
+
+def laufzeit_der_anlage(entry: ConfigEntry, host: str) -> int:
+    """Gewählte Laufzeit bis zum Hinweis auf das Zugriffsprotokoll, geprüft."""
+    return laufzeit_gueltig(((entry.options or {}).get(host) or {}).get(CONF_LAUFZEIT))
 
 
 def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dict:
@@ -75,7 +82,7 @@ def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dic
         # gleiche Sprache neu ein, obwohl sich nichts ändert.
         "sprache": sprache_des_eintrags(hass, entry),
         "profil": je_anlage.get(CONF_PROFIL),
-        "laufzeit_tage": laufzeit_gueltig(je_anlage.get(CONF_LAUFZEIT)),
+        "laufzeit_tage": laufzeit_der_anlage(entry, host),
     }
 
 
@@ -263,9 +270,14 @@ def nur_anzeige_geaendert(alt: dict, neu: dict) -> bool:
     Sie ändern kein Entität und keinen Abruf – nur die Zeichnung. Ein
     Neuladen dafür risse jeden Verlauf für einen Takt auf „nicht verfügbar".
     """
+    return nur_geaendert(alt, neu, NUR_ANZEIGE_OPTIONEN)
+
+
+def nur_geaendert(alt: dict, neu: dict, erlaubt: frozenset[str]) -> bool:
+    """Ob sich je Anlage ausschließlich Optionen aus `erlaubt` geändert haben, mindestens eine."""
     if not alt or alt == neu or set(alt) != set(neu):
         return False
-    nur_anzeige = True
+    nur_diese = True
     for schluessel, wert in neu.items():
         vorher = alt.get(schluessel)
         if wert == vorher:
@@ -273,7 +285,7 @@ def nur_anzeige_geaendert(alt: dict, neu: dict) -> bool:
         if not isinstance(wert, dict) or not isinstance(vorher, dict):
             return False
         geaendert = {k for k in set(wert) | set(vorher) if wert.get(k) != vorher.get(k)}
-        if geaendert - NUR_ANZEIGE_OPTIONEN:
+        if geaendert - erlaubt:
             return False
-        nur_anzeige = nur_anzeige and bool(geaendert)
-    return nur_anzeige
+        nur_diese = nur_diese and bool(geaendert)
+    return nur_diese

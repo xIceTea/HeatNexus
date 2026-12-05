@@ -21,7 +21,6 @@ from .const import (
     BACKOFF_MAX,
     DOMAIN,
     ERSTABRUF_TIMEOUT,
-    LAUFZEIT_VORGABE,
     NACHFASS_ANZAHL,
     NACHFASS_INTERVALL,
     UPDATE_INTERVAL,
@@ -50,7 +49,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         label,
         verbindung: VerbindungLauf,
         update_interval=UPDATE_INTERVAL,
-        laufzeit_tage: int = LAUFZEIT_VORGABE,
     ):
         """Coordinator für genau eine Anlage."""
         super().__init__(
@@ -92,10 +90,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._abruf_laeuft = asyncio.Lock()
         # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
         self.protokoll: Protokollbudget | None = None
-        # Tage bis zum Hinweis, geprüft beim Lesen der Optionen; das Budget hält sie im Schongang ein.
-        self.laufzeit_tage = laufzeit_tage
-        # Ab null, damit auch die Anfragen des Einrichtens mitzählen.
-        self._anfragen_gezaehlt = 0
 
     def _rueckfall_s(self) -> int:
         """Nach jedem Fehlschlag in Folge den Abstand verdoppeln, sonst der gewählte Takt.
@@ -195,19 +189,15 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 self._abstand_setzen(await self._protokoll_fuehren(vorher))
 
     async def _protokoll_nachholen(self) -> None:
-        """Das Budget anlegen, sobald die Steuerung als InfoWIN Touch bekannt ist."""
+        """Das Budget anlegen, sobald die Steuerung als InfoWIN Touch bekannt ist.
+
+        Es zählt ab dem Start des Clients, also auch die Anfragen des Einrichtens.
+        """
         if self.protokoll is None and ist_touch(getattr(self.client, "geraeteinfo", None)):
             self.protokoll = await Protokollbudget.laden(
-                self.hass, self.config_entry.entry_id, self.host, self.label
+                self.hass, self.config_entry.entry_id, self.host, self.label, self.client
             )
-
-    def _anfragen_zaehlen(self) -> None:
-        """Alle Anfragen seit dem letzten Zählen ins Budget geben, gleich woher sie kamen."""
-        if self.protokoll is None:
-            return
-        jetzt = self.client.anfragen_insgesamt
-        neu, self._anfragen_gezaehlt = jetzt - self._anfragen_gezaehlt, jetzt
-        self.protokoll.zaehlen(neu)
+            self.client.zugriffsprotokoll = self.protokoll
 
     async def _protokoll_fuehren(self, vorher: int) -> int | None:
         """Am Touch jede Anfrage zählen; zurück kommt im Schongang der Abstand des Budgets, sonst None.
@@ -218,12 +208,10 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             await self._protokoll_nachholen()
             if self.protokoll is None:
                 return None
-            self._anfragen_zaehlen()
-            if not self.client.unter_budget:
+            self.protokoll.nachfuehren()
+            if not self.protokoll.unter_budget:
                 return None
-            return self.protokoll.abstand(
-                self.client.anfragen_im_abruf - vorher, self._takt, self.laufzeit_tage
-            )
+            return self.protokoll.abstand(self.client.anfragen_im_abruf - vorher, self._takt)
         except Exception:
             _LOGGER.exception("Zählung für das Zugriffsprotokoll von %s gescheitert", self.host)
             return None
@@ -238,7 +226,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             pass
         try:
             await self._protokoll_nachholen()
-            self._anfragen_zaehlen()
             if self.protokoll is not None:
                 await self.protokoll.async_entladen()
         except Exception:

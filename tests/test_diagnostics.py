@@ -50,7 +50,6 @@ def _client():
         abrufklasse=lambda oid: {"/1/60/0/0/7/0": "fast", "/1/60/0/2/1/0": "slow"}.get(oid),
         abrufplan={"/1/60/0/0/7/0"},
         abrufumfang=lambda: {"adressen": 1, "anfragen_je_durchlauf": 1.0, "takte": {"fast": 1}},
-        unter_budget=False,
         _dynamic_oids=set(),
         time_programs=[],
         _objects_supported=True,
@@ -61,7 +60,7 @@ def _client():
         writable_advanced=False,
         host=ADRESSE,
         geraeteinfo=dict(GERAETEINFO),
-        statistik=lambda: {"anfragen": 42, "anfragen_je_stunde": 120},
+        statistik=lambda: {"logische_anfragen": 42, "logische_anfragen_je_stunde": 120},
         auth_errors=0,
         _abgemeldet={"/1/60/0/9/9/0"},
         _metadaten_luecken=set(),
@@ -256,7 +255,7 @@ async def test_entitaeten_werden_nach_typ_und_ebene_gezaehlt(export):
 
 async def test_das_abrufverhalten_geht_mit(export):
     """Ohne die Zahlen ist jede Aussage über den Abruf geschätzt."""
-    assert (await export)["anlagen"]["anlage_1"]["abrufverhalten"]["anfragen"] == 42
+    assert (await export)["anlagen"]["anlage_1"]["abrufverhalten"]["logische_anfragen"] == 42
 
 
 async def test_der_export_nennt_was_die_sichtbarkeitsregeln_wegnehmen(diagnostics, hass):
@@ -387,37 +386,36 @@ def test_die_klasse_folgt_dem_takt_in_dem_gelesen_wird(diagnostics):
     assert anlage["anlage"]["abrufklassen"] == {"befund": 1, "fast": 1}
 
 
-def test_am_touch_im_schongang_nennt_der_export_abstand_und_laufzeit(diagnostics):
+def test_am_touch_im_schongang_rechnet_das_budget_den_abstand(diagnostics):
     from custom_components.heatnexus.client import abrufumfang as au
 
     coordinator = _coordinator()
-    assert "budget" not in diagnostics._anlage(coordinator)["abfragemenge"]
+    assert "rechnung" not in diagnostics._anlage(coordinator)["abfragemenge"]
     takte = {"fast": 1, "normal": 4, "befund": 10, "slow": 30}
     coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 46.0, "takte": takte}
-    coordinator.client.unter_budget = True
-    coordinator._takt, coordinator.laufzeit_tage = 300, 14
+    coordinator.protokoll = SimpleNamespace(laufzeit_tage=14, unter_budget=True, diagnose=dict)
+    coordinator._takt = 300
 
-    budget = diagnostics._anlage(coordinator)["abfragemenge"]["budget"]
-    assert budget["laufzeit_tage"] == 14
-    assert budget["abstand_s"] == math.ceil(46 * au.kosten_s(14))
-    assert budget["alter_s"]["slow"] == 30 * budget["abstand_s"]
+    rechnung = diagnostics._anlage(coordinator)["abfragemenge"]["rechnung"]
+    assert rechnung["abstand_s"] == math.ceil(46 * au.kosten_s(14))
+    assert rechnung["alter_s"]["slow"] == 30 * rechnung["abstand_s"]
+    assert rechnung["laufzeit_gehalten"] is True
+    # Die Laufzeit steht einmal im Export, beim Zugriffsprotokoll.
+    assert "laufzeit_tage" not in rechnung
 
 
-def test_am_touch_im_standard_nennt_der_export_die_tage_bis_zum_hinweis(diagnostics):
-    from custom_components.heatnexus.client import abrufumfang as au
-
+def test_am_touch_im_standard_gilt_der_takt_als_abstand(diagnostics):
     coordinator = _coordinator()
-    coordinator.client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
     coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 53.0, "takte": {}}
+    coordinator.protokoll = SimpleNamespace(laufzeit_tage=14, unter_budget=False, diagnose=dict)
     coordinator._takt = 60
 
-    menge = diagnostics._anlage(coordinator)["abfragemenge"]
-    assert "budget" not in menge
-    assert menge["ohne_budget"] == {
+    assert diagnostics._anlage(coordinator)["abfragemenge"]["rechnung"] == {
         "abstand_s": 60,
-        "tage_bis_hinweis": round(au.tage_bis_hinweis(53, 60), 1),
+        "alter_s": {},
+        "laufzeit_gehalten": None,
+        "tage_bis_hinweis": 1.7,
     }
-    assert menge["ohne_budget"]["tage_bis_hinweis"] == 1.7
 
 
 def test_ein_zeitprogramm_wird_nicht_als_fehlend_gelesen(diagnostics):

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 import logging
 import re as _re
 import time
+from typing import TYPE_CHECKING
 
 from ..const import (
     BETRIEBSWERTE,
@@ -52,6 +53,9 @@ from .gemeinsam import (
     ist_touch,
 )
 
+if TYPE_CHECKING:
+    from ..protokoll import Protokollbudget
+
 _LOGGER = logging.getLogger(__name__)
 
 # Zeitprogramme je Stapel: so viele, wie die Steuerung ohnehin gleichzeitig bedient.
@@ -84,6 +88,8 @@ class AbrufMixin:
 
     # Gewähltes Profil des Abrufs; `None` überlässt die Wahl der Art der Steuerung.
     profil_wahl: str | None = None
+    # Nur am InfoWIN Touch, gesetzt vom Coordinator; im Schongang bestimmt es die Takte.
+    zugriffsprotokoll: Protokollbudget | None = None
 
     # OIDs, die statisch immer mitgepollt werden müssen, weil eine
     # Climate-Entity sie für Anzeige/Berechnung braucht.
@@ -642,8 +648,10 @@ class AbrufMixin:
         """
         laufzeit = max(time.monotonic() - self.gestartet, 1.0)
         return {
-            "anfragen": self.request_count,
-            "anfragen_je_stunde": round(self.request_count / laufzeit * 3600),
+            # Logische Anfragen seit dem letzten Einlesen, das sie nullt; ohne Wiederholung und
+            # Anmeldung. Was die Anlage tatsächlich erreicht, zählt `sendeversuche`.
+            "logische_anfragen": self.request_count,
+            "logische_anfragen_je_stunde": round(self.request_count / laufzeit * 3600),
             "anfragen_fehlgeschlagen": self.request_errors,
             # Jeder Sendeversuch samt Aufforderung zur Anmeldung (401); auch einer, der die Anlage
             # nie erreicht und deshalb nicht im Protokoll des Webservers steht.
@@ -679,14 +687,9 @@ class AbrufMixin:
             "abgemeldet": len(self._abgemeldet),
         }
 
-    @property
-    def unter_budget(self) -> bool:
-        """Ob das Budget des InfoWIN Touch den Abstand bestimmt: nur dort und nur im Schongang."""
-        return ist_touch(self.geraeteinfo) and self.profil == PROFIL_SCHONGANG
-
     def _takte(self) -> dict[str, int]:
         """Wie viele Durchläufe eine Poll-Klasse aussetzt; unter dem Budget fest (siehe helpers)."""
-        if self.unter_budget:
+        if self.zugriffsprotokoll is not None and self.zugriffsprotokoll.unter_budget:
             return dict(POLL_TAKTE_UNTER_BUDGET)
         return poll_takte(self.update_interval)
 

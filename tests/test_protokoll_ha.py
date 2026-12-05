@@ -24,7 +24,13 @@ if not ha_fehlt():
     from custom_components.heatnexus.client import abrufumfang as au
     from custom_components.heatnexus.client.gemeinsam import ist_touch
     from custom_components.heatnexus.client.transport import TransportMixin
-    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
+    from custom_components.heatnexus.const import (
+        CONF_LAUFZEIT,
+        CONF_SYSTEMS,
+        DOMAIN,
+        PROFIL_SCHONGANG,
+        PROFIL_STANDARD,
+    )
 
 HOST = "192.0.2.7"
 
@@ -55,10 +61,32 @@ class Uhr:
         self.jetzt += sekunden
 
 
-def budget_bauen(hass, anfragen=0, uhr=None):
+class Anlage:
+    """Zähler und Profil eines Clients, wie das Budget sie liest."""
+
+    def __init__(self, profil=None):
+        """Ohne Wahl im Schongang, wie am Touch voreingestellt."""
+        self.anfragen_insgesamt = 0
+        self.profil = profil or PROFIL_SCHONGANG
+
+
+def budget_bauen(hass, anfragen=0, uhr=None, anlage=None):
     return pk.Protokollbudget(
-        hass, "abc123", HOST, "Heizhaus", speicher(), anfragen=anfragen, uhr=uhr or Uhr()
+        hass,
+        "abc123",
+        HOST,
+        "Heizhaus",
+        speicher(),
+        anlage or Anlage(),
+        anfragen=anfragen,
+        uhr=uhr or Uhr(),
     )
+
+
+def zaehlen(budget, anzahl):
+    """Der Client stellt `anzahl` Anfragen; danach führt der Coordinator das Budget nach."""
+    budget._anlage.anfragen_insgesamt += anzahl
+    budget.nachfuehren()
 
 
 def gespeichert(hass_storage, host, anfragen):
@@ -143,24 +171,68 @@ def test_tagesbudget_reicht_bis_zum_hinweis_ueber_die_gewaehlte_laufzeit(laufzei
 
 def test_die_gewaehlte_laufzeit_bestimmt_den_abstand(hass):
     budget = budget_bauen(hass)
-    assert budget.abstand(30, 60, 14) == math.ceil(30 * kosten(14))
-    assert budget.diagnose(14)["laufzeit_tage"] == 14
-    assert budget.diagnose(14)["anfragen_je_tag_budget"] == au.anfragen_je_tag(14)
+    budget.laufzeit_tage = 14
+    assert budget.abstand(30, 60) == math.ceil(30 * kosten(14))
+    assert budget.diagnose()["laufzeit_tage"] == 14
+    assert budget.diagnose()["anfragen_je_tag_budget"] == au.anfragen_je_tag(14)
+
+
+@pytest.mark.parametrize(("profil", "erwartet"), [("schongang", True), ("standard", False)])
+def test_das_budget_gilt_nur_im_schongang(hass, profil, erwartet):
+    assert budget_bauen(hass, anlage=Anlage(profil)).unter_budget is erwartet
+
+
+async def test_das_budget_liest_die_laufzeit_aus_den_optionen(hass, hass_storage):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    MockConfigEntry(
+        domain=DOMAIN,
+        entry_id="abc123",
+        data={CONF_SYSTEMS: [{"host": HOST}]},
+        options={HOST: {CONF_LAUFZEIT: 14}},
+    ).add_to_hass(hass)
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus", Anlage())
+    assert budget.laufzeit_tage == 14
+
+
+async def test_neue_laufzeit_gilt_ohne_neuladen_im_naechsten_durchlauf(hass):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus import _async_options_updated
+
+    eintrag = MockConfigEntry(
+        domain=DOMAIN, data={CONF_SYSTEMS: [{"host": HOST}]}, options={HOST: {CONF_LAUFZEIT: 14}}
+    )
+    eintrag.add_to_hass(hass)
+    budget = budget_bauen(hass)
+    eintrag.runtime_data = {
+        "optionen": {HOST: {CONF_LAUFZEIT: 60}},
+        "umfang": {HOST: {"laufzeit_tage": 60}},
+        "coordinators": {HOST: SimpleNamespace(protokoll=budget)},
+    }
+    with patch.object(hass.config_entries, "async_reload", AsyncMock()) as neu_laden:
+        await _async_options_updated(hass, eintrag)
+    neu_laden.assert_not_called()
+    assert budget.abstand(30, 60) == math.ceil(30 * kosten(14))
+    assert eintrag.runtime_data["umfang"][HOST]["laufzeit_tage"] == 14
 
 
 async def test_erster_hinweis_ab_der_grenze_und_ein_dringender_danach(hass):
     budget = budget_bauen(hass)
     grenze = -(-pk.HINWEIS_BYTE // pk.ZEILE_BYTE)
-    budget.zaehlen(grenze - 1)
+    zaehlen(budget, grenze - 1)
     assert hinweis(hass) is None
-    budget.zaehlen(1)
+    zaehlen(budget, 1)
     eintrag = hinweis(hass)
     assert eintrag is not None
     assert eintrag.translation_key == "protokoll_voll"
     assert eintrag.severity is ir.IssueSeverity.WARNING
     assert eintrag.is_fixable
     assert dringend(hass) is None
-    budget.zaehlen(pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
+    zaehlen(budget, pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
     zweiter = dringend(hass)
     assert zweiter is not None
     assert zweiter.translation_key == "protokoll_dringend"
@@ -173,10 +245,10 @@ async def test_erster_hinweis_ab_der_grenze_und_ein_dringender_danach(hass):
 
 async def test_ein_uebergangener_erster_hinweis_verdeckt_den_dringenden_nicht(hass):
     budget = budget_bauen(hass, anfragen=-(-pk.HINWEIS_BYTE // pk.ZEILE_BYTE))
-    budget.zaehlen(1)
+    zaehlen(budget, 1)
     ir.async_ignore_issue(hass, DOMAIN, pk.issue_key("abc123", HOST), True)
     assert hinweis(hass).dismissed_version is not None
-    budget.zaehlen(pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
+    zaehlen(budget, pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
     zweiter = dringend(hass)
     assert zweiter is not None
     assert zweiter.dismissed_version is None
@@ -184,7 +256,7 @@ async def test_ein_uebergangener_erster_hinweis_verdeckt_den_dringenden_nicht(ha
 
 async def test_zuruecksetzen_leert_zaehler_und_beide_hinweise(hass):
     budget = budget_bauen(hass, anfragen=pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
-    budget.zaehlen(1)
+    zaehlen(budget, 1)
     assert dringend(hass) is not None
     await budget.zuruecksetzen()
     assert budget.anfragen == 0
@@ -202,7 +274,7 @@ def test_diagnose_nennt_beide_schwellen_und_kein_anhalten(hass):
 
 async def test_zaehler_ueberlebt_den_neustart(hass, hass_storage):
     gespeichert(hass_storage, HOST, 12345)
-    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus", Anlage())
     assert budget.anfragen == 12345
     assert budget.seit == "2026-11-01T00:00:00+00:00"
 
@@ -214,7 +286,7 @@ async def test_unlesbarer_speicher_beginnt_bei_null(hass, hass_storage, daten):
         "key": pk.store_key("abc123", HOST),
         "data": daten,
     }
-    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus", Anlage())
     assert budget.anfragen == 0
 
 
@@ -226,7 +298,7 @@ async def test_zaehler_zieht_sofort_mit_der_adresse_um(hass, hass_storage):
     await pk.umziehen(hass, "abc123", HOST, NEU)
     assert hass_storage[pk.store_key("abc123", NEU)]["data"]["anfragen"] == 777
     assert pk.store_key("abc123", HOST) not in hass_storage
-    budget = await pk.Protokollbudget.laden(hass, "abc123", NEU, "Heizhaus")
+    budget = await pk.Protokollbudget.laden(hass, "abc123", NEU, "Heizhaus", Anlage())
     assert budget.anfragen == 777
 
 
@@ -237,9 +309,9 @@ async def test_umzug_ohne_zaehler_legt_keinen_an(hass, hass_storage):
 
 async def test_laufendes_budget_zaehlt_unter_der_neuen_adresse_weiter(hass, hass_storage):
     gespeichert(hass_storage, HOST, 777)
-    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus", Anlage())
     await budget.async_umziehen(NEU)
-    budget.zaehlen(3)
+    zaehlen(budget, 3)
     await budget.async_entladen()
     assert hass_storage[pk.store_key("abc123", NEU)]["data"]["anfragen"] == 780
     assert pk.store_key("abc123", HOST) not in hass_storage
@@ -247,7 +319,7 @@ async def test_laufendes_budget_zaehlt_unter_der_neuen_adresse_weiter(hass, hass
 
 async def test_umzug_zeigt_den_hinweis_unter_der_neuen_adresse(hass, hass_storage):
     gespeichert(hass_storage, HOST, pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
-    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus", Anlage())
     assert dringend(hass) is not None
     await budget.async_umziehen(NEU)
     neu = ir.async_get(hass).async_get_issue(DOMAIN, pk.dringend_key("abc123", NEU))
@@ -257,11 +329,11 @@ async def test_umzug_zeigt_den_hinweis_unter_der_neuen_adresse(hass, hass_storag
 
 async def test_entferntes_budget_schreibt_nichts_mehr(hass, hass_storage):
     gespeichert(hass_storage, HOST, 777)
-    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus")
+    budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus", Anlage())
     await budget.async_entfernen()
     assert pk.store_key("abc123", HOST) not in hass_storage
     # Das Entladen nach dem Entfernen der Steuerung legt Speicher und Hinweis nicht wieder an.
-    budget.zaehlen(pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
+    zaehlen(budget, pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
     await budget.async_entladen()
     assert pk.store_key("abc123", HOST) not in hass_storage
     assert hinweis(hass) is None and dringend(hass) is None
@@ -275,7 +347,7 @@ async def test_entfernen_ohne_geladene_anlage_loescht_den_speicher(hass, hass_st
 
 async def test_entladen_speichert_sofort(hass):
     budget = budget_bauen(hass)
-    budget.zaehlen(5)
+    zaehlen(budget, 5)
     await budget.async_entladen()
     budget._store.async_save.assert_awaited_once_with({"anfragen": 5, "seit": budget.seit})
 
@@ -293,7 +365,8 @@ def koordinator(hass, budget):
     client.anfragen_insgesamt = client.anfragen_im_abruf = 0
     client.anfrage_zaehlen = MethodType(TransportMixin.anfrage_zaehlen, client)
     client.geraeteinfo = {}
-    client.unter_budget = True
+    client.profil = PROFIL_SCHONGANG
+    client.zugriffsprotokoll = None
     client.close = AsyncMock()
 
     async def fetch_all(budget=None):
@@ -302,6 +375,9 @@ def koordinator(hass, budget):
         return {"oids": {}, "devices": []}
 
     client.fetch_all.side_effect = fetch_all
+    if budget is not None:
+        # Das Budget liest den Zähler des Clients, an dem es hängt.
+        budget._anlage = client
     coordinator.protokoll = budget
     return coordinator
 
@@ -381,8 +457,9 @@ def test_diagnose_export_nennt_das_zugriffsprotokoll(hass):
     assert diagnostics._anlage(koordinator_ohne)["zugriffsprotokoll"] is None
     mit_touch = _coordinator()
     mit_touch.protokoll = budget_bauen(hass, anfragen=1000)
-    mit_touch.laufzeit_tage = 14
-    assert diagnostics._anlage(mit_touch)["zugriffsprotokoll"] == mit_touch.protokoll.diagnose(14)
+    mit_touch.protokoll.laufzeit_tage = 14
+    mit_touch._takt = 60
+    assert diagnostics._anlage(mit_touch)["zugriffsprotokoll"] == mit_touch.protokoll.diagnose()
 
 
 async def test_entfernen_des_eintrags_loescht_den_zaehler(hass, hass_storage, monkeypatch):
@@ -432,7 +509,7 @@ async def test_entladen_zaehlt_den_offenen_rest(hass):
 async def test_im_standard_zaehlt_das_touch_mit_ohne_den_abstand_zu_strecken(hass):
     budget = budget_bauen(hass)
     coordinator = koordinator(hass, budget)
-    coordinator.client.unter_budget = False
+    coordinator.client.profil = PROFIL_STANDARD
     await coordinator._async_update_data()
     assert budget.anfragen == 40
     assert coordinator.update_interval == timedelta(seconds=TAKT)
@@ -466,7 +543,7 @@ def eintrag_anlegen(hass):
 async def test_reparatur_setzt_zurueck_ohne_geladene_anlage(hass, hass_storage):
     eintrag_anlegen(hass)
     budget = budget_bauen(hass, anfragen=pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
-    budget.zaehlen(1)
+    zaehlen(budget, 1)
     assert dringend(hass) is not None
     await pk.zuruecksetzen(hass, "abc123", HOST)
     assert hinweis(hass) is None
@@ -479,9 +556,16 @@ async def test_reparatur_mit_veralteten_daten_raeumt_nur_den_hinweis_ab(
     hass, hass_storage, veraltet
 ):
     eintrag_anlegen(hass)
-    pk.Protokollbudget(
-        hass, "abc123", veraltet, "Heizhaus", speicher(), anfragen=pk.DRINGEND_BYTE // pk.ZEILE_BYTE
-    ).zaehlen(1)
+    budget = pk.Protokollbudget(
+        hass,
+        "abc123",
+        veraltet,
+        "Heizhaus",
+        speicher(),
+        Anlage(),
+        anfragen=pk.DRINGEND_BYTE // pk.ZEILE_BYTE,
+    )
+    zaehlen(budget, 1)
     schluessel = pk.dringend_key("abc123", veraltet)
     assert ir.async_get(hass).async_get_issue(DOMAIN, schluessel) is not None
     await pk.zuruecksetzen(hass, "abc123", veraltet)

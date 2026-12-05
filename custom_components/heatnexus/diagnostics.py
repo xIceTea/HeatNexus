@@ -17,8 +17,7 @@ from . import verwaiste
 from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
-from .client.abrufumfang import rechnung, tage_bis_hinweis
-from .client.gemeinsam import ist_touch
+from .client.abrufumfang import rechnung
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import laufzeitdaten
 from .stromtarif_lauf import Lieferung
@@ -276,26 +275,13 @@ def _abfragemenge(coordinator) -> dict[str, Any]:
 
     Im Schongang rechnet das Budget den Abstand, im Standard gilt der eingestellte Takt.
     """
-    client = coordinator.client
-    umfang = client.abrufumfang()
-    if not client.unter_budget and not ist_touch(client.geraeteinfo):
+    umfang = coordinator.client.abrufumfang()
+    budget = coordinator.protokoll
+    if budget is None:
         return umfang
-    takt = int(coordinator._takt)
-    if not client.unter_budget:
-        tage = tage_bis_hinweis(umfang["anfragen_je_durchlauf"], takt)
-        return {
-            **umfang,
-            "ohne_budget": {
-                "abstand_s": takt,
-                "tage_bis_hinweis": None if tage is None else round(tage, 1),
-            },
-        }
-    return {
-        **umfang,
-        "budget": rechnung(
-            umfang["anfragen_je_durchlauf"], coordinator.laufzeit_tage, takt, umfang["takte"]
-        ),
-    }
+    laufzeit = budget.laufzeit_tage if budget.unter_budget else None
+    anfragen, takt = umfang["anfragen_je_durchlauf"], int(coordinator._takt)
+    return {**umfang, "rechnung": rechnung(anfragen, takt, umfang["takte"], laufzeit)}
 
 
 def _stromtarif(client) -> dict[str, Any] | None:
@@ -326,7 +312,8 @@ def _umfang(client, entitaeten: int) -> dict[str, Any]:
         "abrufklassen": dict(sorted(nach_klasse.items())),
         "zeitprogramme": len(client.time_programs),
         "objekt_endpunkt": client._objects_supported,
-        "anfragen_seit_start": client.request_count,
+        # Logische Anfragen seit dem letzten Einlesen; Sendeversuche stehen im Abrufverhalten.
+        "logische_anfragen_seit_einlesen": client.request_count,
         "bedienebenen": client.levels,
         "fachparameter_aktiv": client.enable_advanced,
         "fachparameter_bedienbar": client.writable_advanced,
@@ -384,11 +371,7 @@ def _anlage(coordinator) -> dict[str, Any]:
         "abfragemenge": _abfragemenge(coordinator),
         "verbindung": coordinator.verbindung.diagnose(),
         # Nur am InfoWIN Touch: geschätzter Anteil am Zugriffsprotokoll und Abstand der Abrufe.
-        "zugriffsprotokoll": (
-            coordinator.protokoll.diagnose(coordinator.laufzeit_tage)
-            if coordinator.protokoll
-            else None
-        ),
+        "zugriffsprotokoll": (coordinator.protokoll.diagnose() if coordinator.protokoll else None),
         "entitaeten_nach_typ": dict(sorted(nach_typ.items())),
         "entitaeten_nach_ebene": dict(sorted(nach_ebene.items())),
         # Je Gerät eine Zeile, nicht je Datenpunkt: Sonst füllen die

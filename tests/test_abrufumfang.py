@@ -14,11 +14,8 @@ pytestmark = requires_ha()
 if not ha_fehlt():
     from custom_components.heatnexus.client import WindhagerHttpClient
     from custom_components.heatnexus.client import abrufumfang as au
-    from custom_components.heatnexus.const import (
-        POLL_TAKTE_UNTER_BUDGET,
-        PROFIL_SCHONGANG,
-        PROFIL_STANDARD,
-    )
+    from custom_components.heatnexus.const import POLL_TAKTE_UNTER_BUDGET, PROFIL_STANDARD
+    from custom_components.heatnexus.helpers import poll_takte
 
 TOUCH = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
 
@@ -39,8 +36,8 @@ def test_anfragen_je_durchlauf_unter_dem_budget():
 
 
 def test_der_abstand_haengt_nicht_am_intervall():
-    bei_60 = au.rechnung(46, 60, 60, POLL_TAKTE_UNTER_BUDGET)
-    bei_300 = au.rechnung(46, 60, 300, POLL_TAKTE_UNTER_BUDGET)
+    bei_60 = au.rechnung(46, 60, POLL_TAKTE_UNTER_BUDGET, 60)
+    bei_300 = au.rechnung(46, 300, POLL_TAKTE_UNTER_BUDGET, 60)
     assert bei_60 == {**bei_300, "abstand_s": bei_60["abstand_s"]}
     assert bei_60["abstand_s"] == bei_300["abstand_s"] == math.ceil(46 * au.kosten_s(60))
     assert bei_60["laufzeit_gehalten"] is True
@@ -51,10 +48,27 @@ def test_der_abstand_haengt_nicht_am_intervall():
 
 
 def test_ein_zu_grosser_durchlauf_nennt_die_erreichbare_laufzeit():
-    stand = au.rechnung(100, 60, 60, POLL_TAKTE_UNTER_BUDGET)
+    stand = au.rechnung(100, 60, POLL_TAKTE_UNTER_BUDGET, 60)
     assert stand["abstand_s"] == au.ABSTAND_MAX_S
     assert stand["laufzeit_gehalten"] is False
     assert stand["tage_bis_hinweis"] == pytest.approx(55.6, abs=0.1)
+
+
+def test_ohne_budget_gilt_der_takt_als_abstand():
+    assert au.rechnung(53, 60, {"slow": 15}) == {
+        "abstand_s": 60,
+        "alter_s": {"slow": 900},
+        "laufzeit_gehalten": None,
+        "tage_bis_hinweis": 1.7,
+    }
+
+
+@pytest.mark.parametrize(
+    ("bedarf", "takt", "abstand"), [(0, 60, 60), (60.2, 60, 61), (5000, 60, 3600), (10, 0, 10)]
+)
+def test_der_abstand_traegt_den_bedarf_ab_und_bleibt_begrenzt(bedarf, takt, abstand):
+    assert au.abstand_s(bedarf, takt) == abstand
+    assert au.laufzeit_gehalten(bedarf) is (bedarf <= au.ABSTAND_MAX_S)
 
 
 @pytest.mark.parametrize(
@@ -64,24 +78,20 @@ def test_nur_eine_angebotene_laufzeit_gilt(wahl, tage):
     assert au.laufzeit_gueltig(wahl) == tage
 
 
-@pytest.mark.parametrize(
-    ("geraeteinfo", "profil", "erwartet"),
-    [
-        (TOUCH, PROFIL_SCHONGANG, True),
-        (TOUCH, PROFIL_STANDARD, False),
-        ({"device": "MB6621"}, PROFIL_SCHONGANG, False),
-    ],
-)
-def test_budget_nur_am_touch_im_schongang(geraeteinfo, profil, erwartet):
-    client = WindhagerHttpClient("192.0.2.10", "geheim")
-    client.geraeteinfo = geraeteinfo
-    client.profil_waehlen(profil)
-    assert client.unter_budget is erwartet
+def budget_am(client):
+    """Das Budget, das der Coordinator am Touch anlegt; es liest Profil und Zähler des Clients."""
+    from unittest.mock import MagicMock
+
+    from custom_components.heatnexus.protokoll import Protokollbudget
+
+    client.zugriffsprotokoll = Protokollbudget(None, "abc", "192.0.2.10", "", MagicMock(), client)
 
 
 def test_unter_dem_budget_sind_die_takte_fest():
     client = WindhagerHttpClient("192.0.2.10", "geheim")
     client.geraeteinfo = TOUCH
+    assert client._takte() == poll_takte(client.update_interval)
+    budget_am(client)
     for intervall in (60, 300):
         client.update_interval = intervall
         assert client._takte() == POLL_TAKTE_UNTER_BUDGET
@@ -106,6 +116,7 @@ async def test_abfragemenge_der_touch_nachbildung_aus_dem_echten_abrufplan():
     client.geraeteinfo = TOUCH
     client.update_interval = 60
     client.stoerspeicher_vorhanden = True
+    budget_am(client)
 
     schongang = client.abrufumfang()
     assert schongang["adressen"] == 45
@@ -136,3 +147,4 @@ async def test_die_laufzeit_steht_in_den_optionen_der_anlage(hass):
 
     assert umfang_der_anlage(hass, eintrag, "192.0.2.10")["laufzeit_tage"] == 14
     assert umfang_der_anlage(hass, eintrag, andere)["laufzeit_tage"] == 60
+
