@@ -26,6 +26,16 @@ def ist_touch(geraeteinfo: object) -> bool:
     return "mb6620" in str(info.get("device") or "").lower()
 
 
+def gleicher_wert(a: object, b: object) -> bool:
+    """Gleich als Zahl, sonst als Text; die Steuerung meldet „15.0“, wo „15“ geschrieben wurde."""
+    if a is None or b is None:
+        return a is b
+    try:
+        return float(a) == float(b)
+    except (TypeError, ValueError):
+        return str(a) == str(b)
+
+
 def gelesene_ebenen(levels) -> list[str]:
     """Die Listen der Datenbank, die zu den gewählten Ebenen gehören."""
     return [*levels, "overview"] if "info" in levels else list(levels)
