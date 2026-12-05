@@ -37,6 +37,7 @@ NAMEN: dict[str, str] = {
     "5/64": "WW-Zirkulationsprogramm Temperatursteuerung",
     "5/65": "WW-Zirkulationsprogramm Zeitsteuerung",
     # Heißt wie `1/4` WW-Temperatur Sollwert, ist aber der eingestellte Normalwert.
+    # Die Herstellerliste führt ihn nur an der Klasse 1417, deshalb gilt der Name je Funktionstyp.
     "51/104": "WW-Normaltemperatur",
 }
 
