@@ -807,7 +807,7 @@
         "step": {
           "confirm": {
             "title": "Power-cycle the InfoWIN Touch",
-            "description": "By HeatNexus's count, the log of the InfoWIN Touch of **{anlage}** has grown to about {dringend_mb} MB. The display of the Touch may now fail and then stays black.\nHeatNexus keeps polling, and the log grows with every request.\nBriefly cut the power to the heating system; only then is the log empty. The restart in the Touch menu is not enough, it only restarts the display. A built-in Touch loses power when the boiler's main switch is turned off. Follow the boiler's manual when switching it off and on.\nThen confirm this notice. HeatNexus then starts counting from zero."
+            "description": "By HeatNexus's count, the log of the InfoWIN Touch of **{anlage}** has grown to about {dringend_mb} MB. The display of the Touch may now fail and then stays black.\n\nHeatNexus keeps polling, and the log grows with every request.\n\nBriefly cut the power to the heating system; only then is the log empty. The restart in the Touch menu is not enough, it only restarts the display. A built-in Touch loses power when the boiler's main switch is turned off. Follow the boiler's manual when switching it off and on.\n\nThen confirm this notice. HeatNexus then starts counting from zero."
           }
         }
       }

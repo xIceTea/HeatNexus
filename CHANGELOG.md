@@ -53,6 +53,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Abruf**
 - InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Ein zweiter, dringender Hinweis folgt, sobald die Anzeige ausfallen kann ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 **Diagnose**
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.

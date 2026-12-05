@@ -332,3 +332,15 @@ def test_kein_text_und_kein_schluessel_nennt_ein_anhalten(datei):
         "{dringend_mb}"
         in texte["issues"]["protokoll_dringend"]["fix_flow"]["step"]["confirm"]["description"]
     )
+
+
+@pytest.mark.parametrize("datei", SPRACHDATEIEN)
+def test_beide_hinweise_trennen_absaetze_mit_leerzeile_und_sprechen_unpersoenlich(datei):
+    texte = json.loads((TEXTE / datei).read_text(encoding="utf-8"))
+    for kennung in ("protokoll_voll", "protokoll_dringend"):
+        text = texte["issues"][kennung]["fix_flow"]["step"]["confirm"]["description"]
+        absaetze = text.split("\n\n")
+        assert len(absaetze) == 4, kennung
+        assert not [absatz for absatz in absaetze if "\n" in absatz], kennung
+        if datei.endswith("de.json"):
+            assert not re.search(r"\bSie\b", text), kennung

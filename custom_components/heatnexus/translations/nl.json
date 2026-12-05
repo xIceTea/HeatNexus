@@ -807,7 +807,7 @@
         "step": {
           "confirm": {
             "title": "InfoWIN Touch stroomloos herstarten",
-            "description": "Het logboek van de InfoWIN Touch van **{anlage}** is volgens de telling van HeatNexus tot ongeveer {dringend_mb} MB gegroeid. Het scherm van de Touch kan nu uitvallen en blijft dan zwart.\nHeatNexus blijft uitlezen, en het logboek groeit met elke opvraging.\nMaak de verwarming kort stroomloos; pas dan is het logboek leeg. Opnieuw starten via het menu van de Touch is niet genoeg, dat start alleen het scherm opnieuw. Een ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel. Volg bij het uit- en inschakelen de handleiding van de ketel.\nBevestig daarna deze melding. HeatNexus begint dan opnieuw te tellen."
+            "description": "Het logboek van de InfoWIN Touch van **{anlage}** is volgens de telling van HeatNexus tot ongeveer {dringend_mb} MB gegroeid. Het scherm van de Touch kan nu uitvallen en blijft dan zwart.\n\nHeatNexus blijft uitlezen, en het logboek groeit met elke opvraging.\n\nMaak de verwarming kort stroomloos; pas dan is het logboek leeg. Opnieuw starten via het menu van de Touch is niet genoeg, dat start alleen het scherm opnieuw. Een ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel. Volg bij het uit- en inschakelen de handleiding van de ketel.\n\nBevestig daarna deze melding. HeatNexus begint dan opnieuw te tellen."
           }
         }
       }
