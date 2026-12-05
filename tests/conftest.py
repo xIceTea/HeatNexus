@@ -63,7 +63,21 @@ def load_standalone(module_name: str) -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     sys.modules[voller_name] = module
     spec.loader.exec_module(module)
+    _an_paket_binden(voller_name)
     return module
+
+
+def _an_paket_binden(voller_name: str) -> None:
+    """Modul und vorab geladene Untermodule als Attribute binden, wie der normale Import.
+
+    Findet ein Paket ein Untermodul schon im Speicher, bindet Python es nicht nach.
+    """
+    eltern, _, kind = voller_name.rpartition(".")
+    if (paket := sys.modules.get(eltern)) is not None:
+        setattr(paket, kind, sys.modules[voller_name])
+    for name, untermodul in list(sys.modules.items()):
+        if name.rpartition(".")[0] == voller_name:
+            setattr(sys.modules[voller_name], name.rpartition(".")[2], untermodul)
 
 
 def ha_fehlt() -> bool:
