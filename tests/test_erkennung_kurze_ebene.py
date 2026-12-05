@@ -19,7 +19,7 @@ async def test_eine_kurze_ebene_liest_nur_ihre_bereiche_nach():
     """Die DuoWIN hat kurze Ebenen; die ganze Ebenenliste kostete hier über 200 Einzellesungen."""
     client, spiel, _daten = await erkennen("duowin", "alles")
     assert len(_einzellesungen(spiel)) < 80
-    assert client._kurze_ebenen
+    assert any(client._menue_luecken.values())
 
 
 async def test_die_mac_adresse_ist_diagnose_und_ab_werk_aus():

@@ -86,7 +86,7 @@ class MenuesMixin:
             url = base if offset == 0 else f"{base}?offset={offset}"
             data, status = await self._menue_abruf(url)
             if status != 200 or not isinstance(data, list):
-                self._menue_luecken.add(prefix)
+                self._luecke_merken(prefix)
                 break
             if not data:
                 break
@@ -127,11 +127,14 @@ class MenuesMixin:
         )
         # Ohne gelieferte Adresse ist die Ebene nicht zuzuordnen; dann gilt die ganze Funktion.
         if not items or schluessel != "OID":
-            self._menue_luecken.add(prefix)
+            self._luecke_merken(prefix)
             return
-        self._kurze_ebenen.setdefault(prefix, set()).update(
-            self._gnmn(prefix, i[schluessel]) for i in items
-        )
+        self._luecke_merken(prefix, {self._gnmn(prefix, i[schluessel]) for i in items})
+
+    def _luecke_merken(self, prefix: str, anker: set[str] | None = None) -> None:
+        """Eine Lücke im Menü merken; ohne Anker gilt sie für die ganze Funktion."""
+        bisher = self._menue_luecken.get(prefix, set())
+        self._menue_luecken[prefix] = None if anker is None or bisher is None else bisher | anker
 
     @staticmethod
     def _ebene_ohne_antwort(prefix: str, menu_id: str, fehler: BaseException) -> None:
@@ -273,7 +276,7 @@ class MenuesMixin:
         for menu_id, items in zip(menus, results, strict=True):
             if isinstance(items, BaseException):
                 self._ebene_ohne_antwort(prefix, menu_id, items)
-                self._menue_luecken.add(prefix)
+                self._luecke_merken(prefix)
                 continue
             for item in items:
                 oid = item.get("OID")

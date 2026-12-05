@@ -415,8 +415,7 @@ class ErkennungMixin:
         """
         self.oids = set()
         self.devices = []
-        self._menue_luecken = set()
-        self._kurze_ebenen = {}
+        self._menue_luecken = {}
         self._wurzel_luecken = set()
         self._wurzel_ueberbrueckt = set()
         self._wurzel_ohne_antwort = set()
@@ -704,10 +703,12 @@ class ErkennungMixin:
         Ohne Menüliste oder mit ausgefallener Ebene alle. Bei einer kurzen Ebene nur die Bereiche, aus denen sie lieferte.
         """
         gewaehlt = [g for liste in gelesene_ebenen(self.levels) for g in layers.get(liste, [])]
-        if not menu_data or prefix in self._menue_luecken:
+        anker = self._menue_luecken.get(prefix, set())
+        if not menu_data or anker is None:
             return gewaehlt
+        if not anker:
+            return []
         # Eine Bedienebene der Datenbank umfasst mehrere Menüs; erst ihre Bereiche grenzen eines ein.
-        anker = self._kurze_ebenen.get(prefix, set())
         bereiche = {
             g
             for adressen in (layers.get("groups") or {}).values()
