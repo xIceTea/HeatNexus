@@ -350,6 +350,8 @@ def _anlage(coordinator) -> dict[str, Any]:
         "abrufverhalten": client.statistik() if hasattr(client, "statistik") else {},
         "abruf": _abrufzustand(coordinator),
         "verbindung": coordinator.verbindung.diagnose(),
+        # Nur am InfoWIN Touch: geschätzter Anteil am Zugriffsprotokoll und Abstand der Abrufe.
+        "zugriffsprotokoll": coordinator.protokoll.diagnose() if coordinator.protokoll else None,
         "entitaeten_nach_typ": dict(sorted(nach_typ.items())),
         "entitaeten_nach_ebene": dict(sorted(nach_ebene.items())),
         # Je Gerät eine Zeile, nicht je Datenpunkt: Sonst füllen die

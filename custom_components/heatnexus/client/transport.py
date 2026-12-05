@@ -36,6 +36,7 @@ from ..const import (
 )
 from ..energy_pilot_lauf import FREI_WAEHREND
 from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
+from .antwortzeit import IM_ABRUF
 from .gemeinsam import FEHLGESCHLAGEN
 
 _LOGGER = logging.getLogger(__name__)
@@ -101,6 +102,17 @@ def port_von(system: Mapping[str, Any]) -> int:
 
 class TransportMixin:
     """Sitzung, Anfragen und Antworten der Anlage."""
+
+    # Jede Anfrage seit dem Start, nie zurückgesetzt: Das InfoWIN Touch protokolliert jede.
+    anfragen_insgesamt: int = 0
+    # Davon die Anfragen der Durchläufe; nur sie strecken am Touch den Abstand.
+    anfragen_im_abruf: int = 0
+
+    def anfrage_zaehlen(self) -> None:
+        """Eine Anfrage zählen, und für den Durchlauf, wenn sie aus ihm kommt."""
+        self.anfragen_insgesamt += 1
+        if IM_ABRUF.get():
+            self.anfragen_im_abruf += 1
 
     @property
     def basis(self) -> str:
@@ -191,6 +203,7 @@ class TransportMixin:
         async with semaphore or self._semaphore:
             # Erst nach dem Warten: Wer in der Zwischenzeit entlädt, bekommt `CannotConnect`.
             await self._ensure_session()
+            self.anfrage_zaehlen()
             begonnen = time.monotonic()
             self.queue_seconds += begonnen - angefragt
             status: int | None = None
@@ -238,6 +251,7 @@ class TransportMixin:
         """Eine Anfrage in der Warteschlange; nach `close()` endet sie als `CannotConnect`."""
         async with self._semaphore:
             await self._ensure_session()
+            self.anfrage_zaehlen()
             async with self._session.request(methode, url, **kwargs) as antwort:
                 yield antwort
 

@@ -75,6 +75,7 @@ def _coordinator():
         _fehlschlaege=0,
         client=_client(),
         verbindung=SimpleNamespace(diagnose=dict),
+        protokoll=None,
         data={
             "devices": [
                 {

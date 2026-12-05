@@ -42,7 +42,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.storage import Store
 import voluptuous as vol
 
-from . import steuerungen, stromtarif_takt
+from . import protokoll, steuerungen, stromtarif_takt
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
@@ -727,6 +727,8 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             umfang = (laufzeitdaten(entry) or {}).get("umfang")
             if isinstance(umfang, dict) and alt in umfang:
                 umfang[neu_host] = umfang.pop(alt)
+            # Erst umziehen: Sonst legt ein Durchlauf den Hinweis der alten Adresse neu an.
+            await protokoll.umziehen(self.hass, entry.entry_id, alt, neu_host)
             adresshinweise_entfernen(self.hass, entry.entry_id, alt)
             await Store(self.hass, DISCOVERY_STORE_VERSION, store_key(entry, alt)).async_remove()
             self._quellen_umstellen(entry, alt, neu_host)

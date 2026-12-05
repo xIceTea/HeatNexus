@@ -299,6 +299,23 @@ async def test_neu_konfigurieren_zieht_mit_adresse_und_optionen_um(hass, eintrag
     assert NEU in eintrag.options and ALT not in eintrag.options
 
 
+async def test_neu_konfigurieren_zieht_den_zaehler_des_zugriffsprotokolls_um(
+    hass, eintrag, hass_storage
+):
+    from homeassistant.helpers.storage import Store
+
+    from custom_components.heatnexus import protokoll
+
+    alt, neu = (protokoll.store_key(eintrag.entry_id, host) for host in (ALT, NEU))
+    await Store(hass, protokoll.STORE_VERSION, alt).async_save({"anfragen": 777, "seit": "x"})
+    await _einrichten(hass, eintrag)
+
+    await _neu_konfigurieren(hass, eintrag)
+
+    assert hass_storage[neu]["data"]["anfragen"] == 777
+    assert alt not in hass_storage
+
+
 # ---------------------------------------------------------------------------
 # Port
 # ---------------------------------------------------------------------------

@@ -790,6 +790,28 @@
       "title": "Sprache geändert – Neustart erforderlich",
       "description": "Die Sprache der Bezeichnungen wurde geändert. Die neuen Namen liest HeatNexus bereits von der Anlage; sichtbar werden sie nach einem Neustart von Home Assistant.\n\nDiese Meldung verschwindet dann von selbst."
     },
+    "protokoll_voll": {
+      "title": "{anlage}: Protokoll des InfoWIN Touch wird voll",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "InfoWIN Touch stromlos neu starten",
+            "description": "Das InfoWIN Touch von **{anlage}** schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Das Protokoll wächst, bis das Gerät neu startet. Sobald der Speicher knapp wird, bleibt die Anzeige schwarz oder die Steuerung fällt aus.\n\nHeatNexus zählt die Abfragen mit. Ab etwa {hinweis_mb} MB erscheint dieser Hinweis, ab etwa {dringend_mb} MB ein zweiter, dringender. HeatNexus fragt weiter ab, und das Protokoll wächst mit jeder Abfrage.\n\nLeer wird das Protokoll erst, wenn das Touch stromlos war. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nBitte hier bestätigen, sobald das Touch stromlos war. HeatNexus zählt dann von vorn."
+          }
+        }
+      }
+    },
+    "protokoll_dringend": {
+      "title": "{anlage}: Anzeige des InfoWIN Touch kann ausfallen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "InfoWIN Touch stromlos neu starten",
+            "description": "Das Protokoll des InfoWIN Touch von **{anlage}** ist nach der Zählung von HeatNexus auf etwa {dringend_mb} MB gewachsen. Die Anzeige des Touch kann jetzt ausfallen und bleibt dann schwarz.\n\nHeatNexus fragt weiter ab, und das Protokoll wächst mit jeder Abfrage.\n\nBitte die Heizung kurz stromlos machen, erst dann ist das Protokoll leer. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nDanach bitte diesen Hinweis bestätigen. HeatNexus zählt dann von vorn."
+          }
+        }
+      }
+    },
     "verwaiste_entitaeten": {
       "title": "{anzahl} Entitäten ohne Datenpunkt",
       "fix_flow": {

@@ -790,6 +790,28 @@
       "title": "Language changed – restart required",
       "description": "The language of the labels was changed. HeatNexus already reads the new names from the controller; they become visible after a restart of Home Assistant.\n\nThis message then disappears by itself."
     },
+    "protokoll_voll": {
+      "title": "{anlage}: InfoWIN Touch log is filling up",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Power-cycle the InfoWIN Touch",
+            "description": "The InfoWIN Touch of **{anlage}** writes every request to a log kept in memory. The log grows until the device restarts. When memory runs low, the display stays black or the controller fails.\n\nHeatNexus keeps count of the requests. This notice appears at about {hinweis_mb} MB, a second, urgent one at about {dringend_mb} MB. HeatNexus keeps polling, and the log grows with every request.\n\nThe log is only cleared once the Touch has been without power. The restart in the Touch menu is not enough, it only restarts the display. A built-in Touch loses power when the boiler's main switch is turned off. Follow the boiler's manual when switching it off and on.\n\nConfirm here once the Touch has been without power. HeatNexus then starts counting from zero."
+          }
+        }
+      }
+    },
+    "protokoll_dringend": {
+      "title": "{anlage}: the InfoWIN Touch display may fail",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Power-cycle the InfoWIN Touch",
+            "description": "By HeatNexus's count, the log of the InfoWIN Touch of **{anlage}** has grown to about {dringend_mb} MB. The display of the Touch may now fail and then stays black.\n\nHeatNexus keeps polling, and the log grows with every request.\n\nBriefly cut the power to the heating system; only then is the log empty. The restart in the Touch menu is not enough, it only restarts the display. A built-in Touch loses power when the boiler's main switch is turned off. Follow the boiler's manual when switching it off and on.\n\nThen confirm this notice. HeatNexus then starts counting from zero."
+          }
+        }
+      }
+    },
     "verwaiste_entitaeten": {
       "title": "{anzahl} entities without a datapoint",
       "fix_flow": {
