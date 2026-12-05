@@ -18,6 +18,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
+from .client.gemeinsam import ist_touch
 from .const import DOMAIN
 from .erkennungsstand import laufzeitdaten, systems
 
@@ -45,8 +46,7 @@ SCHULD_MAX_S = 2 * ABSTAND_MAX_S
 
 def betroffen(geraeteinfo: object) -> bool:
     """Ob die Steuerung ein InfoWIN Touch ist; nur dort zählt HeatNexus mit."""
-    info = geraeteinfo if isinstance(geraeteinfo, dict) else {}
-    return "mb6620" in str(info.get("device") or "").lower()
+    return ist_touch(geraeteinfo)
 
 
 def store_key(entry_id: str, host: str) -> str:
