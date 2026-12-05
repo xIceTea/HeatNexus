@@ -701,7 +701,7 @@
       },
       "betriebszustand": {
         "state": {
-          "normalbetrieb": "Normalbetrieb",
+          "kein_sonderbetrieb": "Kein Sonderbetrieb",
           "handbetrieb": "Handbetrieb",
           "kaminkehrer": "Kaminkehrer",
           "aktorentest": "Aktorentest",

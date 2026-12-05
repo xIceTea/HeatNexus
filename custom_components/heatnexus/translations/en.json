@@ -701,7 +701,7 @@
       },
       "betriebszustand": {
         "state": {
-          "normalbetrieb": "Normal operation",
+          "kein_sonderbetrieb": "No special mode",
           "handbetrieb": "Manual mode",
           "kaminkehrer": "Chimney sweep",
           "aktorentest": "Actuator test",

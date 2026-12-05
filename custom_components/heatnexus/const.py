@@ -700,11 +700,11 @@ ZUSTANDSSCHLUESSEL: dict[str, tuple[str, dict[int, str]]] = {
         {0: "direktschnecke", 1: "saugzufuehrung_hackgut", 2: "saugzufuehrung_pellets"},
     ),
     "39/76": ("vorratsbehaelter", {0: "fehler", 1: "leer", 2: "teilgefuellt", 3: "voll"}),
-    # Das erste Byte nennt die Sonderbetriebsart, die die Anzeige des Bediengeräts gerade zeigt.
+    # Das erste Byte setzt der Kessel; es wählt die Hauptanzeige des Bediengeräts.
     "20/108": (
         "betriebszustand",
         {
-            0x10: "normalbetrieb",
+            0x10: "kein_sonderbetrieb",
             0x20: "handbetrieb",
             0x30: "kaminkehrer",
             0x40: "aktorentest",

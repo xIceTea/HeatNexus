@@ -44,7 +44,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - PuroWIN, BioWIN, DuoWIN: „Wartungsintervall neu starten“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
 - BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
 - LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
-- BioWIN, LogWIN, DuoWIN: Der Betriebszustand nennt die Sonderbetriebsart als Text, etwa Kaminkehrer oder Handbetrieb.
+- PuroWIN, BioWIN, LogWIN, DuoWIN: Der Betriebszustand nennt die Sonderbetriebsart als Text, etwa Grundeinstellungen.
 
 **Oberfläche**
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.

@@ -701,7 +701,7 @@
       },
       "betriebszustand": {
         "state": {
-          "normalbetrieb": "Normaal bedrijf",
+          "kein_sonderbetrieb": "Geen speciale modus",
           "handbetrieb": "Handbedrijf",
           "kaminkehrer": "Schoorsteenveger",
           "aktorentest": "Aggregatentest",

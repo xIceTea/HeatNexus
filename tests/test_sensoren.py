@@ -131,7 +131,7 @@ def test_der_vorratsbehaelter_meldet_feste_schluessel(sensoren, sprache):
 @pytest.mark.parametrize(
     ("roh", "zustand"),
     [
-        ("10010210", "normalbetrieb"),
+        ("10010210", "kein_sonderbetrieb"),
         ("20000000", "handbetrieb"),
         ("30000000", "kaminkehrer"),
         ("40000000", "aktorentest"),
