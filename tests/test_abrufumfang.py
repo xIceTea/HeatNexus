@@ -148,3 +148,28 @@ async def test_die_laufzeit_steht_in_den_optionen_der_anlage(hass):
     assert umfang_der_anlage(hass, eintrag, "192.0.2.10")["laufzeit_tage"] == 14
     assert umfang_der_anlage(hass, eintrag, andere)["laufzeit_tage"] == 60
 
+
+@pytest.mark.parametrize(
+    ("anlage", "mit_meldungen"),
+    [("biowin-1415-touch2", True), ("purowin-uml-puffer", True), ("purowin-uml-puffer", False)],
+)
+async def test_die_rechnung_sagt_die_nebenanfragen_der_durchlaeufe_voraus(anlage, mit_meldungen):
+    # Zwei träge Takte nach dem ersten Abruf; danach zählt jede Anfrage, die keinen Planwert liest.
+    from custom_components.heatnexus.client.gemeinsam import MELDUNGS_SENSOREN
+
+    client, spiel, _ = await erkennen(anlage, "betreiber")
+    client.update_interval = 60
+    if not mit_meldungen:
+        # Ohne Meldungssensor liest die Strukturprüfung `/1` selbst.
+        typen = {typ for _, typ, _, _ in MELDUNGS_SENSOREN}
+        client.devices = [d for d in client.devices if d.get("type") not in typen]
+    vorher, gelesen = client.request_count, len(spiel.anfragen)
+    for _ in range(30):
+        await client.fetch_all()
+    werte = sum(
+        1
+        for pfad, _ in spiel.anfragen[gelesen:]
+        if pfad.removeprefix("/api/1.0/datapoint") in client.abrufplan
+    )
+    nebenher = (client.request_count - vorher - werte) / 30
+    assert nebenher == pytest.approx(client.abrufumfang()["nebenher_je_durchlauf"], abs=0.05)
