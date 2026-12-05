@@ -45,10 +45,16 @@ KESSELART: str | None = "waermepumpe"
 NAMEN: dict[str, str] = {
     # Heißt wie `50/5` Betriebswahl; `51/100` Betriebswahl wählt den Betrieb der ganzen Anlage.
     "51/100": "Anlagenbetriebswahl",
+    # Die Herstellernamen von `52/0` und `52/5` passen nicht zur Größe, die der Regler dort führt.
+    "52/0": "Wärmeleistung",
+    "52/5": "Umwälzpumpe Stellwert",
 }
 
 # Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.
 WAEHLBAR: dict[str, tuple[int, ...]] = {"50/5": (1, 2, 3, 4, 5)}
+
+# Öffnet am Bediengerät einen Zugang von außen; das entscheidet man dort, nicht aus Home Assistant.
+SCHREIBSPERRE: dict[str, str] = {"51/114": "immer"}
 
 NUR_BUS: tuple[str, ...] = ()
 

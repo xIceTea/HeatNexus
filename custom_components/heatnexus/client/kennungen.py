@@ -7,7 +7,7 @@ Notnagel. Eine Schemaänderung verwaiste die Entitäten jeder Installation.
 
 from __future__ import annotations
 
-from .gemeinsam import gnmn_aus_oid
+from .gemeinsam import gnmn_aus_oid, praefix_aus_oid
 
 
 class KennungenMixin:
@@ -61,12 +61,5 @@ class KennungenMixin:
         """`gn/mn` aus einer vollständigen Adresse, ohne Präfix."""
         return gnmn_aus_oid(oid) or ""
 
-    @staticmethod
-    def _praefix_aus_oid(oid: str | None) -> str:
-        """Knoten und Funktion aus einer Adresse, also `/1/16/1`.
-
-        Der Deskriptor selbst führt kein Präfix — nur der Heizkreis-Thermostat
-        hat eines.
-        """
-        teile = str(oid or "").strip("/").split("/")
-        return "/" + "/".join(teile[:3]) if len(teile) >= 6 else ""
+    # Der Deskriptor selbst führt kein Präfix, nur der Heizkreis-Thermostat hat eines.
+    _praefix_aus_oid = staticmethod(praefix_aus_oid)

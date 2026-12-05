@@ -222,6 +222,26 @@ def test_hybridmanager_nennt_waermepreis_und_grenz_cop():
     assert name_override(26, "54/4") == "Grenz-COP"
 
 
+def test_aerowin_evo_namen_nach_der_groesse_im_regler():
+    """Herstellernamen, die die Größe falsch oder doppelt nennen, tragen einen eigenen Namen."""
+    from custom_components.heatnexus.client.erkennung import name_override
+
+    assert name_override(7, "52/0") == "Wärmeleistung"
+    assert name_override(7, "52/5") == "Umwälzpumpe Stellwert"
+    assert name_override(2, "51/104") == "WW-Normaltemperatur"
+    assert name_override(14, "51/105") == "Comfort Modus Ende"
+    assert name_override(14, "51/106") == "Comfort Modus aktivieren"
+
+
+def test_namen_aus_der_touch_oberflaeche_fuer_gemeldete_punkte():
+    """Die Anlagen melden diese Punkte; der Hersteller führt sie ohne Namen."""
+    from custom_components.heatnexus.client.erkennung import name_override
+
+    assert name_override(26, "54/44") == "SGR-Anforderung Einmalladung"
+    assert name_override(27, "50/3") == "Betriebsart AeroWIN DELUXE"
+    assert name_override(27, "50/59") == "Betriebswahl Grundzustand"
+
+
 def test_aerowin_deluxe_zeigt_alarmcode_pv_eingang_cop_und_silentmode(geraete):
     """Die Anlage meldet alle vier in ihren Menüs; keine Herstellerebene führt sie."""
     assert {"2/0", "54/14", "52/39", "50/29"} <= set(geraete.EXTRA_OIDS[27])

@@ -50,6 +50,9 @@ KESSELART: str | None = "waermepumpe"
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
 NAMEN: dict[str, str] = {
     "50/29": "Zustand Silentmode",
+    # Ohne Herstellernamen; so heißen sie in der Oberfläche des Touch.
+    "50/3": "Betriebsart AeroWIN DELUXE",
+    "50/59": "Betriebswahl Grundzustand",
     "56/6": "Betriebsphase E-Heizung",
     "56/29": "Betriebsstunden E-Heizung",
     "59/71": "Anzahl Starts E-Heizung",

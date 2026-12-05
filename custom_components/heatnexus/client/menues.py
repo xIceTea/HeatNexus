@@ -78,13 +78,15 @@ class MenuesMixin:
                 # einzelne Störung das Sammeln dauerhaft ab.
                 self._sammelseite = len(data) > MENU_PAGE_SIZE
                 if self._sammelseite:
-                    return [i for i in data if brauchbar(i)]
+                    items = [i for i in data if brauchbar(i)]
+                    self._kurze_ebene(prefix, menu_id, items, expected, schluessel)
+                    return items
 
         while True:
             url = base if offset == 0 else f"{base}?offset={offset}"
             data, status = await self._menue_abruf(url)
             if status != 200 or not isinstance(data, list):
-                self._menue_luecken.add(prefix)
+                self._luecke_merken(prefix)
                 break
             if not data:
                 break
@@ -105,14 +107,34 @@ class MenuesMixin:
                     prefix,
                     menu_id,
                 )
-                break
+                return items
             offset += MENU_PAGE_SIZE
 
-        if expected and len(items) < expected:
-            _LOGGER.debug(
-                "Menü %s/%s: %d von %d Datenpunkten gelesen", prefix, menu_id, len(items), expected
-            )
+        self._kurze_ebene(prefix, menu_id, items, expected, schluessel)
         return items
+
+    def _kurze_ebene(
+        self, prefix: str, menu_id: str, items: list, erwartet: int, schluessel: str
+    ) -> None:
+        """Eine Ebene mit weniger Datenpunkten als angekündigt merken.
+
+        Manche Steuerungen lassen fehlerhafte Plätze still weg; die Erkennung liest die Ebene dann nach.
+        """
+        if not erwartet or len(items) >= erwartet:
+            return
+        _LOGGER.debug(
+            "Menü %s/%s: %d von %d Datenpunkten gelesen", prefix, menu_id, len(items), erwartet
+        )
+        # Ohne gelieferte Adresse ist die Ebene nicht zuzuordnen; dann gilt die ganze Funktion.
+        if not items or schluessel != "OID":
+            self._luecke_merken(prefix)
+            return
+        self._luecke_merken(prefix, {self._gnmn(prefix, i[schluessel]) for i in items})
+
+    def _luecke_merken(self, prefix: str, anker: set[str] | None = None) -> None:
+        """Eine Lücke im Menü merken; ohne Anker gilt sie für die ganze Funktion."""
+        bisher = self._menue_luecken.get(prefix, set())
+        self._menue_luecken[prefix] = None if anker is None or bisher is None else bisher | anker
 
     @staticmethod
     def _ebene_ohne_antwort(prefix: str, menu_id: str, fehler: BaseException) -> None:
@@ -254,7 +276,7 @@ class MenuesMixin:
         for menu_id, items in zip(menus, results, strict=True):
             if isinstance(items, BaseException):
                 self._ebene_ohne_antwort(prefix, menu_id, items)
-                self._menue_luecken.add(prefix)
+                self._luecke_merken(prefix)
                 continue
             for item in items:
                 oid = item.get("OID")

@@ -80,7 +80,7 @@ async def _erkennen(
 
     async def read_function_menus(prefix, fct_type):
         if luecke:
-            c._menue_luecken.add(prefix)
+            c._menue_luecken[prefix] = None
         return dict(MENUE_DATEN if menue is None else menue)
 
     async def statische_adressen():

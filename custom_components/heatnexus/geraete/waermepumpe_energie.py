@@ -27,6 +27,8 @@ KESSELART: str | None = None
 NAMEN: dict[str, str] = {
     "54/3": "Wärmepreis Pellets (ct/kWh)",
     "54/4": "Grenz-COP",
+    # Ohne Herstellernamen; so heißen sie in der Oberfläche des Touch.
+    "54/44": "SGR-Anforderung Einmalladung",
 }
 
 NUR_BUS: tuple[str, ...] = ()

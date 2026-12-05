@@ -96,9 +96,6 @@ OHNE_BELEGTEN_NAMEN = {
     # BioWIN: zwei „Betriebsart“ ohne Auswahltexte für `20/64`.
     (9, "2/59"),
     (9, "20/64"),
-    # Puffermodul: `22/75` ist dieselbe Pumpe wie Bit 6 von `2/2` Aktive Aktoren.
-    (15, "2/2"),
-    (15, "22/75"),
 }
 ADRESSE_IM_NAMEN = re.compile(r"\((\d+/\d+)\)")
 

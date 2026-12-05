@@ -698,6 +698,16 @@
           "teilgefuellt": "Fuel hopper partly filled",
           "voll": "Fuel hopper full"
         }
+      },
+      "betriebszustand": {
+        "state": {
+          "kein_sonderbetrieb": "No special mode",
+          "handbetrieb": "Manual mode",
+          "kaminkehrer": "Chimney sweep",
+          "aktorentest": "Actuator test",
+          "inbetriebnahme": "Start-up",
+          "grundeinstellungen": "Basic settings"
+        }
       }
     },
     "binary_sensor": {
@@ -948,6 +958,15 @@
     "bedienung_gesperrt": {
       "message": "The system does not allow this action in its current state. Data point {oid}."
     },
+    "schreiben_fernzugriff": {
+      "message": "This value enables access from outside on the control unit. It can therefore only be set there; Home Assistant only shows it. Data point {oid}."
+    },
+    "schreiben_zwei_kessel": {
+      "message": "On systems with two boilers, the control unit sets this value itself and keeps both boilers the same. Home Assistant only shows it. Data point {oid}."
+    },
+    "schreiben_aufbau_unbekannt": {
+      "message": "HeatNexus does not know the layout of the system yet. Once it is known, this value can be written if the system has only one boiler. Data point {oid}."
+    },
     "schreiben_nicht_erreichbar": {
       "message": "The system {anlage} did not answer the write request: no connection or timed out. A later attempt usually succeeds. Data point {oid}."
     },
@@ -958,7 +977,7 @@
       "message": "The system did not accept the schedule. Please check the switching times. Data point {oid}, HTTP {status}."
     },
     "name_abgelehnt": {
-      "message": "The system did not accept the name. Datapoint {oid}, HTTP {status}."
+      "message": "The system did not accept the name. Data point {oid}, HTTP {status}."
     },
     "name_zu_lang": {
       "message": "The name is too long. At most {hoechstens} bytes are allowed; an umlaut counts twice."

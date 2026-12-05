@@ -56,6 +56,7 @@ KANNFELDER = (
     "MODELLE_JE_KLASSE",
     "RUNDINSTRUMENTE",
     "NUR_ANZEIGE",
+    "SCHREIBSPERRE",
     "STATUSZEILEN",
     "BEHAELTER",
     "FUELLGRAD",
@@ -244,6 +245,11 @@ NUR_BUS: dict[int, tuple[str, ...]] = {m.FCT_TYPE: m.NUR_BUS for m in MODULE if 
 # Adressen, die eine Anzeige bleiben, auch wenn die Steuerung sie schreiben lässt.
 NUR_ANZEIGE: dict[int, frozenset[str]] = {
     m.FCT_TYPE: frozenset(m.NUR_ANZEIGE) for m in MODULE if getattr(m, "NUR_ANZEIGE", None)
+}
+
+# Adressen, die HeatNexus anzeigt, aber nicht schreibt, mit dem Grund (`gn/mn` → Grund).
+SCHREIBSPERRE: dict[int, dict[str, str]] = {
+    m.FCT_TYPE: dict(m.SCHREIBSPERRE) for m in MODULE if getattr(m, "SCHREIBSPERRE", None)
 }
 
 # Zeilen des Systemstatus je Erzeuger, ab zwei Erzeugern in dessen Block.

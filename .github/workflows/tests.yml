@@ -101,4 +101,5 @@ jobs:
           print(json.loads((Path(f.__file__).parent / "manifest.json").read_text())["requirements"][0])
           PY
           )"
-      - run: pytest -rs --cov=custom_components/heatnexus --cov-report=term-missing
+      # Je Datei ein Arbeiter: Die Anlagenläufe teilen ihre Ergebnisse innerhalb einer Datei.
+      - run: pytest -rs -n auto --dist loadfile --cov=custom_components/heatnexus --cov-report=term-missing

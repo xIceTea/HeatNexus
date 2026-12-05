@@ -14,6 +14,7 @@ from xml.etree import ElementTree
 
 from .. import geraete, geraetetexte, texte
 from ..const import (
+    ADRESSFELDER,
     ADVANCED_LEVELS,
     EXTRA_OIDS_BY_FCT,
     FCT_CLIMATE_TYPES,
@@ -414,7 +415,7 @@ class ErkennungMixin:
         """
         self.oids = set()
         self.devices = []
-        self._menue_luecken = set()
+        self._menue_luecken = {}
         self._wurzel_luecken = set()
         self._wurzel_ueberbrueckt = set()
         self._wurzel_ohne_antwort = set()
@@ -692,13 +693,29 @@ class ErkennungMixin:
             candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
             ergaenzt.add(gnmn)
 
-        if not menu_data or prefix in self._menue_luecken:
-            # Ohne Menüliste oder mit ausgefallener Ebene: auf die
-            # Datenbank zurückfallen und jeden Datenpunkt einzeln prüfen.
-            for liste in gelesene_ebenen(self.levels):
-                for gnmn in layers.get(liste, []):
-                    candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
+        for gnmn in self._nachzulesen(prefix, menu_data, layers):
+            candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
         return candidates, ergaenzt
+
+    def _nachzulesen(self, prefix: str, menu_data: dict, layers: dict) -> list[str]:
+        """Die Adressen der gewählten Ebenen, die die Erkennung einzeln prüft.
+
+        Ohne Menüliste oder mit ausgefallener Ebene alle. Bei einer kurzen Ebene nur die Bereiche, aus denen sie lieferte.
+        """
+        gewaehlt = [g for liste in gelesene_ebenen(self.levels) for g in layers.get(liste, [])]
+        anker = self._menue_luecken.get(prefix, set())
+        if not menu_data or anker is None:
+            return gewaehlt
+        if not anker:
+            return []
+        # Eine Bedienebene der Datenbank umfasst mehrere Menüs; erst ihre Bereiche grenzen eines ein.
+        bereiche = {
+            g
+            for adressen in (layers.get("groups") or {}).values()
+            if anker & set(adressen)
+            for g in adressen
+        }
+        return [g for g in gewaehlt if g in bereiche]
 
     @staticmethod
     def _ebenen_und_gruppen(layers: dict) -> tuple[dict[str, str], dict[str, str]]:
@@ -754,7 +771,7 @@ class ErkennungMixin:
                     # Service- und Werksebene sind vorhanden, aber
                     # standardmäßig deaktiviert (pro Entity in Home
                     # Assistant aktivierbar oder über die Optionen).
-                    enabled_default=(level not in ADVANCED_LEVELS or self.enable_advanced),
+                    enabled_default=level not in ADVANCED_LEVELS or self.enable_advanced,
                     enum=gnmn if get_enum(gnmn) or gnmn in ZUSTANDSSCHLUESSEL else None,
                     enum_texte=self._enum_texte_fuer(gnmn, fct_type),
                     device_id=self._geraetekennung(prefix),
@@ -762,6 +779,7 @@ class ErkennungMixin:
                     device_name=fct["name"],
                     fct_type=fct_type,
                 )
+                | ADRESSFELDER.get(gnmn, {})
             )
             self.oids.add(oid)
 

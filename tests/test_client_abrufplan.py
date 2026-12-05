@@ -1181,7 +1181,7 @@ async def test_ein_gateway_fehler_wird_wiederholt(client, monkeypatch):
     items = await client._read_menu("/1/60/0", "104", 1, None)
     assert [i["OID"] for i in items] == ["/1/60/0/0/7/0"]
     assert len(versuche) == 2
-    assert client._menue_luecken == set()
+    assert client._menue_luecken == {}
 
 
 async def test_ein_bleibender_gateway_fehler_endet_nach_den_wiederholungen(client, monkeypatch):
@@ -1232,10 +1232,65 @@ async def test_eine_ebene_ohne_antwort_gilt_als_luecke(client, monkeypatch):
     monkeypatch.setattr(client, "_get", antwort)
 
     await client._read_menu("/1/60/0", "98", 1, None)
-    assert client._menue_luecken == set()
+    assert client._menue_luecken == {}
 
     await client._read_menu("/1/60/0", "103", 85, None)
-    assert client._menue_luecken == {"/1/60/0"}
+    assert client._menue_luecken == {"/1/60/0": None}
+
+
+async def test_eine_ebene_mit_fehlenden_plaetzen_merkt_ihre_adressen(client, monkeypatch):
+    """Liefert die Ebene weniger Datenpunkte als angekündigt, liest die Erkennung ihre Bereiche nach."""
+
+    async def antwort(url, semaphore=None):
+        return [{"OID": "/1/60/0/0/7/0"}, {"OID": "/1/60/0/0/8/0"}], 200
+
+    monkeypatch.setattr(client, "_get", antwort)
+
+    await client._read_menu("/1/60/0", "98", 2, None)
+    assert client._menue_luecken == {}
+
+    await client._read_menu("/1/60/0", "103", 3, None)
+    assert client._menue_luecken == {"/1/60/0": {"0/7", "0/8"}}
+
+
+def test_eine_ausgefallene_ebene_bleibt_fuer_die_ganze_funktion(client):
+    """Eine kurze Ebene grenzt eine Funktion mit ausgefallener Ebene nicht wieder ein."""
+    client.levels = ["info"]
+    layers = {"info": ["0/7", "3/50"], "groups": {"A": ["0/7"]}}
+    menue = {"/1/60/0/0/7/0": {}}
+    assert client._nachzulesen("/1/60/0", menue, layers) == []
+
+    client._luecke_merken("/1/60/0", {"0/7"})
+    assert client._nachzulesen("/1/60/0", menue, layers) == ["0/7"]
+
+    client._luecke_merken("/1/60/0")
+    client._luecke_merken("/1/60/0", {"0/8"})
+    assert client._menue_luecken == {"/1/60/0": None}
+    assert client._nachzulesen("/1/60/0", menue, layers) == ["0/7", "3/50"]
+
+
+async def test_eine_leere_kurze_ebene_gilt_fuer_die_ganze_funktion(client, monkeypatch):
+    """Ohne gelieferte Adresse ist die Ebene keinem Bereich zuzuordnen."""
+
+    async def antwort(url, semaphore=None):
+        return [], 200
+
+    monkeypatch.setattr(client, "_get", antwort)
+
+    await client._read_menu("/1/60/0", "103", 3, None)
+    assert client._menue_luecken == {"/1/60/0": None}
+
+
+async def test_eine_bewusst_uebersprungene_ebene_ist_keine_luecke(client, monkeypatch):
+    """Enthält die erste Seite nichts Gewünschtes, fehlen die übrigen Plätze absichtlich."""
+
+    async def antwort(url, semaphore=None):
+        return [{"OID": f"/1/60/0/9/{n}/0"} for n in range(10)], 200
+
+    monkeypatch.setattr(client, "_get", antwort)
+
+    await client._read_menu("/1/60/0", "103", 85, lambda gnmn: False)
+    assert client._menue_luecken == {}
 
 
 def test_eine_taste_kostet_keinen_abruf(client):
