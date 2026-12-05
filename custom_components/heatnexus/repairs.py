@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import issue_registry as ir
 
-from . import verwaiste
+from . import protokoll, verwaiste
 from .const import DOMAIN
 from .erkennungsstand import laufzeitdaten
 
@@ -20,6 +20,7 @@ _LOGGER = logging.getLogger(__name__)
 # Hinweise, deren Kennung auf `<präfix>_<entry_id>_<adresse>` endet.
 ADRESSHINWEISE = (
     "nicht_erreichbar",
+    "protokoll",
     "sprache_neustart",
     "stromtarif_pruefung",
     "stumme_teile",
@@ -93,6 +94,31 @@ class VerwaisteFlow(RepairsFlow):
         return self.async_create_entry(title="", data={})
 
 
+class ProtokollFlow(RepairsFlow):
+    """Bestätigt den Neustart des InfoWIN Touch; danach zählt HeatNexus von vorn."""
+
+    def __init__(self, entry_id: str, host: str, anlage: str) -> None:
+        self._entry_id = entry_id
+        self._host = host
+        self._anlage = anlage
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        if user_input is None:
+            return self.async_show_form(
+                step_id="confirm",
+                description_placeholders={
+                    "anlage": self._anlage or self._host,
+                    "hinweis_mb": str(protokoll.HINWEIS_BYTE // 1_000_000),
+                    "pause_mb": str(protokoll.PAUSE_BYTE // 1_000_000),
+                },
+            )
+        await protokoll.zuruecksetzen(self.hass, self._entry_id, self._host)
+        return self.async_create_entry(title="", data={})
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant, issue_id: str, data: dict[str, str | int | float | None] | None
 ) -> RepairsFlow:
@@ -101,6 +127,13 @@ async def async_create_fix_flow(
     Die Kennung entscheidet, welcher Ablauf startet: Ein zweiter Hinweis darf
     nicht in diesem hier landen und Entitäten löschen.
     """
+    if issue_id.startswith("protokoll_"):
+        daten = data or {}
+        return ProtokollFlow(
+            str(daten.get("entry_id", "")),
+            str(daten.get("host", "")),
+            str(daten.get("anlage") or ""),
+        )
     if not issue_id.startswith(verwaiste.SCHLUESSEL):
         raise ValueError(f"Kein Reparaturablauf für {issue_id}")
     entry_id = str((data or {}).get("entry_id", ""))

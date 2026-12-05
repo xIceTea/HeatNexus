@@ -51,6 +51,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
 
+**Abruf**
+- InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll volläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+
 **Diagnose**
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
 
@@ -89,6 +92,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Abruf**
 - Neue Einrichtungen fragen alle 60 Sekunden ab, abgeschaltete Entitäten gar nicht mehr ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: HeatNexus fragt so selten, dass das Zugriffsprotokoll klein bleibt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 
 **Kessel**

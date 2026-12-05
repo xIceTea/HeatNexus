@@ -102,6 +102,9 @@ def port_von(system: Mapping[str, Any]) -> int:
 class TransportMixin:
     """Sitzung, Anfragen und Antworten der Anlage."""
 
+    # Jede Anfrage seit dem Start, nie zurückgesetzt: Das InfoWIN Touch protokolliert jede.
+    anfragen_insgesamt: int = 0
+
     @property
     def basis(self) -> str:
         """Anfang jeder URL an die Steuerung."""
@@ -187,6 +190,7 @@ class TransportMixin:
         Warteschlange und hält eine schnelle Anlage für langsam.
         """
         self.request_count += 1
+        self.anfragen_insgesamt += 1
         angefragt = time.monotonic()
         async with semaphore or self._semaphore:
             # Erst nach dem Warten: Wer in der Zwischenzeit entlädt, bekommt `CannotConnect`.
@@ -238,6 +242,7 @@ class TransportMixin:
         """Eine Anfrage in der Warteschlange; nach `close()` endet sie als `CannotConnect`."""
         async with self._semaphore:
             await self._ensure_session()
+            self.anfragen_insgesamt += 1
             async with self._session.request(methode, url, **kwargs) as antwort:
                 yield antwort
 

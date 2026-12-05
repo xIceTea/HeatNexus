@@ -851,3 +851,15 @@ async def test_die_vormerkung_verfaellt(client, monkeypatch):
     monkeypatch.setattr(time, "monotonic", lambda: gesetzt + VORMERK_MAX_ALTER_S + 1)
     assert c.ueberlagern({"/1/60/0/9/75/0": "1"}) == {"/1/60/0/9/75/0": "1"}
     assert c._vorgemerkt == {}
+
+
+async def test_jede_anfrage_zaehlt_fuer_das_protokoll_des_touch(client_module):
+    """Lesen und Schreiben landen beide im Protokoll; der Zähler wird nie zurückgesetzt."""
+    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    c._session = _Sitzung(_Antwort(200, b'{"value": "63.5"}'))
+
+    await c._fetch_oid("/1/60/0/0/7/0")
+    await c.probe()
+    await c.update("/1/60/0/0/7/0", "64")
+
+    assert c.anfragen_insgesamt == len(c._session.anfragen) == 3
