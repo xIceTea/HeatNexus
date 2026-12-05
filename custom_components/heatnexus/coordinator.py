@@ -26,6 +26,7 @@ from .const import (
 )
 from .exceptions import mit_text
 from .protokoll import Protokollbudget, betroffen
+from .schreibfolge import Schreibfolge
 from .texte import woerterbuch
 from .zirkulation import steht_still
 
@@ -68,6 +69,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             always_update=False,
         )
         self.client = client
+        # Jedes Schreiben des Clients zeigt seinen Wert sofort und liest ihn samt Gruppe nach.
+        self.schreibfolge = Schreibfolge(self)
         self.host = host
         self.label = label
         # Der gewählte Takt. Bei Störungen wird langsamer gefragt, danach

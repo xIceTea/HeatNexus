@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 import json
@@ -107,6 +107,8 @@ class TransportMixin:
     anfragen_insgesamt: int = 0
     # Davon die Anfragen der Durchläufe; nur sie strecken am Touch den Abstand.
     anfragen_im_abruf: int = 0
+    # Erfährt Adresse und Wert jedes gelungenen Schreibens; der Abruf der Anlage hängt sich hier ein.
+    nach_dem_schreiben: Callable[[str, str], None] | None = None
 
     def anfrage_zaehlen(self) -> None:
         """Eine Anfrage zählen, und für den Durchlauf, wenn sie aus ihm kommt."""
@@ -403,6 +405,8 @@ class TransportMixin:
         self.vormerken(oid, value)
         self._schreibvorgang_merken(oid, str(value))
         _LOGGER.debug("Auf %s geschrieben: %s", oid, value)
+        if self.nach_dem_schreiben is not None:
+            self.nach_dem_schreiben(oid, str(value))
 
     def _schreibvorgang_merken(self, oid: str, wert: str) -> None:
         """Die letzten Schreibvorgänge `(Nummer, Zeit, Adresse, Wert, Herkunft)` für den Befund."""

@@ -136,8 +136,8 @@ async def test_schreiben_wartet_nicht_auf_den_abruf(hass):
     await entitaet.async_turn_on()
 
     koordinator.async_request_refresh.assert_not_awaited()
-    koordinator.nachfassen.assert_called_once()
-    assert koordinator.nachfassen.call_args.args[0] == [OID]
+    # Die eigene Adresse liest der Abruf nach dem Schreiben selbst nach.
+    koordinator.nachfassen.assert_not_called()
 
 
 async def test_behaglichkeit_liest_raum_und_vorlaufsoll_gezielt_nach(hass):
@@ -158,9 +158,9 @@ async def test_behaglichkeit_liest_raum_und_vorlaufsoll_gezielt_nach(hass):
     await klima.set_current_temp_compensation(1.0)
 
     koordinator.async_request_refresh.assert_not_awaited()
-    assert koordinator.data["oids"]["/1/15/0/3/58/0"] == "1.0"
-    assert koordinator.nachfassen.call_args.args[0] == [
-        "/1/15/0/3/58/0",
-        "/1/15/0/1/1/0",
-        "/1/15/0/1/2/0",
-    ]
+    koordinator.client.update.assert_awaited_once_with("/1/15/0/3/58/0", "1.0")
+    assert koordinator.nachfassen.call_args.args[0] == ["/1/15/0/1/1/0", "/1/15/0/1/2/0"]
+    assert koordinator.nachfassen.call_args.kwargs["vorher"] == {
+        "/1/15/0/1/1/0": "22.0",
+        "/1/15/0/1/2/0": None,
+    }

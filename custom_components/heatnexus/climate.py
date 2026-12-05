@@ -641,10 +641,7 @@ class WindhagerThermostatClimate(WindhagerBaseThermostat):
         """Set the heating-curve comfort correction (Behaglichkeit, 3/58)."""
         oid, wert = f"{self._prefix}/3/58/0", f"{compensation:.1f}"
         await self.client.update(oid, wert)
-        if (daten := self.coordinator.data) is not None:
-            daten.setdefault("oids", {})[oid] = wert
-            self.coordinator.async_update_listeners()
         # Die Behaglichkeit verschiebt Raum- und Vorlaufsoll; gelesen wird nur, was sich bewegt.
-        folgen = [oid, f"{self._prefix}/1/1/0", f"{self._prefix}/1/2/0"]
-        vorher = {o: (daten or {}).get("oids", {}).get(o) for o in folgen[1:]}
-        self.coordinator.nachfassen(folgen, vorher=vorher)
+        folgen = [f"{self._prefix}/1/1/0", f"{self._prefix}/1/2/0"]
+        bekannt = (self.coordinator.data or {}).get("oids", {})
+        self.coordinator.nachfassen(folgen, vorher={o: bekannt.get(o) for o in folgen})

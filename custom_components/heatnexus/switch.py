@@ -89,12 +89,10 @@ class WindhagerSwitch(WindhagerEntity, SwitchEntity):
         await super()._async_write(value)
 
     def _nachfassen(self, erwartet: str | None = None) -> None:
-        """Neben der eigenen Adresse die Zustandsadresse lesen, bis sie sich bewegt."""
+        """Die Zustandsadresse lesen, bis sie sich bewegt."""
         if not self._zustand_oid or not self.hass:
-            super()._nachfassen(erwartet)
             return
         bekannt = (self.coordinator.data or {}).get("oids", {})
         self.coordinator.nachfassen(
-            [self._oid, self._zustand_oid],
-            vorher={self._zustand_oid: bekannt.get(self._zustand_oid)},
+            [self._zustand_oid], vorher={self._zustand_oid: bekannt.get(self._zustand_oid)}
         )

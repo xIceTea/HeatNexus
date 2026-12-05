@@ -73,7 +73,6 @@ class WindhagerButton(WindhagerEntity, ButtonEntity):
         """Statt der eigenen Adresse, die nirgends erscheint, das lesen, was die Taste verändert."""
         folgen = self._folgewerte() if self.hass else []
         if not folgen:
-            super()._nachfassen(erwartet)
             return
         bekannt = (self.coordinator.data or {}).get("oids", {})
         vorher = {oid: bekannt.get(oid) for oid in folgen}
