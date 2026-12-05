@@ -390,9 +390,11 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             gelesen = await self.werte_nachlesen(oids)
             if gelesen is None:
                 return
-            # Meldet die Anlage den erwarteten Wert, ist nichts mehr nachzufassen.
-            if erwartet and all(str(gelesen.get(o)) == str(w) for o, w in erwartet.items()):
+            # Meldet die Anlage selbst den erwarteten Wert, ist nichts mehr nachzufassen.
+            if erwartet and all(self.client.gemeldet(o, w) for o, w in erwartet.items()):
                 return
-            # Hat sich ein Folgewert bewegt, hat die Anlage den Auftrag angenommen.
-            if vorher and any(o in gelesen and gelesen[o] != w for o, w in vorher.items()):
+            # Hat sich ein bekannter Folgewert bewegt, hat die Anlage den Auftrag angenommen.
+            if vorher and any(
+                w is not None and o in gelesen and gelesen[o] != w for o, w in vorher.items()
+            ):
                 return

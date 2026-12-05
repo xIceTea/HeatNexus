@@ -68,6 +68,4 @@ async def beenden(client: Any, daten: dict | None, oid: str, ende: str | None, h
     except Exception as err:
         _LOGGER.warning("Ferienprogramm an %s nicht beendet: %s", oid, err)
         return False
-    if daten is not None:
-        daten.setdefault("oids", {})[oid] = wert
     return True

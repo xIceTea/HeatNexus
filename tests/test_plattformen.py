@@ -52,6 +52,9 @@ class FakeClient:
     def climate_oids(self, prefix: str) -> list[str]:
         return [f"{prefix}/1/1/0"]
 
+    def mitzulesen(self, oid: str) -> set[str]:
+        return set()
+
     def register_poll_oid(self, oid: str) -> None:
         self.angemeldet.append(oid)
 

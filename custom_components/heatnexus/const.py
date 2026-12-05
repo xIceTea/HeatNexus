@@ -393,11 +393,7 @@ BETRIEBSWERTE = frozenset(
         "3/78",  # Urlaubsprogramm bis Datum
         "3/4",  # Eco/Comfort Temperatur
         "5/6",  # WW-Zirkulationspumpe Modus
-        *(f"43/{mn}" for mn in range(34, 42)),  # Sonde 1 bis 8
-        # Ob die Steuerung die folgenden selbst zurückstellt, ist nicht belegt.
-        "39/95",  # Brennstoffzuführung anfordern
-        "39/57",  # Aschetonne entleeren
-        "43/79",  # Sonden zurücksetzen
+        *(f"43/{mn}" for mn in range(34, 42)),  # Sonde 1 bis 8, die Steuerung schaltet sie selbst
     }
 )
 # Schreiben auf die Adresse links bewegt die Werte rechts, auch ohne gemeinsame Gruppe.

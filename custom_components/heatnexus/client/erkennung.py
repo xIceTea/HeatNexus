@@ -872,6 +872,19 @@ class ErkennungMixin:
             "schaltstand": self._schaltstand,
         }
 
+    @staticmethod
+    def _kuratierte_klasse(beschreibung: dict) -> str | None:
+        """Die Klasse, die die kuratierte Tabelle für diese Adresse festlegt, sonst None."""
+        oid = str(beschreibung.get("oid") or "")
+        for definition in FCT_ENTITY_MAP.get(beschreibung.get("fct_type"), ()):
+            if (
+                definition.get("poll_class")
+                and oid.endswith(definition["oid"])
+                and definition.get("key_suffix") == beschreibung.get("zusatz")
+            ):
+                return definition["poll_class"]
+        return None
+
     def restore_discovery(self, data: dict) -> None:
         """Discovery-Ergebnis aus dem Cache übernehmen (überspringt async_init)."""
         self.oids = set(data["oids"]) if data.get("oids") is not None else set()
@@ -897,6 +910,9 @@ class ErkennungMixin:
         for d in self.devices:
             if d.get("type") in self.ZUSATZTYPEN:
                 d["enabled_default"] = d["id"] in self.zusatzwerte
+            # Ein Stand älterer Fassungen führt die kuratierte Klasse noch nicht.
+            if d.get("poll_class") is None and (klasse := self._kuratierte_klasse(d)):
+                d["poll_class"] = klasse
         # Abrufplan, Poll-Klassen und Zeitprogramme leiten sich aus den
         # Deskriptoren ab und werden deshalb neu bestimmt. Aus dem Zwischen-
         # speicher übernommen überlebte ein lückenhafter Plan jeden Neustart.

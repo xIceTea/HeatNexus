@@ -48,7 +48,9 @@ class Schreibfolge:
         im_abruf = oid in k.client.abrufplan
         stand = k.client.gemeldeter_wert(oid)
         # Führt die Anlage den Wert schon oder wiederholt ein Takt das Schreiben, kostet es keine Lesung.
-        if k.client.gemeldet(oid, wert) or self._wiederholt(oid, wert, stand):
+        if k.client.gemeldet(oid, wert) or (
+            stand is not None and self._wiederholt(oid, wert, stand)
+        ):
             self._nachzulesen.pop(oid, None)
         else:
             self._mitzulesen |= k.client.mitzulesen(oid)
@@ -57,8 +59,10 @@ class Schreibfolge:
             else:
                 self._beantwortet[oid] = (wert, stand, time.monotonic())
             self._lauf_sichern()
-        if im_abruf and k.data is not None:
-            k.data.setdefault("oids", {})[oid] = wert
+        werte = k.data.setdefault("oids", {}) if im_abruf and k.data is not None else None
+        # Die Zuhörer erfahren nur einen Wert, den die Anzeige noch nicht zeigt.
+        if werte is not None and werte.get(oid) != wert:
+            werte[oid] = wert
             k.async_update_listeners()
 
     def _wiederholt(self, oid: str, wert: str, stand: str | None) -> bool:
@@ -84,31 +88,55 @@ class Schreibfolge:
 
         Was sie nicht bestätigt, liest der nächste Durchlauf noch einmal, gleich welcher Klasse.
         """
+        gelesen: set[tuple[str, tuple[str, str | None]]] = set()
+        weiter = False
         try:
             for _ in range(NACHFASS_ANZAHL):
                 await asyncio.sleep(NACHFASS_INTERVALL)
-                eigene = dict(self._nachzulesen)
+                eigene = self._noch_offen()
                 nachbarn, self._mitzulesen = self._mitzulesen - eigene.keys(), set()
                 adressen = sorted(eigene.keys() | nachbarn)
                 if not adressen or await self._coordinator.werte_nachlesen(adressen) is None:
                     return
+                gelesen |= set(eigene.items())
                 for oid, auftrag in eigene.items():
                     if self._nachzulesen.get(oid) == auftrag:
                         self._antwort_pruefen(oid, *auftrag)
                 if not self._nachzulesen and not self._mitzulesen:
                     return
+            weiter = True
         finally:
-            for oid in list(self._nachzulesen):
+            self._lauf_beenden(gelesen if weiter else None)
+
+    def _noch_offen(self) -> dict[str, tuple[str, str | None]]:
+        """Die offenen Aufträge; was ein anderer Leser schon bestätigt sah, kostet keine Lesung."""
+        client = self._coordinator.client
+        for oid, (wert, _) in list(self._nachzulesen.items()):
+            if client.gemeldet(oid, wert):
+                del self._nachzulesen[oid]
+        return dict(self._nachzulesen)
+
+    def _lauf_beenden(self, gelesen: set[tuple[str, tuple[str, str | None]]] | None) -> None:
+        """Abschließen, was gelesen ist; der Rest liest der nächste Durchlauf.
+
+        Nach allen Runden bekommt, was während der letzten geschrieben wurde, einen eigenen Lauf.
+        """
+        for oid, auftrag in list(self._nachzulesen.items()):
+            if gelesen is None or (oid, auftrag) in gelesen:
                 self._abschliessen(oid)
-            self._coordinator.client.nachholen(self._mitzulesen)
-            self._mitzulesen.clear()
+        if gelesen is not None and (self._nachzulesen or self._mitzulesen):
+            self._lauf = None
+            self._lauf_sichern()
+            return
+        self._coordinator.client.nachholen(self._mitzulesen)
+        self._mitzulesen.clear()
 
     def _antwort_pruefen(self, oid: str, wert: str, vorher: str | None) -> None:
         """Erledigt ist, was die Anlage meldet oder auf ihre Weise übernommen hat."""
         client = self._coordinator.client
         if client.gemeldet(oid, wert):
             del self._nachzulesen[oid]
-        elif client.gemeldeter_wert(oid) != vorher:
+        elif vorher is not None and client.gemeldeter_wert(oid) != vorher:
             self._abschliessen(oid)
 
     def _abschliessen(self, oid: str) -> None:

@@ -18,7 +18,6 @@ from .pflegelauf import beschreibungen
 _LOGGER = logging.getLogger(__name__)
 
 WARNLEVEL = "/43/77/0"
-BEFUELLGRAD = "/43/78/0"
 # Grenzen des Eingabefelds an der Steuerung: 0,0 bis 30,0 t in Schritten von 0,1 t.
 HOECHST_T = 30.0
 NACHLESEVERSUCHE = 3
@@ -71,5 +70,3 @@ async def warnlevel_setzen(coordinator: Any, prefix: str, bestand: float) -> Non
     except Exception:
         # Das Warnlevel steht schon an der Steuerung; ein Fehler der Anzeige ist kein Schreibfehler.
         _LOGGER.exception("Anzeige nach dem Warnlevel Lagerraum nicht aktualisiert")
-    # Den Befüllgrad setzt die Steuerung selbst auf 100 %; die Karte soll das gleich zeigen.
-    coordinator.nachfassen([f"{prefix}{BEFUELLGRAD}"])

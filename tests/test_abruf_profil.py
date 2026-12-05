@@ -65,7 +65,24 @@ async def test_im_schongang_sinkt_die_zahl_der_abfragen_je_durchlauf(name):
         assert (standard[oid], schongang[oid]) == ("normal", "slow"), oid
         assert arten(client, oid) <= POLL_TYPEN_STELLWERT, oid
         assert gnmn_aus_oid(oid) not in BETRIEBSWERTE, oid
-    assert je_durchlauf(client, schongang) < 0.95 * je_durchlauf(client, standard)
+
+
+# Ersparnis je Durchlauf bei 60 s, an den Testanlagen gezählt.
+ERSPARNIS = {"purowin-uml-puffer": 0.10, "uml-puffer": 0.07}
+
+
+@pytest.mark.parametrize(("name", "mindestens"), ERSPARNIS.items())
+async def test_der_schongang_spart_die_gezaehlten_abfragen(name, mindestens):
+    client = await anlage(name)
+    standard = je_durchlauf(client, plan(client, PROFIL_STANDARD))
+    schongang = je_durchlauf(client, plan(client, PROFIL_SCHONGANG))
+    assert 1 - schongang / standard >= mindestens
+
+
+def test_betriebswerte_sind_die_liste_des_specs_und_die_sonden():
+    assert {"39/95", "39/57", "43/79"}.isdisjoint(BETRIEBSWERTE)
+    assert {f"43/{mn}" for mn in range(34, 42)} <= BETRIEBSWERTE
+    assert {"3/50", "20/15", "2/16", "3/78", "3/4", "5/6"} <= BETRIEBSWERTE
 
 
 @pytest.mark.parametrize("name", ANLAGEN)
@@ -116,6 +133,19 @@ async def test_die_kuratierte_klasse_kommt_in_der_beschreibung_an():
         klassen = plan(client, profil)
         assert klassen[kessel] == "fast", profil
         assert klassen[kessel.replace("/9/75/0", "/37/53/0")] == "slow", profil
+
+
+async def test_ein_alter_erkennungsstand_bekommt_die_kuratierte_klasse_beim_laden():
+    client = await anlage("purowin-uml-puffer")
+    stand = client.export_discovery()
+    for d in stand["devices"]:
+        d.pop("poll_class", None)
+
+    neu = WindhagerHttpClient(HOST, "x")
+    neu.restore_discovery(stand)
+
+    gefunden = {gnmn_aus_oid(d["oid"]): d["poll_class"] for d in neu.devices if d.get("poll_class")}
+    assert gefunden == KURATIERT
 
 
 @pytest.mark.parametrize("name", ANLAGEN)

@@ -154,24 +154,32 @@ async def test_die_eigene_stufung_der_anlage_gilt_als_antwort(hass, anlage):
     assert HEIZBETRIEB in client._rest
 
 
-async def test_eine_wiederholung_nach_laengerer_zeit_liest_die_gruppe_wieder(
-    hass, anlage, monkeypatch
-):
+async def test_ohne_bekannten_stand_liest_jedes_schreiben_die_gruppe(hass, anlage):
     client, spiel = anlage.client, anlage.spiel
     nachbar, befehl = HEIZGRENZEN[0], HEIZGRENZEN[3]
     client.register_poll_oid(nachbar, "slow")
     anlage.koordinator.data = await client.fetch_all()
     spiel.anfragen.clear()
+    assert client.gemeldeter_wert(befehl) is None
 
+    # Etwa eine Taste zweimal gedrückt: Ohne Stand ist das keine Wiederholung.
     for _ in range(2):
         await client.update(befehl, "12.0")
         await hass.async_block_till_done()
-    assert lesungen(spiel, nachbar) == 1
-
-    monkeypatch.setattr(schreibfolge, "WIEDERHOLUNG_S", -1)
-    await client.update(befehl, "12.0")
-    await hass.async_block_till_done()
     assert lesungen(spiel, nachbar) == 2
+
+
+async def test_eine_wiederholung_nach_laengerer_zeit_liest_wieder(hass, anlage, monkeypatch):
+    client, spiel = anlage.client, anlage.spiel
+    for _ in range(2):
+        await client.update(HEIZBETRIEB, "21.5")
+        await hass.async_block_till_done()
+    assert lesungen(spiel, ABSENKBETRIEB) == 1
+
+    client._letzte_werte[HEIZBETRIEB] = "20.0"
+    await client.update(HEIZBETRIEB, "21.5")
+    await hass.async_block_till_done()
+    assert lesungen(spiel, ABSENKBETRIEB) == 2
 
 
 async def test_das_zurueckstellen_vor_der_lesung_hebt_den_auftrag_auf(hass, anlage):
@@ -247,6 +255,143 @@ async def test_ein_wert_ausserhalb_des_abrufs_wird_weder_gezeigt_noch_gelesen(ha
 
     assert fremd not in anlage.koordinator.data["oids"]
     assert not spiel.anfragen
+
+
+@pytest.mark.parametrize(("status", "nachholen"), [(504, True), (500, True), (400, False)])
+async def test_ein_schreiben_ohne_antwort_liest_der_naechste_durchlauf(
+    hass, anlage, status, nachholen
+):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client, spiel = anlage.client, anlage.spiel
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    client._put = AsyncMock(return_value=(status, ""))
+
+    with pytest.raises(WindhagerWriteError):
+        await client.update(HEIZBETRIEB, "21.5")
+    await hass.async_block_till_done()
+
+    # Gelesen wird erst im nächsten Durchlauf, gleich welcher Klasse; abgelehnt heißt: nichts.
+    assert not spiel.anfragen
+    assert (HEIZBETRIEB in client._rest) is nachholen
+
+
+async def test_eine_zeitueberschreitung_beim_schreiben_liest_der_naechste_durchlauf(hass, anlage):
+    from contextlib import asynccontextmanager
+
+    from custom_components.heatnexus.client import WindhagerHttpClient
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = anlage.client
+    client._put = WindhagerHttpClient._put.__get__(client)
+
+    @asynccontextmanager
+    async def haengt(*_args, **_kwargs):
+        raise TimeoutError
+        yield
+
+    client._anfrage = haengt
+    with pytest.raises(WindhagerWriteError):
+        await client.update(HEIZBETRIEB, "21.5")
+    assert HEIZBETRIEB in client._rest
+
+
+async def test_derselbe_wert_weckt_die_zuhoerer_nicht_noch_einmal(hass, anlage):
+    client = anlage.client
+    await client.update(HEIZBETRIEB, "21.5")
+    await hass.async_block_till_done()
+
+    anlage.koordinator.async_update_listeners = MagicMock()
+    await client.update(HEIZBETRIEB, "21.5")
+    await hass.async_block_till_done()
+    anlage.koordinator.async_update_listeners.assert_not_called()
+
+
+async def test_ein_schreiben_waehrend_der_letzten_runde_bekommt_eine_eigene(hass, anlage):
+    client, koordinator = anlage.client, anlage.koordinator
+    anlage.auftrag.ab_runde = NACHFASS_ANZAHL + 1
+    lesen = koordinator.werte_nachlesen
+    runden = []
+
+    async def werte_nachlesen(oids):
+        runden.append(oids)
+        if len(runden) == NACHFASS_ANZAHL:
+            await client.update(ABSENKBETRIEB, "16.5")
+        return await lesen(oids)
+
+    koordinator.werte_nachlesen = werte_nachlesen
+    await client.update(HEIZBETRIEB, "21.5")
+    await hass.async_block_till_done()
+
+    assert ABSENKBETRIEB in runden[-1]
+    assert client._letzte_werte[ABSENKBETRIEB] == "16.5"
+
+
+async def test_ein_unbekannter_vorwert_beendet_das_nachlesen_nicht(hass, anlage):
+    client, spiel = anlage.client, anlage.spiel
+    client._letzte_werte.pop(HEIZBETRIEB)
+    anlage.auftrag.ab_runde = 2
+
+    await client.update(HEIZBETRIEB, "21.5")
+    await hass.async_block_till_done()
+
+    assert lesungen(spiel, HEIZBETRIEB) == 2
+    assert client._letzte_werte[HEIZBETRIEB] == "21.5"
+
+
+async def test_nachfassen_prueft_die_erwartung_an_der_meldung_der_anlage(hass, anlage):
+    from custom_components.heatnexus import coordinator as modul
+
+    client, spiel = anlage.client, anlage.spiel
+    anlage.auftrag.ab_runde = 3
+    anlage.auftrag.offen[HEIZBETRIEB] = "21.5"
+    client.vormerken(HEIZBETRIEB, "21.5")
+    assert modul.asyncio.sleep is schreibfolge.asyncio.sleep
+
+    anlage.koordinator.nachfassen([HEIZBETRIEB], erwartet={HEIZBETRIEB: "21.5"})
+    await hass.async_block_till_done()
+
+    # Die Vormerkung zeigt den Wert schon; gelesen wird, bis die Anlage ihn selbst meldet.
+    assert lesungen(spiel, HEIZBETRIEB) == 3
+
+
+async def test_der_thermostat_liest_nicht_doppelt(hass, anlage):
+    from custom_components.heatnexus.climate import WindhagerThermostatClimate
+
+    client, spiel, koordinator = anlage.client, anlage.spiel, anlage.koordinator
+    for daten in (koordinator.data["oids"], client._letzte_werte):
+        daten[BETRIEBSWAHL] = "1"
+    spiel.einzel[BETRIEBSWAHL] = ({**spiel.einzel[BETRIEBSWAHL][0], "value": "1"}, 200)
+    klima = WindhagerThermostatClimate(
+        koordinator, {"id": "SN1-15-0", "name": "Heizkreis", "prefix": HEIZKREIS}
+    )
+    klima.hass = hass
+    klima.async_write_ha_state = MagicMock()
+    klima._ablauf_planen = MagicMock()
+    raumsoll = f"{HEIZKREIS}/1/1/0"
+
+    await klima.async_set_vorgabe(23.0, 120)
+    # Die Regelung zieht das Raumsoll nach; danach ist nichts mehr nachzufassen.
+    anlage.auftrag.offen[raumsoll] = "23.0"
+    await hass.async_block_till_done()
+
+    assert (lesungen(spiel, VORGABE), lesungen(spiel, DAUER)) == (1, 1)
+    assert lesungen(spiel, raumsoll) == 1
+    assert lesungen(spiel, f"{HEIZKREIS}/0/1/0") == 0
+
+
+async def test_entladen_waehrend_des_nachlesens_gibt_den_rest_dem_durchlauf(hass, anlage):
+    client = anlage.client
+    anlage.auftrag.ab_runde = NACHFASS_ANZAHL + 1
+
+    await client.update(HEIZBETRIEB, "21.5")
+    lauf = anlage.koordinator.schreibfolge._lauf
+    await asyncio.sleep(0)
+    lauf.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await lauf
+
+    assert HEIZBETRIEB in client._rest
 
 
 async def test_schreiben_ohne_koordinator_bleibt_moeglich():
