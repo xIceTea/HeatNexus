@@ -150,3 +150,34 @@ async def test_absage_in_allen_stapeln_entscheidet_nach_dem_durchlauf(client, mo
 
     assert client._objects_supported is False
     assert client.devices == []
+
+
+# ---------------------------------------------------------------------------
+# Textobjekte: beim Start und einmal am Tag, Zeitprogramme im trägen Takt
+# ---------------------------------------------------------------------------
+async def test_textobjekte_nur_beim_start_und_einmal_am_tag(client, monkeypatch):
+    from custom_components.heatnexus.client.abruf import TEXTE_ABSTAND_S
+
+    programm = {"oid": "/1/60/0/3/61/0", "type": "time_program"}
+    text = {"oid": "/1/60/0/4/92/0", "type": "string_sensor", "objekt": True}
+    client.time_programs, client.objekt_texte = [programm], [text]
+    client.devices = [programm, text]
+    gefragt: list[str] = []
+
+    async def fetch_object(oid):
+        gefragt.append(oid)
+        return ({"value": BLOECKE if oid == programm["oid"] else "V1.0"}, 200)
+
+    monkeypatch.setattr(client, "fetch_object", fetch_object)
+
+    await client._fetch_time_programs()
+    assert gefragt == [programm["oid"], text["oid"]]
+
+    gefragt.clear()
+    await client._fetch_time_programs()
+    assert gefragt == [programm["oid"]]
+
+    client._texte_angestanden -= TEXTE_ABSTAND_S
+    gefragt.clear()
+    await client._fetch_time_programs()
+    assert gefragt == [programm["oid"], text["oid"]]

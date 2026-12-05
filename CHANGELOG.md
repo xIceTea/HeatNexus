@@ -88,6 +88,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Abruf**
 - InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: HeatNexus fragt Einstellwerte seltener ab als Messwerte, höchstens alle 15 Minuten ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- HeatNexus liest Software- und Hardwarestand nur beim Start und einmal am Tag.
 - Nach einer Änderung aus Home Assistant liest HeatNexus auch die zugehörigen Werte sofort nach.
 
 ### Behoben
