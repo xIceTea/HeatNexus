@@ -795,6 +795,14 @@
     }
   },
   "issues": {
+    "sparbestand_angebot": {
+      "title": "{anlage}: Beperkte set voor de InfoWIN Touch",
+      "description": "De InfoWIN Touch met software 2.x schrijft elke opvraging in een logboek in het werkgeheugen. Met minder opvragingen groeit het logboek langzamer, en in de zuinige modus komen de waarden vaker. Daarvoor kun je thermostaat, automatische regeling, analyse en brandstof afzonderlijk uitschakelen. De keuze staat in HeatNexus op het tabblad \"Onderhoud\", kaart \"Uitlezen\".\n\nSchema, installatiestatus, storingen, looptijden en onderhoud blijven altijd. De entiteiten van een uitgeschakelde functie worden uitgeschakeld, niet verwijderd. Zodra een keuze is toegepast, verdwijnt deze melding, ook als alle functies blijven."
+    },
+    "sparbestand_ohne_touch": {
+      "title": "{anlage}: Beperkte set zonder InfoWIN Touch",
+      "description": "Bij deze installatie zijn in de beperkte set functies uitgeschakeld, maar de besturing is geen InfoWIN Touch. De beperkte set spaart alleen het logboek van de Touch en heeft hier geen nut. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je de functies weer inschakelen."
+    },
     "verbindung_ueberlastet": {
       "title": "{anlage}: regelaar overbelast",
       "description": "De regelaar van **{anlage}** beantwoordt binnen het pollinginterval niet meer alle verzoeken. De responstijd was recent {median} ms.\n\nVerleng het pollinginterval in de opties van HeatNexus. Controleer ook of een tweede programma dezelfde regelaar opvraagt. Deze melding verdwijnt vanzelf zodra weer alle waarden binnenkomen."

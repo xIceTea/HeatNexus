@@ -44,7 +44,15 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import abruflage, abrufwahl, device_db, protokoll, steuerungen, stromtarif_takt
+from . import (
+    abruflage,
+    abrufwahl,
+    device_db,
+    protokoll,
+    sparbestand,
+    steuerungen,
+    stromtarif_takt,
+)
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.abrufumfang import schaetzung
 from .client.gemeinsam import ist_touch, profil_ohne_wahl
@@ -1185,6 +1193,7 @@ class WindhagerOptionsFlow(OptionsFlow):
             user_input[CONF_ZUSATZWERTE] = list(je_anlage.get(CONF_ZUSATZWERTE, []))
         neu = normalize_options(user_input)
         abrufwahl.uebernehmen(je_anlage, neu, wahl)
+        sparbestand.behalten(je_anlage, neu)
         if GRUPPE_INDIVIDUELL in gruppen:
             # Der zweite Schritt zeigt die Einzelwerte, vorbelegt mit dem,
             # was die Gruppen ergeben.

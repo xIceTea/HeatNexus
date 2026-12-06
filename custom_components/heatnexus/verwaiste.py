@@ -102,7 +102,13 @@ def bekannte_kennungen(
         **_verbindung(coordinators),
         **_neustart_hinweis(coordinators),
     }
-    return bekannt | quellen | dict.fromkeys(eigene, True)
+    gefunden = bekannt | quellen | dict.fromkeys(eigene, True)
+    if hass is None:
+        return gefunden
+    # Im Sparbestand ist ab Werk aus, was zu einer abgewählten Funktion gehört; der Abgleich schaltet es nicht ein.
+    from .sparbestand import kennungen_aus
+
+    return gefunden | dict.fromkeys(kennungen_aus(hass, entry, coordinators) & set(gefunden), False)
 
 
 @callback

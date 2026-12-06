@@ -29,6 +29,7 @@ from ..const import BEFUND_UMZUG, CONF_HEIZRAUM, DOMAIN, POLL_BEFUND
 from ..erkennungsstand import systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
+from ..sparbestand import BEFUND, aus_der_anlage
 from ..texte import woerterbuch
 from . import (
     abgaslauf,
@@ -150,6 +151,18 @@ def abruf(coordinator: Any) -> set[str]:
     return (adressen & vorhanden) | messgrundlage.abruf(daten)
 
 
+def abruf_je_teil(coordinator: Any) -> dict[str, set[str]]:
+    """Was Befund, Brennstoff und Pflege im Takt lesen, je Teil; abwählbar sind die ersten beiden."""
+    return {
+        "befund": abruf(coordinator)
+        | abgaslauf.abruf(coordinator)
+        | waermepumpelauf.abruf(coordinator)
+        | pufferlauf.abruf(coordinator),
+        "brennstoff": brennstofflauf.abruf(coordinator),
+        "pflege": pflegelauf.abruf(coordinator),
+    }
+
+
 def kessel_geraet(coordinator: Any, prefix: str) -> str | None:
     """Das Gerät eines Kessels; Sensor-Beschreibungen tragen nur ihre volle Adresse."""
     oid = f"{prefix}{STARTS}"
@@ -196,6 +209,14 @@ def _kennungen_der_anlage(coordinator: Any, archiv: Any = None) -> dict[str, str
     }
     gefunden |= pflegelauf.kennungen(coordinator) | brennstofflauf.kennungen(coordinator)
     return gefunden | waermepumpelauf.kennungen(coordinator)
+
+
+def teilkennungen(coordinator: Any, archiv: Any = None) -> dict[str, set[str]]:
+    """Die Kennungen der Befund-Entitäten einer Anlage je Teil: Befund, Brennstoff, Pflege."""
+    pflege_ = set(pflegelauf.kennungen(coordinator))
+    brennstoff = set(brennstofflauf.kennungen(coordinator))
+    alle = set(_kennungen_der_anlage(coordinator, archiv))
+    return {"befund": alle - pflege_ - brennstoff, "brennstoff": brennstoff, "pflege": pflege_}
 
 
 def unique_id(device_id: str, art: str) -> str:
@@ -252,6 +273,8 @@ class Sammler:
         self._umstellungen = messgrundlage.Umstellungen()
         # Je Puffer die Temperaturen der letzten halben Stunde; nur im Speicher.
         self._puffer: dict[str, Any] = {}
+        # Im Sparbestand abgewählte Teile: Sie melden nichts zum Abruf an, der Befund meldet keinen Hinweis.
+        self.aus: frozenset[str] = frozenset()
 
     # --- Speicher -----------------------------------------------------------
     async def laden(self) -> None:
@@ -313,17 +336,15 @@ class Sammler:
         return getattr(self.coordinator, "client", None)
 
     def _abruf_anmelden(self) -> None:
-        """Was Befund, Abgaswächter, Wärmepumpe und Pflege brauchen, wird gelesen, auch ohne aktive Entität."""
+        """Was die gewählten Teile brauchen, wird gelesen, auch ohne aktive Entität."""
         if (anmelden := getattr(self._client(), "register_poll_oid", None)) is None:
             return
-        noetig = (
-            abruf(self.coordinator)
-            | abgaslauf.abruf(self.coordinator)
-            | brennstofflauf.abruf(self.coordinator)
-            | waermepumpelauf.abruf(self.coordinator)
-            | pflegelauf.abruf(self.coordinator)
-            | pufferlauf.abruf(self.coordinator)
-        )
+        noetig = {
+            oid
+            for teil, adressen in abruf_je_teil(self.coordinator).items()
+            if teil not in self.aus
+            for oid in adressen
+        }
         for oid in sorted(noetig - self._abruf):
             anmelden(oid, POLL_BEFUND)
             self._abruf.add(oid)
@@ -700,7 +721,7 @@ class Sammler:
                     for x in a["befunde"]
                     if x["status"] == "hinweis"
                 )
-                if konfig.get("befund_melden")
+                if konfig.get("befund_melden") and BEFUND not in self.aus
                 else frozenset()
             )
             if hinweise == self._gemeldet.get(device_id, frozenset()):
@@ -758,9 +779,10 @@ class BefundVerwaltung:
     async def eintrag_starten(self, entry: ConfigEntry) -> None:
         coordinators = ((getattr(entry, "runtime_data", None) or {}).get("coordinators")) or {}
         neu: list[Sammler] = []
-        for coordinator in coordinators.values():
+        for host, coordinator in coordinators.items():
             sammler = Sammler(self.hass, entry, coordinator, self._anlage_id(entry, coordinator))
             sammler.nachbarn = self._nachbarn(sammler)
+            sammler.aus = aus_der_anlage(entry, host)
             try:
                 await sammler.laden()
             except Exception:  # ein defekter Befund darf die Einrichtung nicht aufhalten

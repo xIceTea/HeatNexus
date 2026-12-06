@@ -36,6 +36,7 @@ from ..registrierung import (
     in_untereintrag_verschieben,
     untereintraege,
 )
+from ..sparbestand import AUTOMATIK, aus_der_anlage
 from ..texte import woerterbuch
 from . import konfig as konfig_modul
 from . import lernablage, prognoseablage, ruecknahme
@@ -414,14 +415,28 @@ class Verwaltung:
 
     async def _nachholen(self, entry: ConfigEntry) -> None:
         # Ein Heizkreis kann erst nach dem Vollabzug bekannt sein.
+        abgewaehlt = self._im_sparbestand(entry)
         for device_id, eintrag in list(self._daten["heizkreise"].items()):
             konfig = eintrag.get("konfig") or {}
+            if device_id in abgewaehlt:
+                continue
             if konfig.get("entry_id") == entry.entry_id and device_id not in self.laufzeiten:
                 # Eine Automatik, die nicht startet, hält weder die anderen noch den Eintrag auf.
                 try:
                     await self._starten(entry, device_id, im_hintergrund=True)
                 except Exception:  # protokolliert und gemeldet in `_starten`
                     continue
+
+    def _im_sparbestand(self, entry: ConfigEntry) -> set[str]:
+        """Die Heizkreise der Anlagen, an denen der Sparbestand die Automatik abgewählt hat."""
+        coordinators = (getattr(entry, "runtime_data", None) or {}).get("coordinators") or {}
+        return {
+            beschreibung["device_id"]
+            for host, coordinator in coordinators.items()
+            if AUTOMATIK in aus_der_anlage(entry, host)
+            for beschreibung in (coordinator.data or {}).get("devices", [])
+            if beschreibung.get("type") == "climate" and beschreibung.get("device_id")
+        }
 
     async def _starten(
         self, entry: ConfigEntry, device_id: str, im_hintergrund: bool = False
@@ -479,12 +494,15 @@ class Verwaltung:
         Ein laufender Lauf endet vorher; danach schreibt keine Automatik des Eintrags mehr.
         """
         gestoppt = [lz for lz in self.laufzeiten.values() if lz.entry_id == entry.entry_id]
+        abgewaehlt = self._im_sparbestand(entry)
         for laufzeit in gestoppt:
             laufzeit.stoppen()
         for laufzeit in gestoppt:
             await laufzeit.abwarten()
-            # Ein deaktivierter Eintrag startet nicht von selbst wieder; `3/50` liefe sonst nie ab.
-            if entry.disabled_by is not None and laufzeit.gedaechtnis.saison == NUR_WW:
+            # Ein deaktivierter Eintrag oder eine abgewählte Automatik startet nicht von selbst
+            # wieder; `3/50` liefe sonst nie ab.
+            ruht = entry.disabled_by is not None or laufzeit.device_id in abgewaehlt
+            if ruht and laufzeit.gedaechtnis.saison == NUR_WW:
                 await laufzeit.zuruecknehmen()
         self._abzug()
         for laufzeit in gestoppt:

@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from . import geraete, kanonisch, verwaiste
+from . import geraete, kanonisch, sparbestand, verwaiste
 from .client import WindhagerHttpClient
 from .const import ADVANCED_LEVELS, DOMAIN, SIGNAL_NEUE_ENTITAETEN
 from .erkennungsstand import laufzeitdaten
@@ -252,6 +252,16 @@ def _verwaiste_behandeln(
     return True
 
 
+def _zusatzwerte(coordinators: dict) -> set:
+    """Die selbst gebildeten Werte: Nur bei ihnen schlägt die Auswahl eine Einschaltung von Hand."""
+    return {
+        beschreibung.get("id")
+        for coordinator in coordinators.values()
+        for beschreibung in (coordinator.data or {}).get("devices", [])
+        if beschreibung.get("type") in WindhagerHttpClient.ZUSATZTYPEN
+    }
+
+
 def abgewaehlte_entitaeten_stilllegen(
     hass: HomeAssistant, entry: ConfigEntry, coordinators: dict
 ) -> None:
@@ -278,14 +288,7 @@ def abgewaehlte_entitaeten_stilllegen(
     # Entitäten der Serviceebene sind absichtlich deaktiviert angelegt; sie
     # dürfen beim Wiederdazuwählen nicht versehentlich eingeschaltet werden.
     standardmaessig_an = verwaiste.bekannte_kennungen(entry, coordinators, hass)
-    # Die selbst gebildeten Werte: Nur bei ihnen schlägt die Auswahl eine
-    # Einschaltung von Hand.
-    zusatzwerte = {
-        beschreibung.get("id")
-        for coordinator in coordinators.values()
-        for beschreibung in (coordinator.data or {}).get("devices", [])
-        if beschreibung.get("type") in WindhagerHttpClient.ZUSATZTYPEN
-    }
+    zusatzwerte = _zusatzwerte(coordinators)
     umfaenge = (laufzeitdaten(entry) or {}).get("umfang") or {}
     registry = er.async_get(hass)
     entfernt = ohne_datenpunkt = wieder_an = 0
@@ -298,6 +301,8 @@ def abgewaehlte_entitaeten_stilllegen(
     verwaiste.merkliste_aufraeumen(hass, entry, verwaiste_ids)
     nur_lesend = nur_lesende_fachparameter(coordinators)
     von_integration = er.RegistryEntryDisabler.INTEGRATION
+    # Was der Sparbestand abwählt, wird abgeschaltet, nie gelöscht; Zusatzwerte folgen ihrem Häkchen.
+    im_sparbestand = sparbestand.kennungen_aus(hass, entry, coordinators) - zusatzwerte
     for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
         if eintrag.entity_id in verwaiste_ids:
             entfernen = endgueltig_weg(eintrag, umfaenge, nur_lesend) or _abgewaehlt(
@@ -307,6 +312,8 @@ def abgewaehlte_entitaeten_stilllegen(
                 ohne_datenpunkt += not verwaiste.behalten(eintrag)
             else:
                 entfernt += 1
+        elif (folge := sparbestand.abgleichen(registry, eintrag, im_sparbestand)) is not None:
+            wieder_an += folge > 0
         elif eintrag.unique_id in zusatzwerte and eintrag.disabled_by in (None, von_integration):
             wieder_an += _zusatzwert_nachziehen(
                 registry, eintrag, standardmaessig_an[eintrag.unique_id]
