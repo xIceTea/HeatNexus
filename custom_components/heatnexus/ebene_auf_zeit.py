@@ -1,9 +1,8 @@
 """WebSocket-Befehle der Menüansicht: die Bedienebenen eines Geräts auf Zeit öffnen, lesen, schreiben.
 
-Info- und Betreiberebene für alle Nutzer, Service- und Werksebene nur für Administratoren. Eine Sitzung
-je Gerät endet, wenn ihre letzte Verbindung schließt, beim Entladen des Eintrags, nach 15 min ohne
-Lebenszeichen und spätestens nach 60 min; danach fragt sie die Anlage nicht mehr.
-Öffnen antwortet sofort mit dem Gerüst; die Menüs liest eine Aufgabe, an die sich jede Verbindung hängt.
+Info und Betreiber für alle Nutzer, Service und Werk nur für Administratoren. Eine Sitzung je Gerät endet mit
+ihrer letzten Verbindung, beim Entladen, nach 15 min ohne Lebenszeichen, spätestens nach 60 min. Öffnen
+antwortet sofort mit dem Gerüst; die Menüs liest eine Aufgabe, an die sich jede Verbindung hängt.
 """
 
 from __future__ import annotations
@@ -52,10 +51,9 @@ _LOGGER = logging.getLogger(__name__)
 class Offen:
     """Eine offene Sitzung mit ihren Zeiten (monoton), dem Zeitgeber fürs Aufräumen und dem ersten Lesen.
 
-    `fehler` ist der Code, mit dem das erste Lesen scheiterte, bis es neu beginnt, `gescheitert` wann.
-    `betrachter` zeigen das Gerät gerade, `ende_gesehen` kennen das Ende des ersten Lesens schon.
-    `vormerkungen` sind die Tipps auf „Aufnehmen“ je Adresse; sie gelten mit dem Ende der Sitzung.
-    `nachgelesen` ist der Zeitpunkt des letzten „Neu lesen“.
+    `fehler`/`gescheitert`: Code und Zeit, mit denen das erste Lesen scheiterte. `betrachter` zeigen das Gerät,
+    `ende_gesehen` kennen das Ende des ersten Lesens. `vormerkungen`: Tipps auf „Aufnehmen“ bis zum Ende der
+    Sitzung; `nachgelesen`: Zeitpunkt des letzten „Neu lesen“.
     """
 
     sitzung: Sitzung

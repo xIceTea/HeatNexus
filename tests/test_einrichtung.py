@@ -159,6 +159,9 @@ class AttrappenClient:
     def restore_discovery(self, daten: dict[str, Any]) -> None:
         self.devices = list(daten.get("devices") or [])
 
+    def aufgenommene_fehlen(self) -> bool:
+        return False
+
     def steuerung_kennung(self) -> str:
         return "0000ABCD1234"
 
