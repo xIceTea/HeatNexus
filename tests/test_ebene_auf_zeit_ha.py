@@ -1,0 +1,120 @@
+"""Ebene auf Zeit über WebSocket: Sitzung öffnen, auffrischen, schreiben, schließen, ablaufen lassen."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from .anlagenkatalog import erkennen
+from .conftest import requires_ha
+from .test_ebene_auf_zeit import ANLAGE, HYSTERESE, KESSEL, _put_nachbilden
+
+pytestmark = requires_ha()
+
+
+@pytest.fixture
+async def anlage(hass):
+    from homeassistant.config_entries import ConfigEntryState
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.ebene_auf_zeit import async_register_ebene_auf_zeit
+
+    client, spiel, _ = await erkennen(ANLAGE, "betreiber")
+    eintrag = MockConfigEntry(domain=DOMAIN, data={})
+    eintrag.add_to_hass(hass)
+    eintrag.mock_state(hass, ConfigEntryState.LOADED)
+    eintrag.runtime_data = {"coordinators": {"anlage": SimpleNamespace(client=client)}}
+    async_register_ebene_auf_zeit(hass)
+    spiel.anfragen.clear()
+    return SimpleNamespace(client=client, spiel=spiel, kennung=client._geraetekennung(KESSEL))
+
+
+async def _senden(ws, **nachricht) -> dict:
+    await ws.send_json_auto_id(nachricht)
+    return await ws.receive_json()
+
+
+async def test_oeffnen_auffrischen_und_nach_dem_schliessen_keine_anfrage(
+    hass, hass_ws_client, anlage, monkeypatch
+):
+    from custom_components.heatnexus.client import ebene_auf_zeit
+
+    ws = await hass_ws_client(hass)
+    offen = await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung)
+    assert offen["success"], offen
+    assert offen["result"]["anzahl"]["service"] and offen["result"]["bereiche"]
+    assert offen["result"]["endet"] and offen["result"]["stand"]
+
+    anlage.spiel.anfragen.clear()
+    monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)
+    gelesen = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
+    assert gelesen["success"], gelesen
+    sitzung = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung].sitzung
+    service = [m for m, e in sitzung._ebenen_je_menue.items() if "service" in e]
+    assert len(anlage.spiel.anfragen) == len(service)
+
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+    anlage.spiel.anfragen.clear()
+    danach = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
+    assert not danach["success"] and danach["error"]["code"] == "keine_sitzung"
+    assert not anlage.spiel.anfragen
+
+
+async def test_sitzung_endet_nach_der_ruhezeit(hass, hass_ws_client, anlage):
+    from custom_components.heatnexus.ebene_auf_zeit import RUHE_S
+
+    ws = await hass_ws_client(hass)
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung].zuletzt -= RUHE_S + 1
+    anlage.spiel.anfragen.clear()
+    antwort = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
+    assert antwort["error"]["code"] == "keine_sitzung"
+    assert not anlage.spiel.anfragen
+    assert anlage.kennung not in hass.data["heatnexus_ebene_auf_zeit"]
+
+
+async def test_schreiben_ueber_websocket_liest_zurueck(hass, hass_ws_client, anlage):
+    ws = await hass_ws_client(hass)
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    _put_nachbilden(anlage.client, anlage.spiel)
+    antwort = await _senden(
+        ws, type="heatnexus/service/schreiben", geraet=anlage.kennung, oid=HYSTERESE, wert=-6
+    )
+    assert antwort["success"], antwort
+    assert antwort["result"]["geschrieben"] and antwort["result"]["bestaetigt"]
+    assert HYSTERESE not in anlage.client._vorgemerkt
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+
+
+async def test_nur_administratoren_oeffnen(
+    hass, hass_ws_client, hass_read_only_access_token, anlage
+):
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    antwort = await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung)
+    assert not antwort["success"] and antwort["error"]["code"] == "unauthorized"
+    assert not anlage.spiel.anfragen
+
+
+async def test_schreiben_steht_im_logbuch(hass, hass_ws_client, anlage, monkeypatch):
+    import homeassistant.components.logbook as logbook
+
+    eintraege = []
+    monkeypatch.setattr(logbook, "async_log_entry", lambda *a, **k: eintraege.append(a))
+    hass.config.components.add("logbook")
+    ws = await hass_ws_client(hass)
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    _put_nachbilden(anlage.client, anlage.spiel)
+    await _senden(
+        ws, type="heatnexus/service/schreiben", geraet=anlage.kennung, oid=HYSTERESE, wert=-6
+    )
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+    assert len(eintraege) == 1
+    assert eintraege[0][2].endswith("from 0 K to -6 K")

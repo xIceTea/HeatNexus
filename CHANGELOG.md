@@ -51,6 +51,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
+- Service- und Werksebene lassen sich auf Zeit öffnen, Einstellwerte der Serviceebene ändern.
 
 **Abruf**
 - InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
