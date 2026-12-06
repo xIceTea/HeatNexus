@@ -302,10 +302,12 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._vorgabe_gesehen = True
 
     async def async_will_remove_from_hass(self) -> None:
-        """Den geplanten Ablauf der optimistischen Anzeige verwerfen."""
+        """Den geplanten Ablauf verwerfen; beim Abschalten erfährt der Abruf es selbst."""
         if self._ablauf_abbrechen is not None:
             self._ablauf_abbrechen()
             self._ablauf_abbrechen = None
+        if (eintrag := self.registry_entry) is not None and eintrag.disabled_by is not None:
+            self.client.entitaet_abgeschaltet(self.unique_id)
         await super().async_will_remove_from_hass()
 
     def _im_hintergrund(self, coro, name: str) -> None:

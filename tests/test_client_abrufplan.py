@@ -337,6 +337,32 @@ def test_versionen_im_abruf_werden_nur_einmal_am_tag_gelesen(client):
     assert sum(z["anfragen_je_durchlauf"] for z in werte) < 0.01
 
 
+def _thermostat_mit_sensor(client) -> None:
+    client.devices = [
+        {"type": "climate", "id": "HK", "prefix": "/1/15/0"},
+        {"type": "temperature", "id": "RT", "oid": "/1/15/0/0/1/0", "name": "Raumtemperatur"},
+    ]
+
+
+def test_ein_abgeschalteter_thermostat_liest_seine_adressen_nicht(client):
+    _thermostat_mit_sensor(client)
+    client.abgeschaltet = {"HK"}
+    client._compute_poll_oids()
+    # Die eingeschaltete Raumtemperatur bleibt, ebenso was ein anderer Leser anmeldet.
+    assert client.abrufplan == {"/1/15/0/0/1/0"}
+    client.register_poll_oid("/1/15/0/1/1/0", "befund")
+    assert client.abrufplan == {"/1/15/0/0/1/0", "/1/15/0/1/1/0"}
+    assert client.abrufklasse("/1/15/0/1/1/0") == "befund"
+
+
+def test_ein_im_betrieb_abgeschalteter_thermostat_verlaesst_den_plan(client):
+    _thermostat_mit_sensor(client)
+    client._compute_poll_oids()
+    assert len(client.abrufplan) == 6
+    client.entitaet_abgeschaltet("HK")
+    assert client.abrufplan == {"/1/15/0/0/1/0"}
+
+
 def test_die_integration_meldet_ihre_internen_leser_an():
     """Geräteinfo, Anlagenzustand und Zirkulationsprüfung lesen vor dem ersten Abruf mit."""
     from custom_components.heatnexus import INTERNE_LESER

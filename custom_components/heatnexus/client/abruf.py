@@ -509,13 +509,7 @@ class AbrufMixin:
         klassen: dict[str, str] = {}
         for d in geraete:
             if d.get("type") == "climate":
-                prefix = d.get("prefix", "")
-                for suffix in self._CLIMATE_POLL_SUFFIXES:
-                    oid = f"{prefix}{suffix}"
-                    poll.add(oid)
-                    # Das Thermostat ist das Bedienelement der Anlage; es darf
-                    # nicht hinterherlaufen.
-                    klassen[oid] = POLL_FAST
+                self._thermostat_eintragen(d, poll, ruhend, klassen)
                 continue
             if d.get("type") == "time_program" or d.get("objekt"):
                 # wird über den object-Endpunkt gelesen, nicht über lookup
@@ -536,6 +530,18 @@ class AbrufMixin:
         # stünden abgelehnte Positionen nach jedem Neustart und jedem neuen
         # Einlesen wieder im Abruf, bis die Anlage sie erneut ablehnt.
         return poll - self._abgemeldet, ruhend - poll, klassen
+
+    def _thermostat_eintragen(
+        self, d: dict, poll: set, ruhend: set, klassen: dict[str, str]
+    ) -> None:
+        """Die Adressen eines Thermostats; abgeschaltet ruhen sie, was andere Leser anmelden, bleibt."""
+        if d.get("id") in self.abgeschaltet:
+            ruhend.update(self.climate_oids(d.get("prefix", "")))
+            return
+        for oid in self.climate_oids(d.get("prefix", "")):
+            poll.add(oid)
+            # Das Thermostat ist das Bedienelement der Anlage; es darf nicht hinterherlaufen.
+            klassen[oid] = POLL_FAST
 
     def climate_oids(self, prefix: str) -> list:
         """Vollständige Climate-OIDs für einen Heizkreis-Prefix."""
