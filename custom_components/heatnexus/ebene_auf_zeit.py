@@ -85,7 +85,8 @@ def sitzungen_schliessen(hass: HomeAssistant, entry_id: str) -> None:
 @callback
 def _aufraeumen_planen(hass: HomeAssistant, kennung: str) -> None:
     """Die Sitzung zum Ablauf entfernen; ein Lebenszeichen dazwischen schiebt den Ablauf hinaus."""
-    offen = _sitzungen(hass)[kennung]
+    if (offen := _sitzungen(hass).get(kennung)) is None:
+        return  # während des Befehls geschlossen
     if offen.aufraeumen is not None:
         offen.aufraeumen()
 
@@ -101,14 +102,30 @@ def _aufraeumen_planen(hass: HomeAssistant, kennung: str) -> None:
     offen.aufraeumen = async_call_later(hass, max(0.0, offen.endet() - time.monotonic()), _pruefen)
 
 
-def _offen(hass: HomeAssistant, kennung: str) -> Offen:
-    """Die lebende Sitzung des Geräts; eine abgelaufene wird dabei geschlossen."""
+def _lebend(hass: HomeAssistant, kennung: str) -> Offen | None:
+    """Die lebende Sitzung des Geräts oder `None`; eine abgelaufene wird dabei geschlossen."""
     offen = _sitzungen(hass).get(kennung)
     if offen is not None and time.monotonic() >= offen.endet():
         _schliessen(hass, kennung)
-        offen = None
-    if offen is None:
+        return None
+    return offen
+
+
+def _offen(hass: HomeAssistant, kennung: str) -> Offen:
+    """Die lebende Sitzung des Geräts; ohne sie `keine_sitzung`."""
+    if (offen := _lebend(hass, kennung)) is None:
         raise SitzungFehler("keine_sitzung")
+    return offen
+
+
+async def _neu_oeffnen(hass: HomeAssistant, kennung: str) -> Offen:
+    """Eine Sitzung anlegen: alle Menüs des Geräts einmal lesen."""
+    if (gefunden := _geraet_finden(hass, kennung)) is None:
+        raise SitzungFehler("unbekanntes_geraet")
+    entry_id, client, praefix, fct_type = gefunden
+    sitzung = Sitzung(client, praefix, fct_type)
+    await sitzung.oeffnen()
+    offen = _sitzungen(hass)[kennung] = Offen(sitzung, entry_id)
     return offen
 
 
@@ -139,17 +156,10 @@ def _fehler(connection, msg: dict[str, Any], fehler: SitzungFehler) -> None:
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Die Sitzung öffnen: alle Menüs des Geräts einmal lesen; eine offene Sitzung lebt weiter."""
+    """Die Sitzung öffnen: alle Menüs des Geräts einmal lesen; eine lebende Sitzung lebt weiter."""
     kennung = msg["geraet"]
     try:
-        if kennung not in _sitzungen(hass):
-            if (gefunden := _geraet_finden(hass, kennung)) is None:
-                raise SitzungFehler("unbekanntes_geraet")
-            entry_id, client, praefix, fct_type = gefunden
-            sitzung = Sitzung(client, praefix, fct_type)
-            await sitzung.oeffnen()
-            _sitzungen(hass)[kennung] = Offen(sitzung, entry_id)
-        offen = _offen(hass, kennung)
+        offen = _lebend(hass, kennung) or await _neu_oeffnen(hass, kennung)
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
@@ -243,7 +253,7 @@ def _anzeige(eintrag: dict, roh: str | None, sprache: str) -> str:
         texte_je_wert = {str(a["wert"]): a["text"] for a in eintrag["auswahl"]}
         try:
             return texte_je_wert.get(str(int(float(roh or ""))), roh or "")
-        except ValueError:
+        except (ValueError, OverflowError):
             return roh or ""
     zahl = roh or ""
     with contextlib.suppress(ValueError):

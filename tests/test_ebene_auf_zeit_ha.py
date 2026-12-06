@@ -148,6 +148,40 @@ async def test_angenommener_wert_ohne_ruecklesung_steht_im_logbuch(
     ]
 
 
+async def test_schliessen_waehrend_des_schreibens_liefert_das_ergebnis(
+    hass, hass_ws_client, anlage
+):
+    import asyncio
+
+    ws = await hass_ws_client(hass)
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    _put_nachbilden(anlage.client, anlage.spiel)
+    nachgebildet, begonnen, weiter = anlage.client._put, asyncio.Event(), asyncio.Event()
+
+    async def _put(*argumente):
+        begonnen.set()
+        await weiter.wait()
+        return await nachgebildet(*argumente)
+
+    anlage.client._put = _put
+    await ws.send_json_auto_id(
+        {
+            "type": "heatnexus/service/schreiben",
+            "geraet": anlage.kennung,
+            "oid": HYSTERESE,
+            "wert": -6,
+        }
+    )
+    await begonnen.wait()
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+    weiter.set()
+    antwort = await ws.receive_json()
+    assert antwort["success"], antwort
+    assert antwort["result"]["geschrieben"] is True
+
+
 async def test_entladen_schliesst_die_sitzungen_des_eintrags(
     hass, hass_ws_client, anlage, monkeypatch
 ):
@@ -177,3 +211,26 @@ async def test_entladen_schliesst_die_sitzungen_des_eintrags(
     antwort = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
     assert antwort["error"]["code"] == "keine_sitzung"
     assert not anlage.spiel.anfragen
+
+
+async def test_oeffnen_nach_dem_ablauf_oeffnet_neu(hass, hass_ws_client, anlage):
+    from custom_components.heatnexus.ebene_auf_zeit import RUHE_S
+
+    ws = await hass_ws_client(hass)
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    alt = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung]
+    alt.zuletzt -= RUHE_S + 1
+    antwort = await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung)
+    assert antwort["success"], antwort
+    assert hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung] is not alt
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+
+
+def test_logbuch_zeigt_unendlich_als_text():
+    from custom_components.heatnexus.ebene_auf_zeit import _anzeige
+
+    auswahl = {"art": "auswahl", "auswahl": [{"wert": 0, "text": "Aus"}]}
+    assert _anzeige(auswahl, "inf", "de") == "inf"
+    assert _anzeige(auswahl, "nan", "de") == "nan"
