@@ -97,6 +97,8 @@ NUR_ANZEIGE: tuple[str, ...] = (
     "59/103",  # Preiskategorie
     "59/104",  # Tagesminimum
 )
+# Die Anlage meldet „¤/kWh“; Bediengerät und HeatNexus liefern die Preise in ct/kWh.
+EINHEITEN: dict[str, str] = {"59/102": "ct/kWh", "59/104": "ct/kWh"}
 # Die Einstellungen des Energy Pilot gelten nur, wenn er aktiviert ist.
 BEDINGUNGEN: dict[str, list[dict]] = {
     a: [{"oid": "60/5", "ausser": ["0"]}]
