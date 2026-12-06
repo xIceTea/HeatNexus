@@ -1,0 +1,218 @@
+/**
+ * Karte „Abruf“ im Reiter „Wartung“: Profil, Abstände, Zugriffsprotokoll, Abfragen je Gerät, Wege nach Home Assistant.
+ *
+ * Aufruf: `node abruf-wartung.mjs <panel.js> <daten.json> <en.json>`
+ *
+ * Die Lage kommt als Attrappe in die Daten der Anlage; geprüft wird, was das Panel zeigt.
+ * Ausgegeben wird eine Zeile je Fall; ein Fehlschlag bricht ab.
+ */
+
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+import { browserAttrappe } from "./dom-attrappe.mjs";
+
+const [pfadPanel, pfadDaten, pfadEnglisch] = process.argv.slice(2);
+browserAttrappe();
+const grund = JSON.parse(readFileSync(pfadDaten, "utf-8"));
+const englisch = JSON.parse(readFileSync(pfadEnglisch, "utf-8"));
+
+// Wohin das Panel navigiert; Home Assistant hört auf `location-changed` am Fenster.
+const navigiert = [];
+const gemeldet = [];
+globalThis.history = { pushState: (_zustand, _titel, ziel) => navigiert.push(ziel) };
+globalThis.addEventListener("location-changed", (ereignis) => gemeldet.push(ereignis.type));
+
+await import(pathToFileURL(pfadPanel).href);
+const [klasse] = [...globalThis.customElements._klassen.values()];
+
+const SCHONGANG_ALTER = { messwerte: 1680, betriebswerte: 6720, einstellwerte: 50400 };
+const STANDARD_ALTER = { messwerte: 60, betriebswerte: 120, einstellwerte: 120 };
+
+function lage({ profil = "schongang", touch = true, protokoll = {}, ...mehr } = {}) {
+  return {
+    profil,
+    touch,
+    laufzeit_tage: profil === "schongang" && touch ? 60 : null,
+    alter_s: profil === "schongang" ? SCHONGANG_ALTER : STANDARD_ALTER,
+    anfragen_je_durchlauf: 43.2,
+    nebenher_je_durchlauf: 2.1,
+    je_geraet: [
+      { geraet: "SN1-25-0", anfragen_je_durchlauf: 9.25, name: "PuroWIN" },
+      { geraet: "SN1-14-0", anfragen_je_durchlauf: 13, name: "UMLZ HEIZKREIS" },
+      { geraet: "anlage", anfragen_je_durchlauf: 0.25, name: null },
+    ],
+    protokoll: touch
+      ? {
+          anfragen: 51100,
+          seit: "2026-11-12T08:00:00+00:00",
+          hinweis_am: "2027-01-11",
+          hinweis_erreicht: false,
+          dringend: false,
+          laufzeit_gehalten: true,
+          hinweis_ab: 133333,
+          dringend_ab: 200000,
+          ...protokoll,
+        }
+      : null,
+    optionen: { eintrag: "eintrag-1", schritt: "anlage_0" },
+    ...mehr,
+  };
+}
+
+function panelBauen(abruf, { admin = true, sprache = null } = {}) {
+  const daten = JSON.parse(JSON.stringify(grund));
+  daten.anlagen[0].wartung.abruf = abruf;
+  if (sprache) daten.sprache = sprache;
+  const element = new klasse();
+  element.hass = { states: {}, user: { is_admin: admin }, callService: async () => true, callWS: async () => ({}) };
+  element.panel = { config: { daten } };
+  if (sprache) element._texte = englisch;
+  element._reiter = "wartung";
+  element._gebaut = false;
+  element._zeichnen();
+  return element;
+}
+
+const karteVon = (element) => element.shadowRoot.querySelector(".ab-karte");
+const zeilen = (karte) => karte.querySelectorAll(".status-zeile").map((zeile) => [zeile.children[0].textContent, zeile.children[1].textContent]);
+const wert = (karte, titel) => (zeilen(karte).find(([name]) => name === titel) || [])[1];
+const zellen = (karte) => karte.querySelectorAll("td").map((zelle) => zelle.textContent);
+const reiter = (element) => element.shadowRoot.querySelector('[data-reiter="wartung"]');
+function erwarten(bedingung, text) {
+  if (!bedingung) throw new Error(text);
+}
+
+const faelle = [];
+
+// --- Schongang am Touch: alles ohne Hinweis ------------------------------------
+{
+  const element = panelBauen(lage());
+  const karte = karteVon(element);
+  erwarten(karte, "keine Karte „Abruf“ im Reiter Wartung");
+  erwarten(wert(karte, "Profil") === "Schongang, 60 Tage", `Profil lautet ${wert(karte, "Profil")}`);
+  const abstaende = ["Messwerte", "Betriebswerte", "Einstellwerte"].map((name) => wert(karte, name));
+  erwarten(JSON.stringify(abstaende) === JSON.stringify(["28 min", "2 h", "14 h"]), `Abstände lauten ${abstaende}`);
+  erwarten(wert(karte, "Gezählt seit 12.11.2026") === "51.100 Abfragen", `Zähler: ${JSON.stringify(zeilen(karte))}`);
+  erwarten(wert(karte, "Neustart-Hinweis voraussichtlich am") === "11.01.2027", "Datum des Hinweises fehlt");
+  const [fuellung, marke] = karte.querySelector(".ab-balken").children;
+  erwarten(fuellung.style.width === "25.6%" && marke.style.left === "66.7%", `Balken ${fuellung.style.width} / ${marke.style.left}`);
+  const neben = karte.querySelectorAll(".ab-neben").map((absatz) => absatz.textContent);
+  erwarten(neben.some((satz) => satz.includes("liest HeatNexus sofort nach")), "der Satz zum Nachlesen fehlt");
+  erwarten(!karte.querySelector(".ab-abzeichen") && !karte.querySelector(".ab-meldung"), "ohne Hinweis ein Abzeichen oder eine Meldung");
+  erwarten(!reiter(element).classList.contains("punkt"), "ohne Hinweis ein Punkt am Reiter");
+  const tabelle = zellen(karte);
+  const soll = ["PuroWIN", "9", "UMLZ HEIZKREIS", "13", "Weitere Werte", "0,3", "Meldungen und Störspeicher", "2", "Summe", "43"];
+  erwarten(JSON.stringify(tabelle) === JSON.stringify(soll), `Tabelle lautet ${JSON.stringify(tabelle)}`);
+  erwarten(karte.querySelector(".summe"), "die Summe steht nicht unter der Linie");
+  erwarten(karte.querySelector("td").dataset.roh !== undefined, "der Gerätename ginge durch das Wörterbuch");
+  faelle.push("Schongang am Touch: Laufzeit, Abstände, Zähler, Datum, Tabelle");
+}
+
+// --- Standard an einer anderen Steuerung: ohne Protokoll ------------------------
+{
+  const karte = karteVon(panelBauen(lage({ profil: "standard", touch: false })));
+  erwarten(wert(karte, "Profil") === "Standard", `Profil lautet ${wert(karte, "Profil")}`);
+  const abstaende = ["Messwerte", "Betriebswerte", "Einstellwerte"].map((name) => wert(karte, name));
+  erwarten(JSON.stringify(abstaende) === JSON.stringify(["1 min", "2 min", "2 min"]), `Abstände lauten ${abstaende}`);
+  erwarten(!karte.querySelector(".ab-balken"), "eine andere Steuerung zeigt das Protokoll");
+  erwarten(!karte.querySelectorAll("h3").some((kopf) => kopf.textContent.includes("Protokoll")), "Abschnitt Protokoll ohne Touch");
+  erwarten(karte.querySelectorAll(".ab-neben").length === 1, "im Standard steht der Satz zum Nachlesen");
+  faelle.push("Standard ohne Touch: kein Protokoll, Abstände in Minuten");
+}
+
+// --- Erster Hinweis: Abzeichen, Meldung, Punkt am Reiter -----------------------
+{
+  const element = panelBauen(lage({ protokoll: { anfragen: 139400, hinweis_erreicht: true } }));
+  const karte = karteVon(element);
+  const abzeichen = karte.querySelector(".ab-abzeichen");
+  erwarten(abzeichen && abzeichen.textContent === "Neustart fällig" && abzeichen.classList.contains("faellig"), "Abzeichen „Neustart fällig“ fehlt");
+  const meldung = karte.querySelector(".ab-meldung");
+  erwarten(meldung && meldung.classList.contains("faellig"), "keine Meldung zum Hinweis");
+  erwarten(meldung.textContent.includes("stromlos machen") && !meldung.textContent.includes("Im Schongang"), `Meldung lautet ${meldung.textContent}`);
+  const weg = meldung.querySelector(".ab-link");
+  erwarten(weg && weg.textContent === "Zum Hinweis" && weg.href === "/config/repairs", "der Weg zu den Reparaturen fehlt");
+  erwarten(!wert(karte, "Neustart-Hinweis voraussichtlich am"), "erreicht steht noch ein Datum in der Zukunft");
+  const taste = reiter(element);
+  erwarten(taste.classList.contains("punkt") && taste.title === "Neustart fällig", "kein Punkt am Reiter Wartung");
+  erwarten(taste.classList.contains("eb-halten"), "der lange Druck auf den Reiter fehlt neben dem Punkt");
+  faelle.push("Hinweis erreicht: Abzeichen, Meldung mit Weg, Punkt am Reiter");
+}
+
+// --- Dringend: zweite Stufe, Balken voll ---------------------------------------
+{
+  const karte = karteVon(panelBauen(lage({ protokoll: { anfragen: 204800, hinweis_erreicht: true, dringend: true } })));
+  const abzeichen = karte.querySelector(".ab-abzeichen");
+  erwarten(abzeichen.textContent === "Neustart dringend" && abzeichen.classList.contains("dringend"), "Abzeichen „Neustart dringend“ fehlt");
+  const meldung = karte.querySelector(".ab-meldung");
+  erwarten(meldung.classList.contains("dringend") && meldung.textContent.includes("fast voll"), `Meldung lautet ${meldung.textContent}`);
+  const balken = karte.querySelector(".ab-balken");
+  erwarten(balken.classList.contains("dringend") && balken.children[0].style.width === "100.0%", "der Balken steht nicht voll");
+  faelle.push("dringend: Abzeichen, Meldung, Balken voll");
+}
+
+// --- Standard am Touch mit Hinweis: der Satz zum Schongang ----------------------
+{
+  const karte = karteVon(panelBauen(lage({ profil: "standard", protokoll: { anfragen: 136900, hinweis_erreicht: true } })));
+  erwarten(wert(karte, "Profil") === "Standard", "Profil im Standard");
+  erwarten(karte.querySelector(".ab-meldung").textContent.includes("Im Schongang kommt der nächste Hinweis"), "der Satz zum Schongang fehlt");
+  faelle.push("Standard am Touch: Meldung nennt den Schongang");
+}
+
+// --- Ändern: Weg zum Eintrag, ohne die Seite neu zu laden ----------------------
+{
+  const karte = karteVon(panelBauen(lage()));
+  const [aendern] = karte.querySelectorAll(".ab-link");
+  erwarten(aendern && aendern.textContent === "Ändern", "kein „Ändern“ am Profil");
+  const ziel = "/config/integrations/integration/heatnexus#config_entry=eintrag-1";
+  erwarten(aendern.href === ziel, `Ändern führt nach ${aendern.href}`);
+  let verhindert = false;
+  aendern.ausloesen("click", { preventDefault: () => (verhindert = true) });
+  erwarten(verhindert && navigiert.at(-1) === ziel && gemeldet.at(-1) === "location-changed", "Ändern navigiert nicht wie Home Assistant");
+  const vorher = navigiert.length;
+  aendern.ausloesen("click", { ctrlKey: true });
+  erwarten(navigiert.length === vorher, "mit Strg übernimmt das Panel den Klick, statt einen neuen Tab zuzulassen");
+  faelle.push("Ändern: Weg zum Eintrag ohne Neuladen");
+}
+
+// --- Ohne Administrator: keine Wege in die Einstellungen -----------------------
+{
+  const karte = karteVon(panelBauen(lage({ protokoll: { anfragen: 139400, hinweis_erreicht: true } }), { admin: false }));
+  erwarten(!karte.querySelector(".ab-link"), "ohne Administrator ein Weg in die Einstellungen");
+  erwarten(karte.querySelector(".ab-meldung"), "ohne Administrator fehlt die Meldung");
+  faelle.push("ohne Administrator: Meldung ohne Wege");
+}
+
+// --- Ohne Lage vom Server: keine Karte -----------------------------------------
+{
+  const element = panelBauen(null);
+  erwarten(!karteVon(element), "ohne Lage eine Karte „Abruf“");
+  erwarten(element.shadowRoot.querySelector(".eb-einstieg"), "die Karte „Service- und Werksebene“ fehlt");
+  faelle.push("ohne Lage: keine Karte");
+}
+
+// --- Englisch: Texte, Zahlen und Datum in der Sprache der Anlage ---------------
+{
+  const texte = [];
+  [lage(), lage({ profil: "standard", protokoll: { anfragen: 136900, hinweis_erreicht: true } })].forEach((abruf) => {
+    const karte = karteVon(panelBauen(abruf, { sprache: "en" }));
+    const sammeln = (knoten) => {
+      ["aria-label", "title"].forEach((merkmal) => knoten.getAttribute(merkmal) && texte.push(knoten.getAttribute(merkmal)));
+      if (!knoten.children.length) texte.push(String(knoten.textContent || "").trim());
+      knoten.children.forEach(sammeln);
+    };
+    sammeln(karte);
+    if (abruf.profil === "schongang") {
+      erwarten(wert(karte, "Profile") === "Gentle, 60 days", `Profil lautet ${wert(karte, "Profile")}`);
+      erwarten(wert(karte, "Counted since 11/12/2026") === "51,100 requests", `Zähler: ${JSON.stringify(zeilen(karte))}`);
+      erwarten(wert(karte, "Restart notice expected on") === "01/11/2027", "Datum nicht englisch");
+      erwarten(zellen(karte).includes("0.3"), "Dezimalzeichen nicht englisch");
+    }
+  });
+  const reste = texte.filter((text) => englisch[text] && englisch[text] !== text);
+  erwarten(!reste.length, `auf Englisch noch deutsch: ${JSON.stringify(reste)}`);
+  erwarten(texte.includes("Open notice") && texte.includes("Change"), "die Wege fehlen auf Englisch");
+  faelle.push("Englisch: Texte, Zahlen und Datum der Anlage");
+}
+
+console.log(JSON.stringify({ faelle }));

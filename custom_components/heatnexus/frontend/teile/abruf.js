@@ -1,0 +1,259 @@
+/**
+ * Karte „Abruf“ im Reiter „Wartung“: Profil, Alter der Werte, Zugriffsprotokoll des InfoWIN Touch, Abfragen je Gerät.
+ * Mixin von `heatnexus-panel.js`. Alle Zahlen rechnet der Server (`abruflage.py`); hier werden sie nur gezeigt.
+ */
+
+import { ohneGruppen } from "./werte.js";
+import { kalenderdatumText, zeitTeile, zeitzone } from "./zeit.js";
+
+// Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
+const t = (text) => text;
+
+const MINUTE_S = 60;
+const STUNDE_S = 3600;
+// Bis anderthalb Stunden in Minuten, darüber in Stunden, wie die Liste in den Optionen.
+const MINUTEN_BIS_S = 90 * MINUTE_S;
+const SCHONGANG = "schongang";
+const OHNE = "–";
+
+const ALTER = [
+  ["messwerte", t("Messwerte")],
+  ["betriebswerte", t("Betriebswerte")],
+  ["einstellwerte", t("Einstellwerte")],
+];
+const T_NACHLESEN = t("Eine Änderung am Bediengerät erscheint in Home Assistant erst mit der nächsten Abfrage. Werte, die in Home Assistant gestellt werden, liest HeatNexus sofort nach.");
+const T_STROMLOS = t("Die Heizung kurz stromlos machen und den Neustart danach unter „Reparaturen“ bestätigen.");
+const T_DRINGEND = t("Das Protokoll ist fast voll. Die Heizung jetzt kurz stromlos machen. Der Abruf läuft weiter.");
+const T_IM_SCHONGANG = t("Im Schongang kommt der nächste Hinweis erst nach der gewählten Laufzeit.");
+const T_FAELLIG = t("Neustart fällig");
+const T_DRINGEND_KURZ = t("Neustart dringend");
+
+// Ziele in Home Assistant: die Reparaturen und der Eintrag unter „Geräte & Dienste“, von dort die Optionen.
+const REPARATUREN = "/config/repairs";
+const eintragSeite = (eintrag) => `/config/integrations/integration/heatnexus#config_entry=${encodeURIComponent(eintrag)}`;
+
+function knoten(tag, klasse, text) {
+  const el = document.createElement(tag);
+  if (klasse) el.className = klasse;
+  if (text !== undefined && text !== null) el.textContent = text;
+  return el;
+}
+
+/** Wie weit ein Zähler bis zu einer Schwelle steht, als Breite in Prozent. */
+const anteil = (wert, ende) => `${Math.min(100, Math.max(0, (Number(wert) / ende) * 100)).toFixed(1)}%`;
+
+export const AbrufMixin = (Basis) =>
+  class extends Basis {
+    _abrufDarf() {
+      return Boolean(this._hass && this._hass.user && this._hass.user.is_admin);
+    }
+
+    /** Karte „Abruf“; ohne Lage vom Server, etwa bei einer nicht geladenen Steuerung, keine Karte. */
+    _abrufKarte(anlage) {
+      const abruf = (anlage.wartung || {}).abruf;
+      if (!abruf) return null;
+      // Das Zugriffsprotokoll gibt es nur am InfoWIN Touch und erst, sobald es gezählt wird.
+      const protokoll = abruf.touch ? abruf.protokoll : null;
+      const karte = this._karte(t("Abruf"));
+      karte.classList.add("ab-karte");
+      const stufe = this._abrufStufe(protokoll);
+      if (stufe) {
+        const text = stufe === "dringend" ? T_DRINGEND_KURZ : T_FAELLIG;
+        karte.querySelector(".kartenkopf").appendChild(knoten("span", `abzeichen ab-abzeichen ${stufe}`, this._t(text)));
+      }
+      karte.append(
+        this._abrufProfil(abruf),
+        ...this._abrufAbstaende(abruf),
+        ...this._abrufProtokoll(abruf, protokoll),
+        ...this._abrufJeGeraet(abruf)
+      );
+      return karte;
+    }
+
+    /** „faellig“ ab dem ersten Hinweis, „dringend“ ab dem zweiten, sonst leer. */
+    _abrufStufe(protokoll) {
+      if (!protokoll || !protokoll.hinweis_erreicht) return "";
+      return protokoll.dringend ? "dringend" : "faellig";
+    }
+
+    _abrufZeile(titel, wert) {
+      const zeile = knoten("div", "status-zeile");
+      zeile.append(knoten("span", "titel", titel), knoten("span", "wert", wert));
+      return zeile;
+    }
+
+    /** Ein Weg zu einer Seite von Home Assistant; die Seite wechselt ohne Neuladen, wie HA selbst navigiert. */
+    _abrufLink(text, ziel) {
+      const link = knoten("a", "ab-link", text);
+      link.href = ziel;
+      link.addEventListener("click", (ereignis) => {
+        if (ereignis.button || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) return;
+        ereignis.preventDefault();
+        window.history.pushState(null, "", ziel);
+        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+      });
+      return link;
+    }
+
+    _abrufProfil(abruf) {
+      let wert = this._t("Standard");
+      if (abruf.profil === SCHONGANG) {
+        wert = abruf.laufzeit_tage ? this._tMit("Schongang, {tage} Tage", { tage: abruf.laufzeit_tage }) : this._t("Schongang");
+      }
+      const zeile = this._abrufZeile(this._t("Profil"), wert);
+      const eintrag = abruf.optionen && abruf.optionen.eintrag;
+      // Optionen ändern nur Administratoren; für alle anderen bliebe der Weg ohne Ziel.
+      if (eintrag && this._abrufDarf()) {
+        const link = this._abrufLink(this._t("Ändern"), eintragSeite(eintrag));
+        link.setAttribute("aria-label", this._t("Profil in den Optionen ändern"));
+        zeile.appendChild(link);
+      }
+      return zeile;
+    }
+
+    /** Wie alt Mess-, Betriebs- und Einstellwerte höchstens werden; lesbar in Minuten oder Stunden. */
+    _abrufAbstaende(abruf) {
+      const alter = abruf.alter_s || {};
+      const teile = [
+        knoten("h3", null, this._t("Abfrageintervall")),
+        ...ALTER.map(([feld, name]) => this._abrufZeile(this._t(name), this._abrufDauer(alter[feld]))),
+      ];
+      if (abruf.profil === SCHONGANG) teile.push(knoten("p", "ab-neben", this._t(T_NACHLESEN)));
+      return teile;
+    }
+
+    _abrufDauer(sekunden) {
+      if (typeof sekunden !== "number" || !(sekunden > 0)) return OHNE;
+      if (sekunden < MINUTEN_BIS_S) return this._tMit("{n} min", { n: Math.max(1, Math.round(sekunden / MINUTE_S)) });
+      return this._tMit("{h} h", { h: Math.round(sekunden / STUNDE_S) });
+    }
+
+    /** Zähler, Balken bis zum dringenden Hinweis und das Datum des Hinweises; erreicht, die Meldung. */
+    _abrufProtokoll(abruf, protokoll) {
+      if (!protokoll) return [];
+      const seit = protokoll.seit ? this._tMit("Gezählt seit {datum}", { datum: this._abrufTag(protokoll.seit) }) : this._t("Gezählt");
+      const teile = [
+        knoten("h3", null, this._t("Protokoll des InfoWIN Touch")),
+        this._abrufZeile(seit, this._abrufAnzahl(protokoll.anfragen)),
+        ...this._abrufBalken(protokoll),
+      ];
+      // Erreicht ist das Datum immer heute; dann sprechen Abzeichen und Meldung.
+      if (!protokoll.hinweis_erreicht && protokoll.hinweis_am) {
+        const am = kalenderdatumText(protokoll.hinweis_am, this._hass, this._panelSprache());
+        teile.push(this._abrufZeile(this._t("Neustart-Hinweis voraussichtlich am"), am));
+      }
+      const meldung = this._abrufMeldung(abruf, protokoll);
+      if (meldung) teile.push(meldung);
+      return teile;
+    }
+
+    /** Der Kalendertag eines Zeitpunkts in der Zone der Anzeige. */
+    _abrufTag(zeitpunkt) {
+      const { jahr, monat, tag } = zeitTeile(zeitpunkt, zeitzone(this._hass));
+      return kalenderdatumText(`${jahr}-${monat}-${tag}`, this._hass, this._panelSprache());
+    }
+
+    /** „51.100 Abfragen“; eingesetzt ohne `_tMit`, das den Tausenderpunkt sonst als Dezimalzeichen läse. */
+    _abrufAnzahl(anzahl) {
+      const zahl = Number(anzahl);
+      const text = Number.isFinite(zahl) ? Math.round(zahl).toLocaleString(this._zahlSprache(), ohneGruppen(this._hass)) : OHNE;
+      return this._t("{anzahl} Abfragen").split("{anzahl}").join(text);
+    }
+
+    _abrufBalken(protokoll) {
+      const ende = Number(protokoll.dringend_ab);
+      if (!(ende > 0)) return [];
+      const stufe = this._abrufStufe(protokoll);
+      const balken = knoten("div", `ab-balken ${stufe}`.trim());
+      balken.setAttribute("role", "img");
+      balken.setAttribute("aria-label", this._t("Gezählte Abfragen bis zum dringenden Hinweis"));
+      const fuellung = knoten("i");
+      fuellung.style.width = anteil(protokoll.anfragen, ende);
+      const marke = knoten("b");
+      marke.style.left = anteil(protokoll.hinweis_ab, ende);
+      balken.append(fuellung, marke);
+      const achse = knoten("div", "ab-achse");
+      achse.setAttribute("aria-hidden", "true");
+      const hinweis = knoten("span", null, this._t("Neustart-Hinweis"));
+      hinweis.style.left = anteil(protokoll.hinweis_ab, ende);
+      achse.append(hinweis, knoten("span", "ende", this._t("dringend")));
+      return [balken, achse];
+    }
+
+    _abrufMeldung(abruf, protokoll) {
+      const stufe = this._abrufStufe(protokoll);
+      if (!stufe) return null;
+      const saetze = [this._t(stufe === "dringend" ? T_DRINGEND : T_STROMLOS)];
+      // Im Standard kommt der Hinweis nach dem Neustart bald wieder; der Satz nennt den Ausweg.
+      if (abruf.profil !== SCHONGANG) saetze.push(this._t(T_IM_SCHONGANG));
+      const meldung = knoten("p", `ab-meldung ${stufe}`);
+      meldung.appendChild(knoten("span", null, saetze.join(" ")));
+      if (this._abrufDarf()) meldung.appendChild(this._abrufLink(this._t("Zum Hinweis"), REPARATUREN));
+      return meldung;
+    }
+
+    /** Abfragen je Durchlauf je Gerät, dazu die Abfragen neben den Werten und die Summe. */
+    _abrufJeGeraet(abruf) {
+      const tabelle = knoten("table", "tabelle ab-tabelle");
+      const kopf = knoten("tr");
+      kopf.append(knoten("th", null, this._t("Gerät")), knoten("th", "zahl", this._t("Abfragen")));
+      const koerper = knoten("tbody");
+      (abruf.je_geraet || []).forEach((zeile) => {
+        const name = knoten("td", null, zeile.name || this._t("Weitere Werte"));
+        if (zeile.name) name.dataset.roh = "";
+        koerper.appendChild(this._abrufTabellenzeile(name, zeile.anfragen_je_durchlauf));
+      });
+      koerper.appendChild(this._abrufTabellenzeile(knoten("td", null, this._t("Meldungen und Störspeicher")), abruf.nebenher_je_durchlauf));
+      const summe = this._abrufTabellenzeile(knoten("td", null, this._t("Summe")), abruf.anfragen_je_durchlauf);
+      summe.classList.add("summe");
+      koerper.appendChild(summe);
+      const thead = knoten("thead");
+      thead.appendChild(kopf);
+      tabelle.append(thead, koerper);
+      return [
+        knoten("h3", null, this._t("Abfragen je Durchlauf")),
+        tabelle,
+        knoten("p", "ab-neben", this._t("Eine deaktivierte Entität erzeugt keine Abfrage.")),
+      ];
+    }
+
+    _abrufTabellenzeile(name, anzahl) {
+      const zeile = knoten("tr");
+      zeile.append(name, knoten("td", "zahl", this._abrufZahl(anzahl)));
+      return zeile;
+    }
+
+    /** Ganze Abfragen; was unter einer halben liegt, mit einer Stelle, sonst stünde dort 0. */
+    _abrufZahl(wert) {
+      const zahl = Number(wert);
+      if (wert === null || wert === undefined || !Number.isFinite(zahl)) return OHNE;
+      const stellen = zahl > 0 && Math.round(zahl) === 0 ? 1 : 0;
+      return zahl.toLocaleString(this._zahlSprache(), {
+        minimumFractionDigits: stellen,
+        maximumFractionDigits: stellen,
+        ...ohneGruppen(this._hass),
+      });
+    }
+
+    // -------------------------------------------------------------------
+    // Punkt am Reiter „Wartung“, solange ein Neustart fällig ist
+    // -------------------------------------------------------------------
+    /** Ergänzt den Haken der Ebene auf Zeit am selben Reiter; deshalb steht dieses Mixin außen. */
+    _reiterHaken() {
+      const haken = super._reiterHaken ? super._reiterHaken() : {};
+      const vorher = haken.wartung || {};
+      const schmuck = (taste) => {
+        if (vorher.schmuck) vorher.schmuck(taste);
+        this._abrufPunkt(taste);
+      };
+      return { ...haken, wartung: { ...vorher, schmuck } };
+    }
+
+    _abrufPunkt(taste) {
+      const anlagen = this._alleAnlagen() ? this._anlagen() : [this._aktuelleAnlage()].filter(Boolean);
+      const faellig = anlagen.some((anlage) => this._abrufStufe(((anlage.wartung || {}).abruf || {}).protokoll));
+      if (!faellig) return;
+      taste.classList.add("punkt");
+      taste.title = this._t(T_FAELLIG);
+    }
+  };
