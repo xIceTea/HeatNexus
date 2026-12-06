@@ -229,6 +229,21 @@ async def test_angenommener_wert_ohne_ruecklesung_steht_im_logbuch(
     ]
 
 
+async def test_ohne_ruecklesung_zieht_die_entitaet_nicht_nach(hass, hass_ws_client, anlage):
+    """N3: Scheitern alle Rücklesungen, bleibt der Bestand des Koordinators unberührt."""
+    ws = await hass_ws_client(hass)
+    await _oeffnen(hass, ws, anlage.kennung)
+    _put_nachbilden(anlage.client, anlage.spiel)
+    _datapoint_wirft(anlage.client, 100)
+    antwort = await _senden(
+        ws, type="heatnexus/service/schreiben", geraet=anlage.kennung, oid=HYSTERESE, wert=-6
+    )
+    assert antwort["result"]["bestaetigt"] is False
+    assert antwort["result"]["wert"]["unbestaetigt"] is True
+    assert anlage.uebernommen == []
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
+
+
 async def test_schliessen_waehrend_des_schreibens_liefert_das_ergebnis(
     hass, hass_ws_client, anlage
 ):

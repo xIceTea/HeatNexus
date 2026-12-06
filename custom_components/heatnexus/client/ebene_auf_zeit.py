@@ -509,6 +509,8 @@ class Sitzung:
             except CannotConnect as fehler:
                 raise SitzungFehler("nicht_erreichbar") from fehler
             bestaetigt = await self._zuruecklesen(eintrag, neu)
+            # Bis zum nächsten Lesen zeigt die Ansicht den Wert als nicht bestätigt.
+            eintrag["unbestaetigt"] = not bestaetigt
             return {"geschrieben": True, "bestaetigt": bestaetigt, "alt": alt, "wert": eintrag}
 
     @staticmethod
@@ -542,4 +544,5 @@ class Sitzung:
 
     def _wert_setzen(self, eintrag: dict, wert: str | None) -> None:
         eintrag["wert"] = wert
+        eintrag["unbestaetigt"] = False
         eintrag["text"] = wert_text(self._auswahltexte(gnmn_aus_oid(eintrag["oid"]) or ""), wert)

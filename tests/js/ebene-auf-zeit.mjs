@@ -335,7 +335,7 @@ const faelle = [];
 // --- Angenommen, aber nicht zurückgelesen: geschrieben, noch nicht bestätigt --
 {
   const antworten = {
-    schreiben: () => ({ geschrieben: true, bestaetigt: false, alt: "75.0", wert: antwortLesen().bereiche[0].werte[0] }),
+    schreiben: () => ({ geschrieben: true, bestaetigt: false, alt: "75.0", wert: { ...antwortLesen().bereiche[0].werte[0], unbestaetigt: true } }),
   };
   const { element } = await oeffnen({ antworten });
   wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
@@ -349,6 +349,9 @@ const faelle = [];
   if (!text.includes("72") || !text.includes("noch nicht bestätigt")) throw new Error(`unbestätigt lautet ${text}`);
   if (meldung.classList.contains("warm") || meldung.classList.contains("gut")) throw new Error("unbestätigt steht als Fehler oder Erfolg da");
   faelle.push("unbestätigt: geschrieben, noch nicht bestätigt, kein Fehler");
+  const zeile = wurzel(element).querySelector(`[data-oid="${OID}"]`).textContent;
+  if (!zeile.includes("Nicht bestätigt") || !zeile.includes("75") || zeile.includes("72")) throw new Error(`die Zeile lautet ${zeile}`);
+  faelle.push("unbestätigt: die Zeile zeigt den gelesenen Wert als nicht bestätigt");
 }
 
 // --- Auswahl: Liste der Anlage, geschrieben wird die Zahl ---------------------

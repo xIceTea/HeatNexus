@@ -223,6 +223,23 @@ async def test_fehler_beim_zuruecklesen_zaehlt_als_versuch(fehler, bestaetigt):
     assert len(versuche) == (fehler + 1 if bestaetigt else NACHFASS_ANZAHL)
 
 
+async def test_unbestaetigt_gilt_bis_zum_naechsten_lesen(monkeypatch):
+    """N3: Ohne Rücklesung trägt der Wert die Marke; das nächste Lesen des Menüs nimmt sie weg."""
+    from custom_components.heatnexus.client import ebene_auf_zeit
+    from custom_components.heatnexus.const import NACHFASS_ANZAHL
+
+    client, spiel, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    _put_nachbilden(client, spiel)
+    _datapoint_wirft(client, NACHFASS_ANZAHL)
+    ergebnis = await sitzung.schreiben(HYSTERESE, -6)
+    assert ergebnis["bestaetigt"] is False and _wert(sitzung, "service", HYSTERESE)["unbestaetigt"]
+
+    monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)
+    await sitzung.lesen("service")
+    assert _wert(sitzung, "service", HYSTERESE)["unbestaetigt"] is False
+
+
 async def test_geschlossene_verbindung_beim_schreiben_heisst_nicht_erreichbar():
     from custom_components.heatnexus.client.ebene_auf_zeit import SitzungFehler
 

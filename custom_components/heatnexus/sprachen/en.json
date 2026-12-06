@@ -1770,6 +1770,7 @@
   "Ändern": "Change",
   "Wert ändern?": "Change value?",
   "Geändert auf {wert}. Der Eintrag steht im Logbuch.": "Changed to {wert}. The entry is in the logbook.",
+  "Nicht bestätigt": "Not confirmed",
   "Der Wert {wert} ist geschrieben, aber von der Anlage noch nicht bestätigt. Der Eintrag steht im Logbuch.": "The value {wert} has been written but not yet confirmed by the system. The entry is in the logbook.",
   "Die Anlage hat {neu} nicht angenommen und meldet „{grund}“ (HTTP {status}). Es gilt weiter {alt}.": "The system did not accept {neu} and reports “{grund}” (HTTP {status}). {alt} still applies.",
   "Die Anlage hat {neu} nicht angenommen (HTTP {status}). Es gilt weiter {alt}.": "The system did not accept {neu} (HTTP {status}). {alt} still applies.",

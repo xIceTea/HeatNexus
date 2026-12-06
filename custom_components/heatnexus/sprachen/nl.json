@@ -1775,6 +1775,7 @@
   "Ändern": "Wijzigen",
   "Wert ändern?": "Waarde wijzigen?",
   "Geändert auf {wert}. Der Eintrag steht im Logbuch.": "Gewijzigd naar {wert}. De vermelding staat in het logboek.",
+  "Nicht bestätigt": "Niet bevestigd",
   "Der Wert {wert} ist geschrieben, aber von der Anlage noch nicht bestätigt. Der Eintrag steht im Logbuch.": "De waarde {wert} is geschreven, maar nog niet door de installatie bevestigd. De vermelding staat in het logboek.",
   "Die Anlage hat {neu} nicht angenommen und meldet „{grund}“ (HTTP {status}). Es gilt weiter {alt}.": "De installatie heeft {neu} niet geaccepteerd en meldt „{grund}” (HTTP {status}). {alt} blijft gelden.",
   "Die Anlage hat {neu} nicht angenommen (HTTP {status}). Es gilt weiter {alt}.": "De installatie heeft {neu} niet geaccepteerd (HTTP {status}). {alt} blijft gelden.",

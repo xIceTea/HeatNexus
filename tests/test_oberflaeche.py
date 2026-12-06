@@ -929,6 +929,7 @@ def ebene(aufteilung, tmp_path_factory) -> dict:
         "Schreiben: Rückfrage, Befehl mit Zahl, Meldung und neuer Wert",
         "Ablehnung: Grund, Status und geltender Wert",
         "unbestätigt: geschrieben, noch nicht bestätigt, kein Fehler",
+        "unbestätigt: die Zeile zeigt den gelesenen Wert als nicht bestätigt",
         "Auswahl: Liste, Zahl geschrieben, Text gemeldet",
         "Bereich: außerhalb keine Rückfrage, kein Schreiben",
         "Schließen: Befehl an den Server, zurück in die Wartung",

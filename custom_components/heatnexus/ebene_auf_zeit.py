@@ -396,6 +396,7 @@ async def _ws_schreiben(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
         return
     if ergebnis["geschrieben"]:
         _logbuch(hass, connection, msg, offen, ergebnis)
+    if ergebnis.get("bestaetigt"):
         _entitaet_nachziehen(hass, offen, ergebnis["wert"])
     connection.send_result(msg["id"], ergebnis)
 

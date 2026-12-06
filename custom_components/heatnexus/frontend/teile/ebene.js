@@ -906,6 +906,8 @@ export const EbeneMixin = (Basis) =>
       name.dataset.roh = wert.dataset.roh = "";
       titel.appendChild(name);
       if (grund) titel.appendChild(knoten("span", "eb-grund", this._t(grund)));
+      // Geschrieben, aber nicht zurückgelesen: Der Wert ist der zuletzt gelesene, bis die Anlage ihn neu meldet.
+      if (eintrag.unbestaetigt) titel.appendChild(knoten("span", "eb-grund", this._t("Nicht bestätigt")));
       zeile.append(titel, wert);
       if (stellbar) this._ebeneStift(offen, eintrag, zeile);
       return eintrag.aufnahme ? this._ebeneMitAufnahme(offen, eintrag, zeile, titel) : zeile;
