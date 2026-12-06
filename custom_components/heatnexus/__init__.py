@@ -66,6 +66,7 @@ from .dienste import (
     async_register_rediscover_service,
     entitaetsdienste_anmelden,
 )
+from .ebene_auf_zeit import sitzungen_schliessen
 from .einlesen import meldungs_id, strukturpruefung_anschliessen, vollabzuege_starten
 from .entity import steuerung_info, steuerung_kennung
 from .erkennungsstand import (
@@ -788,6 +789,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         daten = laufzeitdaten(entry) or {}
+        sitzungen_schliessen(hass, entry.entry_id)
         # Erst den Vollabzug beenden, dann die Verbindung schließen. Andersherum
         # läuft die Hintergrundaufgabe in eine geschlossene Verbindung und
         # meldet „Connector is closed".

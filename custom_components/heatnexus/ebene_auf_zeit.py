@@ -1,7 +1,7 @@
 """WebSocket-Befehle der Ebene auf Zeit: Service- und Werksebene eines Geräts öffnen, lesen, schreiben.
 
-Nur Administratoren. Eine Sitzung je Gerät endet beim Schließen, nach 15 min ohne Lebenszeichen
-und spätestens nach 60 min; danach fragt sie die Anlage nicht mehr.
+Nur Administratoren. Eine Sitzung je Gerät endet beim Schließen, beim Entladen des Eintrags,
+nach 15 min ohne Lebenszeichen und spätestens nach 60 min; danach fragt sie die Anlage nicht mehr.
 """
 
 from __future__ import annotations
@@ -73,6 +73,13 @@ def _schliessen(hass: HomeAssistant, kennung: str) -> None:
     offen = _sitzungen(hass).pop(kennung, None)
     if offen is not None and offen.aufraeumen is not None:
         offen.aufraeumen()
+
+
+@callback
+def sitzungen_schliessen(hass: HomeAssistant, entry_id: str) -> None:
+    """Die Sitzungen eines Eintrags schließen, der entladen wird; sie halten dessen Client."""
+    for kennung in [k for k, offen in _sitzungen(hass).items() if offen.entry_id == entry_id]:
+        _schliessen(hass, kennung)
 
 
 @callback

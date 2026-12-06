@@ -146,3 +146,34 @@ async def test_angenommener_wert_ohne_ruecklesung_steht_im_logbuch(
     assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
         "success"
     ]
+
+
+async def test_entladen_schliesst_die_sitzungen_des_eintrags(
+    hass, hass_ws_client, anlage, monkeypatch
+):
+    import custom_components.heatnexus as integration
+
+    class Ohne:
+        async def eintrag_stoppen(self, *_argumente):
+            return None
+
+    async def nichts(*_argumente):
+        return None
+
+    async def entladen(*_argumente):
+        return True
+
+    monkeypatch.setattr(integration.energy_pilot, "eintrag_stoppen", nichts)
+    monkeypatch.setattr(integration.stromtarif_takt, "eintrag_stoppen", nichts)
+    monkeypatch.setattr(integration, "verwaltung_holen", lambda _hass: Ohne())
+    monkeypatch.setattr(integration, "befund_holen", lambda _hass: Ohne())
+    monkeypatch.setattr(integration, "_anlage_schliessen", nichts)
+    monkeypatch.setattr(hass.config_entries, "async_unload_platforms", entladen)
+
+    ws = await hass_ws_client(hass)
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    assert await integration.async_unload_entry(hass, anlage.eintrag)
+    anlage.spiel.anfragen.clear()
+    antwort = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
+    assert antwort["error"]["code"] == "keine_sitzung"
+    assert not anlage.spiel.anfragen
