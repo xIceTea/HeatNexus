@@ -60,6 +60,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - InfoWIN Touch: Die Einrichtung fragt Profil und Laufzeit bis zum Neustart-Hinweis ab ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: Der Sensor „Neustart-Hinweis“ nennt das voraussichtliche Datum des Hinweises ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Die Optionen der Steuerung zeigen das Profil, am Touch mit Laufzeit und gezählten Abfragen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Die Karte „Abruf“ im Reiter „Wartung“ zeigt Profil, Abfrageintervall und Abfragen je Gerät ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Die Karte „Abruf“ zeigt die gezählten Abfragen und das Datum des Neustart-Hinweises ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 **Diagnose**
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.

@@ -10,8 +10,9 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from .client.abrufumfang import ANFRAGEN_BIS_HINWEIS, rechnung
+from .client.abrufumfang import ANFRAGEN_BIS_HINWEIS, ZEILE_BYTE, rechnung
 from .const import POLL_FAST, POLL_NORMAL, POLL_SLOW
+from .protokoll import DRINGEND_BYTE
 
 
 def hinweis_am(anfragen_bisher: int, anfragen: float, abstand_s: float) -> date | None:
@@ -41,6 +42,8 @@ def _protokoll(budget, anfragen: float, gerechnet: dict[str, Any]) -> dict[str, 
         "hinweis_am": am.isoformat() if am else None,
         "hinweis_erreicht": budget.hinweis_erreicht,
         "dringend": budget.dringend,
+        "hinweis_ab": ANFRAGEN_BIS_HINWEIS,
+        "dringend_ab": DRINGEND_BYTE // ZEILE_BYTE,
         "laufzeit_gehalten": gerechnet["laufzeit_gehalten"],
     }
 

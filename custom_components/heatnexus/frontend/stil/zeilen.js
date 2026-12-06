@@ -59,6 +59,19 @@ export const ZEILEN = `
   /* In der Regelung bleibt der Name ganz; ein langer Wert bricht um. */
   .status-zeile.umbruch .titel { flex: none; }
   .status-zeile.umbruch .wert { flex: 1; max-width: none; white-space: normal; }
+  /* Tabelle: Name links, Zahlen rechts und in gleicher Breite, die Summe unter einer Linie. */
+  .tabelle {
+    width: 100%; border-collapse: collapse;
+    font-size: var(--hn-schrift-13); font-variant-numeric: tabular-nums;
+  }
+  .tabelle th {
+    padding: 0 0 6px; text-align: left;
+    font-size: var(--hn-schrift-12); font-weight: 400; color: var(--hn-gedaempft);
+  }
+  .tabelle td { padding: 3px 0; overflow-wrap: anywhere; }
+  .tabelle .zahl { padding-left: 16px; text-align: right; white-space: nowrap; }
+  .tabelle td.zahl { font-weight: 600; }
+  .tabelle .summe td { padding-top: 6px; border-top: 1px solid var(--hn-linie); font-weight: 600; }
   .status-zeile .wert.zustand { color: var(--hn-gut); }
   .status-zeile .wert.warm { color: var(--hn-warm); }
   .status-erzeuger + .status-erzeuger { border-top: 1px solid var(--hn-flaeche); }

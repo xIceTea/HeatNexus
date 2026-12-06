@@ -955,6 +955,45 @@ def test_service_und_werksebene_im_panel(ebene, fall):
     assert fall in ebene["faelle"]
 
 
+# Karte „Abruf“ im Reiter „Wartung“: Die Lage vom Server steht als Attrappe in den Daten.
+ABRUF = Path(__file__).parent / "js" / "abruf-wartung.mjs"
+
+
+@pytest.fixture(scope="module")
+def abruf(aufteilung, tmp_path_factory) -> dict:
+    """Die Karte in jedem Zustand in Node zeichnen – ohne Browser, ohne Anlage."""
+    datei = tmp_path_factory.mktemp("abruf") / "daten.json"
+    datei.write_text(json.dumps(aufteilung), encoding="utf-8")
+    lauf = subprocess.run(
+        ["node", str(ABRUF), str(PANEL_JS), str(datei), str(WOERTERBUCH)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr or lauf.stdout
+    return json.loads(lauf.stdout)
+
+
+@pytest.mark.parametrize(
+    "fall",
+    [
+        "Schongang am Touch: Laufzeit, Abstände, Zähler, Datum, Tabelle",
+        "Standard ohne Touch: kein Protokoll, Abstände in Minuten",
+        "Hinweis erreicht: Abzeichen, Meldung mit Weg, Punkt am Reiter",
+        "dringend: Abzeichen, Meldung, Balken voll",
+        "Standard am Touch: Meldung nennt den Schongang",
+        "Ändern: Weg zum Eintrag ohne Neuladen",
+        "ohne Administrator: Meldung ohne Wege",
+        "ohne Lage: keine Karte",
+        "Englisch: Texte, Zahlen und Datum der Anlage",
+    ],
+)
+def test_karte_abruf_im_reiter_wartung(abruf, fall):
+    """Die Karte zeigt Profil, Abstände, Protokoll und Abfragen je Gerät, wie der Server sie liefert."""
+    assert fall in abruf["faelle"]
+
+
 # Eingaben der Auswertung: Befüllung, Bestand und Datum der letzten Pflege.
 EINGABE = Path(__file__).parent / "js" / "befund-eingabe.mjs"
 

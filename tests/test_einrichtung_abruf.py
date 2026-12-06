@@ -177,6 +177,9 @@ async def test_die_lage_fuer_den_reiter_wartung():
     assert date.fromisoformat(daten["protokoll"]["hinweis_am"])
     assert len(daten["protokoll"]["hinweis_am"]) == len("2026-12-06")
     assert daten["touch"] is True
+    # Die Schwellen in Abfragen: Der Balken im Panel rechnet nicht mit eigenen Zahlen.
+    assert daten["protokoll"]["hinweis_ab"] == 20_000_000 // 150
+    assert daten["protokoll"]["dringend_ab"] == 30_000_000 // 150
     # Ob es ein Touch ist, sagt die Geräteinfo, nicht das Budget.
     assert lage(SimpleNamespace(client=client, takt=60, protokoll=None))["touch"] is True
     client.geraeteinfo = dict(OHNE_TOUCH)

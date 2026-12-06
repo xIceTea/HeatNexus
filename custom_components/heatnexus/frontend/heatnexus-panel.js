@@ -26,6 +26,7 @@
 import { STIL } from "./stil.js";
 import { PALETTEN, paletteSchluessel } from "./ordnung.js";
 import { REITER } from "./ordnung.js";
+import { AbrufMixin } from "./teile/abruf.js";
 import { AnordnenMixin } from "./teile/anordnen.js";
 import { AutomatikMixin } from "./teile/automatik.js";
 import { BausteineMixin } from "./teile/bausteine.js";
@@ -63,7 +64,7 @@ const LAGE_SPEICHER = "heatnexus.lage";
 
 const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
-    EbeneMixin(WartungMixin(
+    AbrufMixin(EbeneMixin(WartungMixin(
       VerlaufMixin(
         BefundBandMixin(BefundBlickMixin(BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundMixin(AutomatikMixin(
           EinrichtungMixin(
@@ -79,7 +80,7 @@ const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
           )
         )))))))
       )
-    ))
+    )))
   )
 )));
 
