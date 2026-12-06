@@ -18,6 +18,7 @@ from .. import geraete
 from ..const import (
     AUTOMATIK_ABRUF,
     BETRIEBSWERTE,
+    FCT_CLIMATE_TYPES,
     FCT_ENTITY_MAP,
     FETCH_CONCURRENCY,
     FOLGEWERTE,
@@ -35,6 +36,7 @@ from ..const import (
     POLL_TYPEN_SCHNELL,
     POLL_TYPEN_STELLWERT,
     POLL_WOERTER_SCHNELL,
+    POLL_WOERTER_SOLL,
     POLL_WOERTER_TRAEGE,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
@@ -118,7 +120,7 @@ class AbrufMixin:
         "/3/58/0",  # Behaglichkeitskorrektur
         "/1/20/0",  # Heizkreispumpe (für hvac_action)
     )
-    _THERMOSTATWERTE = frozenset(s.strip("/").rsplit("/", 1)[0] for s in _CLIMATE_POLL_SUFFIXES)
+    _THERMOSTATWERTE = frozenset(gnmn_aus_oid(s) for s in _CLIMATE_POLL_SUFFIXES)
 
     # Alle Meldungsfelder eines Geräts (FE01msg, FE02msg, …) – mehrere
     # gleichzeitige Störungen reihen sich aneinander.
@@ -403,18 +405,21 @@ class AbrufMixin:
 
     @classmethod
     def _schnell_im_schongang(cls, beschreibung: dict) -> str:
-        """Schnell bleibt, was sich laufend bewegt; Thermostatwerte immer.
+        """Schnell bleibt, was sich laufend bewegt; am Heizkreis Thermostat- und Automatikwerte immer.
 
         Vom Regler gerechnete Sollwerte und ihre Schaltpunkte laufen im mittleren Takt, Festwerte träge.
         """
         gnmn = gnmn_aus_oid(beschreibung.get("oid"))
-        if gnmn in cls._THERMOSTATWERTE or gnmn in AUTOMATIK_ABRUF:
+        if beschreibung.get("fct_type") in FCT_CLIMATE_TYPES and (
+            gnmn in cls._THERMOSTATWERTE or gnmn in AUTOMATIK_ABRUF
+        ):
             return POLL_FAST
         if gnmn in GERAETEINFO_ADRESSEN:
             return POLL_SLOW
         typ = beschreibung.get("type")
+        name = mustername(beschreibung).lower()
         if typ == "schaltpunkt" or (
-            typ not in POLL_TYPEN_STELLWERT and "soll" in mustername(beschreibung).lower()
+            typ not in POLL_TYPEN_STELLWERT and any(wort in name for wort in POLL_WOERTER_SOLL)
         ):
             return POLL_NORMAL
         return POLL_FAST

@@ -247,6 +247,21 @@ async def test_was_die_automatik_liest_bleibt_im_schongang_schnell(name):
         assert klassen[oid] == "fast", oid
 
 
+def test_automatikwerte_bleiben_im_schongang_nur_am_heizkreis_schnell():
+    from custom_components.heatnexus.const import FCT_CLIMATE, POLL_FAST, POLL_NORMAL
+
+    kessel = {"oid": "/1/60/0/0/2/0", "fct_type": 9, "type": "temperature", "name": "Kessel Soll"}
+    heizkreis = {**kessel, "oid": "/1/16/0/0/2/0", "fct_type": FCT_CLIMATE}
+    assert WindhagerHttpClient._schnell_im_schongang(kessel) == POLL_NORMAL
+    assert WindhagerHttpClient._schnell_im_schongang(heizkreis) == POLL_FAST
+
+
+def test_die_zugaben_der_automatik_stehen_im_abruf():
+    from custom_components.heatnexus.automatik.laufzeit import ABRUF, BEHAGLICHKEIT, VORLAUF_IST
+
+    assert {VORLAUF_IST, BEHAGLICHKEIT} <= set(ABRUF)
+
+
 def test_betriebswerte_sind_die_liste_des_specs_und_die_sonden():
     assert {"39/95", "39/57", "43/79"}.isdisjoint(BETRIEBSWERTE)
     assert {f"43/{mn}" for mn in range(34, 42)} <= BETRIEBSWERTE
