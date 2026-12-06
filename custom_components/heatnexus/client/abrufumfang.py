@@ -13,6 +13,7 @@ from typing import Any
 from .. import device_db
 from ..const import (
     BETRIEBSWERTE,
+    GERAETEINFO_ADRESSEN,
     LAUFZEIT_VORGABE,
     LAUFZEITEN_TAGE,
     POLL_FAST,
@@ -119,12 +120,13 @@ def umfang(
 def schaetzung(funktionstypen: list[int], takte: Mapping[str, int], schongang: bool) -> float:
     """Anfragen je Durchlauf vor dem ersten Einlesen, aus den Funktionstypen der Steuerung.
 
-    Infowerte zählen schnell, Einstellwerte im Schongang träge außer den Betriebswerten.
+    Infowerte zählen schnell, Einstellwerte im Schongang träge außer den Betriebswerten;
+    Geräteinfo läuft einmal am Tag und zählt nicht.
     """
     gewicht = 0.0
     for fct_type in funktionstypen:
         ebenen = device_db.get_layers(fct_type) or {}
-        objekte = set(ebenen.get("objekte") or ())
+        objekte = set(ebenen.get("objekte") or ()) | GERAETEINFO_ADRESSEN
         for gnmn in ebenen.get("info") or ():
             gewicht += 0 if gnmn in objekte else 1 / takte.get(POLL_FAST, 1)
         for gnmn in ebenen.get("operate") or ():
