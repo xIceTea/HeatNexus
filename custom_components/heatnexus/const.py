@@ -366,6 +366,8 @@ POLL_KLASSEN = frozenset({POLL_FAST, POLL_NORMAL, POLL_BEFUND, POLL_SLOW})
 # stimmte nur bei den voreingestellten 30 s: Bei 300 s wären aus den 15 Minuten
 # der langsamen Klasse zweieinhalb Stunden geworden.
 POLL_ZIEL_SEKUNDEN = {POLL_FAST: 30, POLL_NORMAL: 120, POLL_BEFUND: 300, POLL_SLOW: 900}
+# Unter dem Budget des InfoWIN Touch fest je Durchlauf, unabhängig vom Intervall.
+POLL_TAKTE_UNTER_BUDGET = {POLL_FAST: 1, POLL_NORMAL: 4, POLL_BEFUND: 10, POLL_SLOW: 30}
 
 # Entitätsarten, die die Anlage bedienen oder ihren Zustand zeigen: immer schnell.
 POLL_TYPEN_SCHNELL = frozenset(
@@ -384,6 +386,10 @@ CONF_PROFIL = "profil"
 PROFIL_STANDARD = "standard"
 PROFIL_SCHONGANG = "schongang"
 PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG)
+# Am InfoWIN Touch im Schongang: Tage bis zum Hinweis auf das Zugriffsprotokoll, je Anlage.
+CONF_LAUFZEIT = "laufzeit_tage"
+LAUFZEITEN_TAGE = (7, 14, 30, 60, 120)
+LAUFZEIT_VORGABE = 60
 # Einstellwerte, die auch die Steuerung oder ihr Programm umstellt; sie bleiben im mittleren Takt.
 BETRIEBSWERTE = frozenset(
     {

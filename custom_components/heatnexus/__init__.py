@@ -69,13 +69,16 @@ from .dienste import (
 from .einlesen import meldungs_id, strukturpruefung_anschliessen, vollabzuege_starten
 from .entity import steuerung_info, steuerung_kennung
 from .erkennungsstand import (
+    NUR_LAUFZEIT_OPTIONEN,
     abgleich_noetig,
     discovery_cache_valid,
+    laufzeit_der_anlage,
     laufzeitdaten,
     laufzeitdaten_anlegen,
     neustart_hinweis,
     nur_anzeige_geaendert,
     nur_automatik_untereintrag_geaendert,
+    nur_geaendert,
     store_key,
     systems,
     umfang_der_anlage,
@@ -713,6 +716,16 @@ def _abwahl_vor_dem_neuladen(daten: dict, alt: dict, neu: dict) -> dict[str, str
     return abgewaehlt
 
 
+def _laufzeit_anwenden(entry: ConfigEntry, daten: dict) -> None:
+    """Neue Laufzeit an jedes Budget; der nächste Durchlauf rechnet den Abstand danach."""
+    for host, coordinator in (daten.get("coordinators") or {}).items():
+        tage = laufzeit_der_anlage(entry, host)
+        if coordinator.protokoll is not None:
+            coordinator.protokoll.laufzeit_tage = tage
+        if host in (daten.get("umfang") or {}):
+            daten["umfang"][host]["laufzeit_tage"] = tage
+
+
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Nach geänderten Optionen neu laden (anderer Umfang = andere Entitäten).
 
@@ -743,6 +756,10 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         if (entry.options or {}).get(CONF_PANEL, False):
             integration = await async_get_integration(hass, DOMAIN)
             await _oberflaeche_anwenden(hass, True, str(integration.version))
+        return
+    if nur_geaendert(daten.get("optionen") or {}, dict(entry.options or {}), NUR_LAUFZEIT_OPTIONEN):
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        _laufzeit_anwenden(entry, daten)
         return
     alt = daten.get("umfang") or {}
     neu = {

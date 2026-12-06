@@ -9,36 +9,35 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 import logging
-import math
 import time
-from typing import Any
+from typing import Any, Protocol
 
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN
-from .erkennungsstand import laufzeitdaten, systems
+from .client.abrufumfang import (
+    ABSTAND_MAX_S,
+    HINWEIS_BYTE,
+    ZEILE_BYTE,
+    abstand_s,
+    anfragen_je_tag,
+    kosten_s,
+    laufzeit_gehalten,
+    laufzeit_gueltig,
+)
+from .const import DOMAIN, PROFIL_SCHONGANG
+from .erkennungsstand import laufzeit_der_anlage, laufzeitdaten, systems
 
 _LOGGER = logging.getLogger(__name__)
 
 STORE_VERSION = 1
 SPEICHERN_NACH_S = 60
 
-# Eine Protokollzeile je Anfrage, ohne Kennung des Absenders.
-ZEILE_BYTE = 150
-# Ab hier der erste Hinweis, ab hier der dringende; der Abruf läuft in beiden Fällen weiter.
-HINWEIS_BYTE = 20_000_000
+# Ab hier der dringende Hinweis (der erste ab `HINWEIS_BYTE`); der Abruf läuft in beiden Fällen weiter.
 DRINGEND_BYTE = 30_000_000
 BYTE_JE_MB = 1_000_000
-# So lange reicht das Tagesbudget bis zum Hinweis.
-HORIZONT_TAGE = 60
-ANFRAGEN_JE_TAG = HINWEIS_BYTE // ZEILE_BYTE // HORIZONT_TAGE
-# Zeit, die eine Anfrage vom Tagesbudget beansprucht.
-KOSTEN_S = 86400 / ANFRAGEN_JE_TAG
-# Längster Abstand zwischen zwei Abrufen; was darüber hinausgeht, tragen die folgenden ab.
-ABSTAND_MAX_S = 3600
 # Mehr Schuld bleibt nicht stehen; nach einer Entlastung gilt so bald wieder der gewählte Takt.
 SCHULD_MAX_S = 2 * ABSTAND_MAX_S
 
@@ -81,6 +80,13 @@ def _anfragen_lesen(daten: dict[str, Any]) -> int:
     return wert if isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0 else 0
 
 
+class Anlage(Protocol):
+    """Was das Budget vom Client braucht: den Zähler der Anfragen und das Profil."""
+
+    anfragen_insgesamt: int
+    profil: str
+
+
 class Protokollbudget:
     """Zählt die Anfragen seit dem letzten bekannten Neustart des Touch."""
 
@@ -91,9 +97,11 @@ class Protokollbudget:
         host: str,
         label: str,
         store: Store,
+        anlage: Anlage,
         anfragen: int = 0,
         seit: str | None = None,
         uhr: Callable[[], float] = time.monotonic,
+        laufzeit_tage: int | None = None,
     ) -> None:
         self.hass = hass
         self._entry_id = entry_id
@@ -101,8 +109,13 @@ class Protokollbudget:
         self._label = label
         self._store = store
         self._uhr = uhr
-        self.anfragen = anfragen
+        self._anlage = anlage
+        # Gespeicherter Stand abzüglich dessen, was der Zähler des Clients schon enthält.
+        self._basis = anfragen
+        self._gemeldet = anfragen
         self.seit = seit or _jetzt()
+        # Tage bis zum Hinweis; die Optionen setzen sie im Lauf neu, ohne Neuladen.
+        self.laufzeit_tage = laufzeit_gueltig(laufzeit_tage)
         self.abstand_s: int | None = None
         # Zeit, die Anfragen der Durchläufe noch vom Tagesbudget beanspruchen, und ihr Zeitpunkt.
         self._schuld_s = 0.0
@@ -113,14 +126,36 @@ class Protokollbudget:
 
     @classmethod
     async def laden(
-        cls, hass: HomeAssistant, entry_id: str, host: str, label: str
+        cls, hass: HomeAssistant, entry_id: str, host: str, label: str, anlage: Anlage
     ) -> Protokollbudget:
         store = _speicher(hass, entry_id, host)
         daten = await _gespeichert(store, host)
         seit = daten.get("seit") if isinstance(daten.get("seit"), str) else None
-        budget = cls(hass, entry_id, host, label, store, _anfragen_lesen(daten), seit)
+        eintrag = hass.config_entries.async_get_entry(entry_id)
+        tage = laufzeit_der_anlage(eintrag, host) if eintrag else None
+        budget = cls(
+            hass,
+            entry_id,
+            host,
+            label,
+            store,
+            anlage,
+            _anfragen_lesen(daten),
+            seit,
+            laufzeit_tage=tage,
+        )
         budget._hinweis_pflegen()
         return budget
+
+    @property
+    def anfragen(self) -> int:
+        """Anfragen seit dem Neustart des Touch: gespeichert plus der Zähler des Clients."""
+        return self._basis + self._anlage.anfragen_insgesamt
+
+    @property
+    def unter_budget(self) -> bool:
+        """Ob das Budget den Abstand bestimmt; im Standard zählt es nur."""
+        return self._anlage.profil == PROFIL_SCHONGANG
 
     @property
     def byte_geschaetzt(self) -> int:
@@ -133,16 +168,16 @@ class Protokollbudget:
     @property
     def horizont_gehalten(self) -> bool | None:
         """Ob ein Durchlauf höchstens so viel Zeit kostet, wie der längste Abstand abträgt."""
-        return None if self._kosten_s is None else self._kosten_s <= ABSTAND_MAX_S
+        return None if self._kosten_s is None else laufzeit_gehalten(self._kosten_s)
 
     def _daten(self) -> dict[str, Any]:
         return _stand(self.anfragen, self.seit)
 
-    def zaehlen(self, anzahl: int) -> None:
-        """Anfragen dazuzählen, gespeichert wird gebündelt."""
-        if anzahl <= 0 or self._entfernt:
+    def nachfuehren(self) -> None:
+        """Neue Anfragen gebündelt speichern und den Hinweis anpassen."""
+        if self.anfragen == self._gemeldet or self._entfernt:
             return
-        self.anfragen += anzahl
+        self._gemeldet = self.anfragen
         self._store.async_delay_save(self._daten, SPEICHERN_NACH_S)
         self._hinweis_pflegen()
 
@@ -152,10 +187,10 @@ class Protokollbudget:
 
     def abstand(self, anfragen: int, takt: int) -> int:
         """Sekunden bis zum nächsten Abruf: jede Anfrage des Durchlaufs kostet Zeit vom Tagesbudget."""
-        self._kosten_s = max(anfragen, 0) * KOSTEN_S
+        self._kosten_s = max(anfragen, 0) * kosten_s(self.laufzeit_tage)
         self._schuld_s = min(SCHULD_MAX_S, self._schuld_jetzt() + self._kosten_s)
         self._schuld_von = self._uhr()
-        self.abstand_s = min(ABSTAND_MAX_S, max(takt, math.ceil(self._schuld_s)))
+        self.abstand_s = abstand_s(self._schuld_s, takt)
         return self.abstand_s
 
     async def async_entladen(self) -> None:
@@ -180,7 +215,8 @@ class Protokollbudget:
     async def zuruecksetzen(self) -> None:
         """Nach einem Neustart des Touch: von vorn zählen."""
         leer = _stand()
-        self.anfragen, self.seit = leer["anfragen"], leer["seit"]
+        self._basis, self._gemeldet = -self._anlage.anfragen_insgesamt, 0
+        self.seit = leer["seit"]
         await self._store.async_save(leer)
         self._hinweis_pflegen()
 
@@ -212,7 +248,8 @@ class Protokollbudget:
             "mb_geschaetzt": round(self.byte_geschaetzt / BYTE_JE_MB, 1),
             "hinweis_ab_mb": HINWEIS_BYTE // BYTE_JE_MB,
             "dringend_ab_mb": DRINGEND_BYTE // BYTE_JE_MB,
-            "anfragen_je_tag_budget": ANFRAGEN_JE_TAG,
+            "laufzeit_tage": self.laufzeit_tage,
+            "anfragen_je_tag_budget": anfragen_je_tag(self.laufzeit_tage),
             "abstand_s": self.abstand_s,
             "schuld_s": round(self._schuld_jetzt()),
             "horizont_gehalten": self.horizont_gehalten,

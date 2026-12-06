@@ -17,6 +17,7 @@ from . import verwaiste
 from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
+from .client.abrufumfang import rechnung
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import laufzeitdaten
 from .stromtarif_lauf import Lieferung
@@ -269,6 +270,20 @@ def _abrufzustand(coordinator) -> dict[str, Any]:
     }
 
 
+def _abfragemenge(coordinator) -> dict[str, Any]:
+    """Anfragen je Durchlauf je Klasse und Gerät; am Touch dazu Abstand und Tage bis zum Hinweis.
+
+    Im Schongang rechnet das Budget den Abstand, im Standard gilt der eingestellte Takt.
+    """
+    umfang = coordinator.client.abrufumfang()
+    budget = coordinator.protokoll
+    if budget is None:
+        return umfang
+    laufzeit = budget.laufzeit_tage if budget.unter_budget else None
+    anfragen, takt = umfang["anfragen_je_durchlauf"], int(coordinator._takt)
+    return {**umfang, "rechnung": rechnung(anfragen, takt, umfang["takte"], laufzeit)}
+
+
 def _stromtarif(client) -> dict[str, Any] | None:
     """Lokaler Stromtarif: Tageslisten, Selbstprüfung, letzter Takt, Zustand der E384-Regel."""
     lieferung = getattr(client, "stromtarif", None)
@@ -297,7 +312,8 @@ def _umfang(client, entitaeten: int) -> dict[str, Any]:
         "abrufklassen": dict(sorted(nach_klasse.items())),
         "zeitprogramme": len(client.time_programs),
         "objekt_endpunkt": client._objects_supported,
-        "anfragen_seit_start": client.request_count,
+        # Logische Anfragen seit dem letzten Einlesen; Sendeversuche stehen im Abrufverhalten.
+        "logische_anfragen_seit_einlesen": client.request_count,
         "bedienebenen": client.levels,
         "fachparameter_aktiv": client.enable_advanced,
         "fachparameter_bedienbar": client.writable_advanced,
@@ -352,9 +368,10 @@ def _anlage(coordinator) -> dict[str, Any]:
         # Ohne diese Zahlen ist jede Aussage über das Abrufverhalten geschätzt.
         "abrufverhalten": client.statistik() if hasattr(client, "statistik") else {},
         "abruf": _abrufzustand(coordinator),
+        "abfragemenge": _abfragemenge(coordinator),
         "verbindung": coordinator.verbindung.diagnose(),
         # Nur am InfoWIN Touch: geschätzter Anteil am Zugriffsprotokoll und Abstand der Abrufe.
-        "zugriffsprotokoll": coordinator.protokoll.diagnose() if coordinator.protokoll else None,
+        "zugriffsprotokoll": (coordinator.protokoll.diagnose() if coordinator.protokoll else None),
         "entitaeten_nach_typ": dict(sorted(nach_typ.items())),
         "entitaeten_nach_ebene": dict(sorted(nach_ebene.items())),
         # Je Gerät eine Zeile, nicht je Datenpunkt: Sonst füllen die

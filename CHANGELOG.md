@@ -59,6 +59,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Diagnose**
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
 - Der Diagnose-Export nennt je Anlage das Profil des Abrufs.
+- Der Diagnose-Export nennt die Abfragen je Durchlauf, je Gerät und je Klasse.
+- InfoWIN Touch: Der Diagnose-Export nennt Abstand und Tage bis zum Hinweis.
 
 ### Geändert
 
@@ -98,6 +100,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - HeatNexus liest Software- und Hardwarestand nur beim Start und einmal am Tag.
 - InfoWIN Touch: HeatNexus fragt berechnete Sollwerte und die Nennleistung seltener ab ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: HeatNexus übernimmt den Alarmcode aus der Meldungsliste des Bediengeräts ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Auch Aufforderungen zur Anmeldung zählen für das Zugriffsprotokoll ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: HeatNexus liest Betriebswerte bei jedem 4., Einstellwerte bei jedem 30. Abruf ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Nach einer Änderung aus Home Assistant liest HeatNexus auch die zugehörigen Werte sofort nach.
 
 **Diagnose**
