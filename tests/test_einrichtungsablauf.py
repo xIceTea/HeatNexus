@@ -132,9 +132,6 @@ async def _neu_einrichten(hass, verbindung=None, **zusatz: Any) -> Any:
             "custom_components.heatnexus.config_flow.validate_connection",
             verbindung or _verbindung(),
         ),
-        patch(
-            "custom_components.heatnexus.config_flow.geraeteinfo_lesen", AsyncMock(return_value={})
-        ),
         patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
     ):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})

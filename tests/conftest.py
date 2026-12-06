@@ -269,6 +269,17 @@ def keine_abkuendigung_von_home_assistant():
         pytest.fail("Home Assistant meldet eine Abkündigung:\n" + "\n".join(meldungen))
 
 
+@pytest.fixture(autouse=True)
+def geraeteinfo_ohne_netz(monkeypatch):
+    """Die Einrichtung liest `info/deviceinfo` mit eigenem Client; im Test antwortet keine Steuerung."""
+    if not ha_fehlt():
+
+        async def keine(*_args, **_kwargs) -> dict:
+            return {}
+
+        monkeypatch.setattr("custom_components.heatnexus.config_flow.geraeteinfo_lesen", keine)
+
+
 @pytest.fixture
 def hass_config_dir(tmp_path_factory) -> str:
     """Je Test ein eigenes Konfigurationsverzeichnis statt des Ordners der Bibliothek.
