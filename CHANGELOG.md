@@ -17,6 +17,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
+- Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.
+
+**Werte**
+- Preise am Hybridmanager tragen die Währung aus Home Assistant statt „¤“.
 
 ## [1.17.0-beta.2] - 2026-12-06
 

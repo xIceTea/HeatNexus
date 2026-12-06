@@ -245,3 +245,15 @@ def test_die_geraeteinfo_liest_soft_und_hardwarestand(helpers):
         {"type": "climate"},
     ]
     assert helpers.modul_adressen(beschreibungen) == ["/1/60/0/4/92/0", "/1/60/0/4/93/0"]
+
+
+def test_der_waehrungsplatzhalter_der_anlage_wird_zur_waehrung_von_home_assistant():
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.helpers import mit_waehrung
+
+    koordinator = SimpleNamespace(hass=SimpleNamespace(config=SimpleNamespace(currency="CHF")))
+    assert mit_waehrung("¤/kWh", koordinator) == "CHF/kWh"
+    assert mit_waehrung("¤/t", koordinator) == "CHF/t"
+    assert mit_waehrung("kWh", object()) == "kWh"
+    assert mit_waehrung(None, object()) is None

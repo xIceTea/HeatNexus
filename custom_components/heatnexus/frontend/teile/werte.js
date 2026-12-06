@@ -123,14 +123,15 @@ export const WerteMixin = (Basis) =>
       if (!ZAHLEN_DOMAENEN.includes(domaene) || !numerisch || !/^-?\d+(\.\d+)?$/.test(state)) return null;
       if (attributes.device_class === "monetary") return null;
       const zahl = Number(state);
-      if (attributes.device_class === "duration" && DAUER_EINHEITEN[einheit] && Number.isInteger(zahl)) {
-        return mitAbstand(zahl.toLocaleString(sprache, { style: "unit", unit: DAUER_EINHEITEN[einheit], unitDisplay: "narrow" }));
-      }
       const eintrag = (this._hass.entities && this._hass.entities[entity]) || {};
       // Wie `getNumberFormatOptions` in HA: ein ganzer Schritt bei ganzem Wert zeigt keine Nachkommastelle.
       const ganz = Number.isInteger(Number(attributes.step)) && Number.isInteger(zahl);
       const stellen = eintrag.display_precision ?? (ganz ? 0 : stellenVon(state));
-      const text = zahl.toLocaleString(sprache, { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+      const format = { minimumFractionDigits: stellen, maximumFractionDigits: stellen };
+      if (attributes.device_class === "duration" && DAUER_EINHEITEN[einheit]) {
+        return mitAbstand(zahl.toLocaleString(sprache, { ...format, style: "unit", unit: DAUER_EINHEITEN[einheit], unitDisplay: "narrow" }));
+      }
+      const text = zahl.toLocaleString(sprache, format);
       if (!einheit) return text;
       const leer = einheit === "°" || (einheit === "%" && !LEER_VOR_PROZENT.includes(grundsprache(sprache))) ? "" : einheit === "°C" ? "\u202f" : " ";
       return `${text}${leer}${einheit}`;
