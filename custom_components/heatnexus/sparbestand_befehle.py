@@ -93,11 +93,12 @@ def _ws_uebernehmen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
         return
     entry, host, coordinator = gefunden
     neu = wahl(msg["aus"])
-    # Abwählen nur, wo der Sparbestand angeboten wird; alles wieder anwählen geht überall.
-    if neu and not angebot(coordinator.client.geraeteinfo):
+    bisher = aus_der_anlage(entry, host)
+    # Neu abwählen nur, wo der Sparbestand angeboten wird; wieder anwählen geht überall.
+    if not wirksam(neu) <= bisher and not angebot(coordinator.client.geraeteinfo):
         connection.send_error(msg["id"], "kein_angebot", "kein_angebot")
         return
-    neuladen = aus_der_anlage(entry, host) != wirksam(neu)
+    neuladen = bisher != wirksam(neu)
     optionen = dict(entry.options or {})
     optionen[host] = {**(optionen.get(host) or {}), CONF_FUNKTIONEN_AUS: neu}
     hass.config_entries.async_update_entry(entry, options=optionen)

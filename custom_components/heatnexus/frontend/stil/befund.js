@@ -270,7 +270,7 @@ export const BEFUND = `
   .befund-umschalt.aktiv { color: var(--hn-text); background: var(--hn-karte); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
   .befund-fehler { margin-top: 12px; color: var(--hn-sonne); }
 
-  /* „Im Blick“ unter „Ansicht bearbeiten“: „+ Kennwert“ im Kopf, Pfeile und Entfernen im Rahmen jeder Kachel, die Auswahl als Liste. */
+  /* „Im Blick“ in der Anordnung: „+ Kennwert“ im Kopf, Pfeile und Entfernen im Rahmen jeder Kachel, die Auswahl als Liste. */
   .befund-plus {
     flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
     border: 1px solid var(--hn-linie); border-radius: 16px; background: transparent; color: var(--hn-akzent-schrift);

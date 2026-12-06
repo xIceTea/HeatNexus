@@ -243,7 +243,7 @@ def schnellzugriff_ruhend(
     """Tasten, die eine eigene Wahl behält, obwohl die Anlage sie gerade nicht anbietet.
 
     Es zählt jede Entität im Register, auch an ganz abgeschalteten Teilen; die Bedingungen
-    der Angebotsliste gelten hier nicht. Gezeigt werden sie nur unter „Ansicht bearbeiten“.
+    der Angebotsliste gelten hier nicht. Gezeigt werden sie nur in der Anordnung.
     """
     vorhanden = {eintrag["kennung"] for eintrag in angeboten}
     eintraege = []

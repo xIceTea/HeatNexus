@@ -101,6 +101,16 @@ def angebot(geraeteinfo: object) -> bool:
     return ist_touch(geraeteinfo) and version.lstrip("vV").startswith("2.")
 
 
+def fuer_das_panel(entry: ConfigEntry, host: str, geraeteinfo: object) -> dict[str, Any]:
+    """Was die Karte „Abruf“ zur Wahl braucht; abgewählt heißt hier: wirksam aus."""
+    aus = aus_der_anlage(entry, host)
+    return {
+        "angebot": angebot(geraeteinfo),
+        "aus": [f for f in FUNKTIONEN if f in aus],
+        "gespeichert": gespeichert(entry, host),
+    }
+
+
 # --- Tabelle der Verbraucher ----------------------------------------------------
 
 

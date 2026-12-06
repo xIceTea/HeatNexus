@@ -68,6 +68,7 @@ from ..dashboard.anlagen import (
 from ..ebene_auf_zeit import async_register_ebene_auf_zeit
 from ..entity import steuerung_kennung
 from ..registrierung import geraet_suchen
+from ..sparbestand import fuer_das_panel
 from ..sparbestand_befehle import async_register_sparbestand
 from ..texte import uebersetze_baum, woerterbuch
 from . import marken as markenmodul
@@ -168,6 +169,9 @@ def _abruf_je_anlage(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
             lage = abruflage.lage(coordinator)
             schritt = f"anlage_{hosts.index(host)}"
             lage["optionen"] = {"eintrag": eintrag.entry_id, "schritt": schritt}
+            # Die Wahl rechnet `heatnexus/sparbestand` nach dieser Geräte-ID durch.
+            lage["geraet"] = geraet.id
+            lage["sparbestand"] = fuer_das_panel(eintrag, host, coordinator.client.geraeteinfo)
             je_anlage[geraet.id] = lage
     return je_anlage
 

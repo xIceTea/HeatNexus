@@ -116,6 +116,25 @@ async def test_ohne_angebot_wird_nichts_abgewaehlt(hass, hass_ws_client, anlage,
     assert anlage.eintrag.options[HOST]["funktionen_aus"] == []
 
 
+async def test_ohne_angebot_laesst_sich_einzeln_wieder_anwaehlen(hass, hass_ws_client, anlage):
+    """C15: Touch getauscht; die Karte „Abruf“ wählt eine Funktion nach der anderen wieder an."""
+    optionen = {HOST: {"levels": ["info"], "funktionen_aus": ["befund", "brennstoff"]}}
+    hass.config_entries.async_update_entry(anlage.eintrag, options=optionen)
+    anlage.koordinator.client.geraeteinfo = {"device": "MB6621", "version": "0.10.9"}
+    ws = await hass_ws_client(hass)
+
+    weniger = await _senden(
+        ws, type="heatnexus/sparbestand/uebernehmen", geraet=anlage.geraet, aus=["brennstoff"]
+    )
+    assert weniger["success"], weniger
+    assert anlage.eintrag.options[HOST]["funktionen_aus"] == ["brennstoff"]
+
+    neu = await _senden(
+        ws, type="heatnexus/sparbestand/uebernehmen", geraet=anlage.geraet, aus=["thermostat"]
+    )
+    assert neu["error"]["code"] == "kein_angebot"
+
+
 async def test_nur_administratoren_uebernehmen(
     hass, hass_ws_client, hass_read_only_access_token, anlage
 ):

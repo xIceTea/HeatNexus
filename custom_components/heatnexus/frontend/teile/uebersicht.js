@@ -82,9 +82,12 @@ export const UebersichtMixin = (Basis) =>
     const imBild = bild && !this._uebersichtAusgeblendet(anlage, "schaubild");
     const gezeigt = new Set(imBild ? this._zahlwerte(anlage).map((eintrag) => eintrag.entity) : []);
     const plaketten = this._plaketten(anlage);
-    if (imBild) bild.insertBefore(plaketten, bild.querySelector(".kartenkopf").nextSibling);
+    const mitStatus = !this._uebersichtAusgeblendet(anlage, "status");
+    // Plaketten im Systemstatus, nach Wahl in „Darstellung“ oder ohne Systemstatus über dem Schaubild.
+    const ueberBild = imBild && (this._stilwahl("plaketten") === "schaubild" || !mitStatus);
+    if (ueberBild) bild.insertBefore(plaketten, bild.querySelector(".kartenkopf").nextSibling);
     const wasser = this._warmwasserkarte(anlage, gezeigt);
-    const status = this._statuskarte(anlage, gezeigt, imBild ? null : plaketten);
+    const status = this._statuskarte(anlage, gezeigt, ueberBild ? null : plaketten);
     const fest = [
       { id: "schaubild", titel: "Anlagenübersicht", knoten: bild, breite: 2 },
       { id: "status", titel: "Systemstatus", knoten: status },
@@ -108,7 +111,7 @@ export const UebersichtMixin = (Basis) =>
       },
     ];
     const karten = [...fest, ...this._markenkarten(anlage)];
-    if (!imBild && this._uebersichtAusgeblendet(anlage, "status")) this._plakettenOben(anlage, karten, plaketten);
+    if (!ueberBild && !mitStatus) this._plakettenOben(anlage, karten, plaketten);
     return karten;
   }
 
@@ -165,7 +168,7 @@ export const UebersichtMixin = (Basis) =>
     return knoten;
   }
 
-  /** Die Plaketten der Anlage; sie stehen über dem Schaubild, ohne sichtbares Schaubild im Systemstatus. */
+  /** Die Plaketten der Anlage; sie stehen im Systemstatus oder, nach Wahl in „Darstellung“, über dem Schaubild. */
   _plaketten(anlage) {
     const leiste = document.createElement("div");
     leiste.className = "plaketten";
@@ -409,7 +412,7 @@ export const UebersichtMixin = (Basis) =>
    * Der Systemstatus – **ohne** die Störungskarte, damit beide getrennt aufrücken.
    *
    * Oben die Leitwerte, die keine andere Karte zeigt, dann die Zeilen ohne die Werte aus dem Schaubild
-   * (`imBild`), ab zwei Erzeugern je Erzeuger ein Block. Ohne sichtbares Schaubild stehen hier die `plaketten`.
+   * (`imBild`), ab zwei Erzeugern je Erzeuger ein Block. Oben stehen die `plaketten`, außer über dem Schaubild.
    */
   _statuskarte(anlage, imBild = new Set(), plaketten = null) {
     const karte = this._karte("Systemstatus");
@@ -617,14 +620,14 @@ export const UebersichtMixin = (Basis) =>
   // Schnellzugriff
   // -------------------------------------------------------------------
   /**
-   * Die gewählten Tasten einer Anlage, ohne eigene Wahl die Vorgabe des Servers. Unter „Ansicht bearbeiten“
+   * Die gewählten Tasten einer Anlage, ohne eigene Wahl die Vorgabe des Servers. In der Anordnung
    * stehen sie im Rahmen zum Umsortieren und lösen nichts aus; „+ Taste“ wählt aus allen Tasten der Anlage.
    */
   _schnellzugriff(anlage) {
     const alle = anlage.schnellzugriff || [];
     const hatEigene = Array.isArray((this._einstellungen().schnellzugriff || {})[anlage.id]);
     const kennungen = this._schnellzugriffKennungen(anlage);
-    // Abgeschaltete Tasten der Wahl stehen nur unter „Ansicht bearbeiten“, ausgegraut zum Entfernen.
+    // Abgeschaltete Tasten der Wahl stehen nur in der Anordnung, ausgegraut zum Entfernen.
     const ruhend = this._anordnen ? anlage.schnellzugriff_ruhend || [] : [];
     const finden = (kennung) => alle.find((e) => e.kennung === kennung) || ruhend.find((e) => e.kennung === kennung);
     const eintraege = kennungen.map(finden).filter(Boolean);
@@ -748,14 +751,14 @@ export const UebersichtMixin = (Basis) =>
       satz.textContent = this._t("Tasten der Anlage hier hinzufügen.");
       leer.append(this._schnellzugriffPlus(anlage), satz);
     } else {
-      satz.textContent = this._t("Noch keine Taste gewählt. Tasten fügst du unter „Ansicht bearbeiten“ hinzu.");
+      satz.textContent = this._t("Noch keine Taste gewählt. Tasten fügst du unter „Anordnung“ hinzu.");
       leer.appendChild(satz);
     }
     return leer;
   }
 
   /**
-   * Unter „Ansicht bearbeiten“: die Taste gesperrt im Rahmen mit Pfeilen und Entfernen. Ziehen und die
+   * In der Anordnung: die Taste gesperrt im Rahmen mit Pfeilen und Entfernen. Ziehen und die
    * Pfeiltasten wirken nur am Rahmen; so ändert kein Pfeil den Wert eines Auswahlfelds.
    */
   _schnellzugriffRahmen(anlage, knoten, kennung, kennungen, sichtbar) {
@@ -862,7 +865,7 @@ export const UebersichtMixin = (Basis) =>
     }
 
     taste.addEventListener("click", async () => {
-      // Unter „Ansicht bearbeiten“ steht die Taste gesperrt im Rahmen und löst nichts aus.
+      // In der Anordnung steht die Taste gesperrt im Rahmen und löst nichts aus.
       if (taste.disabled || taste.closest("[inert]")) return;
       // **Läuft die Ladung, bricht dieselbe Taste sie ab – und tut sonst
       // nichts.** Die Bedingung darf nicht zusätzlich an der Betriebswahl

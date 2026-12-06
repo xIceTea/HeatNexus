@@ -17,7 +17,7 @@ Integration erst installieren zu müssen.
 
 **Übersicht.** Oben steht das Anlagenschaubild mit den wichtigsten
 Temperaturen, etwa der Kesseltemperatur, den Temperaturen im Puffer und dem
-Vorlauf der Heizkreise. Über dem Bild zeigen Plaketten, ob die Anlage in Ordnung ist
+Vorlauf der Heizkreise. Oben im Systemstatus zeigen Plaketten, ob die Anlage in Ordnung ist
 und wie die Verbindung zur Steuerung steht. Ein Sonderbetrieb des Kessels wie
 Serviceausbrand oder Kaminkehrer erscheint dort ebenso wie eine Meldung, sobald
 die Steuerung nicht erreichbar ist. Für Automationen meldet der Sensor
@@ -27,7 +27,7 @@ Vorratsbehälter und den Restlaufzeiten. Jeder Wert steht nur einmal auf der
 Seite, deshalb fehlt im Systemstatus, was das Schaubild schon zeigt. Am Handy
 steht das Schaubild ganz oben.
 Der Schnellzugriff zeigt ohne eigene Wahl die Tasten, die in keiner anderen
-Karte stehen. Unter „Ansicht bearbeiten“ wählst du mit „+ Taste“ je Anlage selbst aus,
+Karte stehen. Unter „Anordnung“ wählst du mit „+ Taste“ je Anlage selbst aus,
 welche Tasten dort erscheinen, und ordnest sie mit den Pfeilen oder durch Ziehen.
 
 **Schaubild in Bewegung.** Die Pumpen drehen sich, solange sie fördern, und
@@ -37,7 +37,7 @@ Stichleitungen sieht man, wohin die Wärme gerade geht.
 
 <a id="stoerung"></a>
 
-**Meldungen.** Liegt eine Meldung an, wechselt die Plakette über dem Schaubild
+**Meldungen.** Liegt eine Meldung an, wechselt die Plakette
 von „Anlage in Ordnung" auf die Art der Meldung, wie Windhager sie nennt: „Info-Meldung
 anliegend" in Blau, „Fehler-Meldung anliegend" in Gelb, „Alarm-Meldung
 anliegend" in Rot. Die Karte „Meldungen" nennt den Klartext des Herstellers
@@ -146,6 +146,12 @@ HeatNexus Messwerte, Betriebswerte und Einstellwerte liest. An einem
 voraussichtliche Datum des Neustart-Hinweises. Eine Tabelle listet je Gerät,
 wie viele Abfragen ein Durchlauf kostet. Daran ist abzulesen, wo das
 Abschalten nicht gebrauchter Entitäten am meisten spart.
+
+An einem InfoWIN Touch mit Software 2.x lassen sich dort im Abschnitt
+„Sparbestand“ Thermostat, Automatik, Auswertung und Brennstoff abwählen. Eine
+Tabelle rechnet bei jedem Häkchen Abfragen, Abstand der Werte und Tage bis zum
+Hinweis vor. Übernehmen können nur Administratoren; die Entitäten werden
+deaktiviert, nicht gelöscht.
 
 <a id="ebene-auf-zeit"></a>
 
