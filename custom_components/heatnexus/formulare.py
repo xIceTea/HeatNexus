@@ -155,12 +155,22 @@ def benutzer_auswahl() -> SelectSelector:
 
 
 async def validate_connection(
-    host: str, password: str, username: str = DEFAULT_USERNAME, port: int = STANDARD_PORT
+    host: str,
+    password: str,
+    username: str = DEFAULT_USERNAME,
+    port: int = STANDARD_PORT,
+    *,
+    geraeteinfo: dict | None = None,
 ) -> list:
-    """Prüfen, ob die Anlage antwortet, und ihre Struktur zurückgeben."""
+    """Prüfen, ob die Anlage antwortet, und ihre Struktur zurückgeben.
+
+    Ein übergebenes `geraeteinfo` füllt dieselbe Sitzung mit Modell und Softwarestand.
+    """
     client = WindhagerHttpClient(host=host, password=password, username=username, port=port)
     try:
         data, status = await client.probe()
+        if geraeteinfo is not None and status == 200 and isinstance(data, list):
+            geraeteinfo.update(await _geraeteinfo(client, host))
     except (aiohttp.ClientError, TimeoutError) as fehler:
         # Abgewiesen oder ohne Antwort, etwa bei falschem Port: keine Verbindung, kein Programmfehler.
         raise CannotConnect from fehler
@@ -195,17 +205,14 @@ async def wert_lesen(host: str, password: str, username: str, port: int, oid: st
         await client.close()
 
 
-async def geraeteinfo_lesen(host: str, password: str, username: str, port: int) -> dict:
-    """Modell und Softwarestand der Steuerung, ohne Eintrag; ohne Antwort leer."""
-    client = WindhagerHttpClient(host=host, password=password, username=username, port=port)
+async def _geraeteinfo(client: WindhagerHttpClient, host: str) -> dict:
+    """Modell und Softwarestand; ohne Antwort leer."""
     try:
         return await client.geraeteinfo_holen()
     except Exception as fehler:
         # Ohne Geräteinfo entfällt der Schritt zum InfoWIN Touch; das soll im Protokoll stehen.
         _LOGGER.warning("Geräteinfo von %s nicht lesbar: %s", host, fehler or type(fehler).__name__)
         return {}
-    finally:
-        await client.close()
 
 
 def funktionstypen(struktur: list) -> list[int]:

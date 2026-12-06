@@ -1,24 +1,57 @@
 """Lage des Abrufs einer Steuerung: Profil, Alter der Werte, Abfragen je Gerät, Zugriffsprotokoll.
 
-Eine Stelle für Optionen, Panel (Reiter „Wartung“) und den Sensor des Neustart-Hinweises.
+Eine Stelle für Optionen, Panel (Reiter „Wartung“), Diagnose und den Sensor des Neustart-Hinweises.
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
+
+from homeassistant.util import dt as dt_util
 
 from .client.abrufumfang import ANFRAGEN_BIS_HINWEIS, rechnung
 from .const import POLL_FAST, POLL_NORMAL, POLL_SLOW
 
 
-def hinweis_am(anfragen_bisher: int, anfragen: float, abstand_s: float) -> datetime | None:
-    """Wann das Zugriffsprotokoll die Schwelle des Hinweises erreicht; schon erreicht: jetzt."""
+def hinweis_am(anfragen_bisher: int, anfragen: float, abstand_s: float) -> date | None:
+    """Tag, an dem das Zugriffsprotokoll die Schwelle des Hinweises erreicht; schon erreicht: heute."""
     if anfragen <= 0 or abstand_s <= 0:
         return None
     rest = max(0, ANFRAGEN_BIS_HINWEIS - anfragen_bisher)
-    sekunden = rest / anfragen * abstand_s
-    return datetime.now(UTC).replace(microsecond=0) + timedelta(seconds=sekunden)
+    return (dt_util.now() + timedelta(seconds=rest / anfragen * abstand_s)).date()
+
+
+def _laufzeit(budget) -> int | None:
+    """Die Laufzeit, solange das Budget den Abstand bestimmt (Schongang am Touch)."""
+    return budget.laufzeit_tage if budget is not None and budget.unter_budget else None
+
+
+def rechnung_der_anlage(coordinator, umfang: dict[str, Any]) -> dict[str, Any]:
+    """Alter der Werte und Tage bis zum Hinweis zum Umfang; im Schongang am Touch mit Laufzeit."""
+    laufzeit = _laufzeit(coordinator.protokoll)
+    return rechnung(umfang["anfragen_je_durchlauf"], coordinator.takt, umfang["takte"], laufzeit)
+
+
+def _protokoll(budget, anfragen: float, gerechnet: dict[str, Any]) -> dict[str, Any]:
+    am = hinweis_am(budget.anfragen, anfragen, gerechnet["abstand_s"])
+    return {
+        "anfragen": budget.anfragen,
+        "seit": budget.seit,
+        "hinweis_am": am.isoformat() if am else None,
+        "hinweis_erreicht": budget.hinweis_erreicht,
+        "dringend": budget.dringend,
+        "laufzeit_gehalten": gerechnet["laufzeit_gehalten"],
+    }
+
+
+def protokoll_stand(coordinator) -> dict[str, Any] | None:
+    """Nur der Teil zum Zugriffsprotokoll; ohne Budget None."""
+    if (budget := coordinator.protokoll) is None:
+        return None
+    umfang = coordinator.client.abrufumfang()
+    gerechnet = rechnung_der_anlage(coordinator, umfang)
+    return _protokoll(budget, umfang["anfragen_je_durchlauf"], gerechnet)
 
 
 def lage(coordinator) -> dict[str, Any]:
@@ -26,14 +59,13 @@ def lage(coordinator) -> dict[str, Any]:
     client = coordinator.client
     umfang = client.abrufumfang()
     budget = coordinator.protokoll
-    laufzeit = budget.laufzeit_tage if budget is not None and budget.unter_budget else None
     anfragen = umfang["anfragen_je_durchlauf"]
-    gerechnet = rechnung(anfragen, coordinator.takt, umfang["takte"], laufzeit)
+    gerechnet = rechnung_der_anlage(coordinator, umfang)
     alter = gerechnet["alter_s"]
-    ergebnis: dict[str, Any] = {
+    return {
         "profil": client.profil,
-        "touch": budget is not None,
-        "laufzeit_tage": laufzeit,
+        "touch": client.ist_touch,
+        "laufzeit_tage": _laufzeit(budget),
         "alter_s": {
             "messwerte": alter.get(POLL_FAST),
             "betriebswerte": alter.get(POLL_NORMAL),
@@ -45,16 +77,5 @@ def lage(coordinator) -> dict[str, Any]:
             {"geraet": z["geraet"], "anfragen_je_durchlauf": z["anfragen_je_durchlauf"]}
             for z in umfang["je_geraet"]
         ],
-        "protokoll": None,
+        "protokoll": None if budget is None else _protokoll(budget, anfragen, gerechnet),
     }
-    if budget is not None:
-        am = hinweis_am(budget.anfragen, anfragen, gerechnet["abstand_s"])
-        ergebnis["protokoll"] = {
-            "anfragen": budget.anfragen,
-            "seit": budget.seit,
-            "hinweis_am": am.isoformat() if am else None,
-            "hinweis_erreicht": budget.anfragen >= ANFRAGEN_BIS_HINWEIS,
-            "dringend": budget.dringend,
-            "laufzeit_gehalten": gerechnet["laufzeit_gehalten"],
-        }
-    return ergebnis

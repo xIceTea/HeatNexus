@@ -14,13 +14,18 @@ pytestmark = requires_ha()
 
 if not ha_fehlt():
     from custom_components.heatnexus import abrufwahl
-    from custom_components.heatnexus.client.abrufumfang import frische
+    from custom_components.heatnexus.client.abrufumfang import rechnung
     from custom_components.heatnexus.const import (
         CONF_ABRUF,
         CONF_LAUFZEIT,
         CONF_PROFIL,
         CONF_UPDATE_INTERVAL,
+        LAUFZEIT_VORGABE,
         LAUFZEITEN_TAGE,
+        POLL_FAST,
+        POLL_NORMAL,
+        POLL_SLOW,
+        POLL_TAKTE_UNTER_BUDGET,
         PROFIL_SCHONGANG,
         PROFIL_STANDARD,
     )
@@ -59,17 +64,13 @@ async def test_am_touch_ist_der_schongang_vorgewaehlt(monkeypatch):
 
 async def test_ohne_touch_ist_der_standard_vorgewaehlt(monkeypatch):
     felder = (await _optionen(OHNE_TOUCH, monkeypatch))._abruffeld(HOST)
-    assert _feld(felder, CONF_PROFIL).default() == PROFIL_STANDARD
+    assert _feld(felder, CONF_ABRUF).default() == PROFIL_STANDARD
 
 
 async def test_die_laufzeit_gibt_es_nur_am_touch(monkeypatch):
     felder = (await _optionen(OHNE_TOUCH, monkeypatch))._abruffeld(HOST)
-    assert [str(k) for k in felder] == [CONF_PROFIL]
-    assert not any("Tage" in text for text in _beschriftungen(felder, CONF_PROFIL))
-
-    neu: dict = {}
-    abrufwahl.uebernehmen({}, neu, PROFIL_SCHONGANG, PROFIL_STANDARD)
-    assert neu == {CONF_PROFIL: PROFIL_SCHONGANG}
+    assert [str(k) for k in felder] == [CONF_ABRUF]
+    assert not any("Tage" in text for text in _beschriftungen(felder, CONF_ABRUF))
 
 
 async def test_jede_zeile_am_touch_nennt_drei_angaben_zur_frische(monkeypatch):
@@ -88,20 +89,26 @@ async def test_das_budget_haelt_die_kuerzeste_und_die_laengste_laufzeit(tage):
     client.geraeteinfo = dict(TOUCH)
     anfragen = client.abrufumfang_im_profil(PROFIL_SCHONGANG)["anfragen_je_durchlauf"]
 
-    werte = frische(anfragen, tage, 60)
+    werte = rechnung(anfragen, 60, POLL_TAKTE_UNTER_BUDGET, tage)
 
+    alter = werte["alter_s"]
     assert werte["laufzeit_gehalten"] is True
     assert werte["tage_bis_hinweis"] >= tage - 0.1
-    assert werte["messwerte_s"] < werte["betriebswerte_s"] < werte["einstellwerte_s"]
+    assert alter[POLL_FAST] < alter[POLL_NORMAL] < alter[POLL_SLOW]
 
 
-def test_eine_unveraenderte_wahl_schreibt_die_vorgabe_nicht_fest():
-    # Nur so übernimmt eine neue Laufzeit ohne Neuladen des Eintrags.
+def test_profil_und_laufzeit_stehen_nach_dem_speichern_immer_da():
     neu: dict = {}
-    abrufwahl.uebernehmen({}, neu, "schongang_60", PROFIL_SCHONGANG)
-    assert neu == {}
-    abrufwahl.uebernehmen({}, neu, "schongang_30", PROFIL_SCHONGANG)
-    assert neu == {CONF_LAUFZEIT: 30}
+    abrufwahl.uebernehmen({}, neu, "schongang_60")
+    assert neu == {CONF_PROFIL: PROFIL_SCHONGANG, CONF_LAUFZEIT: LAUFZEIT_VORGABE}
+    # Ohne Laufzeit in der Wahl bleibt die gespeicherte.
+    neu = {}
+    abrufwahl.uebernehmen({CONF_LAUFZEIT: 30}, neu, PROFIL_STANDARD)
+    assert neu == {CONF_PROFIL: PROFIL_STANDARD, CONF_LAUFZEIT: 30}
+    # Ohne gültige Wahl bleibt beides, wie es war.
+    neu = {}
+    abrufwahl.uebernehmen({CONF_PROFIL: PROFIL_SCHONGANG, CONF_LAUFZEIT: 14}, neu, None)
+    assert neu == {CONF_PROFIL: PROFIL_SCHONGANG, CONF_LAUFZEIT: 14}
 
 
 def test_ein_intervall_unter_60_sekunden_wird_abgelehnt():
@@ -133,17 +140,23 @@ async def test_ein_gespeichertes_kleines_intervall_steht_danach_als_60_sekunden_
     assert eintrag.options[CONF_UPDATE_INTERVAL] == erwartet
 
 
+def _budget(laufzeit_tage: int, anfragen: int) -> SimpleNamespace:
+    return SimpleNamespace(
+        laufzeit_tage=laufzeit_tage,
+        unter_budget=True,
+        anfragen=anfragen,
+        seit="2026-12-01T00:00:00+00:00",
+        dringend=False,
+        hinweis_erreicht=False,
+    )
+
+
 async def test_die_lage_fuer_den_reiter_wartung():
     from custom_components.heatnexus.abruflage import lage
 
     client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
-    budget = SimpleNamespace(
-        laufzeit_tage=30,
-        unter_budget=True,
-        anfragen=1000,
-        seit="2026-12-01T00:00:00+00:00",
-        dringend=False,
-    )
+    client.geraeteinfo = dict(TOUCH)
+    budget = _budget(laufzeit_tage=30, anfragen=1000)
     daten = lage(SimpleNamespace(client=client, takt=60, protokoll=budget))
 
     assert set(daten) == {
@@ -160,52 +173,38 @@ async def test_die_lage_fuer_den_reiter_wartung():
     assert daten["laufzeit_tage"] == 30
     assert daten["protokoll"]["anfragen"] == 1000
     assert daten["protokoll"]["laufzeit_gehalten"] is True
-    assert daten["protokoll"]["hinweis_am"]
+    # Nur das Datum: Mit Uhrzeit wichen die Panel-Daten bei jedem Abruf ab.
+    assert date.fromisoformat(daten["protokoll"]["hinweis_am"])
+    assert len(daten["protokoll"]["hinweis_am"]) == len("2026-12-06")
+    assert daten["touch"] is True
+    # Ob es ein Touch ist, sagt die Geräteinfo, nicht das Budget.
+    assert lage(SimpleNamespace(client=client, takt=60, protokoll=None))["touch"] is True
+    client.geraeteinfo = dict(OHNE_TOUCH)
     ohne = lage(SimpleNamespace(client=client, takt=60, protokoll=None))
     assert ohne["protokoll"] is None and ohne["touch"] is False
 
 
-async def test_der_sensor_nennt_das_datum_des_hinweises(monkeypatch):
+async def test_der_sensor_nennt_das_datum_des_hinweises():
     from custom_components.heatnexus.sensor import neustart_hinweis
 
     client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
-    budget = SimpleNamespace(
-        laufzeit_tage=60,
-        unter_budget=True,
-        anfragen=5,
-        seit="2026-12-01T00:00:00+00:00",
-        dringend=False,
-    )
+    client.geraeteinfo = dict(TOUCH)
+    budget = _budget(laufzeit_tage=60, anfragen=5)
     coordinator = SimpleNamespace(
         client=client, takt=60, protokoll=budget, last_update_success=True
     )
-    monkey = neustart_hinweis.NeustartHinweisSensor.__new__(neustart_hinweis.NeustartHinweisSensor)
-    monkey.coordinator = coordinator
-    monkey.async_write_ha_state = lambda: None
-    aufrufe: list[int] = []
-    rechnen = neustart_hinweis.lage
+    sensor = neustart_hinweis.NeustartHinweisSensor.__new__(neustart_hinweis.NeustartHinweisSensor)
+    sensor.coordinator = coordinator
+    erster, attribute = sensor.native_value, sensor.extra_state_attributes
 
-    def lage_zaehlen(c):
-        aufrufe.append(1)
-        return rechnen(c)
-
-    monkeypatch.setattr(neustart_hinweis, "lage", lage_zaehlen)
-    monkey._handle_coordinator_update()
-    erster = monkey.native_value
-    attribute = monkey.extra_state_attributes
-    assert len(aufrufe) == 1
-    # Ein zweiter Durchlauf am selben Tag ändert den Zustand nicht.
+    # Ein zweiter Durchlauf am selben Tag schreibt weder Zustand noch Attribute neu.
     budget.anfragen += 40
-    monkey._handle_coordinator_update()
     assert type(erster) is date
-    assert monkey.native_value == erster
+    assert sensor.native_value == erster
+    assert sensor.extra_state_attributes == attribute
 
-    assert monkey.available is True
-    assert attribute == {
-        "abfragen_seit_neustart": 5,
-        "gezaehlt_seit": "2026-12-01T00:00:00+00:00",
-        "laufzeit_tage": 60,
-    }
+    assert sensor.available is True
+    assert attribute == {"gezaehlt_seit": "2026-12-01T00:00:00+00:00", "laufzeit_tage": 60}
     # Ohne InfoWIN Touch entsteht kein Sensor.
     client.geraeteinfo = dict(OHNE_TOUCH)
     ohne = SimpleNamespace(client=client, protokoll=None)
@@ -253,6 +252,52 @@ async def test_allgemein_zeigt_hoechstens_die_untergrenze_als_vorgabe(hass, monk
     assert formular["description_placeholders"]["intervall"]
 
 
+STRUKTUR = [{"neuronId": "k", "functions": []}]
+
+
+def _anfragen_zaehlen(monkeypatch, deviceinfo) -> tuple[list[str], list[object]]:
+    """Jede Anfrage und jeden Client der Prüfung festhalten, ohne ins Netz zu gehen."""
+    from custom_components.heatnexus import formulare
+
+    gefragt: list[str] = []
+    clients: list[object] = []
+    anlegen = formulare.WindhagerHttpClient.__init__
+
+    def init(self, *args, **kwargs):
+        clients.append(self)
+        anlegen(self, *args, **kwargs)
+
+    async def get(self, url, semaphore=None):
+        gefragt.append(url)
+        if url.endswith("/lookup/1"):
+            return STRUKTUR, 200
+        if isinstance(deviceinfo, Exception):
+            raise deviceinfo
+        return dict(deviceinfo), 200
+
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "__init__", init)
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "_get", get)
+    return gefragt, clients
+
+
+async def test_die_pruefung_liest_die_geraeteinfo_in_derselben_sitzung(monkeypatch):
+    # Am Touch kostet jede Anfrage samt 401 eine Protokollzeile; die LON-Fassung braucht hier niemand.
+    from custom_components.heatnexus import formulare
+
+    gefragt, clients = _anfragen_zaehlen(monkeypatch, TOUCH)
+    info: dict = {}
+
+    struktur = await formulare.validate_connection(HOST, "geheim", "USER", 80, geraeteinfo=info)
+
+    assert struktur == STRUKTUR
+    assert info == TOUCH
+    assert len(clients) == 1
+    assert gefragt == [
+        f"http://{HOST}/api/1.0/lookup/1",
+        f"http://{HOST}/api/1.0/info/deviceinfo",
+    ]
+
+
 async def test_eine_fehlende_geraeteinfo_steht_als_warnung_mit_grund_im_protokoll(
     monkeypatch, caplog
 ):
@@ -260,19 +305,38 @@ async def test_eine_fehlende_geraeteinfo_steht_als_warnung_mit_grund_im_protokol
 
     from custom_components.heatnexus import formulare
 
-    class OhneAntwort:
-        def __init__(self, **_angaben) -> None:
-            pass
-
-        async def geraeteinfo_holen(self) -> dict:
-            raise TimeoutError("keine Antwort")
-
-        async def close(self) -> None:
-            pass
-
-    monkeypatch.setattr(formulare, "WindhagerHttpClient", OhneAntwort)
+    _anfragen_zaehlen(monkeypatch, TimeoutError("keine Antwort"))
+    info: dict = {}
     with caplog.at_level(logging.WARNING, logger=formulare.__name__):
-        assert await formulare.geraeteinfo_lesen(HOST, "geheim", "USER", 80) == {}
+        struktur = await formulare.validate_connection(HOST, "geheim", "USER", 80, geraeteinfo=info)
 
+    assert struktur == STRUKTUR and info == {}
     warnungen = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert len(warnungen) == 1 and "keine Antwort" in warnungen[0].getMessage()
+
+
+async def test_die_schaetzung_laedt_die_datenbank_ausserhalb_der_ereignisschleife(
+    hass, monkeypatch
+):
+    import threading
+
+    from custom_components.heatnexus import device_db
+    from custom_components.heatnexus.config_flow import WindhagerConfigFlow
+
+    geladen_in: list[int] = []
+    laden = device_db.preload
+
+    def preload() -> None:
+        geladen_in.append(threading.get_ident())
+        laden()
+
+    monkeypatch.setattr(device_db, "preload", preload)
+    device_db._db.cache_clear()
+    ablauf = WindhagerConfigFlow()
+    ablauf.hass, ablauf.flow_id = hass, "abruf"
+    ablauf._systeme = [{"label": "Heizhaus", "geraeteinfo": TOUCH, "funktionstypen": [9, 20]}]
+
+    formular = await ablauf.async_step_abruf()
+
+    assert formular["step_id"] == "abruf"
+    assert geladen_in and geladen_in[0] != threading.get_ident()

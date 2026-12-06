@@ -8,6 +8,7 @@ Adresse). In Home Assistant erscheint das als ein Gerät mit Untergeräten.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import date
 import ipaddress
 import logging
 import re
@@ -43,10 +44,10 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import abruflage, abrufwahl, protokoll, steuerungen, stromtarif_takt
+from . import abruflage, abrufwahl, device_db, protokoll, steuerungen, stromtarif_takt
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.abrufumfang import schaetzung
-from .client.gemeinsam import ist_touch
+from .client.gemeinsam import ist_touch, profil_ohne_wahl
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
     BEFUND_UMZUG,
@@ -62,7 +63,6 @@ from .const import (
     CONF_MARKEN_STATUS,
     CONF_MELDUNG_EINLESEN,
     CONF_PANEL,
-    CONF_PROFIL,
     CONF_SPRACHE,
     CONF_SPRACHE_ANLAGE,
     CONF_STARTWERTE,
@@ -95,7 +95,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .energy_pilot import einschalten_vormerken
-from .erkennungsstand import laufzeitdaten, store_key
+from .erkennungsstand import laufzeit_der_anlage, laufzeitdaten, store_key
 from .exceptions import CannotConnect, InvalidAuth
 from .formulare import (
     adresse_lesen,
@@ -104,7 +104,6 @@ from .formulare import (
     beschreibe,
     energy_pilot_praefix,
     funktionstypen,
-    geraeteinfo_lesen,
     gruppen_ableiten,
     gruppen_aufloesen,
     level_schema,
@@ -120,7 +119,7 @@ from .helpers import poll_takte
 from .migration import entity_ids_umbenennen
 from .repairs import adresshinweise_entfernen
 from .stromtarif_lauf import praefix_der_waermepumpe
-from .texte import gemeinsame_wahl, woerterbuch_zu
+from .texte import fuellen, gemeinsame_wahl, woerterbuch_zu
 from .waermequelle_flow import WaermequelleSubentryFlow
 
 if TYPE_CHECKING:
@@ -134,11 +133,18 @@ _MAC_IM_NAMEN = re.compile(r"\[([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})\]")
 
 
 async def _verbindung_pruefen(
-    host: str, passwort: str, benutzer: str, port: int = STANDARD_PORT
+    host: str,
+    passwort: str,
+    benutzer: str,
+    port: int = STANDARD_PORT,
+    geraeteinfo: dict | None = None,
 ) -> tuple[list | None, str]:
     """Die Struktur der Anlage, sonst der Fehlerschlüssel für das Formular."""
     try:
-        return await validate_connection(host, passwort, benutzer, port=port), ""
+        verbindung = await validate_connection(
+            host, passwort, benutzer, port=port, geraeteinfo=geraeteinfo
+        )
+        return verbindung, ""
     except InvalidAuth:
         return None, "invalid_auth"
     except CannotConnect:
@@ -445,8 +451,9 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "already_configured"
             else:
                 benutzer = (user_input.get(CONF_USERNAME) or DEFAULT_USERNAME).strip()
+                info: dict = {}
                 struktur, fehler = await _verbindung_pruefen(
-                    host, user_input[CONF_PASSWORD], benutzer, port
+                    host, user_input[CONF_PASSWORD], benutzer, port, geraeteinfo=info
                 )
                 kennung = anlagenkennung(struktur) if not fehler else ""
                 if fehler:
@@ -455,7 +462,6 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                     errors["base"] = "steuerung_bekannt"
                     platzhalter["eintrag"] = vergeben
                 else:
-                    info = await geraeteinfo_lesen(host, user_input[CONF_PASSWORD], benutzer, port)
                     self._systeme.append(
                         {
                             CONF_LABEL: user_input[CONF_LABEL].strip() or host,
@@ -501,6 +507,8 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             return await self._naechste_steuerung()
         buch = woerterbuch_zu(self)
         fct = system.get("funktionstypen") or []
+        if not device_db.geladen():
+            await self.hass.async_add_executor_job(device_db.preload)
         schongang = schaetzung(fct, POLL_TAKTE_UNTER_BUDGET, schongang=True)
         standard = schaetzung(fct, poll_takte(UPDATE_INTERVAL), schongang=False)
         vorgabe = abrufwahl.wahl_wert(PROFIL_SCHONGANG, LAUFZEIT_VORGABE)
@@ -548,8 +556,8 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             # später je Anlage getrennt ändern.
             for system in self._systeme:
                 je_anlage = dict(gemeinsam)
-                if "abruf" in system:
-                    abrufwahl.uebernehmen({}, je_anlage, system["abruf"], "")
+                wahl = system.get("abruf") or profil_ohne_wahl(system.get("geraeteinfo"))
+                abrufwahl.uebernehmen({}, je_anlage, wahl)
                 options[system[CONF_HOST]] = je_anlage
 
             # Kennung aus den Seriennummern; nur wenn eine Anlage keine
@@ -1163,7 +1171,7 @@ class WindhagerOptionsFlow(OptionsFlow):
         self, host: str, je_anlage: Mapping[str, Any], options: dict[str, Any], user_input: dict
     ) -> ConfigFlowResult:
         """Die Eingaben des Schritts „Steuerung“ übernehmen; mit „Individuell“ folgt ein zweiter."""
-        wahl = user_input.pop(CONF_ABRUF, None) or user_input.pop(CONF_PROFIL, None)
+        wahl = user_input.pop(CONF_ABRUF, None)
         benutzer = (user_input.pop(CONF_USERNAME, None) or DEFAULT_USERNAME).strip()
         self._bezeichnung = (user_input.pop(CONF_LABEL, None) or "").strip()
         self._ids_anpassen = bool(user_input.pop(CONF_IDS_ANPASSEN, False))
@@ -1176,7 +1184,7 @@ class WindhagerOptionsFlow(OptionsFlow):
         else:
             user_input[CONF_ZUSATZWERTE] = list(je_anlage.get(CONF_ZUSATZWERTE, []))
         neu = normalize_options(user_input)
-        abrufwahl.uebernehmen(je_anlage, neu, wahl, self._profil_vorgabe(host))
+        abrufwahl.uebernehmen(je_anlage, neu, wahl)
         if GRUPPE_INDIVIDUELL in gruppen:
             # Der zweite Schritt zeigt die Einzelwerte, vorbelegt mit dem,
             # was die Gruppen ergeben.
@@ -1188,14 +1196,9 @@ class WindhagerOptionsFlow(OptionsFlow):
         return self.async_create_entry(data=options)
 
     def _coordinator(self, host: str):
+        """Der Koordinator der Anlage, solange der Eintrag geladen ist."""
         daten = getattr(self.config_entry, "runtime_data", None) or {}
         return (daten.get("coordinators") or {}).get(host)
-
-    def _profil_vorgabe(self, host: str) -> str:
-        """Das Profil ohne eigene Wahl: am InfoWIN Touch der Schongang."""
-        client = getattr(self._coordinator(host), "client", None)
-        touch = ist_touch(getattr(client, "geraeteinfo", None))
-        return PROFIL_SCHONGANG if touch else PROFIL_STANDARD
 
     def _abruffeld(self, host: str) -> dict:
         """Profil, am InfoWIN Touch mit Laufzeit; ohne geladene Anlage entfällt das Feld."""
@@ -1207,9 +1210,9 @@ class WindhagerOptionsFlow(OptionsFlow):
         standard = client.abrufumfang_im_profil(PROFIL_STANDARD)["anfragen_je_durchlauf"]
         schongang = client.abrufumfang_im_profil(PROFIL_SCHONGANG)["anfragen_je_durchlauf"]
         buch = woerterbuch_zu(self)
-        if ist_touch(client.geraeteinfo):
-            tage = coordinator.protokoll.laufzeit_tage if coordinator.protokoll else None
-            vorgabe = abrufwahl.wahl_wert(client.profil, tage or LAUFZEIT_VORGABE)
+        if client.ist_touch:
+            tage = laufzeit_der_anlage(self.config_entry, host)
+            vorgabe = abrufwahl.wahl_wert(client.profil, tage)
             return abrufwahl.feld_touch(buch, vorgabe, schongang, standard, intervall)
         return abrufwahl.feld_profil(buch, client.profil, standard, schongang, intervall)
 
@@ -1219,31 +1222,27 @@ class WindhagerOptionsFlow(OptionsFlow):
         if coordinator is None or coordinator.protokoll is None:
             return ""
         buch = woerterbuch_zu(self)
-        stand = abruflage.lage(coordinator)["protokoll"]
+        stand = abruflage.protokoll_stand(coordinator)
         info = coordinator.client.geraeteinfo
-        text = buch("InfoWIN Touch, Software {version}.").replace(
-            "{version}", abrufwahl.fassung(info)
-        )
+        text = fuellen(buch("InfoWIN Touch, Software {version}."), version=abrufwahl.fassung(info))
         seit = dt_util.parse_datetime(stand["seit"] or "")
-        am = dt_util.parse_datetime(stand["hinweis_am"] or "")
-        if seit and am:
+        if seit and stand["hinweis_am"]:
             sprache = getattr(buch, "sprache", "de")
-            text += " " + (
+            text += " " + fuellen(
                 buch(
                     "Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. "
                     "Der Neustart-Hinweis kommt voraussichtlich am {am}."
-                )
-                .replace("{seit}", abrufwahl.datum(seit, sprache))
-                .replace("{anzahl}", str(stand["anfragen"]))
-                .replace("{am}", abrufwahl.datum(am, sprache))
+                ),
+                seit=abrufwahl.datum(dt_util.as_local(seit).date(), sprache),
+                anzahl=stand["anfragen"],
+                am=abrufwahl.datum(date.fromisoformat(stand["hinweis_am"]), sprache),
             )
         return "\n\n" + text + abrufwahl.software_hinweis(buch, info)
 
     def _stromtariffelder(self, host: str, je_anlage: Mapping[str, Any]) -> dict:
         """Schalter und Preis-Entität des lokalen Stromtarifs, nur an einer Anlage mit Wärmepumpe."""
-        daten = getattr(self.config_entry, "runtime_data", None) or {}
-        coordinator = (daten.get("coordinators") or {}).get(host)
-        beschreibungen = getattr(getattr(coordinator, "client", None), "devices", []) or []
+        client = getattr(self._coordinator(host), "client", None)
+        beschreibungen = getattr(client, "devices", []) or []
         if praefix_der_waermepumpe(beschreibungen) is None and not je_anlage.get(CONF_STROMTARIF):
             return {}
         return {
@@ -1265,9 +1264,8 @@ class WindhagerOptionsFlow(OptionsFlow):
         Ohne die Aufzählung bliebe im Dialog eine Sammelaussage stehen, die an
         der einen Anlage zutrifft und an der nächsten nicht.
         """
-        daten = getattr(self.config_entry, "runtime_data", None) or {}
-        coordinator = (daten.get("coordinators") or {}).get(host)
-        beschreibungen = getattr(getattr(coordinator, "client", None), "devices", []) or []
+        client = getattr(self._coordinator(host), "client", None)
+        beschreibungen = getattr(client, "devices", []) or []
         typen = {d.get("fct_type") for d in beschreibungen}
         begriffe: list[str] = []
         for fct_type in sorted(t for t in typen if isinstance(t, int)):
@@ -1341,9 +1339,8 @@ class WindhagerOptionsFlow(OptionsFlow):
         Vor dem ersten vollständigen Einlesen ist die Liste leer; das Feld
         entfällt dann, statt eine leere Auswahl zu zeigen.
         """
-        daten = getattr(self.config_entry, "runtime_data", None) or {}
-        coordinator = (daten.get("coordinators") or {}).get(host)
-        return list(getattr(getattr(coordinator, "client", None), "zusatzkandidaten", []) or [])
+        client = getattr(self._coordinator(host), "client", None)
+        return list(getattr(client, "zusatzkandidaten", []) or [])
 
     def __getattr__(self, name: str):
         """Nummerierte Schritte des Menüs bereitstellen.

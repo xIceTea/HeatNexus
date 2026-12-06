@@ -6,7 +6,9 @@ Freigaben, Intervall, Zugang) entscheidet, ob er noch gilt.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from copy import deepcopy
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_USERNAME
@@ -275,10 +277,12 @@ def nur_anzeige_geaendert(alt: dict, neu: dict) -> bool:
 
 
 def nur_geaendert(alt: dict, neu: dict, erlaubt: frozenset[str]) -> bool:
-    """Ob sich je Anlage ausschließlich Optionen aus `erlaubt` geändert haben, mindestens eine."""
+    """Ob sich je Anlage ausschließlich Optionen aus `erlaubt` geändert haben, normalisiert verglichen.
+
+    Bleibt nach dem Normalisieren nichts übrig, hat das Speichern nur Vorgaben ausgeschrieben.
+    """
     if not alt or alt == neu or set(alt) != set(neu):
         return False
-    alle: set[str] = set()
     for schluessel, wert in neu.items():
         vorher = alt.get(schluessel)
         if wert == vorher:
@@ -290,8 +294,23 @@ def nur_geaendert(alt: dict, neu: dict, erlaubt: frozenset[str]) -> bool:
         geaendert = {k for k in set(wert) | set(vorher) if wert.get(k) != vorher.get(k)}
         if geaendert - erlaubt:
             return False
-        alle |= geaendert
-    return bool(alle)
+    return True
+
+
+def abrufvorgaben_ergaenzen(optionen: dict, coordinators: Mapping[str, Any]) -> dict:
+    """Die Optionen mit Profil und Laufzeit je geladener Anlage, wie das Speichern sie schreibt.
+
+    Ein älterer Eintrag ohne beide Schlüssel gilt so nicht als geändert, nur weil sie dazukommen.
+    """
+    ergaenzt = dict(optionen)
+    for host, coordinator in coordinators.items():
+        if isinstance(je_anlage := optionen.get(host), dict):
+            ergaenzt[host] = {
+                CONF_PROFIL: coordinator.client.profil_vorgabe,
+                **je_anlage,
+                CONF_LAUFZEIT: laufzeit_gueltig(je_anlage.get(CONF_LAUFZEIT)),
+            }
+    return ergaenzt
 
 
 def _mit_vorgaben(je_anlage: dict) -> dict:

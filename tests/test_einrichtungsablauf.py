@@ -908,16 +908,12 @@ STRUKTUR_TOUCH = [
 
 
 async def _bis_nach_der_steuerung(hass, info: dict) -> dict:
-    with (
-        patch(
-            "custom_components.heatnexus.config_flow.validate_connection",
-            _verbindung(STRUKTUR_TOUCH),
-        ),
-        patch(
-            "custom_components.heatnexus.config_flow.geraeteinfo_lesen",
-            AsyncMock(return_value=info),
-        ),
-    ):
+    async def verbinden(*_args, geraeteinfo: dict | None = None, **_kwargs) -> list:
+        if geraeteinfo is not None:
+            geraeteinfo.update(info)
+        return STRUKTUR_TOUCH
+
+    with patch("custom_components.heatnexus.config_flow.validate_connection", verbinden):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"], {"name": "Heizhaus", "count": 1}
@@ -956,15 +952,15 @@ async def test_am_touch_folgt_der_abruf_mit_vorgewaehltem_schongang(hass):
     assert eintrag.options[ALT][CONF_LAUFZEIT] == 30
 
 
-async def test_ohne_touch_gibt_es_keinen_schritt_und_keine_laufzeit(hass):
-    from custom_components.heatnexus.const import CONF_LAUFZEIT, CONF_PROFIL
+async def test_ohne_touch_gibt_es_keinen_schritt_und_der_standard_steht_da(hass):
+    from custom_components.heatnexus.const import CONF_LAUFZEIT, CONF_PROFIL, LAUFZEIT_VORGABE
 
     ablauf = await _bis_nach_der_steuerung(hass, {"device": "MB6621", "version": "0.10.8"})
 
     assert ablauf["step_id"] == "scope"
     eintrag = await _abschliessen(hass, ablauf, {})
-    assert CONF_PROFIL not in eintrag.options[ALT]
-    assert CONF_LAUFZEIT not in eintrag.options[ALT]
+    assert eintrag.options[ALT][CONF_PROFIL] == "standard"
+    assert eintrag.options[ALT][CONF_LAUFZEIT] == LAUFZEIT_VORGABE
 
 
 async def test_eine_reine_laufzeitaenderung_am_alten_eintrag_laedt_nicht_neu(hass, eintrag):
@@ -976,6 +972,24 @@ async def test_eine_reine_laufzeitaenderung_am_alten_eintrag_laedt_nicht_neu(has
     aufrufe = _neuladen_zaehlen(hass)
     je_anlage = {**normalize_options(eintrag.options[ALT]), CONF_LAUFZEIT: 30}
 
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, ALT: je_anlage})
+    await hass.async_block_till_done()
+
+    assert aufrufe == []
+
+
+async def test_ausgeschriebenes_profil_mit_neuer_laufzeit_laedt_nicht_neu(hass, eintrag):
+    # Das Speichern schreibt Profil und Laufzeit immer; der alte Eintrag führt beide nicht.
+    from custom_components.heatnexus.const import CONF_LAUFZEIT, CONF_PROFIL
+    from custom_components.heatnexus.formulare import normalize_options
+
+    await _einrichten(hass, eintrag)
+    aufrufe = _neuladen_zaehlen(hass)
+    je_anlage = {**normalize_options(eintrag.options[ALT]), CONF_PROFIL: "standard"}
+
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, ALT: je_anlage})
+    await hass.async_block_till_done()
+    je_anlage = {**je_anlage, CONF_LAUFZEIT: 30}
     hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, ALT: je_anlage})
     await hass.async_block_till_done()
 

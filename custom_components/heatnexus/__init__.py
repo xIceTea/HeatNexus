@@ -73,6 +73,7 @@ from .entity import steuerung_info, steuerung_kennung
 from .erkennungsstand import (
     NUR_LAUFZEIT_OPTIONEN,
     abgleich_noetig,
+    abrufvorgaben_ergaenzen,
     discovery_cache_valid,
     laufzeit_der_anlage,
     laufzeitdaten,
@@ -752,15 +753,20 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         daten["untereintraege"] = untereintraege
         await verwaltung_holen(hass).untereintrag_pruefen(entry)
         return
-    if geaendert := stromtarif_takt.nur_stromtarif_geaendert(
-        daten.get("optionen") or {}, dict(entry.options or {})
-    ):
+    # Profil und Laufzeit schreibt jedes Speichern aus; beide Seiten vergleichen ergänzt.
+    koordinatoren = daten.get("coordinators") or {}
+    vorher = abrufvorgaben_ergaenzen(daten.get("optionen") or {}, koordinatoren)
+    jetzt = abrufvorgaben_ergaenzen(dict(entry.options or {}), koordinatoren)
+    if vorher == jetzt and dict(entry.options or {}) != daten.get("optionen"):
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        return
+    if geaendert := stromtarif_takt.nur_stromtarif_geaendert(vorher, jetzt):
         # Schalter oder Preis-Entität: nur der Takt dieser Anlagen beginnt neu, ohne Neuladen.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         await stromtarif_takt.eintrag_stoppen(hass, entry, geaendert)
         await stromtarif_takt.eintrag_starten(hass, entry)
         return
-    if nur_anzeige_geaendert(daten.get("optionen") or {}, dict(entry.options or {})):
+    if nur_anzeige_geaendert(vorher, jetzt):
         # Das Dashboard wird bei jedem Öffnen neu gebaut, die Oberfläche nicht:
         # Sie trägt einen Abzug aus dem Augenblick der Anmeldung. Ohne
         # Auffrischen zeigte ihr erster Aufbau noch die alte Zeichnung.
@@ -769,7 +775,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
             integration = await async_get_integration(hass, DOMAIN)
             await _oberflaeche_anwenden(hass, True, str(integration.version))
         return
-    if nur_geaendert(daten.get("optionen") or {}, dict(entry.options or {}), NUR_LAUFZEIT_OPTIONEN):
+    if nur_geaendert(vorher, jetzt, NUR_LAUFZEIT_OPTIONEN):
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         _laufzeit_anwenden(entry, daten)
         return

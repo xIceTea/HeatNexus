@@ -14,10 +14,10 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from . import verwaiste
+from .abruflage import rechnung_der_anlage
 from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
-from .client.abrufumfang import rechnung
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import laufzeitdaten
 from .stromtarif_lauf import Lieferung
@@ -276,12 +276,9 @@ def _abfragemenge(coordinator) -> dict[str, Any]:
     Im Schongang rechnet das Budget den Abstand, im Standard gilt der eingestellte Takt.
     """
     umfang = coordinator.client.abrufumfang()
-    budget = coordinator.protokoll
-    if budget is None:
+    if coordinator.protokoll is None:
         return umfang
-    laufzeit = budget.laufzeit_tage if budget.unter_budget else None
-    anfragen, takt = umfang["anfragen_je_durchlauf"], coordinator.takt
-    return {**umfang, "rechnung": rechnung(anfragen, takt, umfang["takte"], laufzeit)}
+    return {**umfang, "rechnung": rechnung_der_anlage(coordinator, umfang)}
 
 
 def _stromtarif(client) -> dict[str, Any] | None:

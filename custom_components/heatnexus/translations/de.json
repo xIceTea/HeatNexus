@@ -189,8 +189,7 @@
         "description": "Einstellungen für {anlage}. {bus_hinweis}{abruf_stand}",
         "data": {
           "label": "Name der Steuerung",
-          "abruf": "Profil und Laufzeit bis zum Neustart-Hinweis",
-          "profil": "Profil",
+          "abruf": "Profil",
           "ids_anpassen": "Entitäts-IDs an den neuen Namen anpassen",
           "levels": "Bedienebenen",
           "enable_advanced": "Service-/Werksebene sofort aktivieren",
@@ -226,8 +225,7 @@
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
           "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
           "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot. Die Entität braucht das Attribut „data“ mit den Preisen des ganzen Tages.",
-          "abruf": "Im Standard gilt das Abfrageintervall.",
-          "profil": "Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Eine Änderung am Bediengerät steht dann bis zu 15 Minuten später in Home Assistant."
+          "abruf": "Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Am InfoWIN Touch legt die Laufzeit fest, wie oft. Im Standard gilt das Abfrageintervall."
         }
       },
       "zusatzwerte": {

@@ -13,10 +13,8 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from homeassistant.util import dt as dt_util
 
-from ..abruflage import lage
-from ..client.gemeinsam import ist_touch
+from ..abruflage import protokoll_stand
 from ..const import DOMAIN
 from ..entity import steuerung_kennung
 from ..texte import NameInSpracheDesEintrags
@@ -27,15 +25,9 @@ def kennung(coordinator: Any) -> str:
     return f"{steuerung_kennung(coordinator)}-neustart_hinweis"
 
 
-def _touch(coordinator: Any) -> bool:
-    if getattr(coordinator, "protokoll", None) is not None:
-        return True
-    return ist_touch(getattr(coordinator.client, "geraeteinfo", None))
-
-
 def kennungen(coordinators: dict) -> set[str]:
     """Die Sensoren aller Steuerungen, die sich als InfoWIN Touch zu erkennen gegeben haben."""
-    return {kennung(c) for c in coordinators.values() if _touch(c)}
+    return {kennung(c) for c in coordinators.values() if c.client.ist_touch}
 
 
 class NeustartHinweisSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
@@ -46,27 +38,11 @@ class NeustartHinweisSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorE
     _attr_icon = "mdi:restart-alert"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_device_class = SensorDeviceClass.DATE
-    _unrecorded_attributes = frozenset({"abfragen_seit_neustart"})
-    # Stand des Zugriffsprotokolls, einmal je Aktualisierung gerechnet.
-    _stand: dict[str, Any] | None = None
 
     def __init__(self, coordinator: Any) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = kennung(coordinator)
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, steuerung_kennung(coordinator))})
-
-    def _stand_rechnen(self) -> None:
-        protokoll = self.coordinator.protokoll
-        self._stand = None if protokoll is None else lage(self.coordinator)["protokoll"]
-
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-        self._stand_rechnen()
-
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        self._stand_rechnen()
-        super()._handle_coordinator_update()
 
     @property
     def available(self) -> bool:
@@ -75,20 +51,15 @@ class NeustartHinweisSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorE
     @property
     def native_value(self) -> date | None:
         """Der Tag des Hinweises; der Zustand wechselt erst, wenn er sich verschiebt."""
-        am = (self._stand or {}).get("hinweis_am")
-        zeit = dt_util.parse_datetime(am) if am else None
-        return dt_util.as_local(zeit).date() if zeit else None
+        am = (protokoll_stand(self.coordinator) or {}).get("hinweis_am")
+        return date.fromisoformat(am) if am else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        stand = self._stand
-        if stand is None:
+        # Ohne Zähler: Jede Änderung eines Attributs schriebe eine Zeile in den Rekorder.
+        if (protokoll := self.coordinator.protokoll) is None:
             return None
-        return {
-            "abfragen_seit_neustart": stand["anfragen"],
-            "gezaehlt_seit": stand["seit"],
-            "laufzeit_tage": self.coordinator.protokoll.laufzeit_tage,
-        }
+        return {"gezaehlt_seit": protokoll.seit, "laufzeit_tage": protokoll.laufzeit_tage}
 
 
 def anmelden(hass: HomeAssistant, entry: Any, async_add_entities: Any) -> None:
@@ -99,7 +70,7 @@ def anmelden(hass: HomeAssistant, entry: Any, async_add_entities: Any) -> None:
     def _pruefen() -> None:
         neu = []
         for coordinator in entry.runtime_data["coordinators"].values():
-            if not _touch(coordinator):
+            if not coordinator.client.ist_touch:
                 continue
             if (eigene := kennung(coordinator)) not in bekannt:
                 bekannt.add(eigene)

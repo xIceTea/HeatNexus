@@ -7,7 +7,7 @@ Einstellwerte damit werden. An anderen Steuerungen gibt es nur das Profil.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from datetime import datetime
+from datetime import date
 from typing import Any
 
 from homeassistant.helpers.selector import (
@@ -16,10 +16,9 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
 )
-from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .client.abrufumfang import frische, rechnung
+from .client.abrufumfang import TAG_S, laufzeit_gueltig, rechnung
 from .const import (
     CONF_ABRUF,
     CONF_LAUFZEIT,
@@ -29,17 +28,18 @@ from .const import (
     POLL_FAST,
     POLL_NORMAL,
     POLL_SLOW,
+    POLL_TAKTE_UNTER_BUDGET,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
     PROFILE,
 )
 from .helpers import poll_takte
+from .texte import fuellen
 
 Buch = Callable[[str], str]
 
 MINUTE_S = 60
 STUNDE_S = 3600
-TAG_S = 86400
 
 
 def dauer(sekunden: float, buch: Buch) -> str:
@@ -52,7 +52,7 @@ def dauer(sekunden: float, buch: Buch) -> str:
         anzahl, vorlage = round(sekunden / STUNDE_S), buch("{anzahl} Stunden")
     else:
         anzahl, vorlage = round(sekunden / TAG_S), buch("{anzahl} Tage")
-    return vorlage.replace("{anzahl}", str(anzahl))
+    return fuellen(vorlage, anzahl=anzahl)
 
 
 def einstelltakt(buch: Buch, intervall: int) -> dict[str, str]:
@@ -65,10 +65,9 @@ def einstelltakt(buch: Buch, intervall: int) -> dict[str, str]:
     }
 
 
-def datum(zeitpunkt: datetime, sprache: str) -> str:
+def datum(tag: date, sprache: str) -> str:
     """Ein Datum in der Schreibweise der Sprache."""
-    lokal = dt_util.as_local(zeitpunkt)
-    return lokal.strftime("%Y-%m-%d" if sprache == "en" else "%d.%m.%Y")
+    return tag.strftime("%Y-%m-%d" if sprache == "en" else "%d.%m.%Y")
 
 
 def wahl_wert(profil: str, tage: int | None) -> str:
@@ -89,42 +88,36 @@ def wahl_lesen(wert: object) -> tuple[str | None, int | None]:
     return None, None
 
 
-def uebernehmen(alt: Mapping[str, Any], neu: dict[str, Any], wahl: object, vorgabe: str) -> None:
-    """Die Wahl in die Optionen der Anlage schreiben, ohne die Vorgabe festzuschreiben.
+def uebernehmen(alt: Mapping[str, Any], neu: dict[str, Any], wahl: object) -> None:
+    """Profil und Laufzeit der Wahl in die Optionen der Anlage schreiben, immer beide.
 
-    Bleibt alles wie vorher, ändert sich nichts an den Optionen; nur so übernimmt eine neue
-    Laufzeit ohne Neuladen.
+    Ohne Laufzeit in der Wahl (Standard, andere Steuerung) bleibt die gespeicherte; ohne
+    gültige Wahl bleibt beides, wie es war.
     """
-    for schluessel in (CONF_PROFIL, CONF_LAUFZEIT):
-        if schluessel in alt:
-            neu[schluessel] = alt[schluessel]
     profil, tage = wahl_lesen(wahl)
     if profil is None:
+        neu.update({k: alt[k] for k in (CONF_PROFIL, CONF_LAUFZEIT) if k in alt})
         return
-    if profil != vorgabe or CONF_PROFIL in alt:
-        neu[CONF_PROFIL] = profil
-    if tage is not None and (tage != LAUFZEIT_VORGABE or CONF_LAUFZEIT in alt):
-        neu[CONF_LAUFZEIT] = tage
+    neu[CONF_PROFIL] = profil
+    neu[CONF_LAUFZEIT] = tage if tage is not None else laufzeit_gueltig(alt.get(CONF_LAUFZEIT))
 
 
 def _zeile_schongang(buch: Buch, tage: int, anfragen: float, intervall: int) -> str:
-    werte = frische(anfragen, tage, intervall)
-    vorlage = (
-        "Schongang, {tage} Tage (empfohlen): Messwerte rund alle {mess}, "
-        "Betriebswerte alle {betrieb}, Einstellwerte alle {einstell}"
-        if tage == LAUFZEIT_VORGABE
-        else "Schongang, {tage} Tage: Messwerte rund alle {mess}, "
-        "Betriebswerte alle {betrieb}, Einstellwerte alle {einstell}"
+    gerechnet = rechnung(anfragen, intervall, POLL_TAKTE_UNTER_BUDGET, tage)
+    alter = gerechnet["alter_s"]
+    text = fuellen(
+        buch(
+            "Schongang, {tage} Tage{empfohlen}: Messwerte rund alle {mess}, "
+            "Betriebswerte alle {betrieb}, Einstellwerte alle {einstell}"
+        ),
+        tage=tage,
+        empfohlen=" " + buch("(empfohlen)") if tage == LAUFZEIT_VORGABE else "",
+        mess=dauer(alter[POLL_FAST], buch),
+        betrieb=dauer(alter[POLL_NORMAL], buch),
+        einstell=dauer(alter[POLL_SLOW], buch),
     )
-    text = (
-        buch(vorlage)
-        .replace("{tage}", str(tage))
-        .replace("{mess}", dauer(werte["messwerte_s"], buch))
-        .replace("{betrieb}", dauer(werte["betriebswerte_s"], buch))
-        .replace("{einstell}", dauer(werte["einstellwerte_s"], buch))
-    )
-    if werte["laufzeit_gehalten"] is False and werte["tage_bis_hinweis"]:
-        reicht = buch("reicht {tage} Tage").replace("{tage}", str(int(werte["tage_bis_hinweis"])))
+    if gerechnet["laufzeit_gehalten"] is False and gerechnet["tage_bis_hinweis"]:
+        reicht = fuellen(buch("reicht {tage} Tage"), tage=int(gerechnet["tage_bis_hinweis"]))
         text = f"{text} ({reicht})"
     return text
 
@@ -132,14 +125,14 @@ def _zeile_schongang(buch: Buch, tage: int, anfragen: float, intervall: int) -> 
 def _zeile_standard_touch(buch: Buch, anfragen: float, intervall: int) -> str:
     gerechnet = rechnung(anfragen, intervall, poll_takte(intervall))
     tage = gerechnet["tage_bis_hinweis"]
-    return (
+    return fuellen(
         buch(
             "Standard: Messwerte alle {mess}, Betriebs- und Einstellwerte alle {einstell}, "
             "rund {dauer} bis zum Neustart-Hinweis"
-        )
-        .replace("{mess}", dauer(gerechnet["alter_s"][POLL_FAST], buch))
-        .replace("{einstell}", dauer(gerechnet["alter_s"][POLL_NORMAL], buch))
-        .replace("{dauer}", dauer((tage or 0) * TAG_S, buch))
+        ),
+        mess=dauer(gerechnet["alter_s"][POLL_FAST], buch),
+        einstell=dauer(gerechnet["alter_s"][POLL_NORMAL], buch),
+        dauer=dauer((tage or 0) * TAG_S, buch),
     )
 
 
@@ -169,18 +162,18 @@ def feld_profil(
 ) -> dict:
     """Das Profil an einer Steuerung, die kein InfoWIN Touch ist; mit Ersparnis, wenn bekannt."""
     takt = einstelltakt(buch, intervall)
-    zeile_standard = buch("Standard: Einstellwerte alle {dauer}").replace(
-        "{dauer}", takt["einstell_standard"]
+    zeile_standard = fuellen(
+        buch("Standard: Einstellwerte alle {dauer}"), dauer=takt["einstell_standard"]
     )
-    zeile_schongang = buch("Schongang: Einstellwerte alle {dauer}").replace(
-        "{dauer}", takt["einstell_schongang"]
+    zeile_schongang = fuellen(
+        buch("Schongang: Einstellwerte alle {dauer}"), dauer=takt["einstell_schongang"]
     )
     if standard and schongang is not None and standard > schongang:
         anteil = round((standard - schongang) / standard * 100)
-        weniger = buch("rund {anteil} % weniger Abfragen").replace("{anteil}", str(anteil))
+        weniger = fuellen(buch("rund {anteil} % weniger Abfragen"), anteil=anteil)
         zeile_schongang = f"{zeile_schongang}, {weniger}"
     return {
-        vol.Required(CONF_PROFIL, default=vorgabe): SelectSelector(
+        vol.Required(CONF_ABRUF, default=vorgabe): SelectSelector(
             SelectSelectorConfig(
                 options=[
                     SelectOptionDict(value=PROFIL_STANDARD, label=zeile_standard),
@@ -194,8 +187,7 @@ def feld_profil(
 
 def software_hinweis(buch: Buch, geraeteinfo: Mapping[str, Any] | None) -> str:
     """Absatz für Software 2.x des InfoWIN Touch, sonst leer."""
-    fassung = str((geraeteinfo or {}).get("version") or "").lstrip("vV")
-    if not fassung.startswith("2."):
+    if not fassung(geraeteinfo).startswith("2."):
         return ""
     return "\n\n" + buch(
         "**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. "

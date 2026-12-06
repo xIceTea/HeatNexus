@@ -18,7 +18,6 @@ from ..const import (
     POLL_FAST,
     POLL_NORMAL,
     POLL_SLOW,
-    POLL_TAKTE_UNTER_BUDGET,
 )
 
 # Eine Protokollzeile je Anfrage, ohne Kennung des Absenders.
@@ -134,16 +133,3 @@ def schaetzung(funktionstypen: list[int], takte: Mapping[str, int], schongang: b
             traege = schongang and gnmn not in BETRIEBSWERTE
             gewicht += 1 / takte.get(POLL_SLOW if traege else POLL_NORMAL, 1)
     return round(gewicht * ANTEIL_IM_ABRUF + NEBENHER_GESCHAETZT, 1)
-
-
-def frische(anfragen: float, laufzeit_tage: int, takt_s: int = 0) -> dict[str, Any]:
-    """Alter der Mess-, Betriebs- und Einstellwerte im Schongang am InfoWIN Touch, mit Tagen."""
-    ergebnis = rechnung(anfragen, takt_s, POLL_TAKTE_UNTER_BUDGET, laufzeit_tage)
-    alter = ergebnis["alter_s"]
-    return {
-        "messwerte_s": alter[POLL_FAST],
-        "betriebswerte_s": alter[POLL_NORMAL],
-        "einstellwerte_s": alter[POLL_SLOW],
-        "tage_bis_hinweis": ergebnis["tage_bis_hinweis"],
-        "laufzeit_gehalten": ergebnis["laufzeit_gehalten"],
-    }

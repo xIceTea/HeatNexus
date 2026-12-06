@@ -189,8 +189,7 @@
         "description": "Settings for {anlage}. {bus_hinweis}{abruf_stand}",
         "data": {
           "label": "Controller name",
-          "abruf": "Profile and runtime until the restart notice",
-          "profil": "Profile",
+          "abruf": "Profile",
           "ids_anpassen": "Rename entity IDs to the new name",
           "levels": "Levels",
           "enable_advanced": "Enable service/factory level right away",
@@ -226,8 +225,7 @@
           "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected.",
           "stromtarif": "Requires \"Activate Energy Pilot\" set to \"Yes\". \"Select mode Energy Pilot\" must be set to \"Variable electricity tariffs\" or \"PV surplus and variable electricity tariffs\". Every minute HeatNexus writes the price of the current hour, the price category and the daily minimum. Unchecked, HeatNexus writes nothing.",
           "stromtarif_quelle": "Preferably the market price, for example from EPEX Spot. The entity needs the attribute \"data\" with the prices of the whole day.",
-          "abruf": "In standard mode the polling interval applies.",
-          "profil": "In gentle mode HeatNexus reads settings less often, and right away after they are set from Home Assistant. A change on the control unit then shows up in Home Assistant up to 15 minutes later."
+          "abruf": "In gentle mode HeatNexus reads settings less often, and right away after they are set from Home Assistant. On an InfoWIN Touch the runtime sets how often. In standard mode the polling interval applies."
         }
       },
       "zusatzwerte": {
