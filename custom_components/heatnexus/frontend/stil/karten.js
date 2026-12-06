@@ -84,6 +84,8 @@ export const KARTEN = `
   .abzeichen.alarm { background: var(--hn-fehler-hauch); color: var(--hn-fehler); }
   .abzeichen.fehler { background: var(--hn-warnung-hauch); color: var(--hn-warnung); }
   .abzeichen.info { background: var(--hn-info-hauch); color: var(--hn-info); }
-  .abzeichen.sonderbetrieb { background: var(--hn-info-hauch); color: var(--hn-info); margin-top: 6px; }
-  .abzeichen.verbindung { margin-top: 6px; }
+  .abzeichen.sonderbetrieb { background: var(--hn-info-hauch); color: var(--hn-info); }
+  .plaketten { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+  .plaketten .abzeichen { padding: 4px 11px; font-size: 13px; }
+  .plaketten .abzeichen ha-icon { --mdc-icon-size: 16px; }
 `;
