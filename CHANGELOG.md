@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+**Oberfläche**
+- Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
+
 ## [1.17.0-beta.2] - 2026-12-06
 
 ### Highlight: Schonung des InfoWIN Touch, Menüansicht und adaptive Heizkurve

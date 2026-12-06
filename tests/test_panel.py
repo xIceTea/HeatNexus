@@ -866,6 +866,42 @@ def test_jedes_zirkulationsprogramm_nennt_seine_steuerungsart(panel):
     assert "Temperatursteuerung" in nach_temperatur["hinweis"]
 
 
+def test_warmwasserkarte_kennt_die_wirkung_der_zirkulationsprogramme(panel):
+    """Die Übersicht zeigt nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt."""
+    kreis = teil(
+        "UMLZ HEIZKREIS",
+        14,
+        [
+            entitaet("sensor.warmwasser_ist", "Warmwasser Ist-Temperatur"),
+            entitaet("sensor.ww_programm", "WW-Programm", adresse="5/61"),
+            entitaet(
+                "sensor.zirkulationsprogramm_zeit",
+                "WW-Zirkulationsprogramm Zeitsteuerung",
+                schluessel="dhw_circulation_program_time",
+            ),
+            entitaet(
+                "sensor.zirkulationsprogramm_temperatur",
+                "WW-Zirkulationsprogramm Temperatursteuerung",
+                schluessel="dhw_circulation_program_temperature",
+            ),
+            entitaet(
+                "select.ww_zirkulationspumpe",
+                "WW-Zirkulationspumpe Modus",
+                schluessel="dhw_circulation_mode",
+            ),
+        ],
+    )
+    zeilen = {z["entity"]: z for z in panel.anlage_daten(anlage(kreis))["warmwasser"]}
+
+    assert zeilen["sensor.zirkulationsprogramm_zeit"]["wirkung"]["muster"] == "zeitsteuerung"
+    assert (
+        zeilen["sensor.zirkulationsprogramm_temperatur"]["wirkung"]["muster"]
+        == "temperatursteuerung"
+    )
+    # Das WW-Programm hat kein zweites neben sich; es bleibt stehen wie bisher.
+    assert "wirkung" not in zeilen["sensor.ww_programm"]
+
+
 def test_jedes_zirkulationsprogramm_nennt_seine_steuerungsart_als_ziel(panel):
     kreis = teil(
         "UMLZ HEIZKREIS",

@@ -248,7 +248,11 @@ export const UebersichtMixin = (Basis) =>
    * alle ihre Werte zeigt: Eine leere Karte behauptet, da fehle etwas.
    */
   _warmwasserkarte(anlage, imBild) {
-    const wasser = (anlage.warmwasser || []).filter((eintrag) => !imBild.has(eintrag.entity));
+    // Von den Zirkulationsprogrammen steht nur das, das bei der Steuerungsart der Pumpe gilt;
+    // ohne bekannte Steuerungsart bleiben beide stehen.
+    const wasser = (anlage.warmwasser || []).filter(
+      (eintrag) => !imBild.has(eintrag.entity) && (!eintrag.wirkung || !this._zustand(eintrag.wirkung.entity) || this._gilt(eintrag)),
+    );
     if (!wasser.length) return null;
     const karte = this._karte("Warmwasser");
     wasser.forEach((eintrag) => {
