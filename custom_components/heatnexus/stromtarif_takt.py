@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -32,6 +33,11 @@ _LAEUFE = "stromtarif"
 _STOPP = "stromtarif_stopp"
 # Alle Anlagen zusammen; die Stopp-Phase von Home Assistant wartet höchstens 100 s.
 STOPP_GRENZE_S = 60.0
+
+
+def signal(entry_id: str, host: str) -> str:
+    """Der Takt meldet sich nach jedem Durchlauf; der Sensor „Preisquelle“ wartet so nicht auf den Abruf."""
+    return f"{DOMAIN}_preisquelle_{entry_id}_{host}"
 
 
 @dataclass
@@ -134,6 +140,7 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) 
     if lieferung.beendet:
         # Nach dem Beenden zählt weder Lieferung noch Reparatur; der Eintrag ist schon abgeräumt.
         return
+    async_dispatcher_send(hass, signal(entry.entry_id, host))
     lieferung.client.stromtarif_geliefert = lieferung.geliefert_um
     if lieferung.tage_geaendert:
         lieferung.tage_geaendert = False
@@ -178,8 +185,9 @@ async def eintrag_stoppen(
             await asyncio.gather(*(_beenden(h, lauf) for h, lauf in gestoppt.items()))
     except TimeoutError:
         _LOGGER.warning("Stromtarif: Preiskategorie nicht in %s s neutral gestellt", STOPP_GRENZE_S)
-    for lauf in gestoppt.values():
+    for host, lauf in gestoppt.items():
         lauf.lieferung.client.stromtarif_geliefert = None
+        async_dispatcher_send(hass, signal(entry.entry_id, host))
 
 
 async def _beenden(host: str, lauf: Lauf) -> None:

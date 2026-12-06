@@ -798,3 +798,16 @@ def test_abgeschaltete_kennungen_kommen_aus_der_registry(hass):
     _eintrag_mit_entitaet(hass, "SN1-0-0-7-0")
     er.async_get(hass).async_update_entity(entity_id, disabled_by=er.RegistryEntryDisabler.USER)
     assert stilllegung.abgeschaltete_kennungen(hass, eintrag) == {"SN1-0-43-34-0"}
+
+
+def test_die_preisquelle_der_waermepumpe_gilt_nicht_als_verwaist():
+    from custom_components.heatnexus import verwaiste
+
+    koordinator = _koordinator([])
+    koordinator.client.devices = [{"oid": "/1/60/0/59/102/0", "fct_type": 27, "device_id": "SN6-0"}]
+    eintrag = SimpleNamespace(entry_id="abc123", options={}, data={}, subentries={})
+
+    assert verwaiste.bekannte_kennungen(eintrag, {"a": koordinator})["SN6-0-preisquelle"] is True
+    assert (
+        verwaiste.erwartete_domaenen(eintrag, {"a": koordinator})["SN6-0-preisquelle"] == "sensor"
+    )

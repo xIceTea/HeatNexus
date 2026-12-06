@@ -71,6 +71,13 @@ def _neustart_hinweis(coordinators: dict) -> dict[str, str]:
     return dict.fromkeys(kennungen(coordinators), "sensor")
 
 
+def _preisquelle(coordinators: dict) -> dict[str, str]:
+    # Die Preisquelle hängt an der Wärmepumpe, nicht an einem Datenpunkt.
+    from .sensor.preisquelle import kennungen
+
+    return dict.fromkeys(kennungen(coordinators), "sensor")
+
+
 def _befund(hass: HomeAssistant | None, entry: ConfigEntry) -> dict[str, str]:
     # Die Befund-Sensoren stehen in keinem Abzug; sie folgen den Heizkreisen und Kesseln.
     from .befund.laufzeit import kennungen
@@ -101,6 +108,7 @@ def bekannte_kennungen(
         **_uhrzeit(coordinators),
         **_verbindung(coordinators),
         **_neustart_hinweis(coordinators),
+        **_preisquelle(coordinators),
     }
     gefunden = bekannt | quellen | dict.fromkeys(eigene, True)
     if hass is None:
@@ -152,6 +160,7 @@ def erwartete_domaenen(
         | _uhrzeit(coordinators)
         | _verbindung(coordinators)
         | _neustart_hinweis(coordinators)
+        | _preisquelle(coordinators)
     )
     return domaenen | quellen | eigene
 
