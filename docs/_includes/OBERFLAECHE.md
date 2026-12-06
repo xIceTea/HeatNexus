@@ -132,6 +132,52 @@ Ausblenden, und ein späterer Hinweis erscheint wie neu. Unter „Ansicht
 bearbeiten“ stellst du Kacheln breiter, und eine breite Kachel nennt unter der
 Spur den Zeitraum.
 
+## Abruf im Reiter Wartung
+
+Die Karte **Abruf** im Reiter „Wartung“ zeigt, wie HeatNexus die Steuerung
+abfragt. Sie nennt das [Profil](#profil-standard-oder-schongang) und wie oft
+HeatNexus Messwerte, Betriebswerte und Einstellwerte liest. An einem
+[InfoWIN Touch](#infowin-touch) stehen dazu die gezählten Abfragen und das
+voraussichtliche Datum des Neustart-Hinweises. Eine Tabelle listet je Gerät,
+wie viele Abfragen ein Durchlauf kostet. Daran ist abzulesen, wo das
+Abschalten nicht gebrauchter Entitäten am meisten spart.
+
+<a id="ebene-auf-zeit"></a>
+
+## Service- und Werksebene auf Zeit
+
+Service- und Werksebene enthalten Fachparameter wie Heizkurve, Grenzwerte,
+Verbrennung und Antriebe. Ihre Entitäten sind ab Werk deaktiviert. Zum
+Nachsehen oder für eine einzelne Änderung öffnet das Panel beide Ebenen eines
+Geräts auf Zeit, ohne Entitäten anzulegen. Das können nur Administratoren von
+Home Assistant, und Änderungen gehören in die Hand von Fachkundigen, weil
+falsch gesetzte Werte den Betrieb der Anlage stören können.
+
+**Öffnen.** Im Reiter „Wartung“ steht die Karte „Service- und Werksebene“ mit
+einer Zeile je Gerät. Alternativ hält man den Reiter „Wartung“ fünf Sekunden
+gedrückt. Nach einer Rückfrage mit der Wahl des Geräts liest HeatNexus dessen
+Menüs und zeigt sie im eigenen Reiter „Service“, solange die Sitzung offen ist.
+
+**Lesen.** Solange die Ansicht offen ist, liest HeatNexus die gewählte Ebene
+alle 30 Sekunden neu, je Menü eine Abfrage. Ist die Ansicht verlassen, fragt
+die Sitzung nichts mehr ab.
+
+**Ändern.** Einstellwerte der Serviceebene lassen sich ändern. Ein Tipp auf
+einen Wert öffnet die Eingabe mit dem Bereich, den die Steuerung erlaubt, und
+eine Rückfrage nennt den bisherigen und den neuen Wert. Danach liest HeatNexus
+den Wert zurück, und jede Änderung steht mit dem Benutzer im Logbuch. Lehnt
+die Steuerung einen Wert ab, nennt die Meldung ihren Grund. Nur lesbar bleiben
+Werte mit Schreibschutz der Steuerung, Werte, für die die Steuerung keinen
+Bereich nennt, und die Werte des Estrichprogramms. Die Werksebene ist in der
+Sitzung ganz nur lesbar und trägt dafür das Abzeichen „Nur lesen“. Eine
+Entität desselben Werts zeigt die Änderung mit ihrem nächsten Abruf.
+
+**Dauer.** Die Sitzung endet mit „Schließen“, 15 Minuten nachdem die Ansicht
+verlassen wurde, und spätestens 60 Minuten nach dem Öffnen. „Verlängern“ setzt
+diese 60 Minuten neu. Danach bleiben weder Entitäten noch zusätzliche Abfragen
+zurück. Liefert eine Steuerung keine Menüs, lassen sich die Ebenen dort nicht
+öffnen.
+
 ## Fenster „Darstellung“
 
 Das Fenster gilt nur für den eigenen Benutzer. Ein Klick zeigt die Wahl sofort,

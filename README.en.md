@@ -74,7 +74,15 @@ listed are discovered as well; details on the
    Leave the port at 80 unless a port forwarding is in place, see
    [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port) (German).
 
-The first run reads the whole system and takes up to two minutes. Without the
+The first run reads the whole system and takes up to two minutes.
+
+The InfoWIN Touch from software 2 on writes every request to a log that only a
+restart without power clears. HeatNexus counts along, polls it in gentle mode
+by default and reports when the restart is due; with software 2.x the
+device does not reliably restart by itself. See
+[InfoWIN Touch](https://xicetea.github.io/HeatNexus/ANLEITUNG#infowin-touch) (German).
+
+Without the
 Marketplace or HACS: copy `custom_components/heatnexus` from the
 [release](https://github.com/xIceTea/HeatNexus/releases/latest) into your
 configuration folder.
