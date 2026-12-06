@@ -62,6 +62,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Der Diagnose-Export nennt je Anlage das Profil des Abrufs.
 - Der Diagnose-Export nennt die Abfragen je Durchlauf, je Gerät und je Klasse.
 - InfoWIN Touch: Der Diagnose-Export nennt Abstand und Tage bis zum Hinweis.
+- Der Diagnose-Export nennt je Gerät Verbindung und Paketverlust, wenn die Steuerung sie meldet.
+- Der Diagnose-Export vergleicht die Uhr jedes Moduls mit Home Assistant.
 
 ### Geändert
 
