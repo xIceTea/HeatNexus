@@ -19,6 +19,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
+from .. import geraete
 from ..automatik.eingaben import raum_messung, raumwert
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
@@ -108,8 +109,8 @@ async def eintrag_entfernt(hass: HomeAssistant, entry: ConfigEntry) -> None:
         await speicher(hass, entry.entry_id, str(system.get(CONF_HOST) or "")).async_remove()
 
 
-def kessel_praefixe(coordinator: Any) -> list[str]:
-    """Jede Funktion mit Brennerstarts `2/80` ist ein Kessel.
+def kessel_mit_startzaehler(coordinator: Any) -> list[str]:
+    """Die Kessel mit Brennerstarts `2/80`; nur sie tragen Laufzeit, Starts und Energie.
 
     Es zählt die Beschreibung, nicht der Wert: Fehlt er in einem Abruf, bleibt der Kessel ein Kessel.
     """
@@ -120,6 +121,21 @@ def kessel_praefixe(coordinator: Any) -> list[str]:
     return sorted({k[: -len(STARTS)] for k in adressen if k.endswith(STARTS)})
 
 
+def _waermeerzeuger(fct_type: Any) -> bool:
+    try:
+        return geraete.SCHAUBILD_ARTEN.get(int(fct_type)) == "kessel"
+    except (TypeError, ValueError):
+        return False
+
+
+def hat_kessel(coordinator: Any) -> bool:
+    """Ob an der Steuerung ein eigener Wärmeerzeuger hängt; nach Funktionstyp wie im Schaubild."""
+    beschreibungen = (coordinator.data or {}).get("devices") or []
+    return any(_waermeerzeuger(d.get("fct_type")) for d in beschreibungen) or bool(
+        kessel_mit_startzaehler(coordinator)
+    )
+
+
 def abruf(coordinator: Any) -> set[str]:
     """Was Heizkreise und Kessel im Takt lesen; auch ohne eingeschaltete Entität, soweit beschrieben."""
     daten = coordinator.data or {}
@@ -127,7 +143,9 @@ def abruf(coordinator: Any) -> set[str]:
     vorhanden = {str(d.get("oid") or "") for d in beschreibungen}
     kreise = {d.get("prefix") for d in beschreibungen if d.get("type") == "climate"}
     adressen = {f"{p}{a}" for p in kreise if p for a in (*HEIZKREIS.values(), RESTZEIT)}
-    adressen |= {f"{p}{a}" for p in kessel_praefixe(coordinator) for a in (*KESSEL.values(), *NENN)}
+    adressen |= {
+        f"{p}{a}" for p in kessel_mit_startzaehler(coordinator) for a in (*KESSEL.values(), *NENN)
+    }
     adressen |= {a for a in vorhanden if a.endswith(MINDESTLAUFZEIT)}
     return (adressen & vorhanden) | messgrundlage.abruf(daten)
 
@@ -148,7 +166,7 @@ def geraete_der_anlage(
         for b in (coordinator.data or {}).get("devices") or []
         if b.get("type") == "climate" and b.get("device_id")
     ]
-    for p in kessel_praefixe(coordinator):
+    for p in kessel_mit_startzaehler(coordinator):
         if (device_id := kessel_geraet(coordinator, p)) is not None:
             liste.append((p, device_id, ARTEN_KESSEL))
     return liste + abgaslauf.arten(coordinator, archiv) + waermepumpelauf.arten(coordinator)
@@ -392,7 +410,7 @@ class Sammler:
             laufzeit = verwaltung_holen(self.hass).laufzeiten.get(b["device_id"])
             werte |= messgrundlage.automatik(laufzeit, dt_util.as_local(jetzt))
             geschlossen |= self.archiv.messen(b["device_id"], zeit, werte)
-        for p in kessel_praefixe(self.coordinator):
+        for p in kessel_mit_startzaehler(self.coordinator):
             nenn, leistung = self._nenn(p), self._wert(p, LEISTUNG)
             kw = leistung / 100 * nenn if leistung is not None and nenn else None
             zaehler = {"starts": self._wert(p, STARTS), "bh": self._wert(p, BH), "kw": kw}
@@ -400,7 +418,7 @@ class Sammler:
             laeuft = None if leistung is None else leistung > 0
             self.archiv.kessel_lauf(p, zeit, laeuft, self._mindestlaufzeit())
         self._schritt("umstellung", lambda: self._umstellungen_vermerken(zeit), None)
-        liefernd = bool(kessel_praefixe(self.coordinator))
+        liefernd = hat_kessel(self.coordinator)
         self._puffer = self._schritt(
             "puffer",
             lambda: pufferlauf.messen(self.coordinator, self._puffer, zeit, liefernd),
@@ -443,7 +461,7 @@ class Sammler:
         for b in self.kreise():
             felder = {n: _entitaet(register, b["device_id"], a) for n, a in HEIZKREIS.items()}
             reihen[("hk", b["device_id"])] = {n: e for n, e in felder.items() if e}
-        for p in kessel_praefixe(self.coordinator):
+        for p in kessel_mit_startzaehler(self.coordinator):
             if device_id := kessel_geraet(self.coordinator, p):
                 felder = {n: _entitaet(register, device_id, a) for n, a in KESSEL.items()}
                 reihen[("k", p)] = {n: e for n, e in felder.items() if e}
@@ -556,6 +574,7 @@ class Sammler:
             raum=raumwert(ist, konfig.get("raum_art", "mittel")) if ist else None,
             ta_heiz=self._wert(p, TA_HEIZ),
             ta_absenk=self._wert(p, TA_ABSENK),
+            ta_heiz_seit=self.archiv.zuletzt_umgestellt(f"{p}{TA_HEIZ}"),
         )
 
     def _kessel(self, prefix: str) -> auswertung.Kessel:
@@ -586,7 +605,7 @@ class Sammler:
         """Heiztage der Anlagen ohne eigenen Kessel; ihre Wärme kommt aus diesem."""
         versorgt: dict[str, bool] = {}
         for nachbar in self.nachbarn():
-            if kessel_praefixe(nachbar.coordinator):
+            if hat_kessel(nachbar.coordinator):
                 continue
             for datum, geheizt in nachbar.heiztage().items():
                 versorgt[datum] = versorgt.get(datum, False) or geheizt
@@ -596,14 +615,15 @@ class Sammler:
         """Tagesmittel außen der Anlagen ohne eigenen Kessel; je Tag das kälteste."""
         versorgt: dict[str, float] = {}
         for nachbar in self.nachbarn():
-            if kessel_praefixe(nachbar.coordinator):
+            if hat_kessel(nachbar.coordinator):
                 continue
             for datum, at in nachbar.aussentage().items():
                 versorgt[datum] = min(at, versorgt.get(datum, at))
         return versorgt
 
     def kontext(self) -> auswertung.Kontext:
-        kessel = [self._kessel(p) for p in kessel_praefixe(self.coordinator)]
+        kessel = [self._kessel(p) for p in kessel_mit_startzaehler(self.coordinator)]
+        eigener = hat_kessel(self.coordinator)
         kreise = [self._kreis(b) for b in self.kreise()]
         land = getattr(self.hass.config, "country", None)
         versorgt = self._versorgte_heiztage() if kessel else {}
@@ -611,7 +631,7 @@ class Sammler:
             land,
             kreise,
             kessel,
-            waermequelle_extern=not kessel,
+            waermequelle_extern=not eigener,
             versorgte_heiztage=versorgt,
             versorgte_wirkung=self._versorgte_wirkung() if kessel else {},
             messung=bool(kessel) and self._messung_versorgt(),
@@ -620,19 +640,19 @@ class Sammler:
             abgas=abgaslauf.geraete(self.coordinator, self.archiv),
             brennstoff=brennstofflauf.geraete(self.coordinator),
             waermepumpe=waermepumpelauf.geraete(self.coordinator, self.archiv),
-            puffer=pufferlauf.geraete(self.coordinator, self._puffer, bool(kessel)),
+            puffer=pufferlauf.geraete(self.coordinator, self._puffer, eigener),
             heute=dt_util.now().date(),
         )
 
     def _messung_versorgt(self) -> bool:
         """Ob an einem Heizkreis dieser oder einer mitgeheizten Anlage die Messung läuft."""
-        mitgeheizt = (n for n in self.nachbarn() if not kessel_praefixe(n.coordinator))
+        mitgeheizt = (n for n in self.nachbarn() if not hat_kessel(n.coordinator))
         return self.messung() or any(n.messung() for n in mitgeheizt)
 
     def _versorgte_wirkung(self) -> dict[str, dict[str, Any]]:
         """Tage der Anlagen ohne eigenen Kessel, die dieser mitheizt, für die Wirkung der Automatik."""
         return wirkung.zusammenfuehren(
-            *(n.wirkungstage() for n in self.nachbarn() if not kessel_praefixe(n.coordinator))
+            *(n.wirkungstage() for n in self.nachbarn() if not hat_kessel(n.coordinator))
         )
 
     def stand(self, kontext: auswertung.Kontext | None = None) -> dict[str, Any]:

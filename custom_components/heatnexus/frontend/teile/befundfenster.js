@@ -100,7 +100,7 @@ export const BefundFensterMixin = (Basis) =>
         this._befundErledigt(b),
         this._befundLieferungen(b),
         b.art === "raeume" && (b.angaben || {}).zu_warm
-          ? knoten("div", "befund-leise", this._t("Die Räume liegen meist mehr als 0,5 K über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern."))
+          ? knoten("div", "befund-leise", this._t("Die Räume liegen meist mehr als 1 K über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern."))
           : null,
         b.art === "heizgrenze" && b.status === "hinweis"
           ? knoten("div", "befund-leise", this._t("Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen."))

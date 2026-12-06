@@ -27,11 +27,13 @@ import logging
 from typing import Any
 
 from homeassistant.components import frontend, websocket_api
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 import voluptuous as vol
 
+from .. import abruflage
 from ..anordnung import async_register_anordnung
 from ..auslieferung import async_dateien_ausliefern, async_fassung
 from ..automatik.verwaltung import system_unique_id
@@ -48,6 +50,7 @@ from ..const import (
     CONF_HILFE,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
+    CONF_SYSTEMS,
     DOMAIN,
     ECO_TEMP_STANDARD,
     PANEL_TITEL,
@@ -62,6 +65,7 @@ from ..dashboard.anlagen import (
     gewaehlte_aussentemperatur,
     woerterbuch_der_anlage,
 )
+from ..ebene_auf_zeit import async_register_ebene_auf_zeit
 from ..entity import steuerung_kennung
 from ..registrierung import geraet_suchen
 from ..texte import uebersetze_baum, woerterbuch
@@ -149,6 +153,34 @@ def _marken_je_anlage(
     return je_anlage
 
 
+def _abruf_je_anlage(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
+    """Lage des Abrufs je Steuerung, für den Reiter „Wartung“; dazu Eintrag und Anlage im Optionsmenü."""
+    geraete = dr.async_get(hass)
+    je_anlage: dict[str, dict[str, Any]] = {}
+    for eintrag in hass.config_entries.async_entries(DOMAIN):
+        daten = getattr(eintrag, "runtime_data", None) or {}
+        hosts = [s.get(CONF_HOST) for s in (eintrag.data or {}).get(CONF_SYSTEMS, [])]
+        for host, coordinator in (daten.get("coordinators") or {}).items():
+            geraet = geraet_suchen(geraete, steuerung_kennung(coordinator), eintrag.entry_id)
+            if geraet is None or host not in hosts:
+                continue
+            lage = abruflage.lage(coordinator)
+            schritt = f"anlage_{hosts.index(host)}"
+            lage["optionen"] = {"eintrag": eintrag.entry_id, "schritt": schritt}
+            je_anlage[geraet.id] = lage
+    return je_anlage
+
+
+def _abruf_zuordnen(lage: dict[str, Any] | None, anlage: dict[str, Any]) -> dict[str, Any] | None:
+    """Jedem Gerät der Abfragen seinen Namen aus der Anlage geben; Nebenanfragen ohne Gerät."""
+    if lage is None:
+        return None
+    namen = {teil.get("kennung"): teil["name"] for teil in anlage["teile"]}
+    for zeile in lage["je_geraet"]:
+        zeile["name"] = namen.get(zeile["geraet"])
+    return lage
+
+
 def _ohne_hilfe(anlage: dict[str, Any]) -> None:
     """Die Erklärungen aus den Nutzdaten einer Anlage nehmen."""
     anlage["hilfe"] = {}
@@ -216,10 +248,12 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
     # die Hilfesuche durchsucht die Titel der Nutzlast. Was der Browser
     # selbst beschriftet, steht nicht im Baum und braucht das Wörterbuch.
     gemeinsam = woerterbuch(hass)
+    abruf = _abruf_je_anlage(hass)
     anlagen = []
     for anlage in anlagen_lesen(hass, benutzer):
         buch = woerterbuch_der_anlage(hass, anlage)
         nutzdaten = anlage_daten(anlage, aussen, *marken.get(anlage.get("id"), ((), ())), buch=buch)
+        nutzdaten["wartung"]["abruf"] = _abruf_zuordnen(abruf.get(anlage.get("id")), anlage)
         _automatik_zuordnen(hass, anlage, nutzdaten)
         if not mit_hilfe:
             # Abgewählt: Die Texte gar nicht erst mitschicken.
@@ -284,6 +318,7 @@ async def _async_setup_panel(hass: HomeAssistant, version: str = "") -> None:
     async_register_bezeichnung(hass)
     async_register_automatik(hass)
     async_register_befund(hass)
+    async_register_ebene_auf_zeit(hass)
 
     if not anlagen_lesen(hass):
         return

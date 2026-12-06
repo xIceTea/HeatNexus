@@ -64,6 +64,15 @@ def test_heizgrenze_mit_vergleich(m):
     assert energie["vergleich"]["rechengrenze"] == 15.0
 
 
+def test_heizgrenze_beginnt_nach_der_letzten_aenderung_von_ta_heizbetrieb(m):
+    aus, arch = m
+    kreis = aus.Kreis("hk", "UMLZ", ["climate.a"], ta_heiz=18.0, ta_heiz_seit="2026-09-20")
+    haus = aus.anlage(gefuellt(arch), aus.Kontext("DE", [kreis]))["abschnitte"][0]
+    grenze = next(b for b in haus["befunde"] if b["art"] == "heizgrenze")
+    assert grenze["angaben"]["seit"] == "2026-09-20"
+    assert grenze["angaben"]["tage"] == 9  # 21. bis 29.; der 30. ist noch offen
+
+
 def test_energie_prueft_die_waerme_an_der_nennleistung_des_kessels(m):
     aus, arch = m
     archiv = gefuellt(arch)
@@ -222,7 +231,8 @@ def test_brennstoff_abschnitt_aus_lager_und_waerme(m):
         "AT", brennstoff=[aus.Brennstoffgeraet("puro", "PuroWIN", "/1/60/0", vorgabe)], heute=heute
     )
     teil = next(x for x in aus.anlage(archiv, k)["abschnitte"] if x["art"] == "brennstoff")
-    assert teil["befunde"][0]["wert"] == 56.0
+    # 120 kWh je Tag bei 80 % Wirkungsgrad und 745 kWh/Srm: 10 Srm reichen 50 Tage.
+    assert teil["befunde"][0]["wert"] == 50.0
     assert teil["befunde"][0]["angaben"]["einheit"] == "Srm"
 
 

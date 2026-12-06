@@ -34,7 +34,7 @@ def test_raeume_anteile_je_raum(hk):
     stunden = []
     for d in range(1, 8):
         stunden += tagesstunden(f"2026-10-{d:02d}", 21.2)
-        stunden += [stunde(f"2026-10-{d:02d} 22", raeume={"climate.a": [22.5, 21.0]})]
+        stunden += [stunde(f"2026-10-{d:02d} 22", raeume={"climate.a": [23.5, 21.0]})]
     befund = hk.raeume(stunden, grenze=17.0)
     werte = befund.angaben["je_raum"]["climate.a"]
     assert werte["am"] + werte["ueber"] == 100
@@ -47,7 +47,7 @@ def test_raeume_hinweis_ab_15_prozent_darueber(hk):
     stunden = []
     for d in range(1, 8):
         stunden += tagesstunden(f"2026-10-{d:02d}", 21.0)[:12]
-        stunden += tagesstunden(f"2026-10-{d:02d}", 22.3)[12:]
+        stunden += tagesstunden(f"2026-10-{d:02d}", 23.3)[12:]
     assert hk.raeume(stunden, grenze=17.0).status == "hinweis"
 
 
@@ -130,7 +130,7 @@ def test_raeume_nur_die_heute_gewaehlten(hk):
 def test_raeume_meist_ueber_ziel_ist_ein_hinweis(hk):
     stunden = []
     for d in range(1, 8):
-        stunden += tagesstunden(f"2026-10-{d:02d}", 21.8)
+        stunden += tagesstunden(f"2026-10-{d:02d}", 22.3)
     befund = hk.raeume(stunden, grenze=17.0)
     assert befund.angaben["zu_warm"] is True
     assert befund.status == "hinweis"
@@ -148,7 +148,7 @@ def test_raeume_am_ziel_sind_nicht_zu_warm(hk):
 def test_zu_warme_raeume_nennen_den_anteil_ueber_dem_ziel_als_anlass(hk):
     stunden = []
     for d in range(1, 8):
-        stunden += tagesstunden(f"2026-10-{d:02d}", 21.8)
+        stunden += tagesstunden(f"2026-10-{d:02d}", 22.3)
     befund = hk.raeume(stunden, grenze=17.0)
     assert befund.angaben["anlass"] == {"art": "warm", "anteil": 100}
 
@@ -169,6 +169,45 @@ def test_ein_kalter_raum_ist_der_anlass_mit_seinem_anteil(hk):
     befund = hk.raeume(stunden, grenze=17.0)
     assert befund.status == "hinweis"
     assert befund.angaben["anlass"] == {"art": "unter", "anteil": 25, "raum": "climate.b"}
+
+
+@pytest.mark.parametrize("ist", [20.2, 21.8])
+def test_raeume_innerhalb_1_k_sind_am_ziel(hk, ist):
+    """Raumregelung hält auf 0,9 bis 1,8 K genau; das Band „am Ziel“ ist ±1 K."""
+    stunden = []
+    for d in range(1, 8):
+        stunden += tagesstunden(f"2026-10-{d:02d}", ist)
+    befund = hk.raeume(stunden, grenze=17.0)
+    assert befund.angaben["je_raum"]["climate.a"]["am"] == 100
+    assert befund.status == "unauffaellig"
+
+
+def _naechte(vl):
+    stunden = []
+    for d in range(1, 9):
+        datum = f"2026-10-{d:02d}"
+        nacht = {"climate.a": [21.6, 20.0]}
+        stunden += [stunde(f"{datum} {h:02d}", at=11.0, vl=vl, raeume=nacht) for h in range(5)]
+        stunden += [stunde(f"{datum} 05", at=11.0, raeume={"climate.a": [21.6, 22.5]})]
+    return stunden
+
+
+def test_naechte_ohne_heizen_sind_kein_hinweis(hk):
+    """Ohne Heizen in der Nacht zeigt der Abstand nur, wie langsam das Haus auskühlt."""
+    befund = hk.naechte(_naechte(vl=0.0))
+    assert befund.wert == pytest.approx(1.6)
+    assert (befund.status, befund.angaben["geheizt"]) == ("unauffaellig", 0)
+    befund = hk.naechte(_naechte(vl=40.0))
+    assert (befund.status, befund.angaben["geheizt"]) == ("hinweis", 8)
+
+
+def test_vorlauf_zaehlt_die_letzten_28_heiztage(hk):
+    """Ein behobener Mangel fällt aus dem Fenster und hält keinen Hinweis mehr."""
+    alt = [{"datum": f"2026-09-{d:02d}", "heizh": 20, "unter": 6, "folge": 6} for d in range(1, 6)]
+    neu = [{"datum": f"2026-10-{d:02d}", "heizh": 20, "unter": 0, "folge": 0} for d in range(1, 29)]
+    befund = hk.vorlauf(alt + neu)
+    assert befund.status == "unauffaellig"
+    assert befund.angaben["heiztage"] == 28
 
 
 def test_ohne_hinweis_gibt_es_keinen_anlass(hk):

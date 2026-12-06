@@ -27,6 +27,7 @@ import { ALLGEMEIN } from "./stil/allgemein.js";
 import { HILFE } from "./stil/hilfe.js";
 import { AUTOMATIK } from "./stil/automatik.js";
 import { BEFUND } from "./stil/befund.js";
+import { EBENE } from "./stil/ebene.js";
 
 // Die Reihenfolge ist die Kaskade: Ein späterer Teil schlägt einen früheren.
 export const STIL = [
@@ -46,4 +47,5 @@ export const STIL = [
   HILFE,
   AUTOMATIK,
   BEFUND,
+  EBENE,
 ].join("");

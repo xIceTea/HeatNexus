@@ -481,15 +481,18 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     this._zeichnen();
   }
 
-  /** Die gewählten Werte als Liste; ein Klick führt zu den Einzelheiten. */
+  /** Die gewählten Werte als Liste; ein Klick führt zu den Einzelheiten. Ohne Werte bleibt sie leer. */
   _liste() {
     const kasten = document.createElement("div");
     kasten.style.marginTop = "16px";
-    const kopf = document.createElement("div");
-    kopf.textContent = BESCHRIFTUNG.anordnung;
-    kopf.style.cssText = "font-weight:500;margin:0 0 4px 4px";
-    kasten.appendChild(kopf);
-    this._eintraege().forEach((eintrag, platz) => {
+    const eintraege = this._eintraege();
+    if (eintraege.length) {
+      const kopf = document.createElement("div");
+      kopf.textContent = this._t(BESCHRIFTUNG.anordnung);
+      kopf.style.cssText = "font-weight:500;margin:0 0 4px 4px";
+      kasten.appendChild(kopf);
+    }
+    eintraege.forEach((eintrag, platz) => {
       const bekannt = this._angaben(eintrag.entity);
       const zeile = document.createElement("div");
       zeile.setAttribute("role", "button");
@@ -534,6 +537,13 @@ class HeatNexusSchaubildEditor extends HTMLElement {
       kasten.appendChild(zeile);
     });
     return kasten;
+  }
+
+  /** Was die Karte nicht hier, sondern aus der Darstellung des Benutzers in HeatNexus nimmt. */
+  _hinweisText() {
+    return this._t(
+      "Die Karte übernimmt Anordnung, Werte und Beschriftung aus der „Darstellung“ in HeatNexus. Es gilt die Wahl des angemeldeten Benutzers."
+    );
   }
 
   /** Kopfzeile der zweiten Ebene, mit dem Weg zurück. */
@@ -615,15 +625,19 @@ class HeatNexusSchaubildEditor extends HTMLElement {
         this._hauptGeaendert(wert)
       );
       this._listeKnoten = this._liste();
-      this.append(this._hauptFormular, this._listeKnoten);
+      this._hinweisKnoten = document.createElement("p");
+      this._hinweisKnoten.style.cssText = "font-size:12px;color:var(--secondary-text-color);margin:0 4px 12px";
+      this.append(this._hinweisKnoten, this._hauptFormular, this._listeKnoten);
     }
+    // Die Texte kommen erst nach dem ersten Zeichnen; Hinweis und Liste ziehen dann nach.
+    this._hinweisKnoten.textContent = this._hinweisText();
     this._pflegen(this._hauptFormular, this._schema(), this._daten());
     this._listeAuffrischen();
   }
 
   /** Die Liste nur neu bauen, wenn sich ihre Einträge geändert haben. */
   _listeAuffrischen() {
-    const stand = JSON.stringify(this._config.zusatzwerte || []);
+    const stand = JSON.stringify([this._config.zusatzwerte || [], Boolean(this._texte)]);
     if (!this._listeKnoten || this._listeStand === stand) return;
     const neu = this._liste();
     this._listeKnoten.replaceWith(neu);

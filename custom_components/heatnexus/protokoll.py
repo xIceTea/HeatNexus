@@ -162,6 +162,11 @@ class Protokollbudget:
         return self.anfragen * ZEILE_BYTE
 
     @property
+    def hinweis_erreicht(self) -> bool:
+        """Ob das Protokoll die Schwelle des ersten Hinweises erreicht hat."""
+        return self.byte_geschaetzt >= HINWEIS_BYTE
+
+    @property
     def dringend(self) -> bool:
         return self.byte_geschaetzt >= DRINGEND_BYTE
 
@@ -222,7 +227,7 @@ class Protokollbudget:
 
     def _hinweis_pflegen(self) -> None:
         """Unter der ersten Schwelle kein Hinweis, darüber genau einer; der dringende löst ab."""
-        if self.byte_geschaetzt < HINWEIS_BYTE:
+        if not self.hinweis_erreicht:
             _hinweise_entfernen(self.hass, self._entry_id, self._host)
             return
         erster = issue_key(self._entry_id, self._host)

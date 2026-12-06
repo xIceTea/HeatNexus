@@ -44,11 +44,38 @@ def test_heizgrenze_zaehlt_klassen(haus):
     assert klassen[17] == [3, 1]
 
 
-@pytest.mark.parametrize(("eingestellt", "status"), [(18.0, "unauffaellig"), (20.0, "hinweis")])
+@pytest.mark.parametrize(
+    ("eingestellt", "status"), [(18.0, "unauffaellig"), (19.5, "unauffaellig"), (20.5, "hinweis")]
+)
 def test_heizgrenze_prueft_gegen_die_einstellung(haus, eingestellt, status):
+    """Hinweis erst über 2 K plus 1 K Schaltpunkt der Steuerung."""
     befund = haus.heizgrenze(kippt_bei_17(), eingestellt)
     assert befund.status == status
     assert befund.angaben["abweichung"] == pytest.approx(17.0 - eingestellt, abs=0.05)
+
+
+def test_heizgrenze_ohne_tage_mit_betriebswahl_der_automatik(haus):
+    """Stellt die Automatik `3/50` auf Warmwasser, zeigt der Tag nicht die Grenze der Steuerung."""
+    tage = kippt_bei_17()
+    for t in tage:
+        if 16 <= t["at"] < 17:
+            t["heizh"] = 0
+            t["zustand_h"] = {"nur_ww": 20.0, "programm": 4.0}
+    assert haus.heizgrenze(tage).wert == pytest.approx(17.0, abs=0.05)
+    for t in tage:
+        t.pop("zustand_h", None)
+    assert haus.heizgrenze(tage).wert == pytest.approx(16.0, abs=0.05)
+
+
+def test_heizgrenze_zaehlt_erst_nach_der_letzten_aenderung(haus):
+    """Vor einer Änderung von `3/21` TA Heizbetrieb galt eine andere Grenze."""
+    alt = [tag(at, 20, datum=f"2026-09-{i + 10:02d}") for i, at in enumerate((18.2, 19.3, 20.4))]
+    neu = [{**t, "datum": f"2026-10-{i + 1:02d}"} for i, t in enumerate(kippt_bei_17())]
+    tage = alt + neu
+    assert haus.heizgrenze(tage).wert != pytest.approx(17.0, abs=0.05)
+    befund = haus.heizgrenze(tage, seit="2026-09-30")
+    assert befund.wert == pytest.approx(17.0, abs=0.05)
+    assert befund.angaben["seit"] == "2026-09-30"
 
 
 def test_waermespeicher_rechnet_die_nacht(haus):

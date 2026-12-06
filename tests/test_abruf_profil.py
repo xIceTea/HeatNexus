@@ -234,6 +234,29 @@ async def test_der_alarmcode_kommt_auch_ohne_touch_aus_dem_stoerspeicher():
     assert "/1/60/0/2/0/0" not in client.abrufplan
 
 
+async def test_der_umfang_eines_anderen_profils_laesst_den_abruf_unberuehrt():
+    client = await anlage("biowin-1415-touch2")
+    client.geraeteinfo = {"device": "MB6621", "version": "0.10.8"}
+    client.stoerspeicher_vorhanden = True
+    alarmcode = "/1/60/0/2/0/0"
+    plan, klassen = set(client.abrufplan), dict(client.poll_class)
+    zwischenstand = client._plan_zwischenstand
+    # Eine eben angemeldete Entität wartet auf ihr Erstlesen.
+    client._rest.add(alarmcode)
+
+    schongang = client.abrufumfang_im_profil(PROFIL_SCHONGANG)
+
+    assert alarmcode in client._rest
+    assert client._plan_zwischenstand is zwischenstand
+    assert client.abrufplan == plan and client.poll_class == klassen
+    # Der Störspeicher ersetzt den Alarmcode auch in der Rechnung.
+    assert schongang["adressen"] == len(plan) - 1
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    umfang = client.abrufumfang()
+    assert schongang["anfragen_je_durchlauf"] == umfang["anfragen_je_durchlauf"]
+    assert schongang["adressen_je_klasse"] == umfang["adressen_je_klasse"]
+
+
 @pytest.mark.parametrize("name", ANLAGEN)
 async def test_was_die_automatik_liest_bleibt_im_schongang_schnell(name):
     from custom_components.heatnexus.automatik.laufzeit import ABRUF

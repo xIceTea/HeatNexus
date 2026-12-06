@@ -14,10 +14,11 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from . import verwaiste
+from .abruflage import rechnung_der_anlage
 from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
-from .client.abrufumfang import rechnung
+from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import laufzeitdaten
 from .stromtarif_lauf import Lieferung
@@ -79,7 +80,7 @@ async def async_get_config_entry_diagnostics(
     anlagen = {}
     nummer_je_host: dict[str, str] = {}
     for nummer, (host, coordinator) in enumerate(eintrag["coordinators"].items(), start=1):
-        anlagen[f"anlage_{nummer}"] = _anlage(coordinator)
+        anlagen[f"anlage_{nummer}"] = {**_anlage(coordinator), **await _nachgefragt(coordinator)}
         nummer_je_host[host] = f"anlage_{nummer}"
 
     optionen = async_redact_data(dict(entry.options), ZU_SCHWAERZEN)
@@ -127,6 +128,16 @@ def automatik_auszug(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
             "status": schwerster([status(lz) for lz in laufzeiten]),
         },
         "heizkreise": [auszug(laufzeit, verwaltung.prognose_fehler) for laufzeit in laufzeiten],
+    }
+
+
+async def _nachgefragt(coordinator) -> dict[str, Any]:
+    """Was nur der Export bei der Steuerung liest: Gerätezustand am Bus und Uhren der Module."""
+    client = coordinator.client
+    werte = (coordinator.data or {}).get("oids") or {}
+    return {
+        "geraetezustand": await geraetezustand(client),
+        "moduluhren": await moduluhren(client, werte),
     }
 
 
@@ -183,7 +194,9 @@ def _seriennummern(eintrag: dict[str, Any]) -> dict[str, str]:
         for lfd, seriennummer in enumerate(
             sorted(getattr(coordinator.client, "neuron_by_node", {}).values()), start=1
         ):
-            ersatz.setdefault(str(seriennummer), f"SN{nummer}-{lfd}")
+            # In beiden Schreibweisen, denn nicht jede Route schreibt sie gleich.
+            for form in {str(seriennummer), str(seriennummer).lower(), str(seriennummer).upper()}:
+                ersatz.setdefault(form, f"SN{nummer}-{lfd}")
     return ersatz
 
 
@@ -276,12 +289,9 @@ def _abfragemenge(coordinator) -> dict[str, Any]:
     Im Schongang rechnet das Budget den Abstand, im Standard gilt der eingestellte Takt.
     """
     umfang = coordinator.client.abrufumfang()
-    budget = coordinator.protokoll
-    if budget is None:
+    if coordinator.protokoll is None:
         return umfang
-    laufzeit = budget.laufzeit_tage if budget.unter_budget else None
-    anfragen, takt = umfang["anfragen_je_durchlauf"], int(coordinator._takt)
-    return {**umfang, "rechnung": rechnung(anfragen, takt, umfang["takte"], laufzeit)}
+    return {**umfang, "rechnung": rechnung_der_anlage(coordinator, umfang)}
 
 
 def _stromtarif(client) -> dict[str, Any] | None:

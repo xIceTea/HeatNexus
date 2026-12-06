@@ -51,16 +51,23 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
+- Service- und Werksebene lassen sich auf Zeit öffnen, Einstellwerte der Serviceebene ändern.
+- Der Karteneditor nennt, was die Karte aus der Darstellung in HeatNexus übernimmt.
 
 **Abruf**
 - InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: Ein zweiter, dringender Hinweis folgt, sobald die Anzeige ausfallen kann ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Die Einrichtung fragt Profil und Laufzeit bis zum Neustart-Hinweis ab ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Der Sensor „Neustart-Hinweis“ nennt das voraussichtliche Datum des Hinweises ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Die Optionen der Steuerung zeigen das Profil, am Touch mit Laufzeit und gezählten Abfragen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 **Diagnose**
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
 - Der Diagnose-Export nennt je Anlage das Profil des Abrufs.
 - Der Diagnose-Export nennt die Abfragen je Durchlauf, je Gerät und je Klasse.
 - InfoWIN Touch: Der Diagnose-Export nennt Abstand und Tage bis zum Hinweis.
+- Der Diagnose-Export nennt je Gerät Verbindung und Paketverlust, wenn die Steuerung sie meldet.
+- Der Diagnose-Export vergleicht die Uhr jedes Moduls mit Home Assistant.
 
 ### Geändert
 
@@ -93,6 +100,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Automatik zeigt Messwerte mit schmalem Leerzeichen vor jeder Einheit.
 - Bei Heizpause und Nur Warmwasser trägt nur der Punkt die Farbe des Zustands.
 - Modus und Stil der Automatik heben die Auswahl wie die Zeitprogramme hervor.
+- Die Hilfe fasst gleiche Erklärungen zu einem Eintrag zusammen.
+- Die Hilfe zu Meldungen, Zählerständen, Automatik und Darstellung beschreibt Tasten, Ansichten und Modi.
 
 **Abruf**
 - InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
@@ -102,6 +111,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - InfoWIN Touch: HeatNexus übernimmt den Alarmcode aus der Meldungsliste des Bediengeräts ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: Auch Aufforderungen zur Anmeldung zählen für das Zugriffsprotokoll ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: HeatNexus liest Betriebswerte bei jedem 4., Einstellwerte bei jedem 30. Abruf ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Das Abfrageintervall beträgt mindestens 60 Sekunden; ein kleinerer Wert steigt beim Laden auf 60.
 - Nach einer Änderung aus Home Assistant liest HeatNexus auch die zugehörigen Werte sofort nach.
 
 **Diagnose**
@@ -133,6 +143,20 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Auswertung**
 - Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
 - Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
+- LogWIN, AeroWIN: Die Auswertung meldet nicht mehr, die Anlage habe keinen eigenen Wärmeerzeuger.
+- Die Heizgrenze lässt Tage aus, an denen die Automatik auf Warmwasser stellt.
+- Die Heizgrenze meldet erst ab 3 K Abstand; die Steuerung schaltet ±1 K.
+- Die Heizgrenze zählt erst ab der letzten Änderung von TA Heizbetrieb.
+- Tage mit weniger als 21 Stundenwerten zählen in der Auswertung nicht.
+- „Vorlauf unter Soll“ zählt die letzten 28 Heiztage.
+- „Räume am Ziel“ zählt Abweichungen bis 1 K als am Ziel.
+- Die Nachtabsenkung meldet nur Nächte mit Heizen; Kachel und Hinweis gelten ab 1 K.
+- AeroWIN: Der Gütegrad vergleicht erst ab sieben Tagen je Band.
+- Energie je Heizgradtag zeigt die Einheit kWh/Kd.
+- Der Vorrat rechnet ohne Angabe der Anlage mit 80 % Wirkungsgrad.
+- Die Hilfe zu „Laufzeit je Start“ nennt die Minimale Laufzeit der Steuerung.
+- Die Hilfe zum Wärmespeicher beschreibt eine gemessene Auskühlzeit.
+- LogWIN: Die Hilfe zum Vorrat nennt den Füllraum von Klassik und Premium.
 
 **Oberfläche**
 - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
@@ -141,6 +165,12 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
 - Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
 - Fenster lassen am Handy die Statusleiste und den unteren Rand frei.
+- Erklärungen zu Betriebswahl, Betriebsphase, Mischer, Einmalladung und Eco/Comfort stehen nur am passenden Datenpunkt.
+- Die Erklärung zur Heizkurve steht nur an der gemessenen Außentemperatur.
+- „Warmwasser laden“ hat auch am Warmwassermodul eine Erklärung zur Einmalladung.
+- AeroWIN: Die Hilfe zum Silentmode nennt nur die Stufen, die die Wärmepumpe anbietet.
+- Die Hilfe nennt nur Karten, die es an der Anlage gibt.
+- Der Karteneditor zeigt „Anordnung“ nur, wenn Werte gewählt sind.
 
 **Sprache**
 - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.

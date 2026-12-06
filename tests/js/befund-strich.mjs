@@ -55,9 +55,9 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
   pruefen(strich(flaeche) && !sichtbar(flaeche), "Kachel: Strich angelegt, aber verborgen", flaeche.className);
   flaeche.ausloesen("pointermove", { pointerType: "mouse", clientX: 45 });
   pruefen(sichtbar(flaeche) && strich(flaeche).style.left === "45px", "Maus: Strich steht an der Maus", strich(flaeche).style.left);
-  pruefen(blase(flaeche).textContent === "60 % am Ziel ±0,5 K", "Segmente: Blase nennt das Segment unter dem Strich", blase(flaeche).textContent);
+  pruefen(blase(flaeche).textContent === "60 % am Ziel ±1 K", "Segmente: Blase nennt das Segment unter dem Strich", blase(flaeche).textContent);
   flaeche.ausloesen("pointermove", { pointerType: "mouse", clientX: 500 });
-  pruefen(strich(flaeche).style.left === "120px" && blase(flaeche).textContent === "10 % über 1 K darüber", "Maus: Strich bleibt in der Spur", strich(flaeche).style.left);
+  pruefen(strich(flaeche).style.left === "120px" && blase(flaeche).textContent === "10 % über 2 K darüber", "Maus: Strich bleibt in der Spur", strich(flaeche).style.left);
   flaeche.ausloesen("pointerleave", { pointerType: "mouse" });
   pruefen(!sichtbar(flaeche), "Maus: Verlassen blendet aus", flaeche.className);
   pruefen(kachel.querySelector(".zp-rahmen").getAttribute("aria-hidden") === "true", "Kachel: Spur bleibt für Vorleser verborgen", null);
@@ -69,7 +69,7 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
   flaeche.ausloesen("pointerdown", { pointerType: "touch", pointerId: 7, clientX: 5 });
   pruefen(sichtbar(flaeche) && gehalten[0] === 7 && blase(flaeche).textContent === "8 % unter Ziel", "Finger: Halten zeigt den Strich", blase(flaeche).textContent);
   flaeche.ausloesen("pointermove", { pointerType: "touch", pointerId: 7, clientX: 70 });
-  pruefen(blase(flaeche).textContent === "22 % 0,5–1 K darüber", "Finger: Ziehen bewegt den Strich", blase(flaeche).textContent);
+  pruefen(blase(flaeche).textContent === "22 % 1–2 K darüber", "Finger: Ziehen bewegt den Strich", blase(flaeche).textContent);
   flaeche.ausloesen("pointerup", { pointerType: "touch", pointerId: 7 });
   pruefen(!sichtbar(flaeche), "Finger: Loslassen blendet aus", flaeche.className);
   // Nach dem Ziehen öffnet derselbe Finger nicht das Fenster.
@@ -83,9 +83,9 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
   kachel.ausloesen("keydown", { key: "ArrowRight", preventDefault: () => (verhindert = true) });
   pruefen(sichtbar(flaeche) && verhindert && blase(flaeche).textContent === "8 % unter Ziel", "Tastatur: erster Pfeil nach rechts zeigt das erste Teil", blase(flaeche).textContent);
   kachel.ausloesen("keydown", { key: "ArrowRight" });
-  pruefen(blase(flaeche).textContent === "60 % am Ziel ±0,5 K" && strich(flaeche).style.left === "45px", "Tastatur: Pfeil setzt den Strich auf die Mitte des nächsten Teils", strich(flaeche).style.left);
+  pruefen(blase(flaeche).textContent === "60 % am Ziel ±1 K" && strich(flaeche).style.left === "45px", "Tastatur: Pfeil setzt den Strich auf die Mitte des nächsten Teils", strich(flaeche).style.left);
   kachel.ausloesen("keydown", { key: "End" });
-  pruefen(blase(flaeche).textContent === "10 % über 1 K darüber", "Tastatur: Ende springt ans letzte Teil", blase(flaeche).textContent);
+  pruefen(blase(flaeche).textContent === "10 % über 2 K darüber", "Tastatur: Ende springt ans letzte Teil", blase(flaeche).textContent);
   kachel.ausloesen("blur");
   pruefen(!sichtbar(flaeche), "Tastatur: Fokus weg blendet aus", flaeche.className);
 }
@@ -153,7 +153,7 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
   const teile = flaechen[1].querySelectorAll(".befund-stapel")[0].children;
   vermessen(flaechen[1], teile, 100);
   flaechen[1].ausloesen("pointermove", { pointerType: "mouse", clientX: 80 });
-  pruefen(blase(flaechen[1]).textContent.endsWith("über 1 K darüber") && !sichtbar(flaechen[0]), "Räume: Strich nur im überfahrenen Balken", blase(flaechen[1]).textContent);
+  pruefen(blase(flaechen[1]).textContent.endsWith("über 2 K darüber") && !sichtbar(flaechen[0]), "Räume: Strich nur im überfahrenen Balken", blase(flaechen[1]).textContent);
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

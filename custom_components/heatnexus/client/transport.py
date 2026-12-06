@@ -44,6 +44,8 @@ _LOGGER = logging.getLogger(__name__)
 # Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
 SCHREIBHERKUNFT: ContextVar[str | None] = ContextVar("heatnexus_schreibherkunft", default=None)
 SCHREIBVORGAENGE_MAX = 50
+# Absagen ohne Antwort der Anlage; der Wert kann trotzdem stehen.
+OHNE_ANTWORT = frozenset({"schreiben_nicht_erreichbar", "schreiben_ohne_antwort"})
 
 
 @contextmanager
@@ -68,6 +70,16 @@ def host_trennen(host: str) -> tuple[str, int | None]:
     if trenner and name and ":" not in name and (zahl := _portzahl(port)):
         return name, zahl
     return host, None
+
+
+def antwortgrund(antwort: object) -> str:
+    """Der Grund, den die Anlage einer Absage beilegt (`reason`), aus Text oder gelesener Antwort."""
+    if isinstance(antwort, str):
+        try:
+            antwort = json.loads(antwort)
+        except ValueError:
+            return ""
+    return str(antwort.get("reason") or "") if isinstance(antwort, dict) else ""
 
 
 def _portzahl(text: str) -> int | None:
@@ -331,16 +343,8 @@ class TransportMixin:
     async def _fetch_oid(self, oid):
         """Einen Wert lesen; Rückgabe ``(oid, Wert oder None)``.
 
-        Gelesen wird über `datapoint`, nicht über `lookup`. Beide liefern
-        denselben Wert derselben Adresse und antworten gleich auf fehlende,
-        nur schreibbare und unbekannte Positionen. Der Unterschied ist der
-        Umfang: `lookup` stellt den ganzen Metadatensatz zusammen – Einheit,
-        Grenzen, Schrittweite, Aufzählung, Schreibschutz –, `datapoint` nur
-        den Wert. Beim Abruf ist davon nichts nötig, das steht im Deskriptor.
-
-        Erreicht die Anfrage die Anlage nicht, kommt ``FEHLGESCHLAGEN`` zurück
-        und nicht ``None``: Der Aufrufer lässt den zuletzt gelesenen Wert
-        stehen, statt die Anzeige zu leeren.
+        `datapoint` liefert wie `lookup` den Datensatz samt Metadaten; der Abruf nimmt nur den Wert.
+        Ohne Antwort der Anlage kommt ``FEHLGESCHLAGEN`` statt ``None``, damit der letzte Wert stehen bleibt.
         """
         try:
             data, status = await self._datapoint_lesen(oid)
@@ -404,45 +408,54 @@ class TransportMixin:
         if str(oid).startswith(f"{praefix}/") and "/".join(rest[:2]) not in FREI_WAEHREND:
             raise mit_text(UmstellungLaeuft, "energy_pilot_schreibsperre")
 
-    def _schreibsperre_pruefen(self, oid: str) -> None:
-        """Gesperrte Datenpunkte abweisen; jeder Schreibweg führt hier durch."""
+    def schreibsperre_grund(self, oid: str) -> str | None:
+        """Der Übersetzungsschlüssel, mit dem ein Schreiben auf `oid` abgewiesen wird, sonst `None`."""
         gnmn = gnmn_aus_oid(oid)
         if gnmn not in schreibsperre.GESPERRT:
-            return
+            return None
         struktur, fct_type, kessel = self._struktur, None, None
         if struktur is not None:
             if self._kessel_je_aufbau is None or self._kessel_je_aufbau[0] is not struktur:
                 self._kessel_je_aufbau = (struktur, schreibsperre.kesselzahl(struktur))
             kessel = self._kessel_je_aufbau[1]
             fct_type = schreibsperre.funktionstyp(struktur, praefix_aus_oid(oid))
-        if schluessel := schreibsperre.grund(gnmn, fct_type, kessel):
+        return schreibsperre.grund(gnmn, fct_type, kessel)
+
+    def _schreibsperre_pruefen(self, oid: str) -> None:
+        """Gesperrte Datenpunkte abweisen; jeder Schreibweg führt hier durch."""
+        if schluessel := self.schreibsperre_grund(oid):
             raise mit_text(WindhagerWriteError, schluessel, oid=oid)
 
     async def update(self, oid, value):
-        """PUT a new value to a datapoint."""
+        """PUT a new value to a datapoint and book it into the shared store."""
+        try:
+            await self._schreiben_roh(oid, value)
+        except WindhagerWriteError as fehler:
+            # Ohne Antwort kann der Wert trotzdem stehen; der nächste Durchlauf liest ihn.
+            if fehler.translation_key in OHNE_ANTWORT:
+                self.nachholen([oid])
+            raise
+        self.vormerken(oid, value)
+        if self.nach_dem_schreiben is not None:
+            self.nach_dem_schreiben(oid, str(value))
+
+    async def _schreiben_roh(self, oid, value) -> None:
+        """Sperren prüfen, PUT, Absage übersetzen und den Schreibvorgang merken; ohne Bestand."""
         self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
         rumpf = json.dumps(
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False
         )
         url = f"{self.basis}/api/1.0/datapoint"
-        try:
-            status, body = await self._put(url, rumpf.encode(), oid)
-        except WindhagerWriteError:
-            # Ohne Antwort kann der Wert trotzdem stehen; der nächste Durchlauf liest ihn.
-            self.nachholen([oid])
-            raise
+        status, body = await self._put(url, rumpf.encode(), oid)
         if status >= 400:
             _LOGGER.debug("Schreiben auf %s scheitert mit HTTP %s: %s", oid, status, body)
-            if status >= 500:
-                self.nachholen([oid])
             schluessel = "schreiben_ohne_antwort" if status >= 500 else "wert_abgelehnt"
-            raise mit_text(WindhagerWriteError, schluessel, oid=oid, status=status)
-        self.vormerken(oid, value)
+            raise mit_text(
+                WindhagerWriteError, schluessel, oid=oid, status=status, grund=antwortgrund(body)
+            )
         self._schreibvorgang_merken(oid, str(value))
         _LOGGER.debug("Auf %s geschrieben: %s", oid, value)
-        if self.nach_dem_schreiben is not None:
-            self.nach_dem_schreiben(oid, str(value))
 
     def _schreibvorgang_merken(self, oid: str, wert: str) -> None:
         """Die letzten Schreibvorgänge `(Nummer, Zeit, Adresse, Wert, Herkunft)` für den Befund."""

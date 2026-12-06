@@ -24,7 +24,7 @@ _KESSELARTEN = frozenset(
 )
 
 
-def _funktionen(struktur: list[str]):
+def funktionen(struktur: list[str]):
     """`(Knoten, fctId, fctType)` jeder Funktion im Abdruck aus `/1`."""
     for eintrag in struktur:
         teile = eintrag.split("/")
@@ -34,13 +34,13 @@ def _funktionen(struktur: list[str]):
 
 def kesselzahl(struktur: list[str]) -> int:
     """Wie viele Funktionen der Anlage zu einem Kessel mit eigenen Sperren gehören."""
-    return sum(1 for *_, fct_type in _funktionen(struktur) if fct_type in _KESSELARTEN)
+    return sum(1 for *_, fct_type in funktionen(struktur) if fct_type in _KESSELARTEN)
 
 
 def funktionstyp(struktur: list[str], praefix: str) -> int | None:
     """Der Funktionstyp zu einem Präfix `/1/<Knoten>/<fctId>`, sofern `/1` ihn nennt."""
     teile = praefix.strip("/").split("/")[1:]
-    return next((f for k, i, f in _funktionen(struktur) if [k, i] == teile), None)
+    return next((f for k, i, f in funktionen(struktur) if [k, i] == teile), None)
 
 
 def grund(gnmn: str | None, fct_type: int | None, kessel: int | None) -> str | None:

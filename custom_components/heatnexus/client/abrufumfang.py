@@ -10,7 +10,15 @@ from collections.abc import Mapping
 import math
 from typing import Any
 
-from ..const import LAUFZEIT_VORGABE, LAUFZEITEN_TAGE
+from .. import device_db
+from ..const import (
+    BETRIEBSWERTE,
+    LAUFZEIT_VORGABE,
+    LAUFZEITEN_TAGE,
+    POLL_FAST,
+    POLL_NORMAL,
+    POLL_SLOW,
+)
 
 # Eine Protokollzeile je Anfrage, ohne Kennung des Absenders.
 ZEILE_BYTE = 150
@@ -21,6 +29,10 @@ ABSTAND_MAX_S = 3600
 TAG_S = 86400
 # So viele Anfragen fasst das Zugriffsprotokoll bis zum ersten Hinweis.
 ANFRAGEN_BIS_HINWEIS = HINWEIS_BYTE // ZEILE_BYTE
+# Vor dem Einlesen: Anteil der Adressen aus `device_db.json`, die eine Anlage im Mittel abruft.
+ANTEIL_IM_ABRUF = 0.6
+# Meldungen und Störspeicher, je Durchlauf.
+NEBENHER_GESCHAETZT = 2.0
 
 
 def laufzeit_gueltig(wahl: object) -> int:
@@ -102,3 +114,22 @@ def umfang(
             for geraet, anzahl in sorted(je_geraet.items(), key=lambda e: -e[1])
         ],
     }
+
+
+def schaetzung(funktionstypen: list[int], takte: Mapping[str, int], schongang: bool) -> float:
+    """Anfragen je Durchlauf vor dem ersten Einlesen, aus den Funktionstypen der Steuerung.
+
+    Infowerte zählen schnell, Einstellwerte im Schongang träge außer den Betriebswerten.
+    """
+    gewicht = 0.0
+    for fct_type in funktionstypen:
+        ebenen = device_db.get_layers(fct_type) or {}
+        objekte = set(ebenen.get("objekte") or ())
+        for gnmn in ebenen.get("info") or ():
+            gewicht += 0 if gnmn in objekte else 1 / takte.get(POLL_FAST, 1)
+        for gnmn in ebenen.get("operate") or ():
+            if gnmn in objekte:
+                continue
+            traege = schongang and gnmn not in BETRIEBSWERTE
+            gewicht += 1 / takte.get(POLL_SLOW if traege else POLL_NORMAL, 1)
+    return round(gewicht * ANTEIL_IM_ABRUF + NEBENHER_GESCHAETZT, 1)

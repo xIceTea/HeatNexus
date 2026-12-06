@@ -1,0 +1,914 @@
+/**
+ * Service- und Werksebene auf Zeit: ein Gerät öffnen, seine Menüs lesen, Einstellwerte der Serviceebene schreiben.
+ * Mixin von `heatnexus-panel.js`. Die Sitzung lebt am Server; das Panel liest nur, solange die Ansicht offen ist.
+ */
+
+import { schmalVorGrad, stellenVon } from "./werte.js";
+import { uhrzeitText } from "./zeit.js";
+
+// Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
+const t = (text) => text;
+
+const HALTEN_MS = 5000;
+const BEWEGUNG_PX = 10;
+const AUFFRISCHEN_MS = 30000;
+const RESTZEIT_MS = 15000;
+// So jung gilt eine Antwort beim Wechsel in den Reiter noch als frisch.
+const FRISCH_MS = 5000;
+
+const SERVICE_REITER = { schluessel: "service", titel: t("Service"), symbol: "mdi:lock-open-variant-outline" };
+const T_ADMIN = t("Nur Administratoren von Home Assistant können die Service- und Werksebene öffnen.");
+const T_GESCHLOSSEN = t("Service- und Werksebene geschlossen. Es bleiben weder Entitäten noch zusätzliche Abrufe zurück.");
+// Abgelaufen oder mit dem Entladen des Eintrags beendet; geöffnet wird wieder im Reiter „Wartung“.
+const T_ABGELAUFEN = t("Die Sitzung ist beendet. Öffne das Gerät erneut, um weiterzuarbeiten.");
+const EBENEN = [
+  ["service", t("Serviceebene")],
+  ["oem", t("Werksebene")],
+];
+// Fehlercodes der WebSocket-Befehle; `unauthorized` sendet Home Assistant selbst.
+const FEHLER = {
+  unbekanntes_geraet: t("Das Gerät ist nicht geladen."),
+  ohne_menues: t("Diese Steuerung liefert keine Menüs. Service- und Werksebene lassen sich hier nicht öffnen."),
+  nicht_erreichbar: t("Die Steuerung antwortet nicht."),
+  nicht_lesbar: t("Die Steuerung hat ein Menü nicht geliefert."),
+  keine_sitzung: T_ABGELAUFEN,
+  unbekannter_wert: t("Der Wert fehlt in der Sitzung."),
+  nur_lesbar: t("Dieser Wert ist nur lesbar."),
+  ungueltiger_wert: t("Der Wert liegt außerhalb des erlaubten Bereichs."),
+  unauthorized: T_ADMIN,
+};
+const FEHLER_SONST = t("Die Anfrage an Home Assistant ist fehlgeschlagen.");
+const OHNE_ANTWORT = ["schreiben_ohne_antwort", "schreiben_nicht_erreichbar"];
+// Warum ein Wert der Serviceebene nur lesbar ist; die Werksebene trägt dafür ihr Abzeichen „Nur lesen“.
+const GRUND = {
+  schreibschutz: t("Schreibschutz der Steuerung"),
+  estrich: t("Estrichprogramm nur lesbar"),
+  ohne_bereich: t("Kein Bereich von der Steuerung"),
+  gesperrt: t("In HeatNexus gesperrt"),
+};
+
+function knoten(tag, klasse, text) {
+  const el = document.createElement(tag);
+  if (klasse) el.className = klasse;
+  if (text !== undefined && text !== null) el.textContent = text;
+  return el;
+}
+
+/** Was von einer Frist noch bleibt; die Fristen zählen ab Empfang der Antwort, nicht nach der Uhr. */
+const restMs = (frist) => frist - performance.now();
+
+export const EbeneMixin = (Basis) =>
+  class extends Basis {
+    // -------------------------------------------------------------------
+    // Geräte und Rechte
+    // -------------------------------------------------------------------
+    _ebeneDarf() {
+      return Boolean(this._hass && this._hass.user && this._hass.user.is_admin);
+    }
+
+    /** Die Geräte der Anlagen mit Funktion; welche das sind, legt der Server fest. */
+    _ebeneGeraete(anlagen) {
+      return anlagen.flatMap((anlage) =>
+        (anlage.geraete || []).filter((teil) => teil && teil.kennung).map((teil) => ({ teil, anlage }))
+      );
+    }
+
+    _ebeneAnlage() {
+      const offen = this._ebene;
+      return (offen && this._anlagen().find((anlage) => anlage.name === offen.anlage)) || null;
+    }
+
+    _ebeneRufen(art, felder) {
+      return this._hass.callWS({ type: `heatnexus/service/${art}`, ...felder });
+    }
+
+    _ebeneCode(fehler) {
+      return (fehler && (fehler.code || fehler.message)) || "";
+    }
+
+    _ebeneFehlertext(fehler) {
+      return this._t(FEHLER[this._ebeneCode(fehler)] || FEHLER_SONST);
+    }
+
+    /** Ein Fehler der offenen Sitzung: Abgelaufen beendet sie (`null`), sonst der Text in der Sprache der Anlage. */
+    _ebeneFehler(fehler) {
+      if (this._ebeneCode(fehler) === "keine_sitzung") {
+        this._ebeneBeenden(T_ABGELAUFEN);
+        return null;
+      }
+      return this._sicht(this._ebeneAnlage())._ebeneFehlertext(fehler);
+    }
+
+    // -------------------------------------------------------------------
+    // Einstieg: Karte im Reiter „Wartung“ und langer Druck auf den Reiter
+    // -------------------------------------------------------------------
+    /** Karte „Service- und Werksebene“: je Gerät eine Zeile; ohne Gerät keine Karte. */
+    _ebeneKarte(anlage) {
+      const geraete = this._ebeneGeraete([anlage]);
+      if (!geraete.length) return null;
+      const darf = this._ebeneDarf();
+      const karte = this._karte(t("Service- und Werksebene"));
+      karte.classList.add("eb-einstieg");
+      karte.appendChild(knoten("p", "eb-neben", this._t(darf ? t("Nur für Fachkundige. Jedes Gerät öffnet sich einzeln und auf Zeit.") : T_ADMIN)));
+      geraete.forEach(({ teil }, nr) => {
+        const zeile = knoten("button", "zeile eb-eintrag");
+        zeile.type = "button";
+        zeile.disabled = !darf;
+        zeile.setAttribute("aria-label", this._tMit("Service- und Werksebene von {name} öffnen", { name: teil.name }));
+        const name = knoten("span", "titel", teil.name);
+        name.dataset.roh = "";
+        const oeffnen = knoten("span", "eb-oeffnen", this._t("Öffnen"));
+        oeffnen.appendChild(this._symbolKnoten("mdi:chevron-right"));
+        zeile.append(name, oeffnen);
+        // Ein offenes Gerät führt direkt in seinen Reiter, jedes andere über die Rückfrage.
+        zeile.addEventListener("click", () => {
+          if (this._ebene && this._ebene.geraet === teil.kennung) this._ebeneZeigen();
+          else this._ebeneRueckfrage(geraete, nr);
+        });
+        karte.appendChild(zeile);
+      });
+      return karte;
+    }
+
+    _ebeneZeigen() {
+      this._reiter = "service";
+      this._gebaut = false;
+      this._zeichnen();
+    }
+
+    /** Fünf Sekunden auf dem Reiter „Wartung“ öffnen die Rückfrage; Loslassen, Verschieben oder ein Neuaufbau bricht ab. */
+    _ebeneHalten(taste) {
+      if (this._anordnen || !this._ebeneDarf()) return;
+      const anlagen = this._alleAnlagen() ? this._anlagen() : [this._aktuelleAnlage()].filter(Boolean);
+      const geraete = this._ebeneGeraete(anlagen);
+      if (!geraete.length) return;
+      taste.classList.add("eb-halten");
+      const ikone = taste.firstChild;
+      const huelle = knoten("span", "eb-symbol");
+      taste.insertBefore(huelle, ikone);
+      huelle.append(ikone, this._ebeneRing());
+      const signal = this._aufbauAbbruch.signal;
+      let auftrag = null;
+      let takt = null;
+      let start = null;
+      const stopp = () => {
+        if (auftrag !== null) this._zeitgeberLoesen(auftrag);
+        if (takt !== null) this._zeitgeberLoesen(takt);
+        auftrag = takt = start = null;
+        taste.classList.remove("eb-haelt");
+        this._ebeneBlase(null);
+      };
+      // Der Klick beim Loslassen wechselte sonst den Reiter unter der Rückfrage.
+      const schlucken = (ereignis) => {
+        ereignis.stopImmediatePropagation();
+        ereignis.preventDefault();
+      };
+      const freigeben = () => taste.removeEventListener("click", schlucken, { capture: true });
+      taste.addEventListener("pointerdown", (ereignis) => {
+        freigeben();
+        if (ereignis.button || ereignis.isPrimary === false) return;
+        stopp();
+        start = { x: ereignis.clientX || 0, y: ereignis.clientY || 0 };
+        let rest = HALTEN_MS / 1000;
+        taste.classList.add("eb-haelt");
+        this._ebeneBlase(taste, rest);
+        takt = this._takt(() => {
+          rest -= 1;
+          if (rest > 0) this._ebeneBlase(taste, rest);
+        }, 1000);
+        auftrag = this._zeitgeber(() => {
+          auftrag = null;
+          stopp();
+          taste.addEventListener("click", schlucken, { capture: true, once: true, signal });
+          // Bleibt der Klick aus, gilt die Taste nach dem Loslassen wieder.
+          window.addEventListener("pointerup", () => this._zeitgeber(freigeben, 0), { capture: true, once: true, signal });
+          const offen = geraete.findIndex(({ teil }) => this._ebene && this._ebene.geraet === teil.kennung);
+          this._ebeneRueckfrage(geraete, Math.max(offen, 0));
+        }, HALTEN_MS);
+      });
+      taste.addEventListener("pointermove", (ereignis) => {
+        if (!start) return;
+        const weg = Math.hypot((ereignis.clientX || 0) - start.x, (ereignis.clientY || 0) - start.y);
+        if (weg > BEWEGUNG_PX) stopp();
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((art) => taste.addEventListener(art, stopp));
+      taste.addEventListener("contextmenu", (ereignis) => ereignis.preventDefault());
+      signal.addEventListener("abort", stopp, { once: true });
+    }
+
+    _ebeneRing() {
+      const raum = "http://www.w3.org/2000/svg";
+      const ring = document.createElementNS(raum, "svg");
+      ring.setAttribute("class", "eb-ring");
+      ring.setAttribute("viewBox", "0 0 36 36");
+      ring.setAttribute("aria-hidden", "true");
+      ["eb-ring-spur", "eb-ring-bogen"].forEach((klasse) => {
+        const kreis = document.createElementNS(raum, "circle");
+        kreis.setAttribute("class", klasse);
+        kreis.setAttribute("cx", "18");
+        kreis.setAttribute("cy", "18");
+        kreis.setAttribute("r", "16");
+        kreis.setAttribute("pathLength", "100");
+        ring.appendChild(kreis);
+      });
+      return ring;
+    }
+
+    /** Die Blase unter dem Reiter zählt die Sekunden herunter; ohne Taste verschwindet sie. */
+    _ebeneBlase(taste, rest) {
+      const wurzel = this.shadowRoot;
+      let blase = wurzel.querySelector(".eb-blase");
+      if (!taste) {
+        if (blase) blase.remove();
+        return;
+      }
+      if (!blase) {
+        blase = knoten("div", "eb-blase");
+        blase.setAttribute("role", "status");
+        wurzel.appendChild(blase);
+      }
+      blase.textContent = this._tMit("Service- und Werksebene: noch {n} s halten", { n: rest });
+      if (!taste.getBoundingClientRect) return;
+      const rahmen = taste.getBoundingClientRect();
+      const halb = (blase.offsetWidth || 0) / 2 + 8;
+      const breite = window.innerWidth || rahmen.right + halb;
+      blase.style.left = `${Math.min(Math.max(rahmen.left + rahmen.width / 2, halb), breite - halb)}px`;
+      blase.style.top = `${rahmen.bottom + 6}px`;
+    }
+
+    /** Rückfrage vor dem Öffnen: Warnung, Wahl des Geräts; der Server liest dabei alle Menüs. */
+    async _ebeneRueckfrage(geraete, vorwahl = 0) {
+      if (!this._ebeneDarf() || !geraete.length) return;
+      const wahl = this._ebeneGeraetewahl(geraete, vorwahl);
+      const warnung = knoten("p", "dialog-text");
+      warnung.append(knoten("b", null, this._t("Nur für Fachkundige.")), ` ${this._t("Falsch gesetzte Werte können den Betrieb der Anlage stören.")}`);
+      const lage = knoten("p", "eb-laeuft");
+      lage.setAttribute("role", "status");
+      const weiter = async (signal) => {
+        const eintrag = wahl.gewaehlt();
+        const kennung = eintrag.teil.kennung;
+        wahl.sperren(true);
+        lage.className = "eb-laeuft";
+        lage.textContent = this._t("Die Menüs werden gelesen …");
+        try {
+          const daten = await this._ebeneRufen("oeffnen", { geraet: kennung });
+          // Wer während des Lesens abbricht, lässt keine Sitzung zurück; eine schon offene bleibt.
+          if (signal.aborted && !(this._ebene && this._ebene.geraet === kennung)) this._ebeneSchliessenSenden(kennung);
+          return { eintrag, daten };
+        } catch (fehler) {
+          lage.className = "eb-fehler";
+          lage.textContent = this._ebeneFehlertext(fehler);
+          return undefined;
+        } finally {
+          wahl.sperren(false);
+        }
+      };
+      const inhalt = [
+        warnung,
+        knoten("div", "eb-feldname", this._t("Gerät")),
+        wahl.knoten,
+        knoten("p", "eb-neben", this._t("HeatNexus liest die Werte nur, solange die Ansicht offen ist. Dabei entstehen keine Entitäten.")),
+        lage,
+      ];
+      const titel = this._t("Service- und Werksebene öffnen");
+      const offen = await this._bestaetigen(titel, null, null, { ja: "Öffnen", art: "akzent", klasse: "eb-dialog", inhalt, weiter });
+      if (offen) this._ebeneStarten(offen.eintrag, offen.daten);
+    }
+
+    /** Die Wahl des Geräts; stehen mehrere Anlagen zur Wahl, trägt jedes Gerät den Namen seiner Anlage. */
+    _ebeneGeraetewahl(geraete, vorwahl) {
+      let gewaehlt = Math.min(Math.max(vorwahl, 0), geraete.length - 1);
+      const mehrere = new Set(geraete.map(({ anlage }) => anlage)).size > 1;
+      const wahl = knoten("div", "waehler eb-geraete");
+      wahl.setAttribute("role", "tablist");
+      wahl.setAttribute("aria-label", this._t("Gerät"));
+      const tasten = geraete.map(({ teil, anlage }, nr) => {
+        const taste = knoten("button", null, mehrere ? `${anlage.name || ""} · ${teil.name}` : teil.name);
+        taste.type = "button";
+        taste.dataset.roh = "";
+        taste.setAttribute("role", "tab");
+        taste.addEventListener("click", () => {
+          gewaehlt = nr;
+          markieren();
+        });
+        return taste;
+      });
+      const markieren = () =>
+        tasten.forEach((taste, nr) => {
+          taste.setAttribute("aria-selected", String(nr === gewaehlt));
+          taste.setAttribute("tabindex", nr === gewaehlt ? "0" : "-1");
+        });
+      wahl.append(...tasten);
+      this._reiterTastatur(wahl);
+      markieren();
+      return {
+        knoten: wahl,
+        gewaehlt: () => geraete[gewaehlt],
+        sperren: (an) => tasten.forEach((taste) => (taste.disabled = an)),
+      };
+    }
+
+    _ebeneStarten({ teil, anlage }, daten) {
+      const vorher = this._ebene;
+      if (vorher && vorher.geraet !== teil.kennung) this._ebeneSchliessenSenden(vorher.geraet);
+      const offen = {
+        geraet: teil.kennung,
+        name: teil.name,
+        anlage: anlage.name || "",
+        ebene: "service",
+        daten: { service: daten },
+        wahl: {},
+        meldung: null,
+        fehler: null,
+        schreibt: null,
+        frisch: null,
+        laeuft: false,
+        gelesen: performance.now(),
+      };
+      this._ebeneZeiten(offen, daten);
+      this._ebene = offen;
+      // Die Restzeit läuft mit der Sitzung, auch auf anderen Reitern.
+      if (!this._ebeneRestTakt) this._ebeneRestTakt = this._takt(() => this._ebeneRestzeit(), RESTZEIT_MS);
+      this._ebeneZeigen();
+    }
+
+    // -------------------------------------------------------------------
+    // Reiter „Service“ und Zeitgeber
+    // -------------------------------------------------------------------
+    _reiterHaken() {
+      const haken = super._reiterHaken ? super._reiterHaken() : {};
+      return { ...haken, wartung: { schmuck: (taste) => this._ebeneHalten(taste) } };
+    }
+
+    /** Der Reiter „Service“ steht hinter „Wartung“, solange eine Sitzung offen ist; beim Bearbeiten nicht. */
+    _reiterZusatz() {
+      const zusatz = super._reiterZusatz ? super._reiterZusatz() : [];
+      if (!this._ebene || this._anordnen) {
+        // Ohne den Reiter fällt die Wahl auf „Wartung“, nicht auf den ersten Reiter.
+        if (this._reiter === "service") this._reiter = "wartung";
+        return zusatz;
+      }
+      const reiter = {
+        ...SERVICE_REITER,
+        nach: "wartung",
+        flaeche: () => this._ebeneFlaeche(),
+        schmuck: (taste) => this._ebeneReiterRestzeit(taste),
+        sichtbar: (an) => this._ebeneSichtbar(an),
+      };
+      return [...zusatz, reiter];
+    }
+
+    /** Gelesen wird nur, solange der Reiter „Service“ zu sehen ist; eine ältere Antwort holt der Wechsel sofort nach. */
+    _ebeneSichtbar(an) {
+      if (this._ebeneLeseTakt) this._zeitgeberLoesen(this._ebeneLeseTakt);
+      this._ebeneLeseTakt = null;
+      const offen = this._ebene;
+      if (!an || !offen) return;
+      this._ebeneLeseTakt = this._takt(() => this._ebeneLesen(), AUFFRISCHEN_MS);
+      if (performance.now() - offen.gelesen > FRISCH_MS) this._ebeneLesen();
+    }
+
+    /** Auf einem anderen Reiter steht die Restzeit am Reiter „Service“. */
+    _ebeneReiterRestzeit(taste) {
+      if (!this._ebene || this._reiter === "service") return;
+      taste.appendChild(knoten("span", "eb-restzeit", this._ebeneRestText(this._ebene)));
+    }
+
+    _ebeneRestText(offen) {
+      return this._tMit("noch {n} min", { n: Math.max(1, Math.ceil(restMs(offen.endet) / 60000)) });
+    }
+
+    _ebeneFristText(offen) {
+      const rest = restMs(offen.spaetestens);
+      const zeit = uhrzeitText(Date.now() + rest, this._hass, this._panelSprache());
+      return this._tMit("Noch {n} min, bis spätestens {zeit}", { n: Math.max(0, Math.ceil(rest / 60000)), zeit });
+    }
+
+    _ebeneRestzeit() {
+      const offen = this._ebene;
+      if (!offen) return;
+      if (restMs(offen.endet) <= 0) {
+        this._ebeneBeenden(T_ABGELAUFEN);
+        return;
+      }
+      const wurzel = this.shadowRoot;
+      wurzel.querySelectorAll(".eb-restzeit").forEach((el) => (el.textContent = this._ebeneRestText(offen)));
+      const sicht = this._sicht(this._ebeneAnlage());
+      wurzel.querySelectorAll(".eb-frist-text").forEach((el) => (el.textContent = sicht._ebeneFristText(offen)));
+    }
+
+    /** Die Fristen ab Empfang der Antwort; der Rest in Sekunden braucht keine Uhr des Servers. */
+    _ebeneZeiten(offen, daten) {
+      const jetzt = performance.now();
+      if (daten && Number.isFinite(daten.rest_s)) offen.endet = jetzt + daten.rest_s * 1000;
+      if (daten && Number.isFinite(daten.rest_spaetestens_s)) offen.spaetestens = jetzt + daten.rest_spaetestens_s * 1000;
+    }
+
+    /** Liest die gewählte Ebene neu; das zählt am Server als Lebenszeichen der Sitzung. */
+    async _ebeneLesen() {
+      const offen = this._ebene;
+      if (!offen || offen.schreibt || document.visibilityState === "hidden") return;
+      if (offen.laeuft) {
+        offen.nochmal = true;
+        return;
+      }
+      offen.laeuft = true;
+      const ebene = offen.ebene;
+      let aenderung = null;
+      try {
+        const daten = await this._ebeneRufen("lesen", { geraet: offen.geraet, ebene });
+        if (this._ebene !== offen) return;
+        this._ebeneZeiten(offen, daten);
+        offen.gelesen = performance.now();
+        const gelesen = daten.ebene || ebene;
+        aenderung = offen.fehler ? null : this._ebeneAenderung(offen.daten[gelesen], daten);
+        offen.daten[gelesen] = daten;
+        offen.fehler = null;
+      } catch (fehler) {
+        if (this._ebene !== offen) return;
+        const text = this._ebeneFehler(fehler);
+        if (text === null) return;
+        offen.fehler = text;
+      } finally {
+        offen.laeuft = false;
+      }
+      if (offen.ebene === ebene) this._ebeneAuffrischen(aenderung);
+      if (offen.nochmal || offen.ebene !== ebene) {
+        offen.nochmal = false;
+        this._ebeneLesen();
+      }
+    }
+
+    /** Die Einträge mit neuem Wert, solange Menüs und Einträge gleich blieben; sonst `null`. */
+    _ebeneAenderung(alt, neu) {
+      if (!alt) return null;
+      const gerippe = (daten) =>
+        JSON.stringify((daten.bereiche || []).map((bereich) => [bereich.name, bereich.werte.map(({ wert, text, ...rest }) => rest)]));
+      if (gerippe(alt) !== gerippe(neu)) return null;
+      const vorher = new Map((alt.bereiche || []).flatMap((bereich) => bereich.werte.map((eintrag) => [eintrag.oid, eintrag])));
+      return (neu.bereiche || [])
+        .flatMap((bereich) => bereich.werte)
+        .filter((eintrag) => vorher.get(eintrag.oid).wert !== eintrag.wert || vorher.get(eintrag.oid).text !== eintrag.text);
+    }
+
+    /** Nach dem Lesen: Ohne Änderung bleibt die Karte stehen, sonst nur die neuen Werte; `null` baut sie neu. */
+    _ebeneAuffrischen(aenderung) {
+      const karte = this.shadowRoot.querySelector(".eb-karte");
+      if (!karte || !this._ebene) return;
+      if (aenderung === null) {
+        this._ebeneNeuZeichnen();
+        return;
+      }
+      const sicht = this._sicht(this._ebeneAnlage());
+      aenderung.forEach((eintrag) => {
+        const zeile = karte.querySelector(`[data-oid="${eintrag.oid}"]`);
+        const wert = zeile && zeile.querySelector(".wert");
+        if (wert) wert.textContent = sicht._ebeneWertText(eintrag);
+      });
+      const stand = karte.querySelector(".eb-stand");
+      const daten = this._ebene.daten[this._ebene.ebene];
+      if (stand && daten && daten.stand) stand.textContent = sicht._ebeneStandText(daten.stand);
+    }
+
+    async _ebeneVerlaengern() {
+      const offen = this._ebene;
+      if (!offen) return;
+      try {
+        const zeiten = await this._ebeneRufen("verlaengern", { geraet: offen.geraet });
+        if (this._ebene !== offen) return;
+        this._ebeneZeiten(offen, zeiten);
+        this._ebeneRestzeit();
+      } catch (fehler) {
+        if (this._ebene !== offen) return;
+        const text = this._ebeneFehler(fehler);
+        if (text !== null) this._melden(text);
+      }
+    }
+
+    /** Sitzung beenden: lösen, Reiter weg, zurück in die Wartung. */
+    _ebeneBeenden(meldung) {
+      if (!this._ebeneLoesen()) return;
+      if (meldung) this._melden(this._t(meldung));
+      this._gebaut = false;
+      this._zeichnen();
+    }
+
+    /** Am Server schließen und die Takte anhalten; `true`, wenn eine Sitzung offen war. */
+    _ebeneLoesen() {
+      const offen = this._ebene;
+      if (!offen) return false;
+      this._ebene = null;
+      this._ebeneSichtbar(false);
+      if (this._ebeneRestTakt) this._zeitgeberLoesen(this._ebeneRestTakt);
+      this._ebeneRestTakt = null;
+      if (this._reiter === "service") this._reiter = "wartung";
+      this._ebeneSchliessenSenden(offen.geraet);
+      return true;
+    }
+
+    /** Beim Abbau der Oberfläche: Die Ansicht ist zu, die Sitzung auch. */
+    disconnectedCallback() {
+      if (super.disconnectedCallback) super.disconnectedCallback();
+      this._ebeneLoesen();
+    }
+
+    async _ebeneSchliessenSenden(geraet) {
+      try {
+        await this._ebeneRufen("schliessen", { geraet });
+      } catch (fehler) {
+        console.warn("HeatNexus: Sitzung der Service- und Werksebene nicht geschlossen", fehler);
+      }
+    }
+
+    // -------------------------------------------------------------------
+    // Die offene Ansicht
+    // -------------------------------------------------------------------
+    /** Die Fläche des Reiters „Service“: eine Karte über die ganze Breite, in der Sprache ihrer Anlage. */
+    _ebeneFlaeche() {
+      const anlage = this._ebeneAnlage();
+      const karte = this._inSprache(anlage, (sicht) => sicht._ebeneKarteOffen());
+      return this._raster(null, [{ id: "ebene-offen", titel: t("Service- und Werksebene"), knoten: karte, voll: true }], "");
+    }
+
+    _ebeneKarteOffen() {
+      const karte = knoten("div", "karte eb-karte");
+      karte.append(...this._ebeneInhalt(this._ebene));
+      return karte;
+    }
+
+    /** Baut den Inhalt der Karte neu; Fokus und Lage der Menüleiste bleiben. */
+    _ebeneNeuZeichnen(fokusWahl) {
+      const karte = this.shadowRoot.querySelector(".eb-karte");
+      if (!karte || !this._ebene) return;
+      const aktiv = this.shadowRoot.activeElement;
+      const fokus = fokusWahl || (aktiv && karte.contains(aktiv) ? this._ebeneFokusWahl(aktiv) : null);
+      const menues = karte.querySelector(".eb-menues");
+      const gerollt = menues ? menues.scrollLeft : 0;
+      const neu = this._inSprache(this._ebeneAnlage(), (sicht) => sicht._ebeneKarteOffen());
+      karte.replaceChildren(...[...neu.childNodes]);
+      const neueMenues = karte.querySelector(".eb-menues");
+      if (neueMenues) neueMenues.scrollLeft = gerollt;
+      const ziel = fokus && karte.querySelector(fokus);
+      if (ziel) ziel.focus({ preventScroll: true });
+    }
+
+    _ebeneFokusWahl(element) {
+      const merkmal = ["oid", "bereich", "ebene", "aktion"].find((name) => element.dataset && element.dataset[name] !== undefined);
+      return merkmal ? `[data-${merkmal}="${element.dataset[merkmal]}"]` : null;
+    }
+
+    _ebeneInhalt(offen) {
+      const kopf = knoten("div", "kartenkopf");
+      const name = knoten("h2", null, offen.name);
+      name.dataset.roh = "";
+      kopf.appendChild(name);
+      if (offen.anlage) {
+        const anlage = knoten("span", "karten-anlage", offen.anlage);
+        anlage.dataset.roh = "";
+        kopf.appendChild(anlage);
+      }
+      kopf.append(
+        knoten("span", "abzeichen eb-abzeichen", this._t("Sitzung offen")),
+        this._ebeneTaste("schliessen", this._t("Schließen"), "mdi:close", () => this._ebeneBeenden(T_GESCHLOSSEN))
+      );
+      const frist = knoten("div", "eb-frist");
+      frist.append(
+        knoten("span", "eb-frist-text", this._ebeneFristText(offen)),
+        this._ebeneTaste("verlaengern", this._t("Verlängern"), "mdi:timer-refresh-outline", () => this._ebeneVerlaengern())
+      );
+      const teile = [
+        kopf,
+        knoten("p", "eb-neben", this._t("Die Sitzung endet beim Schließen oder 15 min, nachdem die Ansicht verlassen wurde.")),
+        frist,
+        this._ebeneSegment(offen),
+      ];
+      const meldung = this._ebeneMeldung(offen);
+      if (meldung) teile.push(meldung);
+      teile.push(this._ebeneZwei(offen));
+      return teile;
+    }
+
+    _ebeneTaste(aktion, text, symbol, beiKlick) {
+      const taste = knoten("button", "zp-taste");
+      taste.type = "button";
+      taste.dataset.aktion = aktion;
+      taste.append(this._symbolKnoten(symbol), knoten("span", null, text));
+      taste.addEventListener("click", beiKlick);
+      return taste;
+    }
+
+    _ebeneSegment(offen) {
+      const segment = knoten("div", "zp-reiter eb-segment");
+      segment.setAttribute("role", "tablist");
+      segment.setAttribute("aria-label", this._t("Ebene"));
+      EBENEN.forEach(([schluessel, titel]) => {
+        const taste = knoten("button", null, this._t(titel));
+        taste.type = "button";
+        taste.dataset.ebene = schluessel;
+        taste.setAttribute("role", "tab");
+        taste.setAttribute("aria-selected", String(offen.ebene === schluessel));
+        taste.addEventListener("click", () => this._ebeneEbeneWaehlen(schluessel));
+        segment.appendChild(taste);
+      });
+      this._reiterTastatur(segment);
+      return segment;
+    }
+
+    _ebeneEbeneWaehlen(ebene) {
+      const offen = this._ebene;
+      if (!offen || offen.ebene === ebene) return;
+      offen.ebene = ebene;
+      this._ebeneNeuZeichnen(`[data-ebene="${ebene}"]`);
+      this._ebeneLesen();
+    }
+
+    /** Eine Zeile zum Schreiben, sonst zum letzten Lesefehler; Texte stehen schon in ihrer Sprache. */
+    _ebeneMeldung(offen) {
+      let art = "";
+      let text = null;
+      if (offen.schreibt) text = this._t("Der Wert wird übertragen …");
+      else if (offen.meldung) ({ art, text } = offen.meldung);
+      else if (offen.fehler) [art, text] = ["warm", offen.fehler];
+      if (!text) return null;
+      const meldung = knoten("p", `eb-meldung ${art}`.trim(), text);
+      meldung.setAttribute("role", "status");
+      meldung.dataset.roh = "";
+      return meldung;
+    }
+
+    _ebeneZwei(offen) {
+      const daten = offen.daten[offen.ebene];
+      if (!daten) return knoten("p", "eb-leer", this._t("Die Menüs werden gelesen …"));
+      const bereiche = daten.bereiche || [];
+      if (!bereiche.length) {
+        return knoten("p", "eb-leer", this._t(offen.ebene === "oem" ? t("Dieses Gerät meldet in der Werksebene keine Werte.") : t("Dieses Gerät meldet in der Serviceebene keine Werte.")));
+      }
+      const gewaehlt = offen.wahl[offen.ebene];
+      const nr = Math.max(0, bereiche.findIndex((bereich) => (bereich.name || "") === gewaehlt));
+      const menues = knoten("div", "waehler eb-menues");
+      menues.setAttribute("role", "tablist");
+      menues.setAttribute("aria-label", this._t("Menü"));
+      bereiche.forEach((bereich, stelle) => {
+        const taste = knoten("button", null, bereich.name || this._t("Weitere Werte"));
+        if (bereich.name) taste.dataset.roh = "";
+        taste.type = "button";
+        taste.dataset.bereich = String(stelle);
+        taste.setAttribute("role", "tab");
+        taste.setAttribute("aria-selected", String(stelle === nr));
+        taste.addEventListener("click", () => {
+          offen.wahl[offen.ebene] = bereich.name || "";
+          this._ebeneNeuZeichnen(`[data-bereich="${stelle}"]`);
+        });
+        menues.appendChild(taste);
+      });
+      this._reiterTastatur(menues);
+      this._ebenePfeileSenkrecht(menues);
+      const zwei = knoten("div", "eb-zwei");
+      zwei.append(menues, this._ebeneWerte(offen, daten, bereiche[nr]));
+      return zwei;
+    }
+
+    /** Auf breiten Bildschirmen stehen die Menüs untereinander; dort bewegen auch Pfeil hoch und runter den Fokus. */
+    _ebenePfeileSenkrecht(liste) {
+      liste.addEventListener("keydown", (ereignis) => {
+        if (ereignis.key !== "ArrowUp" && ereignis.key !== "ArrowDown") return;
+        const tasten = [...liste.querySelectorAll('[role="tab"]')];
+        const stelle = tasten.indexOf(ereignis.target);
+        if (stelle < 0) return;
+        ereignis.preventDefault();
+        this._pfeilZiel(tasten, stelle, ereignis.key, false).focus();
+      });
+    }
+
+    _ebeneWerte(offen, daten, bereich) {
+      const werte = knoten("div", "eb-werte");
+      werte.setAttribute("role", "tabpanel");
+      const kopf = knoten("div", "eb-werte-kopf");
+      const titel = knoten("h3", null, bereich.name || this._t("Weitere Werte"));
+      if (bereich.name) titel.dataset.roh = "";
+      kopf.appendChild(titel);
+      const service = offen.ebene === "service";
+      const stellbar = bereich.werte.map((eintrag) => service && Boolean(eintrag.schreibbar));
+      if (!stellbar.some(Boolean)) kopf.appendChild(knoten("span", "abzeichen eb-abzeichen eb-nurlesen", this._t("Nur lesen")));
+      if (daten.stand) kopf.appendChild(knoten("span", "eb-stand", this._ebeneStandText(daten.stand)));
+      werte.appendChild(kopf);
+      // Teilen alle Werte denselben Grund, steht er einmal unter dem Kopf statt an jeder Zeile.
+      const gruende = bereich.werte.map((eintrag) => (service && GRUND[eintrag.nur_lesen]) || null);
+      const gemeinsam = gruende.length && gruende.every((grund) => grund && grund === gruende[0]) ? gruende[0] : null;
+      if (gemeinsam) werte.appendChild(knoten("p", "eb-grund", this._t(gemeinsam)));
+      bereich.werte.forEach((eintrag, nr) => werte.appendChild(this._ebeneZeile(offen, eintrag, stellbar[nr], gemeinsam ? null : gruende[nr])));
+      return werte;
+    }
+
+    _ebeneStandText(stand) {
+      return this._tMit("Stand {zeit}", { zeit: uhrzeitText(stand, this._hass, this._panelSprache()) });
+    }
+
+    /** Eine Wertzeile wie im Systemstatus; einen Stift trägt nur, was die Sitzung schreiben darf. */
+    _ebeneZeile(offen, eintrag, stellbar, grund) {
+      const zeile = knoten(stellbar ? "button" : "div", "status-zeile");
+      zeile.dataset.oid = eintrag.oid;
+      const titel = knoten("span", "titel");
+      const name = knoten("span", null, eintrag.name);
+      const wert = knoten("span", "wert", this._ebeneWertText(eintrag));
+      name.dataset.roh = wert.dataset.roh = "";
+      titel.appendChild(name);
+      if (grund) titel.appendChild(knoten("span", "eb-grund", this._t(grund)));
+      zeile.append(titel, wert);
+      if (!stellbar) return zeile;
+      zeile.type = "button";
+      zeile.classList.add("stellbar");
+      zeile.classList.toggle("frisch", offen.frisch === eintrag.oid);
+      zeile.disabled = Boolean(offen.schreibt);
+      zeile.appendChild(this._symbolKnoten("mdi:pencil-outline", "eb-stift"));
+      // Die Karte frischt Werte an Ort und Stelle auf; die Eingabe beginnt beim aktuellen.
+      zeile.addEventListener("click", () => this._ebeneEingabe(this._ebeneEintrag(eintrag.oid) || eintrag));
+      return zeile;
+    }
+
+    _ebeneEintrag(oid) {
+      const offen = this._ebene;
+      const daten = offen && offen.daten[offen.ebene];
+      return ((daten && daten.bereiche) || []).flatMap((bereich) => bereich.werte).find((eintrag) => eintrag.oid === oid) || null;
+    }
+
+    /** Ein Wert zum Lesen: Auswahl als Text, Zahl mit Einheit und den Stellen ihres Schritts. */
+    _ebeneWertText(eintrag, roh = eintrag.wert) {
+      if (roh === null || roh === undefined || roh === "") return "–";
+      const zahl = Number(roh);
+      if (eintrag.art === "auswahl" && Number.isFinite(zahl)) {
+        const wahl = (eintrag.auswahl || []).find((moeglich) => moeglich.wert === zahl);
+        if (wahl) return wahl.text;
+      }
+      if (String(roh) === String(eintrag.wert) && eintrag.text) return eintrag.text;
+      if (!Number.isFinite(zahl) || !/^\s*-?\d/.test(String(roh))) return String(roh);
+      const stellen = eintrag.art === "zahl" ? stellenVon(eintrag.schritt) : stellenVon(zahl);
+      const text = this._zahlText(zahl, stellen);
+      return eintrag.einheit ? schmalVorGrad(`${text} ${eintrag.einheit}`) : text;
+    }
+
+    // -------------------------------------------------------------------
+    // Schreiben: Eingabe, Rückfrage, Ergebnis
+    // -------------------------------------------------------------------
+    /** Eine Zahl auf den Schritt der Anlage gerundet, gezählt ab `min` wie am Server; außerhalb des Bereichs `null`. */
+    _ebeneRunden(eintrag, eingabe) {
+      const text = String(eingabe ?? "").trim().replace(",", ".");
+      const zahl = Number(text);
+      if (!text || !Number.isFinite(zahl)) return null;
+      const { min, max, schritt } = eintrag;
+      const stufen = Math.round((zahl - min) / schritt);
+      const gerundet = Number((min + stufen * schritt).toFixed(stellenVon(schritt)));
+      return gerundet < min || gerundet > max ? null : gerundet;
+    }
+
+    async _ebeneEingabe(eintrag, vorgabe) {
+      if (!this._ebene || this._ebene.schreibt) return;
+      const feld = eintrag.art === "auswahl" ? this._ebeneAuswahlfeld(eintrag, vorgabe) : this._ebeneZahlfeld(eintrag, vorgabe);
+      const fehler = knoten("p", "eb-fehler");
+      fehler.setAttribute("role", "alert");
+      const weiter = () => {
+        const wert = feld.lesen();
+        if (wert !== null) return wert;
+        fehler.textContent = this._t(FEHLER.ungueltiger_wert);
+        return undefined;
+      };
+      const optionen = { ja: "Weiter", art: "akzent", klasse: "eb-dialog", roh: true, inhalt: [...feld.knoten, fehler], fokus: feld.fokus, weiter };
+      const neu = await this._bestaetigen(eintrag.name, null, null, optionen);
+      if (neu === false || String(neu) === String(Number(eintrag.wert))) return;
+      this._ebeneAendernFragen(eintrag, neu);
+    }
+
+    /** Die Auswahl der Anlage; es zählt nur, was in ihrer Liste steht. */
+    _ebeneAuswahlfeld(eintrag, vorgabe) {
+      const wahl = document.createElement("select");
+      wahl.setAttribute("aria-label", eintrag.name);
+      const jetzt = Number(vorgabe ?? eintrag.wert);
+      eintrag.auswahl.forEach((moeglich) => {
+        const option = knoten("option", null, moeglich.text);
+        option.value = String(moeglich.wert);
+        option.dataset.roh = "";
+        option.selected = moeglich.wert === jetzt;
+        wahl.appendChild(option);
+      });
+      const lesen = () => {
+        const wert = Number(wahl.value);
+        return eintrag.auswahl.some((moeglich) => moeglich.wert === wert) ? wert : null;
+      };
+      return { knoten: [wahl], fokus: wahl, lesen };
+    }
+
+    /** Minus, Feld, Plus; das Feld nimmt auch eine getippte Zahl, gerundet auf den Schritt. */
+    _ebeneZahlfeld(eintrag, vorgabe) {
+      const feld = knoten("div", "eb-zahlfeld");
+      const eingabe = document.createElement("input");
+      eingabe.type = "number";
+      eingabe.inputMode = "decimal";
+      eingabe.min = String(eintrag.min);
+      eingabe.max = String(eintrag.max);
+      eingabe.step = String(eintrag.schritt);
+      eingabe.setAttribute("aria-label", eintrag.name);
+      const start = this._ebeneRunden(eintrag, vorgabe ?? eintrag.wert);
+      eingabe.value = String(start ?? eintrag.min);
+      const schieben = (richtung) => {
+        const jetzt = this._ebeneRunden(eintrag, eingabe.value) ?? eintrag.min;
+        const neu = Math.min(eintrag.max, Math.max(eintrag.min, jetzt + richtung * eintrag.schritt));
+        eingabe.value = String(Number(neu.toFixed(stellenVon(eintrag.schritt))));
+      };
+      const kleiner = knoten("button", null, "−");
+      const groesser = knoten("button", null, "+");
+      kleiner.type = groesser.type = "button";
+      kleiner.setAttribute("aria-label", this._t("Kleiner"));
+      groesser.setAttribute("aria-label", this._t("Größer"));
+      kleiner.addEventListener("click", () => schieben(-1));
+      groesser.addEventListener("click", () => schieben(1));
+      feld.append(kleiner, eingabe, groesser);
+      // Bereich und Schritt formatiert der Server in der Sprache der Anlage.
+      const bereich = knoten("p", "eb-neben", schmalVorGrad(eintrag.bereich_text || ""));
+      bereich.dataset.roh = "";
+      const teile = [feld, bereich];
+      const aktuell = Number(eintrag.wert);
+      if (eintrag.wert !== null && eintrag.wert !== "" && Number.isFinite(aktuell) && (aktuell < eintrag.min || aktuell > eintrag.max)) {
+        const hinweis = knoten("p", "eb-hinweis", this._tMit("Der aktuelle Wert {wert} liegt außerhalb des Bereichs.", { wert: this._ebeneWertText(eintrag) }));
+        hinweis.dataset.roh = "";
+        teile.push(hinweis);
+      }
+      return { knoten: teile, fokus: eingabe, lesen: () => this._ebeneRunden(eintrag, eingabe.value) };
+    }
+
+    async _ebeneAendernFragen(eintrag, neu) {
+      const offen = this._ebene;
+      if (!offen) return;
+      const vergleich = knoten("dl", "dialog-vergleich");
+      [
+        [this._t("bisher"), this._ebeneWertText(eintrag)],
+        [this._t("neu"), this._ebeneWertText(eintrag, neu)],
+      ].forEach(([begriff, wert]) => {
+        const angabe = knoten("dd", null, wert);
+        angabe.dataset.roh = "";
+        vergleich.append(knoten("dt", null, begriff), angabe);
+      });
+      const hinweis = knoten("p", "eb-neben", this._tMit("{geraet}, Serviceebene. Die Änderung steht danach im Logbuch.", { geraet: offen.name }));
+      hinweis.dataset.roh = "";
+      const optionen = { ja: "Ändern", zurueck: "Zurück", art: "akzent", klasse: "eb-dialog", roh: true, inhalt: [vergleich, hinweis] };
+      const aendern = await this._bestaetigen(this._t("Wert ändern?"), eintrag.name, null, optionen);
+      if (this._ebene !== offen) return;
+      if (aendern) this._ebeneSchreiben(eintrag, neu);
+      else this._ebeneEingabe(eintrag, neu);
+    }
+
+    async _ebeneSchreiben(eintrag, neu) {
+      const offen = this._ebene;
+      if (!offen || offen.schreibt) return;
+      offen.schreibt = eintrag.oid;
+      offen.meldung = null;
+      offen.frisch = null;
+      this._ebeneNeuZeichnen();
+      let meldung;
+      try {
+        const antwort = await this._ebeneRufen("schreiben", { geraet: offen.geraet, oid: eintrag.oid, wert: neu });
+        meldung = this._ebeneErgebnis(eintrag, neu, antwort);
+        if (antwort.wert) this._ebeneEintragSetzen(offen, antwort.wert);
+        if (antwort.geschrieben && antwort.bestaetigt) offen.frisch = eintrag.oid;
+      } catch (fehler) {
+        if (this._ebene !== offen) return;
+        const text = this._ebeneFehler(fehler);
+        if (text === null) return;
+        meldung = { art: "warm", text };
+      } finally {
+        offen.schreibt = null;
+      }
+      if (this._ebene !== offen) return;
+      offen.meldung = meldung;
+      this._ebeneNeuZeichnen(`[data-oid="${eintrag.oid}"]`);
+    }
+
+    /** Der Eintrag aus der Antwort ersetzt den gelesenen; die nächste Auffrischung bestätigt ihn. */
+    _ebeneEintragSetzen(offen, neu) {
+      Object.values(offen.daten).forEach((daten) =>
+        ((daten && daten.bereiche) || []).forEach((bereich) => {
+          bereich.werte = bereich.werte.map((eintrag) => (eintrag.oid === neu.oid ? neu : eintrag));
+        })
+      );
+    }
+
+    /** Die Meldung nach dem Schreiben; angenommen ohne Rücklesung ist kein Fehler, nur noch offen. */
+    _ebeneErgebnis(eintrag, neu, antwort) {
+      const neuText = this._ebeneWertText(eintrag, neu);
+      const jetzt = antwort.wert || eintrag;
+      if (antwort.geschrieben) {
+        if (antwort.bestaetigt) return { art: "gut", text: this._tMit("Geändert auf {wert}. Der Eintrag steht im Logbuch.", { wert: neuText }) };
+        return { art: "", text: this._tMit("Der Wert {wert} ist geschrieben, aber von der Anlage noch nicht bestätigt. Der Eintrag steht im Logbuch.", { wert: neuText }) };
+      }
+      const werte = { neu: neuText, alt: this._ebeneWertText(jetzt), grund: antwort.grund, status: antwort.status };
+      if (antwort.schluessel === "wert_abgelehnt" && antwort.status) {
+        const text = antwort.grund
+          ? this._tMit("Die Anlage hat {neu} nicht angenommen und meldet „{grund}“ (HTTP {status}). Es gilt weiter {alt}.", werte)
+          : this._tMit("Die Anlage hat {neu} nicht angenommen (HTTP {status}). Es gilt weiter {alt}.", werte);
+        return { art: "warm", text };
+      }
+      if (OHNE_ANTWORT.includes(antwort.schluessel)) {
+        return { art: "warm", text: this._tMit("Die Anlage hat nicht geantwortet. Ob {neu} gilt, steht nach dem nächsten Lesen fest.", werte) };
+      }
+      return { art: "warm", text: this._tMit("{neu} wurde nicht geschrieben. Es gilt weiter {alt}.", werte) };
+    }
+  };

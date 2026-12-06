@@ -12,6 +12,9 @@ wächst, und er hat mit der Aufbereitung der Daten nichts zu tun.
 from __future__ import annotations
 
 import re
+from typing import Any
+
+from ..helpers import enum_texte, mustername
 
 # ---------------------------------------------------------------------------
 # Erklärungen („?")
@@ -21,7 +24,7 @@ import re
 # hier sind eigene, knappe Zusammenfassungen dessen, was dort erklärt wird;
 # übernommen wird kein Wortlaut.
 # ---------------------------------------------------------------------------
-HILFE: tuple[tuple[str, str], ...] = (
+HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     (
         r"gew(ä|ae)hlter brennstoff|^brennstoff$",
         "Womit der Kessel rechnet. Die Anlage kennt vier Einstellungen:\n\n• Hackgut normal — Wassergehalt 15 bis 30 %, Aschegehalt bis 1,5 %\n• Hackgut feucht — über 30 %, höchstens 35 % Wassergehalt\n• Hackgut normal schlackend — 15 bis 30 % Wasser, Aschegehalt über 1,5 bis etwa 3 %\n• Hackgut feucht schlackend — über 30 % Wasser, Aschegehalt über 1,5 bis etwa 3 %\n\n„Schlackend“ erkennt man an festen Klumpen in der Asche; die Anlage verlängert dann die Entaschungsintervalle. Bei unter 25 % Wassergehalt rät der Hersteller von „feucht“ ab. Nach einem Brennstoffwechsel lohnt ein Blick in die Asche: zu viele Holzkohlereste sprechen wieder für „normal“ oder „feucht“.\n\nDie Umstellung wirkt erst, nachdem der Kessel am Hauptschalter aus- und wieder eingeschaltet wurde.",
@@ -59,12 +62,14 @@ HILFE: tuple[tuple[str, str], ...] = (
         "Meldet der Anlage, dass die Arbeit erledigt ist, und setzt die zugehörige Reinigungsaufforderung zurück. Jede Taste betrifft nur ihren eigenen Zähler.\n\nVor Reinigungsarbeiten den Kessel über den Serviceausbrand ausschalten. Nur bestätigen, wenn wirklich gereinigt wurde — sonst meldet sich die Anlage beim nächsten Mal zu spät.",
     ),
     (
-        r"einmalladung|ww[- ]ladung",
+        r"einmalladung|ww[- ]ladung|ww-ladefreigabe",
         "Lädt den Warmwasserspeicher einmalig auf, auch während einer Sperrzeit des Warmwasserprogramms.\n\nDie Anlage startet erst, wenn die Warmwassertemperatur um die Einschalthysterese unter dem eingestellten Wert liegt. Die Hysterese ist unter „Freigabe ab Abweichung“ einstellbar, ab Werk 5 K. Die eingestellte Temperatur ist der Ausschaltpunkt.",
+        ("2/16", "5/51"),
     ),
     (
         r"betriebswahl",
         "Wie der Heizkreis gefahren wird:\n\n• Standby — Heizung aus, nur Frostschutz\n• Programm 1 bis 3 — Betrieb nach dem jeweiligen Zeitprogramm\n• Heizbetrieb — dauerhaft auf dem Sollwert Heizbetrieb\n• Absenkbetrieb — dauerhaft auf dem Absenk-Sollwert\n• Handbetrieb — Regelung von Hand\n\nAm Kessel bedeutet die Betriebswahl etwas anderes: dort schaltet sie zwischen Aus, Ein und den Sonderbetriebsarten um.",
+        ("3/50",),
     ),
     (
         r"^kessel$",
@@ -77,6 +82,7 @@ HILFE: tuple[tuple[str, str], ...] = (
     (
         r"stellwert|^mischer$",
         "Wie weit der Mischer geöffnet ist. 0 % heißt: Es wird nur Rücklauf umgewälzt, der Kreis bekommt keine Wärme vom Kessel. 100 % heißt: voller Durchgang.\n\nDazwischen mischt das Ventil kühleren Rücklauf in den Vorlauf, bis die Vorlauftemperatur zur Heizkurve passt. Im Schaubild schwenkt der Zeiger im Ventil entsprechend, und das Stück Leitung darüber färbt sich von Blau nach Rot.",
+        ("1/21", "58/49"),
     ),
     (
         r"vorratsbeh",
@@ -85,6 +91,7 @@ HILFE: tuple[tuple[str, str], ...] = (
     (
         r"betriebsphase|betriebszustand",
         "Was der Kessel gerade tut — von Standby über Vorspülen, Zündphase und Stabilisierung bis Modulation und Ausbrand.",
+        ("2/1",),
     ),
     (
         r"laufzeit bis",
@@ -99,8 +106,9 @@ HILFE: tuple[tuple[str, str], ...] = (
         "Verschiebt alle Raumtemperatur-Sollwerte dieses Heizkreises — Zeitprogramme, Heiz- und Absenkbetrieb — um denselben Betrag, ohne die Grundeinstellungen zu ändern. Bereich −3,0 bis +3,0 K.",
     ),
     (
-        r"^sollwert$|raumtemperatur",
+        r"^(eco/comfort )?(temperatur|dauer)$",
         "Ein hier gesetzter Wert gilt befristet und stellt danach von selbst auf die Betriebswahl zurück; die Zeitprogramme bleiben unverändert. Die Anlage nennt das „Eco / Comfort“ — gedacht zum Absenken beim Lüften oder zum Aufheizen für ein paar Stunden. Dauer 0 bis 400 Minuten, Temperatur 6 bis 30\u202f°C.",
+        ("3/4", "2/10"),
     ),
     (
         r"zeitprogramm|^programm [0-9]",
@@ -109,6 +117,7 @@ HILFE: tuple[tuple[str, str], ...] = (
     (
         r"au(ß|ss)entemperatur",
         "Grundlage der Heizkurve: Die Anlage errechnet daraus die Vorlauftemperatur. Welcher Sensor hier gilt, lässt sich unter Konfigurieren → Allgemein festlegen.",
+        ("0/0",),
     ),
 )
 
@@ -128,11 +137,14 @@ HILFE_KARTEN = {
     "Darstellung": (
         "Im Werkzeugmenü oben rechts legt „Darstellung“ fest, wie HeatNexus "
         "aussieht. Dort wählst du Farbsatz, Helligkeit, Kopfzeile und "
-        "Seitenleiste. Im Schaubild lassen sich Werte, Beschriftung und "
-        "Anordnung einstellen. Dazu kommen die Plakette der Verbindung und die "
-        "Form der Zeitprogramme. Heizen, Warmwasser und Zirkulation lassen sich"
-        " auf eigene Karten trennen. Die Wahl gilt für alle Reiter und nur für "
-        "dich."
+        "Seitenleiste. Für das Schaubild stellst du Anordnung, Werte und "
+        "Beschriftung ein. Unter „Übersicht“ legst du fest, wann die Plakette "
+        "der Verbindung erscheint. Bei mehreren Anlagen wählst du dort auch, ob "
+        "der Reiter „Alle“ sie getrennt oder zusammen zeigt. Bei den "
+        "Zeitprogrammen wählst du Schaltzeiten, Karten und die Farben der "
+        "Balken. Die Wahl gilt für alle Reiter und nur für dich. Die Karte "
+        "„HeatNexus Anlagenschaubild“ im Dashboard übernimmt Anordnung, Werte "
+        "und Beschriftung des Benutzers, der sie ansieht."
     ),
     "Anlagenübersicht": (
         "Der hydraulische Aufbau, gezeichnet aus dem, was die Anlage meldet. "
@@ -159,8 +171,14 @@ HILFE_KARTEN = {
         "Steuerung von selbst. In der Übergangszeit schaltet sie den Heizkreis "
         "auf nur Warmwasser und bei kühlerem Wetter zurück. "
         "Jeder Raum zählt gegen sein eigenes Ziel; Thermostate liefern es selbst. "
-        "Im Beobachtungsmodus schreibt sie nichts und zeigt im Protokoll, was sie "
-        "getan hätte. Eine Bedienung von Hand pausiert sie bis 05:00. Unter 16\u202f°C "
+        "Der Modus legt fest, wie weit sie eingreift:\n\n"
+        "• Aus — die Automatik greift nicht ein\n"
+        "• Beobachten — sie schreibt nichts und zeigt im Protokoll, was sie "
+        "getan hätte\n"
+        "• Manuell mit Empfehlung — Eingriffe, die weniger heizen, schlägt sie "
+        "vor; du übernimmst oder verwirfst sie\n"
+        "• Automatisch — sie greift selbst ein\n\n"
+        "Eine Bedienung von Hand pausiert sie bis 05:00. Unter 16\u202f°C "
         "im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Bei mehreren "
         "Heizkreisen wählst du oben den Kreis; die Wahl bleibt für deinen "
         "Benutzer gespeichert."
@@ -171,8 +189,11 @@ HILFE_KARTEN = {
         "Rührwerk Schaden nehmen."
     ),
     "Meldungen": (
-        "Meldungen der Anlage im Klartext. Fehler und Alarme müssen am "
-        "Bediengerät zurückgesetzt werden, bevor die Anlage weiterläuft."
+        "Meldungen der Anlage im Klartext. Eine neue Meldung setzt du in der "
+        "Liste zurück; sie schließt sich dann auch am Bediengerät. Eine Störung "
+        "am Kessel setzt du am Bediengerät zurück. Mit der Option „Störungen am "
+        "Kessel zurücksetzen erlauben“ geht das auch hier. Erledigte Einträge "
+        "lassen sich löschen."
     ),
     "Schnellzugriff": "Die Bedienungen, die im Alltag am häufigsten gebraucht werden.",
     "Im Blick": (
@@ -207,8 +228,9 @@ HILFE_KARTEN = {
         "Der Vorrat stimmt, wenn jede Lieferung eingetragen ist."
     ),
     "Zählerstände": (
-        "Werte, die nur nach oben laufen. Home Assistant führt daraus eine "
-        "Langzeitstatistik; im Reiter Verlauf lässt sich der Zuwachs ablesen."
+        "Werte, die nur steigen. Home Assistant führt daraus eine "
+        "Langzeitstatistik. Wie viel heute und in diesem Monat dazukam, zeigt "
+        "das Dashboard „Heizung“ in der Ansicht „Statistik“."
     ),
     "Verlauf (24 Stunden)": (
         "Jede Linie lässt sich an- und abschalten. Vorausgewählt sind die "
@@ -221,26 +243,70 @@ HILFE_KARTEN = {
 }
 
 
-def hilfe(name: str) -> str:
-    """Erklärung zu einem Datenpunkt – leer, wenn es keine gibt."""
-    for muster, text in HILFE:
+def hilfe(name: str, adresse: str | None = None) -> str:
+    """Erklärung zu einem Datenpunkt – leer, wenn es keine gibt.
+
+    Ein Eintrag mit Adressen gilt nur dort; derselbe Name meint an einer anderen
+    Funktion etwas anderes, etwa die Betriebswahl am Puffer oder am Kessel.
+    """
+    for muster, text, *grenze in HILFE:
+        if grenze and adresse not in grenze[0]:
+            continue
         if re.search(muster, name or "", re.IGNORECASE):
             return text
     return ""
 
 
-# Welche Karte an welchem Feld der Nutzdaten hängt. Nur Karten, die es nicht an
-# jeder Anlage gibt, stehen hier; alle übrigen gelten als vorhanden. Das ist die
-# einzige von Hand gepflegte Zuordnung des Hilfe-Reiters – die Titel müssen mit
-# den Schlüsseln von HILFE_KARTEN übereinstimmen.
+# Adressen, deren Aufzählung nur die angebotenen Stufen nennt; jede Kürzung steht im Wörterbuch.
+NUR_ANGEBOTENE = frozenset({"50/11"})
+AUFZAEHLUNG = re.compile(r"^• (.+?) — ")
+
+
+def hilfe_zu(eintrag: dict[str, Any], name: str | None = None) -> str:
+    """Erklärung zu einer Entität, gesucht an ihrem deutschen Namen oder an `name`."""
+    text = hilfe(name or mustername(eintrag), eintrag.get("adresse"))
+    if eintrag.get("adresse") in NUR_ANGEBOTENE:
+        text = nur_angebotene(text, eintrag)
+    return text
+
+
+def nur_angebotene(text: str, eintrag: dict[str, Any]) -> str:
+    """Streicht die Punkte einer Aufzählung, deren Stufe die Entität nicht anbietet."""
+    werte = eintrag.get("angeboten") or eintrag.get("optionen") or ()
+    angeboten = {int(w) for w in werte if str(w).isdigit()}
+    if not angeboten:
+        return text
+    stufen = enum_texte({"enum": eintrag["adresse"]})
+    fehlen = {t.casefold() for w, t in stufen.items() if w not in angeboten}
+    zeilen = text.split("\n")
+    return "\n".join(
+        z for z in zeilen if not ((m := AUFZAEHLUNG.match(z)) and m[1].casefold() in fehlen)
+    )
+
+
+# Welche Karte an welchem Feld der Nutzdaten hängt, als Pfad mit Punkten. Karten
+# ohne Eintrag gibt es an jeder Anlage. Die Titel sind die Schlüssel von HILFE_KARTEN.
 KARTE_BEDINGUNG = {
     "Heizkreise": "heizkreise",
     "Warmwasser": "warmwasser",
-    "Lagerraum befüllen": "lagerraum",
+    "Kessel": "steuerung.kessel",
+    "Lagerraum befüllen": "steuerung.lagerraum",
     "Meldungen": "stoerungen",
     "Schnellzugriff": "schnellzugriff",
-    "Restlaufzeiten": "wartung",
-    "Pflege": "wartung",
-    "Brennstoff": "wartung",
-    "Zählerstände": "wartung",
+    "Wartung": "wartung.restlaufzeiten",
+    "Restlaufzeiten": "wartung.restlaufzeiten",
+    "Pflege": "wartung.restlaufzeiten",
+    "Brennstoff": "wartung.brennstoff",
+    "Zählerstände": "wartung.zaehler",
 }
+
+
+def karte_vorhanden(titel: str, nutzdaten: dict[str, Any]) -> bool:
+    """Ob die Karte `titel` an dieser Anlage gebaut wird: ihr Feld ist nicht leer."""
+    pfad = KARTE_BEDINGUNG.get(titel)
+    if pfad is None:
+        return True
+    wert: Any = nutzdaten
+    for schluessel in pfad.split("."):
+        wert = wert.get(schluessel) if isinstance(wert, dict) else None
+    return bool(wert)

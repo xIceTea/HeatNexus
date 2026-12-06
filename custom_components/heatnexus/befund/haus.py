@@ -14,6 +14,10 @@ BEREICH = (10, 22)
 NACHT_H = 8
 # Ab dieser Abweichung von TA Heizbetrieb begrenzt etwas anderes als die Einstellung das Heizen.
 ABWEICHUNG_K = 2.0
+# Die Steuerung schaltet an der aktuellen Außentemperatur bei TA Heizbetrieb ±1 K.
+SCHALTPUNKT_K = 1.0
+# Der Zustand der Automatik, in dem sie `3/50` Betriebswahl auf Warmwasser stellt.
+AUTOMATIK_BETRIEBSWAHL = "nur_ww"
 # Freigabe des Hausmodells: Fehler höchstens 0,5 K und höchstens 0,8 × „Raum bleibt“.
 FREIGABE_K = 0.5
 FREIGABE_ANTEIL = 0.8
@@ -48,23 +52,34 @@ def _uebergang(klassen: dict[int, list[int]]) -> float | None:
     return treffer
 
 
-def heizgrenze(tage: list[dict[str, Any]], eingestellt: float | None = None) -> form.Befund:
+def _automatik_stellte(tag: dict[str, Any]) -> bool:
+    """Ob die Automatik an diesem Tag `3/50` Betriebswahl gestellt hat; ohne Angabe nicht."""
+    return bool((tag.get("zustand_h") or {}).get(AUTOMATIK_BETRIEBSWAHL))
+
+
+def heizgrenze(
+    tage: list[dict[str, Any]], eingestellt: float | None = None, seit: str | None = None
+) -> form.Befund:
     """Prüft, ob der Heizkreis bei TA Heizbetrieb heizt: dort, wo Heiztage und heizfreie Tage kippen.
 
-    Ein Hinweis folgt erst, wenn die gemessene Grenze mehr als `ABWEICHUNG_K` daneben liegt.
+    Es zählen Tage nach der letzten Änderung von TA Heizbetrieb (`seit`) ohne Betriebswahl der
+    Automatik. Ein Hinweis folgt erst über `ABWEICHUNG_K` plus dem Schaltpunkt.
     """
+    tage = [t for t in tage if (seit is None or t["datum"] > seit) and not _automatik_stellte(t)]
     klassen = _klassen(tage)
     gemessen = [t for t in tage if t.get("at") is not None]
     im_bereich = [t for t in gemessen if BEREICH[0] <= t["at"] < BEREICH[1]]
     heiz = sum(heiztag(t) for t in im_bereich)
     angaben: dict[str, Any] = {"tage": len(gemessen), "heiztage": sum(heiztag(t) for t in gemessen)}
+    if seit is not None:
+        angaben["seit"] = seit
     grenze = _uebergang(klassen)
     if heiz < MIN_SEITE or len(im_bereich) - heiz < MIN_SEITE or grenze is None:
         return form.Befund("heizgrenze", form.SAMMELT, angaben=angaben)
     auffaellig = False
     if eingestellt is not None:
         angaben["abweichung"] = round(grenze - eingestellt, 1)
-        auffaellig = abs(grenze - eingestellt) > ABWEICHUNG_K
+        auffaellig = abs(grenze - eingestellt) > ABWEICHUNG_K + SCHALTPUNKT_K
     status = form.status_aus(form.BELASTBAR, auffaellig)
     return form.Befund("heizgrenze", status, round(grenze, 1), "°C", form.BELASTBAR, angaben)
 

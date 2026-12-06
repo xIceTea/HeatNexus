@@ -345,13 +345,9 @@ KESSELART_BESCHRIFTUNG = {
     KESSELART_STANDARD: "Neutral (ohne Brennstoffbezug)",
 }
 
-# Das Grundintervall ist die **Untergrenze** der schnellen Klasse, kein
-# Multiplikator: `poll_takte` rechnet `Ziel / Intervall`, und das Ziel der
-# schnellen Klasse sind 30 Sekunden. Ein kürzeres Intervall weckt den
-# Coordinator öfter, ohne dass ein Wert häufiger gelesen würde – gemessen
-# blieb `fast` bei 15 s ebenfalls auf 30 s. Deshalb beginnt die Auswahl dort,
-# wo sie auch wirkt.
-MIN_UPDATE_INTERVAL = 30
+# Schneller als einmal je Minute fragt HeatNexus keine Steuerung; ein gespeicherter
+# kleinerer Wert wird beim Laden des Eintrags auf diese Grenze gehoben.
+MIN_UPDATE_INTERVAL = 60
 MAX_UPDATE_INTERVAL = 300
 
 # Poll-Klassen: nicht jeder Datenpunkt gehört in denselben Takt.
@@ -390,6 +386,8 @@ PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG)
 CONF_LAUFZEIT = "laufzeit_tage"
 LAUFZEITEN_TAGE = (7, 14, 30, 60, 120)
 LAUFZEIT_VORGABE = 60
+# Feld der Einrichtung und der Optionen am InfoWIN Touch: Profil und Laufzeit in einer Liste.
+CONF_ABRUF = "abruf"
 # Was die Automatik je Heizkreis liest, auch ohne Entität; dort bleibt es im Schongang schnell.
 AUTOMATIK_ABRUF = ("2/9", "0/0", "1/2", "3/21", "3/2", "0/2", "3/58")
 # Einstellwerte, die auch die Steuerung oder ihr Programm umstellt; sie bleiben im mittleren Takt.
@@ -636,6 +634,8 @@ POLL_BLOCK = POLL_CONCURRENCY * 5
 # Ein Menü-Abruf liefert höchstens so viele Datenpunkte; der Rest kommt über
 # ?offset=<n> nach.
 MENU_PAGE_SIZE = 10
+# Obergrenze der Seiten je Menü, weit über dem längsten bekannten Menü.
+MENU_SEITEN_MAX = 50
 
 # Antworten, mit denen eine Steuerung einen Abruf abbricht, der kurz danach gelingt.
 GATEWAY_FEHLER = frozenset({502, 503, 504})

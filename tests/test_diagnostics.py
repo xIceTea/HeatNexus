@@ -40,8 +40,17 @@ def diagnostics():
     return diagnostics
 
 
+async def _geraetezustand_get(url, semaphore=None):
+    """Nur `info/devices/status` antwortet; die Seriennummer klein geschrieben wie manche Route."""
+    if url.endswith("/api/1.0/info/devices/status"):
+        return [{"NeuronID": SERIENNUMMER.lower(), "Connected": True, "Busy": False}], 200
+    return None, 404
+
+
 def _client():
     return SimpleNamespace(
+        basis=f"http://{ADRESSE}",
+        _get=_geraetezustand_get,
         neuron_by_node={"60": SERIENNUMMER},
         steuerung_kennung=lambda: f"steuerung-{SERIENNUMMER}",
         oids={"/1/60/0/0/7/0", "/1/60/0/2/1/0"},
@@ -60,6 +69,7 @@ def _client():
         writable_advanced=False,
         host=ADRESSE,
         geraeteinfo=dict(GERAETEINFO),
+        ist_touch=False,
         statistik=lambda: {"logische_anfragen": 42, "logische_anfragen_je_stunde": 120},
         auth_errors=0,
         _abgemeldet={"/1/60/0/9/9/0"},
@@ -176,6 +186,17 @@ async def test_keine_seriennummer_im_export(export):
     """Auch nicht als Teil einer Kennung – dort steckt sie in jeder Zeile."""
     daten = await export
     assert SERIENNUMMER not in json.dumps(daten)
+
+
+async def test_der_export_nennt_geraetezustand_und_moduluhren(export):
+    anlage = (await export)["anlagen"]["anlage_1"]
+    assert anlage["geraetezustand"]["status"] == 200
+    assert anlage["geraetezustand"]["antwort"][0]["Connected"] is True
+    assert anlage["moduluhren"] == {}
+
+
+async def test_die_seriennummer_faellt_auch_klein_geschrieben(export):
+    assert SERIENNUMMER.lower() not in json.dumps(await export)
 
 
 async def test_keine_seriennummer_der_steuerung_im_export(export):
@@ -394,7 +415,7 @@ def test_am_touch_im_schongang_rechnet_das_budget_den_abstand(diagnostics):
     takte = {"fast": 1, "normal": 4, "befund": 10, "slow": 30}
     coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 46.0, "takte": takte}
     coordinator.protokoll = SimpleNamespace(laufzeit_tage=14, unter_budget=True, diagnose=dict)
-    coordinator._takt = 300
+    coordinator.takt = 300
 
     rechnung = diagnostics._anlage(coordinator)["abfragemenge"]["rechnung"]
     assert rechnung["abstand_s"] == math.ceil(46 * au.kosten_s(14))
@@ -408,7 +429,7 @@ def test_am_touch_im_standard_gilt_der_takt_als_abstand(diagnostics):
     coordinator = _coordinator()
     coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 53.0, "takte": {}}
     coordinator.protokoll = SimpleNamespace(laufzeit_tage=14, unter_budget=False, diagnose=dict)
-    coordinator._takt = 60
+    coordinator.takt = 60
 
     assert diagnostics._anlage(coordinator)["abfragemenge"]["rechnung"] == {
         "abstand_s": 60,

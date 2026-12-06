@@ -287,6 +287,19 @@ def test_umsortieren_behaelt_die_eigenen_angaben(durchlauf):
     assert durchlauf["umsortiertName"] == "Leistung"
 
 
+def test_die_ueberschrift_anordnung_steht_nur_ueber_werten(durchlauf):
+    assert durchlauf["listeMitWerten"][0] == "Anordnung"
+    assert len(durchlauf["listeMitWerten"]) == 3
+    assert durchlauf["listeOhneWerte"] == 0
+
+
+def test_der_editor_nennt_was_aus_der_darstellung_kommt(durchlauf):
+    hinweis = durchlauf["hinweis"]
+    assert "Darstellung" in hinweis
+    for wahl in ("Anordnung", "Werte", "Beschriftung"):
+        assert wahl in hinweis
+
+
 def test_zeichnung_je_anlagenteil_waehlbar(durchlauf):
     """Wer am Hackgutkessel die Pelletszeichnung will, bekommt sie."""
     assert durchlauf["zeichnungGefragt"] == "kessel-pellets"
