@@ -35,6 +35,7 @@ import { BefundBlickMixin } from "./teile/befundblick.js";
 import { BefundEingabeMixin } from "./teile/befundeingabe.js";
 import { BefundFensterMixin } from "./teile/befundfenster.js";
 import { BefundKachelMixin } from "./teile/befundkachel.js";
+import { EbeneMixin } from "./teile/ebene.js";
 import { EinrichtungMixin } from "./teile/einrichtung.js";
 import { KennwerteMixin } from "./teile/kennwerte.js";
 import { BedienenMixin } from "./teile/bedienen.js";
@@ -62,7 +63,7 @@ const LAGE_SPEICHER = "heatnexus.lage";
 
 const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
-    WartungMixin(
+    EbeneMixin(WartungMixin(
       VerlaufMixin(
         BefundBandMixin(BefundBlickMixin(BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundMixin(AutomatikMixin(
           EinrichtungMixin(
@@ -78,7 +79,7 @@ const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
           )
         )))))))
       )
-    )
+    ))
   )
 )));
 
@@ -165,6 +166,7 @@ class HeatNexusPanel extends Grundlage {
 
   disconnectedCallback() {
     this._abgebaut = true;
+    this._ebeneLoesen();
     this._anordnungSchreiben();
     this._dialogeSchliessen();
     this._zeitgeberListe.forEach((auftrag) => auftrag.loesen());
@@ -440,8 +442,13 @@ class HeatNexusPanel extends Grundlage {
     if (this._anordnen) leiste.appendChild(this._anordnenLeiste());
     inhalt.appendChild(leiste);
     const flaechen = [];
-    const gemeinsam = this._alleAnlagen() && this._gemeinsameFlaeche();
-    if (gemeinsam) {
+    // Die offene Service- und Werksebene gehört zu einem Gerät, nicht zu „Alle“.
+    const ebene = this._reiter === "service" ? this._ebeneFlaeche() : null;
+    const gemeinsam = !ebene && this._alleAnlagen() && this._gemeinsameFlaeche();
+    if (ebene) {
+      flaechen.push(ebene);
+      inhalt.appendChild(ebene);
+    } else if (gemeinsam) {
       flaechen.push(gemeinsam);
       inhalt.appendChild(gemeinsam);
     } else if (this._alleAnlagen()) {
@@ -471,6 +478,7 @@ class HeatNexusPanel extends Grundlage {
     }
     this._verlaufKarteLaden();
     this._lageMerken();
+    this._ebeneTakte();
   }
 
   /**
@@ -684,7 +692,8 @@ class HeatNexusPanel extends Grundlage {
     leiste.setAttribute("role", "tablist");
     const versteckt = this._reiterVersteckt();
     const folge = this._reiterFolge();
-    const sichtbar = folge.filter((reiter) => !versteckt.has(reiter.schluessel));
+    this._ebeneReiterPruefen();
+    const sichtbar = this._ebeneReiterEinfuegen(folge.filter((reiter) => !versteckt.has(reiter.schluessel)));
     // Ein ausgeblendeter Reiter bleibt nur beim Bearbeiten erreichbar.
     if (!this._anordnen && !sichtbar.some((reiter) => reiter.schluessel === this._reiter) && sichtbar.length) {
       this._reiter = sichtbar[0].schluessel;
@@ -703,7 +712,14 @@ class HeatNexusPanel extends Grundlage {
       beschriftung.textContent = this._t(reiter.titel);
       taste.appendChild(beschriftung);
       if (reiter.schluessel === "automatik") this._reiterPunkt(taste);
+      if (reiter.schluessel === "wartung" && !this._anordnen) this._ebeneHalten(taste);
+      if (reiter.schluessel === "service") this._ebeneReiterRestzeit(taste);
       taste.addEventListener("click", (ereignis) => {
+        // Nach dem langen Druck auf „Wartung“ steht die Rückfrage offen; der Klick beim Loslassen zählt nicht.
+        if (taste.dataset.gehalten) {
+          delete taste.dataset.gehalten;
+          return;
+        }
         this._tastaturFokus = ereignis.detail === 0 ? `[data-reiter="${reiter.schluessel}"]` : null;
         this._reiter = reiter.schluessel;
         if (reiter.schluessel === "befund") this._befund = undefined;

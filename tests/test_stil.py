@@ -123,6 +123,7 @@ AKZENT_ERLAUBT = {
     '.automatik-tagwahl button[aria-pressed="true"]',
     '.waehler button[aria-selected="true"]',
     '.reiter button[aria-selected="true"]',
+    '.eb-menues button[aria-selected="true"]',
     # Die Vorschau im Fenster „Darstellung“ wiederholt den gewählten Reiter.
     ".dv-reiter span.an",
     ".linie",
@@ -136,6 +137,7 @@ AKZENT_ERLAUBT = {
     ".befund-kachel.plus",
     ".befund-band-taste",
     ".taste.an",
+    ".eb-oeffnen",
     # Laufendes
     ".automatik-korrekturmarke.wirkt",
     ".rueckmeldung.laeuft",
