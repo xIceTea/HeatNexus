@@ -159,6 +159,11 @@ def _auswahltexte(beschreibungen: list[dict[str, Any]]) -> dict[str, dict[int, s
     return zuordnung
 
 
+def _angeboten(beschreibungen: list[dict[str, Any]]) -> dict[str, list[int]]:
+    """Die Werte, auf die die Anlage eine Auswahl eingrenzt, je Entitätskennung."""
+    return {b["id"]: list(b["allowed"]) for b in beschreibungen if b.get("id") and b.get("allowed")}
+
+
 def _deutsche_namen(hass: HomeAssistant, beschreibungen: list[dict[str, Any]]):
     """Deutscher Datenpunktname einer Registrierung, unabhängig von Sprache und Umbenennung.
 
@@ -292,6 +297,7 @@ class _Lesestand:
     quellen_je_geraet: dict[str, dict[str, Any]]
     schaubildwahl_je_geraet: dict[str, tuple[str, str, bool]]
     auswahltexte: dict[str, dict[int, str]]
+    angeboten: dict[str, list[int]]
     deutsche_namen: Callable[[Any], str]
 
 
@@ -302,6 +308,7 @@ def _lesestand(hass: HomeAssistant) -> _Lesestand:
         quellen_je_geraet=quellen_nach_geraet(hass),
         schaubildwahl_je_geraet=_schaubildwahl_je_geraet(hass),
         auswahltexte=_auswahltexte(beschreibungen),
+        angeboten=_angeboten(beschreibungen),
         deutsche_namen=_deutsche_namen(hass, beschreibungen),
     )
 
@@ -398,6 +405,8 @@ def _entitaet(hass: HomeAssistant, eintrag: Any, stand: _Lesestand) -> dict[str,
         "state_class": (zustand.attributes.get("state_class") if zustand else None),
         # Auswahltexte nach Wert: Vergleiche über den Wert gelten in jeder Sprache.
         "optionen": stand.auswahltexte.get(eintrag.unique_id, {}),
+        # Davon wählbar; fehlt die Liste, gilt jeder Auswahltext.
+        "angeboten": stand.angeboten.get(eintrag.unique_id),
         # Eigene Bezeichnung eines Zeitprogramms; der Name bleibt der der Anlage.
         "bezeichnung": bezeichnung_lesen(eintrag),
         # Meldungssensoren des Knotens (`client/gemeinsam.MELDUNGS_SENSOREN`).

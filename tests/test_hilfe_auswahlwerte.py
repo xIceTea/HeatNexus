@@ -95,3 +95,17 @@ async def test_jede_aufzaehlung_passt_zu_den_optionen_ihres_felds(hass, anlage):
         assert not falsch, falsch
     finally:
         await _abbauen(hass, eintrag)
+
+
+@pytest.mark.parametrize("sprache", ["de", "en"])
+async def test_der_silentmode_nennt_nur_die_stufen_seiner_auswahl(hass, sprache):
+    from custom_components.heatnexus.panel import panel_daten
+
+    eintrag = await _einrichten(hass, "aerowin-deluxe", "alles", sprache=sprache)
+    try:
+        anlagen = panel_daten(hass)["anlagen"]
+        karte = next(k for a in anlagen for k in a["steuerung"]["waermepumpen"])
+        optionen = hass.states.get(karte["silentmode"]).attributes["options"]
+        assert ("Mode 2" in optionen) == ("Mode 2" in karte["silentmode_hilfe"]), optionen
+    finally:
+        await _abbauen(hass, eintrag)

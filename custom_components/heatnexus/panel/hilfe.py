@@ -272,7 +272,8 @@ def hilfe_zu(eintrag: dict[str, Any], name: str | None = None) -> str:
 
 def nur_angebotene(text: str, eintrag: dict[str, Any]) -> str:
     """Streicht die Punkte einer Aufzählung, deren Stufe die Entität nicht anbietet."""
-    angeboten = {int(w) for w in eintrag.get("optionen") or {} if str(w).isdigit()}
+    werte = eintrag.get("angeboten") or eintrag.get("optionen") or ()
+    angeboten = {int(w) for w in werte if str(w).isdigit()}
     if not angeboten:
         return text
     stufen = enum_texte({"enum": eintrag["adresse"]})
