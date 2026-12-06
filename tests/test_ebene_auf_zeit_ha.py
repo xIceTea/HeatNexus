@@ -8,7 +8,14 @@ import pytest
 
 from .anlagenkatalog import erkennen
 from .conftest import requires_ha
-from .test_ebene_auf_zeit import ANLAGE, HYSTERESE, KESSEL, _datapoint_wirft, _put_nachbilden
+from .test_ebene_auf_zeit import (
+    ANLAGE,
+    HYSTERESE,
+    KESSEL,
+    _datapoint_wirft,
+    _ohne_wartezeit,  # noqa: F401  (autouse)
+    _put_nachbilden,
+)
 
 pytestmark = requires_ha()
 
@@ -54,7 +61,7 @@ async def test_oeffnen_auffrischen_und_nach_dem_schliessen_keine_anfrage(
     gelesen = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
     assert gelesen["success"], gelesen
     sitzung = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung].sitzung
-    service = [m for m, e in sitzung._ebenen_je_menue.items() if "service" in e]
+    service = [n for n, m in sitzung._menues.items() if "service" in m.ebenen]
     assert len(anlage.spiel.anfragen) == len(service)
 
     assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
@@ -119,7 +126,7 @@ async def test_schreiben_steht_im_logbuch(hass, hass_ws_client, anlage, monkeypa
         "success"
     ]
     assert len(eintraege) == 1
-    assert eintraege[0][2].endswith("from 0 K to -6 K")
+    assert eintraege[0][2].endswith("from 0 K to \u22126 K")
 
 
 async def test_angenommener_wert_ohne_ruecklesung_steht_im_logbuch(
@@ -183,7 +190,7 @@ async def test_schliessen_waehrend_des_schreibens_liefert_das_ergebnis(
 
 
 async def test_entladen_schliesst_die_sitzungen_des_eintrags(
-    hass, hass_ws_client, anlage, monkeypatch
+    hass, hass_ws_client, anlage, monkeypatch, enable_custom_integrations
 ):
     import custom_components.heatnexus as integration
 
@@ -206,7 +213,7 @@ async def test_entladen_schliesst_die_sitzungen_des_eintrags(
 
     ws = await hass_ws_client(hass)
     assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
-    assert await integration.async_unload_entry(hass, anlage.eintrag)
+    assert await hass.config_entries.async_unload(anlage.eintrag.entry_id)
     anlage.spiel.anfragen.clear()
     antwort = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
     assert antwort["error"]["code"] == "keine_sitzung"
@@ -266,8 +273,18 @@ async def test_werksebene_schreiben_ueber_websocket_ist_nur_lesbar(hass, hass_ws
 
 
 def test_logbuch_zeigt_unendlich_als_text():
-    from custom_components.heatnexus.ebene_auf_zeit import _anzeige
+    from custom_components.heatnexus.client.ebene_auf_zeit import anzeige
 
     auswahl = {"art": "auswahl", "auswahl": [{"wert": 0, "text": "Aus"}]}
-    assert _anzeige(auswahl, "inf", "de") == "inf"
-    assert _anzeige(auswahl, "nan", "de") == "nan"
+    assert anzeige(auswahl, "inf", "de") == "inf"
+    assert anzeige(auswahl, "nan", "de") == "nan"
+    assert anzeige(auswahl, "0", "de") == "Aus"
+
+
+def test_logbuch_schreibt_zahlen_mit_echtem_minus_und_schritt():
+    from custom_components.heatnexus.client.ebene_auf_zeit import anzeige
+
+    zahl = {"art": "zahl", "schritt": 0.5, "einheit": "K"}
+    assert anzeige(zahl, "-2.5", "de") == "\u22122,5 K"
+    assert anzeige(zahl, "-0", "en") == "0.0 K"
+    assert anzeige({**zahl, "schritt": 1.0}, "21", "en") == "21 K"

@@ -6,22 +6,23 @@ nach 15 min ohne Lebenszeichen und spätestens nach 60 min; danach fragt sie die
 
 from __future__ import annotations
 
-import contextlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import time
 from typing import Any
 
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_call_later
 import voluptuous as vol
 
 from . import texte
-from .client.ebene_auf_zeit import EBENEN, Sitzung, SitzungFehler
+from .client.ebene_auf_zeit import EBENEN, Sitzung, SitzungFehler, anzeige
+from .client.schreibsperre import funktionen
 from .const import DOMAIN
+from .erkennungsstand import laufzeitdaten
 from .registrierung import geraet_suchen
 
 RUHE_S = 15 * 60
@@ -45,41 +46,37 @@ class Offen:
     def endet(self) -> float:
         return min(self.zuletzt + RUHE_S, self.begonnen + LAENGSTENS_S)
 
+    def zeiten(self) -> dict[str, str]:
+        """Wann die Sitzung ohne Lebenszeichen endet und wann spätestens."""
+        return {"endet": _zeit(self.endet()), "spaetestens": _zeit(self.begonnen + LAENGSTENS_S)}
+
 
 def _sitzungen(hass: HomeAssistant) -> dict[str, Offen]:
     return hass.data.setdefault(_DATEN, {})
 
 
-def _geraet_finden(hass: HomeAssistant, kennung: str) -> tuple[str, Any, str, int] | None:
+def _geraet_finden(hass: HomeAssistant, kennung: str) -> tuple[ConfigEntry, Any, str, int] | None:
     """Eintrag, Client, Präfix und Funktionstyp des Geräts mit dieser Kennung."""
     for entry in hass.config_entries.async_entries(DOMAIN):
         if entry.state is not ConfigEntryState.LOADED:
             continue
-        for koordinator in (
-            (getattr(entry, "runtime_data", None) or {}).get("coordinators") or {}
-        ).values():
+        for koordinator in ((laufzeitdaten(entry) or {}).get("coordinators") or {}).values():
             client = koordinator.client
-            for teil in client._struktur or ():
-                knoten, _, rest = teil.partition("/")
-                fct_id, _, fct_type = rest.partition("/")
+            for knoten, fct_id, fct_type in funktionen(client._struktur or ()):
                 praefix = f"/1/{knoten}/{fct_id}"
-                if fct_type and client._geraetekennung(praefix) == kennung:
-                    return entry.entry_id, client, praefix, int(fct_type)
+                if client._geraetekennung(praefix) == kennung:
+                    return entry, client, praefix, fct_type
     return None
 
 
 @callback
-def _schliessen(hass: HomeAssistant, kennung: str) -> None:
+def _schliessen(hass: HomeAssistant, kennung: str, nur: Offen | None = None) -> None:
+    """Die Sitzung des Geräts schließen; mit `nur` lediglich diese, keine spätere."""
+    if nur is not None and _sitzungen(hass).get(kennung) is not nur:
+        return
     offen = _sitzungen(hass).pop(kennung, None)
     if offen is not None and offen.aufraeumen is not None:
         offen.aufraeumen()
-
-
-@callback
-def sitzungen_schliessen(hass: HomeAssistant, entry_id: str) -> None:
-    """Die Sitzungen eines Eintrags schließen, der entladen wird; sie halten dessen Client."""
-    for kennung in [k for k, offen in _sitzungen(hass).items() if offen.entry_id == entry_id]:
-        _schliessen(hass, kennung)
 
 
 @callback
@@ -102,6 +99,13 @@ def _aufraeumen_planen(hass: HomeAssistant, kennung: str) -> None:
     offen.aufraeumen = async_call_later(hass, max(0.0, offen.endet() - time.monotonic()), _pruefen)
 
 
+@callback
+def _lebenszeichen(hass: HomeAssistant, kennung: str, offen: Offen) -> None:
+    """Ein Befehl an die Sitzung: Die Ruhezeit beginnt neu."""
+    offen.zuletzt = time.monotonic()
+    _aufraeumen_planen(hass, kennung)
+
+
 def _lebend(hass: HomeAssistant, kennung: str) -> Offen | None:
     """Die lebende Sitzung des Geräts oder `None`; eine abgelaufene wird dabei geschlossen."""
     offen = _sitzungen(hass).get(kennung)
@@ -119,13 +123,14 @@ def _offen(hass: HomeAssistant, kennung: str) -> Offen:
 
 
 async def _neu_oeffnen(hass: HomeAssistant, kennung: str) -> Offen:
-    """Eine Sitzung anlegen: alle Menüs des Geräts einmal lesen."""
+    """Eine Sitzung anlegen: alle Menüs des Geräts einmal lesen; sie endet mit dem Eintrag."""
     if (gefunden := _geraet_finden(hass, kennung)) is None:
         raise SitzungFehler("unbekanntes_geraet")
-    entry_id, client, praefix, fct_type = gefunden
+    entry, client, praefix, fct_type = gefunden
     sitzung = Sitzung(client, praefix, fct_type)
     await sitzung.oeffnen()
-    offen = _sitzungen(hass)[kennung] = Offen(sitzung, entry_id)
+    offen = _sitzungen(hass)[kennung] = Offen(sitzung, entry.entry_id)
+    entry.async_on_unload(lambda: _schliessen(hass, kennung, offen))
     return offen
 
 
@@ -137,11 +142,10 @@ def _antwort(kennung: str, offen: Offen, ebene: str) -> dict[str, Any]:
     sitzung, stand = offen.sitzung, offen.sitzung.stand(ebene)
     return {
         "geraet": kennung,
-        "endet": _zeit(offen.endet()),
-        "spaetestens": _zeit(offen.begonnen + LAENGSTENS_S),
+        **offen.zeiten(),
         "ebene": ebene,
         "anzahl": {e: sitzung.anzahl(e) for e in EBENEN},
-        "stand": datetime.fromtimestamp(stand, UTC).isoformat() if stand else None,
+        "stand": _zeit(stand) if stand is not None else None,
         "bereiche": sitzung.bereiche(ebene),
     }
 
@@ -163,8 +167,7 @@ async def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
-    offen.zuletzt = time.monotonic()
-    _aufraeumen_planen(hass, kennung)
+    _lebenszeichen(hass, kennung, offen)
     connection.send_result(msg["id"], _antwort(kennung, offen, EBENEN[0]))
 
 
@@ -181,12 +184,11 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     """Die Menüs einer Ebene auffrischen; zählt als Lebenszeichen."""
     try:
         offen = _offen(hass, msg["geraet"])
-        offen.zuletzt = time.monotonic()
+        _lebenszeichen(hass, msg["geraet"], offen)
         await offen.sitzung.lesen(msg["ebene"])
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
-    _aufraeumen_planen(hass, msg["geraet"])
     connection.send_result(msg["id"], _antwort(msg["geraet"], offen, msg["ebene"]))
 
 
@@ -205,14 +207,13 @@ async def _ws_schreiben(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     kennung = msg["geraet"]
     try:
         offen = _offen(hass, kennung)
-        offen.zuletzt = time.monotonic()
+        _lebenszeichen(hass, kennung, offen)
         ergebnis = await offen.sitzung.schreiben(msg["oid"], msg["wert"])
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
     if ergebnis["geschrieben"]:
         _logbuch(hass, connection, msg, offen, ergebnis)
-    _aufraeumen_planen(hass, kennung)
     connection.send_result(msg["id"], ergebnis)
 
 
@@ -228,12 +229,9 @@ def _ws_verlaengern(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
-    offen.begonnen = offen.zuletzt = time.monotonic()
-    _aufraeumen_planen(hass, msg["geraet"])
-    connection.send_result(
-        msg["id"],
-        {"endet": _zeit(offen.endet()), "spaetestens": _zeit(offen.begonnen + LAENGSTENS_S)},
-    )
+    offen.begonnen = time.monotonic()
+    _lebenszeichen(hass, msg["geraet"], offen)
+    connection.send_result(msg["id"], offen.zeiten())
 
 
 @websocket_api.websocket_command(
@@ -245,22 +243,6 @@ def _ws_schliessen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
     """Die Sitzung schließen; danach fragt sie die Anlage nicht mehr."""
     _schliessen(hass, msg["geraet"])
     connection.send_result(msg["id"], {"ok": True})
-
-
-def _anzeige(eintrag: dict, roh: str | None, sprache: str) -> str:
-    """Ein Wert für das Logbuch: Auswahl als Text, Zahl mit Einheit."""
-    if eintrag["art"] == "auswahl":
-        texte_je_wert = {str(a["wert"]): a["text"] for a in eintrag["auswahl"]}
-        try:
-            return texte_je_wert.get(str(int(float(roh or ""))), roh or "")
-        except (ValueError, OverflowError):
-            return roh or ""
-    zahl = roh or ""
-    with contextlib.suppress(ValueError):
-        zahl = f"{float(zahl) + 0.0:g}"  # ohne „-0“
-    if sprache != "en":
-        zahl = zahl.replace(".", ",")
-    return f"{zahl} {eintrag['einheit']}" if eintrag.get("einheit") else zahl
 
 
 @callback
@@ -277,8 +259,8 @@ def _logbuch(hass: HomeAssistant, connection, msg: dict, offen: Offen, ergebnis:
     satz = texte.fuellen(
         texte.Woerterbuch(sprache)("{name} von {alt} auf {neu} geändert"),
         name=wert["name"],
-        alt=_anzeige(wert, ergebnis["alt"], sprache),
-        neu=_anzeige(wert, wert["wert"], sprache),
+        alt=anzeige(wert, ergebnis["alt"], sprache),
+        neu=anzeige(wert, wert["wert"], sprache),
     )
     name = (geraet.name_by_user or geraet.name) if geraet is not None else "HeatNexus"
     async_log_entry(hass, name, satz, DOMAIN, context=connection.context(msg))

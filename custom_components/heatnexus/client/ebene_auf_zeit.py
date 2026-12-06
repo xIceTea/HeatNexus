@@ -6,18 +6,16 @@ Die Sitzung führt einen eigenen Bestand; Abrufplan und gemeinsamer Bestand blei
 from __future__ import annotations
 
 import asyncio
-import contextlib
-import json
-import math
+from collections.abc import Mapping
+from dataclasses import dataclass
 import time
 from typing import Any
 
 import aiohttp
 
 from .. import geraete, texte
+from ..automatik.zahlen import zahl
 from ..const import (
-    EXTRA_OIDS_BY_FCT,
-    FCT_ENTITY_MAP,
     LEVEL_OEM,
     LEVEL_SERVICE,
     MENU_PAGE_SIZE,
@@ -29,12 +27,12 @@ from ..device_db import get_enum, get_layers, get_name
 from ..exceptions import CannotConnect, WindhagerWriteError
 from ..helpers import nachkommastellen
 from .erkennung import name_override
+from .gemeinsam import endliche_zahl, gleicher_wert, gnmn_aus_oid, kuratierte_adressen
+from .metadaten import angebotene_werte, zahlenbereich
 
 EBENEN = (LEVEL_SERVICE, LEVEL_OEM)
 # Die Anzeige des InfoWIN Touch frischt ein sichtbares Menü etwa alle 30 s auf.
 AUFFRISCHEN_S = 30
-# Estrichprogramm des Heizkreises: in dieser Fassung nur lesbar.
-ESTRICH = frozenset(f"4/{n}" for n in range(60, 68))
 
 
 class SitzungFehler(Exception):
@@ -45,83 +43,88 @@ class SitzungFehler(Exception):
         self.code = code
 
 
-def _zahl(text: Any) -> float | None:
-    """Eine endliche Zahl aus Text oder Zahl; `bool`, NaN und Unendlich zählen nicht."""
-    if isinstance(text, bool):
-        return None
-    with contextlib.suppress(TypeError, ValueError, OverflowError):
-        if math.isfinite(zahl := float(text)):
-            return zahl
-    return None
+@dataclass
+class Menue:
+    """Ein Menü mit Werten der Service- oder Werksebene: Anzahl laut Anlage, Ebenen, Lesezeit (monoton)."""
+
+    anzahl: int
+    ebenen: set[str]
+    gelesen: float
 
 
 def _anzahl(roh: Any) -> int:
     """Einträge eines Menüs laut Anlage; ohne gültige Zahl wird bis zur kurzen Seite gelesen."""
-    zahl = _zahl(roh)
-    if zahl is None or zahl < 0 or not zahl.is_integer():
+    wert = endliche_zahl(roh)
+    if wert is None or wert < 0 or not wert.is_integer():
         return MENU_SEITEN_MAX * MENU_PAGE_SIZE
-    return int(zahl)
+    return int(wert)
 
 
-def _angeboten(
-    m: dict, texte: dict[int, str], unten: float | None, oben: float | None
-) -> list[int]:
-    """Die Auswahlwerte aus `enum`, ohne `enum` die der Tabelle zwischen `minValue` und `maxValue`."""
-    if m.get("enum"):
-        try:
-            return [int(v) for v in json.loads(m["enum"])]
-        except (TypeError, ValueError, OverflowError):
-            return []
-    if unten is None or oben is None:
-        return []
-    return [w for w in sorted(texte) if unten <= w <= oben]
-
-
-def _bereich(m: dict, fct_type: int | None, gnmn: str, texte: dict[int, str]) -> dict:
+def _bereich(m: dict, fct_type: int | None, gnmn: str, auswahltexte: dict[int, str]) -> dict:
     """Bereich und Schritt einer Zahl oder die erlaubte Auswahl, so wie die Anlage sie liefert.
 
     Mit Auswahltabelle ist der Wert eine Auswahl; die Baureihe grenzt sie weiter ein.
     """
-    unten, oben, schritt = _zahl(m.get("minValue")), _zahl(m.get("maxValue")), _zahl(m.get("step"))
-    if m.get("enum") or texte:
-        werte = _angeboten(m, texte, unten, oben)
-        if waehlbar := geraete.WAEHLBAR.get(fct_type, {}).get(gnmn):
-            werte = [w for w in werte if w in waehlbar]
+    if auswahltexte or m.get("enum"):
+        werte = angebotene_werte(m, auswahltexte, fct_type, gnmn)
         if not werte:
             return {}
         return {
             "art": "auswahl",
-            "auswahl": [{"wert": w, "text": texte.get(w, str(w))} for w in werte],
+            "auswahl": [{"wert": w, "text": auswahltexte.get(w, str(w))} for w in sorted(werte)],
         }
-    if unten is None or oben is None or unten >= oben or not schritt or schritt <= 0:
+    unten, oben, schritt = zahlenbereich(m)
+    if unten is None or schritt is None:
         return {}
     return {"art": "zahl", "min": unten, "max": oben, "schritt": schritt}
 
 
 def _gleich(eintrag: dict, gelesen: str | None, geschrieben: str) -> bool:
     """Ob die Anlage den geschriebenen Wert meldet; Zahlen bis auf einen halben Schritt."""
-    a, b = _zahl(gelesen), _zahl(geschrieben)
+    a, b = endliche_zahl(gelesen), endliche_zahl(geschrieben)
     if a is None or b is None:
-        return gelesen == geschrieben
+        return gleicher_wert(gelesen, geschrieben)
     return abs(a - b) < (eintrag.get("schritt") or 1) / 2
+
+
+def wert_text(auswahltexte: Mapping[int, str], roh: Any) -> str | None:
+    """Der Auswahltext zu einem Rohwert; ohne passenden Eintrag `None`."""
+    wert = endliche_zahl(roh)
+    if not auswahltexte or wert is None or not wert.is_integer():
+        return None
+    return auswahltexte.get(int(wert))
+
+
+def anzeige(eintrag: dict, roh: str | None, sprache: str) -> str:
+    """Ein Wert zum Lesen: Auswahl als Text, Zahl in der Schreibweise der Sprache mit Einheit."""
+    if eintrag["art"] == "auswahl":
+        texte_je_wert = {a["wert"]: a["text"] for a in eintrag["auswahl"]}
+        return wert_text(texte_je_wert, roh) or roh or ""
+    wert = endliche_zahl(roh)
+    if wert is None:
+        text = roh or ""
+    else:
+        stellen = nachkommastellen(eintrag.get("schritt"))
+        text = zahl(wert + 0.0, punkt=sprache == "en", stellen=stellen)  # + 0.0: ohne „−0“
+    return f"{text} {eintrag['einheit']}" if eintrag.get("einheit") else text
 
 
 def schreibwert(eintrag: dict, roh: Any) -> str:
     """Den Wert so, wie ihn die Anlage annimmt; außerhalb von Bereich, Schritt oder Auswahl abgewiesen."""
-    zahl = _zahl(roh)
-    if zahl is None:
+    wert = endliche_zahl(roh)
+    if wert is None:
         raise SitzungFehler("ungueltiger_wert")
     if eintrag["art"] == "auswahl":
-        if not zahl.is_integer() or int(zahl) not in {a["wert"] for a in eintrag["auswahl"]}:
+        if not wert.is_integer() or int(wert) not in {a["wert"] for a in eintrag["auswahl"]}:
             raise SitzungFehler("ungueltiger_wert")
-        return str(int(zahl))
+        return str(int(wert))
     unten, oben, schritt = eintrag["min"], eintrag["max"], eintrag["schritt"]
-    stufen = (zahl - unten) / schritt
-    if not unten <= zahl <= oben or abs(stufen - round(stufen)) > 1e-6:
+    stufen = (wert - unten) / schritt
+    if not unten <= wert <= oben or abs(stufen - round(stufen)) > 1e-6:
         raise SitzungFehler("ungueltiger_wert")
     if stellen := nachkommastellen(schritt):
-        return f"{zahl:.{stellen}f}"
-    return str(int(zahl)) if zahl.is_integer() else f"{zahl:.1f}"
+        return f"{wert:.{stellen}f}"
+    return str(int(wert)) if wert.is_integer() else f"{wert:.1f}"
 
 
 class Sitzung:
@@ -131,42 +134,41 @@ class Sitzung:
         self.client = client
         self.praefix = praefix
         self.fct_type = fct_type
-        self._menues: dict[str, int] = {}
-        self._ebenen_je_menue: dict[str, set[str]] = {}
-        self._gelesen: dict[str, tuple[float, float]] = {}
+        self._menues: dict[str, Menue] = {}
         self._werte: dict[str, dict] = {}
         self._sperre = asyncio.Lock()
         self._pause = asyncio.sleep
         # Ob die Steuerung ein Menü mit `count=-1` in einer Anfrage liefert; offen bis zur ersten Antwort.
         self._sammeln: bool | None = None
-        layers = get_layers(fct_type) or {}
-        self._ebene_von, self._bereich_von = client._ebenen_und_gruppen(layers)
-        self._entitaeten = {
-            d["oid"].strip("/").rsplit("/", 1)[0] for d in FCT_ENTITY_MAP.get(fct_type, [])
-        } | set(EXTRA_OIDS_BY_FCT.get(fct_type, ()))
+        self._woerterbuch = texte.Woerterbuch(client.sprache)
+        self._ebene_von, self._bereich_von = client._ebenen_und_gruppen(get_layers(fct_type) or {})
+        self._entitaeten = kuratierte_adressen(fct_type)
+        self._nur_lesen_hier = geraete.NUR_LESEN_AUF_ZEIT.get(fct_type, frozenset())
 
     async def oeffnen(self) -> None:
         """Alle Menüs einmal lesen und die behalten, die Werte der Service- oder Werksebene führen."""
         async with self._sperre:
-            for menue, anzahl in (await self._menueliste()).items():
-                self._menue_uebernehmen(menue, anzahl, await self._menue_lesen(menue, anzahl))
+            await self._menues_lesen(await self._menueliste(), abkuerzen=True)
 
     async def lesen(self, ebene: str) -> None:
         """Die Menüs der Ebene neu lesen, je Menü eine Anfrage; jünger als `AUFFRISCHEN_S` bleibt stehen."""
         async with self._sperre:
             jetzt = time.monotonic()
-            for menue, ebenen in self._ebenen_je_menue.items():
-                if ebene in ebenen and jetzt - self._gelesen[menue][0] >= AUFFRISCHEN_S:
-                    anzahl = self._menues[menue]
-                    self._menue_uebernehmen(menue, anzahl, await self._menue_lesen(menue, anzahl))
+            await self._menues_lesen(
+                {
+                    name: menue.anzahl
+                    for name, menue in self._menues.items()
+                    if ebene in menue.ebenen and jetzt - menue.gelesen >= AUFFRISCHEN_S
+                }
+            )
 
     def anzahl(self, ebene: str) -> int:
         """Wie viele Werte die Ebene an diesem Gerät führt."""
         return sum(1 for e in self._werte.values() if e["ebene"] == ebene)
 
     def stand(self, ebene: str) -> float | None:
-        """Zeitpunkt (Unix-Zeit) der ältesten Lesung unter den Menüs der Ebene."""
-        zeiten = [self._gelesen[m][1] for m, e in self._ebenen_je_menue.items() if ebene in e]
+        """Zeitpunkt (monoton) der ältesten Lesung unter den Menüs der Ebene."""
+        zeiten = [m.gelesen for m in self._menues.values() if ebene in m.ebenen]
         return min(zeiten) if zeiten else None
 
     def bereiche(self, ebene: str) -> list[dict]:
@@ -195,35 +197,57 @@ class Sitzung:
         except (aiohttp.ClientError, CannotConnect, TimeoutError) as fehler:
             raise SitzungFehler("nicht_erreichbar") from fehler
 
-    async def _menue_lesen(self, menue: str, anzahl: int) -> list[dict]:
-        """Ein Menü ganz lesen; wo die Anlage alle Einträge auf einmal liefert, in einer Anfrage."""
+    async def _menues_lesen(self, menues: dict[str, int], abkuerzen: bool = False) -> None:
+        """Die Menüs gemeinsam lesen; die Warteschlange des Clients begrenzt, wie viele gleichzeitig."""
+        ergebnisse = await asyncio.gather(
+            *(self._menue_lesen(name, anzahl, abkuerzen) for name, anzahl in menues.items()),
+            return_exceptions=True,
+        )
+        for ergebnis in ergebnisse:
+            if isinstance(ergebnis, BaseException):
+                raise ergebnis
+        for (name, anzahl), eintraege in zip(menues.items(), ergebnisse, strict=True):
+            self._menue_uebernehmen(name, anzahl, eintraege)
+
+    async def _menue_lesen(self, menue: str, anzahl: int, abkuerzen: bool = False) -> list[dict]:
+        """Ein Menü ganz lesen; wo die Anlage alle Einträge auf einmal liefert, in einer Anfrage.
+
+        Liefert `count=-1` nur eine Seite, gilt sie als erste, und das Blättern setzt danach fort.
+        """
         basis = f"{self.client.basis}/api/1.0/lookup{self.praefix}/{menue}"
+        erste = None
         if anzahl > MENU_PAGE_SIZE and self._sammeln is not False:
             data, status = await self._abruf(f"{basis}?count=-1&offset=0")
-            if (
-                status == 200
-                and isinstance(data, list)
-                and (len(data) > MENU_PAGE_SIZE or self._sammeln)
-            ):
-                self._sammeln = True
-                return data
-        eintraege = await self._blaettern(basis, anzahl)
+            if status == 200 and isinstance(data, list):
+                if len(data) > MENU_PAGE_SIZE or self._sammeln:
+                    self._sammeln = True
+                    return data
+                erste = data or None
+        eintraege = await self._blaettern(basis, anzahl, abkuerzen, erste)
         if len(eintraege) > MENU_PAGE_SIZE:
             # Die Sammelabfrage lieferte weniger als das Blättern: Diese Steuerung kennt sie nicht.
             self._sammeln = False
         return eintraege
 
-    async def _blaettern(self, basis: str, anzahl: int) -> list[dict]:
+    async def _blaettern(
+        self, basis: str, anzahl: int, abkuerzen: bool = False, erste: list | None = None
+    ) -> list[dict]:
         """Seitenweise bis zur kurzen Seite oder `anzahl`, höchstens `MENU_SEITEN_MAX` Seiten.
 
-        Eine Seite ohne neue Adresse beendet das Lesen, etwa wenn die Steuerung `offset` übergeht.
+        Eine Seite ohne neue Adresse beendet das Lesen, etwa wenn die Steuerung `offset` übergeht;
+        mit `abkuerzen` auch eine erste Seite ohne Wert der Service- oder Werksebene.
         """
         eintraege: dict[str, dict] = {}
         for seite in range(MENU_SEITEN_MAX):
             versatz = seite * MENU_PAGE_SIZE
-            data, status = await self._abruf(basis if not versatz else f"{basis}?offset={versatz}")
-            if status != 200 or not isinstance(data, list):
-                raise SitzungFehler("nicht_lesbar")
+            if seite == 0 and erste is not None:
+                data = erste
+            else:
+                data, status = await self._abruf(
+                    basis if not versatz else f"{basis}?offset={versatz}"
+                )
+                if status != 200 or not isinstance(data, list):
+                    raise SitzungFehler("nicht_lesbar")
             neu = {
                 str(m["OID"]): m
                 for m in data
@@ -232,36 +256,51 @@ class Sitzung:
             eintraege.update(neu)
             if not neu or len(data) < MENU_PAGE_SIZE or len(eintraege) >= anzahl:
                 break
+            if seite == 0 and abkuerzen and not any(self._ebene(oid) for oid in neu):
+                break
         return list(eintraege.values())
 
     def _menue_uebernehmen(self, menue: str, anzahl: int, eintraege: list[dict]) -> None:
+        """Bekannte Werte nur über den Wert auffrischen, neue ganz anlegen."""
         ebenen: set[str] = set()
         for m in eintraege:
-            if isinstance(m, dict) and m.get("OID") and (eintrag := self._eintrag(m)):
+            if not (isinstance(m, dict) and m.get("OID")):
+                continue
+            if (eintrag := self._werte.get(str(m["OID"]))) is not None:
+                self._wert_setzen(eintrag, self.client._wert_oder_none(m.get("value")))
+            elif (eintrag := self._eintrag(m)) is not None:
                 self._werte[eintrag["oid"]] = eintrag
-                ebenen.add(eintrag["ebene"])
+            else:
+                continue
+            ebenen.add(eintrag["ebene"])
         if ebenen:
-            self._menues[menue] = anzahl
-            self._ebenen_je_menue[menue] = ebenen
-            self._gelesen[menue] = (time.monotonic(), time.time())
+            self._menues[menue] = Menue(anzahl, ebenen, time.monotonic())
+
+    def _ebene(self, oid: str) -> str | None:
+        """Service- oder Werksebene einer Adresse, sonst `None`; nicht gelistete, nicht kuratierte sind Werksebene."""
+        gnmn = gnmn_aus_oid(oid)
+        if gnmn is None:
+            return None
+        ebene = self._ebene_von.get(gnmn) or (None if gnmn in self._entitaeten else LEVEL_OEM)
+        return ebene if ebene in EBENEN else None
 
     def _eintrag(self, m: dict) -> dict | None:
         """Ein Wert der Service- oder Werksebene aus seinem Metadatensatz; alles andere sind Entitäten."""
         oid = str(m["OID"])
-        gnmn = "/".join(oid.strip("/").split("/")[3:5])
-        ebene = self._ebene_von.get(gnmn) or (None if gnmn in self._entitaeten else LEVEL_OEM)
-        if ebene not in EBENEN:
+        if (ebene := self._ebene(oid)) is None:
             return None
-        texte = self._auswahltexte(gnmn)
-        bereich = _bereich(m, self.fct_type, gnmn, texte)
+        gnmn = gnmn_aus_oid(oid) or ""
+        auswahltexte = self._auswahltexte(gnmn)
+        bereich = _bereich(m, self.fct_type, gnmn, auswahltexte)
         wert = self.client._wert_oder_none(m.get("value"))
+        bereichsname = self._bereich_von.get(gnmn)
         eintrag = {
             "oid": oid,
             "name": self._name(gnmn),
             "ebene": ebene,
-            "bereich": self._bereichsname(gnmn),
+            "bereich": self._woerterbuch(bereichsname) if bereichsname else None,
             "wert": wert,
-            "text": texte.get(int(_zahl(wert))) if texte and _zahl(wert) is not None else None,
+            "text": wert_text(auswahltexte, wert),
             "einheit": m.get("unit") or None,
             "art": "wert",
             **bereich,
@@ -276,19 +315,13 @@ class Sitzung:
             return "werksebene"
         if m.get("writeProt") is not False:
             return "schreibschutz"
-        if gnmn in ESTRICH:
+        if gnmn in self._nur_lesen_hier:
             return "estrich"
         if not bereich:
             return "ohne_bereich"
-        try:
-            self.client._schreibsperre_pruefen(oid)
-        except WindhagerWriteError:
+        if self.client.schreibsperre_grund(oid):
             return "gesperrt"
         return None
-
-    def _bereichsname(self, gnmn: str) -> str | None:
-        name = self._bereich_von.get(gnmn)
-        return texte.Woerterbuch(self.client.sprache)(name) if name else None
 
     def _name(self, gnmn: str) -> str:
         gepflegt = name_override(self.fct_type, gnmn)
@@ -314,7 +347,7 @@ class Sitzung:
                 raise SitzungFehler("nur_lesbar")
             neu, alt = schreibwert(eintrag, roh), eintrag["wert"]
             try:
-                await self.client.update(oid, neu, gemeinsam=False)
+                await self.client._schreiben_roh(oid, neu)
             except WindhagerWriteError as fehler:
                 return self._abgelehnt(eintrag, fehler)
             except CannotConnect as fehler:
@@ -337,15 +370,13 @@ class Sitzung:
     async def _zuruecklesen(self, eintrag: dict, neu: str) -> bool:
         """Den Wert lesen, bis die Anlage den geschriebenen meldet; sie arbeitet den Auftrag erst ab.
 
-        Eine Rücklesung ohne Antwort zählt als Versuch, danach wird weitergelesen.
+        Vor jedem Lesen eine Pause; eine Rücklesung ohne Antwort zählt als Versuch.
         """
-        url = f"{self.client.basis}/api/1.0/datapoint{eintrag['oid']}"
-        for versuch in range(NACHFASS_ANZAHL):
-            if versuch:
-                await self._pause(NACHFASS_INTERVALL)
+        for _ in range(NACHFASS_ANZAHL):
+            await self._pause(NACHFASS_INTERVALL)
             try:
-                data, status = await self._abruf(url)
-            except SitzungFehler:
+                data, status = await self.client._datapoint_lesen(eintrag["oid"])
+            except (aiohttp.ClientError, CannotConnect, TimeoutError):
                 continue
             if status == 200 and isinstance(data, dict):
                 self._wert_setzen(eintrag, self.client._wert_oder_none(data.get("value")))
@@ -355,6 +386,4 @@ class Sitzung:
 
     def _wert_setzen(self, eintrag: dict, wert: str | None) -> None:
         eintrag["wert"] = wert
-        if eintrag["art"] == "auswahl" and (zahl := _zahl(wert)) is not None:
-            texte = {a["wert"]: a["text"] for a in eintrag["auswahl"]}
-            eintrag["text"] = texte.get(int(zahl), eintrag.get("text"))
+        eintrag["text"] = wert_text(self._auswahltexte(gnmn_aus_oid(eintrag["oid"]) or ""), wert)

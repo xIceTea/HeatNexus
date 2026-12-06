@@ -18,6 +18,14 @@ HYSTERESE = f"{KESSEL}/9/21/0"  # Zahl -20 … 0 K, Schritt 1, Serviceebene
 AUSWAHL = f"{KESSEL}/41/51/0"  # Auswahl [0, 1], Serviceebene
 
 
+@pytest.fixture(autouse=True)
+def _ohne_wartezeit(monkeypatch):
+    """Das Zurücklesen wartet vor jedem Lesen; im Test ohne Pause."""
+    from custom_components.heatnexus.client import ebene_auf_zeit
+
+    monkeypatch.setattr(ebene_auf_zeit, "NACHFASS_INTERVALL", 0)
+
+
 async def _sitzung(praefix: str = KESSEL, fct_type: int = 9):
     from custom_components.heatnexus.client.ebene_auf_zeit import Sitzung
 
@@ -55,7 +63,7 @@ async def test_auffrischen_liest_je_menue_der_ebene_eine_anfrage(monkeypatch):
 
     _, spiel, sitzung = await _sitzung()
     await sitzung.oeffnen()
-    menues = {m for m, e in sitzung._ebenen_je_menue.items() if "service" in e}
+    menues = {n for n, m in sitzung._menues.items() if "service" in m.ebenen}
     assert menues and sitzung.anzahl("service") and sitzung.anzahl("oem")
     spiel.anfragen.clear()
 
@@ -65,7 +73,8 @@ async def test_auffrischen_liest_je_menue_der_ebene_eine_anfrage(monkeypatch):
     monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)
     await sitzung.lesen("service")
     assert sorted(_menueabrufe(spiel)) == sorted(
-        f"/api/1.0/lookup{KESSEL}/{m}" + ("?count=-1&offset=0" if sitzung._menues[m] > 10 else "")
+        f"/api/1.0/lookup{KESSEL}/{m}"
+        + ("?count=-1&offset=0" if sitzung._menues[m].anzahl > 10 else "")
         for m in menues
     )
     assert len(spiel.anfragen) == len(menues)
@@ -294,13 +303,15 @@ async def test_ungueltige_anzahl_liest_bis_zur_kurzen_seite():
     from custom_components.heatnexus.client.ebene_auf_zeit import Sitzung
 
     client, spiel, sitzung = await _sitzung()
+    sitzung._sammeln = False
     await sitzung.oeffnen()
+    menue = next(n for n, m in sitzung._menues.items() if m.anzahl > 10 and m.anzahl % 10)
     lesen = client._get
 
     async def _get(url, semaphore=None):
         daten, status = await lesen(url, semaphore)
         if url.endswith(f"/api/1.0/lookup{KESSEL}"):
-            daten = [{**m, "count": "x" if m["id"] == 100 else m["count"]} for m in daten]
+            daten = [{**m, "count": "x" if str(m["id"]) == menue else m["count"]} for m in daten]
         return daten, status
 
     client._get = _get
@@ -310,8 +321,8 @@ async def test_ungueltige_anzahl_liest_bis_zur_kurzen_seite():
     await ungueltig.oeffnen()
 
     assert ungueltig._werte.keys() == sitzung._werte.keys()
-    seiten = [u for u, _ in spiel.anfragen if u.partition("?")[0].endswith(f"{KESSEL}/100")]
-    assert len(seiten) == -(-spiel.funktionen[KESSEL]["menus"]["100"] // 10)
+    seiten = [u for u, _ in spiel.anfragen if u.partition("?")[0].endswith(f"{KESSEL}/{menue}")]
+    assert len(seiten) == -(-sitzung._menues[menue].anzahl // 10)
 
 
 async def test_werte_nan_und_unendlich_der_anlage_brechen_nichts():
@@ -323,3 +334,126 @@ async def test_werte_nan_und_unendlich_der_anlage_brechen_nichts():
         assert eintrag["text"] is None
     unendlich = sitzung._eintrag({"OID": oid, "value": "1", "writeProt": False, "enum": "[1e400]"})
     assert unendlich["nur_lesen"] == "ohne_bereich"
+
+
+async def test_estrich_gilt_nur_am_heizkreis():
+    _, _, sitzung = await _sitzung()
+    sitzung._ebene_von = {**sitzung._ebene_von, "4/63": "service"}
+    meta = {
+        "OID": f"{KESSEL}/4/63/0",
+        "value": "45",
+        "writeProt": False,
+        "minValue": "20",
+        "maxValue": "55",
+        "step": "1",
+    }
+    assert sitzung._eintrag(meta)["nur_lesen"] is None
+
+
+async def test_zuruecklesen_wartet_vor_dem_ersten_lesen():
+    client, spiel, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    _put_nachbilden(client, spiel)
+    folge: list[str] = []
+
+    async def _pause(_dauer):
+        folge.append("pause")
+
+    lesen = client._get
+
+    async def _get(url, semaphore=None):
+        if "/api/1.0/datapoint/" in url:
+            folge.append("lesen")
+        return await lesen(url, semaphore)
+
+    sitzung._pause, client._get = _pause, _get
+    assert (await sitzung.schreiben(HYSTERESE, -6))["bestaetigt"]
+    assert folge == ["pause", "lesen"]
+
+
+async def test_sammelabfrage_mit_einer_seite_gilt_als_erste_seite():
+    _, _, sitzung = await _sitzung()
+    abrufe: list[str] = []
+
+    async def _menue_abruf(url):
+        abrufe.append(url.partition("lookup")[2])
+        versatz = int(url.rpartition("offset=")[2]) if "offset=" in url else 0
+        anzahl = 10 if versatz == 0 else 5
+        return [{"OID": f"{KESSEL}/99/{versatz + i}/0"} for i in range(anzahl)], 200
+
+    sitzung.client._menue_abruf = _menue_abruf
+    eintraege = await sitzung._menue_lesen("100", 15)
+    assert len(eintraege) == 15
+    assert abrufe == [f"{KESSEL}/100?count=-1&offset=0", f"{KESSEL}/100?offset=10"]
+
+
+async def test_oeffnen_liest_ein_menue_ohne_service_und_werkswert_nicht_weiter():
+    _, _, sitzung = await _sitzung()
+    info = [g for g, e in sitzung._ebene_von.items() if e in ("info", "operate")][:10]
+    assert len(info) == 10
+    abrufe: list[str] = []
+
+    async def _menue_abruf(url):
+        abrufe.append(url)
+        if url.endswith(f"lookup{KESSEL}"):
+            return [{"id": 100, "count": 30}], 200
+        if "count=-1" in url:
+            return [], 200
+        return [{"OID": f"{KESSEL}/{g}/0", "value": "1"} for g in info], 200
+
+    sitzung.client._menue_abruf = _menue_abruf
+    await sitzung.oeffnen()
+    assert not [u for u in abrufe if "offset=10" in u]
+    assert not sitzung._werte
+
+
+async def test_oeffnen_liest_die_menues_gleichzeitig():
+    import asyncio
+
+    _, _, sitzung = await _sitzung()
+    lesen, stand = sitzung.client._menue_abruf, {"laufend": 0, "hoechstens": 0}
+
+    async def _menue_abruf(url):
+        stand["laufend"] += 1
+        stand["hoechstens"] = max(stand["hoechstens"], stand["laufend"])
+        try:
+            await asyncio.sleep(0)
+            return await lesen(url)
+        finally:
+            stand["laufend"] -= 1
+
+    sitzung.client._menue_abruf = _menue_abruf
+    await sitzung.oeffnen()
+    assert stand["hoechstens"] > 1
+
+
+async def test_lesen_frischt_bekannte_werte_nur_ueber_den_wert_auf(monkeypatch):
+    from custom_components.heatnexus.client import ebene_auf_zeit
+
+    _, _, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    eintrag = _wert(sitzung, "service", HYSTERESE)
+    eintrag["name"] = "gemerkt"
+    monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)
+    await sitzung.lesen("service")
+    assert _wert(sitzung, "service", HYSTERESE) is eintrag
+    assert eintrag["name"] == "gemerkt"
+
+
+async def test_woerterbuch_entsteht_einmal_je_sitzung(monkeypatch):
+    from custom_components.heatnexus import texte
+    from custom_components.heatnexus.client.ebene_auf_zeit import Sitzung
+
+    erzeugt: list[str | None] = []
+
+    class Zaehlend(texte.Woerterbuch):
+        def __init__(self, sprache):
+            erzeugt.append(sprache)
+            super().__init__(sprache)
+
+    client, _, _ = await _sitzung()
+    monkeypatch.setattr(texte, "Woerterbuch", Zaehlend)
+    sitzung = Sitzung(client, KESSEL, 9)
+    await sitzung.oeffnen()
+    assert sitzung.anzahl("service") > 1
+    assert len(erzeugt) == 1
