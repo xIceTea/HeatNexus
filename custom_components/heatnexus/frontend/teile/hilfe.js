@@ -30,6 +30,19 @@ export function filtern(eintraege, suche) {
   );
 }
 
+/**
+ * Gleiche Erklärungen zu einem Eintrag zusammenfassen, die Titel nebeneinander.
+ * Viele Datenpunkte tragen denselben Text; einzeln stünde er mehrfach in der Liste.
+ */
+export function zusammenfassen(eintraege) {
+  const jeText = new Map();
+  (eintraege || []).forEach((e) => {
+    if (jeText.has(e.text)) jeText.get(e.text).push(e.titel);
+    else jeText.set(e.text, [e.titel]);
+  });
+  return [...jeText].map(([text, titel]) => ({ titel: titel.join(", "), text }));
+}
+
 export const HilfeMixin = (Basis) =>
   class extends Basis {
     // -------------------------------------------------------------------
@@ -130,7 +143,7 @@ export const HilfeMixin = (Basis) =>
     }
 
     _hilfeReiter(anlage) {
-      const eintraege = anlage.hilfe_liste || [];
+      const eintraege = zusammenfassen(anlage.hilfe_liste);
       if (!eintraege.length) return [{ id: "hilfe", titel: "Hilfe", knoten: null }];
 
       const karte = this._karte("Hilfe");

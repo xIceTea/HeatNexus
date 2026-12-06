@@ -52,6 +52,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
 - Service- und Werksebene lassen sich auf Zeit öffnen, Einstellwerte der Serviceebene ändern.
+- Der Karteneditor nennt, was die Karte aus der Darstellung in HeatNexus übernimmt.
 
 **Abruf**
 - InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
@@ -99,6 +100,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Automatik zeigt Messwerte mit schmalem Leerzeichen vor jeder Einheit.
 - Bei Heizpause und Nur Warmwasser trägt nur der Punkt die Farbe des Zustands.
 - Modus und Stil der Automatik heben die Auswahl wie die Zeitprogramme hervor.
+- Die Hilfe fasst gleiche Erklärungen zu einem Eintrag zusammen.
+- Die Hilfe zu Meldungen, Zählerständen, Automatik und Darstellung beschreibt Tasten, Ansichten und Modi.
 
 **Abruf**
 - InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
@@ -149,6 +152,12 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
 - Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
 - Fenster lassen am Handy die Statusleiste und den unteren Rand frei.
+- Erklärungen zu Betriebswahl, Betriebsphase, Mischer, Einmalladung und Eco/Comfort stehen nur am passenden Datenpunkt.
+- Die Erklärung zur Heizkurve steht nur an der gemessenen Außentemperatur.
+- „Warmwasser laden“ hat auch am Warmwassermodul eine Erklärung zur Einmalladung.
+- AeroWIN: Die Hilfe zum Silentmode nennt nur die Stufen, die die Wärmepumpe anbietet.
+- Die Hilfe nennt nur Karten, die es an der Anlage gibt.
+- Der Karteneditor zeigt „Anordnung“ nur, wenn Werte gewählt sind.
 
 **Sprache**
 - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.

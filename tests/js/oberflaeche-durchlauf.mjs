@@ -1923,7 +1923,12 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     ...vorherDaten,
     anlagen: [
       { ...erste, id: "anlage-a", name: "Anlage A", hilfe_liste: [gleich, { titel: "Puffer", text: "Speicher." }] },
-      { ...erste, id: "anlage-b", name: "Anlage B", hilfe_liste: [gleich, { titel: "Kessel", text: "Erzeuger." }] },
+      {
+        ...erste,
+        id: "anlage-b",
+        name: "Anlage B",
+        hilfe_liste: [gleich, { titel: "Kessel", text: "Erzeuger." }, { titel: "Pufferspeicher", text: "Speicher." }],
+      },
     ],
   };
   flaeche._anlageIndex = -1;
@@ -1972,6 +1977,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const hilfe = {
     raster: wurzel.querySelectorAll(".raster").length,
     eintraege: wurzel.querySelectorAll(".hilfe-eintrag").map((e) => String(e.querySelector("summary").textContent)),
+    offen: wurzel.querySelectorAll(".hilfe-eintrag").filter((e) => e.open || e.getAttribute("open") !== null).length,
   };
   bilanz.alleZusammen = { getrennt, zusammen, gespeichert, steuerung, jeReiter, anordnen, hilfe };
   flaeche._daten = vorherDaten;

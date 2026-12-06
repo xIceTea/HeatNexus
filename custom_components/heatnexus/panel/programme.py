@@ -10,7 +10,7 @@ from ..dashboard.anlagen import trifft
 from ..geraete import kaskade, pufferspeicher
 from ..helpers import mustername
 from ..schema import passt as _passt
-from .hilfe import hilfe
+from .hilfe import hilfe_zu
 from .muster import (
     BETRIEBSWAHL,
     WARMWASSER,
@@ -55,7 +55,7 @@ def zeitprogramme(anlage: dict[str, Any]) -> list[dict[str, str]]:
                 # Heizkreis; mit dessen Symbol trugen beide einen Heizkörper.
                 "symbol": _programmsymbol(eintrag, teil),
             }
-            if text := hilfe(mustername(eintrag)):
+            if text := hilfe_zu(eintrag):
                 programm["hilfe"] = text
             if bezeichnung := eintrag.get("bezeichnung"):
                 programm["bezeichnung"] = bezeichnung
