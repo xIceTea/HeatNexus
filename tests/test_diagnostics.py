@@ -60,6 +60,7 @@ def _client():
         writable_advanced=False,
         host=ADRESSE,
         geraeteinfo=dict(GERAETEINFO),
+        ist_touch=False,
         statistik=lambda: {"logische_anfragen": 42, "logische_anfragen_je_stunde": 120},
         auth_errors=0,
         _abgemeldet={"/1/60/0/9/9/0"},

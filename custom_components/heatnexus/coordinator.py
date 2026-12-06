@@ -13,7 +13,6 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
-from .client.gemeinsam import ist_touch
 from .const import (
     ABRUF_RESERVE,
     ABRUF_TIMEOUT,
@@ -198,7 +197,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
 
         Es zählt ab dem Start des Clients, also auch die Anfragen des Einrichtens.
         """
-        if self.protokoll is None and ist_touch(getattr(self.client, "geraeteinfo", None)):
+        if self.protokoll is None and self.client.ist_touch:
             self.protokoll = await Protokollbudget.laden(
                 self.hass, self.config_entry.entry_id, self.host, self.label, self.client
             )

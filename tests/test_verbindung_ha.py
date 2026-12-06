@@ -234,6 +234,7 @@ async def test_koordinator_bewertet_nach_jedem_abruf(hass):
     eintrag.entry_id = "abc123"
     uhr = Uhr()
     client = MagicMock()
+    client.ist_touch = False
     client.auth_errors = 0
     client.erster_abruf = False
     client.noch_offen = 0
@@ -265,6 +266,7 @@ async def test_nur_der_abruf_selbst_zaehlt_fuer_die_antwortzeit(hass):
     eintrag = MagicMock()
     eintrag.entry_id = "abc123"
     client = MagicMock()
+    client.ist_touch = False
     client.auth_errors = 0
     client.erster_abruf = False
     client.strukturaenderung_abholen.return_value = True
@@ -318,6 +320,7 @@ async def test_entladen_nimmt_den_eintrag_zurueck_und_beendet_die_bewertung(hass
 async def test_abbruch_nach_dem_entladen_meldet_nichts(hass):
     uhr = Uhr()
     client = MagicMock()
+    client.ist_touch = False
     client.noch_offen = 0
     client.messreihe = Messreihe(uhr=uhr)
     lauf = lauf_bauen(hass, ruhige_stunden())
@@ -443,7 +446,7 @@ def sensor_koordinator(lauf):
 
     coordinator = MagicMock()
     coordinator.last_update_success = True
-    coordinator.client = SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1")
+    coordinator.client = SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", ist_touch=False)
     coordinator.verbindung = lauf
     return coordinator
 
@@ -513,6 +516,7 @@ async def test_antwortzeit_ohne_genug_antworten_ist_leer(hass):
 def ablauf_koordinator(hass, uhr):
     """Ein echter Koordinator; jeder Abruf liefert dieselben Daten und 25 Antworten."""
     client = MagicMock()
+    client.ist_touch = False
     client.auth_errors = 0
     client.erster_abruf = False
     client.noch_offen = 0
@@ -593,7 +597,9 @@ def test_die_sensoren_der_verbindung_gelten_nicht_als_verwaist():
 
     from custom_components.heatnexus import verwaiste
 
-    client = SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True)
+    client = SimpleNamespace(
+        steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+    )
     koordinatoren = {"a": SimpleNamespace(data={"devices": []}, client=client)}
     eintrag = SimpleNamespace(entry_id="abc123", options={}, data={}, subentries={})
     domaenen = verwaiste.erwartete_domaenen(eintrag, koordinatoren)

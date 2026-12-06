@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..const import PROFIL_SCHONGANG, PROFIL_STANDARD
+
 # Die Ebenenliste in der Reihenfolge, in der eine Adresse ihre Ebene bekommt.
 # `overview` ist die Titelseite des Herstellers: Sie hebt eine Adresse aus
 # Service- oder Werksebene auf `info`, an info und operate ändert sie nichts.
@@ -30,6 +32,11 @@ def ist_touch(geraeteinfo: object) -> bool:
     """Ob die Auskunft der Steuerung ein InfoWIN Touch nennt."""
     info = geraeteinfo if isinstance(geraeteinfo, dict) else {}
     return "mb6620" in str(info.get("device") or "").lower()
+
+
+def profil_ohne_wahl(geraeteinfo: object) -> str:
+    """Das Profil ohne eigene Wahl: am InfoWIN Touch der Schongang, sonst der Standard."""
+    return PROFIL_SCHONGANG if ist_touch(geraeteinfo) else PROFIL_STANDARD
 
 
 def gleicher_wert(a: object, b: object) -> bool:

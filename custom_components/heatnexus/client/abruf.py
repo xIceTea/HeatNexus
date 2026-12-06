@@ -39,7 +39,6 @@ from ..const import (
     POLL_WOERTER_SOLL,
     POLL_WOERTER_TRAEGE,
     PROFIL_SCHONGANG,
-    PROFIL_STANDARD,
     PROFILE,
     SYSTEMZEIT_NAMEN,
     UHR_TIMEOUT,
@@ -55,7 +54,7 @@ from .gemeinsam import (
     MELDUNGS_SENSOREN,
     gleicher_wert,
     gnmn_aus_oid,
-    ist_touch,
+    profil_ohne_wahl,
 )
 from .stoerspeicher import NEU_PRUEFEN_NACH, stoercode
 
@@ -169,7 +168,7 @@ class AbrufMixin:
         """Plan und ersetzte Adressen, neu nur bei geändertem Stand; dann fällt aus `_rest`, was wegfiel."""
         self._plan_auffrischen()
         mengen = (self.poll_oids, self._dynamic_oids, self._abgemeldet)
-        ersetzen = self._alarmcode_aus_stoerspeicher()
+        ersetzen = self._alarmcode_aus_stoerspeicher(self.profil)
         stand = (self._planstand, ersetzen, *((id(m), len(m)) for m in mengen))
         if self._plan_zwischenstand is None or self._plan_zwischenstand[0] != stand:
             plan, ersetzt = self._plan_im_profil(self.poll_oids, self.profil)
@@ -190,9 +189,9 @@ class AbrufMixin:
         """Der Funktionstyp der Funktion, zu der die Adresse gehört."""
         return self._funktionstypen.get(self._praefix_aus_oid(oid))
 
-    def _alarmcode_aus_stoerspeicher(self, profil: str | None = None) -> bool:
+    def _alarmcode_aus_stoerspeicher(self, profil: str) -> bool:
         """Im Schongang, sobald der Störspeicher antwortet; er sammelt die `FE01msg` aller Knoten."""
-        return (profil or self.profil) == PROFIL_SCHONGANG and self.stoerspeicher_vorhanden is True
+        return profil == PROFIL_SCHONGANG and self.stoerspeicher_vorhanden is True
 
     def _alarmcode_ersetzt(self, oid: str) -> bool:
         """Ob die Funktion die Adresse aus dem Störspeicher bezieht (`AUS_STOERSPEICHER`)."""
@@ -204,7 +203,7 @@ class AbrufMixin:
 
         Ohne Eintrag gilt der zuletzt gelesene Wert, wenn er keine Störung meldet, sonst 0.
         """
-        if eintraege is None or not self._alarmcode_aus_stoerspeicher():
+        if eintraege is None or not self._alarmcode_aus_stoerspeicher(self.profil):
             return {}
         codes: dict[tuple[int, int | None], str] = {}
         for eintrag in eintraege:
@@ -366,10 +365,13 @@ class AbrufMixin:
 
     @property
     def profil(self) -> str:
-        """Das Profil des Abrufs: die Wahl, sonst am InfoWIN Touch der Schongang."""
-        if self.profil_wahl in PROFILE:
-            return self.profil_wahl
-        return PROFIL_SCHONGANG if ist_touch(self.geraeteinfo) else PROFIL_STANDARD
+        """Das Profil des Abrufs: die Wahl, sonst die Vorgabe."""
+        return self.profil_wahl if self.profil_wahl in PROFILE else self.profil_vorgabe
+
+    @property
+    def profil_vorgabe(self) -> str:
+        """Das Profil ohne eigene Wahl: am InfoWIN Touch der Schongang."""
+        return profil_ohne_wahl(self.geraeteinfo)
 
     def profil_waehlen(self, wahl: str | None) -> None:
         """Das Profil festlegen; ohne gültige Wahl entscheidet die Art der Steuerung."""
@@ -391,7 +393,7 @@ class AbrufMixin:
                 return definition["poll_class"]
         return None
 
-    def _klasse_im_profil(self, beschreibung: dict, profil: str | None = None) -> str:
+    def _klasse_im_profil(self, beschreibung: dict, profil: str) -> str:
         """Die Klasse eines Datenpunkts; im Schongang laufen Einstellwerte träge.
 
         Im mittleren Takt bleibt, was die Steuerung selbst umstellt (`BETRIEBSWERTE`).
@@ -399,7 +401,7 @@ class AbrufMixin:
         if kuratiert := self._kuratierte_klasse(beschreibung):
             return kuratiert
         klasse = self._poll_klasse(beschreibung)
-        schongang = (profil or self.profil) == PROFIL_SCHONGANG
+        schongang = profil == PROFIL_SCHONGANG
         if schongang and klasse == POLL_FAST:
             return self._schnell_im_schongang(beschreibung)
         if (

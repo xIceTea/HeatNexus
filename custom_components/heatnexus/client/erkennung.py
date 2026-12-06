@@ -25,6 +25,7 @@ from ..const import (
 from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabelle
 from ..exceptions import CannotConnect, InvalidAuth, mit_text
 from ..helpers import messgroesse
+from . import gemeinsam
 from .gemeinsam import EBENENFOLGE, MELDUNGS_SENSOREN, gelesene_ebenen
 
 _LOGGER = logging.getLogger(__name__)
@@ -205,8 +206,7 @@ class ErkennungMixin:
         Ältere Fassungen kennen den Endpunkt nicht – dann bleibt die Auskunft
         leer und die Geräteseite zeigt weiterhin nur „Steuerung".
         """
-        daten, status = await self._get(f"{self.basis}/api/1.0/info/deviceinfo")
-        self.geraeteinfo = daten if status == 200 and isinstance(daten, dict) else {}
+        self.geraeteinfo = await self.geraeteinfo_holen()
         # Bleibt die Auskunft leer, fragt der nächste Lauf neu; die LON-Fassung allein füllte sie.
         if not self.geraeteinfo:
             return
@@ -216,9 +216,14 @@ class ErkennungMixin:
             self.geraeteinfo["lonapp"] = str(lon["version"]).strip()
 
     async def geraeteinfo_holen(self) -> dict:
-        """Modell und Softwarestand ohne Einlesen, etwa für die Einrichtung."""
-        await self._lese_geraeteinfo()
-        return dict(self.geraeteinfo)
+        """Nur `info/deviceinfo`: Modell und Softwarestand, ohne die LON-Fassung; sonst leer."""
+        daten, status = await self._get(f"{self.basis}/api/1.0/info/deviceinfo")
+        return daten if status == 200 and isinstance(daten, dict) else {}
+
+    @property
+    def ist_touch(self) -> bool:
+        """Ob sich die Steuerung als InfoWIN Touch zu erkennen gegeben hat."""
+        return gemeinsam.ist_touch(self.geraeteinfo)
 
     async def _lese_knotendaten(self) -> None:
         """Die Werksbezeichnung je Knoten holen.

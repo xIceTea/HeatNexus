@@ -84,7 +84,10 @@ def test_das_alte_eingabefeld_eines_fachparameters_wird_geloescht(hass):
     koordinator = SimpleNamespace(
         data={"devices": [beschreibung]},
         client=SimpleNamespace(
-            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, writable_advanced=False
+            steuerung_kennung=lambda: "steuerung-SN1",
+            _vollstaendig=True,
+            writable_advanced=False,
+            ist_touch=False,
         ),
     )
     try:

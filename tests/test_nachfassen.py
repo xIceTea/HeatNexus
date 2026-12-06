@@ -25,6 +25,7 @@ def coordinator(hass, monkeypatch):
     eintrag.entry_id = "abc123"
     eintrag.async_create_background_task = lambda h, coro, name: h.async_create_task(coro)
     client = MagicMock()
+    client.ist_touch = False
     client.auth_errors = 0
     client.fetch_oids = AsyncMock(return_value={OID: "1"})
     k = WindhagerDataUpdateCoordinator(hass, client, eintrag, "192.0.2.1", "Heizhaus", MagicMock())

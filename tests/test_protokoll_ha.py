@@ -211,7 +211,11 @@ async def test_neue_laufzeit_gilt_ohne_neuladen_im_naechsten_durchlauf(hass):
     eintrag.runtime_data = {
         "optionen": {HOST: {CONF_LAUFZEIT: 60}},
         "umfang": {HOST: {"laufzeit_tage": 60}},
-        "coordinators": {HOST: SimpleNamespace(protokoll=budget)},
+        "coordinators": {
+            HOST: SimpleNamespace(
+                protokoll=budget, client=SimpleNamespace(profil_vorgabe="schongang")
+            )
+        },
     }
     with patch.object(hass.config_entries, "async_reload", AsyncMock()) as neu_laden:
         await _async_options_updated(hass, eintrag)
@@ -365,6 +369,7 @@ def koordinator(hass, budget):
     client.anfragen_insgesamt = client.anfragen_im_abruf = 0
     client.anfrage_zaehlen = MethodType(TransportMixin.anfrage_zaehlen, client)
     client.geraeteinfo = {}
+    client.ist_touch = False
     client.profil = PROFIL_SCHONGANG
     client.zugriffsprotokoll = None
     client.close = AsyncMock()
@@ -487,6 +492,7 @@ async def test_budget_entsteht_sobald_das_touch_bekannt_ist(hass, hass_storage):
     await coordinator._async_update_data()
     assert coordinator.protokoll is None
     coordinator.client.geraeteinfo = dict(TOUCH)
+    coordinator.client.ist_touch = True
     await coordinator._async_update_data()
     # Die Anfragen seit dem Start zählen mit.
     assert coordinator.protokoll.anfragen == 80

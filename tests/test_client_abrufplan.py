@@ -1503,9 +1503,12 @@ def test_die_tabelle_darf_den_takt_selbst_setzen(client_module):
     }
     client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
     assert client._poll_klasse(beschreibung) == "normal"
-    assert client._klasse_im_profil(beschreibung) == "fast"
+    assert client._klasse_im_profil(beschreibung, client.profil) == "fast"
     # Ein anderer Eintrag an derselben Adresse bleibt bei der Einstufung nach Art.
-    assert client._klasse_im_profil({**beschreibung, "zusatz": "kaminkehrer"}) == "normal"
+    assert (
+        client._klasse_im_profil({**beschreibung, "zusatz": "kaminkehrer"}, client.profil)
+        == "normal"
+    )
 
 
 def test_betriebswahl_und_restlaufzeit_laufen_schnell(client_module):
