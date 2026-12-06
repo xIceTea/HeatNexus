@@ -79,8 +79,10 @@ async def test_oeffnen_auffrischen_und_nach_dem_schliessen_keine_anfrage(
     assert offen["result"]["anzahl"]["service"] and offen["result"]["bereiche"]
     assert datetime.fromisoformat(offen["result"]["endet"]) > dt_util.utcnow()
 
-    anlage.spiel.anfragen.clear()
     monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)
+    ende = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
+    assert ende["success"] and ende["result"]["liest"] is False, "erst das Ende des Öffnens"
+    anlage.spiel.anfragen.clear()
     gelesen = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
     assert gelesen["success"], gelesen
     assert gelesen["result"]["stand"] and gelesen["result"]["liest"] is False
@@ -490,6 +492,36 @@ async def test_zeitgrenze_ueber_websocket_steht_in_der_antwort(
     await asyncio.wait_for(asyncio.shield(offen.aufgabe), 5)
     antwort = (await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung))["result"]
     assert antwort["fehler"] == "zeitueberschreitung" and antwort["liest"] is False
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+
+
+@pytest.mark.parametrize("scheitert", [False, True])
+async def test_ende_des_ersten_lesens_wartet_nicht_aufs_auffrischen(
+    hass, hass_ws_client, anlage, monkeypatch, scheitert
+):
+    import asyncio
+
+    from custom_components.heatnexus.client import ebene_auf_zeit
+
+    if scheitert:
+        _letztes_menue_weg(anlage)
+    ws = await hass_ws_client(hass)
+    assert (await _oeffnen(hass, ws, anlage.kennung))["success"]
+    monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)  # jedes gelesene Menü ist fällig
+    frei = _anhalten(anlage.client)
+    lesen = {"type": "heatnexus/service/lesen", "geraet": anlage.kennung}
+    ende = (await asyncio.wait_for(_senden(ws, **lesen), 2))["result"]
+    assert ende["liest"] is False
+    assert ende["fehler"] == ("nicht_erreichbar" if scheitert else None)
+
+    anlage.spiel.anfragen.clear()
+    frei.set()
+    assert (await _senden(ws, **lesen))["success"]
+    sitzung = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung].sitzung
+    service = [n for n, m in sitzung._menues.items() if "service" in m.ebenen]
+    assert len(anlage.spiel.anfragen) == len(service), "die nächste Anfrage frischt auf"
     assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
         "success"
     ]

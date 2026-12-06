@@ -49,7 +49,7 @@ class Offen:
     """Eine offene Sitzung mit ihren Zeiten (monoton), dem Zeitgeber fürs Aufräumen und dem ersten Lesen.
 
     `fehler` ist der Code, mit dem das erste Lesen scheiterte, bis es neu beginnt, `gescheitert` wann.
-    `betrachter` sind die Verbindungen, die das Gerät gerade zeigen.
+    `betrachter` zeigen das Gerät gerade, `ende_gesehen` kennen das Ende des ersten Lesens schon.
     """
 
     sitzung: Sitzung
@@ -61,6 +61,7 @@ class Offen:
     fehler: str | None = None
     gescheitert: float = 0.0
     betrachter: set[Any] = field(default_factory=set)
+    ende_gesehen: set[Any] = field(default_factory=set)
 
     def liest(self) -> bool:
         return self.aufgabe is not None and not self.aufgabe.done()
@@ -184,6 +185,7 @@ def _neu_oeffnen(hass: HomeAssistant, kennung: str) -> Offen:
 def _lesen_starten(hass: HomeAssistant, kennung: str, offen: Offen, entry: ConfigEntry) -> None:
     """Das erste Lesen beginnen oder nach einem Fehler fortsetzen; Gelesenes bleibt stehen."""
     offen.fehler = None
+    offen.ende_gesehen.clear()
     offen.aufgabe = entry.async_create_background_task(
         hass, _erstes_lesen(offen), f"{DOMAIN}_ebene_auf_zeit_{kennung}"
     )
@@ -300,7 +302,11 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
         _lebenszeichen(hass, msg["geraet"], offen, connection)
         _nach_fehler_weiterlesen(hass, msg["geraet"], offen, sofort=False)
         if not offen.liest():
-            await offen.sitzung.lesen(msg["ebene"])
+            # Erst das Ende des ersten Lesens melden, ab der nächsten Anfrage auffrischen:
+            # Sonst wartet die Meldung auf eine ganze Runde über die zuerst gelesenen Menüs.
+            if connection in offen.ende_gesehen:
+                await offen.sitzung.lesen(msg["ebene"])
+            offen.ende_gesehen.add(connection)
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
