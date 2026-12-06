@@ -40,8 +40,17 @@ def diagnostics():
     return diagnostics
 
 
+async def _geraetezustand_get(url, semaphore=None):
+    """Nur `info/devices/status` antwortet; die Seriennummer klein geschrieben wie manche Route."""
+    if url.endswith("/api/1.0/info/devices/status"):
+        return [{"NeuronID": SERIENNUMMER.lower(), "Connected": True, "Busy": False}], 200
+    return None, 404
+
+
 def _client():
     return SimpleNamespace(
+        basis=f"http://{ADRESSE}",
+        _get=_geraetezustand_get,
         neuron_by_node={"60": SERIENNUMMER},
         steuerung_kennung=lambda: f"steuerung-{SERIENNUMMER}",
         oids={"/1/60/0/0/7/0", "/1/60/0/2/1/0"},
@@ -176,6 +185,17 @@ async def test_keine_seriennummer_im_export(export):
     """Auch nicht als Teil einer Kennung – dort steckt sie in jeder Zeile."""
     daten = await export
     assert SERIENNUMMER not in json.dumps(daten)
+
+
+async def test_der_export_nennt_geraetezustand_und_moduluhren(export):
+    anlage = (await export)["anlagen"]["anlage_1"]
+    assert anlage["geraetezustand"]["status"] == 200
+    assert anlage["geraetezustand"]["antwort"][0]["Connected"] is True
+    assert anlage["moduluhren"] == {}
+
+
+async def test_die_seriennummer_faellt_auch_klein_geschrieben(export):
+    assert SERIENNUMMER.lower() not in json.dumps(await export)
 
 
 async def test_keine_seriennummer_der_steuerung_im_export(export):
