@@ -65,6 +65,9 @@ SCHREIBSPERRE: dict[str, str] = {
     "59/7": "mehrere Kessel",
 }
 
+# Diese Adressen liefert im Schongang der Störspeicher des Bediengeräts statt eines Abrufs.
+AUS_STOERSPEICHER: tuple[str, ...] = ("2/0",)
+
 NUR_BUS: tuple[str, ...] = ()
 
 # Zündung des LogWIN 2025 über die Zündoption `46/100`. Bedienbar nur bei
