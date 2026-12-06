@@ -512,14 +512,16 @@ async def test_ein_ganz_abgeschaltetes_geraet_behaelt_seine_taste_im_schnellzugr
     geraete = dr.async_get(hass)
 
     def geraet(kennung: str, name: str, **rest):
-        return geraete.async_get_or_create(
-            config_entry_id=eigen.entry_id, identifiers={(DOMAIN, kennung)}, name=name, **rest
+        neu = geraete.async_get_or_create(
+            config_entry_id=eigen.entry_id, identifiers={(DOMAIN, kennung)}, name=name
         )
+        return geraete.async_update_device(neu.id, **rest) if rest else neu
 
     steuerung = geraet("SN1", "Heizhaus")
-    kreis = geraet("SN1-14-0", "Heizkreis", via_device=(DOMAIN, "SN1"))
-    puffer = geraet("SN1-16-0", "Puffer", via_device=(DOMAIN, "SN1"))
-    geraete.async_update_device(puffer.id, disabled_by=dr.DeviceEntryDisabler.USER)
+    kreis = geraet("SN1-14-0", "Heizkreis", via_device_id=steuerung.id)
+    puffer = geraet(
+        "SN1-16-0", "Puffer", via_device_id=steuerung.id, disabled_by=dr.DeviceEntryDisabler.USER
+    )
     register = er.async_get(hass)
     register.async_get_or_create(
         "sensor",
