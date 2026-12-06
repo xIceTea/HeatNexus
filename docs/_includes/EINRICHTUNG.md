@@ -127,10 +127,15 @@ Aktivieren meldet sich die Entität beim Abfragezyklus an.
 
 Zwei Haken steuern diesen Sonderfall:
 
-- **Fortgeschrittene Werte aktivieren** legt Service- und Werksebene sofort
-  aktiv an, statt deaktiviert.
-- **Fortgeschrittene Werte bedienbar machen** erlaubt das Schreiben auf diesen
+- **Service-/Werksebene sofort aktivieren** legt Service- und Werksebene sofort
+  aktiv an, statt deaktiviert. An einem InfoWIN Touch kostet das rund ein
+  Drittel mehr Abfragen.
+- **Service-/Werksebene bedienbar machen** erlaubt das Schreiben auf diesen
   Ebenen. Ohne den Haken bleiben sie lesbar, aber unveränderlich.
+
+Wer nur gelegentlich nachsieht oder einen Einstellwert der Serviceebene ändert,
+braucht keinen der beiden Haken. Dafür öffnet das Panel die
+[Service- und Werksebene auf Zeit](#ebene-auf-zeit), ohne Entitäten anzulegen.
 
 **Eine abgewählte Ebene wird gelöscht, nicht deaktiviert.** Wer die Werksebene
 wieder abwählt, hat sich entschieden — die Einträge verschwinden aus der
@@ -138,25 +143,139 @@ Registrierung, statt als deaktivierte Zeilen liegen zu bleiben. Anders liegt
 der Fall, wenn die Anlage einen Datenpunkt nicht mehr liefert: Dann wird die
 Entität nur deaktiviert, damit Name, Bereich und Verlauf erhalten bleiben.
 
-## Abfrageintervall
+## Abruf
 
-Einstellbar zwischen **30 und 300 Sekunden**, Vorgabe 30. Der Wert ist die
-Untergrenze, kein Multiplikator: Nicht jeder Datenpunkt wird in jedem Takt
-gelesen.
+HeatNexus fragt die Steuerung in Durchläufen ab. Das **Abfrageintervall** legt
+fest, wie oft ein Durchlauf beginnt: einstellbar zwischen **60 und 300
+Sekunden**, Vorgabe 60. Ein gespeicherter kleinerer Wert steigt beim Laden auf
+60 Sekunden. Das Feld steht unter *Konfigurieren → Allgemein*.
+
+Nicht jeder Wert wird in jedem Durchlauf gelesen. Jeder Wert gehört zu einer
+Klasse, und die Klasse bestimmt, wie oft er an der Reihe ist:
 
 | Klasse | Ziel | Was dazugehört |
 |---|---|---|
-| schnell | 30 s | Thermostate, Temperaturen, Pumpen, Betriebsphase, Meldungen |
-| normal | 2 min | alles Übrige |
-| langsam | 15 min | Zähler, Laufzeiten, träge Einheiten, deaktiviert angelegte Werte |
+| schnell | jeder Durchlauf | Thermostate, Temperaturen, Pumpen, Betriebsphase, Meldungen |
+| mittel | 2 min | Einstellwerte im Profil „Standard“ und alles Übrige |
+| träge | 15 min | Zähler, Laufzeiten, träge Einheiten, deaktiviert angelegte Werte, im Profil „Schongang“ auch die Einstellwerte |
 
 Welcher Klasse ein Wert zufällt, entscheidet die Art des Werts: Plattform,
-Name, Zustandsklasse und Einheit. Die Bedienebene spielt dabei keine Rolle.
-Betriebsstunden ändern sich nicht in dreißig Sekunden, egal wo sie stehen.
+Name, Zustandsklasse und Einheit. Die Bedienebene spielt dabei keine Rolle,
+denn Betriebsstunden ändern sich nicht in einer Minute, egal wo sie stehen.
+Softwarestand und Gerätetyp liest HeatNexus beim Start und danach einmal am
+Tag.
 
-Ein kürzeres Intervall bringt deshalb wenig und kostet: Die Steuerung
-beantwortet Anfragen nacheinander, mehr Gleichzeitigkeit verkürzt einen
-Durchlauf nicht.
+Ein kürzeres Intervall bringt wenig und kostet: Die Steuerung beantwortet
+Anfragen nacheinander, mehr Gleichzeitigkeit verkürzt einen Durchlauf nicht.
+Eine deaktivierte Entität kostet dagegen keine einzige Abfrage. Wer weniger
+abfragen will, schaltet deshalb ab, was er nicht braucht.
+
+### Profil: Standard oder Schongang
+
+Jede Steuerung hat ein eigenes Profil. Es steht unter *Konfigurieren →
+Steuerung* und lässt sich jederzeit wechseln, ohne dass HeatNexus die Anlage
+neu einliest.
+
+- **Standard** liest Einstellwerte im mittleren Takt, beim Abfrageintervall
+  von 60 Sekunden also alle 2 Minuten.
+- **Schongang** liest Einstellwerte im trägen Takt, bei 60 Sekunden also alle
+  15 Minuten. Berechnete Sollwerte und die Nennleistung liest er ebenfalls
+  seltener. Den Alarmcode des Kessels übernimmt er aus der Meldungsliste des
+  Bediengeräts, sofern es eine führt.
+
+Auch im Schongang bleiben die Werte des Thermostats und die Werte, aus denen
+die Automatik entscheidet, in jedem Durchlauf. Einstellwerte, die auch die
+Steuerung oder ihr Programm umstellt, bleiben im mittleren Takt: Betriebswahl,
+Freigabe der Warmwasser-Einmalladung, Urlaubsprogramm, Eco/Comfort-Temperatur,
+Modus der Zirkulationspumpe und an der BioWIN die Sonden 1 bis 8.
+
+Ohne eigene Wahl gilt an einem [InfoWIN Touch](#infowin-touch) der Schongang,
+an jeder anderen Steuerung der Standard. An einer Steuerung, die kein Touch
+ist, nennen die Optionen beim Schongang, wie viele Abfragen er an der eigenen
+Anlage spart.
+
+### Nach dem Stellen
+
+Wird ein Wert in Home Assistant gestellt, zeigt HeatNexus ihn sofort an und
+liest ihn danach bei der Steuerung nach, bis zu sechsmal im Abstand von drei
+Sekunden, bis sie ihn bestätigt. Die Werte derselben Gruppe liest HeatNexus
+einmal mit, etwa zur Temperatur von Eco/Comfort die Dauer. Das gilt für jeden
+Weg, auf dem HeatNexus schreibt: Entität, Thermostat, Automatik und Aktionen.
+Ein Wert, der in Home Assistant gestellt wird, steht deshalb auch im Schongang
+sofort richtig da.
+
+Eine Änderung am Bediengerät oder in der Windhager-App erscheint dagegen erst
+mit dem nächsten Durchlauf ihrer Klasse, im Schongang also bis zu 15 Minuten
+später. An einem InfoWIN Touch im Schongang kann es länger dauern; wie lange,
+nennt die Liste im nächsten Abschnitt.
+
+## InfoWIN Touch
+
+Das InfoWIN Touch ab Software 2 schreibt jede Abfrage von außen in ein
+Protokoll im Arbeitsspeicher. Das Protokoll wächst mit jeder Abfrage, und von
+außen lässt es sich nicht leeren. Sobald der Speicher knapp wird, bleibt die
+Anzeige schwarz oder die Steuerung fällt aus. HeatNexus erkennt das Gerät bei
+der Einrichtung an der Auskunft der Steuerung, zählt seine eigenen Abfragen
+mit und meldet, wann ein Neustart fällig ist. Den Abruf hält HeatNexus dabei
+nie von selbst an.
+
+### Neustart
+
+Leer wird das Protokoll erst, wenn das Touch stromlos war. „Neu Starten“ im
+Menü des Touch genügt nicht, weil es nur die Anzeige neu startet. Ein
+eingebautes Touch wird über den Hauptschalter des Kessels stromlos; für das
+Aus- und Einschalten gilt die Anleitung des Kessels.
+
+Ab etwa 20 MB gezählter Protokollgröße erscheint unter *Einstellungen →
+System → Reparaturen* der Hinweis „Protokoll des InfoWIN Touch wird voll“, ab
+etwa 30 MB ein zweiter, dringender. Sobald das Touch stromlos war, bestätigt
+man den Hinweis dort, und HeatNexus zählt von vorn. Auch nach dem Hinweis
+fragt HeatNexus weiter ab. Wer ihn übergeht, riskiert, dass die Anzeige
+ausfällt.
+
+Der Sensor **Neustart-Hinweis** am Gerät „Steuerung“ nennt das voraussichtliche
+Datum des Hinweises, etwa für eine Erinnerung per Automation.
+
+> **Software 2.x:** Ein InfoWIN Touch mit Software 2.x startet nicht
+> verlässlich von selbst neu. Nach dem Hinweis muss die Heizung deshalb kurz
+> stromlos gemacht werden, auch wenn die Anzeige noch läuft. Die Einrichtung nennt den
+> Softwarestand und weist an einem solchen Gerät eigens darauf hin. Auch bei
+> neuerer Software verlässt sich HeatNexus nicht darauf, dass das Gerät von
+> selbst neu startet.
+
+### Laufzeit bis zum Hinweis
+
+Am Touch folgt in der Einrichtung nach der Anmeldung der Schritt „Abruf
+festlegen“. Eine Liste verbindet Profil und Laufzeit: Schongang mit 7, 14, 30,
+60 oder 120 Tagen bis zum Hinweis, empfohlen sind 60 Tage, oder Standard. Jede
+Zeile nennt, wie oft HeatNexus damit Messwerte, Betriebswerte und Einstellwerte
+liest. Vor dem ersten Einlesen schätzt HeatNexus diese Zahlen aus den
+Funktionen der Anlage. Dieselbe Liste steht später unter *Konfigurieren →
+Steuerung*, dann mit den gezählten Werten der Anlage, den bisher gezählten
+Abfragen und dem Datum des Hinweises.
+
+Im Schongang wählt man die Laufzeit, und der Abstand der Durchläufe folgt.
+HeatNexus streckt ihn so weit, dass die gezählten Abfragen bis zum gewählten
+Tag unter der Schwelle des Hinweises bleiben. Messwerte liest HeatNexus dann in
+jedem Durchlauf, Betriebswerte in jedem vierten und Einstellwerte in jedem
+dreißigsten. Das Abfrageintervall gilt dabei nur als Untergrenze. Je kürzer die
+Laufzeit, desto frischer sind die Werte: 14 statt 60 Tage machen sie rund
+viermal so frisch. Der Abstand wächst höchstens auf eine Stunde. Reicht das für
+die gewählte Laufzeit nicht, nennt die Liste, wie viele Tage erreichbar sind.
+
+Einrichtung, Einlesen, Schreiben und Nachlesen zählen mit, strecken den
+Abstand aber nicht. Einen Wert, der in Home Assistant gestellt wird, liest
+HeatNexus deshalb sofort nach, auch wenn Einstellwerte sonst selten an der
+Reihe sind.
+
+Im Standard gilt das Abfrageintervall wie an jeder anderen Steuerung.
+HeatNexus zählt auch dann mit und meldet den Neustart, streckt aber nichts. Die
+Liste nennt, nach wie vielen Tagen der Hinweis dann ungefähr kommt.
+
+Eine Einrichtung an einem Touch, die vor dieser Wahl entstand, läuft im
+Schongang mit 60 Tagen, bis jemand die Optionen ändert. Welches Gerät wie viele
+Abfragen braucht, zeigt die Karte [„Abruf“](#abruf-im-reiter-wartung) im Reiter
+„Wartung“.
 
 ## Die erste Minute
 

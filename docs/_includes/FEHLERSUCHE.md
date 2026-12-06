@@ -30,7 +30,9 @@ zu langsam — meist, weil parallel noch etwas anderes auf sie zugreift.
 **Erst die deaktivierten einblenden.** Die Serviceebene wird gelesen, ihre
 Entitäten entstehen aber deaktiviert. In der Geräteansicht steht dafür ein
 Filter *Deaktivierte Entitäten anzeigen*. Wer sie dauerhaft aktiv haben will,
-setzt in den Optionen den Haken *Fortgeschrittene Werte aktivieren*.
+setzt in den Optionen den Haken *Service-/Werksebene sofort aktivieren*. Zum
+Nachsehen genügt auch die [Service- und Werksebene auf Zeit](#ebene-auf-zeit)
+im Panel.
 
 **Dann die Bedienebenen prüfen.** Die Werksebene ist ab Werk aus. Was in keiner
 Ebene der mitgelieferten Datenbank steht, gilt als Werksebene und erscheint nur
@@ -86,17 +88,41 @@ bedienbar. Sie zeigen keinen Zustand an, nehmen aber Befehle an.
 HeatNexus statt des Bedienelements den lesenden Zwilling an. Das ist eine
 Auskunft der Anlage, keine Entscheidung der Integration.
 
-**Die Ebene ist nicht freigegeben.** Service- und Werksebene sind ohne den
-Haken *Fortgeschrittene Werte bedienbar machen* nur lesbar.
+**Die Ebene ist nicht freigegeben.** Entitäten der Service- und Werksebene sind
+ohne den Haken *Service-/Werksebene bedienbar machen* nur lesbar. Einen
+Einstellwert der Serviceebene ändert auch die
+[Service- und Werksebene auf Zeit](#ebene-auf-zeit) im Panel, ohne den Haken.
 
 **Der Heizkreis ist aus.** Eine Solltemperatur lässt sich in den Betriebsarten
 *Standby* und *WW-Betrieb* nicht setzen. Die Anlage würde dabei nur einen Timer
 stellen, ohne zu heizen — deshalb wird der Schreibversuch abgelehnt statt still
 verschluckt.
 
-**Die Änderung springt zurück.** Geschriebene Werte werden sofort angezeigt und
-erst durch den nächsten Abruf bestätigt. Nimmt die Anlage den Wert nicht an,
+**Die Änderung springt zurück.** Geschriebene Werte erscheinen sofort, danach
+liest HeatNexus sie bei der Steuerung nach. Nimmt die Anlage den Wert nicht an,
 fällt die Anzeige nach kurzer Zeit auf den echten Stand zurück.
+
+## Eine Änderung am Bediengerät erscheint spät
+
+Im Profil „Schongang“ liest HeatNexus Einstellwerte seltener, bei einem
+Abfrageintervall von 60 Sekunden alle 15 Minuten. An einem InfoWIN Touch hängt
+der Abstand zusätzlich an der gewählten Laufzeit bis zum Neustart-Hinweis.
+Wie oft welche Werte an der Reihe sind, zeigt die Karte
+[„Abruf“](#abruf-im-reiter-wartung) im Reiter „Wartung“. Kürzere Abstände
+bringt das Profil „Standard“ oder, am Touch, eine kürzere Laufzeit; beides
+steht unter *Konfigurieren → Steuerung*. Werte, die in Home Assistant gestellt
+werden, liest HeatNexus in jedem Profil sofort nach.
+
+## Die Anzeige des InfoWIN Touch bleibt schwarz
+
+Das InfoWIN Touch ab Software 2 führt ein Protokoll aller Abfragen, das erst
+leer wird, wenn das Gerät stromlos war. Wird der Speicher knapp, bleibt die
+Anzeige schwarz. Leer wird das Protokoll nur durch einen Neustart ohne Strom,
+in der Regel über den Hauptschalter des Kessels und nach dessen Anleitung; „Neu
+Starten“ im Menü des Touch genügt nicht. Steht unter *Einstellungen → System → Reparaturen* ein
+Hinweis zum Protokoll, wird er danach bestätigt, damit HeatNexus von vorn
+zählt. Wie sich das planen
+lässt, steht unter [InfoWIN Touch](#infowin-touch).
 
 ## Dashboard oder Oberfläche fehlen
 

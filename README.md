@@ -75,6 +75,13 @@ der [Projektseite](https://xicetea.github.io/HeatNexus/#anlagen).
    siehe [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port).
 
 Der erste Durchlauf liest die ganze Anlage ein und dauert bis zu zwei Minuten.
+
+Das InfoWIN Touch ab Software 2 schreibt jede Abfrage in ein Protokoll, das
+erst ein Neustart ohne Strom leert. HeatNexus zählt mit, fragt dort ab Werk im
+Schongang ab und meldet, wann der Neustart fällig ist; mit Software 2.x startet
+das Gerät nicht verlässlich von selbst neu. Mehr dazu unter
+[InfoWIN Touch](https://xicetea.github.io/HeatNexus/ANLEITUNG#infowin-touch).
+
 Ohne Marketplace oder HACS: `custom_components/heatnexus` aus dem
 [Release](https://github.com/xIceTea/HeatNexus/releases/latest) in den
 Konfigurationsordner kopieren.

@@ -271,7 +271,7 @@ mitgelieferten Datenbank und wird erkannt, eine Rückmeldung fehlt noch.
     <div class="weiter-gruppen">
       <div>
         <h3>Einstieg</h3>
-        <a href="{{ anleitung }}#einrichtung">Einrichtung<span>Bedienebenen, Abfrageintervall, mehrere Anlagen</span></a>
+        <a href="{{ anleitung }}#einrichtung">Einrichtung<span>Bedienebenen, Abruf, InfoWIN Touch</span></a>
         <a href="{{ anleitung }}#fehlersuche">Fehlersuche<span>Wiederkehrende Fälle, nach Symptom sortiert</span></a>
       </div>
       <div>
