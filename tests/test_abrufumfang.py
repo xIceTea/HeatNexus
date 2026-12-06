@@ -94,7 +94,12 @@ def test_unter_dem_budget_sind_die_takte_fest():
     budget_am(client)
     for intervall in (60, 300):
         client.update_interval = intervall
-        assert client._takte() == POLL_TAKTE_UNTER_BUDGET
+        takte = client._takte()
+        assert {k: v for k, v in takte.items() if k != "taeglich"} == POLL_TAKTE_UNTER_BUDGET
+        # Geräteinfo einmal am Tag; vor dem ersten Abstand gilt das Intervall.
+        assert takte["taeglich"] == au.TAG_S // intervall
+    client.zugriffsprotokoll.abstand_s = 1800
+    assert client._takte()["taeglich"] == 48
     client.profil_waehlen(PROFIL_STANDARD)
     assert client._takte()["slow"] == 3
 
@@ -120,15 +125,15 @@ async def test_abfragemenge_der_touch_nachbildung_aus_dem_echten_abrufplan():
 
     schongang = client.abrufumfang()
     assert schongang["adressen"] == 44
-    assert schongang["adressen_je_klasse"] == {"fast": 15, "normal": 10, "slow": 19}
+    assert schongang["adressen_je_klasse"] == {"fast": 15, "normal": 10, "slow": 18, "taeglich": 1}
     # Meldungen und Störspeicher je Durchlauf, die Textobjekte nur einmal am Tag.
     assert schongang["nebenher_je_durchlauf"] == pytest.approx(2.0)
     assert schongang["anfragen_je_durchlauf"] == pytest.approx(20.1)
 
     client.profil_waehlen(PROFIL_STANDARD)
     standard = client.abrufumfang()
-    assert standard["adressen_je_klasse"] == {"fast": 17, "normal": 20, "slow": 8}
-    assert standard["anfragen_je_durchlauf"] == pytest.approx(29.5)
+    assert standard["adressen_je_klasse"] == {"fast": 17, "normal": 19, "slow": 8, "taeglich": 1}
+    assert standard["anfragen_je_durchlauf"] == pytest.approx(29.0)
 
 
 async def test_die_laufzeit_steht_in_den_optionen_der_anlage(hass):

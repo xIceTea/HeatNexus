@@ -32,6 +32,7 @@ from ..const import (
     POLL_KLASSEN,
     POLL_NORMAL,
     POLL_SLOW,
+    POLL_TAEGLICH,
     POLL_TAKTE_UNTER_BUDGET,
     POLL_TYPEN_SCHNELL,
     POLL_TYPEN_STELLWERT,
@@ -103,7 +104,7 @@ class AbrufMixin:
     """Zyklischer Abruf und gezielte Lesevorgänge."""
 
     # Je schneller die Klasse, desto kleiner der Rang.
-    _KLASSEN_RANG = {POLL_FAST: 0, POLL_NORMAL: 1, POLL_BEFUND: 2, POLL_SLOW: 3}
+    _KLASSEN_RANG = {POLL_FAST: 0, POLL_NORMAL: 1, POLL_BEFUND: 2, POLL_SLOW: 3, POLL_TAEGLICH: 4}
 
     # Gewähltes Profil des Abrufs; `None` überlässt die Wahl der Art der Steuerung.
     profil_wahl: str | None = None
@@ -399,6 +400,8 @@ class AbrufMixin:
 
         Im mittleren Takt bleibt, was die Steuerung selbst umstellt (`BETRIEBSWERTE`).
         """
+        if gnmn_aus_oid(beschreibung.get("oid")) in GERAETEINFO_ADRESSEN:
+            return POLL_TAEGLICH
         if kuratiert := self._kuratierte_klasse(beschreibung):
             return kuratiert
         klasse = self._poll_klasse(beschreibung)
@@ -425,8 +428,6 @@ class AbrufMixin:
             gnmn in cls._THERMOSTATWERTE or gnmn in AUTOMATIK_ABRUF
         ):
             return POLL_FAST
-        if gnmn in GERAETEINFO_ADRESSEN:
-            return POLL_SLOW
         typ = beschreibung.get("type")
         name = mustername(beschreibung).lower()
         if typ == "schaltpunkt" or (
@@ -504,6 +505,7 @@ class AbrufMixin:
         """Abruf, ruhende Adressen und Klassen im Profil; liest nur, ändert nichts."""
         poll: set = set()
         ruhend: set = set()
+        objekte: set = set()
         klassen: dict[str, str] = {}
         for d in geraete:
             if d.get("type") == "climate":
@@ -517,6 +519,7 @@ class AbrufMixin:
                 continue
             if d.get("type") == "time_program" or d.get("objekt"):
                 # wird über den object-Endpunkt gelesen, nicht über lookup
+                objekte.add(d.get("oid"))
                 continue
             if d.get("type") == "button":
                 # Eine Taste zeigt nichts an; ihre Adresse wird nur beschrieben.
@@ -526,7 +529,8 @@ class AbrufMixin:
             self._klasse_eintragen(klassen, d["oid"], self._klasse_im_profil(d, profil))
             if d.get("enabled_default", True):
                 (ruhend if d.get("id") in self.abgeschaltet else poll).add(d["oid"])
-        poll |= self._intern_gelesen()
+        # Ein Objekt liest der object-Endpunkt, auch für die internen Leser; `lookup` trägt keinen Wert.
+        poll |= self._intern_gelesen() - objekte
         # Die Climate-Endungen kommen ungeprüft dazu – ob eine Anlage die
         # Heizkreispumpe führt, weiß erst ihre Antwort. Ohne diesen Abzug
         # stünden abgelehnte Positionen nach jedem Neustart und jedem neuen
@@ -824,10 +828,15 @@ class AbrufMixin:
         return self.zugriffsprotokoll is not None and self.zugriffsprotokoll.unter_budget
 
     def _takte(self) -> dict[str, int]:
-        """Wie viele Durchläufe eine Poll-Klasse aussetzt; unter dem Budget fest (siehe helpers)."""
+        """Wie viele Durchläufe eine Poll-Klasse aussetzt; unter dem Budget fest, nur der Tag folgt dem Abstand."""
         if self._unter_budget:
-            return dict(POLL_TAKTE_UNTER_BUDGET)
+            taeglich = max(1, round(TAG_S / self._abstand_s()))
+            return {**POLL_TAKTE_UNTER_BUDGET, POLL_TAEGLICH: taeglich}
         return poll_takte(self.update_interval)
+
+    def _abstand_s(self) -> float:
+        """Abstand zweier Durchläufe: unter dem Budget der gerechnete, sonst das Intervall."""
+        return (self._unter_budget and self.zugriffsprotokoll.abstand_s) or self.update_interval
 
     def abrufumfang(self) -> dict:
         """Anfragen je Durchlauf aus dem Abrufplan, je Klasse und je Gerät; dazu die gemessenen."""
@@ -871,8 +880,7 @@ class AbrufMixin:
         quellen = set(stand.get("quellen") or ()) - self.abrufplan
         mit_objekten = self._objects_supported is not False
         # Textobjekte beim Start und einmal am Tag, verteilt auf die Durchläufe eines Tages.
-        abstand = (self._unter_budget and self.zugriffsprotokoll.abstand_s) or self.update_interval
-        texte = len(self.objekt_texte) * min(1.0, abstand / TAG_S)
+        texte = len(self.objekt_texte) * min(1.0, self._abstand_s() / TAG_S)
         return {
             "meldungen": (JE_DURCHLAUF, int(self.meldungen_gelesen)),
             "stoerspeicher": (

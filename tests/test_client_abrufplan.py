@@ -305,6 +305,38 @@ def test_abschalten_im_laufenden_betrieb_nimmt_die_adresse_heraus(client):
     assert client.abrufplan == set()
 
 
+def _versionen_eines_moduls(client, objekt: bool) -> None:
+    from custom_components.heatnexus import INTERNE_LESER
+
+    client.interne_leser = INTERNE_LESER
+    client.devices = [
+        {"id": f"A-4-{mn}", "oid": f"/1/60/0/4/{mn}/0", "type": "string_sensor", "objekt": objekt}
+        for mn in (92, 93)
+    ]
+    client._compute_poll_oids()
+
+
+def test_versionen_aus_dem_objektendpunkt_stehen_nicht_im_abruf(client):
+    """Der Objektendpunkt liest sie beim Start und einmal am Tag; `lookup` brächte keinen Wert."""
+    _versionen_eines_moduls(client, objekt=True)
+    assert client.abrufplan == set()
+
+
+def test_versionen_im_abruf_werden_nur_einmal_am_tag_gelesen(client):
+    _versionen_eines_moduls(client, objekt=False)
+    client.update_interval = 60
+    versionen = {"/1/60/0/4/92/0", "/1/60/0/4/93/0"}
+    assert client.abrufplan == versionen
+    assert {client.abrufklasse(oid) for oid in versionen} == {"taeglich"}
+    assert client._takte()["taeglich"] == 1440
+    assert client._faellig(0) == versionen
+    assert not any(client._faellig(tick) for tick in range(1, 1440))
+    assert client._faellig(1440) == versionen
+    # Zwei Adressen einmal am Tag kosten je Durchlauf fast nichts.
+    werte = client.abrufumfang()["je_geraet"]
+    assert sum(z["anfragen_je_durchlauf"] for z in werte) < 0.01
+
+
 def test_die_integration_meldet_ihre_internen_leser_an():
     """Geräteinfo, Anlagenzustand und Zirkulationsprüfung lesen vor dem ersten Abruf mit."""
     from custom_components.heatnexus import INTERNE_LESER
