@@ -15,6 +15,8 @@ const AUFFRISCHEN_MS = 30000;
 const RESTZEIT_MS = 15000;
 // So jung gilt eine Antwort beim Wechsel in den Reiter noch als frisch.
 const FRISCH_MS = 5000;
+// Die Laufzeit einer Antwort steckt im Uhrversatz; so viel rundet nicht auf die nächste Minute.
+const SPIEL_MS = 5000;
 
 const SERVICE_REITER = { schluessel: "service", titel: t("Service"), symbol: "mdi:lock-open-variant-outline" };
 const T_ADMIN = t("Nur Administratoren von Home Assistant können die Service- und Werksebene öffnen.");
@@ -45,6 +47,11 @@ function knoten(tag, klasse, text) {
   if (klasse) el.className = klasse;
   if (text !== undefined && text !== null) el.textContent = text;
   return el;
+}
+
+/** Volle Minuten bis zu einem Zeitpunkt, aufgerundet. */
+function minutenBis(zeitpunkt) {
+  return Math.ceil((zeitpunkt - Date.now() - SPIEL_MS) / 60000);
 }
 
 /** Nachkommastellen einer Zahl, so wie JavaScript sie schreibt. */
@@ -350,12 +357,12 @@ export const EbeneMixin = (Basis) =>
     }
 
     _ebeneRestText(offen) {
-      const minuten = Math.max(1, Math.ceil((offen.endet - Date.now()) / 60000));
+      const minuten = Math.max(1, minutenBis(offen.endet));
       return this._tMit("noch {n} min", { n: minuten });
     }
 
     _ebeneFristText(offen) {
-      const minuten = Math.max(0, Math.ceil((offen.spaetestens - Date.now()) / 60000));
+      const minuten = Math.max(0, minutenBis(offen.spaetestens));
       const zeit = uhrzeitText(offen.spaetestens, this._hass, this._panelSprache());
       return this._tMit("Noch {n} min, bis spätestens {zeit}", { n: minuten, zeit });
     }

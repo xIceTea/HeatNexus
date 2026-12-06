@@ -298,8 +298,9 @@ const faelle = [];
 // --- Die Uhr des Servers geht 20 min nach: Fristen zählen ab seiner Zeit ------
 {
   const nach = () => antwortLesen("service", -20 * 60000);
-  // `verlaengern` liefert kein `jetzt`; es gilt der Versatz der letzten Antwort.
-  const verlaengern = () => ({ endet: nach().endet, spaetestens: nach().spaetestens });
+  // `verlaengern` liefert kein `jetzt`; es gilt der Versatz der letzten Antwort, samt 2 s Laufzeit.
+  const spaeter = () => antwortLesen("service", -20 * 60000 + 2000);
+  const verlaengern = () => ({ endet: spaeter().endet, spaetestens: spaeter().spaetestens });
   const { element } = await oeffnen({ antworten: { oeffnen: nach, lesen: nach, verlaengern } });
   zeit.takteAusloesen(15000);
   await abwarten();
