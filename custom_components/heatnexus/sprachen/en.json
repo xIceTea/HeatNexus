@@ -1701,5 +1701,6 @@
   "Comfort Modus aktivieren": "Activate comfort mode",
   "SGR-Anforderung Einmalladung": "SGR one-time charge request",
   "Betriebsart AeroWIN DELUXE": "AeroWIN DELUXE operating mode",
-  "Betriebswahl Grundzustand": "Select mode basic state"
+  "Betriebswahl Grundzustand": "Select mode basic state",
+  "Die Karte übernimmt Anordnung, Werte und Beschriftung aus der „Darstellung“ in HeatNexus. Es gilt die Wahl des angemeldeten Benutzers.": "The card takes arrangement, values and labels from “Appearance” in HeatNexus. The choice of the logged-in user applies."
 }

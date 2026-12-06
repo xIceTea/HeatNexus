@@ -52,6 +52,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
 - Service- und Werksebene lassen sich auf Zeit öffnen, Einstellwerte der Serviceebene ändern.
+- Der Karteneditor nennt, was die Karte aus der Darstellung in HeatNexus übernimmt.
 
 **Abruf**
 - InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
@@ -149,6 +150,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Fenster lassen am Handy die Statusleiste und den unteren Rand frei.
 - Erklärungen zu Betriebswahl, Betriebsphase, Mischer, Einmalladung und Eco/Comfort stehen nur am passenden Datenpunkt.
 - Die Hilfe nennt nur Karten, die es an der Anlage gibt.
+- Der Karteneditor zeigt „Anordnung“ nur, wenn Werte gewählt sind.
 
 **Sprache**
 - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
