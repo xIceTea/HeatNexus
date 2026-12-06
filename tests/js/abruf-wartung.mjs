@@ -60,15 +60,15 @@ function lage({ profil = "schongang", touch = true, protokoll = {}, ...mehr } = 
   };
 }
 
-function panelBauen(abruf, { admin = true, sprache = null } = {}) {
+function panelBauen(abruf, { admin = true, sprache = null, callWS = async () => ({}), reiter = "wartung" } = {}) {
   const daten = JSON.parse(JSON.stringify(grund));
   daten.anlagen[0].wartung.abruf = abruf;
   if (sprache) daten.sprache = sprache;
   const element = new klasse();
-  element.hass = { states: {}, user: { is_admin: admin }, callService: async () => true, callWS: async () => ({}) };
+  element.hass = { states: {}, user: { is_admin: admin }, callService: async () => true, callWS };
   element.panel = { config: { daten } };
   if (sprache) element._texte = englisch;
-  element._reiter = "wartung";
+  element._reiter = reiter;
   element._gebaut = false;
   element._zeichnen();
   return element;
@@ -213,6 +213,111 @@ const faelle = [];
   erwarten(!reste.length, `auf Englisch noch deutsch: ${JSON.stringify(reste)}`);
   erwarten(texte.includes("Open notice") && texte.includes("Change"), "die Wege fehlen auf Englisch");
   faelle.push("Englisch: Texte, Zahlen und Datum der Anlage");
+}
+
+// --- Sparbestand: Häkchen je Funktion, Rechnung vom Server, Übernehmen ----------
+const warten = async () => {
+  for (let i = 0; i < 20; i += 1) await Promise.resolve();
+};
+const R = (aus, anfragen, abstand, tage, abgeschaltet) => ({
+  aus,
+  schongang: { anfragen_je_durchlauf: anfragen, abstand_s: abstand, laufzeit_tage: 60 },
+  standard: { anfragen_je_durchlauf: anfragen + 27, tage_bis_hinweis: tage },
+  abgeschaltet,
+});
+function sparServer(antworten = {}) {
+  const gerufen = [];
+  const callWS = async (nachricht) => {
+    if (!nachricht.type.startsWith("heatnexus/sparbestand")) return {};
+    gerufen.push(nachricht);
+    if (nachricht.type === "heatnexus/sparbestand/uebernehmen") return { aus: nachricht.aus, neuladen: nachricht.aus.length > 0 };
+    if (antworten.fehler) throw new Error("kaputt");
+    const aus = nachricht.aus || [];
+    const wahl = aus.includes("thermostat") ? R(["thermostat", "automatik"], 35.8, 1392, 10.5, 41) : aus.length ? R(aus, 40.1, 1560, 7.2, 12) : R([], 44.3, 1722, 5.9, 0);
+    return { funktionen: ["thermostat", "automatik", "befund", "brennstoff"], angebot: true, gespeichert: null, heute: R([], 44.3, 1722, 5.9, 0), wahl };
+  };
+  return { gerufen, callWS };
+}
+const sparLage = (sparbestand) => lage({ geraet: "geraet-1", sparbestand: { angebot: true, aus: [], gespeichert: null, ...sparbestand } });
+const haken = (karte) => Object.fromEntries(karte.querySelector(".ab-spar").querySelectorAll("input").map((e) => [e.dataset.funktion, e]));
+const sparZellen = (karte) => karte.querySelector(".ab-spar-tabelle").querySelectorAll("td").map((zelle) => zelle.textContent);
+
+{
+  const server = sparServer();
+  const element = panelBauen(sparLage(), { callWS: server.callWS });
+  await warten();
+  const karte = karteVon(element);
+  const abschnitt = karte.querySelector(".ab-spar");
+  erwarten(abschnitt && abschnitt.querySelector("h3").textContent === "Sparbestand", "kein Abschnitt „Sparbestand“ am Touch 2.x");
+  const alle = haken(karte);
+  erwarten(Object.keys(alle).join() === "thermostat,automatik,befund,brennstoff", `Häkchen: ${Object.keys(alle)}`);
+  erwarten(Object.values(alle).every((e) => e.checked && !e.disabled), "ab Werk sind nicht alle Funktionen an");
+  erwarten(server.gerufen[0].type === "heatnexus/sparbestand" && server.gerufen[0].geraet === "geraet-1", `Anfrage: ${JSON.stringify(server.gerufen)}`);
+  erwarten(JSON.stringify(sparZellen(karte).slice(0, 3)) === JSON.stringify(["Abfragen je Durchlauf im Schongang", "44", "44"]), `Rechnung: ${sparZellen(karte)}`);
+  const taste = abschnitt.querySelector(".dialog-taste");
+  erwarten(taste && !taste.disabled, "ohne gespeicherte Wahl lässt sich nichts übernehmen");
+  faelle.push("Sparbestand: Abschnitt am Touch 2.x, alle Häkchen an, Rechnung vom Server");
+
+  alle.thermostat.checked = false;
+  alle.thermostat.ausloesen("change");
+  await Promise.resolve();
+  erwarten(JSON.stringify(server.gerufen.at(-1).aus) === JSON.stringify(["thermostat"]), `Wahl gesendet: ${JSON.stringify(server.gerufen.at(-1))}`);
+  erwarten(sparZellen(karteVon(element))[2] === "…", "während der Rechnung steht die alte Zahl");
+  await warten();
+  const neu = haken(karteVon(element));
+  erwarten(!neu.automatik.checked && neu.automatik.disabled, "die Automatik bleibt ohne Thermostat wählbar");
+  erwarten(karteVon(element).querySelector(".ab-spar-grund").textContent === "braucht den Thermostat", "der Grund an der Automatik fehlt");
+  const zellen = sparZellen(karteVon(element));
+  erwarten(zellen[2] === "36" && zellen[5] === "23 min" && zellen.at(-1) === "41" && zellen.at(-2) === "0", `Rechnung mit Wahl: ${zellen}`);
+  faelle.push("Sparbestand: Rechnung folgt jedem Häkchen, Automatik fällt mit dem Thermostat");
+
+  karteVon(element).querySelector(".ab-spar").querySelector(".dialog-taste").ausloesen("click");
+  await warten();
+  const uebernommen = server.gerufen.find((n) => n.type === "heatnexus/sparbestand/uebernehmen");
+  erwarten(uebernommen && JSON.stringify(uebernommen.aus) === JSON.stringify(["thermostat"]) && uebernommen.geraet === "geraet-1", `Übernehmen: ${JSON.stringify(uebernommen)}`);
+  const fuss = karteVon(element).querySelector(".ab-spar-fuss");
+  erwarten(fuss.querySelector(".ab-spar-meldung").textContent.includes("lädt die Integration gleich neu"), "der Hinweis aufs Neuladen fehlt");
+  erwarten(fuss.querySelector(".dialog-taste").disabled, "nach dem Übernehmen bleibt die Taste offen");
+  faelle.push("Sparbestand: Übernehmen sendet die Wahl und nennt das Neuladen");
+}
+
+{
+  const server = sparServer();
+  const element = panelBauen(sparLage({ aus: ["befund"], gespeichert: ["befund"] }), { admin: false, callWS: server.callWS });
+  await warten();
+  const karte = karteVon(element);
+  const alle = haken(karte);
+  erwarten(Object.values(alle).every((e) => e.disabled) && !alle.befund.checked, "ohne Administrator lassen sich Häkchen setzen");
+  erwarten(!karte.querySelector(".ab-spar").querySelector(".dialog-taste"), "ohne Administrator eine Taste „Übernehmen“");
+  erwarten(karte.querySelector(".ab-spar").textContent.includes("Ändern können nur Administratoren."), "der Satz für Nicht-Administratoren fehlt");
+  erwarten(server.gerufen.every((n) => n.type === "heatnexus/sparbestand"), "ohne Administrator ein Schreibbefehl");
+  faelle.push("Sparbestand: ohne Administrator nur ansehen");
+}
+
+{
+  const server = sparServer();
+  const karte = karteVon(panelBauen(sparLage({ angebot: false, aus: ["befund"], gespeichert: ["befund"] }), { callWS: server.callWS }));
+  const alle = haken(karte);
+  erwarten(!alle.befund.disabled && alle.thermostat.disabled && alle.brennstoff.disabled, "ohne Angebot lässt sich neu abwählen");
+  erwarten(karte.querySelector(".ab-spar").textContent.includes("nur am InfoWIN Touch mit Software 2.x"), "ohne Angebot fehlt der Grund");
+  erwarten(!karteVon(panelBauen(sparLage({ angebot: false }), { callWS: server.callWS })).querySelector(".ab-spar"), "ohne Angebot und ohne Wahl ein Abschnitt");
+  faelle.push("Sparbestand: ohne Angebot nur wieder anwählen, sonst kein Abschnitt");
+}
+
+{
+  const element = panelBauen(sparLage({ aus: ["befund"], gespeichert: ["befund"] }), { reiter: "befund", callWS: sparServer().callWS });
+  const text = element.shadowRoot.textContent;
+  erwarten(text.includes("Die Auswertung ist im Sparbestand abgewählt."), `Reiter Auswertung: ${text.slice(0, 200)}`);
+  faelle.push("Sparbestand: Auswertung abgewählt, der Reiter nennt den Weg zurück");
+}
+
+{
+  const element = panelBauen(sparLage(), { sprache: "en", callWS: sparServer().callWS });
+  await warten();
+  const abschnitt = karteVon(element).querySelector(".ab-spar");
+  erwarten(abschnitt.querySelector("h3").textContent === "Reduced set", `Überschrift: ${abschnitt.querySelector("h3").textContent}`);
+  erwarten(abschnitt.querySelector(".dialog-taste").textContent === "Apply", "Übernehmen nicht englisch");
+  faelle.push("Sparbestand: Englisch");
 }
 
 console.log(JSON.stringify({ faelle }));

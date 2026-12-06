@@ -1,5 +1,6 @@
 /**
- * Karte „Abruf“ im Reiter „Wartung“: Profil, Alter der Werte, Zugriffsprotokoll des InfoWIN Touch, Abfragen je Gerät.
+ * Karte „Abruf“ im Reiter „Wartung“: Profil, Alter der Werte, Zugriffsprotokoll des InfoWIN Touch, Abfragen je Gerät,
+ * am Touch 2.x der Sparbestand (`sparbestand.js`).
  * Mixin von `heatnexus-panel.js`. Alle Zahlen rechnet der Server (`abruflage.py`); hier werden sie nur gezeigt.
  */
 
@@ -67,6 +68,8 @@ export const AbrufMixin = (Basis) =>
         ...this._abrufProtokoll(abruf, protokoll),
         ...this._abrufJeGeraet(abruf)
       );
+      const sparbestand = this._sparbestandAbschnitt(abruf);
+      if (sparbestand) karte.appendChild(sparbestand);
       return karte;
     }
 

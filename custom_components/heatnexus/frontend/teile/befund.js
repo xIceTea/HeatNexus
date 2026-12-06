@@ -14,6 +14,8 @@ import { kalenderdatumText } from "./zeit.js";
 const NS = "http://www.w3.org/2000/svg";
 // So alt darf der Stand werden, solange der Reiter offen ist; danach lädt er neu.
 const BEFUND_TAKT_MS = 5 * 60 * 1000;
+// Im Sparbestand abgewählt: Die Werte fehlen, also steht statt leerer Kacheln der Weg zurück.
+const T_SPARBESTAND = "Die Auswertung ist im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lässt sie sich wieder anwählen.";
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -290,6 +292,9 @@ export const BefundMixin = (Basis) =>
 
     /** Karten für das Raster: eine Karte mit allen Kennwerten als Kacheln; ohne Anlage alle zusammen. */
     _befundReiter(anlage) {
+      if (anlage && this._sparbestandAus(anlage).includes("befund")) {
+        return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis(T_SPARBESTAND) }];
+      }
       if (this._befund === undefined) {
         this._befundLaden();
         return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis("Die Auswertung lädt …") }];

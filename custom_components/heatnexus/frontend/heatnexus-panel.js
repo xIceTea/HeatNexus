@@ -43,6 +43,7 @@ import { BedienenMixin } from "./teile/bedienen.js";
 import { HilfeMixin } from "./teile/hilfe.js";
 import { HybridMixin } from "./teile/hybrid.js";
 import { SchaubildMixin } from "./teile/schaubild.js";
+import { SparbestandMixin } from "./teile/sparbestand.js";
 import { SteuerungMixin } from "./teile/steuerung.js";
 import { StoerspeicherMixin } from "./teile/stoerspeicher.js";
 import { TagesbildMixin } from "./teile/tagesbild.js";
@@ -64,7 +65,7 @@ const LAGE_SPEICHER = "heatnexus.lage";
 
 const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
-    AbrufMixin(EbeneMixin(WartungMixin(
+    AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(
       VerlaufMixin(
         BefundBandMixin(BefundBlickMixin(BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundMixin(AutomatikMixin(
           EinrichtungMixin(
@@ -80,7 +81,7 @@ const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
           )
         )))))))
       )
-    )))
+    ))))
   )
 )));
 

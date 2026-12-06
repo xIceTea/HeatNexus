@@ -993,6 +993,13 @@ def abruf(aufteilung, tmp_path_factory) -> dict:
         "ohne Administrator: Meldung ohne Wege",
         "ohne Lage: keine Karte",
         "Englisch: Texte, Zahlen und Datum der Anlage",
+        "Sparbestand: Abschnitt am Touch 2.x, alle Häkchen an, Rechnung vom Server",
+        "Sparbestand: Rechnung folgt jedem Häkchen, Automatik fällt mit dem Thermostat",
+        "Sparbestand: Übernehmen sendet die Wahl und nennt das Neuladen",
+        "Sparbestand: ohne Administrator nur ansehen",
+        "Sparbestand: ohne Angebot nur wieder anwählen, sonst kein Abschnitt",
+        "Sparbestand: Auswertung abgewählt, der Reiter nennt den Weg zurück",
+        "Sparbestand: Englisch",
     ],
 )
 def test_karte_abruf_im_reiter_wartung(abruf, fall):
