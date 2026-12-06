@@ -412,7 +412,10 @@ class Sitzung:
         Eine Taste der Fachebene entfällt ohne Freigabe, eine der Werksebene immer (`_fachtaste_bedienbar`).
         """
         for definition in FCT_ENTITY_MAP.get(self.fct_type, []):
-            if definition["platform"] != "button" or definition.keys() & {"node_level", "key_suffix"}:
+            if definition["platform"] != "button" or definition.keys() & {
+                "node_level",
+                "key_suffix",
+            }:
                 continue
             if f"{self.praefix}{definition['oid']}" != oid:
                 continue
