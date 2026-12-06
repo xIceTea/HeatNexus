@@ -136,6 +136,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Auswertung**
 - Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
 - Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
+- LogWIN: Die Auswertung meldet nicht mehr, die Anlage habe keinen eigenen Kessel.
 
 **Oberfläche**
 - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
