@@ -182,6 +182,21 @@ async def test_die_wahl_fuer_den_schnellzugriff_wird_je_anlage_gespeichert(hass,
     assert gelesen["einstellungen"]["schnellzugriff"] == wahl
 
 
+async def test_eine_doppelte_taste_im_schnellzugriff_wird_einmal_gespeichert(hass, hass_ws_client):
+    from custom_components.heatnexus.anordnung import async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    wahl = {"anlage1": ["teil1|art", "teil2|art", "teil1|art"]}
+
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"schnellzugriff": wahl}
+    )
+    assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["schnellzugriff"] == {"anlage1": ["teil1|art", "teil2|art"]}
+
+
 async def test_schnellzugriff_ueber_der_grenze_oder_in_falscher_form_wird_abgewiesen(
     hass, hass_ws_client
 ):

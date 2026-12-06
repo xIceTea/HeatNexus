@@ -148,8 +148,15 @@ IM_BLICK = vol.All(
 # Muss zu `SCHNELLZUGRIFF_WAHL_MAX` und `SCHNELLZUGRIFF_WAHL_ANLAGEN` in `frontend/ordnung.js` passen.
 SCHNELLZUGRIFF_WAHL_MAX = 12
 SCHNELLZUGRIFF_WAHL_ANLAGEN = 32
+
+
+def _ohne_doppelte(kennungen: list[str]) -> list[str]:
+    """Eine Taste steht einmal in der Wahl, an der Stelle ihrer ersten Nennung."""
+    return list(dict.fromkeys(kennungen))
+
+
 SCHNELLZUGRIFF_WAHL = vol.All(
-    {_kennung: vol.All([_kennung], vol.Length(max=SCHNELLZUGRIFF_WAHL_MAX))},
+    {_kennung: vol.All([_kennung], _ohne_doppelte, vol.Length(max=SCHNELLZUGRIFF_WAHL_MAX))},
     vol.Length(max=SCHNELLZUGRIFF_WAHL_ANLAGEN),
 )
 
