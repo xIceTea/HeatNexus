@@ -52,8 +52,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
 - Service- und Werksebene lassen sich auf Zeit öffnen, Einstellwerte der Serviceebene ändern.
-- Service- und Werksebene stehen sofort da, die Werte folgen Menü für Menü.
-- In der Service- und Werksebene wechselt eine Leiste zwischen den Geräten der Anlage.
+- Service- und Werksebene öffnen sich sofort, die Werte folgen Menü für Menü.
+- In der Service- und Werksebene lässt sich das Gerät über eine Leiste wechseln.
 - Der Karteneditor nennt, was die Karte aus der Darstellung in HeatNexus übernimmt.
 - Die Steuerung zeigt je Puffermodul eine Karte mit Betriebswahl und Werten.
 
