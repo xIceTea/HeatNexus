@@ -97,7 +97,7 @@ class Lage:
 def anwenden(
     hass: HomeAssistant, entry_id: str, client: Any, vormerkungen: dict[str, bool]
 ) -> None:
-    """Die vorgemerkten Tipps übernehmen: einschalten oder abschalten, neue Kennungen in die Liste.
+    """Die vorgemerkten Tipps übernehmen: ein- oder abschalten, Kennungen in die Liste oder heraus.
 
     Ein Einschalten lädt Home Assistant nach 30 s neu; bleibt es aus, lädt eine neue Kennung den Eintrag.
     """
@@ -111,6 +111,8 @@ def anwenden(
     im_sparbestand = sparbestand.kennungen_aus(hass, entry, koordinatoren)
     bisher = liste(entry, host) if host is not None else []
     neu: list[str] = []
+    # Ohne Entität herausgenommen: Die Kennung verlässt die Liste, sonst entstünde sie doch.
+    weg: set[str] = set()
     eingeschaltet = False
     for oid, an in vormerkungen.items():
         kennung = client._kennung(oid)
@@ -123,9 +125,14 @@ def anwenden(
                 )
         if an and kennung not in bisher and kennung not in neu:
             neu.append(kennung)
-    if host is not None and neu:
-        _liste_erweitern(hass, entry, host, bisher + neu)
-        if not eingeschaltet and any(k not in eintraege for k in neu):
+        elif not an and kennung not in eintraege:
+            weg.add(kennung)
+    if host is not None and (neu or weg.intersection(bisher)):
+        _liste_setzen(hass, entry, host, [k for k in bisher if k not in weg] + neu)
+        if weg:
+            # Eine laufende Erkennung legt die herausgenommene Kennung nicht mehr an.
+            client.aufgenommen = frozenset(client.aufgenommen) - weg
+        if neu and not eingeschaltet and any(k not in eintraege for k in neu):
             hass.config_entries.async_schedule_reload(entry_id)
 
 
@@ -139,9 +146,7 @@ def _einschalten(registry: er.EntityRegistry, eintrag: er.RegistryEntry, gespart
     return True
 
 
-def _liste_erweitern(
-    hass: HomeAssistant, entry: ConfigEntry, host: str, kennungen: list[str]
-) -> None:
+def _liste_setzen(hass: HomeAssistant, entry: ConfigEntry, host: str, kennungen: list[str]) -> None:
     optionen = dict(entry.options or {})
     optionen[host] = {**(optionen.get(host) or {}), CONF_AUFGENOMMEN: kennungen[:LISTE_MAX]}
     _LOGGER.debug("%s: %d Werte aufgenommen", host, len(kennungen))

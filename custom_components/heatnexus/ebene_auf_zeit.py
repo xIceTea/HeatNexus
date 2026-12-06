@@ -278,11 +278,18 @@ def _bereiche(bereiche: list[dict], offen: Offen, connection) -> list[dict]:
             **bereich,
             "werte": [
                 {**w, "aufnahme": lage.angabe(w["oid"], offen.vormerkungen.get(w["oid"]))}
+                if _anbieten(offen, lage, w["oid"])
+                else w
                 for w in bereich["werte"]
             ],
         }
         for bereich in bereiche
     ]
+
+
+def _anbieten(offen: Offen, lage: aufnehmen.Lage, oid: str) -> bool:
+    """Herausnehmen geht immer; Aufnehmen nur, wo die Erkennung eine Entität anlegen kann."""
+    return lage.zustand(oid) in (aufnehmen.AN, aufnehmen.WARTET) or offen.sitzung.aufnehmbar(oid)
 
 
 def _fehler(connection, msg: dict[str, Any], fehler: SitzungFehler) -> None:
@@ -455,6 +462,9 @@ def _ws_aufnehmen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         return
     _lebenszeichen(hass, kennung, offen, connection)
     lage = aufnehmen.Lage(hass, offen.entry_id, offen.sitzung.client)
+    if msg["an"] and not _anbieten(offen, lage, oid):
+        _fehler(connection, msg, SitzungFehler("nicht_aufnehmbar"))
+        return
     if (lage.zustand(oid) in (aufnehmen.AN, aufnehmen.WARTET)) == msg["an"]:
         offen.vormerkungen.pop(oid, None)
     else:

@@ -17,6 +17,8 @@ import aiohttp
 from .. import geraete, texte
 from ..automatik.zahlen import zahl
 from ..const import (
+    ADVANCED_LEVELS,
+    FCT_ENTITY_MAP,
     LEVEL_INFO,
     LEVEL_OEM,
     LEVEL_OPERATE,
@@ -403,6 +405,23 @@ class Sitzung:
         """
         gnmn = gnmn_aus_oid(oid)
         return self._ebene_von.get(gnmn) if gnmn is not None else None
+
+    def aufnehmbar(self, oid: str) -> bool:
+        """Ob die Erkennung für die Kennung der Adresse eine Entität anlegen kann.
+
+        Eine Taste der Fachebene entfällt ohne Freigabe, eine der Werksebene immer (`_fachtaste_bedienbar`).
+        """
+        for definition in FCT_ENTITY_MAP.get(self.fct_type, []):
+            if definition["platform"] != "button" or definition.keys() & {"node_level", "key_suffix"}:
+                continue
+            if f"{self.praefix}{definition['oid']}" != oid:
+                continue
+            ebene = definition.get("ebene") or self.ebene(oid)
+            if ebene == LEVEL_OEM or (
+                ebene in ADVANCED_LEVELS and not self.client.writable_advanced
+            ):
+                return False
+        return True
 
     def _eintrag(self, m: dict) -> dict | None:
         """Ein Wert der Ansicht aus seinem Metadatensatz; was keine Ebene führt, bleibt weg."""

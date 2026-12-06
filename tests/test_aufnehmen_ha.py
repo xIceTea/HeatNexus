@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from . import test_ebene_auf_zeit_ha as _ha
 from .conftest import requires_ha
-from .test_ebene_auf_zeit import BETREIBER, WERK, _ohne_wartezeit  # noqa: F401  (autouse)
+from .test_ebene_auf_zeit import (  # noqa: F401  (autouse)
+    AUSWAHL,
+    BETREIBER,
+    HYSTERESE,
+    KESSEL,
+    WERK,
+    _ohne_wartezeit,
+)
 from .test_ebene_auf_zeit_ha import _oeffnen, _senden
 
 pytestmark = requires_ha()
@@ -163,3 +170,52 @@ async def test_entladen_verwirft_die_vormerkungen(hass, hass_ws_client, anlage):
     await _tippen(ws, anlage, BETREIBER, True)
     _schliessen(hass, anlage.kennung, anwenden=False)
     assert er.async_get(hass).async_get(eintrag.entity_id).disabled_by is not None
+
+
+async def test_herausnehmen_vor_der_entitaet_nimmt_die_kennung_aus_der_liste(
+    hass, hass_ws_client, anlage, monkeypatch
+):
+    """M1: Wartet ein Wert noch auf seine Entität, nimmt Herausnehmen ihn aus der Liste."""
+    monkeypatch.setattr(hass.config_entries, "async_schedule_reload", lambda _: None)
+    ws = await hass_ws_client(hass)
+    await _oeffnen(hass, ws, anlage.kennung)
+    await _tippen(ws, anlage, WERK, True)
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
+    kennung = anlage.client._kennung(WERK)
+    assert anlage.eintrag.options["anlage"]["aufgenommen"] == [kennung]
+
+    await _oeffnen(hass, ws, anlage.kennung)
+    assert (await _wert(ws, anlage, WERK, "oem"))["aufnahme"]["zustand"] == "wartet"
+    assert (await _tippen(ws, anlage, WERK, False))["aufnahme"]["vorgemerkt"] is False
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
+
+    assert anlage.eintrag.options["anlage"]["aufgenommen"] == []
+    assert kennung not in anlage.client.aufgenommen, "eine laufende Erkennung legt sie nicht an"
+    await _oeffnen(hass, ws, anlage.kennung)
+    assert (await _wert(ws, anlage, WERK, "oem"))["aufnahme"]["zustand"] == "ohne"
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
+
+
+async def test_taste_der_fachebene_ohne_freigabe_ist_nicht_aufnehmbar(
+    hass, hass_ws_client, anlage, monkeypatch
+):
+    """M1: Die Erkennung legt eine solche Taste nicht an; sie bliebe für immer „wartet“."""
+    from custom_components.heatnexus.const import FCT_ENTITY_MAP
+
+    taste = {"oid": AUSWAHL.removeprefix(KESSEL), "name": "Taste", "platform": "button"}
+    monkeypatch.setitem(FCT_ENTITY_MAP, 9, [*FCT_ENTITY_MAP[9], taste])
+    assert not anlage.client.writable_advanced
+    ws = await hass_ws_client(hass)
+    await _oeffnen(hass, ws, anlage.kennung)
+    assert "aufnahme" not in await _wert(ws, anlage, AUSWAHL, "service")
+    assert "aufnahme" in await _wert(ws, anlage, HYSTERESE, "service")
+    antwort = await _senden(
+        ws, type="heatnexus/service/aufnehmen", geraet=anlage.kennung, oid=AUSWAHL, an=True
+    )
+    assert antwort["error"]["code"] == "nicht_aufnehmbar"
+
+    anlage.client.writable_advanced = True
+    assert "aufnahme" in await _wert(ws, anlage, AUSWAHL, "service"), "mit Freigabe bedienbar"
+    taste["ebene"] = "oem"
+    assert "aufnahme" not in await _wert(ws, anlage, AUSWAHL, "service"), "Werksebene nie"
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
