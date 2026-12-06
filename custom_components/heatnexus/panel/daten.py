@@ -169,6 +169,8 @@ def anlage_daten(
         "anlagenzustand": steuerungsentitaet(anlage, "anlagenzustand"),
         "verbindung": steuerungsentitaet(anlage, "verbindung"),
         "schnellzugriff": uebersicht.schnellzugriff(anlage, alle, bedienung["kessel"]),
+        # Gewählte Tasten mit abgeschalteter Entität: Sie bleiben in der Wahl, gezeigt wird keine.
+        "schnellzugriff_ruhend": uebersicht.schnellzugriff_ruhend(anlage),
         # Nur Messwerte: Ein Einsteller trägt oft denselben Namen wie der
         # Wert, den er begrenzt, und gehört nicht als Linie in den Verlauf.
         "verlauf": [

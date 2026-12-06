@@ -420,15 +420,18 @@ def _entitaeten_einsortieren(
     """Jedem Teil seine sichtbaren Entitäten anhängen – je Gerät, nicht über die ganze Registry."""
     entitaeten_registry = er.async_get(hass)
     for geraet_id, teil in teile.items():
-        for eintrag in er.async_entries_for_device(entitaeten_registry, geraet_id):
+        for eintrag in er.async_entries_for_device(
+            entitaeten_registry, geraet_id, include_disabled_entities=True
+        ):
             if eintrag.platform != DOMAIN:
-                continue
-            if eintrag.disabled_by is not None or eintrag.hidden_by is not None:
                 continue
             # Was Home Assistant dem Anfragenden verwehrt, steht auch hier nicht.
             if not darf_lesen(benutzer, eintrag.entity_id):
                 continue
-            teil["entitaeten"].append(_entitaet(hass, eintrag, stand))
+            # Abgeschaltete und ausgeblendete bleiben im Register; eine Wahl, die an ihnen hängt, bleibt stehen.
+            ruhend = eintrag.disabled_by is not None or eintrag.hidden_by is not None
+            ziel = teil.setdefault("ruhend", []) if ruhend else teil["entitaeten"]
+            ziel.append(_entitaet(hass, eintrag, stand))
 
 
 def _gruppieren(teile: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:

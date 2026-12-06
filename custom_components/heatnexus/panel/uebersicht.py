@@ -187,6 +187,11 @@ def _service_der_waermepumpe(teil: dict[str, Any], schluessel: tuple[str, ...]) 
     return "mode_selection" in schluessel and rolle(teil) == "waermepumpe"
 
 
+def _tastenkennung(teil: dict[str, Any], art: str) -> str:
+    """„<teil-kennung>|<art>“: hängt nicht am Namen, damit Umbenennen die Wahl nicht verliert."""
+    return f"{teil.get('kennung') or teil['id']}|{art}"
+
+
 def _vorgabe_setzen(eintraege: list[dict[str, Any]], kessel: set[str]) -> None:
     """Ohne eigene Wahl zeigt der Schnellzugriff, was die Karte „Kessel“ nicht führt, höchstens zwölf."""
     frei = SCHNELLZUGRIFF_VORGABE_MAX
@@ -221,7 +226,7 @@ def schnellzugriff(
             if treffer is None:
                 continue
             eintrag = _schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle)
-            eintrag["kennung"] = f"{teil.get('kennung') or teil['id']}|{art}"
+            eintrag["kennung"] = _tastenkennung(teil, art)
             eintraege.append(eintrag)
     _vorgabe_setzen(eintraege, {taste["entity"] for taste in kessel})
     # Den Anlagenteil nennt nur, wer sich sonst nicht unterscheiden ließe.
@@ -230,6 +235,24 @@ def schnellzugriff(
         if titel[eintrag["titel"]] == 1:
             del eintrag["anlagenteil"]
     return eintraege
+
+
+def schnellzugriff_ruhend(anlage: dict[str, Any]) -> list[str]:
+    """Kennungen der Tasten, deren Entität abgeschaltet oder ausgeblendet ist.
+
+    Eine eigene Wahl behält sie beim Speichern; gezeigt werden sie nicht.
+    """
+    kennungen = []
+    for teil in anlage["teile"]:
+        ruhend = {**teil, "entitaeten": teil.get("ruhend") or []}
+        for art, (muster, _, _, schluessel) in SCHNELLZUGRIFF.items():
+            if art == LADEN:
+                treffer = ww_ausloeser(ruhend)
+            else:
+                treffer = _schnellzugriff_ziel(ruhend, muster, schluessel)
+            if treffer is not None:
+                kennungen.append(_tastenkennung(teil, art))
+    return kennungen
 
 
 def _leitwert_aus_uebersicht(teil: dict[str, Any]) -> dict[str, Any] | None:

@@ -1124,6 +1124,17 @@ def test_jede_taste_nennt_ihr_anlagenteil_fuer_die_auswahl(panel):
     assert "anlagenteil" not in eintraege[0]
 
 
+def test_eine_abgeschaltete_taste_meldet_ihre_kennung_als_ruhend(panel):
+    """Die eigene Wahl behält eine Taste, deren Entität nur abgeschaltet ist."""
+    puffer = teil("Puffer", 16, [entitaet("sensor.puffer_oben", "Puffertemperatur oben")])
+    puffer["ruhend"] = [entitaet("select.betriebswahl_puffer", "Betriebswahl")]
+
+    daten = panel.anlage_daten(anlage(puffer))
+
+    assert daten["schnellzugriff_ruhend"] == ["geraet_Puffer|betriebswahl"]
+    assert not any(e["kennung"] == "geraet_Puffer|betriebswahl" for e in daten["schnellzugriff"])
+
+
 def test_die_kennung_haengt_nicht_am_namen_des_anlagenteils(panel):
     """Umbenennen eines Anlagenteils darf eine gewählte Taste nicht verlieren."""
     eintraege = []

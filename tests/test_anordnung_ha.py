@@ -197,7 +197,13 @@ async def test_schnellzugriff_ueber_der_grenze_oder_in_falscher_form_wird_abgewi
     zu_viele = {"anlage1": [f"teil{nummer}|art" for nummer in range(SCHNELLZUGRIFF_WAHL_MAX + 1)]}
     zu_viele_anlagen = {f"anlage{nummer}": [] for nummer in range(SCHNELLZUGRIFF_WAHL_ANLAGEN + 1)}
 
-    for wahl in (["teil|art"], {"anlage1": "teil|art"}, {"anlage1": [""]}, zu_viele, zu_viele_anlagen):
+    for wahl in (
+        ["teil|art"],
+        {"anlage1": "teil|art"},
+        {"anlage1": [""]},
+        zu_viele,
+        zu_viele_anlagen,
+    ):
         antwort = await _senden(
             client, type="heatnexus/anordnung/einstellungen", einstellungen={"schnellzugriff": wahl}
         )

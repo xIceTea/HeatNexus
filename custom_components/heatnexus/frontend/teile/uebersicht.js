@@ -684,9 +684,14 @@ export const UebersichtMixin = (Basis) =>
     return (anlage.schnellzugriff || []).filter((eintrag) => eintrag.vorgabe).map((eintrag) => eintrag.kennung);
   }
 
+  /** Kennungen, die die Wahl behält: angebotene Tasten und solche mit abgeschalteter Entität. */
+  _schnellzugriffVorhanden(anlage) {
+    return new Set([...(anlage.schnellzugriff || []).map((eintrag) => eintrag.kennung), ...(anlage.schnellzugriff_ruhend || [])]);
+  }
+
   /** Die Wahl einer Anlage speichern; Tasten, die es an der Anlage nicht mehr gibt, fallen dabei weg. */
   _schnellzugriffSetzen(anlage, kennungen) {
-    const vorhanden = new Set((anlage.schnellzugriff || []).map((eintrag) => eintrag.kennung));
+    const vorhanden = this._schnellzugriffVorhanden(anlage);
     // Die jüngste Anlage steht hinten; über der Grenze am Server fallen die ältesten weg.
     const bisher = Object.entries(this._einstellungen().schnellzugriff || {}).filter(([id]) => id !== anlage.id);
     const neu = [anlage.id, kennungen.filter((kennung) => vorhanden.has(kennung))];
@@ -696,7 +701,7 @@ export const UebersichtMixin = (Basis) =>
 
   /** Eine Taste hinzufügen oder herausnehmen; die erste eigene Wahl übernimmt die Vorgabe. */
   _schnellzugriffUmschalten(anlage, kennung) {
-    const vorhanden = new Set((anlage.schnellzugriff || []).map((eintrag) => eintrag.kennung));
+    const vorhanden = this._schnellzugriffVorhanden(anlage);
     const jetzt = this._schnellzugriffKennungen(anlage).filter((k) => vorhanden.has(k));
     if (jetzt.includes(kennung)) {
       this._schnellzugriffSetzen(anlage, jetzt.filter((k) => k !== kennung));

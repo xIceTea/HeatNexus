@@ -65,6 +65,9 @@ def bearbeiten() -> dict:
         "Volle Liste: Meldung nennt die Grenze",
         "„+ Taste“ je Anlage: Auswahl der eigenen Anlage",
         "„+ Taste“ je Anlage: speichert nur dort",
+        "Abgeschaltet: nicht gezeigt",
+        "Abgeschaltet: bleibt beim Speichern, Gelöschtes fällt weg",
+        "Abgeschaltet: zählt zur Grenze und bleibt",
     ],
 )
 def test_schnellzugriff_bearbeiten(bearbeiten, fall):

@@ -176,4 +176,19 @@ element._anordnen = true;
   ganzeAuswahl().querySelector(".dialog-taste").ausloesen("click");
 }
 
+{
+  // Abgeschaltet bleibt gespeichert und unsichtbar; was es im Register nicht mehr gibt, fällt beim Speichern weg.
+  const ruhend = { ...ANLAGE, schnellzugriff_ruhend: ["SN1-15-0|betriebswahl"] };
+  element._anordnung = { einstellungen: { schnellzugriff: { [ANLAGE.id]: ["SN1-15-0|betriebswahl", "weg|art", "SN1-16-0|betriebswahl", "SN1-14-0|betriebswahl"] } } };
+  element._anordnen = false;
+  pruefen(JSON.stringify(gezeigt(element._schnellzugriff(ruhend))) === JSON.stringify(["SN1-16-0|betriebswahl", "SN1-14-0|betriebswahl"]), "Abgeschaltet: nicht gezeigt", gezeigt(element._schnellzugriff(ruhend)));
+  element._anordnen = true;
+  element._schnellzugriff(ruhend).querySelectorAll(".schieberahmen")[0].querySelector(".schiebeleiste").querySelectorAll("button")[1].ausloesen("click");
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["SN1-15-0|betriebswahl", "SN1-14-0|betriebswahl", "SN1-16-0|betriebswahl"]), "Abgeschaltet: bleibt beim Speichern, Gelöschtes fällt weg", eigene());
+  element._anordnung = { einstellungen: { schnellzugriff: { [ANLAGE.id]: [...Array.from({ length: 11 }, (_, nr) => `teil${nr}|art`), "SN1-15-0|betriebswahl"] } } };
+  const viele = { ...ruhend, schnellzugriff: [...TASTEN, ...Array.from({ length: 11 }, (_, nr) => taste(`teil${nr}|art`, `button.t${nr}`, "Taste", "Mehr", false))] };
+  element._schnellzugriffUmschalten(viele, "SN1-60-0|reinigung");
+  pruefen(eigene().length === 12 && eigene().includes("SN1-15-0|betriebswahl"), "Abgeschaltet: zählt zur Grenze und bleibt", eigene());
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));
