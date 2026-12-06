@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 import logging
 import re as _re
 import time
+from typing import TYPE_CHECKING
 
 from ..const import (
     BETRIEBSWERTE,
@@ -27,6 +28,7 @@ from ..const import (
     POLL_KLASSEN,
     POLL_NORMAL,
     POLL_SLOW,
+    POLL_TAKTE_UNTER_BUDGET,
     POLL_TYPEN_SCHNELL,
     POLL_TYPEN_STELLWERT,
     POLL_WOERTER_SCHNELL,
@@ -42,6 +44,7 @@ from ..device_db import get_layers
 from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
+from .abrufumfang import umfang
 from .gemeinsam import (
     FEHLGESCHLAGEN,
     MELDUNGS_SENSOREN,
@@ -49,6 +52,10 @@ from .gemeinsam import (
     gnmn_aus_oid,
     ist_touch,
 )
+from .stoerspeicher import NEU_PRUEFEN_NACH
+
+if TYPE_CHECKING:
+    from ..protokoll import Protokollbudget
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,6 +63,9 @@ _LOGGER = logging.getLogger(__name__)
 OBJEKTE_JE_STAPEL = 3
 # Anteil des Zeitfensters, den die Zeitprogramme höchstens bekommen.
 OBJEKTE_ANTEIL = 0.5
+# Takt einer Nebenanfrage: in jedem Durchlauf oder nur im trägen.
+JE_DURCHLAUF = "je_durchlauf"
+IM_TRAEGEN = "im_traegen"
 
 
 def ist_zeitprogramm(wert) -> bool:
@@ -82,6 +92,8 @@ class AbrufMixin:
 
     # Gewähltes Profil des Abrufs; `None` überlässt die Wahl der Art der Steuerung.
     profil_wahl: str | None = None
+    # Nur am InfoWIN Touch, gesetzt vom Coordinator; im Schongang bestimmt es die Takte.
+    zugriffsprotokoll: Protokollbudget | None = None
 
     # OIDs, die statisch immer mitgepollt werden müssen, weil eine
     # Climate-Entity sie für Anzeige/Berechnung braucht.
@@ -599,13 +611,18 @@ class AbrufMixin:
         """Aktuelle Geräte-Meldungen (FExxmsg) je Knoten neu lesen."""
         return (await self._meldungen_lesen())[0]
 
+    @property
+    def meldungen_gelesen(self) -> bool:
+        """Ob ein Durchlauf die Meldungen aus `/1` liest: nur mit einem Meldungs-/Klartext-Sensor."""
+        typen = {typ for _, typ, _, _ in MELDUNGS_SENSOREN}
+        return any(d.get("type") in typen for d in self.geraeteliste)
+
     async def _meldungen_lesen(self) -> tuple[dict, list | None]:
         """Meldungen je Knoten und die rohe `/1`-Antwort, die je Gerät FE01msg mitliefert.
 
         Gelesen wird nur, wenn ein Meldungs-/Klartext-Sensor existiert; sonst ist die Antwort `None`.
         """
-        typen = {typ for _, typ, _, _ in MELDUNGS_SENSOREN}
-        if not any(d.get("type") in typen for d in self.geraeteliste):
+        if not self.meldungen_gelesen:
             return {}, None
         try:
             devs = await self.fetch("/1")
@@ -640,9 +657,15 @@ class AbrufMixin:
         """
         laufzeit = max(time.monotonic() - self.gestartet, 1.0)
         return {
-            "anfragen": self.request_count,
-            "anfragen_je_stunde": round(self.request_count / laufzeit * 3600),
+            # Logische Anfragen seit dem letzten Einlesen, das sie nullt; ohne Wiederholung und
+            # Anmeldung. Was die Anlage tatsächlich erreicht, zählt `sendeversuche`.
+            "logische_anfragen": self.request_count,
+            "logische_anfragen_je_stunde": round(self.request_count / laufzeit * 3600),
             "anfragen_fehlgeschlagen": self.request_errors,
+            # Jeder Sendeversuch samt Aufforderung zur Anmeldung (401); auch einer, der die Anlage
+            # nie erreicht und deshalb nicht im Protokoll des Webservers steht.
+            "sendeversuche": self.anfragen_insgesamt,
+            "anmeldeaufforderungen": self.anmeldeaufforderungen,
             # Antworten wie 502 oder 504: Die Steuerung antwortete, lieferte aber keinen Wert.
             "fehlantworten": dict(sorted(self.fehlantworten.items())),
             "dauer_je_anfrage_ms": (
@@ -674,8 +697,61 @@ class AbrufMixin:
         }
 
     def _takte(self) -> dict[str, int]:
-        """Wie viele Durchläufe eine Poll-Klasse aussetzt (siehe helpers)."""
+        """Wie viele Durchläufe eine Poll-Klasse aussetzt; unter dem Budget fest (siehe helpers)."""
+        if self.zugriffsprotokoll is not None and self.zugriffsprotokoll.unter_budget:
+            return dict(POLL_TAKTE_UNTER_BUDGET)
         return poll_takte(self.update_interval)
+
+    def abrufumfang(self) -> dict:
+        """Anfragen je Durchlauf aus dem Abrufplan, je Klasse und je Gerät; dazu die gemessenen."""
+        takte = self._takte()
+        geraete = self._geraet_je_oid()
+        adressen = {oid: (self.abrufklasse(oid), geraete.get(oid)) for oid in self.abrufplan}
+        ergebnis = umfang(adressen, takte, self._nebenher_je_durchlauf(takte))
+        # Gegenprobe: alle Sendeversuche der Durchläufe, samt dem ersten, der alles liest.
+        ergebnis["gemessen_je_durchlauf"] = (
+            round(self.anfragen_im_abruf / self.poll_count, 1) if self.poll_count else None
+        )
+        return ergebnis
+
+    def _geraet_je_oid(self) -> dict[str, str]:
+        """Gerät je Adresse; die Hilfsadressen des Thermostats gehören zu seinem Heizkreis."""
+        geraete: dict[str, str] = {}
+        for d in self.geraeteliste:
+            if d.get("type") == "climate":
+                for oid in self.climate_oids(d.get("prefix", "")):
+                    geraete.setdefault(oid, d.get("device_id"))
+            elif d.get("oid"):
+                geraete.setdefault(d["oid"], d.get("device_id"))
+        return geraete
+
+    def nebenanfragen(self) -> dict[str, tuple[str, float]]:
+        """Anfragen neben den Werten je Art, mit Takt; ohne Abruf vorhersagbar.
+
+        `fetch_all` liest nach denselben Bedingungen. Offen sind die Schaltquellen außerhalb des Plans.
+        """
+        stand = self._schaltstand or {}
+        quellen = set(stand.get("quellen") or ()) - self.abrufplan
+        objekte = len(self.time_programs) + len(self.objekt_texte)
+        return {
+            "meldungen": (JE_DURCHLAUF, int(self.meldungen_gelesen)),
+            "stoerspeicher": (
+                JE_DURCHLAUF,
+                1 if self.stoerspeicher_vorhanden is not False else 1 / NEU_PRUEFEN_NACH,
+            ),
+            "objekte": (IM_TRAEGEN, objekte if self._objects_supported is not False else 0),
+            # Ohne Meldungen fragt die Strukturprüfung `/1` selbst ab.
+            "struktur": (IM_TRAEGEN, 0 if self.meldungen_gelesen else 1),
+            "schaltwerte": (IM_TRAEGEN, len(quellen)),
+            "systemzeit": (IM_TRAEGEN, int(self.systemzeit_vorhanden is not False)),
+        }
+
+    def _nebenher_je_durchlauf(self, takte: dict[str, int]) -> float:
+        """Nebenanfragen im Mittel je Durchlauf; die des trägen Takts verteilt auf seine Länge."""
+        summe = {JE_DURCHLAUF: 0.0, IM_TRAEGEN: 0.0}
+        for takt, anzahl in self.nebenanfragen().values():
+            summe[takt] += anzahl
+        return summe[JE_DURCHLAUF] + summe[IM_TRAEGEN] / takte.get(POLL_SLOW, 1)
 
     def abrufklasse(self, oid: str) -> str:
         """Die schnellere Klasse aus Beschreibung und Anmeldung; ohne beide der mittlere Takt."""

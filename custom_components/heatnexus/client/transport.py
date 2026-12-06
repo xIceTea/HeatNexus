@@ -108,6 +108,8 @@ class TransportMixin:
     anfragen_insgesamt: int = 0
     # Davon die Anfragen der Durchläufe; nur sie strecken am Touch den Abstand.
     anfragen_im_abruf: int = 0
+    # Davon die Aufforderungen zur Anmeldung (401); auch sie stehen im Protokoll.
+    anmeldeaufforderungen: int = 0
     # Erfährt Adresse und Wert jedes gelungenen Schreibens; der Abruf der Anlage hängt sich hier ein.
     nach_dem_schreiben: Callable[[str, str], None] | None = None
     # Kesselzahl zum Abdruck aus `/1`; ein neuer Abdruck ist ein neues Objekt.
@@ -118,6 +120,16 @@ class TransportMixin:
         self.anfragen_insgesamt += 1
         if IM_ABRUF.get():
             self.anfragen_im_abruf += 1
+
+    async def _zaehlende_middleware(
+        self, anfrage: aiohttp.ClientRequest, weiter: aiohttp.ClientHandlerType
+    ) -> aiohttp.ClientResponse:
+        """Hinter der Digest-Anmeldung: zählt jeden Sendeversuch, auch den, der mit 401 endet."""
+        self.anfrage_zaehlen()
+        antwort = await weiter(anfrage)
+        if antwort.status == 401:
+            self.anmeldeaufforderungen += 1
+        return antwort
 
     @property
     def basis(self) -> str:
@@ -165,6 +177,7 @@ class TransportMixin:
                 ),
                 middlewares=(
                     aiohttp.DigestAuthMiddleware(login=self.username, password=self.password),
+                    self._zaehlende_middleware,
                 ),
                 # Das Bediengerät schreibt jede Anfrage samt Kennung ins Protokoll.
                 skip_auto_headers=("User-Agent",),
@@ -208,7 +221,6 @@ class TransportMixin:
         async with semaphore or self._semaphore:
             # Erst nach dem Warten: Wer in der Zwischenzeit entlädt, bekommt `CannotConnect`.
             await self._ensure_session()
-            self.anfrage_zaehlen()
             begonnen = time.monotonic()
             self.queue_seconds += begonnen - angefragt
             status: int | None = None
@@ -256,7 +268,6 @@ class TransportMixin:
         """Eine Anfrage in der Warteschlange; nach `close()` endet sie als `CannotConnect`."""
         async with self._semaphore:
             await self._ensure_session()
-            self.anfrage_zaehlen()
             async with self._session.request(methode, url, **kwargs) as antwort:
                 yield antwort
 

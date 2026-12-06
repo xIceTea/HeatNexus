@@ -841,7 +841,7 @@ def test_ein_text_ist_kein_zeitprogramm(client_module):
 def test_ohne_anfragen_wird_nichts_gemittelt(client):
     """Kein Wert ist ehrlicher als eine Division durch null."""
     zahlen = client.statistik()
-    assert zahlen["anfragen"] == 0
+    assert zahlen["logische_anfragen"] == 0
     assert zahlen["dauer_je_anfrage_ms"] is None
     assert zahlen["wartezeit_je_anfrage_ms"] is None
 
