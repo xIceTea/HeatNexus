@@ -178,47 +178,23 @@ export const BefundBlickMixin = (Basis) =>
       return taste;
     }
 
-    /** Eine angeheftete Kachel unter „Ansicht bearbeiten“: mit Entfernen, zum Ziehen wie die Karten. */
+    /**
+     * Eine angeheftete Kachel unter „Ansicht bearbeiten“: im Rahmen mit Pfeilen und Entfernen wie ein Reiter,
+     * zum Ziehen wie die Karten. Am Handy gibt es kein Ziehen; dort schieben die Pfeile.
+     */
     _imBlickEintrag(anlage, stelle, kachel, kennungen, sichtbar) {
       const kennung = this._befundKennung(stelle);
-      const eintrag = knoten("div", "befund-imblick-eintrag");
+      const eintrag = this._schieberahmen(kachel, {
+        kennung,
+        sichtbar,
+        schieben: (richtung) => this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung),
+        entfernen: () => this._imBlickSetzen(anlage.id, kennungen.filter((k) => k !== kennung)),
+      });
+      eintrag.classList.add("befund-imblick-eintrag");
       eintrag.draggable = true;
-      const weg = knoten("button", "befund-weg");
-      weg.type = "button";
-      weg.title = this._t("Entfernen");
-      weg.setAttribute("aria-label", this._t("Entfernen"));
-      weg.appendChild(this._symbolKnoten("mdi:close"));
-      weg.addEventListener("click", () => this._imBlickSetzen(anlage.id, kennungen.filter((k) => k !== kennung)));
-      eintrag.append(kachel, weg, this._imBlickSchiebetasten(anlage, kennung, kennungen, sichtbar));
       this._imBlickZiehen(eintrag, anlage, kennung, kennungen);
       this._imBlickPfeile(kachel, anlage, kennung, kennungen, sichtbar);
       return eintrag;
-    }
-
-    /** „Nach vorn“ und „Nach hinten“ wie am Griff der Karten; am Handy gibt es kein Ziehen. */
-    _imBlickSchiebetasten(anlage, kennung, kennungen, sichtbar) {
-      const leiste = knoten("div", "befund-schieben");
-      const stelle = sichtbar.indexOf(kennung);
-      [
-        ["mdi:chevron-left", "Nach vorn", -1],
-        ["mdi:chevron-right", "Nach hinten", 1],
-      ].forEach(([symbol, beschriftung, richtung]) => {
-        const taste = knoten("button");
-        taste.type = "button";
-        taste.title = this._t(beschriftung);
-        taste.setAttribute("aria-label", this._t(beschriftung));
-        taste.disabled = !sichtbar[stelle + richtung];
-        taste.dataset.schieben = `${kennung}|${richtung}`;
-        taste.appendChild(this._symbolKnoten(symbol));
-        taste.addEventListener("click", () => {
-          // Nach dem Neuzeichnen bleibt der Fokus an der Kachel; am Rand an ihrer anderen Taste.
-          const weiter = sichtbar[stelle + 2 * richtung] ? richtung : -richtung;
-          this._tastaturFokus = `[data-schieben="${kennung}|${weiter}"]`;
-          this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung);
-        });
-        leiste.appendChild(taste);
-      });
-      return leiste;
     }
 
     /** Tauscht die Kachel mit ihrer sichtbaren Nachbarin; am Rand bleibt alles, wie es ist. */
