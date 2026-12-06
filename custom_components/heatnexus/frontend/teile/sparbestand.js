@@ -30,7 +30,7 @@ const ZEILEN = [
   [t("Abfragen je Durchlauf im Schongang"), (r, p) => p._abrufZahl(r.schongang.anfragen_je_durchlauf)],
   [t("Abstand der Werte im Schongang"), (r, p) => p._abrufDauer(r.schongang.abstand_s)],
   [t("Abfragen je Durchlauf im Standard"), (r, p) => p._abrufZahl(r.standard.anfragen_je_durchlauf)],
-  [t("Tage bis zum Neustart-Hinweis im Standard"), (r, p) => p._abrufZahl(r.standard.tage_bis_hinweis)],
+  [t("Tage bis zum Neustart-Hinweis im Standard"), (r, p) => p._sparbestandTage(r.standard.tage_bis_hinweis)],
   [t("Vom Sparbestand deaktivierte Entitäten"), (r, p) => p._abrufZahl(r.abgeschaltet)],
 ];
 
@@ -136,6 +136,13 @@ export const SparbestandMixin = (Basis) =>
           zustand.laeuft = false;
           zustand.zeichnen();
         });
+    }
+
+    /** Unter zehn Tagen mit einer Stelle, sonst verschluckt das Runden die Wirkung eines Häkchens. */
+    _sparbestandTage(wert) {
+      const zahl = Number(wert);
+      if (wert === null || wert === undefined || !Number.isFinite(zahl) || zahl >= 10) return this._abrufZahl(wert);
+      return zahl.toLocaleString(this._zahlSprache(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     }
 
     _sparbestandRechnung(zustand) {

@@ -269,6 +269,7 @@ const sparZellen = (karte) => karte.querySelector(".ab-spar-tabelle").querySelec
   erwarten(karteVon(element).querySelector(".ab-spar-grund").textContent === "braucht den Thermostat", "der Grund an der Automatik fehlt");
   const zellen = sparZellen(karteVon(element));
   erwarten(zellen[2] === "36" && zellen[5] === "23 min" && zellen.at(-1) === "41" && zellen.at(-2) === "0", `Rechnung mit Wahl: ${zellen}`);
+  erwarten(zellen[10] === "5,9" && zellen[11] === "11", `Tage bis zum Hinweis: ${zellen.slice(9, 12)}`);
   faelle.push("Sparbestand: Rechnung folgt jedem Häkchen, Automatik fällt mit dem Thermostat");
 
   karteVon(element).querySelector(".ab-spar").querySelector(".dialog-taste").ausloesen("click");
