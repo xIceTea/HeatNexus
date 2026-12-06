@@ -53,6 +53,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
 - Service- und Werksebene lassen sich auf Zeit öffnen, Einstellwerte der Serviceebene ändern.
 - Der Karteneditor nennt, was die Karte aus der Darstellung in HeatNexus übernimmt.
+- Die Steuerung zeigt je Puffermodul eine Karte mit Betriebswahl und Werten.
 
 **Abruf**
 - InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
