@@ -201,7 +201,8 @@ async def geraeteinfo_lesen(host: str, password: str, username: str, port: int) 
     try:
         return await client.geraeteinfo_holen()
     except Exception as fehler:
-        _LOGGER.debug("Geräteinfo von %s nicht lesbar: %s", host, fehler)
+        # Ohne Geräteinfo entfällt der Schritt zum InfoWIN Touch; das soll im Protokoll stehen.
+        _LOGGER.warning("Geräteinfo von %s nicht lesbar: %s", host, fehler or type(fehler).__name__)
         return {}
     finally:
         await client.close()

@@ -251,3 +251,28 @@ async def test_allgemein_zeigt_hoechstens_die_untergrenze_als_vorgabe(hass, monk
     schema = formular["data_schema"].schema
     assert next(k for k in schema if k == CONF_UPDATE_INTERVAL).default() == 60
     assert formular["description_placeholders"]["intervall"]
+
+
+async def test_eine_fehlende_geraeteinfo_steht_als_warnung_mit_grund_im_protokoll(
+    monkeypatch, caplog
+):
+    import logging
+
+    from custom_components.heatnexus import formulare
+
+    class OhneAntwort:
+        def __init__(self, **_angaben) -> None:
+            pass
+
+        async def geraeteinfo_holen(self) -> dict:
+            raise TimeoutError("keine Antwort")
+
+        async def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(formulare, "WindhagerHttpClient", OhneAntwort)
+    with caplog.at_level(logging.WARNING, logger=formulare.__name__):
+        assert await formulare.geraeteinfo_lesen(HOST, "geheim", "USER", 80) == {}
+
+    warnungen = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnungen) == 1 and "keine Antwort" in warnungen[0].getMessage()
