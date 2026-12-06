@@ -302,6 +302,12 @@ def _takte_schongang(abstand_s: float) -> dict[str, int]:
     return {**POLL_TAKTE_UNTER_BUDGET, POLL_TAEGLICH: max(1, round(TAG_S / abstand_s))}
 
 
+def _abstand_im_abruf(coordinator: Any) -> int | None:
+    """Der Abstand, nach dem der Abruf im Schongang die Tagesklasse rechnet; sonst None."""
+    protokoll = getattr(coordinator.client, "zugriffsprotokoll", None)
+    return protokoll.abstand_s if protokoll is not None and protokoll.unter_budget else None
+
+
 def _koordinatoren(entry: ConfigEntry) -> Mapping[str, Any]:
     from .erkennungsstand import laufzeitdaten
 
@@ -317,10 +323,11 @@ def rechnung(
     aus = wirksam(aus)
     takt = int(coordinator.takt)
     laufzeit = laufzeit_der_anlage(entry, host)
-    # Die Tagesklasse hängt am Abstand; ein erster Durchgang ohne sie liefert ihn.
-    vorab = _umfang(hass, entry, coordinator, aus, PROFIL_SCHONGANG, _takte_schongang(TAG_S))
-    vorab_abstand = abrufrechnung(vorab, takt, POLL_TAKTE_UNTER_BUDGET, laufzeit)["abstand_s"]
-    takte = _takte_schongang(vorab_abstand)
+    # Die Tagesklasse hängt am Abstand: der des Abrufs, sonst ein erster Durchgang ohne sie.
+    if not (abstand := _abstand_im_abruf(coordinator)):
+        vorab = _umfang(hass, entry, coordinator, aus, PROFIL_SCHONGANG, _takte_schongang(TAG_S))
+        abstand = abrufrechnung(vorab, takt, POLL_TAKTE_UNTER_BUDGET, laufzeit)["abstand_s"]
+    takte = _takte_schongang(abstand)
     schongang = _umfang(hass, entry, coordinator, aus, PROFIL_SCHONGANG, takte)
     standard = _umfang(hass, entry, coordinator, aus, PROFIL_STANDARD, poll_takte(takt))
     gerechnet = abrufrechnung(schongang, takt, takte, laufzeit)
