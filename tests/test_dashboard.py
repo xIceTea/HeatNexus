@@ -487,13 +487,13 @@ async def test_abgeschaltete_entitaeten_stehen_als_ruhend_beim_teil(hass, anlage
         )
 
     neu("sensor", "SN1-16-0-1-0", original_name="Puffertemperatur oben")
-    neu("select", "SN1-16-0-20-15", disabled_by=er.RegistryEntryDisabler.USER)
+    abgeschaltet = neu("select", "SN1-16-0-20-15", disabled_by=er.RegistryEntryDisabler.USER)
     geloescht = neu("switch", "SN1-16-0-2-16")
     register.async_remove(geloescht.entity_id)
 
     [anlage] = anlagen.anlagen_lesen(hass)
     [teil] = anlage["teile"]
-    assert [e["entity_id"] for e in teil["ruhend"]] == ["select.puffer"]
+    assert [e["entity_id"] for e in teil["ruhend"]] == [abgeschaltet.entity_id]
     gelesen = [e["entity_id"] for e in teil["entitaeten"] + teil["ruhend"]]
     assert geloescht.entity_id not in gelesen
 
