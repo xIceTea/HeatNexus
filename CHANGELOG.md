@@ -153,6 +153,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
 - Fenster lassen am Handy die Statusleiste und den unteren Rand frei.
 - Erklärungen zu Betriebswahl, Betriebsphase, Mischer, Einmalladung und Eco/Comfort stehen nur am passenden Datenpunkt.
+- Die Erklärung zur Heizkurve steht nur an der gemessenen Außentemperatur.
+- „Warmwasser laden“ hat auch am Warmwassermodul eine Erklärung zur Einmalladung.
+- AeroWIN: Die Hilfe zum Silentmode nennt nur die Stufen, die die Wärmepumpe anbietet.
 - Die Hilfe nennt nur Karten, die es an der Anlage gibt.
 - Der Karteneditor zeigt „Anordnung“ nur, wenn Werte gewählt sind.
 

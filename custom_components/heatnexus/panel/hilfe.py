@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ..helpers import mustername
+from ..helpers import enum_texte, mustername
 
 # ---------------------------------------------------------------------------
 # Erklärungen („?")
@@ -62,7 +62,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
         "Meldet der Anlage, dass die Arbeit erledigt ist, und setzt die zugehörige Reinigungsaufforderung zurück. Jede Taste betrifft nur ihren eigenen Zähler.\n\nVor Reinigungsarbeiten den Kessel über den Serviceausbrand ausschalten. Nur bestätigen, wenn wirklich gereinigt wurde — sonst meldet sich die Anlage beim nächsten Mal zu spät.",
     ),
     (
-        r"einmalladung|ww[- ]ladung",
+        r"einmalladung|ww[- ]ladung|ww-ladefreigabe",
         "Lädt den Warmwasserspeicher einmalig auf, auch während einer Sperrzeit des Warmwasserprogramms.\n\nDie Anlage startet erst, wenn die Warmwassertemperatur um die Einschalthysterese unter dem eingestellten Wert liegt. Die Hysterese ist unter „Freigabe ab Abweichung“ einstellbar, ab Werk 5 K. Die eingestellte Temperatur ist der Ausschaltpunkt.",
         ("2/16", "5/51"),
     ),
@@ -117,6 +117,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     (
         r"au(ß|ss)entemperatur",
         "Grundlage der Heizkurve: Die Anlage errechnet daraus die Vorlauftemperatur. Welcher Sensor hier gilt, lässt sich unter Konfigurieren → Allgemein festlegen.",
+        ("0/0",),
     ),
 )
 
@@ -256,9 +257,30 @@ def hilfe(name: str, adresse: str | None = None) -> str:
     return ""
 
 
+# Adressen, deren Aufzählung nur die angebotenen Stufen nennt; jede Kürzung steht im Wörterbuch.
+NUR_ANGEBOTENE = frozenset({"50/11"})
+AUFZAEHLUNG = re.compile(r"^• (.+?) — ")
+
+
 def hilfe_zu(eintrag: dict[str, Any], name: str | None = None) -> str:
     """Erklärung zu einer Entität, gesucht an ihrem deutschen Namen oder an `name`."""
-    return hilfe(name or mustername(eintrag), eintrag.get("adresse"))
+    text = hilfe(name or mustername(eintrag), eintrag.get("adresse"))
+    if eintrag.get("adresse") in NUR_ANGEBOTENE:
+        text = nur_angebotene(text, eintrag)
+    return text
+
+
+def nur_angebotene(text: str, eintrag: dict[str, Any]) -> str:
+    """Streicht die Punkte einer Aufzählung, deren Stufe die Entität nicht anbietet."""
+    angeboten = {int(w) for w in eintrag.get("optionen") or {} if str(w).isdigit()}
+    if not angeboten:
+        return text
+    stufen = enum_texte({"enum": eintrag["adresse"]})
+    fehlen = {t.casefold() for w, t in stufen.items() if w not in angeboten}
+    zeilen = text.split("\n")
+    return "\n".join(
+        z for z in zeilen if not ((m := AUFZAEHLUNG.match(z)) and m[1].casefold() in fehlen)
+    )
 
 
 # Welche Karte an welchem Feld der Nutzdaten hängt, als Pfad mit Punkten. Karten

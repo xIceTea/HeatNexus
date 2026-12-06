@@ -14,7 +14,7 @@ from ..dashboard.muster import (
 )
 from ..helpers import mustername
 from ..schema import passt as _passt
-from .hilfe import HILFE_KARTEN, hilfe, hilfe_zu
+from .hilfe import HILFE_KARTEN, hilfe_zu
 from .muster import (
     BETRIEBSART,
     BETRIEBSART_KESSEL,
@@ -473,7 +473,7 @@ def _waermepumpen_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
     karten = []
     for teil in anlage["teile"]:
         entitaeten = teil["entitaeten"]
-        modus = kennung_suchen(entitaeten, SILENTMODE, ("select",))
+        modus = eintrag_suchen(entitaeten, SILENTMODE, ("select",))
         if modus is None:
             continue
         programm = eintrag_suchen(entitaeten, SILENTMODE_PROGRAMM, ("sensor",))
@@ -481,8 +481,8 @@ def _waermepumpen_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
             {
                 "id": teil["id"],
                 "titel": teil["name"],
-                "silentmode": modus,
-                "silentmode_hilfe": hilfe("Silentmode"),
+                "silentmode": modus["entity_id"],
+                "silentmode_hilfe": hilfe_zu(modus, "Silentmode"),
                 "faktor": kennung_suchen(entitaeten, SILENTMODE_FAKTOR, ("number",)),
                 "programm": programm["entity_id"] if programm else None,
                 # Der Dialog zeigt die Bezeichnung aus dem Reiter Zeitprogramme.

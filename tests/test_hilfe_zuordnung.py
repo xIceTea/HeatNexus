@@ -148,6 +148,84 @@ def test_der_mischertext_gilt_nur_fuer_den_heizkreismischer(panel):
     assert not _text_zu(daten, "Rücklaufhochhaltung Stellwert")
 
 
+def test_die_ladefreigabe_am_warmwasser_erklaert_die_einmalladung(panel):
+    freigabe = entitaet(
+        "select.ww_ladefreigabe", "WW-Ladefreigabe starten", "2/16", optionen={0: "Aus", 1: "Ein"}
+    )
+    ist = entitaet("sensor.ww_ist", "WW-Temperatur Aktueller Wert", "0/4")
+    daten = _daten(panel, teil("Warmwasser", 2, [ist, freigabe]))
+
+    taste = next(e for e in daten["schnellzugriff"] if e["entity"] == "select.ww_ladefreigabe")
+    assert "einmalig" in taste["hilfe"]
+    assert "einmalig" in _text_zu(daten, "WW-Ladefreigabe starten")
+
+
+def test_die_heizkurve_steht_nur_an_der_gemessenen_aussentemperatur(panel):
+    heizkreis = teil(
+        "Heizkreis",
+        14,
+        [
+            entitaet("sensor.aussen", "Außentemperatur", "0/0"),
+            entitaet("number.frostschutz", "Frostschutzgrenze Außentemperatur", "3/23"),
+            entitaet("number.kuehlgrenze", "Kühlgrenze Aussentemperatur", "3/36"),
+        ],
+    )
+    waermepumpe = teil(
+        "AeroWIN",
+        27,
+        [
+            entitaet("number.min_heizen", "Minimale Außentemperatur Heizen", "51/47"),
+            entitaet("sensor.aussen_regelung", "Aussentemperatur Regelung", "52/10"),
+        ],
+    )
+
+    daten = _daten(panel, heizkreis, waermepumpe)
+
+    assert "Heizkurve" in _text_zu(daten, "Außentemperatur")
+    for name in (
+        "Frostschutzgrenze Außentemperatur",
+        "Kühlgrenze Aussentemperatur",
+        "Minimale Außentemperatur Heizen",
+        "Aussentemperatur Regelung",
+    ):
+        assert not _text_zu(daten, name), name
+
+
+def _silentmode(panel, optionen: dict) -> str:
+    modus = entitaet("select.silent", "Silentmode", "50/11", optionen=optionen)
+    daten = _daten(panel, teil("AeroWIN", 27, [modus]))
+    assert daten["steuerung"]["waermepumpen"][0]["silentmode_hilfe"] == _text_zu(
+        daten, "Silentmode"
+    )
+    return _text_zu(daten, "Silentmode")
+
+
+def test_der_silentmode_nennt_nur_die_angebotenen_stufen(panel):
+    zwei = _silentmode(panel, {0: "Aus", 1: "Mode 1"})
+    drei = _silentmode(panel, {0: "Off", 1: "Mode 1", 2: "Mode 2"})
+
+    assert "• Mode 1 — " in zwei
+    assert "Mode 2" not in zwei
+    assert "• Mode 2 — " in drei
+
+
+def test_jede_kuerzung_des_silentmode_steht_im_woerterbuch():
+    import json
+    from pathlib import Path
+
+    from custom_components.heatnexus.panel.hilfe import hilfe_zu
+
+    sprachen = Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus" / "sprachen"
+    texte = {
+        hilfe_zu({"name": "Silentmode", "adresse": "50/11", "optionen": optionen})
+        for optionen in ({0: "Aus", 1: "Mode 1"}, {0: "Aus", 2: "Mode 2"}, {0: "Aus", 1: "", 2: ""})
+    }
+    assert len(texte) == 3
+    for sprache in ("en", "nl"):
+        woerterbuch = json.loads((sprachen / f"{sprache}.json").read_text(encoding="utf-8"))
+        assert all(text in woerterbuch for text in texte), sprache
+
+
 # ---------------------------------------------------------------------------
 # Karten im Hilfe-Reiter
 # ---------------------------------------------------------------------------
