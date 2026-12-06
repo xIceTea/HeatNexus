@@ -255,6 +255,19 @@ HILFE_KARTEN = {
         "Langzeitstatistik. Wie viel heute und in diesem Monat dazukam, zeigt "
         "das Dashboard „Heizung“ in der Ansicht „Statistik“."
     ),
+    "Menüansicht": (
+        "Die Menüansicht zeigt die Bedienebenen eines Geräts wie das "
+        "Bediengerät. Eine Zeile je Gerät öffnet Info- und Betreiberebene, "
+        "Service- und Werksebene sehen nur Administratoren. Du öffnest die "
+        "Serviceebene auch direkt, indem du den Reiter „Wartung“ drei Sekunden "
+        "gedrückt hältst. „Neu lesen“ holt die Werte des gezeigten Menüs sofort "
+        "von der Anlage; danach ruht die Taste zehn Sekunden. Mit „Aufnehmen“ "
+        "übernehmen Administratoren einzelne Werte als Entität in Home "
+        "Assistant. Neben jedem Wert steht, wie viele Abfragen je Durchlauf er "
+        "kostet. Die Sitzung endet 15 Minuten nach dem Verlassen der Ansicht "
+        "und spätestens 60 Minuten nach dem Öffnen. „Verlängern“ setzt diese 60 "
+        "Minuten neu."
+    ),
     "Verlauf (24 Stunden)": (
         "Jede Linie lässt sich an- und abschalten. Vorausgewählt sind die "
         "Temperaturen der Anlage, die Außentemperatur und die Kesselleistung."
