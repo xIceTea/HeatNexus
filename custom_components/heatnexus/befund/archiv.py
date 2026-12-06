@@ -12,7 +12,9 @@ TAGE_TAGE = 400
 UNTER_K = 3.0
 # Ein abgeschalteter Heizkreis meldet je nach Steuerung 0 oder sein Frostschutz-Soll von 5 °C.
 SOLL_AUS_C = 5.0
-FASSUNG = 4
+# Ein Tag zählt erst mit so vielen Stundenwerten; der DWD verlangt mehr als 21 je Tagesmittel.
+MIN_STUNDEN = 21
+FASSUNG = 5
 HEIZKREIS = "hk"
 KESSEL = "k"
 MESSWERTE = ("at", "vl", "vi", "soll")
@@ -114,6 +116,12 @@ def _stunde_kessel(messungen: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def vollstaendig(tag: dict[str, Any]) -> bool:
+    """Ob genug Stundenwerte den Tag tragen; ältere Tage ohne Zahl gelten als vollständig."""
+    stunden = tag.get("stunden")
+    return stunden is None or stunden >= MIN_STUNDEN
+
+
 def heizstunde(stunde: dict[str, Any]) -> bool:
     """Eine Stunde, in der der Heizkreis ein Vorlauf-Soll über dem Frostschutz hatte."""
     return (stunde.get("vl") or 0) > SOLL_AUS_C
@@ -134,6 +142,7 @@ def _unter(stunden: list[dict[str, Any]]) -> tuple[int, int]:
 def _tag_heizkreis(stunden: list[dict[str, Any]]) -> dict[str, Any]:
     unter, folge = _unter(stunden)
     return {
+        "stunden": len(stunden),
         "at": _mittel(s.get("at") for s in stunden),
         "heizh": sum(heizstunde(s) for s in stunden),
         "unter": unter,
@@ -190,6 +199,7 @@ def _bekannt(stunden: list[dict[str, Any]], feld: str) -> list[bool]:
 def _tag_kessel(stunden: list[dict[str, Any]]) -> dict[str, Any]:
     kwh = [s["kwh"] for s in stunden if s.get("kwh") is not None]
     return {
+        "stunden": len(kwh),
         "starts": _letzter(stunden, "starts"),
         "bh": _letzter(stunden, "bh"),
         "kwh": round(sum(kwh), 1) if kwh else None,
@@ -425,15 +435,28 @@ class Archiv:
         return [{"zeit": k, **v} for k, v in sorted(self.stunden_hk.get(kreis, {}).items())]
 
     def tage_heizkreis(self, kreis: str) -> list[dict[str, Any]]:
-        """Abgeschlossene Tage eines Heizkreises, aufsteigend."""
-        return [{"datum": d, **v} for d, v in sorted(self.tage_hk.get(kreis, {}).items())]
+        """Abgeschlossene, vollständige Tage eines Heizkreises, aufsteigend."""
+        return [
+            {"datum": d, **v}
+            for d, v in sorted(self.tage_hk.get(kreis, {}).items())
+            if vollstaendig(v)
+        ]
 
     def tage_kessel(self, kessel: str, at_je_tag: dict[str, float]) -> list[dict[str, Any]]:
-        """Kesseltage mit dem Tagesmittel der Anlage; ob geheizt wurde, setzt die Auswertung."""
+        """Kesseltage mit dem Tagesmittel der Anlage; ob geheizt wurde, setzt die Auswertung.
+
+        Zählerstände bleiben an jedem Tag; die Wärme nur an vollständigen.
+        """
         return [
             {"datum": d, **v, "at": at_je_tag.get(d), "heiztag": False}
+            | ({} if vollstaendig(v) else {"kwh": None})
             for d, v in sorted(self.tage_k.get(kessel, {}).items())
         ]
+
+    def zuletzt_umgestellt(self, adresse: str) -> str | None:
+        """Der letzte Tag, an dem sich der Wert dieser Adresse an der Steuerung geändert hat."""
+        tage = [d for d, liste in self.umstellungen.items() if any(e[1] == adresse for e in liste)]
+        return max(tage, default=None)
 
     def pflege_eintrag(self, kennung: str, art: str) -> dict[str, Any]:
         """Der gespeicherte Stand einer Pflege, als Kopie; leer, wenn es keinen gibt."""

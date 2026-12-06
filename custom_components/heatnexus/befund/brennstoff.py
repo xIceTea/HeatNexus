@@ -16,7 +16,8 @@ EINHEIT = {"pellets": "t", "hackgut": "Srm", "scheitholz": "Rm"}
 # Schüttraummeter, Scheitholz Buche W20 je Raummeter; daraus 488 kg Buche je Raummeter.
 HEIZWERT = {"pellets": 4800.0, "hackgut": 745.0, "scheitholz": 1885.0}
 KG_JE_RM = 488.0
-WIRKUNGSGRAD = 0.9
+# Jahresnutzungsgrad im Feld 70 bis 90 % (DBFZ KombiOpt 2018, BMVIT 28a/2011); 0,8 liegt in der Mitte.
+WIRKUNGSGRAD = 0.8
 KORREKTUR_MIN, KORREKTUR_MAX = 0.5, 2.0
 KORREKTUREN = 3
 MITTEL_TAGE = 14
@@ -42,7 +43,10 @@ def weise_von(fct_type: int | None, hat_zaehler: bool) -> str:
 
 
 def fuellmenge(nennleistung: float | None) -> float:
-    """Füllraum in kg Buche laut Anleitung: LogWIN Premium bis 30 kW 50 kg, darüber 64 kg."""
+    """Füllraum in kg Buche laut Anleitung: LogWIN Premium bis 30 kW 50 kg, darüber 64 kg.
+
+    Der LogWIN Klassik fasst 37 kg; die Steuerung unterscheidet beide nicht, der Wert ist einstellbar.
+    """
     return 64.0 if (nennleistung or 0) >= 35 else 50.0
 
 

@@ -203,6 +203,17 @@ def test_der_reinigungstag_zaehlt_nicht_zum_bezug(wp):
     assert b.wert == pytest.approx(0.0, abs=0.05)
 
 
+def test_band_braucht_sieben_tage_je_seite(wp):
+    """Einzelne Tage streuen über ±10 %; erst ein Mittel aus sieben Tagen trägt den Vergleich."""
+    tage = _reihe(wp, 4.0, 3.5, baender=(2.0,))
+    jetzt = [t for t in sorted(tage) if t >= (HEUTE - timedelta(days=28)).isoformat()]
+    for t in jetzt[6:]:
+        del tage[t]
+    assert wp.vergleich(tage, None, HEUTE).status == "sammelt"
+    tage[jetzt[6]] = tag(wp, 3.5)
+    assert wp.vergleich(tage, None, HEUTE).status == "hinweis"
+
+
 def test_ohne_tage_sammelt(wp):
     b = wp.vergleich({}, None, HEUTE, inkl_warmwasser=True)
     assert b.status == "sammelt"

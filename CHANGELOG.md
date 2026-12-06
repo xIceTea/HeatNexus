@@ -144,6 +144,19 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
 - Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
 - LogWIN, AeroWIN: Die Auswertung meldet nicht mehr, die Anlage habe keinen eigenen Wärmeerzeuger.
+- Die Heizgrenze lässt Tage aus, an denen die Automatik auf Warmwasser stellt.
+- Die Heizgrenze meldet erst ab 3 K Abstand; die Steuerung schaltet ±1 K.
+- Die Heizgrenze zählt erst ab der letzten Änderung von TA Heizbetrieb.
+- Tage mit weniger als 21 Stundenwerten zählen in der Auswertung nicht.
+- „Vorlauf unter Soll“ zählt die letzten 28 Heiztage.
+- „Räume am Ziel“ zählt Abweichungen bis 1 K als am Ziel.
+- Die Nachtabsenkung meldet nur Nächte mit Heizen; Kachel und Hinweis gelten ab 1 K.
+- AeroWIN: Der Gütegrad vergleicht erst ab sieben Tagen je Band.
+- Energie je Heizgradtag zeigt die Einheit kWh/Kd.
+- Der Vorrat rechnet ohne Angabe der Anlage mit 80 % Wirkungsgrad.
+- Die Hilfe zu „Laufzeit je Start“ nennt die Minimale Laufzeit der Steuerung.
+- Die Hilfe zum Wärmespeicher beschreibt eine gemessene Auskühlzeit.
+- LogWIN: Die Hilfe zum Vorrat nennt den Füllraum von Klassik und Premium.
 
 **Oberfläche**
 - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.

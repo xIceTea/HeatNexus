@@ -101,10 +101,13 @@ export function raumanteile(jeRaum) {
 
 export const RAUMKLASSEN = [
   ["unter", "unter Ziel", HINWEIS],
-  ["am", "am Ziel ±0,5 K", GUT],
-  ["leicht", "0,5–1 K darüber", GUT_BLASS],
-  ["ueber", "über 1 K darüber", HINWEIS],
+  ["am", "am Ziel ±1 K", GUT],
+  ["leicht", "1–2 K darüber", GUT_BLASS],
+  ["ueber", "über 2 K darüber", HINWEIS],
 ];
+
+// Ab diesem Abstand zum Absenkziel gilt eine Nacht als Hinweis, wie im Server (`NACHT_HINWEIS_K`).
+export const NACHT_HINWEIS_K = 1;
 
 export const BefundKachelMixin = (Basis) =>
   class extends Basis {
@@ -284,7 +287,7 @@ export const BefundKachelMixin = (Basis) =>
         const tag = teil.von === teil.bis ? kurzdatum(teil.von) : `${kurzdatum(teil.von)}–${kurzdatum(teil.bis)}`;
         return {
           gewicht: 1,
-          ton: Math.abs(wert) > 0.5 ? HINWEIS : GUT,
+          ton: Math.abs(wert) > NACHT_HINWEIS_K ? HINWEIS : GUT,
           text: teile.length <= 9 ? vz(Math.round(wert * 10) / 10) : "",
           tipp: this._tMit("{datum}: {wert} K", { datum: tag, wert: vz(Math.round(wert * 10) / 10) }),
         };

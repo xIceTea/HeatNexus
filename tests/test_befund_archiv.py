@@ -145,7 +145,30 @@ def test_vortag_entsteht_auch_nach_neustart_ueber_mitternacht(a):
     neu = a.Archiv.aus_dict(archiv.als_dict())
     assert neu.tage_heizkreis("hk") == []
     neu.messen("hk", datetime(2026, 10, 2, 0, 10), werte())
-    assert [t["datum"] for t in neu.tage_heizkreis("hk")] == ["2026-10-01"]
+    assert list(neu.tage_hk["hk"]) == ["2026-10-01"]
+
+
+def test_ein_tag_zaehlt_erst_ab_21_stundenwerten(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in [*range(20), 24, *range(25, 46), 48]:
+        archiv.messen("hk", t + timedelta(hours=h), werte())
+        archiv.messen_kessel("k", t + timedelta(hours=h), {"starts": 100.0, "bh": 50.0, "kw": 5.0})
+    assert [t["datum"] for t in archiv.tage_heizkreis("hk")] == ["2026-10-02"]
+    kessel = archiv.tage_kessel("k", {})
+    assert [(t["datum"], t["kwh"], t["bh"]) for t in kessel] == [
+        ("2026-10-01", None, 50.0),
+        ("2026-10-02", 110.0, 50.0),
+    ]
+
+
+def test_letzte_umstellung_einer_adresse(a):
+    archiv = a.Archiv()
+    archiv.umstellen(datetime(2026, 10, 3, 9, 0), "/1/60/0/3/21/0", "18", "anlage")
+    archiv.umstellen(datetime(2026, 10, 9, 9, 0), "/1/60/0/3/2/0", "5", "anlage")
+    archiv.umstellen(datetime(2026, 10, 5, 9, 0), "/1/60/0/3/21/0", "17", "heatnexus")
+    assert archiv.zuletzt_umgestellt("/1/60/0/3/21/0") == "2026-10-05"
+    assert archiv.zuletzt_umgestellt("/1/61/0/3/21/0") is None
 
 
 def test_messen_meldet_abgeschlossene_stunde(a):

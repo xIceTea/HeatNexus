@@ -176,4 +176,4 @@ def energie(
     if wert <= 0:
         return form.Befund("energie", form.SAMMELT, angaben=angaben)
     stufe = form.stufe(len(heiztage), ENERGIE_VORLAEUFIG, ENERGIE_BELASTBAR)
-    return form.Befund("energie", form.UNAUFFAELLIG, wert, "kWh", stufe, angaben)
+    return form.Befund("energie", form.UNAUFFAELLIG, wert, "kWh/Kd", stufe, angaben)

@@ -35,6 +35,8 @@ class Kreis:
     aussen_nacht: float | None = None
     ta_heiz: float | None = None
     ta_absenk: float | None = None
+    # Tag der letzten Änderung von `3/21` TA Heizbetrieb; die Heizgrenze zählt erst danach.
+    ta_heiz_seit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -144,7 +146,9 @@ def _haus(archiv: Archiv, kreis: Kreis) -> dict[str, Any]:
         speicher = haus.waermespeicher(kreis.modell, kreis.raum, kreis.aussen_nacht)
     befunde = [
         _als_dict(speicher),
-        _als_dict(haus.heizgrenze(tage, kreis.ta_heiz), eingestellt=kreis.ta_heiz),
+        _als_dict(
+            haus.heizgrenze(tage, kreis.ta_heiz, kreis.ta_heiz_seit), eingestellt=kreis.ta_heiz
+        ),
     ]
     return {"art": "haus", "kennung": kreis.kennung, "titel": kreis.name, "befunde": befunde}
 

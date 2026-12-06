@@ -41,10 +41,10 @@ export const BefundBandMixin = (Basis) =>
     /** Was „Räume am Ziel“ zum Hinweis macht: zu warm im Mittel oder ein Raum zu oft daneben. */
     _befundRaumanlass(anlass) {
       const n = anlass.anteil;
-      if (anlass.art === "warm") return this._tMit("{n} % der Heizstunden mehr als 0,5 K über dem Ziel", { n });
+      if (anlass.art === "warm") return this._tMit("{n} % der Heizstunden mehr als 1 K über dem Ziel", { n });
       const zustand = this._hass && this._hass.states && this._hass.states[anlass.raum];
       const raum = (zustand && zustand.attributes.friendly_name) || anlass.raum;
-      const text = anlass.art === "unter" ? "{raum}: {n} % der Heizstunden mehr als 0,5 K unter dem Ziel" : "{raum}: {n} % der Heizstunden mehr als 1 K über dem Ziel";
+      const text = anlass.art === "unter" ? "{raum}: {n} % der Heizstunden mehr als 1 K unter dem Ziel" : "{raum}: {n} % der Heizstunden mehr als 2 K über dem Ziel";
       return this._tMit(text, { raum, n });
     }
 
