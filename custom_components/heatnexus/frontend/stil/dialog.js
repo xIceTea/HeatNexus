@@ -57,4 +57,11 @@ export const DIALOG = `
     border-color: var(--hn-haupttaste-rand);
   }
   .dialog-taste[hidden] { display: none; }
+  /* Vergleich vor dem Ändern: links der Begriff, rechts der Wert. */
+  .dialog-vergleich {
+    display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 14px 0 0; padding: 10px 12px;
+    border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-variant-numeric: tabular-nums;
+  }
+  .dialog-vergleich dt { color: var(--hn-gedaempft); }
+  .dialog-vergleich dd { margin: 0; font-weight: 600; text-align: right; }
 `;
