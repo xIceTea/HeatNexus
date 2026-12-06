@@ -425,6 +425,116 @@ async def test_gescheitertes_lesen_steht_in_jeder_antwort(
     ]
 
 
+def _letztes_menue_weg(anlage) -> tuple[str, dict]:
+    """Das letzte Menü scheitert, bis der Test `kaputt["an"]` löscht."""
+    import aiohttp
+
+    letztes = max(anlage.spiel.funktionen[KESSEL]["menus"], key=int)
+    abruf, kaputt = anlage.client._menue_abruf, {"an": True}
+
+    async def _menue_abruf(url):
+        if kaputt["an"] and url.partition("?")[0].endswith(f"{KESSEL}/{letztes}"):
+            raise aiohttp.ClientError("weg")
+        return await abruf(url)
+
+    anlage.client._menue_abruf = _menue_abruf
+    return letztes, kaputt
+
+
+@pytest.mark.parametrize("befehl", ["lesen", "oeffnen"])
+async def test_gescheitertes_lesen_liest_die_fehlenden_menues_nach(
+    hass, hass_ws_client, anlage, befehl
+):
+    from custom_components.heatnexus.client.ebene_auf_zeit import AUFFRISCHEN_S
+
+    letztes, kaputt = _letztes_menue_weg(anlage)
+    menues = len(anlage.spiel.funktionen[KESSEL]["menus"])
+    ws = await hass_ws_client(hass)
+    assert (await _oeffnen(hass, ws, anlage.kennung))["success"]
+    offen = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung]
+    stand = (await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung))["result"]
+    assert stand["fehler"] == "nicht_erreichbar" and stand["liest"] is False, "die Meldung steht"
+
+    kaputt["an"] = False
+    anlage.spiel.anfragen.clear()
+    if befehl == "lesen":
+        offen.gescheitert -= AUFFRISCHEN_S  # die nächste Auffrischung ist fällig
+    antwort = (await _senden(ws, type=f"heatnexus/service/{befehl}", geraet=anlage.kennung))[
+        "result"
+    ]
+    assert antwort["liest"] is True and antwort["fehler"] is None
+    await offen.aufgabe
+    fertig = (await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung))["result"]
+    assert fertig["fehler"] is None
+    assert fertig["fortschritt"] == {"gelesen": menues, "menues": menues}
+    assert {url.partition("?")[0] for url, _ in anlage.spiel.anfragen} == {
+        f"/api/1.0/lookup{KESSEL}/{letztes}"
+    }
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+
+
+async def test_zeitgrenze_ueber_websocket_steht_in_der_antwort(
+    hass, hass_ws_client, anlage, monkeypatch
+):
+    import asyncio
+
+    from custom_components.heatnexus.client import ebene_auf_zeit
+
+    monkeypatch.setattr(ebene_auf_zeit, "LESEN_MAX_S", 0.05)
+    _anhalten(anlage.client)  # keine Menüanfrage kommt je zurück
+    ws = await hass_ws_client(hass)
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    offen = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung]
+    await asyncio.wait_for(asyncio.shield(offen.aufgabe), 5)
+    antwort = (await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung))["result"]
+    assert antwort["fehler"] == "zeitueberschreitung" and antwort["liest"] is False
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+
+
+async def test_schliessen_beendet_nur_die_eigene_ansicht(hass, hass_ws_client, anlage):
+    erste, zweite = await hass_ws_client(hass), await hass_ws_client(hass)
+    assert (await _oeffnen(hass, erste, anlage.kennung))["success"]
+    assert (await _senden(zweite, type="heatnexus/service/oeffnen", geraet=anlage.kennung))[
+        "success"
+    ]
+    offen = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung]
+    assert (await _senden(erste, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+    assert hass.data["heatnexus_ebene_auf_zeit"].get(anlage.kennung) is offen
+    gelesen = await _senden(zweite, type="heatnexus/service/lesen", geraet=anlage.kennung)
+    assert gelesen["success"], gelesen
+
+    dritte = await hass_ws_client(hass)
+    assert (await _senden(dritte, type="heatnexus/service/lesen", geraet=anlage.kennung))["success"]
+    await dritte.close()
+    await hass.async_block_till_done()
+    assert hass.data["heatnexus_ebene_auf_zeit"].get(anlage.kennung) is offen, (
+        "Abriss schließt nicht"
+    )
+    assert (await _senden(zweite, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+    assert anlage.kennung not in hass.data["heatnexus_ebene_auf_zeit"], (
+        "die letzte Ansicht schließt"
+    )
+
+
+async def test_entladen_haengt_einen_haken_je_eintrag_an(hass, hass_ws_client, anlage):
+    ws = await hass_ws_client(hass)
+    vorher = len(anlage.eintrag._on_unload or [])
+    for _ in range(3):
+        assert (await _oeffnen(hass, ws, anlage.kennung))["success"]
+        assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+            "success"
+        ]
+    assert len(anlage.eintrag._on_unload or []) == vorher + 1
+
+
 def test_logbuch_zeigt_unendlich_als_text():
     from custom_components.heatnexus.client.ebene_auf_zeit import anzeige
 
