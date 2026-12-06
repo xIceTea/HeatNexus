@@ -53,6 +53,7 @@ def test_energie_zieht_den_sockel_ab(k):
     winter = reihe(10, monat=11, kwh=120.0, at=10.0)
     befund = k.energie(sommer + winter, grenze=15.0, heizgrenze=17.0)
     assert befund.wert == pytest.approx(10.0)
+    assert befund.einheit == "kWh/Kd"
     assert befund.angaben["sockel"] == pytest.approx(20.0)
     assert befund.stufe == "vorlaeufig"
 

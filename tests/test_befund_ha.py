@@ -612,7 +612,7 @@ async def test_brennstoff_vorrat_lieferung_und_reichweite(hass, anlage):
     assert vorrat.native_value == 10.0
     reichweite = sensoren[0]
     reichweite.hass = hass
-    assert reichweite.native_value == heute + timedelta(days=56)
+    assert reichweite.native_value == heute + timedelta(days=50)
     await vorrat.async_geliefert(menge=20.0, rest=5.0)
     assert vorrat.native_value == 25.0
     # Die Kennungen stehen am Sensor; ein eingetragener Bestand gehört nicht dazu.

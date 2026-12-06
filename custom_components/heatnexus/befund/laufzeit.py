@@ -574,6 +574,7 @@ class Sammler:
             raum=raumwert(ist, konfig.get("raum_art", "mittel")) if ist else None,
             ta_heiz=self._wert(p, TA_HEIZ),
             ta_absenk=self._wert(p, TA_ABSENK),
+            ta_heiz_seit=self.archiv.zuletzt_umgestellt(f"{p}{TA_HEIZ}"),
         )
 
     def _kessel(self, prefix: str) -> auswertung.Kessel:

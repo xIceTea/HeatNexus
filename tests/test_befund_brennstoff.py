@@ -43,7 +43,8 @@ def test_verbrauch_aus_waerme(bs):
     tage_k = {d: {"kwh": 120.0} for d in tage(3)}
     lager = {"art": "hackgut", "weise": "waerme"}
     verbrauch = bs.tagesverbrauch(lager, tage_k, {})
-    assert verbrauch[tage(1)[0]] == pytest.approx(120 / (0.9 * 745), abs=1e-4)
+    # Ohne Angabe der Steuerung gilt der mittlere Nutzungsgrad aus Feldmessungen, 80 %.
+    assert verbrauch[tage(1)[0]] == pytest.approx(120 / (0.8 * 745), abs=1e-4)
 
 
 def test_verbrauch_aus_zaehler_der_steuerung(bs):
@@ -93,7 +94,7 @@ def test_korrektur_wirkt_auf_den_verbrauch(bs):
     tage_k = {d: {"kwh": 120.0} for d in tage(2)}
     lager = {"art": "hackgut", "weise": "waerme", "korrekturen": [1.2, 1.4]}
     verbrauch = bs.tagesverbrauch(lager, tage_k, {})
-    assert next(iter(verbrauch.values())) == pytest.approx(1.3 * 120 / (0.9 * 745), abs=1e-4)
+    assert next(iter(verbrauch.values())) == pytest.approx(1.3 * 120 / (0.8 * 745), abs=1e-4)
 
 
 def test_bestand_zieht_verbrauch_seit_lieferung_ab(bs):
