@@ -19,7 +19,7 @@ HEIZKREIS = "SN1-2-0"
 class Coordinator:
     label = "Anlage A"
     host = "192.0.2.10"
-    client = SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1")
+    client = SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", ist_touch=False)
 
     def __init__(self) -> None:
         """Ein Heizkreis und ein Kessel mit Zählern."""
@@ -1556,7 +1556,7 @@ async def test_abgas_o2_ohne_entitaet_bleibt_nach_neustart_bekannt(hass, anlage)
     sammler.archiv = Archiv.aus_dict(sammler.archiv.als_dict())
     del daten["oids"][f"{KESSEL}/0/42/0"]
     sammler.coordinator.client = SimpleNamespace(
-        steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True
+        steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
     )
     registry = er.async_get(hass)
     verlust = registry.async_get_or_create(

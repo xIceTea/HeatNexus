@@ -689,7 +689,7 @@ async def test_eine_steuerung_kommt_nachtraeglich_dazu(flow, monkeypatch):
         flow, monkeypatch, [{"host": A, "label": "Kesselhaus", "kennung": "k-a"}], geschrieben
     )
 
-    async def verbinden(host, passwort, benutzer, port=80):
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
         return [{"neuronId": "k-c", "functions": []}]
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
@@ -738,7 +738,7 @@ async def test_eine_steuerung_eines_anderen_eintrags_kommt_nicht_dazu(flow, monk
     )
     optionen.hass.config_entries.async_entries = lambda _domain: [anderer]
 
-    async def verbinden(host, passwort, benutzer, port=80):
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
         return [{"neuronId": "kb", "functions": []}]
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
@@ -757,7 +757,7 @@ async def test_ohne_verbindung_kommt_keine_steuerung_dazu(flow, monkeypatch):
     geschrieben = {}
     optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
 
-    async def verbinden(host, passwort, benutzer, port=80):
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
         raise CannotConnect
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
@@ -785,7 +785,7 @@ async def test_eine_steuerung_hinter_einer_weiterleitung_kommt_mit_port_dazu(flo
     )
     gefragt: list[tuple[str, int]] = []
 
-    async def verbinden(host, passwort, benutzer, port=80):
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
         gefragt.append((host, port))
         return [{"neuronId": "k-c", "functions": []}]
 
@@ -803,7 +803,7 @@ async def test_ein_ungueltiger_port_kommt_nicht_bis_zur_anlage(flow, monkeypatch
     geschrieben = {}
     optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
 
-    async def verbinden(host, passwort, benutzer, port=80):
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
         raise AssertionError("ohne gültigen Port wird nicht gefragt")
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)

@@ -889,3 +889,142 @@ async def test_entfernen_raeumt_die_hinweise_des_eintrags_ab(hass, eintrag):
 
     offen = [k for (domaene, k) in ir.async_get(hass).issues if domaene == DOMAIN]
     assert not [k for k in offen if eintrag.entry_id in k]
+
+
+# ---------------------------------------------------------------------------
+# Abruf festlegen: eigener Schritt nur am InfoWIN Touch
+# ---------------------------------------------------------------------------
+TOUCH = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+
+
+# Kessel und Heizkreis, wie `/1` sie meldet.
+STRUKTUR_TOUCH = [
+    {
+        "nodeId": 60,
+        "neuronId": KENNUNG,
+        "functions": [{"fctType": 9, "lock": False}, {"fctType": 20, "lock": False}],
+    }
+]
+
+
+async def _bis_nach_der_steuerung(hass, info: dict) -> dict:
+    async def verbinden(*_args, geraeteinfo: dict | None = None, **_kwargs) -> list:
+        if geraeteinfo is not None:
+            geraeteinfo.update(info)
+        return STRUKTUR_TOUCH
+
+    with patch("custom_components.heatnexus.config_flow.validate_connection", verbinden):
+        ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        ablauf = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"], {"name": "Heizhaus", "count": 1}
+        )
+        return await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"],
+            {"label": "Heizhaus", "host": ALT, "username": "USER", "password": "geheim"},
+        )
+
+
+async def _abschliessen(hass, ablauf: dict, *eingaben: dict) -> Any:
+    with patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient):
+        for eingabe in eingaben:
+            ablauf = await hass.config_entries.flow.async_configure(ablauf["flow_id"], eingabe)
+        await hass.async_block_till_done()
+    return ablauf["result"]
+
+
+def _vorgabe(ablauf: dict, feld: str):
+    return next(k for k in ablauf["data_schema"].schema if k == feld).default()
+
+
+async def test_am_touch_folgt_der_abruf_mit_vorgewaehltem_schongang(hass):
+    from custom_components.heatnexus.const import CONF_LAUFZEIT, CONF_PROFIL
+
+    ablauf = await _bis_nach_der_steuerung(hass, TOUCH)
+
+    assert ablauf["step_id"] == "abruf"
+    assert _vorgabe(ablauf, "abruf") == "schongang_60"
+    platzhalter = ablauf["description_placeholders"]
+    assert float(platzhalter["schongang"]) < float(platzhalter["standard"])
+    assert platzhalter["software_hinweis"].startswith("\n\n**Software 2.x:**")
+
+    eintrag = await _abschliessen(hass, ablauf, {"abruf": "schongang_30"}, {})
+    assert eintrag.options[ALT][CONF_PROFIL] == "schongang"
+    assert eintrag.options[ALT][CONF_LAUFZEIT] == 30
+
+
+async def test_ohne_touch_gibt_es_keinen_schritt_und_der_standard_steht_da(hass):
+    from custom_components.heatnexus.const import CONF_LAUFZEIT, CONF_PROFIL, LAUFZEIT_VORGABE
+
+    ablauf = await _bis_nach_der_steuerung(hass, {"device": "MB6621", "version": "0.10.8"})
+
+    assert ablauf["step_id"] == "scope"
+    eintrag = await _abschliessen(hass, ablauf, {})
+    assert eintrag.options[ALT][CONF_PROFIL] == "standard"
+    assert eintrag.options[ALT][CONF_LAUFZEIT] == LAUFZEIT_VORGABE
+
+
+async def test_eine_reine_laufzeitaenderung_am_alten_eintrag_laedt_nicht_neu(hass, eintrag):
+    # Der alte Eintrag führt nur die Bedienebenen; das Speichern schreibt alle Schlüssel.
+    from custom_components.heatnexus.const import CONF_LAUFZEIT
+    from custom_components.heatnexus.formulare import normalize_options
+
+    await _einrichten(hass, eintrag)
+    aufrufe = _neuladen_zaehlen(hass)
+    je_anlage = {**normalize_options(eintrag.options[ALT]), CONF_LAUFZEIT: 30}
+
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, ALT: je_anlage})
+    await hass.async_block_till_done()
+
+    assert aufrufe == []
+
+
+async def test_ausgeschriebenes_profil_mit_neuer_laufzeit_laedt_nicht_neu(hass, eintrag):
+    # Das Speichern schreibt Profil und Laufzeit immer; der alte Eintrag führt beide nicht.
+    from custom_components.heatnexus.const import CONF_LAUFZEIT, CONF_PROFIL
+    from custom_components.heatnexus.formulare import normalize_options
+
+    await _einrichten(hass, eintrag)
+    aufrufe = _neuladen_zaehlen(hass)
+    je_anlage = {**normalize_options(eintrag.options[ALT]), CONF_PROFIL: "standard"}
+
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, ALT: je_anlage})
+    await hass.async_block_till_done()
+    je_anlage = {**je_anlage, CONF_LAUFZEIT: 30}
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, ALT: je_anlage})
+    await hass.async_block_till_done()
+
+    assert aufrufe == []
+
+
+async def test_eine_unveraenderte_bezeichnung_schreibt_die_anlagendaten_nicht(hass, monkeypatch):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
+
+    daten = {"name": "Heizhaus", CONF_SYSTEMS: [{"host": ALT, "password": "geheim"}]}
+    alt = MockConfigEntry(domain=DOMAIN, version=2, minor_version=2, data=daten, options={})
+    alt.add_to_hass(hass)
+    optionen = WindhagerOptionsFlow()
+    optionen.hass = hass
+    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: alt))
+    # Ohne gespeicherte Bezeichnung zeigt das Formular die Adresse.
+    optionen._bezeichnung, optionen._ids_anpassen = ALT, False
+
+    optionen._zugang_uebernehmen(ALT, "USER", {})
+
+    assert alt.data == daten
+
+
+async def test_ein_kleines_intervall_steht_nach_dem_laden_als_60_sekunden_da(hass, eintrag):
+    from custom_components.heatnexus.const import CONF_UPDATE_INTERVAL
+
+    hass.config_entries.async_update_entry(
+        eintrag, options={**eintrag.options, CONF_UPDATE_INTERVAL: 30}
+    )
+    aufrufe = _neuladen_zaehlen(hass)
+
+    await _einrichten(hass, eintrag)
+
+    assert eintrag.options[CONF_UPDATE_INTERVAL] == 60
+    # Das Anheben läuft vor dem Update-Listener und lädt deshalb nicht neu.
+    assert aufrufe == []
