@@ -34,7 +34,9 @@ from .steuerung import (
 )
 from .suche import eintrag_suchen, erster, kennung_suchen
 
-SCHNELLZUGRIFF_MAX = 6
+# Mehr Tasten lassen die Karte am Handy rollen.
+SCHNELLZUGRIFF_VORGABE_MAX = 12
+LADEN = "warmwasser_laden"
 
 
 def _zeile(treffer: dict[str, Any], teil: dict[str, Any], untertitel: str, symbol: str) -> dict:
@@ -184,31 +186,62 @@ def _service_der_waermepumpe(teil: dict[str, Any], schluessel: tuple[str, ...]) 
     return "mode_selection" in schluessel and rolle(teil) == "waermepumpe"
 
 
-def schnellzugriff(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Die Tasten der Übersicht.
+def _ladekreis(anlage: dict[str, Any]) -> dict[str, Any] | None:
+    """Der Teil mit „Warmwasser laden“: der Warmwasserkreis, sonst der erste mit Auslöser.
 
-    Ohne Warmwasserbereitung hat auch „Warmwasser laden" nichts verloren – der
-    Datenpunkt existiert am Heizkreis trotzdem.
+    Wie in `steuerung._warmwasser_kreis` zählt der Istwert; `2/16` Freigabe starten hat jeder Heizkreis.
     """
-    hat_warmwasser = bereitet_warmwasser(alle)
+    muster, _, _, schluessel = SCHNELLZUGRIFF[LADEN]
+    mit_ausloeser = [
+        teil for teil in anlage["teile"] if _schnellzugriff_ziel(teil, muster, schluessel, True)
+    ]
+    kreis = (
+        teil
+        for teil in mit_ausloeser
+        if erster(teil["entitaeten"], WARMWASSER_IST_KENNWERT, "dhw_temperature") is not None
+    )
+    return next(kreis, mit_ausloeser[0] if mit_ausloeser else None)
+
+
+def _vorgabe_setzen(eintraege: list[dict[str, Any]], kessel: set[str]) -> None:
+    """Ohne eigene Wahl zeigt der Schnellzugriff, was die Karte „Kessel“ nicht führt, höchstens zwölf."""
+    frei = SCHNELLZUGRIFF_VORGABE_MAX
+    for eintrag in eintraege:
+        eintrag["vorgabe"] = frei > 0 and eintrag["entity"] not in kessel
+        if eintrag["vorgabe"]:
+            frei -= 1
+
+
+def schnellzugriff(
+    anlage: dict[str, Any], alle: list[dict[str, Any]], kessel: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Alle Tasten, die der Schnellzugriff anbietet, je mit Kennung und ob sie zur Vorgabe gehört.
+
+    Je Anlagenteil und Zeile von `SCHNELLZUGRIFF` gilt der erste Treffer. `kessel` sind die
+    Tasten der Karte „Kessel“ im Reiter Steuerung; sie zählen nicht zur Vorgabe.
+    """
+    ladekreis = _ladekreis(anlage) if bereitet_warmwasser(alle) else None
     hat_hybrid = any(rolle(teil) == "hybrid" for teil in anlage["teile"])
     eintraege = []
     for teil in anlage["teile"]:
-        for muster, beschriftung, symbol, schluessel in SCHNELLZUGRIFF:
-            ist_warmwasser = _passt(beschriftung, WARMWASSER)
-            if ist_warmwasser and not hat_warmwasser:
+        for art, (muster, beschriftung, symbol, schluessel) in SCHNELLZUGRIFF.items():
+            if art == LADEN and teil is not ladekreis:
                 continue
             if hat_hybrid and _service_der_waermepumpe(teil, schluessel):
                 continue
-            treffer = _schnellzugriff_ziel(teil, muster, schluessel, ist_warmwasser)
-            if treffer is not None:
-                eintraege.append(_schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle))
+            treffer = _schnellzugriff_ziel(teil, muster, schluessel, art == LADEN)
+            if treffer is None:
+                continue
+            eintrag = _schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle)
+            eintrag["kennung"] = f"{teil.get('kennung') or teil['id']}|{art}"
+            eintraege.append(eintrag)
+    _vorgabe_setzen(eintraege, {taste["entity"] for taste in kessel})
     # Den Anlagenteil nennt nur, wer sich sonst nicht unterscheiden ließe.
     titel = Counter(e["titel"] for e in eintraege)
     for eintrag in eintraege:
         if titel[eintrag["titel"]] == 1:
             del eintrag["anlagenteil"]
-    return eintraege[:SCHNELLZUGRIFF_MAX]
+    return eintraege
 
 
 def _leitwert_aus_uebersicht(teil: dict[str, Any]) -> dict[str, Any] | None:

@@ -149,11 +149,14 @@ HILFE_KARTEN = {
     "Anlagenübersicht": (
         "Der hydraulische Aufbau, gezeichnet aus dem, was die Anlage meldet. "
         "Rot ist der Vorlauf, blau der Rücklauf; eine Pumpe dreht sich, "
-        "solange sie läuft."
+        "solange sie läuft. Oben stehen Plaketten für Meldungen, einen "
+        "Sonderbetrieb des Kessels und die Verbindung zur Steuerung."
     ),
     "Systemstatus": (
-        "Die Werte, die den Zustand der ganzen Anlage beschreiben – der "
-        "Infoebene des Bediengeräts nachempfunden."
+        "Die Werte, die den Zustand der ganzen Anlage beschreiben. Vorbild ist "
+        "die Infoebene des Bediengeräts. Was das Schaubild zeigt, steht nur "
+        "dort. Sobald das Schaubild ausgeblendet ist, stehen alle Werte und "
+        "die Plaketten hier."
     ),
     "Heizkreise": (
         "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und "

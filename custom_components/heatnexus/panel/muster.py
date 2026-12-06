@@ -104,7 +104,7 @@ WARMWASSER_IST = namensmuster(
 )
 WARMWASSER_KREIS = namensmuster(r"\bww-kreis\b")
 
-# Eigene Zeilen in der Heizungsübersicht. Warmwasser und Zirkulation hängen als
+# Eigene Leitwerte der Übersicht. Warmwasser und Zirkulation hängen als
 # Datenpunkte am Heizkreis, liest man aber täglich – sie gehören in die Liste
 # der Kennwerte. Beide Schreibweisen zählen, weil die kuratierte Tabelle anders
 # benennt als die Geräte-Datenbank; der Sollwert darf nicht mitgehen, sonst
@@ -143,28 +143,43 @@ VERLAUF_SCHLUESSEL = (
 # Wie viele Linien der Verlauf höchstens von allein anschaltet.
 VERLAUF_MAX = 8
 
-# Schnellzugriff: bedienbare Datenpunkte. Ob vor dem Auslösen nachgefragt
-# wird, entscheidet `dashboard.muster.rueckfrage`; Tasten auf derselben Adresse
-# unterscheidet der Kennungszusatz in `kanonisch.GESCHWISTER`.
-SCHNELLZUGRIFF: tuple[Zeile, ...] = (
-    (r"ww einmalladung", "Warmwasser laden", "mdi:water-boiler", ()),
-    (
+# Schnellzugriff: bedienbare Datenpunkte, Rückfrage aus `dashboard.muster.rueckfrage`, Tasten auf
+# derselben Adresse trennt `kanonisch.GESCHWISTER`. Der Schlüssel ist die Art in der Kennung einer
+# Taste („<teil-kennung>|<art>“) und bleibt fest, auch wenn sich die Beschriftung ändert.
+SCHNELLZUGRIFF: dict[str, Zeile] = {
+    "warmwasser_laden": (r"ww einmalladung", "Warmwasser laden", "mdi:water-boiler", ()),
+    "reinigung": (
         r"^reinigung (durchgef|best(ä|ae)tigen)",
         "Reinigung erledigt",
         "mdi:broom",
         ("cleaning_done",),
     ),
-    (
+    "hauptreinigung": (
         r"hauptreinigung durchgef(?!.*aschetonnen)",
         "Hauptreinigung erledigt",
         "mdi:broom",
         ("main_cleaning_done",),
     ),
-    (r"serviceausbrand", "Serviceausbrand", "mdi:fire-off", ("service_burnout",)),
-    (r"kaminkehrer starten", "Kaminkehrer", "mdi:account-hard-hat", ("chimney_sweep",)),
-    (r"betriebswahl", "Betriebswahl", "mdi:tune", ("mode_selection",)),
-    (r"gew(ä|ae)hlter brennstoff", "Brennstoff wählen", "mdi:sack", ("fuel_selected",)),
-)
+    "serviceausbrand": (
+        r"serviceausbrand",
+        "Serviceausbrand",
+        "mdi:fire-off",
+        ("service_burnout",),
+    ),
+    "kaminkehrer": (
+        r"kaminkehrer starten",
+        "Kaminkehrer",
+        "mdi:account-hard-hat",
+        ("chimney_sweep",),
+    ),
+    "betriebswahl": (r"betriebswahl", "Betriebswahl", "mdi:tune", ("mode_selection",)),
+    "brennstoff": (
+        r"gew(ä|ae)hlter brennstoff",
+        "Brennstoff wählen",
+        "mdi:sack",
+        ("fuel_selected",),
+    ),
+}
 
 # Die Leistung, mit der die Kaminkehrerfunktion fährt. Sie wird vor dem
 # Auslösen abgefragt, weil die Messung an genau diesem Wert hängt.

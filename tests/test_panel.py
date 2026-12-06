@@ -995,6 +995,7 @@ def test_hybridanlage_zeigt_nur_die_betriebswahl_des_hybridmanagers(panel):
     wahlen = [e for e in eintraege if e["titel"] == "Betriebswahl"]
     assert [e["entity"] for e in wahlen] == ["select.betriebswahl_hybrid"]
     assert "anlagenteil" not in wahlen[0]
+    assert wahlen[0]["vorgabe"] is True
 
 
 def test_waermepumpe_ohne_hybridmanager_behaelt_ihre_betriebswahl(panel):
@@ -1003,6 +1004,98 @@ def test_waermepumpe_ohne_hybridmanager_behaelt_ihre_betriebswahl(panel):
     eintraege = panel.anlage_daten(anlage(wp))["schnellzugriff"]
 
     assert [e["entity"] for e in eintraege] == ["select.betriebswahl_aerowin"]
+    assert eintraege[0]["vorgabe"] is True
+
+
+def test_die_vorgabe_laesst_die_tasten_der_kesselkarte_weg(panel):
+    """Was die Karte „Kessel“ führt, steht ohne eigene Wahl nicht noch einmal im Schnellzugriff."""
+    kessel = teil(
+        "PuroWIN",
+        25,
+        [
+            entitaet("button.reinigung", "Reinigung durchgeführt"),
+            entitaet("button.hauptreinigung", "Hauptreinigung durchgeführt"),
+            entitaet("button.serviceausbrand", "Serviceausbrand"),
+            entitaet("button.kaminkehrer", "Kaminkehrer starten"),
+            entitaet("select.brennstoff", "Gewählter Brennstoff"),
+            entitaet("select.betriebswahl_kessel", "Betriebswahl"),
+        ],
+    )
+    kaskade = teil("Kaskade", 4, [entitaet("select.betriebswahl_kaskade", "Betriebswahl")])
+    puffer = teil("Puffer", 16, [entitaet("select.betriebswahl_puffer", "Betriebswahl")])
+
+    daten = panel.anlage_daten(anlage(kessel, kaskade, puffer))
+
+    vorgabe = {e["entity"] for e in daten["schnellzugriff"] if e["vorgabe"]}
+    assert vorgabe == {
+        "select.betriebswahl_kessel",
+        "select.betriebswahl_kaskade",
+        "select.betriebswahl_puffer",
+    }
+    kesselkarte = {e["entity"] for e in daten["steuerung"]["kessel"]}
+    angeboten = {e["entity"] for e in daten["schnellzugriff"]}
+    assert kesselkarte and kesselkarte <= angeboten - vorgabe
+
+
+def test_warmwasser_laden_steht_nur_am_warmwasserkreis(panel):
+    """Jeder Heizkreis führt `2/16` Freigabe starten; geladen wird am Kreis mit dem Istwert."""
+
+    def kreis(name: str, *mehr):
+        ausloeser = entitaet(f"switch.freigabe_{name}", "Freigabe starten", adresse="2/16")
+        wahl = entitaet(f"select.betriebswahl_{name}", "Betriebswahl")
+        return teil(name, 14, [ausloeser, wahl, *mehr])
+
+    ist = entitaet("sensor.ww_ist", "Warmwasser Ist-Temperatur")
+    eintraege = panel.anlage_daten(anlage(kreis("HK1"), kreis("HK2", ist)))["schnellzugriff"]
+
+    laden = [e for e in eintraege if e["titel"] == "Warmwasser laden"]
+    assert [e["entity"] for e in laden] == ["switch.freigabe_HK2"]
+    assert laden[0]["kennung"] == "geraet_HK2|warmwasser_laden"
+
+
+def test_die_vorgabe_hat_hoechstens_zwoelf_tasten(panel):
+    kreise = [
+        teil(f"HK{nr:02}", 14, [entitaet(f"select.betriebswahl_{nr}", "Betriebswahl")])
+        for nr in range(14)
+    ]
+
+    eintraege = panel.anlage_daten(anlage(*kreise))["schnellzugriff"]
+
+    assert len(eintraege) == 14
+    assert [e["vorgabe"] for e in eintraege] == [True] * 12 + [False] * 2
+
+
+def test_je_anlagenteil_und_zeile_gilt_der_erste_treffer(panel):
+    """Neben `50/68` Betriebswahl bekommt `59/99` Betriebswahl Energy Pilot keine eigene Taste."""
+    wp = teil(
+        "AeroWIN",
+        27,
+        [
+            entitaet("select.betriebswahl", "Betriebswahl", adresse="50/68"),
+            entitaet("select.betriebswahl_ep", "Betriebswahl Energy Pilot", adresse="59/99"),
+        ],
+    )
+    wp["kennung"] = "SN1-27-0"
+    kreis = teil("UMLZ", 14, [entitaet("select.betriebswahl_hk", "Betriebswahl")])
+    kreis["kennung"] = "SN1-14-0"
+
+    eintraege = panel.anlage_daten(anlage(wp, kreis))["schnellzugriff"]
+
+    assert [(e["entity"], e["kennung"]) for e in eintraege] == [
+        ("select.betriebswahl", "SN1-27-0|betriebswahl"),
+        ("select.betriebswahl_hk", "SN1-14-0|betriebswahl"),
+    ]
+
+
+def test_die_kennung_haengt_nicht_am_namen_des_anlagenteils(panel):
+    """Umbenennen eines Anlagenteils darf eine gewählte Taste nicht verlieren."""
+    eintraege = []
+    for name in ("Puffer", "Pufferspeicher Keller"):
+        puffer = teil(name, 16, [entitaet("select.betriebswahl_puffer", "Betriebswahl")])
+        puffer["kennung"] = "SN1-16-0"
+        eintraege += panel.anlage_daten(anlage(puffer))["schnellzugriff"]
+
+    assert {e["kennung"] for e in eintraege} == {"SN1-16-0|betriebswahl"}
 
 
 # ---------------------------------------------------------------------------
