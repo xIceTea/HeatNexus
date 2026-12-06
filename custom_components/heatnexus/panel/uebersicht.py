@@ -28,6 +28,7 @@ from .steuerung import (
     ausloeser_optionen,
     bereitet_warmwasser,
     kaminkehrer_bedienung,
+    ladeteil,
     warmwasser_bedienung,
     warmwasser_rueckfrage,
     ww_ausloeser,
@@ -146,11 +147,9 @@ def stoerungen(anlage: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _schnellzugriff_ziel(
-    teil: dict[str, Any], muster: str, schluessel: tuple[str, ...], warmwasser: bool
+    teil: dict[str, Any], muster: str, schluessel: tuple[str, ...]
 ) -> dict[str, Any] | None:
     """Die Entität hinter einer Schnellzugriff-Taste."""
-    if warmwasser and (treffer := ww_ausloeser(teil)) is not None:
-        return treffer
     return eintrag_suchen(
         teil["entitaeten"], namensmuster(muster), ("switch", "button", "select"), *schluessel
     )
@@ -186,23 +185,6 @@ def _service_der_waermepumpe(teil: dict[str, Any], schluessel: tuple[str, ...]) 
     return "mode_selection" in schluessel and rolle(teil) == "waermepumpe"
 
 
-def _ladekreis(anlage: dict[str, Any]) -> dict[str, Any] | None:
-    """Der Teil mit „Warmwasser laden“: der Warmwasserkreis, sonst der erste mit Auslöser.
-
-    Wie in `steuerung._warmwasser_kreis` zählt der Istwert; `2/16` Freigabe starten hat jeder Heizkreis.
-    """
-    muster, _, _, schluessel = SCHNELLZUGRIFF[LADEN]
-    mit_ausloeser = [
-        teil for teil in anlage["teile"] if _schnellzugriff_ziel(teil, muster, schluessel, True)
-    ]
-    kreis = (
-        teil
-        for teil in mit_ausloeser
-        if erster(teil["entitaeten"], WARMWASSER_IST_KENNWERT, "dhw_temperature") is not None
-    )
-    return next(kreis, mit_ausloeser[0] if mit_ausloeser else None)
-
-
 def _vorgabe_setzen(eintraege: list[dict[str, Any]], kessel: set[str]) -> None:
     """Ohne eigene Wahl zeigt der Schnellzugriff, was die Karte „Kessel“ nicht führt, höchstens zwölf."""
     frei = SCHNELLZUGRIFF_VORGABE_MAX
@@ -220,7 +202,7 @@ def schnellzugriff(
     Je Anlagenteil und Zeile von `SCHNELLZUGRIFF` gilt der erste Treffer. `kessel` sind die
     Tasten der Karte „Kessel“ im Reiter Steuerung; sie zählen nicht zur Vorgabe.
     """
-    ladekreis = _ladekreis(anlage) if bereitet_warmwasser(alle) else None
+    ladekreis = ladeteil(anlage)[0] if bereitet_warmwasser(alle) else None
     hat_hybrid = any(rolle(teil) == "hybrid" for teil in anlage["teile"])
     eintraege = []
     for teil in anlage["teile"]:
@@ -229,7 +211,11 @@ def schnellzugriff(
                 continue
             if hat_hybrid and _service_der_waermepumpe(teil, schluessel):
                 continue
-            treffer = _schnellzugriff_ziel(teil, muster, schluessel, art == LADEN)
+            treffer = (
+                ww_ausloeser(teil)
+                if art == LADEN
+                else _schnellzugriff_ziel(teil, muster, schluessel)
+            )
             if treffer is None:
                 continue
             eintrag = _schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle)

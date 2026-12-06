@@ -301,16 +301,29 @@ def nur_angebotene(text: str, eintrag: dict[str, Any]) -> str:
     )
 
 
-# Welche Karte an welchem Feld der Nutzdaten hängt, als Pfad mit Punkten. Karten
-# ohne Eintrag gibt es an jeder Anlage. Die Titel sind die Schlüssel von HILFE_KARTEN.
-KARTE_BEDINGUNG = {
+def _warmwasserkarte(nutzdaten: dict[str, Any]) -> bool:
+    """Wie im Panel: Die Karte entfällt, sobald das Schaubild jeden ihrer Werte zeigt."""
+    im_bild = {wert["entity"] for wert in nutzdaten.get("schema_werte") or ()}
+    if not nutzdaten.get("schema_svg"):
+        im_bild = set()
+    return any(zeile["entity"] not in im_bild for zeile in nutzdaten.get("warmwasser") or ())
+
+
+def _schnellzugriffkarte(nutzdaten: dict[str, Any]) -> bool:
+    """Wie im Panel: Ohne Taste der Vorgabe baut die Übersicht keinen Schnellzugriff."""
+    return any(taste.get("vorgabe") for taste in nutzdaten.get("schnellzugriff") or ())
+
+
+# Welche Karte an welchem Feld der Nutzdaten hängt: Pfad mit Punkten oder eine Prüfung wie im
+# Panel. Karten ohne Eintrag gibt es an jeder Anlage. Die Titel sind die Schlüssel von HILFE_KARTEN.
+KARTE_BEDINGUNG: dict[str, Any] = {
     "Heizkreise": "heizkreise",
-    "Warmwasser": "warmwasser",
+    "Warmwasser": _warmwasserkarte,
     "Kessel": "steuerung.kessel",
     "Lagerraum befüllen": "steuerung.lagerraum",
     "Betriebswahl Puffer": "steuerung.puffer",
     "Meldungen": "stoerungen",
-    "Schnellzugriff": "schnellzugriff",
+    "Schnellzugriff": _schnellzugriffkarte,
     "Wartung": "wartung.restlaufzeiten",
     "Restlaufzeiten": "wartung.restlaufzeiten",
     "Pflege": "wartung.restlaufzeiten",
@@ -320,10 +333,12 @@ KARTE_BEDINGUNG = {
 
 
 def karte_vorhanden(titel: str, nutzdaten: dict[str, Any]) -> bool:
-    """Ob die Karte `titel` an dieser Anlage gebaut wird: ihr Feld ist nicht leer."""
+    """Ob die Karte `titel` an dieser Anlage gebaut wird; siehe `KARTE_BEDINGUNG`."""
     pfad = KARTE_BEDINGUNG.get(titel)
     if pfad is None:
         return True
+    if callable(pfad):
+        return bool(pfad(nutzdaten))
     wert: Any = nutzdaten
     for schluessel in pfad.split("."):
         wert = wert.get(schluessel) if isinstance(wert, dict) else None
