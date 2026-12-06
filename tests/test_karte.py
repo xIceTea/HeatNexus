@@ -217,6 +217,12 @@ def durchlauf(karte, tmp_path_factory):
     return json.loads(ausgabe.stdout)
 
 
+def test_die_karte_traegt_keine_plaketten_der_uebersicht(durchlauf):
+    """Zustand und Verbindung stehen nur im Panel; der Kopf der Karte bleibt Überschrift."""
+    assert durchlauf["plaketten"] == 0
+    assert durchlauf["kopfInhalt"] == [["H2"]]
+
+
 def test_die_karte_meldet_sich_beim_laden_an(durchlauf):
     """Home Assistant wartet nicht: Das Element muss sofort dastehen."""
     assert durchlauf["sofortRegistriert"] is True

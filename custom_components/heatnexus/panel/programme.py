@@ -102,7 +102,7 @@ def _einordnung(eintrag: dict[str, Any], teil: dict[str, Any]) -> dict[str, Any]
 def _programmsymbol(eintrag: dict[str, Any], teil: dict[str, Any]) -> str | None:
     """Das Symbol einer Zeitprogramm-Karte.
 
-    Dieselben Bilder wie in der Heizungsübersicht – aber nach dem, was das
+    Dieselben Bilder wie in der Übersicht – aber nach dem, was das
     Programm steuert, nicht nach dem Anlagenteil, an dem sein Datenpunkt
     hängt. Warmwasser und Zirkulation sitzen beide am Heizkreis und trugen
     deshalb dessen Heizkörper.

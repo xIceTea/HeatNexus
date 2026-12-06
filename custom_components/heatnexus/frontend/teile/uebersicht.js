@@ -1,8 +1,8 @@
 /**
  * Reiter „Übersicht“ – und was nur dort steht.
  *
- * Kennwerte, Heizkreise, Warmwasser, Systemstatus, Störungen und der
- * Schnellzugriff. Die Karten dieses Reiters lesen fast nur ab; bedient wird
+ * Plaketten, Systemstatus mit den Leitwerten, Heizkreise, Warmwasser, Störungen
+ * und der Schnellzugriff. Die Karten dieses Reiters lesen fast nur ab; bedient wird
  * im Reiter „Steuerung“.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin, damit die
@@ -17,6 +17,7 @@ import {
   OHNE_WERT,
   RUECKMELDUNG_MS,
   SPERRE_MS,
+  ordnungAnwenden,
 } from "../ordnung.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
 import { kesselzustand } from "./kesselzustand.js";
@@ -73,12 +74,18 @@ export const UebersichtMixin = (Basis) =>
    * Anordnung ihre Karten wieder, wenn ein Anlagenteil dazukommt.
    */
   _uebersicht(anlage) {
-    const wasser = this._warmwasserkarte(anlage);
+    // Jeder Wert steht einmal: Was das sichtbare Schaubild zeigt, fehlt in Systemstatus und Warmwasser.
+    const bild = this._schaubild(anlage);
+    const imBild = bild && !this._uebersichtAusgeblendet(anlage, "schaubild");
+    const gezeigt = new Set(imBild ? this._zahlwerte(anlage).map((eintrag) => eintrag.entity) : []);
+    const plaketten = this._plaketten(anlage);
+    if (imBild) bild.insertBefore(plaketten, bild.querySelector(".kartenkopf").nextSibling);
+    const wasser = this._warmwasserkarte(anlage, gezeigt);
+    const status = this._statuskarte(anlage, gezeigt, imBild ? null : plaketten);
     const fest = [
-      { id: "seite", titel: "Heizungsübersicht", knoten: this._seite(anlage) },
-      { id: "schaubild", titel: "Anlagenübersicht", knoten: this._schaubild(anlage), breite: 2 },
+      { id: "schaubild", titel: "Anlagenübersicht", knoten: bild, breite: 2 },
+      { id: "status", titel: "Systemstatus", knoten: status },
       { id: "imblick", titel: "Im Blick", knoten: this._imBlick(anlage) },
-      { id: "status", titel: "Systemstatus", knoten: this._statuskarte(anlage) },
       { id: "heizkreise", titel: "Heizkreise", knoten: this._heizkreiskarte(anlage) },
       {
         id: "schnellzugriff",
@@ -97,7 +104,28 @@ export const UebersichtMixin = (Basis) =>
         breite: 2,
       },
     ];
-    return [...fest, ...this._markenkarten(anlage)];
+    const karten = [...fest, ...this._markenkarten(anlage)];
+    if (!imBild && this._uebersichtAusgeblendet(anlage, "status")) this._plakettenOben(anlage, karten, plaketten);
+    return karten;
+  }
+
+  /** Schaubild und Systemstatus ausgeblendet: Die erste sichtbare Karte trägt die Plaketten unter ihrem Kopf. */
+  _plakettenOben(anlage, karten, plaketten) {
+    const vorwahl = this._kartenVorwahl(anlage);
+    const sichtbar = karten.filter((karte) => karte.knoten && !this._uebersichtAusgeblendet(anlage, karte.id));
+    const [erste] = ordnungAnwenden(sichtbar.map((karte) => vorwahl + karte.id), this._reiterAnordnung().ordnung || []);
+    const karte = sichtbar.find((kandidat) => vorwahl + kandidat.id === erste);
+    if (!karte) return;
+    const kopf = karte.knoten.querySelector(".kartenkopf");
+    karte.knoten.insertBefore(plaketten, kopf ? kopf.nextSibling : karte.knoten.firstChild);
+  }
+
+  /** Ob der Nutzer eine Karte der Übersicht ausgeblendet hat; unter „Alle“ zusammen zählt auch die gemeinsame. */
+  _uebersichtAusgeblendet(anlage, id) {
+    const versteckt = this._reiterAnordnung().versteckt || [];
+    const gemeinsam = this._alleAnlagen() && this._alleStil() === "zusammen";
+    return versteckt.includes(this._kartenVorwahl(anlage) + id)
+      || (gemeinsam && versteckt.includes(this._kartenVorwahl({ id: "alle" }) + id));
   }
 
   /**
@@ -124,7 +152,7 @@ export const UebersichtMixin = (Basis) =>
   }
 
   // -------------------------------------------------------------------
-  // Linke Spalte: Marke, Zustand, Kennwerte
+  // Plaketten: Zustand, Sonderbetrieb, Verbindung
   // -------------------------------------------------------------------
   /** Ein Abzeichen: Symbol und Text, gefüllt von einer Bindung. */
   _abzeichenKnoten(symbol) {
@@ -134,20 +162,17 @@ export const UebersichtMixin = (Basis) =>
     return knoten;
   }
 
-  _seite(anlage) {
-    // Eine Überschrift wie jede andere Karte. Marke und Logo standen hier ein
-    // zweites Mal, obwohl beide in der Kopfleiste darüber stehen; der Name der
-    // Anlage steht unter „Alle" in der Trennzeile und sonst im gewählten
-    // Reiter oben rechts.
-    const karte = this._karte("Heizungsübersicht");
-
+  /** Die Plaketten der Anlage; sie stehen über dem Schaubild, ohne sichtbares Schaubild im Systemstatus. */
+  _plaketten(anlage) {
+    const leiste = document.createElement("div");
+    leiste.className = "plaketten";
     const abzeichen = this._abzeichenKnoten("mdi:check-circle-outline");
     const sonder = this._abzeichenKnoten("mdi:information-outline");
     sonder.classList.add("sonderbetrieb");
     // Beide öffnen den Sensor „Anlagenzustand“ mit seinem Verlauf.
     this._klickbar(abzeichen, anlage.anlagenzustand);
     this._klickbar(sonder, anlage.anlagenzustand);
-    karte.append(abzeichen, sonder, this._verbindungAbzeichen(anlage));
+    leiste.append(abzeichen, sonder, this._verbindungAbzeichen(anlage));
     this._bindungen.push(() => {
       const stufe = this._stoerungsstufe(anlage);
       const zustand = kesselzustand(anlage.kesselzustand, (kennung) => this._zustand(kennung));
@@ -162,26 +187,7 @@ export const UebersichtMixin = (Basis) =>
         sonder.firstChild.setAttribute("icon", zustand.symbol);
       }
     });
-
-    const liste = document.createElement("div");
-    liste.style.marginTop = "16px";
-    (anlage.kennwerte || []).forEach((kennwert) => {
-      liste.appendChild(
-        this._wertzeile(
-          kennwert.entity,
-          kennwert.titel,
-          kennwert.untertitel,
-          kennwert.symbol,
-          // Was statt einer Zahl dasteht, solange der Wert nicht über null
-          // liegt – bei der Wärmeanforderung des Pumpen-/Relaismoduls ein
-          // Strich. Ein „0,0“ mit °C behauptete dort eine Anforderung mit null
-          // Grad.
-          kennwert.ersatz_unter_null
-        )
-      );
-    });
-    karte.appendChild(liste);
-    return karte;
+    return leiste;
   }
 
   /** Plakette der Verbindung bei Problemen oder, nach Wahl in „Darstellung“, immer; öffnet den Sensor. */
@@ -232,11 +238,11 @@ export const UebersichtMixin = (Basis) =>
   /**
    * Warmwasser, unter dem Schaubild und genauso breit.
    *
-   * Eine Anlage ohne Warmwasserbereitung bekommt gar keine Karte – eine leere
-   * Karte behauptet, da fehle etwas.
+   * Ohne Warmwasserbereitung gibt es keine Karte, ebenso wenn das Schaubild
+   * alle ihre Werte zeigt: Eine leere Karte behauptet, da fehle etwas.
    */
-  _warmwasserkarte(anlage) {
-    const wasser = anlage.warmwasser || [];
+  _warmwasserkarte(anlage, imBild) {
+    const wasser = (anlage.warmwasser || []).filter((eintrag) => !imBild.has(eintrag.entity));
     if (!wasser.length) return null;
     const karte = this._karte("Warmwasser");
     wasser.forEach((eintrag) => {
@@ -397,32 +403,55 @@ export const UebersichtMixin = (Basis) =>
   }
 
   /**
-   * Der Systemstatus – **ohne** die Störungskarte.
+   * Der Systemstatus – **ohne** die Störungskarte, damit beide getrennt aufrücken.
    *
-   * In einer gemeinsamen Hülle wären beide in einer Spalte ein einziger
-   * Block und könnten nicht getrennt aufrücken.
-   *
-   * Kein dritter Störungshinweis: Derselbe Zustand steht in der
-   * Anlagenübersicht („Anlage in Ordnung") und in der Störungskarte.
-   *
-   * Ab zwei Erzeugern steht unter den Zeilen der Anlage je Erzeuger ein Block
-   * mit Kopfzeile zum Auf- und Zuklappen.
+   * Oben die Leitwerte, die keine andere Karte zeigt, dann die Zeilen ohne die Werte aus dem Schaubild
+   * (`imBild`), ab zwei Erzeugern je Erzeuger ein Block. Ohne sichtbares Schaubild stehen hier die `plaketten`.
    */
-  _statuskarte(anlage) {
+  _statuskarte(anlage, imBild = new Set(), plaketten = null) {
     const karte = this._karte("Systemstatus");
-    (anlage.status || []).forEach((eintrag) => {
+    if (plaketten) karte.appendChild(plaketten);
+    const frei = (eintrag) => !imBild.has(eintrag.entity);
+    const status = (anlage.status || []).filter(frei);
+    const erzeuger = anlage.erzeuger || [];
+    const belegt = new Set([
+      ...imBild,
+      ...(anlage.warmwasser || []).map((eintrag) => eintrag.entity),
+      ...(anlage.status || []).map((eintrag) => eintrag.entity),
+      ...erzeuger.flatMap((block) => [...(block.kopf || []), ...(block.zeilen || [])]).map((eintrag) => eintrag.entity),
+    ]);
+    const leitwerte = (anlage.kennwerte || []).filter((kennwert) => !belegt.has(kennwert.entity));
+    leitwerte.forEach((kennwert) => karte.appendChild(this._leitwertzeile(kennwert)));
+    status.forEach((eintrag) => {
       karte.appendChild(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol));
     });
-    (anlage.erzeuger || []).forEach((block) => karte.appendChild(this._erzeugerblock(block)));
-    if (anlage.regelung) this._regelung(karte, anlage);
-    if (!(anlage.status || []).length && !(anlage.erzeuger || []).length) {
+    erzeuger.forEach((block) => karte.appendChild(this._erzeugerblock(block, frei)));
+    const geregelt = anlage.regelung ? this._regelung(karte, anlage, frei) : false;
+    if (!leitwerte.length && !status.length && !erzeuger.length && !geregelt) {
+      // Stehen die Werte im Schaubild, fehlt nichts; ohne Plaketten entfällt die Karte dann.
+      if (imBild.size) return plaketten ? karte : null;
       karte.appendChild(this._hinweisKnoten("Keine Statuswerte gefunden."));
     }
     return karte;
   }
 
+  /**
+   * Der Leitwert eines Anlagenteils als Zeile, „Anlagenteil · Wert“.
+   *
+   * Die Anforderung des Pumpen-/Relaismoduls zählt erst über null; darunter steht ein Strich.
+   */
+  _leitwertzeile(kennwert) {
+    const ersatz = kennwert.ersatz_unter_null;
+    const text = () => {
+      const zahl = ersatz ? this._zahl(kennwert.entity) : null;
+      return ersatz && !(zahl !== null && zahl > 0) ? ersatz : this._text(kennwert.entity);
+    };
+    const titel = [kennwert.titel, kennwert.untertitel].filter(Boolean).join(" · ");
+    return this._statuszeile(kennwert.entity, titel, kennwert.symbol, { text });
+  }
+
   /** Ein Erzeuger im Systemstatus: Name, Kopfwerte und Pfeil; offen je Anlage, unter „Alle“ zu. */
-  _erzeugerblock(block) {
+  _erzeugerblock(block, frei = () => true) {
     const schluessel = `${this._alleAnlagen() ? "alle" : "anlage"}:${block.id}`;
     const bereich = document.createElement("details");
     bereich.className = "status-erzeuger";
@@ -437,12 +466,12 @@ export const UebersichtMixin = (Basis) =>
     werte.className = "erzeuger-werte";
     kopf.append(name, werte, this._symbolKnoten("mdi:chevron-down", "pfeil"));
     bereich.appendChild(kopf);
-    (block.zeilen || []).forEach((eintrag) => {
+    (block.zeilen || []).filter(frei).forEach((eintrag) => {
       bereich.appendChild(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol));
     });
     this._bindungen.push(() => {
       werte.textContent = (block.kopf || [])
-        .filter((eintrag) => this._hatWert(eintrag.entity))
+        .filter((eintrag) => frei(eintrag) && this._hatWert(eintrag.entity))
         .map((eintrag) => [eintrag.vorsatz, this._text(eintrag.entity)].filter(Boolean).join(" "))
         .join(" · ");
     });
@@ -456,8 +485,8 @@ export const UebersichtMixin = (Basis) =>
     return bereich;
   }
 
-  /** Abschnitt „Regelung“ unter den Erzeugern: Heizkreise, Hybridmanager, SG Ready, zuletzt die Automatik. */
-  _regelung(karte, anlage) {
+  /** Abschnitt „Regelung“ unter den Erzeugern: Heizkreise, Hybridmanager, SG Ready, zuletzt die Automatik; `true` mit Zeilen. */
+  _regelung(karte, anlage, frei = () => true) {
     const { hybrid, zeilen = [], automatik } = anlage.regelung;
     const kreise = (anlage.heizkreise || []).filter((kreis) => kreis.automatik);
     const inhalt = [];
@@ -468,16 +497,17 @@ export const UebersichtMixin = (Basis) =>
     if (hybrid) {
       inhalt.push(this._statuszeile(hybrid.betriebsart, "Hybridmanager", "mdi:valve", { text: () => this._hybridText(hybrid) }));
     }
-    zeilen.forEach((eintrag) => inhalt.push(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol)));
+    zeilen.filter(frei).forEach((eintrag) => inhalt.push(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol)));
     if (automatik) {
       inhalt.push(this._zurAutomatik(this._statuszeile(automatik, "Automatik", "mdi:robot-outline", { klick: false })));
     }
-    if (!inhalt.length) return;
+    if (!inhalt.length) return false;
     inhalt.forEach((zeile) => zeile.classList.add("umbruch"));
     const kopf = document.createElement("div");
     kopf.className = "status-abschnitt";
     kopf.textContent = "Regelung";
     karte.append(kopf, ...inhalt);
+    return true;
   }
 
   /**
@@ -583,8 +613,9 @@ export const UebersichtMixin = (Basis) =>
   // -------------------------------------------------------------------
   // Schnellzugriff
   // -------------------------------------------------------------------
+  /** Ohne eigene Wahl die Vorgabe des Servers: was keine andere Karte bedient. */
   _schnellzugriff(anlage) {
-    const eintraege = anlage.schnellzugriff || [];
+    const eintraege = (anlage.schnellzugriff || []).filter((eintrag) => eintrag.vorgabe);
     if (!eintraege.length) return null;
     const karte = this._karte("Schnellzugriff");
     const gitter = document.createElement("div");

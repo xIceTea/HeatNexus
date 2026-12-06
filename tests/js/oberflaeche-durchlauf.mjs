@@ -1951,7 +1951,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   zeichnen("uebersicht", { alle: "zusammen" });
   const zusammen = { raster: wurzel.querySelectorAll(".raster").length, trenner: wurzel.querySelectorAll(".anlagen-trenner").length, karten: karten() };
   // Die verschmolzene Karte hat eine eigene Kennung und lässt sich wie jede andere verschieben.
-  zeichnen("uebersicht", { alle: "zusammen" }, ["alle|stoerungen", "alle|seite"]);
+  zeichnen("uebersicht", { alle: "zusammen" }, ["alle|stoerungen", "alle|schaubild"]);
   const gespeichert = karten().slice(0, 2);
   zeichnen("steuerung", { alle: "zusammen" });
   const steuerung = karten();
@@ -2571,7 +2571,7 @@ bilanz.meldungBeimSpeichern = meldungen;
   };
   const kopf = (kesselzustandBeschreibung, stoerungen = []) => {
     const vorher = flaeche._bindungen.length;
-    const karte = flaeche._seite({ name: "A", kennwerte: [], stoerungen, kesselzustand: kesselzustandBeschreibung });
+    const karte = flaeche._plaketten({ name: "A", stoerungen, kesselzustand: kesselzustandBeschreibung });
     flaeche._bindungen.slice(vorher).forEach((bindung) => bindung());
     const [ok, sonder] = karte.querySelectorAll(".abzeichen");
     return {
@@ -2605,7 +2605,7 @@ bilanz.meldungBeimSpeichern = meldungen;
     if (zustand === undefined) delete zustaende["sensor.vb_verbindung"];
     else zustaende["sensor.vb_verbindung"] = { entity_id: "sensor.vb_verbindung", state: zustand, attributes: { abruf_ms: 430, median_ms: 999 } };
     const vorher = flaeche._bindungen.length;
-    const karte = flaeche._seite({ name: "A", kennwerte: [], stoerungen: [], verbindung: kennung });
+    const karte = flaeche._plaketten({ name: "A", stoerungen: [], verbindung: kennung });
     flaeche._bindungen.slice(vorher).forEach((bindung) => bindung());
     const knoten = karte.querySelector(".verbindung");
     return {
@@ -2759,8 +2759,8 @@ bilanz.meldungBeimSpeichern = meldungen;
   // Gleichnamige Bedienungen: der Anlagenteil steht als Name der Steuerung daneben, nicht im übersetzten Titel.
   const karte = flaeche._schnellzugriff({
     schnellzugriff: [
-      { entity: "select.betriebswahl_hk1", titel: "Betriebswahl", anlagenteil: "Heizkreis (1)" },
-      { entity: "button.ausbrand_k2", titel: "Serviceausbrand", anlagenteil: "Kessel 2" },
+      { entity: "select.betriebswahl_hk1", titel: "Betriebswahl", anlagenteil: "Heizkreis (1)", vorgabe: true },
+      { entity: "button.ausbrand_k2", titel: "Serviceausbrand", anlagenteil: "Kessel 2", vorgabe: true },
     ],
   });
   const beschriftungen = karte.querySelectorAll(".beschriftung");
@@ -2768,6 +2768,70 @@ bilanz.meldungBeimSpeichern = meldungen;
     text: text(b),
     roh: b.querySelectorAll("[data-roh]").map((r) => text(r)),
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Übersicht: Plaketten am Schaubild, jeder Wert einmal, Schnellzugriff aus der Vorgabe
+// ---------------------------------------------------------------------------
+{
+  const anlage = daten.anlagen[0];
+  const wurzel = flaeche.shadowRoot;
+  const anordnungVorher = flaeche._anordnung;
+  // Welche Entität eine Zeile öffnet, ohne die Zuhörer anderer Abschnitte zu erreichen.
+  // Die Zeilen der Regelung führen in den Reiter Automatik und tragen keine eigene Entität.
+  const entitaeten = (karte, wahl) => {
+    const offen = [];
+    const echt = flaeche.dispatchEvent;
+    flaeche.dispatchEvent = (ereignis) => offen.push(ereignis.detail && ereignis.detail.entityId);
+    if (karte) karte.querySelectorAll(wahl).filter((zeile) => !zeile.classList.contains("umbruch")).forEach((zeile) => zeile.ausloesen("click"));
+    flaeche.dispatchEvent = echt;
+    return offen;
+  };
+  const seite = (versteckt) => {
+    flaeche._anordnung = { ...(anordnungVorher || {}), uebersicht: { versteckt } };
+    flaeche._reiter = "uebersicht";
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+    flaeche._aktualisieren();
+    const karten = wurzel.querySelector(".raster").children;
+    const karte = (titel) => karten.find((k) => text(k.querySelector("h2")) === titel);
+    const [bild, status, wasser, schnell, kreise] = ["Anlagenübersicht", "Systemstatus", "Warmwasser", "Schnellzugriff", "Heizkreise"].map(karte);
+    return {
+      folge: karten.map((k) => text(k.querySelector("h2"))),
+      plakettenIn: karten.filter((k) => k.querySelectorAll(".plaketten").length).map((k) => text(k.querySelector("h2"))),
+      plakettenImBild: bild ? bild.querySelectorAll(".plaketten").length : null,
+      plakettenImStatus: status ? status.querySelectorAll(".plaketten").length : null,
+      bild: entitaeten(bild, ".marke-wert"),
+      status: entitaeten(status, ".status-zeile"),
+      wasser: entitaeten(wasser, ".status-zeile"),
+      heizkreise: entitaeten(kreise, ".kreis"),
+      schnell: schnell ? schnell.querySelectorAll(".beschriftung").map((b) => text(b)) : [],
+    };
+  };
+  const ohneBild = flaeche._uebersicht({ ...anlage, schema_svg: "" });
+  bilanz.uebersichtSeite = {
+    kennwerte: (anlage.kennwerte || []).map((k) => k.entity),
+    sichtbar: seite([]),
+    ausgeblendet: seite([`${anlage.id}|schaubild`]),
+    ohneBildUndStatus: seite([`${anlage.id}|schaubild`, `${anlage.id}|status`]),
+    // Stehen alle Werte im Schaubild, fehlt im Systemstatus nichts: kein Hinweis, ohne Plaketten keine Karte.
+    statusAllesImBild: flaeche._statuskarte({ status: [{ entity: "sensor.im_bild", titel: "Wert" }] }, new Set(["sensor.im_bild"])),
+    statusLeer: text(flaeche._statuskarte({ status: [] })),
+    ohneBild: {
+      folge: ohneBild.filter((k) => k.knoten).map((k) => k.id),
+      plakettenImStatus: ohneBild.find((k) => k.id === "status").knoten.querySelectorAll(".plaketten").length,
+    },
+    nurVorgabe: flaeche._schnellzugriff({
+      schnellzugriff: [
+        { entity: "select.betriebswahl_puffer", titel: "Betriebswahl", vorgabe: true },
+        { entity: "button.serviceausbrand", titel: "Serviceausbrand", vorgabe: false },
+      ],
+    }).querySelectorAll(".beschriftung").length,
+    ohneVorgabe: flaeche._schnellzugriff({ schnellzugriff: [{ entity: "button.serviceausbrand", titel: "Serviceausbrand", vorgabe: false }] }),
+  };
+  flaeche._anordnung = anordnungVorher;
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
 }
 
 console.log(JSON.stringify(bilanz));

@@ -98,6 +98,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Oberfläche**
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
 - „Ansicht bearbeiten“ zeigt Kacheln in „Im Blick“ mit Pfeilen und Entfernen in einem Rahmen.
+- Die Übersicht zeigt jeden Wert einmal; am Handy steht das Schaubild oben.
+- Zustand, Sonderbetrieb und Verbindung stehen als Plaketten über dem Schaubild.
+- Der Schnellzugriff zeigt bis zu zwölf Bedienungen; die Tasten am Kessel stehen in der Steuerung.
 - Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.
 - In hellen Farbsätzen bleiben Hinweise und Zustände auch auf grauen Flächen gut lesbar.
 - In Automatik, Auswertung, Zeitprogrammen und Messwerten bleibt °C beim Zeilenumbruch bei der Zahl.
@@ -172,6 +175,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Erklärungen zu Betriebswahl, Betriebsphase, Mischer, Einmalladung und Eco/Comfort stehen nur am passenden Datenpunkt.
 - Die Erklärung zur Heizkurve steht nur an der gemessenen Außentemperatur.
 - „Warmwasser laden“ hat auch am Warmwassermodul eine Erklärung zur Einmalladung.
+- Bei mehreren Heizkreisen startet „Warmwasser laden“ in der Steuerung am Warmwasserkreis.
 - AeroWIN: Die Hilfe zum Silentmode nennt nur die Stufen, die die Wärmepumpe anbietet.
 - Die Hilfe nennt nur Karten, die es an der Anlage gibt.
 - Der Karteneditor zeigt „Anordnung“ nur, wenn Werte gewählt sind.
