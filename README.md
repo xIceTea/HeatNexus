@@ -33,7 +33,7 @@ zeigt die Anlage als Schaubild.
 - **Dashboard und sieben Automations-Vorlagen** entstehen aus dem, was die Anlage liefert.
 - **Deutsch, Englisch und Niederländisch** in Oberfläche, Datenpunkten und Störungstexten.
 
-[![Rundgang durch die Oberfläche](https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=2)](https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche)
+[![Rundgang durch die Oberfläche](https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3)](https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche)
 
 ## Unterstützte Windhager-Geräte
 

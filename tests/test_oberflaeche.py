@@ -685,7 +685,7 @@ def test_im_anordnen_schiebt_der_pfeil_die_ganze_karte(durchlauf):
     anordnen = durchlauf["alleZusammen"]["anordnen"]
     assert anordnen["linksGesperrt"] is True
     assert anordnen["rechtsGesperrt"] is False
-    assert anordnen["nachSchritt"][1] == "alle|seite"
+    assert anordnen["nachSchritt"][1] == "alle|schaubild"
 
 
 def test_alle_zusammen_verschiebt_die_verschmolzene_karte(durchlauf):
@@ -1794,9 +1794,9 @@ def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
 
 
 def test_im_blick_zeigt_ohne_eigene_wahl_vorrat_naechste_pflege_und_hinweise(durchlauf):
-    """Die Karte steht hinter dem Schaubild; die nächste Pflege ist die mit der kürzesten Frist."""
+    """Die Karte steht hinter Schaubild und Systemstatus; die nächste Pflege hat die kürzeste Frist."""
     blick = durchlauf["imBlick"]
-    assert blick["folge"] == ["Heizungsübersicht", "Anlagenübersicht", "Im Blick"]
+    assert blick["folge"] == ["Anlagenübersicht", "Systemstatus", "Im Blick"]
     assert blick["vorgabe"] == ["Vorrat im Lager", "Asche entleeren", "Räume am Ziel"]
 
 
@@ -2417,6 +2417,63 @@ def test_die_automatik_schreibt_zahlen_mit_dem_dezimalzeichen_der_anlage(
     reste = sorted(t for t in texte if komma.search(t) and not t.startswith("<"))
     assert texte
     assert not reste, f"Dezimalkomma in der englischen Automatik: {reste}"
+
+
+def test_die_uebersicht_beginnt_mit_dem_schaubild_ohne_heizungsuebersicht(durchlauf):
+    """Am Handy steht das Schaubild oben; die Karte „Heizungsübersicht“ gibt es nicht mehr."""
+    seite = durchlauf["uebersichtSeite"]
+    assert seite["sichtbar"]["folge"][:2] == ["Anlagenübersicht", "Systemstatus"]
+    assert "Heizungsübersicht" not in seite["sichtbar"]["folge"]
+    assert seite["ohneBild"]["folge"][0] == "status"
+
+
+def test_die_plaketten_haengen_am_schaubild(durchlauf):
+    sichtbar = durchlauf["uebersichtSeite"]["sichtbar"]
+    assert (sichtbar["plakettenImBild"], sichtbar["plakettenImStatus"]) == (1, 0)
+
+
+def test_ohne_sichtbares_schaubild_stehen_die_plaketten_im_systemstatus(durchlauf):
+    seite = durchlauf["uebersichtSeite"]
+    assert seite["ausgeblendet"]["plakettenImBild"] is None
+    assert seite["ausgeblendet"]["plakettenImStatus"] == 1
+    assert seite["ohneBild"]["plakettenImStatus"] == 1
+
+
+@pytest.mark.parametrize("fall", ["sichtbar", "ausgeblendet"])
+def test_kein_wert_steht_doppelt_auf_der_seite(durchlauf, fall):
+    """Schaubild, Systemstatus, Warmwasser und Heizkreise teilen sich die Werte; jeder steht genau einmal.
+
+    Ausnahme: Die Karte „Heizkreise“ zeigt am Thermostat Ist neben Soll, auch wenn der Raumfühler woanders steht.
+    """
+    seite = durchlauf["uebersichtSeite"]
+    kreise = seite[fall]["heizkreise"]
+    assert kreise, "die Karte „Heizkreise“ fehlt im Durchlauf"
+    assert all(kreis.startswith("climate.") for kreis in kreise), kreise
+    werte = seite[fall]["bild"] + seite[fall]["status"] + seite[fall]["wasser"] + kreise
+    assert len(werte) == len(set(werte)), sorted(w for w in werte if werte.count(w) > 1)
+    assert all(werte.count(kennwert) == 1 for kennwert in seite["kennwerte"]), seite[fall]
+    if fall == "sichtbar":
+        assert seite[fall]["bild"], "das Schaubild zeigt keine Werte"
+
+
+def test_ohne_schaubild_und_systemstatus_tragen_die_erste_karte_die_plaketten(durchlauf):
+    seite = durchlauf["uebersichtSeite"]["ohneBildUndStatus"]
+    assert seite["plakettenIn"] == [seite["folge"][0]], seite
+
+
+def test_der_systemstatus_meldet_nichts_fehlendes_wenn_das_schaubild_alles_zeigt(durchlauf):
+    seite = durchlauf["uebersichtSeite"]
+    assert seite["statusAllesImBild"] is None
+    assert "Keine Statuswerte gefunden." in seite["statusLeer"]
+
+
+def test_der_schnellzugriff_zeigt_nur_die_vorgabe(durchlauf):
+    """Ohne eigene Wahl stehen die Tasten der Kesselkarte nur im Reiter Steuerung."""
+    seite = durchlauf["uebersichtSeite"]
+    assert seite["nurVorgabe"] == 1
+    assert seite["ohneVorgabe"] is None
+    assert seite["sichtbar"]["schnell"]
+    assert not {"Serviceausbrand", "Brennstoff wählen"} & set(seite["sichtbar"]["schnell"])
 
 
 def test_der_anlagenteil_im_schnellzugriff_steht_als_name_der_steuerung(durchlauf):

@@ -69,6 +69,9 @@ await zweite._laden;
 
 const bild = karte.shadowRoot.querySelector("img");
 bilanz.bildVorhanden = !!bild;
+// Die Plaketten der Übersicht hängt das Panel an; die Karte zeigt nur das Bild.
+bilanz.plaketten = karte.shadowRoot.querySelectorAll(".plaketten").length + karte.shadowRoot.querySelectorAll(".abzeichen").length;
+bilanz.kopfInhalt = karte.shadowRoot.querySelectorAll(".kartenkopf").map((kopf) => kopf.children.map((kind) => kind.tagName));
 bilanz.bildAdresse = bild ? String(bild.src).slice(0, 30) : null;
 
 // Maßstab und Laufrad: Die Überlagerungen sollen mit dem Bild wachsen, und
