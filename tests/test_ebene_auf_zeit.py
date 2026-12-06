@@ -163,6 +163,53 @@ async def test_schreibwert_haelt_bereich_schritt_und_auswahl():
             schreibwert(eintrag, roh)
 
 
+def _datapoint_wirft(client, bis: int) -> list[str]:
+    """Die ersten `bis` Rücklesungen über `datapoint` laufen in eine Zeitüberschreitung."""
+    lesen, versuche = client._get, []
+
+    async def _get(url, semaphore=None):
+        if "/api/1.0/datapoint/" in url:
+            versuche.append(url)
+            if len(versuche) <= bis:
+                raise TimeoutError
+        return await lesen(url, semaphore)
+
+    client._get = _get
+    return versuche
+
+
+@pytest.mark.parametrize(("fehler", "bestaetigt"), [(1, True), (None, False)])
+async def test_fehler_beim_zuruecklesen_zaehlt_als_versuch(fehler, bestaetigt):
+    from custom_components.heatnexus.const import NACHFASS_ANZAHL
+
+    client, spiel, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    _put_nachbilden(client, spiel)
+    fehler = fehler or NACHFASS_ANZAHL
+    versuche = _datapoint_wirft(client, fehler)
+
+    async def _pause(_dauer):
+        return None
+
+    sitzung._pause = _pause
+
+    ergebnis = await sitzung.schreiben(HYSTERESE, -6)
+
+    assert ergebnis["geschrieben"] is True and ergebnis["bestaetigt"] is bestaetigt
+    assert len(versuche) == (fehler + 1 if bestaetigt else NACHFASS_ANZAHL)
+
+
+async def test_geschlossene_verbindung_beim_schreiben_heisst_nicht_erreichbar():
+    from custom_components.heatnexus.client.ebene_auf_zeit import SitzungFehler
+
+    client, _, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    del client._ensure_session  # der echte Weg: nach dem Entladen keine neue Sitzung
+    client._geschlossen = True
+    with pytest.raises(SitzungFehler, match="nicht_erreichbar"):
+        await sitzung.schreiben(HYSTERESE, -6)
+
+
 async def test_auswahl_ohne_liste_der_anlage_folgt_der_tabelle():
     from custom_components.heatnexus.client.ebene_auf_zeit import SitzungFehler
 

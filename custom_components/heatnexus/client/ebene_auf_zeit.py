@@ -317,6 +317,8 @@ class Sitzung:
                 await self.client.update(oid, neu, gemeinsam=False)
             except WindhagerWriteError as fehler:
                 return self._abgelehnt(eintrag, fehler)
+            except CannotConnect as fehler:
+                raise SitzungFehler("nicht_erreichbar") from fehler
             bestaetigt = await self._zuruecklesen(eintrag, neu)
             return {"geschrieben": True, "bestaetigt": bestaetigt, "alt": alt, "wert": eintrag}
 
@@ -333,12 +335,18 @@ class Sitzung:
         }
 
     async def _zuruecklesen(self, eintrag: dict, neu: str) -> bool:
-        """Den Wert lesen, bis die Anlage den geschriebenen meldet; sie arbeitet den Auftrag erst ab."""
+        """Den Wert lesen, bis die Anlage den geschriebenen meldet; sie arbeitet den Auftrag erst ab.
+
+        Eine Rücklesung ohne Antwort zählt als Versuch, danach wird weitergelesen.
+        """
         url = f"{self.client.basis}/api/1.0/datapoint{eintrag['oid']}"
         for versuch in range(NACHFASS_ANZAHL):
             if versuch:
                 await self._pause(NACHFASS_INTERVALL)
-            data, status = await self._abruf(url)
+            try:
+                data, status = await self._abruf(url)
+            except SitzungFehler:
+                continue
             if status == 200 and isinstance(data, dict):
                 self._wert_setzen(eintrag, self.client._wert_oder_none(data.get("value")))
                 if _gleich(eintrag, eintrag["wert"], neu):

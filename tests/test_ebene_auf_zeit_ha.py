@@ -8,7 +8,7 @@ import pytest
 
 from .anlagenkatalog import erkennen
 from .conftest import requires_ha
-from .test_ebene_auf_zeit import ANLAGE, HYSTERESE, KESSEL, _put_nachbilden
+from .test_ebene_auf_zeit import ANLAGE, HYSTERESE, KESSEL, _datapoint_wirft, _put_nachbilden
 
 pytestmark = requires_ha()
 
@@ -28,7 +28,9 @@ async def anlage(hass):
     eintrag.runtime_data = {"coordinators": {"anlage": SimpleNamespace(client=client)}}
     async_register_ebene_auf_zeit(hass)
     spiel.anfragen.clear()
-    return SimpleNamespace(client=client, spiel=spiel, kennung=client._geraetekennung(KESSEL))
+    return SimpleNamespace(
+        client=client, spiel=spiel, kennung=client._geraetekennung(KESSEL), eintrag=eintrag
+    )
 
 
 async def _senden(ws, **nachricht) -> dict:
@@ -118,3 +120,29 @@ async def test_schreiben_steht_im_logbuch(hass, hass_ws_client, anlage, monkeypa
     ]
     assert len(eintraege) == 1
     assert eintraege[0][2].endswith("from 0 K to -6 K")
+
+
+async def test_angenommener_wert_ohne_ruecklesung_steht_im_logbuch(
+    hass, hass_ws_client, anlage, monkeypatch
+):
+    import homeassistant.components.logbook as logbook
+
+    from custom_components.heatnexus.client import ebene_auf_zeit
+
+    eintraege = []
+    monkeypatch.setattr(logbook, "async_log_entry", lambda *a, **k: eintraege.append(a))
+    hass.config.components.add("logbook")
+    monkeypatch.setattr(ebene_auf_zeit, "NACHFASS_INTERVALL", 0)
+    ws = await hass_ws_client(hass)
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    _put_nachbilden(anlage.client, anlage.spiel)
+    _datapoint_wirft(anlage.client, 100)
+    antwort = await _senden(
+        ws, type="heatnexus/service/schreiben", geraet=anlage.kennung, oid=HYSTERESE, wert=-6
+    )
+    assert antwort["success"], antwort
+    assert antwort["result"]["geschrieben"] is True and antwort["result"]["bestaetigt"] is False
+    assert len(eintraege) == 1
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
