@@ -27,7 +27,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from ..client.transport import SCHREIBHERKUNFT
-from ..const import DOMAIN
+from ..const import AUTOMATIK_ABRUF, DOMAIN
 from ..helpers import get_oid_value
 from ..registrierung import geraetename
 from ..texte import als_daten, woerterbuch
@@ -85,7 +85,7 @@ RAUMANSTIEG_K = 0.1  # Anstieg der Raumtemperatur, ab dem ein Fenster als wieder
 # Vorlauf-Ist (Hausmodell) und Behaglichkeit (Vorausschau) sind Zugaben; die Regel wartet nicht darauf.
 VORLAUF_IST = "/0/2/0"
 BEHAGLICHKEIT = "/3/58/0"
-ABRUF = ("/2/9/0", "/0/0/0", "/1/2/0", "/3/21/0", "/3/2/0", VORLAUF_IST, BEHAGLICHKEIT)
+ABRUF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_ABRUF)
 ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT}
 HEIZGRENZEN = {
     "heizbetrieb": ("/3/21/0", "Heizbetrieb"),

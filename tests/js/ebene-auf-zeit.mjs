@@ -298,12 +298,16 @@ const faelle = [];
 // --- Die Uhr des Servers geht 20 min nach: Fristen zählen ab seiner Zeit ------
 {
   const nach = () => antwortLesen("service", -20 * 60000);
-  const { element } = await oeffnen({ antworten: { oeffnen: nach, lesen: nach } });
+  // `verlaengern` liefert kein `jetzt`; es gilt der Versatz der letzten Antwort.
+  const verlaengern = () => ({ endet: nach().endet, spaetestens: nach().spaetestens });
+  const { element } = await oeffnen({ antworten: { oeffnen: nach, lesen: nach, verlaengern } });
   zeit.takteAusloesen(15000);
   await abwarten();
   if (!element._ebene) throw new Error("der Uhrversatz beendet die Sitzung");
+  wurzel(element).querySelector('[data-aktion="verlaengern"]').ausloesen("click");
+  await abwarten();
   const frist = wurzel(element).querySelector(".eb-frist-text");
-  if (!frist || !frist.textContent.startsWith("Noch 60 min")) throw new Error(`Frist nach der Uhr des Browsers: ${frist && frist.textContent}`);
+  if (!element._ebene || !frist || !frist.textContent.startsWith("Noch 60 min")) throw new Error(`Frist nach der Uhr des Browsers: ${frist && frist.textContent}`);
   faelle.push("Uhrversatz: Fristen nach der Uhr des Servers");
 }
 

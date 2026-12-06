@@ -32,6 +32,8 @@ _ZEIT = "%Y-%m-%d %H:%M:%S"
 # ihn selbst, liegt die Meldung nicht an, bis der letzte vollständige Takt älter ist als das hier.
 STROMTARIF_FRISCH_S = 180.0
 _STROMTARIF_RE = re.compile(r"\s*\d*E0*384(?!\d)")
+# Arten, die als Störung der Funktion zählen: Störung und Abschaltung, keine Information.
+STOERARTEN = frozenset({"E", "A"})
 
 
 def _zeit(roh) -> datetime | None:
@@ -45,6 +47,12 @@ def _gemeldet(roh: dict, meldung: str) -> bool:
     """Ob die FE01msg den Eintrag führt; ohne Kennbuchstaben im Eintrag zählt der Code allein."""
     code, symbol = _code(roh), roh.get("symbol")
     return any(c == code and (not symbol or symbol == art) for art, c in meldungscodes(meldung))
+
+
+def _funktionstyp(meldung: str) -> int | None:
+    """Funktionstyp aus der FE01msg (Kennung 4, Funktionstyp 2, Art 1, Code 3); 0 heißt unbestimmt."""
+    feld = meldung[4:6]
+    return int(feld) if feld.isdigit() and int(feld) else None
 
 
 def eintrag_aufbereiten(
@@ -71,11 +79,13 @@ def eintrag_aufbereiten(
         knoten == partner.get("peerId") and subnetz == partner.get("subnet")
     )
     status = str(roh.get("status") or "new")
+    fe01msg = str(roh.get("FE01Msg") or "").strip()
     return {
         "id": kennung,
         "code": roh.get("code"),
         "symbol": roh.get("symbol"),
-        "meldung": str(roh.get("FE01Msg") or "").strip(),
+        "meldung": fe01msg,
+        "funktionstyp": _funktionstyp(fe01msg),
         "knoten": knoten,
         "subnetz": subnetz,
         "geraet": roh.get("nodeName"),
@@ -114,6 +124,14 @@ def _code(roh: dict) -> int | None:
         return int(roh.get("code"))
     except (TypeError, ValueError):
         return None
+
+
+def stoercode(eintrag: dict) -> int | None:
+    """Code eines anliegenden Eintrags der Art Störung oder Abschaltung, sonst `None`."""
+    art = eintrag.get("symbol")
+    if not eintrag.get("aktiv") or (art and art not in STOERARTEN):
+        return None
+    return _code(eintrag)
 
 
 class StoerspeicherMixin:

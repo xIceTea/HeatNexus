@@ -56,7 +56,9 @@ KANNFELDER = (
     "MODELLE_JE_KLASSE",
     "RUNDINSTRUMENTE",
     "NUR_ANZEIGE",
+    "NUR_LESEN_AUF_ZEIT",
     "SCHREIBSPERRE",
+    "AUS_STOERSPEICHER",
     "STATUSZEILEN",
     "BEHAELTER",
     "FUELLGRAD",
@@ -247,9 +249,23 @@ NUR_ANZEIGE: dict[int, frozenset[str]] = {
     m.FCT_TYPE: frozenset(m.NUR_ANZEIGE) for m in MODULE if getattr(m, "NUR_ANZEIGE", None)
 }
 
+# Adressen, die die Ebene auf Zeit nur anzeigt, auch wenn die Steuerung sie schreiben lässt.
+NUR_LESEN_AUF_ZEIT: dict[int, frozenset[str]] = {
+    m.FCT_TYPE: frozenset(m.NUR_LESEN_AUF_ZEIT)
+    for m in MODULE
+    if getattr(m, "NUR_LESEN_AUF_ZEIT", None)
+}
+
 # Adressen, die HeatNexus anzeigt, aber nicht schreibt, mit dem Grund (`gn/mn` → Grund).
 SCHREIBSPERRE: dict[int, dict[str, str]] = {
     m.FCT_TYPE: dict(m.SCHREIBSPERRE) for m in MODULE if getattr(m, "SCHREIBSPERRE", None)
+}
+
+# Adressen, die im Schongang der Störspeicher des Bediengeräts liefert statt eines Abrufs.
+AUS_STOERSPEICHER: dict[int, frozenset[str]] = {
+    m.FCT_TYPE: frozenset(m.AUS_STOERSPEICHER)
+    for m in MODULE
+    if getattr(m, "AUS_STOERSPEICHER", None)
 }
 
 # Zeilen des Systemstatus je Erzeuger, ab zwei Erzeugern in dessen Block.

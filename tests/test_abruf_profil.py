@@ -18,6 +18,7 @@ if not ha_fehlt():
     from custom_components.heatnexus.const import (
         BETRIEBSWERTE,
         CONF_PROFIL,
+        GERAETEINFO_ADRESSEN,
         POLL_TYPEN_STELLWERT,
         PROFIL_SCHONGANG,
         PROFIL_STANDARD,
@@ -59,10 +60,10 @@ async def test_im_schongang_sinkt_die_zahl_der_abfragen_je_durchlauf(name):
 
     # Dieselben Adressen bleiben im Abruf; nur ihr Takt ändert sich.
     assert set(standard) == set(schongang)
-    geaendert = {oid for oid in standard if standard[oid] != schongang[oid]}
+    geaendert = {oid for oid in standard if standard[oid] == "normal" != schongang[oid]}
     assert geaendert
     for oid in geaendert:
-        assert (standard[oid], schongang[oid]) == ("normal", "slow"), oid
+        assert schongang[oid] == "slow", oid
         assert arten(client, oid) <= POLL_TYPEN_STELLWERT, oid
         assert gnmn_aus_oid(oid) not in BETRIEBSWERTE, oid
 
@@ -77,6 +78,188 @@ async def test_der_schongang_spart_die_gezaehlten_abfragen(name, mindestens):
     standard = je_durchlauf(client, plan(client, PROFIL_STANDARD))
     schongang = je_durchlauf(client, plan(client, PROFIL_SCHONGANG))
     assert 1 - schongang / standard >= mindestens
+
+
+@pytest.mark.parametrize("name", ANLAGEN)
+async def test_im_schongang_laufen_sollwerte_mittel_und_festwerte_traege(name):
+    client = await anlage(name)
+    standard = plan(client, PROFIL_STANDARD)
+    schongang = plan(client, PROFIL_SCHONGANG)
+
+    herabgestuft = {oid for oid in standard if standard[oid] == "fast" != schongang[oid]}
+    assert herabgestuft
+    for oid in herabgestuft:
+        gnmn = gnmn_aus_oid(oid)
+        assert schongang[oid] == ("slow" if gnmn in GERAETEINFO_ADRESSEN else "normal"), oid
+        assert gnmn not in client._THERMOSTATWERTE, oid
+    # Gemessene Werte und Zustände bleiben schnell.
+    for oid in standard:
+        if standard[oid] == "fast" and "temperature" in arten(client, oid):
+            namen = {d.get("name", "") for d in client.devices if d.get("oid") == oid}
+            if not any("soll" in n.lower() for n in namen):
+                assert schongang[oid] == "fast", oid
+
+
+async def test_nennleistung_traege_und_kesselsoll_mittel_im_schongang():
+    client = await anlage("purowin-uml-puffer")
+    schongang = plan(client, PROFIL_SCHONGANG)
+    assert schongang["/1/60/0/39/61/0"] == "slow"
+    assert schongang["/1/60/0/1/7/0"] == "normal"
+    assert plan(client, PROFIL_STANDARD)["/1/60/0/1/7/0"] == "fast"
+
+
+async def test_im_schongang_am_touch_kommt_der_alarmcode_aus_dem_stoerspeicher(monkeypatch):
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    alarmcode = "/1/60/0/2/0/0"
+    eintraege = [{"id": 2, "knoten": 60, "code": "0384", "aktiv": True}]
+
+    async def stoerspeicher(_meldungen=None):
+        client.stoerspeicher_vorhanden = True
+        return eintraege
+
+    gelesen: list[str] = []
+    lesen = client._fetch_oid
+
+    async def fetch_oid(oid):
+        gelesen.append(oid)
+        return await lesen(oid)
+
+    monkeypatch.setattr(client, "_fetch_stoerspeicher", stoerspeicher)
+    monkeypatch.setattr(client, "_fetch_oid", fetch_oid)
+    client.geraeteinfo = dict(TOUCH)
+    client._rest.add(alarmcode)
+
+    daten = await client.fetch_all()
+    assert daten["oids"][alarmcode] == "384"
+    assert alarmcode not in gelesen
+    assert alarmcode not in client.abrufplan
+    # Was der Störspeicher liefert, bleibt nicht als offener Rest liegen.
+    assert alarmcode not in client._rest
+
+    eintraege[0]["aktiv"] = False
+    # Ohne Eintrag gilt, was die Anlage ohne Störung selbst meldet: „00000“.
+    assert (await client.fetch_all())["oids"][alarmcode] == "00000"
+
+    # Im Standard liest der Abruf die Adresse wieder selbst.
+    client.profil_waehlen(PROFIL_STANDARD)
+    assert alarmcode in client.abrufplan
+
+
+def _stoerspeicher_mit(monkeypatch, client, eintraege: list[dict]) -> None:
+    async def stoerspeicher(_meldungen=None):
+        client.stoerspeicher_vorhanden = True
+        return eintraege
+
+    monkeypatch.setattr(client, "_fetch_stoerspeicher", stoerspeicher)
+
+
+async def test_der_wechsel_auf_den_stoerspeicher_aendert_den_angezeigten_alarmcode_nicht(
+    monkeypatch,
+):
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    alarmcode = "/1/60/0/2/0/0"
+    client.profil_waehlen(PROFIL_STANDARD)
+    gelesen = (await client.fetch_all())["oids"][alarmcode]
+    assert int(gelesen) == 0
+
+    _stoerspeicher_mit(monkeypatch, client, [])
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    await client.fetch_all()
+    assert alarmcode not in client.abrufplan
+    assert (await client.fetch_all())["oids"][alarmcode] == gelesen
+
+
+async def test_ein_informationseintrag_setzt_keinen_alarmcode(monkeypatch):
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    alarmcode = "/1/60/0/2/0/0"
+    eintraege = [{"knoten": 60, "code": "0123", "aktiv": True, "symbol": "I"}]
+    _stoerspeicher_mit(monkeypatch, client, eintraege)
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    await client.fetch_all()
+    assert int((await client.fetch_all())["oids"][alarmcode]) == 0
+
+    eintraege[0]["symbol"] = "E"
+    assert (await client.fetch_all())["oids"][alarmcode] == "123"
+
+
+# Funktionen neben dem Kessel, die `2/0` Alarmcode selbst führen.
+ANDERE_ALARMCODES = {
+    "biowin-1415-puffer": {"/1/60/3/2/0/0"},
+    "biowin-hybrid": {"/1/60/1/2/0/0", "/1/60/2/2/0/0"},
+}
+
+
+@pytest.mark.parametrize(("name", "andere"), ANDERE_ALARMCODES.items())
+async def test_nur_der_alarmcode_des_kessels_kommt_aus_dem_stoerspeicher(name, andere, monkeypatch):
+    from custom_components.heatnexus import geraete
+
+    client = await anlage(name)
+    kessel = "/1/60/0/2/0/0"
+    fct = client._funktionstyp(kessel)
+    assert "2/0" in geraete.AUS_STOERSPEICHER[fct]
+    eintraege = [
+        {
+            "knoten": 60,
+            "code": "0384",
+            "aktiv": True,
+            "symbol": "E",
+            "funktionstyp": fct,
+        }
+    ]
+    _stoerspeicher_mit(monkeypatch, client, eintraege)
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    for oid in andere | {kessel}:
+        client.register_poll_oid(oid)
+
+    daten = (await client.fetch_all())["oids"]
+    assert kessel not in client.abrufplan
+    assert andere <= client.abrufplan
+    assert daten[kessel] == "384"
+    for oid in andere:
+        assert daten.get(oid) != "384", oid
+
+
+async def test_ohne_stoerspeicher_bleibt_der_alarmcode_im_abruf():
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    client.geraeteinfo = dict(TOUCH)
+    client.stoerspeicher_vorhanden = False
+    assert "/1/60/0/2/0/0" in client.abrufplan
+
+
+async def test_der_alarmcode_kommt_auch_ohne_touch_aus_dem_stoerspeicher():
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    client.geraeteinfo = {"device": "MB6621", "version": "0.10.8"}
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    client.stoerspeicher_vorhanden = True
+    assert "/1/60/0/2/0/0" not in client.abrufplan
+
+
+@pytest.mark.parametrize("name", ANLAGEN)
+async def test_was_die_automatik_liest_bleibt_im_schongang_schnell(name):
+    from custom_components.heatnexus.automatik.laufzeit import ABRUF
+
+    client = await anlage(name)
+    klassen = plan(client, PROFIL_SCHONGANG)
+    heizkreise = [d["prefix"] for d in client.devices if d.get("type") == "climate"]
+    gefunden = [f"{p}{a}" for p in heizkreise for a in ABRUF if f"{p}{a}" in klassen]
+    assert any(oid.endswith("/1/2/0") for oid in gefunden)
+    for oid in gefunden:
+        assert klassen[oid] == "fast", oid
+
+
+def test_automatikwerte_bleiben_im_schongang_nur_am_heizkreis_schnell():
+    from custom_components.heatnexus.const import FCT_CLIMATE, POLL_FAST, POLL_NORMAL
+
+    kessel = {"oid": "/1/60/0/0/2/0", "fct_type": 9, "type": "temperature", "name": "Kessel Soll"}
+    heizkreis = {**kessel, "oid": "/1/16/0/0/2/0", "fct_type": FCT_CLIMATE}
+    assert WindhagerHttpClient._schnell_im_schongang(kessel) == POLL_NORMAL
+    assert WindhagerHttpClient._schnell_im_schongang(heizkreis) == POLL_FAST
+
+
+def test_die_zugaben_der_automatik_stehen_im_abruf():
+    from custom_components.heatnexus.automatik.laufzeit import ABRUF, BEHAGLICHKEIT, VORLAUF_IST
+
+    assert {VORLAUF_IST, BEHAGLICHKEIT} <= set(ABRUF)
 
 
 def test_betriebswerte_sind_die_liste_des_specs_und_die_sonden():

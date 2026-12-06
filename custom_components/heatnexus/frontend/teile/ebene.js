@@ -384,9 +384,10 @@ export const EbeneMixin = (Basis) =>
       wurzel.querySelectorAll(".eb-frist-text").forEach((el) => (el.textContent = sicht._ebeneFristText(offen)));
     }
 
-    /** Die Fristen als Zeit des Browsers: Seine Uhr darf von der des Servers abweichen. */
+    /** Die Fristen als Zeit des Browsers; eine Antwort ohne `jetzt` behält den letzten Versatz. */
     _ebeneZeiten(offen, daten) {
-      const versatz = daten && daten.jetzt ? Date.now() - Date.parse(daten.jetzt) : 0;
+      if (daten && daten.jetzt) offen.versatz = Date.now() - Date.parse(daten.jetzt);
+      const versatz = offen.versatz || 0;
       if (daten && daten.endet) offen.endet = Date.parse(daten.endet) + versatz;
       if (daten && daten.spaetestens) offen.spaetestens = Date.parse(daten.spaetestens) + versatz;
       offen.gelesen = Date.now();
