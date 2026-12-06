@@ -245,8 +245,8 @@ NACHSUCHEN: dict[int, frozenset[str]] = {
 }
 NUR_BUS: dict[int, tuple[str, ...]] = {m.FCT_TYPE: m.NUR_BUS for m in MODULE if m.NUR_BUS}
 
-# Einheit je Adresse, wo die Kennung der Anlage mehrdeutig ist: „¤/kWh“ trägt am Hybridmanager
-# €/kWh, am Energy Pilot ct/kWh (`gn/mn` → Einheit).
+# Einheit je Adresse, wo die Anlage nur einen Platzhalter meldet: „¤/kWh“ nennt keine Währung
+# und keine Größe (`gn/mn` → Einheit).
 EINHEITEN: dict[int, dict[str, str]] = {
     m.FCT_TYPE: dict(m.EINHEITEN) for m in MODULE if getattr(m, "EINHEITEN", None)
 }
