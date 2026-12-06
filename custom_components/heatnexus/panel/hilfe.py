@@ -136,11 +136,14 @@ HILFE_KARTEN = {
     "Darstellung": (
         "Im Werkzeugmenü oben rechts legt „Darstellung“ fest, wie HeatNexus "
         "aussieht. Dort wählst du Farbsatz, Helligkeit, Kopfzeile und "
-        "Seitenleiste. Im Schaubild lassen sich Werte, Beschriftung und "
-        "Anordnung einstellen. Dazu kommen die Plakette der Verbindung und die "
-        "Form der Zeitprogramme. Heizen, Warmwasser und Zirkulation lassen sich"
-        " auf eigene Karten trennen. Die Wahl gilt für alle Reiter und nur für "
-        "dich."
+        "Seitenleiste. Für das Schaubild stellst du Anordnung, Werte und "
+        "Beschriftung ein. Unter „Übersicht“ legst du fest, wann die Plakette "
+        "der Verbindung erscheint. Bei mehreren Anlagen wählst du dort auch, ob "
+        "der Reiter „Alle“ sie getrennt oder zusammen zeigt. Bei den "
+        "Zeitprogrammen wählst du Schaltzeiten, Karten und die Farben der "
+        "Balken. Die Wahl gilt für alle Reiter und nur für dich. Die Karte "
+        "„HeatNexus Anlagenschaubild“ im Dashboard übernimmt Anordnung, Werte "
+        "und Beschriftung des Benutzers, der sie ansieht."
     ),
     "Anlagenübersicht": (
         "Der hydraulische Aufbau, gezeichnet aus dem, was die Anlage meldet. "
@@ -167,8 +170,14 @@ HILFE_KARTEN = {
         "Steuerung von selbst. In der Übergangszeit schaltet sie den Heizkreis "
         "auf nur Warmwasser und bei kühlerem Wetter zurück. "
         "Jeder Raum zählt gegen sein eigenes Ziel; Thermostate liefern es selbst. "
-        "Im Beobachtungsmodus schreibt sie nichts und zeigt im Protokoll, was sie "
-        "getan hätte. Eine Bedienung von Hand pausiert sie bis 05:00. Unter 16\u202f°C "
+        "Der Modus legt fest, wie weit sie eingreift:\n\n"
+        "• Aus — die Automatik greift nicht ein\n"
+        "• Beobachten — sie schreibt nichts und zeigt im Protokoll, was sie "
+        "getan hätte\n"
+        "• Manuell mit Empfehlung — Eingriffe, die weniger heizen, schlägt sie "
+        "vor; du übernimmst oder verwirfst sie\n"
+        "• Automatisch — sie greift selbst ein\n\n"
+        "Eine Bedienung von Hand pausiert sie bis 05:00. Unter 16\u202f°C "
         "im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Bei mehreren "
         "Heizkreisen wählst du oben den Kreis; die Wahl bleibt für deinen "
         "Benutzer gespeichert."
@@ -179,8 +188,11 @@ HILFE_KARTEN = {
         "Rührwerk Schaden nehmen."
     ),
     "Meldungen": (
-        "Meldungen der Anlage im Klartext. Fehler und Alarme müssen am "
-        "Bediengerät zurückgesetzt werden, bevor die Anlage weiterläuft."
+        "Meldungen der Anlage im Klartext. Eine neue Meldung setzt du in der "
+        "Liste zurück; sie schließt sich dann auch am Bediengerät. Eine Störung "
+        "am Kessel setzt du am Bediengerät zurück. Mit der Option „Störungen am "
+        "Kessel zurücksetzen erlauben“ geht das auch hier. Erledigte Einträge "
+        "lassen sich löschen."
     ),
     "Schnellzugriff": "Die Bedienungen, die im Alltag am häufigsten gebraucht werden.",
     "Im Blick": (
@@ -215,8 +227,9 @@ HILFE_KARTEN = {
         "Der Vorrat stimmt, wenn jede Lieferung eingetragen ist."
     ),
     "Zählerstände": (
-        "Werte, die nur nach oben laufen. Home Assistant führt daraus eine "
-        "Langzeitstatistik; im Reiter Verlauf lässt sich der Zuwachs ablesen."
+        "Werte, die nur steigen. Home Assistant führt daraus eine "
+        "Langzeitstatistik. Wie viel heute und in diesem Monat dazukam, zeigt "
+        "das Dashboard „Heizung“ in der Ansicht „Statistik“."
     ),
     "Verlauf (24 Stunden)": (
         "Jede Linie lässt sich an- und abschalten. Vorausgewählt sind die "

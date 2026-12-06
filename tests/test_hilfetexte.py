@@ -69,7 +69,7 @@ def test_texte_ohne_steuerzeichen(hilfe, karten):
         schlimm = {c for c in text if ord(c) < 32 and c != "\n"}
         assert not schlimm, f"{muster}: {[hex(ord(c)) for c in schlimm]}"
     for titel, text in karten.items():
-        assert not any(ord(c) < 32 for c in text), titel
+        assert not any(ord(c) < 32 and c != "\n" for c in text), titel
 
 
 def test_muster_enthalten_keine_steuerzeichen(hilfe):
