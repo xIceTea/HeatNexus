@@ -356,12 +356,20 @@ POLL_NORMAL = "normal"
 POLL_SLOW = "slow"
 # Werte, die nur der Befund in seinem Fünf-Minuten-Takt braucht.
 POLL_BEFUND = "befund"
-POLL_KLASSEN = frozenset({POLL_FAST, POLL_NORMAL, POLL_BEFUND, POLL_SLOW})
+# Geräteinfo wie Versionen und Kennungen ändert sich nur mit einem Firmware-Update.
+POLL_TAEGLICH = "taeglich"
+POLL_KLASSEN = frozenset({POLL_FAST, POLL_NORMAL, POLL_BEFUND, POLL_SLOW, POLL_TAEGLICH})
 # Angestrebter Abstand zweier Abrufe je Klasse, in Sekunden. Daraus wird der
 # Takt am tatsächlich eingestellten Intervall berechnet – eine feste Vielfache
 # stimmte nur bei den voreingestellten 30 s: Bei 300 s wären aus den 15 Minuten
 # der langsamen Klasse zweieinhalb Stunden geworden.
-POLL_ZIEL_SEKUNDEN = {POLL_FAST: 30, POLL_NORMAL: 120, POLL_BEFUND: 300, POLL_SLOW: 900}
+POLL_ZIEL_SEKUNDEN = {
+    POLL_FAST: 30,
+    POLL_NORMAL: 120,
+    POLL_BEFUND: 300,
+    POLL_SLOW: 900,
+    POLL_TAEGLICH: 86400,
+}
 # Unter dem Budget des InfoWIN Touch fest je Durchlauf, unabhängig vom Intervall.
 POLL_TAKTE_UNTER_BUDGET = {POLL_FAST: 1, POLL_NORMAL: 4, POLL_BEFUND: 10, POLL_SLOW: 30}
 
