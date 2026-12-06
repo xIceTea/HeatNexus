@@ -117,6 +117,8 @@ PUFFERWERTE = ("zwei", "drei")
 VERBINDUNGSANZEIGEN = ("probleme", "immer")
 # Muss zu `VERBINDUNG_MS` in `frontend/ordnung.js` passen.
 VERBINDUNG_MS = ("an", "aus")
+# Muss zu `PLAKETTEN_ORTE` in `frontend/ordnung.js` passen.
+PLAKETTEN_ORTE = ("status", "schaubild")
 # Muss zu `ZP_SCHALTZEITEN` in `frontend/ordnung.js` passen.
 ZP_SCHALTZEITEN = ("tabelle", "spur")
 # Muss zu `ZP_KARTEN` in `frontend/ordnung.js` passen.
@@ -195,6 +197,7 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("puffer_werte"): vol.In(PUFFERWERTE),
         vol.Optional("verbindung"): vol.In(VERBINDUNGSANZEIGEN),
         vol.Optional("verbindung_ms"): vol.In(VERBINDUNG_MS),
+        vol.Optional("plaketten"): vol.In(PLAKETTEN_ORTE),
         vol.Optional("zeitprogramme"): vol.In(ZP_SCHALTZEITEN),
         vol.Optional("zp_karten"): vol.In(ZP_KARTEN),
         vol.Optional("zp_farbskala"): vol.In(ZP_FARBSKALEN),

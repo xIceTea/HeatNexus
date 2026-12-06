@@ -102,7 +102,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
 - „Ansicht bearbeiten“ zeigt Kacheln in „Im Blick“ mit Pfeilen und Entfernen in einem Rahmen.
 - Die Übersicht zeigt jeden Wert einmal; am Handy steht das Schaubild oben.
-- Zustand, Sonderbetrieb und Verbindung stehen als Plaketten über dem Schaubild.
+- Zustand, Sonderbetrieb und Verbindung stehen als Plaketten im Systemstatus, auf Wunsch über dem Schaubild.
 - Der Schnellzugriff zeigt bis zu zwölf Bedienungen; die Tasten am Kessel stehen in der Steuerung.
 - Den Schnellzugriff stellt jeder Nutzer je Anlage unter „Ansicht bearbeiten“ selbst zusammen.
 - Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.

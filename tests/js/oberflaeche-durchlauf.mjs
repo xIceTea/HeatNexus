@@ -2787,7 +2787,9 @@ bilanz.meldungBeimSpeichern = meldungen;
     flaeche.dispatchEvent = echt;
     return offen;
   };
-  const seite = (versteckt) => {
+  const vorschauVorher = flaeche._vorschau;
+  const seite = (versteckt, plaketten = null) => {
+    flaeche._vorschau = plaketten ? { ...(vorschauVorher || {}), plaketten } : vorschauVorher;
     flaeche._anordnung = { ...(anordnungVorher || {}), uebersicht: { versteckt } };
     flaeche._reiter = "uebersicht";
     flaeche._gebaut = false;
@@ -2812,6 +2814,8 @@ bilanz.meldungBeimSpeichern = meldungen;
   bilanz.uebersichtSeite = {
     kennwerte: (anlage.kennwerte || []).map((k) => k.entity),
     sichtbar: seite([]),
+    ueberDemBild: seite([], "schaubild"),
+    ohneStatus: seite([`${anlage.id}|status`]),
     ausgeblendet: seite([`${anlage.id}|schaubild`]),
     ohneBildUndStatus: seite([`${anlage.id}|schaubild`, `${anlage.id}|status`]),
     // Stehen alle Werte im Schaubild, fehlt im Systemstatus nichts: kein Hinweis, ohne Plaketten keine Karte.
@@ -2830,6 +2834,7 @@ bilanz.meldungBeimSpeichern = meldungen;
     ohneVorgabe: flaeche._schnellzugriff({ schnellzugriff: [{ kennung: "kessel|serviceausbrand", entity: "button.serviceausbrand", titel: "Serviceausbrand", vorgabe: false }] }),
   };
   flaeche._anordnung = anordnungVorher;
+  flaeche._vorschau = vorschauVorher;
   flaeche._gebaut = false;
   flaeche._zeichnen();
 }

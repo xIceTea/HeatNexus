@@ -82,9 +82,12 @@ export const UebersichtMixin = (Basis) =>
     const imBild = bild && !this._uebersichtAusgeblendet(anlage, "schaubild");
     const gezeigt = new Set(imBild ? this._zahlwerte(anlage).map((eintrag) => eintrag.entity) : []);
     const plaketten = this._plaketten(anlage);
-    if (imBild) bild.insertBefore(plaketten, bild.querySelector(".kartenkopf").nextSibling);
+    const mitStatus = !this._uebersichtAusgeblendet(anlage, "status");
+    // Plaketten im Systemstatus, nach Wahl in „Darstellung“ oder ohne Systemstatus über dem Schaubild.
+    const ueberBild = imBild && (this._stilwahl("plaketten") === "schaubild" || !mitStatus);
+    if (ueberBild) bild.insertBefore(plaketten, bild.querySelector(".kartenkopf").nextSibling);
     const wasser = this._warmwasserkarte(anlage, gezeigt);
-    const status = this._statuskarte(anlage, gezeigt, imBild ? null : plaketten);
+    const status = this._statuskarte(anlage, gezeigt, ueberBild ? null : plaketten);
     const fest = [
       { id: "schaubild", titel: "Anlagenübersicht", knoten: bild, breite: 2 },
       { id: "status", titel: "Systemstatus", knoten: status },
@@ -108,7 +111,7 @@ export const UebersichtMixin = (Basis) =>
       },
     ];
     const karten = [...fest, ...this._markenkarten(anlage)];
-    if (!imBild && this._uebersichtAusgeblendet(anlage, "status")) this._plakettenOben(anlage, karten, plaketten);
+    if (!ueberBild && !mitStatus) this._plakettenOben(anlage, karten, plaketten);
     return karten;
   }
 
@@ -165,7 +168,7 @@ export const UebersichtMixin = (Basis) =>
     return knoten;
   }
 
-  /** Die Plaketten der Anlage; sie stehen über dem Schaubild, ohne sichtbares Schaubild im Systemstatus. */
+  /** Die Plaketten der Anlage; sie stehen im Systemstatus oder, nach Wahl in „Darstellung“, über dem Schaubild. */
   _plaketten(anlage) {
     const leiste = document.createElement("div");
     leiste.className = "plaketten";
@@ -409,7 +412,7 @@ export const UebersichtMixin = (Basis) =>
    * Der Systemstatus – **ohne** die Störungskarte, damit beide getrennt aufrücken.
    *
    * Oben die Leitwerte, die keine andere Karte zeigt, dann die Zeilen ohne die Werte aus dem Schaubild
-   * (`imBild`), ab zwei Erzeugern je Erzeuger ein Block. Ohne sichtbares Schaubild stehen hier die `plaketten`.
+   * (`imBild`), ab zwei Erzeugern je Erzeuger ein Block. Oben stehen die `plaketten`, außer über dem Schaubild.
    */
   _statuskarte(anlage, imBild = new Set(), plaketten = null) {
     const karte = this._karte("Systemstatus");

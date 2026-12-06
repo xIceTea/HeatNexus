@@ -158,6 +158,12 @@ export const VERBINDUNGSANZEIGEN = [
   { schluessel: "immer", titel: "Immer", hinweis: "Auch bei stabiler Verbindung" },
 ];
 
+// Wo die Plaketten für Zustand, Meldungen und Verbindung in der Übersicht stehen. Muss zu `PLAKETTEN_ORTE` in `anordnung.py` passen.
+export const PLAKETTEN_ORTE = [
+  { schluessel: "status", titel: "Im Systemstatus", hinweis: "Oben in der Karte „Systemstatus“" },
+  { schluessel: "schaubild", titel: "Über dem Schaubild", hinweis: "Unter dem Kopf der Anlagenübersicht" },
+];
+
 export const VERBINDUNG_MS = [
   { schluessel: "an", titel: "Ein", hinweis: "Die Antwortzeit steht hinter dem Zustand" },
   { schluessel: "aus", titel: "Aus", hinweis: "Nur der Zustand" },
@@ -325,6 +331,7 @@ export const DARSTELLUNG = {
   puffer_werte: PUFFERWERTE,
   verbindung: VERBINDUNGSANZEIGEN,
   verbindung_ms: VERBINDUNG_MS,
+  plaketten: PLAKETTEN_ORTE,
   zeitprogramme: ZP_SCHALTZEITEN,
   zp_karten: ZP_KARTEN,
   zp_farbskala: ZP_FARBSKALEN,

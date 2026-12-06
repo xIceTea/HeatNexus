@@ -240,6 +240,7 @@ def test_jede_wahl_der_darstellung_darf_gespeichert_werden(tmp_path):
     assert im_browser["werte_groesse"] == _liste_der_serverseite("WERTEGROESSEN")
     assert im_browser["werte_lage"] == _liste_der_serverseite("WERTELAGEN")
     assert im_browser["puffer_werte"] == _liste_der_serverseite("PUFFERWERTE")
+    assert im_browser["plaketten"] == _liste_der_serverseite("PLAKETTEN_ORTE")
     assert im_browser["zeitprogramme"] == _liste_der_serverseite("ZP_SCHALTZEITEN")
     assert im_browser["zp_farbskala"] == _liste_der_serverseite("ZP_FARBSKALEN")
 
