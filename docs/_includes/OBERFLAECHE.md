@@ -155,8 +155,13 @@ falsch gesetzte Werte den Betrieb der Anlage stören können.
 
 **Öffnen.** Im Reiter „Wartung“ steht die Karte „Service- und Werksebene“ mit
 einer Zeile je Gerät. Alternativ hält man den Reiter „Wartung“ fünf Sekunden
-gedrückt. Nach einer Rückfrage mit der Wahl des Geräts liest HeatNexus dessen
-Menüs und zeigt sie im eigenen Reiter „Service“, solange die Sitzung offen ist.
+gedrückt. Nach einer Rückfrage mit der Wahl des Geräts erscheint sofort der
+eigene Reiter „Service“ mit den Namen aller Werte, und HeatNexus liest die
+Menüs des Geräts nacheinander. Eine Zeile zeigt, wie viele Menüs schon gelesen
+sind, und jeder Wert erscheint, sobald sein Menü da ist. Liefert die Steuerung
+nach fünf Minuten nicht alle Menüs, erscheint eine Meldung, und die schon
+gelesenen Werte bleiben sichtbar. Hat die Anlage mehrere Geräte, wechselt man
+oben über eine Leiste zum nächsten, ohne die Ansicht zu verlassen.
 
 **Lesen.** Solange die Ansicht offen ist, liest HeatNexus die gewählte Ebene
 alle 30 Sekunden neu, je Menü eine Abfrage. Ist die Ansicht verlassen, fragt
