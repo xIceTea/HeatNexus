@@ -1825,3 +1825,49 @@ def test_die_zaehler_der_waermepumpe_27_bleiben_ohne_entitaet_im_plan():
     beschreibungen = _sensoren(prefix, (*zaehler, "/50/76/0", "/50/70/0"), fct_type=27)
     plan = _plan_ohne_entitaeten(beschreibungen, waermepumpelauf.abruf)
     assert {f"{prefix}{a}" for a in zaehler} <= plan
+
+
+def _logwin_koordinator() -> SimpleNamespace:
+    """Heizkreis und LogWIN aus der Testanlage `logwin-puffer`; der LogWIN führt keinen Startzähler."""
+    import json
+    from pathlib import Path
+
+    pfad = Path(__file__).parent / "daten" / "anlagen" / "logwin-puffer.json"
+    funktionen = json.loads(pfad.read_text(encoding="utf-8"))["funktionen"]
+    beschreibungen = [{"type": "climate", "device_id": "kreis", "prefix": "/1/16/0"}]
+    beschreibungen += [
+        {"type": "sensor", "oid": oid, "fct_type": f["fct_type"], "device_id": praefix}
+        for praefix, f in funktionen.items()
+        for oid in f["datapoints"]
+    ]
+    return SimpleNamespace(data={"devices": beschreibungen, "oids": {}})
+
+
+def test_ein_logwin_ohne_startzaehler_ist_ein_kessel():
+    from custom_components.heatnexus.befund import laufzeit
+
+    koordinator = _logwin_koordinator()
+    assert not any(d["oid"].endswith("/2/80/0") for d in koordinator.data["devices"][1:])
+    assert laufzeit.hat_kessel(koordinator)
+    assert laufzeit.kessel_mit_startzaehler(koordinator) == []
+
+
+def test_ohne_waermeerzeuger_kein_kessel_mit_zaehler_bleibt_kessel():
+    from custom_components.heatnexus.befund import laufzeit
+
+    koordinator = _logwin_koordinator()
+    koordinator.data["devices"] = [
+        d for d in koordinator.data["devices"] if d.get("fct_type") != 10
+    ]
+    assert not laufzeit.hat_kessel(koordinator)
+    assert laufzeit.hat_kessel(Coordinator())
+    assert laufzeit.kessel_mit_startzaehler(Coordinator()) == [KESSEL]
+
+
+async def test_logwin_bekommt_keinen_verweis_auf_fremde_waerme(hass):
+    verwaltung, eintrag = await _starten(hass, _logwin_koordinator())
+    try:
+        stand = verwaltung.stand(verwaltung.anlagen()[0])
+        assert "waermeerzeuger" not in [a["art"] for a in stand["abschnitte"]]
+    finally:
+        await verwaltung.eintrag_stoppen(eintrag)
