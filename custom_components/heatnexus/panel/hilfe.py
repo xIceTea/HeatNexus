@@ -12,6 +12,9 @@ wächst, und er hat mit der Aufbereitung der Daten nichts zu tun.
 from __future__ import annotations
 
 import re
+from typing import Any
+
+from ..helpers import mustername
 
 # ---------------------------------------------------------------------------
 # Erklärungen („?")
@@ -21,7 +24,7 @@ import re
 # hier sind eigene, knappe Zusammenfassungen dessen, was dort erklärt wird;
 # übernommen wird kein Wortlaut.
 # ---------------------------------------------------------------------------
-HILFE: tuple[tuple[str, str], ...] = (
+HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     (
         r"gew(ä|ae)hlter brennstoff|^brennstoff$",
         "Womit der Kessel rechnet. Die Anlage kennt vier Einstellungen:\n\n• Hackgut normal — Wassergehalt 15 bis 30 %, Aschegehalt bis 1,5 %\n• Hackgut feucht — über 30 %, höchstens 35 % Wassergehalt\n• Hackgut normal schlackend — 15 bis 30 % Wasser, Aschegehalt über 1,5 bis etwa 3 %\n• Hackgut feucht schlackend — über 30 % Wasser, Aschegehalt über 1,5 bis etwa 3 %\n\n„Schlackend“ erkennt man an festen Klumpen in der Asche; die Anlage verlängert dann die Entaschungsintervalle. Bei unter 25 % Wassergehalt rät der Hersteller von „feucht“ ab. Nach einem Brennstoffwechsel lohnt ein Blick in die Asche: zu viele Holzkohlereste sprechen wieder für „normal“ oder „feucht“.\n\nDie Umstellung wirkt erst, nachdem der Kessel am Hauptschalter aus- und wieder eingeschaltet wurde.",
@@ -61,10 +64,12 @@ HILFE: tuple[tuple[str, str], ...] = (
     (
         r"einmalladung|ww[- ]ladung",
         "Lädt den Warmwasserspeicher einmalig auf, auch während einer Sperrzeit des Warmwasserprogramms.\n\nDie Anlage startet erst, wenn die Warmwassertemperatur um die Einschalthysterese unter dem eingestellten Wert liegt. Die Hysterese ist unter „Freigabe ab Abweichung“ einstellbar, ab Werk 5 K. Die eingestellte Temperatur ist der Ausschaltpunkt.",
+        ("2/16", "5/51"),
     ),
     (
         r"betriebswahl",
         "Wie der Heizkreis gefahren wird:\n\n• Standby — Heizung aus, nur Frostschutz\n• Programm 1 bis 3 — Betrieb nach dem jeweiligen Zeitprogramm\n• Heizbetrieb — dauerhaft auf dem Sollwert Heizbetrieb\n• Absenkbetrieb — dauerhaft auf dem Absenk-Sollwert\n• Handbetrieb — Regelung von Hand\n\nAm Kessel bedeutet die Betriebswahl etwas anderes: dort schaltet sie zwischen Aus, Ein und den Sonderbetriebsarten um.",
+        ("3/50",),
     ),
     (
         r"^kessel$",
@@ -77,6 +82,7 @@ HILFE: tuple[tuple[str, str], ...] = (
     (
         r"stellwert|^mischer$",
         "Wie weit der Mischer geöffnet ist. 0 % heißt: Es wird nur Rücklauf umgewälzt, der Kreis bekommt keine Wärme vom Kessel. 100 % heißt: voller Durchgang.\n\nDazwischen mischt das Ventil kühleren Rücklauf in den Vorlauf, bis die Vorlauftemperatur zur Heizkurve passt. Im Schaubild schwenkt der Zeiger im Ventil entsprechend, und das Stück Leitung darüber färbt sich von Blau nach Rot.",
+        ("1/21", "58/49"),
     ),
     (
         r"vorratsbeh",
@@ -85,6 +91,7 @@ HILFE: tuple[tuple[str, str], ...] = (
     (
         r"betriebsphase|betriebszustand",
         "Was der Kessel gerade tut — von Standby über Vorspülen, Zündphase und Stabilisierung bis Modulation und Ausbrand.",
+        ("2/1",),
     ),
     (
         r"laufzeit bis",
@@ -99,8 +106,9 @@ HILFE: tuple[tuple[str, str], ...] = (
         "Verschiebt alle Raumtemperatur-Sollwerte dieses Heizkreises — Zeitprogramme, Heiz- und Absenkbetrieb — um denselben Betrag, ohne die Grundeinstellungen zu ändern. Bereich −3,0 bis +3,0 K.",
     ),
     (
-        r"^sollwert$|raumtemperatur",
+        r"^(eco/comfort )?(temperatur|dauer)$",
         "Ein hier gesetzter Wert gilt befristet und stellt danach von selbst auf die Betriebswahl zurück; die Zeitprogramme bleiben unverändert. Die Anlage nennt das „Eco / Comfort“ — gedacht zum Absenken beim Lüften oder zum Aufheizen für ein paar Stunden. Dauer 0 bis 400 Minuten, Temperatur 6 bis 30\u202f°C.",
+        ("3/4", "2/10"),
     ),
     (
         r"zeitprogramm|^programm [0-9]",
@@ -221,26 +229,48 @@ HILFE_KARTEN = {
 }
 
 
-def hilfe(name: str) -> str:
-    """Erklärung zu einem Datenpunkt – leer, wenn es keine gibt."""
-    for muster, text in HILFE:
+def hilfe(name: str, adresse: str | None = None) -> str:
+    """Erklärung zu einem Datenpunkt – leer, wenn es keine gibt.
+
+    Ein Eintrag mit Adressen gilt nur dort; derselbe Name meint an einer anderen
+    Funktion etwas anderes, etwa die Betriebswahl am Puffer oder am Kessel.
+    """
+    for muster, text, *grenze in HILFE:
+        if grenze and adresse not in grenze[0]:
+            continue
         if re.search(muster, name or "", re.IGNORECASE):
             return text
     return ""
 
 
-# Welche Karte an welchem Feld der Nutzdaten hängt. Nur Karten, die es nicht an
-# jeder Anlage gibt, stehen hier; alle übrigen gelten als vorhanden. Das ist die
-# einzige von Hand gepflegte Zuordnung des Hilfe-Reiters – die Titel müssen mit
-# den Schlüsseln von HILFE_KARTEN übereinstimmen.
+def hilfe_zu(eintrag: dict[str, Any], name: str | None = None) -> str:
+    """Erklärung zu einer Entität, gesucht an ihrem deutschen Namen oder an `name`."""
+    return hilfe(name or mustername(eintrag), eintrag.get("adresse"))
+
+
+# Welche Karte an welchem Feld der Nutzdaten hängt, als Pfad mit Punkten. Karten
+# ohne Eintrag gibt es an jeder Anlage. Die Titel sind die Schlüssel von HILFE_KARTEN.
 KARTE_BEDINGUNG = {
     "Heizkreise": "heizkreise",
     "Warmwasser": "warmwasser",
-    "Lagerraum befüllen": "lagerraum",
+    "Kessel": "steuerung.kessel",
+    "Lagerraum befüllen": "steuerung.lagerraum",
     "Meldungen": "stoerungen",
     "Schnellzugriff": "schnellzugriff",
-    "Restlaufzeiten": "wartung",
-    "Pflege": "wartung",
-    "Brennstoff": "wartung",
-    "Zählerstände": "wartung",
+    "Wartung": "wartung.restlaufzeiten",
+    "Restlaufzeiten": "wartung.restlaufzeiten",
+    "Pflege": "wartung.restlaufzeiten",
+    "Brennstoff": "wartung.brennstoff",
+    "Zählerstände": "wartung.zaehler",
 }
+
+
+def karte_vorhanden(titel: str, nutzdaten: dict[str, Any]) -> bool:
+    """Ob die Karte `titel` an dieser Anlage gebaut wird: ihr Feld ist nicht leer."""
+    pfad = KARTE_BEDINGUNG.get(titel)
+    if pfad is None:
+        return True
+    wert: Any = nutzdaten
+    for schluessel in pfad.split("."):
+        wert = wert.get(schluessel) if isinstance(wert, dict) else None
+    return bool(wert)

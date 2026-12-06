@@ -59,13 +59,13 @@ def karten():
 
 
 def test_muster_sind_uebersetzbar(hilfe):
-    for muster, _text in hilfe:
+    for muster, _text, *_grenze in hilfe:
         re.compile(muster)
 
 
 def test_texte_ohne_steuerzeichen(hilfe, karten):
     """Nur Zeilenumbrüche sind erlaubt – alles andere ist ein Unfall."""
-    for muster, text in hilfe:
+    for muster, text, *_grenze in hilfe:
         schlimm = {c for c in text if ord(c) < 32 and c != "\n"}
         assert not schlimm, f"{muster}: {[hex(ord(c)) for c in schlimm]}"
     for titel, text in karten.items():
@@ -74,12 +74,12 @@ def test_texte_ohne_steuerzeichen(hilfe, karten):
 
 def test_muster_enthalten_keine_steuerzeichen(hilfe):
     r"""`\b` im Muster heißt Wortgrenze, nicht Rückschritt."""
-    for muster, _text in hilfe:
+    for muster, _text, *_grenze in hilfe:
         assert not any(ord(c) < 32 for c in muster), repr(muster)
 
 
 def test_texte_sind_gehaltvoll(hilfe, karten):
-    for muster, text in hilfe:
+    for muster, text, *_grenze in hilfe:
         assert len(text) > 40, muster
     for titel, text in karten.items():
         assert len(text) > 40, titel
@@ -96,7 +96,7 @@ def test_bedientasten_haben_eine_erklaerung():
     hilfe = _konstante("HILFE")
 
     def text_zu(name: str) -> str:
-        for muster, text in hilfe:
+        for muster, text, *_grenze in hilfe:
             if re.search(muster, name, re.IGNORECASE):
                 return text
         return ""
@@ -111,8 +111,7 @@ def test_brennstoff_nennt_die_grenzwerte():
 
     Ohne Zahlen ist der Text nutzlos – deshalb stehen sie hier fest.
     """
-    hilfe = dict(_konstante("HILFE"))
-    text = next(t for m, t in hilfe.items() if "brennstoff" in m)
+    text = next(t for m, t, *_grenze in _konstante("HILFE") if "brennstoff" in m)
     for zahl in ("15 bis 30", "35", "1,5"):
         assert zahl in text
     assert "Hauptschalter" in text, "Der Hinweis auf die Wirksamkeit fehlt"

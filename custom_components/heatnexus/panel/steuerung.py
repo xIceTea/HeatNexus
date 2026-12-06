@@ -14,7 +14,7 @@ from ..dashboard.muster import (
 )
 from ..helpers import mustername
 from ..schema import passt as _passt
-from .hilfe import HILFE_KARTEN, hilfe
+from .hilfe import HILFE_KARTEN, hilfe, hilfe_zu
 from .muster import (
     BETRIEBSART,
     BETRIEBSART_KESSEL,
@@ -290,6 +290,7 @@ def _heizkreis_karte(teil: dict[str, Any], thermostat: dict[str, Any]) -> dict[s
     """Die Bedienkarte eines Heizkreises."""
     entitaeten = teil["entitaeten"]
     vorlauf = erster(entitaeten, r"vorlauftemperatur ist", "flow_temperature")
+    wahl = eintrag_suchen(entitaeten, BETRIEBSWAHL, ("select",), "mode_selection")
     return {
         # Die Gerätekennung überlebt eine erneute Erkennung und ist damit der
         # einzige Anker, an dem eine selbst gewählte Anordnung diese Karte
@@ -297,8 +298,8 @@ def _heizkreis_karte(teil: dict[str, Any], thermostat: dict[str, Any]) -> dict[s
         "id": teil["id"],
         "entity": thermostat["entity_id"],
         "titel": teil["name"],
-        "betriebswahl": kennung_suchen(entitaeten, BETRIEBSWAHL, ("select",), "mode_selection"),
-        "betriebswahl_hilfe": hilfe("Betriebswahl"),
+        "betriebswahl": wahl["entity_id"] if wahl else None,
+        "betriebswahl_hilfe": hilfe_zu(wahl) if wahl else "",
         "programm": kennung_suchen(entitaeten, ZEITPROGRAMM, ("sensor",)),
         # Eco und Comfort schreiben dieselbe befristete Übersteuerung wie das
         # Bediengerät: Temperatur (3/4) und Dauer (2/10). Ob sie Eco oder Comfort
@@ -352,7 +353,7 @@ def _warmwasser_taste(
         "entity": ausloeser["entity_id"],
         "titel": "Warmwasser laden",
         "symbol": "mdi:water-boiler",
-        "hilfe": hilfe("Einmalladung"),
+        "hilfe": hilfe_zu(ausloeser, "Einmalladung"),
         **warmwasser_rueckfrage(kreis, fct_type),
         **warmwasser_bedienung(alle, kreis),
         **ausloeser_optionen(ausloeser),
@@ -409,7 +410,7 @@ def _kessel_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
                 "titel": beschriftung,
                 "symbol": symbol,
                 "frage": rueckfrage(mustername(treffer)),
-                "hilfe": hilfe(mustername(treffer)) or hilfe(beschriftung),
+                "hilfe": hilfe_zu(treffer) or hilfe_zu(treffer, beschriftung),
             }
             if _passt(mustername(treffer), KAMINKEHRER):
                 karte.update(kaminkehrer_bedienung(teil["entitaeten"]))

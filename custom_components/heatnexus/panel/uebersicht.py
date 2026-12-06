@@ -11,7 +11,7 @@ from ..device_db import get_layers
 from ..helpers import mustername
 from ..schema import modul_in_betrieb
 from ..schema import passt as _passt
-from .hilfe import hilfe
+from .hilfe import hilfe_zu
 from .hybrid import rolle
 from .muster import (
     KAMINKEHRER,
@@ -167,7 +167,7 @@ def _schnellzugriff_eintrag(
         "titel": beschriftung,
         "symbol": symbol,
         "frage": rueckfrage(mustername(treffer)),
-        "hilfe": hilfe(mustername(treffer)) or hilfe(beschriftung),
+        "hilfe": hilfe_zu(treffer) or hilfe_zu(treffer, beschriftung),
     }
     if _passt(beschriftung, WARMWASSER):
         eintrag.update(warmwasser_bedienung(alle, teil["entitaeten"]))

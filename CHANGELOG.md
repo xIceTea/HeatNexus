@@ -145,6 +145,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
 - Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
 - Fenster lassen am Handy die Statusleiste und den unteren Rand frei.
+- Erklärungen zu Betriebswahl, Betriebsphase, Mischer, Einmalladung und Eco/Comfort stehen nur am passenden Datenpunkt.
+- Die Hilfe nennt nur Karten, die es an der Anlage gibt.
 
 **Sprache**
 - Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.

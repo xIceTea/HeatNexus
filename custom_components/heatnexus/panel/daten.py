@@ -19,10 +19,9 @@ from ..dashboard.anlagen import erzeuger_von, steuerungsentitaet, trifft
 from ..dashboard.kesselzustand import kesselzustand
 from ..geraete import STATUSZEILEN
 from ..geraete.statuszeilen import EINZELN, GEMEINSAM, Statuszeile
-from ..helpers import mustername
 from ..schema import schaubild_nutzdaten
 from . import uebersicht
-from .hilfe import HILFE_KARTEN, KARTE_BEDINGUNG, hilfe
+from .hilfe import HILFE_KARTEN, hilfe_zu, karte_vorhanden
 from .hybrid import hybrid
 from .muster import (
     AUSSENTEMPERATUR,
@@ -53,13 +52,11 @@ def _hilfe_liste(anlage: dict[str, Any], nutzdaten: dict[str, Any]) -> list[dict
     for teil in anlage["teile"]:
         for eintrag in teil["entitaeten"]:
             name = eintrag["name"]
-            if name not in gefunden and (text := hilfe(mustername(eintrag))):
+            if name not in gefunden and (text := hilfe_zu(eintrag)):
                 gefunden[name] = text
     for titel, text in HILFE_KARTEN.items():
-        feld = KARTE_BEDINGUNG.get(titel)
-        if feld is not None and not nutzdaten.get(feld):
-            continue
-        gefunden.setdefault(titel, text)
+        if karte_vorhanden(titel, nutzdaten):
+            gefunden.setdefault(titel, text)
     return [{"titel": titel, "text": gefunden[titel]} for titel in sorted(gefunden)]
 
 
