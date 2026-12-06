@@ -236,6 +236,44 @@ def test_nach_der_wahl_eingeschaltet_bleibt_an(hass):
     assert _zustand(hass, klima) is er.RegistryEntryDisabler.INTEGRATION
 
 
+def test_rediscover_wiederkehrendes_bleibt_im_sparbestand_aus(hass):
+    """C14: Eine wieder dazugewählte Ebene oder eine zurückkehrende Waise steht auf INTEGRATION.
+
+    Gehört sie zu einer abgewählten Funktion, bleibt sie aus, bis die Wahl zurückgenommen ist.
+    """
+    from homeassistant.helpers import entity_registry as er
+
+    integration = er.RegistryEntryDisabler.INTEGRATION
+    eintrag = _eintrag(hass, {HOST: {"funktionen_aus": ["brennstoff"]}})
+    lager = _entitaet(hass, eintrag, LAGER, disabled_by=integration)
+    kessel = _entitaet(hass, eintrag, KESSEL, disabled_by=integration)
+    koordinatoren = {HOST: _koordinator()}
+
+    _abgleich(hass, eintrag, koordinatoren)
+    assert _zustand(hass, lager) is integration
+    assert _zustand(hass, kessel) is None
+
+    _wahl(hass, eintrag, [])
+    _abgleich(hass, eintrag, koordinatoren)
+    assert _zustand(hass, lager) is None
+
+
+@pytest.mark.parametrize(("aus", "erwartet"), [(["thermostat"], "integration"), (["befund"], None)])
+def test_rediscover_neue_module_folgen_der_wahl(hass, aus, erwartet):
+    """C14: Ein neuer Heizkreis nach `rediscover` folgt der Wahl wie die vorhandenen."""
+    eintrag = _eintrag(hass, {HOST: {"funktionen_aus": aus}})
+    koordinator = _koordinator()
+    koordinator.data["devices"].append(
+        {"type": "climate", "id": "SN1-3-0-thermostat", "device_id": "SN1-3-0",
+         "prefix": "/1/60/3", "enabled_default": True}
+    )  # fmt: skip
+    neu = _entitaet(hass, eintrag, "SN1-3-0-thermostat", "climate")
+
+    _abgleich(hass, eintrag, {HOST: koordinator})
+
+    assert _zustand(hass, neu) == erwartet
+
+
 def _automatik_an(hass, eintrag, *kreise: str) -> None:
     from custom_components.heatnexus.automatik.verwaltung import verwaltung_holen
 
