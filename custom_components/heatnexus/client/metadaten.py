@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 import contextlib
 import json
 import logging
@@ -29,7 +29,8 @@ from ..const import ENUMS as ENUMS_FALLBACK
 from ..device_db import get_conditions, get_enum, get_neustart, get_programme
 from ..helpers import READONLY_FALLBACK, lesetyp, messgroesse, mustername
 from ..kanonisch import ist_ableitung
-from .gemeinsam import gnmn_aus_oid
+from .gemeinsam import endliche_zahl, gnmn_aus_oid
+from .transport import antwortgrund
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,6 +47,42 @@ def _nur_anzeige(d: dict) -> bool:
 
 # Was von den Metadaten eines Schaltwerts für die Neubewertung gebraucht wird.
 _SCHALTFELDER = ("value", "enum", "minValue", "maxValue")
+
+
+def angebotene_werte(
+    m: dict, texte: Mapping[int, str], fct_type: int | None, gnmn: str | None
+) -> list[int]:
+    """Die Auswahl, die die Anlage anbietet; die Baureihe grenzt weiter ein (`geraete.WAEHLBAR`).
+
+    Ohne Liste `enum` gelten die Werte der Tabelle zwischen `minValue` und `maxValue`.
+    """
+    werte = _enum_werte(m.get("enum"))
+    if not werte:
+        unten, oben = endliche_zahl(m.get("minValue")), endliche_zahl(m.get("maxValue"))
+        if unten is not None and oben is not None:
+            werte = [w for w in texte if int(unten) <= w <= int(oben)]
+    if waehlbar := geraete.WAEHLBAR.get(fct_type, {}).get(gnmn or ""):
+        werte = [w for w in werte if w in waehlbar]
+    return werte
+
+
+def _enum_werte(roh: object) -> list[int]:
+    """Die Werte der Liste `enum`, etwa „[1,2]“; unlesbar ist leer."""
+    if not roh:
+        return []
+    try:
+        return [int(v) for v in json.loads(roh)]  # type: ignore[arg-type]
+    except (TypeError, ValueError, OverflowError):
+        return []
+
+
+def zahlenbereich(m: dict) -> tuple[float | None, float | None, float | None]:
+    """Grenzen und Schritt einer Zahl aus den Metadaten; Grenzen nur mit `min < max`, Schritt über 0."""
+    unten, oben = endliche_zahl(m.get("minValue")), endliche_zahl(m.get("maxValue"))
+    if unten is None or oben is None or unten >= oben:
+        unten = oben = None
+    schritt = endliche_zahl(m.get("step"))
+    return unten, oben, schritt if schritt and schritt > 0 else None
 
 
 def _abdruck(weg_je_praefix: dict[str, set[str]]) -> list[str]:
@@ -179,7 +216,7 @@ class MetadatenMixin:
         missing: set[str] = set()
         luecken: set[str] = set()
         for oid, data, status in results:
-            reason = (data or {}).get("reason", "") if isinstance(data, dict) else ""
+            reason = antwortgrund(data)
             if status == 0 or status in GATEWAY_FEHLER:
                 luecken.add(oid)
             elif status == 404 or (status == 409 and "invalid Identifier" in reason):
@@ -312,28 +349,17 @@ class MetadatenMixin:
     @staticmethod
     def _auswahl_eingrenzen(d: dict, m: dict) -> None:
         """Die Werte, die die Anlage für eine Auswahl tatsächlich anbietet; die Baureihe grenzt weiter ein."""
-        # Device reports the actually allowed enum values, e.g. "[1,2]"
-        enum_raw = m.get("enum")
-        if enum_raw and d["type"] in ("select", "enum_sensor", "switch"):
-            try:
-                allowed = [int(v) for v in json.loads(enum_raw)]
-                if allowed:
-                    d["allowed"] = allowed
-            except (ValueError, TypeError):
-                _LOGGER.debug("Enum-Tabelle %r für %s unlesbar", enum_raw, d.get("oid"))
-        if d["type"] in ("select", "enum_sensor") and not d.get("allowed"):
-            # Gerät meldet zwar keine Enum-Liste, aber einen Wertebereich
-            with contextlib.suppress(TypeError, ValueError, KeyError):
-                lo, hi = int(float(m["minValue"])), int(float(m["maxValue"]))
-                emap = (
-                    ENUMS_FALLBACK.get(d.get("enum") or "") or get_enum(d.get("enum") or "") or {}
-                )
-                allowed = [v for v in emap if lo <= v <= hi]
-                if allowed:
-                    d["allowed"] = allowed
-        waehlbar = geraete.WAEHLBAR.get(d.get("fct_type"), {}).get(gnmn_aus_oid(d.get("oid")))
-        if waehlbar and d["type"] == "select" and d.get("allowed"):
-            d["allowed"] = [v for v in d["allowed"] if v in waehlbar]
+        typ = d["type"]
+        if typ not in ("select", "enum_sensor", "switch"):
+            return
+        # Den Bereich deutet die Tabelle nur, wenn noch keine Auswahl feststeht; ein Schalter nur über `enum`.
+        texte = {}
+        if typ != "switch" and not d.get("allowed"):
+            schluessel = d.get("enum") or ""
+            texte = ENUMS_FALLBACK.get(schluessel) or get_enum(schluessel) or {}
+        fct_type = d.get("fct_type") if typ == "select" else None
+        if werte := angebotene_werte(m, texte, fct_type, gnmn_aus_oid(d.get("oid"))):
+            d["allowed"] = werte
 
     @staticmethod
     def _zahlenbereich(d: dict, m: dict) -> None:
@@ -341,21 +367,13 @@ class MetadatenMixin:
 
         Ein Messwert übernimmt nur die Schrittweite; aus ihr folgen seine Nachkommastellen.
         """
-        if d["type"] == "sensor":
-            with contextlib.suppress(ValueError, TypeError):
-                if m.get("step") not in (None, "") and (st := float(m["step"])) > 0:
-                    d["step"] = st
+        if d["type"] not in ("sensor", "number"):
             return
-        if d["type"] != "number":
-            return
-        with contextlib.suppress(ValueError, TypeError, KeyError):
-            lo = float(m["minValue"]) if m.get("minValue") not in (None, "") else None
-            hi = float(m["maxValue"]) if m.get("maxValue") not in (None, "") else None
-            st = float(m["step"]) if m.get("step") not in (None, "") else None
-            if lo is not None and hi is not None and lo < hi:
-                d["min"], d["max"] = lo, hi
-            if st and st > 0:
-                d["step"] = st
+        unten, oben, schritt = zahlenbereich(m)
+        if d["type"] == "number" and unten is not None:
+            d["min"], d["max"] = unten, oben
+        if schritt:
+            d["step"] = schritt
 
     def _schreibschutz_anwenden(self, d: dict, m: dict) -> None:
         """Ein schreibgeschützter Datenpunkt wird nur angezeigt."""

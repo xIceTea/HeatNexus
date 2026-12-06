@@ -53,6 +53,7 @@ from .gemeinsam import (
     ist_touch,
 )
 from .stoerspeicher import NEU_PRUEFEN_NACH
+from .transport import antwortgrund
 
 if TYPE_CHECKING:
     from ..protokoll import Protokollbudget
@@ -231,7 +232,7 @@ class AbrufMixin:
         laufen daran jedoch vorbei und wurden anschließend in jedem Durchlauf
         erneut angefragt, obwohl die Antwort feststeht.
         """
-        grund = (data or {}).get("reason", "") if isinstance(data, dict) else ""
+        grund = antwortgrund(data)
         if status != 404 and not (status == 409 and "invalid Identifier" in grund):
             return False
         if oid not in self._abgemeldet:
