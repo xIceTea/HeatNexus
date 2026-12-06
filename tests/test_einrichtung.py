@@ -118,6 +118,18 @@ class AttrappenClient:
     def profil_waehlen(self, wahl: str | None) -> None:
         self.profil_wahl = wahl
 
+    @property
+    def ist_touch(self) -> bool:
+        from custom_components.heatnexus.client.gemeinsam import ist_touch
+
+        return ist_touch(self.geraeteinfo)
+
+    @property
+    def profil_vorgabe(self) -> str:
+        from custom_components.heatnexus.client.gemeinsam import profil_ohne_wahl
+
+        return profil_ohne_wahl(self.geraeteinfo)
+
     async def _lese_geraeteinfo(self) -> None:
         self.geraeteinfo_abrufe += 1
         self.geraeteinfo = {"device": "MB66xx", "version": "1.0"}

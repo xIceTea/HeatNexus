@@ -69,6 +69,7 @@ def _client():
         writable_advanced=False,
         host=ADRESSE,
         geraeteinfo=dict(GERAETEINFO),
+        ist_touch=False,
         statistik=lambda: {"logische_anfragen": 42, "logische_anfragen_je_stunde": 120},
         auth_errors=0,
         _abgemeldet={"/1/60/0/9/9/0"},
@@ -414,7 +415,7 @@ def test_am_touch_im_schongang_rechnet_das_budget_den_abstand(diagnostics):
     takte = {"fast": 1, "normal": 4, "befund": 10, "slow": 30}
     coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 46.0, "takte": takte}
     coordinator.protokoll = SimpleNamespace(laufzeit_tage=14, unter_budget=True, diagnose=dict)
-    coordinator._takt = 300
+    coordinator.takt = 300
 
     rechnung = diagnostics._anlage(coordinator)["abfragemenge"]["rechnung"]
     assert rechnung["abstand_s"] == math.ceil(46 * au.kosten_s(14))
@@ -428,7 +429,7 @@ def test_am_touch_im_standard_gilt_der_takt_als_abstand(diagnostics):
     coordinator = _coordinator()
     coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 53.0, "takte": {}}
     coordinator.protokoll = SimpleNamespace(laufzeit_tage=14, unter_budget=False, diagnose=dict)
-    coordinator._takt = 60
+    coordinator.takt = 60
 
     assert diagnostics._anlage(coordinator)["abfragemenge"]["rechnung"] == {
         "abstand_s": 60,

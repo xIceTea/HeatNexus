@@ -69,9 +69,9 @@
         },
         "data_description": {
           "levels": "Info: Messwerte. Betreiber: Betriebswahl, Sollwerte, Programme. Service: Heizkurve, Grenzwerte, Estrichprogramm. Werk: Verbrennungsregelung, Zündung, Antriebe.",
-          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen.",
+          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen. An einem InfoWIN Touch kostet der Haken rund ein Drittel mehr Abfragen. Zum Nachsehen und Einstellen genügt „Service- und Werksebene öffnen“ im Panel, Reiter „Wartung“.",
           "writable_advanced": "Ohne Haken werden diese Parameter nur angezeigt und nicht beschrieben.",
-          "update_interval": "Wie oft die Anlage gefragt wird. Der Wert gilt für die schnellen Werte (Thermostat, Temperaturen, Pumpen); träge Werte behalten ihren Abstand — 2 Minuten für Betriebswerte, 15 Minuten für Zähler. Empfohlen sind 60 Sekunden, das schont das Bediengerät. Mit 30 Sekunden erscheinen Änderungen schneller.",
+          "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
           "dashboard": "Legt ein Dashboard „Heizung“ in der Seitenleiste an, das sich aus den erkannten Geräten aufbaut.",
           "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Zustand, Heizkreise und Schnellzugriff.",
           "zeitwerte": "Die Uhr der Steuerung. Ohne Haken deaktiviert angelegt; alle anderen Zeit- und Datumsfelder bleiben davon unberührt.",
@@ -130,6 +130,16 @@
           "umzug_pruefen": "Ja, Adresse nachführen",
           "user": "Nein, als neue Steuerung einrichten"
         }
+      },
+      "abruf": {
+        "title": "Abruf festlegen",
+        "description": "**{anlage}**: InfoWIN Touch, Software {version}. Das InfoWIN Touch schreibt jede Abfrage in ein Protokoll, das erst ein Neustart ohne Strom leert. HeatNexus zählt die Abfragen und meldet, wenn der Neustart fällig ist. Den Abruf hält HeatNexus nie von selbst an.\n\nDiese Anlage braucht je Durchlauf rund {schongang} Abfragen im Schongang und {standard} im Standard. Die Liste nennt je Laufzeit, wie oft HeatNexus Messwerte, Betriebswerte und Einstellwerte liest. Einen Wert, der in Home Assistant gestellt wird, liest HeatNexus sofort nach. Nach dem Einlesen stehen die gezählten Werte in den Optionen.{software_hinweis}",
+        "data": {
+          "abruf": "Profil und Laufzeit bis zum Neustart-Hinweis"
+        },
+        "data_description": {
+          "abruf": "Im Standard gilt das Abfrageintervall."
+        }
       }
     }
   },
@@ -160,7 +170,7 @@
           "heizraum": "Fühler Heizraum"
         },
         "data_description": {
-          "update_interval": "Wie oft die Anlage gefragt wird. Der Wert gilt für die schnellen Werte (Thermostat, Temperaturen, Pumpen); träge Werte behalten ihren Abstand — 2 Minuten für Betriebswerte, 15 Minuten für Zähler. Empfohlen sind 60 Sekunden, das schont das Bediengerät. Mit 30 Sekunden erscheinen Änderungen schneller.",
+          "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
           "dashboard": "Legt ein Dashboard „Heizung“ in der Seitenleiste an, das sich aus den erkannten Geräten aufbaut.",
           "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Zustand, Heizkreise und Schnellzugriff.",
           "meldung_einlesen": "Zeigt eine Meldung, solange HeatNexus die Anlage einliest.",
@@ -175,10 +185,11 @@
         }
       },
       "system": {
-        "title": "Bedienebenen",
-        "description": "Einstellungen für {anlage}. {bus_hinweis}",
+        "title": "Steuerung",
+        "description": "Einstellungen für {anlage}. {bus_hinweis}{abruf_stand}",
         "data": {
           "label": "Name der Steuerung",
+          "abruf": "Profil",
           "ids_anpassen": "Entitäts-IDs an den neuen Namen anpassen",
           "levels": "Bedienebenen",
           "enable_advanced": "Service-/Werksebene sofort aktivieren",
@@ -200,7 +211,7 @@
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
           "ids_anpassen": "Benennt die IDs um, die mit dem bisherigen Namen beginnen. Automationen, Skripte und eigene Dashboards mit den alten IDs müssen danach angepasst werden.",
           "levels": "Info: Messwerte. Betreiber: Betriebswahl, Sollwerte, Programme. Service: Heizkurve, Grenzwerte, Estrichprogramm. Werk: Verbrennungsregelung, Zündung, Antriebe.",
-          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen.",
+          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen. An einem InfoWIN Touch kostet der Haken rund ein Drittel mehr Abfragen. Zum Nachsehen und Einstellen genügt „Service- und Werksebene öffnen“ im Panel, Reiter „Wartung“.",
           "writable_advanced": "Ohne Haken werden diese Parameter nur angezeigt und nicht beschrieben.",
           "username": "„USER“ sieht Info- und Betreiberebene, „Service“ zusätzlich die Fachparameter. Ein Wechsel liest die Anlage neu ein.",
           "kesselart": "Welches Kesselsymbol das Anlagenschaubild zeigt. Wirkt nur auf die Zeichnung – keine Entität, kein Wert ändert sich.",
@@ -213,7 +224,8 @@
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
           "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
-          "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot. Die Entität braucht das Attribut „data“ mit den Preisen des ganzen Tages."
+          "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot. Die Entität braucht das Attribut „data“ mit den Preisen des ganzen Tages.",
+          "abruf": "Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Am InfoWIN Touch legt die Laufzeit fest, wie oft. Im Standard gilt das Abfrageintervall."
         }
       },
       "zusatzwerte": {
@@ -708,6 +720,9 @@
           "inbetriebnahme": "Inbetriebnahme",
           "grundeinstellungen": "Grundeinstellungen"
         }
+      },
+      "neustart_hinweis": {
+        "name": "Neustart-Hinweis"
       }
     },
     "binary_sensor": {
