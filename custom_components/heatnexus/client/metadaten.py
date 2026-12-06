@@ -392,22 +392,27 @@ class MetadatenMixin:
         d["write_prot"] = m.get("writeProt")
 
     def _fachtaste_bedienbar(self, d: dict) -> bool:
-        """Eine Taste hat keine Anzeige; ohne Freigabe der Service- und Werksebene entfällt sie."""
-        if (
-            d["type"] == "button"
-            and d.get("level") in ADVANCED_LEVELS
-            and not self.writable_advanced
-        ):
+        """Eine Taste hat keine Anzeige; ohne Freigabe der Service- und Werksebene entfällt sie.
+
+        Eine aufgenommene Taste der Werksebene entfällt immer, wie Werte dieser Ebene nur lesbar bleiben.
+        """
+        fach = d.get("level") in ADVANCED_LEVELS and not self.writable_advanced
+        if d["type"] == "button" and (fach or self._aufgenommen_in_werksebene(d)):
             _LOGGER.debug("%s (%s) entfällt: Fachebene nicht bedienbar", d["name"], d.get("oid"))
             return False
         return True
+
+    def _aufgenommen_in_werksebene(self, d: dict) -> bool:
+        """Ob ein Wert der Werksebene aus der Menüansicht aufgenommen ist, auch unter einem Zusatz."""
+        kennungen = {d.get("id"), self._kennung(d["oid"]) if d.get("oid") else None}
+        return d.get("level") == LEVEL_OEM and not kennungen.isdisjoint(self.aufgenommen)
 
     def _fachebene_nur_lesend(self, d: dict) -> None:
         """Service- und Werksebene bleiben nur lesbar, solange der Nutzer sie nicht freigibt.
 
         Aus der Menüansicht aufgenommene Werte der Werksebene bleiben es immer, wie in der Ansicht.
         """
-        werk = d.get("level") == LEVEL_OEM and d.get("id") in self.aufgenommen
+        werk = self._aufgenommen_in_werksebene(d)
         if (werk or (d.get("level") in ADVANCED_LEVELS and not self.writable_advanced)) and d[
             "type"
         ] in self._READONLY_FALLBACK:

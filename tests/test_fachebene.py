@@ -129,3 +129,16 @@ def test_ein_kuratierter_eintrag_der_serviceebene_folgt_der_sichtbarkeit(
     definition = {"oid": "/39/100/0", "name": "Wartung", "platform": "auto", "ebene": "service"}
     c._add_entity(definition, PRAEFIX, "/1/30", fct, {})
     assert c.devices[0]["enabled_default"] is an
+
+
+@pytest.mark.parametrize("zusatz", ["", "-quittung"])
+def test_aufgenommene_taste_der_werksebene_entfaellt_auch_mit_freigabe(client_module, zusatz):
+    """N1: Aus der Menüansicht aufgenommene Werte der Werksebene sind nie bedienbar (C7)."""
+    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim", writable_advanced=True)
+    oid = f"{PRAEFIX}/40/92/0"
+    taste = {"type": "button", "level": "oem", "oid": oid, "name": "Taste"}
+    taste["id"] = c._kennung(oid) + zusatz
+    assert c._fachtaste_bedienbar(taste), "ohne Aufnahme gilt die Freigabe"
+    c.aufgenommen = frozenset({c._kennung(oid)})
+    assert not c._fachtaste_bedienbar(taste)
+    assert c._fachtaste_bedienbar({**taste, "level": "service"}), "Serviceebene mit Freigabe"
