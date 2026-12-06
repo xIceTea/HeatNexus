@@ -101,6 +101,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Übersicht zeigt jeden Wert einmal; am Handy steht das Schaubild oben.
 - Zustand, Sonderbetrieb und Verbindung stehen als Plaketten über dem Schaubild.
 - Der Schnellzugriff zeigt bis zu zwölf Bedienungen; die Tasten am Kessel stehen in der Steuerung.
+- Den Schnellzugriff stellt jeder Nutzer je Anlage unter „Ansicht bearbeiten“ selbst zusammen.
 - Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.
 - In hellen Farbsätzen bleiben Hinweise und Zustände auch auf grauen Flächen gut lesbar.
 - In Automatik, Auswertung, Zeitprogrammen und Messwerten bleibt °C beim Zeilenumbruch bei der Zahl.

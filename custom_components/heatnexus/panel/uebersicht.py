@@ -178,6 +178,8 @@ def _schnellzugriff_eintrag(
     if _passt(mustername(treffer), KAMINKEHRER):
         eintrag.update(kaminkehrer_bedienung(teil["entitaeten"]))
     eintrag["anlagenteil"] = teil["name"]
+    # Die Auswahl im Bearbeiten gliedert danach; `anlagenteil` bleibt nur, wo der Titel allein nicht reicht.
+    eintrag["teilname"] = teil["name"]
     return eintrag
 
 

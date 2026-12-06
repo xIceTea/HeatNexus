@@ -1103,6 +1103,16 @@ def test_je_anlagenteil_und_zeile_gilt_der_erste_treffer(panel):
     ]
 
 
+def test_jede_taste_nennt_ihr_anlagenteil_fuer_die_auswahl(panel):
+    """Die Auswahl im Bearbeiten gliedert nach Anlagenteil, auch wo der Titel eindeutig ist."""
+    puffer = teil("Puffer", 16, [entitaet("select.betriebswahl_puffer", "Betriebswahl")])
+
+    eintraege = panel.anlage_daten(anlage(puffer))["schnellzugriff"]
+
+    assert [e["teilname"] for e in eintraege] == ["Puffer"]
+    assert "anlagenteil" not in eintraege[0]
+
+
 def test_die_kennung_haengt_nicht_am_namen_des_anlagenteils(panel):
     """Umbenennen eines Anlagenteils darf eine gewählte Taste nicht verlieren."""
     eintraege = []

@@ -2759,8 +2759,8 @@ bilanz.meldungBeimSpeichern = meldungen;
   // Gleichnamige Bedienungen: der Anlagenteil steht als Name der Steuerung daneben, nicht im übersetzten Titel.
   const karte = flaeche._schnellzugriff({
     schnellzugriff: [
-      { entity: "select.betriebswahl_hk1", titel: "Betriebswahl", anlagenteil: "Heizkreis (1)", vorgabe: true },
-      { entity: "button.ausbrand_k2", titel: "Serviceausbrand", anlagenteil: "Kessel 2", vorgabe: true },
+      { kennung: "hk1|betriebswahl", entity: "select.betriebswahl_hk1", titel: "Betriebswahl", anlagenteil: "Heizkreis (1)", vorgabe: true },
+      { kennung: "k2|serviceausbrand", entity: "button.ausbrand_k2", titel: "Serviceausbrand", anlagenteil: "Kessel 2", vorgabe: true },
     ],
   });
   const beschriftungen = karte.querySelectorAll(".beschriftung");
@@ -2817,11 +2817,11 @@ bilanz.meldungBeimSpeichern = meldungen;
     },
     nurVorgabe: flaeche._schnellzugriff({
       schnellzugriff: [
-        { entity: "select.betriebswahl_puffer", titel: "Betriebswahl", vorgabe: true },
-        { entity: "button.serviceausbrand", titel: "Serviceausbrand", vorgabe: false },
+        { kennung: "puffer|betriebswahl", entity: "select.betriebswahl_puffer", titel: "Betriebswahl", vorgabe: true },
+        { kennung: "kessel|serviceausbrand", entity: "button.serviceausbrand", titel: "Serviceausbrand", vorgabe: false },
       ],
     }).querySelectorAll(".beschriftung").length,
-    ohneVorgabe: flaeche._schnellzugriff({ schnellzugriff: [{ entity: "button.serviceausbrand", titel: "Serviceausbrand", vorgabe: false }] }),
+    ohneVorgabe: flaeche._schnellzugriff({ schnellzugriff: [{ kennung: "kessel|serviceausbrand", entity: "button.serviceausbrand", titel: "Serviceausbrand", vorgabe: false }] }),
   };
   flaeche._anordnung = anordnungVorher;
   flaeche._gebaut = false;

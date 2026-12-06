@@ -116,6 +116,12 @@ export const ANORDNEN = `
   .schiebeleiste .reiter-griff:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .schiebeleiste .reiter-griff ha-icon { --mdc-icon-size: 18px; }
   .schiebeleiste .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
+  /* Schnellzugriff: Ziehen und Pfeiltasten am Rahmen; die Taste darin ist gesperrt und trägt keinen eigenen Rand. */
+  .schnellzugriff-eintrag { cursor: grab; }
+  .schnellzugriff-eintrag:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .schnellzugriff-eintrag.ziel-vor { box-shadow: -3px 0 0 0 var(--hn-akzent); }
+  .schnellzugriff-eintrag.ziel-nach { box-shadow: 3px 0 0 0 var(--hn-akzent); }
+  .schnellzugriff-eintrag > .taste { border-color: transparent; border-radius: calc(var(--hn-radius-zeile) - 3px); }
   @media (max-width: 700px) {
     .schiebeleiste .reiter-griff { width: 36px; height: 36px; }
   }

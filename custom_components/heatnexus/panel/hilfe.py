@@ -131,7 +131,8 @@ HILFE_KARTEN = {
         "Gruppen der Auswertung lassen sich ebenso ausblenden. Kacheln der "
         "Auswertung machst du mit der runden Taste an ihrer Ecke breiter. "
         "Unter „Im Blick“"
-        " fügt „+ Kennwert“ weitere Kennwerte hinzu. Die Anordnung gilt nur für"
+        " fügt „+ Kennwert“ weitere Kennwerte hinzu, im Schnellzugriff „+ Taste“ weitere"
+        " Tasten. Die Anordnung gilt nur für"
         " dich; das Menü in der Leiste setzt sie zurück."
     ),
     "Darstellung": (
@@ -212,7 +213,11 @@ HILFE_KARTEN = {
         "• Handbetrieb — Betrieb von Hand, etwa beim Service\n"
         "• Kaminkehrerfunktion — für die Abgasmessung des Kaminkehrers"
     ),
-    "Schnellzugriff": "Die Bedienungen, die im Alltag am häufigsten gebraucht werden.",
+    "Schnellzugriff": (
+        "Die Bedienungen, die im Alltag am häufigsten gebraucht werden. Ohne eigene Wahl "
+        "stehen hier die Tasten, die keine andere Karte zeigt. Unter „Ansicht bearbeiten“ "
+        "wählst du mit „+ Taste“ selbst aus."
+    ),
     "Im Blick": (
         "Ausgewählte Kennwerte aus Auswertung und Wartung. Ohne eigene Wahl "
         "stehen hier der Vorrat, die nächste Pflege und jeder Kennwert mit "
