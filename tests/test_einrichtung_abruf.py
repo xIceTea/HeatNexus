@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -164,7 +165,7 @@ async def test_die_lage_fuer_den_reiter_wartung():
     assert ohne["protokoll"] is None and ohne["touch"] is False
 
 
-async def test_der_sensor_nennt_das_datum_des_hinweises():
+async def test_der_sensor_nennt_das_datum_des_hinweises(monkeypatch):
     from custom_components.heatnexus.sensor import neustart_hinweis
 
     client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
@@ -180,10 +181,27 @@ async def test_der_sensor_nennt_das_datum_des_hinweises():
     )
     monkey = neustart_hinweis.NeustartHinweisSensor.__new__(neustart_hinweis.NeustartHinweisSensor)
     monkey.coordinator = coordinator
+    monkey.async_write_ha_state = lambda: None
+    aufrufe: list[int] = []
+    rechnen = neustart_hinweis.lage
+
+    def lage_zaehlen(c):
+        aufrufe.append(1)
+        return rechnen(c)
+
+    monkeypatch.setattr(neustart_hinweis, "lage", lage_zaehlen)
+    monkey._handle_coordinator_update()
+    erster = monkey.native_value
+    attribute = monkey.extra_state_attributes
+    assert len(aufrufe) == 1
+    # Ein zweiter Durchlauf am selben Tag ändert den Zustand nicht.
+    budget.anfragen += 40
+    monkey._handle_coordinator_update()
+    assert type(erster) is date
+    assert monkey.native_value == erster
 
     assert monkey.available is True
-    assert monkey.native_value is not None
-    assert monkey.extra_state_attributes == {
+    assert attribute == {
         "abfragen_seit_neustart": 5,
         "gezaehlt_seit": "2026-12-01T00:00:00+00:00",
         "laufzeit_tage": 60,

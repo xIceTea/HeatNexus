@@ -5,7 +5,7 @@ Für Automationen, etwa eine Erinnerung einige Tage vorher.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
@@ -39,38 +39,49 @@ def kennungen(coordinators: dict) -> set[str]:
 
 
 class NeustartHinweisSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
-    """Datum, an dem das Zugriffsprotokoll beim jetzigen Abruf die Schwelle des Hinweises erreicht."""
+    """Tag, an dem das Zugriffsprotokoll beim jetzigen Abruf die Schwelle des Hinweises erreicht."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "neustart_hinweis"
     _attr_icon = "mdi:restart-alert"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_device_class = SensorDeviceClass.DATE
     _unrecorded_attributes = frozenset({"abfragen_seit_neustart"})
+    # Stand des Zugriffsprotokolls, einmal je Aktualisierung gerechnet.
+    _stand: dict[str, Any] | None = None
 
     def __init__(self, coordinator: Any) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = kennung(coordinator)
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, steuerung_kennung(coordinator))})
 
-    @property
-    def _protokoll(self) -> dict[str, Any] | None:
-        if self.coordinator.protokoll is None:
-            return None
-        return lage(self.coordinator)["protokoll"]
+    def _stand_rechnen(self) -> None:
+        protokoll = self.coordinator.protokoll
+        self._stand = None if protokoll is None else lage(self.coordinator)["protokoll"]
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._stand_rechnen()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._stand_rechnen()
+        super()._handle_coordinator_update()
 
     @property
     def available(self) -> bool:
         return self.coordinator.last_update_success and self.coordinator.protokoll is not None
 
     @property
-    def native_value(self) -> datetime | None:
-        am = (self._protokoll or {}).get("hinweis_am")
-        return dt_util.parse_datetime(am) if am else None
+    def native_value(self) -> date | None:
+        """Der Tag des Hinweises; der Zustand wechselt erst, wenn er sich verschiebt."""
+        am = (self._stand or {}).get("hinweis_am")
+        zeit = dt_util.parse_datetime(am) if am else None
+        return dt_util.as_local(zeit).date() if zeit else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        stand = self._protokoll
+        stand = self._stand
         if stand is None:
             return None
         return {
