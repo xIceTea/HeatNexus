@@ -1203,7 +1203,7 @@ class WindhagerOptionsFlow(OptionsFlow):
         client = getattr(coordinator, "client", None)
         if client is None:
             return {}
-        intervall = int(coordinator._takt)
+        intervall = coordinator.takt
         standard = client.abrufumfang_im_profil(PROFIL_STANDARD)["anfragen_je_durchlauf"]
         schongang = client.abrufumfang_im_profil(PROFIL_SCHONGANG)["anfragen_je_durchlauf"]
         buch = woerterbuch_zu(self)

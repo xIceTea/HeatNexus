@@ -36,7 +36,7 @@ async def _optionen(geraeteinfo: dict, monkeypatch):
 
     client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
     client.geraeteinfo = dict(geraeteinfo)
-    coordinator = SimpleNamespace(client=client, _takt=60, protokoll=None)
+    coordinator = SimpleNamespace(client=client, takt=60, protokoll=None)
     eintrag = SimpleNamespace(options={}, runtime_data={"coordinators": {HOST: coordinator}})
     optionen = WindhagerOptionsFlow()
     optionen.hass = None
@@ -144,7 +144,7 @@ async def test_die_lage_fuer_den_reiter_wartung():
         seit="2026-12-01T00:00:00+00:00",
         dringend=False,
     )
-    daten = lage(SimpleNamespace(client=client, _takt=60, protokoll=budget))
+    daten = lage(SimpleNamespace(client=client, takt=60, protokoll=budget))
 
     assert set(daten) == {
         "profil",
@@ -161,7 +161,7 @@ async def test_die_lage_fuer_den_reiter_wartung():
     assert daten["protokoll"]["anfragen"] == 1000
     assert daten["protokoll"]["laufzeit_gehalten"] is True
     assert daten["protokoll"]["hinweis_am"]
-    ohne = lage(SimpleNamespace(client=client, _takt=60, protokoll=None))
+    ohne = lage(SimpleNamespace(client=client, takt=60, protokoll=None))
     assert ohne["protokoll"] is None and ohne["touch"] is False
 
 
@@ -177,7 +177,7 @@ async def test_der_sensor_nennt_das_datum_des_hinweises(monkeypatch):
         dringend=False,
     )
     coordinator = SimpleNamespace(
-        client=client, _takt=60, protokoll=budget, last_update_success=True
+        client=client, takt=60, protokoll=budget, last_update_success=True
     )
     monkey = neustart_hinweis.NeustartHinweisSensor.__new__(neustart_hinweis.NeustartHinweisSensor)
     monkey.coordinator = coordinator

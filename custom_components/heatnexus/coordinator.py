@@ -91,6 +91,11 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
         self.protokoll: Protokollbudget | None = None
 
+    @property
+    def takt(self) -> int:
+        """Das gewählte Abfrageintervall in Sekunden, ohne Rückfall nach Fehlschlägen."""
+        return int(self._takt)
+
     def _rueckfall_s(self) -> int:
         """Nach jedem Fehlschlag in Folge den Abstand verdoppeln, sonst der gewählte Takt.
 

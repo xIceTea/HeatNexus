@@ -458,7 +458,7 @@ def test_diagnose_export_nennt_das_zugriffsprotokoll(hass):
     mit_touch = _coordinator()
     mit_touch.protokoll = budget_bauen(hass, anfragen=1000)
     mit_touch.protokoll.laufzeit_tage = 14
-    mit_touch._takt = 60
+    mit_touch.takt = 60
     assert diagnostics._anlage(mit_touch)["zugriffsprotokoll"] == mit_touch.protokoll.diagnose()
 
 

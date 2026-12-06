@@ -28,7 +28,7 @@ def lage(coordinator) -> dict[str, Any]:
     budget = coordinator.protokoll
     laufzeit = budget.laufzeit_tage if budget is not None and budget.unter_budget else None
     anfragen = umfang["anfragen_je_durchlauf"]
-    gerechnet = rechnung(anfragen, int(coordinator._takt), umfang["takte"], laufzeit)
+    gerechnet = rechnung(anfragen, coordinator.takt, umfang["takte"], laufzeit)
     alter = gerechnet["alter_s"]
     ergebnis: dict[str, Any] = {
         "profil": client.profil,

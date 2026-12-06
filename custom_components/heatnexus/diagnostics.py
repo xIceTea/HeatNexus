@@ -280,7 +280,7 @@ def _abfragemenge(coordinator) -> dict[str, Any]:
     if budget is None:
         return umfang
     laufzeit = budget.laufzeit_tage if budget.unter_budget else None
-    anfragen, takt = umfang["anfragen_je_durchlauf"], int(coordinator._takt)
+    anfragen, takt = umfang["anfragen_je_durchlauf"], coordinator.takt
     return {**umfang, "rechnung": rechnung(anfragen, takt, umfang["takte"], laufzeit)}
 
 
