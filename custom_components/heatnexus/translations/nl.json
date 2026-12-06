@@ -69,9 +69,9 @@
         },
         "data_description": {
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
-          "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd.",
+          "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd. Bij een InfoWIN Touch kost het vinkje ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
           "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
-          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen is 60 seconden, dat ontziet het bedieningspaneel. Met 30 seconden verschijnen wijzigingen sneller.",
+          "update_interval": "Hoe vaak de installatie wordt uitgelezen, minstens elke 60 seconden. De waarde geldt voor de snelle waarden zoals thermostaat, temperaturen en pompen. Instelwaarden leest HeatNexus elke 2 minuten, in de zuinige modus elke 15 minuten. Bij een InfoWIN Touch in de zuinige modus bepaalt de gekozen looptijd het tempo.",
           "dashboard": "Voegt een dashboard “Verwarming” toe aan de zijbalk, dat zich opbouwt uit de gevonden apparaten.",
           "panel": "Voegt een item “HeatNexus” toe aan de zijbalk met installatieschema, status, verwarmingscircuits en snelle bediening.",
           "zeitwerte": "De klok van de regelaar. Zonder vinkje uitgeschakeld aangemaakt; alle andere tijd- en datumvelden blijven hierdoor ongewijzigd.",
@@ -130,6 +130,16 @@
           "umzug_pruefen": "Ja, adres bijwerken",
           "user": "Nee, als nieuwe regeling instellen"
         }
+      },
+      "abruf": {
+        "title": "Uitlezen instellen",
+        "description": "**{anlage}**: InfoWIN Touch, software {version}. De InfoWIN Touch schrijft elke opvraging in een logboek dat pas leeg wordt bij een herstart zonder stroom. HeatNexus telt de opvragingen en meldt wanneer de herstart nodig is. HeatNexus stopt het uitlezen nooit uit zichzelf.\n\nDeze installatie heeft per ronde ongeveer {schongang} opvragingen nodig in de zuinige modus en {standard} in de standaardmodus. De lijst toont per looptijd hoe vaak HeatNexus meetwaarden, bedrijfswaarden en instelwaarden leest. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug. Na het inlezen staan de getelde waarden in de opties.{software_hinweis}",
+        "data": {
+          "abruf": "Profiel en looptijd tot de herstartmelding"
+        },
+        "data_description": {
+          "abruf": "In de standaardmodus geldt het pollinginterval."
+        }
       }
     }
   },
@@ -160,7 +170,7 @@
           "heizraum": "Sensor stookruimte"
         },
         "data_description": {
-          "update_interval": "Hoe vaak de installatie wordt opgevraagd. De waarde geldt voor de snelle waarden (thermostaat, temperaturen, pompen); trage waarden houden hun eigen interval — 2 minuten voor bedrijfswaarden, 15 minuten voor tellers. Aanbevolen is 60 seconden, dat ontziet het bedieningspaneel. Met 30 seconden verschijnen wijzigingen sneller.",
+          "update_interval": "Hoe vaak de installatie wordt uitgelezen, minstens elke 60 seconden. De waarde geldt voor de snelle waarden zoals thermostaat, temperaturen en pompen. Instelwaarden leest HeatNexus elke 2 minuten, in de zuinige modus elke 15 minuten. Bij een InfoWIN Touch in de zuinige modus bepaalt de gekozen looptijd het tempo.",
           "dashboard": "Voegt een dashboard “Verwarming” toe aan de zijbalk, dat zich opbouwt uit de gevonden apparaten.",
           "panel": "Voegt een item “HeatNexus” toe aan de zijbalk met installatieschema, status, verwarmingscircuits en snelle bediening.",
           "meldung_einlesen": "Toont een melding zolang HeatNexus de installatie inleest.",
@@ -175,10 +185,12 @@
         }
       },
       "system": {
-        "title": "Niveaus",
-        "description": "Instellingen voor {anlage}. {bus_hinweis}",
+        "title": "Regeling",
+        "description": "Instellingen voor {anlage}. {bus_hinweis}{abruf_stand}",
         "data": {
           "label": "Naam van de regelaar",
+          "abruf": "Profiel en looptijd tot de herstartmelding",
+          "profil": "Profiel",
           "ids_anpassen": "Entiteit-ID's aan de nieuwe naam aanpassen",
           "levels": "Niveaus",
           "enable_advanced": "Service-/fabrieksniveau direct inschakelen",
@@ -200,7 +212,7 @@
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
           "ids_anpassen": "Hernoemt de ID's die met de vorige naam beginnen. Automatiseringen, scripts en eigen dashboards met de oude ID's moeten daarna worden aangepast.",
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
-          "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd.",
+          "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd. Bij een InfoWIN Touch kost het vinkje ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
           "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
           "username": "USER ziet info- en bedieningsniveau, Service daarnaast de vakmanparameters. Een wijziging leest de installatie opnieuw in.",
           "kesselart": "Welk ketelsymbool het installatieschema toont. Werkt alleen op de tekening – geen entiteit, geen waarde verandert.",
@@ -213,7 +225,9 @@
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
           "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen.",
           "stromtarif": "Vereist dat \"Energy Pilot activeren\" op \"Ja\" staat. \"Bedrijfskeuze Energy Pilot\" moet op \"Variabele elektriciteitstarieven\" of \"PV-overschot en variabele elektriciteitstarieven\" staan. HeatNexus schrijft elke minuut de prijs van het lopende uur, de prijscategorie en het dagminimum. Zonder vinkje schrijft HeatNexus niets.",
-          "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot. De entiteit heeft het attribuut \"data\" met de prijzen van de hele dag nodig."
+          "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot. De entiteit heeft het attribuut \"data\" met de prijzen van de hele dag nodig.",
+          "abruf": "In de standaardmodus geldt het pollinginterval.",
+          "profil": "In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. Een wijziging op het bedieningspaneel staat dan tot 15 minuten later in Home Assistant."
         }
       },
       "zusatzwerte": {
@@ -708,6 +722,9 @@
           "inbetriebnahme": "Inbedrijfname",
           "grundeinstellungen": "Basisinstellingen"
         }
+      },
+      "neustart_hinweis": {
+        "name": "Herstartmelding"
       }
     },
     "binary_sensor": {

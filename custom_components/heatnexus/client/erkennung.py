@@ -215,6 +215,11 @@ class ErkennungMixin:
         if status == 200 and isinstance(lon, dict) and lon.get("version"):
             self.geraeteinfo["lonapp"] = str(lon["version"]).strip()
 
+    async def geraeteinfo_holen(self) -> dict:
+        """Modell und Softwarestand ohne Einlesen, etwa für die Einrichtung."""
+        await self._lese_geraeteinfo()
+        return dict(self.geraeteinfo)
+
     async def _lese_knotendaten(self) -> None:
         """Die Werksbezeichnung je Knoten holen.
 

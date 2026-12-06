@@ -69,9 +69,9 @@
         },
         "data_description": {
           "levels": "Info: readings. Operator: mode, setpoints, programs. Service: heating curve, limits. Factory: combustion control, drives.",
-          "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling.",
+          "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling. On an InfoWIN Touch the checkbox costs about a third more requests. To look at or change values, “Open service and factory level” in the panel, tab “Maintenance”, is enough.",
           "writable_advanced": "Unchecked, these parameters are shown read-only.",
-          "update_interval": "How often the system is queried. The value applies to fast values (thermostat, temperatures, pumps); slower values keep their own spacing — 2 minutes for operating values, 15 minutes for meters. 60 seconds is recommended and spares the control unit. With 30 seconds, changes appear sooner.",
+          "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. HeatNexus reads settings every 2 minutes, in gentle mode every 15 minutes. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
           "dashboard": "Adds a “Heating” dashboard to the sidebar that builds itself from the discovered devices.",
           "panel": "Adds a “HeatNexus” entry to the sidebar with a plant diagram, status, heating circuits and quick actions.",
           "zeitwerte": "The controller's own clock. Without the tick they are created disabled; all other time and date fields are unaffected.",
@@ -130,6 +130,16 @@
           "umzug_pruefen": "Yes, update the address",
           "user": "No, set it up as a new controller"
         }
+      },
+      "abruf": {
+        "title": "Set up polling",
+        "description": "**{anlage}**: InfoWIN Touch, software {version}. The InfoWIN Touch writes every request to a log that only a restart without power clears. HeatNexus counts the requests and reports when the restart is due. HeatNexus never stops polling on its own.\n\nThis system needs about {schongang} requests per cycle in gentle mode and {standard} in standard mode. The list shows for each runtime how often HeatNexus reads measured values, operating values and settings. A value set in Home Assistant is read back right away. After the system has been read in, the options show the counted values.{software_hinweis}",
+        "data": {
+          "abruf": "Profile and runtime until the restart notice"
+        },
+        "data_description": {
+          "abruf": "In standard mode the polling interval applies."
+        }
       }
     }
   },
@@ -160,7 +170,7 @@
           "heizraum": "Boiler room sensor"
         },
         "data_description": {
-          "update_interval": "How often the system is queried. The value applies to fast values (thermostat, temperatures, pumps); slower values keep their own spacing — 2 minutes for operating values, 15 minutes for meters. 60 seconds is recommended and spares the control unit. With 30 seconds, changes appear sooner.",
+          "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. HeatNexus reads settings every 2 minutes, in gentle mode every 15 minutes. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
           "dashboard": "Adds a “Heating” dashboard to the sidebar that builds itself from the discovered devices.",
           "panel": "Adds a “HeatNexus” entry to the sidebar with a plant diagram, status, heating circuits and quick actions.",
           "meldung_einlesen": "Shows a notification while HeatNexus reads the plant.",
@@ -175,10 +185,12 @@
         }
       },
       "system": {
-        "title": "Levels",
-        "description": "Settings for {anlage}. {bus_hinweis}",
+        "title": "Controller",
+        "description": "Settings for {anlage}. {bus_hinweis}{abruf_stand}",
         "data": {
           "label": "Controller name",
+          "abruf": "Profile and runtime until the restart notice",
+          "profil": "Profile",
           "ids_anpassen": "Rename entity IDs to the new name",
           "levels": "Levels",
           "enable_advanced": "Enable service/factory level right away",
@@ -200,7 +212,7 @@
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
           "ids_anpassen": "Renames the IDs that start with the previous name. Automations, scripts and your own dashboards that use the old IDs need to be updated afterwards.",
           "levels": "Info: readings. Operator: mode, setpoints, programs. Service: heating curve, limits. Factory: combustion control, drives.",
-          "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling.",
+          "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling. On an InfoWIN Touch the checkbox costs about a third more requests. To look at or change values, “Open service and factory level” in the panel, tab “Maintenance”, is enough.",
           "writable_advanced": "Unchecked, these parameters are shown read-only.",
           "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
           "kesselart": "Which boiler symbol the plant diagram shows. Affects the drawing only – no entity, no value changes.",
@@ -213,7 +225,9 @@
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
           "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected.",
           "stromtarif": "Requires \"Activate Energy Pilot\" set to \"Yes\". \"Select mode Energy Pilot\" must be set to \"Variable electricity tariffs\" or \"PV surplus and variable electricity tariffs\". Every minute HeatNexus writes the price of the current hour, the price category and the daily minimum. Unchecked, HeatNexus writes nothing.",
-          "stromtarif_quelle": "Preferably the market price, for example from EPEX Spot. The entity needs the attribute \"data\" with the prices of the whole day."
+          "stromtarif_quelle": "Preferably the market price, for example from EPEX Spot. The entity needs the attribute \"data\" with the prices of the whole day.",
+          "abruf": "In standard mode the polling interval applies.",
+          "profil": "In gentle mode HeatNexus reads settings less often, and right away after they are set from Home Assistant. A change on the control unit then shows up in Home Assistant up to 15 minutes later."
         }
       },
       "zusatzwerte": {
@@ -708,6 +722,9 @@
           "inbetriebnahme": "Start-up",
           "grundeinstellungen": "Basic settings"
         }
+      },
+      "neustart_hinweis": {
+        "name": "Restart notice"
       }
     },
     "binary_sensor": {

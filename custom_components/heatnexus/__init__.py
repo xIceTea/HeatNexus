@@ -52,10 +52,12 @@ from .const import (
     CONF_PANEL,
     CONF_QUELLEN,
     CONF_STARTWERTE,
+    CONF_UPDATE_INTERVAL,
     CONF_VORLAGEN,
     DISCOVERY_STORE_VERSION,
     DOMAIN,
     INIT_TIMEOUT,
+    MIN_UPDATE_INTERVAL,
     STARTWERTE_VORGABE,
     SUBEINTRAG_QUELLE,
 )
@@ -253,6 +255,15 @@ def _marken_je_anlage_uebernehmen(
         je_anlage.setdefault(CONF_MARKEN, list(gewaehlt))
         optionen[host] = je_anlage
     hass.config_entries.async_update_entry(entry, options=optionen)
+
+
+def _intervall_anheben(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Ein gespeichertes Abfrageintervall unter der Untergrenze einmal auf sie heben."""
+    intervall = (entry.options or {}).get(CONF_UPDATE_INTERVAL)
+    if isinstance(intervall, int | float) and intervall < MIN_UPDATE_INTERVAL:
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_UPDATE_INTERVAL: MIN_UPDATE_INTERVAL}
+        )
 
 
 class _Anlage(NamedTuple):
@@ -532,6 +543,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     _funde_schliessen(hass, entry, systeme)
     _marken_je_anlage_uebernehmen(hass, entry, systeme)
+    _intervall_anheben(hass, entry)
 
     hass.data.setdefault(DOMAIN, {})
     await hass.async_add_executor_job(_preload_data)

@@ -714,6 +714,15 @@ class AbrufMixin:
         )
         return ergebnis
 
+    def abrufumfang_im_profil(self, profil: str) -> dict:
+        """Der Umfang, als liefe das andere Profil; die Wahl bleibt danach wie vorher."""
+        vorher = self.profil_wahl
+        self.profil_waehlen(profil)
+        try:
+            return self.abrufumfang()
+        finally:
+            self.profil_wahl = vorher
+
     def _geraet_je_oid(self) -> dict[str, str]:
         """Gerät je Adresse; die Hilfsadressen des Thermostats gehören zu seinem Heizkreis."""
         geraete: dict[str, str] = {}

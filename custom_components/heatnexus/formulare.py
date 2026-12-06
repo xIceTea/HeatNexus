@@ -195,6 +195,30 @@ async def wert_lesen(host: str, password: str, username: str, port: int, oid: st
         await client.close()
 
 
+async def geraeteinfo_lesen(host: str, password: str, username: str, port: int) -> dict:
+    """Modell und Softwarestand der Steuerung, ohne Eintrag; ohne Antwort leer."""
+    client = WindhagerHttpClient(host=host, password=password, username=username, port=port)
+    try:
+        return await client.geraeteinfo_holen()
+    except Exception as fehler:
+        _LOGGER.debug("Geräteinfo von %s nicht lesbar: %s", host, fehler)
+        return {}
+    finally:
+        await client.close()
+
+
+def funktionstypen(struktur: list) -> list[int]:
+    """Die Funktionstypen aller freigegebenen Funktionen aus `/1`."""
+    return [
+        funktion["fctType"]
+        for knoten in struktur or []
+        for funktion in knoten.get("functions") or []
+        if not funktion.get("lock")
+        and isinstance(funktion.get("fctType"), int)
+        and funktion["fctType"] >= 0
+    ]
+
+
 def anlagenkennung(struktur: list) -> str:
     """Dauerhafte Kennung einer Steuerung aus ihren Seriennummern.
 

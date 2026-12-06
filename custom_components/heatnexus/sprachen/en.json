@@ -1700,5 +1700,15 @@
   "Comfort Modus aktivieren": "Activate comfort mode",
   "SGR-Anforderung Einmalladung": "SGR one-time charge request",
   "Betriebsart AeroWIN DELUXE": "AeroWIN DELUXE operating mode",
-  "Betriebswahl Grundzustand": "Select mode basic state"
+  "Betriebswahl Grundzustand": "Select mode basic state",
+  "Schongang, {tage} Tage (empfohlen): Messwerte {mess}, Betriebswerte {betrieb}, Einstellwerte {einstell}": "Gentle, {tage} days (recommended): measured values {mess}, operating values {betrieb}, settings {einstell}",
+  "Schongang, {tage} Tage: Messwerte {mess}, Betriebswerte {betrieb}, Einstellwerte {einstell}": "Gentle, {tage} days: measured values {mess}, operating values {betrieb}, settings {einstell}",
+  "reicht {tage} Tage": "lasts {tage} days",
+  "Standard: Messwerte {mess}, Betriebs- und Einstellwerte {einstell}, Neustart-Hinweis nach {dauer}": "Standard: measured values {mess}, operating values and settings {einstell}, restart notice after {dauer}",
+  "Standard: Einstellwerte alle {dauer}": "Standard: settings every {dauer}",
+  "Schongang: Einstellwerte alle {dauer}": "Gentle: settings every {dauer}",
+  "rund {anteil} % weniger Abfragen": "about {anteil} % fewer requests",
+  "**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen.": "**Software 2.x:** The device does not reliably restart on its own. After the notice, briefly cut power to the heating system.",
+  "InfoWIN Touch, Software {version}.": "InfoWIN Touch, software {version}.",
+  "Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}.": "HeatNexus has counted {anzahl} requests since {seit}. The restart notice is expected on {am}."
 }
