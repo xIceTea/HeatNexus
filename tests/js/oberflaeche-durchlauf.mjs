@@ -2795,14 +2795,16 @@ bilanz.meldungBeimSpeichern = meldungen;
     flaeche._aktualisieren();
     const karten = wurzel.querySelector(".raster").children;
     const karte = (titel) => karten.find((k) => text(k.querySelector("h2")) === titel);
-    const [bild, status, wasser, schnell] = ["Anlagenübersicht", "Systemstatus", "Warmwasser", "Schnellzugriff"].map(karte);
+    const [bild, status, wasser, schnell, kreise] = ["Anlagenübersicht", "Systemstatus", "Warmwasser", "Schnellzugriff", "Heizkreise"].map(karte);
     return {
       folge: karten.map((k) => text(k.querySelector("h2"))),
+      plakettenIn: karten.filter((k) => k.querySelectorAll(".plaketten").length).map((k) => text(k.querySelector("h2"))),
       plakettenImBild: bild ? bild.querySelectorAll(".plaketten").length : null,
-      plakettenImStatus: status.querySelectorAll(".plaketten").length,
+      plakettenImStatus: status ? status.querySelectorAll(".plaketten").length : null,
       bild: entitaeten(bild, ".marke-wert"),
       status: entitaeten(status, ".status-zeile"),
       wasser: entitaeten(wasser, ".status-zeile"),
+      heizkreise: entitaeten(kreise, ".kreis"),
       schnell: schnell ? schnell.querySelectorAll(".beschriftung").map((b) => text(b)) : [],
     };
   };
@@ -2811,6 +2813,10 @@ bilanz.meldungBeimSpeichern = meldungen;
     kennwerte: (anlage.kennwerte || []).map((k) => k.entity),
     sichtbar: seite([]),
     ausgeblendet: seite([`${anlage.id}|schaubild`]),
+    ohneBildUndStatus: seite([`${anlage.id}|schaubild`, `${anlage.id}|status`]),
+    // Stehen alle Werte im Schaubild, fehlt im Systemstatus nichts: kein Hinweis, ohne Plaketten keine Karte.
+    statusAllesImBild: flaeche._statuskarte({ status: [{ entity: "sensor.im_bild", titel: "Wert" }] }, new Set(["sensor.im_bild"])),
+    statusLeer: text(flaeche._statuskarte({ status: [] })),
     ohneBild: {
       folge: ohneBild.filter((k) => k.knoten).map((k) => k.id),
       plakettenImStatus: ohneBild.find((k) => k.id === "status").knoten.querySelectorAll(".plaketten").length,

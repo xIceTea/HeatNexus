@@ -17,6 +17,7 @@ import {
   OHNE_WERT,
   RUECKMELDUNG_MS,
   SPERRE_MS,
+  ordnungAnwenden,
 } from "../ordnung.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
 import { kesselzustand } from "./kesselzustand.js";
@@ -103,7 +104,20 @@ export const UebersichtMixin = (Basis) =>
         breite: 2,
       },
     ];
-    return [...fest, ...this._markenkarten(anlage)];
+    const karten = [...fest, ...this._markenkarten(anlage)];
+    if (!imBild && this._uebersichtAusgeblendet(anlage, "status")) this._plakettenOben(anlage, karten, plaketten);
+    return karten;
+  }
+
+  /** Schaubild und Systemstatus ausgeblendet: Die erste sichtbare Karte trägt die Plaketten unter ihrem Kopf. */
+  _plakettenOben(anlage, karten, plaketten) {
+    const vorwahl = this._kartenVorwahl(anlage);
+    const sichtbar = karten.filter((karte) => karte.knoten && !this._uebersichtAusgeblendet(anlage, karte.id));
+    const [erste] = ordnungAnwenden(sichtbar.map((karte) => vorwahl + karte.id), this._reiterAnordnung().ordnung || []);
+    const karte = sichtbar.find((kandidat) => vorwahl + kandidat.id === erste);
+    if (!karte) return;
+    const kopf = karte.knoten.querySelector(".kartenkopf");
+    karte.knoten.insertBefore(plaketten, kopf ? kopf.nextSibling : karte.knoten.firstChild);
   }
 
   /** Ob der Nutzer eine Karte der Übersicht ausgeblendet hat; unter „Alle“ zusammen zählt auch die gemeinsame. */
@@ -412,8 +426,10 @@ export const UebersichtMixin = (Basis) =>
       karte.appendChild(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol));
     });
     erzeuger.forEach((block) => karte.appendChild(this._erzeugerblock(block, frei)));
-    if (anlage.regelung) this._regelung(karte, anlage, frei);
-    if (!leitwerte.length && !status.length && !erzeuger.length) {
+    const geregelt = anlage.regelung ? this._regelung(karte, anlage, frei) : false;
+    if (!leitwerte.length && !status.length && !erzeuger.length && !geregelt) {
+      // Stehen die Werte im Schaubild, fehlt nichts; ohne Plaketten entfällt die Karte dann.
+      if (imBild.size) return plaketten ? karte : null;
       karte.appendChild(this._hinweisKnoten("Keine Statuswerte gefunden."));
     }
     return karte;
@@ -469,7 +485,7 @@ export const UebersichtMixin = (Basis) =>
     return bereich;
   }
 
-  /** Abschnitt „Regelung“ unter den Erzeugern: Heizkreise, Hybridmanager, SG Ready, zuletzt die Automatik. */
+  /** Abschnitt „Regelung“ unter den Erzeugern: Heizkreise, Hybridmanager, SG Ready, zuletzt die Automatik; `true` mit Zeilen. */
   _regelung(karte, anlage, frei = () => true) {
     const { hybrid, zeilen = [], automatik } = anlage.regelung;
     const kreise = (anlage.heizkreise || []).filter((kreis) => kreis.automatik);
@@ -485,12 +501,13 @@ export const UebersichtMixin = (Basis) =>
     if (automatik) {
       inhalt.push(this._zurAutomatik(this._statuszeile(automatik, "Automatik", "mdi:robot-outline", { klick: false })));
     }
-    if (!inhalt.length) return;
+    if (!inhalt.length) return false;
     inhalt.forEach((zeile) => zeile.classList.add("umbruch"));
     const kopf = document.createElement("div");
     kopf.className = "status-abschnitt";
     kopf.textContent = "Regelung";
     karte.append(kopf, ...inhalt);
+    return true;
   }
 
   /**
