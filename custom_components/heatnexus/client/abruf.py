@@ -172,20 +172,27 @@ class AbrufMixin:
         ersetzen = self._alarmcode_aus_stoerspeicher()
         stand = (self._planstand, ersetzen, *((id(m), len(m)) for m in mengen))
         if self._plan_zwischenstand is None or self._plan_zwischenstand[0] != stand:
-            roh = (self.poll_oids | self._dynamic_oids) - self._abgemeldet
-            ersetzt = frozenset(o for o in roh if ersetzen and self._alarmcode_ersetzt(o))
-            plan = frozenset(roh - ersetzt)
+            plan, ersetzt = self._plan_im_profil(self.poll_oids, self.profil)
             self._plan_zwischenstand = (stand, plan, ersetzt)
             self._rest &= plan | self._ruhend
         return self._plan_zwischenstand[1], self._plan_zwischenstand[2]
+
+    def _plan_im_profil(
+        self, poll_oids: set[str], profil: str
+    ) -> tuple[frozenset[str], frozenset[str]]:
+        """Plan und ersetzte Adressen zu `poll_oids` im Profil; liest nur, ändert nichts."""
+        roh = (poll_oids | self._dynamic_oids) - self._abgemeldet
+        ersetzen = self._alarmcode_aus_stoerspeicher(profil)
+        ersetzt = frozenset(o for o in roh if ersetzen and self._alarmcode_ersetzt(o))
+        return frozenset(roh - ersetzt), ersetzt
 
     def _funktionstyp(self, oid: str | None) -> int | None:
         """Der Funktionstyp der Funktion, zu der die Adresse gehört."""
         return self._funktionstypen.get(self._praefix_aus_oid(oid))
 
-    def _alarmcode_aus_stoerspeicher(self) -> bool:
+    def _alarmcode_aus_stoerspeicher(self, profil: str | None = None) -> bool:
         """Im Schongang, sobald der Störspeicher antwortet; er sammelt die `FE01msg` aller Knoten."""
-        return self.profil == PROFIL_SCHONGANG and self.stoerspeicher_vorhanden is True
+        return (profil or self.profil) == PROFIL_SCHONGANG and self.stoerspeicher_vorhanden is True
 
     def _alarmcode_ersetzt(self, oid: str) -> bool:
         """Ob die Funktion die Adresse aus dem Störspeicher bezieht (`AUS_STOERSPEICHER`)."""
@@ -384,7 +391,7 @@ class AbrufMixin:
                 return definition["poll_class"]
         return None
 
-    def _klasse_im_profil(self, beschreibung: dict) -> str:
+    def _klasse_im_profil(self, beschreibung: dict, profil: str | None = None) -> str:
         """Die Klasse eines Datenpunkts; im Schongang laufen Einstellwerte träge.
 
         Im mittleren Takt bleibt, was die Steuerung selbst umstellt (`BETRIEBSWERTE`).
@@ -392,10 +399,11 @@ class AbrufMixin:
         if kuratiert := self._kuratierte_klasse(beschreibung):
             return kuratiert
         klasse = self._poll_klasse(beschreibung)
-        if self.profil == PROFIL_SCHONGANG and klasse == POLL_FAST:
+        schongang = (profil or self.profil) == PROFIL_SCHONGANG
+        if schongang and klasse == POLL_FAST:
             return self._schnell_im_schongang(beschreibung)
         if (
-            self.profil == PROFIL_SCHONGANG
+            schongang
             and klasse == POLL_NORMAL
             and beschreibung.get("type") in POLL_TYPEN_STELLWERT
             and gnmn_aus_oid(beschreibung.get("oid")) not in BETRIEBSWERTE
@@ -470,9 +478,6 @@ class AbrufMixin:
         self._plan_veraltet = False
         self._plan_profil = self.profil
         self._planstand += 1
-        poll: set = set()
-        ruhend: set = set()
-        klassen: dict[str, str] = {}
         self._funktionstypen = {}
         beschrieben, stellwerte = set(), set()
         for d in self.devices:
@@ -481,6 +486,23 @@ class AbrufMixin:
                 beschrieben.add(d["oid"])
                 if d.get("type") in POLL_TYPEN_STELLWERT:
                     stellwerte.add(d["oid"])
+        self._messwerte = beschrieben - stellwerte
+        self.poll_oids, self._ruhend, self.poll_class = self._adressen_im_profil(
+            self.devices, self.profil
+        )
+        self.time_programs = [d for d in self.devices if d.get("type") == "time_program"]
+        self.objekt_texte = [
+            d for d in self.devices if d.get("objekt") and d.get("type") != "time_program"
+        ]
+
+    def _adressen_im_profil(
+        self, geraete: list[dict], profil: str
+    ) -> tuple[set[str], set[str], dict[str, str]]:
+        """Abruf, ruhende Adressen und Klassen im Profil; liest nur, ändert nichts."""
+        poll: set = set()
+        ruhend: set = set()
+        klassen: dict[str, str] = {}
+        for d in geraete:
             if d.get("type") == "climate":
                 prefix = d.get("prefix", "")
                 for suffix in self._CLIMATE_POLL_SUFFIXES:
@@ -498,22 +520,15 @@ class AbrufMixin:
                 continue
             if not d.get("oid"):
                 continue
-            self._klasse_eintragen(klassen, d["oid"], self._klasse_im_profil(d))
+            self._klasse_eintragen(klassen, d["oid"], self._klasse_im_profil(d, profil))
             if d.get("enabled_default", True):
                 (ruhend if d.get("id") in self.abgeschaltet else poll).add(d["oid"])
-        self._messwerte = beschrieben - stellwerte
         poll |= self._intern_gelesen()
         # Die Climate-Endungen kommen ungeprüft dazu – ob eine Anlage die
         # Heizkreispumpe führt, weiß erst ihre Antwort. Ohne diesen Abzug
         # stünden abgelehnte Positionen nach jedem Neustart und jedem neuen
         # Einlesen wieder im Abruf, bis die Anlage sie erneut ablehnt.
-        self.poll_oids = poll - self._abgemeldet
-        self._ruhend = ruhend - poll
-        self.poll_class = klassen
-        self.time_programs = [d for d in self.devices if d.get("type") == "time_program"]
-        self.objekt_texte = [
-            d for d in self.devices if d.get("objekt") and d.get("type") != "time_program"
-        ]
+        return poll - self._abgemeldet, ruhend - poll, klassen
 
     def climate_oids(self, prefix: str) -> list:
         """Vollständige Climate-OIDs für einen Heizkreis-Prefix."""
@@ -813,10 +828,7 @@ class AbrufMixin:
 
     def abrufumfang(self) -> dict:
         """Anfragen je Durchlauf aus dem Abrufplan, je Klasse und je Gerät; dazu die gemessenen."""
-        takte = self._takte()
-        geraete = self._geraet_je_oid()
-        adressen = {oid: (self.abrufklasse(oid), geraete.get(oid)) for oid in self.abrufplan}
-        ergebnis = umfang(adressen, takte, self._nebenher_je_durchlauf(takte))
+        ergebnis = self._umfang_aus(self.abrufplan, self.poll_class)
         # Gegenprobe: alle Sendeversuche der Durchläufe, samt dem ersten, der alles liest.
         ergebnis["gemessen_je_durchlauf"] = (
             round(self.anfragen_im_abruf / self.poll_count, 1) if self.poll_count else None
@@ -824,13 +836,17 @@ class AbrufMixin:
         return ergebnis
 
     def abrufumfang_im_profil(self, profil: str) -> dict:
-        """Der Umfang, als liefe das andere Profil; die Wahl bleibt danach wie vorher."""
-        vorher = self.profil_wahl
-        self.profil_waehlen(profil)
-        try:
-            return self.abrufumfang()
-        finally:
-            self.profil_wahl = vorher
+        """Der Umfang, als liefe das Profil; Plan, Klassen und Rest bleiben unberührt."""
+        poll, _ruhend, klassen = self._adressen_im_profil(self.geraeteliste, profil)
+        plan, _ersetzt = self._plan_im_profil(poll, profil)
+        return self._umfang_aus(plan, klassen)
+
+    def _umfang_aus(self, plan: frozenset[str] | set[str], klassen: dict[str, str]) -> dict:
+        """Anfragen je Durchlauf zu Plan und Klassen, je Klasse und je Gerät."""
+        takte = self._takte()
+        geraete = self._geraet_je_oid()
+        adressen = {oid: (self._klasse_aus(oid, klassen), geraete.get(oid)) for oid in plan}
+        return umfang(adressen, takte, self._nebenher_je_durchlauf(takte))
 
     def _geraet_je_oid(self) -> dict[str, str]:
         """Gerät je Adresse; die Hilfsadressen des Thermostats gehören zu seinem Heizkreis."""
@@ -878,9 +894,13 @@ class AbrufMixin:
     def abrufklasse(self, oid: str) -> str:
         """Die schnellere Klasse aus Beschreibung und Anmeldung; ohne beide der mittlere Takt."""
         self._plan_auffrischen()
+        return self._klasse_aus(oid, self.poll_class)
+
+    def _klasse_aus(self, oid: str, beschrieben: dict[str, str]) -> str:
+        """Die schnellere Klasse aus `beschrieben` und den Anmeldungen der Entitäten."""
         klassen = set(self._dynamic_klassen.get(oid, ()))
-        if beschrieben := self.poll_class.get(oid):
-            klassen.add(beschrieben)
+        if klasse := beschrieben.get(oid):
+            klassen.add(klasse)
         return min(klassen, key=lambda k: self._KLASSEN_RANG.get(k, 9), default=POLL_NORMAL)
 
     def _faellig(self, tick: int | None = None) -> set:
