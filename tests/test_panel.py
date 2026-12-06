@@ -1053,6 +1053,17 @@ def test_warmwasser_laden_steht_nur_am_warmwasserkreis(panel):
     assert laden[0]["kennung"] == "geraet_HK2|warmwasser_laden"
 
 
+def test_schnellzugriff_und_steuerung_laden_ueber_denselben_ausloeser(panel):
+    """Eine Auswahl mit dem Namen der Einmalladung ist kein Auslöser; beide Reiter laden am Schalter."""
+    auswahl = teil("HK1", 14, [entitaet("select.ww_einmalladung_hk1", "WW Einmalladung")])
+    schalter = teil("HK2", 14, [entitaet("switch.ww_einmalladung_hk2", "WW Einmalladung")])
+    ist = entitaet("sensor.ww_ist", "Warmwasser Ist-Temperatur")
+    daten = panel.anlage_daten(anlage(auswahl, schalter, teil("Speicher", 14, [ist])))
+
+    laden = [e["entity"] for e in daten["schnellzugriff"] if e["titel"] == "Warmwasser laden"]
+    assert laden == [daten["steuerung"]["warmwasser"]["laden"]] == ["switch.ww_einmalladung_hk2"]
+
+
 def test_die_warmwasserkarte_laedt_am_selben_kreis_wie_die_uebersicht(panel):
     """Mehrere Heizkreise führen `2/16`; auch im Reiter Steuerung lädt der Kreis mit dem Istwert."""
 
@@ -1402,6 +1413,29 @@ def test_hilfe_liste_zeigt_nur_was_die_anlage_fuehrt(panel):
     # „Lagerraum befüllen" hat einen Kartentext, aber diese Anlage baut die
     # Karte nicht.
     assert "Lagerraum befüllen" not in titel
+
+
+def test_hilfe_nennt_den_schnellzugriff_nur_mit_einer_taste_der_vorgabe(panel):
+    """Stehen alle Tasten in der Karte „Kessel“, baut die Übersicht keinen Schnellzugriff."""
+    daten = panel.anlage_daten(
+        anlage(teil("PuroWIN", 25, [entitaet("button.serviceausbrand", "Serviceausbrand")]))
+    )
+    assert daten["schnellzugriff"]
+    assert "Schnellzugriff" not in {e["titel"] for e in daten["hilfe_liste"]}
+
+
+def test_hilfe_nennt_warmwasser_nur_mit_einem_wert_ausserhalb_des_schaubilds():
+    """Zeigt das Schaubild jeden Wert der Karte „Warmwasser“, baut die Übersicht sie nicht."""
+    from custom_components.heatnexus.panel.hilfe import karte_vorhanden
+
+    wasser = [{"entity": "sensor.ww_ist"}, {"entity": "sensor.ww_soll"}]
+    im_bild = [{"entity": "sensor.ww_ist"}, {"entity": "sensor.ww_soll"}]
+    mit_bild = {"warmwasser": wasser, "schema_svg": "<svg/>", "schema_werte": im_bild}
+
+    assert not karte_vorhanden("Warmwasser", mit_bild)
+    assert karte_vorhanden("Warmwasser", {**mit_bild, "schema_werte": im_bild[:1]})
+    assert karte_vorhanden("Warmwasser", {**mit_bild, "schema_svg": None})
+    assert not karte_vorhanden("Warmwasser", {"warmwasser": [], "schema_svg": None})
 
 
 def test_hilfe_erklaert_ansicht_bearbeiten_und_darstellung(panel, kessel_und_heizkreis):

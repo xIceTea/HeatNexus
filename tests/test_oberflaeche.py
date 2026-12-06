@@ -2441,13 +2441,30 @@ def test_ohne_sichtbares_schaubild_stehen_die_plaketten_im_systemstatus(durchlau
 
 @pytest.mark.parametrize("fall", ["sichtbar", "ausgeblendet"])
 def test_kein_wert_steht_doppelt_auf_der_seite(durchlauf, fall):
-    """Schaubild, Systemstatus und Warmwasser teilen sich die Werte; jeder Leitwert steht genau einmal."""
+    """Schaubild, Systemstatus, Warmwasser und Heizkreise teilen sich die Werte; jeder steht genau einmal.
+
+    Ausnahme: Die Karte „Heizkreise“ zeigt am Thermostat Ist neben Soll, auch wenn der Raumfühler woanders steht.
+    """
     seite = durchlauf["uebersichtSeite"]
-    werte = seite[fall]["bild"] + seite[fall]["status"] + seite[fall]["wasser"]
+    kreise = seite[fall]["heizkreise"]
+    assert kreise, "die Karte „Heizkreise“ fehlt im Durchlauf"
+    assert all(kreis.startswith("climate.") for kreis in kreise), kreise
+    werte = seite[fall]["bild"] + seite[fall]["status"] + seite[fall]["wasser"] + kreise
     assert len(werte) == len(set(werte)), sorted(w for w in werte if werte.count(w) > 1)
     assert all(werte.count(kennwert) == 1 for kennwert in seite["kennwerte"]), seite[fall]
     if fall == "sichtbar":
         assert seite[fall]["bild"], "das Schaubild zeigt keine Werte"
+
+
+def test_ohne_schaubild_und_systemstatus_tragen_die_erste_karte_die_plaketten(durchlauf):
+    seite = durchlauf["uebersichtSeite"]["ohneBildUndStatus"]
+    assert seite["plakettenIn"] == [seite["folge"][0]], seite
+
+
+def test_der_systemstatus_meldet_nichts_fehlendes_wenn_das_schaubild_alles_zeigt(durchlauf):
+    seite = durchlauf["uebersichtSeite"]
+    assert seite["statusAllesImBild"] is None
+    assert "Keine Statuswerte gefunden." in seite["statusLeer"]
 
 
 def test_der_schnellzugriff_zeigt_nur_die_vorgabe(durchlauf):
