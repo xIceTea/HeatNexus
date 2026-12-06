@@ -151,6 +151,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - AeroWIN: Der Gütegrad vergleicht erst ab sieben Tagen je Band.
 - Energie je Heizgradtag zeigt die Einheit kWh/Kd.
 - Der Vorrat rechnet ohne Angabe der Anlage mit 80 % Wirkungsgrad.
+- Die Hilfe zu „Laufzeit je Start“ nennt die Minimale Laufzeit der Steuerung.
+- Die Hilfe zum Wärmespeicher beschreibt eine gemessene Auskühlzeit.
+- LogWIN: Die Hilfe zum Vorrat nennt den Füllraum von Klassik und Premium.
 
 **Oberfläche**
 - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.

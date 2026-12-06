@@ -1852,7 +1852,7 @@ def test_wirkung_ohne_belastbaren_wert_nennt_keinen_vergleich(durchlauf):
 
 
 def test_zu_warme_raeume_nennen_die_abhilfe(durchlauf):
-    assert "mehr als 0,5 K über dem Ziel" in durchlauf["befund"]["zuWarm"]
+    assert "mehr als 1 K über dem Ziel" in durchlauf["befund"]["zuWarm"]
 
 
 def test_mehrere_raeume_stehen_gewichtet_in_der_tabelle_und_einzeln_im_bild(durchlauf):
