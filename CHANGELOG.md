@@ -8,9 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
-### Highlight: Adaptive Heizkurve und Energy Pilot
+## [1.17.0-beta.2] - 2026-12-06
 
-Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume aus, die ein Ofen heizt. An der AeroWIN liefert HeatNexus dem Energy Pilot Strompreise aus Home Assistant und schaltet ihn ohne Serviceebene ein und aus.
+### Highlight: Schonung des InfoWIN Touch, Menüansicht und adaptive Heizkurve
+
+HeatNexus fragt das InfoWIN Touch so sparsam ab, dass sein Zugriffsprotokoll klein bleibt, und warnt, bevor es vollläuft. Am InfoWIN Touch mit Software 2.x lassen sich Funktionen für einen Sparbestand abwählen. Die Menüansicht öffnet alle Bedienebenen eines Geräts wie das Bediengerät. Die Automatik führt den Raumsollwert nach den Thermostaten, und an der AeroWIN liefert HeatNexus dem Energy Pilot Strompreise aus Home Assistant.
 
 ### Neu
 
@@ -105,6 +107,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Übersicht zeigt jeden Wert einmal; am Handy steht das Schaubild oben.
 - Zustand, Sonderbetrieb und Verbindung stehen als Plaketten im Systemstatus, auf Wunsch über dem Schaubild.
 - Der Eintrag zum Umstellen der Karten heißt im Werkzeugmenü „Anordnung“.
+- Die Wahl für Anlagenteile bei wenig Platz heißt im Fenster „Darstellung“ „Bei wenig Platz“.
 - Der Schnellzugriff zeigt bis zu zwölf Bedienungen; die Tasten am Kessel stehen in der Steuerung.
 - Den Schnellzugriff stellt jeder Nutzer je Anlage unter „Anordnung“ selbst zusammen.
 - Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.
