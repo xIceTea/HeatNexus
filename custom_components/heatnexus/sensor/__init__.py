@@ -42,6 +42,7 @@ from .meldungen import (
     WindhagerMessageTextSensor,
 )
 from .neustart_hinweis import anmelden as neustart_hinweis_anmelden
+from .preisquelle import anmelden as preisquelle_anmelden
 from .stoerspeicher import anmelden as stoerspeicher_anmelden
 from .uhrzeit import anmelden as uhrzeit_anmelden
 from .verbindung import anmelden as verbindung_anmelden
@@ -74,6 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     verbindung_anmelden(hass, entry, async_add_entities)
     uhrzeit_anmelden(hass, entry, async_add_entities)
     neustart_hinweis_anmelden(hass, entry, async_add_entities)
+    preisquelle_anmelden(hass, entry, async_add_entities)
 
     async_setup_entities(
         hass,

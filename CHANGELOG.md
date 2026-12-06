@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Energy Pilot**
+- Der Sensor „Preisquelle“ zeigt, ob die Preise vom Bediengerät oder aus Home Assistant kommen.
+
 ### Behoben
 
 **Oberfläche**

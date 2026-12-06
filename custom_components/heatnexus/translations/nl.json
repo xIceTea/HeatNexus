@@ -723,6 +723,15 @@
       },
       "neustart_hinweis": {
         "name": "Herstartmelding"
+      },
+      "preisquelle": {
+        "name": "Prijsbron",
+        "state": {
+          "home_assistant": "Home Assistant",
+          "bediengeraet": "Bedieningspaneel",
+          "keine": "Geen",
+          "aus": "Levering uit"
+        }
       }
     },
     "binary_sensor": {

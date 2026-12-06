@@ -58,6 +58,12 @@ GRUND_PRUEFUNG_WIEDERHOLT = "pruefung_wiederholt"
 GRUND_BEENDET = "beendet"
 GRUND_UMSTELLUNG = "energy_pilot_umstellung"
 
+# Woher die Wärmepumpe ihre Preise hat, als Zustand des Sensors „Preisquelle“.
+QUELLE_HA = "home_assistant"
+QUELLE_BEDIENGERAET = "bediengeraet"
+QUELLE_KEINE = "keine"
+QUELLE_AUS = "aus"
+
 
 @dataclass(frozen=True)
 class Quelle:
@@ -77,6 +83,19 @@ def praefix_der_waermepumpe(beschreibungen: Iterable[Mapping]) -> str | None:
         if len(teile) >= 3:
             return "/" + "/".join(teile[:3])
     return None
+
+
+def preisquelle(lieferung: Lieferung | None) -> str | None:
+    """Woher die Wärmepumpe ihre Preise hat; `None` bis zum ersten Takt."""
+    if lieferung is None or lieferung.beendet:
+        return QUELLE_AUS
+    if lieferung.grund is None:
+        return None
+    if lieferung.grund == LIEFERT:
+        return QUELLE_HA
+    if lieferung.grund == GRUND_TOUCH:
+        return QUELLE_BEDIENGERAET
+    return QUELLE_KEINE
 
 
 def _ganzzahl(wert) -> int | None:
@@ -128,6 +147,8 @@ class Lieferung:
         self._sperre = asyncio.Lock()
         self._laufender: asyncio.Task | None = None
         self._gemeldet: str | None = None
+        # Grund des letzten abgeschlossenen Takts; `letzter` ist während eines Takts unvollständig.
+        self.grund: str | None = None
 
     def _oid(self, gnmn: str) -> str:
         return f"{self.praefix}/{gnmn}/0"
@@ -146,6 +167,7 @@ class Lieferung:
             finally:
                 self._laufender = None
         self.letzter["grund"] = grund
+        self.grund = grund
         self._protokollieren(grund)
         return grund
 

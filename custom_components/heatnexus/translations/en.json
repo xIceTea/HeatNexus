@@ -723,6 +723,15 @@
       },
       "neustart_hinweis": {
         "name": "Restart notice"
+      },
+      "preisquelle": {
+        "name": "Price source",
+        "state": {
+          "home_assistant": "Home Assistant",
+          "bediengeraet": "Control panel",
+          "keine": "None",
+          "aus": "Delivery off"
+        }
       }
     },
     "binary_sensor": {
