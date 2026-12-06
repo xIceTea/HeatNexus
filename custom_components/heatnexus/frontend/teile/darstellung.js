@@ -270,9 +270,9 @@ export const DarstellungMixin = (Basis) =>
       ];
       const schaubild = [
         [
-          this._t("Anordnung"),
+          this._t("Bei wenig Platz"),
           this._t("Legt fest, wie die Anlagenteile bei wenig Platz stehen."),
-          wahl(this._t("Anordnung"), "strang", "strang"),
+          wahl(this._t("Bei wenig Platz"), "strang", "strang"),
           groesse,
         ],
         [

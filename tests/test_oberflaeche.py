@@ -2346,7 +2346,7 @@ def test_das_fenster_darstellung_ordnet_die_wahlen_in_gruppen(durchlauf):
         "Farbsatz",
         "Kopfzeile",
         "Seitenleiste",
-        "Anordnung",
+        "Bei wenig Platz",
         "Werte",
         "Beschriftung",
         "Meldungen und Verbindung",
