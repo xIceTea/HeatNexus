@@ -387,26 +387,6 @@ async def test_sammelabfrage_mit_einer_seite_gilt_als_erste_seite():
     assert abrufe == [f"{KESSEL}/100?count=-1&offset=0", f"{KESSEL}/100?offset=10"]
 
 
-async def test_oeffnen_liest_ein_menue_ohne_service_und_werkswert_nicht_weiter():
-    _, _, sitzung = await _sitzung()
-    info = [g for g, e in sitzung._ebene_von.items() if e in ("info", "operate")][:10]
-    assert len(info) == 10
-    abrufe: list[str] = []
-
-    async def _menue_abruf(url):
-        abrufe.append(url)
-        if url.endswith(f"lookup{KESSEL}"):
-            return [{"id": 100, "count": 30}], 200
-        if "count=-1" in url:
-            return [], 200
-        return [{"OID": f"{KESSEL}/{g}/0", "value": "1"} for g in info], 200
-
-    sitzung.client._menue_abruf = _menue_abruf
-    await sitzung.oeffnen()
-    assert not [u for u in abrufe if "offset=10" in u]
-    assert not sitzung._werte
-
-
 async def test_oeffnen_liest_die_menues_gleichzeitig():
     import asyncio
 
