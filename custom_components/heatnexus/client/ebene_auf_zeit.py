@@ -33,6 +33,8 @@ from .metadaten import angebotene_werte, zahlenbereich
 EBENEN = (LEVEL_SERVICE, LEVEL_OEM)
 # Die Anzeige des InfoWIN Touch frischt ein sichtbares Menü etwa alle 30 s auf.
 AUFFRISCHEN_S = 30
+# Der Takt des Panels schwankt um die Laufzeit seiner Anfrage; so viel jünger liest trotzdem.
+SPIELRAUM_S = 2
 
 
 class SitzungFehler(Exception):
@@ -45,7 +47,7 @@ class SitzungFehler(Exception):
 
 @dataclass
 class Menue:
-    """Ein Menü mit Werten der Service- oder Werksebene: Anzahl laut Anlage, Ebenen, Lesezeit (monoton)."""
+    """Ein Menü mit Werten der Service- oder Werksebene: Anzahl, Ebenen, Beginn der Lesung (monoton)."""
 
     anzahl: int
     ebenen: set[str]
@@ -158,7 +160,8 @@ class Sitzung:
                 {
                     name: menue.anzahl
                     for name, menue in self._menues.items()
-                    if ebene in menue.ebenen and jetzt - menue.gelesen >= AUFFRISCHEN_S
+                    if ebene in menue.ebenen
+                    and jetzt - menue.gelesen >= AUFFRISCHEN_S - SPIELRAUM_S
                 }
             )
 
@@ -198,16 +201,24 @@ class Sitzung:
             raise SitzungFehler("nicht_erreichbar") from fehler
 
     async def _menues_lesen(self, menues: dict[str, int]) -> None:
-        """Die Menüs gemeinsam lesen; die Warteschlange des Clients begrenzt, wie viele gleichzeitig."""
+        """Die Menüs gemeinsam lesen; die Warteschlange des Clients begrenzt, wie viele gleichzeitig.
+
+        Gelesene Menüs gelten ab dem Beginn der Runde, auch wenn ein anderes scheitert;
+        dessen Fehler folgt danach.
+        """
+        beginn = time.monotonic()
         ergebnisse = await asyncio.gather(
             *(self._menue_lesen(name, anzahl) for name, anzahl in menues.items()),
             return_exceptions=True,
         )
-        for ergebnis in ergebnisse:
+        fehler: BaseException | None = None
+        for (name, anzahl), ergebnis in zip(menues.items(), ergebnisse, strict=True):
             if isinstance(ergebnis, BaseException):
-                raise ergebnis
-        for (name, anzahl), eintraege in zip(menues.items(), ergebnisse, strict=True):
-            self._menue_uebernehmen(name, anzahl, eintraege)
+                fehler = fehler or ergebnis
+            else:
+                self._menue_uebernehmen(name, anzahl, ergebnis, beginn)
+        if fehler is not None:
+            raise fehler
 
     async def _menue_lesen(self, menue: str, anzahl: int) -> list[dict]:
         """Ein Menü ganz lesen; wo die Anlage alle Einträge auf einmal liefert, in einer Anfrage.
@@ -255,7 +266,9 @@ class Sitzung:
                 break
         return list(eintraege.values())
 
-    def _menue_uebernehmen(self, menue: str, anzahl: int, eintraege: list[dict]) -> None:
+    def _menue_uebernehmen(
+        self, menue: str, anzahl: int, eintraege: list[dict], beginn: float
+    ) -> None:
         """Bekannte Werte nur über den Wert auffrischen, neue ganz anlegen."""
         ebenen: set[str] = set()
         for m in eintraege:
@@ -269,7 +282,7 @@ class Sitzung:
                 continue
             ebenen.add(eintrag["ebene"])
         if ebenen:
-            self._menues[menue] = Menue(anzahl, ebenen, time.monotonic())
+            self._menues[menue] = Menue(anzahl, ebenen, beginn)
 
     def _ebene(self, oid: str) -> str | None:
         """Service- oder Werksebene einer Adresse, sonst `None`; nicht gelistete, nicht kuratierte sind Werksebene."""

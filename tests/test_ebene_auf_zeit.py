@@ -437,3 +437,77 @@ async def test_woerterbuch_entsteht_einmal_je_sitzung(monkeypatch):
     await sitzung.oeffnen()
     assert sitzung.anzahl("service") > 1
     assert len(erzeugt) == 1
+
+
+def _uhr(monkeypatch, client) -> list[float]:
+    """Eine eigene monotone Uhr für die Sitzung; jede Menüanfrage dauert eine halbe Sekunde."""
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.client import ebene_auf_zeit
+
+    uhr = [1000.0]
+    monkeypatch.setattr(ebene_auf_zeit, "time", SimpleNamespace(monotonic=lambda: uhr[0]))
+    abruf = client._menue_abruf
+
+    async def _langsam(url):
+        uhr[0] += 0.5
+        return await abruf(url)
+
+    client._menue_abruf = _langsam
+    return uhr
+
+
+async def test_zwei_lesungen_im_takt_des_panels_lesen_beide(monkeypatch):
+    from custom_components.heatnexus.client.ebene_auf_zeit import AUFFRISCHEN_S
+
+    client, spiel, sitzung = await _sitzung()
+    uhr = _uhr(monkeypatch, client)
+    await sitzung.oeffnen()
+    menues = [n for n, m in sitzung._menues.items() if "service" in m.ebenen]
+    uhr[0] += AUFFRISCHEN_S
+    beginn = uhr[0]
+
+    spiel.anfragen.clear()
+    await sitzung.lesen("service")
+    assert len(spiel.anfragen) == len(menues)
+    assert uhr[0] > beginn, "das Lesen dauert"
+
+    uhr[0] = beginn + AUFFRISCHEN_S
+    spiel.anfragen.clear()
+    await sitzung.lesen("service")
+    assert len(spiel.anfragen) == len(menues), "der zweite Takt liest frisch"
+
+    uhr[0] += 10
+    spiel.anfragen.clear()
+    await sitzung.lesen("service")
+    assert not spiel.anfragen, "zehn Sekunden später bleibt es beim Stand"
+
+
+async def test_ein_gescheitertes_menue_haelt_die_gelesenen_nicht_auf(monkeypatch):
+    from custom_components.heatnexus.client.ebene_auf_zeit import AUFFRISCHEN_S, SitzungFehler
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    client, spiel, sitzung = await _sitzung()
+    uhr = _uhr(monkeypatch, client)
+    await sitzung.oeffnen()
+    menues = sorted(n for n, m in sitzung._menues.items() if "service" in m.ebenen)
+    assert len(menues) > 1
+    kaputt, vorher = menues[0], {n: sitzung._menues[n].gelesen for n in menues}
+    abruf = client._menue_abruf
+
+    async def _scheitert(url):
+        if url.split("?")[0].endswith(f"{KESSEL}/{kaputt}"):
+            raise CannotConnect("weg")
+        return await abruf(url)
+
+    client._menue_abruf = _scheitert
+    uhr[0] += AUFFRISCHEN_S
+    with pytest.raises(SitzungFehler, match="nicht_erreichbar"):
+        await sitzung.lesen("service")
+    assert sitzung._menues[kaputt].gelesen == vorher[kaputt]
+    assert all(sitzung._menues[n].gelesen > vorher[n] for n in menues[1:])
+
+    spiel.anfragen.clear()
+    client._menue_abruf = abruf
+    await sitzung.lesen("service")
+    assert {url.split("?")[0] for url, _ in spiel.anfragen} == {f"/api/1.0/lookup{KESSEL}/{kaputt}"}
