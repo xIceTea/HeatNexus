@@ -9,6 +9,8 @@
  * Methoden unverändert an derselben Klasse hängen. Siehe dort.
  */
 
+import { ablegen } from "../ordnung.js";
+
 // Diese Methoden laufen immer am Element selbst, auch aus der Sicht einer Anlage heraus:
 // Sie zeichnen die ganze Fläche oder wählen die Sprache selbst.
 const AM_ELEMENT = new Set(["_zeichnen", "_aufbauen", "_aktualisieren", "_sicht", "_inSprache"]);
@@ -401,6 +403,99 @@ export const BausteineMixin = (Basis) =>
       rahmen.className = "schieberahmen";
       rahmen.append(inhalt, leiste);
       return rahmen;
+    }
+
+    /** Eine beschriftete Taste „+ …“ im Kopf einer Karte unter „Ansicht bearbeiten“. */
+    _plusTaste(beschriftung, titel, aktion) {
+      const taste = document.createElement("button");
+      taste.type = "button";
+      taste.className = "befund-plus";
+      taste.title = this._t(titel);
+      taste.setAttribute("aria-label", this._t(titel));
+      taste.textContent = this._t(beschriftung);
+      taste.addEventListener("click", aktion);
+      return taste;
+    }
+
+    /**
+     * Ziehen und Ablegen innerhalb einer Reihe: `setzen` bekommt die neue Folge der Kennungen.
+     * Die Karte darum zieht nur an ihrem Griff; ein Eintrag aus einer anderen Reihe wird nicht angenommen.
+     */
+    _ziehenInReihe(eintrag, kennung, kennungen, setzen) {
+      eintrag.draggable = true;
+      const meins = () => this._gezogenInReihe && kennungen.includes(this._gezogenInReihe);
+      eintrag.addEventListener("dragstart", (ereignis) => {
+        ereignis.stopPropagation();
+        this._gezogenInReihe = kennung;
+        ereignis.dataTransfer.effectAllowed = "move";
+        ereignis.dataTransfer.setData("text/plain", kennung);
+      });
+      eintrag.addEventListener("dragend", () => (this._gezogenInReihe = null));
+      eintrag.addEventListener("dragover", (ereignis) => {
+        if (!meins() || this._gezogenInReihe === kennung) return;
+        ereignis.preventDefault();
+        ereignis.stopPropagation();
+        const feld = eintrag.getBoundingClientRect();
+        const davor = ereignis.clientX < feld.left + feld.width / 2;
+        eintrag.classList.toggle("ziel-vor", davor);
+        eintrag.classList.toggle("ziel-nach", !davor);
+      });
+      eintrag.addEventListener("dragleave", () => eintrag.classList.remove("ziel-vor", "ziel-nach"));
+      eintrag.addEventListener("drop", (ereignis) => {
+        const davor = eintrag.classList.contains("ziel-vor");
+        eintrag.classList.remove("ziel-vor", "ziel-nach");
+        if (!meins()) return;
+        ereignis.preventDefault();
+        ereignis.stopPropagation();
+        const gezogen = this._gezogenInReihe;
+        this._gezogenInReihe = null;
+        if (gezogen !== kennung) setzen(ablegen(kennungen, gezogen, kennung, davor));
+      });
+    }
+
+    /**
+     * Ein Fenster zum An- und Abwählen, nach Gruppen gegliedert: `gruppen` ist eine Liste aus
+     * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, das Häkchen folgt `gewaehlt(wahl)`.
+     */
+    _wahlfenster({ klasse, titel, ort, hinweis, gruppen, gewaehlt, umschalten }) {
+      const knoten = (tag, name, text) => {
+        const el = document.createElement(tag);
+        el.className = name;
+        if (text !== undefined) el.textContent = text;
+        return el;
+      };
+      const schleier = knoten("div", "schleier");
+      const dialog = knoten("div", `dialog befund-fenster imblick-auswahl ${klasse || ""}`.trim());
+      const wo = knoten("div", "befund-leise befund-ort", ort || "");
+      wo.dataset.roh = "";
+      const liste = knoten("div", "imblick-liste");
+      liste.appendChild(knoten("div", "befund-leise", this._t(hinweis)));
+      const alle = [];
+      gruppen.forEach((gruppe) => {
+        const kopf = knoten("div", "imblick-gruppe", gruppe.titel);
+        kopf.dataset.roh = "";
+        liste.appendChild(kopf);
+        gruppe.zeilen.forEach(([zeile, wahl]) => {
+          alle.push([zeile, wahl]);
+          liste.appendChild(zeile);
+        });
+      });
+      const auffrischen = () => alle.forEach(([zeile, wahl]) => zeile.setAttribute("aria-pressed", String(gewaehlt(wahl))));
+      alle.forEach(([zeile, wahl]) =>
+        zeile.addEventListener("click", () => {
+          umschalten(wahl);
+          auffrischen();
+        })
+      );
+      auffrischen();
+      const leiste = knoten("div", "dialog-leiste");
+      const schliessen = knoten("button", "dialog-taste", this._t("Schließen"));
+      schliessen.type = "button";
+      leiste.appendChild(schliessen);
+      dialog.append(knoten("h3", "dialog-titel", this._t(titel)), wo, liste, leiste);
+      schleier.appendChild(dialog);
+      const zu = this._dialogOeffnen(schleier, { fokus: schliessen });
+      schliessen.addEventListener("click", zu);
     }
 
     /**

@@ -169,13 +169,7 @@ export const BefundBlickMixin = (Basis) =>
 
     /** Die Taste „+ Kennwert“; beschriftet, weil die Leiste darüber ein „+“ für die Breite trägt. */
     _imBlickPlus(anlage) {
-      const taste = knoten("button", "befund-plus");
-      taste.type = "button";
-      taste.title = this._t("Kennwert hinzufügen");
-      taste.setAttribute("aria-label", this._t("Kennwert hinzufügen"));
-      taste.textContent = this._t("+ Kennwert");
-      taste.addEventListener("click", () => this._imBlickAuswahl(anlage));
-      return taste;
+      return this._plusTaste("+ Kennwert", "Kennwert hinzufügen", () => this._imBlickAuswahl(anlage));
     }
 
     /**
@@ -191,8 +185,7 @@ export const BefundBlickMixin = (Basis) =>
         entfernen: () => this._imBlickSetzen(anlage.id, kennungen.filter((k) => k !== kennung)),
       });
       eintrag.classList.add("befund-imblick-eintrag");
-      eintrag.draggable = true;
-      this._imBlickZiehen(eintrag, anlage, kennung, kennungen);
+      this._ziehenInReihe(eintrag, kennung, kennungen, (neu) => this._imBlickSetzen(anlage.id, neu));
       this._imBlickPfeile(kachel, anlage, kennung, kennungen, sichtbar);
       return eintrag;
     }
@@ -221,73 +214,19 @@ export const BefundBlickMixin = (Basis) =>
       });
     }
 
-    /** Ziehen und Ablegen innerhalb der Karte; die Karte darum zieht nur an ihrem Griff. */
-    _imBlickZiehen(eintrag, anlage, kennung, kennungen) {
-      const meins = () => this._imBlickGezogen && kennungen.includes(this._imBlickGezogen);
-      eintrag.addEventListener("dragstart", (ereignis) => {
-        ereignis.stopPropagation();
-        this._imBlickGezogen = kennung;
-        ereignis.dataTransfer.effectAllowed = "move";
-        ereignis.dataTransfer.setData("text/plain", kennung);
-      });
-      eintrag.addEventListener("dragend", () => (this._imBlickGezogen = null));
-      eintrag.addEventListener("dragover", (ereignis) => {
-        if (!meins() || this._imBlickGezogen === kennung) return;
-        ereignis.preventDefault();
-        ereignis.stopPropagation();
-        const feld = eintrag.getBoundingClientRect();
-        const davor = ereignis.clientX < feld.left + feld.width / 2;
-        eintrag.classList.toggle("ziel-vor", davor);
-        eintrag.classList.toggle("ziel-nach", !davor);
-      });
-      eintrag.addEventListener("dragleave", () => eintrag.classList.remove("ziel-vor", "ziel-nach"));
-      eintrag.addEventListener("drop", (ereignis) => {
-        const davor = eintrag.classList.contains("ziel-vor");
-        eintrag.classList.remove("ziel-vor", "ziel-nach");
-        if (!meins()) return;
-        ereignis.preventDefault();
-        ereignis.stopPropagation();
-        const gezogen = this._imBlickGezogen;
-        this._imBlickGezogen = null;
-        if (gezogen !== kennung) this._imBlickSetzen(anlage.id, ablegen(kennungen, gezogen, kennung, davor));
-      });
-    }
-
     /** Alle Kennwerte der Anlage nach Gruppe, je mit Wert und Häkchen; Antippen heftet an oder ab. */
     _imBlickAuswahl(anlage) {
-      const schleier = knoten("div", "schleier");
-      const dialog = knoten("div", "dialog befund-fenster imblick-auswahl");
-      const ort = knoten("div", "befund-leise befund-ort", anlage.name || "");
-      ort.dataset.roh = "";
-      const liste = knoten("div", "imblick-liste");
-      liste.appendChild(knoten("div", "befund-leise", this._t("Antippen heftet an oder ab.")));
-      const zeilen = [];
-      this._befundGruppenVon(anlage, ALLE_GRUPPEN).forEach((gruppe) => {
-        const kopf = knoten("div", "imblick-gruppe", gruppe.stellen[0].ort);
-        kopf.dataset.roh = "";
-        liste.appendChild(kopf);
-        gruppe.stellen.forEach((stelle) => {
-          const zeile = this._imBlickZeile(stelle);
-          zeilen.push([zeile, stelle]);
-          liste.appendChild(zeile);
-        });
+      this._wahlfenster({
+        titel: "Im Blick",
+        ort: anlage.name,
+        hinweis: "Antippen heftet an oder ab.",
+        gruppen: this._befundGruppenVon(anlage, ALLE_GRUPPEN).map((gruppe) => ({
+          titel: gruppe.stellen[0].ort,
+          zeilen: gruppe.stellen.map((stelle) => [this._imBlickZeile(stelle), stelle]),
+        })),
+        gewaehlt: (stelle) => this._imBlickGewaehlt(stelle),
+        umschalten: (stelle) => this._imBlickUmschalten(stelle, { melden: false }),
       });
-      const auffrischen = () => zeilen.forEach(([zeile, stelle]) => zeile.setAttribute("aria-pressed", String(this._imBlickGewaehlt(stelle))));
-      zeilen.forEach(([zeile, stelle]) =>
-        zeile.addEventListener("click", () => {
-          this._imBlickUmschalten(stelle, { melden: false });
-          auffrischen();
-        })
-      );
-      auffrischen();
-      const leiste = knoten("div", "dialog-leiste");
-      const schliessen = knoten("button", "dialog-taste", this._t("Schließen"));
-      schliessen.type = "button";
-      leiste.appendChild(schliessen);
-      dialog.append(knoten("h3", "dialog-titel", this._t("Im Blick")), ort, liste, leiste);
-      schleier.appendChild(dialog);
-      const zu = this._dialogOeffnen(schleier, { fokus: schliessen });
-      schliessen.addEventListener("click", zu);
     }
 
     /** Eine Zeile der Auswahl: Häkchen, Name und der Wert wie auf der Kachel. */

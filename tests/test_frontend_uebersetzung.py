@@ -9,6 +9,8 @@ import re
 WURZEL = Path(__file__).parent.parent / "custom_components" / "heatnexus"
 # Hilfetexte stehen als `hilfe: "…"` in Tabellen und gehen erst im Fenster durch `_t`.
 AUFRUF = re.compile(r'(?:\bt\(|\bsatz\(|\._t\(|\._tMit\(|\bhilfe:)\s*"([^"]+)"')
+# Hinweise und die beiden Texte einer „+“-Taste übersetzt erst der Baustein, der sie zeichnet.
+HELFER = re.compile(r'(?:\bhinweis:|_plusTaste\()\s*"([^"]+)"(?:,\s*"([^"]+)")?')
 # Texte, die auf Englisch genauso lauten.
 GLEICH = {"+ Block", "Block", "HeatNexus"}
 
@@ -23,7 +25,10 @@ def test_jeder_uebersetzte_text_steht_in_en_json():
     verwendet = {
         _entschluesselt(text)
         for datei in (WURZEL / "frontend").rglob("*.js")
-        for text in AUFRUF.findall(datei.read_text(encoding="utf-8"))
+        for text in [
+            *AUFRUF.findall(datei.read_text(encoding="utf-8")),
+            *(t for paar in HELFER.findall(datei.read_text(encoding="utf-8")) for t in paar if t),
+        ]
         if re.search(r"[^\W\d_]", text)
     }
 

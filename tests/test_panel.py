@@ -1115,6 +1115,47 @@ def test_je_anlagenteil_und_zeile_gilt_der_erste_treffer(panel):
     ]
 
 
+def test_jede_taste_nennt_ihr_anlagenteil_fuer_die_auswahl(panel):
+    """Die Auswahl im Bearbeiten gliedert nach Anlagenteil, auch wo der Titel eindeutig ist."""
+    puffer = teil("Puffer", 16, [entitaet("select.betriebswahl_puffer", "Betriebswahl")])
+
+    eintraege = panel.anlage_daten(anlage(puffer))["schnellzugriff"]
+
+    assert [e["teilname"] for e in eintraege] == ["Puffer"]
+    assert "anlagenteil" not in eintraege[0]
+
+
+def test_eine_abgeschaltete_taste_meldet_ihre_kennung_als_ruhend(panel):
+    """Die eigene Wahl behält eine Taste, deren Entität nur abgeschaltet ist."""
+    puffer = teil("Puffer", 16, [entitaet("sensor.puffer_oben", "Puffertemperatur oben")])
+    puffer["ruhend"] = [entitaet("select.betriebswahl_puffer", "Betriebswahl")]
+
+    daten = panel.anlage_daten(anlage(puffer))
+
+    assert daten["schnellzugriff_ruhend"] == [
+        {
+            "kennung": "geraet_Puffer|betriebswahl",
+            "titel": "Betriebswahl",
+            "symbol": "mdi:tune",
+            "teilname": "Puffer",
+        }
+    ]
+    assert not any(e["kennung"] == "geraet_Puffer|betriebswahl" for e in daten["schnellzugriff"])
+
+
+def test_warmwasser_laden_bleibt_in_der_wahl_wenn_der_istwert_abgeschaltet_ist(panel):
+    """Ohne sichtbaren Istwert und ohne Warmwasserkreis bietet die Anlage die Taste nicht an."""
+    ausloeser = entitaet("switch.freigabe", "Freigabe starten", adresse="2/16")
+    kreis = teil("HK1", 14, [ausloeser, entitaet("select.betriebswahl", "Betriebswahl")])
+    kreis["ruhend"] = [entitaet("sensor.ww_ist", "Warmwasser Ist-Temperatur")]
+
+    daten = panel.anlage_daten(anlage(kreis))
+
+    assert "geraet_HK1|warmwasser_laden" not in [e["kennung"] for e in daten["schnellzugriff"]]
+    ruhend = [e["kennung"] for e in daten["schnellzugriff_ruhend"]]
+    assert ruhend == ["geraet_HK1|warmwasser_laden"]
+
+
 def test_die_kennung_haengt_nicht_am_namen_des_anlagenteils(panel):
     """Umbenennen eines Anlagenteils darf eine gewählte Taste nicht verlieren."""
     eintraege = []
@@ -1406,13 +1447,16 @@ def test_hilfe_liste_zeigt_nur_was_die_anlage_fuehrt(panel):
     assert "Lagerraum befüllen" not in titel
 
 
-def test_hilfe_nennt_den_schnellzugriff_nur_mit_einer_taste_der_vorgabe(panel):
-    """Stehen alle Tasten in der Karte „Kessel“, baut die Übersicht keinen Schnellzugriff."""
-    daten = panel.anlage_daten(
+def test_hilfe_nennt_den_schnellzugriff_sobald_eine_taste_waehlbar_ist(panel):
+    """Auch eine Taste der Karte „Kessel“ lässt sich unter „+ Taste“ wählen; ohne Taste fehlt die Karte."""
+    kessel = panel.anlage_daten(
         anlage(teil("PuroWIN", 25, [entitaet("button.serviceausbrand", "Serviceausbrand")]))
     )
-    assert daten["schnellzugriff"]
-    assert "Schnellzugriff" not in {e["titel"] for e in daten["hilfe_liste"]}
+    ohne = panel.anlage_daten(anlage(teil("PuroWIN", 25, [entitaet("sensor.kessel", "Kessel")])))
+
+    assert "Schnellzugriff" in {e["titel"] for e in kessel["hilfe_liste"]}
+    assert not ohne["schnellzugriff"]
+    assert "Schnellzugriff" not in {e["titel"] for e in ohne["hilfe_liste"]}
 
 
 def test_hilfe_nennt_warmwasser_nur_mit_einem_wert_ausserhalb_des_schaubilds():

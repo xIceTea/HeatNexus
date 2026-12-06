@@ -144,6 +144,22 @@ IM_BLICK = vol.All(
     vol.Length(max=IM_BLICK_ANLAGEN),
 )
 
+# Tasten, die die Übersicht im Schnellzugriff zeigt: je Anlage eine Liste aus „<teil-kennung>|<art>“.
+# Muss zu `SCHNELLZUGRIFF_WAHL_MAX` und `SCHNELLZUGRIFF_WAHL_ANLAGEN` in `frontend/ordnung.js` passen.
+SCHNELLZUGRIFF_WAHL_MAX = 12
+SCHNELLZUGRIFF_WAHL_ANLAGEN = 32
+
+
+def _ohne_doppelte(kennungen: list[str]) -> list[str]:
+    """Eine Taste steht einmal in der Wahl, an der Stelle ihrer ersten Nennung."""
+    return list(dict.fromkeys(kennungen))
+
+
+SCHNELLZUGRIFF_WAHL = vol.All(
+    {_kennung: vol.All([_kennung], _ohne_doppelte, vol.Length(max=SCHNELLZUGRIFF_WAHL_MAX))},
+    vol.Length(max=SCHNELLZUGRIFF_WAHL_ANLAGEN),
+)
+
 # Ausgeblendete Gruppen der Auswertung, je „<anlage>|<art>|<gerät>“. Muss zu `GRUPPEN_MAX` in `frontend/ordnung.js` passen.
 GRUPPEN_MAX = 128
 GRUPPENLISTE = vol.All([_kennung], vol.Length(max=GRUPPEN_MAX))
@@ -163,7 +179,7 @@ HEIZKREISWAHL = vol.All({_kennung: _kennung}, vol.Length(max=HEIZKREISWAHL_MAX))
 # Einstellungen, die „Zurücksetzen“ eines Reiters mit dessen Anordnung löscht; muss zu anordnen.js passen.
 MIT_DEM_REITER = {"befund": ("gruppen_versteckt", "kacheln_breit")}
 
-# Jede Einstellung gilt für die ganze Oberfläche, nicht für eine Anlage; `im_blick` trägt die Anlage selbst.
+# Jede Einstellung gilt für die ganze Oberfläche; `im_blick` und `schnellzugriff` tragen die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
         # Alte Werte schickt ein Browser mit dem Stand vor dem Update; sie werden übersetzt.
@@ -189,6 +205,7 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("reiter_versteckt"): REITERLISTE,
         vol.Optional("erzeuger"): ERZEUGERWAHL,
         vol.Optional("im_blick"): IM_BLICK,
+        vol.Optional("schnellzugriff"): SCHNELLZUGRIFF_WAHL,
         # Ob die Vorschau im Fenster „Darstellung“ eingeklappt ist.
         vol.Optional("vorschau_zu"): bool,
         vol.Optional("gruppen_versteckt"): GRUPPENLISTE,

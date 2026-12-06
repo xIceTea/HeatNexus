@@ -466,6 +466,88 @@ async def test_fremde_geraetekennung_ohne_paarform_stoert_nicht(hass, anlagen, k
     assert [teil["name"] for teil in anlage["teile"]] == ["Kessel"]
 
 
+async def test_abgeschaltete_entitaeten_stehen_als_ruhend_beim_teil(hass, anlagen):
+    """Abgeschaltet bleibt im Register und wird gemeldet; was gelöscht ist, fehlt ganz."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eigen = MockConfigEntry(domain=DOMAIN)
+    eigen.add_to_hass(hass)
+    puffer = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eigen.entry_id, identifiers={(DOMAIN, "SN1-16")}, name="Puffer"
+    )
+    register = er.async_get(hass)
+
+    def neu(bereich: str, kennung: str, **rest):
+        return register.async_get_or_create(
+            bereich, DOMAIN, kennung, config_entry=eigen, device_id=puffer.id, **rest
+        )
+
+    neu("sensor", "SN1-16-0-1-0", original_name="Puffertemperatur oben")
+    abgeschaltet = neu("select", "SN1-16-0-20-15", disabled_by=er.RegistryEntryDisabler.USER)
+    geloescht = neu("switch", "SN1-16-0-2-16")
+    register.async_remove(geloescht.entity_id)
+
+    [anlage] = anlagen.anlagen_lesen(hass)
+    [teil] = anlage["teile"]
+    assert [e["entity_id"] for e in teil["ruhend"]] == [abgeschaltet.entity_id]
+    gelesen = [e["entity_id"] for e in teil["entitaeten"] + teil["ruhend"]]
+    assert geloescht.entity_id not in gelesen
+
+
+async def test_ein_ganz_abgeschaltetes_geraet_behaelt_seine_taste_im_schnellzugriff(hass, anlagen):
+    """Ohne sichtbare Entität ist das Gerät kein Teil der Anlage; seine Taste bleibt in der Wahl."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.panel.daten import anlage_daten
+
+    eigen = MockConfigEntry(domain=DOMAIN)
+    eigen.add_to_hass(hass)
+    geraete = dr.async_get(hass)
+
+    def geraet(kennung: str, name: str, **rest):
+        neu = geraete.async_get_or_create(
+            config_entry_id=eigen.entry_id, identifiers={(DOMAIN, kennung)}, name=name
+        )
+        return geraete.async_update_device(neu.id, **rest) if rest else neu
+
+    steuerung = geraet("SN1", "Heizhaus")
+    kreis = geraet("SN1-14-0", "Heizkreis", via_device_id=steuerung.id)
+    puffer = geraet(
+        "SN1-16-0", "Puffer", via_device_id=steuerung.id, disabled_by=dr.DeviceEntryDisabler.USER
+    )
+    register = er.async_get(hass)
+    register.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "SN1-14-0-1-0",
+        config_entry=eigen,
+        device_id=kreis.id,
+        original_name="Vorlauftemperatur Ist",
+    )
+    register.async_get_or_create(
+        "select",
+        DOMAIN,
+        "SN1-16-20-15-0",
+        config_entry=eigen,
+        device_id=puffer.id,
+        original_name="Betriebswahl",
+        disabled_by=er.RegistryEntryDisabler.DEVICE,
+    )
+
+    [anlage] = anlagen.anlagen_lesen(hass)
+    assert anlage["id"] == steuerung.id
+    assert [teil["name"] for teil in anlage["teile"]] == ["Heizkreis"]
+    ruhend = anlage_daten(anlage)["schnellzugriff_ruhend"]
+    assert [(e["kennung"], e["teilname"]) for e in ruhend] == [("SN1-16-0|betriebswahl", "Puffer")]
+
+
 async def test_die_bezeichnung_eines_programms_kommt_mit(hass, anlagen):
     """Der Name bleibt der des Geräts; die Bezeichnung steht daneben."""
     from homeassistant.helpers import device_registry as dr
