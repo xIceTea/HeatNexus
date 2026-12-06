@@ -157,6 +157,122 @@ async def test_schreibwert_haelt_bereich_schritt_und_auswahl():
         "auswahl": [{"wert": 0, "text": "Nein"}, {"wert": 1, "text": "Ja"}],
     }
     assert schreibwert(auswahl, 1) == "1"
-    for eintrag, roh in ((zahl, 1), (zahl, -6.5), (halb, 17.2), (auswahl, 2), (zahl, "x")):
-        with pytest.raises(SitzungFehler):
+    falsch = ((zahl, 1), (zahl, -6.5), (halb, 17.2), (auswahl, 2), (zahl, "x"), (auswahl, True))
+    for eintrag, roh in (*falsch, (zahl, "nan"), (zahl, "-inf"), (halb, 10**400)):
+        with pytest.raises(SitzungFehler, match="ungueltiger_wert"):
             schreibwert(eintrag, roh)
+
+
+async def test_auswahl_ohne_liste_der_anlage_folgt_der_tabelle():
+    from custom_components.heatnexus.client.ebene_auf_zeit import SitzungFehler
+
+    client, spiel, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    geschrieben = _put_nachbilden(client, spiel)
+    oid = f"{KESSEL}/42/18/0"  # Tabelle 1, 2, 10 … 13; 3 … 9 fehlen
+    meta = {"OID": oid, "value": "1", "writeProt": False, "minValue": "1", "maxValue": "12"}
+    eintrag = sitzung._eintrag({**meta, "step": "1"})
+    assert eintrag["art"] == "auswahl" and eintrag["schreibbar"]
+    assert [a["wert"] for a in eintrag["auswahl"]] == [1, 2, 10, 11, 12]
+    sitzung._werte[oid] = eintrag
+    with pytest.raises(SitzungFehler, match="ungueltiger_wert"):
+        await sitzung.schreiben(oid, 5)
+    assert not geschrieben
+
+    ohne_grenzen = sitzung._eintrag({"OID": oid, "value": "1", "writeProt": False})
+    assert ohne_grenzen["nur_lesen"] == "ohne_bereich"
+    zahl = {**meta, "OID": HYSTERESE, "minValue": "-20", "maxValue": "0", "step": "1"}
+    assert sitzung._eintrag(zahl)["art"] == "zahl"
+
+
+async def test_wert_der_schreibsperre_ist_gesperrt():
+    from custom_components.heatnexus.client import schreibsperre
+
+    _, _, kreis = await _sitzung(HEIZKREIS, 14)
+    assert "51/114" in schreibsperre.GESPERRT
+    meta = {
+        "OID": f"{HEIZKREIS}/51/114/0",
+        "value": "0",
+        "writeProt": False,
+        "minValue": "0",
+        "maxValue": "100",
+        "step": "1",
+    }
+    eintrag = kreis._eintrag(meta)
+    assert eintrag["ebene"] == "service"
+    assert eintrag["nur_lesen"] == "gesperrt" and not eintrag["schreibbar"]
+
+
+def _seiten_ohne_versatz(client, menue: str) -> list[str]:
+    """Die Steuerung übergeht `offset` für dieses Menü und liefert immer die erste Seite."""
+    lesen, abrufe = client._get, []
+
+    async def _get(url, semaphore=None):
+        pfad = url.partition("?")[0]
+        if pfad.endswith(f"{KESSEL}/{menue}"):
+            abrufe.append(url)
+            url = pfad
+        return await lesen(url, semaphore)
+
+    client._get = _get
+    return abrufe
+
+
+async def test_blaettern_endet_bei_einer_seite_ohne_neue_adresse():
+    client, _, sitzung = await _sitzung()
+    sitzung._sammeln = False
+    abrufe = _seiten_ohne_versatz(client, "100")
+    basis = f"{client.basis}/api/1.0/lookup{KESSEL}/100"
+    eintraege = await sitzung._blaettern(basis, 500)
+    assert len(eintraege) == 10
+    assert len(abrufe) == 2
+
+
+async def test_blaettern_endet_nach_der_hoechsten_seitenzahl():
+    from custom_components.heatnexus.const import MENU_SEITEN_MAX
+
+    _, _, sitzung = await _sitzung()
+    abrufe: list[str] = []
+
+    async def _menue_abruf(url):
+        abrufe.append(url)
+        return [{"OID": f"{KESSEL}/99/{len(abrufe)}/{i}/0"} for i in range(10)], 200
+
+    sitzung.client._menue_abruf = _menue_abruf
+    await sitzung._blaettern(f"{sitzung.client.basis}/api/1.0/lookup{KESSEL}/100", 10**6)
+    assert len(abrufe) == MENU_SEITEN_MAX
+
+
+async def test_ungueltige_anzahl_liest_bis_zur_kurzen_seite():
+    from custom_components.heatnexus.client.ebene_auf_zeit import Sitzung
+
+    client, spiel, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    lesen = client._get
+
+    async def _get(url, semaphore=None):
+        daten, status = await lesen(url, semaphore)
+        if url.endswith(f"/api/1.0/lookup{KESSEL}"):
+            daten = [{**m, "count": "x" if m["id"] == 100 else m["count"]} for m in daten]
+        return daten, status
+
+    client._get = _get
+    ungueltig = Sitzung(client, KESSEL, 9)
+    ungueltig._sammeln = False
+    spiel.anfragen.clear()
+    await ungueltig.oeffnen()
+
+    assert ungueltig._werte.keys() == sitzung._werte.keys()
+    seiten = [u for u, _ in spiel.anfragen if u.partition("?")[0].endswith(f"{KESSEL}/100")]
+    assert len(seiten) == -(-spiel.funktionen[KESSEL]["menus"]["100"] // 10)
+
+
+async def test_werte_nan_und_unendlich_der_anlage_brechen_nichts():
+    _, _, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    oid = f"{KESSEL}/42/18/0"
+    for roh in ("nan", "inf", "-1e400"):
+        eintrag = sitzung._eintrag({"OID": oid, "value": roh, "writeProt": False, "enum": "[1,2]"})
+        assert eintrag["text"] is None
+    unendlich = sitzung._eintrag({"OID": oid, "value": "1", "writeProt": False, "enum": "[1e400]"})
+    assert unendlich["nur_lesen"] == "ohne_bereich"

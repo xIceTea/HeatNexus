@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import math
 import time
 from typing import Any
 
@@ -20,6 +21,7 @@ from ..const import (
     LEVEL_OEM,
     LEVEL_SERVICE,
     MENU_PAGE_SIZE,
+    MENU_SEITEN_MAX,
     NACHFASS_ANZAHL,
     NACHFASS_INTERVALL,
 )
@@ -44,33 +46,53 @@ class SitzungFehler(Exception):
 
 
 def _zahl(text: Any) -> float | None:
-    with contextlib.suppress(TypeError, ValueError):
-        return float(text)
+    """Eine endliche Zahl aus Text oder Zahl; `bool`, NaN und Unendlich zählen nicht."""
+    if isinstance(text, bool):
+        return None
+    with contextlib.suppress(TypeError, ValueError, OverflowError):
+        if math.isfinite(zahl := float(text)):
+            return zahl
     return None
 
 
-def _erlaubt(m: dict, fct_type: int | None, gnmn: str) -> list[int]:
-    """Die Auswahlwerte, die die Anlage für diesen Datenpunkt anbietet; die Baureihe grenzt weiter ein."""
-    try:
-        werte = [int(v) for v in json.loads(m.get("enum") or "[]")]
-    except (TypeError, ValueError):
+def _anzahl(roh: Any) -> int:
+    """Einträge eines Menüs laut Anlage; ohne gültige Zahl wird bis zur kurzen Seite gelesen."""
+    zahl = _zahl(roh)
+    if zahl is None or zahl < 0 or not zahl.is_integer():
+        return MENU_SEITEN_MAX * MENU_PAGE_SIZE
+    return int(zahl)
+
+
+def _angeboten(
+    m: dict, texte: dict[int, str], unten: float | None, oben: float | None
+) -> list[int]:
+    """Die Auswahlwerte aus `enum`, ohne `enum` die der Tabelle zwischen `minValue` und `maxValue`."""
+    if m.get("enum"):
+        try:
+            return [int(v) for v in json.loads(m["enum"])]
+        except (TypeError, ValueError, OverflowError):
+            return []
+    if unten is None or oben is None:
         return []
-    if waehlbar := geraete.WAEHLBAR.get(fct_type, {}).get(gnmn):
-        werte = [v for v in werte if v in waehlbar]
-    return werte
+    return [w for w in sorted(texte) if unten <= w <= oben]
 
 
 def _bereich(m: dict, fct_type: int | None, gnmn: str, texte: dict[int, str]) -> dict:
-    """Bereich und Schritt einer Zahl oder die erlaubte Auswahl, so wie die Anlage sie liefert."""
-    if m.get("enum"):
-        werte = _erlaubt(m, fct_type, gnmn)
+    """Bereich und Schritt einer Zahl oder die erlaubte Auswahl, so wie die Anlage sie liefert.
+
+    Mit Auswahltabelle ist der Wert eine Auswahl; die Baureihe grenzt sie weiter ein.
+    """
+    unten, oben, schritt = _zahl(m.get("minValue")), _zahl(m.get("maxValue")), _zahl(m.get("step"))
+    if m.get("enum") or texte:
+        werte = _angeboten(m, texte, unten, oben)
+        if waehlbar := geraete.WAEHLBAR.get(fct_type, {}).get(gnmn):
+            werte = [w for w in werte if w in waehlbar]
         if not werte:
             return {}
         return {
             "art": "auswahl",
             "auswahl": [{"wert": w, "text": texte.get(w, str(w))} for w in werte],
         }
-    unten, oben, schritt = _zahl(m.get("minValue")), _zahl(m.get("maxValue")), _zahl(m.get("step"))
     if unten is None or oben is None or unten >= oben or not schritt or schritt <= 0:
         return {}
     return {"art": "zahl", "min": unten, "max": oben, "schritt": schritt}
@@ -161,9 +183,7 @@ class Sitzung:
         if status != 200 or not isinstance(data, list):
             raise SitzungFehler("ohne_menues")
         menues = {
-            str(m["id"]): int(m.get("count") or 0)
-            for m in data
-            if isinstance(m, dict) and "id" in m
+            str(m["id"]): _anzahl(m.get("count")) for m in data if isinstance(m, dict) and "id" in m
         }
         if not menues:
             raise SitzungFehler("ohne_menues")
@@ -194,15 +214,25 @@ class Sitzung:
         return eintraege
 
     async def _blaettern(self, basis: str, anzahl: int) -> list[dict]:
-        eintraege: list[dict] = []
-        while True:
-            versatz = len(eintraege)
+        """Seitenweise bis zur kurzen Seite oder `anzahl`, höchstens `MENU_SEITEN_MAX` Seiten.
+
+        Eine Seite ohne neue Adresse beendet das Lesen, etwa wenn die Steuerung `offset` übergeht.
+        """
+        eintraege: dict[str, dict] = {}
+        for seite in range(MENU_SEITEN_MAX):
+            versatz = seite * MENU_PAGE_SIZE
             data, status = await self._abruf(basis if not versatz else f"{basis}?offset={versatz}")
             if status != 200 or not isinstance(data, list):
                 raise SitzungFehler("nicht_lesbar")
-            eintraege.extend(data)
-            if len(data) < MENU_PAGE_SIZE or len(eintraege) >= anzahl:
-                return eintraege
+            neu = {
+                str(m["OID"]): m
+                for m in data
+                if isinstance(m, dict) and m.get("OID") and str(m["OID"]) not in eintraege
+            }
+            eintraege.update(neu)
+            if not neu or len(data) < MENU_PAGE_SIZE or len(eintraege) >= anzahl:
+                break
+        return list(eintraege.values())
 
     def _menue_uebernehmen(self, menue: str, anzahl: int, eintraege: list[dict]) -> None:
         ebenen: set[str] = set()
