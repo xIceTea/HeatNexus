@@ -47,7 +47,7 @@ from ..device_db import get_layers
 from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
-from .abrufumfang import umfang
+from .abrufumfang import TAG_S, umfang
 from .gemeinsam import (
     FEHLGESCHLAGEN,
     MELDUNGS_SENSOREN,
@@ -66,8 +66,6 @@ _LOGGER = logging.getLogger(__name__)
 OBJEKTE_JE_STAPEL = 3
 # Anteil des Zeitfensters, den die Zeitprogramme höchstens bekommen.
 OBJEKTE_ANTEIL = 0.5
-# Software- und Hardwarestand, Gerätetyp: ändern sich nur mit einem Update der Anlage.
-TEXTE_ABSTAND_S = 24 * 3600
 # `2/0` Alarmcode ohne Störung; die Touch-Anlage meldet „00000“, also 0.
 KEIN_ALARMCODE = "0"
 # Takt einer Nebenanfrage: in jedem Durchlauf oder nur im trägen.
@@ -633,11 +631,8 @@ class AbrufMixin:
     # Antworten, mit denen die Anlage ein Objekt ausdrücklich nicht führt.
     _OBJEKT_ABSAGE = (404, 409)
 
-    # Zeitpunkt (monoton), zu dem die Textobjekte zuletzt alle anstanden.
-    _texte_angestanden: float | None = None
-
     def _text_nachlesen_merken(self, tp: dict, status: int) -> None:
-        """Ein Textobjekt ohne Antwort oder mit Fehler liest der nächste Durchlauf erneut."""
+        """Ein Textobjekt ohne Antwort oder mit Fehler liest der nächste träge Takt erneut."""
         if tp.get("type") == "time_program":
             return
         if status == 200 or status in self._OBJEKT_ABSAGE:
@@ -645,21 +640,14 @@ class AbrufMixin:
         else:
             self._texte_nachlesen.add(tp["oid"])
 
-    def _texte_nachholen(self, langsam_faellig: bool) -> None:
-        """Gescheiterte Textobjekte außerhalb des trägen Takts erneut anstellen, allein."""
-        if langsam_faellig or self._objekte_offen or not self._texte_nachlesen:
-            return
-        self._objekte_offen = [d for d in self.objekt_texte if d["oid"] in self._texte_nachlesen]
-        self._objekte_status = []
-
     def _faellige_texte(self) -> list[dict]:
-        """Textobjekte beim Start und einmal am Tag; ein neues sofort, sonst stünde es leer da."""
+        """Textobjekte beim Start und einmal am Tag; ein neues oder gescheitertes im trägen Takt."""
         jetzt = time.monotonic()
-        if self._texte_angestanden is None or jetzt - self._texte_angestanden >= TEXTE_ABSTAND_S:
+        if self._texte_angestanden is None or jetzt - self._texte_angestanden >= TAG_S:
             self._texte_angestanden = jetzt
             return list(self.objekt_texte)
-        offen = self._objekte_versucht - self._texte_nachlesen
-        return [d for d in self.objekt_texte if d["oid"] not in offen]
+        erledigt = self._objekte_versucht - self._texte_nachlesen
+        return [d for d in self.objekt_texte if d["oid"] not in erledigt]
 
     def _objekt_einordnen(self, tp: dict, wert, objects: dict) -> None:
         """Ein gelesenes Objekt als Zeitprogramm oder als Textwert ablegen."""
@@ -845,7 +833,7 @@ class AbrufMixin:
         quellen = set(stand.get("quellen") or ()) - self.abrufplan
         mit_objekten = self._objects_supported is not False
         # Textobjekte beim Start und einmal am Tag, verteilt auf die Durchläufe eines Tages.
-        texte = len(self.objekt_texte) * min(1.0, self._abstand_s() / TEXTE_ABSTAND_S)
+        texte = len(self.objekt_texte) * min(1.0, self._abstand_s() / TAG_S)
         return {
             "meldungen": (JE_DURCHLAUF, int(self.meldungen_gelesen)),
             "stoerspeicher": (
@@ -1133,7 +1121,6 @@ class AbrufMixin:
             d["oid"] not in self._objekte_versucht for d in self.time_programs + self.objekt_texte
         ):
             langsam_faellig = True
-        self._texte_nachholen(langsam_faellig)
         if langsam_faellig or self._objekte_offen:
             # Höchstens die Hälfte des Zeitfensters; der Rest gehört den Werten.
             objekt_ende = poll_begonnen + budget * OBJEKTE_ANTEIL if budget else None

@@ -159,8 +159,10 @@ class WindhagerHttpClient(
         # über den object-Endpunkt versucht wurden.
         self.objekt_texte: list[dict] = []
         self._objekte_versucht: set[str] = set()
-        # Textobjekte, deren letztes Lesen scheiterte; der nächste Durchlauf fragt sie erneut.
+        # Textobjekte, deren letztes Lesen scheiterte; der nächste träge Takt fragt sie erneut.
         self._texte_nachlesen: set[str] = set()
+        # Zeitpunkt (monoton), zu dem die Textobjekte zuletzt alle anstanden.
+        self._texte_angestanden: float | None = None
         # Laufender langsamer Takt: ungelesene Objekte und die Antworten der gelesenen.
         self._objekte_offen: list[dict] = []
         self._objekte_status: list[int] = []

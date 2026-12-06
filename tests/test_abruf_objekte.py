@@ -156,7 +156,7 @@ async def test_absage_in_allen_stapeln_entscheidet_nach_dem_durchlauf(client, mo
 # Textobjekte: beim Start und einmal am Tag, Zeitprogramme im trägen Takt
 # ---------------------------------------------------------------------------
 async def test_textobjekte_nur_beim_start_und_einmal_am_tag(client, monkeypatch):
-    from custom_components.heatnexus.client.abruf import TEXTE_ABSTAND_S
+    from custom_components.heatnexus.client.abrufumfang import TAG_S
 
     programm = {"oid": "/1/60/0/3/61/0", "type": "time_program"}
     text = {"oid": "/1/60/0/4/92/0", "type": "string_sensor", "objekt": True}
@@ -177,38 +177,34 @@ async def test_textobjekte_nur_beim_start_und_einmal_am_tag(client, monkeypatch)
     await client._fetch_time_programs()
     assert gefragt == [programm["oid"]]
 
-    client._texte_angestanden -= TEXTE_ABSTAND_S
+    client._texte_angestanden -= TAG_S
     gefragt.clear()
     await client._fetch_time_programs()
     assert gefragt == [programm["oid"], text["oid"]]
 
 
-async def test_ein_gescheitertes_textobjekt_liest_der_naechste_durchlauf(client, monkeypatch):
+async def test_ein_scheiterndes_textobjekt_wartet_auf_den_traegen_takt(client, monkeypatch):
+    from custom_components.heatnexus.const import POLL_SLOW
+
     programm = {"oid": "/1/60/0/3/61/0", "type": "time_program"}
     text = {"oid": "/1/60/0/4/92/0", "type": "string_sensor", "objekt": True}
     client.time_programs, client.objekt_texte = [programm], [text]
     client.devices = [programm, text]
-    antworten = {text["oid"]: (None, 502)}
     gefragt: list[str] = []
 
     async def fetch_object(oid):
         gefragt.append(oid)
-        return antworten.get(oid, ({"value": BLOECKE}, 200))
+        return (None, 502) if oid == text["oid"] else ({"value": BLOECKE}, 200)
 
     monkeypatch.setattr(client, "fetch_object", fetch_object)
-    await client._fetch_time_programs()
+    await client.fetch_all()
+    assert text["oid"] in gefragt
 
-    # Außerhalb des trägen Takts steht nur das gescheiterte Textobjekt an.
-    client._texte_nachholen(False)
-    assert client._objekte_offen == [text]
-    antworten[text["oid"]] = ({"value": "V1.0"}, 200)
+    # Zwischen zwei trägen Takten fragt kein Durchlauf das Textobjekt.
     gefragt.clear()
-    await client._fetch_time_programs()
-    assert gefragt == [text["oid"]]
-    assert client._object_texts[text["oid"]] == "V1.0"
+    for _ in range(client._takte()[POLL_SLOW] - 1):
+        await client.fetch_all()
+    assert gefragt == []
 
-    client._texte_nachholen(False)
-    assert client._objekte_offen == []
-    gefragt.clear()
-    await client._fetch_time_programs()
-    assert gefragt == [programm["oid"]]
+    await client.fetch_all()
+    assert gefragt == [programm["oid"], text["oid"]]
