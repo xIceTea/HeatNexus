@@ -805,6 +805,7 @@
   "Für diesen Heizkreis gibt es schon eine Automatik.": "Dit verwarmingscircuit heeft al een automatische regeling.",
   "Die Automatik ließ sich nicht starten.": "De automatische regeling kon niet worden gestart.",
   "Diesen Heizkreis kennt die Anlage nicht.": "De installatie kent dit verwarmingscircuit niet.",
+  "An dieser Anlage sind Automatik oder Thermostat im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lassen sie sich wieder anwählen.": "Bij deze installatie zijn de automatische regeling of de thermostaat in de beperkte set uitgeschakeld. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je ze weer inschakelen.",
   "Für diesen Heizkreis gibt es keine Automatik.": "Dit verwarmingscircuit heeft geen automatische regeling.",
   "Diesen Heizkreis kennt keine Anlage.": "Geen installatie kent dit verwarmingscircuit.",
   "Keine Heizgrenze angegeben.": "Geen verwarmingsgrens opgegeven.",

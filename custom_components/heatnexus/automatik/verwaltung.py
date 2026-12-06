@@ -547,6 +547,10 @@ class Verwaltung:
         device_id = konfig["heizkreis"]
         if device_id in self.laufzeiten:
             raise ValueError("Für diesen Heizkreis gibt es schon eine Automatik.")
+        if device_id in self._im_sparbestand(entry):
+            raise ValueError(
+                "An dieser Anlage sind Automatik oder Thermostat im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lassen sie sich wieder anwählen."
+            )
         self._daten["heizkreise"][device_id] = {"konfig": konfig, "zustand": {}}
         try:
             gestartet = await self._starten(entry, device_id)

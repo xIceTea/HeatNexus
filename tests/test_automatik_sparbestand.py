@@ -47,3 +47,22 @@ async def test_beim_abwaehlen_kommt_die_betriebswahl_zurueck(hass, szenario):
     await sz.verwaltung.eintrag_stoppen(sz.eintrag)
 
     assert sz.geschrieben == [(ruecknahme.BETRIEBSWAHL, "2")]
+
+
+@pytest.mark.parametrize("aus", [["automatik"], ["thermostat"]])
+async def test_abgewaehlt_laesst_sie_sich_nicht_anlegen(hass, szenario, aus):
+    """Die Abwahl gilt, bis der Nutzer sie im Sparbestand zurücknimmt."""
+    sz = await szenario(einrichten=False)
+    _abwaehlen(hass, sz.eintrag, aus)
+
+    antwort = await sz.senden(
+        type="heatnexus/automatik/einrichten",
+        heizkreis=ha.HEIZKREIS,
+        raeume=["sensor.wohnzimmer"],
+        wetter="weather.home",
+    )
+
+    assert antwort["error"]["code"] == "ungueltig"
+    assert "reduced set" in antwort["error"]["message"]
+    assert ha.HEIZKREIS not in sz.verwaltung.laufzeiten
+    assert ha.HEIZKREIS not in sz.verwaltung._daten["heizkreise"]
