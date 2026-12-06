@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Oberfläche**
+- „Standard wiederherstellen“ verwirft die eigene Wahl für Schnellzugriff und „Im Blick“ je Anlage.
+
 ### Geändert
 
 **Oberfläche**
@@ -17,6 +22,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
+- „Alle Reiter zurücksetzen“ behält Farben und Kopfzeile der Darstellung.
 
 ## [1.17.0-beta.2] - 2026-12-06
 

@@ -116,13 +116,20 @@ element._anordnen = true;
   pruefen(text(ganzeAuswahl().querySelector(".befund-ort")) === "Testhaus", "Auswahl: nennt die Anlage", text(ganzeAuswahl().querySelector(".befund-ort")));
   pruefen(zeilen().length === 4 && zeile("SN1-16-0|betriebswahl").getAttribute("aria-pressed") === "true" && zeile("SN1-60-0|reinigung").getAttribute("aria-pressed") === "false", "Auswahl: jede Taste, Häkchen an den gezeigten", zeilen().map((z) => z.getAttribute("aria-pressed")));
 
+  const standard = ganzeAuswahl().querySelector(".wahl-standard");
+  pruefen(standard && text(standard) === "Standard wiederherstellen" && standard.disabled === true, "Auswahl: ohne eigene Wahl ist „Standard wiederherstellen“ gesperrt", standard && standard.disabled);
   zeile("SN1-60-0|reinigung").ausloesen("click");
   pruefen(JSON.stringify(eigene()) === JSON.stringify([...VORGABE, "SN1-60-0|reinigung"]), "Erste Wahl übernimmt die Vorgabe", eigene());
   pruefen(gesendet.at(-1).type === "heatnexus/anordnung/einstellungen" && gesendet.at(-1).einstellungen.schnellzugriff, "Antippen speichert", gesendet.at(-1));
   pruefen(zeile("SN1-60-0|reinigung").getAttribute("aria-pressed") === "true", "Antippen setzt das Häkchen", null);
   zeile("SN1-16-0|betriebswahl").ausloesen("click");
   pruefen(!eigene().includes("SN1-16-0|betriebswahl") && zeile("SN1-16-0|betriebswahl").getAttribute("aria-pressed") === "false", "Antippen nimmt auch eine Taste der Vorgabe heraus", eigene());
-  ganzeAuswahl().querySelector(".dialog-taste").ausloesen("click");
+  pruefen(standard.disabled === false, "Auswahl: mit eigener Wahl ist „Standard wiederherstellen“ bedienbar", null);
+  standard.ausloesen("click");
+  const haken = (kennung) => zeile(kennung).getAttribute("aria-pressed");
+  pruefen(eigene() === undefined && standard.disabled === true && haken("SN1-16-0|betriebswahl") === "true" && haken("SN1-60-0|reinigung") === "false", "„Standard wiederherstellen“ zeigt wieder die Vorgabe", eigene());
+  pruefen(gesendet.at(-1).type === "heatnexus/anordnung/einstellungen" && JSON.stringify(gesendet.at(-1).einstellungen) === '{"schnellzugriff":{}}', "„Standard wiederherstellen“ speichert", gesendet.at(-1));
+  ganzeAuswahl().querySelectorAll(".dialog-taste").at(-1).ausloesen("click");
   pruefen(!ganzeAuswahl(), "Schließen schließt die Auswahl", null);
 }
 
@@ -173,7 +180,10 @@ element._anordnen = true;
   pruefen(text(ganzeAuswahl().querySelector(".befund-ort")) === "Nebenhaus", "„+ Taste“ je Anlage: Auswahl der eigenen Anlage", text(ganzeAuswahl().querySelector(".befund-ort")));
   zeile("SN2-16-0|betriebswahl").ausloesen("click");
   pruefen(JSON.stringify(eigene(ZWEITE)) === "[]" && eigene(ANLAGE) === undefined, "„+ Taste“ je Anlage: speichert nur dort", element._einstellungen().schnellzugriff);
-  ganzeAuswahl().querySelector(".dialog-taste").ausloesen("click");
+  element._anordnung = { einstellungen: { schnellzugriff: { [ANLAGE.id]: ["SN1-60-0|reinigung"], [ZWEITE.id]: [] } } };
+  ganzeAuswahl().querySelector(".wahl-standard").ausloesen("click");
+  pruefen(eigene(ZWEITE) === undefined && JSON.stringify(eigene(ANLAGE)) === '["SN1-60-0|reinigung"]', "„Standard wiederherstellen“ je Anlage: die andere behält ihre Wahl", element._einstellungen().schnellzugriff);
+  ganzeAuswahl().querySelectorAll(".dialog-taste").at(-1).ausloesen("click");
 }
 
 {
@@ -201,6 +211,20 @@ element._anordnen = true;
   const viele = { ...ruhend, schnellzugriff: [...TASTEN, ...Array.from({ length: 11 }, (_, nr) => taste(`teil${nr}|art`, `button.t${nr}`, "Taste", "Mehr", false))] };
   element._schnellzugriffUmschalten(viele, "SN1-60-0|reinigung");
   pruefen(eigene().length === 12 && eigene().includes("SN1-15-0|betriebswahl"), "Abgeschaltet: zählt zur Grenze und bleibt", eigene());
+}
+
+{
+  // Mit dem Reiter Übersicht gehen Schnellzugriff und „Im Blick“ zurück; die Darstellung bleibt immer.
+  element._anordnung = {
+    uebersicht: { spalten: 2 },
+    befund: { spalten: 1 },
+    einstellungen: { farbsatz: "windhager", schnellzugriff: { [ANLAGE.id]: [] }, im_blick: { [ANLAGE.id]: [] }, gruppen_versteckt: ["x"] },
+  };
+  await element._zuruecksetzen("uebersicht");
+  pruefen(JSON.stringify(element._anordnung) === JSON.stringify({ befund: { spalten: 1 }, einstellungen: { farbsatz: "windhager", gruppen_versteckt: ["x"] } }), "Übersicht zurücksetzen: Schnellzugriff und „Im Blick“ gehen mit", element._anordnung);
+  pruefen(JSON.stringify(gesendet.at(-1)) === JSON.stringify({ type: "heatnexus/anordnung/zuruecksetzen", reiter: "uebersicht" }), "Übersicht zurücksetzen: fragt den Server", gesendet.at(-1));
+  await element._zuruecksetzen(null);
+  pruefen(JSON.stringify(element._anordnung) === JSON.stringify({ einstellungen: { farbsatz: "windhager" } }), "Alle Reiter zurücksetzen: die Darstellung bleibt", element._anordnung);
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

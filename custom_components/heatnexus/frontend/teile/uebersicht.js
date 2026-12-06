@@ -810,7 +810,17 @@ export const UebersichtMixin = (Basis) =>
       gruppen: [...gruppen.values()],
       gewaehlt: (kennung) => this._schnellzugriffKennungen(anlage).includes(kennung),
       umschalten: (kennung) => this._schnellzugriffUmschalten(anlage, kennung),
+      standard: {
+        eigen: () => Array.isArray((this._einstellungen().schnellzugriff || {})[anlage.id]),
+        tun: () => this._schnellzugriffStandard(anlage),
+      },
     });
+  }
+
+  /** Die eigene Wahl einer Anlage verwerfen; danach zeigt der Schnellzugriff wieder die Vorgabe. */
+  _schnellzugriffStandard(anlage) {
+    const bisher = Object.entries(this._einstellungen().schnellzugriff || {}).filter(([id]) => id !== anlage.id);
+    this._einstellungSetzen({ schnellzugriff: Object.fromEntries(bisher) }, this._t("Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden."));
   }
 
   /** Eine Zeile der Auswahl: Häkchen, Name der Taste und ihr Symbol. */
