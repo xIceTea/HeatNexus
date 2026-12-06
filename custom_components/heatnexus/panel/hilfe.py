@@ -131,7 +131,8 @@ HILFE_KARTEN = {
         "Gruppen der Auswertung lassen sich ebenso ausblenden. Kacheln der "
         "Auswertung machst du mit der runden Taste an ihrer Ecke breiter. "
         "Unter „Im Blick“"
-        " fügt „+ Kennwert“ weitere Kennwerte hinzu. Die Anordnung gilt nur für"
+        " fügt „+ Kennwert“ weitere Kennwerte hinzu, im Schnellzugriff „+ Taste“ weitere"
+        " Tasten. Die Anordnung gilt nur für"
         " dich; das Menü in der Leiste setzt sie zurück."
     ),
     "Darstellung": (
@@ -212,7 +213,11 @@ HILFE_KARTEN = {
         "• Handbetrieb — Betrieb von Hand, etwa beim Service\n"
         "• Kaminkehrerfunktion — für die Abgasmessung des Kaminkehrers"
     ),
-    "Schnellzugriff": "Die Bedienungen, die im Alltag am häufigsten gebraucht werden.",
+    "Schnellzugriff": (
+        "Die Bedienungen, die im Alltag am häufigsten gebraucht werden. Ohne eigene Wahl "
+        "stehen hier die Tasten, die keine andere Karte zeigt. Unter „Ansicht bearbeiten“ "
+        "wählst du mit „+ Taste“ selbst aus."
+    ),
     "Im Blick": (
         "Ausgewählte Kennwerte aus Auswertung und Wartung. Ohne eigene Wahl "
         "stehen hier der Vorrat, die nächste Pflege und jeder Kennwert mit "
@@ -309,11 +314,6 @@ def _warmwasserkarte(nutzdaten: dict[str, Any]) -> bool:
     return any(zeile["entity"] not in im_bild for zeile in nutzdaten.get("warmwasser") or ())
 
 
-def _schnellzugriffkarte(nutzdaten: dict[str, Any]) -> bool:
-    """Wie im Panel: Ohne Taste der Vorgabe baut die Übersicht keinen Schnellzugriff."""
-    return any(taste.get("vorgabe") for taste in nutzdaten.get("schnellzugriff") or ())
-
-
 # Welche Karte an welchem Feld der Nutzdaten hängt: Pfad mit Punkten oder eine Prüfung wie im
 # Panel. Karten ohne Eintrag gibt es an jeder Anlage. Die Titel sind die Schlüssel von HILFE_KARTEN.
 KARTE_BEDINGUNG: dict[str, Any] = {
@@ -323,7 +323,8 @@ KARTE_BEDINGUNG: dict[str, Any] = {
     "Lagerraum befüllen": "steuerung.lagerraum",
     "Betriebswahl Puffer": "steuerung.puffer",
     "Meldungen": "stoerungen",
-    "Schnellzugriff": _schnellzugriffkarte,
+    # Jede angebotene Taste lässt sich unter „+ Taste“ wählen, auch ohne Vorgabe.
+    "Schnellzugriff": "schnellzugriff",
     "Wartung": "wartung.restlaufzeiten",
     "Restlaufzeiten": "wartung.restlaufzeiten",
     "Pflege": "wartung.restlaufzeiten",

@@ -594,6 +594,8 @@ export const SteuerungMixin = (Basis) =>
     feld.append(beschriftung, auswahl, rueckmeldung);
 
     auswahl.addEventListener("change", async () => {
+      // Gesperrt im Rahmen unter „Ansicht bearbeiten“ schreibt das Feld nichts an die Anlage.
+      if (auswahl.closest("[inert]")) return;
       const gewaehlt = auswahl.value;
       if (verwandte && verwandte.entity) this._sollwertAbwarten(verwandte.entity);
       const angenommen = await this._uebertragen(

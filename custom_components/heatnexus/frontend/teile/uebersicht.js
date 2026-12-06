@@ -16,7 +16,10 @@ import {
   BETRIEBSARTEN,
   OHNE_WERT,
   RUECKMELDUNG_MS,
+  SCHNELLZUGRIFF_WAHL_ANLAGEN,
+  SCHNELLZUGRIFF_WAHL_MAX,
   SPERRE_MS,
+  ablegen,
   ordnungAnwenden,
 } from "../ordnung.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
@@ -613,44 +616,210 @@ export const UebersichtMixin = (Basis) =>
   // -------------------------------------------------------------------
   // Schnellzugriff
   // -------------------------------------------------------------------
-  /** Ohne eigene Wahl die Vorgabe des Servers: was keine andere Karte bedient. */
+  /**
+   * Die gewählten Tasten einer Anlage, ohne eigene Wahl die Vorgabe des Servers. Unter „Ansicht bearbeiten“
+   * stehen sie im Rahmen zum Umsortieren und lösen nichts aus; „+ Taste“ wählt aus allen Tasten der Anlage.
+   */
   _schnellzugriff(anlage) {
-    const eintraege = (anlage.schnellzugriff || []).filter((eintrag) => eintrag.vorgabe);
-    if (!eintraege.length) return null;
+    const alle = anlage.schnellzugriff || [];
+    const hatEigene = Array.isArray((this._einstellungen().schnellzugriff || {})[anlage.id]);
+    const kennungen = this._schnellzugriffKennungen(anlage);
+    // Abgeschaltete Tasten der Wahl stehen nur unter „Ansicht bearbeiten“, ausgegraut zum Entfernen.
+    const ruhend = this._anordnen ? anlage.schnellzugriff_ruhend || [] : [];
+    const finden = (kennung) => alle.find((e) => e.kennung === kennung) || ruhend.find((e) => e.kennung === kennung);
+    const eintraege = kennungen.map(finden).filter(Boolean);
+    if ((!alle.length && !eintraege.length) || (!eintraege.length && !hatEigene && !this._anordnen)) return null;
     const karte = this._karte("Schnellzugriff");
+    if (this._anordnen) {
+      const plus = this._schnellzugriffPlus(anlage);
+      // Ohne Taste steht das „+“ allein im Hinweis statt im Kopf.
+      plus.hidden = !eintraege.length;
+      karte.querySelector(".kartenkopf").appendChild(plus);
+    }
+    if (!eintraege.length) {
+      karte.appendChild(this._schnellzugriffLeer(anlage));
+      return karte;
+    }
     const gitter = document.createElement("div");
     gitter.className = "gitter";
 
     // **Eine einzelne Taste nimmt die ganze Zeile.** Welche Tasten eine Anlage
-    // hergibt, entscheidet sie selbst: Am Kessel sind es Reinigung, Wartung
-    // und Serviceausbrand, an einem reinen Heizkreis bleibt „Warmwasser laden"
-    // allein übrig. Im zweispaltigen Raster stand sie dann als halbe Kachel
-    // neben einem leeren Platz.
+    // hergibt, entscheidet sie selbst: An einem reinen Heizkreis bleibt
+    // „Warmwasser laden" allein übrig. Im zweispaltigen Raster stand sie dann
+    // als halbe Kachel neben einem leeren Platz.
     // Eine Auswahl Nein/Ja mit bekannten Texten ist ein Auslöser und wird Taste.
-    const istAuswahl = (eintrag) => eintrag.entity.split(".")[0] === "select" && !eintrag.ein_option;
+    const istAuswahl = (eintrag) => Boolean(eintrag.entity) && eintrag.entity.split(".")[0] === "select" && !eintrag.ein_option;
     const tasten = eintraege.filter((eintrag) => !istAuswahl(eintrag));
     const alleinstehend = tasten.length === 1;
+    const sichtbar = eintraege.map((eintrag) => eintrag.kennung);
 
     eintraege.forEach((roh) => {
-      // Gleichnamige Bedienungen verschiedener Anlagenteile tragen ihren Teil.
-      const eintrag = roh.anlagenteil ? { ...roh, titel: `${roh.titel} · ${roh.anlagenteil}` } : roh;
-      if (istAuswahl(eintrag)) {
-        const huelle = this._auswahlFeld(roh.titel, eintrag.entity, eintrag.hilfe);
-        this._anlagenteilAnhaengen((huelle.querySelector(".beschriftung") || {}).firstChild, roh);
-        huelle.style.gridColumn = "1 / -1";
-        gitter.appendChild(huelle);
-        return;
-      }
-      const taste = this._bedientaste(eintrag, false);
-      const beschriftung = taste.querySelector(".beschriftung");
-      if (roh.anlagenteil && beschriftung) beschriftung.textContent = roh.titel;
-      this._anlagenteilAnhaengen(beschriftung, roh);
-      if (alleinstehend) taste.style.gridColumn = "1 / -1";
-      gitter.appendChild(taste);
+      const knoten = roh.entity ? this._schnellzugriffKnoten(roh, istAuswahl(roh)) : this._schnellzugriffRuhend(roh);
+      knoten.dataset.schnellzugriff = roh.kennung;
+      const platz = this._anordnen ? this._schnellzugriffRahmen(anlage, knoten, roh.kennung, kennungen, sichtbar) : knoten;
+      if (istAuswahl(roh) || alleinstehend) platz.style.gridColumn = "1 / -1";
+      gitter.appendChild(platz);
     });
 
     karte.appendChild(gitter);
     return karte;
+  }
+
+  /** Eine Taste oder ein Auswahlfeld; gleichnamige Bedienungen verschiedener Anlagenteile tragen ihren Teil. */
+  _schnellzugriffKnoten(roh, auswahl) {
+    if (auswahl) {
+      const huelle = this._auswahlFeld(roh.titel, roh.entity, roh.hilfe);
+      this._anlagenteilAnhaengen((huelle.querySelector(".beschriftung") || {}).firstChild, roh);
+      return huelle;
+    }
+    const eintrag = roh.anlagenteil ? { ...roh, titel: `${roh.titel} · ${roh.anlagenteil}` } : roh;
+    const taste = this._bedientaste(eintrag, false);
+    const beschriftung = taste.querySelector(".beschriftung");
+    if (roh.anlagenteil && beschriftung) beschriftung.textContent = roh.titel;
+    this._anlagenteilAnhaengen(beschriftung, roh);
+    return taste;
+  }
+
+  /** Eine gewählte Taste, deren Entität abgeschaltet ist: ausgegraut mit Hinweis und dem Namen ihres Anlagenteils. */
+  _schnellzugriffRuhend(roh) {
+    const taste = document.createElement("button");
+    taste.type = "button";
+    taste.className = "taste";
+    taste.disabled = true;
+    taste.appendChild(this._symbolKnoten(roh.symbol || "mdi:gesture-tap-button"));
+    const beschriftung = document.createElement("div");
+    beschriftung.className = "beschriftung";
+    beschriftung.textContent = roh.titel;
+    this._anlagenteilAnhaengen(beschriftung, { anlagenteil: roh.teilname });
+    const hinweis = document.createElement("div");
+    hinweis.className = "rueckmeldung";
+    hinweis.textContent = this._t("Abgeschaltet");
+    taste.append(beschriftung, hinweis);
+    return taste;
+  }
+
+  /** Die Kennungen, die der Schnellzugriff einer Anlage zeigt: die eigene Wahl, sonst die Vorgabe des Servers. */
+  _schnellzugriffKennungen(anlage) {
+    const eigene = (this._einstellungen().schnellzugriff || {})[anlage.id];
+    if (Array.isArray(eigene)) return eigene;
+    return (anlage.schnellzugriff || []).filter((eintrag) => eintrag.vorgabe).map((eintrag) => eintrag.kennung);
+  }
+
+  /** Kennungen, die die Wahl behält: angebotene Tasten und solche mit abgeschalteter Entität. */
+  _schnellzugriffVorhanden(anlage) {
+    return new Set([...(anlage.schnellzugriff || []), ...(anlage.schnellzugriff_ruhend || [])].map((eintrag) => eintrag.kennung));
+  }
+
+  /** Die Wahl einer Anlage speichern; Tasten, die es an der Anlage nicht mehr gibt, fallen dabei weg. */
+  _schnellzugriffSetzen(anlage, kennungen) {
+    const vorhanden = this._schnellzugriffVorhanden(anlage);
+    // Die jüngste Anlage steht hinten; über der Grenze am Server fallen die ältesten weg.
+    const bisher = Object.entries(this._einstellungen().schnellzugriff || {}).filter(([id]) => id !== anlage.id);
+    const neu = [anlage.id, kennungen.filter((kennung) => vorhanden.has(kennung))];
+    const wahl = Object.fromEntries([...bisher, neu].slice(-SCHNELLZUGRIFF_WAHL_ANLAGEN));
+    this._einstellungSetzen({ schnellzugriff: wahl }, this._t("Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden."));
+  }
+
+  /** Eine Taste hinzufügen oder herausnehmen; die erste eigene Wahl übernimmt die Vorgabe. */
+  _schnellzugriffUmschalten(anlage, kennung) {
+    const vorhanden = this._schnellzugriffVorhanden(anlage);
+    const jetzt = this._schnellzugriffKennungen(anlage).filter((k) => vorhanden.has(k));
+    if (jetzt.includes(kennung)) {
+      this._schnellzugriffSetzen(anlage, jetzt.filter((k) => k !== kennung));
+      return;
+    }
+    if (jetzt.length >= SCHNELLZUGRIFF_WAHL_MAX) {
+      this._melden(this._tMit("Der Schnellzugriff zeigt höchstens {max} Tasten. Erst eine entfernen, dann hinzufügen.", { max: SCHNELLZUGRIFF_WAHL_MAX }));
+      return;
+    }
+    this._schnellzugriffSetzen(anlage, [...jetzt, kennung]);
+  }
+
+  _schnellzugriffPlus(anlage) {
+    return this._plusTaste("+ Taste", "Taste hinzufügen", () => this._schnellzugriffAuswahl(anlage));
+  }
+
+  /** Ohne Taste bleibt die Karte stehen und sagt, wie man welche hinzufügt. */
+  _schnellzugriffLeer(anlage) {
+    const leer = document.createElement("div");
+    leer.className = "zp-ohne-fenster befund-ohne";
+    const satz = document.createElement("span");
+    if (this._anordnen) {
+      satz.textContent = this._t("Tasten der Anlage hier hinzufügen.");
+      leer.append(this._schnellzugriffPlus(anlage), satz);
+    } else {
+      satz.textContent = this._t("Noch keine Taste gewählt. Tasten fügst du unter „Ansicht bearbeiten“ hinzu.");
+      leer.appendChild(satz);
+    }
+    return leer;
+  }
+
+  /**
+   * Unter „Ansicht bearbeiten“: die Taste gesperrt im Rahmen mit Pfeilen und Entfernen. Ziehen und die
+   * Pfeiltasten wirken nur am Rahmen; so ändert kein Pfeil den Wert eines Auswahlfelds.
+   */
+  _schnellzugriffRahmen(anlage, knoten, kennung, kennungen, sichtbar) {
+    knoten.setAttribute("inert", "");
+    const schieben = (richtung) => {
+      const nachbarin = sichtbar[sichtbar.indexOf(kennung) + richtung];
+      if (nachbarin) this._schnellzugriffSetzen(anlage, ablegen(kennungen, kennung, nachbarin, richtung < 0));
+    };
+    const rahmen = this._schieberahmen(knoten, {
+      kennung,
+      sichtbar,
+      schieben,
+      entfernen: () => this._schnellzugriffSetzen(anlage, kennungen.filter((k) => k !== kennung)),
+    });
+    rahmen.classList.add("schnellzugriff-eintrag");
+    rahmen.dataset.wahl = kennung;
+    rahmen.setAttribute("tabindex", "0");
+    rahmen.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
+    rahmen.addEventListener("keydown", (ereignis) => {
+      const richtung = { ArrowLeft: -1, ArrowRight: 1 }[ereignis.key];
+      // Die Pfeiltasten der Leiste bleiben bei ihrer eigenen Taste.
+      if (!richtung || ereignis.target !== rahmen) return;
+      ereignis.preventDefault();
+      if (!sichtbar[sichtbar.indexOf(kennung) + richtung]) return;
+      this._tastaturFokus = `[data-wahl="${kennung}"]`;
+      schieben(richtung);
+    });
+    this._ziehenInReihe(rahmen, kennung, kennungen, (neu) => this._schnellzugriffSetzen(anlage, neu));
+    return rahmen;
+  }
+
+  /** Alle Tasten der Anlage nach Anlagenteil, je mit Häkchen; Antippen fügt hinzu oder nimmt heraus. */
+  _schnellzugriffAuswahl(anlage) {
+    const gruppen = new Map();
+    (anlage.schnellzugriff || []).forEach((eintrag) => {
+      const teil = eintrag.kennung.split("|")[0];
+      if (!gruppen.has(teil)) gruppen.set(teil, { titel: eintrag.teilname || "", zeilen: [] });
+      gruppen.get(teil).zeilen.push([this._schnellzugriffZeile(eintrag), eintrag.kennung]);
+    });
+    this._wahlfenster({
+      klasse: "schnellzugriff-auswahl",
+      titel: "Schnellzugriff",
+      ort: anlage.name,
+      hinweis: "Antippen fügt hinzu oder nimmt heraus.",
+      gruppen: [...gruppen.values()],
+      gewaehlt: (kennung) => this._schnellzugriffKennungen(anlage).includes(kennung),
+      umschalten: (kennung) => this._schnellzugriffUmschalten(anlage, kennung),
+    });
+  }
+
+  /** Eine Zeile der Auswahl: Häkchen, Name der Taste und ihr Symbol. */
+  _schnellzugriffZeile(eintrag) {
+    const zeile = document.createElement("button");
+    zeile.type = "button";
+    zeile.className = "imblick-zeile";
+    zeile.dataset.kennung = eintrag.kennung;
+    const haken = document.createElement("span");
+    haken.className = "imblick-haken";
+    haken.appendChild(this._symbolKnoten("mdi:check"));
+    const name = document.createElement("span");
+    name.className = "imblick-name";
+    name.textContent = eintrag.titel;
+    zeile.append(haken, name, this._symbolKnoten(eintrag.symbol || "mdi:gesture-tap-button", "imblick-wert"));
+    return zeile;
   }
 
   /** Der Name des Anlagenteils kommt von der Steuerung; er steht neben dem Titel und bleibt unübersetzt. */
@@ -693,7 +862,8 @@ export const UebersichtMixin = (Basis) =>
     }
 
     taste.addEventListener("click", async () => {
-      if (taste.disabled) return;
+      // Unter „Ansicht bearbeiten“ steht die Taste gesperrt im Rahmen und löst nichts aus.
+      if (taste.disabled || taste.closest("[inert]")) return;
       // **Läuft die Ladung, bricht dieselbe Taste sie ab – und tut sonst
       // nichts.** Die Bedingung darf nicht zusätzlich an der Betriebswahl
       // hängen: Fehlt die, fällt der Druck durch bis zum Auslöser und startet
