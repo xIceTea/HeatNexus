@@ -33,11 +33,21 @@ def _waermepumpe(coordinator: Any) -> str | None:
     return next(
         (
             d["device_id"]
-            for d in coordinator.client.devices or ()
+            for d in getattr(coordinator.client, "devices", None) or ()
             if d.get("fct_type") == FCT_TYPE and d.get("device_id")
         ),
         None,
     )
+
+
+def kennung(geraet: str) -> str:
+    """Kennung des Sensors „Preisquelle“ an einer Wärmepumpe."""
+    return f"{geraet}-preisquelle"
+
+
+def kennungen(coordinators: dict) -> set[str]:
+    """Die Sensoren aller Anlagen mit erkannter Wärmepumpe."""
+    return {kennung(g) for c in coordinators.values() if (g := _waermepumpe(c)) is not None}
 
 
 class PreisquelleSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
@@ -53,7 +63,7 @@ class PreisquelleSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEntit
     def __init__(self, coordinator: Any, entry_id: str, host: str, geraet: str) -> None:
         super().__init__(coordinator)
         self._signal = signal(entry_id, host)
-        self._attr_unique_id = f"{geraet}-preisquelle"
+        self._attr_unique_id = kennung(geraet)
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, geraet)})
 
     async def async_added_to_hass(self) -> None:
