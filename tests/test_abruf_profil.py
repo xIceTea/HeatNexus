@@ -226,6 +226,27 @@ async def test_ohne_stoerspeicher_bleibt_der_alarmcode_im_abruf():
     assert "/1/60/0/2/0/0" in client.abrufplan
 
 
+async def test_der_alarmcode_kommt_auch_ohne_touch_aus_dem_stoerspeicher():
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    client.geraeteinfo = {"device": "MB6621", "version": "0.10.8"}
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    client.stoerspeicher_vorhanden = True
+    assert "/1/60/0/2/0/0" not in client.abrufplan
+
+
+@pytest.mark.parametrize("name", ANLAGEN)
+async def test_was_die_automatik_liest_bleibt_im_schongang_schnell(name):
+    from custom_components.heatnexus.automatik.laufzeit import ABRUF
+
+    client = await anlage(name)
+    klassen = plan(client, PROFIL_SCHONGANG)
+    heizkreise = [d["prefix"] for d in client.devices if d.get("type") == "climate"]
+    gefunden = [f"{p}{a}" for p in heizkreise for a in ABRUF if f"{p}{a}" in klassen]
+    assert any(oid.endswith("/1/2/0") for oid in gefunden)
+    for oid in gefunden:
+        assert klassen[oid] == "fast", oid
+
+
 def test_betriebswerte_sind_die_liste_des_specs_und_die_sonden():
     assert {"39/95", "39/57", "43/79"}.isdisjoint(BETRIEBSWERTE)
     assert {f"43/{mn}" for mn in range(34, 42)} <= BETRIEBSWERTE

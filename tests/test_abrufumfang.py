@@ -120,10 +120,10 @@ async def test_abfragemenge_der_touch_nachbildung_aus_dem_echten_abrufplan():
 
     schongang = client.abrufumfang()
     assert schongang["adressen"] == 44
-    assert schongang["adressen_je_klasse"] == {"fast": 14, "normal": 11, "slow": 19}
+    assert schongang["adressen_je_klasse"] == {"fast": 15, "normal": 10, "slow": 19}
     # Meldungen und Störspeicher je Durchlauf, die Textobjekte nur einmal am Tag.
     assert schongang["nebenher_je_durchlauf"] == pytest.approx(2.0)
-    assert schongang["anfragen_je_durchlauf"] == pytest.approx(19.4)
+    assert schongang["anfragen_je_durchlauf"] == pytest.approx(20.1)
 
     client.profil_waehlen(PROFIL_STANDARD)
     standard = client.abrufumfang()
@@ -173,3 +173,19 @@ async def test_die_rechnung_sagt_die_nebenanfragen_der_durchlaeufe_voraus(anlage
     )
     nebenher = (client.request_count - vorher - werte) / 30
     assert nebenher == pytest.approx(client.abrufumfang()["nebenher_je_durchlauf"], abs=0.05)
+
+
+def test_die_texte_rechnen_mit_dem_abstand_unter_dem_budget():
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    client = WindhagerHttpClient("192.0.2.10", "x")
+    client.update_interval = 60
+    client.objekt_texte = [{"oid": f"/1/60/0/4/{n}/0", "type": "string_sensor"} for n in range(8)]
+    ohne = client.nebenanfragen()["texte"][1]
+    client.zugriffsprotokoll = SimpleNamespace(unter_budget=True, abstand_s=600)
+    assert client.nebenanfragen()["texte"][1] == pytest.approx(ohne * 10)
+    # Im Standard zählt das Budget nur; es gilt das Intervall.
+    client.zugriffsprotokoll = SimpleNamespace(unter_budget=False, abstand_s=600)
+    assert client.nebenanfragen()["texte"][1] == pytest.approx(ohne)

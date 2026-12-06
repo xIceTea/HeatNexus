@@ -15,6 +15,7 @@ import time
 from typing import TYPE_CHECKING
 
 from ..const import (
+    AUTOMATIK_ABRUF,
     BETRIEBSWERTE,
     FCT_ENTITY_MAP,
     FETCH_CONCURRENCY,
@@ -53,8 +54,8 @@ from .gemeinsam import (
     gnmn_aus_oid,
     ist_touch,
 )
-from .stoerspeicher import NEU_PRUEFEN_NACH
 from .schreibsperre import KESSELREGLER
+from .stoerspeicher import NEU_PRUEFEN_NACH
 
 if TYPE_CHECKING:
     from ..protokoll import Protokollbudget
@@ -77,7 +78,6 @@ JE_DURCHLAUF = "je_durchlauf"
 IM_TRAEGEN = "im_traegen"
 
 
-def ist_zeitprogramm(wert) -> bool:
 def _funktionstyp_der_meldung(eintrag: dict) -> int | None:
     """Funktionstyp aus der FE01msg (Kennung 4, Funktionstyp 2, Art 1, Code 3); 0 heißt unbestimmt."""
     feld = str(eintrag.get("meldung") or "")[4:6]
@@ -92,6 +92,7 @@ def _stoercode(wert: str) -> bool:
         return False
 
 
+def ist_zeitprogramm(wert) -> bool:
     """Prüfen, ob die Antwort ein Zeitprogramm ist und nicht irgendeine Liste.
 
     Der object-Endpunkt liefert für `typeId 30` je nach `subtypeId`
@@ -415,7 +416,7 @@ class AbrufMixin:
         Vom Regler gerechnete Sollwerte und ihre Schaltpunkte laufen im mittleren Takt, Festwerte träge.
         """
         gnmn = gnmn_aus_oid(beschreibung.get("oid"))
-        if gnmn in cls._THERMOSTATWERTE:
+        if gnmn in cls._THERMOSTATWERTE or gnmn in AUTOMATIK_ABRUF:
             return POLL_FAST
         if gnmn in GERAETEINFO_ADRESSEN:
             return POLL_SLOW
@@ -548,8 +549,8 @@ class AbrufMixin:
                 continue
             verloren = wert is None and self._letzte_werte.get(oid) is not None
             self._letzte_werte[oid] = wert
-            if verloren and oid not in self._abgemeldet:
             self._ruhewert_merken(oid, wert)
+            if verloren and oid not in self._abgemeldet:
                 self._rest.add(oid)
             else:
                 self._rest.discard(oid)
@@ -617,6 +618,7 @@ class AbrufMixin:
             for tp, (data, st) in zip(stapel, results, strict=False):
                 self._objekte_versucht.add(tp["oid"])
                 self._objekte_status.append(st)
+                self._text_nachlesen_merken(tp, st)
                 if st != 200 or not isinstance(data, dict) or "value" not in data:
                     if st in self._OBJEKT_ABSAGE:
                         objects.pop(tp["oid"], None)
@@ -641,13 +643,30 @@ class AbrufMixin:
     # Zeitpunkt (monoton), zu dem die Textobjekte zuletzt alle anstanden.
     _texte_angestanden: float | None = None
 
+    def _text_nachlesen_merken(self, tp: dict, status: int) -> None:
+        """Ein Textobjekt ohne Antwort oder mit Fehler liest der nächste Durchlauf erneut."""
+        if tp.get("type") == "time_program":
+            return
+        if status == 200 or status in self._OBJEKT_ABSAGE:
+            self._texte_nachlesen.discard(tp["oid"])
+        else:
+            self._texte_nachlesen.add(tp["oid"])
+
+    def _texte_nachholen(self, langsam_faellig: bool) -> None:
+        """Gescheiterte Textobjekte außerhalb des trägen Takts erneut anstellen, allein."""
+        if langsam_faellig or self._objekte_offen or not self._texte_nachlesen:
+            return
+        self._objekte_offen = [d for d in self.objekt_texte if d["oid"] in self._texte_nachlesen]
+        self._objekte_status = []
+
     def _faellige_texte(self) -> list[dict]:
         """Textobjekte beim Start und einmal am Tag; ein neues sofort, sonst stünde es leer da."""
         jetzt = time.monotonic()
         if self._texte_angestanden is None or jetzt - self._texte_angestanden >= TEXTE_ABSTAND_S:
             self._texte_angestanden = jetzt
             return list(self.objekt_texte)
-        return [d for d in self.objekt_texte if d["oid"] not in self._objekte_versucht]
+        offen = self._objekte_versucht - self._texte_nachlesen
+        return [d for d in self.objekt_texte if d["oid"] not in offen]
 
     def _objekt_einordnen(self, tp: dict, wert, objects: dict) -> None:
         """Ein gelesenes Objekt als Zeitprogramm oder als Textwert ablegen."""
@@ -833,7 +852,7 @@ class AbrufMixin:
         quellen = set(stand.get("quellen") or ()) - self.abrufplan
         mit_objekten = self._objects_supported is not False
         # Textobjekte beim Start und einmal am Tag, verteilt auf die Durchläufe eines Tages.
-        texte = len(self.objekt_texte) * min(1.0, self.update_interval / TEXTE_ABSTAND_S)
+        texte = len(self.objekt_texte) * min(1.0, self._abstand_s() / TEXTE_ABSTAND_S)
         return {
             "meldungen": (JE_DURCHLAUF, int(self.meldungen_gelesen)),
             "stoerspeicher": (
@@ -847,6 +866,13 @@ class AbrufMixin:
             "schaltwerte": (IM_TRAEGEN, len(quellen)),
             "systemzeit": (IM_TRAEGEN, int(self.systemzeit_vorhanden is not False)),
         }
+
+    def _abstand_s(self) -> float:
+        """Der Abstand der Durchläufe: unter dem Budget der gestreckte, sobald bekannt."""
+        budget = self.zugriffsprotokoll
+        if budget is not None and budget.unter_budget and budget.abstand_s:
+            return float(budget.abstand_s)
+        return float(self.update_interval)
 
     def _nebenher_je_durchlauf(self, takte: dict[str, int]) -> float:
         """Nebenanfragen im Mittel je Durchlauf; die des trägen Takts verteilt auf seine Länge."""
@@ -1114,6 +1140,7 @@ class AbrufMixin:
             d["oid"] not in self._objekte_versucht for d in self.time_programs + self.objekt_texte
         ):
             langsam_faellig = True
+        self._texte_nachholen(langsam_faellig)
         if langsam_faellig or self._objekte_offen:
             # Höchstens die Hälfte des Zeitfensters; der Rest gehört den Werten.
             objekt_ende = poll_begonnen + budget * OBJEKTE_ANTEIL if budget else None
