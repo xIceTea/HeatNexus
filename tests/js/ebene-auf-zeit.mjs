@@ -617,4 +617,143 @@ const faelle = [];
   faelle.push("Rundung: Schritte ab dem Minimum wie am Server");
 }
 
+// --- Erstes Lesen: Gerüst sofort, Fortschritt, Takt von einer Sekunde ---------
+{
+  let stand = { liest: true, fortschritt: { gelesen: 0, menues: 4 } };
+  const mitStand = (ebene = "service") => {
+    const antwort = { ...antwortLesen(ebene), ...stand };
+    if (stand.liest && antwort.bereiche.length) {
+      antwort.bereiche[0].werte = antwort.bereiche[0].werte.map((e) => ({ ...e, wert: null, gelesen: false, schreibbar: false, nur_lesen: null }));
+    }
+    return antwort;
+  };
+  const { element, gerufen } = await oeffnen({ antworten: { oeffnen: () => mitStand(), lesen: (n) => mitStand(n.ebene) } });
+  const fortschritt = () => wurzel(element).querySelector(".eb-fortschritt");
+  const lesungen = () => arten(gerufen).filter((art) => art === "lesen").length;
+  if (!fortschritt() || fortschritt().textContent !== "0 von 4 Menüs gelesen") throw new Error(`Fortschritt: ${fortschritt() && fortschritt().textContent}`);
+  if (zeilenVon(element).length !== 3) throw new Error("das Gerüst steht nicht sofort da");
+  if (wurzel(element).querySelector(".eb-nurlesen")) throw new Error("ungelesene Werte tragen „Nur lesen“");
+  if (wurzel(element).querySelector(`[data-oid="${OID}"]`).tagName === "BUTTON") throw new Error("ein ungelesener Wert ist stellbar");
+  stand = { liest: true, fortschritt: { gelesen: 3, menues: 4 } };
+  zeit.takteAusloesen(1000);
+  await abwarten();
+  if (lesungen() !== 1) throw new Error(`der Takt von einer Sekunde las ${lesungen()}-mal`);
+  if (fortschritt().textContent !== "3 von 4 Menüs gelesen") throw new Error(`Fortschritt: ${fortschritt().textContent}`);
+  if (fortschritt().querySelector(".eb-balken").firstChild.style.width !== "75%") throw new Error("der Balken folgt nicht");
+  stand = { liest: false, fortschritt: { gelesen: 4, menues: 4 } };
+  zeit.takteAusloesen(1000);
+  await abwarten();
+  if (fortschritt()) throw new Error("der Fortschritt bleibt nach dem Lesen stehen");
+  if (wurzel(element).querySelector(`[data-oid="${OID}"]`).tagName !== "BUTTON") throw new Error("der gelesene Wert ist nicht stellbar");
+  const danach = lesungen();
+  zeit.takteAusloesen(1000);
+  await abwarten();
+  if (lesungen() !== danach) throw new Error("nach dem ersten Lesen fragt das Panel weiter jede Sekunde");
+  faelle.push("erstes Lesen: Gerüst sofort, Fortschritt, Takt von einer Sekunde");
+}
+
+// --- Abgerissene Verbindung: eigener Text, die nächste Antwort nimmt ihn weg ----
+{
+  let weg = false;
+  const lesen = (nachricht) => {
+    if (weg) throw { type: "result", success: false, error: { code: 3, message: "Connection lost" } };
+    return antwortLesen(nachricht.ebene);
+  };
+  const { element } = await oeffnen({ antworten: { lesen } });
+  weg = true;
+  zeit.takteAusloesen(30000);
+  await abwarten();
+  const text = (wurzel(element).querySelector(".eb-meldung") || {}).textContent;
+  if (text !== "Die Verbindung zu Home Assistant ist unterbrochen.") throw new Error(`Abriss lautet ${text}`);
+  if (!element._ebene) throw new Error("der Abriss schloss die Sitzung");
+  if (element._ebeneCode(3) !== "verbindung_weg") throw new Error("ohne Verbindung (Zahl 3) gilt nicht als Abriss");
+  weg = false;
+  zeit.takteAusloesen(30000);
+  await abwarten();
+  if (wurzel(element).querySelector(".eb-meldung")) throw new Error("nach dem Wiederverbinden bleibt die Meldung");
+  faelle.push("Verbindung weg: eigener Text, nächste Antwort nimmt ihn weg");
+}
+
+// --- Das erste Lesen scheitert an der Zeitgrenze ------------------------------
+{
+  const antwort = () => ({ ...antwortLesen("service"), liest: false, fehler: "zeitueberschreitung" });
+  const { element } = await oeffnen({ antworten: { oeffnen: antwort, lesen: antwort } });
+  const text = (wurzel(element).querySelector(".eb-meldung") || {}).textContent;
+  if (text !== "Die Steuerung hat nicht alle Menüs rechtzeitig geliefert.") throw new Error(`Zeitgrenze lautet ${text}`);
+  faelle.push("Zeitgrenze: Text in der Ansicht");
+}
+
+// --- Gerätewechsel in der Ansicht: alte Sitzung zu, Ebene und Bereich bleiben ---
+{
+  const drei = structuredClone(daten);
+  drei.anlagen[0].geraete = [
+    { kennung: GERAET, name: "Kessel" },
+    { kennung: "SN1-14-0", name: "Heizkreis" },
+    { kennung: "SN1-16-1", name: "Puffer" },
+  ];
+  const antworten = { oeffnen: (nachricht) => ({ ...antwortLesen(nachricht.ebene || "service"), geraet: nachricht.geraet }) };
+  const { element, gerufen } = await oeffnen({ antworten, daten: drei });
+  const leiste = () => wurzel(element).querySelector(".eb-karte").querySelector(".eb-geraete");
+  if (!leiste() || leiste().querySelectorAll("button").length !== 3) throw new Error("in der Ansicht fehlt die Wahl der Geräte");
+  wurzel(element).querySelector('[data-bereich="1"]').ausloesen("click");
+  leiste().querySelectorAll("button")[1].ausloesen("click");
+  await abwarten();
+  const auf = gerufen.filter((nachricht) => nachricht.type.endsWith("/oeffnen")).pop();
+  if (auf.geraet !== "SN1-14-0" || auf.ebene !== "service") throw new Error(`Wechsel öffnete ${JSON.stringify(auf)}`);
+  if (!gerufen.some((nachricht) => nachricht.type.endsWith("/schliessen") && nachricht.geraet === GERAET)) throw new Error("der Wechsel ließ die alte Sitzung offen");
+  if (element._ebene.geraet !== "SN1-14-0" || element._reiter !== "service") throw new Error("der Wechsel verließ die Ansicht");
+  if (wurzel(element).querySelector('[data-bereich="1"]').getAttribute("aria-selected") !== "true") throw new Error("der gleichnamige Bereich blieb nicht gewählt");
+  if (leiste().querySelectorAll("button")[1].getAttribute("aria-selected") !== "true") throw new Error("die Leiste markiert das neue Gerät nicht");
+  wurzel(element).querySelector('[data-ebene="oem"]').ausloesen("click");
+  await abwarten();
+  leiste().querySelectorAll("button")[2].ausloesen("click");
+  await abwarten();
+  const zweiter = gerufen.filter((nachricht) => nachricht.type.endsWith("/oeffnen")).pop();
+  if (zweiter.ebene !== "oem" || element._ebene.ebene !== "oem") throw new Error("der Wechsel ließ die Werksebene nicht stehen");
+  faelle.push("Gerätewechsel: alte Sitzung zu, Ebene und Bereich bleiben");
+}
+
+// --- Die Leiste markiert ein Gerät erst, wenn der Wechsel gelungen ist ---------
+{
+  const drei = structuredClone(daten);
+  drei.anlagen[0].geraete = [
+    { kennung: GERAET, name: "Kessel" },
+    { kennung: "SN1-14-0", name: "Heizkreis" },
+    { kennung: "SN1-16-1", name: "Puffer" },
+  ];
+  const offen = { [GERAET]: null };
+  const antworten = {
+    oeffnen: (nachricht) => {
+      const antwort = { ...antwortLesen(nachricht.ebene || "service"), geraet: nachricht.geraet };
+      if (nachricht.geraet === GERAET) return antwort;
+      offen[nachricht.geraet] = aufschub();
+      return offen[nachricht.geraet].versprechen.then(() => antwort);
+    },
+  };
+  const { element } = await oeffnen({ antworten, daten: drei });
+  const markiert = () =>
+    wurzel(element).querySelector(".eb-karte").querySelector(".eb-geraete").querySelectorAll("button")
+      .map((taste) => taste.getAttribute("aria-selected"));
+  const tasten = () => wurzel(element).querySelector(".eb-karte").querySelector(".eb-geraete").querySelectorAll("button");
+  tasten()[1].ausloesen("click");
+  await abwarten();
+  if (markiert().join() !== "true,false,false") throw new Error(`während des Wechsels markiert: ${markiert()}`);
+  tasten()[2].ausloesen("click");
+  await abwarten();
+  if (markiert().join() !== "true,false,false") throw new Error(`zweiter Tipp während des Wechsels markiert: ${markiert()}`);
+  offen["SN1-14-0"].loesen();
+  await abwarten();
+  if (markiert().join() !== "false,true,false") throw new Error(`nach dem Wechsel markiert: ${markiert()}`);
+  faelle.push("Gerätewechsel: Markierung erst nach gelungenem Wechsel");
+}
+
+// --- Mit einem Gerät steht keine Wahl in der Ansicht --------------------------
+{
+  const eins = structuredClone(daten);
+  eins.anlagen[0].geraete = [{ kennung: GERAET, name: "Kessel" }];
+  const { element } = await oeffnen({ daten: eins });
+  if (wurzel(element).querySelector(".eb-karte").querySelector(".eb-geraete")) throw new Error("ein einzelnes Gerät steht als Wahl da");
+  faelle.push("ein Gerät: keine Wahl in der Ansicht");
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

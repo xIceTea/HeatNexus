@@ -1,6 +1,7 @@
 /**
  * Service- und Werksebene auf Zeit: ein Gerät öffnen, seine Menüs lesen, Einstellwerte der Serviceebene schreiben.
  * Mixin von `heatnexus-panel.js`. Die Sitzung lebt am Server; das Panel liest nur, solange die Ansicht offen ist.
+ * Öffnen zeigt sofort das Gerüst der Ebenen; die Werte kommen Menü für Menü, solange die Sitzung noch liest.
  */
 
 import { schmalVorGrad, stellenVon } from "./werte.js";
@@ -12,7 +13,11 @@ const t = (text) => text;
 const HALTEN_MS = 5000;
 const BEWEGUNG_PX = 10;
 const AUFFRISCHEN_MS = 30000;
+// Solange die Sitzung zum ersten Mal liest, fragt das Panel jede Sekunde nach dem Stand; der Server fragt dafür die Anlage nicht.
+const LAUFEND_MS = 1000;
 const RESTZEIT_MS = 15000;
+// `ERR_CONNECTION_LOST` von home-assistant-js-websocket: Die Verbindung zu Home Assistant ist abgerissen.
+const VERBINDUNG_WEG = 3;
 // So jung gilt eine Antwort beim Wechsel in den Reiter noch als frisch.
 const FRISCH_MS = 5000;
 
@@ -31,6 +36,8 @@ const FEHLER = {
   ohne_menues: t("Diese Steuerung liefert keine Menüs. Service- und Werksebene lassen sich hier nicht öffnen."),
   nicht_erreichbar: t("Die Steuerung antwortet nicht."),
   nicht_lesbar: t("Die Steuerung hat ein Menü nicht geliefert."),
+  zeitueberschreitung: t("Die Steuerung hat nicht alle Menüs rechtzeitig geliefert."),
+  verbindung_weg: t("Die Verbindung zu Home Assistant ist unterbrochen."),
   keine_sitzung: T_ABGELAUFEN,
   unbekannter_wert: t("Der Wert fehlt in der Sitzung."),
   nur_lesbar: t("Dieser Wert ist nur lesbar."),
@@ -82,7 +89,9 @@ export const EbeneMixin = (Basis) =>
       return this._hass.callWS({ type: `heatnexus/service/${art}`, ...felder });
     }
 
+    /** Der Code eines Fehlers; eine abgerissene Verbindung weist die Bibliothek als Zahl oder Ergebnis mit `error` ab. */
     _ebeneCode(fehler) {
+      if (fehler === VERBINDUNG_WEG || (fehler && fehler.error && fehler.error.code === VERBINDUNG_WEG)) return "verbindung_weg";
       return (fehler && (fehler.code || fehler.message)) || "";
     }
 
@@ -236,7 +245,7 @@ export const EbeneMixin = (Basis) =>
       blase.style.top = `${rahmen.bottom + 6}px`;
     }
 
-    /** Rückfrage vor dem Öffnen: Warnung, Wahl des Geräts; der Server liest dabei alle Menüs. */
+    /** Rückfrage vor dem Öffnen: Warnung, Wahl des Geräts; die Menüs liest der Server danach Menü für Menü. */
     async _ebeneRueckfrage(geraete, vorwahl = 0) {
       if (!this._ebeneDarf() || !geraete.length) return;
       const wahl = this._ebeneGeraetewahl(geraete, vorwahl);
@@ -275,8 +284,11 @@ export const EbeneMixin = (Basis) =>
       if (offen) this._ebeneStarten(offen.eintrag, offen.daten);
     }
 
-    /** Die Wahl des Geräts; stehen mehrere Anlagen zur Wahl, trägt jedes Gerät den Namen seiner Anlage. */
-    _ebeneGeraetewahl(geraete, vorwahl) {
+    /**
+     * Die Wahl des Geräts; stehen mehrere Anlagen zur Wahl, trägt jedes Gerät den Namen seiner Anlage.
+     * Mit `beiWahl` wechselt ein Tipp das Gerät; die Markierung folgt erst dem neu gezeichneten, gelungenen Wechsel.
+     */
+    _ebeneGeraetewahl(geraete, vorwahl, beiWahl = null) {
       let gewaehlt = Math.min(Math.max(vorwahl, 0), geraete.length - 1);
       const mehrere = new Set(geraete.map(({ anlage }) => anlage)).size > 1;
       const wahl = knoten("div", "waehler eb-geraete");
@@ -288,6 +300,10 @@ export const EbeneMixin = (Basis) =>
         taste.dataset.roh = "";
         taste.setAttribute("role", "tab");
         taste.addEventListener("click", () => {
+          if (beiWahl) {
+            beiWahl(geraete[nr]);
+            return;
+          }
           gewaehlt = nr;
           markieren();
         });
@@ -308,28 +324,64 @@ export const EbeneMixin = (Basis) =>
       };
     }
 
-    _ebeneStarten({ teil, anlage }, daten) {
+    /** Die Ansicht eines Geräts; beim Wechsel aus der Ansicht bleiben Ebene und Wahl der Bereiche (`behalten`). */
+    _ebeneStarten({ teil, anlage }, daten, behalten = {}) {
       const vorher = this._ebene;
       if (vorher && vorher.geraet !== teil.kennung) this._ebeneSchliessenSenden(vorher.geraet);
+      const ebene = daten.ebene || "service";
       const offen = {
         geraet: teil.kennung,
         name: teil.name,
         anlage: anlage.name || "",
-        ebene: "service",
-        daten: { service: daten },
-        wahl: {},
+        ebene,
+        daten: { [ebene]: daten },
+        wahl: { ...(behalten.wahl || {}) },
         meldung: null,
         fehler: null,
         schreibt: null,
         frisch: null,
         laeuft: false,
+        liest: false,
+        fortschritt: null,
         gelesen: performance.now(),
       };
       this._ebeneZeiten(offen, daten);
       this._ebene = offen;
+      this._ebeneStand(offen, daten);
       // Die Restzeit läuft mit der Sitzung, auch auf anderen Reitern.
       if (!this._ebeneRestTakt) this._ebeneRestTakt = this._takt(() => this._ebeneRestzeit(), RESTZEIT_MS);
+      this._ebeneTaktAnpassen();
       this._ebeneZeigen();
+    }
+
+    /** Stand des ersten Lesens aus einer Antwort: ob es läuft, wie weit, und woran es scheiterte. */
+    _ebeneStand(offen, daten) {
+      offen.liest = Boolean(daten && daten.liest);
+      offen.fortschritt = (daten && daten.fortschritt) || null;
+      offen.fehler = daten && daten.fehler ? this._sicht(this._ebeneAnlage())._ebeneFehlertext({ code: daten.fehler }) : null;
+    }
+
+    /** Ein anderes Gerät derselben Anlage öffnen, ohne die Ansicht zu verlassen; die bisherige Sitzung schließt danach. */
+    async _ebeneWechseln(eintrag) {
+      const offen = this._ebene;
+      if (!offen || offen.schreibt || offen.wechselt || eintrag.teil.kennung === offen.geraet) return;
+      offen.wechselt = true;
+      try {
+        const daten = await this._ebeneRufen("oeffnen", { geraet: eintrag.teil.kennung, ebene: offen.ebene });
+        if (this._ebene !== offen) {
+          if (!(this._ebene && this._ebene.geraet === eintrag.teil.kennung)) this._ebeneSchliessenSenden(eintrag.teil.kennung);
+          return;
+        }
+        this._ebeneStarten(eintrag, daten, { wahl: offen.wahl });
+      } catch (fehler) {
+        if (this._ebene !== offen) return;
+        const text = this._ebeneFehler(fehler);
+        if (text === null) return;
+        offen.fehler = text;
+        this._ebeneNeuZeichnen();
+      } finally {
+        offen.wechselt = false;
+      }
     }
 
     // -------------------------------------------------------------------
@@ -364,8 +416,13 @@ export const EbeneMixin = (Basis) =>
       this._ebeneLeseTakt = null;
       const offen = this._ebene;
       if (!an || !offen) return;
-      this._ebeneLeseTakt = this._takt(() => this._ebeneLesen(), AUFFRISCHEN_MS);
+      this._ebeneLeseTakt = this._takt(() => this._ebeneLesen(), offen.liest ? LAUFEND_MS : AUFFRISCHEN_MS);
       if (performance.now() - offen.gelesen > FRISCH_MS) this._ebeneLesen();
+    }
+
+    /** Der Takt folgt der Sitzung: schnell, solange sie zum ersten Mal liest; nur wenn der Reiter zu sehen ist. */
+    _ebeneTaktAnpassen() {
+      if (this._ebeneLeseTakt) this._ebeneSichtbar(true);
     }
 
     /** Auf einem anderen Reiter steht die Restzeit am Reiter „Service“. */
@@ -404,7 +461,7 @@ export const EbeneMixin = (Basis) =>
       if (daten && Number.isFinite(daten.rest_spaetestens_s)) offen.spaetestens = jetzt + daten.rest_spaetestens_s * 1000;
     }
 
-    /** Liest die gewählte Ebene neu; das zählt am Server als Lebenszeichen der Sitzung. */
+    /** Liest die gewählte Ebene neu, beim ersten Lesen nur dessen Stand; das zählt am Server als Lebenszeichen. */
     async _ebeneLesen() {
       const offen = this._ebene;
       if (!offen || offen.schreibt || document.visibilityState === "hidden") return;
@@ -414,6 +471,7 @@ export const EbeneMixin = (Basis) =>
       }
       offen.laeuft = true;
       const ebene = offen.ebene;
+      const [liestVorher, fehlerVorher] = [offen.liest, offen.fehler];
       let aenderung = null;
       try {
         const daten = await this._ebeneRufen("lesen", { geraet: offen.geraet, ebene });
@@ -421,17 +479,21 @@ export const EbeneMixin = (Basis) =>
         this._ebeneZeiten(offen, daten);
         offen.gelesen = performance.now();
         const gelesen = daten.ebene || ebene;
-        aenderung = offen.fehler ? null : this._ebeneAenderung(offen.daten[gelesen], daten);
+        aenderung = this._ebeneAenderung(offen.daten[gelesen], daten);
         offen.daten[gelesen] = daten;
-        offen.fehler = null;
+        this._ebeneStand(offen, daten);
       } catch (fehler) {
         if (this._ebene !== offen) return;
         const text = this._ebeneFehler(fehler);
         if (text === null) return;
         offen.fehler = text;
+        aenderung = [];
       } finally {
         offen.laeuft = false;
       }
+      // Erscheint oder verschwindet eine Zeile (Fortschritt, Meldung), entsteht die Karte neu.
+      if (offen.liest !== liestVorher || offen.fehler !== fehlerVorher) aenderung = null;
+      if (offen.liest !== liestVorher) this._ebeneTaktAnpassen();
       if (offen.ebene === ebene) this._ebeneAuffrischen(aenderung);
       if (offen.nochmal || offen.ebene !== ebene) {
         offen.nochmal = false;
@@ -468,6 +530,8 @@ export const EbeneMixin = (Basis) =>
       const stand = karte.querySelector(".eb-stand");
       const daten = this._ebene.daten[this._ebene.ebene];
       if (stand && daten && daten.stand) stand.textContent = sicht._ebeneStandText(daten.stand);
+      const fortschritt = karte.querySelector(".eb-fortschritt");
+      if (fortschritt) sicht._ebeneFortschrittSetzen(fortschritt, this._ebene);
     }
 
     async _ebeneVerlaengern() {
@@ -576,16 +640,45 @@ export const EbeneMixin = (Basis) =>
         knoten("span", "eb-frist-text", this._ebeneFristText(offen)),
         this._ebeneTaste("verlaengern", this._t("Verlängern"), "mdi:timer-refresh-outline", () => this._ebeneVerlaengern())
       );
-      const teile = [
-        kopf,
+      const teile = [kopf];
+      const geraete = this._ebeneGeraete([this._ebeneAnlage()].filter(Boolean));
+      if (geraete.length > 1) {
+        const stelle = geraete.findIndex(({ teil }) => teil.kennung === offen.geraet);
+        const wahl = this._ebeneGeraetewahl(geraete, stelle, (eintrag) => this._ebeneWechseln(eintrag));
+        if (offen.schreibt || offen.wechselt) wahl.sperren(true);
+        teile.push(wahl.knoten);
+      }
+      teile.push(
         knoten("p", "eb-neben", this._t("Die Sitzung endet beim Schließen oder 15 min, nachdem die Ansicht verlassen wurde.")),
-        frist,
-        this._ebeneSegment(offen),
-      ];
+        frist
+      );
+      if (offen.liest) teile.push(this._ebeneFortschritt(offen));
+      teile.push(this._ebeneSegment(offen));
       const meldung = this._ebeneMeldung(offen);
       if (meldung) teile.push(meldung);
       teile.push(this._ebeneZwei(offen));
       return teile;
+    }
+
+    /** Wie weit das erste Lesen ist: „3 von 10 Menüs gelesen“ mit einem schmalen Balken; die Werte stehen schon darunter. */
+    _ebeneFortschritt(offen) {
+      const zeile = knoten("div", "eb-fortschritt");
+      const text = knoten("span", "eb-fortschritt-text");
+      text.setAttribute("role", "status");
+      const balken = knoten("div", "eb-balken");
+      balken.setAttribute("aria-hidden", "true");
+      balken.appendChild(knoten("i"));
+      zeile.append(text, balken);
+      this._ebeneFortschrittSetzen(zeile, offen);
+      return zeile;
+    }
+
+    _ebeneFortschrittSetzen(zeile, offen) {
+      const { gelesen = 0, menues = null } = offen.fortschritt || {};
+      zeile.querySelector(".eb-fortschritt-text").textContent = menues
+        ? this._tMit("{gelesen} von {menues} Menüs gelesen", { gelesen, menues })
+        : this._t("Die Menüs werden gelesen …");
+      zeile.querySelector(".eb-balken").firstChild.style.width = `${menues ? Math.round((100 * gelesen) / menues) : 0}%`;
     }
 
     _ebeneTaste(aktion, text, symbol, beiKlick) {
@@ -689,7 +782,9 @@ export const EbeneMixin = (Basis) =>
       kopf.appendChild(titel);
       const service = offen.ebene === "service";
       const stellbar = bereich.werte.map((eintrag) => service && Boolean(eintrag.schreibbar));
-      if (!stellbar.some(Boolean)) kopf.appendChild(knoten("span", "abzeichen eb-abzeichen eb-nurlesen", this._t("Nur lesen")));
+      // Ein noch ungelesener Wert ohne festen Grund kann schreibbar werden; dann steht das Abzeichen noch nicht.
+      const offenBleibt = bereich.werte.some((eintrag) => service && eintrag.gelesen === false && !eintrag.nur_lesen);
+      if (!stellbar.some(Boolean) && !offenBleibt) kopf.appendChild(knoten("span", "abzeichen eb-abzeichen eb-nurlesen", this._t("Nur lesen")));
       if (daten.stand) kopf.appendChild(knoten("span", "eb-stand", this._ebeneStandText(daten.stand)));
       werte.appendChild(kopf);
       // Teilen alle Werte denselben Grund, steht er einmal unter dem Kopf statt an jeder Zeile.

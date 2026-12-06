@@ -1,13 +1,16 @@
 """WebSocket-Befehle der Ebene auf Zeit: Service- und Werksebene eines Geräts öffnen, lesen, schreiben.
 
-Nur Administratoren. Eine Sitzung je Gerät endet beim Schließen, beim Entladen des Eintrags,
-nach 15 min ohne Lebenszeichen und spätestens nach 60 min; danach fragt sie die Anlage nicht mehr.
+Nur Administratoren. Eine Sitzung je Gerät endet, wenn ihre letzte Verbindung schließt, beim Entladen
+des Eintrags, nach 15 min ohne Lebenszeichen und spätestens nach 60 min; danach fragt sie die Anlage nicht mehr.
+Öffnen antwortet sofort mit dem Gerüst; die Menüs liest eine Aufgabe, an die sich jede Verbindung hängt.
 """
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+import logging
 import time
 from typing import Any
 
@@ -19,7 +22,14 @@ from homeassistant.helpers.event import async_call_later
 import voluptuous as vol
 
 from . import texte
-from .client.ebene_auf_zeit import EBENEN, Sitzung, SitzungFehler, anzeige
+from .client.ebene_auf_zeit import (
+    AUFFRISCHEN_S,
+    EBENEN,
+    SPIELRAUM_S,
+    Sitzung,
+    SitzungFehler,
+    anzeige,
+)
 from .client.schreibsperre import funktionen
 from .const import DOMAIN
 from .erkennungsstand import laufzeitdaten
@@ -31,17 +41,30 @@ KENNUNG = vol.All(str, vol.Length(min=1, max=120))
 OID = vol.All(str, vol.Length(min=1, max=60))
 EBENE = vol.In(EBENEN)
 _DATEN = f"{DOMAIN}_ebene_auf_zeit"
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
 class Offen:
-    """Eine offene Sitzung mit ihren Zeiten (monoton) und dem Zeitgeber fürs Aufräumen."""
+    """Eine offene Sitzung mit ihren Zeiten (monoton), dem Zeitgeber fürs Aufräumen und dem ersten Lesen.
+
+    `fehler` ist der Code, mit dem das erste Lesen scheiterte, bis es neu beginnt, `gescheitert` wann.
+    `betrachter` zeigen das Gerät gerade, `ende_gesehen` kennen das Ende des ersten Lesens schon.
+    """
 
     sitzung: Sitzung
     entry_id: str
     begonnen: float = field(default_factory=time.monotonic)
     zuletzt: float = field(default_factory=time.monotonic)
     aufraeumen: Any = None
+    aufgabe: asyncio.Task | None = None
+    fehler: str | None = None
+    gescheitert: float = 0.0
+    betrachter: set[Any] = field(default_factory=set)
+    ende_gesehen: set[Any] = field(default_factory=set)
+
+    def liest(self) -> bool:
+        return self.aufgabe is not None and not self.aufgabe.done()
 
     def endet(self) -> float:
         return min(self.zuletzt + RUHE_S, self.begonnen + LAENGSTENS_S)
@@ -79,13 +102,27 @@ def _geraet_finden(hass: HomeAssistant, kennung: str) -> tuple[ConfigEntry, Any,
 
 
 @callback
-def _schliessen(hass: HomeAssistant, kennung: str, nur: Offen | None = None) -> None:
-    """Die Sitzung des Geräts schließen; mit `nur` lediglich diese, keine spätere."""
-    if nur is not None and _sitzungen(hass).get(kennung) is not nur:
-        return
+def _schliessen(hass: HomeAssistant, kennung: str) -> None:
+    """Die Sitzung des Geräts für alle Verbindungen schließen."""
     offen = _sitzungen(hass).pop(kennung, None)
-    if offen is not None and offen.aufraeumen is not None:
+    if offen is None:
+        return
+    if offen.aufraeumen is not None:
         offen.aufraeumen()
+    if offen.aufgabe is not None:
+        offen.aufgabe.cancel()
+    for verbindung in offen.betrachter:
+        verbindung.subscriptions.pop((_DATEN, kennung), None)
+    offen.betrachter.clear()
+
+
+@callback
+def _betrachten(kennung: str, offen: Offen, verbindung) -> None:
+    """Die Verbindung zeigt das Gerät; reißt sie ab, zählt sie nicht mehr, die Sitzung bleibt."""
+    if verbindung in offen.betrachter:
+        return
+    offen.betrachter.add(verbindung)
+    verbindung.subscriptions[(_DATEN, kennung)] = lambda: offen.betrachter.discard(verbindung)
 
 
 @callback
@@ -109,9 +146,10 @@ def _aufraeumen_planen(hass: HomeAssistant, kennung: str) -> None:
 
 
 @callback
-def _lebenszeichen(hass: HomeAssistant, kennung: str, offen: Offen) -> None:
-    """Ein Befehl an die Sitzung: Die Ruhezeit beginnt neu."""
+def _lebenszeichen(hass: HomeAssistant, kennung: str, offen: Offen, verbindung) -> None:
+    """Ein Befehl an die Sitzung: Die Ruhezeit beginnt neu, die Verbindung zählt als Betrachter."""
     offen.zuletzt = time.monotonic()
+    _betrachten(kennung, offen, verbindung)
     _aufraeumen_planen(hass, kennung)
 
 
@@ -131,16 +169,71 @@ def _offen(hass: HomeAssistant, kennung: str) -> Offen:
     return offen
 
 
-async def _neu_oeffnen(hass: HomeAssistant, kennung: str) -> Offen:
-    """Eine Sitzung anlegen: alle Menüs des Geräts einmal lesen; sie endet mit dem Eintrag."""
+@callback
+def _neu_oeffnen(hass: HomeAssistant, kennung: str) -> Offen:
+    """Eine Sitzung mit ihrem Gerüst anlegen und ihre Menüs lesen lassen; sie endet mit dem Eintrag."""
     if (gefunden := _geraet_finden(hass, kennung)) is None:
         raise SitzungFehler("unbekanntes_geraet")
     entry, client, praefix, fct_type = gefunden
-    sitzung = Sitzung(client, praefix, fct_type)
-    await sitzung.oeffnen()
-    offen = _sitzungen(hass)[kennung] = Offen(sitzung, entry.entry_id)
-    entry.async_on_unload(lambda: _schliessen(hass, kennung, offen))
+    offen = _sitzungen(hass)[kennung] = Offen(Sitzung(client, praefix, fct_type), entry.entry_id)
+    _beim_entladen_schliessen(hass, entry)
+    _lesen_starten(hass, kennung, offen, entry)
     return offen
+
+
+@callback
+def _lesen_starten(hass: HomeAssistant, kennung: str, offen: Offen, entry: ConfigEntry) -> None:
+    """Das erste Lesen beginnen oder nach einem Fehler fortsetzen; Gelesenes bleibt stehen."""
+    offen.fehler = None
+    offen.ende_gesehen.clear()
+    offen.aufgabe = entry.async_create_background_task(
+        hass, _erstes_lesen(offen), f"{DOMAIN}_ebene_auf_zeit_{kennung}"
+    )
+
+
+@callback
+def _nach_fehler_weiterlesen(hass: HomeAssistant, kennung: str, offen: Offen, sofort: bool) -> None:
+    """Ist das erste Lesen gescheitert, liest Öffnen die fehlenden Menüs sofort nach, Auffrischen im Takt.
+
+    So steht die Meldung bis zur nächsten Auffrischung in der Ansicht.
+    """
+    if offen.fehler is None or offen.liest():
+        return
+    if not sofort and time.monotonic() - offen.gescheitert < AUFFRISCHEN_S - SPIELRAUM_S:
+        return
+    if (entry := hass.config_entries.async_get_entry(offen.entry_id)) is not None:
+        _lesen_starten(hass, kennung, offen, entry)
+
+
+@callback
+def _beim_entladen_schliessen(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Ein Haken je geladenem Eintrag schließt beim Entladen dessen Sitzungen; er hält keine davon fest."""
+    haken = hass.data.setdefault(f"{_DATEN}_entladen", set())
+    if entry.entry_id in haken:
+        return
+    haken.add(entry.entry_id)
+
+    @callback
+    def _entladen() -> None:
+        haken.discard(entry.entry_id)
+        for kennung, offen in list(_sitzungen(hass).items()):
+            if offen.entry_id == entry.entry_id:
+                _schliessen(hass, kennung)
+
+    entry.async_on_unload(_entladen)
+
+
+async def _erstes_lesen(offen: Offen) -> None:
+    """Die noch fehlenden Menüs lesen; scheitert es, steht der Code an der Sitzung und geht mit jeder Antwort mit."""
+    try:
+        await offen.sitzung.oeffnen()
+    except SitzungFehler as fehler:
+        offen.fehler = fehler.code
+    except Exception:
+        _LOGGER.exception("Service- und Werksebene: Lesen der Menüs gescheitert")
+        offen.fehler = "nicht_lesbar"
+    if offen.fehler is not None:
+        offen.gescheitert = time.monotonic()
 
 
 def _zeit(monoton: float) -> str:
@@ -153,10 +246,14 @@ def _rest(bis: float, jetzt: float) -> float:
 
 def _antwort(kennung: str, offen: Offen, ebene: str) -> dict[str, Any]:
     sitzung, stand = offen.sitzung, offen.sitzung.stand(ebene)
+    gelesen, menues = sitzung.fortschritt
     return {
         "geraet": kennung,
         **offen.zeiten(),
         "ebene": ebene,
+        "liest": offen.liest(),
+        "fortschritt": {"gelesen": gelesen, "menues": menues},
+        "fehler": offen.fehler,
         "anzahl": {e: sitzung.anzahl(e) for e in EBENEN},
         "stand": _zeit(stand) if stand is not None else None,
         "bereiche": sitzung.bereiche(ebene),
@@ -168,20 +265,25 @@ def _fehler(connection, msg: dict[str, Any], fehler: SitzungFehler) -> None:
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/service/oeffnen", vol.Required("geraet"): KENNUNG}
+    {
+        vol.Required("type"): f"{DOMAIN}/service/oeffnen",
+        vol.Required("geraet"): KENNUNG,
+        vol.Optional("ebene", default=EBENEN[0]): EBENE,
+    }
 )
 @websocket_api.require_admin
-@websocket_api.async_response
-async def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Die Sitzung öffnen: alle Menüs des Geräts einmal lesen; eine lebende Sitzung lebt weiter."""
+@callback
+def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Die Sitzung öffnen oder sich an die lebende hängen; Antwort sofort, die Werte folgen über `lesen`."""
     kennung = msg["geraet"]
     try:
-        offen = _lebend(hass, kennung) or await _neu_oeffnen(hass, kennung)
+        offen = _lebend(hass, kennung) or _neu_oeffnen(hass, kennung)
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
-    _lebenszeichen(hass, kennung, offen)
-    connection.send_result(msg["id"], _antwort(kennung, offen, EBENEN[0]))
+    _nach_fehler_weiterlesen(hass, kennung, offen, sofort=True)
+    _lebenszeichen(hass, kennung, offen, connection)
+    connection.send_result(msg["id"], _antwort(kennung, offen, msg["ebene"]))
 
 
 @websocket_api.websocket_command(
@@ -194,11 +296,17 @@ async def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Die Menüs einer Ebene auffrischen; zählt als Lebenszeichen."""
+    """Die Menüs einer Ebene auffrischen, während des ersten Lesens nur dessen Stand; ein Lebenszeichen."""
     try:
         offen = _offen(hass, msg["geraet"])
-        _lebenszeichen(hass, msg["geraet"], offen)
-        await offen.sitzung.lesen(msg["ebene"])
+        _lebenszeichen(hass, msg["geraet"], offen, connection)
+        _nach_fehler_weiterlesen(hass, msg["geraet"], offen, sofort=False)
+        if not offen.liest():
+            # Erst das Ende des ersten Lesens melden, ab der nächsten Anfrage auffrischen:
+            # Sonst wartet die Meldung auf eine ganze Runde über die zuerst gelesenen Menüs.
+            if connection in offen.ende_gesehen:
+                await offen.sitzung.lesen(msg["ebene"])
+            offen.ende_gesehen.add(connection)
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
@@ -220,7 +328,7 @@ async def _ws_schreiben(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     kennung = msg["geraet"]
     try:
         offen = _offen(hass, kennung)
-        _lebenszeichen(hass, kennung, offen)
+        _lebenszeichen(hass, kennung, offen, connection)
         ergebnis = await offen.sitzung.schreiben(msg["oid"], msg["wert"])
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
@@ -243,7 +351,7 @@ def _ws_verlaengern(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
         _fehler(connection, msg, fehler)
         return
     offen.begonnen = time.monotonic()
-    _lebenszeichen(hass, msg["geraet"], offen)
+    _lebenszeichen(hass, msg["geraet"], offen, connection)
     connection.send_result(msg["id"], offen.zeiten())
 
 
@@ -253,8 +361,13 @@ def _ws_verlaengern(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
 @websocket_api.require_admin
 @callback
 def _ws_schliessen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Die Sitzung schließen; danach fragt sie die Anlage nicht mehr."""
-    _schliessen(hass, msg["geraet"])
+    """Die Ansicht dieser Verbindung schließen; geht die letzte, fragt die Sitzung die Anlage nicht mehr."""
+    kennung = msg["geraet"]
+    if (offen := _sitzungen(hass).get(kennung)) is not None:
+        offen.betrachter.discard(connection)
+        connection.subscriptions.pop((_DATEN, kennung), None)
+        if not offen.betrachter:
+            _schliessen(hass, kennung)
     connection.send_result(msg["id"], {"ok": True})
 
 

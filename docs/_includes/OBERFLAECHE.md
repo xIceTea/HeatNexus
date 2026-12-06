@@ -157,8 +157,14 @@ falsch gesetzte Werte den Betrieb der Anlage stören können.
 
 **Öffnen.** Im Reiter „Wartung“ steht die Karte „Service- und Werksebene“ mit
 einer Zeile je Gerät. Alternativ hält man den Reiter „Wartung“ fünf Sekunden
-gedrückt. Nach einer Rückfrage mit der Wahl des Geräts liest HeatNexus dessen
-Menüs und zeigt sie im eigenen Reiter „Service“, solange die Sitzung offen ist.
+gedrückt. Nach einer Rückfrage mit der Wahl des Geräts erscheint sofort der
+eigene Reiter „Service“ mit den Namen aller Werte, und HeatNexus liest die
+Menüs des Geräts. Eine Zeile zeigt, wie viele Menüs schon gelesen sind, und
+jeder Wert erscheint, sobald sein Menü da ist. Liefert die Steuerung nach fünf
+Minuten nicht alle Menüs, erscheint eine Meldung, und die schon gelesenen Werte
+bleiben sichtbar. Die fehlenden Menüs liest HeatNexus beim nächsten Auffrischen
+oder erneuten Öffnen nach. Hat die Anlage mehrere Geräte, wechselt man
+oben über eine Leiste zum nächsten, ohne die Ansicht zu verlassen.
 
 **Lesen.** Solange die Ansicht offen ist, liest HeatNexus die gewählte Ebene
 alle 30 Sekunden neu, je Menü eine Abfrage. Ist die Ansicht verlassen, fragt
@@ -174,11 +180,11 @@ Bereich nennt, und die Werte des Estrichprogramms. Die Werksebene ist in der
 Sitzung ganz nur lesbar und trägt dafür das Abzeichen „Nur lesen“. Eine
 Entität desselben Werts zeigt die Änderung mit ihrem nächsten Abruf.
 
-**Dauer.** Die Sitzung endet mit „Schließen“, 15 Minuten nachdem die Ansicht
-verlassen wurde, und spätestens 60 Minuten nach dem Öffnen. „Verlängern“ setzt
-diese 60 Minuten neu. Danach bleiben weder Entitäten noch zusätzliche Abfragen
-zurück. Liefert eine Steuerung keine Menüs, lassen sich die Ebenen dort nicht
-öffnen.
+**Dauer.** Die Sitzung endet mit „Schließen“ in der letzten offenen Ansicht,
+15 Minuten nachdem die Ansicht verlassen wurde, und spätestens 60 Minuten nach
+dem Öffnen. „Verlängern“ setzt diese 60 Minuten neu. Danach bleiben weder
+Entitäten noch zusätzliche Abfragen zurück. Liefert eine Steuerung keine Menüs,
+lassen sich die Ebenen dort nicht öffnen.
 
 ## Fenster „Darstellung“
 
