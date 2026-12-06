@@ -16,6 +16,8 @@ KESSEL = "/1/60/0"
 HEIZKREIS = "/1/60/5"
 HYSTERESE = f"{KESSEL}/9/21/0"  # Zahl -20 … 0 K, Schritt 1, Serviceebene
 AUSWAHL = f"{KESSEL}/41/51/0"  # Auswahl [0, 1], Serviceebene
+BETREIBER = f"{KESSEL}/14/80/0"  # Heizflächenreinigung Dauer, Zahl 0 … 10, Betreiberebene
+WERK = f"{KESSEL}/40/92/0"  # Korrektur Menge Förderschnecke Kaminkehrer, Werksebene ohne Entität
 
 
 @pytest.fixture(autouse=True)
@@ -86,7 +88,20 @@ async def test_der_abruf_liest_kein_menue_der_ebene():
     spiel.anfragen.clear()
     await client.fetch_all()
     assert not _menueabrufe(spiel)
-    assert not set(sitzung._werte) & client.abrufplan
+    fach = {oid for oid, w in sitzung._werte.items() if w["ebene"] in ("service", "oem")}
+    assert fach and not fach & client.abrufplan
+
+
+async def test_vier_ebenen_info_nur_lesbar_betreiber_stellbar():
+    """Wie am Bediengerät: Infoebene zeigt nur, Betreiberebene stellt, beide aus denselben Menüs."""
+    _, spiel, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    assert all(sitzung.anzahl(e) for e in ("info", "operate", "service", "oem"))
+    assert {w["nur_lesen"] for b in sitzung.bereiche("info") for w in b["werte"]} == {"infoebene"}
+    assert _wert(sitzung, "operate", BETREIBER)["schreibbar"]
+    assert sitzung.ebene(BETREIBER) == "operate" and sitzung.ebene(HYSTERESE) == "service"
+    gelesen = {url.split("?")[0] for url, _ in spiel.anfragen if "/lookup" in url}
+    assert len(gelesen) == len(spiel.funktionen[KESSEL]["menus"]) + 1, "jedes Menü einmal"
 
 
 async def test_schreiben_liest_zurueck_und_bleibt_aus_dem_gemeinsamen_bestand():
@@ -206,6 +221,23 @@ async def test_fehler_beim_zuruecklesen_zaehlt_als_versuch(fehler, bestaetigt):
 
     assert ergebnis["geschrieben"] is True and ergebnis["bestaetigt"] is bestaetigt
     assert len(versuche) == (fehler + 1 if bestaetigt else NACHFASS_ANZAHL)
+
+
+async def test_unbestaetigt_gilt_bis_zum_naechsten_lesen(monkeypatch):
+    """N3: Ohne Rücklesung trägt der Wert die Marke; das nächste Lesen des Menüs nimmt sie weg."""
+    from custom_components.heatnexus.client import ebene_auf_zeit
+    from custom_components.heatnexus.const import NACHFASS_ANZAHL
+
+    client, spiel, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    _put_nachbilden(client, spiel)
+    _datapoint_wirft(client, NACHFASS_ANZAHL)
+    ergebnis = await sitzung.schreiben(HYSTERESE, -6)
+    assert ergebnis["bestaetigt"] is False and _wert(sitzung, "service", HYSTERESE)["unbestaetigt"]
+
+    monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)
+    await sitzung.lesen("service")
+    assert _wert(sitzung, "service", HYSTERESE)["unbestaetigt"] is False
 
 
 async def test_geschlossene_verbindung_beim_schreiben_heisst_nicht_erreichbar():

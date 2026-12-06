@@ -31,6 +31,8 @@ CONF_WRITABLE_ADVANCED = "writable_advanced"
 CONF_ZEITWERTE = "zeitwerte"
 CONF_ZUSATZWERTE = "zusatzwerte"
 CONF_ZUSATZGRUPPEN = "zusatzgruppen"
+# Kennungen, die der Nutzer aus der Menüansicht aufgenommen hat; die Erkennung legt sie unabhängig von der Ebene an.
+CONF_AUFGENOMMEN = "aufgenommen"
 
 # Abgeleitete Werte nach ihrer Herkunft. Die Gruppe steht im Deskriptor; die
 # Auswahl in den Optionen kreuzt Gruppen an, nicht Einzelwerte.

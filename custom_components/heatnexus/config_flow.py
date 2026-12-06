@@ -47,6 +47,7 @@ import voluptuous as vol
 from . import (
     abruflage,
     abrufwahl,
+    aufnehmen,
     device_db,
     protokoll,
     sparbestand,
@@ -1194,6 +1195,7 @@ class WindhagerOptionsFlow(OptionsFlow):
         neu = normalize_options(user_input)
         abrufwahl.uebernehmen(je_anlage, neu, wahl)
         sparbestand.behalten(je_anlage, neu)
+        aufnehmen.behalten(je_anlage, neu)
         if GRUPPE_INDIVIDUELL in gruppen:
             # Der zweite Schritt zeigt die Einzelwerte, vorbelegt mit dem,
             # was die Gruppen ergeben.

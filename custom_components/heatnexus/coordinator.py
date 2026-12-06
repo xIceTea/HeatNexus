@@ -8,6 +8,7 @@ from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING
 
+from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -316,6 +317,15 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
             return self._letzter_stand()
+
+    @callback
+    def wert_uebernehmen(self, oid: str, wert: str | None) -> None:
+        """Einen anderswo gelesenen Wert des Abrufplans in den Bestand legen und die Zuhörer wecken."""
+        if oid not in self.client.abrufplan or self.data is None:
+            return
+        self.client._gelesenes_uebernehmen([(oid, wert)], nur_plan=True)
+        self.data.setdefault("oids", {})[oid] = wert
+        self.async_update_listeners()
 
     async def werte_nachlesen(self, oids: list[str]) -> dict | None:
         """Einzelne Adressen sofort lesen und in den Bestand legen; None bei Fehlschlag.

@@ -441,6 +441,7 @@ class WindhagerHttpClient(
             self._strukturlauf_gescheitert()
             return
 
+        self.aufgenommen_geprueft = frozenset(self.aufgenommen)
         _LOGGER.info(
             "%s eingelesen: %d Datenpunkte, %d Entitäten, davon %d aktiv – "
             "%d Anfragen (%d für die Menü-Ebenen), %.1f s",

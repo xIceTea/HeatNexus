@@ -456,6 +456,13 @@ export function browserAttrappe() {
         else auftraege.shift().ruf();
       }
     },
+    /** Nur die Zeitaufträge mit höchstens dieser Frist ausführen; längere warten weiter. */
+    zeitBis(ms) {
+      for (let auftrag; (auftrag = auftraege.find((eintrag) => eintrag.ms <= ms)); ) {
+        austragen(auftraege, auftrag.kennung);
+        auftrag.ruf();
+      }
+    },
     /** Nur die vorgemerkten Bilder zeichnen. */
     bilderLaufenLassen() {
       while (bilder.length) bilder.shift().ruf(0);

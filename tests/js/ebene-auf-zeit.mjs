@@ -1,5 +1,5 @@
 /**
- * Service- und Werksebene auf Zeit im Panel: Einstieg, Öffnen, Lesen, Schreiben, Schließen.
+ * Menüansicht auf Zeit im Panel: Einstieg, Öffnen, Ebenen, Lesen, Schreiben, Aufnehmen, Schließen.
  *
  * Aufruf: `node ebene-auf-zeit.mjs <panel.js> <daten.json>`
  *
@@ -26,6 +26,8 @@ const GERAET = "SN1-25-0";
 const OID = "/1/15/0/20/10/0";
 const ESTRICH = "/1/15/0/4/60/0";
 const SPERRE = "/1/15/0/39/90/0";
+const BETREIBER = "/1/15/0/14/80/0";
+const HYSTERESE = "/1/15/0/20/11/0";
 
 function eintrag(oid, name, wert, mehr = {}) {
   return { oid, name, ebene: "service", bereich: "Parameter", wert, text: null, einheit: "°C", art: "wert", schreibbar: false, nur_lesen: "ohne_bereich", ...mehr };
@@ -53,7 +55,23 @@ function antwortLesen(ebene = "service") {
           },
           { name: "Estrich", werte: [eintrag(ESTRICH, "Estrichprogramm", "0", { nur_lesen: "estrich" })] },
         ]
-      : [];
+      : ebene === "operate"
+        ? [
+            {
+              name: "Reinigung",
+              werte: [
+                eintrag(BETREIBER, "Heizflächenreinigung Dauer", "2", {
+                  ebene, art: "zahl", min: 0, max: 10, schritt: 1, einheit: "min", schreibbar: true, nur_lesen: null,
+                }),
+              ],
+            },
+          ]
+        : ebene === "info"
+          ? [
+              { name: "Messwerte", werte: [eintrag("/1/15/0/0/1/0", "Kesseltemperatur", "71.0", { ebene, nur_lesen: "infoebene" })] },
+              { name: "Modulinfo", werte: [eintrag("/1/15/0/5/1/0", "Softwareversion", "2.1", { ebene, einheit: null, nur_lesen: "infoebene" })] },
+            ]
+          : [];
   return {
     geraet: GERAET,
     endet: new Date(jetzt + 15 * 60000).toISOString(),
@@ -79,8 +97,8 @@ function panelBauen({ admin = true, antworten = {}, reiter: start = "wartung", d
       gerufen.push(nachricht);
       const art = String(nachricht.type || "").replace("heatnexus/service/", "");
       if (art in antworten) return antworten[art](nachricht);
-      if (art === "oeffnen") return antwortLesen("service");
-      if (art === "lesen") return antwortLesen(nachricht.ebene);
+      if (art === "oeffnen") return antwortLesen(nachricht.ebene || "service");
+      if (art === "lesen") return { ...antwortLesen(nachricht.ebene), nachgelesen: "bereich" in nachricht ? new Date().toISOString() : null };
       if (art === "verlaengern") return { rest_s: 900, rest_spaetestens_s: 3600 };
       if (art === "schliessen") return { ok: true };
       return {};
@@ -109,12 +127,17 @@ const knopf = (element, text) => wurzel(element).querySelectorAll(".dialog-taste
 const reiter = (element, schluessel) => wurzel(element).querySelector(`[data-reiter="${schluessel}"]`);
 const arten = (gerufen) => gerufen.map((nachricht) => nachricht.type.replace("heatnexus/service/", ""));
 
+/** Die Karte öffnet die Infoebene; der Wechsel in die Serviceebene fragt einmal nach. */
 async function oeffnen(optionen) {
   const panel = panelBauen(optionen);
-  const zeile = wurzel(panel.element).querySelector(".eb-eintrag");
-  zeile.ausloesen("click");
-  knopf(panel.element, "Öffnen").ausloesen("click");
+  wurzel(panel.element).querySelector(".eb-eintrag").ausloesen("click");
   await abwarten();
+  if (panel.element._ebene && panel.element._ebene.ebene !== "service") {
+    wurzel(panel.element).querySelector('[data-ebene="service"]').ausloesen("click");
+    await abwarten();
+    knopf(panel.element, "Öffnen").ausloesen("click");
+    await abwarten();
+  }
   return panel;
 }
 
@@ -124,29 +147,108 @@ const faelle = [];
 {
   const { element } = panelBauen();
   const karte = wurzel(element).querySelector(".eb-einstieg");
-  if (!karte) throw new Error("keine Karte „Service- und Werksebene“ im Reiter Wartung");
+  if (!karte) throw new Error("keine Karte „Menüansicht“ im Reiter Wartung");
   const zeilen = karte.querySelectorAll(".eb-eintrag");
   if (!zeilen.length || zeilen.some((zeile) => zeile.disabled)) throw new Error("die Einträge fehlen oder sind gesperrt");
   if (!reiter(element, "wartung").classList.contains("eb-halten")) throw new Error("der Reiter Wartung hält nicht");
   faelle.push("Wartung: Karte mit Gerät, Reiter mit langem Druck");
 }
 
-// --- Ohne Administrator: gesperrt, kein langer Druck --------------------------
+// --- Ohne Administrator: Info und Betreiber, kein langer Druck, kein Aufnehmen --
 {
-  const { element } = panelBauen({ admin: false });
+  const { element, gerufen } = panelBauen({ admin: false });
   const karte = wurzel(element).querySelector(".eb-einstieg");
   const zeilen = karte.querySelectorAll(".eb-eintrag");
-  if (!zeilen.every((zeile) => zeile.disabled)) throw new Error("ohne Administrator ist ein Eintrag bedienbar");
-  if (!karte.textContent.includes("Nur Administratoren")) throw new Error("der Hinweis für Nicht-Administratoren fehlt");
+  if (!zeilen.length || zeilen.some((zeile) => zeile.disabled)) throw new Error("ohne Administrator ist ein Eintrag gesperrt");
   if (reiter(element, "wartung").classList.contains("eb-halten")) throw new Error("ohne Administrator hält der Reiter");
-  faelle.push("ohne Administrator: gesperrt, kein langer Druck");
+  zeilen[0].ausloesen("click");
+  await abwarten();
+  const auf = gerufen.find((nachricht) => nachricht.type === "heatnexus/service/oeffnen");
+  if (!auf || auf.ebene !== "info" || knopf(element, "Öffnen")) throw new Error(`ohne Administrator öffnete ${JSON.stringify(auf)}`);
+  const ebenen = wurzel(element).querySelector(".eb-segment").querySelectorAll("button").map((taste) => taste.dataset.ebene);
+  if (ebenen.join() !== "info,operate") throw new Error(`Ebenen ohne Administrator: ${ebenen}`);
+  wurzel(element).querySelector('[data-ebene="operate"]').ausloesen("click");
+  await abwarten();
+  const stellbar = wurzel(element).querySelector(`[data-oid="${BETREIBER}"]`);
+  if (!stellbar || stellbar.tagName !== "BUTTON") throw new Error("der Betreiberwert ist nicht stellbar");
+  if (wurzel(element).querySelector(".eb-aufnahme")) throw new Error("ohne Administrator steht eine Taste „Aufnehmen“");
+  faelle.push("ohne Administrator: Info und Betreiber stellbar, kein langer Druck");
+}
+
+// --- „Neu lesen“ liest den gezeigten Bereich, danach zehn Sekunden Pause --------
+{
+  const { element, gerufen } = panelBauen({ admin: false });
+  wurzel(element).querySelector(".eb-eintrag").ausloesen("click");
+  await abwarten();
+  wurzel(element).querySelector('[data-bereich="1"]').ausloesen("click");
+  gerufen.length = 0;
+  const taste = () => wurzel(element).querySelector('[data-aktion="neu_lesen"]');
+  if (!taste() || taste().disabled) throw new Error("ohne Administrator fehlt „Neu lesen“ auf der Infoebene");
+  taste().ausloesen("click");
+  if (!taste().disabled || !taste().classList.contains("laedt")) throw new Error("während des Lesens ist die Taste frei");
+  await abwarten();
+  const lesen = gerufen.filter((nachricht) => nachricht.type === "heatnexus/service/lesen");
+  if (lesen.length !== 1 || lesen[0].ebene !== "info" || lesen[0].bereich !== "Modulinfo") throw new Error(`Neu lesen rief ${JSON.stringify(gerufen)}`);
+  if (!taste().disabled || taste().classList.contains("laedt")) throw new Error("nach dem Lesen ist die Taste sofort wieder frei");
+  if (!wurzel(element).querySelector(".eb-stand").textContent.startsWith("Gelesen um")) throw new Error("nach dem Lesen fehlt „Gelesen um“");
+  element._ebeneNeuLesen();
+  await abwarten();
+  if (gerufen.length !== 1) throw new Error("ein zweiter Druck in der Sperre las erneut");
+  uhr.ms += 10000;
+  zeit.zeitLaufenLassen();
+  if (taste().disabled) throw new Error("nach zehn Sekunden ist die Taste noch gesperrt");
+  faelle.push("Neu lesen: gezeigter Bereich, Sperre, auch ohne Administrator");
+}
+
+// --- Service und Werk nur nach der Warnung ------------------------------------
+{
+  const { element, gerufen } = panelBauen();
+  wurzel(element).querySelector(".eb-eintrag").ausloesen("click");
+  await abwarten();
+  const ebenen = wurzel(element).querySelector(".eb-segment").querySelectorAll("button").map((taste) => taste.dataset.ebene);
+  if (ebenen.join() !== "info,operate,service,oem") throw new Error(`Ebenen für Administratoren: ${ebenen}`);
+  wurzel(element).querySelector('[data-ebene="oem"]').ausloesen("click");
+  await abwarten();
+  if (!knopf(element, "Öffnen") || !wurzel(element).textContent.includes("Nur für Fachkundige.")) throw new Error("die Werksebene öffnet ohne Warnung");
+  document.ausloesen("keydown", { key: "Escape" });
+  await abwarten();
+  if (element._ebene.ebene !== "info" || arten(gerufen).includes("lesen")) throw new Error("der Abbruch wechselte die Ebene");
+  faelle.push("Service und Werk: Warnung vor dem Wechsel, Abbruch bleibt");
+}
+
+// --- Aufnehmen: vormerken, Zustand an der Taste, Zahl beim Schließen -----------
+{
+  const mitAufnahme = (ebene) => {
+    const antwort = antwortLesen(ebene);
+    (antwort.bereiche[0] || { werte: [] }).werte.forEach((e) => (e.aufnahme = { zustand: "ohne", vorgemerkt: null, kosten: 0.05 }));
+    return antwort;
+  };
+  const antworten = {
+    oeffnen: (nachricht) => mitAufnahme(nachricht.ebene),
+    lesen: (nachricht) => mitAufnahme(nachricht.ebene),
+    aufnehmen: (nachricht) => ({ oid: nachricht.oid, aufnahme: { zustand: "ohne", vorgemerkt: true, kosten: 0.05 }, vorgemerkt: 1 }),
+  };
+  const { element, gerufen } = await oeffnen({ antworten });
+  const taste = () => wurzel(element).querySelector(`[data-aufnahme="${HYSTERESE}"]`);
+  if (!taste() || taste().getAttribute("aria-pressed") !== "false") throw new Error("die Taste „Aufnehmen“ fehlt");
+  if (!wurzel(element).querySelector(`[data-oid="${HYSTERESE}"]`).textContent.includes("+0,05 Abfragen je Durchlauf")) {
+    throw new Error("die Kosten stehen nicht an der Zeile");
+  }
+  taste().ausloesen("click");
+  await abwarten();
+  const auf = gerufen.find((nachricht) => nachricht.type === "heatnexus/service/aufnehmen");
+  if (!auf || auf.oid !== HYSTERESE || auf.an !== true || auf.geraet !== GERAET) throw new Error(`Aufnehmen rief ${JSON.stringify(auf)}`);
+  if (taste().getAttribute("aria-pressed") !== "true" || !taste().classList.contains("vorgemerkt")) throw new Error("die Taste zeigt die Vormerkung nicht");
+  if (!wurzel(element).querySelector(".eb-vorgemerkt")) throw new Error("der Hinweis auf das Ende der Sitzung fehlt");
+  if (!element._ebeneSchlusstext(element._ebene).includes("übernimmt 1")) throw new Error("Schließen nennt die Vormerkungen nicht");
+  faelle.push("Aufnehmen: Kosten, Vormerkung an der Taste, Zahl beim Schließen");
 }
 
 // --- Öffnen ruft den Server und zeigt den Reiter „Service“ --------------------
 {
   const { element, gerufen } = await oeffnen();
   const auf = gerufen.find((nachricht) => nachricht.type === "heatnexus/service/oeffnen");
-  if (!auf || auf.geraet !== GERAET) throw new Error(`Öffnen rief ${JSON.stringify(gerufen)}`);
+  if (!auf || auf.geraet !== GERAET || auf.ebene !== "info") throw new Error(`Öffnen rief ${JSON.stringify(gerufen)}`);
   if (element._reiter !== "service" || !reiter(element, "service")) throw new Error("kein Reiter Service nach dem Öffnen");
   const zeilen = zeilenVon(element);
   if (zeilen.length !== 3) throw new Error(`${zeilen.length} Wertzeilen statt drei im ersten Menü`);
@@ -233,7 +335,7 @@ const faelle = [];
 // --- Angenommen, aber nicht zurückgelesen: geschrieben, noch nicht bestätigt --
 {
   const antworten = {
-    schreiben: () => ({ geschrieben: true, bestaetigt: false, alt: "75.0", wert: antwortLesen().bereiche[0].werte[0] }),
+    schreiben: () => ({ geschrieben: true, bestaetigt: false, alt: "75.0", wert: { ...antwortLesen().bereiche[0].werte[0], unbestaetigt: true } }),
   };
   const { element } = await oeffnen({ antworten });
   wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
@@ -247,6 +349,9 @@ const faelle = [];
   if (!text.includes("72") || !text.includes("noch nicht bestätigt")) throw new Error(`unbestätigt lautet ${text}`);
   if (meldung.classList.contains("warm") || meldung.classList.contains("gut")) throw new Error("unbestätigt steht als Fehler oder Erfolg da");
   faelle.push("unbestätigt: geschrieben, noch nicht bestätigt, kein Fehler");
+  const zeile = wurzel(element).querySelector(`[data-oid="${OID}"]`).textContent;
+  if (!zeile.includes("Nicht bestätigt") || !zeile.includes("75") || zeile.includes("72")) throw new Error(`die Zeile lautet ${zeile}`);
+  faelle.push("unbestätigt: die Zeile zeigt den gelesenen Wert als nicht bestätigt");
 }
 
 // --- Auswahl: Liste der Anlage, geschrieben wird die Zahl ---------------------
@@ -349,9 +454,14 @@ const faelle = [];
   const { element } = panelBauen();
   const taste = reiter(element, "wartung");
   taste.ausloesen("pointerdown", { button: 0, isPrimary: true, clientX: 10, clientY: 10 });
-  if (!wurzel(element).querySelector(".eb-blase")) throw new Error("beim Halten fehlt die Blase");
-  zeit.zeitLaufenLassen();
-  if (!knopf(element, "Öffnen")) throw new Error("nach dem Halten keine Rückfrage");
+  if (wurzel(element).querySelector(".eb-blase") || taste.classList.contains("eb-haelt")) throw new Error("die Blase kam vor der halben Sekunde");
+  zeit.zeitBis(500);
+  const blase = wurzel(element).querySelector(".eb-blase");
+  if (!blase || !taste.classList.contains("eb-haelt")) throw new Error("nach einer halben Sekunde fehlen Ring und Blase");
+  if (!blase.textContent.includes("3 s")) throw new Error(`Restzeit nach einer halben Sekunde: ${blase.textContent}`);
+  if (knopf(element, "Öffnen")) throw new Error("die Rückfrage kam vor drei Sekunden");
+  zeit.zeitBis(3000);
+  if (!knopf(element, "Öffnen")) throw new Error("nach drei Sekunden keine Rückfrage");
   taste.ausloesen("pointerup");
   taste.ausloesen("click", { detail: 1 });
   if (!knopf(element, "Öffnen")) throw new Error("der Klick beim Loslassen schloss die Rückfrage");
@@ -362,11 +472,34 @@ const faelle = [];
 {
   const { element } = panelBauen();
   const taste = reiter(element, "wartung");
-  taste.ausloesen("pointerdown", { button: 0, isPrimary: true, clientX: 10, clientY: 10 });
-  taste.ausloesen("pointerup");
+  const { element: panel } = panelBauen({ reiter: "uebersicht" });
+  const tipp = reiter(panel, "wartung");
+  let haelt = false;
+  tipp.classList.add = ((hinzu) => (name) => ((haelt ||= name === "eb-haelt"), hinzu(name)))(tipp.classList.add.bind(tipp.classList));
+  halten(tipp);
+  tipp.ausloesen("pointerup");
+  tipp.ausloesen("click", { detail: 1 });
   zeit.zeitLaufenLassen();
-  if (knopf(element, "Öffnen") || wurzel(element).querySelector(".eb-blase")) throw new Error("Loslassen brach nicht ab");
-  faelle.push("kurzer Druck: keine Rückfrage");
+  if (haelt || wurzel(panel).querySelector(".eb-blase")) throw new Error("ein kurzer Tipp zeigte den Ring");
+  if (panel._reiter !== "wartung") throw new Error("ein kurzer Tipp wechselte den Reiter nicht");
+  faelle.push("kurzer Druck: keine Rückfrage, kein Ring, Reiter wechselt");
+}
+
+// --- Abgebrochener langer Druck wechselt den Reiter nicht ----------------------
+for (const [art, abbruch] of [
+  ["Loslassen nach 1,5 s", (taste) => taste.ausloesen("pointerup")],
+  ["Wegziehen", (taste) => { taste.ausloesen("pointerleave"); zeit.fenster.ausloesen("pointerup"); }],
+]) {
+  const { element } = panelBauen({ reiter: "uebersicht" });
+  const taste = reiter(element, "wartung");
+  halten(taste);
+  zeit.zeitBis(1500);
+  abbruch(taste);
+  taste.ausloesen("click", { detail: 1 });
+  zeit.zeitLaufenLassen();
+  if (knopf(element, "Öffnen")) throw new Error(`${art}: Rückfrage trotz Abbruch`);
+  if (element._reiter !== "uebersicht") throw new Error(`${art}: der Reiter wechselte`);
+  faelle.push(`abgebrochener langer Druck (${art}): Reiter bleibt`);
 }
 
 // --- Verschieben beim Halten bricht ab ----------------------------------------
@@ -409,6 +542,7 @@ const faelle = [];
 // --- Verborgene Seite liest nicht ---------------------------------------------
 {
   const { element, gerufen } = await oeffnen();
+  gerufen.length = 0;
   document.visibilityState = "hidden";
   zeit.takteAusloesen(30000);
   await abwarten();
@@ -421,6 +555,7 @@ const faelle = [];
 // --- Neuaufbau liest nicht, der Wechsel in den Reiter holt nach ----------------
 {
   const { element, gerufen } = await oeffnen();
+  gerufen.length = 0;
   uhr.ms += 10000;
   element._gebaut = false;
   element._zeichnen();
@@ -437,7 +572,8 @@ const faelle = [];
 {
   const auf = aufschub();
   const { element, gerufen } = panelBauen({ antworten: { oeffnen: () => auf.versprechen } });
-  wurzel(element).querySelector(".eb-eintrag").ausloesen("click");
+  halten(reiter(element, "wartung"));
+  zeit.zeitLaufenLassen();
   knopf(element, "Öffnen").ausloesen("click");
   await abwarten();
   document.ausloesen("keydown", { key: "Escape" });

@@ -22,6 +22,7 @@ const T_OHNE_ANGEBOT = t("Der Sparbestand hilft nur am InfoWIN Touch mit Softwar
 const T_NUR_ADMIN = t("Ändern können nur Administratoren.");
 const T_RECHNET = t("Die Wirkung wird berechnet …");
 const T_RECHNUNG_FEHLT = t("Die Wirkung ließ sich nicht berechnen.");
+const T_WIRD_UEBERNOMMEN = t("Wird übernommen …");
 const T_UEBERNOMMEN = t("Übernommen.");
 const T_NEULADEN = t("Übernommen. Home Assistant lädt die Integration gleich neu, die Werte fehlen dabei kurz.");
 const T_NICHT_UEBERNOMMEN = t("Die Wahl konnte nicht übernommen werden.");
@@ -61,7 +62,7 @@ export const SparbestandMixin = (Basis) =>
       const abschnitt = knoten("div", "ab-spar");
       zustand.zeichnen = () => abschnitt.replaceChildren(...this._sparbestandTeile(abruf, zustand));
       zustand.zeichnen();
-      if (!zustand.antwort && !zustand.laeuft && !zustand.fehler) this._sparbestandRechnen(abruf, zustand);
+      if (!zustand.antwort && !zustand.laeuft && !zustand.fehler && !zustand.neuladen) this._sparbestandRechnen(abruf, zustand);
       return abschnitt;
     }
 
@@ -146,6 +147,7 @@ export const SparbestandMixin = (Basis) =>
     }
 
     _sparbestandRechnung(zustand) {
+      if (zustand.neuladen) return knoten("p", "ab-neben", this._t(T_WIRD_UEBERNOMMEN));
       if (zustand.fehler) return knoten("p", "ab-neben", this._t(T_RECHNUNG_FEHLT));
       if (!zustand.antwort) return knoten("p", "ab-neben", this._t(T_RECHNET));
       const { heute, wahl } = zustand.antwort;
@@ -189,11 +191,14 @@ export const SparbestandMixin = (Basis) =>
         const antwort = await this._hass.callWS({ type: "heatnexus/sparbestand/uebernehmen", geraet: abruf.geraet, aus: geordnet(zustand.aus) });
         zustand.gespeichert = antwort.aus;
         zustand.meldung = antwort.neuladen ? T_NEULADEN : T_UEBERNOMMEN;
+        // Der Eintrag lädt neu und kennt das Gerät bis dahin nicht; gerechnet wird erst mit der nächsten Lage.
+        zustand.neuladen = Boolean(antwort.neuladen);
       } catch (fehler) {
         console.warn("HeatNexus: Sparbestand ließ sich nicht übernehmen", fehler);
         zustand.meldung = T_NICHT_UEBERNOMMEN;
       }
       zustand.speichert = false;
+      if (zustand.neuladen) return zustand.zeichnen();
       // „Heute“ ist jetzt die übernommene Wahl.
       this._sparbestandRechnen(abruf, zustand);
     }

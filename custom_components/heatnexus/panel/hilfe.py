@@ -138,14 +138,14 @@ HILFE_KARTEN = {
     "Darstellung": (
         "Im Werkzeugmenü oben rechts legt „Darstellung“ fest, wie HeatNexus "
         "aussieht. Dort wählst du Farbsatz, Helligkeit, Kopfzeile und "
-        "Seitenleiste. Für das Schaubild stellst du Anordnung, Werte und "
-        "Beschriftung ein. Unter „Übersicht“ legst du fest, wo die Plaketten "
+        "Seitenleiste. Für das Schaubild wählst du „Bei wenig Platz“, Werte und "
+        "Beschriftung. Unter „Übersicht“ legst du fest, wo die Plaketten "
         "stehen und wann die Plakette der Verbindung erscheint. Bei mehreren Anlagen wählst du dort auch, ob "
         "der Reiter „Alle“ sie getrennt oder zusammen zeigt. Bei den "
         "Zeitprogrammen wählst du Schaltzeiten, Karten und die Farben der "
         "Balken. Die Wahl gilt für alle Reiter und nur für dich. Die Karte "
-        "„HeatNexus Anlagenschaubild“ im Dashboard übernimmt Anordnung, Werte "
-        "und Beschriftung des Benutzers, der sie ansieht."
+        "„HeatNexus Anlagenschaubild“ im Dashboard übernimmt „Bei wenig Platz“, "
+        "Werte und Beschriftung des Benutzers, der sie ansieht."
     ),
     "Anlagenübersicht": (
         "Der hydraulische Aufbau, gezeichnet aus dem, was die Anlage meldet. "

@@ -542,7 +542,7 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   /** Was die Karte nicht hier, sondern aus der Darstellung des Benutzers in HeatNexus nimmt. */
   _hinweisText() {
     return this._t(
-      "Die Karte übernimmt Anordnung, Werte und Beschriftung aus der „Darstellung“ in HeatNexus. Es gilt die Wahl des angemeldeten Benutzers."
+      "Die Karte übernimmt „Bei wenig Platz“, Werte und Beschriftung aus der „Darstellung“ in HeatNexus. Es gilt die Wahl des angemeldeten Benutzers."
     );
   }
 

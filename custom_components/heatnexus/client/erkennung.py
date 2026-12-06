@@ -174,6 +174,26 @@ class ErkennungMixin:
     # Positionen den Funktionsarten zu, die zweite benennt sie; welche eine
     # Steuerung ausliefert, hängt an ihrer Fassung.
     _STATISCHE_RESSOURCEN = ("xml/StaticNavAssignment.xml", "xml/StaticNav.xml")
+    # Kennungen aus der Menüansicht: Sie entstehen auch außerhalb der gewählten Ebenen und Filter.
+    aufgenommen: frozenset[str] = frozenset()
+    # Was die letzte volle Erkennung davon schon gesucht hat; Fehlendes darüber hinaus liest sie nach.
+    aufgenommen_geprueft: frozenset[str] = frozenset()
+
+    def aufgenommen_in(self, prefix: str) -> set[str]:
+        """Die aufgenommenen Adressen (`gn/mn`) einer Funktion."""
+        anfang = f"{self._kennung(prefix)}-"
+        return {
+            f"{teile[0]}/{teile[1]}"
+            for kennung in self.aufgenommen
+            if kennung.startswith(anfang)
+            and len(teile := kennung[len(anfang) :].split("-")) == 3
+            and teile[2] == "0"
+        }
+
+    def aufgenommene_fehlen(self) -> bool:
+        """Ob eine aufgenommene Kennung ohne Deskriptor ist, die noch keine Erkennung gesucht hat."""
+        vorhanden = {d.get("id") for d in self.devices}
+        return bool(self.aufgenommen - vorhanden - self.aufgenommen_geprueft)
 
     async def _lade_geraetetexte(self) -> geraetetexte.Texte:
         """Das Textwerk der Steuerung lesen.
@@ -709,7 +729,7 @@ class ErkennungMixin:
             candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
             ergaenzt.add(gnmn)
 
-        for gnmn in self._nachzulesen(prefix, menu_data, layers):
+        for gnmn in (*self._nachzulesen(prefix, menu_data, layers), *self.aufgenommen_in(prefix)):
             candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
         return candidates, ergaenzt
 
@@ -769,7 +789,8 @@ class ErkennungMixin:
             # keiner Ebene führt, und das ist eine Entscheidung und
             # kein Zufall.
             level = level_of.get(gnmn) or ("operate" if gnmn in ergaenzt else "oem")
-            if level not in self.levels:
+            aufgenommen = self._kennung(oid) in self.aufgenommen
+            if level not in self.levels and not aufgenommen:
                 continue
             self.devices.append(
                 self._deskriptor(
@@ -787,7 +808,9 @@ class ErkennungMixin:
                     # Service- und Werksebene sind vorhanden, aber
                     # standardmäßig deaktiviert (pro Entity in Home
                     # Assistant aktivierbar oder über die Optionen).
-                    enabled_default=level not in ADVANCED_LEVELS or self.enable_advanced,
+                    enabled_default=level not in ADVANCED_LEVELS
+                    or self.enable_advanced
+                    or aufgenommen,
                     enum=gnmn if get_enum(gnmn) or gnmn in ZUSTANDSSCHLUESSEL else None,
                     enum_texte=self._enum_texte_fuer(gnmn, fct_type),
                     device_id=self._geraetekennung(prefix),
@@ -896,6 +919,7 @@ class ErkennungMixin:
             "zusatzkandidaten": list(self.zusatzkandidaten),
             "struktur": list(self._struktur) if self._struktur is not None else None,
             "schaltstand": self._schaltstand,
+            "aufgenommen_geprueft": sorted(self.aufgenommen_geprueft),
         }
 
     def restore_discovery(self, data: dict) -> None:
@@ -911,6 +935,7 @@ class ErkennungMixin:
         self.werksbezeichnung = dict(data.get("werksbezeichnung") or {})
         self.geraeteklasse = dict(data.get("geraeteklasse") or {})
         self.zusatzkandidaten = [dict(k) for k in data.get("zusatzkandidaten") or []]
+        self.aufgenommen_geprueft = frozenset(data.get("aufgenommen_geprueft") or ())
         # Fehlt der Abdruck, setzt ihn die nächste Strukturprüfung, ohne Einlesen.
         struktur = data.get("struktur")
         self._struktur = list(struktur) if isinstance(struktur, list) else None

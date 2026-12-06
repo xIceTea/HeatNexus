@@ -38,7 +38,7 @@ export const WartungMixin = (Basis) =>
         { id: "zaehler", titel: "Zählerstände", knoten: this._wartungListe("Zählerstände", wartung.zaehler) },
         { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },
-        { id: "ebene", titel: "Service- und Werksebene", knoten: this._ebeneKarte(anlage) },
+        { id: "ebene", titel: "Menüansicht", knoten: this._ebeneKarte(anlage) },
       ];
     }
 

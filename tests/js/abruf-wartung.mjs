@@ -280,6 +280,20 @@ const sparZellen = (karte) => karte.querySelector(".ab-spar-tabelle").querySelec
   erwarten(fuss.querySelector(".ab-spar-meldung").textContent.includes("lädt die Integration gleich neu"), "der Hinweis aufs Neuladen fehlt");
   erwarten(fuss.querySelector(".dialog-taste").disabled, "nach dem Übernehmen bleibt die Taste offen");
   faelle.push("Sparbestand: Übernehmen sendet die Wahl und nennt das Neuladen");
+
+  const gerechnet = server.gerufen.length;
+  const rechnung = () => karteVon(element).querySelector(".ab-spar").querySelectorAll("p").map((p) => p.textContent);
+  erwarten(rechnung().includes("Wird übernommen …"), `während des Neuladens: ${rechnung()}`);
+  erwarten(!rechnung().includes("Die Wirkung ließ sich nicht berechnen."), "während des Neuladens steht ein Fehler");
+  erwarten(server.gerufen.length === gerechnet, "während des Neuladens fragt das Panel den Eintrag");
+  const daten = JSON.parse(JSON.stringify(grund));
+  daten.anlagen[0].wartung.abruf = sparLage({ aus: ["thermostat", "automatik"], gespeichert: ["thermostat", "automatik"] });
+  element.panel = { config: { daten } };
+  element._gebaut = false;
+  element._zeichnen();
+  await warten();
+  erwarten(server.gerufen.length > gerechnet && sparZellen(karteVon(element)).length, "mit der neuen Lage rechnet das Panel nicht");
+  faelle.push("Sparbestand: nach dem Übernehmen „Wird übernommen …“ bis zur neuen Lage");
 }
 
 {

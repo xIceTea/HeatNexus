@@ -302,7 +302,7 @@ def test_die_ueberschrift_anordnung_steht_nur_ueber_werten(durchlauf):
 def test_der_editor_nennt_was_aus_der_darstellung_kommt(durchlauf):
     hinweis = durchlauf["hinweis"]
     assert "Darstellung" in hinweis
-    for wahl in ("Anordnung", "Werte", "Beschriftung"):
+    for wahl in ("Bei wenig Platz", "Werte", "Beschriftung"):
         assert wahl in hinweis
 
 

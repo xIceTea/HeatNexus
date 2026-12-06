@@ -244,8 +244,8 @@ Einstellwerte in `slow` statt in `normal`, außer Werten, die die Steuerung selb
 umstellt, und den Werten von Thermostat und Automatik. Am InfoWIN Touch zählt
 `protokoll.py` die Abfragen; im Schongang streckt es den Abstand nach der
 gewählten Laufzeit, und die Klassen laufen fest in jedem 1., 4. und 30. Durchlauf.
-Nach jedem Schreiben liest der Coordinator den Wert samt Gruppe nach. Die Service-
-und Werksebene auf Zeit liest in einer eigenen Sitzung, außerhalb des Abrufplans.
+Nach jedem Schreiben liest der Coordinator den Wert samt Gruppe nach. Die Menüansicht
+liest in einer eigenen Sitzung, außerhalb des Abrufplans.
 
 ### Blöcke und Ausfall
 

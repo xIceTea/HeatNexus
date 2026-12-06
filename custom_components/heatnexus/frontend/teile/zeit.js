@@ -129,9 +129,9 @@ export function tagMonatIn(datum, zone) {
 }
 
 /** Eine Uhrzeit in der Sprache des Panels, mit Zeitformat (12/24 h) und Zeitzone aus dem Profil. */
-export function uhrzeitText(datum, hass, sprache) {
+export function uhrzeitText(datum, hass, sprache, sekunden = false) {
   const locale = (hass && hass.locale) || {};
-  const optionen = { hour: "2-digit", minute: "2-digit" };
+  const optionen = { hour: "2-digit", minute: "2-digit", ...(sekunden ? { second: "2-digit" } : {}) };
   if (locale.time_format === "12") optionen.hourCycle = "h12";
   else if (locale.time_format === "24") optionen.hourCycle = "h23";
   return formatierer(anzeigeSprache(hass, sprache, locale.time_format), optionen, zeitzone(hass)).format(new Date(datum));

@@ -31,8 +31,7 @@ zu langsam — meist, weil parallel noch etwas anderes auf sie zugreift.
 Entitäten entstehen aber deaktiviert. In der Geräteansicht steht dafür ein
 Filter *Deaktivierte Entitäten anzeigen*. Wer sie dauerhaft aktiv haben will,
 setzt in den Optionen den Haken *Service-/Werksebene sofort aktivieren*. Zum
-Nachsehen genügt auch die [Service- und Werksebene auf Zeit](#ebene-auf-zeit)
-im Panel.
+Nachsehen genügt auch die [Menüansicht](#ebene-auf-zeit) im Panel.
 
 **Dann die Bedienebenen prüfen.** Die Werksebene ist ab Werk aus. Was in keiner
 Ebene der mitgelieferten Datenbank steht, gilt als Werksebene und erscheint nur
@@ -90,8 +89,8 @@ Auskunft der Anlage, keine Entscheidung der Integration.
 
 **Die Ebene ist nicht freigegeben.** Entitäten der Service- und Werksebene sind
 ohne den Haken *Service-/Werksebene bedienbar machen* nur lesbar. Einen
-Einstellwert der Serviceebene ändert auch die
-[Service- und Werksebene auf Zeit](#ebene-auf-zeit) im Panel, ohne den Haken.
+Einstellwert der Serviceebene ändert man auch in der
+[Menüansicht](#ebene-auf-zeit) im Panel, ohne den Haken.
 
 **Der Heizkreis ist aus.** Eine Solltemperatur lässt sich in den Betriebsarten
 *Standby* und *WW-Betrieb* nicht setzen. Die Anlage würde dabei nur einen Timer

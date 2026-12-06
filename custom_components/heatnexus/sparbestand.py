@@ -221,6 +221,11 @@ def vom_nutzer_behalten(eintrag: er.RegistryEntry) -> bool:
     return _merkmal_von(eintrag) == NUTZER
 
 
+def vom_nutzer_eingeschaltet(registry: er.EntityRegistry, eintrag: er.RegistryEntry) -> None:
+    """Der Nutzer hat die Entität eingeschaltet; der Abgleich schaltet sie für die Wahl nicht wieder ab."""
+    _merkmal(registry, eintrag, NUTZER)
+
+
 def _merkmal(registry: er.EntityRegistry, eintrag: er.RegistryEntry, wert: object) -> None:
     optionen = {k: v for k, v in eintrag.options.get(DOMAIN, {}).items() if k != MERKMAL}
     if wert is not None:
