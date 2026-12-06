@@ -64,6 +64,13 @@ def _verbindung(coordinators: dict) -> dict[str, str]:
     return dict.fromkeys(kennungen(coordinators), "sensor")
 
 
+def _neustart_hinweis(coordinators: dict) -> dict[str, str]:
+    # Der Neustart-Hinweis hängt am InfoWIN Touch, nicht an einem Datenpunkt.
+    from .sensor.neustart_hinweis import kennungen
+
+    return dict.fromkeys(kennungen(coordinators), "sensor")
+
+
 def _befund(hass: HomeAssistant | None, entry: ConfigEntry) -> dict[str, str]:
     # Die Befund-Sensoren stehen in keinem Abzug; sie folgen den Heizkreisen und Kesseln.
     from .befund.laufzeit import kennungen
@@ -93,6 +100,7 @@ def bekannte_kennungen(
         **_anlagenzustand(coordinators),
         **_uhrzeit(coordinators),
         **_verbindung(coordinators),
+        **_neustart_hinweis(coordinators),
     }
     return bekannt | quellen | dict.fromkeys(eigene, True)
 
@@ -137,6 +145,7 @@ def erwartete_domaenen(
         | _anlagenzustand(coordinators)
         | _uhrzeit(coordinators)
         | _verbindung(coordinators)
+        | _neustart_hinweis(coordinators)
     )
     return domaenen | quellen | eigene
 

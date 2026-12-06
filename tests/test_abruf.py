@@ -35,6 +35,7 @@ def coordinator(hass):
     eintrag.title = "Heizhaus"
     eintrag.entry_id = "abc123"
     client = MagicMock()
+    client.ist_touch = False
     # Eine Attrappe liefert sonst auch für Zähler wieder eine Attrappe, und der
     # Vergleich mit einer Zahl scheitert.
     client.auth_errors = 0

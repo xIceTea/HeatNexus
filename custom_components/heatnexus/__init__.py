@@ -52,10 +52,12 @@ from .const import (
     CONF_PANEL,
     CONF_QUELLEN,
     CONF_STARTWERTE,
+    CONF_UPDATE_INTERVAL,
     CONF_VORLAGEN,
     DISCOVERY_STORE_VERSION,
     DOMAIN,
     INIT_TIMEOUT,
+    MIN_UPDATE_INTERVAL,
     STARTWERTE_VORGABE,
     SUBEINTRAG_QUELLE,
 )
@@ -71,6 +73,7 @@ from .entity import steuerung_info, steuerung_kennung
 from .erkennungsstand import (
     NUR_LAUFZEIT_OPTIONEN,
     abgleich_noetig,
+    abrufvorgaben_ergaenzen,
     discovery_cache_valid,
     laufzeit_der_anlage,
     laufzeitdaten,
@@ -253,6 +256,15 @@ def _marken_je_anlage_uebernehmen(
         je_anlage.setdefault(CONF_MARKEN, list(gewaehlt))
         optionen[host] = je_anlage
     hass.config_entries.async_update_entry(entry, options=optionen)
+
+
+def _intervall_anheben(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Ein gespeichertes Abfrageintervall unter der Untergrenze einmal auf sie heben."""
+    intervall = (entry.options or {}).get(CONF_UPDATE_INTERVAL)
+    if isinstance(intervall, int | float) and intervall < MIN_UPDATE_INTERVAL:
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_UPDATE_INTERVAL: MIN_UPDATE_INTERVAL}
+        )
 
 
 class _Anlage(NamedTuple):
@@ -532,6 +544,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     _funde_schliessen(hass, entry, systeme)
     _marken_je_anlage_uebernehmen(hass, entry, systeme)
+    _intervall_anheben(hass, entry)
 
     hass.data.setdefault(DOMAIN, {})
     await hass.async_add_executor_job(_preload_data)
@@ -740,15 +753,20 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         daten["untereintraege"] = untereintraege
         await verwaltung_holen(hass).untereintrag_pruefen(entry)
         return
-    if geaendert := stromtarif_takt.nur_stromtarif_geaendert(
-        daten.get("optionen") or {}, dict(entry.options or {})
-    ):
+    # Profil und Laufzeit schreibt jedes Speichern aus; beide Seiten vergleichen ergänzt.
+    koordinatoren = daten.get("coordinators") or {}
+    vorher = abrufvorgaben_ergaenzen(daten.get("optionen") or {}, koordinatoren)
+    jetzt = abrufvorgaben_ergaenzen(dict(entry.options or {}), koordinatoren)
+    if vorher == jetzt and dict(entry.options or {}) != daten.get("optionen"):
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        return
+    if geaendert := stromtarif_takt.nur_stromtarif_geaendert(vorher, jetzt):
         # Schalter oder Preis-Entität: nur der Takt dieser Anlagen beginnt neu, ohne Neuladen.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         await stromtarif_takt.eintrag_stoppen(hass, entry, geaendert)
         await stromtarif_takt.eintrag_starten(hass, entry)
         return
-    if nur_anzeige_geaendert(daten.get("optionen") or {}, dict(entry.options or {})):
+    if nur_anzeige_geaendert(vorher, jetzt):
         # Das Dashboard wird bei jedem Öffnen neu gebaut, die Oberfläche nicht:
         # Sie trägt einen Abzug aus dem Augenblick der Anmeldung. Ohne
         # Auffrischen zeigte ihr erster Aufbau noch die alte Zeichnung.
@@ -757,7 +775,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
             integration = await async_get_integration(hass, DOMAIN)
             await _oberflaeche_anwenden(hass, True, str(integration.version))
         return
-    if nur_geaendert(daten.get("optionen") or {}, dict(entry.options or {}), NUR_LAUFZEIT_OPTIONEN):
+    if nur_geaendert(vorher, jetzt, NUR_LAUFZEIT_OPTIONEN):
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         _laufzeit_anwenden(entry, daten)
         return

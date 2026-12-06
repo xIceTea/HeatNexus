@@ -90,6 +90,11 @@ def get_neustart(fct_type: int | None) -> frozenset[str]:
     return frozenset(_merkmal(fct_type, "neustart") or ())
 
 
+def geladen() -> bool:
+    """Ob die Datenbank schon im Zwischenspeicher liegt."""
+    return _db.cache_info().currsize > 0
+
+
 def preload() -> None:
     """Datenbank einlesen.
 

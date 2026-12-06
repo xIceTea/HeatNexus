@@ -38,6 +38,7 @@ def coordinator(hass):
     eintrag.entry_id = "abc123"
     client = MagicMock()
     client.auth_errors = 0
+    client.ist_touch = False
     client.fetch_all = AsyncMock(return_value={"oids": {}, "devices": []})
     return WindhagerDataUpdateCoordinator(
         hass, client, eintrag, "192.0.2.1", "Heizhaus", MagicMock(), update_interval=30
