@@ -35,7 +35,7 @@ async def anlage(hass):
         config_entry_id=eintrag.entry_id, identifiers={(DOMAIN, steuerung_kennung(koordinator))}
     )
     async_register_sparbestand(hass)
-    return SimpleNamespace(eintrag=eintrag, geraet=geraet.id)
+    return SimpleNamespace(eintrag=eintrag, geraet=geraet.id, koordinator=koordinator)
 
 
 async def _senden(ws, **nachricht) -> dict:
@@ -91,6 +91,29 @@ async def test_uebernehmen_schreibt_die_wahl_in_die_optionen(hass, hass_ws_clien
         aus=["thermostat", "automatik"],
     )
     assert gleich["result"]["neuladen"] is False
+
+
+@pytest.mark.parametrize(
+    "info",
+    [
+        {"device": "MB6621", "version": "0.10.9"},
+        {"device": "mb6620-TEM/MB6621", "version": "v3.3.0"},
+        {},
+    ],
+)
+async def test_ohne_angebot_wird_nichts_abgewaehlt(hass, hass_ws_client, anlage, info):
+    """C3: Abwählen nur am Touch mit Software 2.x; alles wieder anwählen geht überall."""
+    anlage.koordinator.client.geraeteinfo = info
+    ws = await hass_ws_client(hass)
+    antwort = await _senden(
+        ws, type="heatnexus/sparbestand/uebernehmen", geraet=anlage.geraet, aus=["befund"]
+    )
+    assert antwort["error"]["code"] == "kein_angebot"
+    assert "funktionen_aus" not in anlage.eintrag.options[HOST]
+
+    leer = await _senden(ws, type="heatnexus/sparbestand/uebernehmen", geraet=anlage.geraet, aus=[])
+    assert leer["success"], leer
+    assert anlage.eintrag.options[HOST]["funktionen_aus"] == []
 
 
 async def test_nur_administratoren_uebernehmen(
