@@ -1053,6 +1053,22 @@ def test_warmwasser_laden_steht_nur_am_warmwasserkreis(panel):
     assert laden[0]["kennung"] == "geraet_HK2|warmwasser_laden"
 
 
+def test_die_warmwasserkarte_laedt_am_selben_kreis_wie_die_uebersicht(panel):
+    """Mehrere Heizkreise führen `2/16`; auch im Reiter Steuerung lädt der Kreis mit dem Istwert."""
+
+    def kreis(name: str, *mehr):
+        ausloeser = entitaet(f"switch.freigabe_{name}", "Freigabe starten", adresse="2/16")
+        betriebsart = entitaet(f"sensor.betriebsart_{name}", "Betriebsart")
+        return teil(name, 14, [ausloeser, betriebsart, *mehr])
+
+    ist = entitaet("sensor.ww_ist", "Warmwasser Ist-Temperatur")
+    karte = panel.anlage_daten(anlage(kreis("HK1"), kreis("HK2", ist)))["steuerung"]["warmwasser"]
+
+    assert karte["laden"] == "switch.freigabe_HK2"
+    assert karte["taste"]["entity"] == "switch.freigabe_HK2"
+    assert karte["betriebsart"] == "sensor.betriebsart_HK2"
+
+
 def test_die_vorgabe_hat_hoechstens_zwoelf_tasten(panel):
     kreise = [
         teil(f"HK{nr:02}", 14, [entitaet(f"select.betriebswahl_{nr}", "Betriebswahl")])

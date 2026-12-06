@@ -338,6 +338,17 @@ def _warmwasser_kreis(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> lis
     )
 
 
+def _ladeteil(anlage: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Der Teil mit dem Auslöser der Ladung; führen mehrere `2/16`, zählt der mit Istwert."""
+    kandidaten = [(t, a) for t in anlage["teile"] if (a := ww_ausloeser(t)) is not None]
+    mit_ist = (
+        k
+        for k in kandidaten
+        if erster(k[0]["entitaeten"], WARMWASSER_IST_KENNWERT, "dhw_temperature") is not None
+    )
+    return next(mit_ist, kandidaten[0] if kandidaten else (None, None))
+
+
 def _warmwasser_taste(
     ausloeser: dict[str, Any],
     alle: list[dict[str, Any]],
@@ -367,9 +378,7 @@ def _warmwasser_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dic
     ist = erster(alle, r"\bww[- ]temperatur aktueller|\bwarmwasser ist", "dhw_temperature")
     kreis = _warmwasser_kreis(anlage, alle)
     # Die Ladung gehört zum Teil, der ihren Auslöser führt; dort stehen Betriebsart und Pumpe.
-    ww_teil, ausloeser = next(
-        ((t, a) for t in anlage["teile"] if (a := ww_ausloeser(t)) is not None), (None, None)
-    )
+    ww_teil, ausloeser = _ladeteil(anlage)
     laden = ausloeser["entity_id"] if ausloeser else None
     if ww_teil is not None:
         kreis = ww_teil["entitaeten"]
