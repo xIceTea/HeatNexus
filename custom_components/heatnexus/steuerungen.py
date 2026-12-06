@@ -18,6 +18,7 @@ from homeassistant.helpers.storage import Store
 from . import protokoll, waermequelle
 from .automatik.verwaltung import verwaltung_holen
 from .const import (
+    CONF_AUFGENOMMEN,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_SYSTEMS,
@@ -31,7 +32,7 @@ from .registrierung import geraet_suchen
 from .repairs import adresshinweise_entfernen
 
 # Hängen an einer bestimmten Anlage und gehen nicht auf eine neue über.
-EIGENE_OPTIONEN = (CONF_MARKEN, CONF_MARKEN_STATUS, CONF_ZUSATZWERTE)
+EIGENE_OPTIONEN = (CONF_MARKEN, CONF_MARKEN_STATUS, CONF_ZUSATZWERTE, CONF_AUFGENOMMEN)
 
 
 @dataclass(frozen=True)

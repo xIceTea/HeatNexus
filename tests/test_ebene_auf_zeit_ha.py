@@ -12,6 +12,7 @@ from .anlagenkatalog import erkennen
 from .conftest import requires_ha
 from .test_ebene_auf_zeit import (
     ANLAGE,
+    BETREIBER,
     HYSTERESE,
     KESSEL,
     _datapoint_wirft,
@@ -34,11 +35,19 @@ async def anlage(hass):
     eintrag = MockConfigEntry(domain=DOMAIN, data={})
     eintrag.add_to_hass(hass)
     eintrag.mock_state(hass, ConfigEntryState.LOADED)
-    eintrag.runtime_data = {"coordinators": {"anlage": SimpleNamespace(client=client)}}
+    uebernommen: list[tuple[str, str | None]] = []
+    koordinator = SimpleNamespace(
+        client=client, wert_uebernehmen=lambda oid, wert: uebernommen.append((oid, wert))
+    )
+    eintrag.runtime_data = {"coordinators": {"anlage": koordinator}}
     async_register_ebene_auf_zeit(hass)
     spiel.anfragen.clear()
     return SimpleNamespace(
-        client=client, spiel=spiel, kennung=client._geraetekennung(KESSEL), eintrag=eintrag
+        client=client,
+        spiel=spiel,
+        kennung=client._geraetekennung(KESSEL),
+        eintrag=eintrag,
+        uebernommen=uebernommen,
     )
 
 
@@ -127,13 +136,52 @@ async def test_schreiben_ueber_websocket_liest_zurueck(hass, hass_ws_client, anl
     ]
 
 
-async def test_nur_administratoren_oeffnen(
+async def test_service_und_werksebene_nur_fuer_administratoren(
     hass, hass_ws_client, hass_read_only_access_token, anlage
 ):
     ws = await hass_ws_client(hass, hass_read_only_access_token)
-    antwort = await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung)
-    assert not antwort["success"] and antwort["error"]["code"] == "unauthorized"
+    for ebene in ("service", "oem"):
+        antwort = await _senden(
+            ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung, ebene=ebene
+        )
+        assert not antwort["success"] and antwort["error"]["code"] == "unauthorized"
     assert not anlage.spiel.anfragen
+
+
+async def test_ohne_administrator_info_und_betreiber_lesen_und_stellen(
+    hass, hass_ws_client, hass_read_only_access_token, anlage
+):
+    """Wie am Bediengerät frei; Service, Werk und Aufnehmen bleiben gesperrt, auch in der offenen Sitzung."""
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    offen = await _oeffnen(hass, ws, anlage.kennung)
+    assert offen["success"], offen
+    assert set(offen["result"]["anzahl"]) == {"info", "operate"}
+    betreiber = await _senden(
+        ws, type="heatnexus/service/lesen", geraet=anlage.kennung, ebene="operate"
+    )
+    werte = [w for b in betreiber["result"]["bereiche"] for w in b["werte"]]
+    assert werte and not any("aufnahme" in w for w in werte), "Aufnehmen sieht nur ein Admin"
+
+    _put_nachbilden(anlage.client, anlage.spiel)
+    gestellt = await _senden(
+        ws, type="heatnexus/service/schreiben", geraet=anlage.kennung, oid=BETREIBER, wert=3
+    )
+    assert gestellt["success"], gestellt
+    assert gestellt["result"]["geschrieben"] and gestellt["result"]["bestaetigt"]
+    assert anlage.uebernommen == [(BETREIBER, "3")], "die Entität zieht nach"
+
+    for art, felder in (
+        ("lesen", {"ebene": "service"}),
+        ("schreiben", {"oid": HYSTERESE, "wert": -6}),
+        ("aufnehmen", {"oid": BETREIBER, "an": True}),
+    ):
+        antwort = await _senden(
+            ws, type=f"heatnexus/service/{art}", geraet=anlage.kennung, **felder
+        )
+        assert antwort["error"]["code"] == "unauthorized", art
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
 
 
 async def test_schreiben_steht_im_logbuch(hass, hass_ws_client, anlage, monkeypatch):
@@ -337,7 +385,9 @@ async def test_oeffnen_antwortet_vor_dem_lesen_mit_dem_geruest(hass, hass_ws_cli
     assert zwischen["success"] and zwischen["result"]["liest"] is True
     frei.set()
     await hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung].aufgabe
-    fertig = (await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung))["result"]
+    fertig = (
+        await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung, ebene="service")
+    )["result"]
     menues = len(anlage.spiel.funktionen[KESSEL]["menus"])
     assert fertig["liest"] is False
     assert fertig["fortschritt"] == {"gelesen": menues, "menues": menues}
@@ -583,3 +633,41 @@ def test_logbuch_schreibt_zahlen_mit_echtem_minus_und_schritt():
     assert anzeige(zahl, "-2.5", "de") == "\u22122,5 K"
     assert anzeige(zahl, "-0", "en") == "0.0 K"
     assert anzeige({**zahl, "schritt": 1.0}, "21", "en") == "21 K"
+
+
+async def test_neu_lesen_liest_nur_die_menues_des_bereichs_und_sperrt_kurz(
+    hass, hass_ws_client, hass_read_only_access_token, anlage
+):
+    """„Neu lesen“ auch ohne Administrator auf der Infoebene; ein zweiter Druck fragt die Anlage nicht."""
+    from custom_components.heatnexus.ebene_auf_zeit import NACHLESEN_S
+
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    offen = await _oeffnen(hass, ws, anlage.kennung)
+    bereich = offen["result"]["bereiche"][0]
+    sitzung = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung]
+    menues = {
+        n
+        for n, m in sitzung.sitzung._menues.items()
+        if m.oids & {w["oid"] for w in bereich["werte"]}
+    }
+    assert menues and len(menues) < len(sitzung.sitzung._menues)
+
+    anlage.spiel.anfragen.clear()
+    antwort = await _senden(
+        ws,
+        type="heatnexus/service/lesen",
+        geraet=anlage.kennung,
+        ebene="info",
+        bereich=bereich["name"] or "",
+    )
+    assert antwort["success"], antwort
+    assert antwort["result"]["nachgelesen"] is not None
+    gelesen = {pfad.split("?")[0].rsplit("/", 1)[-1] for pfad, _ in anlage.spiel.anfragen}
+    assert gelesen == menues, "nur die Menüs des gezeigten Bereichs"
+
+    anlage.spiel.anfragen.clear()
+    await _senden(
+        ws, type="heatnexus/service/lesen", geraet=anlage.kennung, ebene="info", bereich=""
+    )
+    assert not anlage.spiel.anfragen, f"innerhalb von {NACHLESEN_S} s fragt es die Anlage nicht"
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)

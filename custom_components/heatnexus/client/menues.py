@@ -262,6 +262,7 @@ class MenuesMixin:
         interessant = {g for lvl in gelesene_ebenen(self.levels) for g in layers.get(lvl, [])}
         # Kuratierte Datenpunkte und bekannte Ausnahmen zählen immer dazu.
         interessant.update(kuratierte_adressen(fct_type))
+        interessant.update(self.aufgenommen_in(prefix))
         pruefer = interessant.__contains__ if interessant else None
 
         results = await asyncio.gather(

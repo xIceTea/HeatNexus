@@ -103,7 +103,7 @@ def systemstatus(
 
 
 def _geraete(anlage: dict[str, Any]) -> list[dict[str, str]]:
-    """Die Geräte für die Service- und Werksebene: Teile, deren Funktion laut Herstellerliste eine führt.
+    """Die Geräte für die Menüansicht: Teile, deren Funktion laut Herstellerliste Bedienebenen führt.
 
     Steuerung, fremde Wärmequellen und LON-Knoten führen keine; der lange Druck braucht die Liste je Anlage.
     """

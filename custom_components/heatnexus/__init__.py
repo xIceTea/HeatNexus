@@ -27,6 +27,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
 from . import (
+    aufnehmen,
     device_db,
     energy_pilot,
     error_texts,
@@ -310,6 +311,7 @@ def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
         sprache=scope["sprache"],
     )
     client.profil_waehlen(scope.get("profil"))
+    client.aufgenommen = frozenset(scope.get("aufgenommen") or ())
     return client
 
 
@@ -332,7 +334,7 @@ async def _erkennungsstand_laden(
     """
     if (cached := mem_cache.get(cache_key)) is not None:
         client.restore_discovery(cached)
-        return True, False
+        return True, client.aufgenommene_fehlen()
     stored = await store.async_load()
     # Ein kleiner gewordener Umfang verwirft den Stand – und genau
     # hier ist die Abwahl noch ablesbar.
@@ -342,7 +344,8 @@ async def _erkennungsstand_laden(
         return False, False
     client.restore_discovery(stored["data"])
     mem_cache[cache_key] = stored["data"]
-    abgleichen = abgleich_noetig(stored, version, scope["sprache"])
+    # Aus der Menüansicht Aufgenommenes ohne Deskriptor legt der Abgleich an.
+    abgleichen = abgleich_noetig(stored, version, scope["sprache"]) or client.aufgenommene_fehlen()
     neustart_hinweis(hass, entry, host, stored.get("sprache", "de") != scope["sprache"])
     if abgleichen:
         _LOGGER.info(
@@ -776,6 +779,10 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         if (entry.options or {}).get(CONF_PANEL, False):
             integration = await async_get_integration(hass, DOMAIN)
             await _oberflaeche_anwenden(hass, True, str(integration.version))
+        return
+    if nur_geaendert(vorher, jetzt, aufnehmen.NUR_LISTE):
+        # Die Menüansicht schaltet selbst und lädt bei Bedarf neu.
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
         return
     if nur_geaendert(vorher, jetzt, NUR_LAUFZEIT_OPTIONEN):
         daten["optionen"] = deepcopy(dict(entry.options or {}))

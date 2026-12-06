@@ -1,7 +1,8 @@
-"""WebSocket-Befehle der Ebene auf Zeit: Service- und Werksebene eines Geräts öffnen, lesen, schreiben.
+"""WebSocket-Befehle der Menüansicht: die Bedienebenen eines Geräts auf Zeit öffnen, lesen, schreiben.
 
-Nur Administratoren. Eine Sitzung je Gerät endet, wenn ihre letzte Verbindung schließt, beim Entladen
-des Eintrags, nach 15 min ohne Lebenszeichen und spätestens nach 60 min; danach fragt sie die Anlage nicht mehr.
+Info- und Betreiberebene für alle Nutzer, Service- und Werksebene nur für Administratoren. Eine Sitzung
+je Gerät endet, wenn ihre letzte Verbindung schließt, beim Entladen des Eintrags, nach 15 min ohne
+Lebenszeichen und spätestens nach 60 min; danach fragt sie die Anlage nicht mehr.
 Öffnen antwortet sofort mit dem Gerüst; die Menüs liest eine Aufgabe, an die sich jede Verbindung hängt.
 """
 
@@ -21,10 +22,11 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_call_later
 import voluptuous as vol
 
-from . import texte
+from . import aufnehmen, texte
 from .client.ebene_auf_zeit import (
     AUFFRISCHEN_S,
     EBENEN,
+    FREIE_EBENEN,
     SPIELRAUM_S,
     Sitzung,
     SitzungFehler,
@@ -36,6 +38,8 @@ from .erkennungsstand import laufzeitdaten
 from .registrierung import geraet_suchen
 
 RUHE_S = 15 * 60
+# So lange nach einem „Neu lesen“ liest ein weiteres nicht, damit Dauertippen die Anlage nicht belastet.
+NACHLESEN_S = 10
 LAENGSTENS_S = 60 * 60
 KENNUNG = vol.All(str, vol.Length(min=1, max=120))
 OID = vol.All(str, vol.Length(min=1, max=60))
@@ -50,6 +54,8 @@ class Offen:
 
     `fehler` ist der Code, mit dem das erste Lesen scheiterte, bis es neu beginnt, `gescheitert` wann.
     `betrachter` zeigen das Gerät gerade, `ende_gesehen` kennen das Ende des ersten Lesens schon.
+    `vormerkungen` sind die Tipps auf „Aufnehmen“ je Adresse; sie gelten mit dem Ende der Sitzung.
+    `nachgelesen` ist der Zeitpunkt des letzten „Neu lesen“.
     """
 
     sitzung: Sitzung
@@ -62,6 +68,8 @@ class Offen:
     gescheitert: float = 0.0
     betrachter: set[Any] = field(default_factory=set)
     ende_gesehen: set[Any] = field(default_factory=set)
+    vormerkungen: dict[str, bool] = field(default_factory=dict)
+    nachgelesen: float = 0.0
 
     def liest(self) -> bool:
         return self.aufgabe is not None and not self.aufgabe.done()
@@ -102,11 +110,13 @@ def _geraet_finden(hass: HomeAssistant, kennung: str) -> tuple[ConfigEntry, Any,
 
 
 @callback
-def _schliessen(hass: HomeAssistant, kennung: str) -> None:
-    """Die Sitzung des Geräts für alle Verbindungen schließen."""
+def _schliessen(hass: HomeAssistant, kennung: str, anwenden: bool = True) -> None:
+    """Die Sitzung des Geräts für alle Verbindungen schließen; außer beim Entladen gelten ihre Tipps."""
     offen = _sitzungen(hass).pop(kennung, None)
     if offen is None:
         return
+    if anwenden and offen.vormerkungen:
+        aufnehmen.anwenden(hass, offen.entry_id, offen.sitzung.client, offen.vormerkungen)
     if offen.aufraeumen is not None:
         offen.aufraeumen()
     if offen.aufgabe is not None:
@@ -218,7 +228,7 @@ def _beim_entladen_schliessen(hass: HomeAssistant, entry: ConfigEntry) -> None:
         haken.discard(entry.entry_id)
         for kennung, offen in list(_sitzungen(hass).items()):
             if offen.entry_id == entry.entry_id:
-                _schliessen(hass, kennung)
+                _schliessen(hass, kennung, anwenden=False)
 
     entry.async_on_unload(_entladen)
 
@@ -230,7 +240,7 @@ async def _erstes_lesen(offen: Offen) -> None:
     except SitzungFehler as fehler:
         offen.fehler = fehler.code
     except Exception:
-        _LOGGER.exception("Service- und Werksebene: Lesen der Menüs gescheitert")
+        _LOGGER.exception("Menüansicht: Lesen der Menüs gescheitert")
         offen.fehler = "nicht_lesbar"
     if offen.fehler is not None:
         offen.gescheitert = time.monotonic()
@@ -244,7 +254,7 @@ def _rest(bis: float, jetzt: float) -> float:
     return max(0.0, round(bis - jetzt, 1))
 
 
-def _antwort(kennung: str, offen: Offen, ebene: str) -> dict[str, Any]:
+def _antwort(kennung: str, offen: Offen, ebene: str, connection) -> dict[str, Any]:
     sitzung, stand = offen.sitzung, offen.sitzung.stand(ebene)
     gelesen, menues = sitzung.fortschritt
     return {
@@ -254,14 +264,41 @@ def _antwort(kennung: str, offen: Offen, ebene: str) -> dict[str, Any]:
         "liest": offen.liest(),
         "fortschritt": {"gelesen": gelesen, "menues": menues},
         "fehler": offen.fehler,
-        "anzahl": {e: sitzung.anzahl(e) for e in EBENEN},
+        "anzahl": {e: sitzung.anzahl(e) for e in EBENEN if _darf(connection, e)},
         "stand": _zeit(stand) if stand is not None else None,
-        "bereiche": sitzung.bereiche(ebene),
+        "bereiche": _bereiche(sitzung.bereiche(ebene), offen, connection),
     }
+
+
+def _bereiche(bereiche: list[dict], offen: Offen, connection) -> list[dict]:
+    """Für Administratoren trägt jeder Wert, ob er in Home Assistant aufgenommen ist."""
+    if not connection.user.is_admin:
+        return bereiche
+    lage = aufnehmen.Lage(connection.hass, offen.entry_id, offen.sitzung.client)
+    return [
+        {
+            **bereich,
+            "werte": [
+                {**w, "aufnahme": lage.angabe(w["oid"], offen.vormerkungen.get(w["oid"]))}
+                for w in bereich["werte"]
+            ],
+        }
+        for bereich in bereiche
+    ]
 
 
 def _fehler(connection, msg: dict[str, Any], fehler: SitzungFehler) -> None:
     connection.send_error(msg["id"], fehler.code, fehler.code)
+
+
+def _darf(connection, ebene: str | None) -> bool:
+    """Info- und Betreiberebene für alle, Service- und Werksebene nur für Administratoren."""
+    return ebene in FREIE_EBENEN or connection.user.is_admin
+
+
+def _zugang(connection, ebene: str | None) -> None:
+    if not _darf(connection, ebene):
+        raise SitzungFehler(websocket_api.ERR_UNAUTHORIZED)
 
 
 @websocket_api.websocket_command(
@@ -271,19 +308,19 @@ def _fehler(connection, msg: dict[str, Any], fehler: SitzungFehler) -> None:
         vol.Optional("ebene", default=EBENEN[0]): EBENE,
     }
 )
-@websocket_api.require_admin
 @callback
 def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Die Sitzung öffnen oder sich an die lebende hängen; Antwort sofort, die Werte folgen über `lesen`."""
     kennung = msg["geraet"]
     try:
+        _zugang(connection, msg["ebene"])
         offen = _lebend(hass, kennung) or _neu_oeffnen(hass, kennung)
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
     _nach_fehler_weiterlesen(hass, kennung, offen, sofort=True)
     _lebenszeichen(hass, kennung, offen, connection)
-    connection.send_result(msg["id"], _antwort(kennung, offen, msg["ebene"]))
+    connection.send_result(msg["id"], _antwort(kennung, offen, msg["ebene"], connection))
 
 
 @websocket_api.websocket_command(
@@ -291,17 +328,21 @@ def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         vol.Required("type"): f"{DOMAIN}/service/lesen",
         vol.Required("geraet"): KENNUNG,
         vol.Optional("ebene", default=EBENEN[0]): EBENE,
+        # „Neu lesen“: die Menüs dieses Bereichs sofort; leer steht für die Werte ohne Bereich.
+        vol.Optional("bereich"): vol.All(str, vol.Length(max=120)),
     }
 )
-@websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Die Menüs einer Ebene auffrischen, während des ersten Lesens nur dessen Stand; ein Lebenszeichen."""
     try:
+        _zugang(connection, msg["ebene"])
         offen = _offen(hass, msg["geraet"])
         _lebenszeichen(hass, msg["geraet"], offen, connection)
         _nach_fehler_weiterlesen(hass, msg["geraet"], offen, sofort=False)
-        if not offen.liest():
+        if "bereich" in msg:
+            await _nachlesen(offen, msg["ebene"], msg["bereich"] or None)
+        elif not offen.liest():
             # Erst das Ende des ersten Lesens melden, ab der nächsten Anfrage auffrischen:
             # Sonst wartet die Meldung auf eine ganze Runde über die zuerst gelesenen Menüs.
             if connection in offen.ende_gesehen:
@@ -310,7 +351,19 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
-    connection.send_result(msg["id"], _antwort(msg["geraet"], offen, msg["ebene"]))
+    antwort = _antwort(msg["geraet"], offen, msg["ebene"], connection)
+    antwort["nachgelesen"] = _zeit(offen.nachgelesen) if offen.nachgelesen else None
+    connection.send_result(msg["id"], antwort)
+
+
+async def _nachlesen(offen: Offen, ebene: str, bereich: str | None) -> None:
+    """„Neu lesen“: Während des ersten Lesens und kurz nach dem letzten Mal fragt es die Anlage nicht."""
+    if offen.liest() or time.monotonic() - offen.nachgelesen < NACHLESEN_S:
+        return
+    offen.nachgelesen = time.monotonic()
+    menues = await offen.sitzung.nachlesen(ebene, bereich)
+    offen.nachgelesen = time.monotonic()
+    _LOGGER.debug("Menüansicht: %d Menüs neu gelesen", menues)
 
 
 @websocket_api.websocket_command(
@@ -321,13 +374,16 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
         vol.Required("wert"): vol.Any(int, float, vol.All(str, vol.Length(max=20))),
     }
 )
-@websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_schreiben(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Einen Einstellwert der Serviceebene schreiben und zurücklesen; eine Ablehnung ist ein Ergebnis."""
+    """Einen Einstellwert schreiben und zurücklesen; eine Ablehnung ist ein Ergebnis.
+
+    Den bestätigten Wert übernimmt die Entität derselben Adresse ohne eigene Anfrage.
+    """
     kennung = msg["geraet"]
     try:
         offen = _offen(hass, kennung)
+        _zugang(connection, offen.sitzung.ebene(msg["oid"]))
         _lebenszeichen(hass, kennung, offen, connection)
         ergebnis = await offen.sitzung.schreiben(msg["oid"], msg["wert"])
     except SitzungFehler as fehler:
@@ -335,13 +391,22 @@ async def _ws_schreiben(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
         return
     if ergebnis["geschrieben"]:
         _logbuch(hass, connection, msg, offen, ergebnis)
+        _entitaet_nachziehen(hass, offen, ergebnis["wert"])
     connection.send_result(msg["id"], ergebnis)
+
+
+@callback
+def _entitaet_nachziehen(hass: HomeAssistant, offen: Offen, eintrag: dict) -> None:
+    """Den zurückgelesenen Wert in den Bestand legen, damit die Entität ihn gleich zeigt."""
+    entry = hass.config_entries.async_get_entry(offen.entry_id)
+    for koordinator in ((laufzeitdaten(entry) or {}).get("coordinators") or {}).values():
+        if koordinator.client is offen.sitzung.client:
+            koordinator.wert_uebernehmen(eintrag["oid"], eintrag["wert"])
 
 
 @websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/service/verlaengern", vol.Required("geraet"): KENNUNG}
 )
-@websocket_api.require_admin
 @callback
 def _ws_verlaengern(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Die Sitzung um volle 60 min verlängern."""
@@ -358,7 +423,6 @@ def _ws_verlaengern(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
 @websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/service/schliessen", vol.Required("geraet"): KENNUNG}
 )
-@websocket_api.require_admin
 @callback
 def _ws_schliessen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Die Ansicht dieser Verbindung schließen; geht die letzte, fragt die Sitzung die Anlage nicht mehr."""
@@ -369,6 +433,38 @@ def _ws_schliessen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
         if not offen.betrachter:
             _schliessen(hass, kennung)
     connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/service/aufnehmen",
+        vol.Required("geraet"): KENNUNG,
+        vol.Required("oid"): OID,
+        vol.Required("an"): bool,
+    }
+)
+@websocket_api.require_admin
+@callback
+def _ws_aufnehmen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Einen Tipp auf „Aufnehmen“ oder „Herausnehmen“ vormerken; ein zweiter Tipp nimmt ihn zurück."""
+    kennung, oid = msg["geraet"], msg["oid"]
+    try:
+        offen = _offen(hass, kennung)
+        if offen.sitzung.ebene(oid) is None:
+            raise SitzungFehler("unbekannter_wert")
+    except SitzungFehler as fehler:
+        _fehler(connection, msg, fehler)
+        return
+    _lebenszeichen(hass, kennung, offen, connection)
+    lage = aufnehmen.Lage(hass, offen.entry_id, offen.sitzung.client)
+    if (lage.zustand(oid) in (aufnehmen.AN, aufnehmen.WARTET)) == msg["an"]:
+        offen.vormerkungen.pop(oid, None)
+    else:
+        offen.vormerkungen[oid] = msg["an"]
+    angabe = lage.angabe(oid, offen.vormerkungen.get(oid))
+    connection.send_result(
+        msg["id"], {"oid": oid, "aufnahme": angabe, "vorgemerkt": len(offen.vormerkungen)}
+    )
 
 
 @callback
@@ -397,6 +493,13 @@ def async_register_ebene_auf_zeit(hass: HomeAssistant) -> None:
     """Die Befehle anmelden, einmal je Start."""
     if hass.data.get(f"{DOMAIN}_ebene_auf_zeit_ws"):
         return
-    for befehl in (_ws_oeffnen, _ws_lesen, _ws_schreiben, _ws_verlaengern, _ws_schliessen):
+    for befehl in (
+        _ws_oeffnen,
+        _ws_lesen,
+        _ws_schreiben,
+        _ws_verlaengern,
+        _ws_schliessen,
+        _ws_aufnehmen,
+    ):
         websocket_api.async_register_command(hass, befehl)
     hass.data[f"{DOMAIN}_ebene_auf_zeit_ws"] = True

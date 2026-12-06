@@ -159,7 +159,7 @@ Home Assistant, und Änderungen gehören in die Hand von Fachkundigen, weil
 falsch gesetzte Werte den Betrieb der Anlage stören können.
 
 **Öffnen.** Im Reiter „Wartung“ steht die Karte „Service- und Werksebene“ mit
-einer Zeile je Gerät. Alternativ hält man den Reiter „Wartung“ fünf Sekunden
+einer Zeile je Gerät. Alternativ hält man den Reiter „Wartung“ drei Sekunden
 gedrückt. Nach einer Rückfrage mit der Wahl des Geräts erscheint sofort der
 eigene Reiter „Service“ mit den Namen aller Werte, und HeatNexus liest die
 Menüs des Geräts. Eine Zeile zeigt, wie viele Menüs schon gelesen sind, und

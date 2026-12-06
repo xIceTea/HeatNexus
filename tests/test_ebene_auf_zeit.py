@@ -16,6 +16,8 @@ KESSEL = "/1/60/0"
 HEIZKREIS = "/1/60/5"
 HYSTERESE = f"{KESSEL}/9/21/0"  # Zahl -20 … 0 K, Schritt 1, Serviceebene
 AUSWAHL = f"{KESSEL}/41/51/0"  # Auswahl [0, 1], Serviceebene
+BETREIBER = f"{KESSEL}/14/80/0"  # Heizflächenreinigung Dauer, Zahl 0 … 10, Betreiberebene
+WERK = f"{KESSEL}/40/92/0"  # Korrektur Menge Förderschnecke Kaminkehrer, Werksebene ohne Entität
 
 
 @pytest.fixture(autouse=True)
@@ -86,7 +88,20 @@ async def test_der_abruf_liest_kein_menue_der_ebene():
     spiel.anfragen.clear()
     await client.fetch_all()
     assert not _menueabrufe(spiel)
-    assert not set(sitzung._werte) & client.abrufplan
+    fach = {oid for oid, w in sitzung._werte.items() if w["ebene"] in ("service", "oem")}
+    assert fach and not fach & client.abrufplan
+
+
+async def test_vier_ebenen_info_nur_lesbar_betreiber_stellbar():
+    """Wie am Bediengerät: Infoebene zeigt nur, Betreiberebene stellt, beide aus denselben Menüs."""
+    _, spiel, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    assert all(sitzung.anzahl(e) for e in ("info", "operate", "service", "oem"))
+    assert {w["nur_lesen"] for b in sitzung.bereiche("info") for w in b["werte"]} == {"infoebene"}
+    assert _wert(sitzung, "operate", BETREIBER)["schreibbar"]
+    assert sitzung.ebene(BETREIBER) == "operate" and sitzung.ebene(HYSTERESE) == "service"
+    gelesen = {url.split("?")[0] for url, _ in spiel.anfragen if "/lookup" in url}
+    assert len(gelesen) == len(spiel.funktionen[KESSEL]["menus"]) + 1, "jedes Menü einmal"
 
 
 async def test_schreiben_liest_zurueck_und_bleibt_aus_dem_gemeinsamen_bestand():

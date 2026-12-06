@@ -2,7 +2,7 @@
 
 export const EBENE = `
   /* --- Service- und Werksebene ---------------------------------------- */
-  /* Langer Druck auf den Reiter „Wartung“: Ein Ring um das Symbol füllt sich in fünf Sekunden. */
+  /* Langer Druck auf den Reiter „Wartung“: Nach einer halben Sekunde füllt sich ein Ring um das Symbol bis zur dritten. */
   .reiter button.eb-halten { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .eb-symbol { position: relative; display: inline-grid; place-items: center; }
   .eb-ring {
@@ -13,7 +13,7 @@ export const EBENE = `
   .eb-ring-spur { stroke: var(--hn-linie); }
   .eb-ring-bogen { stroke: var(--hn-akzent); stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; }
   .eb-haelt .eb-ring { opacity: 1; }
-  .eb-haelt .eb-ring-bogen { animation: eb-fuellen 5s linear forwards; }
+  .eb-haelt .eb-ring-bogen { animation: eb-fuellen 2.5s linear forwards; }
   @keyframes eb-fuellen { to { stroke-dashoffset: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .eb-haelt .eb-ring-bogen { animation: none; stroke-dashoffset: 40; }
@@ -26,6 +26,10 @@ export const EBENE = `
     box-shadow: var(--hn-schatten-schwebend);
   }
   .reiter .eb-restzeit { font-weight: 400; font-variant-numeric: tabular-nums; }
+  /* „Neu lesen“: Während die Anlage antwortet, dreht sich das Symbol; danach ruht die Taste zehn Sekunden. */
+  .zp-taste.eb-neu-lesen.laedt ha-icon { animation: eb-dreht 1s linear infinite; }
+  @keyframes eb-dreht { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .zp-taste.eb-neu-lesen.laedt ha-icon { animation: none; } }
 
   /* Karte im Reiter „Wartung“: je Gerät eine Zeile zum Öffnen. */
   .eb-neben { margin: 0 0 10px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
@@ -101,6 +105,22 @@ export const EBENE = `
   .status-zeile.stellbar:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .eb-stift { flex: none; --mdc-icon-size: 18px; color: var(--hn-gedaempft); }
   .eb-leer { margin: 14px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
+  /* Aufnehmen: leise Taste neben der Zeile, aufgenommen im Akzent wie angeheftete Kacheln. */
+  .eb-zeile { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--hn-flaeche); }
+  .eb-zeile:last-child { border-bottom: none; }
+  .eb-zeile > .status-zeile { flex: 1; min-width: 0; border-bottom: none; }
+  .zp-taste.eb-aufnahme {
+    flex: none; padding: 6px 8px; background: transparent; border-color: transparent;
+    color: var(--hn-gedaempft); font-weight: 500;
+  }
+  .zp-taste.eb-aufnahme:hover { background: var(--hn-flaeche); color: var(--hn-text); }
+  .zp-taste.eb-aufnahme[aria-pressed="true"] {
+    color: var(--hn-text); background: var(--hn-akzent-hauch);
+    border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent);
+  }
+  .zp-taste.eb-aufnahme.vorgemerkt { border-style: dashed; border-color: var(--hn-akzent); }
+  .zp-taste.eb-aufnahme ha-icon { --mdc-icon-size: 18px; }
+  @media (max-width: 700px) { .zp-taste.eb-aufnahme span { display: none; } }
   /* Am Telefon stehen die Menüs als rollende Pillen über den Werten. */
   @media (max-width: 700px) {
     .eb-zwei { grid-template-columns: minmax(0, 1fr); gap: 10px; }

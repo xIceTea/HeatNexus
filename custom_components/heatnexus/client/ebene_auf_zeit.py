@@ -1,4 +1,4 @@
-"""Service- und Werksebene eines Geräts auf Zeit: über die Menüs lesen, Einstellwerte schreiben.
+"""Menüansicht eines Geräts auf Zeit: Info-, Betreiber-, Service- und Werksebene über die Menüs lesen und stellen.
 
 Die Sitzung führt einen eigenen Bestand; Abrufplan und gemeinsamer Bestand bleiben unberührt.
 Ihr Gerüst steht vor der ersten Anfrage nach der Herstellerliste, die Werte kommen Menü für Menü.
@@ -17,7 +17,9 @@ import aiohttp
 from .. import geraete, texte
 from ..automatik.zahlen import zahl
 from ..const import (
+    LEVEL_INFO,
     LEVEL_OEM,
+    LEVEL_OPERATE,
     LEVEL_SERVICE,
     MENU_PAGE_SIZE,
     MENU_SEITEN_MAX,
@@ -31,7 +33,9 @@ from .erkennung import ErkennungMixin, name_override
 from .gemeinsam import endliche_zahl, gleicher_wert, gnmn_aus_oid
 from .metadaten import angebotene_werte, zahlenbereich
 
-EBENEN = (LEVEL_SERVICE, LEVEL_OEM)
+EBENEN = (LEVEL_INFO, LEVEL_OPERATE, LEVEL_SERVICE, LEVEL_OEM)
+# Wie am Bediengerät frei zugänglich; Service- und Werksebene nur für Administratoren.
+FREIE_EBENEN = frozenset({LEVEL_INFO, LEVEL_OPERATE})
 # Die Anzeige des InfoWIN Touch frischt ein sichtbares Menü etwa alle 30 s auf.
 AUFFRISCHEN_S = 30
 # Der Takt des Panels schwankt um die Laufzeit seiner Anfrage; so viel jünger liest trotzdem.
@@ -54,15 +58,16 @@ class SitzungFehler(Exception):
 
 @dataclass
 class Menue:
-    """Ein Menü mit Werten der Service- oder Werksebene: Anzahl, Ebenen, Stand der Lesung (monoton)."""
+    """Ein Menü mit Werten der Ansicht: Anzahl, Ebenen, Stand der Lesung (monoton)."""
 
     anzahl: int
     ebenen: set[str]
     gelesen: float
+    oids: frozenset[str] = frozenset()
 
 
 def ebene_je_adresse(fct_type: int | None) -> dict[str, str]:
-    """Service- oder Werksebene je Adresse, wie die Herstellerliste sie für die Funktion führt."""
+    """Bedienebene je Adresse, wie die Herstellerliste sie für die Funktion führt."""
     ebene_von, _ = ErkennungMixin._ebenen_und_gruppen(get_layers(fct_type) or {})
     return {gnmn: ebene for gnmn, ebene in ebene_von.items() if ebene in EBENEN}
 
@@ -143,7 +148,7 @@ def schreibwert(eintrag: dict, roh: Any) -> str:
 
 
 class Sitzung:
-    """Service- und Werksebene einer Funktion, gelesen über ihre Menüs, mit eigenem Bestand."""
+    """Die Bedienebenen einer Funktion, gelesen über ihre Menüs, mit eigenem Bestand."""
 
     def __init__(self, client: Any, praefix: str, fct_type: int | None) -> None:
         self.client = client
@@ -168,7 +173,7 @@ class Sitzung:
         self._geruest()
 
     def _geruest(self) -> None:
-        """Die Werte der Service- und Werksebene laut Herstellerliste, noch ohne Wert und nicht schreibbar."""
+        """Die Werte aller Ebenen laut Herstellerliste, noch ohne Wert und nicht schreibbar."""
         for gnmn, ebene in self._ebene_von.items():
             oid = f"{self.praefix}/{gnmn}/0"
             bereichsname = self._bereich_von.get(gnmn)
@@ -221,6 +226,18 @@ class Sitzung:
                     and jetzt - menue.gelesen >= AUFFRISCHEN_S - SPIELRAUM_S
                 }
             )
+
+    async def nachlesen(self, ebene: str, bereich: str | None) -> int:
+        """Die Menüs mit Werten eines Bereichs sofort lesen, gleich wie alt; die Zahl der gelesenen Menüs."""
+        async with self._sperre:
+            gesucht = {
+                oid
+                for oid, e in self._werte.items()
+                if e["ebene"] == ebene and e["bereich"] == bereich
+            }
+            menues = {n: m.anzahl for n, m in self._menues.items() if m.oids & gesucht}
+            await self._menues_lesen(menues)
+            return len(menues)
 
     def anzahl(self, ebene: str) -> int:
         """Wie viele Werte die Ebene an diesem Gerät führt."""
@@ -363,6 +380,7 @@ class Sitzung:
     ) -> None:
         """Gelesene Werte nur über den Wert auffrischen; neue und solche aus dem Gerüst ganz anlegen."""
         ebenen: set[str] = set()
+        oids: set[str] = set()
         for m in eintraege:
             if not (isinstance(m, dict) and m.get("OID")):
                 continue
@@ -374,11 +392,12 @@ class Sitzung:
             else:
                 continue
             ebenen.add(eintrag["ebene"])
+            oids.add(eintrag["oid"])
         if ebenen:
-            self._menues[menue] = Menue(anzahl, ebenen, stand)
+            self._menues[menue] = Menue(anzahl, ebenen, stand, frozenset(oids))
 
-    def _ebene(self, oid: str) -> str | None:
-        """Service- oder Werksebene einer Adresse, sonst `None`.
+    def ebene(self, oid: str) -> str | None:
+        """Bedienebene einer Adresse, sonst `None`.
 
         Was die Herstellerliste dort nicht führt, zeigt auch das Bediengerät nicht und bleibt weg.
         """
@@ -386,9 +405,9 @@ class Sitzung:
         return self._ebene_von.get(gnmn) if gnmn is not None else None
 
     def _eintrag(self, m: dict) -> dict | None:
-        """Ein Wert der Service- oder Werksebene aus seinem Metadatensatz; alles andere sind Entitäten."""
+        """Ein Wert der Ansicht aus seinem Metadatensatz; was keine Ebene führt, bleibt weg."""
         oid = str(m["OID"])
-        if (ebene := self._ebene(oid)) is None:
+        if (ebene := self.ebene(oid)) is None:
             return None
         gnmn = gnmn_aus_oid(oid) or ""
         auswahltexte = self._auswahltexte(gnmn)
@@ -429,6 +448,8 @@ class Sitzung:
         """Warum ein Wert nur lesbar ist, oder `None`; ohne Metadaten (`m`) nur, was ohne Lesen feststeht."""
         if ebene == LEVEL_OEM:
             return "werksebene"
+        if ebene == LEVEL_INFO:
+            return "infoebene"
         if m is not None and m.get("writeProt") is not False:
             return "schreibschutz"
         if gnmn in self._nur_lesen_hier:

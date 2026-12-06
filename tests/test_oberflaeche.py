@@ -918,7 +918,10 @@ def ebene(aufteilung, tmp_path_factory) -> dict:
     "fall",
     [
         "Wartung: Karte mit Gerät, Reiter mit langem Druck",
-        "ohne Administrator: gesperrt, kein langer Druck",
+        "ohne Administrator: Info und Betreiber stellbar, kein langer Druck",
+        "Neu lesen: gezeigter Bereich, Sperre, auch ohne Administrator",
+        "Service und Werk: Warnung vor dem Wechsel, Abbruch bleibt",
+        "Aufnehmen: Kosten, Vormerkung an der Taste, Zahl beim Schließen",
         "Öffnen: Befehl mit Gerät, Reiter Service, Werte gelesen",
         "Lesen: nur im Reiter Service, sonst Restzeit am Reiter",
         "Schreiben: Rückfrage, Befehl mit Zahl, Meldung und neuer Wert",
@@ -931,7 +934,9 @@ def ebene(aufteilung, tmp_path_factory) -> dict:
         "Fristen: Rest ab Empfang, Ablauf schließt",
         "Abbau: Sitzung geschlossen",
         "langer Druck: Rückfrage, Loslassen lässt sie stehen",
-        "kurzer Druck: keine Rückfrage",
+        "kurzer Druck: keine Rückfrage, kein Ring, Reiter wechselt",
+        "abgebrochener langer Druck (Loslassen nach 1,5 s): Reiter bleibt",
+        "abgebrochener langer Druck (Wegziehen): Reiter bleibt",
         "Verschieben beim Halten: keine Rückfrage",
         "Neuaufbau beim Halten: keine Rückfrage",
         "langer Druck auf anderem Reiter: Loslassen wechselt nicht",
@@ -1747,7 +1752,7 @@ def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
         "Brennstoff",
         "Zählerstände",
         "Weiteres",
-        "Service- und Werksebene",
+        "Menüansicht",
     ]
     assert wartung["pflege"] == ["Asche entleeren", "Kaminkehrer"]
     assert wartung["pflegeZahl"] == "1 Hinweis"
@@ -1794,7 +1799,7 @@ def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
         "Brennstoff",
         "Zählerstände",
         "Weiteres",
-        "Service- und Werksebene",
+        "Menüansicht",
     ]
     assert ohne["kacheln"] == 0
 

@@ -19,6 +19,7 @@ from .. import ferienprogramm, geraete, texte
 from ..const import (
     ADVANCED_LEVELS,
     GATEWAY_FEHLER,
+    LEVEL_OEM,
     OID_HARDWAREVERSION,
     OID_SOFTWAREVERSION,
     ROLLEN_FILTER,
@@ -402,12 +403,14 @@ class MetadatenMixin:
         return True
 
     def _fachebene_nur_lesend(self, d: dict) -> None:
-        """Service- und Werksebene bleiben nur lesbar, solange der Nutzer sie nicht freigibt."""
-        if (
-            d.get("level") in ADVANCED_LEVELS
-            and not self.writable_advanced
-            and d["type"] in self._READONLY_FALLBACK
-        ):
+        """Service- und Werksebene bleiben nur lesbar, solange der Nutzer sie nicht freigibt.
+
+        Aus der Menüansicht aufgenommene Werte der Werksebene bleiben es immer, wie in der Ansicht.
+        """
+        werk = d.get("level") == LEVEL_OEM and d.get("id") in self.aufgenommen
+        if (werk or (d.get("level") in ADVANCED_LEVELS and not self.writable_advanced)) and d[
+            "type"
+        ] in self._READONLY_FALLBACK:
             d["type"] = lesetyp(d["type"], d.get("unit"))
             if d.get("category") == "config":
                 d["category"] = None
@@ -674,7 +677,7 @@ class MetadatenMixin:
         for d in self.devices:
             praefix = self._praefix_aus_oid(d.get("oid"))
             kennung = self._kennung_aus_oid(d.get("oid"))
-            weg = weg_je_praefix.get(praefix, ())
+            weg = () if d.get("id") in self.aufgenommen else weg_je_praefix.get(praefix, ())
             # Eine Bedingung auf `gn/mn:zusatz` trifft nur die eine Entität auf der Adresse.
             treffer = [k for k in (kennung, f"{kennung}:{d.get('zusatz')}") if k in weg]
             if treffer:
@@ -703,7 +706,10 @@ class MetadatenMixin:
         if not weg:
             return
         behalten = [
-            d for d in self.devices if (d.get("fct_type"), gnmn_aus_oid(d.get("oid"))) not in weg
+            d
+            for d in self.devices
+            if (d.get("fct_type"), gnmn_aus_oid(d.get("oid"))) not in weg
+            or d.get("id") in self.aufgenommen
         ]
         if len(behalten) == len(self.devices):
             return
