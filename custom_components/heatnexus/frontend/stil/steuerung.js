@@ -35,6 +35,18 @@ export const STEUERUNG = `
     padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
     background: var(--hn-warm-hauch); color: var(--hn-warm);
   }
+  .betriebsart .puffer-laedt {
+    margin-left: 8px; padding: 2px 9px; border-radius: var(--hn-radius-pille);
+    font-size: 12px; font-weight: 600;
+    color: color-mix(in srgb, var(--hn-warm) 70%, var(--hn-text));
+    background: color-mix(in srgb, var(--hn-warm) 12%, transparent);
+  }
+  .betriebsart .puffer-laedt[hidden] { display: none; }
+  .puffer-spur {
+    position: relative; height: 8px; margin: 2px 0 4px; overflow: hidden;
+    border-radius: var(--hn-radius-pille); background: var(--hn-flaeche);
+  }
+  .puffer-spur i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hn-akzent); }
   .feld { margin-top: 12px; }
   /* Die Blässe sitzt auf dem Wort, nicht auf der Zeile: Ein durchsichtiger
      Kasten färbt auch das „?" darin blass, und das soll auffallen. */

@@ -195,6 +195,20 @@ HILFE_KARTEN = {
         "Kessel zurücksetzen erlauben“ geht das auch hier. Erledigte Einträge "
         "lassen sich löschen."
     ),
+    # Ein Feld der Pufferkarte; nicht in HILFE, weil die Kaskade `20/15` mit anderer Bedeutung führt.
+    "Betriebswahl Puffer": (
+        "Legt fest, wie das Puffermodul arbeitet. Die Auswahl zeigt nur die Betriebsarten, "
+        "die zum Aufbau der Anlage passen.\n\n"
+        "• Standby — das Puffermodul ist aus\n"
+        "• Automatikbetrieb — die Regelung schaltet selbst zwischen Automatikkessel und "
+        "Festbrennstoff- oder Pufferbetrieb um\n"
+        "• Festbrennstoffbetrieb — die Wärme kommt vom Festbrennstoffkessel; der "
+        "Automatikkessel stellt die Verbrennung ein und bleibt gesperrt\n"
+        "• Pufferbetrieb — die Wärme kommt aus dem Puffer; der Automatikkessel bleibt gesperrt\n"
+        "• Auto mit Zeitprogramm — nur hier gilt das Zeitprogramm des Puffers\n"
+        "• Handbetrieb — Betrieb von Hand, etwa beim Service\n"
+        "• Kaminkehrerfunktion — für die Abgasmessung des Kaminkehrers"
+    ),
     "Schnellzugriff": "Die Bedienungen, die im Alltag am häufigsten gebraucht werden.",
     "Im Blick": (
         "Ausgewählte Kennwerte aus Auswertung und Wartung. Ohne eigene Wahl "
@@ -291,6 +305,7 @@ KARTE_BEDINGUNG = {
     "Warmwasser": "warmwasser",
     "Kessel": "steuerung.kessel",
     "Lagerraum befüllen": "steuerung.lagerraum",
+    "Betriebswahl Puffer": "steuerung.puffer",
     "Meldungen": "stoerungen",
     "Schnellzugriff": "schnellzugriff",
     "Wartung": "wartung.restlaufzeiten",

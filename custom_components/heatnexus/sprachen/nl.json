@@ -1808,5 +1808,8 @@
   "Abfragen": "Opvragingen",
   "Meldungen und Störspeicher": "Meldingen en storingsgeheugen",
   "Summe": "Totaal",
-  "Eine deaktivierte Entität erzeugt keine Abfrage.": "Een uitgeschakelde entiteit veroorzaakt geen opvragingen."
+  "Eine deaktivierte Entität erzeugt keine Abfrage.": "Een uitgeschakelde entiteit veroorzaakt geen opvragingen.",
+  "Puffer mitte": "Buffervat midden",
+  "Betriebswahl Puffer": "Bedrijfskeuze buffer",
+  "Legt fest, wie das Puffermodul arbeitet. Die Auswahl zeigt nur die Betriebsarten, die zum Aufbau der Anlage passen.\n\n• Standby — das Puffermodul ist aus\n• Automatikbetrieb — die Regelung schaltet selbst zwischen Automatikkessel und Festbrennstoff- oder Pufferbetrieb um\n• Festbrennstoffbetrieb — die Wärme kommt vom Festbrennstoffkessel; der Automatikkessel stellt die Verbrennung ein und bleibt gesperrt\n• Pufferbetrieb — die Wärme kommt aus dem Puffer; der Automatikkessel bleibt gesperrt\n• Auto mit Zeitprogramm — nur hier gilt das Zeitprogramm des Puffers\n• Handbetrieb — Betrieb von Hand, etwa beim Service\n• Kaminkehrerfunktion — für die Abgasmessung des Kaminkehrers": "Bepaalt hoe de buffermodule werkt. De lijst toont alleen de bedrijfsmodi die bij de opbouw van de installatie passen.\n\n• Standby — de buffermodule staat uit\n• Automatisch bedrijf — de regeling schakelt zelf om tussen de automatische ketel en vastebrandstof- of bufferbedrijf\n• Vastebrandstof bedrijf — de warmte komt van de vastebrandstofketel; de automatische ketel stopt de verbranding en blijft geblokkeerd\n• Bufferbedrijf — de warmte komt uit de buffer; de automatische ketel blijft geblokkeerd\n• Auto met tijdprogramma — alleen hier geldt het tijdprogramma van de buffer\n• Handbedrijf — bediening met de hand, bijvoorbeeld bij onderhoud\n• Schoorsteenvegerfunctie — voor de rookgasmeting door de schoorsteenveger"
 }
