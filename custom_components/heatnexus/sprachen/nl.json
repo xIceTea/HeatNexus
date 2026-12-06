@@ -1839,6 +1839,7 @@
   "Der Sparbestand hilft nur am InfoWIN Touch mit Software 2.x. Abgewählte Funktionen lassen sich hier wieder anwählen.": "De beperkte set helpt alleen bij de InfoWIN Touch met software 2.x. Uitgeschakelde functies kun je hier weer inschakelen.",
   "Ändern können nur Administratoren.": "Alleen beheerders kunnen dit wijzigen.",
   "Die Wirkung wird berechnet …": "Het effect wordt berekend …",
+  "Wird übernommen …": "Wordt overgenomen …",
   "Die Wirkung ließ sich nicht berechnen.": "Het effect kon niet worden berekend.",
   "Übernommen.": "Overgenomen.",
   "Übernommen. Home Assistant lädt die Integration gleich neu, die Werte fehlen dabei kurz.": "Overgenomen. Home Assistant laadt de integratie zo opnieuw; de waarden ontbreken daarbij even.",

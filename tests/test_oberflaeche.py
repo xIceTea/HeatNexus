@@ -1004,6 +1004,7 @@ def abruf(aufteilung, tmp_path_factory) -> dict:
         "Sparbestand: Abschnitt am Touch 2.x, alle Häkchen an, Rechnung vom Server",
         "Sparbestand: Rechnung folgt jedem Häkchen, Automatik fällt mit dem Thermostat",
         "Sparbestand: Übernehmen sendet die Wahl und nennt das Neuladen",
+        "Sparbestand: nach dem Übernehmen „Wird übernommen …“ bis zur neuen Lage",
         "Sparbestand: ohne Administrator nur ansehen",
         "Sparbestand: ohne Angebot nur wieder anwählen, sonst kein Abschnitt",
         "Sparbestand: Auswertung abgewählt, der Reiter nennt den Weg zurück",

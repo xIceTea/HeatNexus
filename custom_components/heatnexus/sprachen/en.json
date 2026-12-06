@@ -1834,6 +1834,7 @@
   "Der Sparbestand hilft nur am InfoWIN Touch mit Software 2.x. Abgewählte Funktionen lassen sich hier wieder anwählen.": "The reduced set only helps on the InfoWIN Touch with software 2.x. Deselected functions can be selected again here.",
   "Ändern können nur Administratoren.": "Only administrators can change this.",
   "Die Wirkung wird berechnet …": "Calculating the effect …",
+  "Wird übernommen …": "Applying …",
   "Die Wirkung ließ sich nicht berechnen.": "The effect could not be calculated.",
   "Übernommen.": "Applied.",
   "Übernommen. Home Assistant lädt die Integration gleich neu, die Werte fehlen dabei kurz.": "Applied. Home Assistant reloads the integration shortly; the values are missing briefly.",
