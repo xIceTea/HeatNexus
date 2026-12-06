@@ -55,6 +55,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Abruf**
 - InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: Ein zweiter, dringender Hinweis folgt, sobald die Anzeige ausfallen kann ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Die Einrichtung fragt Profil und Laufzeit bis zum Neustart-Hinweis ab ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Der Sensor „Neustart-Hinweis“ nennt das voraussichtliche Datum des Hinweises ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Die Optionen der Steuerung zeigen das Profil, am Touch mit Laufzeit und gezählten Abfragen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 **Diagnose**
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
@@ -99,6 +102,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - InfoWIN Touch: HeatNexus fragt Einstellwerte seltener ab als Messwerte, höchstens alle 15 Minuten ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: Auch Aufforderungen zur Anmeldung zählen für das Zugriffsprotokoll ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: HeatNexus liest Betriebswerte bei jedem 4., Einstellwerte bei jedem 30. Abruf ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Das Abfrageintervall beträgt mindestens 60 Sekunden; ein kleinerer Wert steigt beim Laden auf 60.
 - Nach einer Änderung aus Home Assistant liest HeatNexus auch die zugehörigen Werte sofort nach.
 
 **Diagnose**

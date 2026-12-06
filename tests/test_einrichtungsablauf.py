@@ -132,6 +132,9 @@ async def _neu_einrichten(hass, verbindung=None, **zusatz: Any) -> Any:
             "custom_components.heatnexus.config_flow.validate_connection",
             verbindung or _verbindung(),
         ),
+        patch(
+            "custom_components.heatnexus.config_flow.geraeteinfo_lesen", AsyncMock(return_value={})
+        ),
         patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
     ):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
@@ -889,3 +892,79 @@ async def test_entfernen_raeumt_die_hinweise_des_eintrags_ab(hass, eintrag):
 
     offen = [k for (domaene, k) in ir.async_get(hass).issues if domaene == DOMAIN]
     assert not [k for k in offen if eintrag.entry_id in k]
+
+
+# ---------------------------------------------------------------------------
+# Abruf festlegen: eigener Schritt nur am InfoWIN Touch
+# ---------------------------------------------------------------------------
+TOUCH = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+
+
+# Kessel und Heizkreis, wie `/1` sie meldet.
+STRUKTUR_TOUCH = [
+    {
+        "nodeId": 60,
+        "neuronId": KENNUNG,
+        "functions": [{"fctType": 9, "lock": False}, {"fctType": 20, "lock": False}],
+    }
+]
+
+
+async def _bis_nach_der_steuerung(hass, info: dict) -> dict:
+    with (
+        patch(
+            "custom_components.heatnexus.config_flow.validate_connection",
+            _verbindung(STRUKTUR_TOUCH),
+        ),
+        patch(
+            "custom_components.heatnexus.config_flow.geraeteinfo_lesen",
+            AsyncMock(return_value=info),
+        ),
+    ):
+        ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        ablauf = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"], {"name": "Heizhaus", "count": 1}
+        )
+        return await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"],
+            {"label": "Heizhaus", "host": ALT, "username": "USER", "password": "geheim"},
+        )
+
+
+async def _abschliessen(hass, ablauf: dict, *eingaben: dict) -> Any:
+    with patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient):
+        for eingabe in eingaben:
+            ablauf = await hass.config_entries.flow.async_configure(ablauf["flow_id"], eingabe)
+        await hass.async_block_till_done()
+    return ablauf["result"]
+
+
+def _vorgabe(ablauf: dict, feld: str):
+    return next(k for k in ablauf["data_schema"].schema if k == feld).default()
+
+
+async def test_am_touch_folgt_der_abruf_mit_vorgewaehltem_schongang(hass):
+    from custom_components.heatnexus.const import CONF_LAUFZEIT, CONF_PROFIL
+
+    ablauf = await _bis_nach_der_steuerung(hass, TOUCH)
+
+    assert ablauf["step_id"] == "abruf"
+    assert _vorgabe(ablauf, "abruf") == "schongang_60"
+    platzhalter = ablauf["description_placeholders"]
+    assert float(platzhalter["schongang"]) < float(platzhalter["standard"])
+    assert platzhalter["software_hinweis"].startswith("\n\n**Software 2.x:**")
+
+    eintrag = await _abschliessen(hass, ablauf, {"abruf": "schongang_30"}, {})
+    assert eintrag.options[ALT][CONF_PROFIL] == "schongang"
+    assert eintrag.options[ALT][CONF_LAUFZEIT] == 30
+
+
+async def test_ohne_touch_gibt_es_keinen_schritt_und_keine_laufzeit(hass):
+    from custom_components.heatnexus.const import CONF_LAUFZEIT, CONF_PROFIL
+
+    ablauf = await _bis_nach_der_steuerung(hass, {"device": "MB6621", "version": "0.10.8"})
+
+    assert ablauf["step_id"] == "scope"
+    eintrag = await _abschliessen(hass, ablauf, {})
+    assert CONF_PROFIL not in eintrag.options[ALT]
+    assert CONF_LAUFZEIT not in eintrag.options[ALT]
