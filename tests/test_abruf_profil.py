@@ -18,7 +18,6 @@ if not ha_fehlt():
     from custom_components.heatnexus.const import (
         BETRIEBSWERTE,
         CONF_PROFIL,
-        GERAETEINFO_ADRESSEN,
         POLL_TYPEN_STELLWERT,
         PROFIL_SCHONGANG,
         PROFIL_STANDARD,
@@ -90,7 +89,7 @@ async def test_im_schongang_laufen_sollwerte_mittel_und_festwerte_traege(name):
     assert herabgestuft
     for oid in herabgestuft:
         gnmn = gnmn_aus_oid(oid)
-        assert schongang[oid] == ("slow" if gnmn in GERAETEINFO_ADRESSEN else "normal"), oid
+        assert schongang[oid] == "normal", oid
         assert gnmn not in client._THERMOSTATWERTE, oid
     # Gemessene Werte und Zustände bleiben schnell.
     for oid in standard:
@@ -100,10 +99,11 @@ async def test_im_schongang_laufen_sollwerte_mittel_und_festwerte_traege(name):
                 assert schongang[oid] == "fast", oid
 
 
-async def test_nennleistung_traege_und_kesselsoll_mittel_im_schongang():
+async def test_nennleistung_taeglich_und_kesselsoll_mittel_im_schongang():
     client = await anlage("purowin-uml-puffer")
     schongang = plan(client, PROFIL_SCHONGANG)
-    assert schongang["/1/60/0/39/61/0"] == "slow"
+    assert schongang["/1/60/0/39/61/0"] == "taeglich"
+    assert plan(client, PROFIL_STANDARD)["/1/60/0/39/61/0"] == "taeglich"
     assert schongang["/1/60/0/1/7/0"] == "normal"
     assert plan(client, PROFIL_STANDARD)["/1/60/0/1/7/0"] == "fast"
 
