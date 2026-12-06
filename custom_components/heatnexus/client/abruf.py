@@ -795,9 +795,14 @@ class AbrufMixin:
             "abgemeldet": len(self._abgemeldet),
         }
 
+    @property
+    def _unter_budget(self) -> bool:
+        """Ob das Zugriffsprotokoll des Touch die Takte bestimmt."""
+        return self.zugriffsprotokoll is not None and self.zugriffsprotokoll.unter_budget
+
     def _takte(self) -> dict[str, int]:
         """Wie viele Durchläufe eine Poll-Klasse aussetzt; unter dem Budget fest (siehe helpers)."""
-        if self.zugriffsprotokoll is not None and self.zugriffsprotokoll.unter_budget:
+        if self._unter_budget:
             return dict(POLL_TAKTE_UNTER_BUDGET)
         return poll_takte(self.update_interval)
 
@@ -833,7 +838,8 @@ class AbrufMixin:
         quellen = set(stand.get("quellen") or ()) - self.abrufplan
         mit_objekten = self._objects_supported is not False
         # Textobjekte beim Start und einmal am Tag, verteilt auf die Durchläufe eines Tages.
-        texte = len(self.objekt_texte) * min(1.0, self._abstand_s() / TAG_S)
+        abstand = (self._unter_budget and self.zugriffsprotokoll.abstand_s) or self.update_interval
+        texte = len(self.objekt_texte) * min(1.0, abstand / TAG_S)
         return {
             "meldungen": (JE_DURCHLAUF, int(self.meldungen_gelesen)),
             "stoerspeicher": (
@@ -847,13 +853,6 @@ class AbrufMixin:
             "schaltwerte": (IM_TRAEGEN, len(quellen)),
             "systemzeit": (IM_TRAEGEN, int(self.systemzeit_vorhanden is not False)),
         }
-
-    def _abstand_s(self) -> float:
-        """Der Abstand der Durchläufe: unter dem Budget der gestreckte, sobald bekannt."""
-        budget = self.zugriffsprotokoll
-        if budget is not None and budget.unter_budget and budget.abstand_s:
-            return float(budget.abstand_s)
-        return float(self.update_interval)
 
     def _nebenher_je_durchlauf(self, takte: dict[str, int]) -> float:
         """Nebenanfragen im Mittel je Durchlauf; die des trägen Takts verteilt auf seine Länge."""
