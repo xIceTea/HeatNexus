@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from types import SimpleNamespace
 
+from homeassistant.util import dt as dt_util
 import pytest
 
 from .anlagenkatalog import erkennen
@@ -55,6 +57,9 @@ async def test_oeffnen_auffrischen_und_nach_dem_schliessen_keine_anfrage(
     assert offen["success"], offen
     assert offen["result"]["anzahl"]["service"] and offen["result"]["bereiche"]
     assert offen["result"]["endet"] and offen["result"]["stand"]
+    jetzt = datetime.fromisoformat(offen["result"]["jetzt"])
+    assert abs((jetzt - dt_util.utcnow()).total_seconds()) < 5
+    assert jetzt < datetime.fromisoformat(offen["result"]["endet"])
 
     anlage.spiel.anfragen.clear()
     monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)

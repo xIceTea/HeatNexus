@@ -142,6 +142,7 @@ def _antwort(kennung: str, offen: Offen, ebene: str) -> dict[str, Any]:
     sitzung, stand = offen.sitzung, offen.sitzung.stand(ebene)
     return {
         "geraet": kennung,
+        "jetzt": _zeit(time.monotonic()),
         **offen.zeiten(),
         "ebene": ebene,
         "anzahl": {e: sitzung.anzahl(e) for e in EBENEN},
