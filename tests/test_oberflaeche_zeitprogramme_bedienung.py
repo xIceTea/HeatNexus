@@ -256,7 +256,7 @@ def test_karten_mit_laufendem_programm_stehen_vorn_und_tragen_aktiv(befund):
 
 
 def test_beim_anordnen_bleibt_die_folge_der_ansicht(befund):
-    """„Ansicht bearbeiten“ zeigt die Karten in derselben Folge wie die Ansicht."""
+    """„Anordnung“ zeigt die Karten in derselben Folge wie die Ansicht."""
     aktiv = _abschnitt(befund, "aktivVorn")
     assert aktiv["anordnen"] == [karte[0] for karte in _folge(aktiv["anfang"])]
 

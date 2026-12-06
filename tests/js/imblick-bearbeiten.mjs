@@ -1,5 +1,5 @@
 /**
- * Karte „Im Blick“ unter „Ansicht bearbeiten“: Taste „+“, Auswahl aller Kennwerte, Entfernen, Ziehen.
+ * Karte „Im Blick“ in der Anordnung: Taste „+“, Auswahl aller Kennwerte, Entfernen, Ziehen.
  *
  * Aufruf: `node imblick-bearbeiten.mjs <panel.js>`. Die Karte wird direkt gebaut; ein Neuaufbau der
  * Seite ist hier ein neuer Aufruf von `_imBlick`.

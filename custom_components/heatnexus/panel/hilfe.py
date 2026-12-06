@@ -123,8 +123,8 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
 
 # Erklärungen für ganze Karten der Oberfläche.
 HILFE_KARTEN = {
-    "Ansicht bearbeiten": (
-        "Im Werkzeugmenü oben rechts öffnet „Ansicht bearbeiten“ die Anordnung "
+    "Anordnung": (
+        "Mit „Anordnung“ im Werkzeugmenü oben rechts ordnest du die Karten "
         "des Reiters. Karten lassen sich am Griff ziehen oder mit den Pfeilen "
         "verschieben. Am Griff stellst du auch ihre Breite ein oder blendest "
         "sie aus. In der Leiste wählst du die Zahl der Spalten. Reiter und "
@@ -139,8 +139,8 @@ HILFE_KARTEN = {
         "Im Werkzeugmenü oben rechts legt „Darstellung“ fest, wie HeatNexus "
         "aussieht. Dort wählst du Farbsatz, Helligkeit, Kopfzeile und "
         "Seitenleiste. Für das Schaubild stellst du Anordnung, Werte und "
-        "Beschriftung ein. Unter „Übersicht“ legst du fest, wann die Plakette "
-        "der Verbindung erscheint. Bei mehreren Anlagen wählst du dort auch, ob "
+        "Beschriftung ein. Unter „Übersicht“ legst du fest, wo die Plaketten "
+        "stehen und wann die Plakette der Verbindung erscheint. Bei mehreren Anlagen wählst du dort auch, ob "
         "der Reiter „Alle“ sie getrennt oder zusammen zeigt. Bei den "
         "Zeitprogrammen wählst du Schaltzeiten, Karten und die Farben der "
         "Balken. Die Wahl gilt für alle Reiter und nur für dich. Die Karte "
@@ -150,14 +150,15 @@ HILFE_KARTEN = {
     "Anlagenübersicht": (
         "Der hydraulische Aufbau, gezeichnet aus dem, was die Anlage meldet. "
         "Rot ist der Vorlauf, blau der Rücklauf; eine Pumpe dreht sich, "
-        "solange sie läuft. Oben stehen Plaketten für Meldungen, einen "
-        "Sonderbetrieb des Kessels und die Verbindung zur Steuerung."
+        "solange sie läuft. Nach Wahl in „Darstellung“ stehen oben die "
+        "Plaketten für Meldungen, Sonderbetrieb und Verbindung."
     ),
     "Systemstatus": (
         "Die Werte, die den Zustand der ganzen Anlage beschreiben. Vorbild ist "
         "die Infoebene des Bediengeräts. Was das Schaubild zeigt, steht nur "
-        "dort. Sobald das Schaubild ausgeblendet ist, stehen alle Werte und "
-        "die Plaketten hier."
+        "dort. Oben stehen die Plaketten für Meldungen, Sonderbetrieb und "
+        "Verbindung, sofern „Darstellung“ nichts anderes festlegt. Sobald das "
+        "Schaubild ausgeblendet ist, stehen alle Werte hier."
     ),
     "Heizkreise": (
         "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und "
@@ -215,7 +216,7 @@ HILFE_KARTEN = {
     ),
     "Schnellzugriff": (
         "Die Bedienungen, die im Alltag am häufigsten gebraucht werden. Ohne eigene Wahl "
-        "stehen hier die Tasten, die keine andere Karte zeigt. Unter „Ansicht bearbeiten“ "
+        "stehen hier die Tasten, die keine andere Karte zeigt. Unter „Anordnung“ "
         "wählst du mit „+ Taste“ selbst aus."
     ),
     "Im Blick": (

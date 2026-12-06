@@ -469,7 +469,7 @@ export const SCHAUBILD = `
     );
   }
   /* Füllstand des Vorratsbehälters: dieselbe Körnung wie in der Zeichnung, von unten bis zur Stufe.
-     Ein Fehler lässt ihn leer, umrandet ihn orange und setzt ein „!“; die Meldung steht im Systemstatus. */
+     Ein Fehler lässt ihn leer, umrandet ihn orange und setzt ein „!“; die Meldung steht in den Plaketten. */
   .schaubild .vorrat { position: absolute; pointer-events: auto; }
   .schaubild .vorrat > div { position: absolute; inset: 0; }
   .schaubild .vorrat svg { display: block; width: 100%; height: 100%; overflow: visible; }

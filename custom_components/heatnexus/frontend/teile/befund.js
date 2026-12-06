@@ -14,6 +14,8 @@ import { kalenderdatumText } from "./zeit.js";
 const NS = "http://www.w3.org/2000/svg";
 // So alt darf der Stand werden, solange der Reiter offen ist; danach lädt er neu.
 const BEFUND_TAKT_MS = 5 * 60 * 1000;
+// Im Sparbestand abgewählt: Die Werte fehlen, also steht statt leerer Kacheln der Weg zurück.
+const T_SPARBESTAND = "Die Auswertung ist im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lässt sie sich wieder anwählen.";
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -290,6 +292,9 @@ export const BefundMixin = (Basis) =>
 
     /** Karten für das Raster: eine Karte mit allen Kennwerten als Kacheln; ohne Anlage alle zusammen. */
     _befundReiter(anlage) {
+      if (anlage && this._sparbestandAus(anlage).includes("befund")) {
+        return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis(T_SPARBESTAND) }];
+      }
       if (this._befund === undefined) {
         this._befundLaden();
         return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis("Die Auswertung lädt …") }];
@@ -333,7 +338,7 @@ export const BefundMixin = (Basis) =>
         feld.append(...this._befundGruppenteile(gruppe, versteckt.has(gruppe.kennung), { breite: true }));
         raster.appendChild(feld);
       });
-      if (!raster.children.length) raster.appendChild(knoten("div", "befund-leise", this._t("Alle Gruppen sind ausgeblendet. Unter „Ansicht bearbeiten“ lassen sie sich wieder einblenden.")));
+      if (!raster.children.length) raster.appendChild(knoten("div", "befund-leise", this._t("Alle Gruppen sind ausgeblendet. Unter „Anordnung“ lassen sie sich wieder einblenden.")));
       karte.appendChild(raster);
       return karte;
     }
@@ -355,7 +360,7 @@ export const BefundMixin = (Basis) =>
       return `${stelle.anlageId}|${this._befundKennung(stelle)}`;
     }
 
-    /** Die breiten Kacheln der Auswertung; der Nutzer wählt sie unter „Ansicht bearbeiten“. */
+    /** Die breiten Kacheln der Auswertung; der Nutzer wählt sie in der Anordnung. */
     _befundKachelnBreit() {
       return new Set(this._einstellungen().kacheln_breit || []);
     }
@@ -382,7 +387,7 @@ export const BefundMixin = (Basis) =>
       return taste;
     }
 
-    /** Unter „Ansicht bearbeiten“ trägt eine Kachel an der Ecke die Taste für ihre Breite. */
+    /** In der Anordnung trägt eine Kachel an der Ecke die Taste für ihre Breite. */
     _befundBreitenhuelle(stelle, kachel, breit) {
       const huelle = knoten("div", `befund-kachelhuelle${breit ? " breit" : ""}`);
       const titel = breit ? "Schmaler" : "Breiter";

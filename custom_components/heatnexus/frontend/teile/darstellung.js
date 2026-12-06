@@ -1,6 +1,6 @@
 /**
  * Fenster „Darstellung“ und Anfang der Kopfzeile; Mixin von `heatnexus-panel.js`.
- * Die Einstellungen gelten für alle Reiter und stehen deshalb nicht in „Ansicht bearbeiten“.
+ * Die Einstellungen gelten für alle Reiter und stehen deshalb nicht in der Anordnung.
  */
 
 import {
@@ -20,7 +20,7 @@ import { farbe } from "../zeitprogramm.js";
 
 // Wahlen ohne Vorschaubild: eine schmale Leiste aus Tasten nebeneinander.
 const KOMPAKT = new Set([
-  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "zeitprogramme", "zp_karten",
+  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "plaketten", "zeitprogramme", "zp_karten",
 ]);
 
 // Die Vorschau einer Farbskala: Warmwasser in gleichen Schritten über die ganze Spanne.
@@ -270,9 +270,9 @@ export const DarstellungMixin = (Basis) =>
       ];
       const schaubild = [
         [
-          this._t("Anordnung"),
+          this._t("Bei wenig Platz"),
           this._t("Legt fest, wie die Anlagenteile bei wenig Platz stehen."),
-          wahl(this._t("Anordnung"), "strang", "strang"),
+          wahl(this._t("Bei wenig Platz"), "strang", "strang"),
           groesse,
         ],
         [
@@ -290,6 +290,11 @@ export const DarstellungMixin = (Basis) =>
         ],
       ];
       const uebersicht = [
+        [
+          this._t("Meldungen und Verbindung"),
+          this._t("Legt fest, wo die Plaketten für Zustand, Meldungen und Verbindung in der Übersicht stehen."),
+          wahl(this._t("Meldungen und Verbindung"), "plaketten", "plaketten"),
+        ],
         [
           this._t("Verbindung"),
           this._t("Legt fest, wann die Plakette der Verbindung in der Übersicht erscheint."),

@@ -48,9 +48,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Oberfläche**
 - Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
-- Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
-- Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
-- Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
+- Unter „Anordnung“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
+- Unter „Anordnung“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
+- Die Hilfe erklärt „Anordnung“ und „Darstellung“.
 - Service- und Werksebene lassen sich auf Zeit öffnen, Einstellwerte der Serviceebene ändern.
 - Service- und Werksebene öffnen sich sofort, die Werte folgen Menü für Menü.
 - In der Service- und Werksebene lässt sich das Gerät über eine Leiste wechseln.
@@ -69,7 +69,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Optionen der Steuerung zeigen das Profil, am Touch mit Laufzeit und gezählten Abfragen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Die Karte „Abruf“ im Reiter „Wartung“ zeigt Profil, Abfrageintervall und Abfragen je Gerät ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: Die Karte „Abruf“ zeigt die gezählten Abfragen und das Datum des Neustart-Hinweises ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
-- InfoWIN Touch: Im Sparbestand lassen sich Thermostat, Automatik, Auswertung und Brennstoff einzeln abwählen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: In der Karte „Abruf“ lassen sich Funktionen für einen Sparbestand abwählen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 **Diagnose**
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
@@ -103,12 +103,13 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Am Puffermodul heißt der Aktorentest der Pumpe „Aktorentest Puffertransferpumpe“.
 
 **Oberfläche**
-- „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
-- „Ansicht bearbeiten“ zeigt Kacheln in „Im Blick“ mit Pfeilen und Entfernen in einem Rahmen.
+- „Anordnung“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
+- „Anordnung“ zeigt Kacheln in „Im Blick“ mit Pfeilen und Entfernen in einem Rahmen.
 - Die Übersicht zeigt jeden Wert einmal; am Handy steht das Schaubild oben.
-- Zustand, Sonderbetrieb und Verbindung stehen als Plaketten über dem Schaubild.
+- Zustand, Sonderbetrieb und Verbindung stehen als Plaketten im Systemstatus, auf Wunsch über dem Schaubild.
+- Der Eintrag zum Umstellen der Karten heißt im Werkzeugmenü „Anordnung“.
 - Der Schnellzugriff zeigt bis zu zwölf Bedienungen; die Tasten am Kessel stehen in der Steuerung.
-- Den Schnellzugriff stellt jeder Nutzer je Anlage unter „Ansicht bearbeiten“ selbst zusammen.
+- Den Schnellzugriff stellt jeder Nutzer je Anlage unter „Anordnung“ selbst zusammen.
 - Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.
 - In hellen Farbsätzen bleiben Hinweise und Zustände auch auf grauen Flächen gut lesbar.
 - In Automatik, Auswertung, Zeitprogrammen und Messwerten bleibt °C beim Zeilenumbruch bei der Zahl.

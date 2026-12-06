@@ -547,7 +547,7 @@ def test_die_werkzeuge_liegen_hinter_einem_knopf(durchlauf):
     assert durchlauf["werkzeugmenueDa"] is True
     assert durchlauf["werkzeugeZu"] is True
     assert durchlauf["werkzeugeOffen"] is True
-    assert durchlauf["werkzeuge"] == ["Ansicht bearbeiten", "Darstellung", "Dashboard-Vorlage"]
+    assert durchlauf["werkzeuge"] == ["Anordnung", "Darstellung", "Dashboard-Vorlage"]
     assert durchlauf["werkzeugeNachKlickZu"] is True
 
 
@@ -564,7 +564,7 @@ def test_die_dashboard_vorlage_nennt_die_feste_adresse(durchlauf):
 
 def test_ohne_verwalterrecht_keine_dashboard_vorlage(durchlauf):
     """Wer keine Dashboards anlegen darf, kann mit der Vorlage nichts anfangen."""
-    assert durchlauf["werkzeugeOhneRecht"] == ["Ansicht bearbeiten", "Darstellung"]
+    assert durchlauf["werkzeugeOhneRecht"] == ["Anordnung", "Darstellung"]
 
 
 def test_ein_misslungenes_speichern_wird_gemeldet(durchlauf):
@@ -609,7 +609,7 @@ def test_das_zeichen_oeffnet_die_seitenleiste_oder_eine_taste_davor(durchlauf):
 def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
     """Ein Klick zeigt die Wahl als Vorschau: „Übernehmen“ speichert sie, „Verwerfen“ stellt die alte zurück."""
     darstellung = durchlauf["darstellung"]
-    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 3]
+    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 3]
     assert darstellung["anfangs"][1:] == [
         ["dunkel"],
         ["standard"],
@@ -619,6 +619,7 @@ def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
         ["automatisch"],
         ["mittel"],
         ["zwei"],
+        ["status"],
         ["immer"],
         ["an"],
         ["tabelle"],
@@ -634,6 +635,7 @@ def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
         ["automatisch"],
         ["mittel"],
         ["zwei"],
+        ["status"],
         ["immer"],
         ["an"],
         ["tabelle"],
@@ -998,6 +1000,13 @@ def abruf(aufteilung, tmp_path_factory) -> dict:
         "ohne Administrator: Meldung ohne Wege",
         "ohne Lage: keine Karte",
         "Englisch: Texte, Zahlen und Datum der Anlage",
+        "Sparbestand: Abschnitt am Touch 2.x, alle Häkchen an, Rechnung vom Server",
+        "Sparbestand: Rechnung folgt jedem Häkchen, Automatik fällt mit dem Thermostat",
+        "Sparbestand: Übernehmen sendet die Wahl und nennt das Neuladen",
+        "Sparbestand: ohne Administrator nur ansehen",
+        "Sparbestand: ohne Angebot nur wieder anwählen, sonst kein Abschnitt",
+        "Sparbestand: Auswertung abgewählt, der Reiter nennt den Weg zurück",
+        "Sparbestand: Englisch",
     ],
 )
 def test_karte_abruf_im_reiter_wartung(abruf, fall):
@@ -2338,13 +2347,14 @@ def test_die_antwortzeit_laesst_sich_ausblenden(durchlauf):
 def test_das_fenster_darstellung_ordnet_die_wahlen_in_gruppen(durchlauf):
     darstellung = durchlauf["darstellung"]
     assert darstellung["ueberschriften"] == ["Aussehen", "Schaubild", "Übersicht", "Zeitprogramme"]
-    assert darstellung["zeilen"][:7] == [
+    assert darstellung["zeilen"][:8] == [
         "Farbsatz",
         "Kopfzeile",
         "Seitenleiste",
-        "Anordnung",
+        "Bei wenig Platz",
         "Werte",
         "Beschriftung",
+        "Meldungen und Verbindung",
         "Verbindung",
     ]
 
@@ -2438,9 +2448,19 @@ def test_die_uebersicht_beginnt_mit_dem_schaubild_ohne_heizungsuebersicht(durchl
     assert seite["ohneBild"]["folge"][0] == "status"
 
 
-def test_die_plaketten_haengen_am_schaubild(durchlauf):
+def test_die_plaketten_stehen_ab_werk_im_systemstatus(durchlauf):
     sichtbar = durchlauf["uebersichtSeite"]["sichtbar"]
-    assert (sichtbar["plakettenImBild"], sichtbar["plakettenImStatus"]) == (1, 0)
+    assert (sichtbar["plakettenImBild"], sichtbar["plakettenImStatus"]) == (0, 1)
+
+
+def test_nach_wahl_stehen_die_plaketten_ueber_dem_schaubild(durchlauf):
+    gewaehlt = durchlauf["uebersichtSeite"]["ueberDemBild"]
+    assert (gewaehlt["plakettenImBild"], gewaehlt["plakettenImStatus"]) == (1, 0)
+
+
+def test_ohne_systemstatus_stehen_die_plaketten_ueber_dem_schaubild(durchlauf):
+    seite = durchlauf["uebersichtSeite"]["ohneStatus"]
+    assert (seite["plakettenImBild"], seite["plakettenImStatus"]) == (1, None)
 
 
 def test_ohne_sichtbares_schaubild_stehen_die_plaketten_im_systemstatus(durchlauf):

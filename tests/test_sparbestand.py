@@ -106,6 +106,23 @@ def test_angeboten_nur_am_touch_mit_software_2(info, erwartet):
     assert sparbestand.angebot(info) is erwartet
 
 
+def test_das_panel_bekommt_angebot_und_wirksame_wahl():
+    from custom_components.heatnexus import sparbestand
+
+    gewaehlt = SimpleNamespace(options={HOST: {"funktionen_aus": ["thermostat"]}})
+    assert sparbestand.fuer_das_panel(gewaehlt, HOST, TOUCH_2) == {
+        "angebot": True,
+        "aus": ["thermostat", "automatik"],
+        "gespeichert": ["thermostat"],
+    }
+    ohne = SimpleNamespace(options={})
+    assert sparbestand.fuer_das_panel(ohne, HOST, MB6621) == {
+        "angebot": False,
+        "aus": [],
+        "gespeichert": None,
+    }
+
+
 def test_die_wahl_bleibt_beim_speichern_der_uebrigen_optionen():
     from custom_components.heatnexus import sparbestand
 

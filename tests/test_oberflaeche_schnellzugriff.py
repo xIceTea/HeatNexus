@@ -1,4 +1,4 @@
-"""Karte „Schnellzugriff“ mit eigener Wahl und unter „Ansicht bearbeiten“, in Node gegen die DOM-Attrappe gefahren."""
+"""Karte „Schnellzugriff“ mit eigener Wahl und in der Anordnung, in Node gegen die DOM-Attrappe gefahren."""
 
 from __future__ import annotations
 

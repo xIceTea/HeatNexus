@@ -1,5 +1,5 @@
 /**
- * Auswertung: breite Kacheln unter „Ansicht bearbeiten“ und das Band mit den Hinweisen oben in der Karte.
+ * Auswertung: breite Kacheln in der Anordnung und das Band mit den Hinweisen oben in der Karte.
  *
  * Aufruf: `node auswertung-band.mjs <panel.js>`. Die Karte wird direkt gebaut; ein Neuaufbau ist ein neuer Aufruf.
  */
