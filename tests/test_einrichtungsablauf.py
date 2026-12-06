@@ -965,3 +965,37 @@ async def test_ohne_touch_gibt_es_keinen_schritt_und_keine_laufzeit(hass):
     eintrag = await _abschliessen(hass, ablauf, {})
     assert CONF_PROFIL not in eintrag.options[ALT]
     assert CONF_LAUFZEIT not in eintrag.options[ALT]
+
+
+async def test_eine_reine_laufzeitaenderung_am_alten_eintrag_laedt_nicht_neu(hass, eintrag):
+    # Der alte Eintrag führt nur die Bedienebenen; das Speichern schreibt alle Schlüssel.
+    from custom_components.heatnexus.const import CONF_LAUFZEIT
+    from custom_components.heatnexus.formulare import normalize_options
+
+    await _einrichten(hass, eintrag)
+    aufrufe = _neuladen_zaehlen(hass)
+    je_anlage = {**normalize_options(eintrag.options[ALT]), CONF_LAUFZEIT: 30}
+
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, ALT: je_anlage})
+    await hass.async_block_till_done()
+
+    assert aufrufe == []
+
+
+async def test_eine_unveraenderte_bezeichnung_schreibt_die_anlagendaten_nicht(hass, monkeypatch):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
+
+    daten = {"name": "Heizhaus", CONF_SYSTEMS: [{"host": ALT, "password": "geheim"}]}
+    alt = MockConfigEntry(domain=DOMAIN, version=2, minor_version=2, data=daten, options={})
+    alt.add_to_hass(hass)
+    optionen = WindhagerOptionsFlow()
+    optionen.hass = hass
+    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: alt))
+    # Ohne gespeicherte Bezeichnung zeigt das Formular die Adresse.
+    optionen._bezeichnung, optionen._ids_anpassen = ALT, False
+
+    optionen._zugang_uebernehmen(ALT, "USER", {})
+
+    assert alt.data == daten

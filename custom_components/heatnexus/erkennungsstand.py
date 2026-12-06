@@ -38,6 +38,7 @@ from .const import (
     SUBEINTRAG_AUTOMATIK,
     UPDATE_INTERVAL,
 )
+from .formulare import normalize_options
 from .texte import sprache_des_eintrags
 
 
@@ -277,15 +278,22 @@ def nur_geaendert(alt: dict, neu: dict, erlaubt: frozenset[str]) -> bool:
     """Ob sich je Anlage ausschließlich Optionen aus `erlaubt` geändert haben, mindestens eine."""
     if not alt or alt == neu or set(alt) != set(neu):
         return False
-    nur_diese = True
+    alle: set[str] = set()
     for schluessel, wert in neu.items():
         vorher = alt.get(schluessel)
         if wert == vorher:
             continue
         if not isinstance(wert, dict) or not isinstance(vorher, dict):
             return False
+        # Vorgaben, die jedes Speichern schreibt, zählen nicht als Änderung.
+        wert, vorher = _mit_vorgaben(wert), _mit_vorgaben(vorher)
         geaendert = {k for k in set(wert) | set(vorher) if wert.get(k) != vorher.get(k)}
         if geaendert - erlaubt:
             return False
-        nur_diese = nur_diese and bool(geaendert)
-    return nur_diese
+        alle |= geaendert
+    return bool(alle)
+
+
+def _mit_vorgaben(je_anlage: dict) -> dict:
+    """Die Optionen einer Anlage, ergänzt um das, was `normalize_options` beim Speichern schreibt."""
+    return {**je_anlage, **normalize_options(je_anlage)}

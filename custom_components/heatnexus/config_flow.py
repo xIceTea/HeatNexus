@@ -1287,7 +1287,8 @@ class WindhagerOptionsFlow(OptionsFlow):
         neu = dict(vorher)
         if benutzer != (vorher.get(CONF_USERNAME) or DEFAULT_USERNAME):
             neu[CONF_USERNAME] = benutzer
-        if self._bezeichnung:
+        # Die Vorgabe ohne gespeicherte Bezeichnung ist die Adresse; sie schreibt nichts fest.
+        if self._bezeichnung and self._bezeichnung != (vorher.get(CONF_LABEL) or host):
             neu[CONF_LABEL] = self._bezeichnung
         if self._ids_anpassen and self._bezeichnung:
             alt = vorher.get(CONF_LABEL) or host
