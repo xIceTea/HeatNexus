@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+**Oberfläche**
+- Der Schnellzugriff zeigt ohne eigene Wahl wieder Kaminkehrer, Reinigung und Serviceausbrand.
+
 ### Behoben
 
 **Oberfläche**

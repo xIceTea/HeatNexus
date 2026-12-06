@@ -192,22 +192,11 @@ def _tastenkennung(teil: dict[str, Any], art: str) -> str:
     return f"{teil.get('kennung') or teil['id']}|{art}"
 
 
-def _vorgabe_setzen(eintraege: list[dict[str, Any]], kessel: set[str]) -> None:
-    """Ohne eigene Wahl zeigt der Schnellzugriff, was die Karte „Kessel“ nicht führt, höchstens zwölf."""
-    frei = SCHNELLZUGRIFF_VORGABE_MAX
-    for eintrag in eintraege:
-        eintrag["vorgabe"] = frei > 0 and eintrag["entity"] not in kessel
-        if eintrag["vorgabe"]:
-            frei -= 1
-
-
-def schnellzugriff(
-    anlage: dict[str, Any], alle: list[dict[str, Any]], kessel: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
+def schnellzugriff(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Alle Tasten, die der Schnellzugriff anbietet, je mit Kennung und ob sie zur Vorgabe gehört.
 
-    Je Anlagenteil und Zeile von `SCHNELLZUGRIFF` gilt der erste Treffer. `kessel` sind die
-    Tasten der Karte „Kessel“ im Reiter Steuerung; sie zählen nicht zur Vorgabe.
+    Je Anlagenteil und Zeile von `SCHNELLZUGRIFF` gilt der erste Treffer. Ohne eigene Wahl zeigt
+    der Schnellzugriff die ersten zwölf, auch die Tasten, die die Karte „Kessel“ führt.
     """
     ladekreis = ladeteil(anlage)[0] if bereitet_warmwasser(alle) else None
     hat_hybrid = any(rolle(teil) == "hybrid" for teil in anlage["teile"])
@@ -228,7 +217,8 @@ def schnellzugriff(
             eintrag = _schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle)
             eintrag["kennung"] = _tastenkennung(teil, art)
             eintraege.append(eintrag)
-    _vorgabe_setzen(eintraege, {taste["entity"] for taste in kessel})
+    for nummer, eintrag in enumerate(eintraege):
+        eintrag["vorgabe"] = nummer < SCHNELLZUGRIFF_VORGABE_MAX
     # Den Anlagenteil nennt nur, wer sich sonst nicht unterscheiden ließe.
     titel = Counter(e["titel"] for e in eintraege)
     for eintrag in eintraege:
