@@ -10,6 +10,7 @@ const zustaende = {
   "sensor.starts": { state: "28333", attributes: { state_class: "total_increasing" } },
   "sensor.leistung": { state: "100", attributes: { unit_of_measurement: "%" } },
   "sensor.stunden": { state: "49065", attributes: { unit_of_measurement: "h", device_class: "duration" } },
+  "sensor.heute": { state: "2.3", attributes: { unit_of_measurement: "h", device_class: "duration" } },
   "sensor.genau": { state: "21.456", attributes: { unit_of_measurement: "°C" } },
   "sensor.phase": { state: "bereit", attributes: {} },
 };
@@ -41,6 +42,8 @@ flaeche._sprache = "nl";
 assert.equal(flaeche._text("sensor.aussen"), "11,7\u202f°C");
 assert.equal(flaeche._text("sensor.leistung"), "100%");
 assert.equal(flaeche._text("sensor.stunden"), "49.065 u");
+// Dieselbe Einheit für Bruchteile, nicht „2,3 h“ neben „49.065 u“.
+assert.equal(flaeche._text("sensor.heute"), "2,3 u");
 flaeche._sprache = undefined;
 
 // Gleiche Sprache: Home Assistant formatiert wie bisher.

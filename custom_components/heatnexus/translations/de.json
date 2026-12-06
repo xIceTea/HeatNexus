@@ -723,6 +723,15 @@
       },
       "neustart_hinweis": {
         "name": "Neustart-Hinweis"
+      },
+      "preisquelle": {
+        "name": "Preisquelle",
+        "state": {
+          "home_assistant": "Home Assistant",
+          "bediengeraet": "Bediengerät",
+          "keine": "Keine",
+          "aus": "Lieferung aus"
+        }
       }
     },
     "binary_sensor": {

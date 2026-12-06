@@ -151,6 +151,13 @@ def poll_takte(intervall: int | None) -> dict[str, int]:
     return {klasse: max(1, round(ziel / takt)) for klasse, ziel in POLL_ZIEL_SEKUNDEN.items()}
 
 
+def mit_waehrung(einheit: str | None, coordinator: Any) -> str | None:
+    """Die Währung von Home Assistant statt des Platzhalters „¤“ der Anlage („¤/kWh“ → „EUR/kWh“)."""
+    if not einheit or "¤" not in einheit:
+        return einheit
+    return einheit.replace("¤", coordinator.hass.config.currency)
+
+
 def nachkommastellen(schritt: Any) -> int | None:
     """Wie viele Stellen die Schrittweite der Anlage verlangt."""
     try:

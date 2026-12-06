@@ -187,7 +187,10 @@ async def test_die_lage_fuer_den_reiter_wartung():
     assert ohne["protokoll"] is None and ohne["touch"] is False
 
 
-async def test_der_sensor_nennt_das_datum_des_hinweises():
+async def test_der_sensor_nennt_das_datum_des_hinweises(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from custom_components.heatnexus import abruflage
     from custom_components.heatnexus.sensor import neustart_hinweis
 
     client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
@@ -198,6 +201,15 @@ async def test_der_sensor_nennt_das_datum_des_hinweises():
     )
     sensor = neustart_hinweis.NeustartHinweisSensor.__new__(neustart_hinweis.NeustartHinweisSensor)
     sensor.coordinator = coordinator
+    # Die Uhr so stellen, dass der Zeitpunkt des Hinweises mittags liegt; sonst kippt das Datum um Mitternacht.
+    dauer: list[float] = []
+    monkeypatch.setattr(
+        abruflage, "timedelta", lambda seconds: dauer.append(seconds) or timedelta(seconds=seconds)
+    )
+    uhr = SimpleNamespace(now=lambda: datetime(2027, 1, 1, 12, tzinfo=UTC))
+    monkeypatch.setattr(abruflage, "dt_util", uhr)
+    assert sensor.native_value is not None
+    uhr.now = lambda: datetime(2027, 1, 1, 12, tzinfo=UTC) - timedelta(seconds=dauer[-1])
     erster, attribute = sensor.native_value, sensor.extra_state_attributes
 
     # Ein zweiter Durchlauf am selben Tag schreibt weder Zustand noch Attribute neu.

@@ -763,3 +763,35 @@ async def test_beenden_waehrend_der_umstellung_schreibt_nicht(lauf):
     anlage.energy_pilot_umstellung = True
     await lieferung.beenden()
     assert anlage.geschrieben == []
+
+
+async def test_preisquelle_home_assistant_nach_einer_lieferung(lauf):
+    _, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), JETZT, 0)
+    assert lauf.preisquelle(lieferung) == lauf.QUELLE_HA
+
+
+async def test_preisquelle_bediengeraet_bei_eigenem_tarif(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.tarifliste = ({"data": [{"price_category": 0}]}, 200)
+    await lieferung.takt(quelle(lauf), JETZT, 0)
+    assert lauf.preisquelle(lieferung) == lauf.QUELLE_BEDIENGERAET
+
+
+async def test_preisquelle_keine_wenn_der_energy_pilot_keinen_tarif_nimmt(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.werte[oid("60/5")] = "0"
+    await lieferung.takt(quelle(lauf), JETZT, 0)
+    assert lauf.preisquelle(lieferung) == lauf.QUELLE_KEINE
+
+
+def test_preisquelle_aus_ohne_lieferung_und_offen_vor_dem_ersten_takt(lauf):
+    assert lauf.preisquelle(None) == lauf.QUELLE_AUS
+    assert lauf.preisquelle(neu(lauf)[1]) is None
+
+
+async def test_preisquelle_aus_nach_dem_beenden(lauf):
+    _, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), JETZT, 0)
+    await lieferung.beenden()
+    assert lauf.preisquelle(lieferung) == lauf.QUELLE_AUS
