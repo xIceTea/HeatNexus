@@ -15,12 +15,14 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
 from . import geraete
+from .client.abrufumfang import TAG_S
 from .client.abrufumfang import rechnung as abrufrechnung
 from .client.gemeinsam import gnmn_aus_oid, ist_touch
 from .const import (
     AUTOMATIK_ABRUF,
     DOMAIN,
     POLL_BEFUND,
+    POLL_TAEGLICH,
     POLL_TAKTE_UNTER_BUDGET,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
@@ -272,6 +274,11 @@ def _umfang(hass, entry, coordinator, aus: frozenset[str], profil: str, takte: d
     )["anfragen_je_durchlauf"]
 
 
+def _takte_schongang(abstand_s: float) -> dict[str, int]:
+    """Takte unter dem Budget; die Tagesklasse folgt dem Abstand wie im Abruf."""
+    return {**POLL_TAKTE_UNTER_BUDGET, POLL_TAEGLICH: max(1, round(TAG_S / abstand_s))}
+
+
 def rechnung(
     hass: HomeAssistant, entry: ConfigEntry, host: str, coordinator: Any, aus: Iterable[str]
 ) -> dict[str, Any]:
@@ -280,12 +287,14 @@ def rechnung(
 
     aus = wirksam(aus)
     takt = int(coordinator.takt)
-    schongang = _umfang(
-        hass, entry, coordinator, aus, PROFIL_SCHONGANG, dict(POLL_TAKTE_UNTER_BUDGET)
-    )
-    standard = _umfang(hass, entry, coordinator, aus, PROFIL_STANDARD, poll_takte(takt))
     laufzeit = laufzeit_der_anlage(entry, host)
-    gerechnet = abrufrechnung(schongang, takt, POLL_TAKTE_UNTER_BUDGET, laufzeit)
+    # Die Tagesklasse hängt am Abstand; ein erster Durchgang ohne sie liefert ihn.
+    vorab = _umfang(hass, entry, coordinator, aus, PROFIL_SCHONGANG, _takte_schongang(TAG_S))
+    vorab_abstand = abrufrechnung(vorab, takt, POLL_TAKTE_UNTER_BUDGET, laufzeit)["abstand_s"]
+    takte = _takte_schongang(vorab_abstand)
+    schongang = _umfang(hass, entry, coordinator, aus, PROFIL_SCHONGANG, takte)
+    standard = _umfang(hass, entry, coordinator, aus, PROFIL_STANDARD, poll_takte(takt))
+    gerechnet = abrufrechnung(schongang, takt, takte, laufzeit)
     registry = er.async_get(hass)
     betroffen = kennungen(hass, entry, coordinator, aus)
     return {

@@ -54,14 +54,7 @@ def test_die_rechnung_ohne_abwahl_trifft_den_abruf(hass, anlage):
     assert gerechnet["aus"] == []
 
 
-THERMOSTAT_RUHT = pytest.mark.xfail(
-    strict=True, reason="Klima-Adressen ruhen erst mit dem abgeschalteten Thermostat im Abruf"
-)
-
-
-@pytest.mark.parametrize(
-    "funktion", [pytest.param("thermostat", marks=THERMOSTAT_RUHT), "befund", "brennstoff"]
-)
+@pytest.mark.parametrize("funktion", ["thermostat", "befund", "brennstoff"])
 def test_jede_abwahl_spart(hass, anlage, funktion):
     heute = _rechnung(hass, anlage, ())["schongang"]["anfragen_je_durchlauf"]
     wahl = _rechnung(hass, anlage, [funktion])["schongang"]["anfragen_je_durchlauf"]
