@@ -1758,5 +1758,10 @@
   "Die Anlage hat {neu} nicht angenommen und meldet „{grund}“ (HTTP {status}). Es gilt weiter {alt}.": "De installatie heeft {neu} niet geaccepteerd en meldt „{grund}” (HTTP {status}). {alt} blijft gelden.",
   "Die Anlage hat {neu} nicht angenommen (HTTP {status}). Es gilt weiter {alt}.": "De installatie heeft {neu} niet geaccepteerd (HTTP {status}). {alt} blijft gelden.",
   "Die Anlage hat nicht geantwortet. Ob {neu} gilt, steht nach dem nächsten Lesen fest.": "De installatie heeft niet geantwoord. Of {neu} geldt, blijkt na de volgende keer lezen.",
-  "{neu} wurde nicht geschrieben. Es gilt weiter {alt}.": "{neu} is niet geschreven. {alt} blijft gelden."
+  "{neu} wurde nicht geschrieben. Es gilt weiter {alt}.": "{neu} is niet geschreven. {alt} blijft gelden.",
+  "Schreibschutz der Steuerung": "Schrijfbeveiliging van de regelaar",
+  "Estrichprogramm nur lesbar": "Dekvloerprogramma alleen leesbaar",
+  "Kein Bereich von der Steuerung": "Geen bereik van de regelaar",
+  "In HeatNexus gesperrt": "Geblokkeerd in HeatNexus",
+  "Der aktuelle Wert {wert} liegt außerhalb des Bereichs.": "De huidige waarde {wert} ligt buiten het bereik."
 }

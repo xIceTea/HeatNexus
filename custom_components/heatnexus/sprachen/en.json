@@ -1753,5 +1753,10 @@
   "Die Anlage hat {neu} nicht angenommen und meldet „{grund}“ (HTTP {status}). Es gilt weiter {alt}.": "The system did not accept {neu} and reports “{grund}” (HTTP {status}). {alt} still applies.",
   "Die Anlage hat {neu} nicht angenommen (HTTP {status}). Es gilt weiter {alt}.": "The system did not accept {neu} (HTTP {status}). {alt} still applies.",
   "Die Anlage hat nicht geantwortet. Ob {neu} gilt, steht nach dem nächsten Lesen fest.": "The system did not respond. Whether {neu} applies will be known after the next read.",
-  "{neu} wurde nicht geschrieben. Es gilt weiter {alt}.": "{neu} was not written. {alt} still applies."
+  "{neu} wurde nicht geschrieben. Es gilt weiter {alt}.": "{neu} was not written. {alt} still applies.",
+  "Schreibschutz der Steuerung": "Write-protected by the controller",
+  "Estrichprogramm nur lesbar": "Screed programme read only",
+  "Kein Bereich von der Steuerung": "No range from the controller",
+  "In HeatNexus gesperrt": "Locked in HeatNexus",
+  "Der aktuelle Wert {wert} liegt außerhalb des Bereichs.": "The current value {wert} is outside the range."
 }

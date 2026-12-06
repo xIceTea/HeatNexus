@@ -43,7 +43,7 @@ export const EBENE = `
   /* Die offene Ansicht: Kopf mit Sitzung, Ebene als Segment, links die Menüs, rechts die Werte. */
   .eb-karte .kartenkopf { flex-wrap: wrap; }
   .eb-karte .kartenkopf h2 { flex: 1 0 auto; max-width: 100%; }
-  .abzeichen.eb-abzeichen { padding: 3px 10px; font-size: var(--hn-schrift-13); white-space: nowrap; }
+  .abzeichen.eb-abzeichen { padding: 3px 10px; white-space: nowrap; }
   .abzeichen.eb-nurlesen { background: var(--hn-warm-hauch); color: var(--hn-warm); }
   .eb-frist {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
@@ -57,42 +57,45 @@ export const EBENE = `
   .eb-meldung.gut { background: var(--hn-gut-hauch); color: var(--hn-gut); }
   .eb-meldung.warm { background: var(--hn-warm-hauch); color: var(--hn-warm); }
   .eb-zwei { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; margin-top: 14px; align-items: start; }
-  .eb-menues { display: grid; gap: 4px; }
-  .eb-menues button {
-    padding: 9px 12px; border: 0; border-radius: var(--hn-radius-taste); background: none;
-    font: inherit; font-size: var(--hn-schrift-14); text-align: left; color: var(--hn-gedaempft); cursor: pointer;
+  /* Die Menüs sind ein Wähler: am Telefon seine Pillen, auf breiten Bildschirmen eine Liste; gewählt wie dort. */
+  @media (min-width: 701px) {
+    .eb-menues { display: grid; gap: 4px; }
+    .eb-menues button {
+      padding: 9px 12px; border: 0; border-radius: var(--hn-radius-taste); background: none;
+      font-size: var(--hn-schrift-14); font-weight: 400; text-align: left; color: var(--hn-gedaempft);
+    }
+    .eb-menues button:not([aria-selected="true"]):hover { color: var(--hn-text); background: var(--hn-flaeche); }
+    .eb-menues button[aria-selected="true"] { font-weight: 600; }
   }
-  .eb-menues button:hover { color: var(--hn-text); background: var(--hn-flaeche); }
-  .eb-menues button[aria-selected="true"] { background: var(--hn-gewaehlt-hauch); color: var(--hn-akzent-schrift); font-weight: 600; }
-  .eb-menues button:focus-visible, .eb-zeile:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .eb-werte { min-width: 0; }
   .eb-werte-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 4px; }
   .eb-werte-kopf h3 { margin: 0; flex: 1 0 auto; max-width: 100%; }
   .eb-stand { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); white-space: nowrap; }
-  .eb-zeile {
-    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 7px 0;
-    border: 0; border-bottom: 1px solid var(--hn-flaeche); background: none;
-    font: inherit; font-size: var(--hn-schrift-14); color: inherit; text-align: left;
+  /* Wertzeilen wie im Systemstatus; hier brechen Namen und Werte um, nur stellbare Werte stehen in der Wertfarbe. */
+  .eb-werte .status-zeile { gap: 10px; min-height: 44px; padding: 7px 0; }
+  .eb-werte .status-zeile .titel { white-space: normal; overflow-wrap: anywhere; }
+  .eb-werte .status-zeile .wert {
+    max-width: 55%; color: inherit; white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
   }
-  .eb-zeile:last-child { border-bottom: none; }
-  .eb-zeile .eb-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .eb-zeile .eb-wert { max-width: 55%; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .eb-zeile.stellbar { cursor: pointer; }
-  .eb-zeile.stellbar .eb-wert { color: var(--hn-wert); }
-  .eb-zeile.stellbar:hover .eb-stift { color: var(--hn-text); }
-  .eb-zeile.frisch .eb-wert { color: var(--hn-gut); }
-  .eb-zeile:disabled { opacity: var(--hn-gesperrt); cursor: default; }
+  .eb-grund { display: block; margin-top: 2px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
+  p.eb-grund { margin: 0 0 4px; }
+  .status-zeile.stellbar {
+    width: 100%; border: 0; border-bottom: 1px solid var(--hn-flaeche); background: none;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  .status-zeile.stellbar:last-child { border-bottom: none; }
+  .eb-werte .status-zeile.stellbar .wert { color: var(--hn-wert); }
+  .eb-werte .status-zeile.stellbar.frisch .wert { color: var(--hn-gut); }
+  .status-zeile.stellbar:hover .eb-stift { color: var(--hn-text); }
+  .status-zeile.stellbar:disabled { opacity: var(--hn-gesperrt); cursor: default; }
+  .status-zeile.stellbar:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .eb-stift { flex: none; --mdc-icon-size: 18px; color: var(--hn-gedaempft); }
   .eb-leer { margin: 14px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   /* Am Telefon stehen die Menüs als rollende Pillen über den Werten. */
   @media (max-width: 700px) {
     .eb-zwei { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .eb-menues { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-    .eb-menues button {
-      flex: none; padding: 8px 14px; white-space: nowrap; font-size: var(--hn-schrift-13);
-      border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-pille); background: var(--hn-flaeche);
-    }
-    .eb-menues button[aria-selected="true"] { border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent); }
+    .eb-menues { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+    .eb-menues button { flex: none; white-space: nowrap; }
   }
 
   /* Rückfrage, Eingabe und Bestätigung */
@@ -113,15 +116,8 @@ export const EBENE = `
   .eb-zahlfeld input {
     width: 100%; min-width: 0; border: 0; background: transparent; color: inherit; text-align: center;
     font: inherit; font-size: var(--hn-zahl-20); font-weight: 600; font-variant-numeric: tabular-nums;
-    -moz-appearance: textfield; appearance: textfield;
   }
-  .eb-zahlfeld input::-webkit-inner-spin-button, .eb-zahlfeld input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-  .eb-vergleich {
-    display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 14px 0 0; padding: 10px 12px;
-    border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-variant-numeric: tabular-nums;
-  }
-  .eb-vergleich dt { color: var(--hn-gedaempft); }
-  .eb-vergleich dd { margin: 0; font-weight: 600; text-align: right; }
+  .eb-hinweis { margin: 10px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-warm); }
   .eb-laeuft { margin: 12px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .eb-laeuft:empty, .eb-fehler:empty { display: none; }
   .eb-fehler { margin: 12px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-fehler); }

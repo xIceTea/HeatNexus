@@ -15,6 +15,9 @@ import { browserAttrappe } from "./dom-attrappe.mjs";
 const [pfadPanel, pfadDaten] = process.argv.slice(2);
 const zeit = browserAttrappe();
 const daten = JSON.parse(readFileSync(pfadDaten, "utf-8"));
+// Die Fristen zählen nach `performance.now()`; der Test stellt diese Uhr selbst.
+const uhr = { ms: 1_000_000 };
+Object.defineProperty(globalThis, "performance", { value: { now: () => uhr.ms }, configurable: true, writable: true });
 
 await import(pathToFileURL(pfadPanel).href);
 const [klasse] = [...globalThis.customElements._klassen.values()];
@@ -28,8 +31,8 @@ function eintrag(oid, name, wert, mehr = {}) {
   return { oid, name, ebene: "service", bereich: "Parameter", wert, text: null, einheit: "°C", art: "wert", schreibbar: false, nur_lesen: "ohne_bereich", ...mehr };
 }
 
-function antwortLesen(ebene = "service", versatz = 0) {
-  const jetzt = Date.now() + versatz;
+function antwortLesen(ebene = "service") {
+  const jetzt = Date.now();
   const bereiche =
     ebene === "service"
       ? [
@@ -38,6 +41,7 @@ function antwortLesen(ebene = "service", versatz = 0) {
             werte: [
               eintrag(OID, "Solltemperatur ext. Wärmeanforderung", "75.0", {
                 art: "zahl", min: 35, max: 85, schritt: 1, schreibbar: true, nur_lesen: null,
+                bereich_text: "35 bis 85 °C in Schritten von 1 °C",
               }),
               eintrag("/1/15/0/20/11/0", "Hysterese", "6.0"),
               // Auswahl ohne `enum`: Die Texte stammen aus der Tabelle der Baureihe.
@@ -52,9 +56,10 @@ function antwortLesen(ebene = "service", versatz = 0) {
       : [];
   return {
     geraet: GERAET,
-    jetzt: new Date(jetzt).toISOString(),
     endet: new Date(jetzt + 15 * 60000).toISOString(),
     spaetestens: new Date(jetzt + 60 * 60000).toISOString(),
+    rest_s: 900,
+    rest_spaetestens_s: 3600,
     ebene,
     anzahl: { service: 3, oem: 0 },
     stand: new Date(jetzt).toISOString(),
@@ -62,7 +67,7 @@ function antwortLesen(ebene = "service", versatz = 0) {
   };
 }
 
-function panelBauen({ admin = true, antworten = {} } = {}) {
+function panelBauen({ admin = true, antworten = {}, reiter: start = "wartung", daten: eigene = daten } = {}) {
   const element = new klasse();
   const gerufen = [];
   const states = {};
@@ -76,21 +81,29 @@ function panelBauen({ admin = true, antworten = {} } = {}) {
       if (art in antworten) return antworten[art](nachricht);
       if (art === "oeffnen") return antwortLesen("service");
       if (art === "lesen") return antwortLesen(nachricht.ebene);
-      if (art === "verlaengern") return { endet: antwortLesen().endet, spaetestens: antwortLesen().spaetestens };
+      if (art === "verlaengern") return { rest_s: 900, rest_spaetestens_s: 3600 };
       if (art === "schliessen") return { ok: true };
       return {};
     },
   };
-  element.panel = { config: { daten } };
-  element._reiter = "wartung";
+  element.panel = { config: { daten: eigene } };
+  element._reiter = start;
   element._gebaut = false;
   element._zeichnen();
   return { element, gerufen };
 }
 
 const abwarten = async () => {
-  for (let runde = 0; runde < 12; runde++) await Promise.resolve();
+  for (let runde = 0; runde < 20; runde++) await Promise.resolve();
 };
+// Eine Antwort, die erst kommt, wenn der Test sie freigibt.
+function aufschub() {
+  const auf = {};
+  auf.versprechen = new Promise((loesen, ablehnen) => Object.assign(auf, { loesen, ablehnen }));
+  return auf;
+}
+const halten = (taste, x = 10) => taste.ausloesen("pointerdown", { button: 0, isPrimary: true, clientX: x, clientY: 10 });
+const zeilenVon = (element) => wurzel(element).querySelector(".eb-werte").querySelectorAll(".status-zeile");
 const wurzel = (element) => element.shadowRoot;
 const knopf = (element, text) => wurzel(element).querySelectorAll(".dialog-taste").find((taste) => taste.textContent === text);
 const reiter = (element, schluessel) => wurzel(element).querySelector(`[data-reiter="${schluessel}"]`);
@@ -135,8 +148,9 @@ const faelle = [];
   const auf = gerufen.find((nachricht) => nachricht.type === "heatnexus/service/oeffnen");
   if (!auf || auf.geraet !== GERAET) throw new Error(`Öffnen rief ${JSON.stringify(gerufen)}`);
   if (element._reiter !== "service" || !reiter(element, "service")) throw new Error("kein Reiter Service nach dem Öffnen");
-  const zeilen = wurzel(element).querySelectorAll(".eb-zeile");
+  const zeilen = zeilenVon(element);
   if (zeilen.length !== 3) throw new Error(`${zeilen.length} Wertzeilen statt drei im ersten Menü`);
+  if (!zeilen.every((zeile) => zeile.dataset.oid)) throw new Error("eine Wertzeile ohne OID");
   const stellbar = wurzel(element).querySelector(`[data-oid="${OID}"]`);
   if (!stellbar || stellbar.tagName !== "BUTTON") throw new Error("der Einstellwert steht nicht als Taste da");
   if (!stellbar.textContent.includes("75")) throw new Error(`Wert lautet ${stellbar.textContent}`);
@@ -175,7 +189,8 @@ const faelle = [];
   wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
   wurzel(element).querySelector(".eb-zahlfeld").querySelector("input").value = "70";
   knopf(element, "Weiter").ausloesen("click");
-  if (!wurzel(element).querySelector(".eb-vergleich")) throw new Error("keine Rückfrage vor dem Schreiben");
+  await abwarten();
+  if (!wurzel(element).querySelector(".dialog-vergleich")) throw new Error("keine Rückfrage vor dem Schreiben");
   knopf(element, "Ändern").ausloesen("click");
   await abwarten();
   const schreiben = gerufen.find((nachricht) => nachricht.type === "heatnexus/service/schreiben");
@@ -205,6 +220,7 @@ const faelle = [];
   wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
   wurzel(element).querySelector(".eb-zahlfeld").querySelector("input").value = "80";
   knopf(element, "Weiter").ausloesen("click");
+  await abwarten();
   knopf(element, "Ändern").ausloesen("click");
   await abwarten();
   const text = (wurzel(element).querySelector(".eb-meldung") || {}).textContent || "";
@@ -223,6 +239,7 @@ const faelle = [];
   wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
   wurzel(element).querySelector(".eb-zahlfeld").querySelector("input").value = "72";
   knopf(element, "Weiter").ausloesen("click");
+  await abwarten();
   knopf(element, "Ändern").ausloesen("click");
   await abwarten();
   const meldung = wurzel(element).querySelector(".eb-meldung");
@@ -250,6 +267,7 @@ const faelle = [];
   if (!wahl || wahl.children.length !== 2) throw new Error("keine Liste für die Auswahl");
   wahl.value = "1";
   knopf(element, "Weiter").ausloesen("click");
+  await abwarten();
   knopf(element, "Ändern").ausloesen("click");
   await abwarten();
   const schreiben = gerufen.find((nachricht) => nachricht.type === "heatnexus/service/schreiben");
@@ -264,7 +282,8 @@ const faelle = [];
   wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
   wurzel(element).querySelector(".eb-zahlfeld").querySelector("input").value = "99";
   knopf(element, "Weiter").ausloesen("click");
-  if (wurzel(element).querySelector(".eb-vergleich")) throw new Error("ein Wert außerhalb des Bereichs kam bis zur Rückfrage");
+  await abwarten();
+  if (wurzel(element).querySelector(".dialog-vergleich")) throw new Error("ein Wert außerhalb des Bereichs kam bis zur Rückfrage");
   if (!wurzel(element).querySelector(".eb-fehler").textContent) throw new Error("kein Hinweis auf den Bereich");
   if (arten(gerufen).includes("schreiben")) throw new Error("ein Wert außerhalb des Bereichs wurde geschrieben");
   faelle.push("Bereich: außerhalb keine Rückfrage, kein Schreiben");
@@ -295,21 +314,25 @@ const faelle = [];
   faelle.push("abgelaufen: Reiter weg, Sitzung zu");
 }
 
-// --- Die Uhr des Servers geht 20 min nach: Fristen zählen ab seiner Zeit ------
+// --- Fristen zählen ab Empfang der Antwort, ohne Uhr des Servers ------------
 {
-  const nach = () => antwortLesen("service", -20 * 60000);
-  // `verlaengern` liefert kein `jetzt`; es gilt der Versatz der letzten Antwort, samt 2 s Laufzeit.
-  const spaeter = () => antwortLesen("service", -20 * 60000 + 2000);
-  const verlaengern = () => ({ endet: spaeter().endet, spaetestens: spaeter().spaetestens });
-  const { element } = await oeffnen({ antworten: { oeffnen: nach, lesen: nach, verlaengern } });
+  const verlaengern = () => ({ rest_s: 900, rest_spaetestens_s: 3000 });
+  const { element, gerufen } = await oeffnen({ antworten: { verlaengern } });
+  const frist = () => wurzel(element).querySelector(".eb-frist-text").textContent;
+  if (!frist().startsWith("Noch 60 min")) throw new Error(`Frist nach dem Öffnen: ${frist()}`);
+  uhr.ms += 10 * 60000;
   zeit.takteAusloesen(15000);
-  await abwarten();
-  if (!element._ebene) throw new Error("der Uhrversatz beendet die Sitzung");
+  if (!frist().startsWith("Noch 50 min")) throw new Error(`Frist nach 10 min: ${frist()}`);
   wurzel(element).querySelector('[data-aktion="verlaengern"]').ausloesen("click");
   await abwarten();
-  const frist = wurzel(element).querySelector(".eb-frist-text");
-  if (!element._ebene || !frist || !frist.textContent.startsWith("Noch 60 min")) throw new Error(`Frist nach der Uhr des Browsers: ${frist && frist.textContent}`);
-  faelle.push("Uhrversatz: Fristen nach der Uhr des Servers");
+  reiter(element, "wartung").ausloesen("click", { detail: 1 });
+  const rest = () => reiter(element, "service").querySelector(".eb-restzeit").textContent;
+  if (!/15 min/.test(rest())) throw new Error(`Restzeit nach dem Verlängern: ${rest()}`);
+  uhr.ms += 15 * 60000 + 1000;
+  zeit.takteAusloesen(15000);
+  await abwarten();
+  if (element._ebene || !arten(gerufen).includes("schliessen")) throw new Error("die abgelaufene Frist schloss die Sitzung nicht");
+  faelle.push("Fristen: Rest ab Empfang, Ablauf schließt");
 }
 
 // --- Abbau der Oberfläche schließt die Sitzung --------------------------------
@@ -344,6 +367,254 @@ const faelle = [];
   zeit.zeitLaufenLassen();
   if (knopf(element, "Öffnen") || wurzel(element).querySelector(".eb-blase")) throw new Error("Loslassen brach nicht ab");
   faelle.push("kurzer Druck: keine Rückfrage");
+}
+
+// --- Verschieben beim Halten bricht ab ----------------------------------------
+{
+  const { element } = panelBauen();
+  const taste = reiter(element, "wartung");
+  halten(taste);
+  taste.ausloesen("pointermove", { clientX: 25, clientY: 10 });
+  zeit.zeitLaufenLassen();
+  if (knopf(element, "Öffnen") || wurzel(element).querySelector(".eb-blase")) throw new Error("Verschieben brach das Halten nicht ab");
+  faelle.push("Verschieben beim Halten: keine Rückfrage");
+}
+
+// --- Neuaufbau beim Halten bricht ab ------------------------------------------
+{
+  const { element } = panelBauen();
+  halten(reiter(element, "wartung"));
+  element._gebaut = false;
+  element._zeichnen();
+  zeit.zeitLaufenLassen();
+  if (knopf(element, "Öffnen") || wurzel(element).querySelector(".eb-blase")) throw new Error("nach dem Neuaufbau öffnete die Rückfrage ohne Finger");
+  faelle.push("Neuaufbau beim Halten: keine Rückfrage");
+}
+
+// --- Der Klick beim Loslassen wechselt den Reiter nicht -----------------------
+{
+  const { element } = panelBauen({ reiter: "uebersicht" });
+  const taste = reiter(element, "wartung");
+  halten(taste);
+  zeit.zeitLaufenLassen();
+  if (!knopf(element, "Öffnen")) throw new Error("nach dem Halten keine Rückfrage");
+  taste.ausloesen("pointerup");
+  taste.ausloesen("click", { detail: 1 });
+  if (element._reiter !== "uebersicht") throw new Error("der Klick beim Loslassen wechselte den Reiter");
+  taste.ausloesen("click", { detail: 1 });
+  if (element._reiter !== "wartung") throw new Error("nach dem Halten wechselt die Taste nicht mehr");
+  faelle.push("langer Druck auf anderem Reiter: Loslassen wechselt nicht");
+}
+
+// --- Verborgene Seite liest nicht ---------------------------------------------
+{
+  const { element, gerufen } = await oeffnen();
+  document.visibilityState = "hidden";
+  zeit.takteAusloesen(30000);
+  await abwarten();
+  document.visibilityState = "visible";
+  if (arten(gerufen).includes("lesen")) throw new Error("auf einer verborgenen Seite liest das Panel");
+  if (!element._ebene) throw new Error("die verborgene Seite schloss die Sitzung");
+  faelle.push("verborgene Seite: kein Lesen");
+}
+
+// --- Neuaufbau liest nicht, der Wechsel in den Reiter holt nach ----------------
+{
+  const { element, gerufen } = await oeffnen();
+  uhr.ms += 10000;
+  element._gebaut = false;
+  element._zeichnen();
+  await abwarten();
+  if (arten(gerufen).includes("lesen")) throw new Error("der Neuaufbau löste eine Lesung aus");
+  reiter(element, "wartung").ausloesen("click", { detail: 1 });
+  reiter(element, "service").ausloesen("click", { detail: 1 });
+  await abwarten();
+  if (arten(gerufen).filter((art) => art === "lesen").length !== 1) throw new Error(`Wechsel in den Reiter: ${arten(gerufen)}`);
+  faelle.push("Takte: Neuaufbau liest nicht, Wechsel in den Reiter liest nach");
+}
+
+// --- Abbruch während des Öffnens schließt die neue Sitzung --------------------
+{
+  const auf = aufschub();
+  const { element, gerufen } = panelBauen({ antworten: { oeffnen: () => auf.versprechen } });
+  wurzel(element).querySelector(".eb-eintrag").ausloesen("click");
+  knopf(element, "Öffnen").ausloesen("click");
+  await abwarten();
+  document.ausloesen("keydown", { key: "Escape" });
+  auf.loesen(antwortLesen("service"));
+  await abwarten();
+  if (element._ebene || reiter(element, "service")) throw new Error("nach dem Abbruch blieb die Sitzung offen");
+  if (!gerufen.some((nachricht) => nachricht.type.endsWith("/schliessen") && nachricht.geraet === GERAET)) {
+    throw new Error("nach dem Abbruch fehlt das Schließen am Server");
+  }
+  faelle.push("Abbruch beim Öffnen: Sitzung wieder geschlossen");
+}
+
+// --- Abbruch lässt eine schon offene Sitzung stehen ---------------------------
+{
+  const auf = aufschub();
+  let erstes = true;
+  const antworten = { oeffnen: () => (erstes ? ((erstes = false), antwortLesen("service")) : auf.versprechen) };
+  const { element, gerufen } = await oeffnen({ antworten });
+  halten(reiter(element, "wartung"));
+  zeit.zeitLaufenLassen();
+  knopf(element, "Öffnen").ausloesen("click");
+  await abwarten();
+  document.ausloesen("keydown", { key: "Escape" });
+  auf.loesen(antwortLesen("service"));
+  await abwarten();
+  if (!element._ebene) throw new Error("die offene Sitzung ging verloren");
+  if (arten(gerufen).includes("schliessen")) throw new Error("der Abbruch schloss die schon offene Sitzung");
+  faelle.push("Abbruch bei offener Sitzung: Sitzung bleibt");
+}
+
+// --- Die Antwort einer alten Sitzung beendet die neue nicht -------------------
+{
+  const auf = aufschub();
+  const { element, gerufen } = await oeffnen({ antworten: { verlaengern: () => auf.versprechen } });
+  wurzel(element).querySelector('[data-aktion="verlaengern"]').ausloesen("click");
+  await abwarten();
+  const neue = { ...element._ebene };
+  element._ebene = neue;
+  auf.ablehnen({ code: "keine_sitzung", message: "keine_sitzung" });
+  await abwarten();
+  if (element._ebene !== neue || arten(gerufen).includes("schliessen")) throw new Error("die Antwort der alten Sitzung beendete die neue");
+  faelle.push("Verlängern: Antwort einer alten Sitzung lässt die neue offen");
+}
+
+// --- Lesefehler stehen in der Sprache der Anlage ------------------------------
+{
+  const englisch = structuredClone(daten);
+  englisch.anlagen[0].sprache = "en";
+  englisch.anlagen[0].texte = { "Die Steuerung antwortet nicht.": "The controller is not responding." };
+  const antworten = {
+    lesen: () => {
+      throw { code: "nicht_erreichbar", message: "nicht_erreichbar" };
+    },
+  };
+  const { element } = await oeffnen({ antworten, daten: englisch });
+  zeit.takteAusloesen(30000);
+  await abwarten();
+  const text = (wurzel(element).querySelector(".eb-meldung") || {}).textContent;
+  if (text !== "The controller is not responding.") throw new Error(`Lesefehler lautet ${text}`);
+  faelle.push("Lesefehler: Text in der Sprache der Anlage");
+}
+
+// --- Pfeil hoch und runter in der Menüliste -----------------------------------
+{
+  const { element } = await oeffnen();
+  const menues = wurzel(element).querySelector(".eb-menues");
+  const tasten = menues.querySelectorAll('[role="tab"]');
+  tasten[0].focus();
+  menues.ausloesen("keydown", { key: "ArrowDown", target: tasten[0] });
+  if (wurzel(element).activeElement !== tasten[1]) throw new Error("Pfeil runter bewegt den Fokus nicht");
+  menues.ausloesen("keydown", { key: "ArrowUp", target: tasten[1] });
+  if (wurzel(element).activeElement !== tasten[0]) throw new Error("Pfeil hoch bewegt den Fokus nicht");
+  faelle.push("Menüliste: Pfeil hoch und runter");
+}
+
+// --- Der Grund für „nur lesbar“ steht an der Zeile, ein gemeinsamer einmal ----
+{
+  const { element } = await oeffnen();
+  const zeile = wurzel(element).querySelector('[data-oid="/1/15/0/20/11/0"]');
+  const grund = zeile && zeile.querySelector(".eb-grund");
+  if (!grund || grund.textContent !== "Kein Bereich von der Steuerung") throw new Error(`Grund an der Zeile: ${grund && grund.textContent}`);
+  if (wurzel(element).querySelector(`[data-oid="${OID}"]`).querySelector(".eb-grund")) throw new Error("ein stellbarer Wert trägt einen Grund");
+  wurzel(element).querySelector('[data-bereich="1"]').ausloesen("click");
+  const gruende = wurzel(element).querySelector(".eb-werte").querySelectorAll(".eb-grund");
+  if (gruende.length !== 1 || gruende[0].tagName !== "P" || gruende[0].textContent !== "Estrichprogramm nur lesbar") {
+    throw new Error(`gemeinsamer Grund: ${gruende.map((el) => el.textContent)}`);
+  }
+  faelle.push("nur lesbar: Grund an der Zeile, gemeinsamer Grund einmal");
+}
+
+// --- Auswahl außerhalb der Liste schreibt nicht -------------------------------
+{
+  const { element, gerufen } = await oeffnen();
+  wurzel(element).querySelector(`[data-oid="${SPERRE}"]`).ausloesen("click");
+  wurzel(element).querySelector("select").value = "7";
+  knopf(element, "Weiter").ausloesen("click");
+  await abwarten();
+  if (wurzel(element).querySelector(".dialog-vergleich")) throw new Error("eine Auswahl außerhalb der Liste kam bis zur Rückfrage");
+  if (!wurzel(element).querySelector(".eb-fehler").textContent) throw new Error("kein Hinweis zur Auswahl");
+  if (arten(gerufen).includes("schreiben")) throw new Error("eine Auswahl außerhalb der Liste wurde geschrieben");
+  faelle.push("Auswahl außerhalb der Liste: Hinweis, keine Rückfrage");
+}
+
+// --- Der aktuelle Wert liegt außerhalb des Bereichs ---------------------------
+{
+  const ausserhalb = () => {
+    const antwort = antwortLesen("service");
+    antwort.bereiche[0].werte[0].wert = "90.0";
+    return antwort;
+  };
+  const { element } = await oeffnen({ antworten: { oeffnen: ausserhalb, lesen: ausserhalb } });
+  wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
+  const hinweis = wurzel(element).querySelector(".eb-hinweis");
+  if (!hinweis || !hinweis.textContent.includes("90")) throw new Error(`Hinweis lautet ${hinweis && hinweis.textContent}`);
+  faelle.push("Wert außerhalb des Bereichs: Hinweis in der Eingabe");
+}
+
+// --- Lesen ohne Änderung lässt die Karte stehen, neue Werte an Ort und Stelle --
+{
+  let wert = "75.0";
+  const lesen = () => {
+    const antwort = antwortLesen("service");
+    antwort.bereiche[0].werte[0].wert = wert;
+    return antwort;
+  };
+  const { element, gerufen } = await oeffnen({ antworten: { oeffnen: lesen, lesen } });
+  const vorher = wurzel(element).querySelector(`[data-oid="${OID}"]`);
+  zeit.takteAusloesen(30000);
+  await abwarten();
+  if (!arten(gerufen).includes("lesen")) throw new Error("der Takt las nicht");
+  if (wurzel(element).querySelector(`[data-oid="${OID}"]`) !== vorher) throw new Error("ohne Änderung baute das Lesen die Zeile neu");
+  wert = "76.0";
+  zeit.takteAusloesen(30000);
+  await abwarten();
+  const nachher = wurzel(element).querySelector(`[data-oid="${OID}"]`);
+  if (nachher !== vorher || !nachher.textContent.includes("76")) throw new Error(`neuer Wert: ${nachher.textContent}`);
+  nachher.ausloesen("click");
+  if (wurzel(element).querySelector(".eb-zahlfeld").querySelector("input").value !== "76") throw new Error("die Eingabe beginnt beim alten Wert");
+  faelle.push("Lesen: ohne Änderung bleibt die Karte, neue Werte an Ort und Stelle");
+}
+
+// --- Bereich und Schritt kommen vom Server, in der Sprache der Sitzung --------
+{
+  const englisch = () => {
+    const antwort = antwortLesen("service");
+    antwort.bereiche[0].werte[0].bereich_text = "35 to 85 °C in steps of 1 °C";
+    return antwort;
+  };
+  const { element } = await oeffnen({ antworten: { oeffnen: englisch, lesen: englisch } });
+  wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
+  const neben = wurzel(element).querySelector(".eb-dialog").querySelector(".eb-neben");
+  if (!neben || neben.textContent !== "35 to 85 °C in steps of 1 °C") throw new Error(`Bereich lautet ${neben && neben.textContent}`);
+  faelle.push("Eingabe: Bereich und Schritt vom Server");
+}
+
+// --- Gerundet wird in Schritten ab dem Minimum, wie am Server -----------------
+{
+  const zwei = () => {
+    const antwort = antwortLesen("service");
+    Object.assign(antwort.bereiche[0].werte[0], { schritt: 2 });
+    return antwort;
+  };
+  const antworten = {
+    oeffnen: zwei,
+    lesen: zwei,
+    schreiben: (nachricht) => ({ geschrieben: true, bestaetigt: true, wert: { ...zwei().bereiche[0].werte[0], wert: `${nachricht.wert}.0` } }),
+  };
+  const { element, gerufen } = await oeffnen({ antworten });
+  wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
+  wurzel(element).querySelector(".eb-zahlfeld").querySelector("input").value = "40";
+  knopf(element, "Weiter").ausloesen("click");
+  await abwarten();
+  knopf(element, "Ändern").ausloesen("click");
+  await abwarten();
+  const schreiben = gerufen.find((nachricht) => nachricht.type === "heatnexus/service/schreiben");
+  if (!schreiben || schreiben.wert !== 41) throw new Error(`Rundung schrieb ${JSON.stringify(schreiben)}`);
+  faelle.push("Rundung: Schritte ab dem Minimum wie am Server");
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));
