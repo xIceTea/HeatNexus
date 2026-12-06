@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from ..const import PROFIL_SCHONGANG, PROFIL_STANDARD
+import contextlib
+import math
+
+from ..const import EXTRA_OIDS_BY_FCT, FCT_ENTITY_MAP, PROFIL_SCHONGANG, PROFIL_STANDARD
 
 # Die Ebenenliste in der Reihenfolge, in der eine Adresse ihre Ebene bekommt.
 # `overview` ist die Titelseite des Herstellers: Sie hebt eine Adresse aus
@@ -26,6 +29,23 @@ def praefix_aus_oid(oid: str | None) -> str:
     """Knoten und Funktion aus einer vollständigen OID, also `/1/16/1`; sonst leer."""
     teile = str(oid or "").strip("/").split("/")
     return "/" + "/".join(teile[:3]) if len(teile) >= 6 else ""
+
+
+def endliche_zahl(text: object) -> float | None:
+    """Eine endliche Zahl aus Text oder Zahl; `bool`, NaN und Unendlich zählen nicht."""
+    if isinstance(text, bool):
+        return None
+    with contextlib.suppress(TypeError, ValueError, OverflowError):
+        if math.isfinite(zahl := float(text)):  # type: ignore[arg-type]
+            return zahl
+    return None
+
+
+def kuratierte_adressen(fct_type: int | None) -> set[str]:
+    """`gn/mn` der kuratierten Datenpunkte einer Funktion samt der einzeln gelesenen Zusätze."""
+    return {d["oid"].strip("/").rsplit("/", 1)[0] for d in FCT_ENTITY_MAP.get(fct_type, [])} | set(
+        EXTRA_OIDS_BY_FCT.get(fct_type, ())
+    )
 
 
 def ist_touch(geraeteinfo: object) -> bool:

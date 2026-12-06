@@ -65,6 +65,7 @@ from ..dashboard.anlagen import (
     gewaehlte_aussentemperatur,
     woerterbuch_der_anlage,
 )
+from ..ebene_auf_zeit import async_register_ebene_auf_zeit
 from ..entity import steuerung_kennung
 from ..registrierung import geraet_suchen
 from ..texte import uebersetze_baum, woerterbuch
@@ -317,6 +318,7 @@ async def _async_setup_panel(hass: HomeAssistant, version: str = "") -> None:
     async_register_bezeichnung(hass)
     async_register_automatik(hass)
     async_register_befund(hass)
+    async_register_ebene_auf_zeit(hass)
 
     if not anlagen_lesen(hass):
         return

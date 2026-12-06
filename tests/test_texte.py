@@ -143,6 +143,13 @@ def test_franzoesisch_behaelt_das_dezimalkomma(texte):
     assert "21.0" in texte.Woerterbuch("en").satz(satz)
 
 
+def test_fuellen_ersetzt_jeden_platzhalter_einmal(texte):
+    """Ein Wert, der selbst wie ein Platzhalter aussieht, bleibt Text; Unbekanntes bleibt stehen."""
+    satz = texte.fuellen("{name} von {alt} auf {neu}", name="Wert {neu}", alt="1", neu="2")
+    assert satz == "Wert {neu} von 1 auf 2"
+    assert texte.fuellen("{a} und {b}", a="1") == "1 und {b}"
+
+
 def test_unbekannter_satz_bleibt_deutsch(texte):
     """Ohne passendes Muster bleibt der Satz stehen, auf Deutsch sowieso."""
     assert texte.Woerterbuch("en").satz("Etwas ganz anderes 12 %.") == "Etwas ganz anderes 12 %."

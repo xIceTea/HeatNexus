@@ -11,7 +11,6 @@ import asyncio
 import logging
 
 from ..const import (
-    EXTRA_OIDS_BY_FCT,
     FCT_ENTITY_MAP,
     FCT_IDS_UNGEMELDET,
     FCT_MODELL,
@@ -22,7 +21,7 @@ from ..const import (
     MENU_WIEDERHOLUNGEN,
 )
 from ..device_db import get_layers
-from .gemeinsam import gelesene_ebenen
+from .gemeinsam import gelesene_ebenen, kuratierte_adressen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -262,10 +261,7 @@ class MenuesMixin:
         layers = get_layers(fct_type) or {}
         interessant = {g for lvl in gelesene_ebenen(self.levels) for g in layers.get(lvl, [])}
         # Kuratierte Datenpunkte und bekannte Ausnahmen zählen immer dazu.
-        interessant.update(
-            d["oid"].strip("/").rsplit("/", 1)[0] for d in FCT_ENTITY_MAP.get(fct_type, [])
-        )
-        interessant.update(EXTRA_OIDS_BY_FCT.get(fct_type, ()))
+        interessant.update(kuratierte_adressen(fct_type))
         pruefer = interessant.__contains__ if interessant else None
 
         results = await asyncio.gather(

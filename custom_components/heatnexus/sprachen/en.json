@@ -974,6 +974,7 @@
   "Geräteidentifikation": "Device identification",
   "Standard": "Standard",
   "Vorauswahl der Integration wiederherstellen": "Restore the integration's default selection",
+  "{name} von {alt} auf {neu} geändert": "{name} changed from {alt} to {neu}",
   "{name} entfernen": "Remove {name}",
   "Keine Linie gewählt.": "No line selected.",
   "Linie hinzufügen …": "Add line …",

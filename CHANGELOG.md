@@ -51,6 +51,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Unter „Ansicht bearbeiten“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
+- Service- und Werksebene lassen sich auf Zeit öffnen, Einstellwerte der Serviceebene ändern.
 
 **Abruf**
 - InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
@@ -64,6 +65,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Der Diagnose-Export nennt je Anlage das Profil des Abrufs.
 - Der Diagnose-Export nennt die Abfragen je Durchlauf, je Gerät und je Klasse.
 - InfoWIN Touch: Der Diagnose-Export nennt Abstand und Tage bis zum Hinweis.
+- Der Diagnose-Export nennt je Gerät Verbindung und Paketverlust, wenn die Steuerung sie meldet.
+- Der Diagnose-Export vergleicht die Uhr jedes Moduls mit Home Assistant.
 
 ### Geändert
 
@@ -137,6 +140,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Auswertung**
 - Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
 - Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
+- LogWIN und AeroWIN: Die Auswertung meldet nicht mehr, die Anlage habe keinen eigenen Wärmeerzeuger.
 
 **Oberfläche**
 - Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
