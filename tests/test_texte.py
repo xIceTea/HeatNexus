@@ -560,6 +560,10 @@ def _blaetter(daten: dict, pfad: str = ""):
             yield voll, wert
 
 
+# Namen, die in jeder Sprache gleich lauten.
+EIGENNAMEN = {"Home Assistant"}
+
+
 def test_keine_uebersetzung_ist_der_deutsche_text():
     """Ein aus dem Deutschen kopierter Eintrag fällt auf Englisch oder Französisch nicht auf."""
     ordner = ORDNER.parent / "translations"
@@ -569,7 +573,7 @@ def test_keine_uebersetzung_ist_der_deutsche_text():
         for datei in ordner.glob("*.json")
         if datei.stem != "de"
         for pfad, wert in _blaetter(json.loads(datei.read_text(encoding="utf-8")))
-        if wert == deutsch.get(pfad) and " " in wert.strip()
+        if wert == deutsch.get(pfad) and " " in wert.strip() and wert not in EIGENNAMEN
     ]
     assert not kopiert, kopiert
 
