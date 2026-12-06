@@ -547,7 +547,7 @@ def test_die_werkzeuge_liegen_hinter_einem_knopf(durchlauf):
     assert durchlauf["werkzeugmenueDa"] is True
     assert durchlauf["werkzeugeZu"] is True
     assert durchlauf["werkzeugeOffen"] is True
-    assert durchlauf["werkzeuge"] == ["Ansicht bearbeiten", "Darstellung", "Dashboard-Vorlage"]
+    assert durchlauf["werkzeuge"] == ["Anordnung", "Darstellung", "Dashboard-Vorlage"]
     assert durchlauf["werkzeugeNachKlickZu"] is True
 
 
@@ -564,7 +564,7 @@ def test_die_dashboard_vorlage_nennt_die_feste_adresse(durchlauf):
 
 def test_ohne_verwalterrecht_keine_dashboard_vorlage(durchlauf):
     """Wer keine Dashboards anlegen darf, kann mit der Vorlage nichts anfangen."""
-    assert durchlauf["werkzeugeOhneRecht"] == ["Ansicht bearbeiten", "Darstellung"]
+    assert durchlauf["werkzeugeOhneRecht"] == ["Anordnung", "Darstellung"]
 
 
 def test_ein_misslungenes_speichern_wird_gemeldet(durchlauf):

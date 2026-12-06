@@ -620,14 +620,14 @@ export const UebersichtMixin = (Basis) =>
   // Schnellzugriff
   // -------------------------------------------------------------------
   /**
-   * Die gewählten Tasten einer Anlage, ohne eigene Wahl die Vorgabe des Servers. Unter „Ansicht bearbeiten“
+   * Die gewählten Tasten einer Anlage, ohne eigene Wahl die Vorgabe des Servers. In der Anordnung
    * stehen sie im Rahmen zum Umsortieren und lösen nichts aus; „+ Taste“ wählt aus allen Tasten der Anlage.
    */
   _schnellzugriff(anlage) {
     const alle = anlage.schnellzugriff || [];
     const hatEigene = Array.isArray((this._einstellungen().schnellzugriff || {})[anlage.id]);
     const kennungen = this._schnellzugriffKennungen(anlage);
-    // Abgeschaltete Tasten der Wahl stehen nur unter „Ansicht bearbeiten“, ausgegraut zum Entfernen.
+    // Abgeschaltete Tasten der Wahl stehen nur in der Anordnung, ausgegraut zum Entfernen.
     const ruhend = this._anordnen ? anlage.schnellzugriff_ruhend || [] : [];
     const finden = (kennung) => alle.find((e) => e.kennung === kennung) || ruhend.find((e) => e.kennung === kennung);
     const eintraege = kennungen.map(finden).filter(Boolean);
@@ -751,14 +751,14 @@ export const UebersichtMixin = (Basis) =>
       satz.textContent = this._t("Tasten der Anlage hier hinzufügen.");
       leer.append(this._schnellzugriffPlus(anlage), satz);
     } else {
-      satz.textContent = this._t("Noch keine Taste gewählt. Tasten fügst du unter „Ansicht bearbeiten“ hinzu.");
+      satz.textContent = this._t("Noch keine Taste gewählt. Tasten fügst du unter „Anordnung“ hinzu.");
       leer.appendChild(satz);
     }
     return leer;
   }
 
   /**
-   * Unter „Ansicht bearbeiten“: die Taste gesperrt im Rahmen mit Pfeilen und Entfernen. Ziehen und die
+   * In der Anordnung: die Taste gesperrt im Rahmen mit Pfeilen und Entfernen. Ziehen und die
    * Pfeiltasten wirken nur am Rahmen; so ändert kein Pfeil den Wert eines Auswahlfelds.
    */
   _schnellzugriffRahmen(anlage, knoten, kennung, kennungen, sichtbar) {
@@ -865,7 +865,7 @@ export const UebersichtMixin = (Basis) =>
     }
 
     taste.addEventListener("click", async () => {
-      // Unter „Ansicht bearbeiten“ steht die Taste gesperrt im Rahmen und löst nichts aus.
+      // In der Anordnung steht die Taste gesperrt im Rahmen und löst nichts aus.
       if (taste.disabled || taste.closest("[inert]")) return;
       // **Läuft die Ladung, bricht dieselbe Taste sie ab – und tut sonst
       // nichts.** Die Bedingung darf nicht zusätzlich an der Betriebswahl

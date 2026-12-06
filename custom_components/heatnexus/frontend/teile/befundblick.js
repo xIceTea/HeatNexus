@@ -3,7 +3,7 @@
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Wahl gilt je Nutzer und
  * je Anlage und liegt bei den Einstellungen der Oberfläche; ohne eigene Wahl gilt eine Vorgabe.
- * Unter „Ansicht bearbeiten“ wählt „+“ aus allen Kennwerten; Kacheln lassen sich entfernen, ziehen und mit
+ * In der Anordnung wählt „+“ aus allen Kennwerten; Kacheln lassen sich entfernen, ziehen und mit
  * den Pfeiltasten verschieben.
  */
 
@@ -156,7 +156,7 @@ export const BefundBlickMixin = (Basis) =>
       inhalt.appendChild(kacheln);
     }
 
-    /** Am Ende der Reihe unter „Ansicht bearbeiten“: eine leere Kachel, die die Auswahl öffnet. */
+    /** Am Ende der Reihe in der Anordnung: eine leere Kachel, die die Auswahl öffnet. */
     _imBlickNeueKachel(anlage) {
       const kachel = knoten("button", "befund-kachel plus");
       kachel.type = "button";
@@ -173,7 +173,7 @@ export const BefundBlickMixin = (Basis) =>
     }
 
     /**
-     * Eine angeheftete Kachel unter „Ansicht bearbeiten“: im Rahmen mit Pfeilen und Entfernen wie ein Reiter,
+     * Eine angeheftete Kachel in der Anordnung: im Rahmen mit Pfeilen und Entfernen wie ein Reiter,
      * zum Ziehen wie die Karten. Am Handy gibt es kein Ziehen; dort schieben die Pfeile.
      */
     _imBlickEintrag(anlage, stelle, kachel, kennungen, sichtbar) {

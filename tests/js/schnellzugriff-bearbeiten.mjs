@@ -1,5 +1,5 @@
 /**
- * Karte „Schnellzugriff“: Vorgabe oder eigene Wahl, unter „Ansicht bearbeiten“ „+ Taste“, Auswahl, Entfernen, Umsortieren.
+ * Karte „Schnellzugriff“: Vorgabe oder eigene Wahl, in der Anordnung „+ Taste“, Auswahl, Entfernen, Umsortieren.
  *
  * Aufruf: `node schnellzugriff-bearbeiten.mjs <panel.js>`. Die Karte wird direkt gebaut; ein Neuaufbau der
  * Seite ist hier ein neuer Aufruf von `_schnellzugriff`.
@@ -84,7 +84,7 @@ const zeile = (kennung) => zeilen().find((z) => z.dataset.kennung === kennung);
 
   wahl([]);
   const leer = element._schnellzugriff(ANLAGE);
-  pruefen(leer && text(leer.querySelector(".befund-ohne")).includes("Ansicht bearbeiten") && !leer.querySelector(".befund-plus"), "Leer ohne Bearbeiten: Hinweis statt Karte zu verlieren", text(leer));
+  pruefen(leer && text(leer.querySelector(".befund-ohne")).includes("„Anordnung“") && !leer.querySelector(".befund-plus"), "Leer ohne Bearbeiten: Hinweis statt Karte zu verlieren", text(leer));
 
   pruefen(element._schnellzugriff({ ...ANLAGE, schnellzugriff: [] }) === null, "Ohne Tasten an der Anlage: keine Karte", null);
 }

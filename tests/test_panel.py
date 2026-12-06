@@ -1477,7 +1477,7 @@ def test_hilfe_erklaert_ansicht_bearbeiten_und_darstellung(panel, kessel_und_hei
     """Beide stehen im Werkzeugmenü jeder Anlage; die Suche muss sie finden."""
     daten = panel.anlage_daten(kessel_und_heizkreis)
     texte = {e["titel"]: e["text"] for e in daten["hilfe_liste"]}
-    assert "Spalten" in texte["Ansicht bearbeiten"]
+    assert "Spalten" in texte["Anordnung"]
     assert "Farbsatz" in texte["Darstellung"]
 
 

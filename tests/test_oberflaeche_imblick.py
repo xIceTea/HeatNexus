@@ -1,4 +1,4 @@
-"""Karte „Im Blick“ unter „Ansicht bearbeiten“, in Node gegen die DOM-Attrappe gefahren."""
+"""Karte „Im Blick“ in der Anordnung, in Node gegen die DOM-Attrappe gefahren."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 /**
  * Fenster „Darstellung“ und Anfang der Kopfzeile; Mixin von `heatnexus-panel.js`.
- * Die Einstellungen gelten für alle Reiter und stehen deshalb nicht in „Ansicht bearbeiten“.
+ * Die Einstellungen gelten für alle Reiter und stehen deshalb nicht in der Anordnung.
  */
 
 import {

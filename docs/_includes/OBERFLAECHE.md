@@ -27,7 +27,7 @@ Vorratsbehälter und den Restlaufzeiten. Jeder Wert steht nur einmal auf der
 Seite, deshalb fehlt im Systemstatus, was das Schaubild schon zeigt. Am Handy
 steht das Schaubild ganz oben.
 Der Schnellzugriff zeigt ohne eigene Wahl die Tasten, die in keiner anderen
-Karte stehen. Unter „Ansicht bearbeiten“ wählst du mit „+ Taste“ je Anlage selbst aus,
+Karte stehen. Unter „Anordnung“ wählst du mit „+ Taste“ je Anlage selbst aus,
 welche Tasten dort erscheinen, und ordnest sie mit den Pfeilen oder durch Ziehen.
 
 **Schaubild in Bewegung.** Die Pumpen drehen sich, solange sie fördern, und

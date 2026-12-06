@@ -362,7 +362,7 @@ export const BausteineMixin = (Basis) =>
     }
 
     /**
-     * Ein Eintrag zum Umsortieren unter „Ansicht bearbeiten“: Der Rahmen umschließt den Inhalt und eine Leiste
+     * Ein Eintrag zum Umsortieren in der Anordnung: Der Rahmen umschließt den Inhalt und eine Leiste
      * mit „Nach vorn“, „Nach hinten“, Trenner und „Entfernen“, wie am Rahmen eines Reiters (`_reiterGriffe`).
      * `sichtbar` ist die Reihenfolge der gezeigten Kennungen; am Rand ist der Pfeil gesperrt.
      */
@@ -405,7 +405,7 @@ export const BausteineMixin = (Basis) =>
       return rahmen;
     }
 
-    /** Eine beschriftete Taste „+ …“ im Kopf einer Karte unter „Ansicht bearbeiten“. */
+    /** Eine beschriftete Taste „+ …“ im Kopf einer Karte in der Anordnung. */
     _plusTaste(beschriftung, titel, aktion) {
       const taste = document.createElement("button");
       taste.type = "button";

@@ -389,7 +389,7 @@ export const AnordnenMixin = (Basis) =>
 
     const titel = document.createElement("div");
     titel.className = "titel";
-    titel.textContent = this._t("Ansicht bearbeiten");
+    titel.textContent = this._t("Anordnung");
     leiste.appendChild(titel);
 
     const hinweis = document.createElement("div");

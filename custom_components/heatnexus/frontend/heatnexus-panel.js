@@ -641,7 +641,7 @@ class HeatNexusPanel extends Grundlage {
     };
 
     eintrag(
-      this._anordnen ? "Bearbeiten beenden" : "Ansicht bearbeiten",
+      this._anordnen ? "Anordnung beenden" : "Anordnung",
       this._anordnen ? "mdi:check" : "mdi:view-dashboard-edit-outline",
       () => this._anordnenUmschalten()
     );

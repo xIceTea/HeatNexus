@@ -123,8 +123,8 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
 
 # Erklärungen für ganze Karten der Oberfläche.
 HILFE_KARTEN = {
-    "Ansicht bearbeiten": (
-        "Im Werkzeugmenü oben rechts öffnet „Ansicht bearbeiten“ die Anordnung "
+    "Anordnung": (
+        "Mit „Anordnung“ im Werkzeugmenü oben rechts ordnest du die Karten "
         "des Reiters. Karten lassen sich am Griff ziehen oder mit den Pfeilen "
         "verschieben. Am Griff stellst du auch ihre Breite ein oder blendest "
         "sie aus. In der Leiste wählst du die Zahl der Spalten. Reiter und "
@@ -216,7 +216,7 @@ HILFE_KARTEN = {
     ),
     "Schnellzugriff": (
         "Die Bedienungen, die im Alltag am häufigsten gebraucht werden. Ohne eigene Wahl "
-        "stehen hier die Tasten, die keine andere Karte zeigt. Unter „Ansicht bearbeiten“ "
+        "stehen hier die Tasten, die keine andere Karte zeigt. Unter „Anordnung“ "
         "wählst du mit „+ Taste“ selbst aus."
     ),
     "Im Blick": (
