@@ -210,3 +210,44 @@ async def test_der_sensor_nennt_das_datum_des_hinweises(monkeypatch):
     client.geraeteinfo = dict(OHNE_TOUCH)
     ohne = SimpleNamespace(client=client, protokoll=None)
     assert neustart_hinweis.kennungen({HOST: ohne}) == set()
+
+
+def _deutsch(text: str) -> str:
+    return text
+
+
+def test_die_dauer_nennt_die_einheit_als_wort():
+    assert abrufwahl.dauer(60, _deutsch) == "60 Sekunden"
+    assert abrufwahl.dauer(900, _deutsch) == "15 Minuten"
+    assert abrufwahl.dauer(4 * 3600, _deutsch) == "4 Stunden"
+    assert abrufwahl.dauer(5 * 86400, _deutsch) == "5 Tage"
+
+
+@pytest.mark.parametrize(("intervall", "standard"), [(60, "2 Minuten"), (300, "5 Minuten")])
+def test_der_takt_der_einstellwerte_folgt_dem_intervall(intervall, standard):
+    assert abrufwahl.einstelltakt(_deutsch, intervall)["einstell_standard"] == standard
+
+
+async def test_jede_zeile_mit_schaetzung_sagt_rund(monkeypatch):
+    felder = (await _optionen(TOUCH, monkeypatch))._abruffeld(HOST)
+    for zeile in _beschriftungen(felder, CONF_ABRUF):
+        assert "rund" in zeile, zeile
+
+
+async def test_allgemein_zeigt_hoechstens_die_untergrenze_als_vorgabe(hass, monkeypatch):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = MockConfigEntry(domain=DOMAIN, options={CONF_UPDATE_INTERVAL: 30})
+    eintrag.add_to_hass(hass)
+    optionen = WindhagerOptionsFlow()
+    optionen.hass = hass
+    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
+
+    formular = await optionen.async_step_allgemein()
+
+    schema = formular["data_schema"].schema
+    assert next(k for k in schema if k == CONF_UPDATE_INTERVAL).default() == 60
+    assert formular["description_placeholders"]["intervall"]

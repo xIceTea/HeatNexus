@@ -569,7 +569,10 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="scope",
             data_schema=level_schema({}),
-            description_placeholders={"gefunden": uebersicht},
+            description_placeholders={
+                "gefunden": uebersicht,
+                **abrufwahl.einstelltakt(woerterbuch_zu(self), UPDATE_INTERVAL),
+            },
         )
 
     async def _energy_pilot_lesen(self) -> None:
@@ -1035,6 +1038,10 @@ class WindhagerOptionsFlow(OptionsFlow):
             _fuehler_uebernehmen(options, user_input)
             return self.async_create_entry(data=options)
 
+        # Ein alter Wert unter der Untergrenze ließe „Absenden“ ohne Änderung scheitern.
+        intervall = max(
+            MIN_UPDATE_INTERVAL, int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL))
+        )
         return self.async_show_form(
             step_id="allgemein",
             data_schema=vol.Schema(
@@ -1063,10 +1070,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                     ),
                     **_fuehlerfelder(options),
                     **self._sprachfelder(options),
-                    vol.Required(
-                        CONF_UPDATE_INTERVAL,
-                        default=int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
-                    ): NumberSelector(
+                    vol.Required(CONF_UPDATE_INTERVAL, default=intervall): NumberSelector(
                         NumberSelectorConfig(
                             min=MIN_UPDATE_INTERVAL,
                             max=MAX_UPDATE_INTERVAL,
@@ -1089,6 +1093,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                     ),
                 }
             ),
+            description_placeholders=abrufwahl.einstelltakt(woerterbuch_zu(self), intervall),
         )
 
     async def async_step_system(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

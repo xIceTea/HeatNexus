@@ -42,15 +42,27 @@ STUNDE_S = 3600
 TAG_S = 86400
 
 
-def dauer(sekunden: float) -> str:
-    """Eine Dauer kurz und ohne Nachkommastelle: s, min, h oder d."""
+def dauer(sekunden: float, buch: Buch) -> str:
+    """Eine Dauer ohne Nachkommastelle, die Einheit als Wort; die Grenzen lassen keine Einzahl zu."""
     if sekunden < 2 * MINUTE_S:
-        return f"{round(sekunden)} s"
-    if sekunden < 90 * MINUTE_S:
-        return f"{round(sekunden / MINUTE_S)} min"
-    if sekunden < 3 * TAG_S:
-        return f"{round(sekunden / STUNDE_S)} h"
-    return f"{round(sekunden / TAG_S)} d"
+        anzahl, vorlage = round(sekunden), buch("{anzahl} Sekunden")
+    elif sekunden < 90 * MINUTE_S:
+        anzahl, vorlage = round(sekunden / MINUTE_S), buch("{anzahl} Minuten")
+    elif sekunden < 3 * TAG_S:
+        anzahl, vorlage = round(sekunden / STUNDE_S), buch("{anzahl} Stunden")
+    else:
+        anzahl, vorlage = round(sekunden / TAG_S), buch("{anzahl} Tage")
+    return vorlage.replace("{anzahl}", str(anzahl))
+
+
+def einstelltakt(buch: Buch, intervall: int) -> dict[str, str]:
+    """Platzhalter für den Text zum Abfrageintervall: wie oft Einstellwerte je Profil laufen."""
+    takte = poll_takte(intervall)
+    return {
+        "intervall": dauer(intervall, buch),
+        "einstell_standard": dauer(intervall * takte[POLL_NORMAL], buch),
+        "einstell_schongang": dauer(intervall * takte[POLL_SLOW], buch),
+    }
 
 
 def datum(zeitpunkt: datetime, sprache: str) -> str:
@@ -98,18 +110,18 @@ def uebernehmen(alt: Mapping[str, Any], neu: dict[str, Any], wahl: object, vorga
 def _zeile_schongang(buch: Buch, tage: int, anfragen: float, intervall: int) -> str:
     werte = frische(anfragen, tage, intervall)
     vorlage = (
-        "Schongang, {tage} Tage (empfohlen): Messwerte {mess}, Betriebswerte {betrieb}, "
-        "Einstellwerte {einstell}"
+        "Schongang, {tage} Tage (empfohlen): Messwerte rund alle {mess}, "
+        "Betriebswerte alle {betrieb}, Einstellwerte alle {einstell}"
         if tage == LAUFZEIT_VORGABE
-        else "Schongang, {tage} Tage: Messwerte {mess}, Betriebswerte {betrieb}, "
-        "Einstellwerte {einstell}"
+        else "Schongang, {tage} Tage: Messwerte rund alle {mess}, "
+        "Betriebswerte alle {betrieb}, Einstellwerte alle {einstell}"
     )
     text = (
         buch(vorlage)
         .replace("{tage}", str(tage))
-        .replace("{mess}", dauer(werte["messwerte_s"]))
-        .replace("{betrieb}", dauer(werte["betriebswerte_s"]))
-        .replace("{einstell}", dauer(werte["einstellwerte_s"]))
+        .replace("{mess}", dauer(werte["messwerte_s"], buch))
+        .replace("{betrieb}", dauer(werte["betriebswerte_s"], buch))
+        .replace("{einstell}", dauer(werte["einstellwerte_s"], buch))
     )
     if werte["laufzeit_gehalten"] is False and werte["tage_bis_hinweis"]:
         reicht = buch("reicht {tage} Tage").replace("{tage}", str(int(werte["tage_bis_hinweis"])))
@@ -122,12 +134,12 @@ def _zeile_standard_touch(buch: Buch, anfragen: float, intervall: int) -> str:
     tage = gerechnet["tage_bis_hinweis"]
     return (
         buch(
-            "Standard: Messwerte {mess}, Betriebs- und Einstellwerte {einstell}, "
-            "Neustart-Hinweis nach {dauer}"
+            "Standard: Messwerte alle {mess}, Betriebs- und Einstellwerte alle {einstell}, "
+            "rund {dauer} bis zum Neustart-Hinweis"
         )
-        .replace("{mess}", dauer(gerechnet["alter_s"][POLL_FAST]))
-        .replace("{einstell}", dauer(gerechnet["alter_s"][POLL_NORMAL]))
-        .replace("{dauer}", dauer((tage or 0) * TAG_S))
+        .replace("{mess}", dauer(gerechnet["alter_s"][POLL_FAST], buch))
+        .replace("{einstell}", dauer(gerechnet["alter_s"][POLL_NORMAL], buch))
+        .replace("{dauer}", dauer((tage or 0) * TAG_S, buch))
     )
 
 
@@ -156,12 +168,12 @@ def feld_profil(
     buch: Buch, vorgabe: str, standard: float | None, schongang: float | None, intervall: int
 ) -> dict:
     """Das Profil an einer Steuerung, die kein InfoWIN Touch ist; mit Ersparnis, wenn bekannt."""
-    takte = poll_takte(intervall)
+    takt = einstelltakt(buch, intervall)
     zeile_standard = buch("Standard: Einstellwerte alle {dauer}").replace(
-        "{dauer}", dauer(intervall * takte[POLL_NORMAL])
+        "{dauer}", takt["einstell_standard"]
     )
     zeile_schongang = buch("Schongang: Einstellwerte alle {dauer}").replace(
-        "{dauer}", dauer(intervall * takte[POLL_SLOW])
+        "{dauer}", takt["einstell_schongang"]
     )
     if standard and schongang is not None and standard > schongang:
         anteil = round((standard - schongang) / standard * 100)
