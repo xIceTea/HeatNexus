@@ -28,13 +28,16 @@ from .steuerung import (
     ausloeser_optionen,
     bereitet_warmwasser,
     kaminkehrer_bedienung,
+    ladeteil,
     warmwasser_bedienung,
     warmwasser_rueckfrage,
     ww_ausloeser,
 )
 from .suche import eintrag_suchen, erster, kennung_suchen
 
-SCHNELLZUGRIFF_MAX = 6
+# Mehr Tasten lassen die Karte am Handy rollen.
+SCHNELLZUGRIFF_VORGABE_MAX = 12
+LADEN = "warmwasser_laden"
 
 
 def _zeile(treffer: dict[str, Any], teil: dict[str, Any], untertitel: str, symbol: str) -> dict:
@@ -144,11 +147,9 @@ def stoerungen(anlage: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _schnellzugriff_ziel(
-    teil: dict[str, Any], muster: str, schluessel: tuple[str, ...], warmwasser: bool
+    teil: dict[str, Any], muster: str, schluessel: tuple[str, ...]
 ) -> dict[str, Any] | None:
     """Die Entität hinter einer Schnellzugriff-Taste."""
-    if warmwasser and (treffer := ww_ausloeser(teil)) is not None:
-        return treffer
     return eintrag_suchen(
         teil["entitaeten"], namensmuster(muster), ("switch", "button", "select"), *schluessel
     )
@@ -184,31 +185,49 @@ def _service_der_waermepumpe(teil: dict[str, Any], schluessel: tuple[str, ...]) 
     return "mode_selection" in schluessel and rolle(teil) == "waermepumpe"
 
 
-def schnellzugriff(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Die Tasten der Übersicht.
+def _vorgabe_setzen(eintraege: list[dict[str, Any]], kessel: set[str]) -> None:
+    """Ohne eigene Wahl zeigt der Schnellzugriff, was die Karte „Kessel“ nicht führt, höchstens zwölf."""
+    frei = SCHNELLZUGRIFF_VORGABE_MAX
+    for eintrag in eintraege:
+        eintrag["vorgabe"] = frei > 0 and eintrag["entity"] not in kessel
+        if eintrag["vorgabe"]:
+            frei -= 1
 
-    Ohne Warmwasserbereitung hat auch „Warmwasser laden" nichts verloren – der
-    Datenpunkt existiert am Heizkreis trotzdem.
+
+def schnellzugriff(
+    anlage: dict[str, Any], alle: list[dict[str, Any]], kessel: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Alle Tasten, die der Schnellzugriff anbietet, je mit Kennung und ob sie zur Vorgabe gehört.
+
+    Je Anlagenteil und Zeile von `SCHNELLZUGRIFF` gilt der erste Treffer. `kessel` sind die
+    Tasten der Karte „Kessel“ im Reiter Steuerung; sie zählen nicht zur Vorgabe.
     """
-    hat_warmwasser = bereitet_warmwasser(alle)
+    ladekreis = ladeteil(anlage)[0] if bereitet_warmwasser(alle) else None
     hat_hybrid = any(rolle(teil) == "hybrid" for teil in anlage["teile"])
     eintraege = []
     for teil in anlage["teile"]:
-        for muster, beschriftung, symbol, schluessel in SCHNELLZUGRIFF:
-            ist_warmwasser = _passt(beschriftung, WARMWASSER)
-            if ist_warmwasser and not hat_warmwasser:
+        for art, (muster, beschriftung, symbol, schluessel) in SCHNELLZUGRIFF.items():
+            if art == LADEN and teil is not ladekreis:
                 continue
             if hat_hybrid and _service_der_waermepumpe(teil, schluessel):
                 continue
-            treffer = _schnellzugriff_ziel(teil, muster, schluessel, ist_warmwasser)
-            if treffer is not None:
-                eintraege.append(_schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle))
+            treffer = (
+                ww_ausloeser(teil)
+                if art == LADEN
+                else _schnellzugriff_ziel(teil, muster, schluessel)
+            )
+            if treffer is None:
+                continue
+            eintrag = _schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle)
+            eintrag["kennung"] = f"{teil.get('kennung') or teil['id']}|{art}"
+            eintraege.append(eintrag)
+    _vorgabe_setzen(eintraege, {taste["entity"] for taste in kessel})
     # Den Anlagenteil nennt nur, wer sich sonst nicht unterscheiden ließe.
     titel = Counter(e["titel"] for e in eintraege)
     for eintrag in eintraege:
         if titel[eintrag["titel"]] == 1:
             del eintrag["anlagenteil"]
-    return eintraege[:SCHNELLZUGRIFF_MAX]
+    return eintraege
 
 
 def _leitwert_aus_uebersicht(teil: dict[str, Any]) -> dict[str, Any] | None:

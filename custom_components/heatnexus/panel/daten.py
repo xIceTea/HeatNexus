@@ -137,6 +137,7 @@ def anlage_daten(
         or aussen_gewaehlt
     )
     status, erzeuger = systemstatus(anlage, marken_status)
+    bedienung = steuerung(anlage)
     nutzdaten = {
         # Die Anordnung der Karten wird je Anlage gespeichert. Ohne eigene
         # Kennung teilten sich zwei Anlagen eines Eintrags eine Reihenfolge.
@@ -150,7 +151,7 @@ def anlage_daten(
         # Die Außentemperatur gilt für die ganze Anlage und steht deshalb oben,
         # nicht in der Liste der Anlagenteile.
         "aussentemperatur": aussen,
-        "steuerung": steuerung(anlage),
+        "steuerung": bedienung,
         "zeitprogramme": zeitprogramme(anlage),
         "wartung": wartung(anlage),
         "geraete": _geraete(anlage),
@@ -168,7 +169,7 @@ def anlage_daten(
         "stoerspeicher": steuerungsentitaet(anlage, "stoerspeicher"),
         "anlagenzustand": steuerungsentitaet(anlage, "anlagenzustand"),
         "verbindung": steuerungsentitaet(anlage, "verbindung"),
-        "schnellzugriff": uebersicht.schnellzugriff(anlage, alle),
+        "schnellzugriff": uebersicht.schnellzugriff(anlage, alle, bedienung["kessel"]),
         # Nur Messwerte: Ein Einsteller trägt oft denselben Namen wie der
         # Wert, den er begrenzt, und gehört nicht als Linie in den Verlauf.
         "verlauf": [

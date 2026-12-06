@@ -33,7 +33,7 @@ in the sidebar shows the system as a diagram.
 - **Dashboard and seven automation blueprints** built from what the system provides.
 - **German, English and Dutch** in the panel, datapoints and fault texts.
 
-[![Tour of the panel](https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=2)](https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche)
+[![Tour of the panel](https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3)](https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche)
 
 ## Supported Windhager devices
 

@@ -292,7 +292,7 @@ export const DarstellungMixin = (Basis) =>
       const uebersicht = [
         [
           this._t("Verbindung"),
-          this._t("Legt fest, wann die Plakette der Verbindung in der Heizungsübersicht steht."),
+          this._t("Legt fest, wann die Plakette der Verbindung in der Übersicht erscheint."),
           ...this._verbindungWahl(wahl),
         ],
       ];

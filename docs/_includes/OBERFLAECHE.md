@@ -5,7 +5,7 @@ Hier steht, was darauf zu sehen ist — damit man es beurteilen kann, ohne die
 Integration erst installieren zu müssen.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=2" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="900">
+  <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="900">
 </p>
 
 <p align="center">
@@ -15,15 +15,17 @@ Integration erst installieren zu müssen.
 
 ## Was der Rundgang zeigt
 
-**Übersicht.** Oben die Heizungsübersicht: je Anlagenteil ein Leitwert, so wie
-das Bediengerät der Anlage ihn zeigt — am Kessel die Kesseltemperatur, am
-Puffer die obere, am Heizkreis die Raumtemperatur. Sonderzustände des Kessels
-wie Serviceausbrand oder Kaminkehrer erscheinen im Kopf der Übersicht; ist die
-Steuerung nicht erreichbar, steht dort eine Meldung. Für Automationen meldet der
-Sensor **Anlagenzustand** je Steuerung Störung, Sonderbetrieb und Ausfall. Darunter das
-Anlagenschaubild, dann der Systemstatus mit Betriebszustand,
-Außentemperatur, Kesselleistung, Brennstoff, Vorratsbehälter und den
-Restlaufzeiten.
+**Übersicht.** Oben steht das Anlagenschaubild mit den wichtigsten
+Temperaturen, etwa der Kesseltemperatur, den Temperaturen im Puffer und dem
+Vorlauf der Heizkreise. Über dem Bild zeigen Plaketten, ob die Anlage in Ordnung ist
+und wie die Verbindung zur Steuerung steht. Ein Sonderbetrieb des Kessels wie
+Serviceausbrand oder Kaminkehrer erscheint dort ebenso wie eine Meldung, sobald
+die Steuerung nicht erreichbar ist. Für Automationen meldet der Sensor
+**Anlagenzustand** je Steuerung Störung, Sonderbetrieb und Ausfall. Daneben
+steht der Systemstatus mit Betriebszustand, Außentemperatur, Brennstoff,
+Vorratsbehälter und den Restlaufzeiten. Jeder Wert steht nur einmal auf der
+Seite, deshalb fehlt im Systemstatus, was das Schaubild schon zeigt. Am Handy
+steht das Schaubild ganz oben.
 
 **Schaubild in Bewegung.** Die Pumpen drehen sich, solange sie fördern, und
 die Bänder auf Vor- und Rücklauf zeigen die Richtung. Im Rundgang läuft neben
@@ -32,8 +34,8 @@ Stichleitungen sieht man, wohin die Wärme gerade geht.
 
 <a id="stoerung"></a>
 
-**Meldungen.** Liegt eine Meldung an, wechselt der Balken oben von „Anlage in
-Ordnung" auf die Art der Meldung, wie Windhager sie nennt: „Info-Meldung
+**Meldungen.** Liegt eine Meldung an, wechselt die Plakette über dem Schaubild
+von „Anlage in Ordnung" auf die Art der Meldung, wie Windhager sie nennt: „Info-Meldung
 anliegend" in Blau, „Fehler-Meldung anliegend" in Gelb, „Alarm-Meldung
 anliegend" in Rot. Die Karte „Meldungen" nennt den Klartext des Herstellers
 samt Abhilfe. Verschwindet die Meldung an der Anlage, verschwindet auch die
@@ -59,8 +61,8 @@ erhalten. Zurücksetzen sollte nur, wer die Ursache kennt und behoben hat. Jede
 Aktion steht mit dem auslösenden Benutzer im Logbuch.
 
 **Steuerung.** Was man an der Anlage wirklich verstellt: Sollwert des
-Heizkreises, Eco und Comfort als befristete Übersteuerung, die Betriebswahl,
-Warmwasser mit Sollwert und Einmalladung, dazu die Tasten am Kessel. Wo ein
+Heizkreises, Eco und Comfort als befristete Übersteuerung, die Betriebswahl
+von Heizkreis und Puffermodul, Warmwasser mit Sollwert und Einmalladung, dazu die Tasten am Kessel. Wo ein
 Fehlgriff Arbeit macht oder Brennstoff kostet, kommt vorher eine Rückfrage.
 
 Im Bild läuft dabei beides mit: Am Heizkreis steht „Vorgabe noch bis 10:09"

@@ -1,7 +1,7 @@
 """Einen Rundgang durch die Oberfläche aufnehmen.
 
 **Was hier entsteht.** Ein GIF, das durch die Reiter der eigenen Oberfläche
-führt: Übersicht mit Heizungsübersicht, Schaubild und Systemstatus, eine
+führt: Übersicht mit Schaubild, Plaketten und Systemstatus, eine
 anliegende Störung, die Steuerung, die Automatik mit ihrem Tagesverlauf, die Wartung mit ihren Restlaufzeiten, das
 Wochenraster der Zeitprogramme und der Verlauf. Wer vor der Installation wissen
 will, was die Integration eigentlich zeigt, sieht es damit.
@@ -33,7 +33,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import socketserver
 import subprocess
 import sys
 import tempfile
@@ -443,7 +442,8 @@ def main() -> None:
         vorher = os.getcwd()
         os.chdir(ordner)
         try:
-            with socketserver.TCPServer(("127.0.0.1", 0), _Stiller) as server:
+            # Der Browser lädt die Module parallel; ein Server mit nur einem Faden bricht dabei ab.
+            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Stiller) as server:
                 tor = server.server_address[1]
                 threading.Thread(target=server.serve_forever, daemon=True).start()
                 for nummer, auftritt in enumerate(AUFTRITTE):
