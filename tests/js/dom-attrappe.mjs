@@ -263,34 +263,54 @@ class Knoten {
   }
 
   // --- Ereignisse ---------------------------------------------------------
-  // Wie im Browser: Ein abgebrochenes `signal` meldet den Hörer wieder ab.
+  // Wie im Browser: Ein abgebrochenes `signal` meldet den Hörer wieder ab. Hörer der
+  // Einfangphase laufen am Ziel zuerst; `once` meldet nach dem ersten Aufruf ab.
   addEventListener(art, ruf, optionen) {
     const signal = optionen && optionen.signal;
     if (signal && signal.aborted) return;
+    const capture = Boolean(optionen === true || (optionen && optionen.capture));
     if (!this._hoerer.has(art)) this._hoerer.set(art, []);
-    this._hoerer.get(art).push(ruf);
-    if (signal) signal.addEventListener("abort", () => this.removeEventListener(art, ruf), { once: true });
+    const liste = this._hoerer.get(art);
+    if (liste.some((eintrag) => eintrag.ruf === ruf && eintrag.capture === capture)) return;
+    liste.push({ ruf, capture, once: Boolean(optionen && optionen.once) });
+    if (signal) signal.addEventListener("abort", () => this.removeEventListener(art, ruf, { capture }), { once: true });
   }
   /** Wie viele Hörer für eine Ereignisart angemeldet sind. */
   hoererZahl(art) {
     return (this._hoerer.get(art) || []).length;
   }
-  removeEventListener(art, ruf) {
+  removeEventListener(art, ruf, optionen) {
+    const capture = Boolean(optionen === true || (optionen && optionen.capture));
     const liste = this._hoerer.get(art) || [];
     this._hoerer.set(
       art,
-      liste.filter((eintrag) => eintrag !== ruf)
+      liste.filter((eintrag) => eintrag.ruf !== ruf || eintrag.capture !== capture)
     );
   }
+  /** Ruft die Hörer am Ziel: erst die der Einfangphase, dann die übrigen, bis einer anhält. */
+  _rufen(ereignis) {
+    const liste = this._hoerer.get(ereignis.type) || [];
+    const folge = [...liste.filter((eintrag) => eintrag.capture), ...liste.filter((eintrag) => !eintrag.capture)];
+    let angehalten = false;
+    const halt = ereignis.stopImmediatePropagation;
+    ereignis.stopImmediatePropagation = () => {
+      angehalten = true;
+      if (typeof halt === "function") halt.call(ereignis);
+    };
+    for (const eintrag of folge) {
+      if (angehalten) break;
+      if (eintrag.once) this.removeEventListener(ereignis.type, eintrag.ruf, { capture: eintrag.capture });
+      eintrag.ruf(ereignis);
+    }
+    return folge.length;
+  }
   dispatchEvent(ereignis) {
-    (this._hoerer.get(ereignis.type) || []).forEach((ruf) => ruf(ereignis));
+    this._rufen(ereignis);
     return true;
   }
   /** Ein Ereignis auslösen, wie es der Nutzer täte. */
   ausloesen(art, ereignis = {}) {
-    const liste = [...(this._hoerer.get(art) || [])];
-    liste.forEach((ruf) => ruf({ type: art, target: this, preventDefault() {}, stopPropagation() {}, ...ereignis }));
-    return liste.length;
+    return this._rufen({ type: art, target: this, preventDefault() {}, stopPropagation() {}, ...ereignis });
   }
   focus(optionen) {
     fokus.element = this;

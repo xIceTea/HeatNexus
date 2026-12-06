@@ -30,9 +30,12 @@ export const ZEITPROGRAMME = `
     border-color: var(--hn-akzent);
     background: color-mix(in srgb, var(--hn-akzent) 12%, transparent);
   }
+  /* Zahlfelder mit eigenen Tasten blenden die Pfeile des Browsers aus, auch das der Service- und Werksebene. */
   .zahl-feld input::-webkit-outer-spin-button,
-  .zahl-feld input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .zahl-feld input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  .zahl-feld input::-webkit-inner-spin-button,
+  .eb-zahlfeld input::-webkit-outer-spin-button,
+  .eb-zahlfeld input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .zahl-feld input[type="number"], .eb-zahlfeld input { -moz-appearance: textfield; appearance: textfield; }
   .zahl-einheit { font-size: 13px; color: var(--hn-gedaempft); }
   /* Eigene Pfeile links vom Feld. Am Telefon sind die des Browsers kaum zu
      treffen; diese sind so hoch wie das Feld und je 20 px breit. */

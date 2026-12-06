@@ -89,25 +89,28 @@ export const BedienenMixin = (Basis) =>
    * Bewusst ein eigener Dialog statt `window.confirm`: Der blockiert den
    * Browser und sieht in Home Assistant wie ein Fremdkörper aus.
    */
-  _bestaetigen(titel, frage, zahl, tasten) {
+  _bestaetigen(titel, frage, zahl, optionen = {}) {
     // Ein einzelnes Feld darf weiter als Objekt kommen; mehrere stehen als
     // Liste. Die Antwort hat dieselbe Form wie die Vorgabe.
     const mehrere = Array.isArray(zahl);
     const vorgaben = zahl ? (mehrere ? zahl : [zahl]) : [];
+    const { ja, zurueck, art = "betont", klasse = "", roh = false, inhalt = [], fokus = null, weiter = null } = optionen || {};
     return new Promise((antworten) => {
       const eingaben = [];
       const schleier = document.createElement("div");
       schleier.className = "schleier";
       const dialog = document.createElement("div");
-      dialog.className = "dialog";
+      dialog.className = `dialog ${klasse}`.trim();
       dialog.setAttribute("role", "alertdialog");
 
+      // `roh`: Titel und Frage stammen von der Anlage und bleiben beim Übersetzen, wie sie sind.
       const ueberschrift = document.createElement("h3");
       ueberschrift.className = "dialog-titel";
       ueberschrift.textContent = titel;
       const text = document.createElement("div");
       text.className = "dialog-text";
       text.textContent = frage;
+      if (roh) ueberschrift.dataset.roh = text.dataset.roh = "";
 
       // Werte, die zum Vorgang gehören und vorher feststehen müssen – die
       // Kaminkehrer-Leistung etwa gilt für die ganze Messung.
@@ -133,19 +136,24 @@ export const BedienenMixin = (Basis) =>
       abbrechen.className = "dialog-taste";
       // Im Beendendialog wäre „Abbrechen" zweideutig: Es liest sich als
       // Abbruch des laufenden Vorgangs statt als Abbruch der Rückfrage.
-      abbrechen.textContent = this._t((tasten && tasten.zurueck) || "Abbrechen");
+      abbrechen.textContent = this._t(zurueck || "Abbrechen");
       const ausloesen = document.createElement("button");
       ausloesen.type = "button";
-      ausloesen.className = "dialog-taste betont";
-      ausloesen.textContent = this._t((tasten && tasten.ja) || "Ja, ausführen");
+      ausloesen.className = `dialog-taste ${art}`;
+      ausloesen.textContent = this._t(ja || "Ja, ausführen");
       leiste.append(abbrechen, ausloesen);
 
-      dialog.append(ueberschrift, text);
+      dialog.appendChild(ueberschrift);
+      if (frage !== null && frage !== undefined) dialog.appendChild(text);
+      dialog.append(...inhalt);
       for (const { zeile } of eingaben) dialog.appendChild(zeile);
       dialog.appendChild(leiste);
       schleier.appendChild(dialog);
 
+      // Das Signal endet mit dem Fenster; ein laufendes `weiter` erfährt so vom Abbruch.
+      const ende = new AbortController();
       const schliessen = (antwort) => {
+        ende.abort();
         zu();
         antworten(antwort);
       };
@@ -156,11 +164,24 @@ export const BedienenMixin = (Basis) =>
         if (werte.some((wert) => !Number.isFinite(wert))) return null;
         return mehrere ? werte : werte[0];
       };
+      // `weiter` prüft vor dem Schließen und darf warten; `undefined` lässt das Fenster offen.
+      const pruefen = async () => {
+        ausloesen.disabled = true;
+        try {
+          const antwort = await weiter(ende.signal);
+          if (antwort !== undefined && !ende.signal.aborted) schliessen(antwort);
+        } finally {
+          ausloesen.disabled = false;
+        }
+      };
       abbrechen.addEventListener("click", () => schliessen(abgebrochen()));
-      ausloesen.addEventListener("click", () => schliessen(bestaetigt()));
+      ausloesen.addEventListener("click", () => (weiter ? pruefen() : schliessen(bestaetigt())));
       const zu = this._dialogOeffnen(schleier, {
-        fokus: ausloesen,
-        beiAbbruch: () => antworten(abgebrochen()),
+        fokus: fokus || ausloesen,
+        beiAbbruch: () => {
+          ende.abort();
+          antworten(abgebrochen());
+        },
       });
     });
   }

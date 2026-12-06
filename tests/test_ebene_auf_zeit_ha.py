@@ -57,9 +57,7 @@ async def test_oeffnen_auffrischen_und_nach_dem_schliessen_keine_anfrage(
     assert offen["success"], offen
     assert offen["result"]["anzahl"]["service"] and offen["result"]["bereiche"]
     assert offen["result"]["endet"] and offen["result"]["stand"]
-    jetzt = datetime.fromisoformat(offen["result"]["jetzt"])
-    assert abs((jetzt - dt_util.utcnow()).total_seconds()) < 5
-    assert jetzt < datetime.fromisoformat(offen["result"]["endet"])
+    assert datetime.fromisoformat(offen["result"]["endet"]) > dt_util.utcnow()
 
     anlage.spiel.anfragen.clear()
     monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)
@@ -258,6 +256,29 @@ async def test_hoechstdauer_und_verlaengern(hass, hass_ws_client, anlage):
     antwort = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
     assert antwort["error"]["code"] == "keine_sitzung"
     assert anlage.kennung not in hass.data["heatnexus_ebene_auf_zeit"]
+
+
+async def test_antworten_nennen_den_rest_in_sekunden_statt_der_uhrzeit(
+    hass, hass_ws_client, anlage
+):
+    from custom_components.heatnexus.ebene_auf_zeit import LAENGSTENS_S, RUHE_S
+
+    ws = await hass_ws_client(hass)
+    offen = (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["result"]
+    assert "jetzt" not in offen
+    assert RUHE_S - 5 < offen["rest_s"] <= RUHE_S
+    assert LAENGSTENS_S - 5 < offen["rest_spaetestens_s"] <= LAENGSTENS_S
+
+    hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung].begonnen -= LAENGSTENS_S - 600
+    gelesen = (await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung))["result"]
+    assert 595 < gelesen["rest_spaetestens_s"] <= 600
+    assert gelesen["rest_s"] == gelesen["rest_spaetestens_s"], "die Höchstdauer begrenzt die Ruhe"
+
+    verlaengert = await _senden(ws, type="heatnexus/service/verlaengern", geraet=anlage.kennung)
+    assert LAENGSTENS_S - 5 < verlaengert["result"]["rest_spaetestens_s"] <= LAENGSTENS_S
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
 
 
 async def test_werksebene_schreiben_ueber_websocket_ist_nur_lesbar(hass, hass_ws_client, anlage):

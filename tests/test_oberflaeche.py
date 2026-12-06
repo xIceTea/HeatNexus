@@ -889,6 +889,67 @@ def test_ein_laufender_kaminkehrer_endet_ueber_die_gegentaste(dialog):
     assert "läuft: Beenden drückt die Gegentaste" in dialog["faelle"]
 
 
+# Service- und Werksebene auf Zeit: Die WebSocket-Befehle beantwortet eine Attrappe.
+EBENE = Path(__file__).parent / "js" / "ebene-auf-zeit.mjs"
+
+
+@pytest.fixture(scope="module")
+def ebene(aufteilung, tmp_path_factory) -> dict:
+    """Einstieg, Sitzung und Schreiben in Node fahren – ohne Browser, ohne Anlage."""
+    datei = tmp_path_factory.mktemp("ebene") / "daten.json"
+    datei.write_text(json.dumps(aufteilung), encoding="utf-8")
+    lauf = subprocess.run(
+        ["node", str(EBENE), str(PANEL_JS), str(datei)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr or lauf.stdout
+    return json.loads(lauf.stdout)
+
+
+@pytest.mark.parametrize(
+    "fall",
+    [
+        "Wartung: Karte mit Gerät, Reiter mit langem Druck",
+        "ohne Administrator: gesperrt, kein langer Druck",
+        "Öffnen: Befehl mit Gerät, Reiter Service, Werte gelesen",
+        "Lesen: nur im Reiter Service, sonst Restzeit am Reiter",
+        "Schreiben: Rückfrage, Befehl mit Zahl, Meldung und neuer Wert",
+        "Ablehnung: Grund, Status und geltender Wert",
+        "unbestätigt: geschrieben, noch nicht bestätigt, kein Fehler",
+        "Auswahl: Liste, Zahl geschrieben, Text gemeldet",
+        "Bereich: außerhalb keine Rückfrage, kein Schreiben",
+        "Schließen: Befehl an den Server, zurück in die Wartung",
+        "abgelaufen: Reiter weg, Sitzung zu",
+        "Fristen: Rest ab Empfang, Ablauf schließt",
+        "Abbau: Sitzung geschlossen",
+        "langer Druck: Rückfrage, Loslassen lässt sie stehen",
+        "kurzer Druck: keine Rückfrage",
+        "Verschieben beim Halten: keine Rückfrage",
+        "Neuaufbau beim Halten: keine Rückfrage",
+        "langer Druck auf anderem Reiter: Loslassen wechselt nicht",
+        "verborgene Seite: kein Lesen",
+        "Takte: Neuaufbau liest nicht, Wechsel in den Reiter liest nach",
+        "Abbruch beim Öffnen: Sitzung wieder geschlossen",
+        "Abbruch bei offener Sitzung: Sitzung bleibt",
+        "Verlängern: Antwort einer alten Sitzung lässt die neue offen",
+        "Lesefehler: Text in der Sprache der Anlage",
+        "Menüliste: Pfeil hoch und runter",
+        "nur lesbar: Grund an der Zeile, gemeinsamer Grund einmal",
+        "Auswahl außerhalb der Liste: Hinweis, keine Rückfrage",
+        "Wert außerhalb des Bereichs: Hinweis in der Eingabe",
+        "Lesen: ohne Änderung bleibt die Karte, neue Werte an Ort und Stelle",
+        "Eingabe: Bereich und Schritt vom Server",
+        "Rundung: Schritte ab dem Minimum wie am Server",
+    ],
+)
+def test_service_und_werksebene_im_panel(ebene, fall):
+    """Das Panel öffnet die Ebene nur auf Zeit und liest nur, solange ihre Ansicht offen ist."""
+    assert fall in ebene["faelle"]
+
+
 # Eingaben der Auswertung: Befüllung, Bestand und Datum der letzten Pflege.
 EINGABE = Path(__file__).parent / "js" / "befund-eingabe.mjs"
 
@@ -1631,7 +1692,13 @@ def test_pflege_und_brennstoff_stehen_nicht_mehr_in_der_auswertung(durchlauf):
 def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
     """Die Liste der Restlaufzeiten entfällt, sobald die Auswertung die Pflege des Kessels kennt."""
     wartung = durchlauf["wartungKacheln"]
-    assert wartung["titel"] == ["Pflege", "Brennstoff", "Zählerstände", "Weiteres"]
+    assert wartung["titel"] == [
+        "Pflege",
+        "Brennstoff",
+        "Zählerstände",
+        "Weiteres",
+        "Service- und Werksebene",
+    ]
     assert wartung["pflege"] == ["Asche entleeren", "Kaminkehrer"]
     assert wartung["pflegeZahl"] == "1 Hinweis"
 
@@ -1672,7 +1739,13 @@ def test_neben_dem_befuellgrad_lagerraum_steht_woher_die_werte_stammen(durchlauf
 
 def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
     ohne = durchlauf["wartungKacheln"]["ohneAuswertung"]
-    assert ohne["titel"] == ["Restlaufzeiten", "Brennstoff", "Zählerstände", "Weiteres"]
+    assert ohne["titel"] == [
+        "Restlaufzeiten",
+        "Brennstoff",
+        "Zählerstände",
+        "Weiteres",
+        "Service- und Werksebene",
+    ]
     assert ohne["kacheln"] == 0
 
 
