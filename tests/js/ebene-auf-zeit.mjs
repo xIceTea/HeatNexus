@@ -770,6 +770,8 @@ for (const [art, abbruch] of [
   if (zeilenVon(element).length !== 3) throw new Error("das Gerüst steht nicht sofort da");
   if (wurzel(element).querySelector(".eb-nurlesen")) throw new Error("ungelesene Werte tragen „Nur lesen“");
   if (wurzel(element).querySelector(`[data-oid="${OID}"]`).tagName === "BUTTON") throw new Error("ein ungelesener Wert ist stellbar");
+  const wertVon = () => wurzel(element).querySelector(`[data-oid="${OID}"]`).querySelector(".wert");
+  if (wertVon().textContent !== "lädt …" || !wertVon().classList.contains("eb-laedt")) throw new Error(`ungelesener Wert zeigt ${wertVon().textContent}`);
   stand = { liest: true, fortschritt: { gelesen: 3, menues: 4 } };
   zeit.takteAusloesen(1000);
   await abwarten();
@@ -781,6 +783,7 @@ for (const [art, abbruch] of [
   await abwarten();
   if (fortschritt()) throw new Error("der Fortschritt bleibt nach dem Lesen stehen");
   if (wurzel(element).querySelector(`[data-oid="${OID}"]`).tagName !== "BUTTON") throw new Error("der gelesene Wert ist nicht stellbar");
+  if (wertVon().textContent === "lädt …" || wertVon().classList.contains("eb-laedt")) throw new Error("der gelesene Wert zeigt noch „lädt …“");
   const danach = lesungen();
   zeit.takteAusloesen(1000);
   await abwarten();

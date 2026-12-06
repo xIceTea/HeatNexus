@@ -51,7 +51,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Unter „Anordnung“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
 - Unter „Anordnung“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Anordnung“ und „Darstellung“.
-- Die Menüansicht öffnet alle vier Bedienebenen auf Zeit; Info- und Betreiberebene stehen allen offen.
+- Die Menüansicht öffnet alle vier Bedienebenen auf Zeit; Info- und Betreiberebene stehen allen offen; noch ungelesene Werte zeigen „lädt …“.
 - Werte der Menüansicht lassen sich in Home Assistant aufnehmen und herausnehmen, samt Abfragen je Durchlauf.
 - „Neu lesen“ holt die Werte des gezeigten Menüs sofort von der Anlage.
 - Den Reiter „Wartung“ hält man drei Sekunden; ein abgebrochener Druck wechselt ihn nicht.

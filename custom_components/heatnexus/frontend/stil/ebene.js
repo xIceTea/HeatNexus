@@ -92,6 +92,7 @@ export const EBENE = `
     max-width: 55%; color: inherit; white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
   }
   .eb-grund { display: block; margin-top: 2px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
+  .status-zeile .wert.eb-laedt { color: var(--hn-gedaempft); font-style: italic; }
   p.eb-grund { margin: 0 0 4px; }
   .status-zeile.stellbar {
     width: 100%; border: 0; border-bottom: 1px solid var(--hn-flaeche); background: none;

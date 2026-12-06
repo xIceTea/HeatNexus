@@ -609,7 +609,7 @@ export const EbeneMixin = (Basis) =>
       aenderung.forEach((eintrag) => {
         const zeile = karte.querySelector(`[data-oid="${eintrag.oid}"]`);
         const wert = zeile && zeile.querySelector(".wert");
-        if (wert) wert.textContent = sicht._ebeneWertText(eintrag);
+        if (wert) sicht._ebeneWertSetzen(wert, eintrag, this._ebene.liest);
       });
       const stand = karte.querySelector(".eb-stand");
       const daten = this._ebene.daten[this._ebene.ebene];
@@ -902,7 +902,8 @@ export const EbeneMixin = (Basis) =>
       zeile.dataset.oid = eintrag.oid;
       const titel = knoten("span", "titel");
       const name = knoten("span", null, eintrag.name);
-      const wert = knoten("span", "wert", this._ebeneWertText(eintrag));
+      const wert = knoten("span", "wert");
+      this._ebeneWertSetzen(wert, eintrag, offen.liest);
       name.dataset.roh = wert.dataset.roh = "";
       titel.appendChild(name);
       if (grund) titel.appendChild(knoten("span", "eb-grund", this._t(grund)));
@@ -996,6 +997,13 @@ export const EbeneMixin = (Basis) =>
       const offen = this._ebene;
       const daten = offen && offen.daten[offen.ebene];
       return ((daten && daten.bereiche) || []).flatMap((bereich) => bereich.werte).find((eintrag) => eintrag.oid === oid) || null;
+    }
+
+    /** Ein Wert, dessen Menü die Sitzung noch liest, steht als „lädt …“ statt als Strich. */
+    _ebeneWertSetzen(knotenWert, eintrag, liest) {
+      const laedt = Boolean(liest) && eintrag.gelesen === false;
+      knotenWert.textContent = laedt ? this._t("lädt …") : this._ebeneWertText(eintrag);
+      knotenWert.classList.toggle("eb-laedt", laedt);
     }
 
     /** Ein Wert zum Lesen: Auswahl als Text, Zahl mit Einheit und den Stellen ihres Schritts. */
