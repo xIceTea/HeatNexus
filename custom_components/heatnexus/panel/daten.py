@@ -102,6 +102,18 @@ def systemstatus(
     return _zeilen(alle, oben) + marken, bloecke
 
 
+def _zirkulation_mit_wirkung(
+    zeilen: list[dict[str, Any]], programme: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Zirkulationsprogramme tragen ihre Wirkung; die Übersicht zeigt nur das geltende."""
+    wirkung = {
+        p["entity"]: p["wirkung"]
+        for p in programme
+        if p.get("gruppe") == "zirkulation" and p.get("wirkung")
+    }
+    return [{**z, "wirkung": wirkung[z["entity"]]} if z["entity"] in wirkung else z for z in zeilen]
+
+
 def _geraete(anlage: dict[str, Any]) -> list[dict[str, str]]:
     """Die Geräte für die Menüansicht: Teile, deren Funktion laut Herstellerliste Bedienebenen führt.
 
@@ -138,6 +150,7 @@ def anlage_daten(
     )
     status, erzeuger = systemstatus(anlage, marken_status)
     bedienung = steuerung(anlage)
+    programme = zeitprogramme(anlage)
     nutzdaten = {
         # Die Anordnung der Karten wird je Anlage gespeichert. Ohne eigene
         # Kennung teilten sich zwei Anlagen eines Eintrags eine Reihenfolge.
@@ -152,7 +165,7 @@ def anlage_daten(
         # nicht in der Liste der Anlagenteile.
         "aussentemperatur": aussen,
         "steuerung": bedienung,
-        "zeitprogramme": zeitprogramme(anlage),
+        "zeitprogramme": programme,
         "wartung": wartung(anlage),
         "geraete": _geraete(anlage),
         # Karte „Hybridmanager“ und ihre Diagramme; ohne Hybridmanager `None`.
@@ -163,7 +176,7 @@ def anlage_daten(
         # Abschnitt „Regelung“ unter den Erzeugern; das Panel trägt die Automatik ein.
         "regelung": regelung(anlage),
         "heizkreise": uebersicht.heizkreise(anlage),
-        "warmwasser": warmwasser_zeilen(alle),
+        "warmwasser": _zirkulation_mit_wirkung(warmwasser_zeilen(alle), programme),
         "stoerungen": uebersicht.stoerungen(anlage),
         "kesselzustand": kesselzustand(anlage),
         "stoerspeicher": steuerungsentitaet(anlage, "stoerspeicher"),
