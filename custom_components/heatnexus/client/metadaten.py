@@ -322,7 +322,8 @@ class MetadatenMixin:
         self._auswahl_eingrenzen(d, m)
         self._zahlenbereich(d, m)
         if m.get("unit") and d["type"] in ("number", "sensor"):
-            d["unit"] = m["unit"]
+            gnmn = gnmn_aus_oid(d.get("oid")) or ""
+            d["unit"] = geraete.EINHEITEN.get(d.get("fct_type"), {}).get(gnmn, m["unit"])
         self._schreibschutz_anwenden(d, m)
         # Ein Fühlereingang ohne Fühler meldet die Leermarke. Die
         # Entität entsteht abgeschaltet statt dauerhaft „nicht

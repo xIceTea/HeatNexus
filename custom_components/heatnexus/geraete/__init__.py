@@ -69,6 +69,7 @@ KANNFELDER = (
     "WAEHLBAR",
     "AUSWAHLTEXTE",
     "NACHSUCHEN",
+    "EINHEITEN",
 )
 
 MODULE: tuple[ModuleType, ...] = (
@@ -243,6 +244,12 @@ NACHSUCHEN: dict[int, frozenset[str]] = {
     m.FCT_TYPE: frozenset(m.NACHSUCHEN) for m in MODULE if getattr(m, "NACHSUCHEN", None)
 }
 NUR_BUS: dict[int, tuple[str, ...]] = {m.FCT_TYPE: m.NUR_BUS for m in MODULE if m.NUR_BUS}
+
+# Einheit je Adresse, wo die Kennung der Anlage mehrdeutig ist: „¤/kWh“ trägt am Hybridmanager
+# €/kWh, am Energy Pilot ct/kWh (`gn/mn` → Einheit).
+EINHEITEN: dict[int, dict[str, str]] = {
+    m.FCT_TYPE: dict(m.EINHEITEN) for m in MODULE if getattr(m, "EINHEITEN", None)
+}
 
 # Adressen, die eine Anzeige bleiben, auch wenn die Steuerung sie schreiben lässt.
 NUR_ANZEIGE: dict[int, frozenset[str]] = {
