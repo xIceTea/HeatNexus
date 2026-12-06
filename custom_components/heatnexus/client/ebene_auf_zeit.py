@@ -313,9 +313,21 @@ class Sitzung:
             "art": "wert",
             **bereich,
         }
+        if eintrag["art"] == "zahl":
+            eintrag["bereich_text"] = self._bereich_text(eintrag)
         eintrag["nur_lesen"] = self._nur_lesen(m, oid, gnmn, ebene, bereich)
         eintrag["schreibbar"] = eintrag["nur_lesen"] is None
         return eintrag
+
+    def _bereich_text(self, eintrag: dict) -> str:
+        """Bereich und Schritt einer Zahl in der Sprache der Sitzung, für die Eingabe im Panel."""
+        sprache = self.client.sprache
+        return texte.fuellen(
+            self._woerterbuch("{min} bis {max} in Schritten von {schritt}"),
+            min=anzeige({**eintrag, "einheit": None}, eintrag["min"], sprache),
+            max=anzeige(eintrag, eintrag["max"], sprache),
+            schritt=anzeige(eintrag, eintrag["schritt"], sprache),
+        )
 
     def _nur_lesen(self, m: dict, oid: str, gnmn: str, ebene: str, bereich: dict) -> str | None:
         """Warum ein Wert nur lesbar ist, oder `None`, wenn die Sitzung ihn schreiben darf."""

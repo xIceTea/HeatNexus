@@ -73,11 +73,4 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
             for teil, e in alle
             if e.get("bereich") == "button" and e.get("adresse") == BEHAELTER_BEFUELLT
         ],
-        # Geräte mit Funktion für „Service- und Werksebene öffnen“; Steuerung und fremde
-        # Wärmequellen führen keine und haben keine Menüs.
-        "geraete": [
-            {"kennung": teil["kennung"], "name": teil["name"]}
-            for teil in anlage["teile"]
-            if teil.get("kennung") and teil.get("fct_type") is not None
-        ],
     }

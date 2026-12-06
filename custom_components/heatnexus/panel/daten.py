@@ -104,6 +104,18 @@ def systemstatus(
     return _zeilen(alle, oben) + marken, bloecke
 
 
+def _geraete(anlage: dict[str, Any]) -> list[dict[str, str]]:
+    """Die Geräte für die Service- und Werksebene: Teile mit Kennung und Funktion.
+
+    Steuerung und fremde Wärmequellen haben keine Menüs; der lange Druck braucht die Liste je Anlage.
+    """
+    return [
+        {"kennung": teil["kennung"], "name": teil["name"]}
+        for teil in anlage["teile"]
+        if teil.get("kennung") and teil.get("fct_type") is not None
+    ]
+
+
 def anlage_daten(
     anlage: dict[str, Any],
     aussen_gewaehlt: str | None = None,
@@ -143,6 +155,7 @@ def anlage_daten(
         "steuerung": steuerung(anlage),
         "zeitprogramme": zeitprogramme(anlage),
         "wartung": wartung(anlage),
+        "geraete": _geraete(anlage),
         # Karte „Hybridmanager“ und ihre Diagramme; ohne Hybridmanager `None`.
         "hybrid": hybrid(anlage),
         "kennwerte": uebersicht.kennwerte(anlage),

@@ -511,3 +511,21 @@ async def test_ein_gescheitertes_menue_haelt_die_gelesenen_nicht_auf(monkeypatch
     client._menue_abruf = abruf
     await sitzung.lesen("service")
     assert {url.split("?")[0] for url, _ in spiel.anfragen} == {f"/api/1.0/lookup{KESSEL}/{kaputt}"}
+
+
+async def test_zahlen_bringen_bereich_und_schritt_in_der_sprache_der_sitzung():
+    from custom_components.heatnexus.client.ebene_auf_zeit import Sitzung
+
+    client, _, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    assert _wert(sitzung, "service", HYSTERESE)["bereich_text"] == (
+        "\u221220 bis 0 K in Schritten von 1 K"
+    )
+    assert "bereich_text" not in _wert(sitzung, "service", AUSWAHL)
+
+    client.sprache = "en"
+    englisch = Sitzung(client, KESSEL, 9)
+    await englisch.oeffnen()
+    assert _wert(englisch, "service", HYSTERESE)["bereich_text"] == (
+        "\u221220 to 0 K in steps of 1 K"
+    )

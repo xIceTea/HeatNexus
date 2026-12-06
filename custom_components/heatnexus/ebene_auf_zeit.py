@@ -46,9 +46,18 @@ class Offen:
     def endet(self) -> float:
         return min(self.zuletzt + RUHE_S, self.begonnen + LAENGSTENS_S)
 
-    def zeiten(self) -> dict[str, str]:
-        """Wann die Sitzung ohne Lebenszeichen endet und wann spätestens."""
-        return {"endet": _zeit(self.endet()), "spaetestens": _zeit(self.begonnen + LAENGSTENS_S)}
+    def zeiten(self) -> dict[str, Any]:
+        """Wann die Sitzung ohne Lebenszeichen endet und wann spätestens; als Rest in Sekunden.
+
+        Das Panel zählt den Rest ab Empfang herunter und braucht dafür keine Uhr des Servers.
+        """
+        jetzt, spaetestens = time.monotonic(), self.begonnen + LAENGSTENS_S
+        return {
+            "endet": _zeit(self.endet()),
+            "spaetestens": _zeit(spaetestens),
+            "rest_s": _rest(self.endet(), jetzt),
+            "rest_spaetestens_s": _rest(spaetestens, jetzt),
+        }
 
 
 def _sitzungen(hass: HomeAssistant) -> dict[str, Offen]:
@@ -138,11 +147,14 @@ def _zeit(monoton: float) -> str:
     return datetime.fromtimestamp(time.time() + monoton - time.monotonic(), UTC).isoformat()
 
 
+def _rest(bis: float, jetzt: float) -> float:
+    return max(0.0, round(bis - jetzt, 1))
+
+
 def _antwort(kennung: str, offen: Offen, ebene: str) -> dict[str, Any]:
     sitzung, stand = offen.sitzung, offen.sitzung.stand(ebene)
     return {
         "geraet": kennung,
-        "jetzt": _zeit(time.monotonic()),
         **offen.zeiten(),
         "ebene": ebene,
         "anzahl": {e: sitzung.anzahl(e) for e in EBENEN},
