@@ -1426,13 +1426,16 @@ def test_hilfe_liste_zeigt_nur_was_die_anlage_fuehrt(panel):
     assert "Lagerraum befüllen" not in titel
 
 
-def test_hilfe_nennt_den_schnellzugriff_nur_mit_einer_taste_der_vorgabe(panel):
-    """Stehen alle Tasten in der Karte „Kessel“, baut die Übersicht keinen Schnellzugriff."""
-    daten = panel.anlage_daten(
+def test_hilfe_nennt_den_schnellzugriff_sobald_eine_taste_waehlbar_ist(panel):
+    """Auch eine Taste der Karte „Kessel“ lässt sich unter „+ Taste“ wählen; ohne Taste fehlt die Karte."""
+    kessel = panel.anlage_daten(
         anlage(teil("PuroWIN", 25, [entitaet("button.serviceausbrand", "Serviceausbrand")]))
     )
-    assert daten["schnellzugriff"]
-    assert "Schnellzugriff" not in {e["titel"] for e in daten["hilfe_liste"]}
+    ohne = panel.anlage_daten(anlage(teil("PuroWIN", 25, [entitaet("sensor.kessel", "Kessel")])))
+
+    assert "Schnellzugriff" in {e["titel"] for e in kessel["hilfe_liste"]}
+    assert not ohne["schnellzugriff"]
+    assert "Schnellzugriff" not in {e["titel"] for e in ohne["hilfe_liste"]}
 
 
 def test_hilfe_nennt_warmwasser_nur_mit_einem_wert_ausserhalb_des_schaubilds():

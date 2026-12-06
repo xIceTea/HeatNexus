@@ -314,11 +314,6 @@ def _warmwasserkarte(nutzdaten: dict[str, Any]) -> bool:
     return any(zeile["entity"] not in im_bild for zeile in nutzdaten.get("warmwasser") or ())
 
 
-def _schnellzugriffkarte(nutzdaten: dict[str, Any]) -> bool:
-    """Wie im Panel: Ohne Taste der Vorgabe baut die Übersicht keinen Schnellzugriff."""
-    return any(taste.get("vorgabe") for taste in nutzdaten.get("schnellzugriff") or ())
-
-
 # Welche Karte an welchem Feld der Nutzdaten hängt: Pfad mit Punkten oder eine Prüfung wie im
 # Panel. Karten ohne Eintrag gibt es an jeder Anlage. Die Titel sind die Schlüssel von HILFE_KARTEN.
 KARTE_BEDINGUNG: dict[str, Any] = {
@@ -328,7 +323,8 @@ KARTE_BEDINGUNG: dict[str, Any] = {
     "Lagerraum befüllen": "steuerung.lagerraum",
     "Betriebswahl Puffer": "steuerung.puffer",
     "Meldungen": "stoerungen",
-    "Schnellzugriff": _schnellzugriffkarte,
+    # Jede angebotene Taste lässt sich unter „+ Taste“ wählen, auch ohne Vorgabe.
+    "Schnellzugriff": "schnellzugriff",
     "Wartung": "wartung.restlaufzeiten",
     "Restlaufzeiten": "wartung.restlaufzeiten",
     "Pflege": "wartung.restlaufzeiten",
