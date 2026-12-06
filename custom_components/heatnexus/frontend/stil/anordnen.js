@@ -98,4 +98,25 @@ export const ANORDNEN = `
   .anordner.versteckt > .karte, .anordner.versteckt > .klappkarte {
     opacity: 0.35; filter: grayscale(1);
   }
+
+  /* Ein Eintrag zum Umsortieren in einer Karte (_schieberahmen in teile/bausteine.js): Rahmen, Griffe und
+     Trenner wie am Rahmen eines Reiters in kopfleiste.js, die Leiste rechts unter dem Inhalt. */
+  .schieberahmen {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 3px;
+    border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
+  }
+  .schiebeleiste { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+  .schiebeleiste .reiter-griff {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0;
+    border: none; border-radius: calc(var(--hn-radius-zeile) - 3px); color: var(--hn-gedaempft);
+    background: none; cursor: pointer;
+  }
+  .schiebeleiste .reiter-griff:hover { background: var(--hn-flaeche); color: var(--hn-text); }
+  .schiebeleiste .reiter-griff:disabled { opacity: 0.3; cursor: default; background: none; }
+  .schiebeleiste .reiter-griff:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
+  .schiebeleiste .reiter-griff ha-icon { --mdc-icon-size: 18px; }
+  .schiebeleiste .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
+  @media (max-width: 700px) {
+    .schiebeleiste .reiter-griff { width: 36px; height: 36px; }
+  }
 `;
