@@ -119,16 +119,16 @@ async def test_abfragemenge_der_touch_nachbildung_aus_dem_echten_abrufplan():
     budget_am(client)
 
     schongang = client.abrufumfang()
-    assert schongang["adressen"] == 45
-    assert schongang["adressen_je_klasse"] == {"fast": 17, "normal": 9, "slow": 19}
-    # Meldungen und Störspeicher je Durchlauf, drei Textobjekte jeden 30.
-    assert schongang["nebenher_je_durchlauf"] == pytest.approx(2.1)
-    assert schongang["anfragen_je_durchlauf"] == pytest.approx(22.0)
+    assert schongang["adressen"] == 44
+    assert schongang["adressen_je_klasse"] == {"fast": 15, "normal": 10, "slow": 19}
+    # Meldungen und Störspeicher je Durchlauf, die Textobjekte nur einmal am Tag.
+    assert schongang["nebenher_je_durchlauf"] == pytest.approx(2.0)
+    assert schongang["anfragen_je_durchlauf"] == pytest.approx(20.1)
 
     client.profil_waehlen(PROFIL_STANDARD)
     standard = client.abrufumfang()
     assert standard["adressen_je_klasse"] == {"fast": 17, "normal": 20, "slow": 8}
-    assert standard["anfragen_je_durchlauf"] == pytest.approx(29.7)
+    assert standard["anfragen_je_durchlauf"] == pytest.approx(29.5)
 
 
 async def test_die_laufzeit_steht_in_den_optionen_der_anlage(hass):
@@ -173,3 +173,19 @@ async def test_die_rechnung_sagt_die_nebenanfragen_der_durchlaeufe_voraus(anlage
     )
     nebenher = (client.request_count - vorher - werte) / 30
     assert nebenher == pytest.approx(client.abrufumfang()["nebenher_je_durchlauf"], abs=0.05)
+
+
+def test_die_texte_rechnen_mit_dem_abstand_unter_dem_budget():
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    client = WindhagerHttpClient("192.0.2.10", "x")
+    client.update_interval = 60
+    client.objekt_texte = [{"oid": f"/1/60/0/4/{n}/0", "type": "string_sensor"} for n in range(8)]
+    ohne = client.nebenanfragen()["texte"][1]
+    client.zugriffsprotokoll = SimpleNamespace(unter_budget=True, abstand_s=600)
+    assert client.nebenanfragen()["texte"][1] == pytest.approx(ohne * 10)
+    # Im Standard zählt das Budget nur; es gilt das Intervall.
+    client.zugriffsprotokoll = SimpleNamespace(unter_budget=False, abstand_s=600)
+    assert client.nebenanfragen()["texte"][1] == pytest.approx(ohne)

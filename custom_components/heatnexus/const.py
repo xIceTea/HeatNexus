@@ -390,6 +390,8 @@ PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG)
 CONF_LAUFZEIT = "laufzeit_tage"
 LAUFZEITEN_TAGE = (7, 14, 30, 60, 120)
 LAUFZEIT_VORGABE = 60
+# Was die Automatik je Heizkreis liest, auch ohne Entität; dort bleibt es im Schongang schnell.
+AUTOMATIK_ABRUF = ("2/9", "0/0", "1/2", "3/21", "3/2", "0/2", "3/58")
 # Einstellwerte, die auch die Steuerung oder ihr Programm umstellt; sie bleiben im mittleren Takt.
 BETRIEBSWERTE = frozenset(
     {
@@ -446,6 +448,8 @@ POLL_WOERTER_SCHNELL = (
     "rücklauf",
     "ruecklauf",
 )
+# Namensbestandteile vom Regler gerechneter Sollwerte; im Schongang laufen sie im mittleren Takt.
+POLL_WOERTER_SOLL = ("soll",)
 # Vorgabe für neue Einrichtungen (s). Das Bediengerät protokolliert jede
 # Anfrage im Arbeitsspeicher; seltener fragen hält es länger bedienbar.
 UPDATE_INTERVAL = 60
