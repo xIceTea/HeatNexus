@@ -155,45 +155,56 @@ deaktiviert, nicht gelöscht.
 
 <a id="ebene-auf-zeit"></a>
 
-## Service- und Werksebene auf Zeit
+## Menüansicht
 
-Service- und Werksebene enthalten Fachparameter wie Heizkurve, Grenzwerte,
-Verbrennung und Antriebe. Ihre Entitäten sind ab Werk deaktiviert. Zum
-Nachsehen oder für eine einzelne Änderung öffnet das Panel beide Ebenen eines
-Geräts auf Zeit, ohne Entitäten anzulegen. Das können nur Administratoren von
-Home Assistant, und Änderungen gehören in die Hand von Fachkundigen, weil
-falsch gesetzte Werte den Betrieb der Anlage stören können.
+Die Menüansicht zeigt die Bedienebenen eines Geräts wie das Bediengerät: Info-,
+Betreiber-, Service- und Werksebene. Service- und Werksebene enthalten
+Fachparameter wie Heizkurve, Grenzwerte, Verbrennung und Antriebe; ihre
+Entitäten sind ab Werk deaktiviert. Zum Nachsehen oder für eine einzelne
+Änderung öffnet das Panel die Ebenen auf Zeit, ohne Entitäten anzulegen.
+Änderungen an Service- und Werksebene gehören in die Hand von Fachkundigen,
+weil falsch gesetzte Werte den Betrieb der Anlage stören können.
 
-**Öffnen.** Im Reiter „Wartung“ steht die Karte „Service- und Werksebene“ mit
-einer Zeile je Gerät. Alternativ hält man den Reiter „Wartung“ drei Sekunden
-gedrückt. Nach einer Rückfrage mit der Wahl des Geräts erscheint sofort der
-eigene Reiter „Service“ mit den Namen aller Werte, und HeatNexus liest die
-Menüs des Geräts. Eine Zeile zeigt, wie viele Menüs schon gelesen sind, und
-jeder Wert erscheint, sobald sein Menü da ist. Liefert die Steuerung nach fünf
-Minuten nicht alle Menüs, erscheint eine Meldung, und die schon gelesenen Werte
-bleiben sichtbar. Die fehlenden Menüs liest HeatNexus beim nächsten Auffrischen
-oder erneuten Öffnen nach. Hat die Anlage mehrere Geräte, wechselt man
-oben über eine Leiste zum nächsten, ohne die Ansicht zu verlassen.
+**Öffnen.** Im Reiter „Wartung“ steht die Karte „Menüansicht“ mit einer Zeile
+je Gerät. Sie öffnet Info- und Betreiberebene wie am Bediengerät, für alle
+Nutzer. Service- und Werksebene sehen nur Administratoren; vor dem ersten
+Wechsel dorthin steht eine Warnung. Alternativ hält man den Reiter „Wartung“
+drei Sekunden gedrückt und öffnet direkt die Serviceebene. „Neu lesen“ holt die
+Werte des gezeigten Menüs sofort von der Anlage; danach ruht die Taste zehn
+Sekunden.
 
-**Lesen.** Solange die Ansicht offen ist, liest HeatNexus die gewählte Ebene
-alle 30 Sekunden neu, je Menü eine Abfrage. Ist die Ansicht verlassen, fragt
-die Sitzung nichts mehr ab.
+**Aufnehmen.** Administratoren übernehmen einzelne Werte mit „Aufnehmen“ als
+Entität in Home Assistant und nehmen sie ebenso wieder heraus. Neben jedem Wert
+steht, wie viele Abfragen je Durchlauf er kostet. Die Wahl gilt mit dem Ende
+der Sitzung; Herausgenommenes bleibt aus, auch wenn der Sparbestand neu
+abgleicht. Werte der Werksebene bleiben nur lesbar.
 
-**Ändern.** Einstellwerte der Serviceebene lassen sich ändern. Ein Tipp auf
-einen Wert öffnet die Eingabe mit dem Bereich, den die Steuerung erlaubt, und
-eine Rückfrage nennt den bisherigen und den neuen Wert. Danach liest HeatNexus
-den Wert zurück, und jede Änderung steht mit dem Benutzer im Logbuch. Lehnt
-die Steuerung einen Wert ab, nennt die Meldung ihren Grund. Nur lesbar bleiben
-Werte mit Schreibschutz der Steuerung, Werte, für die die Steuerung keinen
-Bereich nennt, und die Werte des Estrichprogramms. Die Werksebene ist in der
-Sitzung ganz nur lesbar und trägt dafür das Abzeichen „Nur lesen“. Eine
-Entität desselben Werts zeigt die Änderung mit ihrem nächsten Abruf.
+**Lesen.** Die Menüansicht erscheint als eigener Reiter „Menüs“, und jeder Wert
+erscheint, sobald HeatNexus sein Menü gelesen hat. Liefert die Steuerung nach
+fünf Minuten nicht alle Menüs, erscheint eine Meldung, und die fehlenden liest
+HeatNexus beim nächsten Auffrischen nach. Solange die Ansicht offen ist, liest
+HeatNexus die gewählte Ebene alle 30 Sekunden neu, je Menü eine Abfrage. Ist
+die Ansicht verlassen, fragt die Sitzung nichts mehr ab. Hat die Anlage mehrere
+Geräte, wechselt man oben über eine Leiste zum nächsten.
+
+**Ändern.** Einstellwerte der Betreiberebene ändern alle Nutzer, die der
+Serviceebene nur Administratoren. Werte der Infoebene lassen sich nur lesen.
+Ein Tipp auf einen Wert öffnet die Eingabe mit dem Bereich, den die Steuerung
+erlaubt, und eine Rückfrage nennt den bisherigen und den neuen Wert. Danach
+liest HeatNexus den Wert zurück, und jede Änderung steht mit dem Benutzer im
+Logbuch. Lehnt die Steuerung einen Wert ab, nennt die Meldung ihren Grund.
+Meldet die Steuerung den neuen Wert beim Zurücklesen nicht, steht am Wert
+„Nicht bestätigt“, bis HeatNexus ihn neu liest. Nur lesbar bleiben Werte mit
+Schreibschutz der Steuerung, Werte, für die die Steuerung keinen Bereich nennt,
+und die Werte des Estrichprogramms. Die Werksebene ist in der Sitzung ganz nur
+lesbar und trägt dafür das Abzeichen „Nur lesen“. Eine Entität desselben Werts
+zeigt die Änderung mit ihrem nächsten Abruf.
 
 **Dauer.** Die Sitzung endet mit „Schließen“ in der letzten offenen Ansicht,
 15 Minuten nachdem die Ansicht verlassen wurde, und spätestens 60 Minuten nach
-dem Öffnen. „Verlängern“ setzt diese 60 Minuten neu. Danach bleiben weder
-Entitäten noch zusätzliche Abfragen zurück. Liefert eine Steuerung keine Menüs,
-lassen sich die Ebenen dort nicht öffnen.
+dem Öffnen. „Verlängern“ setzt diese 60 Minuten neu. Ohne aufgenommene Werte
+bleiben danach weder Entitäten noch zusätzliche Abfragen zurück. Liefert eine
+Steuerung keine Menüs, lässt sich die Menüansicht dort nicht öffnen.
 
 ## Fenster „Darstellung“
 

@@ -424,14 +424,14 @@ export const EbeneMixin = (Basis) =>
     }
 
     // -------------------------------------------------------------------
-    // Reiter „Service“ und Zeitgeber
+    // Reiter „Menüs“ und Zeitgeber
     // -------------------------------------------------------------------
     _reiterHaken() {
       const haken = super._reiterHaken ? super._reiterHaken() : {};
       return { ...haken, wartung: { schmuck: (taste) => this._ebeneHalten(taste) } };
     }
 
-    /** Der Reiter „Service“ steht hinter „Wartung“, solange eine Sitzung offen ist; beim Bearbeiten nicht. */
+    /** Der Reiter „Menüs“ steht hinter „Wartung“, solange eine Sitzung offen ist; beim Bearbeiten nicht. */
     _reiterZusatz() {
       const zusatz = super._reiterZusatz ? super._reiterZusatz() : [];
       if (!this._ebene || this._anordnen) {
@@ -449,7 +449,7 @@ export const EbeneMixin = (Basis) =>
       return [...zusatz, reiter];
     }
 
-    /** Gelesen wird nur, solange der Reiter „Service“ zu sehen ist; eine ältere Antwort holt der Wechsel sofort nach. */
+    /** Gelesen wird nur, solange der Reiter „Menüs“ zu sehen ist; eine ältere Antwort holt der Wechsel sofort nach. */
     _ebeneSichtbar(an) {
       if (this._ebeneLeseTakt) this._zeitgeberLoesen(this._ebeneLeseTakt);
       this._ebeneLeseTakt = null;
@@ -464,7 +464,7 @@ export const EbeneMixin = (Basis) =>
       if (this._ebeneLeseTakt) this._ebeneSichtbar(true);
     }
 
-    /** Auf einem anderen Reiter steht die Restzeit am Reiter „Service“. */
+    /** Auf einem anderen Reiter steht die Restzeit am Reiter „Menüs“. */
     _ebeneReiterRestzeit(taste) {
       if (!this._ebene || this._reiter === "service") return;
       taste.appendChild(knoten("span", "eb-restzeit", this._ebeneRestText(this._ebene)));

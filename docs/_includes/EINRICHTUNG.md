@@ -135,7 +135,7 @@ Zwei Haken steuern diesen Sonderfall:
 
 Wer nur gelegentlich nachsieht oder einen Einstellwert der Serviceebene ändert,
 braucht keinen der beiden Haken. Dafür öffnet das Panel die
-[Service- und Werksebene auf Zeit](#ebene-auf-zeit), ohne Entitäten anzulegen.
+[Menüansicht](#ebene-auf-zeit), ohne Entitäten anzulegen.
 
 **Eine abgewählte Ebene wird gelöscht, nicht deaktiviert.** Wer die Werksebene
 wieder abwählt, hat sich entschieden — die Einträge verschwinden aus der
