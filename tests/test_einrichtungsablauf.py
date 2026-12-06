@@ -999,3 +999,18 @@ async def test_eine_unveraenderte_bezeichnung_schreibt_die_anlagendaten_nicht(ha
     optionen._zugang_uebernehmen(ALT, "USER", {})
 
     assert alt.data == daten
+
+
+async def test_ein_kleines_intervall_steht_nach_dem_laden_als_60_sekunden_da(hass, eintrag):
+    from custom_components.heatnexus.const import CONF_UPDATE_INTERVAL
+
+    hass.config_entries.async_update_entry(
+        eintrag, options={**eintrag.options, CONF_UPDATE_INTERVAL: 30}
+    )
+    aufrufe = _neuladen_zaehlen(hass)
+
+    await _einrichten(hass, eintrag)
+
+    assert eintrag.options[CONF_UPDATE_INTERVAL] == 60
+    # Das Anheben läuft vor dem Update-Listener und lädt deshalb nicht neu.
+    assert aufrufe == []
