@@ -49,6 +49,16 @@ export const EBENE = `
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
     font-size: var(--hn-schrift-13); font-variant-numeric: tabular-nums;
   }
+  /* Die Geräte der Anlage als dieselben Pillen wie beim Öffnen; sie brechen um, die Seite rollt nicht waagrecht. */
+  .eb-karte .eb-geraete { margin-top: 12px; }
+  .eb-geraete button { max-width: 100%; overflow-wrap: anywhere; }
+  /* Das erste Lesen: eine Zeile mit dem Balken aus dem Reiter „Wartung“; die Werte stehen schon darunter. */
+  .eb-fortschritt { margin-top: 12px; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); font-variant-numeric: tabular-nums; }
+  .eb-balken {
+    position: relative; height: 8px; margin: 8px 0 4px;
+    border-radius: var(--hn-radius-pille); background: var(--hn-flaeche);
+  }
+  .eb-balken i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hn-menge); }
   .zp-reiter.eb-segment { display: inline-flex; flex: none; max-width: 100%; margin-top: 14px; }
   .eb-meldung {
     margin: 12px 0 0; padding: 10px 12px; border-radius: var(--hn-radius-zeile);

@@ -602,6 +602,18 @@ def test_die_beiden_einsteller_von_eco_comfort_stehen_beieinander(client_module)
         assert client._name_fuer(gnmn, name).startswith("Eco/Comfort ")
 
 
+def test_adressen_aus_der_modbus_anleitung_tragen_deren_namen(client_module):
+    """Die Herstellertabelle führt sie nicht; die Registertabelle der Anleitung nennt sie."""
+    from custom_components.heatnexus.client.erkennung import name_override
+
+    assert {g: name_override(9, g) for g in ("20/116", "39/118", "39/119", "46/100")} == {
+        "20/116": "Entriegeln",
+        "39/118": "Softwareversion dezimal",
+        "39/119": "Hardwareversion dezimal",
+        "46/100": "Zündung Kommando",
+    }
+
+
 def test_der_abstand_entsteht_an_der_gemessenen_temperatur(client_module):
     """Der Schaltpunkt hängt am Sollwert, der Abstand an TPE."""
     client = _puffer_mit_sollwert(client_module)

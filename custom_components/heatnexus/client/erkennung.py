@@ -117,6 +117,12 @@ NAME_OVERRIDES = {
     # nennt: eine Raumtemperatur, die für die eingestellte Zeit gilt.
     "2/10": "Eco/Comfort Dauer",
     "3/4": "Eco/Comfort Temperatur",
+    # Ohne Eintrag in der Herstellertabelle; die Namen stehen in der Registertabelle
+    # der Windhager-Anleitung „MODBUS-TCP Schnittstellenbeschreibung“.
+    "20/116": "Entriegeln",
+    "39/118": "Softwareversion dezimal",
+    "39/119": "Hardwareversion dezimal",
+    "46/100": "Zündung Kommando",
 }
 
 

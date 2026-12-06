@@ -1,6 +1,7 @@
 """Service- und Werksebene eines Geräts auf Zeit: über die Menüs lesen, Einstellwerte schreiben.
 
 Die Sitzung führt einen eigenen Bestand; Abrufplan und gemeinsamer Bestand bleiben unberührt.
+Ihr Gerüst steht vor der ersten Anfrage nach der Herstellerliste, die Werte kommen Menü für Menü.
 """
 
 from __future__ import annotations
@@ -26,8 +27,8 @@ from ..const import (
 from ..device_db import get_enum, get_layers, get_name
 from ..exceptions import CannotConnect, WindhagerWriteError
 from ..helpers import nachkommastellen
-from .erkennung import name_override
-from .gemeinsam import endliche_zahl, gleicher_wert, gnmn_aus_oid, kuratierte_adressen
+from .erkennung import ErkennungMixin, name_override
+from .gemeinsam import endliche_zahl, gleicher_wert, gnmn_aus_oid
 from .metadaten import angebotene_werte, zahlenbereich
 
 EBENEN = (LEVEL_SERVICE, LEVEL_OEM)
@@ -35,6 +36,10 @@ EBENEN = (LEVEL_SERVICE, LEVEL_OEM)
 AUFFRISCHEN_S = 30
 # Der Takt des Panels schwankt um die Laufzeit seiner Anfrage; so viel jünger liest trotzdem.
 SPIELRAUM_S = 2
+# So lange darf das erste Lesen aller Menüs dauern; danach gilt es als gescheitert.
+LESEN_MAX_S = 300
+# Seite über `count=<n>` an Steuerungen, die ohne `count` zehn Einträge liefern und `count=-1` nicht kennen.
+GROSSE_SEITE = 50
 
 
 class SitzungFehler(Exception):
@@ -52,6 +57,12 @@ class Menue:
     anzahl: int
     ebenen: set[str]
     gelesen: float
+
+
+def ebene_je_adresse(fct_type: int | None) -> dict[str, str]:
+    """Service- oder Werksebene je Adresse, wie die Herstellerliste sie für die Funktion führt."""
+    ebene_von, _ = ErkennungMixin._ebenen_und_gruppen(get_layers(fct_type) or {})
+    return {gnmn: ebene for gnmn, ebene in ebene_von.items() if ebene in EBENEN}
 
 
 def _anzahl(roh: Any) -> int:
@@ -142,15 +153,58 @@ class Sitzung:
         self._pause = asyncio.sleep
         # Ob die Steuerung ein Menü mit `count=-1` in einer Anfrage liefert; offen bis zur ersten Antwort.
         self._sammeln: bool | None = None
+        self._klaeren = asyncio.Lock()
+        # Ob die Steuerung Seiten über `count=<n>` liefert; offen bis zur ersten großen Seite.
+        self._grosse_seite: bool | None = None
+        # Menüs des Geräts und die davon beim Öffnen noch nicht gelesenen; vor der Menüliste `None`.
+        self._menuezahl: int | None = None
+        self._ausstehend: set[str] = set()
         self._woerterbuch = texte.Woerterbuch(client.sprache)
-        self._ebene_von, self._bereich_von = client._ebenen_und_gruppen(get_layers(fct_type) or {})
-        self._entitaeten = kuratierte_adressen(fct_type)
+        self._ebene_von = ebene_je_adresse(fct_type)
+        _, self._bereich_von = client._ebenen_und_gruppen(get_layers(fct_type) or {})
         self._nur_lesen_hier = geraete.NUR_LESEN_AUF_ZEIT.get(fct_type, frozenset())
+        self._geruest()
+
+    def _geruest(self) -> None:
+        """Die Werte der Service- und Werksebene laut Herstellerliste, noch ohne Wert und nicht schreibbar."""
+        for gnmn, ebene in self._ebene_von.items():
+            oid = f"{self.praefix}/{gnmn}/0"
+            bereichsname = self._bereich_von.get(gnmn)
+            self._werte[oid] = {
+                "oid": oid,
+                "name": self._name(gnmn),
+                "ebene": ebene,
+                "bereich": self._woerterbuch(bereichsname) if bereichsname else None,
+                "wert": None,
+                "text": None,
+                "einheit": None,
+                "art": "wert",
+                "gelesen": False,
+                "nur_lesen": self._nur_lesen(None, oid, gnmn, ebene, {}),
+                "schreibbar": False,
+            }
 
     async def oeffnen(self) -> None:
-        """Alle Menüs einmal lesen und die behalten, die Werte der Service- oder Werksebene führen."""
-        async with self._sperre:
-            await self._menues_lesen(await self._menueliste())
+        """Alle Menüs einmal lesen, jedes gleich übernehmen; was das Gerät nicht führt, fällt danach weg.
+
+        Nach `LESEN_MAX_S` gilt das Lesen als gescheitert; gelesene Menüs bleiben. Ohne die Sperre,
+        damit ein schon gelesener Wert während des Lesens geschrieben werden kann.
+        """
+        try:
+            async with asyncio.timeout(LESEN_MAX_S):
+                menues = await self._menueliste()
+                self._menuezahl, self._ausstehend = len(menues), set(menues)
+                await self._menues_lesen(menues)
+        except TimeoutError:
+            raise SitzungFehler("zeitueberschreitung") from None
+        self._werte = {oid: eintrag for oid, eintrag in self._werte.items() if eintrag["gelesen"]}
+
+    @property
+    def fortschritt(self) -> tuple[int, int | None]:
+        """Beim Öffnen gelesene Menüs und wie viele das Gerät hat; vor der Menüliste `(0, None)`."""
+        if self._menuezahl is None:
+            return 0, None
+        return self._menuezahl - len(self._ausstehend), self._menuezahl
 
     async def lesen(self, ebene: str) -> None:
         """Die Menüs der Ebene neu lesen, je Menü eine Anfrage; jünger als `AUFFRISCHEN_S` bleibt stehen."""
@@ -201,33 +255,44 @@ class Sitzung:
             raise SitzungFehler("nicht_erreichbar") from fehler
 
     async def _menues_lesen(self, menues: dict[str, int]) -> None:
-        """Die Menüs gemeinsam lesen; die Warteschlange des Clients begrenzt, wie viele gleichzeitig.
+        """Die Menüs gemeinsam lesen und jedes übernehmen, sobald es da ist.
 
-        Gelesene Menüs gelten ab dem Beginn der Runde, auch wenn ein anderes scheitert;
-        dessen Fehler folgt danach.
+        Die Warteschlange des Clients begrenzt, wie viele gleichzeitig. Gelesene Menüs gelten ab
+        dem Beginn der Runde, auch wenn ein anderes scheitert; dessen Fehler folgt danach.
         """
         beginn = time.monotonic()
+
+        async def eines(name: str, anzahl: int) -> None:
+            self._menue_uebernehmen(name, anzahl, await self._menue_lesen(name, anzahl), beginn)
+            self._ausstehend.discard(name)
+
         ergebnisse = await asyncio.gather(
-            *(self._menue_lesen(name, anzahl) for name, anzahl in menues.items()),
-            return_exceptions=True,
+            *(eines(name, anzahl) for name, anzahl in menues.items()), return_exceptions=True
         )
-        fehler: BaseException | None = None
-        for (name, anzahl), ergebnis in zip(menues.items(), ergebnisse, strict=True):
-            if isinstance(ergebnis, BaseException):
-                fehler = fehler or ergebnis
-            else:
-                self._menue_uebernehmen(name, anzahl, ergebnis, beginn)
-        if fehler is not None:
+        if fehler := next((e for e in ergebnisse if isinstance(e, BaseException)), None):
             raise fehler
 
     async def _menue_lesen(self, menue: str, anzahl: int) -> list[dict]:
         """Ein Menü ganz lesen; wo die Anlage alle Einträge auf einmal liefert, in einer Anfrage.
 
-        Liefert `count=-1` nur eine Seite, gilt sie als erste, und das Blättern setzt danach fort.
+        Ob sie das tut, klärt ein langes Menü nach dem anderen; sonst fragten alle zugleich vergeblich.
         """
         basis = f"{self.client.basis}/api/1.0/lookup{self.praefix}/{menue}"
+        if anzahl <= MENU_PAGE_SIZE:
+            return await self._blaettern(basis, anzahl)
+        if self._sammeln is None:
+            async with self._klaeren:
+                if self._sammeln is None:
+                    return await self._lang_lesen(basis, anzahl)
+        return await self._lang_lesen(basis, anzahl)
+
+    async def _lang_lesen(self, basis: str, anzahl: int) -> list[dict]:
+        """Ein Menü über zehn Einträge: mit `count=-1`, wo die Steuerung es kennt, sonst seitenweise.
+
+        Liefert `count=-1` nur eine Seite, gilt sie als erste, und das Blättern setzt danach fort.
+        """
         erste = None
-        if anzahl > MENU_PAGE_SIZE and self._sammeln is not False:
+        if self._sammeln is not False:
             data, status = await self._abruf(f"{basis}?count=-1&offset=0")
             if status == 200 and isinstance(data, list):
                 if len(data) > MENU_PAGE_SIZE or self._sammeln:
@@ -246,35 +311,51 @@ class Sitzung:
         Eine Seite ohne neue Adresse beendet das Lesen, etwa wenn die Steuerung `offset` übergeht.
         """
         eintraege: dict[str, dict] = {}
-        for seite in range(MENU_SEITEN_MAX):
-            versatz = seite * MENU_PAGE_SIZE
-            if seite == 0 and erste is not None:
-                data = erste
+        versatz = 0
+        for _ in range(MENU_SEITEN_MAX):
+            if not versatz and erste is not None:
+                data, groesse = erste, MENU_PAGE_SIZE
             else:
-                data, status = await self._abruf(
-                    basis if not versatz else f"{basis}?offset={versatz}"
-                )
-                if status != 200 or not isinstance(data, list):
-                    raise SitzungFehler("nicht_lesbar")
+                data, groesse = await self._seite(basis, versatz, anzahl - versatz)
             neu = {
                 str(m["OID"]): m
                 for m in data
                 if isinstance(m, dict) and m.get("OID") and str(m["OID"]) not in eintraege
             }
             eintraege.update(neu)
-            if not neu or len(data) < MENU_PAGE_SIZE or len(eintraege) >= anzahl:
+            versatz += groesse
+            if not neu or len(data) < groesse or len(eintraege) >= anzahl:
                 break
         return list(eintraege.values())
+
+    async def _seite(self, basis: str, versatz: int, rest: int) -> tuple[list, int]:
+        """Eine Seite ab `versatz` und ihre Größe; eine große, solange die Steuerung sie liefert.
+
+        Scheitert die große Seite, oder bringt die erste nicht mehr als zehn Einträge, liest diese
+        Stelle in zehn; hat noch keine große Seite getragen, bleibt es für die Sitzung dabei.
+        """
+        if rest > MENU_PAGE_SIZE and self._grosse_seite is not False:
+            data, status = await self._abruf(f"{basis}?count={GROSSE_SEITE}&offset={versatz}")
+            getragen = self._grosse_seite or (isinstance(data, list) and len(data) > MENU_PAGE_SIZE)
+            if status == 200 and isinstance(data, list) and getragen:
+                self._grosse_seite = True
+                return data, GROSSE_SEITE
+            self._grosse_seite = self._grosse_seite or False
+        data, status = await self._abruf(basis if not versatz else f"{basis}?offset={versatz}")
+        if status != 200 or not isinstance(data, list):
+            raise SitzungFehler("nicht_lesbar")
+        return data, MENU_PAGE_SIZE
 
     def _menue_uebernehmen(
         self, menue: str, anzahl: int, eintraege: list[dict], beginn: float
     ) -> None:
-        """Bekannte Werte nur über den Wert auffrischen, neue ganz anlegen."""
+        """Gelesene Werte nur über den Wert auffrischen; neue und solche aus dem Gerüst ganz anlegen."""
         ebenen: set[str] = set()
         for m in eintraege:
             if not (isinstance(m, dict) and m.get("OID")):
                 continue
-            if (eintrag := self._werte.get(str(m["OID"]))) is not None:
+            eintrag = self._werte.get(str(m["OID"]))
+            if eintrag is not None and eintrag["gelesen"]:
                 self._wert_setzen(eintrag, self.client._wert_oder_none(m.get("value")))
             elif (eintrag := self._eintrag(m)) is not None:
                 self._werte[eintrag["oid"]] = eintrag
@@ -285,12 +366,12 @@ class Sitzung:
             self._menues[menue] = Menue(anzahl, ebenen, beginn)
 
     def _ebene(self, oid: str) -> str | None:
-        """Service- oder Werksebene einer Adresse, sonst `None`; nicht gelistete, nicht kuratierte sind Werksebene."""
+        """Service- oder Werksebene einer Adresse, sonst `None`.
+
+        Was die Herstellerliste dort nicht führt, zeigt auch das Bediengerät nicht und bleibt weg.
+        """
         gnmn = gnmn_aus_oid(oid)
-        if gnmn is None:
-            return None
-        ebene = self._ebene_von.get(gnmn) or (None if gnmn in self._entitaeten else LEVEL_OEM)
-        return ebene if ebene in EBENEN else None
+        return self._ebene_von.get(gnmn) if gnmn is not None else None
 
     def _eintrag(self, m: dict) -> dict | None:
         """Ein Wert der Service- oder Werksebene aus seinem Metadatensatz; alles andere sind Entitäten."""
@@ -311,6 +392,7 @@ class Sitzung:
             "text": wert_text(auswahltexte, wert),
             "einheit": m.get("unit") or None,
             "art": "wert",
+            "gelesen": True,
             **bereich,
         }
         if eintrag["art"] == "zahl":
@@ -329,15 +411,17 @@ class Sitzung:
             schritt=anzeige(eintrag, eintrag["schritt"], sprache),
         )
 
-    def _nur_lesen(self, m: dict, oid: str, gnmn: str, ebene: str, bereich: dict) -> str | None:
-        """Warum ein Wert nur lesbar ist, oder `None`, wenn die Sitzung ihn schreiben darf."""
+    def _nur_lesen(
+        self, m: dict | None, oid: str, gnmn: str, ebene: str, bereich: dict
+    ) -> str | None:
+        """Warum ein Wert nur lesbar ist, oder `None`; ohne Metadaten (`m`) nur, was ohne Lesen feststeht."""
         if ebene == LEVEL_OEM:
             return "werksebene"
-        if m.get("writeProt") is not False:
+        if m is not None and m.get("writeProt") is not False:
             return "schreibschutz"
         if gnmn in self._nur_lesen_hier:
             return "estrich"
-        if not bereich:
+        if m is not None and not bereich:
             return "ohne_bereich"
         if self.client.schreibsperre_grund(oid):
             return "gesperrt"

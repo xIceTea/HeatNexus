@@ -948,6 +948,11 @@ def ebene(aufteilung, tmp_path_factory) -> dict:
         "Lesen: ohne Änderung bleibt die Karte, neue Werte an Ort und Stelle",
         "Eingabe: Bereich und Schritt vom Server",
         "Rundung: Schritte ab dem Minimum wie am Server",
+        "erstes Lesen: Gerüst sofort, Fortschritt, Takt von einer Sekunde",
+        "Verbindung weg: eigener Text, nächste Antwort nimmt ihn weg",
+        "Zeitgrenze: Text in der Ansicht",
+        "Gerätewechsel: alte Sitzung zu, Ebene und Bereich bleiben",
+        "ein Gerät: keine Wahl in der Ansicht",
     ],
 )
 def test_service_und_werksebene_im_panel(ebene, fall):

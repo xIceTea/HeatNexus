@@ -88,6 +88,8 @@ class Nachspiel:
         for oid, (dp, status) in self.daten["einzel"].items():
             self.einzel.setdefault(oid, (dp, status))
         self.anfragen: list[tuple[str, int]] = []
+        # Wie die Weboberfläche mit Zehnerseiten: `count=-1` liefert eine leere Liste.
+        self.ohne_sammelabfrage = False
 
     def metadaten(self, oid: str) -> dict | None:
         daten, status = self.einzel.get(oid, (None, 404))
@@ -102,10 +104,12 @@ class Nachspiel:
             for dp in f["datapoints"].values()
             if str(dp.get("_menu")) == str(menue)
         ]
-        if query.get("count") == "-1":
-            return eintraege, 200
+        anzahl = query.get("count")
+        if anzahl == "-1":
+            return ([] if self.ohne_sammelabfrage else eintraege), 200
         offset = int(query.get("offset", 0))
-        return eintraege[offset : offset + 10], 200
+        groesse = int(anzahl) if anzahl and anzahl.isdigit() else 10
+        return eintraege[offset : offset + groesse], 200
 
     def antwort(self, url: str):
         pfad = url.split(HOST, 1)[1]

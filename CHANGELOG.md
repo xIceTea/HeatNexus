@@ -52,6 +52,8 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Unter „Ansicht bearbeiten“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
 - Die Hilfe erklärt „Ansicht bearbeiten“ und „Darstellung“.
 - Service- und Werksebene lassen sich auf Zeit öffnen, Einstellwerte der Serviceebene ändern.
+- Service- und Werksebene stehen sofort da, die Werte folgen Menü für Menü.
+- In der Service- und Werksebene wechselt eine Leiste zwischen den Geräten der Anlage.
 - Der Karteneditor nennt, was die Karte aus der Darstellung in HeatNexus übernimmt.
 
 **Abruf**
@@ -118,6 +120,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Diagnose**
 - Die MAC-Adresse steht unter Diagnose und ist ab Werk ausgeschaltet.
+- Vier Datenpunkte der Werksebene heißen wie in Windhagers Modbus-Anleitung, etwa „Softwareversion dezimal“.
 
 ### Behoben
 

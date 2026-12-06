@@ -2,12 +2,15 @@
 
 Nur Administratoren. Eine Sitzung je Gerät endet beim Schließen, beim Entladen des Eintrags,
 nach 15 min ohne Lebenszeichen und spätestens nach 60 min; danach fragt sie die Anlage nicht mehr.
+Öffnen antwortet sofort mit dem Gerüst; die Menüs liest eine Aufgabe, an die sich jede Verbindung hängt.
 """
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+import logging
 import time
 from typing import Any
 
@@ -31,17 +34,26 @@ KENNUNG = vol.All(str, vol.Length(min=1, max=120))
 OID = vol.All(str, vol.Length(min=1, max=60))
 EBENE = vol.In(EBENEN)
 _DATEN = f"{DOMAIN}_ebene_auf_zeit"
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
 class Offen:
-    """Eine offene Sitzung mit ihren Zeiten (monoton) und dem Zeitgeber fürs Aufräumen."""
+    """Eine offene Sitzung mit ihren Zeiten (monoton), dem Zeitgeber fürs Aufräumen und dem ersten Lesen.
+
+    `fehler` ist der Code, mit dem das erste Lesen scheiterte; er bleibt, solange die Sitzung lebt.
+    """
 
     sitzung: Sitzung
     entry_id: str
     begonnen: float = field(default_factory=time.monotonic)
     zuletzt: float = field(default_factory=time.monotonic)
     aufraeumen: Any = None
+    aufgabe: asyncio.Task | None = None
+    fehler: str | None = None
+
+    def liest(self) -> bool:
+        return self.aufgabe is not None and not self.aufgabe.done()
 
     def endet(self) -> float:
         return min(self.zuletzt + RUHE_S, self.begonnen + LAENGSTENS_S)
@@ -84,8 +96,12 @@ def _schliessen(hass: HomeAssistant, kennung: str, nur: Offen | None = None) -> 
     if nur is not None and _sitzungen(hass).get(kennung) is not nur:
         return
     offen = _sitzungen(hass).pop(kennung, None)
-    if offen is not None and offen.aufraeumen is not None:
+    if offen is None:
+        return
+    if offen.aufraeumen is not None:
         offen.aufraeumen()
+    if offen.aufgabe is not None:
+        offen.aufgabe.cancel()
 
 
 @callback
@@ -131,16 +147,29 @@ def _offen(hass: HomeAssistant, kennung: str) -> Offen:
     return offen
 
 
-async def _neu_oeffnen(hass: HomeAssistant, kennung: str) -> Offen:
-    """Eine Sitzung anlegen: alle Menüs des Geräts einmal lesen; sie endet mit dem Eintrag."""
+@callback
+def _neu_oeffnen(hass: HomeAssistant, kennung: str) -> Offen:
+    """Eine Sitzung mit ihrem Gerüst anlegen und ihre Menüs lesen lassen; sie endet mit dem Eintrag."""
     if (gefunden := _geraet_finden(hass, kennung)) is None:
         raise SitzungFehler("unbekanntes_geraet")
     entry, client, praefix, fct_type = gefunden
-    sitzung = Sitzung(client, praefix, fct_type)
-    await sitzung.oeffnen()
-    offen = _sitzungen(hass)[kennung] = Offen(sitzung, entry.entry_id)
+    offen = _sitzungen(hass)[kennung] = Offen(Sitzung(client, praefix, fct_type), entry.entry_id)
     entry.async_on_unload(lambda: _schliessen(hass, kennung, offen))
+    offen.aufgabe = entry.async_create_background_task(
+        hass, _erstes_lesen(offen), f"{DOMAIN}_ebene_auf_zeit_{kennung}"
+    )
     return offen
+
+
+async def _erstes_lesen(offen: Offen) -> None:
+    """Alle Menüs einmal lesen; scheitert es, steht der Code an der Sitzung und geht mit jeder Antwort mit."""
+    try:
+        await offen.sitzung.oeffnen()
+    except SitzungFehler as fehler:
+        offen.fehler = fehler.code
+    except Exception:
+        _LOGGER.exception("Service- und Werksebene: Lesen der Menüs gescheitert")
+        offen.fehler = "nicht_lesbar"
 
 
 def _zeit(monoton: float) -> str:
@@ -153,10 +182,14 @@ def _rest(bis: float, jetzt: float) -> float:
 
 def _antwort(kennung: str, offen: Offen, ebene: str) -> dict[str, Any]:
     sitzung, stand = offen.sitzung, offen.sitzung.stand(ebene)
+    gelesen, menues = sitzung.fortschritt
     return {
         "geraet": kennung,
         **offen.zeiten(),
         "ebene": ebene,
+        "liest": offen.liest(),
+        "fortschritt": {"gelesen": gelesen, "menues": menues},
+        "fehler": offen.fehler,
         "anzahl": {e: sitzung.anzahl(e) for e in EBENEN},
         "stand": _zeit(stand) if stand is not None else None,
         "bereiche": sitzung.bereiche(ebene),
@@ -168,20 +201,24 @@ def _fehler(connection, msg: dict[str, Any], fehler: SitzungFehler) -> None:
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/service/oeffnen", vol.Required("geraet"): KENNUNG}
+    {
+        vol.Required("type"): f"{DOMAIN}/service/oeffnen",
+        vol.Required("geraet"): KENNUNG,
+        vol.Optional("ebene", default=EBENEN[0]): EBENE,
+    }
 )
 @websocket_api.require_admin
-@websocket_api.async_response
-async def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Die Sitzung öffnen: alle Menüs des Geräts einmal lesen; eine lebende Sitzung lebt weiter."""
+@callback
+def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Die Sitzung öffnen oder sich an die lebende hängen; Antwort sofort, die Werte folgen über `lesen`."""
     kennung = msg["geraet"]
     try:
-        offen = _lebend(hass, kennung) or await _neu_oeffnen(hass, kennung)
+        offen = _lebend(hass, kennung) or _neu_oeffnen(hass, kennung)
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
     _lebenszeichen(hass, kennung, offen)
-    connection.send_result(msg["id"], _antwort(kennung, offen, EBENEN[0]))
+    connection.send_result(msg["id"], _antwort(kennung, offen, msg["ebene"]))
 
 
 @websocket_api.websocket_command(
@@ -194,11 +231,12 @@ async def _ws_oeffnen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Die Menüs einer Ebene auffrischen; zählt als Lebenszeichen."""
+    """Die Menüs einer Ebene auffrischen, während des ersten Lesens nur dessen Stand; ein Lebenszeichen."""
     try:
         offen = _offen(hass, msg["geraet"])
         _lebenszeichen(hass, msg["geraet"], offen)
-        await offen.sitzung.lesen(msg["ebene"])
+        if not offen.liest():
+            await offen.sitzung.lesen(msg["ebene"])
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return

@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from ..client.ebene_auf_zeit import ebene_je_adresse
 from ..dashboard.anlagen import erzeuger_von, steuerungsentitaet, trifft
 from ..dashboard.kesselzustand import kesselzustand
 from ..geraete import STATUSZEILEN
@@ -102,14 +103,14 @@ def systemstatus(
 
 
 def _geraete(anlage: dict[str, Any]) -> list[dict[str, str]]:
-    """Die Geräte für die Service- und Werksebene: Teile mit Kennung und Funktion.
+    """Die Geräte für die Service- und Werksebene: Teile, deren Funktion laut Herstellerliste eine führt.
 
-    Steuerung und fremde Wärmequellen haben keine Menüs; der lange Druck braucht die Liste je Anlage.
+    Steuerung, fremde Wärmequellen und LON-Knoten führen keine; der lange Druck braucht die Liste je Anlage.
     """
     return [
         {"kennung": teil["kennung"], "name": teil["name"]}
         for teil in anlage["teile"]
-        if teil.get("kennung") and teil.get("fct_type") is not None
+        if teil.get("kennung") and ebene_je_adresse(teil.get("fct_type"))
     ]
 
 
