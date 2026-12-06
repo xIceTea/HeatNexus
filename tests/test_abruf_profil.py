@@ -191,19 +191,19 @@ ANDERE_ALARMCODES = {
 
 @pytest.mark.parametrize(("name", "andere"), ANDERE_ALARMCODES.items())
 async def test_nur_der_alarmcode_des_kessels_kommt_aus_dem_stoerspeicher(name, andere, monkeypatch):
-    from custom_components.heatnexus.client.schreibsperre import KESSELREGLER
+    from custom_components.heatnexus import geraete
 
     client = await anlage(name)
     kessel = "/1/60/0/2/0/0"
-    fct = client._funktionstypen[client._praefix_aus_oid(kessel)]
-    assert fct in KESSELREGLER
+    fct = client._funktionstyp(kessel)
+    assert "2/0" in geraete.AUS_STOERSPEICHER[fct]
     eintraege = [
         {
             "knoten": 60,
             "code": "0384",
             "aktiv": True,
             "symbol": "E",
-            "meldung": f"BW1 {fct:02d}E384",
+            "funktionstyp": fct,
         }
     ]
     _stoerspeicher_mit(monkeypatch, client, eintraege)

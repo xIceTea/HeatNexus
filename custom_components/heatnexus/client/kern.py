@@ -146,7 +146,7 @@ class WindhagerHttpClient(
         self._verbindung_anlegen()
 
     def _objekte_anlegen(self) -> None:
-        """Zeitprogramme und Textobjekte des object-Endpunkts, dazu der Stand von `2/0` Alarmcode."""
+        """Zeitprogramme und Textobjekte des object-Endpunkts."""
         # Zeitprogramme (typeId 30) werden nicht über lookup, sondern über den
         # object-Endpunkt gelesen. Liste der Programm-Deskriptoren + Flag, ob
         # das Gerät den object-Endpunkt lokal unterstützt (None = noch ungetestet).
@@ -161,8 +161,6 @@ class WindhagerHttpClient(
         self._objekte_versucht: set[str] = set()
         # Textobjekte, deren letztes Lesen scheiterte; der nächste Durchlauf fragt sie erneut.
         self._texte_nachlesen: set[str] = set()
-        # `2/0` Alarmcode, wie die Anlage ihn ohne Störung meldet, je Adresse.
-        self._alarmcode_ohne_stoerung: dict[str, str] = {}
         # Laufender langsamer Takt: ungelesene Objekte und die Antworten der gelesenen.
         self._objekte_offen: list[dict] = []
         self._objekte_status: list[int] = []
@@ -194,7 +192,8 @@ class WindhagerHttpClient(
         self._plan_profil: str | None = None
         # Zählt jede Änderung am Plan; mit ihm gilt der zwischengespeicherte Plan.
         self._planstand = 0
-        self._plan_zwischenstand: tuple[tuple, frozenset[str]] | None = None
+        # Dazu die Adressen, die der Störspeicher statt eines Abrufs liefert.
+        self._plan_zwischenstand: tuple[tuple, frozenset[str], frozenset[str]] | None = None
         # Je Präfix der Funktionstyp und die beschriebenen Adressen ohne Stellwert, aus dem letzten Plan.
         self._funktionstypen: dict[str, int] = {}
         self._messwerte: set[str] = set()
