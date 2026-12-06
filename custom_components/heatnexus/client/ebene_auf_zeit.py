@@ -148,7 +148,7 @@ class Sitzung:
     async def oeffnen(self) -> None:
         """Alle Menüs einmal lesen und die behalten, die Werte der Service- oder Werksebene führen."""
         async with self._sperre:
-            await self._menues_lesen(await self._menueliste(), abkuerzen=True)
+            await self._menues_lesen(await self._menueliste())
 
     async def lesen(self, ebene: str) -> None:
         """Die Menüs der Ebene neu lesen, je Menü eine Anfrage; jünger als `AUFFRISCHEN_S` bleibt stehen."""
@@ -197,10 +197,10 @@ class Sitzung:
         except (aiohttp.ClientError, CannotConnect, TimeoutError) as fehler:
             raise SitzungFehler("nicht_erreichbar") from fehler
 
-    async def _menues_lesen(self, menues: dict[str, int], abkuerzen: bool = False) -> None:
+    async def _menues_lesen(self, menues: dict[str, int]) -> None:
         """Die Menüs gemeinsam lesen; die Warteschlange des Clients begrenzt, wie viele gleichzeitig."""
         ergebnisse = await asyncio.gather(
-            *(self._menue_lesen(name, anzahl, abkuerzen) for name, anzahl in menues.items()),
+            *(self._menue_lesen(name, anzahl) for name, anzahl in menues.items()),
             return_exceptions=True,
         )
         for ergebnis in ergebnisse:
@@ -209,7 +209,7 @@ class Sitzung:
         for (name, anzahl), eintraege in zip(menues.items(), ergebnisse, strict=True):
             self._menue_uebernehmen(name, anzahl, eintraege)
 
-    async def _menue_lesen(self, menue: str, anzahl: int, abkuerzen: bool = False) -> list[dict]:
+    async def _menue_lesen(self, menue: str, anzahl: int) -> list[dict]:
         """Ein Menü ganz lesen; wo die Anlage alle Einträge auf einmal liefert, in einer Anfrage.
 
         Liefert `count=-1` nur eine Seite, gilt sie als erste, und das Blättern setzt danach fort.
@@ -223,19 +223,16 @@ class Sitzung:
                     self._sammeln = True
                     return data
                 erste = data or None
-        eintraege = await self._blaettern(basis, anzahl, abkuerzen, erste)
+        eintraege = await self._blaettern(basis, anzahl, erste)
         if len(eintraege) > MENU_PAGE_SIZE:
             # Die Sammelabfrage lieferte weniger als das Blättern: Diese Steuerung kennt sie nicht.
             self._sammeln = False
         return eintraege
 
-    async def _blaettern(
-        self, basis: str, anzahl: int, abkuerzen: bool = False, erste: list | None = None
-    ) -> list[dict]:
+    async def _blaettern(self, basis: str, anzahl: int, erste: list | None = None) -> list[dict]:
         """Seitenweise bis zur kurzen Seite oder `anzahl`, höchstens `MENU_SEITEN_MAX` Seiten.
 
-        Eine Seite ohne neue Adresse beendet das Lesen, etwa wenn die Steuerung `offset` übergeht;
-        mit `abkuerzen` auch eine erste Seite ohne Wert der Service- oder Werksebene.
+        Eine Seite ohne neue Adresse beendet das Lesen, etwa wenn die Steuerung `offset` übergeht.
         """
         eintraege: dict[str, dict] = {}
         for seite in range(MENU_SEITEN_MAX):
@@ -255,8 +252,6 @@ class Sitzung:
             }
             eintraege.update(neu)
             if not neu or len(data) < MENU_PAGE_SIZE or len(eintraege) >= anzahl:
-                break
-            if seite == 0 and abkuerzen and not any(self._ebene(oid) for oid in neu):
                 break
         return list(eintraege.values())
 
