@@ -100,6 +100,9 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 **Abruf**
 - InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: HeatNexus fragt Einstellwerte seltener ab als Messwerte, höchstens alle 15 Minuten ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- HeatNexus liest Software- und Hardwarestand nur beim Start und einmal am Tag.
+- InfoWIN Touch: HeatNexus fragt berechnete Sollwerte und die Nennleistung seltener ab ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: HeatNexus übernimmt den Alarmcode aus der Meldungsliste des Bediengeräts ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: Auch Aufforderungen zur Anmeldung zählen für das Zugriffsprotokoll ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: HeatNexus liest Betriebswerte bei jedem 4., Einstellwerte bei jedem 30. Abruf ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Das Abfrageintervall beträgt mindestens 60 Sekunden; ein kleinerer Wert steigt beim Laden auf 60.
