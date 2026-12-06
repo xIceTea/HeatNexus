@@ -795,6 +795,14 @@
     }
   },
   "issues": {
+    "sparbestand_angebot": {
+      "title": "{anlage}: Reduced set for the InfoWIN Touch",
+      "description": "The InfoWIN Touch with software 2.x writes every request to a log in its memory. With fewer requests the log grows more slowly, and in gentle mode the values arrive more often. For this, thermostat, automation, analysis and fuel can be deselected one by one. The choice is in HeatNexus on the \"Maintenance\" tab, card \"Polling\".\n\nDiagram, system status, faults, runtimes and maintenance always stay. The entities of a deselected function are disabled, not deleted. Once a choice has been applied, this notice disappears, even if all functions stay."
+    },
+    "sparbestand_ohne_touch": {
+      "title": "{anlage}: Reduced set without InfoWIN Touch",
+      "description": "Functions are deselected in the reduced set of this system, but the controller is not an InfoWIN Touch. The reduced set only spares the log of the Touch and has no benefit here. The functions can be selected again on the \"Maintenance\" tab, card \"Polling\"."
+    },
     "verbindung_ueberlastet": {
       "title": "{anlage}: controller overloaded",
       "description": "The controller of **{anlage}** no longer answers all requests within the polling interval. The response time was recently {median} ms.\n\nIncrease the polling interval in the HeatNexus options. Also check whether a second program polls the same controller. This notice disappears once all values arrive again."

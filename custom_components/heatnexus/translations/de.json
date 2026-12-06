@@ -795,6 +795,14 @@
     }
   },
   "issues": {
+    "sparbestand_angebot": {
+      "title": "{anlage}: Sparbestand für das InfoWIN Touch",
+      "description": "Das InfoWIN Touch mit Software 2.x schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Mit weniger Abfragen wächst das Protokoll langsamer, und die Werte kommen im Schongang öfter. Dafür lassen sich Thermostat, Automatik, Auswertung und Brennstoff einzeln abwählen. Die Wahl steht in HeatNexus im Reiter „Wartung“, Karte „Abruf“.\n\nSchaubild, Anlagenzustand, Störungen, Laufzeiten und Wartung bleiben immer. Die Entitäten einer abgewählten Funktion werden abgeschaltet, nicht gelöscht. Sobald eine Wahl übernommen ist, verschwindet dieser Hinweis, auch wenn alle Funktionen bleiben."
+    },
+    "sparbestand_ohne_touch": {
+      "title": "{anlage}: Sparbestand ohne InfoWIN Touch",
+      "description": "An dieser Anlage sind im Sparbestand Funktionen abgewählt, die Steuerung ist aber kein InfoWIN Touch. Der Sparbestand schont nur das Protokoll des Touch und bringt hier nichts. Im Reiter „Wartung“, Karte „Abruf“, lassen sich die Funktionen wieder anwählen."
+    },
     "verbindung_ueberlastet": {
       "title": "{anlage}: Steuerung überlastet",
       "description": "Die Steuerung von **{anlage}** beantwortet im Abfrageintervall nicht mehr alle Abfragen. Die Antwortzeit lag zuletzt bei {median} ms.\n\nVerlängere das Abfrageintervall in den Optionen von HeatNexus. Prüfe auch, ob ein zweites Programm dieselbe Steuerung abfragt. Der Hinweis verschwindet von selbst, sobald wieder alle Werte ankommen."

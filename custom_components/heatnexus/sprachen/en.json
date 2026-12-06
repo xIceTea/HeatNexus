@@ -805,6 +805,7 @@
   "Für diesen Heizkreis gibt es schon eine Automatik.": "This heating circuit already has an automation.",
   "Die Automatik ließ sich nicht starten.": "The automation could not be started.",
   "Diesen Heizkreis kennt die Anlage nicht.": "The system does not know this heating circuit.",
+  "An dieser Anlage sind Automatik oder Thermostat im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lassen sie sich wieder anwählen.": "On this system, the automation or the thermostat is deselected in the reduced set. They can be selected again on the \"Maintenance\" tab, card \"Polling\".",
   "Für diesen Heizkreis gibt es keine Automatik.": "This heating circuit has no automation.",
   "Diesen Heizkreis kennt keine Anlage.": "No system knows this heating circuit.",
   "Keine Heizgrenze angegeben.": "No heating limit given.",

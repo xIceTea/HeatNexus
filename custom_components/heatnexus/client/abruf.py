@@ -859,6 +859,56 @@ class AbrufMixin:
         plan, _ersetzt = self._plan_im_profil(poll, profil)
         return self._umfang_aus(plan, klassen)
 
+    @staticmethod
+    def _liest_lookup(d: dict) -> bool:
+        """Ob eine Entität ihre Adresse über `lookup` liest: keine Taste, kein Objekt, kein Thermostat."""
+        return d.get("type") not in ("button", "time_program", "climate") and not d.get("objekt")
+
+    def abrufumfang_wenn(
+        self,
+        profil: str,
+        takte: dict[str, int],
+        abgeschaltet: set[str],
+        anmeldungen: dict[str, str | None],
+        ohne: set[str],
+    ) -> dict:
+        """Der Umfang, wären `abgeschaltet` aus und statt der Anmeldungen in `ohne` nur `anmeldungen` da.
+
+        Für die Wahl des Sparbestands; Plan, Klassen und Anmeldungen bleiben unberührt.
+        """
+        bisher, self.abgeschaltet = self.abgeschaltet, abgeschaltet
+        try:
+            poll, _ruhend, klassen = self._adressen_im_profil(self.geraeteliste, profil)
+        finally:
+            self.abgeschaltet = bisher
+        # Eine Entität meldet ihre Adresse selbst an; was die Wahl aus- oder einschaltet, folgt.
+        weg = {d.get("oid") for d in self.geraeteliste if d.get("id") in abgeschaltet - bisher}
+        dazu = {
+            d["oid"]
+            for d in self.geraeteliste
+            if d.get("id") in bisher - abgeschaltet and d.get("oid") and self._liest_lookup(d)
+        }
+        dynamisch = (self._dynamic_oids - ohne - weg) | dazu | set(anmeldungen)
+        ersetzen = self._alarmcode_aus_stoerspeicher(profil)
+        plan = {
+            o
+            for o in (poll | dynamisch) - self._abgemeldet
+            if not (ersetzen and self._alarmcode_ersetzt(o))
+        }
+        geraete = self._geraet_je_oid()
+        adressen = {}
+        for oid in plan:
+            # Mit Klasse meldet nur der Befund an; seine Anmeldungen stehen in `ohne`.
+            gemeldet = set(self._dynamic_klassen.get(oid, ())) - (
+                {POLL_BEFUND} if oid in ohne else set()
+            )
+            kandidaten = {klassen.get(oid), anmeldungen.get(oid), *gemeldet} - {None}
+            klasse = min(
+                kandidaten, key=lambda k: self._KLASSEN_RANG.get(k, 9), default=POLL_NORMAL
+            )
+            adressen[oid] = (klasse, geraete.get(oid))
+        return umfang(adressen, takte, self._nebenher_je_durchlauf(takte))
+
     def _umfang_aus(self, plan: frozenset[str] | set[str], klassen: dict[str, str]) -> dict:
         """Anfragen je Durchlauf zu Plan und Klassen, je Klasse und je Gerät."""
         takte = self._takte()

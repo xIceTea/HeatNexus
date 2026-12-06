@@ -22,6 +22,8 @@ ADRESSHINWEISE = (
     "nicht_erreichbar",
     "protokoll",
     "protokoll_dringend",
+    "sparbestand_angebot",
+    "sparbestand_ohne_touch",
     "sprache_neustart",
     "stromtarif_pruefung",
     "stumme_teile",

@@ -31,6 +31,7 @@ from . import (
     energy_pilot,
     error_texts,
     protokoll,
+    sparbestand,
     stromtarif_takt,
     verwaiste,
     waermequelle,
@@ -534,6 +535,7 @@ async def _entitaeten_einrichten(
         async_at_started(hass, callback(lambda _hass: async_entity_ids_umstellen(hass, entry)))
     )
     abgewaehlte_entitaeten_stilllegen(hass, entry, coordinators)
+    sparbestand.hinweise_pflegen(hass, entry, coordinators)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -778,6 +780,13 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
     if nur_geaendert(vorher, jetzt, NUR_LAUFZEIT_OPTIONEN):
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         _laufzeit_anwenden(entry, daten)
+        return
+    if nur_geaendert(vorher, jetzt, sparbestand.NUR_WAHL) and sparbestand.gleich_wirksam(
+        vorher, jetzt
+    ):
+        # Eine Wahl ohne Wirkung, etwa „alle an“ beim ersten Mal, nimmt nur das Angebot zurück.
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        sparbestand.hinweise_pflegen(hass, entry, koordinatoren)
         return
     alt = daten.get("umfang") or {}
     neu = {
