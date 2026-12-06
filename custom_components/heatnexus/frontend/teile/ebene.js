@@ -245,7 +245,7 @@ export const EbeneMixin = (Basis) =>
       blase.style.top = `${rahmen.bottom + 6}px`;
     }
 
-    /** Rückfrage vor dem Öffnen: Warnung, Wahl des Geräts; der Server liest dabei alle Menüs. */
+    /** Rückfrage vor dem Öffnen: Warnung, Wahl des Geräts; die Menüs liest der Server danach Menü für Menü. */
     async _ebeneRueckfrage(geraete, vorwahl = 0) {
       if (!this._ebeneDarf() || !geraete.length) return;
       const wahl = this._ebeneGeraetewahl(geraete, vorwahl);
@@ -284,7 +284,10 @@ export const EbeneMixin = (Basis) =>
       if (offen) this._ebeneStarten(offen.eintrag, offen.daten);
     }
 
-    /** Die Wahl des Geräts; stehen mehrere Anlagen zur Wahl, trägt jedes Gerät den Namen seiner Anlage. `beiWahl` hört auf den Tipp. */
+    /**
+     * Die Wahl des Geräts; stehen mehrere Anlagen zur Wahl, trägt jedes Gerät den Namen seiner Anlage.
+     * Mit `beiWahl` wechselt ein Tipp das Gerät; die Markierung folgt erst dem neu gezeichneten, gelungenen Wechsel.
+     */
     _ebeneGeraetewahl(geraete, vorwahl, beiWahl = null) {
       let gewaehlt = Math.min(Math.max(vorwahl, 0), geraete.length - 1);
       const mehrere = new Set(geraete.map(({ anlage }) => anlage)).size > 1;
@@ -297,9 +300,12 @@ export const EbeneMixin = (Basis) =>
         taste.dataset.roh = "";
         taste.setAttribute("role", "tab");
         taste.addEventListener("click", () => {
+          if (beiWahl) {
+            beiWahl(geraete[nr]);
+            return;
+          }
           gewaehlt = nr;
           markieren();
-          if (beiWahl) beiWahl(geraete[nr]);
         });
         return taste;
       });

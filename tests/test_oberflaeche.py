@@ -952,6 +952,7 @@ def ebene(aufteilung, tmp_path_factory) -> dict:
         "Verbindung weg: eigener Text, nächste Antwort nimmt ihn weg",
         "Zeitgrenze: Text in der Ansicht",
         "Gerätewechsel: alte Sitzung zu, Ebene und Bereich bleiben",
+        "Gerätewechsel: Markierung erst nach gelungenem Wechsel",
         "ein Gerät: keine Wahl in der Ansicht",
     ],
 )

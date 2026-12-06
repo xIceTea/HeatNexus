@@ -713,6 +713,40 @@ const faelle = [];
   faelle.push("Gerätewechsel: alte Sitzung zu, Ebene und Bereich bleiben");
 }
 
+// --- Die Leiste markiert ein Gerät erst, wenn der Wechsel gelungen ist ---------
+{
+  const drei = structuredClone(daten);
+  drei.anlagen[0].geraete = [
+    { kennung: GERAET, name: "Kessel" },
+    { kennung: "SN1-14-0", name: "Heizkreis" },
+    { kennung: "SN1-16-1", name: "Puffer" },
+  ];
+  const offen = { [GERAET]: null };
+  const antworten = {
+    oeffnen: (nachricht) => {
+      const antwort = { ...antwortLesen(nachricht.ebene || "service"), geraet: nachricht.geraet };
+      if (nachricht.geraet === GERAET) return antwort;
+      offen[nachricht.geraet] = aufschub();
+      return offen[nachricht.geraet].versprechen.then(() => antwort);
+    },
+  };
+  const { element } = await oeffnen({ antworten, daten: drei });
+  const markiert = () =>
+    wurzel(element).querySelector(".eb-karte").querySelector(".eb-geraete").querySelectorAll("button")
+      .map((taste) => taste.getAttribute("aria-selected"));
+  const tasten = () => wurzel(element).querySelector(".eb-karte").querySelector(".eb-geraete").querySelectorAll("button");
+  tasten()[1].ausloesen("click");
+  await abwarten();
+  if (markiert().join() !== "true,false,false") throw new Error(`während des Wechsels markiert: ${markiert()}`);
+  tasten()[2].ausloesen("click");
+  await abwarten();
+  if (markiert().join() !== "true,false,false") throw new Error(`zweiter Tipp während des Wechsels markiert: ${markiert()}`);
+  offen["SN1-14-0"].loesen();
+  await abwarten();
+  if (markiert().join() !== "false,true,false") throw new Error(`nach dem Wechsel markiert: ${markiert()}`);
+  faelle.push("Gerätewechsel: Markierung erst nach gelungenem Wechsel");
+}
+
 // --- Mit einem Gerät steht keine Wahl in der Ansicht --------------------------
 {
   const eins = structuredClone(daten);
