@@ -236,6 +236,42 @@ def test_nach_der_wahl_eingeschaltet_bleibt_an(hass):
     assert _zustand(hass, klima) is er.RegistryEntryDisabler.INTEGRATION
 
 
+def _automatik_an(hass, eintrag, *kreise: str) -> None:
+    from custom_components.heatnexus.automatik.verwaltung import verwaltung_holen
+
+    for kreis in kreise:
+        verwaltung_holen(hass)._daten["heizkreise"][kreis] = {
+            "konfig": {"entry_id": eintrag.entry_id}
+        }
+
+
+def test_ohne_automatik_an_allen_kreisen_gehen_die_systemwerte_mit(hass):
+    """Die System-Entitäten der Automatik gehen erst, wenn sie an keinem Kreis mehr gewählt ist."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.automatik.verwaltung import system_unique_id, unique_id
+
+    eintrag = _eintrag(hass, {HOST: {"funktionen_aus": ["automatik"]}})
+    _automatik_an(hass, eintrag, "SN1-2-0", "SN2-2-0")
+    status = _entitaet(hass, eintrag, system_unique_id(eintrag.entry_id, "status"))
+    hier = _entitaet(hass, eintrag, unique_id("SN1-2-0", "zustand"))
+    zwei = {HOST: _koordinator(), ZWEITE: _koordinator(praefix="SN2")}
+    integration = er.RegistryEntryDisabler.INTEGRATION
+
+    _abgleich(hass, eintrag, zwei)
+    assert _zustand(hass, hier) is integration
+    assert _zustand(hass, status) is None
+
+    _wahl(hass, eintrag, ["automatik"], host=ZWEITE)
+    _abgleich(hass, eintrag, zwei)
+    assert _zustand(hass, status) is integration
+
+    _wahl(hass, eintrag, [], host=ZWEITE)
+    _abgleich(hass, eintrag, zwei)
+    assert _zustand(hass, status) is None
+    assert _zustand(hass, hier) is integration
+
+
 def test_nur_die_anlage_mit_der_wahl_ist_betroffen(hass):
     """C15: Ein Eintrag mit Touch und MB6621 – die Option gilt je Anlage."""
     from homeassistant.helpers import entity_registry as er

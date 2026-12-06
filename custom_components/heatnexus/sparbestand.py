@@ -140,6 +140,16 @@ def _automatik_kennungen(hass: HomeAssistant, entry: ConfigEntry, coordinator: A
     return {k for k in alle if kreise and k.startswith(kreise)}
 
 
+def _mit_system(hass: HomeAssistant, entry: ConfigEntry, gefunden: set[str]) -> set[str]:
+    """Sind die Automatiken aller Kreise des Eintrags dabei, gehen seine System-Entitäten mit."""
+    from .automatik.verwaltung import system_unique_id, verwaltung_holen
+
+    alle = set(verwaltung_holen(hass).kennungen(entry.entry_id))
+    system = {k for k in alle if k.startswith(system_unique_id(entry.entry_id, ""))}
+    kreise = alle - system
+    return gefunden | system if kreise and kreise <= gefunden else gefunden
+
+
 def _kreise(coordinator: Any) -> list[dict]:
     return [
         d for d in _beschreibungen(coordinator) if d.get("type") == "climate" and d.get("device_id")
@@ -181,7 +191,7 @@ def kennungen_aus(
     for host, coordinator in coordinators.items():
         if aus := aus_der_anlage(entry, host):
             gefunden |= kennungen(hass, entry, coordinator, aus)
-    return gefunden
+    return _mit_system(hass, entry, gefunden) if gefunden else gefunden
 
 
 # --- Abschalten und wieder einschalten ------------------------------------------
@@ -292,6 +302,12 @@ def _takte_schongang(abstand_s: float) -> dict[str, int]:
     return {**POLL_TAKTE_UNTER_BUDGET, POLL_TAEGLICH: max(1, round(TAG_S / abstand_s))}
 
 
+def _koordinatoren(entry: ConfigEntry) -> Mapping[str, Any]:
+    from .erkennungsstand import laufzeitdaten
+
+    return (laufzeitdaten(entry) or {}).get("coordinators") or {}
+
+
 def rechnung(
     hass: HomeAssistant, entry: ConfigEntry, host: str, coordinator: Any, aus: Iterable[str]
 ) -> dict[str, Any]:
@@ -309,7 +325,10 @@ def rechnung(
     standard = _umfang(hass, entry, coordinator, aus, PROFIL_STANDARD, poll_takte(takt))
     gerechnet = abrufrechnung(schongang, takt, takte, laufzeit)
     registry = er.async_get(hass)
-    betroffen = kennungen(hass, entry, coordinator, aus)
+    andere = kennungen_aus(
+        hass, entry, {h: c for h, c in _koordinatoren(entry).items() if h != host}
+    )
+    betroffen = _mit_system(hass, entry, kennungen(hass, entry, coordinator, aus) | andere) - andere
     return {
         "aus": [f for f in FUNKTIONEN if f in aus],
         "schongang": {
