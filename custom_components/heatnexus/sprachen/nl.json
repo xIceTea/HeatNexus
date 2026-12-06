@@ -979,6 +979,7 @@
   "Geräteidentifikation": "Apparaatidentificatie",
   "Standard": "Standaard",
   "Vorauswahl der Integration wiederherstellen": "Standaardselectie van de integratie herstellen",
+  "{name} von {alt} auf {neu} geändert": "{name} gewijzigd van {alt} naar {neu}",
   "{name} entfernen": "{name} verwijderen",
   "Keine Linie gewählt.": "Geen lijn gekozen.",
   "Linie hinzufügen …": "Lijn toevoegen …",

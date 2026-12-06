@@ -636,6 +636,8 @@ POLL_BLOCK = POLL_CONCURRENCY * 5
 # Ein Menü-Abruf liefert höchstens so viele Datenpunkte; der Rest kommt über
 # ?offset=<n> nach.
 MENU_PAGE_SIZE = 10
+# Obergrenze der Seiten je Menü, weit über dem längsten bekannten Menü.
+MENU_SEITEN_MAX = 50
 
 # Antworten, mit denen eine Steuerung einen Abruf abbricht, der kurz danach gelingt.
 GATEWAY_FEHLER = frozenset({502, 503, 504})

@@ -56,6 +56,7 @@ KANNFELDER = (
     "MODELLE_JE_KLASSE",
     "RUNDINSTRUMENTE",
     "NUR_ANZEIGE",
+    "NUR_LESEN_AUF_ZEIT",
     "SCHREIBSPERRE",
     "AUS_STOERSPEICHER",
     "STATUSZEILEN",
@@ -246,6 +247,13 @@ NUR_BUS: dict[int, tuple[str, ...]] = {m.FCT_TYPE: m.NUR_BUS for m in MODULE if 
 # Adressen, die eine Anzeige bleiben, auch wenn die Steuerung sie schreiben lässt.
 NUR_ANZEIGE: dict[int, frozenset[str]] = {
     m.FCT_TYPE: frozenset(m.NUR_ANZEIGE) for m in MODULE if getattr(m, "NUR_ANZEIGE", None)
+}
+
+# Adressen, die die Ebene auf Zeit nur anzeigt, auch wenn die Steuerung sie schreiben lässt.
+NUR_LESEN_AUF_ZEIT: dict[int, frozenset[str]] = {
+    m.FCT_TYPE: frozenset(m.NUR_LESEN_AUF_ZEIT)
+    for m in MODULE
+    if getattr(m, "NUR_LESEN_AUF_ZEIT", None)
 }
 
 # Adressen, die HeatNexus anzeigt, aber nicht schreibt, mit dem Grund (`gn/mn` → Grund).

@@ -73,6 +73,18 @@ NAMEN: dict[str, str] = {
 # Öffnet am Bediengerät einen Zugang von außen; das entscheidet man dort, nicht aus Home Assistant.
 SCHREIBSPERRE: dict[str, str] = {"51/114": "immer"}
 
+# Estrichprogramm: in der Service- und Werksebene auf Zeit nur lesbar.
+NUR_LESEN_AUF_ZEIT: tuple[str, ...] = (
+    "4/60",
+    "4/61",
+    "4/62",
+    "4/63",
+    "4/64",
+    "4/65",
+    "4/66",
+    "4/67",
+)
+
 NUR_BUS: tuple[str, ...] = ()
 
 VERBRAUCHER_ABSTAND: tuple[dict[str, object], ...] = (

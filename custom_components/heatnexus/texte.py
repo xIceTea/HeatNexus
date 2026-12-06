@@ -126,10 +126,8 @@ def eigene_fassung(sprache: str, text: str) -> str | None:
 
 
 def fuellen(vorlage: str, **werte: object) -> str:
-    """Die Platzhalter `{name}` einer Vorlage mit Werten füllen."""
-    for name, wert in werte.items():
-        vorlage = vorlage.replace("{" + name + "}", str(wert))
-    return vorlage
+    """Die Platzhalter `{name}` einer Vorlage in einem Durchlauf füllen; unbekannte bleiben stehen."""
+    return _PLATZHALTER.sub(lambda t: str(werte[t[1]]) if t[1] in werte else t[0], vorlage)
 
 
 class Woerterbuch:
