@@ -65,7 +65,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Die Optionen der Steuerung zeigen das Profil, am Touch mit Laufzeit und gezählten Abfragen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - Die Karte „Abruf“ im Reiter „Wartung“ zeigt Profil, Abfrageintervall und Abfragen je Gerät ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 - InfoWIN Touch: Die Karte „Abruf“ zeigt die gezählten Abfragen und das Datum des Neustart-Hinweises ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
-- InfoWIN Touch: Im Sparbestand lassen sich Thermostat, Automatik, Auswertung und Brennstoff einzeln abwählen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: In der Karte „Abruf“ lassen sich Funktionen für einen Sparbestand abwählen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 **Diagnose**
 - Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.

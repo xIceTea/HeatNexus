@@ -1843,5 +1843,6 @@
   "Noch keine Taste gewählt. Tasten fügst du unter „Ansicht bearbeiten“ hinzu.": "Nog geen knop gekozen. Knoppen voeg je toe onder „Weergave bewerken”.",
   "Der Schnellzugriff zeigt höchstens {max} Tasten. Erst eine entfernen, dann hinzufügen.": "‘Snelle toegang’ toont hoogstens {max} knoppen. Verwijder er eerst een en voeg dan toe.",
   "Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden.": "De keuze voor snelle toegang kon niet worden opgeslagen.",
-  "Abgeschaltet": "Uitgeschakeld"
+  "Abgeschaltet": "Uitgeschakeld",
+  "Nach der Einrichtung lassen sich im Reiter „Wartung“, Karte „Abruf“, einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.": "Na de installatie kun je op het tabblad \"Onderhoud\", kaart \"Uitlezen\", afzonderlijke functies uitschakelen voor een beperkte set. Dat bespaart opvragingen."
 }

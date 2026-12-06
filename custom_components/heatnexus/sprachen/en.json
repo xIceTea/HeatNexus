@@ -1838,5 +1838,6 @@
   "Noch keine Taste gewählt. Tasten fügst du unter „Ansicht bearbeiten“ hinzu.": "No button chosen yet. Add buttons under “Edit view”.",
   "Der Schnellzugriff zeigt höchstens {max} Tasten. Erst eine entfernen, dann hinzufügen.": "“Quick access” shows at most {max} buttons. Remove one first, then add.",
   "Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden.": "The selection for quick access could not be saved.",
-  "Abgeschaltet": "Disabled"
+  "Abgeschaltet": "Disabled",
+  "Nach der Einrichtung lassen sich im Reiter „Wartung“, Karte „Abruf“, einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.": "After setup, individual functions can be deselected for a reduced set on the \"Maintenance\" tab, card \"Polling\". This saves requests."
 }

@@ -946,6 +946,8 @@ async def test_am_touch_folgt_der_abruf_mit_vorgewaehltem_schongang(hass):
     platzhalter = ablauf["description_placeholders"]
     assert float(platzhalter["schongang"]) < float(platzhalter["standard"])
     assert platzhalter["software_hinweis"].startswith("\n\n**Software 2.x:**")
+    # Formulare rechnen nicht live; die Wahl des Sparbestands steht in der Karte „Abruf“.
+    assert "Karte „Abruf“" in platzhalter["software_hinweis"]
 
     eintrag = await _abschliessen(hass, ablauf, {"abruf": "schongang_30"}, {})
     assert eintrag.options[ALT][CONF_PROFIL] == "schongang"
