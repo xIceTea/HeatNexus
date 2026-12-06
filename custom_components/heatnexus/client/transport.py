@@ -331,16 +331,8 @@ class TransportMixin:
     async def _fetch_oid(self, oid):
         """Einen Wert lesen; Rückgabe ``(oid, Wert oder None)``.
 
-        Gelesen wird über `datapoint`, nicht über `lookup`. Beide liefern
-        denselben Wert derselben Adresse und antworten gleich auf fehlende,
-        nur schreibbare und unbekannte Positionen. Der Unterschied ist der
-        Umfang: `lookup` stellt den ganzen Metadatensatz zusammen – Einheit,
-        Grenzen, Schrittweite, Aufzählung, Schreibschutz –, `datapoint` nur
-        den Wert. Beim Abruf ist davon nichts nötig, das steht im Deskriptor.
-
-        Erreicht die Anfrage die Anlage nicht, kommt ``FEHLGESCHLAGEN`` zurück
-        und nicht ``None``: Der Aufrufer lässt den zuletzt gelesenen Wert
-        stehen, statt die Anzeige zu leeren.
+        `datapoint` liefert wie `lookup` den Datensatz samt Metadaten; der Abruf nimmt nur den Wert.
+        Ohne Antwort der Anlage kommt ``FEHLGESCHLAGEN`` statt ``None``, damit der letzte Wert stehen bleibt.
         """
         try:
             data, status = await self._datapoint_lesen(oid)
