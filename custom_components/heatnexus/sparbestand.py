@@ -42,8 +42,10 @@ FUNKTIONEN = (THERMOSTAT, AUTOMATIK, BEFUND, BRENNSTOFF)
 BRAUCHT: dict[str, tuple[str, ...]] = {AUTOMATIK: (THERMOSTAT,)}
 # Brennstoffkarte und Lagerraum am Wärmeerzeuger; `43/42` Befüllgrad Vorratsbehälter zeigt das Schaubild.
 BRENNSTOFF_ADRESSEN = frozenset({"43/78", "43/77", "43/45", "39/5", "39/107", "23/100", "23/103"})
-# Merkmal in den Entitätsoptionen: Diese Entität hat der Sparbestand abgeschaltet.
+# Merkmal in den Entitätsoptionen: True, wenn der Sparbestand die Entität abgeschaltet hat;
+# NUTZER, wenn der Nutzer sie danach wieder eingeschaltet hat. Dann bleibt sie an.
 MERKMAL = "sparbestand"
+NUTZER = "nutzer"
 HINWEIS_ANGEBOT = "sparbestand_angebot"
 HINWEIS_OHNE_TOUCH = "sparbestand_ohne_touch"
 
@@ -185,37 +187,51 @@ def kennungen_aus(
 # --- Abschalten und wieder einschalten ------------------------------------------
 
 
+def _merkmal_von(eintrag: er.RegistryEntry) -> object:
+    return eintrag.options.get(DOMAIN, {}).get(MERKMAL)
+
+
 def vom_sparbestand(eintrag: er.RegistryEntry) -> bool:
     """Ob der Sparbestand diese Entität abgeschaltet hat."""
-    return bool(eintrag.options.get(DOMAIN, {}).get(MERKMAL))
+    return _merkmal_von(eintrag) is True
 
 
-def _merkmal(registry: er.EntityRegistry, eintrag: er.RegistryEntry, an: bool) -> None:
+def vom_nutzer_behalten(eintrag: er.RegistryEntry) -> bool:
+    """Ob der Nutzer diese Entität trotz Wahl wieder eingeschaltet hat."""
+    return _merkmal_von(eintrag) == NUTZER
+
+
+def _merkmal(registry: er.EntityRegistry, eintrag: er.RegistryEntry, wert: object) -> None:
     optionen = {k: v for k, v in eintrag.options.get(DOMAIN, {}).items() if k != MERKMAL}
-    if an:
-        optionen[MERKMAL] = True
+    if wert is not None:
+        optionen[MERKMAL] = wert
     registry.async_update_entity_options(eintrag.entity_id, DOMAIN, optionen or None)
 
 
 def abgleichen(registry: er.EntityRegistry, eintrag: er.RegistryEntry, aus: set[str]) -> int | None:
     """Eine Entität der Wahl folgen lassen: -1 abgeschaltet, 1 wieder an, 0 nichts; None, wenn sie nicht betroffen ist.
 
-    Eine Abschaltung durch den Nutzer bleibt in beide Richtungen unberührt.
+    Eine Abschaltung durch den Nutzer bleibt in beide Richtungen unberührt, ebenso sein Einschalten.
     """
     integration = er.RegistryEntryDisabler.INTEGRATION
+    merkmal = _merkmal_von(eintrag)
     if eintrag.unique_id in aus:
-        if eintrag.disabled_by is None:
-            registry.async_update_entity(eintrag.entity_id, disabled_by=integration)
-            _merkmal(registry, registry.async_get(eintrag.entity_id), True)
-            return -1
-        return 0
-    if not vom_sparbestand(eintrag):
+        if eintrag.disabled_by is not None or merkmal == NUTZER:
+            return 0
+        if merkmal is True:
+            # Abgeschaltet hatte sie der Sparbestand, eingeschaltet hat sie der Nutzer.
+            _merkmal(registry, eintrag, NUTZER)
+            return 0
+        registry.async_update_entity(eintrag.entity_id, disabled_by=integration)
+        _merkmal(registry, registry.async_get(eintrag.entity_id), True)
+        return -1
+    if not merkmal:
         return None
-    if eintrag.disabled_by is integration:
+    if merkmal is True and eintrag.disabled_by is integration:
         registry.async_update_entity(eintrag.entity_id, disabled_by=None)
-        _merkmal(registry, registry.async_get(eintrag.entity_id), False)
+        _merkmal(registry, registry.async_get(eintrag.entity_id), None)
         return 1
-    _merkmal(registry, eintrag, False)
+    _merkmal(registry, eintrag, None)
     return 0
 
 
@@ -247,19 +263,16 @@ def anmeldungen(
 def _abgeschaltet_wenn(
     hass: HomeAssistant, entry: ConfigEntry, coordinator: Any, aus: frozenset[str]
 ) -> set[str]:
-    """Die abgeschalteten Beschreibungen bei dieser Wahl; vom Nutzer Abgeschaltetes bleibt."""
-    registry = er.async_get(hass)
-    zurueck = {
-        e.unique_id
-        for e in er.async_entries_for_config_entry(registry, entry.entry_id)
-        if vom_sparbestand(e)
-    }
+    """Die abgeschalteten Beschreibungen bei dieser Wahl; vom Nutzer Ab- oder Eingeschaltetes bleibt."""
+    eintraege = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    zurueck = {e.unique_id for e in eintraege if vom_sparbestand(e)}
+    behalten = {e.unique_id for e in eintraege if vom_nutzer_behalten(e)}
     betroffen = {
         d["id"]
         for funktion in (THERMOSTAT, BRENNSTOFF)
         if funktion in aus
         for d in beschreibungen_der_funktion(coordinator, funktion)
-    }
+    } - behalten
     return (set(coordinator.client.abgeschaltet) - zurueck) | betroffen
 
 
@@ -311,7 +324,9 @@ def rechnung(
         "abgeschaltet": sum(
             1
             for e in er.async_entries_for_config_entry(registry, entry.entry_id)
-            if e.unique_id in betroffen and (e.disabled_by is None or vom_sparbestand(e))
+            if e.unique_id in betroffen
+            and not vom_nutzer_behalten(e)
+            and (e.disabled_by is None or vom_sparbestand(e))
         ),
     }
 

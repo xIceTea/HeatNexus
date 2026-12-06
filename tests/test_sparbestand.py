@@ -205,6 +205,37 @@ def test_ab_werk_aus_bleibt_aus_ein_von_hand_eingeschaltetes_kommt_zurueck(hass)
     assert _zustand(hass, von_hand) is None
 
 
+def test_nach_der_wahl_eingeschaltet_bleibt_an(hass):
+    """Abgewählte Entitäten bleiben einzeln zuschaltbar: Das Einschalten hält über jedes Neuladen."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import sparbestand
+
+    eintrag = _eintrag(hass, {HOST: {"funktionen_aus": ["thermostat"]}})
+    klima = _entitaet(hass, eintrag, KLIMA, "climate")
+    koordinatoren = {HOST: _koordinator()}
+    _abgleich(hass, eintrag, koordinatoren)
+    registry = er.async_get(hass)
+    registry.async_update_entity(klima, disabled_by=None)
+
+    _abgleich(hass, eintrag, koordinatoren)
+    _abgleich(hass, eintrag, koordinatoren)
+
+    assert _zustand(hass, klima) is None
+    assert registry.async_get(klima).options["heatnexus"] == {"sparbestand": "nutzer"}
+    assert sparbestand.vom_nutzer_behalten(registry.async_get(klima))
+    assert not sparbestand.vom_sparbestand(registry.async_get(klima))
+
+    # Ohne Wahl geht das Merkmal, die Entität bleibt an; eine neue Wahl schaltet wieder ab.
+    _wahl(hass, eintrag, [])
+    _abgleich(hass, eintrag, koordinatoren)
+    assert _zustand(hass, klima) is None
+    assert not registry.async_get(klima).options.get("heatnexus")
+    _wahl(hass, eintrag, ["thermostat"])
+    _abgleich(hass, eintrag, koordinatoren)
+    assert _zustand(hass, klima) is er.RegistryEntryDisabler.INTEGRATION
+
+
 def test_nur_die_anlage_mit_der_wahl_ist_betroffen(hass):
     """C15: Ein Eintrag mit Touch und MB6621 – die Option gilt je Anlage."""
     from homeassistant.helpers import entity_registry as er
