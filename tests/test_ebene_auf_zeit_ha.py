@@ -228,6 +228,43 @@ async def test_oeffnen_nach_dem_ablauf_oeffnet_neu(hass, hass_ws_client, anlage)
     ]
 
 
+async def test_hoechstdauer_und_verlaengern(hass, hass_ws_client, anlage):
+    import time
+
+    from custom_components.heatnexus.ebene_auf_zeit import LAENGSTENS_S
+
+    ws = await hass_ws_client(hass)
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    offen = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung]
+    offen.begonnen -= LAENGSTENS_S - 60
+    verlaengert = await _senden(ws, type="heatnexus/service/verlaengern", geraet=anlage.kennung)
+    assert verlaengert["success"], verlaengert
+    assert offen.begonnen > time.monotonic() - 5
+
+    offen.begonnen -= LAENGSTENS_S + 1
+    offen.zuletzt = time.monotonic()
+    antwort = await _senden(ws, type="heatnexus/service/lesen", geraet=anlage.kennung)
+    assert antwort["error"]["code"] == "keine_sitzung"
+    assert anlage.kennung not in hass.data["heatnexus_ebene_auf_zeit"]
+
+
+async def test_werksebene_schreiben_ueber_websocket_ist_nur_lesbar(hass, hass_ws_client, anlage):
+    ws = await hass_ws_client(hass)
+    offen = await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung)
+    assert offen["result"]["anzahl"]["oem"]
+    sitzung = hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung].sitzung
+    werk = next(w for b in sitzung.bereiche("oem") for w in b["werte"])
+    geschrieben = _put_nachbilden(anlage.client, anlage.spiel)
+    antwort = await _senden(
+        ws, type="heatnexus/service/schreiben", geraet=anlage.kennung, oid=werk["oid"], wert=1
+    )
+    assert antwort["error"]["code"] == "nur_lesbar"
+    assert not geschrieben
+    assert (await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung))[
+        "success"
+    ]
+
+
 def test_logbuch_zeigt_unendlich_als_text():
     from custom_components.heatnexus.ebene_auf_zeit import _anzeige
 
