@@ -417,6 +417,15 @@ def test_wartung_bringt_die_taste_des_vorratsbehaelters_mit(panel):
     ]
 
 
+def test_wartung_nennt_die_geraete_fuer_die_service_und_werksebene(panel):
+    """Nur Geräte mit Funktion haben Menüs; die Steuerung selbst führt keine."""
+    kessel = {**teil("BioWIN", 9, []), "kennung": "SN1-9-0"}
+    steuerung = {**teil("InfoWIN Touch", 0, []), "kennung": "SN1", "fct_type": None}
+    ohne_kennung = teil("Wärmepumpe", 7, [])
+    wartung = panel.anlage_daten(anlage(kessel, steuerung, ohne_kennung))["wartung"]
+    assert wartung["geraete"] == [{"kennung": "SN1-9-0", "name": "BioWIN"}]
+
+
 # ---------------------------------------------------------------------------
 # Zeitprogramme
 # ---------------------------------------------------------------------------
