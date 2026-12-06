@@ -70,6 +70,15 @@ def host_trennen(host: str) -> tuple[str, int | None]:
     return host, None
 
 
+def _grund(antwort: str) -> str:
+    """Der Grund, den die Anlage einer Ablehnung beilegt (`reason`), sonst leer."""
+    try:
+        daten = json.loads(antwort)
+    except ValueError:
+        return ""
+    return str(daten.get("reason") or "") if isinstance(daten, dict) else ""
+
+
 def _portzahl(text: str) -> int | None:
     """Eine gültige Portnummer aus Ziffern, sonst ``None``."""
     if not (text.isascii() and text.isdigit()):
@@ -418,8 +427,11 @@ class TransportMixin:
         if schluessel := schreibsperre.grund(gnmn, fct_type, kessel):
             raise mit_text(WindhagerWriteError, schluessel, oid=oid)
 
-    async def update(self, oid, value):
-        """PUT a new value to a datapoint."""
+    async def update(self, oid, value, gemeinsam: bool = True):
+        """PUT a new value to a datapoint.
+
+        `gemeinsam=False` schreibt für die Ebene auf Zeit: ohne Vormerkung, Nachlesen und Abrufplan.
+        """
         self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
         rumpf = json.dumps(
@@ -430,17 +442,22 @@ class TransportMixin:
             status, body = await self._put(url, rumpf.encode(), oid)
         except WindhagerWriteError:
             # Ohne Antwort kann der Wert trotzdem stehen; der nächste Durchlauf liest ihn.
-            self.nachholen([oid])
+            if gemeinsam:
+                self.nachholen([oid])
             raise
         if status >= 400:
             _LOGGER.debug("Schreiben auf %s scheitert mit HTTP %s: %s", oid, status, body)
-            if status >= 500:
+            if status >= 500 and gemeinsam:
                 self.nachholen([oid])
             schluessel = "schreiben_ohne_antwort" if status >= 500 else "wert_abgelehnt"
-            raise mit_text(WindhagerWriteError, schluessel, oid=oid, status=status)
-        self.vormerken(oid, value)
+            raise mit_text(
+                WindhagerWriteError, schluessel, oid=oid, status=status, grund=_grund(body)
+            )
         self._schreibvorgang_merken(oid, str(value))
         _LOGGER.debug("Auf %s geschrieben: %s", oid, value)
+        if not gemeinsam:
+            return
+        self.vormerken(oid, value)
         if self.nach_dem_schreiben is not None:
             self.nach_dem_schreiben(oid, str(value))
 
