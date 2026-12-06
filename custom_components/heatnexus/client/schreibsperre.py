@@ -19,7 +19,7 @@ _JE_KESSEL = frozenset(
     if regel == MEHRERE_KESSEL
 )
 # Kesselregler am Bus mit eigener Uhr; Gas/Öl und Zusatzheizung zählen nicht mit.
-_KESSELARTEN = frozenset(
+KESSELREGLER = frozenset(
     fct for fct, regeln in geraete.SCHREIBSPERRE.items() if MEHRERE_KESSEL in regeln.values()
 )
 
@@ -34,7 +34,7 @@ def _funktionen(struktur: list[str]):
 
 def kesselzahl(struktur: list[str]) -> int:
     """Wie viele Funktionen der Anlage zu einem Kessel mit eigenen Sperren gehören."""
-    return sum(1 for *_, fct_type in _funktionen(struktur) if fct_type in _KESSELARTEN)
+    return sum(1 for *_, fct_type in _funktionen(struktur) if fct_type in KESSELREGLER)
 
 
 def funktionstyp(struktur: list[str], praefix: str) -> int | None:

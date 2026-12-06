@@ -121,21 +121,7 @@ class WindhagerHttpClient(
         # Damit entfällt für diese OIDs die einzelne Metadaten-Abfrage.
         self.menu_meta: dict = {}
         self._abrufplan_anlegen()
-        # Zeitprogramme (typeId 30) werden nicht über lookup, sondern über den
-        # object-Endpunkt gelesen. Liste der Programm-Deskriptoren + Flag, ob
-        # das Gerät den object-Endpunkt lokal unterstützt (None = noch ungetestet).
-        self.time_programs: list[dict] = []
-        self._objects_supported: bool | None = None
-        # Objekte mit einfachem Textwert (z.B. Modulinfo, Softwarestand).
-        # Sie werden wie normale Werte behandelt, nicht als Zeitprogramm.
-        self._object_texts: dict = {}
-        # Textobjekte als Deskriptoren, dazu die Adressen, die schon einmal
-        # über den object-Endpunkt versucht wurden.
-        self.objekt_texte: list[dict] = []
-        self._objekte_versucht: set[str] = set()
-        # Laufender langsamer Takt: ungelesene Objekte und die Antworten der gelesenen.
-        self._objekte_offen: list[dict] = []
-        self._objekte_status: list[int] = []
+        self._objekte_anlegen()
         # Poll-Klasse je OID und Zähler der Abrufdurchläufe. Zusammen sorgen
         # sie dafür, dass träge Werte nicht im 30-Sekunden-Takt gelesen werden.
         self.poll_class: dict[str, str] = {}
@@ -158,6 +144,28 @@ class WindhagerHttpClient(
         self._letzte_meldungen: dict[str, str] = {}
         self._erkennungslauf_anlegen()
         self._verbindung_anlegen()
+
+    def _objekte_anlegen(self) -> None:
+        """Zeitprogramme und Textobjekte des object-Endpunkts, dazu der Stand von `2/0` Alarmcode."""
+        # Zeitprogramme (typeId 30) werden nicht über lookup, sondern über den
+        # object-Endpunkt gelesen. Liste der Programm-Deskriptoren + Flag, ob
+        # das Gerät den object-Endpunkt lokal unterstützt (None = noch ungetestet).
+        self.time_programs: list[dict] = []
+        self._objects_supported: bool | None = None
+        # Objekte mit einfachem Textwert (z.B. Modulinfo, Softwarestand).
+        # Sie werden wie normale Werte behandelt, nicht als Zeitprogramm.
+        self._object_texts: dict = {}
+        # Textobjekte als Deskriptoren, dazu die Adressen, die schon einmal
+        # über den object-Endpunkt versucht wurden.
+        self.objekt_texte: list[dict] = []
+        self._objekte_versucht: set[str] = set()
+        # Textobjekte, deren letztes Lesen scheiterte; der nächste Durchlauf fragt sie erneut.
+        self._texte_nachlesen: set[str] = set()
+        # `2/0` Alarmcode, wie die Anlage ihn ohne Störung meldet, je Adresse.
+        self._alarmcode_ohne_stoerung: dict[str, str] = {}
+        # Laufender langsamer Takt: ungelesene Objekte und die Antworten der gelesenen.
+        self._objekte_offen: list[dict] = []
+        self._objekte_status: list[int] = []
 
     def _zugang_anlegen(
         self, host: str, port: int | None, password: str, username: str | None

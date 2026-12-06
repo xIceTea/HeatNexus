@@ -54,6 +54,7 @@ from .gemeinsam import (
     ist_touch,
 )
 from .stoerspeicher import NEU_PRUEFEN_NACH
+from .schreibsperre import KESSELREGLER
 
 if TYPE_CHECKING:
     from ..protokoll import Protokollbudget
@@ -66,15 +67,31 @@ OBJEKTE_JE_STAPEL = 3
 OBJEKTE_ANTEIL = 0.5
 # Software- und Hardwarestand, Gerätetyp: ändern sich nur mit einem Update der Anlage.
 TEXTE_ABSTAND_S = 24 * 3600
-# `2/0` Alarmcode; 65535 meldet die Anlage, wenn kein Code anliegt.
+# `2/0` Alarmcode; ohne Störung meldet die Touch-Anlage „00000“, also 0.
 ALARMCODE = "2/0"
-KEIN_ALARMCODE = "65535"
+KEIN_ALARMCODE = "0"
+# Arten im Störspeicher, die den Alarmcode setzen: Störung und Abschaltung, keine Information.
+STOERARTEN = frozenset({"E", "A"})
 # Takt einer Nebenanfrage: in jedem Durchlauf oder nur im trägen.
 JE_DURCHLAUF = "je_durchlauf"
 IM_TRAEGEN = "im_traegen"
 
 
 def ist_zeitprogramm(wert) -> bool:
+def _funktionstyp_der_meldung(eintrag: dict) -> int | None:
+    """Funktionstyp aus der FE01msg (Kennung 4, Funktionstyp 2, Art 1, Code 3); 0 heißt unbestimmt."""
+    feld = str(eintrag.get("meldung") or "")[4:6]
+    return int(feld) if feld.isdigit() and int(feld) else None
+
+
+def _stoercode(wert: str) -> bool:
+    """Ob ein gelesener `2/0` Alarmcode eine Störung meldet; ohne Störung meldet die Anlage 0."""
+    try:
+        return int(float(wert)) != 0
+    except (TypeError, ValueError):
+        return False
+
+
     """Prüfen, ob die Antwort ein Zeitprogramm ist und nicht irgendeine Liste.
 
     Der object-Endpunkt liefert für `typeId 30` je nach `subtypeId`
@@ -156,33 +173,49 @@ class AbrufMixin:
         if self._plan_zwischenstand is None or self._plan_zwischenstand[0] != stand:
             plan = (self.poll_oids | self._dynamic_oids) - self._abgemeldet
             if ersetzt:
-                plan = {oid for oid in plan if gnmn_aus_oid(oid) != ALARMCODE}
+                plan = {oid for oid in plan if not self._alarmcode_ersetzt(oid)}
             self._plan_zwischenstand = (stand, frozenset(plan))
         return self._plan_zwischenstand[1]
 
     def _alarmcode_aus_stoerspeicher(self) -> bool:
-        """Im Schongang am Touch: Das Bediengerät füllt den Störspeicher selbst aus `2/0` Alarmcode."""
-        return (
-            self.profil == PROFIL_SCHONGANG
-            and ist_touch(self.geraeteinfo)
-            and self.stoerspeicher_vorhanden is True
-        )
+        """Im Schongang, sobald der Störspeicher antwortet; er sammelt die `FE01msg` aller Knoten."""
+        return self.profil == PROFIL_SCHONGANG and self.stoerspeicher_vorhanden is True
+
+    def _alarmcode_ersetzt(self, oid: str) -> bool:
+        """Nur `2/0` Alarmcode eines Kesselreglers kommt aus dem Störspeicher; andere Funktionen lesen ihn."""
+        if gnmn_aus_oid(oid) != ALARMCODE:
+            return False
+        return self._funktionstypen.get(self._praefix_aus_oid(oid)) in KESSELREGLER
 
     def _alarmcodes(self, eintraege: list[dict] | None) -> dict[str, str]:
-        """`2/0` Alarmcode je Knoten aus dem jüngsten anliegenden Eintrag des Störspeichers."""
+        """`2/0` Alarmcode der Kesselregler aus dem jüngsten anliegenden Störeintrag ihrer Funktion.
+
+        Ohne Eintrag gilt der Wert, den die Anlage selbst ohne Störung meldete, sonst 0.
+        """
         if eintraege is None or not self._alarmcode_aus_stoerspeicher():
             return {}
-        codes: dict[str, str] = {}
+        codes: dict[tuple[str, int | None], str] = {}
         for eintrag in eintraege:
             code = str(eintrag.get("code") or "").strip()
-            if eintrag.get("aktiv") and code.isdigit():
-                codes.setdefault(str(eintrag.get("knoten")), str(int(code)))
-        adressen = (self.poll_oids | self._dynamic_oids) - self._abgemeldet
-        return {
-            oid: codes.get(oid.split("/")[2], KEIN_ALARMCODE)
-            for oid in adressen
-            if gnmn_aus_oid(oid) == ALARMCODE
-        }
+            art = eintrag.get("symbol")
+            if eintrag.get("aktiv") and code.isdigit() and (not art or art in STOERARTEN):
+                schluessel = (str(eintrag.get("knoten")), _funktionstyp_der_meldung(eintrag))
+                codes.setdefault(schluessel, str(int(code)))
+        ergebnis: dict[str, str] = {}
+        for oid in (self.poll_oids | self._dynamic_oids) - self._abgemeldet:
+            if not self._alarmcode_ersetzt(oid):
+                continue
+            knoten = oid.split("/")[2]
+            fct = self._funktionstypen.get(self._praefix_aus_oid(oid))
+            ruhe = self._alarmcode_ohne_stoerung.get(oid, KEIN_ALARMCODE)
+            ergebnis[oid] = codes.get((knoten, fct)) or codes.get((knoten, None)) or ruhe
+        self._rest.difference_update(ergebnis)
+        return ergebnis
+
+    def _ruhewert_merken(self, oid: str, wert: str | None) -> None:
+        """Den Wert von `2/0` Alarmcode ohne Störung festhalten, so wie die Anlage ihn meldet."""
+        if wert is not None and gnmn_aus_oid(oid) == ALARMCODE and not _stoercode(wert):
+            self._alarmcode_ohne_stoerung[oid] = wert
 
     def _plan_auffrischen(self) -> None:
         """Adressen und Klassen neu bestimmen, wenn eine Abschaltung oder das Profil sie ändert."""
@@ -516,6 +549,7 @@ class AbrufMixin:
             verloren = wert is None and self._letzte_werte.get(oid) is not None
             self._letzte_werte[oid] = wert
             if verloren and oid not in self._abgemeldet:
+            self._ruhewert_merken(oid, wert)
                 self._rest.add(oid)
             else:
                 self._rest.discard(oid)

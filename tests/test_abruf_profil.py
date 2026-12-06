@@ -133,13 +133,90 @@ async def test_im_schongang_am_touch_kommt_der_alarmcode_aus_dem_stoerspeicher(m
     assert daten["oids"][alarmcode] == "384"
     assert alarmcode not in gelesen
     assert alarmcode not in client.abrufplan
+    # Was der Störspeicher liefert, bleibt nicht als offener Rest liegen.
+    assert alarmcode not in client._rest
 
     eintraege[0]["aktiv"] = False
-    assert (await client.fetch_all())["oids"][alarmcode] == "65535"
+    # Ohne Eintrag gilt, was die Anlage ohne Störung selbst meldet: „00000“.
+    assert (await client.fetch_all())["oids"][alarmcode] == "00000"
 
     # Im Standard liest der Abruf die Adresse wieder selbst.
     client.profil_waehlen(PROFIL_STANDARD)
     assert alarmcode in client.abrufplan
+
+
+def _stoerspeicher_mit(monkeypatch, client, eintraege: list[dict]) -> None:
+    async def stoerspeicher(_meldungen=None):
+        client.stoerspeicher_vorhanden = True
+        return eintraege
+
+    monkeypatch.setattr(client, "_fetch_stoerspeicher", stoerspeicher)
+
+
+async def test_der_wechsel_auf_den_stoerspeicher_aendert_den_angezeigten_alarmcode_nicht(
+    monkeypatch,
+):
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    alarmcode = "/1/60/0/2/0/0"
+    client.profil_waehlen(PROFIL_STANDARD)
+    gelesen = (await client.fetch_all())["oids"][alarmcode]
+    assert int(gelesen) == 0
+
+    _stoerspeicher_mit(monkeypatch, client, [])
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    await client.fetch_all()
+    assert alarmcode not in client.abrufplan
+    assert (await client.fetch_all())["oids"][alarmcode] == gelesen
+
+
+async def test_ein_informationseintrag_setzt_keinen_alarmcode(monkeypatch):
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    alarmcode = "/1/60/0/2/0/0"
+    eintraege = [{"knoten": 60, "code": "0123", "aktiv": True, "symbol": "I"}]
+    _stoerspeicher_mit(monkeypatch, client, eintraege)
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    await client.fetch_all()
+    assert int((await client.fetch_all())["oids"][alarmcode]) == 0
+
+    eintraege[0]["symbol"] = "E"
+    assert (await client.fetch_all())["oids"][alarmcode] == "123"
+
+
+# Funktionen neben dem Kessel, die `2/0` Alarmcode selbst führen.
+ANDERE_ALARMCODES = {
+    "biowin-1415-puffer": {"/1/60/3/2/0/0"},
+    "biowin-hybrid": {"/1/60/1/2/0/0", "/1/60/2/2/0/0"},
+}
+
+
+@pytest.mark.parametrize(("name", "andere"), ANDERE_ALARMCODES.items())
+async def test_nur_der_alarmcode_des_kessels_kommt_aus_dem_stoerspeicher(name, andere, monkeypatch):
+    from custom_components.heatnexus.client.schreibsperre import KESSELREGLER
+
+    client = await anlage(name)
+    kessel = "/1/60/0/2/0/0"
+    fct = client._funktionstypen[client._praefix_aus_oid(kessel)]
+    assert fct in KESSELREGLER
+    eintraege = [
+        {
+            "knoten": 60,
+            "code": "0384",
+            "aktiv": True,
+            "symbol": "E",
+            "meldung": f"BW1 {fct:02d}E384",
+        }
+    ]
+    _stoerspeicher_mit(monkeypatch, client, eintraege)
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    for oid in andere | {kessel}:
+        client.register_poll_oid(oid)
+
+    daten = (await client.fetch_all())["oids"]
+    assert kessel not in client.abrufplan
+    assert andere <= client.abrufplan
+    assert daten[kessel] == "384"
+    for oid in andere:
+        assert daten.get(oid) != "384", oid
 
 
 async def test_ohne_stoerspeicher_bleibt_der_alarmcode_im_abruf():
