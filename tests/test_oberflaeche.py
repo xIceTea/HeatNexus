@@ -923,6 +923,7 @@ def ebene(aufteilung, tmp_path_factory) -> dict:
         "Bereich: außerhalb keine Rückfrage, kein Schreiben",
         "Schließen: Befehl an den Server, zurück in die Wartung",
         "abgelaufen: Reiter weg, Sitzung zu",
+        "Uhrversatz: Fristen nach der Uhr des Servers",
         "Abbau: Sitzung geschlossen",
         "langer Druck: Rückfrage, Loslassen lässt sie stehen",
         "kurzer Druck: keine Rückfrage",

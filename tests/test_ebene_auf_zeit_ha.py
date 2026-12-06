@@ -47,7 +47,7 @@ async def test_oeffnen_auffrischen_und_nach_dem_schliessen_keine_anfrage(
     offen = await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung)
     assert offen["success"], offen
     assert offen["result"]["anzahl"]["service"] and offen["result"]["bereiche"]
-    assert offen["result"]["endet"] and offen["result"]["stand"]
+    assert offen["result"]["endet"] and offen["result"]["stand"] and offen["result"]["jetzt"]
 
     anlage.spiel.anfragen.clear()
     monkeypatch.setattr(ebene_auf_zeit, "AUFFRISCHEN_S", 0)
@@ -240,6 +240,8 @@ async def test_hoechstdauer_und_verlaengern(hass, hass_ws_client, anlage):
     verlaengert = await _senden(ws, type="heatnexus/service/verlaengern", geraet=anlage.kennung)
     assert verlaengert["success"], verlaengert
     assert offen.begonnen > time.monotonic() - 5
+    # Mit der Serverzeit rechnet der Browser die Fristen, auch wenn seine Uhr abweicht.
+    assert set(verlaengert["result"]) == {"jetzt", "endet", "spaetestens"}
 
     offen.begonnen -= LAENGSTENS_S + 1
     offen.zuletzt = time.monotonic()

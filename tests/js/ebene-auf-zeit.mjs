@@ -28,8 +28,8 @@ function eintrag(oid, name, wert, mehr = {}) {
   return { oid, name, ebene: "service", bereich: "Parameter", wert, text: null, einheit: "°C", art: "wert", schreibbar: false, nur_lesen: "ohne_bereich", ...mehr };
 }
 
-function antwortLesen(ebene = "service") {
-  const jetzt = Date.now();
+function antwortLesen(ebene = "service", versatz = 0) {
+  const jetzt = Date.now() + versatz;
   const bereiche =
     ebene === "service"
       ? [
@@ -52,6 +52,7 @@ function antwortLesen(ebene = "service") {
       : [];
   return {
     geraet: GERAET,
+    jetzt: new Date(jetzt).toISOString(),
     endet: new Date(jetzt + 15 * 60000).toISOString(),
     spaetestens: new Date(jetzt + 60 * 60000).toISOString(),
     ebene,
@@ -292,6 +293,18 @@ const faelle = [];
   if (element._ebene || reiter(element, "service")) throw new Error("eine abgelaufene Sitzung bleibt offen");
   if (element._reiter !== "wartung" || !wurzel(element).querySelector(".eb-eintrag")) throw new Error("nach dem Ende fehlt der Weg zum Öffnen");
   faelle.push("abgelaufen: Reiter weg, Sitzung zu");
+}
+
+// --- Die Uhr des Servers geht 20 min nach: Fristen zählen ab seiner Zeit ------
+{
+  const nach = () => antwortLesen("service", -20 * 60000);
+  const { element } = await oeffnen({ antworten: { oeffnen: nach, lesen: nach } });
+  zeit.takteAusloesen(15000);
+  await abwarten();
+  if (!element._ebene) throw new Error("der Uhrversatz beendet die Sitzung");
+  const frist = wurzel(element).querySelector(".eb-frist-text");
+  if (!frist || !frist.textContent.startsWith("Noch 60 min")) throw new Error(`Frist nach der Uhr des Browsers: ${frist && frist.textContent}`);
+  faelle.push("Uhrversatz: Fristen nach der Uhr des Servers");
 }
 
 // --- Abbau der Oberfläche schließt die Sitzung --------------------------------

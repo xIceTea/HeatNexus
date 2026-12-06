@@ -133,12 +133,20 @@ def _zeit(monoton: float) -> str:
     return datetime.fromtimestamp(time.time() + monoton - time.monotonic(), UTC).isoformat()
 
 
+def _fristen(offen: Offen) -> dict[str, str]:
+    """Ende und Höchstdauer, dazu die Uhrzeit des Servers: Der Browser rechnet die Fristen ab ihr."""
+    return {
+        "jetzt": datetime.now(UTC).isoformat(),
+        "endet": _zeit(offen.endet()),
+        "spaetestens": _zeit(offen.begonnen + LAENGSTENS_S),
+    }
+
+
 def _antwort(kennung: str, offen: Offen, ebene: str) -> dict[str, Any]:
     sitzung, stand = offen.sitzung, offen.sitzung.stand(ebene)
     return {
         "geraet": kennung,
-        "endet": _zeit(offen.endet()),
-        "spaetestens": _zeit(offen.begonnen + LAENGSTENS_S),
+        **_fristen(offen),
         "ebene": ebene,
         "anzahl": {e: sitzung.anzahl(e) for e in EBENEN},
         "stand": datetime.fromtimestamp(stand, UTC).isoformat() if stand else None,
@@ -230,10 +238,7 @@ def _ws_verlaengern(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
         return
     offen.begonnen = offen.zuletzt = time.monotonic()
     _aufraeumen_planen(hass, msg["geraet"])
-    connection.send_result(
-        msg["id"],
-        {"endet": _zeit(offen.endet()), "spaetestens": _zeit(offen.begonnen + LAENGSTENS_S)},
-    )
+    connection.send_result(msg["id"], _fristen(offen))
 
 
 @websocket_api.websocket_command(
