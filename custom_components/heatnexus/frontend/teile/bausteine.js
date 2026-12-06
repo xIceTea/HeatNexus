@@ -360,6 +360,50 @@ export const BausteineMixin = (Basis) =>
     }
 
     /**
+     * Ein Eintrag zum Umsortieren unter „Ansicht bearbeiten“: Der Rahmen umschließt den Inhalt und eine Leiste
+     * mit „Nach vorn“, „Nach hinten“, Trenner und „Entfernen“, wie am Rahmen eines Reiters (`_reiterGriffe`).
+     * `sichtbar` ist die Reihenfolge der gezeigten Kennungen; am Rand ist der Pfeil gesperrt.
+     */
+    _schieberahmen(inhalt, { kennung, sichtbar, schieben, entfernen }) {
+      const stelle = sichtbar.indexOf(kennung);
+      const griff = (symbol, titel, gesperrt, aktion) => {
+        const taste = document.createElement("button");
+        taste.type = "button";
+        taste.className = "reiter-griff";
+        taste.title = this._t(titel);
+        taste.setAttribute("aria-label", this._t(titel));
+        taste.disabled = gesperrt;
+        taste.appendChild(this._symbolKnoten(symbol));
+        taste.addEventListener("click", aktion);
+        return taste;
+      };
+      const pfeil = (symbol, titel, richtung) => {
+        const taste = griff(symbol, titel, !sichtbar[stelle + richtung], () => {
+          // Nach dem Neuzeichnen bleibt der Fokus am Eintrag; am Rand an seiner anderen Taste.
+          const weiter = sichtbar[stelle + 2 * richtung] ? richtung : -richtung;
+          this._tastaturFokus = `[data-schieben="${kennung}|${weiter}"]`;
+          schieben(richtung);
+        });
+        taste.dataset.schieben = `${kennung}|${richtung}`;
+        return taste;
+      };
+      const trenner = document.createElement("span");
+      trenner.className = "trenner";
+      const leiste = document.createElement("div");
+      leiste.className = "schiebeleiste";
+      leiste.append(
+        pfeil("mdi:chevron-left", "Nach vorn", -1),
+        pfeil("mdi:chevron-right", "Nach hinten", 1),
+        trenner,
+        griff("mdi:close", "Entfernen", false, entfernen)
+      );
+      const rahmen = document.createElement("div");
+      rahmen.className = "schieberahmen";
+      rahmen.append(inhalt, leiste);
+      return rahmen;
+    }
+
+    /**
      * Eine Meldung in die Leiste von Home Assistant geben.
      *
      * Ohne sie bleibt ein misslungenes Speichern in der Entwicklerkonsole

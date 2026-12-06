@@ -55,6 +55,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 - Service- und Werksebene stehen sofort da, die Werte folgen Menü für Menü.
 - In der Service- und Werksebene wechselt eine Leiste zwischen den Geräten der Anlage.
 - Der Karteneditor nennt, was die Karte aus der Darstellung in HeatNexus übernimmt.
+- Die Steuerung zeigt je Puffermodul eine Karte mit Betriebswahl und Werten.
 
 **Abruf**
 - InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
@@ -98,6 +99,7 @@ Die Automatik führt den Raumsollwert nach den Thermostaten und lässt Räume au
 
 **Oberfläche**
 - „Ansicht bearbeiten“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
+- „Ansicht bearbeiten“ zeigt Kacheln in „Im Blick“ mit Pfeilen und Entfernen in einem Rahmen.
 - Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.
 - In hellen Farbsätzen bleiben Hinweise und Zustände auch auf grauen Flächen gut lesbar.
 - In Automatik, Auswertung, Zeitprogrammen und Messwerten bleibt °C beim Zeilenumbruch bei der Zahl.

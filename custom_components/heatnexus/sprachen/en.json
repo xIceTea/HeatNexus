@@ -1810,5 +1810,8 @@
   "Abfragen": "Requests",
   "Meldungen und Störspeicher": "Messages and fault log",
   "Summe": "Total",
-  "Eine deaktivierte Entität erzeugt keine Abfrage.": "A disabled entity causes no requests."
+  "Eine deaktivierte Entität erzeugt keine Abfrage.": "A disabled entity causes no requests.",
+  "Puffer mitte": "Buffer middle",
+  "Betriebswahl Puffer": "Select mode buffer",
+  "Legt fest, wie das Puffermodul arbeitet. Die Auswahl zeigt nur die Betriebsarten, die zum Aufbau der Anlage passen.\n\n• Standby — das Puffermodul ist aus\n• Automatikbetrieb — die Regelung schaltet selbst zwischen Automatikkessel und Festbrennstoff- oder Pufferbetrieb um\n• Festbrennstoffbetrieb — die Wärme kommt vom Festbrennstoffkessel; der Automatikkessel stellt die Verbrennung ein und bleibt gesperrt\n• Pufferbetrieb — die Wärme kommt aus dem Puffer; der Automatikkessel bleibt gesperrt\n• Auto mit Zeitprogramm — nur hier gilt das Zeitprogramm des Puffers\n• Handbetrieb — Betrieb von Hand, etwa beim Service\n• Kaminkehrerfunktion — für die Abgasmessung des Kaminkehrers": "Sets how the buffer module operates. The list only shows the operating modes that suit the layout of the system.\n\n• Stand-by — the buffer module is off\n• Automatic operation — the controller switches by itself between the automatic boiler and solid fuel or buffer mode\n• Solid fuel operation — heat comes from the solid fuel boiler; the automatic boiler stops combustion and stays locked\n• Accumulator mode — heat comes from the buffer; the automatic boiler stays locked\n• Auto with time program — only here does the time program of the buffer apply\n• Manual mode — operation by hand, for example during service\n• Chimney sweep function — for the flue gas measurement by the chimney sweep"
 }

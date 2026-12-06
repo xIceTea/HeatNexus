@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -40,6 +41,8 @@ def bearbeiten() -> dict:
         "Bearbeiten: „+“ im Kopf der Karte",
         "Bearbeiten: „+“ trägt die Beschriftung „Kennwert“",
         "Bearbeiten: jede Kachel hat Entfernen",
+        "Bearbeiten: ein Rahmen umschließt Kachel und Leiste",
+        "Bearbeiten: Leiste wie am Reiter mit Pfeilen, Trenner und Entfernen",
         "„+“ öffnet die Auswahl",
         "Auswahl: gegliedert nach Gruppe",
         "Auswahl: nennt die Anlage",
@@ -60,6 +63,7 @@ def bearbeiten() -> dict:
         "Tastatur: Pfeil nach links schiebt nach vorn",
         "Tasten: Nach vorn und Nach hinten an jeder Kachel",
         "Tasten: am Rand gesperrt",
+        "Tasten: Entfernen ist am Rand nicht gesperrt",
         "Tasten: Nach hinten tauscht mit der Nachbarin",
         "Tasten: am Rand geht der Fokus an die andere Taste",
         "Tasten: Nach vorn tauscht zurück",
@@ -87,3 +91,47 @@ def bearbeiten() -> dict:
 )
 def test_im_blick_bearbeiten(bearbeiten, fall):
     assert fall in bearbeiten["faelle"]
+
+
+STIL = "".join(
+    datei.read_text(encoding="utf-8") for datei in sorted((PANEL_JS.parent / "stil").glob("*.js"))
+)
+HANDY = "".join(re.findall(r"@media \(max-width: 700px\) \{(.*?)\n  \}", STIL, re.S))
+RADIEN = dict(re.findall(r"(--hn-radius-[a-z]+):\s*(\d+px);", STIL))
+
+
+def _angaben(auswahl: str, css: str = STIL) -> dict[str, str]:
+    """Die Angaben einer Regel; Radien aus Rollen stehen in Pixeln, damit Rolle und Zahl vergleichbar sind."""
+    treffer = re.search(r"(?m)^\s*" + re.escape(auswahl) + r"\s*\{([^}]*)\}", css)
+    assert treffer, f"Regel {auswahl} fehlt"
+    angaben = {}
+    for angabe in filter(str.strip, treffer.group(1).split(";")):
+        name, wert = (teil.strip() for teil in angabe.split(":", 1))
+        wert = re.sub(r"var\((--hn-radius-[a-z]+)\)", lambda t: RADIEN[t[1]], wert)
+        angaben[name] = re.sub(
+            r"calc\((\d+)px - (\d+)px\)", lambda t: f"{int(t[1]) - int(t[2])}px", wert
+        )
+    return angaben
+
+
+@pytest.mark.parametrize(
+    ("reiter", "leiste", "handy"),
+    [
+        (".reiter .rahmen .reiter-griff", ".schiebeleiste .reiter-griff", False),
+        (".reiter .rahmen .reiter-griff:hover", ".schiebeleiste .reiter-griff:hover", False),
+        (".reiter .rahmen .reiter-griff:disabled", ".schiebeleiste .reiter-griff:disabled", False),
+        (".reiter .rahmen .reiter-griff ha-icon", ".schiebeleiste .reiter-griff ha-icon", False),
+        (".reiter .rahmen .trenner", ".schiebeleiste .trenner", False),
+        (".reiter .rahmen .reiter-griff", ".schiebeleiste .reiter-griff", True),
+    ],
+)
+def test_die_leiste_unter_der_kachel_gleicht_dem_rahmen_der_reiter(reiter, leiste, handy):
+    """Pfeile, Trenner und Entfernen sehen aus wie am Reiter; so sieht man, wozu sie gehören."""
+    css = HANDY if handy else STIL
+    assert _angaben(reiter, css).items() <= _angaben(leiste, css).items()
+
+
+def test_der_rahmen_um_kachel_und_leiste_gleicht_dem_rahmen_der_reiter():
+    vorbild, rahmen = _angaben(".reiter .rahmen"), _angaben(".schieberahmen")
+    for name in ("gap", "padding", "border", "border-radius", "background"):
+        assert rahmen.get(name) == vorbild[name], name

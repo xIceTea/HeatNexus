@@ -32,6 +32,12 @@ export const SteuerungMixin = (Basis) =>
         titel: "Warmwasser",
         knoten: steuerung.warmwasser ? this._warmwasserKarte(steuerung.warmwasser) : null,
       },
+      // Je Puffermodul eine Karte mit seiner Betriebswahl.
+      ...(steuerung.puffer || []).map((puffer) => ({
+        id: `puffer:${puffer.id}`,
+        titel: puffer.titel,
+        knoten: this._pufferKarte(puffer),
+      })),
       {
         id: "kessel",
         titel: "Kessel",
@@ -366,6 +372,65 @@ export const SteuerungMixin = (Basis) =>
     return karte;
   }
 
+  /** Puffermodul wie der Heizkreis: Betriebsart, Temperatur oben, Beladegrad, Betriebswahl, Werte. */
+  _pufferKarte(puffer) {
+    const karte = this._karte(puffer.titel);
+
+    if (puffer.betriebsart || puffer.laedt) {
+      const betriebsart = document.createElement("div");
+      betriebsart.className = "betriebsart";
+      const art = document.createElement("span");
+      const laedt = document.createElement("span");
+      laedt.className = "puffer-laedt";
+      laedt.textContent = this._t("lädt");
+      betriebsart.append(art, laedt);
+      karte.appendChild(betriebsart);
+      this._bindungen.push(() => {
+        art.textContent = puffer.betriebsart ? this._text(puffer.betriebsart) : "";
+        const zustand = puffer.laedt && this._zustand(puffer.laedt);
+        laedt.hidden = !(zustand && zustand.state === "on");
+      });
+    }
+
+    if (puffer.oben) {
+      const gross = document.createElement("div");
+      gross.className = "gross";
+      const zahl = document.createElement("div");
+      zahl.className = "zahl";
+      const beschriftung = document.createElement("div");
+      beschriftung.className = "beschriftung";
+      beschriftung.textContent = this._t("Puffer oben");
+      gross.append(zahl, beschriftung);
+      karte.appendChild(this._klickbar(gross, puffer.oben));
+      this._bindungen.push(() => {
+        zahl.textContent = this._text(puffer.oben);
+      });
+    }
+
+    if (puffer.beladegrad) {
+      const zeile = this._statuszeile(puffer.beladegrad, "Beladegrad");
+      const spur = document.createElement("div");
+      spur.className = "puffer-spur";
+      const fuellung = document.createElement("i");
+      spur.appendChild(fuellung);
+      karte.append(zeile, spur);
+      this._bindungen.push(() => {
+        const zustand = this._zustand(puffer.beladegrad);
+        const anteil = zustand ? Number(zustand.state) : NaN;
+        fuellung.style.width = Number.isFinite(anteil) ? `${Math.min(Math.max(anteil, 0), 100)}%` : "0%";
+      });
+    }
+
+    karte.appendChild(this._auswahlFeld("Betriebswahl", puffer.betriebswahl, puffer.betriebswahl_hilfe));
+
+    if ((puffer.zeilen || []).length) {
+      const trenner = document.createElement("div");
+      trenner.className = "trenner";
+      karte.appendChild(trenner);
+      puffer.zeilen.forEach((zeile) => karte.appendChild(this._statuszeile(zeile.entity, zeile.titel)));
+    }
+    return karte;
+  }
 
   /**
    * Ein Zahlenwert der Anlage, direkt hier einstellbar.
