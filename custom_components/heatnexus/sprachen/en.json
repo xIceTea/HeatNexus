@@ -1812,5 +1812,6 @@
   "Tasten der Anlage hier hinzufügen.": "Add buttons of the system here.",
   "Noch keine Taste gewählt. Tasten fügst du unter „Ansicht bearbeiten“ hinzu.": "No button chosen yet. Add buttons under “Edit view”.",
   "Der Schnellzugriff zeigt höchstens {max} Tasten. Erst eine entfernen, dann hinzufügen.": "“Quick access” shows at most {max} buttons. Remove one first, then add.",
-  "Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden.": "The selection for quick access could not be saved."
+  "Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden.": "The selection for quick access could not be saved.",
+  "Abgeschaltet": "Disabled"
 }

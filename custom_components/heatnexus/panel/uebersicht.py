@@ -237,22 +237,37 @@ def schnellzugriff(
     return eintraege
 
 
-def schnellzugriff_ruhend(anlage: dict[str, Any]) -> list[str]:
-    """Kennungen der Tasten, deren Entität abgeschaltet oder ausgeblendet ist.
+def schnellzugriff_ruhend(
+    anlage: dict[str, Any], angeboten: list[dict[str, Any]]
+) -> list[dict[str, str]]:
+    """Tasten, die eine eigene Wahl behält, obwohl die Anlage sie gerade nicht anbietet.
 
-    Eine eigene Wahl behält sie beim Speichern; gezeigt werden sie nicht.
+    Es zählt jede Entität im Register, auch an ganz abgeschalteten Teilen; die Bedingungen
+    der Angebotsliste gelten hier nicht. Gezeigt werden sie nur unter „Ansicht bearbeiten“.
     """
-    kennungen = []
-    for teil in anlage["teile"]:
-        ruhend = {**teil, "entitaeten": teil.get("ruhend") or []}
-        for art, (muster, _, _, schluessel) in SCHNELLZUGRIFF.items():
+    vorhanden = {eintrag["kennung"] for eintrag in angeboten}
+    eintraege = []
+    for teil in [*anlage["teile"], *anlage.get("ruhende_teile", ())]:
+        gesamt = {**teil, "entitaeten": teil["entitaeten"] + (teil.get("ruhend") or [])}
+        for art, (muster, beschriftung, symbol, schluessel) in SCHNELLZUGRIFF.items():
+            kennung = _tastenkennung(teil, art)
+            if kennung in vorhanden:
+                continue
             if art == LADEN:
-                treffer = ww_ausloeser(ruhend)
+                treffer = ww_ausloeser(gesamt)
             else:
-                treffer = _schnellzugriff_ziel(ruhend, muster, schluessel)
-            if treffer is not None:
-                kennungen.append(_tastenkennung(teil, art))
-    return kennungen
+                treffer = _schnellzugriff_ziel(gesamt, muster, schluessel)
+            if treffer is None:
+                continue
+            eintraege.append(
+                {
+                    "kennung": kennung,
+                    "titel": beschriftung,
+                    "symbol": symbol,
+                    "teilname": teil["name"],
+                }
+            )
+    return eintraege
 
 
 def _leitwert_aus_uebersicht(teil: dict[str, Any]) -> dict[str, Any] | None:

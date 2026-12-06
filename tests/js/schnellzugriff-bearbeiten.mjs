@@ -178,13 +178,25 @@ element._anordnen = true;
 
 {
   // Abgeschaltet bleibt gespeichert und unsichtbar; was es im Register nicht mehr gibt, fällt beim Speichern weg.
-  const ruhend = { ...ANLAGE, schnellzugriff_ruhend: ["SN1-15-0|betriebswahl"] };
+  const ruhend = { ...ANLAGE, schnellzugriff_ruhend: [{ kennung: "SN1-15-0|betriebswahl", titel: "Betriebswahl", teilname: "Puffer 2", symbol: "mdi:tune" }] };
   element._anordnung = { einstellungen: { schnellzugriff: { [ANLAGE.id]: ["SN1-15-0|betriebswahl", "weg|art", "SN1-16-0|betriebswahl", "SN1-14-0|betriebswahl"] } } };
   element._anordnen = false;
   pruefen(JSON.stringify(gezeigt(element._schnellzugriff(ruhend))) === JSON.stringify(["SN1-16-0|betriebswahl", "SN1-14-0|betriebswahl"]), "Abgeschaltet: nicht gezeigt", gezeigt(element._schnellzugriff(ruhend)));
   element._anordnen = true;
-  element._schnellzugriff(ruhend).querySelectorAll(".schieberahmen")[0].querySelector(".schiebeleiste").querySelectorAll("button")[1].ausloesen("click");
+  const rahmen = (kennung) => element._schnellzugriff(ruhend).querySelectorAll(".schnellzugriff-eintrag").find((r) => r.dataset.wahl === kennung);
+  pruefen(JSON.stringify(gezeigt(element._schnellzugriff(ruhend))) === JSON.stringify(["SN1-15-0|betriebswahl", "SN1-16-0|betriebswahl", "SN1-14-0|betriebswahl"]), "Abgeschaltet: im Bearbeiten gezeigt", gezeigt(element._schnellzugriff(ruhend)));
+  const grau = rahmen("SN1-15-0|betriebswahl").querySelector(".taste");
+  pruefen(grau.disabled && text(grau).includes("Abgeschaltet") && text(grau).includes("Puffer 2"), "Abgeschaltet: ausgegraut mit Hinweis und Anlagenteil", text(grau));
+  rahmen("SN1-16-0|betriebswahl").querySelector(".schiebeleiste").querySelectorAll("button")[1].ausloesen("click");
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["SN1-15-0|betriebswahl", "SN1-14-0|betriebswahl", "SN1-16-0|betriebswahl"]), "Abgeschaltet: bleibt beim Speichern, Gelöschtes fällt weg", eigene());
+  rahmen("SN1-15-0|betriebswahl").querySelector(".schiebeleiste").querySelectorAll("button")[2].ausloesen("click");
+  pruefen(JSON.stringify(eigene()) === JSON.stringify(["SN1-14-0|betriebswahl", "SN1-16-0|betriebswahl"]), "Abgeschaltet: lässt sich entfernen", eigene());
+  element._anordnung = { einstellungen: { schnellzugriff: { [ANLAGE.id]: ["SN1-15-0|betriebswahl"] } } };
+  const nurRuhend = { ...ruhend, schnellzugriff: [] };
+  pruefen(element._schnellzugriff(nurRuhend) !== null && element._schnellzugriff(nurRuhend).querySelectorAll(".schnellzugriff-eintrag").length === 1, "Abgeschaltet: Karte bleibt im Bearbeiten, auch ohne angebotene Taste", null);
+  element._anordnen = false;
+  pruefen(element._schnellzugriff(nurRuhend) === null, "Abgeschaltet: ohne angebotene Taste keine Karte", null);
+  element._anordnen = true;
   element._anordnung = { einstellungen: { schnellzugriff: { [ANLAGE.id]: [...Array.from({ length: 11 }, (_, nr) => `teil${nr}|art`), "SN1-15-0|betriebswahl"] } } };
   const viele = { ...ruhend, schnellzugriff: [...TASTEN, ...Array.from({ length: 11 }, (_, nr) => taste(`teil${nr}|art`, `button.t${nr}`, "Taste", "Mehr", false))] };
   element._schnellzugriffUmschalten(viele, "SN1-60-0|reinigung");

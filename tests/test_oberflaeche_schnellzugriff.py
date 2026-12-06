@@ -66,7 +66,12 @@ def bearbeiten() -> dict:
         "„+ Taste“ je Anlage: Auswahl der eigenen Anlage",
         "„+ Taste“ je Anlage: speichert nur dort",
         "Abgeschaltet: nicht gezeigt",
+        "Abgeschaltet: im Bearbeiten gezeigt",
+        "Abgeschaltet: ausgegraut mit Hinweis und Anlagenteil",
         "Abgeschaltet: bleibt beim Speichern, Gelöschtes fällt weg",
+        "Abgeschaltet: lässt sich entfernen",
+        "Abgeschaltet: Karte bleibt im Bearbeiten, auch ohne angebotene Taste",
+        "Abgeschaltet: ohne angebotene Taste keine Karte",
         "Abgeschaltet: zählt zur Grenze und bleibt",
     ],
 )

@@ -442,8 +442,14 @@ def _gruppieren(teile: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """
     steuerungen = {t["anlage_id"] for t in teile.values() if t["anlage_id"]}
     anlagen: dict[str, dict[str, Any]] = {}
+    ruhende_teile = []
     for teil in teile.values():
-        if not teil["entitaeten"] or teil["id"] in steuerungen:
+        if teil["id"] in steuerungen:
+            continue
+        if not teil["entitaeten"]:
+            # Ganz abgeschaltet: kein Teil der Anlage, aber eine Wahl, die an ihm hängt, bleibt stehen.
+            if teil.get("ruhend"):
+                ruhende_teile.append(teil)
             continue
         anlage_id = teil["anlage_id"] or teil["id"]
         gruppe = anlagen.setdefault(
@@ -457,11 +463,15 @@ def _gruppieren(teile: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
                 # Der Config-Eintrag; seine Sprache gilt für die Seiten der Anlage.
                 "eintrag": teil["eintrag"],
                 "teile": [],
+                "ruhende_teile": [],
             },
         )
         gruppe["teile"].append(teil)
         teil["entitaeten"].sort(key=lambda e: e["name"])
 
+    for teil in ruhende_teile:
+        if gruppe := anlagen.get(teil["anlage_id"] or teil["id"]):
+            gruppe["ruhende_teile"].append(teil)
     for gruppe in anlagen.values():
         gruppe["steuerung_entitaeten"] = (teile.get(gruppe["id"]) or {}).get("entitaeten", [])
         _gruppe_abschliessen(gruppe)

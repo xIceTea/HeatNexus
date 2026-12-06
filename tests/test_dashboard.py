@@ -498,6 +498,54 @@ async def test_abgeschaltete_entitaeten_stehen_als_ruhend_beim_teil(hass, anlage
     assert geloescht.entity_id not in gelesen
 
 
+async def test_ein_ganz_abgeschaltetes_geraet_behaelt_seine_taste_im_schnellzugriff(hass, anlagen):
+    """Ohne sichtbare Entität ist das Gerät kein Teil der Anlage; seine Taste bleibt in der Wahl."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.panel.daten import anlage_daten
+
+    eigen = MockConfigEntry(domain=DOMAIN)
+    eigen.add_to_hass(hass)
+    geraete = dr.async_get(hass)
+
+    def geraet(kennung: str, name: str, **rest):
+        return geraete.async_get_or_create(
+            config_entry_id=eigen.entry_id, identifiers={(DOMAIN, kennung)}, name=name, **rest
+        )
+
+    steuerung = geraet("SN1", "Heizhaus")
+    kreis = geraet("SN1-14-0", "Heizkreis", via_device=(DOMAIN, "SN1"))
+    puffer = geraet("SN1-16-0", "Puffer", via_device=(DOMAIN, "SN1"))
+    geraete.async_update_device(puffer.id, disabled_by=dr.DeviceEntryDisabler.USER)
+    register = er.async_get(hass)
+    register.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "SN1-14-0-1-0",
+        config_entry=eigen,
+        device_id=kreis.id,
+        original_name="Vorlauftemperatur Ist",
+    )
+    register.async_get_or_create(
+        "select",
+        DOMAIN,
+        "SN1-16-20-15-0",
+        config_entry=eigen,
+        device_id=puffer.id,
+        original_name="Betriebswahl",
+        disabled_by=er.RegistryEntryDisabler.DEVICE,
+    )
+
+    [anlage] = anlagen.anlagen_lesen(hass)
+    assert anlage["id"] == steuerung.id
+    assert [teil["name"] for teil in anlage["teile"]] == ["Heizkreis"]
+    ruhend = anlage_daten(anlage)["schnellzugriff_ruhend"]
+    assert [(e["kennung"], e["teilname"]) for e in ruhend] == [("SN1-16-0|betriebswahl", "Puffer")]
+
+
 async def test_die_bezeichnung_eines_programms_kommt_mit(hass, anlagen):
     """Der Name bleibt der des Geräts; die Bezeichnung steht daneben."""
     from homeassistant.helpers import device_registry as dr

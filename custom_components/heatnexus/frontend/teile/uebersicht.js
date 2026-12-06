@@ -624,8 +624,11 @@ export const UebersichtMixin = (Basis) =>
     const alle = anlage.schnellzugriff || [];
     const hatEigene = Array.isArray((this._einstellungen().schnellzugriff || {})[anlage.id]);
     const kennungen = this._schnellzugriffKennungen(anlage);
-    const eintraege = kennungen.map((kennung) => alle.find((e) => e.kennung === kennung)).filter(Boolean);
-    if (!alle.length || (!eintraege.length && !hatEigene && !this._anordnen)) return null;
+    // Abgeschaltete Tasten der Wahl stehen nur unter „Ansicht bearbeiten“, ausgegraut zum Entfernen.
+    const ruhend = this._anordnen ? anlage.schnellzugriff_ruhend || [] : [];
+    const finden = (kennung) => alle.find((e) => e.kennung === kennung) || ruhend.find((e) => e.kennung === kennung);
+    const eintraege = kennungen.map(finden).filter(Boolean);
+    if ((!alle.length && !eintraege.length) || (!eintraege.length && !hatEigene && !this._anordnen)) return null;
     const karte = this._karte("Schnellzugriff");
     if (this._anordnen) {
       const plus = this._schnellzugriffPlus(anlage);
@@ -645,13 +648,13 @@ export const UebersichtMixin = (Basis) =>
     // „Warmwasser laden" allein übrig. Im zweispaltigen Raster stand sie dann
     // als halbe Kachel neben einem leeren Platz.
     // Eine Auswahl Nein/Ja mit bekannten Texten ist ein Auslöser und wird Taste.
-    const istAuswahl = (eintrag) => eintrag.entity.split(".")[0] === "select" && !eintrag.ein_option;
+    const istAuswahl = (eintrag) => Boolean(eintrag.entity) && eintrag.entity.split(".")[0] === "select" && !eintrag.ein_option;
     const tasten = eintraege.filter((eintrag) => !istAuswahl(eintrag));
     const alleinstehend = tasten.length === 1;
     const sichtbar = eintraege.map((eintrag) => eintrag.kennung);
 
     eintraege.forEach((roh) => {
-      const knoten = this._schnellzugriffKnoten(roh, istAuswahl(roh));
+      const knoten = roh.entity ? this._schnellzugriffKnoten(roh, istAuswahl(roh)) : this._schnellzugriffRuhend(roh);
       knoten.dataset.schnellzugriff = roh.kennung;
       const platz = this._anordnen ? this._schnellzugriffRahmen(anlage, knoten, roh.kennung, kennungen, sichtbar) : knoten;
       if (istAuswahl(roh) || alleinstehend) platz.style.gridColumn = "1 / -1";
@@ -677,6 +680,24 @@ export const UebersichtMixin = (Basis) =>
     return taste;
   }
 
+  /** Eine gewählte Taste, deren Entität abgeschaltet ist: ausgegraut mit Hinweis und dem Namen ihres Anlagenteils. */
+  _schnellzugriffRuhend(roh) {
+    const taste = document.createElement("button");
+    taste.type = "button";
+    taste.className = "taste";
+    taste.disabled = true;
+    taste.appendChild(this._symbolKnoten(roh.symbol || "mdi:gesture-tap-button"));
+    const beschriftung = document.createElement("div");
+    beschriftung.className = "beschriftung";
+    beschriftung.textContent = roh.titel;
+    this._anlagenteilAnhaengen(beschriftung, { anlagenteil: roh.teilname });
+    const hinweis = document.createElement("div");
+    hinweis.className = "rueckmeldung";
+    hinweis.textContent = this._t("Abgeschaltet");
+    taste.append(beschriftung, hinweis);
+    return taste;
+  }
+
   /** Die Kennungen, die der Schnellzugriff einer Anlage zeigt: die eigene Wahl, sonst die Vorgabe des Servers. */
   _schnellzugriffKennungen(anlage) {
     const eigene = (this._einstellungen().schnellzugriff || {})[anlage.id];
@@ -686,7 +707,7 @@ export const UebersichtMixin = (Basis) =>
 
   /** Kennungen, die die Wahl behält: angebotene Tasten und solche mit abgeschalteter Entität. */
   _schnellzugriffVorhanden(anlage) {
-    return new Set([...(anlage.schnellzugriff || []).map((eintrag) => eintrag.kennung), ...(anlage.schnellzugriff_ruhend || [])]);
+    return new Set([...(anlage.schnellzugriff || []), ...(anlage.schnellzugriff_ruhend || [])].map((eintrag) => eintrag.kennung));
   }
 
   /** Die Wahl einer Anlage speichern; Tasten, die es an der Anlage nicht mehr gibt, fallen dabei weg. */

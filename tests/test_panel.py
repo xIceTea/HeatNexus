@@ -1131,8 +1131,28 @@ def test_eine_abgeschaltete_taste_meldet_ihre_kennung_als_ruhend(panel):
 
     daten = panel.anlage_daten(anlage(puffer))
 
-    assert daten["schnellzugriff_ruhend"] == ["geraet_Puffer|betriebswahl"]
+    assert daten["schnellzugriff_ruhend"] == [
+        {
+            "kennung": "geraet_Puffer|betriebswahl",
+            "titel": "Betriebswahl",
+            "symbol": "mdi:tune",
+            "teilname": "Puffer",
+        }
+    ]
     assert not any(e["kennung"] == "geraet_Puffer|betriebswahl" for e in daten["schnellzugriff"])
+
+
+def test_warmwasser_laden_bleibt_in_der_wahl_wenn_der_istwert_abgeschaltet_ist(panel):
+    """Ohne sichtbaren Istwert und ohne Warmwasserkreis bietet die Anlage die Taste nicht an."""
+    ausloeser = entitaet("switch.freigabe", "Freigabe starten", adresse="2/16")
+    kreis = teil("HK1", 14, [ausloeser, entitaet("select.betriebswahl", "Betriebswahl")])
+    kreis["ruhend"] = [entitaet("sensor.ww_ist", "Warmwasser Ist-Temperatur")]
+
+    daten = panel.anlage_daten(anlage(kreis))
+
+    assert "geraet_HK1|warmwasser_laden" not in [e["kennung"] for e in daten["schnellzugriff"]]
+    ruhend = [e["kennung"] for e in daten["schnellzugriff_ruhend"]]
+    assert ruhend == ["geraet_HK1|warmwasser_laden"]
 
 
 def test_die_kennung_haengt_nicht_am_namen_des_anlagenteils(panel):
