@@ -704,7 +704,12 @@ def test_alle_zusammen_gilt_auch_in_der_steuerung(durchlauf):
 def test_hilfe_unter_alle_nennt_jede_erklaerung_einmal(durchlauf):
     hilfe = durchlauf["alleZusammen"]["hilfe"]
     assert hilfe["raster"] == 1
-    assert sorted(hilfe["eintraege"]) == ["Heizgrenze", "Kessel", "Puffer"]
+    assert sorted(hilfe["eintraege"]) == ["Heizgrenze", "Kessel", "Puffer, Pufferspeicher"]
+
+
+def test_die_hilfe_steht_zugeklappt(durchlauf):
+    """Die Liste zeigt nur Überschriften; ein Tipp klappt den Text auf."""
+    assert durchlauf["alleZusammen"]["hilfe"]["offen"] == 0
 
 
 def test_schliessen_im_menue_der_anordnung_schliesst_das_fenster(durchlauf):
