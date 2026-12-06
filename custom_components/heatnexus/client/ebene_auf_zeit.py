@@ -40,6 +40,8 @@ SPIELRAUM_S = 2
 LESEN_MAX_S = 300
 # Seite über `count=<n>` an Steuerungen, die ohne `count` zehn Einträge liefern und `count=-1` nicht kennen.
 GROSSE_SEITE = 50
+# Anzahl eines Menüs, das keine gültige nennt: Gelesen wird bis zur kurzen Seite.
+OHNE_ANZAHL = MENU_SEITEN_MAX * MENU_PAGE_SIZE
 
 
 class SitzungFehler(Exception):
@@ -52,7 +54,7 @@ class SitzungFehler(Exception):
 
 @dataclass
 class Menue:
-    """Ein Menü mit Werten der Service- oder Werksebene: Anzahl, Ebenen, Beginn der Lesung (monoton)."""
+    """Ein Menü mit Werten der Service- oder Werksebene: Anzahl, Ebenen, Stand der Lesung (monoton)."""
 
     anzahl: int
     ebenen: set[str]
@@ -69,7 +71,7 @@ def _anzahl(roh: Any) -> int:
     """Einträge eines Menüs laut Anlage; ohne gültige Zahl wird bis zur kurzen Seite gelesen."""
     wert = endliche_zahl(roh)
     if wert is None or wert < 0 or not wert.is_integer():
-        return MENU_SEITEN_MAX * MENU_PAGE_SIZE
+        return OHNE_ANZAHL
     return int(wert)
 
 
@@ -156,9 +158,9 @@ class Sitzung:
         self._klaeren = asyncio.Lock()
         # Ob die Steuerung Seiten über `count=<n>` liefert; offen bis zur ersten großen Seite.
         self._grosse_seite: bool | None = None
-        # Menüs des Geräts und die davon beim Öffnen noch nicht gelesenen; vor der Menüliste `None`.
+        # Menüs des Geräts und die davon beim Öffnen noch nicht gelesenen samt Anzahl; vor der Menüliste `None`.
         self._menuezahl: int | None = None
-        self._ausstehend: set[str] = set()
+        self._ausstehend: dict[str, int] = {}
         self._woerterbuch = texte.Woerterbuch(client.sprache)
         self._ebene_von = ebene_je_adresse(fct_type)
         _, self._bereich_von = client._ebenen_und_gruppen(get_layers(fct_type) or {})
@@ -185,16 +187,17 @@ class Sitzung:
             }
 
     async def oeffnen(self) -> None:
-        """Alle Menüs einmal lesen, jedes gleich übernehmen; was das Gerät nicht führt, fällt danach weg.
+        """Die noch nicht gelesenen Menüs lesen, jedes gleich übernehmen; danach fällt weg, was das Gerät nicht führt.
 
-        Nach `LESEN_MAX_S` gilt das Lesen als gescheitert; gelesene Menüs bleiben. Ohne die Sperre,
-        damit ein schon gelesener Wert während des Lesens geschrieben werden kann.
+        Nach `LESEN_MAX_S` gilt das Lesen als gescheitert; Gelesenes bleibt, ein neuer Aufruf liest den Rest.
+        Ohne die Sperre, damit ein schon gelesener Wert während des Lesens geschrieben werden kann.
         """
         try:
             async with asyncio.timeout(LESEN_MAX_S):
-                menues = await self._menueliste()
-                self._menuezahl, self._ausstehend = len(menues), set(menues)
-                await self._menues_lesen(menues)
+                if self._menuezahl is None:
+                    menues = await self._menueliste()
+                    self._menuezahl, self._ausstehend = len(menues), dict(menues)
+                await self._menues_lesen(dict(self._ausstehend), je_menue=True)
         except TimeoutError:
             raise SitzungFehler("zeitueberschreitung") from None
         self._werte = {oid: eintrag for oid, eintrag in self._werte.items() if eintrag["gelesen"]}
@@ -254,17 +257,19 @@ class Sitzung:
         except (aiohttp.ClientError, CannotConnect, TimeoutError) as fehler:
             raise SitzungFehler("nicht_erreichbar") from fehler
 
-    async def _menues_lesen(self, menues: dict[str, int]) -> None:
+    async def _menues_lesen(self, menues: dict[str, int], je_menue: bool = False) -> None:
         """Die Menüs gemeinsam lesen und jedes übernehmen, sobald es da ist.
 
-        Die Warteschlange des Clients begrenzt, wie viele gleichzeitig. Gelesene Menüs gelten ab
-        dem Beginn der Runde, auch wenn ein anderes scheitert; dessen Fehler folgt danach.
+        Die Warteschlange des Clients begrenzt, wie viele gleichzeitig. Ein Menü gilt ab dem Beginn der
+        Runde, mit `je_menue` ab seiner eigenen Lesung; scheitert ein anderes, folgt dessen Fehler danach.
         """
         beginn = time.monotonic()
 
         async def eines(name: str, anzahl: int) -> None:
-            self._menue_uebernehmen(name, anzahl, await self._menue_lesen(name, anzahl), beginn)
-            self._ausstehend.discard(name)
+            eintraege = await self._menue_lesen(name, anzahl)
+            stand = time.monotonic() if je_menue else beginn
+            self._menue_uebernehmen(name, anzahl, eintraege, stand)
+            self._ausstehend.pop(name, None)
 
         ergebnisse = await asyncio.gather(
             *(eines(name, anzahl) for name, anzahl in menues.items()), return_exceptions=True
@@ -309,6 +314,7 @@ class Sitzung:
         """Seitenweise bis zur kurzen Seite oder `anzahl`, höchstens `MENU_SEITEN_MAX` Seiten.
 
         Eine Seite ohne neue Adresse beendet das Lesen, etwa wenn die Steuerung `offset` übergeht.
+        Kommt eine große Seite kürzer, obwohl `anzahl` mehr nennt, geht es in Zehnerseiten weiter.
         """
         eintraege: dict[str, dict] = {}
         versatz = 0
@@ -323,6 +329,12 @@ class Sitzung:
                 if isinstance(m, dict) and m.get("OID") and str(m["OID"]) not in eintraege
             }
             eintraege.update(neu)
+            gekappt = groesse > MENU_PAGE_SIZE and neu and len(data) < groesse
+            if gekappt and anzahl != OHNE_ANZAHL and len(eintraege) < anzahl:
+                # Diese Steuerung kappt `count`; der Rest kommt in Zehnerseiten.
+                self._grosse_seite = False
+                versatz += len(data)
+                continue
             versatz += groesse
             if not neu or len(data) < groesse or len(eintraege) >= anzahl:
                 break
@@ -332,7 +344,7 @@ class Sitzung:
         """Eine Seite ab `versatz` und ihre Größe; eine große, solange die Steuerung sie liefert.
 
         Scheitert die große Seite, oder bringt die erste nicht mehr als zehn Einträge, liest diese
-        Stelle in zehn; hat noch keine große Seite getragen, bleibt es für die Sitzung dabei.
+        Stelle in zehn; hat noch keine große Seite getragen oder wurde eine gekappt, bleibt es dabei.
         """
         if rest > MENU_PAGE_SIZE and self._grosse_seite is not False:
             data, status = await self._abruf(f"{basis}?count={GROSSE_SEITE}&offset={versatz}")
@@ -347,7 +359,7 @@ class Sitzung:
         return data, MENU_PAGE_SIZE
 
     def _menue_uebernehmen(
-        self, menue: str, anzahl: int, eintraege: list[dict], beginn: float
+        self, menue: str, anzahl: int, eintraege: list[dict], stand: float
     ) -> None:
         """Gelesene Werte nur über den Wert auffrischen; neue und solche aus dem Gerüst ganz anlegen."""
         ebenen: set[str] = set()
@@ -363,7 +375,7 @@ class Sitzung:
                 continue
             ebenen.add(eintrag["ebene"])
         if ebenen:
-            self._menues[menue] = Menue(anzahl, ebenen, beginn)
+            self._menues[menue] = Menue(anzahl, ebenen, stand)
 
     def _ebene(self, oid: str) -> str | None:
         """Service- oder Werksebene einer Adresse, sonst `None`.

@@ -695,3 +695,83 @@ async def test_oeffnen_endet_an_der_zeitgrenze(monkeypatch, antwort_nach):
     with pytest.raises(SitzungFehler, match="zeitueberschreitung"):
         await sitzung.oeffnen()
     assert any(eintrag["gelesen"] for eintrag in sitzung._werte.values()), "Gelesenes bleibt"
+
+
+async def test_nach_der_zeitgrenze_liest_ein_neues_oeffnen_nur_den_rest(monkeypatch):
+    import asyncio
+
+    from custom_components.heatnexus.client import ebene_auf_zeit
+    from custom_components.heatnexus.client.ebene_auf_zeit import SitzungFehler
+
+    monkeypatch.setattr(ebene_auf_zeit, "LESEN_MAX_S", 0.05)
+    client, spiel, sitzung = await _sitzung()
+    menues = spiel.funktionen[KESSEL]["menus"]
+    haengt, abruf, frei = max(menues, key=int), client._menue_abruf, asyncio.Event()
+
+    async def _menue_abruf(url):
+        if url.partition("?")[0].endswith(f"{KESSEL}/{haengt}"):
+            await frei.wait()
+        return await abruf(url)
+
+    client._menue_abruf = _menue_abruf
+    with pytest.raises(SitzungFehler, match="zeitueberschreitung"):
+        await sitzung.oeffnen()
+    assert sitzung.fortschritt == (len(menues) - 1, len(menues))
+
+    frei.set()
+    spiel.anfragen.clear()
+    await sitzung.oeffnen()
+    assert sitzung.fortschritt == (len(menues), len(menues))
+    assert {url.partition("?")[0] for url, _ in spiel.anfragen} == {
+        f"/api/1.0/lookup{KESSEL}/{haengt}"
+    }, "nur das fehlende Menü, ohne Menüliste"
+    assert all(eintrag["gelesen"] for eintrag in sitzung._werte.values())
+
+
+async def test_nach_langem_ersten_lesen_liest_der_naechste_takt_nichts_nach(monkeypatch):
+    """Jedes Menü gilt ab seiner eigenen Lesung, nicht ab dem Beginn des Lesens."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.client import ebene_auf_zeit
+
+    uhr = SimpleNamespace(jetzt=1000.0)
+    monkeypatch.setattr(ebene_auf_zeit, "time", SimpleNamespace(monotonic=lambda: uhr.jetzt))
+    client, spiel, sitzung = await _sitzung()
+    frei, abruf = asyncio.Event(), client._menue_abruf
+
+    async def _haelt(url):
+        if not url.partition("?")[0].endswith(f"lookup{KESSEL}"):
+            await frei.wait()
+        return await abruf(url)
+
+    client._menue_abruf = _haelt
+    lauf = asyncio.create_task(sitzung.oeffnen())
+    for _ in range(100):
+        await asyncio.sleep(0)
+    uhr.jetzt += 40  # die Steuerung liefert die Menüs erst nach 40 s
+    frei.set()
+    await lauf
+    spiel.anfragen.clear()
+
+    uhr.jetzt += 1
+    await sitzung.lesen("service")
+    assert not spiel.anfragen, "der erste Takt nach dem Lesen liest die Ebene nicht noch einmal"
+
+
+async def test_gekappte_grosse_seite_liest_den_rest_in_zehnerseiten():
+    _, _, sitzung = await _sitzung()
+    sitzung._sammeln = False
+    eintraege = [{"OID": f"{KESSEL}/99/{i}/0"} for i in range(50)]
+    abrufe, sitzung.client._menue_abruf = _menue_mit(
+        eintraege, lambda v: (eintraege[v : v + 20], 200)
+    )
+
+    assert len(await sitzung._menue_lesen("100", 50)) == 50
+    assert abrufe == [
+        f"{KESSEL}/100?count=50&offset=0",
+        f"{KESSEL}/100?offset=20",
+        f"{KESSEL}/100?offset=30",
+        f"{KESSEL}/100?offset=40",
+    ]
+    assert sitzung._grosse_seite is False
