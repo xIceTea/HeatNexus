@@ -23,6 +23,8 @@ const mitAbstand = (text) => String(text).replace(/(\d)(\p{L})/gu, "$1 $2");
 // Attribute tragen vor °C ein normales Leerzeichen, weil Vorlagen sie lesen; die Anzeige trennt schmal.
 export const schmalVorGrad = (text) => String(text).replace(/(\d) °C/g, "$1\u202f°C");
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
+/** Nachkommastellen einer Zahl, so wie JavaScript sie schreibt; „0.5“ hat eine. */
+export const stellenVon = (zahl) => (String(zahl ?? "").split(".")[1] || "").length;
 const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === ".";
 // Ein und Aus je Sprache und Geräteklasse, wörtlich aus den Übersetzungen von Home Assistant
 // (`binary_sensor`, `switch`). Eine eigene Tabelle, weil „Getrennt“ im Wörterbuch „Separate“ heißt.
@@ -127,7 +129,7 @@ export const WerteMixin = (Basis) =>
       const eintrag = (this._hass.entities && this._hass.entities[entity]) || {};
       // Wie `getNumberFormatOptions` in HA: ein ganzer Schritt bei ganzem Wert zeigt keine Nachkommastelle.
       const ganz = Number.isInteger(Number(attributes.step)) && Number.isInteger(zahl);
-      const stellen = eintrag.display_precision ?? (ganz ? 0 : (state.split(".")[1] || "").length);
+      const stellen = eintrag.display_precision ?? (ganz ? 0 : stellenVon(state));
       const text = zahl.toLocaleString(sprache, { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
       if (!einheit) return text;
       const leer = einheit === "°" || (einheit === "%" && !LEER_VOR_PROZENT.includes(grundsprache(sprache))) ? "" : einheit === "°C" ? "\u202f" : " ";

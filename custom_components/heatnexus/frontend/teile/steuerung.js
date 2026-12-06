@@ -10,6 +10,7 @@
  */
 
 import { ANNAHME_MS, OHNE_WERT, SOLLWERT_WARTEN_MS, ZAHL_VERZOEGERUNG_MS } from "../ordnung.js";
+import { stellenVon } from "./werte.js";
 
 export const SteuerungMixin = (Basis) =>
   class extends Basis {
@@ -488,8 +489,7 @@ export const SteuerungMixin = (Basis) =>
     if (feld.min !== "" && neu < Number(feld.min)) neu = Number(feld.min);
     if (feld.max !== "" && neu > Number(feld.max)) neu = Number(feld.max);
     // Nachkommastellen der Schrittweite übernehmen, sonst steht „4.9999" da.
-    const stellen = (String(schritt).split(".")[1] || "").length;
-    feld.value = neu.toFixed(stellen);
+    feld.value = neu.toFixed(stellenVon(schritt));
     anstossen();
   }
 
