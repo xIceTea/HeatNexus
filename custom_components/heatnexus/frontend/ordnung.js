@@ -360,6 +360,12 @@ export const KACHELN_BREIT_MAX = 256;
 export const HINWEISE_MAX = 128;
 // Für so viele Anlagen merkt sich die Automatik den gewählten Heizkreis. Muss zu `HEIZKREISWAHL_MAX` in `anordnung.py` passen.
 export const HEIZKREISWAHL_MAX = 32;
+// Einstellungen, die das Zurücksetzen eines Reiters mit dessen Anordnung löscht. Muss zu
+// `MIT_DEM_REITER` in `anordnung.py` passen.
+export const MIT_DEM_REITER = {
+  uebersicht: ["im_blick", "schnellzugriff"],
+  befund: ["gruppen_versteckt", "kacheln_breit"],
+};
 
 /** Wo eine Wahl der Darstellung im Browser liegt. */
 export function darstellungSpeicher(schluessel) {

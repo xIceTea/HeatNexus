@@ -226,7 +226,17 @@ export const BefundBlickMixin = (Basis) =>
         })),
         gewaehlt: (stelle) => this._imBlickGewaehlt(stelle),
         umschalten: (stelle) => this._imBlickUmschalten(stelle, { melden: false }),
+        standard: {
+          eigen: () => Array.isArray((this._einstellungen().im_blick || {})[anlage.id]),
+          tun: () => this._imBlickStandard(anlage.id),
+        },
       });
+    }
+
+    /** Die eigene Wahl einer Anlage verwerfen; danach zeigt „Im Blick“ wieder die Vorgabe. */
+    _imBlickStandard(anlageId) {
+      const bisher = Object.entries(this._einstellungen().im_blick || {}).filter(([id]) => id !== anlageId);
+      this._einstellungSetzen({ im_blick: Object.fromEntries(bisher) }, "Die Auswahl für die Übersicht konnte nicht gespeichert werden.");
     }
 
     /** Eine Zeile der Auswahl: Häkchen, Name und der Wert wie auf der Kachel. */

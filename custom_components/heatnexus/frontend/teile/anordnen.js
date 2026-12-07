@@ -11,6 +11,7 @@
 
 import {
   BREITE_MAX,
+  MIT_DEM_REITER,
   REITER,
   SPEICHERN_MS,
   ablegen,
@@ -444,8 +445,8 @@ export const AnordnenMixin = (Basis) =>
     const mehr = document.createElement("button");
     mehr.type = "button";
     mehr.className = "anordnen-taste mehr";
-    mehr.title = this._t("Weitere Optionen");
-    mehr.setAttribute("aria-label", this._t("Weitere Optionen"));
+    mehr.title = this._t("Standard wiederherstellen");
+    mehr.setAttribute("aria-label", this._t("Standard wiederherstellen"));
     mehr.appendChild(this._symbolKnoten("mdi:dots-vertical"));
     mehr.addEventListener("click", () => this._anordnenMenue());
     leiste.appendChild(mehr);
@@ -453,25 +454,27 @@ export const AnordnenMixin = (Basis) =>
     return leiste;
   }
 
-  /** Das Menü hinter „⋮": nur das Zurücksetzen, jeweils mit Rückfrage. */
+  /** Das Menü hinter „⋮": den Standard für diesen oder alle Reiter wiederherstellen, jeweils mit Rückfrage. */
   _anordnenMenue() {
     const reiterName = this._t((REITER.find((r) => r.schluessel === this._reiter) || {}).titel || "Reiter");
-    this._menueDialog("Anordnung zurücksetzen", [
+    this._menueDialog("Standard wiederherstellen", [
       {
         titel: this._tMit("Nur „{reiter}“ zurücksetzen", { reiter: reiterName }),
         symbol: "mdi:restore",
-        frage: this._tMit(
-          "Die eigene Anordnung des Reiters „{reiter}“ verwerfen und zur Standardanordnung zurückgehen?",
-          { reiter: reiterName }
-        ),
+        frage: [
+          this._tMit("Die eigene Anordnung des Reiters „{reiter}“ verwerfen und zur Standardanordnung zurückgehen?", { reiter: reiterName }),
+          ...(MIT_DEM_REITER[this._reiter] || []).includes("schnellzugriff")
+            ? [this._t("Schnellzugriff und „Im Blick“ zeigen danach wieder den Standard.")]
+            : [],
+        ].join(" "),
         tun: () => this._zuruecksetzen(this._reiter),
       },
       {
         titel: "Alle Reiter zurücksetzen",
         symbol: "mdi:restore-alert",
         frage:
-          "Die eigene Anordnung aller vier Reiter verwerfen? Reihenfolge, " +
-          "Breiten, ausgeblendete Karten und Spaltenzahl gehen dabei verloren.",
+          "Die eigene Anordnung aller Reiter verwerfen? Reihenfolge, Breiten, ausgeblendete Karten, " +
+          "Spaltenzahl und die Wahl für Schnellzugriff und „Im Blick“ gehen dabei verloren. Die Darstellung bleibt.",
         tun: () => this._zuruecksetzen(null),
       },
     ]);
@@ -483,18 +486,13 @@ export const AnordnenMixin = (Basis) =>
       this._speicherAuftrag = null;
       this._speicherNutzlast = null;
     }
-    if (reiter) {
-      const rest = { ...this._anordnung };
-      delete rest[reiter];
-      // Wie am Server gehen ausgeblendete Gruppen und breite Kacheln mit dem Reiter Auswertung zurück.
-      if (reiter === "befund" && rest.einstellungen) {
-        const { gruppen_versteckt: _weg, kacheln_breit: _breit, ...einstellungen } = rest.einstellungen;
-        rest.einstellungen = einstellungen;
-      }
-      this._anordnung = rest;
-    } else {
-      this._anordnung = {};
-    }
+    // Wie am Server gehen die Einstellungen eines Reiters mit ihm zurück; die Darstellung bleibt.
+    const reiterliste = reiter ? [reiter] : REITER.map((r) => r.schluessel);
+    const mitReiter = new Set(reiterliste.flatMap((r) => MIT_DEM_REITER[r] || []));
+    const rest = { ...this._anordnung };
+    reiterliste.forEach((r) => delete rest[r]);
+    if (rest.einstellungen) rest.einstellungen = Object.fromEntries(Object.entries(rest.einstellungen).filter(([k]) => !mitReiter.has(k)));
+    this._anordnung = rest;
     this._gebaut = false;
     this._zeichnen();
     try {

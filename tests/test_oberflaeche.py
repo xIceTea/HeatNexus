@@ -2501,12 +2501,11 @@ def test_der_systemstatus_meldet_nichts_fehlendes_wenn_das_schaubild_alles_zeigt
 
 
 def test_der_schnellzugriff_zeigt_nur_die_vorgabe(durchlauf):
-    """Ohne eigene Wahl stehen die Tasten der Kesselkarte nur im Reiter Steuerung."""
+    """Ohne eigene Wahl zeigt der Schnellzugriff die Vorgabe, auch Tasten der Kesselkarte."""
     seite = durchlauf["uebersichtSeite"]
     assert seite["nurVorgabe"] == 1
     assert seite["ohneVorgabe"] is None
-    assert seite["sichtbar"]["schnell"]
-    assert not {"Serviceausbrand", "Brennstoff wählen"} & set(seite["sichtbar"]["schnell"])
+    assert "Serviceausbrand" in seite["sichtbar"]["schnell"]
 
 
 def test_der_anlagenteil_im_schnellzugriff_steht_als_name_der_steuerung(durchlauf):

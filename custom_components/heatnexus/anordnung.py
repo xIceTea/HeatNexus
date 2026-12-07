@@ -178,8 +178,12 @@ HINWEISLISTE = vol.All([_kennung], vol.Length(max=HINWEISE_MAX))
 # Muss zu `HEIZKREISWAHL_MAX` in `frontend/ordnung.js` passen.
 HEIZKREISWAHL_MAX = 32
 HEIZKREISWAHL = vol.All({_kennung: _kennung}, vol.Length(max=HEIZKREISWAHL_MAX))
-# Einstellungen, die „Zurücksetzen“ eines Reiters mit dessen Anordnung löscht; muss zu anordnen.js passen.
-MIT_DEM_REITER = {"befund": ("gruppen_versteckt", "kacheln_breit")}
+# Einstellungen, die „Zurücksetzen“ eines Reiters mit dessen Anordnung löscht; muss zu
+# `MIT_DEM_REITER` in `frontend/ordnung.js` passen.
+MIT_DEM_REITER = {
+    "uebersicht": ("im_blick", "schnellzugriff"),
+    "befund": ("gruppen_versteckt", "kacheln_breit"),
+}
 
 # Jede Einstellung gilt für die ganze Oberfläche; `im_blick` und `schnellzugriff` tragen die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
@@ -296,23 +300,21 @@ async def einstellungen_setzen(
 async def anordnung_zuruecksetzen(
     hass: HomeAssistant, benutzer_id: str, reiter: str | None = None
 ) -> None:
-    """Auf die Standardanordnung zurückgehen – ein Reiter oder alle."""
+    """Auf die Standardanordnung zurückgehen – ein Reiter oder alle; die Darstellung bleibt."""
     alle = dict(await _laden(hass))
-    if reiter is None:
-        alle.pop(benutzer_id, None)
+    eigene = dict(alle.get(benutzer_id) or {})
+    reiterliste = REITER if reiter is None else (reiter,)
+    mit_reiter = {k for r in reiterliste for k in MIT_DEM_REITER.get(r, ())}
+    for r in reiterliste:
+        eigene.pop(r, None)
+    if any(k in (eigene.get(EINSTELLUNGEN) or {}) for k in mit_reiter):
+        eigene[EINSTELLUNGEN] = {
+            k: v for k, v in eigene[EINSTELLUNGEN].items() if k not in mit_reiter
+        }
+    if eigene:
+        alle[benutzer_id] = eigene
     else:
-        eigene = dict(alle.get(benutzer_id) or {})
-        eigene.pop(reiter, None)
-        # Ausgeblendete Gruppen und breite Kacheln gehören zum Reiter Auswertung und gehen mit ihm zurück.
-        mit_reiter = MIT_DEM_REITER.get(reiter, ())
-        if any(k in (eigene.get(EINSTELLUNGEN) or {}) for k in mit_reiter):
-            eigene[EINSTELLUNGEN] = {
-                k: v for k, v in eigene[EINSTELLUNGEN].items() if k not in mit_reiter
-            }
-        if eigene:
-            alle[benutzer_id] = eigene
-        else:
-            alle.pop(benutzer_id, None)
+        alle.pop(benutzer_id, None)
     await _sichern(hass, alle)
 
 

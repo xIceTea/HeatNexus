@@ -456,8 +456,9 @@ export const BausteineMixin = (Basis) =>
     /**
      * Ein Fenster zum An- und Abwählen, nach Gruppen gegliedert: `gruppen` ist eine Liste aus
      * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, das Häkchen folgt `gewaehlt(wahl)`.
+     * Mit `standard: { eigen, tun }` steht „Standard wiederherstellen“ in der Leiste, bedienbar bei eigener Wahl.
      */
-    _wahlfenster({ klasse, titel, ort, hinweis, gruppen, gewaehlt, umschalten }) {
+    _wahlfenster({ klasse, titel, ort, hinweis, gruppen, gewaehlt, umschalten, standard }) {
       const knoten = (tag, name, text) => {
         const el = document.createElement(tag);
         el.className = name;
@@ -480,7 +481,11 @@ export const BausteineMixin = (Basis) =>
           liste.appendChild(zeile);
         });
       });
-      const auffrischen = () => alle.forEach(([zeile, wahl]) => zeile.setAttribute("aria-pressed", String(gewaehlt(wahl))));
+      const zurueck = standard ? knoten("button", "dialog-taste wahl-standard", this._t("Standard wiederherstellen")) : null;
+      const auffrischen = () => {
+        alle.forEach(([zeile, wahl]) => zeile.setAttribute("aria-pressed", String(gewaehlt(wahl))));
+        if (zurueck) zurueck.disabled = !standard.eigen();
+      };
       alle.forEach(([zeile, wahl]) =>
         zeile.addEventListener("click", () => {
           umschalten(wahl);
@@ -489,6 +494,14 @@ export const BausteineMixin = (Basis) =>
       );
       auffrischen();
       const leiste = knoten("div", "dialog-leiste");
+      if (zurueck) {
+        zurueck.type = "button";
+        zurueck.addEventListener("click", () => {
+          standard.tun();
+          auffrischen();
+        });
+        leiste.appendChild(zurueck);
+      }
       const schliessen = knoten("button", "dialog-taste", this._t("Schließen"));
       schliessen.type = "button";
       leiste.appendChild(schliessen);

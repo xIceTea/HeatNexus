@@ -62,7 +62,7 @@ element._anordnen = true;
   letzte.ausloesen("click");
   const auswahl = wurzel.querySelector(".imblick-auswahl");
   pruefen(auswahl, "Leere Kachel öffnet die Auswahl", null);
-  auswahl.querySelector(".dialog-taste").ausloesen("click");
+  auswahl.querySelectorAll(".dialog-taste").at(-1).ausloesen("click");
 }
 
 element._anordnen = true;
@@ -100,7 +100,12 @@ element._anordnen = true;
   pruefen(zeile("Vorlauf unter Soll").getAttribute("aria-pressed") === "true", "Antippen setzt das Häkchen", null);
   zeile("Räume am Ziel").ausloesen("click");
   pruefen(JSON.stringify(eigene()) === JSON.stringify(["/1/60/0|laufzeit", "hk|vorlauf"]) && zeile("Räume am Ziel").getAttribute("aria-pressed") === "false", "Erneutes Antippen heftet ab", eigene());
-  auswahl.querySelector(".dialog-taste").ausloesen("click");
+  const standard = auswahl.querySelector(".wahl-standard");
+  pruefen(standard && text(standard) === "Standard wiederherstellen" && standard.disabled === false, "Auswahl: „Standard wiederherstellen“ bei eigener Wahl", text(standard));
+  standard.ausloesen("click");
+  pruefen(eigene() === undefined && standard.disabled === true && JSON.stringify(gesendet.at(-1).einstellungen) === '{"im_blick":{}}', "„Standard wiederherstellen“ verwirft die eigene Wahl", gesendet.at(-1));
+  element._anordnung = { einstellungen: { im_blick: { [ANLAGE.id]: ["/1/60/0|laufzeit", "hk|vorlauf"] } } };
+  auswahl.querySelectorAll(".dialog-taste").at(-1).ausloesen("click");
   pruefen(!wurzel.querySelector(".imblick-auswahl"), "Schließen schließt die Auswahl", null);
 }
 

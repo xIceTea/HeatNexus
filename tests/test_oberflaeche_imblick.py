@@ -52,6 +52,8 @@ def bearbeiten() -> dict:
         "Antippen speichert",
         "Antippen setzt das Häkchen",
         "Erneutes Antippen heftet ab",
+        "Auswahl: „Standard wiederherstellen“ bei eigener Wahl",
+        "„Standard wiederherstellen“ verwirft die eigene Wahl",
         "Schließen schließt die Auswahl",
         "Bearbeiten: Kacheln lassen sich ziehen",
         "Ziehen: die Karte darum zieht nicht mit",

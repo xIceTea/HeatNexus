@@ -317,4 +317,8 @@ export const BEFUND = `
   .imblick-zeile[aria-pressed="true"] .imblick-haken { background: var(--hn-akzent); border-color: var(--hn-akzent); color: var(--hn-grund); }
   .imblick-wert { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
   .imblick-wert.befund-leise { font-weight: normal; }
+  /* „Standard wiederherstellen“ links, Schließen rechts; am schmalen Handy untereinander. */
+  .imblick-auswahl > .dialog-leiste { flex-wrap: wrap; }
+  .wahl-standard { margin-right: auto; }
+  .wahl-standard:disabled { opacity: var(--hn-gesperrt); cursor: default; pointer-events: none; }
 `;

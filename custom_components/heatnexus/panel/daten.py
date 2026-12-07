@@ -182,7 +182,7 @@ def anlage_daten(
         "stoerspeicher": steuerungsentitaet(anlage, "stoerspeicher"),
         "anlagenzustand": steuerungsentitaet(anlage, "anlagenzustand"),
         "verbindung": steuerungsentitaet(anlage, "verbindung"),
-        "schnellzugriff": (tasten := uebersicht.schnellzugriff(anlage, alle, bedienung["kessel"])),
+        "schnellzugriff": (tasten := uebersicht.schnellzugriff(anlage, alle)),
         # Gewählte Tasten mit abgeschalteter Entität: Sie bleiben in der Wahl, gezeigt nur im Bearbeiten.
         "schnellzugriff_ruhend": uebersicht.schnellzugriff_ruhend(anlage, tasten),
         # Nur Messwerte: Ein Einsteller trägt oft denselben Namen wie der

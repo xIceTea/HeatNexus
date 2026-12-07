@@ -132,8 +132,8 @@ HILFE_KARTEN = {
         "Auswertung machst du mit der runden Taste an ihrer Ecke breiter. "
         "Unter „Im Blick“"
         " fügt „+ Kennwert“ weitere Kennwerte hinzu, im Schnellzugriff „+ Taste“ weitere"
-        " Tasten. Die Anordnung gilt nur für"
-        " dich; das Menü in der Leiste setzt sie zurück."
+        " Tasten. Die Anordnung gilt nur für dich. „Standard wiederherstellen“ im Menü der Leiste"
+        " setzt einen Reiter zurück, im Fenster von „+ Kennwert“ und „+ Taste“ die Wahl der Anlage."
     ),
     "Darstellung": (
         "Im Werkzeugmenü oben rechts legt „Darstellung“ fest, wie HeatNexus "
