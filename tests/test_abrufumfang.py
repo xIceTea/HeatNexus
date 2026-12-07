@@ -124,16 +124,16 @@ async def test_abfragemenge_der_touch_nachbildung_aus_dem_echten_abrufplan():
     budget_am(client)
 
     schongang = client.abrufumfang()
-    assert schongang["adressen"] == 44
-    assert schongang["adressen_je_klasse"] == {"fast": 15, "normal": 10, "slow": 18, "taeglich": 1}
+    assert schongang["adressen"] == 45
+    assert schongang["adressen_je_klasse"] == {"fast": 15, "normal": 10, "slow": 19, "taeglich": 1}
     # Meldungen und Störspeicher je Durchlauf, die Textobjekte nur einmal am Tag.
     assert schongang["nebenher_je_durchlauf"] == pytest.approx(2.0)
     assert schongang["anfragen_je_durchlauf"] == pytest.approx(20.1)
 
     client.profil_waehlen(PROFIL_STANDARD)
     standard = client.abrufumfang()
-    assert standard["adressen_je_klasse"] == {"fast": 17, "normal": 19, "slow": 8, "taeglich": 1}
-    assert standard["anfragen_je_durchlauf"] == pytest.approx(29.0)
+    assert standard["adressen_je_klasse"] == {"fast": 17, "normal": 20, "slow": 8, "taeglich": 1}
+    assert standard["anfragen_je_durchlauf"] == pytest.approx(29.5)
 
 
 async def test_die_laufzeit_steht_in_den_optionen_der_anlage(hass):
