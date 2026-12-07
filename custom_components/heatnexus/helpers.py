@@ -19,6 +19,7 @@ from .const import (
     MESSWERT_OHNE_EINHEIT,
     OID_HARDWAREVERSION,
     OID_SOFTWAREVERSION,
+    OID_WAEHRUNG,
     POLL_ZIEL_SEKUNDEN,
     UPDATE_INTERVAL,
     ZAEHLER_AUSNAHMEN,
@@ -152,10 +153,23 @@ def poll_takte(intervall: int | None) -> dict[str, int]:
 
 
 def mit_waehrung(einheit: str | None, coordinator: Any) -> str | None:
-    """Die Währung von Home Assistant statt des Platzhalters „¤“ der Anlage („¤/kWh“ → „EUR/kWh“)."""
+    """Die Währung statt des Platzhalters „¤“ der Anlage („¤/kWh“ → „EUR/kWh“).
+
+    Es gilt die Währung der Anlage (`20/107`), ohne Angabe die von Home Assistant.
+    """
     if not einheit or "¤" not in einheit:
         return einheit
-    return einheit.replace("¤", coordinator.hass.config.currency)
+    return einheit.replace("¤", _waehrung_der_anlage(coordinator) or coordinator.hass.config.currency)
+
+
+def _waehrung_der_anlage(coordinator: Any) -> str | None:
+    """Der Code aus `20/107` Währung; der Wert 0 („¤“) nennt keine."""
+    oids = (getattr(coordinator, "data", None) or {}).get("oids") or {}
+    texte = get_enum(OID_WAEHRUNG) or {}
+    for oid, wert in oids.items():
+        if oid.endswith(f"/{OID_WAEHRUNG}/0") and str(wert).isdigit() and int(wert):
+            return texte.get(int(wert))
+    return None
 
 
 def nachkommastellen(schritt: Any) -> int | None:

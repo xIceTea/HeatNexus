@@ -257,3 +257,20 @@ def test_der_waehrungsplatzhalter_der_anlage_wird_zur_waehrung_von_home_assistan
     assert mit_waehrung("¤/t", koordinator) == "CHF/t"
     assert mit_waehrung("kWh", object()) == "kWh"
     assert mit_waehrung(None, object()) is None
+
+
+def test_die_waehrung_der_anlage_geht_der_von_home_assistant_vor():
+    """`20/107` Währung nennt, in welcher Währung die Anlage rechnet; 0 heißt „¤“, keine Angabe."""
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.helpers import mit_waehrung
+
+    oids = {"/1/60/0/20/107/0": "4"}
+    koordinator = SimpleNamespace(
+        hass=SimpleNamespace(config=SimpleNamespace(currency="CHF")), data={"oids": oids}
+    )
+    assert mit_waehrung("¤/kWh", koordinator) == "DKK/kWh"
+    oids["/1/60/0/20/107/0"] = "0"
+    assert mit_waehrung("¤/t", koordinator) == "CHF/t"
+    oids["/1/60/0/20/107/0"] = None
+    assert mit_waehrung("¤/t", koordinator) == "CHF/t"

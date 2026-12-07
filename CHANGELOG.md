@@ -23,7 +23,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.
 
 **Werte**
-- Preise am Hybridmanager tragen die Währung aus Home Assistant statt „¤“.
+- Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.
 
 ## [1.17.0-beta.2] - 2026-12-06
 
