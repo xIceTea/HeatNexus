@@ -16,6 +16,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - „Standard wiederherstellen“ verwirft die eigene Wahl für Schnellzugriff und „Im Blick“ je Anlage.
 
+**Werte**
+- BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.
+
 ### Geändert
 
 **Oberfläche**
@@ -29,7 +32,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Alle Reiter zurücksetzen“ behält Farben und Kopfzeile der Darstellung.
 
 **Werte**
-- Preise am Hybridmanager tragen die Währung aus Home Assistant statt „¤“.
+- Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.
 
 ## [1.17.0-beta.2] - 2026-12-06
 

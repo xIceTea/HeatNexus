@@ -282,6 +282,12 @@ def test_aerowin_deluxe_zeigt_energy_pilot_nur_wenn_er_aktiv_ist(geraete):
         assert geraete.BEDINGUNGEN[27][adresse] == [{"oid": "60/5", "ausser": ["0"]}]
 
 
+@pytest.mark.parametrize("fct_type", [9, 10, 27])
+def test_kessel_und_waermepumpe_lesen_die_waehrung_der_anlage(geraete, fct_type):
+    """`20/107` Währung steht nur im Werksmenü der Anlage, in keiner Herstellerebene."""
+    assert "20/107" in geraete.EXTRA_OIDS[fct_type]
+
+
 @pytest.mark.parametrize("modul", ["biowin", "automatikkessel"])
 def test_restlaufzeit_bis_messung_kaminkehrer(geraete, modul):
     """Der Touch zeigt `43/20` am Kaminkehrerdialog; keine Herstellerebene führt die Adresse."""

@@ -16,11 +16,11 @@ from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from ..entity import WindhagerEntity
-from ..helpers import get_oid_raw, get_oid_value, mit_waehrung
+from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
 from .gemeinsam import DEVICE_CLASSES, anzeigezahl, zahl_aus_zustand
 
 
-class WindhagerAbleitungSensor(WindhagerEntity, SensorEntity):
+class WindhagerAbleitungSensor(MitWaehrung, WindhagerEntity, SensorEntity):
     """Zuwachs eines Zählerstands seit einem Bezugspunkt.
 
     Bezug ist der Tagesbeginn oder der letzte Brennerstart; die Anlage selbst
@@ -40,7 +40,7 @@ class WindhagerAbleitungSensor(WindhagerEntity, SensorEntity):
 
     def __init__(self, coordinator: Any, device_info: dict) -> None:
         super().__init__(coordinator, device_info)
-        self._attr_native_unit_of_measurement = mit_waehrung(device_info.get("unit"), coordinator)
+        self._attr_native_unit_of_measurement = device_info.get("unit")
         device_class = device_info.get("device_class")
         if device_class in DEVICE_CLASSES:
             self._attr_device_class = SensorDeviceClass(device_class)

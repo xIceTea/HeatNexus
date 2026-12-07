@@ -257,3 +257,37 @@ def test_der_waehrungsplatzhalter_der_anlage_wird_zur_waehrung_von_home_assistan
     assert mit_waehrung("¤/t", koordinator) == "CHF/t"
     assert mit_waehrung("kWh", object()) == "kWh"
     assert mit_waehrung(None, object()) is None
+
+
+def test_die_waehrung_der_anlage_geht_der_von_home_assistant_vor():
+    """`20/107` Währung nennt, in welcher Währung die Anlage rechnet; 0 heißt „¤“, keine Angabe."""
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.helpers import mit_waehrung
+
+    oids = {"/1/60/0/20/107/0": "4"}
+    koordinator = SimpleNamespace(
+        hass=SimpleNamespace(config=SimpleNamespace(currency="CHF")), data={"oids": oids}
+    )
+    assert mit_waehrung("¤/kWh", koordinator) == "DKK/kWh"
+    oids["/1/60/0/20/107/0"] = "0"
+    assert mit_waehrung("¤/t", koordinator) == "CHF/t"
+    oids["/1/60/0/20/107/0"] = None
+    assert mit_waehrung("¤/t", koordinator) == "CHF/t"
+
+
+def test_die_einheit_folgt_der_waehrung_die_erst_nach_dem_anlegen_kommt():
+    """Nach `rediscover` entstehen die Entitäten, bevor `20/107` Währung gelesen ist."""
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.helpers import MitWaehrung
+
+    oids: dict[str, str] = {}
+    entitaet = MitWaehrung()
+    entitaet._attr_native_unit_of_measurement = "¤/kWh"
+    entitaet.coordinator = SimpleNamespace(
+        hass=SimpleNamespace(config=SimpleNamespace(currency="EUR")), data={"oids": oids}
+    )
+    assert entitaet.native_unit_of_measurement == "EUR/kWh"
+    oids["/1/60/0/20/107/0"] = "4"
+    assert entitaet.native_unit_of_measurement == "DKK/kWh"

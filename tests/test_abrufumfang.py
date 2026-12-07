@@ -35,6 +35,19 @@ def test_anfragen_je_durchlauf_unter_dem_budget():
     assert umfang["je_geraet"] == [{"geraet": "kessel", "anfragen_je_durchlauf": 44.02}]
 
 
+def test_die_reihenfolge_des_plans_aendert_die_summe_nicht():
+    # Rechnung „heute“ und Karte „Abruf“ bauen denselben Plan in anderer Reihenfolge.
+    takte = {"fast": 1, "normal": 2, "slow": 15, "taeglich": 24}
+    folge = [
+        ("taeglich", "d"), ("fast", "d"), ("fast", "a"), ("slow", "b"), ("normal", "a"),
+        ("taeglich", "c"), ("slow", "c"), ("normal", "b"), ("normal", "a"), ("slow", "b"),
+        ("fast", "c"), ("fast", "c"), ("slow", "a"),
+    ]  # fmt: skip
+    vorwaerts = au.umfang({str(i): e for i, e in enumerate(folge)}, takte, nebenher=2)
+    rueckwaerts = au.umfang({str(i): e for i, e in enumerate(reversed(folge))}, takte, nebenher=2)
+    assert vorwaerts["anfragen_je_durchlauf"] == rueckwaerts["anfragen_je_durchlauf"]
+
+
 def test_der_abstand_haengt_nicht_am_intervall():
     bei_60 = au.rechnung(46, 60, POLL_TAKTE_UNTER_BUDGET, 60)
     bei_300 = au.rechnung(46, 300, POLL_TAKTE_UNTER_BUDGET, 60)
@@ -124,16 +137,16 @@ async def test_abfragemenge_der_touch_nachbildung_aus_dem_echten_abrufplan():
     budget_am(client)
 
     schongang = client.abrufumfang()
-    assert schongang["adressen"] == 44
-    assert schongang["adressen_je_klasse"] == {"fast": 15, "normal": 10, "slow": 18, "taeglich": 1}
+    assert schongang["adressen"] == 45
+    assert schongang["adressen_je_klasse"] == {"fast": 15, "normal": 10, "slow": 19, "taeglich": 1}
     # Meldungen und Störspeicher je Durchlauf, die Textobjekte nur einmal am Tag.
     assert schongang["nebenher_je_durchlauf"] == pytest.approx(2.0)
     assert schongang["anfragen_je_durchlauf"] == pytest.approx(20.1)
 
     client.profil_waehlen(PROFIL_STANDARD)
     standard = client.abrufumfang()
-    assert standard["adressen_je_klasse"] == {"fast": 17, "normal": 19, "slow": 8, "taeglich": 1}
-    assert standard["anfragen_je_durchlauf"] == pytest.approx(29.0)
+    assert standard["adressen_je_klasse"] == {"fast": 17, "normal": 20, "slow": 8, "taeglich": 1}
+    assert standard["anfragen_je_durchlauf"] == pytest.approx(29.5)
 
 
 async def test_die_laufzeit_steht_in_den_optionen_der_anlage(hass):

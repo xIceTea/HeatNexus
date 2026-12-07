@@ -467,6 +467,9 @@ UPDATE_INTERVAL = 60
 OID_SOFTWAREVERSION = "4/92"
 OID_HARDWAREVERSION = "4/93"
 
+# Währung der Anlage, ISO-Code wie in Home Assistant; der Wert 0 ist der Platzhalter „¤“.
+OID_WAEHRUNG = "20/107"
+
 # Zeitprogramme, deren Werte nicht Temperaturen sind oder nicht nach Ein/Aus aussehen dürfen.
 # „schalt“: 0 Aus, 1 Ein · „tarif“: 0–4 für Tarif 1–5 · „wasser“: 0–60 °C, auch 0 ist eine Temperatur.
 PROGRAMMART = {

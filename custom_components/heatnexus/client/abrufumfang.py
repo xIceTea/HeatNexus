@@ -103,7 +103,8 @@ def umfang(
     for klasse, geraet in adressen.values():
         schluessel = geraet or "anlage"
         je_geraet[schluessel] = je_geraet.get(schluessel, 0.0) + 1 / takte.get(klasse, 1)
-    werte = sum(je_geraet.values())
+    # Genau gerundet, damit die Reihenfolge des Plans die gerundete Summe nicht verschiebt.
+    werte = math.fsum(1 / takte.get(klasse, 1) for klasse, _ in adressen.values())
     return {
         "adressen": len(adressen),
         "adressen_je_klasse": dict(sorted(Counter(k for k, _ in adressen.values()).items())),
