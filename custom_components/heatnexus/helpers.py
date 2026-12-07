@@ -159,7 +159,9 @@ def mit_waehrung(einheit: str | None, coordinator: Any) -> str | None:
     """
     if not einheit or "¤" not in einheit:
         return einheit
-    return einheit.replace("¤", _waehrung_der_anlage(coordinator) or coordinator.hass.config.currency)
+    return einheit.replace(
+        "¤", _waehrung_der_anlage(coordinator) or coordinator.hass.config.currency
+    )
 
 
 def _waehrung_der_anlage(coordinator: Any) -> str | None:
