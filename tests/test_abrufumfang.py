@@ -35,6 +35,19 @@ def test_anfragen_je_durchlauf_unter_dem_budget():
     assert umfang["je_geraet"] == [{"geraet": "kessel", "anfragen_je_durchlauf": 44.02}]
 
 
+def test_die_reihenfolge_des_plans_aendert_die_summe_nicht():
+    # Rechnung „heute“ und Karte „Abruf“ bauen denselben Plan in anderer Reihenfolge.
+    takte = {"fast": 1, "normal": 2, "slow": 15, "taeglich": 24}
+    folge = [
+        ("taeglich", "d"), ("fast", "d"), ("fast", "a"), ("slow", "b"), ("normal", "a"),
+        ("taeglich", "c"), ("slow", "c"), ("normal", "b"), ("normal", "a"), ("slow", "b"),
+        ("fast", "c"), ("fast", "c"), ("slow", "a"),
+    ]  # fmt: skip
+    vorwaerts = au.umfang({str(i): e for i, e in enumerate(folge)}, takte, nebenher=2)
+    rueckwaerts = au.umfang({str(i): e for i, e in enumerate(reversed(folge))}, takte, nebenher=2)
+    assert vorwaerts["anfragen_je_durchlauf"] == rueckwaerts["anfragen_je_durchlauf"]
+
+
 def test_der_abstand_haengt_nicht_am_intervall():
     bei_60 = au.rechnung(46, 60, POLL_TAKTE_UNTER_BUDGET, 60)
     bei_300 = au.rechnung(46, 300, POLL_TAKTE_UNTER_BUDGET, 60)
