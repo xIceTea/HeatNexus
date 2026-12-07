@@ -26,8 +26,9 @@ RUNDINSTRUMENTE: tuple[tuple[str, dict], ...] = (
 STATUSZEILEN = statuszeilen.KESSEL
 # Befüllgrad des Vorratsbehälters am Kessel in Prozent; das Schaubild füllt ihn danach.
 FUELLGRAD = "43/42"
-# Die Restzeit bis zur Kaminkehrermessung steht im Menü der Anlage, in keiner Herstellerebene.
-EXTRA_OIDS: tuple[str, ...] = ("43/20",)
+# Die Restzeit bis zur Kaminkehrermessung und die Währung der Anlage stehen in ihren Menüs,
+# in keiner Herstellerebene.
+EXTRA_OIDS: tuple[str, ...] = ("43/20", "20/107")
 
 # Was diese Baureihe nur über den LON-Bus hergibt. Die Brennkammertemperatur
 # steht in der Serviceebene des Herstellers, wird als Datenpunkt aber nicht

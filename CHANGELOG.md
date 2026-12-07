@@ -13,6 +13,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Energy Pilot**
 - Der Sensor „Preisquelle“ zeigt, ob die Preise vom Bediengerät oder aus Home Assistant kommen.
 
+**Werte**
+- BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.
+
 ### Behoben
 
 **Oberfläche**

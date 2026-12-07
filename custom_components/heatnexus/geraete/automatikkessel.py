@@ -21,8 +21,8 @@ SCHAUBILD = "kessel"
 
 STATUSZEILEN = statuszeilen.KESSEL
 # Die Istdrehzahl des Saugzugs steht in der Datenpunktliste der Steuerung, in keinem Menü;
-# die Restzeit bis zur Kaminkehrermessung und die Kesseltür im Menü, in keiner Herstellerebene.
-EXTRA_OIDS: tuple[str, ...] = ("23/89", "43/20", "46/65")
+# Restzeit bis zur Kaminkehrermessung, Kesseltür und Währung im Menü, in keiner Herstellerebene.
+EXTRA_OIDS: tuple[str, ...] = ("23/89", "43/20", "46/65", "20/107")
 KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.

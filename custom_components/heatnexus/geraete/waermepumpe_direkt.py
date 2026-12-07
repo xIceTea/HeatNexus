@@ -43,6 +43,8 @@ EXTRA_OIDS: tuple[str, ...] = (
     # Strompreis für den Energy Pilot, den das Bediengerät oder HeatNexus liefert.
     "59/102",
     "59/104",
+    # Währung der Anlage, aus dem Werksmenü.
+    "20/107",
 )
 STATUSZEILEN = statuszeilen.WAERMEPUMPE
 KESSELART: str | None = "waermepumpe"
