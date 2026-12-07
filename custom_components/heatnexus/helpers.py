@@ -164,6 +164,14 @@ def mit_waehrung(einheit: str | None, coordinator: Any) -> str | None:
     )
 
 
+class MitWaehrung:
+    """Einheit mit Währung, bei jedem Zustand neu: `20/107` kommt oft erst nach dem Anlegen."""
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        return mit_waehrung(self._attr_native_unit_of_measurement, self.coordinator)
+
+
 def _waehrung_der_anlage(coordinator: Any) -> str | None:
     """Der Code aus `20/107` Währung; der Wert 0 („¤“) nennt keine."""
     oids = (getattr(coordinator, "data", None) or {}).get("oids") or {}

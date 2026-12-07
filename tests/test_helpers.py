@@ -274,3 +274,20 @@ def test_die_waehrung_der_anlage_geht_der_von_home_assistant_vor():
     assert mit_waehrung("¤/t", koordinator) == "CHF/t"
     oids["/1/60/0/20/107/0"] = None
     assert mit_waehrung("¤/t", koordinator) == "CHF/t"
+
+
+def test_die_einheit_folgt_der_waehrung_die_erst_nach_dem_anlegen_kommt():
+    """Nach `rediscover` entstehen die Entitäten, bevor `20/107` Währung gelesen ist."""
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.helpers import MitWaehrung
+
+    oids: dict[str, str] = {}
+    entitaet = MitWaehrung()
+    entitaet._attr_native_unit_of_measurement = "¤/kWh"
+    entitaet.coordinator = SimpleNamespace(
+        hass=SimpleNamespace(config=SimpleNamespace(currency="EUR")), data={"oids": oids}
+    )
+    assert entitaet.native_unit_of_measurement == "EUR/kWh"
+    oids["/1/60/0/20/107/0"] = "4"
+    assert entitaet.native_unit_of_measurement == "DKK/kWh"

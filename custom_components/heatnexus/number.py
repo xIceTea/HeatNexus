@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from .befund.brennstoff_entitaeten import anmelden_number, dienst_anmelden
 from .dienste import an_der_plattform_anmelden
 from .entity import WindhagerEntity, async_setup_entities
-from .helpers import mit_waehrung, nachkommastellen
+from .helpers import MitWaehrung, nachkommastellen
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -28,7 +28,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     an_der_plattform_anmelden(dienst_anmelden)
 
 
-class WindhagerNumber(WindhagerEntity, NumberEntity):
+class WindhagerNumber(MitWaehrung, WindhagerEntity, NumberEntity):
     """Writable number with enforced min/max/step from the Betreiberebene."""
 
     _require_value_for_available = False
@@ -41,7 +41,7 @@ class WindhagerNumber(WindhagerEntity, NumberEntity):
         self._attr_native_max_value = _grenze(device_info.get("max"), 100)
         self._attr_native_step = _grenze(device_info.get("step"), 1) or 1
         self._stellen = nachkommastellen(device_info.get("step"))
-        self._attr_native_unit_of_measurement = mit_waehrung(device_info.get("unit"), coordinator)
+        self._attr_native_unit_of_measurement = device_info.get("unit")
         device_class = device_info.get("device_class")
         if device_class in DEVICE_CLASSES:
             self._attr_device_class = NumberDeviceClass(device_class)

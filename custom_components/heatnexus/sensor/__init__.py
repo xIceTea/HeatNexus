@@ -26,7 +26,7 @@ from ..befund.pflege_entitaeten import anmelden_sensor as pflege_anmelden
 from ..const import ZUSTAND_IM_ERSTEN_BYTE, ZUSTANDSSCHLUESSEL
 from ..dienste import Anmelden, an_der_plattform_anmelden
 from ..entity import WindhagerEntity, async_setup_entities
-from ..helpers import mit_waehrung
+from ..helpers import MitWaehrung
 from .ableitungen import (
     WindhagerAbleitungSensor,
     WindhagerLaufzeitSensor,
@@ -147,7 +147,7 @@ class WindhagerTemperatureSensor(WindhagerEntity, SensorEntity):
         return wert if wert is not None else zahl_aus_zustand(self.letzter_zustand)
 
 
-class WindhagerGenericSensor(WindhagerEntity, SensorEntity):
+class WindhagerGenericSensor(MitWaehrung, WindhagerEntity, SensorEntity):
     """Generic numeric sensor.
 
     Einheit, Geräteklasse, Statistikklasse und Anzeigegenauigkeit stehen im
@@ -158,7 +158,7 @@ class WindhagerGenericSensor(WindhagerEntity, SensorEntity):
 
     def __init__(self, coordinator: Any, device_info: dict) -> None:
         super().__init__(coordinator, device_info)
-        self._attr_native_unit_of_measurement = mit_waehrung(device_info.get("unit"), coordinator)
+        self._attr_native_unit_of_measurement = device_info.get("unit")
         state_class = device_info.get("state_class")
         if state_class in STATE_CLASS_MAP:
             self._attr_state_class = STATE_CLASS_MAP[state_class]
