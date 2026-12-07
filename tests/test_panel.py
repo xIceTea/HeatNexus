@@ -1044,8 +1044,8 @@ def test_waermepumpe_ohne_hybridmanager_behaelt_ihre_betriebswahl(panel):
     assert eintraege[0]["vorgabe"] is True
 
 
-def test_die_vorgabe_laesst_die_tasten_der_kesselkarte_weg(panel):
-    """Was die Karte „Kessel“ führt, steht ohne eigene Wahl nicht noch einmal im Schnellzugriff."""
+def test_die_vorgabe_zeigt_auch_die_tasten_der_kesselkarte(panel):
+    """Kaminkehrer, Reinigung und Serviceausbrand stehen ohne eigene Wahl im Schnellzugriff."""
     kessel = teil(
         "PuroWIN",
         25,
@@ -1063,15 +1063,19 @@ def test_die_vorgabe_laesst_die_tasten_der_kesselkarte_weg(panel):
 
     daten = panel.anlage_daten(anlage(kessel, kaskade, puffer))
 
-    vorgabe = {e["entity"] for e in daten["schnellzugriff"] if e["vorgabe"]}
-    assert vorgabe == {
+    vorgabe = [e["entity"] for e in daten["schnellzugriff"] if e["vorgabe"]]
+    assert vorgabe == [
+        "button.reinigung",
+        "button.hauptreinigung",
+        "button.serviceausbrand",
+        "button.kaminkehrer",
         "select.betriebswahl_kessel",
+        "select.brennstoff",
         "select.betriebswahl_kaskade",
         "select.betriebswahl_puffer",
-    }
+    ]
     kesselkarte = {e["entity"] for e in daten["steuerung"]["kessel"]}
-    angeboten = {e["entity"] for e in daten["schnellzugriff"]}
-    assert kesselkarte and kesselkarte <= angeboten - vorgabe
+    assert kesselkarte and kesselkarte <= set(vorgabe)
 
 
 def test_warmwasser_laden_steht_nur_am_warmwasserkreis(panel):

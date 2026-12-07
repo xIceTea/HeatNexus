@@ -13,11 +13,20 @@ wenn dort Vorabversionen zugelassen sind.
 **Energy Pilot**
 - Der Sensor „Preisquelle“ zeigt, ob die Preise vom Bediengerät oder aus Home Assistant kommen.
 
+**Oberfläche**
+- „Standard wiederherstellen“ verwirft die eigene Wahl für Schnellzugriff und „Im Blick“ je Anlage.
+
+### Geändert
+
+**Oberfläche**
+- Der Schnellzugriff zeigt ohne eigene Wahl wieder Kaminkehrer, Reinigung und Serviceausbrand.
+
 ### Behoben
 
 **Oberfläche**
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
 - Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.
+- „Alle Reiter zurücksetzen“ behält Farben und Kopfzeile der Darstellung.
 
 **Werte**
 - Preise am Hybridmanager tragen die Währung aus Home Assistant statt „¤“.

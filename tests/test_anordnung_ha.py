@@ -284,6 +284,44 @@ async def test_reiter_auswertung_zuruecksetzen_macht_kacheln_schmal(hass, hass_w
     assert gelesen["hinweise_versteckt"] == einstellungen["hinweise_versteckt"]
 
 
+async def test_reiter_uebersicht_zuruecksetzen_nimmt_schnellzugriff_und_im_blick_mit(
+    hass, hass_ws_client
+):
+    from custom_components.heatnexus.anordnung import async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    einstellungen = {
+        "schnellzugriff": {"anlage1": ["kessel|kaminkehrer"]},
+        "im_blick": {"anlage1": ["hk|raeume"]},
+        "kopf": "farbig",
+    }
+    await _senden(client, type="heatnexus/anordnung/einstellungen", einstellungen=einstellungen)
+    await _senden(
+        client, type="heatnexus/anordnung/setzen", reiter="uebersicht", anordnung={"spalten": 2}
+    )
+    await _senden(client, type="heatnexus/anordnung/zuruecksetzen", reiter="uebersicht")
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert "uebersicht" not in gelesen
+    assert gelesen["einstellungen"] == {"kopf": "farbig"}
+
+
+async def test_alle_reiter_zuruecksetzen_behaelt_die_darstellung(hass, hass_ws_client):
+    from custom_components.heatnexus.anordnung import async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    einstellungen = {"kopf": "farbig", "menue": "taste", "kacheln_breit": ["a|b|c"]}
+    await _senden(client, type="heatnexus/anordnung/einstellungen", einstellungen=einstellungen)
+    for reiter in ("uebersicht", "befund"):
+        await _senden(
+            client, type="heatnexus/anordnung/setzen", reiter=reiter, anordnung={"spalten": 1}
+        )
+    await _senden(client, type="heatnexus/anordnung/zuruecksetzen")
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen == {"einstellungen": {"kopf": "farbig", "menue": "taste"}}
+
+
 async def test_breite_kacheln_der_auswertung_werden_je_nutzer_gespeichert(
     hass, hass_ws_client, hass_admin_user, hass_read_only_user, hass_read_only_access_token
 ):
