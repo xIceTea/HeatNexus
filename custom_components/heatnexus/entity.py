@@ -181,7 +181,17 @@ def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
     # gleichnamige Funktionen zweier Steuerungen unterscheidbar.
     name = f"{steuerung} · {funktion}" if steuerung and steuerung != funktion else funktion
     fct_type = beschreibung.get("fct_type")
-    info = DeviceInfo(
+    # Ab HA 2026.12 ist DeviceInfo eine Datenklasse; alle Felder gehen in einem Aufruf hinein.
+    zusatz = {
+        feld: wert
+        for feld, wert in (
+            ("serial_number", _seriennummer(coordinator, beschreibung)),
+            ("sw_version", _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION)),
+            ("hw_version", _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION)),
+        )
+        if wert
+    }
+    return DeviceInfo(
         identifiers={(DOMAIN, beschreibung.get("device_id"))},
         name=name,
         manufacturer="Windhager",
@@ -195,14 +205,8 @@ def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
             or funktion
         ),
         **steuerung_verweis(coordinator),
+        **zusatz,
     )
-    if seriennummer := _seriennummer(coordinator, beschreibung):
-        info["serial_number"] = seriennummer
-    if software := _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION):
-        info["sw_version"] = software
-    if hardware := _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION):
-        info["hw_version"] = hardware
-    return info
 
 
 def _mit_bausteinen(fassung: str, auskunft: dict) -> str:
