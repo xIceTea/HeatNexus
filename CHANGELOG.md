@@ -26,6 +26,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+**Auswertung**
+- Die Auswertung der Räume sammelt weiter, solange Ist- oder Zielwerte fehlen.
+
 **Oberfläche**
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
 - Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.

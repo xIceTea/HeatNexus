@@ -75,6 +75,14 @@ def test_raeume_ohne_messwerte_sammelt(hk):
     assert hk.naechte([stunde("2026-10-01 03")]).status == "sammelt"
 
 
+def test_raeume_ohne_ist_oder_ziel_sammeln(hk):
+    stunden = [
+        stunde("2026-10-01 10", raeume={"climate.a": [None, 21.0]}),
+        stunde("2026-10-01 11", raeume={"sensor.b": [21.0, None]}, soll=None),
+    ]
+    assert hk.raeume(stunden, grenze=17.0).status == "sammelt"
+
+
 def test_naechte_vor_dem_anstieg(hk):
     stunden = []
     for d in range(1, 9):
