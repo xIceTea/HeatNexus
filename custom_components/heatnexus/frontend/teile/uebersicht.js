@@ -415,8 +415,8 @@ export const UebersichtMixin = (Basis) =>
   /**
    * Der Systemstatus – **ohne** die Störungskarte, damit beide getrennt aufrücken.
    *
-   * Oben die Leitwerte, die keine andere Karte zeigt, dann die Zeilen ohne die Werte aus dem Schaubild
-   * (`imBild`), ab zwei Erzeugern je Erzeuger ein Block. Oben stehen die `plaketten`, außer über dem Schaubild.
+   * Die Zeilen ohne die Werte aus dem Schaubild (`imBild`), je Erzeuger ein Block, dann die Leitwerte, die keine
+   * andere Karte zeigt, zuletzt die Regelung. Oben stehen die `plaketten`, außer über dem Schaubild.
    */
   _statuskarte(anlage, imBild = new Set(), plaketten = null) {
     const karte = this._karte("Systemstatus");
@@ -431,11 +431,11 @@ export const UebersichtMixin = (Basis) =>
       ...erzeuger.flatMap((block) => [...(block.kopf || []), ...(block.zeilen || [])]).map((eintrag) => eintrag.entity),
     ]);
     const leitwerte = (anlage.kennwerte || []).filter((kennwert) => !belegt.has(kennwert.entity));
-    leitwerte.forEach((kennwert) => karte.appendChild(this._leitwertzeile(kennwert)));
     status.forEach((eintrag) => {
       karte.appendChild(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol));
     });
     erzeuger.forEach((block) => karte.appendChild(this._erzeugerblock(block, frei)));
+    leitwerte.forEach((kennwert) => karte.appendChild(this._leitwertzeile(kennwert)));
     const geregelt = anlage.regelung ? this._regelung(karte, anlage, frei) : false;
     if (!leitwerte.length && !status.length && !erzeuger.length && !geregelt) {
       // Stehen die Werte im Schaubild, fehlt nichts; ohne Plaketten entfällt die Karte dann.

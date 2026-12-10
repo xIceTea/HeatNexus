@@ -27,6 +27,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 **Oberfläche**
+- Die Leitwerte stehen im Systemstatus wieder unter den Erzeugern, vor der Regelung.
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
 - Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.
 - „Alle Reiter zurücksetzen“ behält Farben und Kopfzeile der Darstellung.
