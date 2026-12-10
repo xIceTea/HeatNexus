@@ -37,6 +37,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Thermostat**
 - Der Heizkreis schaltet nach einer Vorgabe zurück, auch wenn die Betriebswahl kurz fehlt.
+- Eine Temperatur mit Modus aus einer Automation schaltet zuerst den Modus.
 
 ## [1.17.0-beta.2] - 2026-12-06
 

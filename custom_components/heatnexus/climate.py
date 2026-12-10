@@ -8,6 +8,7 @@ import time
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate.const import (
+    ATTR_HVAC_MODE,
     ClimateEntityFeature,
     HVACAction,
     HVACMode,
@@ -536,6 +537,11 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         temp = kwargs.get(ATTR_TEMPERATURE)
         if temp is None:
             raise mit_text(WindhagerValueError, "temperatur_fehlt")
+        # Ein mitgegebener Modus gilt zuerst; ein ausgeschalteter Kreis übernimmt keine Vorgabe.
+        if (modus := kwargs.get(ATTR_HVAC_MODE)) is not None:
+            await self.async_set_hvac_mode(modus)
+            if modus == HVACMode.OFF:
+                return
         await self.async_set_vorgabe(float(temp), OVERRIDE_DURATION_MIN)
 
     async def async_set_vorgabe(self, temperature: float, duration: float) -> None:
