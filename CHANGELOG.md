@@ -33,6 +33,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Werte**
 - Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.
+- Ein Sensor ist nicht verfügbar, sobald sein Fühler nach dem ersten Wert ausfällt.
 
 ## [1.17.0-beta.2] - 2026-12-06
 
