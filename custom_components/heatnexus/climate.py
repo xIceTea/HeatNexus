@@ -255,7 +255,10 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             return
 
         roh = self.get_oid_value("/3/50/0")
-        jetzt = int(roh) if roh is not None else None
+        # Ohne gelesene Betriebswahl bleibt der Merker für den nächsten Abruf stehen.
+        if roh is None:
+            return
+        jetzt = int(roh)
         ziel, self._modus_davor = self._modus_davor, None
         self._vorgabe_gesehen = False
         if jetzt != HEIZPROGRAMM:
