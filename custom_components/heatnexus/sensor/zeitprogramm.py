@@ -201,7 +201,9 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
             t = p.get("time", "?")
             v = p.get("value")
             if schaltet:
-                out.append(f"{t}→{cls._SCHALTWORTE[sprache][v]}")
+                aus, ein = cls._SCHALTWORTE[sprache]
+                wort = {0: aus, 1: ein}.get(v, "–")
+                out.append(f"{t}→{wort}")
             else:
                 out.append(f"{t}→{_grad(v, sprache) if _ist_zahl(v) else '–'}")
         return ", ".join(out) if out else cls._WORTE[sprache][1]

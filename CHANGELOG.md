@@ -42,6 +42,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Heizkreis schaltet nach einer Vorgabe zurück, auch wenn die Betriebswahl kurz fehlt.
 - Eine Temperatur mit Modus aus einer Automation schaltet zuerst den Modus.
 
+**Zeitprogramme**
+- Ein Schaltprogramm zeigt einen unbekannten Wert als „–“.
+
 ## [1.17.0-beta.2] - 2026-12-06
 
 ### Highlight: Schonung des InfoWIN Touch, Menüansicht und adaptive Heizkurve
