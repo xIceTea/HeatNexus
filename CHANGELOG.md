@@ -36,11 +36,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Werte**
 - Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.
-- Ein Sensor ist nicht verfügbar, sobald sein Fühler nach dem ersten Wert ausfällt.
+- Ein Sensor ist nicht verfügbar, sobald der Fühler nach dem ersten Wert ausfällt.
 
 **Thermostat**
 - Der Heizkreis schaltet nach einer Vorgabe zurück, auch wenn die Betriebswahl kurz fehlt.
-- Eine Temperatur mit Modus aus einer Automation schaltet zuerst den Modus.
+- Eine Temperatur aus einer Automation stellt zuerst den mitgegebenen Modus ein.
 
 **Zeitprogramme**
 - Ein Schaltprogramm zeigt einen unbekannten Wert als „–“.
