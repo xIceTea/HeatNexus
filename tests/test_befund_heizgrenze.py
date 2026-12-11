@@ -141,6 +141,25 @@ def test_wechsel_der_betriebswahl_sperrt_die_folgende_stunde(a):
     assert tag["schalt"]["ruht"] == []
 
 
+def test_sprung_zu_beginn_der_sommerzeit_sperrt_die_folgende_stunde(a):
+    """Am 29.03.2026 folgt in Europe/Vienna 03 auf 01; die Stunde nach dem Wechsel zählt nicht."""
+    stunden = {f"2026-03-29 {h:02d}": stunde(12.0, True, bw=4.0) for h in range(2)}
+    stunden |= {f"2026-03-29 {h:02d}": stunde(12.0, h > 3, bw=1.0) for h in range(3, 24)}
+    tag = archiv_mit(a, stunden).tage_heizkreis("hk")[0]
+    assert tag["schalt"]["ruht"] == []
+
+
+def test_eingriff_mit_hoeherem_raumsoll_laesst_die_uebrigen_stunden_zaehlen(a):
+    """Ein Eingriff über `2/10` hebt `1/1` für drei Stunden; das ist keine Absenkzeit der übrigen."""
+    stunden = {f"2026-10-01 {h:02d}": stunde(12.0, True) for h in range(24)}
+    for h in (10, 11, 12):
+        stunden[f"2026-10-01 {h:02d}"] = stunde(12.0, True, soll=23.5, eingriff=True)
+    stunden["2026-10-01 18"] = stunde(17.0, False)
+    tag = archiv_mit(a, stunden).tage_heizkreis("hk")[0]
+    assert tag["schalt"]["ruht"] == [17.0]
+    assert tag["schalt"]["n"] == [18, 1]
+
+
 def test_takte_ergeben_spanne_und_betriebswahl_der_stunde(a):
     archiv = a.Archiv()
     t = datetime(2026, 10, 1, 10, 0)

@@ -36,6 +36,8 @@ SOLL_GLEICH_K = 0.05
 BETRIEBSWAHL_HEIZEN = frozenset({1, 2, 3, 4})
 # Je Tag gespeicherte Stunden der Heizgrenze: die wärmsten mit Heizen, die kältesten ohne.
 SCHALT_JE_TAG = 3
+# Stunden bis zu diesem Abstand auf der Uhr gelten als Nachbarn; zu Beginn der Sommerzeit folgt 03 auf 01.
+NACHBAR_H = 2
 
 
 def _schluessel(zeit: datetime) -> str:
@@ -181,38 +183,41 @@ def umgestellte(stunden: list[dict[str, Any]]) -> set[str]:
     """Stunden mit einer Umstellung und die jeweils folgende, in der die Steuerung nachzieht."""
     gestoert: set[str] = set()
     vorher: dict[str, Any] | None = None
+    nachlauf = False
     for s in stunden:
-        anschluss = vorher if vorher and _naechste(vorher["zeit"]) == s["zeit"] else None
-        if _umgestellt(s, anschluss):
-            gestoert |= {s["zeit"], _naechste(s["zeit"])}
+        anschluss = vorher if vorher and _abstand_h(vorher["zeit"], s["zeit"]) <= NACHBAR_H else None
+        if nachlauf and anschluss:
+            gestoert.add(s["zeit"])
+        nachlauf = _umgestellt(s, anschluss)
+        if nachlauf:
+            gestoert.add(s["zeit"])
         vorher = s
     return gestoert
 
 
-def _naechste(zeit: str) -> str:
-    return _schluessel(datetime.strptime(zeit, STUNDE) + timedelta(hours=1))
+def _abstand_h(von: str, bis: str) -> float:
+    return (datetime.strptime(bis, STUNDE) - datetime.strptime(von, STUNDE)) / timedelta(hours=1)
 
 
-def _zaehlt_fuer_heizgrenze(stunde: dict[str, Any], hoechstes_soll: float) -> bool:
-    """Ohne Eingriff, Automatik, Betriebswahl ohne Heizen und ohne Absenkzeit."""
+def _frei(stunde: dict[str, Any], gestoert: set[str]) -> bool:
+    """Heizbetrieb ohne Eingriff, Automatik, Betriebswahl ohne Heizen und ohne Umstellung."""
     soll, bw = stunde.get("soll"), stunde.get("bw")
     if stunde.get("at") is None or soll is None or soll <= SOLL_AUS_C:
         return False
-    if stunde.get("eingriff") or stunde.get("automatik"):
+    if stunde.get("eingriff") or stunde.get("automatik") or stunde["zeit"] in gestoert:
         return False
-    if bw is not None and bw not in BETRIEBSWAHL_HEIZEN:
-        return False
-    # Ein niedrigeres Soll als sonst am Tag ist eine Absenkzeit; dort gilt TA Absenkbetrieb.
-    return soll >= hoechstes_soll - SOLL_GLEICH_K
+    return bw is None or bw in BETRIEBSWAHL_HEIZEN
 
 
 def _schalt(stunden: list[dict[str, Any]], gestoert: set[str]) -> dict[str, Any]:
     """Je Tag die wärmsten Stunden mit Heizen und die kältesten ohne, dazu ihre Zahl."""
-    hoechstes = max((s["soll"] for s in stunden if (s.get("soll") or 0) > SOLL_AUS_C), default=0.0)
+    frei = [s for s in stunden if _frei(s, gestoert)]
+    hoechstes = max((s["soll"] for s in frei), default=0.0)
     heizt: list[list[float]] = []
     ruht: list[float] = []
-    for s in stunden:
-        if s["zeit"] in gestoert or not _zaehlt_fuer_heizgrenze(s, hoechstes):
+    for s in frei:
+        # Ein niedrigeres Soll als sonst am Tag ist eine Absenkzeit; dort gilt TA Absenkbetrieb.
+        if s["soll"] < hoechstes - SOLL_GLEICH_K:
             continue
         zustand = schaltzustand(s)
         if zustand is True:
