@@ -2,22 +2,22 @@
 
 from __future__ import annotations
 
-from itertools import pairwise
 import math
+from statistics import median
 from typing import Any
 
 from . import form
 
 HEIZTAG_STUNDEN = 2
-MIN_SEITE = 5
-BEREICH = (10, 22)
 NACHT_H = 8
-# Ab dieser Abweichung von TA Heizbetrieb begrenzt etwas anderes als die Einstellung das Heizen.
-ABWEICHUNG_K = 2.0
-# Die Steuerung schaltet an der aktuellen Außentemperatur bei TA Heizbetrieb ±1 K.
+# Die Steuerung schaltet an der aktuellen Außentemperatur 1 K unter TA Heizbetrieb ein, 1 K darüber aus.
 SCHALTPUNKT_K = 1.0
-# Der Zustand der Automatik, in dem sie `3/50` Betriebswahl auf Warmwasser stellt.
-AUTOMATIK_BETRIEBSWAHL = "nur_ww"
+# So weit darf ein Schaltpunkt danebenliegen: Stundenmittel verschmieren den Moment des Schaltens.
+TOLERANZ_K = 1.0
+# Je Seite zählt der zweite Wert von außen; eine verirrte Stunde verschiebt ihn nicht.
+RANG = 2
+# Zustände der Automatik, in denen sie an der Steuerung etwas verändert hat.
+AUTOMATIK_EINGRIFFE = ("nur_ww", "sonnentag", "heizpause", "abwesend")
 # Freigabe des Hausmodells: Fehler höchstens 0,5 K und höchstens 0,8 × „Raum bleibt“.
 FREIGABE_K = 0.5
 FREIGABE_ANTEIL = 0.8
@@ -30,58 +30,64 @@ def heiztag(tag: dict[str, Any]) -> bool:
     return (tag.get("heizh") or 0) >= HEIZTAG_STUNDEN
 
 
-def _klassen(tage: list[dict[str, Any]]) -> dict[int, list[int]]:
-    """Je 1-K-Klasse des Tagesmittels: Zahl der Tage und der Heiztage."""
-    klassen: dict[int, list[int]] = {}
-    for t in tage:
-        if t.get("at") is None:
-            continue
-        eintrag = klassen.setdefault(math.floor(t["at"]), [0, 0])
-        eintrag[0] += 1
-        eintrag[1] += heiztag(t)
-    return klassen
+def _automatik_tag(tag: dict[str, Any]) -> bool:
+    """Ob die Automatik an diesem Tag an der Steuerung etwas verändert hat; ohne Angabe nicht."""
+    if (tag.get("automatik_h") or 0) > 0 or (tag.get("eingriffe") or 0) > 0:
+        return True
+    zustand = tag.get("zustand_h") or {}
+    return any(zustand.get(z) for z in AUTOMATIK_EINGRIFFE)
 
 
-def _uebergang(klassen: dict[int, list[int]]) -> float | None:
-    """Die höchste Stelle, an der der Anteil der Heiztage von ≥ 50 % unter 50 % fällt."""
-    anteile = sorted((k, h / n) for k, (n, h) in klassen.items() if n)
-    treffer = None
-    for (k1, a1), (k2, a2) in pairwise(anteile):
-        if a1 >= 0.5 > a2:
-            treffer = (k1 + 0.5) + (a1 - 0.5) / (a1 - a2) * (k2 - k1)
-    return treffer
+def _seite(ist: float, soll: float) -> float:
+    return round(ist - soll, 1)
 
 
-def _automatik_stellte(tag: dict[str, Any]) -> bool:
-    """Ob die Automatik an diesem Tag `3/50` Betriebswahl gestellt hat; ohne Angabe nicht."""
-    return bool((tag.get("zustand_h") or {}).get(AUTOMATIK_BETRIEBSWAHL))
+def _ursache(aus: float, soll_heizen: list[float], eingestellt: float) -> str:
+    """`raumsoll`, wenn der Kreis bei `1/1` + 1 K abschaltet und das unter TA Heizbetrieb + 1 K liegt."""
+    if not soll_heizen:
+        return "unbekannt"
+    grenze = median(soll_heizen) + SCHALTPUNKT_K
+    if grenze < eingestellt + SCHALTPUNKT_K - TOLERANZ_K and abs(aus - grenze) <= TOLERANZ_K:
+        return "raumsoll"
+    return "unbekannt"
 
 
 def heizgrenze(
     tage: list[dict[str, Any]], eingestellt: float | None = None, seit: str | None = None
 ) -> form.Befund:
-    """Prüft, ob der Heizkreis bei TA Heizbetrieb heizt: dort, wo Heiztage und heizfreie Tage kippen.
+    """Wo der Heizkreis ein- und ausschaltet, aus Stunden mit und ohne Heizen.
 
-    Es zählen Tage nach der letzten Änderung von TA Heizbetrieb (`seit`) ohne Betriebswahl der
-    Automatik. Ein Hinweis folgt erst über `ABWEICHUNG_K` plus dem Schaltpunkt.
+    Ohne Heizen gibt es Stunden nur oberhalb des Einschaltpunkts, mit Heizen nur unterhalb des
+    Ausschaltpunkts. Es zählen Tage nach der letzten Änderung von TA Heizbetrieb ohne Automatik.
     """
-    tage = [t for t in tage if (seit is None or t["datum"] > seit) and not _automatik_stellte(t)]
-    klassen = _klassen(tage)
-    gemessen = [t for t in tage if t.get("at") is not None]
-    im_bereich = [t for t in gemessen if BEREICH[0] <= t["at"] < BEREICH[1]]
-    heiz = sum(heiztag(t) for t in im_bereich)
-    angaben: dict[str, Any] = {"tage": len(gemessen), "heiztage": sum(heiztag(t) for t in gemessen)}
+    tage = [t for t in tage if (seit is None or t["datum"] > seit) and not _automatik_tag(t)]
+    heizt = sorted(
+        (h for t in tage for h in (t.get("schalt") or {}).get("heizt", [])), reverse=True
+    )
+    ruht = sorted(r for t in tage for r in (t.get("schalt") or {}).get("ruht", []))
+    zahl = [sum((t.get("schalt") or {}).get("n", [0, 0])[i] for t in tage) for i in (0, 1)]
+    angaben: dict[str, Any] = {"n_heizt": zahl[0], "n_ruht": zahl[1]}
     if seit is not None:
         angaben["seit"] = seit
-    grenze = _uebergang(klassen)
-    if heiz < MIN_SEITE or len(im_bereich) - heiz < MIN_SEITE or grenze is None:
+    if len(heizt) < RANG or len(ruht) < RANG or ruht[RANG - 1] >= heizt[RANG - 1][0]:
         return form.Befund("heizgrenze", form.SAMMELT, angaben=angaben)
+    ein, aus = ruht[RANG - 1], heizt[RANG - 1][0]
+    wert = round((ein + aus) / 2, 1)
+    angaben |= {"ein": ein, "aus": aus}
     auffaellig = False
     if eingestellt is not None:
-        angaben["abweichung"] = round(grenze - eingestellt, 1)
-        auffaellig = abs(grenze - eingestellt) > ABWEICHUNG_K + SCHALTPUNKT_K
+        seiten = {
+            "ein": _seite(ein, eingestellt - SCHALTPUNKT_K),
+            "aus": _seite(aus, eingestellt + SCHALTPUNKT_K),
+        }
+        seite = max(seiten, key=lambda k: abs(seiten[k]))
+        auffaellig = abs(seiten[seite]) > TOLERANZ_K
+        angaben |= {"abweichung": round(wert - eingestellt, 1), "seiten": seiten}
+        if auffaellig:
+            soll_heizen = [h[1] for h in heizt[:RANG]]
+            angaben |= {"seite": seite, "ursache": _ursache(aus, soll_heizen, eingestellt)}
     status = form.status_aus(form.BELASTBAR, auffaellig)
-    return form.Befund("heizgrenze", status, round(grenze, 1), "°C", form.BELASTBAR, angaben)
+    return form.Befund("heizgrenze", status, wert, "°C", form.BELASTBAR, angaben)
 
 
 def nacht(tau: float, raum: float | None, aussen: float | None) -> dict[str, Any] | None:

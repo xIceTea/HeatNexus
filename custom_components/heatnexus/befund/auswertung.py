@@ -136,7 +136,8 @@ def _als_dict(befund: form.Befund, **vergleich: Any) -> dict[str, Any]:
 
 
 def _haus(archiv: Archiv, kreis: Kreis) -> dict[str, Any]:
-    tage = archiv.tage_heizkreis(kreis.kennung)
+    # Die Heizgrenze zählt Stunden; auch ein Tag mit Neustart trägt seine.
+    tage = archiv.tage_heizkreis(kreis.kennung, alle=True)
     if not kreis.raeume:
         speicher = form.fehlt("waermespeicher", "raeume")
     elif kreis.modell is None:
@@ -295,12 +296,17 @@ def anlage(archiv: Archiv, kontext: Kontext) -> dict[str, Any]:
     """Haus und Heizkreis je Heizkreis, danach Kessel oder der Verweis auf den Wärmeerzeuger."""
     grenze = gradtage.rechengrenze(kontext.land)
     abschnitte: list[dict[str, Any]] = []
-    heizgrenze = None
+    gemessen: list[float] = []
+    eingestellt: list[float] = []
     for kreis in kontext.heizkreise:
         teil = _haus(archiv, kreis)
         eigene = teil["befunde"][1]["wert"]
-        heizgrenze = heizgrenze if heizgrenze is not None else eigene
+        gemessen += [eigene] if eigene is not None else []
+        eingestellt += [kreis.ta_heiz] if kreis.ta_heiz is not None else []
+        # Solange gesammelt wird, gilt die Einstellung: dort schaltet die Steuerung belegt.
+        eigene = eigene if eigene is not None else kreis.ta_heiz
         abschnitte += [teil, _heizkreis(archiv, kreis, eigene)]
+    heizgrenze = next(iter(gemessen + eingestellt), None)
     abschnitte += [_kessel(archiv, k, kontext, grenze, heizgrenze) for k in kontext.kessel]
     abschnitte += [a for g in kontext.puffer if (a := _puffer(g)) is not None]
     heute = kontext.heute or date.today()

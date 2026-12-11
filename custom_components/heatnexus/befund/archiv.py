@@ -14,7 +14,7 @@ UNTER_K = 3.0
 SOLL_AUS_C = 5.0
 # Ein Tag zählt erst mit so vielen Stundenwerten; der DWD verlangt mehr als 21 je Tagesmittel.
 MIN_STUNDEN = 21
-FASSUNG = 5
+FASSUNG = 6
 HEIZKREIS = "hk"
 KESSEL = "k"
 MESSWERTE = ("at", "vl", "vi", "soll")
@@ -30,6 +30,12 @@ UMSTELLUNGEN_JE_TAG = 100
 BLOCK_STUNDEN = 20
 # Unbehagen in K·h zählt erst ab dieser Abweichung unter dem Ziel; kleinere liegen im Messrauschen.
 KOMFORT_TOTBAND_K = 0.2
+# Schwankungen von `1/1` Raumtemperatur Sollwert Heizen unter diesem Wert sind keine Umstellung.
+SOLL_GLEICH_K = 0.05
+# `3/50` Betriebswahl, in der die Heizgrenze gilt: Programm 1 bis 3 und Heizbetrieb.
+BETRIEBSWAHL_HEIZEN = frozenset({1, 2, 3, 4})
+# Je Tag gespeicherte Stunden der Heizgrenze: die wärmsten mit Heizen, die kältesten ohne.
+SCHALT_JE_TAG = 3
 
 
 def _schluessel(zeit: datetime) -> str:
@@ -45,9 +51,20 @@ def _letzter(eintraege: list[dict[str, Any]], feld: str) -> Any:
     return next((e[feld] for e in reversed(eintraege) if e.get(feld) is not None), None)
 
 
+def _zahlen(werte: Iterable[Any]) -> list[float]:
+    return [w for w in werte if isinstance(w, int | float) and not isinstance(w, bool)]
+
+
+def _spanne(messungen: list[dict[str, Any]], feld: str) -> dict[str, float | None]:
+    zahlen = _zahlen(m.get(feld) for m in messungen)
+    return {f"{feld}_min": min(zahlen, default=None), f"{feld}_max": max(zahlen, default=None)}
+
+
 def _stunde_heizkreis(messungen: list[dict[str, Any]]) -> dict[str, Any]:
     """Messwerte gemittelt, Eingriff wenn einer, Räume je Eintrag gemittelt."""
     stunde: dict[str, Any] = {f: _mittel(m.get(f) for m in messungen) for f in MESSWERTE}
+    stunde |= _spanne(messungen, "vl") | _spanne(messungen, "soll")
+    stunde["bw"] = _gemeinsam(m.get("bw") for m in messungen)
     stunde["eingriff"] = any(m.get("eingriff") for m in messungen)
     # `None`: ohne Angabe, etwa bei nachgerechneten Stunden; dann zählt der Tag im Vergleich nicht.
     automatik = [m["automatik"] for m in messungen if m.get("automatik") is not None]
@@ -127,6 +144,88 @@ def heizstunde(stunde: dict[str, Any]) -> bool:
     return (stunde.get("vl") or 0) > SOLL_AUS_C
 
 
+def schaltzustand(stunde: dict[str, Any]) -> bool | None:
+    """Ob der Heizkreis in dieser Stunde überwiegend geheizt hat, aus `1/2` Vorlauftemperatur Sollwert.
+
+    Im Standby steht das Soll auf 0, während einer WW-Ladung auf 5 °C; die Ladung bleibt Heizen.
+    """
+    vl, hoch, tief = stunde.get("vl"), stunde.get("vl_max"), stunde.get("vl_min")
+    if vl is None:
+        return None
+    if hoch is None or tief is None:
+        return vl > SOLL_AUS_C
+    if hoch <= SOLL_AUS_C:
+        return False
+    if tief > 0:
+        return True
+    # Teils 0, teils geheizt: die Stunde, in der geschaltet wurde; es zählt der größere Teil.
+    return vl / hoch >= 0.5
+
+
+def _umgestellt(stunde: dict[str, Any], vorher: dict[str, Any] | None) -> bool:
+    """Ob sich `1/1` oder `3/50` in dieser Stunde oder gegen die Stunde davor geändert hat."""
+    tief, hoch = stunde.get("soll_min"), stunde.get("soll_max")
+    if tief is not None and hoch is not None and hoch - tief > SOLL_GLEICH_K:
+        return True
+    if stunde.get("bw") == "gemischt":
+        return True
+    if vorher is None:
+        return False
+    soll, soll_vorher = stunde.get("soll"), vorher.get("soll")
+    if soll is not None and soll_vorher is not None and abs(soll - soll_vorher) > SOLL_GLEICH_K:
+        return True
+    return None not in (stunde.get("bw"), vorher.get("bw")) and stunde["bw"] != vorher["bw"]
+
+
+def umgestellte(stunden: list[dict[str, Any]]) -> set[str]:
+    """Stunden mit einer Umstellung und die jeweils folgende, in der die Steuerung nachzieht."""
+    gestoert: set[str] = set()
+    vorher: dict[str, Any] | None = None
+    for s in stunden:
+        anschluss = vorher if vorher and _naechste(vorher["zeit"]) == s["zeit"] else None
+        if _umgestellt(s, anschluss):
+            gestoert |= {s["zeit"], _naechste(s["zeit"])}
+        vorher = s
+    return gestoert
+
+
+def _naechste(zeit: str) -> str:
+    return _schluessel(datetime.strptime(zeit, STUNDE) + timedelta(hours=1))
+
+
+def _zaehlt_fuer_heizgrenze(stunde: dict[str, Any], hoechstes_soll: float) -> bool:
+    """Ohne Eingriff, Automatik, Betriebswahl ohne Heizen und ohne Absenkzeit."""
+    soll, bw = stunde.get("soll"), stunde.get("bw")
+    if stunde.get("at") is None or soll is None or soll <= SOLL_AUS_C:
+        return False
+    if stunde.get("eingriff") or stunde.get("automatik"):
+        return False
+    if bw is not None and bw not in BETRIEBSWAHL_HEIZEN:
+        return False
+    # Ein niedrigeres Soll als sonst am Tag ist eine Absenkzeit; dort gilt TA Absenkbetrieb.
+    return soll >= hoechstes_soll - SOLL_GLEICH_K
+
+
+def _schalt(stunden: list[dict[str, Any]], gestoert: set[str]) -> dict[str, Any]:
+    """Je Tag die wärmsten Stunden mit Heizen und die kältesten ohne, dazu ihre Zahl."""
+    hoechstes = max((s["soll"] for s in stunden if (s.get("soll") or 0) > SOLL_AUS_C), default=0.0)
+    heizt: list[list[float]] = []
+    ruht: list[float] = []
+    for s in stunden:
+        if s["zeit"] in gestoert or not _zaehlt_fuer_heizgrenze(s, hoechstes):
+            continue
+        zustand = schaltzustand(s)
+        if zustand is True:
+            heizt.append([round(s["at"], 1), round(s["soll"], 1)])
+        elif zustand is False:
+            ruht.append(round(s["at"], 1))
+    return {
+        "heizt": sorted(heizt, reverse=True)[:SCHALT_JE_TAG],
+        "ruht": sorted(ruht)[:SCHALT_JE_TAG],
+        "n": [len(heizt), len(ruht)],
+    }
+
+
 def _unter(stunden: list[dict[str, Any]]) -> tuple[int, int]:
     """Zahl und längste Folge der Heizstunden mit Vorlauf mehr als 3 K unter Soll."""
     zahl = laenge = laengste = 0
@@ -139,9 +238,10 @@ def _unter(stunden: list[dict[str, Any]]) -> tuple[int, int]:
     return zahl, laengste
 
 
-def _tag_heizkreis(stunden: list[dict[str, Any]]) -> dict[str, Any]:
+def _tag_heizkreis(stunden: list[dict[str, Any]], gestoert: set[str]) -> dict[str, Any]:
     unter, folge = _unter(stunden)
     return {
+        "schalt": _schalt(stunden, gestoert),
         "stunden": len(stunden),
         "at": _mittel(s.get("at") for s in stunden),
         "heizh": sum(heizstunde(s) for s in stunden),
@@ -409,37 +509,54 @@ class Archiv:
         ziel, _ = self._quellen(art)
         vorhanden = ziel.setdefault(kennung, {})
         neu = {k: v for k, v in stunden.items() if k not in vorhanden}
+        # Vorhandene Stunden behalten ihre Werte; nur Fehlendes wie die Spanne kommt hinzu.
+        ergaenzt = {k for k, v in stunden.items() if k in vorhanden and v.keys() - vorhanden[k]}
+        for k in ergaenzt:
+            vorhanden[k] = stunden[k] | vorhanden[k]
+        # Ein Tag, dessen Stunden schon gekürzt waren, kennt Automatik und Eingriffe nur aus dem alten Tag.
+        bekannt = {k[:10] for k in vorhanden}
+        nur_schalt = {k[:10] for k in neu} - bekannt
         vorhanden.update(neu)
         offen = self._offen.get((art, kennung))
-        tage = {k[:10] for k in neu} - ({offen[0][:10]} if offen else set())
-        self._tage_bilden(art, kennung, tage)
+        tage = {k[:10] for k in (*neu, *ergaenzt)} - ({offen[0][:10]} if offen else set())
+        self._tage_bilden(art, kennung, tage, nur_schalt)
         return len(neu)
 
     # --- Tage ---------------------------------------------------------------
-    def _tage_bilden(self, art: str, kennung: str, tage: Iterable[str]) -> None:
+    def _tage_bilden(
+        self, art: str, kennung: str, tage: Iterable[str], nur_schalt: Iterable[str] = ()
+    ) -> None:
         gesucht = set(tage)
         if not gesucht:
             return
         stunden, ziel = self._quellen(art)
+        alle = [{"zeit": k, **v} for k, v in sorted(stunden.get(kennung, {}).items())]
         je_tag: dict[str, list[dict[str, Any]]] = {}
-        for k, v in sorted(stunden.get(kennung, {}).items()):
-            if k[:10] in gesucht:
-                je_tag.setdefault(k[:10], []).append({"zeit": k, **v})
-        bilden = _tag_heizkreis if art == HEIZKREIS else _tag_kessel
+        for s in alle:
+            if s["zeit"][:10] in gesucht:
+                je_tag.setdefault(s["zeit"][:10], []).append(s)
+        if art != HEIZKREIS:
+            for datum, liste in je_tag.items():
+                ziel.setdefault(kennung, {})[datum] = _tag_kessel(liste)
+            return
+        gestoert = umgestellte(alle)
+        tage, behalten = ziel.setdefault(kennung, {}), set(nur_schalt)
         for datum, liste in je_tag.items():
-            ziel.setdefault(kennung, {})[datum] = bilden(liste)
+            tag = _tag_heizkreis(liste, gestoert)
+            alt = tage.get(datum)
+            tage[datum] = alt | {"schalt": tag["schalt"]} if alt and datum in behalten else tag
 
     # --- Lesen --------------------------------------------------------------
     def stunden(self, kreis: str) -> list[dict[str, Any]]:
         """Abgeschlossene Stunden eines Heizkreises, aufsteigend."""
         return [{"zeit": k, **v} for k, v in sorted(self.stunden_hk.get(kreis, {}).items())]
 
-    def tage_heizkreis(self, kreis: str) -> list[dict[str, Any]]:
-        """Abgeschlossene, vollständige Tage eines Heizkreises, aufsteigend."""
+    def tage_heizkreis(self, kreis: str, alle: bool = False) -> list[dict[str, Any]]:
+        """Abgeschlossene Tage eines Heizkreises, aufsteigend; ohne `alle` nur vollständige."""
         return [
             {"datum": d, **v}
             for d, v in sorted(self.tage_hk.get(kreis, {}).items())
-            if vollstaendig(v)
+            if alle or vollstaendig(v)
         ]
 
     def tage_kessel(self, kessel: str, at_je_tag: dict[str, float]) -> list[dict[str, Any]]:
