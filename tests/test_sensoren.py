@@ -42,6 +42,12 @@ def test_schaltprogramm_zeigt_ein_und_aus(sensoren):
     assert klasse._fmt_points(bloecke[0]["switchPoints"], "nl", True) == "00:00→Uit, 05:00→Aan"
 
 
+def test_schaltprogramm_zeigt_einen_fremden_wert_als_strich(sensoren):
+    punkte = [{"time": "06:00", "value": 2}, {"time": "22:00", "value": None}]
+    klasse = sensoren.WindhagerTimeProgramSensor
+    assert klasse._fmt_points(punkte, "de", True) == "06:00→–, 22:00→–"
+
+
 def test_temperaturprogramm_bleibt_in_grad(sensoren):
     punkte = [{"time": "06:00", "value": 21}, {"time": "22:00", "value": 0}]
     klasse = sensoren.WindhagerTimeProgramSensor

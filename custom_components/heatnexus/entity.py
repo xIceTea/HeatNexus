@@ -397,6 +397,13 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
             return None
         return self._alter_zustand
 
+    def _handle_coordinator_update(self) -> None:
+        # Nach dem ersten eigenen Wert gilt der alte Zustand nicht mehr; fällt der Fühler
+        # später aus, ist die Entität nicht verfügbar statt mit dem Wert vor dem Neustart.
+        if self._alter_zustand is not None and self.raw_value is not None:
+            self._alter_zustand = None
+        super()._handle_coordinator_update()
+
     async def async_will_remove_from_hass(self) -> None:
         """Beim Entfernen/Deaktivieren die OID wieder abmelden."""
         for adresse in self._freigabe_adressen:

@@ -26,6 +26,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+**Auswertung**
+- Die Auswertung der Räume sammelt weiter, solange Ist- oder Zielwerte fehlen.
+
 **Oberfläche**
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
 - Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.
@@ -33,6 +36,14 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Werte**
 - Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.
+- Ein Sensor ist nicht verfügbar, sobald der Fühler nach dem ersten Wert ausfällt.
+
+**Thermostat**
+- Der Heizkreis schaltet nach einer Vorgabe zurück, auch wenn die Betriebswahl kurz fehlt.
+- Eine Temperatur aus einer Automation stellt zuerst den mitgegebenen Modus ein.
+
+**Zeitprogramme**
+- Ein Schaltprogramm zeigt einen unbekannten Wert als „–“.
 
 **Einrichtung**
 - Keine Warnungen mehr zu `DeviceInfo` und `UNDEFINED` unter Home Assistant 2026.12 ([#127](https://github.com/xIceTea/HeatNexus/issues/127)).
