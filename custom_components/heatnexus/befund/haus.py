@@ -42,14 +42,12 @@ def _seite(ist: float, soll: float) -> float:
     return round(ist - soll, 1)
 
 
-def _ursache(aus: float, soll_heizen: list[float], eingestellt: float) -> str:
-    """`raumsoll`, wenn der Kreis bei `1/1` + 1 K abschaltet und das unter TA Heizbetrieb + 1 K liegt."""
-    if not soll_heizen:
+def _ursache(seite: str, aus: float, soll_heizen: list[float], eingestellt: float) -> str:
+    """`raumsoll`, wenn der Kreis zu früh ausschaltet und das bei `1/1` + 1 K geschieht."""
+    if seite != "aus" or not soll_heizen or aus >= eingestellt + SCHALTPUNKT_K - TOLERANZ_K:
         return "unbekannt"
     grenze = median(soll_heizen) + SCHALTPUNKT_K
-    if grenze < eingestellt + SCHALTPUNKT_K - TOLERANZ_K and abs(aus - grenze) <= TOLERANZ_K:
-        return "raumsoll"
-    return "unbekannt"
+    return "raumsoll" if abs(aus - grenze) <= TOLERANZ_K else "unbekannt"
 
 
 def heizgrenze(
@@ -85,7 +83,7 @@ def heizgrenze(
         angaben |= {"abweichung": round(wert - eingestellt, 1), "seiten": seiten}
         if auffaellig:
             soll_heizen = [h[1] for h in heizt[:RANG]]
-            angaben |= {"seite": seite, "ursache": _ursache(aus, soll_heizen, eingestellt)}
+            angaben |= {"seite": seite, "ursache": _ursache(seite, aus, soll_heizen, eingestellt)}
     status = form.status_aus(form.BELASTBAR, auffaellig)
     return form.Befund("heizgrenze", status, wert, "°C", form.BELASTBAR, angaben)
 

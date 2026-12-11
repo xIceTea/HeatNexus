@@ -258,6 +258,17 @@ def test_ursache_raumsoll(a, haus):
     assert b.angaben["ursache"] == "raumsoll"
 
 
+def test_raumsoll_nur_bei_zu_fruehem_ausschalten(haus):
+    """Auffällig ist der Einschaltpunkt; ein Ausschaltpunkt nahe TA + 1 K ist kein Raumsoll."""
+    tag = {
+        "datum": "2026-10-01",
+        "schalt": {"heizt": [[18.5, 16.9]] * 3, "ruht": [15.5] * 3, "n": [3, 3]},
+    }
+    b = haus.heizgrenze([tag], 18.0)
+    assert b.angaben["seite"] == "ein"
+    assert b.angaben["ursache"] == "unbekannt"
+
+
 def test_beide_seiten_nach_aussen_ergeben_einen_hinweis(a, haus):
     """Mitte passt, aber ein- und ausgeschaltet wird je 2 K außerhalb."""
     tage = [uebergangstag(f"2026-09-{d}", ein=15.0, aus=21.0 - 0.1) for d in (26, 27)]
