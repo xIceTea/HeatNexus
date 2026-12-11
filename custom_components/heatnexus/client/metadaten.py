@@ -120,6 +120,7 @@ class MetadatenMixin:
         )
         gelesen, missing, self._metadaten_luecken = await self._metadaten_lesen(offen)
         meta.update(gelesen)
+        self.modbus_erkannt(meta)
         await self._programme_am_objekt(meta, missing)
 
         # Ohne Antwort der Anlage bleibt ein schon bekannter Datenpunkt, wie er war.

@@ -1,0 +1,445 @@
+"""Modbus TCP neben REST: Verbindung, Rückrechnung und Weiche je Adresse.
+
+Die Verbindung läuft gegen einen kleinen Modbus-Server auf 127.0.0.1, die Weiche gegen eine
+Verbindungsattrappe und eine REST-Attrappe. Erwartete Werte stammen aus einem echten
+Modbus-Abzug einer AeroWIN DELUXE mit Infinity PLUS Wall (Klassen 2016 und 2102).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import struct
+import time
+
+import pytest
+
+from .conftest import requires_ha
+
+pytestmark = requires_ha()
+
+WP, HK = "60", "15"
+NEURON = {WP: "00d0a100003c", HK: "00d0a100000f"}
+PROGRAMM = {WP: "90010020160a0501", HK: "90010021020a0501"}
+BASIS = {WP: 2000, HK: 1000}
+# typeId je Adresse aus den REST-Metadaten, wie die Erkennung sie ablegt.
+TYPEN = {
+    "/1/60/0/50/76/0": 13,
+    "/1/60/0/50/26/0": 15,
+    "/1/60/0/39/118/0": 16,
+    "/1/60/0/50/31/0": 4,
+    "/1/60/0/50/68/0": 9,
+    "/1/60/0/52/50/0": 4,
+    "/1/60/9/0/15/0": 13,
+    "/1/15/0/3/58/0": 13,
+    "/1/15/0/3/50/0": 9,
+    "/1/15/0/1/1/0": 13,
+    "/1/15/0/0/1/0": 13,
+    "/1/15/0/59/52/0": 13,
+    "/1/15/0/2/9/0": 9,
+    "/1/15/3/0/118/0": 13,
+}
+
+
+@pytest.fixture(scope="module")
+def modbus():
+    from custom_components.heatnexus.client import modbus
+
+    return modbus
+
+
+@pytest.fixture(scope="module")
+def gemeinsam():
+    from custom_components.heatnexus.client import gemeinsam
+
+    return gemeinsam
+
+
+def _zuordnung(basen: dict[str, int] | None = None, programm: dict[str, str] | None = None) -> dict:
+    basen = basen or BASIS
+    programm = programm or PROGRAMM
+    return {
+        str(int(NEURON[k], 16)): {
+            "RegisterBase": basen[k],
+            "ProgramID": int(programm[k], 16),
+            "NeuronID": int(NEURON[k], 16),
+            "NodeID": int(k),
+        }
+        for k in (WP, HK)
+    }
+
+
+class Attrappe:
+    """Modbus-Verbindung ohne Netz: Register → Wort oder Fehler."""
+
+    def __init__(self, modbus, register: dict[int, object]) -> None:
+        """Register vorgeben; jede andere Adresse antwortet mit 02."""
+        self.m = modbus
+        self.register = register
+        self.verbunden = False
+        self.gelesen: list[int] = []
+        self.aufbauten = 0
+        self.verbinden_scheitert = False
+
+    async def verbinden(self) -> None:
+        if self.verbinden_scheitert:
+            raise self.m.ModbusVerbindungsfehler("abgelehnt")
+        self.aufbauten += 1
+        self.verbunden = True
+
+    async def lesen(self, adresse: int) -> int:
+        self.gelesen.append(adresse)
+        antwort = self.register.get(adresse, self.m.UngueltigeAdresse())
+        if isinstance(antwort, (self.m.ModbusVerbindungsfehler, self.m.ModbusZeitueberschreitung)):
+            self.verbunden = False
+        if isinstance(antwort, Exception):
+            raise antwort
+        return antwort
+
+    async def schliessen(self) -> None:
+        self.verbunden = False
+
+
+class Anlage:
+    """Client mit Erkennungsstand einer AeroWIN DELUXE am Touch 3.3.0, REST und Modbus als Attrappen."""
+
+    def __init__(
+        self, modbus, register: dict[int, object], rest: dict[str, object] | None = None
+    ) -> None:
+        """Register und REST-Werte vorgeben; REST ohne Vorgabe liefert „1.0“, ``None`` heißt „-.-“."""
+        from custom_components.heatnexus.client import WindhagerHttpClient
+
+        self.c = c = WindhagerHttpClient("192.0.2.10", "geheim")
+        c.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "3.3.0"}
+        c.neuron_by_node = dict(NEURON)
+        c.geraeteklasse = {WP: "2016", HK: "2102"}
+        c.modbus_typen = dict(TYPEN)
+        c.modbus = True
+        self.verbindung = Attrappe(modbus, register)
+        c.modbus_verbindung_bauen = lambda _host, _port: self.verbindung
+        self.zuordnung: tuple[object, int] = (_zuordnung(), 200)
+        self.rest = rest or {}
+        self.rest_gelesen: list[str] = []
+
+        async def _get(url, _semaphore=None):
+            c.anfrage_zaehlen()
+            if url.endswith("/config/ModbusTcp/registry"):
+                self.rest_gelesen.append("registry")
+                return self.zuordnung
+            oid = url.split("/api/1.0/datapoint", 1)[1]
+            self.rest_gelesen.append(oid)
+            wert = self.rest.get(oid, "1.0")
+            return ({"value": wert}, 200) if wert is not None else ({"value": "-.-"}, 200)
+
+        c._get = _get
+
+    async def lesen(self, oid: str):
+        return (await self.c._fetch_oid(oid))[1]
+
+
+# ---------------------------------------------------------------------------
+# Rückrechnung gegen den Abzug
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("oid", "adresse", "wort", "erwartet"),
+    [
+        ("/1/60/0/50/76/0", 2108, 325, "32.5"),  # Vorlauftemperatur, typeId 13
+        ("/1/60/0/50/26/0", 2109, 1000, "100.0"),  # Aktuelle Leistung, typeId 15
+        ("/1/60/0/39/118/0", 2250, 130, "1.30"),  # Softwareversion, typeId 16
+        ("/1/60/0/50/31/0", 2128, 70, "70"),  # Silentmode Faktor, typeId 4
+        ("/1/60/0/50/68/0", 2125, 2, "2"),  # Betriebswahl Wärmepumpe, typeId 9
+        ("/1/15/0/3/58/0", 1059, 0xFFFD, "-0.3"),  # Behaglichkeit, int16
+        ("/1/15/0/3/50/0", 1050, 1, "1"),  # Betriebswahl Heizkreis
+    ],
+)
+async def test_rueckrechnung_wie_rest(modbus, oid, adresse, wort, erwartet):
+    a = Anlage(modbus, {adresse: wort})
+    assert await a.lesen(oid) == erwartet
+    assert a.verbindung.gelesen == [adresse]
+    assert a.rest_gelesen == ["registry"]
+
+
+async def test_faktor_ungleich_typeid_bleibt_rest(modbus):
+    """Puffertemperatur oben: Anleitung Faktor 1, typeId 13 heißt 0,1 – die Adresse bleibt bei REST."""
+    a = Anlage(modbus, {2017: 45}, rest={"/1/60/9/0/15/0": "45.5"})
+    assert await a.lesen("/1/60/9/0/15/0") == "45.5"
+    assert a.verbindung.gelesen == []
+
+
+async def test_ohne_typeid_bleibt_rest(modbus):
+    a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
+    a.c.modbus_typen = {}
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    assert a.verbindung.gelesen == []
+
+
+# ---------------------------------------------------------------------------
+# Weiche
+# ---------------------------------------------------------------------------
+async def test_raumtemperatur_sollwert_heizen_nie_ueber_modbus(modbus):
+    """`1/1` hat kein Register; Register 26 liest `1/101`, nicht `1/1`."""
+    a = Anlage(modbus, {1026: 215}, rest={"/1/15/0/1/1/0": "21.5"})
+    assert await a.lesen("/1/15/0/1/1/0") == "21.5"
+    assert a.verbindung.gelesen == []
+    assert a.rest_gelesen == ["/1/15/0/1/1/0"]
+
+
+async def test_zaehler_nie_ueber_modbus(modbus):
+    a = Anlage(modbus, {2186: 906}, rest={"/1/60/0/52/50/0": "747"})
+    assert await a.lesen("/1/60/0/52/50/0") == "747"
+    assert a.verbindung.gelesen == []
+
+
+async def test_ohne_schalter_kein_modbus(modbus):
+    a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
+    a.c.modbus = False
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    assert a.verbindung.aufbauten == 0
+
+
+async def test_touch_vor_3_1_kein_modbus(modbus):
+    a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
+    a.c.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "2.0.11"}
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    assert a.verbindung.aufbauten == 0
+
+
+async def test_modbus_zaehlt_keine_http_anfrage(modbus):
+    a = Anlage(modbus, {2108: 325, 2109: 1000})
+    await a.lesen("/1/60/0/50/76/0")
+    vorher = a.c.anfragen_insgesamt
+    await a.lesen("/1/60/0/50/26/0")
+    assert a.c.anfragen_insgesamt == vorher
+    assert a.verbindung.aufbauten == 1
+
+
+async def test_zuordnung_nicht_lesbar_heisst_modbus_aus(modbus):
+    for status in (401, 403, 404):
+        a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
+        a.zuordnung = (None, status)
+        assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+        assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+        assert a.verbindung.gelesen == []
+        assert a.rest_gelesen.count("registry") == 1
+        assert a.c.modbus_zustand()["grund"] == f"zuordnung_{status}"
+
+
+# ---------------------------------------------------------------------------
+# Rückfälle
+# ---------------------------------------------------------------------------
+async def test_verbindungsfehler_liest_im_selben_durchlauf_ueber_rest(modbus):
+    a = Anlage(
+        modbus, {2108: modbus.ModbusVerbindungsfehler("getrennt")}, rest={"/1/60/0/50/76/0": "32.5"}
+    )
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    a.verbindung.register[2108] = 326
+    assert await a.lesen("/1/60/0/50/76/0") == "32.6"
+    assert a.verbindung.aufbauten == 2  # neu aufgebaut, Zuordnung neu gelesen
+    assert a.rest_gelesen.count("registry") == 2
+
+
+async def test_verbindung_abgelehnt_liest_ueber_rest(modbus):
+    a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
+    a.verbindung.verbinden_scheitert = True
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    assert "registry" not in a.rest_gelesen
+
+
+async def test_zeitueberschreitung_ist_lesefehler_ohne_rest(modbus, gemeinsam):
+    a = Anlage(modbus, {2108: modbus.ModbusZeitueberschreitung("frist")})
+    assert await a.lesen("/1/60/0/50/76/0") is gemeinsam.FEHLGESCHLAGEN
+    assert a.rest_gelesen == ["registry"]
+
+
+@pytest.mark.parametrize("ausnahme", ["UngueltigeFunktion", "GeraetAntwortetNicht"])
+async def test_ausnahme_an_einer_adresse_rest_probe_mit_wert(modbus, ausnahme):
+    """01 oder 04 bei antwortendem Modul: einmal REST; liefert REST, bleibt die Adresse bei REST."""
+    a = Anlage(
+        modbus, {1001: getattr(modbus, ausnahme)(), 1250: 331}, rest={"/1/15/0/0/1/0": "22.0"}
+    )
+    assert await a.lesen("/1/15/0/0/1/0") == "22.0"
+    assert await a.lesen("/1/15/0/0/1/0") == "22.0"
+    assert a.verbindung.gelesen.count(1001) == 1
+    assert a.rest_gelesen.count("/1/15/0/0/1/0") == 2
+
+
+async def test_ausnahme_03_und_rest_ohne_wert_wird_leer_ohne_weitere_probe(modbus):
+    a = Anlage(modbus, {1027: modbus.UngueltigerWert(), 1250: 331}, rest={"/1/15/0/59/52/0": None})
+    assert await a.lesen("/1/15/0/59/52/0") is None
+    assert await a.lesen("/1/15/0/59/52/0") is None
+    assert a.rest_gelesen.count("/1/15/0/59/52/0") == 1
+    assert a.verbindung.gelesen.count(1027) == 2  # weiter über Modbus, ohne REST
+
+
+async def test_ausnahme_04_und_rest_ohne_wert_wird_lesefehler(modbus, gemeinsam):
+    a = Anlage(
+        modbus, {1063: modbus.GeraetAntwortetNicht(), 1250: 331}, rest={"/1/15/3/2/9/0": None}
+    )
+    a.c.modbus_typen["/1/15/3/2/9/0"] = 9
+    assert await a.lesen("/1/15/3/2/9/0") is gemeinsam.FEHLGESCHLAGEN
+    assert await a.lesen("/1/15/3/2/9/0") is gemeinsam.FEHLGESCHLAGEN
+    assert a.rest_gelesen.count("/1/15/3/2/9/0") == 1
+
+
+async def test_04_am_ganzen_modul_lesefehler_ohne_rest(modbus, gemeinsam):
+    a = Anlage(modbus, {1001: modbus.GeraetAntwortetNicht(), 1250: modbus.GeraetAntwortetNicht()})
+    assert await a.lesen("/1/15/0/0/1/0") is gemeinsam.FEHLGESCHLAGEN
+    assert a.rest_gelesen == ["registry"]
+
+
+async def test_02_an_der_basis_modul_ueber_rest_bis_neue_zuordnung(modbus, monkeypatch):
+    a = Anlage(modbus, {2108: 325}, rest={"/1/15/0/0/1/0": "22.0", "/1/15/0/3/58/0": "-0.3"})
+    assert await a.lesen("/1/15/0/0/1/0") == "22.0"  # 1001 und 1250 mit 02
+    assert await a.lesen("/1/15/0/3/58/0") == "-0.3"
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"  # die Wärmepumpe bleibt bei Modbus
+    assert a.verbindung.gelesen == [1001, 1250, 2108]
+    # Nach einer Stunde liest der Client die Zuordnung neu; jetzt antwortet die Basis.
+    a.verbindung.register[1001] = 221
+    jetzt = time.monotonic()
+    monkeypatch.setattr(modbus, "_uhr", lambda: jetzt + 3601)
+    assert await a.lesen("/1/15/0/0/1/0") == "22.1"
+    assert a.rest_gelesen.count("registry") == 2
+
+
+async def test_vertauschte_basen_kein_wert_des_falschen_moduls(modbus):
+    """Nach „Register-Mapping“ wandern die Basen; beim Neuaufbau gilt die neue Zuordnung."""
+    a = Anlage(modbus, {2108: 325, 1108: 999})
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    # Das Touch startet neu: Verbindung weg, Wärmepumpe jetzt an 1000, Infinity an 2000.
+    a.verbindung.register = {2108: modbus.ModbusVerbindungsfehler("getrennt"), 1108: 330}
+    a.zuordnung = (_zuordnung({WP: 1000, HK: 2000}), 200)
+    a.rest["/1/60/0/50/76/0"] = "33.0"
+    assert await a.lesen("/1/60/0/50/76/0") == "33.0"  # Rückfall im Durchlauf des Abrisses
+    assert await a.lesen("/1/60/0/50/76/0") == "33.0"  # danach über die neue Basis 1000
+    assert a.verbindung.gelesen[-1] == 1108
+
+
+async def test_fremde_programmnummer_modul_ueber_rest(modbus):
+    a = Anlage(modbus, {1001: 221}, rest={"/1/15/0/0/1/0": "22.0"})
+    a.zuordnung = (_zuordnung(programm={WP: PROGRAMM[WP], HK: "90010020160a0501"}), 200)
+    assert await a.lesen("/1/15/0/0/1/0") == "22.0"
+    assert a.verbindung.gelesen == []
+
+
+async def test_neue_erkennung_vergisst_die_rest_proben(modbus):
+    a = Anlage(
+        modbus, {1001: modbus.GeraetAntwortetNicht(), 1250: 331}, rest={"/1/15/0/0/1/0": "22.0"}
+    )
+    await a.lesen("/1/15/0/0/1/0")
+    a.verbindung.register[1001] = 221
+    a.c.modbus_erkannt({oid: {"typeId": t} for oid, t in TYPEN.items()})
+    assert await a.lesen("/1/15/0/0/1/0") == "22.1"
+
+
+# ---------------------------------------------------------------------------
+# Verbindung gegen einen Modbus-Server
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def _sockets_erlauben():
+    try:
+        import pytest_socket
+    except ImportError:
+        yield
+        return
+    pytest_socket.enable_socket()
+    yield
+
+
+async def _server(antwort):
+    """Server auf 127.0.0.1; `antwort(tid, pdu)` liefert die Bytes nach dem Kopf oder None (schweigen)."""
+    verbindungen = []
+
+    async def bedienen(leser, schreiber):
+        verbindungen.append(schreiber)
+        try:
+            while kopf := await leser.readexactly(7):
+                tid, _proto, laenge, _unit = struct.unpack(">HHHB", kopf)
+                pdu = await leser.readexactly(laenge - 1)
+                roh = antwort(tid, pdu)
+                if roh is not None:
+                    schreiber.write(roh)
+                    await schreiber.drain()
+        except (asyncio.IncompleteReadError, ConnectionError):
+            pass
+
+    server = await asyncio.start_server(bedienen, "127.0.0.1", 0)
+    return server, server.sockets[0].getsockname()[1], verbindungen
+
+
+def _rahmen(tid: int, pdu: bytes) -> bytes:
+    return struct.pack(">HHHB", tid, 0, len(pdu) + 1, 1) + pdu
+
+
+@pytest.mark.usefixtures("_sockets_erlauben")
+async def test_verbindung_liest_register_und_ausnahme(modbus):
+    werte = {2108: 325}
+
+    def antwort(tid, pdu):
+        fc, adresse, anzahl = struct.unpack(">BHH", pdu)
+        assert (fc, anzahl) == (3, 1)
+        if adresse in werte:
+            return _rahmen(tid, struct.pack(">BBH", 3, 2, werte[adresse]))
+        return _rahmen(tid, bytes([0x83, 4]))
+
+    server, port, _ = await _server(antwort)
+    v = modbus.ModbusVerbindung("127.0.0.1", port, frist=2)
+    try:
+        await v.verbinden()
+        assert await v.lesen(2108) == 325
+        with pytest.raises(modbus.GeraetAntwortetNicht):
+            await v.lesen(2017)
+        assert await v.lesen(2108) == 325  # dieselbe Verbindung
+        assert v.verbunden
+    finally:
+        await v.schliessen()
+        server.close()
+
+
+@pytest.mark.usefixtures("_sockets_erlauben")
+async def test_fremde_kennung_ist_rahmenfehler(modbus):
+    server, port, _ = await _server(
+        lambda tid, _pdu: _rahmen(tid + 1, struct.pack(">BBH", 3, 2, 1))
+    )
+    v = modbus.ModbusVerbindung("127.0.0.1", port, frist=2)
+    try:
+        await v.verbinden()
+        with pytest.raises(modbus.ModbusVerbindungsfehler):
+            await v.lesen(2108)
+        assert not v.verbunden
+    finally:
+        server.close()
+
+
+@pytest.mark.usefixtures("_sockets_erlauben")
+async def test_schweigen_ist_zeitueberschreitung(modbus):
+    server, port, _ = await _server(lambda _tid, _pdu: None)
+    v = modbus.ModbusVerbindung("127.0.0.1", port, frist=0.2)
+    try:
+        await v.verbinden()
+        with pytest.raises(modbus.ModbusZeitueberschreitung):
+            await v.lesen(2108)
+        assert not v.verbunden
+    finally:
+        server.close()
+
+
+@pytest.mark.usefixtures("_sockets_erlauben")
+async def test_abgelehnte_verbindung(modbus):
+    server, port, _ = await _server(lambda _tid, _pdu: None)
+    server.close()
+    await server.wait_closed()
+    v = modbus.ModbusVerbindung("127.0.0.1", port, frist=1)
+    with pytest.raises(modbus.ModbusVerbindungsfehler):
+        await v.verbinden()
+
+
+async def test_typeid_steht_im_erkennungscache(modbus):
+    """Ein Start aus dem Zwischenspeicher liest keine Metadaten; der typeId kommt von dort."""
+    a = Anlage(modbus, {2108: 325})
+    a.c.modbus_erkannt({"/1/60/0/50/76/0": {"typeId": 13}, "/1/15/0/1/1/0": {"typeId": 13}})
+    assert a.c.modbus_typen == {"/1/60/0/50/76/0": 13}
+    b = Anlage(modbus, {2108: 325})
+    b.c.modbus_typen = {}
+    b.c.restore_discovery({**a.c.export_discovery(), "oids": [], "devices": []})
+    assert await b.lesen("/1/60/0/50/76/0") == "32.5"
+
