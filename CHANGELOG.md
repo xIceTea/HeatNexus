@@ -102,6 +102,9 @@ HeatNexus fragt das InfoWIN Touch so sparsam ab, dass das Zugriffsprotokoll klei
 - InfoWIN Touch: Der Diagnose-Export nennt Abstand und Tage bis zum Hinweis.
 - Die Sonde liest eine Anlage auch über Modbus TCP ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 
+**Verbindung**
+- Am InfoWIN Touch ab 3.1.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP.
+
 ### Geändert
 
 **Abruf**
