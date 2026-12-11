@@ -185,7 +185,9 @@ def umgestellte(stunden: list[dict[str, Any]]) -> set[str]:
     vorher: dict[str, Any] | None = None
     nachlauf = False
     for s in stunden:
-        anschluss = vorher if vorher and _abstand_h(vorher["zeit"], s["zeit"]) <= NACHBAR_H else None
+        anschluss = (
+            vorher if vorher and _abstand_h(vorher["zeit"], s["zeit"]) <= NACHBAR_H else None
+        )
         if nachlauf and anschluss:
             gestoert.add(s["zeit"])
         nachlauf = _umgestellt(s, anschluss)
