@@ -46,6 +46,20 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
         archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
 
 
+def erledigt(coordinator: Any, archiv: Any) -> bool:
+    """Ob ein Restzähler seit dem letzten Takt so gesprungen ist wie nach einer Quittung am Kessel."""
+    return any(
+        pflege.erledigt_seit_stand(
+            archiv.pflege_eintrag(z.prefix, z.pflege.art),
+            get_oid_value(coordinator, z.pflege.adresse, z.prefix),
+            z.max_feld,
+            z.pflege,
+        )
+        for z in ziele_mit_entitaet(coordinator)
+        if z.pflege.adresse is not None
+    )
+
+
 def _ereignis_messen(archiv: Any, z: Any, wert: Any, heute: date) -> None:
     """Zeigt die Betriebsart die Kaminkehrerfunktion, gilt der Tag als erledigt; je Tag nur einmal."""
     if wert != pflege.KAMINKEHRER_WERT:

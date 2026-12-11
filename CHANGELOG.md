@@ -15,6 +15,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - „Standard wiederherstellen“ verwirft die eigene Wahl für Schnellzugriff und „Im Blick“ je Anlage.
+- Unter „Anordnung“ lassen sich die Einträge im Systemstatus je Anlage verschieben.
 
 **Werte**
 - BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.
@@ -27,9 +28,11 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 **Auswertung**
+- Eine Quittung am Kessel erscheint gleich unter „Im Blick“ und in der Wartung.
 - Die Auswertung der Räume sammelt weiter, solange Ist- oder Zielwerte fehlen.
 
 **Oberfläche**
+- Die Leitwerte stehen im Systemstatus wieder unter den Erzeugern, vor der Regelung.
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
 - Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.
 - „Alle Reiter zurücksetzen“ behält Farben und Kopfzeile der Darstellung.

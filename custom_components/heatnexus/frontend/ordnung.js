@@ -352,6 +352,10 @@ export const IM_BLICK_ANLAGEN = 32;
 // Muss zu `SCHNELLZUGRIFF_WAHL_MAX` und `SCHNELLZUGRIFF_WAHL_ANLAGEN` in `anordnung.py` passen.
 export const SCHNELLZUGRIFF_WAHL_MAX = 12;
 export const SCHNELLZUGRIFF_WAHL_ANLAGEN = 32;
+// Wie viele Einträge je Anlage die Reihenfolge des Systemstatus kennt und für wie viele Anlagen sie sich
+// merkt. Muss zu `STATUS_ORDNUNG_MAX` und `STATUS_ORDNUNG_ANLAGEN` in `anordnung.py` passen.
+export const STATUS_ORDNUNG_MAX = 64;
+export const STATUS_ORDNUNG_ANLAGEN = 32;
 // So viele ausgeblendete Gruppen der Auswertung merkt sich die Oberfläche. Muss zu `GRUPPEN_MAX` in `anordnung.py` passen.
 export const GRUPPEN_MAX = 128;
 // So viele breite Kacheln der Auswertung merkt sich die Oberfläche. Muss zu `KACHELN_BREIT_MAX` in `anordnung.py` passen.
@@ -363,7 +367,7 @@ export const HEIZKREISWAHL_MAX = 32;
 // Einstellungen, die das Zurücksetzen eines Reiters mit dessen Anordnung löscht. Muss zu
 // `MIT_DEM_REITER` in `anordnung.py` passen.
 export const MIT_DEM_REITER = {
-  uebersicht: ["im_blick", "schnellzugriff"],
+  uebersicht: ["im_blick", "schnellzugriff", "status_ordnung"],
   befund: ["gruppen_versteckt", "kacheln_breit"],
 };
 

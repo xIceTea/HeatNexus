@@ -10,7 +10,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -275,6 +275,7 @@ class Sammler:
         self._puffer: dict[str, Any] = {}
         # Im Sparbestand abgewählte Teile: Sie melden nichts zum Abruf an, der Befund meldet keinen Hinweis.
         self.aus: frozenset[str] = frozenset()
+        self._zuhoeren_ende: Callable[[], None] | None = None
 
     # --- Speicher -----------------------------------------------------------
     async def laden(self) -> None:
@@ -317,6 +318,9 @@ class Sammler:
     async def beenden(self) -> None:
         if self._aufgabe is not None and not self._aufgabe.done():
             self._aufgabe.cancel()
+        if self._zuhoeren_ende is not None:
+            self._zuhoeren_ende()
+            self._zuhoeren_ende = None
         if abmelden := getattr(self._client(), "unregister_poll_oid", None):
             for oid in self._abruf:
                 abmelden(oid, POLL_BEFUND)
@@ -463,6 +467,21 @@ class Sammler:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
             self.aktualisieren()
+
+    def zuhoeren(self) -> None:
+        """Jeden neuen Abruf auf eine erledigte Pflege prüfen, nicht erst im Takt."""
+        if (anmelden := getattr(self.coordinator, "async_add_listener", None)) is not None:
+            self._zuhoeren_ende = anmelden(self._pflege_pruefen)
+
+    @callback
+    def _pflege_pruefen(self) -> None:
+        """Springt ein Restzähler wie nach einer Quittung, gilt die Pflege sofort als erledigt."""
+        c, archiv = self.coordinator, self.archiv
+        if not self._schritt("pflege", lambda: pflegelauf.erledigt(c, archiv), False):
+            return
+        self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, dt_util.now().date()), None)
+        self.speichern()
+        self.aktualisieren()
 
     def _schritt[T](self, art: str, schritt: Callable[[], T], sonst: T) -> T:
         """Ein Teil des Takts; scheitert er, laufen die übrigen weiter, gewarnt wird einmal je Teil."""
@@ -790,6 +809,7 @@ class BefundVerwaltung:
                     "Befund %s: Speicher nicht lesbar", sammler.anlage_id, exc_info=True
                 )
             self.sammler[sammler.anlage_id] = sammler
+            sammler.zuhoeren()
             neu.append(sammler)
         # Erst rechnen, wenn alle Sammler eingetragen sind: Dann zählen die Nachbarn mit,
         # und bestehende Sensoren lesen den Stand über ihren Sammler.

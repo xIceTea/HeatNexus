@@ -364,9 +364,10 @@ export const BausteineMixin = (Basis) =>
     /**
      * Ein Eintrag zum Umsortieren in der Anordnung: Der Rahmen umschließt den Inhalt und eine Leiste
      * mit „Nach vorn“, „Nach hinten“, Trenner und „Entfernen“, wie am Rahmen eines Reiters (`_reiterGriffe`).
-     * `sichtbar` ist die Reihenfolge der gezeigten Kennungen; am Rand ist der Pfeil gesperrt.
+     * `sichtbar` ist die Reihenfolge der gezeigten Kennungen; am Rand ist der Pfeil gesperrt. Mit `senkrecht`
+     * zeigen die Pfeile nach oben und unten; ohne `entfernen` fehlen Trenner und „Entfernen“.
      */
-    _schieberahmen(inhalt, { kennung, sichtbar, schieben, entfernen }) {
+    _schieberahmen(inhalt, { kennung, sichtbar, schieben, entfernen, senkrecht = false }) {
       const stelle = sichtbar.indexOf(kennung);
       const griff = (symbol, titel, gesperrt, aktion) => {
         const taste = document.createElement("button");
@@ -394,11 +395,10 @@ export const BausteineMixin = (Basis) =>
       const leiste = document.createElement("div");
       leiste.className = "schiebeleiste";
       leiste.append(
-        pfeil("mdi:chevron-left", "Nach vorn", -1),
-        pfeil("mdi:chevron-right", "Nach hinten", 1),
-        trenner,
-        griff("mdi:close", "Entfernen", false, entfernen)
+        senkrecht ? pfeil("mdi:chevron-up", "Nach oben", -1) : pfeil("mdi:chevron-left", "Nach vorn", -1),
+        senkrecht ? pfeil("mdi:chevron-down", "Nach unten", 1) : pfeil("mdi:chevron-right", "Nach hinten", 1)
       );
+      if (entfernen) leiste.append(trenner, griff("mdi:close", "Entfernen", false, entfernen));
       const rahmen = document.createElement("div");
       rahmen.className = "schieberahmen";
       rahmen.append(inhalt, leiste);
@@ -420,8 +420,9 @@ export const BausteineMixin = (Basis) =>
     /**
      * Ziehen und Ablegen innerhalb einer Reihe: `setzen` bekommt die neue Folge der Kennungen.
      * Die Karte darum zieht nur an ihrem Griff; ein Eintrag aus einer anderen Reihe wird nicht angenommen.
+     * Mit `senkrecht` entscheidet die obere oder untere Hälfte, ob davor oder dahinter abgelegt wird.
      */
-    _ziehenInReihe(eintrag, kennung, kennungen, setzen) {
+    _ziehenInReihe(eintrag, kennung, kennungen, setzen, { senkrecht = false } = {}) {
       eintrag.draggable = true;
       const meins = () => this._gezogenInReihe && kennungen.includes(this._gezogenInReihe);
       eintrag.addEventListener("dragstart", (ereignis) => {
@@ -436,7 +437,7 @@ export const BausteineMixin = (Basis) =>
         ereignis.preventDefault();
         ereignis.stopPropagation();
         const feld = eintrag.getBoundingClientRect();
-        const davor = ereignis.clientX < feld.left + feld.width / 2;
+        const davor = senkrecht ? ereignis.clientY < feld.top + feld.height / 2 : ereignis.clientX < feld.left + feld.width / 2;
         eintrag.classList.toggle("ziel-vor", davor);
         eintrag.classList.toggle("ziel-nach", !davor);
       });

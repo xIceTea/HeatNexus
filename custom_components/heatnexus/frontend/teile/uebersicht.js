@@ -19,6 +19,8 @@ import {
   SCHNELLZUGRIFF_WAHL_ANLAGEN,
   SCHNELLZUGRIFF_WAHL_MAX,
   SPERRE_MS,
+  STATUS_ORDNUNG_ANLAGEN,
+  STATUS_ORDNUNG_MAX,
   ablegen,
   ordnungAnwenden,
 } from "../ordnung.js";
@@ -413,36 +415,99 @@ export const UebersichtMixin = (Basis) =>
   }
 
   /**
-   * Der Systemstatus – **ohne** die Störungskarte, damit beide getrennt aufrücken.
-   *
-   * Oben die Leitwerte, die keine andere Karte zeigt, dann die Zeilen ohne die Werte aus dem Schaubild
-   * (`imBild`), ab zwei Erzeugern je Erzeuger ein Block. Oben stehen die `plaketten`, außer über dem Schaubild.
+   * Der Systemstatus ohne die Störungskarte, damit beide getrennt aufrücken; oben die `plaketten`, außer über
+   * dem Schaubild. Darunter die Einträge in der Reihenfolge des Nutzers, sonst wie `_statusTeile` sie liefert.
    */
   _statuskarte(anlage, imBild = new Set(), plaketten = null) {
     const karte = this._karte("Systemstatus");
     if (plaketten) karte.appendChild(plaketten);
-    const frei = (eintrag) => !imBild.has(eintrag.entity);
-    const status = (anlage.status || []).filter(frei);
+    const teile = this._statusTeile(anlage, (eintrag) => !imBild.has(eintrag.entity));
+    const kennungen = ordnungAnwenden(teile.map((teil) => teil.kennung), this._statusOrdnung(anlage));
+    const gezeigt = kennungen.map((kennung) => teile.find((teil) => teil.kennung === kennung)).filter((teil) => teil.knoten.length);
+    if (!gezeigt.length) {
+      // Stehen die Werte im Schaubild, fehlt nichts; ohne Plaketten entfällt die Karte dann.
+      if (imBild.size) return plaketten ? karte : null;
+      karte.appendChild(this._hinweisKnoten("Keine Statuswerte gefunden."));
+      return karte;
+    }
+    const sichtbar = gezeigt.map((teil) => teil.kennung);
+    gezeigt.forEach((teil) => {
+      if (this._anordnen) karte.appendChild(this._statusRahmen(anlage, teil, kennungen, sichtbar));
+      else karte.append(...teil.knoten);
+    });
+    return karte;
+  }
+
+  /**
+   * Die Einträge des Systemstatus in ihrer Standardfolge: Statuszeilen, je Erzeuger ein Block, die Leitwerte,
+   * die keine andere Karte zeigt, zuletzt die Regelung. Ein Eintrag ohne Knoten steht im Schaubild.
+   */
+  _statusTeile(anlage, frei) {
     const erzeuger = anlage.erzeuger || [];
     const belegt = new Set([
-      ...imBild,
       ...(anlage.warmwasser || []).map((eintrag) => eintrag.entity),
       ...(anlage.status || []).map((eintrag) => eintrag.entity),
       ...erzeuger.flatMap((block) => [...(block.kopf || []), ...(block.zeilen || [])]).map((eintrag) => eintrag.entity),
     ]);
-    const leitwerte = (anlage.kennwerte || []).filter((kennwert) => !belegt.has(kennwert.entity));
-    leitwerte.forEach((kennwert) => karte.appendChild(this._leitwertzeile(kennwert)));
-    status.forEach((eintrag) => {
-      karte.appendChild(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol));
+    const zeile = (eintrag, bauen) => (frei(eintrag) ? [bauen()] : []);
+    return [
+      ...(anlage.status || []).map((eintrag) => ({
+        kennung: `status:${eintrag.entity}`,
+        knoten: zeile(eintrag, () => this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol)),
+      })),
+      ...erzeuger.map((block) => ({ kennung: `erzeuger:${block.id}`, knoten: [this._erzeugerblock(block, frei)] })),
+      ...(anlage.kennwerte || [])
+        .filter((kennwert) => !belegt.has(kennwert.entity))
+        .map((kennwert) => ({ kennung: `leitwert:${kennwert.entity}`, knoten: zeile(kennwert, () => this._leitwertzeile(kennwert)) })),
+      { kennung: "regelung", knoten: anlage.regelung ? this._regelung(anlage, frei) : [] },
+    ];
+  }
+
+  /** Die gespeicherte Reihenfolge des Systemstatus einer Anlage; ohne eigene Wahl leer. */
+  _statusOrdnung(anlage) {
+    const eigene = (this._einstellungen().status_ordnung || {})[anlage.id];
+    return Array.isArray(eigene) ? eigene : [];
+  }
+
+  /** Die Reihenfolge einer Anlage speichern; die jüngste Anlage steht hinten, über der Grenze fallen die ältesten weg. */
+  _statusOrdnungSetzen(anlage, kennungen) {
+    const bisher = Object.entries(this._einstellungen().status_ordnung || {}).filter(([id]) => id !== anlage.id);
+    const ordnung = Object.fromEntries([...bisher, [anlage.id, kennungen.slice(0, STATUS_ORDNUNG_MAX)]].slice(-STATUS_ORDNUNG_ANLAGEN));
+    this._einstellungSetzen({ status_ordnung: ordnung }, this._t("Die Anordnung konnte nicht gespeichert werden."));
+  }
+
+  /**
+   * In der Anordnung: ein Eintrag gesperrt im Rahmen mit Pfeilen nach oben und unten. Ziehen und die
+   * Pfeiltasten wirken nur am Rahmen; unter „Alle“ nimmt ein Eintrag nur Einträge seiner Anlage an.
+   */
+  _statusRahmen(anlage, teil, kennungen, sichtbar) {
+    // Mit der Anlage davor bleiben Kennung, Fokus und Ziehen unter „Alle“ bei ihrer Karte.
+    const vorwahl = this._kartenVorwahl(anlage);
+    const mit = (liste) => liste.map((k) => vorwahl + k);
+    const [kennung, reihe, gezeigt] = [vorwahl + teil.kennung, mit(kennungen), mit(sichtbar)];
+    const setzen = (neu) => this._statusOrdnungSetzen(anlage, neu.map((k) => k.slice(vorwahl.length)));
+    const schieben = (richtung) => {
+      const nachbarin = gezeigt[gezeigt.indexOf(kennung) + richtung];
+      if (nachbarin) setzen(ablegen(reihe, kennung, nachbarin, richtung < 0));
+    };
+    const inhalt = teil.knoten.length === 1 ? teil.knoten[0] : document.createElement("div");
+    if (inhalt !== teil.knoten[0]) inhalt.append(...teil.knoten);
+    inhalt.setAttribute("inert", "");
+    const rahmen = this._schieberahmen(inhalt, { kennung, sichtbar: gezeigt, schieben, senkrecht: true });
+    rahmen.classList.add("status-eintrag");
+    rahmen.dataset.status = kennung;
+    rahmen.setAttribute("tabindex", "0");
+    rahmen.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown");
+    rahmen.addEventListener("keydown", (ereignis) => {
+      const richtung = { ArrowUp: -1, ArrowDown: 1 }[ereignis.key];
+      if (!richtung || ereignis.target !== rahmen) return;
+      ereignis.preventDefault();
+      if (!gezeigt[gezeigt.indexOf(kennung) + richtung]) return;
+      this._tastaturFokus = `[data-status="${kennung}"]`;
+      schieben(richtung);
     });
-    erzeuger.forEach((block) => karte.appendChild(this._erzeugerblock(block, frei)));
-    const geregelt = anlage.regelung ? this._regelung(karte, anlage, frei) : false;
-    if (!leitwerte.length && !status.length && !erzeuger.length && !geregelt) {
-      // Stehen die Werte im Schaubild, fehlt nichts; ohne Plaketten entfällt die Karte dann.
-      if (imBild.size) return plaketten ? karte : null;
-      karte.appendChild(this._hinweisKnoten("Keine Statuswerte gefunden."));
-    }
-    return karte;
+    this._ziehenInReihe(rahmen, kennung, reihe, setzen, { senkrecht: true });
+    return rahmen;
   }
 
   /**
@@ -495,8 +560,8 @@ export const UebersichtMixin = (Basis) =>
     return bereich;
   }
 
-  /** Abschnitt „Regelung“ unter den Erzeugern: Heizkreise, Hybridmanager, SG Ready, zuletzt die Automatik; `true` mit Zeilen. */
-  _regelung(karte, anlage, frei = () => true) {
+  /** Abschnitt „Regelung“: Kopf, Heizkreise, Hybridmanager, SG Ready, zuletzt die Automatik; ohne Zeilen leer. */
+  _regelung(anlage, frei = () => true) {
     const { hybrid, zeilen = [], automatik } = anlage.regelung;
     const kreise = (anlage.heizkreise || []).filter((kreis) => kreis.automatik);
     const inhalt = [];
@@ -511,13 +576,12 @@ export const UebersichtMixin = (Basis) =>
     if (automatik) {
       inhalt.push(this._zurAutomatik(this._statuszeile(automatik, "Automatik", "mdi:robot-outline", { klick: false })));
     }
-    if (!inhalt.length) return false;
+    if (!inhalt.length) return [];
     inhalt.forEach((zeile) => zeile.classList.add("umbruch"));
     const kopf = document.createElement("div");
     kopf.className = "status-abschnitt";
     kopf.textContent = "Regelung";
-    karte.append(kopf, ...inhalt);
-    return true;
+    return [kopf, ...inhalt];
   }
 
   /**
