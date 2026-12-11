@@ -27,6 +27,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+**Auswertung**
+- Eine Quittung am Kessel erscheint gleich unter „Im Blick“ und in der Wartung.
+
 **Oberfläche**
 - Die Leitwerte stehen im Systemstatus wieder unter den Erzeugern, vor der Regelung.
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
