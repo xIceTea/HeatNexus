@@ -198,6 +198,7 @@ class TransportMixin:
     async def close(self):
         """Close the client session."""
         self._geschlossen = True
+        await self.modbus_schliessen()
         if self._session:
             await self._session.close()
             self._session = None
@@ -343,9 +344,15 @@ class TransportMixin:
     async def _fetch_oid(self, oid):
         """Einen Wert lesen; Rückgabe ``(oid, Wert oder None)``.
 
-        `datapoint` liefert wie `lookup` den Datensatz samt Metadaten; der Abruf nimmt nur den Wert.
+        Adressen mit Register liest bei eingeschaltetem Modbus die Weiche, alles andere REST.
         Ohne Antwort der Anlage kommt ``FEHLGESCHLAGEN`` statt ``None``, damit der letzte Wert stehen bleibt.
         """
+        if self.modbus and (wert := await self._modbus_lesen(oid)) is not self.MODBUS_REST:
+            return oid, wert
+        return await self._fetch_oid_rest(oid)
+
+    async def _fetch_oid_rest(self, oid):
+        """Einen Wert über `datapoint` lesen; der Datensatz trägt Metadaten, der Abruf nimmt nur den Wert."""
         try:
             data, status = await self._datapoint_lesen(oid)
             if self._abmelden(oid, data, status):

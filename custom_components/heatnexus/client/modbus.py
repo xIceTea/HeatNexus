@@ -1,0 +1,398 @@
+"""Modbus TCP neben REST: Verbindung, Registertabelle und Weiche je Adresse, nur lesen.
+
+Am InfoWIN Touch ab 3.1.0 führt Windhager für einen Teil der Datenpunkte ein Register. Ist Modbus
+eingeschaltet, liest der Abruf diese Adressen darüber; alles andere, die Erkennung und das Schreiben
+bleiben REST. Die Zuordnung Basis ↔ Modul liefert `config/ModbusTcp/registry` über REST.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections import Counter
+from collections.abc import Callable
+import contextlib
+from dataclasses import dataclass, field
+from decimal import Decimal
+import json
+import logging
+from pathlib import Path
+import struct
+import time
+
+from .. import geraete
+from ..exceptions import WindhagerError
+from .gemeinsam import FEHLGESCHLAGEN
+from .transport import host_trennen
+
+_LOGGER = logging.getLogger(__name__)
+
+MODBUS_PORT = 502
+FRIST_S = 10.0
+# Eine abgelehnte Verbindung wird frühestens nach dieser Pause neu versucht, nicht je Adresse.
+NEUVERSUCH_S = 60.0
+# Eine verlorene Basis wird höchstens so oft über die Zuordnung neu gesucht.
+BASIS_NEU_S = 3600.0
+# Softwareversion, an jeder Klasse belegt: Antwortet sie, lebt das Modul.
+MODUL_PROBE = 250
+KEINE_BASIS = 65535
+# Nachkommastellen je typeId, am Gerät bestätigt; ein anderer typeId bleibt bei REST.
+STELLEN_JE_TYP = {4: 0, 9: 0, 13: 1, 15: 1, 16: 2}
+TABELLE: dict[str, dict[str, list[int]]] = {
+    k: v
+    for k, v in json.loads(
+        (Path(__file__).parent.parent / "modbus_register.json").read_text("utf-8")
+    ).items()
+    if not k.startswith("_")
+}
+# Rückgabe der Weiche: Diese Adresse liest REST.
+REST = object()
+_uhr = time.monotonic
+
+
+class ModbusFehler(WindhagerError):
+    """Ein Modbus-Lesevorgang ist gescheitert; der Abruf wertet ihn wie einen Ausfall."""
+
+
+class ModbusVerbindungsfehler(ModbusFehler):
+    """Verbindung abgelehnt, getrennt oder Antwort ohne gültigen Rahmen."""
+
+
+class ModbusZeitueberschreitung(ModbusFehler):
+    """Keine Antwort innerhalb der Frist bei stehender Verbindung."""
+
+
+class ModbusAusnahme(ModbusFehler):
+    """Ausnahmeantwort des Servers."""
+
+    code = 0
+
+
+class UngueltigeFunktion(ModbusAusnahme):
+    """01: Funktion oder Typ ohne Auflösung."""
+
+    code = 1
+
+
+class UngueltigeAdresse(ModbusAusnahme):
+    """02: Basis oder Offset steht nicht in der Tabelle."""
+
+    code = 2
+
+
+class UngueltigerWert(ModbusAusnahme):
+    """03: Wert nicht als Zahl lesbar, etwa ohne Fühler."""
+
+    code = 3
+
+
+class GeraetAntwortetNicht(ModbusAusnahme):
+    """04: Modul still oder Datenpunkt dem Modul unbekannt."""
+
+    code = 4
+
+
+AUSNAHMEN = {
+    k.code: k
+    for k in (UngueltigeFunktion, UngueltigeAdresse, UngueltigerWert, GeraetAntwortetNicht)
+}
+
+
+def als_text(wort: int, stellen: int, vorzeichen: bool) -> str:
+    """Registerwort in den Rohtext, den REST liefern würde: `325` mit einer Stelle wird „32.5“."""
+    if vorzeichen and wort >= 0x8000:
+        wort -= 0x10000
+    return str(Decimal(wort).scaleb(-stellen)) if stellen else str(wort)
+
+
+class ModbusVerbindung:
+    """Eine Dauerverbindung, eine Anfrage zur Zeit, Funktion 3 je Einzelregister."""
+
+    def __init__(self, host: str, port: int = MODBUS_PORT, frist: float = FRIST_S) -> None:
+        self.host, self.port, self.frist = host, port, frist
+        self._leser: asyncio.StreamReader | None = None
+        self._schreiber: asyncio.StreamWriter | None = None
+        self._kennung = 0
+        self._sperre = asyncio.Lock()
+
+    @property
+    def verbunden(self) -> bool:
+        return self._schreiber is not None
+
+    async def verbinden(self) -> None:
+        try:
+            self._leser, self._schreiber = await asyncio.wait_for(
+                asyncio.open_connection(self.host, self.port), self.frist
+            )
+        except (OSError, TimeoutError) as fehler:
+            raise ModbusVerbindungsfehler(str(fehler) or type(fehler).__name__) from fehler
+
+    async def schliessen(self) -> None:
+        schreiber, self._leser, self._schreiber = self._schreiber, None, None
+        if schreiber is not None:
+            schreiber.close()
+            with contextlib.suppress(OSError):
+                await schreiber.wait_closed()
+
+    async def lesen(self, adresse: int) -> int:
+        """Ein Register lesen; liefert das Wort ohne Vorzeichen oder wirft einen `ModbusFehler`."""
+        async with self._sperre:
+            if self._schreiber is None or self._leser is None:
+                raise ModbusVerbindungsfehler("nicht verbunden")
+            self._kennung = (self._kennung + 1) & 0xFFFF
+            try:
+                self._schreiber.write(
+                    struct.pack(">HHHBBHH", self._kennung, 0, 6, 1, 3, adresse, 1)
+                )
+                await self._schreiber.drain()
+                pdu = await asyncio.wait_for(self._antwort(), self.frist)
+            except TimeoutError as fehler:
+                await self.schliessen()
+                raise ModbusZeitueberschreitung(f"Register {adresse}") from fehler
+            except (OSError, asyncio.IncompleteReadError, ModbusVerbindungsfehler) as fehler:
+                await self.schliessen()
+                raise ModbusVerbindungsfehler(str(fehler) or type(fehler).__name__) from fehler
+        return self._wort(pdu)
+
+    async def _antwort(self) -> bytes:
+        assert self._leser is not None
+        kennung, protokoll, laenge, _unit = struct.unpack(">HHHB", await self._leser.readexactly(7))
+        if kennung != self._kennung or protokoll != 0 or not 2 < laenge < 260:
+            raise ModbusVerbindungsfehler("Rahmen passt nicht zur Anfrage")
+        return await self._leser.readexactly(laenge - 1)
+
+    @staticmethod
+    def _wort(pdu: bytes) -> int:
+        if len(pdu) == 2 and pdu[0] == 0x83:
+            raise AUSNAHMEN.get(pdu[1], ModbusAusnahme)(f"Ausnahme {pdu[1]:02d}")
+        if len(pdu) == 4 and pdu[:2] == b"\x03\x02":
+            return struct.unpack(">H", pdu[2:])[0]
+        raise ModbusVerbindungsfehler("Antwort ohne Registerwert")
+
+
+@dataclass
+class ModbusWeg:
+    """Zustand der Weiche einer Anlage: Zuordnung und was sie über einzelne Adressen gelernt hat."""
+
+    verbindung: ModbusVerbindung | None = None
+    # Knoten → Basis aus der letzten Zuordnung.
+    basen: dict[str, int] = field(default_factory=dict)
+    # Grund, aus dem Modbus an dieser Anlage aus ist (Zuordnung nicht lesbar), bis zur nächsten Erkennung.
+    aus: str | None = None
+    # Knoten mit fremder Programmnummer: REST bis zur nächsten Erkennung.
+    module_fremd: set[str] = field(default_factory=set)
+    # Knoten, deren Basis mit 02 antwortet → Zeitpunkt; REST, bis die Zuordnung neu gelesen ist.
+    basis_verloren: dict[str, float] = field(default_factory=dict)
+    # Adressen, die nach einer Ausnahme über REST einen Wert lieferten.
+    rest_adressen: set[str] = field(default_factory=set)
+    # Adressen, deren Ausnahme REST bestätigt hat: Leerwert oder Lesefehler, ohne weitere REST-Probe.
+    ohne_rest: dict[str, object] = field(default_factory=dict)
+    neuversuch_ab: float = 0.0
+    zaehler: Counter = field(default_factory=Counter)
+    sperre: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    def vergessen(self) -> None:
+        """Was bis zur nächsten Erkennung gilt, verwerfen."""
+        self.aus = None
+        self.module_fremd.clear()
+        self.rest_adressen.clear()
+        self.ohne_rest.clear()
+
+
+def ziel(klasse: str | None, oid: str) -> tuple[int, int, bool] | None:
+    """Offset, Nachkommastellen und Vorzeichen einer Adresse, wenn sie ein Register hat und nicht nur REST ist."""
+    teile = oid.strip("/").split("/")
+    if len(teile) != 6 or teile[5] != "0" or klasse not in TABELLE:
+        return None
+    eintrag = TABELLE[klasse].get("/".join(teile[2:5]))
+    if not eintrag or eintrag[3]:
+        return None
+    return eintrag[0], eintrag[1], bool(eintrag[2])
+
+
+def basen_aus_zuordnung(
+    daten: dict, neuronen: dict[str, str], klassen: dict[str, str]
+) -> tuple[dict, set]:
+    """Knoten → Basis aus `config/ModbusTcp/registry`; dazu die Knoten mit fremder Programmnummer."""
+    basen: dict[str, int] = {}
+    fremd: set[str] = set()
+    for knoten, neuron in neuronen.items():
+        try:
+            eintrag = daten.get(str(int(neuron, 16)))
+        except ValueError:
+            continue
+        if not isinstance(eintrag, dict):
+            continue
+        basis = eintrag.get("RegisterBase")
+        if (
+            not isinstance(basis, int)
+            or basis == KEINE_BASIS
+            or basis % 1000
+            or not 1000 <= basis <= 64000
+        ):
+            continue
+        try:
+            klasse = geraete.geraeteklasse(format(int(eintrag.get("ProgramID") or 0), "016x"))
+        except (TypeError, ValueError):
+            klasse = None
+        if klasse != klassen.get(knoten):
+            fremd.add(knoten)
+            continue
+        basen[knoten] = basis
+    return basen, fremd
+
+
+class ModbusMixin:
+    """Weiche je Adresse im Client: Register über Modbus, alles andere über REST."""
+
+    # Vom Nutzer je Anlage eingeschaltet; ab Werk aus.
+    modbus: bool = False
+    modbus_port: int = MODBUS_PORT
+    MODBUS_REST = REST
+    modbus_verbindung_bauen: Callable[[str, int], ModbusVerbindung] = ModbusVerbindung
+    # typeId je Adresse mit Register, aus den Metadaten der Erkennung.
+    modbus_typen: dict[str, int] = {}
+    _modbus_weg: ModbusWeg | None = None
+
+    @property
+    def modbus_moeglich(self) -> bool:
+        """Modbus gibt es am InfoWIN Touch ab Software 3.1.0."""
+        if not self.ist_touch:
+            return False
+        try:
+            fassung = tuple(
+                int(t)
+                for t in str(self.geraeteinfo.get("version") or "").lstrip("vV").split(".")[:3]
+            )
+        except ValueError:
+            return False
+        return fassung >= (3, 1, 0)
+
+    def modbus_erkannt(self, meta: dict[str, dict]) -> None:
+        """Nach der Erkennung: typeId der Adressen mit Register merken, Gelerntes verwerfen."""
+        self.modbus_typen = {
+            oid: m["typeId"]
+            for oid, m in meta.items()
+            if isinstance(m, dict)
+            and isinstance(m.get("typeId"), int)
+            and ziel(self._klasse_von(oid), oid)
+        }
+        if self._modbus_weg is not None:
+            self._modbus_weg.vergessen()
+
+    def modbus_zustand(self) -> dict:
+        """Für Diagnose und Wartung: an/aus, Grund, Basen und Zähler je Weg."""
+        weg = self._modbus_weg
+        return {
+            "an": bool(self.modbus and self.modbus_moeglich),
+            "grund": weg.aus if weg else None,
+            "basen": dict(weg.basen) if weg else {},
+            "zaehler": dict(weg.zaehler) if weg else {},
+        }
+
+    async def modbus_schliessen(self) -> None:
+        if self._modbus_weg is not None and self._modbus_weg.verbindung is not None:
+            await self._modbus_weg.verbindung.schliessen()
+
+    def _klasse_von(self, oid: str) -> str | None:
+        teile = oid.strip("/").split("/")
+        return self.geraeteklasse.get(teile[1]) if len(teile) > 1 else None
+
+    def _modbus_ziel(self, oid: str) -> tuple[str, int, int, bool] | None:
+        knoten = oid.strip("/").split("/")[1] if oid.count("/") > 1 else ""
+        treffer = ziel(self._klasse_von(oid), oid)
+        if treffer is None or STELLEN_JE_TYP.get(self.modbus_typen.get(oid)) != treffer[1]:
+            return None
+        return knoten, *treffer
+
+    async def _modbus_lesen(self, oid: str) -> object:
+        """Wert über Modbus, ``FEHLGESCHLAGEN``, ``None`` oder ``REST``, wenn REST lesen soll."""
+        if not self.modbus or not self.modbus_moeglich or (z := self._modbus_ziel(oid)) is None:
+            return REST
+        weg = self._modbus_weg = self._modbus_weg or ModbusWeg()
+        knoten, offset, stellen, vorzeichen = z
+        if weg.aus or knoten in weg.module_fremd or oid in weg.rest_adressen:
+            return REST
+        if not await self._modbus_bereit(weg, knoten):
+            return REST
+        try:
+            wort = await weg.verbindung.lesen(weg.basen[knoten] + offset)
+        except ModbusVerbindungsfehler as fehler:
+            _LOGGER.debug(
+                "%s: Modbus getrennt (%s), dieser Durchlauf liest REST", self.host, fehler
+            )
+            weg.zaehler["rueckfall_verbindung"] += 1
+            return REST
+        except ModbusZeitueberschreitung as fehler:
+            weg.zaehler["zeitueberschreitung"] += 1
+            self._letzter_lesefehler = fehler
+            return FEHLGESCHLAGEN
+        except ModbusAusnahme as ausnahme:
+            weg.zaehler[f"ausnahme_{ausnahme.code:02d}"] += 1
+            return await self._modbus_ausnahme(weg, oid, knoten, ausnahme)
+        weg.zaehler["modbus"] += 1
+        return als_text(wort, stellen, vorzeichen)
+
+    async def _modbus_bereit(self, weg: ModbusWeg, knoten: str) -> bool:
+        """Verbindung und Zuordnung stehen, und der Knoten hat eine Basis."""
+        async with weg.sperre:
+            jetzt = _uhr()
+            verloren = weg.basis_verloren.get(knoten)
+            if verloren is not None and jetzt - verloren < BASIS_NEU_S:
+                return False
+            neu = weg.verbindung is None or not weg.verbindung.verbunden or verloren is not None
+            if neu and not await self._modbus_verbinden(weg, jetzt):
+                return False
+            return knoten in weg.basen and knoten not in weg.basis_verloren
+
+    async def _modbus_verbinden(self, weg: ModbusWeg, jetzt: float) -> bool:
+        """Verbindung aufbauen, wenn nötig, und bei jedem Aufbau die Zuordnung neu lesen."""
+        if weg.verbindung is None or not weg.verbindung.verbunden:
+            if jetzt < weg.neuversuch_ab:
+                return False
+            weg.verbindung = weg.verbindung or self.modbus_verbindung_bauen(
+                host_trennen(self.host)[0], self.modbus_port
+            )
+            try:
+                await weg.verbindung.verbinden()
+            except ModbusVerbindungsfehler as fehler:
+                _LOGGER.debug("%s: Modbus nicht erreichbar: %s", self.host, fehler)
+                weg.zaehler["verbindungsfehler"] += 1
+                weg.neuversuch_ab = jetzt + NEUVERSUCH_S
+                return False
+        daten, status = await self._get(f"{self.basis}/api/1.0/config/ModbusTcp/registry")
+        if status != 200 or not isinstance(daten, dict):
+            weg.aus = f"zuordnung_{status}"
+            await weg.verbindung.schliessen()
+            return False
+        weg.basen, fremd = basen_aus_zuordnung(daten, self.neuron_by_node, self.geraeteklasse)
+        weg.module_fremd |= fremd
+        weg.basis_verloren.clear()
+        return True
+
+    async def _modbus_ausnahme(
+        self, weg: ModbusWeg, oid: str, knoten: str, ausnahme: ModbusAusnahme
+    ) -> object:
+        """Ausnahme an einer Adresse: erst das Modul prüfen, dann einmal REST fragen."""
+        if isinstance(ausnahme, (UngueltigeAdresse, GeraetAntwortetNicht)):
+            try:
+                await weg.verbindung.lesen(weg.basen[knoten] + MODUL_PROBE)
+            except UngueltigeAdresse:
+                if isinstance(ausnahme, UngueltigeAdresse):
+                    weg.basis_verloren[knoten] = _uhr()
+                    return REST
+            except GeraetAntwortetNicht:
+                if isinstance(ausnahme, GeraetAntwortetNicht):
+                    return FEHLGESCHLAGEN  # Modul getrennt: REST liefe in denselben Fehler
+            except ModbusFehler:
+                return REST
+        if oid in weg.ohne_rest:
+            return weg.ohne_rest[oid]
+        _, wert = await self._fetch_oid_rest(oid)
+        weg.zaehler["rest_probe"] += 1
+        if wert is FEHLGESCHLAGEN:
+            return wert
+        if wert is not None:
+            weg.rest_adressen.add(oid)
+            return wert
+        weg.ohne_rest[oid] = None if isinstance(ausnahme, UngueltigerWert) else FEHLGESCHLAGEN
+        return weg.ohne_rest[oid]

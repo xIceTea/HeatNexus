@@ -920,6 +920,7 @@ class ErkennungMixin:
             "struktur": list(self._struktur) if self._struktur is not None else None,
             "schaltstand": self._schaltstand,
             "aufgenommen_geprueft": sorted(self.aufgenommen_geprueft),
+            "modbus_typen": dict(self.modbus_typen),
         }
 
     def restore_discovery(self, data: dict) -> None:
@@ -934,6 +935,7 @@ class ErkennungMixin:
         self.geraeteinfo = dict(data.get("geraeteinfo") or {})
         self.werksbezeichnung = dict(data.get("werksbezeichnung") or {})
         self.geraeteklasse = dict(data.get("geraeteklasse") or {})
+        self.modbus_typen = dict(data.get("modbus_typen") or {})
         self.zusatzkandidaten = [dict(k) for k in data.get("zusatzkandidaten") or []]
         self.aufgenommen_geprueft = frozenset(data.get("aufgenommen_geprueft") or ())
         # Fehlt der Abdruck, setzt ihn die nächste Strukturprüfung, ohne Einlesen.
