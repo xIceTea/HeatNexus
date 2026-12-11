@@ -312,6 +312,7 @@ def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
     )
     client.profil_waehlen(scope.get("profil"))
     client.aufgenommen = frozenset(scope.get("aufgenommen") or ())
+    client.modbus = bool(scope.get("modbus"))
     return client
 
 

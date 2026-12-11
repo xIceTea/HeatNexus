@@ -443,3 +443,62 @@ async def test_typeid_steht_im_erkennungscache(modbus):
     b.c.restore_discovery({**a.c.export_discovery(), "oids": [], "devices": []})
     assert await b.lesen("/1/60/0/50/76/0") == "32.5"
 
+
+# ---------------------------------------------------------------------------
+# Schalter in den Optionen
+# ---------------------------------------------------------------------------
+async def test_schalter_wirkt_auf_den_client_und_laesst_den_erkennungsstand(hass):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus import _client_bauen
+    from custom_components.heatnexus.const import CONF_MODBUS, CONF_SYSTEMS, DOMAIN
+    from custom_components.heatnexus.erkennungsstand import umfang_der_anlage, umfang_fingerprint
+
+    an, aus = "192.0.2.10", "192.0.2.20"
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_SYSTEMS: [{"host": an}, {"host": aus}]},
+        options={an: {CONF_MODBUS: True}, aus: {}},
+    )
+    eintrag.add_to_hass(hass)
+    mit, ohne = umfang_der_anlage(hass, eintrag, an), umfang_der_anlage(hass, eintrag, aus)
+    assert _client_bauen({"host": an, "password": "geheim"}, mit).modbus is True
+    assert _client_bauen({"host": aus, "password": "geheim"}, ohne).modbus is False
+    assert umfang_fingerprint(mit) == umfang_fingerprint(ohne)
+
+
+@pytest.mark.parametrize(
+    ("geraeteinfo", "feld"),
+    [
+        ({"device": "mb6620-TEM/MB6621", "version": "3.3.0"}, True),
+        ({"device": "mb6620-TEM/MB6621", "version": "3.1.0"}, True),
+        ({"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}, False),
+        ({"device": "MB6621", "version": "0.10.8"}, False),
+    ],
+)
+async def test_feld_nur_am_touch_ab_3_1_vorgabe_aus(geraeteinfo, feld, monkeypatch):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.client import WindhagerHttpClient
+    from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
+    from custom_components.heatnexus.const import CONF_MODBUS
+
+    client = WindhagerHttpClient("192.0.2.10", "geheim")
+    client.geraeteinfo = geraeteinfo
+    eintrag = SimpleNamespace(
+        options={}, runtime_data={"coordinators": {"192.0.2.10": SimpleNamespace(client=client)}}
+    )
+    optionen = WindhagerOptionsFlow()
+    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
+    felder = optionen._modbusfeld("192.0.2.10", {})
+    assert [str(k) for k in felder] == ([CONF_MODBUS] if feld else [])
+    if feld:
+        assert next(iter(felder)).default() is False
+
+
+def test_optionen_fuehren_den_schalter_ab_werk_aus():
+    from custom_components.heatnexus.const import CONF_MODBUS
+    from custom_components.heatnexus.formulare import normalize_options
+
+    assert normalize_options({CONF_MODBUS: True})[CONF_MODBUS] is True
+    assert normalize_options({})[CONF_MODBUS] is False

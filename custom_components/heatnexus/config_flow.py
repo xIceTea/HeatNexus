@@ -71,6 +71,7 @@ from .const import (
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MELDUNG_EINLESEN,
+    CONF_MODBUS,
     CONF_PANEL,
     CONF_SPRACHE,
     CONF_SPRACHE_ANLAGE,
@@ -1160,6 +1161,7 @@ class WindhagerOptionsFlow(OptionsFlow):
             }
         )
         schema = schema.extend(self._stromtariffelder(host, je_anlage))
+        schema = schema.extend(self._modbusfeld(host, je_anlage))
         kandidaten = self._zusatzkandidaten(host)
         schema = schema.extend(
             zusatzgruppen_feld(
@@ -1185,6 +1187,8 @@ class WindhagerOptionsFlow(OptionsFlow):
         self._bezeichnung = (user_input.pop(CONF_LABEL, None) or "").strip()
         self._ids_anpassen = bool(user_input.pop(CONF_IDS_ANPASSEN, False))
         gruppen = user_input.pop(CONF_ZUSATZGRUPPEN, [])
+        # Ohne geladene Anlage am Touch ab 3.1.0 fehlt das Feld; die Wahl bleibt dann stehen.
+        user_input.setdefault(CONF_MODBUS, bool(je_anlage.get(CONF_MODBUS, False)))
         kandidaten = self._zusatzkandidaten(host)
         # Ohne Kandidaten stand das Feld nicht im Formular. Die gespeicherte
         # Auswahl bleibt dann stehen, statt beim Bestätigen wegzufallen.
@@ -1210,6 +1214,13 @@ class WindhagerOptionsFlow(OptionsFlow):
         """Der Koordinator der Anlage, solange der Eintrag geladen ist."""
         daten = getattr(self.config_entry, "runtime_data", None) or {}
         return (daten.get("coordinators") or {}).get(host)
+
+    def _modbusfeld(self, host: str, je_anlage: Mapping[str, Any]) -> dict:
+        """Modbus TCP nur am InfoWIN Touch ab 3.1.0; ohne geladene Anlage entfällt das Feld."""
+        client = getattr(self._coordinator(host), "client", None)
+        if client is None or not client.modbus_moeglich:
+            return {}
+        return {vol.Required(CONF_MODBUS, default=bool(je_anlage.get(CONF_MODBUS, False))): bool}
 
     def _abruffeld(self, host: str) -> dict:
         """Profil, am InfoWIN Touch mit Laufzeit; ohne geladene Anlage entfällt das Feld."""

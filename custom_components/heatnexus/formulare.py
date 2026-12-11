@@ -43,6 +43,7 @@ from .const import (
     CONF_LON_GRUNDUMFANG,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
+    CONF_MODBUS,
     CONF_MODULPUMPE,
     CONF_PANEL,
     CONF_STROMTARIF,
@@ -465,6 +466,7 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         CONF_ZEITWERTE: bool(raw.get(CONF_ZEITWERTE, False)),
         CONF_LON: bool(raw.get(CONF_LON, False)),
         CONF_LON_GRUNDUMFANG: bool(raw.get(CONF_LON_GRUNDUMFANG, True)),
+        CONF_MODBUS: bool(raw.get(CONF_MODBUS, False)),
         # Kennungen der abgeleiteten Werte, die eingeschaltet sein sollen.
         CONF_ZUSATZWERTE: [str(k) for k in raw.get(CONF_ZUSATZWERTE, [])][:200],
         CONF_KESSELART: kesselart if kesselart in KESSELARTEN else KESSELART_AUTO,

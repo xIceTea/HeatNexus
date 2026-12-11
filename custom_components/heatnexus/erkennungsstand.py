@@ -27,6 +27,7 @@ from .const import (
     CONF_LEVELS,
     CONF_LON,
     CONF_LON_GRUNDUMFANG,
+    CONF_MODBUS,
     CONF_MODULPUMPE,
     CONF_PROFIL,
     CONF_SYSTEMS,
@@ -81,6 +82,7 @@ def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dic
         "aufgenommen": list(je_anlage.get(CONF_AUFGENOMMEN, [])),
         "lon": bool(je_anlage.get(CONF_LON, False)),
         "lon_grundumfang": bool(je_anlage.get(CONF_LON_GRUNDUMFANG, True)),
+        "modbus": bool(je_anlage.get(CONF_MODBUS, False)),
         "update_interval": int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
         "username": system.get(CONF_USERNAME) or DEFAULT_USERNAME,
         # Aufgelöst, nicht „auto": Sonst läse die Wahl von „auto" auf die

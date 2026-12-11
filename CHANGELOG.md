@@ -19,6 +19,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Werte**
 - BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.
 
+**Verbindung**
+- Am InfoWIN Touch ab 3.1.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP.
+
 ### Geändert
 
 **Oberfläche**
