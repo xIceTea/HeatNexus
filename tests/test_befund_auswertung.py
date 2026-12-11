@@ -70,7 +70,45 @@ def test_heizgrenze_beginnt_nach_der_letzten_aenderung_von_ta_heizbetrieb(m):
     haus = aus.anlage(gefuellt(arch), aus.Kontext("DE", [kreis]))["abschnitte"][0]
     grenze = next(b for b in haus["befunde"] if b["art"] == "heizgrenze")
     assert grenze["angaben"]["seit"] == "2026-09-20"
-    assert grenze["angaben"]["tage"] == 9  # 21. bis 29.; der 30. ist noch offen
+    alle = next(
+        b
+        for b in aus.anlage(gefuellt(arch), kontext(aus))["abschnitte"][0]["befunde"]
+        if b["art"] == "heizgrenze"
+    )
+    assert 0 < grenze["angaben"]["n_heizt"] < alle["angaben"]["n_heizt"]
+
+
+def test_abnehmer_bekommen_die_gemessene_grenze_vor_der_einstellung(m, monkeypatch):
+    """Solange gesammelt wird, gilt `3/21` TA Heizbetrieb; ein gemessener Wert geht vor."""
+    aus, arch = m
+    gemessen = {"hk2": 16.5}
+    form = load_standalone("befund.form")
+
+    def heizgrenze(tage, eingestellt, seit):
+        wert = gemessen.get(tage[0]["kreis"]) if tage else None
+        return form.Befund("heizgrenze", form.SAMMELT if wert is None else form.UNAUFFAELLIG, wert)
+
+    archiv = arch.Archiv()
+    for kennung in ("hk1", "hk2"):
+        archiv.tage_hk[kennung] = {"2026-10-01": {"kreis": kennung, "stunden": 24}}
+    monkeypatch.setattr(aus.haus, "heizgrenze", heizgrenze)
+    an_kessel, an_raeume = [], []
+    monkeypatch.setattr(
+        aus.kessel,
+        "energie",
+        lambda t, g, hg, n=None: an_kessel.append(hg) or form.fehlt("energie", "energie"),
+    )
+    monkeypatch.setattr(
+        aus.heizkreis,
+        "raeume",
+        lambda s, hg, r: an_raeume.append(hg) or form.fehlt("raeume", "raeume"),
+    )
+    kreise = [
+        aus.Kreis(k, k, ["climate.a"], ta_heiz=18.0 + i) for i, k in enumerate(("hk1", "hk2"))
+    ]
+    aus.anlage(archiv, aus.Kontext("DE", kreise, [aus.Kessel("k", "PuroWIN", 40.0)]))
+    assert an_raeume == [18.0, 16.5]
+    assert an_kessel == [16.5]
 
 
 def test_energie_prueft_die_waerme_an_der_nennleistung_des_kessels(m):

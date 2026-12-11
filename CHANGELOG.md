@@ -22,6 +22,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+**Auswertung**
+- Die gemessene Heizgrenze prüft Ein- und Ausschaltpunkt aus Stunden mit und ohne Heizen.
+
 **Oberfläche**
 - Der Schnellzugriff zeigt ohne eigene Wahl wieder Kaminkehrer, Reinigung und Serviceausbrand.
 
@@ -33,6 +36,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 **Auswertung**
+- Tage mit Betriebswahl Standby verschieben die gemessene Heizgrenze nicht mehr.
 - Eine Quittung am Kessel erscheint gleich unter „Im Blick“ und in der Wartung.
 - Die Auswertung der Räume sammelt weiter, solange Ist- oder Zielwerte fehlen.
 

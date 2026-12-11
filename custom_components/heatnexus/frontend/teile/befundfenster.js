@@ -102,12 +102,19 @@ export const BefundFensterMixin = (Basis) =>
         b.art === "raeume" && (b.angaben || {}).zu_warm
           ? knoten("div", "befund-leise", this._t("Die Räume liegen meist mehr als 1 K über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern."))
           : null,
-        b.art === "heizgrenze" && b.status === "hinweis"
-          ? knoten("div", "befund-leise", this._t("Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen."))
-          : null,
+        b.art === "heizgrenze" && b.status === "hinweis" ? this._befundHeizgrenzeHinweis(b) : null,
         this._befundDetailleiste(stelle)
       );
       return teile.filter(Boolean);
+    }
+
+    /** Die Ursache einer abweichenden Heizgrenze, sonst der Rat aus der Windhager-Anleitung. */
+    _befundHeizgrenzeHinweis(b) {
+      const a = b.angaben || {};
+      const text = a.ursache === "raumsoll"
+        ? this._tMit("Der Heizkreis schaltet schon bei {aus}\u202f°C aus. Die Steuerung schaltet auch aus, sobald es außen 1 K wärmer ist als der Raumtemperatur-Sollwert. Dieser Sollwert liegt unter TA Heizbetrieb.", { aus: this._befundZahl(a.aus) })
+        : this._t("Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen.");
+      return knoten("div", "befund-leise", text);
     }
 
     /** Zahl mit Beisatz und Zustandspunkt; ohne Ergebnis steht der Grund an ihrer Stelle. */
