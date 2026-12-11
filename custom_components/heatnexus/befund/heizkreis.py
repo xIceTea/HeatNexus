@@ -92,6 +92,9 @@ def raeume(
         return form.Befund("raeume", form.SAMMELT)
     band = max(tage, key=lambda b: tage[b])
     je_raum = _je_raum(je_band[band])
+    # Räume ohne Ist oder Ziel fallen weg; ohne einen gemessenen Raum gibt es nichts zu mitteln.
+    if not je_raum:
+        return form.Befund("raeume", form.SAMMELT)
     auffaellig = any(
         w["unter"] >= HINWEIS_ANTEIL or w["ueber"] >= HINWEIS_ANTEIL for w in je_raum.values()
     )

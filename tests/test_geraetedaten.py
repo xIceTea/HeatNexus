@@ -206,3 +206,23 @@ def test_entitaeten_ohne_adresse_nennen_dasselbe_modell(ohne_adresse):
     ohne.pop("prefix")
     assert geraet_info(coordinator, ohne)["model"] == geraet_info(coordinator, mit)["model"]
     assert geraet_info(coordinator, mit)["model"] == "AeroWIN EVO Wärmepumpe"
+
+
+class _Datenklasse(dict):
+    """Wie DeviceInfo ab HA 2026.12: Felder nur beim Anlegen, kein Setzen per Schlüssel."""
+
+    def __setitem__(self, schluessel, wert):
+        raise AssertionError(f"DeviceInfo['{schluessel}'] nachträglich gesetzt")
+
+
+def test_geraeteangaben_entstehen_in_einem_aufruf(monkeypatch):
+    import custom_components.heatnexus.entity as entity
+
+    monkeypatch.setattr(entity, "DeviceInfo", _Datenklasse)
+    coordinator = _coordinator(
+        oids={f"{PREFIX}/4/92/0": "V 1.11", f"{PREFIX}/4/93/0": "E1"},
+        neuronen={"15": "0702ab12cd34"},
+    )
+    info = geraet_info(coordinator, _beschreibung())
+    assert info["serial_number"] == "0702ab12cd34"
+    assert info["sw_version"] == "V 1.11"

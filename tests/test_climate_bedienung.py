@@ -331,3 +331,19 @@ async def test_eine_gemerkte_betriebswahl_gilt_nur_mit_erlaubtem_wert(
     await entitaet.async_set_hvac_mode("heat")
     erwartet = str(gemerkt) if angeboten else "1"
     assert koordinator.client.geschrieben == [("/1/15/0/3/50/0", erwartet)]
+
+
+async def test_temperatur_mit_modus_heizen_schaltet_dauerhaft_ein(thermostat):
+    """Ein mitgegebenes Heizen gilt über die Vorgabe hinaus; es folgt kein Rücksprung."""
+    entitaet, koordinator, _ = thermostat
+    await entitaet.async_set_temperature(temperature=21.0, hvac_mode="heat")
+    assert koordinator.client.geschrieben[0] == ("/1/15/0/3/50/0", "1")
+    assert ("/1/15/0/3/4/0", "21.0") in koordinator.client.geschrieben
+    assert entitaet._modus_davor is None
+
+
+async def test_temperatur_mit_modus_aus_schaltet_nur_aus(thermostat):
+    entitaet, koordinator, _ = thermostat
+    koordinator.data["oids"]["/1/15/0/3/50/0"] = "1"
+    await entitaet.async_set_temperature(temperature=21.0, hvac_mode="off")
+    assert koordinator.client.geschrieben == [("/1/15/0/3/50/0", "0")]

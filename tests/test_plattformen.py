@@ -690,6 +690,24 @@ def test_bedienbare_entitaeten_stellen_keinen_alten_wert_wieder_her():
         assert klasse._wiederherstellbar is False, klasse.__name__
 
 
+def test_alter_zustand_gilt_nur_bis_zum_ersten_eigenen_wert():
+    """Fällt der Fühler nach dem ersten Wert aus, zeigt die Entität nicht mehr den Wert von vorher."""
+    from custom_components.heatnexus.sensor import WindhagerTemperatureSensor
+
+    sensor, koordinator = _entitaet(WindhagerTemperatureSensor, type="temperature")
+    sensor.async_write_ha_state = lambda: None
+    sensor._alter_zustand = "41.5"
+    assert sensor.native_value == 41.5
+
+    koordinator.data["oids"]["/1/60/0/9/75/0"] = "55.0"
+    sensor._handle_coordinator_update()
+    assert sensor.native_value == 55.0
+
+    koordinator.data["oids"]["/1/60/0/9/75/0"] = None
+    sensor._handle_coordinator_update()
+    assert sensor.native_value is None
+
+
 def test_bedienbare_entitaeten_bleiben_ohne_rueckmeldung_verfuegbar():
     """Write-only-Datenpunkte antworten beim Lesen mit 409.
 

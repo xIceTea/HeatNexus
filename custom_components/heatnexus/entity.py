@@ -181,7 +181,17 @@ def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
     # gleichnamige Funktionen zweier Steuerungen unterscheidbar.
     name = f"{steuerung} · {funktion}" if steuerung and steuerung != funktion else funktion
     fct_type = beschreibung.get("fct_type")
-    info = DeviceInfo(
+    # Ab HA 2026.12 ist DeviceInfo eine Datenklasse; alle Felder gehen in einem Aufruf hinein.
+    zusatz = {
+        feld: wert
+        for feld, wert in (
+            ("serial_number", _seriennummer(coordinator, beschreibung)),
+            ("sw_version", _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION)),
+            ("hw_version", _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION)),
+        )
+        if wert
+    }
+    return DeviceInfo(
         identifiers={(DOMAIN, beschreibung.get("device_id"))},
         name=name,
         manufacturer="Windhager",
@@ -195,14 +205,8 @@ def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
             or funktion
         ),
         **steuerung_verweis(coordinator),
+        **zusatz,
     )
-    if seriennummer := _seriennummer(coordinator, beschreibung):
-        info["serial_number"] = seriennummer
-    if software := _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION):
-        info["sw_version"] = software
-    if hardware := _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION):
-        info["hw_version"] = hardware
-    return info
 
 
 def _mit_bausteinen(fassung: str, auskunft: dict) -> str:
@@ -392,6 +396,13 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         if self.raw_value is not None:
             return None
         return self._alter_zustand
+
+    def _handle_coordinator_update(self) -> None:
+        # Nach dem ersten eigenen Wert gilt der alte Zustand nicht mehr; fällt der Fühler
+        # später aus, ist die Entität nicht verfügbar statt mit dem Wert vor dem Neustart.
+        if self._alter_zustand is not None and self.raw_value is not None:
+            self._alter_zustand = None
+        super()._handle_coordinator_update()
 
     async def async_will_remove_from_hass(self) -> None:
         """Beim Entfernen/Deaktivieren die OID wieder abmelden."""
