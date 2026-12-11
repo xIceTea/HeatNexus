@@ -2081,7 +2081,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   bilanz.befund.startsOhneWert = alles(detail(kessel, befund("starts", "sammelt", null, leer, "wochen")));
   const jeRaum = { "sensor.a": { unter: 0, am: 5, leicht: 30, ueber: 65, stunden: 100 }, "sensor.b": { unter: 10, am: 5, leicht: 20, ueber: 65, stunden: 300 } };
   bilanz.befund.zuWarm = alles(detail(heizkreis, befund("raeume", "hinweis", 95, { zu_warm: true, je_raum: jeRaum })));
-  const grenze = { ...befund("heizgrenze", "hinweis", 16.9, { abweichung: -7.1 }), einheit: "°C", vergleich: { eingestellt: 24 } };
+  const seiten = { ein: -6.4, aus: -7.1 };
+  const grenze = { ...befund("heizgrenze", "hinweis", 16.9, { abweichung: -7.1, ein: 16.6, aus: 17.9, seite: "aus", seiten, ursache: "unbekannt" }), einheit: "°C", vergleich: { eingestellt: 24 } };
   const skala = flaeche._befundSpur(grenze);
   bilanz.befund.heizgrenze = {
     wert: flaeche._befundKachelwert(grenze),
@@ -2090,6 +2091,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     achse: skala.achse.map(([, beschriftung]) => beschriftung),
     fenster: alles(detail(heizkreis, grenze)),
     fensterPasst: alles(detail(heizkreis, { ...grenze, status: "unauffaellig" })),
+    fensterRaumsoll: alles(detail(heizkreis, { ...grenze, angaben: { ...grenze.angaben, ursache: "raumsoll" } })),
+    urteilEin: flaeche._befundBeisatz({ ...grenze, angaben: { ...grenze.angaben, seite: "ein", seiten: { ein: 1.5, aus: 0.2 } } }),
   };
   // Eine lange Reihe fasst die Spur zusammen; das Fenster zeigt weiter jeden Tag.
   const lang = befund("vorlauf", "unauffaellig", 2, { je_tag: Array.from({ length: 30 }, (_, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, i % 3]) });

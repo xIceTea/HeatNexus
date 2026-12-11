@@ -48,11 +48,14 @@ TAKT = timedelta(minutes=5)
 SPEICHERN_S = 60
 NACHRECHNEN_TAGE = 400
 # Je Teil die Fassung seiner Nachrechnung; eine höhere rechnet nur diesen Teil neu.
-NACHRECHNEN = {"stunden": 5, "pflege": 6, "abgas": 5}
-# Statistikarten der Stundenreihen von Heizkreis und Kessel.
-STUNDEN_ARTEN = frozenset({"mean", "state"})
+NACHRECHNEN = {"stunden": 6, "pflege": 6, "abgas": 5}
+# Statistikarten der Stundenreihen von Heizkreis und Kessel; die Spanne zeigt Schalten und Umstellen.
+STUNDEN_ARTEN = frozenset({"mean", "state", "min", "max"})
 HEIZKREIS = {"at": "/0/0/0", "vl": "/1/2/0", "vi": "/0/2/0", "soll": "/1/1/0"}
+# Von diesen Reihen hält eine Stunde auch Minimum und Maximum.
+SPANNE = ("vl", "soll")
 RESTZEIT = "/2/10/0"
+BETRIEBSWAHL = "/3/50/0"
 TA_HEIZ = "/3/21/0"
 TA_ABSENK = "/3/2/0"
 STARTS = "/2/80/0"
@@ -143,7 +146,8 @@ def abruf(coordinator: Any) -> set[str]:
     beschreibungen = daten.get("devices") or []
     vorhanden = {str(d.get("oid") or "") for d in beschreibungen}
     kreise = {d.get("prefix") for d in beschreibungen if d.get("type") == "climate"}
-    adressen = {f"{p}{a}" for p in kreise if p for a in (*HEIZKREIS.values(), RESTZEIT)}
+    je_kreis = (*HEIZKREIS.values(), RESTZEIT, BETRIEBSWAHL)
+    adressen = {f"{p}{a}" for p in kreise if p for a in je_kreis}
     adressen |= {
         f"{p}{a}" for p in kessel_mit_startzaehler(coordinator) for a in (*KESSEL.values(), *NENN)
     }
@@ -427,6 +431,7 @@ class Sammler:
             p = b.get("prefix", "")
             werte: dict[str, Any] = {n: self._wert(p, a) for n, a in HEIZKREIS.items()}
             werte["eingriff"] = (self._wert(p, RESTZEIT) or 0) > 0
+            werte["bw"] = self._wert(p, BETRIEBSWAHL)
             werte["automatik"] = self._automatik_greift(b["device_id"])
             werte["raeume"] = self._raeume(b["device_id"])
             werte["anforderung"] = self._anforderung(b["device_id"])
@@ -535,7 +540,10 @@ class Sammler:
         for name, entity_id in felder.items():
             for zeile in statistik.get(entity_id, []):
                 wert = zeile.get("mean") if zeile.get("mean") is not None else zeile.get("state")
-                stunden.setdefault(_stunde(zeile), {})[name] = wert
+                stunde = stunden.setdefault(_stunde(zeile), {})
+                stunde[name] = wert
+                if art == "hk" and name in SPANNE:
+                    stunde |= {f"{name}_min": zeile.get("min"), f"{name}_max": zeile.get("max")}
         if art == "hk":
             for stunde in stunden.values():
                 stunde |= {"eingriff": False, "raeume": {}}

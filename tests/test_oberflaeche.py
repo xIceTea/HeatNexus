@@ -1675,7 +1675,8 @@ def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durc
 def test_die_heizgrenze_steht_als_skala_mit_marke(durchlauf):
     grenze = durchlauf["befund"]["heizgrenze"]
     assert grenze["wert"] == "16,9 °C"
-    assert grenze["urteil"] == "7,1 K unter der Einstellung"
+    assert grenze["urteil"] == "Ausschaltpunkt 7,1 K unter der Einstellung"
+    assert grenze["urteilEin"] == "Einschaltpunkt 1,5 K über der Einstellung"
     assert grenze["marke"] == 88
     assert grenze["achse"] == ["10\u202f°C", "eingestellt 24\u202f°C"]
 
@@ -1685,6 +1686,14 @@ def test_eine_abweichende_heizgrenze_nennt_was_die_anleitung_prueft(durchlauf):
     satz = "Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen."
     assert satz in grenze["fenster"]
     assert satz not in grenze["fensterPasst"]
+    assert "Einschalten gemessen bei" in grenze["fenster"]
+    assert "17,9\u202f°C" in grenze["fenster"]
+
+
+def test_die_heizgrenze_nennt_den_raumsollwert_als_ursache(durchlauf):
+    fenster = durchlauf["befund"]["heizgrenze"]["fensterRaumsoll"]
+    assert "Der Heizkreis schaltet schon bei 17,9\u202f°C aus." in fenster
+    assert "Laut Windhager-Anleitung" not in fenster
 
 
 def test_der_satz_zur_heizgrenze_nennt_auf_englisch_operating_mode():
