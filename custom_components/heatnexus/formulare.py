@@ -73,7 +73,7 @@ from .const import (
     UPDATE_INTERVAL,
     ZUSATZGRUPPEN,
 )
-from .exceptions import CannotConnect, InvalidAuth
+from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
 from .geraete import waermepumpe_direkt
 
 _LOGGER = logging.getLogger(__name__)
@@ -171,6 +171,8 @@ async def validate_connection(
         data, status = await client.probe()
         if geraeteinfo is not None and status == 200 and isinstance(data, list):
             geraeteinfo.update(await _geraeteinfo(client, host))
+    except aiohttp.ClientConnectorDNSError as fehler:
+        raise NameUnbekannt from fehler
     except (aiohttp.ClientError, TimeoutError) as fehler:
         # Abgewiesen oder ohne Antwort, etwa bei falschem Port: keine Verbindung, kein Programmfehler.
         raise CannotConnect from fehler
@@ -249,11 +251,16 @@ def beschreibe(struktur: list, leer: str = "keine Funktionen gemeldet") -> str:
     return ", ".join(dict.fromkeys(n for n in namen if n)) or leer
 
 
+# Info- und Betreiberebene ergänzt `normalize_options` immer; zur Wahl stehen nur die übrigen.
+WAEHLBAR = tuple(lvl for lvl in ALL_LEVELS if lvl not in (LEVEL_INFO, LEVEL_OPERATE))
+
+
 def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol.Schema:
     """Auswahl der Bedienebenen (und des Abfrageintervalls)."""
     felder: dict = {
         vol.Required(
-            CONF_LEVELS, default=list(defaults.get(CONF_LEVELS, DEFAULT_LEVELS))
+            CONF_LEVELS,
+            default=[lvl for lvl in defaults.get(CONF_LEVELS, DEFAULT_LEVELS) if lvl in WAEHLBAR],
         ): SelectSelector(
             SelectSelectorConfig(
                 # Beschriftung *und* Übersetzungsschlüssel: Findet die
@@ -264,7 +271,7 @@ def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol
                 # einer eigenen Integration nicht zuverlässig mit – ohne
                 # Beschriftung blieben die Schlüssel stehen.
                 options=[
-                    SelectOptionDict(value=lvl, label=LEVEL_BESCHRIFTUNG[lvl]) for lvl in ALL_LEVELS
+                    SelectOptionDict(value=lvl, label=LEVEL_BESCHRIFTUNG[lvl]) for lvl in WAEHLBAR
                 ],
                 multiple=True,
                 mode=SelectSelectorMode.LIST,
@@ -331,28 +338,7 @@ def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol
         felder[vol.Required(CONF_DASHBOARD, default=bool(defaults.get(CONF_DASHBOARD, True)))] = (
             bool
         )
-        felder[vol.Required(CONF_PANEL, default=bool(defaults.get(CONF_PANEL, False)))] = bool
-        # Eco und Comfort: die befristete Übersteuerung, die auch das
-        # Bediengerät schreibt. Die Werte gelten für alle Heizkreise – die
-        # Anlage kennt je Kreis nur einen Übersteuerungswert, zwei getrennte
-        # Vorgaben je Kreis hätten dort nichts, worin sie stehen könnten.
-        for schluessel, vorgabe, einheit, kleinst, groesst in (
-            (CONF_ECO_TEMP, ECO_TEMP_STANDARD, "°C", 6, 30),
-            (CONF_ECO_DAUER, UEBERSTEUERUNG_DAUER_STANDARD, "min", 0, 400),
-            (CONF_COMFORT_TEMP, COMFORT_TEMP_STANDARD, "°C", 6, 30),
-            (CONF_COMFORT_DAUER, UEBERSTEUERUNG_DAUER_STANDARD, "min", 0, 400),
-        ):
-            felder[vol.Required(schluessel, default=float(defaults.get(schluessel, vorgabe)))] = (
-                NumberSelector(
-                    NumberSelectorConfig(
-                        min=kleinst,
-                        max=groesst,
-                        step=0.5 if einheit == "°C" else 5,
-                        unit_of_measurement=einheit,
-                        mode=NumberSelectorMode.BOX,
-                    )
-                )
-            )
+        felder[vol.Required(CONF_PANEL, default=bool(defaults.get(CONF_PANEL, True)))] = bool
         felder[
             vol.Required(
                 CONF_UPDATE_INTERVAL,
@@ -479,12 +465,50 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         ergebnis[CONF_DASHBOARD] = bool(raw[CONF_DASHBOARD])
     if CONF_PANEL in raw:
         ergebnis[CONF_PANEL] = bool(raw[CONF_PANEL])
-    for schluessel in (CONF_ECO_TEMP, CONF_ECO_DAUER, CONF_COMFORT_TEMP, CONF_COMFORT_DAUER):
-        if schluessel in raw:
-            ergebnis[schluessel] = float(raw[schluessel])
     # Lokaler Stromtarif: nur gespeichert, wenn gewählt; ab Werk steht nichts davon in den Optionen.
     if raw.get(CONF_STROMTARIF):
         ergebnis[CONF_STROMTARIF] = True
     if quelle := str(raw.get(CONF_STROMTARIF_QUELLE) or "").strip():
         ergebnis[CONF_STROMTARIF_QUELLE] = quelle
     return ergebnis
+
+
+# Eco und Comfort: die befristete Übersteuerung, die auch das Bediengerät schreibt. Sie gilt für
+# alle Heizkreise, weil die Anlage je Kreis nur einen Übersteuerungswert kennt.
+UEBERSTEUERUNG = (
+    (CONF_ECO_TEMP, ECO_TEMP_STANDARD, "°C", 6, 30),
+    (CONF_ECO_DAUER, UEBERSTEUERUNG_DAUER_STANDARD, "min", 0, 400),
+    (CONF_COMFORT_TEMP, COMFORT_TEMP_STANDARD, "°C", 6, 30),
+    (CONF_COMFORT_DAUER, UEBERSTEUERUNG_DAUER_STANDARD, "min", 0, 400),
+)
+
+
+def uebersteuerung_gespeichert(optionen: Mapping[str, Any]) -> dict[str, float]:
+    """Eco- und Comfort-Werte des Eintrags; ältere Einrichtungen legten sie je Steuerung ab."""
+    werte: dict[str, float] = {}
+    for schluessel, *_ in UEBERSTEUERUNG:
+        je_steuerung = (
+            o[schluessel] for o in optionen.values() if isinstance(o, Mapping) and schluessel in o
+        )
+        if (wert := optionen.get(schluessel, next(je_steuerung, None))) is not None:
+            werte[schluessel] = float(wert)
+    return werte
+
+
+def uebersteuerung_felder(optionen: Mapping[str, Any]) -> dict:
+    """Eingaben für Eco und Comfort, vorbelegt mit dem gespeicherten Wert."""
+    gespeichert = uebersteuerung_gespeichert(optionen)
+    return {
+        vol.Required(schluessel, default=gespeichert.get(schluessel, float(vorgabe))): (
+            NumberSelector(
+                NumberSelectorConfig(
+                    min=kleinst,
+                    max=groesst,
+                    step=0.5 if einheit == "°C" else 5,
+                    unit_of_measurement=einheit,
+                    mode=NumberSelectorMode.BOX,
+                )
+            )
+        )
+        for schluessel, vorgabe, einheit, kleinst, groesst in UEBERSTEUERUNG
+    }

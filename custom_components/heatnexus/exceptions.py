@@ -17,6 +17,12 @@ class CannotConnect(WindhagerError):
     pass
 
 
+class NameUnbekannt(CannotConnect):
+    """Der eingetragene Name lässt sich im Netz nicht auflösen."""
+
+    pass
+
+
 class InvalidAuth(WindhagerError):
     """Error to indicate there is invalid auth."""
 

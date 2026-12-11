@@ -185,7 +185,9 @@ def feld_profil(
     }
 
 
-def software_hinweis(buch: Buch, geraeteinfo: Mapping[str, Any] | None) -> str:
+def software_hinweis(
+    buch: Buch, geraeteinfo: Mapping[str, Any] | None, *, in_der_einrichtung: bool = True
+) -> str:
     """Absatz für Software 2.x des InfoWIN Touch mit dem Weg zum Sparbestand, sonst leer."""
     if not fassung(geraeteinfo).startswith("2."):
         return ""
@@ -193,10 +195,16 @@ def software_hinweis(buch: Buch, geraeteinfo: Mapping[str, Any] | None) -> str:
         "**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. "
         "Nach dem Hinweis die Heizung kurz stromlos machen."
     )
-    sparbestand = buch(
-        "Nach der Einrichtung lassen sich im Reiter „Wartung“, Karte „Abruf“, "
-        "einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen."
-    )
+    if in_der_einrichtung:
+        sparbestand = buch(
+            "Nach der Einrichtung lassen sich im Reiter „Wartung“, Karte „Abruf“, "
+            "einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen."
+        )
+    else:
+        sparbestand = buch(
+            "Im Reiter „Wartung“, Karte „Abruf“, lassen sich einzelne Funktionen "
+            "für einen Sparbestand abwählen. Das spart Abfragen."
+        )
     return f"\n\n{neustart} {sparbestand}"
 
 

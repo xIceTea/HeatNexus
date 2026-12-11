@@ -5,6 +5,7 @@
       "already_configured": "This system is already configured",
       "reauth_successful": "Password updated",
       "reconfigure_successful": "Address changed",
+      "unveraendert": "Address, port and access are unchanged.",
       "adresse_nachgefuehrt": "The controller answers at a new address. The system was updated.",
       "kein_umzug": "The controller at {host} is not the silent one. Its address was not changed.",
       "umzug_nicht_geprueft": "The controller at {host} could not be checked. Its address was not changed."
@@ -14,6 +15,7 @@
     },
     "error": {
       "cannot_connect": "No response from {adresse}.",
+      "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected - check the password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "already_configured": "This address was already added",
@@ -43,7 +45,7 @@
           "host": "Controller IP address",
           "port": "Port",
           "password": "Password",
-          "username": "Account"
+          "username": "Access"
         },
         "data_description": {
           "username": "By default the system knows “USER” and “Service”. “Service” also returns the expert parameters. A different name can be entered.",
@@ -55,7 +57,7 @@
       },
       "scope": {
         "title": "Choose scope",
-        "description": "Found:\n\n{gefunden}\n\nWhich levels should be included? Info and operator level are always included. Service and factory level contain expert parameters. The choice applies to all controllers at first and can be changed per controller later.\n\nAfter finishing, HeatNexus reads the system in full in the background. Depending on the system this takes 30 to 120 seconds, and further entities keep appearing meanwhile. A notification tells you when everything is there.",
+        "description": "Found:\n\n{gefunden}\n\nWhich levels should be included? Info and operator level are always included. Service and factory level contain expert parameters. The choice applies to all controllers at first and can be changed per controller later.\n\nAfter finishing, HeatNexus reads the system in full in the background. Depending on the system this takes 30 to 120 seconds, and further entities keep appearing meanwhile.",
         "data": {
           "levels": "Levels",
           "enable_advanced": "Enable service/factory level right away",
@@ -65,7 +67,10 @@
           "panel": "HeatNexus panel",
           "zeitwerte": "Create system clock and system date",
           "lon": "Read values from the LON bus",
-          "lon_grundumfang": "Add basic values from the LON bus"
+          "lon_grundumfang": "Add basic values from the LON bus",
+          "kesselart": "Heat generator (diagram)",
+          "kesselwert": "Boiler value (diagram)",
+          "modulpumpe": "Pump connected to the pump/relay module"
         },
         "data_description": {
           "levels": "Info: readings. Operator: mode, setpoints, programs. Service: heating curve, limits. Factory: combustion control, drives.",
@@ -76,7 +81,10 @@
           "panel": "Adds a “HeatNexus” entry to the sidebar with a plant diagram, status, heating circuits and quick actions.",
           "zeitwerte": "The controller's own clock. Without the tick they are created disabled; all other time and date fields are unaffected.",
           "lon": "The controller keeps a full bus address space alongside the datapoints. For a deep look: fan speed, lambda probe heating, pellet stock and everything else. On PuroWIN and Infinity it adds little, because the same values already exist as datapoints.",
-          "lon_grundumfang": "Fetches pump, mixer and the boiler's core readings from the bus where the system has no datapoint for them — otherwise they are missing from the diagram. No duplicates: where a datapoint exists, it wins."
+          "lon_grundumfang": "Fetches pump, mixer and the boiler's core readings from the bus where the system has no datapoint for them — otherwise they are missing from the diagram. No duplicates: where a datapoint exists, it wins.",
+          "kesselart": "Which boiler symbol the plant diagram shows. Affects the drawing only – no entity, no value changes.",
+          "kesselwert": "Which second value is shown at the boiler. The ember bed still follows the output; if none is reported it falls back to the combustion chamber temperature.",
+          "modulpumpe": "Only with the tick does the module's pump appear in the diagram. The module reports a speed even when nothing is wired to it; the module itself and its lamps are shown either way."
         }
       },
       "energy_pilot": {
@@ -99,7 +107,7 @@
         "data": {
           "host": "Controller",
           "password": "Password",
-          "username": "Account"
+          "username": "Access"
         },
         "data_description": {
           "username": "By default the system knows “USER” and “Service”. “Service” also returns the expert parameters. A different name can be entered.",
@@ -167,7 +175,11 @@
           "sprache_anlage": "Language of this system",
           "startwerte": "Take over start values from the system",
           "stoerung_zuruecksetzen": "Allow resetting faults at the boiler",
-          "heizraum": "Boiler room sensor"
+          "heizraum": "Boiler room sensor",
+          "eco_temperatur": "Eco: temperature",
+          "eco_dauer": "Eco: duration",
+          "comfort_temperatur": "Comfort: temperature",
+          "comfort_dauer": "Comfort: duration"
         },
         "data_description": {
           "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. At {intervall}, HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
@@ -181,6 +193,10 @@
           "sprache_anlage": "Sets a separate language for this system only: for names, states, fault texts and its page in the interface. “Same as HeatNexus” uses the HeatNexus language.",
           "stoerung_zuruecksetzen": "Enables the “Reset fault at the boiler” button in the message list. Controllers from version 2 clear a fault at the boiler with it, including a locking one. Only reset when you know the cause and have fixed it.",
           "heizraum": "Temperature sensor in the boiler room. The flue gas monitor uses it for the flue gas loss instead of an estimated 20\u202f°C.",
+          "eco_temperatur": "The “Eco” button in the panel sets this room temperature for a limited time. The value applies to all heating circuits.",
+          "eco_dauer": "How long the Eco temperature applies. Afterwards the controller follows the select mode again.",
+          "comfort_temperatur": "The “Comfort” button in the panel sets this room temperature for a limited time. The value applies to all heating circuits.",
+          "comfort_dauer": "How long the Comfort temperature applies. Afterwards the controller follows the select mode again.",
           "startwerte": "At startup HeatNexus takes the last read values from the memory of the controller if they are newer than the selected limit. The values then appear sooner. With “off” they appear with the first poll."
         }
       },
@@ -268,7 +284,7 @@
       },
       "steuerung_entfernen_bestaetigen": {
         "title": "Remove controller",
-        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities and history\n- Automations: {automatiken}. Their interventions on the controller are reverted.\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
+        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities and history\n- Automations: {automatiken}\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
         "data": {
           "verstanden": "I understand and want to remove the controller"
         },
@@ -282,6 +298,7 @@
       "already_configured": "This address is already part of this heating system.",
       "steuerung_eingerichtet": "This controller is already set up in “{eintrag}”.",
       "cannot_connect": "No response from {adresse}.",
+      "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected - check the password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "ungueltige_adresse": "This address is invalid.",

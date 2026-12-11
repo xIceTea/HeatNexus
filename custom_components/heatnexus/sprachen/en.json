@@ -1859,6 +1859,8 @@
   "Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden.": "The selection for quick access could not be saved.",
   "Abgeschaltet": "Disabled",
   "Nach der Einrichtung lassen sich im Reiter „Wartung“, Karte „Abruf“, einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.": "After setup, individual functions can be deselected for a reduced set on the \"Maintenance\" tab, card \"Polling\". This saves requests.",
+  "Im Reiter „Wartung“, Karte „Abruf“, lassen sich einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.": "Individual functions can be deselected for a reduced set on the \"Maintenance\" tab, card \"Polling\". This saves requests.",
+  "Ihre Eingriffe an der Steuerung werden zurückgenommen.": "Their interventions on the controller are reverted.",
   "Meldungen und Verbindung": "Messages and connection",
   "Legt fest, wo die Plaketten für Zustand, Meldungen und Verbindung in der Übersicht stehen.": "Sets where the badges for status, messages and connection appear in the overview.",
   "Im Systemstatus": "In the system status",

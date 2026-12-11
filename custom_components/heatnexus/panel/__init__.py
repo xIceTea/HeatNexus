@@ -67,6 +67,7 @@ from ..dashboard.anlagen import (
 )
 from ..ebene_auf_zeit import async_register_ebene_auf_zeit
 from ..entity import steuerung_kennung
+from ..formulare import uebersteuerung_gespeichert
 from ..registrierung import geraet_suchen
 from ..sparbestand import fuer_das_panel
 from ..sparbestand_befehle import async_register_sparbestand
@@ -101,7 +102,7 @@ def _uebersteuerung(hass: HomeAssistant) -> dict[str, dict[str, float]]:
     """
     optionen: dict[str, Any] = {}
     for eigene in _optionen(hass):
-        optionen = {**eigene, **optionen}
+        optionen = {**uebersteuerung_gespeichert(eigene), **optionen}
     return {
         "eco": {
             "temperatur": float(optionen.get(CONF_ECO_TEMP, ECO_TEMP_STANDARD)),
