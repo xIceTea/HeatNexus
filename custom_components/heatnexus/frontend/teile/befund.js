@@ -88,7 +88,7 @@ const HILFE = {
   waermespeicher:
     "Die Zahl ist die gemessene Auskühlzeit des Hauses. In dieser Zeit verliert ein Raum ohne Heizung knapp zwei Drittel seines Abstands zur Außentemperatur. Je größer sie ist, desto länger hält das Haus die Wärme. Eine Messung über wenige Stunden erfasst vor allem die schnellen Anteile. Die Zeitkonstante nach DIN V 18599-2 liegt deshalb meist darüber. Eine Einordnung wie leicht oder schwer erscheint erst mit belegter Skala.",
   heizgrenze:
-    "Geprüft wird, ob der Heizkreis bei der eingestellten Heizgrenze (TA Heizbetrieb) heizt. Je Tag zählen das Mittel der Außentemperatur und ob der Heizkreis mindestens zwei Stunden geheizt hat. Es zählen nur Tage seit der letzten Änderung von TA Heizbetrieb. Tage, an denen die Automatik auf Warmwasser umgestellt hat, zählen nicht. Die Steuerung schaltet 1 K um die Einstellung. Weicht die gemessene Grenze um mehr als 3 K ab, begrenzt etwas anderes das Heizen. Das können Thermostate, ein leerer Puffer oder fremde Wärme sein.",
+    "Geprüft wird, bei welcher Außentemperatur der Heizkreis ein- und ausschaltet. Die Steuerung schaltet 1 K unter TA Heizbetrieb ein und 1 K darüber aus. Ob der Heizkreis in einer Stunde heizt, zeigt der Vorlauf-Sollwert. Stunden in einer Absenkzeit, mit Eco/Comfort oder mit geändertem Raumtemperatur-Sollwert oder geänderter Betriebswahl zählen nicht. Tage mit Eingriffen der Automatik zählen ebenso wenig wie alles vor der letzten Änderung von TA Heizbetrieb. Ein Wert erscheint, sobald der Heizkreis in der Übergangszeit mehrmals ein- und ausgeschaltet hat.",
   raeume:
     "Gezählt werden Heizstunden ohne Eingriff. Thermostate drosseln, sobald ein Raum warm ist; eine zu hohe Heizkurve zeigt sich deshalb kaum. Sonne und Öfen sind nicht herausgerechnet. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur: Auslegungstemperatur und/oder Fußpunkt korrigieren oder Behaglichkeit.",
   naechte:
@@ -547,7 +547,12 @@ export const BefundMixin = (Basis) =>
       const ab = (b.angaben || {}).abweichung;
       if (ab === undefined || ab === null) return this._t("Ohne eingestellte Heizgrenze kein Vergleich.");
       if (b.status !== "hinweis") return this._t("passt zur Einstellung");
-      return this._tMit(ab < 0 ? "{k} K unter der Einstellung" : "{k} K über der Einstellung", { k: this._befundZahl(Math.abs(ab)) });
+      const seite = (b.angaben || {}).seite;
+      const k = (((b.angaben || {}).seiten || {})[seite]) ?? ab;
+      const texte = seite === "ein"
+        ? ["Einschaltpunkt {k} K unter der Einstellung", "Einschaltpunkt {k} K über der Einstellung"]
+        : ["Ausschaltpunkt {k} K unter der Einstellung", "Ausschaltpunkt {k} K über der Einstellung"];
+      return this._tMit(k < 0 ? texte[0] : texte[1], { k: this._befundZahl(Math.abs(k)) });
     }
 
     _befundStufe(stufe) {
@@ -636,6 +641,8 @@ export const BefundMixin = (Basis) =>
       const grad = (wert) => `${this._befundZahl(wert)}\u202f°C`;
       const zeilen = [
         [v.eingestellt, "Eingestellt an der Steuerung (TA Heizbetrieb)", grad],
+        [b.art === "heizgrenze" ? a.ein : null, "Einschalten gemessen bei", grad],
+        [b.art === "heizgrenze" ? a.aus : null, "Ausschalten gemessen bei", grad],
         [v.rechengrenze, "Heizgrenze der Gradtagzahl (VDI 3807, fester Rechenwert)", grad],
         [v.ta_absenk, "Heizgrenze Absenkbetrieb (TA Absenkbetrieb)", grad],
         [a.sonne, "Sonne wärmt bei vollem Sonnenschein", (w) => this._tMit("+{k} K je Stunde", { k: this._befundZahl(w) })],
