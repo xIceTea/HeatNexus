@@ -210,7 +210,7 @@ def test_heizgrenze_aus_den_schaltpunkten(a, haus):
 
 
 def test_sommer_mit_betriebswahl_standby_ergibt_keine_heizgrenze(a, haus):
-    """Fehler von Paket A: 42 Sommertage im Standby zogen den Wert auf 16 °C."""
+    """Tage mit Betriebswahl Standby (`1/1` = 5 °C) gehen nicht in die Heizgrenze ein."""
     sommer = {}
     for d in range(42):
         datum = f"2026-08-{d + 1:02d}" if d < 31 else f"2026-09-{d - 30:02d}"
