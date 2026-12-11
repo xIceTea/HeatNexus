@@ -24,8 +24,9 @@ die Steuerung nicht erreichbar ist. Für Automationen meldet der Sensor
 **Anlagenzustand** je Steuerung Störung, Sonderbetrieb und Ausfall. Daneben
 steht der Systemstatus mit Betriebszustand, Außentemperatur, Brennstoff,
 Vorratsbehälter und den Restlaufzeiten. Jeder Wert steht nur einmal auf der
-Seite, deshalb fehlt im Systemstatus, was das Schaubild schon zeigt. Am Handy
-steht das Schaubild ganz oben.
+Seite, deshalb fehlt im Systemstatus, was das Schaubild schon zeigt. Unter
+„Anordnung“ ordnest du die Zeilen und Erzeuger des Systemstatus je Anlage mit den
+Pfeilen oder durch Ziehen. Am Handy steht das Schaubild ganz oben.
 Der Schnellzugriff zeigt ohne eigene Wahl bis zu zwölf Tasten der Anlage, darunter
 Kaminkehrer, Reinigung und Warmwasser laden. Unter „Anordnung“ wählst du mit „+ Taste“
 je Anlage selbst aus, welche Tasten dort erscheinen, und ordnest sie mit den Pfeilen
