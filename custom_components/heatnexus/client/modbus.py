@@ -137,7 +137,7 @@ class ModbusVerbindung:
         """Ein Register lesen; liefert das Wort ohne Vorzeichen oder wirft einen `ModbusFehler`."""
         async with self._sperre:
             if self._schreiber is None or self._leser is None:
-                raise ModbusVerbindungsfehler("nicht verbunden")
+                raise ModbusVerbindungsfehler("not connected")
             self._kennung = (self._kennung + 1) & 0xFFFF
             try:
                 self._schreiber.write(
@@ -147,7 +147,7 @@ class ModbusVerbindung:
                 pdu = await asyncio.wait_for(self._antwort(), self.frist)
             except TimeoutError as fehler:
                 await self.schliessen()
-                raise ModbusZeitueberschreitung(f"Register {adresse}") from fehler
+                raise ModbusZeitueberschreitung(f"register {adresse}") from fehler
             except (OSError, asyncio.IncompleteReadError, ModbusVerbindungsfehler) as fehler:
                 await self.schliessen()
                 raise ModbusVerbindungsfehler(str(fehler) or type(fehler).__name__) from fehler
@@ -157,16 +157,16 @@ class ModbusVerbindung:
         assert self._leser is not None
         kennung, protokoll, laenge, _unit = struct.unpack(">HHHB", await self._leser.readexactly(7))
         if kennung != self._kennung or protokoll != 0 or not 2 < laenge < 260:
-            raise ModbusVerbindungsfehler("Rahmen passt nicht zur Anfrage")
+            raise ModbusVerbindungsfehler("frame does not match request")
         return await self._leser.readexactly(laenge - 1)
 
     @staticmethod
     def _wort(pdu: bytes) -> int:
         if len(pdu) == 2 and pdu[0] == 0x83:
-            raise AUSNAHMEN.get(pdu[1], ModbusAusnahme)(f"Ausnahme {pdu[1]:02d}")
+            raise AUSNAHMEN.get(pdu[1], ModbusAusnahme)(f"exception {pdu[1]:02d}")
         if len(pdu) == 4 and pdu[:2] == b"\x03\x02":
             return struct.unpack(">H", pdu[2:])[0]
-        raise ModbusVerbindungsfehler("Antwort ohne Registerwert")
+        raise ModbusVerbindungsfehler("response without register value")
 
 
 @dataclass
