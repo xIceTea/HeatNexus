@@ -26,6 +26,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.selector import (
     EntitySelector,
@@ -105,8 +106,9 @@ from .const import (
 )
 from .energy_pilot import einschalten_vormerken
 from .erkennungsstand import laufzeit_der_anlage, laufzeitdaten, store_key
-from .exceptions import CannotConnect, InvalidAuth
+from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
 from .formulare import (
+    UEBERSTEUERUNG,
     adresse_lesen,
     anlagenkennung,
     benutzer_auswahl,
@@ -118,6 +120,8 @@ from .formulare import (
     level_schema,
     normalize_options,
     port_feld,
+    uebersteuerung_felder,
+    uebersteuerung_gespeichert,
     validate_connection,
     wert_lesen,
     zusatzgruppen_feld,
@@ -156,6 +160,8 @@ async def _verbindung_pruefen(
         return verbindung, ""
     except InvalidAuth:
         return None, "invalid_auth"
+    except NameUnbekannt:
+        return None, "name_unbekannt"
     except CannotConnect:
         return None, "cannot_connect"
     except Exception:
@@ -183,10 +189,13 @@ def _steuerung_schema(bezeichnung: str, adresse: str = "") -> vol.Schema:
     )
 
 
-def _anlagenwahl(feld: str, systeme: list[dict[str, Any]]) -> dict:
-    """Auswahl der Steuerung eines Eintrags, vorbelegt mit der ersten."""
+def _anlagenwahl(feld: str, systeme: list[dict[str, Any]], vorwahl: str = "") -> dict:
+    """Auswahl der Steuerung eines Eintrags, vorbelegt mit `vorwahl`, sonst mit der ersten."""
+    hosts = [s[CONF_HOST] for s in systeme]
     return {
-        vol.Required(feld, default=systeme[0][CONF_HOST] if systeme else ""): SelectSelector(
+        vol.Required(
+            feld, default=vorwahl if vorwahl in hosts else next(iter(hosts), "")
+        ): SelectSelector(
             SelectSelectorConfig(
                 options=[
                     SelectOptionDict(value=s[CONF_HOST], label=_anzeigename(s)) for s in systeme
@@ -197,8 +206,24 @@ def _anlagenwahl(feld: str, systeme: list[dict[str, Any]]) -> dict:
     }
 
 
+def _abgewiesene_steuerung(entry: ConfigEntry) -> str:
+    """Die Steuerung, die zuletzt die Anmeldung abgewiesen hat; unbekannt leer."""
+    for host, coordinator in ((laufzeitdaten(entry) or {}).get("coordinators") or {}).items():
+        if isinstance(getattr(coordinator, "last_exception", None), ConfigEntryAuthFailed):
+            return host
+    # Beim Laden abgewiesen: Home Assistant hält den Grund samt Platzhaltern am Eintrag.
+    if getattr(entry, "error_reason_translation_key", None) == "anmeldung_abgewiesen":
+        return str((entry.error_reason_translation_placeholders or {}).get("anlage") or "")
+    return ""
+
+
 def _zugangsfeld(systeme: list[dict[str, Any]]) -> dict:
-    """Der Zugang, vorbelegt mit dem der ersten Steuerung."""
+    """Der Zugang; bei mehreren Steuerungen leer, dann gilt der bisherige der gewählten.
+
+    Eine feste Vorbelegung gehörte zu einer Steuerung und passte nach einem Wechsel der Auswahl nicht.
+    """
+    if len(systeme) > 1:
+        return {vol.Optional(CONF_USERNAME): benutzer_auswahl()}
     vorgabe = (systeme[0].get(CONF_USERNAME) if systeme else None) or DEFAULT_USERNAME
     return {vol.Required(CONF_USERNAME, default=vorgabe): benutzer_auswahl()}
 
@@ -552,7 +577,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             gemeinsam = normalize_options(user_input)
             intervall = gemeinsam.pop(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)
             dashboard = gemeinsam.pop(CONF_DASHBOARD, True)
-            oberflaeche = gemeinsam.pop(CONF_PANEL, False)
+            oberflaeche = gemeinsam.pop(CONF_PANEL, True)
             options: dict[str, Any] = {
                 CONF_UPDATE_INTERVAL: intervall,
                 CONF_DASHBOARD: dashboard,
@@ -664,8 +689,10 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             host = user_input[CONF_HOST]
-            benutzer = (user_input.get(CONF_USERNAME) or DEFAULT_USERNAME).strip()
             system = next((s for s in systeme if s[CONF_HOST] == host), {})
+            benutzer = (
+                user_input.get(CONF_USERNAME) or system.get(CONF_USERNAME) or DEFAULT_USERNAME
+            ).strip()
             adresse = netzadresse(host, port_von(system))
             _, fehler = await _verbindung_pruefen(
                 host, user_input[CONF_PASSWORD], benutzer, port_von(system)
@@ -685,7 +712,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         schema = vol.Schema(
             {
-                **_anlagenwahl(CONF_HOST, systeme),
+                **_anlagenwahl(CONF_HOST, systeme, _abgewiesene_steuerung(entry)),
                 **_zugangsfeld(systeme),
                 vol.Required(CONF_PASSWORD): str,
             }
@@ -720,6 +747,12 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             benutzer = (
                 user_input.get(CONF_USERNAME) or system.get(CONF_USERNAME) or DEFAULT_USERNAME
             ).strip()
+            if not fehler and (neu_host, port, benutzer) == (
+                alt,
+                port_von(system),
+                system.get(CONF_USERNAME) or DEFAULT_USERNAME,
+            ):
+                return self.async_abort(reason="unveraendert")
             if not fehler:
                 fehler = await self._neue_adresse_pruefen(entry, system, neu_host, port, benutzer)
             if fehler:
@@ -870,6 +903,36 @@ def _fuehlerfelder(options: dict[str, Any]) -> dict[Any, Any]:
     }
 
 
+def _setzen(options: dict[str, Any], schluessel: str, wert: Any, vorgabe: Any) -> None:
+    """Einen Wert übernehmen; die unveränderte Vorgabe eines fehlenden Schlüssels bleibt weg.
+
+    Sonst gälte das erste Speichern nach der Einrichtung als Änderung und lüde den Eintrag neu.
+    """
+    if schluessel in options or wert != vorgabe:
+        options[schluessel] = wert
+
+
+def _allgemein_uebernehmen(
+    options: dict[str, Any], user_input: Mapping[str, Any], vorlagen: Mapping[str, str]
+) -> None:
+    """Intervall, Schalter, Eco und Comfort, Startwerte und Vorlagen aus „Allgemein“."""
+    uebersteuerung = uebersteuerung_gespeichert(options)
+    options[CONF_UPDATE_INTERVAL] = int(user_input[CONF_UPDATE_INTERVAL])
+    startwerte = int(user_input.get(CONF_STARTWERTE, STARTWERTE_VORGABE))
+    _setzen(options, CONF_STARTWERTE, startwerte, STARTWERTE_VORGABE)
+    # .get statt [] – ein fehlendes Feld darf den Dialog nicht mit
+    # „Unknown error occurred“ abbrechen lassen.
+    for schluessel, vorgabe in ALLGEMEINE_SCHALTER:
+        _setzen(options, schluessel, bool(user_input.get(schluessel, vorgabe)), vorgabe)
+    for schluessel, vorgabe, *_ in UEBERSTEUERUNG:
+        wert = float(user_input.get(schluessel, vorgabe))
+        _setzen(options, schluessel, wert, uebersteuerung.get(schluessel, vorgabe))
+    # Ohne gespeicherte Auswahl gelten alle Vorlagen, auch künftige; „alle“ bleibt deshalb ungespeichert.
+    gewaehlt = [v for v in user_input.get(CONF_VORLAGEN, []) if v in vorlagen]
+    if CONF_VORLAGEN in options or set(gewaehlt) != set(vorlagen):
+        options[CONF_VORLAGEN] = gewaehlt
+
+
 def _fuehler_uebernehmen(options: dict[str, Any], user_input: dict[str, Any]) -> None:
     for feld in (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM):
         if gewaehlt := (user_input.get(feld) or "").strip():
@@ -996,7 +1059,11 @@ class WindhagerOptionsFlow(OptionsFlow):
                 return self.async_abort(reason="steuerung_entfernt")
             errors["base"] = "bestaetigung_fehlt"
         folgen = steuerungen.folgen(self.hass, self.config_entry, host)
-        keine = woerterbuch_zu(self)("keine")
+        buch = woerterbuch_zu(self)
+        keine = buch("keine")
+        automatiken = ", ".join(folgen.automatiken)
+        if automatiken:
+            automatiken += ". " + buch("Ihre Eingriffe an der Steuerung werden zurückgenommen.")
         system = next((s for s in self._systeme() if s[CONF_HOST] == host), {CONF_HOST: host})
         return self.async_show_form(
             step_id="steuerung_entfernen_bestaetigen",
@@ -1005,7 +1072,7 @@ class WindhagerOptionsFlow(OptionsFlow):
             description_placeholders={
                 "anlage": _anzeigename(system),
                 "geraete": str(folgen.geraete),
-                "automatiken": ", ".join(folgen.automatiken) or keine,
+                "automatiken": automatiken or keine,
                 "quellen": ", ".join(folgen.quellen) or keine,
             },
         )
@@ -1044,14 +1111,8 @@ class WindhagerOptionsFlow(OptionsFlow):
         # Die Vorlagen liegen als Dateien; gelesen wird außerhalb der Ereignisschleife.
         vorlagen = await self.hass.async_add_executor_job(verfuegbare_vorlagen)
         if user_input is not None:
-            options[CONF_UPDATE_INTERVAL] = int(user_input[CONF_UPDATE_INTERVAL])
-            options[CONF_STARTWERTE] = int(user_input.get(CONF_STARTWERTE, STARTWERTE_VORGABE))
-            # .get statt [] – ein fehlendes Feld darf den Dialog nicht mit
-            # „Unknown error occurred“ abbrechen lassen.
-            for schluessel, vorgabe in ALLGEMEINE_SCHALTER:
-                options[schluessel] = bool(user_input.get(schluessel, vorgabe))
+            _allgemein_uebernehmen(options, user_input, vorlagen)
             self._sprache_uebernehmen(options, user_input)
-            options[CONF_VORLAGEN] = [v for v in user_input.get(CONF_VORLAGEN, []) if v in vorlagen]
             _fuehler_uebernehmen(options, user_input)
             return self.async_create_entry(data=options)
 
@@ -1086,6 +1147,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                         )
                     ),
                     **_fuehlerfelder(options),
+                    **uebersteuerung_felder(options),
                     **self._sprachfelder(options),
                     vol.Required(CONF_UPDATE_INTERVAL, default=intervall): NumberSelector(
                         NumberSelectorConfig(
@@ -1193,6 +1255,7 @@ class WindhagerOptionsFlow(OptionsFlow):
         else:
             user_input[CONF_ZUSATZWERTE] = list(je_anlage.get(CONF_ZUSATZWERTE, []))
         neu = normalize_options(user_input)
+        neu.update({s: je_anlage[s] for s, *_ in UEBERSTEUERUNG if s in je_anlage})
         abrufwahl.uebernehmen(je_anlage, neu, wahl)
         sparbestand.behalten(je_anlage, neu)
         aufnehmen.behalten(je_anlage, neu)
@@ -1248,7 +1311,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                 anzahl=stand["anfragen"],
                 am=abrufwahl.datum(date.fromisoformat(stand["hinweis_am"]), sprache),
             )
-        return "\n\n" + text + abrufwahl.software_hinweis(buch, info)
+        return "\n\n" + text + abrufwahl.software_hinweis(buch, info, in_der_einrichtung=False)
 
     def _stromtariffelder(self, host: str, je_anlage: Mapping[str, Any]) -> dict:
         """Schalter und Preis-Entität des lokalen Stromtarifs, nur an einer Anlage mit Wärmepumpe."""

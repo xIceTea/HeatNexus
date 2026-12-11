@@ -15,6 +15,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import freigabe, texte
+from .client.gemeinsam import ist_touch
 from .client.transport import netzadresse
 from .const import (
     DOMAIN,
@@ -227,7 +228,11 @@ def steuerung_info(coordinator: Any) -> dict[str, str]:
     ohnehin in jeder Entitätskennung.
     """
     auskunft = getattr(coordinator.client, "geraeteinfo", None) or {}
-    info = {"model": str(auskunft.get("device") or "").strip() or "Steuerung"}
+    geraet = str(auskunft.get("device") or "").strip()
+    info = {"model": geraet or "Steuerung"}
+    if ist_touch(auskunft):
+        # Die Gerätekennung des Touch nennt Platine und Baustein; der Name sagt dem Nutzer mehr.
+        info.update(model="InfoWIN Touch", model_id=geraet)
     if fassung := str(auskunft.get("version") or "").strip():
         info["sw_version"] = _mit_bausteinen(fassung, auskunft)
     # Die Steuerung bringt eine eigene Weboberfläche mit. Der Verweis führt von

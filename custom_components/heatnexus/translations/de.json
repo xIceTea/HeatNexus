@@ -5,6 +5,7 @@
       "already_configured": "Diese Anlage ist bereits eingerichtet",
       "reauth_successful": "Passwort aktualisiert",
       "reconfigure_successful": "Adresse geändert",
+      "unveraendert": "Adresse, Port und Zugang sind unverändert.",
       "adresse_nachgefuehrt": "Die Steuerung antwortet unter einer neuen Adresse. Die Anlage wurde umgestellt.",
       "kein_umzug": "Unter {host} antwortet nicht die Steuerung, die gerade schweigt. Ihre Adresse bleibt unverändert.",
       "umzug_nicht_geprueft": "Die Steuerung unter {host} ließ sich nicht prüfen. Die Adresse bleibt unverändert."
@@ -14,6 +15,7 @@
     },
     "error": {
       "cannot_connect": "Keine Antwort von {adresse}.",
+      "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte die IP-Adresse eintragen.",
       "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "already_configured": "Diese Adresse wurde bereits eingetragen",
@@ -55,7 +57,7 @@
       },
       "scope": {
         "title": "Umfang festlegen",
-        "description": "Gefunden wurde:\n\n{gefunden}\n\nWelche Bedienebenen sollen eingebunden werden? Info- und Betreiberebene sind immer dabei. Service- und Werksebene enthalten Fachparameter – falsch gesetzte Werte können den Betrieb stören. Die Auswahl gilt zunächst für alle Steuerungen und lässt sich später je Steuerung ändern.\n\nNach dem Abschluss liest HeatNexus die Anlage im Hintergrund vollständig ein. Das dauert je nach Anlage 30 bis 120 Sekunden; solange erscheinen nach und nach weitere Entitäten. Eine Benachrichtigung meldet, wenn alles da ist.",
+        "description": "Gefunden wurde:\n\n{gefunden}\n\nWelche Bedienebenen sollen eingebunden werden? Info- und Betreiberebene sind immer dabei. Service- und Werksebene enthalten Fachparameter – falsch gesetzte Werte können den Betrieb stören. Die Auswahl gilt zunächst für alle Steuerungen und lässt sich später je Steuerung ändern.\n\nNach dem Abschluss liest HeatNexus die Anlage im Hintergrund vollständig ein. Das dauert je nach Anlage 30 bis 120 Sekunden; solange erscheinen nach und nach weitere Entitäten.",
         "data": {
           "levels": "Bedienebenen",
           "enable_advanced": "Service-/Werksebene sofort aktivieren",
@@ -65,7 +67,10 @@
           "panel": "HeatNexus-Panel",
           "zeitwerte": "Systemuhr und Systemdatum anlegen",
           "lon": "Werte vom LON-Bus lesen",
-          "lon_grundumfang": "Grundumfang aus dem LON-Bus ergänzen"
+          "lon_grundumfang": "Grundumfang aus dem LON-Bus ergänzen",
+          "kesselart": "Wärmeerzeuger (Schaubild)",
+          "kesselwert": "Kesselwert (Schaubild)",
+          "modulpumpe": "Pumpe am Pumpen-/Relaismodul angeschlossen"
         },
         "data_description": {
           "levels": "Info: Messwerte. Betreiber: Betriebswahl, Sollwerte, Programme. Service: Heizkurve, Grenzwerte, Estrichprogramm. Werk: Verbrennungsregelung, Zündung, Antriebe.",
@@ -76,7 +81,10 @@
           "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Zustand, Heizkreise und Schnellzugriff.",
           "zeitwerte": "Die Uhr der Steuerung. Ohne Haken deaktiviert angelegt; alle anderen Zeit- und Datumsfelder bleiben davon unberührt.",
           "lon": "Die Steuerung führt neben den Datenpunkten einen vollständigen Bus-Adressraum. Für tiefe Einblicke: Gebläsedrehzahl, Lambdasonden-Heizung, Pelletsvorrat und alles Übrige. Bei PuroWIN und Infinity bringt er kaum etwas, weil dieselben Werte schon als Datenpunkt vorliegen.",
-          "lon_grundumfang": "Holt Pumpe, Mischer und die Kernmesswerte des Kessels aus dem Bus, wenn die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Doppelte Werte entstehen dabei nicht: Wo es den Datenpunkt gibt, gilt er."
+          "lon_grundumfang": "Holt Pumpe, Mischer und die Kernmesswerte des Kessels aus dem Bus, wenn die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Doppelte Werte entstehen dabei nicht: Wo es den Datenpunkt gibt, gilt er.",
+          "kesselart": "Welches Kesselsymbol das Anlagenschaubild zeigt. Wirkt nur auf die Zeichnung – keine Entität, kein Wert ändert sich.",
+          "kesselwert": "Welcher zweite Wert am Kessel steht. Das Glutbett folgt weiterhin der Leistung – fehlt sie, richtet es sich nach der Brennkammertemperatur.",
+          "modulpumpe": "Nur mit Haken erscheint die Pumpe des Moduls im Schaubild. Das Modul meldet seine Drehzahl auch dann, wenn nichts angeklemmt ist – das Modul selbst und seine Lampen stehen unabhängig davon im Bild."
         }
       },
       "energy_pilot": {
@@ -167,7 +175,11 @@
           "sprache_anlage": "Sprache dieser Anlage",
           "startwerte": "Startwerte von der Anlage übernehmen",
           "stoerung_zuruecksetzen": "Störungen am Kessel zurücksetzen erlauben",
-          "heizraum": "Fühler Heizraum"
+          "heizraum": "Fühler Heizraum",
+          "eco_temperatur": "Eco: Temperatur",
+          "eco_dauer": "Eco: Dauer",
+          "comfort_temperatur": "Comfort: Temperatur",
+          "comfort_dauer": "Comfort: Dauer"
         },
         "data_description": {
           "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
@@ -181,6 +193,10 @@
           "sprache_anlage": "Legt eine eigene Sprache nur für diese Anlage fest: für Namen, Zustände, Störungstexte und ihre Seite in der Oberfläche. „Wie HeatNexus“ übernimmt die Sprache von HeatNexus.",
           "stoerung_zuruecksetzen": "Schaltet in der Meldungsliste die Taste „Störung am Kessel zurücksetzen“ frei. Steuerungen ab Fassung 2 heben damit eine Störung am Kessel auf, auch eine verriegelnde. Zurücksetzen sollte nur, wer die Ursache kennt und behoben hat.",
           "heizraum": "Temperaturfühler im Heizraum. Der Abgaswächter rechnet den Abgasverlust damit statt mit geschätzten 20\u202f°C.",
+          "eco_temperatur": "Die Taste „Eco“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
+          "eco_dauer": "Wie lange die Eco-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
+          "comfort_temperatur": "Die Taste „Comfort“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
+          "comfort_dauer": "Wie lange die Comfort-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
           "startwerte": "Beim Start übernimmt HeatNexus zuletzt gelesene Werte aus dem Speicher der Steuerung, wenn sie jünger als die gewählte Grenze sind. Die Werte erscheinen so schneller. Bei „aus“ erscheinen sie erst mit dem ersten Abruf."
         }
       },
@@ -268,7 +284,7 @@
       },
       "steuerung_entfernen_bestaetigen": {
         "title": "Steuerung entfernen",
-        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten und ihrem Verlauf\n- Automatiken: {automatiken}. Ihre Eingriffe an der Steuerung werden zurückgenommen.\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
+        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten und ihrem Verlauf\n- Automatiken: {automatiken}\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
         "data": {
           "verstanden": "Ich habe verstanden und will die Steuerung entfernen"
         },
@@ -282,6 +298,7 @@
       "already_configured": "Diese Adresse steht schon in dieser Heizung.",
       "steuerung_eingerichtet": "Diese Steuerung ist bereits unter „{eintrag}“ eingerichtet.",
       "cannot_connect": "Keine Antwort von {adresse}.",
+      "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte die IP-Adresse eintragen.",
       "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "ungueltige_adresse": "Diese Adresse ist ungültig.",

@@ -135,6 +135,17 @@ def test_steuerung_nennt_modell_und_firmwarestand():
     assert info["sw_version"] == "0.10.1"
 
 
+def test_der_touch_heisst_infowin_touch():
+    """Die Gerätekennung bleibt als Modellkennung erhalten."""
+    coordinator = _coordinator()
+    coordinator.client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+
+    info = steuerung_info(coordinator)
+
+    assert info["model"] == "InfoWIN Touch"
+    assert info["model_id"] == "mb6620-TEM/MB6621"
+
+
 @pytest.mark.parametrize(
     ("auskunft", "erwartet"),
     [

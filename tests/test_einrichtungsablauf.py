@@ -1030,3 +1030,360 @@ async def test_ein_kleines_intervall_steht_nach_dem_laden_als_60_sekunden_da(has
     assert eintrag.options[CONF_UPDATE_INTERVAL] == 60
     # Das Anheben läuft vor dem Update-Listener und lädt deshalb nicht neu.
     assert aufrufe == []
+
+
+# ---------------------------------------------------------------------------
+# Panel und Dashboard gehören allen Einträgen gemeinsam
+# ---------------------------------------------------------------------------
+def _eintrag_mit_wahl(hass, host: str, kennung: str, wahl: dict[str, bool]):
+    """Ein Eintrag mit eigener Steuerung und eigener Wahl für Panel und Dashboard."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        title=host,
+        unique_id=kennung,
+        data={
+            "name": host,
+            CONF_SYSTEMS: [{"host": host, "password": "geheim", "label": host, "username": "USER"}],
+        },
+        options={host: {"levels": ["info", "operate"]}, CONF_SPRACHE: "auto", **wahl},
+    )
+    eintrag.add_to_hass(hass)
+    return eintrag
+
+
+@pytest.mark.parametrize("zuerst", ["will_es", "will_es_nicht"])
+@pytest.mark.parametrize("schluessel", ["panel", "dashboard"])
+async def test_die_oberflaeche_bleibt_solange_ein_eintrag_sie_will(hass, zuerst, schluessel):
+    """Ein Eintrag mit „aus“ meldet die gemeinsame Oberfläche nicht ab, gleich in welcher Folge."""
+    from homeassistant.components.frontend import DATA_PANELS
+
+    from custom_components.heatnexus.const import DASHBOARD_URL, PANEL_URL
+
+    url = {"panel": PANEL_URL, "dashboard": DASHBOARD_URL}[schluessel]
+    folge = [(ALT, KENNUNG, True), (NEU, "0000BBBB0000", False)]
+    if zuerst == "will_es_nicht":
+        folge.reverse()
+    for host, kennung, gewuenscht in folge:
+        await _einrichten(hass, _eintrag_mit_wahl(hass, host, kennung, {schluessel: gewuenscht}))
+
+    assert url in hass.data.get(DATA_PANELS, {})
+
+
+async def test_ein_neuer_eintrag_bringt_das_panel_mit(hass):
+    """Hilfetexte und Reparaturen verweisen auf den Reiter „Wartung“ im Panel."""
+    from custom_components.heatnexus.const import CONF_PANEL
+
+    eintrag = await _neu_einrichten(hass)
+
+    assert eintrag.options[CONF_PANEL] is True
+
+
+# ---------------------------------------------------------------------------
+# Erstes Speichern der Optionen nach der Einrichtung
+# ---------------------------------------------------------------------------
+def _vorgaben(ablauf: dict) -> dict[str, Any]:
+    """Was das Formular ohne Eingabe abschickt: Vorgaben und vorgeschlagene Werte."""
+    werte: dict[str, Any] = {}
+    for feld in ablauf["data_schema"].schema:
+        vorschlag = (feld.description or {}).get("suggested_value")
+        if vorschlag not in (None, ""):
+            werte[str(feld)] = vorschlag
+        elif callable(getattr(feld, "default", None)) and feld.default() is not None:
+            werte[str(feld)] = feld.default()
+    return werte
+
+
+async def _optionen_unveraendert_speichern(hass, eintrag, schritt: str) -> dict:
+    from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
+
+    with (
+        patch.object(WindhagerOptionsFlow, "_abruffeld", lambda _self, _host: {}),
+        patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
+    ):
+        ablauf = await hass.config_entries.options.async_init(eintrag.entry_id)
+        ablauf = await hass.config_entries.options.async_configure(
+            ablauf["flow_id"], {"next_step_id": schritt}
+        )
+        ergebnis = await hass.config_entries.options.async_configure(
+            ablauf["flow_id"], _vorgaben(ablauf)
+        )
+        await hass.async_block_till_done()
+    return ergebnis
+
+
+async def test_unveraendertes_speichern_nach_der_einrichtung_laedt_nicht_neu(hass):
+    eintrag = await _neu_einrichten(hass)
+    aufrufe = _neuladen_zaehlen(hass)
+
+    for schritt in ("allgemein", "anlage_0"):
+        ergebnis = await _optionen_unveraendert_speichern(hass, eintrag, schritt)
+        assert ergebnis["type"] == "create_entry"
+
+    assert aufrufe == []
+
+
+# ---------------------------------------------------------------------------
+# Eco und Comfort stehen unter „Allgemein“
+# ---------------------------------------------------------------------------
+async def test_die_einrichtung_fragt_nicht_nach_eco_und_comfort(hass):
+    from custom_components.heatnexus.const import CONF_COMFORT_TEMP, CONF_ECO_TEMP
+
+    eintrag = await _neu_einrichten(hass)
+
+    assert not {CONF_ECO_TEMP, CONF_COMFORT_TEMP} & set(eintrag.options)
+    assert not {CONF_ECO_TEMP, CONF_COMFORT_TEMP} & set(eintrag.options[ALT])
+
+
+async def test_allgemein_zeigt_eco_aus_den_optionen_der_steuerung(hass, eintrag):
+    """Ältere Einrichtungen legten Eco und Comfort je Steuerung ab; der Wert geht nicht verloren."""
+    from custom_components.heatnexus.const import CONF_ECO_DAUER, CONF_ECO_TEMP
+
+    hass.config_entries.async_update_entry(
+        eintrag, options={**eintrag.options, ALT: {**eintrag.options[ALT], CONF_ECO_TEMP: 12.5}}
+    )
+    await _einrichten(hass, eintrag)
+    with patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient):
+        ablauf = await hass.config_entries.options.async_init(eintrag.entry_id)
+        ablauf = await hass.config_entries.options.async_configure(
+            ablauf["flow_id"], {"next_step_id": "allgemein"}
+        )
+
+    assert _vorgabe(ablauf, CONF_ECO_TEMP) == 12.5
+    assert _vorgabe(ablauf, CONF_ECO_DAUER) == 180
+
+    ergebnis = await _optionen_unveraendert_speichern(hass, eintrag, "allgemein")
+    assert ergebnis["type"] == "create_entry"
+    assert _uebersteuerung(hass)["eco"]["temperatur"] == 12.5
+
+
+async def test_das_panel_nimmt_eco_aus_allgemein_vor_dem_wert_der_steuerung(hass, eintrag):
+    from custom_components.heatnexus.const import CONF_ECO_TEMP
+
+    hass.config_entries.async_update_entry(
+        eintrag,
+        options={
+            **eintrag.options,
+            CONF_ECO_TEMP: 14.0,
+            ALT: {**eintrag.options[ALT], CONF_ECO_TEMP: 12.5},
+        },
+    )
+
+    assert _uebersteuerung(hass)["eco"]["temperatur"] == 14.0
+
+
+def _uebersteuerung(hass) -> dict:
+    from custom_components.heatnexus.panel import _uebersteuerung as lesen
+
+    return lesen(hass)
+
+
+async def test_speichern_der_steuerung_behaelt_ihre_eco_werte(hass, eintrag):
+    from custom_components.heatnexus.const import CONF_ECO_TEMP
+
+    hass.config_entries.async_update_entry(
+        eintrag, options={**eintrag.options, ALT: {**eintrag.options[ALT], CONF_ECO_TEMP: 12.5}}
+    )
+    await _einrichten(hass, eintrag)
+
+    await _optionen_unveraendert_speichern(hass, eintrag, "anlage_0")
+
+    assert eintrag.options[ALT][CONF_ECO_TEMP] == 12.5
+
+
+# ---------------------------------------------------------------------------
+# Neu konfigurieren ohne Änderung, Neu anmelden an der abgewiesenen Steuerung
+# ---------------------------------------------------------------------------
+async def test_neu_konfigurieren_ohne_aenderung_laedt_nicht_neu(hass, eintrag):
+    await _einrichten(hass, eintrag)
+    aufrufe = _neuladen_zaehlen(hass)
+    verbindung = _verbindung()
+
+    ergebnis = await _neu_konfigurieren(hass, eintrag, host=ALT, verbindung=verbindung)
+
+    assert ergebnis["reason"] == "unveraendert"
+    assert aufrufe == []
+    verbindung.assert_not_called()
+
+
+async def test_neu_anmelden_waehlt_die_abgewiesene_steuerung_vor(hass):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import AUTH_FEHLER_GRENZE
+
+    zwei = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        title="Zwei",
+        unique_id=f"{KENNUNG}-0000BBBB0000",
+        data={
+            "name": "Zwei",
+            CONF_SYSTEMS: [
+                {"host": ALT, "password": "geheim", "label": "Haus A", "username": "USER"},
+                {"host": NEU, "password": "geheim", "label": "Haus B", "username": "USER"},
+            ],
+        },
+        options={ALT: {"levels": ["info", "operate"]}, NEU: {"levels": ["info", "operate"]}},
+    )
+    zwei.add_to_hass(hass)
+    await _einrichten(hass, zwei)
+    koordinator = zwei.runtime_data["coordinators"][NEU]
+    koordinator.client.auth_errors = AUTH_FEHLER_GRENZE
+
+    with patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient):
+        await koordinator.async_refresh()
+        await hass.async_block_till_done()
+        neu_anmelden = [
+            f
+            for f in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+            if f["context"]["source"] == "reauth"
+        ]
+        assert len(neu_anmelden) == 1
+        formular = await hass.config_entries.flow.async_configure(neu_anmelden[0]["flow_id"])
+
+    assert _vorgabe(formular, "host") == NEU
+
+
+# ---------------------------------------------------------------------------
+# Panel folgt Entladen, Auffrischen und nicht erreichbaren Steuerungen
+# ---------------------------------------------------------------------------
+async def test_das_panel_folgt_dem_deaktivieren_und_aktivieren(hass):
+    from homeassistant.components.frontend import DATA_PANELS
+    from homeassistant.config_entries import ConfigEntryDisabler
+
+    from custom_components.heatnexus.const import PANEL_URL
+
+    eintrag = _eintrag_mit_wahl(hass, ALT, KENNUNG, {"panel": True})
+    await _einrichten(hass, eintrag)
+
+    with patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient):
+        await hass.config_entries.async_set_disabled_by(eintrag.entry_id, ConfigEntryDisabler.USER)
+        await hass.async_block_till_done()
+        weg = PANEL_URL not in hass.data.get(DATA_PANELS, {})
+        await hass.config_entries.async_set_disabled_by(eintrag.entry_id, None)
+        await hass.async_block_till_done()
+
+    assert weg
+    assert PANEL_URL in hass.data.get(DATA_PANELS, {})
+
+
+async def test_eine_schaubildoption_frischt_das_panel_eines_anderen_eintrags_auf(hass):
+    import custom_components.heatnexus as modul
+    from custom_components.heatnexus.const import CONF_KESSELART
+
+    await _einrichten(hass, _eintrag_mit_wahl(hass, ALT, KENNUNG, {"panel": True}))
+    ohne = _eintrag_mit_wahl(hass, NEU, "0000BBBB0000", {})
+    await _einrichten(hass, ohne)
+    aufrufe = _neuladen_zaehlen(hass)
+
+    with patch.object(modul, "_oberflaeche_anwenden", AsyncMock()) as anwenden:
+        hass.config_entries.async_update_entry(
+            ohne, options={**ohne.options, NEU: {**ohne.options[NEU], CONF_KESSELART: "hackgut"}}
+        )
+        await hass.async_block_till_done()
+
+    assert aufrufe == []
+    anwenden.assert_awaited_once()
+    assert anwenden.await_args.args[1] is True
+
+
+async def test_eine_nicht_erreichbare_steuerung_behaelt_ihr_panel(hass):
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.heatnexus import _gemeinsam_gewuenscht
+
+    wartet = _eintrag_mit_wahl(hass, ALT, KENNUNG, {"panel": True})
+    wartet.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    ohne = _eintrag_mit_wahl(hass, NEU, "0000BBBB0000", {})
+
+    assert _gemeinsam_gewuenscht(hass, ohne, "panel", False) is True
+
+
+# ---------------------------------------------------------------------------
+# Eco, Comfort und Erklärungen ändern ohne Neuladen
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "aenderung", [{"eco_temperatur": 15.0}, {"comfort_dauer": 60}, {"hilfe": False}]
+)
+async def test_eco_comfort_und_hilfe_laden_nicht_neu(hass, eintrag, aenderung):
+    await _einrichten(hass, eintrag)
+    aufrufe = _neuladen_zaehlen(hass)
+
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, **aenderung})
+    await hass.async_block_till_done()
+
+    assert aufrufe == []
+    assert eintrag.runtime_data["optionen"] == dict(eintrag.options)
+
+
+def test_eco_mit_einem_anderen_umfang_laedt_neu():
+    from custom_components.heatnexus.erkennungsstand import nur_oberflaeche_geaendert
+
+    alt = {ALT: {"levels": ["info"]}}
+    assert nur_oberflaeche_geaendert(alt, {**alt, "eco_temperatur": 15.0}) is True
+    assert nur_oberflaeche_geaendert(alt, {ALT: {"levels": ["info"], "eco_temperatur": 15.0}})
+    assert not nur_oberflaeche_geaendert(
+        alt, {ALT: {"levels": ["info", "service"]}, "eco_temperatur": 15.0}
+    )
+    assert not nur_oberflaeche_geaendert(alt, {**alt, "sprache": "en"})
+
+
+# ---------------------------------------------------------------------------
+# Zugang bei mehreren Steuerungen
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def zwei_zugaenge(hass):
+    """Zwei Steuerungen mit verschiedenem Zugang; die zweite meldet sich als „Service“ an."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    zwei = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        title="Zwei",
+        unique_id=f"{KENNUNG}-0000BBBB0000",
+        data={
+            "name": "Zwei",
+            CONF_SYSTEMS: [
+                {"host": ALT, "password": "geheim", "label": "Haus A", "username": "USER"},
+                {"host": NEU, "password": "geheim", "label": "Haus B", "username": "Service"},
+            ],
+        },
+        options={ALT: {"levels": ["info", "operate"]}, NEU: {"levels": ["info", "operate"]}},
+    )
+    zwei.add_to_hass(hass)
+    return zwei
+
+
+async def test_neu_konfigurieren_der_zweiten_steuerung_behaelt_ihren_zugang(hass, zwei_zugaenge):
+    verbindung = _verbindung()
+    with patch("custom_components.heatnexus.config_flow.validate_connection", verbindung):
+        ablauf = await zwei_zugaenge.start_reconfigure_flow(hass)
+        ergebnis = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"], {"anlage": NEU, "host": NEU}
+        )
+
+    assert ergebnis["reason"] == "unveraendert"
+    verbindung.assert_not_called()
+
+
+async def test_neu_anmelden_der_zweiten_steuerung_behaelt_ihren_zugang(hass, zwei_zugaenge):
+    with (
+        patch("custom_components.heatnexus.config_flow.validate_connection", _verbindung()),
+        patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
+    ):
+        ablauf = await zwei_zugaenge.start_reauth_flow(hass)
+        ergebnis = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"], {"host": NEU, "password": "neu"}
+        )
+        await hass.async_block_till_done()
+
+    assert ergebnis["reason"] == "reauth_successful"
+    systeme = {s["host"]: s for s in zwei_zugaenge.data[CONF_SYSTEMS]}
+    assert systeme[NEU]["username"] == "Service"
+    assert systeme[NEU]["password"] == "neu"
+    assert systeme[ALT]["username"] == "USER"

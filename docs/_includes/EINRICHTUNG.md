@@ -364,8 +364,8 @@ Oberfläche und lässt sich wie jede andere Entität in Automationen verwenden.
 Beides ist dieselbe befristete Übersteuerung, die auch das Bediengerät
 schreibt. Die Anlage kennt nur **einen** Übersteuerungswert; ob er Eco oder
 Comfort heißt, entscheidet sie daran, ob er unter oder über dem Sollwert des
-Zeitprogramms liegt. Einstellbar sind je eine Temperatur und eine Dauer —
-Vorgabe 10 °C und 22 °C, jeweils 180 Minuten.
+Zeitprogramms liegt. In den Optionen unter „Allgemein“ sind je eine Temperatur
+und eine Dauer einstellbar, Vorgabe 10 °C und 22 °C, jeweils 180 Minuten.
 
 ## Wenn sich die Anlage ändert
 

@@ -17,7 +17,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from homeassistant.components import persistent_notification
-from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
@@ -84,6 +84,7 @@ from .erkennungsstand import (
     nur_anzeige_geaendert,
     nur_automatik_untereintrag_geaendert,
     nur_geaendert,
+    nur_oberflaeche_geaendert,
     store_key,
     systems,
     umfang_der_anlage,
@@ -693,15 +694,38 @@ async def _aufgaben_beenden(aufgaben: list[asyncio.Task]) -> None:
     await asyncio.gather(*aufgaben, return_exceptions=True)
 
 
-async def _oberflaechen_einrichten(hass: HomeAssistant, entry: ConfigEntry, version: str) -> None:
-    """Dashboard und eigene Oberfläche nach den Optionen an- oder abmelden."""
-    if (entry.options or {}).get(CONF_DASHBOARD, True):
+def _gemeinsam_gewuenscht(
+    hass: HomeAssistant, entry: ConfigEntry | None, schluessel: str, vorgabe: bool
+) -> bool:
+    """Ob dieser oder ein anderer laufender Eintrag Dashboard oder Panel will.
+
+    Beide gibt es nur einmal; ein Eintrag mit „aus“ nimmt sie keinem anderen weg.
+    """
+    # Eine Steuerung, die gerade nicht antwortet, will ihre Oberfläche weiter behalten.
+    laufend = (
+        ConfigEntryState.LOADED,
+        ConfigEntryState.SETUP_IN_PROGRESS,
+        ConfigEntryState.SETUP_RETRY,
+    )
+    return any(
+        bool((e.options or {}).get(schluessel, vorgabe))
+        for e in hass.config_entries.async_entries(DOMAIN)
+        if (entry is not None and e.entry_id == entry.entry_id) or e.state in laufend
+    )
+
+
+async def _oberflaechen_einrichten(
+    hass: HomeAssistant, entry: ConfigEntry | None, version: str = ""
+) -> None:
+    """Dashboard und eigene Oberfläche anmelden, solange ein Eintrag sie will, sonst abmelden."""
+    if _gemeinsam_gewuenscht(hass, entry, CONF_DASHBOARD, True):
         await async_setup_dashboard(hass)
     else:
-        # Abgewählt: der Seitenleisten-Eintrag verschwindet beim nächsten Laden.
         await async_remove_dashboard(hass)
 
-    await _oberflaeche_anwenden(hass, bool((entry.options or {}).get(CONF_PANEL, False)), version)
+    await _oberflaeche_anwenden(
+        hass, _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False), version
+    )
 
 
 async def _oberflaeche_anwenden(hass: HomeAssistant, gewuenscht: bool, version: str = "") -> None:
@@ -776,12 +800,14 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         # Sie trägt einen Abzug aus dem Augenblick der Anmeldung. Ohne
         # Auffrischen zeigte ihr erster Aufbau noch die alte Zeichnung.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
-        if (entry.options or {}).get(CONF_PANEL, False):
+        if _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False):
             integration = await async_get_integration(hass, DOMAIN)
             await _oberflaeche_anwenden(hass, True, str(integration.version))
         return
-    if nur_geaendert(vorher, jetzt, aufnehmen.NUR_LISTE):
-        # Die Menüansicht schaltet selbst und lädt bei Bedarf neu.
+    if nur_oberflaeche_geaendert(vorher, jetzt) or nur_geaendert(
+        vorher, jetzt, aufnehmen.NUR_LISTE
+    ):
+        # Die Oberfläche liest Eco, Comfort und Erklärungen je Aufruf; die Menüansicht schaltet selbst.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         return
     if nur_geaendert(vorher, jetzt, NUR_LAUFZEIT_OPTIONEN):
@@ -833,6 +859,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # bleiben sie stehen, meldet HeatNexus eine Anlage als bereit, die es
         # nicht mehr gibt.
         entry.runtime_data = None
+        # Panel und Dashboard bleiben nur, wenn ein anderer Eintrag sie will.
+        await _oberflaechen_einrichten(hass, None)
     else:
         # Der Eintrag bleibt geladen; dann läuft auch weiter, was zu ihm gehört.
         await verwaltung_holen(hass).eintrag_starten(entry)
@@ -870,7 +898,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
             hass, VERBINDUNG_STORE_VERSION, verbindung_store_key(entry.entry_id, system[CONF_HOST])
         ).async_remove()
         await protokoll.entfernen(hass, entry.entry_id, system[CONF_HOST])
-    if not hass.config_entries.async_entries(DOMAIN):
+    if hass.config_entries.async_entries(DOMAIN):
+        # Dashboard und Panel bleiben nur, wenn ein verbliebener Eintrag sie will.
+        await _oberflaechen_einrichten(hass, None)
+    else:
         await async_remove_dashboard(hass)
         await karte_ressource_entfernen(hass)
         await _oberflaeche_anwenden(hass, False)

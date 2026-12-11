@@ -852,7 +852,7 @@ async def test_das_entfernen_nennt_die_folgen_und_verlangt_den_haken(flow, monke
     assert frage["description_placeholders"] == {
         "anlage": "Stall (192.0.2.20)",
         "geraete": "3",
-        "automatiken": "Heizkreis 1",
+        "automatiken": "Heizkreis 1. Ihre Eingriffe an der Steuerung werden zurückgenommen.",
         "quellen": "Solaranlage",
     }
     assert ohne_haken["errors"] == {"base": "bestaetigung_fehlt"}
@@ -955,3 +955,128 @@ def test_ein_zustand_im_klartext_ist_pflicht(quellenflow):
     with pytest.raises(vol.Invalid):
         klartext({})
     assert binaer({}) == {}
+
+
+# ---------------------------------------------------------------------------
+# Texte der Einrichtung
+# ---------------------------------------------------------------------------
+def _uebersetzungen() -> dict[str, dict]:
+    import json
+    from pathlib import Path
+
+    ordner = (
+        Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus" / "translations"
+    )
+    return {d.stem: json.loads(d.read_text(encoding="utf-8")) for d in ordner.glob("*.json")}
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_jedes_feld_im_umfang_hat_beschriftung_und_erklaerung(formulare, sprache):
+    schritt = _uebersetzungen()[sprache]["config"]["step"]["scope"]
+    felder = {str(k) for k in formulare.level_schema({}).schema}
+
+    assert felder <= set(schritt["data"])
+    assert {"kesselart", "kesselwert", "modulpumpe"} <= set(schritt["data_description"])
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_eco_und_comfort_stehen_unter_allgemein(formulare, sprache):
+    schritt = _uebersetzungen()[sprache]["options"]["step"]["allgemein"]
+    felder = {str(k) for k in formulare.uebersteuerung_felder({})}
+
+    assert felder <= set(schritt["data"])
+    assert felder <= set(schritt["data_description"])
+    assert not felder & {str(k) for k in formulare.level_schema({}).schema}
+
+
+def test_der_umfang_verspricht_keine_benachrichtigung_die_ab_werk_aus_ist(flow):
+    """Die Meldung beim Einlesen ist ab Werk aus; der Text darf sie nicht ankündigen."""
+    from custom_components.heatnexus.const import CONF_MELDUNG_EINLESEN
+
+    if dict(flow.ALLGEMEINE_SCHALTER)[CONF_MELDUNG_EINLESEN]:
+        pytest.skip("Die Meldung ist ab Werk an")
+    for sprache, wort in (("de", "Benachrichtigung"), ("en", "notification"), ("nl", "melding")):
+        text = _uebersetzungen()[sprache]["config"]["step"]["scope"]["description"]
+        assert wort not in text, sprache
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_der_zugang_heisst_in_jedem_schritt_gleich(sprache):
+    texte = _uebersetzungen()[sprache]
+    namen = {
+        (bereich, schritt): angaben["data"]["username"]
+        for bereich in ("config", "options")
+        for schritt, angaben in texte[bereich]["step"].items()
+        if "username" in angaben.get("data", {})
+    }
+
+    assert len(set(namen.values())) == 1, namen
+
+
+def test_zur_wahl_stehen_nur_service_und_werksebene(formulare):
+    """Info- und Betreiberebene sind immer dabei; ein Haken dafür täte nichts."""
+    from custom_components.heatnexus.const import CONF_LEVELS
+
+    feld, auswahl = next(
+        (k, v) for k, v in formulare.level_schema({}).schema.items() if k == CONF_LEVELS
+    )
+    werte = [o["value"] for o in auswahl.config["options"]]
+
+    assert werte == ["service", "oem"]
+    assert set(feld.default()) <= set(werte)
+    gespeichert = formulare.level_schema({CONF_LEVELS: ["info", "operate", "service"]})
+    assert next(k for k in gespeichert.schema if k == CONF_LEVELS).default() == ["service"]
+
+
+async def test_ein_unbekannter_name_meldet_name_unbekannt(flow, formulare, monkeypatch):
+    from types import SimpleNamespace
+
+    import aiohttp
+
+    async def probe(self):
+        raise aiohttp.ClientConnectorDNSError(
+            SimpleNamespace(host="heizung.invalid", port=80, ssl=None),
+            OSError(-2, "Name or service not known"),
+        )
+
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "probe", probe)
+
+    assert await flow._verbindung_pruefen("heizung.invalid", "geheim", "USER") == (
+        None,
+        "name_unbekannt",
+    )
+
+
+@pytest.mark.parametrize("bereich", ["config", "options"])
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_name_unbekannt_hat_einen_text(bereich, sprache):
+    assert "{adresse}" in _uebersetzungen()[sprache][bereich]["error"]["name_unbekannt"]
+
+
+def test_der_hinweis_zum_sparbestand_spricht_in_den_optionen_nicht_von_der_einrichtung():
+    from custom_components.heatnexus import abrufwahl
+
+    info = {"version": "v2.0.11"}
+
+    assert "Nach der Einrichtung" in abrufwahl.software_hinweis(str, info)
+    assert "Nach der Einrichtung" not in abrufwahl.software_hinweis(
+        str, info, in_der_einrichtung=False
+    )
+    assert "Karte „Abruf“" in abrufwahl.software_hinweis(str, info, in_der_einrichtung=False)
+
+
+async def test_ohne_automatik_kuendigt_das_entfernen_keine_ruecknahme_an(flow, monkeypatch):
+    from custom_components.heatnexus.steuerungen import Folgen
+
+    optionen = _optionen_mit(
+        flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}, {"host": B, "label": "Stall"}], {}
+    )
+    monkeypatch.setattr(flow.steuerungen, "folgen", lambda *_a: Folgen(3, [], []))
+
+    await optionen.async_step_steuerung_entfernen()
+    frage = await optionen.async_step_steuerung_entfernen({"host": B})
+
+    assert frage["description_placeholders"]["automatiken"] == "keine"
+    for sprache in ("de", "en", "nl"):
+        text = _uebersetzungen()[sprache]["options"]["step"]["steuerung_entfernen_bestaetigen"]
+        assert "{automatiken}\n" in text["description"], sprache

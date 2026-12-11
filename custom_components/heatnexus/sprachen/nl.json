@@ -1869,6 +1869,8 @@
   "Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden.": "De keuze voor snelle toegang kon niet worden opgeslagen.",
   "Abgeschaltet": "Uitgeschakeld",
   "Nach der Einrichtung lassen sich im Reiter „Wartung“, Karte „Abruf“, einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.": "Na de installatie kun je op het tabblad \"Onderhoud\", kaart \"Uitlezen\", afzonderlijke functies uitschakelen voor een beperkte set. Dat bespaart opvragingen.",
+  "Im Reiter „Wartung“, Karte „Abruf“, lassen sich einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.": "Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je afzonderlijke functies uitschakelen voor een beperkte set. Dat bespaart opvragingen.",
+  "Ihre Eingriffe an der Steuerung werden zurückgenommen.": "Hun ingrepen op de regelaar worden teruggedraaid.",
   "Meldungen und Verbindung": "Meldingen en verbinding",
   "Legt fest, wo die Plaketten für Zustand, Meldungen und Verbindung in der Übersicht stehen.": "Bepaalt waar de badges voor status, meldingen en verbinding in het overzicht staan.",
   "Im Systemstatus": "In de systeemstatus",

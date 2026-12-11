@@ -5,6 +5,7 @@
       "already_configured": "Deze installatie is al ingesteld",
       "reauth_successful": "Wachtwoord bijgewerkt",
       "reconfigure_successful": "Adres gewijzigd",
+      "unveraendert": "Adres, poort en toegang zijn ongewijzigd.",
       "adresse_nachgefuehrt": "De regelaar antwoordt op een nieuw adres. De installatie is aangepast.",
       "kein_umzug": "Op {host} antwoordt niet de regeling die nu zwijgt. Het adres blijft ongewijzigd.",
       "umzug_nicht_geprueft": "De regeling op {host} kon niet worden gecontroleerd. Het adres blijft ongewijzigd."
@@ -14,6 +15,7 @@
     },
     "error": {
       "cannot_connect": "Geen antwoord van {adresse}.",
+      "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "already_configured": "Dit adres is al toegevoegd",
@@ -43,7 +45,7 @@
           "host": "IP-adres van de regelaar",
           "port": "Poort",
           "password": "Wachtwoord",
-          "username": "Account"
+          "username": "Toegang"
         },
         "data_description": {
           "username": "Standaard kent de installatie “USER” en “Service”. “Service” levert ook de expertparameters. Een andere naam kan worden ingevoerd.",
@@ -55,7 +57,7 @@
       },
       "scope": {
         "title": "Omvang kiezen",
-        "description": "Gevonden:\n\n{gefunden}\n\nWelke niveaus moeten worden opgenomen? Info- en bedieningsniveau zijn altijd inbegrepen. Service- en fabrieksniveau bevatten expertparameters. De keuze geldt eerst voor alle regelaars en kan later per regelaar worden aangepast.\n\nNa het afronden leest HeatNexus de installatie op de achtergrond volledig in. Afhankelijk van de installatie duurt dat 30 tot 120 seconden, en intussen verschijnen er nog entiteiten bij. Een melding laat weten wanneer alles er is.",
+        "description": "Gevonden:\n\n{gefunden}\n\nWelke niveaus moeten worden opgenomen? Info- en bedieningsniveau zijn altijd inbegrepen. Service- en fabrieksniveau bevatten expertparameters. De keuze geldt eerst voor alle regelaars en kan later per regelaar worden aangepast.\n\nNa het afronden leest HeatNexus de installatie op de achtergrond volledig in. Afhankelijk van de installatie duurt dat 30 tot 120 seconden, en intussen verschijnen er nog entiteiten bij.",
         "data": {
           "levels": "Niveaus",
           "enable_advanced": "Service-/fabrieksniveau direct inschakelen",
@@ -65,7 +67,10 @@
           "panel": "HeatNexus-paneel",
           "zeitwerte": "Systeemklok en systeemdatum aanmaken",
           "lon": "Waarden van de LON-bus lezen",
-          "lon_grundumfang": "Basiswaarden van de LON-bus toevoegen"
+          "lon_grundumfang": "Basiswaarden van de LON-bus toevoegen",
+          "kesselart": "Warmteopwekker (schema)",
+          "kesselwert": "Ketelwaarde (schema)",
+          "modulpumpe": "Pomp aangesloten op de pomp-/relaismodule"
         },
         "data_description": {
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
@@ -76,7 +81,10 @@
           "panel": "Voegt een item “HeatNexus” toe aan de zijbalk met installatieschema, status, verwarmingscircuits en snelle bediening.",
           "zeitwerte": "De klok van de regelaar. Zonder vinkje uitgeschakeld aangemaakt; alle andere tijd- en datumvelden blijven hierdoor ongewijzigd.",
           "lon": "Naast de datapunten houdt de regelaar een volledige busadresruimte bij. Voor wie dieper wil kijken: ventilatortoerental, verwarming van de lambdasonde, pelletvoorraad en al het andere. Bij PuroWIN en Infinity voegt dit weinig toe, omdat dezelfde waarden al als datapunt bestaan.",
-          "lon_grundumfang": "Haalt pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie er geen datapunt voor heeft — anders ontbreken ze in het schema. Geen dubbele waarden: waar een datapunt bestaat, geldt het datapunt."
+          "lon_grundumfang": "Haalt pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie er geen datapunt voor heeft — anders ontbreken ze in het schema. Geen dubbele waarden: waar een datapunt bestaat, geldt het datapunt.",
+          "kesselart": "Welk ketelsymbool het installatieschema toont. Werkt alleen op de tekening – geen entiteit, geen waarde verandert.",
+          "kesselwert": "Welke tweede waarde bij de ketel staat. Het gloeibed volgt verder het vermogen; meldt de installatie dat niet, dan geldt de branderkamertemperatuur.",
+          "modulpumpe": "Alleen met vinkje verschijnt de pomp van de module in het schema. De module meldt ook een toerental als er niets op is aangesloten; de module zelf en haar lampjes worden altijd getoond."
         }
       },
       "energy_pilot": {
@@ -99,7 +107,7 @@
         "data": {
           "host": "Regelaar",
           "password": "Wachtwoord",
-          "username": "Account"
+          "username": "Toegang"
         },
         "data_description": {
           "username": "Standaard kent de installatie “USER” en “Service”. “Service” levert ook de expertparameters. Een andere naam kan worden ingevoerd.",
@@ -167,7 +175,11 @@
           "sprache_anlage": "Taal van deze installatie",
           "startwerte": "Startwaarden van de installatie overnemen",
           "stoerung_zuruecksetzen": "Storingen aan de ketel resetten toestaan",
-          "heizraum": "Sensor stookruimte"
+          "heizraum": "Sensor stookruimte",
+          "eco_temperatur": "Eco: temperatuur",
+          "eco_dauer": "Eco: duur",
+          "comfort_temperatur": "Comfort: temperatuur",
+          "comfort_dauer": "Comfort: duur"
         },
         "data_description": {
           "update_interval": "Hoe vaak de installatie wordt uitgelezen, minstens elke 60 seconden. De waarde geldt voor de snelle waarden zoals thermostaat, temperaturen en pompen. Bij {intervall} leest HeatNexus instelwaarden elke {einstell_standard}, in de zuinige modus elke {einstell_schongang}. Bij een InfoWIN Touch in de zuinige modus bepaalt de gekozen looptijd het tempo.",
@@ -181,6 +193,10 @@
           "sprache_anlage": "Stelt alleen voor deze installatie een eigen taal in: voor namen, toestanden, storingsteksten en de eigen pagina in de interface. “Zoals HeatNexus” gebruikt de taal van HeatNexus.",
           "stoerung_zuruecksetzen": "Schakelt in de meldingenlijst de knop „Storing aan de ketel resetten” vrij. Besturingen vanaf versie 2 heffen daarmee een storing aan de ketel op, ook een vergrendelende. Reset alleen als u de oorzaak kent en hebt verholpen.",
           "heizraum": "Temperatuursensor in de stookruimte. De rookgasbewaking berekent het rookgasverlies daarmee in plaats van met geschatte 20\u202f°C.",
+          "eco_temperatur": "De knop “Eco” in het paneel stelt deze ruimtetemperatuur tijdelijk in. De waarde geldt voor alle verwarmingscircuits.",
+          "eco_dauer": "Hoe lang de Eco-temperatuur geldt. Daarna regelt de regelaar weer volgens de bedrijfskeuze.",
+          "comfort_temperatur": "De knop “Comfort” in het paneel stelt deze ruimtetemperatuur tijdelijk in. De waarde geldt voor alle verwarmingscircuits.",
+          "comfort_dauer": "Hoe lang de Comfort-temperatuur geldt. Daarna regelt de regelaar weer volgens de bedrijfskeuze.",
           "startwerte": "Bij het starten neemt HeatNexus de laatst gelezen waarden uit het geheugen van de regelaar over, als ze jonger zijn dan de gekozen grens. De waarden verschijnen zo sneller. Bij “uit” verschijnen ze pas bij de eerste opvraging."
         }
       },
@@ -268,7 +284,7 @@
       },
       "steuerung_entfernen_bestaetigen": {
         "title": "Regelaar verwijderen",
-        "description": "**{anlage}** wordt verwijderd, samen met alles wat eraan hangt:\n\n- {geraete} apparaten met hun entiteiten en geschiedenis\n- Automatische regelingen: {automatiken}. Hun ingrepen op de regelaar worden teruggedraaid.\n- Warmtebronnen: {quellen}\n\nDit kan niet ongedaan worden gemaakt. Wordt de regelaar later opnieuw toegevoegd, dan wordt hij helemaal opnieuw ingelezen.",
+        "description": "**{anlage}** wordt verwijderd, samen met alles wat eraan hangt:\n\n- {geraete} apparaten met hun entiteiten en geschiedenis\n- Automatische regelingen: {automatiken}\n- Warmtebronnen: {quellen}\n\nDit kan niet ongedaan worden gemaakt. Wordt de regelaar later opnieuw toegevoegd, dan wordt hij helemaal opnieuw ingelezen.",
         "data": {
           "verstanden": "Ik begrijp het en wil de regelaar verwijderen"
         },
@@ -282,6 +298,7 @@
       "already_configured": "Dit adres hoort al bij deze verwarmingsinstallatie.",
       "steuerung_eingerichtet": "Deze regelaar is al ingesteld in “{eintrag}”.",
       "cannot_connect": "Geen antwoord van {adresse}.",
+      "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
