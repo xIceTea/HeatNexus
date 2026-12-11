@@ -114,10 +114,12 @@ class NameInSpracheDesEintrags:
         uebersetzungen = getattr(daten, "object_id_platform_translations", None)
         if uebersetzungen is None:
             return super().suggested_object_id
-        from homeassistant.helpers.typing import UNDEFINED
+        from homeassistant.helpers import typing as ha_typing
 
+        # HA 2026.12 benennt die Marke in `Undefined` um; `UNDEFINED` bleibt nur als Altname.
+        leer = ha_typing.Undefined if hasattr(ha_typing, "Undefined") else ha_typing.UNDEFINED
         name = self._name_internal(self._object_id_device_class_name, uebersetzungen)
-        return None if name is UNDEFINED else name
+        return None if name is leer else name
 
 
 def eigene_fassung(sprache: str, text: str) -> str | None:

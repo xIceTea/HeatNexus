@@ -34,6 +34,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Werte**
 - Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.
 
+**Einrichtung**
+- Keine Warnungen mehr zu `DeviceInfo` und `UNDEFINED` unter Home Assistant 2026.12 ([#127](https://github.com/xIceTea/HeatNexus/issues/127)).
+
 ## [1.17.0-beta.2] - 2026-12-06
 
 ### Highlight: Schonung des InfoWIN Touch, Menüansicht und adaptive Heizkurve
