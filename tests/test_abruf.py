@@ -119,6 +119,24 @@ async def test_ohne_werte_bleibt_der_fehler_ein_fehler(coordinator):
         await coordinator._async_update_data()
 
 
+async def test_ein_eigener_fehler_zaehlt_nicht_als_ausfall_der_anlage(coordinator, caplog):
+    """Ein Programmfehler steht mit Traceback im Protokoll, ohne Abstand und ohne Störung."""
+    from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    coordinator.data = await coordinator._async_update_data()
+    coordinator.client.fetch_all.side_effect = KeyError("oids")
+    coordinator._stoerung_melden = MagicMock()
+
+    for _ in range(3):
+        with pytest.raises(UpdateFailed):
+            await coordinator._async_update_data()
+
+    assert coordinator._fehlschlaege == 0
+    assert coordinator.update_interval == timedelta(seconds=30)
+    coordinator._stoerung_melden.assert_not_called()
+    assert any(r.exc_info and r.exc_info[0] is KeyError for r in caplog.records)
+
+
 @pytest.mark.parametrize("fehler", [TimeoutError("keine Antwort"), OSError("abgebrochen")])
 async def test_ein_fehlschlag_liefert_die_aktuelle_geraeteliste(coordinator, fehler):
     """Nach dem Einlesen gilt die volle Liste, auch wenn der Abruf danach scheitert.
