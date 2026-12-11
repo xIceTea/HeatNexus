@@ -1331,3 +1331,59 @@ def test_eco_mit_einem_anderen_umfang_laedt_neu():
     )
     assert not nur_oberflaeche_geaendert(alt, {**alt, "sprache": "en"})
 
+
+# ---------------------------------------------------------------------------
+# Zugang bei mehreren Steuerungen
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def zwei_zugaenge(hass):
+    """Zwei Steuerungen mit verschiedenem Zugang; die zweite meldet sich als „Service“ an."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    zwei = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        title="Zwei",
+        unique_id=f"{KENNUNG}-0000BBBB0000",
+        data={
+            "name": "Zwei",
+            CONF_SYSTEMS: [
+                {"host": ALT, "password": "geheim", "label": "Haus A", "username": "USER"},
+                {"host": NEU, "password": "geheim", "label": "Haus B", "username": "Service"},
+            ],
+        },
+        options={ALT: {"levels": ["info", "operate"]}, NEU: {"levels": ["info", "operate"]}},
+    )
+    zwei.add_to_hass(hass)
+    return zwei
+
+
+async def test_neu_konfigurieren_der_zweiten_steuerung_behaelt_ihren_zugang(hass, zwei_zugaenge):
+    verbindung = _verbindung()
+    with patch("custom_components.heatnexus.config_flow.validate_connection", verbindung):
+        ablauf = await zwei_zugaenge.start_reconfigure_flow(hass)
+        ergebnis = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"], {"anlage": NEU, "host": NEU}
+        )
+
+    assert ergebnis["reason"] == "unveraendert"
+    verbindung.assert_not_called()
+
+
+async def test_neu_anmelden_der_zweiten_steuerung_behaelt_ihren_zugang(hass, zwei_zugaenge):
+    with (
+        patch("custom_components.heatnexus.config_flow.validate_connection", _verbindung()),
+        patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
+    ):
+        ablauf = await zwei_zugaenge.start_reauth_flow(hass)
+        ergebnis = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"], {"host": NEU, "password": "neu"}
+        )
+        await hass.async_block_till_done()
+
+    assert ergebnis["reason"] == "reauth_successful"
+    systeme = {s["host"]: s for s in zwei_zugaenge.data[CONF_SYSTEMS]}
+    assert systeme[NEU]["username"] == "Service"
+    assert systeme[NEU]["password"] == "neu"
+    assert systeme[ALT]["username"] == "USER"

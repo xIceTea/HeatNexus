@@ -67,6 +67,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das erste Speichern der Optionen nach der Einrichtung lädt den Eintrag nicht neu.
 - Neu konfigurieren ohne Änderung meldet „unverändert“ und lädt nicht neu.
 - Neu anmelden wählt die Steuerung vor, die die Anmeldung abgewiesen hat.
+- Neu konfigurieren und Neu anmelden behalten bei mehreren Steuerungen den Zugang der gewählten.
 - Der Schritt „Umfang festlegen“ kündigt keine Benachrichtigung an, die ab Werk aus ist.
 - Der Hinweis zum Sparbestand nennt in den Optionen die Karte „Abruf“.
 - Die Rückfrage beim Entfernen einer Steuerung nennt die Rücknahme von Eingriffen nur bei Automatik.

@@ -218,7 +218,12 @@ def _abgewiesene_steuerung(entry: ConfigEntry) -> str:
 
 
 def _zugangsfeld(systeme: list[dict[str, Any]]) -> dict:
-    """Der Zugang, vorbelegt mit dem der ersten Steuerung."""
+    """Der Zugang; bei mehreren Steuerungen leer, dann gilt der bisherige der gewählten.
+
+    Eine feste Vorbelegung gehörte zu einer Steuerung und passte nach einem Wechsel der Auswahl nicht.
+    """
+    if len(systeme) > 1:
+        return {vol.Optional(CONF_USERNAME): benutzer_auswahl()}
     vorgabe = (systeme[0].get(CONF_USERNAME) if systeme else None) or DEFAULT_USERNAME
     return {vol.Required(CONF_USERNAME, default=vorgabe): benutzer_auswahl()}
 
@@ -684,8 +689,10 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             host = user_input[CONF_HOST]
-            benutzer = (user_input.get(CONF_USERNAME) or DEFAULT_USERNAME).strip()
             system = next((s for s in systeme if s[CONF_HOST] == host), {})
+            benutzer = (
+                user_input.get(CONF_USERNAME) or system.get(CONF_USERNAME) or DEFAULT_USERNAME
+            ).strip()
             adresse = netzadresse(host, port_von(system))
             _, fehler = await _verbindung_pruefen(
                 host, user_input[CONF_PASSWORD], benutzer, port_von(system)
