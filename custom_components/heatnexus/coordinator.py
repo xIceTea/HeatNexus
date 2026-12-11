@@ -8,6 +8,7 @@ from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING
 
+import aiohttp
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
@@ -25,7 +26,7 @@ from .const import (
     NACHFASS_INTERVALL,
     UPDATE_INTERVAL,
 )
-from .exceptions import mit_text
+from .exceptions import WindhagerError, mit_text
 from .protokoll import Protokollbudget
 from .schreibfolge import Schreibfolge
 from .texte import woerterbuch
@@ -301,7 +302,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             return self._letzter_stand()
         except ConfigEntryAuthFailed:
             raise
-        except Exception as err:
+        except (aiohttp.ClientError, OSError, WindhagerError) as err:
             self._fehlschlaege += 1
             self._ausfall_protokollieren("Fehler beim Abruf von %s: %s", self.host, err)
             if self._fehlschlaege >= 3:
@@ -317,6 +318,10 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
             return self._letzter_stand()
+        except Exception as err:
+            # Ein Fehler im eigenen Code ist kein Ausfall der Anlage: kein Zählen, keine Störung.
+            _LOGGER.exception("Unerwarteter Fehler beim Abruf von %s", self.host)
+            raise mit_text(UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err) from err
 
     @callback
     def wert_uebernehmen(self, oid: str, wert: str | None) -> None:

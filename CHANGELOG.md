@@ -51,6 +51,12 @@ wenn dort Vorabversionen zugelassen sind.
 **Einrichtung**
 - Keine Warnungen mehr zu `DeviceInfo` und `UNDEFINED` unter Home Assistant 2026.12 ([#127](https://github.com/xIceTea/HeatNexus/issues/127)).
 
+**Automatik**
+- Beim Entladen beendet Home Assistant jede Arbeit der Automatik im Hintergrund ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
+
+**Abruf**
+- Ein Programmfehler beim Abruf steht mit Traceback im Protokoll und meldet keine Störung ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
+
 ## [1.17.0-beta.2] - 2026-12-06
 
 ### Highlight: Schonung des InfoWIN Touch, Menüansicht und adaptive Heizkurve
