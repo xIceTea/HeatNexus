@@ -1246,3 +1246,88 @@ async def test_neu_anmelden_waehlt_die_abgewiesene_steuerung_vor(hass):
         formular = await hass.config_entries.flow.async_configure(neu_anmelden[0]["flow_id"])
 
     assert _vorgabe(formular, "host") == NEU
+
+
+# ---------------------------------------------------------------------------
+# Panel folgt Entladen, Auffrischen und nicht erreichbaren Steuerungen
+# ---------------------------------------------------------------------------
+async def test_das_panel_folgt_dem_deaktivieren_und_aktivieren(hass):
+    from homeassistant.components.frontend import DATA_PANELS
+    from homeassistant.config_entries import ConfigEntryDisabler
+
+    from custom_components.heatnexus.const import PANEL_URL
+
+    eintrag = _eintrag_mit_wahl(hass, ALT, KENNUNG, {"panel": True})
+    await _einrichten(hass, eintrag)
+
+    with patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient):
+        await hass.config_entries.async_set_disabled_by(eintrag.entry_id, ConfigEntryDisabler.USER)
+        await hass.async_block_till_done()
+        weg = PANEL_URL not in hass.data.get(DATA_PANELS, {})
+        await hass.config_entries.async_set_disabled_by(eintrag.entry_id, None)
+        await hass.async_block_till_done()
+
+    assert weg
+    assert PANEL_URL in hass.data.get(DATA_PANELS, {})
+
+
+async def test_eine_schaubildoption_frischt_das_panel_eines_anderen_eintrags_auf(hass):
+    import custom_components.heatnexus as modul
+    from custom_components.heatnexus.const import CONF_KESSELART
+
+    await _einrichten(hass, _eintrag_mit_wahl(hass, ALT, KENNUNG, {"panel": True}))
+    ohne = _eintrag_mit_wahl(hass, NEU, "0000BBBB0000", {})
+    await _einrichten(hass, ohne)
+    aufrufe = _neuladen_zaehlen(hass)
+
+    with patch.object(modul, "_oberflaeche_anwenden", AsyncMock()) as anwenden:
+        hass.config_entries.async_update_entry(
+            ohne, options={**ohne.options, NEU: {**ohne.options[NEU], CONF_KESSELART: "hackgut"}}
+        )
+        await hass.async_block_till_done()
+
+    assert aufrufe == []
+    anwenden.assert_awaited_once()
+    assert anwenden.await_args.args[1] is True
+
+
+async def test_eine_nicht_erreichbare_steuerung_behaelt_ihr_panel(hass):
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.heatnexus import _gemeinsam_gewuenscht
+
+    wartet = _eintrag_mit_wahl(hass, ALT, KENNUNG, {"panel": True})
+    wartet.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    ohne = _eintrag_mit_wahl(hass, NEU, "0000BBBB0000", {})
+
+    assert _gemeinsam_gewuenscht(hass, ohne, "panel", False) is True
+
+
+# ---------------------------------------------------------------------------
+# Eco, Comfort und Erklärungen ändern ohne Neuladen
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "aenderung", [{"eco_temperatur": 15.0}, {"comfort_dauer": 60}, {"hilfe": False}]
+)
+async def test_eco_comfort_und_hilfe_laden_nicht_neu(hass, eintrag, aenderung):
+    await _einrichten(hass, eintrag)
+    aufrufe = _neuladen_zaehlen(hass)
+
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, **aenderung})
+    await hass.async_block_till_done()
+
+    assert aufrufe == []
+    assert eintrag.runtime_data["optionen"] == dict(eintrag.options)
+
+
+def test_eco_mit_einem_anderen_umfang_laedt_neu():
+    from custom_components.heatnexus.erkennungsstand import nur_oberflaeche_geaendert
+
+    alt = {ALT: {"levels": ["info"]}}
+    assert nur_oberflaeche_geaendert(alt, {**alt, "eco_temperatur": 15.0}) is True
+    assert nur_oberflaeche_geaendert(alt, {ALT: {"levels": ["info"], "eco_temperatur": 15.0}})
+    assert not nur_oberflaeche_geaendert(
+        alt, {ALT: {"levels": ["info", "service"]}, "eco_temperatur": 15.0}
+    )
+    assert not nur_oberflaeche_geaendert(alt, {**alt, "sprache": "en"})
+

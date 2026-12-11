@@ -59,14 +59,17 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Einrichtung**
 - Keine Warnungen mehr zu `DeviceInfo` und `UNDEFINED` unter Home Assistant 2026.12 ([#127](https://github.com/xIceTea/HeatNexus/issues/127)).
-- Panel und Dashboard bleiben, solange ein Eintrag sie eingeschaltet hat, unabhängig von der Ladefolge.
-- Eco und Comfort lassen sich unter „Allgemein“ einstellen und wirken im Panel.
+- Panel und Dashboard bleiben, solange ein Eintrag sie eingeschaltet hat, auch ohne erreichbare Steuerung.
+- Panel und Dashboard verschwinden, sobald der letzte Eintrag mit dieser Wahl deaktiviert ist.
+- Eco und Comfort lassen sich unter „Allgemein“ einstellen und wirken im Panel ohne Neuladen.
 - Der Schritt „Umfang festlegen“ beschriftet und erklärt Kesselart, Kesselwert und Modulpumpe.
-- Ein unbekannter Name meldet, dass er im Netz nicht bekannt ist.
+- Für einen im Netz unbekannten Hostnamen gibt es eine eigene Fehlermeldung.
 - Das erste Speichern der Optionen nach der Einrichtung lädt den Eintrag nicht neu.
 - Neu konfigurieren ohne Änderung meldet „unverändert“ und lädt nicht neu.
 - Neu anmelden wählt die Steuerung vor, die die Anmeldung abgewiesen hat.
-- Hinweise zu Einlesen, Sparbestand und Entfernen einer Steuerung passen zum Verhalten.
+- Der Schritt „Umfang festlegen“ kündigt keine Benachrichtigung an, die ab Werk aus ist.
+- Der Hinweis zum Sparbestand nennt in den Optionen die Karte „Abruf“.
+- Die Rückfrage beim Entfernen einer Steuerung nennt die Rücknahme von Eingriffen nur bei Automatik.
 - Englisch und Niederländisch nennen das Feld „Zugang“ in jedem Schritt gleich.
 
 **Automatik**

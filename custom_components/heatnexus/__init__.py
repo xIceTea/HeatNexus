@@ -84,6 +84,7 @@ from .erkennungsstand import (
     nur_anzeige_geaendert,
     nur_automatik_untereintrag_geaendert,
     nur_geaendert,
+    nur_oberflaeche_geaendert,
     store_key,
     systems,
     umfang_der_anlage,
@@ -700,7 +701,12 @@ def _gemeinsam_gewuenscht(
 
     Beide gibt es nur einmal; ein Eintrag mit „aus“ nimmt sie keinem anderen weg.
     """
-    laufend = (ConfigEntryState.LOADED, ConfigEntryState.SETUP_IN_PROGRESS)
+    # Eine Steuerung, die gerade nicht antwortet, will ihre Oberfläche weiter behalten.
+    laufend = (
+        ConfigEntryState.LOADED,
+        ConfigEntryState.SETUP_IN_PROGRESS,
+        ConfigEntryState.SETUP_RETRY,
+    )
     return any(
         bool((e.options or {}).get(schluessel, vorgabe))
         for e in hass.config_entries.async_entries(DOMAIN)
@@ -794,12 +800,14 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         # Sie trägt einen Abzug aus dem Augenblick der Anmeldung. Ohne
         # Auffrischen zeigte ihr erster Aufbau noch die alte Zeichnung.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
-        if (entry.options or {}).get(CONF_PANEL, False):
+        if _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False):
             integration = await async_get_integration(hass, DOMAIN)
             await _oberflaeche_anwenden(hass, True, str(integration.version))
         return
-    if nur_geaendert(vorher, jetzt, aufnehmen.NUR_LISTE):
-        # Die Menüansicht schaltet selbst und lädt bei Bedarf neu.
+    if nur_oberflaeche_geaendert(vorher, jetzt) or nur_geaendert(
+        vorher, jetzt, aufnehmen.NUR_LISTE
+    ):
+        # Die Oberfläche liest Eco, Comfort und Erklärungen je Aufruf; die Menüansicht schaltet selbst.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         return
     if nur_geaendert(vorher, jetzt, NUR_LAUFZEIT_OPTIONEN):
@@ -851,6 +859,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # bleiben sie stehen, meldet HeatNexus eine Anlage als bereit, die es
         # nicht mehr gibt.
         entry.runtime_data = None
+        # Panel und Dashboard bleiben nur, wenn ein anderer Eintrag sie will.
+        await _oberflaechen_einrichten(hass, None)
     else:
         # Der Eintrag bleibt geladen; dann läuft auch weiter, was zu ihm gehört.
         await verwaltung_holen(hass).eintrag_starten(entry)

@@ -20,6 +20,7 @@ from .client.abrufumfang import laufzeit_gueltig
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
+    CONF_HILFE,
     CONF_KESSELART,
     CONF_KESSELWERT,
     CONF_LABEL,
@@ -41,7 +42,7 @@ from .const import (
     SUBEINTRAG_AUTOMATIK,
     UPDATE_INTERVAL,
 )
-from .formulare import normalize_options
+from .formulare import UEBERSTEUERUNG, normalize_options
 from .texte import sprache_des_eintrags
 
 
@@ -60,6 +61,8 @@ def systems(entry: ConfigEntry) -> list[dict]:
 NUR_ANZEIGE_OPTIONEN = frozenset({CONF_KESSELART, CONF_KESSELWERT, CONF_MODULPUMPE})
 # Die Laufzeit des Zugriffsprotokolls ändert nur den Abstand; das Budget übernimmt sie im Lauf.
 NUR_LAUFZEIT_OPTIONEN = frozenset({CONF_LAUFZEIT})
+# Eco, Comfort und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
+NUR_OBERFLAECHE_OPTIONEN = frozenset({CONF_HILFE, *(s for s, *_ in UEBERSTEUERUNG)})
 
 
 def laufzeit_der_anlage(entry: ConfigEntry, host: str) -> int:
@@ -276,6 +279,22 @@ def nur_anzeige_geaendert(alt: dict, neu: dict) -> bool:
     Neuladen dafür risse jeden Verlauf für einen Takt auf „nicht verfügbar".
     """
     return nur_geaendert(alt, neu, NUR_ANZEIGE_OPTIONEN)
+
+
+def nur_oberflaeche_geaendert(alt: dict, neu: dict) -> bool:
+    """Ob sich ausschließlich Eco, Comfort oder die Erklärungen geändert haben, oben oder je Anlage."""
+    if not alt or alt == neu:
+        return False
+    oben = {
+        k
+        for k in set(alt) | set(neu)
+        if alt.get(k) != neu.get(k) and not isinstance(neu.get(k, alt.get(k)), dict)
+    }
+    if oben - NUR_OBERFLAECHE_OPTIONEN:
+        return False
+    rest_alt = {k: v for k, v in alt.items() if k not in oben}
+    rest_neu = {k: v for k, v in neu.items() if k not in oben}
+    return rest_alt == rest_neu or nur_geaendert(rest_alt, rest_neu, NUR_OBERFLAECHE_OPTIONEN)
 
 
 def nur_geaendert(alt: dict, neu: dict, erlaubt: frozenset[str]) -> bool:
