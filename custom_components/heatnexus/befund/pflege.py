@@ -136,12 +136,31 @@ def _monate(tag: date, monate: int) -> date:
     return ziel.replace(day=min(tag.day, (folgemonat - timedelta(days=1)).day))
 
 
+def _hoechst_mit(eintrag: dict[str, Any], rest: float, max_feld: object) -> float | None:
+    """Das Intervall nach dem gespeicherten Stand und dem neuen Wert."""
+    alt = _zahl(eintrag.get("rest"))
+    return hoechst(
+        max_feld, max(x for x in (_zahl(eintrag.get("hoechst")), rest, alt) if x is not None)
+    )
+
+
+def erledigt_seit_stand(
+    eintrag: dict[str, Any], rest: float | None, max_feld: object, pflege: Pflege
+) -> bool:
+    """Ob der neue Wert gegenüber dem gespeicherten Stand eine erledigte Pflege zeigt."""
+    alt, rest = _zahl(eintrag.get("rest")), _zahl(rest)
+    if rest is None or pflege.weise not in (ZAEHLER, SEIT_SERVICE):
+        return False
+    if pflege.weise == SEIT_SERVICE:
+        return zurueckgesetzt(alt, rest)
+    return sprung(alt, rest, _hoechst_mit(eintrag, rest, max_feld))
+
+
 def _zaehler_fortschreiben(
     eintrag: dict[str, Any], rest: float, heute: date, max_feld: object, pflege: Pflege
 ) -> dict[str, Any]:
     tag, alt = heute.isoformat(), _zahl(eintrag.get("rest"))
-    gesehen = max(x for x in (_zahl(eintrag.get("hoechst")), rest, alt) if x is not None)
-    neu = dict(eintrag) | {"hoechst": hoechst(max_feld, gesehen)}
+    neu = dict(eintrag) | {"hoechst": _hoechst_mit(eintrag, rest, max_feld)}
     if sprung(alt, rest, neu["hoechst"]):
         neu |= {
             "zuletzt": tag,

@@ -1,0 +1,60 @@
+/**
+ * Auswertung: Ändert sich ein Sensor der Pflege, lädt das Panel den Stand kurz danach neu.
+ *
+ * Aufruf: `node befund-nachladen.mjs <panel.js>`.
+ */
+
+import { pathToFileURL } from "node:url";
+
+import { browserAttrappe } from "./dom-attrappe.mjs";
+
+const [pfadPanel] = process.argv.slice(2);
+const zeit = browserAttrappe();
+
+await import(pathToFileURL(pfadPanel).href);
+const [klasse] = [...globalThis.customElements._klassen.values()];
+
+const STAND = {
+  abschnitte: [
+    { art: "pflege", kennung: "SN1-1-0", befunde: [{ art: "pflege_asche", entity: "sensor.asche", eingabe: { entity: "date.asche_zuletzt" } }] },
+    { art: "brennstoff", kennung: "SN1-1-0", befunde: [{ art: "brennstoff", entity: "sensor.vorrat" }] },
+    { art: "kessel", kennung: "/1/15/1", befunde: [{ art: "takt", entity: "sensor.takt" }] },
+  ],
+};
+const zustaende = (werte) => Object.fromEntries(Object.entries(werte).map(([kennung, state]) => [kennung, { entity_id: kennung, state, attributes: {} }]));
+const GRUND = { "sensor.asche": "2026-12-20", "date.asche_zuletzt": "2026-11-01", "sensor.vorrat": "40", "sensor.takt": "3" };
+
+const element = new klasse();
+const gefragt = [];
+element._befund = { "anlage-1": STAND };
+element._befundLaden = () => gefragt.push("befund");
+const faelle = [];
+const pruefen = (bedingung, fall, beleg) => {
+  if (!bedingung) throw new Error(`${fall}: ${JSON.stringify(beleg)}`);
+  faelle.push(fall);
+};
+const melden = (alt, neu) => element._befundBeobachten({ states: zustaende(alt) }, { states: zustaende(neu) });
+
+melden(GRUND, { ...GRUND, "sensor.takt": "4" });
+zeit.zeitLaufenLassen();
+pruefen(gefragt.length === 0, "Andere Sensoren laden nichts nach", gefragt);
+
+melden(GRUND, { ...GRUND, "date.asche_zuletzt": "2026-12-10" });
+melden(GRUND, { ...GRUND, "sensor.asche": "2027-02-01" });
+pruefen(gefragt.length === 0, "Erst nach der Pause", gefragt);
+zeit.zeitLaufenLassen();
+pruefen(gefragt.length === 1, "Quittierte Pflege lädt den Stand einmal nach", gefragt);
+
+melden(GRUND, { ...GRUND, "sensor.vorrat": "95" });
+zeit.zeitLaufenLassen();
+pruefen(gefragt.length === 1, "Vorrat lädt nichts nach, das macht der Dialog der Lieferung", gefragt);
+
+element._zeitgeberListe.forEach((auftrag) => auftrag.loesen());
+melden(GRUND, { ...GRUND, "sensor.asche": "2027-03-01" });
+element._zeitgeberListe.forEach((auftrag) => auftrag.loesen());
+element._zeitgeberListe.clear();
+melden(GRUND, { ...GRUND, "sensor.asche": "2027-04-01" });
+zeit.zeitLaufenLassen();
+pruefen(gefragt.length === 2, "Nach dem Abbau des Panels wartet nichts mehr", gefragt);
+
+process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

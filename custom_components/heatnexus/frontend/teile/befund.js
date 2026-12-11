@@ -14,6 +14,8 @@ import { kalenderdatumText } from "./zeit.js";
 const NS = "http://www.w3.org/2000/svg";
 // So alt darf der Stand werden, solange der Reiter offen ist; danach lädt er neu.
 const BEFUND_TAKT_MS = 5 * 60 * 1000;
+// Ändert sich ein Sensor der Pflege, hat der Server nach einer Quittung neu gerechnet; kurz danach lädt der Stand.
+const BEFUND_NACHLADEN_MS = 1500;
 // Im Sparbestand abgewählt: Die Werte fehlen, also steht statt leerer Kacheln der Weg zurück.
 const T_SPARBESTAND = "Die Auswertung ist im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lässt sie sich wieder anwählen.";
 
@@ -160,6 +162,26 @@ export const BefundMixin = (Basis) =>
             this._automatikNeuZeichnen();
           }
         });
+    }
+
+    /** Die Sensoren der Pflege im geladenen Stand, je mit ihrer Eingabe. */
+    _befundPflegeEntitaeten() {
+      const abschnitte = Object.values(this._befund || {}).flatMap((stand) => stand.abschnitte || []);
+      return abschnitte
+        .filter((abschnitt) => abschnitt.art === "pflege")
+        .flatMap((abschnitt) => abschnitt.befunde.flatMap((b) => [b.entity, (b.eingabe || {}).entity]))
+        .filter(Boolean);
+    }
+
+    /**
+     * Hat sich ein Sensor der Pflege geändert, lädt der Stand nach kurzer Pause neu, statt bis zum Takt zu warten.
+     * Eine Lieferung lädt der eigene Dialog nach dem Speichern selbst.
+     */
+    _befundBeobachten(alt, neu) {
+      if (!this._befund || this._zeitgeberListe.has(this._befundNachladen) || alt.states === neu.states) return;
+      const zustand = (states, kennung) => ((states || {})[kennung] || {}).state;
+      const geaendert = this._befundPflegeEntitaeten().some((kennung) => zustand(alt.states, kennung) !== zustand(neu.states, kennung));
+      if (geaendert) this._befundNachladen = this._zeitgeber(() => this._befundLaden(), BEFUND_NACHLADEN_MS);
     }
 
     /** Ob außer dem Fenster eines Kennwerts noch ein Dialog offen ist. */

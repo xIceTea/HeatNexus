@@ -464,7 +464,7 @@ export const AnordnenMixin = (Basis) =>
         frage: [
           this._tMit("Die eigene Anordnung des Reiters „{reiter}“ verwerfen und zur Standardanordnung zurückgehen?", { reiter: reiterName }),
           ...(MIT_DEM_REITER[this._reiter] || []).includes("schnellzugriff")
-            ? [this._t("Schnellzugriff und „Im Blick“ zeigen danach wieder den Standard.")]
+            ? [this._t("Schnellzugriff, „Im Blick“ und Systemstatus zeigen danach wieder den Standard.")]
             : [],
         ].join(" "),
         tun: () => this._zuruecksetzen(this._reiter),

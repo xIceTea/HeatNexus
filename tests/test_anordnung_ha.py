@@ -225,6 +225,35 @@ async def test_schnellzugriff_ueber_der_grenze_oder_in_falscher_form_wird_abgewi
         assert not antwort["success"], wahl
 
 
+async def test_die_reihenfolge_im_systemstatus_wird_je_anlage_gespeichert(hass, hass_ws_client):
+    from custom_components.heatnexus.anordnung import (
+        STATUS_ORDNUNG_ANLAGEN,
+        STATUS_ORDNUNG_MAX,
+        async_register_anordnung,
+    )
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    wahl = {"anlage1": ["regelung", "erzeuger:aero", "status:sensor.a", "regelung"]}
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"status_ordnung": wahl}
+    )
+    assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"]["status_ordnung"] == {
+        "anlage1": ["regelung", "erzeuger:aero", "status:sensor.a"]
+    }
+    zu_viele = {"anlage1": [f"status:sensor.{nummer}" for nummer in range(STATUS_ORDNUNG_MAX + 1)]}
+    zu_viele_anlagen = {f"anlage{nummer}": [] for nummer in range(STATUS_ORDNUNG_ANLAGEN + 1)}
+    for falsch in (["regelung"], {"anlage1": "regelung"}, zu_viele, zu_viele_anlagen):
+        antwort = await _senden(
+            client,
+            type="heatnexus/anordnung/einstellungen",
+            einstellungen={"status_ordnung": falsch},
+        )
+        assert not antwort["success"], falsch
+
+
 async def test_ausgeblendete_gruppen_der_auswertung_werden_je_nutzer_gespeichert(
     hass, hass_ws_client
 ):
@@ -294,6 +323,7 @@ async def test_reiter_uebersicht_zuruecksetzen_nimmt_schnellzugriff_und_im_blick
     einstellungen = {
         "schnellzugriff": {"anlage1": ["kessel|kaminkehrer"]},
         "im_blick": {"anlage1": ["hk|raeume"]},
+        "status_ordnung": {"anlage1": ["regelung"]},
         "kopf": "farbig",
     }
     await _senden(client, type="heatnexus/anordnung/einstellungen", einstellungen=einstellungen)

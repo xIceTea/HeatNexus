@@ -204,7 +204,7 @@ async def test_koordinator_meldet_ob_der_abruf_gelang(hass):
         uhr.t += 30.0
         for _ in range(7):
             coordinator.client.messreihe.fehler()
-        raise RuntimeError("keine Antwort")
+        raise OSError("keine Antwort")
 
     coordinator.client.fetch_all.side_effect = scheitert
     await coordinator.async_refresh()
@@ -221,7 +221,7 @@ async def test_ein_gescheiterter_erster_abruf_zaehlt_seine_fehlantworten(hass):
     async def scheitert(budget=None):
         for _ in range(7):
             coordinator.client.messreihe.fehler()
-        raise RuntimeError("keine Antwort")
+        raise OSError("keine Antwort")
 
     coordinator.client.fetch_all.side_effect = scheitert
     await coordinator.async_refresh()
@@ -579,7 +579,7 @@ async def test_sensoren_folgen_der_verfuegbarkeit_und_melden_sich_ab(hass):
     plattform, verbindung, antwortzeit = await sensoren_einbinden(hass, coordinator)
     await coordinator.async_refresh()
     assert hass.states.get(verbindung).state == vb.SAMMELT
-    coordinator.client.fetch_all.side_effect = RuntimeError("keine Antwort")
+    coordinator.client.fetch_all.side_effect = OSError("keine Antwort")
     for _ in range(3):
         await coordinator.async_refresh()
     assert hass.states.get(verbindung).state == "unavailable"

@@ -192,7 +192,7 @@ class VorausschauMixin:
         self._modell_gelernt = None
         self._vorhersage_zuletzt = None
         self._vorhersage_bezug = None
-        self._ablage_weg = self.hass.async_create_task(
+        self._ablage_weg = self._eintragsaufgabe(
             lernablage.entfernen(self.hass, self.device_id), f"heatnexus_ablage_{self.device_id}"
         )
         self._speichern()
@@ -213,8 +213,8 @@ class VorausschauMixin:
         """Als Aufgabe lernen, damit `stoppen` sie abbrechen kann; ein laufender Lauf genügt."""
         if self._lernaufgabe is not None and not self._lernaufgabe.done():
             return
-        self._lernaufgabe = self.hass.async_create_background_task(
-            self.hausmodell_lernen(), f"heatnexus_hausmodell_{self.device_id}"
+        self._lernaufgabe = self._eintragsaufgabe(
+            self.hausmodell_lernen(), f"heatnexus_hausmodell_{self.device_id}", hintergrund=True
         )
 
     def _lernen_beenden(self) -> None:
@@ -263,8 +263,10 @@ class VorausschauMixin:
         """Eine Abfrage bis jetzt; sie endet mit sich selbst."""
         alle_mit = list(dict.fromkeys(mit))
         alle = [k for k in dict.fromkeys(einfach) if k not in alle_mit]
-        aufgabe = self.hass.async_create_background_task(
-            self._verlauf_abfragen(anfang, alle_mit, alle), f"heatnexus_verlauf_{self.device_id}"
+        aufgabe = self._eintragsaufgabe(
+            self._verlauf_abfragen(anfang, alle_mit, alle),
+            f"heatnexus_verlauf_{self.device_id}",
+            hintergrund=True,
         )
         lesung = _Lesung(anfang, frozenset(alle_mit), frozenset([*alle_mit, *alle]), aufgabe)
         self._lesung = lesung

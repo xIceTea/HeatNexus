@@ -215,6 +215,7 @@ class HeatNexusPanel extends Grundlage {
       this._anordnungHolen();
       this._linienHolen();
     }
+    if (!erster) this._befundBeobachten(vorher, hass);
     if (!erster && this._gebaut && !this._hassGeaendert(vorher, hass)) return;
     this._zeichnenPlanen();
   }

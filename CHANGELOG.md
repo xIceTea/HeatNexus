@@ -15,6 +15,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - „Standard wiederherstellen“ verwirft die eigene Wahl für Schnellzugriff und „Im Blick“ je Anlage.
+- Unter „Anordnung“ lassen sich die Einträge im Systemstatus je Anlage verschieben.
 
 **Werte**
 - BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.
@@ -30,9 +31,11 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 **Auswertung**
+- Eine Quittung am Kessel erscheint gleich unter „Im Blick“ und in der Wartung.
 - Die Auswertung der Räume sammelt weiter, solange Ist- oder Zielwerte fehlen.
 
 **Oberfläche**
+- Die Leitwerte stehen im Systemstatus wieder unter den Erzeugern, vor der Regelung.
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
 - Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.
 - „Alle Reiter zurücksetzen“ behält Farben und Kopfzeile der Darstellung.
@@ -50,6 +53,12 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Einrichtung**
 - Keine Warnungen mehr zu `DeviceInfo` und `UNDEFINED` unter Home Assistant 2026.12 ([#127](https://github.com/xIceTea/HeatNexus/issues/127)).
+
+**Automatik**
+- Beim Entladen beendet Home Assistant jede Arbeit der Automatik im Hintergrund ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
+
+**Abruf**
+- Ein Programmfehler beim Abruf steht mit Traceback im Protokoll und meldet keine Störung ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
 
 ## [1.17.0-beta.2] - 2026-12-06
 

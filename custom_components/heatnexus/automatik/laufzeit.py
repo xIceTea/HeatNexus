@@ -364,13 +364,23 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
         # Der erste Lauf nach dem Laden aus dem Store; ein Neustart mit neuen Einstellungen zählt nicht.
         self._erster_lauf = True
 
+    def _eintragsaufgabe(
+        self, ablauf: Coroutine[Any, Any, Any], name: str, hintergrund: bool = False
+    ) -> asyncio.Task[Any]:
+        """Eine Aufgabe am Konfigurationseintrag: Beim Entladen bricht HA sie ab oder wartet sie ab."""
+        entry = self.hass.config_entries.async_get_entry(self.entry_id)
+        if entry is None:  # ohne Eintrag in der Registry, etwa in Tests
+            if hintergrund:
+                return self.hass.async_create_background_task(ablauf, name)
+            return self.hass.async_create_task(ablauf, name)
+        if hintergrund:
+            return entry.async_create_background_task(self.hass, ablauf, name)
+        return entry.async_create_task(self.hass, ablauf, name)
+
     def _aufgabe(self, ablauf: Coroutine[Any, Any, Any], hintergrund: bool = False) -> None:
         """Eine Aufgabe, die `stoppen` abbricht; ein laufender Lauf endet vorher regulär."""
         name = f"heatnexus_automatik_{self.device_id}"
-        if hintergrund:
-            aufgabe = self.hass.async_create_background_task(ablauf, name)
-        else:
-            aufgabe = self.hass.async_create_task(ablauf, name)
+        aufgabe = self._eintragsaufgabe(ablauf, name, hintergrund)
         self._aufgaben.add(aufgabe)
         aufgabe.add_done_callback(self._aufgaben.discard)
 
@@ -394,8 +404,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
         """Nachtragen und Hausmodell; was heute schon lief oder noch läuft, bleibt."""
         if self._nachgetragen_am != heute:
             self._nachgetragen_am = heute
-            self._nachladen = self.hass.async_create_background_task(
-                nachladen.heute_nachtragen(self.hass, self), f"heatnexus_automatik_{self.device_id}"
+            self._nachladen = self._eintragsaufgabe(
+                nachladen.heute_nachtragen(self.hass, self),
+                f"heatnexus_automatik_{self.device_id}",
+                hintergrund=True,
             )
         if self._gelernt_am != heute and not self.heute_gelernt(heute):
             self._lernen_starten()
@@ -1040,7 +1052,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
         )
         self._speichern()
         if (auffrischen := getattr(self.coordinator, "async_request_refresh", None)) is not None:
-            self.hass.async_create_task(auffrischen())
+            self._eintragsaufgabe(auffrischen(), f"heatnexus_auffrischen_{self.device_id}")
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
 
     def gedaechtnis_leeren(self) -> None:

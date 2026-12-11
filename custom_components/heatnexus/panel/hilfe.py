@@ -158,7 +158,8 @@ HILFE_KARTEN = {
         "die Infoebene des Bediengeräts. Was das Schaubild zeigt, steht nur "
         "dort. Oben stehen die Plaketten für Meldungen, Sonderbetrieb und "
         "Verbindung, sofern „Darstellung“ nichts anderes festlegt. Sobald das "
-        "Schaubild ausgeblendet ist, stehen alle Werte hier."
+        "Schaubild ausgeblendet ist, stehen alle Werte hier. Unter „Anordnung“ "
+        "verschiebst du die Einträge mit den Pfeilen oder durch Ziehen."
     ),
     "Heizkreise": (
         "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und "

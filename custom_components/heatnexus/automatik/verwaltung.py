@@ -14,7 +14,7 @@ import shutil
 from types import MappingProxyType
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -407,7 +407,9 @@ class Verwaltung:
 
         @callback
         def _neu() -> None:
-            self.hass.async_create_task(self._nachholen(entry))
+            entry.async_create_task(
+                self.hass, self._nachholen(entry), f"heatnexus_nachholen_{entry.entry_id}"
+            )
 
         entry.async_on_unload(
             async_dispatcher_connect(self.hass, SIGNAL_NEUE_ENTITAETEN.format(entry.entry_id), _neu)
@@ -417,6 +419,8 @@ class Verwaltung:
         # Ein Heizkreis kann erst nach dem Vollabzug bekannt sein.
         abgewaehlt = self._im_sparbestand(entry)
         for device_id, eintrag in list(self._daten["heizkreise"].items()):
+            if entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS:
+                return  # `eintrag_stoppen` hält an; eine neue Laufzeit bliebe danach stehen
             konfig = eintrag.get("konfig") or {}
             if device_id in abgewaehlt:
                 continue

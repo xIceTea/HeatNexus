@@ -369,6 +369,50 @@ async def test_pflege_wird_fortgeschrieben_und_erscheint(hass, anlage):
     assert any(a["art"] == "pflege" for a in sammler.stand()["abschnitte"])
 
 
+class HoerenderCoordinator(Coordinator):
+    """Wie `Coordinator`, ruft aber seine Zuhörer wie nach einem Abruf."""
+
+    def __init__(self) -> None:
+        """Ohne Zuhörer; der Sammler meldet sich beim Start an."""
+        super().__init__()
+        self.zuhoerer = []
+
+    def async_add_listener(self, rueckruf):
+        self.zuhoerer.append(rueckruf)
+        return lambda: self.zuhoerer.remove(rueckruf)
+
+    def abrufen(self) -> None:
+        for rueckruf in list(self.zuhoerer):
+            rueckruf()
+
+
+async def test_quittierte_pflege_gilt_ohne_takt_sofort(hass):
+    """Springt ein Restzähler nach oben, steht die Erledigung gleich im Stand, nicht erst im Takt."""
+    from datetime import date
+
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import pflegelauf
+
+    koordinator = HoerenderCoordinator()
+    verwaltung, eintrag = await _starten(hass, koordinator)
+    try:
+        sammler = next(iter(verwaltung.sammler.values()))
+        purowin_zaehler(sammler, rest="3")
+        pflegelauf.messen(koordinator, sammler.archiv, date(2026, 11, 20))
+        koordinator.abrufen()
+        assert "zuletzt" not in sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")
+        koordinator.data["oids"][f"{KESSEL}/39/92/0"] = "500"
+        koordinator.abrufen()
+        heute = dt_util.now().date().isoformat()
+        assert sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")["zuletzt"] == heute
+        befund = sammler.befund("SN1-1-0", "pflege_hauptreinigung")
+        assert befund["angaben"]["zuletzt"] == heute
+    finally:
+        await verwaltung.eintrag_stoppen(eintrag)
+    assert koordinator.zuhoerer == []
+
+
 def purowin_betriebsart(sammler, wert):
     """Dem Kessel die Betriebsart `2/59` geben; `9` ist die Kaminkehrerfunktion."""
     daten = sammler.coordinator.data

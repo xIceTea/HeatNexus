@@ -163,6 +163,16 @@ def test_fortschreiben_rauschen_ist_kein_sprung(p):
     assert neu["zuletzt"] == "2026-10-01"
 
 
+def test_erledigt_seit_stand_folgt_dem_fortschreiben(p):
+    zaehler_ = zaehler(p)
+    assert p.erledigt_seit_stand({"rest": 2.0, "hoechst": 757.0}, 757.0, None, zaehler_) is True
+    assert p.erledigt_seit_stand({"rest": 100.0, "hoechst": 757.0}, 101.0, None, zaehler_) is False
+    assert p.erledigt_seit_stand({}, 757.0, None, zaehler_) is False
+    service = p.PFLEGE[6][0]
+    assert p.erledigt_seit_stand({"rest": 1500.0}, 3.0, None, service) is True
+    assert p.erledigt_seit_stand({"rest": 1500.0}, None, None, service) is False
+
+
 def test_fortschreiben_ohne_wert_aendert_nichts(p):
     alt = {"rest": 100.0}
     assert p.fortschreiben(alt, None, HEUTE, None, zaehler(p)) == alt
