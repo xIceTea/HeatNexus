@@ -75,6 +75,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Rückfrage beim Entfernen einer Steuerung nennt die Rücknahme von Eingriffen nur bei Automatik.
 - Englisch und Niederländisch nennen das Feld „Zugang“ in jedem Schritt gleich.
 - Einrichtung und Optionen erscheinen in der Sprache des Nutzers, unabhängig von der Anlage.
+- Die englische Erklärung zu den Zusatzwerten nennt die Auswahl „Custom“ statt des deutschen Namens.
 
 **Automatik**
 - Beim Entladen beendet Home Assistant jede Arbeit der Automatik im Hintergrund ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).

@@ -579,6 +579,38 @@ def test_keine_uebersetzung_ist_der_deutsche_text():
     assert not kopiert, kopiert
 
 
+# Ein Begriff in Anführungszeichen, so wie ein Erklärtext eine Auswahl nennt.
+_ZITAT = re.compile(r"[„“\"]([^„“”\"]{2,60})[“”\"]")
+
+
+def _auswahlnamen(daten: dict) -> set[str]:
+    """Die Beschriftungen der Auswahllisten, ohne den Zusatz nach dem Gedankenstrich."""
+    return {
+        text.split(" – ")[0]
+        for liste in daten.get("selector", {}).values()
+        for text in liste.get("options", {}).values()
+    }
+
+
+def test_eine_genannte_auswahl_heisst_wie_in_der_eigenen_sprache():
+    """Ein Erklärtext nennt eine Auswahl wie der Dialog derselben Sprache; ein deutscher Name blieb stehen."""
+    ordner = ORDNER.parent / "translations"
+    deutsch = _auswahlnamen(json.loads((ordner / "de.json").read_text(encoding="utf-8")))
+    falsch = []
+    for datei in ordner.glob("*.json"):
+        if datei.stem == "de":
+            continue
+        daten = json.loads(datei.read_text(encoding="utf-8"))
+        nur_deutsch = deutsch - _auswahlnamen(daten)
+        falsch += [
+            f"{datei.stem}: {pfad} „{zitat}“"
+            for pfad, wert in _blaetter(daten)
+            for zitat in _ZITAT.findall(wert)
+            if zitat in nur_deutsch
+        ]
+    assert not falsch, falsch
+
+
 def test_strings_json_ist_die_englische_fassung():
     """`strings.json` ist die Quelle der englischen Übersetzung; ein zweiter Stand veraltet unbemerkt."""
     komponente = ORDNER.parent
