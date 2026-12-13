@@ -53,6 +53,21 @@ def test_mehrdeutige_namen_behalten_den_rohnamen():
 
 
 @pytest.mark.parametrize(
+    "gruppe",
+    [
+        ("WVF_nviTiSperr", "WVF_nviUmschverz", "WVF_nviFBOGdt", "WVF_nviTiStaUsa"),
+        ("WVF_nviTK", "WVF_nviTKext"),
+        ("HMX_eeNbrAnhz", "HMX_nvoNbrAnhz"),
+        ("SO_nviTSA", "SO_nvoTSA"),
+    ],
+)
+def test_variablen_eines_knotens_tragen_nicht_denselben_namen(gruppe):
+    """Teilen sich Variablen eines Knotens einen Klartext, bliebe nur der Name mit angehängter Adresse."""
+    namen = [lon.zuordnen(n)["name"] for n in gruppe if lon.zuordnen(n)]
+    assert len(namen) == len(set(namen)), gruppe
+
+
+@pytest.mark.parametrize(
     ("nv_name", "klarname"),
     [
         ("NIC_nvoValue", "Brennkammertemperatur"),

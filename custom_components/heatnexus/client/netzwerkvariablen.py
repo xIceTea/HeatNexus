@@ -142,7 +142,7 @@ class NetzwerkvariablenMixin:
                 enabled_default=lon_ab_werk(eintrag) and not lon_ist_eingang(nv_name),
                 state_class=(eintrag or {}).get("state_class") or typ.get("state_class"),
                 kanonisch=eintrag.get("kanonisch") if eintrag else None,
-                category=None if eintrag and not typ.get("diagnose") else "diagnostic",
+                category=None if lon_ab_werk(eintrag) and not typ.get("diagnose") else "diagnostic",
                 write_prot=True,
                 nv_name=nv_name,
                 device_id=self._geraetekennung(ziel_prefix or prefix),

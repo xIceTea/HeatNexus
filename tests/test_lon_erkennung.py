@@ -239,6 +239,20 @@ async def test_zustandsbericht_bleibt_als_diagnose(client_module, monkeypatch):
     assert bericht["enabled_default"] is False
 
 
+async def test_ein_benannter_zustand_bleibt_unter_diagnose(client_module, monkeypatch):
+    c = await _erkennen(
+        client_module,
+        monkeypatch,
+        nv_eintraege=[
+            {"nvIndex": 5, "nvName": "FA_nvoError", "snvtName": "SNVT_count", "value": "0"}
+        ],
+    )
+
+    stoerung = _nv(c, "FA_nvoError")
+    assert stoerung["category"] == "diagnostic"
+    assert stoerung["enabled_default"] is False
+
+
 async def test_der_name_sagt_woher_der_wert_kommt(client_module, monkeypatch):
     """Wer den Bus einschaltet, will danach schnell aufräumen können.
 

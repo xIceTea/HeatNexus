@@ -7,10 +7,6 @@ selbst: `FS_nviMfoerder` ist die Fördermenge, an welcher Baureihe auch immer
 er hängt. Deshalb ist diese Tabelle nach **Namen** geschlüsselt und nicht nach
 Adresse, und deshalb trägt sie über Baureihen hinweg, die hier nie standen.
 
-Gemessen an einem Vollabzug einer fremden BioWIN: 201 Einträge über fünf
-Knoten, 99 verschiedene Namen, 95 als Sensor brauchbar, 49 davon ohne
-Entsprechung im OID-Raum.
-
 **Was hier bewusst fehlt.** Benannt wird nur, was die Abkürzung eindeutig
 hergibt oder der Hersteller im Klartext nennt. Ein geratener Name wäre
 schlimmer als der Rohname, weil er eine Bedeutung behauptet, die niemand
@@ -196,8 +192,6 @@ LON_NAMEN: dict[str, dict] = {
     "ERGY_nviFaSta": {"name": "FMF-Status (Bus-Eingang)"},
     "ERGY_nviPmpCtl": {"name": "Pumpe Kaskade (Bus-Eingang)"},
     "EXTWA_nvoStpt": {"name": "Sollwert externe Wärmeanforderung"},
-    "FA_nviTsoll": {"name": "Kesseltemperatur Soll (Feuerungsautomat)"},
-    "FA_nviTVsoll": {"name": "Kesseltemperatur Soll (Feuerungsautomat)"},
     "FA_nvoError": {"name": "Störcode Feuerungsautomat", "ab_werk": False},
     "FA_nvoTk": {"name": "Kesselvorlauftemperatur (Feuerungsautomat)"},
     "FA_nvoTr": {"name": "Kesselrücklauftemperatur (Feuerungsautomat)"},
@@ -229,7 +223,6 @@ LON_NAMEN: dict[str, dict] = {
     "FWN_nvoRFP": {"name": "Rücklaufpumpe"},
     "FWN_RT2Clean": {"name": "Restlaufzeit bis Hauptreinigung", "state_class": "measurement"},
     "FWN_RT2ClnFakt": {"name": "Faktor Hauptreinigung", "ab_werk": False},
-    "FWN_RT2Deash": {"name": "Restlaufzeit bis Reinigung", "state_class": "measurement"},
     "FWN_RT2Maintn": {"name": "Restlaufzeit bis Wartung", "state_class": "measurement"},
     "GB_nviNSpuel": {"name": "Gebläsedrehzahl Vorspülen"},
     "HMX_eeBetrStd": {
@@ -237,7 +230,6 @@ LON_NAMEN: dict[str, dict] = {
         "state_class": "total_increasing",
         "kanonisch": "operating_hours",
     },
-    "HMX_eeNbrAnhz": {"name": "Anzahl Anheizungen", "state_class": "total_increasing"},
     "HMX_nviLstgSoll": {"name": "Kesselleistung Vorgabe"},
     "HMX_nviTKist": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
     "HMX_nviTKneustrt": {"name": "Kesseltemperatur Soll Neustart"},
@@ -269,7 +261,6 @@ LON_NAMEN: dict[str, dict] = {
     "KMX_nvoWez": {"name": "Verfügbarkeit Wärmeerzeuger", "ab_werk": False},
     "LPC_nvoState": {"name": "Druckschalter", "ab_werk": False},
     "M_nvoMode": {"name": "Betriebsphase Mischerkreis", "ab_werk": False},
-    "M_nvoTVsoll": {"name": "Vorlauftemperatur Soll Mischerkreis"},
     "MSX_nviTksoll": {"name": "Kesseltemperatur Soll (Bus-Eingang)"},
     "MSX_nvoBetriebPh": {"name": "Betriebsphase", "ab_werk": False},
     "MSX_nvoError": {"name": "Störcode", "ab_werk": False},
@@ -369,7 +360,6 @@ LON_NAMEN: dict[str, dict] = {
     "SND_nvoPosition": {"name": "Stellung Sondenumschaltung"},
     "SO_nviTbsoll": {"name": "Warmwassertemperatur Soll (Bus-Eingang)"},
     "SO_nviTPU": {"name": "Puffer unten (Bus-Eingang)"},
-    "SO_nviTSA": {"name": "Kollektoraustrittstemperatur"},
     "SO_nviTSE": {"name": "Kollektoreintrittstemperatur"},
     "SO_nviTWE": {"name": "Temperatur Solarspeicher"},
     "SO_nvoDayEnergy": {"name": "Solarertrag heute"},
@@ -398,21 +388,13 @@ LON_NAMEN: dict[str, dict] = {
     "WM_nvoPwrStpt": {"name": "Leistung Soll"},
     "WM_nvoTkxStpt": {"name": "Sollwert Kaskade"},
     "WVF_nviFBflag": {"name": "Festbrennstoffbetrieb (Bus-Eingang)"},
-    "WVF_nviFBOGdt": {"name": "Sperrzeit Umschaltventil (Bus-Eingang)"},
     "WVF_nviMode": {"name": "Betriebsart Verteiler (Bus-Eingang)"},
     "WVF_nviStaFmf": {"name": "FMF-Status (Bus-Eingang)"},
     "WVF_nviTEsoll": {"name": "Kesseltemperatur Soll (Bus-Eingang)"},
     "WVF_nviTiBlockWp": {"name": "Blockierzeit Festbrennstoffbetrieb (Bus-Eingang)"},
-    "WVF_nviTiSperr": {"name": "Sperrzeit Umschaltventil (Bus-Eingang)"},
-    "WVF_nviTiStaUsa": {"name": "Sperrzeit Umschaltventil (Bus-Eingang)"},
-    "WVF_nviTiStaWe": {"name": "Sperrzeit Festbrennstoffbetrieb (Bus-Eingang)"},
     "WVF_nviTiUlvPos": {"name": "Stellzeit Umschaltventil (Bus-Eingang)"},
-    "WVF_nviTK": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
-    "WVF_nviTKext": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
     "WVF_nviTPOmin": {"name": "Puffer oben Minimum (Bus-Eingang)"},
     "WVF_nviTRG": {"name": "Abgastemperatur (Bus-Eingang)"},
-    "WVF_nviUmschverz": {"name": "Sperrzeit Umschaltventil (Bus-Eingang)"},
-    "WVF_nviZeitGdt": {"name": "Sperrzeit Festbrennstoffbetrieb (Bus-Eingang)"},
     "WVF_nvoBwEngyHld": {"name": "EnergyHold Warmwasser", "ab_werk": False},
     "WVF_nvoEngyHldBw": {"name": "EnergyHold Warmwasser", "ab_werk": False},
     "WVF_nvoEngyHldHk": {"name": "EnergyHold Heizkreise", "ab_werk": False},
@@ -512,8 +494,8 @@ def snvt(snvt_name: str | None) -> dict:
 # Temperaturtypen und liegen unter dem absoluten Nullpunkt.
 UNGUELTIG = (327.67, 163.835, 3276.7, -274.0, -3276.8)
 
-# Ältere Fernsteller melden einen defekten Raumfühler als −51 °C. Die Marke gilt nur für
-# Temperaturen; bei anderen Größen kann −51 ein echter Wert sein.
+# Ein defekter Temperaturfühler meldet −51 °C. Die Marke gilt nur für Temperaturen;
+# bei anderen Größen kann −51 ein echter Wert sein.
 UNGUELTIG_TEMPERATUR = (-51.0,)
 
 
