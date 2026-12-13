@@ -335,7 +335,7 @@ async def _erkennungsstand_laden(
     """
     if (cached := mem_cache.get(cache_key)) is not None:
         client.restore_discovery(cached)
-        return True, client.aufgenommene_fehlen()
+        return True, not await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
     stored = await store.async_load()
     # Ein kleiner gewordener Umfang verwirft den Stand – und genau
     # hier ist die Abwahl noch ablesbar.
@@ -345,8 +345,9 @@ async def _erkennungsstand_laden(
         return False, False
     client.restore_discovery(stored["data"])
     mem_cache[cache_key] = stored["data"]
-    # Aus der Menüansicht Aufgenommenes ohne Deskriptor legt der Abgleich an.
-    abgleichen = abgleich_noetig(stored, version, scope["sprache"]) or client.aufgenommene_fehlen()
+    # Aus der Menüansicht Aufgenommenes ohne Deskriptor fragt die Anlage einzeln ab, ohne volle Erkennung.
+    abgleichen = abgleich_noetig(stored, version, scope["sprache"])
+    abgleichen = abgleichen or not await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
     neustart_hinweis(hass, entry, host, stored.get("sprache", "de") != scope["sprache"])
     if abgleichen:
         _LOGGER.info(

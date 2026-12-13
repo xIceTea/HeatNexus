@@ -81,6 +81,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Abruf**
 - Ein Programmfehler beim Abruf steht mit Traceback im Protokoll und meldet keine Störung ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
+- Einen Wert aus der Menüansicht aufzunehmen kostet nur eine Anfrage, kein neues Einlesen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 ## [1.17.0-beta.2] - 2026-12-06
 

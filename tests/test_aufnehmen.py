@@ -56,6 +56,47 @@ async def test_aus_dem_zwischenspeicher_fehlt_sie_bis_zur_naechsten_erkennung():
     assert not gesucht.aufgenommene_fehlen(), "gesucht und nicht gefunden: kein neuer Abgleich"
 
 
+async def test_aus_dem_zwischenspeicher_fragt_sie_nur_die_aufgenommene_adresse():
+    """C9: Statt der vollen Erkennung eine Anfrage für die Adresse; der Deskriptor gleicht dem der Erkennung."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    stand = (await _erkennen(())).export_discovery()
+    client = WindhagerHttpClient(HOST, "x", **UMFAENGE["betreiber"])
+    spiel = Nachspiel(ANLAGE)
+    spiel.einsetzen(client)
+    client.restore_discovery(stand)
+    client.aufgenommen = frozenset({client._kennung(WERK)})
+
+    assert await client.aufgenommene_nachlegen()
+    assert {pfad for pfad, _status in spiel.anfragen} == {f"/api/1.0/lookup{WERK}"}
+    assert _deskriptor(client, WERK) == _deskriptor(await _erkennen((WERK,)), WERK)
+    assert WERK in client.poll_oids and not client.aufgenommene_fehlen()
+
+
+async def test_ohne_antwort_bleibt_die_adresse_offen():
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    stand = (await _erkennen(())).export_discovery()
+    client = WindhagerHttpClient(HOST, "x", **UMFAENGE["betreiber"])
+    spiel = Nachspiel(ANLAGE)
+    spiel.einsetzen(client)
+    spiel.einzel[WERK] = (None, 0)
+    client.restore_discovery(stand)
+    client.aufgenommen = frozenset({client._kennung(WERK)})
+
+    assert await client.aufgenommene_nachlegen(), "keine volle Erkennung"
+    assert _deskriptor(client, WERK) is None and WERK not in client.oids
+    assert client.aufgenommene_fehlen(), "der nächste Start fragt erneut"
+
+
+async def test_an_unbekannter_funktion_bleibt_die_volle_erkennung():
+    client = await _erkennen(())
+    fremd = client._kennung("/1/60/9/40/92/0")
+    client.aufgenommen = frozenset({fremd})
+    assert not await client.aufgenommene_nachlegen()
+    assert client.aufgenommene_fehlen()
+
+
 def test_optionen_behalten_die_liste():
     from custom_components.heatnexus import aufnehmen
     from custom_components.heatnexus.erkennungsstand import nur_geaendert

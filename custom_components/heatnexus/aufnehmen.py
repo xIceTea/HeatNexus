@@ -146,6 +146,26 @@ def _einschalten(registry: er.EntityRegistry, eintrag: er.RegistryEntry, gespart
     return True
 
 
+async def nachlegen(client: Any, store: Any, cache_key: str, mem_cache: dict) -> bool:
+    """Aufgenommenes ohne Entität gezielt anlegen und den Erkennungsstand mitschreiben.
+
+    Am Touch kostet eine volle Erkennung jedes Menü; hier fragt jede Adresse einzeln.
+    False heißt: Nur die volle Erkennung findet die Funktion einer Adresse.
+    """
+    if not client.aufgenommene_fehlen():
+        return True
+    try:
+        alle = await client.aufgenommene_nachlegen()
+    except Exception as fehler:
+        _LOGGER.debug("Aufgenommene Werte nicht angelegt: %s", fehler)
+        return True
+    data = client.export_discovery()
+    mem_cache[cache_key] = data
+    if isinstance(gespeichert := await store.async_load(), dict):
+        await store.async_save({**gespeichert, "data": data})
+    return alle
+
+
 def _liste_setzen(hass: HomeAssistant, entry: ConfigEntry, host: str, kennungen: list[str]) -> None:
     optionen = dict(entry.options or {})
     optionen[host] = {**(optionen.get(host) or {}), CONF_AUFGENOMMEN: kennungen[:LISTE_MAX]}
