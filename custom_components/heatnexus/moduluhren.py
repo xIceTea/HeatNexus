@@ -20,6 +20,8 @@ from .registrierung import kurzname
 SCHWELLE_S = 5 * 60
 # Am Touch kostet jede Anfrage eine Protokollzeile; eine falsche Uhr wirkt über Stunden.
 TAKT_S = 6 * 3600
+# Am Touch: alle so viele Minuten sendet er den Modulen seine Uhrzeit; 0 heißt nie.
+SENDEINTERVALL = "/WsAdmin/api/1.0/settings/systemtime/interval"
 
 
 def kennung(entry_id: str, host: str) -> str:
@@ -48,6 +50,22 @@ def _name(devices: list[dict], praefix: str) -> str:
             if str(d.get("oid", "")).startswith(anfang) and d.get("device_name"):
                 return kurzname(d["device_name"])
     return praefix
+
+
+async def sendeintervall(client: Any) -> int | None:
+    """Sendeintervall Uhrzeit/Datum des Touch in Minuten; `None`, wenn er es nicht nennt."""
+    try:
+        daten, status = await client._get(f"{client.basis}{SENDEINTERVALL}")
+        return int(daten["value"]) if status == 200 else None
+    except Exception:
+        return None
+
+
+async def _schluessel(client: Any) -> str:
+    """Am Touch der Rat zum Sendeintervall, solange er nicht nachweislich sendet."""
+    if not getattr(client, "ist_touch", False):
+        return "moduluhren"
+    return "moduluhren" if (await sendeintervall(client) or 0) > 0 else "moduluhren_touch"
 
 
 def abweichende(uhren: dict[str, dict], devices: list[dict]) -> list[str] | None:
@@ -100,8 +118,6 @@ class Uhrenpruefung:
             kennung(entry_id, host),
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
-            translation_key="moduluhren_touch"
-            if getattr(client, "ist_touch", False)
-            else "moduluhren",
+            translation_key=await _schluessel(client),
             translation_placeholders={"anlage": anlage, "module": ", ".join(module)},
         )

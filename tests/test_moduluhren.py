@@ -43,7 +43,7 @@ def _zeit(moduluhren):
     return JETZT.replace(tzinfo=moduluhren.dt_util.get_default_time_zone())
 
 
-def _client(uhren: dict[str, str], touch=False):
+def _client(uhren: dict[str, str], touch=False, intervall=(None, 404)):
     """Attrappe, die je Modul Datum und Uhrzeit liefert und jede Anfrage zählt."""
     werte = {}
     for praefix, uhrzeit in uhren.items():
@@ -55,9 +55,15 @@ def _client(uhren: dict[str, str], touch=False):
         gefragt.append(oid)
         return {"value": werte[oid]}, 200
 
+    async def _get(url, semaphore=None):
+        gefragt.append(url)
+        return intervall
+
     return SimpleNamespace(
+        basis="http://anlage",
         oids=set(werte),
         ist_touch=touch,
+        _get=_get,
         _datapoint_lesen=_datapoint_lesen,
         _wert_oder_none=lambda w: None if w in (None, "-.-", "") else str(w),
         gefragt=gefragt,
@@ -183,3 +189,32 @@ async def test_ein_lesefehler_haelt_den_abruf_nicht_auf(moduluhren, hinweise):
     await _pruefen(moduluhren, moduluhren.Uhrenpruefung(), client)
 
     assert hinweise == {"angelegt": [], "geloescht": []}
+
+
+INTERVALL = "http://anlage/WsAdmin/api/1.0/settings/systemtime/interval"
+
+
+@pytest.mark.parametrize(
+    ("antwort", "schluessel"),
+    [
+        (({"key": "systemtime/interval", "value": "0"}, 200), "moduluhren_touch"),
+        ((None, 404), "moduluhren_touch"),
+        (({"key": "systemtime/interval", "value": "10"}, 200), "moduluhren"),
+    ],
+)
+async def test_das_sendeintervall_ist_nur_bei_0_die_ursache(
+    moduluhren, hinweise, antwort, schluessel
+):
+    """Sendet der Touch die Uhrzeit, liegt es nicht an der Einstellung; ohne Antwort bleibt sie der Rat."""
+    client = _client({KESSEL: "22:30"}, touch=True, intervall=antwort)
+    await _pruefen(moduluhren, moduluhren.Uhrenpruefung(), client)
+
+    ((_, rest),) = hinweise["angelegt"]
+    assert rest["translation_key"] == schluessel
+    assert client.gefragt.count(INTERVALL) == 1
+
+
+async def test_bei_richtigen_uhren_fragt_niemand_nach_dem_intervall(moduluhren, hinweise):
+    client = _client({KESSEL: "21:03"}, touch=True)
+    await _pruefen(moduluhren, moduluhren.Uhrenpruefung(), client)
+    assert INTERVALL not in client.gefragt
