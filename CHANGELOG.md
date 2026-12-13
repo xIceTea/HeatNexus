@@ -51,6 +51,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Werte**
 - Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.
 - Ein Sensor ist nicht verfügbar, sobald der Fühler nach dem ersten Wert ausfällt.
+- BioWIN, LogWIN: Zwei Werte vom LON-Bus tragen wieder den Namen aus der Anlage.
 
 **Thermostat**
 - Der Heizkreis schaltet nach einer Vorgabe zurück, auch wenn die Betriebswahl kurz fehlt.
