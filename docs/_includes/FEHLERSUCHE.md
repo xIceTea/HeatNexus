@@ -68,6 +68,17 @@ HeatNexus meldet das unter *Einstellungen → System → Reparaturen* und im Rei
 Zeitprogramme. Der Eintrag verschwindet, sobald eine Schaltzeit auf Ein steht
 oder die Pumpe eine andere Steuerungsart nutzt.
 
+## Zeitprogramme laufen zur falschen Zeit
+
+Jedes Modul führt eine eigene Uhr. Zeitprogramme, Freigabezeiten und Absenkung
+laufen nach ihr, nicht nach der Uhr des Displays. Weicht sie mehr als 5 Minuten
+von Home Assistant ab, steht unter *Einstellungen → System → Reparaturen* ein
+Eintrag mit den betroffenen Modulen.
+
+Der InfoWIN Touch gibt seine Uhrzeit nur weiter, wenn unter Grundeinstellungen →
+Uhrzeit / Datum das „Sendeintervall Uhrzeit/Datum“ über 0 min steht. HeatNexus
+prüft die Uhren alle 6 Stunden; danach verschwindet der Eintrag von selbst.
+
 ## Ein Wert bleibt leer
 
 Antwortet die Steuerung auf einen Datenpunkt mit `404` oder mit `409` und

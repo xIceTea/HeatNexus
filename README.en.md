@@ -84,7 +84,7 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 - **Menu view:** It shows the operating levels of a device as on the control panel, including the service and factory level for a limited time.
 - **Gentle polling on the InfoWIN Touch:** In gentle mode you choose the runtime until the restart notice. The “Polling” card shows the requests per device.
 - **Faults:** They appear in plain text with remedies, plus the message list of the control panel.
-- **Monitoring:** Sensors report the system state, connection and response time per controller. Repairs list a faulty controller and system parts without values.
+- **Monitoring:** Sensors report the system state, connection and response time per controller. Repairs list a faulty controller, system parts without values and modules whose clock is wrong.
 - **Dashboard and blueprints:** A dashboard and seven automation blueprints are built from what the system provides.
 - **Languages:** Panel, datapoints and fault texts in German, English and Dutch.
 
