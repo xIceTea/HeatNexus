@@ -16,6 +16,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - „Standard wiederherstellen“ verwirft die eigene Wahl für Schnellzugriff und „Im Blick“ je Anlage.
 - Unter „Anordnung“ lassen sich die Einträge im Systemstatus je Anlage verschieben.
+- Die Karte „Abruf“ zählt, wie oft die Menüansicht heute geöffnet wurde.
 
 **Werte**
 - BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.
@@ -45,6 +46,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
 - Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.
 - „Alle Reiter zurücksetzen“ behält Farben und Kopfzeile der Darstellung.
+- Ohne Raumfühler als Entität am Heizkreis zeigt das Schaubild die Raumtemperatur des Thermostats.
 
 **Werte**
 - Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.

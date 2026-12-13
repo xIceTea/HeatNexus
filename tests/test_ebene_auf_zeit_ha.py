@@ -324,6 +324,30 @@ async def test_oeffnen_nach_dem_ablauf_oeffnet_neu(hass, hass_ws_client, anlage)
     ]
 
 
+async def test_jede_neue_sitzung_zaehlt_als_oeffnung_des_tages(hass, hass_ws_client, anlage):
+    """Nur eine neue Sitzung liest alle Menüs; ein zweites Öffnen hängt sich an die laufende."""
+    from datetime import timedelta
+
+    from custom_components.heatnexus.ebene_auf_zeit import oeffnungen_heute
+
+    def heute() -> int:
+        return oeffnungen_heute(hass, anlage.eintrag.entry_id, anlage.client.host)
+
+    ws = await hass_ws_client(hass)
+    assert heute() == 0
+    assert (await _oeffnen(hass, ws, anlage.kennung))["success"]
+    assert (await _senden(ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung))["success"]
+    assert heute() == 1
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
+    assert (await _oeffnen(hass, ws, anlage.kennung))["success"]
+    assert heute() == 2
+    zaehler = hass.data["heatnexus_ebene_auf_zeit_oeffnungen"]
+    schluessel = (anlage.eintrag.entry_id, anlage.client.host)
+    zaehler[schluessel] = (dt_util.now().date() - timedelta(days=1), 5)
+    assert heute() == 0, "der Zähler von gestern gilt heute nicht"
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
+
+
 async def test_hoechstdauer_und_verlaengern(hass, hass_ws_client, anlage):
     import time
 

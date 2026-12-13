@@ -234,4 +234,31 @@ const quelle = (kollektor = "6.0") => {
 ergebnis.quelle = quelle();
 ergebnis.quelle_ohne_temperatur = quelle("unavailable");
 
+// Der Heizkreis ohne eigene Entität für die Raumtemperatur: Die Zahl kommt vom Thermostat.
+const raum = (werteLage, temperatur, hass = {}, sprache) => {
+  const element = panel({ werte_lage: werteLage });
+  Object.assign(element._hass, hass);
+  if (sprache) element._sprache = sprache;
+  element._hass.states["climate.kreis"] = { state: "heat", attributes: { current_temperature: temperatur } };
+  const karte = element._schaubild({
+    schema_svg: anlage.schema_svg,
+    schema_breite: 448,
+    schema_werte: [
+      { entity: "climate.kreis", left: "50%", top: "60%", beschriftung: "Raum", name: "Raum", attribut: "current_temperature" },
+    ],
+  });
+  beobachter.at(-1).melden(448);
+  element._bindungen.forEach((binden) => binden());
+  return werteLage === "bild" ? marken(karte) : leisten(karte);
+};
+ergebnis.raum_bild = raum("bild", 21.5);
+ergebnis.raum_leiste = raum("unter", 21.5);
+ergebnis.raum_ohne_fuehler = raum("bild", null);
+// Wie ein Fühler daneben: Home Assistant schreibt Zahl und Einheit, Zehntel in °C, ganze Grad in °F.
+const formatierer = (zustand) => `${zustand.state} ${zustand.attributes.unit_of_measurement}`;
+ergebnis.raum_von_ha = raum("bild", 21, { formatEntityState: formatierer });
+ergebnis.raum_fahrenheit = raum("bild", 70.4, { formatEntityState: formatierer, config: { unit_system: { temperature: "°F" } } });
+// Spricht das Panel eine andere Sprache als der Nutzer, schreibt es die Zahl selbst.
+ergebnis.raum_panelsprache = raum("bild", 21.5, { formatEntityState: formatierer, locale: { language: "en" } }, "de");
+
 console.log(JSON.stringify(ergebnis));

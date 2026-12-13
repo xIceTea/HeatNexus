@@ -19,6 +19,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_call_later
+from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from . import aufnehmen, texte
@@ -91,6 +92,21 @@ class Offen:
 
 def _sitzungen(hass: HomeAssistant) -> dict[str, Offen]:
     return hass.data.setdefault(_DATEN, {})
+
+
+@callback
+def _oeffnung_zaehlen(hass: HomeAssistant, entry_id: str, host: str) -> None:
+    """Jede neue Sitzung liest alle Menüs; die Karte „Abruf“ zählt sie je Steuerung und Tag."""
+    heute = dt_util.now().date()
+    zaehler = hass.data.setdefault(f"{_DATEN}_oeffnungen", {})
+    tag, anzahl = zaehler.get((entry_id, host), (heute, 0))
+    zaehler[(entry_id, host)] = (heute, (anzahl if tag == heute else 0) + 1)
+
+
+def oeffnungen_heute(hass: HomeAssistant, entry_id: str, host: str) -> int:
+    """Wie oft die Menüansicht an dieser Steuerung heute eine Sitzung geöffnet hat."""
+    tag, anzahl = hass.data.get(f"{_DATEN}_oeffnungen", {}).get((entry_id, host), (None, 0))
+    return anzahl if tag == dt_util.now().date() else 0
 
 
 def _geraet_finden(hass: HomeAssistant, kennung: str) -> tuple[ConfigEntry, Any, str, int] | None:
@@ -184,6 +200,7 @@ def _neu_oeffnen(hass: HomeAssistant, kennung: str) -> Offen:
         raise SitzungFehler("unbekanntes_geraet")
     entry, client, praefix, fct_type = gefunden
     offen = _sitzungen(hass)[kennung] = Offen(Sitzung(client, praefix, fct_type), entry.entry_id)
+    _oeffnung_zaehlen(hass, entry.entry_id, client.host)
     _beim_entladen_schliessen(hass, entry)
     _lesen_starten(hass, kennung, offen, entry)
     return offen

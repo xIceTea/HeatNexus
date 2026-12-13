@@ -243,7 +243,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
     this._gewaehlteAnlagen().forEach((anlage) => {
       (anlage.schema_teile || []).forEach((teil) => {
         teil.werte.forEach((wert) => {
-          if (!vorrat.has(wert.entity)) vorrat.set(wert.entity, { ...wert, teil: teil.titel });
+          if (!wert.attribut && !vorrat.has(wert.entity)) vorrat.set(wert.entity, { ...wert, teil: teil.titel });
         });
       });
     });

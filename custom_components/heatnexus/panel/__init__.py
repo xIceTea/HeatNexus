@@ -65,7 +65,7 @@ from ..dashboard.anlagen import (
     gewaehlte_aussentemperatur,
     woerterbuch_der_anlage,
 )
-from ..ebene_auf_zeit import async_register_ebene_auf_zeit
+from ..ebene_auf_zeit import async_register_ebene_auf_zeit, oeffnungen_heute
 from ..entity import steuerung_kennung
 from ..formulare import uebersteuerung_gespeichert
 from ..registrierung import geraet_suchen
@@ -173,6 +173,9 @@ def _abruf_je_anlage(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
             # Die Wahl rechnet `heatnexus/sparbestand` nach dieser Geräte-ID durch.
             lage["geraet"] = geraet.id
             lage["sparbestand"] = fuer_das_panel(eintrag, host, coordinator.client.geraeteinfo)
+            lage["menueansicht_heute"] = oeffnungen_heute(
+                hass, eintrag.entry_id, coordinator.client.host
+            )
             je_anlage[geraet.id] = lage
     return je_anlage
 
