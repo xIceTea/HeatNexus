@@ -392,7 +392,10 @@ def test_werte_ohne_herstellernamen_heissen_wie_in_windhagers_texten(
     assert geraete.NAMEN[fct_type][adresse] == name
 
 
-def test_der_zustand_der_bivalenz_hat_auswahltexte(geraete):
-    """Die Herstellerdatei führt für `54/21` keine Tabelle."""
-    assert geraete.TABELLEN["54/21"][2] == "Nur Wärmepumpe"
-    assert len(geraete.TABELLEN["54/21"]) == 5
+def test_der_zustand_der_bivalenz_hat_auswahltexte():
+    """Die Herstellerdatei führt für `54/21` keine Tabelle; ohne eine wird es ein Zahlensensor."""
+    from custom_components.heatnexus.device_db import get_enum
+
+    assert get_enum("54/21")[2] == "Nur Wärmepumpe"
+    assert get_enum("54/21", "en")[2] == "Heat pump only"
+    assert len(get_enum("54/21", "nl")) == 5

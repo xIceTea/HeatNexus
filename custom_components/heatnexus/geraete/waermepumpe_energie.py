@@ -39,16 +39,5 @@ NAMEN: dict[str, str] = {
 NUR_BUS: tuple[str, ...] = ()
 ENTITAETEN: list[dict] = []
 
-# Die Herstellerdatei führt für den Zustand der Bivalenz keine Tabelle.
-TABELLEN: dict[str, dict[int, str]] = {
-    "54/21": {
-        0: "Keiner",
-        1: "Wechsel zur Wärmepumpe",
-        2: "Nur Wärmepumpe",
-        3: "Beide",
-        4: "Nur BioWIN oder E-Heizung",
-    }
-}
-
 # Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.
 WAEHLBAR: dict[str, tuple[int, ...]] = {"50/5": (1, 2, 3, 4, 5, 7)}

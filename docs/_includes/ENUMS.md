@@ -3,7 +3,7 @@
 **Erzeugt aus `device_db.json` – nicht von Hand ändern.**
 Neu erzeugen mit `python tools/build_datenpunkte_doku.py`.
 
-167 Auswahltabellen. Sie sind **keine Listen**: Die Zahlen haben
+168 Auswahltabellen. Sie sind **keine Listen**: Die Zahlen haben
 Lücken, weil nicht jede Anlage jeden Wert kennt. Zusätzlich meldet die Anlage
 im Feld `enum` ihrer Metadaten, welche Werte sie tatsächlich zulässt – erst
 das ergibt die Auswahl, die HeatNexus anbietet.
@@ -1169,6 +1169,16 @@ Derzeit ist das bei keiner nötig.
 | 0 | AUS |
 | 1 | EIN |
 | 2 | Notbetrieb |
+
+### `54/21`
+
+| Wert | Bedeutung |
+|---|---|
+| 0 | Keiner |
+| 1 | Wechsel zur Wärmepumpe |
+| 2 | Nur Wärmepumpe |
+| 3 | Beide |
+| 4 | Nur BioWIN oder E-Heizung |
 
 ### `54/33`
 
