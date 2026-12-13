@@ -1031,6 +1031,18 @@ async def test_ein_bestaetigtes_aber_nicht_uebernommenes_programm_wird_gemeldet(
     assert fehler.value.translation_key == "zeitprogramm_nicht_uebernommen"
 
 
+async def test_deutsche_tageskuerzel_und_dezimalkomma_gelten_als_uebernommen(sensoren):
+    """Manche Baureihen liefern Tage und Werte so, wie sie das Bedienteil zeigt."""
+    entity = _heizprogramm(
+        sensoren,
+        [{"weekdays": ["Mo", "Di", "So"], "switchPoints": [{"time": "07:00", "value": "20,5"}]}],
+    )
+
+    await entity.async_set_time_program(
+        weekdays=["Mo", "Tu", "Su"], switch_points=[{"time": "07:00", "value": 20.5}]
+    )
+
+
 async def test_anders_zusammengefasste_bloecke_gelten_als_uebernommen(sensoren):
     """Je Tag dieselben Schaltpunkte; die Steuerung darf Blöcke anders schneiden."""
     entity = _heizprogramm(

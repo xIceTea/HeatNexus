@@ -70,30 +70,32 @@ def gleicher_wert(a: object, b: object) -> bool:
 
 
 def _wert_als_text(wert: object) -> str:
-    zahl = endliche_zahl(wert)
+    zahl = endliche_zahl(wert.replace(",", ".") if isinstance(wert, str) else wert)
     return f"{zahl:g}" if zahl is not None else str(wert)
 
 
-def _schaltpunkte_je_tag(bloecke: list) -> dict[str, list[tuple[str, str]]]:
+def _schaltpunkte_je_tag(bloecke: list, codes: dict[str, str]) -> dict[str, list[tuple[str, str]]]:
     tage: dict[str, list[tuple[str, str]]] = {}
-    for block in bloecke:
+    for block in (b for b in bloecke if isinstance(b, dict)):
         punkte = sorted(
             (str(p.get("time")), _wert_als_text(p.get("value")))
             for p in block.get("switchPoints") or []
+            if isinstance(p, dict)
         )
         for tag in block.get("weekdays") or []:
-            tage[str(tag)] = punkte
+            tage[codes.get(str(tag).strip().lower(), str(tag))] = punkte
     return tage
 
 
-def programm_uebernommen(gesendet: list, gelesen: list) -> bool:
+def programm_uebernommen(gesendet: list, gelesen: list, codes: dict[str, str]) -> bool:
     """Ob die Steuerung jeden geschriebenen Tag mit denselben Schaltpunkten zurückliefert.
 
-    Verglichen wird je Wochentag, weil die Steuerung Blöcke anders zusammenfassen darf.
+    Je Wochentag verglichen, weil die Steuerung Blöcke anders zusammenfassen darf;
+    `codes` führt Tagesnamen jeder Sprache auf den Code der Schnittstelle.
     """
-    soll = _schaltpunkte_je_tag(gesendet)
-    ist = _schaltpunkte_je_tag(gelesen)
-    return all(ist.get(tag) == punkte for tag, punkte in soll.items())
+    soll = _schaltpunkte_je_tag(gesendet, codes)
+    ist = _schaltpunkte_je_tag(gelesen, codes)
+    return all(ist.get(tag, []) == punkte for tag, punkte in soll.items())
 
 
 def gelesene_ebenen(levels) -> list[str]:

@@ -426,5 +426,7 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
             daten.setdefault("objects", {})[full_oid] = geschrieben
             self.coordinator.async_update_listeners()
         # Manche Fassungen bestätigen auch ein abgelehntes Objekt; erst das Nachlesen zeigt es.
-        if geschrieben is not None and not programm_uebernommen(value, geschrieben):
+        if geschrieben is not None and not programm_uebernommen(
+            value, geschrieben, self._DAY_NORMALIZE
+        ):
             raise mit_text(WindhagerWriteError, "zeitprogramm_nicht_uebernommen", oid=full_oid)

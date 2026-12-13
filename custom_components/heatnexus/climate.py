@@ -642,7 +642,7 @@ class WindhagerThermostatClimate(WindhagerBaseThermostat):
         # Manche Fassungen bestätigen auch einen abgelehnten Namen; erst das Nachlesen zeigt es.
         gelesen, status = await self.client.fetch_object(oid)
         zurueck = str(gelesen.get("value", name)) if isinstance(gelesen, dict) else name
-        if status == 200 and zurueck.rstrip(" \x00") != name.rstrip():
+        if status == 200 and zurueck.split("\x00", 1)[0].rstrip() != name.rstrip():
             raise mit_text(WindhagerWriteError, "name_nicht_uebernommen", oid=oid)
         _LOGGER.info("Heizkreis %s heißt jetzt „%s“", oid, name)
 

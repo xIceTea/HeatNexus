@@ -51,6 +51,14 @@ async def test_ein_name_ueber_20_byte_wird_abgelehnt(hass):
     klima.coordinator.client.write_object.assert_not_awaited()
 
 
+async def test_reste_hinter_dem_nul_zaehlen_nicht(hass):
+    """Ein kürzerer Name endet mit NUL; dahinter kann der alte Name stehen."""
+    klima = _klima("Haus\x00nhaus")
+    klima.hass = hass
+
+    await klima.async_umbenennen("Haus")
+
+
 async def test_ein_bestaetigter_aber_nicht_uebernommener_name_wird_gemeldet(hass):
     from custom_components.heatnexus.exceptions import WindhagerWriteError
 
