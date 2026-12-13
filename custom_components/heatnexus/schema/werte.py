@@ -6,6 +6,7 @@ es eine Vorlage, aus der `module` die zeichenbaren Anlagenteile bildet.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import contextlib
 import re
 from typing import Any
@@ -63,6 +64,11 @@ BRENNKAMMER_IST = r"brennerkammertemperatur|brennkammertemperatur"
 # Temperatur, über null heißt Anforderung. Er hat Vorrang vor 0/7, denn dessen
 # Fühler misst bei einer Fernwärmeübergabe den Speicher der anderen Seite.
 ANALOG_SOLLWERT = r"^analog[- ]sollwert$"
+
+
+# Ist `0/1` Raumtemperatur Aktueller Wert abgeschaltet, liest der Thermostat sie trotzdem;
+# das Schaubild zeigt dann sein Attribut.
+RAUM_AUS_KLIMA = "current_temperature"
 
 
 KESSELLEISTUNG_IST = r"kesselleistung"
@@ -397,7 +403,17 @@ def _werte(
     for muster, beschriftung, schluessel in _werte_je_art(art, kesselwert):
         if (treffer := finde(entitaeten, muster, *schluessel)) is not None:
             werte.append({"entity_id": treffer["entity_id"], "beschriftung": beschriftung})
+    if art == "heizkreis" and not any(w["beschriftung"] == "Raum" for w in werte):
+        werte += _raum_aus_klima(entitaeten)
     return werte
+
+
+def _raum_aus_klima(entitaeten: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Die Raumtemperatur des Thermostats, wenn der Heizkreis keine eigene Entität dafür führt."""
+    klima = next((e for e in entitaeten if e.get("bereich") == "climate"), None)
+    if klima is None:
+        return []
+    return [{"entity_id": klima["entity_id"], "beschriftung": "Raum", "attribut": RAUM_AUS_KLIMA}]
 
 
 def _pumpe(entitaeten: list[dict[str, Any]], art: str) -> str | None:
@@ -474,7 +490,9 @@ def teil_kennung(teil: dict[str, Any]) -> str:
 
 
 def waehlbare_werte(
-    teile: list[dict[str, Any]], kesselwert: str | None = None
+    teile: list[dict[str, Any]],
+    kesselwert: str | None = None,
+    buch: Callable[[str], str] | None = None,
 ) -> list[dict[str, Any]]:
     """Je Anlagenteil die Werte, die zur Auswahl stehen, samt Vorgabe.
 
@@ -495,6 +513,18 @@ def waehlbare_werte(
         ]
         if not werte:
             continue
+        vorgabe = _werte(teil["entitaeten"], _vorlagenart(teil, art), kesselwert)
+        # Die Raumtemperatur vom Thermostat lässt sich abwählen wie jeder andere Wert.
+        werte += [
+            {
+                "entity": w["entity_id"],
+                "name": (buch or str)("Raumtemperatur"),
+                "symbol": symbol_fuer_wert({"schluessel": "room_temperature"}),
+                "attribut": w["attribut"],
+            }
+            for w in vorgabe
+            if w.get("attribut")
+        ]
         liste.append(
             {
                 "id": teil_kennung(teil),
@@ -502,10 +532,7 @@ def waehlbare_werte(
                 "art": art,
                 "symbol": symbol_je_fct(teil.get("fct_type")),
                 "werte": sorted(werte, key=lambda w: w["name"]),
-                "vorgabe": [
-                    w["entity_id"]
-                    for w in _werte(teil["entitaeten"], _vorlagenart(teil, art), kesselwert)
-                ],
+                "vorgabe": [w["entity_id"] for w in vorgabe],
             }
         )
     return liste

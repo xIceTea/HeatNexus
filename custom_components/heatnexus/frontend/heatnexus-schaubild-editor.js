@@ -122,8 +122,9 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   _alleWerte() {
     const gesehen = new Map();
     this._teile().forEach((teil) => {
+      // Die Raumtemperatur vom Thermostat gibt es nur im Bild; in der Liste stünde dort sein Zustand.
       teil.werte.forEach((wert) => {
-        if (!gesehen.has(wert.entity)) {
+        if (!wert.attribut && !gesehen.has(wert.entity)) {
           gesehen.set(wert.entity, { value: wert.entity, label: `${teil.titel} · ${wert.name}` });
         }
       });

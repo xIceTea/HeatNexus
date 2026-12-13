@@ -544,6 +544,8 @@ def _wertmarke(
     return {
         "type": "state-label",
         "entity": wert["entity_id"],
+        # Die Raumtemperatur vom Thermostat steht in einem Attribut; `picture-elements` liest es selbst.
+        **({"attribute": wert["attribut"]} if wert.get("attribut") else {}),
         "prefix": f"{name} " if kurz else "",
         # Der kurze Name des Werts; unter dem Bild steht jede Zahl mit ihm.
         "name": name,

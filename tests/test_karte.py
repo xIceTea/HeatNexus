@@ -442,6 +442,46 @@ def test_ohne_auswahl_bleibt_alles_wie_bisher(karte, anlage):
     )
 
 
+def _heizkreis(*werte: tuple[str, str]) -> dict:
+    kreis = _teil("Heizkreis", 14, [("sensor.vorlauf", "Vorlauftemperatur Ist"), *werte])
+    kreis["entitaeten"].append(
+        {"entity_id": "climate.kreis", "name": "Heizkreis", "hat_wert": True, "bereich": "climate"}
+    )
+    return kreis
+
+
+def test_ohne_raumfuehler_nimmt_das_schaubild_die_temperatur_des_thermostats(werte, karte):
+    """`0/1` Raumtemperatur Aktueller Wert ist ab Werk aus; der Thermostat liest sie trotzdem."""
+    anlage = {"name": "Anlage", "teile": [_heizkreis()]}
+    englisch = {"Raumtemperatur": "Room temperature"}
+    nutzdaten = karte.schaubild_nutzdaten(anlage, buch=lambda text: englisch.get(text, text))
+    raum = [w for w in nutzdaten["schema_werte"] if w["entity"] == "climate.kreis"]
+    assert raum == [{**raum[0], "beschriftung": "Raum", "attribut": "current_temperature"}], (
+        "Raumtemperatur vom Thermostat fehlt im Schaubild"
+    )
+    bild = karte.anlagenschema(anlage["teile"])
+    marke = next(e for e in bild["elements"] if e["entity"] == "climate.kreis")
+    assert marke["attribute"] == "current_temperature"
+    teil = nutzdaten["schema_teile"][0]
+    assert "climate.kreis" in teil["vorgabe"]
+    assert {"entity": "climate.kreis", "name": "Room temperature"}.items() <= next(
+        w for w in teil["werte"] if w["entity"] == "climate.kreis"
+    ).items()
+
+
+def test_mit_raumfuehler_bleibt_seine_entitaet_im_schaubild(karte):
+    anlage = {"teile": [_heizkreis(("sensor.raum", "Raumtemperatur Ist"))]}
+    eintraege = {e["entity"] for e in karte.anlagenschema(anlage["teile"])["elements"]}
+    assert eintraege == {"sensor.vorlauf", "sensor.raum"}
+
+
+def test_eine_auswahl_ohne_thermostat_zeigt_keine_raumtemperatur(werte, karte):
+    teile = [_heizkreis()]
+    auswahl = {werte.waehlbare_werte(teile)[0]["id"]: ["sensor.vorlauf"]}
+    eintraege = {e["entity"] for e in karte.anlagenschema(teile, auswahl=auswahl)["elements"]}
+    assert eintraege == {"sensor.vorlauf"}
+
+
 def test_der_editor_gliedert_nach_anlagenteilen(durchlauf):
     """Überkategorien wie bei den Flusskarten: Abschnitt je Anlagenteil."""
     assert durchlauf["abschnitteJeTeil"] == ["PuroWIN", "B-PLMi PUFFER", "UML Heizkreis"]

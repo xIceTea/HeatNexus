@@ -48,8 +48,23 @@ export const SchaubildWerteMixin = (Basis) =>
 
     /** Ohne Wert keine Zahl; der Befüllgrad bleibt auch bei 0 % weg. */
     _wertDa(eintrag) {
+      if (eintrag.attribut) return this._attributwert(eintrag) !== null;
       if (!this._hatWert(eintrag.entity)) return false;
       return !eintrag.fuellgrad || (this._zahl(eintrag.entity) || 0) > 0;
+    }
+
+    /** Die Raumtemperatur vom Thermostat: eine Zahl aus seinen Attributen, ohne sie `null`. */
+    _attributwert(eintrag) {
+      const zustand = this._zustand(eintrag.entity);
+      const wert = zustand && zustand.attributes ? zustand.attributes[eintrag.attribut] : null;
+      return wert === null || wert === undefined || !Number.isFinite(Number(wert)) ? null : Number(wert);
+    }
+
+    /** Der Text einer Zahl im Bild; ein Attribut des Thermostats ist eine Temperatur. */
+    _markentext(eintrag) {
+      if (!eintrag.attribut) return this._text(eintrag.entity);
+      const wert = this._attributwert(eintrag);
+      return wert === null ? "–" : `${this._zahlText(wert)}\u202f°C`;
     }
 
     /** Die Zahlen an den Anlagenteilen einer Reihe. */
@@ -75,7 +90,7 @@ export const SchaubildWerteMixin = (Basis) =>
     _quellentitel(gruppe) {
       return gruppe
         .filter((eintrag) => this._wertDa(eintrag))
-        .map((eintrag) => `${eintrag.beschriftung || eintrag.name || ""} ${this._text(eintrag.entity)}`.trim())
+        .map((eintrag) => `${eintrag.beschriftung || eintrag.name || ""} ${this._markentext(eintrag)}`.trim())
         .join(", ");
     }
 
@@ -112,7 +127,7 @@ export const SchaubildWerteMixin = (Basis) =>
             name.textContent = eintrag.beschriftung;
             marke.append(name, " ");
           }
-          marke.append(this._text(eintrag.entity));
+          marke.append(this._markentext(eintrag));
           if (haupt) marke.title = this._quellentitel(gruppe);
         });
       });
@@ -142,7 +157,7 @@ export const SchaubildWerteMixin = (Basis) =>
         this._bindungen.push(() => {
           const da = this._wertDa(eintrag);
           zeile.hidden = !da;
-          zahl.textContent = da ? this._text(eintrag.entity) : "";
+          zahl.textContent = da ? this._markentext(eintrag) : "";
         });
       });
       return leiste;

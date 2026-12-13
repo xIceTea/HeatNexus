@@ -167,7 +167,7 @@ def schaubild_nutzdaten(
         # schrumpfen, nicht in Bildpunkten stehenbleiben.
         "schema_breite": bild.get("breite") if bild else None,
         # Was sich einstellen lässt: je Anlagenteil die Werte dieser Anlage.
-        "schema_teile": waehlbare_werte(anlage["teile"], anlage.get("kesselwert")),
+        "schema_teile": waehlbare_werte(anlage["teile"], anlage.get("kesselwert"), buch),
         # Die gezeichneten Anlagenteile und die Zeichnungen, die zur Wahl stehen.
         "schema_zeichenbar": bild.get("zeichenbar") if bild else [],
         "schema_bauteile": bauteilnamen(),
@@ -214,6 +214,7 @@ def _wertmarken(elemente: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "beschriftung": el["prefix"].strip() or None,
             "name": el.get("name"),
             **({"quelle": el["quelle"]} if el.get("quelle") else {}),
+            **({"attribut": el["attribute"]} if el.get("attribute") else {}),
         }
         for el in elemente
     ]

@@ -45,6 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
 - Dauern mit Nachkommastelle stehen in derselben Einheit wie ganze, auf Niederländisch also „2,3 u“.
 - „Alle Reiter zurücksetzen“ behält Farben und Kopfzeile der Darstellung.
+- Das Schaubild zeigt die Raumtemperatur am Heizkreis vom Thermostat, wenn deren Entität deaktiviert ist.
 
 **Werte**
 - Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.

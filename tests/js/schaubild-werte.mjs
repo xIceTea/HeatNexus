@@ -234,4 +234,23 @@ const quelle = (kollektor = "6.0") => {
 ergebnis.quelle = quelle();
 ergebnis.quelle_ohne_temperatur = quelle("unavailable");
 
+// Der Heizkreis ohne eigene Entität für die Raumtemperatur: Die Zahl kommt vom Thermostat.
+const raum = (werteLage, temperatur) => {
+  const element = panel({ werte_lage: werteLage });
+  element._hass.states["climate.kreis"] = { state: "heat", attributes: { current_temperature: temperatur } };
+  const karte = element._schaubild({
+    schema_svg: anlage.schema_svg,
+    schema_breite: 448,
+    schema_werte: [
+      { entity: "climate.kreis", left: "50%", top: "60%", beschriftung: "Raum", name: "Raum", attribut: "current_temperature" },
+    ],
+  });
+  beobachter.at(-1).melden(448);
+  element._bindungen.forEach((binden) => binden());
+  return werteLage === "bild" ? marken(karte) : leisten(karte);
+};
+ergebnis.raum_bild = raum("bild", 21.5);
+ergebnis.raum_leiste = raum("unter", 21.5);
+ergebnis.raum_ohne_fuehler = raum("bild", null);
+
 console.log(JSON.stringify(ergebnis));

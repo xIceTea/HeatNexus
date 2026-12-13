@@ -147,3 +147,10 @@ def test_fehlt_der_ersten_marke_der_wert_zeigt_die_quelle_die_naechste(werte):
 def test_marken_ohne_quelle_bleiben_ohne_tooltip(werte):
     assert werte["puffer_zwei"]["marken"] == ["60.5 °C", "46.6 °C"]
     assert "quelle" not in json.dumps(werte["bild_marken"])
+
+
+def test_die_raumtemperatur_kommt_vom_thermostat(werte):
+    """Ohne Entität für `0/1` zeigt das Schaubild das Attribut des Thermostats, ohne Fühler nichts."""
+    assert werte["raum_bild"] == ["Raum 21,5\u202f°C"]
+    assert werte["raum_leiste"] == [[[], ["Raum21,5\u202f°C"]]]
+    assert werte["raum_ohne_fuehler"] == []
