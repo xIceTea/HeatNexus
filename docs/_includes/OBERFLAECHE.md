@@ -147,7 +147,9 @@ HeatNexus Messwerte, Betriebswerte und Einstellwerte liest. An einem
 [InfoWIN Touch](#infowin-touch) stehen dazu die gezählten Abfragen und das
 voraussichtliche Datum des Neustart-Hinweises. Eine Tabelle listet je Gerät,
 wie viele Abfragen ein Durchlauf kostet. Daran ist abzulesen, wo das
-Abschalten nicht gebrauchter Entitäten am meisten spart.
+Abschalten nicht gebrauchter Entitäten am meisten spart. Darunter steht, wie
+oft die [Menüansicht](#ebene-auf-zeit) heute geöffnet wurde. Beim Öffnen fragt
+HeatNexus alle Menüs des Geräts einmal ab.
 
 An einem InfoWIN Touch mit Software 2.x lassen sich dort im Abschnitt
 „Sparbestand“ Thermostat, Automatik, Auswertung und Brennstoff abwählen. Eine

@@ -66,7 +66,8 @@ export const AbrufMixin = (Basis) =>
         this._abrufProfil(abruf),
         ...this._abrufAbstaende(abruf),
         ...this._abrufProtokoll(abruf, protokoll),
-        ...this._abrufJeGeraet(abruf)
+        ...this._abrufJeGeraet(abruf),
+        ...this._abrufMenueansicht(abruf)
       );
       const sparbestand = this._sparbestandAbschnitt(abruf);
       if (sparbestand) karte.appendChild(sparbestand);
@@ -218,6 +219,12 @@ export const AbrufMixin = (Basis) =>
         tabelle,
         knoten("p", "ab-neben", this._t("Eine deaktivierte Entität erzeugt keine Abfrage.")),
       ];
+    }
+
+    /** Jede Öffnung der Menüansicht liest alle Menüs einmal; am Touch zählt das im Protokoll mit. */
+    _abrufMenueansicht(abruf) {
+      if (typeof abruf.menueansicht_heute !== "number") return [];
+      return [this._abrufZeile(this._t("Öffnungen der Menüansicht heute"), this._abrufZahl(abruf.menueansicht_heute))];
     }
 
     _abrufTabellenzeile(name, anzahl) {

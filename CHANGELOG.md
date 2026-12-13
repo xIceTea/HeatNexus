@@ -16,6 +16,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - „Standard wiederherstellen“ verwirft die eigene Wahl für Schnellzugriff und „Im Blick“ je Anlage.
 - Unter „Anordnung“ lassen sich die Einträge im Systemstatus je Anlage verschieben.
+- Die Karte „Abruf“ zählt, wie oft die Menüansicht heute geöffnet wurde.
 
 **Werte**
 - BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.

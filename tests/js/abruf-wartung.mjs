@@ -121,6 +121,17 @@ const faelle = [];
   faelle.push("Standard ohne Touch: kein Protokoll, Abstände in Minuten");
 }
 
+// --- Menüansicht: Öffnungen heute, an jeder Steuerung --------------------------
+{
+  const titel = "Öffnungen der Menüansicht heute";
+  const touch = karteVon(panelBauen(lage({ menueansicht_heute: 3 })));
+  erwarten(wert(touch, titel) === "3", `Öffnungen der Menüansicht: ${JSON.stringify(zeilen(touch))}`);
+  const andere = karteVon(panelBauen(lage({ profil: "standard", touch: false, menueansicht_heute: 0 })));
+  erwarten(wert(andere, titel) === "0", "ohne Touch fehlt die Zahl der Öffnungen");
+  erwarten(!wert(karteVon(panelBauen(lage())), titel), "ohne Zähler vom Server steht eine Zeile da");
+  faelle.push("Menüansicht: Öffnungen heute am Touch und an anderen Steuerungen");
+}
+
 // --- Erster Hinweis: Abzeichen, Meldung, Punkt am Reiter -----------------------
 {
   const element = panelBauen(lage({ protokoll: { anfragen: 139400, hinweis_erreicht: true } }));
@@ -194,7 +205,7 @@ const faelle = [];
 // --- Englisch: Texte, Zahlen und Datum in der Sprache der Anlage ---------------
 {
   const texte = [];
-  [lage(), lage({ profil: "standard", protokoll: { anfragen: 136900, hinweis_erreicht: true } })].forEach((abruf) => {
+  [lage({ menueansicht_heute: 2 }), lage({ profil: "standard", protokoll: { anfragen: 136900, hinweis_erreicht: true } })].forEach((abruf) => {
     const karte = karteVon(panelBauen(abruf, { sprache: "en" }));
     const sammeln = (knoten) => {
       ["aria-label", "title"].forEach((merkmal) => knoten.getAttribute(merkmal) && texte.push(knoten.getAttribute(merkmal)));
