@@ -482,6 +482,29 @@ def test_eine_auswahl_ohne_thermostat_zeigt_keine_raumtemperatur(werte, karte):
     assert eintraege == {"sensor.vorlauf"}
 
 
+def test_ein_abgeschalteter_raumfuehler_laesst_den_thermostat_zeigen(karte):
+    """`0/1` aus: Die Entität liegt unter `ruhend`, das Schaubild liest den Thermostat."""
+    kreis = _heizkreis()
+    kreis["ruhend"] = _teil("", 14, [("sensor.raum", "Raumtemperatur Ist")])["entitaeten"]
+    marken = {e["entity"]: e for e in karte.anlagenschema([kreis])["elements"]}
+    assert set(marken) == {"sensor.vorlauf", "climate.kreis"}
+    assert marken["climate.kreis"]["attribute"] == "current_temperature"
+
+
+def test_ein_gespeicherter_thermostat_zeigt_den_eingeschalteten_raumfuehler(werte, karte):
+    """Die Vorgabe wurde mit dem Thermostat gespeichert, später kam `0/1` dazu."""
+    alt = [_heizkreis()]
+    auswahl = {werte.waehlbare_werte(alt)[0]["id"]: ["sensor.vorlauf", "climate.kreis"]}
+    neu = [_heizkreis(("sensor.raum", "Raumtemperatur Ist"))]
+    elemente = karte.anlagenschema(neu, auswahl=auswahl)["elements"]
+    assert [e["entity"] for e in elemente] == ["sensor.vorlauf", "sensor.raum"]
+    assert not any("attribute" in e for e in elemente)
+    # Ist der Fühler zusätzlich gewählt, steht er trotzdem nur einmal im Bild.
+    auswahl = {k: [*v, "sensor.raum"] for k, v in auswahl.items()}
+    elemente = karte.anlagenschema(neu, auswahl=auswahl)["elements"]
+    assert [e["entity"] for e in elemente] == ["sensor.vorlauf", "sensor.raum"]
+
+
 def test_der_editor_gliedert_nach_anlagenteilen(durchlauf):
     """Überkategorien wie bei den Flusskarten: Abschnitt je Anlagenteil."""
     assert durchlauf["abschnitteJeTeil"] == ["PuroWIN", "B-PLMi PUFFER", "UML Heizkreis"]

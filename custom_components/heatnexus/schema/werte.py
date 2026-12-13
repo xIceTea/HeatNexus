@@ -551,13 +551,32 @@ def _gewaehlte_werte(
         w["entity_id"]: w for w in _werte(teil["entitaeten"], _vorlagenart(teil, art), kesselwert)
     }
     namen = {e["entity_id"]: e.get("name") or e["entity_id"] for e in teil["entitaeten"]}
-    werte = []
+    raum = _raum_statt_klima(teil["entitaeten"], bekannt)
+    werte: list[dict[str, Any]] = []
     for entity in gewaehlt:
-        if entity in bekannt:
-            werte.append(bekannt[entity])
-        elif entity in namen:
-            werte.append({"entity_id": entity, "beschriftung": namen[entity]})
+        wert = bekannt.get(entity) or raum.get(entity)
+        if wert is None and entity in namen:
+            wert = {"entity_id": entity, "beschriftung": namen[entity]}
+        if wert is not None and wert not in werte:
+            werte.append(wert)
     return werte
+
+
+def _raum_statt_klima(
+    entitaeten: list[dict[str, Any]], bekannt: dict[str, dict[str, Any]]
+) -> dict[str, dict[str, Any]]:
+    """Wofür ein gewählter Thermostat steht: den Raumfühler, sonst sein Attribut.
+
+    Gespeichert ist er, solange `0/1` Raumtemperatur Aktueller Wert aus war; sein
+    Zustand („Heizen“) gehört nicht ins Bild.
+    """
+    fuehler = next((w for w in bekannt.values() if w["beschriftung"] == "Raum"), None)
+    return {
+        e["entity_id"]: fuehler
+        or {"entity_id": e["entity_id"], "beschriftung": "Raum", "attribut": RAUM_AUS_KLIMA}
+        for e in entitaeten
+        if e.get("bereich") == "climate"
+    }
 
 
 def _quellentemperatur(teil: dict[str, Any]) -> list[dict[str, Any]]:
