@@ -399,9 +399,3 @@ def test_der_zustand_der_bivalenz_hat_auswahltexte():
     assert get_enum("54/21")[2] == "Nur Wärmepumpe"
     assert get_enum("54/21", "en")[2] == "Heat pump only"
     assert len(get_enum("54/21", "nl")) == 5
-
-
-def test_der_puffertransfer_heisst_am_kessel_nach_seiner_funktion():
-    from custom_components.heatnexus.geraete import biowin
-
-    assert biowin.NAMEN["60/13"] == "Puffertransfersteuerung aktiviert"

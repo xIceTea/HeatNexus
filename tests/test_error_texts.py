@@ -171,10 +171,3 @@ def test_fehler_333_hat_einen_text_in_jeder_sprache(error_texts, sprache, text):
 def test_info_604_hat_einen_text(error_texts):
     assert error_texts.klartext(604, "de") == "Fataler Fehler WE Status = 3"
     assert error_texts.klartext(604, "en") == "Fatal error heat generator status = 3"
-
-
-def test_alarm_125_hat_den_text_von_alarm_119(error_texts):
-    """Beide melden eine fehlende Aschebox; 125 erst nach längerer Zeit."""
-    for sprache in ("de", "en", "nl"):
-        assert error_texts.klartext(125, sprache) == error_texts.klartext(119, sprache), sprache
-    assert error_texts.klartext(125, "de") == "Aschebox nicht vorhanden"

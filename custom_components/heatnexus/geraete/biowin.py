@@ -52,8 +52,6 @@ NAMEN: dict[str, str] = {
     "14/80": "Heizflächenreinigung Dauer",
     # In der Tabelle heißt er wie der Heizkreismischer.
     "58/115": "Mischer Wärmeerzeuger",
-    # Die Tabelle nennt hier die Laufzeit des Puffer-Umschalters; am Kessel schaltet der Wert die Funktion.
-    "60/13": "Puffertransfersteuerung aktiviert",
     # „Gerätetyp" heißt auch 12/38; 39/61 meldet die Leistung in kW.
     "39/61": "Nennleistung",
     "43/103": "Wärmemengenzähler Auswahl",
