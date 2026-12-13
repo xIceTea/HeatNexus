@@ -75,12 +75,14 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Rückfrage beim Entfernen einer Steuerung nennt die Rücknahme von Eingriffen nur bei Automatik.
 - Englisch und Niederländisch nennen das Feld „Zugang“ in jedem Schritt gleich.
 - Einrichtung und Optionen erscheinen in der Sprache des Nutzers, unabhängig von der Anlage.
+- Die englische Erklärung zu den Zusatzwerten nennt die Auswahl „Custom“ statt des deutschen Namens.
 
 **Automatik**
 - Beim Entladen beendet Home Assistant jede Arbeit der Automatik im Hintergrund ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
 
 **Abruf**
 - Ein Programmfehler beim Abruf steht mit Traceback im Protokoll und meldet keine Störung ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
+- HeatNexus liest einen aus der Menüansicht aufgenommenen Wert einzeln, ohne alle Menüs neu einzulesen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
 
 ## [1.17.0-beta.2] - 2026-12-06
 

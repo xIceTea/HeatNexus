@@ -195,6 +195,70 @@ class ErkennungMixin:
         vorhanden = {d.get("id") for d in self.devices}
         return bool(self.aufgenommen - vorhanden - self.aufgenommen_geprueft)
 
+    async def aufgenommene_nachlegen(self) -> bool:
+        """Aufgenommene Adressen ohne Deskriptor einzeln anlegen, ohne die Menüs der Anlage zu lesen.
+
+        False heißt: Eine Adresse liegt an keiner bekannten Funktion; das klärt nur die volle Erkennung.
+        """
+        offen = self.aufgenommen - {d.get("id") for d in self.devices} - self.aufgenommen_geprueft
+        funktionen = {
+            praefix: {"fctType": d.get("fct_type"), "name": d.get("device_name")}
+            for d in self.devices
+            if d.get("oid")
+            and d.get("device_name")
+            and (praefix := self._praefix_aus_oid(d["oid"]))
+        }
+        je_funktion = {
+            praefix: {
+                oid: gnmn
+                for gnmn in self.aufgenommen_in(praefix)
+                if self._kennung(oid := f"{praefix}/{gnmn}/0") in offen
+            }
+            for praefix in funktionen
+        }
+        zugeordnet = {self._kennung(oid) for k in je_funktion.values() for oid in k}
+        if zugeordnet and not self._texte.namen:
+            self._texte = await self._lade_geraetetexte()
+        for praefix, kandidaten in je_funktion.items():
+            fct_type = funktionen[praefix]["fctType"]
+            ergaenzt = {*EXTRA_OIDS_BY_FCT.get(fct_type, ()), *get_programme(fct_type)}
+            layers = get_layers(fct_type) or {}
+            self._kandidaten_anlegen(kandidaten, ergaenzt, layers, funktionen[praefix], praefix)
+        ohne_antwort: set[str] = set()
+        if neu := [d for d in self.devices if d.get("id") in offen]:
+            try:
+                ohne_antwort = {self._kennung(o) for o in await self._nachgelegte_pruefen(neu)}
+            except BaseException:
+                self._nachgelegte_verwerfen(neu)
+                raise
+        # Ohne Antwort bleibt die Kennung offen; der nächste Start fragt sie wieder einzeln.
+        self.aufgenommen_geprueft |= zugeordnet - ohne_antwort
+        return offen <= zugeordnet
+
+    def _nachgelegte_verwerfen(self, neu: list[dict]) -> None:
+        """Halb angelegte Deskriptoren wieder entfernen; der nächste Start versucht es erneut."""
+        kennungen = {d["id"] for d in neu}
+        self.devices = [d for d in self.devices if d.get("id") not in kennungen]
+        self.oids -= {d["oid"] for d in neu}
+
+    async def _nachgelegte_pruefen(self, neu: list[dict]) -> set[str]:
+        """Die neuen Deskriptoren nach ihren Metadaten ausrichten; zurück kommen die Adressen ohne Antwort."""
+        meta, fehlt, luecken = await self._metadaten_lesen([d["oid"] for d in neu])
+        await self._programme_am_objekt(meta, fehlt)
+        weg = fehlt | luecken
+        behalten = [
+            d
+            for d in neu
+            if d["oid"] not in weg and self._deskriptor_verfeinern(d, meta.get(d["oid"]), meta)
+        ]
+        self._nachgelegte_verwerfen(neu)
+        self.devices += behalten
+        self.oids |= {d["oid"] for d in behalten}
+        if behalten:
+            self._namen_vereindeutigen()
+        self._compute_poll_oids()
+        return luecken
+
     async def _lade_geraetetexte(self) -> geraetetexte.Texte:
         """Das Textwerk der Steuerung lesen.
 
