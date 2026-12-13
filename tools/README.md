@@ -48,6 +48,7 @@ Abfrage. Eine Anlage darf auch als `192.0.2.10:8080` angegeben werden.
 | `stapel` | misst, ob `/api/1.0/datapoints?OID=` mehrere Adressen in einer Anfrage liest, und vergleicht Werte und Dauer mit Einzelabrufen |
 | `oid`, `objekt` | einzelnen Datenpunkt bzw. ein strukturiertes Objekt lesen |
 | `all` | alles nacheinander |
+| `schwaerzen` | schwärzt einen älteren Abzug nachträglich, Ordner statt Adresse angeben |
 
 Der Zugang wählt sich über `--user`. An der geprüften Baureihe liefern `USER`
 und `Service` denselben Umfang; der Schalter ist da, weil das für andere
@@ -66,5 +67,8 @@ Name aus der Datenbank, Wert, Einheit, Wertebereich, schreibbar, Enum, Typ.
 - Standard sind drei parallele Anfragen mit 30 s Zeitlimit und zwei
   Wiederholungen. Mehr Parallelität bringt nichts: Die Steuerung beantwortet
   Anfragen der Reihe nach, zusätzliche Anfragen warten nur woanders.
-- Der Zielordner enthält Anlagendaten (IP-Adressen, Messwerte) und ist über die
-  `.gitignore` vom Repository ausgeschlossen.
+- Seriennummer, MAC-Adresse, Netzangaben, Knotenkennungen und IP-Adressen
+  schwärzt die Sonde schon beim Abzug, die Dateien heißen dann `anlage<n>_…`.
+  Einen älteren Abzug schwärzt `python tools/heatnexus_probe.py schwaerzen probe`.
+- Messwerte bleiben im Abzug. Der Zielordner ist über die `.gitignore` vom
+  Repository ausgeschlossen.
