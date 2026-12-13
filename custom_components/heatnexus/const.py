@@ -396,8 +396,10 @@ PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG)
 CONF_LAUFZEIT = "laufzeit_tage"
 LAUFZEITEN_TAGE = (7, 14, 30, 60, 120)
 LAUFZEIT_VORGABE = 60
-# Feld der Einrichtung und der Optionen am InfoWIN Touch: Profil und Laufzeit in einer Liste.
+# Feld der Einrichtung am InfoWIN Touch (Profil und Laufzeit) und der Optionen sonst (Profil).
 CONF_ABRUF = "abruf"
+# Feld der Optionen am InfoWIN Touch; eigener Name, weil seine Erklärung die Tabelle trägt.
+CONF_ABRUF_TOUCH = "abruf_touch"
 # Was die Automatik je Heizkreis liest, auch ohne Entität; dort bleibt es im Schongang schnell.
 AUTOMATIK_ABRUF = ("2/9", "0/0", "1/2", "3/21", "3/2", "0/2", "3/58")
 # Einstellwerte, die auch die Steuerung oder ihr Programm umstellt; sie bleiben im mittleren Takt.

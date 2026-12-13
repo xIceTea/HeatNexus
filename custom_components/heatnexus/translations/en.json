@@ -33,7 +33,7 @@
           "count": "Number of controllers"
         },
         "data_description": {
-          "name": "Applies to the whole system. A place fits better than a boiler name, such as \"Basement\" or \"Barn\".",
+          "name": "Applies to the whole system. A place fits better than a boiler name, such as \"Basement\" or \"Barn\". Left empty, the system is called \"Heating\".",
           "count": "A separate step with address and password follows for each controller."
         }
       },
@@ -49,7 +49,7 @@
         },
         "data_description": {
           "username": "By default the system knows “USER” and “Service”. “Service” also returns the expert parameters. A different name can be entered.",
-          "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
+          "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the controller is called \"System {nummer}\".",
           "host": "HeatNexus queries the controller at this address on the home network. An address reserved in the router stays the same after a restart.",
           "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
           "password": "The password belongs to the selected account. HeatNexus sends it only to this controller."
@@ -141,7 +141,7 @@
       },
       "abruf": {
         "title": "Set up polling",
-        "description": "**{anlage}**: InfoWIN Touch, software {version}. The InfoWIN Touch writes every request to a log that only a restart without power clears. HeatNexus counts the requests and reports when the restart is due. HeatNexus never stops polling on its own.\n\nThis system needs about {schongang} requests per cycle in gentle mode and {standard} in standard mode. The list shows for each runtime how often HeatNexus reads measured values, operating values and settings. A value set in Home Assistant is read back right away. After the system has been read in, the options show the counted values.{software_hinweis}",
+        "description": "**{anlage}**: InfoWIN Touch, software {version}. The InfoWIN Touch writes every request to a log that only a restart without power clears. HeatNexus counts the requests and reports when the restart is due. HeatNexus never stops polling on its own.\n\nThis system needs about {schongang} requests per cycle in gentle mode and {standard} in standard mode. For each row, the table shows how often HeatNexus reads the values and when the notice appears:\n\n| | Measured values | Operating values | Settings | Days until notice |\n|:--|--:|--:|--:|--:|\n| Gentle mode, 7 days | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Gentle mode, 14 days | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Gentle mode, 30 days | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Gentle mode, 60 days | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Gentle mode, 120 days | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nThe times are estimates. A value set in Home Assistant is read back right away. After the system has been read in, the options show the counted values.\n\n**Software 2.x:** The device does not reliably restart on its own. After the notice, briefly cut power to the heating system. After setup, individual functions can be deselected for a reduced set on the \"Maintenance\" tab, card \"Polling\". This saves requests.",
         "data": {
           "abruf": "Profile and runtime until the restart notice"
         },
@@ -157,7 +157,15 @@
         "title": "Settings",
         "description": "What would you like to change?",
         "menu_options": {
-          "allgemein": "General (interface, help, polling)"
+          "allgemein": "General (interface, language, polling)",
+          "anlage_0": "{anlage_0}",
+          "anlage_1": "{anlage_1}",
+          "anlage_2": "{anlage_2}",
+          "anlage_3": "{anlage_3}",
+          "anlage_4": "{anlage_4}",
+          "anlage_5": "{anlage_5}",
+          "steuerung_neu": "Add controller",
+          "steuerung_entfernen": "Remove controller"
         }
       },
       "allgemein": {
@@ -202,10 +210,11 @@
       },
       "system": {
         "title": "Controller",
-        "description": "Settings for {anlage}. {bus_hinweis}{abruf_stand}",
+        "description": "Settings for {anlage}. {bus_hinweis}",
         "data": {
           "label": "Controller name",
           "abruf": "Profile",
+          "abruf_touch": "Profile and runtime until the restart notice",
           "ids_anpassen": "Rename entity IDs to the new name",
           "levels": "Levels",
           "enable_advanced": "Enable service/factory level right away",
@@ -241,7 +250,8 @@
           "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected.",
           "stromtarif": "Requires \"Activate Energy Pilot\" set to \"Yes\". \"Select mode Energy Pilot\" must be set to \"Variable electricity tariffs\" or \"PV surplus and variable electricity tariffs\". Every minute HeatNexus writes the price of the current hour, the price category and the daily minimum. Unchecked, HeatNexus writes nothing.",
           "stromtarif_quelle": "Preferably the market price, for example from EPEX Spot. The entity needs the attribute \"data\" with the prices of the whole day.",
-          "abruf": "In gentle mode HeatNexus reads settings less often, and right away after they are set from Home Assistant. On an InfoWIN Touch the runtime sets how often. In standard mode the polling interval applies."
+          "abruf": "In standard mode HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. A value set in Home Assistant is read back right away. Gentle mode needs about {ersparnis} % fewer requests.",
+          "abruf_touch": "InfoWIN Touch, software {version}. HeatNexus has counted {anzahl} requests since {seit}. The restart notice is expected on {am}.\n\n| | Measured values | Operating values | Settings | Days until notice |\n|:--|--:|--:|--:|--:|\n| Gentle mode, 7 days | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Gentle mode, 14 days | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Gentle mode, 30 days | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Gentle mode, 60 days | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Gentle mode, 120 days | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nThe times are estimates. In gentle mode HeatNexus reads settings less often, and right away after they are set from Home Assistant. In standard mode the polling interval applies.\n\n**Software 2.x:** The device does not reliably restart on its own. After the notice, briefly cut power to the heating system. Individual functions can be deselected for a reduced set on the \"Maintenance\" tab, card \"Polling\". This saves requests."
         }
       },
       "zusatzwerte": {
@@ -266,7 +276,7 @@
         },
         "data_description": {
           "username": "Out of the box the system knows \"USER\" and \"Service\". \"Service\" also delivers the specialist parameters.",
-          "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
+          "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the IP address is used.",
           "host": "HeatNexus queries the new controller at this address on the home network.",
           "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
           "password": "The password belongs to the selected account. HeatNexus sends it only to this controller."
@@ -285,6 +295,16 @@
       "steuerung_entfernen_bestaetigen": {
         "title": "Remove controller",
         "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities and history\n- Automations: {automatiken}\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
+        "data": {
+          "verstanden": "I understand and want to remove the controller"
+        },
+        "data_description": {
+          "verstanden": "Without this tick HeatNexus removes nothing."
+        }
+      },
+      "steuerung_entfernen_automatik": {
+        "title": "Remove controller",
+        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities and history\n- Automations: {automatiken}. Their interventions on the controller are reverted.\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
         "data": {
           "verstanden": "I understand and want to remove the controller"
         },
@@ -382,6 +402,33 @@
         "zaehler": "Counters",
         "schaltpunkt": "Switching points",
         "individuell": "Custom – continue to individual selection"
+      }
+    },
+    "abruf": {
+      "options": {
+        "schongang_7": "Gentle mode, 7 days",
+        "schongang_14": "Gentle mode, 14 days",
+        "schongang_30": "Gentle mode, 30 days",
+        "schongang_60": "Gentle mode, 60 days (recommended)",
+        "schongang_120": "Gentle mode, 120 days",
+        "standard": "Standard"
+      }
+    },
+    "profil": {
+      "options": {
+        "standard": "Standard",
+        "schongang": "Gentle mode"
+      }
+    },
+    "vorlagen": {
+      "options": {
+        "automatik_empfehlung": "HeatNexus – Report automation recommendation",
+        "betriebsdauer": "HeatNexus – Record operating time",
+        "heizkreis_abwesend": "HeatNexus – Lower heating circuit when away",
+        "legionellenschutz": "HeatNexus – Legionella protection",
+        "stoerung_melden": "HeatNexus – Report fault",
+        "vorrat_niedrig": "HeatNexus – Low fuel stock",
+        "wartung_warnungen": "HeatNexus – Maintenance warning with reminder"
       }
     }
   },

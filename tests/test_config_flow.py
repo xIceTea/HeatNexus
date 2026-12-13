@@ -848,13 +848,16 @@ async def test_das_entfernen_nennt_die_folgen_und_verlangt_den_haken(flow, monke
     ende = await optionen.async_step_steuerung_entfernen_bestaetigen({"verstanden": True})
 
     assert auswahl["step_id"] == "steuerung_entfernen"
-    assert frage["step_id"] == "steuerung_entfernen_bestaetigen"
+    assert frage["step_id"] == "steuerung_entfernen_automatik"
     assert frage["description_placeholders"] == {
         "anlage": "Stall (192.0.2.20)",
         "geraete": "3",
-        "automatiken": "Heizkreis 1. Ihre Eingriffe an der Steuerung werden zurückgenommen.",
+        "automatiken": "Heizkreis 1",
         "quellen": "Solaranlage",
     }
+    for sprache in ("de", "en", "nl"):
+        text = _uebersetzungen()[sprache]["options"]["step"]["steuerung_entfernen_automatik"]
+        assert "{automatiken}. " in text["description"], sprache
     assert ohne_haken["errors"] == {"base": "bestaetigung_fehlt"}
     assert ende == {"type": "abort", "reason": "steuerung_entfernt"}
     assert entfernt == [B]
@@ -1054,15 +1057,65 @@ def test_name_unbekannt_hat_einen_text(bereich, sprache):
 
 
 def test_der_hinweis_zum_sparbestand_spricht_in_den_optionen_nicht_von_der_einrichtung():
-    from custom_components.heatnexus import abrufwahl
+    deutsch = _uebersetzungen()["de"]
+    einrichtung = deutsch["config"]["step"]["abruf"]["description"]
+    optionen = deutsch["options"]["step"]["system"]["data_description"]["abruf_touch"]
 
-    info = {"version": "v2.0.11"}
+    assert "Nach der Einrichtung" in einrichtung
+    assert "Nach der Einrichtung" not in optionen
+    assert "Karte „Abruf“" in optionen
 
-    assert "Nach der Einrichtung" in abrufwahl.software_hinweis(str, info)
-    assert "Nach der Einrichtung" not in abrufwahl.software_hinweis(
-        str, info, in_der_einrichtung=False
+
+async def test_das_optionsmenue_steht_in_der_sprache_des_nutzers(flow, monkeypatch):
+    """Home Assistant beschriftet eine Liste von Schritten aus translations/, ein Wörterbuch nicht."""
+    from custom_components.heatnexus.const import MAX_SYSTEMS
+
+    optionen = _optionen_mit(
+        flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}, {"host": B, "label": "Stall"}], {}
     )
-    assert "Karte „Abruf“" in abrufwahl.software_hinweis(str, info, in_der_einrichtung=False)
+    menue = await optionen.async_step_init()
+
+    assert menue["menu_options"] == [
+        "allgemein",
+        "anlage_0",
+        "anlage_1",
+        "steuerung_neu",
+        "steuerung_entfernen",
+    ]
+    assert menue["description_placeholders"] == {
+        "anlage_0": "Kesselhaus (192.0.2.10)",
+        "anlage_1": "Stall (192.0.2.20)",
+    }
+    for sprache, daten in _uebersetzungen().items():
+        texte = daten["options"]["step"]["init"]["menu_options"]
+        assert {f"anlage_{i}" for i in range(MAX_SYSTEMS)} | set(menue["menu_options"]) <= set(
+            texte
+        ), sprache
+
+
+async def test_eine_siebte_steuerung_bietet_das_menue_nicht_an(flow, monkeypatch):
+    systeme = [{"host": f"192.0.2.{i}", "label": f"S{i}"} for i in range(1, 7)]
+    menue = await _optionen_mit(flow, monkeypatch, systeme, {}).async_step_init()
+
+    assert "steuerung_neu" not in menue["menu_options"]
+
+
+async def test_name_und_bezeichnung_tragen_keine_vorgabe_in_einer_sprache(flow, hass):
+    """Der Dialog kennt die Sprache des Nutzers nicht; leer bleibt die Vorgabe beim Speichern."""
+    import voluptuous as vol
+
+    hass.config.language = "de"
+    ablauf = flow.WindhagerConfigFlow()
+    ablauf.hass = hass
+
+    anlage = await ablauf.async_step_user()
+    steuerung = await ablauf.async_step_system()
+
+    for formular, feld in ((anlage, "name"), (steuerung, "label")):
+        marker = next(k for k in formular["data_schema"].schema if k == feld)
+        assert isinstance(marker, vol.Optional) and marker.default is vol.UNDEFINED, feld
+    await ablauf.async_step_user({"count": 1})
+    assert ablauf._name == "Heizung"
 
 
 async def test_ohne_automatik_kuendigt_das_entfernen_keine_ruecknahme_an(flow, monkeypatch):
@@ -1076,7 +1129,8 @@ async def test_ohne_automatik_kuendigt_das_entfernen_keine_ruecknahme_an(flow, m
     await optionen.async_step_steuerung_entfernen()
     frage = await optionen.async_step_steuerung_entfernen({"host": B})
 
-    assert frage["description_placeholders"]["automatiken"] == "keine"
+    assert frage["step_id"] == "steuerung_entfernen_bestaetigen"
+    assert frage["description_placeholders"]["automatiken"] == "–"
     for sprache in ("de", "en", "nl"):
         text = _uebersetzungen()[sprache]["options"]["step"]["steuerung_entfernen_bestaetigen"]
         assert "{automatiken}\n" in text["description"], sprache

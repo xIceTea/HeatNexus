@@ -17,6 +17,7 @@ if not ha_fehlt():
     from custom_components.heatnexus.client.abrufumfang import rechnung
     from custom_components.heatnexus.const import (
         CONF_ABRUF,
+        CONF_ABRUF_TOUCH,
         CONF_LAUFZEIT,
         CONF_PROFIL,
         CONF_UPDATE_INTERVAL,
@@ -53,34 +54,33 @@ def _feld(felder: dict, name: str):
     return next((k for k in felder if k == name), None)
 
 
-def _beschriftungen(felder: dict, name: str) -> list[str]:
-    return [o["label"] for o in felder[_feld(felder, name)].config["options"]]
+def _werte(felder: dict, name: str) -> list[str]:
+    return list(felder[_feld(felder, name)].config["options"])
 
 
 async def test_am_touch_ist_der_schongang_vorgewaehlt(monkeypatch):
-    felder = (await _optionen(TOUCH, monkeypatch))._abruffeld(HOST)
-    assert _feld(felder, CONF_ABRUF).default() == "schongang_60"
+    felder, _ = (await _optionen(TOUCH, monkeypatch))._abruf(HOST)
+    assert _feld(felder, CONF_ABRUF_TOUCH).default() == "schongang_60"
 
 
 async def test_ohne_touch_ist_der_standard_vorgewaehlt(monkeypatch):
-    felder = (await _optionen(OHNE_TOUCH, monkeypatch))._abruffeld(HOST)
+    felder, _ = (await _optionen(OHNE_TOUCH, monkeypatch))._abruf(HOST)
     assert _feld(felder, CONF_ABRUF).default() == PROFIL_STANDARD
 
 
 async def test_die_laufzeit_gibt_es_nur_am_touch(monkeypatch):
-    felder = (await _optionen(OHNE_TOUCH, monkeypatch))._abruffeld(HOST)
+    felder, _ = (await _optionen(OHNE_TOUCH, monkeypatch))._abruf(HOST)
     assert [str(k) for k in felder] == [CONF_ABRUF]
-    assert not any("Tage" in text for text in _beschriftungen(felder, CONF_ABRUF))
+    assert _werte(felder, CONF_ABRUF) == [PROFIL_STANDARD, PROFIL_SCHONGANG]
 
 
 async def test_jede_zeile_am_touch_nennt_drei_angaben_zur_frische(monkeypatch):
-    felder = (await _optionen(TOUCH, monkeypatch))._abruffeld(HOST)
-    zeilen = _beschriftungen(felder, CONF_ABRUF)
-    assert len(zeilen) == len(LAUFZEITEN_TAGE) + 1
-    for zeile in zeilen[:-1]:
-        for angabe in ("Messwerte", "Betriebswerte", "Einstellwerte"):
-            assert angabe in zeile, zeile
-    assert "Messwerte" in zeilen[-1] and "Einstellwerte" in zeilen[-1]
+    felder, platzhalter = (await _optionen(TOUCH, monkeypatch))._abruf(HOST)
+    assert len(_werte(felder, CONF_ABRUF_TOUCH)) == len(LAUFZEITEN_TAGE) + 1
+    for tage in LAUFZEITEN_TAGE:
+        for angabe in ("mess", "betrieb", "einstell", "tage"):
+            assert platzhalter[f"{angabe}_{tage}"], (angabe, tage)
+    assert platzhalter["standard_mess"] and platzhalter["standard_einstell"]
 
 
 @pytest.mark.parametrize("tage", [14, 120])
@@ -226,26 +226,16 @@ async def test_der_sensor_nennt_das_datum_des_hinweises(monkeypatch):
     assert neustart_hinweis.kennungen({HOST: ohne}) == set()
 
 
-def _deutsch(text: str) -> str:
-    return text
+def test_die_dauer_traegt_ein_einheitenzeichen_jeder_sprache():
+    assert abrufwahl.dauer(60) == "60 s"
+    assert abrufwahl.dauer(900) == "15 min"
+    assert abrufwahl.dauer(4 * 3600) == "4 h"
+    assert abrufwahl.dauer(5 * 86400) == "120 h"
 
 
-def test_die_dauer_nennt_die_einheit_als_wort():
-    assert abrufwahl.dauer(60, _deutsch) == "60 Sekunden"
-    assert abrufwahl.dauer(900, _deutsch) == "15 Minuten"
-    assert abrufwahl.dauer(4 * 3600, _deutsch) == "4 Stunden"
-    assert abrufwahl.dauer(5 * 86400, _deutsch) == "5 Tage"
-
-
-@pytest.mark.parametrize(("intervall", "standard"), [(60, "2 Minuten"), (300, "5 Minuten")])
+@pytest.mark.parametrize(("intervall", "standard"), [(60, "2 min"), (300, "5 min")])
 def test_der_takt_der_einstellwerte_folgt_dem_intervall(intervall, standard):
-    assert abrufwahl.einstelltakt(_deutsch, intervall)["einstell_standard"] == standard
-
-
-async def test_jede_zeile_mit_schaetzung_sagt_rund(monkeypatch):
-    felder = (await _optionen(TOUCH, monkeypatch))._abruffeld(HOST)
-    for zeile in _beschriftungen(felder, CONF_ABRUF):
-        assert "rund" in zeile, zeile
+    assert abrufwahl.einstelltakt(intervall)["einstell_standard"] == standard
 
 
 async def test_allgemein_zeigt_hoechstens_die_untergrenze_als_vorgabe(hass, monkeypatch):
@@ -355,3 +345,86 @@ async def test_die_schaetzung_laedt_die_datenbank_ausserhalb_der_ereignisschleif
 
     assert formular["step_id"] == "abruf"
     assert geladen_in and geladen_in[0] != threading.get_ident()
+
+
+# Zahlen mit Einheitenzeichen, ein Strich, ein Softwarestand oder ein ISO-Datum lesen sich in
+# jeder Sprache gleich; ein Wort darin käme in der Sprache von HeatNexus statt der des Nutzers.
+NEUTRAL = r"(< )?\d+( (s|min|h))?|–|\?|\d+(\.\d+)+|\d{4}-\d{2}-\d{2}"
+
+
+def _uebersetzungen() -> dict[str, dict]:
+    import json
+    from pathlib import Path
+
+    ordner = Path(abrufwahl.__file__).parent / "translations"
+    return {d.stem: json.loads(d.read_text(encoding="utf-8")) for d in ordner.glob("*.json")}
+
+
+def _platzhalter(text: str) -> set[str]:
+    import re
+
+    return set(re.findall(r"\{(\w+)\}", text))
+
+
+def _neutral(platzhalter: dict[str, str]) -> list[tuple[str, str]]:
+    import re
+
+    return [(k, v) for k, v in platzhalter.items() if not re.fullmatch(NEUTRAL, v)]
+
+
+def _auswahl_uebersetzt(auswahl: dict, sprache: dict) -> bool:
+    """Werte ohne Beschriftung; jeder steht unter dem Übersetzungsschlüssel der Auswahl."""
+    optionen = auswahl["options"]
+    texte = sprache["selector"][auswahl["translation_key"]]["options"]
+    return all(isinstance(o, str) for o in optionen) and set(optionen) == set(texte)
+
+
+async def test_der_abruf_der_einrichtung_steht_in_der_sprache_des_nutzers(hass):
+    from custom_components.heatnexus.config_flow import WindhagerConfigFlow
+
+    hass.config.language = "de"
+    ablauf = WindhagerConfigFlow()
+    ablauf.hass, ablauf.flow_id = hass, "abruf"
+    ablauf._systeme = [{"label": "X", "geraeteinfo": TOUCH, "funktionstypen": [9, 20]}]
+
+    formular = await ablauf.async_step_abruf()
+
+    platzhalter = formular["description_placeholders"]
+    auswahl = formular["data_schema"].schema[CONF_ABRUF].config
+    assert _neutral({k: v for k, v in platzhalter.items() if k != "anlage"}) == []
+    for sprache, daten in _uebersetzungen().items():
+        beschreibung = daten["config"]["step"]["abruf"]["description"]
+        assert _platzhalter(beschreibung) == set(platzhalter), sprache
+        assert _auswahl_uebersetzt(auswahl, daten), sprache
+
+
+@pytest.mark.parametrize(("info", "feld"), [(TOUCH, "abruf_touch"), (OHNE_TOUCH, "abruf")])
+async def test_der_abruf_der_optionen_steht_in_der_sprache_des_nutzers(info, feld, monkeypatch):
+    felder, platzhalter = (await _optionen(info, monkeypatch))._abruf(HOST)
+
+    auswahl = felder[_feld(felder, feld)].config
+    assert _neutral(platzhalter) == []
+    for sprache, daten in _uebersetzungen().items():
+        erklaerung = daten["options"]["step"]["system"]["data_description"][feld]
+        assert _platzhalter(erklaerung) <= set(platzhalter), sprache
+        assert _auswahl_uebersetzt(auswahl, daten), sprache
+
+
+async def test_allgemein_steht_in_der_sprache_des_nutzers(hass, monkeypatch):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
+    from custom_components.heatnexus.const import CONF_VORLAGEN, DOMAIN
+
+    hass.config.language = "de"
+    eintrag = MockConfigEntry(domain=DOMAIN, options={})
+    eintrag.add_to_hass(hass)
+    optionen = WindhagerOptionsFlow()
+    optionen.hass = hass
+    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
+
+    formular = await optionen.async_step_allgemein()
+
+    vorlagen = formular["data_schema"].schema[CONF_VORLAGEN].config
+    assert _neutral(formular["description_placeholders"]) == []
+    assert vorlagen["translation_key"] == "vorlagen"

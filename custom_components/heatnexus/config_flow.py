@@ -8,7 +8,6 @@ Adresse). In Home Assistant erscheint das als ein Gerät mit Untergeräten.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import date
 import ipaddress
 import logging
 import re
@@ -62,6 +61,7 @@ from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
     BEFUND_UMZUG,
     CONF_ABRUF,
+    CONF_ABRUF_TOUCH,
     CONF_AUSSENTEMPERATUR,
     CONF_COUNT,
     CONF_DASHBOARD,
@@ -175,12 +175,12 @@ def _anzeigename(system: Mapping[str, Any]) -> str:
     return f"{system.get(CONF_LABEL) or system[CONF_HOST]} ({adresse})"
 
 
-def _steuerung_schema(bezeichnung: str, adresse: str = "") -> vol.Schema:
-    """Bezeichnung, Adresse, Port, Zugang und Passwort einer Steuerung."""
+def _steuerung_schema(adresse: str = "") -> vol.Schema:
+    """Bezeichnung (darf leer bleiben), Adresse, Port, Zugang und Passwort einer Steuerung."""
     host = vol.Required(CONF_HOST, default=adresse) if adresse else vol.Required(CONF_HOST)
     return vol.Schema(
         {
-            vol.Required(CONF_LABEL, default=bezeichnung): str,
+            vol.Optional(CONF_LABEL): str,
             host: str,
             vol.Required(CONF_PORT, default=STANDARD_PORT): port_feld(),
             vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): benutzer_auswahl(),
@@ -444,7 +444,10 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Name der Heizungsanlage und Anzahl der Steuerungen."""
         if user_input is not None:
-            self._name = user_input[CONF_NAME].strip() or woerterbuch_zu(self)("Heizung")
+            # Ohne Eingabe gilt der Name in der Sprache von HeatNexus, wie bei jedem Gerätenamen.
+            self._name = (user_input.get(CONF_NAME) or "").strip() or woerterbuch_zu(self)(
+                "Heizung"
+            )
             self._anzahl = int(user_input[CONF_COUNT])
             self._systeme = []
             return await self.async_step_system()
@@ -453,7 +456,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_NAME, default=woerterbuch_zu(self)("Heizung")): str,
+                    vol.Optional(CONF_NAME): str,
                     vol.Required(CONF_COUNT, default=1): NumberSelector(
                         NumberSelectorConfig(
                             min=1, max=MAX_SYSTEMS, step=1, mode=NumberSelectorMode.BOX
@@ -496,16 +499,16 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                     errors["base"] = "steuerung_bekannt"
                     platzhalter["eintrag"] = vergeben
                 else:
+                    bezeichnung = (user_input.get(CONF_LABEL) or "").strip()
                     self._systeme.append(
                         {
-                            CONF_LABEL: user_input[CONF_LABEL].strip() or host,
+                            CONF_LABEL: bezeichnung
+                            or fuellen(woerterbuch_zu(self)("Anlage {nummer}"), nummer=nummer),
                             CONF_HOST: host,
                             CONF_PORT: port,
                             CONF_USERNAME: benutzer,
                             CONF_PASSWORD: user_input[CONF_PASSWORD],
-                            "gefunden": beschreibe(
-                                struktur, woerterbuch_zu(self)("keine Funktionen gemeldet")
-                            ),
+                            "gefunden": beschreibe(struktur),
                             "kennung": kennung,
                             "energy_pilot": energy_pilot_praefix(struktur),
                             "geraeteinfo": info,
@@ -516,10 +519,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                         return await self.async_step_abruf()
                     return await self._naechste_steuerung()
 
-        schema = _steuerung_schema(
-            woerterbuch_zu(self)("Anlage {nummer}").replace("{nummer}", str(nummer)),
-            self._gefunden if nummer == 1 else "",
-        )
+        schema = _steuerung_schema(self._gefunden if nummer == 1 else "")
         return self.async_show_form(
             step_id="system",
             data_schema=self.add_suggested_values_to_schema(schema, _ohne_passwort(user_input)),
@@ -539,7 +539,6 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             system["abruf"] = user_input.get(CONF_ABRUF)
             return await self._naechste_steuerung()
-        buch = woerterbuch_zu(self)
         fct = system.get("funktionstypen") or []
         if not device_db.geladen():
             await self.hass.async_add_executor_job(device_db.preload)
@@ -548,15 +547,13 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         vorgabe = abrufwahl.wahl_wert(PROFIL_SCHONGANG, LAUFZEIT_VORGABE)
         return self.async_show_form(
             step_id="abruf",
-            data_schema=vol.Schema(
-                abrufwahl.feld_touch(buch, vorgabe, schongang, standard, UPDATE_INTERVAL)
-            ),
+            data_schema=vol.Schema(abrufwahl.feld_touch(vorgabe)),
             description_placeholders={
                 "anlage": system[CONF_LABEL],
                 "version": abrufwahl.fassung(system.get("geraeteinfo")),
                 "schongang": str(round(schongang)),
                 "standard": str(round(standard)),
-                "software_hinweis": abrufwahl.software_hinweis(buch, system.get("geraeteinfo")),
+                **abrufwahl.tabelle_touch(schongang, standard, UPDATE_INTERVAL),
             },
         )
 
@@ -613,7 +610,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=level_schema({}),
             description_placeholders={
                 "gefunden": uebersicht,
-                **abrufwahl.einstelltakt(woerterbuch_zu(self), UPDATE_INTERVAL),
+                **abrufwahl.einstelltakt(UPDATE_INTERVAL),
             },
         )
 
@@ -941,6 +938,18 @@ def _fuehler_uebernehmen(options: dict[str, Any], user_input: dict[str, Any]) ->
             options.pop(feld, None)
 
 
+def _zaehlung(coordinator) -> dict[str, str]:
+    """Softwarestand, gezählte Abfragen und Tag des Hinweises; Daten als ISO-Datum."""
+    stand = abruflage.protokoll_stand(coordinator) if coordinator.protokoll else None
+    seit = dt_util.parse_datetime((stand or {}).get("seit") or "")
+    return {
+        "version": abrufwahl.fassung(coordinator.client.geraeteinfo),
+        "anzahl": str((stand or {}).get("anfragen", 0)),
+        "seit": dt_util.as_local(seit).date().isoformat() if seit else "–",
+        "am": (stand or {}).get("hinweis_am") or "–",
+    }
+
+
 class WindhagerOptionsFlow(OptionsFlow):
     """Umfang je Anlage und Abfrageintervall nachträglich ändern."""
 
@@ -960,19 +969,22 @@ class WindhagerOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Auswahl: allgemeine Einstellungen oder eine bestimmte Anlage."""
         systeme = self._systeme()
-        # Das Menü erscheint auch bei einer einzigen Anlage. Sprang der Dialog
-        # dort direkt zur Anlage, war der Schritt „Allgemeine Einstellungen"
-        # nach der Einrichtung nie wieder erreichbar – und mit ihm Sprache,
-        # Dashboard, Panel, Erklärungen, Außentemperatur und Abfrageintervall.
-        uebersetzt = woerterbuch_zu(self)
-        auswahl = {"allgemein": uebersetzt("Allgemein (Oberfläche, Sprache, Abfrage)")}
-        for i, system in enumerate(systeme):
-            auswahl[f"anlage_{i}"] = _anzeigename(system)
-        auswahl["steuerung_neu"] = uebersetzt("Steuerung hinzufügen")
+        # Das Menü erscheint auch bei einer einzigen Anlage, sonst wären die
+        # allgemeinen Einstellungen nach der Einrichtung nicht mehr erreichbar.
+        # Die Beschriftungen kommen aus translations/ in der Sprache des Nutzers.
+        auswahl = ["allgemein", *(f"anlage_{i}" for i in range(len(systeme)))]
+        if len(systeme) < MAX_SYSTEMS:
+            auswahl.append("steuerung_neu")
         # Die letzte Steuerung bleibt; eine ganze Heizung entfernt man mit dem Eintrag.
         if len(systeme) > 1:
-            auswahl["steuerung_entfernen"] = uebersetzt("Steuerung entfernen")
-        return self.async_show_menu(step_id="init", menu_options=auswahl)
+            auswahl.append("steuerung_entfernen")
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=auswahl,
+            description_placeholders={
+                f"anlage_{i}": _anzeigename(system) for i, system in enumerate(systeme)
+            },
+        )
 
     async def async_step_steuerung_neu(
         self, user_input: dict[str, Any] | None = None
@@ -1002,7 +1014,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                     platzhalter["eintrag"] = vorhanden.title
                 else:
                     neu = {
-                        CONF_LABEL: user_input[CONF_LABEL].strip() or host,
+                        CONF_LABEL: (user_input.get(CONF_LABEL) or "").strip() or host,
                         CONF_HOST: host,
                         CONF_PORT: port,
                         CONF_USERNAME: benutzer,
@@ -1014,7 +1026,7 @@ class WindhagerOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="steuerung_neu",
             data_schema=self.add_suggested_values_to_schema(
-                _steuerung_schema(""), _ohne_passwort(user_input)
+                _steuerung_schema(), _ohne_passwort(user_input)
             ),
             errors=errors,
             description_placeholders=platzhalter,
@@ -1059,23 +1071,27 @@ class WindhagerOptionsFlow(OptionsFlow):
                 return self.async_abort(reason="steuerung_entfernt")
             errors["base"] = "bestaetigung_fehlt"
         folgen = steuerungen.folgen(self.hass, self.config_entry, host)
-        buch = woerterbuch_zu(self)
-        keine = buch("keine")
-        automatiken = ", ".join(folgen.automatiken)
-        if automatiken:
-            automatiken += ". " + buch("Ihre Eingriffe an der Steuerung werden zurückgenommen.")
         system = next((s for s in self._systeme() if s[CONF_HOST] == host), {CONF_HOST: host})
+        # Mit Automatik nennt ein eigener Text die Rücknahme ihrer Eingriffe.
         return self.async_show_form(
-            step_id="steuerung_entfernen_bestaetigen",
+            step_id="steuerung_entfernen_automatik"
+            if folgen.automatiken
+            else "steuerung_entfernen_bestaetigen",
             data_schema=vol.Schema({vol.Required("verstanden", default=False): bool}),
             errors=errors,
             description_placeholders={
                 "anlage": _anzeigename(system),
                 "geraete": str(folgen.geraete),
-                "automatiken": automatiken or keine,
-                "quellen": ", ".join(folgen.quellen) or keine,
+                "automatiken": ", ".join(folgen.automatiken) or "–",
+                "quellen": ", ".join(folgen.quellen) or "–",
             },
         )
+
+    async def async_step_steuerung_entfernen_automatik(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Dieselbe Bestätigung wie ohne Automatik."""
+        return await self.async_step_steuerung_entfernen_bestaetigen(user_input)
 
     def _sprachfelder(self, options: Mapping[str, Any]) -> dict:
         """Gemeinsame Sprache und Sprache dieser Anlage, vorbelegt mit der gespeicherten Wahl."""
@@ -1139,11 +1155,12 @@ class WindhagerOptionsFlow(OptionsFlow):
                     ): SelectSelector(
                         SelectSelectorConfig(
                             options=[
-                                SelectOptionDict(value=kennung, label=woerterbuch_zu(self)(name))
+                                SelectOptionDict(value=kennung, label=name)
                                 for kennung, name in vorlagen.items()
                             ],
                             multiple=True,
                             mode=SelectSelectorMode.LIST,
+                            translation_key="vorlagen",
                         )
                     ),
                     **_fuehlerfelder(options),
@@ -1172,7 +1189,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                     ),
                 }
             ),
-            description_placeholders=abrufwahl.einstelltakt(woerterbuch_zu(self), intervall),
+            description_placeholders=abrufwahl.einstelltakt(intervall),
         )
 
     async def async_step_system(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -1193,11 +1210,12 @@ class WindhagerOptionsFlow(OptionsFlow):
             return await self._system_speichern(host, je_anlage, options, user_input)
 
         label = system.get(CONF_LABEL) or host
+        abruffeld, abruftext = self._abruf(host)
         # Die Bezeichnung steht vor jedem Gerätenamen der Anlage; sie lässt sich hier ändern.
         schema = vol.Schema(
             {
                 vol.Required(CONF_LABEL, default=label): str,
-                **self._abruffeld(host),
+                **abruffeld,
                 vol.Optional(CONF_IDS_ANPASSEN, default=False): bool,
             }
         ).extend(level_schema(je_anlage, mit_intervall=False).schema)
@@ -1234,7 +1252,7 @@ class WindhagerOptionsFlow(OptionsFlow):
             description_placeholders={
                 "anlage": f"{label} ({netzadresse(host, port_von(system))})".strip(),
                 "bus_hinweis": self._bus_hinweis(host),
-                "abruf_stand": self._abruf_stand(host),
+                **abruftext,
             },
         )
 
@@ -1242,7 +1260,8 @@ class WindhagerOptionsFlow(OptionsFlow):
         self, host: str, je_anlage: Mapping[str, Any], options: dict[str, Any], user_input: dict
     ) -> ConfigFlowResult:
         """Die Eingaben des Schritts „Steuerung“ übernehmen; mit „Individuell“ folgt ein zweiter."""
-        wahl = user_input.pop(CONF_ABRUF, None)
+        gewaehlt = (user_input.pop(CONF_ABRUF, None), user_input.pop(CONF_ABRUF_TOUCH, None))
+        wahl = next((w for w in gewaehlt if w), None)
         benutzer = (user_input.pop(CONF_USERNAME, None) or DEFAULT_USERNAME).strip()
         self._bezeichnung = (user_input.pop(CONF_LABEL, None) or "").strip()
         self._ids_anpassen = bool(user_input.pop(CONF_IDS_ANPASSEN, False))
@@ -1274,44 +1293,25 @@ class WindhagerOptionsFlow(OptionsFlow):
         daten = getattr(self.config_entry, "runtime_data", None) or {}
         return (daten.get("coordinators") or {}).get(host)
 
-    def _abruffeld(self, host: str) -> dict:
-        """Profil, am InfoWIN Touch mit Laufzeit; ohne geladene Anlage entfällt das Feld."""
+    def _abruf(self, host: str) -> tuple[dict, dict[str, str]]:
+        """Feld und Platzhalter zum Abruf; am InfoWIN Touch mit Laufzeit, Tabelle und Zählung."""
         coordinator = self._coordinator(host)
         client = getattr(coordinator, "client", None)
         if client is None:
-            return {}
+            return {}, {}
         intervall = coordinator.takt
         standard = client.abrufumfang_im_profil(PROFIL_STANDARD)["anfragen_je_durchlauf"]
         schongang = client.abrufumfang_im_profil(PROFIL_SCHONGANG)["anfragen_je_durchlauf"]
-        buch = woerterbuch_zu(self)
-        if client.ist_touch:
-            tage = laufzeit_der_anlage(self.config_entry, host)
-            vorgabe = abrufwahl.wahl_wert(client.profil, tage)
-            return abrufwahl.feld_touch(buch, vorgabe, schongang, standard, intervall)
-        return abrufwahl.feld_profil(buch, client.profil, standard, schongang, intervall)
-
-    def _abruf_stand(self, host: str) -> str:
-        """Am InfoWIN Touch: Softwarestand, gezählte Abfragen und Datum des Hinweises."""
-        coordinator = self._coordinator(host)
-        if coordinator is None or coordinator.protokoll is None:
-            return ""
-        buch = woerterbuch_zu(self)
-        stand = abruflage.protokoll_stand(coordinator)
-        info = coordinator.client.geraeteinfo
-        text = fuellen(buch("InfoWIN Touch, Software {version}."), version=abrufwahl.fassung(info))
-        seit = dt_util.parse_datetime(stand["seit"] or "")
-        if seit and stand["hinweis_am"]:
-            sprache = getattr(buch, "sprache", "de")
-            text += " " + fuellen(
-                buch(
-                    "Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. "
-                    "Der Neustart-Hinweis kommt voraussichtlich am {am}."
-                ),
-                seit=abrufwahl.datum(dt_util.as_local(seit).date(), sprache),
-                anzahl=stand["anfragen"],
-                am=abrufwahl.datum(date.fromisoformat(stand["hinweis_am"]), sprache),
-            )
-        return "\n\n" + text + abrufwahl.software_hinweis(buch, info, in_der_einrichtung=False)
+        if not client.ist_touch:
+            return abrufwahl.feld_profil(client.profil), {
+                **abrufwahl.einstelltakt(intervall),
+                "ersparnis": abrufwahl.ersparnis(standard, schongang),
+            }
+        vorgabe = abrufwahl.wahl_wert(client.profil, laufzeit_der_anlage(self.config_entry, host))
+        return abrufwahl.feld_touch(vorgabe, CONF_ABRUF_TOUCH), {
+            **abrufwahl.tabelle_touch(schongang, standard, intervall),
+            **_zaehlung(coordinator),
+        }
 
     def _stromtariffelder(self, host: str, je_anlage: Mapping[str, Any]) -> dict:
         """Schalter und Preis-Entität des lokalen Stromtarifs, nur an einer Anlage mit Wärmepumpe."""

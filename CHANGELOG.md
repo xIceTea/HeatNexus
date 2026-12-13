@@ -72,6 +72,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Hinweis zum Sparbestand nennt in den Optionen die Karte „Abruf“.
 - Die Rückfrage beim Entfernen einer Steuerung nennt die Rücknahme von Eingriffen nur bei Automatik.
 - Englisch und Niederländisch nennen das Feld „Zugang“ in jedem Schritt gleich.
+- Einrichtung und Optionen erscheinen in der Sprache des Nutzers, nicht in der des Systems.
 
 **Automatik**
 - Beim Entladen beendet Home Assistant jede Arbeit der Automatik im Hintergrund ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
