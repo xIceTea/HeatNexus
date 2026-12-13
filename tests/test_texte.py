@@ -273,20 +273,22 @@ EIGENE_BEZEICHNUNGEN = (
     "Wärmequelle",
     "Heizung",
     "Anlage {nummer}",
-    "Allgemein (Oberfläche, Sprache, Abfrage)",
-    "Diese Anlage liefert nur über den Bus: {begriffe}.",
-    "keine Funktionen gemeldet",
 )
 
 
-def _vorlagennamen() -> set[str]:
-    """Die Namen der mitgelieferten Blueprints; der Optionsdialog zeigt sie zur Auswahl."""
-    ordner = ORDNER.parent / "blueprints" / "automation" / "heatnexus"
+def _vorlagen() -> set[str]:
+    """Die Kennungen der mitgelieferten Blueprints; der Optionsdialog zeigt sie zur Auswahl."""
     return {
-        treffer.group(1).strip()
-        for datei in ordner.glob("*.yaml")
-        if (treffer := re.search(r"^  name:\s*(.+)$", datei.read_text(encoding="utf-8"), re.M))
+        d.stem for d in (ORDNER.parent / "blueprints" / "automation" / "heatnexus").glob("*.yaml")
     }
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_jede_vorlage_hat_einen_namen_in_jeder_sprache(sprache):
+    """Home Assistant beschriftet die Vorlagen in der Sprache des Nutzers über `selector.vorlagen`."""
+    datei = ORDNER.parent / "translations" / f"{sprache}.json"
+    namen = json.loads(datei.read_text(encoding="utf-8"))["selector"]["vorlagen"]["options"]
+    assert set(namen) == _vorlagen()
 
 
 def _lon_namen() -> set[str]:
@@ -318,7 +320,6 @@ def test_jede_eigene_bezeichnung_hat_eine_englische_fassung():
         *(begriff for begriffe in geraete.NUR_BUS.values() for begriff in begriffe),
         *EIGENE_BEZEICHNUNGEN,
         *_lon_namen(),
-        *_vorlagennamen(),
     }
     fehlend = sorted(t for t in texte if t not in englisch)
     assert not fehlend, fehlend

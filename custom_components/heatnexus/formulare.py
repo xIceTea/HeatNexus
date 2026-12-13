@@ -241,14 +241,14 @@ def anlagenkennung(struktur: list) -> str:
     return neuronen[0] if neuronen else ""
 
 
-def beschreibe(struktur: list, leer: str = "keine Funktionen gemeldet") -> str:
-    """Kurzfassung dessen, was die Anlage meldet."""
+def beschreibe(struktur: list) -> str:
+    """Kurzfassung dessen, was die Anlage meldet; ohne Funktionen ein Strich in jeder Sprache."""
     namen = []
     for knoten in struktur:
         for funktion in knoten.get("functions", []):
             if not funktion.get("lock") and funktion.get("fctType", -1) >= 0:
                 namen.append(str(funktion.get("name", "")).strip())
-    return ", ".join(dict.fromkeys(n for n in namen if n)) or leer
+    return ", ".join(dict.fromkeys(n for n in namen if n)) or "–"
 
 
 # Info- und Betreiberebene ergänzt `normalize_options` immer; zur Wahl stehen nur die übrigen.
