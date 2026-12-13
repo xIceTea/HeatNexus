@@ -19,6 +19,7 @@ import voluptuous as vol
 from .client.abrufumfang import laufzeit_gueltig, rechnung
 from .const import (
     CONF_ABRUF,
+    CONF_ABRUF_TOUCH,
     CONF_LAUFZEIT,
     CONF_PROFIL,
     LAUFZEITEN_TAGE,
@@ -97,13 +98,12 @@ def tabelle_touch(schongang: float, standard: float, intervall: int) -> dict[str
     for tage in LAUFZEITEN_TAGE:
         gerechnet = rechnung(schongang, intervall, POLL_TAKTE_UNTER_BUDGET, tage)
         alter = gerechnet["alter_s"]
-        reicht = gerechnet["tage_bis_hinweis"]
-        gehalten = gerechnet["laufzeit_gehalten"] is not False or not reicht
+        gehalten = gerechnet["laufzeit_gehalten"] is not False
         werte |= {
             f"mess_{tage}": dauer(alter[POLL_FAST]),
             f"betrieb_{tage}": dauer(alter[POLL_NORMAL]),
             f"einstell_{tage}": dauer(alter[POLL_SLOW]),
-            f"tage_{tage}": str(tage) if gehalten else _tage(reicht),
+            f"tage_{tage}": str(tage) if gehalten else _tage(gerechnet["tage_bis_hinweis"] or 0),
         }
     gerechnet = rechnung(standard, intervall, poll_takte(intervall))
     return werte | {
@@ -130,18 +130,32 @@ def feld_touch(vorgabe: str, feld: str = CONF_ABRUF) -> dict:
     return _liste(feld, vorgabe, [*werte, PROFIL_STANDARD], "abruf")
 
 
-def feld_profil(vorgabe: str) -> dict:
+def feld_profil(vorgabe: str, feld: str = CONF_ABRUF) -> dict:
     """Das Profil an einer Steuerung, die kein InfoWIN Touch ist."""
-    return _liste(CONF_ABRUF, vorgabe, [PROFIL_STANDARD, PROFIL_SCHONGANG], "profil")
+    return _liste(feld, vorgabe, [PROFIL_STANDARD, PROFIL_SCHONGANG], "profil")
 
 
 def ersparnis(standard: float | None, schongang: float | None) -> str:
-    """Wie viel weniger Abfragen der Schongang braucht, in ganzen Prozent."""
+    """Wie viel weniger Abfragen der Schongang braucht, in ganzen Prozent; ohne Ersparnis leer."""
     if not standard or schongang is None:
-        return "0"
-    return str(max(0, round((standard - schongang) / standard * 100)))
+        return ""
+    anteil = round((standard - schongang) / standard * 100)
+    return str(anteil) if anteil > 0 else ""
+
+
+def feld_der_optionen(touch: bool, *, ersparnis: bool, gezaehlt: bool, zweier: bool) -> str:
+    """Name des Felds, dessen Erklärung in translations/ genau die gegebene Lage beschreibt."""
+    if not touch:
+        return CONF_ABRUF if ersparnis else f"{CONF_ABRUF}_ohne_ersparnis"
+    zaehlung = "" if gezaehlt else "_ohne_zaehlung"
+    return f"{CONF_ABRUF_TOUCH}{zaehlung}{'_2x' if zweier else ''}"
 
 
 def fassung(geraeteinfo: Mapping[str, Any] | None) -> str:
     """Softwarestand aus der Auskunft der Steuerung, ohne vorangestelltes „v“."""
     return str((geraeteinfo or {}).get("version") or "").lstrip("vV") or "?"
+
+
+def software_2x(geraeteinfo: Mapping[str, Any] | None) -> bool:
+    """Ob das InfoWIN Touch Software 2.x trägt; sie startet nicht verlässlich selbst neu."""
+    return fassung(geraeteinfo).startswith("2.")

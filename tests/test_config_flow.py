@@ -450,7 +450,7 @@ def test_der_dialog_nennt_die_werte_die_nur_der_bus_hergibt(flow, monkeypatch):
         ),
     )
 
-    assert "Brennkammertemperatur" in optionen._bus_hinweis("192.0.2.10")
+    assert "Brennkammertemperatur" in optionen._nur_bus("192.0.2.10")
 
 
 def test_ohne_eigene_busbegriffe_bleibt_der_hinweis_leer(flow, monkeypatch):
@@ -469,7 +469,48 @@ def test_ohne_eigene_busbegriffe_bleibt_der_hinweis_leer(flow, monkeypatch):
         ),
     )
 
-    assert optionen._bus_hinweis("192.0.2.10") == ""
+    assert optionen._nur_bus("192.0.2.10") == ""
+
+
+@pytest.mark.parametrize(("fct_type", "schritt"), [(9, "system_bus"), (25, "system")])
+async def test_der_hinweis_auf_den_bus_steht_in_der_sprache_des_nutzers(
+    flow, monkeypatch, fct_type, schritt
+):
+    """Home Assistant übersetzt keinen Platzhalter; den Satz trägt ein eigener Schritt."""
+    from types import SimpleNamespace
+
+    koordinator = SimpleNamespace(client=SimpleNamespace(devices=[{"fct_type": fct_type}]))
+    eintrag = SimpleNamespace(
+        options={}, data={"systems": [{"host": A}]}, runtime_data={"coordinators": {A: koordinator}}
+    )
+    optionen = flow.WindhagerOptionsFlow()
+    optionen._host = A
+    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
+    monkeypatch.setattr(type(optionen), "_abruf", lambda _self, host: ({}, {}))
+    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
+
+    formular = await optionen.async_step_system()
+
+    assert formular["step_id"] == schritt
+    assert ("begriffe" in formular["description_placeholders"]) is (schritt == "system_bus")
+    for sprache, daten in _uebersetzungen().items():
+        text = daten["options"]["step"][schritt]["description"]
+        assert _platzhalter(text) == set(formular["description_placeholders"]), sprache
+
+
+def test_der_schritt_mit_bushinweis_gleicht_sonst_dem_schritt_steuerung():
+    """Zwei Fassungen desselben Schritts; nur die Beschreibung darf abweichen."""
+    for sprache, daten in _uebersetzungen().items():
+        schritte = daten["options"]["step"]
+        ohne = {k: v for k, v in schritte["system"].items() if k != "description"}
+        assert ohne == {k: v for k, v in schritte["system_bus"].items() if k != "description"}
+        assert "{begriffe}" in schritte["system_bus"]["description"], sprache
+
+
+def _platzhalter(text: str) -> set[str]:
+    import re
+
+    return set(re.findall(r"\{(\w+)\}", text))
 
 
 def test_labels_stehen_bei_der_anlage(formulare):
@@ -1058,8 +1099,8 @@ def test_name_unbekannt_hat_einen_text(bereich, sprache):
 
 def test_der_hinweis_zum_sparbestand_spricht_in_den_optionen_nicht_von_der_einrichtung():
     deutsch = _uebersetzungen()["de"]
-    einrichtung = deutsch["config"]["step"]["abruf"]["description"]
-    optionen = deutsch["options"]["step"]["system"]["data_description"]["abruf_touch"]
+    einrichtung = deutsch["config"]["step"]["abruf_2x"]["description"]
+    optionen = deutsch["options"]["step"]["system"]["data_description"]["abruf_touch_2x"]
 
     assert "Nach der Einrichtung" in einrichtung
     assert "Nach der Einrichtung" not in optionen
@@ -1093,6 +1134,31 @@ async def test_das_optionsmenue_steht_in_der_sprache_des_nutzers(flow, monkeypat
         ), sprache
 
 
+async def test_mehr_steuerungen_als_menuezeilen_waehlt_ein_eigener_schritt(flow, monkeypatch):
+    """Ältere Einträge können mehr Steuerungen haben, als translations/ Menüzeilen führt."""
+    systeme = [{"host": f"192.0.2.{i}", "label": f"S{i}"} for i in range(1, 9)]
+    optionen = _optionen_mit(flow, monkeypatch, systeme, {})
+    gewaehlt = []
+
+    async def system(_self, user_input=None):
+        gewaehlt.append(_self._host)
+        return {"step_id": "system"}
+
+    monkeypatch.setattr(type(optionen), "async_step_system", system)
+    menue = await optionen.async_step_init()
+    formular = await optionen.async_step_steuerung_waehlen()
+    weiter = await optionen.async_step_steuerung_waehlen({"host": "192.0.2.8"})
+
+    assert menue["menu_options"] == ["allgemein", "steuerung_waehlen", "steuerung_entfernen"]
+    for sprache, daten in _uebersetzungen().items():
+        schritte = daten["options"]["step"]
+        assert set(menue["menu_options"]) <= set(schritte["init"]["menu_options"]), sprache
+        assert schritte["steuerung_waehlen"]["data"]["host"], sprache
+    auswahl = formular["data_schema"].schema["host"].config["options"]
+    assert [o["value"] for o in auswahl] == [s["host"] for s in systeme]
+    assert weiter == {"step_id": "system"} and gewaehlt == ["192.0.2.8"]
+
+
 async def test_eine_siebte_steuerung_bietet_das_menue_nicht_an(flow, monkeypatch):
     systeme = [{"host": f"192.0.2.{i}", "label": f"S{i}"} for i in range(1, 7)]
     menue = await _optionen_mit(flow, monkeypatch, systeme, {}).async_step_init()
@@ -1116,6 +1182,26 @@ async def test_name_und_bezeichnung_tragen_keine_vorgabe_in_einer_sprache(flow, 
         assert isinstance(marker, vol.Optional) and marker.default is vol.UNDEFINED, feld
     await ablauf.async_step_user({"count": 1})
     assert ablauf._name == "Heizung"
+
+
+async def test_der_erklaertext_nennt_den_namen_den_ein_leeres_feld_ergibt(flow, hass):
+    """Die Vorgabe folgt der Sprache von HeatNexus, der Erklärtext der des Nutzers."""
+    from custom_components.heatnexus.texte import woerterbuch_zu
+
+    ablauf = flow.WindhagerConfigFlow()
+    ablauf.hass = hass
+
+    anlage = (await ablauf.async_step_user())["description_placeholders"]
+    steuerung = (await ablauf.async_step_user({"count": 1}))["description_placeholders"]
+
+    assert anlage == {"vorgabe": ablauf._name}
+    assert steuerung["vorgabe"] == woerterbuch_zu(ablauf)("Anlage {nummer}").replace(
+        "{nummer}", "1"
+    )
+    for sprache, daten in _uebersetzungen().items():
+        schritte = daten["config"]["step"]
+        assert "{vorgabe}" in schritte["user"]["data_description"]["name"], sprache
+        assert "{vorgabe}" in schritte["system"]["data_description"]["label"], sprache
 
 
 async def test_ohne_automatik_kuendigt_das_entfernen_keine_ruecknahme_an(flow, monkeypatch):

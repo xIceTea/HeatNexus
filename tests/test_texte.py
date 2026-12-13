@@ -273,7 +273,6 @@ EIGENE_BEZEICHNUNGEN = (
     "Wärmequelle",
     "Heizung",
     "Anlage {nummer}",
-    "Diese Anlage liefert nur über den Bus: {begriffe}.",
 )
 
 

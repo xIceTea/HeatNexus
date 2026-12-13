@@ -941,7 +941,8 @@ async def test_am_touch_folgt_der_abruf_mit_vorgewaehltem_schongang(hass):
 
     ablauf = await _bis_nach_der_steuerung(hass, TOUCH)
 
-    assert ablauf["step_id"] == "abruf"
+    # Software 2.x zeigt denselben Schritt mit dem Absatz zum Neustart ohne Strom.
+    assert ablauf["step_id"] == "abruf_2x"
     assert _vorgabe(ablauf, "abruf") == "schongang_60"
     platzhalter = ablauf["description_placeholders"]
     assert float(platzhalter["schongang"]) < float(platzhalter["standard"])

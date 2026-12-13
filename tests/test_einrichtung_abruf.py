@@ -16,8 +16,8 @@ if not ha_fehlt():
     from custom_components.heatnexus import abrufwahl
     from custom_components.heatnexus.client.abrufumfang import rechnung
     from custom_components.heatnexus.const import (
+        ABRUF_FELDER,
         CONF_ABRUF,
-        CONF_ABRUF_TOUCH,
         CONF_LAUFZEIT,
         CONF_PROFIL,
         CONF_UPDATE_INTERVAL,
@@ -33,6 +33,7 @@ if not ha_fehlt():
 
 HOST = "192.0.2.10"
 TOUCH = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+TOUCH_3 = {"device": "mb6620-TEM/MB6621", "version": "v3.1.0"}
 OHNE_TOUCH = {"device": "MB6621", "version": "0.10.8"}
 
 
@@ -54,13 +55,19 @@ def _feld(felder: dict, name: str):
     return next((k for k in felder if k == name), None)
 
 
+def _abruffeld(felder: dict):
+    """Das eine Feld zum Abruf, gleich unter welchem Namen der Lage."""
+    (feld,) = [k for k in felder if str(k) in ABRUF_FELDER]
+    return feld
+
+
 def _werte(felder: dict, name: str) -> list[str]:
     return list(felder[_feld(felder, name)].config["options"])
 
 
 async def test_am_touch_ist_der_schongang_vorgewaehlt(monkeypatch):
     felder, _ = (await _optionen(TOUCH, monkeypatch))._abruf(HOST)
-    assert _feld(felder, CONF_ABRUF_TOUCH).default() == "schongang_60"
+    assert _abruffeld(felder).default() == "schongang_60"
 
 
 async def test_ohne_touch_ist_der_standard_vorgewaehlt(monkeypatch):
@@ -76,7 +83,7 @@ async def test_die_laufzeit_gibt_es_nur_am_touch(monkeypatch):
 
 async def test_jede_zeile_am_touch_nennt_drei_angaben_zur_frische(monkeypatch):
     felder, platzhalter = (await _optionen(TOUCH, monkeypatch))._abruf(HOST)
-    assert len(_werte(felder, CONF_ABRUF_TOUCH)) == len(LAUFZEITEN_TAGE) + 1
+    assert len(_werte(felder, str(_abruffeld(felder)))) == len(LAUFZEITEN_TAGE) + 1
     for tage in LAUFZEITEN_TAGE:
         for angabe in ("mess", "betrieb", "einstell", "tage"):
             assert platzhalter[f"{angabe}_{tage}"], (angabe, tage)
@@ -339,7 +346,7 @@ async def test_die_schaetzung_laedt_die_datenbank_ausserhalb_der_ereignisschleif
     device_db._db.cache_clear()
     ablauf = WindhagerConfigFlow()
     ablauf.hass, ablauf.flow_id = hass, "abruf"
-    ablauf._systeme = [{"label": "Heizhaus", "geraeteinfo": TOUCH, "funktionstypen": [9, 20]}]
+    ablauf._systeme = [{"label": "Heizhaus", "geraeteinfo": TOUCH_3, "funktionstypen": [9, 20]}]
 
     formular = await ablauf.async_step_abruf()
 
@@ -398,16 +405,93 @@ async def test_der_abruf_der_einrichtung_steht_in_der_sprache_des_nutzers(hass):
         assert _auswahl_uebersetzt(auswahl, daten), sprache
 
 
-@pytest.mark.parametrize(("info", "feld"), [(TOUCH, "abruf_touch"), (OHNE_TOUCH, "abruf")])
-async def test_der_abruf_der_optionen_steht_in_der_sprache_des_nutzers(info, feld, monkeypatch):
-    felder, platzhalter = (await _optionen(info, monkeypatch))._abruf(HOST)
+@pytest.mark.parametrize(
+    ("info", "gezaehlt", "feld"),
+    [
+        (TOUCH, False, "abruf_touch_ohne_zaehlung_2x"),
+        (TOUCH, True, "abruf_touch_2x"),
+        (TOUCH_3, False, "abruf_touch_ohne_zaehlung"),
+        (TOUCH_3, True, "abruf_touch"),
+        (OHNE_TOUCH, False, "abruf"),
+    ],
+)
+async def test_der_abruf_der_optionen_steht_in_der_sprache_des_nutzers(
+    info, gezaehlt, feld, monkeypatch
+):
+    optionen = await _optionen(info, monkeypatch)
+    if gezaehlt:
+        optionen.config_entry.runtime_data["coordinators"][HOST].protokoll = _budget(60, 1000)
+    felder, platzhalter = optionen._abruf(HOST)
 
     auswahl = felder[_feld(felder, feld)].config
     assert _neutral(platzhalter) == []
     for sprache, daten in _uebersetzungen().items():
         erklaerung = daten["options"]["step"]["system"]["data_description"][feld]
         assert _platzhalter(erklaerung) <= set(platzhalter), sprache
+        assert ("{anzahl}" in erklaerung) is gezaehlt is ("anzahl" in platzhalter), sprache
         assert _auswahl_uebersetzt(auswahl, daten), sprache
+        # Der Absatz zu Software 2.x steht nur an 2.x.
+        assert ("2.x" in erklaerung) is feld.endswith("_2x"), sprache
+
+
+@pytest.mark.parametrize(("info", "schritt"), [(TOUCH, "abruf_2x"), (TOUCH_3, "abruf")])
+async def test_der_hinweis_zu_software_2x_steht_nur_in_der_einrichtung_an_2x(hass, info, schritt):
+    from custom_components.heatnexus.config_flow import WindhagerConfigFlow
+
+    ablauf = WindhagerConfigFlow()
+    ablauf.hass, ablauf.flow_id = hass, "abruf"
+    ablauf._systeme = [{"label": "X", "geraeteinfo": info, "funktionstypen": [9, 20]}]
+
+    formular = await ablauf.async_step_abruf()
+
+    assert formular["step_id"] == schritt
+    assert callable(getattr(ablauf, f"async_step_{schritt}"))
+    for sprache, daten in _uebersetzungen().items():
+        beschreibung = daten["config"]["step"][schritt]["description"]
+        assert ("2.x" in beschreibung) is (schritt == "abruf_2x"), sprache
+        assert _platzhalter(beschreibung) == set(formular["description_placeholders"]), sprache
+
+
+async def test_ohne_ersparnis_nennt_die_erklaerung_keinen_anteil(monkeypatch):
+    optionen = await _optionen(OHNE_TOUCH, monkeypatch)
+    client = optionen.config_entry.runtime_data["coordinators"][HOST].client
+    monkeypatch.setattr(
+        type(client), "abrufumfang_im_profil", lambda _self, _profil: {"anfragen_je_durchlauf": 40}
+    )
+
+    felder, platzhalter = optionen._abruf(HOST)
+
+    assert str(_abruffeld(felder)) == "abruf_ohne_ersparnis"
+    assert "ersparnis" not in platzhalter
+    for sprache, daten in _uebersetzungen().items():
+        erklaerung = daten["options"]["step"]["system"]["data_description"]["abruf_ohne_ersparnis"]
+        assert "%" not in erklaerung and _platzhalter(erklaerung) <= set(platzhalter), sprache
+
+
+def test_reicht_die_laufzeit_nicht_nennt_die_tabelle_die_tage_bis_zum_hinweis():
+    # Bei so vielen Anfragen kommt der Hinweis nach weniger als einem Tag, auch bei 7 Tagen Laufzeit.
+    werte = abrufwahl.tabelle_touch(200_000, 200_000, 60)
+
+    assert {werte[f"tage_{tage}"] for tage in LAUFZEITEN_TAGE} == {"< 1"}
+
+
+async def test_die_laufzeit_aus_den_optionen_steht_als_profil_und_tage_da(monkeypatch):
+    """Gespeichert werden Profil und Laufzeit, nie das Feld der Auswahl selbst."""
+    optionen = await _optionen(TOUCH, monkeypatch)
+    eintrag = optionen.config_entry
+    eintrag.data = {"systems": [{"host": HOST, "username": "USER"}]}
+    optionen._host = HOST
+    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
+    monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: data)
+    felder, _ = optionen._abruf(HOST)
+
+    gespeichert = await optionen.async_step_system(
+        {str(_abruffeld(felder)): "schongang_30", "levels": ["info", "operate"]}
+    )
+
+    assert gespeichert[HOST][CONF_PROFIL] == PROFIL_SCHONGANG
+    assert gespeichert[HOST][CONF_LAUFZEIT] == 30
+    assert not set(gespeichert[HOST]) & set(ABRUF_FELDER)
 
 
 async def test_allgemein_steht_in_der_sprache_des_nutzers(hass, monkeypatch):
