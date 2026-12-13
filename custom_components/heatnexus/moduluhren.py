@@ -101,6 +101,8 @@ class Uhrenpruefung:
         takt: float | None = None,
     ) -> None:
         """Hinweis anlegen, wenn ein Modul über der Schwelle liegt, sonst löschen."""
+        if getattr(client, "einlesen_laeuft", False):
+            return
         takt = time.monotonic() if takt is None else takt
         if self._naechste is not None and takt < self._naechste:
             return

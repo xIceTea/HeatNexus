@@ -218,3 +218,17 @@ async def test_bei_richtigen_uhren_fragt_niemand_nach_dem_intervall(moduluhren, 
     client = _client({KESSEL: "21:03"}, touch=True)
     await _pruefen(moduluhren, moduluhren.Uhrenpruefung(), client)
     assert INTERVALL not in client.gefragt
+
+
+async def test_waehrend_des_einlesens_wartet_die_pruefung(moduluhren, hinweise):
+    """Die Geräteliste ist dann nicht die fertige; geprüft wird beim nächsten Abruf danach."""
+    pruefung = moduluhren.Uhrenpruefung()
+    client = _client({KESSEL: "08:59"})
+    client.einlesen_laeuft = True
+    await _pruefen(moduluhren, pruefung, client, takt=1000.0)
+    assert client.gefragt == []
+    assert hinweise["angelegt"] == []
+
+    client.einlesen_laeuft = False
+    await _pruefen(moduluhren, pruefung, client, takt=1001.0)
+    assert len(hinweise["angelegt"]) == 1
