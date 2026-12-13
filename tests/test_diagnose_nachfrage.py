@@ -94,6 +94,18 @@ async def test_eine_fehlende_moduluhr_wird_einmal_einzeln_gelesen(nachfrage):
     ]
 
 
+@pytest.mark.parametrize(("uhrzeit", "erwartet"), [("23:30", -2400), ("00:15", 300)])
+async def test_ohne_datum_zaehlt_die_tageszeit(nachfrage, uhrzeit, erwartet):
+    """Ein Kessel ohne `2/70` Datum führt nur die Uhrzeit; verglichen wird über Mitternacht hinweg."""
+    from homeassistant.util import dt as dt_util
+
+    jetzt = datetime(2026, 12, 6, 0, 10, 0, tzinfo=dt_util.get_default_time_zone())
+    werte = {"/1/60/0/2/72/0": uhrzeit}
+    client = _client({}, oids=set(werte))
+    uhren = await nachfrage.moduluhren(client, werte, jetzt)
+    assert uhren["/1/60/0"]["abweichung_s"] == erwartet
+
+
 async def test_eine_nicht_gestellte_uhr_hat_keine_abweichung(nachfrage):
     """`00.00.0000` ist kein Datum; dann steht keine Abweichung da."""
     werte = {"/1/15/0/2/70/0": "00.00.0000", "/1/15/0/2/72/0": "00:00"}
