@@ -57,6 +57,11 @@
   "info": "Bedienungsanleitung beachten",
   "text": "Vorratsbehälterschnecke blockiert"
  },
+ "AL125": {
+  "behebung": "Aschebox und Deckel von Aschebox auf richtige Position und Dichtheit kontrollieren (siehe Bedienungsanleitung vom Kessel) – Gefahr von Falschluft. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.",
+  "info": "Bedienungsanleitung beachten",
+  "text": "Aschebox nicht vorhanden"
+ },
  "AL128": {
   "info": "Kessel und Brenner reinigen.",
   "text": "Keine Flammenbildung im Regelbetrieb"

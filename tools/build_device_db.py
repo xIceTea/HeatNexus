@@ -589,9 +589,9 @@ def ergaenze_stoerungen(tabelle: dict[str, dict[str, str]], sprache: str) -> Non
             tabelle[code] = dict(je_sprache[sprache])
 
 
-# Codes, denen die Texttabelle des Touch-Bediengeräts (PW_ErrorTexte) denselben
-# Wortlaut gibt wie einem bekannten Code. Sie übernehmen dessen Eintrag.
-GLEICHE_STOERUNGEN = {"AL107": "AL17"}
+# Codes, denen der Hersteller denselben Wortlaut gibt wie einem bekannten Code.
+# Sie übernehmen dessen Eintrag.
+GLEICHE_STOERUNGEN = {"AL107": "AL17", "AL125": "AL119"}
 
 
 def ergaenze_gleiche(tabelle: dict[str, dict[str, str]]) -> None:

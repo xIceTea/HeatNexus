@@ -56,9 +56,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.
 - Ein Sensor ist nicht verfügbar, sobald der Fühler nach dem ersten Wert ausfällt.
 - BioWIN, LogWIN: Zwei Werte vom LON-Bus tragen wieder den Namen aus der Anlage.
-- Der Betriebszustand zeigt Ausgeschaltet, Abschaltvorgang und die Vorbereitung von Aktorentest und Inbetriebnahme.
+- BioWIN, PuroWIN: Der Betriebszustand zeigt Ausgeschaltet, Abschaltvorgang und die Vorbereitung von Aktorentest und Inbetriebnahme.
 - Ein Temperaturfühler, der −51 °C meldet, gilt als defekt und zeigt keinen Wert.
-- Störung 333 und Info 604 erscheinen mit Text statt als unbekannter Code.
+- Störung 333, Alarm 125 und Info 604 erscheinen mit Text statt als unbekannter Code.
 - AeroWIN: Der Zustand der Bivalenz zeigt einen Text statt einer Zahl.
 - Der LON-Wert „Kesselpumpe“ heißt nicht mehr „Leistungsvorgabe Kesselkreis“.
 - Ein Zeitprogramm oder Name, den die Anlage bestätigt, aber nicht übernimmt, meldet einen Fehler.
