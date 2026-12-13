@@ -102,6 +102,9 @@ HeatNexus fragt das InfoWIN Touch so sparsam ab, dass das Zugriffsprotokoll klei
 - InfoWIN Touch: Der Diagnose-Export nennt Abstand und Tage bis zum Hinweis.
 - Die Sonde liest eine Anlage auch über Modbus TCP ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 
+**Reparaturen**
+- Ein Hinweis meldet Module, deren Uhr mehr als 5 Minuten falsch geht ([#140](https://github.com/xIceTea/HeatNexus/discussions/140)).
+
 ### Geändert
 
 **Abruf**

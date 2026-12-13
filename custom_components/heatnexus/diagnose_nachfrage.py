@@ -1,6 +1,7 @@
 """Was der Diagnoseexport eigens bei der Steuerung nachfragt.
 
-Nur beim Erstellen des Exports, nie im Abruf: Am InfoWIN Touch kostet jede Anfrage eine Protokollzeile.
+Nur beim Erstellen des Exports, die Moduluhren zusätzlich alle paar Stunden für den Hinweis
+in `moduluhren.py`: Am InfoWIN Touch kostet jede Anfrage eine Protokollzeile.
 """
 
 from __future__ import annotations

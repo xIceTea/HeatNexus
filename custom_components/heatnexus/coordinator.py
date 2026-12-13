@@ -22,11 +22,13 @@ from .const import (
     BACKOFF_MAX,
     DOMAIN,
     ERSTABRUF_TIMEOUT,
+    MODULUHR_FRIST,
     NACHFASS_ANZAHL,
     NACHFASS_INTERVALL,
     UPDATE_INTERVAL,
 )
 from .exceptions import WindhagerError, mit_text
+from .moduluhren import Uhrenpruefung
 from .protokoll import Protokollbudget
 from .schreibfolge import Schreibfolge
 from .texte import woerterbuch
@@ -91,6 +93,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._abruf_laeuft = asyncio.Lock()
         # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
         self.protokoll: Protokollbudget | None = None
+        self._uhrenpruefung = Uhrenpruefung()
 
     @property
     def takt(self) -> int:
@@ -186,13 +189,31 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             erfolgreich = False
             vorher = self.client.anfragen_im_abruf
             try:
+                erster = self.data is None
                 daten = await self._abrufen()
                 # Ein einzelner Fehlschlag liefert alte Werte; gelungen ist nur ein Abruf ohne ihn.
                 erfolgreich = self._fehlschlaege == 0
+                if erfolgreich and not erster:
+                    await self._moduluhren_pruefen(daten)
                 return daten
             finally:
                 self._verbindung_bewerten(erfolgreich)
                 self._abstand_setzen(await self._protokoll_fuehren(vorher))
+
+    async def _moduluhren_pruefen(self, daten: dict) -> None:
+        """Moduluhren gegen Home Assistant, mit eigener Frist; ein Fehler hier kostet den Abruf nicht."""
+        try:
+            async with asyncio.timeout(MODULUHR_FRIST):
+                await self._uhrenpruefung.pruefen(
+                    self.hass,
+                    self.config_entry.entry_id,
+                    self.host,
+                    self.label or self.host,
+                    self.client,
+                    daten,
+                )
+        except Exception as fehler:
+            _LOGGER.debug("Moduluhren von %s nicht geprüft: %s", self.host, fehler)
 
     async def _protokoll_nachholen(self) -> None:
         """Das Budget anlegen, sobald die Steuerung als InfoWIN Touch bekannt ist.

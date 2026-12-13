@@ -1109,6 +1109,14 @@
     "energy_pilot_gescheitert": {
       "title": "Energy Pilot on {anlage} not switched",
       "description": "Switching the Energy Pilot on **{anlage}** failed. {grund}\n\nThe heat pump is back in its basic state. The entity \"Activate Energy Pilot\" shows the current setting; you can start the switch again there."
+    },
+    "moduluhren_touch": {
+      "title": "Module clocks of {anlage} are wrong",
+      "description": "The clocks of these modules of **{anlage}** differ from Home Assistant by more than 5 minutes: {module}. Time programs, release times and setback follow the clock of each module.\n\nThe InfoWIN Touch only passes on the time when \"Sending interval time/date\" is above 0 min. On the Touch, set it under Basic settings → Time / Date, for example to 10 min. HeatNexus checks the clocks every 6 hours; this notice then disappears on its own."
+    },
+    "moduluhren": {
+      "title": "Module clocks of {anlage} are wrong",
+      "description": "The clocks of these modules of **{anlage}** differ from Home Assistant by more than 5 minutes: {module}. Time programs, release times and setback follow the clock of each module.\n\nSet the date and time on these modules again. HeatNexus checks the clocks every 6 hours; this notice then disappears on its own."
     }
   },
   "config_subentries": {
