@@ -1158,6 +1158,12 @@
     "name_abgelehnt": {
       "message": "Die Anlage hat den Namen nicht angenommen. Datenpunkt {oid}, HTTP {status}."
     },
+    "zeitprogramm_nicht_uebernommen": {
+      "message": "Die Anlage hat das Zeitprogramm bestätigt, aber nicht übernommen. Bitte die Schaltzeiten prüfen. Datenpunkt {oid}."
+    },
+    "name_nicht_uebernommen": {
+      "message": "Die Anlage hat den Namen bestätigt, aber nicht übernommen. Datenpunkt {oid}."
+    },
     "name_zu_lang": {
       "message": "Der Name ist zu lang. Erlaubt sind höchstens {hoechstens} Byte; ein Umlaut zählt doppelt."
     },

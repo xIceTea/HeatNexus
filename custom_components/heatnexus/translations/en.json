@@ -1158,6 +1158,12 @@
     "name_abgelehnt": {
       "message": "The system did not accept the name. Data point {oid}, HTTP {status}."
     },
+    "zeitprogramm_nicht_uebernommen": {
+      "message": "The system confirmed the schedule but did not apply it. Please check the switching times. Data point {oid}."
+    },
+    "name_nicht_uebernommen": {
+      "message": "The system confirmed the name but did not apply it. Data point {oid}."
+    },
     "name_zu_lang": {
       "message": "The name is too long. At most {hoechstens} bytes are allowed; an umlaut counts twice."
     },

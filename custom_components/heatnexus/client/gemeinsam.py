@@ -69,6 +69,33 @@ def gleicher_wert(a: object, b: object) -> bool:
         return str(a) == str(b)
 
 
+def _wert_als_text(wert: object) -> str:
+    zahl = endliche_zahl(wert)
+    return f"{zahl:g}" if zahl is not None else str(wert)
+
+
+def _schaltpunkte_je_tag(bloecke: list) -> dict[str, list[tuple[str, str]]]:
+    tage: dict[str, list[tuple[str, str]]] = {}
+    for block in bloecke:
+        punkte = sorted(
+            (str(p.get("time")), _wert_als_text(p.get("value")))
+            for p in block.get("switchPoints") or []
+        )
+        for tag in block.get("weekdays") or []:
+            tage[str(tag)] = punkte
+    return tage
+
+
+def programm_uebernommen(gesendet: list, gelesen: list) -> bool:
+    """Ob die Steuerung jeden geschriebenen Tag mit denselben Schaltpunkten zurückliefert.
+
+    Verglichen wird je Wochentag, weil die Steuerung Blöcke anders zusammenfassen darf.
+    """
+    soll = _schaltpunkte_je_tag(gesendet)
+    ist = _schaltpunkte_je_tag(gelesen)
+    return all(ist.get(tag) == punkte for tag, punkte in soll.items())
+
+
 def gelesene_ebenen(levels) -> list[str]:
     """Die Listen der Datenbank, die zu den gewählten Ebenen gehören."""
     return [*levels, "overview"] if "info" in levels else list(levels)

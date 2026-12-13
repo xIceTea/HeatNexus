@@ -25,7 +25,7 @@ import voluptuous as vol
 
 from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
-from .exceptions import WindhagerValueError, mit_text
+from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
 from .ferienprogramm import URLAUB_BIS, beenden
 from .helpers import get_oid_value
 
@@ -639,6 +639,11 @@ class WindhagerThermostatClimate(WindhagerBaseThermostat):
         await self.client.write_object(
             oid, {"OID": oid, "typeId": 30, "subtypeId": 9, "value": name}, "name_abgelehnt"
         )
+        # Manche Fassungen bestätigen auch einen abgelehnten Namen; erst das Nachlesen zeigt es.
+        gelesen, status = await self.client.fetch_object(oid)
+        zurueck = str(gelesen.get("value", name)) if isinstance(gelesen, dict) else name
+        if status == 200 and zurueck.rstrip(" \x00") != name.rstrip():
+            raise mit_text(WindhagerWriteError, "name_nicht_uebernommen", oid=oid)
         _LOGGER.info("Heizkreis %s heißt jetzt „%s“", oid, name)
 
     async def set_current_temp_compensation(self, compensation: float) -> None:

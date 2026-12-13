@@ -1158,6 +1158,12 @@
     "name_abgelehnt": {
       "message": "De installatie heeft de naam niet aangenomen. Datapunt {oid}, HTTP {status}."
     },
+    "zeitprogramm_nicht_uebernommen": {
+      "message": "De installatie heeft het tijdprogramma bevestigd, maar niet overgenomen. Controleer de schakeltijden. Datapunt {oid}."
+    },
+    "name_nicht_uebernommen": {
+      "message": "De installatie heeft de naam bevestigd, maar niet overgenomen. Datapunt {oid}."
+    },
     "name_zu_lang": {
       "message": "De naam is te lang. Toegestaan zijn hoogstens {hoechstens} bytes; een umlaut telt dubbel."
     },

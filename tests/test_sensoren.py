@@ -984,3 +984,63 @@ def test_aktionen_erreichen_nur_sensoren_mit_der_methode(sensoren):
                 name,
                 type(entity).__name__,
             )
+
+
+HEIZPROGRAMM = {
+    "OID": "/1/15/0/3/61/0",
+    "typeId": 30,
+    "subtypeId": 14,
+    "value": [{"weekdays": ["Mo"], "switchPoints": [{"time": "06:00", "value": 21}]}],
+}
+
+
+class _NachlesenderClient(_ObjektClient):
+    """Liefert nach dem Schreiben ein festes Programm zurück."""
+
+    def __init__(self, objekt: dict, nachgelesen: list) -> None:
+        super().__init__(objekt)
+        self.nachgelesen = nachgelesen
+
+    async def refresh_object(self, oid: str):
+        return self.nachgelesen
+
+
+def _heizprogramm(sensoren, nachgelesen):
+    entity, koordinator = _entitaet(
+        sensoren.WindhagerTimeProgramSensor,
+        {},
+        type="time_program",
+        oid="/1/15/0/3/61/0",
+        subtypeId=14,
+    )
+    koordinator.client = _NachlesenderClient(HEIZPROGRAMM, nachgelesen)
+    koordinator.async_update_listeners = lambda: None
+    return entity
+
+
+async def test_ein_bestaetigtes_aber_nicht_uebernommenes_programm_wird_gemeldet(sensoren):
+    """Die Steuerung meldet Erfolg, liefert beim Nachlesen aber das alte Programm."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    entity = _heizprogramm(sensoren, HEIZPROGRAMM["value"])
+    with pytest.raises(WindhagerWriteError) as fehler:
+        await entity.async_set_time_program(
+            weekdays=["Mo"], switch_points=[{"time": "07:00", "value": 20}]
+        )
+
+    assert fehler.value.translation_key == "zeitprogramm_nicht_uebernommen"
+
+
+async def test_anders_zusammengefasste_bloecke_gelten_als_uebernommen(sensoren):
+    """Je Tag dieselben Schaltpunkte; die Steuerung darf Blöcke anders schneiden."""
+    entity = _heizprogramm(
+        sensoren,
+        [
+            {"weekdays": ["Mo"], "switchPoints": [{"time": "07:00", "value": "20.0"}]},
+            {"weekdays": ["Tu"], "switchPoints": [{"time": "07:00", "value": 20}]},
+        ],
+    )
+
+    await entity.async_set_time_program(
+        weekdays=["Mo", "Di"], switch_points=[{"time": "07:00", "value": 20}]
+    )
