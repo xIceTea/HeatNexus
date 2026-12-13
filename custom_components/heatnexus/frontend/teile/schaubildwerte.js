@@ -11,6 +11,8 @@ import { MODUL, teilAn } from "./strang.js";
 const UNTER_AB = 100;
 // Das bisherige Maß der Oberfläche; es gilt, wo es keine Darstellung gibt.
 const FAKTOR_STANDARD = 1.25;
+// Eine Kennung ohne Eintrag in der Registry; darunter schreibt `formatEntityState` das Attribut wie einen Sensor.
+const FUEHLER = "sensor.heatnexus_raumtemperatur_vom_thermostat";
 
 export const SchaubildWerteMixin = (Basis) =>
   class extends Basis {
@@ -60,11 +62,20 @@ export const SchaubildWerteMixin = (Basis) =>
       return wert === null || wert === undefined || !Number.isFinite(Number(wert)) ? null : Number(wert);
     }
 
-    /** Der Text einer Zahl im Bild; ein Attribut des Thermostats ist eine Temperatur. */
+    /**
+     * Das Attribut des Thermostats, geschrieben wie ein Temperaturfühler daneben. Stellen wie
+     * `ClimateEntity.precision` ab Werk: Zehntel in °C, ganze Grad in °F.
+     */
     _markentext(eintrag) {
       if (!eintrag.attribut) return this._text(eintrag.entity);
       const wert = this._attributwert(eintrag);
-      return wert === null ? "–" : `${this._zahlText(wert)}\u202f°C`;
+      if (wert === null) return "–";
+      const einheit = ((this._hass.config && this._hass.config.unit_system) || {}).temperature || "°C";
+      const attributes = { unit_of_measurement: einheit, device_class: "temperature", state_class: "measurement" };
+      const fuehler = { entity_id: FUEHLER, state: wert.toFixed(einheit === "°C" ? 1 : 0), attributes };
+      const text = this._zahlZustand(FUEHLER, fuehler);
+      if (text) return text;
+      return this._hass.formatEntityState ? this._hass.formatEntityState(fuehler) : `${fuehler.state} ${einheit}`;
     }
 
     /** Die Zahlen an den Anlagenteilen einer Reihe. */
