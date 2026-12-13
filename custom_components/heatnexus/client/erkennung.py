@@ -304,6 +304,12 @@ class ErkennungMixin:
         lon, status = await self._get(f"{self.basis}/WsFUP7030/api/1.0/info/LONApp")
         if status == 200 and isinstance(lon, dict) and lon.get("version"):
             self.geraeteinfo["lonapp"] = str(lon["version"]).strip()
+        # Am InfoWIN Touch hängen Modbus-Register und Objektverhalten an der Fassung des Webdienstes.
+        if self.ist_touch:
+            stack, status = await self._get(f"{self.basis}/api/1.0/info/version")
+            fassung = stack.get("version") if isinstance(stack, dict) else stack
+            if status == 200 and isinstance(fassung, str | int | float) and str(fassung).strip():
+                self.geraeteinfo["stack"] = str(fassung).strip()
 
     async def geraeteinfo_holen(self) -> dict:
         """Nur `info/deviceinfo`: Modell und Softwarestand, ohne die LON-Fassung; sonst leer."""

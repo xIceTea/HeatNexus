@@ -172,6 +172,24 @@ async def test_der_webserver_nennt_seine_lon_anwendung(client):
     assert c._session.anfragen[1][1].endswith("/WsFUP7030/api/1.0/info/LONApp")
 
 
+async def test_der_touch_nennt_die_fassung_seines_webdienstes(client):
+    c = client(
+        _Antwort(200, b'{"device": "MB6620", "version": "3.6.2"}'),
+        _Antwort(404, b"not found"),
+        _Antwort(200, b'{"version": "1.2.4.2"}'),
+    )
+    await c._lese_geraeteinfo()
+    assert c.geraeteinfo["stack"] == "1.2.4.2"
+    assert c._session.anfragen[2][1].endswith("/api/1.0/info/version")
+
+
+async def test_ohne_touch_wird_keine_webdienstfassung_gefragt(client):
+    c = client(_Antwort(200, b'{"device": "MB6621", "version": "0.10.1"}'), _Antwort(404, b""))
+    await c._lese_geraeteinfo()
+    assert "stack" not in c.geraeteinfo
+    assert len(c._session.anfragen) == 2
+
+
 async def test_ohne_geraeteinfo_bleibt_sie_fuer_den_naechsten_lauf_leer(client):
     """Die LON-Fassung allein füllte die Auskunft, und `deviceinfo` würde nie neu gelesen."""
     c = client(_Antwort(503, b""), _Antwort(200, b'{"version": "V 1.02"}'))

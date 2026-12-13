@@ -20,6 +20,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Werte**
 - BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.
+- Der Diagnose-Export nennt am InfoWIN Touch die Fassung des Webdienstes.
 
 ### Geändert
 
