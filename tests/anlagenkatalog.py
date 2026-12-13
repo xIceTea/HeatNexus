@@ -52,7 +52,8 @@ def _hat_wert(d: dict, daten: dict) -> bool | None:
             wert = werte[oid]
             if wert is None or str(wert).strip() in _OHNE_WERT:
                 return False
-            return not (ungueltig(wert) and (d.get("nv_name") or d.get("type") == "temperature"))
+            temperatur = d.get("type") == "temperature"
+            return not (ungueltig(wert, temperatur) and (d.get("nv_name") or temperatur))
     return None
 
 

@@ -20,6 +20,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Werte**
 - BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.
+- BioWIN, PuroWIN: Der Betriebszustand nennt Betriebsweise, Brennstoffzuführung und Brennerphase als Attribute.
+- Weitere Netzwerkvariablen vom LON-Bus tragen den Namen des Herstellers; Zustände bleiben ab Werk aus.
+- BioWIN, PuroWIN, AeroWIN: Weitere Datenpunkte tragen einen Namen statt der Adresse.
+- BioWIN, FireWIN, VarioWIN, SilvaWIN: Kessel nur mit LON-Bus tragen den Namen der Baureihe.
 
 ### Geändert
 
@@ -52,6 +56,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Preise am Hybridmanager tragen die Währung der Anlage statt „¤“, sonst die aus Home Assistant.
 - Ein Sensor ist nicht verfügbar, sobald der Fühler nach dem ersten Wert ausfällt.
 - BioWIN, LogWIN: Zwei Werte vom LON-Bus tragen wieder den Namen aus der Anlage.
+- Der Betriebszustand zeigt Ausgeschaltet, Abschaltvorgang und die Vorbereitung von Aktorentest und Inbetriebnahme.
+- Ein Temperaturfühler, der −51 °C meldet, gilt als defekt und zeigt keinen Wert.
+- Störung 333 und Info 604 erscheinen mit Text statt als unbekannter Code.
+- Am Hybridmanager zeigt der Zustand der Bivalenz einen Text statt einer Zahl.
+- Der LON-Wert „Kesselpumpe“ heißt nicht mehr „Leistungsvorgabe Kesselkreis“.
 - Ein Zeitprogramm oder Name, den die Anlage bestätigt, aber nicht übernimmt, meldet einen Fehler.
 
 **Thermostat**

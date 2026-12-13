@@ -29,10 +29,26 @@ NAMEN: dict[str, str] = {
     "54/4": "Grenz-COP",
     # Ohne Herstellernamen; so heißen sie in der Oberfläche des Touch.
     "54/44": "SGR-Anforderung Einmalladung",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "50/44": "Zustand Umschaltventil Hybrid",
+    "54/42": "Stellgrad Pumpe",
+    "54/47": "Stellgrad Spreizung",
+    "54/48": "Stellgrad Volumenstrom",
 }
 
 NUR_BUS: tuple[str, ...] = ()
 ENTITAETEN: list[dict] = []
+
+# Die Herstellerdatei führt für den Zustand der Bivalenz keine Tabelle.
+TABELLEN: dict[str, dict[int, str]] = {
+    "54/21": {
+        0: "Keiner",
+        1: "Wechsel zur Wärmepumpe",
+        2: "Nur Wärmepumpe",
+        3: "Beide",
+        4: "Nur BioWIN oder E-Heizung",
+    }
+}
 
 # Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.
 WAEHLBAR: dict[str, tuple[int, ...]] = {"50/5": (1, 2, 3, 4, 5, 7)}

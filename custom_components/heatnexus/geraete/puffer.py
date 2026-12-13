@@ -25,6 +25,8 @@ NAMEN: dict[str, str] = {
     # Heißt beim Hersteller wie `20/15` Betriebswahl, führt aber die Betriebsarten eines
     # Heizkreises.
     "3/50": "Betriebswahl Heizkreis",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "20/123": "Verbraucher Sollwerte Puffer",
 }
 
 NUR_BUS: tuple[str, ...] = ()

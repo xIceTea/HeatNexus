@@ -860,12 +860,74 @@
       },
       "betriebszustand": {
         "state": {
+          "ausgeschaltet": "Ausgeschaltet",
+          "abschaltvorgang": "Abschaltvorgang",
           "kein_sonderbetrieb": "Kein Sonderbetrieb",
           "handbetrieb": "Handbetrieb",
           "kaminkehrer": "Kaminkehrer",
           "aktorentest": "Aktorentest",
+          "aktorentest_vorbereitung": "Aktorentest in Vorbereitung",
           "inbetriebnahme": "Inbetriebnahme",
+          "inbetriebnahme_vorbereitung": "Inbetriebnahme in Vorbereitung",
           "grundeinstellungen": "Grundeinstellungen"
+        },
+        "state_attributes": {
+          "betriebsweise": {
+            "name": "Betriebsweise",
+            "state": {
+              "mit_lastkorrektur": "Mit Lastkorrektur",
+              "ohne_lastkorrektur": "Ohne Lastkorrektur",
+              "festbrennstoff_pufferbetrieb": "Festbrennstoff- oder Pufferbetrieb"
+            }
+          },
+          "brennstoffzufuehrung": {
+            "name": "Brennstoffzuführung aktiv"
+          },
+          "brennerphase": {
+            "name": "Brennerphase",
+            "state": {
+              "gesperrt_standby": "Brenner gesperrt, Standby und Festbrennstoff- oder Pufferbetrieb",
+              "gesperrt_bediengeraet": "Brenner gesperrt durch das Bediengerät",
+              "gesperrt_streikbetrieb": "Brenner gesperrt, Streikbetrieb",
+              "gesperrt_in_phase": "Brenner gesperrt in der Phase",
+              "brennraumtuer_offen": "Brennraumtür offen",
+              "ausgeschaltet_in_phase": "Ausgeschaltet in der Phase",
+              "aktorentest_in_phase": "Aktorentest in der Phase",
+              "inbetriebnahme_in_phase": "Inbetriebnahme in der Phase",
+              "waermeerzeuger_einschalten": "Wärmeerzeuger einschalten",
+              "selbsttest": "Selbsttest",
+              "referenzfahrt": "Referenzfahrt",
+              "waermeerzeuger_ausschalten": "Wärmeerzeuger ausschalten",
+              "warten_auf_lambdasonde": "Warten auf Lambdasonde",
+              "standby": "Standby",
+              "standby_mit_anforderung": "Standby, Leistungsanforderung vorhanden, Brenner aus",
+              "verkleidungstuer_offen": "Verkleidungstür offen",
+              "brenner_einschalten": "Brenner einschalten",
+              "vorwaermen": "Vorwärmen",
+              "vorspuelen": "Vorspülen",
+              "zuendung": "Zündung",
+              "primaerzuendung": "Primärzündung",
+              "sekundaerzuendung": "Sekundärzündung",
+              "anheizen": "Anheizen",
+              "anheizabbruch": "Anheizabbruch",
+              "flammenstabilisierung": "Flammenstabilisierung",
+              "brenner_in_betrieb": "Brenner in Betrieb",
+              "zwangskleinlast": "Zwangskleinlast",
+              "modulationsbetrieb": "Modulationsbetrieb",
+              "modulation_feste_leistung": "Modulationsbetrieb mit fester Leistung",
+              "modulation_entaschung": "Modulationsbetrieb während der Entaschung",
+              "zwangsgrosslast": "Zwangsgroßlast",
+              "ausbrand": "Ausbrand",
+              "primaerausbrand": "Primärausbrand",
+              "sekundaerausbrand": "Sekundärausbrand",
+              "reinigungsausbrand": "Reinigungsausbrand",
+              "stoerung": "Störung",
+              "stoerabschaltung": "Störabschaltung",
+              "notabschaltung": "Notabschaltung",
+              "stoerabschaltung_stb": "Störabschaltung durch Sicherheitstemperaturbegrenzer",
+              "stoerabschaltung_schieber": "Störabschaltung, Asche- oder Glutbettschieber nicht in Position"
+            }
+          }
         }
       },
       "neustart_hinweis": {

@@ -154,3 +154,20 @@ def test_jede_behebung_ist_bereinigter_text(error_texts):
 def test_code_107_traegt_den_text_von_code_17(error_texts, sprache):
     assert error_texts.klartext(107, sprache) == error_texts.klartext(17, sprache)
     assert error_texts.klartext(107, sprache)
+
+
+@pytest.mark.parametrize(
+    ("sprache", "text"),
+    [
+        ("de", "Brennraumtemperatur zu gering"),
+        ("en", "Combustion chamber temperature too low"),
+        ("nl", "Branderkamertemperatuur te laag"),
+    ],
+)
+def test_fehler_333_hat_einen_text_in_jeder_sprache(error_texts, sprache, text):
+    assert error_texts.klartext(333, sprache) == text
+
+
+def test_info_604_hat_einen_text(error_texts):
+    assert error_texts.klartext(604, "de") == "Fataler Fehler WE Status = 3"
+    assert error_texts.klartext(604, "en") == "Fatal error heat generator status = 3"

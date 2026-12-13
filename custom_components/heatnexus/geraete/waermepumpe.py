@@ -48,6 +48,22 @@ NAMEN: dict[str, str] = {
     # Die Herstellernamen von `52/0` und `52/5` passen nicht zur Größe, die der Regler dort führt.
     "52/0": "Wärmeleistung",
     "52/5": "Umwälzpumpe Stellwert",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "20/91": "Verbraucher Sollwerte Heizkreise",
+    "20/92": "Verbraucher Sollwerte Warmwasser",
+    "20/95": "EnergyMode",
+    "20/123": "Verbraucher Sollwerte Puffer",
+    "50/0": "WE Sperre",
+    "50/8": "WEZ Verfügbar",
+    "50/9": "WEZ Freigabe",
+    "50/10": "Vorgabe WE Betriebsart",
+    "51/10": "Aktuelle WE Betriebsart",
+    "51/15": "Abtaubedarfsankündigung",
+    "51/20": "Aktuelle thermische Senkenleistung",
+    "51/55": "Begrenzung der Verdichterdrehzahl",
+    "52/58": "Starts Abtauen",
+    "52/71": "Expansionsventilöffnungsgrad ZE",
+    "52/73": "WE Frostschutztemperatur",
 }
 
 # Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.

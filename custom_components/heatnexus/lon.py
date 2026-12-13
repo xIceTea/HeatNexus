@@ -12,11 +12,10 @@ Knoten, 99 verschiedene Namen, 95 als Sensor brauchbar, 49 davon ohne
 Entsprechung im OID-Raum.
 
 **Was hier bewusst fehlt.** Benannt wird nur, was die Abkürzung eindeutig
-hergibt. `FA_nvoTk`, `NIC_nvoValue` oder `RUE_cntEntaZue` bleiben draußen,
-obwohl sie Werte führen – ein falsch geratener Name wäre schlimmer als der
-Rohname, weil er eine Bedeutung behauptet, die niemand geprüft hat. Was nicht
-hier steht, wird trotzdem angelegt: mit dem Namen der Anlage und ab Werk
-deaktiviert.
+hergibt oder der Hersteller im Klartext nennt. Ein geratener Name wäre
+schlimmer als der Rohname, weil er eine Bedeutung behauptet, die niemand
+geprüft hat. Was nicht hier steht, wird trotzdem angelegt: mit dem Namen der
+Anlage und ab Werk deaktiviert.
 
 Ein kanonischer Schlüssel steht nur dort, wo der Wert **derselbe Begriff** ist
 wie sein OID-Gegenstück. Er entscheidet, ob der LON-Wert ab Werk aktiv ist:
@@ -164,11 +163,269 @@ LON_NAMEN: dict[str, dict] = {
     "TK_nviSetP": {"name": "Kesseltemperatur Sollwert (Kesselkreis)"},
     "TK_nviExtSetP": {"name": "Kesseltemperatur Sollwert extern"},
     "TK_Stpt": {"name": "Kesseltemperatur Sollwert (gültig)"},
-    "TK_nvoNSollBP": {"name": "Leistungsvorgabe Kesselkreis"},
+    # Der Ausgang zur Kesselpumpe, in Prozent.
+    "TK_nvoNSollBP": {"name": "Kesselpumpe"},
     # Reglerplatine. Nicht die Anlage, sondern die Elektronik selbst.
     "NIC_nvoTboard": {"name": "Platinentemperatur"},
     # Brennstoffsumme in Hundertstel Tonnen – dieselbe Zahl wie am Datenpunkt.
     "FS_ioMsum": {"name": "Brennstoffmenge gesamt", "state_class": "total_increasing"},
+    # --- nach den Klartexten des Herstellers zu den Netzwerkvariablen ---
+    # Namen ohne Messwert (Zustand, Störcode, Einstellung, Zeit) tragen einen Namen,
+    # bleiben aber ab Werk aus: Jeder eingeschaltete Wert kostet Abfragen am Bus.
+    "B1_nviPmxSta": {"name": "FMP-Status (Bus-Eingang)", "ab_werk": False},
+    "B1_nvoHeatOutput": {"name": "Brenner"},
+    "B1_OprHour": {
+        "name": "Betriebsstunden",
+        "state_class": "total_increasing",
+        "kanonisch": "operating_hours",
+    },
+    "B1_Starts": {"name": "Brennerstarts", "state_class": "total_increasing"},
+    "B_nviBetrStd": {"name": "Betriebsstunden (Bus-Eingang)"},
+    "B_nviBrStarts": {"name": "Brennerstarts (Bus-Eingang)"},
+    "B_nviTKmin": {"name": "Minimale Kesseltemperatur (Bus-Eingang)"},
+    "B_nviWeModeGp1": {"name": "Betriebsart Wärmeerzeuger Gruppe 1 (Bus-Eingang)"},
+    "B_nvoBetrPh": {"name": "Betriebsphase", "ab_werk": False},
+    "B_nvoHeat": {"name": "Brenner"},
+    "B_nvoTKist": {"name": "Kesseltemperatur Ist"},
+    "B_nvoTKSoll": {"name": "Kesseltemperatur Soll"},
+    "BD_nviTPO": {"name": "Puffer oben"},
+    "BD_nviTPU": {"name": "Puffer unten"},
+    "ECS_nvoAlarm": {"name": "Summenstörung", "ab_werk": False},
+    "ECS_nvoErrors": {"name": "Aktive Störquelle", "ab_werk": False},
+    "EHR_nvoStpt": {"name": "Kesseltemperatur Sollwert extern"},
+    "ERGY_nviFaSta": {"name": "FMF-Status (Bus-Eingang)"},
+    "ERGY_nviPmpCtl": {"name": "Pumpe Kaskade (Bus-Eingang)"},
+    "EXTWA_nvoStpt": {"name": "Sollwert externe Wärmeanforderung"},
+    "FA_nviTsoll": {"name": "Kesseltemperatur Soll (Feuerungsautomat)"},
+    "FA_nviTVsoll": {"name": "Kesseltemperatur Soll (Feuerungsautomat)"},
+    "FA_nvoError": {"name": "Störcode Feuerungsautomat", "ab_werk": False},
+    "FA_nvoTk": {"name": "Kesselvorlauftemperatur (Feuerungsautomat)"},
+    "FA_nvoTr": {"name": "Kesselrücklauftemperatur (Feuerungsautomat)"},
+    "FA_nvoTsoll": {"name": "Kesseltemperatur Soll (Feuerungsautomat)"},
+    "FMF_nviTKist": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
+    "FMF_nviTKsoll": {"name": "Kesseltemperatur Soll (Bus-Eingang)"},
+    "FMF_nvo_g_dist": {"name": "Gebläsedrehzahl"},
+    "FMF_nvo_g_dsoll": {"name": "Gebläsedrehzahl Soll"},
+    "FMF_nvoAlarm": {"name": "Störcode", "ab_werk": False},
+    "FMF_nvoAnheiz": {"name": "Anheizprogramm ein", "ab_werk": False},
+    "FMF_nvoError": {"name": "Fehlermeldung", "ab_werk": False},
+    "FMF_nvoFEST_flag": {"name": "Festbrennstoffbetrieb", "ab_werk": False},
+    "FMF_nvoPrimStlng": {"name": "Stellung Primärluftklappe"},
+    "FMF_nvoSekStlng": {"name": "Stellung Sekundärluftklappe"},
+    "FMF_nvoStatus": {"name": "FMF-Status", "ab_werk": False},
+    "FMF_nvoTBKist": {"name": "Brennkammertemperatur"},
+    "FMF_nvoTIRist": {"name": "Platinentemperatur", "ab_werk": False},
+    "FMF_nvoTKist": {"name": "Kesseltemperatur Ist"},
+    "FMF_nvoTKRist": {"name": "Kesselrücklauftemperatur"},
+    "FMF_nvoTRGist": {"name": "Abgastemperatur"},
+    "FMx_status": {"name": "Betriebszustand", "ab_werk": False},
+    "FS_nciCO2": {"name": "Korrektur Brennstoff", "ab_werk": False},
+    "FS_nviMsumFill": {"name": "Pelletsbefüllung", "ab_werk": False},
+    "FS_nvoAvgTb_Tk": {"name": "Brennkammertemperatur Mittelwert"},
+    "FS_nvoMotor": {"name": "Förderschnecke"},
+    "FS_nvoRotation": {"name": "Förderschnecke Überwachung", "ab_werk": False},
+    "FS_nvoTaus": {"name": "Förderschnecke Pausenzeit", "ab_werk": False},
+    "FS_nvoTein": {"name": "Förderschnecke Laufzeit", "ab_werk": False},
+    "FWN_nvoRFP": {"name": "Rücklaufpumpe"},
+    "FWN_RT2Clean": {"name": "Restlaufzeit bis Hauptreinigung", "state_class": "measurement"},
+    "FWN_RT2ClnFakt": {"name": "Faktor Hauptreinigung", "ab_werk": False},
+    "FWN_RT2Deash": {"name": "Restlaufzeit bis Reinigung", "state_class": "measurement"},
+    "FWN_RT2Maintn": {"name": "Restlaufzeit bis Wartung", "state_class": "measurement"},
+    "GB_nviNSpuel": {"name": "Gebläsedrehzahl Vorspülen"},
+    "HMX_eeBetrStd": {
+        "name": "Betriebsstunden",
+        "state_class": "total_increasing",
+        "kanonisch": "operating_hours",
+    },
+    "HMX_eeNbrAnhz": {"name": "Anzahl Anheizungen", "state_class": "total_increasing"},
+    "HMX_nviLstgSoll": {"name": "Kesselleistung Vorgabe"},
+    "HMX_nviTKist": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
+    "HMX_nviTKneustrt": {"name": "Kesseltemperatur Soll Neustart"},
+    "HMX_nviTKRist": {"name": "Kesselrücklauftemperatur (Bus-Eingang)"},
+    "HMX_nviTKsoll": {"name": "Kesseltemperatur Soll (Bus-Eingang)"},
+    "HMX_nviTRGist": {"name": "Abgastemperatur (Bus-Eingang)"},
+    "HMX_nvoFEST_flag": {"name": "Festbrennstoffbetrieb", "ab_werk": False},
+    "HMX_nvoLstgSoll": {"name": "Kesselleistung Soll"},
+    "HMX_nvoLzKlein": {"name": "Laufzeit Kleinlast", "state_class": "total_increasing"},
+    "HMX_nvoLzMittel": {"name": "Laufzeit Mittellast", "state_class": "total_increasing"},
+    "HMX_nvoLzNenn": {"name": "Laufzeit Nennlast", "state_class": "total_increasing"},
+    "HMX_nvoNbrAnhz": {"name": "Anzahl Anheizungen", "state_class": "total_increasing"},
+    "HMX_nvoTKist": {"name": "Kesseltemperatur Ist"},
+    "HSM_nviTK": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
+    "HSM_nviTKmin": {"name": "Minimale Kesseltemperatur (Bus-Eingang)"},
+    "HSM_nvoPump1": {"name": "Pumpe Heizkreis 1"},
+    "HSM_nvoPump2": {"name": "Pumpe Heizkreis 2"},
+    "KAS_nviRequest": {"name": "Anforderung Kaskade (Bus-Eingang)"},
+    "KAS_nviStatus": {"name": "FMF-Status (Bus-Eingang)"},
+    "KAS_nvoRequest": {"name": "Kaskadenstatus", "ab_werk": False},
+    "KAS_nvoStatus": {"name": "Meldung an Kaskade", "ab_werk": False},
+    "KMX_nviDlyOffTmr": {"name": "Ausschaltverzögerung"},
+    "KMX_nviDlyOnTmr": {"name": "Einschaltverzögerung"},
+    "KMX_nvoPmpLvl": {"name": "Stellgrad Pumpe"},
+    "KMX_nvoPwrWez": {"name": "Leistung Einzelkessel"},
+    "KMX_nvoState": {"name": "Kaskadenstatus", "ab_werk": False},
+    "KMX_nvoTPA": {"name": "Puffertemperatur Austritt"},
+    "KMX_nvoTPE": {"name": "Puffertemperatur Eintritt"},
+    "KMX_nvoWez": {"name": "Verfügbarkeit Wärmeerzeuger", "ab_werk": False},
+    "LPC_nvoState": {"name": "Druckschalter", "ab_werk": False},
+    "M_nvoMode": {"name": "Betriebsphase Mischerkreis", "ab_werk": False},
+    "M_nvoTVsoll": {"name": "Vorlauftemperatur Soll Mischerkreis"},
+    "MSX_nviTksoll": {"name": "Kesseltemperatur Soll (Bus-Eingang)"},
+    "MSX_nvoBetriebPh": {"name": "Betriebsphase", "ab_werk": False},
+    "MSX_nvoError": {"name": "Störcode", "ab_werk": False},
+    "MSX_nvoFlammenfu": {"name": "Ionisationsspannung"},
+    "MSX_nvoGeblaeseI": {"name": "Gebläsedrehzahl"},
+    "MSX_nvoGeblaeseS": {"name": "Gebläsedrehzahl Soll"},
+    "MSX_nvoKaminfeg": {"name": "Kaminkehrerfunktion", "ab_werk": False},
+    "MSX_nvoLeistung": {"name": "Kesselleistung"},
+    "MSX_nvoOelFPump": {"name": "Ölförderpumpe"},
+    "MSX_nvoPTFrost": {"name": "Kesseltemperatur Frostschutz", "ab_werk": False},
+    "MSX_nvoPTKaus": {"name": "Maximale Kesseltemperatur", "ab_werk": False},
+    "MSX_nvoPTKesselS": {"name": "Kesseltemperatur Sollwert extern"},
+    "MSX_nvoPTkmin": {"name": "Minimale Kesseltemperatur", "ab_werk": False},
+    "MSX_nvoReglFreig": {"name": "Externe Regleranforderung", "ab_werk": False},
+    "MSX_nvoTAbgas": {"name": "Abgastemperatur"},
+    "MSX_nvoTk": {"name": "Kesseltemperatur Ist"},
+    "MSX_nvoTKBrOff": {"name": "Kesseltemperatur Brenner aus", "ab_werk": False},
+    "MSX_nvoTKBrOn": {"name": "Kesseltemperatur Brenner ein", "ab_werk": False},
+    "MSX_nvoTSTB": {"name": "Kesseltemperatur Sicherheitstemperaturbegrenzer"},
+    "MSX_nvoTVormKam": {"name": "Temperatur Vormischkammer"},
+    "MSX_nvoTZuluft": {"name": "Zulufttemperatur"},
+    "MSX_nvoVormKHeiz": {"name": "Heizung Vormischkammer"},
+    "MSX_nvoZuendung": {"name": "Zündung"},
+    "NIC_nvoAvgVal": {"name": "Brennkammertemperatur Mittelwert"},
+    "NIC_nvoValue": {"name": "Brennkammertemperatur"},
+    "nviBwEnergyHold": {"name": "EnergyHold Warmwasser (Bus-Eingang)"},
+    "nviCtrlMode": {"name": "Betriebswahl (Bus-Eingang)"},
+    "nviEnergyMode": {"name": "Betriebsart Wärmeerzeuger Gruppe 1 (Bus-Eingang)"},
+    "nviError": {"name": "Störcode (Bus-Eingang)"},
+    "nviRelais3": {"name": "Lambdasonde Heizung"},
+    "nviTRIACAusgang": {"name": "Drehzahlregelung"},
+    "nviWE_ModeGp1": {"name": "Betriebsart Wärmeerzeuger Gruppe 1 (Bus-Eingang)"},
+    "nviWE_ModeGp2": {"name": "Betriebsart Wärmeerzeuger Gruppe 2 (Bus-Eingang)"},
+    "nviWE_ModeGp3": {"name": "Betriebsart Wärmeerzeuger Gruppe 3 (Bus-Eingang)"},
+    "nviWE_ModeGp4": {"name": "Betriebsart Wärmeerzeuger Gruppe 4 (Bus-Eingang)"},
+    "nviWvEnergyHold": {"name": "EnergyHold Heizkreise (Bus-Eingang)"},
+    "nvoBwEnergyHold": {"name": "EnergyHold Warmwasser", "ab_werk": False},
+    "nvoCtrlMode": {"name": "Betriebswahl", "ab_werk": False},
+    "nvoError": {"name": "Störcode", "ab_werk": False},
+    "nvoFehlercode": {"name": "Störcode Lambdasonde", "ab_werk": False},
+    "nvoHeizstrom": {"name": "Heizstrom Lambdasonde"},
+    "nvoLambda_mV": {"name": "Lambdasonde Spannung"},
+    "nvoLambda_O2": {"name": "Sauerstoffgehalt"},
+    "nvoLps": {"name": "Druckschalter", "ab_werk": False},
+    "nvoOprMode": {"name": "Betriebsphase", "ab_werk": False},
+    "nvoWE_ModeGp1": {"name": "Betriebsart Wärmeerzeuger Gruppe 1", "ab_werk": False},
+    "nvoWE_ModeGp2": {"name": "Betriebsart Wärmeerzeuger Gruppe 2", "ab_werk": False},
+    "nvoWE_ModeGp3": {"name": "Betriebsart Wärmeerzeuger Gruppe 3", "ab_werk": False},
+    "nvoWvEnergyHold": {"name": "EnergyHold Heizkreise", "ab_werk": False},
+    "OX_nviB1Timer": {"name": "Zeit Brennerstufe 1 (Bus-Eingang)"},
+    "OX_nviB2Timer": {"name": "Zeit Brennerstufe 2 (Bus-Eingang)"},
+    "OX_nviTKist": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
+    "OX_nviTKsoll": {"name": "Kesseltemperatur Soll (Bus-Eingang)"},
+    "OX_nvoB1": {"name": "Brennerstufe 1"},
+    "OX_nvoB2": {"name": "Brennerstufe 2"},
+    "OX_nvoError": {"name": "Störcode", "ab_werk": False},
+    "OX_nvoSecB1": {"name": "Laufzeit Brennerstufe 1", "ab_werk": False},
+    "OX_nvoSecB2": {"name": "Laufzeit Brennerstufe 2", "ab_werk": False},
+    "OXY_nviError": {"name": "Störcode Lambdasonde (Bus-Eingang)"},
+    "OXY_nviHeatCur": {"name": "Heizstrom Lambdasonde"},
+    "OXY_nviValRaw": {"name": "Lambdasonde Spannung"},
+    "OXY_nviValue": {"name": "Sauerstoffgehalt"},
+    "PCL_nviTsollFb": {"name": "Kesseltemperatur Soll Rückmeldung"},
+    "PLK_nvoActPoint": {"name": "Stellung Primärluftklappe"},
+    "PMPC_nvoCtrl": {"name": "Pumpensteuerung Status", "ab_werk": False},
+    "PMPC_nvoPmpCont": {"name": "Pumpe Stellgrad"},
+    "PMPC_nvoPmpDisc": {"name": "Pumpe"},
+    "PMPC_nvoStpt": {"name": "Pumpe Solltemperatur"},
+    "PMPC_nvoTk": {"name": "Pumpe Isttemperatur"},
+    "PMX_CntLong": {"name": "Anzahl lange Ausbrände", "ab_werk": False},
+    "PMX_CntLowTb": {"name": "Brennkammertemperatur zu tief (Anzahl)", "ab_werk": False},
+    "PMX_CntShort": {"name": "Anzahl kurze Ausbrände", "ab_werk": False},
+    "PMX_nviFromPzs": {"name": "Steuerung Pelletszuführung (Bus-Eingang)"},
+    "PMX_nviTKist": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
+    "PMX_nviTKRist": {"name": "Kesselrücklauftemperatur (Bus-Eingang)"},
+    "PMX_nviTKsoll": {"name": "Kesseltemperatur Soll (Bus-Eingang)"},
+    "PMX_nviTRGist": {"name": "Abgastemperatur (Bus-Eingang)"},
+    "PMX_nvoLps": {"name": "Druckschalter", "ab_werk": False},
+    "PMX_nvoToPzs": {"name": "Steuerung Pelletszuführung", "ab_werk": False},
+    "PMX_state": {"name": "Zustand Brenner", "ab_werk": False},
+    "PMX_Status": {"name": "FMP-Status", "ab_werk": False},
+    "PZS_nviFromPmx": {"name": "Steuerung Brenner (Bus-Eingang)"},
+    "PZS_nviStart": {"name": "Freigabe Beginn (Bus-Eingang)"},
+    "PZS_nviStop": {"name": "Freigabe Ende (Bus-Eingang)"},
+    "PZS_nvoToPmx": {"name": "Steuerung Brenner", "ab_werk": False},
+    "PZS_status": {"name": "Betriebszustand Pelletszuführung", "ab_werk": False},
+    "RC_nviError": {"name": "Störcode Bediengerät (Bus-Eingang)"},
+    "RC_nviSolarEnrgy": {"name": "Solarertrag (Bus-Eingang)"},
+    "RC_nviSolarTemp": {"name": "Kollektoraustrittstemperatur (Bus-Eingang)"},
+    "RC_nvoBoilSetPt": {"name": "Warmwassertemperatur Soll"},
+    "RC_nvoMode": {"name": "Betriebsart Bediengerät", "ab_werk": False},
+    "RC_nvoSpaceTemp": {"name": "Raumtemperatur"},
+    "RUE_cntEntaZue": {"name": "Störungen Warmstart", "ab_werk": False},
+    "RUE_cntError": {"name": "Störungen Entaschung", "ab_werk": False},
+    "RUE_status": {"name": "Zustand Entaschung", "ab_werk": False},
+    "SLK_nvoActPoint": {"name": "Stellung Sekundärluftklappe"},
+    "SND_nvoPosition": {"name": "Stellung Sondenumschaltung"},
+    "SO_nviTbsoll": {"name": "Warmwassertemperatur Soll (Bus-Eingang)"},
+    "SO_nviTPU": {"name": "Puffer unten (Bus-Eingang)"},
+    "SO_nviTSA": {"name": "Kollektoraustrittstemperatur"},
+    "SO_nviTSE": {"name": "Kollektoreintrittstemperatur"},
+    "SO_nviTWE": {"name": "Temperatur Solarspeicher"},
+    "SO_nvoDayEnergy": {"name": "Solarertrag heute"},
+    "SO_nvoEnergy": {"name": "Solarertrag"},
+    "SO_nvoPump": {"name": "Solarpumpe"},
+    "SO_nvoTSA": {"name": "Kollektoraustrittstemperatur"},
+    "SO_nvoTSAmax": {"name": "Kollektoraustrittstemperatur Maximum", "ab_werk": False},
+    "SO_nvoUlv2": {"name": "Umschaltventil"},
+    "SQZ_nviRunTime": {"name": "Laufzeit Sequenzumschaltung (Bus-Eingang)"},
+    "SQZ_nvoSequenz": {"name": "Reihenfolge Wärmeerzeuger", "ab_werk": False},
+    "ST_nvoTurbine": {"name": "Saugturbine"},
+    "TK_nvoAvgVal": {"name": "Kesseltemperatur Mittelwert"},
+    "TK_nvoRist": {"name": "Kesselrücklauftemperatur"},
+    "TVB_nvoValue": {"name": "Temperatur Schneckenrohr"},
+    "U_nviTIist": {"name": "Raumtemperatur (Bus-Eingang)"},
+    "U_nviTIsoll": {"name": "Raumtemperatur Soll (Bus-Eingang)"},
+    "U_nviTVist": {"name": "Vorlauftemperatur (Bus-Eingang)"},
+    "U_nviTVsoll": {"name": "Vorlauftemperatur Soll (Bus-Eingang)"},
+    "U_nvoPump": {"name": "Pumpe Heizkreis"},
+    "U_nvoTVsoll": {"name": "Vorlauftemperatur Soll"},
+    "WET_nviTsollFb": {"name": "Kesseltemperatur Soll Rückmeldung"},
+    "WET_nvoFaStpt": {"name": "Kesseltemperatur Soll (Feuerungsautomat)"},
+    "WET_nvoIntTsoll": {"name": "Kesseltemperatur Soll intern"},
+    "WM_nviExtStpt": {"name": "Kesseltemperatur Sollwert extern"},
+    "WM_nviTkx": {"name": "Temperatur Weiche"},
+    "WM_nvoPwrStpt": {"name": "Leistung Soll"},
+    "WM_nvoTkxStpt": {"name": "Sollwert Kaskade"},
+    "WVF_nviFBflag": {"name": "Festbrennstoffbetrieb (Bus-Eingang)"},
+    "WVF_nviFBOGdt": {"name": "Sperrzeit Umschaltventil (Bus-Eingang)"},
+    "WVF_nviMode": {"name": "Betriebsart Verteiler (Bus-Eingang)"},
+    "WVF_nviStaFmf": {"name": "FMF-Status (Bus-Eingang)"},
+    "WVF_nviTEsoll": {"name": "Kesseltemperatur Soll (Bus-Eingang)"},
+    "WVF_nviTiBlockWp": {"name": "Blockierzeit Festbrennstoffbetrieb (Bus-Eingang)"},
+    "WVF_nviTiSperr": {"name": "Sperrzeit Umschaltventil (Bus-Eingang)"},
+    "WVF_nviTiStaUsa": {"name": "Sperrzeit Umschaltventil (Bus-Eingang)"},
+    "WVF_nviTiStaWe": {"name": "Sperrzeit Festbrennstoffbetrieb (Bus-Eingang)"},
+    "WVF_nviTiUlvPos": {"name": "Stellzeit Umschaltventil (Bus-Eingang)"},
+    "WVF_nviTK": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
+    "WVF_nviTKext": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
+    "WVF_nviTPOmin": {"name": "Puffer oben Minimum (Bus-Eingang)"},
+    "WVF_nviTRG": {"name": "Abgastemperatur (Bus-Eingang)"},
+    "WVF_nviUmschverz": {"name": "Sperrzeit Umschaltventil (Bus-Eingang)"},
+    "WVF_nviZeitGdt": {"name": "Sperrzeit Festbrennstoffbetrieb (Bus-Eingang)"},
+    "WVF_nvoBwEngyHld": {"name": "EnergyHold Warmwasser", "ab_werk": False},
+    "WVF_nvoEngyHldBw": {"name": "EnergyHold Warmwasser", "ab_werk": False},
+    "WVF_nvoEngyHldHk": {"name": "EnergyHold Heizkreise", "ab_werk": False},
+    "WVF_nvoFaTsoll": {"name": "Kesseltemperatur Soll (Feuerungsautomat)"},
+    "WVF_nvoFbFlag": {"name": "Festbrennstoffbetrieb", "ab_werk": False},
+    "WVF_nvoFmfMode": {"name": "Betriebsart Wärmeerzeuger Gruppe 2", "ab_werk": False},
+    "WVF_nvoKxMode": {"name": "Betriebsart Wärmeerzeuger Gruppe 1", "ab_werk": False},
+    "WVF_nvoMode": {"name": "Betriebswahl", "ab_werk": False},
+    "WVF_nvoPKsoll": {"name": "Kesselleistung Soll"},
+    "WVF_nvoTsollFa": {"name": "Kesseltemperatur Soll (Feuerungsautomat)"},
+    "WVF_nvoWvEngyHld": {"name": "EnergyHold Heizkreise", "ab_werk": False},
+    "ZG_nvoHeat": {"name": "Zündung Heizung"},
+    "ZG_nvoVent": {"name": "Zündung Gebläse"},
 }
 
 
@@ -220,6 +477,10 @@ SNVT_TYPEN: dict[str, dict] = {
     "SNVT_time_hour": {"unit": "Std"},
     "SNVT_time_min": {"unit": "min"},
     "SNVT_time_sec": {"unit": "s"},
+    "SNVT_power_kilo": {"unit": "kW"},
+    "SNVT_amp": {"unit": "A"},
+    "SNVT_amp_mil": {"unit": "mA"},
+    "SNVT_volt_mil": {"unit": "mV"},
     # Ein Zähler zählt nach oben – ohne Statistikklasse führt der Rekorder
     # keinen Langzeitverlauf.
     "SNVT_count": {"state_class": "total_increasing"},
@@ -251,6 +512,10 @@ def snvt(snvt_name: str | None) -> dict:
 # Temperaturtypen und liegen unter dem absoluten Nullpunkt.
 UNGUELTIG = (327.67, 163.835, 3276.7, -274.0, -3276.8)
 
+# Ältere Fernsteller melden einen defekten Raumfühler als −51 °C. Die Marke gilt nur für
+# Temperaturen; bei anderen Größen kann −51 ein echter Wert sein.
+UNGUELTIG_TEMPERATUR = (-51.0,)
+
 
 # Wie weit ein Wert von der Marke abweichen darf und sie trotzdem meint. Über
 # den lookup-Endpunkt kommt dieselbe Marke auf eine Stelle gekürzt (327,6), und
@@ -258,13 +523,14 @@ UNGUELTIG = (327.67, 163.835, 3276.7, -274.0, -3276.8)
 UNGUELTIG_TOLERANZ = 0.1
 
 
-def ungueltig(wert) -> bool:
-    """Ob ein Rohwert die Ungültig-Marke seines LonMark-Typs trägt."""
+def ungueltig(wert, temperatur: bool = False) -> bool:
+    """Ob ein Rohwert eine Ungültig-Marke trägt; ``temperatur`` nimmt die Fühlermarke dazu."""
     try:
         zahl = float(str(wert).strip())
     except (TypeError, ValueError):
         return False
-    return any(abs(zahl - marke) < UNGUELTIG_TOLERANZ for marke in UNGUELTIG)
+    marken = UNGUELTIG + UNGUELTIG_TEMPERATUR if temperatur else UNGUELTIG
+    return any(abs(zahl - marke) < UNGUELTIG_TOLERANZ for marke in marken)
 
 
 def _rumpf(nv_name: str | None) -> str:
@@ -314,6 +580,11 @@ def kennungsteil(nv_name: str | None, menu_id: str, index) -> str:
     """
     rumpf = _rumpf(nv_name)
     return f"nv-{menu_id}-{index}-{rumpf}" if rumpf else f"nv-{menu_id}-{index}"
+
+
+def ab_werk(eintrag: dict | None) -> bool:
+    """Ob ein Eintrag ab Werk eingeschaltet sein darf: benannt und nicht ausdrücklich aus."""
+    return bool(eintrag) and eintrag.get("ab_werk", True)
 
 
 def ist_eingang(nv_name: str | None) -> bool:

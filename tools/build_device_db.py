@@ -543,6 +543,18 @@ ERGAENZTE_STOERUNGEN: dict[str, dict[str, dict[str, str]]] = {
             "Klantenservice of verwarmingsinstallateur waarschuwen.",
         },
     },
+    # Gleicher Wortlaut wie FE330; die Fremdsprachen übernehmen dessen Text.
+    "FE333": {
+        "de": {"text": "Brennraumtemperatur zu gering"},
+        "en": {"text": "Combustion chamber temperature too low"},
+        "nl": {"text": "Branderkamertemperatuur te laag"},
+    },
+    # Der Hersteller nennt ihn nur auf Deutsch; die Fremdsprachen sind eigene Fassungen.
+    "IN604": {
+        "de": {"text": "Fataler Fehler WE Status = 3"},
+        "en": {"text": "Fatal error heat generator status = 3"},
+        "nl": {"text": "Fatale fout warmteopwekker status = 3"},
+    },
 }
 
 

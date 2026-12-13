@@ -143,6 +143,10 @@ def test_der_vorratsbehaelter_meldet_feste_schluessel(sensoren, sprache):
         ("40000000", "aktorentest"),
         ("50000000", "inbetriebnahme"),
         ("80000210", "grundeinstellungen"),
+        ("00000000", "ausgeschaltet"),
+        ("01000510", "abschaltvorgang"),
+        ("41000000", "aktorentest_vorbereitung"),
+        ("51000000", "inbetriebnahme_vorbereitung"),
     ],
 )
 def test_betriebszustand_liest_das_erste_byte(sensoren, roh, zustand):
@@ -155,6 +159,69 @@ def test_betriebszustand_liest_das_erste_byte(sensoren, roh, zustand):
     )
     assert entity.native_value == zustand
     assert entity.translation_key == "betriebszustand"
+
+
+@pytest.mark.parametrize(
+    ("roh", "betriebsweise", "zufuehrung", "phase"),
+    [
+        ("10010210", "ohne_lastkorrektur", False, "standby"),
+        ("10000420", "mit_lastkorrektur", False, "modulationsbetrieb"),
+        ("10110410", "ohne_lastkorrektur", True, "zwangskleinlast"),
+        ("10060000", "festbrennstoff_pufferbetrieb", False, "gesperrt_standby"),
+        ("10020513", None, False, "reinigungsausbrand"),
+        ("10009901", "mit_lastkorrektur", False, "stoerabschaltung"),
+        ("100004ff", "mit_lastkorrektur", False, None),
+    ],
+)
+def test_betriebszustand_nennt_betriebsweise_und_brennerphase(
+    sensoren, roh, betriebsweise, zufuehrung, phase
+):
+    """Byte 1 trägt Lastkorrektur und Brennstoffzuführung, Byte 2 und 3 die Brennerphase."""
+    entity, _ = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": roh},
+        type="enum_sensor",
+        enum="20/108",
+    )
+    assert entity.extra_state_attributes == {
+        "betriebsweise": betriebsweise,
+        "brennstoffzufuehrung": zufuehrung,
+        "brennerphase": phase,
+    }
+
+
+def test_andere_auswahlsensoren_bleiben_ohne_zustandsattribute(sensoren):
+    entity, _ = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": "1"},
+        type="enum_sensor",
+        enum="39/76",
+    )
+    assert not entity.extra_state_attributes
+
+
+def test_jede_brennerphase_und_betriebsweise_ist_in_jeder_sprache_benannt():
+    import json
+    from pathlib import Path
+
+    from custom_components.heatnexus.const import BETRIEBSWEISE, BRENNERPHASEN
+
+    ordner = Path(__file__).parent.parent / "custom_components" / "heatnexus" / "translations"
+    for datei in sorted(ordner.glob("*.json")):
+        eintrag = json.loads(datei.read_text(encoding="utf-8"))["entity"]["sensor"][
+            "betriebszustand"
+        ]["state_attributes"]
+        assert set(eintrag["brennerphase"]["state"]) == set(BRENNERPHASEN.values()), datei.name
+        assert set(eintrag["betriebsweise"]["state"]) == set(BETRIEBSWEISE.values()), datei.name
+        assert eintrag["brennstoffzufuehrung"]["name"], datei.name
+
+
+def test_ein_defekter_raumfuehler_zeigt_keinen_wert(sensoren):
+    """−51 °C ist bei einer Temperatur die Marke eines defekten Fühlers."""
+    entity, _ = _entitaet(
+        sensoren.WindhagerTemperatureSensor, {"/1/60/0/9/75/0": "-51.0"}, type="temperature"
+    )
+    assert entity.native_value is None
 
 
 def test_betriebszustand_als_plattform_nur_lesbar(sensoren):

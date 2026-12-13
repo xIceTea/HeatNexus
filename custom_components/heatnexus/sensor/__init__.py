@@ -26,7 +26,7 @@ from ..befund.pflege_entitaeten import anmelden_sensor as pflege_anmelden
 from ..const import ZUSTAND_IM_ERSTEN_BYTE, ZUSTANDSSCHLUESSEL
 from ..dienste import Anmelden, an_der_plattform_anmelden
 from ..entity import WindhagerEntity, async_setup_entities
-from ..helpers import MitWaehrung
+from ..helpers import MitWaehrung, zustand_zusatz
 from .ableitungen import (
     WindhagerAbleitungSensor,
     WindhagerLaufzeitSensor,
@@ -217,12 +217,24 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
             namen.add(aktuell)
         return sorted(namen)
 
+    def _zustandstext(self) -> str | None:
+        """Der achtstellige Hexadezimaltext eines Zustandsbytes, sonst None."""
+        roh = self.raw_value
+        zustand = (self._descriptor.get("enum") or "") in ZUSTAND_IM_ERSTEN_BYTE
+        return roh if zustand and isinstance(roh, str) and len(roh) == 8 else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Bei einem Zustandsbyte dazu Betriebsweise, Brennstoffzuführung und Brennerphase."""
+        attribute = dict(super().extra_state_attributes or {})
+        if (roh := self._zustandstext()) is not None:
+            attribute.update(zustand_zusatz(roh))
+        return attribute or None
+
     @property
     def int_value(self) -> int | None:
         """Der Zahlenwert; bei einem Zustandsbyte das erste Byte des Hexadezimaltexts."""
-        roh = self.raw_value
-        zustand = (self._descriptor.get("enum") or "") in ZUSTAND_IM_ERSTEN_BYTE
-        if zustand and isinstance(roh, str) and len(roh) == 8:
+        if (roh := self._zustandstext()) is not None:
             try:
                 return int(roh[:2], 16)
             except ValueError:

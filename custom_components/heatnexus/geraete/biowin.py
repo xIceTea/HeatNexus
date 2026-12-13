@@ -65,6 +65,23 @@ NAMEN: dict[str, str] = {
     # Die Brennstoffmenge gibt es je Wochenbehälter.
     "42/31": "Brennstoffmenge nach IN 581 Wochenbehälter 1",
     "42/32": "Brennstoffmenge nach IN 581 Wochenbehälter 2",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "20/90": "NTC Reserve",
+    "20/91": "Verbraucher Sollwerte Heizkreise",
+    "20/92": "Verbraucher Sollwerte Warmwasser",
+    "20/95": "EnergyMode",
+    "20/102": "Thermoelement Reserve",
+    "20/123": "Verbraucher Sollwerte Puffer",
+    "39/13": "Ascheaustragung Motorstrom",
+    "39/16": "Nachheizflächenreinigung Motorstrom",
+    "39/75": "Zustand Entaschung",
+    "43/0": "Förderschnecke Motorstrom",
+    "43/3": "Primärzündung 2 Zündstrom",
+    "43/21": "Modulation Grenztemperatur",
+    "43/23": "Modulation Laufzeit bis Entaschung",
+    "43/26": "Solltemperatur Brennkammer",
+    "50/8": "WEZ Verfügbar",
+    "50/9": "WEZ Freigabe",
 }
 
 # An Anlagen mit mehreren Kesseln stellt das Bediengerät diese Werte selbst ein und hält sie gleich.

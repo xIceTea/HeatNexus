@@ -454,15 +454,15 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
 
         Ein nicht angeschlossener Fühler meldet keinen leeren Wert, sondern die
         Ungültig-Marke seines LonMark-Typs (327,67 °C, 163,835 %). Sie gilt
-        deshalb als kein Wert – bei Netzwerkvariablen wie bei Temperaturen.
+        deshalb als kein Wert – bei Netzwerkvariablen wie bei Temperaturen; bei
+        Temperaturen auch −51 °C, die Marke eines defekten Raumfühlers.
         """
         if not self.coordinator.data:
             return None
         wert = self.coordinator.data.get("oids", {}).get(self._oid)
-        marke_moeglich = (
-            self._descriptor.get("nv_name") or self._descriptor.get("type") == "temperature"
-        )
-        if marke_moeglich and lon_ungueltig(wert):
+        temperatur = self._descriptor.get("type") == "temperature"
+        marke_moeglich = self._descriptor.get("nv_name") or temperatur
+        if marke_moeglich and lon_ungueltig(wert, temperatur):
             return None
         return wert
 

@@ -860,12 +860,74 @@
       },
       "betriebszustand": {
         "state": {
+          "ausgeschaltet": "Uitgeschakeld",
+          "abschaltvorgang": "Uitschakelen",
           "kein_sonderbetrieb": "Geen speciale modus",
           "handbetrieb": "Handbedrijf",
           "kaminkehrer": "Schoorsteenveger",
           "aktorentest": "Aggregatentest",
+          "aktorentest_vorbereitung": "Aggregatentest in voorbereiding",
           "inbetriebnahme": "Inbedrijfname",
+          "inbetriebnahme_vorbereitung": "Inbedrijfname in voorbereiding",
           "grundeinstellungen": "Basisinstellingen"
+        },
+        "state_attributes": {
+          "betriebsweise": {
+            "name": "Bedrijfswijze",
+            "state": {
+              "mit_lastkorrektur": "Met lastcorrectie",
+              "ohne_lastkorrektur": "Zonder lastcorrectie",
+              "festbrennstoff_pufferbetrieb": "Vaste brandstof- of bufferbedrijf"
+            }
+          },
+          "brennstoffzufuehrung": {
+            "name": "Brandstoftoevoer actief"
+          },
+          "brennerphase": {
+            "name": "Branderfase",
+            "state": {
+              "gesperrt_standby": "Brander vergrendeld, standby en vaste brandstof- of bufferbedrijf",
+              "gesperrt_bediengeraet": "Brander vergrendeld door het bedieningspaneel",
+              "gesperrt_streikbetrieb": "Brander vergrendeld, stakingsbedrijf",
+              "gesperrt_in_phase": "Brander vergrendeld tijdens fase",
+              "brennraumtuer_offen": "Branderkamerdeur open",
+              "ausgeschaltet_in_phase": "Uitgeschakeld tijdens fase",
+              "aktorentest_in_phase": "Aggregatentest tijdens fase",
+              "inbetriebnahme_in_phase": "Inbedrijfname tijdens fase",
+              "waermeerzeuger_einschalten": "Ketel inschakelen",
+              "selbsttest": "Zelftest",
+              "referenzfahrt": "Referentierit",
+              "waermeerzeuger_ausschalten": "Ketel uitschakelen",
+              "warten_auf_lambdasonde": "Wachten op lambdasonde",
+              "standby": "Standby",
+              "standby_mit_anforderung": "Standby, vermogensvraag aanwezig, brander uit",
+              "verkleidungstuer_offen": "Voordeur geopend",
+              "brenner_einschalten": "Brander inschakelen",
+              "vorwaermen": "Voorverwarmen",
+              "vorspuelen": "Voorspoelen",
+              "zuendung": "Ontsteking",
+              "primaerzuendung": "Primaire ontsteking",
+              "sekundaerzuendung": "Secundaire ontsteking",
+              "anheizen": "Opstoken",
+              "anheizabbruch": "Opstoken afgebroken",
+              "flammenstabilisierung": "Vlamstabilisatie",
+              "brenner_in_betrieb": "Brander in bedrijf",
+              "zwangskleinlast": "Geforceerde laaglast",
+              "modulationsbetrieb": "Modulatiebedrijf",
+              "modulation_feste_leistung": "Modulatiebedrijf met vast vermogen",
+              "modulation_entaschung": "Modulatiebedrijf tijdens asafvoer",
+              "zwangsgrosslast": "Geforceerde hooglast",
+              "ausbrand": "Uitbranden",
+              "primaerausbrand": "Primair uitbranden",
+              "sekundaerausbrand": "Secundair uitbranden",
+              "reinigungsausbrand": "Reinigingsuitbranden",
+              "stoerung": "Storing",
+              "stoerabschaltung": "Storingsuitschakeling",
+              "notabschaltung": "Nooduitschakeling",
+              "stoerabschaltung_stb": "Storingsuitschakeling door veiligheidstemperatuurbegrenzer",
+              "stoerabschaltung_schieber": "Storingsuitschakeling, as- of gloedbedschuif niet in positie"
+            }
+          }
         }
       },
       "neustart_hinweis": {

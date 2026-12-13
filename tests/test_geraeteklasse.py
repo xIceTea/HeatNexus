@@ -59,6 +59,22 @@ def test_baureihen_heissen_nach_ihrer_klasse(geraete, fct_type, klasse, modell):
     assert geraete.modell(fct_type, klasse) == modell
 
 
+@pytest.mark.parametrize(
+    ("klasse", "modell"),
+    [
+        ("1403", "BioWIN Pelletskessel"),
+        ("1404", "SilvaWIN Holzvergaserkessel"),
+        ("1407", "FireWIN Pelletskessel"),
+        ("140a", "VarioWIN Pelletskessel"),
+        ("140b", "BioWIN XL Pelletskessel"),
+    ],
+)
+def test_ein_kessel_mit_nur_netzwerkvariablen_heisst_nach_seiner_klasse(geraete, klasse, modell):
+    """Kessel der LON-Zeit melden keinen Funktionstyp, nur ihren LON-Adressraum."""
+    assert geraete.modell(-1, klasse) == modell
+    assert geraete.KESSELART_JE_KLASSE[klasse] in ("pellets", "scheitholz")
+
+
 def test_eine_waermepumpe_im_biowin_2_bleibt_waermepumpe(geraete):
     assert geraete.modell(7, "1415") == "Wärmepumpe"
 
@@ -85,7 +101,7 @@ def test_jede_kesselart_je_klasse_hat_eine_zeichnung(geraete):
 
 
 # Geräteklassen, die die Typenliste des Herstellers einer Baureihe zuordnet.
-TYPENLISTE = {"1409", "1416", "2016"}
+TYPENLISTE = {"1409", "1416", "2016", "1403", "1404", "1407", "140a", "140b"}
 
 
 def test_jede_klasse_mit_eigenem_modell_ist_beim_hersteller_belegt(geraete):

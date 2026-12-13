@@ -13,6 +13,9 @@ import re
 from typing import Any
 
 from .const import (
+    BETRIEBSWEISE,
+    BRENNERPHASEN,
+    BRENNSTOFFZUFUEHRUNG,
     DIFFERENZ_WOERTER,
     EINHEITEN,
     ENUMS,
@@ -59,6 +62,19 @@ def enum_texte(beschreibung: dict[str, Any]) -> dict[int, str]:
     if geraet := beschreibung.get("enum_texte"):
         return {int(wert): text for wert, text in geraet.items()}
     return ENUMS.get(schluessel) or TABELLEN.get(schluessel) or get_enum(schluessel) or {}
+
+
+def zustand_zusatz(roh: str) -> dict[str, Any]:
+    """Was `20/108` hinter dem ersten Byte meldet: Betriebsweise, Brennstoffzuführung, Brennerphase."""
+    try:
+        byte1 = int(roh[2:4], 16)
+    except ValueError:
+        return {}
+    return {
+        "betriebsweise": BETRIEBSWEISE.get(byte1 & 0x0F),
+        "brennstoffzufuehrung": bool(byte1 & BRENNSTOFFZUFUEHRUNG),
+        "brennerphase": BRENNERPHASEN.get(roh[4:8].upper()),
+    }
 
 
 def reihenfolge_mischen(basis: list[str], rest: list[str]) -> list[str]:

@@ -13,6 +13,7 @@ import logging
 from .. import texte
 from ..const import FCT_NV
 from ..kanonisch import schluessel as kanonischer_schluessel
+from ..lon import ab_werk as lon_ab_werk
 from ..lon import im_grundumfang as lon_im_grundumfang
 from ..lon import ist_eingang as lon_ist_eingang
 from ..lon import kennungsteil as lon_kennungsteil
@@ -136,10 +137,9 @@ class NetzwerkvariablenMixin:
                 # `enabled_default`. Eine eigene Herkunft statt gar keiner:
                 # `None` zählte die Diagnose unter dem Schlüssel `null`.
                 level="lon",
-                # Ab Werk aktiv ist nur ein benannter **Ausgang**. Der Eingang
-                # daneben führt dieselbe Zahl, und Unbenanntes taugt ohne
-                # Nachsehen zu nichts.
-                enabled_default=bool(eintrag) and not lon_ist_eingang(nv_name),
+                # Ab Werk aktiv ist nur ein benannter Ausgang mit Messwert; der Eingang führt
+                # dieselbe Zahl, `ab_werk` hält Zustände und Einstellungen aus.
+                enabled_default=lon_ab_werk(eintrag) and not lon_ist_eingang(nv_name),
                 state_class=(eintrag or {}).get("state_class") or typ.get("state_class"),
                 kanonisch=eintrag.get("kanonisch") if eintrag else None,
                 category=None if eintrag and not typ.get("diagnose") else "diagnostic",
