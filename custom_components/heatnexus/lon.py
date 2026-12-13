@@ -167,8 +167,6 @@ LON_NAMEN: dict[str, dict] = {
     "TK_nvoNSollBP": {"name": "Leistungsvorgabe Kesselkreis"},
     # Reglerplatine. Nicht die Anlage, sondern die Elektronik selbst.
     "NIC_nvoTboard": {"name": "Platinentemperatur"},
-    "NIC_nvoValue": {"name": "Platinentemperatur Messwert"},
-    "NIC_nvoAvgVal": {"name": "Platinentemperatur Mittelwert"},
     # Brennstoffsumme in Hundertstel Tonnen – dieselbe Zahl wie am Datenpunkt.
     "FS_ioMsum": {"name": "Brennstoffmenge gesamt", "state_class": "total_increasing"},
 }

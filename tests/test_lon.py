@@ -44,6 +44,12 @@ def test_unbekannter_name_bleibt_unbekannt():
     assert lon.zuordnen(None) is None
 
 
+def test_mehrdeutige_namen_behalten_den_rohnamen():
+    """Ohne Herstellerbeschreibung je Baureihe bekommt ein Name keinen Klarnamen."""
+    for name in ("FA_nvoTk", "NIC_nvoValue", "NIC_nvoAvgVal", "RUE_cntEntaZue"):
+        assert lon.zuordnen(name) is None, name
+
+
 def test_kein_eintrag_setzt_einen_eigenen_takt():
     """Netzwerkvariablen sind die zweite Quelle und laufen langsam.
 
