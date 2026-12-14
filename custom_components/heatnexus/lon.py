@@ -1,22 +1,6 @@
-"""LON-Netzwerkvariablen: benannte Werte vom Bus statt aus einer OID-Tabelle.
+"""LON-Netzwerkvariablen: benannte Werte vom Bus, nach Namen statt Adresse geschlüsselt.
 
-**Warum es das gibt.** Eine OID bedeutet nur etwas, wenn für ihren
-Funktionstyp eine Tabelle vorliegt – `2/59` heißt am Kessel etwas anderes als
-am Heizkreis. Ein Name aus dem LON-Adressraum trägt seine Bedeutung dagegen
-selbst: `FS_nviMfoerder` ist die Fördermenge, an welcher Baureihe auch immer
-er hängt. Deshalb ist diese Tabelle nach **Namen** geschlüsselt und nicht nach
-Adresse, und deshalb trägt sie über Baureihen hinweg, die hier nie standen.
-
-**Was hier bewusst fehlt.** Benannt wird nur, was die Abkürzung eindeutig
-hergibt oder der Hersteller im Klartext nennt. Ein geratener Name wäre
-schlimmer als der Rohname, weil er eine Bedeutung behauptet, die niemand
-geprüft hat. Was nicht hier steht, wird trotzdem angelegt: mit dem Namen der
-Anlage und ab Werk deaktiviert.
-
-Ein kanonischer Schlüssel steht nur dort, wo der Wert **derselbe Begriff** ist
-wie sein OID-Gegenstück. Er entscheidet, ob der LON-Wert ab Werk aktiv ist:
-Führt ein Datenpunkt denselben Schlüssel bereits, bleibt der LON-Wert
-deaktiviert, statt dieselbe Größe ein zweites Mal anzuzeigen.
+Benannt wird nur, was die Abkürzung oder der Hersteller eindeutig hergibt.
 """
 
 from __future__ import annotations
