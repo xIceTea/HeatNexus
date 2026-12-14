@@ -231,7 +231,9 @@ Klassen nur jeden *n*-ten mit:
 |---|---|---|
 | `fast` | jeder Durchlauf | Climate, Ist- und Solltemperaturen, Pumpen, Betriebsphase, Meldungen |
 | `normal` | 2 min | alles ohne besonderes Merkmal |
+| `befund` | 5 min | Werte, die nur die Auswertung braucht und keine Entität zeigt |
 | `slow` | 15 min | Zähler und Restlaufzeiten, `total`/`total_increasing`, träge Einheiten, deaktiviert angelegte Fachparameter |
+| `taeglich` | 24 h | Geräteinfo wie Versionen und Kennungen |
 
 Eingestuft wird nach dem, was der Wert **ist** – Plattform, Name, `state_class`
 und Einheit –, nicht danach, in welcher Bedienebene er steht. Im Zweifel bleibt
