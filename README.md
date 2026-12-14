@@ -84,7 +84,7 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 - **Menüansicht:** Sie zeigt die Bedienebenen eines Geräts wie am Bediengerät, auch die Service- und Werksebene auf Zeit.
 - **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät.
 - **Störungen:** Sie erscheinen im Klartext mit Abhilfe, dazu die Meldungsliste des Bediengeräts.
-- **Überwachung:** Sensoren melden Anlagenzustand, Verbindung und Antwortzeit je Steuerung. Reparaturen nennen eine gestörte Steuerung und Anlagenteile ohne Werte.
+- **Überwachung:** Sensoren melden Anlagenzustand, Verbindung und Antwortzeit je Steuerung. Reparaturen nennen eine gestörte Steuerung, Anlagenteile ohne Werte und Module, deren Uhr falsch geht.
 - **Dashboard und Vorlagen:** Ein Dashboard und sieben Automations-Vorlagen entstehen aus dem, was die Anlage liefert.
 - **Sprachen:** Oberfläche, Datenpunkte und Störungstexte gibt es auf Deutsch, Englisch und Niederländisch.
 

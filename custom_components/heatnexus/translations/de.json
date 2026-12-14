@@ -1113,6 +1113,14 @@
     "energy_pilot_gescheitert": {
       "title": "Energy Pilot an {anlage} nicht umgestellt",
       "description": "Die Umstellung des Energy Pilot an **{anlage}** ist gescheitert. {grund}\n\nDie Wärmepumpe steht wieder im Grundzustand. Die Entität „Energy Pilot aktivieren“ zeigt den aktuellen Stand; dort lässt sich die Umstellung erneut starten."
+    },
+    "moduluhren_touch": {
+      "title": "Uhren der Module von {anlage} gehen falsch",
+      "description": "Die Uhren dieser Module von **{anlage}** weichen mehr als 5 Minuten von Home Assistant ab: {module}. Zeitprogramme, Freigabezeiten und Absenkung laufen nach der Uhr des jeweiligen Moduls.\n\nDas InfoWIN Touch gibt die Uhrzeit nur weiter, wenn das „Sendeintervall Uhrzeit/Datum“ über 0 min steht. Stell es am Touch unter Grundeinstellungen → Uhrzeit / Datum zum Beispiel auf 10 min. HeatNexus prüft die Uhren alle 6 Stunden, danach verschwindet der Hinweis von selbst."
+    },
+    "moduluhren": {
+      "title": "Uhren der Module von {anlage} gehen falsch",
+      "description": "Die Uhren dieser Module von **{anlage}** weichen mehr als 5 Minuten von Home Assistant ab: {module}. Zeitprogramme, Freigabezeiten und Absenkung laufen nach der Uhr des jeweiligen Moduls.\n\nStell Datum und Uhrzeit an diesen Modulen neu. HeatNexus prüft die Uhren alle 6 Stunden, danach verschwindet der Hinweis von selbst."
     }
   },
   "config_subentries": {

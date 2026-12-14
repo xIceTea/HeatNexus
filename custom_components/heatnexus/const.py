@@ -129,6 +129,8 @@ SYSTEMZEIT_NAMEN = frozenset({"Uhrzeit", "Datum"})
 # Frist für Datum und Uhrzeit der Steuerung zusammen. Reicht sie nicht,
 # wird das Alter der Startwerte gegen die Serverzeit gerechnet.
 UHR_TIMEOUT = 3
+# Frist für das Lesen der Moduluhren nach dem Abruf, außerhalb seines Zeitfensters.
+MODULUHR_FRIST = 20
 
 # Wie alt ein Wert aus dem Lesespeicher der Anlage höchstens sein darf, um
 # beim Start übernommen zu werden. 0 schaltet die Übernahme ab.
