@@ -115,7 +115,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
       </a>
       <a class="k k-halb" href="{{ anleitung }}#automatik">
         <h3>Automatik je Heizkreis.</h3>
-        <p>Sie lernt das Haus, senkt an sonnigen Tagen ab und legt an milden Tagen eine Heizpause ein. Sie beginnt im Beobachtungsmodus.</p>
+        <p>Sie lernt das Haus, senkt an sonnigen Tagen ab und legt an milden Tagen eine Heizpause ein. Die adaptive Heizkurve folgt den Raumthermostaten. Sie beginnt im Beobachtungsmodus.</p>
         <div class="pause" aria-hidden="true">
           <i style="height:80%"></i><i style="height:72%"></i><i style="height:55%"></i><i class="ab" style="height:22%"></i><i class="ab" style="height:18%"></i><i style="height:48%"></i><i style="height:66%"></i>
         </div>
@@ -148,11 +148,11 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
       </a>
       <a class="k k-drittel" href="{{ anleitung }}#auswertung">
         <h3>Pflege, Abgas und Brennstoff.</h3>
-        <p>Die Auswertung zeigt fällige Pflege, wärmeres Abgas seit der Reinigung und wie lange der Brennstoff reicht.</p>
+        <p>Die Auswertung zeigt fällige Pflege, wärmeres Abgas seit der Reinigung und wie lange der Brennstoff reicht. Eingetragene Lieferungen ergeben die Kosten je Jahr.</p>
       </a>
       <a class="k k-drittel" href="{{ anleitung }}#einrichtung">
         <h3>Eigene Wärmequellen.</h3>
-        <p>Solaranlage, Heizstab oder Fernwärme hängen nicht an der Steuerung. Angelegt erscheinen sie im Schaubild und melden, wann sie liefern.</p>
+        <p>Solaranlage, Heizstab, Fernwärme oder Ofen hängen nicht an der Steuerung. Angelegt erscheinen sie im Schaubild und melden, wann sie liefern.</p>
       </a>
       <a class="k k-drittel" href="{{ anleitung }}#vorlagen">
         <h3>Fertige Vorlagen.</h3>
@@ -250,7 +250,7 @@ mitgelieferten Datenbank und wird erkannt, eine Rückmeldung fehlt noch.
       <ol class="schritte">
         <li><span><b>Marketplace öffnen</b>Unter Einstellungen, Marketplace nach HeatNexus suchen. Bis Home Assistant 2026.10 heißt der Katalog HACS.</span></li>
         <li><span><b>Herunterladen</b>Herunterladen. Mit HACS danach Home Assistant neu starten.</span></li>
-        <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die IP der Steuerung, der Benutzer <code>USER</code> und das Passwort, ab Werk <code>123</code>.</span></li>
+        <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die Adresse der Steuerung als IP oder Hostname, bei Bedarf mit Port, der Benutzer <code>USER</code> und das Passwort, ab Werk <code>123</code>.</span></li>
         <li><span><b>Warten</b>Der erste Durchlauf liest die ganze Anlage ein. Danach stehen Geräte, Oberfläche und Dashboard bereit.</span></li>
       </ol>
       <p class="nachsatz">
