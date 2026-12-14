@@ -516,3 +516,121 @@ async def test_nach_geloeschtem_bereich_gilt_der_ofen_fuer_alle_raeume(hass, sze
     await hass.async_block_till_done()
 
     assert _ofenraeume(sz) == set(RAEUME)
+
+
+# --- Nachspiel aus dem Verlauf --------------------------------------------------
+
+
+def _verlauf(hass, monkeypatch, vorher=None) -> list:
+    """Der Rekorder hält zwölf Tage ruhige Thermostate und den Heizbetrieb; `vorher` läuft beim Lesen."""
+    from homeassistant.core import State
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.automatik import kurvenachspiel
+
+    betriebsart = (
+        er.async_get(hass)
+        .async_get_or_create("sensor", "heatnexus", f"{ha.HEIZKREIS}-2-9-0")
+        .entity_id
+    )
+    alt = dt_util.utcnow() - timedelta(days=12)
+    attribute = {"current_temperature": 21.0, "temperature": 21.0, "heating_power": 20.0}
+    zeilen = {k: [State(k, "heat", attribute, last_updated=alt)] for k in RAEUME}
+    zeilen[betriebsart] = [State(betriebsart, "Heizbetrieb", last_updated=alt)]
+    aufrufe = []
+
+    async def lesen(_hass, eingaben):
+        aufrufe.append(eingaben)
+        if vorher is not None and len(aufrufe) == 1:
+            vorher()
+        return zeilen
+
+    monkeypatch.setattr(kurvenachspiel, "lesen", lesen)
+    hass.config.components.add("recorder")
+    return aufrufe
+
+
+async def _nachspielen(hass, sz) -> None:
+    await sz.laufzeit.auswerten()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def _nachgespielt(sz) -> list[dict]:
+    return [e for e in sz.laufzeit.steller.stand.protokoll if e.get("nachgespielt")]
+
+
+def _zusammenfassungen(sz) -> list[str]:
+    return [
+        e["text"]
+        for e in sz.laufzeit.steller.stand.protokoll
+        if e["text"].startswith(("Aus dem Verlauf", "Kein Rekorder"))
+    ]
+
+
+async def test_mit_sieben_tagen_verlauf_schreibt_sie_sofort(hass, szenario, monkeypatch):
+    from datetime import datetime
+
+    from homeassistant.util import dt as dt_util
+
+    sz = await _mit_kurve(hass, szenario, tage=0)
+    _programm_fest(monkeypatch, None)
+    _verlauf(hass, monkeypatch)
+    await _nachspielen(hass, sz)
+
+    assert sz.laufzeit.konfig["heizkurve"]["vorlauf"]["tage"] == 7
+    assert sz.laufzeit.kurve_schreibt(dt_util.now()) is True
+    assert sz.laufzeit.kurve.verschiebung == -1.0
+    eintraege = _nachgespielt(sz)
+    assert eintraege and {e["art"] for e in eintraege} == {"haette"}
+    zeiten = [datetime.fromisoformat(e["zeit"]) for e in sz.laufzeit.steller.stand.protokoll]
+    assert zeiten == sorted(zeiten, reverse=True)
+    assert _zusammenfassungen(sz)[0].endswith("Die Automatik schreibt die Heizkurve ab sofort.")
+    gespeichert = sz.verwaltung._daten["heizkreise"][ha.HEIZKREIS]["konfig"]["heizkurve"]
+    assert gespeichert["vorlauf"]["tage"] == 7
+
+
+async def test_ohne_rekorder_bleiben_sieben_tage_und_ein_neustart_spielt_nicht_neu(hass, szenario):
+    sz = await _mit_kurve(hass, szenario, tage=0)
+    await _nachspielen(hass, sz)
+
+    vorlauf = sz.laufzeit.konfig["heizkurve"]["vorlauf"]
+    assert (vorlauf["tage"], vorlauf["grund"]) == (0, "rekorder")
+    assert sz.laufzeit.kurve_anzeige()["schreibt"] is False
+    neu = await sz.neu_starten(sz.laufzeit.als_dict())
+    await neu.auswerten()
+    assert len(_zusammenfassungen(sz)) == 1
+
+
+async def test_eine_laufende_woche_wird_einmal_nachgespielt_und_behaelt_ihren_stand(
+    hass, szenario, monkeypatch
+):
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.automatik import heizkurve
+
+    sz = await _mit_kurve(hass, szenario, tage=3, modus="beobachten")
+    sz.laufzeit.kurve = heizkurve.Stand(verschiebung=-0.5, letzter_schritt=dt_util.now())
+    aufrufe = _verlauf(hass, monkeypatch)
+    await _nachspielen(hass, sz)
+    await _nachspielen(hass, sz)
+
+    assert len(aufrufe) == 1
+    assert sz.laufzeit.kurve.verschiebung == -0.5
+    assert _nachgespielt(sz)
+    assert sz.laufzeit.kurve_anzeige()["schreibt_ab"] == sz.laufzeit.kurve_anzeige()["seit"]
+
+
+async def test_ein_raumwechsel_waehrend_des_nachspiels_verwirft_es(hass, szenario, monkeypatch):
+    sz = await _mit_kurve(hass, szenario, tage=0)
+
+    def wechseln():
+        k = sz.laufzeit.konfig["heizkurve"]
+        sz.laufzeit.konfig["heizkurve"] = {**k, "raeume": ["climate.bad"]}
+
+    aufrufe = _verlauf(hass, monkeypatch, vorher=wechseln)
+    await _nachspielen(hass, sz)
+
+    assert [e.raeume for e in aufrufe] == [tuple(RAEUME), ("climate.bad",)]
+    assert len(_zusammenfassungen(sz)) == 1
+    assert sz.laufzeit.konfig["heizkurve"]["vorlauf"]["tage"] == 7

@@ -6,6 +6,7 @@ eine Vorgabe `3/4` + `2/10`, die am nächsten Schaltpunkt des Zeitprogramms ende
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from datetime import datetime, timedelta
 import logging
@@ -15,7 +16,9 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from . import eingaben, heizkurve, regel, zeitprogramm
+from .. import device_db
+from ..const import DOMAIN
+from . import heizkurve, kurvenachspiel, regel, zeitprogramm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -74,24 +77,14 @@ def _bereich(hass: HomeAssistant, kennung: str) -> str | None:
 
 
 def _probe(zustand: Any, jetzt: datetime, fenster: bool, fremd: bool) -> heizkurve.Probe:
-    """Ein Thermostat als Probe; ohne Prozentwert zählt `hvac_action` als 0 oder 100 %."""
-    if zustand is None:
-        return heizkurve.Probe(None, None, None, gueltig=False)
-    a = zustand.attributes
-    erneuert = getattr(zustand, "last_reported", None) or zustand.last_updated
-    frisch = jetzt - erneuert <= heizkurve.VERALTET
-    gueltig = frisch and zustand.state not in (*eingaben.NICHT_ERREICHBAR, "off")
-    anforderung = eingaben.zahl(a.get("heating_power"))
-    if anforderung is None and a.get("hvac_action") is not None:
-        anforderung = 100.0 if a.get("hvac_action") == "heating" else 0.0
-    return heizkurve.Probe(
-        eingaben.zahl(a.get("current_temperature")),
-        eingaben.zahl(a.get("temperature")),
-        anforderung,
-        gueltig=gueltig,
-        fenster=fenster,
-        fremdwaerme=fremd,
+    """Ein Thermostat als Probe; ein Wert, der länger als `VERALTET` nicht erneuert wurde, zählt nicht."""
+    erneuert = (
+        None
+        if zustand is None
+        else (getattr(zustand, "last_reported", None) or zustand.last_updated)
     )
+    frisch = erneuert is not None and jetzt - erneuert <= heizkurve.VERALTET
+    return kurvenachspiel.probe_aus(zustand, frisch, fenster, fremd)
 
 
 class KurveMixin:
@@ -105,38 +98,57 @@ class KurveMixin:
     steller: Any
     _fremdwaerme_im_raum: Callable[[], list[str]]
     vorrang_liefert: Callable[[], list[str]]
+    _aufgabe: Callable[..., None]
+    _speichern: Callable[[], None]
+    auswerten: Callable[..., Any]
+    aussen_entitaet: Callable[[], str | None]
+    device_id: str
+    name: str
 
     def _kurve_laden(self, z: dict[str, Any]) -> None:
         self.kurve = heizkurve.stand_aus_dict(z.get("heizkurve"))
         self.kurve_spuren = heizkurve.Spuren()
         self.kurve_ergebnis: heizkurve.Ergebnis | None = None
         self.kurve_wartet: str | None = None
+        self._vorlauf_laeuft = False
 
     def kurve_als_dict(self) -> dict[str, Any]:
         return heizkurve.stand_als_dict(self.kurve)
 
     # --- Eingänge ----------------------------------------------------------
-    def _kurve_fenster(self, kennung: str, gemeinsam: bool) -> bool:
-        """Fensterkontakt am Gerät des Thermostats; ohne eigenen gilt die gemeinsame Fensterliste."""
+    def _kurve_fenster_eigene(self, kennung: str) -> tuple[str, ...]:
+        """Die Fensterkontakte am Gerät des Thermostats."""
         register = er.async_get(self.hass)
         eintrag = register.async_get(kennung)
-        eigene = []
-        if eintrag is not None and eintrag.device_id:
-            for e in er.async_entries_for_device(register, eintrag.device_id):
-                klasse = e.device_class or e.original_device_class
-                if e.domain == "binary_sensor" and klasse in FENSTERKLASSEN:
-                    eigene.append(e.entity_id)
-        if not eigene:
+        if eintrag is None or not eintrag.device_id:
+            return ()
+        return tuple(
+            e.entity_id
+            for e in er.async_entries_for_device(register, eintrag.device_id)
+            if e.domain == "binary_sensor"
+            and (e.device_class or e.original_device_class) in FENSTERKLASSEN
+        )
+
+    def _kurve_fenster(self, kennung: str, gemeinsam: bool) -> bool:
+        """Fensterkontakt am Gerät des Thermostats; ohne eigenen gilt die gemeinsame Fensterliste."""
+        if not (eigene := self._kurve_fenster_eigene(kennung)):
             return gemeinsam
         return any((z := self.hass.states.get(e)) is not None and z.state == "on" for e in eigene)
 
+    def _kurve_oefen(self, raeume: list[str]) -> dict[str, frozenset[str]]:
+        """Je Ofen im Raum die Räume in seinem Bereich; ein Ofen ohne Bereich gilt für alle Räume."""
+        oefen = {}
+        for ofen in self._fremdwaerme_im_raum():
+            bereich = _bereich(self.hass, ofen)
+            oefen[ofen] = frozenset(
+                r for r in raeume if bereich is None or _bereich(self.hass, r) == bereich
+            )
+        return oefen
+
     def _kurve_fremdwaerme(self, raeume: list[str]) -> set[str]:
-        """Räume im Bereich eines liefernden Ofens; ein Ofen ohne Bereich gilt für alle Räume."""
-        oefen = set(self._fremdwaerme_im_raum()) & set(self.vorrang_liefert())
-        bereiche = {_bereich(self.hass, ofen) for ofen in oefen}
-        if None in bereiche:
-            return set(raeume)
-        return {raum for raum in raeume if bereiche and _bereich(self.hass, raum) in bereiche}
+        """Räume im Bereich eines liefernden Ofens."""
+        liefert = set(self.vorrang_liefert())
+        return {r for ofen, rs in self._kurve_oefen(raeume).items() if ofen in liefert for r in rs}
 
     def _kurve_proben(self, jetzt: datetime) -> dict[str, heizkurve.Probe]:
         gemeinsam = any(
@@ -166,9 +178,14 @@ class KurveMixin:
 
     def kurve_schreibt(self, jetzt: datetime) -> bool:
         """Ob die Heizkurve jetzt schreiben darf: Modus „Schalten“ und die sieben Tage vorbei."""
-        ab = heizkurve.schreibt_ab(self._kurve_seit())
+        ab = self._kurve_schreibt_ab()
         schalten = self.konfig.get("modus") == "schalten" and not self.beobachten
         return schalten and ab is not None and jetzt >= ab
+
+    def _kurve_schreibt_ab(self) -> datetime | None:
+        """Nach dem Beginn sieben Tage, weniger die aus dem Verlauf nachgespielten."""
+        vorlauf = kurve_konfig(self.konfig).get("vorlauf") or {}
+        return heizkurve.schreibt_ab(self._kurve_seit(), int(vorlauf.get("tage") or 0))
 
     def _kurve_seit(self) -> datetime | None:
         seit = kurve_konfig(self.konfig).get("seit")
@@ -252,6 +269,7 @@ class KurveMixin:
             return entscheidung
         self._kurve_erstes_merken()
         bloecke = self._zeitprogramm(lage.betriebswahl)
+        self._vorlauf_anstossen(lage, bloecke)
         umfeld = self._kurve_umfeld(entscheidung, lage, bloecke)
         ergebnis = heizkurve.takt(
             self.kurve, self.kurve_spuren, self._kurve_proben(lage.jetzt), umfeld
@@ -381,6 +399,120 @@ class KurveMixin:
             text = ergebnis.begruendung
         return regel.Entscheidung(regel.Zustand.HEIZKURVE, (aktion,), text, neu)
 
+    # --- Nachspiel ----------------------------------------------------------
+    def _vorlauf_anstossen(self, lage: regel.Lage, bloecke: Any) -> None:
+        """Fehlt das Nachspiel, beginnt es im Hintergrund; ohne Rekorder gilt die Woche „hätte“."""
+        k = kurve_konfig(self.konfig)
+        seit = self._kurve_seit()
+        if seit is None or k.get("vorlauf") or self._vorlauf_laeuft:
+            return
+        if "recorder" not in self.hass.config.components:
+            self._vorlauf_uebernehmen(k, kurvenachspiel.REKORDER, None, lage.jetzt)
+            return
+        self._vorlauf_laeuft = True
+        eingaben = self._vorlauf_eingaben(seit, lage, bloecke)
+        self._aufgabe(self._vorlauf_spielen(k, eingaben), hintergrund=True)
+
+    def _vorlauf_eingaben(
+        self, seit: datetime, lage: regel.Lage, bloecke: Any
+    ) -> kurvenachspiel.Eingaben:
+        from .verwaltung import unique_id
+
+        k = kurve_konfig(self.konfig)
+        raeume = list(k.get("raeume") or ())
+        register = er.async_get(self.hass)
+        von = (seit - timedelta(days=heizkurve.HAETTE_TAGE)).date().isoformat()
+        return kurvenachspiel.Eingaben(
+            seit=seit,
+            zone=dt_util.get_default_time_zone(),
+            raeume=tuple(raeume),
+            fenster={raum: self._kurve_fenster_eigene(raum) for raum in raeume},
+            gemeinsam=tuple(self.konfig.get("fenster") or ()),
+            oefen=self._kurve_oefen(raeume),
+            aussen=self.aussen_entitaet(),
+            betriebsart=register.async_get_entity_id("sensor", DOMAIN, f"{self.device_id}-2-9-0"),
+            absenkbetrieb=(device_db.get_enum("2/9") or {}).get(regel.ABSENKBETRIEB, ""),
+            zustand=register.async_get_entity_id(
+                "sensor", DOMAIN, unique_id(self.device_id, "zustand")
+            ),
+            warten_je_zustand=_WARTEN,
+            andere_je_zustand=_ANDERE,
+            warten_heute=self._kurve_wartet(replace(lage, betriebsart=None), bloecke),
+            grenze_k=heizkurve.spielraum(
+                len(raeume), bool(k.get("alle")), self.kurve.erstes_schreiben, seit
+            ),
+            raum_fehlt=timedelta(minutes=self.werte.raum_fehlt_min),
+            tau_h=self.werte.tau_h,
+            namen=self._kurve_namen(),
+            # Kennzahlen eines früheren Einschaltens bleiben, soweit sie vor dem Nachspiel liegen.
+            stand=heizkurve.Stand(tage=tuple(t for t in self.kurve.tage if str(t["datum"]) < von)),
+        )
+
+    async def _vorlauf_spielen(self, k: dict[str, Any], e: kurvenachspiel.Eingaben) -> None:
+        """Lesen und rechnen mit Frist; das Ergebnis gilt nur, wenn Beginn und Räume noch stimmen."""
+        grund: str | None = None
+        ergebnis: Any = None
+        try:
+            async with asyncio.timeout(kurvenachspiel.FRIST_S):
+                zustaende = await kurvenachspiel.lesen(self.hass, e)
+                ergebnis = await self.hass.async_add_executor_job(
+                    kurvenachspiel.rechnen, e, zustaende
+                )
+        except TimeoutError:
+            grund = kurvenachspiel.FRIST
+        except Exception as fehler:  # ohne Verlauf gilt die Woche „hätte“ wie bisher
+            _LOGGER.warning(
+                "Automatik %s: Verlauf der Heizkurve nicht lesbar: %s", self.name, fehler
+            )
+            grund = kurvenachspiel.FEHLER
+        finally:
+            self._vorlauf_laeuft = False
+        if isinstance(ergebnis, str):
+            grund, ergebnis = ergebnis, None
+        elif ergebnis is not None and ergebnis[2] == 0:
+            grund = kurvenachspiel.KEINE_WERTE
+        self._vorlauf_uebernehmen(k, grund, ergebnis, dt_util.now())
+        self._aufgabe(self.auswerten())
+
+    def _vorlauf_uebernehmen(
+        self, k: dict[str, Any], grund: str | None, ergebnis: Any, jetzt: datetime
+    ) -> None:
+        """Stand, Protokoll und `vorlauf` übernehmen; in den ersten zwei Stunden ersetzt es den Stand.
+
+        Danach hat die Regel selbst gerechnet, und ihr Stand bleibt.
+        """
+        aktuell = kurve_konfig(self.konfig)
+        geaendert = any(aktuell.get(f) != k.get(f) for f in ("seit", "raeume"))
+        if not kurve_an(self.konfig) or aktuell.get("vorlauf") or geaendert:
+            return
+        seit = self._kurve_seit()
+        if seit is None:
+            return
+        tage = 0
+        if ergebnis is not None:
+            stand, schritte, tage = ergebnis
+            if jetzt - seit < heizkurve.Schwellen().mittel:
+                self.kurve = replace(stand, erstes_schreiben=self.kurve.erstes_schreiben)
+            self.steller.einsortieren(
+                {
+                    "zeit": z.isoformat(),
+                    "art": "haette",
+                    "text": text,
+                    "werte": [],
+                    "nachgespielt": True,
+                }
+                for z, text, _ in schritte
+            )
+        von = seit - timedelta(days=heizkurve.HAETTE_TAGE)
+        vorlauf = {"von": von.isoformat(), "bis": seit.isoformat(), "tage": tage, "grund": grund}
+        self.konfig["heizkurve"] = {**aktuell, "vorlauf": vorlauf}
+        ab = self._kurve_schreibt_ab() or seit
+        text = kurvenachspiel.zusammenfassung(
+            vorlauf, dt_util.as_local(von), dt_util.as_local(seit), dt_util.as_local(ab), jetzt
+        )
+        self.steller.vermerken(jetzt, "einstellung", text)
+        self._speichern()
+
     def _kurve_bezug(self, bloecke: Any, jetzt: datetime) -> float | None:
         """Der Programm-Soll zur Zeit samt Behaglichkeit, wie ihn `1/1` ohne Vorgabe zeigt."""
         programm = zeitprogramm.soll_um(bloecke, jetzt)
@@ -392,7 +524,7 @@ class KurveMixin:
         e = self.kurve_ergebnis
         jetzt = dt_util.now()
         seit = self._kurve_seit()
-        ab = heizkurve.schreibt_ab(seit)
+        ab = self._kurve_schreibt_ab()
         namen = self._kurve_namen()
         return {
             "aktiv": bool(k.get("aktiv")),
@@ -400,6 +532,7 @@ class KurveMixin:
             "alle": bool(k.get("alle")),
             "seit": seit.isoformat() if seit else None,
             "schreibt_ab": ab.isoformat() if ab else None,
+            "vorlauf": k.get("vorlauf"),
             "schreibt": self.kurve_schreibt(jetzt),
             "verschiebung": self.kurve.verschiebung,
             "grenze_k": heizkurve.spielraum(

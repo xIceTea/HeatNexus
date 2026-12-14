@@ -543,3 +543,87 @@ def test_jede_begruendung_kommt_uebersetzt_an(m, sprache):
         if DEUTSCH.search(uebersetzt):
             reste.add(ergebnis.begruendung)
     assert not reste, sorted(reste)
+
+
+# --- Nachspiel: Zeilen des Rekorders --------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def na(m):
+    return load_standalone("automatik.kurvenachspiel")
+
+
+def zeile(zustand, **attribute):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        state=zustand, attributes=attribute, last_updated=SEIT - timedelta(days=9)
+    )
+
+
+def eingaben(na, **felder):
+    werte = {
+        "seit": SEIT,
+        "zone": TZ,
+        "raeume": ("climate.bad",),
+        "fenster": {},
+        "gemeinsam": (),
+        "oefen": {},
+        "aussen": None,
+        "betriebsart": "sensor.betriebsart",
+        "absenkbetrieb": "Absenkbetrieb",
+        "zustand": None,
+        "warten_je_zustand": {},
+        "andere_je_zustand": {},
+        "warten_heute": None,
+        "grenze_k": -1.0,
+        "raum_fehlt": timedelta(minutes=15),
+        "tau_h": 12.0,
+    }
+    return na.Eingaben(**(werte | felder))
+
+
+RUHIG = zeile("heat", current_temperature=21.0, temperature=21.0, heating_power=20.0)
+
+
+def test_ein_ruhiges_thermostat_ohne_neue_zeile_zaehlt_alle_tage(na):
+    zeilen = {"climate.bad": [RUHIG], "sensor.betriebsart": [zeile("Heizbetrieb")]}
+    stand, schritte, tage = na.rechnen(eingaben(na), zeilen)
+    assert tage == 7
+    assert schritte and stand.verschiebung == -1.0
+
+
+def test_im_absenkbetrieb_laut_verlauf_spielt_sie_keinen_schritt(na):
+    zeilen = {"climate.bad": [RUHIG], "sensor.betriebsart": [zeile("Absenkbetrieb")]}
+    _, schritte, tage = na.rechnen(eingaben(na), zeilen)
+    assert (schritte, tage) == ((), 7)
+
+
+def test_ohne_betriebsart_im_verlauf_zaehlt_kein_tag(na):
+    assert na.rechnen(eingaben(na), {"climate.bad": [RUHIG]}) == na.BETRIEBSART
+    assert na.rechnen(eingaben(na, betriebsart=None), {"climate.bad": [RUHIG]}) == na.BETRIEBSART
+
+
+def test_unavailable_beendet_den_wert_des_thermostats(na):
+    weg = zeile("unavailable")
+    weg.last_updated = SEIT - timedelta(days=4)
+    zeilen = {"climate.bad": [RUHIG, weg], "sensor.betriebsart": [zeile("Heizbetrieb")]}
+    _, _, tage = na.rechnen(eingaben(na), zeilen)
+    assert tage == 3
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_jede_zusammenfassung_des_nachspiels_kommt_uebersetzt_an(na, sprache):
+    woerterbuch = load_standalone("texte").Woerterbuch(sprache)
+    von, bis = SEIT - timedelta(days=7), SEIT
+    faelle = [({"tage": 7}, SEIT), ({"tage": 3}, SEIT + timedelta(days=4))]
+    faelle += [
+        ({"tage": 0, "grund": grund}, SEIT + timedelta(days=7))
+        for grund in (na.REKORDER, na.FRIST, na.FEHLER, na.BETRIEBSART, na.KEINE_WERTE)
+    ]
+    reste = []
+    for vorlauf, ab in faelle:
+        text = na.zusammenfassung(vorlauf, von, bis, ab, SEIT)
+        if DEUTSCH.search(woerterbuch.satz(text)):
+            reste.append(text)
+    assert not reste, reste
