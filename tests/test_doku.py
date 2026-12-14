@@ -59,10 +59,30 @@ def _plaketten(datei: str) -> list[str]:
     ]
 
 
+def _ohne_sprache(adresse: str) -> str:
+    """Ein Bild ohne Sprachzusatz und Zwischenspeicher-Marke: `x_en_hell.gif?v=2` wird `x_hell.gif`."""
+    return re.sub(r"_en(?=[._])", "", adresse.split("?", 1)[0])
+
+
 def test_beide_readmes_fuehren_dieselben_plaketten():
     """Deutsch und Englisch zeigen im Kopf dieselben Plaketten und Bilder in derselben Reihenfolge."""
     deutsch, englisch = _plaketten("README.md"), _plaketten("README.en.md")
-    assert deutsch and deutsch == englisch
+    assert deutsch and list(map(_ohne_sprache, deutsch)) == list(map(_ohne_sprache, englisch))
+
+
+def test_das_englische_readme_zeigt_englische_bilder():
+    """Gibt es ein Bild als `<name>_en`, zeigt `README.en.md` diese Fassung."""
+    text = (WURZEL / "README.en.md").read_text(encoding="utf-8")
+    deutsch = []
+    for name in re.findall(r"/assets/([\w.-]+?)(?:\?[^\"]*)?\"", text):
+        datei = WURZEL / "assets" / name
+        englisch = datei.with_stem(f"{datei.stem}_en")
+        hell = datei.stem.removesuffix("_hell")
+        if englisch.exists() or (
+            hell != datei.stem and (datei.parent / f"{hell}_en_hell{datei.suffix}").exists()
+        ):
+            deutsch.append(name)
+    assert not deutsch
 
 
 def test_vorlagen_in_den_seiten_stehen_in_raw():

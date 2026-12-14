@@ -171,3 +171,75 @@ def test_das_bild_liegt_vor(rundgang):
     assert rundgang.ZIEL.exists(), (
         f"{rundgang.ZIEL.name} fehlt – python tools/build_panel_rundgang.py"
     )
+
+
+# ---------------------------------------------------------------------------
+# Die englische Fassung für `README.en.md`
+# ---------------------------------------------------------------------------
+def test_jeder_deutsche_text_der_beispielanlage_hat_eine_englische_fassung(rundgang):
+    """Ein fehlender Eintrag stünde als deutsches Wort im englischen Bild."""
+    from beispielanlage import ENGLISCH, TEILE
+
+    geraete = {t["name"] for t in TEILE}
+    ohne_sprache = {"on", "off", "unknown", "heat"}
+    texte = {rundgang.STOERUNG["sensor.meldung_klartext"]["state"]}
+    texte |= {rundgang.EINMALLADUNG["sensor.betriebsart"]["state"]}
+    for anlagenteil in TEILE:
+        for eintrag in anlagenteil["entitaeten"]:
+            texte |= {eintrag["name"], eintrag["zustand"], *eintrag["attribute"].get("options", [])}
+    fehlt = {
+        t
+        for t in texte
+        if t and t not in geraete and t not in ohne_sprache and not t.replace(".", "").isdigit()
+    } - ENGLISCH.keys()
+    assert not fehlt
+
+
+def test_die_englische_anlage_behaelt_den_deutschen_namen_fuer_die_muster(rundgang):
+    """Die Muster erkennen Datenpunkte am deutschen Namen (`mustername`)."""
+    from beispielanlage import teile
+
+    eintrag = next(
+        e for t in teile("en") for e in t["entitaeten"] if e["entity_id"] == "sensor.betriebsart"
+    )
+    assert eintrag["name"] == "Operating mode"
+    assert eintrag["name_de"] == "Betriebsart"
+    assert eintrag["optionen"][18] == "DHW single charge"
+
+
+def test_die_aufteilung_auf_englisch(rundgang):
+    """Übersetzt wie `heatnexus/panel_daten`: Baum, Wörterbuch und Sprache."""
+    daten = rundgang.panel_daten("en")
+    assert daten["sprache"] == "en"
+    assert daten["texte"]["Anlagenübersicht"] == "System overview"
+    assert daten["anlagen"][0]["name"] == "Boiler house"
+    assert rundgang.presets("en").get("4") != "Heizbetrieb"
+
+
+def test_die_automatik_auf_englisch(rundgang):
+    """Begründungen und Räume erscheinen in der Sprache der Bilder."""
+    kreis = rundgang.automatik("en")["heizkreise"][0]
+    assert kreis["begruendung"].startswith("Sun")
+    assert [r["name"] for r in kreis["kennwerte"]["raeume"]] == [
+        "Living room",
+        "Kitchen",
+        "Bathroom",
+    ]
+
+
+def test_die_englischen_bilder_haben_die_masse_der_deutschen(rundgang):
+    """`README.en.md` zeigt sie an derselben Stelle wie das deutsche README."""
+    from PIL import Image
+
+    paare = [rundgang.ZIEL] + [
+        rundgang.WURZEL / "assets" / f"reiter_{a['standbild']}.png"
+        for a in rundgang.AUFTRITTE
+        if "standbild" in a
+    ]
+    for deutsch in paare:
+        englisch = rundgang.ziel(deutsch, "en")
+        assert englisch.name.endswith(f"_en{deutsch.suffix}")
+        assert englisch.exists(), (
+            f"{englisch.name} fehlt – python tools/build_panel_rundgang.py --sprache en"
+        )
+        assert Image.open(englisch).size == Image.open(deutsch).size

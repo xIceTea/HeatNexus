@@ -23,8 +23,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation_hell.gif?v=2">
-    <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation.gif?v=2" alt="Anlagenschaubild in Bewegung: der Kessel startet, der Puffer lädt, Heizkreis und Warmwasser werden warm" width="860">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation_hell.gif?v=3">
+    <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation.gif?v=3" alt="Anlagenschaubild in Bewegung: der Kessel startet, der Puffer lädt, Heizkreis und Warmwasser werden warm" width="860">
   </picture>
 </p>
 
@@ -67,7 +67,7 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 <details>
 <summary>Rundgang in Bewegung</summary>
 <p align="center">
-  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="860"></a>
+  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=4" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="860"></a>
 </p>
 </details>
 

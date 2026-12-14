@@ -23,8 +23,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation_hell.gif?v=2">
-    <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation.gif?v=2" alt="Plant diagram in motion: the boiler starts, the buffer tank charges, heating circuit and hot water warm up" width="860">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation_en_hell.gif">
+    <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation_en.gif" alt="Plant diagram in motion: the boiler starts, the buffer tank charges, heating circuit and hot water warm up" width="860">
   </picture>
 </p>
 
@@ -44,21 +44,21 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_uebersicht.png" alt="Overview tab with plant overview, diagram and system status"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_uebersicht_en.png" alt="Overview tab with plant overview, diagram and system status"><br>
 <b>Overview.</b> A key value for each part of the system, next to it the diagram and the system status.
 </td>
 <td width="50%" valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung.png" alt="Controls tab with heating circuit, hot water and boiler"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung_en.png" alt="Controls tab with heating circuit, hot water and boiler"><br>
 <b>Controls.</b> Setpoint, eco and comfort, operating mode and hot water on one page.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik.png" alt="Automation tab with sun share, rooms and daily course"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik_en.png" alt="Automation tab with sun share, rooms and daily course"><br>
 <b>Automation.</b> The daily course shows when the automation lowers the temperature, with a preview of tomorrow and the day after.
 </td>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme.png" alt="Time programmes tab with weekly grid"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme_en.png" alt="Time programmes tab with weekly grid"><br>
 <b>Time programmes.</b> Heating, hot water and circulation as a weekly grid.
 </td>
 </tr>
@@ -67,7 +67,7 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 <details>
 <summary>Tour in motion</summary>
 <p align="center">
-  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3" alt="Tour of the panel: overview, fault, controls, automation, maintenance, time programmes" width="860"></a>
+  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang_en.gif" alt="Tour of the panel: overview, fault, controls, automation, maintenance, time programmes" width="860"></a>
 </p>
 </details>
 

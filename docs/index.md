@@ -71,7 +71,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
       <p>Schaubild, Kennwerte, Heizkreise, Warmwasser, Wartung, Verlauf, Zeitprogramme, Auswertung und die Menüansicht des Bediengeräts liegen an einem Ort in der Seitenleiste.</p>
     </div>
     <figure class="schirm">
-      <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3"
+      <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=4"
            alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Wartung, Zeitprogramme" loading="lazy">
     </figure>
   </div>
@@ -89,9 +89,9 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
         <h3>Das Schaubild zeigt die echte Anlage.</h3>
         <p>Pumpen drehen sich, solange sie fördern. Der Puffer färbt sich nach seinen Fühlern. Als Karte steht es auch in eigenen Dashboards.</p>
         <div class="bild">
-          <img class="nur-dunkel" src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation.gif?v=2"
+          <img class="nur-dunkel" src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation.gif?v=3"
                alt="Anlagenschaubild in Bewegung: der Kessel startet, der Puffer lädt, Heizkreis und Warmwasser werden warm" loading="lazy">
-          <img class="nur-hell" src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation_hell.gif?v=2"
+          <img class="nur-hell" src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation_hell.gif?v=3"
                alt="Anlagenschaubild in Bewegung: der Kessel startet, der Puffer lädt, Heizkreis und Warmwasser werden warm" loading="lazy">
         </div>
       </a>

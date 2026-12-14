@@ -140,3 +140,30 @@ def test_beide_farbsaetze_werden_erzeugt(animation):
     assert set(animation.ZIELE) == {"dunkel", "hell"}
     for ziel in animation.ZIELE.values():
         assert ziel.exists(), f"{ziel.name} fehlt – python tools/build_schaubild_animation.py"
+
+
+def test_die_marke_am_puffer_spricht_englisch(animation):
+    """Im englischen Bild steht „charging", nicht „lädt"."""
+    daten_en = animation.karte("en")
+    assert ">charging<" in animation._speicher(daten_en, animation.zustand(30), "en")
+    letzte = animation.zustand(animation.BILDER - 1)
+    assert ">discharging<" in animation._speicher(daten_en, letzte, "en")
+
+
+def test_englische_werte_tragen_den_dezimalpunkt(animation):
+    """Wie Home Assistant auf Englisch."""
+    assert animation._text(72.4, "en") == "72.4 °C"
+    assert animation._text(72.4) == "72,4 °C"
+
+
+def test_die_englischen_farbsaetze_liegen_vor(animation):
+    """`README.en.md` zeigt sie in derselben Größe wie das deutsche README."""
+    from PIL import Image
+
+    englisch = animation.ZIELE_JE_SPRACHE["en"]
+    assert set(englisch) == set(animation.ZIELE)
+    for farbsatz, ziel in englisch.items():
+        assert ziel.exists(), (
+            f"{ziel.name} fehlt – python tools/build_schaubild_animation.py --sprache en"
+        )
+        assert Image.open(ziel).size == Image.open(animation.ZIELE[farbsatz]).size
