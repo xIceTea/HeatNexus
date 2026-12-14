@@ -273,7 +273,7 @@ const faelle = [];
     throw new Error("auf einem anderen Reiter liest das Panel weiter");
   }
   const rest = reiter(element, "service").querySelector(".eb-restzeit");
-  if (!rest || !/15 min/.test(rest.textContent)) throw new Error(`Restzeit am Reiter lautet ${rest && rest.textContent}`);
+  if (!rest || !/15\u202fmin/.test(rest.textContent)) throw new Error(`Restzeit am Reiter lautet ${rest && rest.textContent}`);
   faelle.push("Lesen: nur im Reiter Service, sonst Restzeit am Reiter");
 }
 
@@ -424,15 +424,15 @@ const faelle = [];
   const verlaengern = () => ({ rest_s: 900, rest_spaetestens_s: 3000 });
   const { element, gerufen } = await oeffnen({ antworten: { verlaengern } });
   const frist = () => wurzel(element).querySelector(".eb-frist-text").textContent;
-  if (!frist().startsWith("Noch 60 min")) throw new Error(`Frist nach dem Öffnen: ${frist()}`);
+  if (!frist().startsWith("Noch 60\u202fmin")) throw new Error(`Frist nach dem Öffnen: ${frist()}`);
   uhr.ms += 10 * 60000;
   zeit.takteAusloesen(15000);
-  if (!frist().startsWith("Noch 50 min")) throw new Error(`Frist nach 10 min: ${frist()}`);
+  if (!frist().startsWith("Noch 50\u202fmin")) throw new Error(`Frist nach 10 min: ${frist()}`);
   wurzel(element).querySelector('[data-aktion="verlaengern"]').ausloesen("click");
   await abwarten();
   reiter(element, "wartung").ausloesen("click", { detail: 1 });
   const rest = () => reiter(element, "service").querySelector(".eb-restzeit").textContent;
-  if (!/15 min/.test(rest())) throw new Error(`Restzeit nach dem Verlängern: ${rest()}`);
+  if (!/15\u202fmin/.test(rest())) throw new Error(`Restzeit nach dem Verlängern: ${rest()}`);
   uhr.ms += 15 * 60000 + 1000;
   zeit.takteAusloesen(15000);
   await abwarten();
