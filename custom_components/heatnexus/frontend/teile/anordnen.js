@@ -348,7 +348,7 @@ export const AnordnenMixin = (Basis) =>
     const reiter = this._reiter;
     this._anordnung = { ...this._anordnung, [reiter]: anordnung };
     this._gebaut = false;
-    this._zeichnen();
+    this._zeichnenAnOrt();
     this._anordnungSichern(reiter, anordnung);
   }
 
@@ -383,7 +383,7 @@ export const AnordnenMixin = (Basis) =>
   _anordnenUmschalten() {
     this._anordnen = !this._anordnen;
     this._gebaut = false;
-    this._zeichnen();
+    this._zeichnenAnOrt();
   }
 
   /** Die Leiste, die im Anordnen-Modus über dem Raster steht. */
