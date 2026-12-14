@@ -92,7 +92,7 @@ const faelle = [];
   erwarten(karte, "keine Karte „Abruf“ im Reiter Wartung");
   erwarten(wert(karte, "Profil") === "Schongang, 60 Tage", `Profil lautet ${wert(karte, "Profil")}`);
   const abstaende = ["Messwerte", "Betriebswerte", "Einstellwerte"].map((name) => wert(karte, name));
-  erwarten(JSON.stringify(abstaende) === JSON.stringify(["28 min", "2 h", "14 h"]), `Abstände lauten ${abstaende}`);
+  erwarten(JSON.stringify(abstaende) === JSON.stringify(["28\u202fmin", "2\u202fh", "14\u202fh"]), `Abstände lauten ${abstaende}`);
   erwarten(wert(karte, "Gezählt seit 12.11.2026") === "51.100 Abfragen", `Zähler: ${JSON.stringify(zeilen(karte))}`);
   erwarten(wert(karte, "Neustart-Hinweis voraussichtlich am") === "11.01.2027", "Datum des Hinweises fehlt");
   const [fuellung, marke] = karte.querySelector(".ab-balken").children;
@@ -114,7 +114,7 @@ const faelle = [];
   const karte = karteVon(panelBauen(lage({ profil: "standard", touch: false })));
   erwarten(wert(karte, "Profil") === "Standard", `Profil lautet ${wert(karte, "Profil")}`);
   const abstaende = ["Messwerte", "Betriebswerte", "Einstellwerte"].map((name) => wert(karte, name));
-  erwarten(JSON.stringify(abstaende) === JSON.stringify(["1 min", "2 min", "2 min"]), `Abstände lauten ${abstaende}`);
+  erwarten(JSON.stringify(abstaende) === JSON.stringify(["1\u202fmin", "2\u202fmin", "2\u202fmin"]), `Abstände lauten ${abstaende}`);
   erwarten(!karte.querySelector(".ab-balken"), "eine andere Steuerung zeigt das Protokoll");
   erwarten(!karte.querySelectorAll("h3").some((kopf) => kopf.textContent.includes("Protokoll")), "Abschnitt Protokoll ohne Touch");
   erwarten(karte.querySelectorAll(".ab-neben").length === 1, "im Standard steht der Satz zum Nachlesen");
@@ -279,7 +279,7 @@ const sparZellen = (karte) => karte.querySelector(".ab-spar-tabelle").querySelec
   erwarten(!neu.automatik.checked && neu.automatik.disabled, "die Automatik bleibt ohne Thermostat wählbar");
   erwarten(karteVon(element).querySelector(".ab-spar-grund").textContent === "braucht den Thermostat", "der Grund an der Automatik fehlt");
   const zellen = sparZellen(karteVon(element));
-  erwarten(zellen[2] === "36" && zellen[5] === "23 min" && zellen.at(-1) === "41" && zellen.at(-2) === "0", `Rechnung mit Wahl: ${zellen}`);
+  erwarten(zellen[2] === "36" && zellen[5] === "23\u202fmin" && zellen.at(-1) === "41" && zellen.at(-2) === "0", `Rechnung mit Wahl: ${zellen}`);
   erwarten(zellen[10] === "5,9" && zellen[11] === "11", `Tage bis zum Hinweis: ${zellen.slice(9, 12)}`);
   faelle.push("Sparbestand: Rechnung folgt jedem Häkchen, Automatik fällt mit dem Thermostat");
 

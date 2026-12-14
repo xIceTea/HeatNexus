@@ -192,8 +192,6 @@ def test_leiste_und_griffe_beim_bearbeiten_tragen_keine_akzentflaeche():
 
 # Feste Farben stehen nur in `grund.js` (Rollen) und `schaubild.js` (Medienfarben der Leitungen).
 OHNE_ROLLEN = ("grund.js", "schaubild.js")
-# Die Wortmarke nimmt ihre Werte in Abschnitt D aus `zeichen.js` (Spec C15).
-AUSNAHMEN = (".wortmarke.farbig .heat", ".wortmarke.farbig .nexus")
 # Alle Farbnamen aus CSS Color 4; `transparent`, `currentColor` und `inherit` sind keine festen Farben.
 # Eine relative Farbe (`color(from var(--hn-…) …)`) leitet sich aus einer Rolle ab und zählt nicht.
 FARBNAMEN = (
@@ -227,19 +225,9 @@ def _leer(text: str) -> str:
     return "\n" * text.count("\n")
 
 
-def _ohne_schatten(css: str) -> str:
-    """Kommentare, Schatten und Keyframes tragen eigene Farben (Spec C0)."""
-    css = re.sub(r"/\*.*?\*/", lambda t: _leer(t[0]), css, flags=re.S)
-    while (start := css.find("@keyframes")) >= 0:
-        tiefe, stelle = 0, css.index("{", start)
-        while True:
-            tiefe += {"{": 1, "}": -1}.get(css[stelle], 0)
-            if tiefe == 0:
-                break
-            stelle += 1
-        css = css[:start] + _leer(css[start : stelle + 1]) + css[stelle + 1 :]
-    css = re.sub(r"(?:box|text)-shadow:[^;{}]*", lambda t: _leer(t[0]), css)
-    return re.sub(r"drop-shadow\([^()]*(?:\([^()]*\)[^()]*)*\)", "", css)
+def _ohne_kommentare(css: str) -> str:
+    """Kommentare fallen weg; Schatten und Keyframes lesen ihre Farben wie alles andere aus Rollen."""
+    return re.sub(r"/\*.*?\*/", lambda t: _leer(t[0]), css, flags=re.S)
 
 
 @pytest.mark.parametrize(
@@ -251,9 +239,9 @@ def test_teilstile_lesen_farben_nur_aus_rollen(datei):
     funde = [
         f"{datei.name}:{nummer}: {zeile.strip()}"
         for nummer, zeile in enumerate(
-            _ohne_schatten(datei.read_text(encoding="utf-8")).splitlines(), 1
+            _ohne_kommentare(datei.read_text(encoding="utf-8")).splitlines(), 1
         )
-        if FESTE_FARBE.search(zeile) and not zeile.strip().startswith(AUSNAHMEN)
+        if FESTE_FARBE.search(zeile)
     ]
     assert not funde, "\n".join(funde)
 
@@ -292,6 +280,31 @@ def test_der_waechter_laesst_rollen_und_schluesselwoerter_stehen(angabe):
     assert not FESTE_FARBE.search(angabe), angabe
 
 
+def test_die_wortmarke_nimmt_ihre_verlaeufe_aus_dem_zeichen():
+    kopfleiste = (FRONTEND / "stil" / "kopfleiste.js").read_text(encoding="utf-8")
+    assert 'import { VERLAUF_HEAT, VERLAUF_NEXUS } from "../zeichen.js";' in kopfleiste
+    assert ".wortmarke.farbig .heat { background-image: ${VERLAUF_HEAT}; }" in kopfleiste
+    assert ".wortmarke.farbig .nexus { background-image: ${VERLAUF_NEXUS}; }" in kopfleiste
+
+
+@pytest.mark.parametrize(
+    ("datei", "vorsatz"),
+    [
+        ("kopfleiste.js", ""),
+        ("darstellung.js", ".kopf-vorschau "),
+        ("darstellung.js", ".dv-flaeche "),
+    ],
+)
+def test_die_wortmarke_ist_schlicht_und_farbig_gleich_gross(datei, vorsatz):
+    """Die Vorschauen geben die Kopfleiste wieder; die Marke hat in jeder Form eine Größe."""
+    css = (FRONTEND / "stil" / datei).read_text(encoding="utf-8")
+    for auswahl in (".wortmarke .marke", ".wortmarke.farbig .marke"):
+        regel = re.search(rf"(?m)^\s*{re.escape(vorsatz + auswahl)}\s*\{{([^}}]*)\}}", css)
+        assert regel, vorsatz + auswahl
+        assert "font-size: var(--hn-schrift-17);" in regel.group(1), vorsatz + auswahl
+    assert ".markenblock.kurz .wortmarke .marke" not in css
+
+
 def test_die_betonte_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
     """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die betonte Taste folgt ihm wie „Verwerfen“."""
     regel = _regel(".dialog-taste.betont")
@@ -304,3 +317,371 @@ def test_die_marke_unter_dem_mauszeiger_liest_ihren_grund_aus_einer_rolle():
     assert "var(--hn-marke-grund-hover)" in regel
     assert not FESTE_FARBE.search(regel), regel
     assert "--hn-marke-grund-hover:" in (FRONTEND / "stil" / "grund.js").read_text(encoding="utf-8")
+
+
+# Formen (Spec C5, C7–C9, C13, C14, C17): Radien und Schatten stehen nur als Rollen in `grund.js`.
+RADIUS_ROLLE = r"var\(--hn-radius-[a-z]+\)"
+# Ein innerer Radius folgt dem äußeren: Stufe minus Innenabstand.
+RADIUS_WERT = re.compile(rf"0|inherit|{RADIUS_ROLLE}|calc\({RADIUS_ROLLE} - \d+px\)")
+# Die Marken im Schaubild wachsen mit ihrer Schrift; ihr Radius in `em` wächst mit (wie Spec D).
+RADIUS_MIT_SCHRIFT = re.compile(r"\d*\.?\d+em")
+RADIUS = re.compile(r"(?<![-\w])border(?:-[a-z]+)*-radius\s*:\s*([^;{}]+)")
+# Ein Schein oder eine Kontur auf der Zeichnung ist kein Schatten einer Fläche; je Stelle mit Grund.
+SCHEIN_STATT_SCHATTEN = {
+    "schaubild.js: .schaubild .mischer .zeiger": "Kontur hebt den Zeiger von der Zeichnung ab",
+    "schaubild.js: .schaubild .lampe.betrieb": "Lampe leuchtet im Betrieb",
+    "schaubild.js: .schaubild .lampe.klemme": "Lampe leuchtet an der Klemme",
+    "schaubild.js: .schaubild .hybrid-teil.lampe": "Lampe leuchtet im Betrieb",
+    "schaubild.js: .schaubild .pumpe.laeuft": "laufende Pumpe leuchtet in der Akzentfarbe",
+    "schaubild.js: .schaubild .marke-wert.fuellgrad": "Kontur hält die Zahl auf der Zeichnung lesbar",
+    "tasten.js: .taste.an .beschriftung": "Beschriftung einer eingeschalteten Taste leuchtet",
+}
+SCHATTEN = re.compile(
+    r"(?<![-\w])(?:box-shadow|text-shadow)\s*:\s*([^;{}]+)|(?<![-\w])drop-shadow\("
+)
+TEILSTILE = [d for d in sorted((FRONTEND / "stil").glob("*.js")) if d.name != "grund.js"]
+
+
+def _teile(wert: str, trenner: str) -> list[str]:
+    """Teilt an `trenner` außerhalb von Klammern."""
+    teile, tiefe, anfang = [], 0, 0
+    for stelle, zeichen in enumerate(wert):
+        tiefe += {"(": 1, ")": -1}.get(zeichen, 0)
+        if zeichen == trenner and tiefe == 0:
+            teile.append(wert[anfang:stelle])
+            anfang = stelle + 1
+    teile.append(wert[anfang:])
+    return [teil.strip() for teil in teile if teil.strip()]
+
+
+def _zeilen(datei: Path):
+    return enumerate(_ohne_kommentare(datei.read_text(encoding="utf-8")).splitlines(), 1)
+
+
+@pytest.mark.parametrize("datei", TEILSTILE, ids=lambda datei: datei.name)
+def test_radien_kommen_aus_rollen(datei):
+    funde = []
+    for nummer, zeile in _zeilen(datei):
+        for treffer in RADIUS.finditer(zeile):
+            for teil in _teile(treffer.group(1).replace("/", " "), " "):
+                if RADIUS_WERT.fullmatch(teil):
+                    continue
+                if datei.name == "schaubild.js" and RADIUS_MIT_SCHRIFT.fullmatch(teil):
+                    continue
+                funde.append(f"{datei.name}:{nummer}: {zeile.strip()}")
+    assert not funde, "\n".join(dict.fromkeys(funde))
+
+
+def _schatten_ohne_rolle(wert: str) -> bool:
+    """Ein weicher Schatten ohne Rolle; ein harter Ring oder Strich (Unschärfe 0) zeichnet eine Form."""
+    for schatten in _teile(wert, ","):
+        if schatten == "none" or re.fullmatch(r"var\(--hn-schatten-[a-z]+\)", schatten):
+            continue
+        laengen = [
+            teil
+            for teil in _teile(schatten, " ")
+            if teil != "inset" and re.fullmatch(r"-?\d*\.?\d+(?:px|em|rem)?|calc\(.*\)", teil)
+        ]
+        if len(laengen) >= 3 and not re.fullmatch(r"0(?:px|em|rem)?", laengen[2]):
+            return True
+    return False
+
+
+def _klammer(text: str, anfang: int) -> str:
+    """Inhalt der Klammer, die bei `anfang` öffnet."""
+    tiefe = 0
+    for stelle in range(anfang, len(text)):
+        tiefe += {"(": 1, ")": -1}.get(text[stelle], 0)
+        if tiefe == 0:
+            return text[anfang + 1 : stelle]
+    return text[anfang + 1 :]
+
+
+def _schatten(css: str):
+    """Jeder Schatten als (Zeile, Auswahl, Wert); ein Wert über mehrere Zeilen zählt als einer."""
+    css = _ohne_kommentare(css)
+    for treffer in SCHATTEN.finditer(css):
+        vorher = css[: treffer.start()]
+        davor = vorher[: vorher.rfind("{")]
+        kopf = davor[max(davor.rfind("{"), davor.rfind("}"), davor.rfind("`")) + 1 :]
+        wert = treffer.group(1)
+        if wert is None:
+            wert = _klammer(css, treffer.end() - 1)
+        yield vorher.count("\n") + 1, " ".join(kopf.split()), " ".join(wert.split())
+
+
+@pytest.mark.parametrize("datei", TEILSTILE, ids=lambda datei: datei.name)
+def test_weiche_schatten_kommen_aus_rollen(datei):
+    funde = [
+        f"{datei.name}:{zeile}: {auswahl} {{ {wert} }}"
+        for zeile, auswahl, wert in _schatten(datei.read_text(encoding="utf-8"))
+        if _schatten_ohne_rolle(wert) and f"{datei.name}: {auswahl}" not in SCHEIN_STATT_SCHATTEN
+    ]
+    assert not funde, "\n".join(funde)
+
+
+def test_jeder_schein_statt_schatten_steht_noch_im_stil():
+    for stelle, grund in SCHEIN_STATT_SCHATTEN.items():
+        name, auswahl = stelle.split(": ")
+        css = (FRONTEND / "stil" / name).read_text(encoding="utf-8")
+        assert grund, stelle
+        assert any(
+            gefunden == auswahl and _schatten_ohne_rolle(wert)
+            for _, gefunden, wert in _schatten(css)
+        ), stelle
+
+
+def test_der_schattenwaechter_liest_jede_schreibweise():
+    css = """
+  .a { box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.2); }
+  .b, .c { text-shadow: 0 1px 2px black; }
+  .d { filter: drop-shadow(0 0 0.5em var(--hn-text)); }
+  .e { filter: drop-shadow(var(--hn-schatten-kontur)); }
+  .f { transition: box-shadow 0.4s ease; }
+"""
+    funde = [
+        (zeile, auswahl) for zeile, auswahl, wert in _schatten(css) if _schatten_ohne_rolle(wert)
+    ]
+    assert funde == [(2, ".a"), (4, ".b, .c"), (5, ".d")]
+
+
+@pytest.mark.parametrize(
+    ("wert", "ohne_rolle"),
+    [
+        ("0 18px 50px rgba(0, 0, 0, 0.5)", True),
+        ("0 -10px 12px -10px var(--hn-rollschatten)", True),
+        ("0 0 0.5em rgba(0, 0, 0, 0.5)", True),
+        ("0 0 12px color-mix(in srgb, var(--hn-akzent) 60%, transparent)", True),
+        ("inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben)", False),
+        ("0 0 0 2px var(--hn-grund)", False),
+        ("0 0 0 0.1rem var(--hn-grund)", False),
+        ("var(--hn-schatten-schwebend)", False),
+        ("none", False),
+    ],
+)
+def test_der_schattenwaechter_trennt_schatten_und_ring(wert, ohne_rolle):
+    assert _schatten_ohne_rolle(wert) is ohne_rolle
+
+
+def test_schattenrollen_stehen_in_grund():
+    grund = (FRONTEND / "stil" / "grund.js").read_text(encoding="utf-8")
+    for rolle in ("angehoben", "schwebend", "leiste", "kontur"):
+        assert f"--hn-schatten-{rolle}:" in grund, rolle
+
+
+@pytest.mark.parametrize(
+    "auswahl",
+    [
+        ".karte",
+        ".karte.automatik",
+        ".automatik-wert",
+        ".karte.automatik-verlauf",
+        ".automatik-protokollkarte",
+        ".automatik-einladungskarte",
+    ],
+)
+def test_jede_karte_hat_denselben_innenabstand(auswahl):
+    regel = re.search(rf"(?m)^\s*{re.escape(auswahl)}\s*\{{([^}}]*)\}}", STIL)
+    assert regel, auswahl
+    assert "padding: var(--hn-abstand-karte);" in regel.group(1)
+
+
+@pytest.mark.parametrize(
+    "auswahl",
+    [
+        ".automatik-einstellungskopf",
+        ".automatik-einstellungstasten",
+        ".automatik-gruppen",
+        ".automatik-leiste",
+    ],
+)
+def test_die_einstellungskarte_rueckt_wie_jede_karte_ein(auswahl):
+    """Die Teile der Einstellungskarte rücken so weit ein wie jede Karte; die Textkanten fluchten."""
+    regel = re.search(rf"(?m)^\s*{re.escape(auswahl)}\s*\{{([^}}]*)\}}", STIL)
+    assert regel, auswahl
+    assert "var(--hn-abstand-karte-x)" in regel.group(1)
+    assert "20px" not in regel.group(1)
+
+
+# Schriftgrößen sind die Stufen aus `grund.js` (C11); sie wachsen mit der Schriftgröße von HA.
+SCHRIFTSTUFEN = re.findall(
+    r"(--hn-(?:schrift|zahl)-\d+):", (FRONTEND / "stil" / "grund.js").read_text(encoding="utf-8")
+)
+# `font-size` und die Kurzschrift `font`; eine Kurzschrift ohne Größe ist ein Schlüsselwort wie `inherit`.
+SCHRIFT = re.compile(r"(?<![-\w])font(-size)?\s*:\s*([^;{}]+)")
+SCHRIFT_OHNE_GROESSE = {"inherit", "initial", "unset", "revert"}
+# Im Schaubild wächst die Schrift mit der Zeichnung: `clamp`, ein Vielfaches von `--hn-schrift`, `em`.
+SCHRIFT_MIT_ZEICHNUNG = re.compile(r"clamp\(.*\)|calc\(\d+px \* var\(--hn-schrift\)\)|\d*\.?\d+em")
+SCHRIFT_MIT_ZEICHNUNG_STELLEN = {
+    "schaubild.js: .schaubild .speicher": "Ladezustand des Puffers wächst mit der Zeichnung",
+    "schaubild.js: .schaubild .marke-wert": "Werte auf der Zeichnung wachsen mit ihr",
+    "schaubild.js: .schaubild .marke-wert .marke-name": "Name folgt der Schrift seiner Marke",
+    "schaubild.js: .schaubild .marke-wert.fuellgrad": "Füllgrad im Behälter wächst mit der Zeichnung",
+    'schaubild.js: .schaubild .vorrat[data-stufe="fehler"]::after': "Warnzeichen am Vorrat wächst mit der Zeichnung",
+    "schaubild.js: .wertleiste": "Werte unter dem Bild folgen der Schriftwahl des Schaubilds",
+    "schaubild.js: .leiste-name": "Name folgt der Schrift seiner Spalte",
+}
+# Schriftgrößen gehören in den Stil; ein Teil setzt sie weder inline noch als SVG-Attribut.
+SCHRIFT_IM_TEIL = re.compile(
+    r"\.style\.font(?:Size)?\b|fontSize|setProperty\(\s*[\"']font(?:-size)?[\"']|font-size\s*[:=]|(?<![-\w])font\s*:"
+)
+
+
+def _schrift_ohne_stufe(wert: str, kurzschrift: bool = False) -> bool:
+    wert = " ".join(wert.split())
+    stufen = {f"var({stufe})" for stufe in SCHRIFTSTUFEN}
+    if kurzschrift:
+        teile = [teil for stueck in _teile(wert, " ") for teil in stueck.split("/")]
+        return wert not in SCHRIFT_OHNE_GROESSE and not stufen.intersection(teile)
+    return wert != "0" and wert not in stufen
+
+
+def _schriften(css: str):
+    """Jede Schriftangabe als (Zeile, Auswahl, Wert, Kurzschrift); ein Wert über mehrere Zeilen zählt als einer."""
+    css = _ohne_kommentare(css)
+    for treffer in SCHRIFT.finditer(css):
+        vorher = css[: treffer.start()]
+        davor = vorher[: vorher.rfind("{")]
+        kopf = davor[max(davor.rfind("{"), davor.rfind("}"), davor.rfind("`")) + 1 :]
+        wert = " ".join(treffer.group(2).split())
+        yield vorher.count("\n") + 1, " ".join(kopf.split()), wert, treffer.group(1) is None
+
+
+def _mit_zeichnung(datei: str, auswahl: str, wert: str) -> bool:
+    return f"{datei}: {auswahl}" in SCHRIFT_MIT_ZEICHNUNG_STELLEN and bool(
+        SCHRIFT_MIT_ZEICHNUNG.fullmatch(wert)
+    )
+
+
+@pytest.mark.parametrize("datei", TEILSTILE, ids=lambda datei: datei.name)
+def test_schriftgroessen_kommen_aus_stufen(datei):
+    funde = [
+        f"{datei.name}:{zeile}: {auswahl} {{ font{'' if kurz else '-size'}: {wert} }}"
+        for zeile, auswahl, wert, kurz in _schriften(datei.read_text(encoding="utf-8"))
+        if _schrift_ohne_stufe(wert, kurz) and not _mit_zeichnung(datei.name, auswahl, wert)
+    ]
+    assert not funde, "\n".join(funde)
+
+
+def test_jede_mitwachsende_schrift_steht_noch_im_schaubild():
+    for stelle, grund in SCHRIFT_MIT_ZEICHNUNG_STELLEN.items():
+        name, auswahl = stelle.split(": ")
+        css = (FRONTEND / "stil" / name).read_text(encoding="utf-8")
+        assert grund, stelle
+        assert any(
+            gefunden == auswahl and _mit_zeichnung(name, auswahl, wert)
+            for _, gefunden, wert, _ in _schriften(css)
+        ), stelle
+
+
+@pytest.mark.parametrize(
+    "datei", sorted((FRONTEND / "teile").glob("*.js")), ids=lambda datei: datei.name
+)
+def test_teile_setzen_keine_schriftgroesse(datei):
+    funde = [
+        f"{datei.name}:{nummer}: {zeile.strip()}"
+        for nummer, zeile in enumerate(datei.read_text(encoding="utf-8").splitlines(), 1)
+        if SCHRIFT_IM_TEIL.search(zeile)
+    ]
+    assert not funde, "\n".join(funde)
+
+
+def test_schriftstufen_stehen_in_grund():
+    erwartet = [
+        *(f"--hn-schrift-{n}" for n in (11, 12, 13, 14, 17)),
+        *(f"--hn-zahl-{n}" for n in (20, 30, 44)),
+    ]
+    assert erwartet == SCHRIFTSTUFEN
+
+
+@pytest.mark.parametrize(
+    ("wert", "kurzschrift", "ohne_stufe"),
+    [
+        ("13px", False, True),
+        ("0.8rem", False, True),
+        ("var(--hn-schrift-15)", False, True),
+        ("calc(var(--hn-schrift-13) * 1.2)", False, True),
+        ("var(--hn-schrift-13)", False, False),
+        ("var(--hn-zahl-44)", False, False),
+        ("0", False, False),
+        ("inherit", True, False),
+        ("600 var(--hn-schrift-13)/1.2 sans-serif", True, False),
+        ("600 13px/1.2 sans-serif", True, True),
+        ("italic 1rem serif", True, True),
+    ],
+)
+def test_der_schriftwaechter_kennt_nur_die_stufen(wert, kurzschrift, ohne_stufe):
+    assert _schrift_ohne_stufe(wert, kurzschrift) is ohne_stufe
+
+
+@pytest.mark.parametrize(
+    ("datei", "auswahl", "wert"),
+    [
+        (
+            "schaubild.js",
+            ".schaubild .marke-wert",
+            "clamp(8px, calc(var(--hn-einheit) * 13), 15px)",
+        ),
+        ("schaubild.js", ".leiste-name", "0.85em"),
+    ],
+)
+def test_nur_an_genannten_stellen_waechst_die_schrift_mit_der_zeichnung(datei, auswahl, wert):
+    assert _mit_zeichnung(datei, auswahl, wert)
+    assert not _mit_zeichnung(datei, ".schaubild .neu", wert)
+    assert not _mit_zeichnung("karten.js", auswahl, wert)
+
+
+# Gewählt (C5): Segmente heben die gewählte Taste an, Pillen und Tage tragen einen Hauch; beide mit Akzentrand.
+GEWAEHLT_SEGMENT = (
+    '.zp-reiter button[aria-selected="true"]',
+    ".befund-umschalt.aktiv",
+    '.automatik-segment button[aria-pressed="true"]',
+    '.automatik-tagwahl button[aria-pressed="true"]',
+    '.darstellung-wahl.kompakt .darstellung-muster[aria-pressed="true"]',
+)
+GEWAEHLT_PILLE = (
+    '.waehler button[aria-selected="true"]',
+    '.spaltenwahl button[aria-pressed="true"]',
+    '.zp-tagwahl[aria-pressed="true"]',
+    '.zp-tag[aria-pressed="true"]',
+)
+
+
+@pytest.mark.parametrize("auswahl", GEWAEHLT_SEGMENT)
+def test_gewaehltes_segment_ist_angehoben_mit_akzentrand(auswahl):
+    regel = _regel(auswahl)
+    assert "var(--hn-gewaehlt-flaeche)" in regel
+    assert "var(--hn-gewaehlt-rand)" in regel
+    assert "var(--hn-schatten-angehoben)" in regel
+
+
+@pytest.mark.parametrize("auswahl", GEWAEHLT_PILLE)
+def test_gewaehlte_pille_traegt_hauch_und_akzentrand(auswahl):
+    regel = _regel(auswahl)
+    assert "var(--hn-gewaehlt-hauch)" in regel
+    assert "var(--hn-gewaehlt-rand)" in regel
+    assert "color: var(--hn-text)" in regel
+
+
+@pytest.mark.parametrize("auswahl", [".zp-tipp", ".befund-blase", ".automatik-tipp"])
+def test_ein_tooltip_ist_invertiert(auswahl):
+    """Grund in Textfarbe, Schrift im Grund: hält in beiden Erscheinungsbildern den vollen Kontrast (C14)."""
+    regel = _regel(auswahl)
+    assert "background: var(--hn-text)" in regel
+    assert "color: var(--hn-grund)" in regel
+    assert "border-radius: var(--hn-radius-feld)" in regel
+    assert "var(--hn-schatten-schwebend)" in regel
+
+
+def test_gesperrte_bedienelemente_nehmen_die_rolle():
+    """Gesperrt heißt überall dieselbe Deckkraft (C17); `anordnen.js` blendet im Anordnen-Modus anders ab."""
+    funde = []
+    for treffer in re.finditer(r"([^{}]*)\{([^{}]*)\}", _ohne_kommentare(STIL)):
+        kopf, rumpf = treffer.group(1), treffer.group(2)
+        if not re.search(r":disabled|\[disabled\]|\.gesperrt\b", kopf.split("`")[-1]):
+            continue
+        for wert in re.findall(r"(?<![-\w])opacity:\s*([^;]+)", rumpf):
+            if wert.strip() not in ("var(--hn-gesperrt)", "1"):
+                funde.append(f"{' '.join(kopf.split())}: opacity {wert.strip()}")
+    assert not funde, "\n".join(funde)

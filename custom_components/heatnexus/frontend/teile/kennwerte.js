@@ -15,7 +15,7 @@ const KURVE_HINWEISE = {
   stoerung: "Mindestens drei Viertel der Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.",
 };
 const KURVE_HILFE =
-  "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5 K nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.";
+  "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5\u202fK nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.";
 
 /** Lage eines Werts auf einer Skala in Prozent, an den Rändern begrenzt. */
 export function skalaProzent(wert, von, bis) {
@@ -181,7 +181,7 @@ export const KennwerteMixin = (Basis) =>
       if (k.vorrang) {
         vorrang = k.vorrang.laeuft
           ? this._t("Fremdwärmequelle liefert")
-          : this._tMit("Fremdwärme {stunden} h", { stunden: zahl((k.vorrang.minuten || 0) / 60) });
+          : this._tMit("Fremdwärme {stunden}\u202fh", { stunden: zahl((k.vorrang.minuten || 0) / 60) });
       }
       const skala = this._skala({
         von: 0,
@@ -189,14 +189,14 @@ export const KennwerteMixin = (Basis) =>
         zonen: vorhanden(k.sonnenquote) ? [[0, k.sonnenquote, "sonne"]] : [],
         marken: [
           [schwelle, "schwelle", this._t("Sonnentag ab")],
-          ...(vorhanden(k.stark_quote) ? [[k.stark_quote, "stark", this._tMit("sehr sonnig ab {stark} %", { stark: zahl(k.stark_quote, 0) })]] : []),
+          ...(vorhanden(k.stark_quote) ? [[k.stark_quote, "stark", this._tMit("sehr sonnig ab {stark}\u202f%", { stark: zahl(k.stark_quote, 0) })]] : []),
         ],
-        achse: [this._tMit("Sonnentag ab {ab} %", { ab: zahl(schwelle, 0) }), [vorrang, vorrang ? "vorrang-zeile" : ""]],
+        achse: [this._tMit("Sonnentag ab {ab}\u202f%", { ab: zahl(schwelle, 0) }), [vorrang, vorrang ? "vorrang-zeile" : ""]],
       });
       const aus = w.sonnentag === false ? knoten("div", "fuss", this._t("Sonnentag ausgeschaltet")) : null;
       const jetzt = this._sonneJetzt(kreis);
       const beisatz = jetzt ? this._tMit("Jetzt: {wetter}", { wetter: jetzt }) : this._t("Sonnenquote");
-      const kachel = this._kachel("sonne", "Sonne heute", `${zahl(k.sonnenquote, 0)} %`, beisatz, skala, [aus]);
+      const kachel = this._kachel("sonne", "Sonne heute", `${zahl(k.sonnenquote, 0)}\u202f%`, beisatz, skala, [aus]);
       this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).sonnenquote);
       if (jetzt) this._klickbar(kachel.querySelector(".neben"), (kreis.konfig || {}).wetter);
       const vorrangZeile = kachel.querySelector(".vorrang-zeile");
@@ -240,7 +240,7 @@ export const KennwerteMixin = (Basis) =>
         achse: [
           this._tMit("Zurück unter {wert}", { wert: kelvin(-rk) }),
           this._t("Ziel"),
-          stark !== null ? this._tMit("Sehr sonnig ab {wert}", { wert: kelvin(stark) }) : "+2 K",
+          stark !== null ? this._tMit("Sehr sonnig ab {wert}", { wert: kelvin(stark) }) : "+2\u202fK",
         ],
       });
       const fuss = [];
@@ -266,7 +266,7 @@ export const KennwerteMixin = (Basis) =>
       const fuss = [];
       if (h.begruendung) fuss.push(knoten("div", "fuss", h.begruendung));
       if (h.fuehrend) {
-        fuss.push(knoten("div", "fuss", this._tMit("Führend: {raum} ({anteil} %)", { raum: h.fuehrend, anteil: zahl(h.fuehrend_anteil, 0) })));
+        fuss.push(knoten("div", "fuss", this._tMit("Führend: {raum} ({anteil}\u202f%)", { raum: h.fuehrend, anteil: zahl(h.fuehrend_anteil, 0) })));
       }
       if ((kreis.konfig || {}).modus !== "schalten") fuss.push(knoten("div", "fuss", this._t("Rechnet nur. Schreiben im Modus „Automatisch“.")));
       else if (!h.schreibt && h.schreibt_ab) {

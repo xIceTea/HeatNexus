@@ -471,13 +471,13 @@ export const EbeneMixin = (Basis) =>
     }
 
     _ebeneRestText(offen) {
-      return this._tMit("noch {n} min", { n: Math.max(1, Math.ceil(restMs(offen.endet) / 60000)) });
+      return this._tMit("noch {n}\u202fmin", { n: Math.max(1, Math.ceil(restMs(offen.endet) / 60000)) });
     }
 
     _ebeneFristText(offen) {
       const rest = restMs(offen.spaetestens);
       const zeit = uhrzeitText(Date.now() + rest, this._hass, this._panelSprache());
-      return this._tMit("Noch {n} min, bis spätestens {zeit}", { n: Math.max(0, Math.ceil(rest / 60000)), zeit });
+      return this._tMit("Noch {n}\u202fmin, bis spätestens {zeit}", { n: Math.max(0, Math.ceil(rest / 60000)), zeit });
     }
 
     _ebeneRestzeit() {
@@ -737,7 +737,7 @@ export const EbeneMixin = (Basis) =>
         teile.push(wahl.knoten);
       }
       teile.push(
-        knoten("p", "eb-neben", this._t("Die Sitzung endet beim Schließen oder 15 min, nachdem die Ansicht verlassen wurde.")),
+        knoten("p", "eb-neben", this._t("Die Sitzung endet beim Schließen oder 15\u202fmin, nachdem die Ansicht verlassen wurde.")),
         frist
       );
       if (offen.vorgemerkt) teile.push(knoten("p", "eb-neben eb-vorgemerkt", this._tMit("{n} vorgemerkte Werte gelten mit dem Ende der Sitzung.", { n: offen.vorgemerkt })));
@@ -1010,7 +1010,7 @@ export const EbeneMixin = (Basis) =>
       if (!Number.isFinite(zahl) || !/^\s*-?\d/.test(String(roh))) return String(roh);
       const stellen = eintrag.art === "zahl" ? stellenVon(eintrag.schritt) : stellenVon(zahl);
       const text = this._zahlText(zahl, stellen);
-      return eintrag.einheit ? schmalVorGrad(`${text} ${eintrag.einheit}`) : text;
+      return eintrag.einheit ? `${text}\u202f${eintrag.einheit}` : text;
     }
 
     // -------------------------------------------------------------------

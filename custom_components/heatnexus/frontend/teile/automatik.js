@@ -24,7 +24,7 @@ const MIT_ABLAUF = new Set(["sonnentag", "heizpause", "heizkurve"]);
 export const FELDER = [
   { name: "grenze_versatz", hilfe: "Die Automatik richtet sich nach der Heizgrenze der Steuerung (TA Heizbetrieb) und verschiebt sie um diesen Wert. Negativ schaltet früher auf nur Warmwasser. Die Ausrichtung setzt ihn; hier lässt er sich fein einstellen.", titel: "Abstand zur Heizgrenze", einheit: "K", schritt: 0.5 },
   { name: "hysterese", hilfe: "Abstand über und unter der Heizgrenze. Er verhindert, dass der Heizkreis bei Werten nahe der Grenze hin- und herschaltet.", titel: "Hysterese Saison", einheit: "K", schritt: 0.1 },
-  { name: "tau_h", hilfe: "Wie träge die gedämpfte Außentemperatur dem Fühler folgt. Ein größerer Wert lässt kurze Wärme am Nachmittag weniger zählen. Richtwerte: Heizkörper 5 h, gemischt 15 h, Fußbodenheizung 25 h.", titel: "Zeitkonstante gedämpfte AT", einheit: "h", schritt: 1 },
+  { name: "tau_h", hilfe: "Wie träge die gedämpfte Außentemperatur dem Fühler folgt. Ein größerer Wert lässt kurze Wärme am Nachmittag weniger zählen. Richtwerte: Heizkörper 5\u202fh, gemischt 15\u202fh, Fußbodenheizung 25\u202fh.", titel: "Zeitkonstante gedämpfte AT", einheit: "h", schritt: 1 },
   { name: "mindestdauer_h", hilfe: "So lange bleibt der Heizkreis mindestens im Programm oder auf nur Warmwasser, bevor die Automatik wieder umschaltet. Ein zu kalter Raum geht immer vor.", titel: "Mindestdauer Saisonwechsel", einheit: "h", schritt: 1 },
   { name: "beginn_art", art: "auswahl", optionen: [["aufgang", "Sonnenaufgang"], ["uhrzeit", "Feste Uhrzeit"], ["aus", "Ohne Sperre"]], titel: "Frühester Beginn", hilfe: "Ab hier darf die Sonne einen Eingriff auslösen. Andere Anlässe, etwa eine milde Außentemperatur, gelten zu jeder Zeit." },
   { name: "beginn_uhrzeit", art: "zeit", titel: "Feste Uhrzeit", hilfe: "Gilt, wenn als frühester Beginn eine feste Uhrzeit gewählt ist." },
@@ -34,12 +34,12 @@ export const FELDER = [
   { name: "absenkung_k", hilfe: "Um so viel senkt die Automatik den Sollwert an einem Sonnentag. Die Absenkung endet an der Steuerung von selbst, spätestens zwei Stunden vor Sonnenuntergang.", titel: "Absenkung am Sonnentag", einheit: "K", schritt: 0.5 },
   { name: "rueckkehr_k", hilfe: "Fällt der Raum unter Soll minus diesen Wert, beendet die Automatik die Absenkung sofort.", titel: "Rückkehr bei Raum unter Soll minus", einheit: "K", schritt: 0.1 },
   { name: "sonne_frost_at", hilfe: "Unter dieser gedämpften Außentemperatur senkt die Automatik an einem Sonnentag nur ab, wenn das Hausmodell freigegeben ist. Bei Frost deckt die Sonne den Wärmeverlust selten.", titel: "Sonnentag ohne Hausmodell ab", einheit: "°C", schritt: 1 },
-  { name: "sonne_voll_at", hilfe: "Ab dieser gedämpften Außentemperatur senkt die Automatik an einem Sonnentag um den vollen Wert ab. Darunter wird die Absenkung mit sinkender Temperatur kleiner, bis auf 0,5 K an der Frostgrenze. Bei Kälte deckt die Sonne weniger vom Wärmeverlust.", titel: "Volle Absenkung am Sonnentag ab", einheit: "°C", schritt: 1 },
+  { name: "sonne_voll_at", hilfe: "Ab dieser gedämpften Außentemperatur senkt die Automatik an einem Sonnentag um den vollen Wert ab. Darunter wird die Absenkung mit sinkender Temperatur kleiner, bis auf 0,5\u202fK an der Frostgrenze. Bei Kälte deckt die Sonne weniger vom Wärmeverlust.", titel: "Volle Absenkung am Sonnentag ab", einheit: "°C", schritt: 1 },
   { name: "raum_fehlt_min", hilfe: "Liefert weniger als die Hälfte der Räume einen Wert, trifft die Automatik keine neue Entscheidung. Nach dieser Zeit beendet sie auch eine laufende Absenkung. 0 beendet sie sofort.", titel: "Ohne Raumwerte Absenkung beenden nach", einheit: "min", schritt: 5 },
   { name: "spielraum_k", hilfe: "So weit darf die Vorhersage die Räume bis zum Horizont unter das Ziel sinken lassen. Eco erlaubt mehr, Komfort nichts.", titel: "Spielraum unter Ziel", einheit: "K", schritt: 0.1 },
   { name: "sonnenquote", hilfe: "Ab diesem Anteil Sonne gilt der Tag als Sonnentag. Die Quote kommt aus der PV-Prognose oder aus der Bewölkung der Wetterprognose.", titel: "Sonnenquote ab", einheit: "%", schritt: 5 },
   { name: "sonnentag", hilfe: "An sonnigen Tagen senkt die Automatik den Sollwert des Heizkreises ab. Mit Thermostaten in den Räumen ist der Sonnentag ab Werk aus: Die Thermostate öffnen bei abgesenktem Sollwert nur weiter.", titel: "Sonnentag absenken", art: "janein" },
-  { name: "stark", hilfe: "An sehr sonnigen Tagen ab 80 % Sonnenquote, wenn die Räume schon über ihrem Ziel liegen, schaltet die Automatik den Heizkreis bis Sonnenuntergang auf nur Warmwasser, statt nur den Sollwert abzusenken.", titel: "Sehr sonnig: nur Warmwasser", art: "janein" },
+  { name: "stark", hilfe: "An sehr sonnigen Tagen ab 80\u202f% Sonnenquote, wenn die Räume schon über ihrem Ziel liegen, schaltet die Automatik den Heizkreis bis Sonnenuntergang auf nur Warmwasser, statt nur den Sollwert abzusenken.", titel: "Sehr sonnig: nur Warmwasser", art: "janein" },
   { name: "stark_k", hilfe: "So weit müssen die Räume über ihrem Ziel liegen, damit ein sehr sonniger Tag auf nur Warmwasser schaltet.", titel: "Sehr sonnig: Räume über Ziel ab", einheit: "K", schritt: 0.1 },
   { name: "ruhe_h", hilfe: "So lange darf kein Thermostat Wärme angefordert haben, bevor die Automatik auf nur Warmwasser schaltet.", titel: "Räume ruhig seit", einheit: "h", schritt: 0.5 },
   { name: "budget", hilfe: "So viele Eingriffe darf die Automatik am Tag an die Steuerung schreiben. Die Rückkehr ins Programm zählt nicht mit und ist immer erlaubt.", titel: "Eingriffe je Tag höchstens", einheit: "", schritt: 1 },
@@ -153,7 +153,7 @@ export function zahl(wert, stellen = 1) {
 export function kelvin(wert) {
   if (wert === null || wert === undefined || Number.isNaN(Number(wert))) return "–";
   const v = Math.round(Number(wert) * 10) / 10;
-  return `${v > 0 ? "+" : v < 0 ? "−" : "±"}${zahl(Math.abs(v))} K`;
+  return `${v > 0 ? "+" : v < 0 ? "−" : "±"}${zahl(Math.abs(v))}\u202fK`;
 }
 
 /** Temperatur mit Komma und Einheit; ohne Wert ein Strich. */
@@ -190,7 +190,7 @@ export function markeAussage(b, t = fuellen) {
       return beginnAussage(b, t);
     case "sonne":
       if (b.wert === null || b.wert === undefined) return t("Sonnenquote fehlt");
-      return t("Sonne {wert} % (ab {schwelle} %)", { wert: zahl(b.wert, 0), schwelle: zahl(b.schwelle, 0) });
+      return t("Sonne {wert}\u202f% (ab {schwelle}\u202f%)", { wert: zahl(b.wert, 0), schwelle: zahl(b.schwelle, 0) });
     case "vorrang":
       return vorrangAussage(b, t);
     case "raeume":
@@ -233,7 +233,7 @@ function vorrangAussage(b, t) {
   const quelle = b.quelle || t("Fremdwärmequelle");
   if (!b.erfuellt) return t("{quelle} liefert nicht", { quelle });
   if (b.wert === null || b.wert === undefined) return t("{quelle} liefert", { quelle });
-  return t("{quelle} liefert seit {minuten} min", { quelle, minuten: zahl(b.wert, 0) });
+  return t("{quelle} liefert seit {minuten}\u202fmin", { quelle, minuten: zahl(b.wert, 0) });
 }
 
 /** Abstand der Räume zum Ziel in Worten. */
@@ -241,7 +241,7 @@ function raeumeAussage(b, t) {
   if (b.wert === null || b.wert === undefined) return t("Räume ohne Wert");
   const v = Math.round(Number(b.wert) * 10) / 10;
   if (v === 0) return t("Räume am Ziel");
-  const abstand = `${zahl(Math.abs(v))} K`;
+  const abstand = `${zahl(Math.abs(v))}\u202fK`;
   return v > 0 ? t("Räume {abstand} über Ziel", { abstand }) : t("Räume {abstand} unter Ziel", { abstand });
 }
 
@@ -547,8 +547,8 @@ export const AutomatikMixin = (Basis) =>
       return karte;
     }
 
-    /** Ein Segment aus Tasten; die gewählte ist hervorgehoben. */
-    _automatikSegment(titel, klasse, eintraege, gewaehlt, darf, waehlen) {
+    /** Ein Segment aus Tasten: die gewählte trägt den Rand, die geltende Tönung und Punkt wie in den Zeitprogrammen. */
+    _automatikSegment(titel, klasse, eintraege, gewaehlt, gilt, darf, waehlen) {
       const gruppe = document.createElement("div");
       gruppe.className = "automatik-gruppe";
       const beschriftung = document.createElement("span");
@@ -559,8 +559,18 @@ export const AutomatikMixin = (Basis) =>
       eintraege.forEach(([wert, text, tipp]) => {
         const taste = document.createElement("button");
         taste.type = "button";
-        taste.textContent = this._t(text);
+        const name = document.createElement("span");
+        name.textContent = this._t(text);
+        if (gilt === wert) {
+          taste.classList.add("gilt");
+          taste.setAttribute("aria-label", this._tMit("{programm}, gilt", { programm: name.textContent }));
+          const punkt = document.createElement("i");
+          punkt.className = "automatik-punkt-gilt";
+          taste.appendChild(punkt);
+        }
+        taste.appendChild(name);
         if (tipp) taste.title = this._t(tipp);
+        else if (gilt === wert) taste.title = this._t("gilt");
         taste.disabled = !darf;
         taste.setAttribute("aria-pressed", String(gewaehlt === wert));
         taste.addEventListener("click", () => {
@@ -575,9 +585,20 @@ export const AutomatikMixin = (Basis) =>
       return gruppe;
     }
 
+    /** Was wirkt: aus, Sicherheitsregel, Pause oder Fenster, dann Beobachten in einer Rechenwoche.
+        Die Sperre der Steuerung aus `kennzahlen.gestoert` kommt nicht im Kreis an und zählt hier nicht. */
+    _automatikGilt(kreis, modus, stil) {
+      if (modus === "aus") return { modus, stil: null };
+      if (["sicherheit", "pausiert", "fenster"].includes(kreis.zustand)) return { modus: null, stil: null };
+      return { modus: kreis.messblock === "haette" ? "beobachten" : modus, stil };
+    }
+
     _automatikSteuerzeile(kreis, darf) {
       const zeile = document.createElement("div");
       zeile.className = "automatik-zeile";
+      const gewaehlt = kreis.konfig.aktiv ? kreis.konfig.modus : "aus";
+      const stilGewaehlt = kreis.konfig.ausrichtung || "ausgewogen";
+      const gilt = this._automatikGilt(kreis, gewaehlt, stilGewaehlt);
       // „Aus" ist dieselbe Auswahl wie die Modi, wie bei der Entität „Automatik-Modus".
       const modus = this._automatikSegment(
         "Modus",
@@ -588,7 +609,8 @@ export const AutomatikMixin = (Basis) =>
           ["empfehlen", "Manuell mit Empfehlung"],
           ["schalten", "Automatisch"],
         ],
-        kreis.konfig.aktiv ? kreis.konfig.modus : "aus",
+        gewaehlt,
+        gilt.modus,
         darf,
         (wert) =>
           this._automatikEinstellen(kreis, wert === "aus" ? { aktiv: false } : { aktiv: true, modus: wert })
@@ -602,7 +624,8 @@ export const AutomatikMixin = (Basis) =>
           ["ausgewogen", "Ausgewogen", AUSRICHTUNGEN[1][1]],
           ["komfort", "Komfort", AUSRICHTUNGEN[2][1]],
         ],
-        kreis.konfig.ausrichtung || "ausgewogen",
+        stilGewaehlt,
+        gilt.stil,
         darf,
         (wert) => this._automatikEinstellen(kreis, { ausrichtung: wert })
       );

@@ -4,18 +4,18 @@ export const ANORDNEN = `
   /* --- Anordnen -------------------------------------------------------- */
   .anordnen-leiste {
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-    margin: 10px 16px 12px; padding: 10px 14px; border-radius: 14px;
+    margin: 10px 16px 12px; padding: 10px 14px; border-radius: var(--hn-radius-karte);
     max-height: 45vh; overflow-y: auto;
     background: var(--hn-karte); border: 1px solid var(--hn-linie);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--hn-schatten-angehoben);
   }
-  .anordnen-leiste .titel { font-weight: 700; font-size: 15px; }
-  .anordnen-leiste .hinweis { font-size: 12px; flex: 1; min-width: 180px; color: var(--hn-gedaempft); }
+  .anordnen-leiste .titel { font-weight: 700; font-size: var(--hn-schrift-14); }
+  .anordnen-leiste .hinweis { font-size: var(--hn-schrift-12); flex: 1; min-width: 180px; color: var(--hn-gedaempft); }
   .anordnen-leiste .abstand { flex: 1; }
   .anordnen-taste {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 8px 14px; border-radius: 999px; cursor: pointer;
-    font: inherit; font-size: 13px; font-weight: 600; color: inherit;
+    padding: 8px 14px; border-radius: var(--hn-radius-pille); cursor: pointer;
+    font: inherit; font-size: var(--hn-schrift-13); font-weight: 600; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
   }
@@ -33,25 +33,24 @@ export const ANORDNEN = `
     .anordnen-leiste .hinweis { flex-basis: 100%; }
     .anordnen-leiste .titel { flex: 1; order: -2; }
     .anordnen-taste.mehr { order: -1; }
-    .anordnen-taste.fertig { order: 9; flex: 1 0 100%; justify-content: center; padding: 12px; font-size: 14px; }
+    .anordnen-taste.fertig { order: 9; flex: 1 0 100%; justify-content: center; padding: 12px; font-size: var(--hn-schrift-14); }
   }
   /* Die Spaltenwahl sieht aus wie die Anlagenwahl oben – gleiche Geste. */
   /* Umbrechend statt überlaufend: Was auf einem Telefon rechts hinausläuft,
      ist nicht erreichbar. */
   .spaltenwahl { display: flex; flex-wrap: wrap; gap: 4px; max-width: 100%; }
   .spalten-feld { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .wahl-name { font-size: 13px; font-weight: 600; color: var(--hn-gedaempft); }
+  .wahl-name { font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft); }
   .spaltenwahl button {
-    min-width: 34px; padding: 7px 10px; border-radius: 999px;
-    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    min-width: 34px; padding: 7px 10px; border-radius: var(--hn-radius-pille);
+    font: inherit; font-size: var(--hn-schrift-13); font-weight: 600; cursor: pointer;
     color: inherit; opacity: 0.6;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
   }
   .spaltenwahl button[aria-pressed="true"] {
-    opacity: 1; color: var(--hn-akzent-schrift);
-    background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
-    border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent);
+    opacity: 1; color: var(--hn-text);
+    background: var(--hn-gewaehlt-hauch); border-color: var(--hn-gewaehlt-rand);
   }
 
   /* Die Hülle, die im Anordnen-Modus um jede Karte liegt. Ohne sie müsste die
@@ -67,27 +66,27 @@ export const ANORDNEN = `
     display: flex; align-items: center; gap: 4px;
     padding: 6px 8px; cursor: grab;
     border: 1px solid var(--hn-linie); border-bottom: none;
-    border-radius: 14px 14px 0 0;
+    border-radius: var(--hn-radius-karte) var(--hn-radius-karte) 0 0;
     background: var(--hn-flaeche);
   }
   .anordner-griff .name {
-    flex: 1; min-width: 0; font-size: 12px; font-weight: 600;
+    flex: 1; min-width: 0; font-size: var(--hn-schrift-12); font-weight: 600;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .anordner-griff button {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; flex: none; border-radius: 8px;
+    width: 28px; height: 28px; flex: none; border-radius: var(--hn-radius-feld);
     background: var(--hn-karte); border: 1px solid var(--hn-linie);
     color: inherit; font: inherit; cursor: pointer;
   }
   .anordner-griff button:hover { background: var(--hn-linie); }
-  .anordner-griff button:disabled { opacity: 0.3; cursor: default; }
+  .anordner-griff button:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .anordner-griff button ha-icon { --mdc-icon-size: 16px; }
   /* Die Breite ist eine Anzeige, keine Taste – geklickt wird links und rechts
      davon. */
   .anordner-griff .breite {
     flex: none; min-width: 26px; padding: 0 2px;
-    font-size: 12px; font-weight: 700; text-align: center;
+    font-size: var(--hn-schrift-12); font-weight: 700; text-align: center;
     font-variant-numeric: tabular-nums;
   }
   .anordner.gezogen { opacity: 0.4; }
@@ -112,7 +111,7 @@ export const ANORDNEN = `
     background: none; cursor: pointer;
   }
   .schiebeleiste .reiter-griff:hover { background: var(--hn-flaeche); color: var(--hn-text); }
-  .schiebeleiste .reiter-griff:disabled { opacity: 0.3; cursor: default; background: none; }
+  .schiebeleiste .reiter-griff:disabled { opacity: var(--hn-gesperrt); cursor: default; background: none; }
   .schiebeleiste .reiter-griff:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .schiebeleiste .reiter-griff ha-icon { --mdc-icon-size: 18px; }
   .schiebeleiste .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }

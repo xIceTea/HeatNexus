@@ -397,7 +397,7 @@ export const DarstellungMixin = (Basis) =>
       anzeige.className = "beschriftung-zahl";
       const zeigen = () => {
         feld.value = wert("beschriftung_deckkraft");
-        anzeige.textContent = `${feld.value} %`;
+        anzeige.textContent = `${feld.value}\u202f%`;
       };
       // Erst beim Loslassen: Jede Vorschau baut die Oberfläche neu auf.
       feld.addEventListener("change", () => {
@@ -405,7 +405,7 @@ export const DarstellungMixin = (Basis) =>
         zeigen();
       });
       feld.addEventListener("input", () => {
-        anzeige.textContent = `${feld.value} %`;
+        anzeige.textContent = `${feld.value}\u202f%`;
       });
       zeigen();
       zeile.append(titel, feld, anzeige);
@@ -537,7 +537,7 @@ export const DarstellungMixin = (Basis) =>
 
     /** Gilt die Wahl gerade nicht, wird sie blass und nimmt keinen Klick an; der Hinweis sagt warum. */
     _unterwahlStellen(block, gilt) {
-      block.classList.toggle("aus", !gilt);
+      block.classList.toggle("gesperrt", !gilt);
       block.querySelector(".unter-bedingung").hidden = gilt;
       block.querySelectorAll("button").forEach((taste) => {
         taste.disabled = !gilt;

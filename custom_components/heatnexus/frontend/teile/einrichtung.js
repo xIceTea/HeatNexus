@@ -143,7 +143,7 @@ export const EinrichtungMixin = (Basis) =>
         const geaendert = wert !== basis;
         if (geaendert) abweichend += 1;
         const basisText = typeof basis === "number" ? this._dezimal(zahl(basis, Number.isInteger(basis) ? 0 : 1)) : basis || "–";
-        const anzeige = feld.art === "janein" ? this._t(basis ? "Ein" : "Aus") : `${basisText} ${feld.einheit ? this._t(feld.einheit) : ""}`.trim();
+        const anzeige = feld.art === "janein" ? this._t(basis ? "Ein" : "Aus") : `${basisText}\u202f${feld.einheit ? this._t(feld.einheit) : ""}`.trim();
         const unter = geaendert ? this._tMit("Profil: {wert}", { wert: anzeige || "–" }) : feld.unter ? this._t(feld.unter) : "";
         const zeile = this._automatikFeld(feld.titel, unter, geaendert, feld.hilfe);
         const eingabe = this._automatikEingabe(feld, wert, darf);
@@ -268,7 +268,7 @@ export const EinrichtungMixin = (Basis) =>
         titel,
         "",
         false,
-        "Die Steuerung schaltet 1 K darüber ab und 1 K darunter wieder ein, nach der aktuellen Außentemperatur. Die Automatik richtet sich nach der Grenze für den Heizbetrieb."
+        "Die Steuerung schaltet 1\u202fK darüber ab und 1\u202fK darunter wieder ein, nach der aktuellen Außentemperatur. Die Automatik richtet sich nach der Grenze für den Heizbetrieb."
       );
       zeile.classList.add("grenze");
       const eingabe = document.createElement("input");
@@ -382,7 +382,7 @@ export const EinrichtungMixin = (Basis) =>
         feld.optionen.forEach((option) => {
           const eintrag = document.createElement("option");
           eintrag.value = String(option);
-          eintrag.textContent = feld.einheit ? `${option} ${this._t(feld.einheit)}` : String(option);
+          eintrag.textContent = feld.einheit ? `${option}\u202f${this._t(feld.einheit)}` : String(option);
           eintrag.selected = Number(wert) === option;
           wahl.appendChild(eintrag);
         });
@@ -634,7 +634,7 @@ export const EinrichtungMixin = (Basis) =>
               f.kurveRaeume
             ),
             b(
-              "Räume ohne Thermostat sieht die Automatik nicht. Ohne diesen Haken senkt sie deshalb höchstens um 1 K. In den ersten Tagen prüfen, ob diese Räume warm genug bleiben.",
+              "Räume ohne Thermostat sieht die Automatik nicht. Ohne diesen Haken senkt sie deshalb höchstens um 1\u202fK. In den ersten Tagen prüfen, ob diese Räume warm genug bleiben.",
               this._automatikMitText(f.kurveAlle, this._t("Alle Räume dieses Heizkreises haben ein Thermostat in der Liste"))
             ),
             this._hinweisKnoten(
@@ -702,7 +702,7 @@ export const EinrichtungMixin = (Basis) =>
           teile.push(
             alter >= 48
               ? this._tMit("seit {tage} Tagen unverändert", { tage: Math.floor(alter / 24) })
-              : this._tMit("seit {stunden} h unverändert", { stunden: Math.floor(alter) })
+              : this._tMit("seit {stunden}\u202fh unverändert", { stunden: Math.floor(alter) })
           );
         }
         const zeile = this._automatikMitText(haken, teile.join(" · "));

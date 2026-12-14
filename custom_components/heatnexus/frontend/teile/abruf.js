@@ -128,8 +128,8 @@ export const AbrufMixin = (Basis) =>
 
     _abrufDauer(sekunden) {
       if (typeof sekunden !== "number" || !(sekunden > 0)) return OHNE;
-      if (sekunden < MINUTEN_BIS_S) return this._tMit("{n} min", { n: Math.max(1, Math.round(sekunden / MINUTE_S)) });
-      return this._tMit("{h} h", { h: Math.round(sekunden / STUNDE_S) });
+      if (sekunden < MINUTEN_BIS_S) return this._tMit("{n}\u202fmin", { n: Math.max(1, Math.round(sekunden / MINUTE_S)) });
+      return this._tMit("{h}\u202fh", { h: Math.round(sekunden / STUNDE_S) });
     }
 
     /** Zähler, Balken bis zum dringenden Hinweis und das Datum des Hinweises; erreicht, die Meldung. */

@@ -70,8 +70,8 @@ assert.deepEqual(
 assert.equal(Object.keys(ZUSTAENDE).length, 11);
 
 // Abweichung der Räume von ihrem Ziel, mit echtem Minuszeichen.
-assert.equal(kelvin(-0.14), "−0,1 K");
-assert.equal(kelvin(0.5), "+0,5 K");
+assert.equal(kelvin(-0.14), "−0,1\u202fK");
+assert.equal(kelvin(0.5), "+0,5\u202fK");
 assert.equal(kelvin(null), "–");
 // Zwischen Zahl und °C ein schmales geschütztes Leerzeichen (U+202F); es trennt nicht am Zeilenende.
 assert.equal(raumzeile({ name: "Bad", wert: 20.8, ziel: 21, heizt: true }), "Bad 20,8 °C → 21,0 °C · heizt");
@@ -134,8 +134,8 @@ assert.deepEqual(
 assert.deepEqual(
   korrekturMarken({ an: true, noetig: 7, temperatur: { versatz: -1.4, tage: 9 }, sonne: { aktiv: true, faktor: 1.12, tage: 8 } }),
   [
-    { text: "Außen −1,4 K", wirkt: true },
-    { text: "Sonne +12 %", wirkt: true },
+    { text: "Außen −1,4\u202fK", wirkt: true },
+    { text: "Sonne +12\u202f%", wirkt: true },
   ]
 );
 // Vor dem letzten Lerntag steht der bisherige Wert als vorläufig da und wirkt nicht.
@@ -147,13 +147,13 @@ assert.deepEqual(
     sonne: { aktiv: true, faktor: null, faktor_bisher: 1.12, tage: 1 },
   }),
   [
-    { text: "Außen −0,8 K (vorläufig 2/7)", wirkt: false },
-    { text: "Sonne +12 % (vorläufig 1/7)", wirkt: false },
+    { text: "Außen −0,8\u202fK (vorläufig 2/7)", wirkt: false },
+    { text: "Sonne +12\u202f% (vorläufig 1/7)", wirkt: false },
   ]
 );
 // Ausgeschaltet bleibt die Wirkung sichtbar, aber nicht als wirksam markiert.
 assert.deepEqual(korrekturMarken({ an: false, noetig: 7, temperatur: { versatz: 0.5 }, sonne: { aktiv: false } }), [
-  { text: "Außen +0,5 K", wirkt: false },
+  { text: "Außen +0,5\u202fK", wirkt: false },
 ]);
 
 // Das Band unten zeigt den Modus je Stunde; künftige Stunden sind als Plan markiert.
@@ -182,7 +182,7 @@ assert.deepEqual(tagesleisteTipp(tagMitWerten, 10), [
   "Außen Prognose 13,8\u202f°C",
   "gedämpfte AT 12,4\u202f°C",
   "Räume 20,6\u202f°C",
-  "Sonne 50 %",
+  "Sonne 50\u202f%",
 ]);
 assert.deepEqual(tagesleisteTipp(tagMitWerten, 20), ["20:00 · Programm", "Außen Prognose 18,1\u202f°C"]);
 assert.deepEqual(tagesleisteTipp({}, 5), ["05:00"]);
@@ -261,14 +261,14 @@ const aussage = (b) => markeAussage({ erfuellt: true, ...b });
 assert.equal(aussage({ name: "beginn", wert: "11:21", schwelle: "16:16" }), "Sonnenfenster bis 16:16");
 assert.equal(aussage({ name: "beginn", erfuellt: false, wert: "05:01", schwelle: "07:31" }), "Sonnenfenster ab 07:31");
 assert.equal(aussage({ name: "beginn", erfuellt: false, wert: "16:21", schwelle: "16:16" }), "Sonnenfenster vorbei (16:16)");
-assert.equal(aussage({ name: "vorrang", wert: 9.6, quelle: "Solaranlage" }), "Solaranlage liefert seit 10 min");
+assert.equal(aussage({ name: "vorrang", wert: 9.6, quelle: "Solaranlage" }), "Solaranlage liefert seit 10\u202fmin");
 assert.equal(aussage({ name: "vorrang", erfuellt: false, wert: 70.1 }), "Fremdwärmequelle liefert nicht");
-assert.equal(aussage({ name: "raeume", wert: 0.2 }), "Räume 0,2 K über Ziel");
-assert.equal(aussage({ name: "raeume", erfuellt: false, wert: -1 }), "Räume 1,0 K unter Ziel");
+assert.equal(aussage({ name: "raeume", wert: 0.2 }), "Räume 0,2\u202fK über Ziel");
+assert.equal(aussage({ name: "raeume", erfuellt: false, wert: -1 }), "Räume 1,0\u202fK unter Ziel");
 assert.equal(aussage({ name: "raeume", wert: -0.04 }), "Räume am Ziel");
 assert.equal(aussage({ name: "thermostate", erfuellt: false }), "Thermostate fordern Wärme");
 assert.equal(aussage({ name: "tagesmittel", wert: 12.4, schwelle: 15 }), "Tagesmittel 12,4 °C (Grenze 15,0 °C)");
-assert.equal(aussage({ name: "sonne", erfuellt: false, wert: 36.9, schwelle: 40 }), "Sonne 37 % (ab 40 %)");
+assert.equal(aussage({ name: "sonne", erfuellt: false, wert: 36.9, schwelle: 40 }), "Sonne 37\u202f% (ab 40\u202f%)");
 assert.equal(aussage({ name: "programmwahl", wert: 1 }), "Betriebswahl Heizprogramm 1");
 assert.equal(aussage({ name: "programmwahl", erfuellt: false, wert: 0 }), "Betriebswahl Standby");
 assert.equal(aussage({ name: "programmwahl", wert: 99 }), "Betriebswahl im Programm");

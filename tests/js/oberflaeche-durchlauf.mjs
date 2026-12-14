@@ -489,7 +489,7 @@ bilanz.gemerkt = { gesetzt: window.localStorage.getItem("heatnexus.farbsatz"), b
   // Die Helligkeit ist blass, solange „Home Assistant“ gewählt ist.
   const helligkeitsblock = zweiteGruppen[1].parentElement;
   const helligkeitStand = () => ({
-    aus: helligkeitsblock.classList.contains("aus"),
+    aus: helligkeitsblock.classList.contains("gesperrt"),
     grund: helligkeitsblock.querySelector(".unter-bedingung").hidden ? "" : String(helligkeitsblock.querySelector(".unter-bedingung").textContent),
   });
   const satzWaehlen = (satz) => zweiteGruppen[0].querySelectorAll(".darstellung-muster").find((k) => k.dataset.wert === satz).ausloesen("click");

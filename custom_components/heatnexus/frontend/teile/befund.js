@@ -67,13 +67,13 @@ const TITEL = {
 };
 
 const HILFE_ABGAS =
-  "Verglichen wird die Abgastemperatur über der Kesseltemperatur im ruhigen Modulationsbetrieb, je Leistungsstufe. Bezug sind die ersten 14 Tage nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Belag am Wärmetauscher hebt den Wert. Laut Windhager kostet jeder Millimeter Aschebelag etwa 5 % Brennstoff. Mit O2-Signal rechnet die Karte den Mehrverlust nach Siegert. Die Raumluft kommt vom Fühler Heizraum aus den Optionen, sonst gelten 20\u202f°C.";
+  "Verglichen wird die Abgastemperatur über der Kesseltemperatur im ruhigen Modulationsbetrieb, je Leistungsstufe. Bezug sind die ersten 14 Tage nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Belag am Wärmetauscher hebt den Wert. Laut Windhager kostet jeder Millimeter Aschebelag etwa 5\u202f% Brennstoff. Mit O2-Signal rechnet die Karte den Mehrverlust nach Siegert. Die Raumluft kommt vom Fühler Heizraum aus den Optionen, sonst gelten 20\u202f°C.";
 
 const HILFE_BRENNSTOFF =
-  "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Die BioWIN zählt ihren Pelletsverbrauch selbst, der LogWIN seine Anheizvorgänge. Je Anheizvorgang gilt die eingestellte Füllmenge, ab Werk der Füllraum des LogWIN Premium. Der LogWIN Klassik fasst 37 kg Buche. Sonst rechnet die Karte aus der erzeugten Wärme, dem Heizwert und 80 % Wirkungsgrad. Ein Rest bei einer Lieferung oder ein später gezählter Vorrat korrigiert die Rechnung. Heizwerte nach LWF-Merkblatt 12.";
+  "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Die BioWIN zählt ihren Pelletsverbrauch selbst, der LogWIN seine Anheizvorgänge. Je Anheizvorgang gilt die eingestellte Füllmenge, ab Werk der Füllraum des LogWIN Premium. Der LogWIN Klassik fasst 37 kg Buche. Sonst rechnet die Karte aus der erzeugten Wärme, dem Heizwert und 80\u202f% Wirkungsgrad. Ein Rest bei einer Lieferung oder ein später gezählter Vorrat korrigiert die Rechnung. Heizwerte nach LWF-Merkblatt 12.";
 
 const HILFE_WAERMEPUMPE =
-  "Die Arbeitszahl hängt vor allem davon ab, wie weit die Wärmepumpe die Wärme von der Luft auf den Vorlauf heben muss. Die Karte rechnet diesen Einfluss mit der Carnot-Zahl heraus. Der Gütegrad ist die erzeugte Wärme geteilt durch die Wärme, die eine ideale Maschine mit demselben Strom liefern würde. Verglichen werden je 5-K-Band der Lufttemperatur die letzten 28 Tage mit den ersten Tagen nach der letzten Verdampferreinigung. Es zählen Tage mit mindestens 4 Stunden Heizbetrieb. Abtauen bleibt in der Arbeitszahl. Warmwasser zählt nicht mit, außer wenn die Wärmepumpe nur den gesamten Strom erfasst. Laut Windhager setzen Laub und Schmutz die Lamellen des Verdampfers zu. Ab 10 % weniger Gütegrad erscheint ein Hinweis, sobald je Band mindestens sieben Tage vorliegen.";
+  "Die Arbeitszahl hängt vor allem davon ab, wie weit die Wärmepumpe die Wärme von der Luft auf den Vorlauf heben muss. Die Karte rechnet diesen Einfluss mit der Carnot-Zahl heraus. Der Gütegrad ist die erzeugte Wärme geteilt durch die Wärme, die eine ideale Maschine mit demselben Strom liefern würde. Verglichen werden je 5-K-Band der Lufttemperatur die letzten 28 Tage mit den ersten Tagen nach der letzten Verdampferreinigung. Es zählen Tage mit mindestens 4 Stunden Heizbetrieb. Abtauen bleibt in der Arbeitszahl. Warmwasser zählt nicht mit, außer wenn die Wärmepumpe nur den gesamten Strom erfasst. Laut Windhager setzen Laub und Schmutz die Lamellen des Verdampfers zu. Ab 10\u202f% weniger Gütegrad erscheint ein Hinweis, sobald je Band mindestens sieben Tage vorliegen.";
 
 const HILFE_PFLEGE =
   "Die Steuerung zählt die Betriebsstunden bis zur nächsten Pflege herunter. Sobald ein Jahr Verlauf vorliegt, beruht das Datum auf den Betriebsstunden des Vorjahrs je Kalendertag. So fällt der Sommer heraus. Sonst beruht es auf der Abnahme der letzten 14 Tage. Ein Sprung des Zählers nach oben gilt als erledigte Pflege. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
@@ -88,17 +88,17 @@ const HILFE = {
   waermespeicher:
     "Die Zahl ist die gemessene Auskühlzeit des Hauses. In dieser Zeit verliert ein Raum ohne Heizung knapp zwei Drittel seines Abstands zur Außentemperatur. Je größer sie ist, desto länger hält das Haus die Wärme. Eine Messung über wenige Stunden erfasst vor allem die schnellen Anteile. Die Zeitkonstante nach DIN V 18599-2 liegt deshalb meist darüber. Eine Einordnung wie leicht oder schwer erscheint erst mit belegter Skala.",
   heizgrenze:
-    "Geprüft wird, bei welcher Außentemperatur der Heizkreis ein- und ausschaltet. Die Steuerung schaltet 1 K unter TA Heizbetrieb ein und 1 K darüber aus. Ob der Heizkreis in einer Stunde heizt, zeigt der Vorlauf-Sollwert. Stunden in einer Absenkzeit, mit Eco/Comfort oder mit geändertem Raumtemperatur-Sollwert oder geänderter Betriebswahl zählen nicht. Tage mit Eingriffen der Automatik zählen ebenso wenig wie alles vor der letzten Änderung von TA Heizbetrieb. Ein Wert erscheint, sobald der Heizkreis in der Übergangszeit mehrmals ein- und ausgeschaltet hat.",
+    "Geprüft wird, bei welcher Außentemperatur der Heizkreis ein- und ausschaltet. Die Steuerung schaltet 1\u202fK unter TA Heizbetrieb ein und 1\u202fK darüber aus. Ob der Heizkreis in einer Stunde heizt, zeigt der Vorlauf-Sollwert. Stunden in einer Absenkzeit, mit Eco/Comfort oder mit geändertem Raumtemperatur-Sollwert oder geänderter Betriebswahl zählen nicht. Tage mit Eingriffen der Automatik zählen ebenso wenig wie alles vor der letzten Änderung von TA Heizbetrieb. Ein Wert erscheint, sobald der Heizkreis in der Übergangszeit mehrmals ein- und ausgeschaltet hat.",
   raeume:
     "Gezählt werden Heizstunden ohne Eingriff. Thermostate drosseln, sobald ein Raum warm ist; eine zu hohe Heizkurve zeigt sich deshalb kaum. Sonne und Öfen sind nicht herausgerechnet. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur: Auslegungstemperatur und/oder Fußpunkt korrigieren oder Behaglichkeit.",
   naechte:
     "In Nächten mit 5 bis 15\u202f°C außen zählt der Raum am Ende der Absenkung gegen das Absenkziel. Ein Hinweis erscheint nur, wenn der Heizkreis in der Nacht geheizt hat. Ohne Heizen zeigt der Abstand nur, wie langsam das Haus auskühlt. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur nachts in der Übergangszeit: Heizgrenze Absenkbetrieb verringern bzw. erhöhen.",
   vorlauf:
-    "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3 K unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
+    "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3\u202fK unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
   laufzeit:
     "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden über die letzten 28 Heiztage. Tage, an denen der Alarmcode einen Notbetrieb oder eine Störung meldet, zählen nicht. Eine Norm für die Laufzeit je Start gibt es nicht. Paradigma nennt eine Stunde je Start einen guten Wert. Die Minimale Laufzeit der BioWIN 2 steht ab Werk auf 60 Minuten. Deshalb erscheint an der BioWIN 2 ein Hinweis unter einer Stunde je Start. An anderen Kesseln zeigt die Karte nur die Messung.",
   starts:
-    "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
+    "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95\u202f% Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
   energie:
     "Erzeugte Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Die Gradtagzahl nach VDI 3807 rechnet das Wetter heraus; so lassen sich Jahre vergleichen. Sie zählt jeden Tag, dessen Mittel außen unter der Heizgrenze der Norm liegt, mit 20\u202f°C minus Tagesmittel. Diese Grenze ist ein fester Rechenwert, in Deutschland 15\u202f°C, in Österreich und der Schweiz 12\u202f°C, und keine Einstellung der Anlage. Der Wert gilt für die ganze Anlage. Als Heiztag zählt auch ein Tag, an dem eine mitversorgte Anlage ohne eigenen Kessel geheizt hat.",
   pflege_reinigung: HILFE_PFLEGE,
@@ -554,8 +554,8 @@ export const BefundMixin = (Basis) =>
       const seite = (b.angaben || {}).seite;
       const k = (((b.angaben || {}).seiten || {})[seite]) ?? ab;
       const texte = seite === "ein"
-        ? ["Einschaltpunkt {k} K unter der Einstellung", "Einschaltpunkt {k} K über der Einstellung"]
-        : ["Ausschaltpunkt {k} K unter der Einstellung", "Ausschaltpunkt {k} K über der Einstellung"];
+        ? ["Einschaltpunkt {k}\u202fK unter der Einstellung", "Einschaltpunkt {k}\u202fK über der Einstellung"]
+        : ["Ausschaltpunkt {k}\u202fK unter der Einstellung", "Ausschaltpunkt {k}\u202fK über der Einstellung"];
       return this._tMit(k < 0 ? texte[0] : texte[1], { k: this._befundZahl(Math.abs(k)) });
     }
 
@@ -622,14 +622,14 @@ export const BefundMixin = (Basis) =>
       if (b.art === "laufzeit" && a.starts_tag !== null && a.starts_tag !== undefined) {
         const n = this._befundZahl(a.starts_tag);
         if (a.anteil_kurz === null || a.anteil_kurz === undefined) return this._tMit("je Start · {n} Starts am Tag", { n });
-        return this._tMit("je Start · {n} Starts am Tag · {p} % der Läufe unter der Minimalen Laufzeit", { n, p: this._befundZahl(a.anteil_kurz * 100, 0) });
+        return this._tMit("je Start · {n} Starts am Tag · {p}\u202f% der Läufe unter der Minimalen Laufzeit", { n, p: this._befundZahl(a.anteil_kurz * 100, 0) });
       }
       return this._t(
         {
           waermespeicher: "Zeitkonstante",
           raeume: "der Heizstunden am Ziel oder darüber",
           naechte: "am Morgen über dem Absenkziel",
-          vorlauf: "der Heizstunden mehr als 3 K unter Soll",
+          vorlauf: "der Heizstunden mehr als 3\u202fK unter Soll",
           laufzeit: "je Start",
           starts: "Brennerstarts je Gradtag gegenüber den Rechenwochen",
           abgas: "mehr als nach der Reinigung",
@@ -651,34 +651,34 @@ export const BefundMixin = (Basis) =>
         [b.art === "heizgrenze" ? a.aus : null, "Ausschalten gemessen bei", grad],
         [v.rechengrenze, "Heizgrenze der Gradtagzahl (VDI 3807, fester Rechenwert)", grad],
         [v.ta_absenk, "Heizgrenze Absenkbetrieb (TA Absenkbetrieb)", grad],
-        [a.sonne, "Sonne wärmt bei vollem Sonnenschein", (w) => this._tMit("+{k} K je Stunde", { k: this._befundZahl(w) })],
-        [a.gesamt_h_je_start, "Seit Inbetriebnahme", (w) => this._tMit("{h} h je Start", { h: this._befundZahl(w) })],
-        [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh} kWh am Tag", { kwh: this._befundZahl(w) })],
-        [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)} kWh`],
+        [a.sonne, "Sonne wärmt bei vollem Sonnenschein", (w) => this._tMit("+{k}\u202fK je Stunde", { k: this._befundZahl(w) })],
+        [a.gesamt_h_je_start, "Seit Inbetriebnahme", (w) => this._tMit("{h}\u202fh je Start", { h: this._befundZahl(w) })],
+        [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(w) })],
+        [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)}\u202fkWh`],
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
         ...this._befundWirkungszeilen(b),
         [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],
         [b.art === "pufferlage" ? a.tpe : null, "Temperatur oben", grad],
-        [b.art === "pufferlage" ? a.trend : null, "Trend", (w) => this._tMit("{k} K je Stunde", { k: this._befundZahl(w) })],
-        [b.art === "pufferlage" ? a.minuten : null, "Bis zur Schwelle bei gleichem Trend", (w) => this._tMit("etwa {n} min", { n: w })],
+        [b.art === "pufferlage" ? a.trend : null, "Trend", (w) => this._tMit("{k}\u202fK je Stunde", { k: this._befundZahl(w) })],
+        [b.art === "pufferlage" ? a.minuten : null, "Bis zur Schwelle bei gleichem Trend", (w) => this._tMit("etwa {n}\u202fmin", { n: w })],
         [b.art === "pufferlage" ? a.anforderung : null, "Anforderung", (w) => this._t(w ? "läuft" : "keine")],
-        [a.rest_h, "Rest laut Steuerung", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
-        [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
+        [a.rest_h, "Rest laut Steuerung", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
+        [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
         // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.
         [a.zuletzt && !(a.erledigt || []).length ? kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) : null, "Zuletzt erledigt", (w) => w],
-        [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)} ${a.einheit || ""}`],
-        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)} ${a.einheit || ""}`],
+        [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
+        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
         [a.gemeldet ? kalenderdatumText(a.gemeldet, this._hass, this._panelSprache()) : null, "Wartung gemeldet am", (w) => w],
         [a.bezug_seit ? kalenderdatumText(a.bezug_seit, this._hass, this._panelSprache()) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
         [a.nachgerechnet ? true : null, "Bezug", () => this._t("aus der Langzeitstatistik nachgerechnet")],
-        [a.verlust_jetzt, a.luft_geschaetzt === false ? "Abgasverlust zuletzt, Raumluft gemessen" : "Abgasverlust zuletzt, Raumluft 20\u202f°C geschätzt", (w) => `${this._befundZahl(w)} %`],
+        [a.verlust_jetzt, a.luft_geschaetzt === false ? "Abgasverlust zuletzt, Raumluft gemessen" : "Abgasverlust zuletzt, Raumluft 20\u202f°C geschätzt", (w) => `${this._befundZahl(w)}\u202f%`],
         [a.arbeitszahl_jetzt, "Arbeitszahl der letzten 28 Tage", (w) => this._befundZahl(w, 2)],
-        [a.guete_jetzt, "Gütegrad der letzten 28 Tage", (w) => `${this._befundZahl(w * 100)} %`],
+        [a.guete_jetzt, "Gütegrad der letzten 28 Tage", (w) => `${this._befundZahl(w * 100)}\u202f%`],
         ...Object.entries(b.art === "arbeitszahl" ? a.baender || {} : {}).sort(([x], [y]) => x - y).map(([unten, [bezug, jetzt]]) => [
           jetzt,
           this._tMit("Luft {von} bis {bis}\u202f°C, Gütegrad", { von: unten, bis: Number(unten) + 5 }),
-          (w) => `${this._befundZahl(bezug * 100)} % → ${this._befundZahl(w * 100)} %`,
+          (w) => `${this._befundZahl(bezug * 100)}\u202f% → ${this._befundZahl(w * 100)}\u202f%`,
         ]),
         [b.art === "arbeitszahl" && a.inkl_warmwasser ? true : null, "Strom", () => this._t("gesamt, mit Warmwasser")],
       ].filter(([wert]) => wert !== null && wert !== undefined);
@@ -717,7 +717,7 @@ export const BefundMixin = (Basis) =>
         kosten.forEach(([jahr, k]) =>
           summe.append(
             knoten("span", null, jahr),
-            knoten("span", null, this._tMit("{preis} € · {je} €/{einheit}", {
+            knoten("span", null, this._tMit("{preis}\u202f€ · {je}\u202f€/{einheit}", {
               preis: this._befundZahl(k.preis, 2),
               je: this._befundZahl(k.je_einheit, 2),
               einheit,
@@ -737,8 +737,8 @@ export const BefundMixin = (Basis) =>
       const text = [
         kalenderdatumText(l.tag, this._hass, this._panelSprache()),
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
-        `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))} ${einheit}`.trim(),
-        l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)} €` : null,
+        `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim(),
+        l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)}\u202f€` : null,
         l.notiz || null,
       ].filter(Boolean);
       zeile.appendChild(knoten("span", "befund-lieferangabe", text.join(" · ")));
@@ -798,25 +798,25 @@ export const BefundMixin = (Basis) =>
       const a = b.angaben || {};
       if (b.art !== "starts") return [];
       const mitWert = b.wert !== null && b.wert !== undefined;
-      const spanne = (v) => this._tMit("{u} bis {o} %", { u: this._befundZahl(v.spanne[0]), o: this._befundZahl(v.spanne[1]) });
+      const spanne = (v) => this._tMit("{u} bis {o}\u202f%", { u: this._befundZahl(v.spanne[0]), o: this._befundZahl(v.spanne[1]) });
       const laufzeit = a.laufzeit && !(a.laufzeit.spanne[0] <= 0 && a.laufzeit.spanne[1] >= 0) ? a.laufzeit : null;
       // Ältere Archive zählen keine Eingriffe; dann bleibt die Zahl weg.
       const anzahl = (zahl) => (zahl === null || zahl === undefined ? [] : [this._tMit(zahl === 1 ? "{n} Eingriff" : "{n} Eingriffe", { n: zahl })]);
       const woche = ([montag, block, stunden, zahl]) => [
         stunden,
         this._tMit(block === "haette" ? "Woche ab {datum}, nur gerechnet" : "Woche ab {datum}", { datum: kalenderdatumText(montag, this._hass, this._panelSprache()) }),
-        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)} h`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
+        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)}\u202fh`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
       ];
-      const komfort = (wert) => this._tMit("{k} K·h je Woche", { k: this._befundZahl(wert) });
+      const komfort = (wert) => this._tMit("{k}\u202fK·h je Woche", { k: this._befundZahl(wert) });
       return [
         ...(a.aktivitaet || []).map(woche),
         [(a.komfort || {}).schreibt, "Unter dem Raumziel, Automatik schreibt", komfort],
         [(a.komfort || {}).haette, "Unter dem Raumziel, Automatik rechnet nur", komfort],
         [mitWert && a.starts ? a.starts.schreibt : null, "Starts je Gradtag, Automatik schreibt", (w) => this._befundZahl(w, 2)],
         [mitWert && a.starts ? a.starts.haette : null, "Starts je Gradtag, Automatik rechnet nur", (w) => this._befundZahl(w, 2)],
-        [mitWert && a.starts ? a.starts : null, "Spanne mit 95 % Sicherheit", spanne],
+        [mitWert && a.starts ? a.starts : null, "Spanne mit 95\u202f% Sicherheit", spanne],
         [mitWert && a.starts && a.starts.mit_pv ? true : null, "Starts je Gradtag", () => this._t("bereinigt um den Ertrag der PV-Anlage")],
-        [mitWert ? laufzeit : null, "Laufzeit je Gradtag", (v) => `${this._befundZahl(v.prozent)} % (${spanne(v)})`],
+        [mitWert ? laufzeit : null, "Laufzeit je Gradtag", (v) => `${this._befundZahl(v.prozent)}\u202f% (${spanne(v)})`],
       ];
     }
 
@@ -828,16 +828,16 @@ export const BefundMixin = (Basis) =>
       if (b.art === "raeume" && Object.keys(a.je_raum || {}).length > 1) return this._bildRaeume(a.je_raum);
       if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
       if (b.art === "vorlauf" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h} h unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
+        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
       }
       if (b.art === "laufzeit" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
       }
       if (b.art === "abgas" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert} K wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
+        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert}\u202fK wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
       }
       if (b.art === "arbeitszahl" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
+        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g}\u202f%", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
       }
       if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte, b.quelle);
       return null;
@@ -895,7 +895,7 @@ export const BefundMixin = (Basis) =>
       const feld = this._befundFeld();
       const kuehler = this._befundZahl(nacht.von - nacht.nach);
       feld.appendChild(
-        knoten("div", "befund-leise", this._tMit("Ohne Heizung ab jetzt: nach {h} h {k} K kühler ({von} → {nach}\u202f°C), bei {aussen}\u202f°C außen", {
+        knoten("div", "befund-leise", this._tMit("Ohne Heizung ab jetzt: nach {h}\u202fh {k}\u202fK kühler ({von} → {nach}\u202f°C), bei {aussen}\u202f°C außen", {
           h: nacht.stunden,
           k: kuehler,
           von: this._befundZahl(nacht.von),
@@ -916,11 +916,11 @@ export const BefundMixin = (Basis) =>
         svg("circle", { cx: x(8), cy: y(f(8)), r: 5, class: "punkt" }),
         svg("text", { x: x(8) + 10, y: y(f(8)) - 8 }, `${this._befundZahl(f(8))}\u202f°C`),
         svg("text", { x: 20, y: 106 }, this._t("jetzt")),
-        svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, "+8 h"),
-        svg("text", { x: 440, y: 106, "text-anchor": "end" }, "+24 h")
+        svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, "+8\u202fh"),
+        svg("text", { x: 440, y: 106, "text-anchor": "end" }, "+24\u202fh")
       );
       for (let t = 0; t <= 24; t += 2) {
-        const zeit = t ? `+${t} h` : this._t("jetzt");
+        const zeit = t ? `+${t}\u202fh` : this._t("jetzt");
         s.appendChild(this._befundPunkt(feld, x(t), y(f(t)), "stelle", this._tMit("{zeit}: {wert}\u202f°C", { zeit, wert: this._befundZahl(f(t)) }), 3));
       }
       return this._befundFertig(feld, s, [460, 110], [20, 440, 10, 90]);
@@ -929,7 +929,7 @@ export const BefundMixin = (Basis) =>
     /** Je Raum ein Balken mit eigenem Strich; die Legende darunter gilt für alle. */
     _bildRaeume(jeRaum) {
       const feld = this._befundFeld();
-      const klassen = { unter: "unter Ziel", am: "am Ziel ±1 K", leicht: "1–2 K darüber", ueber: "über 2 K darüber" };
+      const klassen = { unter: "unter Ziel", am: "am Ziel ±1\u202fK", leicht: "1–2\u202fK darüber", ueber: "über 2\u202fK darüber" };
       Object.entries(jeRaum).forEach(([kennung, w]) => {
         const zustand = this._hass.states[kennung];
         const name = (zustand && zustand.attributes.friendly_name) || kennung;
@@ -941,12 +941,12 @@ export const BefundMixin = (Basis) =>
           if (!w[klasse]) return;
           const teil = knoten("span", `${klasse} ablesbar`);
           teil.style.width = `${w[klasse]}%`;
-          ziele.push([teil, this._tMit("{raum}: {p} % {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) })]);
+          ziele.push([teil, this._tMit("{raum}: {p}\u202f% {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) })]);
           stapel.appendChild(teil);
         });
         flaeche.appendChild(stapel);
         strichAnbringen(flaeche, ziele, { beschriftung: name });
-        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", `${w.stunden} h`));
+        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", `${w.stunden}\u202fh`));
         feld.appendChild(zeile);
       });
       const legende = knoten("div", "befund-legende");
@@ -970,7 +970,7 @@ export const BefundMixin = (Basis) =>
         svg("text", { x: 26, y: y(0) + 4, "text-anchor": "end" }, this._t("Ziel"))
       );
       naechte.forEach(([datum, wert], i) => {
-        const text = this._tMit("{datum}: {wert} K", { datum: kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
+        const text = this._tMit("{datum}: {wert}\u202fK", { datum: kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
         s.appendChild(this._befundPunkt(feld, x(i), y(wert), Math.abs(wert) <= NACHT_HINWEIS_K ? "punkt an" : "punkt", text));
       });
       return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);
@@ -997,12 +997,12 @@ export const BefundMixin = (Basis) =>
         this._befundAblesbar(feld, g, text(eintraege[i][0], wert));
         s.appendChild(g);
       });
-      s.append(svg("line", { x1: 40, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 36, y: 14, "text-anchor": "end" }, `${this._befundZahl(hoch * mal, 0)} ${einheit}`.trim()));
+      s.append(svg("line", { x1: 40, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 36, y: 14, "text-anchor": "end" }, `${this._befundZahl(hoch * mal, 0)}\u202f${einheit}`.trim()));
       if (mitBezug) {
         const y = 68 - (bezug / hoch) * 60;
         s.append(
           svg("line", { x1: 40, x2: 450, y1: y, y2: y, class: "marke" }),
-          svg("text", { x: 450, y: y - 3, "text-anchor": "end", class: "bezug" }, this._tMit("Bezug {wert} K", { wert: this._befundZahl(bezug) }))
+          svg("text", { x: 450, y: y - 3, "text-anchor": "end", class: "bezug" }, this._tMit("Bezug {wert}\u202fK", { wert: this._befundZahl(bezug) }))
         );
       }
       return this._befundFertig(feld, s, [460, 80], [40, 450, 4, 68]);
@@ -1019,13 +1019,13 @@ export const BefundMixin = (Basis) =>
       const y = (v) => 128 - (v / kwhMax) * 112;
       s.appendChild(svg("line", { x1: 40, x2: 440, y1: 128, y2: 128, class: "achse" }));
       punkte.forEach(([at, kwh]) => {
-        const text = `${this._befundZahl(at)}\u202f°C: ${this._tMit("{kwh} kWh am Tag", { kwh: this._befundZahl(kwh) })}`;
+        const text = `${this._befundZahl(at)}\u202f°C: ${this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(kwh) })}`;
         s.appendChild(this._befundPunkt(feld, x(at), y(kwh), "punkt menge", text, 4));
       });
       s.append(
         svg("text", { x: 40, y: 144 }, `${lo}\u202f°C`),
         svg("text", { x: 440, y: 144, "text-anchor": "end" }, `${hi}\u202f°C`),
-        svg("text", { x: 34, y: 16, "text-anchor": "end" }, `${this._befundZahl(kwhMax, 0)} kWh`)
+        svg("text", { x: 34, y: 16, "text-anchor": "end" }, `${this._befundZahl(kwhMax, 0)}\u202fkWh`)
       );
       return this._befundFertig(feld, s, [460, 150], [40, 440, 16, 128]);
     }
