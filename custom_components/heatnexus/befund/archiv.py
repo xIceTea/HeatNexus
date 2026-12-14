@@ -128,11 +128,17 @@ def _gemeinsam(werte: Iterable[Any]) -> str | None:
 
 def _stunde_kessel(messungen: list[dict[str, Any]]) -> dict[str, Any]:
     """Zähler mit dem letzten Stand, Wärme als mittlere Leistung über eine Stunde."""
-    return {
+    stunde = {
         "starts": _letzter(messungen, "starts"),
         "bh": _letzter(messungen, "bh"),
         "kwh": _mittel(m.get("kw") for m in messungen),
     }
+    return stunde | _mit_stoerung(messungen)
+
+
+def _mit_stoerung(eintraege: list[dict[str, Any]]) -> dict[str, bool]:
+    """Ein Alarmcode in Stunde oder Tag; nur vermerkt, wenn er auftrat."""
+    return {"stoerung": True} if any(e.get("stoerung") for e in eintraege) else {}
 
 
 def vollstaendig(tag: dict[str, Any]) -> bool:
@@ -310,7 +316,7 @@ def _tag_kessel(stunden: list[dict[str, Any]]) -> dict[str, Any]:
         "starts": _letzter(stunden, "starts"),
         "bh": _letzter(stunden, "bh"),
         "kwh": round(sum(kwh), 1) if kwh else None,
-    }
+    } | _mit_stoerung(stunden)
 
 
 def _verschachtelt(roh: Any) -> dict[str, dict[str, dict[str, Any]]]:

@@ -109,6 +109,73 @@ async def test_kesselleistung_in_kw(hass, anlage):
     assert stunde["kwh"] == pytest.approx(20.0)
 
 
+async def test_kessel_vermerkt_den_alarmcode_je_stunde(hass, anlage):
+    from homeassistant.util import dt as dt_util
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    sammler.coordinator.data["oids"][f"{KESSEL}/2/0/0"] = "320"
+    jetzt = dt_util.now().replace(minute=0, second=0, microsecond=0)
+    await sammler.messen(jetzt)
+    sammler.coordinator.data["oids"][f"{KESSEL}/2/0/0"] = "0"
+    await sammler.messen(jetzt + timedelta(hours=1))
+    await sammler.messen(jetzt + timedelta(hours=2))
+    stunden = list(sammler.archiv.stunden_k[KESSEL].values())
+    assert [s.get("stoerung", False) for s in stunden] == [True, False]
+
+
+def kessel_als(sammler, fct_type):
+    """Der Kessel der Fixture-Anlage bekommt eine Baureihe und eine Einstellung mit Wert."""
+    daten = sammler.coordinator.data
+    daten["devices"][1]["fct_type"] = fct_type
+    daten["devices"].append(
+        {
+            "type": "number",
+            "id": "SN1-1-1-9-21-0",
+            "device_id": "SN1-1-0",
+            "oid": f"{KESSEL}/9/21/0",
+            "fct_type": fct_type,
+            "name": "Hysterese Brenner EIN",
+            "unit": "K",
+        }
+    )
+    daten["devices"].append({"type": "sensor", "device_id": "SN1-1-0", "oid": f"{KESSEL}/2/0/0"})
+    daten["oids"][f"{KESSEL}/9/21/0"] = "8"
+
+
+@pytest.mark.parametrize(("fct_type", "status"), [(9, "hinweis"), (25, "unauffaellig")])
+async def test_taktstufe_nur_an_baureihen_mit_grenze(hass, anlage, fct_type, status):
+    """Eine Grenze je Start nennt Windhager nur für die BioWIN 2; die PuroWIN zeigt nur die Messung."""
+    from custom_components.heatnexus.befund import kessel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    kessel_als(sammler, fct_type)
+    k = sammler._kessel(KESSEL)
+    tage = [
+        {
+            "datum": f"2026-11-{i + 1:02d}",
+            "starts": 100.0 + 10 * i,
+            "bh": 50.0 + 5 * i,
+            "heiztag": True,
+        }
+        for i in range(15)
+    ]
+    befund = kessel.laufzeit(tage, None, grenze_h=k.taktgrenze_h)
+    assert befund.wert == pytest.approx(0.5)
+    assert befund.status == status
+
+
+async def test_biowin_liest_die_einstellungen_zum_takt(hass, anlage):
+    from custom_components.heatnexus.befund.laufzeit import abruf
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    kessel_als(sammler, 9)
+    assert {f"{KESSEL}/9/21/0", f"{KESSEL}/2/0/0"} <= abruf(sammler.coordinator)
+    assert sammler._kessel(KESSEL).einstellungen == (("Hysterese Brenner EIN", 8.0, "K"),)
+
+
 async def test_nachrechnen_ohne_recorder_ist_leer(hass, anlage):
     verwaltung, _ = anlage
     sammler = next(iter(verwaltung.sammler.values()))
