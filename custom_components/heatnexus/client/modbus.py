@@ -19,6 +19,8 @@ from pathlib import Path
 import struct
 import time
 
+import aiohttp
+
 from .. import geraete
 from ..exceptions import WindhagerError
 from .gemeinsam import FEHLGESCHLAGEN
@@ -30,6 +32,8 @@ MODBUS_PORT = 502
 FRIST_S = 10.0
 # Eine abgelehnte Verbindung wird frühestens nach dieser Pause neu versucht, nicht je Adresse.
 NEUVERSUCH_S = 60.0
+# Statuscodes der Zuordnung, bei denen Modbus für die Anlage aus bleibt.
+ZUORDNUNG_FEHLT = (401, 403, 404)
 # Eine verlorene Basis wird höchstens so oft über die Zuordnung neu gesucht.
 BASIS_NEU_S = 3600.0
 # Softwareversion, an jeder Klasse belegt: Antwortet sie, lebt das Modul.
@@ -334,20 +338,28 @@ class ModbusMixin:
         try:
             wort = await weg.verbindung.lesen(weg.basen[knoten] + offset, woerter)
         except ModbusVerbindungsfehler as fehler:
-            _LOGGER.debug(
-                "%s: Modbus getrennt (%s), dieser Durchlauf liest REST", self.host, fehler
-            )
+            _LOGGER.debug("%s: Modbus getrennt (%s), REST bis zum Neuversuch", self.host, fehler)
             weg.zaehler["rueckfall_verbindung"] += 1
+            await self._modbus_pause(weg)
             return REST
         except ModbusZeitueberschreitung as fehler:
+            # Ein hängender Server kostet sonst jede weitere Adresse die volle Frist.
             weg.zaehler["zeitueberschreitung"] += 1
             self._letzter_lesefehler = fehler
+            await self._modbus_pause(weg)
             return FEHLGESCHLAGEN
         except ModbusAusnahme as ausnahme:
             weg.zaehler[f"ausnahme_{ausnahme.code:02d}"] += 1
             return await self._modbus_ausnahme(weg, oid, knoten, ausnahme)
         weg.zaehler["modbus"] += 1
         return als_text(wort, stellen, vorzeichen, woerter)
+
+    @staticmethod
+    async def _modbus_pause(weg: ModbusWeg) -> None:
+        """Verbindung schließen; bis zum Neuversuch liest REST, ohne neuen Aufbau je Adresse."""
+        weg.neuversuch_ab = _uhr() + NEUVERSUCH_S
+        with contextlib.suppress(ModbusFehler, OSError):
+            await weg.verbindung.schliessen()
 
     async def _modbus_bereit(self, weg: ModbusWeg, knoten: str) -> bool:
         """Verbindung und Zuordnung stehen, und der Knoten hat eine Basis."""
@@ -376,9 +388,20 @@ class ModbusMixin:
                 weg.zaehler["verbindungsfehler"] += 1
                 weg.neuversuch_ab = jetzt + NEUVERSUCH_S
                 return False
-        daten, status = await self._get(f"{self.basis}/api/1.0/config/ModbusTcp/registry")
-        if status != 200 or not isinstance(daten, dict):
+        try:
+            daten, status = await self._get(f"{self.basis}/api/1.0/config/ModbusTcp/registry")
+        except (WindhagerError, aiohttp.ClientError, OSError, TimeoutError) as fehler:
+            _LOGGER.debug("%s: Modbus-Zuordnung nicht lesbar: %s", self.host, fehler)
+            daten, status = None, 0
+        if status in ZUORDNUNG_FEHLT:
+            _LOGGER.warning("%s: Modbus bleibt aus, die Zuordnung antwortet %s", self.host, status)
             weg.aus = f"zuordnung_{status}"
+            await weg.verbindung.schliessen()
+            return False
+        if status != 200 or not isinstance(daten, dict):
+            # Vorübergehend: der Rest des Durchlaufs liest REST, Neuversuch nach der Pause.
+            weg.zaehler["zuordnung_fehler"] += 1
+            weg.neuversuch_ab = jetzt + NEUVERSUCH_S
             await weg.verbindung.schliessen()
             return False
         weg.basen, fremd = basen_aus_zuordnung(daten, self.neuron_by_node, self.geraeteklasse)

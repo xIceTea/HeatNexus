@@ -262,12 +262,16 @@ async def test_zuordnung_nicht_lesbar_heisst_modbus_aus(modbus):
 # ---------------------------------------------------------------------------
 # Rückfälle
 # ---------------------------------------------------------------------------
-async def test_verbindungsfehler_liest_im_selben_durchlauf_ueber_rest(modbus):
+async def test_verbindungsfehler_liest_ueber_rest_bis_zum_neuversuch(modbus, monkeypatch):
     a = Anlage(
         modbus, {2108: modbus.ModbusVerbindungsfehler("getrennt")}, rest={"/1/60/0/50/76/0": "32.5"}
     )
     assert await a.lesen("/1/60/0/50/76/0") == "32.5"
     a.verbindung.register[2108] = 326
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"  # kein Neuaufbau je Adresse
+    assert a.verbindung.aufbauten == 1
+    jetzt = time.monotonic()
+    monkeypatch.setattr(modbus, "_uhr", lambda: jetzt + modbus.NEUVERSUCH_S + 1)
     assert await a.lesen("/1/60/0/50/76/0") == "32.6"
     assert a.verbindung.aufbauten == 2  # neu aufgebaut, Zuordnung neu gelesen
     assert a.rest_gelesen.count("registry") == 2
@@ -285,6 +289,34 @@ async def test_zeitueberschreitung_ist_lesefehler_ohne_rest(modbus, gemeinsam):
     a = Anlage(modbus, {2108: modbus.ModbusZeitueberschreitung("frist")})
     assert await a.lesen("/1/60/0/50/76/0") is gemeinsam.FEHLGESCHLAGEN
     assert a.rest_gelesen == ["registry"]
+
+
+async def test_nach_zeitueberschreitung_kostet_die_naechste_adresse_keine_frist(modbus, gemeinsam):
+    a = Anlage(modbus, {2108: modbus.ModbusZeitueberschreitung("frist"), 2109: 1000})
+    assert await a.lesen("/1/60/0/50/76/0") is gemeinsam.FEHLGESCHLAGEN
+    assert await a.lesen("/1/60/0/50/26/0") == "1.0"  # REST bis zum Neuversuch
+    assert a.verbindung.gelesen == [2108]
+
+
+async def test_zuordnung_mit_netzfehler_bricht_den_abruf_nicht_ab(modbus):
+    a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
+    rest_get = a.c._get
+
+    async def _get(url, _semaphore=None):
+        if url.endswith("/config/ModbusTcp/registry"):
+            raise TimeoutError
+        return await rest_get(url, _semaphore)
+
+    a.c._get = _get
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    assert a.c.modbus_zustand()["grund"] is None  # vorübergehend, nicht aus
+
+
+async def test_zuordnung_mit_serverfehler_laesst_modbus_an(modbus):
+    a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
+    a.zuordnung = (None, 503)
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    assert a.c.modbus_zustand()["grund"] is None
 
 
 @pytest.mark.parametrize("ausnahme", ["UngueltigeFunktion", "GeraetAntwortetNicht"])
@@ -337,7 +369,7 @@ async def test_02_an_der_basis_modul_ueber_rest_bis_neue_zuordnung(modbus, monke
     assert a.rest_gelesen.count("registry") == 2
 
 
-async def test_vertauschte_basen_kein_wert_des_falschen_moduls(modbus):
+async def test_vertauschte_basen_kein_wert_des_falschen_moduls(modbus, monkeypatch):
     """Nach „Register-Mapping“ wandern die Basen; beim Neuaufbau gilt die neue Zuordnung."""
     a = Anlage(modbus, {2108: 325, 1108: 999})
     assert await a.lesen("/1/60/0/50/76/0") == "32.5"
@@ -346,7 +378,10 @@ async def test_vertauschte_basen_kein_wert_des_falschen_moduls(modbus):
     a.zuordnung = (_zuordnung({WP: 1000, HK: 2000}), 200)
     a.rest["/1/60/0/50/76/0"] = "33.0"
     assert await a.lesen("/1/60/0/50/76/0") == "33.0"  # Rückfall im Durchlauf des Abrisses
-    assert await a.lesen("/1/60/0/50/76/0") == "33.0"  # danach über die neue Basis 1000
+    jetzt = time.monotonic()
+    monkeypatch.setattr(modbus, "_uhr", lambda: jetzt + modbus.NEUVERSUCH_S + 1)
+    # Nach dem Neuversuch über die neue Basis 1000.
+    assert await a.lesen("/1/60/0/50/76/0") == "33.0"
     assert a.verbindung.gelesen[-1] == 1108
 
 
