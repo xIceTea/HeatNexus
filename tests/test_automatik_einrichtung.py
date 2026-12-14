@@ -39,6 +39,12 @@ def faelle() -> list[str]:
         "Dialog: „Übernehmen“ ist die gefüllte Haupttaste",
         "Dialog: Fremdwärme in kurzen Absätzen",
         "Dialog: Fremdwärme nennt, wo der Bereich des Ofens steht",
+        "Liste: kurze Liste ohne Suchfeld",
+        "Liste: lange Liste mit Suchfeld",
+        "Liste: gewählte Einträge stehen oben",
+        "Liste: Suche findet über den Bereich",
+        "Liste: ausgeblendeter Haken bleibt gewählt",
+        "Liste: ohne Treffer steht ein Hinweis",
     ],
 )
 def test_fall(faelle: list[str], fall: str) -> None:

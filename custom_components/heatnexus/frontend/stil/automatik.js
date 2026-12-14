@@ -549,6 +549,14 @@ export const AUTOMATIK = `
     display: flex; align-items: center; gap: 8px; font-size: var(--hn-schrift-13); flex-shrink: 0;
   }
   .automatik-beschriftet > .automatik-haken-zeile { margin-bottom: 6px; }
+  .automatik-haken-zeile[hidden] { display: none; }
+  .automatik-suche {
+    width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 8px 10px;
+    border-radius: var(--hn-radius-feld); border: 1px solid var(--hn-linie);
+    background: var(--hn-flaeche); color: inherit; font: inherit;
+  }
+  .automatik-suche:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
+  .automatik-suche-leer { margin: 4px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   @media (max-width: 900px) {
     .automatik-gruppen { grid-template-columns: minmax(0, 1fr); }
   }

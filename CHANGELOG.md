@@ -18,6 +18,7 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 
 **Automatik**
 - Beim Einschalten der Heizkurve spielt die Automatik die Woche davor aus dem Rekorder nach.
+- Lange Listen im Dialog „Automatik einrichten“, etwa die Räume, haben ein Suchfeld. Gewählte Einträge stehen oben.
 
 **Reparaturen**
 - Ein Hinweis meldet Module, deren Uhr mehr als 5 Minuten falsch geht ([#140](https://github.com/xIceTea/HeatNexus/discussions/140)).
