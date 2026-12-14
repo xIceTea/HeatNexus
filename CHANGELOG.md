@@ -6,6 +6,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 Vorabversionen tragen ein Suffix (`0.1.0-beta.1`) und erscheinen in HACS nur,
 wenn dort Vorabversionen zugelassen sind.
 
+## [Unveröffentlicht]
+
+### Geändert
+
+**Auswertung**
+- Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
+- BioWIN 2: Die Laufzeit je Start zeigt unter einer Stunde einen Hinweis.
+
 ## [1.17.0] - 2026-12-14
 
 ### Highlight: Schonender Abruf am InfoWIN Touch, Menüansicht und Lager

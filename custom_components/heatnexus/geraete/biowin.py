@@ -237,4 +237,11 @@ BEFUND = {
     "abgas": {"bezug": "hauptreinigung"},
     # Ab Werk führt die BioWIN den Brennstoffverbrauch gesamt in Tonnen.
     "brennstoff": {"zaehler": "/23/103/0", "weise": "zaehler"},
+    # Die Anleitung der BioWIN 2 führt `20/28` Minimale Laufzeit als Kesseleinstellung, ab Werk
+    # 60 Minuten; darunter je Start meldet der Befund einen Hinweis. Die Einstellungen nennt das „?“.
+    "takt": {
+        "grenze_h": 1.0,
+        "klassen": ("1415",),
+        "einstellungen": ("/9/21/0", "/12/39/0", "/37/11/0"),
+    },
 }

@@ -178,3 +178,60 @@ def test_laeufe_je_tag_mit_anteil_unter_der_mindestlaufzeit(k):
 def test_laufzeit_fuehrt_die_laeufe_je_tag(k):
     befund = k.laufzeit(reihe(3), None, {"2026-10-01": [["06:10", 150, 145.0]]})
     assert befund.angaben["laeufe"] == [["2026-10-01", 1, 150, 0.0]]
+
+
+def takt(n, h_je_start, stoerung=(), starts=10):
+    """Je Tag `starts` Starts und `h_je_start` Stunden je Start; `stoerung` nennt Tage mit Alarmcode."""
+    return [
+        {
+            "datum": f"2026-11-{i + 1:02d}",
+            "starts": 1000.0 + starts * i,
+            "bh": 5000.0 + round(starts * h_je_start * i, 1),
+            "heiztag": True,
+            "stoerung": i in stoerung,
+        }
+        for i in range(n)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("h", "status"), [(0.9, "hinweis"), (1.0, "unauffaellig"), (1.1, "unauffaellig")]
+)
+def test_taktstufe_unter_einer_stunde_je_start(k, h, status):
+    befund = k.laufzeit(takt(15, h), None, grenze_h=1.0)
+    assert befund.wert == pytest.approx(h)
+    assert befund.stufe == "belastbar"
+    assert befund.status == status
+
+
+def test_taktstufe_erst_ab_vorlaeufig(k):
+    assert k.laufzeit(takt(7, 0.5), None, grenze_h=1.0).status == "unauffaellig"
+    vorlaeufig = k.laufzeit(takt(8, 0.5), None, grenze_h=1.0)
+    assert (vorlaeufig.stufe, vorlaeufig.status) == ("vorlaeufig", "hinweis")
+
+
+def test_ohne_grenze_der_baureihe_kein_hinweis(k):
+    assert k.laufzeit(takt(15, 0.5), None).status == "unauffaellig"
+
+
+def test_tage_mit_alarmcode_fallen_aus_dem_fenster(k):
+    tage = takt(15, 1.2)
+    # Im Notbetrieb startet der Kessel oft und läuft kurz.
+    for i in (10, 11, 12):
+        tage[i]["stoerung"] = True
+        for t in tage[i:]:
+            t["starts"] += 30
+            t["bh"] += 1
+    befund = k.laufzeit(tage, None, grenze_h=1.0)
+    assert befund.angaben["starts"] == 110
+    assert befund.wert == pytest.approx(1.2)
+    assert befund.status == "unauffaellig"
+
+
+def test_laufzeit_nennt_den_anteil_kurzer_laeufe_im_fenster(k):
+    laeufe = {
+        "2026-11-01": [["06:10", 150, 60.0], ["09:00", 40, 60.0]],
+        "2026-11-02": [["07:00", 30, 60.0], ["12:00", 90, None]],
+    }
+    befund = k.laufzeit(takt(3, 1.2), None, laeufe)
+    assert befund.angaben["anteil_kurz"] == pytest.approx(0.67, abs=0.01)
