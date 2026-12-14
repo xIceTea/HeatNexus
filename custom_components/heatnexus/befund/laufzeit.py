@@ -659,7 +659,12 @@ class Sammler:
     ) -> tuple[tuple[str, float, str], ...]:
         """Gelesene Einstellungen zum Takt mit Namen und Einheit der Erkennung; ohne Wert entfällt eine."""
         oids = (self.coordinator.data or {}).get("oids") or {}
-        mindest = [a for a in sorted(oids) if a.endswith(MINDESTLAUFZEIT)][:1]
+        eigene = f"{prefix}{MINDESTLAUFZEIT}"
+        mindest = (
+            [eigene]
+            if eigene in oids
+            else [a for a in sorted(oids) if a.endswith(MINDESTLAUFZEIT)][:1]
+        )
         adressen = [*mindest, *(f"{prefix}{a}" for a in takt.get("einstellungen", ()))]
         beschrieben = {d.get("oid"): d for d in (self.coordinator.data or {}).get("devices") or []}
         gelesen = []

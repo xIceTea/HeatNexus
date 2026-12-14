@@ -180,6 +180,23 @@ async def test_biowin_liest_die_einstellungen_zum_takt(hass, anlage):
     assert sammler._kessel(KESSEL).einstellungen == (("Hysterese Brenner EIN", 8.0, "K"),)
 
 
+async def test_takt_nennt_die_minimale_laufzeit_des_kessels(hass, anlage):
+    """Führt auch der Puffer `20/28`, nennt das „?“ die Einstellung am Kessel."""
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    kessel_als(sammler, 9)
+    daten = sammler.coordinator.data
+    for oid, name, wert in (
+        ("/1/15/0/20/28/0", "Minimale Laufzeit Pufferladung", "195"),
+        (f"{KESSEL}/20/28/0", "Minimale Laufzeit", "60"),
+    ):
+        daten["devices"].append(
+            {"type": "number", "device_id": "SN1-1-0", "oid": oid, "name": name, "unit": "min"}
+        )
+        daten["oids"][oid] = wert
+    assert sammler._kessel(KESSEL).einstellungen[0] == ("Minimale Laufzeit", 60.0, "min")
+
+
 async def test_nachrechnen_ohne_recorder_ist_leer(hass, anlage):
     verwaltung, _ = anlage
     sammler = next(iter(verwaltung.sammler.values()))
