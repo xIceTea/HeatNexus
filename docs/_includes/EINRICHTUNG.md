@@ -179,7 +179,9 @@ neu einliest.
 - **Standard** liest Einstellwerte im mittleren Takt, beim Abfrageintervall
   von 60 Sekunden also alle 2 Minuten.
 - **Schongang** liest Einstellwerte im trägen Takt, bei 60 Sekunden also alle
-  15 Minuten. Berechnete Sollwerte und die Nennleistung liest er ebenfalls
+  15 Minuten. Am InfoWIN Touch gilt stattdessen ein fester Takt, den der
+  Abschnitt [Laufzeit bis zum Hinweis](#laufzeit-bis-zum-hinweis) beschreibt.
+  Berechnete Sollwerte und die Nennleistung liest er ebenfalls
   seltener. Den Alarmcode des Kessels übernimmt er aus der Meldungsliste des
   Bediengeräts, sofern es eine führt.
 
