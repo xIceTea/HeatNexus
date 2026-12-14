@@ -14,6 +14,19 @@ wenn dort Vorabversionen zugelassen sind.
 - Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
 - BioWIN 2: Die Laufzeit je Start zeigt unter einer Stunde einen Hinweis.
 
+**Automatik**
+- Modus und Stil zeigen mit einem Punkt, was gilt, etwa „Beobachten“ in einer Rechenwoche.
+
+**Oberfläche**
+- Tasten, Felder, Karten und Umschalter tragen in allen Reitern dieselben runden Ecken.
+- Umschalter in Auswertung und Darstellung heben die Auswahl wie die Zeitprogramme hervor.
+- Tooltips erscheinen in allen Reitern in umgekehrten Farben.
+- Gesperrte Tasten erscheinen in allen Reitern gleich blass.
+- Schriften sind in allen Reitern einheitlich und wachsen mit der Schriftgröße von Home Assistant.
+- Karten haben in allen Reitern denselben Innenabstand.
+- Der farbige Schriftzug trägt die Farben des Zeichens.
+- Auswertung, Einrichtung, Kacheln und Schaubild halten Zahl und Einheit beim Zeilenumbruch zusammen.
+
 ## [1.17.0] - 2026-12-14
 
 ### Highlight: Schonender Abruf am InfoWIN Touch, Menüansicht und Lager
