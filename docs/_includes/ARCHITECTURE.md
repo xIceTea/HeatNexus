@@ -229,7 +229,7 @@ Klassen nur jeden *n*-ten mit:
 
 | Klasse | Ziel | Inhalt |
 |---|---|---|
-| `fast` | 30 s | Climate, Ist- und Solltemperaturen, Pumpen, Betriebsphase, Meldungen |
+| `fast` | jeder Durchlauf | Climate, Ist- und Solltemperaturen, Pumpen, Betriebsphase, Meldungen |
 | `normal` | 2 min | alles ohne besonderes Merkmal |
 | `slow` | 15 min | Zähler und Restlaufzeiten, `total`/`total_increasing`, träge Einheiten, deaktiviert angelegte Fachparameter |
 
@@ -237,7 +237,9 @@ Eingestuft wird nach dem, was der Wert **ist** – Plattform, Name, `state_class
 und Einheit –, nicht danach, in welcher Bedienebene er steht. Im Zweifel bleibt
 es beim mittleren Takt: eine Anfrage zu viel ist harmloser als eine Anzeige,
 die nachhinkt. Die Ziele sind Sollwerte; der tatsächliche Takt ergibt sich aus
-dem eingestellten Abfrageintervall, das mindestens 60 s beträgt.
+dem eingestellten Abfrageintervall, das mindestens 60 s beträgt
+(`poll_takte`: Ziel durch Intervall, gerundet, mindestens 1). Bei 60 s kommt
+`normal` also in jedem zweiten und `slow` in jedem fünfzehnten Durchlauf.
 
 Das Profil je Steuerung verschiebt die Klassen. Im Profil `schongang` laufen
 Einstellwerte in `slow` statt in `normal`, außer Werten, die die Steuerung selbst
