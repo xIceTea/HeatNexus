@@ -11,7 +11,7 @@ from .conftest import requires_ha
 pytestmark = requires_ha()
 
 
-def _klima(nachgelesen: str = "Wohnhaus"):
+def _klima(nachgelesen: str | None = "Wohnhaus"):
     from custom_components.heatnexus.climate import WindhagerThermostatClimate
 
     from .test_plattformen import FakeCoordinator
@@ -19,7 +19,7 @@ def _klima(nachgelesen: str = "Wohnhaus"):
     koordinator = FakeCoordinator({})
     koordinator.client.write_object = AsyncMock()
     # Die Steuerung füllt den Namen mit Leerzeichen auf 20 Byte auf.
-    gelesen = {"value": nachgelesen.ljust(20)}
+    gelesen = {"value": nachgelesen.ljust(20) if nachgelesen is not None else None}
     koordinator.client.fetch_object = AsyncMock(return_value=(gelesen, 200))
     return WindhagerThermostatClimate(
         koordinator, {"id": "SN1-15-0", "name": "Heizkreis", "prefix": "/1/15/0"}
@@ -69,3 +69,11 @@ async def test_ein_bestaetigter_aber_nicht_uebernommener_name_wird_gemeldet(hass
         await klima.async_umbenennen("Wohnhaus")
 
     assert fehler.value.translation_key == "name_nicht_uebernommen"
+
+
+async def test_ein_name_ohne_wert_beim_nachlesen_gilt_nicht_als_abgelehnt(hass):
+    """Liefert die Steuerung beim Nachlesen keinen Wert, ist nichts zu prüfen."""
+    klima = _klima(nachgelesen=None)
+    klima.hass = hass
+
+    await klima.async_umbenennen("Wohnhaus")

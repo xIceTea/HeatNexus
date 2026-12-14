@@ -1123,3 +1123,15 @@ async def test_anders_zusammengefasste_bloecke_gelten_als_uebernommen(sensoren):
     await entity.async_set_time_program(
         weekdays=["Mo", "Di"], switch_points=[{"time": "07:00", "value": 20}]
     )
+
+
+async def test_uhrzeit_ohne_fuehrende_null_oder_mit_sekunden_gilt_als_uebernommen(sensoren):
+    """Die Uhrzeit wird vor dem Vergleich auf Stunden und Minuten gebracht."""
+    entity = _heizprogramm(
+        sensoren,
+        [{"weekdays": ["Mo"], "switchPoints": [{"time": "7:00:00", "value": 20}]}],
+    )
+
+    await entity.async_set_time_program(
+        weekdays=["Mo"], switch_points=[{"time": "07:00", "value": 20}]
+    )

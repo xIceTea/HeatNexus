@@ -74,11 +74,20 @@ def _wert_als_text(wert: object) -> str:
     return f"{zahl:g}" if zahl is not None else str(wert)
 
 
+def _uhrzeit(zeit: object) -> str:
+    """„7:00“ und „07:00:00“ sind dieselbe Uhrzeit wie „07:00“."""
+    teile = str(zeit).strip().split(":")
+    try:
+        return f"{int(teile[0]):02d}:{int(teile[1]):02d}"
+    except (IndexError, ValueError):
+        return str(zeit).strip()
+
+
 def _schaltpunkte_je_tag(bloecke: list, codes: dict[str, str]) -> dict[str, list[tuple[str, str]]]:
     tage: dict[str, list[tuple[str, str]]] = {}
     for block in (b for b in bloecke if isinstance(b, dict)):
         punkte = sorted(
-            (str(p.get("time")), _wert_als_text(p.get("value")))
+            (_uhrzeit(p.get("time")), _wert_als_text(p.get("value")))
             for p in block.get("switchPoints") or []
             if isinstance(p, dict)
         )

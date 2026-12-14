@@ -61,14 +61,15 @@ wenn dort Vorabversionen zugelassen sind.
 - Störung 333 und Info 604 erscheinen mit Text statt als unbekannter Code.
 - AeroWIN: Der Zustand der Bivalenz zeigt einen Text statt einer Zahl.
 - Der LON-Wert „Kesselpumpe“ heißt nicht mehr „Leistungsvorgabe Kesselkreis“.
-- Ein Zeitprogramm oder Name, den die Anlage bestätigt, aber nicht übernimmt, meldet einen Fehler.
 
 **Thermostat**
 - Der Heizkreis schaltet nach einer Vorgabe zurück, auch wenn die Betriebswahl kurz fehlt.
 - Eine Temperatur aus einer Automation stellt zuerst den mitgegebenen Modus ein.
+- Ein Name, den die Anlage bestätigt, aber nicht übernimmt, meldet einen Fehler.
 
 **Zeitprogramme**
 - Ein Schaltprogramm zeigt einen unbekannten Wert als „–“.
+- Ein Zeitprogramm, das die Anlage bestätigt, aber nicht übernimmt, meldet einen Fehler.
 
 **Einrichtung**
 - Keine Warnungen mehr zu `DeviceInfo` und `UNDEFINED` unter Home Assistant 2026.12 ([#127](https://github.com/xIceTea/HeatNexus/issues/127)).
