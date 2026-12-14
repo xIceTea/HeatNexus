@@ -11,6 +11,8 @@ import { AUSRICHTUNGEN, FELDER, HEIZFLAECHEN, PROFILE, PROFIL_JE_FLAECHE, VERALT
 
 // So lange steht „übernommen ✓“ neben den Tasten.
 const GESPEICHERT_MS = 4000;
+// Ab so vielen Einträgen steht über einer Hakenliste ein Suchfeld.
+const SUCHE_AB = 7;
 
 // Die Einstellungen in Gruppen; „heizbetrieb“ und „absenkbetrieb“ sind die Heizgrenzen der Steuerung.
 export const EINSTELLUNGSGRUPPEN = [
@@ -688,7 +690,9 @@ export const EinrichtungMixin = (Basis) =>
       const liste = document.createElement("div");
       liste.className = "automatik-haken";
       const bekannt = new Set(eintraege.map((e) => e.entity_id));
-      const alle = [...gewaehlt.filter((id) => !bekannt.has(id)).map((id) => ({ entity_id: id, name: id, bereich: "" })), ...eintraege];
+      const fremd = gewaehlt.filter((id) => !bekannt.has(id)).map((id) => ({ entity_id: id, name: id, bereich: "" }));
+      // Gewählte Einträge stehen oben, sonst sucht man sie in einer langen Liste.
+      const alle = [...fremd, ...eintraege.filter((e) => gewaehlt.includes(e.entity_id)), ...eintraege.filter((e) => !gewaehlt.includes(e.entity_id))];
       if (!alle.length) liste.appendChild(this._hinweisKnoten(this._t("Keine passenden Entitäten gefunden.")));
       alle.forEach((eintrag) => {
         const haken = document.createElement("input");
@@ -707,9 +711,36 @@ export const EinrichtungMixin = (Basis) =>
         }
         const zeile = this._automatikMitText(haken, teile.join(" · "));
         if (alter > VERALTET_STUNDEN) zeile.classList.add("veraltet");
+        zeile.dataset.suche = [...teile, eintrag.entity_id].join(" ").toLowerCase();
         liste.appendChild(zeile);
       });
-      return liste;
+      return alle.length < SUCHE_AB ? liste : this._automatikSuche(liste);
+    }
+
+    /** Suchfeld über einer Hakenliste; ausgeblendete Zeilen bleiben im Dialog und behalten ihren Haken. */
+    _automatikSuche(liste) {
+      const rahmen = document.createElement("div");
+      rahmen.className = "automatik-haken-rahmen";
+      const feld = document.createElement("input");
+      feld.type = "search";
+      feld.className = "automatik-suche";
+      feld.placeholder = this._t("Suchen …");
+      feld.setAttribute("aria-label", this._t("Liste durchsuchen"));
+      const leer = document.createElement("p");
+      leer.className = "automatik-suche-leer";
+      leer.textContent = this._t("Kein Eintrag passt zu dieser Suche.");
+      leer.hidden = true;
+      feld.addEventListener("input", () => {
+        const wort = feld.value.trim().toLowerCase();
+        let treffer = 0;
+        liste.querySelectorAll(".automatik-haken-zeile").forEach((zeile) => {
+          zeile.hidden = !!wort && !zeile.dataset.suche.includes(wort);
+          if (!zeile.hidden) treffer += 1;
+        });
+        leer.hidden = treffer > 0;
+      });
+      rahmen.append(feld, liste, leer);
+      return rahmen;
     }
 
     /** Der Wert einer Zeile wie im Panel: Zustände übersetzt, Zahlen im Format der Sprache. */

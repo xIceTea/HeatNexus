@@ -82,4 +82,30 @@ const zeilen = (element, liste) => element._automatikHaken(liste).querySelectorA
   pruefen(absaetze.some((a) => a.includes("an seinem Gerät fest")), "Dialog: Fremdwärme nennt, wo der Bereich des Ofens steht", absaetze);
 }
 
+{
+  const de = panel("de");
+  const raeume = ["Bad", "Esszimmer", "Küche", "Kinderzimmer", "Schlafzimmer", "Wohnzimmer", "Büro"].map((name) => ({
+    entity_id: `climate.${name.toLowerCase()}`,
+    name,
+    bereich: name === "Büro" ? "Dachgeschoss" : "",
+    art: "thermostat",
+  }));
+  const kurz = de._automatikHaken(raeume.slice(0, 6));
+  pruefen(!kurz.querySelector(".automatik-suche"), "Liste: kurze Liste ohne Suchfeld", kurz.className);
+  const lang = de._automatikHaken(raeume, ["climate.wohnzimmer"]);
+  const feld = lang.querySelector(".automatik-suche");
+  pruefen(!!feld, "Liste: lange Liste mit Suchfeld", lang.className);
+  const namen = () => lang.querySelectorAll(".automatik-haken-zeile").filter((z) => !z.hidden).map(text);
+  pruefen(namen()[0].startsWith("Wohnzimmer"), "Liste: gewählte Einträge stehen oben", namen());
+  feld.value = "dach";
+  feld.dispatchEvent(new Event("input"));
+  pruefen(namen().length === 1 && namen()[0].startsWith("Büro"), "Liste: Suche findet über den Bereich", namen());
+  const gewaehlt = lang.querySelectorAll("input").filter((e) => e.checked).map((e) => e.value);
+  pruefen(gewaehlt.includes("climate.wohnzimmer"), "Liste: ausgeblendeter Haken bleibt gewählt", gewaehlt);
+  feld.value = "keller";
+  feld.dispatchEvent(new Event("input"));
+  const leer = lang.querySelector(".automatik-suche-leer");
+  pruefen(!namen().length && !leer.hidden, "Liste: ohne Treffer steht ein Hinweis", text(leer));
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));
