@@ -294,6 +294,12 @@ def _abfragemenge(coordinator) -> dict[str, Any]:
     return {**umfang, "rechnung": rechnung_der_anlage(coordinator, umfang)}
 
 
+def _modbus(client) -> dict[str, Any] | None:
+    """Zustand des Modbus-Wegs; ohne Modbus im Client `None`."""
+    zustand = getattr(client, "modbus_zustand", None)
+    return zustand() if callable(zustand) else None
+
+
 def _stromtarif(client) -> dict[str, Any] | None:
     """Lokaler Stromtarif: Tageslisten, Selbstprüfung, letzter Takt, Zustand der E384-Regel."""
     lieferung = getattr(client, "stromtarif", None)
@@ -380,6 +386,8 @@ def _anlage(coordinator) -> dict[str, Any]:
         "abruf": _abrufzustand(coordinator),
         "abfragemenge": _abfragemenge(coordinator),
         "verbindung": coordinator.verbindung.diagnose(),
+        # Nur am InfoWIN Touch: ob Werte über Modbus TCP kommen, Zuordnung der Module und Zähler je Weg.
+        "modbus": _modbus(client),
         # Nur am InfoWIN Touch: geschätzter Anteil am Zugriffsprotokoll und Abstand der Abrufe.
         "zugriffsprotokoll": (coordinator.protokoll.diagnose() if coordinator.protokoll else None),
         "entitaeten_nach_typ": dict(sorted(nach_typ.items())),
