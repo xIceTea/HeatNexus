@@ -32,6 +32,7 @@ from .erkennung import ErkennungMixin
 from .kennungen import KennungenMixin
 from .menues import MenuesMixin
 from .metadaten import MetadatenMixin
+from .modbus import ModbusMixin
 from .netzwerkvariablen import NetzwerkvariablenMixin
 from .stoerspeicher import StoerspeicherMixin
 from .systemzeit import SystemzeitMixin
@@ -51,6 +52,7 @@ class WindhagerHttpClient(
     AbrufMixin,
     StoerspeicherMixin,
     SystemzeitMixin,
+    ModbusMixin,
 ):
     """Zugriff auf eine Anlage: Erkennung, Metadaten und zyklischer Abruf."""
 

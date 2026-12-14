@@ -50,6 +50,8 @@ ZUSATZGRUPPEN = {
 # reich ist (PuroWIN: 12, davon die meisten Bus-Verwaltung).
 CONF_LON = "lon"
 CONF_LON_GRUNDUMFANG = "lon_grundumfang"
+# Werte mit Register über Modbus TCP lesen; nur am InfoWIN Touch ab 3.1.0, ab Werk aus.
+CONF_MODBUS = "modbus"
 
 # Labels aus Home Assistant als eigene Karten der Oberfläche. Leer heißt aus.
 CONF_MARKEN = "marken"

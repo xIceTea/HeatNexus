@@ -13,6 +13,10 @@ wenn dort Vorabversionen zugelassen sind.
 **Reparaturen**
 - Ein Hinweis meldet Module, deren Uhr mehr als 5 Minuten falsch geht ([#140](https://github.com/xIceTea/HeatNexus/discussions/140)).
 
+**Verbindung**
+- Am InfoWIN Touch ab 3.3.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP.
+- AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen kommen ab Touch 3.6.2 über Modbus TCP.
+
 ### Geändert
 
 **Auswertung**
