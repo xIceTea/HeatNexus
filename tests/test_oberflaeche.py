@@ -1997,7 +1997,7 @@ def test_wirkung_ohne_belastbaren_wert_nennt_keinen_vergleich(durchlauf):
     assert "Noch nicht messbar" in text
     assert "4 Wochen mit Schreiben" in text
     assert "Starts je Gradtag" not in text
-    assert "bis 5 %" not in text
+    assert "bis 5\u202f%" not in text
     assert "PV-Anlage" not in text
 
 
