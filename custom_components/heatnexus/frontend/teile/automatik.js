@@ -730,7 +730,7 @@ export const AutomatikMixin = (Basis) =>
         );
       } else {
         const tage = Math.max(0, Math.floor((Date.now() - Date.parse(kreis.beobachtet_seit)) / 86400000));
-        const haette = (kreis.protokoll || []).filter((e) => e.art === "haette").length;
+        const haette = (kreis.protokoll || []).filter((e) => e.art === "haette" && !e.nachgespielt).length;
         const datum = tagMonat(kreis.beobachtet_seit, zeitzone(this._hass));
         text.textContent = this._tMit("Beobachtungsmodus seit dem {datum} – vorgemerkte Eingriffe: {anzahl}. Nichts davon ging an die Steuerung.", { datum, anzahl: haette });
         taste.className = tage >= 7 ? "automatik-knopf" : "automatik-knopf leise";
@@ -922,6 +922,7 @@ export const AutomatikMixin = (Basis) =>
       const art = document.createElement("span");
       art.className = `art ${eintrag.art}`;
       art.textContent = this._t(PROTOKOLL_ARTEN[eintrag.art] || eintrag.art);
+      if (eintrag.nachgespielt) art.textContent += ` · ${this._t("nachgespielt")}`;
       inhalt.append(text, art);
       zeile.append(zeit, inhalt);
       return zeile;

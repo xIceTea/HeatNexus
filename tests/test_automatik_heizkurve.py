@@ -359,6 +359,91 @@ def test_die_ersten_sieben_tage_schreibt_sie_nicht(m):
     assert m.schreibt_ab(START) == START + timedelta(days=7)
 
 
+# --- Nachspiel aus dem Verlauf ----------------------------------------------
+
+SEIT = datetime(2026, 12, 9, 12, 0, tzinfo=TZ)
+
+
+def nachspiel(m, proben, tage=7, umfeld=None):
+    """Die Takte der `tage` 24-h-Blöcke vor `SEIT`; `proben` und `umfeld` auch als Funktion der Zeit."""
+    umfeld = umfeld or {}
+    zeiten = []
+    zeit = SEIT - timedelta(days=tage)
+    while zeit < SEIT:
+        zeiten.append(zeit)
+        zeit += TAKT
+    je_takt = [proben(z) if callable(proben) else proben for z in zeiten]
+    umfelder = [
+        m.Umfeld(jetzt=z, grenze_k=-1.0, **(umfeld(z) if callable(umfeld) else umfeld))
+        for z in zeiten
+    ]
+    return m.nachspielen(SEIT, je_takt, umfelder), je_takt, umfelder
+
+
+def test_sieben_volle_bloecke_schreiben_ab_dem_einschalten(m):
+    (_, _, tage), _, _ = nachspiel(m, ruhig(m))
+    assert tage == 7
+    assert m.schreibt_ab(SEIT, tage) == SEIT
+
+
+def test_drei_volle_bloecke_schreiben_vier_tage_spaeter(m):
+    (_, _, tage), _, _ = nachspiel(m, ruhig(m), tage=3)
+    assert tage == 3
+    assert m.schreibt_ab(SEIT, tage) == SEIT + timedelta(days=4)
+
+
+def test_ein_block_unter_drei_vierteln_zaehlt_nicht(m):
+    """Im jüngsten Block fehlen sieben Stunden, im ältesten sechs: genau drei Viertel zählen noch."""
+    weg = {"bad": probe(m, gueltig=False), "kueche": probe(m, gueltig=False)}
+
+    def proben(zeit):
+        alter = SEIT - zeit
+        if alter <= timedelta(hours=7) or timedelta(days=6, hours=18) < alter:
+            return weg
+        return ruhig(m)
+
+    (_, _, tage), _, _ = nachspiel(m, proben)
+    assert tage == 6
+    assert m.VORLAUF_ABDECKUNG == 0.75
+
+
+def test_die_haelfte_der_raeume_genuegt_fuer_einen_takt(m):
+    proben = {"bad": probe(m, anf=30.0), "kueche": probe(m, gueltig=False)}
+    (_, _, tage), _, _ = nachspiel(m, proben, tage=1)
+    assert tage == 1
+
+
+def test_das_nachspiel_rechnet_wie_der_betrieb_takt_fuer_takt(m):
+    (stand, schritte, _), je_takt, umfelder = nachspiel(m, ruhig(m), tage=2)
+    betrieb, spuren, gesehen = m.Stand(), m.Spuren(), []
+    for proben, u in zip(je_takt, umfelder, strict=True):
+        ergebnis = m.takt(betrieb, spuren, proben, u)
+        betrieb, spuren = ergebnis.stand, ergebnis.spuren
+        if ergebnis.schritt:
+            gesehen.append((u.jetzt, ergebnis.begruendung, betrieb.verschiebung))
+    assert stand == betrieb
+    assert list(schritte) == gesehen
+    assert stand.verschiebung == -1.0
+    assert [t["datum"] for t in stand.tage] == ["2026-12-07", "2026-12-08"]
+
+
+@pytest.mark.parametrize("umfeld", [{"warten": "Absenkbetrieb"}, {"warten": "Automatik pausiert"}])
+def test_im_absenkbetrieb_und_beim_warten_macht_das_nachspiel_keinen_schritt(m, umfeld):
+    (stand, schritte, tage), _, _ = nachspiel(m, ruhig(m), umfeld=umfeld)
+    assert schritte == ()
+    assert stand.verschiebung == 0.0
+    assert tage == 7
+
+
+def test_ein_anderer_eingriff_setzt_das_nachspiel_auf_null(m):
+    def umfeld(zeit):
+        return {"zuruecksetzen": "Heizpause"} if SEIT - zeit <= timedelta(hours=1) else {}
+
+    (stand, schritte, _), _, _ = nachspiel(m, ruhig(m), tage=2, umfeld=umfeld)
+    assert schritte[-1][1] == "Heizpause – Heizkurve beginnt danach neu."
+    assert stand.verschiebung == 0.0
+
+
 @pytest.mark.parametrize(
     ("verschiebung", "bezug", "at", "erwartet"),
     [
@@ -458,3 +543,127 @@ def test_jede_begruendung_kommt_uebersetzt_an(m, sprache):
         if DEUTSCH.search(uebersetzt):
             reste.add(ergebnis.begruendung)
     assert not reste, sorted(reste)
+
+
+# --- Nachspiel: Zeilen des Rekorders --------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def na(m):
+    return load_standalone("automatik.kurvenachspiel")
+
+
+def zeile(zustand, **attribute):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        state=zustand, attributes=attribute, last_updated=SEIT - timedelta(days=9)
+    )
+
+
+def eingaben(na, **felder):
+    werte = {
+        "seit": SEIT,
+        "zone": TZ,
+        "raeume": ("climate.bad",),
+        "fenster": {},
+        "gemeinsam": (),
+        "oefen": {},
+        "aussen": None,
+        "betriebsart": "sensor.betriebsart",
+        "absenkbetrieb": frozenset({"Absenkbetrieb", "Setback mode"}),
+        "zustand": None,
+        "warten_je_zustand": {},
+        "andere_je_zustand": {},
+        "warten_heute": None,
+        "grenze_k": -1.0,
+        "raum_fehlt": timedelta(minutes=15),
+        "tau_h": 12.0,
+    }
+    return na.Eingaben(**(werte | felder))
+
+
+RUHIG = zeile("heat", current_temperature=21.0, temperature=21.0, heating_power=20.0)
+
+
+def test_ein_ruhiges_thermostat_ohne_neue_zeile_zaehlt_alle_tage(na):
+    zeilen = {"climate.bad": [RUHIG], "sensor.betriebsart": [zeile("Heizbetrieb")]}
+    stand, schritte, tage = na.rechnen(eingaben(na), zeilen)
+    assert tage == 7
+    assert schritte and stand.verschiebung == -1.0
+
+
+def test_im_absenkbetrieb_laut_verlauf_spielt_sie_keinen_schritt(na):
+    zeilen = {"climate.bad": [RUHIG], "sensor.betriebsart": [zeile("Absenkbetrieb")]}
+    _, schritte, tage = na.rechnen(eingaben(na), zeilen)
+    assert (schritte, tage) == ((), 7)
+
+
+def test_ohne_betriebsart_im_verlauf_zaehlt_kein_tag(na):
+    assert na.rechnen(eingaben(na), {"climate.bad": [RUHIG]}) == na.BETRIEBSART
+    assert na.rechnen(eingaben(na, betriebsart=None), {"climate.bad": [RUHIG]}) == na.BETRIEBSART
+
+
+def test_unavailable_beendet_den_wert_des_thermostats(na):
+    weg = zeile("unavailable")
+    weg.last_updated = SEIT - timedelta(days=4)
+    zeilen = {"climate.bad": [RUHIG, weg], "sensor.betriebsart": [zeile("Heizbetrieb")]}
+    _, _, tage = na.rechnen(eingaben(na), zeilen)
+    assert tage == 3
+
+
+def test_der_absenkbetrieb_gilt_auch_in_der_sprache_der_anlage(na):
+    zeilen = {"climate.bad": [RUHIG], "sensor.betriebsart": [zeile("Setback mode")]}
+    _, schritte, tage = na.rechnen(eingaben(na), zeilen)
+    assert (schritte, tage) == ((), 7)
+
+
+def test_ein_sonnentag_im_absenkbetrieb_setzt_wie_im_betrieb_zurueck(na):
+    zeilen = {
+        "climate.bad": [RUHIG],
+        "sensor.betriebsart": [zeile("Absenkbetrieb")],
+        "sensor.zustand": [zeile("sonnentag")],
+    }
+    e = eingaben(
+        na,
+        zustand="sensor.zustand",
+        andere_je_zustand={"sonnentag": "Sonnentag geht vor"},
+        stand=na.heizkurve.Stand(verschiebung=-1.0),
+    )
+    stand, schritte, _ = na.rechnen(e, zeilen)
+    assert schritte[0][1] == "Sonnentag geht vor – Heizkurve beginnt danach neu."
+    assert stand.verschiebung == 0.0
+
+
+def test_takte_mit_ausgeschalteter_automatik_zaehlen_nicht(na):
+    aus = zeile("aus")
+    aus.last_updated = SEIT - timedelta(days=2)
+    zeilen = {
+        "climate.bad": [RUHIG],
+        "sensor.betriebsart": [zeile("Heizbetrieb")],
+        "sensor.zustand": [zeile("programm"), aus],
+    }
+    _, _, tage = na.rechnen(eingaben(na, zustand="sensor.zustand"), zeilen)
+    assert tage == 5
+
+
+def test_die_frist_steht_mit_schmalem_leerzeichen(na):
+    text = na.zusammenfassung({"tage": 0, "grund": na.FRIST}, SEIT, SEIT, SEIT, SEIT)
+    assert text.startswith("Verlauf nicht innerhalb von 60\u202fs gelesen.")
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_jede_zusammenfassung_des_nachspiels_kommt_uebersetzt_an(na, sprache):
+    woerterbuch = load_standalone("texte").Woerterbuch(sprache)
+    von, bis = SEIT - timedelta(days=7), SEIT
+    faelle = [({"tage": 7}, SEIT), ({"tage": 3}, SEIT + timedelta(days=4))]
+    faelle += [
+        ({"tage": 0, "grund": grund}, SEIT + timedelta(days=7))
+        for grund in (na.REKORDER, na.FRIST, na.FEHLER, na.BETRIEBSART, na.KEINE_WERTE)
+    ]
+    reste = []
+    for vorlauf, ab in faelle:
+        text = na.zusammenfassung(vorlauf, von, bis, ab, SEIT)
+        if DEUTSCH.search(woerterbuch.satz(text)):
+            reste.append(text)
+    assert not reste, reste

@@ -159,13 +159,17 @@ def _normalisiert(roh: Any) -> dict[str, Any]:
 def _kurve_zusammenfuehren(
     alt: dict[str, Any], aenderung: dict[str, Any], jetzt: datetime
 ) -> dict[str, Any]:
-    """Felder der Heizkurve einzeln übernehmen; beim Einschalten beginnen die sieben Tage „hätte“."""
+    """Felder der Heizkurve einzeln übernehmen; beim Einschalten beginnen die sieben Tage „hätte“.
+
+    Ein Nachspiel gehört zu seinem Beginn; beim Einschalten entfällt es und läuft neu.
+    """
     if not isinstance(aenderung.get("heizkurve"), dict):
         return aenderung
     vorher = konfig_modul.heizkurve(alt.get("heizkurve"))
     neu = {**vorher, **aenderung["heizkurve"]}
     if neu.get("aktiv") and not vorher["aktiv"]:
         neu["seit"] = jetzt.isoformat()
+        neu.pop("vorlauf", None)
     return {**aenderung, "heizkurve": neu}
 
 

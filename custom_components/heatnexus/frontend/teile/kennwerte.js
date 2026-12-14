@@ -14,6 +14,14 @@ const KURVE_HINWEISE = {
   kalt_ohne_anforderung: "{raum} ist kalt und fordert nichts an. Thermostat prüfen.",
   stoerung: "Mindestens drei Viertel der Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.",
 };
+// Warum das Nachspiel keinen Tag zählte; nach einer abgelaufenen Woche nennt die Kachel nichts.
+const KURVE_GRUENDE = {
+  rekorder: "Nicht nachgespielt: kein Rekorder.",
+  betriebsart: "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf.",
+  frist: "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen.",
+  fehler: "Nicht nachgespielt: Verlauf nicht lesbar.",
+  keine_werte: "Nicht nachgespielt: zu wenige Werte der Räume im Rekorder.",
+};
 const KURVE_HILFE =
   "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5\u202fK nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.";
 
@@ -268,16 +276,21 @@ export const KennwerteMixin = (Basis) =>
       if (h.fuehrend) {
         fuss.push(knoten("div", "fuss", this._tMit("Führend: {raum} ({anteil}\u202f%)", { raum: h.fuehrend, anteil: zahl(h.fuehrend_anteil, 0) })));
       }
+      // Was das Schreiben aufhält: Modus, eine Woche der Messung, sonst die Tage ohne Verlauf.
       if ((kreis.konfig || {}).modus !== "schalten") fuss.push(knoten("div", "fuss", this._t("Rechnet nur. Schreiben im Modus „Automatisch“.")));
+      else if (kreis.messblock === "haette") fuss.push(knoten("div", "fuss", this._t("Rechnet nur in dieser Woche der Messung.")));
       else if (!h.schreibt && h.schreibt_ab) {
         const datum = tagMonatIn(new Date(h.schreibt_ab), zeitzone(this._hass));
-        fuss.push(knoten("div", "fuss", this._tMit("Rechnet nur, schreibt ab {datum}", { datum })));
+        const vorlage = (h.vorlauf || {}).tage ? "Aus dem Verlauf nachgespielt, schreibt ab {datum}" : "Rechnet nur, schreibt ab {datum}";
+        fuss.push(knoten("div", "fuss", this._tMit(vorlage, { datum })));
+        const grund = KURVE_GRUENDE[(h.vorlauf || {}).grund];
+        if (grund && !(h.vorlauf || {}).tage) fuss.push(knoten("div", "fuss", this._t(grund)));
       }
       (h.hinweise || []).forEach((hinweis) => {
         const vorlage = KURVE_HINWEISE[hinweis.art];
         if (vorlage) fuss.push(knoten("div", "fuss", this._tMit(vorlage, { raum: hinweis.raum || "" })));
       });
-      const beisatz = this._t(h.schreibt ? "am Raumsollwert" : "hätte, am Raumsollwert");
+      const beisatz = this._t("Verschiebung des Raumsollwerts");
       const kachel = this._kachel("heizkurve", "Adaptive Heizkurve", this._dezimal(kelvin(h.verschiebung)), beisatz, skala, fuss);
       kachel.querySelector(".titel").appendChild(this._fragezeichen("Adaptive Heizkurve", KURVE_HILFE));
       return kachel;

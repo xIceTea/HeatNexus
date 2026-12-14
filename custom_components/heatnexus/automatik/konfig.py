@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from .eingaben import hat_thermostat, ist_thermostat, zahl
+from .heizkurve import HAETTE_TAGE
 from .profile import (
     AUSGEWOGEN,
     AUSRICHTUNGEN,
@@ -89,13 +90,36 @@ def _umstieg(eigene: Mapping[str, Any]) -> dict[str, Any]:
     return neu
 
 
+def _vorlauf(roh: Any) -> dict[str, Any] | None:
+    """Das Nachspiel aus dem Verlauf: Zeitraum, gezählte Tage und bei null Tagen der Grund."""
+    if not isinstance(roh, Mapping):
+        return None
+    von, bis, tage, grund = (roh.get(k) for k in ("von", "bis", "tage", "grund"))
+    if not isinstance(von, str) or not isinstance(bis, str) or isinstance(tage, bool):
+        return None
+    if not isinstance(tage, int) or not 0 <= tage <= HAETTE_TAGE:
+        return None
+    return {
+        "von": von,
+        "bis": bis,
+        "tage": tage,
+        "grund": grund if isinstance(grund, str) else None,
+    }
+
+
 def heizkurve(roh: Any) -> dict[str, Any]:
-    """Die Option „Adaptive Heizkurve“: nur Thermostate; ohne Thermostat bleibt sie aus."""
+    """Die Option „Adaptive Heizkurve“: nur Thermostate; ohne Thermostat bleibt sie aus.
+
+    Beginn und Nachspiel gelten nur, solange sie an ist.
+    """
     roh = roh if isinstance(roh, Mapping) else {}
     raeume = [r for r in _liste(roh.get("raeume"), LISTEN_MAX["kurve"]) if ist_thermostat(r)]
     aktiv = bool(roh.get("aktiv")) and bool(raeume)
     seit = roh.get("seit") if aktiv and isinstance(roh.get("seit"), str) else None
-    return {"aktiv": aktiv, "raeume": raeume, "alle": bool(roh.get("alle")), "seit": seit}
+    neu = {"aktiv": aktiv, "raeume": raeume, "alle": bool(roh.get("alle")), "seit": seit}
+    if aktiv and (vorlauf := _vorlauf(roh.get("vorlauf"))) is not None:
+        neu["vorlauf"] = vorlauf
+    return neu
 
 
 def pruefen(roh: Mapping[str, Any], behalten: Collection[str] = ()) -> dict[str, Any] | None:

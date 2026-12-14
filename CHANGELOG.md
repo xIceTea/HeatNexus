@@ -10,6 +10,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+**Automatik**
+- Beim Einschalten der Heizkurve spielt die Automatik die Woche davor aus dem Rekorder nach.
+
 **Reparaturen**
 - Ein Hinweis meldet Module, deren Uhr mehr als 5 Minuten falsch geht ([#140](https://github.com/xIceTea/HeatNexus/discussions/140)).
 
@@ -25,6 +28,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Automatik**
 - Modus und Stil zeigen mit einem Punkt, was gilt, etwa „Beobachten“ in einer Rechenwoche.
+- Die Kachel „Adaptive Heizkurve“ beschriftet den Wert als Verschiebung des Raumsollwerts.
 
 **Oberfläche**
 - Tasten, Felder, Karten und Umschalter tragen in allen Reitern dieselben runden Ecken.

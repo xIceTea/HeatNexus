@@ -204,6 +204,15 @@ class Steller:
         protokoll = (eintrag, *self.stand.protokoll)[:PROTOKOLL_MAX]
         self.stand = replace(self.stand, protokoll=protokoll)
 
+    def einsortieren(self, eintraege: Iterable[dict[str, Any]]) -> None:
+        """Einträge mit eigener, früherer Zeit nach Zeit einsortieren; das Älteste fällt zuerst weg."""
+        alle = sorted(
+            (*self.stand.protokoll, *eintraege),
+            key=lambda e: datetime.fromisoformat(e["zeit"]),
+            reverse=True,
+        )
+        self.stand = replace(self.stand, protokoll=tuple(alle[:PROTOKOLL_MAX]))
+
     def schreibvorgaenge(self, aktion: Aktion) -> list[tuple[str, str]]:
         """Adressen und Werte einer Aktion, relativ zum Heizkreis."""
         if aktion.art == "nur_ww":

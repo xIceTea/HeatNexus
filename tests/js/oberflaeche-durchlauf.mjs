@@ -1705,6 +1705,51 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 }
 
 // ---------------------------------------------------------------------------
+// Reiter „Automatik“: Kachel „Adaptive Heizkurve“ und nachgespielte Einträge
+//
+// Der Fuß nennt, was das Schreiben aufhält: Modus, Woche der Messung, Tage ohne Verlauf.
+// ---------------------------------------------------------------------------
+{
+  const [kreis] = flaeche._automatik.heizkreise;
+  const vorher = { konfig: kreis.konfig, heizkurve: kreis.heizkurve, messblock: kreis.messblock, protokoll: kreis.protokoll };
+  const text = (knoten) => String((knoten || {}).textContent || "");
+  const kurve = { aktiv: true, schreibt: false, schreibt_ab: "2026-09-30T07:00:00+02:00", verschiebung: -0.5, grenze_k: -1, hinweise: [] };
+  const zeigen = (modus, heizkurve, messblock = null) => {
+    kreis.konfig = { ...vorher.konfig, modus };
+    kreis.heizkurve = { ...kurve, ...heizkurve };
+    kreis.messblock = messblock;
+    kreis.protokoll = [
+      { zeit: "2026-09-27T07:00:00+02:00", art: "einstellung", text: "Aus dem Verlauf nachgespielt.", werte: [] },
+      { zeit: "2026-09-26T03:00:00+02:00", art: "haette", text: "Heizkurve −0,5 K.", werte: [], nachgespielt: true },
+    ];
+    flaeche._reiter = "automatik";
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+    clearInterval(flaeche._automatikUhr);
+    flaeche._automatikUhr = null;
+    const kachel = flaeche.shadowRoot.querySelectorAll(".automatik-wert").find((k) => k.classList.contains("heizkurve"));
+    return {
+      neben: text(kachel && kachel.querySelector(".neben")),
+      fuss: kachel ? kachel.querySelectorAll(".fuss").map(text) : [],
+      arten: flaeche.shadowRoot.querySelectorAll(".automatik-protokoll").flatMap((l) => l.querySelectorAll(".art").map(text)),
+    };
+  };
+  bilanz.automatikKurve = {
+    beobachten: zeigen("beobachten", { vorlauf: { tage: 7 } }),
+    messung: zeigen("schalten", { vorlauf: { tage: 7 } }, "haette"),
+    nachgespielt: zeigen("schalten", { vorlauf: { tage: 3 } }),
+    ohneVerlauf: zeigen("schalten", { vorlauf: { tage: 0, grund: "rekorder" } }),
+    ohneBetriebsart: zeigen("schalten", { vorlauf: { tage: 0, grund: "betriebsart" } }),
+    frist: zeigen("schalten", { vorlauf: { tage: 0, grund: "frist" } }),
+    fehler: zeigen("schalten", { vorlauf: { tage: 0, grund: "fehler" } }),
+    keineWerte: zeigen("schalten", { vorlauf: { tage: 0, grund: "keine_werte" } }),
+    abgelaufen: zeigen("schalten", { vorlauf: { tage: 0, grund: "abgelaufen" } }),
+    schreibt: zeigen("schalten", { schreibt: true, vorlauf: { tage: 7 } }),
+  };
+  Object.assign(kreis, vorher);
+}
+
+// ---------------------------------------------------------------------------
 // Reiter „Automatik“: Läufe der Regel im Protokoll
 //
 // Läufe zwischen zwei Einträgen stehen als aufklappbare Zeile; offen bleibt offen.

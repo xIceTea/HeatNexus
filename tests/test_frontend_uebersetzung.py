@@ -57,6 +57,18 @@ def test_jede_betriebsart_steht_in_jedem_woerterbuch():
         assert not fehlen, f"{sprache} ohne: {fehlen}"
 
 
+def test_jeder_grund_ohne_nachspiel_steht_in_jedem_woerterbuch():
+    quelle = (WURZEL / "frontend" / "teile" / "kennwerte.js").read_text(encoding="utf-8")
+    block = re.search(r"KURVE_GRUENDE = \{(.*?)\};", quelle, re.S).group(1)
+    gruende = dict(re.findall(r'(\w+): "([^"]+)"', block))
+    assert set(gruende) == {"rekorder", "betriebsart", "frist", "fehler", "keine_werte"}
+    for sprache in ("en", "nl"):
+        datei = WURZEL / "sprachen" / f"{sprache}.json"
+        woerterbuch = json.loads(datei.read_text(encoding="utf-8"))
+        fehlen = sorted({_entschluesselt(t) for t in gruende.values()} - set(woerterbuch))
+        assert not fehlen, f"{sprache} ohne: {fehlen}"
+
+
 def test_die_seite_holt_keine_texte_aus_der_sprache_von_home_assistant():
     """Home Assistant übersetzt in die Sprache des Nutzers, die Seite folgt der Option."""
     treffer = [
