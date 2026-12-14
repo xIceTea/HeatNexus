@@ -262,7 +262,7 @@
    "KAT11N060-0-52-93-0": "sensor an wert",
    "KAT11N060-0-52-94-0": "sensor an wert",
    "KAT11N060-0-54-14-0": "binary_sensor an wert",
-   "KAT11N060-0-54-21-0": "sensor an wert",
+   "KAT11N060-0-54-21-0": "enum_sensor an wert",
    "KAT11N060-0-54-23-0": "number an wert",
    "KAT11N060-0-54-24-0": "number an wert",
    "KAT11N060-0-54-25-0": "number an wert",
