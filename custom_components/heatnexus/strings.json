@@ -241,6 +241,7 @@
           "zeitwerte": "Create system clock and system date",
           "lon": "Read values from the LON bus",
           "lon_grundumfang": "Add basic values from the LON bus",
+          "modbus": "Read values via Modbus TCP",
           "zusatzgruppen": "Derived values",
           "marken": "Show labels in the interface",
           "marken_status": "Put these labels into the system status",
@@ -260,6 +261,7 @@
           "zeitwerte": "The controller's own clock. Without the tick they are created disabled; all other time and date fields are unaffected.",
           "lon": "Also reads the bus address space of the controller: fan speed, lambda probe heating, pellet stock and whatever is only available there. On PuroWIN and Infinity this adds little, because the same values already come as data points.",
           "lon_grundumfang": "Reads pump, mixing valve and the core boiler values from the bus where the system does not provide them as data points; otherwise they are missing in the diagram. \"Read values from the LON bus\" does not need to be switched on for this. Where the data point exists, the data point applies.",
+          "modbus": "Reads values for which Windhager provides a register via Modbus TCP instead of HTTP. This lowers the number of requests to the InfoWIN Touch. To use it, switch on the server on the Touch under Basic settings → Modbus TCP and run “Register mapping” once.",
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Custom”, pressing OK opens a second step listing the individual values.",
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
           "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected.",
@@ -295,6 +297,7 @@
           "zeitwerte": "Create system clock and system date",
           "lon": "Read values from the LON bus",
           "lon_grundumfang": "Add basic values from the LON bus",
+          "modbus": "Read values via Modbus TCP",
           "zusatzgruppen": "Derived values",
           "marken": "Show labels in the interface",
           "marken_status": "Put these labels into the system status",
@@ -314,6 +317,7 @@
           "zeitwerte": "The controller's own clock. Without the tick they are created disabled; all other time and date fields are unaffected.",
           "lon": "Also reads the bus address space of the controller: fan speed, lambda probe heating, pellet stock and whatever is only available there. On PuroWIN and Infinity this adds little, because the same values already come as data points.",
           "lon_grundumfang": "Reads pump, mixing valve and the core boiler values from the bus where the system does not provide them as data points; otherwise they are missing in the diagram. \"Read values from the LON bus\" does not need to be switched on for this. Where the data point exists, the data point applies.",
+          "modbus": "Reads values for which Windhager provides a register via Modbus TCP instead of HTTP. This lowers the number of requests to the InfoWIN Touch. To use it, switch on the server on the Touch under Basic settings → Modbus TCP and run “Register mapping” once.",
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Custom”, pressing OK opens a second step listing the individual values.",
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
           "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected.",
@@ -1109,6 +1113,14 @@
     "energy_pilot_gescheitert": {
       "title": "Energy Pilot on {anlage} not switched",
       "description": "Switching the Energy Pilot on **{anlage}** failed. {grund}\n\nThe heat pump is back in its basic state. The entity \"Activate Energy Pilot\" shows the current setting; you can start the switch again there."
+    },
+    "moduluhren_touch": {
+      "title": "Module clocks of {anlage} are wrong",
+      "description": "The clocks of these modules of **{anlage}** differ from Home Assistant by more than 5 minutes: {module}. Time programs, release times and setback follow the clock of each module.\n\nThe InfoWIN Touch only passes on the time when \"Sending interval time/date\" is above 0 min. On the Touch, set it under Basic settings → Time / Date, for example to 10 min. HeatNexus checks the clocks every 6 hours; this notice then disappears on its own."
+    },
+    "moduluhren": {
+      "title": "Module clocks of {anlage} are wrong",
+      "description": "The clocks of these modules of **{anlage}** differ from Home Assistant by more than 5 minutes: {module}. Time programs, release times and setback follow the clock of each module.\n\nSet the date and time on these modules again. HeatNexus checks the clocks every 6 hours; this notice then disappears on its own."
     }
   },
   "config_subentries": {

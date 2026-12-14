@@ -211,7 +211,7 @@
           "sprache": "Geldt voor alle installaties in HeatNexus: namen van datapunten, interface en dashboard. Bij “Automatisch” geldt de taal van Home Assistant. Een wijziging hier geldt voor alle installaties.",
           "sprache_anlage": "Stelt alleen voor deze installatie een eigen taal in: voor namen, toestanden, storingsteksten en de eigen pagina in de interface. “Zoals HeatNexus” gebruikt de taal van HeatNexus.",
           "stoerung_zuruecksetzen": "Schakelt in de meldingenlijst de knop „Storing aan de ketel resetten” vrij. Besturingen vanaf versie 2 heffen daarmee een storing aan de ketel op, ook een vergrendelende. Reset alleen als u de oorzaak kent en hebt verholpen.",
-          "heizraum": "Temperatuursensor in de stookruimte. De rookgasbewaking berekent het rookgasverlies daarmee in plaats van met geschatte 20\u202f°C.",
+          "heizraum": "Temperatuursensor in de stookruimte. De rookgasbewaking berekent het rookgasverlies daarmee in plaats van met geschatte 20 °C.",
           "eco_temperatur": "De knop “Eco” in het paneel stelt deze ruimtetemperatuur tijdelijk in. De waarde geldt voor alle verwarmingscircuits.",
           "eco_dauer": "Hoe lang de Eco-temperatuur geldt. Daarna regelt de regelaar weer volgens de bedrijfskeuze.",
           "comfort_temperatur": "De knop “Comfort” in het paneel stelt deze ruimtetemperatuur tijdelijk in. De waarde geldt voor alle verwarmingscircuits.",
@@ -241,6 +241,7 @@
           "zeitwerte": "Systeemklok en systeemdatum aanmaken",
           "lon": "Waarden van de LON-bus lezen",
           "lon_grundumfang": "Basiswaarden van de LON-bus toevoegen",
+          "modbus": "Waarden via Modbus TCP lezen",
           "zusatzgruppen": "Afgeleide waarden",
           "marken": "Labels in de interface tonen",
           "marken_status": "Deze labels in de installatiestatus opnemen",
@@ -260,6 +261,7 @@
           "zeitwerte": "De klok van de regelaar. Zonder vinkje uitgeschakeld aangemaakt; alle andere tijd- en datumvelden blijven hierdoor ongewijzigd.",
           "lon": "Leest ook de busadresruimte van de regelaar: ventilatortoerental, verwarming van de lambdasonde, pelletvoorraad en wat alleen daar beschikbaar is. Bij PuroWIN en Infinity voegt dit weinig toe, omdat dezelfde waarden al als datapunt komen.",
           "lon_grundumfang": "Leest pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie ze niet als datapunt levert; anders ontbreken ze in het schema. \"Waarden van de LON-bus lezen\" hoeft daarvoor niet aan te staan. Waar het datapunt bestaat, geldt het datapunt.",
+          "modbus": "Leest waarden waarvoor Windhager een register voorziet via Modbus TCP in plaats van HTTP. Zo daalt het aantal aanvragen aan de InfoWIN Touch. Schakel daarvoor op de Touch onder Basisinstellingen → Modbus TCP de server in en voer eenmaal „Register-mapping“ uit.",
           "zusatzgruppen": "Waarden die HeatNexus afleidt uit bestaande tellers en toestanden: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, wordt uitgeschakeld aangemaakt. Met „Individueel” volgt na OK een tweede stap met de afzonderlijke waarden.",
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
           "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen.",
@@ -299,7 +301,8 @@
           "marken": "Labels in de interface tonen",
           "marken_status": "Deze labels in de installatiestatus opnemen",
           "stromtarif": "Stroomprijzen aan de Energy Pilot leveren (voorbeeld)",
-          "stromtarif_quelle": "Prijsentiteit"
+          "stromtarif_quelle": "Prijsentiteit",
+          "modbus": "Waarden via Modbus TCP lezen"
         },
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
@@ -324,7 +327,8 @@
           "abruf_touch": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
           "abruf_touch_2x": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je afzonderlijke functies uitschakelen voor een beperkte set. Dat bespaart opvragingen.",
           "abruf_touch_ohne_zaehlung": "InfoWIN Touch, software {version}.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
-          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je afzonderlijke functies uitschakelen voor een beperkte set. Dat bespaart opvragingen."
+          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je afzonderlijke functies uitschakelen voor een beperkte set. Dat bespaart opvragingen.",
+          "modbus": "Leest waarden waarvoor Windhager een register voorziet via Modbus TCP in plaats van HTTP. Zo daalt het aantal aanvragen aan de InfoWIN Touch. Schakel daarvoor op de Touch onder Basisinstellingen → Modbus TCP de server in en voer eenmaal „Register-mapping“ uit."
         }
       },
       "zusatzwerte": {
@@ -1109,6 +1113,14 @@
     "energy_pilot_gescheitert": {
       "title": "Energy Pilot op {anlage} niet omgeschakeld",
       "description": "Het omschakelen van de Energy Pilot op **{anlage}** is mislukt. {grund}\n\nDe warmtepomp staat weer in de basistoestand. De entiteit \"Energy Pilot activeren\" toont de huidige stand; daar kun je het omschakelen opnieuw starten."
+    },
+    "moduluhren_touch": {
+      "title": "Klokken van de modules van {anlage} lopen verkeerd",
+      "description": "De klokken van deze modules van **{anlage}** wijken meer dan 5 minuten af van Home Assistant: {module}. Tijdprogramma's, vrijgavetijden en verlaging volgen de klok van de betreffende module.\n\nDe InfoWIN Touch geeft de tijd alleen door als \"Transmissie interval Klok/Datum\" boven 0 min staat. Zet dit op de Touch onder Basisinstellingen → Klok / Datum bijvoorbeeld op 10 min. HeatNexus controleert de klokken elke 6 uur; daarna verdwijnt deze melding vanzelf."
+    },
+    "moduluhren": {
+      "title": "Klokken van de modules van {anlage} lopen verkeerd",
+      "description": "De klokken van deze modules van **{anlage}** wijken meer dan 5 minuten af van Home Assistant: {module}. Tijdprogramma's, vrijgavetijden en verlaging volgen de klok van de betreffende module.\n\nStel datum en tijd op deze modules opnieuw in. HeatNexus controleert de klokken elke 6 uur; daarna verdwijnt deze melding vanzelf."
     }
   },
   "config_subentries": {
@@ -1417,7 +1429,7 @@
       "fields": {
         "switch_points": {
           "name": "Schakelpunten",
-          "description": "Lijst van schakelpunten met tijd en waarde. time als HH:MM, value = gewenste temperatuur, of 1 voor aan en 0 voor uit bij een schakelprogramma. Geldt voor het blok uit weekdays. Maximaal zes schakelpunten per blok. De tijd wordt afgerond op 15 minuten, de waarde op 0,5. Toegestaan zijn ruimte en koelen 5–30\u202f°C, aanvoer en buffer 0–90\u202f°C, warm water 10–75\u202f°C, buffer bij de hybridemanager 0–60\u202f°C."
+          "description": "Lijst van schakelpunten met tijd en waarde. time als HH:MM, value = gewenste temperatuur, of 1 voor aan en 0 voor uit bij een schakelprogramma. Geldt voor het blok uit weekdays. Maximaal zes schakelpunten per blok. De tijd wordt afgerond op 15 minuten, de waarde op 0,5. Toegestaan zijn ruimte en koelen 5–30 °C, aanvoer en buffer 0–90 °C, warm water 10–75 °C, buffer bij de hybridemanager 0–60 °C."
         },
         "weekdays": {
           "name": "Weekdagen",

@@ -279,6 +279,22 @@ Schongang mit 60 Tagen, bis jemand die Optionen ändert. Welches Gerät wie viel
 Abfragen braucht, zeigt die Karte [„Abruf“](#abruf-im-reiter-wartung) im Reiter
 „Wartung“.
 
+### Modbus TCP
+
+Ein InfoWIN Touch ab Software 3.3.0 bietet neben HTTP auch Modbus TCP an. Für
+einen Teil der Werte sieht Windhager dort ein Register vor. HeatNexus liest diese
+Werte dann über Modbus. Modbus-Abfragen stehen nicht im Protokoll des Touch; bei
+gleicher Laufzeit bis zum Hinweis kommen die Werte deshalb öfter. Erkennung, Texte, Menüs und das
+Schreiben bleiben bei HTTP.
+
+1. Am Touch unter *Grundeinstellungen → Modbus TCP* den Server einschalten und
+   einmal „Register-Mapping“ ausführen.
+2. In Home Assistant unter *Konfigurieren → Steuerung* „Werte über Modbus TCP
+   lesen“ einschalten.
+
+Das Feld erscheint nur, wenn die Anlage geladen ist und das Touch Modbus kennt.
+Ist Modbus nicht erreichbar, liest HeatNexus die Werte über HTTP.
+
 ## Die erste Minute
 
 Nach dem Einrichten entsteht zuerst ein Grundstock an Entitäten. Danach liest

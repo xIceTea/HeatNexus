@@ -50,6 +50,8 @@ ZUSATZGRUPPEN = {
 # reich ist (PuroWIN: 12, davon die meisten Bus-Verwaltung).
 CONF_LON = "lon"
 CONF_LON_GRUNDUMFANG = "lon_grundumfang"
+# Werte mit Register über Modbus TCP lesen; nur am InfoWIN Touch ab 3.1.0, ab Werk aus.
+CONF_MODBUS = "modbus"
 
 # Labels aus Home Assistant als eigene Karten der Oberfläche. Leer heißt aus.
 CONF_MARKEN = "marken"
@@ -127,6 +129,8 @@ SYSTEMZEIT_NAMEN = frozenset({"Uhrzeit", "Datum"})
 # Frist für Datum und Uhrzeit der Steuerung zusammen. Reicht sie nicht,
 # wird das Alter der Startwerte gegen die Serverzeit gerechnet.
 UHR_TIMEOUT = 3
+# Frist für das Lesen der Moduluhren nach dem Abruf, außerhalb seines Zeitfensters.
+MODULUHR_FRIST = 20
 
 # Wie alt ein Wert aus dem Lesespeicher der Anlage höchstens sein darf, um
 # beim Start übernommen zu werden. 0 schaltet die Übernahme ab.
