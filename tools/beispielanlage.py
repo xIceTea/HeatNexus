@@ -17,7 +17,9 @@ Zahlen sind gewählt.
 
 from __future__ import annotations
 
+import copy
 import importlib.util
+import json
 from pathlib import Path
 import sys
 from types import ModuleType
@@ -26,14 +28,19 @@ WURZEL = Path(__file__).resolve().parent.parent
 KOMPONENTE = WURZEL / "custom_components" / "heatnexus"
 
 __all__ = [
+    "ENGLISCH",
     "KOMPONENTE",
+    "SPRACHEN",
     "STANDBILD",
     "TEILE",
     "WURZEL",
     "anlage",
+    "buch",
     "karte",
     "schema_modul",
     "teil",
+    "teile",
+    "text_in",
     "zustaende",
 ]
 
@@ -343,17 +350,136 @@ TEILE = [
 ]
 
 
-def anlage() -> dict:
-    """Die Beispielanlage als Ganzes, wie `dashboard._anlagen` sie liefert."""
+# Die Sprachen, in denen die Bilder entstehen; Deutsch ist die Quelle.
+SPRACHEN = ("de", "en")
+
+# Namen und Zustände der Beispielanlage auf Englisch. Wo die Geräte-Datenbank
+# den Datenpunkt führt, steht ihr englischer Text, sonst der aus `sprachen/en.json`.
+ENGLISCH = {
+    "Kesselhaus": "Boiler house",
+    "Kesseltemperatur Ist": "Boiler temp. current value",
+    "Kesselleistung": "Boiler output",
+    "Kesselpumpe": "Boiler pump",
+    "Betriebsphase": "Operating phase",
+    "Leistungsbrand": "Modulation mode",
+    "Abgastemperatur": "Flue gas temperature",
+    "Aktueller Brennstoff": "Current fuel",
+    "Hackgut": "Wood chips normal",
+    "Pellets": "Pellets",
+    "Späne": "Wood chips dry",
+    "Vorratsbehälter Status": "Status fuel hopper",
+    "voll": "Fuel hopper full",
+    "Brennerstarts": "Burner starts",
+    "Betriebsstunden": "Operating hours",
+    "Laufzeit bis Ascheentleerung": "Operating time until Remove ash",
+    "Laufzeit bis Hauptreinigung": "Operating time until Main cleaning",
+    "Laufzeit bis Wartung": "Operating time until Maintenance",
+    "Gewählter Brennstoff": "Selected fuel",
+    "Reinigung durchgeführt": "Cleaning done",
+    "Hauptreinigung durchgeführt": "Main cleaning done",
+    "Wartung durchgeführt": "Maintenance done",
+    "Serviceausbrand starten": "Start service burn-off",
+    "Meldung Klartext": "Message text",
+    "Kein Fehler": "No fault",
+    "Aschelade voll. Aschelade entleeren.": "Ash pan full. Empty the ash pan.",
+    "Puffer oben Temperatur (TPE)": "Temperature accumulator sensor top",
+    "Puffer unten Temperatur (TPA)": "Temperature accumulator sensor bottom",
+    "Pufferladepumpe": "Accumulator tank charging pump",
+    "Außentemperatur": "Outside temperature",
+    "Vorlauftemperatur Ist": "Flow temperature Current value",
+    "Raumtemperatur Ist": "Room temperature Current value",
+    "Heizkreispumpe": "Heating circuit pump",
+    "Betriebswahl": "Select mode",
+    "Standby": "Stand-by",
+    "Programm 1": "Program 1",
+    "Programm 2": "Program 2",
+    "Heizbetrieb": "Heating mode",
+    "Absenkbetrieb": "Setback mode",
+    "WW-Betrieb": "DHW operation",
+    "Betriebsart": "Operating mode",
+    "Warmwasser Einmalladung": "DHW single charge",
+    "Heizprogramm 1": "Heating program 1",
+    "aktiv": "active",
+    "Temperatur": "Temperature",
+    "Dauer": "Duration",
+    "WW-Temperatur Aktueller Wert": "DHW temperature Current value",
+    "WW-Temperatur Sollwert": "DHW temperature Setpoint",
+    "WW-Ladepumpe": "DHW pump",
+    "WW Einmalladung": "DHW single charge",
+    "WW Einmalladung Temperatur": "DHW single charge temperature",
+    "WW-Zirkulation Ist-Temperatur": "Temperature of DHW circulation Current value",
+    "WW-Zirkulationspumpe": "DHW circulation pump",
+    "WW-Kreis": "DHW circuit",
+    # Räume der Automatik (`beispielautomatik.py`).
+    "Wohnzimmer": "Living room",
+    "Küche": "Kitchen",
+    "Bad": "Bathroom",
+}
+UEBERSETZUNG = {"en": ENGLISCH}
+
+# Auswahltexte, die eine englische Anlage mitliefert (`optionen`), aus der Geräte-Datenbank.
+AUSWAHL_OID = {"sensor.betriebsart": "2/9", "select.betriebswahl": "3/50"}
+
+
+def _auswahltexte(sprache: str) -> dict[str, dict[int, str]]:
+    """Die Auswahltexte der Datenpunkte in `AUSWAHL_OID` in dieser Sprache."""
+    datenbank = json.loads((KOMPONENTE / "device_db.json").read_text(encoding="utf-8"))
+    tabellen = datenbank["sprachen"][sprache]["enums"]
     return {
-        "id": "anlage_kesselhaus",
-        "name": "Kesselhaus",
-        "kesselwert": "leistung",
-        "teile": TEILE,
+        kennung: {int(wert): text for wert, text in tabellen[oid].items()}
+        for kennung, oid in AUSWAHL_OID.items()
     }
 
 
-def zustaende(ueberschreiben: dict[str, dict] | None = None) -> dict:
+def text_in(sprache: str, text: str | None) -> str | None:
+    """Ein Name oder Zustand in der Sprache; Zahlen und `on`/`off` bleiben."""
+    if sprache == "de" or text is None:
+        return text
+    return UEBERSETZUNG[sprache].get(text, text)
+
+
+def teile(sprache: str = "de") -> list[dict]:
+    """Die Anlagenteile in einer Sprache, so wie eine Anlage dieser Sprache sie meldet.
+
+    Der deutsche Name bleibt als `name_de` stehen: Daran erkennen die Muster einen Datenpunkt.
+    """
+    if sprache == "de":
+        return TEILE
+    auswahl = _auswahltexte(sprache)
+    fertig = copy.deepcopy(TEILE)
+    for anlagenteil in fertig:
+        for eintrag in anlagenteil["entitaeten"]:
+            eintrag["name_de"] = eintrag["name"]
+            eintrag["name"] = text_in(sprache, eintrag["name"])
+            eintrag["zustand"] = text_in(sprache, eintrag["zustand"])
+            if optionen := eintrag["attribute"].get("options"):
+                eintrag["attribute"]["options"] = [text_in(sprache, o) for o in optionen]
+            if eintrag["entity_id"] in auswahl:
+                eintrag["optionen"] = auswahl[eintrag["entity_id"]]
+    return fertig
+
+
+def anlage(sprache: str = "de") -> dict:
+    """Die Beispielanlage als Ganzes, wie `dashboard._anlagen` sie liefert."""
+    return {
+        "id": "anlage_kesselhaus",
+        "name": text_in(sprache, "Kesselhaus"),
+        "kesselwert": "leistung",
+        "teile": teile(sprache),
+    }
+
+
+def buch(sprache: str = "de"):
+    """Das Wörterbuch der Oberfläche als Aufruf, wie `texte.Woerterbuch` es für `en` liefert."""
+    if sprache == "de":
+        return None
+    eintraege = json.loads(
+        (KOMPONENTE / "sprachen" / f"{sprache}.json").read_text(encoding="utf-8")
+    )
+    return lambda text: eintraege.get(text, text)
+
+
+def zustaende(ueberschreiben: dict[str, dict] | None = None, sprache: str = "de") -> dict:
     """Die Zustandstabelle von Home Assistant, nachgebildet.
 
     ``ueberschreiben`` setzt einzelne Zustände für ein einzelnes Bild – so
@@ -361,7 +487,7 @@ def zustaende(ueberschreiben: dict[str, dict] | None = None) -> dict:
     anliegende Störung.
     """
     tabelle: dict[str, dict] = {}
-    for anlagenteil in TEILE:
+    for anlagenteil in teile(sprache):
         for eintrag in anlagenteil["entitaeten"]:
             attribute = {"friendly_name": eintrag["name"], **eintrag["attribute"]}
             if eintrag["einheit"]:
@@ -375,7 +501,7 @@ def zustaende(ueberschreiben: dict[str, dict] | None = None) -> dict:
         eintrag = tabelle.setdefault(
             kennung, {"entity_id": kennung, "state": "unknown", "attributes": {}}
         )
-        eintrag["state"] = geaendert.get("state", eintrag["state"])
+        eintrag["state"] = text_in(sprache, geaendert.get("state", eintrag["state"]))
         eintrag["attributes"] = {**eintrag["attributes"], **geaendert.get("attributes", {})}
     return tabelle
 
@@ -393,9 +519,9 @@ STANDBILD = {
 }
 
 
-def karte() -> dict:
+def karte(sprache: str = "de") -> dict:
     """Das Schaubild der Beispielanlage, so wie es die Anlage bekäme."""
-    ergebnis = schema_modul().anlagenschema(TEILE)
+    ergebnis = schema_modul().anlagenschema(teile(sprache), buch=buch(sprache))
     if not ergebnis:
         raise SystemExit("Die Beispielanlage ergibt kein Schaubild.")
     return ergebnis
