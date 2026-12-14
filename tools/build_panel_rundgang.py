@@ -18,7 +18,9 @@ einem fremden Element – `ha-icon` – und holt seine Aufteilung über
 * ``ha-icon`` wird aus den Symbolpfaden bedient, die das installierte
   Home-Assistant-Frontend mitbringt. Die Symbole sind damit die echten.
 
-    python tools/build_panel_rundgang.py
+    python tools/build_panel_rundgang.py [--sprache en]
+
+Mit `--sprache en` entsteht dieselbe Folge auf Englisch, abgelegt als `<name>_en.<endung>`.
 
 Voraussetzung ist eine Umgebung mit Home Assistant **und** dessen
 Frontend-Paket; ohne die bricht der Lauf mit einem Hinweis ab. Ins Repository
@@ -27,6 +29,7 @@ kommen nur das fertige GIF und die Standbilder der Reiter.
 
 from __future__ import annotations
 
+import argparse
 import glob
 import http.server
 import json
@@ -41,10 +44,16 @@ import threading
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from beispielanlage import KOMPONENTE, WURZEL, anlage, zustaende
+from beispielanlage import KOMPONENTE, SPRACHEN, WURZEL, anlage, text_in, zustaende
 from beispielautomatik import automatik_daten
 
 ZIEL = WURZEL / "assets" / "panel_rundgang.gif"
+
+
+def ziel(datei: Path, sprache: str = "de") -> Path:
+    """Wohin ein Bild in dieser Sprache kommt: Deutsch ohne Zusatz, sonst `<name>_<sprache>`."""
+    return datei if sprache == "de" else datei.with_stem(f"{datei.stem}_{sprache}")
+
 
 BREITE, HOEHE = 1900, 1060
 GIF_BREITE = 1200
@@ -207,27 +216,56 @@ def _symbolnamen(daten: dict) -> set[str]:
     return {n for n in namen if n}
 
 
-def presets() -> dict[str, str]:
+def presets(sprache: str = "de") -> dict[str, str]:
     """Die Klartexte der Betriebsarten aus der Übersetzung der Integration.
 
     Home Assistant setzt sie über `formatEntityAttributeValue` ein; ohne sie
     stünde am Thermostat die nackte Zahl, die die Anlage liefert.
     """
-    datei = KOMPONENTE / "translations" / "de.json"
+    datei = KOMPONENTE / "translations" / f"{sprache}.json"
     texte = json.loads(datei.read_text(encoding="utf-8"))
     pfad = texte.get("entity", {}).get("climate", {}).get("heatnexus_climate", {})
     return pfad.get("state_attributes", {}).get("preset_mode", {}).get("state", {})
 
 
-def panel_daten() -> dict:
-    """Die Aufteilung, die die Oberfläche sonst über den Websocket holt."""
+def woerterbuch(sprache: str = "de"):
+    """Das Wörterbuch der Oberfläche, wie `heatnexus/panel_daten` es benutzt."""
+    from custom_components.heatnexus.texte import Woerterbuch
+
+    return Woerterbuch(sprache)
+
+
+def panel_daten(sprache: str = "de") -> dict:
+    """Die Aufteilung, die die Oberfläche sonst über den Websocket holt.
+
+    Übersetzt wie in `panel.panel_daten`: die Nutzlast im Baum, der Rest reist als Wörterbuch mit.
+    """
+    from custom_components.heatnexus.dashboard.anlagen import anlage_in_sprache
     from custom_components.heatnexus.panel import anlage_daten
 
+    buch = woerterbuch(sprache)
+    nutzdaten = anlage_daten(anlage(sprache), "sensor.aussentemperatur", buch=buch)
     return {
-        "anlagen": [anlage_daten(anlage(), "sensor.aussentemperatur")],
+        "anlagen": [anlage_in_sprache(nutzdaten, buch, buch)],
         "uebersteuerung": {},
         "aussentemperatur": "sensor.aussentemperatur",
+        "texte": buch.fuer_frontend,
+        "zustaende": buch.zustaende,
+        "sprache": buch.sprache,
     }
+
+
+def automatik(sprache: str = "de") -> dict:
+    """Die Antwort von `heatnexus/automatik`; Begründungen übersetzt wie in `automatik/laufzeit.py`."""
+    from custom_components.heatnexus.texte import uebersetze_baum
+
+    daten = uebersetze_baum(automatik_daten(), woerterbuch(sprache), {"begruendung", "text"})
+    # Anlage und Räume tragen Namen, die der Nutzer vergibt; sie kommen in seiner Sprache.
+    for kreis in daten["heizkreise"]:
+        kreis["anlage"] = text_in(sprache, kreis["anlage"])
+        for raum in kreis["kennwerte"]["raeume"]:
+            raum["name"] = text_in(sprache, raum["name"])
+    return daten
 
 
 SEITE = """<!doctype html><meta charset="utf-8">
@@ -242,7 +280,7 @@ SEITE = """<!doctype html><meta charset="utf-8">
 </style>
 <div id="halter"></div>
 <script type="module">
-import { DATEN, STATES, MDI, REITER, ZIEL, DIALOG, PHASE, PRESETS, AUTOMATIK } from "./auftritt.js";
+import { DATEN, STATES, MDI, REITER, ZIEL, DIALOG, PHASE, PRESETS, AUTOMATIK, SPRACHE, VERLAUF } from "./auftritt.js";
 
 // Die Bewegung an dieselbe Stelle stellen wie beim bewegten Schaubild.
 const halt = document.createElement("style");
@@ -274,16 +312,19 @@ await import("./frontend/heatnexus-panel.js");
 
 const hass = {
   states: STATES,
+  language: SPRACHE,
+  locale: { language: SPRACHE, number_format: "language" },
   themes: { darkMode: true },
   callWS: async (nachricht) =>
     ({ "heatnexus/panel_daten": DATEN, "heatnexus/automatik": AUTOMATIK })[nachricht.type] || {},
   callService: async () => {},
-  // Wie Home Assistant bei deutscher Sprache: Dezimalkomma, Ein und Aus statt on und off.
+  // Wie Home Assistant in der Sprache: Deutsch mit Dezimalkomma und Ein/Aus, Englisch mit Punkt und On/Off.
   formatEntityState: (zustand) => {
     const einheit = zustand.attributes && zustand.attributes.unit_of_measurement;
     const roh = String(zustand.state);
-    const zahl = /^-?[0-9]+[.][0-9]+$/.test(roh) ? roh.replace(".", ",") : roh;
-    const wert = { on: "Ein", off: "Aus" }[zahl] || zahl;
+    const deutsch = SPRACHE === "de";
+    const zahl = deutsch && /^-?[0-9]+[.][0-9]+$/.test(roh) ? roh.replace(".", ",") : roh;
+    const wert = (deutsch ? { on: "Ein", off: "Aus" } : { on: "On", off: "Off" })[zahl] || zahl;
     return einheit ? wert + " " + einheit : wert;
   },
   localize: (schluessel) => schluessel,
@@ -322,7 +363,7 @@ schritt.textContent =
 // Die Verlaufskarte braucht das Frontend von Home Assistant; leer stünde sie als Falschaussage im Bild.
 for (const karte of (element.shadowRoot || element).querySelectorAll(".karte")) {
   const kopf = karte.querySelector("h2, h3");
-  if (kopf && kopf.textContent.trim().startsWith("Verlauf (")) karte.remove();
+  if (kopf && kopf.textContent.trim().startsWith(VERLAUF)) karte.remove();
 }
 
 // **Eine Karte nach oben holen, ohne zu rollen.** Gerollt wurde vorher mit
@@ -358,21 +399,31 @@ if (DIALOG) {
 
 
 def _auftritt_schreiben(
-    ordner: Path, daten: dict, auftritt: dict, mdi: dict, klartexte: dict, phase: float
+    ordner: Path,
+    daten: dict,
+    auftritt: dict,
+    mdi: dict,
+    klartexte: dict,
+    phase: float,
+    sprache: str = "de",
 ) -> None:
     """Die Datei mit Daten, Zuständen, Reiter und Bewegungsschritt."""
+    buch = woerterbuch(sprache)
+    gesucht = auftritt.get("ziel")
     (ordner / "auftritt.js").write_text(
         "export const DATEN = " + json.dumps(daten, ensure_ascii=False) + ";\n"
         "export const STATES = "
-        + json.dumps(zustaende(auftritt.get("zustand")), ensure_ascii=False)
+        + json.dumps(zustaende(auftritt.get("zustand"), sprache), ensure_ascii=False)
         + ";\n"
         "export const MDI = " + json.dumps(mdi, ensure_ascii=False) + ";\n"
         "export const REITER = " + json.dumps(auftritt["reiter"]) + ";\n"
-        "export const ZIEL = " + json.dumps(auftritt.get("ziel")) + ";\n"
+        "export const ZIEL = " + json.dumps(buch(gesucht) if gesucht else None) + ";\n"
         "export const DIALOG = " + json.dumps(auftritt.get("dialog", False)) + ";\n"
         "export const PHASE = " + json.dumps(round(phase, 2)) + ";\n"
         "export const PRESETS = " + json.dumps(klartexte, ensure_ascii=False) + ";\n"
-        "export const AUTOMATIK = " + json.dumps(automatik_daten(), ensure_ascii=False) + ";\n",
+        "export const AUTOMATIK = " + json.dumps(automatik(sprache), ensure_ascii=False) + ";\n"
+        "export const SPRACHE = " + json.dumps(sprache) + ";\n"
+        "export const VERLAUF = " + json.dumps(buch("Verlauf") + " (", ensure_ascii=False) + ";\n",
         encoding="utf-8",
     )
 
@@ -446,21 +497,21 @@ def _aufnehmen(browser: str, adresse: str, aufnahme: Path):
     raise SystemExit(f"{adresse}: nach vier Versuchen nur ein leeres Bild")
 
 
-def _standbild_schreiben(bild, name: str) -> None:
+def _standbild_schreiben(bild, name: str, sprache: str = "de") -> None:
     from PIL import Image
 
     hoehe = round(HOEHE * STANDBILD_BREITE / BREITE)
-    ziel = WURZEL / "assets" / f"reiter_{name}.png"
-    bild.convert("RGB").resize((STANDBILD_BREITE, hoehe), Image.LANCZOS).save(ziel, optimize=True)
-    print(f"geschrieben: {ziel.relative_to(WURZEL)} ({ziel.stat().st_size / 1024:.0f} kB)")
+    datei = ziel(WURZEL / "assets" / f"reiter_{name}.png", sprache)
+    bild.convert("RGB").resize((STANDBILD_BREITE, hoehe), Image.LANCZOS).save(datei, optimize=True)
+    print(f"geschrieben: {datei.relative_to(WURZEL)} ({datei.stat().st_size / 1024:.0f} kB)")
 
 
-def main() -> None:
+def main(sprache: str = "de") -> None:
     from PIL import Image
 
-    daten = panel_daten()
+    daten = panel_daten(sprache)
     mdi = symbolpfade(_symbolnamen(daten))
-    klartexte = presets()
+    klartexte = presets(sprache)
     print(f"Symbole aus dem Frontend: {len(mdi)}")
     browser = _browser()
     bilder: list[Image.Image] = []
@@ -482,7 +533,7 @@ def main() -> None:
                 threading.Thread(target=server.serve_forever, daemon=True).start()
                 for nummer, auftritt in enumerate(AUFTRITTE):
                     for schritt, (phase, dauer) in enumerate(_schritte(auftritt)):
-                        _auftritt_schreiben(ordner, daten, auftritt, mdi, klartexte, phase)
+                        _auftritt_schreiben(ordner, daten, auftritt, mdi, klartexte, phase, sprache)
                         aufnahme = ordner / f"auftritt_{nummer}_{schritt}.png"
                         bild = _aufnehmen(
                             browser,
@@ -493,7 +544,7 @@ def main() -> None:
                         bilder.append(bild.resize((GIF_BREITE, hoehe), Image.LANCZOS))
                         dauern.append(dauer)
                         if schritt == 0 and "standbild" in auftritt:
-                            _standbild_schreiben(bild, auftritt["standbild"])
+                            _standbild_schreiben(bild, auftritt["standbild"], sprache)
                     print(f"aufgenommen: {auftritt['titel']}")
                 server.shutdown()
         finally:
@@ -507,16 +558,19 @@ def main() -> None:
     tafel = auswahl.quantize(colors=FARBEN, method=Image.Quantize.MEDIANCUT)
     gemeinsam = [b.quantize(palette=tafel, dither=Image.Dither.NONE) for b in bilder]
 
+    gif = ziel(ZIEL, sprache)
     gemeinsam[0].save(
-        ZIEL,
+        gif,
         save_all=True,
         append_images=gemeinsam[1:],
         duration=dauern,
         loop=0,
         optimize=True,
     )
-    print(f"geschrieben: {ZIEL.relative_to(WURZEL)} ({ZIEL.stat().st_size / 1024:.0f} kB)")
+    print(f"geschrieben: {gif.relative_to(WURZEL)} ({gif.stat().st_size / 1024:.0f} kB)")
 
 
 if __name__ == "__main__":
-    main()
+    befehl = argparse.ArgumentParser(description="Rundgang durch die Oberfläche aufnehmen.")
+    befehl.add_argument("--sprache", choices=SPRACHEN, default="de")
+    main(befehl.parse_args().sprache)

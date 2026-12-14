@@ -16,7 +16,9 @@ macht die Aufnahmen, Pillow legt sie zum GIF zusammen.
 Damit kann das Bild nicht auseinanderlaufen: Ändert sich die Bewegung in der
 Oberfläche, ändert sie sich beim nächsten Lauf hier mit.
 
-    python tools/build_schaubild_animation.py
+    python tools/build_schaubild_animation.py [--sprache en]
+
+Mit `--sprache en` stehen Namen, Marken und Zahlen auf Englisch, abgelegt als `…_en.gif` und `…_en_hell.gif`.
 
 Eine Näherung bleibt: `color-mix` löst der Browser auf – im GIF steht das
 Ergebnis, nicht die Rechnung.
@@ -24,6 +26,7 @@ Ergebnis, nicht die Rechnung.
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import re
@@ -34,11 +37,19 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from beispielanlage import KOMPONENTE, WURZEL, karte
+from beispielanlage import KOMPONENTE, SPRACHEN, WURZEL, buch, karte
 
 ZIELE = {
     "dunkel": WURZEL / "assets" / "anlagenschema_animation.gif",
     "hell": WURZEL / "assets" / "anlagenschema_animation_hell.gif",
+}
+# Je Sprache dieselben Farbsätze; die Namen folgen `verbindung_en_hell.svg`.
+ZIELE_JE_SPRACHE = {
+    "de": ZIELE,
+    "en": {
+        "dunkel": WURZEL / "assets" / "anlagenschema_animation_en.gif",
+        "hell": WURZEL / "assets" / "anlagenschema_animation_en_hell.gif",
+    },
 }
 STIL_DATEI = KOMPONENTE / "frontend" / "stil.js"
 
@@ -176,8 +187,15 @@ def _farbe(anteil: float, warm: str, kalt: str) -> str:
     return f"color-mix(in oklab, {warm} {round(anteil * 100)}%, {kalt})"
 
 
-def _text(wert: float) -> str:
-    return f"{wert:.1f} °C".replace(".", ",")
+def _text(wert: float, sprache: str = "de") -> str:
+    text = f"{wert:.1f} °C"
+    return text.replace(".", ",") if sprache == "de" else text
+
+
+def _wort(text: str, sprache: str = "de") -> str:
+    """Ein Wort der Oberfläche in der Sprache, aus `sprachen/<sprache>.json`."""
+    uebersetzen = buch(sprache)
+    return uebersetzen(text) if uebersetzen and text else text
 
 
 def _fluss(karte_daten: dict, lage: dict) -> str:
@@ -318,14 +336,14 @@ def _heizkoerper(karte_daten: dict, lage: dict, temperatur: dict | None = None) 
     return "".join(teile)
 
 
-def _speicher(karte_daten: dict, lage: dict) -> str:
+def _speicher(karte_daten: dict, lage: dict, sprache: str = "de") -> str:
     """„lädt" / „entlädt" – dieselbe Rechnung wie in der Oberfläche."""
     teile = []
     for eintrag in karte_daten["speicher"]:
         laedt = _laedt(eintrag, lage)
         zieht = _zieht(eintrag, lage)
         klasse = "laedt" if laedt else ("entlaedt" if zieht else "")
-        text = "lädt" if laedt else ("entlädt" if zieht else "")
+        text = _wort("lädt" if laedt else ("entlädt" if zieht else ""), sprache)
         teile.append(
             f'<div class="speicher {klasse}" style="left:{eintrag["left"]};'
             f'top:{eintrag["top"]}">{text}</div>'
@@ -333,13 +351,15 @@ def _speicher(karte_daten: dict, lage: dict) -> str:
     return "".join(teile)
 
 
-def _werte(karte_daten: dict, lage: dict) -> str:
+def _werte(karte_daten: dict, lage: dict, sprache: str = "de") -> str:
     teile = []
     for element in karte_daten["elements"]:
         wert = lage["werte"].get(element["entity"])
         if wert is None:
             continue
-        text = f"{round(wert)} %" if element["entity"].endswith("leistung") else _text(wert)
+        text = (
+            f"{round(wert)} %" if element["entity"].endswith("leistung") else _text(wert, sprache)
+        )
         stil = element["style"]
         teile.append(
             f'<div class="marke-wert" style="left:{stil["left"]};top:{stil["top"]}">{text}</div>'
@@ -347,7 +367,9 @@ def _werte(karte_daten: dict, lage: dict) -> str:
     return "".join(teile)
 
 
-def aufnahme(karte_daten: dict, bild_nr: int, sekunde: float, farbsatz: str) -> str:
+def aufnahme(
+    karte_daten: dict, bild_nr: int, sekunde: float, farbsatz: str, sprache: str = "de"
+) -> str:
     """Eine einzelne Aufnahme als HTML-Block."""
     lage = zustand(bild_nr)
     quelle = karte_daten["image"] if farbsatz == "hell" else karte_daten["dark_mode_image"]
@@ -364,18 +386,20 @@ def aufnahme(karte_daten: dict, bild_nr: int, sekunde: float, farbsatz: str) -> 
         f"{_fluss(karte_daten, lage)}"
         f"{_glut(karte_daten, lage)}"
         f"{_heizkoerper(karte_daten, lage)}"
-        f"{_speicher(karte_daten, lage)}"
-        f"{_werte(karte_daten, lage)}"
+        f"{_speicher(karte_daten, lage, sprache)}"
+        f"{_werte(karte_daten, lage, sprache)}"
         f"{_senkrecht(karte_daten, lage)}"
         f"{_pumpen(karte_daten, lage)}"
         f"</div></div>"
     )
 
 
-def seite(karte_daten: dict, nummern: list[int], farbsatz: str) -> str:
+def seite(karte_daten: dict, nummern: list[int], farbsatz: str, sprache: str = "de") -> str:
     """Mehrere Aufnahmen untereinander – eine Browseraufnahme reicht dann."""
     grund = UNTERGRUND[farbsatz]
-    bloecke = "".join(aufnahme(karte_daten, n, n * BILD_DAUER_MS / 1000, farbsatz) for n in nummern)
+    bloecke = "".join(
+        aufnahme(karte_daten, n, n * BILD_DAUER_MS / 1000, farbsatz, sprache) for n in nummern
+    )
     werte = "".join(f"{name}:{wert};" for name, wert in paletten()[THEMA[farbsatz]].items())
     return (
         "<!doctype html><meta charset='utf-8'><style>"
@@ -426,7 +450,7 @@ def _farbtafel(bilder: list) -> object:
     return streifen.quantize(colors=FARBEN, method=Image.Quantize.MEDIANCUT)
 
 
-def _aufnehmen(daten: dict, browser: str, farbsatz: str, arbeit: Path) -> list:
+def _aufnehmen(daten: dict, browser: str, farbsatz: str, arbeit: Path, sprache: str = "de") -> list:
     """Alle Aufnahmen eines Farbsatzes, Seite für Seite."""
     from PIL import Image
 
@@ -434,7 +458,7 @@ def _aufnehmen(daten: dict, browser: str, farbsatz: str, arbeit: Path) -> list:
     for anfang in range(0, BILDER, JE_SEITE):
         nummern = list(range(anfang, min(anfang + JE_SEITE, BILDER)))
         html = arbeit / f"seite_{farbsatz}_{anfang}.html"
-        html.write_text(seite(daten, nummern, farbsatz), encoding="utf-8")
+        html.write_text(seite(daten, nummern, farbsatz, sprache), encoding="utf-8")
         aufnahme_datei = arbeit / f"seite_{farbsatz}_{anfang}.png"
         subprocess.run(
             [
@@ -458,12 +482,12 @@ def _aufnehmen(daten: dict, browser: str, farbsatz: str, arbeit: Path) -> list:
     return bilder
 
 
-def main() -> None:
-    daten = karte()
+def main(sprache: str = "de") -> None:
+    daten = karte(sprache)
     browser = _browser()
     with tempfile.TemporaryDirectory() as ordner:
-        for farbsatz, ziel in ZIELE.items():
-            bilder = _aufnehmen(daten, browser, farbsatz, Path(ordner))
+        for farbsatz, ziel in ZIELE_JE_SPRACHE[sprache].items():
+            bilder = _aufnehmen(daten, browser, farbsatz, Path(ordner), sprache)
             _schreiben(bilder, ziel)
 
 
@@ -490,7 +514,9 @@ def _schreiben(bilder: list, ziel: Path) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    befehl = argparse.ArgumentParser(description="Das bewegte Schaubild aufnehmen.")
+    befehl.add_argument("--sprache", choices=SPRACHEN, default="de")
+    main(befehl.parse_args().sprache)
     # Der Ablauf ist Teil des Ergebnisses: Wer ihn ändert, sieht hier, was
     # das GIF zeigt, ohne es öffnen zu müssen.
     print(json.dumps({"bilder": BILDER, "dauer_ms": BILD_DAUER_MS}, ensure_ascii=False))
