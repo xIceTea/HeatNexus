@@ -176,11 +176,11 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
     </svg>
 
     <div class="zug">
-      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>PuroWIN</h3><p>Hackgut, wahlweise Pellets</p><span class="stand geprueft">Geprüft</span></div>
-      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>BioWIN</h3><p>Pellets, auch BioWIN 2 und PelletsWIN</p><span class="stand fremd">Bei Nutzern im Einsatz</span></div>
-      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>LogWIN</h3><p>Scheitholz, auch VarioWIN</p><span class="stand fremd">Bei Nutzern im Einsatz</span></div>
-      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>DuoWIN</h3><p>Pellets und Scheitholz</p><span class="stand fremd">Bei Nutzern im Einsatz</span></div>
-      <div class="serie"><svg><use href="#sym-waermepumpe"/></svg><h3>AeroWIN</h3><p>Wärmepumpe</p><span class="stand fremd">Bei Nutzern im Einsatz</span></div>
+      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>PuroWIN</h3><p>Hackgut, wahlweise Pellets</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>BioWIN</h3><p>Pellets, auch BioWIN 2 und PelletsWIN</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>LogWIN</h3><p>Scheitholz, auch VarioWIN</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>DuoWIN</h3><p>Pellets und Scheitholz</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-waermepumpe"/></svg><h3>AeroWIN</h3><p>Wärmepumpe</p><span class="stand geprueft">Unterstützt</span></div>
     </div>
 
     <details class="alle">
@@ -191,17 +191,17 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
           <table class="tabelle">
             <thead><tr><th>Baureihe</th><th>Brennstoff</th><th>Stand</th></tr></thead>
             <tbody>
-              <tr><td>PuroWIN</td><td>Hackgut, wahlweise Pellets</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-              <tr><td>BioWIN, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN</td><td>Pellets</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>LogWIN Klassik und Premium, VarioWIN</td><td>Scheitholz</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>DuoWIN</td><td>Pellets und Scheitholz</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>AeroWIN, AeroWIN DELUXE</td><td>Strom</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>BioWIN Alpha</td><td>Pellets</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-              <tr><td>FireWIN, SilvaWIN, BioWIN XL</td><td>Pellets, Scheitholz</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-<tr><td>Andere Wärmepumpen</td><td>Strom</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-              <tr><td>MinoWIN, MultiWIN 2 Plus</td><td>Gas</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-              <tr><td>Andere Gas- und Ölkessel, Brennwerttherme</td><td>Gas, Öl</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-              <tr><td>E-Heizung, Automatik- und Zusatzkessel</td><td>—</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
+              <tr><td>PuroWIN</td><td>Hackgut, wahlweise Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>BioWIN, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN</td><td>Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>LogWIN Klassik und Premium, VarioWIN</td><td>Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>DuoWIN</td><td>Pellets und Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>AeroWIN, AeroWIN DELUXE</td><td>Strom</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>BioWIN Alpha</td><td>Pellets</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>FireWIN, SilvaWIN, BioWIN XL</td><td>Pellets, Scheitholz</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+<tr><td>Andere Wärmepumpen</td><td>Strom</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>MinoWIN, MultiWIN 2 Plus</td><td>Gas</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>Andere Gas- und Ölkessel, Brennwerttherme</td><td>Gas, Öl</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>E-Heizung, Automatik- und Zusatzkessel</td><td>—</td><td><span class="stand offen">Vorbereitet</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -210,24 +210,24 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
           <table class="tabelle">
             <thead><tr><th>Anlagenteil</th><th>Stand</th></tr></thead>
             <tbody>
-              <tr><td>InfoWIN Touch</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-<tr><td>InfoWIN Plus</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-<tr><td>UML / UMLZ Heizkreismodul</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-              <tr><td>B-PLMi Pufferlademodul</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-              <tr><td>ZSP Pumpen- und Relaismodul</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-              <tr><td>Infinity PLUS und Infinity PLUS Wall</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>Pufferspeicher am Kessel</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>Hybridmanager der BioWIN Hybrid</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>Solar, Kaskade, Umschaltung, weitere Puffer</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
+              <tr><td>InfoWIN Touch</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+<tr><td>InfoWIN Plus</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+<tr><td>UML / UMLZ Heizkreismodul</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>B-PLMi Pufferlademodul</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>ZSP Pumpen- und Relaismodul</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>Infinity PLUS Wall</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>Infinity PLUS</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>Pufferspeicher am Kessel</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>Hybridmanager der BioWIN Hybrid</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>Solar, Kaskade, Umschaltung, weitere Puffer</td><td><span class="stand offen">Vorbereitet</span></td></tr>
             </tbody>
           </table>
         </div>
       </div>
       <p class="nachsatz">
-        „Geprüft“ heißt: im täglichen Betrieb an der Entwickleranlage.
-„Bei Nutzern im Einsatz“ heißt: Nutzer betreiben das Gerät mit HeatNexus, Rückmeldungen liegen vor.
-„Ohne Rückmeldung“ heißt: Das Gerät steht mit Namen, Einheiten und Auswahlwerten in der
-mitgelieferten Datenbank und wird erkannt, eine Rückmeldung fehlt noch.
+        „Unterstützt“ heißt: an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export.
+„Vorbereitet“ heißt: Das Gerät steht mit Namen, Einheiten und Auswahlwerten in der
+mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage.
 </p>
     </details>
 

@@ -384,7 +384,6 @@ a.k:hover { box-shadow: 0 0 0 1px var(--linie-stark); }
 .serie .stand { margin-top: 14px; }
 .stand::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--leise); }
 .stand.geprueft::before { background: var(--gut); }
-.stand.fremd::before { background: var(--kalt); }
 
 /* Die vollständige Liste klappt auf, damit die Karten oben lesbar bleiben. */
 .alle { margin-top: 28px; border-top: 1px solid var(--linie); }
