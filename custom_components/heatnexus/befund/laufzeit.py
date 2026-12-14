@@ -66,6 +66,10 @@ MINDESTLAUFZEIT = "/20/28/0"
 # Nennleistung: PuroWIN führt sie unter `39/61`, andere Wärmeerzeuger unter `11/2`.
 NENN = ("/39/61/0", "/11/2/0")
 KESSEL = {"starts": STARTS, "bh": BH, "leistung": LEISTUNG}
+# `2/0` Alarmcode: Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
+ALARMCODE = "/2/0/0"
+# Über dem gemeldeten Bereich; die Anlage meldet so „kein Code“.
+KEIN_CODE = 65535
 SCHLUESSEL = f"{DOMAIN}_befund"
 # Neue Sammler eines Eintrags; neuer Stand einer Anlage.
 SIGNAL_NEU = f"{DOMAIN}_befund_neu_{{}}"
@@ -125,6 +129,18 @@ def kessel_mit_startzaehler(coordinator: Any) -> list[str]:
     return sorted({k[: -len(STARTS)] for k in adressen if k.endswith(STARTS)})
 
 
+def takt_der_baureihe(coordinator: Any, prefix: str) -> dict[str, Any]:
+    """Grenze je Start und Einstellungen der Baureihe des Kessels; leer ohne Beleg."""
+    for d in (coordinator.data or {}).get("devices") or []:
+        if str(d.get("oid") or "").startswith(f"{prefix}/") and d.get("fct_type") is not None:
+            takt = geraete.BEFUND.get(d["fct_type"], {}).get("takt") or {}
+            klassen = getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
+            if takt.get("klassen") and klassen.get(prefix.split("/")[2]) not in takt["klassen"]:
+                return {}
+            return takt
+    return {}
+
+
 def _waermeerzeuger(fct_type: Any) -> bool:
     try:
         return geraete.SCHAUBILD_ARTEN.get(int(fct_type)) == "kessel"
@@ -148,9 +164,9 @@ def abruf(coordinator: Any) -> set[str]:
     kreise = {d.get("prefix") for d in beschreibungen if d.get("type") == "climate"}
     je_kreis = (*HEIZKREIS.values(), RESTZEIT, BETRIEBSWAHL)
     adressen = {f"{p}{a}" for p in kreise if p for a in je_kreis}
-    adressen |= {
-        f"{p}{a}" for p in kessel_mit_startzaehler(coordinator) for a in (*KESSEL.values(), *NENN)
-    }
+    for p in kessel_mit_startzaehler(coordinator):
+        einstellungen = takt_der_baureihe(coordinator, p).get("einstellungen", ())
+        adressen |= {f"{p}{a}" for a in (*KESSEL.values(), *NENN, ALARMCODE, *einstellungen)}
     adressen |= {a for a in vorhanden if a.endswith(MINDESTLAUFZEIT)}
     return (adressen & vorhanden) | messgrundlage.abruf(daten)
 
@@ -444,6 +460,7 @@ class Sammler:
             nenn, leistung = self._nenn(p), self._wert(p, LEISTUNG)
             kw = leistung / 100 * nenn if leistung is not None and nenn else None
             zaehler = {"starts": self._wert(p, STARTS), "bh": self._wert(p, BH), "kw": kw}
+            zaehler["stoerung"] = self._wert(p, ALARMCODE) not in (None, 0, KEIN_CODE)
             geschlossen |= self.archiv.messen_kessel(p, zeit, zaehler)
             laeuft = None if leistung is None else leistung > 0
             self.archiv.kessel_lauf(p, zeit, laeuft, self._mindestlaufzeit())
@@ -627,12 +644,35 @@ class Sammler:
 
     def _kessel(self, prefix: str) -> auswertung.Kessel:
         starts, bh = self._wert(prefix, STARTS), self._wert(prefix, BH)
+        takt = takt_der_baureihe(self.coordinator, prefix)
         return auswertung.Kessel(
             kennung=prefix,
             name=getattr(self.coordinator, "label", "") or prefix,
             nennleistung=self._nenn(prefix),
             zaehler=(starts, bh) if starts and bh else None,
+            taktgrenze_h=takt.get("grenze_h"),
+            einstellungen=self._einstellungen(prefix, takt) if takt else (),
         )
+
+    def _einstellungen(
+        self, prefix: str, takt: dict[str, Any]
+    ) -> tuple[tuple[str, float, str], ...]:
+        """Gelesene Einstellungen zum Takt mit Namen und Einheit der Erkennung; ohne Wert entfällt eine."""
+        oids = (self.coordinator.data or {}).get("oids") or {}
+        eigene = f"{prefix}{MINDESTLAUFZEIT}"
+        mindest = (
+            [eigene]
+            if eigene in oids
+            else [a for a in sorted(oids) if a.endswith(MINDESTLAUFZEIT)][:1]
+        )
+        adressen = [*mindest, *(f"{prefix}{a}" for a in takt.get("einstellungen", ()))]
+        beschrieben = {d.get("oid"): d for d in (self.coordinator.data or {}).get("devices") or []}
+        gelesen = []
+        for adresse in adressen:
+            d, wert = beschrieben.get(adresse), get_oid_value(self.coordinator, adresse)
+            if d and d.get("name") and wert is not None:
+                gelesen.append((d["name"], wert, d.get("unit") or ""))
+        return tuple(gelesen)
 
     def heiztage(self) -> dict[str, bool]:
         kennungen = [b["device_id"] for b in self.kreise()]

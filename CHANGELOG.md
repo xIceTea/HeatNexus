@@ -13,6 +13,12 @@ wenn dort Vorabversionen zugelassen sind.
 **Reparaturen**
 - Ein Hinweis meldet Module, deren Uhr mehr als 5 Minuten falsch geht ([#140](https://github.com/xIceTea/HeatNexus/discussions/140)).
 
+### Geändert
+
+**Auswertung**
+- Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
+- BioWIN 2: Die Laufzeit je Start zeigt unter einer Stunde einen Hinweis.
+
 ## [1.17.0] - 2026-12-14
 
 ### Highlight: Schonender Abruf am InfoWIN Touch, Menüansicht und Lager
