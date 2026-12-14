@@ -24,6 +24,7 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 
 **Verbindung**
 - Am InfoWIN Touch ab 3.3.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Der Diagnose-Export zeigt Zustand und Zähler von Modbus TCP.
 - AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen kommen ab Touch 3.6.2 über Modbus TCP.
 
 ### Geändert

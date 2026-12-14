@@ -83,3 +83,15 @@ async def test_eine_ipv6_adresse_steht_nicht_im_export(diagnostics, hass):
     daten = await diagnostics.async_get_config_entry_diagnostics(hass, _eintrag(host, koordinator))
 
     assert host not in json.dumps(daten)
+
+
+async def test_der_export_nennt_den_zustand_von_modbus(diagnostics, hass):
+    koordinator = _coordinator()
+    zustand = {"an": True, "grund": None, "basen": {"60": 1000}, "zaehler": {"modbus": 12}}
+    koordinator.client.modbus_zustand = lambda: zustand
+
+    daten = await diagnostics.async_get_config_entry_diagnostics(
+        hass, _eintrag("192.0.2.10", koordinator)
+    )
+
+    assert daten["anlagen"]["anlage_1"]["modbus"] == zustand
