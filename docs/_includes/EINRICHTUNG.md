@@ -336,6 +336,36 @@ Daraus entsteht je Quelle ein eigenes Gerät mit einer Entität
 *Wärmelieferung*. Sie erscheint im Schaubild, in der Übersicht der eigenen
 Oberfläche und lässt sich wie jede andere Entität in Automationen verwenden.
 
+## Energy Pilot der Wärmepumpe
+
+Mit dem Energy Pilot läuft die Wärmepumpe bevorzugt, wenn Strom günstig ist,
+etwa bei PV-Überschuss oder niedrigem Strompreis. Ist er an der Wärmepumpe
+noch nicht aktiv, fragt die Einrichtung, ob er laufen soll. Die Umstellung
+beginnt, sobald die Einrichtung abgeschlossen ist. HeatNexus schaltet die
+Wärmepumpe dafür kurz aus und wieder ein, sie steht dabei bis zu 20 Minuten.
+Ist der Energy Pilot schon aktiv, ändert HeatNexus daran nichts. Später zeigt
+und startet die Entität „Energy Pilot aktivieren“ die Umstellung.
+
+Strompreise aus Home Assistant liefert HeatNexus, sobald unter *Konfigurieren
+→ Steuerung* „Strompreise an den Energy Pilot liefern (Vorschau)“ eingeschaltet
+ist. Unter „Preis-Entität“ wählt man die Quelle, am besten einen Marktpreis wie
+EPEX Spot. Die Entität braucht das Attribut `data` mit den Preisen des ganzen
+Tages, in ct/kWh, €/kWh oder €/MWh. Dazu muss „Energy Pilot aktivieren“ auf
+„Ja“ stehen und „Betriebswahl Energy Pilot“ auf „Variable Stromtarife“ oder
+„PV-Überschuss und variable Stromtarife“. HeatNexus schreibt dann jede Minute
+den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne
+Haken schreibt HeatNexus nichts. Nimmt die Wärmepumpe den Preis nicht an,
+liefert HeatNexus keine Preise mehr, stellt die Preiskategorie auf „Mittel“
+und meldet das unter *Einstellungen → System → Reparaturen*.
+
+Der Sensor **Preisquelle** am Gerät der Wärmepumpe nennt, woher sie ihre
+Preise hat: „Home Assistant“, „Bediengerät“, „Keine“ oder „Lieferung aus“.
+Hat das Bediengerät selbst einen Tarif oder keinen Tarifdienst, liefert
+HeatNexus keine Preise.
+
+Preise der Anlage, etwa je kWh, tragen die Währung, die die Anlage unter
+„Währung“ führt. Nennt sie keine, gilt die Währung von Home Assistant.
+
 ## Darstellung
 
 - **Sprache** wirkt auf zweierlei. Die Namen der Datenpunkte kommen dann aus
