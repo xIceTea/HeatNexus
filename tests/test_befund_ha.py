@@ -124,9 +124,10 @@ async def test_kessel_vermerkt_den_alarmcode_je_stunde(hass, anlage):
     assert [s.get("stoerung", False) for s in stunden] == [True, False]
 
 
-def kessel_als(sammler, fct_type):
-    """Der Kessel der Fixture-Anlage bekommt eine Baureihe und eine Einstellung mit Wert."""
+def kessel_als(sammler, fct_type, klasse="1415"):
+    """Der Kessel der Fixture-Anlage bekommt Baureihe, Geräteklasse und eine Einstellung mit Wert."""
     daten = sammler.coordinator.data
+    sammler.coordinator.client.geraeteklasse = {KESSEL.split("/")[2]: klasse}
     daten["devices"][1]["fct_type"] = fct_type
     daten["devices"].append(
         {
@@ -143,14 +144,17 @@ def kessel_als(sammler, fct_type):
     daten["oids"][f"{KESSEL}/9/21/0"] = "8"
 
 
-@pytest.mark.parametrize(("fct_type", "status"), [(9, "hinweis"), (25, "unauffaellig")])
-async def test_taktstufe_nur_an_baureihen_mit_grenze(hass, anlage, fct_type, status):
-    """Eine Grenze je Start nennt Windhager nur für die BioWIN 2; die PuroWIN zeigt nur die Messung."""
+@pytest.mark.parametrize(
+    ("fct_type", "klasse", "status"),
+    [(9, "1415", "hinweis"), (9, "1403", "unauffaellig"), (25, "", "unauffaellig")],
+)
+async def test_taktstufe_nur_an_baureihen_mit_grenze(hass, anlage, fct_type, klasse, status):
+    """Eine Grenze je Start nennt Windhager nur für die BioWIN 2; andere Kessel zeigen nur die Messung."""
     from custom_components.heatnexus.befund import kessel
 
     verwaltung, _ = anlage
     sammler = next(iter(verwaltung.sammler.values()))
-    kessel_als(sammler, fct_type)
+    kessel_als(sammler, fct_type, klasse)
     k = sammler._kessel(KESSEL)
     tage = [
         {

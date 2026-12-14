@@ -96,7 +96,7 @@ const HILFE = {
   vorlauf:
     "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3 K unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
   laufzeit:
-    "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden über die letzten 28 Heiztage. Tage, an denen der Alarmcode einen Notbetrieb oder eine Störung meldet, zählen nicht. Eine Norm für die Laufzeit je Start gibt es nicht. Paradigma nennt eine Stunde je Start einen guten Wert. Die Minimale Laufzeit der BioWIN steht ab Werk auf 60 Minuten. Deshalb erscheint an der BioWIN ein Hinweis unter einer Stunde je Start. An anderen Kesseln zeigt die Karte nur die Messung.",
+    "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden über die letzten 28 Heiztage. Tage, an denen der Alarmcode einen Notbetrieb oder eine Störung meldet, zählen nicht. Eine Norm für die Laufzeit je Start gibt es nicht. Paradigma nennt eine Stunde je Start einen guten Wert. Die Minimale Laufzeit der BioWIN 2 steht ab Werk auf 60 Minuten. Deshalb erscheint an der BioWIN 2 ein Hinweis unter einer Stunde je Start. An anderen Kesseln zeigt die Karte nur die Messung.",
   starts:
     "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
   energie:

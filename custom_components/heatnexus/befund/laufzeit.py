@@ -133,7 +133,11 @@ def takt_der_baureihe(coordinator: Any, prefix: str) -> dict[str, Any]:
     """Grenze je Start und Einstellungen der Baureihe des Kessels; leer ohne Beleg."""
     for d in (coordinator.data or {}).get("devices") or []:
         if str(d.get("oid") or "").startswith(f"{prefix}/") and d.get("fct_type") is not None:
-            return geraete.BEFUND.get(d["fct_type"], {}).get("takt") or {}
+            takt = geraete.BEFUND.get(d["fct_type"], {}).get("takt") or {}
+            klassen = getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
+            if takt.get("klassen") and klassen.get(prefix.split("/")[2]) not in takt["klassen"]:
+                return {}
+            return takt
     return {}
 
 
