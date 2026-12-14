@@ -34,7 +34,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Schriften sind in allen Reitern einheitlich und wachsen mit der Schriftgröße von Home Assistant.
 - Karten haben in allen Reitern denselben Innenabstand.
 - Der farbige Schriftzug trägt die Farben des Zeichens.
-- Auswertung, Einrichtung, Kacheln und Schaubild halten Zahl und Einheit beim Zeilenumbruch zusammen.
+- Im ganzen Panel bleiben Zahl und Einheit beim Zeilenumbruch zusammen.
 
 ## [1.17.0] - 2026-12-14
 

@@ -737,7 +737,7 @@ export const EbeneMixin = (Basis) =>
         teile.push(wahl.knoten);
       }
       teile.push(
-        knoten("p", "eb-neben", this._t("Die Sitzung endet beim Schließen oder 15 min, nachdem die Ansicht verlassen wurde.")),
+        knoten("p", "eb-neben", this._t("Die Sitzung endet beim Schließen oder 15\u202fmin, nachdem die Ansicht verlassen wurde.")),
         frist
       );
       if (offen.vorgemerkt) teile.push(knoten("p", "eb-neben eb-vorgemerkt", this._tMit("{n} vorgemerkte Werte gelten mit dem Ende der Sitzung.", { n: offen.vorgemerkt })));

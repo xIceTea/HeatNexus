@@ -67,13 +67,13 @@ const TITEL = {
 };
 
 const HILFE_ABGAS =
-  "Verglichen wird die Abgastemperatur über der Kesseltemperatur im ruhigen Modulationsbetrieb, je Leistungsstufe. Bezug sind die ersten 14 Tage nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Belag am Wärmetauscher hebt den Wert. Laut Windhager kostet jeder Millimeter Aschebelag etwa 5 % Brennstoff. Mit O2-Signal rechnet die Karte den Mehrverlust nach Siegert. Die Raumluft kommt vom Fühler Heizraum aus den Optionen, sonst gelten 20\u202f°C.";
+  "Verglichen wird die Abgastemperatur über der Kesseltemperatur im ruhigen Modulationsbetrieb, je Leistungsstufe. Bezug sind die ersten 14 Tage nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Belag am Wärmetauscher hebt den Wert. Laut Windhager kostet jeder Millimeter Aschebelag etwa 5\u202f% Brennstoff. Mit O2-Signal rechnet die Karte den Mehrverlust nach Siegert. Die Raumluft kommt vom Fühler Heizraum aus den Optionen, sonst gelten 20\u202f°C.";
 
 const HILFE_BRENNSTOFF =
-  "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Die BioWIN zählt ihren Pelletsverbrauch selbst, der LogWIN seine Anheizvorgänge. Je Anheizvorgang gilt die eingestellte Füllmenge, ab Werk der Füllraum des LogWIN Premium. Der LogWIN Klassik fasst 37 kg Buche. Sonst rechnet die Karte aus der erzeugten Wärme, dem Heizwert und 80 % Wirkungsgrad. Ein Rest bei einer Lieferung oder ein später gezählter Vorrat korrigiert die Rechnung. Heizwerte nach LWF-Merkblatt 12.";
+  "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Die BioWIN zählt ihren Pelletsverbrauch selbst, der LogWIN seine Anheizvorgänge. Je Anheizvorgang gilt die eingestellte Füllmenge, ab Werk der Füllraum des LogWIN Premium. Der LogWIN Klassik fasst 37 kg Buche. Sonst rechnet die Karte aus der erzeugten Wärme, dem Heizwert und 80\u202f% Wirkungsgrad. Ein Rest bei einer Lieferung oder ein später gezählter Vorrat korrigiert die Rechnung. Heizwerte nach LWF-Merkblatt 12.";
 
 const HILFE_WAERMEPUMPE =
-  "Die Arbeitszahl hängt vor allem davon ab, wie weit die Wärmepumpe die Wärme von der Luft auf den Vorlauf heben muss. Die Karte rechnet diesen Einfluss mit der Carnot-Zahl heraus. Der Gütegrad ist die erzeugte Wärme geteilt durch die Wärme, die eine ideale Maschine mit demselben Strom liefern würde. Verglichen werden je 5-K-Band der Lufttemperatur die letzten 28 Tage mit den ersten Tagen nach der letzten Verdampferreinigung. Es zählen Tage mit mindestens 4 Stunden Heizbetrieb. Abtauen bleibt in der Arbeitszahl. Warmwasser zählt nicht mit, außer wenn die Wärmepumpe nur den gesamten Strom erfasst. Laut Windhager setzen Laub und Schmutz die Lamellen des Verdampfers zu. Ab 10 % weniger Gütegrad erscheint ein Hinweis, sobald je Band mindestens sieben Tage vorliegen.";
+  "Die Arbeitszahl hängt vor allem davon ab, wie weit die Wärmepumpe die Wärme von der Luft auf den Vorlauf heben muss. Die Karte rechnet diesen Einfluss mit der Carnot-Zahl heraus. Der Gütegrad ist die erzeugte Wärme geteilt durch die Wärme, die eine ideale Maschine mit demselben Strom liefern würde. Verglichen werden je 5-K-Band der Lufttemperatur die letzten 28 Tage mit den ersten Tagen nach der letzten Verdampferreinigung. Es zählen Tage mit mindestens 4 Stunden Heizbetrieb. Abtauen bleibt in der Arbeitszahl. Warmwasser zählt nicht mit, außer wenn die Wärmepumpe nur den gesamten Strom erfasst. Laut Windhager setzen Laub und Schmutz die Lamellen des Verdampfers zu. Ab 10\u202f% weniger Gütegrad erscheint ein Hinweis, sobald je Band mindestens sieben Tage vorliegen.";
 
 const HILFE_PFLEGE =
   "Die Steuerung zählt die Betriebsstunden bis zur nächsten Pflege herunter. Sobald ein Jahr Verlauf vorliegt, beruht das Datum auf den Betriebsstunden des Vorjahrs je Kalendertag. So fällt der Sommer heraus. Sonst beruht es auf der Abnahme der letzten 14 Tage. Ein Sprung des Zählers nach oben gilt als erledigte Pflege. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
@@ -88,17 +88,17 @@ const HILFE = {
   waermespeicher:
     "Die Zahl ist die gemessene Auskühlzeit des Hauses. In dieser Zeit verliert ein Raum ohne Heizung knapp zwei Drittel seines Abstands zur Außentemperatur. Je größer sie ist, desto länger hält das Haus die Wärme. Eine Messung über wenige Stunden erfasst vor allem die schnellen Anteile. Die Zeitkonstante nach DIN V 18599-2 liegt deshalb meist darüber. Eine Einordnung wie leicht oder schwer erscheint erst mit belegter Skala.",
   heizgrenze:
-    "Geprüft wird, bei welcher Außentemperatur der Heizkreis ein- und ausschaltet. Die Steuerung schaltet 1 K unter TA Heizbetrieb ein und 1 K darüber aus. Ob der Heizkreis in einer Stunde heizt, zeigt der Vorlauf-Sollwert. Stunden in einer Absenkzeit, mit Eco/Comfort oder mit geändertem Raumtemperatur-Sollwert oder geänderter Betriebswahl zählen nicht. Tage mit Eingriffen der Automatik zählen ebenso wenig wie alles vor der letzten Änderung von TA Heizbetrieb. Ein Wert erscheint, sobald der Heizkreis in der Übergangszeit mehrmals ein- und ausgeschaltet hat.",
+    "Geprüft wird, bei welcher Außentemperatur der Heizkreis ein- und ausschaltet. Die Steuerung schaltet 1\u202fK unter TA Heizbetrieb ein und 1\u202fK darüber aus. Ob der Heizkreis in einer Stunde heizt, zeigt der Vorlauf-Sollwert. Stunden in einer Absenkzeit, mit Eco/Comfort oder mit geändertem Raumtemperatur-Sollwert oder geänderter Betriebswahl zählen nicht. Tage mit Eingriffen der Automatik zählen ebenso wenig wie alles vor der letzten Änderung von TA Heizbetrieb. Ein Wert erscheint, sobald der Heizkreis in der Übergangszeit mehrmals ein- und ausgeschaltet hat.",
   raeume:
     "Gezählt werden Heizstunden ohne Eingriff. Thermostate drosseln, sobald ein Raum warm ist; eine zu hohe Heizkurve zeigt sich deshalb kaum. Sonne und Öfen sind nicht herausgerechnet. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur: Auslegungstemperatur und/oder Fußpunkt korrigieren oder Behaglichkeit.",
   naechte:
     "In Nächten mit 5 bis 15\u202f°C außen zählt der Raum am Ende der Absenkung gegen das Absenkziel. Ein Hinweis erscheint nur, wenn der Heizkreis in der Nacht geheizt hat. Ohne Heizen zeigt der Abstand nur, wie langsam das Haus auskühlt. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur nachts in der Übergangszeit: Heizgrenze Absenkbetrieb verringern bzw. erhöhen.",
   vorlauf:
-    "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3 K unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
+    "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3\u202fK unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
   laufzeit:
     "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden über die letzten 28 Heiztage. Tage, an denen der Alarmcode einen Notbetrieb oder eine Störung meldet, zählen nicht. Eine Norm für die Laufzeit je Start gibt es nicht. Paradigma nennt eine Stunde je Start einen guten Wert. Die Minimale Laufzeit der BioWIN 2 steht ab Werk auf 60 Minuten. Deshalb erscheint an der BioWIN 2 ein Hinweis unter einer Stunde je Start. An anderen Kesseln zeigt die Karte nur die Messung.",
   starts:
-    "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
+    "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95\u202f% Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
   energie:
     "Erzeugte Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Die Gradtagzahl nach VDI 3807 rechnet das Wetter heraus; so lassen sich Jahre vergleichen. Sie zählt jeden Tag, dessen Mittel außen unter der Heizgrenze der Norm liegt, mit 20\u202f°C minus Tagesmittel. Diese Grenze ist ein fester Rechenwert, in Deutschland 15\u202f°C, in Österreich und der Schweiz 12\u202f°C, und keine Einstellung der Anlage. Der Wert gilt für die ganze Anlage. Als Heiztag zählt auch ein Tag, an dem eine mitversorgte Anlage ohne eigenen Kessel geheizt hat.",
   pflege_reinigung: HILFE_PFLEGE,
@@ -629,7 +629,7 @@ export const BefundMixin = (Basis) =>
           waermespeicher: "Zeitkonstante",
           raeume: "der Heizstunden am Ziel oder darüber",
           naechte: "am Morgen über dem Absenkziel",
-          vorlauf: "der Heizstunden mehr als 3 K unter Soll",
+          vorlauf: "der Heizstunden mehr als 3\u202fK unter Soll",
           laufzeit: "je Start",
           starts: "Brennerstarts je Gradtag gegenüber den Rechenwochen",
           abgas: "mehr als nach der Reinigung",
@@ -814,7 +814,7 @@ export const BefundMixin = (Basis) =>
         [(a.komfort || {}).haette, "Unter dem Raumziel, Automatik rechnet nur", komfort],
         [mitWert && a.starts ? a.starts.schreibt : null, "Starts je Gradtag, Automatik schreibt", (w) => this._befundZahl(w, 2)],
         [mitWert && a.starts ? a.starts.haette : null, "Starts je Gradtag, Automatik rechnet nur", (w) => this._befundZahl(w, 2)],
-        [mitWert && a.starts ? a.starts : null, "Spanne mit 95 % Sicherheit", spanne],
+        [mitWert && a.starts ? a.starts : null, "Spanne mit 95\u202f% Sicherheit", spanne],
         [mitWert && a.starts && a.starts.mit_pv ? true : null, "Starts je Gradtag", () => this._t("bereinigt um den Ertrag der PV-Anlage")],
         [mitWert ? laufzeit : null, "Laufzeit je Gradtag", (v) => `${this._befundZahl(v.prozent)}\u202f% (${spanne(v)})`],
       ];
@@ -916,8 +916,8 @@ export const BefundMixin = (Basis) =>
         svg("circle", { cx: x(8), cy: y(f(8)), r: 5, class: "punkt" }),
         svg("text", { x: x(8) + 10, y: y(f(8)) - 8 }, `${this._befundZahl(f(8))}\u202f°C`),
         svg("text", { x: 20, y: 106 }, this._t("jetzt")),
-        svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, "+8 h"),
-        svg("text", { x: 440, y: 106, "text-anchor": "end" }, "+24 h")
+        svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, "+8\u202fh"),
+        svg("text", { x: 440, y: 106, "text-anchor": "end" }, "+24\u202fh")
       );
       for (let t = 0; t <= 24; t += 2) {
         const zeit = t ? `+${t}\u202fh` : this._t("jetzt");
@@ -929,7 +929,7 @@ export const BefundMixin = (Basis) =>
     /** Je Raum ein Balken mit eigenem Strich; die Legende darunter gilt für alle. */
     _bildRaeume(jeRaum) {
       const feld = this._befundFeld();
-      const klassen = { unter: "unter Ziel", am: "am Ziel ±1 K", leicht: "1–2 K darüber", ueber: "über 2 K darüber" };
+      const klassen = { unter: "unter Ziel", am: "am Ziel ±1\u202fK", leicht: "1–2\u202fK darüber", ueber: "über 2\u202fK darüber" };
       Object.entries(jeRaum).forEach(([kennung, w]) => {
         const zustand = this._hass.states[kennung];
         const name = (zustand && zustand.attributes.friendly_name) || kennung;

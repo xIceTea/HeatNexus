@@ -155,7 +155,7 @@ export const BefundEingabeMixin = (Basis) =>
         ? this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t}\u202ft, den Höchstwert.", { t })
         : this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t}\u202ft.", { t });
       // Die Steuerung nimmt jedes neue Warnlevel als Befüllung.
-      return `${wert} ${this._t("Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.")}`;
+      return `${wert} ${this._t("Der Befüllgrad Lagerraum beginnt dann wieder bei 100\u202f%.")}`;
     }
 
     /**

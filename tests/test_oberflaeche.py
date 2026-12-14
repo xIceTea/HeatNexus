@@ -1654,7 +1654,7 @@ def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
     assert fenster["titel"] == "Vorlauf unter Soll"
     assert fenster["ort"] == "Heizkreis"
     assert fenster["zahl"] == "3,5"
-    assert fenster["beisatz"] == "der Heizstunden mehr als 3 K unter Soll"
+    assert fenster["beisatz"] == "der Heizstunden mehr als 3\u202fK unter Soll"
     assert fenster["tipps"] == ["01.10.: 0\u202fh unter Soll", "02.10.: 4\u202fh unter Soll"]
     assert fenster["achse"] == ["01.10.", "Stunden unter Soll", "02.10."]
     assert fenster["tabelle"] == ["Verlässlichkeit", "vorläufig"]
@@ -2002,7 +2002,7 @@ def test_wirkung_ohne_belastbaren_wert_nennt_keinen_vergleich(durchlauf):
 
 
 def test_zu_warme_raeume_nennen_die_abhilfe(durchlauf):
-    assert "mehr als 1 K über dem Ziel" in durchlauf["befund"]["zuWarm"]
+    assert "mehr als 1\u202fK über dem Ziel" in durchlauf["befund"]["zuWarm"]
 
 
 def test_mehrere_raeume_stehen_gewichtet_in_der_tabelle_und_einzeln_im_bild(durchlauf):

@@ -101,9 +101,9 @@ export function raumanteile(jeRaum) {
 
 export const RAUMKLASSEN = [
   ["unter", "unter Ziel", HINWEIS],
-  ["am", "am Ziel ±1 K", GUT],
-  ["leicht", "1–2 K darüber", GUT_BLASS],
-  ["ueber", "über 2 K darüber", HINWEIS],
+  ["am", "am Ziel ±1\u202fK", GUT],
+  ["leicht", "1–2\u202fK darüber", GUT_BLASS],
+  ["ueber", "über 2\u202fK darüber", HINWEIS],
 ];
 
 // Ab diesem Abstand zum Absenkziel gilt eine Nacht als Hinweis, wie im Server (`NACHT_HINWEIS_K`).

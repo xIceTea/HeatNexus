@@ -268,7 +268,7 @@ export const EinrichtungMixin = (Basis) =>
         titel,
         "",
         false,
-        "Die Steuerung schaltet 1 K darüber ab und 1 K darunter wieder ein, nach der aktuellen Außentemperatur. Die Automatik richtet sich nach der Grenze für den Heizbetrieb."
+        "Die Steuerung schaltet 1\u202fK darüber ab und 1\u202fK darunter wieder ein, nach der aktuellen Außentemperatur. Die Automatik richtet sich nach der Grenze für den Heizbetrieb."
       );
       zeile.classList.add("grenze");
       const eingabe = document.createElement("input");
@@ -634,7 +634,7 @@ export const EinrichtungMixin = (Basis) =>
               f.kurveRaeume
             ),
             b(
-              "Räume ohne Thermostat sieht die Automatik nicht. Ohne diesen Haken senkt sie deshalb höchstens um 1 K. In den ersten Tagen prüfen, ob diese Räume warm genug bleiben.",
+              "Räume ohne Thermostat sieht die Automatik nicht. Ohne diesen Haken senkt sie deshalb höchstens um 1\u202fK. In den ersten Tagen prüfen, ob diese Räume warm genug bleiben.",
               this._automatikMitText(f.kurveAlle, this._t("Alle Räume dieses Heizkreises haben ein Thermostat in der Liste"))
             ),
             this._hinweisKnoten(

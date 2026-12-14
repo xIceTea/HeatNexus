@@ -201,3 +201,22 @@ def test_der_rueckfragedialog_trennt_nur_vor_grad_schmal():
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
     assert "Einheit: schmal vor °C, normal vor %" in json.loads(lauf.stdout)["faelle"]
+
+
+# Auch eine feste Zahl im Text bekommt vor der Einheit das schmale Leerzeichen; Kommentare zählen nicht.
+BREIT_NACH_ZAHL = re.compile(
+    r"(?<![\w.,])[0-9]+(?:,[0-9]+)?(?:–[0-9]+)?[ \u00a0](K|%|h|kWh|kW|min)(?!\w)"
+)
+KOMMENTAR = re.compile(r"^\s*(//|\*|/\*)")
+TEXT = re.compile(r'"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`')
+
+
+@pytest.mark.parametrize("datei", DATEIEN, ids=lambda datei: datei.name)
+def test_nach_einer_festen_zahl_steht_vor_jeder_einheit_das_schmale_leerzeichen(datei):
+    funde = [
+        f"{datei.name}:{nummer}"
+        for nummer, zeile in enumerate(datei.read_text(encoding="utf-8").splitlines(), 1)
+        if not KOMMENTAR.match(zeile)
+        and any(BREIT_NACH_ZAHL.search(t) for t in TEXT.findall(zeile))
+    ]
+    assert not funde, funde
