@@ -26,24 +26,16 @@ export const KARTEN = `
     padding: 14px 16px;
   }
   .karte + .karte { margin-top: 16px; }
-  /* Das Programm, nach dem die Anlage gerade faehrt. Voller Akzentrahmen und
-     ein Balken an der Kante; der Ring liegt als Schatten aussen an, damit die
-     Karte nicht um einen Punkt springt. Nicht Rot: Das heisst hier Stoerung. */
-  .karte.aktiv {
-    background: color-mix(in srgb, var(--hn-akzent) 12%, var(--hn-karte));
-    border-color: var(--hn-akzent);
-    box-shadow: inset 5px 0 0 0 var(--hn-akzent), 0 0 0 1px var(--hn-akzent);
-  }
   /* Der Abstand liegt am Kopf, nicht am Titel; sonst rückt das „?“ unter die Titelmitte. */
   .kartenkopf { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .zp-aktiv { margin-left: 6px; color: var(--hn-akzent); font-weight: 600; }
+  .zp-aktiv { margin-left: 6px; color: var(--hn-akzent-schrift); font-weight: 600; }
   .kartenkopf h2 { flex: 1; margin-bottom: 0; }
   /* Unter „Alle“ der Name der Anlage vor dem Kartentitel; mehrere Namen brechen am Telefon um. */
   .karten-anlage {
     display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%;
     padding: 3px 9px; border-radius: 999px; overflow-wrap: anywhere;
     font-size: 12px; font-weight: 700; line-height: 1.2;
-    color: var(--hn-akzent); background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
+    color: var(--hn-marke); background: var(--hn-marke-hauch);
   }
   .karte > .karten-anlage { align-self: flex-start; margin-bottom: 8px; }
   /* Gleiche Karten mehrerer Anlagen in einem Rahmen: je Anlage ein Abschnitt ohne eigenen Rahmen. */
@@ -58,13 +50,15 @@ export const KARTEN = `
     width: 22px; height: 22px; flex: none; border-radius: 50%; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
     font: inherit; font-size: 13px; font-weight: 700; line-height: 1;
-    cursor: pointer; color: var(--hn-akzent);
-    background: color-mix(in srgb, var(--hn-akzent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--hn-akzent) 35%, transparent);
+    cursor: pointer; color: var(--hn-marke);
+    background: var(--hn-marke-hauch);
+    border: 1px solid color-mix(in srgb, var(--hn-marke) 35%, transparent);
   }
+  /* Auf der dichteren Fläche reicht die Markenfarbe nicht für 4,5:1; die Schrift übernimmt. */
   .fragezeichen:hover {
-    background: color-mix(in srgb, var(--hn-akzent) 28%, transparent);
-    border-color: color-mix(in srgb, var(--hn-akzent) 70%, transparent);
+    color: var(--hn-text);
+    background: color-mix(in srgb, var(--hn-marke) 28%, transparent);
+    border-color: color-mix(in srgb, var(--hn-marke) 70%, transparent);
   }
   .fragezeichen.auf-taste { position: absolute; top: 6px; right: 6px; }
   .taste { position: relative; }
@@ -80,16 +74,18 @@ export const KARTEN = `
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    opacity: 0.55;
+    color: var(--hn-gedaempft);
   }
   .abzeichen {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px;
-    background: rgba(67, 160, 71, 0.15); color: #7bd88f;
+    background: var(--hn-gut-hauch); color: var(--hn-gut);
   }
-  .abzeichen.alarm { background: rgba(229, 57, 53, 0.15); color: var(--hn-fehler); }
-  .abzeichen.fehler { background: rgba(255, 193, 7, 0.15); color: var(--hn-warnung); }
-  .abzeichen.info { background: rgba(66, 165, 245, 0.15); color: #64b5f6; }
-  .abzeichen.sonderbetrieb { background: rgba(66, 165, 245, 0.15); color: #64b5f6; margin-top: 6px; }
-  .abzeichen.verbindung { margin-top: 6px; }
+  .abzeichen.alarm { background: var(--hn-fehler-hauch); color: var(--hn-fehler); }
+  .abzeichen.fehler { background: var(--hn-warnung-hauch); color: var(--hn-warnung); }
+  .abzeichen.info { background: var(--hn-info-hauch); color: var(--hn-info); }
+  .abzeichen.sonderbetrieb { background: var(--hn-info-hauch); color: var(--hn-info); }
+  .plaketten { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+  .plaketten .abzeichen { padding: 4px 11px; font-size: 13px; }
+  .plaketten .abzeichen ha-icon { --mdc-icon-size: 16px; }
 `;

@@ -7,9 +7,13 @@ Eingabe geprüft wird, steht hier.
 from __future__ import annotations
 
 from collections.abc import Mapping
+import ipaddress
+import logging
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
+import aiohttp
+from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -41,6 +45,8 @@ from .const import (
     CONF_MARKEN_STATUS,
     CONF_MODULPUMPE,
     CONF_PANEL,
+    CONF_STROMTARIF,
+    CONF_STROMTARIF_QUELLE,
     CONF_UPDATE_INTERVAL,
     CONF_WRITABLE_ADVANCED,
     CONF_ZEITWERTE,
@@ -62,23 +68,79 @@ from .const import (
     MARKEN_MAX_KARTEN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
+    STANDARD_PORT,
     UEBERSTEUERUNG_DAUER_STANDARD,
     UPDATE_INTERVAL,
     ZUSATZGRUPPEN,
 )
-from .exceptions import CannotConnect, InvalidAuth
+from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
+from .geraete import waermepumpe_direkt
+
+_LOGGER = logging.getLogger(__name__)
+
+HOECHSTER_PORT = 65535
 
 
-def clean_host(raw: str) -> str:
-    """Aus einer Eingabe die reine Adresse gewinnen (URL, Port, Pfad entfernen)."""
-    host = raw.strip().rstrip("/")
-    if "://" in host:
-        parsed = urlparse(host)
-        host = parsed.netloc or parsed.path
-    host = host.split("/")[0]
-    if ":" in host:
-        host = host.split(":")[0]
-    return host.strip("/")
+def clean_host(raw: str) -> tuple[str, int | None, str]:
+    """Aus dem Adressfeld Host und einen dort angehängten Port lesen.
+
+    Rückgabe ``(host, port oder None, fehler)``; eine IPv6-Adresse kommt ohne
+    Klammern zurück, ``fehler`` ist leer oder ein Schlüssel für das Formular.
+    """
+    text = raw.strip()
+    if _ist_ipv6(text):
+        return text, None, ""
+    if "://" not in text:
+        # Ohne Schema legt urlsplit Host und Port nicht in netloc ab.
+        text = "//" + text
+    try:
+        teile = urlsplit(text)
+    except ValueError:
+        return "", None, "ungueltige_adresse"
+    if not teile.hostname:
+        return "", None, "ungueltige_adresse"
+    try:
+        port = teile.port
+    except ValueError:
+        return "", None, "ungueltiger_port"
+    if port is not None and not 1 <= port <= HOECHSTER_PORT:
+        return "", None, "ungueltiger_port"
+    # `hostname` schreibt klein; die Eingabe behält ihre Schreibweise wie gespeicherte Einträge.
+    netz = teile.netloc.rpartition("@")[2]
+    anfang = netz.lower().find(teile.hostname)
+    host = netz[anfang : anfang + len(teile.hostname)] if anfang >= 0 else teile.hostname
+    return host, port, ""
+
+
+def _ist_ipv6(text: str) -> bool:
+    """Eine IPv6-Adresse ohne Klammern; ein Port ließe sich davon nicht trennen."""
+    try:
+        return ipaddress.ip_address(text).version == 6
+    except ValueError:
+        return False
+
+
+def adresse_lesen(eingabe: Mapping[str, Any]) -> tuple[str, int, str]:
+    """Host und Port aus dem Formular; Rückgabe ``(host, port, fehler)``.
+
+    Ein Port im Adressfeld gilt nur, solange das Feld „Port“ auf 80 steht.
+    """
+    host, im_host, fehler = clean_host(str(eingabe.get(CONF_HOST, "")))
+    if fehler:
+        return "", 0, fehler
+    port = int(eingabe.get(CONF_PORT, STANDARD_PORT))
+    if im_host and port == STANDARD_PORT:
+        port = im_host
+    if not 1 <= port <= HOECHSTER_PORT:
+        return "", 0, "ungueltiger_port"
+    return host, port, ""
+
+
+def port_feld() -> NumberSelector:
+    """Eingabe des Ports, nur ganze Zahlen von 1 bis 65535."""
+    return NumberSelector(
+        NumberSelectorConfig(min=1, max=HOECHSTER_PORT, step=1, mode=NumberSelectorMode.BOX)
+    )
 
 
 def benutzer_auswahl() -> SelectSelector:
@@ -92,11 +154,28 @@ def benutzer_auswahl() -> SelectSelector:
     )
 
 
-async def validate_connection(host: str, password: str, username: str = DEFAULT_USERNAME) -> list:
-    """Prüfen, ob die Anlage antwortet, und ihre Struktur zurückgeben."""
-    client = WindhagerHttpClient(host=host, password=password, username=username)
+async def validate_connection(
+    host: str,
+    password: str,
+    username: str = DEFAULT_USERNAME,
+    port: int = STANDARD_PORT,
+    *,
+    geraeteinfo: dict | None = None,
+) -> list:
+    """Prüfen, ob die Anlage antwortet, und ihre Struktur zurückgeben.
+
+    Ein übergebenes `geraeteinfo` füllt dieselbe Sitzung mit Modell und Softwarestand.
+    """
+    client = WindhagerHttpClient(host=host, password=password, username=username, port=port)
     try:
         data, status = await client.probe()
+        if geraeteinfo is not None and status == 200 and isinstance(data, list):
+            geraeteinfo.update(await _geraeteinfo(client, host))
+    except aiohttp.ClientConnectorDNSError as fehler:
+        raise NameUnbekannt from fehler
+    except (aiohttp.ClientError, TimeoutError) as fehler:
+        # Abgewiesen oder ohne Antwort, etwa bei falschem Port: keine Verbindung, kein Programmfehler.
+        raise CannotConnect from fehler
     finally:
         await client.close()
 
@@ -105,6 +184,49 @@ async def validate_connection(host: str, password: str, username: str = DEFAULT_
     if status != 200 or not isinstance(data, list):
         raise CannotConnect
     return data
+
+
+def energy_pilot_praefix(struktur: list | None) -> str | None:
+    """Funktionspräfix der Wärmepumpe mit Energy Pilot (fctType 27) aus `/1`, sonst None."""
+    for knoten in struktur or []:
+        for funktion in knoten.get("functions") or []:
+            if funktion.get("fctType") == waermepumpe_direkt.FCT_TYPE and not funktion.get("lock"):
+                return f"/1/{knoten.get('nodeId')}/{funktion.get('fctId')}"
+    return None
+
+
+async def wert_lesen(host: str, password: str, username: str, port: int, oid: str) -> str | None:
+    """Einen Wert einmal lesen, ohne Eintrag; ohne Antwort None."""
+    client = WindhagerHttpClient(host=host, password=password, username=username, port=port)
+    try:
+        return await client.nachlesen(oid)
+    except Exception as fehler:
+        _LOGGER.debug("%s an %s nicht lesbar: %s", oid, host, fehler)
+        return None
+    finally:
+        await client.close()
+
+
+async def _geraeteinfo(client: WindhagerHttpClient, host: str) -> dict:
+    """Modell und Softwarestand; ohne Antwort leer."""
+    try:
+        return await client.geraeteinfo_holen()
+    except Exception as fehler:
+        # Ohne Geräteinfo entfällt der Schritt zum InfoWIN Touch; das soll im Protokoll stehen.
+        _LOGGER.warning("Geräteinfo von %s nicht lesbar: %s", host, fehler or type(fehler).__name__)
+        return {}
+
+
+def funktionstypen(struktur: list) -> list[int]:
+    """Die Funktionstypen aller freigegebenen Funktionen aus `/1`."""
+    return [
+        funktion["fctType"]
+        for knoten in struktur or []
+        for funktion in knoten.get("functions") or []
+        if not funktion.get("lock")
+        and isinstance(funktion.get("fctType"), int)
+        and funktion["fctType"] >= 0
+    ]
 
 
 def anlagenkennung(struktur: list) -> str:
@@ -119,21 +241,26 @@ def anlagenkennung(struktur: list) -> str:
     return neuronen[0] if neuronen else ""
 
 
-def beschreibe(struktur: list, leer: str = "keine Funktionen gemeldet") -> str:
-    """Kurzfassung dessen, was die Anlage meldet."""
+def beschreibe(struktur: list) -> str:
+    """Kurzfassung dessen, was die Anlage meldet; ohne Funktionen ein Strich in jeder Sprache."""
     namen = []
     for knoten in struktur:
         for funktion in knoten.get("functions", []):
             if not funktion.get("lock") and funktion.get("fctType", -1) >= 0:
                 namen.append(str(funktion.get("name", "")).strip())
-    return ", ".join(dict.fromkeys(n for n in namen if n)) or leer
+    return ", ".join(dict.fromkeys(n for n in namen if n)) or "–"
+
+
+# Info- und Betreiberebene ergänzt `normalize_options` immer; zur Wahl stehen nur die übrigen.
+WAEHLBAR = tuple(lvl for lvl in ALL_LEVELS if lvl not in (LEVEL_INFO, LEVEL_OPERATE))
 
 
 def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol.Schema:
     """Auswahl der Bedienebenen (und des Abfrageintervalls)."""
     felder: dict = {
         vol.Required(
-            CONF_LEVELS, default=list(defaults.get(CONF_LEVELS, DEFAULT_LEVELS))
+            CONF_LEVELS,
+            default=[lvl for lvl in defaults.get(CONF_LEVELS, DEFAULT_LEVELS) if lvl in WAEHLBAR],
         ): SelectSelector(
             SelectSelectorConfig(
                 # Beschriftung *und* Übersetzungsschlüssel: Findet die
@@ -144,7 +271,7 @@ def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol
                 # einer eigenen Integration nicht zuverlässig mit – ohne
                 # Beschriftung blieben die Schlüssel stehen.
                 options=[
-                    SelectOptionDict(value=lvl, label=LEVEL_BESCHRIFTUNG[lvl]) for lvl in ALL_LEVELS
+                    SelectOptionDict(value=lvl, label=LEVEL_BESCHRIFTUNG[lvl]) for lvl in WAEHLBAR
                 ],
                 multiple=True,
                 mode=SelectSelectorMode.LIST,
@@ -211,28 +338,7 @@ def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol
         felder[vol.Required(CONF_DASHBOARD, default=bool(defaults.get(CONF_DASHBOARD, True)))] = (
             bool
         )
-        felder[vol.Required(CONF_PANEL, default=bool(defaults.get(CONF_PANEL, False)))] = bool
-        # Eco und Comfort: die befristete Übersteuerung, die auch das
-        # Bediengerät schreibt. Die Werte gelten für alle Heizkreise – die
-        # Anlage kennt je Kreis nur einen Übersteuerungswert, zwei getrennte
-        # Vorgaben je Kreis hätten dort nichts, worin sie stehen könnten.
-        for schluessel, vorgabe, einheit, kleinst, groesst in (
-            (CONF_ECO_TEMP, ECO_TEMP_STANDARD, "°C", 6, 30),
-            (CONF_ECO_DAUER, UEBERSTEUERUNG_DAUER_STANDARD, "min", 0, 400),
-            (CONF_COMFORT_TEMP, COMFORT_TEMP_STANDARD, "°C", 6, 30),
-            (CONF_COMFORT_DAUER, UEBERSTEUERUNG_DAUER_STANDARD, "min", 0, 400),
-        ):
-            felder[vol.Required(schluessel, default=float(defaults.get(schluessel, vorgabe)))] = (
-                NumberSelector(
-                    NumberSelectorConfig(
-                        min=kleinst,
-                        max=groesst,
-                        step=0.5 if einheit == "°C" else 5,
-                        unit_of_measurement=einheit,
-                        mode=NumberSelectorMode.BOX,
-                    )
-                )
-            )
+        felder[vol.Required(CONF_PANEL, default=bool(defaults.get(CONF_PANEL, True)))] = bool
         felder[
             vol.Required(
                 CONF_UPDATE_INTERVAL,
@@ -359,7 +465,50 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         ergebnis[CONF_DASHBOARD] = bool(raw[CONF_DASHBOARD])
     if CONF_PANEL in raw:
         ergebnis[CONF_PANEL] = bool(raw[CONF_PANEL])
-    for schluessel in (CONF_ECO_TEMP, CONF_ECO_DAUER, CONF_COMFORT_TEMP, CONF_COMFORT_DAUER):
-        if schluessel in raw:
-            ergebnis[schluessel] = float(raw[schluessel])
+    # Lokaler Stromtarif: nur gespeichert, wenn gewählt; ab Werk steht nichts davon in den Optionen.
+    if raw.get(CONF_STROMTARIF):
+        ergebnis[CONF_STROMTARIF] = True
+    if quelle := str(raw.get(CONF_STROMTARIF_QUELLE) or "").strip():
+        ergebnis[CONF_STROMTARIF_QUELLE] = quelle
     return ergebnis
+
+
+# Eco und Comfort: die befristete Übersteuerung, die auch das Bediengerät schreibt. Sie gilt für
+# alle Heizkreise, weil die Anlage je Kreis nur einen Übersteuerungswert kennt.
+UEBERSTEUERUNG = (
+    (CONF_ECO_TEMP, ECO_TEMP_STANDARD, "°C", 6, 30),
+    (CONF_ECO_DAUER, UEBERSTEUERUNG_DAUER_STANDARD, "min", 0, 400),
+    (CONF_COMFORT_TEMP, COMFORT_TEMP_STANDARD, "°C", 6, 30),
+    (CONF_COMFORT_DAUER, UEBERSTEUERUNG_DAUER_STANDARD, "min", 0, 400),
+)
+
+
+def uebersteuerung_gespeichert(optionen: Mapping[str, Any]) -> dict[str, float]:
+    """Eco- und Comfort-Werte des Eintrags; ältere Einrichtungen legten sie je Steuerung ab."""
+    werte: dict[str, float] = {}
+    for schluessel, *_ in UEBERSTEUERUNG:
+        je_steuerung = (
+            o[schluessel] for o in optionen.values() if isinstance(o, Mapping) and schluessel in o
+        )
+        if (wert := optionen.get(schluessel, next(je_steuerung, None))) is not None:
+            werte[schluessel] = float(wert)
+    return werte
+
+
+def uebersteuerung_felder(optionen: Mapping[str, Any]) -> dict:
+    """Eingaben für Eco und Comfort, vorbelegt mit dem gespeicherten Wert."""
+    gespeichert = uebersteuerung_gespeichert(optionen)
+    return {
+        vol.Required(schluessel, default=gespeichert.get(schluessel, float(vorgabe))): (
+            NumberSelector(
+                NumberSelectorConfig(
+                    min=kleinst,
+                    max=groesst,
+                    step=0.5 if einheit == "°C" else 5,
+                    unit_of_measurement=einheit,
+                    mode=NumberSelectorMode.BOX,
+                )
+            )
+        )
+        for schluessel, vorgabe, einheit, kleinst, groesst in UEBERSTEUERUNG
+    }

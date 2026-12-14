@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
@@ -177,21 +177,3 @@ def eintragen(
         if neu_tage := sorted(set(tage) - vorhanden):
             archiv.pflege_setzen(prefix, NACHGERECHNET, {"bis": neu_tage[-1]})
     return neu
-
-
-async def nachrechnen(
-    coordinator: Any,
-    archiv: Any,
-    entitaet_von: Callable[[str, str], str | None],
-    holen: Callable[[set[str], set[str]], Awaitable[dict[str, list[dict[str, Any]]]]],
-    stunde_von: Callable[[dict[str, Any]], str],
-    heute: str,
-) -> int:
-    """Tage vor dem ersten Takt aus Stundenmittel, -minimum und -maximum.
-
-    Ohne Leistung (LogWIN) oder O2 entsteht der Bezug nur im Takt, nach Phase gefiltert.
-    """
-    reihen = reihen_von(coordinator, entitaet_von)
-    ids = {e for felder in reihen.values() for e in felder.values()}
-    statistik = await holen(ids, set(ARTEN)) if ids else {}
-    return eintragen(reihen, archiv, statistik, stunde_von, heute)

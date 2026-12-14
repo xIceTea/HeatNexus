@@ -15,9 +15,10 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
-from . import waermequelle
+from . import protokoll, waermequelle
 from .automatik.verwaltung import verwaltung_holen
 from .const import (
+    CONF_AUFGENOMMEN,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_SYSTEMS,
@@ -31,7 +32,7 @@ from .registrierung import geraet_suchen
 from .repairs import adresshinweise_entfernen
 
 # Hängen an einer bestimmten Anlage und gehen nicht auf eine neue über.
-EIGENE_OPTIONEN = (CONF_MARKEN, CONF_MARKEN_STATUS, CONF_ZUSATZWERTE)
+EIGENE_OPTIONEN = (CONF_MARKEN, CONF_MARKEN_STATUS, CONF_ZUSATZWERTE, CONF_AUFGENOMMEN)
 
 
 @dataclass(frozen=True)
@@ -130,6 +131,7 @@ async def entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
             entitaeten.async_remove(eintrag.entity_id)
         register.async_remove_device(geraet.id)
     await Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host)).async_remove()
+    await protokoll.entfernen(hass, entry.entry_id, host)
     adresshinweise_entfernen(hass, entry.entry_id, host)
     systeme = [s for s in mit_kennung(entry, entry.data.get(CONF_SYSTEMS, [])) if s["host"] != host]
     hass.config_entries.async_update_entry(

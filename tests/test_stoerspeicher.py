@@ -61,6 +61,22 @@ def test_kessel_eines_anderen_bediengeraets_ist_nicht_zuruecksetzbar(speicher):
     assert eintrag["aktiv"] and not eintrag["zuruecksetzbar"]
 
 
+def test_der_eintrag_nennt_den_funktionstyp_aus_der_meldung(speicher):
+    assert speicher.eintrag_aufbereiten(_roh(), PARTNER, JETZT)["funktionstyp"] == 9
+    roh = _roh(nodeId=90, FE01Msg="MB1 00A187")
+    assert speicher.eintrag_aufbereiten(roh, None, JETZT)["funktionstyp"] is None
+
+
+def test_den_stoercode_setzen_nur_anliegende_stoerungen_und_abschaltungen(speicher):
+    eintrag = {"aktiv": True, "code": "0384", "symbol": "E"}
+    assert speicher.stoercode(eintrag) == 384
+    assert speicher.stoercode({**eintrag, "symbol": "A"}) == 384
+    assert speicher.stoercode({**eintrag, "symbol": None}) == 384
+    assert speicher.stoercode({**eintrag, "symbol": "I"}) is None
+    assert speicher.stoercode({**eintrag, "aktiv": False}) is None
+    assert speicher.stoercode({**eintrag, "code": "-.-"}) is None
+
+
 def test_ohne_kopplung_bleiben_andere_module_bearbeitbar(speicher):
     eintrag = speicher.eintrag_aufbereiten(_roh(nodeId=90, FE01Msg="MB1 00A187"), None, JETZT)
     assert eintrag["zuruecksetzbar"]

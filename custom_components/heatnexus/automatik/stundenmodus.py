@@ -39,8 +39,12 @@ def _ereignisse(
             continue
         werte = {str(oid): str(wert) for oid, wert in eintrag.get("werte") or ()}
         dauer = _minuten(werte.get(OID_DAUER))
-        pause = "pause" in (eintrag.get("aktionen") or ())
-        if pause and OID_SOLL in werte and dauer > 0:
+        aktionen = eintrag.get("aktionen") or ()
+        pause = "pause" in aktionen
+        # Die Heizkurve verschiebt das Programm nur; sie zählt nicht als Absenkung.
+        if "kurve" in aktionen:
+            liste.append((zeit, PROGRAMM, None))
+        elif pause and OID_SOLL in werte and dauer > 0:
             liste.append((zeit, "heizpause", zeit + timedelta(minutes=dauer)))
         elif OID_BETRIEBSWAHL in werte:
             modus = "nur_ww" if werte[OID_BETRIEBSWAHL] == str(nur_ww_wert) else PROGRAMM

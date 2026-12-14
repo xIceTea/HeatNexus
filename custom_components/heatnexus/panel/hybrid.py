@@ -75,7 +75,7 @@ def _verlauf(
             _liste(
                 _kennung(hybrid, r"au(ß|ss)entemperatur"),
                 _kennung(hybrid, r"^puffertemperatur$"),
-                _kennung(wp, r"^vorlauftemperatur$"),
+                _kennung(wp, r"^vorlauftemperatur( inneneinheit)?$"),
                 _kennung(kessel, r"kesseltemperatur ist"),
             ),
         ),

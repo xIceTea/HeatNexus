@@ -6,11 +6,11 @@ from datetime import date
 from typing import Any
 
 from ..helpers import get_oid_value
-from . import brennstoff
+from . import brennstoff, lagerraum
 from .abgaslauf import ziele_von
 from .abgasziele import BRENNSTOFF_PUROWIN, AbgasZiel
 from .auswertung import Brennstoffgeraet
-from .pflegelauf import beschrieben, geraetename
+from .pflegelauf import beschreibungen, beschrieben, geraetename
 
 HEIZWERT_BIOWIN = "/43/104/0"
 NENN = ("/39/61/0", "/11/2/0")
@@ -24,6 +24,22 @@ def _wirkungsgrad(coordinator: Any) -> float | None:
             wert = get_oid_value(coordinator, oid)
             return wert / 100 if wert else None
     return None
+
+
+def abruf(coordinator: Any) -> set[str]:
+    """Was Vorgabe und Zählerstand lesen; auch ohne eingeschaltete Entität, soweit beschrieben."""
+    adressen = {
+        f"{z.prefix}{a}"
+        for z in ziele_von(coordinator)
+        for a in (BRENNSTOFF_PUROWIN, HEIZWERT_BIOWIN, *NENN, brennstoff.ZAEHLER.get(z.fct_type))
+        if a
+    }
+    adressen |= {
+        oid
+        for b in beschreibungen(coordinator)
+        if (oid := b.get("oid") or "").endswith(WIRKUNGSGRAD_HYBRID)
+    }
+    return {oid for oid in adressen if beschrieben(coordinator, oid)}
 
 
 def vorgabe(coordinator: Any, z: AbgasZiel) -> dict[str, Any]:
@@ -41,9 +57,14 @@ def vorgabe(coordinator: Any, z: AbgasZiel) -> dict[str, Any]:
         ergebnis["heizwert"] = heizwert * 1000
     if (grad := _wirkungsgrad(coordinator)) is not None:
         ergebnis["wirkungsgrad"] = grad
+    nenn = next((w for a in NENN if (w := wert(a))), None)
+    if nenn:
+        # Mit ihr prüft die Rechnung, ob die Betriebsstunden die Wärme eines Tages tragen.
+        ergebnis["nennleistung"] = nenn
     if z.ohne_leistung:
-        nenn = next((w for a in NENN if (w := wert(a))), None)
         ergebnis["fuellmenge"] = brennstoff.fuellmenge(nenn)
+    if raum := lagerraum.angaben(coordinator, z.prefix):
+        ergebnis["lagerraum"] = raum
     return ergebnis
 
 
@@ -83,6 +104,15 @@ def kennungen(coordinator: Any) -> dict[str, str]:
     return gefunden
 
 
+def vorrat_jetzt(archiv: Any, prefix: str, vorgabe_: dict[str, Any]) -> float | None:
+    """Der Vorrat heute, gerechnet wie im Befund; ohne Eintragung `None`."""
+    lager = vorgabe_ | archiv.lager(prefix)
+    verbrauch = brennstoff.tagesverbrauch(
+        lager, archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
+    )
+    return brennstoff.bestand(lager, verbrauch)
+
+
 def liefern(
     archiv: Any,
     prefix: str,
@@ -90,13 +120,20 @@ def liefern(
     menge: float,
     rest: float | None,
     heute: date,
+    preis: float | None = None,
+    notiz: str | None = None,
+    tag: date | None = None,
+    saecke: int | None = None,
 ) -> None:
     """Eine Lieferung eintragen; ohne `rest` gilt der gerechnete Vorrat als Rest."""
     eigen = archiv.lager(prefix)
     lager = vorgabe_ | eigen
     tage_k, zaehler = archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
     roh = brennstoff.tagesverbrauch(lager, tage_k, zaehler, mit_korrektur=False)
-    aktuell = brennstoff.bestand(lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler))
-    neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell)
+    # Ungeklemmt: Die Lieferliste braucht den Überhang, um spätere Änderungen richtig nachzurechnen.
+    aktuell = brennstoff.bestand(
+        lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler), klemmen=False
+    )
+    neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell, preis, notiz, tag, saecke)
     # Werte der Anlage bleiben Vorgabe; ins Lager kommt nur, was eingetragen oder gelernt ist.
     archiv.lager_setzen(prefix, {k: v for k, v in neu.items() if k in eigen or k not in vorgabe_})

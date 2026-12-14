@@ -6,7 +6,9 @@ Freigaben, Intervall, Zugang) entscheidet, ob er noch gilt.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from copy import deepcopy
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_USERNAME
@@ -14,15 +16,20 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
+from .client.abrufumfang import laufzeit_gueltig
 from .const import (
+    CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
+    CONF_HILFE,
     CONF_KESSELART,
     CONF_KESSELWERT,
     CONF_LABEL,
+    CONF_LAUFZEIT,
     CONF_LEVELS,
     CONF_LON,
     CONF_LON_GRUNDUMFANG,
     CONF_MODULPUMPE,
+    CONF_PROFIL,
     CONF_SYSTEMS,
     CONF_UPDATE_INTERVAL,
     CONF_WRITABLE_ADVANCED,
@@ -35,6 +42,7 @@ from .const import (
     SUBEINTRAG_AUTOMATIK,
     UPDATE_INTERVAL,
 )
+from .formulare import UEBERSTEUERUNG, normalize_options
 from .texte import sprache_des_eintrags
 
 
@@ -51,6 +59,15 @@ def systems(entry: ConfigEntry) -> list[dict]:
 # Optionen, die allein das Schaubild betreffen: Sie ändern keine Entität und
 # keinen Abruf, also braucht ihre Änderung kein Neuladen.
 NUR_ANZEIGE_OPTIONEN = frozenset({CONF_KESSELART, CONF_KESSELWERT, CONF_MODULPUMPE})
+# Die Laufzeit des Zugriffsprotokolls ändert nur den Abstand; das Budget übernimmt sie im Lauf.
+NUR_LAUFZEIT_OPTIONEN = frozenset({CONF_LAUFZEIT})
+# Eco, Comfort und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
+NUR_OBERFLAECHE_OPTIONEN = frozenset({CONF_HILFE, *(s for s, *_ in UEBERSTEUERUNG)})
+
+
+def laufzeit_der_anlage(entry: ConfigEntry, host: str) -> int:
+    """Gewählte Laufzeit bis zum Hinweis auf das Zugriffsprotokoll, geprüft."""
+    return laufzeit_gueltig(((entry.options or {}).get(host) or {}).get(CONF_LAUFZEIT))
 
 
 def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dict:
@@ -64,6 +81,7 @@ def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dic
         "writable_advanced": bool(je_anlage.get(CONF_WRITABLE_ADVANCED, False)),
         "zeitwerte": bool(je_anlage.get(CONF_ZEITWERTE, False)),
         "zusatzwerte": list(je_anlage.get(CONF_ZUSATZWERTE, [])),
+        "aufgenommen": list(je_anlage.get(CONF_AUFGENOMMEN, [])),
         "lon": bool(je_anlage.get(CONF_LON, False)),
         "lon_grundumfang": bool(je_anlage.get(CONF_LON_GRUNDUMFANG, True)),
         "update_interval": int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
@@ -71,6 +89,8 @@ def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dic
         # Aufgelöst, nicht „auto": Sonst läse die Wahl von „auto" auf die
         # gleiche Sprache neu ein, obwohl sich nichts ändert.
         "sprache": sprache_des_eintrags(hass, entry),
+        "profil": je_anlage.get(CONF_PROFIL),
+        "laufzeit_tage": laufzeit_der_anlage(entry, host),
     }
 
 
@@ -258,17 +278,62 @@ def nur_anzeige_geaendert(alt: dict, neu: dict) -> bool:
     Sie ändern kein Entität und keinen Abruf – nur die Zeichnung. Ein
     Neuladen dafür risse jeden Verlauf für einen Takt auf „nicht verfügbar".
     """
+    return nur_geaendert(alt, neu, NUR_ANZEIGE_OPTIONEN)
+
+
+def nur_oberflaeche_geaendert(alt: dict, neu: dict) -> bool:
+    """Ob sich ausschließlich Eco, Comfort oder die Erklärungen geändert haben, oben oder je Anlage."""
+    if not alt or alt == neu:
+        return False
+    oben = {
+        k
+        for k in set(alt) | set(neu)
+        if alt.get(k) != neu.get(k) and not isinstance(neu.get(k, alt.get(k)), dict)
+    }
+    if oben - NUR_OBERFLAECHE_OPTIONEN:
+        return False
+    rest_alt = {k: v for k, v in alt.items() if k not in oben}
+    rest_neu = {k: v for k, v in neu.items() if k not in oben}
+    return rest_alt == rest_neu or nur_geaendert(rest_alt, rest_neu, NUR_OBERFLAECHE_OPTIONEN)
+
+
+def nur_geaendert(alt: dict, neu: dict, erlaubt: frozenset[str]) -> bool:
+    """Ob sich je Anlage ausschließlich Optionen aus `erlaubt` geändert haben, normalisiert verglichen.
+
+    Bleibt nach dem Normalisieren nichts übrig, hat das Speichern nur Vorgaben ausgeschrieben.
+    """
     if not alt or alt == neu or set(alt) != set(neu):
         return False
-    nur_anzeige = True
     for schluessel, wert in neu.items():
         vorher = alt.get(schluessel)
         if wert == vorher:
             continue
         if not isinstance(wert, dict) or not isinstance(vorher, dict):
             return False
+        # Vorgaben, die jedes Speichern schreibt, zählen nicht als Änderung.
+        wert, vorher = _mit_vorgaben(wert), _mit_vorgaben(vorher)
         geaendert = {k for k in set(wert) | set(vorher) if wert.get(k) != vorher.get(k)}
-        if geaendert - NUR_ANZEIGE_OPTIONEN:
+        if geaendert - erlaubt:
             return False
-        nur_anzeige = nur_anzeige and bool(geaendert)
-    return nur_anzeige
+    return True
+
+
+def abrufvorgaben_ergaenzen(optionen: dict, coordinators: Mapping[str, Any]) -> dict:
+    """Die Optionen mit Profil und Laufzeit je geladener Anlage, wie das Speichern sie schreibt.
+
+    Ein älterer Eintrag ohne beide Schlüssel gilt so nicht als geändert, nur weil sie dazukommen.
+    """
+    ergaenzt = dict(optionen)
+    for host, coordinator in coordinators.items():
+        if isinstance(je_anlage := optionen.get(host), dict):
+            ergaenzt[host] = {
+                CONF_PROFIL: coordinator.client.profil_vorgabe,
+                **je_anlage,
+                CONF_LAUFZEIT: laufzeit_gueltig(je_anlage.get(CONF_LAUFZEIT)),
+            }
+    return ergaenzt
+
+
+def _mit_vorgaben(je_anlage: dict) -> dict:
+    """Die Optionen einer Anlage, ergänzt um das, was `normalize_options` beim Speichern schreibt."""
+    return {**je_anlage, **normalize_options(je_anlage)}

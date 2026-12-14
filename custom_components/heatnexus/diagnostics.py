@@ -14,11 +14,14 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from . import verwaiste
+from .abruflage import rechnung_der_anlage
 from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
+from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import laufzeitdaten
+from .stromtarif_lauf import Lieferung
 
 # Zugangsdaten und eindeutige Gerätekennungen bleiben draußen.
 #
@@ -77,7 +80,7 @@ async def async_get_config_entry_diagnostics(
     anlagen = {}
     nummer_je_host: dict[str, str] = {}
     for nummer, (host, coordinator) in enumerate(eintrag["coordinators"].items(), start=1):
-        anlagen[f"anlage_{nummer}"] = _anlage(coordinator)
+        anlagen[f"anlage_{nummer}"] = {**_anlage(coordinator), **await _nachgefragt(coordinator)}
         nummer_je_host[host] = f"anlage_{nummer}"
 
     optionen = async_redact_data(dict(entry.options), ZU_SCHWAERZEN)
@@ -125,6 +128,16 @@ def automatik_auszug(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
             "status": schwerster([status(lz) for lz in laufzeiten]),
         },
         "heizkreise": [auszug(laufzeit, verwaltung.prognose_fehler) for laufzeit in laufzeiten],
+    }
+
+
+async def _nachgefragt(coordinator) -> dict[str, Any]:
+    """Was nur der Export bei der Steuerung liest: Gerätezustand am Bus und Uhren der Module."""
+    client = coordinator.client
+    werte = (coordinator.data or {}).get("oids") or {}
+    return {
+        "geraetezustand": await geraetezustand(client),
+        "moduluhren": await moduluhren(client, werte),
     }
 
 
@@ -181,7 +194,9 @@ def _seriennummern(eintrag: dict[str, Any]) -> dict[str, str]:
         for lfd, seriennummer in enumerate(
             sorted(getattr(coordinator.client, "neuron_by_node", {}).values()), start=1
         ):
-            ersatz.setdefault(str(seriennummer), f"SN{nummer}-{lfd}")
+            # In beiden Schreibweisen, denn nicht jede Route schreibt sie gleich.
+            for form in {str(seriennummer), str(seriennummer).lower(), str(seriennummer).upper()}:
+                ersatz.setdefault(form, f"SN{nummer}-{lfd}")
     return ersatz
 
 
@@ -268,6 +283,53 @@ def _abrufzustand(coordinator) -> dict[str, Any]:
     }
 
 
+def _abfragemenge(coordinator) -> dict[str, Any]:
+    """Anfragen je Durchlauf je Klasse und Gerät; am Touch dazu Abstand und Tage bis zum Hinweis.
+
+    Im Schongang rechnet das Budget den Abstand, im Standard gilt der eingestellte Takt.
+    """
+    umfang = coordinator.client.abrufumfang()
+    if coordinator.protokoll is None:
+        return umfang
+    return {**umfang, "rechnung": rechnung_der_anlage(coordinator, umfang)}
+
+
+def _stromtarif(client) -> dict[str, Any] | None:
+    """Lokaler Stromtarif: Tageslisten, Selbstprüfung, letzter Takt, Zustand der E384-Regel."""
+    lieferung = getattr(client, "stromtarif", None)
+    if not isinstance(lieferung, Lieferung):
+        return None
+    return {**lieferung.diagnose(), "e384_ueberdeckt": client.stromtarif_liefert()}
+
+
+def _umfang(client, entitaeten: int) -> dict[str, Any]:
+    """Was die Erkennung fand und was der Abruf davon liest."""
+    nach_klasse: dict[str, int] = {}
+    for oid in client.abrufplan:
+        klasse = client.abrufklasse(oid) or "unbekannt"
+        nach_klasse[klasse] = nach_klasse.get(klasse, 0) + 1
+    return {
+        "vollstaendig_eingelesen": getattr(client, "_vollstaendig", None),
+        "datenpunkte": len(client.oids or []),
+        "entitaeten": entitaeten,
+        "zyklisch_abgefragt": len(client.poll_oids),
+        "zusaetzlich_angemeldet": len(client._dynamic_oids),
+        # Adressen abgeschalteter Entitäten, die kein interner Leser braucht.
+        "ruhend": len(getattr(client, "_ruhend", ())),
+        # Das geltende Profil des Abrufs und die Wahl; ohne Wahl entscheidet die Art der Steuerung.
+        "profil": getattr(client, "profil", None),
+        "profil_gewaehlt": getattr(client, "profil_wahl", None),
+        "abrufklassen": dict(sorted(nach_klasse.items())),
+        "zeitprogramme": len(client.time_programs),
+        "objekt_endpunkt": client._objects_supported,
+        # Logische Anfragen seit dem letzten Einlesen; Sendeversuche stehen im Abrufverhalten.
+        "logische_anfragen_seit_einlesen": client.request_count,
+        "bedienebenen": client.levels,
+        "fachparameter_aktiv": client.enable_advanced,
+        "fachparameter_bedienbar": client.writable_advanced,
+    }
+
+
 def _anlage(coordinator) -> dict[str, Any]:
     """Kennzahlen und Daten einer einzelnen Anlage."""
     client = coordinator.client
@@ -291,10 +353,6 @@ def _anlage(coordinator) -> dict[str, Any]:
     ]
     nach_typ: dict[str, int] = {}
     nach_ebene: dict[str, int] = {}
-    nach_klasse: dict[str, int] = {}
-    for oid in plan:
-        klasse = client.abrufklasse(oid) or "unbekannt"
-        nach_klasse[klasse] = nach_klasse.get(klasse, 0) + 1
     for beschreibung in beschreibungen:
         typ = beschreibung.get("type", "unbekannt")
         nach_typ[typ] = nach_typ.get(typ, 0) + 1
@@ -316,24 +374,14 @@ def _anlage(coordinator) -> dict[str, Any]:
             "stoerspeicher_eintraege": len(daten.get("stoerspeicher") or []),
             "kopplung": getattr(client, "_stoerspeicher_partner", None),
         },
-        "anlage": {
-            "vollstaendig_eingelesen": getattr(client, "_vollstaendig", None),
-            "datenpunkte": len(client.oids or []),
-            "entitaeten": len(beschreibungen),
-            "zyklisch_abgefragt": len(client.poll_oids),
-            "zusaetzlich_angemeldet": len(client._dynamic_oids),
-            "abrufklassen": dict(sorted(nach_klasse.items())),
-            "zeitprogramme": len(client.time_programs),
-            "objekt_endpunkt": client._objects_supported,
-            "anfragen_seit_start": client.request_count,
-            "bedienebenen": client.levels,
-            "fachparameter_aktiv": client.enable_advanced,
-            "fachparameter_bedienbar": client.writable_advanced,
-        },
+        "anlage": _umfang(client, len(beschreibungen)),
         # Ohne diese Zahlen ist jede Aussage über das Abrufverhalten geschätzt.
         "abrufverhalten": client.statistik() if hasattr(client, "statistik") else {},
         "abruf": _abrufzustand(coordinator),
+        "abfragemenge": _abfragemenge(coordinator),
         "verbindung": coordinator.verbindung.diagnose(),
+        # Nur am InfoWIN Touch: geschätzter Anteil am Zugriffsprotokoll und Abstand der Abrufe.
+        "zugriffsprotokoll": (coordinator.protokoll.diagnose() if coordinator.protokoll else None),
         "entitaeten_nach_typ": dict(sorted(nach_typ.items())),
         "entitaeten_nach_ebene": dict(sorted(nach_ebene.items())),
         # Je Gerät eine Zeile, nicht je Datenpunkt: Sonst füllen die
@@ -341,6 +389,9 @@ def _anlage(coordinator) -> dict[str, Any]:
         # Anlagenteile stehen gar nicht darin.
         "geraete": async_redact_data(_geraete(beschreibungen), ZU_SCHWAERZEN),
         "meldungen": daten.get("status", {}),
+        "stromtarif": _stromtarif(client),
+        # Was die Sichtbarkeitsregeln beim Einlesen wegnahmen, je Adresse mit Regel und Schaltwert.
+        "wegnahmebericht": getattr(client, "wegnahmebericht", lambda: None)(),
         "beschreibungen": async_redact_data(beschreibungen, ZU_SCHWAERZEN),
         "werte": daten.get("oids", {}),
     }

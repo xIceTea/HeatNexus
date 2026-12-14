@@ -7,6 +7,8 @@ Integration liest. Eine weitere Baureihe ist eine Datei und ein Eintrag in
 
 from __future__ import annotations
 
+from collections.abc import Callable
+import json
 import re
 from types import ModuleType
 
@@ -54,6 +56,9 @@ KANNFELDER = (
     "MODELLE_JE_KLASSE",
     "RUNDINSTRUMENTE",
     "NUR_ANZEIGE",
+    "NUR_LESEN_AUF_ZEIT",
+    "SCHREIBSPERRE",
+    "AUS_STOERSPEICHER",
     "STATUSZEILEN",
     "BEHAELTER",
     "FUELLGRAD",
@@ -61,6 +66,10 @@ KANNFELDER = (
     "TABELLEN",
     "SPIEGEL",
     "BEFUND",
+    "WAEHLBAR",
+    "AUSWAHLTEXTE",
+    "NACHSUCHEN",
+    "EINHEITEN",
 )
 
 MODULE: tuple[ModuleType, ...] = (
@@ -100,6 +109,18 @@ MODELLE_JE_KLASSE: dict[tuple[int, str], str] = {
     for m in MODULE
     for klasse, modell in getattr(m, "MODELLE_JE_KLASSE", {}).items()
 }
+
+# Kessel der LON-Zeit melden keine Funktion, nur Netzwerkvariablen (Funktionstyp −1,
+# `FCT_NV`). Dann nennt die Geräteklasse den Kessel.
+MODELLE_JE_KLASSE.update(
+    {
+        (-1, "1403"): "BioWIN Pelletskessel",
+        (-1, "1404"): "SilvaWIN Holzvergaserkessel",
+        (-1, "1407"): "FireWIN Pelletskessel",
+        (-1, "140a"): "VarioWIN Pelletskessel",
+        (-1, "140b"): "BioWIN XL Pelletskessel",
+    }
+)
 
 _KLASSE = re.compile(r"[0-9a-f]{4}")
 
@@ -144,6 +165,79 @@ def satz_trifft(wert: str, satz: dict) -> bool:
     return wert in satz["values"]
 
 
+def _gemeldet(meta: dict, wert: int) -> bool:
+    """Ob die Steuerung den Wert für die Einstellung nennt; ohne Aufzählung und Bereich gilt jeder."""
+    try:
+        if (roh := meta.get("enum")) not in (None, ""):
+            return wert in {int(w) for w in (json.loads(roh) if isinstance(roh, str) else roh)}
+        if meta.get("minValue") is not None and meta.get("maxValue") is not None:
+            return float(meta["minValue"]) <= wert <= float(meta["maxValue"])
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def schaltwert(meta: dict | None) -> int | None:
+    """Der Wert einer Einstellung als Zahl; None, wenn er unlesbar oder nicht gemeldet ist."""
+    try:
+        wert = float((meta or {}).get("value"))
+    except (TypeError, ValueError):
+        return None
+    if not wert.is_integer():
+        return None
+    return int(wert) if _gemeldet(meta or {}, int(wert)) else None
+
+
+def satz_widerspricht(meta: dict | None, satz: dict) -> bool:
+    """Ob der Wert den Satz belegt verneint. Unlesbar oder unbelegt verneint nie."""
+    wert = schaltwert(meta)
+    if wert is None:
+        return False
+    if "ausser" in satz:
+        return str(wert) in satz["ausser"]
+    return str(wert) not in satz["values"]
+
+
+def wegnahme(
+    bedingungen: dict[str, list[dict]], rolle: dict | None, quelle: Callable[[str], dict | None]
+) -> set[str]:
+    """Adressen eines Geräts, die belegt ohne Aufgabe sind; `quelle` liefert Metadaten je Adresse.
+
+    Eine Adresse entfällt nur, wenn jeder ihrer Sätze widerspricht, und eine Rolle
+    zählt nur, wenn die Rollentabelle sie nennt.
+    """
+    return set(wegnahme_gruende(bedingungen, rolle, quelle))
+
+
+def _satzgrund(satz: dict, meta: dict | None) -> dict:
+    """Ein widersprechender Satz als Grund: Schaltadresse, ihr Wert und wann die Adresse gilt."""
+    gilt = (
+        {"gilt_ausser": list(satz["ausser"])}
+        if "ausser" in satz
+        else {"gilt_bei": list(satz["values"])}
+    )
+    return {"regel": "bedingung", "schalter": satz["oid"], "wert": schaltwert(meta), **gilt}
+
+
+def wegnahme_gruende(
+    bedingungen: dict[str, list[dict]], rolle: dict | None, quelle: Callable[[str], dict | None]
+) -> dict[str, list[dict]]:
+    """Wie `wegnahme`, je Adresse mit den Sätzen und der Rolle, die sie wegnehmen."""
+    gruende = {
+        adresse: [_satzgrund(s, quelle(s["oid"])) for s in saetze]
+        for adresse, saetze in bedingungen.items()
+        if saetze and all(satz_widerspricht(quelle(s["oid"]), s) for s in saetze)
+    }
+    if rolle:
+        wert = schaltwert(quelle(rolle["quelle"]))
+        if wert in set().union(*rolle["nur_bei"].values()):
+            for adresse, erlaubt in rolle["nur_bei"].items():
+                if wert not in erlaubt:
+                    grund = {"schalter": rolle["quelle"], "wert": wert, "gilt_bei": sorted(erlaubt)}
+                    gruende.setdefault(adresse, []).append({"regel": "rolle", **grund})
+    return gruende
+
+
 # Zustandstexte für Adressen ohne Tabelle in der Herstellerdatei, deutsch.
 TABELLEN: dict[str, dict[int, str]] = {
     adresse: tabelle
@@ -157,11 +251,40 @@ SPIEGEL: dict[int, dict[int, tuple[str, ...]]] = {
 }
 
 # Begriffe, die eine Baureihe nur über den LON-Bus hergibt.
+# Adressen, die der langsame Takt erneut sucht, wenn sie beim Einlesen fehlten und ihre Bedingung gilt.
+NACHSUCHEN: dict[int, frozenset[str]] = {
+    m.FCT_TYPE: frozenset(m.NACHSUCHEN) for m in MODULE if getattr(m, "NACHSUCHEN", None)
+}
 NUR_BUS: dict[int, tuple[str, ...]] = {m.FCT_TYPE: m.NUR_BUS for m in MODULE if m.NUR_BUS}
+
+# Einheit je Adresse, wo die Anlage nur einen Platzhalter meldet: „¤/kWh“ nennt keine Währung
+# und keine Größe (`gn/mn` → Einheit).
+EINHEITEN: dict[int, dict[str, str]] = {
+    m.FCT_TYPE: dict(m.EINHEITEN) for m in MODULE if getattr(m, "EINHEITEN", None)
+}
 
 # Adressen, die eine Anzeige bleiben, auch wenn die Steuerung sie schreiben lässt.
 NUR_ANZEIGE: dict[int, frozenset[str]] = {
     m.FCT_TYPE: frozenset(m.NUR_ANZEIGE) for m in MODULE if getattr(m, "NUR_ANZEIGE", None)
+}
+
+# Adressen, die die Ebene auf Zeit nur anzeigt, auch wenn die Steuerung sie schreiben lässt.
+NUR_LESEN_AUF_ZEIT: dict[int, frozenset[str]] = {
+    m.FCT_TYPE: frozenset(m.NUR_LESEN_AUF_ZEIT)
+    for m in MODULE
+    if getattr(m, "NUR_LESEN_AUF_ZEIT", None)
+}
+
+# Adressen, die HeatNexus anzeigt, aber nicht schreibt, mit dem Grund (`gn/mn` → Grund).
+SCHREIBSPERRE: dict[int, dict[str, str]] = {
+    m.FCT_TYPE: dict(m.SCHREIBSPERRE) for m in MODULE if getattr(m, "SCHREIBSPERRE", None)
+}
+
+# Adressen, die im Schongang der Störspeicher des Bediengeräts liefert statt eines Abrufs.
+AUS_STOERSPEICHER: dict[int, frozenset[str]] = {
+    m.FCT_TYPE: frozenset(m.AUS_STOERSPEICHER)
+    for m in MODULE
+    if getattr(m, "AUS_STOERSPEICHER", None)
 }
 
 # Zeilen des Systemstatus je Erzeuger, ab zwei Erzeugern in dessen Block.
@@ -172,6 +295,16 @@ STATUSZEILEN: dict[int, tuple[statuszeilen.Statuszeile, ...]] = {
 
 # Namen, die erst im Zusammenhang einer Baureihe eindeutig sind.
 NAMEN: dict[int, dict[str, str]] = {m.FCT_TYPE: m.NAMEN for m in MODULE if m.NAMEN}
+
+# Auswahltexte, die nur an einer Baureihe gelten; Vorrang vor allen Tabellen.
+AUSWAHLTEXTE: dict[int, dict[str, dict[int, str]]] = {
+    m.FCT_TYPE: m.AUSWAHLTEXTE for m in MODULE if getattr(m, "AUSWAHLTEXTE", None)
+}
+
+# Je Baureihe die Werte einer Auswahl, die der Touch anbietet; die Anlage meldet mehr.
+WAEHLBAR: dict[int, dict[str, tuple[int, ...]]] = {
+    m.FCT_TYPE: m.WAEHLBAR for m in MODULE if getattr(m, "WAEHLBAR", None)
+}
 
 # Füllstand im Schaubild: Vorratsbehälter in Stufen oder in Prozent.
 BEHAELTER: dict[int, str] = {

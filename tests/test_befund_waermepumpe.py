@@ -51,6 +51,7 @@ def test_takt_zaehlt_nur_im_heizbetrieb(wp):
     assert not wp.zaehlt(7, wp.Probe(38.0, 3.0, 0.0, 4), None)  # Verdichter steht
     assert not wp.zaehlt(7, wp.Probe(50.0, 3.0, 60.0, 4, ww=12.4), 12.0)  # Warmwasser
     assert wp.zaehlt(27, heizen, None)
+    assert not wp.zaehlt(27, wp.Probe(38.0, 3.0, 60.0, 6), None)  # Abtauen
     assert not wp.zaehlt(27, wp.Probe(38.0, 3.0, 60.0, 7), None)
 
 
@@ -200,6 +201,17 @@ def test_der_reinigungstag_zaehlt_nicht_zum_bezug(wp):
     b = wp.vergleich(tage, gereinigt, HEUTE)
     assert b.angaben["bezug_seit"] == (HEUTE - timedelta(days=79)).isoformat()
     assert b.wert == pytest.approx(0.0, abs=0.05)
+
+
+def test_band_braucht_sieben_tage_je_seite(wp):
+    """Einzelne Tage streuen über ±10 %; erst ein Mittel aus sieben Tagen trägt den Vergleich."""
+    tage = _reihe(wp, 4.0, 3.5, baender=(2.0,))
+    jetzt = [t for t in sorted(tage) if t >= (HEUTE - timedelta(days=28)).isoformat()]
+    for t in jetzt[6:]:
+        del tage[t]
+    assert wp.vergleich(tage, None, HEUTE).status == "sammelt"
+    tage[jetzt[6]] = tag(wp, 3.5)
+    assert wp.vergleich(tage, None, HEUTE).status == "hinweis"
 
 
 def test_ohne_tage_sammelt(wp):

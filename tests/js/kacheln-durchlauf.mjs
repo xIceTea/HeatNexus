@@ -123,6 +123,8 @@ const leitwert = karte("heatnexus-leitwert", LEITWERT, hass);
 bilanz.leitwertText = text(leitwert.shadowRoot);
 const zustandFeld = leitwert.shadowRoot.querySelector(".zustand");
 bilanz.leitwertAktiv = !!zustandFeld && !!zustandFeld.style.color;
+bilanz.leitwertSchrift = zustandFeld ? zustandFeld.style.color : null;
+bilanz.leitwertSchriftRolle = leitwert.shadowRoot.querySelector("ha-card") ? leitwert.shadowRoot.querySelector("ha-card").style["--hn-akzent-schrift"] : null;
 
 const kennwerte = karte("heatnexus-kennwerte", KENNWERTE, hass);
 const zellen = kennwerte.shadowRoot.querySelectorAll(".wert");
@@ -146,5 +148,24 @@ bilanz.klickOeffnet = geoeffnet;
 // Hilfen: Zahl im Format der Sprache, Wärmefarbe.
 bilanz.anzeige = modul.anzeige(hass, "sensor.vorlauf");
 bilanz.anzeigeFehlt = modul.anzeige(hass, "sensor.gibt_es_nicht");
+// Englisch beschriftete Karte auf deutschem Home Assistant; ein gewähltes Zahlenformat geht vor.
+bilanz.anzeigeEnglisch = modul.anzeige(hass, "sensor.vorlauf", undefined, "en");
+bilanz.anzeigeGewaehlt = modul.anzeige(
+  { ...hass, locale: { language: "de", number_format: "decimal_comma" } }, "sensor.vorlauf", undefined, "en"
+);
+// Profil „keine Formatierung“: wie Home Assistant ohne Tausendertrenner.
+const ohneFormat = { states: { "sensor.zaehler": zustand("12345.6", { unit_of_measurement: "kWh" }) }, locale: { language: "de", number_format: "none" } };
+bilanz.anzeigeOhneGruppen = modul.anzeige(ohneFormat, "sensor.zaehler", 1, "en");
+const englisch = karte("heatnexus-kennwerte", { ...KENNWERTE, sprache: "en" }, hass);
+bilanz.kennwerteEnglisch = englisch.shadowRoot.querySelectorAll(".wert").map((z) => z.textContent);
+
+// Schaltzustände einer Karte mit eigener Sprache: Wörter der Karte, nicht die von Home Assistant.
+const pufferEnglisch = karte("heatnexus-puffer", { ...PUFFER, sprache: "en" }, hass);
+bilanz.pufferEnglisch = text(pufferEnglisch.shadowRoot);
+bilanz.schaltEnglisch = modul.anzeige(hass, "binary_sensor.ladung", undefined, "en");
+bilanz.schaltNiederlaendisch = modul.anzeige(hass, "binary_sensor.ladung", undefined, "nl");
+const haEnglisch = { ...hass, language: "en", locale: { language: "en" } };
+bilanz.schaltDeutsch = modul.anzeige(haEnglisch, "binary_sensor.ladung", undefined, "de");
+bilanz.schaltGleich = modul.anzeige(hass, "binary_sensor.ladung", undefined, "de");
 
 process.stdout.write(JSON.stringify(bilanz));

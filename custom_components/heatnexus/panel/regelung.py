@@ -1,7 +1,7 @@
-"""Abschnitt „Regelung“ im Systemstatus: Hybridmanager, SG Ready und Automatik.
+"""Abschnitt „Regelung“ im Systemstatus: Heizkreise, Hybridmanager, SG Ready und Automatik.
 
-Erst ab zwei Erzeugern. Mit einem Erzeuger bleibt SG Ready bei den Zeilen der
-Anlage, und die Karte sieht aus wie ohne diesen Abschnitt.
+Unabhängig von der Zahl der Erzeuger, auch ohne eigenen Erzeuger. SG Ready steht
+nur hier, nicht bei den Zeilen der Anlage. Ohne Regelndes bleibt der Abschnitt weg.
 """
 
 from __future__ import annotations
@@ -34,11 +34,9 @@ def _hybridmanager(anlage: dict[str, Any], erzeuger: list[dict[str, Any]]) -> di
     }
 
 
-def regelung(anlage: dict[str, Any]) -> dict[str, Any] | None:
-    """Was unter den Erzeugern steht; die Automatik trägt erst das Panel ein."""
+def regelung(anlage: dict[str, Any]) -> dict[str, Any]:
+    """Was die Anlage selbst zur Regelung beiträgt; die Automatik trägt erst das Panel ein."""
     erzeuger = erzeuger_von(anlage["teile"])
-    if len(erzeuger) < 2:
-        return None
     alle = [e for teil in anlage["teile"] for e in teil["entitaeten"]]
     vorlage = tuple(z.zeile for z in GEMEINSAM if z.panel and z.regelung)
     return {
@@ -46,3 +44,16 @@ def regelung(anlage: dict[str, Any]) -> dict[str, Any] | None:
         "zeilen": zeilen_aus(alle, vorlage),
         "automatik": None,
     }
+
+
+def abschliessen(abschnitt: dict[str, Any] | None, automatik: str | None) -> dict[str, Any] | None:
+    """Die Automatik eintragen; ohne Hybridmanager, Zeilen und Automatik entfällt der Abschnitt.
+
+    Die Zeile „Heizkreise“ braucht die Automatik ebenfalls und zählt deshalb nicht eigens.
+    """
+    if abschnitt is None:
+        return None
+    abschnitt = {**abschnitt, "automatik": automatik}
+    if not (abschnitt["hybrid"] or abschnitt["zeilen"] or automatik):
+        return None
+    return abschnitt

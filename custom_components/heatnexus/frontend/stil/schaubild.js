@@ -16,7 +16,7 @@ export const SCHAUBILD = `
     /* Pumpenmarke und Leitung teilen sich eine Begrenzung, damit ihr
        Größenverhältnis in jeder Breite dasselbe bleibt. Ohne sie steht die
        Marke auf schmalen Anzeigen als Klecks auf einem Haarstrich. */
-    --hn-marke: clamp(16px, calc(var(--hn-einheit) * 28), 40px);
+    --hn-markengroesse: clamp(16px, calc(var(--hn-einheit) * 28), 40px);
     --hn-strang: clamp(3.43px, calc(var(--hn-einheit) * 6), 8.57px);
     /* Farbe der Wärmeübergabe. Dieselbe, in der die Vorlaufbänder strömen.
        Ein Laufrad sind drei Schaufeln um eine Nabe; in Signalgelb liest sich
@@ -242,7 +242,7 @@ export const SCHAUBILD = `
     position: absolute; transform: translate(-50%, -50%);
     padding: 0.2em 0.7em; border-radius: 999px;
     font-size: clamp(
-      calc(9px * var(--hn-schrift)),
+      min(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 18 * var(--hn-schrift))),
       calc(var(--hn-einheit) * 12 * var(--hn-schrift)),
       calc(18px * var(--hn-schrift))
     );
@@ -252,7 +252,8 @@ export const SCHAUBILD = `
     opacity: 0; transition: opacity 0.4s ease;
   }
   .schaubild .speicher.laedt { opacity: 1; color: #ffab6f; }
-  .schaubild .speicher.entlaedt { opacity: 1; color: var(--hn-akzent); }
+  /* Die Marke ist in jedem Farbsatz dunkel; der Akzent wäre im hellen Erscheinungsbild auf ihr kaum lesbar. */
+  .schaubild .speicher.entlaedt { opacity: 1; color: #7fc1f7; }
 
   /* Lampen des Pumpen-/Relaismoduls. Ohne Anforderung unsichtbar – dann steht
      im Bild die gezeichnete Lampe. Mit Anforderung liegt Grün darüber; die
@@ -390,7 +391,7 @@ export const SCHAUBILD = `
 
   .schaubild .pumpe {
     position: absolute; transform: translate(-50%, -50%);
-    width: var(--hn-marke);
+    width: var(--hn-markengroesse);
     aspect-ratio: 1; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     /* Die stehende Pumpe nimmt den Grund der Karte an. Eine feste dunkle
@@ -416,13 +417,13 @@ export const SCHAUBILD = `
      ganzzahlig, und beide runden beim Zeichnen in dieselbe Richtung. Bei krummen Maßen,
      wie sie eine schmale Reihe ergibt, sitzt das Rad am Handy sonst neben der Mitte. */
   @supports (width: round(1px, 2px)) {
-    .schaubild .pumpe { width: round(var(--hn-marke), 2px); }
-    .schaubild .pumpe .rad { width: round(calc((var(--hn-marke) - 2px) * 0.62), 2px); }
+    .schaubild .pumpe { width: round(var(--hn-markengroesse), 2px); }
+    .schaubild .pumpe .rad { width: round(calc((var(--hn-markengroesse) - 2px) * 0.62), 2px); }
   }
   /* Die laufende Pumpe tritt hervor. Der Faktor bleibt klein: Eine Marke, die
      doppelt so groß wird, ragte in Kessel und Speicher hinein. */
   .schaubild .pumpe.laeuft {
-    color: var(--hn-akzent); border-color: color-mix(in srgb, var(--hn-akzent) 60%, transparent);
+    color: var(--hn-akzent-schrift); border-color: color-mix(in srgb, var(--hn-akzent) 60%, transparent);
     box-shadow: 0 0 10px color-mix(in srgb, var(--hn-akzent) 35%, transparent);
     transform: translate(-50%, -50%) scale(1.18);
   }
@@ -437,11 +438,13 @@ export const SCHAUBILD = `
   @media (prefers-reduced-motion: reduce) {
     .schaubild .pumpe.laeuft .rad { animation: none; }
   }
+  /* Die Untergrenze der Schrift gilt bis zur halben Größe der Zeichnung; darunter schrumpfen
+     die Marken mit ihr, damit sie am Handy nicht über die Nachbarteile reichen. */
   .schaubild .marke-wert {
     position: absolute; transform: translate(-50%, -50%);
     background: var(--hn-marke-grund, rgba(10, 14, 19, 0.72)); color: var(--hn-marke-schrift, #fff);
     font-size: clamp(
-      calc(10px * var(--hn-schrift)),
+      min(calc(10px * var(--hn-schrift)), calc(var(--hn-einheit) * 20 * var(--hn-schrift))),
       calc(var(--hn-einheit) * 15 * var(--hn-schrift)),
       calc(22px * var(--hn-schrift))
     );
@@ -449,14 +452,24 @@ export const SCHAUBILD = `
     padding: 0.22em 0.6em;
     border-radius: 0.55em; white-space: nowrap;
   }
+  .schaubild .marke-wert.klickbar:hover { background: var(--hn-marke-grund-hover); }
   .schaubild .marke-wert .marke-name { font-weight: 400; opacity: 0.75; font-size: 0.8em; }
+  /* Am Handy steht an einer Wärmequelle nur die Temperatur; Vorlauf und Rücklauf nennt ihr Tooltip. */
+  @media (max-width: 700px) {
+    .schaubild .marke-wert.quelle-neben { display: none; }
+    .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
+  }
   /* Nur die Zahl, mittig über dem Behälter und schmal genug für ihn. */
   .schaubild .marke-wert.fuellgrad {
     background: none; padding: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.7);
-    font-size: clamp(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 13 * var(--hn-schrift)), calc(17px * var(--hn-schrift)));
+    font-size: clamp(
+      min(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 18 * var(--hn-schrift))),
+      calc(var(--hn-einheit) * 13 * var(--hn-schrift)),
+      calc(17px * var(--hn-schrift))
+    );
   }
   /* Füllstand des Vorratsbehälters: dieselbe Körnung wie in der Zeichnung, von unten bis zur Stufe.
-     Ein Fehler lässt ihn leer, umrandet ihn orange und setzt ein „!“; die Meldung steht im Systemstatus. */
+     Ein Fehler lässt ihn leer, umrandet ihn orange und setzt ein „!“; die Meldung steht in den Plaketten. */
   .schaubild .vorrat { position: absolute; pointer-events: auto; }
   .schaubild .vorrat > div { position: absolute; inset: 0; }
   .schaubild .vorrat svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -488,7 +501,7 @@ export const SCHAUBILD = `
   .linie {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 3px 4px 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
-    color: var(--hn-akzent);
+    color: var(--hn-akzent-schrift);
     background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
     border: 1px solid color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }

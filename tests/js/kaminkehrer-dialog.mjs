@@ -153,5 +153,22 @@ const faelle = [];
   faelle.push("läuft: Beenden drückt die Gegentaste");
 }
 
+// --- Vor °C steht das schmale Leerzeichen, vor anderen Einheiten ein normales --
+{
+  const { element } = panelBauen();
+  const SCHMAL = String.fromCharCode(0x202f);
+  const antwort = element._bestaetigen("Titel", "Frage", [
+    { beschriftung: "Soll", einheit: "°C", wert: 20 },
+    { beschriftung: "Leistung", einheit: "%", wert: 50 },
+  ]);
+  await abwarten();
+  const zeilen = element.shadowRoot.querySelectorAll(".dialog-zahl-zeile").map((zeile) => zeile.textContent);
+  if (zeilen[0] !== `Soll${SCHMAL}°C`) throw new Error(`°C-Zeile lautet ${JSON.stringify(zeilen[0])}`);
+  if (zeilen[1] !== "Leistung %") throw new Error(`%-Zeile lautet ${JSON.stringify(zeilen[1])}`);
+  knopf(element, "Abbrechen").ausloesen("click");
+  await antwort;
+  faelle.push("Einheit: schmal vor °C, normal vor %");
+}
+
 // Das Nachsetzen des Abbruchs wartet auf Zeitgeber; die Fälle stehen fest.
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

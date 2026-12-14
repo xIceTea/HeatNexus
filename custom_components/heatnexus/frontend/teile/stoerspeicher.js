@@ -8,7 +8,7 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
-import { zeitzone } from "./zeit.js";
+import { meldezeitText } from "./zeit.js";
 
 // Art des Eintrags nach dem Kennbuchstaben der Meldung: Alarm, Fehler, Info.
 const ARTEN = {
@@ -61,22 +61,8 @@ export const StoerspeicherMixin = (Basis) =>
     }
 
     _stoerspeicherZeit(iso, mitJahr) {
-      if (!iso) return "";
-      const sprache = (this._hass && this._hass.locale && this._hass.locale.language) || undefined;
-      try {
-        const zeit = new Date(iso);
-        return new Intl.DateTimeFormat(sprache, {
-          weekday: mitJahr ? "short" : undefined,
-          day: "2-digit",
-          month: "2-digit",
-          year: mitJahr || zeit.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZone: zeitzone(this._hass),
-        }).format(zeit);
-      } catch {
-        return iso;
-      }
+      if (!iso || Number.isNaN(new Date(iso).getTime())) return iso || "";
+      return meldezeitText(iso, this._hass, { sprache: this._panelSprache(), mitJahr: !!mitJahr });
     }
 
     _stoerspeicherHerkunft(eintrag) {
@@ -143,16 +129,23 @@ export const StoerspeicherMixin = (Basis) =>
       return taste;
     }
 
+    /** Die eine Aktion eines Eintrags; der Reset am Kessel schließt die Meldung mit. */
+    _stoerspeicherWahl(eintrag, mitLoeschen) {
+      if (eintrag.zuruecksetzbar) return ["zuruecksetzen", "Störung am Kessel zurücksetzen"];
+      if (eintrag.quittierbar) return ["quittieren", "Meldung zurücksetzen"];
+      return mitLoeschen && eintrag.loeschbar ? ["loeschen", "Löschen"] : [null, null];
+    }
+
     /** Ein anliegender Eintrag: dieselbe Zeile, getönt mit Farbleiste, die erste erlaubte Taste rechts. */
     _stoerspeicherKachel(eintrag, entity) {
       const art = (ARTEN[eintrag.symbol] || ARTEN.E)[1];
-      const aktion = eintrag.zuruecksetzbar ? "zuruecksetzen" : eintrag.quittierbar ? "quittieren" : null;
+      const [aktion, beschriftung] = this._stoerspeicherWahl(eintrag, false);
       const taste =
         aktion &&
         this._stoerspeicherTaste(
           "stoerspeicher-taste",
           aktion === "zuruecksetzen" ? "mdi:restore" : "mdi:check",
-          aktion === "zuruecksetzen" ? "Störung am Kessel zurücksetzen" : "Zurücksetzen",
+          beschriftung,
           aktion,
           eintrag,
           entity
@@ -202,14 +195,10 @@ export const StoerspeicherMixin = (Basis) =>
       schliessen.className = "dialog-taste";
       schliessen.textContent = this._t("Schließen");
       leiste.appendChild(schliessen);
-      const aktionen = [
-        ["zuruecksetzen", "Störung am Kessel zurücksetzen", eintrag.zuruecksetzbar],
-        ["quittieren", "Zurücksetzen", eintrag.quittierbar],
-        ["loeschen", "Löschen", eintrag.loeschbar],
-      ];
+      // Eine Aktionstaste neben „Schließen“: Drei Tasten passen am Handy nicht in die Leiste.
+      const [aktion, beschriftung] = this._stoerspeicherWahl(eintrag, true);
       let zu = () => {};
-      for (const [aktion, beschriftung, erlaubt] of aktionen) {
-        if (!erlaubt) continue;
+      if (aktion) {
         const taste = document.createElement("button");
         taste.type = "button";
         taste.className = "dialog-taste betont";

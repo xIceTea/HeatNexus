@@ -23,7 +23,7 @@ export function tagesleisteTipp(tag, stunde, t = (text) => text) {
     ["gedämpfte AT", eintrag.gedaempft],
     ["Räume", eintrag.raum],
   ].forEach(([titel, wert]) => {
-    if (wert !== null && wert !== undefined) zeilen.push(`${t(titel)} ${zahl(wert)} °C`);
+    if (wert !== null && wert !== undefined) zeilen.push(`${t(titel)} ${zahl(wert)}\u202f°C`);
   });
   const sonne = ((tag && tag.sonne) || [])[stunde];
   if (sonne) zeilen.push(`${t("Sonne")} ${Math.round(sonne * 100)} %`);
@@ -43,12 +43,12 @@ export function stundenKasten(tag, stunde, protokoll, t = (text) => text, zone =
     .filter((e) => zeitTeile(e.zeit, zone).stunde === stunde && kalendertagIn(e.zeit, zone) === heute)
     .sort((a, b) => new Date(a.zeit) - new Date(b.zeit))
     .forEach((e) => zeilen.push(`${uhr24(e.zeit, zone)} ${e.text}`));
-  if (eintrag.vorrang) zeilen.push(t("Vorrangquelle lieferte"));
+  if (eintrag.vorrang) zeilen.push(t("Fremdwärmequelle lieferte"));
   [
     ["Außen gemessen", eintrag.at],
     ["Räume", eintrag.raum],
   ].forEach(([titel, wert]) => {
-    if (wert !== null && wert !== undefined) zeilen.push(`${t(titel)} ${zahl(wert)} °C`);
+    if (wert !== null && wert !== undefined) zeilen.push(`${t(titel)} ${zahl(wert)}\u202f°C`);
   });
   return zeilen;
 }
@@ -504,14 +504,14 @@ export const TagesbildMixin = (Basis) =>
       teil("kopf", this._tMit("{zeit} Uhr", { zeit: uhrzeit(stunde) }));
       const gemessen = heute && eintrag.at !== null && eintrag.at !== undefined;
       const aussen = gemessen ? eintrag.at : eintrag.korrigiert ?? eintrag.roh;
-      if (aussen !== null && aussen !== undefined) teil("", `${this._t("Außen")} ${zahl(aussen, 0)} °C`);
-      if (eintrag.raum !== null && eintrag.raum !== undefined) teil("", this._dezimal(`${this._t("Räume")} ${zahl(eintrag.raum)} °C`));
+      if (aussen !== null && aussen !== undefined) teil("", `${this._t("Außen")} ${zahl(aussen, 0)}\u202f°C`);
+      if (eintrag.raum !== null && eintrag.raum !== undefined) teil("", this._dezimal(`${this._t("Räume")} ${zahl(eintrag.raum)}\u202f°C`));
       const aktion = eintrag.aktion || "programm";
       teil(`modus m-${aktion}`, this._t(AKTIONEN[aktion] || aktion));
       if (eintrag.vorrang) {
         const laufend = heute && stunde === Math.floor(Number(kreis.tag.jetzt));
         const quelle = ((kreis.kennwerte || {}).vorrang || {}).entity;
-        this._klickbar(teil("vorrang", this._t(laufend ? "Vorrangquelle liefert" : "Vorrangquelle lieferte")), quelle);
+        this._klickbar(teil("vorrang", this._t(laufend ? "Fremdwärmequelle liefert" : "Fremdwärmequelle lieferte")), quelle);
       }
       kasten.appendChild(zeile);
       // Die Protokolleinträge dieser Stunde; Kopf und Messwerte stehen schon in der Zeile.

@@ -27,6 +27,7 @@ from ..const import (
     KESSELWERT_LEISTUNG,
     QUELLEN_RANG,
     QUELLEN_SYMBOLE,
+    QUELLEN_TEMPERATUREN,
 )
 from ..helpers import enum_texte, knoten, mustername
 from ..kanonisch import gnmn, ist_ableitung
@@ -158,6 +159,11 @@ def _auswahltexte(beschreibungen: list[dict[str, Any]]) -> dict[str, dict[int, s
     return zuordnung
 
 
+def _angeboten(beschreibungen: list[dict[str, Any]]) -> dict[str, list[int]]:
+    """Die Werte, auf die die Anlage eine Auswahl eingrenzt, je Entitätskennung."""
+    return {b["id"]: list(b["allowed"]) for b in beschreibungen if b.get("id") and b.get("allowed")}
+
+
 def _deutsche_namen(hass: HomeAssistant, beschreibungen: list[dict[str, Any]]):
     """Deutscher Datenpunktname einer Registrierung, unabhängig von Sprache und Umbenennung.
 
@@ -181,7 +187,7 @@ def _deutsche_namen(hass: HomeAssistant, beschreibungen: list[dict[str, Any]]):
 
 
 def quellen_nach_geraet(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
-    """Bauart und Laufrad je Gerätekennung der Wärmequellen.
+    """Bauart, Laufrad und Temperaturen je Gerätekennung der Wärmequellen.
 
     Sie stehen in den Subeinträgen, nicht im Abzug der Anlage, und tragen
     deshalb keinen Funktionstyp.
@@ -195,7 +201,11 @@ def quellen_nach_geraet(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
             for beschreibung in waermequelle.beschreibungen(entry, coordinator):
                 zuordnung.setdefault(
                     beschreibung["id"],
-                    {"art": beschreibung["art"], "pumpe": bool(beschreibung.get("pumpe"))},
+                    {
+                        "art": beschreibung["art"],
+                        "pumpe": bool(beschreibung.get("pumpe")),
+                        **{feld: beschreibung.get(feld) for feld in QUELLEN_TEMPERATUREN},
+                    },
                 )
     return zuordnung
 
@@ -257,6 +267,7 @@ def anlage_in_sprache(
     fertig = {**texte.uebersetze_baum(daten, buch), "sprache": buch.sprache}
     if buch.sprache != gemeinsam.sprache:
         fertig["texte"] = buch.fuer_frontend
+        fertig["zustaende"] = buch.zustaende
     return fertig
 
 
@@ -286,6 +297,7 @@ class _Lesestand:
     quellen_je_geraet: dict[str, dict[str, Any]]
     schaubildwahl_je_geraet: dict[str, tuple[str, str, bool]]
     auswahltexte: dict[str, dict[int, str]]
+    angeboten: dict[str, list[int]]
     deutsche_namen: Callable[[Any], str]
 
 
@@ -296,6 +308,7 @@ def _lesestand(hass: HomeAssistant) -> _Lesestand:
         quellen_je_geraet=quellen_nach_geraet(hass),
         schaubildwahl_je_geraet=_schaubildwahl_je_geraet(hass),
         auswahltexte=_auswahltexte(beschreibungen),
+        angeboten=_angeboten(beschreibungen),
         deutsche_namen=_deutsche_namen(hass, beschreibungen),
     )
 
@@ -321,6 +334,7 @@ def _teil(entry_id: str, geraet: Any, kennung: str, stand: _Lesestand) -> dict[s
         "klasse": klasse,
         "art": art,
         "quellenpumpe": bool(quelle.get("pumpe")),
+        **{feld: quelle.get(feld) for feld in QUELLEN_TEMPERATUREN},
         "rang": rang(fct, art),
         "symbol": symbol(fct, art),
         "kesselart_wahl": kesselart,
@@ -391,6 +405,8 @@ def _entitaet(hass: HomeAssistant, eintrag: Any, stand: _Lesestand) -> dict[str,
         "state_class": (zustand.attributes.get("state_class") if zustand else None),
         # Auswahltexte nach Wert: Vergleiche über den Wert gelten in jeder Sprache.
         "optionen": stand.auswahltexte.get(eintrag.unique_id, {}),
+        # Davon wählbar; fehlt die Liste, gilt jeder Auswahltext.
+        "angeboten": stand.angeboten.get(eintrag.unique_id),
         # Eigene Bezeichnung eines Zeitprogramms; der Name bleibt der der Anlage.
         "bezeichnung": bezeichnung_lesen(eintrag),
         # Meldungssensoren des Knotens (`client/gemeinsam.MELDUNGS_SENSOREN`).
@@ -404,15 +420,18 @@ def _entitaeten_einsortieren(
     """Jedem Teil seine sichtbaren Entitäten anhängen – je Gerät, nicht über die ganze Registry."""
     entitaeten_registry = er.async_get(hass)
     for geraet_id, teil in teile.items():
-        for eintrag in er.async_entries_for_device(entitaeten_registry, geraet_id):
+        for eintrag in er.async_entries_for_device(
+            entitaeten_registry, geraet_id, include_disabled_entities=True
+        ):
             if eintrag.platform != DOMAIN:
-                continue
-            if eintrag.disabled_by is not None or eintrag.hidden_by is not None:
                 continue
             # Was Home Assistant dem Anfragenden verwehrt, steht auch hier nicht.
             if not darf_lesen(benutzer, eintrag.entity_id):
                 continue
-            teil["entitaeten"].append(_entitaet(hass, eintrag, stand))
+            # Abgeschaltete und ausgeblendete bleiben im Register; eine Wahl, die an ihnen hängt, bleibt stehen.
+            ruhend = eintrag.disabled_by is not None or eintrag.hidden_by is not None
+            ziel = teil.setdefault("ruhend", []) if ruhend else teil["entitaeten"]
+            ziel.append(_entitaet(hass, eintrag, stand))
 
 
 def _gruppieren(teile: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
@@ -423,8 +442,14 @@ def _gruppieren(teile: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """
     steuerungen = {t["anlage_id"] for t in teile.values() if t["anlage_id"]}
     anlagen: dict[str, dict[str, Any]] = {}
+    ruhende_teile = []
     for teil in teile.values():
-        if not teil["entitaeten"] or teil["id"] in steuerungen:
+        if teil["id"] in steuerungen:
+            continue
+        if not teil["entitaeten"]:
+            # Ganz abgeschaltet: kein Teil der Anlage, aber eine Wahl, die an ihm hängt, bleibt stehen.
+            if teil.get("ruhend"):
+                ruhende_teile.append(teil)
             continue
         anlage_id = teil["anlage_id"] or teil["id"]
         gruppe = anlagen.setdefault(
@@ -438,11 +463,15 @@ def _gruppieren(teile: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
                 # Der Config-Eintrag; seine Sprache gilt für die Seiten der Anlage.
                 "eintrag": teil["eintrag"],
                 "teile": [],
+                "ruhende_teile": [],
             },
         )
         gruppe["teile"].append(teil)
         teil["entitaeten"].sort(key=lambda e: e["name"])
 
+    for teil in ruhende_teile:
+        if gruppe := anlagen.get(teil["anlage_id"] or teil["id"]):
+            gruppe["ruhende_teile"].append(teil)
     for gruppe in anlagen.values():
         gruppe["steuerung_entitaeten"] = (teile.get(gruppe["id"]) or {}).get("entitaeten", [])
         _gruppe_abschliessen(gruppe)

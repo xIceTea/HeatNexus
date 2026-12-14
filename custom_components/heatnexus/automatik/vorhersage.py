@@ -25,7 +25,6 @@ class Stundeneingang:
     zeit: datetime
     at: float
     sonne: float
-    wind: float | None
     ziel: float
 
 
@@ -63,7 +62,7 @@ def _verlauf(
     werte = []
     for s in stunden:
         heizen = _heizen(modell, stufe, vl, raum, absenkung_k)
-        raum = vorhersagen(modell, raum, [(s.at, s.sonne, s.wind, heizen)])[0]
+        raum = vorhersagen(modell, raum, [(s.at, s.sonne, heizen)])[0]
         werte.append(raum)
     return werte
 

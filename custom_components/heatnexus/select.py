@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+from datetime import date
 import logging
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
+from . import energy_pilot, texte
 from .automatik.entitaeten import anmelden as automatik_anmelden
+from .energy_pilot_lauf import AKTIVIEREN, Abbruch
 from .entity import WindhagerEntity, async_setup_entities
-from .exceptions import WindhagerValueError, mit_text
+from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
+from .ferienprogramm import URLAUB_BIS, beenden
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -19,12 +24,27 @@ PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
 
+UMSTELLUNG = "Wird umgestellt …"
+HINWEIS_ENERGY_PILOT = "Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam."
+
+
+def heute() -> date:
+    """Das heutige Datum in der Zeitzone von Home Assistant."""
+    return dt_util.now().date()
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
     """Set up Windhager selects from a config entry."""
-    async_setup_entities(hass, entry, async_add_entities, {"select": WindhagerSelect})
+    async_setup_entities(hass, entry, async_add_entities, {"select": _auswahl})
     automatik_anmelden(hass, entry, async_add_entities, "modus")
     automatik_anmelden(hass, entry, async_add_entities, "ausrichtung")
+
+
+def _auswahl(coordinator, beschreibung: dict) -> WindhagerSelect:
+    """Eine Auswahl; mit eigenem Schreibweg die passende Klasse."""
+    if beschreibung.get("schreibweg") == "energy_pilot":
+        return EnergyPilotSchalter(coordinator, beschreibung)
+    return WindhagerSelect(coordinator, beschreibung)
 
 
 class WindhagerSelect(WindhagerEntity, SelectEntity):
@@ -35,6 +55,8 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
     """
 
     _require_value_for_available = False
+    # Benennt nur das Attribut `rohwert`; der Name bleibt der des Datenpunkts.
+    _attr_translation_key = "heatnexus_select"
 
     def __init__(self, coordinator, device_info: dict) -> None:
         super().__init__(coordinator, device_info)
@@ -56,20 +78,35 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
                 self._value_to_label[value] = label
             self._label_to_value[label] = value
         self._attr_options = [self._value_to_label[v] for v in sorted(self._value_to_label)]
-        self._unbekannt_gemeldet: int | None = None
+        self._unbekannt_gemeldet: set[int] = set()
+
+    @property
+    def _nicht_angeboten(self) -> int | None:
+        """Der gemeldete Wert, wenn er nicht unter den Optionen steht; sonst `None`."""
+        raw = self.int_value
+        return None if raw is None or raw in self._value_to_label else raw
 
     @property
     def current_option(self) -> str | None:
-        raw = self.int_value
-        if raw is None:
-            return None
-        label = self._value_to_label.get(raw)
-        if label is None and raw != self._unbekannt_gemeldet:
-            self._unbekannt_gemeldet = raw
-            _LOGGER.debug(
-                "Enum-Wert %s steht nicht in der Tabelle für %s (%s)", raw, self.name, self._oid
+        # Home Assistant lässt als Zustand nur angebotene Optionen zu; der Rest bleibt unbekannt.
+        fremd = self._nicht_angeboten
+        if fremd is not None and fremd not in self._unbekannt_gemeldet:
+            self._unbekannt_gemeldet.add(fremd)
+            _LOGGER.info(
+                "Wert %s steht nicht in der Auswahl für %s (%s)", fremd, self.name, self._oid
             )
-        return label
+        raw = self.int_value
+        return None if raw is None else self._value_to_label.get(raw)
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        attribute = super().extra_state_attributes
+        fremd = self._nicht_angeboten
+        if fremd is None:
+            return attribute
+        # Kennt die Gerätedatenbank den Wert, zeigt das Panel seinen Text statt der Zahl.
+        text = self.enum_map.get(fremd)
+        return {**(attribute or {}), "rohwert": fremd, **({"rohwert_text": text} if text else {})}
 
     async def async_select_option(self, option: str) -> None:
         value = self._label_to_value.get(option)
@@ -80,3 +117,71 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
                 WindhagerValueError, "einstellung_unbekannt", name=self.name, option=option
             )
         await self._async_write(str(value))
+        await self._ferienprogramm_beenden()
+
+    async def _ferienprogramm_beenden(self) -> None:
+        """Nach der Betriebswahl ein anstehendes Ferienprogramm beenden, wie am Touch."""
+        if not (ende := self._descriptor.get("ferien_ende")):
+            return
+        oid = f"{self._oid.rsplit('/', 3)[0]}/{URLAUB_BIS}/0"
+        if await beenden(self.coordinator.client, self.coordinator.data, oid, ende, heute()):
+            self.coordinator.async_update_listeners()
+
+
+class EnergyPilotSchalter(WindhagerSelect):
+    """`60/5` Energy Pilot aktivieren: schaltet über den Einstellmodus, nie mit einem einzelnen PUT."""
+
+    @property
+    def _umstellung_laeuft(self) -> bool:
+        return bool(getattr(self.coordinator.client, "energy_pilot_umstellung", False))
+
+    @property
+    def _text_umstellung(self) -> str:
+        return texte.Woerterbuch(self._sprache)(UMSTELLUNG)
+
+    @property
+    def options(self) -> list[str]:
+        if self._umstellung_laeuft:
+            return [*self._attr_options, self._text_umstellung]
+        return self._attr_options
+
+    @property
+    def current_option(self) -> str | None:
+        if self._umstellung_laeuft:
+            return self._text_umstellung
+        return super().current_option
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        hinweis = texte.Woerterbuch(self._sprache)(HINWEIS_ENERGY_PILOT)
+        return {**(super().extra_state_attributes or {}), "hinweis": hinweis}
+
+    async def async_select_option(self, option: str) -> None:
+        if self._umstellung_laeuft:
+            raise mit_text(WindhagerWriteError, "energy_pilot_laeuft")
+        value = self._label_to_value.get(option)
+        if value is None:
+            raise mit_text(
+                WindhagerValueError, "einstellung_unbekannt", name=self.name, option=option
+            )
+        if not self.freigegeben:
+            raise mit_text(WindhagerWriteError, "bedienung_gesperrt", oid=self._oid)
+        praefix = str(self._oid).removesuffix(f"/{AKTIVIEREN}/0")
+        steuerung = energy_pilot.steuerung(self.coordinator.config_entry, self.coordinator.host)
+        if steuerung is None:
+            raise mit_text(WindhagerWriteError, "bedienung_gesperrt", oid=self._oid)
+        try:
+            if not await steuerung.umstellung.vorpruefen(praefix, value):
+                return
+            energy_pilot.anstossen(
+                self.hass, self.coordinator.config_entry, self.coordinator.host, praefix, value
+            )
+        except Abbruch as abbruch:
+            if abbruch.grund == "laeuft":
+                raise mit_text(WindhagerWriteError, "energy_pilot_laeuft") from abbruch
+            if abbruch.grund == "nicht_erreichbar":
+                raise mit_text(WindhagerWriteError, "energy_pilot_nicht_erreichbar") from abbruch
+            raise mit_text(
+                WindhagerWriteError, "energy_pilot_grundzustand", wert=abbruch.wert or "-"
+            ) from abbruch
+        self.async_write_ha_state()

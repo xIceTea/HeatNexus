@@ -5,6 +5,7 @@
       "already_configured": "Diese Anlage ist bereits eingerichtet",
       "reauth_successful": "Passwort aktualisiert",
       "reconfigure_successful": "Adresse geändert",
+      "unveraendert": "Adresse, Port und Zugang sind unverändert.",
       "adresse_nachgefuehrt": "Die Steuerung antwortet unter einer neuen Adresse. Die Anlage wurde umgestellt.",
       "kein_umzug": "Unter {host} antwortet nicht die Steuerung, die gerade schweigt. Ihre Adresse bleibt unverändert.",
       "umzug_nicht_geprueft": "Die Steuerung unter {host} ließ sich nicht prüfen. Die Adresse bleibt unverändert."
@@ -13,11 +14,15 @@
       "default": "Die Anlage ist eingerichtet. Damit die Karten im Dashboard erscheinen, die Seite einmal neu laden."
     },
     "error": {
-      "cannot_connect": "Verbindung fehlgeschlagen",
-      "invalid_auth": "Anmeldung abgelehnt – bitte Service-Passwort prüfen",
+      "cannot_connect": "Keine Antwort von {adresse}.",
+      "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte die IP-Adresse eintragen.",
+      "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "already_configured": "Diese Adresse wurde bereits eingetragen",
-      "andere_steuerung": "Unter dieser Adresse antwortet eine andere Steuerung"
+      "steuerung_bekannt": "Diese Steuerung ist bereits unter „{eintrag}“ eingetragen.",
+      "andere_steuerung": "Unter dieser Adresse antwortet eine andere Steuerung",
+      "ungueltige_adresse": "Diese Adresse ist ungültig.",
+      "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen."
     },
     "step": {
       "user": {
@@ -28,29 +33,31 @@
           "count": "Anzahl der Steuerungen"
         },
         "data_description": {
-          "name": "Gilt für die ganze Anlage. Ein Ort passt besser als ein Kesselname, etwa „Keller“ oder „Scheune“.",
+          "name": "Gilt für die ganze Anlage. Ein Ort passt besser als ein Kesselname, etwa „Keller“ oder „Scheune“. Ohne Eingabe heißt die Anlage „{vorgabe}“.",
           "count": "Für jede Steuerung folgt ein eigener Schritt mit Adresse und Passwort."
         }
       },
       "system": {
         "title": "Steuerung {nummer} von {anzahl}",
-        "description": "Bezeichnung, IP-Adresse, Zugang und Service-Passwort.",
+        "description": "Bezeichnung, IP-Adresse, Port, Zugang und Passwort.",
         "data": {
           "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",
-          "password": "Service-Passwort",
+          "port": "Port",
+          "password": "Passwort",
           "username": "Zugang"
         },
         "data_description": {
           "username": "Ab Werk kennt die Anlage „USER“ und „Service“. „Service“ liefert zusätzlich die Fachparameter. Ein eigener Name lässt sich eintragen.",
-          "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
+          "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe heißt die Steuerung „{vorgabe}“.",
           "host": "HeatNexus fragt die Steuerung unter dieser Adresse im Heimnetz ab. Eine im Router fest vergebene Adresse bleibt nach einem Neustart gleich.",
+          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Das Passwort gehört zum gewählten Zugang. HeatNexus sendet es nur an diese Steuerung."
         }
       },
       "scope": {
         "title": "Umfang festlegen",
-        "description": "Gefunden wurde:\n\n{gefunden}\n\nWelche Bedienebenen sollen eingebunden werden? Info- und Betreiberebene sind immer dabei. Service- und Werksebene enthalten Fachparameter – falsch gesetzte Werte können den Betrieb stören. Die Auswahl gilt zunächst für alle Steuerungen und lässt sich später je Steuerung ändern.\n\nNach dem Abschluss liest HeatNexus die Anlage im Hintergrund vollständig ein. Das dauert je nach Anlage 30 bis 120 Sekunden; solange erscheinen nach und nach weitere Entitäten. Eine Benachrichtigung meldet, wenn alles da ist.",
+        "description": "Gefunden wurde:\n\n{gefunden}\n\nWelche Bedienebenen sollen eingebunden werden? Info- und Betreiberebene sind immer dabei. Service- und Werksebene enthalten Fachparameter – falsch gesetzte Werte können den Betrieb stören. Die Auswahl gilt zunächst für alle Steuerungen und lässt sich später je Steuerung ändern.\n\nNach dem Abschluss liest HeatNexus die Anlage im Hintergrund vollständig ein. Das dauert je nach Anlage 30 bis 120 Sekunden; solange erscheinen nach und nach weitere Entitäten.",
         "data": {
           "levels": "Bedienebenen",
           "enable_advanced": "Service-/Werksebene sofort aktivieren",
@@ -60,26 +67,46 @@
           "panel": "HeatNexus-Panel",
           "zeitwerte": "Systemuhr und Systemdatum anlegen",
           "lon": "Werte vom LON-Bus lesen",
-          "lon_grundumfang": "Grundumfang aus dem LON-Bus ergänzen"
+          "lon_grundumfang": "Grundumfang aus dem LON-Bus ergänzen",
+          "kesselart": "Wärmeerzeuger (Schaubild)",
+          "kesselwert": "Kesselwert (Schaubild)",
+          "modulpumpe": "Pumpe am Pumpen-/Relaismodul angeschlossen"
         },
         "data_description": {
           "levels": "Info: Messwerte. Betreiber: Betriebswahl, Sollwerte, Programme. Service: Heizkurve, Grenzwerte, Estrichprogramm. Werk: Verbrennungsregelung, Zündung, Antriebe.",
-          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen.",
+          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen. An einem InfoWIN Touch kostet der Haken rund ein Drittel mehr Abfragen. Zum Nachsehen und Einstellen genügt „Service- und Werksebene öffnen“ im Panel, Reiter „Wartung“.",
           "writable_advanced": "Ohne Haken werden diese Parameter nur angezeigt und nicht beschrieben.",
-          "update_interval": "Wie oft die Anlage gefragt wird. Der Wert gilt für die schnellen Werte (Thermostat, Temperaturen, Pumpen); träge Werte behalten ihren Abstand — 2 Minuten für Betriebswerte, 15 Minuten für Zähler. Empfohlen: 30 Sekunden für eine Anlage, 60 Sekunden für mehrere oder für Anlagen mit vielen Datenpunkten.",
+          "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
           "dashboard": "Legt ein Dashboard „Heizung“ in der Seitenleiste an, das sich aus den erkannten Geräten aufbaut.",
           "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Zustand, Heizkreise und Schnellzugriff.",
           "zeitwerte": "Die Uhr der Steuerung. Ohne Haken deaktiviert angelegt; alle anderen Zeit- und Datumsfelder bleiben davon unberührt.",
           "lon": "Die Steuerung führt neben den Datenpunkten einen vollständigen Bus-Adressraum. Für tiefe Einblicke: Gebläsedrehzahl, Lambdasonden-Heizung, Pelletsvorrat und alles Übrige. Bei PuroWIN und Infinity bringt er kaum etwas, weil dieselben Werte schon als Datenpunkt vorliegen.",
-          "lon_grundumfang": "Holt Pumpe, Mischer und die Kernmesswerte des Kessels aus dem Bus, wenn die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Doppelte Werte entstehen dabei nicht: Wo es den Datenpunkt gibt, gilt er."
+          "lon_grundumfang": "Holt Pumpe, Mischer und die Kernmesswerte des Kessels aus dem Bus, wenn die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Doppelte Werte entstehen dabei nicht: Wo es den Datenpunkt gibt, gilt er.",
+          "kesselart": "Welches Kesselsymbol das Anlagenschaubild zeigt. Wirkt nur auf die Zeichnung – keine Entität, kein Wert ändert sich.",
+          "kesselwert": "Welcher zweite Wert am Kessel steht. Das Glutbett folgt weiterhin der Leistung – fehlt sie, richtet es sich nach der Brennkammertemperatur.",
+          "modulpumpe": "Nur mit Haken erscheint die Pumpe des Moduls im Schaubild. Das Modul meldet seine Drehzahl auch dann, wenn nichts angeklemmt ist – das Modul selbst und seine Lampen stehen unabhängig davon im Bild."
         }
+      },
+      "energy_pilot": {
+        "title": "Energy Pilot der Wärmepumpe",
+        "description": "Mit dem Energy Pilot läuft die Wärmepumpe bevorzugt, wenn Strom günstig ist, etwa bei PV-Überschuss oder niedrigem Strompreis. Soll er an {anlage} laufen? HeatNexus schaltet die Wärmepumpe dafür kurz aus und wieder ein; sie steht dabei bis zu 20 Minuten.",
+        "data": {
+          "einschalten": "Energy Pilot aktivieren"
+        },
+        "data_description": {
+          "einschalten": "Die Umstellung beginnt, sobald die Einrichtung abgeschlossen ist."
+        }
+      },
+      "energy_pilot_aktiv": {
+        "title": "Energy Pilot der Wärmepumpe",
+        "description": "Der Energy Pilot ist an {anlage} bereits aktiv, HeatNexus ändert daran nichts. Die Strompreise aus Home Assistant liefert HeatNexus, sobald das in den Optionen der Anlage eingeschaltet ist."
       },
       "reauth_confirm": {
         "title": "Passwort erneuern",
-        "description": "Eine Steuerung hat die Anmeldung abgelehnt. Bitte auswählen und das Service-Passwort erneut eingeben.",
+        "description": "Eine Steuerung hat die Anmeldung abgelehnt. Bitte auswählen und das Passwort erneut eingeben.",
         "data": {
           "host": "Steuerung",
-          "password": "Service-Passwort",
+          "password": "Passwort",
           "username": "Zugang"
         },
         "data_description": {
@@ -89,17 +116,19 @@
         }
       },
       "reconfigure": {
-        "title": "Adresse ändern",
-        "description": "Neue Adresse der Anlage eintragen. Geräte, Entitäten und Verlauf bleiben erhalten.",
+        "title": "Adresse oder Port ändern",
+        "description": "Neue Adresse oder neuen Port der Anlage eintragen. Geräte, Entitäten und Verlauf bleiben erhalten.",
         "data": {
           "anlage": "Steuerung",
-          "host": "Neue IP-Adresse der Steuerung",
+          "host": "IP-Adresse der Steuerung",
+          "port": "Port",
           "username": "Zugang"
         },
         "data_description": {
           "username": "„USER“ sieht Info- und Betreiberebene, „Service“ zusätzlich die Fachparameter. Ein Wechsel liest die Anlage neu ein.",
-          "anlage": "Nur die Adresse dieser Steuerung ändert sich.",
-          "host": "Vor dem Speichern prüft HeatNexus, ob unter dieser Adresse dieselbe Steuerung antwortet."
+          "anlage": "Nur Adresse und Port dieser Steuerung ändern sich.",
+          "host": "Vor dem Speichern prüft HeatNexus, ob unter dieser Adresse dieselbe Steuerung antwortet.",
+          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet."
         }
       },
       "umzug": {
@@ -108,6 +137,26 @@
         "menu_options": {
           "umzug_pruefen": "Ja, Adresse nachführen",
           "user": "Nein, als neue Steuerung einrichten"
+        }
+      },
+      "abruf": {
+        "title": "Abruf festlegen",
+        "description": "**{anlage}**: InfoWIN Touch, Software {version}. Das InfoWIN Touch schreibt jede Abfrage in ein Protokoll, das erst ein Neustart ohne Strom leert. HeatNexus zählt die Abfragen und meldet, wenn der Neustart fällig ist. Den Abruf hält HeatNexus nie von selbst an.\n\nDiese Anlage braucht je Durchlauf rund {schongang} Abfragen im Schongang und {standard} im Standard. Die Tabelle zeigt je Zeile, wie oft HeatNexus die Werte liest und wann der Hinweis kommt:\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Einen Wert, der in Home Assistant gestellt wird, liest HeatNexus sofort nach. Nach dem Einlesen stehen die gezählten Werte in den Optionen.",
+        "data": {
+          "abruf": "Profil und Laufzeit bis zum Neustart-Hinweis"
+        },
+        "data_description": {
+          "abruf": "Im Standard gilt das Abfrageintervall."
+        }
+      },
+      "abruf_2x": {
+        "title": "Abruf festlegen",
+        "description": "**{anlage}**: InfoWIN Touch, Software {version}. Das InfoWIN Touch schreibt jede Abfrage in ein Protokoll, das erst ein Neustart ohne Strom leert. HeatNexus zählt die Abfragen und meldet, wenn der Neustart fällig ist. Den Abruf hält HeatNexus nie von selbst an.\n\nDiese Anlage braucht je Durchlauf rund {schongang} Abfragen im Schongang und {standard} im Standard. Die Tabelle zeigt je Zeile, wie oft HeatNexus die Werte liest und wann der Hinweis kommt:\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Einen Wert, der in Home Assistant gestellt wird, liest HeatNexus sofort nach. Nach dem Einlesen stehen die gezählten Werte in den Optionen.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Nach der Einrichtung lassen sich im Reiter „Wartung“, Karte „Abruf“, einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.",
+        "data": {
+          "abruf": "Profil und Laufzeit bis zum Neustart-Hinweis"
+        },
+        "data_description": {
+          "abruf": "Im Standard gilt das Abfrageintervall."
         }
       }
     }
@@ -118,7 +167,16 @@
         "title": "Einstellungen",
         "description": "Was soll geändert werden?",
         "menu_options": {
-          "allgemein": "Allgemein (Oberfläche, Erklärungen, Abfrage)"
+          "allgemein": "Allgemein (Oberfläche, Sprache, Abfrage)",
+          "anlage_0": "{anlage_0}",
+          "anlage_1": "{anlage_1}",
+          "anlage_2": "{anlage_2}",
+          "anlage_3": "{anlage_3}",
+          "anlage_4": "{anlage_4}",
+          "anlage_5": "{anlage_5}",
+          "steuerung_waehlen": "Steuerung wählen",
+          "steuerung_neu": "Steuerung hinzufügen",
+          "steuerung_entfernen": "Steuerung entfernen"
         }
       },
       "allgemein": {
@@ -136,10 +194,14 @@
           "sprache_anlage": "Sprache dieser Anlage",
           "startwerte": "Startwerte von der Anlage übernehmen",
           "stoerung_zuruecksetzen": "Störungen am Kessel zurücksetzen erlauben",
-          "heizraum": "Fühler Heizraum"
+          "heizraum": "Fühler Heizraum",
+          "eco_temperatur": "Eco: Temperatur",
+          "eco_dauer": "Eco: Dauer",
+          "comfort_temperatur": "Comfort: Temperatur",
+          "comfort_dauer": "Comfort: Dauer"
         },
         "data_description": {
-          "update_interval": "Wie oft die Anlage gefragt wird. Der Wert gilt für die schnellen Werte (Thermostat, Temperaturen, Pumpen); träge Werte behalten ihren Abstand — 2 Minuten für Betriebswerte, 15 Minuten für Zähler. Empfohlen: 30 Sekunden für eine Anlage, 60 Sekunden für mehrere oder für Anlagen mit vielen Datenpunkten.",
+          "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
           "dashboard": "Legt ein Dashboard „Heizung“ in der Seitenleiste an, das sich aus den erkannten Geräten aufbaut.",
           "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Zustand, Heizkreise und Schnellzugriff.",
           "meldung_einlesen": "Zeigt eine Meldung, solange HeatNexus die Anlage einliest.",
@@ -149,15 +211,25 @@
           "sprache": "Gilt für alle Anlagen in HeatNexus: Namen der Datenpunkte, Oberfläche und Dashboard. Bei „Automatisch“ gilt die Sprache von Home Assistant. Eine Änderung hier stellt alle Anlagen um.",
           "sprache_anlage": "Legt eine eigene Sprache nur für diese Anlage fest: für Namen, Zustände, Störungstexte und ihre Seite in der Oberfläche. „Wie HeatNexus“ übernimmt die Sprache von HeatNexus.",
           "stoerung_zuruecksetzen": "Schaltet in der Meldungsliste die Taste „Störung am Kessel zurücksetzen“ frei. Steuerungen ab Fassung 2 heben damit eine Störung am Kessel auf, auch eine verriegelnde. Zurücksetzen sollte nur, wer die Ursache kennt und behoben hat.",
-          "heizraum": "Temperaturfühler im Heizraum. Der Abgaswächter rechnet den Abgasverlust damit statt mit geschätzten 20 °C.",
+          "heizraum": "Temperaturfühler im Heizraum. Der Abgaswächter rechnet den Abgasverlust damit statt mit geschätzten 20\u202f°C.",
+          "eco_temperatur": "Die Taste „Eco“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
+          "eco_dauer": "Wie lange die Eco-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
+          "comfort_temperatur": "Die Taste „Comfort“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
+          "comfort_dauer": "Wie lange die Comfort-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
           "startwerte": "Beim Start übernimmt HeatNexus zuletzt gelesene Werte aus dem Speicher der Steuerung, wenn sie jünger als die gewählte Grenze sind. Die Werte erscheinen so schneller. Bei „aus“ erscheinen sie erst mit dem ersten Abruf."
         }
       },
       "system": {
-        "title": "Bedienebenen",
-        "description": "Einstellungen für {anlage}. {bus_hinweis}",
+        "title": "Steuerung",
+        "description": "Einstellungen für {anlage}.",
         "data": {
           "label": "Name der Steuerung",
+          "abruf": "Profil",
+          "abruf_ohne_ersparnis": "Profil",
+          "abruf_touch": "Profil und Laufzeit bis zum Neustart-Hinweis",
+          "abruf_touch_2x": "Profil und Laufzeit bis zum Neustart-Hinweis",
+          "abruf_touch_ohne_zaehlung": "Profil und Laufzeit bis zum Neustart-Hinweis",
+          "abruf_touch_ohne_zaehlung_2x": "Profil und Laufzeit bis zum Neustart-Hinweis",
           "ids_anpassen": "Entitäts-IDs an den neuen Namen anpassen",
           "levels": "Bedienebenen",
           "enable_advanced": "Service-/Werksebene sofort aktivieren",
@@ -171,13 +243,15 @@
           "lon_grundumfang": "Grundumfang aus dem LON-Bus ergänzen",
           "zusatzgruppen": "Zusatzwerte",
           "marken": "Labels in der Oberfläche zeigen",
-          "marken_status": "Diese Labels in den Systemstatus"
+          "marken_status": "Diese Labels in den Systemstatus",
+          "stromtarif": "Strompreise an den Energy Pilot liefern (Vorschau)",
+          "stromtarif_quelle": "Preis-Entität"
         },
         "data_description": {
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
           "ids_anpassen": "Benennt die IDs um, die mit dem bisherigen Namen beginnen. Automationen, Skripte und eigene Dashboards mit den alten IDs müssen danach angepasst werden.",
           "levels": "Info: Messwerte. Betreiber: Betriebswahl, Sollwerte, Programme. Service: Heizkurve, Grenzwerte, Estrichprogramm. Werk: Verbrennungsregelung, Zündung, Antriebe.",
-          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen.",
+          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen. An einem InfoWIN Touch kostet der Haken rund ein Drittel mehr Abfragen. Zum Nachsehen und Einstellen genügt „Service- und Werksebene öffnen“ im Panel, Reiter „Wartung“.",
           "writable_advanced": "Ohne Haken werden diese Parameter nur angezeigt und nicht beschrieben.",
           "username": "„USER“ sieht Info- und Betreiberebene, „Service“ zusätzlich die Fachparameter. Ein Wechsel liest die Anlage neu ein.",
           "kesselart": "Welches Kesselsymbol das Anlagenschaubild zeigt. Wirkt nur auf die Zeichnung – keine Entität, kein Wert ändert sich.",
@@ -188,7 +262,69 @@
           "lon_grundumfang": "Holt Pumpe, Mischer und die Kernwerte des Kessels aus dem Bus, wo die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Dafür muss „Werte vom LON-Bus lesen“ nicht eingeschaltet sein. Wo es den Datenpunkt gibt, gilt der Datenpunkt.",
           "zusatzgruppen": "Werte, die HeatNexus aus vorhandenen Zählern und Zuständen bildet: Laufzeiten (heute, seit dem letzten Start), Zähler (Starts, Verbrauch, Wärmemenge) und die Betriebsdauer. Was nicht angekreuzt ist, entsteht abgeschaltet. Mit „Individuell“ folgt nach OK ein zweiter Schritt mit den Einzelwerten.",
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
-          "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird."
+          "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
+          "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
+          "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot. Die Entität braucht das Attribut „data“ mit den Preisen des ganzen Tages.",
+          "abruf": "Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
+          "abruf_ohne_ersparnis": "Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach.",
+          "abruf_touch": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
+          "abruf_touch_2x": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.",
+          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, Software {version}.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
+          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, Software {version}.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen."
+        }
+      },
+      "system_bus": {
+        "title": "Steuerung",
+        "description": "Einstellungen für {anlage}.\n\nDiese Anlage liefert nur über den Bus: {begriffe}.",
+        "data": {
+          "label": "Name der Steuerung",
+          "abruf": "Profil",
+          "abruf_ohne_ersparnis": "Profil",
+          "abruf_touch": "Profil und Laufzeit bis zum Neustart-Hinweis",
+          "abruf_touch_2x": "Profil und Laufzeit bis zum Neustart-Hinweis",
+          "abruf_touch_ohne_zaehlung": "Profil und Laufzeit bis zum Neustart-Hinweis",
+          "abruf_touch_ohne_zaehlung_2x": "Profil und Laufzeit bis zum Neustart-Hinweis",
+          "ids_anpassen": "Entitäts-IDs an den neuen Namen anpassen",
+          "levels": "Bedienebenen",
+          "enable_advanced": "Service-/Werksebene sofort aktivieren",
+          "writable_advanced": "Service-/Werksebene bedienbar machen",
+          "username": "Zugang",
+          "kesselart": "Wärmeerzeuger (Schaubild)",
+          "kesselwert": "Kesselwert (Schaubild)",
+          "modulpumpe": "Pumpe am Pumpen-/Relaismodul angeschlossen",
+          "zeitwerte": "Systemuhr und Systemdatum anlegen",
+          "lon": "Werte vom LON-Bus lesen",
+          "lon_grundumfang": "Grundumfang aus dem LON-Bus ergänzen",
+          "zusatzgruppen": "Zusatzwerte",
+          "marken": "Labels in der Oberfläche zeigen",
+          "marken_status": "Diese Labels in den Systemstatus",
+          "stromtarif": "Strompreise an den Energy Pilot liefern (Vorschau)",
+          "stromtarif_quelle": "Preis-Entität"
+        },
+        "data_description": {
+          "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
+          "ids_anpassen": "Benennt die IDs um, die mit dem bisherigen Namen beginnen. Automationen, Skripte und eigene Dashboards mit den alten IDs müssen danach angepasst werden.",
+          "levels": "Info: Messwerte. Betreiber: Betriebswahl, Sollwerte, Programme. Service: Heizkurve, Grenzwerte, Estrichprogramm. Werk: Verbrennungsregelung, Zündung, Antriebe.",
+          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen. An einem InfoWIN Touch kostet der Haken rund ein Drittel mehr Abfragen. Zum Nachsehen und Einstellen genügt „Service- und Werksebene öffnen“ im Panel, Reiter „Wartung“.",
+          "writable_advanced": "Ohne Haken werden diese Parameter nur angezeigt und nicht beschrieben.",
+          "username": "„USER“ sieht Info- und Betreiberebene, „Service“ zusätzlich die Fachparameter. Ein Wechsel liest die Anlage neu ein.",
+          "kesselart": "Welches Kesselsymbol das Anlagenschaubild zeigt. Wirkt nur auf die Zeichnung – keine Entität, kein Wert ändert sich.",
+          "kesselwert": "Welcher zweite Wert am Kessel steht. Das Glutbett folgt weiterhin der Leistung – fehlt sie, richtet es sich nach der Brennkammertemperatur.",
+          "modulpumpe": "Nur mit Haken erscheint die Pumpe des Moduls im Schaubild. Das Modul meldet seine Drehzahl auch dann, wenn nichts angeklemmt ist – das Modul selbst und seine Lampen stehen unabhängig davon im Bild.",
+          "zeitwerte": "Die Uhr der Steuerung. Ohne Haken deaktiviert angelegt; alle anderen Zeit- und Datumsfelder bleiben davon unberührt.",
+          "lon": "Liest zusätzlich den Bus-Adressraum der Steuerung: Gebläsedrehzahl, Lambdasonden-Heizung, Pelletsvorrat und was sonst nur dort steht. An PuroWIN und Infinity bringt das wenig, weil dieselben Werte schon als Datenpunkt kommen.",
+          "lon_grundumfang": "Holt Pumpe, Mischer und die Kernwerte des Kessels aus dem Bus, wo die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Dafür muss „Werte vom LON-Bus lesen“ nicht eingeschaltet sein. Wo es den Datenpunkt gibt, gilt der Datenpunkt.",
+          "zusatzgruppen": "Werte, die HeatNexus aus vorhandenen Zählern und Zuständen bildet: Laufzeiten (heute, seit dem letzten Start), Zähler (Starts, Verbrauch, Wärmemenge) und die Betriebsdauer. Was nicht angekreuzt ist, entsteht abgeschaltet. Mit „Individuell“ folgt nach OK ein zweiter Schritt mit den Einzelwerten.",
+          "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
+          "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
+          "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
+          "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot. Die Entität braucht das Attribut „data“ mit den Preisen des ganzen Tages.",
+          "abruf": "Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
+          "abruf_ohne_ersparnis": "Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach.",
+          "abruf_touch": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
+          "abruf_touch_2x": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.",
+          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, Software {version}.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
+          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, Software {version}.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen."
         }
       },
       "zusatzwerte": {
@@ -207,13 +343,15 @@
         "data": {
           "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",
+          "port": "Port",
           "username": "Zugang",
-          "password": "Service-Passwort"
+          "password": "Passwort"
         },
         "data_description": {
           "username": "Ab Werk kennt die Anlage „USER“ und „Service“. „Service“ liefert zusätzlich die Fachparameter.",
-          "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
+          "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe steht dort die IP-Adresse.",
           "host": "HeatNexus fragt die neue Steuerung unter dieser Adresse im Heimnetz ab.",
+          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Das Passwort gehört zum gewählten Zugang. HeatNexus sendet es nur an diese Steuerung."
         }
       },
@@ -227,7 +365,27 @@
           "host": "Der nächste Schritt zeigt, was zusammen mit dieser Steuerung entfernt wird."
         }
       },
+      "steuerung_waehlen": {
+        "title": "Steuerung wählen",
+        "description": "Welche Steuerung soll geändert werden?",
+        "data": {
+          "host": "Steuerung"
+        },
+        "data_description": {
+          "host": "Danach folgen die Einstellungen dieser Steuerung."
+        }
+      },
       "steuerung_entfernen_bestaetigen": {
+        "title": "Steuerung entfernen",
+        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten und ihrem Verlauf\n- Automatiken: {automatiken}\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
+        "data": {
+          "verstanden": "Ich habe verstanden und will die Steuerung entfernen"
+        },
+        "data_description": {
+          "verstanden": "Ohne diesen Haken entfernt HeatNexus nichts."
+        }
+      },
+      "steuerung_entfernen_automatik": {
         "title": "Steuerung entfernen",
         "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten und ihrem Verlauf\n- Automatiken: {automatiken}. Ihre Eingriffe an der Steuerung werden zurückgenommen.\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
         "data": {
@@ -241,9 +399,13 @@
     "error": {
       "bestaetigung_fehlt": "Bitte bestätigen, dass die Steuerung mit allem entfernt werden soll.",
       "already_configured": "Diese Adresse steht schon in dieser Heizung.",
-      "cannot_connect": "Verbindung fehlgeschlagen",
-      "invalid_auth": "Anmeldung abgelehnt – bitte Service-Passwort prüfen",
-      "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant."
+      "steuerung_eingerichtet": "Diese Steuerung ist bereits unter „{eintrag}“ eingerichtet.",
+      "cannot_connect": "Keine Antwort von {adresse}.",
+      "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte die IP-Adresse eintragen.",
+      "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
+      "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
+      "ungueltige_adresse": "Diese Adresse ist ungültig.",
+      "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen."
     },
     "abort": {
       "steuerung_hinzugefuegt": "Die Steuerung ist hinzugefügt. HeatNexus lädt neu und liest sie ein.",
@@ -306,7 +468,8 @@
         "solar": "Solaranlage",
         "heizstab": "Heizstab",
         "waermepumpe": "Wärmepumpe",
-        "fremdquelle": "Fernwärme oder sonstige Quelle"
+        "fremdquelle": "Fernwärme oder sonstige Quelle",
+        "ofen": "Ofen, nicht wasserführend (Kachel-, Kamin-, Scheitholzofen)"
       }
     },
     "bedingungsart": {
@@ -322,6 +485,33 @@
         "zaehler": "Zähler",
         "schaltpunkt": "Schaltpunkte",
         "individuell": "Individuell – weiter zur Einzelauswahl"
+      }
+    },
+    "abruf": {
+      "options": {
+        "schongang_7": "Schongang, 7 Tage",
+        "schongang_14": "Schongang, 14 Tage",
+        "schongang_30": "Schongang, 30 Tage",
+        "schongang_60": "Schongang, 60 Tage (empfohlen)",
+        "schongang_120": "Schongang, 120 Tage",
+        "standard": "Standard"
+      }
+    },
+    "profil": {
+      "options": {
+        "standard": "Standard",
+        "schongang": "Schongang"
+      }
+    },
+    "vorlagen": {
+      "options": {
+        "automatik_empfehlung": "HeatNexus – Empfehlung der Automatik melden",
+        "betriebsdauer": "HeatNexus – Betriebsdauer erfassen",
+        "heizkreis_abwesend": "HeatNexus – Heizkreis bei Abwesenheit absenken",
+        "legionellenschutz": "HeatNexus – Legionellenschutz nachbilden",
+        "stoerung_melden": "HeatNexus – Störung melden",
+        "vorrat_niedrig": "HeatNexus – Brennstoffvorrat niedrig",
+        "wartung_warnungen": "HeatNexus – Wartungswarnung mit Erinnerung"
       }
     }
   },
@@ -345,6 +535,19 @@
       }
     },
     "select": {
+      "heatnexus_select": {
+        "state_attributes": {
+          "rohwert": {
+            "name": "Gemeldeter Wert"
+          },
+          "rohwert_text": {
+            "name": "Gemeldeter Wert als Text"
+          },
+          "hinweis": {
+            "name": "Hinweis"
+          }
+        }
+      },
       "automatik_modus": {
         "name": "Automatik-Modus",
         "state": {
@@ -372,6 +575,7 @@
           "nur_ww": "Nur Warmwasser",
           "heizpause": "Heizpause",
           "abwesend": "Abwesend",
+          "heizkurve": "Adaptive Heizkurve",
           "pausiert": "Pausiert",
           "fenster": "Fenster offen",
           "keine_daten": "Keine Daten",
@@ -390,6 +594,9 @@
           },
           "eingriffe_heute": {
             "name": "Eingriffe heute"
+          },
+          "heizkreis_aus": {
+            "name": "Heizkreis an der Steuerung aus"
           }
         }
       },
@@ -402,6 +609,7 @@
           "nur_ww": "Nur Warmwasser",
           "heizpause": "Heizpause",
           "abwesend": "Abwesend",
+          "heizkurve": "Adaptive Heizkurve",
           "pausiert": "Pausiert",
           "fenster": "Fenster offen",
           "keine_daten": "Keine Daten",
@@ -471,7 +679,7 @@
         "name": "Dauer nur Warmwasser heute"
       },
       "automatik_system_vorrang_heute": {
-        "name": "Laufzeit Vorrangquelle heute"
+        "name": "Laufzeit Fremdwärme heute"
       },
       "automatik_system_absenkung_bis": {
         "name": "Absenkung bis"
@@ -510,7 +718,15 @@
         "name": "Auswertung Laufzeit je Start"
       },
       "befund_starts": {
-        "name": "Auswertung Starts mit Automatik"
+        "name": "Auswertung Starts mit Automatik",
+        "state_attributes": {
+          "spanne_unten": {
+            "name": "Untere Grenze der Spanne"
+          },
+          "spanne_oben": {
+            "name": "Obere Grenze der Spanne"
+          }
+        }
       },
       "befund_energie": {
         "name": "Auswertung Energie je Heizgradtag"
@@ -626,6 +842,105 @@
       },
       "antwortzeit": {
         "name": "Antwortzeit"
+      },
+      "zufuehrsystem": {
+        "state": {
+          "direktschnecke": "Nur Direktschnecke",
+          "saugzufuehrung_hackgut": "Saugzuführung Hackgut",
+          "saugzufuehrung_pellets": "Saugzuführung Pellets"
+        }
+      },
+      "vorratsbehaelter": {
+        "state": {
+          "fehler": "Fehler Vorratsbehälter",
+          "leer": "Vorratsbehälter leer",
+          "teilgefuellt": "Vorratsbehälter teilgefüllt",
+          "voll": "Vorratsbehälter voll"
+        }
+      },
+      "betriebszustand": {
+        "state": {
+          "ausgeschaltet": "Ausgeschaltet",
+          "abschaltvorgang": "Abschaltvorgang",
+          "kein_sonderbetrieb": "Kein Sonderbetrieb",
+          "handbetrieb": "Handbetrieb",
+          "kaminkehrer": "Kaminkehrer",
+          "aktorentest": "Aktorentest",
+          "aktorentest_vorbereitung": "Aktorentest in Vorbereitung",
+          "inbetriebnahme": "Inbetriebnahme",
+          "inbetriebnahme_vorbereitung": "Inbetriebnahme in Vorbereitung",
+          "grundeinstellungen": "Grundeinstellungen"
+        },
+        "state_attributes": {
+          "betriebsweise": {
+            "name": "Betriebsweise",
+            "state": {
+              "mit_lastkorrektur": "Mit Lastkorrektur",
+              "ohne_lastkorrektur": "Ohne Lastkorrektur",
+              "festbrennstoff_pufferbetrieb": "Festbrennstoff- oder Pufferbetrieb"
+            }
+          },
+          "brennstoffzufuehrung": {
+            "name": "Brennstoffzuführung aktiv"
+          },
+          "brennerphase": {
+            "name": "Brennerphase",
+            "state": {
+              "gesperrt_standby": "Brenner gesperrt, Standby und Festbrennstoff- oder Pufferbetrieb",
+              "gesperrt_bediengeraet": "Brenner gesperrt durch das Bediengerät",
+              "gesperrt_streikbetrieb": "Brenner gesperrt, Streikbetrieb",
+              "gesperrt_in_phase": "Brenner gesperrt in der Phase",
+              "brennraumtuer_offen": "Brennraumtür offen",
+              "ausgeschaltet_in_phase": "Ausgeschaltet in der Phase",
+              "aktorentest_in_phase": "Aktorentest in der Phase",
+              "inbetriebnahme_in_phase": "Inbetriebnahme in der Phase",
+              "waermeerzeuger_einschalten": "Wärmeerzeuger einschalten",
+              "selbsttest": "Selbsttest",
+              "referenzfahrt": "Referenzfahrt",
+              "waermeerzeuger_ausschalten": "Wärmeerzeuger ausschalten",
+              "warten_auf_lambdasonde": "Warten auf Lambdasonde",
+              "standby": "Standby",
+              "standby_mit_anforderung": "Standby, Leistungsanforderung vorhanden, Brenner aus",
+              "verkleidungstuer_offen": "Verkleidungstür offen",
+              "brenner_einschalten": "Brenner einschalten",
+              "vorwaermen": "Vorwärmen",
+              "vorspuelen": "Vorspülen",
+              "zuendung": "Zündung",
+              "primaerzuendung": "Primärzündung",
+              "sekundaerzuendung": "Sekundärzündung",
+              "anheizen": "Anheizen",
+              "anheizabbruch": "Anheizabbruch",
+              "flammenstabilisierung": "Flammenstabilisierung",
+              "brenner_in_betrieb": "Brenner in Betrieb",
+              "zwangskleinlast": "Zwangskleinlast",
+              "modulationsbetrieb": "Modulationsbetrieb",
+              "modulation_feste_leistung": "Modulationsbetrieb mit fester Leistung",
+              "modulation_entaschung": "Modulationsbetrieb während der Entaschung",
+              "zwangsgrosslast": "Zwangsgroßlast",
+              "ausbrand": "Ausbrand",
+              "primaerausbrand": "Primärausbrand",
+              "sekundaerausbrand": "Sekundärausbrand",
+              "reinigungsausbrand": "Reinigungsausbrand",
+              "stoerung": "Störung",
+              "stoerabschaltung": "Störabschaltung",
+              "notabschaltung": "Notabschaltung",
+              "stoerabschaltung_stb": "Störabschaltung durch Sicherheitstemperaturbegrenzer",
+              "stoerabschaltung_schieber": "Störabschaltung, Asche- oder Glutbettschieber nicht in Position"
+            }
+          }
+        }
+      },
+      "neustart_hinweis": {
+        "name": "Neustart-Hinweis"
+      },
+      "preisquelle": {
+        "name": "Preisquelle",
+        "state": {
+          "home_assistant": "Home Assistant",
+          "bediengeraet": "Bediengerät",
+          "keine": "Keine",
+          "aus": "Lieferung aus"
+        }
       }
     },
     "binary_sensor": {
@@ -698,6 +1013,14 @@
     }
   },
   "issues": {
+    "sparbestand_angebot": {
+      "title": "{anlage}: Sparbestand für das InfoWIN Touch",
+      "description": "Das InfoWIN Touch mit Software 2.x schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Mit weniger Abfragen wächst das Protokoll langsamer, und die Werte kommen im Schongang öfter. Dafür lassen sich Thermostat, Automatik, Auswertung und Brennstoff einzeln abwählen. Die Wahl steht in HeatNexus im Reiter „Wartung“, Karte „Abruf“.\n\nSchaubild, Anlagenzustand, Störungen, Laufzeiten und Wartung bleiben immer. Die Entitäten einer abgewählten Funktion werden abgeschaltet, nicht gelöscht. Sobald eine Wahl übernommen ist, verschwindet dieser Hinweis, auch wenn alle Funktionen bleiben."
+    },
+    "sparbestand_ohne_touch": {
+      "title": "{anlage}: Sparbestand ohne InfoWIN Touch",
+      "description": "An dieser Anlage sind im Sparbestand Funktionen abgewählt, die Steuerung ist aber kein InfoWIN Touch. Der Sparbestand schont nur das Protokoll des Touch und bringt hier nichts. Im Reiter „Wartung“, Karte „Abruf“, lassen sich die Funktionen wieder anwählen."
+    },
     "verbindung_ueberlastet": {
       "title": "{anlage}: Steuerung überlastet",
       "description": "Die Steuerung von **{anlage}** beantwortet im Abfrageintervall nicht mehr alle Abfragen. Die Antwortzeit lag zuletzt bei {median} ms.\n\nVerlängere das Abfrageintervall in den Optionen von HeatNexus. Prüfe auch, ob ein zweites Programm dieselbe Steuerung abfragt. Der Hinweis verschwindet von selbst, sobald wieder alle Werte ankommen."
@@ -717,6 +1040,28 @@
     "sprache_neustart": {
       "title": "Sprache geändert – Neustart erforderlich",
       "description": "Die Sprache der Bezeichnungen wurde geändert. Die neuen Namen liest HeatNexus bereits von der Anlage; sichtbar werden sie nach einem Neustart von Home Assistant.\n\nDiese Meldung verschwindet dann von selbst."
+    },
+    "protokoll_voll": {
+      "title": "{anlage}: Protokoll des InfoWIN Touch wird voll",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "InfoWIN Touch stromlos neu starten",
+            "description": "Das InfoWIN Touch von **{anlage}** schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Das Protokoll wächst, bis das Gerät neu startet. Sobald der Speicher knapp wird, bleibt die Anzeige schwarz oder die Steuerung fällt aus.\n\nHeatNexus zählt die Abfragen mit. Ab etwa {hinweis_mb} MB erscheint dieser Hinweis, ab etwa {dringend_mb} MB ein zweiter, dringender. HeatNexus fragt weiter ab, und das Protokoll wächst mit jeder Abfrage.\n\nLeer wird das Protokoll erst, wenn das Touch stromlos war. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nBitte hier bestätigen, sobald das Touch stromlos war. HeatNexus zählt dann von vorn."
+          }
+        }
+      }
+    },
+    "protokoll_dringend": {
+      "title": "{anlage}: Anzeige des InfoWIN Touch kann ausfallen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "InfoWIN Touch stromlos neu starten",
+            "description": "Das Protokoll des InfoWIN Touch von **{anlage}** ist nach der Zählung von HeatNexus auf etwa {dringend_mb} MB gewachsen. Die Anzeige des Touch kann jetzt ausfallen und bleibt dann schwarz.\n\nHeatNexus fragt weiter ab, und das Protokoll wächst mit jeder Abfrage.\n\nBitte die Heizung kurz stromlos machen, erst dann ist das Protokoll leer. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nDanach bitte diesen Hinweis bestätigen. HeatNexus zählt dann von vorn."
+          }
+        }
+      }
     },
     "verwaiste_entitaeten": {
       "title": "{anzahl} Entitäten ohne Datenpunkt",
@@ -756,6 +1101,14 @@
     "zirkulation_ohne_ein": {
       "title": "Zirkulationspumpe von {anlage} läuft nicht",
       "description": "Die Zirkulationspumpe von **{anlage}** steht auf Zeit- oder Impulssteuerung, aber alle Schaltzeiten in ihrem Zeitprogramm stehen auf Aus. Die Pumpe läuft dadurch nie.\n\nStelle im Zeitprogramm mindestens eine Schaltzeit auf Ein oder wähle eine andere Steuerungsart. Der Hinweis verschwindet danach von selbst."
+    },
+    "stromtarif_pruefung": {
+      "title": "Wärmepumpe von {anlage} nimmt den Strompreis nicht an",
+      "description": "Die Wärmepumpe von **{anlage}** nimmt den Strompreis nicht an (Adresse {adresse}). HeatNexus liefert deshalb keine Strompreise mehr und hat die Preiskategorie auf „Mittel“ gestellt.\n\nDie Diagnose der Integration zeigt die Einzelheiten. Speichere die Optionen der Anlage erneut, um die Prüfung zu wiederholen."
+    },
+    "energy_pilot_gescheitert": {
+      "title": "Energy Pilot an {anlage} nicht umgestellt",
+      "description": "Die Umstellung des Energy Pilot an **{anlage}** ist gescheitert. {grund}\n\nDie Wärmepumpe steht wieder im Grundzustand. Die Entität „Energy Pilot aktivieren“ zeigt den aktuellen Stand; dort lässt sich die Umstellung erneut starten."
     }
   },
   "config_subentries": {
@@ -794,15 +1147,15 @@
           "data": {
             "name": "Name",
             "art": "Bauart",
-            "pumpe": "Pumpe im Schaubild zeigen",
+            "temperatur": "Temperatur im Schaubild",
             "bedingung_art": "Bedingung",
             "quelle": "Entität"
           },
           "data_description": {
             "quelle": "Der Wert, der über die Quelle entscheidet.",
-            "pumpe": "Zeichnet ein Laufrad in die Leitung der Quelle, solange sie liefert.",
+            "temperatur": "Das Schaubild zeigt diesen Wert in der Zeichnung der Quelle, zum Beispiel die Kollektortemperatur einer Solaranlage.",
             "name": "Unter diesem Namen erscheint die Quelle in HeatNexus.",
-            "art": "Legt fest, wie die Quelle im Schaubild gezeichnet wird.",
+            "art": "Legt fest, wie die Quelle im Schaubild gezeichnet wird. Ein Ofen heizt den Raum und hat deshalb keine Leitung zum Puffer. Seinen Bereich legst du nach dem Anlegen an seinem Gerät fest. Daran erkennt die Automatik die Räume, die er heizt.",
             "bedingung_art": "Legt fest, woran HeatNexus erkennt, dass die Quelle liefert: an einem Zustand, an einer Schwelle oder an der Differenz zweier Fühler. Die Werte folgen im nächsten Schritt."
           }
         },
@@ -813,13 +1166,19 @@
             "zustaende": "Zustände, die als an gelten",
             "gegen": "Zweite Entität",
             "ein": "Einschaltwert",
-            "aus": "Ausschaltwert"
+            "aus": "Ausschaltwert",
+            "pumpe": "Pumpe im Schaubild zeigen",
+            "vorlauf": "Vorlauftemperatur",
+            "ruecklauf": "Rücklauftemperatur"
           },
           "data_description": {
             "zustaende": "Nur diese Zustände gelten als liefernd, jeder andere als aus. Fehlende Zustände lassen sich in der Liste ergänzen.",
             "gegen": "Ihr Wert wird von der ersten Entität abgezogen.",
             "ein": "Ab diesem Wert gilt die Quelle als liefernd.",
-            "aus": "Erst darunter gilt sie wieder als aus. Leer heißt: derselbe Wert."
+            "aus": "Erst darunter gilt sie wieder als aus. Leer heißt: derselbe Wert.",
+            "pumpe": "Zeichnet ein Laufrad in die Leitung der Quelle, solange sie liefert.",
+            "vorlauf": "Das Schaubild zeigt sie mit der Beschriftung „Vorlauf“.",
+            "ruecklauf": "Das Schaubild zeigt sie mit der Beschriftung „Rücklauf“."
           }
         }
       },
@@ -840,6 +1199,15 @@
     "bedienung_gesperrt": {
       "message": "Die Anlage lässt diese Bedienung im aktuellen Zustand nicht zu. Datenpunkt {oid}."
     },
+    "schreiben_fernzugriff": {
+      "message": "Mit diesem Wert schaltet man am Bediengerät einen Zugang von außen frei. Er lässt sich deshalb nur dort einstellen, Home Assistant zeigt ihn nur an. Datenpunkt {oid}."
+    },
+    "schreiben_zwei_kessel": {
+      "message": "An Anlagen mit zwei Kesseln stellt das Bediengerät diesen Wert selbst ein und hält beide Kessel gleich. Home Assistant zeigt ihn nur an. Datenpunkt {oid}."
+    },
+    "schreiben_aufbau_unbekannt": {
+      "message": "HeatNexus kennt den Aufbau der Anlage noch nicht. Sobald er bekannt ist, lässt sich dieser Wert schreiben, wenn die Anlage nur einen Kessel hat. Datenpunkt {oid}."
+    },
     "schreiben_nicht_erreichbar": {
       "message": "Die Anlage {anlage} hat den Schreibvorgang nicht beantwortet: keine Verbindung oder Zeit abgelaufen. Ein späterer Versuch gelingt meist. Datenpunkt {oid}."
     },
@@ -851,6 +1219,12 @@
     },
     "name_abgelehnt": {
       "message": "Die Anlage hat den Namen nicht angenommen. Datenpunkt {oid}, HTTP {status}."
+    },
+    "zeitprogramm_nicht_uebernommen": {
+      "message": "Die Anlage hat das Zeitprogramm bestätigt, aber nicht übernommen. Bitte die Schaltzeiten prüfen. Datenpunkt {oid}."
+    },
+    "name_nicht_uebernommen": {
+      "message": "Die Anlage hat den Namen bestätigt, aber nicht übernommen. Datenpunkt {oid}."
     },
     "name_zu_lang": {
       "message": "Der Name ist zu lang. Erlaubt sind höchstens {hoechstens} Byte; ein Umlaut zählt doppelt."
@@ -878,6 +1252,15 @@
     },
     "zu_viele_schaltpunkte": {
       "message": "Höchstens {hoechstens} Schaltpunkte je Block, angegeben wurden {anzahl}."
+    },
+    "wochentag_doppelt": {
+      "message": "Jeder Wochentag darf nur in einem Block stehen. Mehrfach angegeben: {tage}."
+    },
+    "zu_viele_bloecke": {
+      "message": "Höchstens {hoechstens} Blöcke je Programm, angegeben wurden {anzahl}."
+    },
+    "zeitprogramm_nicht_lesbar": {
+      "message": "Das Zeitprogramm ließ sich vor dem Schreiben nicht lesen. Es wurde nichts geschrieben. Ein späterer Versuch gelingt meist. Datenpunkt {oid}."
     },
     "uhrzeit_ungueltig": {
       "message": "Ungültige Uhrzeit: {uhrzeit}"
@@ -953,6 +1336,36 @@
     },
     "nicht_loeschbar": {
       "message": "Der Eintrag {eintrag} lässt sich erst löschen, wenn die Störung nicht mehr anliegt."
+    },
+    "lieferung_unbekannt": {
+      "message": "Eine Lieferung mit der Kennung {lieferung} gibt es nicht."
+    },
+    "saecke_keine_ganze_zahl": {
+      "message": "Die Anzahl der Säcke ist keine ganze Zahl: {wert}."
+    },
+    "lieferdatum_zukunft": {
+      "message": "Der Liefertag {tag} liegt in der Zukunft."
+    },
+    "rest_nur_heute": {
+      "message": "Ein Rest davor gilt nur für eine Lieferung von heute."
+    },
+    "warnlevel_nicht_geschrieben": {
+      "message": "Die Lieferung ist gespeichert, aber das Warnlevel Lagerraum ({wert} t) ließ sich nicht an die Steuerung schreiben."
+    },
+    "erledigung_unbekannt": {
+      "message": "Am {tag} ist keine Erledigung eingetragen."
+    },
+    "energy_pilot_grundzustand": {
+      "message": "Die Wärmepumpe steht nicht im Grundzustand (Wert {wert}), zum Beispiel weil sie gerade am Bediengerät eingestellt wird. Der Energy Pilot bleibt unverändert."
+    },
+    "energy_pilot_laeuft": {
+      "message": "Die Umstellung des Energy Pilot läuft noch."
+    },
+    "energy_pilot_nicht_erreichbar": {
+      "message": "Die Wärmepumpe antwortet nicht. Der Energy Pilot bleibt unverändert."
+    },
+    "energy_pilot_schreibsperre": {
+      "message": "Der Energy Pilot wird gerade umgestellt. Bis die Umstellung abgeschlossen ist, nimmt die Wärmepumpe keine anderen Einstellungen an."
     }
   },
   "services": {
@@ -1004,7 +1417,7 @@
       "fields": {
         "switch_points": {
           "name": "Schaltpunkte",
-          "description": "Liste von Schaltpunkten mit time und value. time im Format HH:MM, value = Soll-Temperatur, bei einem Schaltprogramm 1 für Ein und 0 für Aus. Gilt für den Block aus weekdays. Höchstens sechs Schaltpunkte je Block. Die Zeit wird auf 15 Minuten gerundet, der Wert auf 0,5. Erlaubt sind Raum und Kühlen 5–30 °C, Vorlauf und Puffer 0–90 °C, Warmwasser 10–75 °C, Puffer am Hybridmanager 0–60 °C."
+          "description": "Liste von Schaltpunkten mit time und value. time im Format HH:MM, value = Soll-Temperatur, bei einem Schaltprogramm 1 für Ein und 0 für Aus. Gilt für den Block aus weekdays. Höchstens sechs Schaltpunkte je Block. Die Zeit wird auf 15 Minuten gerundet, der Wert auf 0,5. Erlaubt sind Raum und Kühlen 5–30\u202f°C, Vorlauf und Puffer 0–90\u202f°C, Warmwasser 10–75\u202f°C, Puffer am Hybridmanager 0–60\u202f°C."
         },
         "weekdays": {
           "name": "Wochentage",
@@ -1052,7 +1465,7 @@
     },
     "brennstoff_geliefert": {
       "name": "Brennstoff nachgefüllt",
-      "description": "Trägt eine Lieferung oder eigene Befüllung in den Vorrat des Kessels ein. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch.",
+      "description": "Trägt eine Lieferung oder eigene Befüllung in den Vorrat des Kessels ein. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. An einer BioWIN mit Warnlevel Lagerraum geht der neue Vorrat auch an die Steuerung, höchstens 30 t.",
       "fields": {
         "menge": {
           "name": "Menge",
@@ -1060,7 +1473,69 @@
         },
         "rest": {
           "name": "Rest davor",
-          "description": "Der Rest im Lager vor der Lieferung. Ohne Angabe gilt der gerechnete Vorrat."
+          "description": "Der Rest im Lager vor der Lieferung, nur bei einer Lieferung von heute. Ohne Angabe gilt der gerechnete Vorrat."
+        },
+        "preis": {
+          "name": "Preis",
+          "description": "Gesamtpreis der Lieferung in Euro; daraus entstehen die Kosten je Jahr."
+        },
+        "notiz": {
+          "name": "Notiz",
+          "description": "Lieferant oder Hersteller als freier Text, bis zu 80 Zeichen."
+        },
+        "tag": {
+          "name": "Liefertag",
+          "description": "Tag der Lieferung für Liste und Kostenjahr; ohne Angabe heute."
+        },
+        "saecke": {
+          "name": "Säcke",
+          "description": "Anzahl der Säcke, wenn die Menge in Säcken eingetragen wurde; die Lieferliste nennt sie."
+        }
+      }
+    },
+    "brennstoff_lieferung_aendern": {
+      "name": "Lieferung ändern",
+      "description": "Ändert Menge, Preis, Notiz oder Liefertag einer eingetragenen Lieferung. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.",
+      "fields": {
+        "lieferung": {
+          "name": "Lieferung",
+          "description": "Kennung der Lieferung, wie sie das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“ nennt."
+        },
+        "menge": {
+          "name": "Menge",
+          "description": "Neue Menge in der Einheit des Vorrats."
+        },
+        "preis": {
+          "name": "Preis",
+          "description": "Neuer Gesamtpreis der Lieferung in Euro; leer entfernt den Preis."
+        },
+        "notiz": {
+          "name": "Notiz",
+          "description": "Neuer Lieferant oder Hersteller; leer entfernt die Notiz."
+        },
+        "tag": {
+          "name": "Liefertag",
+          "description": "Neuer Tag der Lieferung."
+        }
+      }
+    },
+    "brennstoff_lieferung_loeschen": {
+      "name": "Lieferung löschen",
+      "description": "Löscht eine eingetragene Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.",
+      "fields": {
+        "lieferung": {
+          "name": "Lieferung",
+          "description": "Kennung der Lieferung, wie sie das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“ nennt."
+        }
+      }
+    },
+    "pflege_erledigung_loeschen": {
+      "name": "Pflege-Erledigung löschen",
+      "description": "Löscht einen Tag aus der Liste der Erledigungen einer Pflege. Das Datum der letzten Pflege folgt danach dem jüngsten verbleibenden Tag.",
+      "fields": {
+        "tag": {
+          "name": "Tag",
+          "description": "Der Tag, der aus der Liste gelöscht wird."
         }
       }
     }

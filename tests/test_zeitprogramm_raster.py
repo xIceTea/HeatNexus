@@ -124,3 +124,89 @@ def test_das_panel_nennt_den_bereich_eines_programms(adresse, bereich):
     (karte,) = panel.anlage_daten(anlage(kreis))["zeitprogramme"]
 
     assert karte["bereich"] == bereich
+
+
+async def test_mehr_als_sieben_bloecke_werden_abgewiesen():
+    from homeassistant.exceptions import ServiceValidationError
+
+    entity, client = _programm("3/61")
+    bloecke = [{"weekdays": ["Mo"], "switch_points": [{"time": "06:00", "value": 20}]}] * 8
+    with pytest.raises(ServiceValidationError) as fehler:
+        await entity.async_set_time_program(blocks=bloecke)
+    assert fehler.value.translation_key == "zu_viele_bloecke"
+    assert client.objekte == []
+
+
+@pytest.mark.parametrize("antwort", [(None, 0), (None, 503), ([], 200)])
+async def test_ohne_gelesenes_objekt_wird_nichts_geschrieben(antwort):
+    from homeassistant.exceptions import HomeAssistantError
+
+    entity, client = _programm("3/61")
+
+    async def lesen(oid: str):
+        return antwort
+
+    client.fetch_object = lesen
+    with pytest.raises(HomeAssistantError) as fehler:
+        await entity.async_set_time_program(switch_points=[{"time": "06:00", "value": 21}])
+    assert fehler.value.translation_key == "zeitprogramm_nicht_lesbar"
+    assert client.objekte == []
+
+
+@pytest.mark.parametrize(
+    ("sprache", "adresse", "wert", "erwartet"),
+    [
+        ("de", "3/61", 30.3, {"wert": "30,5\u202f°C", "min": "5\u202f°C", "max": "30\u202f°C"}),
+        ("en", "3/61", 30.3, {"wert": "30.5\u202f°C", "min": "5\u202f°C", "max": "30\u202f°C"}),
+        ("de", "3/61", 4.7, {"wert": "4,5\u202f°C", "min": "5\u202f°C", "max": "30\u202f°C"}),
+        ("nl", "54/15", 60.8, {"wert": "61\u202f°C", "min": "0\u202f°C", "max": "60\u202f°C"}),
+    ],
+)
+async def test_ein_wert_ausserhalb_steht_wie_die_uebrigen_werte_da(
+    sprache, adresse, wert, erwartet
+):
+    """Die Meldung nennt den Wert, wie er geschrieben würde: auf das Raster gerundet."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    entity, client = _programm(adresse)
+    client.sprache = sprache
+    with pytest.raises(ServiceValidationError) as fehler:
+        await entity.async_set_time_program(switch_points=[{"time": "06:00", "value": wert}])
+    assert fehler.value.translation_placeholders == erwartet
+
+
+def test_die_fehlertexte_der_aktion_stehen_in_allen_sprachen():
+    import json
+    from pathlib import Path
+
+    wurzel = Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus"
+    for datei in (
+        "strings.json",
+        "translations/de.json",
+        "translations/en.json",
+        "translations/nl.json",
+    ):
+        texte = json.loads((wurzel / datei).read_text(encoding="utf-8"))["exceptions"]
+        for schluessel in ("zu_viele_bloecke", "zeitprogramm_nicht_lesbar", "wochentag_doppelt"):
+            assert texte[schluessel]["message"], (datei, schluessel)
+
+
+@pytest.mark.parametrize(
+    ("sprache", "tage"),
+    [("de", "Mo, Mi"), ("en", "Mo, We"), ("nl", "Ma, Wo")],
+)
+async def test_ein_wochentag_in_zwei_bloecken_wird_abgewiesen(sprache, tage):
+    from homeassistant.exceptions import ServiceValidationError
+
+    entity, client = _programm("3/61")
+    client.sprache = sprache
+    punkte = [{"time": "06:00", "value": 20}]
+    bloecke = [
+        {"weekdays": ["Mo", "Tu", "We"], "switch_points": punkte},
+        {"weekdays": ["Mo", "We", "Fr"], "switch_points": punkte},
+    ]
+    with pytest.raises(ServiceValidationError) as fehler:
+        await entity.async_set_time_program(blocks=bloecke)
+    assert fehler.value.translation_key == "wochentag_doppelt"
+    assert fehler.value.translation_placeholders == {"tage": tage}
+    assert client.objekte == []

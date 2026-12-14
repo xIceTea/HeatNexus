@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 import json
+import math
 from types import SimpleNamespace
 
 import pytest
@@ -39,8 +40,17 @@ def diagnostics():
     return diagnostics
 
 
+async def _geraetezustand_get(url, semaphore=None):
+    """Nur `info/devices/status` antwortet; die Seriennummer klein geschrieben wie manche Route."""
+    if url.endswith("/api/1.0/info/devices/status"):
+        return [{"NeuronID": SERIENNUMMER.lower(), "Connected": True, "Busy": False}], 200
+    return None, 404
+
+
 def _client():
     return SimpleNamespace(
+        basis=f"http://{ADRESSE}",
+        _get=_geraetezustand_get,
         neuron_by_node={"60": SERIENNUMMER},
         steuerung_kennung=lambda: f"steuerung-{SERIENNUMMER}",
         oids={"/1/60/0/0/7/0", "/1/60/0/2/1/0"},
@@ -48,6 +58,7 @@ def _client():
         poll_class={"/1/60/0/0/7/0": "fast", "/1/60/0/2/1/0": "slow"},
         abrufklasse=lambda oid: {"/1/60/0/0/7/0": "fast", "/1/60/0/2/1/0": "slow"}.get(oid),
         abrufplan={"/1/60/0/0/7/0"},
+        abrufumfang=lambda: {"adressen": 1, "anfragen_je_durchlauf": 1.0, "takte": {"fast": 1}},
         _dynamic_oids=set(),
         time_programs=[],
         _objects_supported=True,
@@ -58,7 +69,8 @@ def _client():
         writable_advanced=False,
         host=ADRESSE,
         geraeteinfo=dict(GERAETEINFO),
-        statistik=lambda: {"anfragen": 42, "anfragen_je_stunde": 120},
+        ist_touch=False,
+        statistik=lambda: {"logische_anfragen": 42, "logische_anfragen_je_stunde": 120},
         auth_errors=0,
         _abgemeldet={"/1/60/0/9/9/0"},
         _metadaten_luecken=set(),
@@ -75,6 +87,7 @@ def _coordinator():
         _fehlschlaege=0,
         client=_client(),
         verbindung=SimpleNamespace(diagnose=dict),
+        protokoll=None,
         data={
             "devices": [
                 {
@@ -175,6 +188,17 @@ async def test_keine_seriennummer_im_export(export):
     assert SERIENNUMMER not in json.dumps(daten)
 
 
+async def test_der_export_nennt_geraetezustand_und_moduluhren(export):
+    anlage = (await export)["anlagen"]["anlage_1"]
+    assert anlage["geraetezustand"]["status"] == 200
+    assert anlage["geraetezustand"]["antwort"][0]["Connected"] is True
+    assert anlage["moduluhren"] == {}
+
+
+async def test_die_seriennummer_faellt_auch_klein_geschrieben(export):
+    assert SERIENNUMMER.lower() not in json.dumps(await export)
+
+
 async def test_keine_seriennummer_der_steuerung_im_export(export):
     daten = await export
     text = json.dumps(daten)
@@ -252,7 +276,32 @@ async def test_entitaeten_werden_nach_typ_und_ebene_gezaehlt(export):
 
 async def test_das_abrufverhalten_geht_mit(export):
     """Ohne die Zahlen ist jede Aussage über den Abruf geschätzt."""
-    assert (await export)["anlagen"]["anlage_1"]["abrufverhalten"]["anfragen"] == 42
+    assert (await export)["anlagen"]["anlage_1"]["abrufverhalten"]["logische_anfragen"] == 42
+
+
+async def test_der_export_nennt_was_die_sichtbarkeitsregeln_wegnehmen(diagnostics, hass):
+    """Je Adresse die Regel, die Schaltadresse und ihr Wert; ohne Adresse und Seriennummer der Anlage."""
+    grund = {"regel": "baureihe", "schalter": "5/6", "wert": 0, "gilt_ausser": ["0"]}
+    eintrag = {"praefix": "/1/60/0", "fct_type": 2, "adresse": "59/18", "gruende": [grund]}
+    koordinator = _coordinator()
+    koordinator.client.wegnahmebericht = lambda: [eintrag]
+    daten = await diagnostics.async_get_config_entry_diagnostics(
+        hass,
+        SimpleNamespace(
+            entry_id="eintrag1",
+            version=1,
+            subentries={},
+            options={},
+            runtime_data={"name": "HeatNexus", "coordinators": {ADRESSE: koordinator}},
+        ),
+    )
+
+    assert daten["anlagen"]["anlage_1"]["wegnahmebericht"] == [eintrag]
+    assert ADRESSE not in json.dumps(daten)
+
+
+async def test_ohne_stand_der_sichtbarkeit_steht_kein_wegnahmebericht_im_export(export):
+    assert (await export)["anlagen"]["anlage_1"]["wegnahmebericht"] is None
 
 
 async def test_die_registrierung_zaehlt_was_home_assistant_fuehrt(diagnostics, hass):
@@ -337,6 +386,16 @@ async def test_jede_beschreibung_nennt_ihre_klasse_und_ob_sie_gelesen_wird(expor
     assert anlage["anlage"]["abrufklassen"] == {"fast": 1}
 
 
+def test_der_export_nennt_das_profil_des_abrufs_je_anlage(diagnostics):
+    """Das geltende Profil und die Wahl; ohne Wahl entscheidet die Art der Steuerung."""
+    coordinator = _coordinator()
+    coordinator.client.profil, coordinator.client.profil_wahl = "schongang", None
+
+    umfang = diagnostics._anlage(coordinator)["anlage"]
+
+    assert (umfang["profil"], umfang["profil_gewaehlt"]) == ("schongang", None)
+
+
 def test_die_klasse_folgt_dem_takt_in_dem_gelesen_wird(diagnostics):
     """Meldet der Befund eine träge Adresse an, steht ihr tatsächlicher Takt im Export."""
     coordinator = _coordinator()
@@ -346,6 +405,38 @@ def test_die_klasse_folgt_dem_takt_in_dem_gelesen_wird(diagnostics):
     nach_oid = {b["oid"]: b for b in anlage["beschreibungen"]}
     assert nach_oid["/1/60/0/2/1/0"]["poll_klasse"] == "befund"
     assert anlage["anlage"]["abrufklassen"] == {"befund": 1, "fast": 1}
+
+
+def test_am_touch_im_schongang_rechnet_das_budget_den_abstand(diagnostics):
+    from custom_components.heatnexus.client import abrufumfang as au
+
+    coordinator = _coordinator()
+    assert "rechnung" not in diagnostics._anlage(coordinator)["abfragemenge"]
+    takte = {"fast": 1, "normal": 4, "befund": 10, "slow": 30}
+    coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 46.0, "takte": takte}
+    coordinator.protokoll = SimpleNamespace(laufzeit_tage=14, unter_budget=True, diagnose=dict)
+    coordinator.takt = 300
+
+    rechnung = diagnostics._anlage(coordinator)["abfragemenge"]["rechnung"]
+    assert rechnung["abstand_s"] == math.ceil(46 * au.kosten_s(14))
+    assert rechnung["alter_s"]["slow"] == 30 * rechnung["abstand_s"]
+    assert rechnung["laufzeit_gehalten"] is True
+    # Die Laufzeit steht einmal im Export, beim Zugriffsprotokoll.
+    assert "laufzeit_tage" not in rechnung
+
+
+def test_am_touch_im_standard_gilt_der_takt_als_abstand(diagnostics):
+    coordinator = _coordinator()
+    coordinator.client.abrufumfang = lambda: {"anfragen_je_durchlauf": 53.0, "takte": {}}
+    coordinator.protokoll = SimpleNamespace(laufzeit_tage=14, unter_budget=False, diagnose=dict)
+    coordinator.takt = 60
+
+    assert diagnostics._anlage(coordinator)["abfragemenge"]["rechnung"] == {
+        "abstand_s": 60,
+        "alter_s": {},
+        "laufzeit_gehalten": None,
+        "tage_bis_hinweis": 1.7,
+    }
 
 
 def test_ein_zeitprogramm_wird_nicht_als_fehlend_gelesen(diagnostics):

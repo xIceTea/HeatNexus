@@ -21,6 +21,7 @@ from ..const import CONF_STOERUNG_ZURUECKSETZEN, DOMAIN
 from ..entity import steuerung_kennung
 from ..error_texts import parse_messages, unbekannt
 from ..exceptions import WindhagerError, WindhagerValueError, mit_text
+from .gemeinsam import SensorMerkmal
 
 _ZEIT = "%Y-%m-%d %H:%M:%S"
 # Was im Logbuch steht; die Wörter laufen durch das Wörterbuch.
@@ -90,13 +91,14 @@ def zuruecksetzen_erlaubt(coordinator: Any) -> bool:
     return bool((getattr(eintrag, "options", None) or {}).get(CONF_STOERUNG_ZURUECKSETZEN, False))
 
 
-class StoerspeicherSensor(CoordinatorEntity, SensorEntity):
+class StoerspeicherSensor(texte.NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
     """Die Einträge im Störspeicher des Bediengeräts."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "stoerspeicher"
     _attr_icon = "mdi:clipboard-alert-outline"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_supported_features = SensorMerkmal.STOERSPEICHER | SensorMerkmal.MELDUNGEN_LEEREN
     # Die Liste kommt bei jedem Abruf neu von der Steuerung; im Verlauf wäre sie Ballast.
     _unrecorded_attributes = frozenset({"eintraege"})
 

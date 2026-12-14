@@ -1,0 +1,108 @@
+"""Was der Diagnoseexport eigens bei der Steuerung nachfragt: Gerätezustand am Bus und Uhren der Module."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from types import SimpleNamespace
+
+import pytest
+
+from .conftest import requires_ha
+
+pytestmark = requires_ha()
+
+
+@pytest.fixture(scope="module")
+def nachfrage():
+    from custom_components.heatnexus import diagnose_nachfrage
+
+    return diagnose_nachfrage
+
+
+def _client(antworten: dict, oids=()):
+    """Attrappe mit `_get` und `_datapoint_lesen`; `antworten` ordnet Pfad zu (Daten, Status) oder Fehler."""
+    gefragt: list[str] = []
+
+    async def _get(url, semaphore=None):
+        pfad = url.removeprefix("http://anlage")
+        gefragt.append(pfad)
+        antwort = antworten.get(pfad, (None, 404))
+        if isinstance(antwort, Exception):
+            raise antwort
+        return antwort
+
+    async def _datapoint_lesen(oid):
+        return await _get(f"http://anlage/api/1.0/datapoint{oid}")
+
+    return SimpleNamespace(
+        basis="http://anlage",
+        oids=set(oids),
+        _get=_get,
+        _datapoint_lesen=_datapoint_lesen,
+        _wert_oder_none=lambda w: None if w in (None, "-.-", "-", "") else str(w),
+        gefragt=gefragt,
+    )
+
+
+async def test_der_export_nennt_den_geraetezustand_am_bus(nachfrage):
+    antwort = [{"nodeId": 60, "Connected": True, "Busy": False, "lostPackets": 3}]
+    client = _client({"/api/1.0/info/devices/status": (antwort, 200)})
+    assert await nachfrage.geraetezustand(client) == {"status": 200, "antwort": antwort}
+
+
+@pytest.mark.parametrize(
+    ("antwort", "erwartet"),
+    [
+        ((None, 404), {"status": 404, "antwort": None}),
+        ((None, 501), {"status": 501, "antwort": None}),
+        (TimeoutError("zu langsam"), {"status": None, "fehler": "TimeoutError: zu langsam"}),
+    ],
+)
+async def test_ohne_antwort_der_route_nennt_der_export_den_grund(nachfrage, antwort, erwartet):
+    client = _client({"/api/1.0/info/devices/status": antwort})
+    assert await nachfrage.geraetezustand(client) == erwartet
+
+
+async def test_die_uhr_eines_moduls_weicht_in_sekunden_ab(nachfrage):
+    from homeassistant.util import dt as dt_util
+
+    zone = dt_util.get_default_time_zone()
+    jetzt = datetime(2026, 12, 6, 10, 0, 30, tzinfo=zone)
+    werte = {"/1/15/0/2/70/0": "06.12.2026", "/1/15/0/2/72/0": "09:58"}
+    client = _client({}, oids={*werte, "/1/15/0/0/7/0"})
+    uhren = await nachfrage.moduluhren(client, werte, jetzt)
+    assert uhren == {"/1/15/0": {"datum": "06.12.2026", "uhrzeit": "09:58", "abweichung_s": -150}}
+    assert client.gefragt == []
+
+
+async def test_eine_fehlende_moduluhr_wird_einmal_einzeln_gelesen(nachfrage):
+    from homeassistant.util import dt as dt_util
+
+    jetzt = datetime(2026, 12, 6, 10, 0, 0, tzinfo=dt_util.get_default_time_zone())
+    client = _client(
+        {
+            "/api/1.0/datapoint/1/60/0/2/70/0": ({"value": "06.12.2026"}, 200),
+            "/api/1.0/datapoint/1/60/0/2/72/0": ({"value": "10:02"}, 200),
+        },
+        oids={"/1/60/0/2/70/0", "/1/60/0/2/72/0"},
+    )
+    uhren = await nachfrage.moduluhren(client, {}, jetzt)
+    assert uhren["/1/60/0"]["abweichung_s"] == 120
+    assert sorted(client.gefragt) == [
+        "/api/1.0/datapoint/1/60/0/2/70/0",
+        "/api/1.0/datapoint/1/60/0/2/72/0",
+    ]
+
+
+async def test_eine_nicht_gestellte_uhr_hat_keine_abweichung(nachfrage):
+    """`00.00.0000` ist kein Datum; dann steht keine Abweichung da."""
+    werte = {"/1/15/0/2/70/0": "00.00.0000", "/1/15/0/2/72/0": "00:00"}
+    client = _client({}, oids=set(werte))
+    uhren = await nachfrage.moduluhren(client, werte)
+    assert uhren["/1/15/0"]["abweichung_s"] is None
+
+
+async def test_ein_lesefehler_der_moduluhr_laesst_den_export_stehen(nachfrage):
+    client = _client({"/api/1.0/datapoint/1/60/0/2/70/0": TimeoutError()}, oids={"/1/60/0/2/70/0"})
+    uhren = await nachfrage.moduluhren(client, {})
+    assert uhren == {"/1/60/0": {"datum": None, "uhrzeit": None, "abweichung_s": None}}

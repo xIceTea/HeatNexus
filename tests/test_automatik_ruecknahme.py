@@ -135,14 +135,14 @@ async def test_entfernen_des_eintrags_stellt_nur_ww_zurueck(
     sz = await szenario(ws=False, modus="schalten")
     sz.coordinator.host = HOST
     hass.config_entries.async_update_entry(
-        sz.eintrag, data={"systems": [{"host": HOST, "password": "geheim"}]}
+        sz.eintrag, data={"systems": [{"host": HOST, "port": 8080, "password": "geheim"}]}
     )
     _nur_ww(sz.laufzeit)
     verbindung = _Anlage(steht)
     zugaenge = []
 
-    def bauen(host, passwort, benutzer):
-        zugaenge.append((host, passwort, benutzer))
+    def bauen(host, port, passwort, benutzer):
+        zugaenge.append((host, port, passwort, benutzer))
         return verbindung
 
     monkeypatch.setattr(ruecknahme, "_verbindung", bauen)
@@ -150,7 +150,7 @@ async def test_entfernen_des_eintrags_stellt_nur_ww_zurueck(
 
     await sz.verwaltung.eintrag_entfernt(sz.eintrag)
 
-    assert zugaenge == [(HOST, "geheim", "USER")]
+    assert zugaenge == [(HOST, 8080, "geheim", "USER")]
     assert verbindung.geschrieben == geschrieben
     assert verbindung.geschlossen
     assert sz.verwaltung.konfig(HEIZKREIS) is None

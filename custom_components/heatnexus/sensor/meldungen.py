@@ -12,6 +12,7 @@ from homeassistant.util import dt as dt_util
 from ..const import ERROR_TEXTS
 from ..entity import MeldungsQuelle, WindhagerEntity
 from ..error_texts import keine_stoerung, klartext, parse_messages, textsprache, unbekannt
+from .gemeinsam import SensorMerkmal
 from .stoerspeicher import eintraege_aufbereiten, zuruecksetzen_erlaubt
 
 # Höchstzahl der eigenen Liste: Sie geht ganz in den Zustand für den Neustart
@@ -20,7 +21,7 @@ MELDUNGEN_MAX = 50
 
 
 class WindhagerErrorTextSensor(WindhagerEntity, SensorEntity):
-    """Maps a Windhager alarm code (e.g. 0/97) to its error text."""
+    """Maps a Windhager alarm code (e.g. 2/0) to its error text."""
 
     _attr_icon = "mdi:alert-circle-outline"
 
@@ -61,14 +62,16 @@ class WindhagerDeviceStatusSensor(MeldungsQuelle, WindhagerEntity, SensorEntity)
         msg = self._raw
         if msg is None:
             return None
-        return msg.strip()[:255]
+        # Leer nur ohne `FE01msg` und ohne aktiven Eintrag im Störspeicher.
+        return (msg.strip() or keine_stoerung(self._sprache))[:255]
 
     @property
     def extra_state_attributes(self):
         msg = self._raw
         if msg is None:
             return None
-        return {"ok": msg.strip().upper().endswith("OK"), "raw": msg}
+        text = msg.strip().upper()
+        return {"ok": not text or text.endswith("OK"), "raw": msg}
 
 
 class WindhagerMessageTextSensor(MeldungsQuelle, WindhagerEntity, SensorEntity):
@@ -115,6 +118,7 @@ class WindhagerMessageListSensor(WindhagerEntity, SensorEntity):
 
     _attr_icon = "mdi:format-list-bulleted"
     _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_supported_features = SensorMerkmal.MELDUNGEN_LEEREN
     # Die Liste steht für den Neustart im Zustand, gehört aber nicht in den Verlauf.
     _unrecorded_attributes = frozenset({"meldungen"})
     # Quelle ist die /1-Discovery, nicht das OID-Polling.
@@ -203,7 +207,7 @@ class WindhagerMessageListSensor(WindhagerEntity, SensorEntity):
             self.coordinator.meldungen_nachfassen()
             return
         self._eintraege.clear()
-        # Wie in `entity._nachfassen`: Ohne angemeldete Entität gibt es
+        # Ohne angemeldete Entität gibt es
         # nichts zu schreiben. Home Assistant leitet einen Dienst zwar nur an
         # angemeldete Entitäten weiter, aber ein Aufruf ohne `hass` wäre ein
         # Absturz statt einer wirkungslosen Zeile.

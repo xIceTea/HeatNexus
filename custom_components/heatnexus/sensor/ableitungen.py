@@ -16,11 +16,11 @@ from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from ..entity import WindhagerEntity
-from ..helpers import get_oid_raw, get_oid_value
+from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
 from .gemeinsam import DEVICE_CLASSES, anzeigezahl, zahl_aus_zustand
 
 
-class WindhagerAbleitungSensor(WindhagerEntity, SensorEntity):
+class WindhagerAbleitungSensor(MitWaehrung, WindhagerEntity, SensorEntity):
     """Zuwachs eines Zählerstands seit einem Bezugspunkt.
 
     Bezug ist der Tagesbeginn oder der letzte Brennerstart; die Anlage selbst

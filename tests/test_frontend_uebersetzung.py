@@ -9,16 +9,26 @@ import re
 WURZEL = Path(__file__).parent.parent / "custom_components" / "heatnexus"
 # Hilfetexte stehen als `hilfe: "…"` in Tabellen und gehen erst im Fenster durch `_t`.
 AUFRUF = re.compile(r'(?:\bt\(|\bsatz\(|\._t\(|\._tMit\(|\bhilfe:)\s*"([^"]+)"')
+# Hinweise und die beiden Texte einer „+“-Taste übersetzt erst der Baustein, der sie zeichnet.
+HELFER = re.compile(r'(?:\bhinweis:|_plusTaste\()\s*"([^"]+)"(?:,\s*"([^"]+)")?')
 # Texte, die auf Englisch genauso lauten.
 GLEICH = {"+ Block", "Block", "HeatNexus"}
+
+
+def _entschluesselt(text: str) -> str:
+    """Der Text, wie JavaScript ihn liest: `\u202f` wird zum Zeichen."""
+    return re.sub(r"\\u([0-9a-fA-F]{4})", lambda t: chr(int(t[1], 16)), text)
 
 
 def test_jeder_uebersetzte_text_steht_in_en_json():
     englisch = json.loads((WURZEL / "sprachen" / "en.json").read_text(encoding="utf-8"))
     verwendet = {
-        text
+        _entschluesselt(text)
         for datei in (WURZEL / "frontend").rglob("*.js")
-        for text in AUFRUF.findall(datei.read_text(encoding="utf-8"))
+        for text in [
+            *AUFRUF.findall(datei.read_text(encoding="utf-8")),
+            *(t for paar in HELFER.findall(datei.read_text(encoding="utf-8")) for t in paar if t),
+        ]
         if re.search(r"[^\W\d_]", text)
     }
 
@@ -55,3 +65,26 @@ def test_die_seite_holt_keine_texte_aus_der_sprache_von_home_assistant():
         if re.search(r"formatEntityAttribute(Value|Name)", datei.read_text(encoding="utf-8"))
     ]
     assert not treffer
+
+
+# Merkmale, die ein fester Text erreicht, ohne durch `_t` zu gehen.
+FEST = re.compile(
+    r'(?:\.(?:title|placeholder) = |setAttribute\("(?:title|aria-label|placeholder)", )"([^"]+)"'
+    r'|(?:title|aria-label|placeholder)="([^"$]+)"'
+)
+
+
+def test_kein_merkmal_traegt_festen_deutschen_text():
+    treffer = [
+        f"{datei.name}: {text[0] or text[1]}"
+        for datei in (WURZEL / "frontend").rglob("*.js")
+        for text in FEST.findall(datei.read_text(encoding="utf-8"))
+    ]
+    assert not treffer, f"ohne _t: {treffer}"
+
+
+def test_jeder_reitername_geht_durch_das_woerterbuch():
+    """Reiterleiste und Griffe beim Anordnen beschriften ihre Reiter nicht erst im Übersetzungsdurchlauf."""
+    quelltext = (WURZEL / "frontend" / "heatnexus-panel.js").read_text(encoding="utf-8")
+    roh = re.findall(r"(?<!_t\()reiter\.titel\b", quelltext)
+    assert not roh, f"{len(roh)} Reitername(n) ohne _t"

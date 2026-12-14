@@ -38,7 +38,7 @@ def test_die_anleitung_nennt_jeden_dienst():
 def test_beide_readmes_fuehren_dieselben_geraete():
     """Deutsch und Englisch nennen dieselben Geräte in der Tabelle."""
     namen = [
-        re.findall(r"(?m)^\| \S+ \| \*\*([^*]+)\*\*", (WURZEL / datei).read_text(encoding="utf-8"))
+        re.findall(r"(?m)^\| \*\*([^*]+)\*\*", (WURZEL / datei).read_text(encoding="utf-8"))
         for datei in ("README.md", "README.en.md")
     ]
     assert namen[0] and namen[0] == namen[1]
@@ -51,16 +51,29 @@ def test_die_vorlagen_nennen_die_adresse_der_kopie():
 
 
 def _plaketten(datei: str) -> list[str]:
-    """Ziel jeder Plakette in der Kopfzeile: der Link, sonst das Bild."""
-    kopf = next(
-        z for z in (WURZEL / datei).read_text(encoding="utf-8").splitlines() if z.startswith("[![")
-    )
+    """Ziel jedes Bilds im Kopf bis zum ersten Abschnitt: der Link, sonst das Bild."""
+    kopf = (WURZEL / datei).read_text(encoding="utf-8").split("\n## ", 1)[0]
     return [
-        link or bild for bild, link in re.findall(r"!\[[^\]]*\]\(([^)]+)\)(?:\]\(([^)]+)\))?", kopf)
+        link or bild
+        for link, bild in re.findall(r'(?:<a href="([^"]+)">)?<img src="([^"]+)"', kopf)
     ]
 
 
 def test_beide_readmes_fuehren_dieselben_plaketten():
-    """Deutsch und Englisch zeigen in der Kopfzeile dieselben Plaketten in derselben Reihenfolge."""
+    """Deutsch und Englisch zeigen im Kopf dieselben Plaketten und Bilder in derselben Reihenfolge."""
     deutsch, englisch = _plaketten("README.md"), _plaketten("README.en.md")
     assert deutsch and deutsch == englisch
+
+
+def test_vorlagen_in_den_seiten_stehen_in_raw():
+    """Jekyll wertet `{{ … }}` sonst selbst aus, und auf der Seite stünde nur ein leerer Ausdruck."""
+    fehler = []
+    for datei in sorted((WURZEL / "docs" / "_includes").glob("*.md")):
+        text = re.sub(
+            r"\{%\s*raw\s*%\}.*?\{%\s*endraw\s*%\}",
+            "",
+            datei.read_text(encoding="utf-8"),
+            flags=re.S,
+        )
+        fehler += [f"{datei.name}: {zeile.strip()}" for zeile in text.splitlines() if "{{" in zeile]
+    assert not fehler, fehler

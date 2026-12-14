@@ -151,3 +151,13 @@ def test_der_sensor_bleibt_verfuegbar_wenn_die_steuerung_schweigt(modul):
     assert sensor.available is True
     assert sensor.native_value == "nicht_erreichbar"
     assert sensor.unique_id == "steuerung-SN1-anlagenzustand"
+
+
+def test_der_zustand_nennt_die_kesselwerte_fuer_den_abruf(modul):
+    """Ist die Entität „Betriebsart“ abgeschaltet, liest der Abruf ihren Wert trotzdem."""
+    assert set(modul.adressen(BESCHREIBUNGEN)) == {
+        f"{KESSEL}/2/59/0",
+        f"{KESSEL}/9/75/0",
+        f"{KESSEL}/2/1/0",
+    }
+    assert modul.adressen([]) == []

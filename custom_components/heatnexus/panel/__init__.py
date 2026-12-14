@@ -27,11 +27,13 @@ import logging
 from typing import Any
 
 from homeassistant.components import frontend, websocket_api
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 import voluptuous as vol
 
+from .. import abruflage
 from ..anordnung import async_register_anordnung
 from ..auslieferung import async_dateien_ausliefern, async_fassung
 from ..automatik.verwaltung import system_unique_id
@@ -48,6 +50,7 @@ from ..const import (
     CONF_HILFE,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
+    CONF_SYSTEMS,
     DOMAIN,
     ECO_TEMP_STANDARD,
     PANEL_TITEL,
@@ -62,12 +65,17 @@ from ..dashboard.anlagen import (
     gewaehlte_aussentemperatur,
     woerterbuch_der_anlage,
 )
+from ..ebene_auf_zeit import async_register_ebene_auf_zeit, oeffnungen_heute
 from ..entity import steuerung_kennung
+from ..formulare import uebersteuerung_gespeichert
 from ..registrierung import geraet_suchen
+from ..sparbestand import fuer_das_panel
+from ..sparbestand_befehle import async_register_sparbestand
 from ..texte import uebersetze_baum, woerterbuch
 from . import marken as markenmodul
 from .daten import anlage_daten
 from .hilfe import hilfe
+from .regelung import abschliessen
 from .suche import erster
 
 # Was von außen benutzt wird. `anlage_daten` und `erster` stehen mit in der
@@ -94,7 +102,7 @@ def _uebersteuerung(hass: HomeAssistant) -> dict[str, dict[str, float]]:
     """
     optionen: dict[str, Any] = {}
     for eigene in _optionen(hass):
-        optionen = {**eigene, **optionen}
+        optionen = {**uebersteuerung_gespeichert(eigene), **optionen}
     return {
         "eco": {
             "temperatur": float(optionen.get(CONF_ECO_TEMP, ECO_TEMP_STANDARD)),
@@ -148,6 +156,40 @@ def _marken_je_anlage(
     return je_anlage
 
 
+def _abruf_je_anlage(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
+    """Lage des Abrufs je Steuerung, für den Reiter „Wartung“; dazu Eintrag und Anlage im Optionsmenü."""
+    geraete = dr.async_get(hass)
+    je_anlage: dict[str, dict[str, Any]] = {}
+    for eintrag in hass.config_entries.async_entries(DOMAIN):
+        daten = getattr(eintrag, "runtime_data", None) or {}
+        hosts = [s.get(CONF_HOST) for s in (eintrag.data or {}).get(CONF_SYSTEMS, [])]
+        for host, coordinator in (daten.get("coordinators") or {}).items():
+            geraet = geraet_suchen(geraete, steuerung_kennung(coordinator), eintrag.entry_id)
+            if geraet is None or host not in hosts:
+                continue
+            lage = abruflage.lage(coordinator)
+            schritt = f"anlage_{hosts.index(host)}"
+            lage["optionen"] = {"eintrag": eintrag.entry_id, "schritt": schritt}
+            # Die Wahl rechnet `heatnexus/sparbestand` nach dieser Geräte-ID durch.
+            lage["geraet"] = geraet.id
+            lage["sparbestand"] = fuer_das_panel(eintrag, host, coordinator.client.geraeteinfo)
+            lage["menueansicht_heute"] = oeffnungen_heute(
+                hass, eintrag.entry_id, coordinator.client.host
+            )
+            je_anlage[geraet.id] = lage
+    return je_anlage
+
+
+def _abruf_zuordnen(lage: dict[str, Any] | None, anlage: dict[str, Any]) -> dict[str, Any] | None:
+    """Jedem Gerät der Abfragen seinen Namen aus der Anlage geben; Nebenanfragen ohne Gerät."""
+    if lage is None:
+        return None
+    namen = {teil.get("kennung"): teil["name"] for teil in anlage["teile"]}
+    for zeile in lage["je_geraet"]:
+        zeile["name"] = namen.get(zeile["geraet"])
+    return lage
+
+
 def _ohne_hilfe(anlage: dict[str, Any]) -> None:
     """Die Erklärungen aus den Nutzdaten einer Anlage nehmen."""
     anlage["hilfe"] = {}
@@ -181,12 +223,8 @@ def _automatik_zuordnen(
     hass: HomeAssistant, anlage: dict[str, Any], nutzdaten: dict[str, Any]
 ) -> None:
     """Heizkreise und Regelung erfahren Zustand, Empfehlung und Tasten der Automatik, falls eingerichtet."""
-    register = er.async_get(hass)
-    if (regelung := nutzdaten.get("regelung")) and (eintrag := anlage.get("eintrag")):
-        regelung["automatik"] = register.async_get_entity_id(
-            "sensor", DOMAIN, system_unique_id(eintrag, "status")
-        )
-    for kreis in nutzdaten.get("heizkreise") or []:
+    kreise = nutzdaten.get("heizkreise") or []
+    for kreis in kreise:
         geraet = kreis.pop("geraet")
         kreis["automatik"] = _automatik_kennung(hass, geraet, "zustand", "sensor")
         kreis["automatik_empfehlung"] = _automatik_kennung(hass, geraet, "empfehlung", "sensor")
@@ -194,6 +232,16 @@ def _automatik_zuordnen(
             art: _automatik_kennung(hass, geraet, f"empfehlung_{art}", "button")
             for art in ("uebernehmen", "verwerfen")
         }
+    # Die Automatik gilt je Eintrag; eine Steuerung ohne Kreis unter Automatik zeigt sie nicht.
+    eintrag = anlage.get("eintrag")
+    automatik = (
+        eintrag
+        and any(kreis["automatik"] for kreis in kreise)
+        and er.async_get(hass).async_get_entity_id(
+            "sensor", DOMAIN, system_unique_id(eintrag, "status")
+        )
+    )
+    nutzdaten["regelung"] = abschliessen(nutzdaten.get("regelung"), automatik or None)
 
 
 def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
@@ -209,10 +257,12 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
     # die Hilfesuche durchsucht die Titel der Nutzlast. Was der Browser
     # selbst beschriftet, steht nicht im Baum und braucht das Wörterbuch.
     gemeinsam = woerterbuch(hass)
+    abruf = _abruf_je_anlage(hass)
     anlagen = []
     for anlage in anlagen_lesen(hass, benutzer):
         buch = woerterbuch_der_anlage(hass, anlage)
         nutzdaten = anlage_daten(anlage, aussen, *marken.get(anlage.get("id"), ((), ())), buch=buch)
+        nutzdaten["wartung"]["abruf"] = _abruf_zuordnen(abruf.get(anlage.get("id")), anlage)
         _automatik_zuordnen(hass, anlage, nutzdaten)
         if not mit_hilfe:
             # Abgewählt: Die Texte gar nicht erst mitschicken.
@@ -229,6 +279,7 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
         "anlagen": anlagen,
         **uebersetze_baum(gemeinsame_daten, gemeinsam),
         "texte": gemeinsam.fuer_frontend,
+        "zustaende": gemeinsam.zustaende,
         "sprache": gemeinsam.sprache,
     }
 
@@ -276,6 +327,8 @@ async def _async_setup_panel(hass: HomeAssistant, version: str = "") -> None:
     async_register_bezeichnung(hass)
     async_register_automatik(hass)
     async_register_befund(hass)
+    async_register_ebene_auf_zeit(hass)
+    async_register_sparbestand(hass)
 
     if not anlagen_lesen(hass):
         return

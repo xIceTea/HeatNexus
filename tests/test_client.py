@@ -356,6 +356,18 @@ def test_auf_deutsch_fuehrt_die_gepflegte_bezeichnung(client_module):
     assert client._name_fuer("0/7", "Kesseltemperatur") == "Kesseltemperatur"
 
 
+@pytest.mark.parametrize(
+    ("sprache", "name"),
+    [("de", "Pumpe ZSK 7/21"), ("en", "Pump ZSK 7/21"), ("nl", "Pomp ZSK 7/21")],
+)
+def test_ein_name_aus_dem_bereich_folgt_der_sprache(client_module, sprache, name):
+    """Ohne eigenen Namen heißt ein Datenpunkt nach seinem Bereich, übersetzt wie dieser."""
+    client = _mit_texten(client_module, sprache, {})
+    felder = client._namensfelder("7/21", None, "Pumpe ZSK 7/21")
+    assert felder["name"] == name
+    assert felder.get("name_de", name) == "Pumpe ZSK 7/21"
+
+
 def test_auf_deutsch_fuellt_die_anlage_nur_luecken(client_module):
     client = _mit_texten(client_module, "de", {"0/7": "Kesseltemperatur Istwert"})
     assert client._name_fuer("0/7", None) == "Kesseltemperatur Istwert"
@@ -552,7 +564,14 @@ def test_jeder_name_einer_ableitung_hat_eine_englische_fassung(client_module):
         Path(__file__).parent.parent / "custom_components" / "heatnexus" / "sprachen" / "en.json"
     )
     englisch = json.loads(datei.read_text(encoding="utf-8"))
-    namen = {"heute", "seit Start", "zurücksetzen", "Werte jetzt abfragen", "Datenpunkt {gnmn}"}
+    namen = {
+        "heute",
+        "seit Start",
+        "seit Heizstart",
+        "zurücksetzen",
+        "Werte jetzt abfragen",
+        "Datenpunkt {gnmn}",
+    }
     namen |= set(ableitungen.AbleitungenMixin._LAUFZEITEN.values())
     for regel in [*ableitungen.SCHALTPUNKTE, *ableitungen.VERBRAUCHER_ABSTAND]:
         namen |= {regel[k] for k in ("name", "abstand_name", "schaltpunkt_name") if regel.get(k)}
@@ -581,6 +600,18 @@ def test_die_beiden_einsteller_von_eco_comfort_stehen_beieinander(client_module)
     for gnmn in ("2/10", "3/4"):
         name = client_module.NAME_OVERRIDES[gnmn]
         assert client._name_fuer(gnmn, name).startswith("Eco/Comfort ")
+
+
+def test_adressen_aus_der_modbus_anleitung_tragen_deren_namen(client_module):
+    """Die Herstellertabelle führt sie nicht; die Registertabelle der Anleitung nennt sie."""
+    from custom_components.heatnexus.client.erkennung import name_override
+
+    assert {g: name_override(9, g) for g in ("20/116", "39/118", "39/119", "46/100")} == {
+        "20/116": "Entriegeln",
+        "39/118": "Softwareversion dezimal",
+        "39/119": "Hardwareversion dezimal",
+        "46/100": "Zündung Kommando",
+    }
 
 
 def test_der_abstand_entsteht_an_der_gemessenen_temperatur(client_module):
@@ -878,12 +909,12 @@ def test_kuehlzeitprogramm_entfaellt_nur_bei_reinem_heizen(client_module, konfig
     assert ("51/108" in namen) is bleibt
 
 
-def _logwin_mit_spiegel(client_module, mit_modul: bool):
+def _logwin_mit_spiegel(client_module, mit_modul: bool, modul_adressen=("0/15", "23/87")):
     """LogWIN (fct 10) mit gespiegeltem Puffer, auf Wunsch neben dem Puffermodul (fct 15)."""
     client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
     eintraege = [(65, 10, "0/7"), (65, 10, "0/15"), (65, 10, "23/87")]
     if mit_modul:
-        eintraege += [(17, 15, "0/15"), (17, 15, "23/87")]
+        eintraege += [(17, 15, adresse) for adresse in modul_adressen]
     client.devices = [
         client_module.WindhagerHttpClient._deskriptor(
             oid=f"/1/{knoten}/0/{adresse}/0", fct_type=fct, name=f"{fct} {adresse}", type="sensor"
@@ -907,6 +938,291 @@ def test_ohne_puffermodul_behaelt_das_logwin_seinen_puffer(client_module):
     client._spiegel_verwerfen()
 
     assert len(client.devices) == 3
+
+
+@pytest.mark.parametrize(
+    ("modul_adressen", "am_logwin"),
+    [
+        ((), {"0/7", "0/15", "23/87"}),
+        (("23/87",), {"0/7", "0/15"}),
+        (("2/9",), {"0/7", "0/15", "23/87"}),
+    ],
+)
+def test_das_logwin_verliert_nur_was_das_puffermodul_selbst_fuehrt(
+    client_module, modul_adressen, am_logwin
+):
+    """Ein Puffermodul ohne lesbare Werte nimmt dem Kessel nichts weg."""
+    client = _logwin_mit_spiegel(client_module, mit_modul=True, modul_adressen=modul_adressen)
+    client._spiegel_verwerfen()
+
+    assert {d["name"][3:] for d in client.devices if d["fct_type"] == 10} == am_logwin
+
+
+@pytest.mark.parametrize("schaltwert", ["-", "-.-", "", "Text"])
+def test_unlesbarer_schaltwert_der_herstellerbedingung_nimmt_nichts_weg(client_module, schaltwert):
+    assert _gefiltert(client_module, 20, ("0/22",), {"29/1": schaltwert}) == {"0/22"}
+
+
+@pytest.mark.parametrize(
+    ("quelle", "bleibt"),
+    [
+        ({"value": "7", "minValue": "0", "maxValue": "1"}, True),
+        ({"value": "7", "enum": "[0,1]"}, True),
+        ({"value": "0", "minValue": "0", "maxValue": "1"}, False),
+        ({"value": "0.0", "enum": "[0,1]"}, False),
+    ],
+)
+def test_herstellerbedingung_nimmt_nur_bei_einem_wert_aus_dem_bereich_weg(
+    client_module, quelle, bleibt
+):
+    """Ein Wert außerhalb dessen, was die Steuerung für die Einstellung meldet, ist kein Gegenbeleg."""
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    client.devices = [
+        client_module.WindhagerHttpClient._deskriptor(
+            oid="/1/14/0/0/22/0", fct_type=20, name="0/22", type="sensor"
+        )
+    ]
+    client.oids = {"/1/14/0/0/22/0"}
+    client._rollen_filter({"/1/14/0/29/1/0": quelle})
+
+    assert bool(client.devices) is bleibt
+
+
+@pytest.mark.parametrize(
+    ("werte", "bleibt"),
+    [
+        ({"29/1": "0"}, True),
+        ({"29/1": "0", "29/0": "-"}, True),
+        ({"29/1": "0", "29/0": "1"}, True),
+        ({"29/1": "0", "29/0": "0"}, False),
+    ],
+)
+def test_mehrere_saetze_nehmen_nur_weg_wenn_jeder_widerspricht(client_module, werte, bleibt):
+    """`22/31` gilt mit `29/1` oder `29/0`; ein unbekannter Satz kann die Adresse freischalten."""
+    assert ("22/31" in _gefiltert(client_module, 20, ("22/31",), werte)) is bleibt
+
+
+@pytest.mark.parametrize(
+    "quelle", [{"value": "7"}, {"value": "7", "minValue": "0", "maxValue": "9"}, {"value": "-"}]
+)
+def test_unbelegte_modulfunktion_nimmt_nichts_weg(client_module, quelle):
+    """Die Rollentabelle nennt die Modulfunktionen 0–5; eine andere ist kein Gegenbeleg."""
+    client, _ = _puffer_client(client_module, 0)
+    client._rollen_filter({"/1/16/1/20/4/0": quelle})
+
+    assert len(client.devices) == 4
+
+
+_BETRIEBSART = "/1/20/0/5/6/0"
+
+
+def _warmwasser_eingelesen(client_module, betriebsart: str):
+    """Warmwasser (fct 2) mit Zirkulationswerten, eingelesen bei `5/6` = `betriebsart`."""
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    client.devices = [
+        client_module.WindhagerHttpClient._deskriptor(
+            oid=f"/1/20/0/{a}/0", fct_type=2, name=a, type="sensor"
+        )
+        for a in ("0/118", "1/118", "59/18")
+    ]
+    client.oids = {d["oid"] for d in client.devices}
+    client._rollen_filter({_BETRIEBSART: {"value": betriebsart, "minValue": "0", "maxValue": "4"}})
+    return client
+
+
+def _steuerung_meldet(client, wert, status=200):
+    client.gelesen = []
+
+    async def lesen(oid):
+        client.gelesen.append(oid)
+        return {"OID": oid, "value": wert}, status
+
+    client._datapoint_lesen = lesen
+
+
+async def test_eine_geaenderte_einstellung_loest_im_zweiten_takt_ein_einlesen_aus(client_module):
+    client = _warmwasser_eingelesen(client_module, "2")
+    _steuerung_meldet(client, "0")
+
+    await client._schaltwerte_pruefen()
+    assert client.strukturaenderung_abholen() is False
+    await client._schaltwerte_pruefen()
+    assert client.strukturaenderung_abholen() is True
+    assert client.gelesen == [_BETRIEBSART, _BETRIEBSART]
+
+
+@pytest.mark.parametrize(
+    ("wert", "status"), [("2", 200), ("4", 200), ("-", 200), ("9", 200), (None, 502)]
+)
+async def test_ohne_belegte_wirkung_bleibt_die_einstellung_ruhig(client_module, wert, status):
+    """Gleiche Wirkung, unlesbar, außerhalb des Bereichs oder ohne Antwort: kein Einlesen."""
+    client = _warmwasser_eingelesen(client_module, "2")
+    _steuerung_meldet(client, wert, status)
+
+    for _ in range(3):
+        await client._schaltwerte_pruefen()
+
+    assert client.strukturaenderung_abholen() is False
+
+
+async def test_ein_timeout_am_schaltwert_laesst_den_takt_weiterlaufen(client_module):
+    """Ohne Antwort gilt der Wert vom Einlesen; der langsame Takt scheitert nicht."""
+    client = _warmwasser_eingelesen(client_module, "2")
+
+    async def lesen(oid):
+        raise TimeoutError
+
+    client._datapoint_lesen = lesen
+
+    await client._schaltwerte_pruefen()
+    await client._schaltwerte_pruefen()
+
+    assert client.strukturaenderung_abholen() is False
+
+
+async def test_ein_abgefragter_schaltwert_kostet_keine_anfrage(client_module):
+    client = _warmwasser_eingelesen(client_module, "0")
+    _steuerung_meldet(client, "0")
+    client._letzte_werte[_BETRIEBSART] = "2"
+
+    await client._schaltwerte_pruefen()
+    await client._schaltwerte_pruefen()
+
+    assert client.gelesen == []
+    assert client.strukturaenderung_abholen() is True
+
+
+async def test_der_stand_der_einstellungen_uebersteht_den_neustart(client_module):
+    vorher = _warmwasser_eingelesen(client_module, "0")
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    client.restore_discovery(vorher.export_discovery())
+    _steuerung_meldet(client, "2")
+
+    await client._schaltwerte_pruefen()
+    await client._schaltwerte_pruefen()
+
+    assert client.strukturaenderung_abholen() is True
+
+
+async def test_waehrend_eines_einlesens_werden_einstellungen_nicht_verglichen(client_module):
+    client = _warmwasser_eingelesen(client_module, "2")
+    _steuerung_meldet(client, "0")
+    client._geraete_waehrend_einlesen = []
+
+    await client._schaltwerte_pruefen()
+    await client._schaltwerte_pruefen()
+
+    assert client.gelesen == []
+    assert client.strukturaenderung_abholen() is False
+
+
+def test_der_wegnahmebericht_nennt_regel_schalter_und_wert(client_module):
+    client = _warmwasser_eingelesen(client_module, "0")
+    bericht = client.wegnahmebericht()
+
+    assert [eintrag["adresse"] for eintrag in bericht] == ["0/118", "1/118", "59/18"]
+    assert bericht[0] == {
+        "praefix": "/1/20/0",
+        "fct_type": 2,
+        "adresse": "0/118",
+        "gruende": [{"regel": "baureihe", "schalter": "5/6", "wert": 0, "gilt_ausser": ["0"]}],
+    }
+
+
+def test_der_wegnahmebericht_nennt_die_herstellerbedingung(client_module):
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    client.devices = [
+        client_module.WindhagerHttpClient._deskriptor(
+            oid="/1/14/0/0/22/0", fct_type=20, name="0/22", type="sensor"
+        )
+    ]
+    client.oids = {"/1/14/0/0/22/0"}
+    client._rollen_filter({"/1/14/0/29/1/0": {"value": "0", "minValue": "0", "maxValue": "1"}})
+
+    assert client.wegnahmebericht() == [
+        {
+            "praefix": "/1/14/0",
+            "fct_type": 20,
+            "adresse": "0/22",
+            "gruende": [{"regel": "hersteller", "schalter": "29/1", "wert": 0, "gilt_bei": ["1"]}],
+        }
+    ]
+
+
+def test_der_wegnahmebericht_nennt_die_rolle(client_module):
+    client, meta = _puffer_client(client_module, 3)
+    client._rollen_filter(meta)
+
+    assert client.wegnahmebericht() == [
+        {
+            "praefix": "/1/16/1",
+            "fct_type": 16,
+            "adresse": "22/75",
+            "gruende": [{"regel": "rolle", "schalter": "20/4", "wert": 3, "gilt_bei": [0]}],
+        }
+    ]
+
+
+def test_der_wegnahmebericht_nennt_nur_regeln_die_eine_entitaet_trafen(client_module):
+    """Eine Regel auf eine Adresse, die die Anlage nicht führt, nimmt nichts weg."""
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    client.devices = [
+        client_module.WindhagerHttpClient._deskriptor(
+            oid="/1/20/0/0/118/0", fct_type=2, name="0/118", type="sensor"
+        )
+    ]
+    client.oids = {"/1/20/0/0/118/0"}
+    client._rollen_filter({_BETRIEBSART: {"value": "0", "minValue": "0", "maxValue": "4"}})
+
+    assert [eintrag["adresse"] for eintrag in client.wegnahmebericht()] == ["0/118"]
+    # Ein Stand einer älteren Fassung kennt die getroffenen Regeln nicht und nennt jede.
+    client._schaltstand.pop("entfallen")
+    assert [eintrag["adresse"] for eintrag in client.wegnahmebericht()] == [
+        "0/118",
+        "1/118",
+        "59/18",
+    ]
+
+
+def test_ohne_wegnahme_ist_der_bericht_leer(client_module):
+    assert _warmwasser_eingelesen(client_module, "2").wegnahmebericht() == []
+
+
+def test_ohne_eingelesene_sichtbarkeit_gibt_es_keinen_bericht(client_module):
+    assert client_module.WindhagerHttpClient("192.0.2.10", "geheim").wegnahmebericht() is None
+
+
+def test_der_wegnahmebericht_uebersteht_den_neustart(client_module):
+    vorher = _warmwasser_eingelesen(client_module, "0")
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    client.restore_discovery(vorher.export_discovery())
+
+    assert client.wegnahmebericht() == vorher.wegnahmebericht()
+    assert len(client.wegnahmebericht()) == 3
+
+
+async def test_der_langsame_takt_prueft_die_einstellungen(client_module, monkeypatch):
+    client = _warmwasser_eingelesen(client_module, "2")
+    geprueft = []
+
+    async def pruefen():
+        geprueft.append(client._tick)
+
+    async def nichts(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr(client, "_schaltwerte_pruefen", pruefen)
+    monkeypatch.setattr(client, "_struktur_pruefen", nichts)
+    monkeypatch.setattr(client, "_fetch_stoerspeicher", nichts)
+    monkeypatch.setattr(client, "_systemzeit_lesen", nichts)
+    _steuerung_meldet(client, "2")
+
+    client._tick = 1
+    await client.fetch_all()
+    assert geprueft == []
+    client._tick = client._takte()["slow"]
+    await client.fetch_all()
+    assert len(geprueft) == 1
 
 
 def test_das_puffermodul_fuehrt_seine_betriebsart_als_eigene_entitaet():

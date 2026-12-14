@@ -7,7 +7,7 @@ wird und was nicht.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import json
 import logging
 import math
@@ -344,6 +344,9 @@ async def test_empfehlen_legt_eine_empfehlung_an_und_meldet_sie(hass, szenario):
     assert (daten["heizkreis"], daten["zustand"], daten["taste"]) == (HEIZKREIS, "sonnentag", None)
     assert daten["name"] == f"{ANLAGE} · Heizkreis"
     assert daten["begruendung"] != laufzeit.empfehlung["begruendung"]
+    # Ereignisdaten lesen Vorlagen; vor der Einheit steht ein normales Leerzeichen.
+    assert " °C" in daten["begruendung"] and "\u202f" not in daten["begruendung"]
+    assert "\u202f°C" in laufzeit.empfehlung["begruendung"]
 
     await sz.takte()
     await hass.async_block_till_done()
@@ -384,6 +387,11 @@ async def test_empfehlung_als_sensor_und_taste(hass, szenario):
     )
     assert hass.states.get(sensor).state == "sonnentag"
     assert hass.states.get(sensor).attributes["seit"] == laufzeit.empfehlung["seit"]
+    begruendung = hass.states.get(sensor).attributes["begruendung"]
+    assert " °C" in begruendung and "\u202f" not in begruendung
+    zustand = KLASSEN["zustand"](sz.verwaltung, HEIZKREIS)
+    zustand.hass = hass
+    assert "\u202f" not in str(zustand.extra_state_attributes)
     assert hass.states.get(taste).state != "unavailable"
     assert hass.states.get(verwerfen).state != "unavailable"
 
@@ -392,6 +400,38 @@ async def test_empfehlung_als_sensor_und_taste(hass, szenario):
     assert laufzeit.empfehlung is None
     assert hass.states.get(sensor).state == "keine"
     assert hass.states.get(taste).state == "unavailable"
+
+
+async def test_entitaeten_heissen_in_der_sprache_der_anlage(
+    hass, szenario, enable_custom_integrations
+):
+    """Wie die Datenpunkte folgt der Name der Anlage, nicht der Systemsprache."""
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    from custom_components.heatnexus.automatik.entitaeten import KLASSEN
+    from custom_components.heatnexus.automatik.verwaltung import unique_id
+
+    sz = await szenario(modus="empfehlen", takte=True)
+    hass.config.language = "en"
+    hass.config_entries.async_update_entry(
+        sz.eintrag, options={"sprache": "en", "sprache_anlage": "de"}
+    )
+    plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
+    plattform.config_entry = sz.eintrag
+    # Ältere Home-Assistant-Fassungen laden die Übersetzungen an der Plattform selbst.
+    await getattr(plattform, "platform_data", plattform).async_load_translations()
+    await plattform.async_add_entities([KLASSEN["empfehlung"](sz.verwaltung, HEIZKREIS)])
+    await hass.async_block_till_done()
+
+    eintrag = er.async_get(hass).async_get(
+        er.async_get(hass).async_get_entity_id(
+            "sensor", "heatnexus", unique_id(HEIZKREIS, "empfehlung")
+        )
+    )
+    assert eintrag.original_name == "Empfehlung"
+    # Die entity_id folgt wie bei Home Assistant der englischen Übersetzung.
+    assert eintrag.entity_id.endswith("_recommendation"), eintrag.entity_id
 
 
 @pytest.mark.parametrize("melden", [True, False])
@@ -451,7 +491,7 @@ async def test_wechsel_weg_vom_schalten_beendet_den_eingriff_und_rechnet_neu(sze
     await sz.takte()
     if modus == "empfehlen":
         assert sz.laufzeit.empfehlung["zustand"] == "sonnentag"
-        assert "19,5 °C" in sz.laufzeit.empfehlung["begruendung"]
+        assert "19,5\u202f°C" in sz.laufzeit.empfehlung["begruendung"]
     else:
         assert sz.protokoll[0]["art"] == "haette"
 
@@ -669,6 +709,36 @@ async def test_ohne_programm_misst_die_kachel_nicht_gegen_den_frostschutz(szenar
     assert AutomatikAbweichung._wert(None, sz.laufzeit) is None
 
 
+async def test_heizkreis_aus_steht_am_sensor_und_im_panel(hass, szenario):
+    """Betriebswahl Standby an der Steuerung: Zustandssensor und WebSocket melden den Kreis als aus."""
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    from custom_components.heatnexus.automatik.entitaeten import KLASSEN
+    from custom_components.heatnexus.automatik.verwaltung import unique_id
+
+    sz = await szenario(zeit=None)
+    plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
+    plattform.config_entry = sz.eintrag
+    zustand = KLASSEN["zustand"](sz.verwaltung, HEIZKREIS)
+    await plattform.async_add_entities([zustand])
+    sensor = er.async_get(hass).async_get_entity_id(
+        "sensor", "heatnexus", unique_id(HEIZKREIS, "zustand")
+    )
+
+    async def melden(wahl: str) -> tuple[bool, bool]:
+        sz.oids[f"{PREFIX}/3/50/0"] = wahl
+        await sz.laufzeit.auswerten()
+        zustand.async_write_ha_state()
+        await hass.async_block_till_done()
+        return hass.states.get(sensor).attributes["heizkreis_aus"], (await sz.kreis())[
+            "heizkreis_aus"
+        ]
+
+    assert await melden("1") == (False, False)
+    assert await melden("0") == (True, True)
+
+
 async def test_lage_kennt_at_und_vorlauf_der_steuerung(szenario):
     sz = await szenario(zeit=None)
     sz.oids[f"{PREFIX}/0/0/0"] = "18.4"
@@ -728,7 +798,7 @@ async def test_fremde_vorgabe_an_der_steuerung_bleibt_unberuehrt(szenario):
 
     assert sz.geschrieben == []
     assert sz.laufzeit.zustand.value == "pausiert"
-    assert sz.laufzeit.begruendung.startswith("Vorgabe 21,0 °C an der Steuerung bis 10:")
+    assert sz.laufzeit.begruendung.startswith("Vorgabe 21,0\u202f°C an der Steuerung bis 10:")
 
 
 async def test_moduswechsel_in_der_nacht_schreibt_keine_vorgabe(szenario):
@@ -1256,6 +1326,18 @@ async def test_zur_wahl_stehen_fremde_thermostate_waermequellen_und_wetter_mit_v
     assert {"weather.tage", "weather.home"} <= wetter
 
 
+async def test_eine_waermequelle_nennt_in_der_wahl_ihre_bauart(hass, szenario, monkeypatch):
+    from custom_components.heatnexus import waermequelle
+
+    sz = await szenario(zeit=None, einrichten=False)
+    quelle = _quelle(hass)
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: "ofen" if k == quelle else None)
+
+    ergebnis = (await sz.senden(type="heatnexus/automatik/kandidaten"))["result"]
+
+    assert [e.get("bauart") for e in ergebnis["vorrang"]] == ["Ofen"]
+
+
 async def test_eingefrorenes_thermostat_wird_aus_dem_verlauf_erkannt(
     hass, szenario, monkeypatch, freezer
 ):
@@ -1519,7 +1601,7 @@ async def test_sensoren_der_automatik(szenario):
     assert wert("naechste_entscheidung") == laufzeit.sonne(morgen)[0]
 
 
-async def test_auskuehlzeit_erscheint_mit_dem_hausmodell(szenario):
+async def test_auskuehlzeit_erscheint_erst_mit_dem_freigegebenen_hausmodell(szenario):
     from custom_components.heatnexus.automatik.entitaeten import KLASSEN
 
     sz = await szenario(ws=False)
@@ -1527,7 +1609,14 @@ async def test_auskuehlzeit_erscheint_mit_dem_hausmodell(szenario):
     laufzeit.hausmodell = None
     sensor = KLASSEN["auskuehlzeit"](sz.verwaltung, HEIZKREIS)
     assert (sensor.native_value, sensor.native_unit_of_measurement) == (None, "h")
-    laufzeit.hausmodell = SimpleNamespace(auskuehlzeit_h=42.37)
+    laufzeit.hausmodell = SimpleNamespace(
+        auskuehlzeit_h=42.37, sonne_k_h=0.0, fehler=[0.35], fehler_bleibt=[0.42]
+    )
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes["freigegeben"] is False
+    laufzeit.hausmodell = SimpleNamespace(
+        auskuehlzeit_h=42.37, sonne_k_h=0.0, fehler=[0.2] * 14, fehler_bleibt=[0.5] * 14
+    )
     assert sensor.native_value == 42.4
     # Das Speichern erwartet ein echtes Modell.
     laufzeit.hausmodell = None
@@ -1594,7 +1683,7 @@ async def test_teilweise_gesetzte_heizgrenzen_stehen_im_protokoll(hass, szenario
     assert "Absenkbetrieb" in antwort["error"]["message"]
     assert geschrieben == [(f"{PREFIX}/3/21/0", "17.5")]
     assert sz.protokoll[0]["art"] == "einstellung"
-    assert "Heizbetrieb 17,5 °C" in sz.protokoll[0]["text"]
+    assert "Heizbetrieb 17,5\u202f°C" in sz.protokoll[0]["text"]
 
 
 # --- System-Gerät -------------------------------------------------------------
@@ -1650,6 +1739,47 @@ async def test_sonnentag_aktiv_bleibt_waehrend_der_heizpause_aus(szenario):
     sz.laufzeit.gedaechtnis = regel.Gedaechtnis(absenkung_art=regel.PAUSE, **laufend)
     assert sensor.is_on is False
     sz.laufzeit.gedaechtnis = regel.Gedaechtnis(absenkung_art=regel.SONNE, **laufend)
+    assert sensor.is_on is True
+
+
+async def _heizgrenze_nach_neustart(hass, szenario, gespeichert, at=18.4, ohne_lage=False):
+    """Der Sensor „über Heizgrenze“ bei AT 18,4 °C, Grenze 18 °C, nach einem Neustart."""
+    from homeassistant.core import State
+    from pytest_homeassistant_custom_component.common import mock_restore_cache_with_extra_data
+
+    from custom_components.heatnexus.automatik import system
+
+    sz = await szenario(ws=False, takte=True)
+    sz.laufzeit.lage = None if ohne_lage else replace(sz.laufzeit.lage, at=at)
+    entity_id = "binary_sensor.automatik_ueber_heizgrenze"
+    vorher = [(State(entity_id, "off"), {"heizkreise": gespeichert})] if gespeichert else []
+    mock_restore_cache_with_extra_data(hass, vorher)
+    sensor = system.KLASSEN["ueber_heizgrenze"](sz.verwaltung, sz.eintrag.entry_id)
+    sensor.hass, sensor.entity_id = hass, entity_id
+    await sensor.async_added_to_hass()
+    return sensor
+
+
+async def test_heizgrenze_haelt_im_band_den_zustand_vor_dem_neustart(hass, szenario):
+    sensor = await _heizgrenze_nach_neustart(hass, szenario, {HEIZKREIS: False})
+    assert sensor.is_on is False
+    assert sensor.extra_restore_state_data.as_dict() == {"heizkreise": {HEIZKREIS: False}}
+
+
+async def test_heizgrenze_ohne_gespeicherten_zustand_entscheidet_die_seite_der_grenze(
+    hass, szenario
+):
+    sensor = await _heizgrenze_nach_neustart(hass, szenario, None)
+    assert sensor.is_on is True
+
+
+@pytest.mark.parametrize("ohne_lage", [False, True])
+async def test_heizgrenze_zeigt_vor_dem_ersten_lauf_den_gespeicherten_zustand(
+    hass, szenario, ohne_lage
+):
+    sensor = await _heizgrenze_nach_neustart(
+        hass, szenario, {HEIZKREIS: True}, at=None, ohne_lage=ohne_lage
+    )
     assert sensor.is_on is True
 
 
@@ -1879,9 +2009,7 @@ async def test_umbenannter_raumfuehler_bleibt_in_der_automatik(hass, szenario):
 def _modell(paare: int, tage: int = 14):
     from custom_components.heatnexus.automatik import hausmodell
 
-    return hausmodell.Modell(
-        40.0, 0.0, 0.6, 0.03, "vorlauf", tage, (0.3,) * paare, 0.0, (0.5,) * paare
-    )
+    return hausmodell.Modell(40.0, 0.6, 0.03, "vorlauf", tage, (0.3,) * paare, (0.5,) * paare)
 
 
 async def test_hausmodell_wird_gespeichert_und_geladen(szenario):
@@ -1918,7 +2046,7 @@ def _lernstunden(tage: int):
             sonne = max(0.0, math.sin((stunde - 7) / 12 * math.pi)) if 7 < stunde < 19 else 0.0
             heizen = max(0.0, (40.0 if raum < 21.0 else 0.0) - raum)
             danach = raum - (raum - at) / 40.0 + 0.6 * sonne + 0.03 * heizen
-            stunden.append(hausmodell.Stunde(raum, danach, at, sonne, 3.0, heizen))
+            stunden.append(hausmodell.Stunde(raum, danach, at, sonne, heizen))
             raum = danach
         ergebnis[heute - timedelta(days=tage - tag)] = stunden
     return ergebnis
@@ -1983,6 +2111,22 @@ async def test_neustart_lernt_nur_ohne_modell_vom_selben_tag(hass, szenario, mon
         assert len(laeufe) == erwartet
 
 
+async def test_ablage_mit_windwert_wird_weiter_gelesen_und_gleich_geschrieben(hass, hass_storage):
+    from custom_components.heatnexus.automatik import hausmodell, lernablage
+
+    schluessel = f"heatnexus.hausmodell_{HEIZKREIS}"
+    zeile = [20.0, 20.1, 5.0, 0.3, 3.0, 12.0]
+    roh = {"heiz_art": "vorlauf", "tage": {"2026-11-01": [zeile]}}
+    hass_storage[schluessel] = {"version": 1, "key": schluessel, "data": roh}
+
+    tage = await lernablage.laden(hass, HEIZKREIS, "vorlauf")
+    assert tage == {date(2026, 11, 1): [hausmodell.Stunde(20.0, 20.1, 5.0, 0.3, 12.0)]}
+
+    await lernablage.sichern(hass, HEIZKREIS, "vorlauf", tage)
+    gesichert = hass_storage[schluessel]["data"]["tage"]["2026-11-01"]
+    assert gesichert == [[20.0, 20.1, 5.0, 0.3, None, 12.0]]
+
+
 async def test_ablage_haelt_tage_die_die_aufzeichnung_nicht_mehr_hat(
     hass, hass_storage, szenario, monkeypatch
 ):
@@ -2045,7 +2189,7 @@ async def test_hausmodell_nennt_den_grund_ohne_modell(szenario, monkeypatch):
     laufzeit = sz.laufzeit
     # Raum gleich Außenluft und kein Heizen: keine Auskühlzeit passt besser als eine andere.
     unpassend = {
-        tag: [hausmodell.Stunde(21.0, 21.0, 21.0, 0.0, None, 0.0)] * 24 for tag in _lernstunden(7)
+        tag: [hausmodell.Stunde(21.0, 21.0, 21.0, 0.0, 0.0)] * 24 for tag in _lernstunden(7)
     }
 
     async def ohne_daten():
@@ -2152,7 +2296,7 @@ async def _lernverlauf(hass, szenario, monkeypatch, plattformen, heizung, raum_a
 async def test_lerndaten_kommen_stundenweise_aus_dem_verlauf(hass, szenario, monkeypatch):
     laufzeit, _, _ = await _lernverlauf(hass, szenario, monkeypatch, VORLAUF, [[(0, "40.0")]])
 
-    art, je_tag = await laufzeit._lerndaten()
+    art, je_tag, _ = await laufzeit._lerndaten()
 
     assert art == "vorlauf"
     assert len(je_tag) == 14
@@ -2162,7 +2306,7 @@ async def test_lerndaten_kommen_stundenweise_aus_dem_verlauf(hass, szenario, mon
     assert erste[0].raum_danach == erste[1].raum
     assert erste[23].raum_danach == je_tag[tage[1]][0].raum
     assert erste[3].heizen == pytest.approx(40.0 - erste[3].raum)
-    assert (erste[3].wind, erste[3].at, erste[3].sonne) == (3.0, 5.0, 0.0)
+    assert (erste[3].at, erste[3].sonne) == (5.0, 0.0)
     assert erste[12].sonne > 0.0
 
 
@@ -2178,7 +2322,7 @@ async def test_angeschnittener_tag_bleibt_mit_seinen_stunden(hass, szenario, mon
         *zustaende["sensor.wohnzimmer"][5:],
     ]
 
-    _, je_tag = await laufzeit._lerndaten()
+    _, je_tag, _ = await laufzeit._lerndaten()
 
     assert len(je_tag) == 14
     assert 0 < len(je_tag[zeiten[0].date()]) < 24
@@ -2190,7 +2334,7 @@ async def test_ausfall_wird_nicht_mit_dem_letzten_wert_ueberbrueckt(hass, szenar
         hass, szenario, monkeypatch, VORLAUF, [[(0, "40.0")]], range(100, 131)
     )
 
-    _, je_tag = await laufzeit._lerndaten()
+    _, je_tag, _ = await laufzeit._lerndaten()
 
     tage = sorted(je_tag)
     assert sum(len(je_tag[tag]) for tag in tage) == 336 - 31
@@ -2213,11 +2357,67 @@ async def test_pumpe_liefert_die_heizart_aus_dem_verlauf(
     pumpe = [(0, "on"), (10, "off")]
     laufzeit, _, _ = await _lernverlauf(hass, szenario, monkeypatch, plattformen, [*vorlauf, pumpe])
 
-    art, je_tag = await laufzeit._lerndaten()
+    art, je_tag, _ = await laufzeit._lerndaten()
 
     assert art == "pumpe"
     erster = je_tag[sorted(je_tag)[0]]
     assert (erster[3].heizen, erster[12].heizen) == (1.0, 0.0)
+
+
+async def _ofenverlauf(hass, szenario, monkeypatch, bauart: str, ofen):
+    """Vierzehn Tage Verlauf mit einer Fremdwärme `bauart`, die nach `ofen` schaltet."""
+    from homeassistant.core import State
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus import waermequelle
+
+    sz = await szenario(einrichten=False)
+    aussen, vorlauf = _entitaeten(hass, VORLAUF)
+    quelle = _quelle(hass, "off")
+    monkeypatch.setattr(waermequelle, "bauart", lambda _hass, k: bauart if k == quelle else None)
+    laufzeit = await sz.einrichten(vorrang=[quelle])
+    anfang = dt_util.start_of_local_day(_jetzt().date() - timedelta(days=14))
+    zeiten = [anfang + timedelta(hours=i) for i in range(14 * 24 + 1)]
+    zustaende = _basis_zustaende(zeiten, aussen)
+    zustaende[vorlauf] = [State(vorlauf, "40.0", {}, last_updated=zeiten[0])]
+    zustaende[quelle] = [State(quelle, z, {}, last_updated=zeiten[i]) for i, z in ofen]
+    _verlauf_bereit(hass, monkeypatch, zustaende)
+    return laufzeit, zeiten
+
+
+@pytest.mark.parametrize(("bauart", "stunden"), [("ofen", 336 - 3), ("solar", 336)])
+async def test_stunden_mit_liefernder_fremdwaerme_im_raum_lernt_es_nicht(
+    hass, szenario, monkeypatch, bauart, stunden
+):
+    """Ein Ofen wärmt den Raum am Vorlauf vorbei; eine Quelle am Puffer zeigt der Vorlauf."""
+    # Der Ofen liefert in den Stunden 50 bis 52.
+    ofen = ((0, "off"), (50, "on"), (53, "off"))
+    laufzeit, _ = await _ofenverlauf(hass, szenario, monkeypatch, bauart, ofen)
+
+    _, je_tag, _ = await laufzeit._lerndaten()
+
+    assert sum(len(s) for s in je_tag.values()) == stunden
+
+
+async def test_an_tagen_mit_ofen_gilt_die_aufzeichnung_vor_der_ablage(hass, szenario, monkeypatch):
+    """Die Ablage kennt die Ofenstunden ungefiltert; mehr Stunden gewinnen an diesen Tagen nicht."""
+    from custom_components.heatnexus.automatik import hausmodell, lernablage
+
+    # Stunden 50 bis 52 und der ganze dritte Tag (72 bis 95) mit Ofen.
+    ofen = ((0, "off"), (50, "on"), (53, "off"), (72, "on"), (96, "off"))
+    laufzeit, zeiten = await _ofenverlauf(hass, szenario, monkeypatch, "ofen", ofen)
+    stunde = hausmodell.Stunde(20.0, 20.1, 5.0, 0.0, 20.0)
+    teils, ganz, ohne = zeiten[48].date(), zeiten[72].date(), zeiten[24].date()
+    abgelegt = {tag: [stunde] * 24 for tag in (teils, ganz, ohne)}
+    await lernablage.sichern(hass, HEIZKREIS, "vorlauf", abgelegt)
+
+    tage = await laufzeit._mit_ablage(*await laufzeit._lerndaten())
+
+    assert len(tage[teils]) == 21
+    assert tage[teils][0] != stunde
+    assert ganz not in tage
+    assert len(tage[ohne]) == 24
+    assert ganz not in await lernablage.laden(hass, HEIZKREIS, "vorlauf")
 
 
 # --- Vorhersage mit Hausmodell ----------------------------------------------------
@@ -2290,7 +2490,6 @@ async def test_kennwerte_zeigen_das_freigegebene_hausmodell(szenario):
         "auskuehlzeit_h": 40.0,
         "sonne_k_h": 0.6,
         "heizwirkung": 0.03,
-        "wind": False,
         "fehler": 0.3,
         "fehler_bleibt": 0.5,
         "vergleiche": 14,
@@ -2333,6 +2532,7 @@ async def test_diagnose_enthaelt_hausmodell_und_vorhersage(hass, szenario):
 
     assert auszug["hausmodell"]["auskuehlzeit_h"] == 40.0
     assert auszug["hausmodell"]["fehler_bleibt"] == [0.5] * 14
+    assert not any(schluessel.startswith("wind") for schluessel in auszug["hausmodell"])
     v = sz.laufzeit._vorhersage_zuletzt
     assert auszug["vorhersage"] == {
         "stufe": "pause",
@@ -2439,7 +2639,7 @@ async def test_reparaturmeldung_verschwindet_wenn_die_vorhersage_wieder_kommt(
     assert _issue(hass, "automatik_prognose") is not None
 
     async def liefern(call):
-        return {"weather.home": {"forecast": []}}
+        return {"weather.home": {"forecast": [{"datetime": _jetzt().isoformat()}]}}
 
     _vorhersage_dienst(hass, liefern)
     await sz.laufzeit._prognose_holen()
@@ -2589,6 +2789,42 @@ async def test_ohne_vorhersage_fragt_die_automatik_bald_wieder(hass, szenario, f
 
     assert laufzeit.prognose_frisch is True
     assert laufzeit._prognose_versuch is None
+
+
+async def test_leere_vorhersage_beim_start_holt_der_zweite_versuch_nach(hass, szenario, freezer):
+    """Template-Wetter liefert vor dem Start von Home Assistant `[]`; das gilt nicht als Vorhersage."""
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    async def leer(call):
+        return {"weather.home": {"forecast": []}}
+
+    _vorhersage_dienst(hass, leer)
+    laufzeit = (await szenario(ws=False)).laufzeit
+    await hass.async_block_till_done()
+    heute = _jetzt().date()
+    assert laufzeit.tagesmittel(heute) is None
+    assert laufzeit._prognose_versuch is not None
+
+    async def liefern(call):
+        eintraege = [{"datetime": _jetzt().isoformat(), "temperature": 14, "templow": 6}]
+        return {"weather.home": {"forecast": eintraege}}
+
+    _vorhersage_dienst(hass, liefern)
+    freezer.tick(timedelta(seconds=121))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert laufzeit.tagesmittel(heute) is not None
+    assert laufzeit._prognose_versuch is None
+
+
+async def test_eine_leere_gesicherte_vorhersage_gilt_nicht_als_treffer(hass, szenario):
+    sz = await szenario(ws=False)
+    sz.verwaltung._prognosen[("weather.home", "daily")] = (_jetzt(), [])
+
+    daten = await sz.verwaltung.prognose("weather.home", "daily")
+
+    assert daten
 
 
 # --- Eigene Werte -------------------------------------------------------------

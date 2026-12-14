@@ -80,7 +80,7 @@ async def _erkennen(
 
     async def read_function_menus(prefix, fct_type):
         if luecke:
-            c._menue_luecken.add(prefix)
+            c._menue_luecken[prefix] = None
         return dict(MENUE_DATEN if menue is None else menue)
 
     async def statische_adressen():
@@ -107,7 +107,12 @@ async def test_die_kuratierte_tabelle_greift(client_module, monkeypatch):
 
     c = await _erkennen(client_module, monkeypatch)
     erkannt = {d["oid"] for d in c.devices if d.get("oid")}
-    kuratiert = {f"{PRAEFIX}{e['oid']}" for e in BIOWIN_ENTITIES if not e.get("node_level")}
+    # Was ausdrücklich zur Fachebene gehört, entsteht nur, wenn sie gelesen wird.
+    kuratiert = {
+        f"{PRAEFIX}{e['oid']}"
+        for e in BIOWIN_ENTITIES
+        if not e.get("node_level") and e.get("ebene") not in ("service", "oem")
+    }
     fehlend = sorted(kuratiert - erkannt)
     assert fehlend == [], f"kuratierte Adressen fehlen: {fehlend}"
 

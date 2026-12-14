@@ -129,3 +129,32 @@ async def test_ungueltige_automatik_haelt_die_uebrigen_nicht_auf(hass):
         await verweise.verweise_umschreiben(hass, "sensor.x", "sensor.y")
 
     assert verwaltung.eingestellt == ["hk2"]
+
+
+def test_preis_entitaet_des_stromtarifs_folgt_je_anlage():
+    from custom_components.heatnexus.verweise import anlagenoptionen_umschreiben
+
+    optionen = {
+        "192.0.2.10": {"stromtarif": True, "stromtarif_quelle": "sensor.preis"},
+        "192.0.2.11": {"stromtarif_quelle": "sensor.anderer"},
+        "sprache": "de",
+    }
+    assert anlagenoptionen_umschreiben(optionen, "sensor.preis", "sensor.markt") == {
+        "192.0.2.10": {"stromtarif": True, "stromtarif_quelle": "sensor.markt"}
+    }
+    assert anlagenoptionen_umschreiben(optionen, "sensor.x", "sensor.y") == {}
+
+
+async def test_umbenannte_preis_entitaet_landet_in_den_optionen(hass):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.verweise import verweise_umschreiben
+
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        options={"192.0.2.10": {"stromtarif": True, "stromtarif_quelle": "sensor.preis"}},
+    )
+    eintrag.add_to_hass(hass)
+    await verweise_umschreiben(hass, "sensor.preis", "sensor.markt")
+    assert eintrag.options["192.0.2.10"]["stromtarif_quelle"] == "sensor.markt"

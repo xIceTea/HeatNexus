@@ -1,13 +1,16 @@
-"""Die Dienste der Integration: `rediscover` und `dashboard_ausgeben`."""
+"""Die Dienste der Integration: `rediscover`, `dashboard_ausgeben` und die Anmeldung der Entitätsdienste."""
 
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable, Mapping
+from functools import partial
 from typing import Any
 
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_platform, service
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.storage import Store
 
@@ -15,6 +18,52 @@ from .const import DISCOVERY_STORE_VERSION, DOMAIN
 from .dashboard import dashboard_als_yaml
 from .erkennungsstand import laufzeitdaten, store_key, systems
 from .exceptions import mit_text
+
+# Ab 2025.10 gehören Entitätsdienste in `async_setup`; ältere Fassungen kennen nur die Plattform.
+# Erkannt an der Schnittstelle, nicht an der Fassungsnummer.
+PLATTFORMDIENST = getattr(service, "async_register_platform_entity_service", None)
+
+# Meldet einen Entitätsdienst an, aufgerufen wie an der Plattform: Name, Schema, Methode, Merkmale.
+Anmelden = Callable[..., None]
+
+
+def entitaetsdienste_anmelden(
+    hass: HomeAssistant, je_domaene: Mapping[str, Callable[[Anmelden], None]]
+) -> None:
+    """Die Entitätsdienste in `async_setup` anmelden; jeder erreicht die Entitäten seiner Domäne.
+
+    Ohne die neue Schnittstelle meldet sie jede Plattform beim Einrichten an.
+    """
+    if PLATTFORMDIENST is None:
+        return
+    for domaene, anmeldung in je_domaene.items():
+        anmeldung(partial(_plattformdienst, hass, domaene))
+
+
+def _plattformdienst(
+    hass: HomeAssistant,
+    domaene: str,
+    name: str,
+    schema: Any,
+    methode: str,
+    required_features: list[int] | None = None,
+) -> None:
+    """Einen Entitätsdienst über `async_register_platform_entity_service` anmelden."""
+    PLATTFORMDIENST(
+        hass,
+        DOMAIN,
+        name,
+        entity_domain=domaene,
+        func=methode,
+        required_features=required_features,
+        schema=schema,
+    )
+
+
+def an_der_plattform_anmelden(anmeldung: Callable[[Anmelden], None]) -> None:
+    """Ohne die neue Schnittstelle meldet die Plattform beim Einrichten ihre Entitätsdienste an."""
+    if PLATTFORMDIENST is None:
+        anmeldung(entity_platform.async_get_current_platform().async_register_entity_service)
 
 
 def async_register_dashboard_export(hass: HomeAssistant) -> None:

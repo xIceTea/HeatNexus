@@ -36,7 +36,7 @@ hat.
 | 20 | ZSP Pumpen-/Relaismodul | Pumpensteuerung, ext. Wärmeanforderung, Sammelstörung | 6 | 16 | 6 | – |
 | 21 | Puffer | Puffertemperatur oben/mitte/unten, Beladegrad | 13 | 5 | 21 | – |
 | 24 | Pumpe Wärmeerzeuger / Schichtladung | Rücklaufhochhaltung, Mischer | 5 | – | 16 | – |
-| 25 | Kessel (PuroWIN) | Hackgut und Pellets | 10 | 24 | 64 | 289 |
+| 25 | Kessel (PuroWIN) | Hackgut und Pellets | 10 | 24 | 64 | 290 |
 | 26 | Hybridmanager | Bivalenz, Umschaltventil, Stromtarife, PV-Eingang, SG Ready | 5 | 19 | 5 | 57 |
 | 27 | Wärmepumpe | Betriebsphase, Wärmemenge Heizen/Kühlen, E-Heizung | 21 | 15 | 47 | – |
 
@@ -1340,6 +1340,7 @@ Datenpunkte und werden übersprungen.
 | `37/0` | Soll-Temperatur Kaminkehrer | Werk |
 | `37/4` | Handbetrieb max. Soll-Temperatur | Werk |
 | `37/5` | Soll-Temperatur Frostbetrieb | Werk |
+| `37/6` | Thermocontrol min Flammenstabilisierung | Werk |
 | `37/7` | Maximale Laufzeit Flammenstabilisierung | Werk |
 | `37/8` | Flammenabriss im Modulationsbetrieb | Service |
 | `37/9` | Sollwertsprung | Werk |

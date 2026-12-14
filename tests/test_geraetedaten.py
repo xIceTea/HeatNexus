@@ -24,6 +24,8 @@ PREFIX = "/1/15/0"
 def _coordinator(oids: dict | None = None, neuronen: dict | None = None):
     coordinator = MagicMock()
     coordinator.label = "Heizhaus"
+    coordinator.host = "192.0.2.10"
+    coordinator.client.port = 80
     coordinator.data = {"oids": oids or {}}
     coordinator.client.neuron_by_node = neuronen or {}
     coordinator.client.steuerung_kennung = lambda: "steuerung-0702"
@@ -133,6 +135,17 @@ def test_steuerung_nennt_modell_und_firmwarestand():
     assert info["sw_version"] == "0.10.1"
 
 
+def test_der_touch_heisst_infowin_touch():
+    """Die Gerätekennung bleibt als Modellkennung erhalten."""
+    coordinator = _coordinator()
+    coordinator.client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+
+    info = steuerung_info(coordinator)
+
+    assert info["model"] == "InfoWIN Touch"
+    assert info["model_id"] == "mb6620-TEM/MB6621"
+
+
 @pytest.mark.parametrize(
     ("auskunft", "erwartet"),
     [
@@ -160,6 +173,30 @@ def test_steuerung_zeigt_keine_seriennummer():
     assert "serial_number" not in steuerung_info(coordinator)
 
 
+@pytest.mark.parametrize(
+    ("host", "port", "url"),
+    [
+        ("192.0.2.10", 80, "http://192.0.2.10"),
+        ("192.0.2.10", 8080, "http://192.0.2.10:8080"),
+        ("2001:db8::1", 8080, "http://[2001:db8::1]:8080"),
+        ("192.0.2.29:8080", 80, "http://192.0.2.29:8080"),
+    ],
+)
+def test_der_verweis_fuehrt_ueber_den_eingetragenen_port(host, port, url):
+    """Hinter einer Weiterleitung landete Port 80 beim Router, nicht beim Bediengerät."""
+    from yarl import URL
+
+    coordinator = _coordinator()
+    coordinator.host = host
+    coordinator.client.port = port
+    coordinator.client.geraeteinfo = {}
+
+    verweis = steuerung_info(coordinator)["configuration_url"]
+
+    assert verweis == url
+    assert URL(verweis).host
+
+
 def test_steuerung_ohne_auskunft_bleibt_benutzbar():
     """Ältere Steuerungen beantworten den Endpunkt nicht."""
     coordinator = _coordinator()
@@ -180,3 +217,23 @@ def test_entitaeten_ohne_adresse_nennen_dasselbe_modell(ohne_adresse):
     ohne.pop("prefix")
     assert geraet_info(coordinator, ohne)["model"] == geraet_info(coordinator, mit)["model"]
     assert geraet_info(coordinator, mit)["model"] == "AeroWIN EVO Wärmepumpe"
+
+
+class _Datenklasse(dict):
+    """Wie DeviceInfo ab HA 2026.12: Felder nur beim Anlegen, kein Setzen per Schlüssel."""
+
+    def __setitem__(self, schluessel, wert):
+        raise AssertionError(f"DeviceInfo['{schluessel}'] nachträglich gesetzt")
+
+
+def test_geraeteangaben_entstehen_in_einem_aufruf(monkeypatch):
+    import custom_components.heatnexus.entity as entity
+
+    monkeypatch.setattr(entity, "DeviceInfo", _Datenklasse)
+    coordinator = _coordinator(
+        oids={f"{PREFIX}/4/92/0": "V 1.11", f"{PREFIX}/4/93/0": "E1"},
+        neuronen={"15": "0702ab12cd34"},
+    )
+    info = geraet_info(coordinator, _beschreibung())
+    assert info["serial_number"] == "0702ab12cd34"
+    assert info["sw_version"] == "V 1.11"

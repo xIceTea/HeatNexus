@@ -7,6 +7,7 @@ eine Anlage ohne eigene Textdateien anzeigt; dort greifen nur die Tabellen.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -83,3 +84,44 @@ async def test_jeder_angezeigte_zustand_hat_einen_text_in_der_sprache(anlage, sp
         fremd = {int(w) for w in d.get("enum_texte") or {}}
         fehlt += [f"{gnmn}={wert}" for wert in sorted(set(deutsch) - fremd)]
     assert fehlt == []
+
+
+BEDIENER_UND_SERVICE = {"levels": ["info", "operate", "service"]}
+_MIT_SERVICE: dict[tuple[str, str], list[dict]] = {}
+# Paare (fctType, Adresse), für die der Hersteller nirgends zwei verschiedene Namen führt.
+OHNE_BELEGTEN_NAMEN = {
+    # Externer Kessel: zwei „Maximalwert“ ohne Beleg, welche Grenze zu welcher Kesselart gehört.
+    (24, "46/1"),
+    (24, "59/58"),
+    # BioWIN: zwei „Betriebsart“ ohne Auswahltexte für `20/64`.
+    (9, "2/59"),
+    (9, "20/64"),
+}
+ADRESSE_IM_NAMEN = re.compile(r"\((\d+/\d+)\)")
+
+
+async def _bediener_und_service(anlage: str, sprache: str) -> list[dict]:
+    """Einmal je Anlage und Sprache ohne Werksebene erkennen."""
+    if (anlage, sprache) not in _MIT_SERVICE:
+        from custom_components.heatnexus.client import WindhagerHttpClient
+
+        client = WindhagerHttpClient(HOST, "x", sprache=sprache, **BEDIENER_UND_SERVICE)
+        Nachspiel(anlage).einsetzen(client)
+        await client.async_init_basic()
+        await client.async_init()
+        _MIT_SERVICE[(anlage, sprache)] = json.loads(json.dumps(client.devices, default=str))
+    return _MIT_SERVICE[(anlage, sprache)]
+
+
+@pytest.mark.parametrize("umfang", ("bediener_und_service", "alles"))
+@pytest.mark.parametrize("sprache", ("de", *SPRACHEN))
+@pytest.mark.parametrize("anlage", anlagen())
+async def test_kein_name_traegt_seine_adresse(anlage, sprache, umfang):
+    """Gleichnamige Datenpunkte einer Funktion bekommen einen Namen aus ihrem Menü, keine Adresse."""
+    lesen = _beschreibungen if umfang == "alles" else _bediener_und_service
+    mit_adresse = {
+        (d.get("fct_type"), treffer.group(1))
+        for d in await lesen(anlage, sprache)
+        if (treffer := ADRESSE_IM_NAMEN.search(d.get("name") or ""))
+    }
+    assert mit_adresse <= OHNE_BELEGTEN_NAMEN

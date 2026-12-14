@@ -158,6 +158,12 @@ export const VERBINDUNGSANZEIGEN = [
   { schluessel: "immer", titel: "Immer", hinweis: "Auch bei stabiler Verbindung" },
 ];
 
+// Wo die Plaketten für Zustand, Meldungen und Verbindung in der Übersicht stehen. Muss zu `PLAKETTEN_ORTE` in `anordnung.py` passen.
+export const PLAKETTEN_ORTE = [
+  { schluessel: "status", titel: "Im Systemstatus", hinweis: "Oben in der Karte „Systemstatus“" },
+  { schluessel: "schaubild", titel: "Über dem Schaubild", hinweis: "Unter dem Kopf der Anlagenübersicht" },
+];
+
 export const VERBINDUNG_MS = [
   { schluessel: "an", titel: "Ein", hinweis: "Die Antwortzeit steht hinter dem Zustand" },
   { schluessel: "aus", titel: "Aus", hinweis: "Nur der Zustand" },
@@ -167,6 +173,19 @@ export const VERBINDUNG_MS = [
 export const ZP_SCHALTZEITEN = [
   { schluessel: "tabelle", titel: "Tabelle", hinweis: "Zeiten und Werte unter dem Balken" },
   { schluessel: "spur", titel: "Im Balken", hinweis: "Werte im Balken; Antippen zeigt Zeit und Wert" },
+];
+
+// Ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen. Muss zu `ZP_KARTEN` in `anordnung.py` passen.
+export const ZP_KARTEN = [
+  { schluessel: "zusammen", titel: "Zusammen", hinweis: "Eine Karte je Anlagenteil" },
+  { schluessel: "getrennt", titel: "Getrennt", hinweis: "Eine Karte je Heizen, Warmwasser und Zirkulation" },
+];
+
+// Wie die Balken eines Zeitprogramms die Temperatur färben. Muss zu `ZP_FARBSKALEN` in `anordnung.py` passen.
+export const ZP_FARBSKALEN = [
+  { schluessel: "waerme", titel: "Wärmeskala", hinweis: "Von kühl nach warm" },
+  { schluessel: "akzent", titel: "Akzentfarbe", hinweis: "Ein Ton, die Stärke folgt der Temperatur" },
+  { schluessel: "blaurot", titel: "Blau bis Rot", hinweis: "Blau kühl, Orange normal, Rot warm" },
 ];
 
 // Wie viele Temperaturen ein Puffer im Bild zeigt. Die dritte erscheint nur, wo er einen mittleren Fühler meldet.
@@ -312,7 +331,10 @@ export const DARSTELLUNG = {
   puffer_werte: PUFFERWERTE,
   verbindung: VERBINDUNGSANZEIGEN,
   verbindung_ms: VERBINDUNG_MS,
+  plaketten: PLAKETTEN_ORTE,
   zeitprogramme: ZP_SCHALTZEITEN,
+  zp_karten: ZP_KARTEN,
+  zp_farbskala: ZP_FARBSKALEN,
 };
 
 // Wo der Standard nicht der erste Eintrag der Liste ist.
@@ -321,6 +343,33 @@ export const DARSTELLUNG_STANDARD = { strang_groesse: "mittel", werte_groesse: "
 // Wie viele Erzeuger sich ihre Wahl „offen“ oder „zu“ merken. Muss zu
 // `ERZEUGER_MAX` in `anordnung.py` passen.
 export const ERZEUGER_MAX = 64;
+
+// Wie viele Kennwerte je Anlage in der Karte „Im Blick“ stehen und für wie viele Anlagen
+// sich die Wahl merkt. Muss zu `IM_BLICK_MAX` und `IM_BLICK_ANLAGEN` in `anordnung.py` passen.
+export const IM_BLICK_MAX = 24;
+export const IM_BLICK_ANLAGEN = 32;
+// Wie viele Tasten je Anlage der Schnellzugriff zeigt und für wie viele Anlagen sich die Wahl merkt.
+// Muss zu `SCHNELLZUGRIFF_WAHL_MAX` und `SCHNELLZUGRIFF_WAHL_ANLAGEN` in `anordnung.py` passen.
+export const SCHNELLZUGRIFF_WAHL_MAX = 12;
+export const SCHNELLZUGRIFF_WAHL_ANLAGEN = 32;
+// Wie viele Einträge je Anlage die Reihenfolge des Systemstatus kennt und für wie viele Anlagen sie sich
+// merkt. Muss zu `STATUS_ORDNUNG_MAX` und `STATUS_ORDNUNG_ANLAGEN` in `anordnung.py` passen.
+export const STATUS_ORDNUNG_MAX = 64;
+export const STATUS_ORDNUNG_ANLAGEN = 32;
+// So viele ausgeblendete Gruppen der Auswertung merkt sich die Oberfläche. Muss zu `GRUPPEN_MAX` in `anordnung.py` passen.
+export const GRUPPEN_MAX = 128;
+// So viele breite Kacheln der Auswertung merkt sich die Oberfläche. Muss zu `KACHELN_BREIT_MAX` in `anordnung.py` passen.
+export const KACHELN_BREIT_MAX = 256;
+// So viele ausgeblendete Hinweise der Auswertung merkt sich die Oberfläche. Muss zu `HINWEISE_MAX` in `anordnung.py` passen.
+export const HINWEISE_MAX = 128;
+// Für so viele Anlagen merkt sich die Automatik den gewählten Heizkreis. Muss zu `HEIZKREISWAHL_MAX` in `anordnung.py` passen.
+export const HEIZKREISWAHL_MAX = 32;
+// Einstellungen, die das Zurücksetzen eines Reiters mit dessen Anordnung löscht. Muss zu
+// `MIT_DEM_REITER` in `anordnung.py` passen.
+export const MIT_DEM_REITER = {
+  uebersicht: ["im_blick", "schnellzugriff", "status_ordnung"],
+  befund: ["gruppen_versteckt", "kacheln_breit"],
+};
 
 /** Wo eine Wahl der Darstellung im Browser liegt. */
 export function darstellungSpeicher(schluessel) {
@@ -367,12 +416,37 @@ export function schriftmass(schluessel) {
   return treffer ? treffer.faktor : 1;
 }
 
+// Rollen, die ein Satz einzeln färben kann; was kein Satz nennt, gilt aus `stil/grund.js`.
+// Von Haus aus folgen sie dem Akzent; als Schrift mit etwas Textfarbe, damit sie 4,5:1 hält.
+const ROLLEN = {
+  "--hn-akzent-schrift": "color-mix(in srgb, var(--hn-akzent) 70%, var(--hn-text))",
+  "--hn-haupttaste": "var(--hn-akzent)",
+  "--hn-haupttaste-rand": "var(--hn-akzent)",
+  "--hn-haupttaste-text": "var(--hn-akzent-text)",
+  "--hn-menge": "var(--hn-akzent)",
+  "--hn-verwerfen": "rgba(229, 57, 53, 0.2)",
+  "--hn-verwerfen-rand": "rgba(229, 57, 53, 0.5)",
+  "--hn-verwerfen-text": "var(--hn-fehler-schrift)",
+};
+
+// Im Windhager-Stil heißt Rot Auswahl, Bedienbares und Laufendes; Mengen stehen neutral,
+// damit kein Wert wie eine Störung aussieht.
+const WINDHAGER_ROLLEN = {
+  "--hn-akzent-schrift": "color-mix(in srgb, var(--hn-akzent) 70%, var(--hn-text))",
+  "--hn-haupttaste-rand": "var(--hn-haupttaste)",
+  "--hn-haupttaste-text": "#ffffff",
+  "--hn-menge": "color-mix(in srgb, var(--hn-text) 72%, var(--hn-karte))",
+  "--hn-verwerfen": "var(--hn-flaeche)",
+  "--hn-verwerfen-rand": "var(--hn-linie)",
+  "--hn-verwerfen-text": "var(--hn-text)",
+};
+
 // Was ein Satz in seiner Fassung an der Oberfläche setzt, „<satz>_<hell|dunkel>“.
 // „Home Assistant“ steht nicht darin: Dann gelten die Vorgaben aus `stil.js`,
 // die den Variablen von Home Assistant folgen.
 export const PALETTEN = {
   heatnexus_dunkel: {
-    "--hn-grund": "#14171c",
+    "--hn-grund": "#0e1015",
     "--hn-karte": "#1e232b",
     "--hn-text": "#eceff1",
     "--hn-gedaempft": "#9aa3ad",
@@ -384,26 +458,28 @@ export const PALETTEN = {
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...ROLLEN,
   },
   heatnexus_hell: {
     "--hn-grund": "#f4f5f7",
     "--hn-karte": "#ffffff",
     "--hn-text": "#1c1f24",
-    "--hn-gedaempft": "#626b77",
+    "--hn-gedaempft": "#5b636f",
     "--hn-akzent": "#2e6de0",
     "--hn-akzent-text": "#ffffff",
     "--hn-linie": "#e0e3e8",
     "--hn-flaeche": "#eef1f5",
-    "--hn-sonne": "#b7791f",
-    "--hn-ww": "#1f6fb2",
-    "--hn-gut": "#2e7d32",
-    "--hn-at": "#00796b",
+    "--hn-sonne": "#825500",
+    "--hn-ww": "#1d68a8",
+    "--hn-gut": "#256d29",
+    "--hn-at": "#00736a",
+    ...ROLLEN,
   },
   terrakotta_dunkel: {
-    "--hn-grund": "#1a1816",
+    "--hn-grund": "#110f0e",
     "--hn-karte": "#242220",
     "--hn-text": "#ece8e4",
-    "--hn-gedaempft": "#a39a90",
+    "--hn-gedaempft": "#a9a097",
     "--hn-akzent": "#d98e46",
     "--hn-akzent-text": "#1a1210",
     "--hn-linie": "#2c2926",
@@ -412,77 +488,83 @@ export const PALETTEN = {
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...ROLLEN,
   },
   petrol_dunkel: {
-    "--hn-grund": "#10171a",
-    "--hn-karte": "#192226",
+    "--hn-grund": "#0a0f12",
+    "--hn-karte": "#1a2327",
     "--hn-text": "#e4ecec",
-    "--hn-gedaempft": "#93a3a3",
+    "--hn-gedaempft": "#99a8a8",
     "--hn-akzent": "#3fa89a",
     "--hn-akzent-text": "#08120f",
-    "--hn-linie": "#222d31",
-    "--hn-flaeche": "#222d31",
+    "--hn-linie": "#232e32",
+    "--hn-flaeche": "#232e32",
     "--hn-sonne": "#f5c451",
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...ROLLEN,
   },
   pflaume_dunkel: {
-    "--hn-grund": "#16121c",
-    "--hn-karte": "#211b2a",
+    "--hn-grund": "#100c15",
+    "--hn-karte": "#251f2e",
     "--hn-text": "#ece7f0",
-    "--hn-gedaempft": "#a297ad",
+    "--hn-gedaempft": "#a99fb4",
     "--hn-akzent": "#a878e0",
     "--hn-akzent-text": "#150e1c",
-    "--hn-linie": "#2b2336",
-    "--hn-flaeche": "#2b2336",
+    "--hn-linie": "#2f273a",
+    "--hn-flaeche": "#2f273a",
     "--hn-sonne": "#f5c451",
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...ROLLEN,
   },
   // Helle Fassungen: der Satz „hell“, im Ton des jeweiligen Akzents getönt.
   terrakotta_hell: {
     "--hn-grund": "#f7f3ef",
     "--hn-karte": "#ffffff",
     "--hn-text": "#2a2420",
-    "--hn-gedaempft": "#6e645b",
+    "--hn-gedaempft": "#685e56",
     "--hn-akzent": "#a85a24",
     "--hn-akzent-text": "#ffffff",
     "--hn-linie": "#ebe4dc",
     "--hn-flaeche": "#f2ece5",
-    "--hn-sonne": "#b7791f",
-    "--hn-ww": "#1f6fb2",
-    "--hn-gut": "#2e7d32",
-    "--hn-at": "#00796b",
+    "--hn-sonne": "#825500",
+    "--hn-ww": "#1d68a8",
+    "--hn-gut": "#256d29",
+    "--hn-at": "#00736a",
+    ...ROLLEN,
   },
   petrol_hell: {
     "--hn-grund": "#f1f6f5",
     "--hn-karte": "#ffffff",
     "--hn-text": "#1a2624",
-    "--hn-gedaempft": "#5c6d6b",
+    "--hn-gedaempft": "#556563",
     "--hn-akzent": "#1f7a6e",
     "--hn-akzent-text": "#ffffff",
     "--hn-linie": "#dfe9e7",
     "--hn-flaeche": "#e9f1ef",
-    "--hn-sonne": "#b7791f",
-    "--hn-ww": "#1f6fb2",
-    "--hn-gut": "#2e7d32",
-    "--hn-at": "#00796b",
+    "--hn-sonne": "#825500",
+    "--hn-ww": "#1d68a8",
+    "--hn-gut": "#256d29",
+    "--hn-at": "#00736a",
+    ...ROLLEN,
   },
   pflaume_hell: {
     "--hn-grund": "#f6f3f8",
     "--hn-karte": "#ffffff",
     "--hn-text": "#241d2b",
-    "--hn-gedaempft": "#6a6075",
+    "--hn-gedaempft": "#655b70",
     "--hn-akzent": "#7b4bb0",
     "--hn-akzent-text": "#ffffff",
     "--hn-linie": "#e7e1ee",
     "--hn-flaeche": "#efeaf4",
-    "--hn-sonne": "#b7791f",
-    "--hn-ww": "#1f6fb2",
-    "--hn-gut": "#2e7d32",
-    "--hn-at": "#00796b",
+    "--hn-sonne": "#825500",
+    "--hn-ww": "#1d68a8",
+    "--hn-gut": "#256d29",
+    "--hn-at": "#00736a",
+    ...ROLLEN,
   },
   // Angelehnt an die Windhager-Bediengeräte, Akzent im Rot der Marke. Grün ist so
   // weit abgedunkelt, dass es als Schrift 4,5 : 1 auf der Karte hält.
@@ -490,31 +572,35 @@ export const PALETTEN = {
     "--hn-grund": "#f2f2f2",
     "--hn-karte": "#ffffff",
     "--hn-text": "#404040",
-    "--hn-gedaempft": "#666666",
+    "--hn-gedaempft": "#5c5c5c",
     "--hn-akzent": "#c20012",
     "--hn-akzent-text": "#ffffff",
     "--hn-linie": "#e5e5e5",
     "--hn-flaeche": "#f2f2f2",
-    "--hn-sonne": "#b7791f",
-    "--hn-ww": "#006fd2",
-    "--hn-gut": "#318803",
-    "--hn-at": "#00796b",
+    "--hn-sonne": "#825500",
+    "--hn-ww": "#0064b8",
+    "--hn-gut": "#297102",
+    "--hn-at": "#00736a",
+    ...WINDHAGER_ROLLEN,
+    "--hn-haupttaste": "#c20012",
   },
-  // Die Bediengeräte kennen keine dunkle Fassung. Grundton ist das Anthrazit der
-  // Kesselgehäuse; das Rot ist aufgehellt, damit es als Schrift lesbar bleibt.
+  // Die Bediengeräte kennen keine dunkle Fassung. Grundton ist neutrales Anthrazit ohne Blaustich;
+  // das Rot ist als Schrift aufgehellt, die Haupttaste trägt das Rot der Marke mit weißer Schrift.
   windhager_dunkel: {
-    "--hn-grund": "#1f2428",
-    "--hn-karte": "#283035",
+    "--hn-grund": "#151617",
+    "--hn-karte": "#28292a",
     "--hn-text": "#f2f2f2",
-    "--hn-gedaempft": "#a7aeb3",
-    "--hn-akzent": "#f86a74",
-    "--hn-akzent-text": "#1a1f22",
-    "--hn-linie": "#343c42",
-    "--hn-flaeche": "#323a40",
+    "--hn-gedaempft": "#b0b0b0",
+    "--hn-akzent": "#ff5252",
+    "--hn-akzent-text": "#151617",
+    "--hn-linie": "#38393b",
+    "--hn-flaeche": "#323334",
     "--hn-sonne": "#f5c451",
     "--hn-ww": "#5aa9e6",
     "--hn-gut": "#7bd88f",
     "--hn-at": "#4fd1b5",
+    ...WINDHAGER_ROLLEN,
+    "--hn-haupttaste": "#c8101e",
   },
 };
 

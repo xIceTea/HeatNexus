@@ -206,4 +206,59 @@ ergebnis.puffer_zwei = puffer({ werte_lage: "bild" });
 ergebnis.puffer_drei = puffer({ werte_lage: "bild", puffer_werte: "drei" });
 ergebnis.puffer_ohne_beladegrad = puffer({ werte_lage: "bild" }, "unavailable");
 
+// Eine Wärmequelle mit Temperatur, Vorlauf und Rücklauf an derselben Stelle.
+const quelle = (kollektor = "6.0") => {
+  const element = panel({ werte_lage: "bild" });
+  Object.assign(element._hass.states, {
+    "sensor.kollektor": zustand(kollektor, "°C"),
+    "sensor.solar_vl": zustand("35.7", "°C"),
+    "sensor.solar_rl": zustand("30.5", "°C"),
+  });
+  const karte = element._schaubild({
+    schema_svg: anlage.schema_svg,
+    schema_breite: 448,
+    schema_werte: [
+      { entity: "sensor.kollektor", left: "50%", top: "38%", beschriftung: "Kollektor", name: "Kollektor", quelle: "temperatur" },
+      { entity: "sensor.solar_vl", left: "50%", top: "53%", beschriftung: "Vorlauf", name: "Vorlauf", quelle: "vorlauf" },
+      { entity: "sensor.solar_rl", left: "50%", top: "67%", beschriftung: "Rücklauf", name: "Rücklauf", quelle: "ruecklauf" },
+    ],
+  });
+  beobachter.at(-1).melden(448);
+  element._bindungen.forEach((binden) => binden());
+  return karte.querySelectorAll(".marke-wert").map((marke) => ({
+    text: marke.textContent,
+    klassen: marke.className.split(" ").filter((klasse) => klasse.startsWith("quelle-")),
+    titel: marke.title || "",
+  }));
+};
+ergebnis.quelle = quelle();
+ergebnis.quelle_ohne_temperatur = quelle("unavailable");
+
+// Der Heizkreis ohne eigene Entität für die Raumtemperatur: Die Zahl kommt vom Thermostat.
+const raum = (werteLage, temperatur, hass = {}, sprache) => {
+  const element = panel({ werte_lage: werteLage });
+  Object.assign(element._hass, hass);
+  if (sprache) element._sprache = sprache;
+  element._hass.states["climate.kreis"] = { state: "heat", attributes: { current_temperature: temperatur } };
+  const karte = element._schaubild({
+    schema_svg: anlage.schema_svg,
+    schema_breite: 448,
+    schema_werte: [
+      { entity: "climate.kreis", left: "50%", top: "60%", beschriftung: "Raum", name: "Raum", attribut: "current_temperature" },
+    ],
+  });
+  beobachter.at(-1).melden(448);
+  element._bindungen.forEach((binden) => binden());
+  return werteLage === "bild" ? marken(karte) : leisten(karte);
+};
+ergebnis.raum_bild = raum("bild", 21.5);
+ergebnis.raum_leiste = raum("unter", 21.5);
+ergebnis.raum_ohne_fuehler = raum("bild", null);
+// Wie ein Fühler daneben: Home Assistant schreibt Zahl und Einheit, Zehntel in °C, ganze Grad in °F.
+const formatierer = (zustand) => `${zustand.state} ${zustand.attributes.unit_of_measurement}`;
+ergebnis.raum_von_ha = raum("bild", 21, { formatEntityState: formatierer });
+ergebnis.raum_fahrenheit = raum("bild", 70.4, { formatEntityState: formatierer, config: { unit_system: { temperature: "°F" } } });
+// Spricht das Panel eine andere Sprache als der Nutzer, schreibt es die Zahl selbst.
+ergebnis.raum_panelsprache = raum("bild", 21.5, { formatEntityState: formatierer, locale: { language: "en" } }, "de");
+
 console.log(JSON.stringify(ergebnis));

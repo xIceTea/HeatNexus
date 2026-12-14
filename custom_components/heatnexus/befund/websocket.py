@@ -18,6 +18,8 @@ from . import haus, pflege
 from .laufzeit import QUELLE, Sammler, befund_holen, quelle_entitaet, unique_id
 
 NACHT_EINTRAEGE = 8
+# Abschnitte, die ein Gerät der Geräteliste beschreiben; der Kessel heißt wie die Anlage.
+GERAETEABSCHNITTE = ("haus", "heizkreis", "pflege", "abgas", "brennstoff", "waermepumpe")
 
 
 async def _aussen_nacht(hass: HomeAssistant, wetter: str | None) -> float | None:
@@ -93,7 +95,7 @@ def _entitaeten_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str
         eigen = abschnitt["art"] == "pflege"
         device_id = abschnitt["kennung"] if eigen else geraete.get(abschnitt["kennung"])
         # Abschnitte je Gerät heißen wie das Gerät in Home Assistant, auch nach dem Umbenennen.
-        if device_id and abschnitt["art"] in ("pflege", "abgas", "brennstoff", "waermepumpe"):
+        if device_id and abschnitt["art"] in GERAETEABSCHNITTE:
             abschnitt["titel"] = geraetename(
                 hass, device_id, sammler.entry.entry_id, abschnitt["titel"]
             )

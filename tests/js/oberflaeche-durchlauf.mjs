@@ -184,7 +184,7 @@ REITER.forEach((reiter) => {
     ),
     bindungen: flaeche._bindungen.length,
     // Zahlen vor einer Einheit, wie sie dastehen; das Dezimalzeichen folgt der Sprache der Anlage.
-    zahlen: blaetter(flaeche.shadowRoot).filter((t) => /^[-−+]?\d+([.,]\d+)? ?(°C|K|%|min|h)/.test(t)),
+    zahlen: blaetter(flaeche.shadowRoot).filter((t) => /^[-−+]?\d+([.,]\d+)?[ \u202f]?(°C|K|%|min|h)/.test(t)),
     // Die hervorgehobene Karte: das Programm, auf dem die Betriebswahl steht.
     // Einfache Wähler, keine zusammengesetzten – mehr kann die DOM-Attrappe nicht.
     aktiveKarten: [...flaeche.shadowRoot.querySelectorAll(".karte")]
@@ -461,7 +461,7 @@ bilanz.gemerkt = { gesetzt: window.localStorage.getItem("heatnexus.farbsatz"), b
     fokusOhneScrollen: !!(schliessen._fokusOptionen && schliessen._fokusOptionen.preventScroll),
     oben: fenster.querySelector(".dialog").scrollTop === 0,
   };
-  const leiste = () => ({ text: String(schliessen.textContent), rot: schliessen.classList.contains("betont"), uebernehmen: !uebernehmen.hidden });
+  const leiste = () => ({ text: String(schliessen.textContent), rot: schliessen.classList.contains("verwerfen"), uebernehmen: !uebernehmen.hidden });
   const leisteNachKlick = leiste();
   // Das Mausrad bleibt im Fenster: am Ende der Liste und neben dem Fenster scrollt die Seite dahinter nicht.
   const rahmen = fenster.querySelector(".dialog");
@@ -562,7 +562,23 @@ flaeche._reiter = "uebersicht";
 flaeche._anordnen = true;
 flaeche._gebaut = false;
 flaeche._zeichnen();
-bilanz.anordnen = { griffe: flaeche.shadowRoot.querySelectorAll(".anordner-griff").length };
+{
+  const rahmen = flaeche.shadowRoot.querySelector(".reiter").children;
+  const knopf = (r, nr) => r.querySelectorAll("button")[nr];
+  const leistentasten = flaeche.shadowRoot.querySelectorAll(".anordnen-taste");
+  const fertig = leistentasten.find((taste) => taste.className.split(" ").includes("fertig"));
+  bilanz.anordnen = {
+    griffe: flaeche.shadowRoot.querySelectorAll(".anordner-griff").length,
+    leisteBearbeiten: flaeche.shadowRoot.querySelector(".reiter").className.split(" ").includes("bearbeiten"),
+    rahmen: rahmen.map((r) => r.classList.contains("rahmen")),
+    inhalt: rahmen.map((r) => r.querySelectorAll("button").length),
+    gewaehlt: rahmen.filter((r) => r.classList.contains("an")).map((r) => knopf(r, 0).dataset.reiter),
+    randGesperrt: [knopf(rahmen[0], 1).disabled, knopf(rahmen[rahmen.length - 1], 2).disabled, knopf(rahmen[0], 2).disabled],
+    trenner: rahmen.every((r) => !!r.querySelector(".trenner")),
+    fertig: !!fertig,
+    mehr: leistentasten.some((taste) => taste.className.split(" ").includes("mehr")),
+  };
+}
 flaeche._anordnen = false;
 
 // ---------------------------------------------------------------------------
@@ -648,6 +664,37 @@ zeit.zeitLaufenLassen();
 bilanz.betriebswahl.spaeteAnzeige = dienstAufrufe
   .slice(vorSpaeterAnzeige)
   .filter((eintrag) => eintrag.dienst === "homeassistant.update_entity").length;
+
+// Ein gemeldeter Wert außerhalb der Liste steht als gesperrte erste Option im Feld.
+const erklaert = [];
+const echtesErklaeren = flaeche._erklaeren;
+flaeche._erklaeren = (titel, text) => erklaert.push(text);
+const gemeldetesFeld = (attribute) => {
+  states["select.fremd"] = {
+    state: "unknown",
+    attributes: { friendly_name: "Betriebswahl", options: ["Programm 2", "Programm 3"], ...attribute },
+  };
+  const feld = flaeche._auswahlFeld("Betriebswahl", "select.fremd", null, null);
+  flaeche._bindungen.at(-1)();
+  const knoten = feld.querySelector("select");
+  const [erste] = knoten.children;
+  const frage = feld.querySelector(".fragezeichen");
+  if (frage && !frage.hidden) frage.ausloesen("click");
+  return {
+    erste: erste.textContent,
+    gesperrt: Boolean(erste.disabled),
+    gewaehlt: knoten.value === erste.value,
+    optionen: knoten.children.length,
+    fragezeichen: Boolean(frage && !frage.hidden),
+  };
+};
+bilanz.gemeldet = {
+  klartext: gemeldetesFeld({ rohwert: 0, rohwert_text: "Standby" }),
+  zahl: gemeldetesFeld({ rohwert: 7 }),
+  ohne: gemeldetesFeld({}),
+  erklaert,
+};
+flaeche._erklaeren = echtesErklaeren;
 
 // Die Steuerung rechnet den Sollwert erst Sekunden nach der Betriebswahl neu.
 // Bis dahin steht „lädt …" statt des alten Werts.
@@ -1076,6 +1123,15 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     werte: [...wurzel.querySelectorAll(".zp-stueck")].map(text).filter(Boolean).length,
     tipps: [...wurzel.querySelectorAll(".zp-stueck")].filter((stueck) => stueck.dataset.tipp).length,
   };
+  // „Darstellung“: die Farbskala färbt die Spur.
+  const toene = () => [...wurzel.querySelectorAll(".zp-stueck")].map((stueck) => stueck.style["--zp-ton"]).filter(Boolean);
+  heute.farbskala = {};
+  for (const farbskala of ["waerme", "blaurot", "akzent"]) {
+    flaeche._vorschau = { zp_farbskala: farbskala };
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+    heute.farbskala[farbskala] = toene();
+  }
   flaeche._vorschau = null;
   flaeche._gebaut = false;
   flaeche._zeichnen();
@@ -1303,6 +1359,25 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
       .querySelector(".kartenkopf")
       .children.map((k) => (k.tagName === "H2" ? "h2" : String(k.className).split(" ")[0])),
   };
+
+  // Zwei Heizkreise: Chips wählen einen; der zweite lädt zum Einrichten ein.
+  bilanz.automatik.kreiswahl = wurzel
+    .querySelectorAll(".automatik-kreiswahl")
+    .flatMap((wahl) => wahl.querySelectorAll('[role="tab"]'))
+    .map((chip) => [String(chip.textContent || ""), chip.getAttribute("aria-selected")]);
+  {
+    const vorherAnordnung = flaeche._anordnung;
+    flaeche._anordnung = { ...vorherAnordnung, einstellungen: { ...((vorherAnordnung || {}).einstellungen || {}), heizkreis_wahl: { [anlageId]: "SN1-3-0" } } };
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+    bilanz.automatik.einladungNachWahl = wurzel.querySelectorAll(".automatik-einladung").length;
+    bilanz.automatik.protokollNachWahl = wurzel.querySelectorAll(".automatik-protokoll").length;
+    flaeche._anordnung = vorherAnordnung;
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+    clearInterval(flaeche._automatikUhr);
+    flaeche._automatikUhr = null;
+  }
 
   // Ein Klick auf einen Ja/Nein-Schalter ist eine Änderung wie jede Eingabe: Speichern wird aktiv.
   {
@@ -1819,6 +1894,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._automatikUhr = null;
   const wurzel = flaeche.shadowRoot;
   bilanz.automatikAlle = {
+    chips: wurzel.querySelectorAll(".automatik-kreiswahl").flatMap((wahl) => wahl.querySelectorAll('[role="tab"]')).map((chip) => String(chip.textContent || "")),
     raster: wurzel.querySelectorAll(".raster").length,
     trenner: wurzel.querySelectorAll(".anlagen-trenner").length,
     titel: [...wurzel.querySelectorAll(".karte")].map((karte) => {
@@ -1847,7 +1923,12 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     ...vorherDaten,
     anlagen: [
       { ...erste, id: "anlage-a", name: "Anlage A", hilfe_liste: [gleich, { titel: "Puffer", text: "Speicher." }] },
-      { ...erste, id: "anlage-b", name: "Anlage B", hilfe_liste: [gleich, { titel: "Kessel", text: "Erzeuger." }] },
+      {
+        ...erste,
+        id: "anlage-b",
+        name: "Anlage B",
+        hilfe_liste: [gleich, { titel: "Kessel", text: "Erzeuger." }, { titel: "Pufferspeicher", text: "Speicher." }],
+      },
     ],
   };
   flaeche._anlageIndex = -1;
@@ -1870,7 +1951,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   zeichnen("uebersicht", { alle: "zusammen" });
   const zusammen = { raster: wurzel.querySelectorAll(".raster").length, trenner: wurzel.querySelectorAll(".anlagen-trenner").length, karten: karten() };
   // Die verschmolzene Karte hat eine eigene Kennung und lässt sich wie jede andere verschieben.
-  zeichnen("uebersicht", { alle: "zusammen" }, ["alle|stoerungen", "alle|seite"]);
+  zeichnen("uebersicht", { alle: "zusammen" }, ["alle|stoerungen", "alle|schaubild"]);
   const gespeichert = karten().slice(0, 2);
   zeichnen("steuerung", { alle: "zusammen" });
   const steuerung = karten();
@@ -1896,6 +1977,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const hilfe = {
     raster: wurzel.querySelectorAll(".raster").length,
     eintraege: wurzel.querySelectorAll(".hilfe-eintrag").map((e) => String(e.querySelector("summary").textContent)),
+    offen: wurzel.querySelectorAll(".hilfe-eintrag").filter((e) => e.open || e.getAttribute("open") !== null).length,
   };
   bilanz.alleZusammen = { getrennt, zusammen, gespeichert, steuerung, jeReiter, anordnen, hilfe };
   flaeche._daten = vorherDaten;
@@ -1906,29 +1988,22 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 }
 
 // ---------------------------------------------------------------------------
-// Reiter „Befund“
+// Reiter „Auswertung“
 //
-// Ein Befund mit Wert bekommt eine Karte, die übrigen stehen in einer Kachel.
-// Antippen eines Balkens schreibt seinen Wert unter das Bild.
+// Eine Karte mit einer Gruppe je Anlagenteil und einer Kachel je Kennwert. Die Kachel
+// öffnet ein Fenster mit Spur, Tabelle und Tasten; ohne Ergebnis ist sie gestrichelt.
 // ---------------------------------------------------------------------------
 {
   const anlageId = (daten.anlagen[0] || {}).id;
   const kreis = flaeche._automatik.heizkreise.find((k) => k.eingerichtet);
   const kennung = kreis.heizkreis;
   const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "", stufe: "vorlaeufig", angaben, grund, vergleich: {} });
+  const vorlauf = (wert) => befund("vorlauf", "unauffaellig", wert, { je_tag: [["2026-10-01", 0], ["2026-10-02", 4]] });
   const stand = {
     lage: { befunde: 3, seit: "2026-08-01", unauffaellig: 1, hinweise: 0, sammelt: 1, braucht_daten: 1 },
     abschnitte: [
       { art: "haus", kennung, titel: "Heizkreis", befunde: [befund("waermespeicher", "braucht_daten", null, {}, "raeume")] },
-      {
-        art: "heizkreis",
-        kennung,
-        titel: "Heizkreis",
-        befunde: [
-          befund("vorlauf", "unauffaellig", 3.5, { je_tag: [["2026-10-01", 0], ["2026-10-02", 4]] }),
-          befund("naechte", "sammelt", null),
-        ],
-      },
+      { art: "heizkreis", kennung, titel: "Heizkreis", befunde: [{ ...vorlauf(3.5), entity: "sensor.vorlauf_unter_soll" }, befund("naechte", "sammelt", null)] },
     ],
   };
   flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
@@ -1937,30 +2012,130 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._gebaut = false;
   flaeche._zeichnen();
   const wurzel = flaeche.shadowRoot;
-  const balken = wurzel.querySelectorAll(".ablesbar");
-  if (balken[1]) balken[1].ausloesen("click");
-  const klappe = wurzel.querySelector(".klappkarte");
+  const text = (knoten) => String((knoten && knoten.textContent) || "");
+  const kacheln = () => [...wurzel.querySelectorAll(".befund-kachel")];
+  const namen = (liste) => liste.map((k) => text(k.querySelector(".befund-kachelname")));
+  const fenster = () => wurzel.querySelector(".befund-fenster");
+  const gruppennamen = () => [...wurzel.querySelectorAll(".befund-gruppenname")].map((g) => g.children.map(text).join(" "));
   bilanz.befund = {
-    titel: [...wurzel.querySelectorAll(".kartenkopf"), ...wurzel.querySelectorAll("summary")].map((kopf) => String(kopf.textContent || "").trim()),
-    offen: (wurzel.querySelector(".befund-offen") || { children: [] }).children.length,
-    eingeklappt: klappe ? !klappe.open : null,
-    zahlmarke: String((wurzel.querySelector(".befund-zahlmarke") || {}).textContent || ""),
-    zurAutomatik: wurzel.querySelectorAll(".befund-sprung").length,
-    ablesbar: balken.length,
-    abgelesen: [...wurzel.querySelectorAll(".befund-ablesen")].map((a) => String(a.textContent)),
+    karten: wurzel.querySelector(".raster").children.length,
+    titel: [...wurzel.querySelectorAll("h2")].map(text),
+    gruppen: gruppennamen(),
+    kacheln: namen(kacheln()),
+    leer: namen(kacheln().filter((k) => k.classList.contains("leer"))),
+    gruende: kacheln().map((k) => text(k.querySelector(".befund-kachelgrund"))).filter(Boolean),
+    zahl: text(kacheln()[0].querySelector(".befund-kachelzahl")),
+    stufe: text(kacheln()[0].querySelector(".befund-kachelstufe")),
+    stuecke: kacheln()[0].querySelectorAll(".zp-stueck").length,
+    kopfzahl: text(wurzel.querySelector(".befund-kopfzahl")),
+    seit: text(wurzel.querySelector(".befund-seit")),
+    voll: wurzel.querySelector(".raster").children[0].classList.contains("voll"),
   };
-  // Einzelne Karten: Starts mit und ohne Automatik, Räume meist zu warm.
-  const gruppe = (tage, starts, gradtage) => ({ tage, starts, gradtage, starts_je_gt: starts / gradtage });
-  const startsKarte = flaeche._befundKarte(
-    { art: "kessel", kennung: "/1/60/0", titel: "Kessel" },
-    befund("starts", "unauffaellig", -50, { mit: gruppe(6, 6, 60), ohne: gruppe(8, 16, 80) })
-  );
-  const warmKarte = flaeche._befundKarte({ art: "heizkreis", kennung, titel: "Heizkreis" }, befund("raeume", "hinweis", 95, { zu_warm: true }));
-  bilanz.befund.starts = String(startsKarte.textContent || "");
-  bilanz.befund.zuWarm = String(warmKarte.textContent || "");
 
-  // Unter „Alle“ stehen beide Anlagen in einem Stand: eine Kopfkarte, Zählung addiert,
-  // jede Karte mit ihrer Anlage, kein Verweis auf den fremden Kessel.
+  // Das Fenster des Kennwerts mit Wert: Zahl, Spur mit Tipp je Stück, Tabelle, Verlauf.
+  kacheln()[0].ausloesen("click");
+  bilanz.befund.fenster = {
+    titel: text(fenster().querySelector(".dialog-titel")),
+    ort: text(fenster().querySelector(".befund-ort")),
+    zahl: text(fenster().querySelector(".befund-wert").querySelector(".zahl")),
+    beisatz: text(fenster().querySelector(".befund-wert").querySelector(".neben")),
+    tipps: [...fenster().querySelector(".befund-spur").querySelectorAll(".zp-stueck")].map((s) => s.dataset.tipp),
+    achse: fenster().querySelector(".befund-achse").children.map(text),
+    tabelle: fenster().querySelector(".befund-vergleich").children.map(text),
+    tasten: [...fenster().querySelectorAll("button")].map(text),
+  };
+  // Nach dem Neuladen zeigt das offene Fenster den neuen Wert.
+  flaeche._befund = { ...flaeche._befund, [anlageId]: { ...stand, abschnitte: [stand.abschnitte[0], { ...stand.abschnitte[1], befunde: [vorlauf(7)] }] } };
+  flaeche._befundFensterNeu();
+  bilanz.befund.fenster.nachLaden = text(fenster().querySelector(".befund-wert").querySelector(".zahl"));
+  [...fenster().querySelectorAll("button")].find((t) => text(t) === "Schließen").ausloesen("click");
+  bilanz.befund.fenster.zu = !fenster();
+  flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
+
+  // Ohne Ergebnis: der Grund steht im Fenster, und „Zur Automatik“ führt dorthin.
+  kacheln().find((k) => text(k).includes("Wärmespeicher")).ausloesen("click");
+  bilanz.befund.ohne = {
+    grund: text(fenster().querySelector(".befund-ohne")),
+    tasten: [...fenster().querySelectorAll("button")].map(text),
+  };
+  [...fenster().querySelectorAll("button")].find((t) => text(t) === "Zur Automatik").ausloesen("click");
+  bilanz.befund.ohne.reiter = flaeche._reiter;
+  bilanz.befund.ohne.zu = !fenster();
+  clearInterval(flaeche._automatikUhr);
+  flaeche._automatikUhr = null;
+
+  // Einzelne Fenster: Wirkung der Automatik, Räume meist zu warm, Heizgrenze als Skala.
+  const detail = (abschnitt, b) => flaeche._befundDetail({ abschnitt, b, anlageId, ort: "" });
+  const alles = (teile) => teile.map(text).join(" | ");
+  const kessel = { art: "kessel", kennung: "/1/60/0", titel: "Kessel" };
+  const heizkreis = { art: "heizkreis", kennung, titel: "Heizkreis" };
+  const wirkung = {
+    wochen: { schreibt: 4, haette: 4 },
+    aktivitaet: [["2026-01-12", "schreibt", { heizpause: 14 }, 3], ["2026-01-19", "haette", {}, null]],
+    komfort: { schreibt: 3.5, haette: 2.8 },
+    starts: { schreibt: 0.4, haette: 0.6, prozent: -32, spanne: [-40, -24], mit_pv: true },
+    laufzeit: { prozent: 1, spanne: [-5, 7] },
+  };
+  bilanz.befund.starts = alles(detail(kessel, befund("starts", "unauffaellig", -32, wirkung)));
+  const leer = { ...wirkung, starts: { ...wirkung.starts, spanne: [-40, 5] } };
+  bilanz.befund.startsOhneWert = alles(detail(kessel, befund("starts", "sammelt", null, leer, "wochen")));
+  const jeRaum = { "sensor.a": { unter: 0, am: 5, leicht: 30, ueber: 65, stunden: 100 }, "sensor.b": { unter: 10, am: 5, leicht: 20, ueber: 65, stunden: 300 } };
+  bilanz.befund.zuWarm = alles(detail(heizkreis, befund("raeume", "hinweis", 95, { zu_warm: true, je_raum: jeRaum })));
+  const seiten = { ein: -6.4, aus: -7.1 };
+  const grenze = { ...befund("heizgrenze", "hinweis", 16.9, { abweichung: -7.1, ein: 16.6, aus: 17.9, seite: "aus", seiten, ursache: "unbekannt" }), einheit: "°C", vergleich: { eingestellt: 24 } };
+  const skala = flaeche._befundSpur(grenze);
+  bilanz.befund.heizgrenze = {
+    wert: flaeche._befundKachelwert(grenze),
+    urteil: flaeche._befundBeisatz(grenze),
+    marke: Math.round(skala.marke),
+    achse: skala.achse.map(([, beschriftung]) => beschriftung),
+    fenster: alles(detail(heizkreis, grenze)),
+    fensterPasst: alles(detail(heizkreis, { ...grenze, status: "unauffaellig" })),
+    fensterRaumsoll: alles(detail(heizkreis, { ...grenze, angaben: { ...grenze.angaben, ursache: "raumsoll" } })),
+    urteilEin: flaeche._befundBeisatz({ ...grenze, angaben: { ...grenze.angaben, seite: "ein", seiten: { ein: 1.5, aus: 0.2 } } }),
+  };
+  // Eine lange Reihe fasst die Spur zusammen; das Fenster zeigt weiter jeden Tag.
+  const lang = befund("vorlauf", "unauffaellig", 2, { je_tag: Array.from({ length: 30 }, (_, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, i % 3]) });
+  const langesFenster = detail(heizkreis, lang);
+  const feld = langesFenster.find((t) => t.classList.contains("befund-feld"));
+  const balken = [...feld.querySelectorAll(".ablesbar")];
+  // Die Attrappe kennt keine Lage; mit der Tastatur zählt nur die Folge der Tage.
+  const bildflaeche = feld.querySelector(".befund-bildflaeche");
+  [bildflaeche, ...balken].forEach((k) => (k.getBoundingClientRect = () => ({ left: 0, right: 0, width: 0 })));
+  bildflaeche.ausloesen("keydown", { key: "ArrowRight" });
+  bildflaeche.ausloesen("keydown", { key: "ArrowRight" });
+  bilanz.befund.lang = {
+    stuecke: flaeche._befundSpur(lang).stuecke.length,
+    ersterTipp: flaeche._befundSpur(lang).stuecke[0].tipp,
+    balken: balken.length,
+    abgelesen: [...feld.querySelectorAll(".befund-blase")].map(text),
+  };
+
+  // Mehrere Heizkreise: Was an allen aus demselben Grund fehlt, steht einmal.
+  const zweiKreise = {
+    lage: stand.lage,
+    abschnitte: ["A", "B"].flatMap((name) => [
+      { art: "haus", kennung: `hk-${name}`, titel: name, befunde: [befund("waermespeicher", "sammelt", null)] },
+      {
+        art: "heizkreis",
+        kennung: `hk-${name}`,
+        titel: name,
+        befunde: [vorlauf(name === "A" ? 1 : 12), befund("naechte", name === "A" ? "sammelt" : "braucht_daten", null, {}, name === "A" ? null : "raeume")],
+      },
+    ]),
+  };
+  flaeche._befund = { [anlageId]: zweiKreise };
+  flaeche._reiter = "befund";
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  bilanz.befund.mehrere = {
+    gruppen: gruppennamen(),
+    jeGruppe: [...wurzel.querySelectorAll(".befund-kacheln")].map((g) => namen([...g.children])),
+  };
+  flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
+
+  // Unter „Alle“ stehen beide Anlagen in einer Karte: jede Gruppe mit ihrer Anlage,
+  // kein Verweis auf den fremden Kessel.
   const vorherDaten = flaeche._daten;
   const vorherIndex = flaeche._anlageIndex;
   flaeche._daten = {
@@ -1979,7 +2154,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     lage: { befunde: 2, seit: "2026-07-15", unauffaellig: 1, hinweise: 1, sammelt: 0, braucht_daten: 0 },
     abschnitte: [
       { art: "heizkreis", kennung: "SN9-2-0", titel: "Heizkreis 2", befunde: [befund("vorlauf", "hinweis", 12)] },
-      { art: "kessel", kennung: "/1/60/0", titel: "Kessel", befunde: [befund("laufzeit", "unauffaellig", 2.4)] },
+      { art: "kessel", kennung: "/1/60/0", titel: "Anlage B", befunde: [befund("laufzeit", "unauffaellig", 2.4)] },
+      { art: "abgas", kennung: "geraet-1", titel: "PuroWIN", befunde: [befund("abgas", "unauffaellig", 14.5)] },
     ],
   };
   flaeche._befund = { "anlage-a": ohneKessel, "anlage-b": mitKessel };
@@ -1988,37 +2164,264 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._zeichnen();
   bilanz.befundAlle = {
     raster: wurzel.querySelectorAll(".raster").length,
+    karten: wurzel.querySelector(".raster").children.length,
     trenner: wurzel.querySelectorAll(".anlagen-trenner").length,
-    anzahlen: [...wurzel.querySelectorAll(".befund-anzahl")].map((s) => String(s.textContent)),
-    herkunft: [...wurzel.querySelectorAll(".befund-abschnitt")].map((s) => String(s.textContent)),
-    offen: (wurzel.querySelector(".befund-offen") || { children: [] }).children.length,
-    seit: String((wurzel.querySelector(".befund-seit") || {}).textContent || ""),
-    waermeerzeuger: [...wurzel.querySelectorAll("h2")].filter((h) => String(h.textContent) === "Wärmeerzeuger").length,
-    sammelkarten: [...wurzel.querySelectorAll(".befund-karte")]
-      .filter((k) => k.querySelector(".befund-liste"))
-      .map((k) => ({
-        titel: String(k.querySelector("h2").textContent),
-        hinweis: k.classList.contains("befund-hinweis"),
-        zeilen: [...k.querySelectorAll(".name")].map((n) => String(n.textContent)),
-      })),
+    kopfzahl: text(wurzel.querySelector(".befund-kopfzahl")),
+    seit: text(wurzel.querySelector(".befund-seit")),
+    gruppen: gruppennamen(),
+    verweise: wurzel.querySelectorAll(".befund-verweis").length,
   };
+  // Der Verweis steht, solange keine Anlage einen Kessel hat.
+  flaeche._befund = { "anlage-a": ohneKessel };
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  bilanz.befundAlle.verweisOhneKessel = [...wurzel.querySelectorAll(".befund-verweis")].map(text);
   flaeche._daten = vorherDaten;
   flaeche._anlageIndex = vorherIndex;
   flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
 
-  // Im Reiter Automatik steht dieselbe Liste kompakt; Antippen öffnet den Befund.
+  // Im Reiter Automatik stehen dieselben Kacheln; eine Kachel öffnet ihr Fenster, die Taste den Reiter.
   flaeche._reiter = "automatik";
   flaeche._gebaut = false;
   flaeche._zeichnen();
   clearInterval(flaeche._automatikUhr);
   flaeche._automatikUhr = null;
-  const zeilen = wurzel.querySelectorAll(".befund-zeile");
+  const kompakt = wurzel.querySelector(".befund-kompakt");
   bilanz.befund.automatik = {
-    zeilen: zeilen.length,
+    kacheln: kompakt.querySelectorAll(".befund-kachel").length,
     optimierung: wurzel.querySelectorAll(".optimierung-art").length + wurzel.querySelectorAll(".automatik-optimierung").length,
   };
-  if (zeilen[0]) zeilen[0].ausloesen("click");
+  kompakt.querySelector(".befund-kachel").ausloesen("click");
+  bilanz.befund.automatik.fenster = text(fenster() && fenster().querySelector(".dialog-titel"));
+  flaeche._befundFensterSchliessen();
+  [...kompakt.querySelectorAll("button")].find((t) => text(t) === "Alle Kennwerte").ausloesen("click");
   bilanz.befund.automatik.nachKlick = flaeche._reiter;
+  flaeche._befund = undefined;
+  flaeche._gebaut = false;
+}
+
+// ---------------------------------------------------------------------------
+// Reiter „Wartung“ mit Pflege und Brennstoff
+//
+// Pflege und Brennstoff stehen als Kacheln im Reiter Wartung, nicht in der Auswertung.
+// Die Karte Brennstoff trägt ihre Tasten auch ohne bekannten Vorrat.
+// ---------------------------------------------------------------------------
+{
+  const anlage = daten.anlagen[0];
+  const kessel = anlage.wartung.restlaufzeiten[0].geraet;
+  const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "d", stufe: "belastbar", angaben, grund, vergleich: {} });
+  const lager = { ...befund("brennstoff", "braucht_daten", null, { einheit: "t" }, "vorrat"), eingabe: { art: "vorrat", entity: "number.brennstoffvorrat" } };
+  const stand = {
+    lage: { befunde: 4, seit: "2026-08-01", unauffaellig: 2, hinweise: 1, sammelt: 0, braucht_daten: 1 },
+    abschnitte: [
+      { art: "heizkreis", kennung: "hk", titel: "Heizkreis", befunde: [{ ...befund("vorlauf", "unauffaellig", 3.5), einheit: "%" }] },
+      {
+        art: "pflege",
+        kennung: kessel,
+        titel: "PuroWIN",
+        befunde: [
+          befund("pflege_kaminkehrer", "unauffaellig", null, { ereignis: true, erledigt: [] }),
+          befund("pflege_asche", "hinweis", 3, { zuletzt: "2026-09-18", datum: "2099-01-01", rest_h: 85, erledigt: [] }),
+        ],
+      },
+      { art: "brennstoff", kennung: kessel, titel: "PuroWIN", befunde: [lager] },
+    ],
+  };
+  const wurzel = flaeche.shadowRoot;
+  const text = (knoten) => String((knoten && knoten.textContent) || "");
+  const zeigen = (reiter, befundStand, wartung = anlage.wartung) => {
+    flaeche._daten = { ...daten, anlagen: [{ ...anlage, wartung }, ...daten.anlagen.slice(1)] };
+    flaeche._befund = befundStand;
+    flaeche._befundZeit = Date.now();
+    flaeche._reiter = reiter;
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+  };
+  const karten = () => wurzel.querySelector(".raster").children;
+  const karte = (titel) => karten().find((k) => text(k.querySelector("h2")) === titel);
+  const kachelnamen = (wo) => [...wo.querySelectorAll(".befund-kachelname")].map(text);
+  const tasten = (wo) => [...wo.querySelectorAll(".zp-taste")].map(text);
+  const vorherDaten = flaeche._daten;
+
+  zeigen("befund", { [anlage.id]: stand });
+  bilanz.wartungKacheln = { auswertung: kachelnamen(wurzel), auswertungZahl: text(wurzel.querySelector(".befund-kopfzahl")) };
+
+  zeigen("wartung", { [anlage.id]: stand });
+  const pflege = karte("Pflege");
+  const brennstoff = karte("Brennstoff");
+  Object.assign(bilanz.wartungKacheln, {
+    titel: karten().map((k) => text(k.querySelector("h2"))),
+    pflege: kachelnamen(pflege),
+    pflegeZahl: text(pflege.querySelector(".befund-kopfzahl")),
+    pflegeLeer: kachelnamen(pflege.querySelectorAll(".befund-kachel").find((k) => k.classList.contains("leer"))),
+    brennstoff: kachelnamen(brennstoff),
+    wert: text(brennstoff.querySelector(".befund-kachelwert")),
+    tasten: tasten(brennstoff),
+  });
+  [...brennstoff.querySelectorAll(".zp-taste")][0].ausloesen("click");
+  bilanz.wartungKacheln.dialog = text(wurzel.querySelector(".dialog-titel"));
+  flaeche._dialogeSchliessen();
+
+  // An der BioWIN steht dort auch die Taste des Vorratsbehälters; sie fragt nach und drückt dann.
+  const mitTaste = { ...anlage.wartung, tasten: [{ entity: "button.vorratsbehaelter_befuellt", titel: "Vorratsbehälter befüllt", geraet: kessel }] };
+  zeigen("wartung", { [anlage.id]: stand }, mitTaste);
+  const behaelter = [...karte("Brennstoff").querySelectorAll(".zp-taste")].find((t) => text(t) === "Vorratsbehälter befüllt");
+  const vorher = dienstAufrufe.length;
+  behaelter.ausloesen("click");
+  const frage = text(wurzel.querySelector(".dialog-text"));
+  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Ja, ausführen").ausloesen("click");
+  for (let runde = 0; runde < 5; runde++) await Promise.resolve();
+  bilanz.wartungKacheln.behaelter = { tasten: tasten(karte("Brennstoff")), frage, aufruf: dienstAufrufe.slice(vorher) };
+
+  // Mit dem Befüllgrad Lagerraum der Steuerung sagt ein Satz, woher Vorrat und Befüllgrad stammen.
+  const satz = () => text(karte("Brennstoff").querySelector(".befund-lagersatz"));
+  bilanz.wartungKacheln.lagersatzOhne = satz();
+  const befuellgrad = { entity: "sensor.befuellgrad_lagerraum", titel: "Befüllgrad Lagerraum", teil: "PuroWIN", geraet: kessel, adresse: "43/78" };
+  zeigen("wartung", { [anlage.id]: stand }, { ...anlage.wartung, brennstoff: [...(anlage.wartung.brennstoff || []), befuellgrad] });
+  bilanz.wartungKacheln.lagersatz = satz();
+
+  // Ohne Stand der Auswertung bleiben die Listen der Steuerung.
+  zeigen("wartung", {});
+  bilanz.wartungKacheln.ohneAuswertung = {
+    titel: karten().map((k) => text(k.querySelector("h2"))),
+    kacheln: wurzel.querySelectorAll(".befund-kachel").length,
+  };
+  flaeche._daten = vorherDaten;
+  flaeche._befund = undefined;
+  flaeche._gebaut = false;
+}
+
+// ---------------------------------------------------------------------------
+// Karte „Im Blick“ der Übersicht
+//
+// Ohne eigene Wahl stehen dort der Vorrat, die nächste Pflege und Kennwerte mit Hinweis.
+// „In Übersicht anzeigen“ im Fenster eines Kennwerts macht daraus die eigene Wahl je Anlage.
+// ---------------------------------------------------------------------------
+{
+  const anlage = daten.anlagen[0];
+  const kessel = anlage.wartung.restlaufzeiten[0].geraet;
+  const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "d", stufe: "belastbar", angaben, grund, vergleich: {} });
+  const stand = {
+    lage: { befunde: 5, seit: "2026-08-01", unauffaellig: 3, hinweise: 1, sammelt: 0, braucht_daten: 1 },
+    abschnitte: [
+      { art: "heizkreis", kennung: "hk", titel: "Heizkreis", befunde: [{ ...befund("vorlauf", "unauffaellig", 3.5), einheit: "%" }, { ...befund("raeume", "hinweis", 54), einheit: "%" }] },
+      {
+        art: "pflege",
+        kennung: kessel,
+        titel: "PuroWIN",
+        befunde: [
+          befund("pflege_hauptreinigung", "unauffaellig", 40, { zuletzt: "2026-09-18", datum: "2099-02-01", erledigt: [] }),
+          befund("pflege_asche", "unauffaellig", 12, { zuletzt: "2026-09-18", datum: "2099-01-01", erledigt: [] }),
+        ],
+      },
+      { art: "brennstoff", kennung: kessel, titel: "PuroWIN", befunde: [befund("brennstoff", "braucht_daten", null, { einheit: "t" }, "vorrat")] },
+    ],
+  };
+  const wurzel = flaeche.shadowRoot;
+  const text = (knoten) => String((knoten && knoten.textContent) || "");
+  const zeigen = (reiter, befundStand) => {
+    flaeche._befund = befundStand;
+    flaeche._befundZeit = Date.now();
+    flaeche._reiter = reiter;
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+  };
+  const karte = () => wurzel.querySelector(".raster").children.find((k) => text(k.querySelector("h2")) === "Im Blick");
+  const kacheln = () => [...karte().querySelectorAll(".befund-kachelname")].map(text);
+  const nadel = () => wurzel.querySelector(".befund-nadel");
+  const gesendet = [];
+  const vorherWS = hass.callWS;
+  hass.callWS = async (nachricht) => {
+    gesendet.push(nachricht);
+    return { gespeichert: true };
+  };
+  const vorherAnordnung = flaeche._anordnung;
+
+  zeigen("uebersicht", { [anlage.id]: stand });
+  bilanz.imBlick = { vorgabe: kacheln(), folge: wurzel.querySelector(".raster").children.map((k) => text(k.querySelector("h2"))).slice(0, 3) };
+
+  // Die Kachel öffnet dasselbe Fenster; dort steht die Wahl als gedrückte Taste.
+  karte().querySelector(".befund-kachel").ausloesen("click");
+  const symbol = () => nadel().querySelector("ha-icon").getAttribute("icon");
+  bilanz.imBlick.fenster = { titel: text(wurzel.querySelector(".dialog-titel")), taste: text(nadel()), gedrueckt: nadel().getAttribute("aria-pressed") };
+  bilanz.imBlick.fensterSymbol = symbol();
+  nadel().ausloesen("click");
+  bilanz.imBlick.abgewaehlt = {
+    taste: text(nadel()),
+    gedrueckt: nadel().getAttribute("aria-pressed"),
+    symbol: symbol(),
+    kacheln: kacheln(),
+    gesendet: gesendet.at(-1),
+  };
+  flaeche._befundFensterSchliessen();
+
+  // Aus der Auswertung kommt ein weiterer Kennwert dazu.
+  zeigen("befund", { [anlage.id]: stand });
+  [...wurzel.querySelectorAll(".befund-kachel")].find((k) => text(k).includes("Vorlauf unter Soll")).ausloesen("click");
+  nadel().ausloesen("click");
+  flaeche._befundFensterSchliessen();
+  zeigen("uebersicht", { [anlage.id]: stand });
+  bilanz.imBlick.gewaehlt = { kacheln: kacheln(), eigene: flaeche._einstellungen().im_blick[anlage.id] };
+
+  // Eine leere eigene Wahl nennt den Weg; ohne Auswertung fehlt die Karte, beim Laden steht sie schon.
+  flaeche._anordnung = { ...flaeche._anordnung, einstellungen: { ...flaeche._einstellungen(), im_blick: { [anlage.id]: [] } } };
+  zeigen("uebersicht", { [anlage.id]: stand });
+  bilanz.imBlick.leer = text(karte().querySelector(".befund-ohne"));
+  zeigen("uebersicht", {});
+  bilanz.imBlick.ohneAuswertung = karte().hidden === true;
+  flaeche._befund = undefined;
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  bilanz.imBlick.laedt = { verborgen: karte().hidden === true, text: text(karte().querySelector(".befund-imblick")) };
+  for (let runde = 0; runde < 5; runde++) await Promise.resolve();
+
+  hass.callWS = vorherWS;
+  flaeche._anordnung = vorherAnordnung;
+  flaeche._befund = undefined;
+  flaeche._gebaut = false;
+}
+
+// ---------------------------------------------------------------------------
+// Auswertung: Gruppen als Raster, Gründe statt „Sammelt noch Tage“, Wortlaut am Abgas
+// ---------------------------------------------------------------------------
+{
+  const anlageId = (daten.anlagen[0] || {}).id;
+  const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "", stufe: "vorlaeufig", angaben, grund, vergleich: {} });
+  const energie = befund("energie", "braucht_daten", null, { gradtage: 0, heiztage: 75 }, "aussen");
+  const speicher = befund("waermespeicher", "sammelt", null, { vergleiche: 1, noetig: 14, tage: 13 });
+  const fertig = befund("waermespeicher", "sammelt", null, { vergleiche: 14, noetig: 14 });
+  const abgas = { ...befund("abgas", "unauffaellig", 5.2, { je_tag: [["2026-11-01", 57.3], ["2026-11-02", 62.5]], bezug_k: 57.3 }), einheit: "K" };
+  const spur = flaeche._befundSpur(abgas);
+  // Im Fenster jeder Tag als Balken: die Achse mit Einheit, der Bezug als Linie.
+  const tage = Array.from({ length: 14 }, (_, nr) => [`2026-11-${String(nr + 1).padStart(2, "0")}`, 60 + nr]);
+  const bild = flaeche._befundBild({ ...abgas, angaben: { ...abgas.angaben, je_tag: tage } });
+  const bildtexte = bild.querySelectorAll("text").map((knoten) => knoten.textContent);
+  bilanz.befundGruende = {
+    aussen: [flaeche._befundGrundKurz(energie), flaeche._befundGrund(energie)],
+    speicher: [flaeche._befundGrundKurz(speicher), flaeche._befundGrund(speicher)],
+    ungenau: [flaeche._befundGrundKurz(fertig), flaeche._befundGrund(fertig)],
+    abgas: { wert: flaeche._befundKachelwert(abgas), beisatz: flaeche._befundBeisatz(abgas), tipp: spur.stuecke[1].tipp, achse: spur.achse[1][1], achseOhneDatum: flaeche._befundSpur({ ...abgas, angaben: { ...abgas.angaben, ohne_reinigungsdatum: true } }).achse[1][1], bild: bildtexte },
+  };
+  flaeche._befund = {
+    [anlageId]: {
+      lage: { seit: "2026-08-01" },
+      abschnitte: [
+        { art: "heizkreis", kennung: "hk", titel: "Hebebühne", befunde: [befund("vorlauf", "unauffaellig", 3.5)] },
+        { art: "kessel", kennung: "/1/60/0", titel: "Kessel", befunde: [energie] },
+        { art: "waermeerzeuger", kennung: "", titel: "", befunde: [] },
+      ],
+    },
+  };
+  flaeche._befundZeit = Date.now();
+  flaeche._reiter = "befund";
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  const raster = flaeche.shadowRoot.querySelector(".befund-gruppen");
+  bilanz.befundGruende.raster = raster.children.map((feld) => ({
+    ganz: feld.classList.contains("befund-ganz"),
+    teile: feld.children.map((kind) => String(kind.className).split(" ")[0]),
+  }));
+  bilanz.befundGruende.name = String(raster.querySelector(".befund-eigenname").textContent);
   flaeche._befund = undefined;
   flaeche._gebaut = false;
 }
@@ -2042,6 +2445,20 @@ flaeche._aktualisieren();
 const speicherZeilen = [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-zeile")];
 flaeche._stoerspeicherDetail(ANLIEGEND, "sensor.stoerspeicher");
 const tasten = [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());
+const dialogTasten = () => [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());
+const detailTasten = (eintrag) => {
+  // Die erste Taste jedes offenen Dialogs ist „Schließen“.
+  for (const offen of flaeche.shadowRoot.querySelectorAll(".schleier")) offen.querySelector(".dialog-taste").ausloesen("click");
+  flaeche._stoerspeicherDetail({ ...ANLIEGEND, ...eintrag }, "sensor.stoerspeicher");
+  const aus = dialogTasten();
+  flaeche.shadowRoot.querySelector(".schleier").querySelector(".dialog-taste").ausloesen("click");
+  return aus;
+};
+const tastenVarianten = {
+  kessel: detailTasten({ zuruecksetzbar: true, quittierbar: true }),
+  erledigt: detailTasten({ aktiv: false, zuruecksetzbar: false, quittierbar: false, loeschbar: true }),
+  beides: detailTasten({ aktiv: false, zuruecksetzbar: false, quittierbar: true, loeschbar: true }),
+};
 const echtesBestaetigen = flaeche._bestaetigen;
 flaeche._bestaetigen = async () => true;
 const vorQuittung = dienstAufrufe.length;
@@ -2054,6 +2471,7 @@ flaeche._bestaetigen = echtesBestaetigen;
 bilanz.stoerspeicher = {
   zeilen: speicherZeilen.length,
   kacheln: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-kachel")].map((k) => String(k.className)),
+  tastenVarianten,
   kachelTasten: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-taste")].map((t) => t.getAttribute("aria-label")),
   stoerungImKopf: flaeche._stoerung({ stoerungen: [], stoerspeicher: "sensor.stoerspeicher" }),
   stufen: (() => {
@@ -2156,7 +2574,7 @@ bilanz.meldungBeimSpeichern = meldungen;
   };
   const kopf = (kesselzustandBeschreibung, stoerungen = []) => {
     const vorher = flaeche._bindungen.length;
-    const karte = flaeche._seite({ name: "A", kennwerte: [], stoerungen, kesselzustand: kesselzustandBeschreibung });
+    const karte = flaeche._plaketten({ name: "A", stoerungen, kesselzustand: kesselzustandBeschreibung });
     flaeche._bindungen.slice(vorher).forEach((bindung) => bindung());
     const [ok, sonder] = karte.querySelectorAll(".abzeichen");
     return {
@@ -2190,7 +2608,7 @@ bilanz.meldungBeimSpeichern = meldungen;
     if (zustand === undefined) delete zustaende["sensor.vb_verbindung"];
     else zustaende["sensor.vb_verbindung"] = { entity_id: "sensor.vb_verbindung", state: zustand, attributes: { abruf_ms: 430, median_ms: 999 } };
     const vorher = flaeche._bindungen.length;
-    const karte = flaeche._seite({ name: "A", kennwerte: [], stoerungen: [], verbindung: kennung });
+    const karte = flaeche._plaketten({ name: "A", stoerungen: [], verbindung: kennung });
     flaeche._bindungen.slice(vorher).forEach((bindung) => bindung());
     const knoten = karte.querySelector(".verbindung");
     return {
@@ -2338,6 +2756,90 @@ bilanz.meldungBeimSpeichern = meldungen;
     nurSchrift,
   };
   flaeche._vorschau = vorherVorschau;
+}
+
+{
+  // Gleichnamige Bedienungen: der Anlagenteil steht als Name der Steuerung daneben, nicht im übersetzten Titel.
+  const karte = flaeche._schnellzugriff({
+    schnellzugriff: [
+      { kennung: "hk1|betriebswahl", entity: "select.betriebswahl_hk1", titel: "Betriebswahl", anlagenteil: "Heizkreis (1)", vorgabe: true },
+      { kennung: "k2|serviceausbrand", entity: "button.ausbrand_k2", titel: "Serviceausbrand", anlagenteil: "Kessel 2", vorgabe: true },
+    ],
+  });
+  const beschriftungen = karte.querySelectorAll(".beschriftung");
+  bilanz.schnellzugriffTeil = beschriftungen.map((b) => ({
+    text: text(b),
+    roh: b.querySelectorAll("[data-roh]").map((r) => text(r)),
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Übersicht: Plaketten am Schaubild, jeder Wert einmal, Schnellzugriff aus der Vorgabe
+// ---------------------------------------------------------------------------
+{
+  const anlage = daten.anlagen[0];
+  const wurzel = flaeche.shadowRoot;
+  const anordnungVorher = flaeche._anordnung;
+  // Welche Entität eine Zeile öffnet, ohne die Zuhörer anderer Abschnitte zu erreichen.
+  // Die Zeilen der Regelung führen in den Reiter Automatik und tragen keine eigene Entität.
+  const entitaeten = (karte, wahl) => {
+    const offen = [];
+    const echt = flaeche.dispatchEvent;
+    flaeche.dispatchEvent = (ereignis) => offen.push(ereignis.detail && ereignis.detail.entityId);
+    if (karte) karte.querySelectorAll(wahl).filter((zeile) => !zeile.classList.contains("umbruch")).forEach((zeile) => zeile.ausloesen("click"));
+    flaeche.dispatchEvent = echt;
+    return offen;
+  };
+  const vorschauVorher = flaeche._vorschau;
+  const seite = (versteckt, plaketten = null) => {
+    flaeche._vorschau = plaketten ? { ...(vorschauVorher || {}), plaketten } : vorschauVorher;
+    flaeche._anordnung = { ...(anordnungVorher || {}), uebersicht: { versteckt } };
+    flaeche._reiter = "uebersicht";
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+    flaeche._aktualisieren();
+    const karten = wurzel.querySelector(".raster").children;
+    const karte = (titel) => karten.find((k) => text(k.querySelector("h2")) === titel);
+    const [bild, status, wasser, schnell, kreise] = ["Anlagenübersicht", "Systemstatus", "Warmwasser", "Schnellzugriff", "Heizkreise"].map(karte);
+    return {
+      folge: karten.map((k) => text(k.querySelector("h2"))),
+      plakettenIn: karten.filter((k) => k.querySelectorAll(".plaketten").length).map((k) => text(k.querySelector("h2"))),
+      plakettenImBild: bild ? bild.querySelectorAll(".plaketten").length : null,
+      plakettenImStatus: status ? status.querySelectorAll(".plaketten").length : null,
+      bild: entitaeten(bild, ".marke-wert"),
+      status: entitaeten(status, ".status-zeile"),
+      wasser: entitaeten(wasser, ".status-zeile"),
+      heizkreise: entitaeten(kreise, ".kreis"),
+      schnell: schnell ? schnell.querySelectorAll(".beschriftung").map((b) => text(b)) : [],
+    };
+  };
+  const ohneBild = flaeche._uebersicht({ ...anlage, schema_svg: "" });
+  bilanz.uebersichtSeite = {
+    kennwerte: (anlage.kennwerte || []).map((k) => k.entity),
+    sichtbar: seite([]),
+    ueberDemBild: seite([], "schaubild"),
+    ohneStatus: seite([`${anlage.id}|status`]),
+    ausgeblendet: seite([`${anlage.id}|schaubild`]),
+    ohneBildUndStatus: seite([`${anlage.id}|schaubild`, `${anlage.id}|status`]),
+    // Stehen alle Werte im Schaubild, fehlt im Systemstatus nichts: kein Hinweis, ohne Plaketten keine Karte.
+    statusAllesImBild: flaeche._statuskarte({ status: [{ entity: "sensor.im_bild", titel: "Wert" }] }, new Set(["sensor.im_bild"])),
+    statusLeer: text(flaeche._statuskarte({ status: [] })),
+    ohneBild: {
+      folge: ohneBild.filter((k) => k.knoten).map((k) => k.id),
+      plakettenImStatus: ohneBild.find((k) => k.id === "status").knoten.querySelectorAll(".plaketten").length,
+    },
+    nurVorgabe: flaeche._schnellzugriff({
+      schnellzugriff: [
+        { kennung: "puffer|betriebswahl", entity: "select.betriebswahl_puffer", titel: "Betriebswahl", vorgabe: true },
+        { kennung: "kessel|serviceausbrand", entity: "button.serviceausbrand", titel: "Serviceausbrand", vorgabe: false },
+      ],
+    }).querySelectorAll(".beschriftung").length,
+    ohneVorgabe: flaeche._schnellzugriff({ schnellzugriff: [{ kennung: "kessel|serviceausbrand", entity: "button.serviceausbrand", titel: "Serviceausbrand", vorgabe: false }] }),
+  };
+  flaeche._anordnung = anordnungVorher;
+  flaeche._vorschau = vorschauVorher;
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
 }
 
 console.log(JSON.stringify(bilanz));

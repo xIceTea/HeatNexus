@@ -1,0 +1,37 @@
+<defs>
+  <linearGradient id="ofen-gehaeuse" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="{{korpus_hell}}"/>
+    <stop offset="100%" stop-color="{{korpus_dunkel}}"/>
+  </linearGradient>
+  <linearGradient id="ofen-glutbett" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0%" stop-color="{{glut}}"/>
+    <stop offset="60%" stop-color="{{glut}}" stop-opacity="0.5"/>
+    <stop offset="100%" stop-color="{{glut}}" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+
+<!-- Ofen im Raum: Kachel-, Kamin- oder Scheitholzofen, ohne Anschluss an die Leitungen -->
+<rect x="88" y="120" width="24" height="24" rx="4" fill="{{korpus_dunkel}}"
+      stroke="{{rahmen}}" stroke-width="1.5"/>
+<rect x="50" y="144" width="100" height="130" rx="12" fill="url(#ofen-gehaeuse)"
+      stroke="{{rahmen}}" stroke-width="2"/>
+
+<!-- Gehäusefläche, die sich erwärmt, solange der Ofen liefert. -->
+<rect data-waerme="1" x="50" y="144" width="100" height="130" rx="12" fill="none"/>
+
+<!-- Betriebslampe: leuchtet, solange der Ofen liefert -->
+<circle data-lampe="1" cx="134" cy="158" r="6" fill="{{glut}}" opacity="0.85"/>
+
+<!-- Feuertür mit Scheiten -->
+<rect x="62" y="174" width="76" height="64" rx="8" fill="{{korpus}}"
+      stroke="{{rahmen}}" stroke-width="1.5"/>
+<rect x="70" y="210" width="60" height="22" rx="6" fill="url(#ofen-glutbett)"/>
+<g fill="{{korpus_dunkel}}" stroke="{{rahmen}}" stroke-width="1.2">
+  <rect x="72" y="214" width="56" height="10" rx="5"/>
+  <rect x="78" y="202" width="44" height="10" rx="5"/>
+</g>
+<rect x="70" y="228" width="60" height="5" rx="2.5" fill="{{glut}}"/>
+
+<!-- Aschelade -->
+<rect x="70" y="248" width="60" height="14" rx="5" fill="{{korpus_dunkel}}"
+      stroke="{{rahmen}}" stroke-width="1.2"/>

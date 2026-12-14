@@ -238,6 +238,7 @@ async def test_die_volle_kette_steht(hass, caplog, tmp_path, anlage, umfang):
 
 # Karten der Übersicht je Testanlage, in der Reihenfolge Kessel, Puffer, Heizkreis, Warmwasser.
 UEBERSICHT_ERWARTET = {
+    "aerowin-deluxe": ["tile", "kennwerte", "kennwerte"],
     "biowin-1403": ["leitwert", "kennwerte", *["tile", "kennwerte"] * 3],
     "biowin-1415-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
     "biowin-1415-touch2": ["leitwert", "kennwerte", "tile", "kennwerte"],
@@ -248,6 +249,16 @@ UEBERSICHT_ERWARTET = {
         *["tile", "kennwerte"] * 2,
         "kennwerte",
     ],
+    "duowin-infowinplus": [*["leitwert", "kennwerte"] * 2, "puffer", "tile", "kennwerte"],
+    # LogWIN mit Kennwerten, Puffer an Kaskade, Umschaltung und Solar; die Pumpe am
+    # Wärmeerzeuger meldet Kesseltemperatur und Betriebsphase und bleibt ohne Karte.
+    "herstellerliste": [
+        *["leitwert", "kennwerte"],
+        *["puffer"] * 3,
+        *["tile", "kennwerte"] * 2,
+        *["kennwerte"] * 2,
+    ],
+    "logwin-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
     "purowin-uml-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
     "uml-puffer": ["puffer", "tile", "kennwerte"],
 }

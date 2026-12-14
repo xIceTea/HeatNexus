@@ -33,15 +33,82 @@ def quellenflow():
 @pytest.mark.parametrize(
     ("eingabe", "erwartet"),
     [
-        ("192.0.2.10", "192.0.2.10"),
-        (" 192.0.2.10 ", "192.0.2.10"),
-        ("http://192.0.2.10/", "192.0.2.10"),
-        ("https://192.0.2.10:8080/api", "192.0.2.10"),
-        ("192.0.2.10/api/1.0", "192.0.2.10"),
+        ("192.0.2.10", ("192.0.2.10", None, "")),
+        (" 192.0.2.10 ", ("192.0.2.10", None, "")),
+        ("http://192.0.2.10/", ("192.0.2.10", None, "")),
+        ("192.0.2.10/api/1.0", ("192.0.2.10", None, "")),
+        ("heizung.local", ("heizung.local", None, "")),
+        # Die Schreibweise bleibt; sonst gälte derselbe Host beim Nachtragen des Ports als neu.
+        ("Heizung.local:8080", ("Heizung.local", 8080, "")),
+        # Ein Port im Adressfeld wird abgetrennt, nicht verworfen.
+        ("192.0.2.10:8080", ("192.0.2.10", 8080, "")),
+        ("http://192.0.2.10:8080/api", ("192.0.2.10", 8080, "")),
+        # IPv6 steht in der Eingabe in eckigen Klammern, gespeichert ohne.
+        ("[2001:db8::1]", ("2001:db8::1", None, "")),
+        ("[2001:db8::1]:8080", ("2001:db8::1", 8080, "")),
+        # Ohne Klammern ist eine IPv6-Adresse eindeutig, solange kein Port folgt.
+        ("2001:db8::5", ("2001:db8::5", None, "")),
+        ("[foo]", ("", None, "ungueltige_adresse")),
+        ("http://[2001:db8::1", ("", None, "ungueltige_adresse")),
+        ("192.0.2.10:0", ("", None, "ungueltiger_port")),
+        ("192.0.2.10:70000", ("", None, "ungueltiger_port")),
+        ("192.0.2.10:abc", ("", None, "ungueltiger_port")),
+        ("", ("", None, "ungueltige_adresse")),
     ],
 )
 def test_clean_host(formulare, eingabe, erwartet):
     assert formulare.clean_host(eingabe) == erwartet
+
+
+@pytest.mark.parametrize(
+    ("eingabe", "erwartet"),
+    [
+        ({"host": "192.0.2.10"}, ("192.0.2.10", 80, "")),
+        ({"host": "192.0.2.10", "port": 80}, ("192.0.2.10", 80, "")),
+        ({"host": "192.0.2.10", "port": 8080.0}, ("192.0.2.10", 8080, "")),
+        # Ein Port im Adressfeld gilt, solange das Feld „Port“ auf 80 steht.
+        ({"host": "192.0.2.10:8080", "port": 80}, ("192.0.2.10", 8080, "")),
+        ({"host": "192.0.2.10:8080", "port": 9000}, ("192.0.2.10", 9000, "")),
+        ({"host": "192.0.2.10", "port": 0}, ("", 0, "ungueltiger_port")),
+        ({"host": "192.0.2.10", "port": 65536}, ("", 0, "ungueltiger_port")),
+        ({"host": ""}, ("", 0, "ungueltige_adresse")),
+    ],
+)
+def test_adresse_lesen(formulare, eingabe, erwartet):
+    assert formulare.adresse_lesen(eingabe) == erwartet
+
+
+@pytest.mark.parametrize("ausnahme", ["abgewiesen", "zeitueberschreitung"])
+async def test_ein_falscher_port_meldet_keine_verbindung(formulare, monkeypatch, ausnahme):
+    """Nimmt unter Adresse und Port niemand an, meldet das Formular keine Verbindung."""
+    import aiohttp
+
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    fehler = {
+        "abgewiesen": aiohttp.ClientConnectionError("Verbindung abgewiesen"),
+        "zeitueberschreitung": TimeoutError(),
+    }[ausnahme]
+
+    async def probe(self):
+        raise fehler
+
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "probe", probe)
+    with pytest.raises(CannotConnect):
+        await formulare.validate_connection("192.0.2.10", "geheim", port=8080)
+
+
+async def test_die_pruefung_fragt_am_angegebenen_port(formulare, monkeypatch):
+    gefragt: list[str] = []
+
+    async def get(self, url, semaphore=None):
+        gefragt.append(url)
+        return [{"neuronId": "k", "functions": []}], 200
+
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "_get", get)
+    await formulare.validate_connection("192.0.2.10", "geheim", port=8080)
+
+    assert gefragt == ["http://192.0.2.10:8080/api/1.0/lookup/1"]
 
 
 def test_info_und_betreiberebene_sind_pflicht(formulare):
@@ -108,6 +175,18 @@ def test_schalter_und_intervall_werden_uebernommen(formulare):
     assert options[CONF_ENABLE_ADVANCED] is True
     assert options[CONF_WRITABLE_ADVANCED] is True
     assert options[CONF_UPDATE_INTERVAL] == 45
+
+
+def test_die_einrichtung_schlaegt_60_sekunden_vor(formulare):
+    """Jede Anfrage belegt Platz im Protokoll des Bediengeräts; seltener fragen schont es."""
+    from custom_components.heatnexus.const import CONF_UPDATE_INTERVAL
+
+    feld = next(
+        schluessel
+        for schluessel in formulare.level_schema({}).schema
+        if schluessel == CONF_UPDATE_INTERVAL
+    )
+    assert feld.default() == 60
 
 
 def test_zeitwerte_sind_abwaehlbar_und_standardmaessig_aus(formulare):
@@ -371,7 +450,7 @@ def test_der_dialog_nennt_die_werte_die_nur_der_bus_hergibt(flow, monkeypatch):
         ),
     )
 
-    assert "Brennkammertemperatur" in optionen._bus_hinweis("192.0.2.10")
+    assert "Brennkammertemperatur" in optionen._nur_bus("192.0.2.10")
 
 
 def test_ohne_eigene_busbegriffe_bleibt_der_hinweis_leer(flow, monkeypatch):
@@ -390,7 +469,48 @@ def test_ohne_eigene_busbegriffe_bleibt_der_hinweis_leer(flow, monkeypatch):
         ),
     )
 
-    assert optionen._bus_hinweis("192.0.2.10") == ""
+    assert optionen._nur_bus("192.0.2.10") == ""
+
+
+@pytest.mark.parametrize(("fct_type", "schritt"), [(9, "system_bus"), (25, "system")])
+async def test_der_hinweis_auf_den_bus_steht_in_der_sprache_des_nutzers(
+    flow, monkeypatch, fct_type, schritt
+):
+    """Home Assistant übersetzt keinen Platzhalter; den Satz trägt ein eigener Schritt."""
+    from types import SimpleNamespace
+
+    koordinator = SimpleNamespace(client=SimpleNamespace(devices=[{"fct_type": fct_type}]))
+    eintrag = SimpleNamespace(
+        options={}, data={"systems": [{"host": A}]}, runtime_data={"coordinators": {A: koordinator}}
+    )
+    optionen = flow.WindhagerOptionsFlow()
+    optionen._host = A
+    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
+    monkeypatch.setattr(type(optionen), "_abruf", lambda _self, host: ({}, {}))
+    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
+
+    formular = await optionen.async_step_system()
+
+    assert formular["step_id"] == schritt
+    assert ("begriffe" in formular["description_placeholders"]) is (schritt == "system_bus")
+    for sprache, daten in _uebersetzungen().items():
+        text = daten["options"]["step"][schritt]["description"]
+        assert _platzhalter(text) == set(formular["description_placeholders"]), sprache
+
+
+def test_der_schritt_mit_bushinweis_gleicht_sonst_dem_schritt_steuerung():
+    """Zwei Fassungen desselben Schritts; nur die Beschreibung darf abweichen."""
+    for sprache, daten in _uebersetzungen().items():
+        schritte = daten["options"]["step"]
+        ohne = {k: v for k, v in schritte["system"].items() if k != "description"}
+        assert ohne == {k: v for k, v in schritte["system_bus"].items() if k != "description"}
+        assert "{begriffe}" in schritte["system_bus"]["description"], sprache
+
+
+def _platzhalter(text: str) -> set[str]:
+    import re
+
+    return set(re.findall(r"\{(\w+)\}", text))
 
 
 def test_labels_stehen_bei_der_anlage(formulare):
@@ -610,7 +730,7 @@ async def test_eine_steuerung_kommt_nachtraeglich_dazu(flow, monkeypatch):
         flow, monkeypatch, [{"host": A, "label": "Kesselhaus", "kennung": "k-a"}], geschrieben
     )
 
-    async def verbinden(host, passwort, benutzer):
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
         return [{"neuronId": "k-c", "functions": []}]
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
@@ -622,6 +742,7 @@ async def test_eine_steuerung_kommt_nachtraeglich_dazu(flow, monkeypatch):
     assert geschrieben["data"][CONF_SYSTEMS][-1] == {
         "label": "Werkstatt",
         "host": C,
+        "port": 80,
         "username": "USER",
         "password": "geheim",
         "kennung": "k-c",
@@ -643,13 +764,41 @@ async def test_eine_vorhandene_adresse_kommt_nicht_doppelt(flow, monkeypatch):
     assert not geschrieben
 
 
+async def test_eine_steuerung_eines_anderen_eintrags_kommt_nicht_dazu(flow, monkeypatch):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.const import CONF_SYSTEMS
+
+    geschrieben = {}
+    optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
+    anderer = SimpleNamespace(
+        entry_id="e2",
+        unique_id="kb",
+        title="Werkstatt-Heizung",
+        data={CONF_SYSTEMS: [{"host": B, "label": "Werkstatt"}]},
+    )
+    optionen.hass.config_entries.async_entries = lambda _domain: [anderer]
+
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
+        return [{"neuronId": "kb", "functions": []}]
+
+    monkeypatch.setattr(flow, "validate_connection", verbinden)
+    ergebnis = await optionen.async_step_steuerung_neu(
+        {"label": "Doppelt", "host": C, "username": "USER", "password": "x"}
+    )
+
+    assert ergebnis["errors"] == {"base": "steuerung_eingerichtet"}
+    assert ergebnis["description_placeholders"]["eintrag"] == "Werkstatt-Heizung"
+    assert not geschrieben
+
+
 async def test_ohne_verbindung_kommt_keine_steuerung_dazu(flow, monkeypatch):
     from custom_components.heatnexus.exceptions import CannotConnect
 
     geschrieben = {}
     optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
 
-    async def verbinden(host, passwort, benutzer):
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
         raise CannotConnect
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
@@ -658,6 +807,52 @@ async def test_ohne_verbindung_kommt_keine_steuerung_dazu(flow, monkeypatch):
     )
 
     assert ergebnis["errors"] == {"base": "cannot_connect"}
+    assert ergebnis["description_placeholders"]["adresse"] == C
+    vorbelegt = {
+        str(feld.schema): feld.description["suggested_value"]
+        for feld in ergebnis["data_schema"].schema
+        if (feld.description or {}).get("suggested_value") is not None
+    }
+    assert vorbelegt["host"] == C and "password" not in vorbelegt
+    assert not geschrieben
+
+
+async def test_eine_steuerung_hinter_einer_weiterleitung_kommt_mit_port_dazu(flow, monkeypatch):
+    from custom_components.heatnexus.const import CONF_SYSTEMS
+
+    geschrieben = {}
+    optionen = _optionen_mit(
+        flow, monkeypatch, [{"host": A, "label": "Kesselhaus", "kennung": "k-a"}], geschrieben
+    )
+    gefragt: list[tuple[str, int]] = []
+
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
+        gefragt.append((host, port))
+        return [{"neuronId": "k-c", "functions": []}]
+
+    monkeypatch.setattr(flow, "validate_connection", verbinden)
+    await optionen.async_step_steuerung_neu(
+        {"label": "Werkstatt", "host": C, "port": 8080, "username": "USER", "password": "x"}
+    )
+
+    assert gefragt == [(C, 8080)]
+    assert geschrieben["data"][CONF_SYSTEMS][-1]["port"] == 8080
+    assert geschrieben["options"][C] == {"levels": ["info", "operate"]}
+
+
+async def test_ein_ungueltiger_port_kommt_nicht_bis_zur_anlage(flow, monkeypatch):
+    geschrieben = {}
+    optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
+
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
+        raise AssertionError("ohne gültigen Port wird nicht gefragt")
+
+    monkeypatch.setattr(flow, "validate_connection", verbinden)
+    ergebnis = await optionen.async_step_steuerung_neu(
+        {"label": "Werkstatt", "host": f"{C}:70000", "username": "USER", "password": "x"}
+    )
+
+    assert ergebnis["errors"] == {"base": "ungueltiger_port"}
     assert not geschrieben
 
 
@@ -694,13 +889,16 @@ async def test_das_entfernen_nennt_die_folgen_und_verlangt_den_haken(flow, monke
     ende = await optionen.async_step_steuerung_entfernen_bestaetigen({"verstanden": True})
 
     assert auswahl["step_id"] == "steuerung_entfernen"
-    assert frage["step_id"] == "steuerung_entfernen_bestaetigen"
+    assert frage["step_id"] == "steuerung_entfernen_automatik"
     assert frage["description_placeholders"] == {
         "anlage": "Stall (192.0.2.20)",
         "geraete": "3",
         "automatiken": "Heizkreis 1",
         "quellen": "Solaranlage",
     }
+    for sprache in ("de", "en", "nl"):
+        text = _uebersetzungen()[sprache]["options"]["step"]["steuerung_entfernen_automatik"]
+        assert "{automatiken}. " in text["description"], sprache
     assert ohne_haken["errors"] == {"base": "bestaetigung_fehlt"}
     assert ende == {"type": "abort", "reason": "steuerung_entfernt"}
     assert entfernt == [B]
@@ -801,3 +999,224 @@ def test_ein_zustand_im_klartext_ist_pflicht(quellenflow):
     with pytest.raises(vol.Invalid):
         klartext({})
     assert binaer({}) == {}
+
+
+# ---------------------------------------------------------------------------
+# Texte der Einrichtung
+# ---------------------------------------------------------------------------
+def _uebersetzungen() -> dict[str, dict]:
+    import json
+    from pathlib import Path
+
+    ordner = (
+        Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus" / "translations"
+    )
+    return {d.stem: json.loads(d.read_text(encoding="utf-8")) for d in ordner.glob("*.json")}
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_jedes_feld_im_umfang_hat_beschriftung_und_erklaerung(formulare, sprache):
+    schritt = _uebersetzungen()[sprache]["config"]["step"]["scope"]
+    felder = {str(k) for k in formulare.level_schema({}).schema}
+
+    assert felder <= set(schritt["data"])
+    assert {"kesselart", "kesselwert", "modulpumpe"} <= set(schritt["data_description"])
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_eco_und_comfort_stehen_unter_allgemein(formulare, sprache):
+    schritt = _uebersetzungen()[sprache]["options"]["step"]["allgemein"]
+    felder = {str(k) for k in formulare.uebersteuerung_felder({})}
+
+    assert felder <= set(schritt["data"])
+    assert felder <= set(schritt["data_description"])
+    assert not felder & {str(k) for k in formulare.level_schema({}).schema}
+
+
+def test_der_umfang_verspricht_keine_benachrichtigung_die_ab_werk_aus_ist(flow):
+    """Die Meldung beim Einlesen ist ab Werk aus; der Text darf sie nicht ankündigen."""
+    from custom_components.heatnexus.const import CONF_MELDUNG_EINLESEN
+
+    if dict(flow.ALLGEMEINE_SCHALTER)[CONF_MELDUNG_EINLESEN]:
+        pytest.skip("Die Meldung ist ab Werk an")
+    for sprache, wort in (("de", "Benachrichtigung"), ("en", "notification"), ("nl", "melding")):
+        text = _uebersetzungen()[sprache]["config"]["step"]["scope"]["description"]
+        assert wort not in text, sprache
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_der_zugang_heisst_in_jedem_schritt_gleich(sprache):
+    texte = _uebersetzungen()[sprache]
+    namen = {
+        (bereich, schritt): angaben["data"]["username"]
+        for bereich in ("config", "options")
+        for schritt, angaben in texte[bereich]["step"].items()
+        if "username" in angaben.get("data", {})
+    }
+
+    assert len(set(namen.values())) == 1, namen
+
+
+def test_zur_wahl_stehen_nur_service_und_werksebene(formulare):
+    """Info- und Betreiberebene sind immer dabei; ein Haken dafür täte nichts."""
+    from custom_components.heatnexus.const import CONF_LEVELS
+
+    feld, auswahl = next(
+        (k, v) for k, v in formulare.level_schema({}).schema.items() if k == CONF_LEVELS
+    )
+    werte = [o["value"] for o in auswahl.config["options"]]
+
+    assert werte == ["service", "oem"]
+    assert set(feld.default()) <= set(werte)
+    gespeichert = formulare.level_schema({CONF_LEVELS: ["info", "operate", "service"]})
+    assert next(k for k in gespeichert.schema if k == CONF_LEVELS).default() == ["service"]
+
+
+async def test_ein_unbekannter_name_meldet_name_unbekannt(flow, formulare, monkeypatch):
+    from types import SimpleNamespace
+
+    import aiohttp
+
+    async def probe(self):
+        raise aiohttp.ClientConnectorDNSError(
+            SimpleNamespace(host="heizung.invalid", port=80, ssl=None),
+            OSError(-2, "Name or service not known"),
+        )
+
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "probe", probe)
+
+    assert await flow._verbindung_pruefen("heizung.invalid", "geheim", "USER") == (
+        None,
+        "name_unbekannt",
+    )
+
+
+@pytest.mark.parametrize("bereich", ["config", "options"])
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_name_unbekannt_hat_einen_text(bereich, sprache):
+    assert "{adresse}" in _uebersetzungen()[sprache][bereich]["error"]["name_unbekannt"]
+
+
+def test_der_hinweis_zum_sparbestand_spricht_in_den_optionen_nicht_von_der_einrichtung():
+    deutsch = _uebersetzungen()["de"]
+    einrichtung = deutsch["config"]["step"]["abruf_2x"]["description"]
+    optionen = deutsch["options"]["step"]["system"]["data_description"]["abruf_touch_2x"]
+
+    assert "Nach der Einrichtung" in einrichtung
+    assert "Nach der Einrichtung" not in optionen
+    assert "Karte „Abruf“" in optionen
+
+
+async def test_das_optionsmenue_steht_in_der_sprache_des_nutzers(flow, monkeypatch):
+    """Home Assistant beschriftet eine Liste von Schritten aus translations/, ein Wörterbuch nicht."""
+    from custom_components.heatnexus.const import MAX_SYSTEMS
+
+    optionen = _optionen_mit(
+        flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}, {"host": B, "label": "Stall"}], {}
+    )
+    menue = await optionen.async_step_init()
+
+    assert menue["menu_options"] == [
+        "allgemein",
+        "anlage_0",
+        "anlage_1",
+        "steuerung_neu",
+        "steuerung_entfernen",
+    ]
+    assert menue["description_placeholders"] == {
+        "anlage_0": "Kesselhaus (192.0.2.10)",
+        "anlage_1": "Stall (192.0.2.20)",
+    }
+    for sprache, daten in _uebersetzungen().items():
+        texte = daten["options"]["step"]["init"]["menu_options"]
+        assert {f"anlage_{i}" for i in range(MAX_SYSTEMS)} | set(menue["menu_options"]) <= set(
+            texte
+        ), sprache
+
+
+async def test_mehr_steuerungen_als_menuezeilen_waehlt_ein_eigener_schritt(flow, monkeypatch):
+    """Ältere Einträge können mehr Steuerungen haben, als translations/ Menüzeilen führt."""
+    systeme = [{"host": f"192.0.2.{i}", "label": f"S{i}"} for i in range(1, 9)]
+    optionen = _optionen_mit(flow, monkeypatch, systeme, {})
+    gewaehlt = []
+
+    async def system(_self, user_input=None):
+        gewaehlt.append(_self._host)
+        return {"step_id": "system"}
+
+    monkeypatch.setattr(type(optionen), "async_step_system", system)
+    menue = await optionen.async_step_init()
+    formular = await optionen.async_step_steuerung_waehlen()
+    weiter = await optionen.async_step_steuerung_waehlen({"host": "192.0.2.8"})
+
+    assert menue["menu_options"] == ["allgemein", "steuerung_waehlen", "steuerung_entfernen"]
+    for sprache, daten in _uebersetzungen().items():
+        schritte = daten["options"]["step"]
+        assert set(menue["menu_options"]) <= set(schritte["init"]["menu_options"]), sprache
+        assert schritte["steuerung_waehlen"]["data"]["host"], sprache
+    auswahl = formular["data_schema"].schema["host"].config["options"]
+    assert [o["value"] for o in auswahl] == [s["host"] for s in systeme]
+    assert weiter == {"step_id": "system"} and gewaehlt == ["192.0.2.8"]
+
+
+async def test_eine_siebte_steuerung_bietet_das_menue_nicht_an(flow, monkeypatch):
+    systeme = [{"host": f"192.0.2.{i}", "label": f"S{i}"} for i in range(1, 7)]
+    menue = await _optionen_mit(flow, monkeypatch, systeme, {}).async_step_init()
+
+    assert "steuerung_neu" not in menue["menu_options"]
+
+
+async def test_name_und_bezeichnung_tragen_keine_vorgabe_in_einer_sprache(flow, hass):
+    """Der Dialog kennt die Sprache des Nutzers nicht; leer bleibt die Vorgabe beim Speichern."""
+    import voluptuous as vol
+
+    hass.config.language = "de"
+    ablauf = flow.WindhagerConfigFlow()
+    ablauf.hass = hass
+
+    anlage = await ablauf.async_step_user()
+    steuerung = await ablauf.async_step_system()
+
+    for formular, feld in ((anlage, "name"), (steuerung, "label")):
+        marker = next(k for k in formular["data_schema"].schema if k == feld)
+        assert isinstance(marker, vol.Optional) and marker.default is vol.UNDEFINED, feld
+    await ablauf.async_step_user({"count": 1})
+    assert ablauf._name == "Heizung"
+
+
+async def test_der_erklaertext_nennt_den_namen_den_ein_leeres_feld_ergibt(flow, hass):
+    """Die Vorgabe folgt der Sprache von HeatNexus, der Erklärtext der des Nutzers."""
+    from custom_components.heatnexus.texte import woerterbuch_zu
+
+    ablauf = flow.WindhagerConfigFlow()
+    ablauf.hass = hass
+
+    anlage = (await ablauf.async_step_user())["description_placeholders"]
+    steuerung = (await ablauf.async_step_user({"count": 1}))["description_placeholders"]
+
+    assert anlage == {"vorgabe": ablauf._name}
+    assert steuerung["vorgabe"] == woerterbuch_zu(ablauf)("Anlage {nummer}").replace(
+        "{nummer}", "1"
+    )
+    for sprache, daten in _uebersetzungen().items():
+        schritte = daten["config"]["step"]
+        assert "{vorgabe}" in schritte["user"]["data_description"]["name"], sprache
+        assert "{vorgabe}" in schritte["system"]["data_description"]["label"], sprache
+
+
+async def test_ohne_automatik_kuendigt_das_entfernen_keine_ruecknahme_an(flow, monkeypatch):
+    from custom_components.heatnexus.steuerungen import Folgen
+
+    optionen = _optionen_mit(
+        flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}, {"host": B, "label": "Stall"}], {}
+    )
+    monkeypatch.setattr(flow.steuerungen, "folgen", lambda *_a: Folgen(3, [], []))
+
+    await optionen.async_step_steuerung_entfernen()
+    frage = await optionen.async_step_steuerung_entfernen({"host": B})
+
+    assert frage["step_id"] == "steuerung_entfernen_bestaetigen"
+    assert frage["description_placeholders"]["automatiken"] == "–"
+    for sprache in ("de", "en", "nl"):
+        text = _uebersetzungen()[sprache]["options"]["step"]["steuerung_entfernen_bestaetigen"]
+        assert "{automatiken}\n" in text["description"], sprache

@@ -58,7 +58,9 @@ const MERKMALE = ["title", "aria-label", "placeholder"];
 /** Texte eines Teilbaums, getrennt nach Rahmen, Anlage mit eigener Sprache und Fenster. */
 const texte = (wurzel, ablage, bereich = "rahmen") => {
   if (wurzel.tagName === "STYLE" || wurzel.tagName === "SCRIPT") return;
-  if (wurzel.getAttribute("lang")) bereich = "anlage";
+  // Bedienteile mit der Sprache des Panels (Chip-Leiste der Automatik) gehören zum Rahmen.
+  const lang = wurzel.getAttribute("lang");
+  if (lang) bereich = lang === flaeche._panelSprache() ? "rahmen" : "anlage";
   if (wurzel.classList.contains("schleier")) bereich = "fenster";
   MERKMALE.forEach((merkmal) => {
     const wert = wurzel.getAttribute(merkmal);
@@ -150,13 +152,18 @@ for (const reiter of ["uebersicht", "steuerung", "wartung", "hilfe"]) {
   texte(flaeche.shadowRoot, ergebnis.alle);
 }
 
-// Die Automatik unter „Alle“: ein Raster, jeder Heizkreis in der Sprache seiner Anlage.
+// Die Automatik unter „Alle“: ein Heizkreis zur Zeit, jeder in der Sprache seiner Anlage.
 const automatikAlle = neu();
 flaeche._reiter = "automatik";
-flaeche._gebaut = false;
-flaeche._zeichnen();
-flaeche._aktualisieren();
-texte(flaeche.shadowRoot, automatikAlle);
+const vorherAnordnung = flaeche._anordnung;
+for (const kreis of flaeche._automatik.heizkreise) {
+  flaeche._anordnung = { ...vorherAnordnung, einstellungen: { heizkreis_wahl: { "*alle": kreis.heizkreis } } };
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._aktualisieren();
+  texte(flaeche.shadowRoot, automatikAlle);
+}
+flaeche._anordnung = vorherAnordnung;
 ergebnis.automatikAlle = automatikAlle;
 
 // „Alle“ zusammen: ein Raster, jede Karte in der Sprache ihrer Anlage.

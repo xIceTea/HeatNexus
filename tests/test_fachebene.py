@@ -84,7 +84,10 @@ def test_das_alte_eingabefeld_eines_fachparameters_wird_geloescht(hass):
     koordinator = SimpleNamespace(
         data={"devices": [beschreibung]},
         client=SimpleNamespace(
-            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, writable_advanced=False
+            steuerung_kennung=lambda: "steuerung-SN1",
+            _vollstaendig=True,
+            writable_advanced=False,
+            ist_touch=False,
         ),
     )
     try:
@@ -95,3 +98,47 @@ def test_das_alte_eingabefeld_eines_fachparameters_wird_geloescht(hass):
 
     assert registry.async_get(feld.entity_id) is None
     assert registry.async_get(anzeige.entity_id) is not None
+
+
+@pytest.mark.parametrize(("freigabe", "bleibt"), [(False, False), (True, True)])
+def test_eine_taste_der_serviceebene_braucht_die_freigabe(client_module, freigabe, bleibt):
+    """Ohne Haken „Service-/Werksebene bedienbar“ entfällt „Wartungsintervall neu starten“ an `39/100` Wartung."""
+    c = client_module.WindhagerHttpClient(
+        "192.0.2.10", "geheim", levels=["info", "operate"], writable_advanced=freigabe
+    )
+    taste = {"type": "button", "level": "service", "oid": f"{PRAEFIX}/39/100/0", "name": "x"}
+    assert c._fachtaste_bedienbar(taste) is bleibt
+
+
+def test_eine_taste_der_betreiberebene_bleibt_ohne_freigabe(client_module):
+    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim", levels=["info", "operate"])
+    taste = {"type": "button", "level": "operate", "oid": f"{PRAEFIX}/39/94/0", "name": "x"}
+    assert c._fachtaste_bedienbar(taste)
+
+
+@pytest.mark.parametrize(("sichtbar", "an"), [(False, False), (True, True)])
+def test_ein_kuratierter_eintrag_der_serviceebene_folgt_der_sichtbarkeit(
+    client_module, sichtbar, an
+):
+    """Wie die Menüwerte der Fachebene: ohne „Fachebene anzeigen“ ab Werk abgeschaltet."""
+    c = client_module.WindhagerHttpClient(
+        "192.0.2.10", "geheim", levels=["info", "operate", "service"], enable_advanced=sichtbar
+    )
+    c.oids, c.devices = set(), []
+    fct = {"fctId": 0, "fctType": 25, "name": "Teil"}
+    definition = {"oid": "/39/100/0", "name": "Wartung", "platform": "auto", "ebene": "service"}
+    c._add_entity(definition, PRAEFIX, "/1/30", fct, {})
+    assert c.devices[0]["enabled_default"] is an
+
+
+@pytest.mark.parametrize("zusatz", ["", "-quittung"])
+def test_aufgenommene_taste_der_werksebene_entfaellt_auch_mit_freigabe(client_module, zusatz):
+    """N1: Aus der Menüansicht aufgenommene Werte der Werksebene sind nie bedienbar (C7)."""
+    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim", writable_advanced=True)
+    oid = f"{PRAEFIX}/40/92/0"
+    taste = {"type": "button", "level": "oem", "oid": oid, "name": "Taste"}
+    taste["id"] = c._kennung(oid) + zusatz
+    assert c._fachtaste_bedienbar(taste), "ohne Aufnahme gilt die Freigabe"
+    c.aufgenommen = frozenset({c._kennung(oid)})
+    assert not c._fachtaste_bedienbar(taste)
+    assert c._fachtaste_bedienbar({**taste, "level": "service"}), "Serviceebene mit Freigabe"

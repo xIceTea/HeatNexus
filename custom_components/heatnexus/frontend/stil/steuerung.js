@@ -12,29 +12,41 @@ export const STEUERUNG = `
   .regler button:hover { background: var(--hn-linie); }
   .regler .sollwert { flex: 1; text-align: center; }
   .regler .sollwert .zahl { font-size: 30px; font-weight: 700; line-height: 1.1; }
-  .regler .sollwert .beschriftung { font-size: 11px; opacity: 0.5; }
+  .regler .sollwert .beschriftung { font-size: 11px; color: var(--hn-gedaempft); }
   .betriebsart {
-    font-size: 13px; font-weight: 600; color: var(--hn-akzent);
+    font-size: 13px; font-weight: 600; color: var(--hn-wert);
     margin-bottom: 4px; min-height: 16px;
   }
   .gross { display: flex; align-items: baseline; gap: 10px; }
   .gross .zahl { font-size: 32px; font-weight: 700; }
-  .gross .beschriftung { font-size: 12px; opacity: 0.55; }
+  .gross .beschriftung { font-size: 12px; color: var(--hn-gedaempft); }
   .trenner { height: 1px; background: var(--hn-flaeche); margin: 14px 0; }
   .laufzeit-abbruch {
     margin-left: 4px; padding: 2px 8px; border-radius: 999px;
     font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
-    color: var(--hn-fehler);
-    background: rgba(229, 57, 53, 0.18);
-    border: 1px solid rgba(229, 57, 53, 0.45);
+    color: var(--hn-verwerfen-text);
+    background: var(--hn-verwerfen);
+    border: 1px solid var(--hn-verwerfen-rand);
   }
-  .laufzeit-abbruch:hover { background: rgba(229, 57, 53, 0.3); }
+  .laufzeit-abbruch:hover { background: color-mix(in srgb, var(--hn-verwerfen-rand) 60%, transparent); }
   .laufzeit-abbruch:disabled { opacity: 0.5; cursor: default; }
   .laufzeit {
     display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
     padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
-    background: rgba(255, 171, 111, 0.15); color: #ffab6f;
+    background: var(--hn-warm-hauch); color: var(--hn-warm);
   }
+  .betriebsart .puffer-laedt {
+    margin-left: 8px; padding: 2px 9px; border-radius: var(--hn-radius-pille);
+    font-size: 12px; font-weight: 600;
+    color: color-mix(in srgb, var(--hn-warm) 70%, var(--hn-text));
+    background: color-mix(in srgb, var(--hn-warm) 12%, transparent);
+  }
+  .betriebsart .puffer-laedt[hidden] { display: none; }
+  .puffer-spur {
+    position: relative; height: 8px; margin: 2px 0 4px; overflow: hidden;
+    border-radius: var(--hn-radius-pille); background: var(--hn-flaeche);
+  }
+  .puffer-spur i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hn-akzent); }
   .feld { margin-top: 12px; }
   /* Die Blässe sitzt auf dem Wort, nicht auf der Zeile: Ein durchsichtiger
      Kasten färbt auch das „?" darin blass, und das soll auffallen. */
@@ -42,6 +54,6 @@ export const STEUERUNG = `
     display: flex; align-items: center; gap: 6px;
     font-size: 11px; margin-bottom: 6px;
   }
-  .feld > .beschriftung > span { opacity: 0.5; }
+  .feld > .beschriftung > span { color: var(--hn-gedaempft); }
   .feld > .beschriftung .fragezeichen { width: 18px; height: 18px; font-size: 11px; }
 `;

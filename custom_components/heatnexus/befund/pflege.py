@@ -14,6 +14,11 @@ from . import form
 ZAEHLER = "zaehler"
 SEIT_SERVICE = "seit_service"
 KALENDER = "kalender"
+# Eine Pflege, die kein Zähler meldet, sondern ein Ereignis: Der Kaminkehrer läuft, sobald
+# die Betriebsart ihn zeigt. Es gibt keinen Termin, nur die Tage, an denen er da war.
+EREIGNIS = "ereignis"
+# Wert der Betriebsart `2/59` für die Kaminkehrerfunktion.
+KAMINKEHRER_WERT = 9
 ARTEN = ("reinigung", "hauptreinigung", "wartung", "asche", "jahresreinigung")
 FENSTER_TAGE = 14
 VERLAUF_TAGE = 30
@@ -29,6 +34,9 @@ STUFEN = {"vorlaeufig": 7, "belastbar": 14}
 VORSCHAU_TAGE = 365
 # Unter so vielen Tagen Verlauf im letzten Jahr gilt die Vorschau nach Jahreszeit nicht.
 JAHR_MIN_TAGE = 300
+# Je Tag gilt die verlässlichste Quelle einer Erledigung: Taste vor nachgetragenem Datum,
+# dieses vor erkanntem Sprung, dieser vor Statistik; ein übernommener Tag ohne Herkunft zuletzt.
+QUELLEN_RANG = {"uebernommen": 0, "statistik": 1, "sprung": 2, "nachgetragen": 3, "taste": 4}
 
 
 @dataclass(frozen=True)
@@ -128,14 +136,37 @@ def _monate(tag: date, monate: int) -> date:
     return ziel.replace(day=min(tag.day, (folgemonat - timedelta(days=1)).day))
 
 
+def _hoechst_mit(eintrag: dict[str, Any], rest: float, max_feld: object) -> float | None:
+    """Das Intervall nach dem gespeicherten Stand und dem neuen Wert."""
+    alt = _zahl(eintrag.get("rest"))
+    return hoechst(
+        max_feld, max(x for x in (_zahl(eintrag.get("hoechst")), rest, alt) if x is not None)
+    )
+
+
+def erledigt_seit_stand(
+    eintrag: dict[str, Any], rest: float | None, max_feld: object, pflege: Pflege
+) -> bool:
+    """Ob der neue Wert gegenüber dem gespeicherten Stand eine erledigte Pflege zeigt."""
+    alt, rest = _zahl(eintrag.get("rest")), _zahl(rest)
+    if rest is None or pflege.weise not in (ZAEHLER, SEIT_SERVICE):
+        return False
+    if pflege.weise == SEIT_SERVICE:
+        return zurueckgesetzt(alt, rest)
+    return sprung(alt, rest, _hoechst_mit(eintrag, rest, max_feld))
+
+
 def _zaehler_fortschreiben(
     eintrag: dict[str, Any], rest: float, heute: date, max_feld: object, pflege: Pflege
 ) -> dict[str, Any]:
     tag, alt = heute.isoformat(), _zahl(eintrag.get("rest"))
-    gesehen = max(x for x in (_zahl(eintrag.get("hoechst")), rest, alt) if x is not None)
-    neu = dict(eintrag) | {"hoechst": hoechst(max_feld, gesehen)}
+    neu = dict(eintrag) | {"hoechst": _hoechst_mit(eintrag, rest, max_feld)}
     if sprung(alt, rest, neu["hoechst"]):
-        neu |= {"zuletzt": tag, "gemeldet": None}
+        neu |= {
+            "zuletzt": tag,
+            "gemeldet": None,
+            "erledigt": erledigt_ergaenzen(eintrag.get("erledigt") or [], tag, "sprung"),
+        }
     elif pflege.frist_monate and rest <= 0 and not eintrag.get("gemeldet"):
         neu["gemeldet"] = tag
     grenze = (heute - timedelta(days=VERLAUF_TAGE)).isoformat()
@@ -153,7 +184,9 @@ def fortschreiben(
     if pflege.weise == SEIT_SERVICE:
         neu = dict(eintrag)
         if zurueckgesetzt(_zahl(eintrag.get("rest")), rest):
-            neu["zuletzt"] = heute.isoformat()
+            tag = heute.isoformat()
+            neu["zuletzt"] = tag
+            neu["erledigt"] = erledigt_ergaenzen(eintrag.get("erledigt") or [], tag, "sprung")
     else:
         neu = _zaehler_fortschreiben(eintrag, rest, heute, max_feld, pflege)
     return neu | {"rest": rest}
@@ -184,11 +217,23 @@ def datum_vorschau(
     return (heute + timedelta(days=tage) if tage <= VORSCHAU_TAGE else None), False
 
 
+def _erledigt(eintrag: dict[str, Any]) -> list[dict[str, str]]:
+    """Die Erledigungen; solange die Liste nie gebaut wurde (ohne Recorder), steht das letzte Datum darin."""
+    if "erledigt" in eintrag:
+        return eintrag["erledigt"] or []
+    zuletzt = eintrag.get("zuletzt")
+    return [{"tag": zuletzt, "quelle": "uebernommen"}] if zuletzt else []
+
+
 def _zaehler(
     art: str, pflege: Pflege, eintrag: dict[str, Any], heute: date, jahr: dict[str, float]
 ) -> form.Befund:
     rest = _zahl(eintrag.get("rest")) or 0.0
-    angaben: dict[str, Any] = {"rest_h": rest, "zuletzt": eintrag.get("zuletzt")}
+    angaben: dict[str, Any] = {
+        "rest_h": rest,
+        "zuletzt": eintrag.get("zuletzt"),
+        "erledigt": _erledigt(eintrag),
+    }
     if gemeldet := eintrag.get("gemeldet"):
         frist = _monate(date.fromisoformat(gemeldet), pflege.frist_monate or 0)
         angaben["gemeldet"] = gemeldet
@@ -217,6 +262,9 @@ def befund(
     `jahr` sind die Betriebsstunden je Kalendertag des Vorjahrs; damit überspringt die Vorschau den Sommer.
     """
     art = f"pflege_{pflege.art}"
+    if pflege.weise == EREIGNIS:
+        angaben = {"ereignis": True, "erledigt": _erledigt(eintrag)}
+        return form.Befund(art, form.UNAUFFAELLIG, stufe=form.BELASTBAR, angaben=angaben)
     if pflege.weise == ZAEHLER:
         if _zahl(eintrag.get("rest")) is None:
             return form.fehlt(art, "pflege")
@@ -225,21 +273,65 @@ def befund(
         return form.fehlt(art, "zuletzt")
     intervall = pflege.intervall_tage or 0
     datum = date.fromisoformat(zuletzt) + timedelta(days=intervall)
-    angaben = {"zuletzt": zuletzt, "stunden": _zahl(eintrag.get("rest"))}
+    angaben = {
+        "zuletzt": zuletzt,
+        "stunden": _zahl(eintrag.get("rest")),
+        "erledigt": _erledigt(eintrag),
+    }
     return _termin(art, datum, heute, min(BALD_TAGE, intervall // 7), angaben, form.BELASTBAR)
 
 
-def letzte_erledigung(
-    reihe: list[tuple[str, float]], pflege: Pflege, max_feld: object
-) -> str | None:
-    """Der Tag der letzten Erledigung in einer Stundenreihe `(JJJJ-MM-TT HH, Wert)`."""
+def erledigungen(reihe: list[tuple[str, float]], pflege: Pflege, max_feld: object) -> list[str]:
+    """Jeder Tag mit erledigter Pflege in einer Stundenreihe `(JJJJ-MM-TT HH, Wert)`."""
     werte = [w for _, w in reihe if _zahl(w) is not None]
     hoch = hoechst(max_feld, max(werte) if werte else None)
-    tag = None
+    tage: list[str] = []
+    davor = False
     for (_, alt), (zeit, neu) in pairwise(reihe):
         if pflege.weise == SEIT_SERVICE:
             erledigt = zurueckgesetzt(alt, neu)
         else:
             erledigt = sprung(alt, neu, hoch)
-        tag = zeit[:10] if erledigt else tag
-    return tag
+        # Das Mittel der Rücksetzstunde liegt zwischen alt und neu; zwei Sprünge in Folge sind einer.
+        if erledigt and not davor:
+            tage.append(zeit[:10])
+        davor = erledigt
+    return sorted(dict.fromkeys(tage))
+
+
+def erledigt_ergaenzen(liste: list[dict[str, str]], tag: str, quelle: str) -> list[dict[str, str]]:
+    """Eine Erledigung in die Liste; am selben Tag bleibt die verlässlichere Quelle stehen."""
+    rang = QUELLEN_RANG.get(quelle, 0)
+    vorhanden = next((e for e in liste if e.get("tag") == tag), None)
+    if vorhanden and QUELLEN_RANG.get(vorhanden.get("quelle"), 0) >= rang:
+        return [dict(e) for e in liste]
+    rest = [dict(e) for e in liste if e.get("tag") != tag]
+    rest.append({"tag": tag, "quelle": quelle})
+    return sorted(rest, key=lambda e: e["tag"])
+
+
+def zuletzt_gesetzt(eintrag: dict[str, Any], tag: str, quelle: str) -> dict[str, Any]:
+    """Eine Erledigung von Hand: ein nachgetragenes Datum korrigiert den bisherigen Tag."""
+    liste = eintrag.get("erledigt") or []
+    if quelle == "nachgetragen" and (bisher := eintrag.get("zuletzt")):
+        liste = [e for e in liste if e.get("tag") != bisher]
+    liste = erledigt_ergaenzen(liste, tag, quelle)
+    return dict(eintrag) | {"zuletzt": liste[-1]["tag"], "gemeldet": None, "erledigt": liste}
+
+
+def erledigung_bekannt(eintrag: dict[str, Any], tag: str) -> bool:
+    """Steht der Tag in der Liste; ohne gespeicherte Liste zählt das Datum der letzten Pflege."""
+    if "erledigt" not in eintrag:
+        return eintrag.get("zuletzt") == tag
+    return any(e.get("tag") == tag for e in eintrag["erledigt"])
+
+
+def erledigung_entfernt(eintrag: dict[str, Any], tag: str) -> dict[str, Any]:
+    """Eine Erledigung aus der Liste nehmen; `zuletzt` folgt dem jüngsten verbleibenden Tag."""
+    liste = [dict(e) for e in eintrag.get("erledigt") or [] if e.get("tag") != tag]
+    neu = dict(eintrag) | {"erledigt": liste}
+    if liste:
+        neu["zuletzt"] = liste[-1]["tag"]
+    else:
+        neu.pop("zuletzt", None)
+    return neu

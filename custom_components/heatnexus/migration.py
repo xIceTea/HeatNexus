@@ -17,6 +17,7 @@ alle Anpassungen des Nutzers bleiben damit erhalten.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -27,6 +28,7 @@ from homeassistant.util import slugify
 
 from .const import DOMAIN
 from .entity import steuerung_kennung
+from .geraete import ENTITAETEN
 from .registrierung import geraet_suchen
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,10 +36,35 @@ _LOGGER = logging.getLogger(__name__)
 # Kennungsendungen, deren ``entity_id`` bleibt. Ihr Anzeigename darf sich
 # ändern, ihre Kennung nicht: Sie steckt in fremden Automationen und Karten.
 BLEIBENDE_KENNUNGEN = ("-laufzeit", "-laufzeit-heute")
+# Werte mit Zusatz an einer geteilten Adresse, etwa die Quittungstasten an `39/94`: Ihr Name
+# folgt dem Eintrag, ihre Kennung `…-<gn>-<mn>-<idx>-<zusatz>` bleibt die einmal angelegte.
+ZUSATZ_KENNUNG = re.compile(
+    r"-\d+-\d+-\d+-(?:{})$".format(
+        "|".join(
+            sorted(
+                {
+                    re.escape(d["key_suffix"])
+                    for liste in ENTITAETEN.values()
+                    for d in liste
+                    if d.get("key_suffix")
+                }
+            )
+        )
+    )
+)
 
 # Merker in den Entitätsoptionen: Diese ``entity_id`` ist angeglichen und bleibt.
 # Ein späterer Name, etwa nach einem Sprachwechsel, ändert sie nicht mehr.
 KENNUNG_FEST = "kennung_fest"
+
+# Zähler ab dem Heizstart heißen „seit Heizstart“ statt „seit Start“. Die feste ID
+# zieht einmal nach, wenn sie noch die von HeatNexus gebildete ist; der Merker hält das fest.
+HEIZSTART = (
+    ("seit Heizstart", "seit Start"),
+    ("since heating start", "since start"),
+    ("sinds start verwarming", "sinds start"),
+)
+HEIZSTART_NACHGEZOGEN = "heizstart_nachgezogen"
 
 
 def _beschreibungen(coordinators: dict) -> list[dict[str, Any]]:
@@ -130,7 +157,8 @@ def _entity_ids_umstellen(hass: HomeAssistant, entry: ConfigEntry) -> int:
     for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
         if eintrag.name or (eintrag.options.get(DOMAIN) or {}).get(KENNUNG_FEST):
             continue
-        if str(eintrag.unique_id or "").endswith(BLEIBENDE_KENNUNGEN):
+        kennung = str(eintrag.unique_id or "")
+        if kennung.endswith(BLEIBENDE_KENNUNGEN) or ZUSATZ_KENNUNG.search(kennung):
             continue
         geraet = geraete.async_get(eintrag.device_id) if eintrag.device_id else None
         if geraet is None:
@@ -208,9 +236,55 @@ def entity_ids_umbenennen(
     return umbenannt
 
 
+def _heizstart_ziel(registry: er.EntityRegistry, eintrag: Any, geraetename: str) -> str | None:
+    """Die neue ID, wenn die alte noch der gebildete Name mit „seit Start“ ist und das Ziel frei."""
+    name = eintrag.original_name or ""
+    for neu, alt in HEIZSTART:
+        if not name.endswith(neu):
+            continue
+        frueher = f"{eintrag.domain}.{slugify(f'{geraetename} {name[: -len(neu)]}{alt}')}"
+        if eintrag.entity_id != frueher:
+            return None
+        gewuenscht = f"{geraetename} {name}"
+        vorschlag = _freie_kennung(registry, eintrag, gewuenscht)
+        return vorschlag if vorschlag == f"{eintrag.domain}.{slugify(gewuenscht)}" else ""
+    return None
+
+
+def _heizstart_nachziehen(hass: HomeAssistant, entry: ConfigEntry) -> int:
+    """IDs der Zähler „seit Heizstart“ einmal angleichen; eine eigene Wahl des Nutzers bleibt."""
+    registry = er.async_get(hass)
+    geraete = dr.async_get(hass)
+    umbenannt = 0
+    for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
+        optionen = eintrag.options.get(DOMAIN) or {}
+        if eintrag.name or optionen.get(HEIZSTART_NACHGEZOGEN):
+            continue
+        name = eintrag.original_name or ""
+        if not str(eintrag.unique_id or "").endswith("-start"):
+            continue
+        if not any(name.endswith(neu) for neu, _ in HEIZSTART):
+            continue
+        geraet = geraete.async_get(eintrag.device_id) if eintrag.device_id else None
+        if geraet is None:
+            continue
+        ziel = _heizstart_ziel(registry, eintrag, geraet.name_by_user or geraet.name or "")
+        # Leer heißt: Ziel belegt; ein späterer Start versucht es erneut.
+        if ziel == "":
+            continue
+        kennung = eintrag.entity_id
+        if ziel:
+            registry.async_update_entity(kennung, new_entity_id=ziel)
+            umbenannt += 1
+            kennung = ziel
+        optionen = {**optionen, HEIZSTART_NACHGEZOGEN: True}
+        registry.async_update_entity_options(kennung, DOMAIN, optionen)
+    return umbenannt
+
+
 def async_entity_ids_umstellen(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Die Entitäts-IDs an das Namensschema angleichen."""
-    umbenannt = _entity_ids_umstellen(hass, entry)
+    umbenannt = _entity_ids_umstellen(hass, entry) + _heizstart_nachziehen(hass, entry)
     if umbenannt:
         _LOGGER.info(
             "%d Entitäten umbenannt – die Kennung enthält jetzt Anlage und Anlagenteil.",

@@ -33,6 +33,7 @@ function panelBauen() {
 }
 
 const BRENNSTOFF = { art: "brennstoff", angaben: { einheit: "Srm", bestand: 15 }, eingabe: { art: "vorrat", entity: VORRAT } };
+const BRENNSTOFF_T = { art: "brennstoff", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } };
 const PFLEGE = { art: "pflege_hauptreinigung", angaben: {}, eingabe: { art: "datum", entity: DATUM, pflege: "hauptreinigung" } };
 
 const abwarten = async () => {
@@ -53,10 +54,17 @@ async function speichern(element) {
   await abwarten();
 }
 
+/** Der Inhalt des Fensters zu einem Kennwert, in einem Knoten zum Durchsuchen. */
+function fenster(element, abschnitt, b) {
+  const huelle = document.createElement("div");
+  huelle.append(...element._befundDetail({ abschnitt, b, anlageId: "a", ort: "" }));
+  return huelle;
+}
+
 const faelle = [];
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   felder(element)[0].value = "12";
   await speichern(element);
   const ruf = gerufen[0];
@@ -66,7 +74,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   felder(element)[0].value = "12";
   felder(element)[1].value = "3";
   await speichern(element);
@@ -75,7 +83,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Befüllung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
   await speichern(element);
   const fehler = element.shadowRoot.querySelector(".befund-fehler");
   if (gerufen.length || !fehler || fehler.hidden) throw new Error("leere Menge wurde geschrieben oder nicht gemeldet");
@@ -83,7 +91,186 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Bestand eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
+  taste(element.shadowRoot, "Säcke").ausloesen("click");
+  element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "3";
+  await speichern(element);
+  // Drei Säcke zu 15 kg sind 0,045 t; die Anzahl geht für die Lieferliste mit.
+  if (JSON.stringify(gerufen[0].daten) !== '{"menge":0.045,"saecke":3}') throw new Error(JSON.stringify(gerufen));
+  faelle.push("Befüllung in Säcken: Anzahl mal Gewicht ergibt die Menge in Tonnen");
+}
+
+{
+  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
+  taste(element.shadowRoot, "Säcke").ausloesen("click");
+  element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "4";
+  element.shadowRoot.querySelector(".befund-saecke-gewicht").value = "12.5";
+  await speichern(element);
+  // Vier Säcke zu 12,5 kg sind 0,05 t.
+  if (JSON.stringify(gerufen[0].daten) !== '{"menge":0.05,"saecke":4}') throw new Error(JSON.stringify(gerufen));
+  faelle.push("Befüllung in Säcken zu 12,5 kg");
+}
+
+{
+  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
+  taste(element.shadowRoot, "Säcke").ausloesen("click");
+  const gewicht = element.shadowRoot.querySelector(".befund-saecke-gewicht");
+  const eigenesZeile = () => element.shadowRoot.querySelectorAll(".dialog-zahl-zeile").find((z) => z.dataset.gruppe === "saecke_frei");
+  if (!eigenesZeile().hidden) throw new Error("eigenes Gewicht sichtbar, ohne gewählt zu sein");
+  gewicht.value = "frei";
+  gewicht.ausloesen("change");
+  if (eigenesZeile().hidden) throw new Error("eigenes Gewicht bleibt verborgen");
+  element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "2";
+  eigenesZeile().querySelector("input").value = "20";
+  await speichern(element);
+  if (JSON.stringify(gerufen[0].daten) !== '{"menge":0.04,"saecke":2}') throw new Error(JSON.stringify(gerufen));
+  faelle.push("Befüllung in Säcken mit eigenem Gewicht");
+}
+
+{
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  if (taste(element.shadowRoot, "Säcke")) throw new Error("Säcke bei Raummeter angeboten");
+  faelle.push("Befüllung in Raummeter: keine Säcke");
+}
+
+{
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  felder(element)[0].value = "12";
+  felder(element)[2].value = "600";
+  element.shadowRoot.querySelector(".befund-text").value = " Firma A ";
+  await speichern(element);
+  if (JSON.stringify(gerufen[0].daten) !== '{"menge":12,"preis":600,"notiz":"Firma A"}') throw new Error(JSON.stringify(gerufen));
+  faelle.push("Befüllung mit Preis und Notiz");
+}
+
+{
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  felder(element)[0].value = "4";
+  const tag = element.shadowRoot.querySelector(".befund-liefertag");
+  if (!tag || tag.value !== tag.max) throw new Error("Liefertag ohne Vorgabe heute");
+  tag.value = "2026-10-30";
+  await speichern(element);
+  if (JSON.stringify(gerufen[0].daten) !== '{"menge":4,"tag":"2026-10-30"}') throw new Error(JSON.stringify(gerufen));
+  faelle.push("Befüllung mit älterem Liefertag");
+}
+
+{
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  felder(element)[0].value = "4";
+  const rest = felder(element)[1];
+  rest.value = "1";
+  const tag = element.shadowRoot.querySelector(".befund-liefertag");
+  tag.value = "2026-10-30";
+  tag.ausloesen("change");
+  // Der Rest ist ein Stand von heute; an einem älteren Liefertag ist er gesperrt und leer.
+  if (!rest.disabled || rest.value !== "") throw new Error("Rest bei älterem Liefertag offen");
+  await speichern(element);
+  if (JSON.stringify(gerufen[0].daten) !== '{"menge":4,"tag":"2026-10-30"}') throw new Error(JSON.stringify(gerufen));
+  tag.value = tag.max;
+  tag.ausloesen("change");
+  if (rest.disabled) throw new Error("Rest bleibt bei heute gesperrt");
+  faelle.push("Befüllung mit älterem Liefertag: Rest gesperrt");
+}
+
+{
+  // Das gesperrte Feld sagt selbst, warum es leer bleibt.
+  const { element } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  const rest = felder(element)[1];
+  const tag = element.shadowRoot.querySelector(".befund-liefertag");
+  tag.value = "2026-10-30";
+  tag.ausloesen("change");
+  if (rest.placeholder !== "nur am Liefertag") throw new Error(`Platzhalter „${rest.placeholder}“`);
+  // Am schmalen Feld kürzt der Browser den Platzhalter; der Tooltip trägt ihn ganz.
+  if (rest.title !== rest.placeholder) throw new Error(`Tooltip „${rest.title}“`);
+  tag.value = tag.max;
+  tag.ausloesen("change");
+  if (rest.placeholder) throw new Error("Platzhalter bleibt bei heute stehen");
+  faelle.push("Rest gesperrt: Platzhalter nennt den Grund");
+}
+
+{
+  const { element } = panelBauen();
+  const mitRest = { ...BRENNSTOFF, angaben: { einheit: "t", lieferungen: [{ tag: "2026-11-18", menge: 2, rest: 1, id: 5 }] } };
+  taste(element._befundLieferungen(mitRest), "Bearbeiten").ausloesen("click");
+  if (!element.shadowRoot.querySelector(".befund-liefertag").disabled) throw new Error("Liefertag mit Rest änderbar");
+  faelle.push("Lieferung mit Rest: Liefertag fest");
+}
+
+const LIEFERUNGEN = {
+  ...BRENNSTOFF,
+  angaben: {
+    einheit: "t",
+    // Neueste zuerst, wie der Befund sie liefert.
+    lieferungen: [
+      { tag: "2026-11-18", menge: 2, preis: 640, id: 4 },
+      { tag: "2026-11-01", menge: 3, id: 2 },
+    ],
+    kosten: { 2026: { preis: 640, menge: 2, je_einheit: 320 } },
+  },
+};
+
+{
+  const { element, gerufen } = panelBauen();
+  const block = element._befundLieferungen(LIEFERUNGEN);
+  if (!block) throw new Error("keine Lieferliste");
+  // Erste Zeile ist die neueste Lieferung; sie trägt die Kennung 4.
+  taste(block, "Bearbeiten").ausloesen("click");
+  const preisFeld = felder(element)[1];
+  if (preisFeld.value !== "640") throw new Error(`Vorgabe Preis ${preisFeld.value}`);
+  preisFeld.value = "700";
+  await speichern(element);
+  const ruf = gerufen[0];
+  if (gerufen.length !== 1 || ruf.dienst !== "brennstoff_lieferung_aendern") throw new Error(JSON.stringify(gerufen));
+  if (JSON.stringify(ruf.daten) !== '{"lieferung":4,"menge":2,"preis":700,"notiz":""}') throw new Error(JSON.stringify(ruf));
+  faelle.push("Lieferung bearbeiten: Kennung und neue Werte");
+}
+
+{
+  const { element, gerufen } = panelBauen();
+  taste(element._befundLieferungen(LIEFERUNGEN), "Bearbeiten").ausloesen("click");
+  const tag = element.shadowRoot.querySelector(".befund-liefertag");
+  if (tag.value !== "2026-11-18") throw new Error(`Vorgabe Liefertag ${tag.value}`);
+  tag.value = "2026-11-10";
+  await speichern(element);
+  if (gerufen[0].daten.tag !== "2026-11-10") throw new Error(JSON.stringify(gerufen));
+  faelle.push("Lieferung bearbeiten: Liefertag änderbar");
+}
+
+{
+  const { element, gerufen } = panelBauen();
+  taste(element._befundLieferungen(LIEFERUNGEN), "Bearbeiten").ausloesen("click");
+  felder(element)[1].value = "";
+  await speichern(element);
+  // Ein geleertes Preisfeld geht als `null` mit; der Dienst entfernt damit den Preis.
+  if (gerufen[0].daten.preis !== null) throw new Error(JSON.stringify(gerufen));
+  faelle.push("Lieferung bearbeiten: geleerter Preis entfernt ihn");
+}
+
+{
+  const { element } = panelBauen();
+  const viele = Array.from({ length: 7 }, (_, i) => ({ tag: `2026-0${i + 1}-01`, menge: 1, id: i + 1 })).reverse();
+  const block = element._befundLieferungen({ ...LIEFERUNGEN, angaben: { einheit: "t", lieferungen: viele } });
+  const klappe = block.querySelector(".befund-aeltere");
+  const offen = block.querySelectorAll(".befund-lieferzeile").length - klappe.querySelectorAll(".befund-lieferzeile").length;
+  if (offen !== 5 || !klappe.textContent.includes("2 ältere")) throw new Error(`${offen} offen, ${klappe.textContent}`);
+  faelle.push("Lange Liste: fünf offen, ältere eingeklappt");
+}
+
+{
+  const { element, gerufen } = panelBauen();
+  const block = element._befundLieferungen(LIEFERUNGEN);
+  const zeilen = block.querySelectorAll(".befund-lieferzeile");
+  taste(zeilen[1], "Löschen").ausloesen("click");
+  await abwarten();
+  taste(element.shadowRoot, "Löschen").ausloesen("click");
+  await abwarten();
+  const ruf = gerufen[0];
+  if (gerufen.length !== 1 || ruf.dienst !== "brennstoff_lieferung_loeschen" || ruf.daten.lieferung !== 2) throw new Error(JSON.stringify(gerufen));
+  faelle.push("Lieferung löschen: erst Rückfrage, dann Kennung");
+}
+
+{
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Vorrat zählen");
   if (felder(element)[0].value !== "15") throw new Error(`Vorgabe ${felder(element)[0].value} statt des gerechneten Vorrats`);
   felder(element)[0].value = "7.5";
   await speichern(element);
@@ -116,7 +303,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Bestand eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Vorrat zählen");
   taste(element.shadowRoot, "Abbrechen").ausloesen("click");
   await abwarten();
   if (gerufen.length || element.shadowRoot.querySelector(".schleier")) throw new Error("Abbruch schrieb oder blieb offen");
@@ -127,6 +314,373 @@ const faelle = [];
   const { element } = panelBauen();
   if (element._befundEingabe({ art: "laufzeit", angaben: {} }) !== null) throw new Error("Karte ohne Eingabe zeigt Tasten");
   faelle.push("ohne Eingabe: keine Tasten");
+}
+
+{
+  const { element } = panelBauen();
+  const abschnitt = { art: "pflege", kennung: "k", titel: "PuroWIN" };
+  const kaminkehrer = (erledigt) => ({
+    art: "pflege_kaminkehrer",
+    status: "unauffaellig",
+    stufe: "belastbar",
+    angaben: { ereignis: true, erledigt },
+  });
+  const einsatz = kaminkehrer([{ tag: "2026-11-20", quelle: "sprung" }]);
+  const mit = fenster(element, abschnitt, einsatz);
+  if (!mit.textContent.includes("20.11.2026") || !mit.textContent.includes("automatisch")) throw new Error(mit.textContent);
+  const kachel = element._befundKachel({ abschnitt, b: einsatz, anlageId: "a" });
+  if (kachel.classList.contains("leer") || kachel.querySelector(".befund-kachelzahl").textContent !== "20.11.2026") throw new Error(kachel.textContent);
+  // Ohne Einsatz bleibt eine kleine gestrichelte Kachel; den ganzen Satz nennt das Fenster.
+  const leereKachel = element._befundKachel({ abschnitt, b: kaminkehrer([]), anlageId: "a" });
+  if (!leereKachel.classList.contains("leer") || !leereKachel.textContent.includes("Noch kein Einsatz")) throw new Error(leereKachel.textContent);
+  const leer = fenster(element, abschnitt, kaminkehrer([]));
+  if (!leer.textContent.includes("Noch kein Kaminkehrer-Einsatz.")) throw new Error(leer.textContent);
+  const beisatz = element._befundBeisatz(einsatz);
+  if (beisatz !== "zuletzt am 20.11.2026") throw new Error(beisatz);
+  faelle.push("Kaminkehrer: Kachel mit dem letzten Einsatz, ohne Einsatz gestrichelt");
+}
+
+{
+  // Auch ohne Ergebnis trägt das Fenster die Listen; sonst gingen Bearbeiten und Löschen verloren.
+  const { element } = panelBauen();
+  const abschnitt = { art: "pflege", kennung: "k", titel: "PuroWIN", befunde: [] };
+  const brennstoff = { ...LIEFERUNGEN, art: "brennstoff", status: "sammelt", stufe: "sammelt", wert: null };
+  const pflege = {
+    art: "pflege_reinigung",
+    status: "unauffaellig",
+    stufe: "vorlaeufig",
+    wert: null,
+    angaben: { ueber_jahr: true, rest_h: 900, erledigt: [{ tag: "2026-10-02", quelle: "taste" }] },
+  };
+  const kachel = element._befundKachel({ abschnitt, b: pflege, anlageId: "a" });
+  if (kachel.classList.contains("leer") || kachel.querySelector(".befund-kachelzahl").textContent !== "über 1 Jahr") throw new Error(kachel.textContent);
+  const karte = fenster(element, abschnitt, pflege);
+  if (!karte.querySelector(".befund-erledigt") || !karte.textContent.includes("Fällig in mehr als einem Jahr.")) throw new Error(karte.textContent);
+  const lager = element._befundKachel({ abschnitt, b: brennstoff, anlageId: "a" });
+  if (!lager.classList.contains("leer")) throw new Error("Lager ohne Vorrat zeigt eine Zahl");
+  if (!fenster(element, abschnitt, brennstoff).querySelector(".befund-lieferungen")) throw new Error("Lieferliste fehlt");
+  faelle.push("Ohne Ergebnis, aber mit Liste: das Fenster trägt Grund und Liste");
+}
+
+{
+  // Vor der ersten Befüllung kennt die Karte die Lagereinheit trotzdem; Säcke gehen auch dann.
+  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Lieferung eintragen");
+  if (!taste(element.shadowRoot, "Säcke")) throw new Error("keine Säcke vor der ersten Befüllung");
+  faelle.push("Erste Befüllung: Säcke ohne bekannten Vorrat");
+}
+
+{
+  const { element, gerufen } = panelBauen();
+  const b = {
+    art: "pflege_hauptreinigung",
+    angaben: { erledigt: [{ tag: "2026-10-02", quelle: "sprung" }] },
+    eingabe: { art: "datum", entity: DATUM, pflege: "hauptreinigung" },
+  };
+  taste(element._befundErledigt(b), "Löschen").ausloesen("click");
+  await abwarten();
+  taste(element.shadowRoot, "Löschen").ausloesen("click");
+  await abwarten();
+  const ruf = gerufen[0];
+  if (!ruf || ruf.dienst !== "pflege_erledigung_loeschen" || ruf.daten.tag !== "2026-10-02" || ruf.ziel.entity_id !== DATUM) {
+    throw new Error(JSON.stringify(gerufen));
+  }
+  // Ohne Pflegedatum (Kaminkehrer) gibt es nichts zu löschen.
+  const ohne = element._befundErledigt({ ...b, eingabe: null });
+  if (taste(ohne, "Löschen")) throw new Error("Löschen ohne Pflegedatum");
+  faelle.push("Erledigung löschen: Rückfrage, dann Tag an das Pflegedatum");
+}
+
+{
+  // Die Tasten im Lager öffnen Dialoge mit ihrem eigenen Namen.
+  for (const name of ["Lieferung eintragen", "Vorrat zählen"]) {
+    const { element } = oeffnen(BRENNSTOFF, name);
+    const titel = element.shadowRoot.querySelector(".dialog-titel");
+    if (!titel || titel.textContent !== name) throw new Error(`Dialogtitel ${titel && titel.textContent} statt ${name}`);
+  }
+  faelle.push("Lager: Dialogtitel gleich Tastentext");
+}
+
+{
+  // Die Pflegekarte nennt den letzten Tag nur ohne Liste; die Herkunft heißt automatisch oder von Hand.
+  const { element } = panelBauen();
+  const abschnitt = { art: "pflege", kennung: "k", titel: "PuroWIN" };
+  const pflege = (erledigt) => ({
+    art: "pflege_reinigung",
+    status: "unauffaellig",
+    stufe: "belastbar",
+    wert: 30,
+    angaben: { zuletzt: "2026-09-18", rest_h: 100, erledigt },
+  });
+  const mit = fenster(element, abschnitt, pflege([
+    { tag: "2026-09-18", quelle: "sprung" },
+    { tag: "2026-06-01", quelle: "statistik" },
+    { tag: "2026-03-01", quelle: "taste" },
+    { tag: "2026-01-02", quelle: "nachgetragen" },
+    { tag: "2025-10-01", quelle: "uebernommen" },
+  ]));
+  if (mit.textContent.includes("Zuletzt erledigt")) throw new Error("„Zuletzt erledigt“ neben der Liste");
+  const herkunft = mit.querySelectorAll(".befund-erledigt-zeile").map((zeile) => zeile.children[1].textContent);
+  if (herkunft.join() !== "automatisch,automatisch,von Hand,von Hand,von Hand") throw new Error(herkunft.join());
+  const ohne = fenster(element, abschnitt, pflege([]));
+  if (!ohne.textContent.includes("Zuletzt erledigt")) throw new Error("ohne Liste fehlt der letzte Tag");
+  faelle.push("Pflege: mit Liste ohne „Zuletzt erledigt“, Herkunft automatisch oder von Hand");
+}
+
+{
+  // Zahlenschlüssel ordnet JavaScript aufsteigend; die Kosten stehen wie die Lieferungen neueste zuerst.
+  const { element } = panelBauen();
+  const kosten = { 2025: { preis: 900, menge: 3, je_einheit: 300 }, 2026: { preis: 640, menge: 2, je_einheit: 320 } };
+  const block = element._befundLieferungen({ ...LIEFERUNGEN, angaben: { ...LIEFERUNGEN.angaben, kosten } });
+  const summe = block.querySelectorAll(".befund-vergleich").at(-1);
+  const jahre = summe.children.filter((_, n) => n % 2 === 0).map((zelle) => zelle.textContent);
+  if (jahre.join() !== "2026,2025") throw new Error(jahre.join());
+  faelle.push("Kosten: Jahre neueste zuerst");
+}
+
+{
+  // Die Rechenweise der Vorschau steht als leiser Satz unter der Tabelle, nicht als Wert in ihr.
+  const { element } = panelBauen();
+  const abschnitt = { art: "pflege", kennung: "k", titel: "PuroWIN" };
+  const karte = (art, vorjahr) =>
+    fenster(element, abschnitt, {
+      art,
+      status: "unauffaellig",
+      stufe: "belastbar",
+      wert: 30,
+      angaben: { einheit: "t", bestand: 3, je_tag: 0.02, rest_h: 100, vorjahr, datum: "2026-12-20" },
+    });
+  const saetze = [["brennstoff", false], ["brennstoff", true], ["pflege_reinigung", true]].map(([art, vorjahr]) => {
+    const k = karte(art, vorjahr);
+    const tabelle = k.querySelector(".befund-vergleich");
+    if (tabelle.textContent.includes("Vorschau")) throw new Error(`Vorschau in der Tabelle: ${tabelle.textContent}`);
+    const danach = k.children[k.children.indexOf(tabelle) + 1];
+    if (!danach.classList.contains("befund-leise")) throw new Error("kein leiser Satz unter der Tabelle");
+    return danach.textContent;
+  });
+  const erwartet = [
+    "Die Vorschau beruht auf den letzten 14 Tagen.",
+    "Die Vorschau beruht auf dem Verbrauch des Vorjahrs.",
+    "Die Vorschau beruht auf den Betriebsstunden des Vorjahrs.",
+  ];
+  if (saetze.join("|") !== erwartet.join("|")) throw new Error(saetze.join("|"));
+  faelle.push("Vorschau: leiser Satz unter der Tabelle");
+}
+
+{
+  // Säcke stehen mit Anzahl in der Liste, Tonnen mit zwei Nachkommastellen.
+  const { element } = panelBauen();
+  const lieferungen = [
+    { tag: "2026-11-18", menge: 0.99, saecke: 66, id: 4 },
+    { tag: "2026-11-01", menge: 1.234, id: 2 },
+  ];
+  const block = element._befundLieferungen({ ...LIEFERUNGEN, angaben: { ...LIEFERUNGEN.angaben, lieferungen } });
+  const angaben = block.querySelectorAll(".befund-lieferangabe").map((zeile) => zeile.textContent);
+  if (angaben[0] !== "18.11.2026 · 66 Säcke · 0,99 t" || angaben[1] !== "01.11.2026 · 1,23 t") throw new Error(angaben.join(" | "));
+  faelle.push("Lieferliste: Säcke mit Anzahl, Tonnen mit zwei Stellen");
+}
+
+{
+  // Wo die Steuerung ein Warnlevel Lagerraum führt, nennt der Dialog den Wert, der dorthin geht.
+  const lager = { art: "brennstoff", angaben: { einheit: "t", bestand: 2.04, lagerraum: { hoechst: 30 } }, eingabe: { art: "vorrat", entity: VORRAT } };
+  const { element } = oeffnen(lager, "Lieferung eintragen");
+  const dialog = element.shadowRoot.querySelector(".dialog");
+  const satz = () => element.shadowRoot.querySelector(".befund-warnlevel");
+  if (!satz() || !satz().hidden) throw new Error("Satz vor der Eingabe sichtbar");
+  felder(element)[0].value = "4.7";
+  dialog.ausloesen("input");
+  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,7 t. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
+  felder(element)[0].value = "40";
+  dialog.ausloesen("input");
+  if (satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 30 t, den Höchstwert. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
+  faelle.push("Lagerraum: Satz nennt das Warnlevel, über 30 t den Höchstwert");
+}
+
+{
+  const { element } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
+  if (element.shadowRoot.querySelector(".befund-warnlevel")) throw new Error("Warnlevel ohne Lagerraum");
+  faelle.push("Lagerraum: ohne Warnlevel an der Steuerung kein Satz");
+}
+
+{
+  // Scheitert nur das Warnlevel, ist die Lieferung gespeichert: Fenster zu, Meldung dazu.
+  const lager = { art: "brennstoff", angaben: { einheit: "t", bestand: 1, lagerraum: { hoechst: 30 } }, eingabe: { art: "vorrat", entity: VORRAT } };
+  const { element } = oeffnen(lager, "Lieferung eintragen");
+  const gemeldet = [];
+  element._melden = (text) => gemeldet.push(text);
+  element._hass.callService = async () => {
+    throw { code: "home_assistant_error", translation_key: "warnlevel_nicht_geschrieben" };
+  };
+  felder(element)[0].value = "5";
+  await speichern(element);
+  if (element.shadowRoot.querySelector(".dialog")) throw new Error("Fenster bleibt offen");
+  if (gemeldet[0] !== "Die Lieferung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben.") throw new Error(gemeldet.join("|"));
+  faelle.push("Lagerraum: Schreibfehler meldet die gespeicherte Lieferung");
+}
+
+{
+  const { element } = panelBauen();
+  const zeile = (saecke) =>
+    element._lieferzeile({ angaben: { einheit: "t" } }, { tag: "2026-11-01", saecke, menge: 0.5 }, {}).querySelector(".befund-lieferangabe").textContent;
+  if (!zeile(1).includes("1 Sack ·")) throw new Error(zeile(1));
+  if (!zeile(2).includes("2 Säcke ·")) throw new Error(zeile(2));
+  faelle.push("Lieferliste: ein Sack in der Einzahl");
+}
+
+{
+  // Ohne Datum gibt es keine Vorschau und keinen Satz dazu; ebenso bei leerem Lager.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const ohne = fenster(element, abschnitt, { art: "brennstoff", status: "sammelt", stufe: "sammelt", wert: null, angaben: { einheit: "Srm", bestand: 4, vorjahr: false } });
+  const leer = fenster(element, abschnitt, { art: "brennstoff", status: "hinweis", stufe: "vorlaeufig", wert: 0, angaben: { einheit: "Srm", bestand: 0, vorjahr: false, leer: true, datum: "2026-12-02" } });
+  for (const k of [ohne, leer]) if (k.textContent.includes("Die Vorschau beruht")) throw new Error(k.textContent);
+  faelle.push("Vorschau: Satz nur mit Vorschau");
+}
+
+{
+  // Ein leeres Lager nennt neben der Zahl den Hinweis.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const leer = fenster(element, abschnitt, { art: "brennstoff", status: "hinweis", stufe: "vorlaeufig", wert: 0, angaben: { einheit: "Srm", bestand: 0, vorjahr: false, leer: true, datum: "2026-12-02" } });
+  if (!leer.textContent.includes("Lager leer?")) throw new Error(leer.textContent);
+  faelle.push("Leeres Lager: Hinweis „Lager leer?“");
+}
+
+{
+  // Alle Mengen einer Liste mit gleich vielen Stellen; ganze Zahlen ohne.
+  const { element } = panelBauen();
+  const liste = (einheit, mengen) =>
+    element
+      ._befundLieferungen({ ...LIEFERUNGEN, angaben: { einheit, lieferungen: mengen.map((menge, i) => ({ tag: "2026-12-01", menge, id: i + 1 })) } })
+      .querySelectorAll(".befund-lieferangabe")
+      .map((zeile) => zeile.textContent.split(" · ")[1]);
+  const t = liste("t", [2, 4.7]);
+  if (t.join("|") !== "2,00 t|4,70 t") throw new Error(t.join("|"));
+  const srm = liste("Srm", [10, 12]);
+  if (srm.join("|") !== "10 Srm|12 Srm") throw new Error(srm.join("|"));
+  faelle.push("Lieferliste: gleich viele Nachkommastellen");
+}
+
+{
+  // Der Satz zum Warnlevel steht über den Tasten, in normaler Schrift.
+  const lager = { art: "brennstoff", angaben: { einheit: "t", bestand: 2, lagerraum: { hoechst: 30 } }, eingabe: { art: "vorrat", entity: VORRAT } };
+  const { element } = oeffnen(lager, "Lieferung eintragen");
+  const satz = element.shadowRoot.querySelector(".befund-warnlevel");
+  if (!satz.parentNode.classList.contains("dialog-leiste") || satz.classList.contains("befund-leise")) throw new Error("Satz nicht über den Tasten");
+  faelle.push("Lagerraum: Satz über den Tasten");
+}
+
+const MIT_LAGERRAUM = {
+  ...BRENNSTOFF,
+  angaben: {
+    einheit: "t",
+    bestand: 8.5,
+    lagerraum: { hoechst: 30, gebucht: 8.7, verbraucht: 0.2 },
+    lieferungen: [
+      { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5, zuletzt_eingetragen: true },
+      { tag: "2026-11-01", menge: 3, id: 4, danach: null },
+    ],
+  },
+};
+
+{
+  // Ändern: Der Dialog nennt das neue Warnlevel, solange die Menge den Vorrat ändert.
+  const { element, gerufen } = panelBauen();
+  taste(element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[0], "Bearbeiten").ausloesen("click");
+  const dialog = element.shadowRoot.querySelector(".dialog");
+  const satz = () => element.shadowRoot.querySelector(".befund-warnlevel");
+  if (!satz() || !satz().hidden) throw new Error("Satz ohne Änderung sichtbar");
+  felder(element)[0].value = "3";
+  dialog.ausloesen("input");
+  if (satz().hidden || satz().textContent !== "HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 9,5 t. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.") throw new Error(satz().textContent);
+  await speichern(element);
+  if (gerufen[0].dienst !== "brennstoff_lieferung_aendern") throw new Error(JSON.stringify(gerufen));
+  // Hinter einem späteren Rest ändert die Menge den Vorrat nicht; dann kein Satz.
+  const zweites = panelBauen();
+  taste(zweites.element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[1], "Bearbeiten").ausloesen("click");
+  felder(zweites.element)[0].value = "5";
+  zweites.element.shadowRoot.querySelector(".dialog").ausloesen("input");
+  if (zweites.element.shadowRoot.querySelector(".befund-warnlevel")) throw new Error("Satz bei älterer Lieferung");
+  faelle.push("Lieferung ändern: Satz nennt das neue Warnlevel");
+}
+
+{
+  // Eine früher eingetragene Lieferung gab der Steuerung kein Warnlevel; es bleibt, wie es ist.
+  const aelter = {
+    ...MIT_LAGERRAUM,
+    angaben: {
+      ...MIT_LAGERRAUM.angaben,
+      lieferungen: [
+        { tag: "2026-12-01", menge: 2, id: 5, danach: [], ohne: 6.5, zuletzt_eingetragen: true },
+        { tag: "2026-11-01", menge: 3, id: 4, danach: [6.7], ohne: 5.5 },
+      ],
+    },
+  };
+  const { element } = panelBauen();
+  taste(element._befundLieferungen(aelter).querySelectorAll(".befund-lieferzeile")[1], "Bearbeiten").ausloesen("click");
+  felder(element)[0].value = "5";
+  element.shadowRoot.querySelector(".dialog").ausloesen("input");
+  if (element.shadowRoot.querySelector(".befund-warnlevel")) throw new Error("Satz bei älterer Lieferung");
+  const zweites = panelBauen();
+  taste(zweites.element._befundLieferungen(aelter).querySelectorAll(".befund-lieferzeile")[1], "Löschen").ausloesen("click");
+  await abwarten();
+  const text = zweites.element.shadowRoot.querySelector(".dialog-text").textContent;
+  if (!text.includes("Das Warnlevel Lagerraum der Steuerung bleibt unverändert.") || text.includes("HeatNexus stellt")) throw new Error(text);
+  faelle.push("Früher eingetragene Lieferung: Ändern ohne Warnlevel, Löschen nennt es unverändert");
+}
+
+{
+  // Die Überhänge späterer Lieferungen fangen eine Änderung ab, wie auf dem Server.
+  const { element } = panelBauen();
+  const b = { angaben: { bestand: 3, lagerraum: { hoechst: 30, gebucht: 3, verbraucht: 0 } } };
+  const l = { menge: 2, danach: [-0.5] };
+  if (element._vorratNachMenge(b, l, 4) !== 4.5) throw new Error(String(element._vorratNachMenge(b, l, 4)));
+  if (element._vorratNachMenge(b, l, 1) !== null) throw new Error("Überhang fängt die Minderung nicht ab");
+  if (element._vorratNachMenge(b, l, 2) !== null) throw new Error("ohne Änderung ein Wert");
+  faelle.push("Lieferung ändern: Überhang späterer Lieferungen");
+}
+
+{
+  // Löschen: Die Rückfrage nennt das Warnlevel nach dem Löschen.
+  const { element, gerufen } = panelBauen();
+  taste(element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[0], "Löschen").ausloesen("click");
+  await abwarten();
+  const text = element.shadowRoot.querySelector(".dialog-text").textContent;
+  if (!text.includes("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf 6,5 t. Der Befüllgrad Lagerraum beginnt dann wieder bei 100 %.")) throw new Error(text);
+  taste(element.shadowRoot, "Löschen").ausloesen("click");
+  await abwarten();
+  if (gerufen[0].dienst !== "brennstoff_lieferung_loeschen" || gerufen[0].daten.lieferung !== 5) throw new Error(JSON.stringify(gerufen));
+  faelle.push("Lieferung löschen: Rückfrage nennt das Warnlevel");
+}
+
+{
+  // Scheitert beim Löschen nur das Warnlevel, meldet die Oberfläche die gespeicherte Änderung.
+  const { element } = panelBauen();
+  const gemeldet = [];
+  element._melden = (text) => gemeldet.push(text);
+  element._hass.callService = async () => {
+    throw { code: "home_assistant_error", translation_key: "warnlevel_nicht_geschrieben" };
+  };
+  taste(element._befundLieferungen(MIT_LAGERRAUM).querySelectorAll(".befund-lieferzeile")[0], "Löschen").ausloesen("click");
+  await abwarten();
+  taste(element.shadowRoot, "Löschen").ausloesen("click");
+  await abwarten();
+  if (gemeldet[0] !== "Die Änderung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben.") throw new Error(gemeldet.join("|"));
+  faelle.push("Lieferung löschen: Schreibfehler meldet die gespeicherte Änderung");
+}
+
+{
+  // Der Kopf der Karte Brennstoff: ohne Vorrat „Vorrat fehlt“, bei leerem Lager ein Hinweis.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const kopf = (b) => {
+    const karte = element._wartungBrennstoff([{ art: "brennstoff", name: "PuroWIN", stellen: [{ abschnitt, b, anlageId: "a" }] }], {});
+    return karte.querySelector(".befund-kopfzahl").textContent;
+  };
+  const ohne = kopf({ art: "brennstoff", status: "braucht_daten", grund: "vorrat", angaben: { einheit: "Srm" } });
+  if (ohne !== "Vorrat fehlt") throw new Error(ohne);
+  const leer = kopf({ art: "brennstoff", status: "hinweis", stufe: "vorlaeufig", wert: 0, angaben: { einheit: "Srm", bestand: 0, leer: true, datum: "2026-12-02" } });
+  if (leer !== "1 Hinweis") throw new Error(leer);
+  faelle.push("Karte Brennstoff: Kopf nennt fehlenden Vorrat und leeres Lager");
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

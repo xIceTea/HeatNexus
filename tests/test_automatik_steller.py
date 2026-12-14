@@ -636,3 +636,13 @@ def test_zeiten_ohne_zone_aus_dem_store_entfallen(s, regel):
         regel.Gedaechtnis(), jetzt=JETZT, betriebswahl=1, rest_min=0, betriebsart=1, abgerufen=JETZT
     )
     assert handeingriff is None
+
+
+def test_die_heizkurve_schreibt_wie_eine_vorgabe_und_zaehlt_nicht_gegen_das_budget(s, regel):
+    schreiber = Schreiber()
+    steller = s.Steller("/1/15/0", UML, schreiber)
+    kurve = regel.Aktion("kurve", soll=21.0, minuten=180)
+    assert ausfuehren(steller, entscheidung(regel, kurve), budget=0) is True
+    assert schreiber.aufrufe == [("/1/15/0/3/4/0", "21.0"), ("/1/15/0/2/10/0", "180")]
+    assert steller.stand.eingriffe == 0
+    assert s.braucht_bestaetigung([kurve]) is False

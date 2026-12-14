@@ -1,8 +1,8 @@
 """Testanlagen aus `daten/anlagen/` als Steuerung nachspielen, ohne Netz.
 
 Jede Datei beschreibt eine Anlage einer Baureihe: Struktur, Menüs mit den
-Metadaten jedes Datenpunkts, Einzelantworten, Objekte. Werte und Namen sind
-ersetzt; Enum-Grenzen, Einheiten und Schreibschutz sind die des Geräts.
+Metadaten jedes Datenpunkts, Einzelantworten, Objekte. Messwerte und Namen sind
+ersetzt; Auswahl- und Schaltwerte, Grenzen, Einheiten und Schreibschutz sind die des Geräts.
 """
 
 from __future__ import annotations
@@ -12,12 +12,66 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 
 KATALOG = Path(__file__).parent / "daten" / "anlagen"
+SOLL = Path(__file__).parent / "daten" / "soll"
 HOST = "192.0.2.10"
 FEHLT = ({"code": 409, "message": "Conflict", "reason": "Target returns invalid Identifier"}, 409)
+UMFAENGE = {
+    "betreiber": {"levels": ["info", "operate"]},
+    "alles": {
+        "levels": ["info", "operate", "service", "oem"],
+        "enable_advanced": True,
+        "writable_advanced": True,
+    },
+}
+_OHNE_WERT = ("", "-", "-.-")
 
 
 def anlagen() -> list[str]:
     return sorted(p.stem for p in KATALOG.glob("*.json"))
+
+
+async def erkennen(name: str, umfang: str):
+    """Erkennung, Vollabzug und erster Abruf einer Testanlage; zurück kommen Client, Nachspiel, Daten."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    client = WindhagerHttpClient(HOST, "x", **UMFAENGE[umfang])
+    spiel = Nachspiel(name)
+    spiel.einsetzen(client)
+    await client.async_init_basic()
+    await client.async_init()
+    return client, spiel, await client.fetch_all()
+
+
+def _hat_wert(d: dict, daten: dict) -> bool | None:
+    """Ob der erste Abruf einen Wert brachte; None heißt: nicht abgefragt."""
+    from custom_components.heatnexus.lon import ungueltig
+
+    oid = d.get("oid")
+    for quelle in ("objects", "oids"):
+        if oid in (werte := daten.get(quelle) or {}):
+            wert = werte[oid]
+            if wert is None or str(wert).strip() in _OHNE_WERT:
+                return False
+            temperatur = d.get("type") == "temperature"
+            return not (ungueltig(wert, temperatur) and (d.get("nv_name") or temperatur))
+    return None
+
+
+def vertrag(devices: list[dict], daten: dict) -> dict[str, str]:
+    """Je Entität: Plattform, ab Werk an oder aus, Wert im ersten Abruf."""
+    wert = {True: "wert", False: "leer", None: "-"}
+    return {
+        d["id"]: (
+            f"{d.get('type')} {'aus' if d.get('enabled_default') is False else 'an'} "
+            f"{wert[_hat_wert(d, daten)]}"
+        )
+        for d in sorted(devices, key=lambda d: d["id"])
+    }
+
+
+def soll(name: str) -> dict[str, dict[str, str]]:
+    """Der Vertrag einer Testanlage je Umfang, abgeleitet aus der Anlage mit echten Werten."""
+    return json.loads((SOLL / f"{name}.json").read_text(encoding="utf-8"))["umfaenge"]
 
 
 class Nachspiel:
@@ -35,6 +89,8 @@ class Nachspiel:
         for oid, (dp, status) in self.daten["einzel"].items():
             self.einzel.setdefault(oid, (dp, status))
         self.anfragen: list[tuple[str, int]] = []
+        # Wie die Weboberfläche mit Zehnerseiten: `count=-1` liefert eine leere Liste.
+        self.ohne_sammelabfrage = False
 
     def metadaten(self, oid: str) -> dict | None:
         daten, status = self.einzel.get(oid, (None, 404))
@@ -49,10 +105,12 @@ class Nachspiel:
             for dp in f["datapoints"].values()
             if str(dp.get("_menu")) == str(menue)
         ]
-        if query.get("count") == "-1":
-            return eintraege, 200
+        anzahl = query.get("count")
+        if anzahl == "-1":
+            return ([] if self.ohne_sammelabfrage else eintraege), 200
         offset = int(query.get("offset", 0))
-        return eintraege[offset : offset + 10], 200
+        groesse = int(anzahl) if anzahl and anzahl.isdigit() else 10
+        return eintraege[offset : offset + groesse], 200
 
     def antwort(self, url: str):
         pfad = url.split(HOST, 1)[1]

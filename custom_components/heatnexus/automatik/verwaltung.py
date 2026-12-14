@@ -14,7 +14,7 @@ import shutil
 from types import MappingProxyType
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -36,6 +36,7 @@ from ..registrierung import (
     in_untereintrag_verschieben,
     untereintraege,
 )
+from ..sparbestand import AUTOMATIK, aus_der_anlage
 from ..texte import woerterbuch
 from . import konfig as konfig_modul
 from . import lernablage, prognoseablage, ruecknahme
@@ -155,7 +156,20 @@ def _normalisiert(roh: Any) -> dict[str, Any]:
     return {"heizkreise": ergebnis}
 
 
-def _sichern(pfad: str) -> None:
+def _kurve_zusammenfuehren(
+    alt: dict[str, Any], aenderung: dict[str, Any], jetzt: datetime
+) -> dict[str, Any]:
+    """Felder der Heizkurve einzeln übernehmen; beim Einschalten beginnen die sieben Tage „hätte“."""
+    if not isinstance(aenderung.get("heizkurve"), dict):
+        return aenderung
+    vorher = konfig_modul.heizkurve(alt.get("heizkurve"))
+    neu = {**vorher, **aenderung["heizkurve"]}
+    if neu.get("aktiv") and not vorher["aktiv"]:
+        neu["seit"] = jetzt.isoformat()
+    return {**aenderung, "heizkurve": neu}
+
+
+def datei_sichern(pfad: str) -> None:
     """Eine unlesbare Datei neben sich kopieren, bevor der nächste Schreibvorgang sie ersetzt."""
     datei = Path(pfad)
     if datei.exists():
@@ -212,7 +226,7 @@ class Verwaltung:
         except Exception:  # eine unlesbare Datei darf das Setup nicht verhindern
             _LOGGER.exception("Automatik: Store %s unlesbar, beginne ohne Einstellungen", STORE_KEY)
         try:
-            await self.hass.async_add_executor_job(_sichern, self._store.path)
+            await self.hass.async_add_executor_job(datei_sichern, self._store.path)
         except OSError as fehler:
             _LOGGER.error("Automatik: Store %s nicht gesichert: %s", STORE_KEY, fehler)
         return None
@@ -344,9 +358,9 @@ class Verwaltung:
         """Vorhersage einer Wetter-Entität, kurz zwischengespeichert; ein Fehler steht in `prognose_fehler`."""
         async with self._prognose_sperre:
             jetzt = dt_util.now()
-            if (treffer := self._prognosen.get((wetter, art))) and jetzt - treffer[
-                0
-            ] < PROGNOSE_GUELTIG:
+            treffer = self._prognosen.get((wetter, art))
+            # Eine leere gesicherte Vorhersage gilt nicht als Treffer.
+            if treffer and treffer[1] and jetzt - treffer[0] < PROGNOSE_GUELTIG:
                 return treffer[1]
             try:
                 antwort = await self.hass.services.async_call(
@@ -369,6 +383,9 @@ class Verwaltung:
                 return None
             self.prognose_fehler.pop((wetter, art), None)
             daten = list(((antwort or {}).get(wetter) or {}).get("forecast") or [])
+            if not daten:
+                # Template-Wetter rechnet erst nach dem Start; leer heißt: noch keine Vorhersage.
+                return None
             self._prognosen[(wetter, art)] = (jetzt, daten)
             self._prognose_store.async_delay_save(self._prognosen_abzug, SPEICHER_RUHIG_S)
             return daten
@@ -390,7 +407,9 @@ class Verwaltung:
 
         @callback
         def _neu() -> None:
-            self.hass.async_create_task(self._nachholen(entry))
+            entry.async_create_task(
+                self.hass, self._nachholen(entry), f"heatnexus_nachholen_{entry.entry_id}"
+            )
 
         entry.async_on_unload(
             async_dispatcher_connect(self.hass, SIGNAL_NEUE_ENTITAETEN.format(entry.entry_id), _neu)
@@ -398,14 +417,30 @@ class Verwaltung:
 
     async def _nachholen(self, entry: ConfigEntry) -> None:
         # Ein Heizkreis kann erst nach dem Vollabzug bekannt sein.
+        abgewaehlt = self._im_sparbestand(entry)
         for device_id, eintrag in list(self._daten["heizkreise"].items()):
+            if entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS:
+                return  # `eintrag_stoppen` hält an; eine neue Laufzeit bliebe danach stehen
             konfig = eintrag.get("konfig") or {}
+            if device_id in abgewaehlt:
+                continue
             if konfig.get("entry_id") == entry.entry_id and device_id not in self.laufzeiten:
                 # Eine Automatik, die nicht startet, hält weder die anderen noch den Eintrag auf.
                 try:
                     await self._starten(entry, device_id, im_hintergrund=True)
                 except Exception:  # protokolliert und gemeldet in `_starten`
                     continue
+
+    def _im_sparbestand(self, entry: ConfigEntry) -> set[str]:
+        """Die Heizkreise der Anlagen, an denen der Sparbestand die Automatik abgewählt hat."""
+        coordinators = (getattr(entry, "runtime_data", None) or {}).get("coordinators") or {}
+        return {
+            beschreibung["device_id"]
+            for host, coordinator in coordinators.items()
+            if AUTOMATIK in aus_der_anlage(entry, host)
+            for beschreibung in (coordinator.data or {}).get("devices", [])
+            if beschreibung.get("type") == "climate" and beschreibung.get("device_id")
+        }
 
     async def _starten(
         self, entry: ConfigEntry, device_id: str, im_hintergrund: bool = False
@@ -463,12 +498,15 @@ class Verwaltung:
         Ein laufender Lauf endet vorher; danach schreibt keine Automatik des Eintrags mehr.
         """
         gestoppt = [lz for lz in self.laufzeiten.values() if lz.entry_id == entry.entry_id]
+        abgewaehlt = self._im_sparbestand(entry)
         for laufzeit in gestoppt:
             laufzeit.stoppen()
         for laufzeit in gestoppt:
             await laufzeit.abwarten()
-            # Ein deaktivierter Eintrag startet nicht von selbst wieder; `3/50` liefe sonst nie ab.
-            if entry.disabled_by is not None and laufzeit.gedaechtnis.saison == NUR_WW:
+            # Ein deaktivierter Eintrag oder eine abgewählte Automatik startet nicht von selbst
+            # wieder; `3/50` liefe sonst nie ab.
+            ruht = entry.disabled_by is not None or laufzeit.device_id in abgewaehlt
+            if ruht and laufzeit.gedaechtnis.saison == NUR_WW:
                 await laufzeit.zuruecknehmen()
         self._abzug()
         for laufzeit in gestoppt:
@@ -505,6 +543,7 @@ class Verwaltung:
     async def einrichten(self, entry: ConfigEntry, roh: dict[str, Any]) -> dict[str, Any]:
         """Eine Automatik anlegen; sie startet im Beobachtungsmodus."""
         await self.laden()
+        roh = _kurve_zusammenfuehren({}, roh, dt_util.now())
         konfig = konfig_modul.pruefen({**roh, "entry_id": entry.entry_id, "modus": "beobachten"})
         if konfig is None:
             raise ValueError("Raumfühler und Wetter-Entität sind nötig.")
@@ -512,6 +551,10 @@ class Verwaltung:
         device_id = konfig["heizkreis"]
         if device_id in self.laufzeiten:
             raise ValueError("Für diesen Heizkreis gibt es schon eine Automatik.")
+        if device_id in self._im_sparbestand(entry):
+            raise ValueError(
+                "An dieser Anlage sind Automatik oder Thermostat im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lassen sie sich wieder anwählen."
+            )
         self._daten["heizkreise"][device_id] = {"konfig": konfig, "zustand": {}}
         try:
             gestartet = await self._starten(entry, device_id)
@@ -541,6 +584,7 @@ class Verwaltung:
         if eintrag is None:
             raise ValueError("Für diesen Heizkreis gibt es keine Automatik.")
         alt = eintrag["konfig"]
+        aenderung = _kurve_zusammenfuehren(alt, aenderung, dt_util.now())
         neu = konfig_modul.pruefen({**alt, **aenderung}, alt["eigene"])
         if neu is None:
             raise ValueError("Raumfühler und Wetter-Entität sind nötig.")

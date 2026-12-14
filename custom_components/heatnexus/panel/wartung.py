@@ -1,4 +1,4 @@
-"""Der Reiter „Wartung": Restlaufzeiten, Brennstoff, Zählerstände."""
+"""Der Reiter „Wartung": Restlaufzeiten, Brennstoff, Zählerstände und die Taste am Brennstoff."""
 
 from __future__ import annotations
 
@@ -16,40 +16,61 @@ from .muster import (
     WARTUNG_BRENNSTOFF_SCHLUESSEL,
 )
 
+# `43/45` Vorratsbehälter befüllt: die Taste der BioWIN mit Tages- oder Wochenbehälter.
+BEHAELTER_BEFUELLT = "43/45"
+# `43/78` Befüllgrad Lagerraum: Die Steuerung setzt ihn nach einer Lieferung auf 100 %.
+BEFUELLGRAD_LAGERRAUM = "43/78"
+
 
 def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
-    """Der Reiter „Wartung": Restlaufzeiten, Brennstoff, Zählerstände."""
+    """Der Reiter „Wartung": Restlaufzeiten, Brennstoff, Zählerstände und die Taste am Brennstoff."""
     # Jede Zeile trägt ihren Anlagenteil: An einer Anlage mit Kessel und
-    # Wärmepumpe hieße „Betriebsstunden“ sonst zweierlei.
-    alle = [(teil["name"], e) for teil in anlage["teile"] for e in teil["entitaeten"]]
+    # Wärmepumpe hieße „Betriebsstunden“ sonst zweierlei. Die Kennung des Geräts
+    # ordnet sie den Karten zu, die die Auswertung je Kessel füllt.
+    alle = [(teil, e) for teil in anlage["teile"] for e in teil["entitaeten"]]
 
     def zeilen(bedingung) -> list[dict[str, str]]:
         return [
-            {"entity": e["entity_id"], "titel": e["name"], "teil": name}
-            for name, e in alle
+            {
+                "entity": e["entity_id"],
+                "titel": e["name"],
+                "teil": teil["name"],
+                "geraet": teil.get("kennung"),
+                "adresse": e.get("adresse"),
+            }
+            for teil, e in alle
             if e["kategorie"] is None and bedingung(e)
         ]
+
+    def brennstoff(e: dict[str, Any]) -> bool:
+        if e.get("adresse") == BEFUELLGRAD_LAGERRAUM:
+            return True
+        return trifft(e, WARTUNG_BRENNSTOFF, *WARTUNG_BRENNSTOFF_SCHLUESSEL) and not trifft(
+            e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL
+        )
 
     return {
         "restlaufzeiten": zeilen(
             lambda e: trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
         ),
-        "brennstoff": zeilen(
-            lambda e: (
-                trifft(e, WARTUNG_BRENNSTOFF, *WARTUNG_BRENNSTOFF_SCHLUESSEL)
-                and not trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
-            )
-        ),
+        "brennstoff": zeilen(brennstoff),
         # Zählerstände erkennt man an der Statistikklasse, nicht am Namen.
         # `total` gehört dazu: Ein Tageswert ist ein Zählerstand, er beginnt
-        # nur jeden Tag neu.
-        "zaehler": zeilen(lambda e: e.get("state_class") in ("total_increasing", "total")),
+        # nur jeden Tag neu. Was beim Brennstoff steht, steht dort allein.
+        "zaehler": zeilen(
+            lambda e: e.get("state_class") in ("total_increasing", "total") and not brennstoff(e)
+        ),
         "weitere": zeilen(
             lambda e: (
                 trifft(e, WARTUNG_WEITERE, *WARTUNG_WEITERE_SCHLUESSEL)
                 and not trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
-                and not trifft(e, WARTUNG_BRENNSTOFF, *WARTUNG_BRENNSTOFF_SCHLUESSEL)
+                and not brennstoff(e)
                 and e.get("state_class") not in ("total_increasing", "total")
             )
         ),
+        "tasten": [
+            {"entity": e["entity_id"], "titel": e["name"], "geraet": teil.get("kennung")}
+            for teil, e in alle
+            if e.get("bereich") == "button" and e.get("adresse") == BEHAELTER_BEFUELLT
+        ],
     }

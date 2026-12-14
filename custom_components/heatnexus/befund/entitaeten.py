@@ -14,6 +14,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from ..const import DOMAIN, SIGNAL_NEUE_ENTITAETEN
+from ..texte import NameInSpracheDesEintrags
+from . import wirkung
 from .laufzeit import SIGNAL_NEU, SIGNAL_STAND, Sammler, befund_holen, unique_id
 
 # Einheit und Geräteklasse je Art; Energie je Heizgradtag in Kilowattstunden je Kelvintag.
@@ -32,7 +34,7 @@ ART: dict[str, tuple[str, SensorDeviceClass | None]] = {
 }
 
 
-class BefundSensor(SensorEntity):
+class BefundSensor(NameInSpracheDesEintrags, SensorEntity):
     """Ein Befund als Zahl; Stand und Verlässlichkeit stehen als Attribute."""
 
     _attr_has_entity_name = True
@@ -61,7 +63,9 @@ class BefundSensor(SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         b = self._befund or {}
-        return {"status": b.get("status"), "verlaesslichkeit": b.get("stufe")}
+        return {"status": b.get("status"), "verlaesslichkeit": b.get("stufe")} | wirkung.attribute(
+            b
+        )
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(
@@ -71,7 +75,7 @@ class BefundSensor(SensorEntity):
         )
 
 
-class ZielEntitaet:
+class ZielEntitaet(NameInSpracheDesEintrags):
     """Gemeinsamer Teil der Befund-Entitäten je Ziel: Sammler, Gerät und Aktualisierung."""
 
     _attr_has_entity_name = True

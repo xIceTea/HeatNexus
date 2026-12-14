@@ -11,12 +11,12 @@ export const TASTEN = `
   }
   .taste:hover { background: var(--hn-linie); }
   .taste .beschriftung { font-size: 13px; font-weight: 600; }
-  .taste.an { border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent); color: var(--hn-akzent); }
+  .taste.an { border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent); color: var(--hn-akzent-schrift); }
   .taste.an .beschriftung { text-shadow: 0 0 12px color-mix(in srgb, var(--hn-akzent) 60%, transparent); }
   /* Läuft die Ladung, bricht dieselbe Taste sie ab. Eigene Farbe statt der
      von „an": Blau mit gleichfarbigem Schein sackt auf dunklem Grund ab, und
      warm sagt, dass ein Druck hier einen Gegenbefehl auslöst. */
-  .taste.abbrechen { border-color: rgba(255, 176, 122, 0.55); color: #ffc9a3; }
+  .taste.abbrechen { border-color: color-mix(in srgb, var(--hn-warm) 55%, transparent); color: var(--hn-warm); }
   .taste.abbrechen .beschriftung { text-shadow: none; }
   /* Zweimal rot aufblitzen, wenn die Anlage einen Eingriff nicht annimmt.
      Der Grund steht klein darunter und wird sonst überlesen. */
@@ -33,9 +33,9 @@ export const TASTEN = `
     background: var(--hn-flaeche); color: inherit;
     border: 1px solid var(--hn-linie); font: inherit;
   }
-  .rueckmeldung { font-size: 11px; opacity: 0.5; min-height: 14px; }
-  .rueckmeldung.laeuft { opacity: 0.9; color: var(--hn-akzent); }
-  .rueckmeldung.erfolg { opacity: 1; color: #7bd88f; }
-  .rueckmeldung.fehler { opacity: 1; color: var(--hn-fehler); }
-  .rueckmeldung.wartet { opacity: 0.9; color: #ffab6f; }
+  .rueckmeldung { font-size: 11px; color: var(--hn-gedaempft); min-height: 14px; }
+  .rueckmeldung.laeuft { color: var(--hn-akzent-schrift); }
+  .rueckmeldung.erfolg { color: var(--hn-gut); }
+  .rueckmeldung.fehler { color: var(--hn-fehler); }
+  .rueckmeldung.wartet { color: var(--hn-warm); }
 `;

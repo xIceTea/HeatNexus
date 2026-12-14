@@ -619,6 +619,9 @@
   "info": "Maximale uitbrandttijd overschreden",
   "text": "Branderkamertemparatuur te laag"
  },
+ "FE333": {
+  "text": "Branderkamertemperatuur te laag"
+ },
  "FE338": {
   "info": "Handleiding raadplegen",
   "text": "De communicatie met de elektrostatische fijnstoffilters is onderbroken."
@@ -890,5 +893,8 @@
  "IN599": {
   "info": "Installatie offline",
   "text": "Installatie-verbinding en monitoring"
+ },
+ "IN604": {
+  "text": "Fatale fout warmteopwekker status = 3"
  }
 }

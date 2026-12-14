@@ -9,7 +9,7 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
-import { BETRIEBSARTEN } from "../ordnung.js";
+import { BETRIEBSARTEN, HEIZKREISWAHL_MAX } from "../ordnung.js";
 import { kalendertagIn, tagMonatIn, uhrzeitText, zeitzone } from "./zeit.js";
 
 // Wie auf dem Server: So lange darf ein Raumfühler denselben Wert zeigen, dann gilt er als veraltet.
@@ -19,7 +19,7 @@ export const AUTOMATIK_TAKT_MS = 60 * 1000;
 // So viele Protokolleinträge stehen, bis „Alle anzeigen“ den Rest aufklappt.
 const PROTOKOLL_KURZ = 8;
 // Nach diesen Zuständen kehrt die Steuerung von selbst zum Programm zurück, wenn ihre Dauer abläuft.
-const MIT_ABLAUF = new Set(["sonnentag", "heizpause"]);
+const MIT_ABLAUF = new Set(["sonnentag", "heizpause", "heizkurve"]);
 
 export const FELDER = [
   { name: "grenze_versatz", hilfe: "Die Automatik richtet sich nach der Heizgrenze der Steuerung (TA Heizbetrieb) und verschiebt sie um diesen Wert. Negativ schaltet früher auf nur Warmwasser. Die Ausrichtung setzt ihn; hier lässt er sich fein einstellen.", titel: "Abstand zur Heizgrenze", einheit: "K", schritt: 0.5 },
@@ -60,6 +60,7 @@ export const AUTOMATIK_SYMBOLE = {
   heizpause: "mdi:pause-circle-outline",
   nur_ww: "mdi:water-boiler",
   abwesend: "mdi:home-export-outline",
+  heizkurve: "mdi:chart-line-variant",
   pausiert: "mdi:timer-pause-outline",
   fenster: "mdi:window-open-variant",
   sicherheit: "mdi:shield-alert-outline",
@@ -72,6 +73,7 @@ export const ZUSTAENDE = {
   nur_ww: "Nur Warmwasser",
   heizpause: "Heizpause",
   abwesend: "Abwesend",
+  heizkurve: "Adaptive Heizkurve",
   pausiert: "Pausiert",
   fenster: "Fenster offen",
   keine_daten: "Keine Daten",
@@ -98,7 +100,7 @@ export const BEWERTUNGEN = {
   fenster: "Fenster",
   beginn: "Ab",
   sonne: "Sonne",
-  vorrang: "Vorrang",
+  vorrang: "Fremdwärme",
   raeume: "Räume",
   thermostate: "Thermostate",
   at_gedaempft: "Gedämpfte AT",
@@ -156,7 +158,7 @@ export function kelvin(wert) {
 
 /** Temperatur mit Komma und Einheit; ohne Wert ein Strich. */
 function grad(wert) {
-  return wert === null || wert === undefined ? "–" : `${zahl(wert)} °C`;
+  return wert === null || wert === undefined ? "–" : `${zahl(wert)}\u202f°C`;
 }
 
 // Betriebsarten des Heizkreises (`2/9`), die einen Eingriff aufhalten; deckt sich mit `regel.SONDERBETRIEB`.
@@ -226,9 +228,9 @@ function beginnAussage(b, t) {
   return t("Sonnenfenster vorbei ({zeit})", { zeit: b.schwelle });
 }
 
-/** Die Vorrangquelle mit Namen; ohne Namen das Wort „Vorrangquelle“. */
+/** Die Fremdwärmequelle mit Namen; ohne Namen das Wort „Fremdwärmequelle“. */
 function vorrangAussage(b, t) {
-  const quelle = b.quelle || t("Vorrangquelle");
+  const quelle = b.quelle || t("Fremdwärmequelle");
   if (!b.erfuellt) return t("{quelle} liefert nicht", { quelle });
   if (b.wert === null || b.wert === undefined) return t("{quelle} liefert", { quelle });
   return t("{quelle} liefert seit {minuten} min", { quelle, minuten: zahl(b.wert, 0) });
@@ -280,8 +282,8 @@ export function schalterKnopf(an, darf, klein = false) {
 
 /** Ein Raum mit Ist, eigenem Ziel und Wärmeanforderung. */
 export function raumzeile(raum, t = (text) => text) {
-  let text = `${raum.name} ${zahl(raum.wert)} °C`;
-  if (raum.ziel !== null && raum.ziel !== undefined) text += ` → ${zahl(raum.ziel)} °C`;
+  let text = `${raum.name} ${zahl(raum.wert)}\u202f°C`;
+  if (raum.ziel !== null && raum.ziel !== undefined) text += ` → ${zahl(raum.ziel)}\u202f°C`;
   if (raum.heizt) text += ` · ${t("heizt")}`;
   if (raum.aus) text += ` · ${t("aus")}`;
   return text;
@@ -292,9 +294,9 @@ export function vorhanden(wert) {
   return wert !== null && wert !== undefined;
 }
 
-/** Uhrzeit aus einem ISO-Zeitpunkt, in Zone und Zeitformat aus Home Assistant. */
-export function uhrAus(iso, hass) {
-  return uhrzeitText(iso, hass);
+/** Uhrzeit aus einem ISO-Zeitpunkt, in Zone und Zeitformat aus Home Assistant und der Sprache des Panels. */
+export function uhrAus(iso, hass, sprache) {
+  return uhrzeitText(iso, hass, sprache);
 }
 
 /** Datum „T.M.“ aus einem Zeitpunkt; ohne Zone in der des Browsers. */
@@ -322,13 +324,75 @@ export const AutomatikMixin = (Basis) =>
       );
       // Im gemeinsamen Raster aller Anlagen sagt erst die Anlage, welcher Kreis gemeint ist.
       const mitAnlage = !anlage && this._anlagen().length > 1;
-      return kreise.flatMap((roh) => {
-        const kreis = mitAnlage && roh.anlage ? { ...roh, name: `${roh.anlage} · ${roh.name}` } : roh;
-        // Unter „Alle“ steht jeder Kreis in der Sprache seiner Anlage, wie die übrigen Reiter.
-        const eigene = mitAnlage && this._anlagen().find((a) => a.id && a.id === kreis.anlage_id);
-        if (!eigene) return this._automatikKreisKarten(kreis, daten);
-        return this._kartenInSprache(eigene, (sicht) => sicht._automatikKreisKarten(kreis, daten));
+      const sichtVon = (roh) => this._sicht(this._anlagen().find((a) => a.id && a.id === roh.anlage_id));
+      const benannt = kreise.map((roh) => (mitAnlage && roh.anlage ? { ...roh, name: `${roh.anlage} · ${sichtVon(roh)._t(roh.name)}` } : roh));
+      // Mehrere Heizkreise stehen nicht untereinander: Chips wählen einen, nur er steht darunter.
+      const ort = anlage && anlage.id ? anlage.id : "*alle";
+      const gemerkt = (this._einstellungen().heizkreis_wahl || {})[ort];
+      const kreis = benannt.find((k) => k.heizkreis === gemerkt) || benannt[0];
+      if (!kreis) return [];
+      // Unter „Alle“ steht jeder Kreis in der Sprache seiner Anlage, wie die übrigen Reiter.
+      const ihre = mitAnlage && this._anlagen().find((a) => a.id && a.id === kreis.anlage_id);
+      const bauen = (sicht) => sicht._automatikMitWahl(ort, benannt, kreis, daten);
+      return ihre ? this._kartenInSprache(ihre, bauen) : bauen(this);
+    }
+
+    /** Die Karten des gewählten Kreises; bei mehreren Kreisen stehen die Chips oben in seinem Block. */
+    _automatikMitWahl(ort, kreise, kreis, daten) {
+      const karten = this._automatikKreisKarten(kreis, daten);
+      if (kreise.length < 2 || !karten.length) return karten;
+      const bereich = karten[0].knoten.classList.contains("automatik-bereich") ? karten[0].knoten : document.createElement("div");
+      if (bereich !== karten[0].knoten) {
+        bereich.className = "automatik-bereich";
+        bereich.appendChild(karten[0].knoten);
+      }
+      const sauber = (teil) => String(teil).replace(/[^A-Za-z0-9_-]/g, "-");
+      const ids = { bereich: `automatik-kreis-${sauber(ort)}`, chip: (heizkreis) => `automatik-chip-${sauber(ort)}-${sauber(heizkreis)}` };
+      bereich.id = ids.bereich;
+      bereich.setAttribute("role", "tabpanel");
+      bereich.setAttribute("aria-labelledby", ids.chip(kreis.heizkreis));
+      bereich.prepend(this._automatikKreiswahl(ort, kreise, kreis, ids));
+      return [{ ...karten[0], knoten: bereich, breite: 3 }, ...karten.slice(1)];
+    }
+
+    /**
+     * Die Heizkreise als Chips wie die Anlagenwahl; die Wahl gilt je Nutzer und Anlage. Die Leiste
+     * bedient das Panel und spricht dessen Sprache; jeder Name steht in der Sprache seiner Anlage.
+     */
+    _automatikKreiswahl(ort, kreise, gewaehlt, ids) {
+      const panel = this._sicht(null);
+      const wahl = document.createElement("div");
+      wahl.className = "waehler automatik-kreiswahl";
+      wahl.setAttribute("role", "tablist");
+      wahl.setAttribute("lang", panel._panelSprache());
+      wahl.setAttribute("aria-label", panel._t("Heizkreis wählen"));
+      kreise.forEach((kreis) => {
+        const anlage = this._anlagen().find((a) => a.id && a.id === kreis.anlage_id);
+        const taste = document.createElement("button");
+        taste.type = "button";
+        taste.id = ids.chip(kreis.heizkreis);
+        taste.setAttribute("role", "tab");
+        taste.setAttribute("aria-selected", String(kreis === gewaehlt));
+        taste.setAttribute("aria-controls", ids.bereich);
+        taste.dataset.heizkreis = kreis.heizkreis;
+        taste.textContent = this._sicht(anlage)._t(kreis.name);
+        if (anlage && anlage.sprache) taste.setAttribute("lang", anlage.sprache);
+        // Eine offene Empfehlung eines anderen Kreises bleibt sichtbar, wie der Punkt am Reiter.
+        const empfehlung = kreis.empfehlung && kreis.konfig && kreis.konfig.aktiv && kreis.konfig.modus === "empfehlen";
+        if (empfehlung) {
+          taste.classList.add("punkt");
+          taste.title = panel._t("Empfehlung offen");
+        }
+        taste.addEventListener("click", (ereignis) => {
+          this._tastaturFokus = ereignis.detail === 0 ? `[data-heizkreis="${kreis.heizkreis}"]` : null;
+          const bisher = Object.entries(this._einstellungen().heizkreis_wahl || {}).filter(([schluessel]) => schluessel !== ort);
+          const neu = Object.fromEntries([...bisher, [ort, kreis.heizkreis]].slice(-HEIZKREISWAHL_MAX));
+          this._einstellungSetzen({ heizkreis_wahl: neu }, "Die Wahl des Heizkreises konnte nicht gespeichert werden.");
+        });
+        wahl.appendChild(taste);
       });
+      this._reiterTastatur(wahl);
+      return wahl;
     }
 
     /** Die Karten eines Heizkreises: Einladung, oder Bereich und Protokoll. */
@@ -450,8 +514,10 @@ export const AutomatikMixin = (Basis) =>
       const darf = !!daten.darf_aendern;
       const kopf = karte.querySelector(".kartenkopf");
       const marke = document.createElement("span");
-      marke.className = `automatik-marke z-${kreis.zustand}`;
-      marke.textContent = this._t(ZUSTAENDE[kreis.zustand] || kreis.zustand);
+      // Im Programm, aber an der Steuerung abgeschaltet: Die Marke sagt das, statt „Heizen nach Programm“.
+      const aus = kreis.zustand === "programm" && !!kreis.heizkreis_aus;
+      marke.className = `automatik-marke z-${aus ? "steuerung-aus" : kreis.zustand}`;
+      marke.textContent = this._t(aus ? "Heizkreis aus" : ZUSTAENDE[kreis.zustand] || kreis.zustand);
       if (kreis.konfig.modus === "beobachten" && kreis.konfig.aktiv) {
         marke.textContent += ` · ${this._t("beobachtet")}`;
       }
@@ -561,10 +627,10 @@ export const AutomatikMixin = (Basis) =>
       const entitaeten = kreis.entitaeten || {};
       this._klickbar(teil(this._tMit("{zahl} von {budget} Eingriffen heute", { zahl: k.eingriffe ?? 0, budget: k.budget ?? "–" })), entitaeten.eingriffe);
       if (k.fruehester_beginn) {
-        this._klickbar(teil(this._tMit("Frühester Beginn {zeit}", { zeit: uhrAus(k.fruehester_beginn, this._hass) })), entitaeten.naechste_entscheidung);
+        this._klickbar(teil(this._tMit("Frühester Beginn {zeit}", { zeit: uhrAus(k.fruehester_beginn, this._hass, this._panelSprache()) })), entitaeten.naechste_entscheidung);
       }
       if (k.modus_seit && kreis.zustand !== "programm" && ZUSTAENDE[kreis.zustand]) {
-        teil(this._tMit("{modus} seit {zeit}", { modus: this._t(ZUSTAENDE[kreis.zustand]), zeit: uhrAus(k.modus_seit, this._hass) }));
+        teil(this._tMit("{modus} seit {zeit}", { modus: this._t(ZUSTAENDE[kreis.zustand]), zeit: uhrAus(k.modus_seit, this._hass, this._panelSprache()) }));
       }
       return meta;
     }
@@ -615,6 +681,15 @@ export const AutomatikMixin = (Basis) =>
       if (empfohlen) return empfohlen;
       const pausiert = kreis.zustand === "pausiert";
       const beobachtet = kreis.konfig.modus === "beobachten" && kreis.konfig.aktiv;
+      if (!pausiert && !beobachtet && kreis.messblock === "haette") {
+        const messung = document.createElement("div");
+        messung.className = "automatik-hinweis";
+        const satz = document.createElement("div");
+        satz.className = "text";
+        satz.textContent = this._t("In dieser Woche der Messung merkt die Automatik Eingriffe nur vor. Schutz bei Gefahr und die Rücknahme eigener Eingriffe laufen weiter.");
+        messung.append(satz);
+        return messung;
+      }
       if (!pausiert && !beobachtet) return null;
       const hinweis = document.createElement("div");
       hinweis.className = "automatik-hinweis";
@@ -661,7 +736,7 @@ export const AutomatikMixin = (Basis) =>
         const text = document.createElement("span");
         text.className = "anstehend";
         text.textContent = a.halten_bis
-          ? this._tMit("Hält bis {zeit}", { zeit: uhrAus(a.halten_bis, this._hass) })
+          ? this._tMit("Hält bis {zeit}", { zeit: uhrAus(a.halten_bis, this._hass, this._panelSprache()) })
           : this._tMit("{zustand} in Sicht – {n} von {noetig}", {
               zustand: this._t(ZUSTAENDE[a.zustand] || a.zustand),
               n: a.zaehler,
@@ -698,7 +773,7 @@ export const AutomatikMixin = (Basis) =>
       const zeile = document.createElement("li");
       const zeit = document.createElement("span");
       zeit.className = "zeit";
-      zeit.textContent = uhrAus(e.zeit, this._hass);
+      zeit.textContent = uhrAus(e.zeit, this._hass, this._panelSprache());
       const inhalt = document.createElement("div");
       inhalt.className = "inhalt";
       const kopf = this._laufKopf(e);
@@ -816,7 +891,7 @@ export const AutomatikMixin = (Basis) =>
       const zeile = document.createElement("li");
       const zeit = document.createElement("span");
       zeit.className = "zeit";
-      zeit.textContent = uhrAus(new Date(eintrag.zeit), this._hass);
+      zeit.textContent = uhrAus(new Date(eintrag.zeit), this._hass, this._panelSprache());
       const inhalt = document.createElement("div");
       inhalt.className = "inhalt";
       const text = document.createElement("div");

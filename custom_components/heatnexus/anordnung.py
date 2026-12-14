@@ -117,8 +117,14 @@ PUFFERWERTE = ("zwei", "drei")
 VERBINDUNGSANZEIGEN = ("probleme", "immer")
 # Muss zu `VERBINDUNG_MS` in `frontend/ordnung.js` passen.
 VERBINDUNG_MS = ("an", "aus")
+# Muss zu `PLAKETTEN_ORTE` in `frontend/ordnung.js` passen.
+PLAKETTEN_ORTE = ("status", "schaubild")
 # Muss zu `ZP_SCHALTZEITEN` in `frontend/ordnung.js` passen.
 ZP_SCHALTZEITEN = ("tabelle", "spur")
+# Muss zu `ZP_KARTEN` in `frontend/ordnung.js` passen.
+ZP_KARTEN = ("zusammen", "getrennt")
+# Farbskala der Spuren in den Zeitprogrammen. Muss zu `ZP_FARBSKALEN` in `frontend/ordnung.js` passen.
+ZP_FARBSKALEN = ("waerme", "akzent", "blaurot")
 # Farben der Beschriftung im Schaubild, frei gewählt. Muss zu `BESCHRIFTUNG` in
 # `frontend/ordnung.js` passen; die Deckkraft steht in Prozent.
 FARBE = vol.Match(r"^#[0-9a-fA-F]{6}$")
@@ -131,7 +137,64 @@ ERZEUGERWAHL = vol.All(
     {vol.Match(r"^(anlage|alle):[0-9a-zA-Z_-]{1,64}$"): bool}, vol.Length(max=ERZEUGER_MAX)
 )
 
-# Jede Einstellung gilt für die ganze Oberfläche, nicht für eine Anlage.
+# Kennwerte der Auswertung, die die Übersicht in „Im Blick“ zeigt: je Anlage eine Liste aus
+# „<anlagenteil>|<art>“. Muss zu `IM_BLICK_MAX` und `IM_BLICK_ANLAGEN` in `frontend/ordnung.js` passen.
+IM_BLICK_MAX = 24
+IM_BLICK_ANLAGEN = 32
+IM_BLICK = vol.All(
+    {_kennung: vol.All([_kennung], vol.Length(max=IM_BLICK_MAX))},
+    vol.Length(max=IM_BLICK_ANLAGEN),
+)
+
+# Tasten, die die Übersicht im Schnellzugriff zeigt: je Anlage eine Liste aus „<teil-kennung>|<art>“.
+# Muss zu `SCHNELLZUGRIFF_WAHL_MAX` und `SCHNELLZUGRIFF_WAHL_ANLAGEN` in `frontend/ordnung.js` passen.
+SCHNELLZUGRIFF_WAHL_MAX = 12
+SCHNELLZUGRIFF_WAHL_ANLAGEN = 32
+
+
+def _ohne_doppelte(kennungen: list[str]) -> list[str]:
+    """Eine Taste steht einmal in der Wahl, an der Stelle ihrer ersten Nennung."""
+    return list(dict.fromkeys(kennungen))
+
+
+SCHNELLZUGRIFF_WAHL = vol.All(
+    {_kennung: vol.All([_kennung], _ohne_doppelte, vol.Length(max=SCHNELLZUGRIFF_WAHL_MAX))},
+    vol.Length(max=SCHNELLZUGRIFF_WAHL_ANLAGEN),
+)
+
+# Reihenfolge der Einträge im Systemstatus je Anlage, als „status:…“, „erzeuger:…“, „leitwert:…“ oder
+# „regelung“. Muss zu `STATUS_ORDNUNG_MAX` und `STATUS_ORDNUNG_ANLAGEN` in `frontend/ordnung.js` passen.
+STATUS_ORDNUNG_MAX = 64
+STATUS_ORDNUNG_ANLAGEN = 32
+STATUS_ORDNUNG = vol.All(
+    {_kennung: vol.All([_kennung], _ohne_doppelte, vol.Length(max=STATUS_ORDNUNG_MAX))},
+    vol.Length(max=STATUS_ORDNUNG_ANLAGEN),
+)
+
+# Ausgeblendete Gruppen der Auswertung, je „<anlage>|<art>|<gerät>“. Muss zu `GRUPPEN_MAX` in `frontend/ordnung.js` passen.
+GRUPPEN_MAX = 128
+GRUPPENLISTE = vol.All([_kennung], vol.Length(max=GRUPPEN_MAX))
+
+# Breite Kacheln der Auswertung, je „<anlage>|<anlagenteil>|<art>“. Muss zu `KACHELN_BREIT_MAX` in `frontend/ordnung.js` passen.
+KACHELN_BREIT_MAX = 256
+KACHELLISTE = vol.All([_kennung], vol.Length(max=KACHELN_BREIT_MAX))
+
+# Ausgeblendete Hinweise der Auswertung, je „<anlage>|<anlagenteil>|<art>“. Muss zu `HINWEISE_MAX` in `frontend/ordnung.js` passen.
+HINWEISE_MAX = 128
+HINWEISLISTE = vol.All([_kennung], vol.Length(max=HINWEISE_MAX))
+
+# Der gewählte Heizkreis der Automatik je Anlage, „*alle“ für alle Anlagen zusammen.
+# Muss zu `HEIZKREISWAHL_MAX` in `frontend/ordnung.js` passen.
+HEIZKREISWAHL_MAX = 32
+HEIZKREISWAHL = vol.All({_kennung: _kennung}, vol.Length(max=HEIZKREISWAHL_MAX))
+# Einstellungen, die „Zurücksetzen“ eines Reiters mit dessen Anordnung löscht; muss zu
+# `MIT_DEM_REITER` in `frontend/ordnung.js` passen.
+MIT_DEM_REITER = {
+    "uebersicht": ("im_blick", "schnellzugriff", "status_ordnung"),
+    "befund": ("gruppen_versteckt", "kacheln_breit"),
+}
+
+# Jede Einstellung gilt für die ganze Oberfläche; `im_blick`, `schnellzugriff` und `status_ordnung` tragen die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
         # Alte Werte schickt ein Browser mit dem Stand vor dem Update; sie werden übersetzt.
@@ -147,13 +210,25 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("puffer_werte"): vol.In(PUFFERWERTE),
         vol.Optional("verbindung"): vol.In(VERBINDUNGSANZEIGEN),
         vol.Optional("verbindung_ms"): vol.In(VERBINDUNG_MS),
+        vol.Optional("plaketten"): vol.In(PLAKETTEN_ORTE),
         vol.Optional("zeitprogramme"): vol.In(ZP_SCHALTZEITEN),
+        vol.Optional("zp_karten"): vol.In(ZP_KARTEN),
+        vol.Optional("zp_farbskala"): vol.In(ZP_FARBSKALEN),
         vol.Optional("beschriftung_grund"): FARBE,
         vol.Optional("beschriftung_deckkraft"): DECKKRAFT,
         vol.Optional("beschriftung_schrift"): FARBE,
         vol.Optional("reiter"): REITERLISTE,
         vol.Optional("reiter_versteckt"): REITERLISTE,
         vol.Optional("erzeuger"): ERZEUGERWAHL,
+        vol.Optional("im_blick"): IM_BLICK,
+        vol.Optional("schnellzugriff"): SCHNELLZUGRIFF_WAHL,
+        vol.Optional("status_ordnung"): STATUS_ORDNUNG,
+        # Ob die Vorschau im Fenster „Darstellung“ eingeklappt ist.
+        vol.Optional("vorschau_zu"): bool,
+        vol.Optional("gruppen_versteckt"): GRUPPENLISTE,
+        vol.Optional("kacheln_breit"): KACHELLISTE,
+        vol.Optional("hinweise_versteckt"): HINWEISLISTE,
+        vol.Optional("heizkreis_wahl"): HEIZKREISWAHL,
     }
 )
 
@@ -235,17 +310,21 @@ async def einstellungen_setzen(
 async def anordnung_zuruecksetzen(
     hass: HomeAssistant, benutzer_id: str, reiter: str | None = None
 ) -> None:
-    """Auf die Standardanordnung zurückgehen – ein Reiter oder alle."""
+    """Auf die Standardanordnung zurückgehen – ein Reiter oder alle; die Darstellung bleibt."""
     alle = dict(await _laden(hass))
-    if reiter is None:
-        alle.pop(benutzer_id, None)
+    eigene = dict(alle.get(benutzer_id) or {})
+    reiterliste = REITER if reiter is None else (reiter,)
+    mit_reiter = {k for r in reiterliste for k in MIT_DEM_REITER.get(r, ())}
+    for r in reiterliste:
+        eigene.pop(r, None)
+    if any(k in (eigene.get(EINSTELLUNGEN) or {}) for k in mit_reiter):
+        eigene[EINSTELLUNGEN] = {
+            k: v for k, v in eigene[EINSTELLUNGEN].items() if k not in mit_reiter
+        }
+    if eigene:
+        alle[benutzer_id] = eigene
     else:
-        eigene = dict(alle.get(benutzer_id) or {})
-        eigene.pop(reiter, None)
-        if eigene:
-            alle[benutzer_id] = eigene
-        else:
-            alle.pop(benutzer_id, None)
+        alle.pop(benutzer_id, None)
     await _sichern(hass, alle)
 
 

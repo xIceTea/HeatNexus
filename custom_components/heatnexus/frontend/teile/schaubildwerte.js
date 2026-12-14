@@ -11,6 +11,8 @@ import { MODUL, teilAn } from "./strang.js";
 const UNTER_AB = 100;
 // Das bisherige Maß der Oberfläche; es gilt, wo es keine Darstellung gibt.
 const FAKTOR_STANDARD = 1.25;
+// Eine Kennung ohne Eintrag in der Registry; darunter schreibt `formatEntityState` das Attribut wie einen Sensor.
+const FUEHLER = "sensor.heatnexus_raumtemperatur_vom_thermostat";
 
 export const SchaubildWerteMixin = (Basis) =>
   class extends Basis {
@@ -48,8 +50,32 @@ export const SchaubildWerteMixin = (Basis) =>
 
     /** Ohne Wert keine Zahl; der Befüllgrad bleibt auch bei 0 % weg. */
     _wertDa(eintrag) {
+      if (eintrag.attribut) return this._attributwert(eintrag) !== null;
       if (!this._hatWert(eintrag.entity)) return false;
       return !eintrag.fuellgrad || (this._zahl(eintrag.entity) || 0) > 0;
+    }
+
+    /** Die Raumtemperatur vom Thermostat: eine Zahl aus seinen Attributen, ohne sie `null`. */
+    _attributwert(eintrag) {
+      const zustand = this._zustand(eintrag.entity);
+      const wert = zustand && zustand.attributes ? zustand.attributes[eintrag.attribut] : null;
+      return wert === null || wert === undefined || !Number.isFinite(Number(wert)) ? null : Number(wert);
+    }
+
+    /**
+     * Das Attribut des Thermostats, geschrieben wie ein Temperaturfühler daneben. Stellen wie
+     * `ClimateEntity.precision` ab Werk: Zehntel in °C, ganze Grad in °F.
+     */
+    _markentext(eintrag) {
+      if (!eintrag.attribut) return this._text(eintrag.entity);
+      const wert = this._attributwert(eintrag);
+      if (wert === null) return "–";
+      const einheit = ((this._hass.config && this._hass.config.unit_system) || {}).temperature || "°C";
+      const attributes = { unit_of_measurement: einheit, device_class: "temperature", state_class: "measurement" };
+      const fuehler = { entity_id: FUEHLER, state: wert.toFixed(einheit === "°C" ? 1 : 0), attributes };
+      const text = this._zahlZustand(FUEHLER, fuehler);
+      if (text) return text;
+      return this._hass.formatEntityState ? this._hass.formatEntityState(fuehler) : `${fuehler.state} ${einheit}`;
     }
 
     /** Die Zahlen an den Anlagenteilen einer Reihe. */
@@ -61,17 +87,43 @@ export const SchaubildWerteMixin = (Basis) =>
       });
     }
 
-    /** Die Zahlen als Marken auf der Fläche `huelle`. */
+    /** Die Werte je Wärmequelle mit mehr als einer Zahl, in der Reihenfolge Temperatur, Vorlauf, Rücklauf. */
+    _quellengruppen(werte) {
+      const gruppen = new Map();
+      werte.filter((eintrag) => eintrag.quelle).forEach((eintrag) => {
+        if (!gruppen.has(eintrag.left)) gruppen.set(eintrag.left, []);
+        gruppen.get(eintrag.left).push(eintrag);
+      });
+      return [...gruppen.values()].filter((gruppe) => gruppe.length > 1);
+    }
+
+    /** Der Tooltip der Hauptmarke einer Quelle: jeder ihrer Werte mit Namen. */
+    _quellentitel(gruppe) {
+      return gruppe
+        .filter((eintrag) => this._wertDa(eintrag))
+        .map((eintrag) => `${eintrag.beschriftung || eintrag.name || ""} ${this._markentext(eintrag)}`.trim())
+        .join(", ");
+    }
+
+    /** Die Zahlen als Marken auf der Fläche `huelle`. Am Handy zeigt eine Quelle nur ihre erste Marke mit Wert. */
     _wertmarken(huelle, anlage, werte = this._zahlwerte(anlage)) {
+      const quellen = this._quellengruppen(werte);
       werte.forEach((eintrag) => {
         const marke = document.createElement("div");
         marke.className = eintrag.fuellgrad ? "marke-wert fuellgrad" : "marke-wert";
+        const gruppe = quellen.find((werteDerQuelle) => werteDerQuelle.includes(eintrag));
         marke.style.left = eintrag.left;
         marke.style.top = eintrag.top;
         // Im Bild steht beim Behälter nur die Zahl; der Name erscheint beim Überfahren.
         if (eintrag.fuellgrad) marke.title = eintrag.name;
         huelle.appendChild(this._klickbar(marke, eintrag.entity));
         this._bindungen.push(() => {
+          const haupt = gruppe && gruppe.find((werteDerQuelle) => this._wertDa(werteDerQuelle)) === eintrag;
+          if (gruppe) {
+            marke.classList.toggle("quelle-haupt", haupt);
+            marke.classList.toggle("quelle-neben", !haupt);
+            marke.title = "";
+          }
           // Ohne Wert keine Marke: Ein „–" mitten im Heizkörper sah aus wie ein
           // Symbol und nicht wie ein fehlender Messwert.
           const da = this._wertDa(eintrag);
@@ -86,7 +138,8 @@ export const SchaubildWerteMixin = (Basis) =>
             name.textContent = eintrag.beschriftung;
             marke.append(name, " ");
           }
-          marke.append(this._text(eintrag.entity));
+          marke.append(this._markentext(eintrag));
+          if (haupt) marke.title = this._quellentitel(gruppe);
         });
       });
     }
@@ -115,7 +168,7 @@ export const SchaubildWerteMixin = (Basis) =>
         this._bindungen.push(() => {
           const da = this._wertDa(eintrag);
           zeile.hidden = !da;
-          zahl.textContent = da ? this._text(eintrag.entity) : "";
+          zahl.textContent = da ? this._markentext(eintrag) : "";
         });
       });
       return leiste;

@@ -42,7 +42,35 @@ STATUSZEILEN = statuszeilen.WAERMEPUMPE
 KESSELART: str | None = "waermepumpe"
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
-NAMEN: dict[str, str] = {}
+NAMEN: dict[str, str] = {
+    # Heißt wie `50/5` Betriebswahl; `51/100` Betriebswahl wählt den Betrieb der ganzen Anlage.
+    "51/100": "Anlagenbetriebswahl",
+    # Die Herstellernamen von `52/0` und `52/5` passen nicht zur Größe, die der Regler dort führt.
+    "52/0": "Wärmeleistung",
+    "52/5": "Umwälzpumpe Stellwert",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "20/91": "Verbraucher Sollwerte Heizkreise",
+    "20/92": "Verbraucher Sollwerte Warmwasser",
+    "20/95": "EnergyMode",
+    "20/123": "Verbraucher Sollwerte Puffer",
+    "50/0": "WE Sperre",
+    "50/8": "WEZ Verfügbar",
+    "50/9": "WEZ Freigabe",
+    "50/10": "Vorgabe WE Betriebsart",
+    "51/10": "Aktuelle WE Betriebsart",
+    "51/15": "Abtaubedarfsankündigung",
+    "51/20": "Aktuelle thermische Senkenleistung",
+    "51/55": "Begrenzung der Verdichterdrehzahl",
+    "52/58": "Starts Abtauen",
+    "52/71": "Expansionsventilöffnungsgrad ZE",
+    "52/73": "WE Frostschutztemperatur",
+}
+
+# Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.
+WAEHLBAR: dict[str, tuple[int, ...]] = {"50/5": (1, 2, 3, 4, 5)}
+
+# Öffnet am Bediengerät einen Zugang von außen; das entscheidet man dort, nicht aus Home Assistant.
+SCHREIBSPERRE: dict[str, str] = {"51/114": "immer"}
 
 NUR_BUS: tuple[str, ...] = ()
 

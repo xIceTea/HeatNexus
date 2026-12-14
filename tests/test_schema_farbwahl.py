@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -146,3 +147,184 @@ def test_jede_fassung_hat_eine_palette(farben, tmp_path):
         f"{satz}_{fassung}" for satz, fassungen in farben.FASSUNGEN.items() for fassung in fassungen
     }
     assert set(paletten) == erwartet
+
+
+def _leuchtdichte(hexfarbe: str) -> float:
+    kanaele = [int(hexfarbe[stelle : stelle + 2], 16) / 255 for stelle in (1, 3, 5)]
+    linear = [k / 12.92 if k <= 0.04045 else ((k + 0.055) / 1.055) ** 2.4 for k in kanaele]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _kontrast(a: str, b: str) -> float:
+    hell, dunkel = sorted((_leuchtdichte(a), _leuchtdichte(b)), reverse=True)
+    return (hell + 0.05) / (dunkel + 0.05)
+
+
+def _mischen(a: str, b: str, anteil: float) -> str:
+    """`color-mix(in srgb, a anteil, b)` als Hexwert."""
+    kanaele = [
+        round(int(a[i : i + 2], 16) * anteil + int(b[i : i + 2], 16) * (1 - anteil))
+        for i in (1, 3, 5)
+    ]
+    return "#" + "".join(f"{k:02x}" for k in kanaele)
+
+
+def _aufgeloest(palette: dict, name: str) -> str:
+    """Ein Wert der Palette; `var(--x)` zeigt auf einen anderen Wert, `color-mix` mischt zwei."""
+    wert = palette[name]
+    while wert.startswith("var("):
+        wert = palette[wert[4:-1]]
+    mix = re.fullmatch(r"color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, var\((--[\w-]+)\)\)", wert)
+    if mix:
+        a, b = _aufgeloest(palette, mix[1]), _aufgeloest(palette, mix[3])
+        return _mischen(a, b, int(mix[2]) / 100)
+    return wert
+
+
+@pytest.fixture(scope="module")
+def paletten(tmp_path_factory):
+    if shutil.which("node") is None:
+        pytest.skip("node nicht vorhanden")
+    return _im_browser(
+        tmp_path_factory.mktemp("paletten"), "console.log(JSON.stringify(o.PALETTEN));"
+    )
+
+
+def test_windhager_dunkel_ist_anthrazit_ohne_blaustich(paletten):
+    satz = paletten["windhager_dunkel"]
+    for name in ("--hn-grund", "--hn-karte", "--hn-linie", "--hn-flaeche", "--hn-gedaempft"):
+        r, g, b = (int(satz[name][stelle : stelle + 2], 16) for stelle in (1, 3, 5))
+        assert max(r, g, b) - min(r, g, b) <= 4, name
+    assert _kontrast(satz["--hn-karte"], satz["--hn-grund"]) >= 1.15
+
+
+@pytest.mark.parametrize("fassung", ["windhager_hell", "windhager_dunkel"])
+def test_windhager_schrift_haelt_den_kontrast(paletten, fassung):
+    satz = paletten[fassung]
+    for flaeche in ("--hn-karte", "--hn-grund"):
+        for schrift in ("--hn-text", "--hn-gedaempft", "--hn-akzent"):
+            wert = _kontrast(_aufgeloest(satz, schrift), _aufgeloest(satz, flaeche))
+            assert wert >= 4.5, (schrift, flaeche, round(wert, 2))
+    haupttaste = _kontrast(
+        _aufgeloest(satz, "--hn-haupttaste-text"), _aufgeloest(satz, "--hn-haupttaste")
+    )
+    assert haupttaste >= 4.5
+
+
+@pytest.mark.parametrize("fassung", ["windhager_hell", "windhager_dunkel"])
+def test_windhager_faerbt_nur_auswahl_und_haupttaste_rot(paletten, fassung):
+    """Verwerfen steht neutral; das Rot bleibt Auswahl, Reiter und „Übernehmen“."""
+    satz = paletten[fassung]
+    assert satz["--hn-verwerfen-text"] == "var(--hn-text)"
+    assert _aufgeloest(satz, "--hn-haupttaste-text") == "#ffffff"
+
+
+def test_werte_und_marken_setzt_kein_satz(paletten):
+    """Werte stehen in Textfarbe, Marken gedämpft, in jedem Satz; die Rollen stehen nur in `grund.js`."""
+    grund = (KOMPONENTE / "frontend" / "stil" / "grund.js").read_text(encoding="utf-8")
+    assert "--hn-wert: var(--hn-text);" in grund
+    assert "--hn-marke: var(--hn-gedaempft);" in grund
+    gesetzt = [
+        f"{name} {rolle}"
+        for name, satz in paletten.items()
+        for rolle in ("--hn-wert", "--hn-marke")
+        if rolle in satz
+    ]
+    assert not gesetzt, gesetzt
+
+
+@pytest.mark.parametrize("deckung", [0.12, 0.15, 0.18])
+def test_schrift_im_akzent_haelt_auf_getoenter_flaeche(paletten, deckung):
+    """Chips, „?“ und Linien tragen Akzentschrift auf einem Hauch Akzent; das hält 4,5:1 auf jedem Grund.
+
+    Marken stehen gedämpft; ihren Hauch prüft `test_oberflaeche_rollen_kontrast.py` je Stelle.
+    """
+    for name, satz in paletten.items():
+        for schrift, ton in (("--hn-akzent-schrift", "--hn-akzent"),):
+            farbe = _aufgeloest(satz, schrift)
+            for flaeche in ("--hn-karte", "--hn-grund", "--hn-flaeche"):
+                unter = _aufgeloest(satz, flaeche)
+                if flaeche == "--hn-flaeche" and deckung > 0.12:
+                    continue
+                getoent = _mischen(_aufgeloest(satz, ton), unter, deckung)
+                wert = _kontrast(farbe, getoent)
+                assert wert >= 4.5, (name, schrift, flaeche, deckung, round(wert, 2))
+
+
+def _fehler_auf_karte(karte: str) -> str:
+    """`--hn-fehler` aus `stil/grund.js`: Auf heller Karte dunkelt der Ton im linearen sRGB auf 0,34 ab."""
+    faktor = 0.34 if _leuchtdichte(karte) > 0.18 else 1
+
+    def kanal(wert: int) -> int:
+        k = wert / 255
+        lin = (k / 12.92 if k <= 0.04045 else ((k + 0.055) / 1.055) ** 2.4) * faktor
+        return round(255 * (lin * 12.92 if lin <= 0.0031308 else 1.055 * lin ** (1 / 2.4) - 0.055))
+
+    return "#" + "".join(f"{kanal(int('ff8a80'[i : i + 2], 16)):02x}" for i in (0, 2, 4))
+
+
+def test_loeschen_haelt_auf_seinem_roten_hauch(paletten):
+    """„Löschen“ steht in `--hn-fehler-schrift` auf 20 % Rot; das hält 4,5:1 in jedem Satz."""
+    grund = (KOMPONENTE / "frontend" / "stil" / "grund.js").read_text(encoding="utf-8")
+    anteil = re.search(
+        r"--hn-fehler-schrift: color-mix\(in srgb, var\(--hn-fehler\) (\d+)%, var\(--hn-text\)\)",
+        grund,
+    )
+    assert anteil
+    for name, satz in paletten.items():
+        karte, text = _aufgeloest(satz, "--hn-karte"), _aufgeloest(satz, "--hn-text")
+        schrift = _mischen(_fehler_auf_karte(karte), text, int(anteil[1]) / 100)
+        wert = _kontrast(schrift, _mischen("#e53935", karte, 0.2))
+        assert wert >= 4.5, (name, round(wert, 2))
+
+
+def test_werte_marken_und_dialogtasten_folgen_ihren_rollen():
+    stil = KOMPONENTE / "frontend" / "stil"
+    zeilen = (stil / "zeilen.js").read_text(encoding="utf-8")
+    karten = (stil / "karten.js").read_text(encoding="utf-8")
+    dialog = (stil / "dialog.js").read_text(encoding="utf-8")
+    grund = (stil / "grund.js").read_text(encoding="utf-8")
+    assert re.search(r"\.status-zeile \.wert \{[^}]*color: var\(--hn-wert\)", zeilen)
+    assert re.search(r"\.karten-anlage \{[^}]*color: var\(--hn-marke\)", karten)
+    assert re.search(r"\.fragezeichen \{[^}]*color: var\(--hn-marke\)", karten)
+    assert re.search(r"\.dialog-taste\.akzent \{[^}]*background: var\(--hn-haupttaste\)", dialog)
+    assert re.search(r"\.dialog-taste\.verwerfen \{[^}]*color: var\(--hn-verwerfen-text\)", dialog)
+    assert re.search(r"\.dialog-taste\.betont \{[^}]*color: var\(--hn-verwerfen-text\)", dialog)
+    zeitprogramme = (stil / "zeitprogramme.js").read_text(encoding="utf-8")
+    assert re.search(
+        r"\.zp-taste\.zp-aktivieren \{[^}]*background: var\(--hn-haupttaste\)", zeitprogramme
+    )
+    for rolle in ("--hn-wert", "--hn-marke", "--hn-haupttaste", "--hn-verwerfen-text"):
+        assert f"{rolle}:" in grund, rolle
+
+
+def test_schaubild_windhager_dunkel_ohne_blaustich(farben):
+    for name in ("korpus", "korpus_hell", "korpus_dunkel", "rahmen", "text"):
+        farbe = farben.FARBEN_WINDHAGER_DUNKEL[name]
+        r, g, b = (int(farbe[stelle : stelle + 2], 16) for stelle in (1, 3, 5))
+        assert max(r, g, b) - min(r, g, b) <= 4, name
+
+
+def test_die_haupttaste_ist_in_jedem_satz_gefuellt_und_lesbar(paletten):
+    """„Übernehmen“ und „Aktivieren“ sind die eine Handlung ihrer Fläche; gefüllt gehen sie auf dunkel nicht unter."""
+    for name, satz in paletten.items():
+        assert _aufgeloest(satz, "--hn-haupttaste").startswith("#"), name
+        wert = _kontrast(
+            _aufgeloest(satz, "--hn-haupttaste-text"), _aufgeloest(satz, "--hn-haupttaste")
+        )
+        assert wert >= 4.5, (name, round(wert, 2))
+
+
+@pytest.mark.parametrize("satz", ["heatnexus", "terrakotta", "petrol", "pflaume"])
+def test_dunkle_karten_heben_sich_vom_grund_ab(paletten, farben, satz):
+    """Karte und Grund liegen in dunklen Sätzen sichtbar auseinander; Schrift bleibt auf beiden lesbar."""
+    farbe = paletten[f"{satz}_dunkel"]
+    assert _kontrast(farbe["--hn-karte"], farbe["--hn-grund"]) >= 1.19
+    for flaeche in ("--hn-karte", "--hn-grund"):
+        for schrift in ("--hn-text", "--hn-gedaempft", "--hn-akzent"):
+            wert = _kontrast(_aufgeloest(farbe, schrift), _aufgeloest(farbe, flaeche))
+            assert wert >= 4.5, (schrift, flaeche, round(wert, 2))
+    if satz != "heatnexus":
+        schaubild = getattr(farben, f"FARBEN_{satz.upper()}")
+        assert schaubild["korpus"] == farbe["--hn-karte"]
+        assert schaubild["korpus_dunkel"] == farbe["--hn-grund"]

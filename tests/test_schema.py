@@ -1829,6 +1829,80 @@ def test_eine_quelle_wird_ohne_messwert_gezeichnet(werte, art):
     assert [m["art"] for m in module] == [art]
 
 
+@pytest.mark.parametrize(
+    ("art", "beschriftung"),
+    [
+        ("solar", "Kollektor"),
+        ("waermepumpe", "Temperatur"),
+        ("heizstab", "Temperatur"),
+        ("fremdquelle", "Temperatur"),
+    ],
+)
+def test_die_gewaehlte_temperatur_steht_in_der_quelle(werte, art, beschriftung):
+    teil = {**_quelle("Quelle", art), "temperatur": "sensor.fremd_kollektor"}
+
+    module = werte.zeichenbare_module([teil])
+
+    assert module[0]["werte"] == [
+        {
+            "entity_id": "sensor.fremd_kollektor",
+            "beschriftung": beschriftung,
+            "quelle": "temperatur",
+        }
+    ]
+
+
+def test_vorlauf_und_ruecklauf_folgen_der_temperatur_der_quelle(werte):
+    teil = {
+        **_quelle("Solaranlage", "solar"),
+        "temperatur": "sensor.kollektor",
+        "vorlauf": "sensor.solar_vl",
+        "ruecklauf": "sensor.solar_rl",
+    }
+
+    modul = werte.zeichenbare_module([teil])[0]
+
+    assert [(w["entity_id"], w["beschriftung"]) for w in modul["werte"]] == [
+        ("sensor.kollektor", "Kollektor"),
+        ("sensor.solar_vl", "Vorlauf"),
+        ("sensor.solar_rl", "Rücklauf"),
+    ]
+    assert modul["quelle"] is True
+
+
+def test_die_marken_einer_quelle_nennen_ihre_rolle(karte):
+    """Am Handy zeigt die Oberfläche an einer Quelle nur die Temperatur; die Rolle sagt, welche das ist."""
+    teil = {
+        **_quelle("Solaranlage", "solar"),
+        "temperatur": "sensor.kollektor",
+        "vorlauf": "sensor.solar_vl",
+        "ruecklauf": "sensor.solar_rl",
+    }
+
+    nutzdaten = karte.schaubild_nutzdaten({"id": "a", "name": "X", "teile": [teil]})
+
+    assert [(w["entity"], w.get("quelle")) for w in nutzdaten["schema_werte"]] == [
+        ("sensor.kollektor", "temperatur"),
+        ("sensor.solar_vl", "vorlauf"),
+        ("sensor.solar_rl", "ruecklauf"),
+    ]
+
+
+def test_ohne_gewaehlte_temperatur_bleibt_die_quelle_ohne_zahl(werte):
+    module = werte.zeichenbare_module([_quelle("Solaranlage", "solar")])
+
+    assert module[0]["werte"] == []
+
+
+def test_die_temperatur_der_quelle_bleibt_bei_eigener_werteauswahl(werte):
+    """Die Auswahl im Schaubild kennt nur eigene Entitäten; die Temperatur kommt dazu."""
+    teil = {**_quelle("Solaranlage", "solar"), "temperatur": "sensor.fremd_kollektor"}
+
+    module = werte.zeichenbare_module([teil], auswahl={"Solaranlage": []})
+
+    assert [w["entity_id"] for w in module[0]["werte"]] == ["sensor.fremd_kollektor"]
+
+
 def test_die_bauart_der_quelle_sticht_den_funktionstyp(werte):
     teil = {**_quelle("Heizstab", "heizstab"), "fct_type": 16}
 
@@ -1865,7 +1939,7 @@ def test_ein_solarkreis_der_steuerung_traegt_keine_lieferung(werte):
     assert module[0]["lieferung"] is None
 
 
-@pytest.mark.parametrize("art", ["heizstab", "fremdquelle"])
+@pytest.mark.parametrize("art", ["heizstab", "fremdquelle", "ofen"])
 def test_jede_bauart_hat_ihre_zeichnung(bauteile, art):
     assert f"{art}.svg" in bauteile.BAUTEILE
 
@@ -1875,7 +1949,7 @@ def test_eine_quelle_speist_ein_statt_abzunehmen(werte):
     assert {"heizstab", "fremdquelle", "solar"} <= werte.ERZEUGER_ARTEN
 
 
-@pytest.mark.parametrize("art", ["solar", "heizstab", "fremdquelle"])
+@pytest.mark.parametrize("art", ["solar", "heizstab", "fremdquelle", "ofen"])
 def test_jede_bauart_nennt_ihre_betriebslampe(bauteile, art):
     assert bauteile.lampenpunkt(art) is not None
 
@@ -1943,7 +2017,7 @@ def test_die_quelle_zeichnet_ihr_laufrad_nur_auf_wunsch(karte):
     assert stumpf and stumpf[0]["nur_strang"]
 
 
-@pytest.mark.parametrize("art", ["solar", "heizstab", "fremdquelle"])
+@pytest.mark.parametrize("art", ["solar", "heizstab", "fremdquelle", "ofen"])
 def test_jede_bauart_nennt_ihre_waermeflaeche(bauteile, art):
     """Ohne markierte Fläche bliebe die Quelle im Bild unbeteiligt."""
     flaeche = bauteile.waermeflaeche(art)
@@ -1961,6 +2035,32 @@ def test_die_flaeche_der_quelle_haengt_an_der_lieferung(karte):
     assert len(waerme) == 1
     assert waerme[0]["entity"] == "binary_sensor.solar_waermelieferung"
     assert waerme[0]["dreh"] == -14
+
+
+def test_ein_ofen_hat_keine_leitung_zum_puffer(karte):
+    """Ein Ofen heizt den Raum: kein Strang, keine Ladung des Speichers, nur seine Lampe."""
+    lieferung = "binary_sensor.solar_waermelieferung"
+    bild = karte.anlagenschema([*_anlage_mit_ladepumpe(), _quelle("Kachelofen", "ofen")])
+
+    assert not [p for p in bild["pumpen"] if p["entity"] == lieferung]
+    assert all(lieferung not in p.get("quellen", []) for p in bild["pumpen"])
+    assert all(lieferung not in s.get("quellen", []) for s in bild["speicher"])
+    assert [e for e in bild["lampen"] if e["entity"] == lieferung]
+
+
+def test_der_ofen_steht_ohne_stutzen_neben_den_leitungen(karte, werte, zeichnung):
+    """Vor- und Rücklauf enden vor dem Ofen, und er bekommt keinen Anschluss."""
+    teile = [*_anlage_mit_ladepumpe(), _quelle("Kachelofen", "ofen")]
+    bild = karte.anlagenschema(teile)
+    ohne = karte.anlagenschema(_anlage_mit_ladepumpe())
+    ofen = werte.zeichenbare_module([_quelle("Kachelofen", "ofen")])[0]
+
+    def laenge(b):
+        return float(b["leitungen"]["width"].rstrip("%")) / 100 * b["breite"]
+
+    assert laenge(bild) == pytest.approx(laenge(ohne), abs=0.5)
+    assert f'width="{bild["breite"] - 2 * zeichnung.RAND}" height="6"' not in bild["svg"]
+    assert f'y="{zeichnung.VORLAUF_Y}"' not in zeichnung._kasten(0, 0, ofen)
 
 
 def test_ohne_quelle_bleibt_die_flaeche_leer(karte):
@@ -2179,3 +2279,13 @@ def test_am_hybridmanager_stroemen_die_erzeuger_mit_ihrer_leistung(karte):
     assert pumpen["BioWIN"]["entity"] == "sensor.kl"
     assert pumpen["AeroWIN"]["entity"] == "sensor.wp_l"
     assert pumpen["Hybrid"]["erzeuger"] is True
+
+
+def test_kollektor_nimmt_nicht_den_maximalwert(werte):
+    """„Kollektortemperatur Maximalwert“ ist ein Einsteller; er steht nicht als Kollektor im Bild."""
+    entitaeten = [
+        {"entity_id": "number.max", "name": "Kollektortemperatur Maximalwert", "hat_wert": True},
+        {"entity_id": "sensor.kollektor", "name": "Kollektortemperatur", "hat_wert": False},
+    ]
+    kollektor = [w for w in werte._werte(entitaeten, "solar") if w["beschriftung"] == "Kollektor"]
+    assert [w["entity_id"] for w in kollektor] == ["sensor.kollektor"]

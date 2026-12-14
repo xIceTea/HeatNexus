@@ -81,14 +81,14 @@ function zustaende(bloecke = {}) {
 }
 
 /** Eine Oberfläche im Reiter „Zeitprogramme“; `stil` wählt „tabelle“ oder „spur“. */
-function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null } = {}) {
+function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null, karten = null, liste = null, weitere = {} } = {}) {
   const flaeche = new klasse();
   const aufrufe = [];
   flaeche._texte = texte;
   flaeche._reiter = "zeitprogramme";
   flaeche._jetzt = () => new Date("2026-11-18T10:00:00Z");
   flaeche.hass = {
-    states: zustaende(bloecke),
+    states: { ...zustaende(bloecke), ...weitere },
     user: { is_admin: true },
     language: "de",
     locale: { language: "de" },
@@ -99,8 +99,8 @@ function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null } = {}) {
       return true;
     },
   };
-  flaeche.panel = { config: { daten: { anlagen: [{ id: "a", name: "Heizhaus", zeitprogramme: programme(namen) }] } } };
-  if (stil) flaeche._vorschau = { zeitprogramme: stil };
+  flaeche.panel = { config: { daten: { anlagen: [{ id: "a", name: "Heizhaus", zeitprogramme: liste || programme(namen) }] } } };
+  if (stil || karten) flaeche._vorschau = { ...(stil ? { zeitprogramme: stil } : {}), ...(karten ? { zp_karten: karten } : {}) };
   flaeche._gebaut = false;
   flaeche._zeichnen();
   flaeche._aktualisieren();
@@ -186,11 +186,47 @@ const speichernMit = async (bloecke, aendern) => {
       feld.value = "22";
       feld.ausloesen("change");
     });
-    zusammen = { werktage, getrennt, unveraendert, geaendert };
+    const ohneVortag = gruppe(wurzel, "heizen").querySelectorAll(".zp-vortag").length;
+    zusammen = { werktage, getrennt, unveraendert, geaendert, ohneVortag };
   } catch (err) {
     zusammen = { fehler: String((err && err.stack) || err) };
   }
   befund.zusammen = zusammen;
+}
+
+// --- Eine Sammelzeile mit verschiedenem Vortag wird geteilt ---------------------
+{
+  let vortag;
+  try {
+    const VORTAG = {
+      "sensor.heizprogramm_1": [
+        { weekdays: WERKTAGE, switchPoints: punkte(["05:30", 21], ["23:00", 16]) },
+        { weekdays: ["Sa", "Su"], switchPoints: punkte(["21:00", 19]) },
+      ],
+    };
+    const ansicht = (stil) => {
+      const heizen = gruppe(bauen({ bloecke: VORTAG, stil }).wurzel, "heizen");
+      return {
+        tage: heizen.querySelectorAll(".zp-tagname").map(text),
+        text: text(heizen),
+        vortag: heizen.querySelectorAll(".zp-vortag").map(text),
+      };
+    };
+    const { wurzel, aufrufe } = bauen({ bloecke: VORTAG });
+    gruppe(wurzel, "heizen").querySelector(".zp-zeile").ausloesen("click");
+    const editor = gruppe(wurzel, "heizen").querySelector(".zp-zeileneditor");
+    const loesen = text(editor.querySelector(".zp-ze-loesen") || { textContent: "" });
+    const feld = editor.querySelector(".zp-wert");
+    feld.value = "22";
+    feld.ausloesen("change");
+    editor.querySelector(".zp-speichern").ausloesen("click");
+    await abwarten();
+    const geschrieben = zeitprogrammAufrufe(aufrufe).map((aufruf) => aufruf.angaben.blocks);
+    vortag = { tabelle: ansicht("tabelle"), spur: ansicht("spur"), geschrieben, loesen };
+  } catch (err) {
+    vortag = { fehler: String((err && err.stack) || err) };
+  }
+  befund.vortag = vortag;
 }
 
 // --- Der Tipp bleibt in der Spur und lässt sich schließen ----------------------
@@ -328,6 +364,138 @@ abschnitt("hinweis", () => {
     en: hinweise({ stil: "spur", texte: woerterbuch("en") }),
     nl: hinweise({ stil: "spur", texte: woerterbuch("nl") }),
   };
+});
+
+// --- Karten mit laufendem Programm zuerst und als aktiv markiert ---------------------
+function aktivAufbau() {
+  const WOCHE = [{ weekdays: [...WERKTAGE, "Sa", "Su"], switchPoints: punkte(["06:00", 50], ["22:00", 40]) }];
+  const teil = (teilname, anlagenteil, eintrag) => ({ teil: teilname, anlagenteil, symbol: "mdi:clock", ...eintrag });
+  const liste = [
+    teil("puffer", "Puffer", {
+      entity: "sensor.puffer_programm", titel: "Zeitprogramm", gruppe: "puffer",
+      wirkung: { entity: "select.puffer_wahl", muster: "auto mit zeitprogramm", ziel: "Auto mit Zeitprogramm" },
+    }),
+    teil("aero", "Wärmepumpe", { entity: "sensor.leise", titel: "Zeitprogramm Silentmode" }),
+    ...programme(),
+  ];
+  const zustand = (entity, state, attributes = {}) => ({ entity_id: entity, state, attributes });
+  const weitere = {
+    "select.puffer_wahl": zustand("select.puffer_wahl", "Automatikbetrieb"),
+    "sensor.puffer_programm": zustand("sensor.puffer_programm", "", { blocks: WOCHE }),
+    "sensor.leise": zustand("sensor.leise", "", { blocks: WOCHE }),
+  };
+  return { liste, weitere };
+}
+const kartenLesen = (flaeche) =>
+  flaeche.shadowRoot.querySelectorAll(".zp-karte").map((karte) => {
+    const status = karte.querySelector(".zp-status");
+    return {
+      titel: text(karte.querySelector("h2")),
+      aktiv: karte.classList.contains("aktiv"),
+      status: status && !status.hidden ? text(status) : "",
+      gruppen: karte.querySelectorAll(".zp-gruppe").map((knoten) => knoten.dataset.gruppe),
+    };
+  });
+const stellenIn = (flaeche) => (entity, state) => {
+  flaeche._hass.states[entity] = { ...flaeche._hass.states[entity], state };
+  flaeche._aktualisieren();
+};
+abschnitt("aktivVorn", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche, wurzel } = bauen({ liste, weitere });
+  const lesen = () => kartenLesen(flaeche);
+  const stellen = stellenIn(flaeche);
+  const anfang = lesen();
+  flaeche._anordnen = true;
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._aktualisieren();
+  const anordnen = lesen().map((karte) => karte.titel);
+  flaeche._anordnen = false;
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._aktualisieren();
+  stellen("select.betriebswahl", "Standby");
+  stellen("select.zirkulation", "Aus");
+  stellen("select.puffer_wahl", "Auto mit Zeitprogramm");
+  const puffer = lesen();
+  stellen("select.puffer_wahl", "Automatikbetrieb");
+  const keines = lesen();
+  const raster = wurzel.querySelector(".raster");
+  const status = (texte) => text(bauen({ liste, weitere, texte }).flaeche.shadowRoot.querySelector(".zp-status"));
+  return {
+    anfang, puffer, anordnen, keines, rasterKinder: raster ? raster.children.length : 0,
+    en: status(woerterbuch("en")), nl: status(woerterbuch("nl")),
+  };
+});
+
+// --- Getrennt: eine Karte je Gruppe, jede mit eigenem Zustand -------------------------
+abschnitt("getrennt", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche } = bauen({ liste, weitere, karten: "getrennt" });
+  const anfang = kartenLesen(flaeche);
+  stellenIn(flaeche)("select.betriebswahl", "Standby");
+  const ohneHeizen = kartenLesen(flaeche);
+  const breiten = flaeche._zeitprogrammeReiter(flaeche._daten.anlagen[0]).map((karte) => karte.breite);
+  const englisch = kartenLesen(bauen({ liste, weitere, karten: "getrennt", texte: woerterbuch("en") }).flaeche)
+    .map((karte) => karte.titel);
+  return { anfang, ohneHeizen, breiten, englisch };
+});
+
+// --- „Aktivieren“ unter den Reitern bei mehreren Programmen, sonst unten -------------
+abschnitt("tastenOrt", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche } = bauen({ liste, weitere });
+  const je = {};
+  flaeche.shadowRoot.querySelectorAll(".zp-gruppe").forEach((knoten) => {
+    const oben = knoten.querySelector(".oben");
+    const alle = knoten.querySelectorAll(".zp-karteleiste");
+    je[knoten.dataset.gruppe] = {
+      reiter: knoten.querySelectorAll("[data-zpreiter]").length,
+      oben: !!(oben && oben.querySelector(".zp-aktivieren")),
+      unten: !!alle.find((l) => l !== oben && l.querySelector(".zp-aktivieren")),
+    };
+  });
+  const karte = flaeche.shadowRoot.querySelector(".zp-karte");
+  const kopfbereich = karte.querySelector(".zp-kopfbereich");
+  return {
+    je,
+    kopfbereich: !!(kopfbereich && kopfbereich.querySelector(".kartenkopf") && kopfbereich.querySelector(".zp-status")),
+  };
+});
+
+// --- Die Programmwahl gilt nur, solange der Reiter offen ist ----------------------------
+abschnitt("wahlZurueck", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche } = bauen({ liste, weitere });
+  const gewaehlt = () =>
+    flaeche.shadowRoot.querySelectorAll("[data-zpreiter]")
+      .filter((r) => r.getAttribute("aria-selected") === "true")
+      .map((r) => r.dataset.zpreiter);
+  const vorher = gewaehlt();
+  const anderer = flaeche.shadowRoot.querySelectorAll("[data-zpreiter]").find((r) => r.getAttribute("aria-selected") !== "true");
+  anderer.ausloesen("click");
+  const geklickt = gewaehlt();
+  const wechseln = (reiter) => {
+    flaeche._reiter = reiter;
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+  };
+  wechseln("hilfe");
+  wechseln("zeitprogramme");
+  return { vorher, geklickt, zurueck: gewaehlt(), anderer: anderer.dataset.zpreiter };
+});
+
+// --- Warnung „alle Schaltzeiten Aus“ nur für das geltende Programm --------------------------
+abschnitt("ohneEin", () => {
+  const AUS = { "sensor.zirkulation_zeit": [{ weekdays: [...WERKTAGE, "Sa", "Su"], switchPoints: punkte(["06:00", 0]) }] };
+  const warnungen = (steuerung) => {
+    const { flaeche } = bauen({ bloecke: AUS });
+    flaeche._hass.states["select.zirkulation"] = { ...flaeche._hass.states["select.zirkulation"], state: steuerung };
+    flaeche._aktualisieren();
+    return gruppe(flaeche.shadowRoot, "zirkulation").querySelectorAll(".zp-warnung").length;
+  };
+  return { temperatur: warnungen("Mit Temperatursteuerung"), zeit: warnungen("Mit Zeitsteuerung") };
 });
 
 console.log(JSON.stringify(befund));

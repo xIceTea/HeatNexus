@@ -725,6 +725,9 @@
   "info": "Maximale Ausbrandzeit überschritten",
   "text": "Brennraumtemperatur zu gering"
  },
+ "FE333": {
+  "text": "Brennraumtemperatur zu gering"
+ },
  "FE338": {
   "behebung": "Verbindungskabel bzw. Steckverbindung zum Staubabscheider überprüfen, Meldung „Zurücksetzen“ bzw. löschen. Tritt Fehler nach dem Reset wieder auf, dann Windhager-Kundendienst oder Heizungsfachmann verständigen.",
   "info": "Bedienungsanleitung beachten",
@@ -1031,5 +1034,8 @@
  "IN599": {
   "info": "Anlage offline",
   "text": "Anlagenverbindung und Überwachung deaktiviert. Die Verbindung kann auf der Windhager Connect Verwaltungsseite wieder aktiviert werden."
+ },
+ "IN604": {
+  "text": "Fataler Fehler WE Status = 3"
  }
 }

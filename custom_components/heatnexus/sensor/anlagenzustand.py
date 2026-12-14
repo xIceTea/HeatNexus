@@ -27,6 +27,7 @@ from ..dashboard.kesselzustand import (
 from ..entity import steuerung_kennung
 from ..error_texts import meldungscodes
 from ..helpers import enum_texte, parse_value
+from ..texte import NameInSpracheDesEintrags
 
 _STUFEN = ("alarm", "fehler", "info")
 _STUFENSYMBOL = {
@@ -80,6 +81,13 @@ def _kessel(beschreibungen: list[dict]) -> str | None:
         return None
     erster = min(kandidaten, key=lambda d: (rang(d.get("fct_type")), d["oid"]))
     return erster["oid"][: -len(endung)]
+
+
+def adressen(beschreibungen: list[dict]) -> list[str]:
+    """Die Kesselwerte, aus denen der Zustand entsteht."""
+    if (praefix := _kessel(beschreibungen)) is None:
+        return []
+    return [f"{praefix}/{adresse}/0" for adresse in (BETRIEBSART, BETRIEBSWAHL, PHASE)]
 
 
 def _zahl(oids: dict[str, Any], oid: str) -> int | None:
@@ -138,7 +146,7 @@ def ermitteln(
     return zustand, _STUFENSYMBOL[zustand], attribute
 
 
-class AnlagenzustandSensor(CoordinatorEntity, SensorEntity):
+class AnlagenzustandSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
     """Ob die Anlage in Ordnung ist, eine Meldung anliegt, der Kessel etwas Besonderes tut."""
 
     _attr_has_entity_name = True

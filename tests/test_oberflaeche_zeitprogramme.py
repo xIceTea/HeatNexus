@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -62,10 +63,10 @@ console.log(JSON.stringify({{
   mit_fenster: ohneFenster(tabelle(tag(werktag), raum(werktag), {{ sprache: "de" }})),
   ohne_plan: ohneFenster(tabelle([], raum(werktag), {{ sprache: "de" }})),
   kalt: farbe(14, raum(werktag)),
-  warm: farbe(24, raum(werktag)),
+  warm: farbe(25, raum(werktag)),
   mitte: farbe(18, raum(werktag)),
   wasser_kalt: farbe(40, wasser),
-  wasser_warm: farbe(60, wasser),
+  wasser_warm: farbe(65, wasser),
   spur_ohne: spurteile(tag(werktag), raum(werktag), {{ sprache: "de" }}),
   spur_mit: spurteile(tag(werktag), raum(werktag), {{ beschriften: true, sprache: "de" }}),
   spur_schalt: spurteile(tag([[360, 1], [450, 0], [1080, 1], [1260, 0]]), schalt, {{ beschriften: true, sprache: "de" }}),
@@ -140,16 +141,19 @@ def test_ein_tag_ohne_zeitplan_zeigt_keine_leere_spur(ansicht):
     assert ansicht["ohne_plan"] is True
 
 
-def test_die_farben_reichen_von_schiefer_bis_orange(ansicht):
-    """Feste Stufen statt einer Mischung aus Blau und Rot; dazwischen gemischt in oklab."""
-    assert ansicht["kalt"] == "var(--zp-t14)"
-    assert ansicht["warm"] == "var(--zp-t23)"
+def test_die_waermeskala_reicht_von_grau_blau_bis_orange_rot(ansicht):
+    """Ohne Wahl gilt die Wärmeskala: feste Stufen, dazwischen gemischt in oklab."""
+    assert ansicht["kalt"] == "var(--hn-waerme0)"
+    assert ansicht["warm"] == "var(--hn-waerme4)"
     assert ansicht["mitte"].startswith("color-mix(in oklab,")
     assert "rgb(" not in ansicht["mitte"]
 
 
-def test_warmwasser_nutzt_dieselbe_farbfamilie(ansicht):
-    assert (ansicht["wasser_kalt"], ansicht["wasser_warm"]) == ("var(--zp-t17)", "var(--zp-t23)")
+def test_warmwasser_nutzt_dieselbe_farbfamilie_auf_eigener_spanne(ansicht):
+    assert (ansicht["wasser_kalt"], ansicht["wasser_warm"]) == (
+        "var(--hn-waerme0)",
+        "var(--hn-waerme4)",
+    )
 
 
 def test_die_spur_traegt_ohne_wunsch_keine_zahlen(ansicht):
@@ -315,3 +319,23 @@ def test_die_art_vom_server_geht_vor_den_werten(tarif):
 
 def test_ohne_art_entscheiden_weiter_die_werte(tarif):
     assert tarif["ohne_art_null"]["schalt"] is True
+
+
+def test_jede_exportierte_bauteilfunktion_hat_einen_aufrufer():
+    """Eine exportierte Funktion, die Knoten baut, wird in einer anderen Datei des Frontends genutzt."""
+    dateien = {datei: datei.read_text(encoding="utf-8") for datei in FRONTEND.rglob("*.js")}
+    ohne = [
+        f"{datei.name}: {name}"
+        for datei, text in dateien.items()
+        for name in re.findall(r"export function (\w+Knoten)\b", text)
+        if not any(re.search(rf"\b{name}\b", rest) for d, rest in dateien.items() if d != datei)
+    ]
+    assert ohne == []
+
+
+def test_die_felder_der_editoren_entstehen_an_einer_stelle():
+    """Zeit-, Wert- und Ein/Aus-Feld baut nur zeileneditor.js; der Dialog nutzt dieselben Felder."""
+    dateien = {datei.name: datei.read_text(encoding="utf-8") for datei in FRONTEND.rglob("*.js")}
+    for merkmal in ("ZEITRASTER * 60", "String(WERTRASTER)", '["0", "Aus"]'):
+        fundorte = [name for name, text in dateien.items() for _ in range(text.count(merkmal))]
+        assert fundorte == ["zeileneditor.js"], merkmal

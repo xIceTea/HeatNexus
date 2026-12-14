@@ -37,9 +37,13 @@ class FakeClient:
         """Leere Aufzeichnung anlegen."""
         self.geschrieben: list[tuple[str, str]] = []
         self.angemeldet: list[str] = []
+        self.abgeschaltet: list[str] = []
+        self.nach_dem_schreiben = None
 
     async def update(self, oid: str, wert: str) -> None:
         self.geschrieben.append((oid, wert))
+        if self.nach_dem_schreiben is not None:
+            self.nach_dem_schreiben(oid, wert)
 
     def steuerung_kennung(self) -> str:
         """Die Kennung aus den Seriennummern, wie sie der echte Client bildet."""
@@ -54,6 +58,9 @@ class FakeClient:
     def unregister_poll_oid(self, oid: str) -> None:
         self.angemeldet.remove(oid)
 
+    def entitaet_abgeschaltet(self, kennung: str) -> None:
+        self.abgeschaltet.append(kennung)
+
 
 class FakeCoordinator:
     """Das Nötigste, damit `CoordinatorEntity` und `geraet_info` laufen."""
@@ -62,6 +69,8 @@ class FakeCoordinator:
         """Koordinator mit einem festen Satz Rohwerte."""
         self.client = FakeClient()
         self.data = {"oids": dict(werte or {}), "devices": [], "objects": {}, "status": {}}
+        # Wie am echten Koordinator steht Geschriebenes sofort im Bestand.
+        self.client.nach_dem_schreiben = self.data["oids"].__setitem__
         self.label = "Heizhaus"
         self.host = "192.0.2.10"
         self.neuron_id = "SN1"
@@ -130,8 +139,20 @@ def test_eine_einstellung_mit_neustart_sagt_es_im_attribut(select_klasse):
     assert entity.extra_state_attributes == {"neustart_erforderlich": True}
 
 
+@pytest.mark.parametrize(("abgeschaltet", "erwartet"), [("user", ["SN1-3-0-9-75-0"]), (None, [])])
+async def test_abschalten_legt_die_adresse_still(select_klasse, abgeschaltet, erwartet):
+    """Nur abschalten, nicht entladen: Beim Neuladen bleibt die Adresse im Abruf."""
+    from types import SimpleNamespace
+
+    entity, koordinator = _entitaet(select_klasse, {}, type="select")
+    entity.registry_entry = SimpleNamespace(disabled_by=abgeschaltet)
+    koordinator.client.angemeldet.append("/1/60/0/9/75/0")
+    await entity.async_will_remove_from_hass()
+    assert koordinator.client.abgeschaltet == erwartet
+
+
 def test_eine_gewoehnliche_einstellung_traegt_kein_neustart_attribut(select_klasse):
-    entity, _ = _entitaet(select_klasse, {"/1/60/0/9/75/0": "1"}, type="select")
+    entity, _ = _entitaet(select_klasse, {"/1/60/0/9/75/0": "1"}, type="select", enum="3/50")
     assert not entity.extra_state_attributes
 
 
@@ -216,6 +237,70 @@ def test_select_ohne_wert_meldet_keine_auswahl(select_klasse):
     """Solange die Anlage schweigt, steht dort nichts – nicht der erste Eintrag."""
     entity, _ = _entitaet(select_klasse, {}, type="select", enum="3/50")
     assert entity.current_option is None
+    assert not entity.extra_state_attributes
+
+
+def test_select_fuehrt_einen_nicht_angebotenen_wert_als_attribut(select_klasse):
+    """Home Assistant zeigt nur angebotene Optionen; der gemeldete Wert steht im Attribut."""
+    entity, _ = _entitaet(
+        select_klasse,
+        {"/1/60/0/9/75/0": "0"},
+        type="select",
+        enum="3/50",
+        allowed=[1, 4],
+        neustart=True,
+    )
+    assert entity.current_option is None
+    assert entity.extra_state_attributes == {
+        "neustart_erforderlich": True,
+        "rohwert": 0,
+        "rohwert_text": "Standby",
+    }
+
+
+def test_select_ohne_klartext_fuer_einen_unbekannten_wert(select_klasse):
+    """Kennt die Gerätedatenbank den Wert nicht, bleibt es bei der Zahl."""
+    entity, _ = _entitaet(
+        select_klasse, {"/1/60/0/9/75/0": "42"}, type="select", enum="3/50", allowed=[1, 4]
+    )
+    assert entity.extra_state_attributes == {"rohwert": 42}
+
+
+def test_select_ohne_rohwert_bei_angebotenem_wert(select_klasse):
+    entity, _ = _entitaet(
+        select_klasse, {"/1/60/0/9/75/0": "1"}, type="select", enum="3/50", allowed=[1, 4]
+    )
+    assert entity.current_option == "Programm 1"
+    assert not entity.extra_state_attributes
+
+
+def test_select_protokolliert_jeden_fremden_wert_einmal(select_klasse, caplog):
+    import logging
+
+    entity, koordinator = _entitaet(
+        select_klasse, {"/1/60/0/9/75/0": "0"}, type="select", enum="3/50", allowed=[1, 4]
+    )
+    with caplog.at_level(logging.INFO, logger="custom_components.heatnexus.select"):
+        for wert in ("0", "7", "0", "7"):
+            koordinator.data["oids"]["/1/60/0/9/75/0"] = wert
+            assert entity.current_option is None
+    gemeldet = [r for r in caplog.records if r.name == "custom_components.heatnexus.select"]
+    assert [r.levelno for r in gemeldet] == [logging.INFO, logging.INFO]
+    assert [r.args[0] for r in gemeldet] == [0, 7]
+
+
+def test_der_rohwert_der_auswahl_ist_in_allen_sprachen_benannt(select_klasse):
+    import json
+    from pathlib import Path
+
+    entity, _ = _entitaet(select_klasse, {}, type="select", enum="3/50")
+    schluessel = entity.translation_key
+    wurzel = Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus"
+    for datei in ("strings.json", *sorted((wurzel / "translations").glob("*.json"))):
+        texte = json.loads((wurzel / datei).read_text(encoding="utf-8"))
+        attribute = texte["entity"]["select"][schluessel]["state_attributes"]
+        assert attribute["rohwert"]["name"], datei
+        assert attribute["rohwert_text"]["name"], datei
 
 
 # ---------------------------------------------------------------------------
@@ -345,40 +430,6 @@ def test_button_schreibt_seinen_festen_wert():
     entity, koordinator = _entitaet(WindhagerButton, {}, type="button", press_value="7")
     asyncio.run(entity.async_press())
     assert koordinator.client.geschrieben == [("/1/60/0/9/75/0", "7")]
-
-
-@pytest.mark.parametrize(
-    ("oid", "press_value", "endung", "folgen"),
-    [
-        (
-            "/1/60/0/39/94/0",
-            "1",
-            "reinigung",
-            ["/1/60/0/39/91/0", "/1/60/0/39/92/0", "/1/60/0/39/93/0"],
-        ),
-        ("/1/60/0/9/75/0", "7", "befuellen", ["/1/60/0/39/5/0", "/1/60/0/39/107/0"]),
-        ("/1/60/0/9/75/0", "1", "befuellen_aus", ["/1/60/0/39/5/0", "/1/60/0/39/107/0"]),
-        ("/1/60/0/9/75/0", "1", "kaminkehrer_aus", ["/1/60/0/9/90/0", "/1/60/0/2/1/0"]),
-    ],
-)
-def test_eine_taste_liest_sofort_nach_was_sie_veraendert(oid, press_value, endung, folgen):
-    """Nicht erst im Takt; zwei Tasten mit 1 auf `9/75` trennt das Kennungsende."""
-    from custom_components.heatnexus.button import WindhagerButton
-
-    entity, koordinator = _entitaet(
-        WindhagerButton,
-        {},
-        type="button",
-        id=f"SN1-3-0-{oid.split('/', 4)[4].replace('/', '-')}-{endung}",
-        oid=oid,
-        press_value=press_value,
-        fct_type=25,
-    )
-    entity.hass = object()
-    koordinator.client.abrufplan = set(folgen)
-    asyncio.run(entity.async_press())
-
-    assert koordinator.nachgefasst == [folgen]
 
 
 _ZUENDOPTION = "/1/65/0/46/100/0"
@@ -603,12 +654,8 @@ def test_stoerungssensor_wird_nicht_gepollt():
 # ---------------------------------------------------------------------------
 # Gemeinsames Verhalten aller schreibenden Plattformen
 # ---------------------------------------------------------------------------
-def test_schreiben_stoesst_das_nachfassen_an():
-    """Nach jedem Schreiben wird die geschriebene Adresse nachgelesen.
-
-    Ohne das stünde bis zum nächsten Takt der alte Wert da, und die Bedienung
-    wirkte folgenlos. Ein voller Durchlauf wird dabei nicht abgewartet.
-    """
+def test_schreiben_wartet_keinen_vollen_durchlauf_ab():
+    """Die eigene Adresse liest der Abruf nach; die Entität fordert weder sie noch einen Durchlauf an."""
     from custom_components.heatnexus.switch import WindhagerSwitch
 
     entity, koordinator = _entitaet(WindhagerSwitch, {}, type="switch")
@@ -616,10 +663,11 @@ def test_schreiben_stoesst_das_nachfassen_an():
     gerufen: list[str] = []
     koordinator.async_request_refresh = _merker(gerufen)
     koordinator.async_update_listeners = lambda: None
-    koordinator.nachfassen = lambda oids, erwartet=None: gerufen.append(oids[0])
+    koordinator.nachfassen = lambda oids, *_a, **_k: gerufen.append(oids[0])
 
     asyncio.run(entity.async_turn_on())
-    assert gerufen == ["/1/60/0/9/75/0"]
+    assert koordinator.client.geschrieben == [("/1/60/0/9/75/0", "1")]
+    assert gerufen == []
 
 
 def _merker(liste: list[str]):
@@ -640,6 +688,24 @@ def test_bedienbare_entitaeten_stellen_keinen_alten_wert_wieder_her():
 
     for klasse in (WindhagerNumber, WindhagerSelect, WindhagerSwitch):
         assert klasse._wiederherstellbar is False, klasse.__name__
+
+
+def test_alter_zustand_gilt_nur_bis_zum_ersten_eigenen_wert():
+    """Fällt der Fühler nach dem ersten Wert aus, zeigt die Entität nicht mehr den Wert von vorher."""
+    from custom_components.heatnexus.sensor import WindhagerTemperatureSensor
+
+    sensor, koordinator = _entitaet(WindhagerTemperatureSensor, type="temperature")
+    sensor.async_write_ha_state = lambda: None
+    sensor._alter_zustand = "41.5"
+    assert sensor.native_value == 41.5
+
+    koordinator.data["oids"]["/1/60/0/9/75/0"] = "55.0"
+    sensor._handle_coordinator_update()
+    assert sensor.native_value == 55.0
+
+    koordinator.data["oids"]["/1/60/0/9/75/0"] = None
+    sensor._handle_coordinator_update()
+    assert sensor.native_value is None
 
 
 def test_bedienbare_entitaeten_bleiben_ohne_rueckmeldung_verfuegbar():
@@ -786,14 +852,6 @@ async def test_nimmt_die_anlage_das_ausschalten_nicht_an_gilt_wieder_die_betrieb
 
     await entitaet.async_turn_off()
     assert entitaet.is_on is True
-
-
-def test_der_kesselschalter_liest_nach_dem_schalten_die_betriebsart_nach(schalter_modul):
-    entitaet, koordinator = _kesselschalter(schalter_modul, {KESSEL: None, BETRIEBSART: "5"})
-    entitaet.hass = object()
-
-    asyncio.run(entitaet.async_turn_off())
-    assert koordinator.nachgefasst == [[KESSEL, BETRIEBSART]]
 
 
 async def test_der_kesselschalter_meldet_die_betriebsart_zum_abruf_an(schalter_modul, monkeypatch):

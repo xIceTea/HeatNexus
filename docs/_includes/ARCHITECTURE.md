@@ -229,15 +229,27 @@ Klassen nur jeden *n*-ten mit:
 
 | Klasse | Ziel | Inhalt |
 |---|---|---|
-| `fast` | 30 s | Climate, Ist- und Solltemperaturen, Pumpen, Betriebsphase, Meldungen |
+| `fast` | jeder Durchlauf | Climate, Ist- und Solltemperaturen, Pumpen, Betriebsphase, Meldungen |
 | `normal` | 2 min | alles ohne besonderes Merkmal |
+| `befund` | 5 min | Werte, die nur die Auswertung braucht und keine Entität zeigt |
 | `slow` | 15 min | Zähler und Restlaufzeiten, `total`/`total_increasing`, träge Einheiten, deaktiviert angelegte Fachparameter |
+| `taeglich` | 24 h | Geräteinfo wie Versionen und Kennungen |
 
 Eingestuft wird nach dem, was der Wert **ist** – Plattform, Name, `state_class`
 und Einheit –, nicht danach, in welcher Bedienebene er steht. Im Zweifel bleibt
 es beim mittleren Takt: eine Anfrage zu viel ist harmloser als eine Anzeige,
 die nachhinkt. Die Ziele sind Sollwerte; der tatsächliche Takt ergibt sich aus
-dem eingestellten Abfrageintervall.
+dem eingestellten Abfrageintervall, das mindestens 60 s beträgt
+(`poll_takte`: Ziel durch Intervall, gerundet, mindestens 1). Bei 60 s kommt
+`normal` also in jedem zweiten und `slow` in jedem fünfzehnten Durchlauf.
+
+Das Profil je Steuerung verschiebt die Klassen. Im Profil `schongang` laufen
+Einstellwerte in `slow` statt in `normal`, außer Werten, die die Steuerung selbst
+umstellt, und den Werten von Thermostat und Automatik. Am InfoWIN Touch zählt
+`protokoll.py` die Abfragen; im Schongang streckt es den Abstand nach der
+gewählten Laufzeit, und die Klassen laufen fest in jedem 1., 4. und 30. Durchlauf.
+Nach jedem Schreiben liest der Coordinator den Wert samt Gruppe nach. Die Menüansicht
+liest in einer eigenen Sitzung, außerhalb des Abrufplans.
 
 ### Blöcke und Ausfall
 

@@ -23,7 +23,7 @@ def test_befundwissen_steht_je_baureihe_im_geraetemodul(geraete):
 
 def test_pflege_entsteht_aus_dem_geraetemodul(geraete):
     pflege = load_standalone("befund.pflege")
-    assert [x.adresse for x in pflege.PFLEGE[25]] == ["/39/91/0", "/39/92/0", "/39/93/0"]
+    assert [x.adresse for x in pflege.PFLEGE[25]] == ["/39/91/0", "/39/92/0", "/39/93/0", "/2/59/0"]
     assert {x.art for x in pflege.KALENDERPFLEGE[(10, "2009")]} == {"asche", "jahresreinigung"}
 
 

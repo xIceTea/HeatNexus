@@ -54,6 +54,9 @@ dunkle oder helle Fassung. Vor- und Rücklauf bleiben in jedem Satz rot und
 blau — das ist eine Auskunft, keine Gestaltung.
 
 Alles davon lässt sich im Karteneditor einstellen, YAML ist nicht nötig.
+„Bei wenig Platz“, Werte und Beschriftung übernimmt die Karte dagegen aus dem
+Fenster „Darstellung“ in HeatNexus, und zwar die Wahl des angemeldeten
+Benutzers. Der Karteneditor nennt das.
 
 Beispiel mit zwei Anlagen nebeneinander:
 
@@ -86,7 +89,8 @@ zeichnungen:
 Neben dem Bild steht eine Liste, die frei zusammengestellt wird — Werte der
 Anlage und beliebige andere Entitäten nebeneinander. Im Karteneditor führt ein
 Klick auf eine Zeile zu ihren Einzelheiten: Name, Symbol, Aufbau und wo das
-Anlagenteil steht.
+Anlagenteil steht. Sobald Werte gewählt sind, stehen sie unter „Anordnung“ und
+lassen sich dort durch Ziehen in eine andere Reihenfolge bringen.
 
 | Feld unter `zeilen` | Bedeutung | Vorgabe |
 |---|---|---|

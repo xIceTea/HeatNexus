@@ -28,6 +28,7 @@ pytestmark = [requires_ha(), requires_frontend(), requires_moderne_ha()]
 # ein Import aus dem Test heraus scheitert dann mit `ModuleNotFoundError`. Beim
 # Einsammeln der Datei läuft noch keine Instanz – hier geht er.
 if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
+    from custom_components.heatnexus import _zwischenspeicher_schluessel
     from custom_components.heatnexus.const import (
         CONF_KESSELART,
         CONF_LEVELS,
@@ -36,6 +37,16 @@ if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
         DOMAIN,
     )
     from custom_components.heatnexus.erkennungsstand import nur_anzeige_geaendert
+
+
+def test_der_zwischenspeicher_trennt_steuerungen_hinter_einer_adresse():
+    """Zwei Einträge hinter einem Router teilen die Adresse; ihr Erkennungsstand bleibt getrennt."""
+    erste = _zwischenspeicher_schluessel({"host": "192.0.2.1", "port": 8080}, "f", "de")
+    zweite = _zwischenspeicher_schluessel({"host": "192.0.2.1", "port": 8081}, "f", "de")
+    ohne_port = _zwischenspeicher_schluessel({"host": "192.0.2.1"}, "f", "de")
+
+    assert erste != zweite
+    assert ohne_port == "192.0.2.1|f|de"
 
 
 DESKRIPTOREN = [
@@ -78,10 +89,13 @@ class AttrappenClient:
     erkennung_unvollstaendig = False
     stumme_teile: tuple[str, ...] = ()
     erster_abruf = False
+    anfragen_insgesamt = 0
+    anfragen_im_abruf = 0
 
     def __init__(self, **kwargs: Any) -> None:
         """Die Anlagenangaben nimmt sie entgegen und legt sie beiseite."""
         self.host = kwargs.get("host")
+        self.port = kwargs.get("port")
         self.auth_errors = 0
         self.request_count = 3
         self.devices = list(DESKRIPTOREN)
@@ -100,6 +114,21 @@ class AttrappenClient:
         # der Hintergrundlauf und der Eintrag lässt sich nicht mehr entladen.
         self.sprache = kwargs.get("sprache", "de")
         AttrappenClient.letzte = self
+
+    def profil_waehlen(self, wahl: str | None) -> None:
+        self.profil_wahl = wahl
+
+    @property
+    def ist_touch(self) -> bool:
+        from custom_components.heatnexus.client.gemeinsam import ist_touch
+
+        return ist_touch(self.geraeteinfo)
+
+    @property
+    def profil_vorgabe(self) -> str:
+        from custom_components.heatnexus.client.gemeinsam import profil_ohne_wahl
+
+        return profil_ohne_wahl(self.geraeteinfo)
 
     async def _lese_geraeteinfo(self) -> None:
         self.geraeteinfo_abrufe += 1
@@ -129,6 +158,9 @@ class AttrappenClient:
 
     def restore_discovery(self, daten: dict[str, Any]) -> None:
         self.devices = list(daten.get("devices") or [])
+
+    def aufgenommene_fehlen(self) -> bool:
+        return False
 
     def steuerung_kennung(self) -> str:
         return "0000ABCD1234"
@@ -288,6 +320,103 @@ async def test_die_dienste_verlangen_administratorrechte(hass, hass_read_only_us
         )
 
 
+def _alle_dienste() -> set[str]:
+    """Jeder Dienst aus `services.yaml`."""
+    from pathlib import Path
+
+    import yaml
+
+    datei = Path(__file__).parents[1] / "custom_components" / "heatnexus" / "services.yaml"
+    return set(yaml.safe_load(datei.read_text(encoding="utf-8")))
+
+
+def _plattformdienst_fehlt() -> bool:
+    """Ob Home Assistant Entitätsdienste nur an der Plattform anmelden kann."""
+    if ha_fehlt():
+        return True
+    from homeassistant.helpers import service
+
+    return not hasattr(service, "async_register_platform_entity_service")
+
+
+@pytest.mark.skipif(_plattformdienst_fehlt(), reason="Fassung meldet nur an der Plattform an")
+async def test_die_entitaetsdienste_stehen_ohne_eintrag_bereit(hass):
+    """Mit der neuen Schnittstelle meldet `async_setup` auch jeden Entitätsdienst an."""
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, DOMAIN, {})
+
+    assert {d for d in _alle_dienste() if not hass.services.has_service(DOMAIN, d)} == set()
+
+
+@pytest.mark.skipif(_plattformdienst_fehlt(), reason="Fassung meldet nur an der Plattform an")
+@pytest.mark.parametrize(
+    ("domaene", "dienst", "daten", "methode"),
+    [
+        ("climate", "set_vorgabe", {"temperature": 21}, "async_set_vorgabe"),
+        ("sensor", "meldungen_loeschen", {}, "leeren"),
+        ("number", "brennstoff_lieferung_loeschen", {"lieferung": 1}, "async_lieferung_loeschen"),
+        ("date", "pflege_erledigung_loeschen", {"tag": "2026-11-30"}, "async_erledigung_loeschen"),
+    ],
+)
+async def test_ein_entitaetsdienst_erreicht_die_entitaet_seiner_plattform(
+    hass, domaene, dienst, daten, methode
+):
+    """Der in `async_setup` angemeldete Dienst findet die Entität seiner Plattform."""
+    from homeassistant.helpers.entity import Entity
+    from homeassistant.setup import async_setup_component
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    aufrufe: list[dict[str, Any]] = []
+
+    async def aufgerufen(self, **felder) -> None:
+        aufrufe.append(felder)
+
+    attrappe = type(
+        "Ziel",
+        (Entity,),
+        {methode: aufgerufen, "_attr_name": "Ziel", "_attr_supported_features": 0xFF},
+    )()
+    plattform = MockEntityPlatform(hass, domain=domaene, platform_name=DOMAIN)
+    await plattform.async_add_entities([attrappe])
+
+    await hass.services.async_call(
+        DOMAIN, dienst, daten, target={"entity_id": attrappe.entity_id}, blocking=True
+    )
+
+    assert len(aufrufe) == 1
+
+
+async def test_ohne_neue_schnittstelle_meldet_async_setup_keine_entitaetsdienste_an(
+    hass, monkeypatch
+):
+    """Ohne die neue Schnittstelle meldet `async_setup` nur die Dienste der Integration an."""
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.heatnexus import dienste
+
+    monkeypatch.setattr(dienste, "PLATTFORMDIENST", None)
+    assert await async_setup_component(hass, DOMAIN, {})
+
+    assert {d for d in _alle_dienste() if hass.services.has_service(DOMAIN, d)} == {
+        "rediscover",
+        "dashboard_ausgeben",
+    }
+
+
+async def test_ohne_neue_schnittstelle_melden_die_plattformen_die_dienste_an(
+    hass, eintrag, monkeypatch
+):
+    """Ohne die neue Schnittstelle meldet jede Plattform ihre Entitätsdienste beim Einrichten an."""
+    from custom_components.heatnexus import dienste
+
+    monkeypatch.setattr(dienste, "PLATTFORMDIENST", None)
+    assert await _einrichten(hass, eintrag) is True
+
+    assert {d for d in _alle_dienste() if not hass.services.has_service(DOMAIN, d)} == set()
+
+
 async def test_ohne_anlage_im_eintrag_wird_nicht_eingerichtet(hass):
     """Ein Eintrag ohne Anlage ist kein Grund, halb zu starten."""
     from homeassistant.config_entries import ConfigEntryState
@@ -375,6 +504,65 @@ async def test_scheitert_eine_anlage_schliesst_auch_die_andere(hass):
     assert zwei.state is ConfigEntryState.SETUP_RETRY
     assert [c.geschlossen for c in clients] == [True, True]
     # Die geplante Wiederholung liefe sonst nach dem Test mit dem echten Client.
+    await hass.config_entries.async_unload(zwei.entry_id)
+
+
+class Touch(AttrappenClient):
+    """Meldet sich als InfoWIN Touch und hat schon Anfragen gestellt."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        """Wie die Attrappe, mit den Anfragen bis zum Erstabruf."""
+        super().__init__(**kwargs)
+        self.anfragen_insgesamt = 25
+
+    async def async_init_basic(self) -> None:
+        self.basic_aufgerufen += 1
+        self.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+
+
+async def test_ein_gescheiterter_erstabruf_speichert_den_zaehler_des_touch(
+    hass, eintrag, hass_storage
+):
+    """Sofort gespeichert: Ein späterer Schreibauftrag überschriebe sonst den nächsten Versuch."""
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.heatnexus import protokoll
+
+    class OhneWerte(Touch):
+        async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
+            raise OSError("Anlage antwortet nicht")
+
+    with patch("custom_components.heatnexus.WindhagerHttpClient", OhneWerte):
+        await hass.config_entries.async_setup(eintrag.entry_id)
+        await hass.async_block_till_done()
+
+    assert eintrag.state is ConfigEntryState.SETUP_RETRY
+    schluessel = protokoll.store_key(eintrag.entry_id, "192.0.2.10")
+    assert hass_storage[schluessel]["data"]["anfragen"] == 25
+    await hass.config_entries.async_unload(eintrag.entry_id)
+
+
+async def test_scheitert_eine_anlage_speichert_die_andere_ihren_zaehler(hass, hass_storage):
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.heatnexus import protokoll
+
+    zwei = _zwei_anlagen(hass)
+
+    class EineFehlt(Touch):
+        async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
+            if self.host == "192.0.2.11":
+                await asyncio.sleep(0.05)
+                raise OSError("Anlage antwortet nicht")
+            return await super().fetch_all(budget)
+
+    with patch("custom_components.heatnexus.WindhagerHttpClient", EineFehlt):
+        await hass.config_entries.async_setup(zwei.entry_id)
+        await hass.async_block_till_done()
+
+    assert zwei.state is ConfigEntryState.SETUP_RETRY
+    for host in ("192.0.2.10", "192.0.2.11"):
+        assert hass_storage[protokoll.store_key(zwei.entry_id, host)]["data"]["anfragen"] == 25
     await hass.config_entries.async_unload(zwei.entry_id)
 
 
@@ -880,3 +1068,21 @@ def test_ein_abgewiesenes_passwort_geht_vor():
     nicht_bereit, passwort = ConfigEntryNotReady("weg"), ConfigEntryAuthFailed("falsch")
     assert modul._wichtigster_fehler((nicht_bereit, passwort)) is passwort
     assert modul._wichtigster_fehler((nicht_bereit,)) is nicht_bereit
+
+
+def test_das_passwortfeld_heisst_passwort_gleich_welcher_zugang():
+    """Das Passwort gehört zum gewählten Zugang, auch zu „USER“; das Feld nennt keinen Zugang."""
+    import json
+    from pathlib import Path
+
+    wurzel = Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus"
+    erwartet = {"de.json": "Passwort", "en.json": "Password", "nl.json": "Wachtwoord"}
+    for datei in (wurzel / "strings.json", *sorted((wurzel / "translations").glob("*.json"))):
+        texte = json.loads(datei.read_text(encoding="utf-8"))
+        name = "en.json" if datei.name == "strings.json" else datei.name
+        for bereich in ("config", "options"):
+            for schritt in texte[bereich]["step"].values():
+                if "password" in schritt.get("data", {}):
+                    assert schritt["data"]["password"] == erwartet[name], datei.name
+        fehler = json.dumps([texte[b]["error"] for b in ("config", "options")], ensure_ascii=False)
+        assert "ervice" not in fehler.replace("Service-/", ""), datei.name

@@ -98,3 +98,48 @@ def test_abbrechen_nur_bei_laufender_zuendung(freigabe, zuendung):
 def test_jede_freigabeadresse_wird_nachgelesen(zuendung):
     for taste in (e for e in zuendung.ENTITAETEN if e.get("platform") == "button"):
         assert set(taste["freigabe"]) <= set(taste["nachlesen"]) | {"12/105"}, taste["name"]
+
+
+def test_abbrechen_auch_beim_zuenden_per_app(freigabe, zuendung):
+    """Der Touch bricht jede gewählte Zündung ab, auch `46/104` Zündmodus = 4 Zünden per App."""
+    regeln = _taste(zuendung, "0")["freigabe"]
+    assert freigabe.freigegeben(
+        regeln, PRAEFIX, _werte(**{"12_105": "1", "2_1": "6", "46_104": "4"})
+    )
+
+
+def test_zuendmodus_4_heisst_wie_am_touch(zuendung):
+    assert zuendung.TABELLEN["46/104"][4] == "Zünden per App"
+
+
+@pytest.fixture(scope="module")
+def purowin():
+    return load_standalone("geraete").purowin
+
+
+def _purowin_taste(purowin, name: str) -> dict:
+    return next(e for e in purowin.ENTITAETEN if e.get("name") == name)
+
+
+@pytest.mark.parametrize(("betriebsart", "frei"), [("2", False), ("0", True), ("3", True)])
+def test_kaminkehrer_starten_nicht_im_festbrennstoffbetrieb(freigabe, purowin, betriebsart, frei):
+    """Wie am Touch: kein Kaminkehrer bei `2/59` Betriebsart = 2 Festbrennstoff-/Pufferbetrieb."""
+    regeln = _purowin_taste(purowin, "Kaminkehrer starten")["freigabe"]
+    assert freigabe.freigegeben(regeln, PRAEFIX, _werte(**{"2_59": betriebsart})) is frei
+
+
+def test_kaminkehrer_beenden_geht_immer(purowin):
+    assert not _purowin_taste(purowin, "Kaminkehrer beenden").get("freigabe")
+
+
+def test_eine_regel_kann_einzelne_werte_ausnehmen(freigabe):
+    """Alle Werte außer den genannten; ein fehlender Wert sperrt weiterhin."""
+    regeln = {"2/59": {"ausser": ("2",)}}
+    assert freigabe.freigegeben(regeln, PRAEFIX, _werte(**{"2_59": "40"}))
+    assert not freigabe.freigegeben(regeln, PRAEFIX, _werte(**{"2_59": "2"}))
+    assert not freigabe.freigegeben(regeln, PRAEFIX, {})
+
+
+def test_kaminkehrer_nimmt_nur_den_festbrennstoffbetrieb_aus(purowin):
+    regeln = _purowin_taste(purowin, "Kaminkehrer starten")["freigabe"]
+    assert regeln == {"2/59": {"ausser": ("2",)}}

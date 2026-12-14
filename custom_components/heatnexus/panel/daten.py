@@ -15,14 +15,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from ..client.ebene_auf_zeit import ebene_je_adresse
 from ..dashboard.anlagen import erzeuger_von, steuerungsentitaet, trifft
 from ..dashboard.kesselzustand import kesselzustand
 from ..geraete import STATUSZEILEN
 from ..geraete.statuszeilen import EINZELN, GEMEINSAM, Statuszeile
-from ..helpers import mustername
 from ..schema import schaubild_nutzdaten
 from . import uebersicht
-from .hilfe import HILFE_KARTEN, KARTE_BEDINGUNG, hilfe
+from .hilfe import HILFE_KARTEN, hilfe_zu, karte_vorhanden
 from .hybrid import hybrid
 from .muster import (
     AUSSENTEMPERATUR,
@@ -53,18 +53,16 @@ def _hilfe_liste(anlage: dict[str, Any], nutzdaten: dict[str, Any]) -> list[dict
     for teil in anlage["teile"]:
         for eintrag in teil["entitaeten"]:
             name = eintrag["name"]
-            if name not in gefunden and (text := hilfe(mustername(eintrag))):
+            if name not in gefunden and (text := hilfe_zu(eintrag)):
                 gefunden[name] = text
     for titel, text in HILFE_KARTEN.items():
-        feld = KARTE_BEDINGUNG.get(titel)
-        if feld is not None and not nutzdaten.get(feld):
-            continue
-        gefunden.setdefault(titel, text)
+        if karte_vorhanden(titel, nutzdaten):
+            gefunden.setdefault(titel, text)
     return [{"titel": titel, "text": gefunden[titel]} for titel in sorted(gefunden)]
 
 
-# Die Zeilen des Systemstatus mit höchstens einem Erzeuger.
-STATUS_EINZELN: tuple[Zeile, ...] = tuple(z.zeile for z in EINZELN if z.panel)
+# Die Zeilen des Systemstatus mit höchstens einem Erzeuger; SG Ready steht im Abschnitt „Regelung“.
+STATUS_EINZELN: tuple[Zeile, ...] = tuple(z.zeile for z in EINZELN if z.panel and not z.regelung)
 
 
 def _zeilen(entitaeten: list[dict[str, Any]], zeilen: list[Statuszeile]) -> list[dict[str, str]]:
@@ -104,6 +102,30 @@ def systemstatus(
     return _zeilen(alle, oben) + marken, bloecke
 
 
+def _zirkulation_mit_wirkung(
+    zeilen: list[dict[str, Any]], programme: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Zirkulationsprogramme tragen ihre Wirkung; die Übersicht zeigt nur das geltende."""
+    wirkung = {
+        p["entity"]: p["wirkung"]
+        for p in programme
+        if p.get("gruppe") == "zirkulation" and p.get("wirkung")
+    }
+    return [{**z, "wirkung": wirkung[z["entity"]]} if z["entity"] in wirkung else z for z in zeilen]
+
+
+def _geraete(anlage: dict[str, Any]) -> list[dict[str, str]]:
+    """Die Geräte für die Menüansicht: Teile, deren Funktion laut Herstellerliste Bedienebenen führt.
+
+    Steuerung, fremde Wärmequellen und LON-Knoten führen keine; der lange Druck braucht die Liste je Anlage.
+    """
+    return [
+        {"kennung": teil["kennung"], "name": teil["name"]}
+        for teil in anlage["teile"]
+        if teil.get("kennung") and ebene_je_adresse(teil.get("fct_type"))
+    ]
+
+
 def anlage_daten(
     anlage: dict[str, Any],
     aussen_gewaehlt: str | None = None,
@@ -127,6 +149,8 @@ def anlage_daten(
         or aussen_gewaehlt
     )
     status, erzeuger = systemstatus(anlage, marken_status)
+    bedienung = steuerung(anlage)
+    programme = zeitprogramme(anlage)
     nutzdaten = {
         # Die Anordnung der Karten wird je Anlage gespeichert. Ohne eigene
         # Kennung teilten sich zwei Anlagen eines Eintrags eine Reihenfolge.
@@ -140,24 +164,27 @@ def anlage_daten(
         # Die Außentemperatur gilt für die ganze Anlage und steht deshalb oben,
         # nicht in der Liste der Anlagenteile.
         "aussentemperatur": aussen,
-        "steuerung": steuerung(anlage),
-        "zeitprogramme": zeitprogramme(anlage),
+        "steuerung": bedienung,
+        "zeitprogramme": programme,
         "wartung": wartung(anlage),
+        "geraete": _geraete(anlage),
         # Karte „Hybridmanager“ und ihre Diagramme; ohne Hybridmanager `None`.
         "hybrid": hybrid(anlage),
         "kennwerte": uebersicht.kennwerte(anlage),
         "status": status,
         "erzeuger": erzeuger,
-        # Abschnitt „Regelung“ unter den Erzeugern; mit einem Erzeuger `None`.
+        # Abschnitt „Regelung“ unter den Erzeugern; das Panel trägt die Automatik ein.
         "regelung": regelung(anlage),
         "heizkreise": uebersicht.heizkreise(anlage),
-        "warmwasser": warmwasser_zeilen(alle),
+        "warmwasser": _zirkulation_mit_wirkung(warmwasser_zeilen(alle), programme),
         "stoerungen": uebersicht.stoerungen(anlage),
         "kesselzustand": kesselzustand(anlage),
         "stoerspeicher": steuerungsentitaet(anlage, "stoerspeicher"),
         "anlagenzustand": steuerungsentitaet(anlage, "anlagenzustand"),
         "verbindung": steuerungsentitaet(anlage, "verbindung"),
-        "schnellzugriff": uebersicht.schnellzugriff(anlage, alle),
+        "schnellzugriff": (tasten := uebersicht.schnellzugriff(anlage, alle)),
+        # Gewählte Tasten mit abgeschalteter Entität: Sie bleiben in der Wahl, gezeigt nur im Bearbeiten.
+        "schnellzugriff_ruhend": uebersicht.schnellzugriff_ruhend(anlage, tasten),
         # Nur Messwerte: Ein Einsteller trägt oft denselben Namen wie der
         # Wert, den er begrenzt, und gehört nicht als Linie in den Verlauf.
         "verlauf": [

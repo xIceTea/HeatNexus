@@ -8,6 +8,8 @@ from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING
 
+import aiohttp
+from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -24,7 +26,9 @@ from .const import (
     NACHFASS_INTERVALL,
     UPDATE_INTERVAL,
 )
-from .exceptions import mit_text
+from .exceptions import WindhagerError, mit_text
+from .protokoll import Protokollbudget
+from .schreibfolge import Schreibfolge
 from .texte import woerterbuch
 from .zirkulation import steht_still
 
@@ -67,6 +71,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             always_update=False,
         )
         self.client = client
+        # Jedes Schreiben des Clients zeigt seinen Wert sofort und liest ihn samt Gruppe nach.
+        self.schreibfolge = Schreibfolge(self)
         self.host = host
         self.label = label
         # Der gewählte Takt. Bei Störungen wird langsamer gefragt, danach
@@ -83,27 +89,32 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self.verbindung = verbindung
         # Gehalten, solange ein Abruf läuft; `async_shutdown` wartet ihn damit ab.
         self._abruf_laeuft = asyncio.Lock()
+        # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
+        self.protokoll: Protokollbudget | None = None
 
-    def _langsamer_fragen(self) -> None:
-        """Nach einem Fehlschlag den Abstand verdoppeln.
+    @property
+    def takt(self) -> int:
+        """Das gewählte Abfrageintervall in Sekunden, ohne Rückfall nach Fehlschlägen."""
+        return int(self._takt)
+
+    def _rueckfall_s(self) -> int:
+        """Nach jedem Fehlschlag in Folge den Abstand verdoppeln, sonst der gewählte Takt.
 
         Eine Anlage, die nicht antwortet, antwortet auch dreißig Sekunden
         später nicht – sie bekommt dann aber trotzdem alle dreißig Sekunden
         eine volle Runde Anfragen. Ist die Steuerung nur überlastet, hält der
         gleichbleibende Takt sie genau darin fest.
         """
-        self._fehlschlaege += 1
-        neu = min(self._takt * 2**self._fehlschlaege, BACKOFF_MAX)
-        if self.update_interval != timedelta(seconds=neu):
-            _LOGGER.debug("Abruf von %s vorerst alle %d s", self.host, neu)
-            self.update_interval = timedelta(seconds=neu)
+        if not self._fehlschlaege:
+            return self._takt
+        return min(self._takt * 2**self._fehlschlaege, BACKOFF_MAX)
 
-    def _wieder_normal_fragen(self) -> None:
-        """Zurück auf den gewählten Takt, sobald die Anlage wieder antwortet."""
-        self._fehlschlaege = 0
-        if self.update_interval != timedelta(seconds=self._takt):
-            _LOGGER.debug("Abruf von %s wieder alle %d s", self.host, self._takt)
-            self.update_interval = timedelta(seconds=self._takt)
+    def _abstand_setzen(self, budget_s: int | None) -> None:
+        """Den Abstand bis zum nächsten Abruf einmal bilden; am Touch mindestens den des Budgets."""
+        neu = timedelta(seconds=max(self._rueckfall_s(), budget_s or 0))
+        if self.update_interval != neu:
+            _LOGGER.debug("Abruf von %s alle %d s", self.host, neu.total_seconds())
+            self.update_interval = neu
 
     def _ausfall_protokollieren(self, satz: str, *args) -> None:
         """Den Ausfall einmal deutlich melden, jede Wiederholung nur auf Debug."""
@@ -173,6 +184,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         """Werte der Anlage holen; danach die Verbindung bewerten, auch nach einem Fehlschlag."""
         async with self._abruf_laeuft:
             erfolgreich = False
+            vorher = self.client.anfragen_im_abruf
             try:
                 daten = await self._abrufen()
                 # Ein einzelner Fehlschlag liefert alte Werte; gelungen ist nur ein Abruf ohne ihn.
@@ -180,12 +192,50 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 return daten
             finally:
                 self._verbindung_bewerten(erfolgreich)
+                self._abstand_setzen(await self._protokoll_fuehren(vorher))
+
+    async def _protokoll_nachholen(self) -> None:
+        """Das Budget anlegen, sobald die Steuerung als InfoWIN Touch bekannt ist.
+
+        Es zählt ab dem Start des Clients, also auch die Anfragen des Einrichtens.
+        """
+        if self.protokoll is None and self.client.ist_touch:
+            self.protokoll = await Protokollbudget.laden(
+                self.hass, self.config_entry.entry_id, self.host, self.label, self.client
+            )
+            self.client.zugriffsprotokoll = self.protokoll
+
+    async def _protokoll_fuehren(self, vorher: int) -> int | None:
+        """Am Touch jede Anfrage zählen; zurück kommt im Schongang der Abstand des Budgets, sonst None.
+
+        Nur die Anfragen des Durchlaufs strecken ihn. Ein Fehler hier verdeckt das Ergebnis nicht.
+        """
+        try:
+            await self._protokoll_nachholen()
+            if self.protokoll is None:
+                return None
+            self.protokoll.nachfuehren()
+            if not self.protokoll.unter_budget:
+                return None
+            return self.protokoll.abstand(self.client.anfragen_im_abruf - vorher, self._takt)
+        except Exception:
+            _LOGGER.exception("Zählung für das Zugriffsprotokoll von %s gescheitert", self.host)
+            return None
 
     async def async_shutdown(self) -> None:
-        """Keine neuen Abrufe mehr starten und einen laufenden zu Ende gehen lassen."""
+        """Keine neuen Abrufe mehr starten, einen laufenden zu Ende gehen lassen, das Budget sichern.
+
+        Sofort gespeichert: Ein verzögerter Schreibauftrag überschriebe sonst den nächsten Start.
+        """
         await super().async_shutdown()
         async with self._abruf_laeuft:
             pass
+        try:
+            await self._protokoll_nachholen()
+            if self.protokoll is not None:
+                await self.protokoll.async_entladen()
+        except Exception:
+            _LOGGER.exception("Zähler des Zugriffsprotokolls von %s nicht gespeichert", self.host)
 
     def _verbindung_bewerten(self, erfolgreich: bool) -> None:
         """Ein Fehler hier darf das Ergebnis des Abrufs nicht verdecken."""
@@ -227,13 +277,13 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             async with asyncio.timeout(fenster):
                 data = await self._gemessen_abrufen(fenster - ABRUF_RESERVE)
                 self._strukturaenderung_weitergeben()
-                self._wieder_normal_fragen()
+                self._fehlschlaege = 0
                 self._rueckkehr_protokollieren()
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
                 return data
         except TimeoutError as err:
-            self._langsamer_fragen()
+            self._fehlschlaege += 1
             self._ausfall_protokollieren(
                 "Zeitüberschreitung beim Abruf von %s (Versuch %d)",
                 self.host,
@@ -252,8 +302,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             return self._letzter_stand()
         except ConfigEntryAuthFailed:
             raise
-        except Exception as err:
-            self._langsamer_fragen()
+        except (aiohttp.ClientError, OSError, WindhagerError) as err:
+            self._fehlschlaege += 1
             self._ausfall_protokollieren("Fehler beim Abruf von %s: %s", self.host, err)
             if self._fehlschlaege >= 3:
                 self._stoerung_melden(str(err))
@@ -268,6 +318,19 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
             return self._letzter_stand()
+        except Exception as err:
+            # Ein Fehler im eigenen Code ist kein Ausfall der Anlage: kein Zählen, keine Störung.
+            _LOGGER.exception("Unerwarteter Fehler beim Abruf von %s", self.host)
+            raise mit_text(UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err) from err
+
+    @callback
+    def wert_uebernehmen(self, oid: str, wert: str | None) -> None:
+        """Einen anderswo gelesenen Wert des Abrufplans in den Bestand legen und die Zuhörer wecken."""
+        if oid not in self.client.abrufplan or self.data is None:
+            return
+        self.client._gelesenes_uebernehmen([(oid, wert)], nur_plan=True)
+        self.data.setdefault("oids", {})[oid] = wert
+        self.async_update_listeners()
 
     async def werte_nachlesen(self, oids: list[str]) -> dict | None:
         """Einzelne Adressen sofort lesen und in den Bestand legen; None bei Fehlschlag.
@@ -288,18 +351,16 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     def nachfassen(
         self,
         oids: list[str],
-        erwartet: dict[str, str] | None = None,
         anzahl: int = NACHFASS_ANZAHL,
         abstand: float = NACHFASS_INTERVALL,
-        vorher: dict[str, str | None] | None = None,
     ) -> None:
-        """Adressen nach einer Bedienung kurz engmaschig nachlesen.
+        """Adressen außerhalb des Takts nachlesen, `anzahl` Mal im `abstand`.
 
         Als Aufgabe des Eintrags: Beim Entladen bricht Home Assistant sie ab.
         """
         self.config_entry.async_create_background_task(
             self.hass,
-            self._nachfass_lauf(list(oids), erwartet, anzahl, abstand, vorher),
+            self._nachfass_lauf(list(oids), anzahl, abstand),
             name=f"{DOMAIN}_nachfassen_{self.host}",
         )
 
@@ -329,22 +390,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             if liste != vorher:
                 return
 
-    async def _nachfass_lauf(
-        self,
-        oids: list[str],
-        erwartet: dict[str, str] | None,
-        anzahl: int,
-        abstand: float,
-        vorher: dict[str, str | None] | None = None,
-    ) -> None:
+    async def _nachfass_lauf(self, oids: list[str], anzahl: int, abstand: float) -> None:
         for _ in range(anzahl):
             await asyncio.sleep(abstand)
-            gelesen = await self.werte_nachlesen(oids)
-            if gelesen is None:
-                return
-            # Meldet die Anlage den erwarteten Wert, ist nichts mehr nachzufassen.
-            if erwartet and all(str(gelesen.get(o)) == str(w) for o, w in erwartet.items()):
-                return
-            # Hat sich ein Folgewert bewegt, hat die Anlage den Auftrag angenommen.
-            if vorher and any(o in gelesen and gelesen[o] != w for o, w in vorher.items()):
+            if await self.werte_nachlesen(oids) is None:
                 return

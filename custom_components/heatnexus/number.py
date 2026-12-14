@@ -5,11 +5,11 @@ from __future__ import annotations
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_platform
 
 from .befund.brennstoff_entitaeten import anmelden_number, dienst_anmelden
+from .dienste import an_der_plattform_anmelden
 from .entity import WindhagerEntity, async_setup_entities
-from .helpers import nachkommastellen
+from .helpers import MitWaehrung, nachkommastellen
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -25,10 +25,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     """Set up Windhager numbers from a config entry."""
     async_setup_entities(hass, entry, async_add_entities, {"number": WindhagerNumber})
     anmelden_number(hass, entry, async_add_entities)
-    dienst_anmelden(entity_platform.async_get_current_platform())
+    an_der_plattform_anmelden(dienst_anmelden)
 
 
-class WindhagerNumber(WindhagerEntity, NumberEntity):
+class WindhagerNumber(MitWaehrung, WindhagerEntity, NumberEntity):
     """Writable number with enforced min/max/step from the Betreiberebene."""
 
     _require_value_for_available = False

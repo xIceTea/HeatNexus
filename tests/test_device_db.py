@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 # Funktionstypen, die mindestens abgedeckt sein müssen
+KOMPONENTE = Path(__file__).parent.parent / "custom_components" / "heatnexus"
 FCT_HEIZKREIS = 14
 FCT_PUFFER = 16
 FCT_PUROWIN = 25
@@ -162,10 +166,36 @@ def test_die_betriebswahl_des_kessels_bleibt_auf_der_werksebene(device_db, fct):
     assert "2/0" in ebenen["info"]
 
 
+@pytest.mark.parametrize(
+    ("sprache", "text"),
+    [("de", "Grundeinstellungen"), ("en", "Basic settings"), ("nl", "Basisinstellingen")],
+)
+def test_betriebswahl_8_heisst_grundeinstellungen(device_db, sprache, text):
+    """Der Touch schreibt `9/75` = 8 nach dem Dialog „Einstellungen“ für geschultes Servicepersonal."""
+    assert device_db.get_enum("9/75", sprache)[8] == text
+
+
+def test_die_erzeugte_datei_fuehrt_keine_leerzeichen_am_rand():
+    """Die Herstellerdateien hängen an manche Auswahltexte Leerzeichen; der Generator nimmt sie ab."""
+    db = json.loads((KOMPONENTE / "device_db.json").read_text(encoding="utf-8"))
+    tabellen = [db["enums"], *(inhalt["enums"] for inhalt in db["sprachen"].values())]
+    mit_rand = [
+        v for t in tabellen for werte in t.values() for v in werte.values() if v != v.strip()
+    ]
+    assert mit_rand == []
+
+
 def test_objekt_datenpunkte_je_funktionstyp(device_db):
     """Der Hersteller nennt die Programme 1–3 des Infinity-Heizkreises als Objekte."""
     objekte = device_db.get_objekte(1)
     assert {"3/61", "3/62", "3/63"} <= objekte
+
+
+def test_das_invertierte_steuersignal_steht_in_eigener_gruppe(device_db):
+    """Der Hersteller führt `63/2` am Infinity-Heizkreis in einem eigenen Bereich."""
+    gruppen = device_db.get_layers(1)["groups"]
+    assert gruppen["Steuersignal invertiert"] == ["63/2"]
+    assert "63/2" not in gruppen["Modulfunktionen"]
 
 
 def test_ruecksetzwert_des_brennstoffzaehlers(device_db):
@@ -205,3 +235,9 @@ def test_jeder_name_und_auswahltext_hat_eine_fassung_in_der_sprache(device_db, s
         if wert not in (db["sprachen"][sprache]["enums"].get(g) or {})
     )
     assert (namen, auswahl) == ([], [])
+
+
+def test_vorratsbehaelter_heisst_auf_niederlaendisch_nach_dem_brennstoff(device_db):
+    """Die Herstellertabelle nennt den Pelletbehälter wie das Wasserreservoir der Notkühlung."""
+    assert device_db.get_name("43/42", "nl") == "Vulniveau brandstofreservoir"
+    assert device_db.get_name("43/45", "nl") == "Brandstofreservoir gevuld?"

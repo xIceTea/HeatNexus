@@ -26,10 +26,11 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from ..client.transport import SCHREIBHERKUNFT
+from ..const import AUTOMATIK_ABRUF, DOMAIN
 from ..helpers import get_oid_value
 from ..registrierung import geraetename
-from ..texte import woerterbuch
+from ..texte import als_daten, woerterbuch
 from . import (
     bewertung,
     dynamik,
@@ -44,6 +45,8 @@ from . import (
     stundenmodus,
     tagesansicht,
 )
+from .kurvenlauf import KurveMixin
+from .messwoche import HAETTE, MesswocheMixin
 from .quellen import QuellenMixin, ortszeit
 from .steller import (
     GEPRUEFT,
@@ -82,7 +85,7 @@ RAUMANSTIEG_K = 0.1  # Anstieg der Raumtemperatur, ab dem ein Fenster als wieder
 # Vorlauf-Ist (Hausmodell) und Behaglichkeit (Vorausschau) sind Zugaben; die Regel wartet nicht darauf.
 VORLAUF_IST = "/0/2/0"
 BEHAGLICHKEIT = "/3/58/0"
-ABRUF = ("/2/9/0", "/0/0/0", "/1/2/0", "/3/21/0", "/3/2/0", VORLAUF_IST, BEHAGLICHKEIT)
+ABRUF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_ABRUF)
 ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT}
 HEIZGRENZEN = {
     "heizbetrieb": ("/3/21/0", "Heizbetrieb"),
@@ -95,6 +98,21 @@ EREIGNIS_EMPFEHLUNG = f"{DOMAIN}_automatik_empfehlung"
 EMPFEHLUNG_MAX = timedelta(hours=6)
 # So lange gilt nach einer Rücknahme der Raumsoll vor dem Eingriff, solange `1/1` noch den geschriebenen zeigt.
 SOLL_NACHLAUF = timedelta(minutes=10)
+
+
+def _als_automatik(
+    schreiben: Callable[[str, str], Awaitable[None]],
+) -> Callable[[str, str], Awaitable[None]]:
+    """Schreibvorgänge der Automatik tragen ihre Herkunft; der Befund zählt sie nicht als Umstellung."""
+
+    async def schreiben_als_automatik(oid: str, wert: str) -> None:
+        marke = SCHREIBHERKUNFT.set("automatik")
+        try:
+            await schreiben(oid, wert)
+        finally:
+            SCHREIBHERKUNFT.reset(marke)
+
+    return schreiben_als_automatik
 
 
 def _messwert(zustand: Any) -> Any:
@@ -155,7 +173,7 @@ def _verlauf_laden(roh: Any) -> dict[str, Any]:
     return {"datum": str(verlauf.get("datum") or ""), "stunden": dict(verlauf.get("stunden") or {})}
 
 
-class Laufzeit(QuellenMixin, VorausschauMixin):
+class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
     """Die Automatik eines Heizkreises."""
 
     def __init__(
@@ -191,7 +209,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         self.steller = Steller(
             self.prefix,
             beschreibung.get("preset_allowed") or [],
-            coordinator.client.update,
+            _als_automatik(coordinator.client.update),
             Stand.aus_dict(z.get("stand")),
         )
         self._stufen_laden(z)
@@ -213,6 +231,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         self._ablauf_vorbereiten()
         self._laeufe_laden(z)
         self._offenes_laden(z)
+        self._kurve_laden(z)
+        self._messwoche_laden(z)
 
     def _fluechtiges_vorbereiten(self) -> None:
         """Was nur im Speicher lebt: Lage, Prognose, Fenster, Abwesenheit, fehlende Daten."""
@@ -275,7 +295,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
 
     @property
     def beobachten(self) -> bool:
-        return self.konfig.get("modus") == "beobachten"
+        """Im Modus „Beobachten“ und in den Rechenwochen der Messung geht nichts an die Steuerung."""
+        return self.konfig.get("modus") == "beobachten" or self.messblock == HAETTE
 
     @property
     def bezeichnung(self) -> str:
@@ -320,6 +341,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
             "hausmodell": hausmodell.als_dict(self.hausmodell) if self.hausmodell else None,
             "hausmodell_tag": self._fehler_tag,
             "hausmodell_gelernt": self._modell_gelernt,
+            "heizkurve": self.kurve_als_dict(),
+            "messblock": self.messblock,
         }
 
     # --- Lebenszyklus --------------------------------------------------------
@@ -341,13 +364,23 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         # Der erste Lauf nach dem Laden aus dem Store; ein Neustart mit neuen Einstellungen zählt nicht.
         self._erster_lauf = True
 
+    def _eintragsaufgabe(
+        self, ablauf: Coroutine[Any, Any, Any], name: str, hintergrund: bool = False
+    ) -> asyncio.Task[Any]:
+        """Eine Aufgabe am Konfigurationseintrag: Beim Entladen bricht HA sie ab oder wartet sie ab."""
+        entry = self.hass.config_entries.async_get_entry(self.entry_id)
+        if entry is None:  # ohne Eintrag in der Registry, etwa in Tests
+            if hintergrund:
+                return self.hass.async_create_background_task(ablauf, name)
+            return self.hass.async_create_task(ablauf, name)
+        if hintergrund:
+            return entry.async_create_background_task(self.hass, ablauf, name)
+        return entry.async_create_task(self.hass, ablauf, name)
+
     def _aufgabe(self, ablauf: Coroutine[Any, Any, Any], hintergrund: bool = False) -> None:
         """Eine Aufgabe, die `stoppen` abbricht; ein laufender Lauf endet vorher regulär."""
         name = f"heatnexus_automatik_{self.device_id}"
-        if hintergrund:
-            aufgabe = self.hass.async_create_background_task(ablauf, name)
-        else:
-            aufgabe = self.hass.async_create_task(ablauf, name)
+        aufgabe = self._eintragsaufgabe(ablauf, name, hintergrund)
         self._aufgaben.add(aufgabe)
         aufgabe.add_done_callback(self._aufgaben.discard)
 
@@ -371,8 +404,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         """Nachtragen und Hausmodell; was heute schon lief oder noch läuft, bleibt."""
         if self._nachgetragen_am != heute:
             self._nachgetragen_am = heute
-            self._nachladen = self.hass.async_create_background_task(
-                nachladen.heute_nachtragen(self.hass, self), f"heatnexus_automatik_{self.device_id}"
+            self._nachladen = self._eintragsaufgabe(
+                nachladen.heute_nachtragen(self.hass, self),
+                f"heatnexus_automatik_{self.device_id}",
+                hintergrund=True,
             )
         if self._gelernt_am != heute and not self.heute_gelernt(heute):
             self._lernen_starten()
@@ -445,6 +480,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         self._nachgetragen_am = None
         self._lernen_beenden()
         self._gelernt_am = None
+        self._kurve_abmelden()
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         if self._angemeldet:
             client = self.coordinator.client
@@ -549,14 +585,20 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         if not self.aktiv:
             self.empfehlung = None
             # `3/50` läuft an der Steuerung nicht ab; ohne Automatik bliebe der Heizkreis aus.
-            if self.gedaechtnis.saison == regel.NUR_WW and not self._steuerung_fehlt(jetzt):
+            # Die Vorgabe der Heizkurve endet ebenso sofort, nicht erst am Schaltpunkt.
+            g = self.gedaechtnis
+            kurve = g.absenkung_art == regel.KURVE and regel.absenkung_laeuft(g, jetzt)
+            if (g.saison == regel.NUR_WW or kurve) and not self._steuerung_fehlt(jetzt):
                 await self._zuruecknehmen()
+            # Ohne Automatik gibt es keinen Block der Messung; das Archiv vermerkt keinen.
+            self.messblock = None
             self._setzen(regel.Zustand.AUS, "Automatik ausgeschaltet.")
             return
         self._wartet = self._steuerung_fehlt(jetzt)
         if self._wartet:
             self._warten(bestaetigung, takt)
             return
+        await self._messwoche_wechseln(jetzt)
         lage = self._handeingriff_pruefen(lage, jetzt)
         kandidat = regel.entscheiden(lage, self.gedaechtnis, self.werte)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
@@ -564,6 +606,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         sofort = bestaetigt or self._rueckkehr_nach_dem_start(kandidat)
         entscheidung = self._stabilisieren(kandidat, lage, takt, sofort)
         entscheidung = self._ohne_verworfenes(entscheidung, bestaetigt, jetzt)
+        # Die Heizkurve ist die unterste Stufe: Sie rechnet nach Regel und Ruhe und weicht jedem Eingriff.
+        entscheidung = self._kurve_rechnen(entscheidung, lage)
         angenommen = await self._ausfuehren(entscheidung, lage, jetzt, bestaetigt)
         if not angenommen:
             # Gehalten wird nur, was die Steuerung angenommen hat; Empfohlenes und Verworfenes nicht.
@@ -852,7 +896,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
                 "heizkreis": self.device_id,
                 "name": self.bezeichnung,
                 "zustand": neu,
-                "begruendung": woerterbuch(self.hass).satz(entscheidung.begruendung),
+                "begruendung": als_daten(woerterbuch(self.hass).satz(entscheidung.begruendung)),
                 "taste": self._taste("empfehlung_uebernehmen"),
                 "verwerfen": self._taste("empfehlung_verwerfen"),
             },
@@ -999,7 +1043,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
 
     def _heizgrenzen_vermerken(self, werte: dict[str, float]) -> None:
         text = ", ".join(
-            f"{HEIZGRENZEN[name][1]} {wert:.1f} °C".replace(".", ",")
+            f"{HEIZGRENZEN[name][1]} {wert:.1f}\u202f°C".replace(".", ",")
             for name, wert in werte.items()
         )
         paare = [(HEIZGRENZEN[name][0], f"{wert:.1f}") for name, wert in werte.items()]
@@ -1008,7 +1052,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         )
         self._speichern()
         if (auffrischen := getattr(self.coordinator, "async_request_refresh", None)) is not None:
-            self.hass.async_create_task(auffrischen())
+            self._eintragsaufgabe(auffrischen(), f"heatnexus_auffrischen_{self.device_id}")
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
 
     def gedaechtnis_leeren(self) -> None:
@@ -1244,7 +1288,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin):
         g = self.gedaechtnis
         absenkung = regel.absenkung_laeuft(g, jetzt)
         laeuft = {
-            "absenkung": absenkung and g.absenkung_art != regel.PAUSE,
+            "absenkung": absenkung and g.absenkung_art not in (regel.PAUSE, regel.KURVE),
             "nur_ww": g.saison == regel.NUR_WW,
             "heizpause": absenkung and g.absenkung_art == regel.PAUSE,
         }

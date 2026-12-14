@@ -146,6 +146,31 @@ def test_ein_abgewaehlter_fachparameter_wird_traege_gelesen(client_module):
     assert client_module.WindhagerHttpClient._poll_klasse(beschreibung) == "slow"
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Energiezähler Wärmepumpe Wirkleistung",
+        "Energiezähler PV-Überschuss Wirkleistung",
+        "Aktuelle Leistungsaufnahme",
+    ],
+)
+def test_eine_leistung_wird_schnell_gelesen(client_module, name):
+    """Eine Leistung ist ein Augenblickswert, auch wenn ihr Name einen Zähler nennt."""
+    beschreibung = {"type": "sensor", "name": name, "unit": "kW", "device_class": "power"}
+    assert client_module.WindhagerHttpClient._poll_klasse(beschreibung) == "fast"
+
+
+def test_eine_abgewaehlte_leistung_bleibt_traege(client_module):
+    beschreibung = {
+        "type": "sensor",
+        "name": "Leistung Heizen",
+        "unit": "kW",
+        "device_class": "power",
+        "enabled_default": False,
+    }
+    assert client_module.WindhagerHttpClient._poll_klasse(beschreibung) == "slow"
+
+
 def test_eine_temperatur_wird_schnell_gelesen(client_module):
     assert client_module.WindhagerHttpClient._poll_klasse({"type": "temperature"}) == "fast"
 
@@ -202,6 +227,171 @@ def test_abgewaehlte_entitaeten_kosten_keinen_abruf(client):
     assert client.poll_oids == {"/1/60/0/0/7/0"}
     # Die Klasse steht trotzdem bereit – sonst fehlte sie beim Anmelden.
     assert client.poll_class["/1/60/0/9/31/0"] == "slow"
+
+
+def _abgeschaltet_ab_werk_an(client):
+    client.devices = [
+        {"id": "A-0-7", "oid": "/1/60/0/0/7/0", "name": "Kesseltemperatur Ist"},
+        {"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"},
+    ]
+    client.abgeschaltet = {"A-43-34"}
+    client._compute_poll_oids()
+
+
+def test_eine_abgeschaltete_entitaet_kostet_keinen_abruf(client):
+    """Auch wenn sie ab Werk eingeschaltet ist: Wer sie abschaltet, will die Anfrage sparen."""
+    _abgeschaltet_ab_werk_an(client)
+    assert client.poll_oids == {"/1/60/0/0/7/0"}
+
+
+def test_eine_geteilte_adresse_bleibt_fuer_die_eingeschaltete_entitaet(client):
+    client.devices = [
+        {"id": "Z", "oid": "/1/60/0/2/80/0", "name": "Brennerstarts"},
+        {"id": "Z-heute", "oid": "/1/60/0/2/80/0", "name": "Brennerstarts heute"},
+    ]
+    client.abgeschaltet = {"Z-heute"}
+    client._compute_poll_oids()
+    assert client.poll_oids == {"/1/60/0/2/80/0"}
+
+
+def _mit_leser(client):
+    client.interne_leser = (lambda beschreibungen: ["/1/60/0/43/34/0"],)
+
+
+def test_ein_interner_leser_steht_vor_dem_ersten_abruf_im_plan(client):
+    """Anlagenzustand und Prüfungen lesen Werte, deren Entität abgeschaltet sein kann."""
+    _mit_leser(client)
+    _abgeschaltet_ab_werk_an(client)
+    assert "/1/60/0/43/34/0" in client.poll_oids
+    assert client._ruhend == set()
+
+
+def test_abschalten_im_betrieb_laesst_dem_internen_leser_seinen_wert(client):
+    """Fällt die Adresse aus dem Plan, löscht der Abruf ihren letzten Wert; ein Leser braucht ihn."""
+    _mit_leser(client)
+    client.devices = [{"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"}]
+    client._compute_poll_oids()
+    client.entitaet_abgeschaltet("A-43-34")
+    assert client.abrufplan == {"/1/60/0/43/34/0"}
+
+
+def test_abschalten_waehrend_des_einlesens_wartet_auf_dessen_ende(client):
+    """Die Deskriptoren sind dann halb gebaut; ein Plan daraus verlöre Werte."""
+    client.devices = [
+        {"id": "A-0-7", "oid": "/1/60/0/0/7/0", "name": "Kesseltemperatur Ist"},
+        {"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"},
+    ]
+    client._compute_poll_oids()
+    client._geraete_waehrend_einlesen = list(client.devices)
+    client.devices = []
+    client.entitaet_abgeschaltet("A-43-34")
+    assert client.abrufplan == {"/1/60/0/0/7/0", "/1/60/0/43/34/0"}
+    client.devices = list(client._geraete_waehrend_einlesen)
+    client._geraete_waehrend_einlesen = None
+    assert client.abrufplan == {"/1/60/0/0/7/0"}
+
+
+def test_ein_interner_leser_fragt_keine_unbekannte_adresse_an(client):
+    _mit_leser(client)
+    client.oids = {"/1/60/0/0/7/0"}
+    _abgeschaltet_ab_werk_an(client)
+    assert client.poll_oids == {"/1/60/0/0/7/0"}
+
+
+def test_abschalten_im_laufenden_betrieb_nimmt_die_adresse_heraus(client):
+    client.devices = [{"id": "A-43-34", "oid": "/1/60/0/43/34/0", "name": "Sonde 1"}]
+    client._compute_poll_oids()
+    client.entitaet_abgeschaltet("A-43-34")
+    assert client.abrufplan == set()
+
+
+def _versionen_eines_moduls(client, objekt: bool) -> None:
+    from custom_components.heatnexus import INTERNE_LESER
+
+    client.interne_leser = INTERNE_LESER
+    client.devices = [
+        {"id": f"A-4-{mn}", "oid": f"/1/60/0/4/{mn}/0", "type": "string_sensor", "objekt": objekt}
+        for mn in (92, 93)
+    ]
+    client._compute_poll_oids()
+
+
+def test_versionen_aus_dem_objektendpunkt_stehen_nicht_im_abruf(client):
+    """Der Objektendpunkt liest sie beim Start und einmal am Tag; `lookup` brächte keinen Wert."""
+    _versionen_eines_moduls(client, objekt=True)
+    assert client.abrufplan == set()
+
+
+def test_versionen_im_abruf_werden_nur_einmal_am_tag_gelesen(client):
+    _versionen_eines_moduls(client, objekt=False)
+    client.update_interval = 60
+    versionen = {"/1/60/0/4/92/0", "/1/60/0/4/93/0"}
+    assert client.abrufplan == versionen
+    assert {client.abrufklasse(oid) for oid in versionen} == {"taeglich"}
+    assert client._takte()["taeglich"] == 1440
+    assert client._faellig(0) == versionen
+    assert not any(client._faellig(tick) for tick in range(1, 1440))
+    assert client._faellig(1440) == versionen
+    # Zwei Adressen einmal am Tag kosten je Durchlauf fast nichts.
+    werte = client.abrufumfang()["je_geraet"]
+    assert sum(z["anfragen_je_durchlauf"] for z in werte) < 0.01
+
+
+def _thermostat_mit_sensor(client) -> None:
+    client.devices = [
+        {"type": "climate", "id": "HK", "prefix": "/1/15/0"},
+        {"type": "temperature", "id": "RT", "oid": "/1/15/0/0/1/0", "name": "Raumtemperatur"},
+    ]
+
+
+def test_ein_abgeschalteter_thermostat_liest_seine_adressen_nicht(client):
+    _thermostat_mit_sensor(client)
+    client.abgeschaltet = {"HK"}
+    client._compute_poll_oids()
+    # Die eingeschaltete Raumtemperatur bleibt, ebenso was ein anderer Leser anmeldet.
+    assert client.abrufplan == {"/1/15/0/0/1/0"}
+    client.register_poll_oid("/1/15/0/1/1/0", "befund")
+    assert client.abrufplan == {"/1/15/0/0/1/0", "/1/15/0/1/1/0"}
+    assert client.abrufklasse("/1/15/0/1/1/0") == "befund"
+
+
+def test_ein_im_betrieb_abgeschalteter_thermostat_verlaesst_den_plan(client):
+    _thermostat_mit_sensor(client)
+    client._compute_poll_oids()
+    assert len(client.abrufplan) == 6
+    client.entitaet_abgeschaltet("HK")
+    assert client.abrufplan == {"/1/15/0/0/1/0"}
+
+
+def test_die_integration_meldet_ihre_internen_leser_an():
+    """Geräteinfo, Anlagenzustand und Zirkulationsprüfung lesen vor dem ersten Abruf mit."""
+    from custom_components.heatnexus import INTERNE_LESER
+
+    beschreibungen = [
+        {"oid": "/1/60/0/4/92/0", "type": "string_sensor"},
+        {"oid": "/1/60/0/2/59/0", "type": "enum_sensor", "fct_type": 25},
+        {"oid": "/1/15/0/5/65/0", "type": "time_program"},
+    ]
+    gelesen = {oid for leser in INTERNE_LESER for oid in leser(beschreibungen)}
+    assert {"/1/60/0/4/92/0", "/1/60/0/2/59/0", "/1/60/0/9/75/0", "/1/15/0/5/6/0"} <= gelesen
+
+
+def test_das_ferienende_bleibt_ohne_entitaet_im_plan(client):
+    """Die Betriebswahl beendet ein Ferienprogramm nur, wenn `3/78` gelesen ist."""
+    from custom_components.heatnexus import INTERNE_LESER
+
+    client.interne_leser = INTERNE_LESER
+    client.devices = [
+        {"type": "climate", "id": "HK", "prefix": "/1/15/0", "ferien_ende": "01.01.2000"},
+        {"type": "select", "id": "WW", "oid": "/1/15/1/3/50/0", "ferien_ende": "01.01.2000"},
+        {"type": "sensor", "id": "U1", "oid": "/1/15/0/3/78/0"},
+        {"type": "sensor", "id": "U2", "oid": "/1/15/1/3/78/0"},
+    ]
+    client.oids = {"/1/15/0/3/78/0", "/1/15/1/3/78/0", "/1/15/1/3/50/0"}
+    client._compute_poll_oids()
+    for kennung in ("U1", "U2", "WW"):
+        client.entitaet_abgeschaltet(kennung)
+    assert {"/1/15/0/3/78/0", "/1/15/1/3/78/0"} <= client.abrufplan
 
 
 def test_ein_thermostat_zieht_seine_hilfswerte_mit(client):
@@ -327,8 +517,9 @@ def test_ein_befundwert_kommt_im_takt_des_befunds(client):
     client._compute_poll_oids()
     client.register_poll_oid(oid, "befund")
     client._rest = set()
-    assert client._takte()["befund"] == 10
-    client._tick = 10
+    takt = client._takte()["befund"]
+    assert takt * client.update_interval == 300
+    client._tick = takt
     assert oid in client._faellig()
     client._tick = 1
     assert oid not in client._faellig()
@@ -539,6 +730,20 @@ def test_gleichnamige_datenpunkte_bekommen_ihre_adresse(client):
     ]
 
 
+@pytest.mark.parametrize(("sprache", "name"), [("en", "Operating mode"), ("nl", "Bedrijfskeuze")])
+def test_betriebsart_und_betriebswahl_trennen_sich_ohne_adresse(client, sprache, name):
+    """Heißen beide Datenpunkte in der fremden Sprache gleich, trennt sie ihr deutscher Name."""
+    client.sprache = sprache
+    client.devices = [
+        {"oid": "/1/60/0/50/7/0", "name": name, "name_de": "Betriebsart", "device_id": "g1"},
+        {"oid": "/1/60/0/50/68/0", "name": name, "name_de": "Betriebswahl", "device_id": "g1"},
+    ]
+    client._namen_vereindeutigen()
+    namen = [d["name"] for d in client.devices]
+    assert len(set(namen)) == 2
+    assert not any("(" in n for n in namen), namen
+
+
 def test_gleiche_namen_an_verschiedenen_geraeten_bleiben_gleich(client):
     """Der Gerätename steht in HA davor – dort ist nichts zu verwechseln."""
     client.devices = [
@@ -694,7 +899,7 @@ def test_ein_text_ist_kein_zeitprogramm(client_module):
 def test_ohne_anfragen_wird_nichts_gemittelt(client):
     """Kein Wert ist ehrlicher als eine Division durch null."""
     zahlen = client.statistik()
-    assert zahlen["anfragen"] == 0
+    assert zahlen["logische_anfragen"] == 0
     assert zahlen["dauer_je_anfrage_ms"] is None
     assert zahlen["wartezeit_je_anfrage_ms"] is None
 
@@ -1034,7 +1239,7 @@ async def test_ein_gateway_fehler_wird_wiederholt(client, monkeypatch):
     items = await client._read_menu("/1/60/0", "104", 1, None)
     assert [i["OID"] for i in items] == ["/1/60/0/0/7/0"]
     assert len(versuche) == 2
-    assert client._menue_luecken == set()
+    assert client._menue_luecken == {}
 
 
 async def test_ein_bleibender_gateway_fehler_endet_nach_den_wiederholungen(client, monkeypatch):
@@ -1085,10 +1290,65 @@ async def test_eine_ebene_ohne_antwort_gilt_als_luecke(client, monkeypatch):
     monkeypatch.setattr(client, "_get", antwort)
 
     await client._read_menu("/1/60/0", "98", 1, None)
-    assert client._menue_luecken == set()
+    assert client._menue_luecken == {}
 
     await client._read_menu("/1/60/0", "103", 85, None)
-    assert client._menue_luecken == {"/1/60/0"}
+    assert client._menue_luecken == {"/1/60/0": None}
+
+
+async def test_eine_ebene_mit_fehlenden_plaetzen_merkt_ihre_adressen(client, monkeypatch):
+    """Liefert die Ebene weniger Datenpunkte als angekündigt, liest die Erkennung ihre Bereiche nach."""
+
+    async def antwort(url, semaphore=None):
+        return [{"OID": "/1/60/0/0/7/0"}, {"OID": "/1/60/0/0/8/0"}], 200
+
+    monkeypatch.setattr(client, "_get", antwort)
+
+    await client._read_menu("/1/60/0", "98", 2, None)
+    assert client._menue_luecken == {}
+
+    await client._read_menu("/1/60/0", "103", 3, None)
+    assert client._menue_luecken == {"/1/60/0": {"0/7", "0/8"}}
+
+
+def test_eine_ausgefallene_ebene_bleibt_fuer_die_ganze_funktion(client):
+    """Eine kurze Ebene grenzt eine Funktion mit ausgefallener Ebene nicht wieder ein."""
+    client.levels = ["info"]
+    layers = {"info": ["0/7", "3/50"], "groups": {"A": ["0/7"]}}
+    menue = {"/1/60/0/0/7/0": {}}
+    assert client._nachzulesen("/1/60/0", menue, layers) == []
+
+    client._luecke_merken("/1/60/0", {"0/7"})
+    assert client._nachzulesen("/1/60/0", menue, layers) == ["0/7"]
+
+    client._luecke_merken("/1/60/0")
+    client._luecke_merken("/1/60/0", {"0/8"})
+    assert client._menue_luecken == {"/1/60/0": None}
+    assert client._nachzulesen("/1/60/0", menue, layers) == ["0/7", "3/50"]
+
+
+async def test_eine_leere_kurze_ebene_gilt_fuer_die_ganze_funktion(client, monkeypatch):
+    """Ohne gelieferte Adresse ist die Ebene keinem Bereich zuzuordnen."""
+
+    async def antwort(url, semaphore=None):
+        return [], 200
+
+    monkeypatch.setattr(client, "_get", antwort)
+
+    await client._read_menu("/1/60/0", "103", 3, None)
+    assert client._menue_luecken == {"/1/60/0": None}
+
+
+async def test_eine_bewusst_uebersprungene_ebene_ist_keine_luecke(client, monkeypatch):
+    """Enthält die erste Seite nichts Gewünschtes, fehlen die übrigen Plätze absichtlich."""
+
+    async def antwort(url, semaphore=None):
+        return [{"OID": f"/1/60/0/9/{n}/0"} for n in range(10)], 200
+
+    monkeypatch.setattr(client, "_get", antwort)
+
+    await client._read_menu("/1/60/0", "103", 85, lambda gnmn: False)
+    assert client._menue_luecken == {}
 
 
 def test_eine_taste_kostet_keinen_abruf(client):
@@ -1287,12 +1547,25 @@ def test_die_tabelle_darf_den_takt_selbst_setzen(client_module):
     Nach Art allein käme er auf den mittleren Takt und stünde nach dem
     Schalten zwei Minuten falsch da.
     """
-    klasse = client_module.WindhagerHttpClient._poll_klasse
-    assert klasse({"type": "switch", "name": "Kaminkehrerbetrieb"}) == "normal"
-    assert klasse({"type": "switch", "name": "Kaminkehrerbetrieb", "poll_class": "fast"}) == "fast"
-    # Unbekannte Angaben werden übergangen, nicht durchgereicht.
-    assert klasse({"type": "switch", "name": "Kaminkehrerbetrieb", "poll_class": "sofort"}) == (
-        "normal"
+    from custom_components.heatnexus.const import FCT_ENTITY_MAP
+
+    typ, eintrag = next(
+        (typ, d) for typ, ds in FCT_ENTITY_MAP.items() for d in ds if d.get("poll_class") == "fast"
+    )
+    beschreibung = {
+        "type": "switch",
+        "name": "Kessel",
+        "fct_type": typ,
+        "oid": f"/1/60/0{eintrag['oid']}",
+        "zusatz": eintrag.get("key_suffix"),
+    }
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    assert client._poll_klasse(beschreibung) == "normal"
+    assert client._klasse_im_profil(beschreibung, client.profil) == "fast"
+    # Ein anderer Eintrag an derselben Adresse bleibt bei der Einstufung nach Art.
+    assert (
+        client._klasse_im_profil({**beschreibung, "zusatz": "kaminkehrer"}, client.profil)
+        == "normal"
     )
 
 

@@ -36,10 +36,20 @@ def _zahl(wert: Any, leer: bool = False) -> float | None:
 
 
 def _stunde(roh: Any) -> Stunde:
-    raum, danach, at, sonne, wind, heizen = roh
-    return Stunde(
-        _zahl(raum), _zahl(danach, True), _zahl(at), _zahl(sonne), _zahl(wind, True), _zahl(heizen)
-    )
+    raum, danach, at, sonne, _frei, heizen = roh
+    return Stunde(_zahl(raum), _zahl(danach, True), _zahl(at), _zahl(sonne), _zahl(heizen))
+
+
+def _zeile(s: Stunde) -> list[float | None]:
+    # Die fünfte Stelle bleibt leer; so lesen ältere und neuere Fassungen dieselbe Ablage.
+    return [
+        _runden(s.raum),
+        _runden(s.raum_danach),
+        _runden(s.at),
+        _runden(s.sonne),
+        None,
+        _runden(s.heizen),
+    ]
 
 
 def _runden(wert: float | None) -> float | None:
@@ -71,10 +81,7 @@ async def sichern(
     daten = {
         "heiz_art": heiz_art,
         "tage": {
-            tag.isoformat(): [
-                [_runden(getattr(s, feld)) for feld in Stunde.__dataclass_fields__] for s in stunden
-            ]
-            for tag, stunden in sorted(tage.items())
+            tag.isoformat(): [_zeile(s) for s in stunden] for tag, stunden in sorted(tage.items())
         },
     }
     await _store(hass, device_id).async_save(daten)

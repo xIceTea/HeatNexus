@@ -11,6 +11,8 @@ Die Dateien liegen öffentlich bereit und werden bei Bedarf geladen:
 Fehlt dem Hersteller ein fremdsprachiger Name, füllt `tools/datenpunktnamen.json`
 die Lücke. Dort steht je Adresse der deutsche Name, auf den sich die Übersetzung
 bezieht; ändert der Hersteller ihn, bleibt die Übersetzung draußen.
+`tools/herstellerdaten_korrekturen.json` ersetzt fremdsprachige Herstellertexte mit
+Tippfehlern oder englischen Resten; je Eintrag Herstellertext und eigene Fassung.
 
 Dazu kommt mit `--abhilfe` eine JSON-Datei mit den Abhilfetexten der
 Störungstabellen aus Windhagers Bedienungsanleitungen. Sie füllt das Feld
@@ -53,6 +55,7 @@ EBENEN = ("overview", "info", "operate", "service", "oem")
 REPO = Path(__file__).resolve().parent.parent
 ZIEL = REPO / "custom_components" / "heatnexus"
 EIGENE_NAMEN = Path(__file__).resolve().parent / "datenpunktnamen.json"
+KORREKTUREN = Path(__file__).resolve().parent / "herstellerdaten_korrekturen.json"
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -98,9 +101,9 @@ def _uebernehmen(namen: dict[str, str], quelle: dict) -> None:
             namen[adresse] = text.strip()
 
 
-# Werte, die Geräte melden, die keine Tabelle des Herstellers nennt. `9/75 = 8`: Als Wahl bleibt
-# nur die Betriebsart, die die Anleitung ohne eigenen Wert führt (Festbrennstoff-/Pufferbetrieb).
-ENUM_ERGAENZUNG: dict[str, dict[str, tuple[str, str]]] = {"9/75": {"8": ("2/59", "2")}}
+# Werte, die Geräte melden, die keine Tabelle des Herstellers nennt. `9/75` Betriebswahl = 8 schreibt
+# der Touch nach dem Dialog „Einstellungen“; der Text kommt von `2/59` Betriebsart = 16 Grundeinstellungen.
+ENUM_ERGAENZUNG: dict[str, dict[str, tuple[str, str]]] = {"9/75": {"8": ("2/59", "16")}}
 
 
 # Werte, die die Tabelle mit dem Text eines anderen Werts benennt. `2/9 = 8` ist der Stillstand
@@ -127,9 +130,34 @@ ENUM_PRAEZISIERUNG: dict[str, dict[str, dict[str, str]]] = {
 }
 
 
+# Auswahltexte für Adressen, zu denen der Hersteller keine Tabelle führt. Ohne Tabelle
+# legt die Erkennung einen Zahlensensor an.
+EIGENE_ENUMS: dict[str, dict[str, dict[str, str]]] = {
+    "54/21": {
+        "0": {"de": "Keiner", "en": "None", "nl": "Geen"},
+        "1": {
+            "de": "Wechsel zur Wärmepumpe",
+            "en": "Switching to heat pump",
+            "nl": "Wisselen naar warmtepomp",
+        },
+        "2": {"de": "Nur Wärmepumpe", "en": "Heat pump only", "nl": "Alleen warmtepomp"},
+        "3": {"de": "Beide", "en": "Both", "nl": "Beide"},
+        "4": {
+            "de": "Nur BioWIN oder E-Heizung",
+            "en": "BioWIN or e-heater only",
+            "nl": "Alleen BioWIN of E-verwarming",
+        },
+    },
+}
+
+
 def sammle_enums(parameter: dict, sprache: str = "de") -> dict[str, dict]:
-    """Enum-Tabellen der Datei samt `ENUM_ERGAENZUNG` und `ENUM_PRAEZISIERUNG`."""
-    enums = {k: dict(v) for k, v in parameter.get("enums", {}).items() if isinstance(v, dict)}
+    """Enum-Tabellen der Datei samt `ENUM_ERGAENZUNG`, `ENUM_PRAEZISIERUNG` und `EIGENE_ENUMS`."""
+    enums = {
+        k: {w: t.strip() if isinstance(t, str) else t for w, t in v.items()}
+        for k, v in parameter.get("enums", {}).items()
+        if isinstance(v, dict)
+    }
     for adresse, werte in ENUM_ERGAENZUNG.items():
         for wert, (quelle, quellwert) in werte.items():
             text = (enums.get(quelle) or {}).get(quellwert)
@@ -139,6 +167,9 @@ def sammle_enums(parameter: dict, sprache: str = "de") -> dict[str, dict]:
         for wert, texte in werte.items():
             if wert in enums.get(adresse, {}) and sprache in texte:
                 enums[adresse][wert] = texte[sprache]
+    for adresse, werte in EIGENE_ENUMS.items():
+        if adresse not in enums:
+            enums[adresse] = {wert: texte[sprache] for wert, texte in werte.items()}
     return enums
 
 
@@ -168,6 +199,39 @@ def ergaenze_eigene_namen(
                 inhalt["names"][adresse] = text
                 ergaenzt[sprache] += 1
     return ergaenzt, veraltet
+
+
+def _korrigieren(
+    tabelle: dict, schluessel: str, paar: list[str], beschreibung: str, ergebnis
+) -> None:
+    hersteller, eigen = paar
+    if str(tabelle.get(schluessel, "")).strip() != hersteller:
+        ergebnis[1].append(beschreibung)
+        return
+    tabelle[schluessel] = eigen
+    ergebnis[0] += 1
+
+
+def korrigiere_herstellertexte(
+    sprachen: dict[str, dict], korrekturen: dict[str, dict]
+) -> tuple[dict[str, int], list[str]]:
+    """Fehlerhafte Herstellertexte einer Fremdsprache durch die eigene Fassung ersetzen.
+
+    Ersetzt wird nur, solange der Hersteller noch den genannten Text liefert; sonst gilt die Korrektur als veraltet.
+    """
+    geaendert: dict[str, int] = {}
+    veraltet: list[str] = []
+    for sprache, art in korrekturen.items():
+        inhalt = sprachen.get(sprache, {"names": {}, "enums": {}})
+        ergebnis = [0, veraltet]
+        for adresse, paar in art.get("names", {}).items():
+            _korrigieren(inhalt["names"], adresse, paar, f"{sprache} {adresse}", ergebnis)
+        for adresse, werte in art.get("enums", {}).items():
+            tabelle = inhalt["enums"].setdefault(adresse, {})
+            for wert, paar in werte.items():
+                _korrigieren(tabelle, wert, paar, f"{sprache} {adresse}={wert}", ergebnis)
+        geaendert[sprache] = ergebnis[0]
+    return geaendert, veraltet
 
 
 def geraetetexte_fuer(deutsch: Path | None, sprache: str) -> Path | None:
@@ -503,6 +567,18 @@ ERGAENZTE_STOERUNGEN: dict[str, dict[str, dict[str, str]]] = {
             "Klantenservice of verwarmingsinstallateur waarschuwen.",
         },
     },
+    # Gleicher Wortlaut wie FE330; die Fremdsprachen übernehmen dessen Text.
+    "FE333": {
+        "de": {"text": "Brennraumtemperatur zu gering"},
+        "en": {"text": "Combustion chamber temperature too low"},
+        "nl": {"text": "Branderkamertemperatuur te laag"},
+    },
+    # Der Hersteller nennt ihn nur auf Deutsch; die Fremdsprachen sind eigene Fassungen.
+    "IN604": {
+        "de": {"text": "Fataler Fehler WE Status = 3"},
+        "en": {"text": "Fatal error heat generator status = 3"},
+        "nl": {"text": "Fatale fout warmteopwekker status = 3"},
+    },
 }
 
 
@@ -581,6 +657,8 @@ def main() -> int:
         ergaenze_gleiche(stoerungen[sprache])
     eigene = json.loads(EIGENE_NAMEN.read_text(encoding="utf-8"))
     eigen_ergaenzt, veraltet = ergaenze_eigene_namen(namen, sprachen, eigene)
+    korrekturen = json.loads(KORREKTUREN.read_text(encoding="utf-8"))
+    korrigiert, korrektur_veraltet = korrigiere_herstellertexte(sprachen, korrekturen)
 
     print(f"\nDatenpunktnamen : {len(namen)}")
     print(f"davon ergänzt   : {ergaenzt} (an der Anlage gemessen, siehe UEBERSTEUERUNG)")
@@ -592,6 +670,11 @@ def main() -> int:
         print(f"Namen {sprache:<10}: {len(inhalt['names'])}, Enum-Tabellen {len(inhalt['enums'])}")
         print(f"Störungen {sprache:<6}: {len(stoerungen[sprache])}")
         print(f"eigene {sprache:<9}: {eigen_ergaenzt[sprache]} (tools/datenpunktnamen.json)")
+        print(
+            f"korrigiert {sprache:<5}: {korrigiert.get(sprache, 0)} (tools/herstellerdaten_korrekturen.json)"
+        )
+    if korrektur_veraltet:
+        print(f"Korrektur alt   : {', '.join(korrektur_veraltet)} (Herstellertext geändert)")
     if veraltet:
         print(f"veraltet        : {', '.join(veraltet)} (deutscher Name geändert)")
     for fct in sorted(ebenen, key=int):

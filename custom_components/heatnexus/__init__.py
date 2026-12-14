@@ -17,7 +17,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from homeassistant.components import persistent_notification
-from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
@@ -26,13 +26,27 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
-from . import device_db, error_texts, verwaiste, waermequelle
+from . import (
+    aufnehmen,
+    device_db,
+    energy_pilot,
+    error_texts,
+    protokoll,
+    sparbestand,
+    stromtarif_takt,
+    verwaiste,
+    waermequelle,
+)
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
+from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
 from .befund.laufzeit import befund_holen
 from .befund.laufzeit import eintrag_entfernt as befund_entfernen
+from .befund.pflege_entitaeten import dienst_anmelden as pflegedienste
 from .blueprints import async_install_blueprints
 from .client import WindhagerHttpClient
+from .client.transport import netzadresse, port_von
+from .climate import dienste_anmelden as klimadienste
 from .const import (
     CONF_DASHBOARD,
     CONF_LABEL,
@@ -40,26 +54,37 @@ from .const import (
     CONF_PANEL,
     CONF_QUELLEN,
     CONF_STARTWERTE,
+    CONF_UPDATE_INTERVAL,
     CONF_VORLAGEN,
     DISCOVERY_STORE_VERSION,
     DOMAIN,
     INIT_TIMEOUT,
+    MIN_UPDATE_INTERVAL,
     STARTWERTE_VORGABE,
     SUBEINTRAG_QUELLE,
 )
 from .coordinator import WindhagerDataUpdateCoordinator
 from .dashboard import async_remove_dashboard, async_setup_dashboard
-from .dienste import async_register_dashboard_export, async_register_rediscover_service
+from .dienste import (
+    async_register_dashboard_export,
+    async_register_rediscover_service,
+    entitaetsdienste_anmelden,
+)
 from .einlesen import meldungs_id, strukturpruefung_anschliessen, vollabzuege_starten
 from .entity import steuerung_info, steuerung_kennung
 from .erkennungsstand import (
+    NUR_LAUFZEIT_OPTIONEN,
     abgleich_noetig,
+    abrufvorgaben_ergaenzen,
     discovery_cache_valid,
+    laufzeit_der_anlage,
     laufzeitdaten,
     laufzeitdaten_anlegen,
     neustart_hinweis,
     nur_anzeige_geaendert,
     nur_automatik_untereintrag_geaendert,
+    nur_geaendert,
+    nur_oberflaeche_geaendert,
     store_key,
     systems,
     umfang_der_anlage,
@@ -67,6 +92,8 @@ from .erkennungsstand import (
     untereintraege_abzug,
 )
 from .exceptions import InvalidAuth, mit_text
+from .ferienprogramm import adressen as ferien_adressen
+from .helpers import modul_adressen
 from .karte import async_setup_karte
 from .migration import (
     async_entity_ids_umstellen,
@@ -76,7 +103,10 @@ from .migration import (
 )
 from .registrierung import uebergeordnet
 from .repairs import adresshinweise_entfernen
+from .sensor import dienste_anmelden as sensordienste
+from .sensor.anlagenzustand import adressen as kesselzustand_adressen
 from .stilllegung import (
+    abgeschaltete_kennungen,
     abgewaehlte_entitaeten_stilllegen,
     abgewaehlte_kennungen,
     abwahl_aus_stand,
@@ -88,8 +118,13 @@ from .verbindung_lauf import STORE_VERSION as VERBINDUNG_STORE_VERSION
 from .verbindung_lauf import VerbindungLauf
 from .verbindung_lauf import store_key as verbindung_store_key
 from .verweise import verweise_verfolgen
+from .zirkulation import modus_adressen
 
 _LOGGER = logging.getLogger(__name__)
+
+
+# Was die Integration selbst liest; diese Adressen bleiben im Abruf, auch wenn ihre Entität aus ist.
+INTERNE_LESER = (modul_adressen, kesselzustand_adressen, modus_adressen, ferien_adressen)
 
 
 PLATFORMS: list[Platform] = [
@@ -103,6 +138,15 @@ PLATFORMS: list[Platform] = [
     Platform.TIME,
     Platform.DATE,
 ]
+
+
+# Die Entitätsdienste je Domäne; jeder erreicht nur die Entitäten dieser Plattform.
+ENTITAETSDIENSTE = {
+    Platform.CLIMATE: klimadienste,
+    Platform.SENSOR: sensordienste,
+    Platform.NUMBER: brennstoffdienste,
+    Platform.DATE: pflegedienste,
+}
 
 
 def _preload_data() -> None:
@@ -161,6 +205,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     _sprachwahl_umstellen(hass)
     async_register_rediscover_service(hass)
     async_register_dashboard_export(hass)
+    entitaetsdienste_anmelden(hass, ENTITAETSDIENSTE)
     verweise_verfolgen(hass)
     # Das Kartenmodul steht vor jeder Anlage bereit: Eine Seite, die während der
     # Einrichtung lädt, kennt es sonst nicht. Es hängt nicht am Panel-Schalter.
@@ -216,6 +261,15 @@ def _marken_je_anlage_uebernehmen(
     hass.config_entries.async_update_entry(entry, options=optionen)
 
 
+def _intervall_anheben(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Ein gespeichertes Abfrageintervall unter der Untergrenze einmal auf sie heben."""
+    intervall = (entry.options or {}).get(CONF_UPDATE_INTERVAL)
+    if isinstance(intervall, int | float) and intervall < MIN_UPDATE_INTERVAL:
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_UPDATE_INTERVAL: MIN_UPDATE_INTERVAL}
+        )
+
+
 class _Anlage(NamedTuple):
     """Eine verbundene Anlage mit allem, was Plattformen und Vollabzug brauchen."""
 
@@ -230,10 +284,21 @@ class _Anlage(NamedTuple):
     abgleichen: bool
 
 
+def _zwischenspeicher_schluessel(system: dict, fingerprint: str, sprache: str) -> str:
+    """Schlüssel des Erkennungsstands im Arbeitsspeicher, gemeinsam für alle Einträge.
+
+    Der Port gehört dazu, weil zwei Steuerungen hinter einem Router dieselbe Adresse teilen.
+    Die Sprache steht im Schlüssel, damit ein Wechsel den Stand von der Platte abgleicht.
+    """
+    adresse = netzadresse(system[CONF_HOST], port_von(system))
+    return f"{adresse}|{fingerprint}|{sprache}"
+
+
 def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
     """Den Client einer Anlage mit ihrem Umfang anlegen."""
-    return WindhagerHttpClient(
+    client = WindhagerHttpClient(
         host=system[CONF_HOST],
+        port=port_von(system),
         password=system[CONF_PASSWORD],
         username=scope["username"],
         levels=scope["levels"],
@@ -246,6 +311,9 @@ def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
         update_interval=scope["update_interval"],
         sprache=scope["sprache"],
     )
+    client.profil_waehlen(scope.get("profil"))
+    client.aufgenommen = frozenset(scope.get("aufgenommen") or ())
+    return client
 
 
 async def _erkennungsstand_laden(
@@ -267,7 +335,7 @@ async def _erkennungsstand_laden(
     """
     if (cached := mem_cache.get(cache_key)) is not None:
         client.restore_discovery(cached)
-        return True, False
+        return True, not await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
     stored = await store.async_load()
     # Ein kleiner gewordener Umfang verwirft den Stand – und genau
     # hier ist die Abwahl noch ablesbar.
@@ -277,7 +345,9 @@ async def _erkennungsstand_laden(
         return False, False
     client.restore_discovery(stored["data"])
     mem_cache[cache_key] = stored["data"]
+    # Aus der Menüansicht Aufgenommenes ohne Deskriptor fragt die Anlage einzeln ab, ohne volle Erkennung.
     abgleichen = abgleich_noetig(stored, version, scope["sprache"])
+    abgleichen = abgleichen or not await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
     neustart_hinweis(hass, entry, host, stored.get("sprache", "de") != scope["sprache"])
     if abgleichen:
         _LOGGER.info(
@@ -383,10 +453,10 @@ async def _anlage_verbinden(
     label = system.get(CONF_LABEL) or host
     fingerprint = umfang_fingerprint(scope)
     store = Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host))
-    # Die Sprache gehört in den Schlüssel, nicht in den Fingerabdruck: Ein
-    # Wechsel soll den Stand von der Platte holen und abgleichen, statt
-    # den Stand im Arbeitsspeicher unverändert weiterzureichen.
-    cache_key = f"{host}|{fingerprint}|{scope['sprache']}"
+    # Vor dem Abrufplan: Abgeschaltete Entitäten kosten keine Anfrage, interne Leser bleiben versorgt.
+    client.abgeschaltet = abgeschaltete_kennungen(hass, entry)
+    client.interne_leser = INTERNE_LESER
+    cache_key = _zwischenspeicher_schluessel(system, fingerprint, scope["sprache"])
     restored, abgleichen = await _erkennungsstand_laden(
         hass, entry, client, store, host, scope, fingerprint, cache_key, mem_cache, version
     )
@@ -460,6 +530,8 @@ async def _entitaeten_einrichten(
     geraetenamen_angleichen(registry, entry, coordinators)
     await verwaltung_holen(hass).eintrag_starten(entry)
     await befund_holen(hass).eintrag_starten(entry)
+    await stromtarif_takt.eintrag_starten(hass, entry)
+    await energy_pilot.eintrag_starten(hass, entry)
     async_entity_ids_umstellen(hass, entry)
     # Beim ersten Lauf steht in der Registrierung noch der alte Anzeigename –
     # die Plattformen melden ihn erst danach an. Ein zweiter Lauf, sobald Home
@@ -468,6 +540,7 @@ async def _entitaeten_einrichten(
         async_at_started(hass, callback(lambda _hass: async_entity_ids_umstellen(hass, entry)))
     )
     abgewaehlte_entitaeten_stilllegen(hass, entry, coordinators)
+    sparbestand.hinweise_pflegen(hass, entry, coordinators)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -478,6 +551,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     _funde_schliessen(hass, entry, systeme)
     _marken_je_anlage_uebernehmen(hass, entry, systeme)
+    _intervall_anheben(hass, entry)
 
     hass.data.setdefault(DOMAIN, {})
     await hass.async_add_executor_job(_preload_data)
@@ -586,6 +660,8 @@ async def _einrichtung_zuruecknehmen(
 ) -> None:
     """Nach einem Fehler mitten im Setup aufräumen; Home Assistant ruft dann kein Entladen auf."""
     daten = laufzeitdaten(entry) or {}
+    await energy_pilot.eintrag_stoppen(hass, entry)
+    await stromtarif_takt.eintrag_stoppen(hass, entry)
     for name, holen in (("Automatik", verwaltung_holen), ("Befund", befund_holen)):
         try:
             await holen(hass).eintrag_stoppen(entry)
@@ -619,15 +695,38 @@ async def _aufgaben_beenden(aufgaben: list[asyncio.Task]) -> None:
     await asyncio.gather(*aufgaben, return_exceptions=True)
 
 
-async def _oberflaechen_einrichten(hass: HomeAssistant, entry: ConfigEntry, version: str) -> None:
-    """Dashboard und eigene Oberfläche nach den Optionen an- oder abmelden."""
-    if (entry.options or {}).get(CONF_DASHBOARD, True):
+def _gemeinsam_gewuenscht(
+    hass: HomeAssistant, entry: ConfigEntry | None, schluessel: str, vorgabe: bool
+) -> bool:
+    """Ob dieser oder ein anderer laufender Eintrag Dashboard oder Panel will.
+
+    Beide gibt es nur einmal; ein Eintrag mit „aus“ nimmt sie keinem anderen weg.
+    """
+    # Eine Steuerung, die gerade nicht antwortet, will ihre Oberfläche weiter behalten.
+    laufend = (
+        ConfigEntryState.LOADED,
+        ConfigEntryState.SETUP_IN_PROGRESS,
+        ConfigEntryState.SETUP_RETRY,
+    )
+    return any(
+        bool((e.options or {}).get(schluessel, vorgabe))
+        for e in hass.config_entries.async_entries(DOMAIN)
+        if (entry is not None and e.entry_id == entry.entry_id) or e.state in laufend
+    )
+
+
+async def _oberflaechen_einrichten(
+    hass: HomeAssistant, entry: ConfigEntry | None, version: str = ""
+) -> None:
+    """Dashboard und eigene Oberfläche anmelden, solange ein Eintrag sie will, sonst abmelden."""
+    if _gemeinsam_gewuenscht(hass, entry, CONF_DASHBOARD, True):
         await async_setup_dashboard(hass)
     else:
-        # Abgewählt: der Seitenleisten-Eintrag verschwindet beim nächsten Laden.
         await async_remove_dashboard(hass)
 
-    await _oberflaeche_anwenden(hass, bool((entry.options or {}).get(CONF_PANEL, False)), version)
+    await _oberflaeche_anwenden(
+        hass, _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False), version
+    )
 
 
 async def _oberflaeche_anwenden(hass: HomeAssistant, gewuenscht: bool, version: str = "") -> None:
@@ -660,6 +759,16 @@ def _abwahl_vor_dem_neuladen(daten: dict, alt: dict, neu: dict) -> dict[str, str
     return abgewaehlt
 
 
+def _laufzeit_anwenden(entry: ConfigEntry, daten: dict) -> None:
+    """Neue Laufzeit an jedes Budget; der nächste Durchlauf rechnet den Abstand danach."""
+    for host, coordinator in (daten.get("coordinators") or {}).items():
+        tage = laufzeit_der_anlage(entry, host)
+        if coordinator.protokoll is not None:
+            coordinator.protokoll.laufzeit_tage = tage
+        if host in (daten.get("umfang") or {}):
+            daten["umfang"][host]["laufzeit_tage"] = tage
+
+
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Nach geänderten Optionen neu laden (anderer Umfang = andere Entitäten).
 
@@ -674,14 +783,44 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         daten["untereintraege"] = untereintraege
         await verwaltung_holen(hass).untereintrag_pruefen(entry)
         return
-    if nur_anzeige_geaendert(daten.get("optionen") or {}, dict(entry.options or {})):
+    # Profil und Laufzeit schreibt jedes Speichern aus; beide Seiten vergleichen ergänzt.
+    koordinatoren = daten.get("coordinators") or {}
+    vorher = abrufvorgaben_ergaenzen(daten.get("optionen") or {}, koordinatoren)
+    jetzt = abrufvorgaben_ergaenzen(dict(entry.options or {}), koordinatoren)
+    if vorher == jetzt and dict(entry.options or {}) != daten.get("optionen"):
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        return
+    if geaendert := stromtarif_takt.nur_stromtarif_geaendert(vorher, jetzt):
+        # Schalter oder Preis-Entität: nur der Takt dieser Anlagen beginnt neu, ohne Neuladen.
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        await stromtarif_takt.eintrag_stoppen(hass, entry, geaendert)
+        await stromtarif_takt.eintrag_starten(hass, entry)
+        return
+    if nur_anzeige_geaendert(vorher, jetzt):
         # Das Dashboard wird bei jedem Öffnen neu gebaut, die Oberfläche nicht:
         # Sie trägt einen Abzug aus dem Augenblick der Anmeldung. Ohne
         # Auffrischen zeigte ihr erster Aufbau noch die alte Zeichnung.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
-        if (entry.options or {}).get(CONF_PANEL, False):
+        if _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False):
             integration = await async_get_integration(hass, DOMAIN)
             await _oberflaeche_anwenden(hass, True, str(integration.version))
+        return
+    if nur_oberflaeche_geaendert(vorher, jetzt) or nur_geaendert(
+        vorher, jetzt, aufnehmen.NUR_LISTE
+    ):
+        # Die Oberfläche liest Eco, Comfort und Erklärungen je Aufruf; die Menüansicht schaltet selbst.
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        return
+    if nur_geaendert(vorher, jetzt, NUR_LAUFZEIT_OPTIONEN):
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        _laufzeit_anwenden(entry, daten)
+        return
+    if nur_geaendert(vorher, jetzt, sparbestand.NUR_WAHL) and sparbestand.gleich_wirksam(
+        vorher, jetzt
+    ):
+        # Eine Wahl ohne Wirkung, etwa „alle an“ beim ersten Mal, nimmt nur das Angebot zurück.
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        sparbestand.hinweise_pflegen(hass, entry, koordinatoren)
         return
     alt = daten.get("umfang") or {}
     neu = {
@@ -702,6 +841,9 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Einen Konfigurationseintrag entladen."""
+    # Zuerst über die noch offene Verbindung: `50/59` in den Grundzustand, dann die Preiskategorie neutral.
+    await energy_pilot.eintrag_stoppen(hass, entry)
+    await stromtarif_takt.eintrag_stoppen(hass, entry)
     await verwaltung_holen(hass).eintrag_stoppen(entry)
     await befund_holen(hass).eintrag_stoppen(entry)
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
@@ -718,10 +860,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # bleiben sie stehen, meldet HeatNexus eine Anlage als bereit, die es
         # nicht mehr gibt.
         entry.runtime_data = None
+        # Panel und Dashboard bleiben nur, wenn ein anderer Eintrag sie will.
+        await _oberflaechen_einrichten(hass, None)
     else:
         # Der Eintrag bleibt geladen; dann läuft auch weiter, was zu ihm gehört.
         await verwaltung_holen(hass).eintrag_starten(entry)
         await befund_holen(hass).eintrag_starten(entry)
+        await stromtarif_takt.eintrag_starten(hass, entry)
+        await energy_pilot.eintrag_starten(hass, entry)
     return unload_ok
 
 
@@ -740,6 +886,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Gespeicherten Erkennungsstand und Dashboard abräumen."""
     await verwaltung_holen(hass).eintrag_entfernt(entry)
     await befund_entfernen(hass, entry)
+    await stromtarif_takt.entfernen(hass, entry)
+    await energy_pilot.entfernen(hass, entry)
     persistent_notification.async_dismiss(hass, meldungs_id(entry))
     verwaiste.hinweis_pflegen(hass, entry, 0)
     adresshinweise_entfernen(hass, entry.entry_id)
@@ -750,7 +898,11 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         await Store(
             hass, VERBINDUNG_STORE_VERSION, verbindung_store_key(entry.entry_id, system[CONF_HOST])
         ).async_remove()
-    if not hass.config_entries.async_entries(DOMAIN):
+        await protokoll.entfernen(hass, entry.entry_id, system[CONF_HOST])
+    if hass.config_entries.async_entries(DOMAIN):
+        # Dashboard und Panel bleiben nur, wenn ein verbliebener Eintrag sie will.
+        await _oberflaechen_einrichten(hass, None)
+    else:
         await async_remove_dashboard(hass)
         await karte_ressource_entfernen(hass)
         await _oberflaeche_anwenden(hass, False)

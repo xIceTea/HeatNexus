@@ -392,7 +392,7 @@
    "1": "Ja"
   },
   "39/76": {
-   "0": "Fehler Vorratsbehälter ",
+   "0": "Fehler Vorratsbehälter",
    "1": "Vorratsbehälter leer",
    "2": "Vorratsbehälter teilgefüllt",
    "3": "Vorratsbehälter voll"
@@ -771,6 +771,13 @@
    "1": "EIN",
    "2": "Notbetrieb"
   },
+  "54/21": {
+   "0": "Keiner",
+   "1": "Wechsel zur Wärmepumpe",
+   "2": "Nur Wärmepumpe",
+   "3": "Beide",
+   "4": "Nur BioWIN oder E-Heizung"
+  },
   "54/33": {
    "0": "Nein",
    "1": "Ja"
@@ -1064,7 +1071,7 @@
    "5": "Inbetriebnahme",
    "6": "Serviceausbrand",
    "7": "Lagerraum befüllen",
-   "8": "Festbrennstoff-/Pufferbetrieb"
+   "8": "Grundeinstellungen"
   }
  },
  "layers": {
@@ -1114,7 +1121,6 @@
      "60/26",
      "58/83",
      "58/84",
-     "63/2",
      "60/14"
     ],
     "Modulinfo": [
@@ -1131,6 +1137,9 @@
     "Raumtemperatureinfluss": [
      "3/7",
      "3/30"
+    ],
+    "Steuersignal invertiert": [
+     "63/2"
     ],
     "Vorlauftemperatur Sollwerte": [
      "58/81",
@@ -1201,7 +1210,6 @@
     "60/26",
     "58/83",
     "58/84",
-    "63/2",
     "60/14",
     "58/28",
     "58/29",
@@ -1227,7 +1235,8 @@
     "4/67",
     "58/87",
     "60/3",
-    "60/4"
+    "60/4",
+    "63/2"
    ]
   },
   "10": {
@@ -2332,6 +2341,7 @@
     "38/77",
     "38/78",
     "38/83",
+    "37/6",
     "37/17",
     "37/55",
     "37/74",
@@ -7353,7 +7363,7 @@
      "18": "DHW single charge",
      "19": "Automatic operation",
      "2": "Setback mode",
-     "20": "Cooling ",
+     "20": "Cooling",
      "21": "Stand-by",
      "3": "DHW charging",
      "4": "Eco / Comfort",
@@ -7585,13 +7595,13 @@
      "5": "Wood chips dry"
     },
     "38/89": {
-     "0": "Without ",
+     "0": "Without",
      "1": "With"
     },
     "39/100": {
      "0": "No",
      "1": "Cleaning",
-     "2": "Main cleaning ",
+     "2": "Main cleaning",
      "3": "Maintenance",
      "4": "Main cleaning and empty ash bin"
     },
@@ -7620,7 +7630,7 @@
     "39/94": {
      "0": "No",
      "1": "Cleaning",
-     "2": "Main cleaning ",
+     "2": "Main cleaning",
      "3": "Maintenance",
      "4": "Main cleaning and empty ash bin"
     },
@@ -7683,7 +7693,7 @@
      "1": "Yes"
     },
     "42/18": {
-     "1": "Hopper  ",
+     "1": "Hopper",
      "10": "Suction turb. with mixer",
      "11": "Suction turb. with 3 probe",
      "12": "Suction turb. with 8 probe",
@@ -7869,7 +7879,7 @@
      "2": "Frost protection",
      "3": "Stand-by",
      "4": "Heating",
-     "5": "Cooling ",
+     "5": "Cooling",
      "6": "Defrost",
      "7": "Silent mode 1 heating",
      "8": "Silent mode 1 cooling",
@@ -7904,7 +7914,7 @@
      "2": "Break time active",
      "3": "Preheating",
      "4": "Heating",
-     "5": "Cooling ",
+     "5": "Cooling",
      "6": "Defrost",
      "7": "Prepare actuator test",
      "8": "Actuator test"
@@ -7964,7 +7974,7 @@
     "51/115": {
      "0": "Type undefined",
      "1": "Heating",
-     "2": "Cooling ",
+     "2": "Cooling",
      "3": "Heating/Passive cooling",
      "4": "Heating/Cooling"
     },
@@ -7975,17 +7985,24 @@
     "52/113": {
      "0": "Off",
      "1": "Heating",
-     "2": "Cooling "
+     "2": "Cooling"
     },
     "52/115": {
      "0": "Off",
      "1": "Heating",
-     "2": "Cooling "
+     "2": "Cooling"
     },
     "52/117": {
      "0": "Off",
      "1": "On",
      "2": "Backup mode"
+    },
+    "54/21": {
+     "0": "None",
+     "1": "Switching to heat pump",
+     "2": "Heat pump only",
+     "3": "Both",
+     "4": "BioWIN or e-heater only"
     },
     "54/33": {
      "0": "No",
@@ -8027,7 +8044,7 @@
      "2": "Frost protection",
      "3": "Stand-by",
      "4": "Heating",
-     "5": "Cooling ",
+     "5": "Cooling",
      "6": "Defrost",
      "7": "Silent mode 1 heating",
      "8": "Silent mode 1 cooling",
@@ -8091,7 +8108,7 @@
      "1": "0 to 10V",
      "2": "PWM",
      "3": "PWM",
-     "4": "Without ",
+     "4": "Without",
      "5": "LIN"
     },
     "58/63": {
@@ -8141,7 +8158,7 @@
      "2": "Burner locked"
     },
     "59/23": {
-     "0": "Without ",
+     "0": "Without",
      "1": "Thermal mixing valve",
      "2": "Motor mixing valve"
     },
@@ -8260,7 +8277,7 @@
      "1": "0 to 10V",
      "2": "PWM",
      "3": "PWM",
-     "4": "Without ",
+     "4": "Without",
      "5": "LIN"
     },
     "7/76": {
@@ -8280,7 +8297,7 @@
      "5": "Start-up",
      "6": "Service burn-off",
      "7": "Fill storage room",
-     "8": "Solid fuel/Accumulator mode"
+     "8": "Basic settings"
     }
    },
    "names": {
@@ -11199,7 +11216,7 @@
      "1": "Ja"
     },
     "12/103": {
-     "0": "Automatiische herkenning",
+     "0": "Automatische herkenning",
      "1": "Normaal",
      "2": "Goeivlam"
     },
@@ -11234,7 +11251,7 @@
      "19": "Zuigturbine met 3 zuigmonden",
      "2": "Zuigturbine met 2 zuigmonden",
      "20": "Zuigturbine met 4 zuigmonden",
-     "22": "Zuigturbine met 5 zuigmonden",
+     "22": "Zuigturbine met 6 zuigmonden",
      "24": "Zuigturbine met 8 zuigmonden",
      "3": "Zuigturbine met roerwerk"
     },
@@ -11249,7 +11266,7 @@
      "3": "Stand 3"
     },
     "14/77": {
-     "0": "Rookgasthermostaat  ",
+     "0": "Rookgasthermostaat",
      "1": "Luchttoevoerschuif",
      "2": "Externe verbrandingslucht"
     },
@@ -11261,7 +11278,7 @@
      "12": "Voordeur geopend",
      "13": "Ontsteking standby",
      "14": "Ontsteking afbreken",
-     "15": "Opstartfase   ",
+     "15": "Opstartfase",
      "16": "Gelaagd verwarmen",
      "17": "Uitbranden",
      "2": "Ketel uitschakelen",
@@ -11298,11 +11315,11 @@
      "13": "Inbedrijfname",
      "14": "Brandstof vullen",
      "15": "Brandstof vullen",
-     "16": "Basisinstellingen   ",
+     "16": "Basisinstellingen",
      "2": "Vastebrandstof-/Bufferbedrijf",
      "3": "Brandstoftoevoer in bedrijf",
      "4": "Brandstoftoevoer",
-     "5": "Ketel temperatuur ",
+     "5": "Ketel temperatuur",
      "6": "Brandstoftoevoer in bedrijf",
      "7": "Brandstoftoevoer",
      "8": "Handbedrijf",
@@ -11313,7 +11330,7 @@
      "1": "Di",
      "2": "Wo",
      "3": "Do",
-     "4": "Vr ",
+     "4": "Vr",
      "5": "Za",
      "6": "Zo"
     },
@@ -11331,7 +11348,7 @@
      "18": "Warm water eenmalige lading boiler",
      "19": "Automatisch bedrijf",
      "2": "Nachtverlaging",
-     "20": "Koeling ",
+     "20": "Koeling",
      "21": "Standby",
      "3": "Boiler opladen",
      "4": "Eco / Comfort",
@@ -11430,14 +11447,14 @@
     "20/20": {
      "0": "Automatisch",
      "1": "laag",
-     "2": "medium",
+     "2": "gemiddeld",
      "3": "hoog",
      "4": "maximaal"
     },
     "20/21": {
      "0": "Automatisch",
      "1": "laag",
-     "2": "medium",
+     "2": "gemiddeld",
      "3": "hoog",
      "4": "maximaal"
     },
@@ -11467,10 +11484,10 @@
     "20/5": {
      "0": "Buffersensor midden",
      "1": "Rookgassensor",
-     "2": "Rookgasthermostaat  "
+     "2": "Rookgasthermostaat"
     },
     "20/6": {
-     "0": "Motor  ",
+     "0": "Motor",
      "1": "Therm. ventiel"
     },
     "20/8": {
@@ -11488,16 +11505,16 @@
      "1": "Aan"
     },
     "23/94": {
-     "0": "UIT ",
-     "1": "AAN "
+     "0": "UIT",
+     "1": "AAN"
     },
     "23/95": {
-     "0": "UIT ",
-     "1": "AAN "
+     "0": "UIT",
+     "1": "AAN"
     },
     "23/97": {
-     "0": "UIT ",
-     "1": "AAN "
+     "0": "UIT",
+     "1": "AAN"
     },
     "29/0": {
      "0": "Nee",
@@ -11544,32 +11561,32 @@
     },
     "37/44": {
      "0": "UIT",
-     "1": "AAN "
+     "1": "AAN"
     },
     "38/126": {
      "0": "Houtsnippers normaal",
-     "1": "Houtsnippers vochhtig",
+     "1": "Houtsnippers vochtig",
      "2": "Pellets",
-     "3": "Houtsnippers normale slakken",
-     "4": "Houtsnippers natte slakken",
-     "5": "Wood chips dry"
+     "3": "Houtsnippers normaal slakvormend",
+     "4": "Houtsnippers vochtig slakvormend",
+     "5": "Houtsnippers droog"
     },
     "38/127": {
      "0": "Houtsnippers normaal",
-     "1": "Houtsnippers vochhtig",
+     "1": "Houtsnippers vochtig",
      "2": "Pellets",
-     "3": "Houtsnippers normale slakken",
-     "4": "Houtsnippers natte slakken",
-     "5": "Wood chips dry"
+     "3": "Houtsnippers normaal slakvormend",
+     "4": "Houtsnippers vochtig slakvormend",
+     "5": "Houtsnippers droog"
     },
     "38/89": {
-     "0": "zonder  ",
+     "0": "zonder",
      "1": "met"
     },
     "39/100": {
      "0": "Nee",
      "1": "Reiniging",
-     "2": "Hoofdreiniging   ",
+     "2": "Hoofdreiniging",
      "3": "Onderhoud",
      "4": "Reinigen en ascontainer ledigen"
     },
@@ -11578,8 +11595,8 @@
      "1": "Vrijgegeven"
     },
     "39/108": {
-     "0": "UIT ",
-     "1": "AAN "
+     "0": "UIT",
+     "1": "AAN"
     },
     "39/57": {
      "0": "Nee",
@@ -11598,7 +11615,7 @@
     "39/94": {
      "0": "Nee",
      "1": "Reiniging",
-     "2": "Hoofdreiniging   ",
+     "2": "Hoofdreiniging",
      "3": "Onderhoud",
      "4": "Reinigen en ascontainer ledigen"
     },
@@ -11619,7 +11636,7 @@
     "4/14": {
      "0": "zenden",
      "1": "gebruiken",
-     "2": "lokale "
+     "2": "lokale"
     },
     "4/33": {
      "0": "Schakelcontact",
@@ -11678,7 +11695,7 @@
     },
     "42/46": {
      "0": "Warmtegeneratorpomp",
-     "1": "Afsluitorgaan ",
+     "1": "Afsluitorgaan",
      "2": "Verzamelstoring"
     },
     "42/75": {
@@ -11691,13 +11708,13 @@
      "2": "Alpha"
     },
     "43/103": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "Intern",
      "2": "Volumestroom sensor",
      "3": "Externe warmtestromingsmeter"
     },
     "43/106": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "DN 20 PWM",
      "2": "DN 25 PWM",
      "3": "DN 20 NPN",
@@ -11746,7 +11763,7 @@
     "43/49": {
      "0": "Zuigmond",
      "1": "Zuigmond 1 zuigen",
-     "10": "Zuigmond 5 soelen",
+     "10": "Zuigmond 5 spoelen",
      "11": "Zuigmond 6 zuigen",
      "12": "Zuigmond 6 spoelen",
      "13": "Zuigmond 7 zuigen",
@@ -11781,11 +11798,11 @@
      "1": "Ja"
     },
     "5/6": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "Met tijdsturing",
      "2": "Met temperatuursturing",
      "3": "Met impulssturing",
-     "4": "AAN "
+     "4": "AAN"
     },
     "5/76": {
      "0": "inactief",
@@ -11800,7 +11817,7 @@
      "1": "Ja"
     },
     "50/11": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "Modus 1",
      "2": "Modus 2"
     },
@@ -11812,7 +11829,7 @@
      "4": "AEP 13.9"
     },
     "50/22": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "Modus 1",
      "2": "Modus 2"
     },
@@ -11824,7 +11841,7 @@
      "4": "AEP 13.9"
     },
     "50/5": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "Vorstbewaking",
      "10": "Aggregatentest",
      "11": "Inbedrijfname",
@@ -11836,7 +11853,7 @@
      "4": "Solobedrijf warmtepomp",
      "5": "Handbedrijf verwarmen",
      "6": "Handbedrijf koelen",
-     "7": "Eco-Mode"
+     "7": "Eco-bedrijf"
     },
     "50/6": {
      "0": "Geblokkeerd",
@@ -11847,7 +11864,7 @@
      "2": "Vorstbewaking",
      "3": "Standby",
      "4": "Verwarmen",
-     "5": "Koeling ",
+     "5": "Koeling",
      "6": "Ontdooien",
      "7": "Silentmodus 1 verwarmen",
      "8": "Silentmodus 1 koelen",
@@ -11862,7 +11879,7 @@
      "5": "Elektrische verwarming"
     },
     "50/7": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "Vorstbewaking",
      "10": "Aggregatentest",
      "11": "Inbedrijfname",
@@ -11874,7 +11891,7 @@
      "4": "Solobedrijf warmtepomp",
      "5": "Handbedrijf verwarmen",
      "6": "Handbedrijf koelen",
-     "7": "Eco-Mode"
+     "7": "Eco-bedrijf"
     },
     "50/70": {
      "0": "Geblokkeerd",
@@ -11882,7 +11899,7 @@
      "2": "Pauzetijd actief",
      "3": "Voorverwarmen",
      "4": "Verwarmen",
-     "5": "Koeling ",
+     "5": "Koeling",
      "6": "Ontdooien",
      "7": "Bereid actuator-test voor",
      "8": "Aggregatentest"
@@ -11893,11 +11910,11 @@
     },
     "50/96": {
      "0": "UIT",
-     "1": "AAN "
+     "1": "AAN"
     },
     "50/97": {
      "0": "UIT",
-     "1": "AAN "
+     "1": "AAN"
     },
     "51/100": {
      "0": "Standby",
@@ -11921,7 +11938,7 @@
     },
     "51/106": {
      "0": "UIT",
-     "1": "AAN "
+     "1": "AAN"
     },
     "51/112": {
      "0": "Standby",
@@ -11942,7 +11959,7 @@
     "51/115": {
      "0": "Type onbekend",
      "1": "Verwarmen",
-     "2": "Koeling ",
+     "2": "Koeling",
      "3": "Verwarming/passieve koeling",
      "4": "Verwarming/Koeling"
     },
@@ -11953,17 +11970,24 @@
     "52/113": {
      "0": "UIT",
      "1": "Verwarmen",
-     "2": "Koeling "
+     "2": "Koeling"
     },
     "52/115": {
      "0": "UIT",
      "1": "Verwarmen",
-     "2": "Koeling "
+     "2": "Koeling"
     },
     "52/117": {
      "0": "UIT",
-     "1": "AAN ",
+     "1": "AAN",
      "2": "Back-up modus"
+    },
+    "54/21": {
+     "0": "Geen",
+     "1": "Wisselen naar warmtepomp",
+     "2": "Alleen warmtepomp",
+     "3": "Beide",
+     "4": "Alleen BioWIN of E-verwarming"
     },
     "54/33": {
      "0": "Nee",
@@ -11975,10 +11999,10 @@
     },
     "54/45": {
      "0": "UIT",
-     "1": "AAN "
+     "1": "AAN"
     },
     "54/49": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "Blokkering",
      "2": "Normaal bedrijf",
      "3": "Inschakeladvies",
@@ -12005,7 +12029,7 @@
      "2": "Vorstbewaking",
      "3": "Standby",
      "4": "Verwarmen",
-     "5": "Koeling ",
+     "5": "Koeling",
      "6": "Ontdooien",
      "7": "Silentmodus 1 verwarmen",
      "8": "Silentmodus 1 koelen",
@@ -12024,7 +12048,7 @@
      "1": "Di",
      "2": "Wo",
      "3": "Do",
-     "4": "Vr ",
+     "4": "Vr",
      "5": "Za",
      "6": "Zo"
     },
@@ -12057,7 +12081,7 @@
      "1": "Ja"
     },
     "58/38": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "Standby",
      "2": "Automatisch",
      "3": "Nachtverlaging",
@@ -12069,11 +12093,11 @@
      "1": "0 - 10V",
      "2": "PWM",
      "3": "PWM",
-     "4": "zonder  ",
+     "4": "zonder",
      "5": "LIN"
     },
     "58/63": {
-     "0": "UIT ",
+     "0": "UIT",
      "1": "Standby",
      "2": "Automatisch",
      "3": "Nachtverlaging",
@@ -12082,7 +12106,7 @@
     },
     "58/70": {
      "0": "UIT",
-     "1": "AAN "
+     "1": "AAN"
     },
     "58/83": {
      "0": "UIT",
@@ -12119,7 +12143,7 @@
      "2": "Brander vergrendeld"
     },
     "59/23": {
-     "0": "zonder  ",
+     "0": "zonder",
      "1": "Thermisch mengventiel",
      "2": "Menger"
     },
@@ -12179,7 +12203,7 @@
     "60/10": {
      "0": "UIT",
      "1": "Omschakelventiel",
-     "2": "Motor  "
+     "2": "Motor"
     },
     "60/14": {
      "0": "Nee",
@@ -12238,7 +12262,7 @@
      "1": "0 - 10V",
      "2": "PWM",
      "3": "PWM",
-     "4": "zonder  ",
+     "4": "zonder",
      "5": "LIN"
     },
     "7/76": {
@@ -12251,14 +12275,14 @@
     },
     "9/75": {
      "0": "UIT",
-     "1": "AAN ",
+     "1": "AAN",
      "2": "Handbedrijf",
      "3": "Schoorsteenveger",
      "4": "Aggregatentest",
      "5": "Inbedrijfname",
-     "6": "Service uitbrandcyclus ",
+     "6": "Service uitbrandcyclus",
      "7": "Brandstof vullen",
-     "8": "Vastebrandstof-/Bufferbedrijf"
+     "8": "Basisinstellingen"
     }
    },
    "names": {
@@ -12443,7 +12467,7 @@
     "11/6": "Emissietest nodig",
     "11/7": "eBUS-unit doel warmteopwekker",
     "11/70": "Config. elektrische verwarming als enige warmteopwekker",
-    "11/76": "Casacadefunctie",
+    "11/76": "Cascadefunctie",
     "11/8": "Koppeling aan ketel",
     "11/9": "Leidende ketel",
     "12/0": "Bedrijfskeuze",
@@ -12619,7 +12643,7 @@
     "14/73": "Starttijden voor ascompressie Starttijd 2",
     "14/74": "Reiniging bevestigen",
     "14/75": "Correctie reinigingsinterval",
-    "14/76": "Proefiel asuitvoer",
+    "14/76": "Profiel asuitvoer",
     "14/77": "Ingang X14/5",
     "14/78": "Luchttoevoerschuif Looptijd",
     "14/79": "Start blokkeertijd",
@@ -13477,7 +13501,7 @@
     "3/54": "Normale ruimtetemperatuur koelbedrijf",
     "3/56": "Spaar-ruimtetemperatuur koelbedrijf",
     "3/58": "Comfort Correctiewaarde",
-    "3/6": "Start optimalisatie Prestart",
+    "3/6": "Startoptimalisatie voorlooptijd",
     "3/60": "Partyduur verwarmingsbedrijf",
     "3/61": "Programma 1",
     "3/62": "Programma 2",
@@ -13549,7 +13573,7 @@
     "37/14": "Detectietijd vlamuitval bij vlamstabilisatie",
     "37/15": "Detectietijd herontsteking bij vlamstabilisatie",
     "37/16": "Doseerhelling in %/s na vlamuitval bij vlamstabilisatie",
-    "37/17": "Bedrijfsuren tot reinigung",
+    "37/17": "Bedrijfsuren tot reiniging",
     "37/18": "Min. ingestelde temperatuur voor branderstart",
     "37/19": "Minimale ketelretourtemperatuur voor PW_Status",
     "37/2": "Bovengrens voor max. ingestelde temperatuur",
@@ -13562,7 +13586,7 @@
     "37/26": "Regelaar keteltemperatuur P-band",
     "37/27": "Regelaar keteltemperatuur integratietijd",
     "37/28": "Asuitvoer niet succesvol",
-    "37/29": "Minmale ketelcapaciteit",
+    "37/29": "Minimale ketelcapaciteit",
     "37/3": "Nalooptijd bij keteltemp. > ingesteld + hysterese",
     "37/30": "Minimale tijd zonder vlamuitval tot modulatie",
     "37/31": "Blokkeertijd brander",
@@ -13755,7 +13779,7 @@
     "38/91": "Tijd tot schudden bij reinigingsuitbranden",
     "38/92": "Vertraging overvulling bunkeruitvoer",
     "38/93": "Maximale tijd Level-Control bereikt in modulatiebedrijf",
-    "38/94": "Aantak schuddingen bij asafvoer (uitbranden)",
+    "38/94": "Aantal schuddingen bij asafvoer (uitbranden)",
     "38/95": "Maximale tijd Level-Control niet bereikt in modulatiebedrijf",
     "38/96": "Eindpositie schudden",
     "38/97": "Inschakelvertraging vijzels",
@@ -13767,8 +13791,8 @@
     "39/109": "Voortgang zelftest",
     "39/112": "MAC-adres",
     "39/115": "Serienummer",
-    "39/126": "Write protection for CP",
-    "39/17": "Post-heating surface cleaning actuator test",
+    "39/126": "Schrijfbeveiliging voor CP",
+    "39/17": "Aggregatentest reiniging secundair verwarmingsoppervlak",
     "39/18": "Resterende looptijd in modulatiebedrijf tot rookgasreiniging",
     "39/20": "Secundair ontsteking",
     "39/22": "Primair ontsteking",
@@ -13779,8 +13803,8 @@
     "39/57": "Ascontainer Ledigen",
     "39/61": "Apparaattype",
     "39/66": "Interne fout",
-    "39/76": "Status brandstoreservoir",
-    "39/81": "Suction turbine actuator test",
+    "39/76": "Status brandstofreservoir",
+    "39/81": "Aggregatentest zuigturbine",
     "39/82": "Softwareversie EWM",
     "39/90": "Brander blokkeren",
     "39/91": "Looptijd tot As verwijderen",
@@ -14171,7 +14195,7 @@
     "42/77": "Hoeveelheid toevoervijzel standaard handmatige vulling",
     "42/78": "Hoeveelheid toevoervijzel standaard automatische vulling",
     "42/79": "Primaire ontsteking looptijd tot pulseren bij min. stroom",
-    "42/8": "Corectie spoeling warmtewisselaar",
+    "42/8": "Correctie spoeling warmtewisselaar",
     "42/80": "Primaire ontsteking looptijd tot pulseren bij max. stroom",
     "42/81": "Primaire ontsteking stroom voor max. looptijd tot pulseren",
     "42/82": "Primaire ontsteking stroom voor min. looptijd tot pulseren",
@@ -14217,13 +14241,13 @@
     "43/39": "Zuigmond 6",
     "43/40": "Zuigmond 7",
     "43/41": "Zuigmond 8",
-    "43/42": "Vulniveau waterreservoir",
-    "43/45": "Reservoir noodkoeling gevuld?",
-    "43/47": "Commissioning spiral conveyer",
-    "43/48": "Commissioning spiral conveyer residual run time",
+    "43/42": "Vulniveau brandstofreservoir",
+    "43/45": "Brandstofreservoir gevuld?",
+    "43/47": "Inbedrijfstelling toevoervijzel",
+    "43/48": "Inbedrijfstelling restlooptijd toevoervijzel",
     "43/49": "Zuigmond selectie",
     "43/5": "Rookgastemperatuur van warmtewisselaar",
-    "43/50": "Commissioning of suction supply",
+    "43/50": "Inbedrijfstelling zuigtoevoer",
     "43/7": "Onderdruk venturie-inspuiter",
     "43/77": "Melding bunkerruimte leeg",
     "43/78": "Vulniveau bunker",
@@ -14408,7 +14432,7 @@
     "50/30": "Begrenzing toerental inverter",
     "50/31": "Silentmodus factor",
     "50/32": "Silentmodus factor",
-    "50/34": "KK umschakelventiel",
+    "50/34": "KK omschakelventiel",
     "50/35": "Ventilator",
     "50/36": "Oliecarter verwarming",
     "50/37": "Compressor extern",
@@ -14462,7 +14486,7 @@
     "51/111": "Lagere nachttemperatuur",
     "51/112": "Bedrijfskeuze",
     "51/113": "Type warmtepomp",
-    "51/114": "Activate remote access",
+    "51/114": "Toegang op afstand activeren",
     "51/115": "Configuratie",
     "51/116": "AEW Evo bericht-ID ruimtetemperatuursensor",
     "51/117": "AEW Evo bericht-ID vochtigheidssensor",
@@ -14596,7 +14620,7 @@
     "52/56": "Aantal starts",
     "52/57": "Aantal koelbeurten",
     "52/59": "Energiemeting verwarmen",
-    "52/60": "Energiemeting verwamen vandaag",
+    "52/60": "Energiemeting verwarmen vandaag",
     "52/61": "Energiemeting warmwater",
     "52/62": "Energiemeting warmwater vandaag",
     "52/63": "Hoeveelheid energie voor koeling",
@@ -14715,7 +14739,7 @@
     "58/48": "CV groepspomp",
     "58/49": "Menger",
     "58/5": "Pompenbesturing",
-    "58/50": "Accumulator tank temperature TPS",
+    "58/50": "Buffertemperatuur TPS",
     "58/52": "Boiler pomp",
     "58/56": "Collectortemperatuur",
     "58/57": "Minimaal",
@@ -14750,7 +14774,7 @@
     "59/26": "Resterende looptijd",
     "59/28": "Afbreken",
     "59/32": "Buffer transportpomp",
-    "59/33": "Buffer transfer pump actuator test",
+    "59/33": "Aggregatentest buffer transportpomp",
     "59/34": "Boilertemperatuur Gewenste waarde",
     "59/36": "Temperatuur sensor bovenzijde koelbuffer",
     "59/37": "Temperatuur sensor onderzijde koelbuffer",
@@ -14867,7 +14891,7 @@
     "60/31": "Debiet platenwarmtewisselaar",
     "60/32": "Pompsnelheid",
     "60/33": "Netbedrijfuren",
-    "60/34": "Burner hours",
+    "60/34": "Branderuren",
     "60/35": "Interne foutcode",
     "60/4": "Huidige offset koelcircuit Energy Pilot",
     "60/5": "Energy Pilot activeren",
@@ -15121,13 +15145,13 @@
     "9/19": "Hysteresse",
     "9/2": "Type beschermingsfunctie",
     "9/20": "Handbedrijf Ingestelde temperatuur",
-    "9/21": "Hysteresse brander AAN",
+    "9/21": "Hysterese brander AAN",
     "9/23": "Minimale stilstandstijd warmteopwekker",
     "9/24": "Proportionele band modulatie warmteopwekker",
     "9/25": "Integratietijd modulatie warmteopwekker",
     "9/26": "Differentiatietijd modulatie warmteopwekker",
     "9/3": "Inschakelverhoging gewenste aanvoertemperatuur t.o.v. minimumtemperatuur",
-    "9/31": "Minimumale stooktijd met buffervat",
+    "9/31": "Minimale stooktijd met buffervat",
     "9/32": "Minimaal",
     "9/33": "Startduur vol vermogen",
     "9/34": "Inschakelvertraging modulatie of 2e trap warmteopwekker",

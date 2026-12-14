@@ -35,6 +35,14 @@ def test_biowin_nur_was_gemeldet_ist(z):
     assert [x.pflege.art for x in z.ziele([d("/1/60/0", "20/61", 9)], {})] == ["reinigung"]
 
 
+def test_kaminkehrer_entsteht_nur_mit_der_betriebsart(z):
+    """Meldet der Kessel `2/59`, kommt der Kaminkehrer als Ereignispflege; sonst nicht."""
+    mit = z.ziele([d("/1/60/0", "20/61", 9), d("/1/60/0", "2/59", 9)], {})
+    kaminkehrer = [x for x in mit if x.pflege.art == "kaminkehrer"]
+    assert kaminkehrer and kaminkehrer[0].pflege.weise == "ereignis"
+    assert all(x.pflege.art != "kaminkehrer" for x in z.ziele([d("/1/60/0", "20/61", 9)], {}))
+
+
 def test_gas_seit_service(z):
     ergebnis = z.ziele([d("/1/70/0", "60/29", 6, device="gas")], {})
     assert ergebnis[0].pflege.weise == "seit_service"

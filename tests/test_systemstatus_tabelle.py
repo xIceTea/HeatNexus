@@ -47,7 +47,7 @@ async def test_einkessel_anlage_zeigt_panel_und_karte_unveraendert(hass):
         [anlage] = anlagen_lesen(hass)
         daten = anlage_daten(anlage)
         assert [(z["titel"], z["entity"]) for z in daten["status"]] == PANEL
-        assert daten["regelung"] is None
+        assert daten["regelung"] == {"hybrid": None, "zeilen": [], "automatik": None}
         karte = schaubild(anlage, als_karte=True, mit_liste=True)
         assert karte["zusatzwerte"] == KARTE
     finally:
@@ -148,16 +148,48 @@ def test_ein_teil_ohne_treffer_zaehlt_nicht_als_erzeuger():
 
 
 @requires_ha()
-def test_sg_ready_bleibt_mit_einem_erzeuger_oben():
+def test_sg_ready_steht_auch_mit_einem_erzeuger_in_der_regelung():
     from custom_components.heatnexus.panel.daten import systemstatus
-    from custom_components.heatnexus.panel.regelung import regelung
+    from custom_components.heatnexus.panel.regelung import abschliessen, regelung
 
     anlage = _anlage(
         (9, [_e("sensor.phase", "Betriebsphase"), _e("sensor.sg", "SG Ready Status")]),
     )
     status, _ = systemstatus(anlage)
-    assert [z["titel"] for z in status] == ["Betriebszustand", "SG Ready"]
-    assert regelung(anlage) is None
+    assert [z["titel"] for z in status] == ["Betriebszustand"]
+    ergebnis = abschliessen(regelung(anlage), None)
+    assert [(z["titel"], z["entity"]) for z in ergebnis["zeilen"]] == [("SG Ready", "sensor.sg")]
+
+
+@requires_ha()
+def test_ein_erzeuger_mit_automatik_bekommt_die_regelung():
+    from custom_components.heatnexus.panel.regelung import abschliessen, regelung
+
+    anlage = _anlage(
+        (9, [_e("sensor.phase", "Betriebsphase"), _e("sensor.kl", "Kesselleistung")]),
+        (14, [_e("sensor.hk_vorlauf", "Vorlauftemperatur")]),
+    )
+    ergebnis = abschliessen(regelung(anlage), "sensor.automatik_status")
+    assert ergebnis == {"hybrid": None, "zeilen": [], "automatik": "sensor.automatik_status"}
+
+
+@requires_ha()
+def test_eine_anlage_ohne_erzeuger_mit_automatik_bekommt_die_regelung():
+    from custom_components.heatnexus.panel.regelung import abschliessen, regelung
+
+    anlage = _anlage((14, [_e("sensor.hk_vorlauf", "Vorlauftemperatur")]))
+    assert abschliessen(regelung(anlage), "sensor.automatik_status")["automatik"]
+
+
+@requires_ha()
+def test_ohne_regelndes_bleibt_die_regelung_weg():
+    from custom_components.heatnexus.panel.regelung import abschliessen, regelung
+
+    anlage = _anlage(
+        (9, [_e("sensor.phase", "Betriebsphase"), _e("sensor.kl", "Kesselleistung")]),
+        (14, [_e("sensor.hk_vorlauf", "Vorlauftemperatur")]),
+    )
+    assert abschliessen(regelung(anlage), None) is None
 
 
 @requires_ha()

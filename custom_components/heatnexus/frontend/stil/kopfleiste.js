@@ -87,13 +87,24 @@ export const KOPFLEISTE = `
   .waehler button[aria-selected="true"] {
     background: color-mix(in srgb, var(--hn-akzent) 18%, transparent);
     border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent);
-    color: var(--hn-akzent);
+    color: var(--hn-akzent-schrift);
   }
   /* Am Telefon steht die Anlagenwahl in eigenen Zeilen; das Menü bleibt oben neben der Marke. */
   @media (max-width: 700px) {
     .kopfleiste > .waehler { order: 1; flex-basis: 100%; }
   }
   .reiter { display: flex; gap: 4px; padding: 12px 16px 0; overflow-x: auto; }
+  /* Am Handy rollt die Leiste; ein Schatten am Rand zeigt, dass dort noch Reiter folgen.
+     Die Deckflächen rollen mit und verbergen den Schatten an dem Ende, das schon erreicht ist. */
+  @media (max-width: 700px) {
+    .reiter {
+      background:
+        linear-gradient(to right, var(--hn-grund) 40%, transparent) left / 28px 100% no-repeat local,
+        linear-gradient(to left, var(--hn-grund) 40%, transparent) right / 28px 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, var(--hn-rollschatten), transparent) left / 14px 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, var(--hn-rollschatten), transparent) right / 14px 100% no-repeat scroll;
+    }
+  }
   .reiter button {
     display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
     padding: 10px 16px; border: none; border-bottom: 2px solid transparent;
@@ -102,7 +113,7 @@ export const KOPFLEISTE = `
   }
   .reiter button:hover { color: var(--hn-text); }
   .reiter button[aria-selected="true"] {
-    color: var(--hn-akzent); border-bottom-color: var(--hn-akzent);
+    color: var(--hn-akzent-schrift); border-bottom-color: var(--hn-akzent);
   }
   .reiter button.punkt { position: relative; }
   .reiter button.punkt::after {
@@ -110,9 +121,27 @@ export const KOPFLEISTE = `
     background: var(--hn-akzent); box-shadow: 0 0 0 2px var(--hn-grund);
   }
   .reiter button.versteckt { text-decoration: line-through; color: var(--hn-gedaempft); }
-  .reiter .reiter-griffe { display: inline-flex; align-items: center; margin-right: 8px; }
-  .reiter .reiter-griffe button { padding: 4px; border-bottom: none; }
-  .reiter .reiter-griffe button:hover { color: var(--hn-text); }
+  /* Beim Bearbeiten: Name, Pfeile und Auge eines Reiters in einem Rahmen, wie am Griff der Karten. */
+  .reiter.bearbeiten { gap: 8px; padding-bottom: 12px; }
+  .reiter .rahmen {
+    display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 3px;
+    border: 1px solid var(--hn-linie); border-radius: 12px; background: var(--hn-karte);
+  }
+  .reiter .rahmen button[role="tab"] { padding: 5px 8px 5px 10px; border-bottom: none; }
+  .reiter .rahmen .reiter-griff {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0;
+    border: none; border-radius: 9px; color: var(--hn-gedaempft);
+  }
+  .reiter .rahmen .reiter-griff:hover { background: var(--hn-flaeche); color: var(--hn-text); }
+  .reiter .rahmen .reiter-griff:disabled { opacity: 0.3; cursor: default; background: none; }
+  .reiter .rahmen .reiter-griff ha-icon { --mdc-icon-size: 18px; }
+  .reiter .rahmen .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
+  .reiter .rahmen.an { border-color: color-mix(in srgb, var(--hn-akzent) 60%, transparent); }
+  .reiter .rahmen.versteckt { border-style: dashed; background: transparent; }
+  .reiter .rahmen.versteckt button[role="tab"] { opacity: 0.65; }
+  @media (max-width: 700px) {
+    .reiter .rahmen .reiter-griff { width: 36px; height: 36px; }
+  }
   .menue-taste:focus-visible, .werkzeugliste button:focus-visible,
   .waehler button:focus-visible, .reiter button:focus-visible {
     outline: 2px solid var(--hn-akzent); outline-offset: 2px;

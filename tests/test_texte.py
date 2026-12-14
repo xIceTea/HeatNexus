@@ -76,6 +76,7 @@ def test_namenszusaetze_gibt_es_in_jeder_sprache_der_datenpunkte(sprache):
     namen = {
         "heute",
         "seit Start",
+        "seit Heizstart",
         "zurücksetzen",
         "Laufzeit Zyklus",
         "Laufzeit heute",
@@ -105,28 +106,28 @@ def test_nur_bekannte_felder_werden_uebersetzt(texte):
 @pytest.mark.parametrize(
     ("deutsch", "englisch"),
     [
-        ("Sonnentag – 21,0 °C bis 16:54.", "Sunny day – 21.0 °C until 16:54."),
+        ("Sonnentag – 21,0\u202f°C bis 16:54.", "Sunny day – 21.0\u202f°C until 16:54."),
         (
-            "Heizt nach Programm – gedämpfte AT 16,8 °C, Raum 21,3 °C. Die Räume fordern Wärme an.",
-            "Heating by program – damped outdoor temp. 16.8 °C, room 21.3 °C. The rooms call for heat.",
+            "Heizt nach Programm – gedämpfte AT 16,8\u202f°C, Raum 21,3\u202f°C. Die Räume fordern Wärme an.",
+            "Heating by program – damped outdoor temp. 16.8\u202f°C, room 21.3\u202f°C. The rooms call for heat.",
         ),
         (
             "Absenkung von Hand beendet. Pausiert bis 05:00.",
             "Setback ended by hand. Paused until 05:00.",
         ),
-        ("Außen 3,0 °C – zurück ins Programm.", "Outdoor 3.0 °C – back to the program."),
+        ("Außen 3,0\u202f°C – zurück ins Programm.", "Outdoor 3.0\u202f°C – back to the program."),
         ("Räume −0,6 K – zurück ins Programm.", "Rooms −0.6 K – back to the program."),
         (
             "Estrich an der Steuerung – keine Eingriffe.",
             "Screed drying at the controller – no interventions.",
         ),
         (
-            "Heizgrenzen der Steuerung: Heizbetrieb 18,0 °C, Absenkbetrieb 5,0 °C.",
-            "Controller heating limits: Heating mode 18.0 °C, setback mode 5.0 °C.",
+            "Heizgrenzen der Steuerung: Heizbetrieb 18,0\u202f°C, Absenkbetrieb 5,0\u202f°C.",
+            "Controller heating limits: Heating mode 18.0\u202f°C, setback mode 5.0\u202f°C.",
         ),
         (
-            "Solaranlage liefert – 21,0 °C bis 16:54.",
-            "Solar thermal system delivers – 21.0 °C until 16:54.",
+            "Solaranlage liefert – 21,0\u202f°C bis 16:54.",
+            "Solar thermal system delivers – 21.0\u202f°C until 16:54.",
         ),
     ],
 )
@@ -137,9 +138,16 @@ def test_saetze_mit_zahlen_kommen_uebersetzt(texte, deutsch, englisch):
 
 def test_franzoesisch_behaelt_das_dezimalkomma(texte):
     """Französisch schreibt Dezimalzahlen mit Komma, Englisch mit Punkt."""
-    satz = "Sonnentag – 21,0 °C bis 16:54."
+    satz = "Sonnentag – 21,0\u202f°C bis 16:54."
     assert "21,0" in texte.Woerterbuch("fr").satz(satz)
     assert "21.0" in texte.Woerterbuch("en").satz(satz)
+
+
+def test_fuellen_ersetzt_jeden_platzhalter_einmal(texte):
+    """Ein Wert, der selbst wie ein Platzhalter aussieht, bleibt Text; Unbekanntes bleibt stehen."""
+    satz = texte.fuellen("{name} von {alt} auf {neu}", name="Wert {neu}", alt="1", neu="2")
+    assert satz == "Wert {neu} von 1 auf 2"
+    assert texte.fuellen("{a} und {b}", a="1") == "1 und {b}"
 
 
 def test_unbekannter_satz_bleibt_deutsch(texte):
@@ -265,20 +273,22 @@ EIGENE_BEZEICHNUNGEN = (
     "Wärmequelle",
     "Heizung",
     "Anlage {nummer}",
-    "Allgemein (Oberfläche, Sprache, Abfrage)",
-    "Diese Anlage liefert nur über den Bus: {begriffe}.",
-    "keine Funktionen gemeldet",
 )
 
 
-def _vorlagennamen() -> set[str]:
-    """Die Namen der mitgelieferten Blueprints; der Optionsdialog zeigt sie zur Auswahl."""
-    ordner = ORDNER.parent / "blueprints" / "automation" / "heatnexus"
+def _vorlagen() -> set[str]:
+    """Die Kennungen der mitgelieferten Blueprints; der Optionsdialog zeigt sie zur Auswahl."""
     return {
-        treffer.group(1).strip()
-        for datei in ordner.glob("*.yaml")
-        if (treffer := re.search(r"^  name:\s*(.+)$", datei.read_text(encoding="utf-8"), re.M))
+        d.stem for d in (ORDNER.parent / "blueprints" / "automation" / "heatnexus").glob("*.yaml")
     }
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_jede_vorlage_hat_einen_namen_in_jeder_sprache(sprache):
+    """Home Assistant beschriftet die Vorlagen in der Sprache des Nutzers über `selector.vorlagen`."""
+    datei = ORDNER.parent / "translations" / f"{sprache}.json"
+    namen = json.loads(datei.read_text(encoding="utf-8"))["selector"]["vorlagen"]["options"]
+    assert set(namen) == _vorlagen()
 
 
 def _lon_namen() -> set[str]:
@@ -310,7 +320,6 @@ def test_jede_eigene_bezeichnung_hat_eine_englische_fassung():
         *(begriff for begriffe in geraete.NUR_BUS.values() for begriff in begriffe),
         *EIGENE_BEZEICHNUNGEN,
         *_lon_namen(),
-        *_vorlagennamen(),
     }
     fehlend = sorted(t for t in texte if t not in englisch)
     assert not fehlend, fehlend
@@ -552,6 +561,10 @@ def _blaetter(daten: dict, pfad: str = ""):
             yield voll, wert
 
 
+# Namen, die in jeder Sprache gleich lauten.
+EIGENNAMEN = {"Home Assistant"}
+
+
 def test_keine_uebersetzung_ist_der_deutsche_text():
     """Ein aus dem Deutschen kopierter Eintrag fällt auf Englisch oder Französisch nicht auf."""
     ordner = ORDNER.parent / "translations"
@@ -561,9 +574,41 @@ def test_keine_uebersetzung_ist_der_deutsche_text():
         for datei in ordner.glob("*.json")
         if datei.stem != "de"
         for pfad, wert in _blaetter(json.loads(datei.read_text(encoding="utf-8")))
-        if wert == deutsch.get(pfad) and " " in wert.strip()
+        if wert == deutsch.get(pfad) and " " in wert.strip() and wert not in EIGENNAMEN
     ]
     assert not kopiert, kopiert
+
+
+# Ein Begriff in Anführungszeichen, so wie ein Erklärtext eine Auswahl nennt.
+_ZITAT = re.compile(r"[„“\"]([^„“”\"]{2,60})[“”\"]")
+
+
+def _auswahlnamen(daten: dict) -> set[str]:
+    """Die Beschriftungen der Auswahllisten, ohne den Zusatz nach dem Gedankenstrich."""
+    return {
+        text.split(" – ")[0]
+        for liste in daten.get("selector", {}).values()
+        for text in liste.get("options", {}).values()
+    }
+
+
+def test_eine_genannte_auswahl_heisst_wie_in_der_eigenen_sprache():
+    """Ein Erklärtext nennt eine Auswahl wie der Dialog derselben Sprache; ein deutscher Name blieb stehen."""
+    ordner = ORDNER.parent / "translations"
+    deutsch = _auswahlnamen(json.loads((ordner / "de.json").read_text(encoding="utf-8")))
+    falsch = []
+    for datei in ordner.glob("*.json"):
+        if datei.stem == "de":
+            continue
+        daten = json.loads(datei.read_text(encoding="utf-8"))
+        nur_deutsch = deutsch - _auswahlnamen(daten)
+        falsch += [
+            f"{datei.stem}: {pfad} „{zitat}“"
+            for pfad, wert in _blaetter(daten)
+            for zitat in _ZITAT.findall(wert)
+            if zitat in nur_deutsch
+        ]
+    assert not falsch, falsch
 
 
 def test_strings_json_ist_die_englische_fassung():
@@ -607,3 +652,130 @@ def test_vorladen_fuellt_den_speicher_jeder_fremdsprache(texte):
     assert texte._laden.cache_info().currsize == len(texte.SPRACHEN) - 1
     texte.Woerterbuch("nl")
     assert texte._laden.cache_info().misses == len(texte.SPRACHEN) - 1
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_kein_wort_einer_funktion_faellt_mit_einem_anderen_zusammen(sprache):
+    """Zwei deutsche Datenpunktnamen derselben Funktion brauchen verschiedene Fassungen.
+
+    Sonst trennt der deutsche Name sie nicht mehr, und der Name trägt seine Adresse.
+    """
+    db = json.loads((ORDNER.parent / "device_db.json").read_text(encoding="utf-8"))
+    woerter = json.loads((ORDNER / f"{sprache}.json").read_text(encoding="utf-8"))
+    gleich = set()
+    for fct, ebene in db["layers"].items():
+        adressen = {a for teil in ebene.get("groups", {}).values() for a in teil}
+        adressen |= {
+            a
+            for schluessel, teil in ebene.items()
+            if schluessel not in ("groups", "devices")
+            for a in teil
+        }
+        namen = sorted(
+            {db["names"][a] for a in adressen if a in db["names"] and db["names"][a] in woerter}
+        )
+        for i, erster in enumerate(namen):
+            for zweiter in namen[i + 1 :]:
+                if woerter[erster].casefold() == woerter[zweiter].casefold():
+                    gleich.add((fct, erster, zweiter, woerter[erster]))
+    assert not gleich, sorted(gleich)
+
+
+# Wo „Vorrang“ ein Begriff des Herstellers oder eine Bedienregel ist, bleibt das Wort.
+VORRANG_WORT = {
+    "de": re.compile(r"vorrang", re.IGNORECASE),
+    "en": re.compile(r"\bpriority\b", re.IGNORECASE),
+    "nl": re.compile(r"voorrang", re.IGNORECASE),
+}
+VORRANG_ERLAUBT = re.compile(
+    r"ladevorrang|ww-vorrang|p-vorrang|vorrang wärmepumpe|hat vorrang|heeft voorrang|"
+    r"takes precedence|dhw priority",
+    re.IGNORECASE,
+)
+# Gespeicherte Protokolleinträge können diese Texte tragen; das Wörterbuch übersetzt sie weiter.
+ALTE_PROTOKOLLTEXTE = (
+    "Vorrangquelle",
+    "Keine Wärme aus den Vorrangquellen seit {zeit} – Absenkung beendet.",
+)
+
+
+def _alle_texte(knoten):
+    """Jeder Text eines verschachtelten JSON-Baums."""
+    if isinstance(knoten, dict):
+        for wert in knoten.values():
+            yield from _alle_texte(wert)
+    elif isinstance(knoten, str):
+        yield knoten
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_kein_nutzertext_nennt_fremdwaerme_vorrang(sprache):
+    """Fremdwärme sperrt nichts und hat keinen Vorrang; das Wort bleibt Herstellerbegriffen vorbehalten."""
+    texte = list(_alle_texte(_json(ORDNER.parent / "translations" / f"{sprache}.json")))
+    woerter = _json(ORDNER / "en.json")
+    if sprache == "de":
+        texte += [t for t in woerter if t not in ALTE_PROTOKOLLTEXTE]
+    else:
+        texte += list(_json(ORDNER / f"{sprache}.json").values())
+    treffer = [
+        t for t in texte if VORRANG_WORT[sprache].search(VORRANG_ERLAUBT.sub("", t)) is not None
+    ]
+    assert not treffer, treffer
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+@pytest.mark.parametrize(
+    "eintrag",
+    [
+        "Vorrangquelle liefert – 18,0 °C bis 14:00.",
+        "Vorrangquelle liefert",
+        "Keine Wärme aus den Vorrangquellen seit 10:00 – Absenkung beendet.",
+    ],
+)
+def test_alte_protokolleintraege_zur_fremdwaerme_bleiben_uebersetzt(texte, sprache, eintrag):
+    uebersetzt = texte.Woerterbuch(sprache).satz(eintrag)
+    assert "Vorrang" not in uebersetzt, uebersetzt
+    assert VORRANG_WORT[sprache].search(uebersetzt) is None, uebersetzt
+
+
+def _json(pfad: Path):
+    return json.loads(pfad.read_text(encoding="utf-8"))
+
+
+class _EintragMitSprache:
+    def __init__(self, sprache: str) -> None:
+        self.options = {"sprache_anlage": sprache}
+
+
+def _benannt(texte, schluessel: str, sprache: str, attr_name: str | None = None):
+    """Eine eigene Entität mit `translation_key` in einem Eintrag der gewählten Sprache, HA auf Englisch."""
+    from types import SimpleNamespace
+
+    class Basis:
+        @property
+        def name(self):
+            return "Name aus Home Assistant"
+
+    class Entitaet(texte.NameInSpracheDesEintrags, Basis):
+        translation_key = schluessel
+
+    entitaet = Entitaet()
+    entitaet.hass = SimpleNamespace(config=SimpleNamespace(language="en"))
+    entitaet.platform = SimpleNamespace(domain="sensor", config_entry=_EintragMitSprache(sprache))
+    if attr_name is not None:
+        entitaet._attr_name = attr_name
+    return entitaet
+
+
+def test_eigene_entitaeten_heissen_in_der_sprache_des_eintrags(texte):
+    """Wie die Datenpunkte folgt der Name der Anlage, nicht der Systemsprache."""
+    texte.vorladen()
+    assert _benannt(texte, "befund_vorlauf", "de").name == "Auswertung Vorlauf unter Soll"
+    assert _benannt(texte, "anlagenzustand", "nl").name != "Name aus Home Assistant"
+
+
+def test_ohne_eintrag_oder_mit_eigenem_namen_bleibt_der_name_von_home_assistant(texte):
+    assert _benannt(texte, "gibt_es_nicht", "de").name == "Name aus Home Assistant"
+    assert (
+        _benannt(texte, "befund_vorlauf", "de", attr_name="Eigen").name == "Name aus Home Assistant"
+    )

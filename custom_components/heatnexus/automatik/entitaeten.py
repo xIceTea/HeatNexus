@@ -22,7 +22,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from ..const import DOMAIN
 from ..registrierung import uebergeordnet
-from ..texte import woerterbuch
+from ..texte import NameInSpracheDesEintrags, als_daten, woerterbuch
 from . import hausmodell, kennzahlen, regel
 from .konfig import MODI
 from .laufzeit import SIGNAL_AKTUALISIERT, Laufzeit
@@ -55,7 +55,7 @@ def geraet_info(laufzeit: Laufzeit) -> DeviceInfo:
     )
 
 
-class AutomatikEntitaet(Entity):
+class AutomatikEntitaet(NameInSpracheDesEintrags, Entity):
     """Gemeinsame Grundlage: Kennung, Gerät, Signal."""
 
     _attr_has_entity_name = True
@@ -149,10 +149,11 @@ class AutomatikZustand(AutomatikEntitaet, SensorEntity):
         kurz = regel.kurz(laufzeit.zustand, laufzeit.gedaechtnis, laufzeit.pausiert_bis)
         t = woerterbuch(self.hass)
         return {
-            "begruendung": t.satz(laufzeit.begruendung),
-            "kurz": t.satz(kurz) if kurz else None,
+            "begruendung": als_daten(t.satz(laufzeit.begruendung)),
+            "kurz": als_daten(t.satz(kurz)) if kurz else None,
             "pausiert_bis": laufzeit.pausiert_bis.isoformat() if laufzeit.pausiert_bis else None,
             "eingriffe_heute": laufzeit.steller.stand.eingriffe,
+            "heizkreis_aus": regel.heizkreis_aus(laufzeit.lage),
         }
 
 
@@ -178,7 +179,7 @@ class AutomatikEmpfehlung(AutomatikEntitaet, SensorEntity):
         if not empfehlung:
             return {}
         return {
-            "begruendung": woerterbuch(self.hass).satz(empfehlung["begruendung"]),
+            "begruendung": als_daten(woerterbuch(self.hass).satz(empfehlung["begruendung"])),
             "seit": empfehlung["seit"],
         }
 
@@ -283,7 +284,7 @@ class AutomatikSonnenquote(AutomatikWert):
 
 
 class AutomatikAuskuehlzeit(AutomatikWert):
-    """Die gelernte Auskühlzeit des Hauses; solange das Modell lernt, leer."""
+    """Die gelernte Auskühlzeit des Hauses; leer, bis das Modell freigegeben ist."""
 
     ART = "auskuehlzeit"
     _attr_translation_key = "automatik_auskuehlzeit"
@@ -294,7 +295,9 @@ class AutomatikAuskuehlzeit(AutomatikWert):
 
     def _wert(self, laufzeit: Laufzeit) -> float | None:
         modell = laufzeit.hausmodell
-        return None if modell is None else round(modell.auskuehlzeit_h, 1)
+        if not hausmodell.freigegeben(modell):
+            return None
+        return round(modell.auskuehlzeit_h, 1)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

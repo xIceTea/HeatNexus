@@ -98,6 +98,27 @@ def client(client_module):
     return bauen
 
 
+async def test_die_sitzung_schickt_keinen_user_agent(client_module, monkeypatch):
+    """Das Bediengerät protokolliert jede Anfrage; ohne Kennung bleibt die Zeile kurz."""
+    import aiohttp
+
+    gebaut: dict = {}
+
+    class _Erfasst:
+        def __init__(self, **kwargs):
+            gebaut.update(kwargs)
+
+        async def close(self):
+            return None
+
+    monkeypatch.setattr(aiohttp, "ClientSession", _Erfasst)
+    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    await c._ensure_session()
+
+    assert "User-Agent" in gebaut["skip_auto_headers"]
+    assert any(isinstance(m, aiohttp.DigestAuthMiddleware) for m in gebaut["middlewares"])
+
+
 # ---------------------------------------------------------------------------
 # Lesen
 # ---------------------------------------------------------------------------
@@ -279,6 +300,15 @@ async def test_ein_abbruch_wird_als_fehler_gezaehlt(client, client_module):
     assert c.request_count == 1
 
 
+async def test_fehlantworten_zaehlen_je_status(client):
+    """Ein 504 ist eine Antwort, kein Abbruch: Die Statistik führt ihn getrennt."""
+    c = client(_Antwort(504), _Antwort(502, b""), _Antwort(504), _Antwort(200))
+    for _ in range(4):
+        await c._get("http://egal/")
+    assert c.request_errors == 0
+    assert c.statistik()["fehlantworten"] == {502: 1, 504: 2}
+
+
 # ---------------------------------------------------------------------------
 # Schreiben
 # ---------------------------------------------------------------------------
@@ -289,6 +319,23 @@ async def test_ein_wert_wird_geschrieben(client):
     assert methode == "PUT"
     assert url.endswith("/api/1.0/datapoint")
     assert rumpf == b'{"OID":"/1/15/0/3/4/0","value":"21.5"}'
+
+
+async def test_schreibvorgaenge_tragen_ihre_herkunft(client):
+    from custom_components.heatnexus.client.transport import SCHREIBHERKUNFT
+
+    c = client(_Antwort(200, b""))
+    await c.update("/1/15/0/3/50/0", 6)
+    marke = SCHREIBHERKUNFT.set("automatik")
+    try:
+        await c.update("/1/15/0/3/4/0", "19.5")
+    finally:
+        SCHREIBHERKUNFT.reset(marke)
+    vorgaenge = [(e[0], e[2], e[3], e[4]) for e in c.schreibvorgaenge]
+    assert vorgaenge == [
+        (1, "/1/15/0/3/50/0", "6", None),
+        (2, "/1/15/0/3/4/0", "19.5", "automatik"),
+    ]
 
 
 async def test_ein_zahlwert_geht_als_zeichenkette(client):
@@ -395,6 +442,82 @@ def test_die_adresse_des_objekt_endpunkts_bleibt_unkodiert(client):
     assert str(c._object_url("/1/15/0/5/64/0")) == (
         "http://192.0.2.10/api/1.0/object?OID=/1/15/0/5/64/0"
     )
+
+
+@pytest.mark.parametrize(
+    ("host", "port", "basis"),
+    [
+        ("192.0.2.10", None, "http://192.0.2.10"),
+        ("192.0.2.10", 80, "http://192.0.2.10"),
+        ("192.0.2.10", 8080, "http://192.0.2.10:8080"),
+        ("heizung.local", 8080, "http://heizung.local:8080"),
+        ("2001:db8::1", None, "http://[2001:db8::1]"),
+        ("2001:db8::1", 8080, "http://[2001:db8::1]:8080"),
+        ("[2001:db8::1]", None, "http://[2001:db8::1]"),
+        ("[2001:db8::1]:8080", None, "http://[2001:db8::1]:8080"),
+        ("192.0.2.29:8080", None, "http://192.0.2.29:8080"),
+        ("192.0.2.29:8080", 80, "http://192.0.2.29:8080"),
+        ("192.0.2.29:8080", 8081, "http://192.0.2.29:8081"),
+        ("heizung.local:8080", None, "http://heizung.local:8080"),
+    ],
+)
+def test_die_url_entsteht_aus_host_und_port(client_module, host, port, basis):
+    c = client_module.WindhagerHttpClient(host, "geheim", port=port)
+    assert str(c._object_url("/1/15/0/5/64/0")) == f"{basis}/api/1.0/object?OID=/1/15/0/5/64/0"
+
+
+@pytest.mark.parametrize(
+    ("system", "port"),
+    [
+        ({"host": "192.0.2.29"}, 80),
+        ({"host": "192.0.2.29", "port": 8080}, 8080),
+        ({"host": "192.0.2.29:8080"}, 8080),
+        ({"host": "192.0.2.29:8080", "port": 80}, 8080),
+        ({"host": "192.0.2.29:8080", "port": 8081}, 8081),
+        ({"host": "heizung.local:8080"}, 8080),
+        ({"host": "2001:db8::1"}, 80),
+        ({"host": "[2001:db8::1]"}, 80),
+        ({"host": "[2001:db8::1]:8080"}, 8080),
+    ],
+)
+def test_ein_port_im_gespeicherten_host_gilt_ohne_eigenes_portfeld(system, port):
+    from custom_components.heatnexus.client.transport import port_von
+
+    assert port_von(system) == port
+
+
+def test_der_client_fuehrt_den_port_aus_dem_host(client_module):
+    c = client_module.WindhagerHttpClient("192.0.2.29:8080", "geheim")
+    assert (c.host, c.port) == ("192.0.2.29:8080", 8080)
+
+
+async def test_nachlesen_meldet_den_wert_der_anlage_trotz_vormerkung(client):
+    """Ein Schreiben merkt seinen Wert vor; das Nachlesen zeigt, was die Anlage wirklich führt."""
+    c = client(_Antwort(200, b"{}"), _Antwort(200, b'{"value": "1.7"}'))
+
+    await c.update("/1/60/0/43/77/0", "6.7")
+
+    assert await c.nachlesen("/1/60/0/43/77/0") == "1.7"
+
+
+async def test_nachlesen_ohne_antwort_ist_none(client):
+    c = client(_Antwort(500, b""))
+    assert await c.nachlesen("/1/60/0/43/77/0") is None
+
+
+async def test_lesen_und_schreiben_gehen_an_den_angegebenen_port(client_module):
+    c = client_module.WindhagerHttpClient("192.0.2.10", "geheim", port=8080)
+    c._session = _Sitzung(_Antwort(200, b'{"value": "63.5"}'))
+
+    await c._fetch_oid("/1/60/0/0/7/0")
+    await c.probe()
+    await c.update("/1/60/0/0/7/0", "64")
+
+    assert [url for _methode, url, _rumpf in c._session.anfragen] == [
+        "http://192.0.2.10:8080/api/1.0/datapoint/1/60/0/0/7/0",
+        "http://192.0.2.10:8080/api/1.0/lookup/1",
+        "http://192.0.2.10:8080/api/1.0/datapoint",
+    ]
 
 
 async def test_ein_zeitprogramm_wird_gelesen(client):
@@ -655,7 +778,7 @@ async def test_eine_stumme_menue_ebene_kostet_nur_ihre_datenpunkte(client_module
     datenpunkte = await c._read_function_menus("/1/60/0", 25)
 
     assert list(datenpunkte) == ["/1/60/0/2/7/0"]
-    assert c._menue_luecken == {"/1/60/0"}
+    assert c._menue_luecken == {"/1/60/0": None}
 
 
 class _EinmalStumm:

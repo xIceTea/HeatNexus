@@ -95,6 +95,47 @@ def test_eine_geaenderte_sammelzeile_schreibt_einen_block_fuer_alle_ihre_tage(be
     ]
 
 
+@pytest.mark.parametrize("stil", ["tabelle", "spur"])
+def test_eine_sammelzeile_mit_verschiedenem_vortag_wird_geteilt(befund, stil):
+    ansicht = _abschnitt(befund, "vortag")[stil]
+    assert ansicht["tage"] == ["Mo", "Di–Fr", "Sa", "So"]
+    assert "je nach Vortag" not in ansicht["text"]
+
+
+@pytest.mark.parametrize("stil", ["tabelle", "spur"])
+def test_unter_einer_geteilten_zeile_steht_ihr_wert_vom_vortag(befund, stil):
+    vortag = [zeile.replace(" ", " ") for zeile in _abschnitt(befund, "vortag")[stil]["vortag"]]
+    assert vortag == [
+        "beginnt mit 19 °C vom Vortag",
+        "beginnt mit 16 °C vom Vortag",
+        "beginnt mit 16 °C vom Vortag",
+        "beginnt mit 19 °C vom Vortag",
+    ]
+
+
+def test_eine_ganze_zeile_nennt_keinen_vortag(befund):
+    assert _abschnitt(befund, "zusammen")["ohneVortag"] == 0
+
+
+def test_der_editor_einer_geteilten_zeile_nennt_den_block(befund):
+    assert _abschnitt(befund, "vortag")["loesen"] == "Speichern löst Mo aus dem Block Mo–Fr heraus."
+
+
+def test_eine_geteilte_zeile_schreibt_nur_ihre_tage(befund):
+    (bloecke,) = _abschnitt(befund, "vortag")["geschrieben"]
+    assert bloecke == [
+        {
+            "weekdays": ["Tu", "We", "Th", "Fr"],
+            "switch_points": [{"time": "05:30", "value": 21}, {"time": "23:00", "value": 16}],
+        },
+        {"weekdays": ["Sa", "Su"], "switch_points": [{"time": "21:00", "value": 19}]},
+        {
+            "weekdays": ["Mo"],
+            "switch_points": [{"time": "05:30", "value": 22}, {"time": "23:00", "value": 16}],
+        },
+    ]
+
+
 def test_der_tipp_bleibt_innerhalb_der_spur(befund):
     """Die Spur ist 330 px breit, der Tipp 120 px; am Rand rückt er nach innen."""
     assert _abschnitt(befund, "tipp")["lagen"] == [60, 159, 270]
@@ -198,3 +239,118 @@ def test_mit_maus_bleibt_der_hinweis_verborgen():
     stil = (KOMPONENTE / "frontend" / "stil" / "zeitprogramme.js").read_text(encoding="utf-8")
     regel = re.search(r"@media \(hover: hover\) \{([^}]*)\}", stil)
     assert regel and ".zp-tipphinweis" in regel.group(1) and "display: none" in regel.group(1)
+
+
+def _folge(stand: list[dict]) -> list[tuple[str, bool, str]]:
+    return [(karte["titel"], karte["aktiv"], karte["status"]) for karte in stand]
+
+
+def test_karten_mit_laufendem_programm_stehen_vorn_und_tragen_aktiv(befund):
+    """Ein Programm läuft, wenn seine Auswahl darauf steht; Karten ohne bekannte Auswahl zählen nicht."""
+    aktiv = _abschnitt(befund, "aktivVorn")
+    assert _folge(aktiv["anfang"]) == [
+        ("Heizkreis", True, "Läuft · Heizprogramm 1, WW-Zirkulationsprogramm Zeitsteuerung"),
+        ("Puffer", False, ""),
+        ("Wärmepumpe", False, ""),
+    ]
+
+
+def test_beim_anordnen_bleibt_die_folge_der_ansicht(befund):
+    """„Anordnung“ zeigt die Karten in derselben Folge wie die Ansicht."""
+    aktiv = _abschnitt(befund, "aktivVorn")
+    assert aktiv["anordnen"] == [karte[0] for karte in _folge(aktiv["anfang"])]
+
+
+def test_ohne_laufendes_programm_bleibt_die_bisherige_folge(befund):
+    aktiv = _abschnitt(befund, "aktivVorn")
+    assert _folge(aktiv["puffer"]) == [
+        ("Puffer", True, "Läuft · Zeitprogramm"),
+        ("Wärmepumpe", False, ""),
+        ("Heizkreis", False, ""),
+    ]
+    assert _folge(aktiv["keines"]) == [
+        ("Puffer", False, ""),
+        ("Wärmepumpe", False, ""),
+        ("Heizkreis", False, ""),
+    ]
+    assert aktiv["rasterKinder"] == 3
+
+
+def test_aktivieren_steht_bei_mehreren_programmen_unter_den_reitern(befund):
+    """Lange Programme schieben die Taste sonst weit nach unten; ein einzelnes Programm behält sie unten."""
+    ort = _abschnitt(befund, "tastenOrt")
+    for gruppe, stand in ort["je"].items():
+        if stand["reiter"] > 1:
+            assert (stand["oben"], stand["unten"]) == (True, False), gruppe
+        elif stand["oben"] or stand["unten"]:
+            assert (stand["oben"], stand["unten"]) == (False, True), gruppe
+    assert any(stand["reiter"] > 1 for stand in ort["je"].values())
+    assert ort["kopfbereich"]
+
+
+def test_nach_einem_reiterwechsel_zeigt_die_gruppe_wieder_das_laufende_programm(befund):
+    """Die Wahl eines Programmreiters ist nur eine Ansicht; wer den Reiter verlässt, findet das laufende wieder."""
+    wahl = _abschnitt(befund, "wahlZurueck")
+    assert wahl["anderer"] in wahl["geklickt"]
+    assert wahl["zurueck"] == wahl["vorher"]
+
+
+def test_laufen_traegt_die_akzentfarbe_des_farbsatzes():
+    """Kopf, Kreis um das Symbol und der Reiter des laufenden Programms folgen dem Akzent des Farbsatzes."""
+    stil = (KOMPONENTE / "frontend" / "stil" / "zeitprogramme.js").read_text(encoding="utf-8")
+    assert "var(--hn-gilt-flaeche)" in stil and "var(--hn-gilt)" in stil
+    kopf = re.search(r"\.zp-karte\.aktiv \.zp-kopfbereich \{([^}]*)\}", stil)
+    assert kopf and "var(--hn-akzent)" in kopf.group(1) and "border-bottom" in kopf.group(1)
+    kreis = re.search(r"\.zp-karte\.aktiv \.zp-kartensymbol \{([^}]*)\}", stil)
+    assert kreis and "var(--hn-akzent)" in kreis.group(1)
+    nummer = re.search(r"\.zp-reiter button\.gilt \.zp-programmname[^{]*\{([^}]*)\}", stil)
+    assert nummer and "var(--hn-text)" in nummer.group(1)
+    reiter = re.search(r"\.zp-reiter button\.gilt \{([^}]*)\}", stil)
+    assert reiter and "var(--hn-gilt-flaeche)" in reiter.group(1)
+    assert "box-shadow" not in reiter.group(1)
+    gewaehlt = re.search(r"\.zp-reiter button\[aria-selected=\"true\"\] \{([^}]*)\}", stil)
+    assert gewaehlt and "inset 0 0 0 1.5px var(--hn-gewaehlt-rand)" in gewaehlt.group(1)
+
+
+def test_die_statuszeile_steht_in_jeder_sprache(befund):
+    aktiv = _abschnitt(befund, "aktivVorn")
+    assert aktiv["en"] == "Running · Heizprogramm 1, WW-Zirkulationsprogramm Zeitsteuerung"
+    assert aktiv["nl"] == "Actief · Heizprogramm 1, WW-Zirkulationsprogramm Zeitsteuerung"
+
+
+def test_getrennt_steht_je_gruppe_eine_karte_mit_eigenem_zustand(befund):
+    getrennt = _abschnitt(befund, "getrennt")
+    assert [(k["titel"], k["aktiv"], k["status"], k["gruppen"]) for k in getrennt["anfang"]] == [
+        ("Heizkreis · Heizen", True, "Läuft · Heizprogramm 1", ["heizen"]),
+        (
+            "Heizkreis · Zirkulation",
+            True,
+            "Läuft · WW-Zirkulationsprogramm Zeitsteuerung",
+            ["zirkulation"],
+        ),
+        ("Puffer", False, "", ["puffer"]),
+        ("Wärmepumpe", False, "", [""]),
+    ]
+
+
+def test_getrennt_sortiert_je_karte(befund):
+    """Steht der Kreis auf Standby, ruht nur die Karte Heizen; die Zirkulation läuft weiter vorn."""
+    titel = [(k["titel"], k["aktiv"]) for k in _abschnitt(befund, "getrennt")["ohneHeizen"]]
+    assert titel == [
+        ("Heizkreis · Zirkulation", True),
+        ("Puffer", False),
+        ("Wärmepumpe", False),
+        ("Heizkreis · Heizen", False),
+    ]
+
+
+def test_getrennte_karten_sind_eine_spalte_breit_und_uebersetzt(befund):
+    getrennt = _abschnitt(befund, "getrennt")
+    assert set(getrennt["breiten"]) == {1}
+    assert getrennt["englisch"][:2] == ["Heizkreis · Heating", "Heizkreis · Circulation"]
+
+
+def test_die_warnung_ohne_ein_gilt_nur_fuer_die_gewaehlte_steuerung(befund):
+    """Steht die Pumpe auf Temperatursteuerung, ist eine Zeitsteuerung ohne Ein keine Warnung wert."""
+    ohne_ein = _abschnitt(befund, "ohneEin")
+    assert ohne_ein == {"temperatur": 0, "zeit": 1}

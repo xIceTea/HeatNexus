@@ -347,6 +347,63 @@ def test_die_laufzeit_behaelt_ihre_entity_id(migration, hass):
     assert registry.async_get(entitaet.entity_id) is not None
 
 
+def test_eine_taste_mit_zusatz_behaelt_ihre_entity_id(migration, hass):
+    """Der eigene Name einer Quittungstaste ändert den Anzeigenamen, nicht die Kennung."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN1-3-0")},
+        name="Beispielhaus · Musterkessel",
+    )
+    registry = er.async_get(hass)
+    entitaet = registry.async_get_or_create(
+        "button",
+        DOMAIN,
+        "SN1-3-0-39-94-0-hauptreinigung",
+        config_entry=eintrag,
+        device_id=geraet.id,
+        original_name="Hauptreinigung durchgeführt",
+        suggested_object_id="beispielhaus_musterkessel_reinigung_bestaetigen_2",
+    )
+
+    assert migration._entity_ids_umstellen(hass, eintrag) == 0
+    assert registry.async_get(entitaet.entity_id) is not None
+
+
+@pytest.mark.parametrize(
+    "kennung", ["{eintrag}-automatik-system-status", "SN1-15-0-automatik-status"]
+)
+def test_eine_gleiche_endung_ohne_adresse_wird_angeglichen(migration, hass, kennung):
+    """Nur `…-<gn>-<mn>-<idx>-<zusatz>` ist eine Taste mit Zusatz; `-status` allein zählt nicht."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN1-15-0")},
+        name="Beispielhaus · Heizkreis",
+    )
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        kennung.format(eintrag=eintrag.entry_id),
+        config_entry=eintrag,
+        device_id=geraet.id,
+        original_name="Automatik",
+        suggested_object_id="irgendwas_altes",
+    )
+
+    assert migration._entity_ids_umstellen(hass, eintrag) == 1
+
+
 class AlteRegistry:
     """Eine Registry ohne die neuere Funktion und ohne das Schlüsselwort."""
 
@@ -435,6 +492,121 @@ def test_ein_spaeterer_name_aendert_die_angeglichene_kennung_nicht(migration, ha
 
     assert migration._entity_ids_umstellen(hass, eintrag) == 0
     assert registry.async_get(kennung) is not None
+
+
+def _heizstart_eintrag(hass, name, objekt=None):
+    """Ein Zusatzwert „seit Start“ der Wärmepumpe, wie ihn die Angleichung früher benannte."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.util import slugify
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN1-27-0")},
+        name="Beispielhaus · Wärmepumpe",
+    )
+    alt = name.replace("seit Heizstart", "seit Start")
+    alt = alt.replace("since heating start", "since start")
+    alt = alt.replace("sinds start verwarming", "sinds start")
+    registry = er.async_get(hass)
+    entitaet = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "SN1-27-52-59-0-start",
+        config_entry=eintrag,
+        device_id=geraet.id,
+        original_name=name,
+        suggested_object_id=objekt or slugify(f"Beispielhaus · Wärmepumpe {alt}"),
+    )
+    return eintrag, registry, entitaet
+
+
+@pytest.mark.parametrize(
+    ("name", "neu"),
+    [
+        ("Wärmemenge Heizen seit Heizstart", "warmemenge_heizen_seit_heizstart"),
+        ("Heat quantity heating since heating start", "heat_quantity_heating_since_heating_start"),
+        (
+            "Warmtehoeveelheid verwarmen sinds start verwarming",
+            "warmtehoeveelheid_verwarmen_sinds_start_verwarming",
+        ),
+    ],
+)
+def test_seit_heizstart_zieht_die_gebildete_kennung_einmal_nach(migration, hass, name, neu):
+    """Der Zusatz „seit Heizstart“ ersetzt „seit Start“; die gebildete ID folgt einmal."""
+    eintrag, registry, _ = _heizstart_eintrag(hass, name)
+
+    assert migration._heizstart_nachziehen(hass, eintrag) == 1
+    assert registry.async_get(f"sensor.beispielhaus_warmepumpe_{neu}") is not None
+    assert migration._heizstart_nachziehen(hass, eintrag) == 0
+
+
+def test_eine_zurueckbenannte_kennung_bleibt(migration, hass):
+    """Nennt der Nutzer die ID nach dem Update zurück, bleibt seine Wahl."""
+    eintrag, registry, entitaet = _heizstart_eintrag(hass, "Wärmemenge Heizen seit Heizstart")
+    assert migration._heizstart_nachziehen(hass, eintrag) == 1
+
+    neu = "sensor.beispielhaus_warmepumpe_warmemenge_heizen_seit_heizstart"
+    registry.async_update_entity(neu, new_entity_id=entitaet.entity_id)
+
+    assert migration._heizstart_nachziehen(hass, eintrag) == 0
+    assert registry.async_get(entitaet.entity_id) is not None
+
+
+def test_eine_selbst_gewaehlte_kennung_bleibt(migration, hass):
+    """Eine ID, die HeatNexus so nicht gebildet hat, ist eine Wahl des Nutzers."""
+    eintrag, registry, _ = _heizstart_eintrag(
+        hass, "Wärmemenge Heizen seit Heizstart", objekt="mein_zaehler_seit_start"
+    )
+
+    assert migration._heizstart_nachziehen(hass, eintrag) == 0
+    assert registry.async_get("sensor.mein_zaehler_seit_start") is not None
+
+
+def test_ein_belegtes_ziel_laesst_die_kennung_stehen(migration, hass):
+    """Ein Zustand ohne Registereintrag unter der neuen ID bricht das Laden nicht ab."""
+    eintrag, registry, entitaet = _heizstart_eintrag(hass, "Wärmemenge Heizen seit Heizstart")
+    hass.states.async_set("sensor.beispielhaus_warmepumpe_warmemenge_heizen_seit_heizstart", "1")
+
+    assert migration._heizstart_nachziehen(hass, eintrag) == 0
+    assert registry.async_get(entitaet.entity_id) is not None
+
+
+def test_der_ladeweg_zieht_eine_feste_kennung_nach(migration, hass):
+    """Über `async_entity_ids_umstellen`: die alte ID ist schon fest und folgt trotzdem einmal."""
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag, registry, entitaet = _heizstart_eintrag(hass, "Wärmemenge Heizen seit Heizstart")
+    registry.async_update_entity_options(entitaet.entity_id, DOMAIN, {migration.KENNUNG_FEST: True})
+
+    migration.async_entity_ids_umstellen(hass, eintrag)
+
+    neu = registry.async_get("sensor.beispielhaus_warmepumpe_warmemenge_heizen_seit_heizstart")
+    assert neu is not None
+    assert neu.options[DOMAIN][migration.KENNUNG_FEST] is True
+
+
+def test_ein_vom_nutzer_umbenanntes_geraet_laesst_die_kennung_stehen(migration, hass):
+    """Passt die alte ID nicht zum heutigen Gerätenamen, war sie eine Wahl; sie bleibt."""
+    from homeassistant.helpers import device_registry as dr
+
+    eintrag, registry, entitaet = _heizstart_eintrag(hass, "Wärmemenge Heizen seit Heizstart")
+    geraete = dr.async_get(hass)
+    geraete.async_update_device(entitaet.device_id, name_by_user="Keller")
+
+    assert migration._heizstart_nachziehen(hass, eintrag) == 0
+    assert registry.async_get(entitaet.entity_id) is not None
+
+
+def test_seit_start_ohne_heizstart_behaelt_die_kennung(migration, hass):
+    """Ein Zähler, der weiter ab jedem Start zählt, bleibt."""
+    eintrag, registry, entitaet = _heizstart_eintrag(hass, "Betriebsstunden seit Start")
+
+    assert migration._heizstart_nachziehen(hass, eintrag) == 0
+    assert registry.async_get(entitaet.entity_id) is not None
 
 
 def test_ein_frei_gewordenes_ziel_wird_spaeter_genommen(migration, hass):

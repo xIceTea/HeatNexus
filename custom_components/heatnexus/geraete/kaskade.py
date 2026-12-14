@@ -17,7 +17,13 @@ EXTRA_OIDS: tuple[str, ...] = ()
 KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
-NAMEN: dict[str, str] = {}
+NAMEN: dict[str, str] = {
+    # Minimalwert und Hysterese gibt es je für den Zusatzkessel und die Weiche; ihre Gruppe trennt sie.
+    "6/6": "Zusatzkessel ZSK Minimalwert",
+    "9/19": "Zusatzkessel ZSK Hysterese",
+    "9/32": "Weichen-/Puffertemperatur Minimalwert",
+    "9/35": "Weichen-/Puffertemperatur Hysterese",
+}
 
 NUR_BUS: tuple[str, ...] = ()
 

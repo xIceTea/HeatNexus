@@ -10,7 +10,7 @@ from ..dashboard.anlagen import trifft
 from ..geraete import kaskade, pufferspeicher
 from ..helpers import mustername
 from ..schema import passt as _passt
-from .hilfe import hilfe
+from .hilfe import hilfe_zu
 from .muster import (
     BETRIEBSWAHL,
     WARMWASSER,
@@ -55,7 +55,7 @@ def zeitprogramme(anlage: dict[str, Any]) -> list[dict[str, str]]:
                 # Heizkreis; mit dessen Symbol trugen beide einen Heizkörper.
                 "symbol": _programmsymbol(eintrag, teil),
             }
-            if text := hilfe(mustername(eintrag)):
+            if text := hilfe_zu(eintrag):
                 programm["hilfe"] = text
             if bezeichnung := eintrag.get("bezeichnung"):
                 programm["bezeichnung"] = bezeichnung
@@ -102,7 +102,7 @@ def _einordnung(eintrag: dict[str, Any], teil: dict[str, Any]) -> dict[str, Any]
 def _programmsymbol(eintrag: dict[str, Any], teil: dict[str, Any]) -> str | None:
     """Das Symbol einer Zeitprogramm-Karte.
 
-    Dieselben Bilder wie in der Heizungsübersicht – aber nach dem, was das
+    Dieselben Bilder wie in der Übersicht – aber nach dem, was das
     Programm steuert, nicht nach dem Anlagenteil, an dem sein Datenpunkt
     hängt. Warmwasser und Zirkulation sitzen beide am Heizkreis und trugen
     deshalb dessen Heizkörper.

@@ -28,15 +28,108 @@ export const GRUND = `
        er dunkler, im dunklen heller; beide erreichen so 4,5:1 zum Grund. */
     --hn-akzent: color-mix(in srgb, var(--primary-color, #6fb2f5) 60%, var(--hn-text));
     --hn-akzent-text: var(--hn-grund);
+    /* Rollen, die ein Farbsatz einzeln umfärben kann. Schrift im Akzent nimmt etwas Textfarbe dazu
+       und hält so 4,5:1 auch auf einem Hauch Akzent (Chips, „?“, Linien). */
+    --hn-akzent-schrift: color-mix(in srgb, var(--hn-akzent) 70%, var(--hn-text));
+    /* Werte stehen in Textfarbe, Marken gedämpft; kein Farbsatz färbt sie um. */
+    --hn-wert: var(--hn-text);
+    --hn-marke: var(--hn-gedaempft);
+    --hn-haupttaste: var(--hn-akzent);
+    --hn-haupttaste-rand: var(--hn-akzent);
+    --hn-haupttaste-text: var(--hn-akzent-text);
+    /* Spuren und Balken für „wenig bis viel“; Grün und Gelb bleiben der Bewertung. */
+    --hn-menge: var(--hn-akzent);
+    --hn-verwerfen: rgba(229, 57, 53, 0.2);
+    --hn-verwerfen-rand: rgba(229, 57, 53, 0.5);
+    --hn-verwerfen-text: var(--hn-fehler-schrift);
+    /* Schleier hinter Dialogen, Vertiefung unter Symbolen, Schatten am Rand einer rollenden Leiste. */
+    --hn-schleier: rgba(0, 0, 0, 0.55);
+    --hn-vertiefung: rgba(0, 0, 0, 0.18);
+    --hn-rollschatten: rgba(0, 0, 0, 0.22);
+    /* Dunkle Schrift auf hellen Spuren, solange der Browser keine relativen Farben kennt. */
+    --hn-dunkle-schrift: rgba(10, 15, 20, 0.82);
+    /* Marke im Schaubild unter dem Mauszeiger, wenn sie ein Fenster öffnet. */
+    --hn-marke-grund-hover: rgba(10, 14, 19, 0.92);
+    /* Farbrad der Taste für eine eigene Farbe; bunt in jedem Farbsatz. */
+    --hn-farbrad: conic-gradient(#ef5350, #ffca28, #66bb6a, #29b6f6, #ab47bc, #ef5350);
+    --hn-farbrad-symbol: #fff;
     --hn-linie: color-mix(in srgb, var(--hn-text) 14%, transparent);
     --hn-flaeche: color-mix(in srgb, var(--hn-text) 7%, transparent);
-    --hn-sonne: #f5c451;
     --hn-ww: #5aa9e6;
-    --hn-gut: #7bd88f;
     --hn-at: #4fd1b5;
-    /* Fehler und Warnung für Schrift; ohne relative Farben gilt die Schriftfarbe. */
-    --hn-fehler: ${aufKarte("#ff8a80", 0.34)};
-    --hn-warnung: ${aufKarte("#ffd54f", 0.2)};
+    /* Zustände, Fehler und Warnung für Schrift; ohne relative Farben gilt die Schriftfarbe.
+       Die Farbsätze setzen Grün und Gelb selbst, Orange und Blau folgen ihrer Karte. */
+    --hn-sonne: ${aufKarte("#f5c451", 0.2)};
+    --hn-gut: ${aufKarte("#7bd88f", 0.21)};
+    --hn-warm: ${aufKarte("#ffab6f", 0.22)};
+    --hn-info: ${aufKarte("#64b5f6", 0.27)};
+    --hn-fehler: ${aufKarte("#ff8a80", 0.28)};
+    /* Fehler als Schrift auf rotem Hauch („Löschen“). */
+    --hn-fehler-schrift: color-mix(in srgb, var(--hn-fehler) 70%, var(--hn-text));
+    --hn-warnung: ${aufKarte("#ffd54f", 0.16)};
+    /* Ein Hauch hinter Statusschrift; die Schrift hält darauf 4,5:1, auf der Karte und auf einer Fläche. */
+    --hn-hauch-anteil: 12%;
+    --hn-gut-hauch: color-mix(in srgb, var(--hn-gut) var(--hn-hauch-anteil), transparent);
+    --hn-warnung-hauch: color-mix(in srgb, var(--hn-warnung) var(--hn-hauch-anteil), transparent);
+    --hn-fehler-hauch: color-mix(in srgb, var(--hn-fehler) var(--hn-hauch-anteil), transparent);
+    --hn-info-hauch: color-mix(in srgb, var(--hn-info) var(--hn-hauch-anteil), transparent);
+    --hn-warm-hauch: color-mix(in srgb, var(--hn-warm) var(--hn-hauch-anteil), transparent);
+    --hn-sonne-hauch: color-mix(in srgb, var(--hn-sonne) var(--hn-hauch-anteil), transparent);
+    --hn-akzent-hauch: color-mix(in srgb, var(--hn-akzent) var(--hn-hauch-anteil), transparent);
+    --hn-marke-hauch: color-mix(in srgb, var(--hn-marke) var(--hn-hauch-anteil), transparent);
+    /* Außen und Warmwasser tragen auf ihrem Hauch nur den Punkt; die Schrift bleibt Text. */
+    --hn-at-hauch: color-mix(in srgb, var(--hn-at) var(--hn-hauch-anteil), transparent);
+    --hn-ww-hauch: color-mix(in srgb, var(--hn-ww) var(--hn-hauch-anteil), transparent);
+    /* Gewählt: angehobene Fläche oder Hauch, immer mit Akzentrand, der 3:1 zur Umgebung hält. */
+    --hn-gewaehlt-flaeche: var(--hn-karte);
+    --hn-gewaehlt-rand: color-mix(in srgb, var(--hn-akzent) 90%, var(--hn-karte));
+    --hn-gewaehlt-hauch: color-mix(in srgb, var(--hn-akzent) 18%, transparent);
+    /* Was gerade gilt: Punkt im Akzent, Fläche mit einem Hauch Akzent. */
+    --hn-gilt: var(--hn-akzent);
+    --hn-gilt-flaeche: color-mix(in srgb, var(--hn-akzent) 14%, var(--hn-karte));
+    --hn-aus: var(--hn-gedaempft);
+    /* Stufen der Zeitprogramme. Wärmeskala: kühles Grau-Blau über Sand und Orange zu Orange-Rot. */
+    --hn-waerme0: oklch(0.91 0.03 240);
+    --hn-waerme1: oklch(0.83 0.08 92);
+    --hn-waerme2: oklch(0.75 0.12 76);
+    --hn-waerme3: oklch(0.66 0.16 56);
+    --hn-waerme4: oklch(0.56 0.19 38);
+    /* Blau bis Rot in drei Tonfamilien: Blau von kräftig nach hell, Orange von hell nach kräftig, Rot von hell nach tief. */
+    --hn-blau0: oklch(0.55 0.16 252);
+    --hn-blau1: oklch(0.67 0.15 242);
+    --hn-blau2: oklch(0.8 0.11 232);
+    --hn-orange0: oklch(0.89 0.09 78);
+    --hn-orange1: oklch(0.81 0.14 64);
+    --hn-orange2: oklch(0.74 0.17 52);
+    --hn-rot0: oklch(0.66 0.21 32);
+    --hn-rot1: oklch(0.57 0.21 28);
+    --hn-rot2: oklch(0.47 0.18 24);
+    /* Tarife tragen feste Töne ohne Rangfolge; ihre Helligkeit hält hell wie dunkel 3:1 zu jeder Fläche. */
+    --hn-tarif1: oklch(0.618 0.12 258);
+    --hn-tarif2: oklch(0.62 0.11 80);
+    --hn-tarif3: oklch(0.632 0.13 320);
+    --hn-tarif4: oklch(0.608 0.09 205);
+    --hn-tarif5: oklch(0.616 0.015 260);
+    --hn-gesperrt: 0.38;
+    --hn-radius-karte: 16px;
+    --hn-radius-zeile: 12px;
+    --hn-radius-taste: 10px;
+    --hn-radius-feld: 8px;
+    --hn-radius-pille: 999px;
+    --hn-radius-kreis: 50%;
+    --hn-abstand-karte: 14px 16px;
+    /* Schriftstufen wachsen mit der Schriftgröße von Home Assistant. */
+    --hn-schrift-11: calc(11px * var(--ha-font-size-scale, 1));
+    --hn-schrift-12: calc(12px * var(--ha-font-size-scale, 1));
+    --hn-schrift-13: calc(13px * var(--ha-font-size-scale, 1));
+    --hn-schrift-14: calc(14px * var(--ha-font-size-scale, 1));
+    --hn-schrift-17: calc(17px * var(--ha-font-size-scale, 1));
+    --hn-zahl-20: calc(20px * var(--ha-font-size-scale, 1));
+    --hn-zahl-30: calc(30px * var(--ha-font-size-scale, 1));
+    --hn-zahl-44: calc(44px * var(--ha-font-size-scale, 1));
+    /* Schatten von Home Assistant; der Rückfall gilt nur außerhalb davon. */
+    --hn-schatten-angehoben: var(--ha-box-shadow-s, 0 1px 2px 0 rgba(0, 0, 0, 0.08), 0 1px 3px 0 rgba(0, 0, 0, 0.12));
+    --hn-schatten-schwebend: var(--ha-box-shadow-l, 0 6px 12px -3px rgba(0, 0, 0, 0.12), 0 16px 32px -6px rgba(0, 0, 0, 0.2));
   }
 
   :host {

@@ -14,15 +14,18 @@ from xml.etree import ElementTree
 
 from .. import geraete, geraetetexte, texte
 from ..const import (
+    ADRESSFELDER,
     ADVANCED_LEVELS,
     EXTRA_OIDS_BY_FCT,
     FCT_CLIMATE_TYPES,
     FCT_ENTITY_MAP,
     FCT_NV,
+    ZUSTANDSSCHLUESSEL,
 )
 from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabelle
 from ..exceptions import CannotConnect, InvalidAuth, mit_text
 from ..helpers import messgroesse
+from . import gemeinsam
 from .gemeinsam import EBENENFOLGE, MELDUNGS_SENSOREN, gelesene_ebenen
 
 _LOGGER = logging.getLogger(__name__)
@@ -72,13 +75,11 @@ DESKRIPTOR_VORGABE: dict = {
     "zustand_oid": None,
     "zustand_aus": None,
     "write_prot": None,
+    # Eigener Schreibweg statt PUT auf die Adresse, etwa „energy_pilot“ für `60/5`.
+    "schreibweg": None,
     # Eine Änderung startet die Steuerung neu (Merkmal `restart` des Herstellers).
     "neustart": None,
     "nv_name": None,
-    # Abruftakt, wo die Einstufung nach Art und Name danebenliegt: Ein
-    # Eingriff in die Betriebswahl ist ein Stellwert und zugleich der
-    # Zustand, den man nach dem Schalten sofort sehen will.
-    "poll_class": None,
     # Abgeleitete Werte: Bezugsadresse bzw. die Codes, die als Lauf gelten.
     "ausloeser_oid": None,
     # Bruchteil und Vorzeichen der Hysterese bei einem Schaltpunkt, dazu ihr
@@ -116,6 +117,12 @@ NAME_OVERRIDES = {
     # nennt: eine Raumtemperatur, die für die eingestellte Zeit gilt.
     "2/10": "Eco/Comfort Dauer",
     "3/4": "Eco/Comfort Temperatur",
+    # Ohne Eintrag in der Herstellertabelle; die Namen stehen in der Registertabelle
+    # der Windhager-Anleitung „MODBUS-TCP Schnittstellenbeschreibung“.
+    "20/116": "Entriegeln",
+    "39/118": "Softwareversion dezimal",
+    "39/119": "Hardwareversion dezimal",
+    "46/100": "Zündung Kommando",
 }
 
 
@@ -167,6 +174,90 @@ class ErkennungMixin:
     # Positionen den Funktionsarten zu, die zweite benennt sie; welche eine
     # Steuerung ausliefert, hängt an ihrer Fassung.
     _STATISCHE_RESSOURCEN = ("xml/StaticNavAssignment.xml", "xml/StaticNav.xml")
+    # Kennungen aus der Menüansicht: Sie entstehen auch außerhalb der gewählten Ebenen und Filter.
+    aufgenommen: frozenset[str] = frozenset()
+    # Was die letzte volle Erkennung davon schon gesucht hat; Fehlendes darüber hinaus liest sie nach.
+    aufgenommen_geprueft: frozenset[str] = frozenset()
+
+    def aufgenommen_in(self, prefix: str) -> set[str]:
+        """Die aufgenommenen Adressen (`gn/mn`) einer Funktion."""
+        anfang = f"{self._kennung(prefix)}-"
+        return {
+            f"{teile[0]}/{teile[1]}"
+            for kennung in self.aufgenommen
+            if kennung.startswith(anfang)
+            and len(teile := kennung[len(anfang) :].split("-")) == 3
+            and teile[2] == "0"
+        }
+
+    def aufgenommene_fehlen(self) -> bool:
+        """Ob eine aufgenommene Kennung ohne Deskriptor ist, die noch keine Erkennung gesucht hat."""
+        vorhanden = {d.get("id") for d in self.devices}
+        return bool(self.aufgenommen - vorhanden - self.aufgenommen_geprueft)
+
+    async def aufgenommene_nachlegen(self) -> bool:
+        """Aufgenommene Adressen ohne Deskriptor einzeln anlegen, ohne die Menüs der Anlage zu lesen.
+
+        False heißt: Eine Adresse liegt an keiner bekannten Funktion; das klärt nur die volle Erkennung.
+        """
+        offen = self.aufgenommen - {d.get("id") for d in self.devices} - self.aufgenommen_geprueft
+        funktionen = {
+            praefix: {"fctType": d.get("fct_type"), "name": d.get("device_name")}
+            for d in self.devices
+            if d.get("oid")
+            and d.get("device_name")
+            and (praefix := self._praefix_aus_oid(d["oid"]))
+        }
+        je_funktion = {
+            praefix: {
+                oid: gnmn
+                for gnmn in self.aufgenommen_in(praefix)
+                if self._kennung(oid := f"{praefix}/{gnmn}/0") in offen
+            }
+            for praefix in funktionen
+        }
+        zugeordnet = {self._kennung(oid) for k in je_funktion.values() for oid in k}
+        if zugeordnet and not self._texte.namen:
+            self._texte = await self._lade_geraetetexte()
+        for praefix, kandidaten in je_funktion.items():
+            fct_type = funktionen[praefix]["fctType"]
+            ergaenzt = {*EXTRA_OIDS_BY_FCT.get(fct_type, ()), *get_programme(fct_type)}
+            layers = get_layers(fct_type) or {}
+            self._kandidaten_anlegen(kandidaten, ergaenzt, layers, funktionen[praefix], praefix)
+        ohne_antwort: set[str] = set()
+        if neu := [d for d in self.devices if d.get("id") in offen]:
+            try:
+                ohne_antwort = {self._kennung(o) for o in await self._nachgelegte_pruefen(neu)}
+            except BaseException:
+                self._nachgelegte_verwerfen(neu)
+                raise
+        # Ohne Antwort bleibt die Kennung offen; der nächste Start fragt sie wieder einzeln.
+        self.aufgenommen_geprueft |= zugeordnet - ohne_antwort
+        return offen <= zugeordnet
+
+    def _nachgelegte_verwerfen(self, neu: list[dict]) -> None:
+        """Halb angelegte Deskriptoren wieder entfernen; der nächste Start versucht es erneut."""
+        kennungen = {d["id"] for d in neu}
+        self.devices = [d for d in self.devices if d.get("id") not in kennungen]
+        self.oids -= {d["oid"] for d in neu}
+
+    async def _nachgelegte_pruefen(self, neu: list[dict]) -> set[str]:
+        """Die neuen Deskriptoren nach ihren Metadaten ausrichten; zurück kommen die Adressen ohne Antwort."""
+        meta, fehlt, luecken = await self._metadaten_lesen([d["oid"] for d in neu])
+        await self._programme_am_objekt(meta, fehlt)
+        weg = fehlt | luecken
+        behalten = [
+            d
+            for d in neu
+            if d["oid"] not in weg and self._deskriptor_verfeinern(d, meta.get(d["oid"]), meta)
+        ]
+        self._nachgelegte_verwerfen(neu)
+        self.devices += behalten
+        self.oids |= {d["oid"] for d in behalten}
+        if behalten:
+            self._namen_vereindeutigen()
+        self._compute_poll_oids()
+        return luecken
 
     async def _lade_geraetetexte(self) -> geraetetexte.Texte:
         """Das Textwerk der Steuerung lesen.
@@ -205,15 +296,24 @@ class ErkennungMixin:
         Ältere Fassungen kennen den Endpunkt nicht – dann bleibt die Auskunft
         leer und die Geräteseite zeigt weiterhin nur „Steuerung".
         """
-        daten, status = await self._get(f"http://{self.host}/api/1.0/info/deviceinfo")
-        self.geraeteinfo = daten if status == 200 and isinstance(daten, dict) else {}
+        self.geraeteinfo = await self.geraeteinfo_holen()
         # Bleibt die Auskunft leer, fragt der nächste Lauf neu; die LON-Fassung allein füllte sie.
         if not self.geraeteinfo:
             return
         # Der Webserver 0.10.x nennt die Fassung seiner LON-Anwendung nur hier.
-        lon, status = await self._get(f"http://{self.host}/WsFUP7030/api/1.0/info/LONApp")
+        lon, status = await self._get(f"{self.basis}/WsFUP7030/api/1.0/info/LONApp")
         if status == 200 and isinstance(lon, dict) and lon.get("version"):
             self.geraeteinfo["lonapp"] = str(lon["version"]).strip()
+
+    async def geraeteinfo_holen(self) -> dict:
+        """Nur `info/deviceinfo`: Modell und Softwarestand, ohne die LON-Fassung; sonst leer."""
+        daten, status = await self._get(f"{self.basis}/api/1.0/info/deviceinfo")
+        return daten if status == 200 and isinstance(daten, dict) else {}
+
+    @property
+    def ist_touch(self) -> bool:
+        """Ob sich die Steuerung als InfoWIN Touch zu erkennen gegeben hat."""
+        return gemeinsam.ist_touch(self.geraeteinfo)
 
     async def _lese_knotendaten(self) -> None:
         """Die Werksbezeichnung je Knoten holen.
@@ -223,7 +323,7 @@ class ErkennungMixin:
         Baustein nennt. Für Baureihen, die die kuratierte Tabelle nicht kennt,
         ist das die einzige belastbare Modellangabe.
         """
-        daten, status = await self._get(f"http://{self.host}/api/1.0/nodes")
+        daten, status = await self._get(f"{self.basis}/api/1.0/nodes")
         if status != 200 or not isinstance(daten, list):
             self.werksbezeichnung = {}
             return
@@ -267,8 +367,12 @@ class ErkennungMixin:
         name = self._name_fuer(gnmn, vorgabe, gepflegt)
         if self.sprache == "de":
             return {"name": name or rueckfall}
+        woerterbuch = texte.Woerterbuch(self.sprache)
         if not name and rueckfall == f"Datenpunkt {gnmn}":
-            name = texte.Woerterbuch(self.sprache)("Datenpunkt {gnmn}").replace("{gnmn}", gnmn)
+            name = woerterbuch("Datenpunkt {gnmn}").replace("{gnmn}", gnmn)
+        elif not name and rueckfall and rueckfall.endswith(f" {gnmn}"):
+            # Rückfall „<Bereich> <Adresse>“: Der Bereich steht im Wörterbuch.
+            name = f"{woerterbuch(rueckfall.removesuffix(f' {gnmn}'))} {gnmn}"
         return {"name": name or rueckfall, "name_de": vorgabe or rueckfall}
 
     def _eigener_name(self, deutsch: str) -> dict:
@@ -277,12 +381,16 @@ class ErkennungMixin:
             return {"name": deutsch}
         return {"name": texte.Woerterbuch(self.sprache)(deutsch), "name_de": deutsch}
 
-    def _enum_texte_fuer(self, gnmn: str) -> dict[int, str] | None:
-        """Zustandstexte, die die Anlage selbst für diesen Datenpunkt führt.
+    def _enum_texte_fuer(self, gnmn: str, fct_type: int | None = None) -> dict[int, str] | None:
+        """Zustandstexte, die die Baureihe oder die Anlage selbst für diesen Datenpunkt führt.
 
-        Nur bei fremder Sprache: Auf Deutsch gilt die gepflegte Tabelle, die
-        mehr Datenpunkte abdeckt als das Textwerk der Steuerung.
+        Auf Deutsch gilt sonst die gepflegte Tabelle, die mehr Datenpunkte abdeckt als das Textwerk.
         """
+        if eigene := geraete.AUSWAHLTEXTE.get(fct_type, {}).get(gnmn):
+            woerter = texte.Woerterbuch(self.sprache) if self.sprache != "de" else str
+            # Werte ohne eigenen Text behalten den der Herstellerdatei.
+            basis = get_enum(gnmn, self.sprache) or {}
+            return basis | {wert: woerter(text) for wert, text in eigene.items()}
         if self.sprache == "de":
             return None
         if eigene := geraete.TABELLEN.get(gnmn):
@@ -343,10 +451,14 @@ class ErkennungMixin:
             # `base`, nicht `prefix`: Knotenweite Datenpunkte hängen am Gerät,
             # nicht an der Funktion – sonst schneidet `_gnmn` die falsche
             # Länge ab.
+            # Ein Eintrag mit Zusatz ist ein eigener Wert an derselben Adresse; der gepflegte
+            # Name der Adresse gälte sonst auch für ihn.
             **self._namensfelder(
                 self._gnmn(base, oid),
                 definition["name"],
-                gepflegt=name_override(fct.get("fctType"), self._gnmn(base, oid)),
+                gepflegt=definition["name"]
+                if definition.get("key_suffix")
+                else name_override(fct.get("fctType"), self._gnmn(base, oid)),
             ),
             type=definition["platform"],
             # Die Ebene des Herstellers gilt auch hier: Sie entscheidet, ob ein
@@ -372,7 +484,10 @@ class ErkennungMixin:
             aus_wert=definition.get("aus_wert"),
             zustand_oid=f"{base}/{zustand}/0" if (zustand := definition.get("zustand")) else None,
             zustand_aus=definition.get("zustand_aus"),
-            enabled_default=definition.get("enabled_default", True),
+            schreibweg=definition.get("schreibweg"),
+            # Wie die Menüwerte der Fachebene: ohne „Fachebene anzeigen“ ab Werk abgeschaltet.
+            enabled_default=definition.get("enabled_default", True)
+            and (definition.get("ebene") not in ADVANCED_LEVELS or self.enable_advanced),
             device_id=self._geraetekennung(prefix),
             alt_device_id=self._alte_kennung(prefix),
             device_name=fct["name"],
@@ -400,7 +515,7 @@ class ErkennungMixin:
         """
         self.oids = set()
         self.devices = []
-        self._menue_luecken = set()
+        self._menue_luecken = {}
         self._wurzel_luecken = set()
         self._wurzel_ueberbrueckt = set()
         self._wurzel_ohne_antwort = set()
@@ -614,6 +729,11 @@ class ErkennungMixin:
             for definition in FCT_ENTITY_MAP.get(fct_type, []):
                 if (klassen := definition.get("klassen")) and klasse not in klassen:
                     continue
+                # Ausdrücklich der Fachebene zugeordnet: nur, wenn sie gelesen wird.
+                if (
+                    ebene := definition.get("ebene")
+                ) in ADVANCED_LEVELS and ebene not in self.levels:
+                    continue
                 self._add_entity(definition, prefix, device_id, fct, level_of)
 
         # Sammel-Lesezugriff: Die Menü-Ebenen der Funktion liefern
@@ -673,13 +793,29 @@ class ErkennungMixin:
             candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
             ergaenzt.add(gnmn)
 
-        if not menu_data or prefix in self._menue_luecken:
-            # Ohne Menüliste oder mit ausgefallener Ebene: auf die
-            # Datenbank zurückfallen und jeden Datenpunkt einzeln prüfen.
-            for liste in gelesene_ebenen(self.levels):
-                for gnmn in layers.get(liste, []):
-                    candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
+        for gnmn in (*self._nachzulesen(prefix, menu_data, layers), *self.aufgenommen_in(prefix)):
+            candidates.setdefault(f"{prefix}/{gnmn}/0", gnmn)
         return candidates, ergaenzt
+
+    def _nachzulesen(self, prefix: str, menu_data: dict, layers: dict) -> list[str]:
+        """Die Adressen der gewählten Ebenen, die die Erkennung einzeln prüft.
+
+        Ohne Menüliste oder mit ausgefallener Ebene alle. Bei einer kurzen Ebene nur die Bereiche, aus denen sie lieferte.
+        """
+        gewaehlt = [g for liste in gelesene_ebenen(self.levels) for g in layers.get(liste, [])]
+        anker = self._menue_luecken.get(prefix, set())
+        if not menu_data or anker is None:
+            return gewaehlt
+        if not anker:
+            return []
+        # Eine Bedienebene der Datenbank umfasst mehrere Menüs; erst ihre Bereiche grenzen eines ein.
+        bereiche = {
+            g
+            for adressen in (layers.get("groups") or {}).values()
+            if anker & set(adressen)
+            for g in adressen
+        }
+        return [g for g in gewaehlt if g in bereiche]
 
     @staticmethod
     def _ebenen_und_gruppen(layers: dict) -> tuple[dict[str, str], dict[str, str]]:
@@ -717,7 +853,8 @@ class ErkennungMixin:
             # keiner Ebene führt, und das ist eine Entscheidung und
             # kein Zufall.
             level = level_of.get(gnmn) or ("operate" if gnmn in ergaenzt else "oem")
-            if level not in self.levels:
+            aufgenommen = self._kennung(oid) in self.aufgenommen
+            if level not in self.levels and not aufgenommen:
                 continue
             self.devices.append(
                 self._deskriptor(
@@ -735,14 +872,17 @@ class ErkennungMixin:
                     # Service- und Werksebene sind vorhanden, aber
                     # standardmäßig deaktiviert (pro Entity in Home
                     # Assistant aktivierbar oder über die Optionen).
-                    enabled_default=(level not in ADVANCED_LEVELS or self.enable_advanced),
-                    enum=gnmn if get_enum(gnmn) else None,
-                    enum_texte=self._enum_texte_fuer(gnmn),
+                    enabled_default=level not in ADVANCED_LEVELS
+                    or self.enable_advanced
+                    or aufgenommen,
+                    enum=gnmn if get_enum(gnmn) or gnmn in ZUSTANDSSCHLUESSEL else None,
+                    enum_texte=self._enum_texte_fuer(gnmn, fct_type),
                     device_id=self._geraetekennung(prefix),
                     alt_device_id=self._alte_kennung(prefix),
                     device_name=fct["name"],
                     fct_type=fct_type,
                 )
+                | ADRESSFELDER.get(gnmn, {})
             )
             self.oids.add(oid)
 
@@ -842,6 +982,8 @@ class ErkennungMixin:
             "geraeteklasse": dict(self.geraeteklasse),
             "zusatzkandidaten": list(self.zusatzkandidaten),
             "struktur": list(self._struktur) if self._struktur is not None else None,
+            "schaltstand": self._schaltstand,
+            "aufgenommen_geprueft": sorted(self.aufgenommen_geprueft),
         }
 
     def restore_discovery(self, data: dict) -> None:
@@ -857,10 +999,15 @@ class ErkennungMixin:
         self.werksbezeichnung = dict(data.get("werksbezeichnung") or {})
         self.geraeteklasse = dict(data.get("geraeteklasse") or {})
         self.zusatzkandidaten = [dict(k) for k in data.get("zusatzkandidaten") or []]
+        self.aufgenommen_geprueft = frozenset(data.get("aufgenommen_geprueft") or ())
         # Fehlt der Abdruck, setzt ihn die nächste Strukturprüfung, ohne Einlesen.
         struktur = data.get("struktur")
         self._struktur = list(struktur) if isinstance(struktur, list) else None
         self._struktur_gemeldet = None
+        # Ohne gespeicherten Stand vergleicht erst das nächste Einlesen die Schaltwerte.
+        schaltstand = data.get("schaltstand")
+        self._schaltstand = schaltstand if isinstance(schaltstand, dict) else None
+        self._schalt_kandidat = self._schalt_gemeldet = None
         # Die Auswahl kann sich seit dem Speichern geändert haben.
         for d in self.devices:
             if d.get("type") in self.ZUSATZTYPEN:

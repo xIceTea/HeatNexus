@@ -11,6 +11,7 @@ from collections.abc import Callable
 import re
 from typing import Any
 
+from ..const import QUELLE_IM_RAUM
 from .bauteile import aus_datei
 from .farben import FARBE_RAHMEN, FARBE_RUECKLAUF, FARBE_TITEL, FARBE_VORLAUF, FARBEN, SCHRIFT
 from .werte import WERTE_JE_ART
@@ -51,6 +52,9 @@ WERT_HOEHEN_STANDARD = (170, 250)
 
 
 WERT_HOEHE_EINZELN = 206
+
+# Drei Werte einer Wärmequelle: Temperatur, Vorlauf und Rücklauf untereinander.
+WERT_HOEHEN_DREI = (150, 206, 262)
 
 # Feste Stellen (x im Modul, y) je Kesselart und Beschriftung, wo die Zeichnung
 # dafür freie Fläche hat: an der Wärmepumpe über dem Lüfter und im Anzeigefeld.
@@ -123,12 +127,29 @@ def hat_speicherfarbe(modul: dict[str, Any]) -> bool:
 # ---------------------------------------------------------------------------
 # Zeichnen
 # ---------------------------------------------------------------------------
-def _rohre(breite: int) -> str:
+def angeschlossen(modul: dict[str, Any]) -> bool:
+    """Ob ein Anlagenteil an Vor- und Rücklauf hängt; ein Ofen heizt den Raum."""
+    return modul["art"] not in QUELLE_IM_RAUM
+
+
+def rohrlaenge(module: list[dict[str, Any]], breite: int) -> int:
+    """Vor- und Rücklauf enden vor Anlagenteilen ohne Anschluss, die hinten stehen."""
+    hinten = 0
+    for modul in reversed(module):
+        if angeschlossen(modul):
+            break
+        hinten += 1
+    if hinten in (0, len(module)):
+        return breite - 2 * RAND
+    return (len(module) - hinten) * MODUL_BREITE
+
+
+def _rohre(laenge: int) -> str:
     """Vor- und Rücklauf als durchgehende Linien."""
     return (
-        f'<rect x="{RAND}" y="{VORLAUF_Y - 3}" width="{breite - 2 * RAND}" height="6" rx="3" '
+        f'<rect x="{RAND}" y="{VORLAUF_Y - 3}" width="{laenge}" height="6" rx="3" '
         f'fill="{FARBE_VORLAUF}" opacity="0.85"/>'
-        f'<rect x="{RAND}" y="{RUECKLAUF_Y - 3}" width="{breite - 2 * RAND}" height="6" rx="3" '
+        f'<rect x="{RAND}" y="{RUECKLAUF_Y - 3}" width="{laenge}" height="6" rx="3" '
         f'fill="{FARBE_RUECKLAUF}" opacity="0.85"/>'
     )
 
@@ -457,6 +478,8 @@ def _kasten(
         f'fill="{FARBE_VORLAUF}" opacity="0.7"/>'
         f'<rect x="{MITTE - 2}" y="{unten}" width="4" height="{RUECKLAUF_Y - unten}" '
         f'fill="{FARBE_RUECKLAUF}" opacity="0.7"/>'
+        if angeschlossen(modul)
+        else ""
     )
     titel = _name(platz, x + MITTE, (buch or _gleich)(modul["titel"]))
     return f'<g transform="translate({x},0)">{anschluss}{inhalt}</g>{titel}'
@@ -472,17 +495,25 @@ BESCHRIFTETE_ARTEN = {art: frozenset(b for _, b, _ in WERTE_JE_ART[art]) for art
 IMMER_BESCHRIFTET = frozenset({"COP"})
 
 
+def _wert_hoehen(modul: dict[str, Any]) -> tuple[int, ...]:
+    """Zwei Werte ober- und unterhalb der Mitte, einer mittig, drei untereinander."""
+    anzahl = len(modul["werte"])
+    if anzahl > 2:
+        return WERT_HOEHEN_DREI
+    if anzahl == 2:
+        return WERT_HOEHEN.get(modul["art"], WERT_HOEHEN_STANDARD)
+    return (WERT_HOEHE_EINZELN,)
+
+
 def beschriftungen(
     x: int, modul: dict[str, Any], breite: int, buch: Buch | None = None
 ) -> list[dict[str, Any]]:
     """Die Live-Werte eines Anlagenteils als picture-elements-Einträge."""
     kurz = BESCHRIFTETE_ARTEN.get(modul["art"], frozenset()) | IMMER_BESCHRIFTET
-    # Zwei Werte werden ober- und unterhalb der Mitte gesetzt, einer mittig.
-    hoehen = (
-        WERT_HOEHEN.get(modul["art"], WERT_HOEHEN_STANDARD)
-        if len(modul["werte"]) > 1
-        else (WERT_HOEHE_EINZELN,)
-    )
+    # Mehrere Werte einer Quelle sind sonst nicht zu unterscheiden.
+    if modul.get("quelle") and len(modul["werte"]) > 1:
+        kurz = kurz | {w["beschriftung"] for w in modul["werte"]}
+    hoehen = _wert_hoehen(modul)
 
     stellen = WERT_STELLEN.get(modul.get("kesselart") or "", {})
     elemente = []
@@ -513,9 +544,13 @@ def _wertmarke(
     return {
         "type": "state-label",
         "entity": wert["entity_id"],
+        # Die Raumtemperatur vom Thermostat steht in einem Attribut; `picture-elements` liest es selbst.
+        **({"attribute": wert["attribut"]} if wert.get("attribut") else {}),
         "prefix": f"{name} " if kurz else "",
         # Der kurze Name des Werts; unter dem Bild steht jede Zahl mit ihm.
         "name": name,
+        # Temperatur, Vorlauf oder Rücklauf einer Wärmequelle; am Handy bleibt nur die erste stehen.
+        **({"quelle": wert["quelle"]} if wert.get("quelle") else {}),
         "style": {
             "top": f"{y / HOEHE * 100:.1f}%",
             "left": f"{x / breite * 100:.1f}%",
@@ -539,7 +574,7 @@ def schaubild_svg(
     teile = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {breite} {HOEHE}" '
         f'width="{breite}" height="{HOEHE}">',
-        _rohre(breite),
+        _rohre(rohrlaenge(module, breite)),
     ]
     for platz, modul in enumerate(module):
         teile.append(_kasten(RAND + platz * MODUL_BREITE, platz, modul, mischer, buch))

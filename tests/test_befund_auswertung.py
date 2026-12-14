@@ -64,6 +64,67 @@ def test_heizgrenze_mit_vergleich(m):
     assert energie["vergleich"]["rechengrenze"] == 15.0
 
 
+def test_heizgrenze_beginnt_nach_der_letzten_aenderung_von_ta_heizbetrieb(m):
+    aus, arch = m
+    kreis = aus.Kreis("hk", "UMLZ", ["climate.a"], ta_heiz=18.0, ta_heiz_seit="2026-09-20")
+    haus = aus.anlage(gefuellt(arch), aus.Kontext("DE", [kreis]))["abschnitte"][0]
+    grenze = next(b for b in haus["befunde"] if b["art"] == "heizgrenze")
+    assert grenze["angaben"]["seit"] == "2026-09-20"
+    alle = next(
+        b
+        for b in aus.anlage(gefuellt(arch), kontext(aus))["abschnitte"][0]["befunde"]
+        if b["art"] == "heizgrenze"
+    )
+    assert 0 < grenze["angaben"]["n_heizt"] < alle["angaben"]["n_heizt"]
+
+
+def test_abnehmer_bekommen_die_gemessene_grenze_vor_der_einstellung(m, monkeypatch):
+    """Solange gesammelt wird, gilt `3/21` TA Heizbetrieb; ein gemessener Wert geht vor."""
+    aus, arch = m
+    gemessen = {"hk2": 16.5}
+    form = load_standalone("befund.form")
+
+    def heizgrenze(tage, eingestellt, seit):
+        wert = gemessen.get(tage[0]["kreis"]) if tage else None
+        return form.Befund("heizgrenze", form.SAMMELT if wert is None else form.UNAUFFAELLIG, wert)
+
+    archiv = arch.Archiv()
+    for kennung in ("hk1", "hk2"):
+        archiv.tage_hk[kennung] = {"2026-10-01": {"kreis": kennung, "stunden": 24}}
+    monkeypatch.setattr(aus.haus, "heizgrenze", heizgrenze)
+    an_kessel, an_raeume = [], []
+    monkeypatch.setattr(
+        aus.kessel,
+        "energie",
+        lambda t, g, hg, n=None: an_kessel.append(hg) or form.fehlt("energie", "energie"),
+    )
+    monkeypatch.setattr(
+        aus.heizkreis,
+        "raeume",
+        lambda s, hg, r: an_raeume.append(hg) or form.fehlt("raeume", "raeume"),
+    )
+    kreise = [
+        aus.Kreis(k, k, ["climate.a"], ta_heiz=18.0 + i) for i, k in enumerate(("hk1", "hk2"))
+    ]
+    aus.anlage(archiv, aus.Kontext("DE", kreise, [aus.Kessel("k", "PuroWIN", 40.0)]))
+    assert an_raeume == [18.0, 16.5]
+    assert an_kessel == [16.5]
+
+
+def test_energie_prueft_die_waerme_an_der_nennleistung_des_kessels(m):
+    aus, arch = m
+    archiv = gefuellt(arch)
+    # 96 kWh am Tag bei zwei Betriebsstunden: mit 40 kW möglich, mit 10 kW nicht.
+    klein = aus.Kontext("DE", kontext(aus).heizkreise, [aus.Kessel("k", "PuroWIN", 10.0)])
+
+    def punkte(k):
+        befunde = aus.anlage(archiv, k)["abschnitte"][-1]["befunde"]
+        return next(b for b in befunde if b["art"] == "energie")["angaben"].get("punkte")
+
+    assert punkte(kontext(aus))
+    assert not punkte(klein)
+
+
 def test_ohne_kessel_verweis_auf_waermeerzeuger(m):
     aus, arch = m
     ergebnis = aus.anlage(gefuellt(arch), kontext(aus, kessel=False))
@@ -118,11 +179,16 @@ def test_kessel_vergleicht_starts_mit_und_ohne_automatik(m):
     assert [b["art"] for b in befunde] == ["laufzeit", "starts", "energie"]
 
 
-def test_eingriffstage_der_mitversorgten_zaehlen_beim_kessel(m):
+def test_wirkungstage_ohne_messung_tragen_keinen_block(m):
     aus, arch = m
-    archiv = gefuellt(arch)
-    tage = aus.eingriffstage(archiv, ["hk"])
-    assert tage and set(tage.values()) == {None}
+    tage = aus.wirkungstage(gefuellt(arch), ["hk"])
+    assert tage and {t["block"] for t in tage.values()} == {None}
+    starts = next(
+        b
+        for b in aus.anlage(gefuellt(arch), kontext(aus))["abschnitte"][-1]["befunde"]
+        if b["art"] == "starts"
+    )
+    assert (starts["status"], starts["grund"]) == ("sammelt", "messung")
 
 
 def test_pflege_abschnitt_je_geraet(m):
@@ -203,5 +269,35 @@ def test_brennstoff_abschnitt_aus_lager_und_waerme(m):
         "AT", brennstoff=[aus.Brennstoffgeraet("puro", "PuroWIN", "/1/60/0", vorgabe)], heute=heute
     )
     teil = next(x for x in aus.anlage(archiv, k)["abschnitte"] if x["art"] == "brennstoff")
-    assert teil["befunde"][0]["wert"] == 56.0
+    # 120 kWh je Tag bei 80 % Wirkungsgrad und 745 kWh/Srm: 10 Srm reichen 50 Tage.
+    assert teil["befunde"][0]["wert"] == 50.0
     assert teil["befunde"][0]["angaben"]["einheit"] == "Srm"
+
+
+def test_im_verbund_gilt_je_tag_das_kaeltere_tagesmittel(m):
+    """Ein Fühler im Warmen misst zu hoch; die mitversorgte Anlage liefert dann das Tagesmittel."""
+    aus, arch = m
+    archiv = gefuellt(arch)
+    eigene = aus.aussentage(archiv, ["hk"])
+    tag = sorted(eigene)[0]
+    kreis = aus.Kreis("hk", "Heizkreis", [])
+    kaelter = {tag: eigene[tag] - 9.0, "2026-01-01": 3.0}
+    at, _ = aus._anlagentage(archiv, aus.Kontext("DE", [kreis], [], versorgte_at=kaelter))
+    assert at[tag] == eigene[tag] - 9.0
+    assert at["2026-01-01"] == 3.0
+    waermer = aus.Kontext("DE", [kreis], [], versorgte_at={tag: eigene[tag] + 9.0})
+    assert aus._anlagentage(archiv, waermer)[0][tag] == eigene[tag]
+
+
+def test_puffer_mit_schwelle_bekommt_einen_abschnitt(m):
+    aus, arch = m
+    lage = load_standalone("befund.pufferlage")
+    werte = lage.Werte(soll=59.5, hysterese=16.0, tpe=55.0)
+    mit = aus.Puffergeraet("pu", "Puffer", werte, lage.Verlauf(), modulfunktion=3)
+    ohne = aus.Puffergeraet("pu2", "Puffer 2", werte, lage.Verlauf(), modulfunktion=0)
+    k = kontext(aus)
+    k = aus.Kontext(k.land, k.heizkreise, k.kessel, puffer=[mit, ohne])
+    abschnitte = aus.anlage(gefuellt(arch), k)["abschnitte"]
+    puffer = [a for a in abschnitte if a["art"] == "puffer"]
+    assert [a["kennung"] for a in puffer] == ["pu"]
+    assert puffer[0]["befunde"][0]["wert"] == pytest.approx(3.5)

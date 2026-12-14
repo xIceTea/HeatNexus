@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import logging
 from typing import Any
 
@@ -16,6 +15,8 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import freigabe, texte
+from .client.gemeinsam import ist_touch
+from .client.transport import netzadresse
 from .const import (
     DOMAIN,
     OID_HARDWAREVERSION,
@@ -181,7 +182,17 @@ def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
     # gleichnamige Funktionen zweier Steuerungen unterscheidbar.
     name = f"{steuerung} · {funktion}" if steuerung and steuerung != funktion else funktion
     fct_type = beschreibung.get("fct_type")
-    info = DeviceInfo(
+    # Ab HA 2026.12 ist DeviceInfo eine Datenklasse; alle Felder gehen in einem Aufruf hinein.
+    zusatz = {
+        feld: wert
+        for feld, wert in (
+            ("serial_number", _seriennummer(coordinator, beschreibung)),
+            ("sw_version", _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION)),
+            ("hw_version", _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION)),
+        )
+        if wert
+    }
+    return DeviceInfo(
         identifiers={(DOMAIN, beschreibung.get("device_id"))},
         name=name,
         manufacturer="Windhager",
@@ -195,14 +206,8 @@ def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
             or funktion
         ),
         **steuerung_verweis(coordinator),
+        **zusatz,
     )
-    if seriennummer := _seriennummer(coordinator, beschreibung):
-        info["serial_number"] = seriennummer
-    if software := _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION):
-        info["sw_version"] = software
-    if hardware := _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION):
-        info["hw_version"] = hardware
-    return info
 
 
 def _mit_bausteinen(fassung: str, auskunft: dict) -> str:
@@ -223,13 +228,18 @@ def steuerung_info(coordinator: Any) -> dict[str, str]:
     ohnehin in jeder Entitätskennung.
     """
     auskunft = getattr(coordinator.client, "geraeteinfo", None) or {}
-    info = {"model": str(auskunft.get("device") or "").strip() or "Steuerung"}
+    geraet = str(auskunft.get("device") or "").strip()
+    info = {"model": geraet or "Steuerung"}
+    if ist_touch(auskunft):
+        # Die Gerätekennung des Touch nennt Platine und Baustein; der Name sagt dem Nutzer mehr.
+        info.update(model="InfoWIN Touch", model_id=geraet)
     if fassung := str(auskunft.get("version") or "").strip():
         info["sw_version"] = _mit_bausteinen(fassung, auskunft)
     # Die Steuerung bringt eine eigene Weboberfläche mit. Der Verweis führt von
     # der Geräteseite dorthin.
     if host := (getattr(coordinator, "host", "") or "").strip():
-        info["configuration_url"] = f"http://{host}"
+        port = getattr(coordinator.client, "port", None)
+        info["configuration_url"] = f"http://{netzadresse(host, port)}"
     return info
 
 
@@ -273,9 +283,25 @@ class MeldungsQuelle:
 
     @property
     def _raw(self) -> str | None:
+        """`FExxmsg` des Knotens; fehlt das Feld, die aktiven Einträge des Störspeichers."""
         if not self.coordinator.data:
             return None
-        return self.coordinator.data.get("status", {}).get(self._node_id)
+        roh = self.coordinator.data.get("status", {}).get(self._node_id)
+        return roh if roh is not None else self._aus_stoerspeicher
+
+    @property
+    def _aus_stoerspeicher(self) -> str | None:
+        """Aktive Einträge dieses Knotens im Code-Muster der `FE01msg`; leer ohne Eintrag."""
+        eintraege = self.coordinator.data.get("stoerspeicher")
+        if eintraege is None:
+            return None
+        return "  ".join(
+            e.get("meldung") or f"{e.get('symbol') or 'E'}{e['code']}"
+            for e in eintraege
+            if e.get("aktiv")
+            and str(e.get("knoten")) == self._node_id
+            and (e.get("meldung") or e.get("code") is not None)
+        )
 
     @property
     def _meldungen(self) -> list[dict]:
@@ -376,12 +402,22 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
             return None
         return self._alter_zustand
 
+    def _handle_coordinator_update(self) -> None:
+        # Nach dem ersten eigenen Wert gilt der alte Zustand nicht mehr; fällt der Fühler
+        # später aus, ist die Entität nicht verfügbar statt mit dem Wert vor dem Neustart.
+        if self._alter_zustand is not None and self.raw_value is not None:
+            self._alter_zustand = None
+        super()._handle_coordinator_update()
+
     async def async_will_remove_from_hass(self) -> None:
         """Beim Entfernen/Deaktivieren die OID wieder abmelden."""
         for adresse in self._freigabe_adressen:
             self.coordinator.client.unregister_poll_oid(adresse)
         if self._register_poll_oid and self._oid and not self._descriptor.get("objekt"):
             self.coordinator.client.unregister_poll_oid(self._oid)
+            # Beim Abschalten lädt HA den Eintrag nicht neu; der feste Abruf muss es selbst erfahren.
+            if (eintrag := self.registry_entry) is not None and eintrag.disabled_by is not None:
+                self.coordinator.client.entitaet_abgeschaltet(self.unique_id)
         await super().async_will_remove_from_hass()
 
     async def async_update(self) -> None:
@@ -418,15 +454,15 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
 
         Ein nicht angeschlossener Fühler meldet keinen leeren Wert, sondern die
         Ungültig-Marke seines LonMark-Typs (327,67 °C, 163,835 %). Sie gilt
-        deshalb als kein Wert – bei Netzwerkvariablen wie bei Temperaturen.
+        deshalb als kein Wert – bei Netzwerkvariablen wie bei Temperaturen; bei
+        Temperaturen auch −51 °C, die Marke eines defekten Raumfühlers.
         """
         if not self.coordinator.data:
             return None
         wert = self.coordinator.data.get("oids", {}).get(self._oid)
-        marke_moeglich = (
-            self._descriptor.get("nv_name") or self._descriptor.get("type") == "temperature"
-        )
-        if marke_moeglich and lon_ungueltig(wert):
+        temperatur = self._descriptor.get("type") == "temperature"
+        marke_moeglich = self._descriptor.get("nv_name") or temperatur
+        if marke_moeglich and lon_ungueltig(wert, temperatur):
             return None
         return wert
 
@@ -486,28 +522,13 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         return super().available and self._alter_zustand is not None
 
     async def _async_write(self, value: str) -> None:
-        """Einen Wert schreiben, sofort anzeigen und gezielt nachlesen.
+        """Einen Wert schreiben; der Abruf zeigt ihn sofort und liest ihn samt Gruppe nach.
 
         Kein voller Durchlauf: Ein Dienstaufruf wartete sonst, bis die ganze Anlage gelesen ist.
         """
         if not self.freigegeben:
             raise mit_text(WindhagerWriteError, "bedienung_gesperrt", oid=self._oid)
         await self.coordinator.client.update(self._oid, value)
-        self._sofort_anzeigen(value)
-        self._nachfassen(value)
-
-    def _sofort_anzeigen(self, value: str) -> None:
-        """Den geschriebenen Wert in den Bestand des Abrufs legen.
-
-        Die Vormerkung im Client hält ihn dort, bis die Anlage ihn bestätigt;
-        hier steht er ohne Wartezeit, auch für die Entitäten derselben Adresse.
-        """
-        daten = self.coordinator.data
-        if daten is None or not self._oid:
-            return
-        daten.setdefault("oids", {})[self._oid] = str(value)
-        with contextlib.suppress(Exception):
-            self.coordinator.async_update_listeners()
 
     # ------------------------------------------------------------------
     def _wert_sofort_holen(self) -> None:
@@ -523,19 +544,3 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         if self._oid in vorhanden:
             return
         self.coordinator.nachfassen([self._oid], anzahl=1, abstand=0)
-
-    def _nachfassen(self, erwartet: str | None = None) -> None:
-        """Den geschriebenen Datenpunkt kurz engmaschig nachlesen.
-
-        Die Anlage nimmt einen Auftrag entgegen und arbeitet ihn ab; der
-        Abruf unmittelbar danach liest deshalb oft noch den alten Wert. Ohne
-        Nachfassen stünde bis zum nächsten Takt der alte Stand da, und die
-        Bedienung wirkte folgenlos.
-
-        Gelesen wird nur diese eine Adresse – nicht das ganze Poll-Set.
-        """
-        if not self._oid or not self.hass:
-            return
-        self.coordinator.nachfassen(
-            [self._oid], {self._oid: str(erwartet)} if erwartet is not None else None
-        )

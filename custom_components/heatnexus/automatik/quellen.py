@@ -92,32 +92,26 @@ class QuellenMixin:
             stunde = self.verlauf["stunden"].setdefault(str(zeit.hour), {})
             stunde["prognose"] = eintrag.get("temperature")
             stunde["wolken"] = eintrag.get("cloud_coverage")
-            stunde["wind"] = eintrag.get("wind_speed")
 
     def stundenprognose(
         self, tag: date, heute: date | None = None
     ) -> dict[int, dict[str, float | None]]:
-        """Stundenprognose eines Tages: roh, korrigiert, Bewölkung, Wind."""
+        """Stundenprognose eines Tages: roh, korrigiert, Bewölkung."""
         fenster, heute = self.werte.lernfenster, heute or dt_util.now().date()
-        roh_je_stunde: dict[int, tuple[Any, Any, Any]] = {}
+        roh_je_stunde: dict[int, tuple[Any, Any]] = {}
         if self.verlauf["datum"] == tag.isoformat():
             for stunde, werte in self.verlauf["stunden"].items():
                 if "prognose" in werte:
-                    roh_je_stunde[int(stunde)] = (
-                        werte.get("prognose"),
-                        werte.get("wolken"),
-                        werte.get("wind"),
-                    )
+                    roh_je_stunde[int(stunde)] = (werte.get("prognose"), werte.get("wolken"))
         for eintrag in self.stunden:
             zeit = ortszeit(eintrag.get("datetime"))
             if zeit is not None and zeit.date() == tag:
                 roh_je_stunde[zeit.hour] = (
                     eintrag.get("temperature"),
                     eintrag.get("cloud_coverage"),
-                    eintrag.get("wind_speed"),
                 )
         ergebnis: dict[int, dict[str, float | None]] = {}
-        for stunde, (roh, wolken, wind) in roh_je_stunde.items():
+        for stunde, (roh, wolken) in roh_je_stunde.items():
             versatz = (
                 self.temperatur.versatz(stunde, fenster, heute) if self.werte.anpassen else None
             )
@@ -125,7 +119,6 @@ class QuellenMixin:
                 "roh": roh,
                 "korrigiert": None if roh is None else round(roh + (versatz or 0.0), 1),
                 "wolken": wolken,
-                "wind": wind,
             }
         return ergebnis
 
@@ -259,11 +252,13 @@ class QuellenMixin:
         """
         arten = vorhersagearten(self.hass.states.get(self.konfig["wetter"])) or None
         stunden = await self._prognose("hourly") if arten is None or "hourly" in arten else None
-        tage, halbtage = None, False
+        tage, halbtage, tage_gefragt = None, False, True
         if arten is None or "daily" in arten:
             tage = await self._prognose("daily")
         elif "twice_daily" in arten:
             tage, halbtage = await self._prognose("twice_daily"), True
+        else:
+            tage_gefragt = False
         if stunden is not None:
             self.stunden = stunden
             self._prognose_des_tages_merken(stunden)
@@ -277,11 +272,14 @@ class QuellenMixin:
             )
         if tage is not None:
             self._tage = tageswerte(tage, halbtage)
-        geliefert = stunden is not None or tage is not None
-        if geliefert:
+        if stunden is not None or tage is not None:
             self._prognose_zeit = dt_util.now()
         self._prognose_melden()
-        return geliefert
+        # Fehlt eine gefragte Art, folgt der zweite Versuch; das Tagesmittel hängt an den Tagen.
+        stunden_gefragt = arten is None or "hourly" in arten
+        return (stunden is not None or not stunden_gefragt) and (
+            tage is not None or not tage_gefragt
+        )
 
     def _prognose_wiederherstellen(self) -> None:
         """Die gesicherte Vorhersage übernehmen; sie behält ihre Zeit, das Alter zählt weiter."""

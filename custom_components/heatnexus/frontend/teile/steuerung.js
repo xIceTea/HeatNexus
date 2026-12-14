@@ -10,6 +10,7 @@
  */
 
 import { ANNAHME_MS, OHNE_WERT, SOLLWERT_WARTEN_MS, ZAHL_VERZOEGERUNG_MS } from "../ordnung.js";
+import { stellenVon } from "./werte.js";
 
 export const SteuerungMixin = (Basis) =>
   class extends Basis {
@@ -31,6 +32,12 @@ export const SteuerungMixin = (Basis) =>
         titel: "Warmwasser",
         knoten: steuerung.warmwasser ? this._warmwasserKarte(steuerung.warmwasser) : null,
       },
+      // Je Puffermodul eine Karte mit seiner Betriebswahl.
+      ...(steuerung.puffer || []).map((puffer) => ({
+        id: `puffer:${puffer.id}`,
+        titel: puffer.titel,
+        knoten: this._pufferKarte(puffer),
+      })),
       {
         id: "kessel",
         titel: "Kessel",
@@ -120,7 +127,7 @@ export const SteuerungMixin = (Basis) =>
       rueckmeldung.className = "rueckmeldung";
       const grad = Number(werte.temperatur);
       rueckmeldung.textContent = Number.isFinite(grad)
-        ? `${this._zahlText(grad)} °C · ${Math.round(Number(werte.dauer) || 0)} min`
+        ? `${this._zahlText(grad)}\u202f°C · ${Math.round(Number(werte.dauer) || 0)} min`
         : "";
     });
     return taste;
@@ -164,7 +171,7 @@ export const SteuerungMixin = (Basis) =>
     abbruch.type = "button";
     abbruch.className = "laufzeit-abbruch";
     abbruch.textContent = this._t("abbrechen");
-    abbruch.title = "Vorgabe beenden und zum Programm zurückkehren";
+    abbruch.title = this._t("Vorgabe beenden und zum Programm zurückkehren");
     if (kreis.uebersteuerung_dauer) laufzeit.appendChild(abbruch);
     karte.appendChild(laufzeit);
 
@@ -174,7 +181,7 @@ export const SteuerungMixin = (Basis) =>
     const runter = document.createElement("button");
     runter.type = "button";
     runter.textContent = this._t("−");
-    runter.setAttribute("aria-label", "Sollwert senken");
+    runter.setAttribute("aria-label", this._t("Sollwert senken"));
     const mitte = document.createElement("div");
     mitte.className = "sollwert";
     const sollZahl = document.createElement("div");
@@ -186,7 +193,7 @@ export const SteuerungMixin = (Basis) =>
     const hoch = document.createElement("button");
     hoch.type = "button";
     hoch.textContent = this._t("+");
-    hoch.setAttribute("aria-label", "Sollwert anheben");
+    hoch.setAttribute("aria-label", this._t("Sollwert anheben"));
     // Ohne Raumfühler ist der Sollwert die große Zahl der Karte; auch er öffnet den Heizkreis.
     regler.append(runter, this._klickbar(mitte, kreis.entity), hoch);
     karte.appendChild(regler);
@@ -283,7 +290,7 @@ export const SteuerungMixin = (Basis) =>
     this._bindungen.push(() => {
       const zustand = this._zustand(kreis.entity);
       const ist = zustand && zustand.attributes.current_temperature;
-      zahl.textContent = ist !== undefined && ist !== null ? `${this._zahlText(ist)} °C` : "–";
+      zahl.textContent = ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : "–";
       sollZahl.textContent = this._sollwertText(kreis.entity, zustand && zustand.attributes.temperature);
       const rest = this._restzeit(zustand);
       laufzeit.style.display = rest ? "inline-flex" : "none";
@@ -365,6 +372,65 @@ export const SteuerungMixin = (Basis) =>
     return karte;
   }
 
+  /** Puffermodul wie der Heizkreis: Betriebsart, Temperatur oben, Beladegrad, Betriebswahl, Werte. */
+  _pufferKarte(puffer) {
+    const karte = this._karte(puffer.titel);
+
+    if (puffer.betriebsart || puffer.laedt) {
+      const betriebsart = document.createElement("div");
+      betriebsart.className = "betriebsart";
+      const art = document.createElement("span");
+      const laedt = document.createElement("span");
+      laedt.className = "puffer-laedt";
+      laedt.textContent = this._t("lädt");
+      betriebsart.append(art, laedt);
+      karte.appendChild(betriebsart);
+      this._bindungen.push(() => {
+        art.textContent = puffer.betriebsart ? this._text(puffer.betriebsart) : "";
+        const zustand = puffer.laedt && this._zustand(puffer.laedt);
+        laedt.hidden = !(zustand && zustand.state === "on");
+      });
+    }
+
+    if (puffer.oben) {
+      const gross = document.createElement("div");
+      gross.className = "gross";
+      const zahl = document.createElement("div");
+      zahl.className = "zahl";
+      const beschriftung = document.createElement("div");
+      beschriftung.className = "beschriftung";
+      beschriftung.textContent = this._t("Puffer oben");
+      gross.append(zahl, beschriftung);
+      karte.appendChild(this._klickbar(gross, puffer.oben));
+      this._bindungen.push(() => {
+        zahl.textContent = this._text(puffer.oben);
+      });
+    }
+
+    if (puffer.beladegrad) {
+      const zeile = this._statuszeile(puffer.beladegrad, "Beladegrad");
+      const spur = document.createElement("div");
+      spur.className = "puffer-spur";
+      const fuellung = document.createElement("i");
+      spur.appendChild(fuellung);
+      karte.append(zeile, spur);
+      this._bindungen.push(() => {
+        const zustand = this._zustand(puffer.beladegrad);
+        const anteil = zustand ? Number(zustand.state) : NaN;
+        fuellung.style.width = Number.isFinite(anteil) ? `${Math.min(Math.max(anteil, 0), 100)}%` : "0%";
+      });
+    }
+
+    karte.appendChild(this._auswahlFeld("Betriebswahl", puffer.betriebswahl, puffer.betriebswahl_hilfe));
+
+    if ((puffer.zeilen || []).length) {
+      const trenner = document.createElement("div");
+      trenner.className = "trenner";
+      karte.appendChild(trenner);
+      puffer.zeilen.forEach((zeile) => karte.appendChild(this._statuszeile(zeile.entity, zeile.titel)));
+    }
+    return karte;
+  }
 
   /**
    * Ein Zahlenwert der Anlage, direkt hier einstellbar.
@@ -488,8 +554,7 @@ export const SteuerungMixin = (Basis) =>
     if (feld.min !== "" && neu < Number(feld.min)) neu = Number(feld.min);
     if (feld.max !== "" && neu > Number(feld.max)) neu = Number(feld.max);
     // Nachkommastellen der Schrittweite übernehmen, sonst steht „4.9999" da.
-    const stellen = (String(schritt).split(".")[1] || "").length;
-    feld.value = neu.toFixed(stellen);
+    feld.value = neu.toFixed(stellenVon(schritt));
     anstossen();
   }
 
@@ -508,7 +573,7 @@ export const SteuerungMixin = (Basis) =>
     const warten = this._sollwertWartet[entity];
     if (warten && soll === warten.vorher && Date.now() < warten.bis) return this._t("lädt …");
     if (warten) delete this._sollwertWartet[entity];
-    return soll !== undefined && soll !== null ? `${this._zahlText(soll)} °C` : "–";
+    return soll !== undefined && soll !== null ? `${this._zahlText(soll)}\u202f°C` : "–";
   }
 
   _auswahlFeld(titel, entity, hilfe, verwandte) {
@@ -522,13 +587,15 @@ export const SteuerungMixin = (Basis) =>
     // Gerade der Brennstoff braucht die Erklärung: Welche der vier
     // Einstellungen richtig ist, sieht man der Auswahlliste nicht an.
     const text = hilfe || (this._hilfe && this._hilfe[titel]);
-    if (text) beschriftung.appendChild(this._fragezeichen(titel, text));
+    if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity)));
     const auswahl = document.createElement("select");
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
     feld.append(beschriftung, auswahl, rueckmeldung);
 
     auswahl.addEventListener("change", async () => {
+      // Gesperrt im Rahmen in der Anordnung schreibt das Feld nichts an die Anlage.
+      if (auswahl.closest("[inert]")) return;
       const gewaehlt = auswahl.value;
       if (verwandte && verwandte.entity) this._sollwertAbwarten(verwandte.entity);
       const angenommen = await this._uebertragen(
@@ -556,27 +623,68 @@ export const SteuerungMixin = (Basis) =>
 
     this._bindungen.push(() => {
       const zustand = this._zustand(entity);
-      const optionen = (zustand && zustand.attributes.options) || [];
-      if (auswahl.dataset.optionen !== optionen.join("|")) {
-        auswahl.dataset.optionen = optionen.join("|");
-        auswahl.replaceChildren(
-          ...optionen.map((option) => {
-            const knoten = document.createElement("option");
-            knoten.value = option;
-            knoten.textContent = this._optionBeschriftung(entity, option);
-            return knoten;
-          })
-        );
-      }
+      const gemeldet = this._gemeldeterWert(zustand);
+      this._auswahlOptionen(auswahl, entity, zustand, gemeldet);
+      this._gemeldetErklaeren(beschriftung, titel, text, entity);
       if (rueckmeldung.dataset.belegt === "1") return;
       // Die Rückmeldung gehört ausdrücklich zurückgesetzt. Ohne das blieb
       // „übernommen ✓" für immer stehen: `_freigeben` löscht nur die Sperre
       // und stößt die Bindungen an – den Text löscht niemand.
       rueckmeldung.textContent = "";
       rueckmeldung.className = "rueckmeldung";
-      if (zustand) auswahl.value = zustand.state;
+      if (zustand) auswahl.value = gemeldet ? "" : zustand.state;
     });
     return feld;
+  }
+
+  /** Ein gemeldeter Wert, den die Liste nicht anbietet: sein Text, wo die Gerätedatenbank ihn kennt, sonst die Zahl. */
+  _gemeldeterWert(zustand) {
+    const attribute = (zustand && zustand.attributes) || {};
+    if (attribute.rohwert === undefined || attribute.rohwert === null) return null;
+    return String(attribute.rohwert_text || attribute.rohwert);
+  }
+
+  /** Die Optionen der Auswahl; ein gemeldeter Wert außerhalb der Liste steht gesperrt davor. */
+  _auswahlOptionen(auswahl, entity, zustand, gemeldet) {
+    const optionen = (zustand && zustand.attributes.options) || [];
+    const kennung = [...optionen, gemeldet ?? ""].join("|");
+    if (auswahl.dataset.optionen === kennung) return;
+    auswahl.dataset.optionen = kennung;
+    const knoten = optionen.map((option) => {
+      const eintrag = document.createElement("option");
+      eintrag.value = option;
+      eintrag.textContent = this._optionBeschriftung(entity, option);
+      return eintrag;
+    });
+    if (gemeldet !== null) {
+      const fremd = document.createElement("option");
+      fremd.value = "";
+      fremd.disabled = true;
+      fremd.textContent = this._tMit("Gemeldet: {wert} (nicht in der Liste)", { wert: gemeldet });
+      knoten.unshift(fremd);
+    }
+    auswahl.replaceChildren(...knoten);
+  }
+
+  /** Die Erklärung am Fragezeichen der Auswahl; ein gemeldeter Wert außerhalb der Liste bekommt einen Satz dazu. */
+  _auswahlErklaerung(text, entity) {
+    const teile = [text ? this._t(text) : ""];
+    if (this._gemeldeterWert(this._zustand(entity)) !== null) {
+      teile.push(this._t("Die Steuerung meldet einen Wert, den diese Liste nicht anbietet."));
+    }
+    return teile.filter(Boolean).join(" ");
+  }
+
+  /** Ohne eigene Hilfe erscheint das Fragezeichen nur, solange ein Wert außerhalb der Liste gemeldet ist. */
+  _gemeldetErklaeren(beschriftung, titel, text, entity) {
+    const gemeldet = this._gemeldeterWert(this._zustand(entity)) !== null;
+    let frage = beschriftung.querySelector(".fragezeichen");
+    if (!frage && !gemeldet) return;
+    if (!frage) {
+      frage = this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity));
+      beschriftung.appendChild(frage);
+    }
+    frage.hidden = !gemeldet && !text;
   }
 
   /**

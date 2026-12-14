@@ -31,7 +31,7 @@ _LOGGER = logging.getLogger(__name__)
 _QUELLE = Path(__file__).parent / "blueprints" / "automation" / DOMAIN
 _SPERRE = f"{DOMAIN}_vorlagen_sperre"
 _MARKE = ".heatnexus-version"
-# Hashes aller bisher ausgelieferten Vorlagen; gilt, solange die Marke noch keine Hashes trägt.
+# Hashes aller bisher ausgelieferten Vorlagen; eine Datei mit einem davon gilt als unverändert.
 _AUSGELIEFERT = Path(__file__).parent / "blueprints" / "ausgeliefert.json"
 
 
@@ -110,7 +110,7 @@ def _kopieren(
     marke = ziel / _MARKE
     bekannt, hashes = _marke_lesen(marke)
     aktuell = bekannt == version
-    unveraendert = set(hashes.values()) if hashes else set(_ausgeliefert())
+    unveraendert = set(hashes.values()) | set(_ausgeliefert())
 
     ziel.mkdir(parents=True, exist_ok=True)
     geschrieben = 0

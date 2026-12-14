@@ -8,6 +8,8 @@ andere steht in den Modulen daneben.
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
+from collections.abc import Callable, Iterable
 import copy
 import logging
 import time
@@ -33,7 +35,7 @@ from .metadaten import MetadatenMixin
 from .netzwerkvariablen import NetzwerkvariablenMixin
 from .stoerspeicher import StoerspeicherMixin
 from .systemzeit import SystemzeitMixin
-from .transport import TransportMixin
+from .transport import TransportMixin, wirksamer_port
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,6 +54,11 @@ class WindhagerHttpClient(
 ):
     """Zugriff auf eine Anlage: Erkennung, Metadaten und zyklischer Abruf."""
 
+    # Solange `True`, stellt HeatNexus den Energy Pilot um; Schreiben auf die Funktion mit
+    # `energy_pilot_praefix` lehnt der Client dann ab, außer `50/59` und `60/5`.
+    energy_pilot_umstellung: bool = False
+    energy_pilot_praefix: str | None = None
+
     def __init__(
         self,
         host,
@@ -66,17 +73,12 @@ class WindhagerHttpClient(
         username: str | None = None,
         update_interval: int = UPDATE_INTERVAL,
         sprache: str = "de",
+        port: int | None = None,
     ) -> None:
-        self.host = host
-        self.password = password
+        self._zugang_anlegen(host, port, password, username)
         # Abfrageintervall des Coordinators. Es bestimmt, wie oft eine träge
         # Poll-Klasse überhaupt an die Reihe kommen kann.
         self.update_interval = int(update_interval or UPDATE_INTERVAL)
-        # Die Anlage kennt zwei Zugänge mit unterschiedlichem Umfang: „USER"
-        # sieht Info- und Betreiberebene, „Service" zusätzlich die
-        # Fachparameter. Welcher gilt, entscheidet der Nutzer bei der
-        # Einrichtung.
-        self.username = username or DEFAULT_USERNAME
         # Welche Bedienebenen überhaupt angelegt werden (Auswahl bei der
         # Einrichtung). Service- und Werksebene gelten als "fortgeschritten":
         # ihre Entities sind nur auf Wunsch aktiv bzw. bedienbar.
@@ -118,29 +120,8 @@ class WindhagerHttpClient(
         # Metadaten aus den Menü-Ebenen: OID -> vollständiger Datenpunkt.
         # Damit entfällt für diese OIDs die einzelne Metadaten-Abfrage.
         self.menu_meta: dict = {}
-        # Statisch immer gepollte OIDs (aktive Entities + Climate).
-        self.poll_oids: set = set()
-        # Dynamisch angemeldete OIDs, etwa eine vom Nutzer eingeschaltete Service-Entity.
-        self._dynamic_oids: set = set()
-        # Klassen der Anmeldungen, je Klasse gezählt; getrennt, weil ein neues Einlesen `poll_class` ersetzt.
-        self._dynamic_klassen: dict[str, dict[str, int]] = {}
-        # Wie viele Entitäten eine dynamisch angemeldete Adresse brauchen.
-        self._oid_nutzer: dict[str, int] = {}
-        # Zeitprogramme (typeId 30) werden nicht über lookup, sondern über den
-        # object-Endpunkt gelesen. Liste der Programm-Deskriptoren + Flag, ob
-        # das Gerät den object-Endpunkt lokal unterstützt (None = noch ungetestet).
-        self.time_programs: list[dict] = []
-        self._objects_supported: bool | None = None
-        # Objekte mit einfachem Textwert (z.B. Modulinfo, Softwarestand).
-        # Sie werden wie normale Werte behandelt, nicht als Zeitprogramm.
-        self._object_texts: dict = {}
-        # Textobjekte als Deskriptoren, dazu die Adressen, die schon einmal
-        # über den object-Endpunkt versucht wurden.
-        self.objekt_texte: list[dict] = []
-        self._objekte_versucht: set[str] = set()
-        # Laufender langsamer Takt: ungelesene Objekte und die Antworten der gelesenen.
-        self._objekte_offen: list[dict] = []
-        self._objekte_status: list[int] = []
+        self._abrufplan_anlegen()
+        self._objekte_anlegen()
         # Poll-Klasse je OID und Zähler der Abrufdurchläufe. Zusammen sorgen
         # sie dafür, dass träge Werte nicht im 30-Sekunden-Takt gelesen werden.
         self.poll_class: dict[str, str] = {}
@@ -154,9 +135,8 @@ class WindhagerHttpClient(
         # Ob diese Steuerung eine ganze Menü-Ebene auf einmal liefert. Unbekannt
         # bis zum ersten Versuch; danach wird nicht mehr vergeblich gefragt.
         self._sammelseite: bool | None = None
-        # Funktionen, von denen eine Menü-Ebene ausfiel; ihre Ebenenadressen
-        # prüft die Erkennung einzeln.
-        self._menue_luecken: set[str] = set()
+        # Je Funktion mit Lücke im Menü die Adressen kurzer Ebenen; `None` heißt die ganze Funktion.
+        self._menue_luecken: dict[str, set[str] | None] = {}
         # Ob Einzeladressen über `datapoint` statt `lookup` zu lesen sind; offen bis zur ersten Antwort.
         self._datapoint_statt_lookup: bool | None = None
         self._letzte_werte: dict[str, str | None] = {}
@@ -164,6 +144,67 @@ class WindhagerHttpClient(
         self._letzte_meldungen: dict[str, str] = {}
         self._erkennungslauf_anlegen()
         self._verbindung_anlegen()
+
+    def _objekte_anlegen(self) -> None:
+        """Zeitprogramme und Textobjekte des object-Endpunkts."""
+        # Zeitprogramme (typeId 30) werden nicht über lookup, sondern über den
+        # object-Endpunkt gelesen. Liste der Programm-Deskriptoren + Flag, ob
+        # das Gerät den object-Endpunkt lokal unterstützt (None = noch ungetestet).
+        self.time_programs: list[dict] = []
+        self._objects_supported: bool | None = None
+        # Objekte mit einfachem Textwert (z.B. Modulinfo, Softwarestand).
+        # Sie werden wie normale Werte behandelt, nicht als Zeitprogramm.
+        self._object_texts: dict = {}
+        # Textobjekte als Deskriptoren, dazu die Adressen, die schon einmal
+        # über den object-Endpunkt versucht wurden.
+        self.objekt_texte: list[dict] = []
+        self._objekte_versucht: set[str] = set()
+        # Textobjekte, deren letztes Lesen scheiterte; der nächste träge Takt fragt sie erneut.
+        self._texte_nachlesen: set[str] = set()
+        # Zeitpunkt (monoton), zu dem die Textobjekte zuletzt alle anstanden.
+        self._texte_angestanden: float | None = None
+        # Laufender langsamer Takt: ungelesene Objekte und die Antworten der gelesenen.
+        self._objekte_offen: list[dict] = []
+        self._objekte_status: list[int] = []
+
+    def _zugang_anlegen(
+        self, host: str, port: int | None, password: str, username: str | None
+    ) -> None:
+        """Adresse und Anmeldung der Steuerung; ohne Port gilt der im Host, sonst Port 80."""
+        self.host = host
+        self.port = wirksamer_port(host, port)
+        self.password = password
+        # Die Anlage kennt zwei Zugänge mit unterschiedlichem Umfang: „USER"
+        # sieht Info- und Betreiberebene, „Service" zusätzlich die
+        # Fachparameter. Welcher gilt, entscheidet der Nutzer bei der Einrichtung.
+        self.username = username or DEFAULT_USERNAME
+
+    def _abrufplan_anlegen(self) -> None:
+        """Welche Adressen der zyklische Abruf liest und warum."""
+        # Statisch immer gepollte OIDs (aktive Entities + Climate).
+        self.poll_oids: set = set()
+        # Kennungen der in HA abgeschalteten Entitäten; ihre Adressen ruhen, wenn kein interner Leser sie braucht.
+        self.abgeschaltet: set[str] = set()
+        self._ruhend: set[str] = set()
+        # Je Leser eine Funktion: Beschreibungen hinein, Adressen heraus; sie stehen vor dem ersten Abruf im Plan.
+        self.interne_leser: tuple[Callable[[list[dict]], Iterable[str]], ...] = ()
+        # Eine Entität wurde abgeschaltet; der Plan entsteht beim nächsten Abruf neu.
+        self._plan_veraltet = False
+        # Profil, mit dem der Plan entstand; None, solange keiner berechnet ist.
+        self._plan_profil: str | None = None
+        # Zählt jede Änderung am Plan; mit ihm gilt der zwischengespeicherte Plan.
+        self._planstand = 0
+        # Dazu die Adressen, die der Störspeicher statt eines Abrufs liefert.
+        self._plan_zwischenstand: tuple[tuple, frozenset[str], frozenset[str]] | None = None
+        # Je Präfix der Funktionstyp und die beschriebenen Adressen ohne Stellwert, aus dem letzten Plan.
+        self._funktionstypen: dict[str, int] = {}
+        self._messwerte: set[str] = set()
+        # Dynamisch angemeldete OIDs, etwa eine vom Nutzer eingeschaltete Service-Entity.
+        self._dynamic_oids: set = set()
+        # Klassen der Anmeldungen, je Klasse gezählt; getrennt, weil ein neues Einlesen `poll_class` ersetzt.
+        self._dynamic_klassen: dict[str, dict[str, int]] = {}
+        # Wie viele Entitäten eine dynamisch angemeldete Adresse brauchen.
+        self._oid_nutzer: dict[str, int] = {}
 
     def _erkennungslauf_anlegen(self) -> None:
         """Was ein Erkennungslauf über sich selbst festhält."""
@@ -175,6 +216,8 @@ class WindhagerHttpClient(
         self._metadaten_luecken: set[str] = set()
         # Teile, deren Menüwurzel ohne Antwort blieb und für die kein Einzelweg greift.
         self._wurzel_luecken: set[str] = set()
+        # Der letzte Lauf fand zu wenig; der alte Stand gilt, ist aber nicht neu bestätigt.
+        self._erkennung_mager = False
         # LON-Adressräume ohne Antwort: Bekanntes bleibt, der Lauf gilt trotzdem als vollständig.
         self._wurzel_ueberbrueckt: set[str] = set()
         # Freie Funktionen aus `/1` mit Namen, dazu jede Menüwurzel ohne Antwort in diesem Lauf.
@@ -206,7 +249,12 @@ class WindhagerHttpClient(
     @property
     def erkennung_unvollstaendig(self) -> bool:
         """Sagen, ob der letzte Erkennungslauf Adressen ohne Antwort zurückließ."""
-        return bool(self._metadaten_luecken or self._wurzel_luecken)
+        return bool(self._metadaten_luecken or self._wurzel_luecken or self._erkennung_mager)
+
+    @property
+    def magerlauf(self) -> bool:
+        """Sagen, ob der letzte Lauf zu wenig fand und der alte Stand stehen blieb."""
+        return self._erkennung_mager
 
     def _verbindung_anlegen(self) -> None:
         """Sitzung, Warteschlangen und Zähler der Anfragen an die Anlage."""
@@ -218,6 +266,8 @@ class WindhagerHttpClient(
         self.request_seconds = 0.0
         self.queue_seconds = 0.0
         self.request_errors = 0
+        # Antworten ab 500 je Status. `request_errors` zählt nur Anfragen ganz ohne Antwort.
+        self.fehlantworten: Counter[int] = Counter()
         # Abgewiesene Anfragen in Folge (401/403). Erst wenn es mehrere sind,
         # ist es wirklich das Passwort und nicht ein verbrauchter Nonce.
         self.auth_errors = 0
@@ -287,6 +337,7 @@ class WindhagerHttpClient(
         "oids",
         "menu_meta",
         "poll_oids",
+        "_ruhend",
         "poll_class",
         "time_programs",
         "objekt_texte",
@@ -295,6 +346,7 @@ class WindhagerHttpClient(
         "_texte",
         "_vollstaendig",
         "_struktur",
+        "_schaltstand",
     )
 
     def _stand_sichern(self) -> dict:
@@ -365,6 +417,7 @@ class WindhagerHttpClient(
 
         begonnen = time.monotonic()
         self.request_count = 0
+        self._erkennung_mager = False
         # Der bisherige Stand als Rückfall, solange er vollständig war.
         vorheriger = self.export_discovery() if self._vollstaendig else None
         stand = self._stand_sichern()
@@ -383,10 +436,12 @@ class WindhagerHttpClient(
         self._vollstaendig = True
 
         if self._erkennung_zu_mager(vorheriger):
+            self._erkennung_mager = True
             self.restore_discovery(vorheriger)
             self._strukturlauf_gescheitert()
             return
 
+        self.aufgenommen_geprueft = frozenset(self.aufgenommen)
         _LOGGER.info(
             "%s eingelesen: %d Datenpunkte, %d Entitäten, davon %d aktiv – "
             "%d Anfragen (%d für die Menü-Ebenen), %.1f s",

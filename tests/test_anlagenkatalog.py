@@ -1,8 +1,8 @@
 """Jede bekannte Anlage durch Erkennung, Metadaten und ersten Abruf.
 
-Die Testanlagen in `daten/anlagen/` stammen von PuroWIN, UML, BioWIN älterer
-und neuerer Firmware, InfoWIN Touch v2 und DuoWIN. Geprüft werden Regeln, die
-an jeder Anlage gelten müssen – nicht einzelne Werte.
+Die Testanlagen in `daten/anlagen/` stammen von PuroWIN, UML, BioWIN älterer und neuerer
+Firmware, BioWIN Hybrid, InfoWIN Touch v2 und Plus, DuoWIN, LogWIN mit Puffermodul und den
+Herstellerlisten für Baureihen ohne Abzug. Geprüft werden Regeln je Anlage und ihr Vertrag.
 """
 
 from __future__ import annotations
@@ -12,19 +12,11 @@ import re
 
 import pytest
 
-from .anlagenkatalog import HOST, Nachspiel, anlagen
+from .anlagenkatalog import SOLL, UMFAENGE, anlagen, erkennen, soll, vertrag
 from .conftest import requires_ha
 
 pytestmark = requires_ha()
 
-UMFAENGE = {
-    "betreiber": {"levels": ["info", "operate"]},
-    "alles": {
-        "levels": ["info", "operate", "service", "oem"],
-        "enable_advanced": True,
-        "writable_advanced": True,
-    },
-}
 FAELLE = [(a, u) for a in anlagen() for u in UMFAENGE]
 _ERGEBNISSE: dict[tuple[str, str], dict] = {}
 
@@ -33,19 +25,13 @@ async def _lauf(anlage: str, umfang: str) -> dict:
     """Einmal je Anlage und Umfang: Erkennung, Vollabzug, erster Abruf."""
     if (anlage, umfang) in _ERGEBNISSE:
         return _ERGEBNISSE[(anlage, umfang)]
-    from custom_components.heatnexus.client import WindhagerHttpClient
-
-    client = WindhagerHttpClient(HOST, "x", **UMFAENGE[umfang])
-    spiel = Nachspiel(anlage)
-    spiel.einsetzen(client)
-    await client.async_init_basic()
-    await client.async_init()
-    daten = await client.fetch_all()
+    client, spiel, daten = await erkennen(anlage, umfang)
     ergebnis = {
         "devices": json.loads(json.dumps(client.devices, default=str)),
         "daten": daten,
         "spiel": spiel,
         "poll": set(client.poll_oids),
+        "klasse": {oid: client.abrufklasse(oid) for oid in client.poll_oids},
     }
     _ERGEBNISSE[(anlage, umfang)] = ergebnis
     return ergebnis
@@ -81,6 +67,25 @@ async def test_die_anlage_wird_erkannt(anlage, umfang):
         "/".join(d["oid"].split("/")[:4]) for d in _mit_oid(erg["devices"])
     }
     assert freigegeben <= mit_beschreibung, sorted(freigegeben - mit_beschreibung)
+
+
+def test_jede_anlage_hat_einen_vertrag():
+    assert anlagen() == sorted(p.stem for p in SOLL.glob("*.json"))
+
+
+@pytest.mark.parametrize(("anlage", "umfang"), FAELLE)
+async def test_die_anlage_erfuellt_ihren_vertrag(anlage, umfang):
+    """Kennung, Plattform, ab Werk an und Wert wie an der Anlage mit echten Werten."""
+    erg = await _lauf(anlage, umfang)
+    ist, erwartet = vertrag(erg["devices"], erg["daten"]), soll(anlage)[umfang]
+    abweichung = [f"fehlt {k}: {erwartet[k]}" for k in sorted(erwartet.keys() - ist.keys())]
+    abweichung += [f"neu {k}: {ist[k]}" for k in sorted(ist.keys() - erwartet.keys())]
+    abweichung += [
+        f"anders {k}: {erwartet[k]} -> {ist[k]}"
+        for k in sorted(erwartet.keys() & ist.keys())
+        if erwartet[k] != ist[k]
+    ]
+    assert not abweichung, "\n".join(abweichung)
 
 
 @pytest.mark.parametrize(("anlage", "umfang"), FAELLE)
@@ -131,6 +136,10 @@ async def test_jeder_gemeldete_auswahlwert_hat_einen_text(anlage, umfang):
     assert not fehlend, fehlend
 
 
+# Auswahlen, deren Texte schon die Herstellerdatei leer führt – je (fctType, Adresse).
+OHNE_TEXTE: frozenset[tuple[int, str]] = frozenset({(27, "59/98")})
+
+
 @pytest.mark.parametrize(("anlage", "umfang"), FAELLE)
 async def test_auswahltexte_sind_eindeutig(anlage, umfang):
     from custom_components.heatnexus.helpers import enum_texte
@@ -139,6 +148,8 @@ async def test_auswahltexte_sind_eindeutig(anlage, umfang):
     doppelt = []
     for d in erg["devices"]:
         if d.get("type") != "select":
+            continue
+        if (d.get("fct_type"), "/".join(d["oid"].split("/")[4:6])) in OHNE_TEXTE:
             continue
         texte = enum_texte(d)
         werte = d.get("allowed") or sorted(texte)
@@ -165,6 +176,19 @@ async def test_geschriebene_werte_bietet_das_geraet_an(anlage, umfang):
     assert not falsch, falsch
 
 
+# Werte, die die Steuerung meldet, aber nicht zur Wahl anbietet – je (fctType, Adresse).
+# Die Auswahl zeigt dort keinen Zustand; den Wert führt sie im Attribut `rohwert`.
+AUSSERHALB_DER_AUSWAHL: dict[tuple[int, str], frozenset[int]] = {
+    (7, "50/5"): frozenset({0}),  # AeroWIN Betriebswahl
+    (9, "39/100"): frozenset({0}),  # BioWIN Wartung
+    (10, "9/75"): frozenset({19}),  # LogWIN Betriebswahl
+    (10, "43/106"): frozenset({2}),  # LogWIN Volumenstromsensor
+    (27, "43/106"): frozenset({2}),  # AeroWIN DELUXE Volumenstromsensor
+    (14, "4/13"): frozenset({0}),  # Heizkreis Außentemperatur
+    (26, "50/5"): frozenset({0}),  # Hybrid-Manager Betriebswahl
+}
+
+
 @pytest.mark.parametrize(("anlage", "umfang"), FAELLE)
 async def test_eine_auswahl_kann_ihren_aktuellen_wert_zeigen(anlage, umfang):
     # Ein Wert außerhalb der angebotenen Liste ließe die Auswahl ohne Zustand.
@@ -177,6 +201,9 @@ async def test_eine_auswahl_kann_ihren_aktuellen_wert_zeigen(anlage, umfang):
         try:
             wert = int(float(roh))
         except (TypeError, ValueError):
+            continue
+        gnmn = "/".join(d["oid"].split("/")[4:6])
+        if wert in AUSSERHALB_DER_AUSWAHL.get((d.get("fct_type"), gnmn), ()):
             continue
         if wert not in d["allowed"]:
             falsch.append(f"{d['oid']} {d['name']}: {wert} nicht in {d['allowed']}")
@@ -251,6 +278,80 @@ async def test_der_kesselschalter_liest_die_betriebsart_im_abruf(umfang):
 
 
 @pytest.mark.parametrize("umfang", sorted(UMFAENGE))
+async def test_die_e_heizung_der_aerowin_deluxe_zaehlt_nur_ihren_lauf(umfang):
+    """`56/6` ist die Phase der E-Heizung; sie läuft nur bei 4 und ersetzt keine Wärmepumpenzähler."""
+    erg = await _lauf("aerowin-deluxe", umfang)
+    eheizung = {
+        d["id"].rsplit("-", 1)[-1] if d["id"].endswith("-heute") else "zyklus": d
+        for d in erg["devices"]
+        if str(d.get("oid")).endswith("/56/6/0") and d.get("laufphasen")
+    }
+    assert {k: (d["name"], d["laufphasen"]) for k, d in eheizung.items()} == {
+        "zyklus": ("Laufzeit E-Heizung Zyklus", [4]),
+        "heute": ("Laufzeit E-Heizung heute", [4]),
+    }
+    abgeleitet = {
+        (d["oid"].split("/", 4)[-1], d["type"])
+        for d in erg["devices"]
+        if d.get("type") in ("zaehler_heute", "zaehler_start")
+    }
+    assert {("52/50/0", "zaehler_heute"), ("52/54/0", "zaehler_heute")} <= abgeleitet
+
+
+async def test_die_betriebswahl_der_waermepumpe_bietet_keinen_aktorentest_an():
+    """`50/5` Betriebswahl = 10 ist der Aktorentest; der Touch bietet ihn dort nicht an."""
+    erg = await _lauf("biowin-hybrid", "betreiber")
+    auswahl = {
+        d["fct_type"]: d.get("allowed")
+        for d in erg["devices"]
+        if str(d.get("oid")).endswith("/50/5/0") and d.get("type") == "select"
+    }
+    assert auswahl == {7: [1, 2, 5], 26: [1, 2, 3, 4, 7]}
+
+
+@pytest.mark.parametrize("umfang", sorted(UMFAENGE))
+async def test_die_aerowin_deluxe_meldet_den_lauf_der_e_heizung(umfang):
+    """Wie am Touch: Die E-Heizung läuft bei `56/6` Betriebsphase E-Heizung = 4."""
+    erg = await _lauf("aerowin-deluxe", umfang)
+    (laeuft,) = [d for d in erg["devices"] if str(d.get("id")).endswith("-56-6-0-e_heizung_laeuft")]
+    assert (laeuft["type"], laeuft["name"], list(laeuft["an_bei"])) == (
+        "binary_sensor",
+        "E-Heizung",
+        [4],
+    )
+
+
+async def test_die_anlagenkonfiguration_traegt_texte_nur_an_der_aerowin_deluxe():
+    """`59/7` Anlagenkonfiguration: 10 bis 15 sind Wärmepumpen-Schemata; an BioWIN und LogWIN gilt anderes."""
+    from custom_components.heatnexus.helpers import enum_texte
+
+    def texte(erg: dict) -> dict[str, dict]:
+        return {
+            d["oid"]: enum_texte(d) for d in erg["devices"] if str(d.get("oid")).endswith("/59/7/0")
+        }
+
+    (aerowin,) = texte(await _lauf("aerowin-deluxe", "alles")).values()
+    assert aerowin[10] == "WP" and aerowin[15] == "WP + Kälte-Puffer + Wärme-Puffer + Auto"
+    for tabelle in texte(await _lauf("duowin", "alles")).values():
+        assert "WP" not in tabelle.values()
+
+
+async def test_das_zufuehrsystem_der_purowin_traegt_auswahltexte():
+    """`39/59` heißt am Touch „Zuführsystem“; die Werte 0 bis 2 haben feste Zustandsschlüssel."""
+    from custom_components.heatnexus.helpers import enum_texte
+
+    erg = await _lauf("purowin-uml-puffer", "alles")
+    (zufuehrung,) = [d for d in erg["devices"] if d.get("oid") == "/1/60/0/39/59/0"]
+    assert zufuehrung["name"] == "Zuführsystem"
+    assert zufuehrung["type"] == "enum_sensor"
+    assert enum_texte(zufuehrung) == {
+        0: "direktschnecke",
+        1: "saugzufuehrung_hackgut",
+        2: "saugzufuehrung_pellets",
+    }
+
+
+@pytest.mark.parametrize("umfang", sorted(UMFAENGE))
 async def test_die_zaehler_der_waermepumpe_sind_anzeigen(umfang):
     """Zähler der AeroWIN sind Anzeigen, auch wenn die Steuerung sie ohne Schreibschutz meldet."""
     erg = await _lauf("biowin-hybrid", umfang)
@@ -281,3 +382,41 @@ async def test_die_waermemengen_behalten_ihren_zuwachs_seit_start(umfang):
     }
     assert {"52/59", "52/61"} <= seit_start
     assert not {"52/50", "52/52"} & seit_start
+
+
+@pytest.mark.parametrize("umfang", sorted(UMFAENGE))
+async def test_seit_start_zaehlt_ab_dem_passenden_start(umfang):
+    """Heizen und Warmwasser zählen ab dem letzten Start, nicht ab dem letzten Kühlstart."""
+    erg = await _lauf("biowin-hybrid", umfang)
+    bezug = {
+        d["oid"].split("/1/60/1/")[-1].rsplit("/", 1)[0]: d.get("ausloeser_oid")
+        for d in erg["devices"]
+        if d.get("type") == "zaehler_start" and d["oid"].startswith("/1/60/1/")
+    }
+    assert bezug == {"52/59": "/1/60/1/52/56/0", "52/61": "/1/60/1/52/56/0"}
+
+
+@pytest.mark.parametrize(("anlage", "umfang"), FAELLE)
+async def test_ein_messwert_zeigt_die_stellen_seiner_schrittweite(anlage, umfang):
+    """Die Schrittweite der Anlage gilt auch für nur lesbare Werte; weniger Stellen gibt es nie."""
+    from custom_components.heatnexus.helpers import nachkommastellen
+
+    erg = await _lauf(anlage, umfang)
+    zu_grob = []
+    for d in erg["devices"]:
+        if d.get("type") != "sensor" or not d.get("unit"):
+            continue
+        meta = erg["spiel"].metadaten(d.get("oid") or "") or {}
+        stellen = nachkommastellen(meta.get("step"))
+        if stellen and d.get("precision") is not None and d["precision"] < stellen:
+            zu_grob.append((d["oid"], meta.get("step"), d["precision"]))
+    assert not zu_grob, zu_grob[:10]
+
+
+@pytest.mark.parametrize("umfang", sorted(UMFAENGE))
+async def test_die_wirkleistung_der_aerowin_laeuft_schnell_mit_zwei_stellen(umfang):
+    """`52/80` meldet Schritte von 0,01 kW und ändert sich laufend, obwohl ihr Name einen Zähler nennt."""
+    erg = await _lauf("aerowin-deluxe", umfang)
+    (leistung,) = [d for d in erg["devices"] if str(d.get("oid")).endswith("/52/80/0")]
+    assert (leistung["device_class"], leistung["precision"]) == ("power", 2)
+    assert erg["klasse"][leistung["oid"]] == "fast"

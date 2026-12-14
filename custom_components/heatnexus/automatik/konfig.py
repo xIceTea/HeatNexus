@@ -10,7 +10,7 @@ from collections.abc import Collection, Mapping, Sequence
 import re
 from typing import Any
 
-from .eingaben import hat_thermostat, zahl
+from .eingaben import hat_thermostat, ist_thermostat, zahl
 from .profile import (
     AUSGEWOGEN,
     AUSRICHTUNGEN,
@@ -25,7 +25,7 @@ from .profile import (
 
 MODI = ("beobachten", "empfehlen", "schalten")
 RAUM_ARTEN = ("mittel", "minimum")
-LISTEN_MAX = {"raeume": 10, "personen": 10, "fenster": 20, "vorrang": 5}
+LISTEN_MAX = {"raeume": 10, "personen": 10, "fenster": 20, "vorrang": 5, "kurve": 20}
 EIGENE_FELDER = frozenset({*GRENZEN, *UHRZEITEN, *SCHALTER, "lernfenster", "beginn_art"})
 # Wunschtemperatur der Räume, deren Fühler kein eigenes Ziel kennt.
 RAUM_ZIEL = (10.0, 30.0)
@@ -89,6 +89,15 @@ def _umstieg(eigene: Mapping[str, Any]) -> dict[str, Any]:
     return neu
 
 
+def heizkurve(roh: Any) -> dict[str, Any]:
+    """Die Option „Adaptive Heizkurve“: nur Thermostate; ohne Thermostat bleibt sie aus."""
+    roh = roh if isinstance(roh, Mapping) else {}
+    raeume = [r for r in _liste(roh.get("raeume"), LISTEN_MAX["kurve"]) if ist_thermostat(r)]
+    aktiv = bool(roh.get("aktiv")) and bool(raeume)
+    seit = roh.get("seit") if aktiv and isinstance(roh.get("seit"), str) else None
+    return {"aktiv": aktiv, "raeume": raeume, "alle": bool(roh.get("alle")), "seit": seit}
+
+
 def pruefen(roh: Mapping[str, Any], behalten: Collection[str] = ()) -> dict[str, Any] | None:
     """Die gespeicherte Form; `None`, wenn Heizkreis, Raumfühler oder Wetter fehlen.
 
@@ -130,7 +139,10 @@ def pruefen(roh: Mapping[str, Any], behalten: Collection[str] = ()) -> dict[str,
         "fenster": _liste(roh.get("fenster"), LISTEN_MAX["fenster"]),
         "fenster_erkennung": bool(roh.get("fenster_erkennung", False)),
         "befund_melden": bool(roh.get("befund_melden", False)),
+        # Wirkung messen: Schreib- und Rechenwochen im Wechsel; ab Werk aus, weil es Eingriffe kostet.
+        "messung": bool(roh.get("messung", False)),
         "vorrang": _liste(roh.get("vorrang"), LISTEN_MAX["vorrang"]),
+        "heizkurve": heizkurve(roh.get("heizkurve")),
         "eigene": abweichungen(profil, eigene, ausrichtung, behalten),
     }
 

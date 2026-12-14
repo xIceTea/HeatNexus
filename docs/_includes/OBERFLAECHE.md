@@ -5,7 +5,7 @@ Hier steht, was darauf zu sehen ist — damit man es beurteilen kann, ohne die
 Integration erst installieren zu müssen.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=2" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="900">
+  <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="900">
 </p>
 
 <p align="center">
@@ -15,15 +15,32 @@ Integration erst installieren zu müssen.
 
 ## Was der Rundgang zeigt
 
-**Übersicht.** Oben die Heizungsübersicht: je Anlagenteil ein Leitwert, so wie
-das Bediengerät der Anlage ihn zeigt — am Kessel die Kesseltemperatur, am
-Puffer die obere, am Heizkreis die Raumtemperatur. Sonderzustände des Kessels
-wie Serviceausbrand oder Kaminkehrer erscheinen im Kopf der Übersicht; ist die
-Steuerung nicht erreichbar, steht dort eine Meldung. Für Automationen meldet der
-Sensor **Anlagenzustand** je Steuerung Störung, Sonderbetrieb und Ausfall. Darunter das
-Anlagenschaubild, dann der Systemstatus mit Betriebszustand,
-Außentemperatur, Kesselleistung, Brennstoff, Vorratsbehälter und den
-Restlaufzeiten.
+**Übersicht.** Oben steht das Anlagenschaubild mit den wichtigsten
+Temperaturen, etwa der Kesseltemperatur, den Temperaturen im Puffer und dem
+Vorlauf der Heizkreise. Oben im Systemstatus zeigen Plaketten, ob die Anlage in Ordnung ist
+und wie die Verbindung zur Steuerung steht. Ein Sonderbetrieb des Kessels wie
+Serviceausbrand oder Kaminkehrer erscheint dort ebenso wie eine Meldung, sobald
+die Steuerung nicht erreichbar ist. Für Automationen meldet der Sensor
+**Anlagenzustand** je Steuerung Störung, Sonderbetrieb und Ausfall. Daneben
+steht der Systemstatus mit Betriebszustand, Außentemperatur, Brennstoff,
+Vorratsbehälter und den Restlaufzeiten. Jeder Wert steht nur einmal auf der
+Seite, deshalb fehlt im Systemstatus, was das Schaubild schon zeigt. Unter
+„Anordnung“ ordnest du die Zeilen und Erzeuger des Systemstatus je Anlage mit den
+Pfeilen oder durch Ziehen. Am Handy steht das Schaubild ganz oben.
+Der Schnellzugriff zeigt ohne eigene Wahl bis zu zwölf Tasten der Anlage, darunter
+Kaminkehrer, Reinigung und Warmwasser laden. Unter „Anordnung“ wählst du mit „+ Taste“
+je Anlage selbst aus, welche Tasten dort erscheinen, und ordnest sie mit den Pfeilen
+oder durch Ziehen. „Standard wiederherstellen“ im selben Fenster verwirft die eigene Wahl.
+
+<a id="im-blick"></a>
+
+**Im Blick.** Die Karte „Im Blick“ zeigt ausgewählte Kennwerte aus Auswertung und
+Wartung. Ohne eigene Wahl stehen dort der Vorrat, die nächste Pflege und jeder
+Kennwert mit Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ ihn
+in die Karte, ein zweiter Tipp nimmt ihn wieder heraus. Unter „Anordnung“ fügt
+„+ Kennwert“ weitere hinzu, bis zu 24 je Anlage. „Standard wiederherstellen“ im
+Fenster von „+ Kennwert“ verwirft die eigene Wahl. Die Wahl gilt je Benutzer und
+Anlage.
 
 **Schaubild in Bewegung.** Die Pumpen drehen sich, solange sie fördern, und
 die Bänder auf Vor- und Rücklauf zeigen die Richtung. Im Rundgang läuft neben
@@ -32,8 +49,8 @@ Stichleitungen sieht man, wohin die Wärme gerade geht.
 
 <a id="stoerung"></a>
 
-**Meldungen.** Liegt eine Meldung an, wechselt der Balken oben von „Anlage in
-Ordnung" auf die Art der Meldung, wie Windhager sie nennt: „Info-Meldung
+**Meldungen.** Liegt eine Meldung an, wechselt die Plakette
+von „Anlage in Ordnung" auf die Art der Meldung, wie Windhager sie nennt: „Info-Meldung
 anliegend" in Blau, „Fehler-Meldung anliegend" in Gelb, „Alarm-Meldung
 anliegend" in Rot. Die Karte „Meldungen" nennt den Klartext des Herstellers
 samt Abhilfe. Verschwindet die Meldung an der Anlage, verschwindet auch die
@@ -59,8 +76,8 @@ erhalten. Zurücksetzen sollte nur, wer die Ursache kennt und behoben hat. Jede
 Aktion steht mit dem auslösenden Benutzer im Logbuch.
 
 **Steuerung.** Was man an der Anlage wirklich verstellt: Sollwert des
-Heizkreises, Eco und Comfort als befristete Übersteuerung, die Betriebswahl,
-Warmwasser mit Sollwert und Einmalladung, dazu die Tasten am Kessel. Wo ein
+Heizkreises, Eco und Comfort als befristete Übersteuerung, die Betriebswahl
+von Heizkreis und Puffermodul, Warmwasser mit Sollwert und Einmalladung, dazu die Tasten am Kessel. Wo ein
 Fehlgriff Arbeit macht oder Brennstoff kostet, kommt vorher eine Rückfrage.
 
 Im Bild läuft dabei beides mit: Am Heizkreis steht „Vorgabe noch bis 10:09"
@@ -78,6 +95,24 @@ Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 
 **Wartung.** Restlaufzeiten bis Ascheentleerung, Hauptreinigung und Wartung,
 der Brennstoff, die Zählerstände.
+
+<a id="lager"></a>
+
+Die Karte **Pflege** zeigt, wann Reinigung, Wartung und Entleerung fällig sind.
+Die Spur reicht vom erledigten Tag bis zur Fälligkeit. Ein Tipp auf eine Kachel
+öffnet die Liste der erledigten Tage, neueste zuerst, je mit dem Vermerk
+„automatisch“ oder „von Hand“. Dort lässt sich ein Datum nachtragen oder ein
+Tag wieder löschen.
+
+Die Karte **Brennstoff** zeigt den Vorrat im Lager und daneben die Werte der
+Steuerung. Mit „Lieferung eintragen“ hält man eine Lieferung oder eine eigene
+Befüllung fest: Menge, auf Wunsch der Rest davor, Preis, Lieferant und
+Liefertag. Führt das Lager Tonnen, lässt sich die Menge auch in Säcken angeben,
+mit 15 kg, 12,5 kg oder eigenem Gewicht je Sack. „Vorrat zählen“ trägt ein, was
+gerade im Lager liegt. Aus Rest und gezähltem Vorrat ergibt sich der
+tatsächliche Verbrauch. Ein Tipp auf die Kachel öffnet die Lieferungen, neueste
+zuerst, mit Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je
+Kalenderjahr, gesamt und je Einheit.
 
 <a id="zeitprogramme"></a>
 
@@ -101,6 +136,8 @@ hervorgehoben, die gerade gilt.
 Der Reiter **Automatik** zeigt je Heizkreis Zustand, Begründung, Tagesverlauf,
 Protokoll und Einstellungen. Wie sie entscheidet und was sie an die Steuerung
 schreibt, steht unter [Automatik](#automatik).
+Bei mehreren Heizkreisen wählst du den Kreis oben wie die Anlage. Die Wahl
+bleibt für deinen Benutzer gespeichert.
 
 ## Auswertung
 
@@ -112,15 +149,107 @@ rechnet HeatNexus die vergangenen Tage aus der Langzeitstatistik nach.
 | Teil | Kennwerte |
 |---|---|
 | Heizkreis | Wärmespeicher, gemessene Heizgrenze, Räume am Ziel, Nachtabsenkung, Vorlauf unter Soll |
-| Kessel | Laufzeit je Start, Starts mit Automatik, Energie je Heizgradtag |
+| Kessel | Laufzeit je Start, Wirkung der Automatik, Energie je Heizgradtag |
 
 Jeder Kennwert steht auch als Sensor bereit. Auffällige Ergebnisse lassen sich
 auf Wunsch als Hinweis in der Seitenleiste melden.
+
+Die Spur unter einer Zahl trennt Menge und Bewertung. Mengen wie Laufzeit oder
+Starts stehen in einer Farbe; je kräftiger, desto mehr. Grün und Gelb bewerten
+wie der Punkt neben dem Namen: Grün liegt im Ziel, Gelb zeigt einen Hinweis.
+Im Windhager-Stil stehen Mengen in Grau, weil Rot dort die Auswahl zeigt.
+
+Oben in der Karte stehen die Kennwerte mit Hinweis, je mit Ort und kurzem
+Grund. Ein Tipp auf eine Zeile führt zur Kachel. Einen Hinweis kannst du für
+deinen Benutzer ausblenden; er zählt dann nicht mehr mit, bis du ihn unter
+„ausgeblendet“ wieder zeigst. Sobald der Hinweis nicht mehr ansteht, endet das
+Ausblenden, und ein späterer Hinweis erscheint wie neu. Unter „Ansicht
+bearbeiten“ stellst du Kacheln breiter, und eine breite Kachel nennt unter der
+Spur den Zeitraum.
+
+## Abruf im Reiter Wartung
+
+Die Karte **Abruf** im Reiter „Wartung“ zeigt, wie HeatNexus die Steuerung
+abfragt. Sie nennt das [Profil](#profil-standard-oder-schongang) und wie oft
+HeatNexus Messwerte, Betriebswerte und Einstellwerte liest. An einem
+[InfoWIN Touch](#infowin-touch) stehen dazu die gezählten Abfragen und das
+voraussichtliche Datum des Neustart-Hinweises. Eine Tabelle listet je Gerät,
+wie viele Abfragen ein Durchlauf kostet. Daran ist abzulesen, wo das
+Abschalten nicht gebrauchter Entitäten am meisten spart. Darunter steht, wie
+oft heute eine neue Sitzung der [Menüansicht](#ebene-auf-zeit) begann, auch
+nach „Schließen“; die Rückkehr in eine laufende Sitzung zählt nicht. Zu Beginn
+jeder Sitzung fragt HeatNexus alle Menüs des Geräts einmal ab.
+
+An einem InfoWIN Touch mit Software 2.x lassen sich dort im Abschnitt
+„Sparbestand“ Thermostat, Automatik, Auswertung und Brennstoff abwählen. Eine
+Tabelle rechnet bei jedem Häkchen Abfragen, Abstand der Werte und Tage bis zum
+Hinweis vor. Übernehmen können nur Administratoren; die Entitäten werden
+deaktiviert, nicht gelöscht.
+
+<a id="ebene-auf-zeit"></a>
+
+## Menüansicht
+
+Die Menüansicht zeigt die Bedienebenen eines Geräts wie das Bediengerät: Info-,
+Betreiber-, Service- und Werksebene. Service- und Werksebene enthalten
+Fachparameter wie Heizkurve, Grenzwerte, Verbrennung und Antriebe; ihre
+Entitäten sind ab Werk deaktiviert. Zum Nachsehen oder für eine einzelne
+Änderung öffnet das Panel die Ebenen auf Zeit, ohne Entitäten anzulegen.
+Änderungen an Service- und Werksebene gehören in die Hand von Fachkundigen,
+weil falsch gesetzte Werte den Betrieb der Anlage stören können.
+
+**Öffnen.** Im Reiter „Wartung“ steht die Karte „Menüansicht“ mit einer Zeile
+je Gerät. Sie öffnet Info- und Betreiberebene wie am Bediengerät, für alle
+Nutzer. Service- und Werksebene sehen nur Administratoren; vor dem ersten
+Wechsel dorthin steht eine Warnung. Alternativ hält man den Reiter „Wartung“
+drei Sekunden gedrückt und öffnet direkt die Serviceebene. „Neu lesen“ holt die
+Werte des gezeigten Menüs sofort von der Anlage; danach ruht die Taste zehn
+Sekunden.
+
+**Aufnehmen.** Administratoren übernehmen einzelne Werte mit „Aufnehmen“ als
+Entität in Home Assistant und nehmen sie ebenso wieder heraus. Neben jedem Wert
+steht, wie viele Abfragen je Durchlauf er kostet. Die Wahl gilt mit dem Ende
+der Sitzung; Herausgenommenes bleibt aus, auch wenn der Sparbestand neu
+abgleicht. Werte der Werksebene bleiben nur lesbar.
+
+**Lesen.** Die Menüansicht erscheint als eigener Reiter „Menüs“, und jeder Wert
+erscheint, sobald HeatNexus sein Menü gelesen hat. Liefert die Steuerung nach
+fünf Minuten nicht alle Menüs, erscheint eine Meldung, und die fehlenden liest
+HeatNexus beim nächsten Auffrischen nach. Solange die Ansicht offen ist, liest
+HeatNexus die gewählte Ebene alle 30 Sekunden neu, je Menü eine Abfrage. Ist
+die Ansicht verlassen, fragt die Sitzung nichts mehr ab. Hat die Anlage mehrere
+Geräte, wechselt man oben über eine Leiste zum nächsten.
+
+**Ändern.** Einstellwerte der Betreiberebene ändern alle Nutzer, die der
+Serviceebene nur Administratoren. Werte der Infoebene lassen sich nur lesen.
+Ein Tipp auf einen Wert öffnet die Eingabe mit dem Bereich, den die Steuerung
+erlaubt, und eine Rückfrage nennt den bisherigen und den neuen Wert. Danach
+liest HeatNexus den Wert zurück, und jede Änderung steht mit dem Benutzer im
+Logbuch. Lehnt die Steuerung einen Wert ab, nennt die Meldung ihren Grund.
+Meldet die Steuerung den neuen Wert beim Zurücklesen nicht, steht am Wert
+„Nicht bestätigt“, bis HeatNexus ihn neu liest. Nur lesbar bleiben Werte mit
+Schreibschutz der Steuerung, Werte, für die die Steuerung keinen Bereich nennt,
+und die Werte des Estrichprogramms. Die Werksebene ist in der Sitzung ganz nur
+lesbar und trägt dafür das Abzeichen „Nur lesen“. Eine Entität desselben Werts
+zeigt die Änderung mit ihrem nächsten Abruf.
+
+**Dauer.** Die Sitzung endet mit „Schließen“ in der letzten offenen Ansicht,
+15 Minuten nachdem die Ansicht verlassen wurde, und spätestens 60 Minuten nach
+dem Öffnen. „Verlängern“ setzt diese 60 Minuten neu. Ohne aufgenommene Werte
+bleiben danach weder Entitäten noch zusätzliche Abfragen zurück. Liefert eine
+Steuerung keine Menüs, lässt sich die Menüansicht dort nicht öffnen.
 
 ## Fenster „Darstellung“
 
 Das Fenster gilt nur für den eigenen Benutzer. Ein Klick zeigt die Wahl sofort,
 „Übernehmen“ speichert sie.
+
+Eine Vorschau zeigt jede Wahl an Kopfzeile, Reitern, einem Zeitprogramm, einer
+Kachel und den Tasten. Bei genug Platz steht sie rechts neben der Auswahl und
+bleibt beim Blättern stehen. Die runde Taste am Rand klappt sie ein, und sie
+bleibt eingeklappt, bis derselbe Benutzer sie wieder öffnet. In einem schmalen
+Fenster, etwa am Handy, steht oben ein Streifen mit Kopfzeile, Wert, Haupttaste
+und Zeitprogramm.
 
 - **Farbsatz und Helligkeit:** Der Farbsatz färbt Oberfläche und Schaubild,
   die Helligkeit wählt seine dunkle oder helle Fassung. `Automatisch` folgt

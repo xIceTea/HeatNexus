@@ -197,7 +197,7 @@ WAERMEPUMPE: tuple[Statuszeile, ...] = (
     ),
     Statuszeile(r"cop heizen heute$", "COP heute Heizen", "mdi:speedometer", panel=True),
     Statuszeile(r"cop warmwasser heute$", "COP heute Warmwasser", "mdi:speedometer", panel=True),
-    Statuszeile(r"^vorlauftemperatur$", "Vorlauf", "mdi:thermometer", panel=True),
+    Statuszeile(r"^vorlauftemperatur( inneneinheit)?$", "Vorlauf", "mdi:thermometer", panel=True),
     Statuszeile(r"^anzahl starts$", "Starts", "mdi:restart", panel=True),
     Statuszeile(
         r"^betriebsstunden heizen$", "Betriebsstunden Heizen", "mdi:clock-outline", panel=True

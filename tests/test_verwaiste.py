@@ -26,7 +26,9 @@ def modul():
 def _koordinator(kennungen):
     """Ein vollständig eingelesener Koordinator mit diesen Kennungen."""
     devices = [{"id": kennung, "enabled_default": True} for kennung in kennungen]
-    client = SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True)
+    client = SimpleNamespace(
+        steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+    )
     return SimpleNamespace(data={"devices": devices}, client=client)
 
 
@@ -73,7 +75,9 @@ def test_ohne_vollstaendigen_abzug_wird_nichts_gemeldet(modul, hass):
     eintrag, _ = _eintrag_mit_entitaet(hass)
     unfertig = SimpleNamespace(
         data=None,
-        client=SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True),
+        client=SimpleNamespace(
+            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+        ),
     )
 
     assert not modul.finden(hass, eintrag, {"a": unfertig})
@@ -86,7 +90,9 @@ def test_eine_stumme_anlage_schuetzt_die_andere(modul, hass):
         "a": _koordinator(["ein-anderer"]),
         "b": SimpleNamespace(
             data=None,
-            client=SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True),
+            client=SimpleNamespace(
+                steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+            ),
         ),
     }
 
@@ -132,7 +138,9 @@ def test_entfernen_ohne_bestand_ruehrt_nichts_an(modul, hass):
     eintrag, entitaet = _eintrag_mit_entitaet(hass)
     unfertig = SimpleNamespace(
         data=None,
-        client=SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True),
+        client=SimpleNamespace(
+            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+        ),
     )
 
     assert modul.entfernen(hass, eintrag, {"a": unfertig}) == 0
@@ -236,7 +244,9 @@ def test_ein_abruf_ohne_daten_nimmt_den_hinweis_zurueck(hass, modul):
 
     stumm = SimpleNamespace(
         data=None,
-        client=SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True),
+        client=SimpleNamespace(
+            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+        ),
     )
     stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, {"a": stumm})
 
@@ -288,7 +298,9 @@ def test_eine_zeile_der_falschen_domaene_gilt_als_verwaist(modul, hass):
 
     koordinator = SimpleNamespace(
         data={"devices": [{"id": "SN1-0-0-9-90-0", "type": "sensor", "enabled_default": True}]},
-        client=SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True),
+        client=SimpleNamespace(
+            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+        ),
     )
     gefunden = [e.entity_id for e in modul.finden(hass, eintrag, {"a": koordinator})]
 
@@ -307,7 +319,9 @@ def test_ein_unbekannter_typ_gilt_nicht_als_verwaist(modul, hass):
     eintrag, _entitaet = _eintrag_mit_entitaet(hass, "SN1-0-0-7-0")
     koordinator = SimpleNamespace(
         data={"devices": [{"id": "SN1-0-0-7-0", "type": "kuenftig", "enabled_default": True}]},
-        client=SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True),
+        client=SimpleNamespace(
+            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+        ),
     )
 
     assert not modul.finden(hass, eintrag, {"a": koordinator})
@@ -331,7 +345,9 @@ def test_die_stilllegung_zaehlt_die_falsche_domaene_mit(hass, modul):
     registry.async_get_or_create("sensor", DOMAIN, "SN1-0-0-9-90-0", config_entry=eintrag)
     koordinator = SimpleNamespace(
         data={"devices": [{"id": "SN1-0-0-9-90-0", "type": "sensor", "enabled_default": True}]},
-        client=SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True),
+        client=SimpleNamespace(
+            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+        ),
     )
 
     stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, {"a": koordinator})
@@ -366,7 +382,9 @@ async def test_ein_wieder_eingeschalteter_wert_wird_sofort_gemeldet(hass):
         data={
             "devices": [{"id": "SN1-0-2-1-0-laufzeit", "type": "laufzeit", "enabled_default": True}]
         },
-        client=SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True),
+        client=SimpleNamespace(
+            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+        ),
     )
 
     gerufen = []
@@ -452,9 +470,14 @@ def _registereintrag(domaene, adresse):
         ("select", "9/75", True),
         ("number", "43/42", True),
         ("number", "43/78", True),
+        ("number", "43/45", True),
+        ("button", "43/45", False),
         ("button", "9/75", False),
         ("switch", "9/75", False),
         ("sensor", "43/42", False),
+        # Die Anzeige `60/5` Energy Pilot aktivieren ist zur Auswahl geworden.
+        ("sensor", "60/5", True),
+        ("select", "60/5", False),
     ],
 )
 def test_bewusst_entfallene_zeilen_werden_nur_in_ihrer_domaene_geloescht(
@@ -475,6 +498,12 @@ def test_bewusst_entfallene_zeilen_werden_nur_in_ihrer_domaene_geloescht(
         ("switch", "SN1-25-9-75-0-ein_aus", False),
         ("select", "SN1-2-0-automatik-modus", False),
         ("sensor", "SN1-2-0-automatik-schalter", False),
+        ("sensor", "SN1-27-52-56-0-start", True),
+        ("sensor", "SN1-27-52-49-0-start", False),
+        ("sensor", "SN1-27-52-56-0-heute", False),
+        # Der Fehlertext auf `0/97` entfällt, der Sollwert derselben Adresse bleibt.
+        ("sensor", "SN1-25-0-97-0-text", True),
+        ("sensor", "SN1-25-0-97-0", False),
     ],
 )
 def test_ein_ersetzter_eintrag_wird_geloescht(domaene, kennung, erwartet):
@@ -757,3 +786,28 @@ def test_eine_abwahl_loescht_auch_eine_behaltene(hass, modul):
     stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, {"a": _koordinator(["fremd"])})
 
     assert er.async_get(hass).async_get(entitaet) is None
+
+
+def test_abgeschaltete_kennungen_kommen_aus_der_registry(hass):
+    """Der Abruf lässt beim Start die Adressen abgeschalteter Entitäten ruhen."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import stilllegung
+
+    eintrag, entity_id = _eintrag_mit_entitaet(hass, "SN1-0-43-34-0")
+    _eintrag_mit_entitaet(hass, "SN1-0-0-7-0")
+    er.async_get(hass).async_update_entity(entity_id, disabled_by=er.RegistryEntryDisabler.USER)
+    assert stilllegung.abgeschaltete_kennungen(hass, eintrag) == {"SN1-0-43-34-0"}
+
+
+def test_die_preisquelle_der_waermepumpe_gilt_nicht_als_verwaist():
+    from custom_components.heatnexus import verwaiste
+
+    koordinator = _koordinator([])
+    koordinator.client.devices = [{"oid": "/1/60/0/59/102/0", "fct_type": 27, "device_id": "SN6-0"}]
+    eintrag = SimpleNamespace(entry_id="abc123", options={}, data={}, subentries={})
+
+    assert verwaiste.bekannte_kennungen(eintrag, {"a": koordinator})["SN6-0-preisquelle"] is True
+    assert (
+        verwaiste.erwartete_domaenen(eintrag, {"a": koordinator})["SN6-0-preisquelle"] == "sensor"
+    )

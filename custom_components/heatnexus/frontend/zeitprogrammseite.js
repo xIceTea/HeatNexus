@@ -11,12 +11,19 @@ import {
   tagesbereich,
   tarifText,
   uhrzeit,
+  vortagText,
 } from "./zeitprogramm.js";
 
 /** Reihenfolge der Gruppen in einer Karte; Programme ohne Gruppe folgen danach. */
 export const GRUPPEN = ["heizen", "warmwasser", "zirkulation", "puffer"];
 
 const OHNE = (text) => text;
+
+/** Erst die Einträge, auf die `istAktiv` zutrifft, dann die übrigen; jede Hälfte in ihrer Folge. */
+export function aktiveZuerst(liste, istAktiv) {
+  const eintraege = [...(liste || [])];
+  return [...eintraege.filter(istAktiv), ...eintraege.filter((eintrag) => !istAktiv(eintrag))];
+}
 
 /** Die Programme je Anlagenteil, in der Reihenfolge, in der die Anlage sie meldet. */
 export function nachTeilen(programme) {
@@ -92,7 +99,7 @@ function bisText(minute) {
   return minute >= TAG_MINUTEN ? "24:00" : uhrzeit(minute);
 }
 
-// „20 °C“ und „20,5 °C“: ein glatter Wert ohne „,0“.
+// „20“ und „20,5“ vor schmalem Leerzeichen und °C: ein glatter Wert ohne „,0“.
 function zahlText(wert, sprache) {
   return Number(wert).toLocaleString(sprache || undefined, { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 }
@@ -132,11 +139,15 @@ export function farben(stuecke, grenzen) {
  * Die Tabelle unter einer Tageszeile: je Fenster Stufe, Farbe, Zeit und Wert, zuletzt die übrige Zeit.
  * Zeilen: {stufe: "voll"|"halb"|null, farbe, zeit, wert}; `farbe` ist `null`, wo die Spur leer bleibt.
  */
+/** Ein Wert, wie Tabelle und Zeilen ihn schreiben: Tarif, Ein und Aus oder Temperatur. */
+export function wertAnzeige(wert, grenzen, { t = OHNE, sprache } = {}) {
+  return grenzen.tarif ? tarifText(wert, t) : grenzen.schalt ? t(wert >= 0.5 ? "Ein" : "Aus") : temperatur(wert, sprache);
+}
+
 export function tabelle(stuecke, grenzen, { t = OHNE, sprache } = {}) {
   if (!stuecke || !stuecke.length) return [{ stufe: null, zeit: t("Kein Zeitplan"), wert: "" }];
   const zeit = (s) => `${uhrzeit(s.von)} – ${bisText(s.bis)}`;
-  const text = (wert) =>
-    grenzen.tarif ? tarifText(wert, t) : grenzen.schalt ? t(wert >= 0.5 ? "Ein" : "Aus") : temperatur(wert, sprache);
+  const text = (wert) => wertAnzeige(wert, grenzen, { t, sprache });
   const werte = stuecke.map((s) => (grenzen.schalt ? (s.wert >= 0.5 ? 1 : 0) : s.wert));
   const grund = Math.min(...werte);
   const hoch = Math.max(...werte);
@@ -172,15 +183,21 @@ export function spurteile(stuecke, grenzen, { beschriften = false, t = OHNE, spr
   const flaechen = [];
   stuecke.forEach((stueck) => {
     const vorige = flaechen[flaechen.length - 1];
-    if (vorige && vorige.wert === wertVon(stueck) && vorige.bis === stueck.von) vorige.bis = stueck.bis;
-    else flaechen.push({ von: stueck.von, bis: stueck.bis, wert: wertVon(stueck) });
+    const offen = stueck.jeNachVortag || null;
+    const anschluss = vorige && !vorige.offen && !offen && vorige.bis === stueck.von;
+    if (anschluss && vorige.wert === wertVon(stueck)) vorige.bis = stueck.bis;
+    else flaechen.push({ von: stueck.von, bis: stueck.bis, wert: wertVon(stueck), offen });
   });
-  const grund = grenzen.schalt ? 0 : Math.min(...flaechen.map((f) => f.wert));
+  const grund = grenzen.schalt ? 0 : Math.min(...flaechen.filter((f) => !f.offen).map((f) => f.wert));
   // Ein Tag nur mit Aus wäre sonst eine leere Fläche; er trägt das Wort.
   const ganzAus = grenzen.schalt && flaechen.length === 1 && flaechen[0].wert === 0;
   const text = (wert) =>
     grenzen.tarif ? tarifText(wert, t) : grenzen.schalt ? t(wert ? "Ein" : "Aus") : temperatur(wert, sprache);
-  return flaechen.map(({ von, bis, wert }) => {
+  return flaechen.map(({ von, bis, wert, offen }) => {
+    // Ohne einzelnen Wert bleibt das Stück ohne Farbe; der Tipp nennt die Werte je Tag.
+    if (offen) {
+      return { von, bis, ruhe: false, farbe: null, text: "", tipp: `${uhrzeit(von)}–${bisText(bis)} · ${vortagText(offen, text, t)}` };
+    }
     const ruhe = wert === grund;
     const leer = grenzen.schalt && ruhe;
     const breit = bis - von >= BESCHRIFTUNG_AB_MINUTEN;
@@ -239,6 +256,27 @@ export function tageGleich(einer, anderer) {
     return JSON.stringify(sortiert.map((punkt) => [punkt.zeit, Math.round(punkt.wert * 10) / 10]));
   };
   return TAGE.every((tag) => plan(einer, tag) === plan(anderer, tag));
+}
+
+/**
+ * Die Stelle, an der eine Zeile ihren Block schreibt. Führt der Block noch Tage außerhalb der Zeile,
+ * ist sie ein Teil von ihm und wird ein eigener Block (−1); sonst ersetzt sie ihn.
+ */
+export function zeilenStelle(bloecke, tage) {
+  const stelle = (bloecke || []).findIndex((block) => block.tage.some((tag) => tage.includes(tag)));
+  if (stelle < 0) return -1;
+  return bloecke[stelle].tage.every((tag) => tage.includes(tag)) ? stelle : -1;
+}
+
+/**
+ * Die Tage des Blocks, aus dem Speichern die Tage `tage` einer Zeile herauslöst; 'null', wenn die Zeile
+ * ihren Block ganz ersetzt oder `tage` alle seine Tage umfassen.
+ */
+export function herausloesen(bloecke, zeilentage, tage) {
+  if (zeilenStelle(bloecke, zeilentage) >= 0) return null;
+  const block = (bloecke || []).find((eintrag) => eintrag.tage.some((tag) => zeilentage.includes(tag)));
+  if (!block || block.tage.every((tag) => tage.includes(tag))) return null;
+  return [...block.tage];
 }
 
 /**
@@ -321,7 +359,7 @@ function tippMitte(spur, stueck, tipp) {
 }
 
 /** Der Tipp unter einem Stück; ein zweiter Tipp auf dasselbe Stück schließt ihn. */
-function tippZeigen(spur, stueck, ereignis) {
+export function tippZeigen(spur, stueck, ereignis) {
   ereignis.stopPropagation();
   const offen = offenerTipp && offenerTipp.knoten;
   const gleich = offen && offen.parentElement === spur && offen.dataset.zu === stueck.dataset.tipp;

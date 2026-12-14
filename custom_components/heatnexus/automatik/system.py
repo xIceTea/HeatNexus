@@ -20,10 +20,11 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
-from ..texte import woerterbuch
+from ..texte import NameInSpracheDesEintrags, woerterbuch
 from . import eingaben, kennzahlen, regel
 from .laufzeit import SIGNAL_SYSTEM, Laufzeit
 from .verwaltung import (
@@ -61,7 +62,7 @@ def kreisnamen(laufzeiten: list[Laufzeit]) -> dict[str, str]:
     }
 
 
-class SystemEntitaet(Entity):
+class SystemEntitaet(NameInSpracheDesEintrags, Entity):
     """Grundlage: Kennung, Gerät, Signal des Eintrags."""
 
     _attr_has_entity_name = True
@@ -278,7 +279,7 @@ class SystemSonnentagAktiv(SystemEntitaet, BinarySensorEntity):
         jetzt = dt_util.now()
         return any(
             kennzahlen.schaltet(lz)
-            and lz.gedaechtnis.absenkung_art != regel.PAUSE
+            and lz.gedaechtnis.absenkung_art not in (regel.PAUSE, regel.KURVE)
             and regel.absenkung_laeuft(lz.gedaechtnis, jetzt)
             for lz in self._laufzeiten
         )
@@ -398,7 +399,7 @@ class SystemPrognosekorrektur(SystemTemperatur):
         return laufzeit.temperatur.tagesversatz(laufzeit.werte.lernfenster, dt_util.now().date())
 
 
-class SystemUeberHeizgrenze(SystemEntitaet, BinarySensorEntity):
+class SystemUeberHeizgrenze(SystemEntitaet, RestoreEntity, BinarySensorEntity):
     """Heizgrenze der Steuerung nachgebildet: aktuelle AT mit 1 K Hysterese."""
 
     ART = "ueber_heizgrenze"
@@ -406,16 +407,35 @@ class SystemUeberHeizgrenze(SystemEntitaet, BinarySensorEntity):
 
     def __init__(self, verwaltung: Verwaltung, entry_id: str) -> None:
         super().__init__(verwaltung, entry_id)
-        self._halt: dict[str, bool | None] = {}
+        # Zuletzt entschiedener Zustand je Heizkreis; im Band der Hysterese gilt er weiter.
+        self._halt: dict[str, bool] = {}
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        gespeichert = await self.async_get_last_extra_data()
+        kreise = (gespeichert.as_dict() if gespeichert else {}).get("heizkreise")
+        if isinstance(kreise, dict):
+            for kennung, wert in kreise.items():
+                if isinstance(wert, bool):
+                    self._halt.setdefault(kennung, wert)
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        return RestoredExtraData({"heizkreise": dict(self._halt)})
 
     def _stand(self) -> dict[str, bool | None]:
+        stand: dict[str, bool | None] = {}
         for lz in self._laufzeiten:
             lage = lz.lage
             grenze = (lage.grenze_steuerung if lage else None) or regel.HEIZGRENZE_RUECKFALL
-            self._halt[lz.device_id] = eingaben.heizgrenze_halten(
+            wert = eingaben.heizgrenze_halten(
                 lage.at if lage else None, grenze, self._halt.get(lz.device_id)
             )
-        return self._je_kreis(lambda lz: self._halt.get(lz.device_id))
+            if wert is not None:
+                self._halt[lz.device_id] = wert
+            # Ohne Außentemperatur, etwa vor dem ersten Lauf nach einem Neustart, gilt der letzte Zustand.
+            stand[lz.device_id] = wert if wert is not None else self._halt.get(lz.device_id)
+        return self._je_kreis(lambda lz: stand.get(lz.device_id))
 
     @property
     def is_on(self) -> bool | None:

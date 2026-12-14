@@ -10,7 +10,7 @@ export const ZEITPROGRAMME = `
      ist mal eine Spalte breit und mal vier. In Bildpunkten säßen die Zeiten
      schon bei der zweiten Breite daneben. */
   /* Die Einheit hinter dem Eingabefeld: leise, aber da. */
-  .zp-einheit { font-size: 12px; opacity: 0.6; min-width: 20px; }
+  .zp-einheit { font-size: 12px; color: var(--hn-gedaempft); min-width: 20px; }
 
   /* Zahlenfeld in einer Statuszeile - es soll aussehen wie der Wert daneben,
      nicht wie ein Formularfeld. Die Pfeilchen des Browsers sind abgeschaltet:
@@ -30,10 +30,13 @@ export const ZEITPROGRAMME = `
     border-color: var(--hn-akzent);
     background: color-mix(in srgb, var(--hn-akzent) 12%, transparent);
   }
+  /* Zahlfelder mit eigenen Tasten blenden die Pfeile des Browsers aus, auch das der Service- und Werksebene. */
   .zahl-feld input::-webkit-outer-spin-button,
-  .zahl-feld input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .zahl-feld input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-  .zahl-einheit { font-size: 13px; opacity: 0.6; }
+  .zahl-feld input::-webkit-inner-spin-button,
+  .eb-zahlfeld input::-webkit-outer-spin-button,
+  .eb-zahlfeld input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .zahl-feld input[type="number"], .eb-zahlfeld input { -moz-appearance: textfield; appearance: textfield; }
+  .zahl-einheit { font-size: 13px; color: var(--hn-gedaempft); }
   /* Eigene Pfeile links vom Feld. Am Telefon sind die des Browsers kaum zu
      treffen; diese sind so hoch wie das Feld und je 20 px breit. */
   .zahl-stufen { display: flex; flex-direction: column; gap: 2px; align-self: center; }
@@ -52,61 +55,28 @@ export const ZEITPROGRAMME = `
   @media (max-width: 700px) {
     .zahl-pfeil { width: 40px; height: 24px; font-size: 13px; }
   }
-  .zeitraster { display: flex; flex-direction: column; gap: 4px; }
-  .zeitraster-skala {
-    display: flex; justify-content: space-between;
-    margin-left: 92px; font-size: 10px; opacity: 0.45;
-  }
-  .zeitraster-block { padding: 6px 0; }
-  .zeitraster-block + .zeitraster-block { border-top: 1px solid var(--hn-flaeche); }
-  .zeitraster-zeile { display: flex; align-items: center; gap: 8px; }
-  .zeitraster-zeile .tag {
-    width: 84px; flex: none; font-size: 12px; font-weight: 600; opacity: 0.75;
-  }
-  .zeitraster .spur {
-    position: relative; flex: 1; height: 20px; border-radius: 5px;
-    background: var(--hn-flaeche); overflow: hidden;
-  }
-  .zeitraster .spur.duenn { height: 7px; border-radius: 3px; }
-  .zeitraster .spur.leer { opacity: 0.5; }
-  .zeitraster .balken {
-    position: absolute; top: 0; bottom: 0; overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
-  }
-  /* Der Wert im Segment; ein schmales Segment schneidet ihn ab statt umzubrechen. */
-  .zeitraster .balken .zp-segmentwert {
-    font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap;
-    text-shadow: 0 0 3px rgba(0, 0, 0, 0.6); padding: 0 3px;
-  }
-  /* Passt der Wert nicht ins Segment, steht er nur im Tooltip statt abgeschnitten. */
-  .zeitraster .balken { container-type: inline-size; }
-  @container (max-width: 44px) { .zeitraster .balken .zp-segmentwert { visibility: hidden; } }
-  .zeitraster .jetzt-linie {
-    position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px;
-    background: var(--hn-text); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
-  }
-  .zeitraster-zeile.vorlauf { margin-top: 3px; }
-  .zeitraster-zeile.vorlauf .tag { font-weight: 400; opacity: 0.55; }
-  .zeitraster-abschnitt { margin: 10px 0 2px; font-size: 12px; font-weight: 600; opacity: 0.6; }
 
   /* Karte je Anlagenteil: ein Reiter je Programm, je Block eine Spur im Rahmen und darunter die Tabelle.
-     Die Farbstufen mischen einen festen Ton mit dem Grund; so passen sie hell und dunkel. */
+     Die Farbstufen stehen als Rollen in grund.js; jede Skala wird zur Wärme hin dunkler oder bleibt je Familie geordnet. */
   :host {
-    --zp-t14: color-mix(in oklab, oklch(0.6 0.05 250) 65%, var(--hn-grund));
-    --zp-t17: color-mix(in oklab, oklch(0.66 0.02 250) 65%, var(--hn-grund));
-    --zp-t19: color-mix(in oklab, oklch(0.76 0.08 82) 82%, var(--hn-grund));
-    --zp-t21: color-mix(in oklab, oklch(0.76 0.13 66) 90%, var(--hn-grund));
-    --zp-t23: color-mix(in oklab, oklch(0.68 0.17 44) 95%, var(--hn-grund));
     --zp-aus: color-mix(in srgb, var(--hn-text) 8%, var(--hn-grund));
-    /* Tarife tragen feste Töne ohne Rangfolge; ihre Helligkeit hält hell wie dunkel 3:1 zu jeder Fläche. */
-    --zp-tarif1: oklch(0.618 0.12 258);
-    --zp-tarif2: oklch(0.62 0.11 80);
-    --zp-tarif3: oklch(0.632 0.13 320);
-    --zp-tarif4: oklch(0.608 0.09 205);
-    --zp-tarif5: oklch(0.616 0.015 260);
-    --zp-gilt: #f0882a;
   }
-  .zp-kartensymbol { --mdc-icon-size: 20px; opacity: 0.8; }
+  /* Symbol im Kreis wie eine Kachel von Home Assistant: grau in Ruhe, im Akzent, solange ein Programm läuft. */
+  .zp-kartensymbol {
+    --mdc-icon-size: 20px; flex: none; width: 34px; height: 34px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--hn-flaeche); color: var(--hn-gedaempft);
+  }
+  .zp-karte.aktiv .zp-kartensymbol { background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent-schrift); }
+  .zp-kopfbereich { display: contents; }
+  .zp-karte.aktiv .zp-kopfbereich {
+    display: block; margin: -14px -16px 12px; padding: 14px 16px 10px; border-radius: 15px 15px 0 0;
+    background: color-mix(in srgb, var(--hn-akzent) 20%, var(--hn-karte)); border-bottom: 1px solid var(--hn-linie);
+  }
+  .zp-karte.aktiv .zp-kopfbereich .zp-status { margin-bottom: 0; }
+  .zp-status { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: 13px; color: var(--hn-text); }
+  .kartenkopf:has(.zp-kartensymbol) + .zp-status { margin-left: 42px; }
+  .zp-status b { font-weight: 600; color: var(--hn-text); }
   .zp-gruppe + .zp-gruppe { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hn-linie); }
   .zp-programm { display: flex; flex-direction: column; gap: 10px; }
   .zp-lage { font-size: 13px; color: var(--hn-gedaempft); text-wrap: pretty; }
@@ -114,6 +84,7 @@ export const ZEITPROGRAMME = `
   /* Nur für Vorleser; sichtbar steht der Punkt. */
   .zp-aktiv {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    color: var(--hn-text);
   }
   .zp-reiter {
     flex: 1; min-width: 0; display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--hn-flaeche);
@@ -123,15 +94,18 @@ export const ZEITPROGRAMME = `
     padding: 7px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--hn-gedaempft);
     font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
   }
-  .zp-reiter button:hover { color: var(--hn-text); }
+  /* Überfahren zeigt einen leisen Rand in Schriftfarbe; der Rand des gewählten Programms bleibt im Akzent. */
+  .zp-reiter button:hover { color: var(--hn-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hn-text) 45%, transparent); }
+  /* Der Rand im Akzent zeigt das gewählte Programm; das laufende behält Tönung und Punkt. */
   .zp-reiter button[aria-selected="true"] {
-    background: var(--hn-karte); color: var(--hn-text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    background: var(--hn-karte); color: var(--hn-text);
+    box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), 0 1px 2px rgba(0, 0, 0, 0.25);
   }
   .zp-reiter button.leer, .zp-reiter button.leer[aria-selected="true"] { color: var(--hn-gedaempft); }
-  /* Das geltende Programm: oranger Punkt und Rahmen; „gewählt“ ist nur die angehobene Fläche. */
-  .zp-reiter button.gilt { box-shadow: inset 0 0 0 1.5px var(--zp-gilt); }
-  .zp-reiter button.gilt[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--zp-gilt), 0 1px 2px rgba(0, 0, 0, 0.25); }
-  .zp-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--zp-gilt); }
+  /* Das laufende Programm: getönte Fläche und Punkt im Akzent; die Nummer in Schriftfarbe hält so 4,5 : 1. */
+  .zp-reiter button.gilt { background: var(--hn-gilt-flaeche); }
+  .zp-reiter button.gilt .zp-programmname, .zp-reiter button.gilt .zp-mininame { color: var(--hn-text); font-weight: 600; }
+  .zp-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hn-gilt); }
   .zp-reiter button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-reiter .zp-programmname, .zp-reiter .zp-mininame { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 420px) {
@@ -143,24 +117,21 @@ export const ZEITPROGRAMME = `
   .zp-zeile:hover { background: color-mix(in srgb, var(--hn-flaeche) 60%, transparent); }
   .zp-zeile:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-tagname { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  /* Der Wert vom Vortag, der eine Zeile vom Rest ihres Blocks trennt; leise direkt unter dem Tag. */
+  .zp-vortag { margin-top: -4px; font-size: 12px; color: var(--hn-gedaempft); }
   .zp-rahmen {
     --zp-unter: var(--hn-grund);
     padding: 3px; border: 1px solid var(--hn-linie); border-radius: 12px; background: var(--zp-unter);
   }
   .zp-spur { position: relative; display: flex; gap: 2px; height: 30px; }
   /* Die Schrift im Stück ist Schwarz oder Weiß, je nach seiner Farbe; ohne relative Farben gilt die erste Angabe.
-     Der Ruhewert tritt zurück, indem seine Fläche mit dem Grund mischt; die Schrift bleibt voll deckend. */
+     Auch der Ruhewert steht in voller Farbe: Mit dem Grund gemischt würden die Stufen trüb. */
   .zp-stueck {
     --zp-fond: var(--zp-ton, var(--zp-aus));
     flex: 0 0 auto; min-width: 0; height: 100%; border-radius: 8px; background: var(--zp-fond);
     display: grid; place-items: center; overflow: hidden; white-space: nowrap;
     font-size: 11.5px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums;
-    color: rgba(10, 15, 20, 0.82);
-    color: ${gegenpol("var(--zp-fond)")};
-  }
-  .zp-stueck.ruhe {
-    --zp-fond: color-mix(in srgb, var(--zp-ton, var(--zp-aus)) 60%, var(--zp-unter));
-    color: var(--hn-text);
+    color: var(--hn-dunkle-schrift);
     color: ${gegenpol("var(--zp-fond)")};
   }
   .zp-spur .jetzt-linie {
@@ -240,17 +211,13 @@ export const ZEITPROGRAMME = `
   .zp-tagwahl:focus-visible, .zp-ze-feld:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-ze-vorschau .zp-rahmen { --zp-unter: var(--hn-karte); }
   .zp-ze-aktionen { display: flex; justify-content: flex-end; gap: 8px; }
+  .zp-ze-loesen { font-size: 13px; color: var(--hn-gedaempft); text-wrap: pretty; }
   .zp-zeileneditor .zp-meldung { margin-top: 0; min-height: 0; }
   .zp-zeileneditor .zp-meldung:empty { display: none; }
   .zp-abschnitt { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--hn-gedaempft); }
   .zp-leer { font-size: 12px; font-style: italic; }
   .zp-zustand { font-size: 13px; opacity: 0.75; margin-bottom: 2px; }
-  /* Das Orange von Home Assistant ist auf heller Karte zu schwach; es mischt deshalb mit dem Pol der Karte. */
-  .zp-warnung {
-    font-size: 13px; margin-bottom: 2px;
-    color: var(--warning-color);
-    color: color-mix(in oklab, var(--warning-color, #ffa600) 70%, ${gegenpol("var(--hn-karte)")});
-  }
+  .zp-warnung { font-size: 13px; margin-bottom: 2px; color: var(--hn-warnung); }
   .zp-fuss {
     margin-top: auto; padding-top: 12px; font-size: 12px; opacity: 0.6;
     display: flex; flex-direction: column; gap: 3px;
@@ -264,6 +231,8 @@ export const ZEITPROGRAMME = `
     display: flex; align-items: center; justify-content: flex-start;
     gap: 12px; margin-top: auto; padding-top: 14px;
   }
+  .zp-karteleiste.oben { margin-top: 0; padding-top: 0; }
+  .zp-karteleiste:empty { display: none; }
   .zp-taste {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 7px 12px; border-radius: 10px; font: inherit; font-size: 13px;
@@ -274,7 +243,12 @@ export const ZEITPROGRAMME = `
   .zp-taste ha-icon { --mdc-icon-size: 18px; }
   .zp-taste:hover { background: var(--hn-linie); }
   .zp-taste:disabled { opacity: 0.4; cursor: default; }
-  .zp-taste.betont { background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent); }
+  /* „Aktivieren“ ist die eine Handlung der Karte und steht deshalb als Haupttaste da. */
+  .zp-taste.zp-aktivieren {
+    background: var(--hn-haupttaste); border-color: var(--hn-haupttaste-rand); color: var(--hn-haupttaste-text);
+  }
+  .zp-taste.zp-aktivieren:hover { filter: brightness(1.08); }
+  .zp-taste.betont { background: var(--hn-akzent-hauch); border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent); }
 
   .dialog.zp-dialog { max-width: 560px; }
   .zp-bezeichnung-zeile { display: flex; flex-direction: column; gap: 6px;
@@ -293,10 +267,10 @@ export const ZEITPROGRAMME = `
   .zp-spannezeit { font-variant-numeric: tabular-nums; }
   .zp-spannewert { margin-left: auto; font-weight: 600; }
   .zp-spanne.jetzt { margin: 0 -6px; padding: 3px 6px; border-radius: 6px;
-    background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); }
+    background: var(--hn-akzent-hauch); }
   .zp-spanne.jetzt .zp-spannezeit { font-weight: 600; }
   .zp-jetzt { font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
-    text-transform: uppercase; color: var(--hn-akzent); }
+    text-transform: uppercase; color: var(--hn-akzent-schrift); }
   /* Ueber der Punktetabelle: was hier eingestellt wird, ist der Start einer
      Spanne, nicht die Spanne selbst. */
   .zp-punktekopf {
@@ -334,7 +308,7 @@ export const ZEITPROGRAMME = `
     border: 1px solid var(--hn-linie);
   }
   .zp-weg ha-icon { --mdc-icon-size: 18px; }
-  .zp-weg:hover { background: rgba(229, 57, 53, 0.25); color: var(--hn-fehler); }
+  .zp-weg:hover { background: var(--hn-verwerfen); color: var(--hn-verwerfen-text); }
   .zp-blockleiste { display: flex; gap: 8px; margin-top: 10px; }
   .zp-meldung { font-size: 13px; margin-top: 10px; min-height: 18px; }
   .zp-meldung.fehler { color: var(--hn-fehler); }

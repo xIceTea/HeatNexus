@@ -1,16 +1,23 @@
 /**
- * Reiter „Auswertung“: gemessene Kennwerte je Anlage, ohne Empfehlung und ohne Bedienung der Anlage.
+ * Reiter „Auswertung“: gemessene Kennwerte je Anlage als Kacheln, ohne Empfehlung und ohne Bedienung der Anlage.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Zahlen rechnet der
  * Server (`befund/`), hier entstehen nur Text und Bild.
  */
 
-import { zahl } from "./automatik.js";
+import { GRUPPEN_MAX, KACHELN_BREIT_MAX } from "../ordnung.js";
+import { ZUSTAENDE, zahl } from "./automatik.js";
+import { NACHT_HINWEIS_K } from "./befundkachel.js";
+import { strichAnbringen } from "./befundstrich.js";
 import { kalenderdatumText } from "./zeit.js";
 
 const NS = "http://www.w3.org/2000/svg";
 // So alt darf der Stand werden, solange der Reiter offen ist; danach lädt er neu.
 const BEFUND_TAKT_MS = 5 * 60 * 1000;
+// Ändert sich ein Sensor der Pflege, hat der Server nach einer Quittung neu gerechnet; kurz danach lädt der Stand.
+const BEFUND_NACHLADEN_MS = 1500;
+// Im Sparbestand abgewählt: Die Werte fehlen, also steht statt leerer Kacheln der Weg zurück.
+const T_SPARBESTAND = "Die Auswertung ist im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lässt sie sich wieder anwählen.";
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -22,15 +29,6 @@ function knoten(tag, klasse, text) {
 /** „2026-10-01“ wird „01.10.“ */
 function kurzdatum(datum) {
   return `${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
-}
-
-/** Pfad eines Kreisbogens von `von` bis `bis` Grad, im Uhrzeigersinn ab zwölf Uhr. */
-function bogen(cx, cy, r, von, bis) {
-  const punkt = (grad) => {
-    const w = ((grad - 90) * Math.PI) / 180;
-    return `${(cx + r * Math.cos(w)).toFixed(2)} ${(cy + r * Math.sin(w)).toFixed(2)}`;
-  };
-  return `M${punkt(von)} A${r} ${r} 0 ${bis - von > 180 ? 1 : 0} 1 ${punkt(bis)}`;
 }
 
 function ikone(symbol) {
@@ -48,97 +46,101 @@ function svg(tag, attribute = {}, text) {
 
 const TITEL = {
   waermespeicher: "Wärmespeicher des Hauses",
-  heizgrenze: "Heizgrenze im Betrieb",
-  raeume: "Räume erreichen ihr Ziel",
-  naechte: "Übergangszeit nachts",
-  vorlauf: "Vorlauf erreicht sein Soll",
-  laufzeit: "Starts und Laufzeit",
-  starts: "Starts mit Automatik",
+  heizgrenze: "Gemessene Heizgrenze",
+  raeume: "Räume am Ziel",
+  naechte: "Nachtabsenkung",
+  vorlauf: "Vorlauf unter Soll",
+  laufzeit: "Laufzeit je Start",
+  starts: "Wirkung der Automatik",
   energie: "Energie je Heizgradtag",
   pflege_reinigung: "Reinigung",
   pflege_hauptreinigung: "Hauptreinigung",
   pflege_wartung: "Wartung",
   pflege_asche: "Asche entleeren",
   pflege_jahresreinigung: "Jahresreinigung",
+  pflege_kaminkehrer: "Kaminkehrer",
   abgas: "Abgas über Kessel seit Reinigung",
   abgasverlust: "Mehrverlust Abgas",
-  brennstoff: "Brennstoff im Lager",
-  arbeitszahl: "Gütegrad der Wärmepumpe seit Reinigung",
+  brennstoff: "Vorrat im Lager",
+  arbeitszahl: "Gütegrad gegenüber Bezug",
+  pufferlage: "Abstand zur Anforderung",
 };
 
 const HILFE_ABGAS =
-  "Verglichen wird die Abgastemperatur über der Kesseltemperatur im ruhigen Modulationsbetrieb, je Leistungsstufe. Bezug sind die ersten 14 Tage nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Belag am Wärmetauscher hebt den Wert. Laut Windhager kostet jeder Millimeter Aschebelag etwa 5 % Brennstoff. Mit O2-Signal rechnet die Karte den Mehrverlust nach Siegert. Die Raumluft kommt vom Fühler Heizraum aus den Optionen, sonst gelten 20 °C.";
+  "Verglichen wird die Abgastemperatur über der Kesseltemperatur im ruhigen Modulationsbetrieb, je Leistungsstufe. Bezug sind die ersten 14 Tage nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Belag am Wärmetauscher hebt den Wert. Laut Windhager kostet jeder Millimeter Aschebelag etwa 5 % Brennstoff. Mit O2-Signal rechnet die Karte den Mehrverlust nach Siegert. Die Raumluft kommt vom Fühler Heizraum aus den Optionen, sonst gelten 20\u202f°C.";
 
 const HILFE_BRENNSTOFF =
-  "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Die BioWIN zählt ihren Pelletsverbrauch selbst, der LogWIN seine Anheizvorgänge. Sonst rechnet die Karte aus der erzeugten Wärme, dem Heizwert und 90 % Wirkungsgrad. Ein Rest bei der Befüllung oder ein später eingetragener Bestand korrigiert die Rechnung. Heizwerte nach LWF-Merkblatt 12.";
+  "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Die BioWIN zählt ihren Pelletsverbrauch selbst, der LogWIN seine Anheizvorgänge. Je Anheizvorgang gilt die eingestellte Füllmenge, ab Werk der Füllraum des LogWIN Premium. Der LogWIN Klassik fasst 37 kg Buche. Sonst rechnet die Karte aus der erzeugten Wärme, dem Heizwert und 80 % Wirkungsgrad. Ein Rest bei einer Lieferung oder ein später gezählter Vorrat korrigiert die Rechnung. Heizwerte nach LWF-Merkblatt 12.";
 
 const HILFE_WAERMEPUMPE =
-  "Die Arbeitszahl hängt vor allem davon ab, wie weit die Wärmepumpe die Wärme von der Luft auf den Vorlauf heben muss. Die Karte rechnet diesen Einfluss mit der Carnot-Zahl heraus. Der Gütegrad ist die erzeugte Wärme geteilt durch die Wärme, die eine ideale Maschine mit demselben Strom liefern würde. Verglichen werden je 5-K-Band der Lufttemperatur die letzten 28 Tage mit den ersten Tagen nach der letzten Verdampferreinigung. Es zählen Tage mit mindestens 4 Stunden Heizbetrieb. Abtauen bleibt in der Arbeitszahl. Warmwasser zählt nicht mit, außer wenn die Wärmepumpe nur den gesamten Strom erfasst. Laut Windhager setzen Laub und Schmutz die Lamellen des Verdampfers zu. Ab 10 % weniger Gütegrad erscheint ein Hinweis.";
+  "Die Arbeitszahl hängt vor allem davon ab, wie weit die Wärmepumpe die Wärme von der Luft auf den Vorlauf heben muss. Die Karte rechnet diesen Einfluss mit der Carnot-Zahl heraus. Der Gütegrad ist die erzeugte Wärme geteilt durch die Wärme, die eine ideale Maschine mit demselben Strom liefern würde. Verglichen werden je 5-K-Band der Lufttemperatur die letzten 28 Tage mit den ersten Tagen nach der letzten Verdampferreinigung. Es zählen Tage mit mindestens 4 Stunden Heizbetrieb. Abtauen bleibt in der Arbeitszahl. Warmwasser zählt nicht mit, außer wenn die Wärmepumpe nur den gesamten Strom erfasst. Laut Windhager setzen Laub und Schmutz die Lamellen des Verdampfers zu. Ab 10 % weniger Gütegrad erscheint ein Hinweis, sobald je Band mindestens sieben Tage vorliegen.";
 
 const HILFE_PFLEGE =
   "Die Steuerung zählt die Betriebsstunden bis zur nächsten Pflege herunter. Sobald ein Jahr Verlauf vorliegt, beruht das Datum auf den Betriebsstunden des Vorjahrs je Kalendertag. So fällt der Sommer heraus. Sonst beruht es auf der Abnahme der letzten 14 Tage. Ein Sprung des Zählers nach oben gilt als erledigte Pflege. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
 
+const HILFE_KAMINKEHRER =
+  "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.";
+
+// So viele Einträge zeigt eine Liste offen; ältere stehen eingeklappt darunter.
+const KURZLISTE = 5;
+
 const HILFE = {
   waermespeicher:
-    "Die Zahl ist die Zeitkonstante des Hauses nach DIN V 18599-2. In dieser Zeit verliert ein Raum ohne Heizung knapp zwei Drittel seines Abstands zur Außentemperatur. Je größer sie ist, desto länger hält das Haus die Wärme. Eine Einordnung wie leicht oder schwer erscheint erst mit belegter Skala.",
+    "Die Zahl ist die gemessene Auskühlzeit des Hauses. In dieser Zeit verliert ein Raum ohne Heizung knapp zwei Drittel seines Abstands zur Außentemperatur. Je größer sie ist, desto länger hält das Haus die Wärme. Eine Messung über wenige Stunden erfasst vor allem die schnellen Anteile. Die Zeitkonstante nach DIN V 18599-2 liegt deshalb meist darüber. Eine Einordnung wie leicht oder schwer erscheint erst mit belegter Skala.",
   heizgrenze:
-    "Geprüft wird, ob der Heizkreis bei der eingestellten Heizgrenze (TA Heizbetrieb) heizt. Je Tag zählen das Mittel der Außentemperatur und ob der Heizkreis mindestens zwei Stunden geheizt hat. Weicht die gemessene Grenze um mehr als 2 K ab, begrenzt etwas anderes das Heizen, etwa Thermostate, ein leerer Puffer oder fremde Wärme.",
+    "Geprüft wird, bei welcher Außentemperatur der Heizkreis ein- und ausschaltet. Die Steuerung schaltet 1 K unter TA Heizbetrieb ein und 1 K darüber aus. Ob der Heizkreis in einer Stunde heizt, zeigt der Vorlauf-Sollwert. Stunden in einer Absenkzeit, mit Eco/Comfort oder mit geändertem Raumtemperatur-Sollwert oder geänderter Betriebswahl zählen nicht. Tage mit Eingriffen der Automatik zählen ebenso wenig wie alles vor der letzten Änderung von TA Heizbetrieb. Ein Wert erscheint, sobald der Heizkreis in der Übergangszeit mehrmals ein- und ausgeschaltet hat.",
   raeume:
     "Gezählt werden Heizstunden ohne Eingriff. Thermostate drosseln, sobald ein Raum warm ist; eine zu hohe Heizkurve zeigt sich deshalb kaum. Sonne und Öfen sind nicht herausgerechnet. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur: Auslegungstemperatur und/oder Fußpunkt korrigieren oder Behaglichkeit.",
   naechte:
-    "In Nächten mit 5 bis 15 °C außen zählt der Raum am Ende der Absenkung gegen das Absenkziel. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur nachts in der Übergangszeit: Heizgrenze Absenkbetrieb verringern bzw. erhöhen.",
+    "In Nächten mit 5 bis 15\u202f°C außen zählt der Raum am Ende der Absenkung gegen das Absenkziel. Ein Hinweis erscheint nur, wenn der Heizkreis in der Nacht geheizt hat. Ohne Heizen zeigt der Abstand nur, wie langsam das Haus auskühlt. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur nachts in der Übergangszeit: Heizgrenze Absenkbetrieb verringern bzw. erhöhen.",
   vorlauf:
-    "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3 K unter seinem Soll bleibt. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
+    "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3 K unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
   laufzeit:
-    "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden. Verglichen wird nur mit dem Kessel selbst; für die Laufzeit je Start gibt es weder Norm noch Herstellerangabe.",
+    "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden. Verglichen wird nur mit dem Kessel selbst. Eine Norm für die Laufzeit je Start gibt es nicht. Windhager gibt eine Minimale Laufzeit vor, ab Werk 60 Minuten.",
   starts:
-    "Verglichen werden Brennerstarts je Gradtag an Heiztagen mit Eingriff der Automatik und an Heiztagen ohne. Als Eingriff zählen mindestens zwei Stunden Sonnentag, Heizpause, nur Warmwasser oder Abwesenheit. Ein Gradtag ist hier 20 °C minus Tagesmittel außen. Die Automatik greift eher an milden, sonnigen Tagen ein; der Wert zeigt deshalb einen Zusammenhang, keinen Beweis.",
+    "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
   energie:
-    "Erzeugte Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Die Gradtagzahl nach VDI 3807 rechnet das Wetter heraus; so lassen sich Jahre vergleichen. Sie zählt jeden Tag, dessen Mittel außen unter der Heizgrenze der Norm liegt, mit 20 °C minus Tagesmittel. Diese Grenze ist ein fester Rechenwert, in Deutschland 15 °C, in Österreich und der Schweiz 12 °C, und keine Einstellung der Anlage. Der Wert gilt für die ganze Anlage. Als Heiztag zählt auch ein Tag, an dem eine mitversorgte Anlage ohne eigenen Kessel geheizt hat.",
+    "Erzeugte Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Die Gradtagzahl nach VDI 3807 rechnet das Wetter heraus; so lassen sich Jahre vergleichen. Sie zählt jeden Tag, dessen Mittel außen unter der Heizgrenze der Norm liegt, mit 20\u202f°C minus Tagesmittel. Diese Grenze ist ein fester Rechenwert, in Deutschland 15\u202f°C, in Österreich und der Schweiz 12\u202f°C, und keine Einstellung der Anlage. Der Wert gilt für die ganze Anlage. Als Heiztag zählt auch ein Tag, an dem eine mitversorgte Anlage ohne eigenen Kessel geheizt hat.",
   pflege_reinigung: HILFE_PFLEGE,
   pflege_hauptreinigung: HILFE_PFLEGE,
   pflege_wartung: HILFE_PFLEGE,
   pflege_asche: HILFE_PFLEGE,
   pflege_jahresreinigung: HILFE_PFLEGE,
+  pflege_kaminkehrer: HILFE_KAMINKEHRER,
   abgas: HILFE_ABGAS,
   abgasverlust: HILFE_ABGAS,
   brennstoff: HILFE_BRENNSTOFF,
   arbeitszahl: HILFE_WAERMEPUMPE,
+  pufferlage:
+    "Der Puffer fordert Wärme an, sobald die Temperatur oben unter die Schwelle fällt. Die Schwelle ist der Puffertemperatur-Sollwert minus die halbe Hysterese. Ein Puffer am Kessel führt ohne Anforderung keinen Sollwert. Die Karte zeigt dann die Schwelle, die bei einer Anforderung gälte. Sie ist die Solltemperatur der externen Wärmeanforderung plus die halbe Hysterese. Der Trend ist die Änderung oben über die letzte halbe Stunde. Sobald der Sollwert über die Temperatur oben steigt, beginnt die Anforderung sofort.",
 };
 
-const ABSCHNITT = { haus: "Haus", heizkreis: "Heizkreis", kessel: "Kessel", pflege: "Pflege", abgas: "Abgas", brennstoff: "Brennstoff", waermepumpe: "Wärmepumpe" };
+const HILFE_BEOBACHTUNG =
+  "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten. Oben stehen die Kennwerte mit Hinweis; ein Tipp führt zur Kachel. Mit dem Auge blendest du einen Hinweis für dich aus.";
 
-// Kurzname je Befund für Aufzählungen in der Kopfkarte.
-const KURZ = {
-  waermespeicher: "Wärmespeicher",
-  heizgrenze: "Heizgrenze",
-  raeume: "Räume",
-  naechte: "Nächte",
-  vorlauf: "Vorlauf",
-  laufzeit: "Laufzeit",
-  starts: "Starts",
-  energie: "Energie",
-  pflege_reinigung: "Reinigung",
-  pflege_hauptreinigung: "Hauptreinigung",
-  pflege_wartung: "Wartung",
-  pflege_asche: "Asche",
-  pflege_jahresreinigung: "Jahresreinigung",
-  abgas: "Abgas",
-  abgasverlust: "Abgasverlust",
-  brennstoff: "Brennstoff",
-  arbeitszahl: "Gütegrad",
-};
+// Welcher Abschnitt des Servers in welcher Gruppe steht, und wie die Gruppe heißt.
+const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", puffer: "puffer", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff" };
+const GRUPPENTITEL = { heizkreis: "Heizkreis", kessel: "Kessel", puffer: "Puffer", waermepumpe: "Wärmepumpe", pflege: "Pflege", brennstoff: "Brennstoff" };
+// Gruppen des Reiters Auswertung; Pflege und Brennstoff stehen im Reiter Wartung.
+const AUSWERTUNG = ["heizkreis", "kessel", "puffer", "waermepumpe"];
+// Reiter, die Kacheln aus dem Stand der Auswertung zeigen und nach dem Laden neu entstehen.
+const MIT_KACHELN = ["befund", "wartung"];
+// So viele Stücke zeigt eine Spur einzeln; darüber fasst sie zusammen, und das Fenster zeigt jeden Tag als Bild.
+const SPUR_STUECKE = 12;
 
-const SYMBOL = { unauffaellig: "mdi:check", hinweis: "mdi:exclamation" };
-
-const MARKE = { unauffaellig: "unauffällig", hinweis: "Hinweis", sammelt: "sammelt", braucht_daten: "nicht eingerichtet" };
+/** Die Zeichenfläche eines Bilds in Prozent seiner `viewBox`; nur dort steht der Strich. */
+function zeichenflaeche([breite, hoehe], [x0, x1, y0, y1]) {
+  return { links: (x0 / breite) * 100, rechts: ((breite - x1) / breite) * 100, oben: (y0 / hoehe) * 100, unten: ((hoehe - y1) / hoehe) * 100 };
+}
 
 export const BefundMixin = (Basis) =>
   class extends Basis {
     _befundLaden() {
       if (this._befundLaeuft) return;
-      this._befundLaeuft = this._hass
-        .callWS({ type: "heatnexus/befund" })
+      const vorher = this._befund;
+      // Auch ein Wurf beim Aufruf landet so im Fehlerzweig statt im Aufbau der Seite.
+      this._befundLaeuft = Promise.resolve()
+        .then(() => this._hass.callWS({ type: "heatnexus/befund" }))
         .then((daten) => {
           this._befund = (daten && daten.anlagen) || {};
           this._befundZeit = Date.now();
@@ -146,21 +148,59 @@ export const BefundMixin = (Basis) =>
         .catch((err) => {
           console.warn("HeatNexus: Befund konnte nicht geladen werden", err);
           this._befund = {};
+          this._befundZeit = Date.now();
         })
         .finally(() => {
           this._befundLaeuft = null;
-          if (this._reiter === "befund") {
+          this._befundFensterNeu();
+          this._imBlickAlle();
+          // Ein unveränderter Stand baut die Seite nicht neu; sonst spränge sie alle fünf Minuten.
+          if (MIT_KACHELN.includes(this._reiter) && !(vorher && this._inhaltGleich(vorher, this._befund))) {
             this._gebaut = false;
             this._zeichnen();
-          } else if (this._reiter === "automatik" && !this._automatikBearbeitet && !this.shadowRoot.querySelector(".schleier")) {
+          } else if (this._reiter === "automatik" && !this._automatikBearbeitet && !this._befundAndererDialog()) {
             this._automatikNeuZeichnen();
           }
         });
     }
 
+    /** Die Sensoren der Pflege im geladenen Stand, je mit ihrer Eingabe. */
+    _befundPflegeEntitaeten() {
+      const abschnitte = Object.values(this._befund || {}).flatMap((stand) => stand.abschnitte || []);
+      return abschnitte
+        .filter((abschnitt) => abschnitt.art === "pflege")
+        .flatMap((abschnitt) => abschnitt.befunde.flatMap((b) => [b.entity, (b.eingabe || {}).entity]))
+        .filter(Boolean);
+    }
+
+    /**
+     * Hat sich ein Sensor der Pflege geändert, lädt der Stand nach kurzer Pause neu, statt bis zum Takt zu warten.
+     * Eine Lieferung lädt der eigene Dialog nach dem Speichern selbst.
+     */
+    _befundBeobachten(alt, neu) {
+      if (!this._befund || this._zeitgeberListe.has(this._befundNachladen) || alt.states === neu.states) return;
+      const zustand = (states, kennung) => ((states || {})[kennung] || {}).state;
+      const geaendert = this._befundPflegeEntitaeten().some((kennung) => zustand(alt.states, kennung) !== zustand(neu.states, kennung));
+      if (geaendert) this._befundNachladen = this._zeitgeber(() => this._befundLaden(), BEFUND_NACHLADEN_MS);
+    }
+
+    /** Ob außer dem Fenster eines Kennwerts noch ein Dialog offen ist. */
+    _befundAndererDialog() {
+      const eigener = this._befundOffen && this._befundOffen.dialog.parentNode;
+      return [...this.shadowRoot.querySelectorAll(".schleier")].some((schleier) => schleier !== eigener);
+    }
+
     /** Ganze Zahlen ohne Nachkommastelle, sonst wie in der Automatik. */
     _befundZahl(wert, stellen = 1) {
       return this._dezimal(Number.isInteger(Number(wert)) ? zahl(wert, 0) : zahl(wert, stellen));
+    }
+
+    _befundTitel(b) {
+      return this._t(TITEL[b.art] || b.art);
+    }
+
+    _befundHilfe(b) {
+      return HILFE[b.art] ? this._t(HILFE[b.art]) : "";
     }
 
     /** Unter „Alle“ ein gemeinsamer Stand über alle Anlagen, wie in der Automatik. */
@@ -170,123 +210,123 @@ export const BefundMixin = (Basis) =>
     }
 
     /**
-     * Die Stände aller Anlagen zu einem zusammenfassen: Zählung addiert, jeder Abschnitt mit
-     * seiner Anlage. Der Verweis auf den fremden Kessel entfällt, sobald ein Kessel dabei ist.
+     * Die Stände aller Anlagen zu einem zusammenfassen: jeder Abschnitt mit seiner Anlage, das
+     * früheste „Daten seit“. Der Verweis auf den fremden Kessel entfällt, sobald ein Kessel dabei ist.
      */
     _befundGesamt() {
       const staende = this._anlagen()
         .map((anlage) => [anlage, this._befund[anlage.id]])
         .filter(([, stand]) => stand);
-      if (staende.length < 2) return staende.length ? staende[0][1] : null;
+      if (!staende.length) return null;
+      const mehrere = staende.length > 1;
       const mitKessel = staende.some(([, stand]) => stand.abschnitte.some((a) => a.art === "kessel"));
-      const lage = { befunde: 0, unauffaellig: 0, hinweise: 0, sammelt: 0, braucht_daten: 0, seit: null };
+      const lage = { seit: null };
       const abschnitte = [];
       staende.forEach(([anlage, stand]) => {
-        ["befunde", "unauffaellig", "hinweise", "sammelt", "braucht_daten"].forEach((k) => (lage[k] += stand.lage[k] || 0));
         if (stand.lage.seit && (!lage.seit || stand.lage.seit < lage.seit)) lage.seit = stand.lage.seit;
         stand.abschnitte.forEach((abschnitt) => {
-          if (abschnitt.art === "waermeerzeuger" && mitKessel) return;
-          abschnitte.push({ ...abschnitt, anlage: anlage.name || "", anlageId: anlage.id });
+          if (abschnitt.art === "waermeerzeuger" && mitKessel && mehrere) return;
+          abschnitte.push({ ...abschnitt, anlage: mehrere ? anlage.name || "" : "", anlageId: anlage.id, anlagenname: anlage.name || "" });
         });
       });
       return { lage, abschnitte };
     }
 
-    /** „Anlage · Heizkreis · Name“; die Anlage nur, wenn mehrere zusammen stehen. */
-    _befundHerkunft(abschnitt, mitArt = true) {
-      return [abschnitt.anlage, mitArt ? this._t(ABSCHNITT[abschnitt.art] || "") : "", abschnitt.titel].filter(Boolean).join(" · ");
+    /** Die Gruppen einer Anlage für einen anderen Reiter; lädt den Stand, wenn er fehlt oder alt ist. */
+    _befundGruppenVon(anlage, arten) {
+      if (this._befund === undefined || Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
+      const stand = this._befundStand(anlage);
+      return stand ? this._befundGruppen(stand.abschnitte, arten).filter((gruppe) => gruppe.stellen.length) : [];
     }
 
-    /** Karten für das Raster: zuerst die Lage, dann je Abschnitt die Befunde; ohne Anlage alle zusammen. */
+    /** Der Stand einer Anlage mit ihrer Kennung an jedem Abschnitt. */
+    _befundStand(anlage) {
+      const stand = (this._befund || {})[anlage.id];
+      if (!stand) return null;
+      const abschnitte = stand.abschnitte.map((abschnitt) => ({ ...abschnitt, anlage: "", anlageId: anlage.id, anlagenname: anlage.name || "" }));
+      return { lage: stand.lage, abschnitte };
+    }
+
+    /**
+     * Die Abschnitte zu Gruppen fassen: Haus und Heizkreis eines Heizkreises, Kessel und Abgas
+     * eines Kessels, sonst je Gerät. Eine Gruppe trägt Art, Namen und ihre Kennwerte.
+     */
+    _befundGruppen(abschnitte, arten) {
+      const gruppen = [];
+      const jeSchluessel = new Map();
+      const abgase = new Map();
+      abschnitte.filter((a) => a.art === "abgas").forEach((a) => abgase.set(a.anlageId, (abgase.get(a.anlageId) || 0) + 1));
+      abschnitte.forEach((abschnitt) => {
+        if (abschnitt.art === "waermeerzeuger") {
+          if (arten.includes("kessel")) gruppen.push({ art: "verweis", anlage: abschnitt.anlage, stellen: [] });
+          return;
+        }
+        const art = GRUPPE[abschnitt.art];
+        if (!art || !arten.includes(art)) return;
+        // Ein einzelner Abgaswächter gehört zum Kessel der Anlage; mehrere stehen je Gerät.
+        const zumKessel = art === "kessel" && (abschnitt.art === "kessel" || abgase.get(abschnitt.anlageId) === 1);
+        const schluessel = `${abschnitt.anlageId}|${art}|${zumKessel ? "" : abschnitt.kennung}`;
+        let gruppe = jeSchluessel.get(schluessel);
+        if (!gruppe) {
+          gruppe = { art, kennung: schluessel, anlage: abschnitt.anlage, anlageId: abschnitt.anlageId, name: "", stellen: [] };
+          jeSchluessel.set(schluessel, gruppe);
+          gruppen.push(gruppe);
+        }
+        // Der Kesselabschnitt heißt wie die Anlage; den Namen bringt das Gerät mit.
+        if (abschnitt.art !== "kessel" || abschnitt.titel !== abschnitt.anlagenname) gruppe.name = gruppe.name || abschnitt.titel;
+        abschnitt.befunde.forEach((b) => gruppe.stellen.push({ abschnitt, b, anlageId: abschnitt.anlageId, gruppe: schluessel }));
+      });
+      gruppen.forEach((gruppe) => gruppe.stellen.forEach((stelle) => (stelle.ort = this._befundOrt(gruppe))));
+      return gruppen;
+    }
+
+    /** „Anlage · Heizkreis Name“; das Wort der Art entfällt, wenn der Name es schon trägt. */
+    _befundOrt(gruppe) {
+      const titel = this._t(gruppe.alle ? "Alle Heizkreise" : GRUPPENTITEL[gruppe.art] || "");
+      const name = gruppe.name || "";
+      const teil = name.toLowerCase().includes(titel.toLowerCase()) ? name : [titel, name].filter(Boolean).join(" ");
+      return [gruppe.anlage, teil].filter(Boolean).join(" · ");
+    }
+
+    /**
+     * Fehlt ein Kennwert an jedem Heizkreis einer Anlage aus demselben Grund, steht er einmal in
+     * der Gruppe „Alle Heizkreise“ hinter ihnen statt in jeder Gruppe. Ausgeblendete Heizkreise zählen nicht mit.
+     */
+    _befundGemeinsam(gruppen, versteckt = new Set()) {
+      const ergebnis = [...gruppen];
+      const anlagen = [...new Set(gruppen.filter((g) => g.art === "heizkreis").map((g) => g.anlageId))];
+      anlagen.forEach((anlageId) => {
+        const kreise = ergebnis.filter((g) => g.art === "heizkreis" && g.anlageId === anlageId && !versteckt.has(g.kennung));
+        if (kreise.length < 2) return;
+        const leer = (gruppe) => gruppe.stellen.filter((s) => this._befundLeer(s.b));
+        const gemeinsam = leer(kreise[0]).filter((erste) =>
+          kreise.every((gruppe) => leer(gruppe).some((s) => s.b.art === erste.b.art && this._befundGrundKurz(s.b) === this._befundGrundKurz(erste.b)))
+        );
+        if (!gemeinsam.length) return;
+        const arten = new Set(gemeinsam.map((s) => s.b.art));
+        const alle = { art: "heizkreis", alle: true, kennung: `${anlageId}|heizkreis|*alle`, anlage: kreise[0].anlage, anlageId, name: "", stellen: [] };
+        alle.stellen = gemeinsam.map((s) => ({ ...s, ort: this._befundOrt(alle) }));
+        kreise.forEach((gruppe) => (gruppe.stellen = gruppe.stellen.filter((s) => !(arten.has(s.b.art) && this._befundLeer(s.b)))));
+        ergebnis.splice(ergebnis.indexOf(kreise[kreise.length - 1]) + 1, 0, alle);
+      });
+      return ergebnis.filter((gruppe) => gruppe.art === "verweis" || gruppe.stellen.length);
+    }
+
+    /** Karten für das Raster: eine Karte mit allen Kennwerten als Kacheln; ohne Anlage alle zusammen. */
     _befundReiter(anlage) {
+      if (anlage && this._sparbestandAus(anlage).includes("befund")) {
+        return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis(T_SPARBESTAND) }];
+      }
       if (this._befund === undefined) {
         this._befundLaden();
         return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis("Die Auswertung lädt …") }];
       }
       if (Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
-      const stand = anlage ? this._befund[anlage.id] : this._befundGesamt();
+      const stand = anlage ? this._befundStand(anlage) : this._befundGesamt();
       if (!stand) return [];
-      const karten = [{ id: "befund-lage", titel: "Auswertung", knoten: this._befundLage(stand), breite: 2 }];
-      const offen = [];
-      // Je Kennwert alle Stellen mit Wert, in der Reihenfolge ihres ersten Auftretens.
-      const jeArt = new Map();
-      stand.abschnitte.forEach((abschnitt) => {
-        if (abschnitt.art === "waermeerzeuger") {
-          karten.push({ id: "befund-waermeerzeuger", titel: "Wärmeerzeuger", knoten: this._befundVerweis() });
-          return;
-        }
-        abschnitt.befunde.forEach((befund) => {
-          if (befund.wert === null || befund.wert === undefined) {
-            offen.push({ abschnitt, b: befund });
-            return;
-          }
-          if (!jeArt.has(befund.art)) jeArt.set(befund.art, []);
-          jeArt.get(befund.art).push({ abschnitt, b: befund });
-        });
-      });
-      jeArt.forEach((stellen, art) => {
-        // Unter „Alle“ fasst eine Kachel denselben Kennwert aller Anlagen zusammen.
-        const einzeln = anlage || stellen.length === 1 ? stellen : null;
-        if (!einzeln) {
-          karten.push({ id: `befund-art:${art}`, titel: this._t(TITEL[art] || art), knoten: this._befundSammelkarte(art, stellen) });
-          return;
-        }
-        einzeln.forEach(({ abschnitt, b }) =>
-          karten.push({
-            id: `befund:${abschnitt.anlageId ? `${abschnitt.anlageId}:` : ""}${abschnitt.kennung}:${b.art}`,
-            titel: this._t(TITEL[b.art] || b.art),
-            knoten: this._befundKarte(abschnitt, b),
-          })
-        );
-      });
-      if (offen.length) karten.push({ id: "befund-offen", titel: "Noch ohne Ergebnis", knoten: this._befundOffen(offen), breite: 2 });
-      return karten;
-    }
-
-    /**
-     * Ein Kennwert mehrerer Stellen in einer Kachel: je Stelle Herkunft, Wert und Stand.
-     * Die Kachel trägt den auffälligsten Stand; eine Zeile öffnet den Verlauf ihres Sensors.
-     */
-    _befundSammelkarte(art, stellen) {
-      const karte = this._karte(this._t(TITEL[art] || art), this._t(HILFE[art] || ""));
-      const status = ["hinweis", "unauffaellig", "sammelt"].find((s) => stellen.some(({ b }) => b.status === s)) || stellen[0].b.status;
-      karte.classList.add("befund-karte", `befund-${status}`);
-      const liste = knoten("div", "befund-liste");
-      stellen.forEach(({ abschnitt, b }) => {
-        const zeile = this._befundZeile(b, this._befundHerkunft(abschnitt));
-        const beisatz = this._befundBeisatz(b);
-        if (beisatz) zeile.appendChild(knoten("span", "befund-leise beisatz", beisatz));
-        liste.appendChild(zeile);
-      });
-      karte.appendChild(liste);
-      return karte;
-    }
-
-    /**
-     * Befunde ohne Wert stehen gesammelt in einer Kachel, je Zeile mit dem Grund. Sie ist
-     * eingeklappt und bleibt offen, wenn jemand sie geöffnet hat.
-     */
-    _befundOffen(offen) {
-      const karte = this._karte(this._t("Noch ohne Ergebnis"));
-      const kopf = karte.querySelector(".kartenkopf");
-      if (kopf) kopf.appendChild(knoten("span", "befund-zahlmarke", String(offen.length)));
-      const liste = knoten("div", "befund-offen");
-      offen.forEach(({ abschnitt, b }) => {
-        const zeile = knoten("div");
-        zeile.append(
-          knoten("span", null, `${this._t(TITEL[b.art] || b.art)} · ${this._befundHerkunft(abschnitt, false)}`),
-          knoten("span", "befund-leise", this._befundGrund(b))
-        );
-        liste.appendChild(zeile);
-        const eingabe = this._befundEingabe(b);
-        if (eingabe) liste.appendChild(eingabe);
-      });
-      karte.appendChild(liste);
-      if (offen.some(({ b }) => b.grund === "raeume" || b.grund === "automatik")) karte.appendChild(this._befundZurAutomatik());
-      const klappe = this._klappbar(karte);
-      klappe.open = Boolean(this._befundOffenAuf);
-      klappe.addEventListener("toggle", () => (this._befundOffenAuf = klappe.open));
-      return klappe;
+      const gruppen = this._befundGruppen(stand.abschnitte, AUSWERTUNG);
+      if (!gruppen.length) return [];
+      return [{ id: "befund-lage", titel: "Auswertung", knoten: this._befundKarte(stand.lage, gruppen), breite: 2, voll: true }];
     }
 
     _befundHinweis(text) {
@@ -295,67 +335,196 @@ export const BefundMixin = (Basis) =>
       return karte;
     }
 
-    /** Kopfkarte: Ring mit einem Teil je Befund, daneben die Zahl je Stand mit den Namen. */
-    _befundLage(stand) {
-      const l = stand.lage;
-      const karte = this._karte(this._t("Auswertung"));
-      const seit = l.seit ? l.seit.split("-").reverse().join(".") : null;
+    /** Die Karte „Auswertung“: im Kopf „Daten seit“ und die Zählung, darunter je Gruppe ihre Kacheln. */
+    _befundKarte(lage, gruppen) {
+      const karte = this._karte(this._t("Auswertung"), this._t(HILFE_BEOBACHTUNG));
+      karte.classList.add("befund-karte", "mit-seit");
       const kopf = karte.querySelector(".kartenkopf");
-      const datum = knoten("span", "befund-seit", seit ? this._tMit("Daten seit {datum}", { datum: seit }) : this._t("Sammelt seit dem Start"));
-      if (kopf) kopf.appendChild(datum);
-      else karte.appendChild(datum);
-      const alle = stand.abschnitte.flatMap((a) => a.befunde);
-      const namen = (stati) => [...new Set(alle.filter((b) => stati.includes(b.status)).map((b) => this._t(KURZ[b.art] || b.art)))].join(" · ");
-      const gruppen = [
-        ["gut", l.unauffaellig, "unauffällig", namen(["unauffaellig"]), "Nichts gemessen"],
-        ["hinweis", l.hinweise, "Hinweise", namen(["hinweis"]), "Nichts Auffälliges gemessen"],
-        ["offen", l.sammelt + l.braucht_daten, "noch ohne Ergebnis", namen(["sammelt", "braucht_daten"]), "Alle Kennwerte haben einen Wert"],
-      ];
-      const inhalt = knoten("div", "befund-lage");
-      inhalt.appendChild(this._befundRing(alle, l.befunde));
-      const liste = knoten("div", "befund-gruppen");
-      gruppen.forEach(([klasse, anzahl, titel, text, leer]) => {
-        const zeile = knoten("div", `befund-gruppe ${anzahl ? klasse : "null"}`);
-        const rechts = knoten("div");
-        rechts.append(knoten("div", "befund-gruppentitel", this._t(titel)), knoten("div", "befund-leise", text || this._t(leer)));
-        zeile.append(knoten("span", "befund-anzahl", String(anzahl)), rechts);
-        liste.appendChild(zeile);
+      const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: lage.seit.split("-").reverse().join(".") }) : this._t("Sammelt seit dem Start");
+      const hilfe = kopf.querySelector(".fragezeichen");
+      kopf.insertBefore(knoten("span", "befund-seit", seit), hilfe);
+      // Ausgeblendete Gruppen zählen nicht mit; beim Bearbeiten stehen sie blass an ihrem Platz.
+      const versteckt = this._befundGruppenVersteckt();
+      const alle = this._befundGemeinsam(gruppen, versteckt);
+      const sichtbar = alle.filter((gruppe) => !versteckt.has(gruppe.kennung));
+      kopf.insertBefore(this._befundKopfzahl(sichtbar.flatMap((gruppe) => gruppe.stellen)), hilfe);
+      const gezeigt = this._anordnen ? alle : sichtbar;
+      if (this._anordnen) kopf.insertBefore(this._befundAlleBreit(gezeigt.flatMap((gruppe) => gruppe.stellen)), hilfe);
+      const band = this._befundBand(sichtbar);
+      if (band) karte.appendChild(band);
+      // Jede Gruppe ist ein Feld des Rasters; auf breitem Bildschirm stehen sie nebeneinander.
+      const raster = knoten("div", "befund-gruppen");
+      gezeigt.forEach((gruppe) => {
+        const feld = knoten("div", gruppe.art === "verweis" ? "befund-gruppe befund-ganz" : "befund-gruppe");
+        feld.classList.toggle("versteckt", versteckt.has(gruppe.kennung));
+        feld.append(...this._befundGruppenteile(gruppe, versteckt.has(gruppe.kennung), { breite: true }));
+        raster.appendChild(feld);
       });
-      inhalt.appendChild(liste);
-      karte.appendChild(inhalt);
-      const fuss = knoten("div", "befund-schutz");
-      fuss.append(ikone("mdi:shield-check-outline"), knoten("span", null, this._t("Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage.")));
-      karte.appendChild(fuss);
+      if (!raster.children.length) raster.appendChild(knoten("div", "befund-leise", this._t("Alle Gruppen sind ausgeblendet. Unter „Anordnung“ lassen sie sich wieder einblenden.")));
+      karte.appendChild(raster);
       return karte;
     }
 
-    /** Ein Ring aus je einem Bogen pro Befund, in der Farbe seines Stands. */
-    _befundRing(befunde, anzahl) {
-      const s = svg("svg", { viewBox: "0 0 120 120", class: "befund-ring" });
-      const n = Math.max(1, befunde.length);
-      const luecke = n > 1 ? 4 : 0;
-      befunde.forEach((b, i) => {
-        const von = (i * 360) / n + luecke / 2;
-        const bis = ((i + 1) * 360) / n - luecke / 2;
-        s.appendChild(svg("path", { d: bogen(60, 60, 48, von, bis), class: `bogen ${b.status}` }));
+    /** Die Gruppen der Auswertung, die der Nutzer ausgeblendet hat. */
+    _befundGruppenVersteckt() {
+      return new Set(this._einstellungen().gruppen_versteckt || []);
+    }
+
+    _befundGruppeUmschalten(kennung) {
+      const versteckt = this._befundGruppenVersteckt();
+      if (versteckt.has(kennung)) versteckt.delete(kennung);
+      else versteckt.add(kennung);
+      this._einstellungSetzen({ gruppen_versteckt: [...versteckt].slice(-GRUPPEN_MAX) }, "Die ausgeblendeten Gruppen konnten nicht gespeichert werden.");
+    }
+
+    /** Kennung einer Kachel über alle Anlagen: Anlage, Anlagenteil und Art. */
+    _befundKachelKennung(stelle) {
+      return `${stelle.anlageId}|${this._befundKennung(stelle)}`;
+    }
+
+    /** Die breiten Kacheln der Auswertung; der Nutzer wählt sie in der Anordnung. */
+    _befundKachelnBreit() {
+      return new Set(this._einstellungen().kacheln_breit || []);
+    }
+
+    _befundBreiteSetzen(kennungen, breit) {
+      const gewaehlt = this._befundKachelnBreit();
+      kennungen.forEach((kennung) => (breit ? gewaehlt.add(kennung) : gewaehlt.delete(kennung)));
+      this._einstellungSetzen({ kacheln_breit: [...gewaehlt].slice(-KACHELN_BREIT_MAX) }, "Die Breite der Kacheln konnte nicht gespeichert werden.");
+    }
+
+    /** „Alle breiter“, solange eine Kachel schmal ist; sonst „Alle schmal“. */
+    _befundAlleBreit(stellen) {
+      const kennungen = stellen.map((stelle) => this._befundKachelKennung(stelle));
+      const gewaehlt = this._befundKachelnBreit();
+      const breit = kennungen.length > 0 && kennungen.every((kennung) => gewaehlt.has(kennung));
+      const taste = knoten("button", "befund-plus befund-allebreit");
+      taste.type = "button";
+      taste.append(this._symbolKnoten(breit ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-expand-horizontal"), knoten("span", null, this._t(breit ? "Alle schmal" : "Alle breiter")));
+      taste.dataset.breite = "alle";
+      taste.addEventListener("click", () => {
+        this._tastaturFokus = '[data-breite="alle"]';
+        this._befundBreiteSetzen(kennungen, !breit);
       });
-      s.append(
-        svg("text", { x: 60, y: 62, "text-anchor": "middle", class: "ring-zahl" }, String(anzahl)),
-        svg("text", { x: 60, y: 82, "text-anchor": "middle", class: "ring-text" }, this._t("Kennwerte"))
+      return taste;
+    }
+
+    /** In der Anordnung trägt eine Kachel an der Ecke die Taste für ihre Breite. */
+    _befundBreitenhuelle(stelle, kachel, breit) {
+      const huelle = knoten("div", `befund-kachelhuelle${breit ? " breit" : ""}`);
+      const titel = breit ? "Schmaler" : "Breiter";
+      const taste = knoten("button", "befund-weg befund-breite");
+      taste.type = "button";
+      taste.title = this._t(titel);
+      taste.setAttribute("aria-label", `${this._t(titel)}: ${kachel.querySelector(".befund-kachelname").textContent}`);
+      taste.setAttribute("aria-pressed", String(breit));
+      taste.appendChild(this._symbolKnoten(breit ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-expand-horizontal"));
+      const kennung = this._befundKachelKennung(stelle);
+      taste.dataset.breite = kennung;
+      taste.addEventListener("click", () => {
+        this._tastaturFokus = `[data-breite="${kennung}"]`;
+        this._befundBreiteSetzen([kennung], !breit);
+      });
+      huelle.append(kachel, taste);
+      return huelle;
+    }
+
+    /** Wie viele Kennwerte einen Hinweis tragen, ohne ausgeblendete; ohne Hinweis ihre Zahl. */
+    _befundKopfzahl(stellen) {
+      const n = stellen.length;
+      const versteckt = this._befundHinweiseVersteckt();
+      const hinweise = stellen.filter((s) => this._befundZaehltAlsHinweis(s, versteckt)).length;
+      const marke = knoten("span", "befund-kopfzahl");
+      const text = hinweise
+        ? this._tMit("{h} von {n} mit Hinweis", { h: hinweise, n })
+        : this._tMit(n === 1 ? "{n} Kennwert" : "{n} Kennwerte", { n });
+      marke.append(knoten("i", `befund-punkt st-${hinweise ? "hinweis" : "unauffaellig"}`), knoten("span", null, text));
+      return marke;
+    }
+
+    /** Name der Gruppe und ihre Kacheln: erst die mit Wert, dann die ohne Ergebnis; in der Auswertung mit `breite`. */
+    _befundGruppenteile(gruppe, versteckt = false, { breite = false } = {}) {
+      if (gruppe.art === "verweis") return [this._befundVerweis(gruppe)];
+      const kacheln = knoten("div", "befund-kacheln");
+      const mitWert = gruppe.stellen.filter((s) => !this._befundLeer(s.b));
+      const ohne = gruppe.stellen.filter((s) => this._befundLeer(s.b));
+      const breitGewaehlt = breite ? this._befundKachelnBreit() : new Set();
+      [...mitWert, ...ohne].forEach((stelle) => {
+        const breit = breitGewaehlt.has(this._befundKachelKennung(stelle));
+        const kachel = this._befundKachel(stelle, null, { breit });
+        kacheln.appendChild(breite && this._anordnen ? this._befundBreitenhuelle(stelle, kachel, breit) : kachel);
+      });
+      const name = this._befundGruppenname(gruppe);
+      return [this._anordnen && gruppe.kennung ? this._befundGruppenrahmen(gruppe, name, versteckt) : name, kacheln];
+    }
+
+    /** Beim Bearbeiten steht der Name im selben Rahmen wie ein Reiter, mit dem Auge darin. */
+    _befundGruppenrahmen(gruppe, name, versteckt) {
+      const zeile = knoten("div", "befund-gruppenkopf");
+      const rahmen = knoten("div", "befund-gruppenrahmen");
+      const titel = versteckt ? "Gruppe einblenden" : "Gruppe ausblenden";
+      const auge = knoten("button", "befund-gruppenauge");
+      auge.type = "button";
+      auge.title = this._t(titel);
+      auge.setAttribute("aria-label", `${this._t(titel)}: ${name.textContent}`);
+      auge.appendChild(this._symbolKnoten(versteckt ? "mdi:eye-off-outline" : "mdi:eye-outline"));
+      auge.dataset.gruppe = gruppe.kennung;
+      auge.addEventListener("click", () => {
+        this._tastaturFokus = `[data-gruppe="${gruppe.kennung}"]`;
+        this._befundGruppeUmschalten(gruppe.kennung);
+      });
+      rahmen.append(name, knoten("span", "trenner"), auge);
+      zeile.appendChild(rahmen);
+      if (versteckt) zeile.appendChild(knoten("span", "befund-leise", this._t("ausgeblendet")));
+      return zeile;
+    }
+
+    /** Art und Name der Gruppe; unter „Alle“ steht die Anlage davor. */
+    _befundGruppenname(gruppe) {
+      const zeile = knoten("div", "befund-gruppenname");
+      if (gruppe.anlage) {
+        const anlage = knoten("span", "karten-anlage", gruppe.anlage);
+        anlage.dataset.roh = "";
+        zeile.appendChild(anlage);
+      }
+      const titel = this._t(gruppe.alle ? "Alle Heizkreise" : GRUPPENTITEL[gruppe.art] || "");
+      const name = gruppe.name || "";
+      if (!name.toLowerCase().includes(titel.toLowerCase())) zeile.appendChild(knoten("span", null, titel));
+      if (name) {
+        const eigen = knoten("span", "befund-eigenname", name);
+        eigen.dataset.roh = "";
+        zeile.appendChild(eigen);
+      }
+      return zeile;
+    }
+
+    /** Ohne eigenen Kessel steht an seiner Stelle eine gestrichelte Zeile mit dem Verweis. */
+    _befundVerweis(gruppe) {
+      const zeile = knoten("div", "zp-ohne-fenster befund-ohne befund-verweis");
+      if (gruppe.anlage) {
+        const anlage = knoten("span", "karten-anlage", gruppe.anlage);
+        anlage.dataset.roh = "";
+        zeile.appendChild(anlage);
+      }
+      zeile.append(
+        knoten("b", null, this._t("Wärmeerzeuger")),
+        knoten("span", null, this._t("Diese Anlage hat keinen eigenen Kessel. Kessel und Energie stehen bei der Anlage, die die Wärme liefert."))
       );
-      return s;
+      return zeile;
     }
 
     /**
-     * Die Befunde eines Heizkreises im Reiter Automatik: links Zahl und Stand je Befund,
-     * rechts die Liste. Eine Zeile öffnet den Verlauf ihres Sensors.
+     * Die Kennwerte eines Heizkreises im Reiter Automatik: dieselben Kacheln wie in der
+     * Auswertung, dazu der Sprung dorthin.
      */
     _befundKompakt(kreis) {
       if (this._befund === undefined || Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
-      const stand = (this._befund || {})[kreis.anlage_id];
+      const anlage = this._anlagen().find((a) => a.id === kreis.anlage_id) || { id: kreis.anlage_id, name: "" };
+      const stand = this._befundStand(anlage);
       if (!stand) return null;
-      const befunde = stand.abschnitte.filter((a) => a.kennung === kreis.heizkreis).flatMap((a) => a.befunde);
-      if (!befunde.length) return null;
+      const eigene = stand.abschnitte.filter((a) => a.kennung === kreis.heizkreis);
+      const [gruppe] = this._befundGruppen(eigene, ["heizkreis"]);
+      if (!gruppe || !gruppe.stellen.length) return null;
       const kachel = knoten("div", "automatik-wert breit befund-kompakt");
       const kopf = knoten("div", "befund-kompakt-kopf");
       const seit = stand.lage.seit ? this._tMit("Daten seit {datum}", { datum: stand.lage.seit.split("-").reverse().join(".") }) : "";
@@ -363,66 +532,8 @@ export const BefundMixin = (Basis) =>
       alle.type = "button";
       alle.addEventListener("click", () => this._befundOeffnen());
       kopf.append(knoten("div", "titel", this._t("Auswertung")), knoten("span", "befund-leise", seit), alle);
-      const inhalt = knoten("div", "befund-kompakt-inhalt");
-      const liste = knoten("div", "befund-liste");
-      befunde.forEach((b) => liste.appendChild(this._befundZeile(b)));
-      inhalt.append(this._befundUebersicht(befunde), liste);
-      kachel.append(kopf, inhalt, this._befundMerkmale());
+      kachel.append(kopf, this._befundGruppenteile(gruppe)[1]);
       return kachel;
-    }
-
-    /** Große Zahl, ein Kästchen je Befund und die Zählung nach Stand. */
-    _befundUebersicht(befunde) {
-      const links = knoten("div", "befund-uebersicht");
-      const gross = knoten("div", "befund-gross");
-      gross.append(knoten("span", "zahl", String(befunde.length)), knoten("span", "befund-leise", this._t("Kennwerte")));
-      const kaesten = knoten("div", "befund-kaesten");
-      befunde.forEach((b) => {
-        const kasten = knoten("span", `befund-kasten ${b.status}`);
-        kasten.title = this._t(TITEL[b.art] || b.art);
-        kasten.appendChild(ikone(SYMBOL[b.status] || "mdi:clock-outline"));
-        kaesten.appendChild(kasten);
-      });
-      const anzahl = (stati) => befunde.filter((b) => stati.includes(b.status)).length;
-      const zaehlung = knoten("div", "befund-zaehlung");
-      [
-        ["gut", "unauffällig", anzahl(["unauffaellig"])],
-        ["hinweis", "Hinweise", anzahl(["hinweis"])],
-        ["offen", "noch ohne Ergebnis", anzahl(["sammelt", "braucht_daten"])],
-      ].forEach(([klasse, text, n]) => zaehlung.append(knoten("span", null, this._t(text)), knoten("span", `anzahl ${n ? klasse : "null"}`, String(n))));
-      links.append(gross, kaesten, zaehlung);
-      return links;
-    }
-
-    /** Eine Zeile je Befund; `name` ersetzt den Titel, etwa durch die Herkunft. */
-    _befundZeile(b, name = null) {
-      const zeile = knoten("button", `befund-zeile ${b.status}`);
-      zeile.type = "button";
-      const wert = b.wert === null || b.wert === undefined ? "–" : `${this._befundZahl(b.wert)} ${b.einheit}`.trim();
-      zeile.append(
-        knoten("i", "punkt"),
-        knoten("span", "name", name || this._t(TITEL[b.art] || b.art)),
-        knoten("span", "wert", wert),
-        knoten("span", `befund-marke ${b.status}`, this._t(MARKE[b.status] || b.status))
-      );
-      if (b.entity) this._klickbar(zeile, b.entity);
-      else zeile.addEventListener("click", () => this._befundOeffnen());
-      return zeile;
-    }
-
-    /** Drei Merkmale des Befunds als Leiste. */
-    _befundMerkmale() {
-      const leiste = knoten("div", "befund-merkmale");
-      [
-        ["mdi:chart-bar", "Gemessene Werte"],
-        ["mdi:cancel", "Keine Empfehlung"],
-        ["mdi:lock-outline", "Ändert nichts an der Anlage"],
-      ].forEach(([symbol, text]) => {
-        const merkmal = knoten("span", "befund-merkmal");
-        merkmal.append(ikone(symbol), knoten("span", null, this._t(text)));
-        leiste.appendChild(merkmal);
-      });
-      return leiste;
     }
 
     _befundOeffnen() {
@@ -431,58 +542,17 @@ export const BefundMixin = (Basis) =>
       this._zeichnen();
     }
 
-    _befundVerweis() {
-      const karte = this._karte(this._t("Wärmeerzeuger"));
-      karte.appendChild(
-        this._hinweisKnoten(this._t("Diese Anlage hat keinen eigenen Kessel. Kessel und Energie stehen bei der Anlage, die die Wärme liefert."))
-      );
-      return karte;
-    }
-
-    _befundKarte(abschnitt, b) {
-      const karte = this._karte(this._t(TITEL[b.art] || b.art), this._t(HILFE[b.art] || ""));
-      karte.classList.add("befund-karte", `befund-${b.status}`);
-      const kopf = knoten("div", "befund-kopf");
-      kopf.appendChild(knoten("span", "befund-abschnitt", this._befundHerkunft(abschnitt)));
-      const marke = { unauffaellig: "unauffällig", hinweis: "Hinweis", sammelt: "sammelt" }[b.status];
-      if (marke) kopf.appendChild(knoten("span", `befund-marke ${b.status}`, this._t(marke)));
-      karte.appendChild(kopf);
-      if (b.art === "heizgrenze") return this._befundPruefung(karte, b);
-      const wert = knoten("div", "befund-wert");
-      const zahlUndEinheit = knoten("span", "befund-zahl");
-      zahlUndEinheit.append(knoten("span", "zahl", this._befundZahl(b.wert)), knoten("span", "einheit", b.einheit));
-      wert.append(this._klickbar(zahlUndEinheit, b.entity), knoten("span", "neben", this._befundBeisatz(b)));
-      karte.appendChild(wert);
-      const bild = this._befundBild(b);
-      if (bild) karte.appendChild(bild);
-      const vergleich = this._befundVergleich(b);
-      if (vergleich) karte.appendChild(vergleich);
-      if (b.art === "raeume" && (b.angaben || {}).zu_warm) karte.appendChild(knoten("div", "befund-leise", this._t("Die Räume liegen meist mehr als 0,5 K über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern.")));
-      const eingabe = this._befundEingabe(b);
-      if (eingabe) karte.appendChild(eingabe);
-      karte.appendChild(knoten("div", "befund-fuss", this._tMit("Verlässlichkeit: {stufe}", { stufe: this._befundStufe(b.stufe) })));
-      return karte;
-    }
-
-    /** Die Heizgrenze als Prüfung: eingestellt gegen gemessen, ohne große Zahl. */
-    _befundPruefung(karte, b) {
-      const v = b.vergleich || {};
+    /** Die gemessene Heizgrenze gegen die eingestellte, als kurzes Urteil. */
+    _befundUrteil(b) {
       const ab = (b.angaben || {}).abweichung;
-      const zeile = knoten("div", "befund-pruefung");
-      const gemessen = knoten("span", null, this._tMit("geheizt ab {wert} °C im Tagesmittel", { wert: this._befundZahl(b.wert) }));
-      zeile.append(
-        knoten("span", null, this._tMit("Eingestellt {wert} °C", { wert: this._befundZahl(v.eingestellt) })),
-        this._klickbar(gemessen, b.entity)
-      );
-      karte.appendChild(zeile);
-      let urteil = this._t("Ohne eingestellte Heizgrenze kein Vergleich.");
-      if (ab !== undefined && ab !== null) {
-        const k = this._befundZahl(Math.abs(ab));
-        if (b.status === "hinweis") urteil = this._tMit(ab < 0 ? "{k} K unter der Einstellung" : "{k} K über der Einstellung", { k });
-        else urteil = this._t("passt zur Einstellung");
-      }
-      karte.appendChild(knoten("div", "befund-leise", urteil));
-      return karte;
+      if (ab === undefined || ab === null) return this._t("Ohne eingestellte Heizgrenze kein Vergleich.");
+      if (b.status !== "hinweis") return this._t("passt zur Einstellung");
+      const seite = (b.angaben || {}).seite;
+      const k = (((b.angaben || {}).seiten || {})[seite]) ?? ab;
+      const texte = seite === "ein"
+        ? ["Einschaltpunkt {k} K unter der Einstellung", "Einschaltpunkt {k} K über der Einstellung"]
+        : ["Ausschaltpunkt {k} K unter der Einstellung", "Ausschaltpunkt {k} K über der Einstellung"];
+      return this._tMit(k < 0 ? texte[0] : texte[1], { k: this._befundZahl(Math.abs(k)) });
     }
 
     _befundStufe(stufe) {
@@ -502,8 +572,19 @@ export const BefundMixin = (Basis) =>
     }
 
     _befundGrund(b) {
+      const a = b.angaben || {};
+      if (b.grund === "aussen") return this._t("An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze der Gradtagzahl. Vermutlich misst der Außenfühler zu warm, etwa in einem Raum oder in der Sonne.");
+      if (b.art === "waermespeicher" && a.noetig && a.vergleiche !== null && a.vergleiche !== undefined) {
+        if (a.vergleiche < a.noetig) return this._tMit("Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}.", { n: a.vergleiche, m: a.noetig });
+        return this._t("Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.");
+      }
       if (b.grund === "raeume") return this._t("Braucht Räume. Die Räume werden in der Automatik gewählt.");
       if (b.grund === "automatik") return this._t("Das Hausmodell entsteht, sobald für diesen Heizkreis die Automatik eingerichtet ist. Der Modus „Beobachten“ genügt; geschrieben wird dann nichts.");
+      if (b.art === "starts" && b.grund === "messung") return this._t("Die Wirkung zeigt sich erst im Vergleich von Wochen. Der Schalter „Wirkung messen“ steht im Reiter Automatik unter Einstellungen › Wirkung.");
+      if (b.art === "starts" && b.grund === "wochen") {
+        const w = a.wochen || {};
+        return this._tMit("Noch nicht messbar. Bisher zählen {s} Wochen mit Schreiben und {h} Wochen, in denen die Automatik nur rechnet.", { s: w.schreibt || 0, h: w.haette || 0 });
+      }
       if (b.grund === "kessel") return this._t("Dafür fehlen die Zähler des Kessels.");
       if (b.grund === "energie") return this._t("Braucht Kesselleistung und Nennleistung.");
       if (b.grund === "vorrat") return this._t("Dafür fehlt der Vorrat im Lager. Er lässt sich hier eintragen.");
@@ -518,10 +599,21 @@ export const BefundMixin = (Basis) =>
     _befundBeisatz(b) {
       const a = b.angaben || {};
       if (b.art === "brennstoff") {
-        return a.datum ? this._tMit("reicht etwa bis {datum}", { datum: kalenderdatumText(a.datum, this._hass) }) : "";
+        if (a.leer) return this._t("Lager leer?");
+        return a.datum ? this._tMit("reicht etwa bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : "";
+      }
+      if (a.ereignis) {
+        const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
+        if (!letzte) return this._t("Noch kein Kaminkehrer-Einsatz.");
+        return this._tMit("zuletzt am {datum}", { datum: kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) });
       }
       if (b.art.startsWith("pflege_")) {
-        return a.datum ? this._tMit("fällig etwa am {datum}", { datum: kalenderdatumText(a.datum, this._hass) }) : "";
+        return a.datum ? this._tMit("fällig etwa am {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : "";
+      }
+      if (b.art === "heizgrenze") return this._befundUrteil(b);
+      if (b.art === "pufferlage") {
+        if (a.fall === "sollsprung") return this._t("Sollwert über die Temperatur oben gestiegen");
+        return this._t(a.fall === "unter" ? "unter der Schwelle" : "über der Schwelle");
       }
       if (b.art === "laufzeit" && a.starts_tag !== null && a.starts_tag !== undefined) {
         return this._tMit("je Start · {n} Starts am Tag", { n: this._befundZahl(a.starts_tag) });
@@ -533,7 +625,7 @@ export const BefundMixin = (Basis) =>
           naechte: "am Morgen über dem Absenkziel",
           vorlauf: "der Heizstunden mehr als 3 K unter Soll",
           laufzeit: "je Start",
-          starts: "Starts je Gradtag mit Automatik gegenüber ohne",
+          starts: "Brennerstarts je Gradtag gegenüber den Rechenwochen",
           abgas: "mehr als nach der Reinigung",
           abgasverlust: "Prozentpunkte mehr Abgasverlust",
           arbeitszahl: "Gütegrad gegenüber Bezug",
@@ -542,12 +634,15 @@ export const BefundMixin = (Basis) =>
       );
     }
 
-    _befundVergleich(b) {
+    /** Die Vergleichswerte eines Kennwerts als Zeilen aus Text und Wert. */
+    _befundVergleichszeilen(b) {
       const v = b.vergleich || {};
       const a = b.angaben || {};
-      const grad = (wert) => `${this._befundZahl(wert)} °C`;
+      const grad = (wert) => `${this._befundZahl(wert)}\u202f°C`;
       const zeilen = [
         [v.eingestellt, "Eingestellt an der Steuerung (TA Heizbetrieb)", grad],
+        [b.art === "heizgrenze" ? a.ein : null, "Einschalten gemessen bei", grad],
+        [b.art === "heizgrenze" ? a.aus : null, "Ausschalten gemessen bei", grad],
         [v.rechengrenze, "Heizgrenze der Gradtagzahl (VDI 3807, fester Rechenwert)", grad],
         [v.ta_absenk, "Heizgrenze Absenkbetrieb (TA Absenkbetrieb)", grad],
         [a.sonne, "Sonne wärmt bei vollem Sonnenschein", (w) => this._tMit("+{k} K je Stunde", { k: this._befundZahl(w) })],
@@ -555,57 +650,201 @@ export const BefundMixin = (Basis) =>
         [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh} kWh am Tag", { kwh: this._befundZahl(w) })],
         [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)} kWh`],
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
-        [b.art === "starts" ? a.mit : null, "Mit Eingriff der Automatik", (g) => this._befundGruppe(g)],
-        [b.art === "starts" ? a.ohne : null, "Ohne Eingriff der Automatik", (g) => this._befundGruppe(g)],
+        ...this._befundWirkungszeilen(b),
+        [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],
+        [b.art === "pufferlage" ? a.tpe : null, "Temperatur oben", grad],
+        [b.art === "pufferlage" ? a.trend : null, "Trend", (w) => this._tMit("{k} K je Stunde", { k: this._befundZahl(w) })],
+        [b.art === "pufferlage" ? a.minuten : null, "Bis zur Schwelle bei gleichem Trend", (w) => this._tMit("etwa {n} min", { n: w })],
+        [b.art === "pufferlage" ? a.anforderung : null, "Anforderung", (w) => this._t(w ? "läuft" : "keine")],
         [a.rest_h, "Rest laut Steuerung", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
         [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h} h", { h: this._befundZahl(w) })],
-        [a.zuletzt ? kalenderdatumText(a.zuletzt, this._hass) : null, "Zuletzt erledigt", (w) => w],
+        // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.
+        [a.zuletzt && !(a.erledigt || []).length ? kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) : null, "Zuletzt erledigt", (w) => w],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)} ${a.einheit || ""}`],
         [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)} ${a.einheit || ""}`],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
-        [(b.art.startsWith("pflege_") || b.art === "brennstoff") && a.vorjahr !== undefined ? a.vorjahr : null, "Vorschau", (w) => this._t(w ? "nach Betriebsstunden des Vorjahrs" : "nach den letzten 14 Tagen")],
-        [a.gemeldet ? kalenderdatumText(a.gemeldet, this._hass) : null, "Wartung gemeldet am", (w) => w],
-        [a.bezug_seit ? kalenderdatumText(a.bezug_seit, this._hass) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
+        [a.gemeldet ? kalenderdatumText(a.gemeldet, this._hass, this._panelSprache()) : null, "Wartung gemeldet am", (w) => w],
+        [a.bezug_seit ? kalenderdatumText(a.bezug_seit, this._hass, this._panelSprache()) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
         [a.nachgerechnet ? true : null, "Bezug", () => this._t("aus der Langzeitstatistik nachgerechnet")],
-        [a.verlust_jetzt, a.luft_geschaetzt === false ? "Abgasverlust zuletzt, Raumluft gemessen" : "Abgasverlust zuletzt, Raumluft 20 °C geschätzt", (w) => `${this._befundZahl(w)} %`],
+        [a.verlust_jetzt, a.luft_geschaetzt === false ? "Abgasverlust zuletzt, Raumluft gemessen" : "Abgasverlust zuletzt, Raumluft 20\u202f°C geschätzt", (w) => `${this._befundZahl(w)} %`],
         [a.arbeitszahl_jetzt, "Arbeitszahl der letzten 28 Tage", (w) => this._befundZahl(w, 2)],
         [a.guete_jetzt, "Gütegrad der letzten 28 Tage", (w) => `${this._befundZahl(w * 100)} %`],
         ...Object.entries(b.art === "arbeitszahl" ? a.baender || {} : {}).sort(([x], [y]) => x - y).map(([unten, [bezug, jetzt]]) => [
           jetzt,
-          this._tMit("Luft {von} bis {bis} °C, Gütegrad", { von: unten, bis: Number(unten) + 5 }),
+          this._tMit("Luft {von} bis {bis}\u202f°C, Gütegrad", { von: unten, bis: Number(unten) + 5 }),
           (w) => `${this._befundZahl(bezug * 100)} % → ${this._befundZahl(w * 100)} %`,
         ]),
         [b.art === "arbeitszahl" && a.inkl_warmwasser ? true : null, "Strom", () => this._t("gesamt, mit Warmwasser")],
       ].filter(([wert]) => wert !== null && wert !== undefined);
-      if (!zeilen.length) return null;
-      const liste = knoten("div", "befund-vergleich");
-      zeilen.forEach(([wert, text, format]) => liste.append(knoten("span", null, this._t(text)), knoten("span", null, format(wert))));
-      return liste;
+      return zeilen.map(([wert, text, format]) => [this._t(text), format(wert), null]);
     }
 
-    _befundGruppe(g) {
-      return this._tMit("{s} Starts je Gradtag · {n} Tage", { s: this._befundZahl(g.starts_je_gt), n: g.tage });
+    /** Worauf die Vorschau von Pflege und Brennstoff beruht, als leiser Satz unter der Tabelle. */
+    _befundVorschau(b) {
+      const a = b.angaben || {};
+      if (!(b.art.startsWith("pflege_") || b.art === "brennstoff") || a.vorjahr === undefined || a.vorjahr === null) return null;
+      // Ohne Datum gibt es keine Vorschau; ein leeres Lager hat keine.
+      if (!(a.datum || a.ueber_jahr) || a.leer) return null;
+      const leise = (satz) => knoten("div", "befund-leise", satz);
+      if (!a.vorjahr) return leise(this._t("Die Vorschau beruht auf den letzten 14 Tagen."));
+      if (b.art === "brennstoff") return leise(this._t("Die Vorschau beruht auf dem Verbrauch des Vorjahrs."));
+      return leise(this._t("Die Vorschau beruht auf den Betriebsstunden des Vorjahrs."));
     }
 
+    /** Die Lieferungen im Lager, neueste zuerst, und die Kosten je Kalenderjahr. */
+    _befundLieferungen(b) {
+      const a = b.angaben || {};
+      const lieferungen = a.lieferungen;
+      if (b.art !== "brennstoff" || !Array.isArray(lieferungen) || !lieferungen.length) return null;
+      const einheit = a.einheit || "";
+      const block = knoten("div", "befund-lieferungen");
+      block.appendChild(knoten("div", "befund-leise", this._t("Lieferungen")));
+      const liste = knoten("div", "befund-lieferliste");
+      // Alle Mengen der Liste mit gleich vielen Nachkommastellen; ganze Zahlen ohne.
+      const stellen = lieferungen.every((l) => Number.isInteger(Number(l.menge))) ? 0 : 2;
+      this._kurzliste(liste, lieferungen.map((l) => this._lieferzeile(b, l, l.id, stellen)), "befund-lieferliste");
+      block.appendChild(liste);
+      // Jahre als Schlüssel ordnet JavaScript aufsteigend; wie die Lieferungen steht das neueste vorn.
+      const kosten = Object.entries(a.kosten || {}).sort(([x], [y]) => Number(y) - Number(x));
+      if (kosten.length) {
+        const summe = knoten("div", "befund-vergleich");
+        kosten.forEach(([jahr, k]) =>
+          summe.append(
+            knoten("span", null, jahr),
+            knoten("span", null, this._tMit("{preis} € · {je} €/{einheit}", {
+              preis: this._befundZahl(k.preis, 2),
+              je: this._befundZahl(k.je_einheit, 2),
+              einheit,
+            }))
+          )
+        );
+        block.append(knoten("div", "befund-leise", this._t("Kosten")), summe);
+      }
+      return block;
+    }
+
+    /** Eine Zeile der Lieferliste mit Tasten zum Bearbeiten und Löschen. */
+    _lieferzeile(b, l, lieferung, stellen = null) {
+      const einheit = (b.angaben || {}).einheit || "";
+      const zeile = knoten("div", "befund-lieferzeile");
+      // Zwei Nachkommastellen genügen; drei sähen aus wie ein Messwert.
+      const text = [
+        kalenderdatumText(l.tag, this._hass, this._panelSprache()),
+        l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
+        `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))} ${einheit}`.trim(),
+        l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)} €` : null,
+        l.notiz || null,
+      ].filter(Boolean);
+      zeile.appendChild(knoten("span", "befund-lieferangabe", text.join(" · ")));
+      const tasten = knoten("span", "befund-liefertasten");
+      tasten.append(
+        this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung)),
+        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l))
+      );
+      zeile.appendChild(tasten);
+      return zeile;
+    }
+
+    /** Die bisherigen Erledigungen einer Pflege, neueste zuerst, je mit ihrer Herkunft. */
+    _befundErledigt(b) {
+      const liste = (b.angaben || {}).erledigt;
+      if (!b.art.startsWith("pflege_") || !Array.isArray(liste) || !liste.length) return null;
+      // Erkannt am Zähler oder im Verlauf heißt automatisch; Taste, Datum und ein übernommener Tag von Hand.
+      const automatisch = this._t("automatisch");
+      const vonHand = this._t("von Hand");
+      const quelle = { sprung: automatisch, statistik: automatisch, taste: vonHand, nachgetragen: vonHand, uebernommen: vonHand };
+      const block = knoten("div", "befund-erledigt");
+      block.appendChild(knoten("div", "befund-leise", this._t("Erledigt")));
+      const eintraege = knoten("div", "befund-erledigt-liste");
+      const zeilen = [...liste]
+        .sort((x, y) => (x.tag < y.tag ? 1 : -1))
+        .map((e) => {
+          const zeile = knoten("div", "befund-erledigt-zeile");
+          zeile.append(
+            knoten("span", null, kalenderdatumText(e.tag, this._hass, this._panelSprache())),
+            knoten("span", "befund-leise", quelle[e.quelle] || e.quelle)
+          );
+          // Löschen geht über das Pflegedatum; ein Ereignis wie der Kaminkehrer hat keins.
+          const datum = (b.eingabe || {}).art === "datum";
+          zeile.appendChild(datum ? this._befundTaste(this._t("Löschen"), () => this._erledigungLoeschen(b, e.tag)) : knoten("span"));
+          return zeile;
+        });
+      this._kurzliste(eintraege, zeilen, "befund-erledigt-liste");
+      block.appendChild(eintraege);
+      return block;
+    }
+
+    /** Die neuesten Zeilen offen, die übrigen eingeklappt in derselben Anordnung. */
+    _kurzliste(liste, zeilen, klasse) {
+      zeilen.slice(0, KURZLISTE).forEach((zeile) => liste.appendChild(zeile));
+      const aeltere = zeilen.slice(KURZLISTE);
+      if (!aeltere.length) return;
+      const klappe = knoten("details", "befund-aeltere");
+      klappe.appendChild(knoten("summary", null, this._tMit("{n} ältere", { n: aeltere.length })));
+      const innen = knoten("div", klasse);
+      aeltere.forEach((zeile) => innen.appendChild(zeile));
+      klappe.appendChild(innen);
+      liste.appendChild(klappe);
+    }
+
+    /** Wirkung der Automatik: Eingriffe je Woche, Komfort je Art der Woche, Vergleich erst mit Wert. */
+    _befundWirkungszeilen(b) {
+      const a = b.angaben || {};
+      if (b.art !== "starts") return [];
+      const mitWert = b.wert !== null && b.wert !== undefined;
+      const spanne = (v) => this._tMit("{u} bis {o} %", { u: this._befundZahl(v.spanne[0]), o: this._befundZahl(v.spanne[1]) });
+      const laufzeit = a.laufzeit && !(a.laufzeit.spanne[0] <= 0 && a.laufzeit.spanne[1] >= 0) ? a.laufzeit : null;
+      // Ältere Archive zählen keine Eingriffe; dann bleibt die Zahl weg.
+      const anzahl = (zahl) => (zahl === null || zahl === undefined ? [] : [this._tMit(zahl === 1 ? "{n} Eingriff" : "{n} Eingriffe", { n: zahl })]);
+      const woche = ([montag, block, stunden, zahl]) => [
+        stunden,
+        this._tMit(block === "haette" ? "Woche ab {datum}, nur gerechnet" : "Woche ab {datum}", { datum: kalenderdatumText(montag, this._hass, this._panelSprache()) }),
+        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)} h`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
+      ];
+      const komfort = (wert) => this._tMit("{k} K·h je Woche", { k: this._befundZahl(wert) });
+      return [
+        ...(a.aktivitaet || []).map(woche),
+        [(a.komfort || {}).schreibt, "Unter dem Raumziel, Automatik schreibt", komfort],
+        [(a.komfort || {}).haette, "Unter dem Raumziel, Automatik rechnet nur", komfort],
+        [mitWert && a.starts ? a.starts.schreibt : null, "Starts je Gradtag, Automatik schreibt", (w) => this._befundZahl(w, 2)],
+        [mitWert && a.starts ? a.starts.haette : null, "Starts je Gradtag, Automatik rechnet nur", (w) => this._befundZahl(w, 2)],
+        [mitWert && a.starts ? a.starts : null, "Spanne mit 95 % Sicherheit", spanne],
+        [mitWert && a.starts && a.starts.mit_pv ? true : null, "Starts je Gradtag", () => this._t("bereinigt um den Ertrag der PV-Anlage")],
+        [mitWert ? laufzeit : null, "Laufzeit je Gradtag", (v) => `${this._befundZahl(v.prozent)} % (${spanne(v)})`],
+      ];
+    }
+
+    /** Das Bild im Fenster, wo die Spur zusammenfasst: jeder Tag, jeder Raum, jeder Wochenpunkt. */
     _befundBild(b) {
       const a = b.angaben || {};
+      const lang = (reihe) => (reihe || []).length > SPUR_STUECKE;
       if (b.art === "waermespeicher" && a.nacht) return this._bildNacht(b.wert, a.nacht);
-      if (b.art === "raeume" && a.je_raum) return this._bildRaeume(a.je_raum);
-      if (b.art === "naechte" && (a.naechte || []).length) return this._bildPunkte(a.naechte);
-      if (b.art === "vorlauf" && (a.je_tag || []).length) {
-        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "warn", b.quelle, (d, n) => this._tMit("{datum}: {h} h unter Soll", { datum: kurzdatum(d), h: n }));
+      if (b.art === "raeume" && Object.keys(a.je_raum || {}).length > 1) return this._bildRaeume(a.je_raum);
+      if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
+      if (b.art === "vorlauf" && lang(a.je_tag)) {
+        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h} h unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
       }
-      if (b.art === "laufzeit" && (a.je_tag || []).length) {
-        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "an", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }));
+      if (b.art === "laufzeit" && lang(a.je_tag)) {
+        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
       }
-      if (b.art === "abgas" && (a.je_tag || []).length) {
-        return this._bildBalken(a.je_tag, "Abgas über Kessel je Tag", "an", b.quelle, (d, k) => this._tMit("{datum}: {k} K", { datum: kurzdatum(d), k: this._befundZahl(k) }));
+      if (b.art === "abgas" && lang(a.je_tag)) {
+        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert} K wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
       }
-      if (b.art === "arbeitszahl" && (a.je_tag || []).length) {
-        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "an", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }));
+      if (b.art === "arbeitszahl" && lang(a.je_tag)) {
+        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g} %", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
       }
       if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte, b.quelle);
       return null;
+    }
+
+    /** Das Bild eines Kennwerts; eine Fläche ohne eigene Beschriftung heißt wie der Kennwert. */
+    _befundBildBenannt(b) {
+      const bild = this._befundBild(b);
+      if (!bild) return null;
+      bild.querySelectorAll(".befund-strichflaeche").forEach((flaeche) => {
+        if (!flaeche.getAttribute("aria-label")) flaeche.setAttribute("aria-label", this._befundTitel(b));
+      });
+      return bild;
     }
 
     /** Ein Feld für ein Bild; mit `quelle` öffnet die Beschriftung den Verlauf des Sensors dahinter. */
@@ -616,20 +855,17 @@ export const BefundMixin = (Basis) =>
         if (quelle) kopf.prepend(ikone("mdi:chart-line"));
         feld.appendChild(this._klickbar(kopf, quelle));
       }
-      feld.anzeige = knoten("div", "befund-ablesen befund-leise", this._t("Antippen zeigt den Wert."));
+      feld.beschriftung = beschriftung ? this._t(beschriftung) : "";
+      feld.ziele = [];
+      // Mit Maus zeigt schon das Überfahren den Wert; der Hinweis gilt dem Finger.
+      feld.anzeige = knoten("div", "befund-ablesen befund-leise", this._t("Halten und ziehen zeigt den Wert."));
       return feld;
     }
 
-    /** Antippen oder Überfahren schreibt den Wert eines Bildteils unter das Bild. */
+    /** Ein Bildteil, dessen Wert der Strich zeigt. */
     _befundAblesbar(feld, element, text) {
       element.classList.add("ablesbar");
-      const zeigen = () => {
-        feld.anzeige.textContent = text;
-        feld.querySelectorAll(".gewaehlt").forEach((e) => e.classList.remove("gewaehlt"));
-        element.classList.add("gewaehlt");
-      };
-      element.addEventListener("click", zeigen);
-      element.addEventListener("mouseenter", zeigen);
+      feld.ziele.push([element, text]);
     }
 
     /** Ein Punkt mit größerer, unsichtbarer Trefferfläche für den Finger. */
@@ -640,8 +876,12 @@ export const BefundMixin = (Basis) =>
       return g;
     }
 
-    _befundFertig(feld, bild) {
-      feld.append(bild, feld.anzeige);
+    /** Das Bild in seine Fläche für den Strich; `viewBox` und Zeichenfläche begrenzen ihn. */
+    _befundFertig(feld, bild, viewBox, zeichnung) {
+      const flaeche = knoten("div", "befund-bildflaeche");
+      flaeche.appendChild(bild);
+      strichAnbringen(flaeche, feld.ziele, { beschriftung: feld.beschriftung, bereich: zeichenflaeche(viewBox, zeichnung) });
+      feld.append(flaeche, feld.anzeige);
       return feld;
     }
 
@@ -649,7 +889,7 @@ export const BefundMixin = (Basis) =>
       const feld = this._befundFeld();
       const kuehler = this._befundZahl(nacht.von - nacht.nach);
       feld.appendChild(
-        knoten("div", "befund-leise", this._tMit("Ohne Heizung ab jetzt: nach {h} h {k} K kühler ({von} → {nach} °C), bei {aussen} °C außen", {
+        knoten("div", "befund-leise", this._tMit("Ohne Heizung ab jetzt: nach {h} h {k} K kühler ({von} → {nach}\u202f°C), bei {aussen}\u202f°C außen", {
           h: nacht.stunden,
           k: kuehler,
           von: this._befundZahl(nacht.von),
@@ -668,34 +908,39 @@ export const BefundMixin = (Basis) =>
       s.append(
         svg("path", { d: pfad, class: "linie" }),
         svg("circle", { cx: x(8), cy: y(f(8)), r: 5, class: "punkt" }),
-        svg("text", { x: x(8) + 10, y: y(f(8)) - 8 }, `${this._befundZahl(f(8))} °C`),
+        svg("text", { x: x(8) + 10, y: y(f(8)) - 8 }, `${this._befundZahl(f(8))}\u202f°C`),
         svg("text", { x: 20, y: 106 }, this._t("jetzt")),
         svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, "+8 h"),
         svg("text", { x: 440, y: 106, "text-anchor": "end" }, "+24 h")
       );
       for (let t = 0; t <= 24; t += 2) {
         const zeit = t ? `+${t} h` : this._t("jetzt");
-        s.appendChild(this._befundPunkt(feld, x(t), y(f(t)), "stelle", this._tMit("{zeit}: {wert} °C", { zeit, wert: this._befundZahl(f(t)) }), 3));
+        s.appendChild(this._befundPunkt(feld, x(t), y(f(t)), "stelle", this._tMit("{zeit}: {wert}\u202f°C", { zeit, wert: this._befundZahl(f(t)) }), 3));
       }
-      return this._befundFertig(feld, s);
+      return this._befundFertig(feld, s, [460, 110], [20, 440, 10, 90]);
     }
 
+    /** Je Raum ein Balken mit eigenem Strich; die Legende darunter gilt für alle. */
     _bildRaeume(jeRaum) {
       const feld = this._befundFeld();
-      const klassen = { unter: "unter Ziel", am: "am Ziel ±0,5 K", leicht: "0,5–1 K darüber", ueber: "über 1 K darüber" };
+      const klassen = { unter: "unter Ziel", am: "am Ziel ±1 K", leicht: "1–2 K darüber", ueber: "über 2 K darüber" };
       Object.entries(jeRaum).forEach(([kennung, w]) => {
         const zustand = this._hass.states[kennung];
         const name = (zustand && zustand.attributes.friendly_name) || kennung;
         const zeile = knoten("div", "befund-raum");
-        const stapel = knoten("div", "befund-stapel");
+        const flaeche = knoten("span", "befund-stapelflaeche");
+        const stapel = knoten("span", "befund-stapel");
+        const ziele = [];
         ["unter", "am", "leicht", "ueber"].forEach((klasse) => {
           if (!w[klasse]) return;
-          const teil = knoten("span", klasse);
+          const teil = knoten("span", `${klasse} ablesbar`);
           teil.style.width = `${w[klasse]}%`;
-          this._befundAblesbar(feld, teil, this._tMit("{raum}: {p} % {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) }));
+          ziele.push([teil, this._tMit("{raum}: {p} % {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) })]);
           stapel.appendChild(teil);
         });
-        zeile.append(knoten("span", null, name), stapel, knoten("span", "befund-leise", `${w.stunden} h`));
+        flaeche.appendChild(stapel);
+        strichAnbringen(flaeche, ziele, { beschriftung: name });
+        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", `${w.stunden} h`));
         feld.appendChild(zeile);
       });
       const legende = knoten("div", "befund-legende");
@@ -704,7 +949,8 @@ export const BefundMixin = (Basis) =>
         eintrag.prepend(knoten("i", klasse));
         legende.appendChild(eintrag);
       });
-      return this._befundFertig(feld, legende);
+      feld.append(legende, feld.anzeige);
+      return feld;
     }
 
     _bildPunkte(naechte) {
@@ -713,36 +959,47 @@ export const BefundMixin = (Basis) =>
       const x = (i) => 40 + (i * 400) / Math.max(1, naechte.length - 1);
       const y = (v) => 50 - Math.max(-2.5, Math.min(2.5, v)) * 16;
       s.append(
-        svg("rect", { x: 30, y: y(0.5), width: 420, height: y(-0.5) - y(0.5), class: "zone" }),
+        svg("rect", { x: 30, y: y(NACHT_HINWEIS_K), width: 420, height: y(-NACHT_HINWEIS_K) - y(NACHT_HINWEIS_K), class: "zone" }),
         svg("line", { x1: 30, x2: 450, y1: y(0), y2: y(0), class: "marke" }),
         svg("text", { x: 26, y: y(0) + 4, "text-anchor": "end" }, this._t("Ziel"))
       );
       naechte.forEach(([datum, wert], i) => {
         const text = this._tMit("{datum}: {wert} K", { datum: kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
-        s.appendChild(this._befundPunkt(feld, x(i), y(wert), Math.abs(wert) <= 0.5 ? "punkt an" : "punkt", text));
+        s.appendChild(this._befundPunkt(feld, x(i), y(wert), Math.abs(wert) <= NACHT_HINWEIS_K ? "punkt an" : "punkt", text));
       });
-      return this._befundFertig(feld, s);
+      return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);
     }
 
-    /** Balken je Tag; `eintraege` sind [Datum, Wert], `text` beschreibt einen Balken. */
-    _bildBalken(eintraege, beschriftung, klasse, quelle, text) {
+    /**
+     * Balken je Tag; `eintraege` sind [Datum, Wert], `text` beschreibt einen Balken. Die Achse trägt
+     * `einheit`, Werte in Bruchteilen zeigt sie mal `mal`; `bezug` zieht eine Linie mit seinem Wert.
+     */
+    _bildBalken(eintraege, beschriftung, klasse, quelle, text, { einheit = "", mal = 1, bezug = null } = {}) {
       const feld = this._befundFeld(beschriftung, quelle);
       const s = svg("svg", { viewBox: "0 0 460 80" });
       const werte = eintraege.map(([, wert]) => wert || 0);
-      const hoch = Math.max(1, ...werte);
-      const breite = 420 / werte.length;
+      const mitBezug = typeof bezug === "number";
+      const hoch = Math.max(1, ...werte, mitBezug ? bezug : 0);
+      const breite = 410 / werte.length;
       werte.forEach((wert, i) => {
         const h = (wert / hoch) * 60;
         const g = svg("g");
         g.append(
-          svg("rect", { x: 30 + i * breite, y: 4, width: breite, height: 64, class: "treffer" }),
-          svg("rect", { x: 30 + i * breite + 0.5, y: 68 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: `balken ${klasse}` })
+          svg("rect", { x: 40 + i * breite, y: 4, width: breite, height: 64, class: "treffer" }),
+          svg("rect", { x: 40 + i * breite + 0.5, y: 68 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: `balken ${klasse}` })
         );
         this._befundAblesbar(feld, g, text(eintraege[i][0], wert));
         s.appendChild(g);
       });
-      s.append(svg("line", { x1: 30, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 26, y: 14, "text-anchor": "end" }, this._befundZahl(hoch, 0)));
-      return this._befundFertig(feld, s);
+      s.append(svg("line", { x1: 40, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 36, y: 14, "text-anchor": "end" }, `${this._befundZahl(hoch * mal, 0)} ${einheit}`.trim()));
+      if (mitBezug) {
+        const y = 68 - (bezug / hoch) * 60;
+        s.append(
+          svg("line", { x1: 40, x2: 450, y1: y, y2: y, class: "marke" }),
+          svg("text", { x: 450, y: y - 3, "text-anchor": "end", class: "bezug" }, this._tMit("Bezug {wert} K", { wert: this._befundZahl(bezug) }))
+        );
+      }
+      return this._befundFertig(feld, s, [460, 80], [40, 450, 4, 68]);
     }
 
     _bildSignatur(punkte, quelle) {
@@ -756,14 +1013,14 @@ export const BefundMixin = (Basis) =>
       const y = (v) => 128 - (v / kwhMax) * 112;
       s.appendChild(svg("line", { x1: 40, x2: 440, y1: 128, y2: 128, class: "achse" }));
       punkte.forEach(([at, kwh]) => {
-        const text = `${this._befundZahl(at)} °C: ${this._tMit("{kwh} kWh am Tag", { kwh: this._befundZahl(kwh) })}`;
-        s.appendChild(this._befundPunkt(feld, x(at), y(kwh), "punkt an", text, 4));
+        const text = `${this._befundZahl(at)}\u202f°C: ${this._tMit("{kwh} kWh am Tag", { kwh: this._befundZahl(kwh) })}`;
+        s.appendChild(this._befundPunkt(feld, x(at), y(kwh), "punkt menge", text, 4));
       });
       s.append(
-        svg("text", { x: 40, y: 144 }, `${lo} °C`),
-        svg("text", { x: 440, y: 144, "text-anchor": "end" }, `${hi} °C`),
+        svg("text", { x: 40, y: 144 }, `${lo}\u202f°C`),
+        svg("text", { x: 440, y: 144, "text-anchor": "end" }, `${hi}\u202f°C`),
         svg("text", { x: 34, y: 16, "text-anchor": "end" }, `${this._befundZahl(kwhMax, 0)} kWh`)
       );
-      return this._befundFertig(feld, s);
+      return this._befundFertig(feld, s, [460, 150], [40, 440, 16, 128]);
     }
   };

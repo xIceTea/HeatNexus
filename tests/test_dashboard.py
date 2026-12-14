@@ -278,6 +278,29 @@ def test_die_feste_zeichnung_traegt_nur_was_lovelace_liest(uebersichtsseite):
     assert set(bild) == {"type", "image", "dark_mode_image", "elements"}
 
 
+def test_die_rolle_der_quellenwerte_bleibt_in_der_oberflaeche(uebersichtsseite):
+    """Lovelace bekommt die Werte einer Wärmequelle ohne ihre Rolle; die braucht nur das Panel."""
+    anlage = _anlage_mit_teilen()
+    anlage["teile"].append(
+        {
+            "name": "Solaranlage",
+            "fct_type": None,
+            "art": "solar",
+            "temperatur": "sensor.kollektor",
+            "vorlauf": "sensor.solar_vl",
+            "entitaeten": [],
+        }
+    )
+    seite = uebersichtsseite.uebersicht([anlage], als_karte=False, badges=[])
+    karten = [k for abschnitt in seite["sections"] for k in abschnitt["cards"]]
+    [bild] = [k for k in karten if k.get("type") == "picture-elements"]
+    quellenwerte = [
+        e for e in bild["elements"] if e.get("entity") in {"sensor.kollektor", "sensor.solar_vl"}
+    ]
+    assert len(quellenwerte) == 2
+    assert not any("quelle" in e or "name" in e for e in quellenwerte)
+
+
 def _kartentypen(konfiguration: dict) -> list[str]:
     return [
         str(karte.get("type", ""))
@@ -350,7 +373,13 @@ async def test_das_geraet_einer_quelle_traegt_ihre_bauart(hass, anlagen):
 
     zuordnung = anlagen.quellen_nach_geraet(hass)
 
-    assert zuordnung["SN1-waermequelle-q1"] == {"art": "solar", "pumpe": True}
+    assert zuordnung["SN1-waermequelle-q1"] == {
+        "art": "solar",
+        "pumpe": True,
+        "temperatur": None,
+        "vorlauf": None,
+        "ruecklauf": None,
+    }
 
 
 async def test_das_geraet_einer_quelle_steht_in_der_anlage(hass, anlagen):
@@ -435,6 +464,88 @@ async def test_fremde_geraetekennung_ohne_paarform_stoert_nicht(hass, anlagen, k
 
     [anlage] = anlagen.anlagen_lesen(hass)
     assert [teil["name"] for teil in anlage["teile"]] == ["Kessel"]
+
+
+async def test_abgeschaltete_entitaeten_stehen_als_ruhend_beim_teil(hass, anlagen):
+    """Abgeschaltet bleibt im Register und wird gemeldet; was gelöscht ist, fehlt ganz."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eigen = MockConfigEntry(domain=DOMAIN)
+    eigen.add_to_hass(hass)
+    puffer = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eigen.entry_id, identifiers={(DOMAIN, "SN1-16")}, name="Puffer"
+    )
+    register = er.async_get(hass)
+
+    def neu(bereich: str, kennung: str, **rest):
+        return register.async_get_or_create(
+            bereich, DOMAIN, kennung, config_entry=eigen, device_id=puffer.id, **rest
+        )
+
+    neu("sensor", "SN1-16-0-1-0", original_name="Puffertemperatur oben")
+    abgeschaltet = neu("select", "SN1-16-0-20-15", disabled_by=er.RegistryEntryDisabler.USER)
+    geloescht = neu("switch", "SN1-16-0-2-16")
+    register.async_remove(geloescht.entity_id)
+
+    [anlage] = anlagen.anlagen_lesen(hass)
+    [teil] = anlage["teile"]
+    assert [e["entity_id"] for e in teil["ruhend"]] == [abgeschaltet.entity_id]
+    gelesen = [e["entity_id"] for e in teil["entitaeten"] + teil["ruhend"]]
+    assert geloescht.entity_id not in gelesen
+
+
+async def test_ein_ganz_abgeschaltetes_geraet_behaelt_seine_taste_im_schnellzugriff(hass, anlagen):
+    """Ohne sichtbare Entität ist das Gerät kein Teil der Anlage; seine Taste bleibt in der Wahl."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.panel.daten import anlage_daten
+
+    eigen = MockConfigEntry(domain=DOMAIN)
+    eigen.add_to_hass(hass)
+    geraete = dr.async_get(hass)
+
+    def geraet(kennung: str, name: str, **rest):
+        neu = geraete.async_get_or_create(
+            config_entry_id=eigen.entry_id, identifiers={(DOMAIN, kennung)}, name=name
+        )
+        return geraete.async_update_device(neu.id, **rest) if rest else neu
+
+    steuerung = geraet("SN1", "Heizhaus")
+    kreis = geraet("SN1-14-0", "Heizkreis", via_device_id=steuerung.id)
+    puffer = geraet(
+        "SN1-16-0", "Puffer", via_device_id=steuerung.id, disabled_by=dr.DeviceEntryDisabler.USER
+    )
+    register = er.async_get(hass)
+    register.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "SN1-14-0-1-0",
+        config_entry=eigen,
+        device_id=kreis.id,
+        original_name="Vorlauftemperatur Ist",
+    )
+    register.async_get_or_create(
+        "select",
+        DOMAIN,
+        "SN1-16-20-15-0",
+        config_entry=eigen,
+        device_id=puffer.id,
+        original_name="Betriebswahl",
+        disabled_by=er.RegistryEntryDisabler.DEVICE,
+    )
+
+    [anlage] = anlagen.anlagen_lesen(hass)
+    assert anlage["id"] == steuerung.id
+    assert [teil["name"] for teil in anlage["teile"]] == ["Heizkreis"]
+    ruhend = anlage_daten(anlage)["schnellzugriff_ruhend"]
+    assert [(e["kennung"], e["teilname"]) for e in ruhend] == [("SN1-16-0|betriebswahl", "Puffer")]
 
 
 async def test_die_bezeichnung_eines_programms_kommt_mit(hass, anlagen):

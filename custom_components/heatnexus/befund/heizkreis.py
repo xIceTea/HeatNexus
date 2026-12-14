@@ -8,19 +8,22 @@ from statistics import mean, median
 from typing import Any
 
 from . import form
-from .archiv import STUNDE
+from .archiv import STUNDE, heizstunde
 from .haus import heiztag
 
 ERHOLUNG_H = 2
 BAND_FROST = 0.0
 BAND_KUEHL = 5.0
 HINWEIS_ANTEIL = 15
-# Liegen die Räume im Mittel so oft mehr als 0,5 K über Ziel, liefert der Kreis mehr als nötig.
+# Band „am Ziel“ in K; Raumregelung hält nach EN 15316-2 auf 0,9 bis 1,8 K genau.
+BAND_K = 1.0
+# Liegen die Räume im Mittel so oft über dem Band, liefert der Kreis mehr als nötig.
 ZU_WARM_ANTEIL = 50
 NACHT_BAND = (5.0, 15.0)
 NACHT_HINWEIS_K = 1.0
 MITTAG = 12
 VORLAUF_HINWEIS = 10.0
+VORLAUF_FENSTER = 28
 FOLGE_STUNDEN = 3
 FOLGE_TAGE = 3
 STUFEN = {"vorlaeufig": 4, "belastbar": 7}
@@ -35,7 +38,7 @@ def saubere(stunden: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Heizstunden ohne Eingriff und ohne die zwei Stunden danach."""
     gestoert = {s["zeit"] for s in stunden if s.get("eingriff")}
     folgen = {_plus(z, n) for z in gestoert for n in range(ERHOLUNG_H + 1)}
-    return [s for s in stunden if (s.get("vl") or 0) > 0 and s["zeit"] not in folgen]
+    return [s for s in stunden if heizstunde(s) and s["zeit"] not in folgen]
 
 
 def _band(at: float | None, grenze: float | None) -> str | None:
@@ -48,11 +51,11 @@ def _band(at: float | None, grenze: float | None) -> str | None:
 
 def _klasse(ist: float, ziel: float) -> str:
     d = ist - ziel
-    if d < -0.5:
+    if d < -BAND_K:
         return "unter"
-    if d <= 0.5:
+    if d <= BAND_K:
         return "am"
-    return "leicht" if d <= 1.0 else "ueber"
+    return "leicht" if d <= 2 * BAND_K else "ueber"
 
 
 def _je_raum(stunden: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
@@ -89,6 +92,9 @@ def raeume(
         return form.Befund("raeume", form.SAMMELT)
     band = max(tage, key=lambda b: tage[b])
     je_raum = _je_raum(je_band[band])
+    # Räume ohne Ist oder Ziel fallen weg; ohne einen gemessenen Raum gibt es nichts zu mitteln.
+    if not je_raum:
+        return form.Befund("raeume", form.SAMMELT)
     auffaellig = any(
         w["unter"] >= HINWEIS_ANTEIL or w["ueber"] >= HINWEIS_ANTEIL for w in je_raum.values()
     )
@@ -101,18 +107,40 @@ def raeume(
         "je_raum": je_raum,
         "tage": tage[band],
         "zu_warm": zu_warm,
+        "anlass": _anlass(je_raum, zu_warm),
     }
     status = form.status_aus(stufe, auffaellig or zu_warm)
     return form.Befund("raeume", status, warm, "%", stufe, angaben)
+
+
+def _anlass(je_raum: dict[str, dict[str, int]], zu_warm: bool) -> dict[str, Any] | None:
+    """Der Anteil, der den Hinweis auslöst; das Band nennt ihn statt des Anteils am Ziel."""
+    if zu_warm:
+        anteil = round(mean(w["leicht"] + w["ueber"] for w in je_raum.values()))
+        return {"art": "warm", "anteil": anteil}
+    faelle = [
+        (w[klasse], klasse, raum)
+        for raum, w in je_raum.items()
+        for klasse in ("unter", "ueber")
+        if w[klasse] >= HINWEIS_ANTEIL
+    ]
+    if not faelle:
+        return None
+    anteil, klasse, raum = max(faelle)
+    return {"art": klasse, "anteil": anteil, "raum": raum}
 
 
 def _nur(raeume: dict[str, Any] | None, gewaehlt: list[str]) -> dict[str, Any]:
     return {r: w for r, w in (raeume or {}).items() if r in gewaehlt}
 
 
-def _nacht_wert(stunden: list[dict[str, Any]]) -> float | None:
-    """Raum gegen Ziel in der letzten Stunde vor dem ersten Anstieg des Ziels nach Mitternacht."""
+def _nacht_wert(stunden: list[dict[str, Any]]) -> tuple[float, bool] | None:
+    """Raum gegen Ziel in der letzten Stunde vor dem ersten Anstieg des Ziels nach Mitternacht.
+
+    Dazu, ob der Heizkreis bis dahin geheizt hat.
+    """
     vorher = None
+    geheizt = False
     for s in sorted(stunden, key=lambda s: s["zeit"]):
         paare = [
             (i, z) for i, z in (s.get("raeume") or {}).values() if i is not None and z is not None
@@ -121,38 +149,46 @@ def _nacht_wert(stunden: list[dict[str, Any]]) -> float | None:
             continue
         ziel = max(z for _, z in paare)
         if vorher is not None and ziel > vorher[1]:
-            return vorher[0]
+            return vorher[0], geheizt
         vorher = (mean(i - z for i, z in paare), ziel)
+        geheizt = geheizt or heizstunde(s)
     return None
 
 
 def naechte(stunden: list[dict[str, Any]]) -> form.Befund:
     """Median über Nächte mit 5 bis 15 °C außen, robust gegen Ausreißer eines Fühlers.
 
-    Hinweis ab mehr als 1 K Abstand.
+    Hinweis ab mehr als 1 K Abstand, nur aus Nächten, in denen der Heizkreis geheizt hat: Ohne
+    Heizen zeigt der Abstand, wie langsam das Haus auskühlt, keine Einstellung.
     """
     je_nacht: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for s in stunden:
         if int(s["zeit"][11:13]) < MITTAG and s.get("raeume"):
             je_nacht[s["zeit"][:10]].append(s)
-    werte = []
+    werte, geheizt = [], []
     for datum, liste in sorted(je_nacht.items()):
         at = [s["at"] for s in liste if s.get("at") is not None]
         if not at or not NACHT_BAND[0] <= mean(at) <= NACHT_BAND[1]:
             continue
-        if (wert := _nacht_wert(liste)) is not None:
-            werte.append([datum, round(wert, 1)])
+        if (ergebnis := _nacht_wert(liste)) is not None:
+            werte.append([datum, round(ergebnis[0], 1)])
+            if ergebnis[1]:
+                geheizt.append(ergebnis[0])
     if not werte:
         return form.Befund("naechte", form.SAMMELT)
     mittel = round(median(w for _, w in werte), 1)
     stufe = form.stufe(len(werte), **STUFEN)
-    status = form.status_aus(stufe, abs(mittel) > NACHT_HINWEIS_K)
-    return form.Befund("naechte", status, mittel, "K", stufe, {"naechte": werte})
+    auffaellig = bool(geheizt) and abs(median(geheizt)) > NACHT_HINWEIS_K
+    angaben = {"naechte": werte, "geheizt": len(geheizt)}
+    return form.Befund("naechte", form.status_aus(stufe, auffaellig), mittel, "K", stufe, angaben)
 
 
 def vorlauf(tage: list[dict[str, Any]]) -> form.Befund:
-    """Anteil der Heizstunden mit Vorlauf mehr als 3 K unter Soll; Hinweis ab 10 % oder langen Folgen."""
-    heiz = [t for t in tage if heiztag(t)]
+    """Anteil der Heizstunden mit Vorlauf mehr als 3 K unter Soll; Hinweis ab 10 % oder langen Folgen.
+
+    Es zählen die letzten 28 Heiztage; eine behobene Ursache fällt so aus dem Fenster.
+    """
+    heiz = [t for t in tage if heiztag(t)][-VORLAUF_FENSTER:]
     stunden = sum(t.get("heizh") or 0 for t in heiz)
     if not stunden:
         return form.Befund("vorlauf", form.SAMMELT)

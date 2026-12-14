@@ -160,6 +160,17 @@ def test_jeder_gepflegte_name_hat_eine_eigene_fassung(geraete):
         assert not fehlend, (sprache, fehlend)
 
 
+def test_biowin_wiederholt_keinen_herstellernamen(geraete):
+    """Ein gepflegter Name gleich dem Herstellernamen wäre doppelt; Korrekturen stehen in den Herstellerdaten."""
+    import json
+    from pathlib import Path
+
+    db = Path(__file__).parent.parent / "custom_components" / "heatnexus" / "device_db.json"
+    hersteller = json.loads(db.read_text(encoding="utf-8"))["names"]
+    doppelt = sorted(g for g, name in geraete.NAMEN[9].items() if hersteller.get(g) == name)
+    assert not doppelt
+
+
 def test_kein_modul_fuehrt_ein_unbekanntes_feld(geraete):
     """Ein Tippfehler im Feldnamen bliebe sonst ohne Wirkung und ohne Meldung."""
     erlaubt = set(geraete.PFLICHTFELDER) | set(geraete.KANNFELDER)
@@ -209,3 +220,182 @@ def test_hybridmanager_nennt_waermepreis_und_grenz_cop():
 
     assert name_override(26, "54/3") == "Wärmepreis Pellets (ct/kWh)"
     assert name_override(26, "54/4") == "Grenz-COP"
+
+
+def test_aerowin_evo_namen_nach_der_groesse_im_regler():
+    """Herstellernamen, die die Größe falsch oder doppelt nennen, tragen einen eigenen Namen."""
+    from custom_components.heatnexus.client.erkennung import name_override
+
+    assert name_override(7, "52/0") == "Wärmeleistung"
+    assert name_override(7, "52/5") == "Umwälzpumpe Stellwert"
+    assert name_override(2, "51/104") == "WW-Normaltemperatur"
+    assert name_override(14, "51/105") == "Comfort Modus Ende"
+    assert name_override(14, "51/106") == "Comfort Modus aktivieren"
+
+
+def test_namen_aus_der_touch_oberflaeche_fuer_gemeldete_punkte():
+    """Die Anlagen melden diese Punkte; der Hersteller führt sie ohne Namen."""
+    from custom_components.heatnexus.client.erkennung import name_override
+
+    assert name_override(26, "54/44") == "SGR-Anforderung Einmalladung"
+    assert name_override(27, "50/3") == "Betriebsart AeroWIN DELUXE"
+    assert name_override(27, "50/59") == "Betriebswahl Grundzustand"
+
+
+def test_aerowin_deluxe_zeigt_alarmcode_pv_eingang_cop_und_silentmode(geraete):
+    """Die Anlage meldet alle vier in ihren Menüs; keine Herstellerebene führt sie."""
+    assert {"2/0", "54/14", "52/39", "50/29"} <= set(geraete.EXTRA_OIDS[27])
+    assert geraete.NAMEN[27]["50/29"] == "Zustand Silentmode"
+
+
+def test_aerowin_deluxe_fuehrt_waerme_und_kuehlmenge_als_anzeige(geraete):
+    """Beide Zähler kommen ohne Schreibschutz; als Zahlenfeld fehlten sie in der Statistik."""
+    assert {"60/18", "60/19"} <= set(geraete.NUR_ANZEIGE[27])
+
+
+def test_aerowin_deluxe_benennt_die_werte_der_e_heizung_eindeutig(geraete):
+    """Die Herstellernamen gleichen den Werten der Wärmepumpe selbst."""
+    namen = geraete.NAMEN[27]
+    assert namen["56/6"] == "Betriebsphase E-Heizung"
+    assert namen["59/77"] == "Vorlauftemperatur Soll E-Heizung"
+    assert namen["56/29"] == "Betriebsstunden E-Heizung"
+    assert namen["59/71"] == "Anzahl Starts E-Heizung"
+
+
+def test_aerowin_deluxe_zeigt_die_strompreise_des_energy_pilot_nur_an(geraete):
+    """Marktpreis, Kategorie und Tagesminimum schreibt nur der Stromtarif, keine Entität."""
+    for adresse in ("59/102", "59/103", "59/104"):
+        assert adresse in geraete.NUR_ANZEIGE[27]
+        assert geraete.NAMEN[27][adresse]
+    assert {"59/102", "59/104"} <= set(geraete.EXTRA_OIDS[27])
+    assert geraete.TABELLEN["59/103"] == {0: "Niedrig", 1: "Mittel", 2: "Hoch"}
+    kategorie = [e for e in geraete.ENTITAETEN[27] if e["oid"] == "/59/103/0"]
+    assert kategorie == [
+        {"oid": "/59/103/0", "name": "Preiskategorie", "platform": "enum_sensor", "enum": "59/103"}
+    ]
+
+
+def test_aerowin_deluxe_zeigt_energy_pilot_nur_wenn_er_aktiv_ist(geraete):
+    """Ohne `60/5` entfallen die Einstellungen des Energy Pilot."""
+    gruppe = ("59/92", "59/93", "59/95", "59/99", "59/111", "52/82", "52/83")
+    for adresse in gruppe:
+        assert geraete.BEDINGUNGEN[27][adresse] == [{"oid": "60/5", "ausser": ["0"]}]
+
+
+@pytest.mark.parametrize("fct_type", [9, 10, 27])
+def test_kessel_und_waermepumpe_lesen_die_waehrung_der_anlage(geraete, fct_type):
+    """`20/107` Währung steht nur im Werksmenü der Anlage, in keiner Herstellerebene."""
+    assert "20/107" in geraete.EXTRA_OIDS[fct_type]
+
+
+@pytest.mark.parametrize("modul", ["biowin", "automatikkessel"])
+def test_restlaufzeit_bis_messung_kaminkehrer(geraete, modul):
+    """Der Touch zeigt `43/20` am Kaminkehrerdialog; keine Herstellerebene führt die Adresse."""
+    baureihe = getattr(geraete, modul)
+    assert "43/20" in baureihe.EXTRA_OIDS
+    eintrag = next(e for e in baureihe.ENTITAETEN if e["oid"] == "/43/20/0")
+    assert eintrag["name"] == "Restlaufzeit bis Messung Kaminkehrer"
+    assert (eintrag["platform"], eintrag["unit"], eintrag["max"]) == ("sensor", "min", 15)
+
+
+def test_purowin_liest_den_alarmcode_wie_der_biowin(geraete):
+    """`2/0` Alarmcode meldet die Anlage im Menü, mit dem Namen des Herstellers."""
+    assert "2/0" in geraete.purowin.EXTRA_OIDS
+    eintrag = next(e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/2/0/0")
+    assert (eintrag["name"], eintrag["platform"], eintrag["max"]) == ("Alarmcode", "sensor", 65534)
+    assert eintrag["category"] == "diagnostic"
+
+
+def test_purowin_0_97_heisst_wie_am_touch(geraete):
+    """Die Touch-Texte der PuroWIN nennen `0/97` „Anlage Sollwert Warmwasserbetrieb“."""
+    eintrag = next(
+        e for e in geraete.purowin.ENTITAETEN if e["oid"] == "/0/97/0" and "key_suffix" not in e
+    )
+    assert eintrag["name"] == geraete.purowin.NAMEN["0/97"] == "Anlage Sollwert Warmwasserbetrieb"
+    # Die Adresse bleibt, damit vorhandene Entitäten nicht verwaisen.
+    assert "0/97" in geraete.purowin.EXTRA_OIDS
+
+
+def test_purowin_liest_0_97_nicht_als_alarmcode(geraete):
+    """`0/97` ist ein Sollwert; kein Fehlertext liest die Adresse als Alarmcode."""
+    assert not [
+        e
+        for e in geraete.purowin.ENTITAETEN
+        if e["oid"] == "/0/97/0" and e["platform"] == "error_sensor"
+    ]
+
+
+def test_der_logwin_meldet_offene_tueren(geraete):
+    """`46/65` Kesseltür = 1 heißt am Touch „Türen schließen“: Tür offen bei heißem Kessel."""
+    assert "46/65" in geraete.EXTRA_OIDS[10]
+    assert geraete.NAMEN[10]["46/65"] == "Türen schließen"
+    # Der Kessel hat Brennraum- und Aschetür; „voordeur“ hieße Haustür.
+    texte = load_standalone("texte")
+    assert texte.eigene_fassung("nl", "Türen schließen") == "Deuren sluiten"
+
+
+@pytest.mark.parametrize(("modul", "zaehler"), [("purowin", "39/93"), ("biowin", "20/63")])
+def test_wartung_bestaetigen_wie_der_touch(geraete, modul, zaehler):
+    """Der Touch-Dialog „Wartung“ der Serviceebene schreibt 3 an `39/100` Wartung."""
+    taste = next(e for e in getattr(geraete, modul).ENTITAETEN if e["oid"] == "/39/100/0")
+    assert (taste["platform"], taste["press_value"], taste["ebene"]) == ("button", "3", "service")
+    assert taste["name"] == "Wartungsintervall neu starten"
+    # Nur bei `40/28` Wartung Aus/Ein = Ein; danach beginnt die Laufzeit bis Wartung neu.
+    assert taste["freigabe"] == {"40/28": ("1",)}
+    assert zaehler in taste["nachlesen"]
+
+
+@pytest.mark.parametrize(("modul", "fremd"), [("purowin", "20/"), ("biowin", "39/")])
+def test_quittungen_lesen_nur_die_zaehler_der_baureihe(geraete, modul, fremd):
+    """Die PuroWIN führt `39/91–93`, die BioWIN `20/61–63`; die anderen gibt es dort nicht."""
+    eintraege = getattr(geraete, modul).ENTITAETEN
+    tasten = [e for e in eintraege if e["oid"] in ("/39/94/0", "/39/100/0") and "nachlesen" in e]
+    assert len(tasten) == 5
+    for taste in tasten:
+        assert not [a for a in taste.get("nachlesen", ()) if a.startswith(fremd)], taste["name"]
+
+
+@pytest.mark.parametrize("modul", ["automatikkessel", "waermepumpe_direkt"])
+def test_logwin_und_aerowin_haben_keine_wartungstaste(geraete, modul):
+    assert not [e for e in getattr(geraete, modul).ENTITAETEN if e["oid"] == "/39/100/0"]
+
+
+@pytest.mark.parametrize("fct_type", [9, 10])
+def test_restlaufzeit_bis_messung_hat_einen_gepflegten_namen(geraete, fct_type):
+    """Ohne Herstellernamen fiele eine fremde Sprache auf den deutschen Namen zurück."""
+    assert geraete.NAMEN[fct_type]["43/20"] == "Restlaufzeit bis Messung Kaminkehrer"
+
+
+def test_keine_zwei_tasten_eines_geraets_heissen_gleich(geraete):
+    """`39/94` = 3 und `39/100` = 3 quittieren Verschiedenes; gleich benannt wären sie nicht zu trennen."""
+    for modul in geraete.MODULE:
+        namen = [e["name"] for e in modul.ENTITAETEN if e.get("platform") == "button"]
+        assert len(namen) == len(set(namen)), modul.__name__
+
+
+@pytest.mark.parametrize(
+    ("fct_type", "adresse", "name"),
+    [
+        (9, "20/102", "Thermoelement Reserve"),
+        (25, "20/102", "Aschetemperatur"),
+        (9, "43/26", "Solltemperatur Brennkammer"),
+        (25, "39/38", "Stokerschnecke Motorstrom"),
+        (7, "51/15", "Abtaubedarfsankündigung"),
+        (26, "54/42", "Stellgrad Pumpe"),
+        (16, "20/123", "Verbraucher Sollwerte Puffer"),
+    ],
+)
+def test_werte_ohne_herstellernamen_heissen_wie_in_windhagers_texten(
+    geraete, fct_type, adresse, name
+):
+    """Die Gerätetabelle führt diese Adressen nicht; ohne Eintrag hießen sie nach ihrer Adresse."""
+    assert geraete.NAMEN[fct_type][adresse] == name
+
+
+def test_der_zustand_der_bivalenz_hat_auswahltexte():
+    """Die Herstellerdatei führt für `54/21` keine Tabelle; ohne eine wird es ein Zahlensensor."""
+    from custom_components.heatnexus.device_db import get_enum
+
+    assert get_enum("54/21")[2] == "Nur Wärmepumpe"
+    assert get_enum("54/21", "en")[2] == "Heat pump only"
+    assert len(get_enum("54/21", "nl")) == 5

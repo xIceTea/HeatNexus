@@ -1,7 +1,7 @@
 """Einen Rundgang durch die Oberfläche aufnehmen.
 
 **Was hier entsteht.** Ein GIF, das durch die Reiter der eigenen Oberfläche
-führt: Übersicht mit Heizungsübersicht, Schaubild und Systemstatus, eine
+führt: Übersicht mit Schaubild, Plaketten und Systemstatus, eine
 anliegende Störung, die Steuerung, die Automatik mit ihrem Tagesverlauf, die Wartung mit ihren Restlaufzeiten, das
 Wochenraster der Zeitprogramme und der Verlauf. Wer vor der Installation wissen
 will, was die Integration eigentlich zeigt, sieht es damit.
@@ -22,7 +22,7 @@ einem fremden Element – `ha-icon` – und holt seine Aufteilung über
 
 Voraussetzung ist eine Umgebung mit Home Assistant **und** dessen
 Frontend-Paket; ohne die bricht der Lauf mit einem Hinweis ab. Ins Repository
-kommt nur das fertige GIF.
+kommen nur das fertige GIF und die Standbilder der Reiter.
 """
 
 from __future__ import annotations
@@ -33,7 +33,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import socketserver
 import subprocess
 import sys
 import tempfile
@@ -49,6 +48,8 @@ ZIEL = WURZEL / "assets" / "panel_rundgang.gif"
 
 BREITE, HOEHE = 1900, 1060
 GIF_BREITE = 1200
+# Standbilder für die README, zwei nebeneinander: `assets/reiter_<name>.png`.
+STANDBILD_BREITE = 960
 FARBEN = 160
 
 # Die Störung, die im Rundgang auftritt. Text und Kennung stammen aus der
@@ -95,7 +96,13 @@ VORGABE = {
 # `takt`, die Bewegung der Oberfläche jeweils um denselben Schritt weitergestellt.
 # Jeder Auftritt mit dem Schaubild bewegt sich, denn Pumpen und Strömung laufen immer.
 AUFTRITTE = [
-    {"reiter": "uebersicht", "bilder": 24, "takt": 110, "titel": "Übersicht"},
+    {
+        "reiter": "uebersicht",
+        "bilder": 24,
+        "takt": 110,
+        "titel": "Übersicht",
+        "standbild": "uebersicht",
+    },
     {
         "reiter": "uebersicht",
         "ziel": "Anlagenübersicht",
@@ -110,7 +117,13 @@ AUFTRITTE = [
         "zustand": STOERUNG,
         "titel": "Störung anliegend",
     },
-    {"reiter": "steuerung", "dauer": 3000, "zustand": VORGABE, "titel": "Steuerung"},
+    {
+        "reiter": "steuerung",
+        "dauer": 3000,
+        "zustand": VORGABE,
+        "titel": "Steuerung",
+        "standbild": "steuerung",
+    },
     {
         "reiter": "steuerung",
         "dauer": 3200,
@@ -119,9 +132,20 @@ AUFTRITTE = [
         "titel": "Einmalladung läuft",
     },
     {"reiter": "automatik", "dauer": 3600, "titel": "Automatik"},
-    {"reiter": "automatik", "ziel": "Tagesverlauf", "dauer": 3200, "titel": "Tagesverlauf"},
+    {
+        "reiter": "automatik",
+        "ziel": "Tagesverlauf",
+        "dauer": 3200,
+        "titel": "Tagesverlauf",
+        "standbild": "automatik",
+    },
     {"reiter": "wartung", "dauer": 2400, "titel": "Wartung"},
-    {"reiter": "zeitprogramme", "dauer": 2800, "titel": "Zeitprogramme"},
+    {
+        "reiter": "zeitprogramme",
+        "dauer": 2800,
+        "titel": "Zeitprogramme",
+        "standbild": "zeitprogramme",
+    },
     # Der Reiter „Verlauf" fehlt mit Absicht: Er zeichnet mit der
     # Verlaufskarte von Home Assistant, und die kommt über `loadCardHelpers`
     # aus dem Frontend. Außerhalb einer laufenden Instanz gibt es sie nicht –
@@ -422,6 +446,15 @@ def _aufnehmen(browser: str, adresse: str, aufnahme: Path):
     raise SystemExit(f"{adresse}: nach vier Versuchen nur ein leeres Bild")
 
 
+def _standbild_schreiben(bild, name: str) -> None:
+    from PIL import Image
+
+    hoehe = round(HOEHE * STANDBILD_BREITE / BREITE)
+    ziel = WURZEL / "assets" / f"reiter_{name}.png"
+    bild.convert("RGB").resize((STANDBILD_BREITE, hoehe), Image.LANCZOS).save(ziel, optimize=True)
+    print(f"geschrieben: {ziel.relative_to(WURZEL)} ({ziel.stat().st_size / 1024:.0f} kB)")
+
+
 def main() -> None:
     from PIL import Image
 
@@ -443,7 +476,8 @@ def main() -> None:
         vorher = os.getcwd()
         os.chdir(ordner)
         try:
-            with socketserver.TCPServer(("127.0.0.1", 0), _Stiller) as server:
+            # Der Browser lädt die Module parallel; ein Server mit nur einem Faden bricht dabei ab.
+            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Stiller) as server:
                 tor = server.server_address[1]
                 threading.Thread(target=server.serve_forever, daemon=True).start()
                 for nummer, auftritt in enumerate(AUFTRITTE):
@@ -458,6 +492,8 @@ def main() -> None:
                         hoehe = round(HOEHE * GIF_BREITE / BREITE)
                         bilder.append(bild.resize((GIF_BREITE, hoehe), Image.LANCZOS))
                         dauern.append(dauer)
+                        if schritt == 0 and "standbild" in auftritt:
+                            _standbild_schreiben(bild, auftritt["standbild"])
                     print(f"aufgenommen: {auftritt['titel']}")
                 server.shutdown()
         finally:

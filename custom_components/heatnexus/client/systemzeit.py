@@ -33,7 +33,7 @@ class SystemzeitMixin:
         if self.systemzeit_vorhanden is False:
             return None
         try:
-            daten, status = await self._get(f"http://{self.host}{PFAD}")
+            daten, status = await self._get(f"{self.basis}{PFAD}")
         except Exception as fehler:
             _LOGGER.debug("Uhrzeit von %s nicht lesbar: %s", self.host, fehler)
             return self._systemzeit

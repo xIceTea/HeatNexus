@@ -8,12 +8,17 @@ Zeichensatzkette in `_decode`.
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
+from collections import deque
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import asynccontextmanager, contextmanager
+from contextvars import ContextVar
 import json
 import logging
 import time
+from typing import Any
 
 import aiohttp
+from homeassistant.const import CONF_HOST, CONF_PORT
 from yarl import URL
 
 from ..const import (
@@ -26,16 +31,122 @@ from ..const import (
     POLL_CONCURRENCY,
     SCHREIB_WIEDERHOLPAUSE_S,
     SCHREIB_WIEDERHOLUNGEN,
+    STANDARD_PORT,
     VERBINDUNG_TIMEOUT,
 )
-from ..exceptions import CannotConnect, WindhagerWriteError, mit_text
-from .gemeinsam import FEHLGESCHLAGEN
+from ..energy_pilot_lauf import FREI_WAEHREND
+from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
+from . import schreibsperre
+from .antwortzeit import IM_ABRUF
+from .gemeinsam import FEHLGESCHLAGEN, gnmn_aus_oid, praefix_aus_oid
 
 _LOGGER = logging.getLogger(__name__)
+# Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
+SCHREIBHERKUNFT: ContextVar[str | None] = ContextVar("heatnexus_schreibherkunft", default=None)
+SCHREIBVORGAENGE_MAX = 50
+# Absagen ohne Antwort der Anlage; der Wert kann trotzdem stehen.
+OHNE_ANTWORT = frozenset({"schreiben_nicht_erreichbar", "schreiben_ohne_antwort"})
+
+
+@contextmanager
+def schreibherkunft(name: str) -> Iterator[None]:
+    """Was in diesem Block geschrieben wird, trägt die Herkunft `name`."""
+    marke = SCHREIBHERKUNFT.set(name)
+    try:
+        yield
+    finally:
+        SCHREIBHERKUNFT.reset(marke)
+
+
+def host_trennen(host: str) -> tuple[str, int | None]:
+    """Host ohne Klammern und der Port, der im Host steht.
+
+    Nur ein einzelner Doppelpunkt mit Ziffern trennt einen Port ab; IPv6 ohne Klammern führt keinen.
+    """
+    if host.startswith("["):
+        name, _, rest = host[1:].partition("]")
+        return name, _portzahl(rest[1:]) if rest.startswith(":") else None
+    name, trenner, port = host.rpartition(":")
+    if trenner and name and ":" not in name and (zahl := _portzahl(port)):
+        return name, zahl
+    return host, None
+
+
+def antwortgrund(antwort: object) -> str:
+    """Der Grund, den die Anlage einer Absage beilegt (`reason`), aus Text oder gelesener Antwort."""
+    if isinstance(antwort, str):
+        try:
+            antwort = json.loads(antwort)
+        except ValueError:
+            return ""
+    return str(antwort.get("reason") or "") if isinstance(antwort, dict) else ""
+
+
+def _portzahl(text: str) -> int | None:
+    """Eine gültige Portnummer aus Ziffern, sonst ``None``."""
+    if not (text.isascii() and text.isdigit()):
+        return None
+    zahl = int(text)
+    return zahl if 1 <= zahl <= 65535 else None
+
+
+def wirksamer_port(host: str, port: int | None) -> int:
+    """Port der Verbindung; ein Port im Host gilt, solange kein anderer als 80 gesetzt ist."""
+    gesetzt = int(port or STANDARD_PORT)
+    im_host = host_trennen(host)[1]
+    return im_host if im_host and gesetzt == STANDARD_PORT else gesetzt
+
+
+def netzadresse(host: str, port: int | None) -> str:
+    """Host und Port, wie sie in einer URL stehen; Port 80 entfällt, IPv6 steht in Klammern."""
+    port = wirksamer_port(host, port)
+    name = host_trennen(host)[0]
+    if ":" in name:
+        name = f"[{name}]"
+    if port != STANDARD_PORT:
+        return f"{name}:{port}"
+    return name
+
+
+def port_von(system: Mapping[str, Any]) -> int:
+    """Port einer gespeicherten Steuerung; ältere Einträge führen keinen und nutzen 80."""
+    return wirksamer_port(str(system.get(CONF_HOST) or ""), system.get(CONF_PORT))
 
 
 class TransportMixin:
     """Sitzung, Anfragen und Antworten der Anlage."""
+
+    # Jede Anfrage seit dem Start, nie zurückgesetzt: Das InfoWIN Touch protokolliert jede.
+    anfragen_insgesamt: int = 0
+    # Davon die Anfragen der Durchläufe; nur sie strecken am Touch den Abstand.
+    anfragen_im_abruf: int = 0
+    # Davon die Aufforderungen zur Anmeldung (401); auch sie stehen im Protokoll.
+    anmeldeaufforderungen: int = 0
+    # Erfährt Adresse und Wert jedes gelungenen Schreibens; der Abruf der Anlage hängt sich hier ein.
+    nach_dem_schreiben: Callable[[str, str], None] | None = None
+    # Kesselzahl zum Abdruck aus `/1`; ein neuer Abdruck ist ein neues Objekt.
+    _kessel_je_aufbau: tuple[list[str], int] | None = None
+
+    def anfrage_zaehlen(self) -> None:
+        """Eine Anfrage zählen, und für den Durchlauf, wenn sie aus ihm kommt."""
+        self.anfragen_insgesamt += 1
+        if IM_ABRUF.get():
+            self.anfragen_im_abruf += 1
+
+    async def _zaehlende_middleware(
+        self, anfrage: aiohttp.ClientRequest, weiter: aiohttp.ClientHandlerType
+    ) -> aiohttp.ClientResponse:
+        """Hinter der Digest-Anmeldung: zählt jeden Sendeversuch, auch den, der mit 401 endet."""
+        self.anfrage_zaehlen()
+        antwort = await weiter(anfrage)
+        if antwort.status == 401:
+            self.anmeldeaufforderungen += 1
+        return antwort
+
+    @property
+    def basis(self) -> str:
+        """Anfang jeder URL an die Steuerung."""
+        return f"http://{netzadresse(self.host, self.port)}"
 
     # Zeichensätze in der Reihenfolge, in der sie ausprobiert werden.
     # cp850 ist die DOS-Codepage der Steuerung: dort liegt „ü" auf 0x81,
@@ -78,7 +189,10 @@ class TransportMixin:
                 ),
                 middlewares=(
                     aiohttp.DigestAuthMiddleware(login=self.username, password=self.password),
+                    self._zaehlende_middleware,
                 ),
+                # Das Bediengerät schreibt jede Anfrage samt Kennung ins Protokoll.
+                skip_auto_headers=("User-Agent",),
             )
 
     async def close(self):
@@ -147,6 +261,8 @@ class TransportMixin:
             self.auth_errors += 1
         else:
             self.auth_errors = 0
+        if ret.status >= 500:
+            self.fehlantworten[ret.status] += 1
         try:
             return json.loads(self._decode(raw)), ret.status
         except ValueError:
@@ -174,7 +290,7 @@ class TransportMixin:
         sind eine Zugabe, kein Teil der Datenschnittstelle.
         """
         try:
-            async with self._anfrage("GET", f"http://{self.host}/res/{pfad}") as ret:
+            async with self._anfrage("GET", f"{self.basis}/res/{pfad}") as ret:
                 if ret.status != 200:
                     return None
                 return self._decode(await ret.read())
@@ -184,9 +300,7 @@ class TransportMixin:
 
     async def fetch(self, url, semaphore=None):
         """GET /api/1.0/lookup<url> and return the parsed JSON."""
-        data, self._letzter_status = await self._get(
-            f"http://{self.host}/api/1.0/lookup{url}", semaphore
-        )
+        data, self._letzter_status = await self._get(f"{self.basis}/api/1.0/lookup{url}", semaphore)
         _LOGGER.debug("Antwort von %s: %s", url, data)
         return data
 
@@ -198,13 +312,13 @@ class TransportMixin:
         """
         try:
             if self._datapoint_statt_lookup:
-                data, status = await self._get(f"http://{self.host}/api/1.0/datapoint{oid}")
+                data, status = await self._get(f"{self.basis}/api/1.0/datapoint{oid}")
                 return oid, data, status
-            data, status = await self._get(f"http://{self.host}/api/1.0/lookup{oid}")
+            data, status = await self._get(f"{self.basis}/api/1.0/lookup{oid}")
             if status == 200:
                 self._datapoint_statt_lookup = False
             elif status == 404 and self._datapoint_statt_lookup is None:
-                data, status = await self._get(f"http://{self.host}/api/1.0/datapoint{oid}")
+                data, status = await self._get(f"{self.basis}/api/1.0/datapoint{oid}")
                 if status == 200:
                     self._datapoint_statt_lookup = True
             return oid, data, status
@@ -229,16 +343,8 @@ class TransportMixin:
     async def _fetch_oid(self, oid):
         """Einen Wert lesen; Rückgabe ``(oid, Wert oder None)``.
 
-        Gelesen wird über `datapoint`, nicht über `lookup`. Beide liefern
-        denselben Wert derselben Adresse und antworten gleich auf fehlende,
-        nur schreibbare und unbekannte Positionen. Der Unterschied ist der
-        Umfang: `lookup` stellt den ganzen Metadatensatz zusammen – Einheit,
-        Grenzen, Schrittweite, Aufzählung, Schreibschutz –, `datapoint` nur
-        den Wert. Beim Abruf ist davon nichts nötig, das steht im Deskriptor.
-
-        Erreicht die Anfrage die Anlage nicht, kommt ``FEHLGESCHLAGEN`` zurück
-        und nicht ``None``: Der Aufrufer lässt den zuletzt gelesenen Wert
-        stehen, statt die Anzeige zu leeren.
+        `datapoint` liefert wie `lookup` den Datensatz samt Metadaten; der Abruf nimmt nur den Wert.
+        Ohne Antwort der Anlage kommt ``FEHLGESCHLAGEN`` statt ``None``, damit der letzte Wert stehen bleibt.
         """
         try:
             data, status = await self._datapoint_lesen(oid)
@@ -266,7 +372,7 @@ class TransportMixin:
 
         Der vorgeschaltete Webserver weist vereinzelt eine Anfrage ab, die gleich danach gelingt.
         """
-        url = f"http://{self.host}/api/1.0/datapoint{oid}"
+        url = f"{self.basis}/api/1.0/datapoint{oid}"
         for versuch in range(LESE_WIEDERHOLUNGEN + 1):
             data, status = await self._get(url, self._poll_semaphore)
             if status not in LESE_WIEDERHOLBAR or versuch == LESE_WIEDERHOLUNGEN:
@@ -293,19 +399,80 @@ class TransportMixin:
             await asyncio.sleep(SCHREIB_WIEDERHOLPAUSE_S * (versuch + 1))
         return status, body
 
+    def _umstellung_sperrt(self, oid: str) -> None:
+        """Während der Umstellung des Energy Pilot nimmt dessen Funktion nur `50/59` und `60/5` an."""
+        praefix = self.energy_pilot_praefix
+        if not self.energy_pilot_umstellung or not praefix:
+            return
+        rest = str(oid).removeprefix(f"{praefix}/").split("/")
+        if str(oid).startswith(f"{praefix}/") and "/".join(rest[:2]) not in FREI_WAEHREND:
+            raise mit_text(UmstellungLaeuft, "energy_pilot_schreibsperre")
+
+    def schreibsperre_grund(self, oid: str) -> str | None:
+        """Der Übersetzungsschlüssel, mit dem ein Schreiben auf `oid` abgewiesen wird, sonst `None`."""
+        gnmn = gnmn_aus_oid(oid)
+        if gnmn not in schreibsperre.GESPERRT:
+            return None
+        struktur, fct_type, kessel = self._struktur, None, None
+        if struktur is not None:
+            if self._kessel_je_aufbau is None or self._kessel_je_aufbau[0] is not struktur:
+                self._kessel_je_aufbau = (struktur, schreibsperre.kesselzahl(struktur))
+            kessel = self._kessel_je_aufbau[1]
+            fct_type = schreibsperre.funktionstyp(struktur, praefix_aus_oid(oid))
+        return schreibsperre.grund(gnmn, fct_type, kessel)
+
+    def _schreibsperre_pruefen(self, oid: str) -> None:
+        """Gesperrte Datenpunkte abweisen; jeder Schreibweg führt hier durch."""
+        if schluessel := self.schreibsperre_grund(oid):
+            raise mit_text(WindhagerWriteError, schluessel, oid=oid)
+
     async def update(self, oid, value):
-        """PUT a new value to a datapoint."""
+        """PUT a new value to a datapoint and book it into the shared store."""
+        try:
+            await self._schreiben_roh(oid, value)
+        except WindhagerWriteError as fehler:
+            # Ohne Antwort kann der Wert trotzdem stehen; der nächste Durchlauf liest ihn.
+            if fehler.translation_key in OHNE_ANTWORT:
+                self.nachholen([oid])
+            raise
+        self.vormerken(oid, value)
+        if self.nach_dem_schreiben is not None:
+            self.nach_dem_schreiben(oid, str(value))
+
+    async def _schreiben_roh(self, oid, value) -> None:
+        """Sperren prüfen, PUT, Absage übersetzen und den Schreibvorgang merken; ohne Bestand."""
+        self._schreibsperre_pruefen(oid)
+        self._umstellung_sperrt(oid)
         rumpf = json.dumps(
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False
         )
-        url = f"http://{self.host}/api/1.0/datapoint"
+        url = f"{self.basis}/api/1.0/datapoint"
         status, body = await self._put(url, rumpf.encode(), oid)
         if status >= 400:
             _LOGGER.debug("Schreiben auf %s scheitert mit HTTP %s: %s", oid, status, body)
             schluessel = "schreiben_ohne_antwort" if status >= 500 else "wert_abgelehnt"
-            raise mit_text(WindhagerWriteError, schluessel, oid=oid, status=status)
-        self.vormerken(oid, value)
+            raise mit_text(
+                WindhagerWriteError, schluessel, oid=oid, status=status, grund=antwortgrund(body)
+            )
+        self._schreibvorgang_merken(oid, str(value))
         _LOGGER.debug("Auf %s geschrieben: %s", oid, value)
+
+    def _schreibvorgang_merken(self, oid: str, wert: str) -> None:
+        """Die letzten Schreibvorgänge `(Nummer, Zeit, Adresse, Wert, Herkunft)` für den Befund."""
+        liste = self.__dict__.setdefault("schreibvorgaenge", deque(maxlen=SCHREIBVORGAENGE_MAX))
+        nummer = liste[-1][0] + 1 if liste else 1
+        liste.append((nummer, time.monotonic(), oid, wert, SCHREIBHERKUNFT.get()))
+
+    async def nachlesen(self, oid: str) -> str | None:
+        """Den Wert so lesen, wie die Anlage ihn führt; eine Vormerkung bleibt außen vor.
+
+        Steht die Adresse im Abruf, geht die Antwort in den Bestand; so liest sie niemand doppelt.
+        """
+        _, wert = await self._fetch_oid(oid)
+        if wert is FEHLGESCHLAGEN:
+            return None
+        self._gelesenes_uebernehmen([(oid, wert)], nur_plan=True)
+        return wert
 
     def _object_url(self, full_oid: str) -> URL:
         """Build the object-endpoint URL.
@@ -315,7 +482,7 @@ class TransportMixin:
         müssen unkodiert bleiben -> encoded=True verhindert ein Re-Quoting
         durch yarl.
         """
-        return URL(f"http://{self.host}/api/1.0/object?OID={full_oid}", encoded=True)
+        return URL(f"{self.basis}/api/1.0/object?OID={full_oid}", encoded=True)
 
     async def fetch_object(self, full_oid):
         """GET a structured object (Zeitprogramm) via ?OID=<full_oid>.
@@ -339,6 +506,7 @@ class TransportMixin:
         self, full_oid, payload: dict, abgelehnt: str = "zeitprogramm_abgelehnt"
     ):
         """PUT a structured object (Zeitprogramm, Name) via ?OID=<full_oid>."""
+        self._umstellung_sperrt(full_oid)
         rumpf = bytes(json.dumps(payload), "utf-8")
         status, body = await self._put(self._object_url(full_oid), rumpf, full_oid)
         if status >= 400:
@@ -355,4 +523,4 @@ class TransportMixin:
         Wird vom Einrichtungsdialog benutzt, damit dort zwischen „nicht
         erreichbar" und „Passwort falsch" unterschieden werden kann.
         """
-        return await self._get(f"http://{self.host}/api/1.0/lookup/1")
+        return await self._get(f"{self.basis}/api/1.0/lookup/1")

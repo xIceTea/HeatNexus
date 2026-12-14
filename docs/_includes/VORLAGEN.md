@@ -1,6 +1,6 @@
 # Vorlagen und Aktionen
 
-HeatNexus liefert sieben Automations-Vorlagen und elf Aktionen mit. Die
+HeatNexus liefert sieben Automations-Vorlagen und vierzehn Aktionen mit. Die
 Vorlagen landen bei der Einrichtung unter
 `blueprints/automation/heatnexus/` und werden mit jeder neuen Fassung
 aufgefrischt; welche mitkommen, steht in den Optionen.
@@ -36,9 +36,12 @@ Meldet sich, wenn der Vorratsbehälter leer ist, und erinnert daran, solange
 sich nichts ändert.
 
 Ausgewertet wird der Sensor **Vorratsbehälter Status**. Er ist keine
-Füllstandszahl, sondern eine Zustandsmeldung — am PuroWIN *voll*,
-*teilgefüllt*, *leer* und *Fehler Vorratsbehälter*. Welche davon eine Meldung
-wert sind, wird als Text eingetragen, genau so, wie der Sensor sie anzeigt.
+Füllstandszahl, sondern eine Zustandsmeldung. Am PuroWIN meldet er *voll*,
+*teilgefüllt*, *leer* und *Fehler*. Welche davon eine Meldung wert sind, wird
+aus einer Liste gewählt; die Auswahl gilt in jeder Sprache. In der Aktion steht
+der Zustand als `vorrat_zustand` in der Sprache des Nutzers bereit. Der
+Schlüssel steht in `vorrat_schluessel`, der Name des Anlagenteils in
+`anlagenteil`.
 
 ### Heizkreis bei Abwesenheit absenken
 
@@ -96,7 +99,10 @@ Reiter Automatik oder mit den Tasten **Empfehlung übernehmen** und
 | `stoerung_zuruecksetzen` | Sensor | Setzt eine anliegende Störung am Kessel zurück; nur mit eingeschalteter Option. |
 | `heizkreis_umbenennen` | Thermostat | Schreibt den Namen des Heizkreises in die Steuerung, höchstens 20 Byte. |
 | `dashboard_ausgeben` | — | Gibt das mitgelieferte Dashboard als YAML zurück. |
-| `brennstoff_geliefert` | Brennstoffvorrat | Trägt eine Lieferung oder Befüllung ein. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. |
+| `brennstoff_geliefert` | Brennstoffvorrat | Trägt eine Lieferung oder Befüllung ein, wahlweise mit Preis, Notiz, Liefertag und Anzahl der Säcke. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. |
+| `brennstoff_lieferung_aendern` | Brennstoffvorrat | Ändert Menge, Preis, Notiz oder Liefertag einer Lieferung. Ihre Kennung nennt das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“. |
+| `brennstoff_lieferung_loeschen` | Brennstoffvorrat | Löscht eine Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde. |
+| `pflege_erledigung_loeschen` | Datum der letzten Pflege | Löscht einen Tag aus der Liste der Erledigungen. Das Datum folgt dem jüngsten verbleibenden Tag. |
 
 ### Befristete Vorgabe
 
@@ -168,3 +174,23 @@ eigenes Dashboard anlegen: neues Dashboard erstellen, Rohkonfigurations-Editor
 Links und Zurück-Pfeile der Kopie führen weiter zu `/heatnexus/`. Liegt die
 Kopie unter einer anderen Adresse, ersetze `/heatnexus/` im Text durch diese
 Adresse.
+
+## Mit Bordmitteln von Home Assistant
+
+### Warmwasserladungen zählen
+
+Die Steuerung zählt nicht, wie oft sie vom Heizen auf Warmwasser umschaltet.
+Dafür gibt es in Home Assistant den Helfer **Verlaufsstatistik**. Er wertet die
+Entität **WW-Ladepumpe** des Heizkreises aus: wie oft sie anläuft oder wie
+lange sie läuft.
+
+Angelegt wird er unter *Einstellungen → Geräte & Dienste → Helfer → Helfer
+erstellen → Verlaufsstatistik*:
+
+- Entität: die WW-Ladepumpe des Heizkreises
+- Zustand: *An* (`on`)
+- Typ: *Anzahl* für die Zahl der Ladungen, *Zeit* für die Ladedauer
+- Start {% raw %}`{{ today_at() }}`{% endraw %} und Ende {% raw %}`{{ now() }}`{% endraw %} für die Ladungen des Tages
+
+Nicht jede Anlage meldet die Ladepumpe. Fehlt die Entität, lässt sich nichts
+zählen.

@@ -1,4 +1,4 @@
-"""Der Systemstatus zeigt den SG-Ready-Zustand, wo eine Anlage ihn meldet."""
+"""Der Abschnitt „Regelung“ im Systemstatus zeigt den SG-Ready-Zustand, wo eine Anlage ihn meldet."""
 
 from __future__ import annotations
 
@@ -19,14 +19,13 @@ def _e(entity_id: str, name: str) -> dict:
 
 
 def _titel(entitaeten: list[dict]) -> dict[str, str]:
-    from custom_components.heatnexus.panel.daten import STATUS_EINZELN
-    from custom_components.heatnexus.panel.suche import zeilen_aus
+    from custom_components.heatnexus.panel.regelung import regelung
 
-    vorlage = STATUS_EINZELN
-    return {z["titel"]: z["entity"] for z in zeilen_aus(entitaeten, vorlage)}
+    anlage = {"teile": [{"id": "t", "name": "T", "fct_type": 9, "entitaeten": entitaeten}]}
+    return {z["titel"]: z["entity"] for z in regelung(anlage)["zeilen"]}
 
 
-def test_der_zustand_steht_im_systemstatus():
+def test_der_zustand_steht_in_der_regelung():
     zeilen = _titel([_e("select.sg", "SG Ready"), _e("sensor.sg", "SG Ready Status")])
     assert zeilen["SG Ready"] == "sensor.sg"
 

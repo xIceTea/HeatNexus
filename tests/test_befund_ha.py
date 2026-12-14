@@ -19,7 +19,7 @@ HEIZKREIS = "SN1-2-0"
 class Coordinator:
     label = "Anlage A"
     host = "192.0.2.10"
-    client = SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1")
+    client = SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", ist_touch=False)
 
     def __init__(self) -> None:
         """Ein Heizkreis und ein Kessel mit Zählern."""
@@ -369,6 +369,87 @@ async def test_pflege_wird_fortgeschrieben_und_erscheint(hass, anlage):
     assert any(a["art"] == "pflege" for a in sammler.stand()["abschnitte"])
 
 
+class HoerenderCoordinator(Coordinator):
+    """Wie `Coordinator`, ruft aber seine Zuhörer wie nach einem Abruf."""
+
+    def __init__(self) -> None:
+        """Ohne Zuhörer; der Sammler meldet sich beim Start an."""
+        super().__init__()
+        self.zuhoerer = []
+
+    def async_add_listener(self, rueckruf):
+        self.zuhoerer.append(rueckruf)
+        return lambda: self.zuhoerer.remove(rueckruf)
+
+    def abrufen(self) -> None:
+        for rueckruf in list(self.zuhoerer):
+            rueckruf()
+
+
+async def test_quittierte_pflege_gilt_ohne_takt_sofort(hass):
+    """Springt ein Restzähler nach oben, steht die Erledigung gleich im Stand, nicht erst im Takt."""
+    from datetime import date
+
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import pflegelauf
+
+    koordinator = HoerenderCoordinator()
+    verwaltung, eintrag = await _starten(hass, koordinator)
+    try:
+        sammler = next(iter(verwaltung.sammler.values()))
+        purowin_zaehler(sammler, rest="3")
+        pflegelauf.messen(koordinator, sammler.archiv, date(2026, 11, 20))
+        koordinator.abrufen()
+        assert "zuletzt" not in sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")
+        koordinator.data["oids"][f"{KESSEL}/39/92/0"] = "500"
+        koordinator.abrufen()
+        heute = dt_util.now().date().isoformat()
+        assert sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")["zuletzt"] == heute
+        befund = sammler.befund("SN1-1-0", "pflege_hauptreinigung")
+        assert befund["angaben"]["zuletzt"] == heute
+    finally:
+        await verwaltung.eintrag_stoppen(eintrag)
+    assert koordinator.zuhoerer == []
+
+
+def purowin_betriebsart(sammler, wert):
+    """Dem Kessel die Betriebsart `2/59` geben; `9` ist die Kaminkehrerfunktion."""
+    daten = sammler.coordinator.data
+    daten["devices"].append(
+        {
+            "type": "enum_sensor",
+            "id": "SN1-1-1-2-59-0",
+            "device_id": "SN1-1-0",
+            "prefix": KESSEL,
+            "oid": f"{KESSEL}/2/59/0",
+            "fct_type": 25,
+            "device_name": "PuroWIN",
+        }
+    )
+    daten["oids"][f"{KESSEL}/2/59/0"] = wert
+
+
+async def test_kaminkehrer_wird_je_tag_einmal_vermerkt(hass, anlage):
+    """Zwei Abrufe mit der Kaminkehrerfunktion am selben Tag ergeben einen Eintrag."""
+    from datetime import date
+
+    from custom_components.heatnexus.befund import pflegelauf
+
+    sammler = next(iter(anlage[0].sammler.values()))
+    purowin_betriebsart(sammler, "9")
+    pflegelauf.messen(sammler.coordinator, sammler.archiv, date(2026, 11, 20))
+    pflegelauf.messen(sammler.coordinator, sammler.archiv, date(2026, 11, 20))
+    eintrag = sammler.archiv.pflege_eintrag(KESSEL, "kaminkehrer")
+    assert eintrag["erledigt"] == [{"tag": "2026-11-20", "quelle": "sprung"}]
+    # Ohne die Kaminkehrerfunktion kommt kein weiterer Tag dazu.
+    sammler.coordinator.data["oids"][f"{KESSEL}/2/59/0"] = "2"
+    pflegelauf.messen(sammler.coordinator, sammler.archiv, date(2026, 11, 21))
+    assert sammler.archiv.pflege_eintrag(KESSEL, "kaminkehrer")["erledigt"] == [
+        {"tag": "2026-11-20", "quelle": "sprung"}
+    ]
+
+
 async def test_pflege_entitaeten_gelten_nicht_als_verwaist(hass, anlage):
     from custom_components.heatnexus import verwaiste
 
@@ -423,6 +504,66 @@ async def test_logwin_taste_traegt_heute_ein(hass, anlage):
     termin = next(s for s in termine if s.unique_id == "SN1-65-0-befund-pflege-asche")
     termin.hass = hass
     assert termin.native_value is not None
+
+
+async def test_taste_datum_und_loeschdienst_fuehren_die_liste(hass, anlage):
+    """Taste und Datum tragen mit ihrer Herkunft ein; das Datum korrigiert, der Dienst löscht."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    logwin(sammler)
+    tasten, daten = [], []
+    pe.anmelden_taste(hass, eintrag, tasten.extend)
+    pe.anmelden_datum(hass, eintrag, daten.extend)
+    plattform = MockEntityPlatform(hass, domain="date", platform_name="heatnexus")
+    plattform.config_entry = eintrag
+    await plattform.async_add_entities(daten)
+    pe.dienst_anmelden(plattform.async_register_entity_service)
+    asche = next(t for t in tasten if "asche" in t.unique_id)
+    asche.hass = hass
+    datum = next(d for d in daten if d.unique_id == "SN1-65-0-pflege-asche-zuletzt")
+    heute = dt_util.now().date()
+    gestern = heute - timedelta(days=1)
+
+    def liste():
+        return sammler.archiv.pflege_eintrag("/1/65/0", "asche")["erledigt"]
+
+    await datum.async_set_value(heute - timedelta(days=30))
+    await asche.async_press()
+    assert [e["quelle"] for e in liste()] == ["nachgetragen", "taste"]
+    await datum.async_set_value(gestern)
+    assert liste() == [
+        {"tag": str(heute - timedelta(days=30)), "quelle": "nachgetragen"},
+        {"tag": str(gestern), "quelle": "nachgetragen"},
+    ]
+    await hass.services.async_call(
+        "heatnexus",
+        "pflege_erledigung_loeschen",
+        {"tag": str(gestern)},
+        target={"entity_id": datum.entity_id},
+        blocking=True,
+    )
+    assert [e["tag"] for e in liste()] == [str(heute - timedelta(days=30))]
+    assert datum.native_value == heute - timedelta(days=30)
+    # Ein Tag, der nicht in der Liste steht, ändert nichts.
+    from homeassistant.exceptions import ServiceValidationError
+
+    with pytest.raises(ServiceValidationError) as fehler:
+        await hass.services.async_call(
+            "heatnexus",
+            "pflege_erledigung_loeschen",
+            {"tag": str(heute - timedelta(days=3))},
+            target={"entity_id": datum.entity_id},
+            blocking=True,
+        )
+    assert fehler.value.translation_key == "erledigung_unbekannt"
+    assert [e["tag"] for e in liste()] == [str(heute - timedelta(days=30))]
 
 
 async def test_purowin_bekommt_keine_taste(hass, anlage):
@@ -515,9 +656,11 @@ async def test_brennstoff_vorrat_lieferung_und_reichweite(hass, anlage):
     assert vorrat.native_value == 10.0
     reichweite = sensoren[0]
     reichweite.hass = hass
-    assert reichweite.native_value == heute + timedelta(days=56)
+    assert reichweite.native_value == heute + timedelta(days=50)
     await vorrat.async_geliefert(menge=20.0, rest=5.0)
     assert vorrat.native_value == 25.0
+    # Die Kennungen stehen am Sensor; ein eingetragener Bestand gehört nicht dazu.
+    assert [e["id"] for e in reichweite.extra_state_attributes["lieferungen"]] == [2]
 
 
 def test_lieferung_speichert_nur_eigene_werte():
@@ -552,7 +695,7 @@ async def brennstoffzahlen(hass, anlage):
     plattform = MockEntityPlatform(hass, domain="number", platform_name="heatnexus")
     plattform.config_entry = eintrag
     await plattform.async_add_entities(zahlen)
-    be.dienst_anmelden(plattform)
+    be.dienst_anmelden(plattform.async_register_entity_service)
     vorrat = next(z for z in zahlen if z.unique_id.endswith("vorrat"))
     heizwert = next(z for z in zahlen if z.unique_id.endswith("heizwert"))
     return sammler, vorrat, heizwert
@@ -577,6 +720,184 @@ async def test_dienst_traegt_die_lieferung_in_den_vorrat_ein(hass, brennstoffzah
     sammler, vorrat, _ = brennstoffzahlen
     await _liefern(hass, vorrat.entity_id, menge=20.0, rest=5.0)
     assert sammler.archiv.lager(KESSEL)["bestand"] == 25.0
+
+
+async def test_dienst_merkt_die_anzahl_der_saecke(hass, brennstoffzahlen):
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=0.99, saecke=66)
+    assert sammler.archiv.lager(KESSEL)["lieferungen"][-1]["saecke"] == 66
+
+
+async def test_dienst_merkt_preis_und_notiz(hass, brennstoffzahlen):
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, preis=960.0, notiz="Firma A")
+    lieferung = sammler.archiv.lager(KESSEL)["lieferungen"][-1]
+    assert (lieferung["preis"], lieferung["notiz"]) == (960.0, "Firma A")
+
+
+async def test_lieferung_aendern_und_loeschen_per_dienst(hass, brennstoffzahlen):
+    """Bearbeiten ändert nur die genannte Lieferung; Löschen der letzten nimmt ihre Menge zurück."""
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, rest=0.0)
+    await _liefern(hass, vorrat.entity_id, menge=4.0)
+    ziel = {"entity_id": vorrat.entity_id}
+    await hass.services.async_call(
+        "heatnexus",
+        "brennstoff_lieferung_aendern",
+        {"lieferung": 1, "preis": 900.0},
+        target=ziel,
+        blocking=True,
+    )
+    lager = sammler.archiv.lager(KESSEL)
+    assert lager["lieferungen"][0]["preis"] == 900.0
+    bestand = lager["bestand"]
+    await hass.services.async_call(
+        "heatnexus", "brennstoff_lieferung_loeschen", {"lieferung": 2}, target=ziel, blocking=True
+    )
+    lager = sammler.archiv.lager(KESSEL)
+    assert len(lager["lieferungen"]) == 1
+    assert lager["bestand"] == pytest.approx(bestand - 4.0)
+
+
+async def test_lieferung_per_dienst_nur_fuer_echte_lieferungen(hass, brennstoffzahlen):
+    """Eine unbekannte Kennung und ein eingetragener Bestand werden mit Meldung abgewiesen."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, preis=900.0)
+    await vorrat.async_set_native_value(2.0)
+    ziel = {"entity_id": vorrat.entity_id}
+    for kennung in (2, 7):
+        with pytest.raises(ServiceValidationError) as fehler:
+            await hass.services.async_call(
+                "heatnexus",
+                "brennstoff_lieferung_loeschen",
+                {"lieferung": kennung},
+                target=ziel,
+                blocking=True,
+            )
+        assert fehler.value.translation_key == "lieferung_unbekannt"
+    await hass.services.async_call(
+        "heatnexus",
+        "brennstoff_lieferung_aendern",
+        {"lieferung": 1, "preis": None},
+        target=ziel,
+        blocking=True,
+    )
+    assert "preis" not in sammler.archiv.lager(KESSEL)["lieferungen"][0]
+
+
+async def test_lieferdatum_per_dienst_waehlbar_aber_nicht_in_der_zukunft(hass, brennstoffzahlen):
+    from datetime import timedelta
+
+    from homeassistant.exceptions import ServiceValidationError
+    from homeassistant.util import dt as dt_util
+
+    sammler, vorrat, _ = brennstoffzahlen
+    heute = dt_util.now().date()
+    await _liefern(hass, vorrat.entity_id, menge=3.0, tag=str(heute - timedelta(days=3)))
+    assert sammler.archiv.lager(KESSEL)["lieferungen"][-1]["tag"] == str(heute - timedelta(days=3))
+    await hass.services.async_call(
+        "heatnexus",
+        "brennstoff_lieferung_aendern",
+        {"lieferung": 1, "tag": str(heute - timedelta(days=5))},
+        target={"entity_id": vorrat.entity_id},
+        blocking=True,
+    )
+    assert sammler.archiv.lager(KESSEL)["lieferungen"][-1]["tag"] == str(heute - timedelta(days=5))
+    with pytest.raises(ServiceValidationError) as fehler:
+        await _liefern(hass, vorrat.entity_id, menge=1.0, tag=str(heute + timedelta(days=1)))
+    assert fehler.value.translation_key == "lieferdatum_zukunft"
+
+
+async def test_ein_rest_gilt_nur_fuer_eine_lieferung_von_heute(hass, brennstoffzahlen):
+    """Ein Rest ist ein Stand von heute; mit älterem Liefertag verfälschte er Vorrat und Korrektur."""
+    from datetime import timedelta
+
+    from homeassistant.exceptions import ServiceValidationError
+    from homeassistant.util import dt as dt_util
+
+    sammler, vorrat, _ = brennstoffzahlen
+    gestern = str(dt_util.now().date() - timedelta(days=1))
+    with pytest.raises(ServiceValidationError) as fehler:
+        await _liefern(hass, vorrat.entity_id, menge=5.0, rest=1.0, tag=gestern)
+    assert fehler.value.translation_key == "rest_nur_heute"
+    assert sammler.archiv.lager(KESSEL) == {}
+    await _liefern(hass, vorrat.entity_id, menge=5.0, rest=1.0)
+    with pytest.raises(ServiceValidationError) as fehler:
+        await hass.services.async_call(
+            "heatnexus",
+            "brennstoff_lieferung_aendern",
+            {"lieferung": 1, "tag": gestern},
+            target={"entity_id": vorrat.entity_id},
+            blocking=True,
+        )
+    assert fehler.value.translation_key == "rest_nur_heute"
+
+
+@pytest.mark.parametrize(
+    "daten",
+    [
+        {"menge": float("inf")},
+        {"menge": "nan"},
+        {"menge": 1.0, "rest": float("inf")},
+        {"menge": 1.0, "preis": float("inf")},
+        {"menge": 100000.5},
+    ],
+)
+async def test_dienst_lehnt_unsinnige_zahlen_ab(hass, brennstoffzahlen, daten):
+    """Unendlich, keine Zahl, über dem Eingabefeld oder ein halber Sack: nichts wird eingetragen."""
+    import voluptuous as vol
+
+    sammler, vorrat, _ = brennstoffzahlen
+    with pytest.raises(vol.Invalid):
+        await _liefern(hass, vorrat.entity_id, **daten)
+    assert sammler.archiv.lager(KESSEL) == {}
+
+
+@pytest.mark.parametrize(
+    ("dienst", "daten", "schluessel"),
+    [
+        ("brennstoff_geliefert", {"menge": 1.0, "saecke": 2.5}, "saecke_keine_ganze_zahl"),
+        ("brennstoff_geliefert", {"menge": 1.0, "saecke": float("inf")}, "saecke_keine_ganze_zahl"),
+        ("brennstoff_lieferung_aendern", {"lieferung": float("inf")}, "lieferung_unbekannt"),
+        ("brennstoff_lieferung_loeschen", {"lieferung": float("inf")}, "lieferung_unbekannt"),
+        ("brennstoff_lieferung_loeschen", {"lieferung": 1.5}, "lieferung_unbekannt"),
+    ],
+)
+async def test_gezaehlte_werte_ohne_ganze_zahl_als_uebersetzter_fehler(
+    hass, brennstoffzahlen, dienst, daten, schluessel
+):
+    """Ein halber Sack oder eine unendliche Kennung: Hinweis in der Sprache des Nutzers, nichts geändert."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, rest=0.0)
+    vorher = sammler.archiv.lager(KESSEL)
+    with pytest.raises(ServiceValidationError) as fehler:
+        await hass.services.async_call(
+            "heatnexus", dienst, daten, target={"entity_id": vorrat.entity_id}, blocking=True
+        )
+    assert fehler.value.translation_key == schluessel
+    assert sammler.archiv.lager(KESSEL) == vorher
+
+
+@pytest.mark.parametrize("daten", [{"menge": float("inf")}, {"preis": float("inf")}])
+async def test_lieferung_aendern_lehnt_unendlich_ab(hass, brennstoffzahlen, daten):
+    import voluptuous as vol
+
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0, rest=0.0)
+    lieferung = sammler.archiv.lager(KESSEL)["lieferungen"][-1]
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(
+            "heatnexus",
+            "brennstoff_lieferung_aendern",
+            {"lieferung": lieferung["id"], **daten},
+            target={"entity_id": vorrat.entity_id},
+            blocking=True,
+        )
+    assert sammler.archiv.lager(KESSEL)["lieferungen"][-1] == lieferung
 
 
 async def test_dienst_lehnt_eine_andere_zahl_ab(hass, brennstoffzahlen):
@@ -624,6 +945,283 @@ async def test_gezaehlter_bestand_korrigiert_die_rechnung(hass, anlage):
     assert lager["bestand"] == 5.0
     assert lager["seit"] == heute.isoformat()
     assert lager["korrekturen"] == [2.0]
+
+
+WARNLEVEL = f"{KESSEL}/43/77/0"
+BEFUELLGRAD = f"{KESSEL}/43/78/0"
+
+
+class _Lagerclient:
+    """Schreibt und liest das Warnlevel; `gelesen` ersetzt den Wert, den die Anlage meldet."""
+
+    def __init__(self, gelesen: str | None = None, fehler: Exception | None = None) -> None:
+        self.geschrieben: list[tuple[str, str]] = []
+        self.gelesen = gelesen
+        self.fehler = fehler
+
+    def steuerung_kennung(self) -> str:
+        return "steuerung-SN1"
+
+    async def update(self, oid: str, wert: str) -> None:
+        if self.fehler:
+            raise self.fehler
+        self.geschrieben.append((oid, wert))
+
+    async def nachlesen(self, oid: str) -> str | None:
+        if self.gelesen is not None:
+            return self.gelesen
+        return self.geschrieben[-1][1] if self.geschrieben else None
+
+
+def biowin_lager(sammler, client: _Lagerclient, warnlevel: str | None = "1.7") -> None:
+    """Die Fixture-Anlage wird zur BioWIN; mit `warnlevel` führt sie das Warnlevel Lagerraum."""
+    koordinator = sammler.coordinator
+    koordinator.client = client
+    koordinator.nachgefasst = []
+    koordinator.nachfassen = lambda oids, **_: koordinator.nachgefasst.extend(oids)
+    koordinator.async_update_listeners = lambda: None
+    daten = koordinator.data
+    daten["devices"].append(
+        {
+            "type": "sensor",
+            "id": "SN1-1-1-0-11-0",
+            "device_id": "SN1-1-0",
+            "oid": f"{KESSEL}/0/11/0",
+            "fct_type": 9,
+            "device_name": "BioWIN",
+        }
+    )
+    daten["oids"][f"{KESSEL}/0/11/0"] = "120"
+    if warnlevel is None:
+        return
+    daten["devices"].append(
+        {
+            "type": "number",
+            "id": "SN1-1-1-43-77-0",
+            "device_id": "SN1-1-0",
+            "oid": WARNLEVEL,
+            "fct_type": 9,
+        }
+    )
+    daten["oids"] |= {WARNLEVEL: warnlevel, BEFUELLGRAD: "12"}
+
+
+async def _biowin_vorrat(hass, anlage, client: _Lagerclient, warnlevel: str | None = "1.7"):
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    biowin_lager(sammler, client, warnlevel)
+    zahlen = []
+    be.anmelden_number(hass, eintrag, zahlen.extend)
+    vorrat = next(z for z in zahlen if z.unique_id.endswith("vorrat"))
+    vorrat.hass = hass
+    return sammler, vorrat
+
+
+async def test_lieferung_setzt_das_warnlevel_lagerraum(hass, anlage):
+    """Rest und Lieferung gehen als Warnlevel an die Steuerung."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    await vorrat.async_geliefert(menge=5.5, rest=1.2)
+
+    assert client.geschrieben == [(WARNLEVEL, "6.7")]
+    assert sammler.coordinator.data["oids"][WARNLEVEL] == "6.7"
+    # Den Befüllgrad liest die Schreibfolge des Koordinators als Folgewert, nicht der Befund.
+    assert BEFUELLGRAD not in sammler.coordinator.nachgefasst
+
+
+async def test_ein_fehler_beim_anzeigen_wird_protokolliert(hass, anlage, caplog):
+    """Das Warnlevel steht an der Steuerung; ein Fehler der Anzeige bricht den Dienst nicht ab."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    def scheitert():
+        raise RuntimeError("Anzeige kaputt")
+
+    sammler.coordinator.async_update_listeners = scheitert
+
+    await vorrat.async_geliefert(menge=5.5, rest=1.2)
+
+    assert sammler.coordinator.data["oids"][WARNLEVEL] == "6.7"
+    assert "Anzeige kaputt" in caplog.text
+
+
+async def test_ohne_rest_gilt_der_gerechnete_vorrat(hass, anlage):
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    sammler.archiv.lager_setzen(KESSEL, {"bestand": 2.04, "seit": "2026-11-30"})
+
+    await vorrat.async_geliefert(menge=3.0)
+
+    assert client.geschrieben == [(WARNLEVEL, "5.0")]
+
+
+async def test_ueber_30_t_wird_das_warnlevel_begrenzt(hass, anlage):
+    client = _Lagerclient()
+    _, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    await vorrat.async_geliefert(menge=28.0, rest=4.0)
+
+    assert client.geschrieben == [(WARNLEVEL, "30.0")]
+    assert vorrat.native_value == 32.0
+
+
+async def test_ohne_warnlevel_an_der_anlage_wird_nichts_geschrieben(hass, anlage):
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client, warnlevel=None)
+
+    await vorrat.async_geliefert(menge=5.0, rest=1.0)
+
+    assert client.geschrieben == []
+    assert sammler.archiv.lager(KESSEL)["bestand"] == 6.0
+
+
+async def test_gezaehlter_vorrat_schreibt_kein_warnlevel(hass, anlage):
+    """Nur eine Befüllung setzt den Befüllgrad zurück; ein gezählter Stand ist keine."""
+    client = _Lagerclient()
+    _, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    await vorrat.async_set_native_value(3.0)
+
+    assert client.geschrieben == []
+
+
+@pytest.mark.parametrize(
+    "client",
+    [
+        _Lagerclient(gelesen="1.7"),
+        _Lagerclient(gelesen=None, fehler=RuntimeError("abgelehnt")),
+    ],
+    ids=["anlage_meldet_alten_wert", "schreiben_scheitert"],
+)
+async def test_schreibfehler_wird_gemeldet_und_der_vorrat_bleibt(hass, anlage, monkeypatch, client):
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.heatnexus.befund import lagerraum
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    monkeypatch.setattr(lagerraum, "NACHLESE_PAUSE_S", 0)
+    if client.fehler:
+        client.fehler = WindhagerWriteError("abgelehnt")
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+
+    with pytest.raises(HomeAssistantError) as fehler:
+        await vorrat.async_geliefert(menge=5.0, rest=1.0)
+
+    assert fehler.value.translation_key == "warnlevel_nicht_geschrieben"
+    assert fehler.value.translation_placeholders == {"wert": "6.0"}
+    assert sammler.archiv.lager(KESSEL)["bestand"] == 6.0
+
+
+async def test_loeschen_setzt_das_warnlevel_auf_den_vorrat_davor(hass, anlage):
+    """6,7 t, Lieferung 2 t, gelöscht: Das Warnlevel folgt dem Vorrat zurück auf 6,7 t."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_set_native_value(6.7)
+    await vorrat.async_geliefert(menge=2.0)
+    kennung = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+
+    await vorrat.async_lieferung_loeschen(kennung)
+
+    assert client.geschrieben == [(WARNLEVEL, "8.7"), (WARNLEVEL, "6.7")]
+    assert vorrat.native_value == 6.7
+
+
+async def test_eine_neue_menge_setzt_das_warnlevel_neu(hass, anlage):
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_geliefert(menge=5.5, rest=1.2)
+    kennung = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+
+    await vorrat.async_lieferung_aendern(kennung, menge=3.5)
+
+    assert client.geschrieben == [(WARNLEVEL, "6.7"), (WARNLEVEL, "4.7")]
+
+
+async def test_ohne_neuen_vorrat_bleibt_das_warnlevel(hass, anlage):
+    """Preis allein oder eine Lieferung hinter einem späteren Rest ändern den Vorrat nicht."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_geliefert(menge=5.0, rest=1.0)
+    erste = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+    await vorrat.async_geliefert(menge=2.0, rest=4.0)
+    client.geschrieben.clear()
+
+    await vorrat.async_lieferung_aendern(erste, preis=900.0)
+    await vorrat.async_lieferung_aendern(erste, menge=3.0)
+    await vorrat.async_lieferung_loeschen(erste)
+
+    assert client.geschrieben == []
+    assert vorrat.native_value == 6.0
+
+
+async def test_eine_aeltere_lieferung_setzt_das_warnlevel_nicht(hass, anlage):
+    """Das Warnlevel gilt der letzten Befüllung; es setzt den Befüllgrad Lagerraum auf 100 %."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_geliefert(menge=5.0, rest=1.0)
+    erste = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+    await vorrat.async_geliefert(menge=2.0)
+    client.geschrieben.clear()
+
+    await vorrat.async_lieferung_aendern(erste, menge=3.0)
+    await vorrat.async_lieferung_loeschen(erste)
+
+    assert client.geschrieben == []
+    assert vorrat.native_value == 3.0
+
+
+async def test_ohne_vorrat_nach_dem_loeschen_bleibt_das_warnlevel(hass, anlage):
+    """Die einzige Lieferung ohne Rest gelöscht: Der Vorrat ist unbekannt, das Warnlevel bleibt."""
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client)
+    await vorrat.async_geliefert(menge=2.0)
+    kennung = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+    client.geschrieben.clear()
+
+    await vorrat.async_lieferung_loeschen(kennung)
+
+    assert client.geschrieben == []
+
+
+async def test_korrektur_ohne_warnlevel_an_der_anlage_schreibt_nichts(hass, anlage):
+    client = _Lagerclient()
+    sammler, vorrat = await _biowin_vorrat(hass, anlage, client, warnlevel=None)
+    await vorrat.async_geliefert(menge=5.0, rest=1.0)
+    kennung = sammler.archiv.lager(KESSEL)["lieferung_zaehler"]
+
+    await vorrat.async_lieferung_aendern(kennung, menge=3.0)
+    await vorrat.async_lieferung_loeschen(kennung)
+
+    assert client.geschrieben == []
+
+
+def test_vorgabe_nennt_den_lagerraum_nur_mit_warnlevel(hass):
+    from custom_components.heatnexus.befund.abgasziele import AbgasZiel
+    from custom_components.heatnexus.befund.brennstofflauf import vorgabe
+
+    koordinator = Coordinator()
+    biowin_lager(SimpleNamespace(coordinator=koordinator), _Lagerclient())
+    ziel = AbgasZiel(KESSEL, "SN1-1-0", 9, False, "hauptreinigung")
+    assert vorgabe(koordinator, ziel)["lagerraum"] == {"hoechst": 30.0}
+
+    ohne = Coordinator()
+    biowin_lager(SimpleNamespace(coordinator=ohne), _Lagerclient(), warnlevel=None)
+    assert "lagerraum" not in vorgabe(ohne, ziel)
+
+
+def test_befund_traegt_den_lagerraum_in_die_angaben():
+    from datetime import date
+
+    from custom_components.heatnexus.befund import brennstoff
+
+    lager = {"art": "pellets", "lagerraum": {"hoechst": 30.0}}
+    assert brennstoff.befund(lager, {}, date(2026, 12, 1)).angaben["lagerraum"] == {"hoechst": 30.0}
+    lager |= {"bestand": 3.0, "seit": "2026-12-01"}
+    angaben = brennstoff.befund(lager, {}, date(2026, 12, 1)).angaben
+    assert angaben["lagerraum"] == {"hoechst": 30.0, "gebucht": 3.0, "verbraucht": 0.0}
 
 
 async def test_karten_tragen_ihre_eingabe(hass, anlage):
@@ -746,9 +1344,11 @@ async def test_waermepumpe_meldet_ihre_adressen_zum_abruf(hass, anlage):
     jetzt = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
     await sammler.messen(jetzt)
     await sammler.messen(jetzt + timedelta(minutes=5))
-    erwartet = {f"{AEROWIN}{a}" for a in ("/52/12/0", "/52/15/0", "/50/6/0", "/50/26/0")}
-    assert erwartet | {f"{AEROWIN}/52/62/0"} == set(angemeldet)
-    assert len(angemeldet) == 5
+    temperaturen = ("/52/12/0", "/52/15/0", "/50/6/0", "/50/26/0", "/52/62/0")
+    zaehler = ("/52/60/0", "/52/87/0", "/52/51/0")
+    erwartet = {f"{AEROWIN}{a}" for a in temperaturen + zaehler}
+    assert erwartet == {o for o in angemeldet if o.startswith(AEROWIN)}
+    assert len(angemeldet) == len(set(angemeldet))
     assert klassen == {"befund"}
     await sammler.beenden()
     assert sorted(abgemeldet) == sorted(angemeldet)
@@ -817,19 +1417,50 @@ async def test_heizraum_fuehler_geht_in_den_abgaswaechter(hass, anlage):
     assert sammler._heizraum() == pytest.approx(15.0)
 
 
-async def test_abgas_aus_langzeitstatistik_nachgerechnet(hass, anlage):
+def _tag_vor(tage: int) -> str:
+    from homeassistant.util import dt as dt_util
+
+    return (dt_util.now().date() - timedelta(days=tage)).isoformat()
+
+
+def _stunde_vor(tage: int, stunde: int):
+    """Beginn einer Stunde vor `tage` Tagen in Ortszeit, wie ihn die Langzeitstatistik liefert."""
+    from datetime import date, datetime, time
+
+    from homeassistant.util import dt as dt_util
+
+    tag = date.fromisoformat(_tag_vor(tage))
+    return datetime.combine(tag, time(stunde), dt_util.get_default_time_zone())
+
+
+async def _abgas_nachrechnen(hass, sammler, monkeypatch, namen, statistik) -> int:
+    """Der Sammler rechnet nur den Abgasteil nach, aus dieser Statistik je Adresse."""
+    from custom_components.heatnexus.befund import laufzeit
+
+    hass.config.components.add("recorder")
+    monkeypatch.setattr(laufzeit, "_entitaet", lambda _r, _d, adresse: namen.get(adresse))
+
+    async def holen(ids, arten=None):
+        return {e: statistik[e] for e in ids if e in statistik}
+
+    monkeypatch.setattr(sammler, "_statistik", holen)
+    sammler.archiv.nachgerechnet = laufzeit.NACHRECHNEN | {"abgas": 0}
+    return await sammler.nachrechnen()
+
+
+async def test_abgas_aus_langzeitstatistik_nachgerechnet(hass, anlage, monkeypatch):
     """Stunden mit durchgehender Modulation werden zu Abgastagen; ein vorhandener Tag bleibt."""
     from custom_components.heatnexus.befund import abgaslauf
 
     verwaltung, _ = anlage
     sammler = next(iter(verwaltung.sammler.values()))
     purowin_abgas(sammler)
-    sammler.archiv.abgas_setzen(KESSEL, {"2026-10-02": {"50": [10.0, 1, 0.0, 0, 80.0]}})
+    sammler.archiv.abgas_setzen(KESSEL, {_tag_vor(2): {"50": [10.0, 1, 0.0, 0, 80.0]}})
 
     def zeile(stunde, mean, lo=None, hi=None):
         return {"start": stunde, "mean": mean, "min": lo, "max": hi}
 
-    stunden = ["2026-10-01 10", "2026-10-01 11", "2026-10-02 10"]
+    stunden = [_stunde_vor(3, 10), _stunde_vor(3, 11), _stunde_vor(2, 10)]
     statistik = {
         "e.leistung": [zeile(s, 55.0, 50.0, 58.0) for s in stunden],
         "e.abgas": [zeile(s, 120.0) for s in stunden],
@@ -837,27 +1468,16 @@ async def test_abgas_aus_langzeitstatistik_nachgerechnet(hass, anlage):
         "e.o2": [zeile(s, 7.0, 6.5, 7.5) for s in stunden],
     }
 
-    async def holen(ids, arten):
-        assert arten == {"mean", "min", "max"}
-        return statistik
-
     namen = {"/0/9/0": "e.leistung", "/0/11/0": "e.abgas", "/0/7/0": "e.kessel", "/0/42/0": "e.o2"}
-    neu = await abgaslauf.nachrechnen(
-        sammler.coordinator,
-        sammler.archiv,
-        lambda device_id, adresse: namen.get(adresse),
-        holen,
-        lambda z: z["start"],
-        "2026-11-30",
-    )
+    neu = await _abgas_nachrechnen(hass, sammler, monkeypatch, namen, statistik)
     tage = sammler.archiv.abgas_tage(KESSEL)
     assert neu == 2
-    assert tage["2026-10-01"]["50"][:2] == [1200.0, 24]
-    assert tage["2026-10-02"]["50"][:2] == [10.0, 1]
-    assert sammler.archiv.pflege_eintrag(KESSEL, abgaslauf.NACHGERECHNET) == {"bis": "2026-10-01"}
+    assert tage[_tag_vor(3)]["50"][:2] == [1200.0, 24]
+    assert tage[_tag_vor(2)]["50"][:2] == [10.0, 1]
+    assert sammler.archiv.pflege_eintrag(KESSEL, abgaslauf.NACHGERECHNET) == {"bis": _tag_vor(3)}
 
 
-async def test_nachgerechnete_abgastage_entstehen_neu(hass, anlage):
+async def test_nachgerechnete_abgastage_entstehen_neu(hass, anlage, monkeypatch):
     """Ein früher nachgerechneter Tag wird verworfen und aus der Statistik neu gebildet."""
     from custom_components.heatnexus.befund import abgaslauf
 
@@ -867,34 +1487,25 @@ async def test_nachgerechnete_abgastage_entstehen_neu(hass, anlage):
     sammler.archiv.abgas_setzen(
         KESSEL,
         {
-            "2026-10-01": {"90": [5.0, 12, 0.0, 0, 70.0]},
-            "2026-10-05": {"50": [40.0, 1, 0.0, 0, 110.0]},
+            _tag_vor(10): {"90": [5.0, 12, 0.0, 0, 70.0]},
+            _tag_vor(6): {"50": [40.0, 1, 0.0, 0, 110.0]},
         },
     )
-    sammler.archiv.pflege_setzen(KESSEL, abgaslauf.NACHGERECHNET, {"bis": "2026-10-01"})
+    sammler.archiv.pflege_setzen(KESSEL, abgaslauf.NACHGERECHNET, {"bis": _tag_vor(10)})
+    beginn = _stunde_vor(10, 10)
     statistik = {
-        "e.leistung": [{"start": "2026-10-01 10", "mean": 55.0, "min": 50.0, "max": 58.0}],
-        "e.abgas": [{"start": "2026-10-01 10", "mean": 120.0}],
-        "e.kessel": [{"start": "2026-10-01 10", "mean": 70.0}],
-        "e.o2": [{"start": "2026-10-01 10", "mean": 7.0, "max": 7.5}],
+        "e.leistung": [{"start": beginn, "mean": 55.0, "min": 50.0, "max": 58.0}],
+        "e.abgas": [{"start": beginn, "mean": 120.0}],
+        "e.kessel": [{"start": beginn, "mean": 70.0}],
+        "e.o2": [{"start": beginn, "mean": 7.0, "max": 7.5}],
     }
 
-    async def holen(ids, arten):
-        return statistik
-
     namen = {"/0/9/0": "e.leistung", "/0/11/0": "e.abgas", "/0/7/0": "e.kessel", "/0/42/0": "e.o2"}
-    await abgaslauf.nachrechnen(
-        sammler.coordinator,
-        sammler.archiv,
-        lambda device_id, adresse: namen.get(adresse),
-        holen,
-        lambda z: z["start"],
-        "2026-11-30",
-    )
+    await _abgas_nachrechnen(hass, sammler, monkeypatch, namen, statistik)
     tage = sammler.archiv.abgas_tage(KESSEL)
-    assert set(tage["2026-10-01"]) == {"50"}
-    assert tage["2026-10-01"]["50"][:2] == [600.0, 12]
-    assert tage["2026-10-05"]["50"][:2] == [40.0, 1]
+    assert set(tage[_tag_vor(10)]) == {"50"}
+    assert tage[_tag_vor(10)]["50"][:2] == [600.0, 12]
+    assert tage[_tag_vor(6)]["50"][:2] == [40.0, 1]
 
 
 def test_waermepumpe_27_waehlt_zaehler_der_ebenen():
@@ -917,6 +1528,41 @@ def test_waermepumpe_27_waehlt_zaehler_der_ebenen():
     assert (ziel.waerme, ziel.strom, ziel.kuehlen) == ("/60/18/0", "/52/81/0", "/60/19/0")
     assert ziel.einheit == {"/60/18/0": "MWh", "/52/81/0": "kWh", "/60/19/0": "MWh"}
     assert "/1/61/0/56/5/0" in waermepumpelauf.abruf(koordinator)
+
+
+@pytest.mark.parametrize(
+    ("werte", "eheiz"),
+    [
+        ({"56/6": "4"}, True),
+        ({"56/6": "3"}, False),
+        ({"56/5": "0", "56/6": "4"}, False),
+        ({"56/5": "2"}, True),
+    ],
+    ids=["phase_4", "phase_3", "stufe_gilt_vor_phase", "nur_stufe"],
+)
+def test_e_heizungstag_faellt_auf_die_phase_zurueck(werte, eheiz):
+    """Ohne `56/5` Aktuelle Stufe E-Heizung zählt der Tag, an dem `56/6` Betriebsphase 4 meldet."""
+    from datetime import datetime
+
+    from custom_components.heatnexus.befund import waermepumpelauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    def d(gnmn: str, unit: str | None = None) -> dict:
+        return {
+            "type": "sensor",
+            "oid": f"/1/61/0/{gnmn}/0",
+            "device_id": "SN1-61-0",
+            "fct_type": 27,
+            "unit": unit,
+        }
+
+    adressen = [("60/18", "MWh"), ("52/81", "kWh"), ("52/50", "h"), ("50/70", None)]
+    oids = {f"/1/61/0/{gnmn}/0": wert for gnmn, wert in werte.items()}
+    koordinator = SimpleNamespace(data={"devices": [d(*a) for a in adressen], "oids": oids})
+    archiv = Archiv()
+    waermepumpelauf.messen(koordinator, archiv, {}, datetime(2026, 12, 1, 12))
+    assert archiv.wp_tage("/1/61/0")["2026-12-01"].get("eheiz", False) is eheiz
+    assert "/1/61/0/56/6/0" in waermepumpelauf.abruf(koordinator)
 
 
 async def test_abgas_o2_ohne_entitaet_wird_gelesen(hass, anlage):
@@ -954,7 +1600,7 @@ async def test_abgas_o2_ohne_entitaet_bleibt_nach_neustart_bekannt(hass, anlage)
     sammler.archiv = Archiv.aus_dict(sammler.archiv.als_dict())
     del daten["oids"][f"{KESSEL}/0/42/0"]
     sammler.coordinator.client = SimpleNamespace(
-        steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True
+        steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
     )
     registry = er.async_get(hass)
     verlust = registry.async_get_or_create(
@@ -969,32 +1615,22 @@ async def test_abgas_o2_ohne_entitaet_bleibt_nach_neustart_bekannt(hass, anlage)
     assert "SN1-1-0-befund-abgasverlust" in {s.unique_id for s in angelegt}
 
 
-async def test_abgas_ohne_o2_statistik_wird_nicht_nachgerechnet(hass, anlage):
+async def test_abgas_ohne_o2_statistik_wird_nicht_nachgerechnet(hass, anlage, monkeypatch):
     """Ohne O2 trennt die Statistik Anheizen nicht von Modulation; der Bezug entsteht im Takt."""
     from custom_components.heatnexus.befund import abgaslauf
 
     verwaltung, _ = anlage
     sammler = next(iter(verwaltung.sammler.values()))
     purowin_abgas(sammler)
-    stunden = ["2026-10-01 10", "2026-10-01 11"]
+    stunden = [_stunde_vor(3, 10), _stunde_vor(3, 11)]
     statistik = {
         "e.leistung": [{"start": s, "mean": 100.0, "min": 100.0, "max": 100.0} for s in stunden],
         "e.abgas": [{"start": s, "mean": 60.0} for s in stunden],
         "e.kessel": [{"start": s, "mean": 62.0} for s in stunden],
     }
 
-    async def holen(ids, arten):
-        return {e: statistik[e] for e in ids if e in statistik}
-
     namen = {"/0/9/0": "e.leistung", "/0/11/0": "e.abgas", "/0/7/0": "e.kessel"}
-    neu = await abgaslauf.nachrechnen(
-        sammler.coordinator,
-        sammler.archiv,
-        lambda device_id, adresse: namen.get(adresse),
-        holen,
-        lambda z: z["start"],
-        "2026-11-30",
-    )
+    neu = await _abgas_nachrechnen(hass, sammler, monkeypatch, namen, statistik)
     assert neu == 0
     assert sammler.archiv.abgas_tage(KESSEL) == {}
     assert sammler.archiv.pflege_eintrag(KESSEL, abgaslauf.NACHGERECHNET) == {}
@@ -1015,3 +1651,267 @@ async def test_ein_fehler_bei_den_kennungen_haelt_den_stand_nicht_auf(hass, anla
     sammler.aktualisieren()
     assert sammler.letzter is not None
     sammler.nachziehen()
+
+
+def _datei_anlegen(pfad: str) -> None:
+    from pathlib import Path
+
+    datei = Path(pfad)
+    datei.parent.mkdir(parents=True, exist_ok=True)
+    datei.write_text('{"version": 9}', encoding="utf-8")
+
+
+def _gesichert(pfad: str) -> list[str]:
+    from pathlib import Path
+
+    datei = Path(pfad)
+    return [g.read_text(encoding="utf-8") for g in datei.parent.glob(f"{datei.name}.kaputt-*")]
+
+
+def _unlesbarer_speicher(monkeypatch, tmp_path) -> None:
+    """Jedes Archiv scheitert beim Lesen; die Datei liegt im Testordner, nicht in der Konfiguration."""
+    from custom_components.heatnexus.befund import laufzeit
+
+    original = laufzeit.speicher
+
+    def speicher(hass, entry_id, host):
+        store = original(hass, entry_id, host)
+
+        async def laden():
+            raise RuntimeError("Fassung unbekannt")
+
+        store.async_load = laden
+        store.__dict__["path"] = str(tmp_path / ".storage" / store.key)
+        return store
+
+    monkeypatch.setattr(laufzeit, "speicher", speicher)
+
+
+async def _starten_als(hass, entry_id: str):
+    from homeassistant.config_entries import ConfigEntryState
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = MockConfigEntry(domain=DOMAIN, entry_id=entry_id, state=ConfigEntryState.LOADED)
+    eintrag.add_to_hass(hass)
+    eintrag.runtime_data = {"coordinators": {"192.0.2.10": Coordinator()}}
+    verwaltung = befund_holen(hass)
+    await verwaltung.eintrag_starten(eintrag)
+    return verwaltung, eintrag
+
+
+async def test_ein_unlesbares_archiv_bleibt_als_kopie(hass, monkeypatch, tmp_path):
+    _unlesbarer_speicher(monkeypatch, tmp_path)
+    pfad = str(tmp_path / ".storage" / "heatnexus.befund_e1_192_0_2_10")
+    await hass.async_add_executor_job(_datei_anlegen, pfad)
+
+    verwaltung, eintrag = await _starten_als(hass, "e1")
+    await verwaltung.eintrag_stoppen(eintrag)
+
+    assert await hass.async_add_executor_job(_gesichert, pfad) == ['{"version": 9}']
+
+
+async def test_ohne_kopie_wird_das_archiv_nicht_ueberschrieben(
+    hass, hass_storage, monkeypatch, tmp_path
+):
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import laufzeit
+
+    _unlesbarer_speicher(monkeypatch, tmp_path)
+
+    def kopie_misslingt(_pfad):
+        raise OSError("Datenträger voll")
+
+    monkeypatch.setattr(laufzeit, "datei_sichern", kopie_misslingt)
+    verwaltung, eintrag = await _starten_als(hass, "e2")
+    sammler = next(iter(verwaltung.sammler.values()))
+    jetzt = dt_util.now().replace(minute=0, second=0, microsecond=0)
+    await sammler.messen(jetzt)
+    await sammler.messen(jetzt + timedelta(hours=1))
+    await verwaltung.eintrag_stoppen(eintrag)
+
+    assert "heatnexus.befund_e2_192_0_2_10" not in hass_storage
+
+
+async def test_ein_fehler_im_befundschritt_haelt_die_stunde_nicht_auf(
+    hass, anlage, monkeypatch, caplog
+):
+    import logging
+
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import pflegelauf
+
+    def kaputt(*_args):
+        raise ValueError("Pflegestand unlesbar")
+
+    monkeypatch.setattr(pflegelauf, "messen", kaputt)
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    gespeichert: list[int] = []
+    monkeypatch.setattr(sammler, "speichern", lambda: gespeichert.append(1))
+    jetzt = dt_util.now().replace(minute=0, second=0, microsecond=0)
+    for minute in (0, 5, 60, 65):
+        await sammler.messen(jetzt + timedelta(minutes=minute))
+
+    assert gespeichert
+    warnungen = [
+        r for r in caplog.records if r.levelno == logging.WARNING and "pflege" in r.getMessage()
+    ]
+    assert len(warnungen) == 1
+
+
+async def test_der_heizkreis_heisst_in_der_auswertung_wie_in_der_geraeteliste(
+    hass, anlage, monkeypatch
+):
+    """Ein von Hand berichtigter Name mit Umlaut schlägt den Namen, den die Steuerung meldet."""
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.heatnexus.befund.websocket import _entitaeten_einsetzen
+    from custom_components.heatnexus.const import DOMAIN
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    register = dr.async_get(hass)
+    geraet = register.async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "SN9-14-0")},
+        name="Heizhaus · Hebeb\ufffdhne",
+    )
+    register.async_update_device(geraet.id, name_by_user="Heizhaus · Hebebühne")
+    monkeypatch.setattr(sammler, "geraete", lambda: [("SN9-14-0", "SN9-14-0", ())])
+    stand = {
+        "abschnitte": [
+            {"art": art, "kennung": "SN9-14-0", "titel": "Hebeb\ufffdhne", "befunde": []}
+            for art in ("haus", "heizkreis")
+        ]
+    }
+
+    _entitaeten_einsetzen(hass, sammler, stand)
+
+    assert [a["titel"] for a in stand["abschnitte"]] == ["Hebebühne", "Hebebühne"]
+
+
+def test_die_brennstoffvorgabe_meldet_ihre_adressen_zum_abruf(monkeypatch):
+    """Heizwert, Nennleistung und Wirkungsgrad bleiben gelesen, auch wenn ihre Entität aus ist."""
+    from custom_components.heatnexus.befund import brennstofflauf
+
+    ziel = SimpleNamespace(prefix="/1/60/0", fct_type=9)
+    monkeypatch.setattr(brennstofflauf, "ziele_von", lambda _c: [ziel])
+    beschrieben = ["/1/60/0/43/104/0", "/1/60/0/39/61/0", "/1/30/0/54/2/0"]
+    coordinator = SimpleNamespace(data={"devices": [{"oid": o} for o in beschrieben]})
+    assert brennstofflauf.abruf(coordinator) == set(beschrieben)
+
+
+def _plan_ohne_entitaeten(beschreibungen: list[dict], leser) -> set[str]:
+    """Der Befund meldet seine Adressen an, dann schaltet der Nutzer jede Entität ab."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    client = WindhagerHttpClient("192.0.2.10", "geheim")
+    client.devices = beschreibungen
+    client._compute_poll_oids()
+    koordinator = SimpleNamespace(data={"devices": beschreibungen, "oids": {}}, client=client)
+    for oid in leser(koordinator):
+        client.register_poll_oid(oid, "befund")
+    for d in beschreibungen:
+        if d.get("id"):
+            client.entitaet_abgeschaltet(d["id"])
+    return client.abrufplan
+
+
+def _sensoren(prefix: str, adressen: tuple[str, ...], **zusatz) -> list[dict]:
+    return [
+        {
+            "type": "sensor",
+            "id": f"{prefix}{a}",
+            "oid": f"{prefix}{a}",
+            "device_id": prefix,
+            **zusatz,
+        }
+        for a in adressen
+    ]
+
+
+def test_heizkreis_und_kessel_bleiben_ohne_entitaet_im_plan():
+    """Außentemperatur, Vorlauf, Starts, Leistung und Mindestlaufzeit liest der Befund selbst."""
+    from custom_components.heatnexus.befund import laufzeit
+
+    kreis = ("/0/0/0", "/1/2/0", "/0/2/0", "/1/1/0", "/2/10/0", "/2/9/0")
+    kessel = ("/2/80/0", "/2/81/0", "/0/9/0", "/11/2/0")
+    beschreibungen = [{"type": "climate", "id": "kreis", "prefix": PREFIX, "device_id": "kreis"}]
+    beschreibungen += _sensoren(PREFIX, kreis) + _sensoren(KESSEL, kessel)
+    beschreibungen += _sensoren("/1/15/2", ("/20/28/0",))
+    plan = _plan_ohne_entitaeten(beschreibungen, laufzeit.abruf)
+    erwartet = {f"{PREFIX}{a}" for a in kreis} | {f"{KESSEL}{a}" for a in kessel}
+    assert erwartet | {"/1/15/2/20/28/0"} <= plan
+    # Nur beschriebene Adressen: `39/61` führt dieser Kessel nicht.
+    assert f"{KESSEL}/39/61/0" not in plan
+
+
+def test_die_zaehler_der_waermepumpe_bleiben_ohne_entitaet_im_plan():
+    from custom_components.heatnexus.befund import waermepumpelauf
+
+    adressen = ("/52/15/0", "/52/60/0", "/52/87/0", "/52/51/0", "/52/62/0", "/50/26/0", "/50/6/0")
+    beschreibungen = _sensoren(AEROWIN, adressen, fct_type=7)
+    plan = _plan_ohne_entitaeten(beschreibungen, waermepumpelauf.abruf)
+    assert {f"{AEROWIN}{a}" for a in ("/52/60/0", "/52/87/0", "/52/51/0")} <= plan
+
+
+def test_die_zaehler_der_waermepumpe_27_bleiben_ohne_entitaet_im_plan():
+    """Bei fctType 27 liest der Befund Wärme, Strom, Kühlen und Betriebsstunden selbst."""
+    from custom_components.heatnexus.befund import waermepumpelauf
+
+    prefix = "/1/61/0"
+    zaehler = ("/60/18/0", "/52/81/0", "/60/19/0", "/52/50/0")
+    beschreibungen = _sensoren(prefix, (*zaehler, "/50/76/0", "/50/70/0"), fct_type=27)
+    plan = _plan_ohne_entitaeten(beschreibungen, waermepumpelauf.abruf)
+    assert {f"{prefix}{a}" for a in zaehler} <= plan
+
+
+def _logwin_koordinator() -> SimpleNamespace:
+    """Heizkreis und LogWIN aus der Testanlage `logwin-puffer`; der LogWIN führt keinen Startzähler."""
+    import json
+    from pathlib import Path
+
+    pfad = Path(__file__).parent / "daten" / "anlagen" / "logwin-puffer.json"
+    funktionen = json.loads(pfad.read_text(encoding="utf-8"))["funktionen"]
+    beschreibungen = [{"type": "climate", "device_id": "kreis", "prefix": "/1/16/0"}]
+    beschreibungen += [
+        {"type": "sensor", "oid": oid, "fct_type": f["fct_type"], "device_id": praefix}
+        for praefix, f in funktionen.items()
+        for oid in f["datapoints"]
+    ]
+    return SimpleNamespace(data={"devices": beschreibungen, "oids": {}})
+
+
+def test_ein_logwin_ohne_startzaehler_ist_ein_kessel():
+    from custom_components.heatnexus.befund import laufzeit
+
+    koordinator = _logwin_koordinator()
+    assert not any(d["oid"].endswith("/2/80/0") for d in koordinator.data["devices"][1:])
+    assert laufzeit.hat_kessel(koordinator)
+    assert laufzeit.kessel_mit_startzaehler(koordinator) == []
+
+
+def test_ohne_waermeerzeuger_kein_kessel_mit_zaehler_bleibt_kessel():
+    from custom_components.heatnexus.befund import laufzeit
+
+    koordinator = _logwin_koordinator()
+    koordinator.data["devices"] = [
+        d for d in koordinator.data["devices"] if d.get("fct_type") != 10
+    ]
+    assert not laufzeit.hat_kessel(koordinator)
+    assert laufzeit.hat_kessel(Coordinator())
+    assert laufzeit.kessel_mit_startzaehler(Coordinator()) == [KESSEL]
+
+
+async def test_logwin_bekommt_keinen_verweis_auf_fremde_waerme(hass):
+    verwaltung, eintrag = await _starten(hass, _logwin_koordinator())
+    try:
+        stand = verwaltung.stand(verwaltung.anlagen()[0])
+        assert "waermeerzeuger" not in [a["art"] for a in stand["abschnitte"]]
+    finally:
+        await verwaltung.eintrag_stoppen(eintrag)

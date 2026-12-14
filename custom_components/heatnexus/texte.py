@@ -19,6 +19,7 @@ from .geraetetexte import SPRACHE_AUTO, SPRACHEN, sprache_aufloesen
 _LOGGER = logging.getLogger(__name__)
 
 ORDNER = Path(__file__).parent / "sprachen"
+UEBERSETZUNGEN = Path(__file__).parent / "translations"
 QUELLSPRACHE = "de"
 RUECKFALL = "en"
 
@@ -41,11 +42,84 @@ def _laden(sprache: str) -> dict[str, str]:
     return inhalt if isinstance(inhalt, dict) else {}
 
 
+@lru_cache(maxsize=4)
+def _zustaende_laden(sprache: str) -> dict[str, dict[str, str]]:
+    """Zustandstexte je `translation_key` aus `translations/`; fehlt die Sprache, die englischen."""
+    datei = UEBERSETZUNGEN / f"{sprache}.json"
+    if not datei.is_file():
+        datei = UEBERSETZUNGEN / f"{RUECKFALL}.json"
+    try:
+        inhalt = json.loads(datei.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        _LOGGER.warning("Übersetzung %s ist unlesbar; Zustände folgen Home Assistant", datei.name)
+        return {}
+    arten = inhalt.get("entity", {}) if isinstance(inhalt, dict) else {}
+    return {
+        schluessel: dict(eintrag["state"])
+        for art in arten.values()
+        for schluessel, eintrag in art.items()
+        if isinstance(eintrag, dict) and isinstance(eintrag.get("state"), dict)
+    }
+
+
+@lru_cache(maxsize=4)
+def _namen_laden(sprache: str) -> dict[tuple[str, str], str]:
+    """Entitätsnamen je Plattform und `translation_key` aus `translations/`, ohne Rückfall."""
+    datei = UEBERSETZUNGEN / f"{sprache}.json"
+    try:
+        inhalt = json.loads(datei.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        _LOGGER.warning("Übersetzung %s ist unlesbar; Namen folgen Home Assistant", datei.name)
+        return {}
+    arten = inhalt.get("entity", {}) if isinstance(inhalt, dict) else {}
+    return {
+        (art, schluessel): eintrag["name"]
+        for art, eintraege in arten.items()
+        for schluessel, eintrag in eintraege.items()
+        if isinstance(eintrag, dict) and isinstance(eintrag.get("name"), str)
+    }
+
+
 def vorladen() -> None:
-    """Alle Wörterbücher einlesen; blockiert, gehört in den Executor."""
+    """Alle Wörterbücher und Zustandstexte einlesen; blockiert, gehört in den Executor."""
     for sprache in SPRACHEN:
         if sprache != QUELLSPRACHE:
             _laden(sprache)
+        _zustaende_laden(sprache)
+        _namen_laden(sprache)
+
+
+class NameInSpracheDesEintrags:
+    """Eigene Entitäten mit `translation_key` heißen in der Sprache ihres Eintrags wie die Datenpunkte.
+
+    Home Assistant nähme die Systemsprache; ein eigener `_attr_name` geht vor.
+    """
+
+    @property
+    def name(self):
+        plattform = getattr(self, "platform", None)
+        hass = getattr(self, "hass", None)
+        schluessel = getattr(self, "translation_key", None)
+        if hasattr(self, "_attr_name") or None in (plattform, hass, schluessel):
+            return super().name
+        sprache = sprache_des_eintrags(hass, getattr(plattform, "config_entry", None))
+        return _namen_laden(sprache).get((plattform.domain, schluessel)) or super().name
+
+    @property
+    def suggested_object_id(self):
+        """Die entity_id entsteht wie bei `Entity` aus der englischen Übersetzung, nicht aus `name`."""
+        daten = getattr(self, "platform_data", None) or getattr(self, "platform", None)
+        uebersetzungen = getattr(daten, "object_id_platform_translations", None)
+        if uebersetzungen is None:
+            return super().suggested_object_id
+        from homeassistant.helpers import typing as ha_typing
+
+        # HA 2026.12 benennt die Marke in `Undefined` um; `UNDEFINED` bleibt nur als Altname.
+        leer = ha_typing.Undefined if hasattr(ha_typing, "Undefined") else ha_typing.UNDEFINED
+        name = self._name_internal(self._object_id_device_class_name, uebersetzungen)
+        return None if name is leer else name
 
 
 def eigene_fassung(sprache: str, text: str) -> str | None:
@@ -54,10 +128,8 @@ def eigene_fassung(sprache: str, text: str) -> str | None:
 
 
 def fuellen(vorlage: str, **werte: object) -> str:
-    """Die Platzhalter `{name}` einer Vorlage mit Werten füllen."""
-    for name, wert in werte.items():
-        vorlage = vorlage.replace("{" + name + "}", str(wert))
-    return vorlage
+    """Die Platzhalter `{name}` einer Vorlage in einem Durchlauf füllen; unbekannte bleiben stehen."""
+    return _PLATZHALTER.sub(lambda t: str(werte[t[1]]) if t[1] in werte else t[0], vorlage)
 
 
 class Woerterbuch:
@@ -110,6 +182,14 @@ class Woerterbuch:
         return bool(self._eintraege)
 
     @property
+    def zustaende(self) -> dict[str, dict[str, str]]:
+        """Zustandstexte eigener Entitäten in dieser Sprache, je `translation_key`.
+
+        Home Assistant beschriftet Zustände in der Sprache des Nutzers; das Panel folgt dieser hier.
+        """
+        return _zustaende_laden(self.sprache)
+
+    @property
     def fuer_frontend(self) -> dict[str, str]:
         """Was die Oberfläche im Browser selbst übersetzen muss.
 
@@ -127,6 +207,15 @@ _DEZIMALKOMMA = re.compile(r"(?<=\d),(?=\d)")
 _PLATZHALTER = re.compile(r"\{(\w+)\}")
 # Kürzere feste Anteile trügen zu wenig, um einen Satz sicher zu erkennen.
 MUSTER_MIN_ZEICHEN = 6
+SCHMAL = chr(0x202F)
+
+
+def als_daten(text: str | None) -> str | None:
+    """Ein Anzeigetext für Zustand, Attribut oder Ereignis: vor der Einheit ein normales Leerzeichen.
+
+    Vorlagen und Automationen vergleichen solche Texte; das schmale Leerzeichen bleibt der Anzeige.
+    """
+    return text.replace(SCHMAL, " ") if text else text
 
 
 @lru_cache(maxsize=4)
@@ -140,6 +229,8 @@ def _muster(sprache: str) -> tuple[tuple[re.Pattern[str], tuple[str, ...], str],
         if not namen or len(fest.strip()) < MUSTER_MIN_ZEICHEN:
             continue
         suche = "".join(re.escape(t) if i % 2 == 0 else "(.+?)" for i, t in enumerate(teile))
+        # Gespeicherte Protokolleinträge können vor der Einheit ein normales Leerzeichen tragen.
+        suche = suche.replace(SCHMAL, f"[ {SCHMAL}]")
         gefunden.append((len(fest), re.compile(suche + r"\Z", re.DOTALL), namen, fremd))
     gefunden.sort(key=lambda eintrag: -eintrag[0])
     return tuple((suche, namen, fremd) for _, suche, namen, fremd in gefunden)

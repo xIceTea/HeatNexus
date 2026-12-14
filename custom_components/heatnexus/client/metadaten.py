@@ -9,25 +9,29 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
+from collections.abc import Callable, Mapping
 import contextlib
 import json
 import logging
 import re as _re
 
-from .. import geraete, texte
+from .. import ferienprogramm, geraete, texte
 from ..const import (
     ADVANCED_LEVELS,
     GATEWAY_FEHLER,
+    LEVEL_OEM,
     OID_HARDWAREVERSION,
     OID_SOFTWAREVERSION,
     ROLLEN_FILTER,
     SYSTEMZEIT_NAMEN,
+    ZUSTAND_IM_ERSTEN_BYTE,
 )
 from ..const import ENUMS as ENUMS_FALLBACK
 from ..device_db import get_conditions, get_enum, get_neustart, get_programme
 from ..helpers import READONLY_FALLBACK, lesetyp, messgroesse, mustername
 from ..kanonisch import ist_ableitung
-from .gemeinsam import gnmn_aus_oid
+from .gemeinsam import endliche_zahl, gnmn_aus_oid
+from .transport import antwortgrund
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,11 +46,63 @@ def _nur_anzeige(d: dict) -> bool:
     return gnmn_aus_oid(d.get("oid")) in geraete.NUR_ANZEIGE.get(d.get("fct_type"), ())
 
 
+# Was von den Metadaten eines Schaltwerts für die Neubewertung gebraucht wird.
+_SCHALTFELDER = ("value", "enum", "minValue", "maxValue")
+
+
+def angebotene_werte(
+    m: dict, texte: Mapping[int, str], fct_type: int | None, gnmn: str | None
+) -> list[int]:
+    """Die Auswahl, die die Anlage anbietet; die Baureihe grenzt weiter ein (`geraete.WAEHLBAR`).
+
+    Ohne Liste `enum` gelten die Werte der Tabelle zwischen `minValue` und `maxValue`.
+    """
+    werte = _enum_werte(m.get("enum"))
+    if not werte:
+        unten, oben = endliche_zahl(m.get("minValue")), endliche_zahl(m.get("maxValue"))
+        if unten is not None and oben is not None:
+            werte = [w for w in texte if int(unten) <= w <= int(oben)]
+    if waehlbar := geraete.WAEHLBAR.get(fct_type, {}).get(gnmn or ""):
+        werte = [w for w in werte if w in waehlbar]
+    return werte
+
+
+def _enum_werte(roh: object) -> list[int]:
+    """Die Werte der Liste `enum`, etwa „[1,2]“; unlesbar ist leer."""
+    if not roh:
+        return []
+    try:
+        return [int(v) for v in json.loads(roh)]  # type: ignore[arg-type]
+    except (TypeError, ValueError, OverflowError):
+        return []
+
+
+def zahlenbereich(m: dict) -> tuple[float | None, float | None, float | None]:
+    """Grenzen und Schritt einer Zahl aus den Metadaten; Grenzen nur mit `min < max`, Schritt über 0."""
+    unten, oben = endliche_zahl(m.get("minValue")), endliche_zahl(m.get("maxValue"))
+    if unten is None or oben is None or unten >= oben:
+        unten = oben = None
+    schritt = endliche_zahl(m.get("step"))
+    return unten, oben, schritt if schritt and schritt > 0 else None
+
+
+def _abdruck(weg_je_praefix: dict[str, set[str]]) -> list[str]:
+    """Die entfallenen Adressen als vergleichbare, speicherbare Liste."""
+    return sorted(f"{p}|{a}" for p, adressen in weg_je_praefix.items() for a in adressen)
+
+
 class MetadatenMixin:
     """Was das Gerät über seine Datenpunkte sagt, und was daraus folgt."""
 
     # writeProt=True turns a writable platform into its read-only sibling
     _READONLY_FALLBACK = READONLY_FALLBACK
+
+    # Stand der Sichtbarkeitsregeln beim Einlesen; der langsame Takt vergleicht dagegen.
+    _schaltstand: dict | None = None
+    _schalt_kandidat: list[str] | None = None
+    _schalt_gemeldet: list[str] | None = None
+    # Adressen aus `geraete.NACHSUCHEN`, die schon ein Einlesen ausgelöst haben; jede nur einmal.
+    _nachsuche_ausgeloest: frozenset[str] = frozenset()
 
     async def _apply_metadata(self):
         """Read metadata for every OID once and refine the descriptors.
@@ -83,6 +139,39 @@ class MetadatenMixin:
         self.oids -= missing
         await self._nachbearbeiten(meta)
         self._wurzel_luecken_ueberbruecken()
+
+    async def _nachsuchen(self, praefixe: dict[str, int], quellen: dict[str, dict]) -> bool:
+        """Eine fehlende Adresse aus `geraete.NACHSUCHEN`, deren Bedingung gilt, erneut lesen.
+
+        True heißt: Sie antwortet jetzt, die Anlage wird neu eingelesen. Steht sie danach in der
+        Anlage oder fällt ihre Bedingung wieder weg, darf die Suche später erneut auslösen.
+        """
+        vorhanden = {d.get("oid") for d in self.devices}
+        weg = self._wegnahme(praefixe, quellen.get)
+        for p, fct in sorted(praefixe.items()):
+            for gnmn in sorted(geraete.NACHSUCHEN.get(fct, ())):
+                oid = f"{p}/{gnmn}/0"
+                if oid in vorhanden or gnmn in weg.get(p, ()):
+                    self._nachsuche_ausgeloest -= {oid}
+                    continue
+                if oid in self._nachsuche_ausgeloest:
+                    continue
+                if await self._antwortet(oid):
+                    self._nachsuche_ausgeloest |= {oid}
+                    _LOGGER.info(
+                        "%s: %s antwortet jetzt; die Anlage wird neu eingelesen.", self.host, oid
+                    )
+                    return True
+        return False
+
+    async def _antwortet(self, oid: str) -> bool:
+        """Ob die Anlage die Adresse jetzt kennt; ohne Antwort gilt: nein."""
+        try:
+            _daten, status = await self._datapoint_lesen(oid)
+        except Exception as fehler:
+            _LOGGER.debug("%s nicht lesbar: %r", oid, fehler)
+            return False
+        return status == 200
 
     def _wurzel_luecken_ueberbruecken(self) -> None:
         """Die bekannten Beschreibungen eines Teils behalten, dessen Menüwurzel schwieg.
@@ -128,7 +217,7 @@ class MetadatenMixin:
         missing: set[str] = set()
         luecken: set[str] = set()
         for oid, data, status in results:
-            reason = (data or {}).get("reason", "") if isinstance(data, dict) else ""
+            reason = antwortgrund(data)
             if status == 0 or status in GATEWAY_FEHLER:
                 luecken.add(oid)
             elif status == 404 or (status == 409 and "invalid Identifier" in reason):
@@ -154,16 +243,32 @@ class MetadatenMixin:
             return False
         if m and not self._metadaten_anwenden(d, m):
             return False
+        if not self._fachtaste_bedienbar(d):
+            return False
         self._fachebene_nur_lesend(d)
         if d["type"] == "climate":
             m50 = meta.get(f"{d['prefix']}/3/50/0")
             if m50 and m50.get("enum"):
                 with contextlib.suppress(ValueError, TypeError):
                     d["preset_allowed"] = [int(v) for v in json.loads(m50["enum"])]
+        self._ferienende_merken(d, meta)
         # Zum Schluss, wenn der endgültige Typ feststeht: Einheit in die
         # HA-Schreibweise bringen und Geräte-/Statistikklasse setzen.
         messgroesse(d)
         return True
+
+    @staticmethod
+    def _ferienende_merken(d: dict, meta: dict) -> None:
+        """Wer die Betriebswahl schreibt, beendet danach das Ferienprogramm mit diesem Wert."""
+        if d["type"] == "climate":
+            praefix = d.get("prefix")
+        elif d["type"] == "select" and gnmn_aus_oid(d.get("oid")) == ferienprogramm.BETRIEBSWAHL:
+            praefix = str(d["oid"]).rsplit("/", 3)[0]
+        else:
+            return
+        m78 = meta.get(f"{praefix}/{ferienprogramm.URLAUB_BIS}/0")
+        if ende := ferienprogramm.ende_aus_metadaten(m78):
+            d["ferien_ende"] = ende
 
     def _auto_aufloesen(self, d: dict, m: dict | None) -> bool:
         """Einem automatisch erkannten Datenpunkt seine Plattform geben."""
@@ -217,7 +322,8 @@ class MetadatenMixin:
         self._auswahl_eingrenzen(d, m)
         self._zahlenbereich(d, m)
         if m.get("unit") and d["type"] in ("number", "sensor"):
-            d["unit"] = m["unit"]
+            gnmn = gnmn_aus_oid(d.get("oid")) or ""
+            d["unit"] = geraete.EINHEITEN.get(d.get("fct_type"), {}).get(gnmn, m["unit"])
         self._schreibschutz_anwenden(d, m)
         # Ein Fühlereingang ohne Fühler meldet die Leermarke. Die
         # Entität entsteht abgeschaltet statt dauerhaft „nicht
@@ -244,40 +350,32 @@ class MetadatenMixin:
 
     @staticmethod
     def _auswahl_eingrenzen(d: dict, m: dict) -> None:
-        """Die Werte, die die Anlage für eine Auswahl tatsächlich anbietet."""
-        # Device reports the actually allowed enum values, e.g. "[1,2]"
-        enum_raw = m.get("enum")
-        if enum_raw and d["type"] in ("select", "enum_sensor", "switch"):
-            try:
-                allowed = [int(v) for v in json.loads(enum_raw)]
-                if allowed:
-                    d["allowed"] = allowed
-            except (ValueError, TypeError):
-                _LOGGER.debug("Enum-Tabelle %r für %s unlesbar", enum_raw, d.get("oid"))
-        if d["type"] in ("select", "enum_sensor") and not d.get("allowed"):
-            # Gerät meldet zwar keine Enum-Liste, aber einen Wertebereich
-            with contextlib.suppress(TypeError, ValueError, KeyError):
-                lo, hi = int(float(m["minValue"])), int(float(m["maxValue"]))
-                emap = (
-                    ENUMS_FALLBACK.get(d.get("enum") or "") or get_enum(d.get("enum") or "") or {}
-                )
-                allowed = [v for v in emap if lo <= v <= hi]
-                if allowed:
-                    d["allowed"] = allowed
+        """Die Werte, die die Anlage für eine Auswahl tatsächlich anbietet; die Baureihe grenzt weiter ein."""
+        typ = d["type"]
+        if typ not in ("select", "enum_sensor", "switch"):
+            return
+        # Den Bereich deutet die Tabelle nur, wenn noch keine Auswahl feststeht; ein Schalter nur über `enum`.
+        texte = {}
+        if typ != "switch" and not d.get("allowed"):
+            schluessel = d.get("enum") or ""
+            texte = ENUMS_FALLBACK.get(schluessel) or get_enum(schluessel) or {}
+        fct_type = d.get("fct_type") if typ == "select" else None
+        if werte := angebotene_werte(m, texte, fct_type, gnmn_aus_oid(d.get("oid"))):
+            d["allowed"] = werte
 
     @staticmethod
     def _zahlenbereich(d: dict, m: dict) -> None:
-        """Grenzen und Schrittweite einer Zahl aus den Metadaten."""
-        if d["type"] != "number":
+        """Grenzen und Schrittweite einer Zahl aus den Metadaten.
+
+        Ein Messwert übernimmt nur die Schrittweite; aus ihr folgen seine Nachkommastellen.
+        """
+        if d["type"] not in ("sensor", "number"):
             return
-        with contextlib.suppress(ValueError, TypeError, KeyError):
-            lo = float(m["minValue"]) if m.get("minValue") not in (None, "") else None
-            hi = float(m["maxValue"]) if m.get("maxValue") not in (None, "") else None
-            st = float(m["step"]) if m.get("step") not in (None, "") else None
-            if lo is not None and hi is not None and lo < hi:
-                d["min"], d["max"] = lo, hi
-            if st and st > 0:
-                d["step"] = st
+        unten, oben, schritt = zahlenbereich(m)
+        if d["type"] == "number" and unten is not None:
+            d["min"], d["max"] = unten, oben
+        if schritt:
+            d["step"] = schritt
 
     def _schreibschutz_anwenden(self, d: dict, m: dict) -> None:
         """Ein schreibgeschützter Datenpunkt wird nur angezeigt."""
@@ -294,13 +392,31 @@ class MetadatenMixin:
                 d["category"] = None
         d["write_prot"] = m.get("writeProt")
 
+    def _fachtaste_bedienbar(self, d: dict) -> bool:
+        """Eine Taste hat keine Anzeige; ohne Freigabe der Service- und Werksebene entfällt sie.
+
+        Eine aufgenommene Taste der Werksebene entfällt immer, wie Werte dieser Ebene nur lesbar bleiben.
+        """
+        fach = d.get("level") in ADVANCED_LEVELS and not self.writable_advanced
+        if d["type"] == "button" and (fach or self._aufgenommen_in_werksebene(d)):
+            _LOGGER.debug("%s (%s) entfällt: Fachebene nicht bedienbar", d["name"], d.get("oid"))
+            return False
+        return True
+
+    def _aufgenommen_in_werksebene(self, d: dict) -> bool:
+        """Ob ein Wert der Werksebene aus der Menüansicht aufgenommen ist, auch unter einem Zusatz."""
+        kennungen = {d.get("id"), self._kennung(d["oid"]) if d.get("oid") else None}
+        return d.get("level") == LEVEL_OEM and not kennungen.isdisjoint(self.aufgenommen)
+
     def _fachebene_nur_lesend(self, d: dict) -> None:
-        """Service- und Werksebene bleiben nur lesbar, solange der Nutzer sie nicht freigibt."""
-        if (
-            d.get("level") in ADVANCED_LEVELS
-            and not self.writable_advanced
-            and d["type"] in self._READONLY_FALLBACK
-        ):
+        """Service- und Werksebene bleiben nur lesbar, solange der Nutzer sie nicht freigibt.
+
+        Aus der Menüansicht aufgenommene Werte der Werksebene bleiben es immer, wie in der Ansicht.
+        """
+        werk = self._aufgenommen_in_werksebene(d)
+        if (werk or (d.get("level") in ADVANCED_LEVELS and not self.writable_advanced)) and d[
+            "type"
+        ] in self._READONLY_FALLBACK:
             d["type"] = lesetyp(d["type"], d.get("unit"))
             if d.get("category") == "config":
                 d["category"] = None
@@ -370,18 +486,30 @@ class MetadatenMixin:
                 d["neustart"] = True
 
     @staticmethod
-    def _resolve_auto_type(d: dict, m: dict) -> str | None:
-        """Map an auto-discovered datapoint to a HA platform via metadata."""
-        writable = m.get("writeProt") is False and not _nur_anzeige(d)
+    def _auswahl_oder_zeit(d: dict, m: dict, writable: bool) -> str | None:
+        """Plattform für Auswahl, Uhrzeit und Datum; sonst `None`."""
         value = m.get("value")
-        unit = m.get("unit") or ""
-        has_enum = bool(m.get("enum")) or bool(get_enum(d.get("enum") or ""))
-        if has_enum:
+        # Ein Zustandsbyte trägt nur der achtstellige Hexadezimaltext (`typeId` 29); sonst die Zahl.
+        if d.get("enum") in ZUSTAND_IM_ERSTEN_BYTE:
+            if m.get("typeId") == 29:
+                return "enum_sensor"
+            d["enum"] = None
+        if m.get("enum") or get_enum(d.get("enum") or ""):
             return "select" if writable else "enum_sensor"
         if isinstance(value, str) and _re.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?", value):
             return "time" if writable else "string_sensor"
         if isinstance(value, str) and _re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", value):
             return "date" if writable else "string_sensor"
+        return None
+
+    @staticmethod
+    def _resolve_auto_type(d: dict, m: dict) -> str | None:
+        """Map an auto-discovered datapoint to a HA platform via metadata."""
+        writable = m.get("writeProt") is False and not _nur_anzeige(d)
+        value = m.get("value")
+        unit = m.get("unit") or ""
+        if art := MetadatenMixin._auswahl_oder_zeit(d, m, writable):
+            return art
         # Die Funktionsliste (30/10) ist Struktur, kein Wert – auch wo die Baureihe sie mitschickt.
         if m.get("typeId") == 30 and m.get("subtypeId") == 10:
             return None
@@ -425,81 +553,169 @@ class MetadatenMixin:
         except (TypeError, ValueError):
             return "string_sensor"
 
+    def _schaltpraefixe(self) -> dict[str, int]:
+        """Je Funktionspräfix der Funktionstyp, dessen Sichtbarkeitsregeln dort gelten."""
+        return {
+            p: d["fct_type"]
+            for d in self.devices
+            if d.get("fct_type") and (p := self._praefix_aus_oid(d.get("oid")))
+        }
+
+    @staticmethod
+    def _regeln(fct: int) -> tuple[dict[str, list[dict]], dict | None]:
+        """Bedingungssätze und Rollenregel eines Funktionstyps."""
+        return {**get_conditions(fct), **geraete.BEDINGUNGEN.get(fct, {})}, ROLLEN_FILTER.get(fct)
+
+    @classmethod
+    def _wegnahme(
+        cls, praefixe: dict[str, int], quelle: Callable[[str], dict | None]
+    ) -> dict[str, set[str]]:
+        """Je Präfix die Adressen ohne Aufgabe; `quelle` liefert die Metadaten einer OID."""
+        return {
+            p: geraete.wegnahme(*cls._regeln(fct), lambda adresse, p=p: quelle(f"{p}/{adresse}/0"))
+            for p, fct in praefixe.items()
+        }
+
+    def _schaltstand_merken(self, praefixe: dict[str, int], meta: dict, weg: dict) -> None:
+        """Festhalten, welche Schaltwerte die Sichtbarkeit bestimmt haben und was entfiel."""
+        quellen = {}
+        for p, fct in praefixe.items():
+            bedingungen, rolle = self._regeln(fct)
+            adressen = {s["oid"] for saetze in bedingungen.values() for s in saetze}
+            for oid in {f"{p}/{a}/0" for a in adressen | ({rolle["quelle"]} if rolle else set())}:
+                if isinstance(m := meta.get(oid), dict):
+                    quellen[oid] = {k: m[k] for k in _SCHALTFELDER if m.get(k) is not None}
+        self._schaltstand = {
+            "praefixe": praefixe,
+            "quellen": quellen,
+            "weg": _abdruck(weg),
+            # Die Regeln, die eine vorhandene Entität getroffen haben, als `praefix|adresse`.
+            "entfallen": [],
+        }
+        self._schalt_kandidat = self._schalt_gemeldet = None
+
+    def wegnahmebericht(self) -> list[dict] | None:
+        """Welche Entitäten die Sichtbarkeitsregeln beim Einlesen weggenommen haben, mit Regel und Schaltwert.
+
+        `None`, solange kein Stand der Regeln vorliegt; eine leere Liste heißt: nichts entfiel.
+        """
+        if not (stand := self._schaltstand):
+            return None
+        quellen = stand.get("quellen") or {}
+        # Ein Stand ohne diese Liste stammt von einer älteren Fassung; er nennt jede Regel, die greift.
+        entfallen = stand.get("entfallen")
+        bericht = []
+        for p, fct in sorted((stand.get("praefixe") or {}).items()):
+            gruende = geraete.wegnahme_gruende(
+                *self._regeln(fct), lambda adresse, p=p: quellen.get(f"{p}/{adresse}/0")
+            )
+            eigene = geraete.BEDINGUNGEN.get(fct, {})
+            for adresse, liste in sorted(gruende.items()):
+                if entfallen is not None and f"{p}|{adresse}" not in entfallen:
+                    continue
+                # Eine Bedingung der Baureihe ersetzt die der Herstellerdatei für dieselbe Adresse.
+                herkunft = "baureihe" if adresse in eigene else "hersteller"
+                liste = [
+                    {**g, "regel": herkunft} if g["regel"] == "bedingung" else g for g in liste
+                ]
+                bericht.append(
+                    {"praefix": p, "fct_type": fct, "adresse": adresse, "gruende": liste}
+                )
+        return bericht
+
+    async def _schaltwerte_pruefen(self) -> None:
+        """Schaltwerte nachlesen; zweimal dieselbe neue Wirkung löst ein Einlesen aus.
+
+        Nur ein lesbarer, gemeldeter Wert zählt; ohne Antwort gilt der Wert vom Einlesen.
+        """
+        stand = self._schaltstand
+        if not stand or not stand["quellen"] or self._geraete_waehrend_einlesen is not None:
+            return
+        quellen = {oid: dict(m) for oid, m in stand["quellen"].items()}
+        offen = [oid for oid in quellen if oid not in self._letzte_werte]
+        antworten = await asyncio.gather(
+            *(self._datapoint_lesen(oid) for oid in offen), return_exceptions=True
+        )
+        frisch = {oid: self._letzte_werte[oid] for oid in quellen if oid in self._letzte_werte}
+        for oid, antwort in zip(offen, antworten, strict=True):
+            if isinstance(antwort, BaseException):
+                # Ein Abbruch geht weiter; Netz- und Zeitfehler gelten als fehlende Antwort.
+                if not isinstance(antwort, Exception):
+                    raise antwort
+                _LOGGER.debug("Schaltwert %s nicht lesbar: %r", oid, antwort)
+                continue
+            daten, status = antwort
+            if status == 200 and isinstance(daten, dict):
+                frisch[oid] = daten.get("value")
+        for oid, wert in frisch.items():
+            if geraete.schaltwert({**quellen[oid], "value": wert}) is not None:
+                quellen[oid]["value"] = wert
+        if await self._nachsuchen(stand["praefixe"], quellen):
+            self._struktur_geaendert = True
+            return
+        abdruck = _abdruck(self._wegnahme(stand["praefixe"], quellen.get))
+        if abdruck == stand["weg"]:
+            self._schalt_kandidat = None
+            return
+        if abdruck == self._schalt_gemeldet:
+            return
+        if abdruck != self._schalt_kandidat:
+            self._schalt_kandidat = abdruck
+            return
+        self._schalt_gemeldet, self._struktur_geaendert = abdruck, True
+        _LOGGER.info(
+            "%s: Nach einer geänderten Einstellung wird die Anlage neu eingelesen.", self.host
+        )
+
     def _rollen_filter(self, meta: dict) -> None:
-        """Datenpunkte verwerfen, die an dieser Anlage keine Aufgabe haben.
+        """Datenpunkte verwerfen, die an dieser Anlage belegt keine Aufgabe haben.
 
         Zwei Quellen: die Bedingungen der Herstellerdatei und `ROLLEN_FILTER`
-        für das, was dort fehlt. Beide brauchen einen lesbaren Schaltwert —
-        ohne ihn bleibt alles stehen.
+        für das, was dort fehlt. Beide brauchen einen lesbaren, gemeldeten
+        Schaltwert — ohne ihn bleibt alles stehen.
         """
-        weg_je_praefix: dict[str, set[str]] = {}
-
-        def wert(praefix: str, adresse: str) -> str | None:
-            return (meta.get(f"{praefix}/{adresse}/0") or {}).get("value")
-
-        for fct_type in {d.get("fct_type") for d in self.devices if d.get("fct_type")}:
-            praefixe = {
-                p
-                for d in self.devices
-                if d.get("fct_type") == fct_type and (p := self._praefix_aus_oid(d.get("oid")))
-            }
-            bedingungen = {**get_conditions(fct_type), **geraete.BEDINGUNGEN.get(fct_type, {})}
-            regel = ROLLEN_FILTER.get(fct_type)
-            for praefix in praefixe:
-                weg = weg_je_praefix.setdefault(praefix, set())
-                # Die Herstellerdatei nennt je Adresse, welche Einstellung sie
-                # freischaltet. Trifft kein Satz zu, ist sie ohne Aufgabe.
-                for adresse, saetze in bedingungen.items():
-                    geprueft = [
-                        (str(wert(praefix, s["oid"])), s)
-                        for s in saetze
-                        if wert(praefix, s["oid"]) is not None
-                    ]
-                    if geprueft and not any(geraete.satz_trifft(ist, s) for ist, s in geprueft):
-                        weg.add(adresse)
-                if not regel:
-                    continue
-                try:
-                    rolle = int(float(wert(praefix, regel["quelle"])))
-                except (TypeError, ValueError):
-                    continue
-                weg |= {
-                    adresse for adresse, erlaubt in regel["nur_bei"].items() if rolle not in erlaubt
-                }
-
+        praefixe = self._schaltpraefixe()
+        weg_je_praefix = self._wegnahme(praefixe, meta.get)
+        self._schaltstand_merken(praefixe, meta, weg_je_praefix)
         if not any(weg_je_praefix.values()):
             return
-        behalten, entfallen = [], []
+        behalten, entfallen, getroffen = [], [], set()
         for d in self.devices:
             praefix = self._praefix_aus_oid(d.get("oid"))
             kennung = self._kennung_aus_oid(d.get("oid"))
-            weg = weg_je_praefix.get(praefix, ())
+            weg = () if d.get("id") in self.aufgenommen else weg_je_praefix.get(praefix, ())
             # Eine Bedingung auf `gn/mn:zusatz` trifft nur die eine Entität auf der Adresse.
-            if kennung in weg or f"{kennung}:{d.get('zusatz')}" in weg:
+            treffer = [k for k in (kennung, f"{kennung}:{d.get('zusatz')}") if k in weg]
+            if treffer:
                 _LOGGER.debug(
                     "%s (%s) entfällt: an dieser Anlage ohne Aufgabe", d["name"], d.get("oid")
                 )
                 entfallen.append(d.get("oid"))
+                getroffen.add(f"{praefix}|{treffer[0]}")
                 continue
             behalten.append(d)
         self.devices = behalten
         # Eine Adresse bleibt im Abruf, solange eine andere Entität auf ihr sitzt.
         self.oids -= set(entfallen) - {d.get("oid") for d in behalten}
+        self._schaltstand["entfallen"] = sorted(getroffen)
 
     def _spiegel_verwerfen(self) -> None:
-        """Gespiegelte Werte verwerfen, wenn das Modul, das sie führt, an der Anlage hängt."""
-        vorhanden = {d.get("fct_type") for d in self.devices}
+        """Gespiegelte Werte verwerfen, wenn das Modul an der Anlage dieselbe Adresse selbst führt."""
+        gefuehrt = {(d.get("fct_type"), gnmn_aus_oid(d.get("oid"))) for d in self.devices}
         weg = {
             (an, adresse)
             for modul, spiegel in geraete.SPIEGEL.items()
-            if modul in vorhanden
             for an, adressen in spiegel.items()
             for adresse in adressen
+            if (modul, adresse) in gefuehrt
         }
         if not weg:
             return
         behalten = [
-            d for d in self.devices if (d.get("fct_type"), gnmn_aus_oid(d.get("oid"))) not in weg
+            d
+            for d in self.devices
+            if (d.get("fct_type"), gnmn_aus_oid(d.get("oid"))) not in weg
+            or d.get("id") in self.aufgenommen
         ]
         if len(behalten) == len(self.devices):
             return

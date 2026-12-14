@@ -8,6 +8,9 @@ DOMAIN = "heatnexus"
 DEFAULT_USERNAME = "USER"
 SERVICE_USERNAME = "Service"
 BEKANNTE_BENUTZER = [DEFAULT_USERNAME, SERVICE_USERNAME]
+# Die Weboberfläche der Steuerung liegt auf Port 80. Ein anderer Port kommt
+# nur über eine Weiterleitung im Router zustande.
+STANDARD_PORT = 80
 
 # Meldung an die Plattformen, sobald nachträglich Entitäten dazugekommen sind
 SIGNAL_NEUE_ENTITAETEN = "heatnexus_neue_entitaeten_{}"
@@ -28,6 +31,8 @@ CONF_WRITABLE_ADVANCED = "writable_advanced"
 CONF_ZEITWERTE = "zeitwerte"
 CONF_ZUSATZWERTE = "zusatzwerte"
 CONF_ZUSATZGRUPPEN = "zusatzgruppen"
+# Kennungen, die der Nutzer aus der Menüansicht aufgenommen hat; die Erkennung legt sie unabhängig von der Ebene an.
+CONF_AUFGENOMMEN = "aufgenommen"
 
 # Abgeleitete Werte nach ihrer Herkunft. Die Gruppe steht im Deskriptor; die
 # Auswahl in den Optionen kreuzt Gruppen an, nicht Einzelwerte.
@@ -73,30 +78,45 @@ QUELLE_SOLAR = "solar"
 QUELLE_HEIZSTAB = "heizstab"
 QUELLE_FREMD = "fremdquelle"
 QUELLE_WAERMEPUMPE = "waermepumpe"
+QUELLE_OFEN = "ofen"
+# Temperaturen, die eine Wärmequelle freiwillig ins Schaubild bringt, in dieser Reihenfolge.
+QUELLEN_TEMPERATUREN = ("temperatur", "vorlauf", "ruecklauf")
 QUELLEN_ARTEN = {
     QUELLE_SOLAR: "Solaranlage",
     QUELLE_HEIZSTAB: "Heizstab",
     QUELLE_WAERMEPUMPE: "Wärmepumpe",
     QUELLE_FREMD: "Fernwärme oder sonstige Quelle",
+    QUELLE_OFEN: "Ofen",
 }
 
 # Der Heizstab sitzt im Puffer und wird auf dessen Zeichnung gelegt; die
 # übrigen Arten bekommen einen eigenen Kasten neben der Anlage.
 QUELLE_IM_PUFFER = frozenset({QUELLE_HEIZSTAB})
 
+# Ein Ofen heizt den Raum, nicht den Puffer: im Schaubild ohne Leitung, und seine
+# Wärme erreicht den Raum, ohne dass der Vorlauf des Heizkreises sie zeigt.
+QUELLE_IM_RAUM = frozenset({QUELLE_OFEN})
+
 # Deckel gegen eine Liste, die das Schaubild nicht mehr fassen kann.
 QUELLEN_MAX = 8
 
 # Platz im Schaubild und in der Geräteliste. Die Solaranlage steht neben der
 # gleichnamigen Windhager-Funktion, der Heizstab beim Puffer, alles Übrige
-# hinter dem Kessel.
-QUELLEN_RANG = {QUELLE_SOLAR: 44, QUELLE_HEIZSTAB: 22, QUELLE_WAERMEPUMPE: 16, QUELLE_FREMD: 16}
+# hinter dem Kessel. Der Ofen steht ganz hinten, abseits der Leitungen.
+QUELLEN_RANG = {
+    QUELLE_SOLAR: 44,
+    QUELLE_HEIZSTAB: 22,
+    QUELLE_WAERMEPUMPE: 16,
+    QUELLE_FREMD: 16,
+    QUELLE_OFEN: 90,
+}
 
 QUELLEN_SYMBOLE = {
     QUELLE_SOLAR: "mdi:solar-power-variant",
     QUELLE_HEIZSTAB: "mdi:heating-coil",
     QUELLE_WAERMEPUMPE: "mdi:heat-pump",
     QUELLE_FREMD: "mdi:heat-wave",
+    QUELLE_OFEN: "mdi:fireplace",
 }
 
 # Genau die beiden Datenpunkte, die die Steuerung selbst stellt (2/70 und
@@ -171,6 +191,9 @@ CONF_KESSELWERT = "kesselwert"
 # Drehzahl auch ohne angeschlossene Pumpe; ohne Bestätigung bleibt sie deshalb
 # aus dem Schaubild draußen.
 CONF_MODULPUMPE = "modulpumpe"
+# Strompreise aus einer Preis-Entität an den Energy Pilot der Wärmepumpe liefern; ab Werk aus.
+CONF_STROMTARIF = "stromtarif"
+CONF_STROMTARIF_QUELLE = "stromtarif_quelle"
 KESSELWERT_LEISTUNG = "leistung"
 KESSELWERT_BRENNKAMMER = "brennkammer"
 KESSELWERTE = (KESSELWERT_LEISTUNG, KESSELWERT_BRENNKAMMER)
@@ -324,13 +347,9 @@ KESSELART_BESCHRIFTUNG = {
     KESSELART_STANDARD: "Neutral (ohne Brennstoffbezug)",
 }
 
-# Das Grundintervall ist die **Untergrenze** der schnellen Klasse, kein
-# Multiplikator: `poll_takte` rechnet `Ziel / Intervall`, und das Ziel der
-# schnellen Klasse sind 30 Sekunden. Ein kürzeres Intervall weckt den
-# Coordinator öfter, ohne dass ein Wert häufiger gelesen würde – gemessen
-# blieb `fast` bei 15 s ebenfalls auf 30 s. Deshalb beginnt die Auswahl dort,
-# wo sie auch wirkt.
-MIN_UPDATE_INTERVAL = 30
+# Schneller als einmal je Minute fragt HeatNexus keine Steuerung; ein gespeicherter
+# kleinerer Wert wird beim Laden des Eintrags auf diese Grenze gehoben.
+MIN_UPDATE_INTERVAL = 60
 MAX_UPDATE_INTERVAL = 300
 
 # Poll-Klassen: nicht jeder Datenpunkt gehört in denselben Takt.
@@ -339,21 +358,79 @@ POLL_NORMAL = "normal"
 POLL_SLOW = "slow"
 # Werte, die nur der Befund in seinem Fünf-Minuten-Takt braucht.
 POLL_BEFUND = "befund"
-POLL_KLASSEN = frozenset({POLL_FAST, POLL_NORMAL, POLL_BEFUND, POLL_SLOW})
+# Geräteinfo wie Versionen und Kennungen ändert sich nur mit einem Firmware-Update.
+POLL_TAEGLICH = "taeglich"
+POLL_KLASSEN = frozenset({POLL_FAST, POLL_NORMAL, POLL_BEFUND, POLL_SLOW, POLL_TAEGLICH})
 # Angestrebter Abstand zweier Abrufe je Klasse, in Sekunden. Daraus wird der
 # Takt am tatsächlich eingestellten Intervall berechnet – eine feste Vielfache
 # stimmte nur bei den voreingestellten 30 s: Bei 300 s wären aus den 15 Minuten
 # der langsamen Klasse zweieinhalb Stunden geworden.
-POLL_ZIEL_SEKUNDEN = {POLL_FAST: 30, POLL_NORMAL: 120, POLL_BEFUND: 300, POLL_SLOW: 900}
+POLL_ZIEL_SEKUNDEN = {
+    POLL_FAST: 30,
+    POLL_NORMAL: 120,
+    POLL_BEFUND: 300,
+    POLL_SLOW: 900,
+    POLL_TAEGLICH: 86400,
+}
+# Unter dem Budget des InfoWIN Touch fest je Durchlauf, unabhängig vom Intervall.
+POLL_TAKTE_UNTER_BUDGET = {POLL_FAST: 1, POLL_NORMAL: 4, POLL_BEFUND: 10, POLL_SLOW: 30}
 
 # Entitätsarten, die die Anlage bedienen oder ihren Zustand zeigen: immer schnell.
 POLL_TYPEN_SCHNELL = frozenset(
     {"climate", "temperature", "device_status", "message_text", "binary_sensor"}
 )
+# Geräteklassen von Augenblickswerten: schnell, auch wenn der Name einen Zähler nennt.
+POLL_GERAETEKLASSEN_SCHNELL = frozenset({"power"})
 # Stellwerte ändern sich nur, wenn jemand sie ändert – im Haus oder am
 # Bediengerät. Sie laufen deshalb höchstens im mittleren Takt, auch wenn ihr
 # Name nach Messwert klingt („Raumtemperatur Heizbetrieb").
 POLL_TYPEN_STELLWERT = frozenset({"number", "select", "switch", "date", "time"})
+
+# Profil des Abrufs je Anlage. Im Schongang laufen Einstellwerte träge; der Schreibweg
+# liest sie nach. Ohne Wahl gilt am InfoWIN Touch der Schongang, sonst der Standard.
+CONF_PROFIL = "profil"
+PROFIL_STANDARD = "standard"
+PROFIL_SCHONGANG = "schongang"
+PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG)
+# Am InfoWIN Touch im Schongang: Tage bis zum Hinweis auf das Zugriffsprotokoll, je Anlage.
+CONF_LAUFZEIT = "laufzeit_tage"
+LAUFZEITEN_TAGE = (7, 14, 30, 60, 120)
+LAUFZEIT_VORGABE = 60
+# Feld der Einrichtung am InfoWIN Touch (Profil und Laufzeit) und der Optionen sonst (Profil).
+CONF_ABRUF = "abruf"
+# Feld der Optionen am InfoWIN Touch; eigener Name, weil seine Erklärung die Tabelle trägt.
+CONF_ABRUF_TOUCH = "abruf_touch"
+# Je Lage ein Feldname, damit translations/ den passenden Erklärtext wählt; gespeichert wird keiner.
+ABRUF_FELDER = (
+    CONF_ABRUF,
+    f"{CONF_ABRUF}_ohne_ersparnis",
+    *(
+        f"{CONF_ABRUF_TOUCH}{zaehlung}{fassung}"
+        for zaehlung in ("", "_ohne_zaehlung")
+        for fassung in ("", "_2x")
+    ),
+)
+# Was die Automatik je Heizkreis liest, auch ohne Entität; dort bleibt es im Schongang schnell.
+AUTOMATIK_ABRUF = ("2/9", "0/0", "1/2", "3/21", "3/2", "0/2", "3/58")
+# Einstellwerte, die auch die Steuerung oder ihr Programm umstellt; sie bleiben im mittleren Takt.
+BETRIEBSWERTE = frozenset(
+    {
+        "3/50",  # Betriebswahl Heizkreis
+        "20/15",  # Betriebswahl Pumpensteuerung
+        "2/16",  # WW-Ladefreigabe starten
+        "3/78",  # Urlaubsprogramm bis Datum
+        "3/4",  # Eco/Comfort Temperatur
+        "5/6",  # WW-Zirkulationspumpe Modus
+        *(f"43/{mn}" for mn in range(34, 42)),  # Sonde 1 bis 8, die Steuerung schaltet sie selbst
+    }
+)
+# Schreiben auf die Adresse links bewegt die Werte rechts, wo keine kuratierte Taste sie nennt.
+FOLGEWERTE = {
+    "43/77": ("43/78",),  # Warnlevel Lagerraum -> Befüllgrad Lagerraum
+    "3/50": ("1/1",),  # Betriebswahl Heizkreis -> Raumtemperatur Soll
+    "3/4": ("1/1",),  # Eco/Comfort Temperatur -> Raumtemperatur Soll
+    "3/58": ("1/1", "1/2"),  # Behaglichkeitskorrektur -> Raum- und Vorlaufsoll
+}
 # Namensbestandteile träger Werte (Zählerstände, Wartungsfristen, Kennungen).
 POLL_WOERTER_TRAEGE = (
     "betriebsstunden",
@@ -391,14 +468,19 @@ POLL_WOERTER_SCHNELL = (
     "rücklauf",
     "ruecklauf",
 )
-# Poll-Intervall (s). 30 s für spürbar schnellere Aktualisierung der Climate-/
-# Sensorwerte; dank schlankem Poll-Set (nur aktive OIDs) gut vertretbar.
-UPDATE_INTERVAL = 30
+# Namensbestandteile vom Regler gerechneter Sollwerte; im Schongang laufen sie im mittleren Takt.
+POLL_WOERTER_SOLL = ("soll",)
+# Vorgabe für neue Einrichtungen (s). Das Bediengerät protokolliert jede
+# Anfrage im Arbeitsspeicher; seltener fragen hält es länger bedienbar.
+UPDATE_INTERVAL = 60
 
 
 # Datenpunkte, die jedes Modul über sich selbst führt.
 OID_SOFTWAREVERSION = "4/92"
 OID_HARDWAREVERSION = "4/93"
+
+# Währung der Anlage, ISO-Code wie in Home Assistant; der Wert 0 ist der Platzhalter „¤“.
+OID_WAEHRUNG = "20/107"
 
 # Zeitprogramme, deren Werte nicht Temperaturen sind oder nicht nach Ein/Aus aussehen dürfen.
 # „schalt“: 0 Aus, 1 Ein · „tarif“: 0–4 für Tarif 1–5 · „wasser“: 0–60 °C, auch 0 ist eine Temperatur.
@@ -450,8 +532,6 @@ BACKOFF_MAX = 300
 # Poll-Set: Das kostet sechs Anfragen statt sechsmal siebzig.
 NACHFASS_ANZAHL = 6
 NACHFASS_INTERVALL = 3
-# Folgewerte einer Taste stehen nach wenigen Sekunden; mehr Durchgänge kosten nur Anfragen.
-NACHFASS_FOLGEN = 3
 
 # Wie lange ein geschriebener Wert angezeigt wird, bevor die Anlage ihn
 # bestätigt hat. Bestätigt sie früher, endet die Vormerkung sofort.
@@ -479,7 +559,9 @@ EINHEITEN: dict[str, tuple[str, str | None, str, int]] = {
     "kWh": ("kWh", "energy", "total_increasing", 1),
     "MWh": ("MWh", "energy", "total_increasing", 2),
     "A": ("A", "current", "measurement", 2),
+    "mA": ("mA", "current", "measurement", 0),
     "V": ("V", "voltage", "measurement", 1),
+    "mV": ("mV", "voltage", "measurement", 0),
     "Hz": ("Hz", "frequency", "measurement", 1),
     "U/min": ("rpm", None, "measurement", 0),
     "m^3/h": ("m³/h", "volume_flow_rate", "measurement", 1),
@@ -552,6 +634,10 @@ GERAETEINFO_ADRESSEN = frozenset(
     }
 )
 
+# Feste Deskriptorfelder einzelner Adressen. Die MAC-Adresse ist Diagnose und ab Werk aus;
+# der Diagnose-Export schwärzt sie über das Muster in `diagnostics.py`.
+ADRESSFELDER: dict[str, dict] = {"39/112": {"category": "diagnostic", "enabled_default": False}}
+
 # Namensbestandteile von Differenzen: Die Anlage gibt sie in °C an, gemeint ist Kelvin.
 DIFFERENZ_WOERTER = ("hysterese", "differenz", "spreizung")
 
@@ -575,6 +661,8 @@ POLL_BLOCK = POLL_CONCURRENCY * 5
 # Ein Menü-Abruf liefert höchstens so viele Datenpunkte; der Rest kommt über
 # ?offset=<n> nach.
 MENU_PAGE_SIZE = 10
+# Obergrenze der Seiten je Menü, weit über dem längsten bekannten Menü.
+MENU_SEITEN_MAX = 50
 
 # Antworten, mit denen eine Steuerung einen Abruf abbricht, der kurz danach gelingt.
 GATEWAY_FEHLER = frozenset({502, 503, 504})
@@ -669,6 +757,87 @@ HEATER_FUNCTION_TYPE = 9
 # ---------------------------------------------------------------------------
 ENUMS: dict[str, dict[int, str]] = {}
 
+# Zustände mit festem Schlüssel statt Text; Home Assistant übersetzt sie über `translation_key`.
+# Automationen greifen so in jeder Sprache.
+ZUSTANDSSCHLUESSEL: dict[str, tuple[str, dict[int, str]]] = {
+    "39/59": (
+        "zufuehrsystem",
+        {0: "direktschnecke", 1: "saugzufuehrung_hackgut", 2: "saugzufuehrung_pellets"},
+    ),
+    "39/76": ("vorratsbehaelter", {0: "fehler", 1: "leer", 2: "teilgefuellt", 3: "voll"}),
+    # Das erste Byte setzt der Kessel; es wählt die Hauptanzeige des Bediengeräts.
+    "20/108": (
+        "betriebszustand",
+        {
+            0x00: "ausgeschaltet",
+            0x01: "abschaltvorgang",
+            0x10: "kein_sonderbetrieb",
+            0x20: "handbetrieb",
+            0x30: "kaminkehrer",
+            0x40: "aktorentest",
+            0x41: "aktorentest_vorbereitung",
+            0x50: "inbetriebnahme",
+            0x51: "inbetriebnahme_vorbereitung",
+            0x80: "grundeinstellungen",
+        },
+    ),
+}
+# Zustände, die als Hexadezimaltext gemeldet werden und deren erstes Byte zählt.
+ZUSTAND_IM_ERSTEN_BYTE: frozenset[str] = frozenset({"20/108"})
+
+# Byte 1 von `20/108`: Das untere Halbbyte nennt die Betriebsweise, Bit 0x10 die laufende
+# Brennstoffzuführung. Andere Werte des Halbbytes haben keinen Text.
+BETRIEBSWEISE: dict[int, str] = {
+    0: "mit_lastkorrektur",
+    1: "ohne_lastkorrektur",
+    6: "festbrennstoff_pufferbetrieb",
+}
+BRENNSTOFFZUFUEHRUNG = 0x10
+
+# Byte 2 und 3 von `20/108`: die Brennerphase.
+BRENNERPHASEN: dict[int, str] = {
+    0x0000: "gesperrt_standby",
+    0x0001: "gesperrt_bediengeraet",
+    0x0002: "gesperrt_streikbetrieb",
+    0x0003: "gesperrt_in_phase",
+    0x0004: "brennraumtuer_offen",
+    0x0010: "ausgeschaltet_in_phase",
+    0x0020: "aktorentest_in_phase",
+    0x0030: "inbetriebnahme_in_phase",
+    0x0100: "waermeerzeuger_einschalten",
+    0x0110: "selbsttest",
+    0x0111: "referenzfahrt",
+    0x0120: "waermeerzeuger_ausschalten",
+    0x0130: "warten_auf_lambdasonde",
+    0x0210: "standby",
+    0x0220: "standby_mit_anforderung",
+    0x0230: "verkleidungstuer_offen",
+    0x0300: "brenner_einschalten",
+    0x0310: "vorwaermen",
+    0x0320: "vorspuelen",
+    0x0330: "zuendung",
+    0x0331: "primaerzuendung",
+    0x0332: "sekundaerzuendung",
+    0x0340: "anheizen",
+    0x0341: "anheizabbruch",
+    0x0350: "flammenstabilisierung",
+    0x0400: "brenner_in_betrieb",
+    0x0410: "zwangskleinlast",
+    0x0420: "modulationsbetrieb",
+    0x0421: "modulation_feste_leistung",
+    0x0422: "modulation_entaschung",
+    0x0430: "zwangsgrosslast",
+    0x0510: "ausbrand",
+    0x0511: "primaerausbrand",
+    0x0512: "sekundaerausbrand",
+    0x0513: "reinigungsausbrand",
+    0x9900: "stoerung",
+    0x9901: "stoerabschaltung",
+    0x9902: "notabschaltung",
+    0x9903: "stoerabschaltung_stb",
+    0x9904: "stoerabschaltung_schieber",
+}
+
 # ---------------------------------------------------------------------------
 # Declarative entity definitions per function type.
 #
@@ -685,17 +854,25 @@ ENUMS: dict[str, dict[int, str]] = {}
 # (verified against connect.windhager.com and the local device).
 # ---------------------------------------------------------------------------
 
-# Zähler, die Läufe zählen – Bezugspunkt für „seit Start". Angegeben als
-# Datenpunktkennung des Herstellers (`gn/mn`), nicht als Baureihe: Was diese
-# Adresse führt, führt sie an jedem Aggregat, das sie kennt.
-STARTZAEHLER = frozenset(
-    {
-        "2/80",  # Anzahl der Brennerstarts
-        "52/56",  # Anzahl Starts (Wärmepumpe)
-        "52/49",  # Anzahl Starts Heizen
-        "52/57",  # Anzahl Starts Kühlen
-    }
-)
+# Zähler, die Läufe zählen – Bezugspunkt für „seit Start" –, und die Betriebsart
+# ihrer Läufe nach dem Herstellernamen; None zählt jeden Lauf. Angegeben als
+# Datenpunktkennung des Herstellers (`gn/mn`), nicht als Baureihe.
+STARTZAEHLER: dict[str, str | None] = {
+    "2/80": None,  # Anzahl der Brennerstarts
+    "52/56": None,  # Anzahl Starts (Wärmepumpe)
+    "52/49": "heizen",  # Anzahl Starts Heizen
+    "52/57": "kuehlen",  # Anzahl Starts Kühlen
+}
+
+# Betriebsart der Zählerstände der Wärmepumpe, wie der Herstellername sie nennt.
+ZAEHLER_BETRIEBSART: dict[str, str] = {
+    "52/50": "heizen",  # Betriebsstunden Heizen
+    "52/59": "heizen",  # Wärmemenge Heizen
+    "52/52": "warmwasser",  # Betriebsstunden Warmwasser
+    "52/61": "warmwasser",  # Wärmemenge Warmwasser
+    "52/54": "kuehlen",  # Betriebsstunden Kühlen
+    "52/63": "kuehlen",  # Energiemenge Kühlen
+}
 
 # Tageswerte, die die Anlage selbst führt. Sie bekommen keine Ableitung, und
 # ihr Gesamtzähler bekommt kein zweites „heute" daneben.
@@ -720,7 +897,8 @@ LAUFPHASEN: dict[str, frozenset[int]] = {
     "2/1": frozenset({5, 6, 7, 8, 15, 16, 17}),
     # Wärmepumpe und Kaskadenstufe: Heizen, Kühlen, Abtauen, Silentmode.
     "50/6": _WP_LAUF,
-    "56/6": _WP_LAUF,
+    # E-Heizung der AeroWIN DELUXE: Sie läuft nur bei 4, so wertet es auch der Touch.
+    "56/6": frozenset({4}),
     # Wärmepumpenmodul: Vorwärmen zählt zum Lauf, Pausenzeit nicht.
     "50/70": frozenset({3, 4, 5, 6}),
     "59/17": frozenset({1}),
@@ -734,7 +912,11 @@ _WP_STUNDEN = frozenset({"52/50", "52/52", "52/54"})
 LAUFZEIT_ERSETZT: dict[str, frozenset[str]] = {
     "2/1": frozenset({"2/81"}),
     "50/6": _WP_STUNDEN,
-    "56/6": _WP_STUNDEN,
+}
+
+# Eigene Namen der Laufzeit, wo die Phase nicht die Wärmepumpe selbst beschreibt.
+LAUFZEIT_NAMEN: dict[str, dict[str, str]] = {
+    "56/6": {"laufzeit": "Laufzeit E-Heizung Zyklus", "laufzeit-heute": "Laufzeit E-Heizung heute"},
 }
 
 

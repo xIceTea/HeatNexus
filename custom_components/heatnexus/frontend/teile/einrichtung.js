@@ -19,6 +19,7 @@ export const EINSTELLUNGSGRUPPEN = [
   ["Zeitplan", ["beginn_art", "beginn_uhrzeit", "beginn_laeufe", "ende_laeufe", "halten_min", "mindestdauer_h", "budget"]],
   ["Schutz und Prognose", ["rueckkehr_k", "spielraum_k", "ruhe_h", "fenster_k_je_h", "raum_fehlt_min", "anpassen", "lernfenster"]],
   ["Benachrichtigungen", ["melden", "befund_melden"]],
+  ["Wirkung", ["messung"]],
 ];
 
 export const EinrichtungMixin = (Basis) =>
@@ -91,9 +92,17 @@ export const EinrichtungMixin = (Basis) =>
       befundSchalter.addEventListener("click", () => this._automatikEinstellen(kreis, { befund_melden: !melden }));
       befund.querySelector(".eingabe").appendChild(befundSchalter);
 
+      // Die Messung gilt ebenso sofort; sie wechselt Schreib- und Rechenwochen.
+      const misst = !!kreis.konfig.messung;
+      const messung = this._automatikFeld("Wirkung messen", "Die Automatik schreibt im Wechsel eine Woche lang und rechnet in der nächsten Woche nur. Die Auswertung vergleicht die Brennerstarts je Gradtag beider Arten von Wochen.");
+      const messSchalter = schalterKnopf(misst, darf);
+      messSchalter.setAttribute("aria-label", this._t("Wirkung messen"));
+      messSchalter.addEventListener("click", () => this._automatikEinstellen(kreis, { messung: !misst }));
+      messung.querySelector(".eingabe").appendChild(messSchalter);
+
       const gruppen = document.createElement("div");
       gruppen.className = "automatik-gruppen";
-      const zeilen = { ...felder.zeilen, befund_melden: befund };
+      const zeilen = { ...felder.zeilen, befund_melden: befund, messung };
       EINSTELLUNGSGRUPPEN.forEach(([ueberschrift, gruppenNamen]) => {
         const gruppe = document.createElement("section");
         gruppe.className = "automatik-einstellungsgruppe";
@@ -482,7 +491,7 @@ export const EinrichtungMixin = (Basis) =>
       abbrechen.textContent = this._t("Abbrechen");
       const einrichten = document.createElement("button");
       einrichten.type = "button";
-      einrichten.className = "dialog-taste bestaetigen";
+      einrichten.className = "dialog-taste akzent";
       einrichten.textContent = k ? this._t("Übernehmen") : this._t("Einrichten");
       leiste.append(abbrechen, einrichten);
       dialog.appendChild(leiste);
@@ -493,6 +502,11 @@ export const EinrichtungMixin = (Basis) =>
         const nachricht = this._automatikDialogNachricht(kreis, k, felder);
         if (!nachricht.raeume.length || !nachricht.wetter) {
           this._melden(this._t("Mindestens ein Raum und eine Wetter-Entität sind nötig."));
+          return;
+        }
+        const kurve = nachricht.heizkurve;
+        if (kurve && kurve.aktiv && !kurve.raeume.length) {
+          this._melden(this._t("Für die adaptive Heizkurve mindestens ein Thermostat wählen."));
           return;
         }
         if (!(await this._automatikAufruf(nachricht))) return;
@@ -536,7 +550,18 @@ export const EinrichtungMixin = (Basis) =>
       const erkennung = document.createElement("input");
       erkennung.type = "checkbox";
       erkennung.checked = !!(k && k.fenster_erkennung);
+      const kurve = (k && k.heizkurve) || {};
+      const haken = (an) => {
+        const eingabe = document.createElement("input");
+        eingabe.type = "checkbox";
+        eingabe.checked = !!an;
+        return eingabe;
+      };
+      const thermostate = (kandidaten.temperatur || []).filter((e) => e.art === "thermostat");
       return {
+        kurveAn: haken(kurve.aktiv),
+        kurveRaeume: this._automatikHaken(thermostate, kurve.raeume || []),
+        kurveAlle: haken(kurve.alle),
         heizflaechen: this._automatikAuswahl(HEIZFLAECHEN, (k && k.heizflaechen) || "gemischt"),
         ausrichtung: this._automatikAuswahl(AUSRICHTUNGEN, (k && k.ausrichtung) || "ausgewogen"),
         raeume: this._automatikHaken(kandidaten.temperatur, k ? k.raeume : []),
@@ -561,7 +586,7 @@ export const EinrichtungMixin = (Basis) =>
       };
     }
 
-    /** Die fünf Abschnitte des Dialogs als Überschrift und Knoten. */
+    /** Die sechs Abschnitte des Dialogs als Überschrift und Knoten. */
     _automatikDialogAbschnitte(f) {
       const b = (text, ...knoten) => this._automatikBeschriftet(this._t(text), ...knoten);
       return [
@@ -589,8 +614,33 @@ export const EinrichtungMixin = (Basis) =>
           ],
         ],
         [
-          this._t("5 · Optional: Wärmequellen mit Vorrang vor dem Kessel"),
-          [b("Liefert eine dieser Quellen, soll ihre Wärme den Heizkreis decken statt der Kessel.", f.vorrang)],
+          this._t("5 · Optional: Fremdwärme"),
+          [
+            b("Sobald eine dieser Quellen liefert, zählt der Tag als Sonnentag. Die Absenkung beginnt nur bei eingeschaltetem Sonnentag und spätestens drei Stunden vor Sonnenuntergang. Solange die gedämpfte Außentemperatur unter „Sonnentag ohne Hausmodell ab“ liegt, bleibt der Heizkreis im Programm."),
+            b("An milden Tagen ist auch eine Heizpause möglich, sobald eine Quelle seit einer Stunde liefert."),
+            b("Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells. Bei der adaptiven Heizkurve gilt ein Raum im Bereich des Ofens nicht als Grund zum Senken. Das bleibt so, bis der Raum wieder Wärme anfordert, höchstens zwölf Stunden nach dem Abschalten."),
+            b("Den Bereich des Ofens legst du in Home Assistant an seinem Gerät fest. Ohne Bereich gilt das für alle Räume.", f.vorrang),
+          ],
+        ],
+        [
+          this._t("6 · Optional: Adaptive Heizkurve"),
+          [
+            b(
+              "Die Steuerung stellt die Vorlauftemperatur nach der Außentemperatur ein. Mit der adaptiven Heizkurve senkt die Automatik sie zusätzlich, solange alle Räume warm genug sind. Braucht ein Raum mehr Wärme, hebt sie die Temperatur wieder an. Dafür liest sie die Raumthermostate.",
+              this._automatikMitText(f.kurveAn, this._t("Adaptive Heizkurve einschalten"))
+            ),
+            b(
+              "Alle Räume wählen, die dieser Heizkreis heizt, auch Bad, Schlafzimmer und selten genutzte Räume. Ein kühles Ziel stört nicht, der Raum fordert dann wenig Wärme an. Ein Raum, der nicht warm wird, gehört in die Liste. Ohne ihn senkt die Automatik weiter, und er wird kälter. Ein einzelnes Thermostat gehört nicht in einen Raum mit Sonne oder Ofen.",
+              f.kurveRaeume
+            ),
+            b(
+              "Räume ohne Thermostat sieht die Automatik nicht. Ohne diesen Haken senkt sie deshalb höchstens um 1 K. In den ersten Tagen prüfen, ob diese Räume warm genug bleiben.",
+              this._automatikMitText(f.kurveAlle, this._t("Alle Räume dieses Heizkreises haben ein Thermostat in der Liste"))
+            ),
+            this._hinweisKnoten(
+              this._t("Die ersten 7 Tage rechnet die Automatik nur und schreibt nichts. Danach setzt sie eine Vorgabe für höchstens 3 Stunden, die Klima-Karte und Bediengerät anzeigen. Eine Änderung dort pausiert die Automatik bis zum nächsten Morgen.")
+            ),
+          ],
         ],
       ];
     }
@@ -613,6 +663,7 @@ export const EinrichtungMixin = (Basis) =>
         fenster: gewaehlt(f.fenster),
         vorrang: gewaehlt(f.vorrang),
         fenster_erkennung: f.erkennung.checked,
+        heizkurve: { aktiv: f.kurveAn.checked, raeume: gewaehlt(f.kurveRaeume), alle: f.kurveAlle.checked },
       };
       // Andere Heizflächen heißen anderes Profil; eigene Werte gehen ihm weiter vor.
       if (k && nachricht.heizflaechen !== k.heizflaechen) {
@@ -644,7 +695,8 @@ export const EinrichtungMixin = (Basis) =>
         haken.type = "checkbox";
         haken.value = eintrag.entity_id;
         haken.checked = gewaehlt.includes(eintrag.entity_id);
-        const teile = [eintrag.name, eintrag.bereich, eintrag.art === "thermostat" ? this._t("Thermostat") : "", eintrag.wert].filter(Boolean);
+        const art = eintrag.art === "thermostat" ? this._t("Thermostat") : eintrag.bauart ? this._t(eintrag.bauart) : "";
+        const teile = [eintrag.name, eintrag.bereich, art, this._automatikListenwert(eintrag)].filter(Boolean);
         const alter = eintrag.seit ? (Date.now() - Date.parse(eintrag.seit)) / 3600000 : 0;
         if (alter > VERALTET_STUNDEN) {
           teile.push(
@@ -658,6 +710,17 @@ export const EinrichtungMixin = (Basis) =>
         liste.appendChild(zeile);
       });
       return liste;
+    }
+
+    /** Der Wert einer Zeile wie im Panel: Zustände übersetzt, Zahlen im Format der Sprache. */
+    _automatikListenwert(eintrag) {
+      const zustand = this._hass && this._hass.states && this._hass.states[eintrag.entity_id];
+      if (!zustand) return eintrag.wert;
+      if (eintrag.art !== "thermostat") return this._text(eintrag.entity_id);
+      const { current_temperature: ist, temperature: ziel } = zustand.attributes || {};
+      if (ist === null || ist === undefined) return eintrag.wert;
+      const grad = (wert) => `${zahl(wert)} °C`;
+      return this._dezimal(ziel === null || ziel === undefined ? grad(ist) : `${grad(ist)} → ${grad(ziel)}`);
     }
 
     _automatikBeschriftet(text, ...knoten) {

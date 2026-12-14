@@ -11,7 +11,7 @@ from ..device_db import get_layers
 from ..helpers import mustername
 from ..schema import modul_in_betrieb
 from ..schema import passt as _passt
-from .hilfe import hilfe
+from .hilfe import hilfe_zu
 from .hybrid import rolle
 from .muster import (
     KAMINKEHRER,
@@ -28,13 +28,16 @@ from .steuerung import (
     ausloeser_optionen,
     bereitet_warmwasser,
     kaminkehrer_bedienung,
+    ladeteil,
     warmwasser_bedienung,
     warmwasser_rueckfrage,
     ww_ausloeser,
 )
 from .suche import eintrag_suchen, erster, kennung_suchen
 
-SCHNELLZUGRIFF_MAX = 6
+# Mehr Tasten lassen die Karte am Handy rollen.
+SCHNELLZUGRIFF_VORGABE_MAX = 12
+LADEN = "warmwasser_laden"
 
 
 def _zeile(treffer: dict[str, Any], teil: dict[str, Any], untertitel: str, symbol: str) -> dict:
@@ -87,7 +90,10 @@ def _warmwasser_kennwerte(teil: dict[str, Any], gelistet: set[str]) -> list[dict
     ):
         treffer = erster(teil["entitaeten"], muster, *schluessel)
         if treffer is not None and treffer["entity_id"] not in gelistet:
-            zeilen.append(_zeile(treffer, teil, beschriftung, symbol))
+            # Der Modulname steht schon am Leitwert des Kreises; hier heißt die Zeile wie im Schaubild.
+            zeile = _zeile(treffer, teil, beschriftung, symbol)
+            zeile["titel"], zeile["untertitel"] = beschriftung, teil["name"]
+            zeilen.append(zeile)
     return zeilen
 
 
@@ -141,11 +147,9 @@ def stoerungen(anlage: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _schnellzugriff_ziel(
-    teil: dict[str, Any], muster: str, schluessel: tuple[str, ...], warmwasser: bool
+    teil: dict[str, Any], muster: str, schluessel: tuple[str, ...]
 ) -> dict[str, Any] | None:
     """Die Entität hinter einer Schnellzugriff-Taste."""
-    if warmwasser and (treffer := ww_ausloeser(teil)) is not None:
-        return treffer
     return eintrag_suchen(
         teil["entitaeten"], namensmuster(muster), ("switch", "button", "select"), *schluessel
     )
@@ -164,7 +168,7 @@ def _schnellzugriff_eintrag(
         "titel": beschriftung,
         "symbol": symbol,
         "frage": rueckfrage(mustername(treffer)),
-        "hilfe": hilfe(mustername(treffer)) or hilfe(beschriftung),
+        "hilfe": hilfe_zu(treffer) or hilfe_zu(treffer, beschriftung),
     }
     if _passt(beschriftung, WARMWASSER):
         eintrag.update(warmwasser_bedienung(alle, teil["entitaeten"]))
@@ -173,6 +177,8 @@ def _schnellzugriff_eintrag(
     if _passt(mustername(treffer), KAMINKEHRER):
         eintrag.update(kaminkehrer_bedienung(teil["entitaeten"]))
     eintrag["anlagenteil"] = teil["name"]
+    # Die Auswahl im Bearbeiten gliedert danach; `anlagenteil` bleibt nur, wo der Titel allein nicht reicht.
+    eintrag["teilname"] = teil["name"]
     return eintrag
 
 
@@ -181,31 +187,77 @@ def _service_der_waermepumpe(teil: dict[str, Any], schluessel: tuple[str, ...]) 
     return "mode_selection" in schluessel and rolle(teil) == "waermepumpe"
 
 
-def schnellzugriff(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Die Tasten der Übersicht.
+def _tastenkennung(teil: dict[str, Any], art: str) -> str:
+    """„<teil-kennung>|<art>“: hängt nicht am Namen, damit Umbenennen die Wahl nicht verliert."""
+    return f"{teil.get('kennung') or teil['id']}|{art}"
 
-    Ohne Warmwasserbereitung hat auch „Warmwasser laden" nichts verloren – der
-    Datenpunkt existiert am Heizkreis trotzdem.
+
+def schnellzugriff(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Alle Tasten, die der Schnellzugriff anbietet, je mit Kennung und ob sie zur Vorgabe gehört.
+
+    Je Anlagenteil und Zeile von `SCHNELLZUGRIFF` gilt der erste Treffer. Ohne eigene Wahl zeigt
+    der Schnellzugriff die ersten zwölf, auch die Tasten, die die Karte „Kessel“ führt.
     """
-    hat_warmwasser = bereitet_warmwasser(alle)
+    ladekreis = ladeteil(anlage)[0] if bereitet_warmwasser(alle) else None
     hat_hybrid = any(rolle(teil) == "hybrid" for teil in anlage["teile"])
     eintraege = []
     for teil in anlage["teile"]:
-        for muster, beschriftung, symbol, schluessel in SCHNELLZUGRIFF:
-            ist_warmwasser = _passt(beschriftung, WARMWASSER)
-            if ist_warmwasser and not hat_warmwasser:
+        for art, (muster, beschriftung, symbol, schluessel) in SCHNELLZUGRIFF.items():
+            if art == LADEN and teil is not ladekreis:
                 continue
             if hat_hybrid and _service_der_waermepumpe(teil, schluessel):
                 continue
-            treffer = _schnellzugriff_ziel(teil, muster, schluessel, ist_warmwasser)
-            if treffer is not None:
-                eintraege.append(_schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle))
+            treffer = (
+                ww_ausloeser(teil)
+                if art == LADEN
+                else _schnellzugriff_ziel(teil, muster, schluessel)
+            )
+            if treffer is None:
+                continue
+            eintrag = _schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle)
+            eintrag["kennung"] = _tastenkennung(teil, art)
+            eintraege.append(eintrag)
+    for nummer, eintrag in enumerate(eintraege):
+        eintrag["vorgabe"] = nummer < SCHNELLZUGRIFF_VORGABE_MAX
     # Den Anlagenteil nennt nur, wer sich sonst nicht unterscheiden ließe.
     titel = Counter(e["titel"] for e in eintraege)
     for eintrag in eintraege:
         if titel[eintrag["titel"]] == 1:
             del eintrag["anlagenteil"]
-    return eintraege[:SCHNELLZUGRIFF_MAX]
+    return eintraege
+
+
+def schnellzugriff_ruhend(
+    anlage: dict[str, Any], angeboten: list[dict[str, Any]]
+) -> list[dict[str, str]]:
+    """Tasten, die eine eigene Wahl behält, obwohl die Anlage sie gerade nicht anbietet.
+
+    Es zählt jede Entität im Register, auch an ganz abgeschalteten Teilen; die Bedingungen
+    der Angebotsliste gelten hier nicht. Gezeigt werden sie nur in der Anordnung.
+    """
+    vorhanden = {eintrag["kennung"] for eintrag in angeboten}
+    eintraege = []
+    for teil in [*anlage["teile"], *anlage.get("ruhende_teile", ())]:
+        gesamt = {**teil, "entitaeten": teil["entitaeten"] + (teil.get("ruhend") or [])}
+        for art, (muster, beschriftung, symbol, schluessel) in SCHNELLZUGRIFF.items():
+            kennung = _tastenkennung(teil, art)
+            if kennung in vorhanden:
+                continue
+            if art == LADEN:
+                treffer = ww_ausloeser(gesamt)
+            else:
+                treffer = _schnellzugriff_ziel(gesamt, muster, schluessel)
+            if treffer is None:
+                continue
+            eintraege.append(
+                {
+                    "kennung": kennung,
+                    "titel": beschriftung,
+                    "symbol": symbol,
+                    "teilname": teil["name"],
+                }
+            )
+    return eintraege
 
 
 def _leitwert_aus_uebersicht(teil: dict[str, Any]) -> dict[str, Any] | None:

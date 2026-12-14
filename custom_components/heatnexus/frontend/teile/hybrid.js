@@ -9,6 +9,8 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
+import { ohneGruppen } from "./werte.js";
+
 export const HybridMixin = (Basis) =>
   class extends Basis {
   /** Die Karte „Hybridmanager“ für die Steuerung; ohne Hybridmanager `null`. */
@@ -54,6 +56,7 @@ export const HybridMixin = (Basis) =>
       const karte = this._karte(this._t(diagramm.titel));
       const platz = document.createElement("div");
       platz.dataset.karte = JSON.stringify(diagramm.karte);
+      platz.dataset.sprache = this._panelSprache();
       karte.appendChild(platz);
       return { id: `hybrid-diagramm-${nummer}`, titel: diagramm.titel, knoten: karte, breite: 2 };
     });
@@ -82,9 +85,10 @@ export const HybridMixin = (Basis) =>
   }
 
   _hybridZahlText(zahl, stellen) {
-    return zahl.toLocaleString(this._hass?.locale?.language || undefined, {
+    return zahl.toLocaleString(this._zahlSprache(), {
       minimumFractionDigits: stellen,
       maximumFractionDigits: stellen,
+      ...ohneGruppen(this._hass),
     });
   }
 

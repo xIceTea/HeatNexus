@@ -6,11 +6,11 @@ export const ANORDNEN = `
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     margin: 10px 16px 12px; padding: 10px 14px; border-radius: 14px;
     max-height: 45vh; overflow-y: auto;
-    background: color-mix(in srgb, var(--hn-akzent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--hn-akzent) 35%, transparent);
+    background: var(--hn-karte); border: 1px solid var(--hn-linie);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   }
-  .anordnen-leiste .titel { font-weight: 700; font-size: 15px; color: var(--hn-akzent); }
-  .anordnen-leiste .hinweis { font-size: 12px; opacity: 0.7; flex: 1; min-width: 180px; }
+  .anordnen-leiste .titel { font-weight: 700; font-size: 15px; }
+  .anordnen-leiste .hinweis { font-size: 12px; flex: 1; min-width: 180px; color: var(--hn-gedaempft); }
   .anordnen-leiste .abstand { flex: 1; }
   .anordnen-taste {
     display: inline-flex; align-items: center; gap: 6px;
@@ -20,11 +20,21 @@ export const ANORDNEN = `
     border: 1px solid var(--hn-linie);
   }
   .anordnen-taste:hover { background: var(--hn-linie); }
+  /* „Fertig“ ist die einzige gefüllte Taste der Leiste. */
   .anordnen-taste.fertig {
-    background: color-mix(in srgb, var(--hn-akzent) 25%, transparent); border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent);
-    color: #cfe6ff;
+    padding: 9px 22px; background: var(--hn-haupttaste); border-color: var(--hn-haupttaste-rand);
+    color: var(--hn-haupttaste-text);
   }
+  .anordnen-taste.fertig:hover { background: var(--hn-haupttaste); filter: brightness(1.08); }
+  .anordnen-taste.mehr { padding: 8px; background: transparent; border-color: transparent; }
+  .anordnen-taste.mehr:hover { background: var(--hn-flaeche); }
   .anordnen-taste ha-icon { --mdc-icon-size: 18px; }
+  @media (max-width: 700px) {
+    .anordnen-leiste .hinweis { flex-basis: 100%; }
+    .anordnen-leiste .titel { flex: 1; order: -2; }
+    .anordnen-taste.mehr { order: -1; }
+    .anordnen-taste.fertig { order: 9; flex: 1 0 100%; justify-content: center; padding: 12px; font-size: 14px; }
+  }
   /* Die Spaltenwahl sieht aus wie die Anlagenwahl oben – gleiche Geste. */
   /* Umbrechend statt überlaufend: Was auf einem Telefon rechts hinausläuft,
      ist nicht erreichbar. */
@@ -39,7 +49,7 @@ export const ANORDNEN = `
     border: 1px solid var(--hn-linie);
   }
   .spaltenwahl button[aria-pressed="true"] {
-    opacity: 1; color: var(--hn-akzent);
+    opacity: 1; color: var(--hn-akzent-schrift);
     background: color-mix(in srgb, var(--hn-akzent) 15%, transparent);
     border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
@@ -50,15 +60,15 @@ export const ANORDNEN = `
   .anordner { display: flex; flex-direction: column; min-width: 0; }
   .anordner > .karte, .anordner > .klappkarte {
     flex: 1;
-    border-color: color-mix(in srgb, var(--hn-akzent) 35%, transparent);
+    border-color: var(--hn-linie);
     border-top-left-radius: 0; border-top-right-radius: 0;
   }
   .anordner-griff {
     display: flex; align-items: center; gap: 4px;
     padding: 6px 8px; cursor: grab;
-    border: 1px solid color-mix(in srgb, var(--hn-akzent) 35%, transparent); border-bottom: none;
+    border: 1px solid var(--hn-linie); border-bottom: none;
     border-radius: 14px 14px 0 0;
-    background: color-mix(in srgb, var(--hn-akzent) 16%, transparent);
+    background: var(--hn-flaeche);
   }
   .anordner-griff .name {
     flex: 1; min-width: 0; font-size: 12px; font-weight: 600;
@@ -67,7 +77,7 @@ export const ANORDNEN = `
   .anordner-griff button {
     display: inline-flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; flex: none; border-radius: 8px;
-    background: var(--hn-flaeche); border: 1px solid var(--hn-linie);
+    background: var(--hn-karte); border: 1px solid var(--hn-linie);
     color: inherit; font: inherit; cursor: pointer;
   }
   .anordner-griff button:hover { background: var(--hn-linie); }
@@ -87,5 +97,40 @@ export const ANORDNEN = `
      bleiben sie blass stehen – sonst wüsste niemand mehr, wo sie hinkommen. */
   .anordner.versteckt > .karte, .anordner.versteckt > .klappkarte {
     opacity: 0.35; filter: grayscale(1);
+  }
+
+  /* Ein Eintrag zum Umsortieren in einer Karte (_schieberahmen in teile/bausteine.js): Rahmen, Griffe und
+     Trenner wie am Rahmen eines Reiters in kopfleiste.js, die Leiste rechts unter dem Inhalt. */
+  .schieberahmen {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 3px;
+    border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
+  }
+  .schiebeleiste { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+  .schiebeleiste .reiter-griff {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0;
+    border: none; border-radius: calc(var(--hn-radius-zeile) - 3px); color: var(--hn-gedaempft);
+    background: none; cursor: pointer;
+  }
+  .schiebeleiste .reiter-griff:hover { background: var(--hn-flaeche); color: var(--hn-text); }
+  .schiebeleiste .reiter-griff:disabled { opacity: 0.3; cursor: default; background: none; }
+  .schiebeleiste .reiter-griff:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
+  .schiebeleiste .reiter-griff ha-icon { --mdc-icon-size: 18px; }
+  .schiebeleiste .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
+  /* Schnellzugriff: Ziehen und Pfeiltasten am Rahmen; die Taste darin ist gesperrt und trägt keinen eigenen Rand. */
+  .schnellzugriff-eintrag { cursor: grab; }
+  .schnellzugriff-eintrag:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .schnellzugriff-eintrag.ziel-vor { box-shadow: -3px 0 0 0 var(--hn-akzent); }
+  .schnellzugriff-eintrag.ziel-nach { box-shadow: 3px 0 0 0 var(--hn-akzent); }
+  .schnellzugriff-eintrag > .taste { border-color: transparent; border-radius: calc(var(--hn-radius-zeile) - 3px); }
+  /* Systemstatus: Einträge untereinander, die Pfeile rechts daneben; die Linie des Eintrags trägt der Rahmen. */
+  .status-eintrag { flex-direction: row; align-items: center; gap: 6px; margin-bottom: 6px; padding-left: 10px; cursor: grab; }
+  .status-eintrag > :first-child { flex: 1; min-width: 0; }
+  .status-eintrag > .status-zeile { border-bottom: none; }
+  .status-eintrag .status-abschnitt { margin-top: 0; border-top: none; }
+  .status-eintrag:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .status-eintrag.ziel-vor { box-shadow: 0 -3px 0 0 var(--hn-akzent); }
+  .status-eintrag.ziel-nach { box-shadow: 0 3px 0 0 var(--hn-akzent); }
+  @media (max-width: 700px) {
+    .schiebeleiste .reiter-griff { width: 36px; height: 36px; }
   }
 `;

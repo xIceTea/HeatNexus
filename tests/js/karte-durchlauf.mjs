@@ -69,6 +69,9 @@ await zweite._laden;
 
 const bild = karte.shadowRoot.querySelector("img");
 bilanz.bildVorhanden = !!bild;
+// Die Plaketten der Übersicht hängt das Panel an; die Karte zeigt nur das Bild.
+bilanz.plaketten = karte.shadowRoot.querySelectorAll(".plaketten").length + karte.shadowRoot.querySelectorAll(".abzeichen").length;
+bilanz.kopfInhalt = karte.shadowRoot.querySelectorAll(".kartenkopf").map((kopf) => kopf.children.map((kind) => kind.tagName));
 bilanz.bildAdresse = bild ? String(bild.src).slice(0, 30) : null;
 
 // Maßstab und Laufrad: Die Überlagerungen sollen mit dem Bild wachsen, und
@@ -271,6 +274,12 @@ editor.setConfig({
 editor._verschieben(1, 0);
 bilanz.umsortiert = editor._config.zusatzwerte.map((e) => (typeof e === "string" ? e : e.entity));
 bilanz.umsortiertName = editor._config.zusatzwerte[0].name;
+// Die Überschrift „Anordnung“ steht nur über gewählten Werten.
+bilanz.listeMitWerten = editor._liste().children.map((kind) => String(kind.textContent || "").trim());
+editor.setConfig({ anlage: anlagen[0].id });
+bilanz.listeOhneWerte = editor._liste().children.length;
+// Der Editor nennt, was die Karte aus der Darstellung des Panels übernimmt.
+bilanz.hinweis = editor._hinweisText();
 
 // Eigene Zeichnung je Anlagenteil und der Mischer als Schalter.
 const gezeichnet = new Klasse();

@@ -26,7 +26,9 @@ RUNDINSTRUMENTE: tuple[tuple[str, dict], ...] = (
 STATUSZEILEN = statuszeilen.KESSEL
 # Befüllgrad des Vorratsbehälters am Kessel in Prozent; das Schaubild füllt ihn danach.
 FUELLGRAD = "43/42"
-EXTRA_OIDS: tuple[str, ...] = ()
+# Die Restzeit bis zur Kaminkehrermessung und die Währung der Anlage stehen in ihren Menüs,
+# in keiner Herstellerebene.
+EXTRA_OIDS: tuple[str, ...] = ("43/20", "20/107")
 
 # Was diese Baureihe nur über den LON-Bus hergibt. Die Brennkammertemperatur
 # steht in der Serviceebene des Herstellers, wird als Datenpunkt aber nicht
@@ -36,6 +38,8 @@ KESSELART: str | None = None
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.
 NAMEN: dict[str, str] = {
     "20/108": "Betriebszustand",
+    # Ohne Herstellernamen; so trägt auch die Übersetzung den Namen des Touch.
+    "43/20": "Restlaufzeit bis Messung Kaminkehrer",
     # Die Tabelle nennt hier nur den Messgrößenteil; wozu er gehört, sagt erst
     # die Einheit und der Bereich, den die Anlage meldet.
     "9/90": "Kaminkehrer Restlaufzeit",
@@ -51,7 +55,44 @@ NAMEN: dict[str, str] = {
     # „Gerätetyp" heißt auch 12/38; 39/61 meldet die Leistung in kW.
     "39/61": "Nennleistung",
     "43/103": "Wärmemengenzähler Auswahl",
+    # Die Steuerung fragt „Vorratsbehälter befüllt?“; als Taste gilt die Aussage.
+    "43/45": "Vorratsbehälter befüllt",
+    # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
+    # der Hersteller nennt diesen Aktorentest.
+    "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
+    # Die Werksebene nennt den zweiten Zähler mit seiner Breite.
+    "43/100": "Wärmemengenzähler 16 Bit",
+    # Die Brennstoffmenge gibt es je Wochenbehälter.
+    "42/31": "Brennstoffmenge nach IN 581 Wochenbehälter 1",
+    "42/32": "Brennstoffmenge nach IN 581 Wochenbehälter 2",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "20/90": "NTC Reserve",
+    "20/91": "Verbraucher Sollwerte Heizkreise",
+    "20/92": "Verbraucher Sollwerte Warmwasser",
+    "20/95": "EnergyMode",
+    "20/102": "Thermoelement Reserve",
+    "20/123": "Verbraucher Sollwerte Puffer",
+    "39/13": "Ascheaustragung Motorstrom",
+    "39/16": "Nachheizflächenreinigung Motorstrom",
+    "39/75": "Zustand Entaschung",
+    "43/0": "Förderschnecke Motorstrom",
+    "43/3": "Primärzündung 2 Zündstrom",
+    "43/21": "Modulation Grenztemperatur",
+    "43/23": "Modulation Laufzeit bis Entaschung",
+    "43/26": "Solltemperatur Brennkammer",
+    "50/8": "WEZ Verfügbar",
+    "50/9": "WEZ Freigabe",
 }
+
+# An Anlagen mit mehreren Kesseln stellt das Bediengerät diese Werte selbst ein und hält sie gleich.
+SCHREIBSPERRE: dict[str, str] = {
+    "20/118": "mehrere Kessel",
+    "2/72": "mehrere Kessel",
+    "59/7": "mehrere Kessel",
+}
+
+# Diese Adressen liefert im Schongang der Störspeicher des Bediengeräts statt eines Abrufs.
+AUS_STOERSPEICHER: tuple[str, ...] = ("2/0",)
 
 NUR_BUS: tuple[str, ...] = ("Brennkammertemperatur", "Gebläsedrehzahl", "Pelletsvorrat")
 
@@ -145,6 +186,19 @@ ENTITAETEN: list[dict] = [
         "category": "diagnostic",
         "icon": "mdi:alert-circle-outline",
     },
+    # Restzeit bis zur Abgasmessung im Kaminkehrerbetrieb, wie im Kaminkehrerdialog des Touch;
+    # 0 heißt bereit. Über 15 meldet die Anlage nur die Platzhaltermarke.
+    {
+        "oid": "/43/20/0",
+        "name": "Restlaufzeit bis Messung Kaminkehrer",
+        "platform": "sensor",
+        "unit": "min",
+        "max": 15,
+        "device_class": "duration",
+        "state_class": "measurement",
+        "category": "diagnostic",
+        "icon": "mdi:account-hard-hat",
+    },
     # Betreiberebene beider BioWIN-Geräteklassen, an der Anlage schreibbar.
     # Meldet die Steuerung Schreibschutz, entsteht daraus die Anzeige.
     {
@@ -155,7 +209,20 @@ ENTITAETEN: list[dict] = [
         "category": "config",
         "icon": "mdi:transfer",
     },
-    *quittung.TASTEN,
+    # Quittiert die Befüllung des Vorratsbehälters wie das Menü am Gerät. Laut Anleitung
+    # gibt es das Menü nur bei Tages- oder Wochenbehälter (`42/18` = 1 oder 2); bei einer
+    # Saugturbine bleibt die Taste deshalb gesperrt.
+    {
+        "oid": "/43/45/0",
+        "name": "Vorratsbehälter befüllt",
+        "platform": "button",
+        "nachlesen": ("23/100", "43/42"),
+        "press_value": "1",
+        "freigabe": {"42/18": ("1", "2")},
+        "category": "config",
+        "icon": "mdi:silo",
+    },
+    *quittung.tasten(quittung.BIOWIN),
 ]
 
 # Was der Befund auswertet. Die Intervalle der Restzähler hängen von Kesselgröße und Ausführung
@@ -165,6 +232,7 @@ BEFUND = {
         {"art": "reinigung", "weise": "zaehler", "adresse": "/20/61/0"},
         {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/20/62/0"},
         {"art": "wartung", "weise": "zaehler", "adresse": "/20/63/0", "frist_monate": 3},
+        {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
     ),
     "abgas": {"bezug": "hauptreinigung"},
     # Ab Werk führt die BioWIN den Brennstoffverbrauch gesamt in Tonnen.

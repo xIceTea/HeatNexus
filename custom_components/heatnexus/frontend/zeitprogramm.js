@@ -1,5 +1,5 @@
 /**
- * Zeitprogramme: lesen, zeichnen, bearbeiten.
+ * Zeitprogramme: lesen und zeichnen; bearbeitet wird in zeileneditor.js.
  *
  * Die Anlage speichert ein Zeitprogramm als **Blöcke**: je Block eine Menge
  * von Wochentagen und bis zu sechs Schaltzeiten. Genau so wird es hier auch
@@ -41,15 +41,17 @@ WOCHENTAGE.forEach(([code, text]) => {
   TAG_CODE.set(text.toLowerCase(), code);
 });
 
-// Farbstufen der Spur von Schiefer über Sand zu Orange; die Werte stehen hell und dunkel in stil/zeitprogramme.js.
+// Die Farbskalen der Spur; die Töne stehen in stil/zeitprogramme.js. Eine Stufe ist [Anteil der Spanne, Variable].
 // Gemischt wird in oklab, damit zwischen zwei Stufen kein fremder Ton entsteht.
-const STUFEN = [
-  [14, "--zp-t14"],
-  [17, "--zp-t17"],
-  [19, "--zp-t19"],
-  [21, "--zp-t21"],
-  [23, "--zp-t23"],
+const WAERME = [
+  [0, "--hn-waerme0"],
+  [1 / 3, "--hn-waerme1"],
+  [5 / 9, "--hn-waerme2"],
+  [7 / 9, "--hn-waerme3"],
+  [1, "--hn-waerme4"],
 ];
+// Blau, Orange und Rot je für ein Drittel der Spanne; gemischt wird nur innerhalb einer Familie.
+const BLAUROT = ["blau", "orange", "rot"].map((familie) => [0, 0.5, 1].map((stelle, n) => [stelle, `--hn-${familie}${n}`]));
 const FARBE_AUS = "var(--zp-aus)";
 const FARBE_EIN = "var(--hn-akzent)";
 
@@ -198,7 +200,8 @@ export function spaetesterWert(punkte) {
  *
  * Ein Schaltpunkt gilt, bis der nächste kommt. **Vor dem ersten gilt der
  * letzte Wert des Vortags** – die Anlage schaltet um Mitternacht nicht um.
- * Ohne Vortagswert gilt der letzte Wert desselben Tags.
+ * Ohne Vortagswert gilt der letzte Wert desselben Tags. Mit `{verschieden}`
+ * aus `zeilenvortag` trägt das erste Stück die Werte je Tag in `jeNachVortag`.
  */
 export function abschnitte(punkte, vortag = null) {
   if (!punkte || !punkte.length) return [];
@@ -206,7 +209,9 @@ export function abschnitte(punkte, vortag = null) {
   const stuecke = [];
   const letzter = sortiert[sortiert.length - 1];
   if (sortiert[0].zeit > 0) {
-    stuecke.push({ von: 0, bis: sortiert[0].zeit, wert: Number.isFinite(vortag) ? vortag : letzter.wert });
+    const erstes = { von: 0, bis: sortiert[0].zeit, wert: Number.isFinite(vortag) ? vortag : letzter.wert };
+    if (vortag && vortag.verschieden) erstes.jeNachVortag = vortag.verschieden;
+    stuecke.push(erstes);
   }
   sortiert.forEach((punkt, stelle) => {
     const bis = stelle + 1 < sortiert.length ? sortiert[stelle + 1].zeit : TAG_MINUTEN;
@@ -227,30 +232,48 @@ function letzterWert(bloecke, tag) {
   return [...block.punkte].sort((a, b) => a.zeit - b.zeit)[block.punkte.length - 1].wert;
 }
 
-/** Der letzte Wert des Vortags; 'null', wenn der Vortag keinen Block mit Schaltzeit hat. */
+/**
+ * Der Wert beim Wechsel auf diesen Tag: die letzte Schaltzeit davor. Tage ohne Block ändern nichts,
+ * nach sieben Tagen zählt der eigene Block; 'null', wenn kein Block eine Schaltzeit hat.
+ */
 export function vortagswert(bloecke, tag) {
   const stelle = TAGE.indexOf(tag);
-  return stelle < 0 ? null : letzterWert(bloecke, TAGE[(stelle + TAGE.length - 1) % TAGE.length]);
+  if (stelle < 0) return null;
+  for (let zurueck = 1; zurueck <= TAGE.length; zurueck += 1) {
+    const wert = letzterWert(bloecke, TAGE[(stelle + TAGE.length - zurueck) % TAGE.length]);
+    if (wert !== null) return wert;
+  }
+  return null;
 }
 
 /**
- * Der Vortagswert einer Zeile mit mehreren Tagen; 'null', wenn er nicht an allen Tagen gleich ist.
- * Ein Tag ohne Vortagswert zählt mit dem letzten Wert seines eigenen Blocks.
+ * Der Vortagswert einer Zeile mit mehreren Tagen. Ist er nicht an allen Tagen gleich,
+ * kommt `{verschieden: [{tage, wert}]}` zurück: die Tage je Wert in der Reihenfolge der Woche.
  */
 export function zeilenvortag(bloecke, tage) {
-  const werte = new Set(
-    (tage || []).map((tag) => {
-      const wert = vortagswert(bloecke, tag);
-      return wert !== null ? wert : letzterWert(bloecke, tag);
-    })
-  );
-  return werte.size === 1 ? [...werte][0] : null;
+  const gruppen = [];
+  TAGE.filter((tag) => (tage || []).includes(tag)).forEach((tag) => {
+    const wert = vortagswert(bloecke, tag);
+    const gruppe = gruppen.find((eintrag) => eintrag.wert === wert);
+    if (gruppe) gruppe.tage.push(tag);
+    else gruppen.push({ tage: [tag], wert });
+  });
+  if (gruppen.length > 1) return { verschieden: gruppen };
+  return gruppen.length ? gruppen[0].wert : null;
 }
 
-/** Die Abschnitte eines Wochentags mit dem Wert des Vortags vor der ersten Schaltzeit. */
+/** „je nach Vortag: Mo 43, Di–Fr 20“ mit schmalem Leerzeichen vor °C; `text` schreibt einen Wert. */
+export function vortagText(gruppen, text, t = OHNE) {
+  const werte = (gruppen || []).map((gruppe) => `${tagesbereich(gruppe.tage, t)} ${text(gruppe.wert)}`);
+  return `${t("je nach Vortag")}: ${werte.join(", ")}`;
+}
+
+/** Die Abschnitte eines Wochentags; ein Tag ohne Schaltzeit behält den ganzen Tag den Wert davor. */
 function tagAbschnitte(bloecke, tag) {
   const block = blockDes(bloecke, tag);
-  return block ? abschnitte(block.punkte, vortagswert(bloecke, tag)) : [];
+  if (block && block.punkte.length) return abschnitte(block.punkte, vortagswert(bloecke, tag));
+  const vorher = vortagswert(bloecke, tag);
+  return vorher === null ? [] : [{ von: 0, bis: TAG_MINUTEN, wert: vorher }];
 }
 
 /** Zu jedem Wochentag seine Abschnitte – auch zu Tagen ohne Block. */
@@ -372,16 +395,22 @@ export function tagesbereich(tage, t = OHNE) {
  * fiele nicht auf, dass Samstag nirgends vorkommt.
  */
 export function blockraster(bloecke, t = OHNE) {
-  const zeilen = (bloecke || [])
-    .map((block, stelle) => ({ block, stelle }))
-    .filter(({ block }) => block.tage.length)
-    .map(({ block, stelle }) => ({
+  // Beginnen die Tage eines Blocks mit verschiedenen Werten vom Vortag, steht je Wert eine Zeile.
+  const zeilen = (bloecke || []).flatMap((block, stelle) => {
+    if (!block.tage.length) return [];
+    const vortag = zeilenvortag(bloecke, block.tage);
+    const zaehlt = block.punkte.every((punkt) => punkt.zeit > 0) && vortag && vortag.verschieden;
+    const gruppen = zaehlt ? vortag.verschieden : [{ tage: block.tage, wert: vortag }];
+    return gruppen.map((gruppe) => ({
       stelle,
-      text: tagesbereich(block.tage, t),
-      tage: [...block.tage],
-      abschnitte: abschnitte(block.punkte, zeilenvortag(bloecke, block.tage)),
+      text: tagesbereich(gruppe.tage, t),
+      tage: [...gruppe.tage],
+      abschnitte: abschnitte(block.punkte, gruppe.wert),
       punkte: [...block.punkte].sort((a, b) => a.zeit - b.zeit),
+      // Eine geteilte Zeile nennt den Wert vom Vortag, der sie vom Rest ihres Blocks trennt.
+      ...(zaehlt ? { vortag: gruppe.wert } : {}),
     }));
+  });
   const belegt = new Set(zeilen.flatMap((zeile) => zeile.tage));
   const offen = TAGE.filter((tag) => !belegt.has(tag));
   if (offen.length) {
@@ -396,7 +425,7 @@ export function blockraster(bloecke, t = OHNE) {
  * Zirkulation und Freigabezeiten schreiben 0/1, Heizprogramme Temperaturen.
  * Die Anlage sagt es nicht dazu; sie steht in beiden Fällen unter derselben
  * Typkennung. Am Wertebereich ist es aber eindeutig – eine Solltemperatur von
- * 1 °C gibt es nicht.
+ * 1 Grad gibt es nicht.
  */
 export function istSchaltprogramm(bloecke) {
   const werte = (bloecke || []).flatMap((block) => block.punkte.map((punkt) => punkt.wert));
@@ -409,13 +438,16 @@ export function schaltetNie(bloecke) {
   return istSchaltprogramm(bloecke) && werte.every((wert) => wert === 0);
 }
 
-/** Feste Farbskalen: gleiche Temperatur, gleiche Farbe, in jedem Programm. */
+/**
+ * Feste Farbspanne je Art, wie am Bediengerät: gleiche Temperatur, gleiche Farbe in jedem
+ * Programm, und 65 Grad Wasser sieht nicht aus wie 25 Grad Raum. Darunter und darüber gilt die Endfarbe.
+ */
 export const SKALEN = {
-  raum: { min: 14, max: 24 },
+  raum: { min: 16, max: 25 },
   wasser: { min: 40, max: 65 },
 };
 
-// Ohne Angabe des Servers entscheidet der Wert: eine Raumtemperatur über 30 °C gibt es nicht.
+// Ohne Angabe des Servers entscheidet der Wert: eine Raumtemperatur über 30 Grad gibt es nicht.
 const RAUM_HOECHSTENS = 30;
 
 /**
@@ -446,27 +478,35 @@ export function tarifText(wert, t = OHNE) {
   return `${t("Tarif")} ${Math.round(wert) + 1}`;
 }
 
-// Warmwasser 40–60 °C liegt auf denselben Stufen wie ein Raum von 17 bis 23 °C.
-const WASSER = { von: 40, bis: 60, unten: 17, oben: 23 };
+/** Zwischen den Stufen einer Liste mischen; `anteil` läuft von 0 bis 1. */
+function stufenfarbe(stufen, anteil) {
+  if (anteil <= stufen[0][0]) return `var(${stufen[0][1]})`;
+  for (let n = 1; n < stufen.length; n += 1) {
+    const [oben, obenFarbe] = stufen[n];
+    const [unten, untenFarbe] = stufen[n - 1];
+    if (anteil < oben) {
+      const prozent = Math.round(((anteil - unten) / (oben - unten)) * 100);
+      return prozent ? `color-mix(in oklab, var(${obenFarbe}) ${prozent}%, var(${untenFarbe}))` : `var(${untenFarbe})`;
+    }
+  }
+  return `var(${stufen[stufen.length - 1][1]})`;
+}
 
 /** Farbe eines Abschnitts als CSS-Wert: die Stufe seiner Temperatur, der Ton seines Tarifs, bzw. Ein und Aus. */
 export function farbe(wert, grenzen) {
   if (grenzen.schalt) return wert >= 0.5 ? FARBE_EIN : FARBE_AUS;
-  if (grenzen.tarif) return `var(--zp-tarif${Math.min(Math.max(Math.round(wert), 0), TARIFE - 1) + 1})`;
-  const stufe =
-    grenzen.art === "wasser"
-      ? WASSER.unten + ((wert - WASSER.von) / (WASSER.bis - WASSER.von)) * (WASSER.oben - WASSER.unten)
-      : wert;
-  if (stufe <= STUFEN[0][0]) return `var(${STUFEN[0][1]})`;
-  for (let n = 1; n < STUFEN.length; n += 1) {
-    const [oben, obenFarbe] = STUFEN[n];
-    const [unten, untenFarbe] = STUFEN[n - 1];
-    if (stufe < oben) {
-      const anteil = Math.round(((stufe - unten) / (oben - unten)) * 100);
-      return anteil ? `color-mix(in oklab, var(${obenFarbe}) ${anteil}%, var(${untenFarbe}))` : `var(${untenFarbe})`;
-    }
+  if (grenzen.tarif) return `var(--hn-tarif${Math.min(Math.max(Math.round(wert), 0), TARIFE - 1) + 1})`;
+  const { min, max } = SKALEN[grenzen.art === "wasser" ? "wasser" : "raum"];
+  const anteil = Math.min(Math.max((wert - min) / (max - min), 0), 1);
+  if (grenzen.farbskala === "akzent") {
+    // Ein Ton: der Akzent auf der Karte, von blass bis voll.
+    return `color-mix(in oklab, var(--hn-akzent) ${Math.round(22 + anteil * 78)}%, var(--hn-karte))`;
   }
-  return `var(${STUFEN[STUFEN.length - 1][1]})`;
+  if (grenzen.farbskala === "blaurot") {
+    const familie = Math.min(Math.floor(anteil * 3), 2);
+    return stufenfarbe(BLAUROT[familie], anteil * 3 - familie);
+  }
+  return stufenfarbe(WAERME, anteil);
 }
 
 /** Ein Wert, wie er am Balken und in der Tabelle steht; `t` übersetzt Ein und Aus. */
@@ -474,7 +514,7 @@ export function wertText(wert, grenzen, t = OHNE) {
   if (grenzen.schalt) return wert >= 0.5 ? t("Ein") : t("Aus");
   if (grenzen.tarif) return tarifText(wert, t);
   const gerundet = Math.round(wert * 10) / 10;
-  return `${gerundet} °C`;
+  return `${gerundet}\u202f°C`;
 }
 
 /** Platzhalter wie `{nummer}` durch Werte ersetzen. */
@@ -567,123 +607,6 @@ export function gleich(einer, anderer) {
 // Zeichnen
 // ---------------------------------------------------------------------------
 
-// Ab dieser Länge in Minuten steht der Wert im Segment; kürzere zeigen ihn im Tooltip.
-const WERT_IM_SEGMENT_AB = 120;
-
-/**
- * Eine 24-h-Spur aus Abschnitten, auf Wunsch mit Werten und Jetzt-Linie.
- *
- * Breiten in Prozent: Die Karte ist mal eine Spalte breit und mal vier.
- */
-export function spurKnoten(stuecke, grenzen, optionen = {}) {
-  const t = optionen.t || OHNE;
-  const spur = document.createElement("div");
-  spur.className = optionen.duenn ? "spur duenn" : "spur";
-  if (!stuecke.length) {
-    spur.classList.add("leer");
-    spur.title = t("kein Programm");
-  }
-  stuecke.forEach((stueck) => {
-    const balken = document.createElement("div");
-    balken.className = "balken";
-    balken.style.left = `${(stueck.von / TAG_MINUTEN) * 100}%`;
-    balken.style.width = `${((stueck.bis - stueck.von) / TAG_MINUTEN) * 100}%`;
-    balken.style.background = farbe(stueck.wert, grenzen);
-    const text = wertText(stueck.wert, grenzen, t);
-    balken.title = `${uhrzeit(stueck.von)}–${uhrzeit(stueck.bis % TAG_MINUTEN)} · ${text}`;
-    // Bei Ein/Aus trägt nur „Ein“ eine Beschriftung; „Aus“ ist die leere Spur.
-    const aus = grenzen.schalt && stueck.wert < 0.5;
-    if (optionen.werte && !aus && stueck.bis - stueck.von >= WERT_IM_SEGMENT_AB) {
-      const wert = document.createElement("span");
-      wert.className = "zp-segmentwert";
-      wert.textContent = text;
-      balken.appendChild(wert);
-    }
-    spur.appendChild(balken);
-  });
-  if (Number.isFinite(optionen.jetzt)) {
-    const linie = document.createElement("div");
-    linie.className = "jetzt-linie";
-    linie.style.left = `${(optionen.jetzt / TAG_MINUTEN) * 100}%`;
-    spur.appendChild(linie);
-  }
-  return spur;
-}
-
-/** Die Stundenmarken über einer 24-h-Spur. */
-export function skalaKnoten() {
-  const kopf = document.createElement("div");
-  kopf.className = "zeitraster-skala";
-  [0, 6, 12, 18, 24].forEach((stunde) => {
-    const marke = document.createElement("span");
-    marke.textContent = `${stunde}`;
-    kopf.appendChild(marke);
-  });
-  return kopf;
-}
-
-function rasterZeile(text, spur, klasse = "") {
-  const reihe = document.createElement("div");
-  reihe.className = `zeitraster-zeile ${klasse}`.trim();
-  const tag = document.createElement("span");
-  tag.className = "tag";
-  tag.textContent = text;
-  reihe.append(tag, spur);
-  return reihe;
-}
-
-/**
- * Das Wochenraster: eine Zeile je Block, die Werte in den Segmenten.
- *
- * Mit jetzt trägt die Zeile des heutigen Tags die Jetzt-Linie; mit vorlauf folgt eine dünne Spur.
- */
-export function rasterKnoten(bloecke, optionen = {}) {
-  const t = optionen.t || OHNE;
-  const grenzen = optionen.grenzen || skala(bloecke, optionen.art);
-  const jetzt = optionen.jetzt || null;
-  const raster = document.createElement("div");
-  raster.className = "zeitraster";
-  raster.appendChild(skalaKnoten());
-
-  const zeilen = blockraster(bloecke, t);
-  const vorlauf = optionen.vorlauf ? blockraster(optionen.vorlauf, t) : null;
-  const vorlaufGrenzen = vorlauf ? skala(optionen.vorlauf, "vorlauf") : null;
-  // Nur bei gleicher Tagesaufteilung steht die Vorlaufspur direkt unter der Raumspur.
-  const passend =
-    vorlauf &&
-    vorlauf.length === zeilen.length &&
-    vorlauf.every((zeile, n) => zeile.tage.join() === zeilen[n].tage.join());
-
-  zeilen.forEach((zeile, n) => {
-    const gruppe = document.createElement("div");
-    gruppe.className = "zeitraster-block";
-    const heute = jetzt && zeile.tage.includes(jetzt.tag) ? jetzt.minute : null;
-    const spur = spurKnoten(zeile.abschnitte, grenzen, { t, werte: true, jetzt: heute });
-    gruppe.appendChild(rasterZeile(zeile.text, spur));
-    if (passend) {
-      const duenn = spurKnoten(vorlauf[n].abschnitte, vorlaufGrenzen, { t, duenn: true });
-      gruppe.appendChild(rasterZeile(t("Vorlauf"), duenn, "vorlauf"));
-    }
-    raster.appendChild(gruppe);
-  });
-
-  if (vorlauf && !passend) {
-    const titel = document.createElement("div");
-    titel.className = "zeitraster-abschnitt";
-    titel.textContent = t("Vorlauf");
-    raster.appendChild(titel);
-    vorlauf.forEach((zeile) => {
-      const gruppe = document.createElement("div");
-      gruppe.className = "zeitraster-block";
-      const duenn = spurKnoten(zeile.abschnitte, vorlaufGrenzen, { t, duenn: true });
-      gruppe.appendChild(rasterZeile(zeile.text, duenn, "vorlauf"));
-      raster.appendChild(gruppe);
-    });
-  }
-
-  return raster;
-}
-
 /**
  * Die Leseansicht: je Block die Wochentage und die Abschnitte als „von – bis".
  *
@@ -716,7 +639,8 @@ export function uebersichtKnoten(bloecke, optionen = {}) {
       const zeile = document.createElement("div");
       zeile.className = "zp-spanne";
       const punktfarbe = document.createElement("i");
-      punktfarbe.style.background = farbe(stueck.wert, grenzen);
+      const offen = stueck.jeNachVortag;
+      punktfarbe.style.background = offen ? FARBE_AUS : farbe(stueck.wert, grenzen);
       const zeit = document.createElement("span");
       zeit.className = "zp-spannezeit";
       // `bis` steht auf 1440, wenn der Abschnitt bis Mitternacht läuft; als
@@ -724,7 +648,9 @@ export function uebersichtKnoten(bloecke, optionen = {}) {
       zeit.textContent = `${uhrzeit(stueck.von)} – ${uhrzeit(stueck.bis % TAG_MINUTEN)}`;
       const wert = document.createElement("span");
       wert.className = "zp-spannewert";
-      wert.textContent = wertText(stueck.wert, grenzen, t);
+      wert.textContent = offen
+        ? vortagText(offen, (zahl) => wertText(zahl, grenzen, t), t)
+        : wertText(stueck.wert, grenzen, t);
       zeile.append(punktfarbe, zeit);
       // Die Marke steht vor dem Wert, damit die Werte untereinander bleiben.
       if (stelle && stelle.block === nummer && stelle.von === stueck.von) {
@@ -743,228 +669,4 @@ export function uebersichtKnoten(bloecke, optionen = {}) {
   });
 
   return knoten;
-}
-
-/**
- * Der Editor: je Block die Wochentage und eine Tabelle der Schaltzeiten.
- *
- * Zurück kommt der Knoten und ein `lesen()`, das den aktuellen Stand als
- * Blöcke liefert. Der Zustand liegt in einem eigenen Modell und nicht in den
- * Eingabefeldern: Beim Hinzufügen einer Zeile entstehen die Felder neu, und
- * was nur im DOM stünde, wäre dann weg.
- */
-export function editorKnoten(bloecke, optionen = {}) {
-  const t = optionen.t || OHNE;
-  const grenzen = optionen.grenzen || skala(bloecke);
-  // Eine eigene Kopie – solange nicht gespeichert ist, bleibt der Stand der
-  // Anlage unangetastet.
-  const modell = (bloecke || []).map((block) => ({
-    tage: [...block.tage],
-    punkte: block.punkte.map((punkt) => ({ ...punkt })),
-  }));
-
-  const knoten = document.createElement("div");
-  knoten.className = "zp-editor";
-
-  const zeichnen = () => {
-    knoten.textContent = "";
-    modell.forEach((block, stelle) => knoten.appendChild(blockKnoten(block, stelle)));
-
-    const anfuegen = document.createElement("button");
-    anfuegen.type = "button";
-    anfuegen.className = "zp-taste";
-    anfuegen.textContent = t("+ Block");
-    anfuegen.title = t("Ein eigener Wochenplan für weitere Tage");
-    anfuegen.addEventListener("click", () => {
-      const belegt = new Set(modell.flatMap((block) => block.tage));
-      modell.push({
-        tage: TAGE.filter((tag) => !belegt.has(tag)),
-        punkte: [{ zeit: 6 * 60, wert: grenzen.schalt ? 1 : 20 }],
-      });
-      zeichnen();
-    });
-    knoten.appendChild(anfuegen);
-  };
-
-  // Ein Symbol aus dem Vorrat von Home Assistant. Ein „x" sah nach
-  // „Fenster schließen" aus; der Mülleimer sagt, was wirklich passiert.
-  const symbol = (name) => {
-    const ikone = document.createElement("ha-icon");
-    ikone.setAttribute("icon", name);
-    return ikone;
-  };
-
-  const blockKnoten = (block, stelle) => {
-    const kasten = document.createElement("div");
-    kasten.className = "zp-block";
-
-    const kopf = document.createElement("div");
-    kopf.className = "zp-blockkopf";
-    kopf.textContent = `${t("Block")} ${stelle + 1} · ${tagesbereich(block.tage, t)}`;
-    kasten.appendChild(kopf);
-
-    const tage = document.createElement("div");
-    tage.className = "zp-tage";
-    TAGE.forEach((tag) => {
-      const taste = document.createElement("button");
-      taste.type = "button";
-      taste.className = "zp-tag";
-      taste.textContent = tagText(tag, t);
-      const gewaehlt = block.tage.includes(tag);
-      taste.setAttribute("aria-pressed", String(gewaehlt));
-      taste.addEventListener("click", () => {
-        if (block.tage.includes(tag)) {
-          block.tage = block.tage.filter((eintrag) => eintrag !== tag);
-        } else {
-          // Ein Tag gehört immer nur einem Block; sonst stünden für denselben
-          // Tag zwei Programme im Gerät.
-          modell.forEach((anderer) => {
-            if (anderer !== block) anderer.tage = anderer.tage.filter((e) => e !== tag);
-          });
-          block.tage = TAGE.filter((code) => code === tag || block.tage.includes(code));
-        }
-        zeichnen();
-      });
-      tage.appendChild(taste);
-    });
-    kasten.appendChild(tage);
-
-    // **Was hier eingestellt wird, ist der Startpunkt, nicht die Spanne.**
-    // Ein Punkt gilt, bis der nächste kommt; das Ende einer Spanne ist der
-    // Anfang der nächsten. Ohne diese Überschrift liest man die Zeilen wie
-    // die „von – bis" der Leseansicht und stellt das Falsche ein.
-    const wozu = document.createElement("div");
-    wozu.className = "zp-punktekopf";
-    wozu.textContent = t("Startpunkt");
-    kasten.appendChild(wozu);
-
-    const tabelle = document.createElement("div");
-    tabelle.className = "zp-punkte";
-    block.punkte.forEach((punkt, nummer) => {
-      tabelle.appendChild(punktZeile(block, punkt, nummer));
-    });
-    kasten.appendChild(tabelle);
-
-    const leiste = document.createElement("div");
-    leiste.className = "zp-blockleiste";
-
-    const mehr = document.createElement("button");
-    mehr.type = "button";
-    mehr.className = "zp-taste";
-    mehr.textContent = t("+ Schaltzeit");
-    mehr.disabled = block.punkte.length >= SCHALTPUNKTE_MAX || neueSchaltzeit(block.punkte) === null;
-    mehr.addEventListener("click", () => {
-      const zeit = neueSchaltzeit(block.punkte);
-      if (zeit === null) return;
-      const wert = spaetesterWert(block.punkte);
-      block.punkte.push({ zeit, wert: wert !== null ? wert : grenzen.schalt ? 1 : 20 });
-      zeichnen();
-    });
-
-    const weg = document.createElement("button");
-    weg.type = "button";
-    weg.className = "zp-taste";
-    weg.append(symbol("mdi:trash-can-outline"));
-    const wegText = document.createElement("span");
-    wegText.textContent = t("Block entfernen");
-    weg.appendChild(wegText);
-    weg.disabled = modell.length <= 1;
-    weg.addEventListener("click", () => {
-      modell.splice(stelle, 1);
-      zeichnen();
-    });
-
-    leiste.append(mehr, weg);
-    kasten.appendChild(leiste);
-    return kasten;
-  };
-
-  const punktZeile = (block, punkt, nummer) => {
-    const zeile = document.createElement("div");
-    zeile.className = "zp-punkt";
-
-    const zeit = document.createElement("input");
-    zeit.type = "time";
-    zeit.step = String(ZEITRASTER * 60);
-    zeit.value = uhrzeit(punkt.zeit);
-    zeit.setAttribute("aria-label", t("Schaltzeit"));
-    zeit.addEventListener("change", () => {
-      const gelesen = minuten(zeit.value);
-      if (gelesen !== null) punkt.zeit = aufZeitraster(gelesen);
-      zeit.value = uhrzeit(punkt.zeit);
-    });
-
-    // Die Einheit hinter der Uhrzeit. Ohne sie steht im Editor eine nackte
-    // Zeit neben einer nackten Zahl, und beim ersten Hinsehen ist nicht klar,
-    // welches Feld was ist.
-    const zeitEinheit = document.createElement("span");
-    zeitEinheit.className = "zp-einheit";
-    zeitEinheit.textContent = t("Uhr");
-
-    let wert;
-    if (grenzen.schalt) {
-      wert = document.createElement("select");
-      [
-        ["1", "Ein"],
-        ["0", "Aus"],
-      ].forEach(([schluessel, text]) => {
-        const eintrag = document.createElement("option");
-        eintrag.value = schluessel;
-        eintrag.textContent = t(text);
-        wert.appendChild(eintrag);
-      });
-      wert.value = punkt.wert >= 0.5 ? "1" : "0";
-      wert.addEventListener("change", () => {
-        punkt.wert = Number(wert.value);
-      });
-    } else {
-      const bereich = grenzen.bereich || FORMATBEREICH;
-      wert = document.createElement("input");
-      wert.type = "number";
-      wert.step = String(WERTRASTER);
-      wert.min = String(bereich.min);
-      wert.max = String(bereich.max);
-      wert.value = String(punkt.wert);
-      wert.addEventListener("change", () => {
-        const gelesen = wert.value === "" ? NaN : Number(wert.value);
-        if (Number.isFinite(gelesen)) punkt.wert = aufWertraster(gelesen, bereich);
-        wert.value = String(punkt.wert);
-      });
-    }
-    wert.setAttribute("aria-label", t(grenzen.schalt ? "Schaltzustand" : "Solltemperatur"));
-    wert.className = "zp-wert";
-
-    // Die Einheit hinter das Feld. Ohne sie steht im Editor eine nackte Zahl,
-    // während im Raster darunter „05:30 21 °C" steht – und man rechnet kurz,
-    // ob 21 nun Grad oder eine Uhrzeit ist. Beim Schaltzustand („Ein"/„Aus")
-    // gibt es nichts zu ergänzen.
-    const einheiten = document.createElement("span");
-    einheiten.className = "zp-einheit";
-    einheiten.textContent = grenzen.schalt ? "" : "°C";
-
-    const weg = document.createElement("button");
-    weg.type = "button";
-    weg.className = "zp-weg";
-    weg.appendChild(symbol("mdi:trash-can-outline"));
-    weg.title = t("Schaltzeit entfernen");
-    weg.setAttribute("aria-label", t("Schaltzeit entfernen"));
-    weg.addEventListener("click", () => {
-      block.punkte.splice(nummer, 1);
-      zeichnen();
-    });
-
-    zeile.append(zeit, zeitEinheit, wert, einheiten, weg);
-    return zeile;
-  };
-
-  zeichnen();
-
-  return {
-    knoten,
-    lesen: () =>
-      modell.map((block) => ({
-        tage: TAGE.filter((tag) => block.tage.includes(tag)),
-        punkte: [...block.punkte].sort((a, b) => a.zeit - b.zeit),
-      })),
-  };
 }

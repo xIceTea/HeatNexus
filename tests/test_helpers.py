@@ -205,3 +205,89 @@ def test_meldung_nur_mit_haken():
     assert aufrufe.count("meldung_erwuenscht") == 2, (
         "Fortschritts- und Abschlussmeldung müssen beide die Option prüfen"
     )
+
+
+VORRAT_SCHLUESSEL = {0: "fehler", 1: "leer", 2: "teilgefuellt", 3: "voll"}
+
+
+def test_der_vorratsbehaelter_fuehrt_schluessel_statt_text(helpers):
+    assert helpers.enum_texte({"enum": "39/76"}) == VORRAT_SCHLUESSEL
+    # Auch Texte aus der Anlage selbst ersetzen die Schlüssel nicht.
+    assert (
+        helpers.enum_texte({"enum": "39/76", "enum_texte": {"1": "Fuel hopper empty"}})
+        == VORRAT_SCHLUESSEL
+    )
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_jeder_schluessel_des_vorratsbehaelters_ist_uebersetzt(sprache):
+    import json
+    from pathlib import Path
+
+    paket = Path(__file__).resolve().parents[1] / "custom_components" / "heatnexus"
+    uebersetzung = json.loads(
+        (paket / "translations" / f"{sprache}.json").read_text(encoding="utf-8")
+    )
+    datenbank = json.loads((paket / "device_db.json").read_text(encoding="utf-8"))
+    tabelle = datenbank["sprachen"][sprache]["enums"] if sprache != "de" else datenbank["enums"]
+    zustaende = uebersetzung["entity"]["sensor"]["vorratsbehaelter"]["state"]
+    assert zustaende == {
+        schluessel: tabelle["39/76"][str(wert)].strip()
+        for wert, schluessel in VORRAT_SCHLUESSEL.items()
+    }
+
+
+def test_die_geraeteinfo_liest_soft_und_hardwarestand(helpers):
+    beschreibungen = [
+        {"oid": "/1/60/0/4/92/0"},
+        {"oid": "/1/60/0/4/93/0"},
+        {"oid": "/1/60/0/0/7/0"},
+        {"type": "climate"},
+    ]
+    assert helpers.modul_adressen(beschreibungen) == ["/1/60/0/4/92/0", "/1/60/0/4/93/0"]
+
+
+def test_der_waehrungsplatzhalter_der_anlage_wird_zur_waehrung_von_home_assistant():
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.helpers import mit_waehrung
+
+    koordinator = SimpleNamespace(hass=SimpleNamespace(config=SimpleNamespace(currency="CHF")))
+    assert mit_waehrung("¤/kWh", koordinator) == "CHF/kWh"
+    assert mit_waehrung("¤/t", koordinator) == "CHF/t"
+    assert mit_waehrung("kWh", object()) == "kWh"
+    assert mit_waehrung(None, object()) is None
+
+
+def test_die_waehrung_der_anlage_geht_der_von_home_assistant_vor():
+    """`20/107` Währung nennt, in welcher Währung die Anlage rechnet; 0 heißt „¤“, keine Angabe."""
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.helpers import mit_waehrung
+
+    oids = {"/1/60/0/20/107/0": "4"}
+    koordinator = SimpleNamespace(
+        hass=SimpleNamespace(config=SimpleNamespace(currency="CHF")), data={"oids": oids}
+    )
+    assert mit_waehrung("¤/kWh", koordinator) == "DKK/kWh"
+    oids["/1/60/0/20/107/0"] = "0"
+    assert mit_waehrung("¤/t", koordinator) == "CHF/t"
+    oids["/1/60/0/20/107/0"] = None
+    assert mit_waehrung("¤/t", koordinator) == "CHF/t"
+
+
+def test_die_einheit_folgt_der_waehrung_die_erst_nach_dem_anlegen_kommt():
+    """Nach `rediscover` entstehen die Entitäten, bevor `20/107` Währung gelesen ist."""
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.helpers import MitWaehrung
+
+    oids: dict[str, str] = {}
+    entitaet = MitWaehrung()
+    entitaet._attr_native_unit_of_measurement = "¤/kWh"
+    entitaet.coordinator = SimpleNamespace(
+        hass=SimpleNamespace(config=SimpleNamespace(currency="EUR")), data={"oids": oids}
+    )
+    assert entitaet.native_unit_of_measurement == "EUR/kWh"
+    oids["/1/60/0/20/107/0"] = "4"
+    assert entitaet.native_unit_of_measurement == "DKK/kWh"

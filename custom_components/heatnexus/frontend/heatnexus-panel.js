@@ -26,17 +26,24 @@
 import { STIL } from "./stil.js";
 import { PALETTEN, paletteSchluessel } from "./ordnung.js";
 import { REITER } from "./ordnung.js";
+import { AbrufMixin } from "./teile/abruf.js";
 import { AnordnenMixin } from "./teile/anordnen.js";
 import { AutomatikMixin } from "./teile/automatik.js";
 import { BausteineMixin } from "./teile/bausteine.js";
 import { BefundMixin } from "./teile/befund.js";
+import { BefundBandMixin } from "./teile/befundband.js";
+import { BefundBlickMixin } from "./teile/befundblick.js";
 import { BefundEingabeMixin } from "./teile/befundeingabe.js";
+import { BefundFensterMixin } from "./teile/befundfenster.js";
+import { BefundKachelMixin } from "./teile/befundkachel.js";
+import { EbeneMixin } from "./teile/ebene.js";
 import { EinrichtungMixin } from "./teile/einrichtung.js";
 import { KennwerteMixin } from "./teile/kennwerte.js";
 import { BedienenMixin } from "./teile/bedienen.js";
 import { HilfeMixin } from "./teile/hilfe.js";
 import { HybridMixin } from "./teile/hybrid.js";
 import { SchaubildMixin } from "./teile/schaubild.js";
+import { SparbestandMixin } from "./teile/sparbestand.js";
 import { SteuerungMixin } from "./teile/steuerung.js";
 import { StoerspeicherMixin } from "./teile/stoerspeicher.js";
 import { TagesbildMixin } from "./teile/tagesbild.js";
@@ -47,6 +54,7 @@ import { WartungMixin } from "./teile/wartung.js";
 import { WerteMixin } from "./teile/werte.js";
 import { ZeitprogrammeMixin } from "./teile/zeitprogramme.js";
 import { DarstellungMixin } from "./teile/darstellung.js";
+import { DarstellungsvorschauMixin } from "./teile/darstellungsvorschau.js";
 import { GemeinsamMixin } from "./teile/gemeinsam.js";
 
 /** Das Stylesheet wird je Seitensitzung einmal geparst und von allen Instanzen geteilt. */
@@ -57,23 +65,23 @@ const LAGE_SPEICHER = "heatnexus.lage";
 
 const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
-    WartungMixin(
+    AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(
       VerlaufMixin(
-        BefundEingabeMixin(BefundMixin(AutomatikMixin(
+        BefundBandMixin(BefundBlickMixin(BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundMixin(AutomatikMixin(
           EinrichtungMixin(
             KennwerteMixin(
               TagesbildMixin(
                 SteuerungMixin(
                   UebersichtMixin(StoerspeicherMixin(
-                    SchaubildMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(WerteMixin(HTMLElement)))))))
+                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(WerteMixin(HTMLElement))))))))
                   ))
                 )
               )
             )
           )
-        )))
+        )))))))
       )
-    )
+    ))))
   )
 )));
 
@@ -160,6 +168,9 @@ class HeatNexusPanel extends Grundlage {
 
   disconnectedCallback() {
     this._abgebaut = true;
+    this._reiterWechsel(null);
+    // Teile mit eigenem Abbau, etwa die offene Service- und Werksebene.
+    if (super.disconnectedCallback) super.disconnectedCallback();
     this._anordnungSchreiben();
     this._dialogeSchliessen();
     this._zeitgeberListe.forEach((auftrag) => auftrag.loesen());
@@ -204,6 +215,7 @@ class HeatNexusPanel extends Grundlage {
       this._anordnungHolen();
       this._linienHolen();
     }
+    if (!erster) this._befundBeobachten(vorher, hass);
     if (!erster && this._gebaut && !this._hassGeaendert(vorher, hass)) return;
     this._zeichnenPlanen();
   }
@@ -240,6 +252,11 @@ class HeatNexusPanel extends Grundlage {
     } catch (err) {
       return false;
     }
+  }
+
+  /** Zustandstexte eigener Entitäten in der Sprache des Panels; eine Anlage mit eigener Sprache bringt ihre mit. */
+  get _zustaende() {
+    return (this._daten && this._daten.zustaende) || null;
   }
 
   async _datenHolen() {
@@ -333,6 +350,8 @@ class HeatNexusPanel extends Grundlage {
   _zeichnen() {
     if (!this._hass || !this._daten) return;
     if (!this._gebaut) {
+      // Ein gewählter Programmreiter ist nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
+      if (this._reiter !== "zeitprogramme") this._zpWahl = null;
       this._aufbauen();
       this._uebersetzen(this.shadowRoot);
       this._gebaut = true;
@@ -356,13 +375,12 @@ class HeatNexusPanel extends Grundlage {
 
   /** Den gewählten Farbsatz am Wirtselement setzen; `auto` räumt ihn ab. */
   _paletteAnwenden() {
-    const palette = PALETTEN[paletteSchluessel(this._farbsatz(), this._helligkeit(), this._dunkelModus())] || null;
-    // Alle Farbsätze zusammen nennen die Eigenschaften, die wieder zu entfernen sind.
-    const bekannt = new Set(Object.values(PALETTEN).flatMap((satz) => Object.keys(satz)));
-    bekannt.forEach((name) => {
-      if (palette) this.style.setProperty(name, palette[name]);
-      else this.style.removeProperty(name);
-    });
+    const palette = PALETTEN[paletteSchluessel(this._farbsatz(), this._helligkeit(), this._dunkelModus())] || {};
+    // Was der Satz nicht nennt, gilt wieder aus `stil/grund.js`, auch eine Rolle einer früheren Fassung.
+    [...this.style]
+      .filter((name) => name.startsWith("--hn-") && !(name in palette))
+      .forEach((name) => this.style.removeProperty(name));
+    Object.entries(palette).forEach(([name, wert]) => this.style.setProperty(name, wert));
   }
 
   /**
@@ -404,6 +422,8 @@ class HeatNexusPanel extends Grundlage {
     this._aufbauAbbruch = new AbortController();
     this._gelesen = new Set();
     this._bindungen = [];
+    // Die Karten „Im Blick“ dieses Aufbaus; nach dem Laden der Auswertung füllen sie sich neu.
+    this._imBlickKarten = [];
     this._verlaufskarten = [];
     this._wartend = [];
     // Eine gemerkte Anlage, die es nicht mehr gibt, fällt auf „Alle“ zurück.
@@ -413,6 +433,7 @@ class HeatNexusPanel extends Grundlage {
     this._paletteAnwenden();
     if (!anlage) {
       this._flaecheErsetzen(...stil);
+      this._reiterWechsel(null);
       return;
     }
 
@@ -427,8 +448,14 @@ class HeatNexusPanel extends Grundlage {
     if (this._anordnen) leiste.appendChild(this._anordnenLeiste());
     inhalt.appendChild(leiste);
     const flaechen = [];
-    const gemeinsam = this._alleAnlagen() && this._gemeinsameFlaeche();
-    if (gemeinsam) {
+    // Ein Reiter mit eigener Fläche gehört zu einem Gerät, nicht zu „Alle“.
+    const gewaehlt = this._reiterGewaehlt;
+    const eigene = gewaehlt && gewaehlt.flaeche ? gewaehlt.flaeche() : null;
+    const gemeinsam = !eigene && this._alleAnlagen() && this._gemeinsameFlaeche();
+    if (eigene) {
+      flaechen.push(eigene);
+      inhalt.appendChild(eigene);
+    } else if (gemeinsam) {
       flaechen.push(gemeinsam);
       inhalt.appendChild(gemeinsam);
     } else if (this._alleAnlagen()) {
@@ -458,6 +485,16 @@ class HeatNexusPanel extends Grundlage {
     }
     this._verlaufKarteLaden();
     this._lageMerken();
+    this._reiterWechsel(gewaehlt);
+  }
+
+  /** Meldet einem Reiter mit Haken `sichtbar`, wann seine Fläche erscheint und wann sie verschwindet. */
+  _reiterWechsel(reiter) {
+    const vorher = this._reiterGezeigt || null;
+    if ((vorher && vorher.schluessel) === (reiter && reiter.schluessel)) return;
+    this._reiterGezeigt = reiter || null;
+    if (vorher && vorher.sichtbar) vorher.sichtbar(false);
+    if (reiter && reiter.sichtbar) reiter.sichtbar(true);
   }
 
   /**
@@ -573,8 +610,8 @@ class HeatNexusPanel extends Grundlage {
     const taste = document.createElement("button");
     taste.className = "menue-taste";
     taste.type = "button";
-    taste.title = "Werkzeuge";
-    taste.setAttribute("aria-label", "Werkzeuge");
+    taste.title = this._t("Werkzeuge");
+    taste.setAttribute("aria-label", this._t("Werkzeuge"));
     taste.setAttribute("aria-haspopup", "menu");
     taste.setAttribute("aria-expanded", "false");
     taste.appendChild(this._symbolKnoten("mdi:dots-vertical"));
@@ -605,7 +642,7 @@ class HeatNexusPanel extends Grundlage {
     };
 
     eintrag(
-      this._anordnen ? "Bearbeiten beenden" : "Ansicht bearbeiten",
+      this._anordnen ? "Anordnung beenden" : "Anordnung",
       this._anordnen ? "mdi:check" : "mdi:view-dashboard-edit-outline",
       () => this._anordnenUmschalten()
     );
@@ -670,13 +707,22 @@ class HeatNexusPanel extends Grundlage {
     leiste.className = "reiter";
     leiste.setAttribute("role", "tablist");
     const versteckt = this._reiterVersteckt();
-    const folge = this._reiterFolge();
+    const haken = this._reiterHaken();
+    const folge = this._reiterFolge().map((reiter) => ({ ...reiter, ...haken[reiter.schluessel] }));
     const sichtbar = folge.filter((reiter) => !versteckt.has(reiter.schluessel));
+    // Zeitweise Reiter stehen hinter ihrem Nachbarn `nach`; beim Bearbeiten gibt es keine.
+    this._reiterZusatz().forEach((reiter) => {
+      const stelle = sichtbar.findIndex((eintrag) => eintrag.schluessel === reiter.nach);
+      sichtbar.splice(stelle < 0 ? sichtbar.length : stelle + 1, 0, reiter);
+    });
     // Ein ausgeblendeter Reiter bleibt nur beim Bearbeiten erreichbar.
     if (!this._anordnen && !sichtbar.some((reiter) => reiter.schluessel === this._reiter) && sichtbar.length) {
       this._reiter = sichtbar[0].schluessel;
     }
-    (this._anordnen ? folge : sichtbar).forEach((reiter) => {
+    const gezeigt = this._anordnen ? folge : sichtbar;
+    this._reiterGewaehlt = gezeigt.find((reiter) => reiter.schluessel === this._reiter) || null;
+    if (this._anordnen) leiste.classList.add("bearbeiten");
+    gezeigt.forEach((reiter, stelle, alle) => {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.dataset.reiter = reiter.schluessel;
@@ -686,9 +732,9 @@ class HeatNexusPanel extends Grundlage {
       taste.setAttribute("aria-selected", String(reiter.schluessel === this._reiter));
       taste.appendChild(this._symbolKnoten(reiter.symbol));
       const beschriftung = document.createElement("span");
-      beschriftung.textContent = reiter.titel;
+      beschriftung.textContent = this._t(reiter.titel);
       taste.appendChild(beschriftung);
-      if (reiter.schluessel === "automatik") this._reiterPunkt(taste);
+      if (reiter.schmuck) reiter.schmuck(taste);
       taste.addEventListener("click", (ereignis) => {
         this._tastaturFokus = ereignis.detail === 0 ? `[data-reiter="${reiter.schluessel}"]` : null;
         this._reiter = reiter.schluessel;
@@ -696,8 +742,18 @@ class HeatNexusPanel extends Grundlage {
         this._gebaut = false;
         this._zeichnen();
       });
-      leiste.appendChild(taste);
-      if (this._anordnen) leiste.appendChild(this._reiterGriffe(reiter, versteckt.has(reiter.schluessel)));
+      if (!this._anordnen) {
+        leiste.appendChild(taste);
+        return;
+      }
+      // Beim Bearbeiten stehen Name, Pfeile und Auge eines Reiters in einem Rahmen, wie am Griff einer Karte.
+      const rahmen = document.createElement("div");
+      rahmen.className = "rahmen";
+      rahmen.classList.toggle("an", reiter.schluessel === this._reiter);
+      rahmen.classList.toggle("versteckt", versteckt.has(reiter.schluessel));
+      const rand = { erster: stelle === 0, letzter: stelle === alle.length - 1 };
+      rahmen.append(taste, ...this._reiterGriffe(reiter, versteckt.has(reiter.schluessel), rand));
+      leiste.appendChild(rahmen);
     });
     this._reiterTastatur(leiste);
     return leiste;
@@ -726,7 +782,7 @@ class HeatNexusPanel extends Grundlage {
    * Pfeile, Pos1 und Ende bewegen den Fokus, Eingabe wählt.
    */
   _reiterTastatur(leiste) {
-    const reiter = [...leiste.children].filter((kind) => kind.getAttribute("role") === "tab");
+    const reiter = [...leiste.querySelectorAll('[role="tab"]')];
     reiter.forEach((taste) => {
       taste.setAttribute("tabindex", taste.getAttribute("aria-selected") === "true" ? "0" : "-1");
     });
@@ -762,24 +818,27 @@ class HeatNexusPanel extends Grundlage {
     inhalt.querySelectorAll('[role="tab"]').forEach((taste) => taste.setAttribute("aria-controls", ids.join(" ")));
   }
 
-  /** Beim Bearbeiten: Reiter nach links, nach rechts, aus- oder einblenden. */
-  _reiterGriffe(reiter, verborgen) {
-    const griffe = document.createElement("div");
-    griffe.className = "reiter-griffe";
-    [
-      ["mdi:chevron-left", "Nach links", () => this._reiterVerschieben(reiter.schluessel, -1)],
-      ["mdi:chevron-right", "Nach rechts", () => this._reiterVerschieben(reiter.schluessel, 1)],
-      [verborgen ? "mdi:eye-off-outline" : "mdi:eye-outline", verborgen ? "Einblenden" : "Ausblenden", () => this._reiterAusblenden(reiter.schluessel)],
-    ].forEach(([symbol, titel, aktion]) => {
+  /** Beim Bearbeiten: Reiter nach links, nach rechts, aus- oder einblenden; am Rand ist der Pfeil gesperrt. */
+  _reiterGriffe(reiter, verborgen, { erster = false, letzter = false } = {}) {
+    const tasten = [
+      ["mdi:chevron-left", "Nach links", erster, () => this._reiterVerschieben(reiter.schluessel, -1)],
+      ["mdi:chevron-right", "Nach rechts", letzter, () => this._reiterVerschieben(reiter.schluessel, 1)],
+      [verborgen ? "mdi:eye-off-outline" : "mdi:eye-outline", verborgen ? "Einblenden" : "Ausblenden", false, () => this._reiterAusblenden(reiter.schluessel)],
+    ].map(([symbol, titel, gesperrt, aktion]) => {
       const taste = document.createElement("button");
       taste.type = "button";
+      taste.className = "reiter-griff";
       taste.title = this._t(titel);
-      taste.setAttribute("aria-label", `${this._t(titel)}: ${reiter.titel}`);
+      taste.setAttribute("aria-label", `${this._t(titel)}: ${this._t(reiter.titel)}`);
+      taste.disabled = gesperrt;
       taste.appendChild(this._symbolKnoten(symbol));
       taste.addEventListener("click", aktion);
-      griffe.appendChild(taste);
+      return taste;
     });
-    return griffe;
+    const trenner = document.createElement("span");
+    trenner.className = "trenner";
+    tasten.splice(2, 0, trenner);
+    return tasten;
   }
 
   /** Der Inhalt einer Anlage in ihrer Sprache. */
@@ -833,14 +892,24 @@ class HeatNexusPanel extends Grundlage {
     else taste.removeAttribute("title");
   }
 
+  /**
+   * Haken der festen Reiter je Schlüssel, wie sie auch zeitweise Reiter tragen:
+   * `schmuck(taste)` beim Bau der Taste, `flaeche()` statt der Karten, `sichtbar(an)` beim Wechsel.
+   */
+  _reiterHaken() {
+    const haken = super._reiterHaken ? super._reiterHaken() : {};
+    const punkt = (taste) => {
+      this._reiterPunkt(taste);
+      this._bindungen.push(() => this._reiterPunkt(taste));
+    };
+    return { ...haken, automatik: { schmuck: punkt } };
+  }
+
   _aktualisieren() {
-    const leiste = this.shadowRoot.querySelector(".reiter");
-    const automatik = leiste && [...leiste.querySelectorAll("button")].find((b) => b.dataset.reiter === "automatik");
-    if (automatik) this._reiterPunkt(automatik);
     this._bindungen.forEach((binden) => binden());
     this._pruefeWartende();
     (this._verlaufskarten || []).forEach((karte) => {
-      karte.hass = this._hass;
+      karte.hass = this._kartenHass(karte);
     });
   }
 }

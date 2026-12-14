@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -51,6 +53,12 @@ def test_fehlende_entitaeten_ergeben_striche_statt_fehler(bilanz):
     assert bilanz["leereKonfiguration"] is True
 
 
+def test_der_aktive_zustand_steht_in_der_schriftfassung_des_akzents(bilanz):
+    """Schrift in der reinen Akzentfarbe erreicht auf hellem Grund den Kontrast nicht."""
+    assert bilanz["leitwertSchrift"] == "var(--hn-akzent-schrift)"
+    assert bilanz["leitwertSchriftRolle"].startswith("color-mix(")
+
+
 def test_werte_stehen_mit_einheit_und_farbe(bilanz):
     assert "Modulation" in bilanz["leitwertText"] and "71 °C" in bilanz["leitwertText"]
     assert "Leistung 55 %" in bilanz["leitwertText"]
@@ -72,3 +80,49 @@ def test_ein_klick_oeffnet_den_verlauf(bilanz):
     assert bilanz["klickOeffnet"] == "sensor.vorlauf"
     assert bilanz["anzeige"] == "45,2 °C"
     assert bilanz["anzeigeFehlt"] == "–"
+
+
+def test_zahlen_folgen_der_sprache_der_beschriftung(bilanz):
+    assert bilanz["anzeigeEnglisch"] == "45.2 °C"
+    assert bilanz["anzeigeGewaehlt"] == "45,2 °C"
+    assert bilanz["anzeigeOhneGruppen"] == "12345.6 kWh"
+    assert bilanz["kennwerteEnglisch"][0] == "45.2 °C"
+
+
+def test_schaltzustaende_folgen_der_sprache_der_karte(bilanz):
+    assert "LadungOn" in bilanz["pufferEnglisch"] and "Läuft" not in bilanz["pufferEnglisch"]
+    assert bilanz["schaltEnglisch"] == "On"
+    assert bilanz["schaltNiederlaendisch"] == "Aan"
+    assert bilanz["schaltDeutsch"] == "Ein"
+    # Gleiche Sprache: Home Assistant benennt den Zustand selbst.
+    assert bilanz["schaltGleich"] == "Läuft"
+
+
+PAAR = re.compile(r'(\w+): \["([^"]+)", "([^"]+)"\]')
+
+
+def _schaltworte() -> dict[str, dict[str, list[str]]]:
+    quelle = (FRONTEND / "teile" / "werte.js").read_text(encoding="utf-8")
+    block = re.search(r"const SCHALTWORTE = \{(.*?)\n\};", quelle, re.S).group(1)
+    return {
+        sprache: {klasse: [an, aus] for klasse, an, aus in PAAR.findall(inhalt)}
+        for sprache, inhalt in re.findall(r"^  (\w+): \{(.*?)\},?$", block, re.M)
+    }
+
+
+def test_schaltworte_lauten_wie_in_home_assistant():
+    """Dialog und Panel nennen Ein und Aus mit denselben Wörtern, je Sprache und Geräteklasse."""
+    fund = importlib.util.find_spec("homeassistant")
+    if fund is None:
+        pytest.skip("Home Assistant ist nicht installiert")
+    komponenten = Path(fund.origin).parent / "components"
+    worte = _schaltworte()
+    assert set(worte) == {"de", "en", "nl"}
+    for sprache, klassen in worte.items():
+        for komponente in ("binary_sensor", "switch"):
+            datei = komponenten / komponente / "translations" / f"{sprache}.json"
+            ha = json.loads(datei.read_text(encoding="utf-8"))["entity_component"]
+            for klasse, paar in klassen.items():
+                if klasse in ha and (komponente == "binary_sensor" or klasse == "_"):
+                    erwartet = [ha[klasse]["state"]["on"], ha[klasse]["state"]["off"]]
+                    assert paar == erwartet, (sprache, komponente, klasse)

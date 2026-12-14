@@ -9,6 +9,8 @@
  * Methoden unverändert an derselben Klasse hängen. Siehe dort.
  */
 
+import { ablegen } from "../ordnung.js";
+
 // Diese Methoden laufen immer am Element selbst, auch aus der Sicht einer Anlage heraus:
 // Sie zeichnen die ganze Fläche oder wählen die Sprache selbst.
 const AM_ELEMENT = new Set(["_zeichnen", "_aufbauen", "_aktualisieren", "_sicht", "_inSprache"]);
@@ -64,6 +66,7 @@ export const BausteineMixin = (Basis) =>
           get(ziel, name) {
             if (name === "_texte") return texte;
             if (name === "_sprache") return anlage.sprache;
+            if (name === "_zustaende" && anlage.zustaende) return anlage.zustaende;
             const amElement = AM_ELEMENT.has(name) || name in HTMLElement.prototype;
             const wert = Reflect.get(ziel, name, amElement ? ziel : sicht);
             return amElement && typeof wert === "function" ? wert.bind(ziel) : wert;
@@ -189,7 +192,8 @@ export const BausteineMixin = (Basis) =>
       taste.setAttribute("aria-label", this._tMit("Erklärung zu {titel}", { titel: this._t(titel) }));
       taste.addEventListener("click", (ereignis) => {
         ereignis.stopPropagation();
-        this._erklaeren(titel, text);
+        // Eine Funktion liefert den Text erst beim Öffnen, für Erklärungen, die vom Zustand abhängen.
+        this._erklaeren(titel, typeof text === "function" ? text() : text);
       });
       return taste;
     }
@@ -355,6 +359,157 @@ export const BausteineMixin = (Basis) =>
       ikone.setAttribute("icon", symbol);
       if (klasse) ikone.className = klasse;
       return ikone;
+    }
+
+    /**
+     * Ein Eintrag zum Umsortieren in der Anordnung: Der Rahmen umschließt den Inhalt und eine Leiste
+     * mit „Nach vorn“, „Nach hinten“, Trenner und „Entfernen“, wie am Rahmen eines Reiters (`_reiterGriffe`).
+     * `sichtbar` ist die Reihenfolge der gezeigten Kennungen; am Rand ist der Pfeil gesperrt. Mit `senkrecht`
+     * zeigen die Pfeile nach oben und unten; ohne `entfernen` fehlen Trenner und „Entfernen“.
+     */
+    _schieberahmen(inhalt, { kennung, sichtbar, schieben, entfernen, senkrecht = false }) {
+      const stelle = sichtbar.indexOf(kennung);
+      const griff = (symbol, titel, gesperrt, aktion) => {
+        const taste = document.createElement("button");
+        taste.type = "button";
+        taste.className = "reiter-griff";
+        taste.title = this._t(titel);
+        taste.setAttribute("aria-label", this._t(titel));
+        taste.disabled = gesperrt;
+        taste.appendChild(this._symbolKnoten(symbol));
+        taste.addEventListener("click", aktion);
+        return taste;
+      };
+      const pfeil = (symbol, titel, richtung) => {
+        const taste = griff(symbol, titel, !sichtbar[stelle + richtung], () => {
+          // Nach dem Neuzeichnen bleibt der Fokus am Eintrag; am Rand an seiner anderen Taste.
+          const weiter = sichtbar[stelle + 2 * richtung] ? richtung : -richtung;
+          this._tastaturFokus = `[data-schieben="${kennung}|${weiter}"]`;
+          schieben(richtung);
+        });
+        taste.dataset.schieben = `${kennung}|${richtung}`;
+        return taste;
+      };
+      const trenner = document.createElement("span");
+      trenner.className = "trenner";
+      const leiste = document.createElement("div");
+      leiste.className = "schiebeleiste";
+      leiste.append(
+        senkrecht ? pfeil("mdi:chevron-up", "Nach oben", -1) : pfeil("mdi:chevron-left", "Nach vorn", -1),
+        senkrecht ? pfeil("mdi:chevron-down", "Nach unten", 1) : pfeil("mdi:chevron-right", "Nach hinten", 1)
+      );
+      if (entfernen) leiste.append(trenner, griff("mdi:close", "Entfernen", false, entfernen));
+      const rahmen = document.createElement("div");
+      rahmen.className = "schieberahmen";
+      rahmen.append(inhalt, leiste);
+      return rahmen;
+    }
+
+    /** Eine beschriftete Taste „+ …“ im Kopf einer Karte in der Anordnung. */
+    _plusTaste(beschriftung, titel, aktion) {
+      const taste = document.createElement("button");
+      taste.type = "button";
+      taste.className = "befund-plus";
+      taste.title = this._t(titel);
+      taste.setAttribute("aria-label", this._t(titel));
+      taste.textContent = this._t(beschriftung);
+      taste.addEventListener("click", aktion);
+      return taste;
+    }
+
+    /**
+     * Ziehen und Ablegen innerhalb einer Reihe: `setzen` bekommt die neue Folge der Kennungen.
+     * Die Karte darum zieht nur an ihrem Griff; ein Eintrag aus einer anderen Reihe wird nicht angenommen.
+     * Mit `senkrecht` entscheidet die obere oder untere Hälfte, ob davor oder dahinter abgelegt wird.
+     */
+    _ziehenInReihe(eintrag, kennung, kennungen, setzen, { senkrecht = false } = {}) {
+      eintrag.draggable = true;
+      const meins = () => this._gezogenInReihe && kennungen.includes(this._gezogenInReihe);
+      eintrag.addEventListener("dragstart", (ereignis) => {
+        ereignis.stopPropagation();
+        this._gezogenInReihe = kennung;
+        ereignis.dataTransfer.effectAllowed = "move";
+        ereignis.dataTransfer.setData("text/plain", kennung);
+      });
+      eintrag.addEventListener("dragend", () => (this._gezogenInReihe = null));
+      eintrag.addEventListener("dragover", (ereignis) => {
+        if (!meins() || this._gezogenInReihe === kennung) return;
+        ereignis.preventDefault();
+        ereignis.stopPropagation();
+        const feld = eintrag.getBoundingClientRect();
+        const davor = senkrecht ? ereignis.clientY < feld.top + feld.height / 2 : ereignis.clientX < feld.left + feld.width / 2;
+        eintrag.classList.toggle("ziel-vor", davor);
+        eintrag.classList.toggle("ziel-nach", !davor);
+      });
+      eintrag.addEventListener("dragleave", () => eintrag.classList.remove("ziel-vor", "ziel-nach"));
+      eintrag.addEventListener("drop", (ereignis) => {
+        const davor = eintrag.classList.contains("ziel-vor");
+        eintrag.classList.remove("ziel-vor", "ziel-nach");
+        if (!meins()) return;
+        ereignis.preventDefault();
+        ereignis.stopPropagation();
+        const gezogen = this._gezogenInReihe;
+        this._gezogenInReihe = null;
+        if (gezogen !== kennung) setzen(ablegen(kennungen, gezogen, kennung, davor));
+      });
+    }
+
+    /**
+     * Ein Fenster zum An- und Abwählen, nach Gruppen gegliedert: `gruppen` ist eine Liste aus
+     * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, das Häkchen folgt `gewaehlt(wahl)`.
+     * Mit `standard: { eigen, tun }` steht „Standard wiederherstellen“ in der Leiste, bedienbar bei eigener Wahl.
+     */
+    _wahlfenster({ klasse, titel, ort, hinweis, gruppen, gewaehlt, umschalten, standard }) {
+      const knoten = (tag, name, text) => {
+        const el = document.createElement(tag);
+        el.className = name;
+        if (text !== undefined) el.textContent = text;
+        return el;
+      };
+      const schleier = knoten("div", "schleier");
+      const dialog = knoten("div", `dialog befund-fenster imblick-auswahl ${klasse || ""}`.trim());
+      const wo = knoten("div", "befund-leise befund-ort", ort || "");
+      wo.dataset.roh = "";
+      const liste = knoten("div", "imblick-liste");
+      liste.appendChild(knoten("div", "befund-leise", this._t(hinweis)));
+      const alle = [];
+      gruppen.forEach((gruppe) => {
+        const kopf = knoten("div", "imblick-gruppe", gruppe.titel);
+        kopf.dataset.roh = "";
+        liste.appendChild(kopf);
+        gruppe.zeilen.forEach(([zeile, wahl]) => {
+          alle.push([zeile, wahl]);
+          liste.appendChild(zeile);
+        });
+      });
+      const zurueck = standard ? knoten("button", "dialog-taste wahl-standard", this._t("Standard wiederherstellen")) : null;
+      const auffrischen = () => {
+        alle.forEach(([zeile, wahl]) => zeile.setAttribute("aria-pressed", String(gewaehlt(wahl))));
+        if (zurueck) zurueck.disabled = !standard.eigen();
+      };
+      alle.forEach(([zeile, wahl]) =>
+        zeile.addEventListener("click", () => {
+          umschalten(wahl);
+          auffrischen();
+        })
+      );
+      auffrischen();
+      const leiste = knoten("div", "dialog-leiste");
+      if (zurueck) {
+        zurueck.type = "button";
+        zurueck.addEventListener("click", () => {
+          standard.tun();
+          auffrischen();
+        });
+        leiste.appendChild(zurueck);
+      }
+      const schliessen = knoten("button", "dialog-taste", this._t("Schließen"));
+      schliessen.type = "button";
+      leiste.appendChild(schliessen);
+      dialog.append(knoten("h3", "dialog-titel", this._t(titel)), wo, liste, leiste);
+      schleier.appendChild(dialog);
+      const zu = this._dialogOeffnen(schleier, { fokus: schliessen });
+      schliessen.addEventListener("click", zu);
     }
 
     /**

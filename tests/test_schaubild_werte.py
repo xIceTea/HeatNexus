@@ -124,3 +124,40 @@ def test_eine_flaeche_ueber_dem_bild_traegt_den_tooltip(werte):
 def test_ein_klick_auf_den_puffer_oeffnet_den_beladegrad(werte):
     assert werte["puffer_zwei"]["ziel"]["klickbar"] is True
     assert werte["puffer_zwei"]["ziel"]["geoeffnet"] == "sensor.bg"
+
+
+def test_an_einer_quelle_traegt_die_temperatur_vorlauf_und_ruecklauf_im_tooltip(werte):
+    """Am Handy bleibt nur die erste Marke sichtbar; ihr Tooltip nennt alle Werte der Quelle."""
+    haupt, vorlauf, ruecklauf = werte["quelle"]
+    assert haupt["klassen"] == ["quelle-haupt"]
+    assert haupt["titel"] == "Kollektor 6.0 °C, Vorlauf 35.7 °C, Rücklauf 30.5 °C"
+    assert [vorlauf["klassen"], ruecklauf["klassen"]] == [["quelle-neben"], ["quelle-neben"]]
+    assert [vorlauf["titel"], ruecklauf["titel"]] == ["", ""]
+
+
+def test_fehlt_der_ersten_marke_der_wert_zeigt_die_quelle_die_naechste(werte):
+    """Am Handy steht sonst an der Quelle gar keine Zahl."""
+    temperatur, vorlauf, ruecklauf = werte["quelle_ohne_temperatur"]
+    assert temperatur["klassen"] == ["quelle-neben"]
+    assert vorlauf["klassen"] == ["quelle-haupt"]
+    assert vorlauf["titel"] == "Vorlauf 35.7 °C, Rücklauf 30.5 °C"
+    assert [ruecklauf["klassen"], ruecklauf["titel"]] == [["quelle-neben"], ""]
+
+
+def test_marken_ohne_quelle_bleiben_ohne_tooltip(werte):
+    assert werte["puffer_zwei"]["marken"] == ["60.5 °C", "46.6 °C"]
+    assert "quelle" not in json.dumps(werte["bild_marken"])
+
+
+def test_die_raumtemperatur_kommt_vom_thermostat(werte):
+    """Ohne Entität für `0/1` zeigt das Schaubild das Attribut des Thermostats, ohne Fühler nichts."""
+    assert werte["raum_bild"] == ["Raum 21.5 °C"]
+    assert werte["raum_leiste"] == [[[], ["Raum21.5 °C"]]]
+    assert werte["raum_ohne_fuehler"] == []
+
+
+def test_die_raumtemperatur_steht_wie_ein_fuehler(werte):
+    """Einheit des Systems, Stellen wie der Thermostat, Zahlenformat der Panelsprache."""
+    assert werte["raum_von_ha"] == ["Raum 21.0 °C"]
+    assert werte["raum_fahrenheit"] == ["Raum 70 °F"]
+    assert werte["raum_panelsprache"] == ["Raum 21,5\u202f°C"]

@@ -207,7 +207,14 @@ class HeatNexusSchaubildKarte extends Grundlage {
       this._anlagen = await this._hass.callWS(anfrage);
       this._darstellung = await darstellung;
       if (!this._texte) {
-        this._texte = await this._hass.callWS({ type: "heatnexus/texte" }).catch(() => ({}));
+        const texte = await this._hass.callWS({ type: "heatnexus/texte", mit_sprache: true }).catch(() => ({}));
+        this._texte = texte.texte || {};
+        // Wie die Nutzlast des Panels: Zahlen und Daten folgen der gemeinsamen Sprache, nicht dem Profil.
+        this._daten = { sprache: texte.sprache };
+      }
+      // Zustände eigener Entitäten in der Sprache von HeatNexus, wie im Panel.
+      if (!this._zustaende) {
+        this._zustaende = (await this._hass.callWS({ type: "heatnexus/zustaende" }).catch(() => null)) || null;
       }
       if (this._anlagen.length) this._inSpeicher(this._anlagen);
     } catch (err) {
@@ -236,7 +243,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
     this._gewaehlteAnlagen().forEach((anlage) => {
       (anlage.schema_teile || []).forEach((teil) => {
         teil.werte.forEach((wert) => {
-          if (!vorrat.has(wert.entity)) vorrat.set(wert.entity, { ...wert, teil: teil.titel });
+          if (!wert.attribut && !vorrat.has(wert.entity)) vorrat.set(wert.entity, { ...wert, teil: teil.titel });
         });
       });
     });

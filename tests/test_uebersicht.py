@@ -290,6 +290,14 @@ def _ohne_wert(teil: dict) -> dict:
     return {**teil, "entitaeten": [{**e, "hat_wert": False} for e in teil["entitaeten"]]}
 
 
+def test_eine_pumpe_am_waermeerzeuger_ist_kein_kessel(uebersicht):
+    pumpe = {**_kessel("Pumpe Wärmeerzeuger", "pumpe0123456789", "p"), "fct_type": 24}
+    karten = _abschnitt(uebersicht.uebersicht([_anlage(_kessel(), pumpe)], True, []), "Kesselhaus")
+    assert [k["ueberschrift"] for k in karten if k["type"] == "custom:heatnexus-leitwert"] == [
+        "PuroWIN"
+    ]
+
+
 def test_kessel_ohne_aktuelle_werte_behaelt_seine_karte(uebersicht):
     anlage = _anlage(_ohne_wert(_kessel()))
     karten = _abschnitt(uebersicht.uebersicht([anlage], True, []), "Kesselhaus")
@@ -462,3 +470,18 @@ async def test_das_dashboard_baut_die_uebersicht_je_anlage_in_ihrer_sprache(hass
         "Kesselhaus",
         "Werkstatt",
     ]
+
+
+def test_eigene_kacheln_nennen_die_sprache_ihrer_beschriftung(uebersicht):
+    from custom_components.heatnexus.texte import Woerterbuch
+
+    abschnitt = uebersicht.anlagenabschnitt(_anlage(_kessel(), _puffer()), True, Woerterbuch("en"))
+    eigene = [
+        k for k in abschnitt[0]["cards"] if str(k.get("type", "")).startswith("custom:heatnexus-")
+    ]
+    kacheln = [k for k in eigene if k["type"] != "custom:heatnexus-schaubild"]
+    assert kacheln and all(k["sprache"] == "en" for k in kacheln)
+    # Ein und Aus wählt die Karte selbst nach `sprache`; Wörter schickt der Server keine.
+    assert all("schalttexte" not in k for k in kacheln)
+    ohne = uebersicht.anlagenabschnitt(_anlage(_kessel()), True)
+    assert all("sprache" not in k for k in ohne[0]["cards"])

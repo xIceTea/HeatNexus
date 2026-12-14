@@ -32,3 +32,28 @@ def test_betriebsstunden_von_kessel_und_waermepumpe_bleiben_unterscheidbar():
         ("sensor.k", "BioWIN"),
         ("sensor.w", "AeroWIN"),
     }
+
+
+def test_befuellgrad_lagerraum_steht_beim_brennstoff():
+    """Den Befüllgrad setzt die Steuerung nach einer Lieferung zurück; er gehört zum Lager."""
+    from custom_components.heatnexus.panel.wartung import wartung
+
+    befuellgrad = _e("sensor.b", "Befüllgrad Lagerraum") | {"adresse": "43/78"}
+    anlage = {"teile": [{"name": "BioWIN", "kennung": "SN1-1-0", "entitaeten": [befuellgrad]}]}
+    teile = wartung(anlage)
+    assert [z["entity"] for z in teile["brennstoff"]] == ["sensor.b"]
+    assert teile["weitere"] == []
+
+
+def test_brennstoffverbrauch_steht_nur_beim_brennstoff():
+    """Ein Zähler des Brennstoffs steht in seiner Karte, nicht noch einmal unter den Zählerständen."""
+    from custom_components.heatnexus.panel.wartung import wartung
+
+    verbrauch = _e("sensor.v", "Brennstoffverbrauch gesamt") | {"state_class": "total_increasing"}
+    starts = _e("sensor.s", "Brennerstarts") | {"state_class": "total_increasing"}
+    anlage = {
+        "teile": [{"name": "BioWIN", "kennung": "SN1-1-0", "entitaeten": [verbrauch, starts]}]
+    }
+    teile = wartung(anlage)
+    assert [z["entity"] for z in teile["brennstoff"]] == ["sensor.v"]
+    assert [z["entity"] for z in teile["zaehler"]] == ["sensor.s"]

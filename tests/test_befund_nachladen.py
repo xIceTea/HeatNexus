@@ -1,0 +1,43 @@
+"""Auswertung im Panel: Sensoren der Pflege laden den Stand sofort nach, in Node gefahren."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht vorhanden")
+
+WURZEL = Path(__file__).resolve().parents[1]
+PANEL_JS = WURZEL / "custom_components" / "heatnexus" / "frontend" / "heatnexus-panel.js"
+NACHLADEN = Path(__file__).parent / "js" / "befund-nachladen.mjs"
+
+
+@pytest.fixture(scope="module")
+def nachladen() -> dict:
+    lauf = subprocess.run(
+        ["node", str(NACHLADEN), str(PANEL_JS)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr or lauf.stdout
+    return json.loads(lauf.stdout)
+
+
+@pytest.mark.parametrize(
+    "fall",
+    [
+        "Andere Sensoren laden nichts nach",
+        "Erst nach der Pause",
+        "Quittierte Pflege lädt den Stand einmal nach",
+        "Vorrat lädt nichts nach, das macht der Dialog der Lieferung",
+        "Nach dem Abbau des Panels wartet nichts mehr",
+    ],
+)
+def test_befund_laedt_nach(nachladen, fall):
+    assert fall in nachladen["faelle"]

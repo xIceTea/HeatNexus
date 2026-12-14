@@ -14,7 +14,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import entity_platform
 import voluptuous as vol
 
 from ..automatik.entitaeten import SENSOR_ARTEN
@@ -24,7 +23,10 @@ from ..automatik.system import anmelden as system_anmelden
 from ..befund.brennstoff_entitaeten import anmelden_sensor as brennstoff_anmelden
 from ..befund.entitaeten import anmelden as befund_anmelden
 from ..befund.pflege_entitaeten import anmelden_sensor as pflege_anmelden
+from ..const import ZUSTAND_IM_ERSTEN_BYTE, ZUSTANDSSCHLUESSEL
+from ..dienste import Anmelden, an_der_plattform_anmelden
 from ..entity import WindhagerEntity, async_setup_entities
+from ..helpers import MitWaehrung, zustand_zusatz
 from .ableitungen import (
     WindhagerAbleitungSensor,
     WindhagerLaufzeitSensor,
@@ -33,13 +35,15 @@ from .ableitungen import (
     WindhagerWarmwasserAbstandSensor,
 )
 from .anlagenzustand import anmelden as anlagenzustand_anmelden
-from .gemeinsam import DEVICE_CLASSES, STATE_CLASS_MAP, anzeigezahl, zahl_aus_zustand
+from .gemeinsam import DEVICE_CLASSES, STATE_CLASS_MAP, SensorMerkmal, anzeigezahl, zahl_aus_zustand
 from .meldungen import (
     WindhagerDeviceStatusSensor,
     WindhagerErrorTextSensor,
     WindhagerMessageListSensor,
     WindhagerMessageTextSensor,
 )
+from .neustart_hinweis import anmelden as neustart_hinweis_anmelden
+from .preisquelle import anmelden as preisquelle_anmelden
 from .stoerspeicher import anmelden as stoerspeicher_anmelden
 from .uhrzeit import anmelden as uhrzeit_anmelden
 from .verbindung import anmelden as verbindung_anmelden
@@ -52,11 +56,12 @@ _LOGGER = logging.getLogger(__name__)
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
 # Home Assistant würde nur den Abruf verzögern, den es gar nicht gibt.
 PARALLEL_UPDATES = 0
+# Höchstwerte der Ganzzahltypen, mit denen die Steuerung „kein Wert“ meldet.
+PLATZHALTER = frozenset({255, 32767, 65535, 2147483647, 4294967295})
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
     """Set up Windhager sensors from a config entry."""
-    platform = entity_platform.async_get_current_platform()
     for art in SENSOR_ARTEN:
         automatik_anmelden(hass, entry, async_add_entities, art)
     for art in SYSTEM_SENSOREN:
@@ -65,30 +70,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     pflege_anmelden(hass, entry, async_add_entities)
     brennstoff_anmelden(hass, entry, async_add_entities)
 
-    platform.async_register_entity_service("meldungen_loeschen", {}, "leeren")
-    # Quittieren, Zurücksetzen und Löschen im Störspeicher des Bediengeräts.
-    eintrag = {vol.Required("eintrag"): vol.Coerce(int)}
-    platform.async_register_entity_service("stoerung_quittieren", eintrag, "async_quittieren")
-    platform.async_register_entity_service("stoerung_zuruecksetzen", eintrag, "async_zuruecksetzen")
-    platform.async_register_entity_service("stoerung_loeschen", eintrag, "async_loeschen")
+    an_der_plattform_anmelden(dienste_anmelden)
     stoerspeicher_anmelden(hass, entry, async_add_entities)
     anlagenzustand_anmelden(hass, entry, async_add_entities)
     verbindung_anmelden(hass, entry, async_add_entities)
     uhrzeit_anmelden(hass, entry, async_add_entities)
-
-    # Service zum Schreiben eines Zeitprogramms (Heiz-/WW-Programm). Ziel ist
-    # eine Zeitprogramm-Sensor-Entity. Entweder mehrere "blocks" (volle
-    # Kontrolle, je Block Wochentage + Schaltpunkte) ODER vereinfacht
-    # "switch_points" (+ optional "weekdays", Standard: täglich).
-    platform.async_register_entity_service(
-        "set_time_program",
-        {
-            vol.Optional("weekdays"): [cv.string],
-            vol.Optional("switch_points"): [SCHALTPUNKT_SCHEMA],
-            vol.Optional("blocks"): [BLOCK_SCHEMA],
-        },
-        "async_set_time_program",
-    )
+    neustart_hinweis_anmelden(hass, entry, async_add_entities)
+    preisquelle_anmelden(hass, entry, async_add_entities)
 
     async_setup_entities(
         hass,
@@ -115,6 +103,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     )
 
 
+def dienste_anmelden(anmelden: Anmelden) -> None:
+    """Die Aktionen am Sensor; jede erreicht nur Sensoren, die sie ausführen können."""
+    anmelden("meldungen_loeschen", {}, "leeren", required_features=[SensorMerkmal.MELDUNGEN_LEEREN])
+    # Quittieren, Zurücksetzen und Löschen im Störspeicher des Bediengeräts.
+    eintrag = {vol.Required("eintrag"): vol.Coerce(int)}
+    stoerspeicher = [SensorMerkmal.STOERSPEICHER]
+    for name, methode in (
+        ("stoerung_quittieren", "async_quittieren"),
+        ("stoerung_zuruecksetzen", "async_zuruecksetzen"),
+        ("stoerung_loeschen", "async_loeschen"),
+    ):
+        anmelden(name, eintrag, methode, required_features=stoerspeicher)
+
+    # Service zum Schreiben eines Zeitprogramms (Heiz-/WW-Programm). Ziel ist
+    # eine Zeitprogramm-Sensor-Entity. Entweder mehrere "blocks" (volle
+    # Kontrolle, je Block Wochentage + Schaltpunkte) ODER vereinfacht
+    # "switch_points" (+ optional "weekdays", Standard: täglich).
+    anmelden(
+        "set_time_program",
+        {
+            vol.Optional("weekdays"): [cv.string],
+            vol.Optional("switch_points"): [SCHALTPUNKT_SCHEMA],
+            vol.Optional("blocks"): [BLOCK_SCHEMA],
+        },
+        "async_set_time_program",
+        required_features=[SensorMerkmal.ZEITPROGRAMM],
+    )
+
+
 class WindhagerTemperatureSensor(WindhagerEntity, SensorEntity):
     """Temperature sensor."""
 
@@ -130,7 +147,7 @@ class WindhagerTemperatureSensor(WindhagerEntity, SensorEntity):
         return wert if wert is not None else zahl_aus_zustand(self.letzter_zustand)
 
 
-class WindhagerGenericSensor(WindhagerEntity, SensorEntity):
+class WindhagerGenericSensor(MitWaehrung, WindhagerEntity, SensorEntity):
     """Generic numeric sensor.
 
     Einheit, Geräteklasse, Statistikklasse und Anzeigegenauigkeit stehen im
@@ -150,7 +167,8 @@ class WindhagerGenericSensor(WindhagerEntity, SensorEntity):
             self._attr_device_class = SensorDeviceClass(device_class)
         if (stellen := device_info.get("precision")) is not None:
             self._attr_suggested_display_precision = stellen
-        # Ein Wert über dem Höchstwert ist die Platzhaltermarke der Anlage, keine Messung.
+        # Über dem Höchstwert steht oft die Platzhaltermarke der Anlage; Zähler mit zu engem
+        # Bereich (0 bis 1) zählen trotzdem weiter, deshalb gelten nur die Marken als unbekannt.
         self._hoechstwert = zahl_aus_zustand(device_info.get("max"))
 
     @property
@@ -158,7 +176,7 @@ class WindhagerGenericSensor(WindhagerEntity, SensorEntity):
         wert = anzeigezahl(self.raw_value)
         if wert is None:
             return anzeigezahl(self.letzter_zustand)
-        if self._hoechstwert is not None and wert > self._hoechstwert:
+        if self._hoechstwert is not None and wert > self._hoechstwert and wert in PLATZHALTER:
             return None
         return wert
 
@@ -180,6 +198,8 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
         # die Anzeige meldet auch nicht wählbare Werte. Ein Wert ohne Text kommt
         # erst als aktueller Zustand in `options`.
         self._labels = dict(sorted(self.enum_map.items()))
+        if schluessel := ZUSTANDSSCHLUESSEL.get(self._descriptor.get("enum") or ""):
+            self._attr_translation_key = schluessel[0]
 
     def _ersatzname(self, raw: int) -> str:
         return self._ersatztext("Unbekannt ({wert})", raw)
@@ -196,6 +216,30 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
         if (aktuell := self.native_value) is not None:
             namen.add(aktuell)
         return sorted(namen)
+
+    def _zustandstext(self) -> str | None:
+        """Der achtstellige Hexadezimaltext eines Zustandsbytes, sonst None."""
+        roh = self.raw_value
+        zustand = (self._descriptor.get("enum") or "") in ZUSTAND_IM_ERSTEN_BYTE
+        return roh if zustand and isinstance(roh, str) and len(roh) == 8 else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Bei einem Zustandsbyte dazu Betriebsweise, Brennstoffzuführung und Brennerphase."""
+        attribute = dict(super().extra_state_attributes or {})
+        if (roh := self._zustandstext()) is not None:
+            attribute.update(zustand_zusatz(roh))
+        return attribute or None
+
+    @property
+    def int_value(self) -> int | None:
+        """Der Zahlenwert; bei einem Zustandsbyte das erste Byte des Hexadezimaltexts."""
+        if (roh := self._zustandstext()) is not None:
+            try:
+                return int(roh[:2], 16)
+            except ValueError:
+                return None
+        return super().int_value
 
     @property
     def native_value(self) -> str | None:

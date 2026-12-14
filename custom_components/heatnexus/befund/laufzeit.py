@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -17,17 +19,28 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
+from .. import geraete
 from ..automatik.eingaben import raum_messung, raumwert
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
-from ..automatik.verwaltung import Verwaltung, verwaltung_holen
+from ..automatik.verwaltung import Verwaltung, datei_sichern, verwaltung_holen
 from ..const import BEFUND_UMZUG, CONF_HEIZRAUM, DOMAIN, POLL_BEFUND
 from ..erkennungsstand import systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
+from ..sparbestand import BEFUND, aus_der_anlage
 from ..texte import woerterbuch
-from . import abgaslauf, auswertung, brennstofflauf, pflegelauf, waermepumpelauf
+from . import (
+    abgaslauf,
+    auswertung,
+    brennstofflauf,
+    messgrundlage,
+    pflegelauf,
+    pufferlauf,
+    waermepumpelauf,
+    wirkung,
+)
 from .archiv import STUNDE, Archiv
 
 _LOGGER = logging.getLogger(__name__)
@@ -35,16 +48,21 @@ TAKT = timedelta(minutes=5)
 SPEICHERN_S = 60
 NACHRECHNEN_TAGE = 400
 # Je Teil die Fassung seiner Nachrechnung; eine höhere rechnet nur diesen Teil neu.
-NACHRECHNEN = {"stunden": 5, "pflege": 5, "abgas": 5}
-# Statistikarten der Stundenreihen von Heizkreis und Kessel.
-STUNDEN_ARTEN = frozenset({"mean", "state"})
+NACHRECHNEN = {"stunden": 6, "pflege": 6, "abgas": 5}
+# Statistikarten der Stundenreihen von Heizkreis und Kessel; die Spanne zeigt Schalten und Umstellen.
+STUNDEN_ARTEN = frozenset({"mean", "state", "min", "max"})
 HEIZKREIS = {"at": "/0/0/0", "vl": "/1/2/0", "vi": "/0/2/0", "soll": "/1/1/0"}
+# Von diesen Reihen hält eine Stunde auch Minimum und Maximum.
+SPANNE = ("vl", "soll")
 RESTZEIT = "/2/10/0"
+BETRIEBSWAHL = "/3/50/0"
 TA_HEIZ = "/3/21/0"
 TA_ABSENK = "/3/2/0"
 STARTS = "/2/80/0"
 BH = "/2/81/0"
 LEISTUNG = "/0/9/0"
+# Mindestlaufzeit des Kessels, geführt am Puffer derselben Steuerung.
+MINDESTLAUFZEIT = "/20/28/0"
 # Nennleistung: PuroWIN führt sie unter `39/61`, andere Wärmeerzeuger unter `11/2`.
 NENN = ("/39/61/0", "/11/2/0")
 KESSEL = {"starts": STARTS, "bh": BH, "leistung": LEISTUNG}
@@ -57,11 +75,11 @@ ARTEN_KESSEL = ("laufzeit", "starts", "energie")
 # Namen wie im Reiter; in der Seitenleiste nennt die Meldung, wozu es einen Hinweis gibt.
 TITEL = {
     "waermespeicher": "Wärmespeicher des Hauses",
-    "heizgrenze": "Heizgrenze im Betrieb",
-    "raeume": "Räume erreichen ihr Ziel",
-    "naechte": "Übergangszeit nachts",
-    "vorlauf": "Vorlauf erreicht sein Soll",
-    "laufzeit": "Starts und Laufzeit",
+    "heizgrenze": "Gemessene Heizgrenze",
+    "raeume": "Räume am Ziel",
+    "naechte": "Nachtabsenkung",
+    "vorlauf": "Vorlauf unter Soll",
+    "laufzeit": "Laufzeit je Start",
     "starts": "Starts mit Automatik",
     "energie": "Energie je Heizgradtag",
 }
@@ -95,8 +113,8 @@ async def eintrag_entfernt(hass: HomeAssistant, entry: ConfigEntry) -> None:
         await speicher(hass, entry.entry_id, str(system.get(CONF_HOST) or "")).async_remove()
 
 
-def kessel_praefixe(coordinator: Any) -> list[str]:
-    """Jede Funktion mit Brennerstarts `2/80` ist ein Kessel.
+def kessel_mit_startzaehler(coordinator: Any) -> list[str]:
+    """Die Kessel mit Brennerstarts `2/80`; nur sie tragen Laufzeit, Starts und Energie.
 
     Es zählt die Beschreibung, nicht der Wert: Fehlt er in einem Abruf, bleibt der Kessel ein Kessel.
     """
@@ -105,6 +123,48 @@ def kessel_praefixe(coordinator: Any) -> list[str]:
         d.get("oid") or "" for d in daten.get("devices") or []
     }
     return sorted({k[: -len(STARTS)] for k in adressen if k.endswith(STARTS)})
+
+
+def _waermeerzeuger(fct_type: Any) -> bool:
+    try:
+        return geraete.SCHAUBILD_ARTEN.get(int(fct_type)) == "kessel"
+    except (TypeError, ValueError):
+        return False
+
+
+def hat_kessel(coordinator: Any) -> bool:
+    """Ob an der Steuerung ein eigener Wärmeerzeuger hängt; nach Funktionstyp wie im Schaubild."""
+    beschreibungen = (coordinator.data or {}).get("devices") or []
+    return any(_waermeerzeuger(d.get("fct_type")) for d in beschreibungen) or bool(
+        kessel_mit_startzaehler(coordinator)
+    )
+
+
+def abruf(coordinator: Any) -> set[str]:
+    """Was Heizkreise und Kessel im Takt lesen; auch ohne eingeschaltete Entität, soweit beschrieben."""
+    daten = coordinator.data or {}
+    beschreibungen = daten.get("devices") or []
+    vorhanden = {str(d.get("oid") or "") for d in beschreibungen}
+    kreise = {d.get("prefix") for d in beschreibungen if d.get("type") == "climate"}
+    je_kreis = (*HEIZKREIS.values(), RESTZEIT, BETRIEBSWAHL)
+    adressen = {f"{p}{a}" for p in kreise if p for a in je_kreis}
+    adressen |= {
+        f"{p}{a}" for p in kessel_mit_startzaehler(coordinator) for a in (*KESSEL.values(), *NENN)
+    }
+    adressen |= {a for a in vorhanden if a.endswith(MINDESTLAUFZEIT)}
+    return (adressen & vorhanden) | messgrundlage.abruf(daten)
+
+
+def abruf_je_teil(coordinator: Any) -> dict[str, set[str]]:
+    """Was Befund, Brennstoff und Pflege im Takt lesen, je Teil; abwählbar sind die ersten beiden."""
+    return {
+        "befund": abruf(coordinator)
+        | abgaslauf.abruf(coordinator)
+        | waermepumpelauf.abruf(coordinator)
+        | pufferlauf.abruf(coordinator),
+        "brennstoff": brennstofflauf.abruf(coordinator),
+        "pflege": pflegelauf.abruf(coordinator),
+    }
 
 
 def kessel_geraet(coordinator: Any, prefix: str) -> str | None:
@@ -123,7 +183,7 @@ def geraete_der_anlage(
         for b in (coordinator.data or {}).get("devices") or []
         if b.get("type") == "climate" and b.get("device_id")
     ]
-    for p in kessel_praefixe(coordinator):
+    for p in kessel_mit_startzaehler(coordinator):
         if (device_id := kessel_geraet(coordinator, p)) is not None:
             liste.append((p, device_id, ARTEN_KESSEL))
     return liste + abgaslauf.arten(coordinator, archiv) + waermepumpelauf.arten(coordinator)
@@ -153,6 +213,14 @@ def _kennungen_der_anlage(coordinator: Any, archiv: Any = None) -> dict[str, str
     }
     gefunden |= pflegelauf.kennungen(coordinator) | brennstofflauf.kennungen(coordinator)
     return gefunden | waermepumpelauf.kennungen(coordinator)
+
+
+def teilkennungen(coordinator: Any, archiv: Any = None) -> dict[str, set[str]]:
+    """Die Kennungen der Befund-Entitäten einer Anlage je Teil: Befund, Brennstoff, Pflege."""
+    pflege_ = set(pflegelauf.kennungen(coordinator))
+    brennstoff = set(brennstofflauf.kennungen(coordinator))
+    alle = set(_kennungen_der_anlage(coordinator, archiv))
+    return {"befund": alle - pflege_ - brennstoff, "brennstoff": brennstoff, "pflege": pflege_}
 
 
 def unique_id(device_id: str, art: str) -> str:
@@ -202,10 +270,26 @@ class Sammler:
         self._wp_lauf: dict[str, float | None] = {}
         # Adressen, die der Befund selbst zum Lesen angemeldet hat; `beenden` meldet sie ab.
         self._abruf: set[str] = set()
+        # Ein unlesbarer Store ohne Kopie bleibt unberührt; der Befund läuft nur im Speicher.
+        self._schreibschutz = False
+        # Teile des Takts, deren Fehler schon als Warnung im Protokoll steht.
+        self._gewarnt: set[str] = set()
+        self._umstellungen = messgrundlage.Umstellungen()
+        # Je Puffer die Temperaturen der letzten halben Stunde; nur im Speicher.
+        self._puffer: dict[str, Any] = {}
+        # Im Sparbestand abgewählte Teile: Sie melden nichts zum Abruf an, der Befund meldet keinen Hinweis.
+        self.aus: frozenset[str] = frozenset()
+        self._zuhoeren_ende: Callable[[], None] | None = None
 
     # --- Speicher -----------------------------------------------------------
     async def laden(self) -> None:
-        self.archiv = Archiv.aus_dict(await self._laden_oder_umziehen())
+        try:
+            self.archiv = Archiv.aus_dict(await self._laden_oder_umziehen())
+        except Exception:  # ein defekter Befund darf die Einrichtung nicht aufhalten
+            _LOGGER.warning(
+                "Befund %s: Speicher nicht lesbar, beginne leer", self.anlage_id, exc_info=True
+            )
+            await self._unlesbar_sichern()
         if self._veraltet():
             self._aufgabe = self.hass.async_create_background_task(
                 self.nachrechnen(), f"heatnexus_befund_{self.anlage_id}"
@@ -223,17 +307,30 @@ class Sammler:
             await alter.async_remove()
         return roh
 
+    async def _unlesbar_sichern(self) -> None:
+        """Wie die Automatik: Die unlesbare Datei bleibt als Kopie, bevor ein Speichern sie ersetzt."""
+        try:
+            await self.hass.async_add_executor_job(datei_sichern, self._store.path)
+        except OSError as fehler:
+            _LOGGER.error("Befund %s: Speicher nicht gesichert: %s", self.anlage_id, fehler)
+            self._schreibschutz = True
+
     def speichern(self) -> None:
-        self._store.async_delay_save(self.archiv.als_dict, SPEICHERN_S)
+        if not self._schreibschutz:
+            self._store.async_delay_save(self.archiv.als_dict, SPEICHERN_S)
 
     async def beenden(self) -> None:
         if self._aufgabe is not None and not self._aufgabe.done():
             self._aufgabe.cancel()
+        if self._zuhoeren_ende is not None:
+            self._zuhoeren_ende()
+            self._zuhoeren_ende = None
         if abmelden := getattr(self._client(), "unregister_poll_oid", None):
             for oid in self._abruf:
                 abmelden(oid, POLL_BEFUND)
         self._abruf = set()
-        await self._store.async_save(self.archiv.als_dict())
+        if not self._schreibschutz:
+            await self._store.async_save(self.archiv.als_dict())
 
     # --- Quellen ------------------------------------------------------------
     def kreise(self) -> list[dict[str, Any]]:
@@ -247,10 +344,15 @@ class Sammler:
         return getattr(self.coordinator, "client", None)
 
     def _abruf_anmelden(self) -> None:
-        """Was Abgaswächter und Wärmepumpe brauchen, wird gelesen, auch ohne aktivierte Entität."""
+        """Was die gewählten Teile brauchen, wird gelesen, auch ohne aktive Entität."""
         if (anmelden := getattr(self._client(), "register_poll_oid", None)) is None:
             return
-        noetig = abgaslauf.abruf(self.coordinator) | waermepumpelauf.abruf(self.coordinator)
+        noetig = {
+            oid
+            for teil, adressen in abruf_je_teil(self.coordinator).items()
+            if teil not in self.aus
+            for oid in adressen
+        }
         for oid in sorted(noetig - self._abruf):
             anmelden(oid, POLL_BEFUND)
             self._abruf.add(oid)
@@ -288,6 +390,31 @@ class Sammler:
                 raeume[kennung] = [messung.ist, ziel]
         return raeume
 
+    def _anforderung(self, device_id: str) -> dict[str, float]:
+        """Wärmeanforderung je Thermostat des Heizkreises in Prozent."""
+        konfig = verwaltung_holen(self.hass).konfig(device_id) or {}
+        werte = {}
+        for kennung in konfig.get("raeume", []):
+            if (zustand := self.hass.states.get(kennung)) is None:
+                continue
+            wert = messgrundlage.anforderung(kennung, zustand.state, zustand.attributes)
+            if wert is not None:
+                werte[kennung] = wert
+        return werte
+
+    def _mindestlaufzeit(self) -> float | None:
+        """`20/28` Minimale Laufzeit am Puffer dieser Steuerung, in Minuten."""
+        oids = (self.coordinator.data or {}).get("oids") or {}
+        adresse = next((a for a in sorted(oids) if a.endswith(MINDESTLAUFZEIT)), None)
+        return get_oid_value(self.coordinator, adresse) if adresse else None
+
+    def _umstellungen_vermerken(self, zeit: datetime) -> None:
+        daten = self.coordinator.data or {}
+        for adresse, wert, quelle in self._umstellungen.pruefen(
+            self._client(), daten, time.monotonic()
+        ):
+            self.archiv.umstellen(zeit, adresse, wert, quelle)
+
     def _automatik_greift(self, device_id: str) -> bool:
         """Ob die Automatik dieses Heizkreises gerade schaltet und etwas verändert hat."""
         laufzeit = verwaltung_holen(self.hass).laufzeiten.get(device_id)
@@ -304,25 +431,72 @@ class Sammler:
             p = b.get("prefix", "")
             werte: dict[str, Any] = {n: self._wert(p, a) for n, a in HEIZKREIS.items()}
             werte["eingriff"] = (self._wert(p, RESTZEIT) or 0) > 0
+            werte["bw"] = self._wert(p, BETRIEBSWAHL)
             werte["automatik"] = self._automatik_greift(b["device_id"])
             werte["raeume"] = self._raeume(b["device_id"])
+            werte["anforderung"] = self._anforderung(b["device_id"])
+            # Das Schreiben des letzten Takts; die Umstellungen laufen nach den Heizkreisen.
+            werte["eingriffe"] = messgrundlage.eingriffe(self._umstellungen.automatik, p)
+            laufzeit = verwaltung_holen(self.hass).laufzeiten.get(b["device_id"])
+            werte |= messgrundlage.automatik(laufzeit, dt_util.as_local(jetzt))
             geschlossen |= self.archiv.messen(b["device_id"], zeit, werte)
-        for p in kessel_praefixe(self.coordinator):
+        for p in kessel_mit_startzaehler(self.coordinator):
             nenn, leistung = self._nenn(p), self._wert(p, LEISTUNG)
             kw = leistung / 100 * nenn if leistung is not None and nenn else None
             zaehler = {"starts": self._wert(p, STARTS), "bh": self._wert(p, BH), "kw": kw}
             geschlossen |= self.archiv.messen_kessel(p, zeit, zaehler)
-        pflegelauf.messen(self.coordinator, self.archiv, zeit.date())
-        brennstofflauf.messen(self.coordinator, self.archiv, zeit.date())
-        self._abruf_anmelden()
-        self._abgas_lauf = abgaslauf.messen(
-            self.coordinator, self.archiv, self._abgas_lauf, zeit, self._heizraum()
+            laeuft = None if leistung is None else leistung > 0
+            self.archiv.kessel_lauf(p, zeit, laeuft, self._mindestlaufzeit())
+        self._schritt("umstellung", lambda: self._umstellungen_vermerken(zeit), None)
+        liefernd = hat_kessel(self.coordinator)
+        self._puffer = self._schritt(
+            "puffer",
+            lambda: pufferlauf.messen(self.coordinator, self._puffer, zeit, liefernd),
+            self._puffer,
         )
-        self._wp_lauf = waermepumpelauf.messen(self.coordinator, self.archiv, self._wp_lauf, zeit)
+        c, archiv = self.coordinator, self.archiv
+        self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, zeit.date()), None)
+        self._schritt("brennstoff", lambda: brennstofflauf.messen(c, archiv, zeit.date()), None)
+        self._schritt("abruf", self._abruf_anmelden, None)
+        self._abgas_lauf = self._schritt(
+            "abgas",
+            lambda: abgaslauf.messen(c, archiv, self._abgas_lauf, zeit, self._heizraum()),
+            self._abgas_lauf,
+        )
+        self._wp_lauf = self._schritt(
+            "waermepumpe",
+            lambda: waermepumpelauf.messen(c, archiv, self._wp_lauf, zeit),
+            self._wp_lauf,
+        )
         if geschlossen:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
             self.aktualisieren()
+
+    def zuhoeren(self) -> None:
+        """Jeden neuen Abruf auf eine erledigte Pflege prüfen, nicht erst im Takt."""
+        if (anmelden := getattr(self.coordinator, "async_add_listener", None)) is not None:
+            self._zuhoeren_ende = anmelden(self._pflege_pruefen)
+
+    @callback
+    def _pflege_pruefen(self) -> None:
+        """Springt ein Restzähler wie nach einer Quittung, gilt die Pflege sofort als erledigt."""
+        c, archiv = self.coordinator, self.archiv
+        if not self._schritt("pflege", lambda: pflegelauf.erledigt(c, archiv), False):
+            return
+        self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, dt_util.now().date()), None)
+        self.speichern()
+        self.aktualisieren()
+
+    def _schritt[T](self, art: str, schritt: Callable[[], T], sonst: T) -> T:
+        """Ein Teil des Takts; scheitert er, laufen die übrigen weiter, gewarnt wird einmal je Teil."""
+        try:
+            return schritt()
+        except Exception:  # der Befund ist eine Zugabe; ein Teil hält die Stunde nicht auf
+            stufe = logging.DEBUG if art in self._gewarnt else logging.WARNING
+            self._gewarnt.add(art)
+            _LOGGER.log(stufe, "Befund %s: %s fehlgeschlagen", self.anlage_id, art, exc_info=True)
+            return sonst
 
     # --- Nachrechnen ----------------------------------------------------------
     def _reihen(self) -> dict[tuple[str, str], dict[str, str]]:
@@ -332,7 +506,7 @@ class Sammler:
         for b in self.kreise():
             felder = {n: _entitaet(register, b["device_id"], a) for n, a in HEIZKREIS.items()}
             reihen[("hk", b["device_id"])] = {n: e for n, e in felder.items() if e}
-        for p in kessel_praefixe(self.coordinator):
+        for p in kessel_mit_startzaehler(self.coordinator):
             if device_id := kessel_geraet(self.coordinator, p):
                 felder = {n: _entitaet(register, device_id, a) for n, a in KESSEL.items()}
                 reihen[("k", p)] = {n: e for n, e in felder.items() if e}
@@ -366,7 +540,10 @@ class Sammler:
         for name, entity_id in felder.items():
             for zeile in statistik.get(entity_id, []):
                 wert = zeile.get("mean") if zeile.get("mean") is not None else zeile.get("state")
-                stunden.setdefault(_stunde(zeile), {})[name] = wert
+                stunde = stunden.setdefault(_stunde(zeile), {})
+                stunde[name] = wert
+                if art == "hk" and name in SPANNE:
+                    stunde |= {f"{name}_min": zeile.get("min"), f"{name}_max": zeile.get("max")}
         if art == "hk":
             for stunde in stunden.values():
                 stunde |= {"eingriff": False, "raeume": {}}
@@ -401,7 +578,7 @@ class Sammler:
         )
         abgas = abgaslauf.reihen_von(self.coordinator, entitaet_von) if "abgas" in teile else {}
         ids = {e for felder in (*reihen.values(), *abgas.values()) for e in felder.values()}
-        ids |= {e for _, e in pflege}
+        ids |= {e for _, e in pflege if e}
         arten = STUNDEN_ARTEN | (abgaslauf.ARTEN if abgas else frozenset())
         statistik = await self._statistik(ids, set(arten)) if ids else {}
         neu = self._stunden_eintragen(reihen, statistik)
@@ -445,6 +622,7 @@ class Sammler:
             raum=raumwert(ist, konfig.get("raum_art", "mittel")) if ist else None,
             ta_heiz=self._wert(p, TA_HEIZ),
             ta_absenk=self._wert(p, TA_ABSENK),
+            ta_heiz_seit=self.archiv.zuletzt_umgestellt(f"{p}{TA_HEIZ}"),
         )
 
     def _kessel(self, prefix: str) -> auswertung.Kessel:
@@ -460,21 +638,40 @@ class Sammler:
         kennungen = [b["device_id"] for b in self.kreise()]
         return auswertung.heiztage(self.archiv, kennungen)
 
-    def eingriffstage(self) -> dict[str, bool | None]:
-        return auswertung.eingriffstage(self.archiv, [b["device_id"] for b in self.kreise()])
+    def aussentage(self) -> dict[str, float]:
+        return auswertung.aussentage(self.archiv, [b["device_id"] for b in self.kreise()])
+
+    def wirkungstage(self) -> dict[str, dict[str, Any]]:
+        return auswertung.wirkungstage(self.archiv, [b["device_id"] for b in self.kreise()])
+
+    def messung(self) -> bool:
+        """Ob an einem Heizkreis dieser Anlage die Messung der Wirkung eingeschaltet ist."""
+        verwaltung = verwaltung_holen(self.hass)
+        return any((verwaltung.konfig(b["device_id"]) or {}).get("messung") for b in self.kreise())
 
     def _versorgte_heiztage(self) -> dict[str, bool]:
         """Heiztage der Anlagen ohne eigenen Kessel; ihre Wärme kommt aus diesem."""
         versorgt: dict[str, bool] = {}
         for nachbar in self.nachbarn():
-            if kessel_praefixe(nachbar.coordinator):
+            if hat_kessel(nachbar.coordinator):
                 continue
             for datum, geheizt in nachbar.heiztage().items():
                 versorgt[datum] = versorgt.get(datum, False) or geheizt
         return versorgt
 
+    def _versorgte_at(self) -> dict[str, float]:
+        """Tagesmittel außen der Anlagen ohne eigenen Kessel; je Tag das kälteste."""
+        versorgt: dict[str, float] = {}
+        for nachbar in self.nachbarn():
+            if hat_kessel(nachbar.coordinator):
+                continue
+            for datum, at in nachbar.aussentage().items():
+                versorgt[datum] = min(at, versorgt.get(datum, at))
+        return versorgt
+
     def kontext(self) -> auswertung.Kontext:
-        kessel = [self._kessel(p) for p in kessel_praefixe(self.coordinator)]
+        kessel = [self._kessel(p) for p in kessel_mit_startzaehler(self.coordinator)]
+        eigener = hat_kessel(self.coordinator)
         kreise = [self._kreis(b) for b in self.kreise()]
         land = getattr(self.hass.config, "country", None)
         versorgt = self._versorgte_heiztage() if kessel else {}
@@ -482,26 +679,29 @@ class Sammler:
             land,
             kreise,
             kessel,
-            waermequelle_extern=not kessel,
+            waermequelle_extern=not eigener,
             versorgte_heiztage=versorgt,
-            versorgte_eingriffe=self._versorgte_eingriffe() if kessel else {},
+            versorgte_wirkung=self._versorgte_wirkung() if kessel else {},
+            messung=bool(kessel) and self._messung_versorgt(),
+            versorgte_at=self._versorgte_at() if kessel else {},
             pflege=pflegelauf.geraete(self.coordinator),
             abgas=abgaslauf.geraete(self.coordinator, self.archiv),
             brennstoff=brennstofflauf.geraete(self.coordinator),
             waermepumpe=waermepumpelauf.geraete(self.coordinator, self.archiv),
+            puffer=pufferlauf.geraete(self.coordinator, self._puffer, eigener),
             heute=dt_util.now().date(),
         )
 
-    def _versorgte_eingriffe(self) -> dict[str, bool | None]:
-        """Tage mit Eingriff der Automatik in Anlagen ohne eigenen Kessel, die dieser mitheizt."""
-        versorgt: dict[str, bool | None] = {}
-        for nachbar in self.nachbarn():
-            if kessel_praefixe(nachbar.coordinator):
-                continue
-            for datum, eingriff in nachbar.eingriffstage().items():
-                alt = versorgt.get(datum)
-                versorgt[datum] = eingriff if alt is None else (alt or bool(eingriff))
-        return versorgt
+    def _messung_versorgt(self) -> bool:
+        """Ob an einem Heizkreis dieser oder einer mitgeheizten Anlage die Messung läuft."""
+        mitgeheizt = (n for n in self.nachbarn() if not hat_kessel(n.coordinator))
+        return self.messung() or any(n.messung() for n in mitgeheizt)
+
+    def _versorgte_wirkung(self) -> dict[str, dict[str, Any]]:
+        """Tage der Anlagen ohne eigenen Kessel, die dieser mitheizt, für die Wirkung der Automatik."""
+        return wirkung.zusammenfuehren(
+            *(n.wirkungstage() for n in self.nachbarn() if not hat_kessel(n.coordinator))
+        )
 
     def stand(self, kontext: auswertung.Kontext | None = None) -> dict[str, Any]:
         ergebnis = auswertung.anlage(self.archiv, kontext or self.kontext())
@@ -548,7 +748,7 @@ class Sammler:
                     for x in a["befunde"]
                     if x["status"] == "hinweis"
                 )
-                if konfig.get("befund_melden")
+                if konfig.get("befund_melden") and BEFUND not in self.aus
                 else frozenset()
             )
             if hinweise == self._gemeldet.get(device_id, frozenset()):
@@ -606,9 +806,10 @@ class BefundVerwaltung:
     async def eintrag_starten(self, entry: ConfigEntry) -> None:
         coordinators = ((getattr(entry, "runtime_data", None) or {}).get("coordinators")) or {}
         neu: list[Sammler] = []
-        for coordinator in coordinators.values():
+        for host, coordinator in coordinators.items():
             sammler = Sammler(self.hass, entry, coordinator, self._anlage_id(entry, coordinator))
             sammler.nachbarn = self._nachbarn(sammler)
+            sammler.aus = aus_der_anlage(entry, host)
             try:
                 await sammler.laden()
             except Exception:  # ein defekter Befund darf die Einrichtung nicht aufhalten
@@ -616,6 +817,7 @@ class BefundVerwaltung:
                     "Befund %s: Speicher nicht lesbar", sammler.anlage_id, exc_info=True
                 )
             self.sammler[sammler.anlage_id] = sammler
+            sammler.zuhoeren()
             neu.append(sammler)
         # Erst rechnen, wenn alle Sammler eingetragen sind: Dann zählen die Nachbarn mit,
         # und bestehende Sensoren lesen den Stand über ihren Sammler.

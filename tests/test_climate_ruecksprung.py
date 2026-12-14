@@ -166,6 +166,17 @@ def test_unbekannte_restzeit_gilt_nicht_als_abgelaufen(climate):
     assert a._modus_davor == 6
 
 
+def test_fehlende_betriebswahl_haelt_den_ruecksprung(climate):
+    """Fehlt `3/50` im Abruf, holt der nächste Abruf den Rücksprung nach."""
+    a = _Anlage(climate, restzeit=0, betriebswahl=None, gemerkt=6)
+    a.pruefen()
+    assert a.geschrieben == []
+    assert a._modus_davor == 6
+    a._betriebswahl = climate.HEIZPROGRAMM
+    a.pruefen()
+    assert a.geschrieben == [6]
+
+
 def test_ohne_merker_passiert_nichts(climate):
     """Wer die Vorgabe aus einem Heizmodus heraus setzt, bekommt keinen Sprung."""
     a = _Anlage(climate, restzeit=0, betriebswahl=climate.HEIZPROGRAMM, gemerkt=None)

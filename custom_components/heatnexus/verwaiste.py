@@ -64,6 +64,20 @@ def _verbindung(coordinators: dict) -> dict[str, str]:
     return dict.fromkeys(kennungen(coordinators), "sensor")
 
 
+def _neustart_hinweis(coordinators: dict) -> dict[str, str]:
+    # Der Neustart-Hinweis hängt am InfoWIN Touch, nicht an einem Datenpunkt.
+    from .sensor.neustart_hinweis import kennungen
+
+    return dict.fromkeys(kennungen(coordinators), "sensor")
+
+
+def _preisquelle(coordinators: dict) -> dict[str, str]:
+    # Die Preisquelle hängt an der Wärmepumpe, nicht an einem Datenpunkt.
+    from .sensor.preisquelle import kennungen
+
+    return dict.fromkeys(kennungen(coordinators), "sensor")
+
+
 def _befund(hass: HomeAssistant | None, entry: ConfigEntry) -> dict[str, str]:
     # Die Befund-Sensoren stehen in keinem Abzug; sie folgen den Heizkreisen und Kesseln.
     from .befund.laufzeit import kennungen
@@ -93,8 +107,16 @@ def bekannte_kennungen(
         **_anlagenzustand(coordinators),
         **_uhrzeit(coordinators),
         **_verbindung(coordinators),
+        **_neustart_hinweis(coordinators),
+        **_preisquelle(coordinators),
     }
-    return bekannt | quellen | dict.fromkeys(eigene, True)
+    gefunden = bekannt | quellen | dict.fromkeys(eigene, True)
+    if hass is None:
+        return gefunden
+    # Im Sparbestand ist ab Werk aus, was zu einer abgewählten Funktion gehört; der Abgleich schaltet es nicht ein.
+    from .sparbestand import kennungen_aus
+
+    return gefunden | dict.fromkeys(kennungen_aus(hass, entry, coordinators) & set(gefunden), False)
 
 
 @callback
@@ -137,6 +159,8 @@ def erwartete_domaenen(
         | _anlagenzustand(coordinators)
         | _uhrzeit(coordinators)
         | _verbindung(coordinators)
+        | _neustart_hinweis(coordinators)
+        | _preisquelle(coordinators)
     )
     return domaenen | quellen | eigene
 

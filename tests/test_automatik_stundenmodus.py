@@ -171,3 +171,17 @@ def test_minuten_zaehlen_an_der_zeitumstellung_echte_zeit(m, tag, stunden):
     vortag = {**eintrag("00:00", ("/3/50/0", "6")), "zeit": vorabend.replace(hour=22).isoformat()}
     bis = datetime.combine(tag, datetime.min.time(), wien).replace(hour=23)
     assert m.minuten([vortag], tag, bis, 6)["nur_ww"] == stunden * 60.0
+
+
+def test_die_vorgabe_der_heizkurve_zaehlt_als_programm(m):
+    jetzt = datetime(2026, 10, 1, 12, 0, tzinfo=TZ)
+    protokoll = [
+        {
+            "zeit": "2026-10-01T09:00:00+02:00",
+            "art": "geschrieben",
+            "werte": [["/3/4/0", "21.0"], ["/2/10/0", "180"]],
+            "aktionen": ["kurve"],
+        }
+    ]
+    minuten = m.minuten(protokoll, jetzt.date(), jetzt, 6)
+    assert minuten["absenkung"] == 0.0

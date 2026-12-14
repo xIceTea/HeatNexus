@@ -68,10 +68,10 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
   <div class="huelle">
     <div class="abschnitt-kopf">
       <h2 class="titel">Eine eigene Seite<br>in Home Assistant.</h2>
-      <p>Schaubild, Kennwerte, Heizkreise, Warmwasser, Wartung, Verlauf, Zeitprogramme und Auswertung liegen an einem Ort in der Seitenleiste.</p>
+      <p>Schaubild, Kennwerte, Heizkreise, Warmwasser, Wartung, Verlauf, Zeitprogramme, Auswertung und die Menüansicht des Bediengeräts liegen an einem Ort in der Seitenleiste.</p>
     </div>
     <figure class="schirm">
-      <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=2"
+      <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3"
            alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Wartung, Zeitprogramme" loading="lazy">
     </figure>
   </div>
@@ -115,7 +115,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
       </a>
       <a class="k k-halb" href="{{ anleitung }}#automatik">
         <h3>Automatik je Heizkreis.</h3>
-        <p>Sie lernt das Haus, senkt an sonnigen Tagen ab und legt an milden Tagen eine Heizpause ein. Sie beginnt im Beobachtungsmodus.</p>
+        <p>Sie lernt das Haus, senkt an sonnigen Tagen ab und legt an milden Tagen eine Heizpause ein. Die adaptive Heizkurve folgt den Raumthermostaten. Sie beginnt im Beobachtungsmodus.</p>
         <div class="pause" aria-hidden="true">
           <i style="height:80%"></i><i style="height:72%"></i><i style="height:55%"></i><i class="ab" style="height:22%"></i><i class="ab" style="height:18%"></i><i style="height:48%"></i><i style="height:66%"></i>
         </div>
@@ -148,11 +148,11 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
       </a>
       <a class="k k-drittel" href="{{ anleitung }}#auswertung">
         <h3>Pflege, Abgas und Brennstoff.</h3>
-        <p>Die Auswertung zeigt fällige Pflege, wärmeres Abgas seit der Reinigung und wie lange der Brennstoff reicht.</p>
+        <p>Die Auswertung zeigt fällige Pflege, wärmeres Abgas seit der Reinigung und wie lange der Brennstoff reicht. Eingetragene Lieferungen ergeben die Kosten je Jahr.</p>
       </a>
       <a class="k k-drittel" href="{{ anleitung }}#einrichtung">
         <h3>Eigene Wärmequellen.</h3>
-        <p>Solaranlage, Heizstab oder Fernwärme hängen nicht an der Steuerung. Angelegt erscheinen sie im Schaubild und melden, wann sie liefern.</p>
+        <p>Solaranlage, Heizstab, Fernwärme oder Ofen hängen nicht an der Steuerung. Angelegt erscheinen sie im Schaubild und melden, wann sie liefern.</p>
       </a>
       <a class="k k-drittel" href="{{ anleitung }}#vorlagen">
         <h3>Fertige Vorlagen.</h3>
@@ -166,7 +166,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
   <div class="huelle">
     <div class="abschnitt-kopf">
       <h2 class="titel">Passt das zu<br>meiner Anlage?</h2>
-      <p>Nötig ist ein <strong>InfoWIN Touch</strong> oder <strong>InfoWIN Plus</strong> mit Netzwerkanschluss und das Service-Passwort. Öffne <code>http://&lt;IP der Anlage&gt;</code> im Browser. Erscheint die Weboberfläche, passt es.</p>
+      <p>Nötig ist ein <strong>InfoWIN Touch</strong> oder <strong>InfoWIN Plus</strong> mit Netzwerkanschluss und das Service-Passwort. Öffne <code>http://&lt;IP der Anlage&gt;</code> im Browser. Erscheint die Weboberfläche, passt es. Am Touch zählt HeatNexus die Abfragen und sagt im Schongang vorher, wann ein Neustart des Touch fällig wird.</p>
     </div>
 
     <svg class="symbolvorrat" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -176,11 +176,11 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
     </svg>
 
     <div class="zug">
-      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>PuroWIN</h3><p>Hackgut, wahlweise Pellets</p><span class="stand geprueft">Geprüft</span></div>
-      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>BioWIN</h3><p>Pellets, auch BioWIN 2 und PelletsWIN</p><span class="stand fremd">Bei Nutzern im Einsatz</span></div>
-      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>LogWIN</h3><p>Scheitholz, auch VarioWIN</p><span class="stand fremd">Bei Nutzern im Einsatz</span></div>
-      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>DuoWIN</h3><p>Pellets und Scheitholz</p><span class="stand fremd">Bei Nutzern im Einsatz</span></div>
-      <div class="serie"><svg><use href="#sym-waermepumpe"/></svg><h3>AeroWIN</h3><p>Wärmepumpe</p><span class="stand fremd">Bei Nutzern im Einsatz</span></div>
+      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>PuroWIN</h3><p>Hackgut, wahlweise Pellets</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>BioWIN</h3><p>Pellets, auch BioWIN 2 und PelletsWIN</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>LogWIN</h3><p>Scheitholz, auch VarioWIN</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>DuoWIN</h3><p>Pellets und Scheitholz</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-waermepumpe"/></svg><h3>AeroWIN</h3><p>Wärmepumpe</p><span class="stand geprueft">Unterstützt</span></div>
     </div>
 
     <details class="alle">
@@ -191,17 +191,17 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
           <table class="tabelle">
             <thead><tr><th>Baureihe</th><th>Brennstoff</th><th>Stand</th></tr></thead>
             <tbody>
-              <tr><td>PuroWIN</td><td>Hackgut, wahlweise Pellets</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-              <tr><td>BioWIN, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN</td><td>Pellets</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>LogWIN Klassik und Premium, VarioWIN</td><td>Scheitholz</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>DuoWIN</td><td>Pellets und Scheitholz</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>AeroWIN</td><td>Strom</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>BioWIN Alpha</td><td>Pellets</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-              <tr><td>FireWIN, SilvaWIN, BioWIN XL</td><td>Pellets, Scheitholz</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-<tr><td>Andere Wärmepumpen</td><td>Strom</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-              <tr><td>MinoWIN, MultiWIN 2 Plus</td><td>Gas</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-              <tr><td>Andere Gas- und Ölkessel, Brennwerttherme</td><td>Gas, Öl</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
-              <tr><td>E-Heizung, Automatik- und Zusatzkessel</td><td>—</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
+              <tr><td>PuroWIN</td><td>Hackgut, wahlweise Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>BioWIN, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN</td><td>Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>LogWIN Klassik und Premium, VarioWIN</td><td>Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>DuoWIN</td><td>Pellets und Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>AeroWIN, AeroWIN DELUXE</td><td>Strom</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>BioWIN Alpha</td><td>Pellets</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>FireWIN, SilvaWIN, BioWIN XL</td><td>Pellets, Scheitholz</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+<tr><td>Andere Wärmepumpen</td><td>Strom</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>MinoWIN, MultiWIN 2 Plus</td><td>Gas</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>Andere Gas- und Ölkessel, Brennwerttherme</td><td>Gas, Öl</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>E-Heizung, Automatik- und Zusatzkessel</td><td>—</td><td><span class="stand offen">Vorbereitet</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -210,24 +210,24 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
           <table class="tabelle">
             <thead><tr><th>Anlagenteil</th><th>Stand</th></tr></thead>
             <tbody>
-              <tr><td>InfoWIN Touch</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-<tr><td>InfoWIN Plus</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-<tr><td>UML / UMLZ Heizkreismodul</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-              <tr><td>B-PLMi Pufferlademodul</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-              <tr><td>ZSP Pumpen- und Relaismodul</td><td><span class="stand geprueft">Geprüft</span></td></tr>
-              <tr><td>Infinity PLUS und Infinity PLUS Wall</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>Pufferspeicher am Kessel</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>Hybridmanager der BioWIN Hybrid</td><td><span class="stand fremd">Bei Nutzern im Einsatz</span></td></tr>
-              <tr><td>Solar, Kaskade, Umschaltung, weitere Puffer</td><td><span class="stand offen">Ohne Rückmeldung</span></td></tr>
+              <tr><td>InfoWIN Touch</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+<tr><td>InfoWIN Plus</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+<tr><td>UML / UMLZ Heizkreismodul</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>B-PLMi Pufferlademodul</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>ZSP Pumpen- und Relaismodul</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>Infinity PLUS Wall</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>Infinity PLUS</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>Pufferspeicher am Kessel</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>Hybridmanager der BioWIN Hybrid</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>Solar, Kaskade, Umschaltung, weitere Puffer</td><td><span class="stand offen">Vorbereitet</span></td></tr>
             </tbody>
           </table>
         </div>
       </div>
       <p class="nachsatz">
-        „Geprüft“ heißt: im täglichen Betrieb an der Entwickleranlage.
-„Bei Nutzern im Einsatz“ heißt: Nutzer betreiben das Gerät mit HeatNexus, Rückmeldungen liegen vor.
-„Ohne Rückmeldung“ heißt: Das Gerät steht mit Namen, Einheiten und Auswahlwerten in der
-mitgelieferten Datenbank und wird erkannt, eine Rückmeldung fehlt noch.
+        „Unterstützt“ heißt: an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export.
+„Vorbereitet“ heißt: Das Gerät steht mit Namen, Einheiten und Auswahlwerten in der
+mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage.
 </p>
     </details>
 
@@ -250,7 +250,7 @@ mitgelieferten Datenbank und wird erkannt, eine Rückmeldung fehlt noch.
       <ol class="schritte">
         <li><span><b>Marketplace öffnen</b>Unter Einstellungen, Marketplace nach HeatNexus suchen. Bis Home Assistant 2026.10 heißt der Katalog HACS.</span></li>
         <li><span><b>Herunterladen</b>Herunterladen. Mit HACS danach Home Assistant neu starten.</span></li>
-        <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die IP der Steuerung, der Benutzer <code>USER</code> und das Passwort, ab Werk <code>123</code>.</span></li>
+        <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die Adresse der Steuerung als IP oder Hostname, bei Bedarf mit Port, der Benutzer <code>USER</code> und das Passwort, ab Werk <code>123</code>.</span></li>
         <li><span><b>Warten</b>Der erste Durchlauf liest die ganze Anlage ein. Danach stehen Geräte, Oberfläche und Dashboard bereit.</span></li>
       </ol>
       <p class="nachsatz">
@@ -271,7 +271,7 @@ mitgelieferten Datenbank und wird erkannt, eine Rückmeldung fehlt noch.
     <div class="weiter-gruppen">
       <div>
         <h3>Einstieg</h3>
-        <a href="{{ anleitung }}#einrichtung">Einrichtung<span>Bedienebenen, Abfrageintervall, mehrere Anlagen</span></a>
+        <a href="{{ anleitung }}#einrichtung">Einrichtung<span>Bedienebenen, Abruf, InfoWIN Touch</span></a>
         <a href="{{ anleitung }}#fehlersuche">Fehlersuche<span>Wiederkehrende Fälle, nach Symptom sortiert</span></a>
       </div>
       <div>

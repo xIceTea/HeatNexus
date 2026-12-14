@@ -8,6 +8,12 @@ export const AUTOMATIK = `
   /* Die Hauptspalte reicht über viele Zeilen; Protokoll und Einladungen stapeln sich rechts daneben. */
   @media (min-width: 1181px) { .raster > .automatik-bereich { grid-row: span 24; } }
   .automatik-bereich > .karte + .karte { margin-top: 0; }
+  /* Wahl des Heizkreises: Chips wie die Anlagenwahl; der Punkt nennt eine offene Empfehlung. */
+  .automatik-kreiswahl button { position: relative; }
+  .automatik-kreiswahl button.punkt::after {
+    content: ""; position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--hn-akzent); box-shadow: 0 0 0 2px var(--hn-grund);
+  }
   .automatik-bereich h3 { margin: 0; font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: normal; opacity: 1; }
 
   /* Kopfkarte */
@@ -21,15 +27,17 @@ export const AUTOMATIK = `
     background: var(--hn-flaeche); color: var(--hn-gedaempft);
   }
   .automatik-marke::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .automatik-marke.z-sonnentag { background: color-mix(in srgb, var(--hn-sonne) 16%, transparent); color: var(--hn-sonne); }
-  .automatik-marke.z-heizpause { background: color-mix(in srgb, var(--hn-at) 16%, transparent); color: var(--hn-at); }
-  .automatik-marke.z-nur_ww { background: color-mix(in srgb, var(--hn-ww) 16%, transparent); color: var(--hn-ww); }
-  .automatik-marke.z-programm { background: color-mix(in srgb, var(--hn-gut) 16%, transparent); color: var(--hn-gut); }
+  .automatik-marke.z-sonnentag { background: var(--hn-sonne-hauch); color: var(--hn-sonne); }
+  .automatik-marke.z-heizpause { background: var(--hn-at-hauch); color: var(--hn-text); }
+  .automatik-marke.z-heizpause::before { background: var(--hn-at); }
+  .automatik-marke.z-nur_ww { background: var(--hn-ww-hauch); color: var(--hn-text); }
+  .automatik-marke.z-nur_ww::before { background: var(--hn-ww); }
+  .automatik-marke.z-programm { background: var(--hn-gut-hauch); color: var(--hn-gut); }
   .automatik-marke.z-pausiert, .automatik-marke.z-fenster, .automatik-marke.z-abwesend {
-    background: color-mix(in srgb, var(--hn-akzent) 14%, transparent); color: var(--hn-akzent);
+    background: var(--hn-marke-hauch); color: var(--hn-marke);
   }
   .automatik-marke.z-sicherheit, .automatik-marke.z-keine_daten {
-    background: rgba(255, 171, 111, 0.15); color: #ffab6f;
+    background: var(--hn-warm-hauch); color: var(--hn-warm);
   }
   /* Automatik im Schaubild: Pille im Kopf, Begründung darunter, Marke am Heizkörper. */
   .kartenkopf:has(.im-bild) { flex-wrap: wrap; }
@@ -39,7 +47,7 @@ export const AUTOMATIK = `
   .automatik-marke.im-bild span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .bild-automatik-kreis { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
   .automatik-marke.im-bild::before { display: none; }
-  .automatik-marke.z-empfehlung { background: color-mix(in srgb, var(--hn-akzent) 15%, transparent); color: var(--hn-akzent); }
+  .automatik-marke.z-empfehlung { background: var(--hn-marke-hauch); color: var(--hn-marke); }
   .bild-automatik { display: flex; flex-direction: column; gap: 6px; margin: -4px 0 10px; }
   .bild-automatik-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--hn-gedaempft); }
   .bild-automatik-zeile .automatik-knopf { padding: 4px 12px; border-radius: 999px; font-size: 12px; }
@@ -48,7 +56,7 @@ export const AUTOMATIK = `
   .schaubild .automatik-bildmarke {
     position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
     left: var(--bild-links); top: var(--bild-oben); width: var(--bild-groesse);
-    cursor: pointer; color: var(--hn-akzent);
+    cursor: pointer; color: var(--hn-marke);
     background: color-mix(in srgb, currentColor 22%, var(--hn-karte));
     box-shadow: 0 0 0 2px var(--hn-karte);
   }
@@ -119,25 +127,27 @@ export const AUTOMATIK = `
     color: var(--hn-gedaempft); font: inherit; font-size: 13px; font-weight: 500;
   }
   .automatik-segment button:hover:not([disabled]) { color: var(--hn-text); }
+  /* Gewählt wie in allen Reitern: angehobene Fläche mit Akzentrand, Schrift in Textfarbe. */
   .automatik-segment button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent); font-weight: 600;
+    background: var(--hn-gewaehlt-flaeche); color: var(--hn-text); font-weight: 600;
+    box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand);
   }
   .automatik-segment button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .automatik-hinweis {
     display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 10px 14px;
     border-radius: 12px; font-size: 13px;
-    background: color-mix(in srgb, var(--hn-akzent) 10%, transparent);
+    background: var(--hn-akzent-hauch);
     border: 1px dashed color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .automatik-hinweis .text { flex: 1; }
   .automatik-hinweis.empfehlung {
-    padding: 12px 16px; border: 1px solid var(--hn-akzent);
-    background: color-mix(in srgb, var(--hn-akzent) 16%, transparent);
-    box-shadow: inset 4px 0 0 var(--hn-akzent);
+    padding: 12px 16px; border: 1px solid var(--hn-marke);
+    background: var(--hn-marke-hauch);
+    box-shadow: inset 4px 0 0 var(--hn-marke);
   }
   .empfehlung-titel {
     display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
-    font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hn-akzent);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hn-marke);
   }
   .empfehlung-titel ha-icon { --mdc-icon-size: 16px; }
   .empfehlung-grund { font-size: 14px; line-height: 1.45; }
@@ -154,11 +164,11 @@ export const AUTOMATIK = `
   .automatik-knopf.leise { background: transparent; color: inherit; border-color: var(--hn-linie); }
   .automatik-knopf.leise:hover:not([disabled]) { background: var(--hn-flaeche); filter: none; }
   .automatik-knopf.umriss {
-    background: color-mix(in srgb, var(--hn-akzent) 10%, transparent); color: var(--hn-akzent);
+    background: var(--hn-akzent-hauch); color: var(--hn-akzent-schrift);
     border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .automatik-knopf.klein { padding: 6px 12px; font-size: 13px; }
-  .automatik-knopf.warnung { color: #ffab6f; border-color: rgba(255, 171, 111, 0.45); }
+  .automatik-knopf.warnung { color: var(--hn-warm); border-color: color-mix(in srgb, var(--hn-warm) 45%, transparent); }
   .automatik-knopf[disabled], .automatik-segment button[disabled], .automatik-schalter[disabled] {
     opacity: 0.5; cursor: default;
   }
@@ -192,8 +202,8 @@ export const AUTOMATIK = `
   .automatik-wert .raeume .raum { display: flex; justify-content: space-between; gap: 10px; }
   .automatik-wert .raeume .name { color: var(--hn-gedaempft); }
   .automatik-wert .raeume .wert { font-variant-numeric: tabular-nums; text-align: right; }
-  .automatik-wert .raeume .heizt { color: #ffab6f; }
-  .automatik-wert .raeume .veraltet { color: #ffab6f; }
+  .automatik-wert .raeume .heizt { color: var(--hn-warm); }
+  .automatik-wert .raeume .veraltet { color: var(--hn-warm); }
   .automatik-wert .vorschlaege { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
   .automatik-wert .vorschlag { border-top: 1px solid var(--hn-linie); padding-top: 8px; }
   .automatik-wert .vorschlag .kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -211,7 +221,7 @@ export const AUTOMATIK = `
   }
   .automatik-skala .zone { position: absolute; top: 7px; height: 4px; }
   .automatik-skala .zone:first-child { border-radius: 2px 0 0 2px; }
-  .automatik-skala .zone.heizt, .automatik-skala .zone.kalt { background: color-mix(in srgb, #ff8a80 55%, transparent); }
+  .automatik-skala .zone.heizt, .automatik-skala .zone.kalt { background: color-mix(in srgb, var(--hn-fehler) 55%, transparent); }
   .automatik-skala .zone.hysterese { background: color-mix(in srgb, var(--hn-text) 25%, transparent); }
   .automatik-skala .zone.aus { background: color-mix(in srgb, var(--hn-gut) 55%, transparent); }
   .automatik-skala .zone.sonne { background: var(--hn-sonne); border-radius: 2px; }
@@ -254,7 +264,7 @@ export const AUTOMATIK = `
     color: var(--hn-gedaempft); font: inherit; font-size: 13px; font-weight: 500;
   }
   .automatik-tagwahl button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--hn-akzent) 20%, transparent); color: var(--hn-akzent); font-weight: 600;
+    background: var(--hn-akzent-hauch); color: var(--hn-akzent-schrift); font-weight: 600;
   }
   .automatik-stundenlegende {
     display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto;
@@ -285,7 +295,7 @@ export const AUTOMATIK = `
   .automatik-stunde .sym { font-size: 15px; line-height: 1.4; color: var(--hn-gedaempft); }
   .automatik-stunde .sym.sonne { color: var(--hn-sonne); }
   .automatik-stunde .sym.mond { color: color-mix(in srgb, var(--hn-sonne) 70%, var(--hn-text)); }
-  .automatik-stunde .sym.wolke { color: #9fb3c8; }
+  .automatik-stunde .sym.wolke { color: var(--hn-gedaempft); }
   .automatik-stunde .uhr { white-space: nowrap; }
   .automatik-stunde .t { font-size: 14px; font-weight: 700; color: var(--hn-text); }
   .automatik-stunde .t.kalt { color: var(--hn-text); }
@@ -323,7 +333,7 @@ export const AUTOMATIK = `
     background: var(--hn-flaeche); color: var(--hn-gedaempft); opacity: 0.75;
   }
   .automatik-korrekturmarke.wirkt {
-    opacity: 1; background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); color: var(--hn-akzent);
+    opacity: 1; background: var(--hn-akzent-hauch); color: var(--hn-akzent-schrift);
   }
   .automatik-stundenkasten .protokoll { font-size: 12px; color: var(--hn-gedaempft); margin-top: 2px; }
   .automatik-tag-bild {
@@ -362,9 +372,9 @@ export const AUTOMATIK = `
   .automatik-tag .al-jetzt {
     stroke: var(--hn-text); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; opacity: 0.7;
   }
-  .automatik-tag .al-aussen { fill: none; stroke: #ffab6f; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .automatik-tag .al-aussen { fill: none; stroke: var(--hn-warm); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .automatik-tag .al-prognose {
-    fill: none; stroke: #ffab6f; stroke-width: 2; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke;
+    fill: none; stroke: var(--hn-warm); stroke-width: 2; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke;
   }
   .automatik-tag .al-gedaempft { fill: none; stroke: var(--hn-at); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .automatik-tag .al-vorhersage {
@@ -376,8 +386,8 @@ export const AUTOMATIK = `
   /* Farbmarke und Text je Eintrag auf einer Mittellinie, auch für die dünnen Linien. */
   .automatik-legende > span { display: inline-flex; align-items: center; }
   .automatik-legende i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; flex-shrink: 0; }
-  .automatik-legende i.al-aussen { background: #ffab6f; height: 2px; }
-  .automatik-legende i.al-prognose { height: 2px; background: repeating-linear-gradient(90deg, #ffab6f 0 3px, transparent 3px 6px); }
+  .automatik-legende i.al-aussen { background: var(--hn-warm); height: 2px; }
+  .automatik-legende i.al-prognose { height: 2px; background: repeating-linear-gradient(90deg, var(--hn-warm) 0 3px, transparent 3px 6px); }
   .automatik-legende i.al-gedaempft { background: var(--hn-at); height: 2px; }
   .automatik-legende i.al-vorhersage { height: 2px; background: repeating-linear-gradient(90deg, var(--hn-akzent) 0 4px, transparent 4px 7px); }
   .automatik-legende i.al-grenze { height: 2px; background: repeating-linear-gradient(90deg, var(--hn-gedaempft) 0 4px, transparent 4px 7px); }
@@ -449,7 +459,7 @@ export const AUTOMATIK = `
   .automatik-protokollkarte > .kartenkopf { margin-bottom: 0; }
   .automatik-verweis {
     padding: 0; border: none; background: none; cursor: pointer;
-    font: inherit; font-size: 13px; color: var(--hn-akzent);
+    font: inherit; font-size: 13px; color: var(--hn-akzent-schrift);
   }
   .automatik-verweis:hover { text-decoration: underline; }
   .automatik-protokolltag {
@@ -477,20 +487,20 @@ export const AUTOMATIK = `
   }
   .automatik-protokoll .inhalt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
   .automatik-protokoll .art { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-  .automatik-protokoll .art.geschrieben { background: color-mix(in srgb, var(--hn-gut) 16%, transparent); color: var(--hn-gut); }
-  .automatik-protokoll .art.haette, .automatik-protokoll .art.empfohlen, .automatik-protokoll .art.verworfen { border: 1px dashed rgba(245, 196, 81, 0.6); color: var(--hn-sonne); }
-  .automatik-protokoll .art.abgelehnt { background: rgba(229, 57, 53, 0.15); color: var(--hn-fehler); }
-  .automatik-protokoll .art.budget, .automatik-protokoll .art.eingriff { background: rgba(255, 171, 111, 0.15); color: #ffab6f; }
+  .automatik-protokoll .art.geschrieben { background: var(--hn-gut-hauch); color: var(--hn-gut); }
+  .automatik-protokoll .art.haette, .automatik-protokoll .art.empfohlen, .automatik-protokoll .art.verworfen { border: 1px dashed color-mix(in srgb, var(--hn-sonne) 60%, transparent); color: var(--hn-sonne); }
+  .automatik-protokoll .art.abgelehnt { background: var(--hn-fehler-hauch); color: var(--hn-fehler); }
+  .automatik-protokoll .art.budget, .automatik-protokoll .art.eingriff { background: var(--hn-warm-hauch); color: var(--hn-warm); }
   .automatik-protokoll .art.geprueft, .automatik-protokoll .art.einstellung { background: var(--hn-flaeche); color: var(--hn-gedaempft); }
-  .automatik-protokoll .art.schreibt { background: color-mix(in srgb, var(--hn-gut) 16%, transparent); color: var(--hn-gut); }
+  .automatik-protokoll .art.schreibt { background: var(--hn-gut-hauch); color: var(--hn-gut); }
   .automatik-protokoll .art.zaehlt, .automatik-protokoll .art.haelt { background: var(--hn-flaeche); color: var(--hn-gedaempft); }
-  .automatik-protokoll .art.wechselt { background: color-mix(in srgb, var(--hn-akzent) 16%, transparent); color: var(--hn-akzent); }
+  .automatik-protokoll .art.wechselt { background: var(--hn-marke-hauch); color: var(--hn-marke); }
   .automatik-protokoll .lauf.schreibt, .automatik-protokoll .lauf.wechselt { font-weight: 600; }
   .automatik-kern { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; max-width: 100%; }
   .automatik-kern .anstehend { font-size: 12px; font-weight: 600; margin-right: 4px; }
   .bewertung { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--hn-flaeche); color: var(--hn-gedaempft); max-width: 100%; overflow-wrap: anywhere; }
   /* Unerfüllt in Orange wie andere Hinweise; Rot bleibt der Störung. */
-  .bewertung.nein { background: rgba(255, 171, 111, 0.15); color: #ffab6f; }
+  .bewertung.nein { background: var(--hn-warm-hauch); color: var(--hn-warm); }
   .bewertung.kern { outline: 1px solid var(--hn-linie); color: inherit; }
 
   /* Einladung */
@@ -503,7 +513,7 @@ export const AUTOMATIK = `
   /* Einrichtungsdialog */
   .automatik-beschriftet { margin-top: 8px; }
   .automatik-unter { font-size: 12px; color: var(--hn-gedaempft); margin-bottom: 4px; }
-  .automatik-haken-zeile.veraltet { color: #ffab6f; }
+  .automatik-haken-zeile.veraltet { color: var(--hn-warm); }
   .automatik-dialog {
     max-width: 560px; max-height: 86vh; padding: 0; overflow: hidden;
     display: flex; flex-direction: column;
@@ -523,7 +533,7 @@ export const AUTOMATIK = `
     font-size: 24px; line-height: 1; cursor: pointer;
   }
   .dialog-schliessen:hover { background: var(--hn-flaeche); opacity: 1; }
-  .dialog-schliessen:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  .dialog-schliessen:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .automatik-dialog section { margin-top: 14px; }
   .automatik-dialog h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; opacity: 0.7; }
   .automatik-dialog select { margin-top: 6px; }

@@ -1,6 +1,6 @@
 /**
  * Fenster „Darstellung“ und Anfang der Kopfzeile; Mixin von `heatnexus-panel.js`.
- * Die Einstellungen gelten für alle Reiter und stehen deshalb nicht in „Ansicht bearbeiten“.
+ * Die Einstellungen gelten für alle Reiter und stehen deshalb nicht in der Anordnung.
  */
 
 import {
@@ -16,11 +16,15 @@ import {
   darstellungWahl,
 } from "../ordnung.js";
 import { zeichenKnoten } from "../zeichen.js";
+import { farbe } from "../zeitprogramm.js";
 
 // Wahlen ohne Vorschaubild: eine schmale Leiste aus Tasten nebeneinander.
 const KOMPAKT = new Set([
-  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "zeitprogramme",
+  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "plaketten", "zeitprogramme", "zp_karten",
 ]);
+
+// Die Vorschau einer Farbskala: Warmwasser in gleichen Schritten über die ganze Spanne.
+const SKALA_VORSCHAU = [40, 45, 50, 55, 60, 65];
 
 // Satz und Helligkeit werden zusammen gespeichert; ein Satz allein gälte am Server als alter Wert.
 const FARBPAAR = ["farbsatz", "helligkeit"];
@@ -186,12 +190,17 @@ export const DarstellungMixin = (Basis) =>
       this._zeichnenAnOrt();
     }
 
-    /** Das Fenster „Darstellung“: Ein Klick zeigt die Wahl sofort, „Übernehmen“ speichert, „Verwerfen“ stellt zurück. */
+    /**
+     * Das Fenster „Darstellung“: Ein Klick zeigt die Wahl sofort, auch in der Vorschau daneben;
+     * „Übernehmen“ speichert, „Verwerfen“ stellt zurück.
+     */
     _darstellungOeffnen() {
       const schleier = document.createElement("div");
-      schleier.className = "schleier";
+      schleier.className = "schleier mit-vorschau";
       const dialog = document.createElement("div");
-      dialog.className = "dialog darstellung";
+      dialog.className = "dialog darstellung mit-vorschau";
+      const inhalt = document.createElement("div");
+      inhalt.className = "d-inhalt";
 
       const ueberschrift = document.createElement("h3");
       ueberschrift.className = "dialog-titel";
@@ -199,10 +208,10 @@ export const DarstellungMixin = (Basis) =>
       const hinweis = document.createElement("p");
       hinweis.className = "dialog-text";
       hinweis.textContent = this._t("Gilt für alle Reiter und das Schaubild, nur für dich.");
-      dialog.append(ueberschrift, hinweis);
-
       const entwurf = {};
       const wert = (schluessel) => (schluessel in entwurf ? entwurf[schluessel] : this._stilGespeichert(schluessel));
+      const vorschau = this._vorschaubildBauen(dialog, wert);
+      inhalt.append(ueberschrift, hinweis);
       const geaendert = () =>
         mitFarbpaar(Object.keys(entwurf).filter((schluessel) => entwurf[schluessel] !== this._stilGespeichert(schluessel)));
 
@@ -220,16 +229,24 @@ export const DarstellungMixin = (Basis) =>
         const offen = geaendert().length > 0;
         uebernehmen.hidden = !offen;
         schliessen.textContent = this._t(offen ? "Verwerfen" : "Schließen");
-        schliessen.classList.toggle("betont", offen);
+        schliessen.classList.toggle("verwerfen", offen);
       };
       leisteStellen();
 
-      const nachWahl = [leisteStellen, () => this._vorschauZeigen(entwurf)];
+      const nachWahl = [leisteStellen, () => this._vorschauZeigen(entwurf), vorschau.zeichnen];
+      // Safari verschiebt beim Neuzeichnen die Stelle in der Liste; sie wird danach und im nächsten Bild zurückgesetzt.
+      const nachWahlStellen = () => {
+        const lagen = [inhalt, dialog].map((element) => [element, element.scrollTop]);
+        nachWahl.forEach((stellen) => stellen());
+        const halten = () => lagen.forEach(([element, oben]) => { if (element.scrollTop !== oben) element.scrollTop = oben; });
+        halten();
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(halten);
+      };
       const wahl = (name, art, schluessel) => {
         const waehlen = (stil) => {
           if (FARBPAAR.includes(schluessel)) FARBPAAR.forEach((s) => (entwurf[s] = wert(s)));
           entwurf[schluessel] = stil;
-          nachWahl.forEach((stellen) => stellen());
+          nachWahlStellen();
         };
         return this._darstellungGruppe(name, art, DARSTELLUNG[schluessel], () => wert(schluessel), waehlen);
       };
@@ -253,9 +270,9 @@ export const DarstellungMixin = (Basis) =>
       ];
       const schaubild = [
         [
-          this._t("Anordnung"),
+          this._t("Bei wenig Platz"),
           this._t("Legt fest, wie die Anlagenteile bei wenig Platz stehen."),
-          wahl(this._t("Anordnung"), "strang", "strang"),
+          wahl(this._t("Bei wenig Platz"), "strang", "strang"),
           groesse,
         ],
         [
@@ -268,14 +285,19 @@ export const DarstellungMixin = (Basis) =>
           this._t("Legt Hintergrund und Schriftfarbe der Werte und Namen im Schaubild fest."),
           this._beschriftungWahl(wert, (schluessel, neu) => {
             entwurf[schluessel] = neu;
-            nachWahl.forEach((stellen) => stellen());
+            nachWahlStellen();
           }),
         ],
       ];
       const uebersicht = [
         [
+          this._t("Meldungen und Verbindung"),
+          this._t("Legt fest, wo die Plaketten für Zustand, Meldungen und Verbindung in der Übersicht stehen."),
+          wahl(this._t("Meldungen und Verbindung"), "plaketten", "plaketten"),
+        ],
+        [
           this._t("Verbindung"),
-          this._t("Legt fest, wann die Plakette der Verbindung in der Heizungsübersicht steht."),
+          this._t("Legt fest, wann die Plakette der Verbindung in der Übersicht erscheint."),
           ...this._verbindungWahl(wahl),
         ],
       ];
@@ -288,16 +310,27 @@ export const DarstellungMixin = (Basis) =>
           this._t("Legt fest, ob Zeiten und Werte als Tabelle unter dem Balken oder im Balken stehen."),
           wahl(this._t("Schaltzeiten"), "zeitprogramme", "zeitprogramme"),
         ],
+        [
+          this._t("Karten"),
+          this._t("Legt fest, ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen."),
+          wahl(this._t("Karten"), "zp_karten", "zp_karten"),
+        ],
+        [
+          this._t("Farben"),
+          this._t("Legt fest, wie die Balken die Temperatur färben."),
+          wahl(this._t("Farben"), "zp_farbskala", "zp_farbskala"),
+        ],
       ];
       const gruppen = [["Aussehen", aussehen], ["Schaubild", schaubild], ["Übersicht", uebersicht], ["Zeitprogramme", zeitprogramme]];
       for (const [titel, zeilen] of gruppen) {
         const kopf = document.createElement("h3");
         kopf.className = "darstellung-gruppe";
         kopf.textContent = this._t(titel);
-        dialog.appendChild(kopf);
-        zeilen.forEach(([name, text, ...inhalt]) => dialog.appendChild(this._darstellungZeile(name, text, inhalt)));
+        inhalt.appendChild(kopf);
+        zeilen.forEach(([name, text, ...wahlen]) => inhalt.appendChild(this._darstellungZeile(name, text, wahlen)));
       }
-      dialog.appendChild(leiste);
+      inhalt.appendChild(leiste);
+      dialog.append(vorschau.streifen, inhalt, vorschau.spalte);
 
       schleier.appendChild(dialog);
       const verwerfen = () => this._vorschauZeigen(null);
@@ -595,6 +628,15 @@ export const DarstellungMixin = (Basis) =>
           const dunkel = PALETTEN.heatnexus_dunkel["--hn-grund"];
           const hell = PALETTEN.heatnexus_hell["--hn-grund"];
           bild.style.background = `linear-gradient(135deg, ${dunkel} 50%, ${hell} 50%)`;
+        }
+        return bild;
+      }
+      if (art === "zp_farbskala") {
+        bild.className = "skala-vorschau";
+        for (const wert of SKALA_VORSCHAU) {
+          const stufe = document.createElement("i");
+          stufe.style.background = farbe(wert, { art: "wasser", farbskala: schluessel });
+          bild.appendChild(stufe);
         }
         return bild;
       }

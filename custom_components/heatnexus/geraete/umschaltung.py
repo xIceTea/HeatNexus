@@ -24,6 +24,19 @@ NAMEN: dict[str, str] = {
     "59/24": "Umschaltventil",
     "22/50": "Pufferladepumpe Drehzahl",
     "1/7": "Anforderung an den Kessel",
+    # Heißt beim Hersteller wie `20/15` Betriebswahl, führt aber die Betriebsarten eines
+    # Heizkreises.
+    "3/50": "Betriebswahl Heizkreis",
+    # Minimal- und Maximalwert gibt es je für Kessel und Puffer; ihre Gruppe trennt sie.
+    "9/32": "Kesseltemperatur Minimalwert",
+    "10/31": "Kesseltemperatur Maximalwert",
+    "20/10": "Puffertemperatur Minimalwert",
+    "20/16": "Puffertemperatur Maximalwert",
+    # Beide heißen „Wert“; erst der Menütitel sagt, was sie einstellen.
+    "20/12": "Hysterese Puffertemperatur Minimalwert",
+    "20/13": "Umschaltverzögerung",
+    # Steht im Aktorentest-Menü; heißt beim Hersteller wie Bit 6 von `2/2` Aktive Aktoren.
+    "22/75": "Aktorentest Puffertransferpumpe",
 }
 
 NUR_BUS: tuple[str, ...] = ()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from enum import IntFlag
 from typing import Any
@@ -11,13 +12,17 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.entity_platform import AddEntitiesCallback, EntityPlatform
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import brennstoff
+from ..dienste import Anmelden
+from ..exceptions import mit_text
+from . import brennstoff, lagerraum
 from .abgasziele import AbgasZiel
-from .brennstofflauf import einstellung, liefern, vorgabe, ziele_von
+from .brennstofflauf import einstellung, liefern, vorgabe, vorrat_jetzt, ziele_von
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
 from .laufzeit import Sammler, unique_id
 
@@ -28,18 +33,82 @@ class VorratMerkmal(IntFlag):
     LIEFERUNG = 1
 
 
+# Wie die Eingabefelder in `services.yaml`; die Grenze hält `inf` aus Vorrat und Archiv.
+HOECHST_ZAHL = 100000.0
+HOECHST_SAECKE = 10000
+
+
+def _zahl(*, null_erlaubt: bool = True) -> vol.All:
+    return vol.All(vol.Coerce(float), vol.Range(min=0, max=HOECHST_ZAHL, min_included=null_erlaubt))
+
+
+def _ganze_zahl(schluessel: str, platzhalter: str) -> Callable[[Any], int]:
+    """Anzahl und Kennung sind ganz; 2,5 wird nicht still zu 2, unendlich nicht zum Überlauf.
+
+    Der Fehler kommt übersetzt; eine Meldung von `vol.Invalid` bliebe in jeder Sprache deutsch.
+    """
+
+    def pruefen(wert: Any) -> int:
+        zahl = vol.Coerce(float)(wert)
+        if not zahl.is_integer():
+            raise mit_text(ServiceValidationError, schluessel, **{platzhalter: wert})
+        return int(zahl)
+
+    return pruefen
+
+
+_LIEFERUNG = vol.All(_ganze_zahl("lieferung_unbekannt", "lieferung"), vol.Range(min=1))
+
+
 @callback
-def dienst_anmelden(plattform: EntityPlatform) -> None:
+def dienst_anmelden(anmelden: Anmelden) -> None:
     """`brennstoff_geliefert` an der Zahlenplattform; `rest` ist der Vorrat vor der Lieferung."""
-    plattform.async_register_entity_service(
+    anmelden(
         "brennstoff_geliefert",
         {
-            vol.Required("menge"): vol.All(vol.Coerce(float), vol.Range(min=0)),
-            vol.Optional("rest"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+            vol.Required("menge"): _zahl(),
+            vol.Optional("rest"): _zahl(),
+            vol.Optional("preis"): _zahl(),
+            vol.Optional("notiz"): vol.All(str, vol.Length(max=80)),
+            vol.Optional("tag"): cv.date,
+            vol.Optional("saecke"): vol.All(
+                _ganze_zahl("saecke_keine_ganze_zahl", "wert"), vol.Range(min=1, max=HOECHST_SAECKE)
+            ),
         },
         "async_geliefert",
         required_features=[VorratMerkmal.LIEFERUNG],
     )
+    anmelden(
+        "brennstoff_lieferung_aendern",
+        {
+            vol.Required("lieferung"): _LIEFERUNG,
+            # Eine Menge von null wäre ein eingetragener Bestand, keine Lieferung mehr.
+            vol.Optional("menge"): _zahl(null_erlaubt=False),
+            vol.Optional("preis"): vol.Any(None, _zahl()),
+            vol.Optional("notiz"): vol.All(str, vol.Length(max=80)),
+            vol.Optional("tag"): cv.date,
+        },
+        "async_lieferung_aendern",
+        required_features=[VorratMerkmal.LIEFERUNG],
+    )
+    anmelden(
+        "brennstoff_lieferung_loeschen",
+        {vol.Required("lieferung"): _LIEFERUNG},
+        "async_lieferung_loeschen",
+        required_features=[VorratMerkmal.LIEFERUNG],
+    )
+
+
+def _nicht_in_der_zukunft(tag: date | None, heute: date) -> None:
+    """Ein Liefertag nach heute ist ein Tippfehler; er landete sonst im falschen Kostenjahr."""
+    if tag is not None and tag > heute:
+        raise mit_text(ServiceValidationError, "lieferdatum_zukunft", tag=tag.isoformat())
+
+
+def _rest_nur_heute(rest: float | None, tag: date | None, heute: date) -> None:
+    """Der Rest ist der Stand beim Eintragen; an einem älteren Liefertag verfälschte er Vorrat und Korrektur."""
+    if rest is not None and tag is not None and tag != heute:
+        raise mit_text(ServiceValidationError, "rest_nur_heute")
 
 
 class _Lager(ZielEntitaet):
@@ -71,6 +140,8 @@ class BrennstoffReichweite(_Lager, SensorEntity):
     """Bis wann der Vorrat reicht; Vorrat, Verbrauch und Korrektur als Attribute."""
 
     _attr_device_class = SensorDeviceClass.DATE
+    # Die Lieferliste nennt die Kennungen für die Dienste; in den Verlauf gehört sie nicht.
+    _unrecorded_attributes = frozenset({"lieferungen"})
 
     def __init__(self, anlage_id: str, ziel: AbgasZiel) -> None:
         super().__init__(anlage_id, ziel)
@@ -90,6 +161,14 @@ class BrennstoffReichweite(_Lager, SensorEntity):
             "status": b.get("status"),
             "verlaesslichkeit": b.get("stufe"),
             **{k: a.get(k) for k in ("bestand", "einheit", "je_tag", "korrektur")},
+            "lieferungen": [
+                {
+                    k: eintrag[k]
+                    for k in ("id", "tag", "menge", "saecke", "preis", "notiz")
+                    if k in eintrag
+                }
+                for eintrag in a.get("lieferungen") or []
+            ],
         }
 
 
@@ -119,12 +198,89 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         # Ein gezählter Stand ist eine Befüllung ohne Menge: Der Rest korrigiert die Rechnung.
         await self.async_geliefert(menge=0.0, rest=float(value))
 
-    async def async_geliefert(self, menge: float, rest: float | None = None) -> None:
+    async def async_geliefert(
+        self,
+        menge: float,
+        rest: float | None = None,
+        preis: float | None = None,
+        notiz: str | None = None,
+        tag: date | None = None,
+        saecke: int | None = None,
+    ) -> None:
         if (s := self._sammler) is None:
             return
-        liefern(s.archiv, self._ziel.prefix, self._vorgabe(), menge, rest, dt_util.now().date())
+        heute = dt_util.now().date()
+        _nicht_in_der_zukunft(tag, heute)
+        _rest_nur_heute(rest, tag, heute)
+        liefern(
+            s.archiv,
+            self._ziel.prefix,
+            self._vorgabe(),
+            menge,
+            rest,
+            heute,
+            preis,
+            notiz,
+            tag,
+            saecke,
+        )
         s.speichern()
         s.aktualisieren()
+        # Ein gezählter Stand ist keine Befüllung und setzt den Befüllgrad nicht zurück.
+        if menge > 0:
+            await self._warnlevel_abgleichen()
+
+    async def async_lieferung_aendern(self, lieferung: int, **felder: Any) -> None:
+        # Nur genannte Felder ändern sich; ein genannter leerer Preis entfernt ihn.
+        if (tag := felder.get("tag")) is not None:
+            _nicht_in_der_zukunft(tag, dt_util.now().date())
+            felder["tag"] = tag.isoformat()
+        await self._korrigieren(lieferung, felder)
+
+    async def async_lieferung_loeschen(self, lieferung: int) -> None:
+        await self._korrigieren(lieferung, None)
+
+    async def _korrigieren(self, lieferung: int, felder: dict[str, Any] | None) -> None:
+        """Das Warnlevel setzt den Befüllgrad Lagerraum auf 100 %; deshalb nur bei der letzten Befüllung."""
+        s = self._sammler
+        letzte = (
+            s is not None
+            and brennstoff.zuletzt_eingetragen(s.archiv.lager(self._ziel.prefix)) == lieferung
+        )
+        vorher = self._vorrat_jetzt()
+        self._lieferung_setzen(lieferung, felder)
+        if letzte:
+            await self._warnlevel_abgleichen(vorher)
+
+    def _vorrat_jetzt(self) -> float | None:
+        s = self._sammler
+        return vorrat_jetzt(s.archiv, self._ziel.prefix, self._vorgabe()) if s else None
+
+    async def _warnlevel_abgleichen(self, vorher: float | None = None) -> None:
+        """Nach einer Lageränderung das Warnlevel Lagerraum auf den Vorrat; nur wenn er sich ändert.
+
+        Erst ist der Vorrat gespeichert; ein Fehler an der Steuerung nimmt ihn nicht zurück.
+        """
+        if (s := self._sammler) is None or not self._vorgabe().get("lagerraum"):
+            return
+        if (jetzt := self._vorrat_jetzt()) is None or jetzt == vorher:
+            return
+        await lagerraum.warnlevel_setzen(s.coordinator, self._ziel.prefix, jetzt)
+
+    def _lieferung_setzen(self, lieferung: int, neu: dict[str, Any] | None) -> None:
+        if (s := self._sammler) is None:
+            return
+        lager = s.archiv.lager(self._ziel.prefix)
+        if (nr := brennstoff.platz_der_lieferung(lager, lieferung)) is None:
+            raise mit_text(ServiceValidationError, "lieferung_unbekannt", lieferung=lieferung)
+        eintrag = lager["lieferungen"][nr]
+        if (
+            neu
+            and neu.get("tag") not in (None, eintrag.get("tag"))
+            and eintrag.get("rest") is not None
+        ):
+            raise mit_text(ServiceValidationError, "rest_nur_heute")
+        self._speichern(brennstoff.lieferung_bearbeiten(lager, nr, neu))
 
 
 class BrennstoffEinstellung(_Lager, NumberEntity):

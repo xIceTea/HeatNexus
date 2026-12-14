@@ -401,7 +401,9 @@ def _koordinator(daten):
     """Ein Koordinator, dessen Anlage vollständig eingelesen ist."""
     return SimpleNamespace(
         data=daten,
-        client=SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True),
+        client=SimpleNamespace(
+            steuerung_kennung=lambda: "steuerung-SN1", _vollstaendig=True, ist_touch=False
+        ),
     )
 
 

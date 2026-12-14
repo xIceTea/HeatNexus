@@ -16,6 +16,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ..const import DOMAIN
 from ..entity import steuerung_kennung
+from ..texte import NameInSpracheDesEintrags
 from ..verbindung import ZUSTAENDE
 
 ENDUNGEN = ("verbindung", "antwortzeit")
@@ -30,7 +31,7 @@ def kennungen(coordinators: dict) -> list[str]:
     ]
 
 
-class _VerbindungBasis(CoordinatorEntity, SensorEntity):
+class _VerbindungBasis(NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 

@@ -30,7 +30,8 @@ BAND_K = 5
 BAND_MIN, BAND_MAX = -20, 15
 VERGLEICH_TAGE = 28
 BEZUG_JE_BAND = 10
-MIN_BEZUG, MIN_JETZT = 5, 3
+# Erst ein Mittel aus sieben Tagen liegt meist innerhalb ±10 %; einzelne Tage streuen weiter.
+MIN_BEZUG, MIN_JETZT = 7, 7
 GRENZE_PROZENT = -10.0
 RUECKSETZ_KWH, RUECKSETZ_H = 0.05, 0.05
 # Ein Rücksetzen am Abend beginnt den nächsten Tag, eines am frühen Morgen beendet den Vortag;

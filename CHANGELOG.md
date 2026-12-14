@@ -6,6 +6,633 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 Vorabversionen tragen ein Suffix (`0.1.0-beta.1`) und erscheinen in HACS nur,
 wenn dort Vorabversionen zugelassen sind.
 
+## [1.17.0] - 2026-12-14
+
+### Highlight: Schonender Abruf am InfoWIN Touch, Menüansicht und Lager
+
+HeatNexus fragt das InfoWIN Touch so sparsam ab, dass das Zugriffsprotokoll klein bleibt, und warnt, bevor es vollläuft. Die Menüansicht öffnet alle vier Bedienebenen eines Geräts wie das Bediengerät. Lieferungen, Säcke und erledigte Pflege stehen im Reiter „Wartung“. Die Automatik führt mit der adaptiven Heizkurve den Raumsollwert nach den Thermostaten.
+
+### Beim Aktualisieren
+
+- Das Abfrageintervall beträgt mindestens 60 Sekunden; ein kleinerer Wert steigt beim Laden auf 60.
+- Der Sensor „Vorratsbehälter Status“ meldet in jeder Sprache dieselben Zustände; Automationen brauchen die neuen.
+- Manche niederländischen Auswahlwerte heißen anders; Automationen mit dem alten Text brauchen den neuen.
+- AeroWIN: Zähler ab dem Heizstart heißen „… seit Heizstart“, die Entitäts-ID zieht mit.
+- AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt und wird beim Update gelöscht.
+- BioWIN: Eine Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“; Automationen müssen angepasst werden.
+- PuroWIN: Der bisherige „Alarmcode“ heißt „Anlage Sollwert Warmwasserbetrieb“, „Alarmtext“ entfällt.
+
+### Neu
+
+**Abruf**
+- InfoWIN Touch: HeatNexus fragt so selten ab, dass das Zugriffsprotokoll klein bleibt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Zwei Hinweise melden, bevor das Protokoll vollläuft und die Anzeige ausfallen kann ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Der Sensor „Neustart-Hinweis“ nennt das voraussichtliche Datum des Hinweises ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Einrichtung und Optionen legen das Profil des Abrufs fest, am Touch samt Laufzeit ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Die Karte „Abruf“ im Reiter „Wartung“ zeigt Profil, Abfrageintervall und Abfragen je Gerät ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: In der Karte „Abruf“ lassen sich Funktionen für einen Sparbestand abwählen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+
+**Menüansicht**
+- Die Menüansicht öffnet alle vier Bedienebenen auf Zeit; Info- und Betreiberebene stehen allen offen.
+- Werte der Menüansicht lassen sich in Home Assistant aufnehmen und herausnehmen.
+- „Neu lesen“ ruft die Werte des gezeigten Menüs sofort ab.
+- Die Karte „Abruf“ zählt, wie oft die Menüansicht heute geöffnet wurde.
+
+**Automatik**
+- Die Automatik führt mit der adaptiven Heizkurve den Raumsollwert nach den Thermostaten.
+- Eine Wärmequelle lässt sich als Ofen anlegen; Hausmodell und Heizkurve rechnen ohne Ofenwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Auf Wunsch misst die Automatik die eigene Wirkung; eine Kachel zählt Eingriffe je Woche.
+
+**Energy Pilot**
+- Der Sensor „Preisquelle“ zeigt, ob die Preise vom Bediengerät oder aus Home Assistant kommen.
+- AeroWIN: HeatNexus liefert dem Energy Pilot Strompreise aus Home Assistant, als Vorschau ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Der Energy Pilot lässt sich in der Einrichtung und ohne Serviceebene schalten.
+- AeroWIN: Marktpreis, Preiskategorie und Tagesminimum des Energy Pilot erscheinen als Sensoren.
+- AeroWIN: Beim Stopp von Home Assistant und beim Ausschalten steht die Preiskategorie neutral.
+- AeroWIN: Die Meldung E384 gilt nicht als Störung, solange HeatNexus Strompreise liefert.
+
+**Wartung**
+- Lieferungen lassen sich mit Liefertag und Preis eintragen, ändern und löschen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- Die Einzelheiten zum Brennstoff listen Lieferungen und die Kosten je Jahr ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- Die Einzelheiten einer Pflege listen die erledigten Tage; jeder lässt sich korrigieren und löschen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- BioWIN: Lieferungen stellen das Warnlevel Lagerraum ein; die Karte Brennstoff zeigt den Befüllgrad ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint im Reiter Wartung.
+
+**Auswertung**
+- Oben in der Auswertung stehen die Hinweise; einzelne lassen sich je Nutzer ausblenden.
+- Kennwerte aus Auswertung und Wartung lassen sich in der Übersicht unter „Im Blick“ anheften.
+- Kacheln der Auswertung lassen sich breiter stellen und zeigen dann den Zeitraum.
+- Die Auswertung zeigt je Puffer den Abstand zur nächsten Anforderung und den Trend.
+- Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
+- Eine abweichende Heizgrenze nennt, was die Windhager-Anleitung prüfen lässt.
+
+**Oberfläche**
+- Unter „Anordnung“ stellt jeder Nutzer Schnellzugriff, „Im Blick“ und Systemstatus je Anlage zusammen.
+- „Standard wiederherstellen“ verwirft die eigene Wahl für Schnellzugriff und „Im Blick“.
+- Unter „Anordnung“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
+- Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
+- Heizen, Warmwasser und Zirkulation lassen sich im Fenster „Darstellung“ auf eigene Karten trennen.
+- Die Farbskala der Zeitprogramme lässt sich im Fenster „Darstellung“ wählen.
+- Die Steuerung zeigt je Puffermodul eine Karte mit Betriebswahl und Werten.
+- Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Ohne Raumfühler als Entität am Heizkreis zeigt das Schaubild die Raumtemperatur des Thermostats.
+- Eine Auswahl nennt einen nicht angebotenen Wert der Steuerung im Panel und als Attribut.
+- Der Karteneditor nennt, was die Karte aus der Darstellung in HeatNexus übernimmt.
+- Die Hilfe erklärt „Anordnung“, „Darstellung“ und die Menüansicht.
+
+**Werte**
+- Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Alarmcode, COP aktuell und die Zustände von PV-Eingang und Silentmode erscheinen.
+- AeroWIN: Der Sensor „E-Heizung“ zeigt, ob die E-Heizung läuft.
+- AeroWIN: Die Anlagenkonfiguration nennt das Schema der Wärmepumpe als Text.
+- BioWIN, DuoWIN, AeroWIN: Die Währung der Anlage lässt sich auswählen.
+- BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
+- BioWIN, PuroWIN: Der Betriebszustand nennt Betriebsweise, Brennstoffzuführung und Brennerphase als Attribute.
+- LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
+- PuroWIN, BioWIN, DuoWIN: „Wartungsintervall neu starten“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
+- PuroWIN, BioWIN, LogWIN, DuoWIN: Der Betriebszustand nennt die Sonderbetriebsart als Text.
+- PuroWIN: Die Werksebene zeigt die Mindestflammenstabilisierung von Thermocontrol.
+
+**Diagnose**
+- Der Diagnose-Export nennt Profil, Abfragen je Durchlauf, Gerät und Klasse sowie Antworten je Status.
+- Der Diagnose-Export nennt je Gerät Verbindung, Paketverlust und den Gang der Moduluhr.
+- Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
+- InfoWIN Touch: Der Diagnose-Export nennt Abstand und Tage bis zum Hinweis.
+- Die Sonde liest eine Anlage auch über Modbus TCP ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+
+### Geändert
+
+**Abruf**
+- Abgeschaltete Entitäten fragt HeatNexus nicht ab ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Nach einer Änderung aus Home Assistant ruft HeatNexus auch die zugehörigen Werte sofort ab.
+- Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
+- HeatNexus ruft Software- und Hardwarestand nur beim Start und einmal am Tag ab.
+- InfoWIN Touch: HeatNexus liest Betriebswerte bei jedem 4., Einstellwerte bei jedem 30. Abruf ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: HeatNexus übernimmt den Alarmcode aus der Meldungsliste des Bediengeräts ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+
+**Automatik**
+- Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Die Automatik zeigt einen Heizkreis; mehrere stehen zur Wahl wie die Anlagen.
+- „Starts mit Automatik“ zeigt erst einen Wert, sobald die Messung der Wirkung belastbar ist.
+- Hausmodell und Diagnose-Export der Automatik rechnen ohne Wind.
+- Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.
+
+**Auswertung**
+- Die Auswertung zeigt jeden Kennwert als Kachel; ein Tipp öffnet die Einzelheiten.
+- Pflege und Brennstoff stehen im Reiter Wartung, mit „Lieferung eintragen“ und „Vorrat zählen“.
+- Die gemessene Heizgrenze prüft Ein- und Ausschaltpunkt aus Stunden mit und ohne Heizen.
+- Die Heizgrenze gilt ab der letzten Änderung von TA Heizbetrieb; Hinweise ab 3 K.
+- Tage mit weniger als 21 Stundenwerten zählen in der Auswertung nicht.
+- „Vorlauf unter Soll“ zählt die letzten 28 Heiztage.
+- „Räume am Ziel“ zählt Abweichungen bis 1 K als am Ziel.
+- Die Nachtabsenkung meldet nur Nächte mit Heizen; Kachel und Hinweis gelten ab 1 K.
+- Der Vorrat rechnet ohne Angabe der Anlage mit 80 % Wirkungsgrad.
+- Versorgt ein Kessel eine zweite Anlage, zählt für die Gradtage das kältere Tagesmittel außen.
+- Ein Kennwert ohne Ergebnis nennt den Grund, etwa einen zu warmen Außenfühler.
+- Die Auswertung nennt jeden Heizkreis wie in der Geräteliste.
+- Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
+- Ein Strich in jeder Spur der Auswertung zeigt den Wert unter Maus oder Finger.
+- AeroWIN: Der Gütegrad vergleicht erst ab sieben Tagen je Band.
+
+**Oberfläche**
+- Die Übersicht zeigt jeden Wert einmal; am Handy steht das Schaubild oben.
+- Zustand, Sonderbetrieb und Verbindung stehen als Plaketten im Systemstatus, auf Wunsch über dem Schaubild.
+- Der Schnellzugriff fasst bis zu zwölf Bedienungen; Tasten am Kessel stehen in der Steuerung.
+- „Ansicht bearbeiten“ heißt im Werkzeugmenü „Anordnung“ und zeigt jeden Reiter in einem Rahmen.
+- Den Reiter „Wartung“ hält man drei Sekunden; ein abgebrochener Druck wechselt ihn nicht.
+- Alle Farbsätze zeigen Werte und Hinweise neutral; im Windhager-Stil markiert Rot Auswahl und Tasten.
+- Dunkle Farbsätze heben Karten deutlicher ab; der Windhager-Stil nutzt dort ein neutrales Anthrazit.
+- „Aktivieren“ und „Übernehmen“ stehen als gefüllte Taste im Akzent des Farbsatzes.
+- Im Reiter Zeitprogramme stehen laufende Programme vorn; Kopf und Symbol tragen die Akzentfarbe.
+- Raum und Wasser haben in den Zeitprogrammen je eine eigene Farbspanne.
+- Eine Zeile im Zeitprogramm teilt sich nach dem Wert vom Vortag und nennt ihn.
+- Der Abschnitt Regelung im Systemstatus erscheint auch mit einem oder ohne eigenen Erzeuger.
+- Die Wahl für Anlagenteile bei wenig Platz heißt im Fenster „Darstellung“ „Bei wenig Platz“.
+- Am Handy zeigt ein Schatten am Rand der Reiterleiste, dass sie rollt.
+- Eine geöffnete Meldung zeigt neben „Schließen“ nur eine weitere Taste.
+- In Automatik, Auswertung und Zeitprogrammen bleibt °C beim Zeilenumbruch bei der Zahl.
+- Bei Heizpause und Nur Warmwasser trägt nur der Punkt die Farbe des Zustands.
+- Modus und Stil der Automatik heben die Auswahl wie die Zeitprogramme hervor.
+- Die Hilfe fasst gleiche Erklärungen zusammen und beschreibt Tasten, Ansichten und Modi.
+
+**Einrichtung**
+- Neue Einträge legen das Panel ab Werk an.
+- Die Einrichtung fragt nach dem Passwort des gewählten Zugangs.
+- Zur Wahl stehen nur Service- und Werksebene; Info- und Betreiberebene sind immer dabei.
+- Die Geräteliste nennt das InfoWIN Touch beim Namen.
+
+**Werte**
+- Die MAC-Adresse steht unter Diagnose und ist ab Werk ausgeschaltet.
+- Vier Datenpunkte der Werksebene heißen wie in Windhagers Modbus-Anleitung, etwa „Softwareversion dezimal“.
+- Am Puffermodul heißt der Aktorentest der Pumpe „Aktorentest Puffertransferpumpe“.
+- Netzwerkvariablen vom LON-Bus tragen den Namen des Herstellers; Zustände bleiben ab Werk aus.
+- AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen gehen in die Langzeitstatistik ein.
+- AeroWIN: Werte von E-Heizung und EVO tragen eigene Namen wie beim Hersteller.
+- AeroWIN: Die Einstellungen des Energy Pilot erscheinen nur, wenn er aktiviert ist.
+- AeroWIN: „Fernzugriff aktivieren“ lässt sich nur am Bediengerät schalten.
+- AeroWIN, BioWIN: Betriebsart, Betriebswahl Grundzustand und SGR-Anforderung heißen wie am Touch.
+- BioWIN, FireWIN, VarioWIN, SilvaWIN: Kessel nur mit LON-Bus tragen den Namen der Baureihe.
+- BioWIN, PuroWIN, AeroWIN: Weitere Datenpunkte tragen einen Namen statt der Adresse.
+- PuroWIN: Das Zuführsystem heißt wie am Touch und nennt Direktschnecke oder Saugzuführung als Text.
+
+### Behoben
+
+**Abruf**
+- Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Datenpunkte, die eine Menüseite beim Einlesen auslässt, werden einzeln nachgelesen.
+- Werte bleiben sichtbar, wenn eine Einstellung unlesbar ist oder einen unbekannten Wert meldet.
+- Ein unvollständiger Abgleich nach einem Update wird beim nächsten Start wiederholt.
+- Ein Sensor ist nicht verfügbar, sobald der Fühler nach dem ersten Wert ausfällt.
+- Ein Temperaturfühler, der −51 °C meldet, gilt als defekt und zeigt keinen Wert.
+- Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
+- Fehlt die Gerätemeldung, zeigen die Meldungssensoren den Stand des Störspeichers.
+- Ein Programmfehler beim Abruf steht mit Traceback im Protokoll und meldet keine Störung ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
+
+**Einrichtung**
+- Unter Home Assistant 2026.12 erscheinen keine Warnungen zu `DeviceInfo` und `UNDEFINED` ([#127](https://github.com/xIceTea/HeatNexus/issues/127)).
+- Eine Adresse mit Port im Adressfeld bleibt erreichbar und erscheint nicht als neuer Fund ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Die Einrichtung meldet eine nicht erreichbare Adresse und einen unbekannten Hostnamen eigens ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Die Einrichtung behält nach einem Fehler die Eingaben und nennt Adresse oder Eintrag.
+- Dieselbe Steuerung lässt sich nur einmal einrichten, auch über IP und Hostname zugleich.
+- Panel und Dashboard bleiben, solange ein Eintrag sie eingeschaltet hat, auch ohne erreichbare Steuerung.
+- Panel und Dashboard verschwinden, sobald der letzte Eintrag mit dieser Wahl deaktiviert ist.
+- Eco und Comfort lassen sich unter „Allgemein“ einstellen und wirken im Panel ohne Neuladen.
+- Der Schritt „Umfang festlegen“ beschriftet und erklärt Kesselart, Kesselwert und Modulpumpe.
+- Der Schritt „Umfang festlegen“ kündigt keine Benachrichtigung an, die ab Werk aus ist.
+- Das erste Speichern der Optionen nach der Einrichtung lädt den Eintrag nicht neu.
+- Neu konfigurieren ohne Änderung meldet „unverändert“ und lädt nicht neu.
+- Neu anmelden wählt die Steuerung vor, die die Anmeldung abgewiesen hat.
+- Neu konfigurieren und Neu anmelden behalten bei mehreren Steuerungen den Zugang der gewählten.
+- Die Rückfrage beim Entfernen einer Steuerung nennt die Rücknahme von Eingriffen nur bei Automatik.
+- Aktionen wie „Störung quittieren“ weisen einen unpassenden Sensor mit einer Meldung ab.
+
+**Thermostat**
+- Das Einschalten behält eine heizende Betriebswahl und stellt sonst die vorige wieder her.
+- Der Heizkreis schaltet nach einer Vorgabe zurück, auch wenn die Betriebswahl kurz fehlt.
+- Eine Temperatur aus einer Automation stellt zuerst den mitgegebenen Modus ein.
+- Eine neue Betriebswahl am Heizkreis beendet ein anstehendes Ferienprogramm, wie am Touch.
+- Ein Name, den die Anlage bestätigt, aber nicht übernimmt, meldet einen Fehler.
+
+**Automatik**
+- Die Automatik zeigt „Heizkreis aus“, solange die Steuerung den Heizkreis abgeschaltet hat.
+- Die Übersicht zeigt die Automatik nur bei der Anlage, deren Heizkreis sie führt.
+- Der Einrichtungsdialog der Automatik zeigt Zustände und Temperaturen in der Sprache der Oberfläche.
+- Nach einem Neustart erscheint das Prognose-Tagesmittel der Automatik innerhalb weniger Minuten.
+- Beim Entladen beendet Home Assistant jede Arbeit der Automatik im Hintergrund ([#126](https://github.com/xIceTea/HeatNexus/discussions/126)).
+
+**Zeitprogramme**
+- „Zeitprogramm setzen“ nimmt höchstens sieben Blöcke an und schreibt nur nach erfolgreichem Lesen.
+- „Zeitprogramm setzen“ weist Wochentage ab, die in mehreren Blöcken stehen.
+- Der Programmdialog speichert nicht über einen neueren Stand der Anlage.
+- An einem Tag ohne Block gilt in Panel und Automatik der Wert davor.
+- Sammelzeilen und Zeitfenster der Wärmepumpe zeigen „je nach Vortag“, wenn die Vortage abweichen.
+- Ein Wert außerhalb des Bereichs erscheint gerundet, mit Einheit und Dezimalzeichen der Sprache.
+- Ein Schaltprogramm zeigt einen unbekannten Wert als „–“.
+- Ein Zeitprogramm, das die Anlage bestätigt, aber nicht übernimmt, meldet einen Fehler.
+- Die Warnung zur Zirkulation ohne Schaltzeit erscheint nur bei gewählter Zeitsteuerung.
+- Unter Warmwasser steht nur das Zirkulationsprogramm, das bei der Steuerungsart der Pumpe gilt.
+
+**Auswertung**
+- Die Heizgrenze lässt Tage mit Standby und Tage mit Warmwasser durch die Automatik aus.
+- „Außentemperatur über Heizgrenze“ zeigt auch direkt nach einem Neustart einen Zustand.
+- Energie je Heizgradtag bleibt positiv und zeigt die Einheit kWh/Kd.
+- Energie je Heizgradtag und Brennstoffverbrauch zählen nur Tage, deren Wärme zu den Betriebsstunden passt.
+- Der Brennstoffverbrauch verteilt sich über Tage ohne Zählerstand.
+- Der Abgaswächter wertet die letzten sieben vollen Tage aus.
+- Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
+- Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
+- Die Auswertung der Räume sammelt weiter, solange Ist- oder Zielwerte fehlen.
+- Eine Quittung am Kessel erscheint gleich unter „Im Blick“ und in der Wartung.
+- Ein unlesbares Archiv der Auswertung wird gesichert, bevor es neu entsteht.
+- Die Hilfe zu „Laufzeit je Start“ nennt die Minimale Laufzeit der Steuerung.
+- Die Hilfe zum Wärmespeicher beschreibt eine gemessene Auskühlzeit.
+- AeroWIN: Die Auswertung erkennt Tage mit E-Heizung auch ohne gemeldete Stufe ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- LogWIN, AeroWIN: Die Auswertung erkennt den eigenen Wärmeerzeuger der Anlage.
+- LogWIN: Die Hilfe zum Vorrat nennt den Füllraum von Klassik und Premium.
+
+**Oberfläche**
+- Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
+- Die Übersicht zeigt die Pumpe am Wärmeerzeuger nicht als Kessel.
+- Bei mehreren Heizkreisen startet „Warmwasser laden“ in der Steuerung am Warmwasserkreis.
+- Erklärungen stehen nur am passenden Datenpunkt; die Hilfe nennt nur vorhandene Karten.
+- Schrift, Zustände und Fragezeichen halten in jedem Farbsatz 4,5:1 Kontrast.
+- Fenster lassen am Handy die Statusleiste und den unteren Rand frei.
+- Am Handy schneidet eine geöffnete Meldung keine Taste ab.
+- Die Werte im Schaubild schrumpfen mit der Zeichnung und überdecken sich am Handy nicht.
+- Dauern mit und ohne Nachkommastelle stehen gleich, mit Leerzeichen vor der Einheit.
+- Das Datum unter einer Taste nennt immer das Jahr.
+- „Alle Reiter zurücksetzen“ behält Farben und Kopfzeile der Darstellung.
+- Der Karteneditor zeigt „Anordnung“ nur, wenn Werte gewählt sind.
+- AeroWIN: Die Hilfe zum Silentmode nennt nur die Stufen, die die Wärmepumpe anbietet.
+
+**Sprache**
+- Panel, Karte und Dashboard schreiben Zahlen, Datum und Zustände in der Sprache von HeatNexus.
+- Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
+- Werte ohne eigenen Namen tragen den Bereichsnamen in der Sprache von HeatNexus.
+- Gleichnamige Werte tragen den Menünamen statt der Adresse.
+- Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
+- Niederländische Namen und Zustände erscheinen ohne Tippfehler und englische Reste.
+- Englisch und Niederländisch nennen das Feld „Zugang“ in jedem Schritt gleich.
+- „Sonne heute“ nennt das Wetter in der Sprache der Oberfläche.
+- Einrichtung und Optionen erscheinen in der Sprache des Nutzers, unabhängig von der Anlage.
+- Die englische Erklärung zu den Zusatzwerten nennt die Auswahl „Custom“.
+- BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.
+
+**Werte**
+- An Anlagen mit zwei Kesseln stellt nur das Bediengerät Kombikessel, Uhrzeit und Anlagenkonfiguration ein.
+- Preise am Hybridmanager tragen die Währung der Anlage, sonst die aus Home Assistant.
+- Störung 333 und Info 604 erscheinen mit Text.
+- Ein LON-Wert heißt „Kesselpumpe“ statt „Leistungsvorgabe Kesselkreis“.
+- AeroWIN: „Laufzeit E-Heizung“ zählt nur die Zeit, in der sie heizt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Betriebsstunden Heizen und Kühlen zeigen auch heute und seit Start ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Die Werte „seit Start“ zählen ab dem passenden Startzähler.
+- AeroWIN: Die Betriebswahl bietet keinen Aktorentest an, auch am Hybridmanager.
+- AeroWIN: Gleichnamige Werte wie Vorlauftemperatur und Wärmemenge tragen eigene Namen.
+- AeroWIN: Der Zustand der Bivalenz erscheint als Text.
+- BioWIN, LogWIN: Zwei Werte vom LON-Bus tragen den Namen aus der Anlage.
+- BioWIN, PuroWIN: Der Betriebszustand zeigt Ausgeschaltet, Abschaltvorgang und die Vorbereitung von Aktorentest und Inbetriebnahme.
+- LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
+- LogWIN, DuoWIN: Puffertemperaturen und Beladegrad am Kessel bleiben, wenn das Puffermodul sie nicht liefert.
+- PuroWIN, BioWIN, LogWIN: Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
+- PuroWIN: „Kaminkehrer starten“ ist im Festbrennstoff-/Pufferbetrieb gesperrt, wie am Touch.
+- PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
+- PuroWIN: Schalter und Betriebswahl des Kessels zeigen eine Bedienung am Gerät schneller.
+
+**Vorlagen**
+- „Abwesenheit“ senkt auch in einer anderen Zone ab, bei fehlender Ortung nicht.
+- „Vorrat niedrig“ meldet den leeren Behälter in jeder Sprache.
+- Unveränderte Automations-Vorlagen werden beim Update erneuert, statt als selbst geändert zu gelten.
+
+**Sonde**
+- Die Sonde liest ein InfoWIN Touch schneller und mit allen Einzelwerten ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Die Sonde schwärzt Adressen, DNS-Server, MAC, Seriennummer und Ordnerpfade auch in Protokoll und Dateinamen ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+
+## [1.17.0-beta.2] - 2026-12-06
+
+### Highlight: Schonung des InfoWIN Touch, Menüansicht und adaptive Heizkurve
+
+HeatNexus fragt das InfoWIN Touch so sparsam ab, dass sein Zugriffsprotokoll klein bleibt, und warnt, bevor es vollläuft. Am InfoWIN Touch mit Software 2.x lassen sich Funktionen für einen Sparbestand abwählen. Die Menüansicht öffnet alle Bedienebenen eines Geräts wie das Bediengerät. Die Automatik führt den Raumsollwert nach den Thermostaten, und an der AeroWIN liefert HeatNexus dem Energy Pilot Strompreise aus Home Assistant.
+
+### Neu
+
+**Automatik**
+- Die Automatik führt mit der adaptiven Heizkurve den Raumsollwert nach den Thermostaten.
+- Eine Wärmequelle lässt sich als Ofen anlegen; das Schaubild zeigt ihn ohne Leitung ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Stunden, in denen ein Ofen liefert, zählen nicht zum Lernen des Hausmodells ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Die adaptive Heizkurve senkt nicht wegen eines Raums, den ein Ofen heizt oder nachwärmt ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Auf Wunsch misst die Automatik die eigene Wirkung im Wechsel von Schreib- und Rechenwochen.
+- Die Kachel „Wirkung der Automatik“ zählt die Eingriffe je Woche.
+- „Starts mit Automatik“ führt die Grenzen der Spanne als Attribute.
+
+**Energy Pilot**
+- AeroWIN: HeatNexus liefert dem Energy Pilot Strompreise aus Home Assistant, als Vorschau ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Der Energy Pilot lässt sich samt Betriebswahl ohne Serviceebene schalten.
+- AeroWIN: Die Einrichtung fragt, ob der Energy Pilot laufen soll.
+- AeroWIN: Marktpreis, Preiskategorie und Tagesminimum des Energy Pilot erscheinen als Sensoren.
+- AeroWIN: Die Meldung E384 gilt nicht als Störung, solange HeatNexus Strompreise liefert.
+- AeroWIN: HeatNexus stellt die Preiskategorie neutral, sobald Home Assistant stoppt oder neu startet.
+- AeroWIN: Vor dem Ausschalten des Energy Pilot stellt HeatNexus die Preiskategorie neutral.
+- AeroWIN: HeatNexus wiederholt die Selbstprüfung des Stromtarifs bei vorübergehenden Fehlern, statt sofort zu stoppen.
+
+**Auswertung**
+- Oben in der Auswertung stehen die Hinweise; einzelne lassen sich je Nutzer ausblenden.
+- Kacheln der Auswertung lassen sich breiter stellen und zeigen dann den Zeitraum.
+- Die Auswertung zeigt je Puffer den Abstand zur nächsten Anforderung und den Trend.
+- Die Auswertung zeichnet Zustand der Automatik, Brennerläufe und Umstellungen an der Steuerung auf.
+- Eine abweichende Heizgrenze nennt, was die Windhager-Anleitung prüfen lässt.
+
+**Kessel**
+- PuroWIN, BioWIN, DuoWIN: „Wartungsintervall neu starten“ startet die Laufzeit bis Wartung neu, auch am Hybrid.
+- BioWIN, LogWIN: Die Restlaufzeit bis zur Messung im Kaminkehrerbetrieb erscheint.
+- LogWIN: „Türen schließen“ meldet wie am Touch eine offene Tür bei heißem Kessel.
+- PuroWIN, BioWIN, LogWIN, DuoWIN: Der Betriebszustand nennt die Sonderbetriebsart als Text, etwa Grundeinstellungen.
+
+**Oberfläche**
+- Das Fenster „Darstellung“ zeigt jede Wahl sofort in einer Vorschau.
+- Unter „Anordnung“ lassen sich Gruppen der Auswertung je Nutzer ausblenden.
+- Unter „Anordnung“ öffnet eine leere Kachel in „Im Blick“ die Auswahl.
+- Die Hilfe erklärt „Anordnung“ und „Darstellung“.
+- Die Menüansicht öffnet alle vier Bedienebenen auf Zeit; Info- und Betreiberebene stehen allen offen.
+- Werte der Menüansicht lassen sich in Home Assistant aufnehmen und herausnehmen, samt Abfragen je Durchlauf.
+- „Neu lesen“ holt die Werte des gezeigten Menüs sofort von der Anlage.
+- Den Reiter „Wartung“ hält man drei Sekunden; ein abgebrochener Druck wechselt ihn nicht.
+- Der Karteneditor nennt, was die Karte aus der Darstellung in HeatNexus übernimmt.
+- Die Steuerung zeigt je Puffermodul eine Karte mit Betriebswahl und Werten.
+
+**Abruf**
+- InfoWIN Touch: Ein Hinweis meldet, bevor das Zugriffsprotokoll vollläuft ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Ein zweiter, dringender Hinweis folgt, sobald die Anzeige ausfallen kann ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Die Einrichtung fragt Profil und Laufzeit bis zum Neustart-Hinweis ab ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Der Sensor „Neustart-Hinweis“ nennt das voraussichtliche Datum des Hinweises ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Die Optionen der Steuerung zeigen das Profil, am Touch mit Laufzeit und gezählten Abfragen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Die Karte „Abruf“ im Reiter „Wartung“ zeigt Profil, Abfrageintervall und Abfragen je Gerät ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Die Karte „Abruf“ zeigt die gezählten Abfragen und das Datum des Neustart-Hinweises ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: In der Karte „Abruf“ lassen sich Funktionen für einen Sparbestand abwählen ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+
+**Diagnose**
+- Der Diagnose-Export zählt Antworten wie 502 und 504 je Status.
+- Der Diagnose-Export nennt je Anlage das Profil des Abrufs.
+- Der Diagnose-Export nennt die Abfragen je Durchlauf, je Gerät und je Klasse.
+- InfoWIN Touch: Der Diagnose-Export nennt Abstand und Tage bis zum Hinweis.
+- Der Diagnose-Export nennt je Gerät Verbindung und Paketverlust, wenn die Steuerung sie meldet.
+- Der Diagnose-Export vergleicht die Uhr jedes Moduls mit Home Assistant.
+
+### Geändert
+
+**Automatik**
+- Wärmequellen mit Vorrang heißen in der Automatik Fremdwärme ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Die Automatik zeigt einen Heizkreis; mehrere stehen zur Wahl wie die Anlagen.
+- „Starts mit Automatik“ zeigt erst einen Wert, sobald die Messung der Wirkung belastbar ist.
+- Hausmodell und Diagnose-Export der Automatik führen keinen Wind mehr.
+- Die Hilfe zur Automatik beschreibt den WW-Betrieb nach einem Ausfall von Home Assistant.
+
+**Auswertung**
+- Die Auswertung zeigt Mengen in einer Farbe; Grün und Gelb stehen für die Bewertung.
+- BioWIN: Ändern oder Löschen einer älteren Lieferung lässt das Warnlevel Lagerraum stehen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- BioWIN: Der Lieferdialog nennt, dass der Befüllgrad Lagerraum wieder bei 100 % beginnt ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+
+**Wärmepumpe**
+- AeroWIN: Der Sensor „E-Heizung läuft“ heißt wie beim Hersteller „E-Heizung“.
+- AeroWIN: Wärmeleistung, Umwälzpumpe, WW-Normaltemperatur und Comfort Modus der EVO tragen eindeutige Namen.
+- AeroWIN, BioWIN: Betriebsart, Betriebswahl Grundzustand und SGR-Anforderung heißen wie am Touch.
+- AeroWIN: „Fernzugriff aktivieren“ lässt sich nur am Bediengerät schalten.
+
+**Puffer**
+- Am Puffermodul heißt der Aktorentest der Pumpe „Aktorentest Puffertransferpumpe“.
+
+**Oberfläche**
+- „Anordnung“ zeigt jeden Reiter in einem Rahmen und „Fertig“ als Haupttaste.
+- „Anordnung“ zeigt Kacheln in „Im Blick“ mit Pfeilen und Entfernen in einem Rahmen.
+- Die Übersicht zeigt jeden Wert einmal; am Handy steht das Schaubild oben.
+- Zustand, Sonderbetrieb und Verbindung stehen als Plaketten im Systemstatus, auf Wunsch über dem Schaubild.
+- Der Eintrag zum Umstellen der Karten heißt im Werkzeugmenü „Anordnung“.
+- Die Wahl für Anlagenteile bei wenig Platz heißt im Fenster „Darstellung“ „Bei wenig Platz“.
+- Der Schnellzugriff zeigt bis zu zwölf Bedienungen; die Tasten am Kessel stehen in der Steuerung.
+- Den Schnellzugriff stellt jeder Nutzer je Anlage unter „Anordnung“ selbst zusammen.
+- Alle Farbsätze zeigen Werte und Hinweise neutral wie der Windhager-Stil.
+- In hellen Farbsätzen bleiben Hinweise und Zustände auch auf grauen Flächen gut lesbar.
+- In Automatik, Auswertung, Zeitprogrammen und Messwerten bleibt °C beim Zeilenumbruch bei der Zahl.
+- Die Automatik zeigt Messwerte mit schmalem Leerzeichen vor jeder Einheit.
+- Bei Heizpause und Nur Warmwasser trägt nur der Punkt die Farbe des Zustands.
+- Modus und Stil der Automatik heben die Auswahl wie die Zeitprogramme hervor.
+- Die Hilfe fasst gleiche Erklärungen zu einem Eintrag zusammen.
+- Die Hilfe zu Meldungen, Zählerständen, Automatik und Darstellung beschreibt Tasten, Ansichten und Modi.
+
+**Abruf**
+- InfoWIN Touch: Viele Abfragen verlängern den Abstand der Abrufe über den eingestellten Wert hinaus ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: HeatNexus fragt Einstellwerte seltener ab als Messwerte, höchstens alle 15 Minuten ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- HeatNexus liest Software- und Hardwarestand nur beim Start und einmal am Tag.
+- InfoWIN Touch: HeatNexus fragt berechnete Sollwerte und die Nennleistung seltener ab ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: HeatNexus übernimmt den Alarmcode aus der Meldungsliste des Bediengeräts ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: Auch Aufforderungen zur Anmeldung zählen für das Zugriffsprotokoll ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: HeatNexus liest Betriebswerte bei jedem 4., Einstellwerte bei jedem 30. Abruf ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Das Abfrageintervall beträgt mindestens 60 Sekunden; ein kleinerer Wert steigt beim Laden auf 60.
+- Nach einer Änderung aus Home Assistant liest HeatNexus auch die zugehörigen Werte sofort nach.
+
+**Diagnose**
+- Die MAC-Adresse steht unter Diagnose und ist ab Werk ausgeschaltet.
+- Vier Datenpunkte der Werksebene heißen wie in Windhagers Modbus-Anleitung, etwa „Softwareversion dezimal“.
+
+### Behoben
+
+**Automatik**
+- Die Automatik zeigt „Heizkreis aus“, solange die Steuerung den Heizkreis abgeschaltet hat.
+- Die Übersicht zeigt die Automatik nur bei der Anlage, deren Heizkreis sie führt.
+- Der Einrichtungsdialog der Automatik zeigt Zustände und Temperaturen in der Sprache der Oberfläche.
+
+**Abruf**
+- Neue Einrichtungen fragen alle 60 Sekunden ab, abgeschaltete Entitäten gar nicht mehr ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- InfoWIN Touch: HeatNexus fragt so selten, dass das Zugriffsprotokoll klein bleibt ([#70](https://github.com/xIceTea/HeatNexus/issues/70)).
+- Messwerte zeigen so viele Nachkommastellen wie die Anlage; Leistungen werden schneller abgefragt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Datenpunkte, die eine Menüseite beim Einlesen auslässt, werden einzeln nachgelesen.
+
+**Kessel**
+- PuroWIN, BioWIN, LogWIN: Die Betriebswahl des Kessels nennt den Wert 8 „Grundeinstellungen“ wie der Touch.
+- PuroWIN: „Kaminkehrer starten“ ist im Festbrennstoff-/Pufferbetrieb gesperrt, wie am Touch.
+- An Anlagen mit zwei Kesseln stellt nur das Bediengerät Kombikessel, Uhrzeit und Anlagenkonfiguration ein.
+- PuroWIN: Der Alarmcode erscheint auch an Anlagen, die den bisherigen Wert nicht liefern.
+- PuroWIN: Der bisherige „Alarmcode“ heißt wie am Touch „Anlage Sollwert Warmwasserbetrieb“, „Alarmtext“ entfällt.
+- LogWIN: Der Zündmodus „Zünden per App“ erscheint mit Namen und lässt sich abbrechen.
+- Eine neue Betriebswahl am Heizkreis beendet ein anstehendes Ferienprogramm, wie am Touch.
+- PuroWIN: Schalter und Betriebswahl des Kessels zeigen eine Bedienung am Gerät schneller.
+
+**Auswertung**
+- Die Spur am Abgas zeigt den Anstieg gegenüber dem Bezug; Achsen nennen die Einheit.
+- Brennstoffzähler stehen in der Wartung einmal; ein Satz erklärt den Befüllgrad Lagerraum.
+- LogWIN, AeroWIN: Die Auswertung meldet nicht mehr, die Anlage habe keinen eigenen Wärmeerzeuger.
+- Die Heizgrenze lässt Tage aus, an denen die Automatik auf Warmwasser stellt.
+- Die Heizgrenze meldet erst ab 3 K Abstand; die Steuerung schaltet ±1 K.
+- Die Heizgrenze zählt erst ab der letzten Änderung von TA Heizbetrieb.
+- Tage mit weniger als 21 Stundenwerten zählen in der Auswertung nicht.
+- „Vorlauf unter Soll“ zählt die letzten 28 Heiztage.
+- „Räume am Ziel“ zählt Abweichungen bis 1 K als am Ziel.
+- Die Nachtabsenkung meldet nur Nächte mit Heizen; Kachel und Hinweis gelten ab 1 K.
+- AeroWIN: Der Gütegrad vergleicht erst ab sieben Tagen je Band.
+- Energie je Heizgradtag zeigt die Einheit kWh/Kd.
+- Der Vorrat rechnet ohne Angabe der Anlage mit 80 % Wirkungsgrad.
+- Die Hilfe zu „Laufzeit je Start“ nennt die Minimale Laufzeit der Steuerung.
+- Die Hilfe zum Wärmespeicher beschreibt eine gemessene Auskühlzeit.
+- LogWIN: Die Hilfe zum Vorrat nennt den Füllraum von Klassik und Premium.
+
+**Oberfläche**
+- Warmwasser und Zirkulation heißen in der Übersicht wie im Schaubild, nicht wie das Modul.
+- Am Handy lassen sich Kacheln in „Im Blick“ per Taste verschieben.
+- Die Leitwert-Karte zeigt den aktiven Zustand auch auf hellem Grund lesbar.
+- Das Fragezeichen der Hilfe bleibt beim Überfahren mit der Maus gut lesbar.
+- Die gewählte Stufe in der Automatik ist auch im dunklen Windhager-Stil gut lesbar.
+- Fenster lassen am Handy die Statusleiste und den unteren Rand frei.
+- Erklärungen zu Betriebswahl, Betriebsphase, Mischer, Einmalladung und Eco/Comfort stehen nur am passenden Datenpunkt.
+- Die Erklärung zur Heizkurve steht nur an der gemessenen Außentemperatur.
+- „Warmwasser laden“ hat auch am Warmwassermodul eine Erklärung zur Einmalladung.
+- Bei mehreren Heizkreisen startet „Warmwasser laden“ in der Steuerung am Warmwasserkreis.
+- AeroWIN: Die Hilfe zum Silentmode nennt nur die Stufen, die die Wärmepumpe anbietet.
+- Die Hilfe nennt nur Karten, die es an der Anlage gibt.
+- Der Karteneditor zeigt „Anordnung“ nur, wenn Werte gewählt sind.
+
+**Sprache**
+- Eigene Entitäten wie Auswertung und Automatik heißen in der Sprache der Anlage.
+- „Sonne heute“ nennt das Wetter in der Sprache der Oberfläche.
+- BioWIN: Der Vorratsbehälter heißt auf Niederländisch nach dem Brennstoff.
+
+## [1.17.0-beta.1] - 2026-12-02
+
+### Neu
+
+- Heizen, Warmwasser und Zirkulation lassen sich im Fenster „Darstellung“ auf eigene Karten trennen.
+- Einrichtung und „Neu konfigurieren“ fragen den Port ab, etwa für eine Portweiterleitung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Das Schaubild zeigt an einer Wärmequelle die gewählten Temperaturen, am Handy die erste vorhandene ([#4](https://github.com/xIceTea/HeatNexus/discussions/4)).
+- Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
+- Eine Lieferung lässt sich in Säcken eintragen; die Liste nennt dann die Anzahl ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- Kennwerte aus Auswertung und Wartung lassen sich in der Übersicht anzeigen.
+- Unter „Ansicht bearbeiten“ lassen sich Kennwerte in „Im Blick“ mit „+ Kennwert“ anheften und entfernen.
+- Kacheln in „Im Blick“ lassen sich mit den Pfeiltasten verschieben.
+- Die Farbskala der Zeitprogramme lässt sich im Fenster „Darstellung“ wählen.
+- Die Einzelheiten einer Pflege listen die erledigten Tage, automatisch erkannt oder von Hand eingetragen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- Ein erledigter Pflegetag lässt sich korrigieren und aus der Liste löschen.
+- Die Einzelheiten zum Brennstoff listen Lieferungen mit Preis und die Kosten je Jahr ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- Lieferungen lassen sich mit Liefertag eintragen, nachträglich ändern und löschen ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- Eine Auswahl nennt einen nicht angebotenen Wert der Steuerung im Panel und als Attribut.
+- Die Sonde liest eine Anlage auch über Modbus TCP ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Alarmcode, COP aktuell und die Zustände von PV-Eingang und Silentmode erscheinen.
+- AeroWIN: Ein Sensor zeigt, ob die E-Heizung läuft.
+- AeroWIN: Die Anlagenkonfiguration nennt das Schema der Wärmepumpe als Text.
+- BioWIN: Eine Taste quittiert die Befüllung des Tages- oder Wochenbehälters, auch im Reiter Wartung ([#61](https://github.com/xIceTea/HeatNexus/issues/61)).
+- BioWIN: Eintragen, Ändern und Löschen einer Lieferung stellen das Warnlevel Lagerraum ein.
+- BioWIN: Die Karte Brennstoff zeigt den Befüllgrad Lagerraum.
+- BioWIN, PuroWIN: Der Kaminkehrer-Einsatz erscheint im Reiter Wartung.
+- PuroWIN: Die Werksebene zeigt die Mindestflammenstabilisierung von Thermocontrol.
+
+### Geändert
+
+- Karten heben sich in den dunklen Farbsätzen deutlicher vom Hintergrund ab.
+- Raum und Wasser haben in den Zeitprogrammen je eine eigene Farbspanne.
+- Der Abschnitt Regelung im Systemstatus erscheint auch mit einem oder ohne eigenen Erzeuger.
+- „Aktivieren“ und „Übernehmen“ stehen als gefüllte Taste im Akzent des Farbsatzes.
+- Der Windhager-Stil zeigt Werte und Hinweise neutral; Rot markiert Auswahl, Tasten und Laufendes.
+- Der dunkle Windhager-Stil nutzt ein tieferes, neutrales Anthrazit.
+- Die Auswertung zeigt jeden Kennwert als Kachel; ein Tipp öffnet die Einzelheiten.
+- Ein Strich in jeder Spur der Auswertung zeigt den Wert unter Maus oder Finger.
+- Pflege und Brennstoff stehen im Reiter Wartung; die Tasten am Lager sind immer da.
+- Die Auswertung nennt jeden Heizkreis wie in der Geräteliste.
+- Versorgt ein Kessel eine zweite Anlage, zählt für die Gradtage das kältere Tagesmittel außen.
+- Ein Kennwert ohne Ergebnis nennt den Grund, etwa einen zu warmen Außenfühler.
+- Am Handy zeigt ein Schatten am Rand der Reiterleiste, dass sie rollt.
+- Im Reiter Zeitprogramme stehen laufende Programme vorn; Kopf und Symbol tragen die Akzentfarbe.
+- Die Einrichtung fragt nach dem Passwort des gewählten Zugangs.
+- Die Tasten im Lager heißen „Lieferung eintragen“ und „Vorrat zählen“.
+- Nach einer geänderten Einstellung erscheinen und entfallen passende Werte ohne „Anlage neu erkennen“.
+- Auskühlzeit und Befund „Wärmespeicher“ bleiben leer, bis das Hausmodell freigegeben ist.
+- Gleichnamige Werte an Umschaltung und Pumpe Wärmeerzeuger tragen eigene Namen statt der Adresse.
+- Eine Zeile im Zeitprogramm teilt sich nach dem Wert vom Vortag und nennt ihn.
+- Der Sensor „Vorratsbehälter Status“ meldet in jeder Sprache dieselben Zustände.
+- Eigene Automationen, die den alten Zustandstext vergleichen, müssen auf die neuen Zustände umgestellt werden.
+- Manche niederländischen Auswahlwerte heißen anders; Automationen mit dem alten Text brauchen den neuen.
+- Eine geöffnete Meldung zeigt neben „Schließen“ nur noch eine weitere Taste.
+- AeroWIN: Der Zusatzwert „Anzahl Starts seit Start“ entfällt und wird beim Update gelöscht.
+- AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen gehen in die Langzeitstatistik ein.
+- AeroWIN: Die Werte der E-Heizung tragen eigene Namen.
+- AeroWIN: Zähler ab dem Heizstart heißen „… seit Heizstart“, die Entitäts-ID zieht mit.
+- AeroWIN: Die Einstellungen des Energy Pilot erscheinen nur, wenn er aktiviert ist.
+- AeroWIN: Die Laufzeiten aus der Betriebsphase E-Heizung heißen „Laufzeit E-Heizung Zyklus“ und „… heute“.
+- BioWIN: Die Taste ersetzt das Eingabefeld „Vorratsbehälter befüllt?“.
+- PuroWIN: Das Zuführsystem heißt wie am Touch und nennt Direktschnecke oder Saugzuführung als Text.
+
+### Behoben
+
+- Akzentschrift, Fragezeichen und gewählte Anlage halten in jedem Farbsatz 4,5:1 Kontrast.
+- Dauern wie Betriebsstunden stehen mit Leerzeichen vor der Einheit.
+- Nach einem Neustart erscheint das Prognose-Tagesmittel der Automatik innerhalb weniger Minuten.
+- Auf Englisch und Niederländisch heißt die Betriebswahl wie beim Hersteller, ohne angehängte Adresse.
+- Gleichnamige Werte weiterer Funktionen tragen den Menünamen statt der Adresse.
+- AeroWIN: Gleichnamige Werte wie Vorlauftemperatur und Wärmemenge tragen eigene Namen statt der Adresse.
+- Die Tasten zum Anordnen nennen den Reiter in der Sprache von HeatNexus.
+- Panel und Karte nennen Zustände wie „Außer Betrieb“ in der Sprache von HeatNexus.
+- Zahlen, Datum und Uhrzeit folgen der Sprache von HeatNexus; ein gewähltes Format geht vor.
+- Dashboard-Kacheln schreiben Zahlen sowie Ein und Aus in der Sprache von HeatNexus.
+- Die Warnung zur Zirkulation ohne Schaltzeit erscheint nur noch bei gewählter Zeitsteuerung.
+- Zähler wie „Grenztemperatur in Modulation unterschritten“ zeigen Werte über 1 ([#67](https://github.com/xIceTea/HeatNexus/issues/67)).
+- Eine gespeicherte Adresse mit Port im Adressfeld bleibt erreichbar ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Eine gespeicherte Adresse mit Port im Adressfeld erscheint nicht als neuer Fund.
+- AeroWIN: „Laufzeit E-Heizung“ zählt nur die Zeit, in der sie heizt ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Betriebsstunden Heizen und Kühlen zeigen auch heute und seit Start ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Die Auswertung erkennt Tage mit E-Heizung auch ohne gemeldete Stufe ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- AeroWIN: Die Betriebswahl bietet keinen Aktorentest an, auch am Hybridmanager.
+- Im hellen Erscheinungsbild hebt sich farbige und kleine Schrift deutlich vom Grund ab.
+- Die Werte im Schaubild schrumpfen mit der Zeichnung und überdecken sich am Handy nicht.
+- Die Einrichtung meldet eine nicht erreichbare Adresse als fehlgeschlagene Verbindung ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Die Einrichtung behält nach einem Fehler die Eingaben und nennt Adresse oder Eintrag.
+- Das Einschalten eines Heizkreises behält eine heizende Betriebswahl.
+- Das Einschalten stellt die Betriebswahl wieder her, die vor dem Ausschalten galt.
+- Werte bleiben sichtbar, wenn eine Einstellung unlesbar ist oder einen unbekannten Wert meldet.
+- Ein unvollständiger Abgleich nach einem Update wird beim nächsten Start wiederholt.
+- Dieselbe Steuerung lässt sich nur einmal einrichten, auch über IP und Hostname zugleich.
+- Aktionen wie „Störung quittieren“ weisen einen unpassenden Sensor mit einer Meldung ab.
+- Die Sonde schwärzt im Protokoll auch die Adresse einer gescheiterten Anlage.
+- Die Sonde schwärzt auch mehrere DNS-Server der Anlage.
+- Nachträglich geschwärzte Abzüge nennen Adresse und Seriennummer nicht im Dateinamen.
+- Ein leerer Vorrat im Lager zeigt den Hinweis „Lager leer?“.
+- Die Sonde liest ein InfoWIN Touch schneller und mit allen Einzelwerten ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Die Sonde schwärzt MAC, Seriennummer und Ordnerpfad auch in Objektabfrage und Protokoll ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
+- Niederländische Namen und Zustände erscheinen ohne Tippfehler und englische Reste.
+- Hinweise und Beschriftungen im Panel erscheinen in der Sprache von HeatNexus.
+- Die Auswertung des Vorlaufs zählt Stunden mit abgeschaltetem Heizkreis nicht mit.
+- Die Karte Energie je Heizgradtag zeigt keinen negativen Wert mehr.
+- Energie je Heizgradtag und Brennstoffverbrauch zählen nur Tage, deren Wärme zu den Betriebsstunden passt.
+- Das Datum unter einer Taste nennt immer das Jahr.
+- „Außentemperatur über Heizgrenze“ zeigt auch direkt nach einem Neustart einen Zustand.
+- Fehlt die Gerätemeldung, zeigen die Meldungssensoren den Stand des Störspeichers.
+- Werte ohne eigenen Namen tragen den Bereichsnamen in der Sprache von HeatNexus.
+- Die Übersicht zeigt die Pumpe am Wärmeerzeuger nicht als Kessel.
+- Am Handy schneidet eine geöffnete Meldung keine Taste mehr ab.
+- AeroWIN: Die Werte „seit Start“ zählen ab dem passenden Startzähler.
+- LogWIN, DuoWIN: Puffertemperaturen und Beladegrad am Kessel bleiben, wenn das Puffermodul sie nicht liefert.
+
+**Zeitprogramme**
+- „Zeitprogramm setzen“ nimmt höchstens sieben Blöcke an und schreibt nur nach erfolgreichem Lesen.
+- „Zeitprogramm setzen“ weist Wochentage ab, die in mehreren Blöcken stehen.
+- Ein Wert außerhalb des Bereichs erscheint gerundet, mit Einheit und Dezimalzeichen der Sprache.
+- Der Programmdialog speichert nicht über einen neueren Stand der Anlage.
+- An einem Tag ohne Block gilt in Panel und Automatik der Wert davor.
+- Sammelzeilen und Zeitfenster der Wärmepumpe zeigen „je nach Vortag“, wenn die Vortage abweichen.
+- Mit mehreren Programmen steht „Aktivieren“ direkt unter den Reitern.
+- Der Rand zeigt das gewählte Programm; das laufende trägt Tönung und Punkt.
+- Bei laufendem Programm ist nur der Kopf der Karte getönt und durch eine Linie abgetrennt.
+- „Ansicht bearbeiten“ zeigt die Zeitprogramme in derselben Folge wie die Ansicht.
+- Nach einem Wechsel des Reiters zeigen die Zeitprogramme wieder das laufende Programm.
+
+**Auswertung**
+- Der Abgaswächter wertet die letzten sieben vollen Tage aus.
+- Der Brennstoffverbrauch verteilt sich über Tage ohne Zählerstand.
+- Ein unlesbares Archiv der Auswertung wird gesichert, bevor es neu entsteht.
+
+**Vorlagen**
+- „Abwesenheit“ senkt auch in einer anderen Zone ab, bei fehlender Ortung nicht.
+- „Vorrat niedrig“ meldet den leeren Behälter in jeder Sprache.
+- Unveränderte Automations-Vorlagen werden beim Update erneuert, statt als selbst geändert zu gelten.
+
 ## [1.16.0] - 2026-11-21
 
 ### Highlight: Pflege, Abgas und Brennstoff im Blick

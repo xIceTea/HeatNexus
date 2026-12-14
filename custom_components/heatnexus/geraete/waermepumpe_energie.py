@@ -16,7 +16,8 @@ SYMBOL = "mdi:valve"
 SCHAUBILD = "hybridmanager"
 
 # Keiner steht in einer Bedienebene der Datenbank; abgeglichen mit der App an einer
-# BioWIN Hybrid. 50/54 ist die Kessel-/Bypasspumpe, die das Schaubild dreht.
+# BioWIN Hybrid. 50/54 ist der Stellwert des Aktortests der Kessel-/Bypasspumpe und
+# ohne Test 0; ein Istwert der Pumpe ist nicht benannt, das Schaubild dreht nach dem Stellwert.
 EXTRA_OIDS: tuple[str, ...] = ("52/10", "54/49", "50/54")
 KESSELART: str | None = None
 
@@ -26,7 +27,17 @@ KESSELART: str | None = None
 NAMEN: dict[str, str] = {
     "54/3": "Wärmepreis Pellets (ct/kWh)",
     "54/4": "Grenz-COP",
+    # Ohne Herstellernamen; so heißen sie in der Oberfläche des Touch.
+    "54/44": "SGR-Anforderung Einmalladung",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "50/44": "Zustand Umschaltventil Hybrid",
+    "54/42": "Stellgrad Pumpe",
+    "54/47": "Stellgrad Spreizung",
+    "54/48": "Stellgrad Volumenstrom",
 }
 
 NUR_BUS: tuple[str, ...] = ()
 ENTITAETEN: list[dict] = []
+
+# Wählbare Werte, wie der Touch sie anbietet: 10 Aktorentest gehört auf die Aktortestseite.
+WAEHLBAR: dict[str, tuple[int, ...]] = {"50/5": (1, 2, 3, 4, 5, 7)}

@@ -271,6 +271,35 @@ async def test_entladen_wartet_auf_den_lauf_und_danach_schreibt_nichts_mehr(
     assert sz.geschrieben == []
 
 
+async def test_entladen_bricht_die_hintergrundarbeit_der_automatik_ab(hass, szenario, monkeypatch):
+    sz = await szenario(ws=False)
+    laufzeit = sz.laufzeit
+
+    async def haengt(*_a):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(laufzeit, "_verlauf_abfragen", haengt)
+    lesung = laufzeit._lesung_starten(ha._jetzt(), [], ["sensor.wohnzimmer"])
+    await sz.eintrag._async_process_on_unload(hass)
+
+    assert lesung.aufgabe.cancelled()
+
+
+async def test_neue_entitaeten_beim_entladen_starten_keine_automatik(hass, szenario):
+    from homeassistant.config_entries import ConfigEntryState
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+    from custom_components.heatnexus.const import SIGNAL_NEUE_ENTITAETEN
+
+    sz = await szenario(ws=False)
+    sz.verwaltung.laufzeiten.pop(HEIZKREIS).stoppen()
+    sz.eintrag.mock_state(hass, ConfigEntryState.UNLOAD_IN_PROGRESS)
+    async_dispatcher_send(hass, SIGNAL_NEUE_ENTITAETEN.format(sz.eintrag.entry_id))
+    await hass.async_block_till_done()
+
+    assert HEIZKREIS not in sz.verwaltung.laufzeiten
+
+
 # --- Start ------------------------------------------------------------------
 def _kaputt(_entry):
     raise RuntimeError("Geräteregister gesperrt")

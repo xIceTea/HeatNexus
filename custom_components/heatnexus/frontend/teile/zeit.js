@@ -2,9 +2,33 @@
  * Uhrzeiten und Tage, wie Home Assistant sie dem Nutzer zeigt.
  *
  * Maßgeblich sind die Zeitzone des Servers (oder die lokale, wenn das Profil
- * sie wählt) und das Zeitformat aus dem Profil. Die Zone und Sprache des
- * Browsers gelten nur als Rückfall, wenn `hass` nichts dazu sagt.
+ * sie wählt) und Zeit- und Datumsformat aus dem Profil. Steht ein Format auf
+ * „Sprache“, gilt die übergebene Sprache des Panels, ohne sie die von HA.
  */
+
+// Reihenfolge der Teile, wenn das Profil ein Datumsformat ausdrücklich wählt.
+const REIHE = { DMY: ["day", "month", "year"], MDY: ["month", "day", "year"], YMD: ["year", "month", "day"] };
+
+/** Die Sprache einer Anzeige: „system“ nimmt den Browser, sonst die des Panels oder von HA. */
+function anzeigeSprache(hass, sprache, format) {
+  if (format === "system") return undefined;
+  const locale = (hass && hass.locale) || {};
+  return sprache || locale.language || (hass && hass.language) || "de";
+}
+
+/** Ein Datum aus Ziffern; ein im Profil gewähltes Datumsformat ordnet Tag, Monat und Jahr. */
+function datumZiffern(datum, hass, sprache, optionen, zone) {
+  const format = hass && hass.locale && hass.locale.date_format;
+  const formatiert = formatierer(anzeigeSprache(hass, sprache, format), optionen, zone);
+  const reihe = REIHE[format];
+  if (!reihe) return formatiert.format(datum);
+  const teile = formatiert.formatToParts(datum);
+  const trenner = (teile.find((teil) => teil.type === "literal") || {}).value || "/";
+  return reihe
+    .map((art) => (teile.find((teil) => teil.type === art) || {}).value)
+    .filter(Boolean)
+    .join(trenner);
+}
 
 /** Die Zone des Servers; in ihr rechnet die Anlage ihre Stunden und Tage. */
 export function serverzone(hass) {
@@ -48,12 +72,37 @@ export function zeitTeile(datum, zone) {
   return { jahr, monat, tag, stunde: wert("hour") % 24, minute: wert("minute"), kalendertag: `${jahr}-${monat}-${tag}` };
 }
 
-/** Ein Kalendertag „JJJJ-MM-TT“ als Datum in der Sprache von Home Assistant. */
-export function kalenderdatumText(tag, hass) {
+/** Ein Kalendertag „JJJJ-MM-TT“ als Datum in der Sprache des Panels. */
+export function kalenderdatumText(tag, hass, sprache) {
   const [jahr, monat, wert] = String(tag).split("-").map(Number);
-  const sprache = (hass && hass.locale && hass.locale.language) || (hass && hass.language) || "de";
   const optionen = { day: "2-digit", month: "2-digit", year: "numeric" };
-  return formatierer(sprache, optionen, "UTC").format(new Date(Date.UTC(jahr, monat - 1, wert)));
+  return datumZiffern(new Date(Date.UTC(jahr, monat - 1, wert)), hass, sprache, optionen, "UTC");
+}
+
+/**
+ * Ein Kalendertag „JJJJ-MM-TT“ mit Monatsnamen, wie Home Assistant den Zustand eines Datums zeigt.
+ * Wählt das Profil ein Datumsformat, stehen Ziffern in dessen Reihenfolge.
+ */
+export function kalendertagText(tag, hass, sprache) {
+  const format = hass && hass.locale && hass.locale.date_format;
+  if (format && format !== "language") return kalenderdatumText(tag, hass, sprache);
+  const [jahr, monat, wert] = String(tag).split("-").map(Number);
+  const optionen = { year: "numeric", month: "long", day: "numeric" };
+  return formatierer(anzeigeSprache(hass, sprache), optionen, "UTC").format(new Date(Date.UTC(jahr, monat - 1, wert)));
+}
+
+/**
+ * Eine Uhrzeit „HH:MM[:SS]“ ohne Zone, wie Home Assistant den Zustand einer Zeit zeigt. Bei „Sprache“
+ * entscheidet die Anzeigesprache über 12 oder 24 Stunden, ein gewähltes Zeitformat geht vor.
+ */
+export function tageszeitText(zeit, hass, sprache) {
+  const format = hass && hass.locale && hass.locale.time_format;
+  const anzeige = anzeigeSprache(hass, sprache, format);
+  const [stunde, minute] = String(zeit).split(":").map(Number);
+  const probe = formatierer(anzeige, { hour: "numeric" }, "UTC").format(new Date(Date.UTC(2023, 0, 1, 22)));
+  const zwoelf = format === "12" || (format !== "24" && probe.includes("10"));
+  const optionen = { hour: zwoelf ? "numeric" : "2-digit", minute: "2-digit", hourCycle: zwoelf ? "h12" : "h23" };
+  return formatierer(anzeige, optionen, "UTC").format(new Date(Date.UTC(1970, 0, 1, stunde, minute)));
 }
 
 /** Heute als „JJJJ-MM-TT“ in der Zeitzone, mit der Home Assistant rechnet. */
@@ -79,25 +128,36 @@ export function tagMonatIn(datum, zone) {
   return `${tag}.${monat}.`;
 }
 
-/** Eine Uhrzeit in Sprache, Zeitformat (12/24 h) und Zeitzone aus dem Profil von Home Assistant. */
-export function uhrzeitText(datum, hass) {
+/** Eine Uhrzeit in der Sprache des Panels, mit Zeitformat (12/24 h) und Zeitzone aus dem Profil. */
+export function uhrzeitText(datum, hass, sprache, sekunden = false) {
   const locale = (hass && hass.locale) || {};
-  const sprache = locale.time_format === "system" ? undefined : locale.language || (hass && hass.language) || "de";
-  const optionen = { hour: "2-digit", minute: "2-digit" };
+  const optionen = { hour: "2-digit", minute: "2-digit", ...(sekunden ? { second: "2-digit" } : {}) };
   if (locale.time_format === "12") optionen.hourCycle = "h12";
   else if (locale.time_format === "24") optionen.hourCycle = "h23";
-  return formatierer(sprache, optionen, zeitzone(hass)).format(new Date(datum));
+  return formatierer(anzeigeSprache(hass, sprache, locale.time_format), optionen, zeitzone(hass)).format(new Date(datum));
 }
 
-/** Ein vergangener Zeitpunkt: heute nur die Uhrzeit, sonst Datum und Uhrzeit, das Jahr nur wenn es abweicht. */
-export function zeitpunktText(datum, hass, jetzt = new Date()) {
+/** Ein vergangener Zeitpunkt: heute nur die Uhrzeit, sonst Datum mit Jahr und Uhrzeit. */
+export function zeitpunktText(datum, hass, jetzt = new Date(), sprache = undefined) {
   const zone = zeitzone(hass);
-  const dann = zeitTeile(datum, zone);
-  const heute = zeitTeile(jetzt, zone);
-  if (dann.kalendertag === heute.kalendertag) return uhrzeitText(datum, hass);
-  const locale = (hass && hass.locale) || {};
-  const sprache = locale.language || (hass && hass.language) || "de";
-  const optionen = { day: "numeric", month: "numeric" };
-  if (dann.jahr !== heute.jahr) optionen.year = "numeric";
-  return `${formatierer(sprache, optionen, zone).format(new Date(datum))} ${uhrzeitText(datum, hass)}`;
+  const uhr = uhrzeitText(datum, hass, sprache);
+  if (zeitTeile(datum, zone).kalendertag === zeitTeile(jetzt, zone).kalendertag) return uhr;
+  const optionen = { day: "numeric", month: "numeric", year: "numeric" };
+  return `${datumZiffern(new Date(datum), hass, sprache, optionen, zone)} ${uhr}`;
+}
+
+/** Zeitpunkt einer Meldung: Tag und Monat, im Vorjahr oder auf Wunsch mit Jahr, davor dann der Wochentag. */
+export function meldezeitText(datum, hass, { sprache, mitJahr = false, jetzt = new Date() } = {}) {
+  const zeit = new Date(datum);
+  const zone = zeitzone(hass);
+  const jahr = mitJahr || zeitTeile(zeit, zone).jahr !== zeitTeile(jetzt, zone).jahr;
+  const optionen = { day: "2-digit", month: "2-digit", ...(jahr ? { year: "numeric" } : {}) };
+  const teile = [datumZiffern(zeit, hass, sprache, optionen, zone), uhrzeitText(zeit, hass, sprache)];
+  if (mitJahr) {
+    const format = hass && hass.locale && hass.locale.date_format;
+    // Allein hieße der Wochentag auf Deutsch „Do“; neben einem Tag „Do.“, wie bei Home Assistant.
+    const tagesteile = formatierer(anzeigeSprache(hass, sprache, format), { weekday: "short", day: "2-digit" }, zone);
+    teile.unshift(tagesteile.formatToParts(zeit).find((teil) => teil.type === "weekday").value);
+  }
+  return teile.join(", ");
 }

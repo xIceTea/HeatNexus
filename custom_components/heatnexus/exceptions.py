@@ -17,6 +17,12 @@ class CannotConnect(WindhagerError):
     pass
 
 
+class NameUnbekannt(CannotConnect):
+    """Der eingetragene Name lässt sich im Netz nicht auflösen."""
+
+    pass
+
+
 class InvalidAuth(WindhagerError):
     """Error to indicate there is invalid auth."""
 
@@ -41,6 +47,12 @@ class WindhagerWriteError(WindhagerError):
     Bewusst ein `HomeAssistantError`: Sonst erscheint der Fehlschlag als
     Stapelauszug von aiohttp statt als Meldung an der bedienten Entität.
     """
+
+    pass
+
+
+class UmstellungLaeuft(WindhagerWriteError):
+    """Während der Energy Pilot umgestellt wird, nimmt die Wärmepumpe keine anderen Werte an."""
 
     pass
 

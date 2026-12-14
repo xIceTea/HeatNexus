@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import date
 import logging
 import time
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate.const import (
+    ATTR_HVAC_MODE,
     ClimateEntityFeature,
     HVACAction,
     HVACMode,
@@ -14,15 +16,17 @@ from homeassistant.components.climate.const import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
-from .exceptions import WindhagerValueError, mit_text
+from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
+from .ferienprogramm import URLAUB_BIS, beenden
 from .helpers import get_oid_value
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
@@ -31,6 +35,12 @@ from .helpers import get_oid_value
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def heute() -> date:
+    """Das heutige Datum in der Zeitzone von Home Assistant."""
+    return dt_util.now().date()
+
 
 # Raumtemperatur-Sollwertgrenzen laut Betreiberebene (3/51, 3/53: 10..30 °C)
 MIN_TEMP = 10.0
@@ -51,6 +61,8 @@ HEIZPROGRAMM = 1
 # Neustart von Home Assistant übersteht: Sonst bliebe ein Heizkreis, dessen
 # Vorgabe während des Neustarts abläuft, für immer im Heizprogramm stehen.
 ATTR_MODUS_DAVOR = "modus_vor_vorgabe"
+# Die heizende Betriebswahl vor dem Ausschalten; das Einschalten stellt sie wieder her.
+ATTR_MODUS_VOR_AUS = "modus_vor_aus"
 
 # Sicherheits-Fallback: spätestens nach dieser Zeit wird der optimistische
 # Sollwert verworfen, auch wenn das Gerät ihn nie exakt bestätigt.
@@ -66,8 +78,13 @@ NATIVE_TEMPERATUREN = hasattr(ClimateEntity, "native_current_temperature")
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
     """Set up Windhager climates from a config entry."""
-    platform = entity_platform.async_get_current_platform()
-    platform.async_register_entity_service(
+    an_der_plattform_anmelden(dienste_anmelden)
+    async_setup_entities(hass, entry, async_add_entities, {"climate": WindhagerThermostatClimate})
+
+
+def dienste_anmelden(anmelden: Anmelden) -> None:
+    """Die Aktionen am Thermostat."""
+    anmelden(
         "set_current_temp_compensation",
         {
             vol.Required("compensation"): vol.All(vol.Coerce(float), vol.Range(min=-3.0, max=3.0)),
@@ -78,7 +95,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     # Sollwert, nur mit eigener Dauer. Als Dienst statt als zwei
     # Zahlen-Entitäten, damit die Umschaltung aus einem Aus-Modus für alle
     # Wege gilt – Oberfläche, Automation und Sprachassistent.
-    platform.async_register_entity_service(
+    anmelden(
         "set_vorgabe",
         {
             vol.Required("temperature"): vol.All(
@@ -91,13 +108,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         "async_set_vorgabe",
     )
 
-    platform.async_register_entity_service(
+    anmelden(
         "heizkreis_umbenennen",
         {vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1))},
         "async_umbenennen",
     )
 
-    async_setup_entities(hass, entry, async_add_entities, {"climate": WindhagerThermostatClimate})
+
+def _gemerkter_modus(attribute, name: str, erlaubt: list[str]) -> int | None:
+    """Eine gemerkte Betriebswahl aus dem letzten Zustand; unlesbar oder nicht angeboten gilt als keine.
+
+    Der gespeicherte Zustand stammt nicht von der Anlage; an `3/50` geht nur ein Wert, den sie anbietet.
+    """
+    gemerkt = attribute.get(name)
+    if gemerkt is None:
+        return None
+    try:
+        modus = int(gemerkt)
+    except (TypeError, ValueError):
+        modus = None
+    if modus is None or str(modus) not in erlaubt:
+        _LOGGER.debug("Gemerkte Betriebswahl %s=%r unlesbar oder nicht angeboten", name, gemerkt)
+        return None
+    return modus
 
 
 class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
@@ -133,6 +166,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         # The old code used only the node id and hardcoded fctId 0 in every
         # path, which silently broke for any function with fctId != 0.
         self._prefix = device_info.get("prefix", "")
+        self._ferien_ende = device_info.get("ferien_ende")
         # Presets auf die vom Gerät gemeldeten Betriebswahl-Werte einschränken
         # (z.B. hat ein Heizkreis ohne WW keinen Modus 6 "WW-Betrieb")
         allowed = device_info.get("preset_allowed")
@@ -154,6 +188,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         # Betriebswahl, in die nach Ablauf einer befristeten Vorgabe
         # zurückgesprungen wird. None heißt: kein Rücksprung vorgemerkt.
         self._modus_davor: int | None = None
+        self._modus_vor_aus: int | None = None
         # Wurde die vorgemerkte Vorgabe überhaupt schon einmal als laufend
         # gelesen? Vorher kann sie nicht abgelaufen sein.
         self._vorgabe_gesehen = False
@@ -221,7 +256,10 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             return
 
         roh = self.get_oid_value("/3/50/0")
-        jetzt = int(roh) if roh is not None else None
+        # Ohne gelesene Betriebswahl bleibt der Merker für den nächsten Abruf stehen.
+        if roh is None:
+            return
+        jetzt = int(roh)
         ziel, self._modus_davor = self._modus_davor, None
         self._vorgabe_gesehen = False
         if jetzt != HEIZPROGRAMM:
@@ -249,7 +287,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._ruecksprung_fehler = 0
 
     async def async_added_to_hass(self) -> None:
-        """Einen vorgemerkten Rücksprung über den Neustart hinweg übernehmen.
+        """Rücksprung und Betriebswahl vor dem Ausschalten über den Neustart hinweg übernehmen.
 
         Ohne das bliebe ein Heizkreis, dessen Vorgabe während eines Neustarts
         abläuft, für immer im Heizprogramm stehen.
@@ -257,24 +295,23 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         await super().async_added_to_hass()
         if (letzter := await self.async_get_last_state()) is None:
             return
-        gemerkt = letzter.attributes.get(ATTR_MODUS_DAVOR)
-        if gemerkt is None:
+        erlaubt = self._preset_modes
+        self._modus_vor_aus = _gemerkter_modus(letzter.attributes, ATTR_MODUS_VOR_AUS, erlaubt)
+        if (davor := _gemerkter_modus(letzter.attributes, ATTR_MODUS_DAVOR, erlaubt)) is None:
             return
-        try:
-            self._modus_davor = int(gemerkt)
-        except (TypeError, ValueError):
-            _LOGGER.debug("Vorgemerkter Modus %r unlesbar", gemerkt)
-            return
+        self._modus_davor = davor
         # Über einen Neustart hinweg gilt die Vorgabe als gesehen: Der Merker
         # entsteht nur mit einer laufenden Vorgabe, und der erste Abruf danach
         # liest alle Werte gemeinsam.
         self._vorgabe_gesehen = True
 
     async def async_will_remove_from_hass(self) -> None:
-        """Den geplanten Ablauf der optimistischen Anzeige verwerfen."""
+        """Den geplanten Ablauf verwerfen; beim Abschalten erfährt der Abruf es selbst."""
         if self._ablauf_abbrechen is not None:
             self._ablauf_abbrechen()
             self._ablauf_abbrechen = None
+        if (eintrag := self.registry_entry) is not None and eintrag.disabled_by is not None:
+            self.client.entitaet_abgeschaltet(self.unique_id)
         await super().async_will_remove_from_hass()
 
     def _im_hintergrund(self, coro, name: str) -> None:
@@ -308,6 +345,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             self._optimistic_mode_ts,
             self._modus_davor,
             self._vorgabe_gesehen,
+            self._modus_vor_aus,
         )
 
     async def _schreiben(self, stand: tuple, *werte: tuple[str, str]) -> None:
@@ -323,6 +361,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
                 self._optimistic_mode_ts,
                 self._modus_davor,
                 self._vorgabe_gesehen,
+                self._modus_vor_aus,
             ) = stand
             self.async_write_ha_state()
             raise
@@ -409,11 +448,9 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             attrs["betriebswahl"] = mode
         if self._modus_davor is not None:
             attrs[ATTR_MODUS_DAVOR] = self._modus_davor
+        if self._modus_vor_aus is not None:
+            attrs[ATTR_MODUS_VOR_AUS] = self._modus_vor_aus
         return attrs
-
-    def _start_fast_refresh(self) -> None:
-        """Die Werte dieses Heizkreises nach einer Bedienung kurz engmaschig nachlesen."""
-        self.coordinator.nachfassen(self.client.climate_oids(self._prefix))
 
     async def _werte_nachlesen(self) -> None:
         """Die Werte dieses Heizkreises gezielt lesen und eintragen."""
@@ -460,26 +497,51 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         stand = self._stand()
         laeuft = (self.raw_custom_temp_remaining_time() or 0) > 0
         self._ruecksprung_verwerfen()
+        self._modus_vor_aus = None
         self._set_optimistic_mode(int(preset_mode))
         # Eine laufende Vorgabe endet mit der neuen Wahl.
         werte = [("/3/50/0", preset_mode)] + ([("/2/10/0", "0")] if laeuft else [])
         await self._schreiben(stand, *werte)
-        self._start_fast_refresh()
+        await self._ferienprogramm_beenden()
 
     async def async_set_hvac_mode(self, hvac_mode: str) -> None:
-        """Set new target hvac mode (OFF = Standby, HEAT = Programm 1)."""
-        new_mode = 0 if hvac_mode == HVACMode.OFF else 1
+        """OFF = Standby; HEAT = die heizende Betriebswahl vor dem Ausschalten, sonst Programm 1."""
         stand = self._stand()
+        modus = self.raw_selected_mode()
+        heizt = modus is not None and modus not in self.OFF_MODES
+        if hvac_mode == HVACMode.OFF:
+            new_mode = 0
+            # Ein nur für eine Vorgabe eingeschaltetes Heizprogramm ist nicht die Wahl davor.
+            if heizt and self._modus_davor is None:
+                self._modus_vor_aus = modus
+        else:
+            gemerkt, self._modus_vor_aus = self._modus_vor_aus, None
+            new_mode = gemerkt if gemerkt not in (None, *self.OFF_MODES) else HEIZPROGRAMM
         self._ruecksprung_verwerfen()
+        # HEAT behält eine Betriebswahl, die schon heizt; nur Standby und WW-Betrieb schalten um.
+        if new_mode and heizt:
+            self.async_write_ha_state()
+            return
         self._set_optimistic_mode(new_mode)
         await self._schreiben(stand, ("/3/50/0", str(new_mode)))
-        self._start_fast_refresh()
+        await self._ferienprogramm_beenden()
+
+    async def _ferienprogramm_beenden(self) -> None:
+        """Ein anstehendes Ferienprogramm endet mit der gewählten Betriebswahl, wie am Touch."""
+        oid = f"{self._prefix}/{URLAUB_BIS}/0"
+        if await beenden(self.client, self.coordinator.data, oid, self._ferien_ende, heute()):
+            self.coordinator.async_update_listeners()
 
     async def async_set_temperature(self, **kwargs) -> None:
         """Set the room comfort setpoint as a timed override (like the app)."""
         temp = kwargs.get(ATTR_TEMPERATURE)
         if temp is None:
             raise mit_text(WindhagerValueError, "temperatur_fehlt")
+        # Ein mitgegebener Modus gilt zuerst; ein ausgeschalteter Kreis übernimmt keine Vorgabe.
+        if (modus := kwargs.get(ATTR_HVAC_MODE)) is not None:
+            await self.async_set_hvac_mode(modus)
+            if modus == HVACMode.OFF:
+                return
         await self.async_set_vorgabe(float(temp), OVERRIDE_DURATION_MIN)
 
     async def async_set_vorgabe(self, temperature: float, duration: float) -> None:
@@ -531,7 +593,6 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             if umschalten:
                 await self._umschaltung_zuruecknehmen(mode)
             raise
-        self._start_fast_refresh()
 
     async def _umschaltung_zuruecknehmen(self, modus: int) -> None:
         """Nach einer gescheiterten Vorgabe die Betriebswahl von davor zurückschreiben."""
@@ -578,16 +639,17 @@ class WindhagerThermostatClimate(WindhagerBaseThermostat):
         await self.client.write_object(
             oid, {"OID": oid, "typeId": 30, "subtypeId": 9, "value": name}, "name_abgelehnt"
         )
+        # Manche Fassungen bestätigen auch einen abgelehnten Namen; erst das Nachlesen zeigt es.
+        gelesen, status = await self.client.fetch_object(oid)
+        zurueck = gelesen.get("value") if isinstance(gelesen, dict) else None
+        if (
+            status == 200
+            and zurueck is not None
+            and str(zurueck).split("\x00", 1)[0].rstrip() != name.rstrip()
+        ):
+            raise mit_text(WindhagerWriteError, "name_nicht_uebernommen", oid=oid)
         _LOGGER.info("Heizkreis %s heißt jetzt „%s“", oid, name)
 
     async def set_current_temp_compensation(self, compensation: float) -> None:
         """Set the heating-curve comfort correction (Behaglichkeit, 3/58)."""
-        oid, wert = f"{self._prefix}/3/58/0", f"{compensation:.1f}"
-        await self.client.update(oid, wert)
-        if (daten := self.coordinator.data) is not None:
-            daten.setdefault("oids", {})[oid] = wert
-            self.coordinator.async_update_listeners()
-        # Die Behaglichkeit verschiebt Raum- und Vorlaufsoll; gelesen wird nur, was sich bewegt.
-        folgen = [oid, f"{self._prefix}/1/1/0", f"{self._prefix}/1/2/0"]
-        vorher = {o: (daten or {}).get("oids", {}).get(o) for o in folgen[1:]}
-        self.coordinator.nachfassen(folgen, vorher=vorher)
+        await self.client.update(f"{self._prefix}/3/58/0", f"{compensation:.1f}")

@@ -42,6 +42,12 @@ def test_schaltprogramm_zeigt_ein_und_aus(sensoren):
     assert klasse._fmt_points(bloecke[0]["switchPoints"], "nl", True) == "00:00→Uit, 05:00→Aan"
 
 
+def test_schaltprogramm_zeigt_einen_fremden_wert_als_strich(sensoren):
+    punkte = [{"time": "06:00", "value": 2}, {"time": "22:00", "value": None}]
+    klasse = sensoren.WindhagerTimeProgramSensor
+    assert klasse._fmt_points(punkte, "de", True) == "06:00→–, 22:00→–"
+
+
 def test_temperaturprogramm_bleibt_in_grad(sensoren):
     punkte = [{"time": "06:00", "value": 21}, {"time": "22:00", "value": 0}]
     klasse = sensoren.WindhagerTimeProgramSensor
@@ -111,6 +117,127 @@ def test_enum_sensor_nennt_unbekannte_werte_in_seiner_sprache(sensoren):
 def test_enum_sensor_ohne_wert_bleibt_leer(sensoren):
     entity, _ = _entitaet(sensoren.WindhagerEnumSensor, {}, type="enum_sensor", enum="2/9")
     assert entity.native_value is None
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_der_vorratsbehaelter_meldet_feste_schluessel(sensoren, sprache):
+    """Automationen hängen am Zustand; er ist in jeder Sprache derselbe Schlüssel."""
+    entity, _ = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": "1"},
+        type="enum_sensor",
+        enum="39/76",
+        sprache=sprache,
+    )
+    assert entity.native_value == "leer"
+    assert entity.translation_key == "vorratsbehaelter"
+    assert entity.options == ["fehler", "leer", "teilgefuellt", "voll"]
+
+
+@pytest.mark.parametrize(
+    ("roh", "zustand"),
+    [
+        ("10010210", "kein_sonderbetrieb"),
+        ("20000000", "handbetrieb"),
+        ("30000000", "kaminkehrer"),
+        ("40000000", "aktorentest"),
+        ("50000000", "inbetriebnahme"),
+        ("80000210", "grundeinstellungen"),
+        ("00000000", "ausgeschaltet"),
+        ("01000510", "abschaltvorgang"),
+        ("41000000", "aktorentest_vorbereitung"),
+        ("51000000", "inbetriebnahme_vorbereitung"),
+    ],
+)
+def test_betriebszustand_liest_das_erste_byte(sensoren, roh, zustand):
+    """Der Kessel meldet den Zustand als Hexadezimaltext; das erste Byte nennt die Sonderbetriebsart."""
+    entity, _ = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": roh},
+        type="enum_sensor",
+        enum="20/108",
+    )
+    assert entity.native_value == zustand
+    assert entity.translation_key == "betriebszustand"
+
+
+@pytest.mark.parametrize(
+    ("roh", "betriebsweise", "zufuehrung", "phase"),
+    [
+        ("10010210", "ohne_lastkorrektur", False, "standby"),
+        ("10000420", "mit_lastkorrektur", False, "modulationsbetrieb"),
+        ("10110410", "ohne_lastkorrektur", True, "zwangskleinlast"),
+        ("10060000", "festbrennstoff_pufferbetrieb", False, "gesperrt_standby"),
+        ("10020513", None, False, "reinigungsausbrand"),
+        ("10009901", "mit_lastkorrektur", False, "stoerabschaltung"),
+        ("100004ff", "mit_lastkorrektur", False, None),
+    ],
+)
+def test_betriebszustand_nennt_betriebsweise_und_brennerphase(
+    sensoren, roh, betriebsweise, zufuehrung, phase
+):
+    """Byte 1 trägt Lastkorrektur und Brennstoffzuführung, Byte 2 und 3 die Brennerphase."""
+    entity, _ = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": roh},
+        type="enum_sensor",
+        enum="20/108",
+    )
+    assert entity.extra_state_attributes == {
+        "betriebsweise": betriebsweise,
+        "brennstoffzufuehrung": zufuehrung,
+        "brennerphase": phase,
+    }
+
+
+def test_andere_auswahlsensoren_bleiben_ohne_zustandsattribute(sensoren):
+    entity, _ = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": "1"},
+        type="enum_sensor",
+        enum="39/76",
+    )
+    assert not entity.extra_state_attributes
+
+
+def test_jede_brennerphase_und_betriebsweise_ist_in_jeder_sprache_benannt():
+    import json
+    from pathlib import Path
+
+    from custom_components.heatnexus.const import BETRIEBSWEISE, BRENNERPHASEN
+
+    ordner = Path(__file__).parent.parent / "custom_components" / "heatnexus" / "translations"
+    for datei in sorted(ordner.glob("*.json")):
+        eintrag = json.loads(datei.read_text(encoding="utf-8"))["entity"]["sensor"][
+            "betriebszustand"
+        ]["state_attributes"]
+        assert set(eintrag["brennerphase"]["state"]) == set(BRENNERPHASEN.values()), datei.name
+        assert set(eintrag["betriebsweise"]["state"]) == set(BETRIEBSWEISE.values()), datei.name
+        assert eintrag["brennstoffzufuehrung"]["name"], datei.name
+
+
+def test_ein_defekter_raumfuehler_zeigt_keinen_wert(sensoren):
+    """−51 °C ist bei einer Temperatur die Marke eines defekten Fühlers."""
+    entity, _ = _entitaet(
+        sensoren.WindhagerTemperatureSensor, {"/1/60/0/9/75/0": "-51.0"}, type="temperature"
+    )
+    assert entity.native_value is None
+
+
+def test_betriebszustand_als_plattform_nur_lesbar(sensoren):
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    meta = {"writeProt": False, "typeId": 29, "value": "10010210"}
+    assert WindhagerHttpClient._resolve_auto_type({"enum": "20/108"}, meta) == "enum_sensor"
+
+
+def test_betriebszustand_ohne_hexadezimaltext_bleibt_zahl(sensoren):
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    d = {"enum": "20/108"}
+    meta = {"writeProt": True, "typeId": 3, "value": "4"}
+    assert WindhagerHttpClient._resolve_auto_type(d, meta) == "sensor"
+    assert d["enum"] is None
 
 
 # ---------------------------------------------------------------------------
@@ -366,11 +493,56 @@ def test_der_zustand_steht_im_attribut_nicht_im_text(sensoren):
 
 
 def test_ohne_daten_ist_die_meldung_nicht_verfuegbar(sensoren):
-    """Kein FE01msg heißt: nichts wissen, nicht „keine Störung"."""
+    """Weder FE01msg noch Störspeicher heißt: nichts wissen, nicht „keine Störung"."""
     entity = _meldung(sensoren, None)
     assert entity.available is False
     assert entity.native_value is None
     assert entity.extra_state_attributes is None
+
+
+def _eintrag(knoten: int = 60, aktiv: bool = True, meldung: str = "PUR 09E346") -> dict:
+    """Ein Eintrag des Störspeichers, wie ihn `eintrag_aufbereiten` liefert."""
+    return {
+        "id": 1,
+        "code": 346,
+        "symbol": "E",
+        "meldung": meldung,
+        "knoten": knoten,
+        "aktiv": aktiv,
+    }
+
+
+def test_ohne_fe01msg_ohne_aktiven_eintrag_steht_keine_stoerung_da(sensoren):
+    entity = _meldung(sensoren, None)
+    entity.coordinator.data["stoerspeicher"] = [_eintrag(aktiv=False), _eintrag(knoten=15)]
+    assert entity.available is True
+    assert entity.native_value == "Keine Störung"
+    assert entity.extra_state_attributes["stoerung_aktiv"] is False
+
+
+@pytest.mark.parametrize("meldung", ["PUR 09E346", ""])
+def test_ohne_fe01msg_zeigt_die_meldung_den_aktiven_eintrag(sensoren, meldung):
+    entity = _meldung(sensoren, None)
+    entity.coordinator.data["stoerspeicher"] = [_eintrag(meldung=meldung)]
+    assert entity.native_value == "Verkleidungstür offen"
+    assert entity.extra_state_attributes["stoerung_aktiv"] is True
+
+
+def test_ohne_fe01msg_folgen_geraetestatus_und_stoerung_dem_stoerspeicher(sensoren):
+    from custom_components.heatnexus.binary_sensor import WindhagerStoerungBinarySensor
+
+    felder = {"node_id": "60", "oid": None}
+    status, koordinator = _entitaet(
+        sensoren.WindhagerDeviceStatusSensor, {}, type="device_status", **felder
+    )
+    stoerung = WindhagerStoerungBinarySensor(koordinator, status._descriptor)
+    koordinator.last_update_success = True
+    koordinator.data["stoerspeicher"] = []
+    assert (status.native_value, status.extra_state_attributes["ok"]) == ("Keine Störung", True)
+    assert stoerung.is_on is False
+    koordinator.data["stoerspeicher"] = [_eintrag()]
+    assert (status.native_value, status.extra_state_attributes["ok"]) == ("PUR 09E346", False)
+    assert stoerung.is_on is True
 
 
 # ---------------------------------------------------------------------------
@@ -470,6 +642,18 @@ def test_ein_wert_im_bereich_bleibt_stehen(sensoren):
         sensoren.WindhagerGenericSensor, {"/1/60/0/9/75/0": "245"}, type="sensor", max=65534
     )
     assert entity.native_value == 245
+
+
+def test_ein_zaehler_ueber_einem_zu_engen_bereich_bleibt_stehen(sensoren):
+    """Zähler wie Grenztemperatur in Modulation unterschritten melden 0 bis 1 und zählen weiter."""
+    entity, _ = _entitaet(
+        sensoren.WindhagerGenericSensor,
+        {"/1/60/0/43/31/0": "2"},
+        oid="/1/60/0/43/31/0",
+        type="sensor",
+        max=1,
+    )
+    assert entity.native_value == 2
 
 
 # ---------------------------------------------------------------------------
@@ -819,3 +1003,135 @@ def test_meldungsliste_waechst_nicht_ohne_grenze(sensoren):
     assert len(codes) == grenze
     assert 100 + grenze + 9 in codes  # die anstehende bleibt
     assert 100 not in codes  # die älteste erledigte geht
+
+
+# ---------------------------------------------------------------------------
+# Aktionen am Sensor treffen nur Sensoren mit der passenden Methode
+# ---------------------------------------------------------------------------
+class _Plattform:
+    def __init__(self) -> None:
+        self.dienste: dict[str, tuple[str, object]] = {}
+
+    def async_register_entity_service(self, name, schema, methode, required_features=None):
+        self.dienste[name] = (methode, required_features)
+
+
+def _erreicht(entity, merkmale) -> bool:
+    """Der Filter von Home Assistant: Ohne passendes Merkmal wird die Methode nicht aufgerufen."""
+    if merkmale is None:
+        return True
+    eigene = entity.supported_features
+    return eigene is not None and any(eigene & m == m for m in merkmale)
+
+
+def test_aktionen_erreichen_nur_sensoren_mit_der_methode(sensoren):
+    from custom_components.heatnexus.sensor.stoerspeicher import StoerspeicherSensor
+
+    from .test_stoerspeicher import _koordinator
+
+    plattform = _Plattform()
+    sensoren.dienste_anmelden(plattform.async_register_entity_service)
+    temperatur, _ = _entitaet(sensoren.WindhagerTemperatureSensor, {}, type="temperature")
+    alle = [
+        temperatur,
+        _zeitprogramm(sensoren, []),
+        _liste(sensoren)[0],
+        StoerspeicherSensor(_koordinator(None)),
+    ]
+    assert set(plattform.dienste) == {
+        "meldungen_loeschen",
+        "stoerung_quittieren",
+        "stoerung_zuruecksetzen",
+        "stoerung_loeschen",
+        "set_time_program",
+    }
+    for name, (methode, merkmale) in plattform.dienste.items():
+        for entity in alle:
+            assert _erreicht(entity, merkmale) == hasattr(entity, methode), (
+                name,
+                type(entity).__name__,
+            )
+
+
+HEIZPROGRAMM = {
+    "OID": "/1/15/0/3/61/0",
+    "typeId": 30,
+    "subtypeId": 14,
+    "value": [{"weekdays": ["Mo"], "switchPoints": [{"time": "06:00", "value": 21}]}],
+}
+
+
+class _NachlesenderClient(_ObjektClient):
+    """Liefert nach dem Schreiben ein festes Programm zurück."""
+
+    def __init__(self, objekt: dict, nachgelesen: list) -> None:
+        super().__init__(objekt)
+        self.nachgelesen = nachgelesen
+
+    async def refresh_object(self, oid: str):
+        return self.nachgelesen
+
+
+def _heizprogramm(sensoren, nachgelesen):
+    entity, koordinator = _entitaet(
+        sensoren.WindhagerTimeProgramSensor,
+        {},
+        type="time_program",
+        oid="/1/15/0/3/61/0",
+        subtypeId=14,
+    )
+    koordinator.client = _NachlesenderClient(HEIZPROGRAMM, nachgelesen)
+    koordinator.async_update_listeners = lambda: None
+    return entity
+
+
+async def test_ein_bestaetigtes_aber_nicht_uebernommenes_programm_wird_gemeldet(sensoren):
+    """Die Steuerung meldet Erfolg, liefert beim Nachlesen aber das alte Programm."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    entity = _heizprogramm(sensoren, HEIZPROGRAMM["value"])
+    with pytest.raises(WindhagerWriteError) as fehler:
+        await entity.async_set_time_program(
+            weekdays=["Mo"], switch_points=[{"time": "07:00", "value": 20}]
+        )
+
+    assert fehler.value.translation_key == "zeitprogramm_nicht_uebernommen"
+
+
+async def test_deutsche_tageskuerzel_und_dezimalkomma_gelten_als_uebernommen(sensoren):
+    """Manche Baureihen liefern Tage und Werte so, wie sie das Bedienteil zeigt."""
+    entity = _heizprogramm(
+        sensoren,
+        [{"weekdays": ["Mo", "Di", "So"], "switchPoints": [{"time": "07:00", "value": "20,5"}]}],
+    )
+
+    await entity.async_set_time_program(
+        weekdays=["Mo", "Tu", "Su"], switch_points=[{"time": "07:00", "value": 20.5}]
+    )
+
+
+async def test_anders_zusammengefasste_bloecke_gelten_als_uebernommen(sensoren):
+    """Je Tag dieselben Schaltpunkte; die Steuerung darf Blöcke anders schneiden."""
+    entity = _heizprogramm(
+        sensoren,
+        [
+            {"weekdays": ["Mo"], "switchPoints": [{"time": "07:00", "value": "20.0"}]},
+            {"weekdays": ["Tu"], "switchPoints": [{"time": "07:00", "value": 20}]},
+        ],
+    )
+
+    await entity.async_set_time_program(
+        weekdays=["Mo", "Di"], switch_points=[{"time": "07:00", "value": 20}]
+    )
+
+
+async def test_uhrzeit_ohne_fuehrende_null_oder_mit_sekunden_gilt_als_uebernommen(sensoren):
+    """Die Uhrzeit wird vor dem Vergleich auf Stunden und Minuten gebracht."""
+    entity = _heizprogramm(
+        sensoren,
+        [{"weekdays": ["Mo"], "switchPoints": [{"time": "7:00:00", "value": 20}]}],
+    )
+
+    await entity.async_set_time_program(
+        weekdays=["Mo"], switch_points=[{"time": "07:00", "value": 20}]
+    )

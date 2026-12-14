@@ -8,6 +8,8 @@ Syntaxfehler abgesichert.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -352,12 +354,50 @@ def test_nach_alter_marke_zaehlt_eine_ausgelieferte_fassung_als_unveraendert(mod
     assert (geschrieben, uebersprungen) == (1, ["stoerung_melden.yaml"])
 
 
+def test_eine_ausgelieferte_fassung_ohne_eintrag_in_der_marke_gilt_als_unveraendert(
+    modul, tmp_path, monkeypatch
+):
+    """Fehlt eine Vorlage in der Marke mit Hashes, entscheidet die Liste ausgelieferter Fassungen."""
+    ziel = tmp_path / "bp"
+    ziel.mkdir()
+    alt = b"alte ausgelieferte Fassung\n"
+    (ziel / "vorrat_niedrig.yaml").write_bytes(alt)
+    marke = {"version": "1.0.0", "dateien": {"stoerung_melden.yaml": "0" * 64}}
+    (ziel / ".heatnexus-version").write_text(json.dumps(marke), encoding="utf-8")
+    monkeypatch.setitem(
+        modul._kopieren.__globals__,
+        "_ausgeliefert",
+        lambda: frozenset({hashlib.sha256(alt).hexdigest()}),
+    )
+
+    _, _, uebersprungen = modul._kopieren(ziel, "1.0.1", {"vorrat_niedrig"}, tmp_path / "a.yaml")
+
+    assert uebersprungen == []
+    assert (ziel / "vorrat_niedrig.yaml").read_bytes() != alt
+
+
 def test_ausgelieferte_fassungen_sind_sha256():
     import json
     import re
 
     liste = json.loads((VORLAGEN.parent.parent / "ausgeliefert.json").read_text(encoding="utf-8"))
     assert liste and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in liste)
+
+
+def test_jede_mitgelieferte_vorlage_steht_in_der_liste_ausgelieferter_fassungen():
+    """Sonst gilt sie nach einem Update mit alter Marke als selbst geändert."""
+    import hashlib
+    import json
+
+    liste = set(
+        json.loads((VORLAGEN.parent.parent / "ausgeliefert.json").read_text(encoding="utf-8"))
+    )
+    fehlt = [
+        d.name
+        for d in sorted(VORLAGEN.glob("*.yaml"))
+        if hashlib.sha256(d.read_bytes()).hexdigest() not in liste
+    ]
+    assert not fehlt
 
 
 def test_ohne_auswahl_liest_der_executor_die_vorlagen(modul, tmp_path):
@@ -480,3 +520,59 @@ def test_abwesend_laesst_eine_handaenderung_stehen(abwesend, jetzt, stellt_zurue
         modus_abwesend="5",
     )
     assert ergebnis == str(stellt_zurueck)
+
+
+# ---------------------------------------------------------------------------
+# Brennstoffvorrat: der Zustand ist Text in der Sprache des Eintrags
+# ---------------------------------------------------------------------------
+VORRAT = VORLAGEN / "vorrat_niedrig.yaml"
+
+
+def _vorrat_texte(wert: str) -> list[str]:
+    """Wie ein Zustand von `39/76` bis 1.16 in jeder Sprache hieß."""
+    import json
+
+    paket = VORLAGEN.parent.parent.parent
+    datenbank = json.loads((paket / "device_db.json").read_text(encoding="utf-8"))
+    namen = [datenbank["enums"]["39/76"][wert]]
+    return namen + [t["enums"]["39/76"][wert] for t in datenbank.get("sprachen", {}).values()]
+
+
+def _vorrat_meldet(schluessel: str, gewaehlt: list[str]) -> bool:
+    import ast
+
+    vorrat = yaml.load(VORRAT.read_text(encoding="utf-8"), Loader=_Lader)
+    variablen = vorrat["variables"]
+    gemeldet = ast.literal_eval(
+        _rendern(
+            variablen["gemeldet"],
+            gemeldete_zustaende=gewaehlt,
+            fruehere_texte=variablen["fruehere_texte"],
+        )
+    )
+    (bedingung,) = vorrat["conditions"]
+    return (
+        _rendern(bedingung["value_template"], vorrat_schluessel=schluessel, gemeldet=gemeldet)
+        == "True"
+    )
+
+
+def test_die_vorgabe_meldet_den_leeren_vorrat():
+    vorrat = yaml.load(VORRAT.read_text(encoding="utf-8"), Loader=_Lader)
+    vorgabe = vorrat["blueprint"]["input"]["zustaende"]["default"]
+    assert _vorrat_meldet("leer", vorgabe)
+    assert not _vorrat_meldet("voll", vorgabe)
+
+
+@pytest.mark.parametrize("text", _vorrat_texte("1"))
+def test_eine_fruehere_auswahl_als_text_meldet_weiter(text):
+    """Automationen aus der Vorlage vor den Schlüsseln führen die Texte in ihrer Sprache."""
+    assert _vorrat_meldet("leer", [text])
+    assert not _vorrat_meldet("teilgefuellt", [text])
+
+
+@pytest.mark.parametrize("wert", ["0", "1", "2", "3"])
+def test_die_vorlage_kennt_jeden_frueheren_text(wert):
+    vorrat = yaml.load(VORRAT.read_text(encoding="utf-8"), Loader=_Lader)
+    frueher = {t.strip() for texte in vorrat["variables"]["fruehere_texte"].values() for t in texte}
+    assert {t.strip() for t in _vorrat_texte(wert)} <= frueher

@@ -5,7 +5,7 @@ export const DIALOG = `
   .schleier {
     position: fixed; inset: 0; z-index: 20;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(0, 0, 0, 0.55); padding: 16px;
+    background: var(--hn-schleier); padding: 16px;
   }
   .dialog {
     background: var(--hn-karte);
@@ -22,14 +22,20 @@ export const DIALOG = `
   .dialog.erklaerung .dialog-text { max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; }
   .dialog-zahl-zeile { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 14px; }
   .dialog-zahl { width: 96px; padding: 8px 10px; border-radius: 8px;
-    border: 1px solid var(--divider-color); background: var(--card-background-color);
-    color: var(--primary-text-color); font-size: 15px; }
+    border: 1px solid var(--hn-linie); background: var(--hn-flaeche);
+    color: var(--hn-text); font-size: 15px; }
   .dialog-leiste { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
   /* Ein Fenster ist höchstens so hoch wie der Bildschirm und scrollt in sich. Die Leiste mit
      Schließen und Übernehmen klebt unten; sie reicht über den Innenabstand bis an den Rand. */
-  .dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
-    overscroll-behavior: contain; }
-  .dialog:not(.automatik-dialog) > .dialog-leiste {
+  .dialog { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain;
+    max-height: calc(100dvh - var(--hn-rand-oben, 16px) - var(--hn-rand-unten, 16px)); }
+  /* Am Handy bleiben Statusleiste und Home-Balken frei. */
+  .schleier {
+    --hn-rand-oben: max(16px, env(safe-area-inset-top, 0px));
+    --hn-rand-unten: max(16px, env(safe-area-inset-bottom, 0px));
+    padding-top: var(--hn-rand-oben); padding-bottom: var(--hn-rand-unten);
+  }
+  .dialog:not(.automatik-dialog) > .dialog-leiste, .dialog > .d-inhalt > .dialog-leiste {
     position: sticky; bottom: -22px; z-index: 1;
     margin: 8px -24px -22px; padding: 14px 24px 22px;
     background: var(--hn-karte);
@@ -42,11 +48,20 @@ export const DIALOG = `
     border: 1px solid var(--hn-linie);
   }
   .dialog-taste:hover { background: var(--hn-linie); }
-  .dialog-taste.betont { background: rgba(229, 57, 53, 0.2); border-color: rgba(229, 57, 53, 0.5);
-    color: var(--hn-fehler); }
+  .dialog-taste.betont { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
+    color: var(--hn-verwerfen-text); }
+  .dialog-taste.verwerfen { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
+    color: var(--hn-verwerfen-text); }
   .dialog-taste.akzent {
-    color: var(--hn-akzent); background: color-mix(in srgb, var(--hn-akzent) 18%, transparent);
-    border-color: color-mix(in srgb, var(--hn-akzent) 50%, transparent);
+    color: var(--hn-haupttaste-text); background: var(--hn-haupttaste);
+    border-color: var(--hn-haupttaste-rand);
   }
   .dialog-taste[hidden] { display: none; }
+  /* Vergleich vor dem Ändern: links der Begriff, rechts der Wert. */
+  .dialog-vergleich {
+    display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 14px 0 0; padding: 10px 12px;
+    border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-variant-numeric: tabular-nums;
+  }
+  .dialog-vergleich dt { color: var(--hn-gedaempft); }
+  .dialog-vergleich dd { margin: 0; font-weight: 600; text-align: right; }
 `;

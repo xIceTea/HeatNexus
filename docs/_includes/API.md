@@ -28,7 +28,7 @@ wählbar.
 | Funktions-Root (Menü-IDs) | `GET /api/1.0/lookup/1/<node>/<fct>` |
 | Menü-Ebene (Sammelabruf) | `GET /api/1.0/lookup/1/<node>/<fct>/<menuId>` |
 | Einzelner Datenpunkt mit Metadaten | `GET /api/1.0/lookup/<OID>` |
-| Einzelner Datenpunkt, nur der Wert | `GET /api/1.0/datapoint/<OID>` |
+| Einzelner Datenpunkt mit Metadaten, auch frisch vom Bus | `GET /api/1.0/datapoint/<OID>` |
 | Datenpunkt schreiben | `PUT /api/1.0/datapoint`, Body `{"OID":"…","value":"…"}` |
 | Strukturiertes Objekt | `GET`/`PUT` `/api/1.0/object?OID=<OID>` |
 | Gerätekennung der Steuerung | `GET /api/1.0/info/deviceinfo` |
@@ -183,15 +183,13 @@ oder `409` antworten. Ob es sie gibt, klärt erst die Abfrage.
 
 ### Zwei Wege zum Wert
 
-`lookup` und `datapoint` liefern denselben Wert derselben Adresse. Der
-Unterschied ist der Umfang der Antwort: `lookup` gibt den ganzen
-Metadatensatz her — Einheit, Grenzen, Schrittweite, Aufzählung,
-Schreibschutz —, `datapoint` nur den Wert. Entsprechend ist `datapoint`
-deutlich schneller.
+`lookup` und `datapoint` liefern zu einer Adresse denselben Datensatz mit
+Wert, Einheit, Grenzen, Schrittweite, Aufzählung und Schreibschutz.
 
-Für die Erkennung ist `lookup` der richtige Weg: Genau diese Metadaten
-bestimmen, welche Art von Entität entsteht. Beim zyklischen Abruf wird nichts
-davon gebraucht, weil es längst im Deskriptor steht.
+Die Erkennung liest ganze Menü-Ebenen über `lookup`; die Metadaten bestimmen,
+welche Art von Entität entsteht. Der zyklische Abruf liest einzelne Adressen
+über `datapoint` und nimmt nur den Wert, weil der Rest längst im Deskriptor
+steht.
 
 Beide Wege lesen aus dem Zwischenspeicher der Steuerung. `cacheCtl=0` umgeht
 ihn und holt den Wert frisch vom Bus; das kostet spürbar Zeit und ist nur

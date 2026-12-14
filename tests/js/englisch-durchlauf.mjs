@@ -135,6 +135,23 @@ flaeche._automatik = {
         { zeit: "2026-09-20T07:00:00+02:00", art: "haette", text: "Sunny day over – back to the program." },
       ],
       beobachtet_seit: "2026-09-20T07:00:00+02:00",
+      // Die Kachel der adaptiven Heizkurve erscheint nur mit eingeschalteter Option und zeigt dann Hinweise.
+      heizkurve: {
+        aktiv: true,
+        schreibt: false,
+        schreibt_ab: "2026-10-05T07:00:00+02:00",
+        verschiebung: -1,
+        grenze_k: -2,
+        boden: -0.5,
+        begruendung: "All rooms at target, Bath demands 30 % – heating curve −1.0 K.",
+        fuehrend: "Bath",
+        fuehrend_anteil: 30,
+        hinweise: [
+          { art: "nicht_warm", raum: "Bath" },
+          { art: "kalt_ohne_anforderung", raum: "Bath" },
+          { art: "stoerung", raum: null },
+        ],
+      },
     },
     { heizkreis: "SN1-3-0", name: "Heizkreis 2", anlage_id: anlageId, eingerichtet: false },
   ],
@@ -142,9 +159,29 @@ flaeche._automatik = {
 flaeche._automatikZeit = Date.now();
 flaeche._automatikOffen = new Set(["SN1-2-0"]);
 
+// Karte „Abruf“: erst Schongang ohne Hinweis, dann Standard mit dringendem Hinweis.
+function abrufLage(schongang) {
+  const protokoll = schongang
+    ? { anfragen: 51100, seit: "2026-11-12T08:00:00+00:00", hinweis_am: "2027-01-11", hinweis_erreicht: false, dringend: false }
+    : { anfragen: 204800, seit: "2026-11-12T08:00:00+00:00", hinweis_am: "2026-12-06", hinweis_erreicht: true, dringend: true };
+  return {
+    profil: schongang ? "schongang" : "standard",
+    touch: true,
+    laufzeit_tage: schongang ? 60 : null,
+    alter_s: schongang ? { messwerte: 1680, betriebswerte: 6720, einstellwerte: 50400 } : { messwerte: 60, betriebswerte: 120, einstellwerte: 120 },
+    anfragen_je_durchlauf: 43,
+    nebenher_je_durchlauf: 2,
+    je_geraet: [{ geraet: "SN1-25-0", anfragen_je_durchlauf: 9, name: "PuroWIN" }, { geraet: "anlage", anfragen_je_durchlauf: 0.2, name: null }],
+    protokoll: { ...protokoll, laufzeit_gehalten: true, hinweis_ab: 133333, dringend_ab: 200000 },
+    optionen: { eintrag: "eintrag-1", schritt: "anlage_0" },
+  };
+}
+
 // Über und unter einer Stunde Restzeit lautet der Text anders.
 [90, 30].forEach((minuten) => {
   Object.values(states).forEach((zustand) => (zustand.attributes.override_restzeit_min = minuten));
+  const wartung = (daten.anlagen[0] || {}).wartung;
+  if (wartung) wartung.abruf = abrufLage(minuten === 90);
   ["uebersicht", "steuerung", "wartung", "verlauf", "zeitprogramme", "automatik"].forEach((reiter) => {
     flaeche._reiter = reiter;
     flaeche._gebaut = false;
@@ -152,6 +189,14 @@ flaeche._automatikOffen = new Set(["SN1-2-0"]);
     flaeche._aktualisieren();
     gehe(flaeche.shadowRoot);
   });
+  // Der zweite Heizkreis steht erst nach seiner Wahl da und lädt zum Einrichten ein.
+  const vorherAnordnung = flaeche._anordnung;
+  flaeche._anordnung = { ...vorherAnordnung, einstellungen: { ...((vorherAnordnung || {}).einstellungen || {}), heizkreis_wahl: { [anlageId]: "SN1-3-0" } } };
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._aktualisieren();
+  gehe(flaeche.shadowRoot);
+  flaeche._anordnung = vorherAnordnung;
 });
 
 clearInterval(flaeche._automatikUhr);

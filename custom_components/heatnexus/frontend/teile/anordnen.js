@@ -11,6 +11,7 @@
 
 import {
   BREITE_MAX,
+  MIT_DEM_REITER,
   REITER,
   SPEICHERN_MS,
   ablegen,
@@ -82,7 +83,7 @@ export const AnordnenMixin = (Basis) =>
     this._anordnung = { ...this._anordnung, einstellungen: { ...this._einstellungen(), ...teil } };
     this._einstellungenMerken();
     this._gebaut = false;
-    this._zeichnen();
+    this._zeichnenAnOrt();
     this._hass.callWS({ type: "heatnexus/anordnung/einstellungen", einstellungen: teil }).catch((err) => {
       console.warn("HeatNexus: Einstellung konnte nicht gespeichert werden", err);
       this._melden(meldung);
@@ -141,6 +142,8 @@ export const AnordnenMixin = (Basis) =>
         ? this._anordner(karte, breite, istVersteckt, reihenfolge, nachArt)
         : karte.knoten;
       knoten.style.setProperty("--breite", String(breite));
+      // Eine Karte mit `voll` nimmt die ganze Zeile, bis jemand ihre Breite selbst wählt.
+      if (karte.voll && !breiten[kennung]) knoten.classList.add("voll");
       raster.appendChild(knoten);
     });
 
@@ -194,7 +197,7 @@ export const AnordnenMixin = (Basis) =>
     const breitenwert = document.createElement("div");
     breitenwert.className = "breite";
     breitenwert.textContent = `${breite}×`;
-    breitenwert.title = "Breite in Spalten";
+    breitenwert.title = this._t("Breite in Spalten");
     griff.appendChild(breitenwert);
     griff.appendChild(
       this._griffTaste("mdi:plus", "Breiter", breite >= grenze, () =>
@@ -387,7 +390,7 @@ export const AnordnenMixin = (Basis) =>
 
     const titel = document.createElement("div");
     titel.className = "titel";
-    titel.textContent = this._t("Ansicht bearbeiten");
+    titel.textContent = this._t("Anordnung");
     leiste.appendChild(titel);
 
     const hinweis = document.createElement("div");
@@ -401,7 +404,7 @@ export const AnordnenMixin = (Basis) =>
     const wahl = document.createElement("div");
     wahl.className = "spaltenwahl";
     wahl.setAttribute("role", "group");
-    wahl.setAttribute("aria-label", "Spaltenzahl");
+    wahl.setAttribute("aria-label", this._t("Spaltenzahl"));
     const jetzt = Number(this._reiterAnordnung().spalten) || 0;
     [
       { wert: 0, name: "Auto" },
@@ -441,9 +444,9 @@ export const AnordnenMixin = (Basis) =>
     // dort wirft eine ganze Anordnung weg, die niemand wiederherstellen kann.
     const mehr = document.createElement("button");
     mehr.type = "button";
-    mehr.className = "anordnen-taste";
-    mehr.title = "Weitere Optionen";
-    mehr.setAttribute("aria-label", "Weitere Optionen");
+    mehr.className = "anordnen-taste mehr";
+    mehr.title = this._t("Standard wiederherstellen");
+    mehr.setAttribute("aria-label", this._t("Standard wiederherstellen"));
     mehr.appendChild(this._symbolKnoten("mdi:dots-vertical"));
     mehr.addEventListener("click", () => this._anordnenMenue());
     leiste.appendChild(mehr);
@@ -451,25 +454,27 @@ export const AnordnenMixin = (Basis) =>
     return leiste;
   }
 
-  /** Das Menü hinter „⋮": nur das Zurücksetzen, jeweils mit Rückfrage. */
+  /** Das Menü hinter „⋮": den Standard für diesen oder alle Reiter wiederherstellen, jeweils mit Rückfrage. */
   _anordnenMenue() {
     const reiterName = this._t((REITER.find((r) => r.schluessel === this._reiter) || {}).titel || "Reiter");
-    this._menueDialog("Anordnung zurücksetzen", [
+    this._menueDialog("Standard wiederherstellen", [
       {
         titel: this._tMit("Nur „{reiter}“ zurücksetzen", { reiter: reiterName }),
         symbol: "mdi:restore",
-        frage: this._tMit(
-          "Die eigene Anordnung des Reiters „{reiter}“ verwerfen und zur Standardanordnung zurückgehen?",
-          { reiter: reiterName }
-        ),
+        frage: [
+          this._tMit("Die eigene Anordnung des Reiters „{reiter}“ verwerfen und zur Standardanordnung zurückgehen?", { reiter: reiterName }),
+          ...(MIT_DEM_REITER[this._reiter] || []).includes("schnellzugriff")
+            ? [this._t("Schnellzugriff, „Im Blick“ und Systemstatus zeigen danach wieder den Standard.")]
+            : [],
+        ].join(" "),
         tun: () => this._zuruecksetzen(this._reiter),
       },
       {
         titel: "Alle Reiter zurücksetzen",
         symbol: "mdi:restore-alert",
         frage:
-          "Die eigene Anordnung aller vier Reiter verwerfen? Reihenfolge, " +
-          "Breiten, ausgeblendete Karten und Spaltenzahl gehen dabei verloren.",
+          "Die eigene Anordnung aller Reiter verwerfen? Reihenfolge, Breiten, ausgeblendete Karten, " +
+          "Spaltenzahl und die Wahl für Schnellzugriff und „Im Blick“ gehen dabei verloren. Die Darstellung bleibt.",
         tun: () => this._zuruecksetzen(null),
       },
     ]);
@@ -481,13 +486,13 @@ export const AnordnenMixin = (Basis) =>
       this._speicherAuftrag = null;
       this._speicherNutzlast = null;
     }
-    if (reiter) {
-      const rest = { ...this._anordnung };
-      delete rest[reiter];
-      this._anordnung = rest;
-    } else {
-      this._anordnung = {};
-    }
+    // Wie am Server gehen die Einstellungen eines Reiters mit ihm zurück; die Darstellung bleibt.
+    const reiterliste = reiter ? [reiter] : REITER.map((r) => r.schluessel);
+    const mitReiter = new Set(reiterliste.flatMap((r) => MIT_DEM_REITER[r] || []));
+    const rest = { ...this._anordnung };
+    reiterliste.forEach((r) => delete rest[r]);
+    if (rest.einstellungen) rest.einstellungen = Object.fromEntries(Object.entries(rest.einstellungen).filter(([k]) => !mitReiter.has(k)));
+    this._anordnung = rest;
     this._gebaut = false;
     this._zeichnen();
     try {

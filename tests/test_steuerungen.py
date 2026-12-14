@@ -134,6 +134,23 @@ async def test_entfernen_raeumt_nur_die_eine_steuerung_ab(hass, anlage):
     assert await Store(hass, 1, store_key(eintrag, A)).async_load() is None
 
 
+async def test_entfernen_loescht_den_zaehler_des_zugriffsprotokolls(hass, anlage, hass_storage):
+    from homeassistant.helpers.storage import Store
+
+    from custom_components.heatnexus import protokoll, steuerungen
+
+    eintrag, _ = anlage
+    for host in (A, B):
+        await Store(
+            hass, protokoll.STORE_VERSION, protokoll.store_key(eintrag.entry_id, host)
+        ).async_save({"anfragen": 5, "seit": "2026-11-01T00:00:00+00:00"})
+    await steuerungen.entfernen(hass, eintrag, A)
+    await hass.async_block_till_done()
+
+    assert protokoll.store_key(eintrag.entry_id, A) not in hass_storage
+    assert protokoll.store_key(eintrag.entry_id, B) in hass_storage
+
+
 async def test_entfernen_nimmt_die_hinweise_der_adresse_mit(hass, anlage):
     from homeassistant.helpers import issue_registry as ir
 

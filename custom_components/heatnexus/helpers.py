@@ -13,15 +13,22 @@ import re
 from typing import Any
 
 from .const import (
+    BETRIEBSWEISE,
+    BRENNERPHASEN,
+    BRENNSTOFFZUFUEHRUNG,
     DIFFERENZ_WOERTER,
     EINHEITEN,
     ENUMS,
     MESSWERT_OHNE_EINHEIT,
+    OID_HARDWAREVERSION,
+    OID_SOFTWAREVERSION,
+    OID_WAEHRUNG,
     POLL_ZIEL_SEKUNDEN,
     UPDATE_INTERVAL,
     ZAEHLER_AUSNAHMEN,
     ZAEHLER_EINHEITEN,
     ZAEHLER_WOERTER,
+    ZUSTANDSSCHLUESSEL,
 )
 from .device_db import get_enum
 from .geraete import TABELLEN
@@ -49,10 +56,29 @@ def enum_texte(beschreibung: dict[str, Any]) -> dict[int, str]:
 
     Schlüssel werden zu `int`, weil der gespeicherte Erkennungsstand sie als Text führt.
     """
+    schluessel = beschreibung.get("enum") or ""
+    if schluessel in ZUSTANDSSCHLUESSEL:
+        return dict(ZUSTANDSSCHLUESSEL[schluessel][1])
     if geraet := beschreibung.get("enum_texte"):
         return {int(wert): text for wert, text in geraet.items()}
-    schluessel = beschreibung.get("enum") or ""
     return ENUMS.get(schluessel) or TABELLEN.get(schluessel) or get_enum(schluessel) or {}
+
+
+def zustand_zusatz(roh: str) -> dict[str, Any]:
+    """Was `20/108` hinter dem ersten Byte meldet: Betriebsweise, Brennstoffzuführung, Brennerphase."""
+    try:
+        byte1 = int(roh[2:4], 16)
+    except ValueError:
+        return {}
+    try:
+        phase = int(roh[4:8], 16) if len(roh[4:8]) == 4 else None
+    except ValueError:
+        phase = None
+    return {
+        "betriebsweise": BETRIEBSWEISE.get(byte1 & 0x0F),
+        "brennstoffzufuehrung": bool(byte1 & BRENNSTOFFZUFUEHRUNG),
+        "brennerphase": BRENNERPHASEN.get(phase),
+    }
 
 
 def reihenfolge_mischen(basis: list[str], rest: list[str]) -> list[str]:
@@ -146,6 +172,36 @@ def poll_takte(intervall: int | None) -> dict[str, int]:
     return {klasse: max(1, round(ziel / takt)) for klasse, ziel in POLL_ZIEL_SEKUNDEN.items()}
 
 
+def mit_waehrung(einheit: str | None, coordinator: Any) -> str | None:
+    """Die Währung statt des Platzhalters „¤“ der Anlage („¤/kWh“ → „EUR/kWh“).
+
+    Es gilt die Währung der Anlage (`20/107`), ohne Angabe die von Home Assistant.
+    """
+    if not einheit or "¤" not in einheit:
+        return einheit
+    return einheit.replace(
+        "¤", _waehrung_der_anlage(coordinator) or coordinator.hass.config.currency
+    )
+
+
+class MitWaehrung:
+    """Einheit mit Währung, bei jedem Zustand neu: `20/107` kommt oft erst nach dem Anlegen."""
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        return mit_waehrung(self._attr_native_unit_of_measurement, self.coordinator)
+
+
+def _waehrung_der_anlage(coordinator: Any) -> str | None:
+    """Der Code aus `20/107` Währung; der Wert 0 („¤“) nennt keine."""
+    oids = (getattr(coordinator, "data", None) or {}).get("oids") or {}
+    texte = get_enum(OID_WAEHRUNG) or {}
+    for oid, wert in oids.items():
+        if oid.endswith(f"/{OID_WAEHRUNG}/0") and str(wert).isdigit() and int(wert):
+            return texte.get(int(wert))
+    return None
+
+
 def nachkommastellen(schritt: Any) -> int | None:
     """Wie viele Stellen die Schrittweite der Anlage verlangt."""
     try:
@@ -237,6 +293,12 @@ def messgroesse(beschreibung: dict[str, Any]) -> dict[str, Any]:
         genauer = nachkommastellen(beschreibung.get("step"))
         beschreibung["precision"] = max(stellen, genauer) if genauer else stellen
     return beschreibung
+
+
+def modul_adressen(beschreibungen: list[dict[str, Any]]) -> list[str]:
+    """Software- und Hardwarestand je Modul; die Geräteinfo liest sie beim Anlegen."""
+    endungen = (f"/{OID_SOFTWAREVERSION}/0", f"/{OID_HARDWAREVERSION}/0")
+    return [d["oid"] for d in beschreibungen if str(d.get("oid") or "").endswith(endungen)]
 
 
 def get_oid_raw(coordinator: Any, oid: str, prefix: str = "") -> str | None:

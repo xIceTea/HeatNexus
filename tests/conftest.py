@@ -63,7 +63,24 @@ def load_standalone(module_name: str) -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     sys.modules[voller_name] = module
     spec.loader.exec_module(module)
+    _an_paket_binden(voller_name)
     return module
+
+
+def _an_paket_binden(voller_name: str) -> None:
+    """Modul und vorab geladene Untermodule als Attribute binden, wie der normale Import.
+
+    Findet ein Paket ein Untermodul schon im Speicher, bindet Python es nicht nach.
+    """
+    modul = sys.modules[voller_name]
+    eltern, _, kind = voller_name.rpartition(".")
+    if (paket := sys.modules.get(eltern)) is not None:
+        setattr(paket, kind, modul)
+    if not hasattr(modul, "__path__"):
+        return
+    for name, untermodul in list(sys.modules.items()):
+        if name.rpartition(".")[0] == voller_name:
+            setattr(modul, name.rpartition(".")[2], untermodul)
 
 
 def ha_fehlt() -> bool:
@@ -250,6 +267,22 @@ def keine_abkuendigung_von_home_assistant():
     _ABKUENDIGUNGEN.meldungen.clear()
     if meldungen:
         pytest.fail("Home Assistant meldet eine Abkündigung:\n" + "\n".join(meldungen))
+
+
+@pytest.fixture
+def hass_config_dir(tmp_path_factory) -> str:
+    """Je Test ein eigenes Konfigurationsverzeichnis statt des Ordners der Bibliothek.
+
+    Den Ordner teilen sich alle Testläufe; Vorlagen eines Laufs störten sonst den nächsten.
+    """
+    import shutil
+
+    from pytest_homeassistant_custom_component.common import get_test_config_dir
+
+    ziel = tmp_path_factory.mktemp("ha_konfiguration")
+    vorlage = shutil.ignore_patterns("blueprints", "__pycache__")
+    shutil.copytree(get_test_config_dir(), ziel, ignore=vorlage, dirs_exist_ok=True)
+    return str(ziel)
 
 
 @pytest.fixture(scope="session", autouse=True)

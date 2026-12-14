@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .. import geraete
 from ..const import LAUFPHASEN
 from . import auswahl
 
@@ -82,13 +83,21 @@ def werte_je_schluessel(teil: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {s: e for s, e in entitaeten_je_schluessel(teil).items() if e["hat_wert"]}
 
 
+def _ist_kessel(teil: dict[str, Any]) -> bool:
+    """Ein Wärmeerzeuger nach Funktionstyp; die Pumpe am Wärmeerzeuger meldet dieselben Werte."""
+    try:
+        return geraete.SCHAUBILD_ARTEN.get(int(teil.get("fct_type"))) == "kessel"
+    except (TypeError, ValueError):
+        return False
+
+
 def rolle(teil: dict[str, Any]) -> str | None:
     """Was ein Anlagenteil in der Übersicht ist, oder nichts.
 
     Es zählt, welche Schlüssel der Teil hat, nicht ihr Wert: Nach einem Neustart fehlt er kurz.
     """
     alle = entitaeten_je_schluessel(teil)
-    if "operating_phase" in alle and "boiler_temperature" in alle:
+    if "operating_phase" in alle and "boiler_temperature" in alle and _ist_kessel(teil):
         return KESSEL
     if "buffer_top" in alle:
         return PUFFERSPEICHER

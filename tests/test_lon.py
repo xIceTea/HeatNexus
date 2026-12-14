@@ -11,6 +11,8 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
+import pytest
+
 QUELLE = Path(__file__).parent.parent / "custom_components"
 if str(QUELLE) not in sys.path:
     sys.path.insert(0, str(QUELLE))
@@ -42,6 +44,55 @@ def test_unbekannter_name_bleibt_unbekannt():
     """Der Rückfall legt ihn mit dem Namen der Anlage an – hier gibt es nichts."""
     assert lon.zuordnen("nvoFileDirectory") is None
     assert lon.zuordnen(None) is None
+
+
+def test_mehrdeutige_namen_behalten_den_rohnamen():
+    """Ohne Klartext des Herstellers bekommt ein Name keinen Klarnamen."""
+    for name in ("EXT_m", "MSX_nvoDOPist", "KMX_nvoPwrOvrn", "HMX_eeHystTla"):
+        assert lon.zuordnen(name) is None, name
+
+
+@pytest.mark.parametrize(
+    "gruppe",
+    [
+        ("WVF_nviTiSperr", "WVF_nviUmschverz", "WVF_nviFBOGdt", "WVF_nviTiStaUsa"),
+        ("WVF_nviTK", "WVF_nviTKext"),
+        ("HMX_eeNbrAnhz", "HMX_nvoNbrAnhz"),
+        ("SO_nviTSA", "SO_nvoTSA"),
+    ],
+)
+def test_variablen_eines_knotens_tragen_nicht_denselben_namen(gruppe):
+    """Teilen sich Variablen eines Knotens einen Klartext, bliebe nur der Name mit angehängter Adresse."""
+    namen = [lon.zuordnen(n)["name"] for n in gruppe if lon.zuordnen(n)]
+    assert len(namen) == len(set(namen)), gruppe
+
+
+@pytest.mark.parametrize(
+    ("nv_name", "klarname"),
+    [
+        ("NIC_nvoValue", "Brennkammertemperatur"),
+        ("FA_nvoTk", "Kesselvorlauftemperatur (Feuerungsautomat)"),
+        ("RUE_cntEntaZue", "Störungen Warmstart"),
+        ("TK_nvoNSollBP", "Kesselpumpe"),
+    ],
+)
+def test_herstellernamen_ersetzen_den_rohnamen(nv_name, klarname):
+    assert lon.zuordnen(nv_name)["name"] == klarname
+
+
+def test_zustaende_und_stoercodes_bleiben_ab_werk_aus():
+    """Jeder eingeschaltete Wert kostet Abfragen am Bus."""
+    assert lon.zuordnen("ECS_nvoAlarm")["ab_werk"] is False
+    assert lon.zuordnen("FA_nvoError")["ab_werk"] is False
+    assert "ab_werk" not in lon.zuordnen("NIC_nvoValue")
+
+
+@pytest.mark.parametrize(
+    ("snvt", "einheit"),
+    [("SNVT_power_kilo", "kW"), ("SNVT_amp", "A"), ("SNVT_amp_mil", "mA"), ("SNVT_volt_mil", "mV")],
+)
+def test_strom_spannung_und_leistung_tragen_ihre_einheit(snvt, einheit):
+    assert lon.snvt(snvt)["unit"] == einheit
 
 
 def test_kein_eintrag_setzt_einen_eigenen_takt():
@@ -123,6 +174,15 @@ def test_die_marke_am_unteren_ende_zaehlt_auch():
     assert lon.ungueltig("-274.0") is True
     assert lon.ungueltig("-3276.8") is True
     assert lon.ungueltig("-15.5") is False
+
+
+def test_minus_51_grad_ist_ein_defekter_fuehler():
+    """Ältere Fernsteller melden einen defekten Raumfühler als −51 °C."""
+    assert lon.ungueltig("-51", temperatur=True) is True
+    assert lon.ungueltig("-51.0", temperatur=True) is True
+    assert lon.ungueltig("-50.5", temperatur=True) is False
+    # Andere Größen dürfen −51 echt melden.
+    assert lon.ungueltig("-51") is False
 
 
 def test_die_brennkammertemperatur_traegt_ihren_schluessel():

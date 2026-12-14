@@ -11,7 +11,7 @@ blueprint:
     anschließend **alles auf den vorherigen Stand zurückgesetzt** – Ladung aus,
     Ladetemperatur zurück, Betriebswahl zurück.
 
-    **Verbrühungsgefahr.** Wasser mit 60 °C verbrüht die Haut in wenigen
+    **Verbrühungsgefahr.** Wasser mit 60 °C verbrüht die Haut in wenigen
     Sekunden. Diese Vorlage nur einsetzen, wenn eine thermostatische
     Verbrühschutz-Armatur (Mischventil) hinter dem Speicher sitzt und die
     Zapftemperatur begrenzt. Die Nachtstunden als Vorgabe sind kein Ersatz
@@ -54,7 +54,7 @@ blueprint:
     zieltemperatur:
       name: Zieltemperatur
       description: >
-        60 °C ist der Wert, auf den sich die einschlägigen Regelwerke beziehen.
+        60 °C ist der Wert, auf den sich die einschlägigen Regelwerke beziehen.
         Weniger bringt wenig, mehr belastet den Speicher und verschärft die
         Verbrühungsgefahr. Die Anlage nimmt nur an, was ihr eigener
         Einstellbereich hergibt.

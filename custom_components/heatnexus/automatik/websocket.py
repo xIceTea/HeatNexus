@@ -19,8 +19,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .. import texte
-from ..const import DOMAIN, SUBEINTRAG_QUELLE
+from .. import texte, waermequelle
+from ..const import DOMAIN, QUELLEN_ARTEN, SUBEINTRAG_QUELLE
 from ..rechte import darf_lesen
 from ..registrierung import geraet_suchen, geraetename
 from . import (
@@ -132,6 +132,7 @@ def _eintrag(
         # Die Vorgabe, gegen die „Erweitert“ eigene Werte zeigt: Profil samt Ausrichtung.
         vorgabe=asdict(profile.vorgabe(laufzeit.konfig["profil"], laufzeit.konfig["ausrichtung"])),
         zustand=laufzeit.zustand.value,
+        heizkreis_aus=regel.heizkreis_aus(lage),
         begruendung=laufzeit.begruendung,
         empfehlung=dict(laufzeit.empfehlung) if laufzeit.empfehlung else None,
         kennwerte={
@@ -175,6 +176,8 @@ def _eintrag(
         beobachtet_seit=laufzeit.beobachtet_seit.isoformat(),
         pausiert_bis=laufzeit.pausiert_bis.isoformat() if laufzeit.pausiert_bis else None,
         entitaeten={**_entitaeten(hass, device_id), "aussen": laufzeit.aussen_entitaet()},
+        heizkurve=laufzeit.kurve_anzeige(),
+        messblock=laufzeit.messblock,
     )
     return ergebnis
 
@@ -268,6 +271,8 @@ def _uebersetzt(eintrag: dict[str, Any], woerterbuch: texte.Woerterbuch) -> dict
         neu["vorschau"] = [feld(tag, "begruendung") for tag in eintrag["vorschau"]]
     if "protokoll" in eintrag:
         neu["protokoll"] = [feld(e, "text") for e in eintrag["protokoll"]]
+    if isinstance(eintrag.get("heizkurve"), dict):
+        neu["heizkurve"] = feld(eintrag["heizkurve"], "begruendung")
     return neu
 
 
@@ -282,13 +287,19 @@ def _bereich(hass: HomeAssistant, eintrag: er.RegistryEntry | None) -> str:
     return bereich.name if bereich else ""
 
 
+def _bauart(hass: HomeAssistant, entity_id: str, ziel: str) -> dict[str, str]:
+    """Bauart einer Wärmequelle als deutsche Beschriftung; ihr Name verrät sie nicht immer."""
+    art = waermequelle.bauart(hass, entity_id) if ziel == "vorrang" else None
+    return {"bauart": QUELLEN_ARTEN[art]} if art in QUELLEN_ARTEN else {}
+
+
 def _anzeigewert(zustand: Any, art: str) -> str:
     if art != "thermostat":
         einheit = zustand.attributes.get("unit_of_measurement") or ""
-        return f"{zustand.state} {einheit}".strip()
+        return f"{zustand.state}\u202f{einheit}" if einheit else str(zustand.state)
     ist = zustand.attributes.get("current_temperature")
     ziel = zustand.attributes.get("temperature")
-    return f"{ist} °C → {ziel} °C" if ziel is not None else f"{ist} °C"
+    return f"{ist}\u202f°C → {ziel}\u202f°C" if ziel is not None else f"{ist}\u202f°C"
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/automatik/kandidaten"})
@@ -296,15 +307,8 @@ def _anzeigewert(zustand: Any, art: str) -> str:
 async def _ws_kandidaten(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Auswahllisten für den Einrichtungsdialog."""
     register = er.async_get(hass)
-    listen: dict[str, list[dict[str, str]]] = {
-        "temperatur": [],
-        "wetter": [],
-        "pv": [],
-        "pv_ist": [],
-        "personen": [],
-        "fenster": [],
-        "vorrang": [],
-    }
+    arten = ("temperatur", "wetter", "pv", "pv_ist", "personen", "fenster", "vorrang")
+    listen: dict[str, list[dict[str, str]]] = {ziel: [] for ziel in arten}
     for zustand in hass.states.async_all():
         entity_id = zustand.entity_id
         if not darf_lesen(connection.user, entity_id):
@@ -361,6 +365,7 @@ async def _ws_kandidaten(hass: HomeAssistant, connection, msg: dict[str, Any]) -
                 "wert": _anzeigewert(zustand, art),
                 "seit": (zustand.last_updated if art else zustand.last_changed).isoformat(),
                 **({"art": art} if art else {}),
+                **_bauart(hass, entity_id, ziel),
             }
         )
     # Ein ausgefallener Fühler zeigt seit Tagen denselben Wert; der Verlauf verrät es.
@@ -392,7 +397,13 @@ EINSTELLUNGEN = {
     vol.Optional("fenster"): _liste(LISTEN_MAX["fenster"]),
     vol.Optional("fenster_erkennung"): bool,
     vol.Optional("befund_melden"): bool,
+    vol.Optional("messung"): bool,
     vol.Optional("vorrang"): _liste(LISTEN_MAX["vorrang"]),
+    vol.Optional("heizkurve"): {
+        vol.Optional("aktiv"): bool,
+        vol.Optional("raeume"): _liste(LISTEN_MAX["kurve"]),
+        vol.Optional("alle"): bool,
+    },
 }
 
 

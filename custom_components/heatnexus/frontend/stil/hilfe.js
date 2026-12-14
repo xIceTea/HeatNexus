@@ -19,5 +19,5 @@ export const HILFE = `
   .hilfe-eintrag summary:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   /* Die Texte tragen Absätze und Aufzählungen als Zeilenumbruch, kein Markup. */
   .hilfe-eintrag p { margin: 6px 0 0; opacity: 0.85; white-space: pre-line; }
-  .hilfe-leer { opacity: 0.6; padding: 6px 0; }
+  .hilfe-leer { color: var(--hn-gedaempft); padding: 6px 0; }
 `;

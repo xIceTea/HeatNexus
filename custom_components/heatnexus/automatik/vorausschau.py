@@ -13,7 +13,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from .. import waermequelle
+from ..const import DOMAIN, QUELLE_IM_RAUM
 from . import (
     eingaben,
     hausmodell,
@@ -45,7 +46,8 @@ class Reihen(NamedTuple):
     at: Reihe
     heizen: Reihe
     wolken: Reihe
-    wind: Reihe
+    # Schaltreihen der Fremdwärme, die am Vorlauf vorbei in den Raum geht.
+    fremd: tuple[Reihe, ...] = ()
 
 
 def _schaltreihe(zustaende: list[Any]) -> Reihe:
@@ -62,12 +64,27 @@ class _Stundenreihen(NamedTuple):
     at: eingaben.Stundenreihe
     heizen: eingaben.Stundenreihe
     wolken: eingaben.Stundenreihe
-    wind: eingaben.Stundenreihe
+    fremd: list[eingaben.Stundenreihe]
 
     @classmethod
     def aus(cls, reihen: Reihen) -> _Stundenreihen:
         r = eingaben.Stundenreihe
-        return cls([r(raum) for raum in reihen.raeume], *map(r, reihen[1:]))
+        return cls(
+            [r(raum) for raum in reihen.raeume],
+            *map(r, reihen[1:4]),
+            [r(fremd) for fremd in reihen.fremd],
+        )
+
+
+def _liefert_fremd(fremd: list[eingaben.Stundenreihe], zeit: datetime) -> bool:
+    """Ob eine Fremdwärme im Raum in dieser Stunde lieferte."""
+    return any((reihe.mittel(zeit) or 0.0) > 0.0 for reihe in fremd)
+
+
+def fremd_tage(reihen: Reihen, zeiten: list[datetime]) -> frozenset[date]:
+    """Die Tage, denen Stunden mit Fremdwärme im Raum fehlen."""
+    fremd = [eingaben.Stundenreihe(reihe) for reihe in reihen.fremd]
+    return frozenset(z.date() for z in zeiten if fremd and _liefert_fremd(fremd, z))
 
 
 def _lernstunde(
@@ -77,7 +94,9 @@ def _lernstunde(
     zeit: datetime,
     bogen: tuple[float, float] | None,
 ) -> hausmodell.Stunde | None:
-    """Eine Stunde mit allen Werten; fehlt einer, entfällt sie."""
+    """Eine Stunde mit allen Werten; fehlt einer oder liefert ein Ofen, entfällt sie."""
+    if _liefert_fremd(reihen.fremd, zeit):
+        return None
     # Stundenmittel statt Augenblickswert: Raumfühler springen, die Pumpe zählt als Anteil der Stunde.
     at = reihen.at.mittel(zeit)
     quelle = reihen.heizen.mittel(zeit)
@@ -86,8 +105,7 @@ def _lernstunde(
     wolken = reihen.wolken.zur_stunde(zeit)
     sonne = 0.0 if bogen is None else tagesansicht.sonnenanteil(zeit.hour, *bogen, wolken)
     heizen = quelle if art == "pumpe" else max(0.0, quelle - raum)
-    wind = reihen.wind.zur_stunde(zeit)
-    return hausmodell.Stunde(raum, None, at, sonne, wind, heizen)
+    return hausmodell.Stunde(raum, None, at, sonne, heizen)
 
 
 def lernstunden(
@@ -174,7 +192,7 @@ class VorausschauMixin:
         self._modell_gelernt = None
         self._vorhersage_zuletzt = None
         self._vorhersage_bezug = None
-        self._ablage_weg = self.hass.async_create_task(
+        self._ablage_weg = self._eintragsaufgabe(
             lernablage.entfernen(self.hass, self.device_id), f"heatnexus_ablage_{self.device_id}"
         )
         self._speichern()
@@ -195,8 +213,8 @@ class VorausschauMixin:
         """Als Aufgabe lernen, damit `stoppen` sie abbrechen kann; ein laufender Lauf genügt."""
         if self._lernaufgabe is not None and not self._lernaufgabe.done():
             return
-        self._lernaufgabe = self.hass.async_create_background_task(
-            self.hausmodell_lernen(), f"heatnexus_hausmodell_{self.device_id}"
+        self._lernaufgabe = self._eintragsaufgabe(
+            self.hausmodell_lernen(), f"heatnexus_hausmodell_{self.device_id}", hintergrund=True
         )
 
     def _lernen_beenden(self) -> None:
@@ -245,8 +263,10 @@ class VorausschauMixin:
         """Eine Abfrage bis jetzt; sie endet mit sich selbst."""
         alle_mit = list(dict.fromkeys(mit))
         alle = [k for k in dict.fromkeys(einfach) if k not in alle_mit]
-        aufgabe = self.hass.async_create_background_task(
-            self._verlauf_abfragen(anfang, alle_mit, alle), f"heatnexus_verlauf_{self.device_id}"
+        aufgabe = self._eintragsaufgabe(
+            self._verlauf_abfragen(anfang, alle_mit, alle),
+            f"heatnexus_verlauf_{self.device_id}",
+            hintergrund=True,
         )
         lesung = _Lesung(anfang, frozenset(alle_mit), frozenset([*alle_mit, *alle]), aufgabe)
         self._lesung = lesung
@@ -309,7 +329,17 @@ class VorausschauMixin:
         boegen = self._sonnenboegen({z.date() for z in zeiten})
         return lernstunden(reihen, art, self.konfig["raum_art"], zeiten, boegen)
 
-    def _reihen(self, zustaende: dict[str, list[Any]], art: str, heizer: str) -> Reihen:
+    def _fremdwaerme_im_raum(self) -> list[str]:
+        """Die gewählten Fremdwärme-Quellen, deren Wärme der Vorlauf nicht zeigt."""
+        return [
+            kennung
+            for kennung in self.konfig["vorrang"]
+            if waermequelle.bauart(self.hass, kennung) in QUELLE_IM_RAUM
+        ]
+
+    def _reihen(
+        self, zustaende: dict[str, list[Any]], art: str, heizer: str, fremd: list[str]
+    ) -> Reihen:
         k, aussen = self.konfig, self.aussen_entitaet()
         wetter = zustaende.get(k["wetter"], [])
         heizen = zustaende.get(heizer, [])
@@ -318,27 +348,31 @@ class VorausschauMixin:
             nachladen.zeitreihe(zustaende.get(aussen, []), luecken=True) if aussen else [],
             _schaltreihe(heizen) if art == "pumpe" else nachladen.zeitreihe(heizen, luecken=True),
             nachladen.zeitreihe(wetter, "cloud_coverage", luecken=True),
-            nachladen.zeitreihe(wetter, "wind_speed", luecken=True),
+            tuple(_schaltreihe(zustaende.get(kennung, [])) for kennung in fremd),
         )
 
-    async def _lerndaten(self) -> tuple[str, dict[date, list[hausmodell.Stunde]]] | None:
-        """Die Heizart und die Stunden der letzten 14 Tage aus dem Verlauf, je Tag."""
+    async def _lerndaten(
+        self,
+    ) -> tuple[str, dict[date, list[hausmodell.Stunde]], frozenset[date]] | None:
+        """Heizart, Stunden der letzten 14 Tage je Tag und die Tage mit Fremdwärme im Raum."""
         quellen = self._heizquellen()
         if not quellen:
             return None
         k, aussen = self.konfig, self.aussen_entitaet()
         thermostate = [r for r in k["raeume"] if eingaben.ist_thermostat(r)]
         einfach = [r for r in k["raeume"] if r not in thermostate]
-        einfach += [entitaet for _, entitaet in quellen] + ([aussen] if aussen else [])
+        fremd = self._fremdwaerme_im_raum()
+        einfach += [entitaet for _, entitaet in quellen] + ([aussen] if aussen else []) + fremd
         jetzt = dt_util.now()
         zustaende = await self._verlauf_lesen([k["wetter"], *thermostate], einfach, jetzt)
         if not zustaende:
             return None
         # Hat der Vorlauf keinen Verlauf, zählt die Pumpe.
         for art, heizer in quellen:
-            reihen = self._reihen(zustaende, art, heizer)
+            reihen = self._reihen(zustaende, art, heizer, fremd)
             if any(wert is not None for _, wert in reihen.heizen):
-                return art, self._je_tag(reihen, art, _lernzeiten(jetzt.date()))
+                zeiten = _lernzeiten(jetzt.date())
+                return art, self._je_tag(reihen, art, zeiten), fremd_tage(reihen, zeiten)
         return None
 
     def _mit_fehlern(
@@ -404,11 +438,15 @@ class VorausschauMixin:
         self._speichern()
 
     async def _mit_ablage(
-        self, heiz_art: str, aus_verlauf: dict[date, list[hausmodell.Stunde]]
+        self,
+        heiz_art: str,
+        aus_verlauf: dict[date, list[hausmodell.Stunde]],
+        fremd: frozenset[date] = frozenset(),
     ) -> dict[date, list[hausmodell.Stunde]]:
         """Der Verlauf, ergänzt um abgelegte Tage; danach abgelegt.
 
-        Je Tag gilt die Fassung mit mehr Stunden, bei Gleichstand die Aufzeichnung.
+        Je Tag gilt die Fassung mit mehr Stunden, bei Gleichstand die Aufzeichnung. An Tagen mit
+        Fremdwärme im Raum gilt nur die Aufzeichnung: Nur sie kennt die Stunden, die wegfallen.
         """
         if (weg := self._ablage_weg) is not None:
             # Geschützt: Ein Abbruch dieses Laufs bricht das Löschen nicht mit ab.
@@ -427,7 +465,7 @@ class VorausschauMixin:
         heute = dt_util.now().date()
         erster = heute - timedelta(days=LERNTAGE)
         abgelegt = await lernablage.laden(self.hass, self.device_id, heiz_art)
-        tage = {t: s for t, s in abgelegt.items() if erster <= t < heute}
+        tage = {t: s for t, s in abgelegt.items() if erster <= t < heute and t not in fremd}
         for tag, stunden in aus_verlauf.items():
             if len(stunden) >= len(tage.get(tag, [])):
                 tage[tag] = stunden
@@ -480,7 +518,7 @@ class VorausschauMixin:
             if at is None or ziel is None:
                 return None
             anteil = sonne[zeit.hour] if zeit.hour < len(sonne) else 0.0
-            eingaenge.append(vorhersage.Stundeneingang(zeit, at, anteil, stunde.get("wind"), ziel))
+            eingaenge.append(vorhersage.Stundeneingang(zeit, at, anteil, ziel))
             zeit += timedelta(hours=1)
         return eingaenge or None
 

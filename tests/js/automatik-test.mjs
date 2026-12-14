@@ -67,15 +67,16 @@ assert.deepEqual(
     "tau_h",
   ]
 );
-assert.equal(Object.keys(ZUSTAENDE).length, 10);
+assert.equal(Object.keys(ZUSTAENDE).length, 11);
 
 // Abweichung der Räume von ihrem Ziel, mit echtem Minuszeichen.
 assert.equal(kelvin(-0.14), "−0,1 K");
 assert.equal(kelvin(0.5), "+0,5 K");
 assert.equal(kelvin(null), "–");
-assert.equal(raumzeile({ name: "Bad", wert: 20.8, ziel: 21, heizt: true }), "Bad 20,8 °C → 21,0 °C · heizt");
-assert.equal(raumzeile({ name: "Küche", wert: 18.9, ziel: null, heizt: null }), "Küche 18,9 °C");
-assert.equal(raumzeile({ name: "Bad", wert: 20.1, ziel: null, heizt: false, aus: true }), "Bad 20,1 °C · aus");
+// Zwischen Zahl und °C ein schmales geschütztes Leerzeichen (U+202F); es trennt nicht am Zeilenende.
+assert.equal(raumzeile({ name: "Bad", wert: 20.8, ziel: 21, heizt: true }), "Bad 20,8 °C → 21,0 °C · heizt");
+assert.equal(raumzeile({ name: "Küche", wert: 18.9, ziel: null, heizt: null }), "Küche 18,9 °C");
+assert.equal(raumzeile({ name: "Bad", wert: 20.1, ziel: null, heizt: false, aus: true }), "Bad 20,1 °C · aus");
 
 // Temperaturen: gemessen bis jetzt, angepasste Prognose ab jetzt, Heizgrenze.
 const mitTemperatur = tagesleisteSvg(
@@ -177,13 +178,13 @@ const tagMitWerten = {
 };
 assert.deepEqual(tagesleisteTipp(tagMitWerten, 10), [
   "10:00 · Sonnentag",
-  "Außen gemessen 12,9 °C",
-  "Außen Prognose 13,8 °C",
-  "gedämpfte AT 12,4 °C",
-  "Räume 20,6 °C",
+  "Außen gemessen 12,9\u202f°C",
+  "Außen Prognose 13,8\u202f°C",
+  "gedämpfte AT 12,4\u202f°C",
+  "Räume 20,6\u202f°C",
   "Sonne 50 %",
 ]);
-assert.deepEqual(tagesleisteTipp(tagMitWerten, 20), ["20:00 · Programm", "Außen Prognose 18,1 °C"]);
+assert.deepEqual(tagesleisteTipp(tagMitWerten, 20), ["20:00 · Programm", "Außen Prognose 18,1\u202f°C"]);
 assert.deepEqual(tagesleisteTipp({}, 5), ["05:00"]);
 // Skalen der Kennwerte: Lage eines Werts in Prozent, an den Rändern begrenzt.
 // Kasten einer Stunde: nur Protokolleinträge von heute aus dieser Stunde.
@@ -202,9 +203,9 @@ const kasten = stundenKasten(
 assert.equal(kasten[0], "07:00–08:00 · Sonnentag");
 assert.ok(kasten.includes("07:30 Sonnenquote 82 % – 21,0 °C bis 16:54."));
 assert.ok(!kasten.some((z) => z.startsWith("09:10")));
-assert.ok(kasten.includes("Vorrangquelle lieferte"));
-assert.ok(kasten.includes("Außen gemessen 9,3 °C"));
-assert.ok(kasten.includes("Räume 20,5 °C"));
+assert.ok(kasten.includes("Fremdwärmequelle lieferte"));
+assert.ok(kasten.includes("Außen gemessen 9,3\u202f°C"));
+assert.ok(kasten.includes("Räume 20,5\u202f°C"));
 assert.equal(stundenKasten({ stunden: [] }, 23, [])[0], "23:00–24:00 · Programm");
 
 const kennwerte = await import(new URL("./kennwerte.js", pathToFileURL(process.argv[2])).href);
@@ -223,9 +224,9 @@ assert.equal(zeit.uhrzeitText(sieben, { ...utc, config: { time_zone: "Asia/Tokyo
 assert.match(zeit.uhrzeitText(sieben, { ...utc, locale: { language: "en", time_format: "12" } }), /^05:00\s?AM$/i);
 assert.equal(zeit.uhrzeitText(sieben, { ...utc, locale: { language: "en", time_format: "24" } }), "05:00");
 assert.equal(zeit.uhrzeitText(sieben, { config: { time_zone: "Kein/Ort" }, locale: { language: "de" } }).length, 5);
-// Ein vergangener Tastendruck: heute nur die Uhrzeit, sonst mit Datum, das Jahr nur wenn es abweicht.
+// Ein vergangener Tastendruck: heute nur die Uhrzeit, sonst Datum mit Jahr.
 assert.equal(zeit.zeitpunktText(sieben, utc, new Date("2026-09-28T20:00:00Z")), "05:00");
-assert.equal(zeit.zeitpunktText(sieben, utc, new Date("2026-10-25T08:00:00Z")), "28.9. 05:00");
+assert.equal(zeit.zeitpunktText(sieben, utc, new Date("2026-10-25T08:00:00Z")), "28.9.2026 05:00");
 assert.equal(zeit.zeitpunktText(sieben, utc, new Date("2027-01-02T08:00:00Z")), "28.9.2026 05:00");
 assert.equal(zeit.zeitzone({ ...utc, locale: { time_zone: "local" } }), undefined);
 assert.equal(zeit.zeitzone(utc), "UTC");
@@ -261,11 +262,12 @@ assert.equal(aussage({ name: "beginn", wert: "11:21", schwelle: "16:16" }), "Son
 assert.equal(aussage({ name: "beginn", erfuellt: false, wert: "05:01", schwelle: "07:31" }), "Sonnenfenster ab 07:31");
 assert.equal(aussage({ name: "beginn", erfuellt: false, wert: "16:21", schwelle: "16:16" }), "Sonnenfenster vorbei (16:16)");
 assert.equal(aussage({ name: "vorrang", wert: 9.6, quelle: "Solaranlage" }), "Solaranlage liefert seit 10 min");
-assert.equal(aussage({ name: "vorrang", erfuellt: false, wert: 70.1 }), "Vorrangquelle liefert nicht");
+assert.equal(aussage({ name: "vorrang", erfuellt: false, wert: 70.1 }), "Fremdwärmequelle liefert nicht");
 assert.equal(aussage({ name: "raeume", wert: 0.2 }), "Räume 0,2 K über Ziel");
 assert.equal(aussage({ name: "raeume", erfuellt: false, wert: -1 }), "Räume 1,0 K unter Ziel");
 assert.equal(aussage({ name: "raeume", wert: -0.04 }), "Räume am Ziel");
 assert.equal(aussage({ name: "thermostate", erfuellt: false }), "Thermostate fordern Wärme");
+assert.equal(aussage({ name: "tagesmittel", wert: 12.4, schwelle: 15 }), "Tagesmittel 12,4 °C (Grenze 15,0 °C)");
 assert.equal(aussage({ name: "sonne", erfuellt: false, wert: 36.9, schwelle: 40 }), "Sonne 37 % (ab 40 %)");
 assert.equal(aussage({ name: "programmwahl", wert: 1 }), "Betriebswahl Heizprogramm 1");
 assert.equal(aussage({ name: "programmwahl", erfuellt: false, wert: 0 }), "Betriebswahl Standby");

@@ -29,6 +29,7 @@ export const RASTER = `
     align-items: stretch;
   }
   .raster > * { grid-column: span var(--breite, 1); min-width: 0; }
+  .raster > .voll { grid-column: 1 / -1; }
   /* Der Inhalt bleibt oben, auch wenn die Karte für die Zeile mitwächst. */
   .karte { display: flex; flex-direction: column; }
   .raster > .karte + .karte { margin-top: 0; }
