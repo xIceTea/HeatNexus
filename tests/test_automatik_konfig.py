@@ -239,6 +239,23 @@ def test_die_heizkurve_ist_ab_werk_aus_und_nimmt_nur_thermostate(konfig):
     assert k["heizkurve"]["seit"] == "2026-12-01T10:00:00+01:00"
 
 
+VORLAUF = {
+    "von": "2026-12-02T10:00:00+01:00",
+    "bis": "2026-12-09T10:00:00+01:00",
+    "tage": 3,
+    "grund": None,
+}
+
+
+def test_das_nachspiel_bleibt_nur_bei_eingeschalteter_heizkurve(konfig):
+    an = {"aktiv": True, "raeume": ["climate.bad"], "seit": VORLAUF["bis"], "vorlauf": VORLAUF}
+    assert konfig.pruefen(roh(heizkurve=an))["heizkurve"]["vorlauf"] == VORLAUF
+    aus = konfig.pruefen(roh(heizkurve={**an, "aktiv": False}))["heizkurve"]
+    assert "vorlauf" not in aus
+    kaputt = {**an, "vorlauf": {**VORLAUF, "tage": 9}}
+    assert "vorlauf" not in konfig.pruefen(roh(heizkurve=kaputt))["heizkurve"]
+
+
 def test_ohne_thermostat_bleibt_die_heizkurve_aus(konfig):
     k = konfig.pruefen(roh(heizkurve={"aktiv": True, "raeume": ["sensor.flur"]}))
     assert k["heizkurve"]["aktiv"] is False

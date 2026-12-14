@@ -313,6 +313,33 @@ def test_zusammenfuehren_setzt_den_beginn_nur_beim_einschalten():
     assert _kurve_zusammenfuehren({}, {"modus": "schalten"}, jetzt) == {"modus": "schalten"}
 
 
+def test_aus_und_wieder_an_verwirft_das_nachspiel():
+    """Alte Tage gelten nicht für einen neuen Beginn; ohne neues Nachspiel sind es sieben Tage."""
+    from datetime import UTC, datetime
+
+    from custom_components.heatnexus.automatik.verwaltung import _kurve_zusammenfuehren
+
+    jetzt = datetime(2026, 12, 9, 10, tzinfo=UTC)
+    vorlauf = {
+        "von": "2026-11-24T10:00:00+00:00",
+        "bis": "2026-12-01T10:00:00+00:00",
+        "tage": 7,
+        "grund": None,
+    }
+    an = {"aktiv": True, "raeume": RAEUME, "seit": vorlauf["bis"], "vorlauf": vorlauf}
+    weiter = _kurve_zusammenfuehren({"heizkurve": an}, {"heizkurve": {"alle": True}}, jetzt)
+    assert weiter["heizkurve"]["vorlauf"] == vorlauf
+    aus = _kurve_zusammenfuehren({"heizkurve": an}, {"heizkurve": {"aktiv": False}}, jetzt)
+    wieder = _kurve_zusammenfuehren(aus, {"heizkurve": {"aktiv": True}}, jetzt)
+    assert "vorlauf" not in wieder["heizkurve"]
+    neu_an = {**an, "aktiv": True}
+    direkt = _kurve_zusammenfuehren(
+        {"heizkurve": {**an, "aktiv": False}}, {"heizkurve": neu_an}, jetzt
+    )
+    assert "vorlauf" not in direkt["heizkurve"]
+    assert direkt["heizkurve"]["seit"] == jetzt.isoformat()
+
+
 async def test_sicherheit_ohne_eingriff_haelt_die_heizkurve_an(hass, szenario, monkeypatch):
     from custom_components.heatnexus.automatik import regel
 

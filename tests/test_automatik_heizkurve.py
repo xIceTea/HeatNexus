@@ -359,6 +359,91 @@ def test_die_ersten_sieben_tage_schreibt_sie_nicht(m):
     assert m.schreibt_ab(START) == START + timedelta(days=7)
 
 
+# --- Nachspiel aus dem Verlauf ----------------------------------------------
+
+SEIT = datetime(2026, 12, 9, 12, 0, tzinfo=TZ)
+
+
+def nachspiel(m, proben, tage=7, umfeld=None):
+    """Die Takte der `tage` 24-h-Blöcke vor `SEIT`; `proben` und `umfeld` auch als Funktion der Zeit."""
+    umfeld = umfeld or {}
+    zeiten = []
+    zeit = SEIT - timedelta(days=tage)
+    while zeit < SEIT:
+        zeiten.append(zeit)
+        zeit += TAKT
+    je_takt = [proben(z) if callable(proben) else proben for z in zeiten]
+    umfelder = [
+        m.Umfeld(jetzt=z, grenze_k=-1.0, **(umfeld(z) if callable(umfeld) else umfeld))
+        for z in zeiten
+    ]
+    return m.nachspielen(SEIT, je_takt, umfelder), je_takt, umfelder
+
+
+def test_sieben_volle_bloecke_schreiben_ab_dem_einschalten(m):
+    (_, _, tage), _, _ = nachspiel(m, ruhig(m))
+    assert tage == 7
+    assert m.schreibt_ab(SEIT, tage) == SEIT
+
+
+def test_drei_volle_bloecke_schreiben_vier_tage_spaeter(m):
+    (_, _, tage), _, _ = nachspiel(m, ruhig(m), tage=3)
+    assert tage == 3
+    assert m.schreibt_ab(SEIT, tage) == SEIT + timedelta(days=4)
+
+
+def test_ein_block_unter_drei_vierteln_zaehlt_nicht(m):
+    """Im jüngsten Block fehlen sieben Stunden, im ältesten sechs: genau drei Viertel zählen noch."""
+    weg = {"bad": probe(m, gueltig=False), "kueche": probe(m, gueltig=False)}
+
+    def proben(zeit):
+        alter = SEIT - zeit
+        if alter <= timedelta(hours=7) or timedelta(days=6, hours=18) < alter:
+            return weg
+        return ruhig(m)
+
+    (_, _, tage), _, _ = nachspiel(m, proben)
+    assert tage == 6
+    assert m.VORLAUF_ABDECKUNG == 0.75
+
+
+def test_die_haelfte_der_raeume_genuegt_fuer_einen_takt(m):
+    proben = {"bad": probe(m, anf=30.0), "kueche": probe(m, gueltig=False)}
+    (_, _, tage), _, _ = nachspiel(m, proben, tage=1)
+    assert tage == 1
+
+
+def test_das_nachspiel_rechnet_wie_der_betrieb_takt_fuer_takt(m):
+    (stand, schritte, _), je_takt, umfelder = nachspiel(m, ruhig(m), tage=2)
+    betrieb, spuren, gesehen = m.Stand(), m.Spuren(), []
+    for proben, u in zip(je_takt, umfelder, strict=True):
+        ergebnis = m.takt(betrieb, spuren, proben, u)
+        betrieb, spuren = ergebnis.stand, ergebnis.spuren
+        if ergebnis.schritt:
+            gesehen.append((u.jetzt, ergebnis.begruendung, betrieb.verschiebung))
+    assert stand == betrieb
+    assert list(schritte) == gesehen
+    assert stand.verschiebung == -1.0
+    assert [t["datum"] for t in stand.tage] == ["2026-12-07", "2026-12-08"]
+
+
+@pytest.mark.parametrize("umfeld", [{"warten": "Absenkbetrieb"}, {"warten": "Automatik pausiert"}])
+def test_im_absenkbetrieb_und_beim_warten_macht_das_nachspiel_keinen_schritt(m, umfeld):
+    (stand, schritte, tage), _, _ = nachspiel(m, ruhig(m), umfeld=umfeld)
+    assert schritte == ()
+    assert stand.verschiebung == 0.0
+    assert tage == 7
+
+
+def test_ein_anderer_eingriff_setzt_das_nachspiel_auf_null(m):
+    def umfeld(zeit):
+        return {"zuruecksetzen": "Heizpause"} if SEIT - zeit <= timedelta(hours=1) else {}
+
+    (stand, schritte, _), _, _ = nachspiel(m, ruhig(m), tage=2, umfeld=umfeld)
+    assert schritte[-1][1] == "Heizpause – Heizkurve beginnt danach neu."
+    assert stand.verschiebung == 0.0
+
+
 @pytest.mark.parametrize(
     ("verschiebung", "bezug", "at", "erwartet"),
     [

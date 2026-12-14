@@ -6,7 +6,7 @@ solange alle Räume ihr Ziel halten, und hebt, sobald ein Raum voll anfordert un
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 import math
@@ -30,6 +30,9 @@ NACHWAERME = timedelta(hours=12)
 # Ein voller Tag gilt, wenn der Raum in drei Vierteln der Takte gezählt war.
 TAG_ABDECKUNG = 0.75
 STOERUNG_ANTEIL = 0.75
+# Ein 24-h-Block des Nachspiels zählt, wenn in drei Vierteln seiner Takte die Hälfte der Räume zählte.
+VORLAUF_ABDECKUNG = 0.75
+TAG = timedelta(days=1)
 
 
 @dataclass(frozen=True)
@@ -201,9 +204,11 @@ def spielraum(
     return SPIELRAUM_KLEIN_K if klein or erste_woche else SPIELRAUM_K
 
 
-def schreibt_ab(seit: datetime | None) -> datetime | None:
-    """Ab wann die Heizkurve schreibt; davor rechnet sie nur."""
-    return None if seit is None else seit + timedelta(days=HAETTE_TAGE)
+def schreibt_ab(seit: datetime | None, tage: int = 0) -> datetime | None:
+    """Ab wann die Heizkurve schreibt; davor rechnet sie nur. Nachgespielte Tage zählen mit."""
+    if seit is None:
+        return None
+    return seit + timedelta(days=HAETTE_TAGE - max(0, min(tage, HAETTE_TAGE)))
 
 
 def wirksam(
@@ -607,6 +612,41 @@ def takt(
         fuehrend_anteil=bild.mittel.get(bild.fuehrend) if bild.fuehrend else None,
         hinweise=_hinweise(stand, t),
     )
+
+
+# --- Nachspiel --------------------------------------------------------------
+
+
+def _haelfte_zaehlt(proben: Mapping[str, Probe]) -> bool:
+    """Wie beim Senken: Mindestens die Hälfte der Räume zählt."""
+    return bool(proben) and 2 * sum(1 for p in proben.values() if p.zaehlt) >= len(proben)
+
+
+def nachspielen(
+    seit: datetime,
+    proben_je_takt: Sequence[Mapping[str, Probe]],
+    umfeld_je_takt: Sequence[Umfeld],
+    stand: Stand | None = None,
+    s: Schwellen | None = None,
+) -> tuple[Stand, tuple[tuple[datetime, str, float], ...], int]:
+    """Die Takte vor `seit` durch dieselbe Regel: Stand, Schritte (Zeit, Begründung, Verschiebung), Tage.
+
+    Gezählt werden die 24-h-Blöcke rückwärts ab `seit`, die `VORLAUF_ABDECKUNG` erreichen.
+    """
+    s = s or Schwellen()
+    stand, spuren = stand or Stand(), Spuren()
+    schritte: list[tuple[datetime, str, float]] = []
+    gezaehlt = [0] * HAETTE_TAGE
+    for proben, u in zip(proben_je_takt, umfeld_je_takt, strict=True):
+        ergebnis = takt(stand, spuren, proben, u, s)
+        stand, spuren = ergebnis.stand, ergebnis.spuren
+        if ergebnis.schritt:
+            schritte.append((u.jetzt, ergebnis.begruendung, stand.verschiebung))
+        block = (seit - u.jetzt - timedelta(microseconds=1)) // TAG
+        if 0 <= block < HAETTE_TAGE and _haelfte_zaehlt(proben):
+            gezaehlt[block] += 1
+    noetig = VORLAUF_ABDECKUNG * (TAG / s.takt)
+    return stand, tuple(schritte), sum(1 for n in gezaehlt if n >= noetig)
 
 
 # --- Store ------------------------------------------------------------------
