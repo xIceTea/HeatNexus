@@ -151,8 +151,8 @@ def test_marken_ohne_quelle_bleiben_ohne_tooltip(werte):
 
 def test_die_raumtemperatur_kommt_vom_thermostat(werte):
     """Ohne Entität für `0/1` zeigt das Schaubild das Attribut des Thermostats, ohne Fühler nichts."""
-    assert werte["raum_bild"] == ["Raum 21.5 °C"]
-    assert werte["raum_leiste"] == [[[], ["Raum21.5 °C"]]]
+    assert werte["raum_bild"] == ["Raum 21.5\u202f°C"]
+    assert werte["raum_leiste"] == [[[], ["Raum21.5\u202f°C"]]]
     assert werte["raum_ohne_fuehler"] == []
 
 
