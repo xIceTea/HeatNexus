@@ -12,7 +12,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
 
-Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modbus TCP. Diese Abfragen erscheinen nicht im Zugriffsprotokoll des Touch. Die adaptive Heizkurve spielt beim Einschalten die Woche davor aus dem Rekorder nach und schreibt danach sofort.
+Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modbus TCP. Damit bekommt das Touch weniger HTTP-Anfragen. Die adaptive Heizkurve spielt beim Einschalten die Woche davor aus dem Rekorder nach und schreibt danach sofort.
 
 ### Neu
 
