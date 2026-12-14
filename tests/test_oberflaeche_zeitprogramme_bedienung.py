@@ -346,7 +346,7 @@ def test_getrennt_sortiert_je_karte(befund):
 
 def test_getrennte_karten_sind_eine_spalte_breit_und_uebersetzt(befund):
     getrennt = _abschnitt(befund, "getrennt")
-    assert set(getrennt["breiten"]) == {1}
+    assert set(getrennt["breiten"]) == {"1"}
     assert getrennt["englisch"][:2] == ["Heizkreis · Heating", "Heizkreis · Circulation"]
 
 

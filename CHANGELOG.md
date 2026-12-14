@@ -47,6 +47,7 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 - Karten haben in allen Reitern denselben Innenabstand.
 - Der farbige Schriftzug trägt die Farben des Zeichens.
 - Im ganzen Panel bleiben Zahl und Einheit beim Zeilenumbruch zusammen.
+- Zeitprogramme stehen auf breiten Bildschirmen zu zweit nebeneinander, ohne leere Spalte daneben.
 
 **Einrichtung**
 - Der Hilfetext zum Panel nennt, was sonst fehlt.

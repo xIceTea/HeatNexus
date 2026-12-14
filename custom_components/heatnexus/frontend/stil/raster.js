@@ -25,7 +25,7 @@ export const RASTER = `
     display: grid;
     gap: 16px;
     padding: 16px;
-    grid-template-columns: var(--raster-spalten, repeat(auto-fill, minmax(320px, 1fr)));
+    grid-template-columns: var(--raster-spalten, repeat(auto-fill, minmax(var(--raster-spalte, 320px), 1fr)));
     align-items: stretch;
   }
   .raster > * { grid-column: span var(--breite, 1); min-width: 0; }

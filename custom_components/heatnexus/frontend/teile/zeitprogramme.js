@@ -51,6 +51,8 @@ const istLeer = (bloecke) => bloecke.every((block) => !block.punkte.length);
 
 // Jetzt-Linie und „ab HH:MM“ rücken auch dann vor, wenn sich an der Anlage nichts ändert.
 const UHR_TAKT_MS = 60 * 1000;
+// Mindestbreite einer Spalte in Pixeln, wenn Heizen, Warmwasser und Zirkulation eine Karte teilen.
+const ZP_SPALTE = 460;
 
 // Gelesene Blöcke je Attribut: Home Assistant ersetzt das Attribut bei jeder Änderung;
 // solange es dasselbe ist, gilt auch das Gelesene. Die Nummer kennzeichnet den Stand.
@@ -78,7 +80,8 @@ export const ZeitprogrammeMixin = (Basis) =>
         id: `zeitprogramme:${stueck.kennung || stueck.teil}`,
         titel: stueck.titel || this._teilTitel(stueck),
         knoten: this._teilKarte({ ...stueck, sprache: anlage.sprache }),
-        breite: getrennt ? 1 : 2,
+        // Zusammen braucht eine Karte Platz für mehrere Programme; zwei passen ab 936 px nebeneinander.
+        spalte: getrennt ? 0 : ZP_SPALTE,
       }))
     );
     // Läuft nach den Bindungen der Karten, damit deren Markierung schon steht.

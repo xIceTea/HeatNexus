@@ -123,6 +123,9 @@ export const AnordnenMixin = (Basis) =>
     if (spalten > 0) {
       raster.style.setProperty("--raster-spalten", `repeat(${spalten}, minmax(0, 1fr))`);
     }
+    // Karten mit breitem Inhalt bringen ihre Mindestspalte mit; das Raster nimmt die größte.
+    const spalte = Math.max(0, ...vorhanden.map((karte) => karte.spalte || 0));
+    if (spalte) raster.style.setProperty("--raster-spalte", `${spalte}px`);
     const versteckt = new Set(anordnung.versteckt || []);
     const breiten = anordnung.breite || {};
 
