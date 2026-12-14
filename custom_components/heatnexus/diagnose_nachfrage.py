@@ -1,6 +1,7 @@
 """Was der Diagnoseexport eigens bei der Steuerung nachfragt.
 
-Nur beim Erstellen des Exports, nie im Abruf: Am InfoWIN Touch kostet jede Anfrage eine Protokollzeile.
+Nur beim Erstellen des Exports, die Moduluhren zusätzlich alle paar Stunden für den Hinweis
+in `moduluhren.py`: Am InfoWIN Touch kostet jede Anfrage eine Protokollzeile.
 """
 
 from __future__ import annotations
@@ -40,11 +41,10 @@ async def moduluhren(client, werte: dict, jetzt: datetime | None = None) -> dict
     for praefix in _module(getattr(client, "oids", None) or ()):
         datum = await _wert(client, werte, f"{praefix}/{DATUM}/0")
         uhrzeit = await _wert(client, werte, f"{praefix}/{UHRZEIT}/0")
-        zeit = _zeit(datum, uhrzeit)
         uhren[praefix] = {
             "datum": datum,
             "uhrzeit": uhrzeit,
-            "abweichung_s": round((zeit - jetzt).total_seconds()) if zeit else None,
+            "abweichung_s": _abweichung(datum, uhrzeit, jetzt),
         }
     return uhren
 
@@ -75,6 +75,22 @@ async def _wert(client, werte: dict, oid: str) -> str | None:
     if status != 200 or not isinstance(daten, dict):
         return None
     return client._wert_oder_none(daten.get("value"))
+
+
+def _abweichung(datum: str | None, uhrzeit: str | None, jetzt: datetime) -> int | None:
+    """Sekunden vor (positiv) oder nach Home Assistant; ohne Datum nur die Tageszeit, auf ±12 h gefaltet."""
+    if (zeit := _zeit(datum, uhrzeit)) is not None:
+        return round((zeit - jetzt).total_seconds())
+    if datum is not None:
+        return None
+    try:
+        tageszeit = datetime.strptime(str(uhrzeit), "%H:%M")
+    except ValueError:
+        return None
+    sekunden = (
+        (tageszeit.hour - jetzt.hour) * 3600 + (tageszeit.minute - jetzt.minute) * 60 - jetzt.second
+    )
+    return (sekunden + 43200) % 86400 - 43200
 
 
 def _zeit(datum: str | None, uhrzeit: str | None) -> datetime | None:

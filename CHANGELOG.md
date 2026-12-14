@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Reparaturen**
+- Ein Hinweis meldet Module, deren Uhr mehr als 5 Minuten falsch geht ([#140](https://github.com/xIceTea/HeatNexus/discussions/140)).
+
 ### Geändert
 
 **Auswertung**
