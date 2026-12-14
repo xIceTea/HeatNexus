@@ -24,7 +24,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN 2: Die Laufzeit je Start zeigt unter einer Stunde einen Hinweis.
 
 **Einrichtung**
-- Der Hilfetext zum Panel nennt, was ohne Panel fehlt.
+- Der Hilfetext zum Panel nennt, was sonst fehlt.
 
 ## [1.17.0] - 2026-12-14
 
