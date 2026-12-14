@@ -1,13 +1,6 @@
 """Das Bild „So hängt es zusammen“ der README erzeugen, dunkel und hell, auf Deutsch und Englisch.
 
-Eine Kette aus drei gleichen Knoten im Bau des Zeichens: Home Assistant, Bediengerät, Anlage.
-Zeichen und Verlauf kommen aus `assets/zeichen.svg`, Grund und Schrift aus den Werten von
-`tools/build_zeichen.py`, die helle Fassung aus `docs/assets/css/heatnexus.css`. Die Schrift
-ist Manrope als Umriss, denn ein SVG im `<img>` lädt keine Schrift nach.
-
-    python tools/build_verbindung.py
-
-Voraussetzung sind fontTools, Playwright und Microsoft Edge; die Laufweite misst der Browser.
+Aufruf `python tools/build_verbindung.py`; braucht fontTools, Playwright und Microsoft Edge.
 """
 
 from __future__ import annotations
