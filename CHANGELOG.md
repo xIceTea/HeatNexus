@@ -6,6 +6,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 Vorabversionen tragen ein Suffix (`0.1.0-beta.1`) und erscheinen in HACS nur,
 wenn dort Vorabversionen zugelassen sind.
 
+## [Unveröffentlicht]
+
+### Neu
+
+**Verbindung**
+- Am InfoWIN Touch ab 3.3.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP.
+- AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen kommen ab Touch 3.6.2 über Modbus TCP.
+
 ## [1.17.0] - 2026-12-14
 
 ### Highlight: Schonender Abruf am InfoWIN Touch, Menüansicht und Lager
@@ -101,10 +109,6 @@ HeatNexus fragt das InfoWIN Touch so sparsam ab, dass das Zugriffsprotokoll klei
 - Der Diagnose-Export nennt, welche Werte nach den Einstellungen der Anlage entfallen und warum.
 - InfoWIN Touch: Der Diagnose-Export nennt Abstand und Tage bis zum Hinweis.
 - Die Sonde liest eine Anlage auch über Modbus TCP ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
-
-**Verbindung**
-- Am InfoWIN Touch ab 3.1.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP.
-- AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen kommen ab Touch 3.6.2 über Modbus TCP.
 
 ### Geändert
 
