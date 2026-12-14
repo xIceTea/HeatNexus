@@ -205,14 +205,14 @@ def zusammenfassung(
             "Betriebsart des Heizkreises fehlt im Verlauf. "
             f"Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
         )
-    zeitraum, tage = f"{von:%d.%m.}–{bis:%d.%m.}", vorlauf.get("tage", 0)
+    erster, letzter, tage = f"{von:%d.%m.}", f"{bis:%d.%m.}", vorlauf.get("tage", 0)
     if ab <= jetzt:
         return (
-            f"Aus dem Verlauf nachgespielt: {zeitraum}, {tage} von 7 Tagen gezählt. "
+            f"Aus dem Verlauf nachgespielt: {erster}–{letzter}, {tage} von 7 Tagen gezählt. "
             "Die Automatik schreibt die Heizkurve ab sofort."
         )
     return (
-        f"Aus dem Verlauf nachgespielt: {zeitraum}, {tage} von 7 Tagen gezählt. "
+        f"Aus dem Verlauf nachgespielt: {erster}–{letzter}, {tage} von 7 Tagen gezählt. "
         f"Die Automatik schreibt die Heizkurve ab {datum}."
     )
 
