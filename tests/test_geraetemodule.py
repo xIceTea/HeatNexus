@@ -371,3 +371,31 @@ def test_keine_zwei_tasten_eines_geraets_heissen_gleich(geraete):
     for modul in geraete.MODULE:
         namen = [e["name"] for e in modul.ENTITAETEN if e.get("platform") == "button"]
         assert len(namen) == len(set(namen)), modul.__name__
+
+
+@pytest.mark.parametrize(
+    ("fct_type", "adresse", "name"),
+    [
+        (9, "20/102", "Thermoelement Reserve"),
+        (25, "20/102", "Aschetemperatur"),
+        (9, "43/26", "Solltemperatur Brennkammer"),
+        (25, "39/38", "Stokerschnecke Motorstrom"),
+        (7, "51/15", "Abtaubedarfsankündigung"),
+        (26, "54/42", "Stellgrad Pumpe"),
+        (16, "20/123", "Verbraucher Sollwerte Puffer"),
+    ],
+)
+def test_werte_ohne_herstellernamen_heissen_wie_in_windhagers_texten(
+    geraete, fct_type, adresse, name
+):
+    """Die Gerätetabelle führt diese Adressen nicht; ohne Eintrag hießen sie nach ihrer Adresse."""
+    assert geraete.NAMEN[fct_type][adresse] == name
+
+
+def test_der_zustand_der_bivalenz_hat_auswahltexte():
+    """Die Herstellerdatei führt für `54/21` keine Tabelle; ohne eine wird es ein Zahlensensor."""
+    from custom_components.heatnexus.device_db import get_enum
+
+    assert get_enum("54/21")[2] == "Nur Wärmepumpe"
+    assert get_enum("54/21", "en")[2] == "Heat pump only"
+    assert len(get_enum("54/21", "nl")) == 5

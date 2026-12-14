@@ -619,6 +619,9 @@
   "info": "Maximum burnout time exceeded",
   "text": "Combustion chamber temperature too low"
  },
+ "FE333": {
+  "text": "Combustion chamber temperature too low"
+ },
  "FE338": {
   "info": "Follow operating manual",
   "text": "Communcation to precipitator interrupted"
@@ -890,5 +893,8 @@
  "IN599": {
   "info": "System offline",
   "text": "System connection and monitoring disabled. The connection can be restored on the Windhager Connect management page."
+ },
+ "IN604": {
+  "text": "Fatal error heat generator status = 3"
  }
 }

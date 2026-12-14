@@ -93,7 +93,8 @@ def test_fremdsprache_nimmt_namen_und_auswahltexte_der_herstellerdatei(generator
         "en",
     )
     assert sprache["names"] == {"0/0": "Outside temperature", "0/1": "Room temperature"}
-    assert sprache["enums"] == {"9/75": {"1": "On"}}
+    assert sprache["enums"]["9/75"] == {"1": "On"}
+    assert sprache["enums"]["54/21"]["2"] == "Heat pump only"
 
 
 def test_standby_an_der_heizgrenze_hat_einen_eigenen_text(generator):

@@ -8,7 +8,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers import config_validation as cv
 import voluptuous as vol
 
-from ..client.gemeinsam import gnmn_aus_oid
+from ..client.gemeinsam import gnmn_aus_oid, programm_uebernommen
 from ..const import (
     PROGRAMMART,
     PROGRAMMGRENZEN,
@@ -18,7 +18,7 @@ from ..const import (
 )
 from ..entity import WindhagerEntity
 from ..error_texts import textsprache
-from ..exceptions import WindhagerError, WindhagerValueError, mit_text
+from ..exceptions import WindhagerError, WindhagerValueError, WindhagerWriteError, mit_text
 from ..texte import SCHMAL
 from .gemeinsam import SensorMerkmal
 
@@ -425,3 +425,8 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
         if geschrieben is not None and (daten := self.coordinator.data) is not None:
             daten.setdefault("objects", {})[full_oid] = geschrieben
             self.coordinator.async_update_listeners()
+        # Manche Fassungen bestätigen auch ein abgelehntes Objekt; erst das Nachlesen zeigt es.
+        if geschrieben is not None and not programm_uebernommen(
+            value, geschrieben, self._DAY_NORMALIZE
+        ):
+            raise mit_text(WindhagerWriteError, "zeitprogramm_nicht_uebernommen", oid=full_oid)

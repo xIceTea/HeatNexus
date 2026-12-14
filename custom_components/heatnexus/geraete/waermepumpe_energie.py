@@ -29,6 +29,11 @@ NAMEN: dict[str, str] = {
     "54/4": "Grenz-COP",
     # Ohne Herstellernamen; so heißen sie in der Oberfläche des Touch.
     "54/44": "SGR-Anforderung Einmalladung",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "50/44": "Zustand Umschaltventil Hybrid",
+    "54/42": "Stellgrad Pumpe",
+    "54/47": "Stellgrad Spreizung",
+    "54/48": "Stellgrad Volumenstrom",
 }
 
 NUR_BUS: tuple[str, ...] = ()

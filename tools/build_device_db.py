@@ -130,8 +130,29 @@ ENUM_PRAEZISIERUNG: dict[str, dict[str, dict[str, str]]] = {
 }
 
 
+# Auswahltexte für Adressen, zu denen der Hersteller keine Tabelle führt. Ohne Tabelle
+# legt die Erkennung einen Zahlensensor an.
+EIGENE_ENUMS: dict[str, dict[str, dict[str, str]]] = {
+    "54/21": {
+        "0": {"de": "Keiner", "en": "None", "nl": "Geen"},
+        "1": {
+            "de": "Wechsel zur Wärmepumpe",
+            "en": "Switching to heat pump",
+            "nl": "Wisselen naar warmtepomp",
+        },
+        "2": {"de": "Nur Wärmepumpe", "en": "Heat pump only", "nl": "Alleen warmtepomp"},
+        "3": {"de": "Beide", "en": "Both", "nl": "Beide"},
+        "4": {
+            "de": "Nur BioWIN oder E-Heizung",
+            "en": "BioWIN or e-heater only",
+            "nl": "Alleen BioWIN of E-verwarming",
+        },
+    },
+}
+
+
 def sammle_enums(parameter: dict, sprache: str = "de") -> dict[str, dict]:
-    """Enum-Tabellen der Datei samt `ENUM_ERGAENZUNG` und `ENUM_PRAEZISIERUNG`."""
+    """Enum-Tabellen der Datei samt `ENUM_ERGAENZUNG`, `ENUM_PRAEZISIERUNG` und `EIGENE_ENUMS`."""
     enums = {
         k: {w: t.strip() if isinstance(t, str) else t for w, t in v.items()}
         for k, v in parameter.get("enums", {}).items()
@@ -146,6 +167,9 @@ def sammle_enums(parameter: dict, sprache: str = "de") -> dict[str, dict]:
         for wert, texte in werte.items():
             if wert in enums.get(adresse, {}) and sprache in texte:
                 enums[adresse][wert] = texte[sprache]
+    for adresse, werte in EIGENE_ENUMS.items():
+        if adresse not in enums:
+            enums[adresse] = {wert: texte[sprache] for wert, texte in werte.items()}
     return enums
 
 
@@ -542,6 +566,18 @@ ERGAENZTE_STOERUNGEN: dict[str, dict[str, dict[str, str]]] = {
             "info": "Hoofdschakelaar uitschakelen en tegen opnieuw inschakelen beveiligen. "
             "Klantenservice of verwarmingsinstallateur waarschuwen.",
         },
+    },
+    # Gleicher Wortlaut wie FE330; die Fremdsprachen übernehmen dessen Text.
+    "FE333": {
+        "de": {"text": "Brennraumtemperatur zu gering"},
+        "en": {"text": "Combustion chamber temperature too low"},
+        "nl": {"text": "Branderkamertemperatuur te laag"},
+    },
+    # Der Hersteller nennt ihn nur auf Deutsch; die Fremdsprachen sind eigene Fassungen.
+    "IN604": {
+        "de": {"text": "Fataler Fehler WE Status = 3"},
+        "en": {"text": "Fatal error heat generator status = 3"},
+        "nl": {"text": "Fatale fout warmteopwekker status = 3"},
     },
 }
 

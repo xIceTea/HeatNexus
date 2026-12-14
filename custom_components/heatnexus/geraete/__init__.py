@@ -110,6 +110,18 @@ MODELLE_JE_KLASSE: dict[tuple[int, str], str] = {
     for klasse, modell in getattr(m, "MODELLE_JE_KLASSE", {}).items()
 }
 
+# Kessel der LON-Zeit melden keine Funktion, nur Netzwerkvariablen (Funktionstyp −1,
+# `FCT_NV`). Dann nennt die Geräteklasse den Kessel.
+MODELLE_JE_KLASSE.update(
+    {
+        (-1, "1403"): "BioWIN Pelletskessel",
+        (-1, "1404"): "SilvaWIN Holzvergaserkessel",
+        (-1, "1407"): "FireWIN Pelletskessel",
+        (-1, "140a"): "VarioWIN Pelletskessel",
+        (-1, "140b"): "BioWIN XL Pelletskessel",
+    }
+)
+
 _KLASSE = re.compile(r"[0-9a-f]{4}")
 
 

@@ -771,6 +771,13 @@
    "1": "EIN",
    "2": "Notbetrieb"
   },
+  "54/21": {
+   "0": "Keiner",
+   "1": "Wechsel zur Wärmepumpe",
+   "2": "Nur Wärmepumpe",
+   "3": "Beide",
+   "4": "Nur BioWIN oder E-Heizung"
+  },
   "54/33": {
    "0": "Nein",
    "1": "Ja"
@@ -7990,6 +7997,13 @@
      "1": "On",
      "2": "Backup mode"
     },
+    "54/21": {
+     "0": "None",
+     "1": "Switching to heat pump",
+     "2": "Heat pump only",
+     "3": "Both",
+     "4": "BioWIN or e-heater only"
+    },
     "54/33": {
      "0": "No",
      "1": "Yes"
@@ -11967,6 +11981,13 @@
      "0": "UIT",
      "1": "AAN",
      "2": "Back-up modus"
+    },
+    "54/21": {
+     "0": "Geen",
+     "1": "Wisselen naar warmtepomp",
+     "2": "Alleen warmtepomp",
+     "3": "Beide",
+     "4": "Alleen BioWIN of E-verwarming"
     },
     "54/33": {
      "0": "Nee",

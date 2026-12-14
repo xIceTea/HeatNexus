@@ -860,12 +860,74 @@
       },
       "betriebszustand": {
         "state": {
+          "ausgeschaltet": "Switched off",
+          "abschaltvorgang": "Shutting down",
           "kein_sonderbetrieb": "No special mode",
           "handbetrieb": "Manual mode",
           "kaminkehrer": "Chimney sweep",
           "aktorentest": "Actuator test",
+          "aktorentest_vorbereitung": "Actuator test being prepared",
           "inbetriebnahme": "Start-up",
+          "inbetriebnahme_vorbereitung": "Start-up being prepared",
           "grundeinstellungen": "Basic settings"
+        },
+        "state_attributes": {
+          "betriebsweise": {
+            "name": "Mode of operation",
+            "state": {
+              "mit_lastkorrektur": "With load correction",
+              "ohne_lastkorrektur": "Without load correction",
+              "festbrennstoff_pufferbetrieb": "Solid fuel or buffer mode"
+            }
+          },
+          "brennstoffzufuehrung": {
+            "name": "Fuel feed active"
+          },
+          "brennerphase": {
+            "name": "Burner phase",
+            "state": {
+              "gesperrt_standby": "Burner locked, stand-by and solid fuel or buffer mode",
+              "gesperrt_bediengeraet": "Burner locked by the control unit",
+              "gesperrt_streikbetrieb": "Burner locked, strike mode",
+              "gesperrt_in_phase": "Burner locked during phase",
+              "brennraumtuer_offen": "Combustion chamber door open",
+              "ausgeschaltet_in_phase": "Switched off during phase",
+              "aktorentest_in_phase": "Actuator test during phase",
+              "inbetriebnahme_in_phase": "Start-up during phase",
+              "waermeerzeuger_einschalten": "Switch on heat generator",
+              "selbsttest": "Self-test",
+              "referenzfahrt": "Reference run",
+              "waermeerzeuger_ausschalten": "Switch-off heat generator",
+              "warten_auf_lambdasonde": "Waiting for lambda probe",
+              "standby": "Stand-by",
+              "standby_mit_anforderung": "Stand-by, power demand present, burner off",
+              "verkleidungstuer_offen": "Cladding door open",
+              "brenner_einschalten": "Switch on burner",
+              "vorwaermen": "Preheating",
+              "vorspuelen": "Purging",
+              "zuendung": "Ignition",
+              "primaerzuendung": "Primary ignition",
+              "sekundaerzuendung": "Secondary ignition",
+              "anheizen": "Heat-up",
+              "anheizabbruch": "Heat-up aborted",
+              "flammenstabilisierung": "Flame stabilisation",
+              "brenner_in_betrieb": "Burner in operation",
+              "zwangskleinlast": "Forced low load",
+              "modulationsbetrieb": "Modulation mode",
+              "modulation_feste_leistung": "Modulation mode with fixed output",
+              "modulation_entaschung": "Modulation mode during ash removal",
+              "zwangsgrosslast": "Forced high load",
+              "ausbrand": "Burnout",
+              "primaerausbrand": "Primary burn-out",
+              "sekundaerausbrand": "Secondary burn-out",
+              "reinigungsausbrand": "Cleaning burn-out",
+              "stoerung": "Fault",
+              "stoerabschaltung": "Fault shutdown",
+              "notabschaltung": "Emergency shutdown",
+              "stoerabschaltung_stb": "Fault shutdown by safety temperature limiter",
+              "stoerabschaltung_schieber": "Fault shutdown, ash or ember bed slide not in position"
+            }
+          }
         }
       },
       "neustart_hinweis": {
@@ -1157,6 +1219,12 @@
     },
     "name_abgelehnt": {
       "message": "The system did not accept the name. Data point {oid}, HTTP {status}."
+    },
+    "zeitprogramm_nicht_uebernommen": {
+      "message": "The system confirmed the schedule but did not apply it. Please check the switching times. Data point {oid}."
+    },
+    "name_nicht_uebernommen": {
+      "message": "The system confirmed the name but did not apply it. Data point {oid}."
     },
     "name_zu_lang": {
       "message": "The name is too long. At most {hoechstens} bytes are allowed; an umlaut counts twice."

@@ -44,6 +44,23 @@ NAMEN: dict[str, str] = {
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
     # Touch-Text der PuroWIN; die Anlage beantwortet die Adresse oft mit 409.
     "0/97": "Anlage Sollwert Warmwasserbetrieb",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "20/90": "NTC Reserve",
+    "20/91": "Verbraucher Sollwerte Heizkreise",
+    "20/92": "Verbraucher Sollwerte Warmwasser",
+    "20/95": "EnergyMode",
+    "20/102": "Aschetemperatur",
+    "20/123": "Verbraucher Sollwerte Puffer",
+    "39/13": "Ascheaustragung Motorstrom",
+    "39/16": "Nachheizflächenreinigung Motorstrom",
+    "39/34": "Stokerschnecke Netzspannung FU",
+    "39/37": "Stokerschnecke Fehlercode FU",
+    "39/38": "Stokerschnecke Motorstrom",
+    "39/41": "RAS-Direktschnecke Fehlercode FU",
+    "39/42": "RAS-Direktschnecke Motorstrom",
+    "39/46": "RAS-Saugschnecke Motorstrom",
+    "39/63": "Level-Control",
+    "39/75": "Zustand Entaschung",
 }
 
 # An Anlagen mit mehreren Kesseln stellt das Bediengerät diese Werte selbst ein und hält sie gleich.

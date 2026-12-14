@@ -559,7 +559,9 @@ EINHEITEN: dict[str, tuple[str, str | None, str, int]] = {
     "kWh": ("kWh", "energy", "total_increasing", 1),
     "MWh": ("MWh", "energy", "total_increasing", 2),
     "A": ("A", "current", "measurement", 2),
+    "mA": ("mA", "current", "measurement", 0),
     "V": ("V", "voltage", "measurement", 1),
+    "mV": ("mV", "voltage", "measurement", 0),
     "Hz": ("Hz", "frequency", "measurement", 1),
     "U/min": ("rpm", None, "measurement", 0),
     "m^3/h": ("m³/h", "volume_flow_rate", "measurement", 1),
@@ -767,17 +769,74 @@ ZUSTANDSSCHLUESSEL: dict[str, tuple[str, dict[int, str]]] = {
     "20/108": (
         "betriebszustand",
         {
+            0x00: "ausgeschaltet",
+            0x01: "abschaltvorgang",
             0x10: "kein_sonderbetrieb",
             0x20: "handbetrieb",
             0x30: "kaminkehrer",
             0x40: "aktorentest",
+            0x41: "aktorentest_vorbereitung",
             0x50: "inbetriebnahme",
+            0x51: "inbetriebnahme_vorbereitung",
             0x80: "grundeinstellungen",
         },
     ),
 }
 # Zustände, die als Hexadezimaltext gemeldet werden und deren erstes Byte zählt.
 ZUSTAND_IM_ERSTEN_BYTE: frozenset[str] = frozenset({"20/108"})
+
+# Byte 1 von `20/108`: Das untere Halbbyte nennt die Betriebsweise, Bit 0x10 die laufende
+# Brennstoffzuführung. Andere Werte des Halbbytes haben keinen Text.
+BETRIEBSWEISE: dict[int, str] = {
+    0: "mit_lastkorrektur",
+    1: "ohne_lastkorrektur",
+    6: "festbrennstoff_pufferbetrieb",
+}
+BRENNSTOFFZUFUEHRUNG = 0x10
+
+# Byte 2 und 3 von `20/108`: die Brennerphase.
+BRENNERPHASEN: dict[int, str] = {
+    0x0000: "gesperrt_standby",
+    0x0001: "gesperrt_bediengeraet",
+    0x0002: "gesperrt_streikbetrieb",
+    0x0003: "gesperrt_in_phase",
+    0x0004: "brennraumtuer_offen",
+    0x0010: "ausgeschaltet_in_phase",
+    0x0020: "aktorentest_in_phase",
+    0x0030: "inbetriebnahme_in_phase",
+    0x0100: "waermeerzeuger_einschalten",
+    0x0110: "selbsttest",
+    0x0111: "referenzfahrt",
+    0x0120: "waermeerzeuger_ausschalten",
+    0x0130: "warten_auf_lambdasonde",
+    0x0210: "standby",
+    0x0220: "standby_mit_anforderung",
+    0x0230: "verkleidungstuer_offen",
+    0x0300: "brenner_einschalten",
+    0x0310: "vorwaermen",
+    0x0320: "vorspuelen",
+    0x0330: "zuendung",
+    0x0331: "primaerzuendung",
+    0x0332: "sekundaerzuendung",
+    0x0340: "anheizen",
+    0x0341: "anheizabbruch",
+    0x0350: "flammenstabilisierung",
+    0x0400: "brenner_in_betrieb",
+    0x0410: "zwangskleinlast",
+    0x0420: "modulationsbetrieb",
+    0x0421: "modulation_feste_leistung",
+    0x0422: "modulation_entaschung",
+    0x0430: "zwangsgrosslast",
+    0x0510: "ausbrand",
+    0x0511: "primaerausbrand",
+    0x0512: "sekundaerausbrand",
+    0x0513: "reinigungsausbrand",
+    0x9900: "stoerung",
+    0x9901: "stoerabschaltung",
+    0x9902: "notabschaltung",
+    0x9903: "stoerabschaltung_stb",
+    0x9904: "stoerabschaltung_schieber",
+}
 
 # ---------------------------------------------------------------------------
 # Declarative entity definitions per function type.

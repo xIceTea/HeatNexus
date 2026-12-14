@@ -69,6 +69,44 @@ def gleicher_wert(a: object, b: object) -> bool:
         return str(a) == str(b)
 
 
+def _wert_als_text(wert: object) -> str:
+    zahl = endliche_zahl(wert.replace(",", ".") if isinstance(wert, str) else wert)
+    return f"{zahl:g}" if zahl is not None else str(wert)
+
+
+def _uhrzeit(zeit: object) -> str:
+    """„7:00“ und „07:00:00“ sind dieselbe Uhrzeit wie „07:00“."""
+    teile = str(zeit).strip().split(":")
+    try:
+        return f"{int(teile[0]):02d}:{int(teile[1]):02d}"
+    except (IndexError, ValueError):
+        return str(zeit).strip()
+
+
+def _schaltpunkte_je_tag(bloecke: list, codes: dict[str, str]) -> dict[str, list[tuple[str, str]]]:
+    tage: dict[str, list[tuple[str, str]]] = {}
+    for block in (b for b in bloecke if isinstance(b, dict)):
+        punkte = sorted(
+            (_uhrzeit(p.get("time")), _wert_als_text(p.get("value")))
+            for p in block.get("switchPoints") or []
+            if isinstance(p, dict)
+        )
+        for tag in block.get("weekdays") or []:
+            tage[codes.get(str(tag).strip().lower(), str(tag))] = punkte
+    return tage
+
+
+def programm_uebernommen(gesendet: list, gelesen: list, codes: dict[str, str]) -> bool:
+    """Ob die Steuerung jeden geschriebenen Tag mit denselben Schaltpunkten zurückliefert.
+
+    Je Wochentag verglichen, weil die Steuerung Blöcke anders zusammenfassen darf;
+    `codes` führt Tagesnamen jeder Sprache auf den Code der Schnittstelle.
+    """
+    soll = _schaltpunkte_je_tag(gesendet, codes)
+    ist = _schaltpunkte_je_tag(gelesen, codes)
+    return all(ist.get(tag, []) == punkte for tag, punkte in soll.items())
+
+
 def gelesene_ebenen(levels) -> list[str]:
     """Die Listen der Datenbank, die zu den gewählten Ebenen gehören."""
     return [*levels, "overview"] if "info" in levels else list(levels)
