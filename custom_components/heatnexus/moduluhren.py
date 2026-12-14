@@ -6,6 +6,7 @@ Zeitprogramme, Freigabezeiten und Absenkung laufen nach der Uhr des Moduls, nich
 from __future__ import annotations
 
 from datetime import datetime
+import logging
 import time
 from typing import Any
 
@@ -15,6 +16,8 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .diagnose_nachfrage import moduluhren
 from .registrierung import kurzname
+
+_LOGGER = logging.getLogger(__name__)
 
 # Die Uhr kommt minutengenau; darüber ist sie falsch gestellt, nicht gerundet.
 SCHWELLE_S = 5 * 60
@@ -57,7 +60,8 @@ async def sendeintervall(client: Any) -> int | None:
     try:
         daten, status = await client._get(f"{client.basis}{SENDEINTERVALL}")
         return int(daten["value"]) if status == 200 else None
-    except Exception:
+    except Exception as fehler:
+        _LOGGER.debug("%s: Sendeintervall nicht lesbar: %s", client.host, fehler)
         return None
 
 
