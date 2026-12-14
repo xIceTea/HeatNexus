@@ -133,6 +133,7 @@ flaeche._automatik = {
       protokoll: [
         { zeit: new Date().toISOString(), art: "geschrieben", text: "Sunny day – 21,0 °C until 16:54." },
         { zeit: "2026-09-20T07:00:00+02:00", art: "haette", text: "Sunny day over – back to the program." },
+        { zeit: "2026-09-19T03:00:00+02:00", art: "haette", text: "Heating curve −0.5 K.", nachgespielt: true },
       ],
       beobachtet_seit: "2026-09-20T07:00:00+02:00",
       // Die Kachel der adaptiven Heizkurve erscheint nur mit eingeschalteter Option und zeigt dann Hinweise.
@@ -140,6 +141,7 @@ flaeche._automatik = {
         aktiv: true,
         schreibt: false,
         schreibt_ab: "2026-10-05T07:00:00+02:00",
+        vorlauf: { tage: 3, grund: null },
         verschiebung: -1,
         grenze_k: -2,
         boden: -0.5,

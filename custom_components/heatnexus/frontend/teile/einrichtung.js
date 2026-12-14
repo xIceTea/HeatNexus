@@ -638,7 +638,7 @@ export const EinrichtungMixin = (Basis) =>
               this._automatikMitText(f.kurveAlle, this._t("Alle Räume dieses Heizkreises haben ein Thermostat in der Liste"))
             ),
             this._hinweisKnoten(
-              this._t("Die ersten 7 Tage rechnet die Automatik nur und schreibt nichts. Danach setzt sie eine Vorgabe für höchstens 3 Stunden, die Klima-Karte und Bediengerät anzeigen. Eine Änderung dort pausiert die Automatik bis zum nächsten Morgen.")
+              this._t("Beim Einschalten spielt die Automatik die 7 Tage davor aus dem Rekorder nach. Für jeden Tag, der dort fehlt, rechnet sie einen Tag lang nur und schreibt nichts. Danach setzt sie im Modus „Automatisch“ eine Vorgabe für höchstens 3 Stunden, die Klima-Karte und Bediengerät anzeigen. Eine Änderung dort pausiert die Automatik bis zum nächsten Morgen.")
             ),
           ],
         ],

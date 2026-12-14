@@ -28,6 +28,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Automatik**
 - Modus und Stil zeigen mit einem Punkt, was gilt, etwa „Beobachten“ in einer Rechenwoche.
+- Die Kachel „Adaptive Heizkurve“ beschriftet den Wert als Verschiebung des Raumsollwerts.
 
 **Oberfläche**
 - Tasten, Felder, Karten und Umschalter tragen in allen Reitern dieselben runden Ecken.

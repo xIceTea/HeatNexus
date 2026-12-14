@@ -268,16 +268,19 @@ export const KennwerteMixin = (Basis) =>
       if (h.fuehrend) {
         fuss.push(knoten("div", "fuss", this._tMit("Führend: {raum} ({anteil}\u202f%)", { raum: h.fuehrend, anteil: zahl(h.fuehrend_anteil, 0) })));
       }
+      // Was das Schreiben aufhält: Modus, eine Woche der Messung, sonst die Tage ohne Verlauf.
       if ((kreis.konfig || {}).modus !== "schalten") fuss.push(knoten("div", "fuss", this._t("Rechnet nur. Schreiben im Modus „Automatisch“.")));
+      else if (kreis.messblock === "haette") fuss.push(knoten("div", "fuss", this._t("Rechnet nur in dieser Woche der Messung.")));
       else if (!h.schreibt && h.schreibt_ab) {
         const datum = tagMonatIn(new Date(h.schreibt_ab), zeitzone(this._hass));
-        fuss.push(knoten("div", "fuss", this._tMit("Rechnet nur, schreibt ab {datum}", { datum })));
+        const vorlage = (h.vorlauf || {}).tage ? "Aus dem Verlauf nachgespielt, schreibt ab {datum}" : "Rechnet nur, schreibt ab {datum}";
+        fuss.push(knoten("div", "fuss", this._tMit(vorlage, { datum })));
       }
       (h.hinweise || []).forEach((hinweis) => {
         const vorlage = KURVE_HINWEISE[hinweis.art];
         if (vorlage) fuss.push(knoten("div", "fuss", this._tMit(vorlage, { raum: hinweis.raum || "" })));
       });
-      const beisatz = this._t(h.schreibt ? "am Raumsollwert" : "hätte, am Raumsollwert");
+      const beisatz = this._t("Verschiebung des Raumsollwerts");
       const kachel = this._kachel("heizkurve", "Adaptive Heizkurve", this._dezimal(kelvin(h.verschiebung)), beisatz, skala, fuss);
       kachel.querySelector(".titel").appendChild(this._fragezeichen("Adaptive Heizkurve", KURVE_HILFE));
       return kachel;

@@ -309,9 +309,12 @@ Stunden lang und nie über den nächsten Schaltpunkt des Zeitprogramms hinaus.
 Fällt Home Assistant aus, kehrt die Steuerung danach von selbst zur Heizkurve
 zurück. Jeder andere Eingriff der Automatik geht vor. Wird nur Warmwasser bald
 möglich, oder geht die Heizkurve wegen eines kalten Raums auf null, beendet die
-Automatik ihre Vorgabe sofort. Im Absenkbetrieb des
-Programms schreibt sie nichts. Die ersten sieben Tage rechnet die Automatik
-nur, danach schreibt sie im Modus „Automatisch“. Haben nicht alle Räume des
+Automatik ihre Vorgabe sofort. Im Absenkbetrieb des Programms schreibt sie
+nichts. Beim Einschalten spielt die Automatik die sieben Tage davor aus dem
+Rekorder nach. Sie rechnet dabei nach denselben Regeln, und das Protokoll zeigt
+jeden Schritt als nachgespielt. Für jeden Tag, der im Rekorder fehlt, rechnet
+sie danach einen Tag lang nur. Dann schreibt sie im Modus „Automatisch“, außer
+in einer Woche der Messung, in der sie nur rechnet. Haben nicht alle Räume des
 Heizkreises ein Thermostat in der Liste, oder ist es nur eines, senkt sie
 höchstens um 1 K. Das gilt auch, bis sie zum ersten Mal schreibt, und eine
 Woche danach.

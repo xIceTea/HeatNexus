@@ -1387,6 +1387,23 @@ def test_neu_lernen_steht_in_den_einstellungen_und_fragt_nach(durchlauf):
     assert ["heatnexus/automatik/hausmodell_neu", "SN1-2-0"] in haus["neuLernen"]
 
 
+def test_die_kachel_der_heizkurve_nennt_was_das_schreiben_aufhaelt(durchlauf):
+    kurve = durchlauf["automatikKurve"]
+    assert {fall["neben"] for fall in kurve.values()} == {"Verschiebung des Raumsollwerts"}
+    assert kurve["beobachten"]["fuss"][-1] == "Rechnet nur. Schreiben im Modus „Automatisch“."
+    assert kurve["messung"]["fuss"][-1] == "Rechnet nur in dieser Woche der Messung."
+    assert kurve["nachgespielt"]["fuss"][-1].startswith("Aus dem Verlauf nachgespielt, schreibt ab ")
+    assert kurve["ohneVerlauf"]["fuss"][-1].startswith("Rechnet nur, schreibt ab ")
+    assert kurve["schreibt"]["fuss"] == []
+
+
+def test_ein_nachgespielter_eintrag_traegt_den_zusatz(durchlauf):
+    assert durchlauf["automatikKurve"]["schreibt"]["arten"] == [
+        "Einstellung",
+        "hätte geschrieben · nachgespielt",
+    ]
+
+
 def test_die_kurve_des_modells_erscheint_nur_mit_vorhersage(durchlauf):
     haus = durchlauf["automatikHaus"]
     assert haus["aktiv"]["kurve"] == 1
