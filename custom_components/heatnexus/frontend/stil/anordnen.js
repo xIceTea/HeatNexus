@@ -111,7 +111,7 @@ export const ANORDNEN = `
     background: none; cursor: pointer;
   }
   .schiebeleiste .reiter-griff:hover { background: var(--hn-flaeche); color: var(--hn-text); }
-  .schiebeleiste .reiter-griff:disabled { opacity: 0.3; cursor: default; background: none; }
+  .schiebeleiste .reiter-griff:disabled { opacity: var(--hn-gesperrt); cursor: default; background: none; }
   .schiebeleiste .reiter-griff:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .schiebeleiste .reiter-griff ha-icon { --mdc-icon-size: 18px; }
   .schiebeleiste .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
