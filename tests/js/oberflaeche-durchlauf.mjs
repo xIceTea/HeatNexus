@@ -1739,6 +1739,10 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     messung: zeigen("schalten", { vorlauf: { tage: 7 } }, "haette"),
     nachgespielt: zeigen("schalten", { vorlauf: { tage: 3 } }),
     ohneVerlauf: zeigen("schalten", { vorlauf: { tage: 0, grund: "rekorder" } }),
+    ohneBetriebsart: zeigen("schalten", { vorlauf: { tage: 0, grund: "betriebsart" } }),
+    frist: zeigen("schalten", { vorlauf: { tage: 0, grund: "frist" } }),
+    fehler: zeigen("schalten", { vorlauf: { tage: 0, grund: "fehler" } }),
+    abgelaufen: zeigen("schalten", { vorlauf: { tage: 0, grund: "abgelaufen" } }),
     schreibt: zeigen("schalten", { schreibt: true, vorlauf: { tage: 7 } }),
   };
   Object.assign(kreis, vorher);

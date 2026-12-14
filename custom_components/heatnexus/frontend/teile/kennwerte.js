@@ -14,6 +14,13 @@ const KURVE_HINWEISE = {
   kalt_ohne_anforderung: "{raum} ist kalt und fordert nichts an. Thermostat prüfen.",
   stoerung: "Mindestens drei Viertel der Räume fordern Wärme an und werden nicht warm. Heizkreis prüfen.",
 };
+// Warum das Nachspiel keinen Tag zählte; nach einer abgelaufenen Woche nennt die Kachel nichts.
+const KURVE_GRUENDE = {
+  rekorder: "Nicht nachgespielt: kein Rekorder.",
+  betriebsart: "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf.",
+  frist: "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen.",
+  fehler: "Nicht nachgespielt: Verlauf nicht lesbar.",
+};
 const KURVE_HILFE =
   "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5\u202fK nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.";
 
@@ -275,6 +282,8 @@ export const KennwerteMixin = (Basis) =>
         const datum = tagMonatIn(new Date(h.schreibt_ab), zeitzone(this._hass));
         const vorlage = (h.vorlauf || {}).tage ? "Aus dem Verlauf nachgespielt, schreibt ab {datum}" : "Rechnet nur, schreibt ab {datum}";
         fuss.push(knoten("div", "fuss", this._tMit(vorlage, { datum })));
+        const grund = KURVE_GRUENDE[(h.vorlauf || {}).grund];
+        if (grund && !(h.vorlauf || {}).tage) fuss.push(knoten("div", "fuss", this._t(grund)));
       }
       (h.hinweise || []).forEach((hinweis) => {
         const vorlage = KURVE_HINWEISE[hinweis.art];

@@ -1395,8 +1395,23 @@ def test_die_kachel_der_heizkurve_nennt_was_das_schreiben_aufhaelt(durchlauf):
     assert kurve["nachgespielt"]["fuss"][-1].startswith(
         "Aus dem Verlauf nachgespielt, schreibt ab "
     )
-    assert kurve["ohneVerlauf"]["fuss"][-1].startswith("Rechnet nur, schreibt ab ")
+    assert kurve["abgelaufen"]["fuss"][-1].startswith("Rechnet nur, schreibt ab ")
     assert kurve["schreibt"]["fuss"] == []
+
+
+@pytest.mark.parametrize(
+    ("fall", "grund"),
+    [
+        ("ohneVerlauf", "Nicht nachgespielt: kein Rekorder."),
+        ("ohneBetriebsart", "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf."),
+        ("frist", "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen."),
+        ("fehler", "Nicht nachgespielt: Verlauf nicht lesbar."),
+    ],
+)
+def test_ohne_gezaehlte_tage_nennt_die_kachel_den_grund(durchlauf, fall, grund):
+    fuss = durchlauf["automatikKurve"][fall]["fuss"]
+    assert fuss[-2].startswith("Rechnet nur, schreibt ab ")
+    assert fuss[-1] == grund
 
 
 def test_ein_nachgespielter_eintrag_traegt_den_zusatz(durchlauf):
