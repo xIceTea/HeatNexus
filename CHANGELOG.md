@@ -53,7 +53,7 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 ### Behoben
 
 **Oberfläche**
-- „Ansicht bearbeiten“ und die Tasten für Breite, Spalten und Ausblenden lassen die Seite an ihrer Stelle.
+- „Ansicht bearbeiten“ und die Tasten für Breite, Spalten und Ausblenden springen nicht mehr an den Seitenanfang.
 
 ## [1.17.0] - 2026-12-14
 
