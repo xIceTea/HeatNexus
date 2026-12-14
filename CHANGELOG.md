@@ -14,6 +14,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Am InfoWIN Touch ab 3.3.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP.
 - AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen kommen ab Touch 3.6.2 über Modbus TCP.
 
+### Geändert
+
+**Auswertung**
+- Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
+- BioWIN 2: Die Laufzeit je Start zeigt unter einer Stunde einen Hinweis.
+
 ## [1.17.0] - 2026-12-14
 
 ### Highlight: Schonender Abruf am InfoWIN Touch, Menüansicht und Lager

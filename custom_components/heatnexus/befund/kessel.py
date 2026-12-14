@@ -80,16 +80,30 @@ def laeufe_je_tag(laeufe: dict[str, list[list[Any]]]) -> list[list[Any]]:
     return zeilen
 
 
+def _anteil_kurz(zeilen: list[list[Any]], laeufe: dict[str, list[list[Any]]]) -> float | None:
+    """Anteil der Läufe unter `20/28` Minimale Laufzeit über die Tage der Liste."""
+    bekannt = [lauf for z in zeilen for lauf in laeufe.get(z[0], []) if len(lauf) > 2 and lauf[2]]
+    unter = sum(lauf[1] < lauf[2] for lauf in bekannt)
+    return round(unter / len(bekannt), 2) if bekannt else None
+
+
 def laufzeit(
     tage: list[dict[str, Any]],
     zaehler: tuple[float, float] | None,
     laeufe: dict[str, list[list[Any]]] | None = None,
+    grenze_h: float | None = None,
 ) -> form.Befund:
-    """Laufzeit je Start und Starts je Tag über die letzten Heiztage; dazu der Gesamtstand."""
+    """Laufzeit je Start und Starts je Tag über die letzten Heiztage; dazu der Gesamtstand.
+
+    Tage mit Alarmcode zählen nicht: Notbetrieb und Störung kürzen die Läufe. `grenze_h` gibt die
+    Baureihe vor; ohne sie bleibt es bei der Messung.
+    """
     if not tage and zaehler is None:
         return form.fehlt("laufzeit", "kessel")
     paare = list(zip(tage, deltas(tage, "starts"), deltas(tage, "bh"), strict=True))
-    fenster = [p for p in paare if p[0].get("heiztag") and None not in p[1:]][-FENSTER:]
+    fenster = [
+        p for p in paare if p[0].get("heiztag") and not p[0].get("stoerung") and None not in p[1:]
+    ][-FENSTER:]
     starts = sum(p[1] for p in fenster)
     stunden = sum(p[2] for p in fenster)
     angaben = {
@@ -101,12 +115,14 @@ def laufzeit(
         "je_tag": [[t["datum"], b, bool(t.get("heiztag"))] for t, _, b in paare],
         "laeufe": laeufe_je_tag(laeufe or {})[-FENSTER:],
     }
+    angaben["anteil_kurz"] = _anteil_kurz(angaben["laeufe"], laeufe or {})
     if not starts:
         return form.Befund("laufzeit", form.SAMMELT, angaben=angaben)
     stufe = form.stufe(len(fenster), **LAUFZEIT_STUFEN)
-    return form.Befund(
-        "laufzeit", form.UNAUFFAELLIG, round(stunden / starts, 1), "h", stufe, angaben
-    )
+    wert = round(stunden / starts, 1)
+    kurz = grenze_h is not None and stufe != form.SAMMELT and wert < grenze_h
+    status = form.HINWEIS if kurz else form.UNAUFFAELLIG
+    return form.Befund("laufzeit", status, wert, "h", stufe, angaben)
 
 
 def _wochenpunkte(tage: list[dict[str, Any]]) -> list[list[float]]:

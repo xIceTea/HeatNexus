@@ -90,6 +90,16 @@ def test_kessel_zaehler_und_energie(a):
     assert tag["at"] == 11.0
 
 
+def test_kesseltag_mit_alarmcode_traegt_die_stoerung(a):
+    archiv = a.Archiv()
+    t = datetime(2026, 10, 1, 0, 0)
+    for h in range(49):
+        werte_k = {"starts": 100.0, "bh": 50.0, "kw": 0.0, "stoerung": h == 5}
+        archiv.messen_kessel("k", t + timedelta(hours=h), werte_k)
+    tage = archiv.tage_kessel("k", {})
+    assert [tag.get("stoerung", False) for tag in tage] == [True, False]
+
+
 def test_speichern_und_laden(a):
     archiv = a.Archiv()
     archiv.messen("hk", datetime(2026, 10, 1, 10, 0), werte())

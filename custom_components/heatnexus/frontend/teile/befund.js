@@ -96,7 +96,7 @@ const HILFE = {
   vorlauf:
     "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3 K unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
   laufzeit:
-    "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden. Verglichen wird nur mit dem Kessel selbst. Eine Norm für die Laufzeit je Start gibt es nicht. Windhager gibt eine Minimale Laufzeit vor, ab Werk 60 Minuten.",
+    "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden über die letzten 28 Heiztage. Tage, an denen der Alarmcode einen Notbetrieb oder eine Störung meldet, zählen nicht. Eine Norm für die Laufzeit je Start gibt es nicht. Paradigma nennt eine Stunde je Start einen guten Wert. Die Minimale Laufzeit der BioWIN 2 steht ab Werk auf 60 Minuten. Deshalb erscheint an der BioWIN 2 ein Hinweis unter einer Stunde je Start. An anderen Kesseln zeigt die Karte nur die Messung.",
   starts:
     "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
   energie:
@@ -200,7 +200,11 @@ export const BefundMixin = (Basis) =>
     }
 
     _befundHilfe(b) {
-      return HILFE[b.art] ? this._t(HILFE[b.art]) : "";
+      const hilfe = HILFE[b.art] ? this._t(HILFE[b.art]) : "";
+      const einstellungen = (b.vergleich || {}).einstellungen || [];
+      if (!hilfe || !einstellungen.length) return hilfe;
+      const liste = einstellungen.map(([name, wert, einheit]) => `${name} ${this._befundZahl(wert)}${einheit ? `\u202f${einheit}` : ""}`).join(", ");
+      return `${hilfe} ${this._tMit("Eingestellt an der Steuerung: {liste}.", { liste })}`;
     }
 
     /** Unter „Alle“ ein gemeinsamer Stand über alle Anlagen, wie in der Automatik. */
@@ -616,7 +620,9 @@ export const BefundMixin = (Basis) =>
         return this._t(a.fall === "unter" ? "unter der Schwelle" : "über der Schwelle");
       }
       if (b.art === "laufzeit" && a.starts_tag !== null && a.starts_tag !== undefined) {
-        return this._tMit("je Start · {n} Starts am Tag", { n: this._befundZahl(a.starts_tag) });
+        const n = this._befundZahl(a.starts_tag);
+        if (a.anteil_kurz === null || a.anteil_kurz === undefined) return this._tMit("je Start · {n} Starts am Tag", { n });
+        return this._tMit("je Start · {n} Starts am Tag · {p} % der Läufe unter der Minimalen Laufzeit", { n, p: this._befundZahl(a.anteil_kurz * 100, 0) });
       }
       return this._t(
         {
