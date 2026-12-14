@@ -70,10 +70,14 @@ def zustand_zusatz(roh: str) -> dict[str, Any]:
         byte1 = int(roh[2:4], 16)
     except ValueError:
         return {}
+    try:
+        phase = int(roh[4:8], 16) if len(roh[4:8]) == 4 else None
+    except ValueError:
+        phase = None
     return {
         "betriebsweise": BETRIEBSWEISE.get(byte1 & 0x0F),
         "brennstoffzufuehrung": bool(byte1 & BRENNSTOFFZUFUEHRUNG),
-        "brennerphase": BRENNERPHASEN.get(roh[4:8].upper()),
+        "brennerphase": BRENNERPHASEN.get(phase),
     }
 
 
