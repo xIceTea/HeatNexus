@@ -78,7 +78,7 @@
           "writable_advanced": "Ohne Haken werden diese Parameter nur angezeigt und nicht beschrieben.",
           "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
           "dashboard": "Legt ein Dashboard „Heizung“ in der Seitenleiste an, das sich aus den erkannten Geräten aufbaut.",
-          "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Zustand, Heizkreise und Schnellzugriff.",
+          "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Bedienung, Zeitprogramme, Automatik, Auswertung und Wartung. Ohne Panel bleiben nur die Entitäten, der größte Teil von HeatNexus fehlt dann. Empfohlen: an.",
           "zeitwerte": "Die Uhr der Steuerung. Ohne Haken deaktiviert angelegt; alle anderen Zeit- und Datumsfelder bleiben davon unberührt.",
           "lon": "Die Steuerung führt neben den Datenpunkten einen vollständigen Bus-Adressraum. Für tiefe Einblicke: Gebläsedrehzahl, Lambdasonden-Heizung, Pelletsvorrat und alles Übrige. Bei PuroWIN und Infinity bringt er kaum etwas, weil dieselben Werte schon als Datenpunkt vorliegen.",
           "lon_grundumfang": "Holt Pumpe, Mischer und die Kernmesswerte des Kessels aus dem Bus, wenn die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Doppelte Werte entstehen dabei nicht: Wo es den Datenpunkt gibt, gilt er.",
@@ -203,7 +203,7 @@
         "data_description": {
           "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
           "dashboard": "Legt ein Dashboard „Heizung“ in der Seitenleiste an, das sich aus den erkannten Geräten aufbaut.",
-          "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Zustand, Heizkreise und Schnellzugriff.",
+          "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Bedienung, Zeitprogramme, Automatik, Auswertung und Wartung. Ohne Panel bleiben nur die Entitäten, der größte Teil von HeatNexus fehlt dann. Empfohlen: an.",
           "meldung_einlesen": "Zeigt eine Meldung, solange HeatNexus die Anlage einliest.",
           "vorlagen": "Welche Vorlagen unter Einstellungen → Automationen bereitstehen. Eine Vorlage, die eine Automation benutzt, bleibt auch abgewählt liegen.",
           "aussentemperatur": "Welcher Sensor in der Kopfzeile als Außentemperatur gilt. Leer: HeatNexus sucht sie sich in der Anlage selbst.",

@@ -78,7 +78,7 @@
           "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
           "update_interval": "Hoe vaak de installatie wordt uitgelezen, minstens elke 60 seconden. De waarde geldt voor de snelle waarden zoals thermostaat, temperaturen en pompen. Bij {intervall} leest HeatNexus instelwaarden elke {einstell_standard}, in de zuinige modus elke {einstell_schongang}. Bij een InfoWIN Touch in de zuinige modus bepaalt de gekozen looptijd het tempo.",
           "dashboard": "Voegt een dashboard “Verwarming” toe aan de zijbalk, dat zich opbouwt uit de gevonden apparaten.",
-          "panel": "Voegt een item “HeatNexus” toe aan de zijbalk met installatieschema, status, verwarmingscircuits en snelle bediening.",
+          "panel": "Voegt een item „HeatNexus“ toe aan de zijbalk met installatieschema, bediening, tijdprogramma’s, automatisering, analyse en onderhoud. Zonder paneel blijven alleen de entiteiten over; het grootste deel van HeatNexus ontbreekt dan. Aanbevolen: aan.",
           "zeitwerte": "De klok van de regelaar. Zonder vinkje uitgeschakeld aangemaakt; alle andere tijd- en datumvelden blijven hierdoor ongewijzigd.",
           "lon": "Naast de datapunten houdt de regelaar een volledige busadresruimte bij. Voor wie dieper wil kijken: ventilatortoerental, verwarming van de lambdasonde, pelletvoorraad en al het andere. Bij PuroWIN en Infinity voegt dit weinig toe, omdat dezelfde waarden al als datapunt bestaan.",
           "lon_grundumfang": "Haalt pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie er geen datapunt voor heeft — anders ontbreken ze in het schema. Geen dubbele waarden: waar een datapunt bestaat, geldt het datapunt.",
@@ -203,7 +203,7 @@
         "data_description": {
           "update_interval": "Hoe vaak de installatie wordt uitgelezen, minstens elke 60 seconden. De waarde geldt voor de snelle waarden zoals thermostaat, temperaturen en pompen. Bij {intervall} leest HeatNexus instelwaarden elke {einstell_standard}, in de zuinige modus elke {einstell_schongang}. Bij een InfoWIN Touch in de zuinige modus bepaalt de gekozen looptijd het tempo.",
           "dashboard": "Voegt een dashboard “Verwarming” toe aan de zijbalk, dat zich opbouwt uit de gevonden apparaten.",
-          "panel": "Voegt een item “HeatNexus” toe aan de zijbalk met installatieschema, status, verwarmingscircuits en snelle bediening.",
+          "panel": "Voegt een item „HeatNexus“ toe aan de zijbalk met installatieschema, bediening, tijdprogramma’s, automatisering, analyse en onderhoud. Zonder paneel blijven alleen de entiteiten over; het grootste deel van HeatNexus ontbreekt dan. Aanbevolen: aan.",
           "meldung_einlesen": "Toont een melding zolang HeatNexus de installatie inleest.",
           "vorlagen": "Welke blauwdrukken onder Instellingen → Automatiseringen beschikbaar zijn. Een blauwdruk die een automatisering nog gebruikt, blijft ook na het uitvinken staan.",
           "aussentemperatur": "Welke sensor in de kopregel als buitentemperatuur geldt. Leeg: HeatNexus zoekt hem zelf in de installatie.",

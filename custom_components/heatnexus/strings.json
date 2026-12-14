@@ -78,7 +78,7 @@
           "writable_advanced": "Unchecked, these parameters are shown read-only.",
           "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. At {intervall}, HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
           "dashboard": "Adds a “Heating” dashboard to the sidebar that builds itself from the discovered devices.",
-          "panel": "Adds a “HeatNexus” entry to the sidebar with a plant diagram, status, heating circuits and quick actions.",
+          "panel": "Adds a “HeatNexus” entry to the sidebar with plant diagram, operation, schedules, automation, analysis and maintenance. Without the panel only the entities remain; most of HeatNexus is then missing. Recommended: on.",
           "zeitwerte": "The controller's own clock. Without the tick they are created disabled; all other time and date fields are unaffected.",
           "lon": "The controller keeps a full bus address space alongside the datapoints. For a deep look: fan speed, lambda probe heating, pellet stock and everything else. On PuroWIN and Infinity it adds little, because the same values already exist as datapoints.",
           "lon_grundumfang": "Fetches pump, mixer and the boiler's core readings from the bus where the system has no datapoint for them — otherwise they are missing from the diagram. No duplicates: where a datapoint exists, it wins.",
@@ -203,7 +203,7 @@
         "data_description": {
           "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. At {intervall}, HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
           "dashboard": "Adds a “Heating” dashboard to the sidebar that builds itself from the discovered devices.",
-          "panel": "Adds a “HeatNexus” entry to the sidebar with a plant diagram, status, heating circuits and quick actions.",
+          "panel": "Adds a “HeatNexus” entry to the sidebar with plant diagram, operation, schedules, automation, analysis and maintenance. Without the panel only the entities remain; most of HeatNexus is then missing. Recommended: on.",
           "meldung_einlesen": "Shows a notification while HeatNexus reads the plant.",
           "vorlagen": "Which blueprints appear under Settings → Automations. A blueprint an automation still uses stays in place.",
           "aussentemperatur": "Which sensor counts as the outside temperature in the header. Empty: HeatNexus finds it in the plant itself.",

@@ -36,6 +36,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Der farbige Schriftzug trägt die Farben des Zeichens.
 - Im ganzen Panel bleiben Zahl und Einheit beim Zeilenumbruch zusammen.
 
+**Einrichtung**
+- Der Hilfetext zum Panel nennt, was sonst fehlt.
+
 ## [1.17.0] - 2026-12-14
 
 ### Highlight: Schonender Abruf am InfoWIN Touch, Menüansicht und Lager
