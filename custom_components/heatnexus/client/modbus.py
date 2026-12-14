@@ -35,14 +35,16 @@ BASIS_NEU_S = 3600.0
 # Softwareversion, an jeder Klasse belegt: Antwortet sie, lebt das Modul.
 MODUL_PROBE = 250
 KEINE_BASIS = 65535
-# Nachkommastellen je typeId, am Gerät bestätigt; ein anderer typeId bleibt bei REST.
-STELLEN_JE_TYP = {4: 0, 9: 0, 13: 1, 15: 1, 16: 2}
+# Nachkommastellen je typeId nach der Auflösung des Touch; ein anderer typeId bleibt bei REST.
+STELLEN_JE_TYP = {4: 0, 6: 0, 9: 0, 13: 1, 15: 1, 16: 2}
+_DATEI = json.loads((Path(__file__).parent.parent / "modbus_register.json").read_text("utf-8"))
 TABELLE: dict[str, dict[str, list[int]]] = {
-    k: v
-    for k, v in json.loads(
-        (Path(__file__).parent.parent / "modbus_register.json").read_text("utf-8")
-    ).items()
-    if not k.startswith("_")
+    k: v for k, v in _DATEI.items() if not k.startswith("_")
+}
+# Ab dieser Touch-Fassung geänderte Register; `None` heißt: Adresse ohne Register.
+AB_FASSUNG: dict[tuple[int, ...], dict[str, dict[str, list[int] | None]]] = {
+    tuple(int(t) for t in fassung.split(".")): klassen
+    for fassung, klassen in _DATEI["_ab_fassung"].items()
 }
 # Rückgabe der Weiche: Diese Adresse liest REST.
 REST = object()
@@ -97,15 +99,16 @@ AUSNAHMEN = {
 }
 
 
-def als_text(wort: int, stellen: int, vorzeichen: bool) -> str:
-    """Registerwort in den Rohtext, den REST liefern würde: `325` mit einer Stelle wird „32.5“."""
-    if vorzeichen and wort >= 0x8000:
-        wort -= 0x10000
+def als_text(wort: int, stellen: int, vorzeichen: bool, woerter: int = 1) -> str:
+    """Registerwert in den Rohtext, den REST liefern würde: `325` mit einer Stelle wird „32.5“."""
+    bits = 16 * woerter
+    if vorzeichen and wort >= 1 << (bits - 1):
+        wort -= 1 << bits
     return str(Decimal(wort).scaleb(-stellen)) if stellen else str(wort)
 
 
 class ModbusVerbindung:
-    """Eine Dauerverbindung, eine Anfrage zur Zeit, Funktion 3 je Einzelregister."""
+    """Eine Dauerverbindung, eine Anfrage zur Zeit, Funktion 3 je Wert."""
 
     def __init__(self, host: str, port: int = MODBUS_PORT, frist: float = FRIST_S) -> None:
         self.host, self.port, self.frist = host, port, frist
@@ -133,15 +136,15 @@ class ModbusVerbindung:
             with contextlib.suppress(OSError):
                 await schreiber.wait_closed()
 
-    async def lesen(self, adresse: int) -> int:
-        """Ein Register lesen; liefert das Wort ohne Vorzeichen oder wirft einen `ModbusFehler`."""
+    async def lesen(self, adresse: int, anzahl: int = 1) -> int:
+        """Register ab `adresse` lesen, unteres Wort zuerst; liefert den Wert ohne Vorzeichen."""
         async with self._sperre:
             if self._schreiber is None or self._leser is None:
                 raise ModbusVerbindungsfehler("not connected")
             self._kennung = (self._kennung + 1) & 0xFFFF
             try:
                 self._schreiber.write(
-                    struct.pack(">HHHBBHH", self._kennung, 0, 6, 1, 3, adresse, 1)
+                    struct.pack(">HHHBBHH", self._kennung, 0, 6, 1, 3, adresse, anzahl)
                 )
                 await self._schreiber.drain()
                 pdu = await asyncio.wait_for(self._antwort(), self.frist)
@@ -151,7 +154,7 @@ class ModbusVerbindung:
             except (OSError, asyncio.IncompleteReadError, ModbusVerbindungsfehler) as fehler:
                 await self.schliessen()
                 raise ModbusVerbindungsfehler(str(fehler) or type(fehler).__name__) from fehler
-        return self._wort(pdu)
+        return self._wert(pdu, anzahl)
 
     async def _antwort(self) -> bytes:
         assert self._leser is not None
@@ -161,11 +164,12 @@ class ModbusVerbindung:
         return await self._leser.readexactly(laenge - 1)
 
     @staticmethod
-    def _wort(pdu: bytes) -> int:
+    def _wert(pdu: bytes, anzahl: int) -> int:
         if len(pdu) == 2 and pdu[0] == 0x83:
             raise AUSNAHMEN.get(pdu[1], ModbusAusnahme)(f"exception {pdu[1]:02d}")
-        if len(pdu) == 4 and pdu[:2] == b"\x03\x02":
-            return struct.unpack(">H", pdu[2:])[0]
+        if len(pdu) == 2 + 2 * anzahl and pdu[:2] == bytes([3, 2 * anzahl]):
+            woerter = struct.unpack(f">{anzahl}H", pdu[2:])
+            return sum(wort << (16 * i) for i, wort in enumerate(woerter))
         raise ModbusVerbindungsfehler("response without register value")
 
 
@@ -198,15 +202,24 @@ class ModbusWeg:
         self.ohne_rest.clear()
 
 
-def ziel(klasse: str | None, oid: str) -> tuple[int, int, bool] | None:
-    """Offset, Nachkommastellen und Vorzeichen einer Adresse, wenn sie ein Register hat und nicht nur REST ist."""
+def ziel(
+    klasse: str | None, oid: str, fassung: tuple[int, ...] | None = None
+) -> tuple[int, int, bool, int] | None:
+    """Offset, Nachkommastellen, Vorzeichen und Wortzahl einer Adresse an dieser Touch-Fassung.
+
+    Ohne Register oder nur über REST: ``None``. Eine unbekannte Fassung liest die Grundtabelle.
+    """
     teile = oid.strip("/").split("/")
     if len(teile) != 6 or teile[5] != "0" or klasse not in TABELLE:
         return None
-    eintrag = TABELLE[klasse].get("/".join(teile[2:5]))
+    schluessel = "/".join(teile[2:5])
+    eintrag = TABELLE[klasse].get(schluessel)
+    for ab, klassen in sorted(AB_FASSUNG.items()):
+        if fassung and fassung >= ab and schluessel in klassen.get(klasse, {}):
+            eintrag = klassen[klasse][schluessel]
     if not eintrag or eintrag[3]:
         return None
-    return eintrag[0], eintrag[1], bool(eintrag[2])
+    return eintrag[0], eintrag[1], bool(eintrag[2]), eintrag[4] if len(eintrag) > 4 else 1
 
 
 def basen_aus_zuordnung(
@@ -254,18 +267,22 @@ class ModbusMixin:
     _modbus_weg: ModbusWeg | None = None
 
     @property
-    def modbus_moeglich(self) -> bool:
-        """Modbus gibt es am InfoWIN Touch ab Software 3.1.0."""
+    def modbus_fassung(self) -> tuple[int, ...] | None:
+        """Softwarefassung des InfoWIN Touch aus der Geräteauskunft, unlesbar ``None``."""
         if not self.ist_touch:
-            return False
+            return None
         try:
-            fassung = tuple(
+            return tuple(
                 int(t)
                 for t in str(self.geraeteinfo.get("version") or "").lstrip("vV").split(".")[:3]
             )
         except ValueError:
-            return False
-        return fassung >= (3, 1, 0)
+            return None
+
+    @property
+    def modbus_moeglich(self) -> bool:
+        """Modbus gibt es am InfoWIN Touch ab Software 3.1.0."""
+        return (self.modbus_fassung or ()) >= (3, 1, 0)
 
     def modbus_erkannt(self, meta: dict[str, dict]) -> None:
         """Nach der Erkennung: typeId der Adressen mit Register merken, Gelerntes verwerfen."""
@@ -274,7 +291,7 @@ class ModbusMixin:
             for oid, m in meta.items()
             if isinstance(m, dict)
             and isinstance(m.get("typeId"), int)
-            and ziel(self._klasse_von(oid), oid)
+            and ziel(self._klasse_von(oid), oid, self.modbus_fassung)
         }
         if self._modbus_weg is not None:
             self._modbus_weg.vergessen()
@@ -297,9 +314,9 @@ class ModbusMixin:
         teile = oid.strip("/").split("/")
         return self.geraeteklasse.get(teile[1]) if len(teile) > 1 else None
 
-    def _modbus_ziel(self, oid: str) -> tuple[str, int, int, bool] | None:
+    def _modbus_ziel(self, oid: str) -> tuple[str, int, int, bool, int] | None:
         knoten = oid.strip("/").split("/")[1] if oid.count("/") > 1 else ""
-        treffer = ziel(self._klasse_von(oid), oid)
+        treffer = ziel(self._klasse_von(oid), oid, self.modbus_fassung)
         if treffer is None or STELLEN_JE_TYP.get(self.modbus_typen.get(oid)) != treffer[1]:
             return None
         return knoten, *treffer
@@ -309,13 +326,13 @@ class ModbusMixin:
         if not self.modbus or not self.modbus_moeglich or (z := self._modbus_ziel(oid)) is None:
             return REST
         weg = self._modbus_weg = self._modbus_weg or ModbusWeg()
-        knoten, offset, stellen, vorzeichen = z
+        knoten, offset, stellen, vorzeichen, woerter = z
         if weg.aus or knoten in weg.module_fremd or oid in weg.rest_adressen:
             return REST
         if not await self._modbus_bereit(weg, knoten):
             return REST
         try:
-            wort = await weg.verbindung.lesen(weg.basen[knoten] + offset)
+            wort = await weg.verbindung.lesen(weg.basen[knoten] + offset, woerter)
         except ModbusVerbindungsfehler as fehler:
             _LOGGER.debug(
                 "%s: Modbus getrennt (%s), dieser Durchlauf liest REST", self.host, fehler
@@ -330,7 +347,7 @@ class ModbusMixin:
             weg.zaehler[f"ausnahme_{ausnahme.code:02d}"] += 1
             return await self._modbus_ausnahme(weg, oid, knoten, ausnahme)
         weg.zaehler["modbus"] += 1
-        return als_text(wort, stellen, vorzeichen)
+        return als_text(wort, stellen, vorzeichen, woerter)
 
     async def _modbus_bereit(self, weg: ModbusWeg, knoten: str) -> bool:
         """Verbindung und Zuordnung stehen, und der Knoten hat eine Basis."""

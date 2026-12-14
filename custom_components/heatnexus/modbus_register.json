@@ -1,5 +1,15 @@
 {
- "_aufbau": "klasse -> fctId/gn/mn -> [offset, nachkommastellen, vorzeichen, nur_rest]",
+ "_aufbau": "klasse -> fctId/gn/mn -> [offset, nachkommastellen, vorzeichen, nur_rest, woerter]; woerter fehlt = 1, bei 2 liegt das untere Wort vorn",
+ "_ab_fassung": {
+  "3.6.2": {
+   "2016": {
+    "0/52/59": null,
+    "0/52/63": null,
+    "0/60/18": [252, 0, 0, 0, 2],
+    "0/60/19": [254, 0, 0, 0, 2]
+   }
+  }
+ },
  "2016": {
   "0/0/0": [0, 1, 1, 0],
   "9/0/15": [17, 0, 1, 0],

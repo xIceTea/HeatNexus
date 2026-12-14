@@ -86,14 +86,20 @@ class Attrappe:
         self.aufbauten += 1
         self.verbunden = True
 
-    async def lesen(self, adresse: int) -> int:
-        self.gelesen.append(adresse)
-        antwort = self.register.get(adresse, self.m.UngueltigeAdresse())
-        if isinstance(antwort, (self.m.ModbusVerbindungsfehler, self.m.ModbusZeitueberschreitung)):
-            self.verbunden = False
-        if isinstance(antwort, Exception):
-            raise antwort
-        return antwort
+    async def lesen(self, adresse: int, anzahl: int = 1) -> int:
+        self.gelesen.append(adresse if anzahl == 1 else (adresse, anzahl))
+        woerter = [
+            self.register.get(a, self.m.UngueltigeAdresse())
+            for a in range(adresse, adresse + anzahl)
+        ]
+        for antwort in woerter:
+            if isinstance(
+                antwort, (self.m.ModbusVerbindungsfehler, self.m.ModbusZeitueberschreitung)
+            ):
+                self.verbunden = False
+            if isinstance(antwort, Exception):
+                raise antwort
+        return sum(wort << (16 * i) for i, wort in enumerate(woerter))
 
     async def schliessen(self) -> None:
         self.verbunden = False
@@ -201,6 +207,36 @@ async def test_touch_vor_3_1_kein_modbus(modbus):
     a.c.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "2.0.11"}
     assert await a.lesen("/1/60/0/50/76/0") == "32.5"
     assert a.verbindung.aufbauten == 0
+
+
+# Wärmemenge Heizen: bis Touch 3.6.1 `52/59` auf Register 190, ab 3.6.2 `60/18` als 32 Bit auf 252/253.
+WAERME_ALT, WAERME_NEU = "/1/60/0/52/59/0", "/1/60/0/60/18/0"
+
+
+async def test_waermemenge_vor_touch_3_6_2_auf_register_190(modbus):
+    a = Anlage(modbus, {2190: 1234, 2252: 1, 2253: 0}, rest={WAERME_NEU: "5"})
+    a.c.geraeteinfo["version"] = "3.6.1"
+    a.c.modbus_typen.update({WAERME_ALT: 16, WAERME_NEU: 6})
+    assert await a.lesen(WAERME_ALT) == "12.34"
+    assert await a.lesen(WAERME_NEU) == "5"
+    assert a.verbindung.gelesen == [2190]
+
+
+async def test_waermemenge_ab_touch_3_6_2_als_32_bit_in_einer_anfrage(modbus):
+    """Unteres Wort auf 252, oberes auf 253; beide Wörter kommen aus einer Anfrage."""
+    a = Anlage(modbus, {2190: 1234, 2252: 0x2345, 2253: 0x0001}, rest={WAERME_ALT: "12.34"})
+    a.c.geraeteinfo["version"] = "3.6.2"
+    a.c.modbus_typen.update({WAERME_ALT: 16, WAERME_NEU: 6})
+    assert await a.lesen(WAERME_NEU) == "74565"
+    assert await a.lesen(WAERME_ALT) == "12.34"
+    assert a.verbindung.gelesen == [(2252, 2)]
+
+
+@pytest.mark.parametrize("fassung", [None, (), (3, 6, 1)])
+def test_unbekannte_fassung_nutzt_die_alte_tabelle(modbus, fassung):
+    assert modbus.ziel("2016", WAERME_ALT, fassung) == (190, 2, False, 1)
+    assert modbus.ziel("2016", "/1/60/0/60/19/0", fassung) is None
+    assert modbus.ziel("2016", "/1/60/0/60/19/0", (3, 7, 0)) == (254, 0, False, 2)
 
 
 async def test_modbus_zaehlt_keine_http_anfrage(modbus):
@@ -390,6 +426,25 @@ async def test_verbindung_liest_register_und_ausnahme(modbus):
             await v.lesen(2017)
         assert await v.lesen(2108) == 325  # dieselbe Verbindung
         assert v.verbunden
+    finally:
+        await v.schliessen()
+        server.close()
+
+
+@pytest.mark.usefixtures("_sockets_erlauben")
+async def test_verbindung_liest_zwei_woerter_in_einer_anfrage(modbus):
+    anfragen = []
+
+    def antwort(tid, pdu):
+        anfragen.append(struct.unpack(">BHH", pdu))
+        return _rahmen(tid, struct.pack(">BBHH", 3, 4, 0x2345, 0x0001))
+
+    server, port, _ = await _server(antwort)
+    v = modbus.ModbusVerbindung("127.0.0.1", port, frist=2)
+    try:
+        await v.verbinden()
+        assert await v.lesen(2252, 2) == 0x12345
+        assert anfragen == [(3, 2252, 2)]
     finally:
         await v.schliessen()
         server.close()

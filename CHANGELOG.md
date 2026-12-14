@@ -104,6 +104,7 @@ HeatNexus fragt das InfoWIN Touch so sparsam ab, dass das Zugriffsprotokoll klei
 
 **Verbindung**
 - Am InfoWIN Touch ab 3.1.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP.
+- AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen kommen ab Touch 3.6.2 über Modbus TCP.
 
 ### Geändert
 
