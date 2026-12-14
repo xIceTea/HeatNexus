@@ -436,7 +436,7 @@ abschnitt("getrennt", () => {
   const anfang = kartenLesen(flaeche);
   stellenIn(flaeche)("select.betriebswahl", "Standby");
   const ohneHeizen = kartenLesen(flaeche);
-  const breiten = flaeche._zeitprogrammeReiter(flaeche._daten.anlagen[0]).map((karte) => karte.breite);
+  const breiten = flaeche._zeitprogrammeReiter(flaeche._daten.anlagen[0]).map((karte) => (karte.breite || 1) + (karte.spalte ? "@" + karte.spalte : ""));
   const englisch = kartenLesen(bauen({ liste, weitere, karten: "getrennt", texte: woerterbuch("en") }).flaeche)
     .map((karte) => karte.titel);
   return { anfang, ohneHeizen, breiten, englisch };
