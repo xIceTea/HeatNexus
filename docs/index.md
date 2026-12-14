@@ -68,7 +68,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
   <div class="huelle">
     <div class="abschnitt-kopf">
       <h2 class="titel">Eine eigene Seite<br>in Home Assistant.</h2>
-      <p>Schaubild, Kennwerte, Heizkreise, Warmwasser, Wartung, Verlauf, Zeitprogramme und Auswertung liegen an einem Ort in der Seitenleiste.</p>
+      <p>Schaubild, Kennwerte, Heizkreise, Warmwasser, Wartung, Verlauf, Zeitprogramme, Auswertung und die Menüansicht des Bediengeräts liegen an einem Ort in der Seitenleiste.</p>
     </div>
     <figure class="schirm">
       <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3"
@@ -166,7 +166,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
   <div class="huelle">
     <div class="abschnitt-kopf">
       <h2 class="titel">Passt das zu<br>meiner Anlage?</h2>
-      <p>Nötig ist ein <strong>InfoWIN Touch</strong> oder <strong>InfoWIN Plus</strong> mit Netzwerkanschluss und das Service-Passwort. Öffne <code>http://&lt;IP der Anlage&gt;</code> im Browser. Erscheint die Weboberfläche, passt es.</p>
+      <p>Nötig ist ein <strong>InfoWIN Touch</strong> oder <strong>InfoWIN Plus</strong> mit Netzwerkanschluss und das Service-Passwort. Öffne <code>http://&lt;IP der Anlage&gt;</code> im Browser. Erscheint die Weboberfläche, passt es. Am Touch zählt HeatNexus die Abfragen und sagt im Schongang vorher, wann ein Neustart des Touch fällig wird.</p>
     </div>
 
     <svg class="symbolvorrat" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
