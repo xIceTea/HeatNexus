@@ -16,7 +16,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .. import device_db
+from .. import device_db, geraetetexte
 from ..const import DOMAIN
 from . import heizkurve, kurvenachspiel, regel, zeitprogramm
 
@@ -53,6 +53,12 @@ _WARTEN = {
 }
 # Diese Aktionen ersetzen oder beenden eine laufende Vorgabe schon selbst.
 _ERSETZT_VORGABE = frozenset({"absenken", "pause", "kurve", "absenkung_ende"})
+
+
+def _absenk_texte() -> frozenset[str]:
+    """Der Text von `2/9` = 2 Absenkbetrieb in jeder Sprache der Herstellerdaten."""
+    texte = (device_db.get_enum("2/9", s) or {} for s in geraetetexte.SPRACHEN)
+    return frozenset(t for tabelle in texte if (t := tabelle.get(regel.ABSENKBETRIEB)))
 
 
 def kurve_konfig(konfig: dict[str, Any]) -> dict[str, Any]:
@@ -202,17 +208,24 @@ class KurveMixin:
         kompensation = self._wert(KOMPENSATION)
         return kompensation is None or kompensation > 0
 
+    def _kurve_wartet_heute(self, lage: regel.Lage) -> str | None:
+        """Was der Rekorder nicht hält: Raumeinfluss und Betriebswahl, mit dem heutigen Wert."""
+        if self._raumeinfluss():
+            return "Raumeinfluss der Steuerung aktiv"
+        if lage.betriebswahl not in regel.PROGRAMMWAHL:
+            return "Kein Zeitprogramm gewählt"
+        return None
+
     def _kurve_wartet(self, lage: regel.Lage, bloecke: Any) -> str | None:
         """Warum die Heizkurve jetzt keinen Schritt macht; ihre Verschiebung bleibt."""
         gruende = (
-            (self._raumeinfluss(), "Raumeinfluss der Steuerung aktiv"),
-            (lage.betriebswahl not in regel.PROGRAMMWAHL, "Kein Zeitprogramm gewählt"),
             (lage.betriebsart == regel.ABSENKBETRIEB, "Absenkbetrieb"),
             (bloecke is None, "Zeitprogramm nicht gelesen"),
             (lage.vl_soll is not None and lage.vl_soll <= 0, "Heizkreis an der Steuerung aus"),
             (not lage.absenkung_moeglich, "Vorgabe an der Steuerung nicht möglich"),
         )
-        return next((text for trifft, text in gruende if trifft), None)
+        heute = self._kurve_wartet_heute(lage)
+        return heute or next((text for trifft, text in gruende if trifft), None)
 
     def _kurve_anders(self, entscheidung: regel.Entscheidung, lage: regel.Lage) -> str | None:
         """Ein anderer Eingriff ersetzt die Heizkurve; danach beginnt sie bei null."""
@@ -269,7 +282,7 @@ class KurveMixin:
             return entscheidung
         self._kurve_erstes_merken()
         bloecke = self._zeitprogramm(lage.betriebswahl)
-        self._vorlauf_anstossen(lage, bloecke)
+        self._vorlauf_anstossen(lage)
         umfeld = self._kurve_umfeld(entscheidung, lage, bloecke)
         ergebnis = heizkurve.takt(
             self.kurve, self.kurve_spuren, self._kurve_proben(lage.jetzt), umfeld
@@ -400,22 +413,25 @@ class KurveMixin:
         return regel.Entscheidung(regel.Zustand.HEIZKURVE, (aktion,), text, neu)
 
     # --- Nachspiel ----------------------------------------------------------
-    def _vorlauf_anstossen(self, lage: regel.Lage, bloecke: Any) -> None:
+    def _vorlauf_anstossen(self, lage: regel.Lage) -> None:
         """Fehlt das Nachspiel, beginnt es im Hintergrund; ohne Rekorder gilt die Woche „hätte“."""
         k = kurve_konfig(self.konfig)
         seit = self._kurve_seit()
         if seit is None or k.get("vorlauf") or self._vorlauf_laeuft:
             return
+        if lage.jetzt - seit >= timedelta(days=heizkurve.HAETTE_TAGE):
+            # Die Woche „hätte“ ist vorbei; ein Eintrag im Protokoll nennte ein vergangenes Datum.
+            self._vorlauf_setzen(k, seit, 0, kurvenachspiel.ABGELAUFEN)
+            self._speichern()
+            return
         if "recorder" not in self.hass.config.components:
             self._vorlauf_uebernehmen(k, kurvenachspiel.REKORDER, None, lage.jetzt)
             return
         self._vorlauf_laeuft = True
-        eingaben = self._vorlauf_eingaben(seit, lage, bloecke)
+        eingaben = self._vorlauf_eingaben(seit, lage)
         self._aufgabe(self._vorlauf_spielen(k, eingaben), hintergrund=True)
 
-    def _vorlauf_eingaben(
-        self, seit: datetime, lage: regel.Lage, bloecke: Any
-    ) -> kurvenachspiel.Eingaben:
+    def _vorlauf_eingaben(self, seit: datetime, lage: regel.Lage) -> kurvenachspiel.Eingaben:
         from .verwaltung import unique_id
 
         k = kurve_konfig(self.konfig)
@@ -431,13 +447,13 @@ class KurveMixin:
             oefen=self._kurve_oefen(raeume),
             aussen=self.aussen_entitaet(),
             betriebsart=register.async_get_entity_id("sensor", DOMAIN, f"{self.device_id}-2-9-0"),
-            absenkbetrieb=(device_db.get_enum("2/9") or {}).get(regel.ABSENKBETRIEB, ""),
+            absenkbetrieb=_absenk_texte(),
             zustand=register.async_get_entity_id(
                 "sensor", DOMAIN, unique_id(self.device_id, "zustand")
             ),
             warten_je_zustand=_WARTEN,
             andere_je_zustand=_ANDERE,
-            warten_heute=self._kurve_wartet(replace(lage, betriebsart=None), bloecke),
+            warten_heute=self._kurve_wartet_heute(lage),
             grenze_k=heizkurve.spielraum(
                 len(raeume), bool(k.get("alle")), self.kurve.erstes_schreiben, seit
             ),
@@ -477,17 +493,41 @@ class KurveMixin:
     def _vorlauf_uebernehmen(
         self, k: dict[str, Any], grund: str | None, ergebnis: Any, jetzt: datetime
     ) -> None:
-        """Stand, Protokoll und `vorlauf` übernehmen; in den ersten zwei Stunden ersetzt es den Stand.
+        """Nur bei gleichem Beginn und gleichen Räumen; ein Fehler gilt als Grund, kein Neuversuch."""
+        aktuell = kurve_konfig(self.konfig)
+        geaendert = any(aktuell.get(f) != k.get(f) for f in ("seit", "raeume"))
+        seit = self._kurve_seit()
+        if not kurve_an(self.konfig) or aktuell.get("vorlauf") or geaendert or seit is None:
+            return
+        try:
+            self._vorlauf_einsetzen(aktuell, seit, grund, ergebnis, jetzt)
+        except Exception as fehler:  # sonst läse jeder Takt den Verlauf erneut
+            _LOGGER.warning(
+                "Automatik %s: Nachspiel der Heizkurve nicht übernommen: %s", self.name, fehler
+            )
+            self._vorlauf_setzen(aktuell, seit, 0, kurvenachspiel.FEHLER)
+            self._speichern()
+
+    def _vorlauf_setzen(
+        self, aktuell: dict[str, Any], seit: datetime, tage: int, grund: str | None
+    ) -> dict[str, Any]:
+        von = seit - timedelta(days=heizkurve.HAETTE_TAGE)
+        vorlauf = {"von": von.isoformat(), "bis": seit.isoformat(), "tage": tage, "grund": grund}
+        self.konfig["heizkurve"] = {**aktuell, "vorlauf": vorlauf}
+        return vorlauf
+
+    def _vorlauf_einsetzen(
+        self,
+        aktuell: dict[str, Any],
+        seit: datetime,
+        grund: str | None,
+        ergebnis: Any,
+        jetzt: datetime,
+    ) -> None:
+        """Stand, Protokoll und `vorlauf`; in den ersten zwei Stunden ersetzt es den Stand.
 
         Danach hat die Regel selbst gerechnet, und ihr Stand bleibt.
         """
-        aktuell = kurve_konfig(self.konfig)
-        geaendert = any(aktuell.get(f) != k.get(f) for f in ("seit", "raeume"))
-        if not kurve_an(self.konfig) or aktuell.get("vorlauf") or geaendert:
-            return
-        seit = self._kurve_seit()
-        if seit is None:
-            return
         tage = 0
         if ergebnis is not None:
             stand, schritte, tage = ergebnis
@@ -503,9 +543,8 @@ class KurveMixin:
                 }
                 for z, text, _ in schritte
             )
+        vorlauf = self._vorlauf_setzen(aktuell, seit, tage, grund)
         von = seit - timedelta(days=heizkurve.HAETTE_TAGE)
-        vorlauf = {"von": von.isoformat(), "bis": seit.isoformat(), "tage": tage, "grund": grund}
-        self.konfig["heizkurve"] = {**aktuell, "vorlauf": vorlauf}
         ab = self._kurve_schreibt_ab() or seit
         text = kurvenachspiel.zusammenfassung(
             vorlauf, dt_util.as_local(von), dt_util.as_local(seit), dt_util.as_local(ab), jetzt

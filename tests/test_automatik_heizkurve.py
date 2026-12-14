@@ -571,7 +571,7 @@ def eingaben(na, **felder):
         "oefen": {},
         "aussen": None,
         "betriebsart": "sensor.betriebsart",
-        "absenkbetrieb": "Absenkbetrieb",
+        "absenkbetrieb": frozenset({"Absenkbetrieb", "Setback mode"}),
         "zustand": None,
         "warten_je_zustand": {},
         "andere_je_zustand": {},
@@ -610,6 +610,46 @@ def test_unavailable_beendet_den_wert_des_thermostats(na):
     zeilen = {"climate.bad": [RUHIG, weg], "sensor.betriebsart": [zeile("Heizbetrieb")]}
     _, _, tage = na.rechnen(eingaben(na), zeilen)
     assert tage == 3
+
+
+def test_der_absenkbetrieb_gilt_auch_in_der_sprache_der_anlage(na):
+    zeilen = {"climate.bad": [RUHIG], "sensor.betriebsart": [zeile("Setback mode")]}
+    _, schritte, tage = na.rechnen(eingaben(na), zeilen)
+    assert (schritte, tage) == ((), 7)
+
+
+def test_ein_sonnentag_im_absenkbetrieb_setzt_wie_im_betrieb_zurueck(na):
+    zeilen = {
+        "climate.bad": [RUHIG],
+        "sensor.betriebsart": [zeile("Absenkbetrieb")],
+        "sensor.zustand": [zeile("sonnentag")],
+    }
+    e = eingaben(
+        na,
+        zustand="sensor.zustand",
+        andere_je_zustand={"sonnentag": "Sonnentag geht vor"},
+        stand=na.heizkurve.Stand(verschiebung=-1.0),
+    )
+    stand, schritte, _ = na.rechnen(e, zeilen)
+    assert schritte[0][1] == "Sonnentag geht vor – Heizkurve beginnt danach neu."
+    assert stand.verschiebung == 0.0
+
+
+def test_takte_mit_ausgeschalteter_automatik_zaehlen_nicht(na):
+    aus = zeile("aus")
+    aus.last_updated = SEIT - timedelta(days=2)
+    zeilen = {
+        "climate.bad": [RUHIG],
+        "sensor.betriebsart": [zeile("Heizbetrieb")],
+        "sensor.zustand": [zeile("programm"), aus],
+    }
+    _, _, tage = na.rechnen(eingaben(na, zustand="sensor.zustand"), zeilen)
+    assert tage == 5
+
+
+def test_die_frist_steht_mit_schmalem_leerzeichen(na):
+    text = na.zusammenfassung({"tage": 0, "grund": na.FRIST}, SEIT, SEIT, SEIT, SEIT)
+    assert text.startswith("Verlauf nicht innerhalb von 60\u202fs gelesen.")
 
 
 @pytest.mark.parametrize("sprache", ["en", "nl"])

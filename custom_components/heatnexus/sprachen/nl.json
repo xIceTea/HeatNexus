@@ -1812,7 +1812,7 @@
   "Aus dem Verlauf nachgespielt: {von}–{bis}, {tage} von 7 Tagen gezählt. Die Automatik schreibt die Heizkurve ab sofort.": "Uit de geschiedenis nagespeeld: {von}–{bis}, {tage} van 7 dagen geteld. De automatisering schrijft de stooklijn vanaf nu.",
   "Aus dem Verlauf nachgespielt: {von}–{bis}, {tage} von 7 Tagen gezählt. Die Automatik schreibt die Heizkurve ab {datum}.": "Uit de geschiedenis nagespeeld: {von}–{bis}, {tage} van 7 dagen geteld. De automatisering schrijft de stooklijn vanaf {datum}.",
   "Kein Rekorder. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "Geen recorder. De automatisering berekent de stooklijn 7 dagen lang en schrijft vanaf {datum}.",
-  "Verlauf nicht innerhalb von 60 s gelesen. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "Geschiedenis niet binnen 60 s gelezen. De automatisering berekent de stooklijn 7 dagen lang en schrijft vanaf {datum}.",
+  "Verlauf nicht innerhalb von 60\u202fs gelesen. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "Geschiedenis niet binnen 60\u202fs gelezen. De automatisering berekent de stooklijn 7 dagen lang en schrijft vanaf {datum}.",
   "Verlauf nicht lesbar. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "Geschiedenis niet leesbaar. De automatisering berekent de stooklijn 7 dagen lang en schrijft vanaf {datum}.",
   "Betriebsart des Heizkreises fehlt im Verlauf. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "Bedrijfsmodus van het verwarmingscircuit ontbreekt in de geschiedenis. De automatisering berekent de stooklijn 7 dagen lang en schrijft vanaf {datum}.",
   "Marktpreis jetzt": "Marktprijs nu",

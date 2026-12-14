@@ -24,6 +24,8 @@ FRIST = "frist"
 FEHLER = "fehler"
 BETRIEBSART = "betriebsart"
 KEINE_WERTE = "keine_werte"
+# `seit` liegt eine Woche oder länger zurück; das Nachspiel änderte nichts mehr.
+ABGELAUFEN = "abgelaufen"
 # Takte, in denen die Automatik ausgeschaltet war, rechnet auch der Betrieb nicht.
 AUTOMATIK_AUS = "aus"
 
@@ -86,7 +88,8 @@ class Eingaben:
     oefen: Mapping[str, frozenset[str]]
     aussen: str | None
     betriebsart: str | None
-    absenkbetrieb: str
+    # Der Text von `2/9` = 2 Absenkbetrieb in jeder Sprache; der Rekorder hält nur den Text.
+    absenkbetrieb: frozenset[str]
     zustand: str | None
     # Zustand der Automatik → Text für `warten` oder `zuruecksetzen`.
     warten_je_zustand: Mapping[str, str]
@@ -148,9 +151,10 @@ def _umfeld(e: Eingaben, r: Mapping[str, Reihe], t: datetime, at: float | None) 
     zustand = r[e.zustand].um(t) if e.zustand else None
     zustand = zustand.state if zustand is not None else None
     art = r[e.betriebsart].um(t) if e.betriebsart else None
-    absenk = "Absenkbetrieb" if art is not None and art.state == e.absenkbetrieb else None
+    absenk = "Absenkbetrieb" if art is not None and art.state in e.absenkbetrieb else None
     warten = e.warten_je_zustand.get(zustand or "") or e.warten_heute or absenk
-    andere = None if warten else e.andere_je_zustand.get(zustand or "")
+    # Wie im Betrieb gewinnt das Zurücksetzen über das Warten.
+    andere = e.andere_je_zustand.get(zustand or "")
     return heizkurve.Umfeld(
         jetzt=t.astimezone(e.zone),
         grenze_k=e.grenze_k,
@@ -192,7 +196,7 @@ def zusammenfassung(
         return f"Kein Rekorder. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
     if grund == FRIST:
         return (
-            "Verlauf nicht innerhalb von 60 s gelesen. "
+            "Verlauf nicht innerhalb von 60\u202fs gelesen. "
             f"Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
         )
     if grund == FEHLER:

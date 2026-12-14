@@ -634,3 +634,92 @@ async def test_ein_raumwechsel_waehrend_des_nachspiels_verwirft_es(hass, szenari
     assert [e.raeume for e in aufrufe] == [tuple(RAEUME), ("climate.bad",)]
     assert len(_zusammenfassungen(sz)) == 1
     assert sz.laufzeit.konfig["heizkurve"]["vorlauf"]["tage"] == 7
+
+
+async def test_eine_abgelaufene_woche_liest_nichts_und_schreibt_nichts_ins_protokoll(
+    hass, szenario, monkeypatch
+):
+    from homeassistant.util import dt as dt_util
+
+    sz = await _mit_kurve(hass, szenario, tage=7)
+    aufrufe = _verlauf(hass, monkeypatch)
+    await _nachspielen(hass, sz)
+
+    vorlauf = sz.laufzeit.konfig["heizkurve"]["vorlauf"]
+    assert (aufrufe, vorlauf["tage"], vorlauf["grund"]) == ([], 0, "abgelaufen")
+    assert [e["art"] for e in sz.laufzeit.steller.stand.protokoll] == ["geschrieben"]
+    assert sz.laufzeit.kurve_schreibt(dt_util.now()) is True
+
+
+async def test_heute_gelten_nur_betriebswahl_und_raumeinfluss(hass, szenario, monkeypatch):
+    sz = await _mit_kurve(hass, szenario, tage=0)
+    sz.oids[f"{PREFIX}/1/2/0"] = "0"
+    aufrufe = _verlauf(hass, monkeypatch)
+    await _nachspielen(hass, sz)
+
+    assert aufrufe[0].warten_heute is None
+    assert {"Absenkbetrieb", "Setback mode", "Nachtverlaging"} <= aufrufe[0].absenkbetrieb
+    assert _nachgespielt(sz)
+
+
+@pytest.mark.parametrize(
+    ("lesen_wirft", "grund"), [(False, "frist"), (True, "fehler")], ids=["frist", "fehler"]
+)
+async def test_frist_und_lesefehler_lassen_sieben_tage(
+    hass, szenario, monkeypatch, caplog, lesen_wirft, grund
+):
+    from custom_components.heatnexus.automatik import kurvenachspiel
+
+    sz = await _mit_kurve(hass, szenario, tage=0)
+    _verlauf(hass, monkeypatch)
+
+    async def lesen(_hass, _eingaben):
+        # So endet `asyncio.timeout` nach Ablauf der Frist.
+        raise OSError("Rekorder belegt") if lesen_wirft else TimeoutError
+
+    monkeypatch.setattr(kurvenachspiel, "lesen", lesen)
+    await _nachspielen(hass, sz)
+
+    vorlauf = sz.laufzeit.konfig["heizkurve"]["vorlauf"]
+    assert (vorlauf["tage"], vorlauf["grund"]) == (0, grund)
+    assert _nachgespielt(sz) == []
+    assert ("Verlauf der Heizkurve nicht lesbar" in caplog.text) is lesen_wirft
+
+
+async def test_ein_fehler_beim_uebernehmen_gilt_als_grund_ohne_neuen_versuch(
+    hass, szenario, monkeypatch, caplog
+):
+    from custom_components.heatnexus.automatik import kurvenachspiel
+
+    def zusammenfassung(*_args):
+        raise ValueError("kaputt")
+
+    sz = await _mit_kurve(hass, szenario, tage=0)
+    aufrufe = _verlauf(hass, monkeypatch)
+    monkeypatch.setattr(kurvenachspiel, "zusammenfassung", zusammenfassung)
+    await _nachspielen(hass, sz)
+    await _nachspielen(hass, sz)
+
+    vorlauf = sz.laufzeit.konfig["heizkurve"]["vorlauf"]
+    assert (vorlauf["tage"], vorlauf["grund"]) == (0, "fehler")
+    assert len(aufrufe) == 1
+    assert "Nachspiel der Heizkurve nicht übernommen: kaputt" in caplog.text
+
+
+@pytest.mark.parametrize(("minuten", "verschiebung"), [(110, -1.0), (130, -0.5)])
+async def test_nur_in_den_ersten_zwei_stunden_ersetzt_das_nachspiel_den_stand(
+    hass, szenario, monkeypatch, minuten, verschiebung
+):
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.automatik import heizkurve
+
+    sz = await _mit_kurve(hass, szenario, tage=0)
+    seit = dt_util.now() - timedelta(minutes=minuten)
+    sz.laufzeit.konfig["heizkurve"]["seit"] = seit.isoformat()
+    sz.laufzeit.kurve = heizkurve.Stand(verschiebung=-0.5, letzter_schritt=dt_util.now())
+    _verlauf(hass, monkeypatch)
+    await _nachspielen(hass, sz)
+
+    assert sz.laufzeit.konfig["heizkurve"]["vorlauf"]["tage"] == 7
+    assert sz.laufzeit.kurve.verschiebung == verschiebung

@@ -1807,7 +1807,7 @@
   "Aus dem Verlauf nachgespielt: {von}–{bis}, {tage} von 7 Tagen gezählt. Die Automatik schreibt die Heizkurve ab sofort.": "Replayed from the history: {von}–{bis}, {tage} of 7 days counted. The automation writes the heating curve from now on.",
   "Aus dem Verlauf nachgespielt: {von}–{bis}, {tage} von 7 Tagen gezählt. Die Automatik schreibt die Heizkurve ab {datum}.": "Replayed from the history: {von}–{bis}, {tage} of 7 days counted. The automation writes the heating curve from {datum}.",
   "Kein Rekorder. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "No recorder. The automation calculates the heating curve for 7 days and writes from {datum}.",
-  "Verlauf nicht innerhalb von 60 s gelesen. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "History not read within 60 s. The automation calculates the heating curve for 7 days and writes from {datum}.",
+  "Verlauf nicht innerhalb von 60\u202fs gelesen. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "History not read within 60\u202fs. The automation calculates the heating curve for 7 days and writes from {datum}.",
   "Verlauf nicht lesbar. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "History not readable. The automation calculates the heating curve for 7 days and writes from {datum}.",
   "Betriebsart des Heizkreises fehlt im Verlauf. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.": "Operating mode of the heating circuit is missing from the history. The automation calculates the heating curve for 7 days and writes from {datum}.",
   "Marktpreis jetzt": "Market price now",
