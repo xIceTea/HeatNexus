@@ -1392,7 +1392,9 @@ def test_die_kachel_der_heizkurve_nennt_was_das_schreiben_aufhaelt(durchlauf):
     assert {fall["neben"] for fall in kurve.values()} == {"Verschiebung des Raumsollwerts"}
     assert kurve["beobachten"]["fuss"][-1] == "Rechnet nur. Schreiben im Modus „Automatisch“."
     assert kurve["messung"]["fuss"][-1] == "Rechnet nur in dieser Woche der Messung."
-    assert kurve["nachgespielt"]["fuss"][-1].startswith("Aus dem Verlauf nachgespielt, schreibt ab ")
+    assert kurve["nachgespielt"]["fuss"][-1].startswith(
+        "Aus dem Verlauf nachgespielt, schreibt ab "
+    )
     assert kurve["ohneVerlauf"]["fuss"][-1].startswith("Rechnet nur, schreibt ab ")
     assert kurve["schreibt"]["fuss"] == []
 
