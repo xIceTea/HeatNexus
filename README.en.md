@@ -24,8 +24,12 @@ in the sidebar shows the system as a diagram.
 - **Plant diagram** built from the discovered parts, also as a card for your own dashboards.
 - **Heat pump and hybrid**: AeroWIN and hybrid manager with power, COP, SG Ready, silent mode and cost comparison.
 - **Thermostat per heating circuit** with a timed override, as in the Windhager app.
-- **Automation per heating circuit**: heating pause on mild days, setback in sunshine, learned house model.
-- **Care, flue gas, fuel and heat pump**: the analysis shows care dates, reports warmer flue gas since cleaning and tells how long the fuel lasts. On the heat pump it compares the efficiency grade with the state after the last evaporator cleaning.
+- **Automation per heating circuit**: heating pause on mild days, setback in sunshine, learned house model, adaptive heating curve following the room thermostats.
+- **Care, flue gas, fuel and heat pump**: the analysis and the “Maintenance” tab show care dates, report warmer flue gas since cleaning and tell how long the fuel lasts. On the heat pump the analysis compares the efficiency grade with the state after the last evaporator cleaning.
+- **Deliveries on the “Maintenance” tab**, also in bags; they give stock, consumption and costs per year.
+- **Energy Pilot of the heat pump** with electricity prices from Home Assistant (preview).
+- **Menu view** with the operating levels of a device as on the control panel, including service and factory level for a limited time.
+- **Gentle polling on the InfoWIN Touch**: in gentle mode you choose the runtime until the restart notice, and the “Polling” card shows the requests per device.
 - **Faults in plain text** with remedies, plus the message list of the control panel.
 - **System state per controller** as a sensor for notifications.
 - **Connection and response time per controller** as diagnostic sensors; a repair issue reports an overloaded or faulty controller.

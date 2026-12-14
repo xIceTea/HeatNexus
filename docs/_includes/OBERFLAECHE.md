@@ -32,6 +32,16 @@ Kaminkehrer, Reinigung und Warmwasser laden. Unter „Anordnung“ wählst du mi
 je Anlage selbst aus, welche Tasten dort erscheinen, und ordnest sie mit den Pfeilen
 oder durch Ziehen. „Standard wiederherstellen“ im selben Fenster verwirft die eigene Wahl.
 
+<a id="im-blick"></a>
+
+**Im Blick.** Die Karte „Im Blick“ zeigt ausgewählte Kennwerte aus Auswertung und
+Wartung. Ohne eigene Wahl stehen dort der Vorrat, die nächste Pflege und jeder
+Kennwert mit Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ ihn
+in die Karte, ein zweiter Tipp nimmt ihn wieder heraus. Unter „Anordnung“ fügt
+„+ Kennwert“ weitere hinzu, bis zu 24 je Anlage. „Standard wiederherstellen“ im
+Fenster von „+ Kennwert“ verwirft die eigene Wahl. Die Wahl gilt je Benutzer und
+Anlage.
+
 **Schaubild in Bewegung.** Die Pumpen drehen sich, solange sie fördern, und
 die Bänder auf Vor- und Rücklauf zeigen die Richtung. Im Rundgang läuft neben
 Kessel, Puffer und Heizkreis auch die Zirkulation — an den senkrechten
@@ -86,6 +96,24 @@ Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 **Wartung.** Restlaufzeiten bis Ascheentleerung, Hauptreinigung und Wartung,
 der Brennstoff, die Zählerstände.
 
+<a id="lager"></a>
+
+Die Karte **Pflege** zeigt, wann Reinigung, Wartung und Entleerung fällig sind.
+Die Spur reicht vom erledigten Tag bis zur Fälligkeit. Ein Tipp auf eine Kachel
+öffnet die Liste der erledigten Tage, neueste zuerst, je mit dem Vermerk
+„automatisch“ oder „von Hand“. Dort lässt sich ein Datum nachtragen oder ein
+Tag wieder löschen.
+
+Die Karte **Brennstoff** zeigt den Vorrat im Lager und daneben die Werte der
+Steuerung. Mit „Lieferung eintragen“ hält man eine Lieferung oder eine eigene
+Befüllung fest: Menge, auf Wunsch der Rest davor, Preis, Lieferant und
+Liefertag. Führt das Lager Tonnen, lässt sich die Menge auch in Säcken angeben,
+mit 15 kg, 12,5 kg oder eigenem Gewicht je Sack. „Vorrat zählen“ trägt ein, was
+gerade im Lager liegt. Aus Rest und gezähltem Vorrat ergibt sich der
+tatsächliche Verbrauch. Ein Tipp auf die Kachel öffnet die Lieferungen, neueste
+zuerst, mit Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je
+Kalenderjahr, gesamt und je Einheit.
+
 <a id="zeitprogramme"></a>
 
 **Zeitprogramme.** Oben zeigt der Streifen „Heute“ je Heizkreis, Warmwasser und
@@ -121,7 +149,7 @@ rechnet HeatNexus die vergangenen Tage aus der Langzeitstatistik nach.
 | Teil | Kennwerte |
 |---|---|
 | Heizkreis | Wärmespeicher, gemessene Heizgrenze, Räume am Ziel, Nachtabsenkung, Vorlauf unter Soll |
-| Kessel | Laufzeit je Start, Starts mit Automatik, Energie je Heizgradtag |
+| Kessel | Laufzeit je Start, Wirkung der Automatik, Energie je Heizgradtag |
 
 Jeder Kennwert steht auch als Sensor bereit. Auffällige Ergebnisse lassen sich
 auf Wunsch als Hinweis in der Seitenleiste melden.

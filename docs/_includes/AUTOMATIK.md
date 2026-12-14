@@ -351,6 +351,29 @@ meldet in Home Assistant oft weiter seinen letzten Wert. Zeigt ein Raumfühler
 über Stunden denselben Wert, gilt er als veraltet und zählt nicht zum Raumwert;
 die Raum-Kachel nennt ihn dann ausdrücklich.
 
+## Wirkung messen
+
+Ob die Automatik dem Kessel Starts erspart, zeigt erst ein Vergleich. Dafür
+gibt es in den Einstellungen des Reiters Automatik unter „Wirkung“ den Schalter
+„Wirkung messen“. Er wirkt nur im Modus „Automatisch“. Die Wochen wechseln dann
+nach dem Kalender ab: In einer Woche schreibt die Automatik, in der nächsten
+rechnet sie nur und schreibt nichts. Zu Beginn einer solchen Rechenwoche nimmt
+sie ihre laufenden Eingriffe zurück. Eingriffe zur Sicherheit und die Rücknahme
+schreibt sie auch dann.
+
+Die Auswertung vergleicht beide Arten von Wochen in der Kachel „Wirkung der
+Automatik“. Eine Woche zählt erst mit mindestens fünf Heiztagen. Verglichen
+werden die Brennerstarts je Gradtag, wo jede Woche einen PV-Ertrag kennt,
+bereinigt um diesen Ertrag. Die Kachel nennt den Unterschied in Prozent der
+Rechenwochen und dazu die Spanne mit 95 % Sicherheit. Ein Wert erscheint erst,
+wenn die Spanne die Null ausschließt; bis dahin sammelt die Kachel Wochen. Ab
+vier Wochen je Art gilt das Ergebnis als belastbar. Im Fenster der Kachel
+stehen außerdem die letzten vier Wochen mit ihren Eingriffen, die Kelvinstunden
+unter dem Raumziel je Art der Woche und, sobald auch ihre Spanne die Null
+ausschließt, die Laufzeit je Gradtag. Als Sensor
+heißt der Kennwert „Auswertung Starts mit Automatik“; die Grenzen der Spanne
+stehen als Attribute daran.
+
 ## Geräte und Sensoren
 
 Mit der ersten Automatik entsteht das Gerät **HeatNexus Automatik**. Es

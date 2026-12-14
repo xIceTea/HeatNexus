@@ -26,6 +26,10 @@ zeigt die Anlage als Schaubild.
 - **Thermostat je Heizkreis** mit befristeter Vorgabe, wie in der Windhager-App.
 - **Automatik je Heizkreis**: Heizpause an milden Tagen, Absenkung bei Sonne, gelerntes Hausmodell, adaptive Heizkurve nach den Raumthermostaten.
 - **Pflege, Abgas, Brennstoff und Wärmepumpe**: Auswertung und Wartung zeigen Pflegetermine, melden wärmeres Abgas seit der Reinigung und sagen, bis wann der Brennstoff reicht. An der Wärmepumpe vergleicht die Auswertung den Gütegrad mit dem Stand nach der Verdampferreinigung.
+- **Lieferungen im Reiter „Wartung“**, auch in Säcken; daraus ergeben sich Vorrat, Verbrauch und Kosten je Jahr.
+- **Energy Pilot der Wärmepumpe** mit Strompreisen aus Home Assistant (Vorschau).
+- **Menüansicht** mit den Bedienebenen eines Geräts wie am Bediengerät, auch Service- und Werksebene auf Zeit.
+- **Schonender Abruf am InfoWIN Touch**: Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis, die Karte „Abruf“ zeigt die Abfragen je Gerät.
 - **Störungen im Klartext** mit Abhilfe, dazu die Meldungsliste des Bediengeräts.
 - **Anlagenzustand je Steuerung** als Sensor für Benachrichtigungen.
 - **Verbindung und Antwortzeit je Steuerung** als diagnostische Sensoren; ein Reparatureintrag meldet eine überlastete oder gestörte Steuerung.
