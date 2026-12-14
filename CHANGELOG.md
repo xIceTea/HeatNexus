@@ -50,6 +50,11 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 **Einrichtung**
 - Der Hilfetext zum Panel nennt, was sonst fehlt.
 
+### Behoben
+
+**Oberfläche**
+- „Ansicht bearbeiten“ und die Tasten für Breite, Spalten und Ausblenden lassen die Seite an ihrer Stelle.
+
 ## [1.17.0] - 2026-12-14
 
 ### Highlight: Schonender Abruf am InfoWIN Touch, Menüansicht und Lager
