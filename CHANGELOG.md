@@ -8,6 +8,12 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+## [1.18.0-beta.1] - 2026-12-14
+
+### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
+
+Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modbus TCP. Diese Abfragen erscheinen nicht im Zugriffsprotokoll des Touch. Die adaptive Heizkurve spielt beim Einschalten die Woche davor aus dem Rekorder nach und schreibt danach sofort.
+
 ### Neu
 
 **Automatik**
@@ -17,7 +23,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein Hinweis meldet Module, deren Uhr mehr als 5 Minuten falsch geht ([#140](https://github.com/xIceTea/HeatNexus/discussions/140)).
 
 **Verbindung**
-- Am InfoWIN Touch ab 3.3.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP.
+- Am InfoWIN Touch ab 3.3.0 liest HeatNexus Werte mit Register wahlweise über Modbus TCP ([#60](https://github.com/xIceTea/HeatNexus/discussions/60)).
 - AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen kommen ab Touch 3.6.2 über Modbus TCP.
 
 ### Geändert
