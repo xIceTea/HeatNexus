@@ -1742,6 +1742,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     ohneBetriebsart: zeigen("schalten", { vorlauf: { tage: 0, grund: "betriebsart" } }),
     frist: zeigen("schalten", { vorlauf: { tage: 0, grund: "frist" } }),
     fehler: zeigen("schalten", { vorlauf: { tage: 0, grund: "fehler" } }),
+    keineWerte: zeigen("schalten", { vorlauf: { tage: 0, grund: "keine_werte" } }),
     abgelaufen: zeigen("schalten", { vorlauf: { tage: 0, grund: "abgelaufen" } }),
     schreibt: zeigen("schalten", { schreibt: true, vorlauf: { tage: 7 } }),
   };

@@ -61,7 +61,7 @@ def test_jeder_grund_ohne_nachspiel_steht_in_jedem_woerterbuch():
     quelle = (WURZEL / "frontend" / "teile" / "kennwerte.js").read_text(encoding="utf-8")
     block = re.search(r"KURVE_GRUENDE = \{(.*?)\};", quelle, re.S).group(1)
     gruende = dict(re.findall(r'(\w+): "([^"]+)"', block))
-    assert set(gruende) == {"rekorder", "betriebsart", "frist", "fehler"}
+    assert set(gruende) == {"rekorder", "betriebsart", "frist", "fehler", "keine_werte"}
     for sprache in ("en", "nl"):
         datei = WURZEL / "sprachen" / f"{sprache}.json"
         woerterbuch = json.loads(datei.read_text(encoding="utf-8"))

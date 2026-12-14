@@ -1793,6 +1793,7 @@
   "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf.": "Not replayed: operating mode of the heating circuit is missing from the history.",
   "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen.": "Not replayed: history not read within 60\u202fs.",
   "Nicht nachgespielt: Verlauf nicht lesbar.": "Not replayed: history not readable.",
+  "Nicht nachgespielt: zu wenige Werte der Räume im Rekorder.": "Not replayed: too few room values in the recorder.",
   "Rechnet nur in dieser Woche der Messung.": "Calculating only in this measuring week.",
   "Verschiebung des Raumsollwerts": "Shift of the room setpoint",
   "nachgespielt": "replayed",

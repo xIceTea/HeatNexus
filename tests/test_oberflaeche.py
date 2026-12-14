@@ -1406,6 +1406,7 @@ def test_die_kachel_der_heizkurve_nennt_was_das_schreiben_aufhaelt(durchlauf):
         ("ohneBetriebsart", "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf."),
         ("frist", "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen."),
         ("fehler", "Nicht nachgespielt: Verlauf nicht lesbar."),
+        ("keineWerte", "Nicht nachgespielt: zu wenige Werte der Räume im Rekorder."),
     ],
 )
 def test_ohne_gezaehlte_tage_nennt_die_kachel_den_grund(durchlauf, fall, grund):

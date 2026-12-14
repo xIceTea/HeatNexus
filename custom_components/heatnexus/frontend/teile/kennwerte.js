@@ -20,6 +20,7 @@ const KURVE_GRUENDE = {
   betriebsart: "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf.",
   frist: "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen.",
   fehler: "Nicht nachgespielt: Verlauf nicht lesbar.",
+  keine_werte: "Nicht nachgespielt: zu wenige Werte der Räume im Rekorder.",
 };
 const KURVE_HILFE =
   "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5\u202fK nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.";

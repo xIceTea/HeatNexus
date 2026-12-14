@@ -1798,6 +1798,7 @@
   "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf.": "Niet nagespeeld: bedrijfsmodus van het verwarmingscircuit ontbreekt in de geschiedenis.",
   "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen.": "Niet nagespeeld: geschiedenis niet binnen 60\u202fs gelezen.",
   "Nicht nachgespielt: Verlauf nicht lesbar.": "Niet nagespeeld: geschiedenis niet leesbaar.",
+  "Nicht nachgespielt: zu wenige Werte der Räume im Rekorder.": "Niet nagespeeld: te weinig waarden van de ruimtes in de recorder.",
   "Rechnet nur in dieser Woche der Messung.": "Rekent alleen in deze meetweek.",
   "Verschiebung des Raumsollwerts": "Verschuiving van de ruimtesetpoint",
   "nachgespielt": "nagespeeld",
