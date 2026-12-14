@@ -622,7 +622,7 @@ export const BefundMixin = (Basis) =>
       if (b.art === "laufzeit" && a.starts_tag !== null && a.starts_tag !== undefined) {
         const n = this._befundZahl(a.starts_tag);
         if (a.anteil_kurz === null || a.anteil_kurz === undefined) return this._tMit("je Start · {n} Starts am Tag", { n });
-        return this._tMit("je Start · {n} Starts am Tag · {p} % der Läufe unter der Minimalen Laufzeit", { n, p: this._befundZahl(a.anteil_kurz * 100, 0) });
+        return this._tMit("je Start · {n} Starts am Tag · {p}\u202f% der Läufe unter der Minimalen Laufzeit", { n, p: this._befundZahl(a.anteil_kurz * 100, 0) });
       }
       return this._t(
         {
