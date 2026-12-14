@@ -1,120 +1,163 @@
-![HeatNexus](https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/banner_small.png?v=2)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/banner_small.png?v=2" alt="HeatNexus" width="760">
+</p>
 
-[![Validate](https://github.com/xIceTea/HeatNexus/actions/workflows/validate.yml/badge.svg)](https://github.com/xIceTea/HeatNexus/actions/workflows/validate.yml) [![Tests](https://github.com/xIceTea/HeatNexus/actions/workflows/tests.yml/badge.svg)](https://github.com/xIceTea/HeatNexus/actions/workflows/tests.yml) [![Marketplace](https://img.shields.io/badge/Marketplace-gelistet-41BDF5)](https://my.home-assistant.io/redirect/hacs_repository/?owner=xIceTea&repository=HeatNexus&category=integration) [![Installationen](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.heatnexus.total&label=Installationen)](https://analytics.home-assistant.io/) ![Home Assistant 2025.6+](https://img.shields.io/badge/Home%20Assistant-2025.6%2B-03a9f4) [![Lizenz: GPL-3.0](https://img.shields.io/badge/Lizenz-GPL--3.0-blue)](LICENSE)
+<p align="center"><b>Die ganze Windhager-Heizung in Home Assistant. Lokal, ohne Cloud, ohne Konto.</b></p>
 
-**Deutsch** · [English](README.en.md)
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=xIceTea&repository=HeatNexus&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Im Marketplace öffnen"></a>
+  <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=heatnexus"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Integration hinzufügen"></a>
+</p>
 
-# HeatNexus
+<p align="center">
+  <a href="https://github.com/xIceTea/HeatNexus/actions/workflows/validate.yml"><img src="https://github.com/xIceTea/HeatNexus/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
+  <a href="https://github.com/xIceTea/HeatNexus/actions/workflows/tests.yml"><img src="https://github.com/xIceTea/HeatNexus/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://analytics.home-assistant.io/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.heatnexus.total&label=Installationen" alt="Installationen"></a>
+  <img src="https://img.shields.io/badge/Home%20Assistant-2025.6%2B-03a9f4" alt="Home Assistant 2025.6+">
+  <a href="https://github.com/xIceTea/HeatNexus/blob/main/LICENSE"><img src="https://img.shields.io/badge/Lizenz-GPL--3.0-blue" alt="Lizenz: GPL-3.0"></a>
+</p>
 
-Windhager Heizungen in Home Assistant – lokal, vollständig, ohne Cloud.
+<p align="center">
+  <b>Deutsch</b> · <a href="https://github.com/xIceTea/HeatNexus/blob/main/README.en.md">English</a> · <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG">Anleitung</a> · <a href="https://xicetea.github.io/HeatNexus/#anlagen">Passt das zu meiner Anlage?</a>
+</p>
 
-HeatNexus liest die Anlage über InfoWIN Touch oder InfoWIN Plus im eigenen Netz und legt
-jeden Datenpunkt an, den die Steuerung führt: Kessel, Wärmepumpe, Puffer,
-Heizkreise, Warmwasser und Zirkulation. Eine eigene Seite in der Seitenleiste
-zeigt die Anlage als Schaubild.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation_hell.gif?v=2">
+    <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation.gif?v=2" alt="Anlagenschaubild in Bewegung: der Kessel startet, der Puffer lädt, Heizkreis und Warmwasser werden warm" width="860">
+  </picture>
+</p>
 
-[![Im Marketplace öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=xIceTea&repository=HeatNexus&category=integration) [![Integration hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=heatnexus)
+## So hängt es zusammen
 
-![Anlagenschaubild mit laufenden Pumpen, ladendem Puffer und Heizkreisen](https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/anlagenschema_animation.gif?v=2)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/verbindung_hell.svg">
+    <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/verbindung.svg" alt="Home Assistant mit HeatNexus spricht im eigenen Netz mit dem Bediengerät InfoWIN Touch oder InfoWIN Plus. Das Bediengerät führt Kessel, Wärmepumpe und Module." width="860">
+  </picture>
+</p>
 
-## Funktionen
+Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwerkanschluss. Öffne `http://<IP der Anlage>` im Browser. Wenn die Weboberfläche erscheint, passt es.
 
-- **Automatische Erkennung** aller Funktionen der Anlage, mit Wertebereichen und Auswahlwerten vom Gerät.
-- **Eigene Oberfläche** mit Schaubild, Systemstatus, Steuerung, Wartung, Verlauf und Zeitprogrammen.
-- **Anlagenschaubild** aus den erkannten Teilen, auch als Karte für eigene Dashboards.
-- **Wärmepumpe und Hybrid**: AeroWIN und Hybridmanager mit Leistung, COP, SG Ready, Silentmode und Kostenvergleich.
-- **Thermostat je Heizkreis** mit befristeter Vorgabe, wie in der Windhager-App.
-- **Automatik je Heizkreis**: Heizpause an milden Tagen, Absenkung bei Sonne, gelerntes Hausmodell, adaptive Heizkurve nach den Raumthermostaten.
-- **Pflege, Abgas, Brennstoff und Wärmepumpe**: Auswertung und Wartung zeigen Pflegetermine, melden wärmeres Abgas seit der Reinigung und sagen, bis wann der Brennstoff reicht. An der Wärmepumpe vergleicht die Auswertung den Gütegrad mit dem Stand nach der Verdampferreinigung.
-- **Lieferungen im Reiter „Wartung“**, auch in Säcken; daraus ergeben sich Vorrat, Verbrauch und Kosten je Jahr.
-- **Energy Pilot der Wärmepumpe** mit Strompreisen aus Home Assistant (Vorschau).
-- **Menüansicht** mit den Bedienebenen eines Geräts wie am Bediengerät, auch Service- und Werksebene auf Zeit.
-- **Schonender Abruf am InfoWIN Touch**: Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis, die Karte „Abruf“ zeigt die Abfragen je Gerät.
-- **Störungen im Klartext** mit Abhilfe, dazu die Meldungsliste des Bediengeräts.
-- **Anlagenzustand je Steuerung** als Sensor für Benachrichtigungen.
-- **Verbindung und Antwortzeit je Steuerung** als diagnostische Sensoren; ein Reparatureintrag meldet eine überlastete oder gestörte Steuerung.
-- **Reparaturen** in Home Assistant nennen eine nicht erreichbare Steuerung und Anlagenteile, die keine Werte liefern.
-- **Dashboard und sieben Automations-Vorlagen** entstehen aus dem, was die Anlage liefert.
-- **Deutsch, Englisch und Niederländisch** in Oberfläche, Datenpunkten und Störungstexten.
+## Die Oberfläche
 
-[![Rundgang durch die Oberfläche](https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3)](https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche)
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_uebersicht.png" alt="Reiter Übersicht mit Heizungsübersicht, Schaubild und Systemstatus"><br>
+<b>Übersicht.</b> Je Anlagenteil steht ein Leitwert, daneben das Schaubild und der Systemstatus.
+</td>
+<td width="50%" valign="top">
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung.png" alt="Reiter Steuerung mit Heizkreis, Warmwasser und Kessel"><br>
+<b>Steuerung.</b> Sollwert, Eco und Comfort, Betriebswahl und Warmwasser liegen auf einer Seite.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik.png" alt="Reiter Automatik mit Sonnenquote, Räumen und Tagesverlauf"><br>
+<b>Automatik.</b> Der Tagesverlauf zeigt, wann die Automatik absenkt, mit Vorschau auf morgen und übermorgen.
+</td>
+<td valign="top">
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme.png" alt="Reiter Zeitprogramme mit Wochenraster"><br>
+<b>Zeitprogramme.</b> Heizung, Warmwasser und Zirkulation bearbeitest du als Wochenraster.
+</td>
+</tr>
+</table>
 
-## Unterstützte Windhager-Geräte
+<details>
+<summary>Rundgang in Bewegung</summary>
+<p align="center">
+  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="860"></a>
+</p>
+</details>
 
-Voraussetzung ist ein Bediengerät mit Netzwerkanschluss im eigenen Netz. Öffne
-`http://<IP der Anlage>` im Browser. Erscheint die Weboberfläche, passt es.
+<details>
+<summary>Alle Funktionen</summary>
 
-| | Gerät | Art | Stand |
-|:-:|---|---|---|
-| 📟 | **InfoWIN Touch** | Bediengerät mit Touchscreen | 🟢 geprüft |
-| 📟 | **InfoWIN Plus** | Bediengerät mit Tasten | 🔵 bei Nutzern im Einsatz |
-| 🔥 | **PuroWIN** | Hackgut, Pellets | 🟢 geprüft |
-| 🔥 | **BioWIN**, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN | Pellets | 🔵 bei Nutzern im Einsatz |
-| 🔥 | **LogWIN** Klassik und Premium, VarioWIN | Scheitholz | 🔵 bei Nutzern im Einsatz |
-| 🔥 | **DuoWIN** | Pellets und Scheitholz | 🔵 bei Nutzern im Einsatz |
-| 🌀 | **AeroWIN** Klassik, Premium, Deluxe | Wärmepumpe | 🔵 bei Nutzern im Einsatz |
-| 🔀 | **BioWIN Hybrid** | Hybridmanager für BioWIN und AeroWIN | 🔵 bei Nutzern im Einsatz |
-| 🧩 | **UML/UMLZ**, B-PLMi, ZSP | Heizkreis, Pufferladung, Pumpen und Relais | 🟢 geprüft |
-| 🧩 | **Infinity PLUS**, Infinity PLUS Wall, Puffer am Kessel | Heizkreis, Warmwasser, Puffer | 🔵 bei Nutzern im Einsatz |
-| 🔥 | **BioWIN Alpha** | Pellets | ⚪ ohne Rückmeldung |
-| 🔥 | **FireWIN**, SilvaWIN, BioWIN XL | Pellets, Scheitholz | ⚪ ohne Rückmeldung |
-| 🔥 | **MinoWIN**, MultiWIN 2 Plus | Gas-Brennwert | ⚪ ohne Rückmeldung |
-| 🧩 | **Solar ES**, Kaskade, Umschaltung, IO5500 | Solar, mehrere Kessel, Energiezähler | ⚪ ohne Rückmeldung |
-| ➕ | Andere Wärmepumpen, Gas- und Ölkessel, E-Heizung | | ⚪ ohne Rückmeldung |
+- **Erkennung:** HeatNexus liest alle Funktionen der Anlage ein, mit Wertebereichen und Auswahlwerten vom Gerät.
+- **Schaubild:** Es entsteht aus den erkannten Teilen und steht auch als Karte für eigene Dashboards bereit.
+- **Thermostat je Heizkreis:** Die befristete Vorgabe arbeitet wie in der Windhager-App.
+- **Automatik je Heizkreis:** Sie legt an milden Tagen eine Heizpause ein, senkt bei Sonne ab und lernt das Haus. Die adaptive Heizkurve folgt den Raumthermostaten.
+- **Auswertung und Wartung:** Sie zeigen Pflegetermine, melden wärmeres Abgas seit der Reinigung und nennen, bis wann der Brennstoff reicht. An der Wärmepumpe vergleicht die Auswertung den Gütegrad mit dem Stand nach der Verdampferreinigung.
+- **Lieferungen:** Im Reiter „Wartung“ trägst du Lieferungen ein, auch in Säcken. Daraus ergeben sich Vorrat, Verbrauch und Kosten je Jahr.
+- **Wärmepumpe und Hybrid:** AeroWIN und Hybridmanager liefern Leistung, COP, SG Ready, Silentmode und Kostenvergleich. Der Energy Pilot nimmt die Strompreise aus Home Assistant (Vorschau).
+- **Menüansicht:** Sie zeigt die Bedienebenen eines Geräts wie am Bediengerät, auch die Service- und Werksebene auf Zeit.
+- **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät.
+- **Störungen:** Sie erscheinen im Klartext mit Abhilfe, dazu die Meldungsliste des Bediengeräts.
+- **Überwachung:** Sensoren melden Anlagenzustand, Verbindung und Antwortzeit je Steuerung. Reparaturen nennen eine gestörte Steuerung und Anlagenteile ohne Werte.
+- **Dashboard und Vorlagen:** Ein Dashboard und sieben Automations-Vorlagen entstehen aus dem, was die Anlage liefert.
+- **Sprachen:** Oberfläche, Datenpunkte und Störungstexte gibt es auf Deutsch, Englisch und Niederländisch.
 
-🟢 an der Entwickleranlage im täglichen Betrieb geprüft · 🔵 bei Nutzern im
-Einsatz, Rückmeldungen liegen vor · ⚪ in der Datenbank beschrieben, noch ohne
-Rückmeldung. Auch Geräte, die hier fehlen, werden erkannt; Details auf
-der [Projektseite](https://xicetea.github.io/HeatNexus/#anlagen).
+</details>
+
+## Was erkannt wird
+
+Diese Baureihen sind unterstützt:
+
+<table>
+<tr>
+<td width="20%" align="center"><b>PuroWIN</b><br>Hackgut, Pellets</td>
+<td width="20%" align="center"><b>BioWIN</b><br>Pellets</td>
+<td width="20%" align="center"><b>LogWIN</b><br>Scheitholz</td>
+<td width="20%" align="center"><b>DuoWIN</b><br>Pellets und Scheitholz</td>
+<td width="20%" align="center"><b>AeroWIN</b><br>Wärmepumpe</td>
+</tr>
+</table>
+
+<details>
+<summary>Alle Baureihen und Module</summary>
+
+| Gerät | Art | Stand |
+|---|---|---|
+| **InfoWIN Touch** | Bediengerät mit Touchscreen | Unterstützt |
+| **InfoWIN Plus** | Bediengerät mit Tasten | Unterstützt |
+| **PuroWIN** | Hackgut, Pellets | Unterstützt |
+| **BioWIN**, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN | Pellets | Unterstützt |
+| **LogWIN** Klassik und Premium, VarioWIN | Scheitholz | Unterstützt |
+| **DuoWIN** | Pellets und Scheitholz | Unterstützt |
+| **AeroWIN** Klassik, Premium, Deluxe | Wärmepumpe | Unterstützt |
+| **BioWIN Hybrid** | Hybridmanager für BioWIN und AeroWIN | Unterstützt |
+| **UML/UMLZ**, B-PLMi, ZSP | Heizkreis, Pufferladung, Pumpen und Relais | Unterstützt |
+| **Infinity PLUS Wall**, Puffer am Kessel | Heizkreis, Warmwasser, Puffer | Unterstützt |
+| **Infinity PLUS** | Heizkreis, Warmwasser | Vorbereitet |
+| **BioWIN Alpha** | Pellets | Vorbereitet |
+| **FireWIN**, SilvaWIN, BioWIN XL | Pellets, Scheitholz | Vorbereitet |
+| **MinoWIN**, MultiWIN 2 Plus | Gas-Brennwert | Vorbereitet |
+| **Solar ES**, Kaskade, Umschaltung, IO5500 | Solar, mehrere Kessel, Energiezähler | Vorbereitet |
+| Andere Wärmepumpen, Gas- und Ölkessel, E-Heizung | | Vorbereitet |
+
+</details>
+
+**Unterstützt:** an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. **Vorbereitet:** in der Gerätedatenbank beschrieben, noch an keiner Anlage geprüft. Auch Geräte, die hier fehlen, werden erkannt.
 
 ## Installation
 
-1. Unter *Einstellungen → Marketplace* nach **HeatNexus** suchen und herunterladen.
-   Bis Home Assistant 2026.10 heißt der Katalog HACS; danach Home Assistant neu starten.
-2. Unter *Einstellungen → Geräte & Dienste* die Integration **HeatNexus** hinzufügen.
-   Meist bietet Home Assistant die Steuerung schon als gefunden an.
-3. Zugang `USER`, Passwort ab Werk `123`. Ist es geändert, hilft
-   [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden).
-   Der Port bleibt auf 80. Ein anderer gilt nur bei einer Portweiterleitung,
-   siehe [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port).
+1. Unter *Einstellungen → Marketplace* nach **HeatNexus** suchen und herunterladen. Bis Home Assistant 2026.10 heißt der Katalog HACS. Mit HACS startest du Home Assistant nach dem Herunterladen neu.
+2. Unter *Einstellungen → Geräte & Dienste* die Integration **HeatNexus** hinzufügen. Meist bietet Home Assistant die Steuerung schon als gefunden an.
+3. Die Adresse der Steuerung als IP oder Hostname, den Benutzer `USER` und das Passwort eintragen, ab Werk `123`. Ist es geändert, hilft [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden). Der Port bleibt auf 80. Ein anderer gilt nur bei einer Portweiterleitung, siehe [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port).
 
-Der erste Durchlauf liest die ganze Anlage ein und dauert bis zu zwei Minuten.
+Der erste Durchlauf liest die ganze Anlage ein und dauert bis zu zwei Minuten. HeatNexus schreibt auf eine Heizungsanlage. Service- und Werksparameter sind ab Werk abgeschaltet. Du nutzt HeatNexus auf eigene Verantwortung.
 
-Das InfoWIN Touch ab Software 2 schreibt jede Abfrage in ein Protokoll, das
-erst ein Neustart ohne Strom leert. HeatNexus zählt mit, fragt dort ab Werk im
-Schongang ab und meldet, wann der Neustart fällig ist; mit Software 2.x startet
-das Gerät nicht verlässlich von selbst neu. Mehr dazu unter
-[InfoWIN Touch](https://xicetea.github.io/HeatNexus/ANLEITUNG#infowin-touch).
+Das InfoWIN Touch ab Software 2 schreibt jede Abfrage in ein Protokoll, das erst ein Neustart ohne Strom leert. HeatNexus zählt mit, fragt dort ab Werk im Schongang ab und meldet, wann der Neustart fällig ist. Mit Software 2.x startet das Gerät nicht verlässlich von selbst neu. Mehr dazu unter [InfoWIN Touch](https://xicetea.github.io/HeatNexus/ANLEITUNG#infowin-touch).
 
-Ohne Marketplace oder HACS: `custom_components/heatnexus` aus dem
-[Release](https://github.com/xIceTea/HeatNexus/releases/latest) in den
-Konfigurationsordner kopieren.
+<details>
+<summary>Ohne Marketplace oder HACS</summary>
 
-## Dokumentation
+Kopiere `custom_components/heatnexus` aus dem [Release](https://github.com/xIceTea/HeatNexus/releases/latest) in den Konfigurationsordner.
 
-Alles Weitere steht in der **[Anleitung](https://xicetea.github.io/HeatNexus/ANLEITUNG)**:
+</details>
 
-[Einrichtung](https://xicetea.github.io/HeatNexus/ANLEITUNG#einrichtung) ·
-[Oberfläche](https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche) ·
-[Automatik](https://xicetea.github.io/HeatNexus/ANLEITUNG#automatik) ·
-[Schaubild als Karte](https://xicetea.github.io/HeatNexus/ANLEITUNG#karte) ·
-[Vorlagen und Aktionen](https://xicetea.github.io/HeatNexus/ANLEITUNG#vorlagen) ·
-[Fehlersuche](https://xicetea.github.io/HeatNexus/ANLEITUNG#fehlersuche) ·
-[Datenpunkte](https://xicetea.github.io/HeatNexus/ANLEITUNG#datenpunkte) ·
-[Änderungen](CHANGELOG.md)
+## Weiterlesen
 
-## Mitmachen
+| Thema | Seiten der Anleitung |
+|---|---|
+| Einstieg | [Einrichtung](https://xicetea.github.io/HeatNexus/ANLEITUNG#einrichtung) · [Fehlersuche](https://xicetea.github.io/HeatNexus/ANLEITUNG#fehlersuche) |
+| Bedienung | [Oberfläche](https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche) · [Automatik](https://xicetea.github.io/HeatNexus/ANLEITUNG#automatik) · [Schaubild als Karte](https://xicetea.github.io/HeatNexus/ANLEITUNG#karte) · [Vorlagen und Aktionen](https://xicetea.github.io/HeatNexus/ANLEITUNG#vorlagen) |
+| Referenz | [Regelung](https://xicetea.github.io/HeatNexus/ANLEITUNG#regelung) · [Datenpunkte](https://xicetea.github.io/HeatNexus/ANLEITUNG#datenpunkte) · [Änderungen](https://github.com/xIceTea/HeatNexus/blob/main/CHANGELOG.md) |
+| Mitmachen | [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) · [Fehler melden](https://github.com/xIceTea/HeatNexus/issues) · [Werkzeuge und Tests](https://github.com/xIceTea/HeatNexus/blob/main/tools/README.md) |
 
-Fehlerberichte mit Diagnose-Export helfen am meisten, besonders von Anlagen,
-die oben noch ohne Rückmeldung stehen. Fragen gehören in die
-[Diskussionen](https://github.com/xIceTea/HeatNexus/discussions), Werkzeuge
-und Tests stehen in [`tools/README.md`](tools/README.md).
-
-HeatNexus schreibt auf eine Heizungsanlage. Service- und Werksparameter sind ab
-Werk abgeschaltet. Die Nutzung erfolgt auf eigene Verantwortung.
+Fehlerberichte mit Diagnose-Export helfen am meisten, besonders von vorbereiteten Anlagen.
 
 <a href="https://buymeacoffee.com/xicetea"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="40"></a>
 
-## Lizenz
-
-[GPL-3.0](LICENSE). Name und Logo sind ausgenommen, siehe [`NOTICE`](NOTICE).
+[GPL-3.0](https://github.com/xIceTea/HeatNexus/blob/main/LICENSE). Name und Logo sind ausgenommen, siehe [`NOTICE`](https://github.com/xIceTea/HeatNexus/blob/main/NOTICE).
