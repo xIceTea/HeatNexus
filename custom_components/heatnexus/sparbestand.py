@@ -27,7 +27,7 @@ from .const import (
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
 )
-from .helpers import poll_takte
+from .helpers import knoten, poll_takte
 
 # Abgewählte Funktionen je Anlage; ohne Eintrag sind alle an, auch eine später neue.
 CONF_FUNKTIONEN_AUS = "funktionen_aus"
@@ -114,11 +114,11 @@ def fuer_das_panel(entry: ConfigEntry, host: str, geraeteinfo: object) -> dict[s
 # --- Tabelle der Verbraucher ----------------------------------------------------
 
 
-def _waermeerzeuger(fct_type: object) -> bool:
-    try:
-        return geraete.SCHAUBILD_ARTEN.get(int(fct_type)) == "kessel"
-    except (TypeError, ValueError):
-        return False
+def ist_waermeerzeuger(coordinator: Any, beschreibung: dict) -> bool:
+    """Ob die Beschreibung zu einem Kessel gehört; ein LON-Kessel nach der Klasse seines Knotens."""
+    klassen = getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
+    klasse = klassen.get(knoten(beschreibung) or "")
+    return geraete.schaubild_art(beschreibung.get("fct_type"), klasse) == "kessel"
 
 
 def _beschreibungen(coordinator: Any) -> list[dict]:
@@ -136,7 +136,7 @@ def beschreibungen_der_funktion(coordinator: Any, funktion: str) -> list[dict]:
     return [
         d
         for d in _beschreibungen(coordinator)
-        if _waermeerzeuger(d.get("fct_type"))
+        if ist_waermeerzeuger(coordinator, d)
         and d.get("type") not in WindhagerHttpClient.ZUSATZTYPEN
         and gnmn_aus_oid(d.get("oid")) in BRENNSTOFF_ADRESSEN
     ]

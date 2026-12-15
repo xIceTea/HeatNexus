@@ -67,12 +67,59 @@ def test_baureihen_heissen_nach_ihrer_klasse(geraete, fct_type, klasse, modell):
         ("1407", "FireWIN Pelletskessel"),
         ("140a", "VarioWIN Pelletskessel"),
         ("140b", "BioWIN XL Pelletskessel"),
+        ("140c", "BioWIN 2 Pelletskessel"),
+        ("1203", "JetWIN Ölkessel"),
+        ("1409", "LogWIN Holzvergaserkessel"),
     ],
 )
 def test_ein_kessel_mit_nur_netzwerkvariablen_heisst_nach_seiner_klasse(geraete, klasse, modell):
     """Kessel der LON-Zeit melden keinen Funktionstyp, nur ihren LON-Adressraum."""
     assert geraete.modell(-1, klasse) == modell
-    assert geraete.KESSELART_JE_KLASSE[klasse] in ("pellets", "scheitholz")
+    assert geraete.KESSELART_JE_KLASSE[klasse] in ("pellets", "scheitholz", "gas_oel")
+
+
+@pytest.mark.parametrize(
+    ("klasse", "modell"),
+    [
+        ("1404", "SilvaWIN Holzvergaserkessel"),
+        ("1407", "FireWIN Pelletskessel"),
+        ("1203", "JetWIN Ölkessel"),
+    ],
+)
+def test_ein_lon_kessel_aus_dem_fingerabdruck_heisst_nach_seiner_klasse(geraete, klasse, modell):
+    """Der Fingerabdruck gibt jedem LON-Kessel den Funktionstyp des BioWIN."""
+    assert geraete.modell(9, klasse) == modell
+
+
+def test_eine_fremde_funktion_am_lon_kessel_behaelt_ihr_modell(geraete):
+    assert geraete.modell(7, "1403") == "Wärmepumpe"
+    assert geraete.modell(2, "1407") == "Warmwasser"
+
+
+def test_der_externe_waermeerzeuger_heisst_wie_beim_hersteller(geraete):
+    assert geraete.modell(24) == "Externer Wärmeerzeuger"
+
+
+@pytest.mark.parametrize(
+    ("fct_type", "klasse", "erwartet"),
+    [
+        (-1, "1403", 9),
+        (-1, "1404", 10),
+        (-1, "1203", 6),
+        (-1, "1d01", -1),
+        (9, "1404", 9),
+        (None, None, None),
+    ],
+)
+def test_ein_lon_kessel_ordnet_sich_nach_seiner_brennstoffart_ein(
+    geraete, fct_type, klasse, erwartet
+):
+    assert geraete.einordnung(fct_type, klasse) == erwartet
+
+
+def test_jeder_lon_kessel_hat_eine_brennstoffart_mit_funktion(geraete):
+    for klasse in geraete.LON_KESSEL:
+        assert geraete.einordnung(-1, klasse) in geraete.STATUSZEILEN, klasse
 
 
 def test_eine_waermepumpe_im_biowin_2_bleibt_waermepumpe(geraete):
@@ -100,8 +147,8 @@ def test_jede_kesselart_je_klasse_hat_eine_zeichnung(geraete):
         assert art in const.KESSELARTEN, (klasse, art)
 
 
-# Geräteklassen, die die Typenliste des Herstellers einer Baureihe zuordnet.
-TYPENLISTE = {"1409", "1416", "2016", "1403", "1404", "1407", "140a", "140b"}
+# Geräteklassen, die Typenliste oder Schnittstellenbeschreibung des Herstellers einer Baureihe zuordnen.
+TYPENLISTE = {"1409", "1416", "2016", "1403", "1404", "1407", "140a", "140b", "140c", "1203"}
 
 
 def test_jede_klasse_mit_eigenem_modell_ist_beim_hersteller_belegt(geraete):

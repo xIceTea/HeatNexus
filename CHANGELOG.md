@@ -10,8 +10,21 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+**Anlagenteile**
+- BioWIN, FireWIN, JetWIN, SilvaWIN, VarioWIN: Kessel ohne gemeldete Funktion tragen den Modellnamen der Baureihe.
+- BioWIN, JetWIN, LogWIN: Weitere Kessel nur mit LON-Bus tragen den Namen der Baureihe.
+- Der externe Wärmeerzeuger trägt den Namen des Herstellers.
+
+**Anzeige**
+- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus stehen vorn, mit Flammensymbol und Statuszeilen.
+
+**Befund**
+- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Ein Kessel nur mit LON-Bus zählt als eigener Wärmeerzeuger.
+
 **Schaubild**
 - BioWIN, FireWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- LogWIN, SilvaWIN: Kessel nur mit LON-Bus zeigen die Kesseltemperatur.
+- VarioWIN: Das Schaubild zeichnet den Kessel als Pelletskessel.
 
 ## [1.18.0-beta.1] - 2026-12-14
 
