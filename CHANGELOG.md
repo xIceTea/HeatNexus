@@ -25,6 +25,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 - LogWIN, SilvaWIN: Kessel nur mit LON-Bus zeigen die Kesseltemperatur.
 - VarioWIN: Das Schaubild zeichnet den Kessel als Pelletskessel.
+- AeroWIN: Das Schaubild zeichnet die E-Heizung neutral, nicht als zweite Wärmepumpe.
 
 ## [1.18.0-beta.1] - 2026-12-14
 

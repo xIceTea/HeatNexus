@@ -2319,3 +2319,9 @@ def test_lon_knoten_ohne_kesselklasse_ist_kein_waermeerzeuger(werte):
         "klasse": "2001",
     }
     assert all(m["art"] != "kessel" for m in werte.zeichenbare_module([teil]))
+
+
+def test_die_e_heizung_der_waermepumpe_wird_neutral_gezeichnet(werte):
+    """Der Heizstab hängt an der Klasse der AeroWIN, ist aber selbst keine Wärmepumpe."""
+    teil = {**_teil("AeroWIN", 8, []), "klasse": "1416", "modell": "Zusatzheizung"}
+    assert werte.kesselart_des_teils(teil) is None
