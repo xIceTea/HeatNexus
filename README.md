@@ -117,18 +117,17 @@ Diese Baureihen sind unterstützt:
 | **DuoWIN** | Pellets und Scheitholz | Unterstützt |
 | **AeroWIN** Klassik, Premium, Deluxe | Wärmepumpe | Unterstützt |
 | **BioWIN Hybrid** | Hybridmanager für BioWIN und AeroWIN | Unterstützt |
-| **UML/UMLZ**, B-PLMi, ZSP | Heizkreis, Pufferladung, Pumpen und Relais | Unterstützt |
+| **UML/UMLZ**, B-PLMi, ZSP, Umschaltung | Heizkreis, Pufferladung, Pumpen und Relais | Unterstützt |
 | **Infinity PLUS Wall**, Puffer am Kessel | Heizkreis, Warmwasser, Puffer | Unterstützt |
 | **Infinity PLUS** | Heizkreis, Warmwasser | Vorbereitet |
 | **BioWIN Alpha** | Pellets | Vorbereitet |
 | **FireWIN**, SilvaWIN, BioWIN XL | Pellets, Scheitholz | Vorbereitet |
-| **MinoWIN**, MultiWIN 2 Plus | Gas-Brennwert | Vorbereitet |
-| **Solar ES**, Kaskade, Umschaltung, IO5500 | Solar, mehrere Kessel, Energiezähler | Vorbereitet |
-| Andere Wärmepumpen, Gas- und Ölkessel, E-Heizung | | Vorbereitet |
+| **MultiWIN** | Gas-Brennwert | Vorbereitet |
+| Kaskade, andere Wärmepumpen, Gas- und Ölkessel, E-Heizung | | Vorbereitet |
 
 </details>
 
-**Unterstützt:** an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. **Vorbereitet:** in der Gerätedatenbank beschrieben, noch an keiner Anlage geprüft. Auch Geräte, die hier fehlen, werden erkannt.
+**Unterstützt:** an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. **Vorbereitet:** in der Gerätedatenbank beschrieben, noch an keiner Anlage geprüft. Geräte, die hier fehlen, erkennt HeatNexus, sobald ihre Bauart in der Gerätedatenbank steht.
 
 ## Installation
 
