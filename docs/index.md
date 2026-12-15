@@ -199,6 +199,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
               <tr><td>BioWIN Alpha</td><td>Pellets</td><td><span class="stand offen">Vorbereitet</span></td></tr>
               <tr><td>FireWIN, SilvaWIN, BioWIN XL</td><td>Pellets, Scheitholz</td><td><span class="stand offen">Vorbereitet</span></td></tr>
 <tr><td>Andere Wärmepumpen</td><td>Strom</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>MultiWIN</td><td>Gas</td><td><span class="stand offen">Vorbereitet</span></td></tr>
               <tr><td>Andere Gas- und Ölkessel, Brennwerttherme</td><td>Gas, Öl</td><td><span class="stand offen">Vorbereitet</span></td></tr>
               <tr><td>E-Heizung, Automatik- und Zusatzkessel</td><td>—</td><td><span class="stand offen">Vorbereitet</span></td></tr>
             </tbody>

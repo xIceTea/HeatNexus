@@ -122,6 +122,7 @@ These series are supported:
 | **Infinity PLUS** | Heating circuit, hot water | Prepared |
 | **BioWIN Alpha** | Pellets | Prepared |
 | **FireWIN**, SilvaWIN, BioWIN XL | Pellets, log wood | Prepared |
+| **MultiWIN** | Gas condensing | Prepared |
 | Cascade, other heat pumps, gas and oil boilers, electric heating | | Prepared |
 
 </details>

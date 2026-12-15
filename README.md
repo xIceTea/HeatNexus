@@ -122,6 +122,7 @@ Diese Baureihen sind unterstützt:
 | **Infinity PLUS** | Heizkreis, Warmwasser | Vorbereitet |
 | **BioWIN Alpha** | Pellets | Vorbereitet |
 | **FireWIN**, SilvaWIN, BioWIN XL | Pellets, Scheitholz | Vorbereitet |
+| **MultiWIN** | Gas-Brennwert | Vorbereitet |
 | Kaskade, andere Wärmepumpen, Gas- und Ölkessel, E-Heizung | | Vorbereitet |
 
 </details>
