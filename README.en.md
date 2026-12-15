@@ -118,17 +118,17 @@ These series are supported:
 | **AeroWIN** Klassik, Premium, Deluxe | Heat pump | Supported |
 | **BioWIN Hybrid** | Hybrid manager for BioWIN and AeroWIN | Supported |
 | **UML/UMLZ**, B-PLMi, ZSP | Heating circuit, buffer charging, pumps and relays | Supported |
+| **Switchover** | Switching buffer and boiler | Supported |
 | **Infinity PLUS Wall**, buffer at the boiler | Heating circuit, hot water, buffer | Supported |
 | **Infinity PLUS** | Heating circuit, hot water | Prepared |
 | **BioWIN Alpha** | Pellets | Prepared |
 | **FireWIN**, SilvaWIN, BioWIN XL | Pellets, log wood | Prepared |
-| **MinoWIN**, MultiWIN 2 Plus | Gas condensing | Prepared |
-| **Solar ES**, cascade, switchover, IO5500 | Solar, several boilers, energy meter | Prepared |
+| **Cascade** | Several boilers | Prepared |
 | Other heat pumps, gas and oil boilers, electric heating | | Prepared |
 
 </details>
 
-**Supported:** checked on real systems with a full probe dump or diagnostics export. **Prepared:** described in the device database, not yet checked on any system. Devices not listed are detected as well.
+**Supported:** checked on real systems with a full probe dump or diagnostics export. **Prepared:** described in the device database, not yet checked on any system. Devices not listed are detected as soon as their type is in the device database.
 
 ## Installation
 
