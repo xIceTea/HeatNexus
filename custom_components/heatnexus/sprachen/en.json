@@ -776,6 +776,8 @@
   "Fernwärme oder sonstige Quelle": "District heating or other source",
   "Ofen": "Stove",
   "Gas-/Ölkessel": "Gas / oil boiler",
+  "JetWIN Ölkessel": "JetWIN oil boiler",
+  "Externer Wärmeerzeuger": "External heat generator",
   "Gebläsedrehzahl": "Fan speed",
   "HeatNexus Automatik": "HeatNexus Automation",
   "Heizkreis (AeroWIN EVO)": "Heating circuit (AeroWIN EVO)",

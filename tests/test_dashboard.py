@@ -103,6 +103,15 @@ def test_unbekannter_funktionstyp_kommt_zuletzt(muster, anlagen):
     assert anlagen.rang(25) < anlagen.rang(999)
 
 
+def test_ein_lon_kessel_steht_und_heisst_wie_ein_kessel(anlagen):
+    """Ohne Funktion nennt die Geräteklasse den Kessel: Rang, Symbol und Statuszeilen."""
+    assert anlagen.rang(-1, klasse="1404") == anlagen.rang(10)
+    assert anlagen.symbol(-1, klasse="1403") == anlagen.symbol(9) == "mdi:fire"
+    teil = {"fct_type": -1, "klasse": "1403", "entitaeten": []}
+    assert anlagen.statuszeilen_von(teil) == anlagen.statuszeilen_von({"fct_type": 9})
+    assert anlagen.statuszeilen_von(teil)
+
+
 def test_betriebsphase_steht_vor_beliebigem_wert(anlagen):
     assert anlagen.vorrang({"name": "Betriebsphase"}) < anlagen.vorrang({"name": "Nachstellzeit"})
 

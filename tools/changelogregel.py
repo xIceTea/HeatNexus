@@ -101,6 +101,7 @@ BAUREIHEN = frozenset(
         "BioWIN",
         "DuoWIN",
         "FireWIN",
+        "JetWIN",
         "LogWIN",
         "MinoWIN",
         "MultiWIN",

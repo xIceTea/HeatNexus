@@ -7,12 +7,11 @@ import re
 from typing import Any
 
 from ..const import KARTE_ELEMENT
-from ..geraete import STATUSZEILEN
 from ..geraete.statuszeilen import EINZELN, GEMEINSAM, Statuszeile
 from ..schema import anlagenschema
 from ..texte import Woerterbuch
 from . import auswahl
-from .anlagen import erzeuger_von, trifft, voller_name
+from .anlagen import erzeuger_von, statuszeilen_von, trifft, voller_name
 from .karten import (
     abschnitt,
     ansicht,
@@ -52,11 +51,7 @@ def zustandswerte(anlage: dict[str, Any]) -> list[dict[str, Any]]:
     def zeilen(teil: dict[str, Any]) -> tuple[Statuszeile, ...]:
         if len(erzeuger) < 2:
             return EINZELN
-        return (
-            (*GEMEINSAM, *STATUSZEILEN.get(teil["fct_type"], ()))
-            if teil["id"] in erzeuger
-            else GEMEINSAM
-        )
+        return (*GEMEINSAM, *statuszeilen_von(teil)) if teil["id"] in erzeuger else GEMEINSAM
 
     return [
         e

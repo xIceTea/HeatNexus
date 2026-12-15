@@ -113,11 +113,14 @@ MODELLE_JE_KLASSE: dict[tuple[int, str], str] = {
 # Kessel der LON-Zeit melden keine Funktion, nur Netzwerkvariablen (Funktionstyp −1,
 # `FCT_NV`). Dann nennt die Geräteklasse den Kessel.
 LON_KESSEL: dict[str, str] = {
+    "1203": "JetWIN Ölkessel",
     "1403": "BioWIN Pelletskessel",
     "1404": "SilvaWIN Holzvergaserkessel",
     "1407": "FireWIN Pelletskessel",
+    "1409": "LogWIN Holzvergaserkessel",
     "140a": "VarioWIN Pelletskessel",
     "140b": "BioWIN XL Pelletskessel",
+    "140c": "BioWIN 2 Pelletskessel",
 }
 MODELLE_JE_KLASSE.update({(-1, klasse): modell for klasse, modell in LON_KESSEL.items()})
 
@@ -130,9 +133,18 @@ def geraeteklasse(program_id: object) -> str | None:
     return klasse if _KLASSE.fullmatch(klasse) else None
 
 
+# Funktionstypen, die der Fingerabdruck einem ungemeldeten LON-Kessel gibt; die Baureihe
+# nennt dort erst die Geräteklasse.
+_KESSEL_AUS_FINGERABDRUCK = frozenset((9, 10))
+
+
 def modell(fct_type: object, klasse: str | None = None) -> str | None:
     """Modellbezeichnung einer Funktion, die Geräteklasse vor dem Funktionstyp."""
-    return MODELLE_JE_KLASSE.get((fct_type, klasse or "")) or MODELLE.get(fct_type)
+    if gefunden := MODELLE_JE_KLASSE.get((fct_type, klasse or "")):
+        return gefunden
+    if fct_type in _KESSEL_AUS_FINGERABDRUCK and klasse in LON_KESSEL:
+        return LON_KESSEL[klasse]
+    return MODELLE.get(fct_type)
 
 
 # Reihenfolge der Abschnitte in Dashboard und Oberfläche, dem Weg der Wärme
@@ -340,6 +352,18 @@ KESSELART_JE_KLASSE: dict[str, str] = {
     "1203": "gas_oel",
     **dict.fromkeys(("1416", "1417", "2016"), "waermepumpe"),
 }
+
+# Ein LON-Kessel ohne Funktion steht in Reihenfolge, Symbol und Statuszeilen wie die
+# Funktion seiner Brennstoffart.
+_FCT_JE_KESSELART: dict[str, int] = {"pellets": 9, "scheitholz": 10, "gas_oel": 6}
+
+
+def einordnung(fct_type: object, klasse: str | None = None) -> object:
+    """Funktionstyp für Reihenfolge, Symbol und Statuszeilen; ein LON-Kessel wie seine Brennstoffart."""
+    if str(fct_type) == "-1" and klasse in LON_KESSEL:
+        return _FCT_JE_KESSELART.get(KESSELART_JE_KLASSE.get(klasse, ""), fct_type)
+    return fct_type
+
 
 SCHALTPUNKTE: tuple[dict[str, object], ...] = tuple(
     eintrag for m in MODULE for eintrag in getattr(m, "SCHALTPUNKTE", ())

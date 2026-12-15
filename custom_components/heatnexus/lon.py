@@ -226,7 +226,8 @@ LON_NAMEN: dict[str, dict] = {
     "HMX_nvoLzMittel": {"name": "Laufzeit Mittellast", "state_class": "total_increasing"},
     "HMX_nvoLzNenn": {"name": "Laufzeit Nennlast", "state_class": "total_increasing"},
     "HMX_nvoNbrAnhz": {"name": "Anzahl Anheizungen", "state_class": "total_increasing"},
-    "HMX_nvoTKist": {"name": "Kesseltemperatur Ist"},
+    # Kesselfühler der Holzvergaser; Pelletkessel führen ihn als `WET_nvoTist`.
+    "HMX_nvoTKist": {"name": "Kesseltemperatur Ist", "kanonisch": "boiler_temperature"},
     "HSM_nviTK": {"name": "Kesseltemperatur Ist (Bus-Eingang)"},
     "HSM_nviTKmin": {"name": "Minimale Kesseltemperatur (Bus-Eingang)"},
     "HSM_nvoPump1": {"name": "Pumpe Heizkreis 1"},

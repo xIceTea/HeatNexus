@@ -29,7 +29,7 @@ from ..const import BEFUND_UMZUG, CONF_HEIZRAUM, DOMAIN, POLL_BEFUND
 from ..erkennungsstand import systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
-from ..sparbestand import BEFUND, aus_der_anlage
+from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
 from ..texte import woerterbuch
 from . import (
     abgaslauf,
@@ -141,17 +141,10 @@ def takt_der_baureihe(coordinator: Any, prefix: str) -> dict[str, Any]:
     return {}
 
 
-def _waermeerzeuger(fct_type: Any) -> bool:
-    try:
-        return geraete.SCHAUBILD_ARTEN.get(int(fct_type)) == "kessel"
-    except (TypeError, ValueError):
-        return False
-
-
 def hat_kessel(coordinator: Any) -> bool:
-    """Ob an der Steuerung ein eigener Wärmeerzeuger hängt; nach Funktionstyp wie im Schaubild."""
+    """Ob an der Steuerung ein eigener Wärmeerzeuger hängt; nach Funktionstyp und Klasse wie im Schaubild."""
     beschreibungen = (coordinator.data or {}).get("devices") or []
-    return any(_waermeerzeuger(d.get("fct_type")) for d in beschreibungen) or bool(
+    return any(ist_waermeerzeuger(coordinator, d) for d in beschreibungen) or bool(
         kessel_mit_startzaehler(coordinator)
     )
 

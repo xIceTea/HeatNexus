@@ -567,6 +567,15 @@ def test_kesselart_faellt_auf_den_namen_zurueck(werte):
     assert werte.kesselart_des_teils(_teil("AeroWIN", 25, [])) == "waermepumpe"
 
 
+def test_variowin_heisst_nach_seinem_namen_pelletskessel(werte):
+    assert werte.kesselart_des_teils(_teil("VarioWIN", 10, [])) == "pellets"
+
+
+def test_ein_lon_kessel_traegt_in_der_auswahl_das_kesselsymbol(werte):
+    teil = {**_teil("SilvaWIN", -1, [("sensor.k", "Kesseltemperatur Ist")]), "klasse": "1404"}
+    assert werte.waehlbare_werte([teil])[0]["symbol"] == "mdi:fire"
+
+
 _BRENNSTOFF_TEXTE = {
     "de": {0: "Hackgut normal", 2: "Pellets"},
     "en": {0: "Wood chips normal", 2: "Pellets"},
