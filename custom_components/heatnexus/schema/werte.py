@@ -325,6 +325,9 @@ def kesselart_des_teils(teil: dict[str, Any]) -> str | None:
     for eintrag in teil.get("entitaeten", []):
         if _ist_brennstoff(eintrag) and (art := _art_des_brennstoffs(eintrag)):
             return art
+    with contextlib.suppress(TypeError, ValueError):
+        if int(teil.get("fct_type")) in geraete.OHNE_KESSELART_DER_KLASSE:
+            return None
     if art := geraete.KESSELART_JE_KLASSE.get(str(teil.get("klasse") or "")):
         return art
     return _art_aus_namen(teil.get("modell"), teil.get("name"))
