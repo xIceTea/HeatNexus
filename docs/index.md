@@ -199,7 +199,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
               <tr><td>BioWIN Alpha</td><td>Pellets</td><td><span class="stand offen">Vorbereitet</span></td></tr>
               <tr><td>FireWIN, SilvaWIN, BioWIN XL</td><td>Pellets, Scheitholz</td><td><span class="stand offen">Vorbereitet</span></td></tr>
 <tr><td>Andere Wärmepumpen</td><td>Strom</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-              <tr><td>MinoWIN, MultiWIN 2 Plus</td><td>Gas</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>MultiWIN</td><td>Gas</td><td><span class="stand offen">Vorbereitet</span></td></tr>
               <tr><td>Andere Gas- und Ölkessel, Brennwerttherme</td><td>Gas, Öl</td><td><span class="stand offen">Vorbereitet</span></td></tr>
               <tr><td>E-Heizung, Automatik- und Zusatzkessel</td><td>—</td><td><span class="stand offen">Vorbereitet</span></td></tr>
             </tbody>
@@ -219,7 +219,8 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
               <tr><td>Infinity PLUS</td><td><span class="stand offen">Vorbereitet</span></td></tr>
               <tr><td>Pufferspeicher am Kessel</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
               <tr><td>Hybridmanager der BioWIN Hybrid</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>Solar, Kaskade, Umschaltung, weitere Puffer</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>Umschaltung</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>Solar, Kaskade, weitere Puffer</td><td><span class="stand offen">Vorbereitet</span></td></tr>
             </tbody>
           </table>
         </div>
