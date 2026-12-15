@@ -10,8 +10,8 @@ name: Empfang
 #   und der einzige, bei dem der Melder ungewollt eigene Daten veröffentlicht.
 #   Die Erinnerung an IP, Seriennummer und `neuronId` muss kommen, bevor sie
 #   jemand liest.
-# * Ideen sammeln sich schneller an, als sie umgesetzt werden. Wonach sich die
-#   Reihenfolge richtet, sollte dort stehen, wo die Idee entsteht.
+# * Zu einer Idee fehlt fast immer der Diagnose-Export. Die Bitte darum kommt in
+#   der Sprache des Beitrags und nennt die Baureihe, um die es geht.
 
 on:
   issues:
@@ -53,29 +53,29 @@ jobs:
             });
 
   idee:
-    name: Hinweis zur Reihenfolge
+    name: Antwort auf eine Idee
     if: github.event_name == 'discussion' && github.event.discussion.category.name == 'Ideas'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       discussions: write
     steps:
-      - uses: actions/github-script@v8
+      - uses: actions/checkout@v5
         with:
-          script: |
-            const body = [
-              'Danke für den Vorschlag.',
-              '',
-              'Wer eine Idee unterstützen möchte, setzt das 👍 bitte **an den ersten Beitrag** und nicht unter einen Kommentar. Daran sehe ich, was am meisten gebraucht wird, und in dieser Reihenfolge arbeite ich die Vorschläge ab.',
-              '',
-              'Was auf vielen Anlagen etwas ändert, kommt zuerst. Was nur an einer bestimmten Anlage greift, schafft es unter Umständen nicht in die Integration — dann steht hier aber, wie es sich anders lösen lässt. Kommentarlos geschlossen wird nichts.',
-              '',
-              'Rückfragen, Einwände und andere Vorschläge gehören darunter.',
-            ].join('\n');
-            await github.graphql(
-              `mutation($discussionId: ID!, $body: String!) {
-                 addDiscussionComment(input: {discussionId: $discussionId, body: $body}) {
-                   comment { id }
-                 }
-               }`,
-              { discussionId: context.payload.discussion.node_id, body },
-            );
+          sparse-checkout: .github/scripts
+      - name: Antwort verfassen
+        env:
+          TITEL: ${{ github.event.discussion.title }}
+          TEXT: ${{ github.event.discussion.body }}
+        run: python3 .github/scripts/empfang_idee.py > "$RUNNER_TEMP/antwort.md"
+      - name: Antwort posten
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISKUSSION: ${{ github.event.discussion.node_id }}
+        run: |
+          gh api graphql \
+            -f query='mutation($id: ID!, $body: String!) {
+              addDiscussionComment(input: {discussionId: $id, body: $body}) { comment { id } }
+            }' \
+            -f id="$DISKUSSION" \
+            -F body=@"$RUNNER_TEMP/antwort.md"
