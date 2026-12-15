@@ -13,6 +13,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Schaubild**
 - BioWIN, FireWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 
+**Werte**
+- BioWIN, FireWIN, LogWIN, VarioWIN: Die Sperre für zwei Kessel gilt auch, wenn einer nur am LON-Bus hängt.
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche

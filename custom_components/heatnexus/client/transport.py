@@ -124,8 +124,8 @@ class TransportMixin:
     anmeldeaufforderungen: int = 0
     # Erfährt Adresse und Wert jedes gelungenen Schreibens; der Abruf der Anlage hängt sich hier ein.
     nach_dem_schreiben: Callable[[str, str], None] | None = None
-    # Kesselzahl zum Abdruck aus `/1`; ein neuer Abdruck ist ein neues Objekt.
-    _kessel_je_aufbau: tuple[list[str], int] | None = None
+    # Kesselzahl zum Abdruck aus `/1` und den erkannten Typen; beide werden neu gebaut, nie geändert.
+    _kessel_je_aufbau: tuple[list[str], dict[str, int] | None, int] | None = None
 
     def anfrage_zaehlen(self) -> None:
         """Eine Anfrage zählen, und für den Durchlauf, wenn sie aus ihm kommt."""
@@ -421,11 +421,14 @@ class TransportMixin:
         if gnmn not in schreibsperre.GESPERRT:
             return None
         struktur, fct_type, kessel = self._struktur, None, None
+        erkannt = getattr(self, "_funktionstypen", None)
         if struktur is not None:
-            if self._kessel_je_aufbau is None or self._kessel_je_aufbau[0] is not struktur:
-                self._kessel_je_aufbau = (struktur, schreibsperre.kesselzahl(struktur))
-            kessel = self._kessel_je_aufbau[1]
-            fct_type = schreibsperre.funktionstyp(struktur, praefix_aus_oid(oid))
+            stand = self._kessel_je_aufbau
+            if stand is None or stand[0] is not struktur or stand[1] is not erkannt:
+                stand = (struktur, erkannt, schreibsperre.kesselzahl(struktur, erkannt))
+                self._kessel_je_aufbau = stand
+            kessel = stand[2]
+            fct_type = schreibsperre.funktionstyp(struktur, praefix_aus_oid(oid), erkannt)
         return schreibsperre.grund(gnmn, fct_type, kessel)
 
     def _schreibsperre_pruefen(self, oid: str) -> None:
