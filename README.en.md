@@ -117,14 +117,12 @@ These series are supported:
 | **DuoWIN** | Pellets and log wood | Supported |
 | **AeroWIN** Klassik, Premium, Deluxe | Heat pump | Supported |
 | **BioWIN Hybrid** | Hybrid manager for BioWIN and AeroWIN | Supported |
-| **UML/UMLZ**, B-PLMi, ZSP | Heating circuit, buffer charging, pumps and relays | Supported |
-| **Switchover** | Switching buffer and boiler | Supported |
+| **UML/UMLZ**, B-PLMi, ZSP, switchover | Heating circuit, buffer charging, pumps and relays | Supported |
 | **Infinity PLUS Wall**, buffer at the boiler | Heating circuit, hot water, buffer | Supported |
 | **Infinity PLUS** | Heating circuit, hot water | Prepared |
 | **BioWIN Alpha** | Pellets | Prepared |
 | **FireWIN**, SilvaWIN, BioWIN XL | Pellets, log wood | Prepared |
-| **Cascade** | Several boilers | Prepared |
-| Other heat pumps, gas and oil boilers, electric heating | | Prepared |
+| Cascade, other heat pumps, gas and oil boilers, electric heating | | Prepared |
 
 </details>
 

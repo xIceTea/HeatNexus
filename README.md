@@ -117,14 +117,12 @@ Diese Baureihen sind unterstützt:
 | **DuoWIN** | Pellets und Scheitholz | Unterstützt |
 | **AeroWIN** Klassik, Premium, Deluxe | Wärmepumpe | Unterstützt |
 | **BioWIN Hybrid** | Hybridmanager für BioWIN und AeroWIN | Unterstützt |
-| **UML/UMLZ**, B-PLMi, ZSP | Heizkreis, Pufferladung, Pumpen und Relais | Unterstützt |
-| **Umschaltung** | Puffer und Kessel umschalten | Unterstützt |
+| **UML/UMLZ**, B-PLMi, ZSP, Umschaltung | Heizkreis, Pufferladung, Pumpen und Relais | Unterstützt |
 | **Infinity PLUS Wall**, Puffer am Kessel | Heizkreis, Warmwasser, Puffer | Unterstützt |
 | **Infinity PLUS** | Heizkreis, Warmwasser | Vorbereitet |
 | **BioWIN Alpha** | Pellets | Vorbereitet |
 | **FireWIN**, SilvaWIN, BioWIN XL | Pellets, Scheitholz | Vorbereitet |
-| **Kaskade** | mehrere Kessel | Vorbereitet |
-| Andere Wärmepumpen, Gas- und Ölkessel, E-Heizung | | Vorbereitet |
+| Kaskade, andere Wärmepumpen, Gas- und Ölkessel, E-Heizung | | Vorbereitet |
 
 </details>
 
