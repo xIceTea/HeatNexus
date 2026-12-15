@@ -227,11 +227,8 @@ ALLE_ARTEN = set(ART_JE_FCT.values()) | {"zirkulation", ART_UNBEKANNT}
 ERZEUGER_ARTEN = {"kessel", "solar"} | set(QUELLEN_ARTEN)
 
 
-def _art(fct_type: Any) -> str:
-    try:
-        return ART_JE_FCT.get(int(fct_type), ART_UNBEKANNT)
-    except (TypeError, ValueError):
-        return ART_UNBEKANNT
+def _art(fct_type: Any, klasse: str | None = None) -> str:
+    return geraete.schaubild_art(fct_type, klasse) or ART_UNBEKANNT
 
 
 # ---------------------------------------------------------------------------
@@ -323,7 +320,7 @@ def kesselart_des_teils(teil: dict[str, Any]) -> str | None:
     """
     if ist_waermepumpe_als_quelle(teil):
         return "waermepumpe"
-    if _art(teil.get("fct_type")) != "kessel":
+    if _art(teil.get("fct_type"), teil.get("klasse")) != "kessel":
         return None
     with contextlib.suppress(TypeError, ValueError):
         if art := KESSELART_JE_FCT.get(int(teil.get("fct_type"))):
@@ -501,7 +498,7 @@ def waehlbare_werte(
     """
     liste = []
     for teil in teile:
-        art = _art(teil.get("fct_type"))
+        art = _art(teil.get("fct_type"), teil.get("klasse"))
         werte = [
             {
                 "entity": e["entity_id"],
@@ -614,7 +611,7 @@ def _bildart(teil: dict[str, Any]) -> str:
     if ist_waermepumpe_als_quelle(teil):
         return "kessel"
     # Eine Wärmequelle bringt ihre Bauart selbst mit; sie hat keinen Funktionstyp.
-    return teil.get("art") or _art(teil.get("fct_type"))
+    return teil.get("art") or _art(teil.get("fct_type"), teil.get("klasse"))
 
 
 def _hauptmodul(

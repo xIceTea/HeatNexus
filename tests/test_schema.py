@@ -2289,3 +2289,24 @@ def test_kollektor_nimmt_nicht_den_maximalwert(werte):
     ]
     kollektor = [w for w in werte._werte(entitaeten, "solar") if w["beschriftung"] == "Kollektor"]
     assert [w["entity_id"] for w in kollektor] == ["sensor.kollektor"]
+
+
+@pytest.mark.parametrize(("klasse", "kesselart"), [("1407", "pellets"), ("1404", "scheitholz")])
+def test_lon_kessel_steht_als_waermeerzeuger_im_bild(werte, klasse, kesselart):
+    """Ein Kessel nur mit LON-Bus meldet keine Funktion; seine Geräteklasse nennt ihn."""
+    teil = {
+        **_teil("Kessel", -1, [("sensor.kessel_ist", "Kesseltemperatur Ist")]),
+        "klasse": klasse,
+    }
+    modul = werte.zeichenbare_module([teil])[0]
+    assert modul["art"] == "kessel"
+    assert modul["kesselart"] == kesselart
+
+
+def test_lon_knoten_ohne_kesselklasse_ist_kein_waermeerzeuger(werte):
+    """Ein Bedienteil am Bus ist kein Wärmeerzeuger."""
+    teil = {
+        **_teil("Bedienteil", -1, [("sensor.kessel_ist", "Kesseltemperatur Ist")]),
+        "klasse": "2001",
+    }
+    assert all(m["art"] != "kessel" for m in werte.zeichenbare_module([teil]))

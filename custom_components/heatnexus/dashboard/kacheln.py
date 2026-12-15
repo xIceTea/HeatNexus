@@ -85,10 +85,7 @@ def werte_je_schluessel(teil: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def _ist_kessel(teil: dict[str, Any]) -> bool:
     """Ein Wärmeerzeuger nach Funktionstyp; die Pumpe am Wärmeerzeuger meldet dieselben Werte."""
-    try:
-        return geraete.SCHAUBILD_ARTEN.get(int(teil.get("fct_type"))) == "kessel"
-    except (TypeError, ValueError):
-        return False
+    return geraete.schaubild_art(teil.get("fct_type"), teil.get("klasse")) == "kessel"
 
 
 def rolle(teil: dict[str, Any]) -> str | None:
