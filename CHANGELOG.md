@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Anlagenteile**
+- Solar ES und IO5500 erscheinen mit den Werten je Kollektor, Speicher und Energiezählkreis.
+
 ### Behoben
 
 **Anlagenteile**
@@ -26,6 +31,9 @@ wenn dort Vorabversionen zugelassen sind.
 - LogWIN, SilvaWIN: Kessel nur mit LON-Bus zeigen die Kesseltemperatur.
 - VarioWIN: Das Schaubild zeichnet den Kessel als Pelletskessel.
 - AeroWIN: Das Schaubild zeichnet die E-Heizung neutral, nicht als zweite Wärmepumpe.
+
+**Werte**
+- BioWIN, FireWIN, LogWIN, VarioWIN: Die Sperre für zwei Kessel gilt auch, wenn einer nur am LON-Bus hängt.
 
 ## [1.18.0-beta.1] - 2026-12-14
 

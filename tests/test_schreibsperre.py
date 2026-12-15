@@ -13,6 +13,8 @@ pytestmark = requires_ha()
 # Abdruck aus `/1`: Knoten, dazu `Knoten/fctId/fctType` je Funktion.
 EIN_KESSEL = ["60", "60/0/9", "60/4/7", "60/1/14"]
 DUOWIN = ["60", "60/0/9", "65", "65/0/9"]
+# EBus-Kessel an 60, DAP-Kessel an 65: `/1` nennt für ihn nur den LON-Adressraum.
+KOMBI_DAP = ["60", "60/0/9", "60/32/-1", "65", "65/32/-1"]
 
 
 @pytest.fixture(scope="module")
@@ -42,6 +44,15 @@ def test_an_einem_kessel_bleibt_alles_schreibbar(sperre):
 
 def test_gas_oel_und_zusatzheizung_zaehlen_nicht_als_kessel(sperre):
     assert sperre.kesselzahl(["60", "60/0/9", "61", "61/0/6", "62", "62/0/8"]) == 1
+
+
+def test_ein_dap_kessel_ohne_gemeldete_funktion_zaehlt_mit(sperre):
+    assert sperre.kesselzahl(KOMBI_DAP) == 2
+    assert sperre.kesselzahl(KOMBI_DAP, {"/1/65/0": 10}) == 2
+    assert sperre.kesselzahl(KOMBI_DAP, {"/1/65/0": 6}) == 1
+    assert sperre.funktionstyp(KOMBI_DAP, "/1/65/0", {"/1/65/0": 10}) == 10
+    assert sperre.grund("2/72", None, 2) == "schreiben_zwei_kessel"
+    assert sperre.grund("3/50", None, 2) is None
 
 
 def test_der_funktionstyp_kommt_aus_dem_abdruck(sperre):
@@ -94,6 +105,15 @@ def test_der_client_sperrt_die_kesselwerte_nur_an_mehreren_kesseln():
     client._struktur = list(EIN_KESSEL)
     asyncio.run(client.update("/1/60/0/59/7/0", "1"))
     assert client.gesendet == ["/1/60/0/59/7/0"]
+
+
+def test_der_client_sperrt_die_kesselwerte_am_kombikessel_mit_dap_kessel():
+    client = _client(KOMBI_DAP)
+    assert _abgewiesen(client, "/1/60/0/2/72/0") == "schreiben_zwei_kessel"
+    assert _abgewiesen(client, "/1/65/0/20/118/0") == "schreiben_zwei_kessel"
+    client._funktionstypen = {"/1/60/0": 9, "/1/65/0": 10}
+    assert _abgewiesen(client, "/1/65/0/59/7/0") == "schreiben_zwei_kessel"
+    assert client.gesendet == []
 
 
 def test_ohne_bekannten_aufbau_bleiben_die_kesselwerte_gesperrt():

@@ -21,6 +21,7 @@ from ..const import (
     MENU_WIEDERHOLUNGEN,
 )
 from ..device_db import get_layers
+from . import instanzen
 from .gemeinsam import gelesene_ebenen, kuratierte_adressen
 
 _LOGGER = logging.getLogger(__name__)
@@ -270,6 +271,7 @@ class MenuesMixin:
             return_exceptions=True,
         )
         datapoints: dict = {}
+        ebenen: dict[str, list[str]] = {}
         for menu_id, items in zip(menus, results, strict=True):
             if isinstance(items, BaseException):
                 self._ebene_ohne_antwort(prefix, menu_id, items)
@@ -279,5 +281,10 @@ class MenuesMixin:
                 oid = item.get("OID")
                 if oid:
                     datapoints[oid] = item
+                    ebenen.setdefault(oid, []).append(menu_id)
+        # Wo Ebenen je Instanz gelten, merkt sich jede Adresse ihre Ebenen für den Namen.
+        if fct_type in instanzen.EBENEN:
+            for oid, ids in ebenen.items():
+                datapoints[oid]["_ebenen"] = ids
         _LOGGER.debug("%s: %d Datenpunkte aus %d Menü-Ebenen", prefix, len(datapoints), len(menus))
         return datapoints
