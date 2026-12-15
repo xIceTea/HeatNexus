@@ -112,15 +112,14 @@ MODELLE_JE_KLASSE: dict[tuple[int, str], str] = {
 
 # Kessel der LON-Zeit melden keine Funktion, nur Netzwerkvariablen (Funktionstyp −1,
 # `FCT_NV`). Dann nennt die Geräteklasse den Kessel.
-MODELLE_JE_KLASSE.update(
-    {
-        (-1, "1403"): "BioWIN Pelletskessel",
-        (-1, "1404"): "SilvaWIN Holzvergaserkessel",
-        (-1, "1407"): "FireWIN Pelletskessel",
-        (-1, "140a"): "VarioWIN Pelletskessel",
-        (-1, "140b"): "BioWIN XL Pelletskessel",
-    }
-)
+LON_KESSEL: dict[str, str] = {
+    "1403": "BioWIN Pelletskessel",
+    "1404": "SilvaWIN Holzvergaserkessel",
+    "1407": "FireWIN Pelletskessel",
+    "140a": "VarioWIN Pelletskessel",
+    "140b": "BioWIN XL Pelletskessel",
+}
+MODELLE_JE_KLASSE.update({(-1, klasse): modell for klasse, modell in LON_KESSEL.items()})
 
 _KLASSE = re.compile(r"[0-9a-f]{4}")
 
@@ -144,6 +143,18 @@ SYMBOLE: dict[int, str] = {m.FCT_TYPE: m.SYMBOL for m in MODULE if m.SYMBOL}
 
 # Welches Bauteil das Schaubild zeichnet.
 SCHAUBILD_ARTEN: dict[int, str] = {m.FCT_TYPE: m.SCHAUBILD for m in MODULE if m.SCHAUBILD}
+
+
+def schaubild_art(fct_type: object, klasse: str | None = None) -> str | None:
+    """Welches Bauteil das Schaubild zeichnet; ein LON-Kessel nach seiner Geräteklasse."""
+    try:
+        fct = int(fct_type)
+    except (TypeError, ValueError):
+        return None
+    if fct == -1 and klasse in LON_KESSEL:
+        return "kessel"
+    return SCHAUBILD_ARTEN.get(fct)
+
 
 # Die kuratierten Datenpunkttabellen. Sie haben Vorrang vor dem, was die
 # Menü-Ebenen der Anlage melden.
