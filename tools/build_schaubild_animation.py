@@ -90,6 +90,20 @@ def paletten() -> dict[str, dict[str, str]]:
     return gefunden
 
 
+def grundvariablen() -> dict[str, str]:
+    """Die Variablen unter `:host` in `stil/grund.js`: Rundung, Akzent, Abstände.
+
+    Sie gelten nur im Schattenbaum; die Palette aus `ordnung.js` überschreibt sie danach.
+    """
+    quelle = (STIL_DATEI.parent / "stil" / "grund.js").read_text(encoding="utf-8")
+    bloecke = re.findall(r"\n  :host \{(.*?)\n  \}", quelle, re.S)
+    if not bloecke:
+        raise SystemExit(":host in stil/grund.js nicht gefunden.")
+    paare = re.findall(r"(--hn-[\w-]+):\s*([^;]+);", "".join(bloecke))
+    # Werte aus JavaScript-Ausdrücken lassen sich hier nicht ausrechnen.
+    return {name: wert for name, wert in paare if "${" not in wert}
+
+
 def _laufrad() -> str:
     """Das Laufrad der Oberfläche, aus `teile/schaubild.js` gelesen.
 
@@ -400,7 +414,8 @@ def seite(karte_daten: dict, nummern: list[int], farbsatz: str, sprache: str = "
     bloecke = "".join(
         aufnahme(karte_daten, n, n * BILD_DAUER_MS / 1000, farbsatz, sprache) for n in nummern
     )
-    werte = "".join(f"{name}:{wert};" for name, wert in paletten()[THEMA[farbsatz]].items())
+    variablen = {**grundvariablen(), **paletten()[THEMA[farbsatz]]}
+    werte = "".join(f"{name}:{wert};" for name, wert in variablen.items())
     return (
         "<!doctype html><meta charset='utf-8'><style>"
         "body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}"
