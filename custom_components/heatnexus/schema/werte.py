@@ -267,11 +267,8 @@ BRENNSTOFF_ART: tuple[tuple[str, str], ...] = (
 NAME_ART: tuple[tuple[str, str], ...] = (
     (r"aerowin|w(ä|ae)rmepumpe|heat\s?pump|warmtepomp", "waermepumpe"),
     (r"purowin|hackgut|hackschnitzel|wood\s?chip|houtsnipper", "hackgut"),
-    (r"biowin|pelletswin|pelletskessel|\bpellet", "pellets"),
-    (
-        r"logwin|vario\s?win|scheitholz|st(ü|ue)ckholz|holzvergaser|log\s?wood|houtvergasser",
-        "scheitholz",
-    ),
+    (r"biowin|pelletswin|vario\s?win|pelletskessel|\bpellet", "pellets"),
+    (r"logwin|scheitholz|st(ü|ue)ckholz|holzvergaser|log\s?wood|houtvergasser", "scheitholz"),
     (r"gas|\b(ö|oe)l|\boil\b|\bolie|brennwert|therme", "gas_oel"),
 )
 
@@ -499,11 +496,12 @@ def waehlbare_werte(
     liste = []
     for teil in teile:
         art = _art(teil.get("fct_type"), teil.get("klasse"))
+        fct = geraete.einordnung(teil.get("fct_type"), teil.get("klasse"))
         werte = [
             {
                 "entity": e["entity_id"],
                 "name": e.get("name") or e["entity_id"],
-                "symbol": symbol_fuer_wert(e, teil.get("fct_type")),
+                "symbol": symbol_fuer_wert(e, fct),
             }
             for e in teil["entitaeten"]
             if e.get("bereich") in WERT_BEREICHE and e.get("kategorie") != "config"
@@ -527,7 +525,7 @@ def waehlbare_werte(
                 "id": teil_kennung(teil),
                 "titel": teil.get("name") or "",
                 "art": art,
-                "symbol": symbol_je_fct(teil.get("fct_type")),
+                "symbol": symbol_je_fct(fct),
                 "werte": sorted(werte, key=lambda w: w["name"]),
                 "vorgabe": [w["entity_id"] for w in vorgabe],
             }

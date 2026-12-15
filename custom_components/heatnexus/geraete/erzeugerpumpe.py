@@ -1,4 +1,4 @@
-"""Pumpe am Wärmeerzeuger (fctType 24).
+"""Externer Wärmeerzeuger mit seiner Pumpe (fctType 24).
 
 Ohne gepflegte Datenpunkttabelle: Name, Rang, Symbol und Schaubildteil sind
 belegt, die Datenpunkte kommen aus den Menü-Ebenen der Anlage.
@@ -7,7 +7,7 @@ belegt, die Datenpunkte kommen aus den Menü-Ebenen der Anlage.
 from __future__ import annotations
 
 FCT_TYPE = 24
-MODELL = "Pumpe Wärmeerzeuger"
+MODELL = "Externer Wärmeerzeuger"
 RANG = 24
 SYMBOL = "mdi:pump"
 SCHAUBILD = "pumpenmodul"

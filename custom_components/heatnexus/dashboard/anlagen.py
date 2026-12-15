@@ -52,21 +52,21 @@ def gewaehlte_aussentemperatur(hass: HomeAssistant) -> str | None:
     return None
 
 
-def rang(fct_type: Any, art: str | None = None) -> int:
+def rang(fct_type: Any, art: str | None = None, klasse: str | None = None) -> int:
     """Platz eines Anlagenteils in der fachlichen Reihenfolge."""
     if art in QUELLEN_RANG:
         return QUELLEN_RANG[art]
     try:
-        return FCT_RANG.get(int(fct_type), RANG_UNBEKANNT)
+        return FCT_RANG.get(int(geraete.einordnung(fct_type, klasse)), RANG_UNBEKANNT)
     except (TypeError, ValueError):
         return RANG_UNBEKANNT
 
 
-def symbol(fct_type: Any, art: str | None = None) -> str:
+def symbol(fct_type: Any, art: str | None = None, klasse: str | None = None) -> str:
     """Symbol eines Anlagenteils."""
     if art in QUELLEN_SYMBOLE:
         return QUELLEN_SYMBOLE[art]
-    return symbol_je_fct(fct_type)
+    return symbol_je_fct(geraete.einordnung(fct_type, klasse))
 
 
 def vorrang(eintrag: dict) -> int:
@@ -101,11 +101,18 @@ def erzeuger_von(teile: list[dict]) -> list[dict]:
         for teil in teile
         if any(
             trifft(e, (re.compile(z.muster, re.IGNORECASE),), *z.schluessel)
-            for z in geraete.STATUSZEILEN.get(teil.get("fct_type"), ())
+            for z in statuszeilen_von(teil)
             if z.panel
             for e in teil["entitaeten"]
         )
     ]
+
+
+def statuszeilen_von(teil: dict) -> tuple:
+    """Die eigenen Statuszeilen eines Anlagenteils; ein LON-Kessel nach seiner Brennstoffart."""
+    return geraete.STATUSZEILEN.get(
+        geraete.einordnung(teil.get("fct_type"), teil.get("klasse")), ()
+    )
 
 
 def skala(wert: float | None) -> int:
@@ -335,8 +342,8 @@ def _teil(entry_id: str, geraet: Any, kennung: str, stand: _Lesestand) -> dict[s
         "art": art,
         "quellenpumpe": bool(quelle.get("pumpe")),
         **{feld: quelle.get(feld) for feld in QUELLEN_TEMPERATUREN},
-        "rang": rang(fct, art),
-        "symbol": symbol(fct, art),
+        "rang": rang(fct, art, klasse),
+        "symbol": symbol(fct, art, klasse),
         "kesselart_wahl": kesselart,
         "kesselwert_wahl": kesselwert,
         "modulpumpe_wahl": modulpumpe,

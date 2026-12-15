@@ -1996,6 +1996,19 @@ def test_ohne_waermeerzeuger_kein_kessel_mit_zaehler_bleibt_kessel():
     assert laufzeit.kessel_mit_startzaehler(Coordinator()) == [KESSEL]
 
 
+def test_ein_lon_kessel_ohne_funktion_ist_ein_kessel():
+    """Ohne Antwort auf die Funktion nennt nur die Geräteklasse des Knotens den Kessel."""
+    from custom_components.heatnexus.befund import laufzeit
+
+    nv = {"type": "sensor", "oid": "/1/60/0/301/12/0", "fct_type": -1, "device_id": "nv"}
+    koordinator = SimpleNamespace(
+        data={"devices": [nv], "oids": {}}, client=SimpleNamespace(geraeteklasse={"60": "1404"})
+    )
+    assert laufzeit.hat_kessel(koordinator)
+    koordinator.client.geraeteklasse = {"60": "1d01"}
+    assert not laufzeit.hat_kessel(koordinator)
+
+
 async def test_logwin_bekommt_keinen_verweis_auf_fremde_waerme(hass):
     verwaltung, eintrag = await _starten(hass, _logwin_koordinator())
     try:

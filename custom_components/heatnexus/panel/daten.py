@@ -16,9 +16,8 @@ from collections.abc import Callable
 from typing import Any
 
 from ..client.ebene_auf_zeit import ebene_je_adresse
-from ..dashboard.anlagen import erzeuger_von, steuerungsentitaet, trifft
+from ..dashboard.anlagen import erzeuger_von, statuszeilen_von, steuerungsentitaet, trifft
 from ..dashboard.kesselzustand import kesselzustand
-from ..geraete import STATUSZEILEN
 from ..geraete.statuszeilen import EINZELN, GEMEINSAM, Statuszeile
 from ..schema import schaubild_nutzdaten
 from . import uebersicht
@@ -89,7 +88,7 @@ def systemstatus(
         return zeilen_aus(alle, STATUS_EINZELN) + marken, []
     bloecke = []
     for teil in erzeuger:
-        zeilen = [z for z in STATUSZEILEN[teil["fct_type"]] if z.panel]
+        zeilen = [z for z in statuszeilen_von(teil) if z.panel]
         bloecke.append(
             {
                 "id": teil["id"],

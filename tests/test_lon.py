@@ -201,3 +201,7 @@ def test_alles_uebrige_bleibt_hinter_dem_schalter():
     """Sonst wäre der Schalter ohne Wirkung."""
     assert lon.im_grundumfang("operating_hours") is False
     assert lon.im_grundumfang(None) is False
+
+
+def test_der_kesselfuehler_der_holzvergaser_ist_die_kesseltemperatur():
+    assert lon.zuordnen("HMX_nvoTKist")["kanonisch"] == "boiler_temperature"
