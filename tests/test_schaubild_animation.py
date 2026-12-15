@@ -167,3 +167,10 @@ def test_die_englischen_farbsaetze_liegen_vor(animation):
             f"{ziel.name} fehlt – python tools/build_schaubild_animation.py --sprache en"
         )
         assert Image.open(ziel).size == Image.open(animation.ZIELE[farbsatz]).size
+
+
+def test_die_seite_traegt_die_grundvariablen_der_oberflaeche(animation, daten):
+    """Rundung und Akzent stehen unter `:host`; auf der nackten Seite fehlten sie."""
+    rahmen = animation.seite(daten, [0], "dunkel").split(".rahmen{", 1)[1].split("}", 1)[0]
+    assert "--hn-radius-kreis:50%" in rahmen
+    assert "--hn-akzent:" in rahmen
