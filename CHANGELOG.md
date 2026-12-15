@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Anlagenteile**
+- Solar ES und IO5500 erscheinen mit den Werten je Kollektor, Speicher und Energiezählkreis.
+
 ### Behoben
 
 **Schaubild**

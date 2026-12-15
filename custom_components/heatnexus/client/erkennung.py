@@ -25,7 +25,7 @@ from ..const import (
 from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabelle
 from ..exceptions import CannotConnect, InvalidAuth, mit_text
 from ..helpers import messgroesse
-from . import gemeinsam
+from . import gemeinsam, instanzen
 from .gemeinsam import EBENENFOLGE, MELDUNGS_SENSOREN, gelesene_ebenen
 
 _LOGGER = logging.getLogger(__name__)
@@ -543,7 +543,7 @@ class ErkennungMixin:
         """Sagen, ob die Erkennung eine Funktion dieser Art auswertet."""
         if fct_type == FCT_NV:
             return bool(self.lon or self.lon_grundumfang)
-        return fct_type in FCT_ENTITY_MAP or bool(get_layers(fct_type))
+        return _typ_bekannt(fct_type)
 
     def _strukturabdruck(self, json_devices: list) -> list[str]:
         """Knoten und freie, auswertbare Funktionen aus `/1` als sortierte Liste.
@@ -682,7 +682,7 @@ class ErkennungMixin:
                 # nicht in ein zweites daneben.
                 nv_funktionen.append(fct)
                 continue
-            if fct_type not in FCT_ENTITY_MAP and not get_layers(fct_type):
+            if not _typ_bekannt(fct_type):
                 continue
             prefix = f"{device_id}/{fct['fctId']}"
             primaer = primaer or (prefix, fct["name"], fct_type)
@@ -705,11 +705,7 @@ class ErkennungMixin:
     ) -> list[dict]:
         """Die gemeldeten Funktionen, bei Bedarf ergänzt um die nicht gemeldeten."""
         funktionen = list(device.get("functions", []))
-        brauchbar = any(
-            not f.get("lock")
-            and (f.get("fctType") in FCT_ENTITY_MAP or get_layers(f.get("fctType")))
-            for f in funktionen
-        )
+        brauchbar = any(not f.get("lock") and _typ_bekannt(f.get("fctType")) for f in funktionen)
         if not brauchbar and not nur_kern:
             funktionen += await self._ungemeldete_funktionen(device_id, funktionen)
         return funktionen
@@ -853,28 +849,33 @@ class ErkennungMixin:
             # keiner Ebene führt, und das ist eine Entscheidung und
             # kein Zufall.
             level = level_of.get(gnmn) or ("operate" if gnmn in ergaenzt else "oem")
+            instanz = instanzen.instanz(fct_type, self.menu_meta.get(oid, {}).get("_ebenen"))
+            if instanz is not None:
+                level = "info" if instanz.messwerte else "operate"
             aufgenommen = self._kennung(oid) in self.aufgenommen
             if level not in self.levels and not aufgenommen:
                 continue
+            namen = self._namensfelder(
+                gnmn,
+                name_override(fct_type, gnmn) or get_name(gnmn),
+                (f"{gruppe_of[gnmn]} {gnmn}" if gnmn in gruppe_of else None)
+                or f"Datenpunkt {gnmn}",
+                gepflegt=name_override(fct_type, gnmn),
+            )
+            # Service- und Werksebene sind vorhanden, aber standardmäßig deaktiviert
+            # (pro Entity in Home Assistant aktivierbar oder über die Optionen).
+            ein = level not in ADVANCED_LEVELS or self.enable_advanced
+            if instanz is not None:
+                namen = self._mit_instanz(namen, instanz)
+                ein = instanz.messwerte and self._benannt(gnmn)
             self.devices.append(
                 self._deskriptor(
                     id=self._kennung(oid),
                     alt_id=self._alte_kennung(oid),
                     oid=oid,
-                    **self._namensfelder(
-                        gnmn,
-                        name_override(fct_type, gnmn) or get_name(gnmn),
-                        (f"{gruppe_of[gnmn]} {gnmn}" if gnmn in gruppe_of else None)
-                        or f"Datenpunkt {gnmn}",
-                        gepflegt=name_override(fct_type, gnmn),
-                    ),
+                    **namen,
                     level=level,
-                    # Service- und Werksebene sind vorhanden, aber
-                    # standardmäßig deaktiviert (pro Entity in Home
-                    # Assistant aktivierbar oder über die Optionen).
-                    enabled_default=level not in ADVANCED_LEVELS
-                    or self.enable_advanced
-                    or aufgenommen,
+                    enabled_default=ein or aufgenommen,
                     enum=gnmn if get_enum(gnmn) or gnmn in ZUSTANDSSCHLUESSEL else None,
                     enum_texte=self._enum_texte_fuer(gnmn, fct_type),
                     device_id=self._geraetekennung(prefix),
@@ -885,6 +886,18 @@ class ErkennungMixin:
                 | ADRESSFELDER.get(gnmn, {})
             )
             self.oids.add(oid)
+
+    def _mit_instanz(self, namen: dict, instanz: instanzen.Ebene) -> dict:
+        """Den Namen um die Instanz ergänzen, etwa „Kollektortemperatur (Kollektor 2)“."""
+        deutsch = f"{instanz.art} {instanz.nummer}"
+        if self.sprache == "de":
+            return {**namen, "name": f"{namen['name']} ({deutsch})"}
+        fremd = f"{texte.Woerterbuch(self.sprache)(instanz.art)} {instanz.nummer}"
+        return {"name": f"{namen['name']} ({fremd})", "name_de": f"{namen['name_de']} ({deutsch})"}
+
+    def _benannt(self, gnmn: str) -> bool:
+        """Ob Steuerung oder Herstellerdaten den Datenpunkt benennen; sonst ist er nicht belegt."""
+        return bool(self._texte.namen.get(gnmn) or get_name(gnmn))
 
     def _thermostat_anlegen(self, fct: dict, prefix: str, device_id: str) -> None:
         """Ein Heizkreis bekommt zusätzlich ein Thermostat und dessen Hilfsadressen."""
@@ -1021,3 +1034,8 @@ class ErkennungMixin:
         # object-Unterstützung aus dem Cache übernehmen (kein erneutes Probing).
         self._objects_supported = data.get("objects_supported")
         self._vollstaendig = True
+
+
+def _typ_bekannt(fct_type) -> bool:
+    """Ob die Erkennung Datenpunkte dieses Typs anlegt: kuratiert, aus Ebenen oder je Instanz."""
+    return fct_type in FCT_ENTITY_MAP or bool(get_layers(fct_type)) or fct_type in instanzen.EBENEN
