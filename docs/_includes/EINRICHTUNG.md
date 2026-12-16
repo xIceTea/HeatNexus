@@ -326,7 +326,7 @@ Geräteseite öffnet dieselben Angaben wieder, „Löschen" entfernt sie.
 
 Je Quelle werden angegeben:
 
-- **Name** und **Bauart** (Solaranlage, Heizstab, Wärmepumpe, Fernwärme oder
+- **Name** und **Bauart** (Solaranlage, Heizstab, Wärmepumpe, Kessel, Fernwärme oder
   sonstige Quelle, Ofen). Die Bauart wählt das Symbol und den Platz im Schaubild: Der
   Heizstab liegt auf der Pufferzeichnung, alles Übrige bekommt einen eigenen
   Kasten. Ein Kachel-, Kamin- oder Scheitholzofen heizt den Raum, nicht den
@@ -334,6 +334,10 @@ Je Quelle werden angegeben:
   gibt seine Wärme an den Puffer ab und gehört deshalb zu „Fernwärme oder sonstige Quelle“.
   Eine Wärmepumpe erscheint wie die AeroWIN, mit Lüfter und
   Betriebslampe. Das gilt auch für eine sonstige Quelle mit „Wärmepumpe“ im Namen.
+  Die Bauart „Kessel“ ist für einen Kessel gedacht, den die Steuerung nicht als
+  eigenes Gerät führt, etwa einen Kessel hinter dem Pufferlademodul. Er erscheint im
+  Schaubild als Kessel, und die Zeichnung folgt der Kesselart in den Optionen der
+  Anlage. Als Bedingung eignet sich der Ausgang „Brenner“ des Pufferspeichers.
 - **Bedingung**, wann die Quelle Wärme liefert — ein Zustand („an"), eine
   Schwelle (ab diesem Wert) oder die Differenz zweier Entitäten, etwa Kollektor
   minus Puffer — und die Entität, die darüber entscheidet.
