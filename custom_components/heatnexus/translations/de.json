@@ -472,6 +472,7 @@
         "solar": "Solaranlage",
         "heizstab": "Heizstab",
         "waermepumpe": "Wärmepumpe",
+        "kessel": "Kessel",
         "fremdquelle": "Fernwärme oder sonstige Quelle",
         "ofen": "Ofen, nicht wasserführend (Kachel-, Kamin-, Scheitholzofen)"
       }

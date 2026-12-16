@@ -25,6 +25,7 @@ from ..const import (
     DOMAIN,
     KESSELART_AUTO,
     KESSELWERT_LEISTUNG,
+    QUELLE_KESSEL,
     QUELLEN_RANG,
     QUELLEN_SYMBOLE,
     QUELLEN_TEMPERATUREN,
@@ -244,6 +245,10 @@ def _schaubildwahl_je_geraet(hass: HomeAssistant) -> dict[str, tuple[str, str, b
             for beschreibung in (coordinator.data or {}).get("devices", []):
                 if kennung := beschreibung.get("device_id"):
                     zuordnung.setdefault(kennung, wahl)
+            # Ein Kessel als Quelle hat keinen Knoten; seine Zeichnung folgt derselben Wahl.
+            for quelle in waermequelle.beschreibungen(entry, coordinator):
+                if quelle["art"] == QUELLE_KESSEL:
+                    zuordnung.setdefault(quelle["id"], wahl)
     return zuordnung
 
 

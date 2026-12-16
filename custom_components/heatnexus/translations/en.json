@@ -472,6 +472,7 @@
         "solar": "Solar system",
         "heizstab": "Heating element",
         "waermepumpe": "Heat pump",
+        "kessel": "Boiler",
         "fremdquelle": "District heating or other source",
         "ofen": "Stove without water jacket (tiled, fireplace or log stove)"
       }

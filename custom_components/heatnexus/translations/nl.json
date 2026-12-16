@@ -472,6 +472,7 @@
         "solar": "Zonneboilersysteem",
         "heizstab": "Elektrisch verwarmingselement",
         "waermepumpe": "Warmtepomp",
+        "kessel": "Ketel",
         "fremdquelle": "Stadsverwarming of andere bron",
         "ofen": "Kachel, niet watervoerend (tegel-, haard- of houtkachel)"
       }

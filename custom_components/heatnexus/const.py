@@ -81,12 +81,15 @@ QUELLE_HEIZSTAB = "heizstab"
 QUELLE_FREMD = "fremdquelle"
 QUELLE_WAERMEPUMPE = "waermepumpe"
 QUELLE_OFEN = "ofen"
+# Ein Kessel, den die Steuerung nicht als eigenen Knoten führt, etwa hinter dem Pufferlademodul.
+QUELLE_KESSEL = "kessel"
 # Temperaturen, die eine Wärmequelle freiwillig ins Schaubild bringt, in dieser Reihenfolge.
 QUELLEN_TEMPERATUREN = ("temperatur", "vorlauf", "ruecklauf")
 QUELLEN_ARTEN = {
     QUELLE_SOLAR: "Solaranlage",
     QUELLE_HEIZSTAB: "Heizstab",
     QUELLE_WAERMEPUMPE: "Wärmepumpe",
+    QUELLE_KESSEL: "Kessel",
     QUELLE_FREMD: "Fernwärme oder sonstige Quelle",
     QUELLE_OFEN: "Ofen",
 }
@@ -109,6 +112,7 @@ QUELLEN_RANG = {
     QUELLE_SOLAR: 44,
     QUELLE_HEIZSTAB: 22,
     QUELLE_WAERMEPUMPE: 16,
+    QUELLE_KESSEL: 16,
     QUELLE_FREMD: 16,
     QUELLE_OFEN: 90,
 }
@@ -117,6 +121,7 @@ QUELLEN_SYMBOLE = {
     QUELLE_SOLAR: "mdi:solar-power-variant",
     QUELLE_HEIZSTAB: "mdi:heating-coil",
     QUELLE_WAERMEPUMPE: "mdi:heat-pump",
+    QUELLE_KESSEL: "mdi:fire",
     QUELLE_FREMD: "mdi:heat-wave",
     QUELLE_OFEN: "mdi:fireplace",
 }
