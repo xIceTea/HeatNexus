@@ -336,8 +336,10 @@ Je Quelle werden angegeben:
   Betriebslampe. Das gilt auch für eine sonstige Quelle mit „Wärmepumpe“ im Namen.
   Die Bauart „Kessel“ ist für einen Kessel gedacht, den die Steuerung nicht als
   eigenes Gerät führt, etwa einen Kessel hinter dem Pufferlademodul. Er erscheint im
-  Schaubild als Kessel, und die Zeichnung folgt der Kesselart in den Optionen der
-  Anlage. Als Bedingung eignet sich der Ausgang „Brenner“ des Pufferspeichers.
+  Schaubild als Kessel. Die Zeichnung folgt der Kesselart in den Optionen der Anlage,
+  sofern die Anlage keinen eigenen Kessel hat. Als Bedingung eignet sich der Ausgang „Brenner“ des Pufferspeichers. Er
+  meldet die Anforderung an den Kessel, nicht dessen Betrieb. Als Rücklauf eignet
+  sich die Rücklauftemperatur des Pufferspeichers.
 - **Bedingung**, wann die Quelle Wärme liefert — ein Zustand („an"), eine
   Schwelle (ab diesem Wert) oder die Differenz zweier Entitäten, etwa Kollektor
   minus Puffer — und die Entität, die darüber entscheidet.
