@@ -37,6 +37,7 @@ from ..rechte import darf_lesen
 from ..registrierung import kurzname
 from ..schema import passt as _passt
 from ..schema import traegt as _traegt
+from ..sparbestand import ist_waermeerzeuger
 from ..symbole import symbol_je_fct
 from .muster import FCT_RANG, OHNE_WERT, RANG_UNBEKANNT, UEBERSICHT_VORRANG
 
@@ -242,10 +243,14 @@ def _schaubildwahl_je_geraet(hass: HomeAssistant) -> dict[str, tuple[str, str, b
                 je_host.get(CONF_KESSELWERT) or KESSELWERT_LEISTUNG,
                 bool(je_host.get(CONF_MODULPUMPE, False)),
             )
-            for beschreibung in (coordinator.data or {}).get("devices", []):
+            beschreibungen = (coordinator.data or {}).get("devices", [])
+            for beschreibung in beschreibungen:
                 if kennung := beschreibung.get("device_id"):
                     zuordnung.setdefault(kennung, wahl)
-            # Ein Kessel als Quelle hat keinen Knoten; seine Zeichnung folgt derselben Wahl.
+            # Ein Kessel als Quelle hat keinen Knoten; die Wahl gilt ihm nur, wenn die Anlage
+            # keinen eigenen Kessel hat, sonst gehörte sie zu zwei verschiedenen Kesseln.
+            if any(ist_waermeerzeuger(coordinator, b) for b in beschreibungen):
+                continue
             for quelle in waermequelle.beschreibungen(entry, coordinator):
                 if quelle["art"] == QUELLE_KESSEL:
                     zuordnung.setdefault(quelle["id"], wahl)

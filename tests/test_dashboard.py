@@ -391,8 +391,14 @@ async def test_das_geraet_einer_quelle_traegt_ihre_bauart(hass, anlagen):
     }
 
 
-async def test_ein_kessel_als_quelle_traegt_die_kesselart_der_anlage(hass, anlagen):
-    """Ein Kessel hinter dem Pufferlademodul hat keinen Knoten; die Brennstoffart wählt die Anlage."""
+@pytest.mark.parametrize(
+    ("geraete", "erwartet"),
+    [([], "pellets"), ([{"device_id": "SN1-60-0", "fct_type": 25}], None)],
+)
+async def test_ein_kessel_als_quelle_traegt_die_kesselart_der_anlage(
+    hass, anlagen, geraete, erwartet
+):
+    """Ohne eigenen Kessel wählt die Anlage die Brennstoffart; neben einem Kessel bleibt die Quelle neutral."""
     from types import SimpleNamespace
 
     from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -420,15 +426,15 @@ async def test_ein_kessel_als_quelle_traegt_die_kesselart_der_anlage(hass, anlag
             "192.0.2.10": SimpleNamespace(
                 host="192.0.2.10",
                 label="Anlage 1",
-                data={"devices": []},
-                client=SimpleNamespace(steuerung_kennung=lambda: "SN1"),
+                data={"devices": geraete},
+                client=SimpleNamespace(steuerung_kennung=lambda: "SN1", geraeteklasse={}),
             )
         }
     }
 
     wahl = anlagen._schaubildwahl_je_geraet(hass)
 
-    assert wahl["SN1-waermequelle-q1"][0] == "pellets"
+    assert wahl.get("SN1-waermequelle-q1", (None,))[0] == erwartet
 
 
 async def test_das_geraet_einer_quelle_steht_in_der_anlage(hass, anlagen):
