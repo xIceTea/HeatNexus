@@ -161,7 +161,9 @@ def test_ein_kessel_ist_als_bauart_waehlbar(modul):
 
     assert "kessel" in feld.config["options"]
     assert hat_leitung("kessel")
-    assert [b["art"] for b in modul.beschreibungen(_eintrag([kessel]), _koordinator())] == ["kessel"]
+    assert [b["art"] for b in modul.beschreibungen(_eintrag([kessel]), _koordinator())] == [
+        "kessel"
+    ]
 
 
 def test_die_bauart_ofen_schliesst_wasserfuehrende_oefen_aus():
