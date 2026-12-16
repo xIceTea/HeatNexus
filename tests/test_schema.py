@@ -2188,6 +2188,16 @@ def test_eine_fremde_waermepumpe_steht_als_waermeerzeuger_im_bild(werte, name, a
     assert modul["pumpe"] is None
 
 
+@pytest.mark.parametrize(("wahl", "kesselart"), [(None, None), ("pellets", "pellets")])
+def test_ein_kessel_als_quelle_steht_als_kessel_im_bild(werte, wahl, kesselart):
+    """Ohne Wahl neutral gezeichnet, sonst nach der Kesselart der Anlage; der Lauf kommt aus der Lieferung."""
+    teil = {**_quelle("FireWIN", "kessel"), "kesselart_wahl": wahl}
+    modul = werte.zeichenbare_module([teil])[0]
+
+    assert (modul["art"], modul["kesselart"]) == ("kessel", kesselart)
+    assert modul["lieferung"] == "binary_sensor.solar_waermelieferung"
+
+
 def test_eine_sonstige_quelle_bleibt_ohne_waermepumpe_im_namen_ein_kasten(werte):
     modul = werte.zeichenbare_module([_quelle("Fernwärme", "fremdquelle")])[0]
 

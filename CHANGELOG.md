@@ -13,6 +13,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Anlagenteile**
 - Solar ES und IO5500 erscheinen mit den Werten je Kollektor, Speicher und Energiezählkreis.
 
+**Einrichtung**
+- Ein Kessel hinter dem Pufferlademodul lässt sich als Wärmequelle „Kessel“ anlegen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+
 ### Behoben
 
 **Anlagenteile**
@@ -27,7 +30,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Ein Kessel nur mit LON-Bus zählt als eigener Wärmeerzeuger.
 
 **Schaubild**
-- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger.
 - LogWIN, SilvaWIN: Kessel nur mit LON-Bus zeigen die Kesseltemperatur.
 - VarioWIN: Das Schaubild zeichnet den Kessel als Pelletskessel.
 - AeroWIN: Das Schaubild zeichnet die E-Heizung neutral, nicht als zweite Wärmepumpe.

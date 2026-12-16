@@ -152,6 +152,20 @@ def test_ein_ofen_ist_als_bauart_waehlbar(modul):
     assert [b["art"] for b in modul.beschreibungen(_eintrag([ofen]), _koordinator())] == ["ofen"]
 
 
+def test_ein_kessel_ist_als_bauart_waehlbar(modul):
+    """Ein Kessel hinter dem Pufferlademodul hat keinen eigenen Knoten und wird als Quelle angelegt."""
+    from custom_components.heatnexus.waermequelle_flow import hat_leitung, quellen_schema
+
+    kessel = {**SOLAR, "art": "kessel"}
+    feld = next(s for k, s in quellen_schema({}).schema.items() if str(k) == "art")
+
+    assert "kessel" in feld.config["options"]
+    assert hat_leitung("kessel")
+    assert [b["art"] for b in modul.beschreibungen(_eintrag([kessel]), _koordinator())] == [
+        "kessel"
+    ]
+
+
 def test_die_bauart_ofen_schliesst_wasserfuehrende_oefen_aus():
     """Ein wasserführender Ofen heizt den Puffer und gehört zu „sonstige Quelle“."""
     import json

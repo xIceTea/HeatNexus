@@ -391,6 +391,52 @@ async def test_das_geraet_einer_quelle_traegt_ihre_bauart(hass, anlagen):
     }
 
 
+@pytest.mark.parametrize(
+    ("geraete", "erwartet"),
+    [([], "pellets"), ([{"device_id": "SN1-60-0", "fct_type": 25}], None)],
+)
+async def test_ein_kessel_als_quelle_traegt_die_kesselart_der_anlage(
+    hass, anlagen, geraete, erwartet
+):
+    """Ohne eigenen Kessel wählt die Anlage die Brennstoffart; neben einem Kessel bleibt die Quelle neutral."""
+    from types import SimpleNamespace
+
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus import async_migrate_entry
+    from custom_components.heatnexus.const import CONF_QUELLEN, CONF_SYSTEMS, DOMAIN
+
+    quelle = {
+        "id": "q1",
+        "name": "FireWIN",
+        "art": "kessel",
+        "bedingung": {"art": "zustand", "quelle": "sensor.brenner"},
+    }
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=1,
+        data={CONF_SYSTEMS: [{"host": "192.0.2.10", "label": "Anlage 1"}]},
+        options={"192.0.2.10": {CONF_QUELLEN: [quelle], "kesselart": "pellets"}},
+    )
+    eintrag.add_to_hass(hass)
+    await async_migrate_entry(hass, eintrag)
+    eintrag.runtime_data = {
+        "coordinators": {
+            "192.0.2.10": SimpleNamespace(
+                host="192.0.2.10",
+                label="Anlage 1",
+                data={"devices": geraete},
+                client=SimpleNamespace(steuerung_kennung=lambda: "SN1", geraeteklasse={}),
+            )
+        }
+    }
+
+    wahl = anlagen._schaubildwahl_je_geraet(hass)
+
+    assert wahl.get("SN1-waermequelle-q1", (None,))[0] == erwartet
+
+
 async def test_das_geraet_einer_quelle_steht_in_der_anlage(hass, anlagen):
     """Die Quelle hängt nur an ihrem Subeintrag und zählt als eigenes Gerät."""
     from types import SimpleNamespace
