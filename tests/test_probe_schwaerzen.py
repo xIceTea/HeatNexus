@@ -63,6 +63,33 @@ def test_gleiche_kennung_bekommt_gleichen_platzhalter(probe_modul, tmp_path):
     assert [k["neuronId"] for k in knoten] == ["SN1-1", "SN1-2"]
 
 
+def test_knoten_nur_in_der_knotenliste_werden_geschwaerzt(probe_modul, tmp_path):
+    """Das Touch steht nicht in der Struktur, nur in `/api/1.0/nodes` der Endpunktsuche."""
+    endpunkte = tmp_path / "anlage_endpunkte.json"
+    endpunkte.write_text(
+        json.dumps(
+            {
+                "vorhanden": [
+                    {
+                        "pfad": "/api/1.0/nodes",
+                        "inhalt": [
+                            {"nodeId": 100, "neuronId": "0702bb00e5f6"},
+                            {"nodeId": 15, "neuronId": "0702bb00a1b2"},
+                        ],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    probe_modul.schwaerzen([endpunkte], STRUKTUR, MENUS)
+    probe_modul.schwaerzen([endpunkte], STRUKTUR, MENUS)
+
+    knoten = json.loads(endpunkte.read_text(encoding="utf-8"))["vorhanden"][0]["inhalt"]
+    assert [k["neuronId"] for k in knoten] == ["SN1-3", "SN1-1"]
+
+
 def test_geraeteauskunft_und_netz_werden_geschwaerzt(probe_modul, tmp_path):
     """`info/deviceinfo` und `config/network` nennen Seriennummer, Prüfnummer und MAC-Adresse."""
     endpunkte = {
