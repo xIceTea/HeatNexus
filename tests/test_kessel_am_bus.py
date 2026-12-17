@@ -1,7 +1,7 @@
 """Kesseltemperatur aus dem Status, den ein Pufferlademodul vom gebundenen Kessel empfängt.
 
 Ein Kessel, den das Bediengerät nicht als Knoten führt, ist sonst nirgends zu sehen.
-Adressen und Kennungen sind erfunden, die Statuswerte stammen aus Abzügen.
+Adressen und Kennungen sind erfunden.
 """
 
 from __future__ import annotations
@@ -69,8 +69,14 @@ async def keine_geraetetexte():
     return geraetetexte.Texte()
 
 
-async def _erkennen(monkeypatch, status: str, mit_kessel: bool = False, lon: bool = False):
-    """Ein Pufferlademodul (fct 16) mit Bus-Eingang, auf Wunsch neben einem BioWIN-Knoten."""
+async def _erkennen(
+    monkeypatch,
+    status: str | None,
+    mit_kessel: bool = False,
+    lon: bool = False,
+    lon_kessel: bool = False,
+):
+    """Ein Pufferlademodul (fct 16) mit Bus-Eingang, auf Wunsch neben einem eigenen Kessel."""
     from custom_components.heatnexus import client
 
     c = client.WindhagerHttpClient("192.0.2.10", "geheim", levels=["info", "operate"], lon=lon)
@@ -97,6 +103,16 @@ async def _erkennen(monkeypatch, status: str, mit_kessel: bool = False, lon: boo
             }
         )
 
+    if lon_kessel:
+        knoten.append(
+            {
+                "nodeId": 55,
+                "neuronId": "0000FIRE0001",
+                "programId": "0000001407000000",
+                "functions": [],
+            }
+        )
+
     async def fetch(url, semaphore=None):
         return knoten
 
@@ -116,7 +132,7 @@ async def _erkennen(monkeypatch, status: str, mit_kessel: bool = False, lon: boo
         return set()
 
     async def fetch_oids(oids):
-        return {o: status if o == STATUS_OID else "0.0" for o in oids}
+        return {o: status if o == STATUS_OID else "0.0" for o in oids if status or o != STATUS_OID}
 
     monkeypatch.setattr(c, "fetch", fetch)
     monkeypatch.setattr(c, "_get", get)
@@ -160,6 +176,31 @@ async def test_fuehrt_die_steuerung_den_kessel_selbst_entfaellt_die_temperatur(m
     c = await _erkennen(monkeypatch, GEBUNDEN, mit_kessel=True)
 
     assert _am_bus(c) == []
+
+
+async def test_ein_lon_kessel_nach_klasse_zaehlt_als_eigener_kessel(monkeypatch):
+    c = await _erkennen(monkeypatch, GEBUNDEN, lon_kessel=True)
+
+    assert _am_bus(c) == []
+
+
+async def test_ein_ausgebliebener_abruf_verwirft_die_werte_nicht(monkeypatch):
+    c = await _erkennen(monkeypatch, None)
+
+    assert len(_am_bus(c)) == 2
+    assert STATUS_OID in c.oids
+
+
+def test_der_kesselstatus_laeuft_im_mittleren_takt():
+    """Er dient als Temperatur einer Wärmequelle und darf nicht eine Viertelstunde nachhinken."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    beschreibung = {
+        "type": "kessel_am_bus",
+        "nv_name": "B1_nviPmxSta",
+        "device_class": "temperature",
+    }
+    assert WindhagerHttpClient._poll_klasse(beschreibung) == "normal"
 
 
 async def test_mit_dem_bus_schalter_bleibt_auch_der_rohe_status(monkeypatch):

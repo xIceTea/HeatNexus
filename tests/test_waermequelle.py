@@ -644,6 +644,35 @@ async def test_beim_aendern_stehen_die_grenzen_im_zweiten_schritt(hass):
     assert _vorbelegung(regel["data_schema"], "aus") == 3
 
 
+async def test_beim_aendern_bleibt_die_leere_kesseltemperatur_leer(hass, monkeypatch):
+    """Die Temperatur vom Modul gilt nur beim Anlegen als Vorgabe."""
+    from custom_components.heatnexus import waermequelle
+
+    monkeypatch.setattr(waermequelle, "kessel_am_bus", lambda *_: "sensor.kessel_bus")
+    hass.states.async_set("binary_sensor.brenner", "on")
+    kessel = {
+        "id": "q1",
+        "name": "FireWIN",
+        "art": "kessel",
+        "bedingung": {"art": "zustand", "quelle": "binary_sensor.brenner", "zustaende": ["on"]},
+    }
+    eintrag, sub, ablauf = await _aenderung_beginnen(hass, kessel)
+
+    await hass.config_entries.subentries.async_configure(
+        ablauf["flow_id"],
+        {
+            "name": "FireWIN",
+            "art": "kessel",
+            "bedingung_art": "zustand",
+            "quelle": "binary_sensor.brenner",
+        },
+    )
+    ergebnis = await hass.config_entries.subentries.async_configure(ablauf["flow_id"], {})
+
+    assert ergebnis["type"] == "abort"
+    assert not eintrag.subentries[sub.subentry_id].data.get("temperatur")
+
+
 async def test_beim_aendern_stehen_die_zustaende_zur_wahl(hass):
     """Eine Klartext-Quelle behält ihre gewählten Zustände im zweiten Schritt."""
     hass.states.async_set("sensor.solarstatus", "Solaranlage inaktiv")

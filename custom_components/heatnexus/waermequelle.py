@@ -222,6 +222,7 @@ def kessel_am_bus(hass: Any, entry: ConfigEntry, host: str) -> str | None:
             or beschreibung.get("feld") != "kesseltemperatur"
         ):
             continue
-        if entity_id := registry.async_get_entity_id("sensor", DOMAIN, beschreibung["id"]):
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, beschreibung["id"])
+        if entity_id and not registry.async_get(entity_id).disabled:
             return entity_id
     return None

@@ -358,7 +358,12 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._stand = stand_zusammenfuehren(vorhanden, user_input)
-            if self._stand.get("art") == QUELLE_KESSEL and not self._stand.get("temperatur"):
+            # Nur beim Anlegen: Beim Ändern bleibt ein bewusst geleertes Feld leer.
+            if (
+                not self._aendern
+                and self._stand.get("art") == QUELLE_KESSEL
+                and not self._stand.get("temperatur")
+            ):
                 self._stand["temperatur"] = waermequelle.kessel_am_bus(
                     self.hass, self._get_entry(), self._host
                 )

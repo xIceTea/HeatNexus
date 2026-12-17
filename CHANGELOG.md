@@ -16,7 +16,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Einrichtung**
 - Ein Kessel hinter dem Pufferlademodul lässt sich als Wärmequelle „Kessel“ anlegen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
-- Die Wärmequelle „Kessel“ übernimmt ohne eigene Auswahl die Kesseltemperatur vom Modul.
+- Die Wärmequelle „Kessel“ übernimmt ohne eigene Auswahl die Kesseltemperatur vom Modul ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 
 ### Behoben
 
