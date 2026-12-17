@@ -19,13 +19,13 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .. import geraete
+from .. import geraete, waermequelle
 from ..automatik.eingaben import raum_messung, raumwert
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
 from ..automatik.verwaltung import Verwaltung, datei_sichern, verwaltung_holen
-from ..const import BEFUND_UMZUG, CONF_HEIZRAUM, DOMAIN, POLL_BEFUND
+from ..const import BEFUND_UMZUG, CONF_HEIZRAUM, DOMAIN, POLL_BEFUND, QUELLE_ERZEUGER
 from ..erkennungsstand import systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
@@ -144,9 +144,19 @@ def takt_der_baureihe(coordinator: Any, prefix: str) -> dict[str, Any]:
 def hat_kessel(coordinator: Any) -> bool:
     """Ob an der Steuerung ein eigener Wärmeerzeuger hängt; nach Funktionstyp und Klasse wie im Schaubild."""
     beschreibungen = (coordinator.data or {}).get("devices") or []
-    return any(ist_waermeerzeuger(coordinator, d) for d in beschreibungen) or bool(
-        kessel_mit_startzaehler(coordinator)
+    return (
+        any(ist_waermeerzeuger(coordinator, d) for d in beschreibungen)
+        or bool(kessel_mit_startzaehler(coordinator))
+        or erzeugende_quelle(coordinator)
     )
+
+
+def erzeugende_quelle(coordinator: Any) -> bool:
+    """Ob an der Steuerung eine angelegte Wärmequelle hängt, die den Kessel ersetzt."""
+    entry, host = getattr(coordinator, "config_entry", None), getattr(coordinator, "host", None)
+    if entry is None or not isinstance(host, str):
+        return False
+    return any(q["art"] in QUELLE_ERZEUGER for q in waermequelle.der_anlage(entry, host))
 
 
 def abruf(coordinator: Any) -> set[str]:

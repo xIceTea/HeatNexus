@@ -102,6 +102,10 @@ QUELLE_IM_PUFFER = frozenset({QUELLE_HEIZSTAB})
 # Wärme erreicht den Raum, ohne dass der Vorlauf des Heizkreises sie zeigt.
 QUELLE_IM_RAUM = frozenset({QUELLE_OFEN})
 
+# Arten, die als eigener Wärmeerzeuger vor dem Puffer gelten und den Kessel ersetzen;
+# Solaranlage, Heizstab und Ofen ergänzen ihn nur.
+QUELLE_ERZEUGER = frozenset({QUELLE_WAERMEPUMPE, QUELLE_KESSEL, QUELLE_FREMD})
+
 # Deckel gegen eine Liste, die das Schaubild nicht mehr fassen kann.
 QUELLEN_MAX = 8
 

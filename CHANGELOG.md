@@ -28,6 +28,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Befund**
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Ein Kessel nur mit LON-Bus zählt als eigener Wärmeerzeuger.
+- Eine angelegte Wärmequelle der Art Wärmepumpe, Kessel oder Fernwärme zählt als eigener Wärmeerzeuger.
 
 **Schaubild**
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger.

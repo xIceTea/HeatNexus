@@ -2009,6 +2009,30 @@ def test_ein_lon_kessel_ohne_funktion_ist_ein_kessel():
     assert not laufzeit.hat_kessel(koordinator)
 
 
+def test_eine_angelegte_waermepumpe_ist_ein_eigener_waermeerzeuger():
+    """Wärmepumpe, Kessel und Fernwärme ersetzen den Kessel; Solar, Heizstab und Ofen nicht."""
+    from custom_components.heatnexus.befund import laufzeit
+
+    def mit_quelle(art: str, host: str = "1.2.3.4") -> SimpleNamespace:
+        sub = SimpleNamespace(
+            subentry_type="waermequelle",
+            subentry_id="s1",
+            title="Quelle",
+            data={"host": host, "art": art, "id": "q1"},
+        )
+        entry = SimpleNamespace(subentries={"s1": sub})
+        kreis = {"type": "climate", "device_id": "kreis", "prefix": "/1/16/0"}
+        return SimpleNamespace(
+            data={"devices": [kreis], "oids": {}}, config_entry=entry, host="1.2.3.4"
+        )
+
+    for art in ("waermepumpe", "kessel", "fremdquelle"):
+        assert laufzeit.hat_kessel(mit_quelle(art)), art
+    for art in ("solar", "heizstab", "ofen"):
+        assert not laufzeit.hat_kessel(mit_quelle(art)), art
+    assert not laufzeit.hat_kessel(mit_quelle("waermepumpe", host="5.6.7.8"))
+
+
 async def test_logwin_bekommt_keinen_verweis_auf_fremde_waerme(hass):
     verwaltung, eintrag = await _starten(hass, _logwin_koordinator())
     try:
