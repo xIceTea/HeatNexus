@@ -342,8 +342,6 @@ BEFUND: dict[int, dict] = {m.FCT_TYPE: m.BEFUND for m in MODULE if getattr(m, "B
 
 # Wo der Funktionstyp die Bauart des Wärmeerzeugers schon festlegt.
 KESSELARTEN: dict[int, str] = {m.FCT_TYPE: m.KESSELART for m in MODULE if m.KESSELART}
-# Der Heizstab hängt an der Klasse der Wärmepumpe; ihre Bauart gilt für ihn nicht.
-OHNE_KESSELART_DER_KLASSE: frozenset[int] = frozenset({zusatzheizung.FCT_TYPE})
 
 # Bauart je Geräteklasse, wie die Kesselwahl der Steuerung sie zuordnet. Sie
 # gilt für den Kessel selbst; ein PuroWIN verbrennt Hackgut oder Pellets.

@@ -34,7 +34,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger.
 - LogWIN, SilvaWIN: Kessel nur mit LON-Bus zeigen die Kesseltemperatur.
 - VarioWIN: Das Schaubild zeichnet den Kessel als Pelletskessel.
-- AeroWIN: Das Schaubild zeichnet die E-Heizung neutral, nicht als zweite Wärmepumpe.
+- AeroWIN: Das Schaubild zeichnet die E-Heizung als Heizstab mit Vorlauftemperatur.
 
 **Werte**
 - BioWIN, FireWIN, LogWIN, VarioWIN: Die Sperre für zwei Kessel gilt auch, wenn einer nur am LON-Bus hängt.
