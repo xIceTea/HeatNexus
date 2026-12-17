@@ -213,7 +213,7 @@ class NetzwerkvariablenMixin:
         self.oids.add(oid)
 
     def _kessel_am_bus_pruefen(self, werte: dict) -> set[str]:
-        """Kennungen der Kesseltemperaturen vom Bus, die entfallen.
+        """Kennungen der Kesseltemperaturen vom Bus, die entfallen; die übrigen gelten als belegt.
 
         Ohne gebundenen Kessel ist der Status leer. Führt die Steuerung den Kessel selbst als
         Knoten, liefert dessen Datenpunkt dieselbe Zahl.
@@ -223,12 +223,17 @@ class NetzwerkvariablenMixin:
             for d in self.devices
             if not d.get("nv_name")
         )
-        return {
-            d["id"]
-            for d in self.devices
-            if d.get("type") == "kessel_am_bus"
-            and (eigene or lon_pmx_status(werte.get(d["oid"])) is None)
-        }
+        weg = set()
+        for d in self.devices:
+            if d.get("type") != "kessel_am_bus":
+                continue
+            if eigene or lon_pmx_status(werte.get(d["oid"])) is None:
+                weg.add(d["id"])
+            else:
+                # Die Menü-Ebene meldet „-“; erst der Einzelabruf zeigt den Wert.
+                d["enabled_default"] = True
+                d.pop("leer_beim_einlesen", None)
+        return weg
 
     async def _nv_ohne_fuehler_verwerfen(self) -> None:
         """Netzwerkvariablen ohne angeschlossenen Fühler gar nicht erst anlegen.

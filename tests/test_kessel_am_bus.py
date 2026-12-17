@@ -90,7 +90,7 @@ async def _erkennen(monkeypatch, status: str, mit_kessel: bool = False, lon: boo
         if url.endswith(f"lookup{PRAEFIX_NV}"):
             return [{"id": 0, "count": 1}], 200
         if f"lookup{PRAEFIX_NV}/0" in url:
-            return [{"nvIndex": 44, "nvName": "B1_nviPmxSta", "value": status}], 200
+            return [{"nvIndex": 44, "nvName": "B1_nviPmxSta", "value": "-"}], 200
         return None, 404
 
     async def read_function_menus(prefix, fct_type):
