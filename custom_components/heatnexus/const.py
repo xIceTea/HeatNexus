@@ -102,6 +102,10 @@ QUELLE_IM_PUFFER = frozenset({QUELLE_HEIZSTAB})
 # Wärme erreicht den Raum, ohne dass der Vorlauf des Heizkreises sie zeigt.
 QUELLE_IM_RAUM = frozenset({QUELLE_OFEN})
 
+# Arten, die als eigener Wärmeerzeuger vor dem Puffer gelten und den Kessel ersetzen;
+# Solaranlage, Heizstab und Ofen ergänzen ihn nur.
+QUELLE_ERZEUGER = frozenset({QUELLE_WAERMEPUMPE, QUELLE_KESSEL, QUELLE_FREMD})
+
 # Deckel gegen eine Liste, die das Schaubild nicht mehr fassen kann.
 QUELLEN_MAX = 8
 
@@ -931,7 +935,6 @@ LAUFZEIT_NAMEN: dict[str, dict[str, str]] = {
 
 # Gerätewissen je Baureihe steht in `geraete/`, ein Modul je Funktionstyp.
 # Hier stehen nur die Namen, unter denen der Rest der Integration es liest.
-FCT_MODELL: dict[int, str] = geraete.MODELLE
 EXTRA_OIDS_BY_FCT: dict[int, tuple[str, ...]] = geraete.EXTRA_OIDS
 FCT_ENTITY_MAP: dict[int, list[dict]] = geraete.ENTITAETEN
 SCHALTPUNKTE: tuple[dict[str, object], ...] = geraete.SCHALTPUNKTE

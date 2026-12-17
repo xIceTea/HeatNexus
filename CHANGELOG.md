@@ -19,7 +19,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 **Anlagenteile**
-- BioWIN, FireWIN, JetWIN, SilvaWIN, VarioWIN: Kessel ohne gemeldete Funktion tragen den Modellnamen der Baureihe.
+- BioWIN, FireWIN, JetWIN, SilvaWIN, VarioWIN: Kessel ohne gemeldete Funktion tragen als Gerät und Modell den Namen der Baureihe.
 - BioWIN, JetWIN, LogWIN: Weitere Kessel nur mit LON-Bus tragen den Namen der Baureihe.
 - Die Funktion für einen fremden Kessel heißt „Externer Wärmeerzeuger“.
 
@@ -28,6 +28,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Befund**
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Ein Kessel nur mit LON-Bus zählt als eigener Wärmeerzeuger.
+- Eine angelegte Wärmequelle der Art Wärmepumpe, Kessel oder Fernwärme zählt als eigener Wärmeerzeuger.
 
 **Schaubild**
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger.

@@ -10,10 +10,10 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from .. import geraete
 from ..const import (
     FCT_ENTITY_MAP,
     FCT_IDS_UNGEMELDET,
-    FCT_MODELL,
     FINGERABDRUCK_MIN_TREFFER,
     GATEWAY_FEHLER,
     MENU_PAGE_SIZE,
@@ -215,11 +215,13 @@ class MenuesMixin:
             if fct_type is None:
                 _LOGGER.debug("%s antwortet, passt aber zu keiner bekannten Bauart", prefix)
                 continue
+            # Der Fingerabdruck macht jeden DAP-Kessel fct 9; den Namen nennt die Klasse.
+            klasse = self.geraeteklasse.get(device_id.split("/")[2])
             gefunden.append(
                 {
                     "fctId": fct_id,
                     "fctType": fct_type,
-                    "name": FCT_MODELL.get(fct_type, f"Funktion {fct_type}"),
+                    "name": geraete.modell(fct_type, klasse) or f"Funktion {fct_type}",
                     "_menus": menu_data,
                 }
             )
