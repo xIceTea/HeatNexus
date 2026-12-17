@@ -56,6 +56,7 @@ NUR_LESEND = {
     "zaehler_start",
     "laufzeit",
     "laufzeit_heute",
+    "kessel_am_bus",
 }
 
 

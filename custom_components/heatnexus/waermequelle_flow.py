@@ -30,6 +30,7 @@ from .const import (
     CONF_SYSTEMS,
     QUELLE_IM_PUFFER,
     QUELLE_IM_RAUM,
+    QUELLE_KESSEL,
     QUELLE_SOLAR,
     QUELLEN_ARTEN,
     QUELLEN_MAX,
@@ -357,6 +358,15 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._stand = stand_zusammenfuehren(vorhanden, user_input)
+            # Nur beim Anlegen: Beim Ändern bleibt ein bewusst geleertes Feld leer.
+            if (
+                not self._aendern
+                and self._stand.get("art") == QUELLE_KESSEL
+                and not self._stand.get("temperatur")
+            ):
+                self._stand["temperatur"] = waermequelle.kessel_am_bus(
+                    self.hass, self._get_entry(), self._host
+                )
             if str(self._stand.get("name") or "").strip():
                 return await self.async_step_regel()
             errors = {"name": "name_fehlt"}

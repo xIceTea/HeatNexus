@@ -12,16 +12,32 @@ import logging
 
 from .. import texte
 from ..const import FCT_NV
+from ..geraete import LON_KESSEL, schaubild_art
 from ..kanonisch import schluessel as kanonischer_schluessel
+from ..lon import PMX_STATUS_EINGANG
 from ..lon import ab_werk as lon_ab_werk
 from ..lon import im_grundumfang as lon_im_grundumfang
 from ..lon import ist_eingang as lon_ist_eingang
 from ..lon import kennungsteil as lon_kennungsteil
+from ..lon import pmx_status as lon_pmx_status
 from ..lon import snvt as lon_snvt
 from ..lon import ungueltig as lon_ungueltig
 from ..lon import zuordnen as lon_zuordnen
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _knoten(d: dict) -> str:
+    """Die Knotennummer aus der Adresse einer Beschreibung."""
+    teile = str(d.get("oid") or "").split("/")
+    return teile[2] if len(teile) > 2 else ""
+
+
+# Was aus dem Kesselstatus am Modul entsteht: Feld, Name, Einheit, Geräteklasse.
+_FELDER_AM_BUS = (
+    ("kesseltemperatur", "Kesseltemperatur", "°C", "temperature"),
+    ("kesselleistung", "Kesselleistung", "%", None),
+)
 
 
 class NetzwerkvariablenMixin:
@@ -101,6 +117,7 @@ class NetzwerkvariablenMixin:
         # gilt über Baureihen hinweg – die Namenstabelle entscheidet nur noch
         # über den Begriff, die Größe kommt von hier.
         typ = lon_snvt(item.get("snvtName"))
+        self._kessel_am_bus(prefix, oid, item, menu_id, index, ziel_prefix, ziel_name, ziel_typ)
         # Ohne den Schalter kommt nur, was den Aufbau der Anlage betrifft.
         if not self.lon and not lon_im_grundumfang((eintrag or {}).get("kanonisch")):
             return
@@ -161,6 +178,74 @@ class NetzwerkvariablenMixin:
         )
         self.oids.add(oid)
 
+    def _kessel_am_bus(
+        self,
+        prefix: str,
+        oid: str,
+        item: dict,
+        menu_id: str,
+        index: object,
+        ziel_prefix: str | None,
+        ziel_name: str | None,
+        ziel_typ: int | None,
+    ) -> None:
+        """Temperatur und Leistung aus dem Status, den ein Modul vom gebundenen Kessel empfängt.
+
+        Sie steht auch ohne den Bus-Schalter: Ein Kessel, den das Bediengerät nicht als
+        Knoten führt, ist sonst nirgends zu sehen. Ob einer gebunden ist, klärt der Fühlertest.
+        """
+        if item.get("nvName") != PMX_STATUS_EINGANG:
+            return
+        self.menu_meta.setdefault(oid, {**item, "writeProt": True})
+        knoten = prefix.strip("/").split("/")[1]
+        kennung = lon_kennungsteil(item.get("nvName"), menu_id, index)
+        for feld, name, einheit, klasse in _FELDER_AM_BUS:
+            self.devices.append(
+                self._deskriptor(
+                    id=f"{self._neuron(knoten)}-{kennung}-{feld}",
+                    alt_id=None,
+                    oid=oid,
+                    type="kessel_am_bus",
+                    feld=feld,
+                    **self._lon_namensfelder({"name": name}, "", index),
+                    level="lon",
+                    unit=einheit,
+                    device_class=klasse,
+                    state_class="measurement",
+                    write_prot=True,
+                    nv_name=item.get("nvName"),
+                    device_id=self._geraetekennung(ziel_prefix or prefix),
+                    alt_device_id=self._alte_kennung(ziel_prefix or prefix),
+                    device_name=ziel_name or self.werksbezeichnung.get(knoten),
+                    fct_type=ziel_typ if ziel_prefix else FCT_NV,
+                )
+            )
+        self.oids.add(oid)
+
+    def _kessel_am_bus_pruefen(self, werte: dict) -> set[str]:
+        """Kennungen der Kesseltemperaturen vom Bus, die entfallen; die übrigen gelten als belegt.
+
+        Ohne gebundenen Kessel ist der Status leer. Führt die Steuerung den Kessel selbst als
+        Knoten, auch als LON-Kessel nach Klasse, liefert dessen Datenpunkt dieselbe Zahl.
+        """
+        eigene = any(klasse in LON_KESSEL for klasse in self.geraeteklasse.values()) or any(
+            schaubild_art(d.get("fct_type"), self.geraeteklasse.get(_knoten(d))) == "kessel"
+            for d in self.devices
+            if not d.get("nv_name")
+        )
+        weg = set()
+        for d in self.devices:
+            if d.get("type") != "kessel_am_bus":
+                continue
+            # Ein ausgebliebener Einzelabruf ist kein leerer Status.
+            if eigene or (d["oid"] in werte and lon_pmx_status(werte[d["oid"]]) is None):
+                weg.add(d["id"])
+            else:
+                # Die Menü-Ebene meldet „-“; erst der Einzelabruf zeigt den Wert.
+                d["enabled_default"] = True
+                d.pop("leer_beim_einlesen", None)
+        return weg
+
     async def _nv_ohne_fuehler_verwerfen(self) -> None:
         """Netzwerkvariablen ohne angeschlossenen Fühler gar nicht erst anlegen.
 
@@ -175,13 +260,19 @@ class NetzwerkvariablenMixin:
         nv = [d for d in self.devices if d.get("nv_name") and d.get("oid")]
         if not nv:
             return
-        werte = await self.fetch_oids([d["oid"] for d in nv])
+        werte = await self.fetch_oids(list({d["oid"] for d in nv}))
         ohne_fuehler = {d["oid"] for d in nv if lon_ungueltig(werte.get(d["oid"]))}
-        if not ohne_fuehler:
+        ohne_kessel = self._kessel_am_bus_pruefen(werte)
+        if not ohne_fuehler and not ohne_kessel:
             return
         _LOGGER.debug("%d Netzwerkvariablen ohne Fühler verworfen", len(ohne_fuehler))
-        self.devices = [d for d in self.devices if d.get("oid") not in ohne_fuehler]
-        self.oids -= ohne_fuehler
+        weg = ohne_fuehler | {d["oid"] for d in nv if d["id"] in ohne_kessel}
+        self.devices = [
+            d
+            for d in self.devices
+            if d.get("oid") not in ohne_fuehler and d.get("id") not in ohne_kessel
+        ]
+        self.oids -= weg - {d.get("oid") for d in self.devices}
 
     def _nv_doppelte_stilllegen(self) -> None:
         """Netzwerkvariablen abschalten, deren Begriff schon einen Datenpunkt hat.

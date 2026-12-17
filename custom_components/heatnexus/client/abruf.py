@@ -330,6 +330,9 @@ class AbrufMixin:
         # und Ventil zeigt das Schaubild. Ohne diese Regel griffe die
         # Einstufung unten: „Temperatur" und „Pumpe" gälten als laufende
         # Betriebswerte und kämen auf 120 Anfragen je Stunde und Wert.
+        # Der Kesselstatus am Modul ersetzt die fehlende Kesseltemperatur.
+        if beschreibung.get("type") == "kessel_am_bus":
+            return POLL_NORMAL
         if nv_name := beschreibung.get("nv_name"):
             return (lon_zuordnen(nv_name) or {}).get("poll_class", POLL_SLOW)
 

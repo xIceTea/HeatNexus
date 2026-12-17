@@ -11,12 +11,13 @@ from datetime import date, datetime
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from ..entity import WindhagerEntity
 from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
+from ..lon import pmx_status
 from .gemeinsam import DEVICE_CLASSES, anzeigezahl, zahl_aus_zustand
 
 
@@ -484,3 +485,28 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
             "soll": zahl_aus_zustand(get_oid_value(self.coordinator, self._soll_oid)),
             "laedt": self._laedt,
         }
+
+
+class WindhagerKesselAmBusSensor(WindhagerEntity, SensorEntity):
+    """Temperatur oder Leistung aus dem Status, den ein Modul vom gebundenen Kessel empfängt."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: Any, device_info: dict) -> None:
+        super().__init__(coordinator, device_info)
+        self._feld = device_info.get("feld") or "kesseltemperatur"
+        if self._feld == "kesseltemperatur":
+            self._attr_device_class = SensorDeviceClass.TEMPERATURE
+            self._attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+        else:
+            self._attr_native_unit_of_measurement = PERCENTAGE
+
+    @property
+    def native_value(self) -> float | None:
+        """Das Feld aus dem Status; leer, solange der Kessel keinen Wert meldet."""
+        return (pmx_status(self.raw_value) or {}).get(self._feld)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.native_value is not None

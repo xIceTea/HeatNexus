@@ -207,3 +207,22 @@ def kennungen(entry: ConfigEntry, coordinators: dict) -> set[str]:
     return {
         b["id"] for coordinator in coordinators.values() for b in beschreibungen(entry, coordinator)
     }
+
+
+def kessel_am_bus(hass: Any, entry: ConfigEntry, host: str) -> str | None:
+    """Die Kesseltemperatur, die ein Modul dieser Anlage vom gebundenen Kessel empfängt."""
+    from .erkennungsstand import laufzeitdaten
+
+    coordinator = ((laufzeitdaten(entry) or {}).get("coordinators") or {}).get(host)
+    beschreibungen = (getattr(coordinator, "data", None) or {}).get("devices") or []
+    registry = er.async_get(hass)
+    for beschreibung in beschreibungen:
+        if (
+            beschreibung.get("type") != "kessel_am_bus"
+            or beschreibung.get("feld") != "kesseltemperatur"
+        ):
+            continue
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, beschreibung["id"])
+        if entity_id and not registry.async_get(entity_id).disabled:
+            return entity_id
+    return None
