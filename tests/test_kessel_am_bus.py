@@ -139,7 +139,12 @@ async def _erkennen(
     monkeypatch.setattr(c, "_read_function_menus", read_function_menus)
     monkeypatch.setattr(c, "_statische_adressen", statische_adressen)
     monkeypatch.setattr(c, "_lade_geraetetexte", keine_geraetetexte)
+
+    async def fetch_object(oid):
+        return None, 404
+
     monkeypatch.setattr(c, "fetch_oids", fetch_oids)
+    monkeypatch.setattr(c, "fetch_object", fetch_object)
     await c._discover()
     await c._apply_metadata()
     return c
