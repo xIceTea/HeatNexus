@@ -23,6 +23,7 @@ ARTEN = {
     "solar",
     "pumpenmodul",
     "hybridmanager",
+    "heizstab",
 }
 
 

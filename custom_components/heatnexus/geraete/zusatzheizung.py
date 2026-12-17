@@ -12,7 +12,8 @@ FCT_TYPE = 8
 MODELL = "Zusatzheizung"
 RANG = 12
 SYMBOL = "mdi:heating-coil"
-SCHAUBILD = "kessel"
+# Heizstäbe im Vorlauf der Inneneinheit: eigenes Teil mit der Zeichnung des Heizstabs.
+SCHAUBILD = "heizstab"
 
 STATUSZEILEN = statuszeilen.KESSEL
 EXTRA_OIDS: tuple[str, ...] = ()
