@@ -1,0 +1,212 @@
+"""Kesseltemperatur aus dem Status, den ein Pufferlademodul vom gebundenen Kessel empfängt.
+
+Ein Kessel, den das Bediengerät nicht als Knoten führt, ist sonst nirgends zu sehen.
+Adressen und Kennungen sind erfunden, die Statuswerte stammen aus Abzügen.
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from .conftest import requires_ha
+
+pytestmark = requires_ha()
+
+PRAEFIX_NV = "/1/15/32"
+STATUS_OID = f"{PRAEFIX_NV}/0/44/0"
+GEBUNDEN = "0x0300010000600a1e7fff01f40190157c0000000000000000000000000000"
+LEER = "0x" + "00" * 30
+
+
+@pytest.mark.parametrize(
+    ("status", "erwartet"),
+    [
+        ("0x0300010000a51cfc7fff01f40190157c", 74.2),
+        ("0x0300010000a51a907fff01f40190157c", 68.0),
+        ("0x0300010000600a1e7fff01f40190157c", 25.9),
+        ("0x0300000005b407807fff01f400961194", 19.2),
+        ("0x0200010002921e847fff003c11940000", 78.12),
+    ],
+)
+def test_die_kesseltemperatur_steht_in_den_bytes_sechs_und_sieben(status, erwartet):
+    from custom_components.heatnexus.lon import pmx_status
+
+    assert pmx_status(status)["kesseltemperatur"] == pytest.approx(erwartet)
+
+
+@pytest.mark.parametrize("wert", [LEER, "", None, "-", "0xzz", "0x0300"])
+def test_ohne_gebundenen_kessel_gibt_es_keinen_status(wert):
+    from custom_components.heatnexus.lon import pmx_status
+
+    assert pmx_status(wert) is None
+
+
+def test_die_marke_ohne_wert_ist_keine_temperatur():
+    from custom_components.heatnexus.lon import pmx_status
+
+    assert pmx_status("0x03000100006a7fff7fff")["kesseltemperatur"] is None
+
+
+async def keine_geraetetexte():
+    from custom_components.heatnexus import geraetetexte
+
+    return geraetetexte.Texte()
+
+
+async def _erkennen(monkeypatch, status: str, mit_kessel: bool = False, lon: bool = False):
+    """Ein Pufferlademodul (fct 16) mit Bus-Eingang, auf Wunsch neben einem BioWIN-Knoten."""
+    from custom_components.heatnexus import client
+
+    c = client.WindhagerHttpClient("192.0.2.10", "geheim", levels=["info", "operate"], lon=lon)
+    c.geraeteinfo = {"device": "MB66xx", "version": "1.0"}
+    c.werksbezeichnung = {"15": "WFBPK"}
+    knoten = [
+        {
+            "nodeId": 15,
+            "neuronId": "0000MODUL001",
+            "name": "WFBPK",
+            "functions": [
+                {"fctId": 0, "fctType": 16, "lock": False, "name": "Pufferladen"},
+                {"fctId": 32, "fctType": -1, "lock": False, "name": "NV's"},
+            ],
+        }
+    ]
+    if mit_kessel:
+        knoten.append(
+            {
+                "nodeId": 60,
+                "neuronId": "0000BIOWIN01",
+                "name": "BioWIN",
+                "functions": [{"fctId": 0, "fctType": 9, "lock": False, "name": "BioWIN"}],
+            }
+        )
+
+    async def fetch(url, semaphore=None):
+        return knoten
+
+    async def get(url, semaphore=None):
+        if url.endswith(f"lookup{PRAEFIX_NV}"):
+            return [{"id": 0, "count": 1}], 200
+        if f"lookup{PRAEFIX_NV}/0" in url:
+            return [{"nvIndex": 44, "nvName": "B1_nviPmxSta", "value": status}], 200
+        return None, 404
+
+    async def read_function_menus(prefix, fct_type):
+        if fct_type == 9:
+            return {f"{prefix}/0/7/0": {"writeProt": True, "unit": "°C", "value": "76.4"}}
+        return {}
+
+    async def statische_adressen():
+        return set()
+
+    async def fetch_oids(oids):
+        return {o: status if o == STATUS_OID else "0.0" for o in oids}
+
+    monkeypatch.setattr(c, "fetch", fetch)
+    monkeypatch.setattr(c, "_get", get)
+    monkeypatch.setattr(c, "_read_function_menus", read_function_menus)
+    monkeypatch.setattr(c, "_statische_adressen", statische_adressen)
+    monkeypatch.setattr(c, "_lade_geraetetexte", keine_geraetetexte)
+    monkeypatch.setattr(c, "fetch_oids", fetch_oids)
+    await c._discover()
+    await c._apply_metadata()
+    return c
+
+
+def _am_bus(c) -> list[dict]:
+    return [d for d in c.devices if d.get("type") == "kessel_am_bus"]
+
+
+async def test_ein_gebundener_kessel_zeigt_seine_temperatur_am_modul(monkeypatch):
+    """Auch ohne den Bus-Schalter: Sonst bliebe der Kessel unsichtbar."""
+    c = await _erkennen(monkeypatch, GEBUNDEN)
+
+    (temperatur,) = _am_bus(c)
+    assert temperatur["oid"] == STATUS_OID
+    assert temperatur["enabled_default"] is True
+    assert temperatur["unit"] == "°C"
+    assert temperatur["id"].endswith("-kesseltemperatur")
+    modul = next(d for d in c.devices if d.get("fct_type") == 16 and d is not temperatur)
+    assert temperatur["device_id"] == modul["device_id"]
+
+
+async def test_ohne_gebundenen_kessel_entsteht_keine_temperatur(monkeypatch):
+    c = await _erkennen(monkeypatch, LEER)
+
+    assert _am_bus(c) == []
+    assert STATUS_OID not in c.oids
+
+
+async def test_fuehrt_die_steuerung_den_kessel_selbst_entfaellt_die_temperatur(monkeypatch):
+    """Sein Datenpunkt liefert dieselbe Zahl."""
+    c = await _erkennen(monkeypatch, GEBUNDEN, mit_kessel=True)
+
+    assert _am_bus(c) == []
+
+
+async def test_mit_dem_bus_schalter_bleibt_auch_der_rohe_status(monkeypatch):
+    c = await _erkennen(monkeypatch, GEBUNDEN, lon=True)
+
+    assert len(_am_bus(c)) == 1
+    roh = [d for d in c.devices if d.get("nv_name") == "B1_nviPmxSta" and d not in _am_bus(c)]
+    assert len(roh) == 1
+    assert roh[0]["enabled_default"] is False
+    assert STATUS_OID in c.oids
+
+
+def _sensor(wert):
+    from custom_components.heatnexus.sensor.ableitungen import WindhagerKesselAmBusSensor
+
+    entitaet = WindhagerKesselAmBusSensor.__new__(WindhagerKesselAmBusSensor)
+    entitaet.coordinator = SimpleNamespace(data={"oids": {STATUS_OID: wert}})
+    entitaet._oid = STATUS_OID
+    entitaet._descriptor = {"type": "kessel_am_bus", "nv_name": "B1_nviPmxSta"}
+    return entitaet
+
+
+def test_der_sensor_liest_die_temperatur_aus_dem_status():
+    assert _sensor(GEBUNDEN).native_value == pytest.approx(25.9)
+
+
+def test_der_sensor_bleibt_ohne_status_leer():
+    assert _sensor(LEER).native_value is None
+
+
+async def test_ein_kessel_als_quelle_nimmt_die_temperatur_vom_bus(hass, enable_custom_integrations):
+    """Wer keinen Fühler wählt, bekommt den Wert, den das Modul vom Kessel empfängt."""
+    from homeassistant.data_entry_flow import FlowResultType
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN, SUBEINTRAG_QUELLE
+
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        data={CONF_SYSTEMS: [{"host": "192.0.2.10", "label": "Anlage 1"}]},
+    )
+    eintrag.add_to_hass(hass)
+    kennung = "0000MODUL001-nv-0-44-b1-nvipmxsta-kesseltemperatur"
+    sensor = er.async_get(hass).async_get_or_create("sensor", DOMAIN, kennung, config_entry=eintrag)
+    koordinator = SimpleNamespace(data={"devices": [{"id": kennung, "type": "kessel_am_bus"}]})
+    eintrag.runtime_data = {"coordinators": {"192.0.2.10": koordinator}}
+
+    ablauf = await hass.config_entries.subentries.async_init(
+        (eintrag.entry_id, SUBEINTRAG_QUELLE), context={"source": "user"}
+    )
+    await hass.config_entries.subentries.async_configure(
+        ablauf["flow_id"],
+        {
+            "name": "FireWIN",
+            "art": "kessel",
+            "bedingung_art": "zustand",
+            "quelle": "binary_sensor.brenner",
+        },
+    )
+    ergebnis = await hass.config_entries.subentries.async_configure(ablauf["flow_id"], {})
+
+    assert ergebnis["type"] is FlowResultType.CREATE_ENTRY
+    assert ergebnis["data"]["temperatur"] == sensor.entity_id

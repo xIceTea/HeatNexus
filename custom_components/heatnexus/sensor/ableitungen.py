@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from ..entity import WindhagerEntity
 from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
+from ..lon import pmx_status
 from .gemeinsam import DEVICE_CLASSES, anzeigezahl, zahl_aus_zustand
 
 
@@ -484,3 +485,21 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
             "soll": zahl_aus_zustand(get_oid_value(self.coordinator, self._soll_oid)),
             "laedt": self._laedt,
         }
+
+
+class WindhagerKesselAmBusSensor(WindhagerEntity, SensorEntity):
+    """Kesseltemperatur aus dem Status, den ein Modul vom gebundenen Kessel empfängt."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_suggested_display_precision = 1
+
+    @property
+    def native_value(self) -> float | None:
+        """Bytes 6–7 des Status; leer, solange der Kessel keinen Wert meldet."""
+        return (pmx_status(self.raw_value) or {}).get("kesseltemperatur")
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.native_value is not None

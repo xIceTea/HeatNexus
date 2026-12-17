@@ -500,6 +500,29 @@ def ungueltig(wert, temperatur: bool = False) -> bool:
     return any(abs(zahl - marke) < UNGUELTIG_TOLERANZ for marke in marken)
 
 
+# Der Status des Feuerungsautomaten, wie ihn ein Modul vom gebundenen Kessel
+# empfängt. Er ist byte-gleich mit `PMX_Status` am Kessel selbst.
+PMX_STATUS_EINGANG = "B1_nviPmxSta"
+
+
+def pmx_status(wert: object) -> dict | None:
+    """Die gedeuteten Felder des Kesselstatus; ``None``, solange kein Kessel gebunden ist.
+
+    Bytes 6–7: Kesseltemperatur in 0,01 °C, 0x7FFF ohne Wert.
+    """
+    text = str(wert or "").strip().lower()
+    if not text.startswith("0x"):
+        return None
+    try:
+        roh = bytes.fromhex(text[2:])
+    except ValueError:
+        return None
+    if len(roh) < 8 or not any(roh):
+        return None
+    temperatur = int.from_bytes(roh[6:8], "big", signed=True)
+    return {"kesseltemperatur": None if temperatur == 0x7FFF else temperatur / 100}
+
+
 def _rumpf(nv_name: str | None) -> str:
     """Der Name als Kennungsteil: klein, ohne Sonderzeichen."""
     return re.sub(r"[^a-z0-9]+", "-", str(nv_name or "").lower()).strip("-")

@@ -29,6 +29,7 @@ from ..entity import WindhagerEntity, async_setup_entities
 from ..helpers import MitWaehrung, zustand_zusatz
 from .ableitungen import (
     WindhagerAbleitungSensor,
+    WindhagerKesselAmBusSensor,
     WindhagerLaufzeitSensor,
     WindhagerSchaltpunktAbstandSensor,
     WindhagerSchaltpunktSensor,
@@ -97,6 +98,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             "schaltpunkt": WindhagerSchaltpunktSensor,
             "schaltpunkt_abstand": WindhagerSchaltpunktAbstandSensor,
             "ww_abstand": WindhagerWarmwasserAbstandSensor,
+            "kessel_am_bus": WindhagerKesselAmBusSensor,
             "laufzeit": WindhagerLaufzeitSensor,
             "laufzeit_heute": WindhagerLaufzeitSensor,
         },
