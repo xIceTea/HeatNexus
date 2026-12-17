@@ -19,7 +19,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 **Anlagenteile**
-- BioWIN, FireWIN, JetWIN, SilvaWIN, VarioWIN: Kessel ohne gemeldete Funktion tragen den Modellnamen der Baureihe.
+- BioWIN, FireWIN, JetWIN, SilvaWIN, VarioWIN: Kessel ohne gemeldete Funktion tragen als Gerät und Modell den Namen der Baureihe.
 - BioWIN, JetWIN, LogWIN: Weitere Kessel nur mit LON-Bus tragen den Namen der Baureihe.
 - Die Funktion für einen fremden Kessel heißt „Externer Wärmeerzeuger“.
 

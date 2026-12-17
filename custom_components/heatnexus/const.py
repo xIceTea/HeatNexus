@@ -935,7 +935,6 @@ LAUFZEIT_NAMEN: dict[str, dict[str, str]] = {
 
 # Gerätewissen je Baureihe steht in `geraete/`, ein Modul je Funktionstyp.
 # Hier stehen nur die Namen, unter denen der Rest der Integration es liest.
-FCT_MODELL: dict[int, str] = geraete.MODELLE
 EXTRA_OIDS_BY_FCT: dict[int, tuple[str, ...]] = geraete.EXTRA_OIDS
 FCT_ENTITY_MAP: dict[int, list[dict]] = geraete.ENTITAETEN
 SCHALTPUNKTE: tuple[dict[str, object], ...] = geraete.SCHALTPUNKTE

@@ -189,7 +189,9 @@ UNGEMELDET = json.loads(
 )
 
 
-async def _erkennen_ungemeldet(client_module, monkeypatch, levels=("info", "operate")):
+async def _erkennen_ungemeldet(
+    client_module, monkeypatch, levels=("info", "operate"), program_id=None
+):
     """Erkennung an einem Knoten, der nur seinen LON-Adressraum meldet."""
     c = _anlage(client_module, levels)
     gelesen: list[str] = []
@@ -201,6 +203,7 @@ async def _erkennen_ungemeldet(client_module, monkeypatch, levels=("info", "oper
                 "neuronId": "0000BIOWIN01",
                 "name": "BioWIN",
                 "device": {"id": 1},
+                "programId": program_id,
                 # Genau das ist der Fall: nur die Netzwerkvariablen.
                 "functions": [{"fctId": 32, "fctType": -1, "lock": False, "name": "NV's"}],
             }
@@ -232,6 +235,16 @@ async def test_ein_nicht_gemeldeter_kessel_wird_gefunden(client_module, monkeypa
     c, _ = await _erkennen_ungemeldet(client_module, monkeypatch)
     assert c.devices, "der Kessel blieb unsichtbar"
     assert {d["fct_type"] for d in c.devices} == {9}
+
+
+async def test_ein_ungemeldeter_kessel_heisst_nach_seiner_klasse(client_module, monkeypatch):
+    """Der Fingerabdruck macht jeden DAP-Kessel fct 9; den Namen nennt die Geräteklasse."""
+    c, _ = await _erkennen_ungemeldet(client_module, monkeypatch, program_id="9FFF011407000000")
+    assert {d["device_name"] for d in c.devices if d.get("device_name")} == {
+        "FireWIN Pelletskessel"
+    }
+    c, _ = await _erkennen_ungemeldet(client_module, monkeypatch)
+    assert {d["device_name"] for d in c.devices if d.get("device_name")} == {"BioWIN Pelletskessel"}
 
 
 async def test_der_typ_kommt_aus_den_datenpunkten(client_module, monkeypatch):
