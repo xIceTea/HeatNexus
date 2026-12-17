@@ -740,7 +740,7 @@ def test_funktionstypen_stimmen_mit_der_parameterliste_ueberein(werte):
         5: "solar",  # Kollektortemperatur, Kollektor spülen
         6: "kessel",  # Gas/Öl: Ionisationsstrom, Anlagendruck
         7: "kessel",  # Wärmepumpe: COP, Silentmode
-        8: "kessel",  # E-Heizung: Stufen 1..3
+        8: "heizstab",  # E-Heizung: Stufen 1..3, Heizstäbe im Vorlauf
         9: "kessel",  # BioWIN
         10: "kessel",  # Automatikkessel
         13: "solar",  # „Solar ES", von der Anlage selbst benannt
@@ -2331,7 +2331,14 @@ def test_lon_knoten_ohne_kesselklasse_ist_kein_waermeerzeuger(werte):
     assert all(m["art"] != "kessel" for m in werte.zeichenbare_module([teil]))
 
 
-def test_die_e_heizung_der_waermepumpe_wird_neutral_gezeichnet(werte):
-    """Der Heizstab hängt an der Klasse der AeroWIN, ist aber selbst keine Wärmepumpe."""
-    teil = {**_teil("AeroWIN", 8, []), "klasse": "1416", "modell": "Zusatzheizung"}
+def test_die_e_heizung_der_waermepumpe_wird_als_heizstab_gezeichnet(werte):
+    """Die E-Heizung hängt an der Klasse der AeroWIN, ist aber ein Heizstab und keine Wärmepumpe."""
+    vorlauf = ("sensor.e_heizung_vorlauftemperatur", "Vorlauftemperatur")
+    soll = ("sensor.e_heizung_vorlauftemperatur_soll", "Vorlauftemperatur Soll")
+    teil = {**_teil("E-Heizung", 8, [soll, vorlauf]), "klasse": "1416", "modell": "Zusatzheizung"}
+    [modul] = werte.zeichenbare_module([teil])
+    assert (modul["art"], modul["kesselart"]) == ("heizstab", None)
+    assert [w["entity_id"] for w in modul["werte"]] == [vorlauf[0]]
     assert werte.kesselart_des_teils(teil) is None
+    # Nur ein Kessel bekommt im Hybridmanager eine Rolle.
+    assert werte.ART_JE_FCT[8] != "kessel"
