@@ -1997,12 +1997,46 @@ def objekt_kennungen(dateien: list[Path]) -> dict[str, str]:
     return ersatz
 
 
+_PLATZHALTER_KNOTEN = re.compile(r"SN\d+-\d+")
+
+
+def _neuron_ids(knoten: object):
+    """Alle `neuronId` aus beliebig verschachteltem JSON."""
+    if isinstance(knoten, dict):
+        if isinstance(wert := knoten.get("neuronId"), str):
+            yield wert
+        for kind in knoten.values():
+            yield from _neuron_ids(kind)
+    elif isinstance(knoten, list):
+        for kind in knoten:
+            yield from _neuron_ids(kind)
+
+
+def knoten_kennungen(dateien: list[Path], structure: list) -> dict[str, str]:
+    """Knoten außerhalb der Struktur, etwa das Touch in `/api/1.0/nodes`, nummeriert danach."""
+    bekannt = {str(n.get("neuronId")) for n in structure if n.get("neuronId")}
+    weitere: set[str] = set()
+    for datei in dateien:
+        if datei.suffix == ".json" and (inhalt := _json_oder_none(datei)) is not None:
+            weitere.update(_neuron_ids(inhalt))
+    weitere = {
+        n
+        for n in weitere - bekannt
+        if len(n) >= KENNUNG_MIN_LAENGE and not _PLATZHALTER_KNOTEN.fullmatch(n)
+    }
+    return {n: f"SN1-{lfd}" for lfd, n in enumerate(sorted(weitere), start=len(bekannt) + 1)}
+
+
 def _ersatzpaare(
     dateien: list[Path], structure: list, menus: dict | None
 ) -> list[tuple[bytes, bytes]]:
     """Kennung und Platzhalter als Bytes, die längsten zuerst."""
     ersatz = kennungen_ersatz(structure, menus)
-    auskunft = {**objekt_kennungen(dateien), **auskunft_kennungen(dateien)}
+    auskunft = {
+        **knoten_kennungen(dateien, structure),
+        **objekt_kennungen(dateien),
+        **auskunft_kennungen(dateien),
+    }
     ersatz.update({form: p for k, p in auskunft.items() for form in (k, k.upper(), k.lower())})
     # Auf Bytes, weil Namensdateien der Steuerung nicht in UTF-8 vorliegen müssen.
     return [(k.encode(), ersatz[k].encode()) for k in sorted(ersatz, key=len, reverse=True)]
