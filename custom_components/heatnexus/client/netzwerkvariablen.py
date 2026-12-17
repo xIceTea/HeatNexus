@@ -33,6 +33,13 @@ def _knoten(d: dict) -> str:
     return teile[2] if len(teile) > 2 else ""
 
 
+# Was aus dem Kesselstatus am Modul entsteht: Feld, Name, Einheit, Geräteklasse.
+_FELDER_AM_BUS = (
+    ("kesseltemperatur", "Kesseltemperatur", "°C", "temperature"),
+    ("kesselleistung", "Kesselleistung", "%", None),
+)
+
+
 class NetzwerkvariablenMixin:
     """Netzwerkvariablen eines Knotens als Deskriptoren."""
 
@@ -183,7 +190,7 @@ class NetzwerkvariablenMixin:
         ziel_name: str | None,
         ziel_typ: int | None,
     ) -> None:
-        """Die Kesseltemperatur aus dem Status, den ein Modul vom gebundenen Kessel empfängt.
+        """Temperatur und Leistung aus dem Status, den ein Modul vom gebundenen Kessel empfängt.
 
         Sie steht auch ohne den Bus-Schalter: Ein Kessel, den das Bediengerät nicht als
         Knoten führt, ist sonst nirgends zu sehen. Ob einer gebunden ist, klärt der Fühlertest.
@@ -191,25 +198,27 @@ class NetzwerkvariablenMixin:
         self.menu_meta.setdefault(oid, {**item, "writeProt": True})
         knoten = prefix.strip("/").split("/")[1]
         kennung = lon_kennungsteil(item.get("nvName"), menu_id, index)
-        self.devices.append(
-            self._deskriptor(
-                id=f"{self._neuron(knoten)}-{kennung}-kesseltemperatur",
-                alt_id=None,
-                oid=oid,
-                type="kessel_am_bus",
-                **self._lon_namensfelder({"name": "Kesseltemperatur"}, "", index),
-                level="lon",
-                unit="°C",
-                device_class="temperature",
-                state_class="measurement",
-                write_prot=True,
-                nv_name=item.get("nvName"),
-                device_id=self._geraetekennung(ziel_prefix or prefix),
-                alt_device_id=self._alte_kennung(ziel_prefix or prefix),
-                device_name=ziel_name or self.werksbezeichnung.get(knoten),
-                fct_type=ziel_typ if ziel_prefix else FCT_NV,
+        for feld, name, einheit, klasse in _FELDER_AM_BUS:
+            self.devices.append(
+                self._deskriptor(
+                    id=f"{self._neuron(knoten)}-{kennung}-{feld}",
+                    alt_id=None,
+                    oid=oid,
+                    type="kessel_am_bus",
+                    feld=feld,
+                    **self._lon_namensfelder({"name": name}, "", index),
+                    level="lon",
+                    unit=einheit,
+                    device_class=klasse,
+                    state_class="measurement",
+                    write_prot=True,
+                    nv_name=item.get("nvName"),
+                    device_id=self._geraetekennung(ziel_prefix or prefix),
+                    alt_device_id=self._alte_kennung(ziel_prefix or prefix),
+                    device_name=ziel_name or self.werksbezeichnung.get(knoten),
+                    fct_type=ziel_typ if ziel_prefix else FCT_NV,
+                )
             )
-        )
         self.oids.add(oid)
 
     def _kessel_am_bus_pruefen(self, werte: dict) -> set[str]:

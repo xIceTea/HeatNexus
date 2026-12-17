@@ -508,7 +508,8 @@ PMX_STATUS_EINGANG = "B1_nviPmxSta"
 def pmx_status(wert: object) -> dict | None:
     """Die gedeuteten Felder des Kesselstatus; ``None``, solange kein Kessel gebunden ist.
 
-    Bytes 6–7: Kesseltemperatur in 0,01 °C, 0x7FFF ohne Wert.
+    Byte 3: Kesselleistung in 0,5 % wie `SNVT_lev_cont`. Bytes 6–7: Kesseltemperatur in
+    0,01 °C, 0x7FFF ohne Wert.
     """
     text = str(wert or "").strip().lower()
     if not text.startswith("0x"):
@@ -520,7 +521,10 @@ def pmx_status(wert: object) -> dict | None:
     if len(roh) < 8 or not any(roh):
         return None
     temperatur = int.from_bytes(roh[6:8], "big", signed=True)
-    return {"kesseltemperatur": None if temperatur == 0x7FFF else temperatur / 100}
+    return {
+        "kesseltemperatur": None if temperatur == 0x7FFF else temperatur / 100,
+        "kesselleistung": roh[3] / 2 if roh[3] <= 200 else None,
+    }
 
 
 def _rumpf(nv_name: str | None) -> str:

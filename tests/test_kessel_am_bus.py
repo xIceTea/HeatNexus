@@ -43,6 +43,20 @@ def test_ohne_gebundenen_kessel_gibt_es_keinen_status(wert):
     assert pmx_status(wert) is None
 
 
+@pytest.mark.parametrize(
+    ("status", "erwartet"),
+    [
+        ("0x030002c800681c7a300c01f40190157c", 100.0),
+        ("0x0300040000681c667fff01f40190157c", 0.0),
+        ("0x03000264006800007fff", 50.0),
+    ],
+)
+def test_die_kesselleistung_steht_in_byte_drei_in_halben_prozent(status, erwartet):
+    from custom_components.heatnexus.lon import pmx_status
+
+    assert pmx_status(status)["kesselleistung"] == erwartet
+
+
 def test_die_marke_ohne_wert_ist_keine_temperatur():
     from custom_components.heatnexus.lon import pmx_status
 
@@ -123,12 +137,14 @@ async def test_ein_gebundener_kessel_zeigt_seine_temperatur_am_modul(monkeypatch
     """Auch ohne den Bus-Schalter: Sonst bliebe der Kessel unsichtbar."""
     c = await _erkennen(monkeypatch, GEBUNDEN)
 
-    (temperatur,) = _am_bus(c)
+    werte = {d["feld"]: d for d in _am_bus(c)}
+    assert set(werte) == {"kesseltemperatur", "kesselleistung"}
+    temperatur = werte["kesseltemperatur"]
     assert temperatur["oid"] == STATUS_OID
-    assert temperatur["enabled_default"] is True
-    assert temperatur["unit"] == "°C"
+    assert all(d["enabled_default"] for d in werte.values())
+    assert (temperatur["unit"], werte["kesselleistung"]["unit"]) == ("°C", "%")
     assert temperatur["id"].endswith("-kesseltemperatur")
-    modul = next(d for d in c.devices if d.get("fct_type") == 16 and d is not temperatur)
+    modul = next(d for d in c.devices if d.get("fct_type") == 16 and d not in _am_bus(c))
     assert temperatur["device_id"] == modul["device_id"]
 
 
@@ -149,25 +165,30 @@ async def test_fuehrt_die_steuerung_den_kessel_selbst_entfaellt_die_temperatur(m
 async def test_mit_dem_bus_schalter_bleibt_auch_der_rohe_status(monkeypatch):
     c = await _erkennen(monkeypatch, GEBUNDEN, lon=True)
 
-    assert len(_am_bus(c)) == 1
+    assert len(_am_bus(c)) == 2
     roh = [d for d in c.devices if d.get("nv_name") == "B1_nviPmxSta" and d not in _am_bus(c)]
     assert len(roh) == 1
     assert roh[0]["enabled_default"] is False
     assert STATUS_OID in c.oids
 
 
-def _sensor(wert):
+def _sensor(wert, feld="kesseltemperatur"):
     from custom_components.heatnexus.sensor.ableitungen import WindhagerKesselAmBusSensor
 
     entitaet = WindhagerKesselAmBusSensor.__new__(WindhagerKesselAmBusSensor)
     entitaet.coordinator = SimpleNamespace(data={"oids": {STATUS_OID: wert}})
     entitaet._oid = STATUS_OID
     entitaet._descriptor = {"type": "kessel_am_bus", "nv_name": "B1_nviPmxSta"}
+    entitaet._feld = feld
     return entitaet
 
 
 def test_der_sensor_liest_die_temperatur_aus_dem_status():
     assert _sensor(GEBUNDEN).native_value == pytest.approx(25.9)
+
+
+def test_der_sensor_liest_die_leistung_aus_dem_status():
+    assert _sensor(GEBUNDEN, "kesselleistung").native_value == 0.0
 
 
 def test_der_sensor_bleibt_ohne_status_leer():
@@ -191,7 +212,10 @@ async def test_ein_kessel_als_quelle_nimmt_die_temperatur_vom_bus(hass, enable_c
     eintrag.add_to_hass(hass)
     kennung = "0000MODUL001-nv-0-44-b1-nvipmxsta-kesseltemperatur"
     sensor = er.async_get(hass).async_get_or_create("sensor", DOMAIN, kennung, config_entry=eintrag)
-    koordinator = SimpleNamespace(data={"devices": [{"id": kennung, "type": "kessel_am_bus"}]})
+    leistung = {"id": "0000MODUL001-leistung", "type": "kessel_am_bus", "feld": "kesselleistung"}
+    temperatur = {"id": kennung, "type": "kessel_am_bus", "feld": "kesseltemperatur"}
+    er.async_get(hass).async_get_or_create("sensor", DOMAIN, leistung["id"], config_entry=eintrag)
+    koordinator = SimpleNamespace(data={"devices": [leistung, temperatur]})
     eintrag.runtime_data = {"coordinators": {"192.0.2.10": koordinator}}
 
     ablauf = await hass.config_entries.subentries.async_init(

@@ -12,10 +12,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Anlagenteile**
 - Solar ES und IO5500 erscheinen mit den Werten je Kollektor, Speicher und Energiezählkreis.
-- Die Temperatur eines am Pufferlademodul gebundenen Kessels erscheint dort und an der Wärmequelle „Kessel“ ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Temperatur und Leistung eines am Pufferlademodul gebundenen Kessels erscheinen am Modul ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 
 **Einrichtung**
 - Ein Kessel hinter dem Pufferlademodul lässt sich als Wärmequelle „Kessel“ anlegen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Die Wärmequelle „Kessel“ übernimmt ohne eigene Auswahl die Kesseltemperatur vom Modul.
 
 ### Behoben
 

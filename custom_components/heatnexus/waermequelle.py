@@ -217,7 +217,10 @@ def kessel_am_bus(hass: Any, entry: ConfigEntry, host: str) -> str | None:
     beschreibungen = (getattr(coordinator, "data", None) or {}).get("devices") or []
     registry = er.async_get(hass)
     for beschreibung in beschreibungen:
-        if beschreibung.get("type") != "kessel_am_bus":
+        if (
+            beschreibung.get("type") != "kessel_am_bus"
+            or beschreibung.get("feld") != "kesseltemperatur"
+        ):
             continue
         if entity_id := registry.async_get_entity_id("sensor", DOMAIN, beschreibung["id"]):
             return entity_id
