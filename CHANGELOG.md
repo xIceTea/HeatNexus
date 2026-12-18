@@ -8,53 +8,25 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+## [1.18.0-beta.1] - 2026-12-14
+
+### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
+
+Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modbus TCP. Damit sinkt die Zahl der HTTP-Anfragen an das Touch. Die adaptive Heizkurve spielt beim Einschalten die Woche davor aus dem Rekorder nach und schreibt danach sofort. Ein Kessel am Pufferlademodul lässt sich als Wärmequelle anlegen und zeigt Temperatur und Leistung.
+
 ### Neu
 
 **Anlagenteile**
 - Solar ES und IO5500 erscheinen mit den Werten je Kollektor, Speicher und Energiezählkreis.
 - Temperatur und Leistung eines am Pufferlademodul gebundenen Kessels erscheinen am Modul ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 
-**Einrichtung**
-- Ein Kessel hinter dem Pufferlademodul lässt sich als Wärmequelle „Kessel“ anlegen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
-- Die Wärmequelle „Kessel“ übernimmt ohne eigene Auswahl die Kesseltemperatur vom Modul ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
-
-### Behoben
-
-**Anlagenteile**
-- BioWIN, FireWIN, JetWIN, SilvaWIN, VarioWIN: Kessel ohne gemeldete Funktion tragen als Gerät und Modell den Namen der Baureihe.
-- BioWIN, JetWIN, LogWIN: Weitere Kessel nur mit LON-Bus tragen den Namen der Baureihe.
-- Die Funktion für einen fremden Kessel heißt „Externer Wärmeerzeuger“.
-
-**Anzeige**
-- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus stehen vorn, mit Flammensymbol und Statuszeilen.
-
-**Befund**
-- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Ein Kessel nur mit LON-Bus zählt als eigener Wärmeerzeuger.
-- Eine angelegte Wärmequelle der Art Wärmepumpe, Kessel oder Fernwärme zählt als eigener Wärmeerzeuger.
-
-**Schaubild**
-- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger.
-- LogWIN, SilvaWIN: Kessel nur mit LON-Bus zeigen die Kesseltemperatur.
-- VarioWIN: Das Schaubild zeichnet den Kessel als Pelletskessel.
-- AeroWIN: Das Schaubild zeichnet die E-Heizung als Heizstab mit Vorlauftemperatur.
-
-**Sonde**
-- Die Sonde schwärzt auch die Kennung des Bediengeräts ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
-
-**Werte**
-- BioWIN, FireWIN, LogWIN, VarioWIN: Die Sperre für zwei Kessel gilt auch, wenn einer nur am LON-Bus hängt.
-
-## [1.18.0-beta.1] - 2026-12-14
-
-### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
-
-Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modbus TCP. Damit sinkt die Zahl der HTTP-Anfragen an das Touch. Die adaptive Heizkurve spielt beim Einschalten die Woche davor aus dem Rekorder nach und schreibt danach sofort.
-
-### Neu
-
 **Automatik**
 - Beim Einschalten der Heizkurve spielt die Automatik die Woche davor aus dem Rekorder nach.
 - Lange Listen im Dialog „Automatik einrichten“, etwa die Räume, haben ein Suchfeld. Gewählte Einträge stehen oben.
+
+**Einrichtung**
+- Ein Kessel hinter dem Pufferlademodul lässt sich als Wärmequelle „Kessel“ anlegen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Die Wärmequelle „Kessel“ übernimmt ohne eigene Auswahl die Kesseltemperatur vom Modul ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 
 **Reparaturen**
 - Ein Hinweis meldet Module, deren Uhr mehr als 5 Minuten falsch geht ([#140](https://github.com/xIceTea/HeatNexus/discussions/140)).
@@ -90,8 +62,32 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 
 ### Behoben
 
+**Anlagenteile**
+- BioWIN, FireWIN, JetWIN, SilvaWIN, VarioWIN: Kessel ohne gemeldete Funktion tragen als Gerät und Modell den Namen der Baureihe.
+- BioWIN, JetWIN, LogWIN: Weitere Kessel nur mit LON-Bus tragen den Namen der Baureihe.
+- Die Funktion für einen fremden Kessel heißt „Externer Wärmeerzeuger“.
+
+**Anzeige**
+- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus stehen vorn, mit Flammensymbol und Statuszeilen.
+
+**Befund**
+- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Ein Kessel nur mit LON-Bus zählt als eigener Wärmeerzeuger.
+- Eine angelegte Wärmequelle der Art Wärmepumpe, Kessel oder Fernwärme zählt als eigener Wärmeerzeuger.
+
 **Oberfläche**
 - „Ansicht bearbeiten“ und die Tasten für Breite, Spalten und Ausblenden springen nicht mehr an den Seitenanfang.
+
+**Schaubild**
+- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger.
+- LogWIN, SilvaWIN: Kessel nur mit LON-Bus zeigen die Kesseltemperatur.
+- VarioWIN: Das Schaubild zeichnet den Kessel als Pelletskessel.
+- AeroWIN: Das Schaubild zeichnet die E-Heizung als Heizstab mit Vorlauftemperatur.
+
+**Sonde**
+- Die Sonde schwärzt auch die Kennung des Bediengeräts ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+
+**Werte**
+- BioWIN, FireWIN, LogWIN, VarioWIN: Die Sperre für zwei Kessel gilt auch, wenn einer nur am LON-Bus hängt.
 
 ## [1.17.0] - 2026-12-14
 
