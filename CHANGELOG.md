@@ -38,6 +38,9 @@ wenn dort Vorabversionen zugelassen sind.
 - VarioWIN: Das Schaubild zeichnet den Kessel als Pelletskessel.
 - AeroWIN: Das Schaubild zeichnet die E-Heizung als Heizstab mit Vorlauftemperatur.
 
+**Sonde**
+- Die Sonde schwärzt auch die Kennung des Bediengeräts ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+
 **Werte**
 - BioWIN, FireWIN, LogWIN, VarioWIN: Die Sperre für zwei Kessel gilt auch, wenn einer nur am LON-Bus hängt.
 
