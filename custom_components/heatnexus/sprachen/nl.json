@@ -2055,5 +2055,19 @@
   "Oben in der Karte „Systemstatus“": "Bovenaan de kaart \"Systeemstatus\"",
   "Über dem Schaubild": "Boven het schema",
   "Unter dem Kopf der Anlagenübersicht": "Onder de kop van het installatieoverzicht",
-  "Öffnungen der Menüansicht heute": "Openingen van de menuweergave vandaag"
+  "Öffnungen der Menüansicht heute": "Openingen van de menuweergave vandaag",
+  "Starts je Stunde": "Starts per uur",
+  "Volumenstrom unter Minimum": "Volumestroom onder minimum",
+  "E-Heizung in 24 Stunden": "Elektrische verwarming in 24 uur",
+  "höchstens, in den letzten 14 Tagen": "hoogste, in de laatste 14 dagen",
+  "längste Dauer am Stück, in den letzten 14 Tagen": "langste aaneengesloten duur, in de laatste 14 dagen",
+  "Starts je Stunde, höchstens je Tag": "Starts per uur, hoogste per dag",
+  "{datum}: {wert} Starts je Stunde": "{datum}: {wert} starts per uur",
+  "Längste Dauer unter Minimum je Tag, in min": "Langste duur onder minimum per dag, in min",
+  "{datum}: {wert}\u202fmin unter Minimum": "{datum}: {wert}\u202fmin onder minimum",
+  "E-Heizung in 24 Stunden, höchstens je Tag": "Elektrische verwarming in 24 uur, hoogste per dag",
+  "{datum}: {wert}\u202fh in 24 Stunden": "{datum}: {wert}\u202fu in 24 uur",
+  "Gezählt werden die Starts der Wärmepumpe innerhalb von 60 Minuten, aus den Startzählern der Steuerung. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Häufige Starts belasten den Verdichter. Die Kachel erscheint nur, wenn HeatNexus die Zähler ohnehin abruft.": "Geteld worden de starts van de warmtepomp binnen 60 minuten, uit de starttellers van de regeling. De tegel toont de hoogste waarde van de laatste 14 dagen. Vaak starten belast de compressor. De tegel verschijnt alleen als HeatNexus de tellers toch al uitleest.",
+  "Gemessen wird, wie lange der Volumenstrom bei laufender Wärmepumpe deutlich unter dem aktuellen Mindestvolumenstrom der Steuerung liegt. Die Kachel zeigt die längste Dauer am Stück in den letzten 14 Tagen. Sie erscheint nur, wenn HeatNexus beide Werte ohnehin abruft.": "Gemeten wordt hoe lang de volumestroom bij draaiende warmtepomp duidelijk onder de actuele minimale volumestroom van de regeling ligt. De tegel toont de langste aaneengesloten duur in de laatste 14 dagen. Hij verschijnt alleen als HeatNexus beide waarden toch al uitleest.",
+  "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Eine lange Laufzeit der E-Heizung zeigt, dass die Wärmepumpe den Bedarf nicht allein deckt.": "Geteld wordt hoe lang de elektrische verwarming in de telkens laatste 24 uur heeft gedraaid. De tegel toont de hoogste waarde van de laatste 14 dagen. Een lange looptijd van de elektrische verwarming laat zien dat de warmtepomp de vraag niet alleen dekt."
 }

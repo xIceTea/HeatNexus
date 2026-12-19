@@ -63,6 +63,9 @@ const TITEL = {
   abgasverlust: "Mehrverlust Abgas",
   brennstoff: "Vorrat im Lager",
   arbeitszahl: "Gütegrad gegenüber Bezug",
+  wp_starts: "Starts je Stunde",
+  wp_volumenstrom: "Volumenstrom unter Minimum",
+  wp_eheizung: "E-Heizung in 24 Stunden",
   pufferlage: "Abstand zur Anforderung",
 };
 
@@ -111,6 +114,12 @@ const HILFE = {
   abgasverlust: HILFE_ABGAS,
   brennstoff: HILFE_BRENNSTOFF,
   arbeitszahl: HILFE_WAERMEPUMPE,
+  wp_starts:
+    "Gezählt werden die Starts der Wärmepumpe innerhalb von 60 Minuten, aus den Startzählern der Steuerung. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Häufige Starts belasten den Verdichter. Die Kachel erscheint nur, wenn HeatNexus die Zähler ohnehin abruft.",
+  wp_volumenstrom:
+    "Gemessen wird, wie lange der Volumenstrom bei laufender Wärmepumpe deutlich unter dem aktuellen Mindestvolumenstrom der Steuerung liegt. Die Kachel zeigt die längste Dauer am Stück in den letzten 14 Tagen. Sie erscheint nur, wenn HeatNexus beide Werte ohnehin abruft.",
+  wp_eheizung:
+    "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Eine lange Laufzeit der E-Heizung zeigt, dass die Wärmepumpe den Bedarf nicht allein deckt.",
   pufferlage:
     "Der Puffer fordert Wärme an, sobald die Temperatur oben unter die Schwelle fällt. Die Schwelle ist der Puffertemperatur-Sollwert minus die halbe Hysterese. Ein Puffer am Kessel führt ohne Anforderung keinen Sollwert. Die Karte zeigt dann die Schwelle, die bei einer Anforderung gälte. Sie ist die Solltemperatur der externen Wärmeanforderung plus die halbe Hysterese. Der Trend ist die Änderung oben über die letzte halbe Stunde. Sobald der Sollwert über die Temperatur oben steigt, beginnt die Anforderung sofort.",
 };
@@ -635,6 +644,9 @@ export const BefundMixin = (Basis) =>
           abgas: "mehr als nach der Reinigung",
           abgasverlust: "Prozentpunkte mehr Abgasverlust",
           arbeitszahl: "Gütegrad gegenüber Bezug",
+          wp_starts: "höchstens, in den letzten 14 Tagen",
+          wp_volumenstrom: "längste Dauer am Stück, in den letzten 14 Tagen",
+          wp_eheizung: "höchstens, in den letzten 14 Tagen",
           energie: "je Heizgradtag",
         }[b.art] || ""
       );

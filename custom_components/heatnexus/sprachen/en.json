@@ -2050,5 +2050,19 @@
   "Oben in der Karte „Systemstatus“": "At the top of the \"System status\" card",
   "Über dem Schaubild": "Above the diagram",
   "Unter dem Kopf der Anlagenübersicht": "Below the header of the system overview",
-  "Öffnungen der Menüansicht heute": "Menu view openings today"
+  "Öffnungen der Menüansicht heute": "Menu view openings today",
+  "Starts je Stunde": "Starts per hour",
+  "Volumenstrom unter Minimum": "Flow rate below minimum",
+  "E-Heizung in 24 Stunden": "E-heater in 24 hours",
+  "höchstens, in den letzten 14 Tagen": "highest, in the last 14 days",
+  "längste Dauer am Stück, in den letzten 14 Tagen": "longest continuous duration, in the last 14 days",
+  "Starts je Stunde, höchstens je Tag": "Starts per hour, highest per day",
+  "{datum}: {wert} Starts je Stunde": "{datum}: {wert} starts per hour",
+  "Längste Dauer unter Minimum je Tag, in min": "Longest duration below minimum per day, in min",
+  "{datum}: {wert}\u202fmin unter Minimum": "{datum}: {wert}\u202fmin below minimum",
+  "E-Heizung in 24 Stunden, höchstens je Tag": "E-heater in 24 hours, highest per day",
+  "{datum}: {wert}\u202fh in 24 Stunden": "{datum}: {wert}\u202fh in 24 hours",
+  "Gezählt werden die Starts der Wärmepumpe innerhalb von 60 Minuten, aus den Startzählern der Steuerung. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Häufige Starts belasten den Verdichter. Die Kachel erscheint nur, wenn HeatNexus die Zähler ohnehin abruft.": "The heat pump starts within 60 minutes are counted from the start counters of the controller. The tile shows the highest value of the last 14 days. Frequent starts put strain on the compressor. The tile only appears if HeatNexus already polls the counters.",
+  "Gemessen wird, wie lange der Volumenstrom bei laufender Wärmepumpe deutlich unter dem aktuellen Mindestvolumenstrom der Steuerung liegt. Die Kachel zeigt die längste Dauer am Stück in den letzten 14 Tagen. Sie erscheint nur, wenn HeatNexus beide Werte ohnehin abruft.": "Measured is how long the flow rate stays clearly below the controller's current minimum flow rate while the heat pump is running. The tile shows the longest continuous duration in the last 14 days. It only appears if HeatNexus already polls both values.",
+  "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Eine lange Laufzeit der E-Heizung zeigt, dass die Wärmepumpe den Bedarf nicht allein deckt.": "Counted is how long the e-heater ran in each preceding 24 hours. The tile shows the highest value of the last 14 days. A long e-heater runtime shows that the heat pump does not cover the demand on its own."
 }
