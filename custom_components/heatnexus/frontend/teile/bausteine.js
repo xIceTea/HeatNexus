@@ -521,7 +521,7 @@ export const BausteineMixin = (Basis) =>
     _melden(text) {
       this.dispatchEvent(
         new CustomEvent("hass-notification", {
-          detail: { message: text },
+          detail: { message: this._t(text) },
           bubbles: true,
           composed: true,
         })
