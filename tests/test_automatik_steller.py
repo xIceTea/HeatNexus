@@ -74,6 +74,24 @@ def test_absenken_schreibt_temperatur_und_dauer(s, regel):
     assert steller.stand.protokoll[0]["werte"] == [["/3/4/0", "19.5"], ["/2/10/0", "400"]]
 
 
+@pytest.mark.parametrize(
+    ("art", "soll", "wert"),
+    [
+        ("absenken", 5.2, "6.0"),
+        ("pause", 18.3, "18.0"),
+        ("absenken", 31.0, "30.0"),
+        ("kurve", 21.3, "21.3"),
+        ("kurve", 5.3, "6.0"),
+        ("kurve", 31.2, "30.0"),
+    ],
+)
+def test_vorgaben_halten_bereich_und_raster_der_steuerung(s, regel, art, soll, wert):
+    """`3/4` Raumtemperatur-Vorgabe nimmt 6 bis 30 °C in 0,5 K; die Heizkurve schreibt Zehntel."""
+    steller = s.Steller("/1/15/0", UML, Schreiber())
+    paare = steller.schreibvorgaenge(regel.Aktion(art, soll=soll, minuten=60))
+    assert paare[0] == ("/3/4/0", wert)
+
+
 def test_beobachten_schreibt_nichts(s, regel):
     schreiber = Schreiber()
     steller = s.Steller("/1/15/0", UML, schreiber)

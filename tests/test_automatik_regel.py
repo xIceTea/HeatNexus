@@ -356,6 +356,40 @@ def test_sonnentag_senkt_bei_kaelte_weniger_ab(m, w, gedaempft, soll):
     assert aktion.soll == soll
 
 
+def _absenkung_auf_pfad(m, w, vh, pfad, soll):
+    """Die erste Entscheidung mit Raumsoll-Vorgabe auf einem der Absenkpfade."""
+    raum = soll + 0.2
+    if pfad == "abwesend":
+        return m.entscheiden(lage(m, soll=soll, raum=raum, abwesend=True), m.Gedaechtnis(), w)
+    if pfad == "vorausschau":
+        stand = lage(m, **MILD, soll=soll, raum=raum, vorhersage=_vh(vh, "absenkung"))
+        return m.entscheiden(stand, m.Gedaechtnis(), w)
+    start = m.entscheiden(lage(m, soll=soll, raum=raum), m.Gedaechtnis(), w)
+    if pfad == "sonne":
+        return start
+    spaeter = MORGEN + timedelta(minutes=401)
+    return m.entscheiden(lage(m, jetzt=spaeter, soll=soll, raum=raum), start.gedaechtnis, w)
+
+
+@pytest.mark.parametrize("soll", [20.7, 21.0, 21.3])
+@pytest.mark.parametrize("pfad", ["abwesend", "sonne", "verlaengert", "vorausschau"])
+def test_absenkziele_halten_bereich_und_raster_der_steuerung(m, w, vh, pfad, soll):
+    """`3/4` Raumtemperatur-Vorgabe nimmt 6 bis 30 °C in 0,5 K; das Gedächtnis kennt den geschriebenen Wert."""
+    e = _absenkung_auf_pfad(m, w, vh, pfad, soll)
+    (aktion,) = [a for a in e.aktionen if a.art == "absenken"]
+    assert aktion.soll >= m.VORGABE_MIN
+    assert (aktion.soll * 2).is_integer()
+    assert aktion.soll <= soll
+    assert e.gedaechtnis.absenkung_soll == aktion.soll
+
+
+def test_vorgabe_begrenzen_rundet_ohne_gleitkommafehler(m):
+    assert m.vorgabe_begrenzen(20.6 - 0.1) == 20.5
+    assert m.vorgabe_begrenzen(17.7) == 17.5
+    assert m.vorgabe_begrenzen(3.0) == m.VORGABE_MIN
+    assert m.vorgabe_begrenzen(35.0) == m.VORGABE_MAX
+
+
 def test_kleinere_absenkung_steht_in_der_begruendung(m, w):
     stand = lage(m, at=5.0, at_gedaempft=5.0)
     e = m.entscheiden(stand, m.Gedaechtnis(), w)
