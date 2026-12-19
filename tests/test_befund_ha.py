@@ -1653,6 +1653,51 @@ def test_e_heizungstag_faellt_auf_die_phase_zurueck(werte, eheiz):
     assert "/1/61/0/56/6/0" in waermepumpelauf.abruf(koordinator)
 
 
+@pytest.mark.parametrize(
+    ("im_abruf", "felder"),
+    [
+        ((), set()),
+        (("52/49", "52/57"), {"starts_h"}),
+        (("52/49", "52/57", "52/72", "51/27"), {"starts_h", "vs_min"}),
+    ],
+    ids=["nichts_im_abruf", "starts", "starts_und_volumenstrom"],
+)
+def test_dauerbetrieb_nur_aus_abgerufenen_werten(im_abruf, felder):
+    """Starts und Volumenstrom zählen nur, wenn der Abruf sie ohnehin liest; die E-Heizung immer."""
+    from datetime import datetime
+
+    from custom_components.heatnexus.befund import waermepumpelauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    def d(gnmn: str) -> dict:
+        return {
+            "type": "sensor",
+            "oid": f"/1/61/0/{gnmn}/0",
+            "device_id": "SN1-61-0",
+            "fct_type": 27,
+        }
+
+    werte = {
+        "52/49": "40",
+        "52/57": "2",
+        "52/72": "0.2",
+        "51/27": "0.5",
+        "50/26": "60",
+        "56/6": "3",
+    }
+    oids = {f"/1/61/0/{gnmn}/0": wert for gnmn, wert in werte.items()}
+    koordinator = SimpleNamespace(
+        data={"devices": [d(a) for a in ("60/18", "52/81", "52/50", "50/70")], "oids": oids},
+        client=SimpleNamespace(abrufplan={f"/1/61/0/{a}/0" for a in im_abruf}),
+    )
+    archiv = Archiv()
+    waermepumpelauf.messen(koordinator, archiv, {}, datetime(2026, 12, 1, 12))
+    tag = archiv.wp_tage("/1/61/0")["2026-12-01"]
+    assert {f for f in ("starts_h", "vs_min") if f in tag} == felder
+    assert tag["eh_h"] == 0
+    assert "/1/61/0/52/72/0" not in waermepumpelauf.abruf(koordinator)
+
+
 async def test_abgas_o2_ohne_entitaet_wird_gelesen(hass, anlage):
     """O2 liegt nur auf der Serviceebene; der Wächter meldet sie zum Abruf an und rechnet mit ihr."""
     from custom_components.heatnexus.befund import abgaslauf

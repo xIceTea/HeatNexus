@@ -346,6 +346,8 @@ class Archiv:
         self.brennstoff: dict[str, dict[str, dict[str, Any]]] = {}
         # Je Wärmepumpe und Tag Temperatursummen und Zählerstände; die Logik steht in `waermepumpe.py`.
         self.wp: dict[str, dict[str, dict[str, Any]]] = {}
+        # Je Wärmepumpe der Stand der laufenden Messungen; die Logik steht in `waermepumpe_grenzen.py`.
+        self.wp_lauf: dict[str, dict[str, dict[str, Any]]] = {}
         # Je Kessel und Tag die Brennerläufe `[Beginn, Minuten, Mindestlaufzeit]`; `lauf_offen` der laufende.
         self.kessellauf: dict[str, dict[str, dict[str, Any]]] = {}
         self.lauf_offen: dict[str, dict[str, str]] = {}
@@ -369,6 +371,7 @@ class Archiv:
             "abgas",
             "brennstoff",
             "wp",
+            "wp_lauf",
             "kessellauf",
         ):
             setattr(archiv, name, _verschachtelt(roh.get(name)))
@@ -416,6 +419,7 @@ class Archiv:
             "abgas": self.abgas,
             "brennstoff": self.brennstoff,
             "wp": self.wp,
+            "wp_lauf": self.wp_lauf,
             "kessellauf": self.kessellauf,
             "lauf_offen": self.lauf_offen,
             "umstellungen": self.umstellungen,
@@ -622,6 +626,13 @@ class Archiv:
 
     def wp_setzen(self, kennung: str, tage: dict[str, dict[str, Any]]) -> None:
         self.wp[kennung] = {tag: dict(v) for tag, v in tage.items()}
+
+    def wp_lauf_stand(self, kennung: str) -> dict[str, dict[str, Any]]:
+        """Der Stand der laufenden Messungen einer Wärmepumpe, als Kopie."""
+        return {teil: dict(v) for teil, v in self.wp_lauf.get(kennung, {}).items()}
+
+    def wp_lauf_setzen(self, kennung: str, lauf: dict[str, dict[str, Any]]) -> None:
+        self.wp_lauf[kennung] = {teil: dict(v) for teil, v in lauf.items()}
 
     def kuerzen(self, heute: date) -> None:
         """Stunden älter als 60 Tage und Tage älter als 400 Tage entfernen."""

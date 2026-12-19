@@ -366,6 +366,9 @@ export const BefundKachelMixin = (Basis) =>
         laufzeit: { summe: true, mitte: "Betriebsstunden", text: "{datum}: {h} Betriebsstunden" },
         abgas: { mitte: "Abgas über dem Bezug nach der Reinigung, in K", text: "{datum}: {wert}\u202fK gegenüber dem Bezug", gegen: "bezug_k" },
         arbeitszahl: { mal: 100, mitte: "Gütegrad in %", text: null },
+        wp_starts: { mitte: "Starts je Stunde, höchstens je Tag", text: "{datum}: {wert} Starts je Stunde" },
+        wp_volumenstrom: { mitte: "Längste Dauer unter Minimum je Tag, in min", text: "{datum}: {wert}\u202fmin unter Minimum" },
+        wp_eheizung: { mitte: "E-Heizung in 24 Stunden, höchstens je Tag", text: "{datum}: {wert}\u202fh in 24 Stunden" },
       }[b.art];
       if (!form) return null;
       const reihe = b.angaben.je_tag;
