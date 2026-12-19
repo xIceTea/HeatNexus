@@ -247,6 +247,47 @@ def test_entitaet_mit_belegter_zielkennung_bleibt(migration, hass):
     )
 
 
+def test_zwei_alte_kennungen_mit_derselben_neuen_brechen_nichts_ab(migration, hass, caplog):
+    """Die erste wird umgestellt, die zweite bleibt still; die Registry wird nicht erst gefragt."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    registry = er.async_get(hass)
+    erste = registry.async_get_or_create("sensor", DOMAIN, "alt1", config_entry=eintrag)
+    zweite = registry.async_get_or_create("sensor", DOMAIN, "alt2", config_entry=eintrag)
+    beschreibungen = [
+        _beschreibung("a", "b", "alt1", "neu"),
+        _beschreibung("a", "b", "alt2", "neu"),
+    ]
+
+    assert migration._entitaeten_umstellen(hass, eintrag, beschreibungen) == 1
+    assert registry.async_get(erste.entity_id).unique_id == "neu"
+    assert registry.async_get(zweite.entity_id).unique_id == "alt2"
+    assert "bleibt" not in caplog.text
+
+
+def test_eine_fremd_belegte_zielkennung_warnt_statt_abzubrechen(migration, hass, caplog):
+    """Die Registry kennt die Zielkennung aus einem anderen Eintrag; umgestellt wird nichts."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    fremd = _config_entry(hass)
+    registry = er.async_get(hass)
+    alt = registry.async_get_or_create("sensor", DOMAIN, "alt", config_entry=eintrag)
+    registry.async_get_or_create("sensor", DOMAIN, "neu", config_entry=fremd)
+
+    migration.async_kennungen_umstellen(
+        hass, eintrag, {"a": FakeCoordinator([_beschreibung("a", "b", "alt", "neu")])}
+    )
+
+    assert registry.async_get(alt.entity_id).unique_id == "alt"
+    assert "Entitätskennung alt bleibt" in caplog.text
+
+
 # ---------------------------------------------------------------------------
 # Entitäts-IDs
 # ---------------------------------------------------------------------------

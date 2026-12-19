@@ -123,7 +123,13 @@ def _entitaeten_umstellen(
         eintrag = vorhanden.get(alt)
         if eintrag is None or neu in vorhanden:
             continue
-        registry.async_update_entity(eintrag.entity_id, new_unique_id=neu)
+        try:
+            registry.async_update_entity(eintrag.entity_id, new_unique_id=neu)
+        except ValueError as fehler:
+            # Eine Kennung, die die Registry schon kennt, darf den Start nicht abbrechen.
+            _LOGGER.warning("Entitätskennung %s bleibt, %s ist belegt: %s", alt, neu, fehler)
+            continue
+        vorhanden[neu] = eintrag
         umgestellt += 1
         _LOGGER.debug("Entitätskennung %s -> %s", alt, neu)
     return umgestellt
