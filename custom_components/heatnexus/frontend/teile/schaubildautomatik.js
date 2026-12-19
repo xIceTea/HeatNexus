@@ -136,7 +136,11 @@ export const SchaubildAutomatikMixin = (Basis) =>
       if (entity) taste.dataset.entity = entity;
       taste.addEventListener("click", (ereignis) => {
         ereignis.stopPropagation();
-        if (entity) this._hass.callService("button", "press", { entity_id: entity });
+        if (!entity) return;
+        this._hass.callService("button", "press", { entity_id: entity }).catch((err) => {
+          console.warn("HeatNexus: Taste der Automatik gescheitert", err);
+          this._melden("Die Automatik hat die Änderung nicht übernommen.");
+        });
       });
       return taste;
     }

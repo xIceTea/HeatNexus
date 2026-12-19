@@ -27,6 +27,10 @@ wenn dort Vorabversionen zugelassen sind.
 **Automatik**
 - Absenkziele der Automatik bleiben bei mindestens 6 °C und im 0,5-K-Raster der Steuerung.
 
+**Oberfläche**
+- Meldungen über misslungenes Laden oder Speichern erscheinen in der eingestellten Sprache.
+- Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
+
 **Thermostat**
 - Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.
 
