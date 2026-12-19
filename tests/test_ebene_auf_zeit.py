@@ -169,6 +169,12 @@ async def test_werksebene_und_estrich_nur_lesbar():
     assert kreis._eintrag(meta)["nur_lesen"] == "estrich"
 
 
+async def test_anzeige_der_baureihe_bleibt_auf_zeit_nur_lesbar():
+    _, _, kreis = await _sitzung(HEIZKREIS, 1)
+    meta = {"OID": f"{HEIZKREIS}/60/26/0", "value": "1", "writeProt": False, "enum": "[0,1]"}
+    assert kreis._eintrag(meta)["nur_lesen"] == "gesperrt"
+
+
 async def test_schreibwert_haelt_bereich_schritt_und_auswahl():
     from custom_components.heatnexus.client.ebene_auf_zeit import SitzungFehler, schreibwert
 
