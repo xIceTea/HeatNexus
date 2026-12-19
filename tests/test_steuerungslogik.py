@@ -104,6 +104,11 @@ def test_mischer_des_infinity_heizkreises_bleibt_anzeige(geraete):
     assert {"58/83", "58/84"} <= geraete.NUR_ANZEIGE[1]
 
 
+def test_anlagenaufbau_mit_modulneustart_bleibt_anzeige(geraete):
+    assert "60/26" in geraete.NUR_ANZEIGE[1]
+    assert "58/86" in geraete.NUR_ANZEIGE[5]
+
+
 def test_die_pufferladung_folgt_der_betriebsart_des_moduls(geraete):
     """Am Puffermodul fct 15 heißt „Automatikkessel“ oder „FB-Kessel“: Die Ladepumpe läuft."""
     [ladung] = [e for e in geraete.ENTITAETEN[15] if e.get("key_suffix") == "pufferladung"]

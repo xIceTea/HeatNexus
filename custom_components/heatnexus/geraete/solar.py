@@ -38,5 +38,6 @@ TABELLEN: dict[str, dict[int, str]] = {"58/112": {0: "Pufferspeicher", 1: "Warmw
 NUR_BUS: tuple[str, ...] = ()
 
 # Der Wärmemengenzähler kommt ohne Schreibschutz; als Anzeige geht er in die Langzeitstatistik.
-NUR_ANZEIGE: tuple[str, ...] = ("43/99",)
+# Das Hydraulikschema ändert das Bediengerät nur mit einem Neustart des Moduls.
+NUR_ANZEIGE: tuple[str, ...] = ("43/99", "58/86")
 ENTITAETEN: list[dict] = []

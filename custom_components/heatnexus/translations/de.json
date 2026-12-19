@@ -15,6 +15,7 @@
     },
     "error": {
       "cannot_connect": "Keine Antwort von {adresse}.",
+      "reserviertes_netz": "Keine Antwort von {adresse}. Die Bereiche 10.254.253.x, 10.8.x.x und 10.9.x.x nutzt die Steuerung intern; im Heimnetz dürfen sie nicht vorkommen. Bitte im Router einen anderen Adressbereich einstellen.",
       "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte die IP-Adresse eintragen.",
       "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
@@ -103,7 +104,7 @@
       },
       "reauth_confirm": {
         "title": "Passwort erneuern",
-        "description": "Eine Steuerung hat die Anmeldung abgelehnt. Bitte auswählen und das Passwort erneut eingeben.",
+        "description": "Eine Steuerung hat die Anmeldung abgelehnt. Bitte auswählen und das Passwort erneut eingeben. Wurde am InfoWIN Touch die Reset-Taste länger als 10 Sekunden gedrückt, gelten wieder Benutzername und Passwort ab Werk.",
         "data": {
           "host": "Steuerung",
           "password": "Passwort",
@@ -405,6 +406,7 @@
       "already_configured": "Diese Adresse steht schon in dieser Heizung.",
       "steuerung_eingerichtet": "Diese Steuerung ist bereits unter „{eintrag}“ eingerichtet.",
       "cannot_connect": "Keine Antwort von {adresse}.",
+      "reserviertes_netz": "Keine Antwort von {adresse}. Die Bereiche 10.254.253.x, 10.8.x.x und 10.9.x.x nutzt die Steuerung intern; im Heimnetz dürfen sie nicht vorkommen. Bitte im Router einen anderen Adressbereich einstellen.",
       "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte die IP-Adresse eintragen.",
       "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",

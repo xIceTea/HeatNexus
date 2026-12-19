@@ -172,6 +172,7 @@ class Sitzung:
         self._ebene_von = ebene_je_adresse(fct_type)
         _, self._bereich_von = client._ebenen_und_gruppen(get_layers(fct_type) or {})
         self._nur_lesen_hier = geraete.NUR_LESEN_AUF_ZEIT.get(fct_type, frozenset())
+        self._nur_anzeige_hier = geraete.NUR_ANZEIGE.get(fct_type, frozenset())
         self._geruest()
 
     def _geruest(self) -> None:
@@ -476,6 +477,8 @@ class Sitzung:
             return "schreibschutz"
         if gnmn in self._nur_lesen_hier:
             return "estrich"
+        if gnmn in self._nur_anzeige_hier:
+            return "gesperrt"
         if m is not None and not bereich:
             return "ohne_bereich"
         if self.client.schreibsperre_grund(oid):
