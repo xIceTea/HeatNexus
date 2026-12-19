@@ -22,6 +22,12 @@ wenn dort Vorabversionen zugelassen sind.
 **Werte**
 - „Mischventil vorhanden“ und „Hydraulikschema Solar“ sind nur noch Anzeige; die alte Auswahl meldet die Reparatur.
 
+### Behoben
+
+**Oberfläche**
+- Meldungen über misslungenes Laden oder Speichern erscheinen in der eingestellten Sprache.
+- Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
