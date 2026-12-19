@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+**Werte**
+- „Mischventil vorhanden“ am Heizkreis und „Hydraulikschema Solar“ erscheinen nur noch als Anzeige.
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
