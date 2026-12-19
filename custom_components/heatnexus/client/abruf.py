@@ -14,6 +14,8 @@ import re as _re
 import time
 from typing import TYPE_CHECKING
 
+from homeassistant.util import dt as dt_util
+
 from .. import geraete
 from ..const import (
     AUTOMATIK_ABRUF,
@@ -1085,7 +1087,8 @@ class AbrufMixin:
         if status != 200 or not isinstance(daten, list):
             return 0
 
-        jetzt = bezugszeit or datetime.now()
+        # Ohne Uhr der Steuerung gilt die Ortszeit von Home Assistant; die Prozesszeit steht oft auf UTC.
+        jetzt = bezugszeit or dt_util.now().replace(tzinfo=None)
         grenze = timedelta(minutes=max_alter_min)
         gebraucht = self.abrufplan
         uebernommen = 0
