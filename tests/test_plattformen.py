@@ -382,6 +382,15 @@ def test_number_ohne_bereich_schreibt_den_verlangten_wert(number_klasse, eingabe
     assert koordinator.client.geschrieben == [("/1/60/0/9/75/0", erwartet)]
 
 
+def test_number_weist_keine_zahl_ab(number_klasse):
+    from homeassistant.exceptions import ServiceValidationError
+
+    entity, koordinator = _entitaet(number_klasse, {}, type="number", min=None, max=None, step=None)
+    with pytest.raises(ServiceValidationError):
+        asyncio.run(entity.async_set_native_value(float("nan")))
+    assert koordinator.client.geschrieben == []
+
+
 def test_number_mit_nur_einer_grenze_kappt_nur_dort(number_klasse):
     entity, koordinator = _entitaet(number_klasse, {}, type="number", min=10, max=None, step=1)
     asyncio.run(entity.async_set_native_value(5.0))

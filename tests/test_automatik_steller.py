@@ -81,6 +81,8 @@ def test_absenken_schreibt_temperatur_und_dauer(s, regel):
         ("pause", 18.3, "18.0"),
         ("absenken", 31.0, "30.0"),
         ("kurve", 21.3, "21.3"),
+        ("kurve", 5.3, "6.0"),
+        ("kurve", 31.2, "30.0"),
     ],
 )
 def test_vorgaben_halten_bereich_und_raster_der_steuerung(s, regel, art, soll, wert):

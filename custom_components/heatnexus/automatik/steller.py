@@ -15,6 +15,8 @@ from typing import Any
 from .regel import (
     NUR_WW,
     PROGRAMMWAHL,
+    VORGABE_MAX,
+    VORGABE_MIN,
     WW_LADUNG,
     Aktion,
     Entscheidung,
@@ -222,8 +224,11 @@ class Steller:
             vorher = self.stand.betriebswahl_vorher
             return [(OID_BETRIEBSWAHL, str(PROGRAMM_1 if vorher is None else vorher))]
         if aktion.art in ("absenken", "pause", "kurve"):
-            # Die Heizkurve verschiebt in Zehnteln; Absenkung und Pause halten Bereich und Raster.
-            soll = aktion.soll if aktion.art == "kurve" else vorgabe_begrenzen(aktion.soll)
+            # Die Heizkurve verschiebt in Zehnteln; alle halten den Bereich, Absenkung und Pause das Raster.
+            if aktion.art == "kurve":
+                soll = min(VORGABE_MAX, max(VORGABE_MIN, aktion.soll))
+            else:
+                soll = vorgabe_begrenzen(aktion.soll)
             return [(OID_TEMPERATUR, f"{soll:.1f}"), (OID_DAUER, str(aktion.minuten))]
         if aktion.art == "absenkung_ende":
             return [(OID_DAUER, "0")]

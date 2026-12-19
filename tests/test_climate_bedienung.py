@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -54,6 +55,10 @@ def thermostat(monkeypatch):
         id="SN1-15-0-1-1-0",
     )
     entitaet.hass = _Hass()
+    # Ohne Registry; die Fixture `meldungen` zeichnet Meldungen auf, wo sie zählen.
+    monkeypatch.setattr(
+        modul, "ir", SimpleNamespace(async_delete_issue=lambda *_: None), raising=False
+    )
     entitaet.platform = _Plattform()
     entitaet.async_write_ha_state = lambda: None
     geplant: list[float] = []
@@ -269,6 +274,36 @@ async def test_ein_spaeter_gelungener_ruecksprung_entfernt_die_meldung(thermosta
     assert meldungen["entfernt"] == ["ruecksprung_SN1-15-0-1-1-0"]
     assert entitaet._ruecksprung_fehler == 0
     assert entitaet._ruecksprung_naechster == 0.0
+
+
+async def test_neuladen_raeumt_eine_alte_ruecksprungmeldung(thermostat, meldungen, monkeypatch):
+    """Nach dem Neuladen fehlt der Zähler; eine stehengebliebene Meldung darf nicht hängen bleiben."""
+    entitaet, _, modul = thermostat
+
+    async def nichts(_self) -> None:
+        return None
+
+    async def kein_zustand():
+        return None
+
+    monkeypatch.setattr(modul.CoordinatorEntity, "async_added_to_hass", nichts)
+    entitaet.async_get_last_state = kein_zustand
+    await entitaet.async_added_to_hass()
+    assert meldungen["entfernt"] == ["ruecksprung_SN1-15-0-1-1-0"]
+
+
+async def test_ein_abbruch_beim_schreiben_behaelt_den_merker(thermostat):
+    entitaet, koordinator, _ = thermostat
+
+    async def update(oid, wert):
+        raise asyncio.CancelledError
+
+    koordinator.client.update = update
+    entitaet._modus_davor, entitaet._vorgabe_gesehen = None, False
+    with pytest.raises(asyncio.CancelledError):
+        await entitaet._modus_schreiben(6)
+    assert entitaet._modus_davor == 6
+    assert entitaet._vorgabe_gesehen is True
 
 
 async def test_eine_eigene_wahl_entfernt_die_meldung(thermostat, meldungen):

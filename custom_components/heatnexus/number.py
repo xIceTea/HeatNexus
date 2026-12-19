@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import math
+
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 
 from .befund.brennstoff_entitaeten import anmelden_number, dienst_anmelden
 from .dienste import an_der_plattform_anmelden
 from .entity import WindhagerEntity, async_setup_entities
+from .exceptions import mit_text
 from .helpers import MitWaehrung, nachkommastellen
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
@@ -57,6 +61,14 @@ class WindhagerNumber(MitWaehrung, WindhagerEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         # Ein Dienstaufruf hält die Schrittweite nicht ein: erst auf den Schritt, dann kappen,
         # aber nur an Grenzen, die die Anlage meldet.
+        if not math.isfinite(value):
+            raise mit_text(
+                ServiceValidationError,
+                "wert_ausserhalb",
+                wert=value,
+                min=self.native_min_value,
+                max=self.native_max_value,
+            )
         basis, schritt = self._unten or 0.0, self._attr_native_step
         value = round(basis + round((value - basis) / schritt) * schritt, 9)
         if self._unten is not None:

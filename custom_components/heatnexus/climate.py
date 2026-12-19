@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 import logging
 import time
@@ -279,6 +280,10 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         """Die Betriebswahl setzen; scheitert es, bleibt der Merker für den nächsten Versuch."""
         try:
             await self.client.update(f"{self._prefix}/3/50/0", str(modus))
+        except asyncio.CancelledError:
+            # Beim Entladen bleibt der Merker, damit der gespeicherte Zustand ihn trägt.
+            self._modus_davor, self._vorgabe_gesehen = modus, True
+            raise
         except Exception as err:
             self._optimistic_mode = None
             self._modus_davor, self._vorgabe_gesehen = modus, True
@@ -327,6 +332,8 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         abläuft, für immer im Heizprogramm stehen.
         """
         await super().async_added_to_hass()
+        # Eine Meldung von vor dem Neuladen hat keinen Zähler mehr; scheitert es wieder, kommt sie neu.
+        ir.async_delete_issue(self.hass, DOMAIN, self._ruecksprung_kennung())
         if (letzter := await self.async_get_last_state()) is None:
             return
         erlaubt = self._preset_modes

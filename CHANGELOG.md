@@ -31,7 +31,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.
 
 **Verbindung**
-- Ein Schreibvorgang wartet höchstens 20 Sekunden auf die Anlage.
+- Jeder Schreibversuch wartet höchstens 20 Sekunden auf die Anlage.
 - Ein abgewiesenes Passwort beim Schreiben erscheint als Anmeldefehler.
 
 **Werte**
