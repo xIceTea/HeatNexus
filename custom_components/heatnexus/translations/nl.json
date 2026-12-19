@@ -15,6 +15,7 @@
     },
     "error": {
       "cannot_connect": "Geen antwoord van {adresse}.",
+      "reserviertes_netz": "Geen antwoord van {adresse}. De besturing gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
@@ -103,7 +104,7 @@
       },
       "reauth_confirm": {
         "title": "Wachtwoord bijwerken",
-        "description": "Een regelaar heeft de aanmelding geweigerd. Kies de regelaar en voer het wachtwoord opnieuw in.",
+        "description": "Een regelaar heeft de aanmelding geweigerd. Kies de regelaar en voer het wachtwoord opnieuw in. Is de resetknop op de InfoWIN Touch langer dan 10 seconden ingedrukt, dan gelden weer de gebruikersnaam en het wachtwoord af fabriek.",
         "data": {
           "host": "Regelaar",
           "password": "Wachtwoord",
@@ -405,6 +406,7 @@
       "already_configured": "Dit adres hoort al bij deze verwarmingsinstallatie.",
       "steuerung_eingerichtet": "Deze regelaar is al ingesteld in “{eintrag}”.",
       "cannot_connect": "Geen antwoord van {adresse}.",
+      "reserviertes_netz": "Geen antwoord van {adresse}. De besturing gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
