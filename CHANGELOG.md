@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+**Einrichtung**
+- Ohne Antwort aus 10.254.253.x, 10.8.x.x oder 10.9.x.x nennt die Einrichtung diese intern belegten Bereiche.
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
