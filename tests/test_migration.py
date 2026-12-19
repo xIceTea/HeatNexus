@@ -63,9 +63,33 @@ def test_ohne_beschreibungen_passiert_nichts(migration, hass):
     Sonst liefe die Umstellung auf einem halb gefüllten Stand und ließe die
     Hälfte der Entitäten mit der alten Kennung zurück.
     """
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
     eintrag = _config_entry(hass)
+    geraete = dr.async_get(hass)
+    entitaeten = er.async_get(hass)
+    geraete.async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "192-168-178-100-1-60-0")},
+        name="PuroWIN",
+    )
+    entitaeten.async_get_or_create(
+        "sensor", DOMAIN, "192-168-178-100-1-60-0-0-7-0", config_entry=eintrag
+    )
+
+    def stand():
+        return (
+            sorted((g.id, sorted(g.identifiers)) for g in geraete.devices.values()),
+            sorted((e.entity_id, e.unique_id) for e in entitaeten.entities.values()),
+        )
+
+    vorher = stand()
     migration.async_kennungen_umstellen(hass, eintrag, {"a": FakeCoordinator([])})
-    # Kein Absturz, keine Änderung – mehr ist hier nicht zu prüfen.
+
+    assert stand() == vorher
 
 
 def test_beschreibungen_kommen_aus_allen_koordinatoren(migration):

@@ -659,6 +659,8 @@ async def test_ohne_haken_bleiben_die_ids(flow, monkeypatch):
 
     from custom_components.heatnexus.const import CONF_LABEL, CONF_SYSTEMS
 
+    aufrufe = []
+    daten = {}
     eintrag = SimpleNamespace(
         options={},
         data={CONF_SYSTEMS: [{"host": "192.0.2.10", CONF_LABEL: "Anlage 1", "username": "USER"}]},
@@ -666,14 +668,17 @@ async def test_ohne_haken_bleiben_die_ids(flow, monkeypatch):
     optionen = flow.WindhagerOptionsFlow()
     optionen._host = "192.0.2.10"
     optionen.hass = SimpleNamespace(
-        config_entries=SimpleNamespace(async_update_entry=lambda _eintrag, data: None)
+        config_entries=SimpleNamespace(async_update_entry=lambda _eintrag, data: daten.update(data))
     )
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
     monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: {})
-    monkeypatch.setattr(flow, "entity_ids_umbenennen", lambda *_: pytest.fail("umbenannt"))
+    monkeypatch.setattr(flow, "entity_ids_umbenennen", lambda *args: aufrufe.append(args) or {})
 
     await optionen.async_step_system({CONF_LABEL: "Keller", "username": "USER", "levels": ["info"]})
+
+    assert aufrufe == []
+    assert daten[CONF_SYSTEMS][0][CONF_LABEL] == "Keller"
 
 
 # ---------------------------------------------------------------------------

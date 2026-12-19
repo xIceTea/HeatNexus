@@ -190,18 +190,23 @@ async def test_eine_statische_position_wird_zum_datenpunkt(client, monkeypatch):
 
 async def test_der_kurzdurchlauf_liest_keine_ressourcen(client, monkeypatch):
     """Die Einrichtung soll mit wenigen Anfragen stehen."""
+    gelesen = []
 
     async def fetch(url, semaphore=None):
         return [{"nodeId": 15, "neuronId": "X", "functions": []}]
 
     async def statische_adressen():
-        raise AssertionError("darf im Kurzdurchlauf nicht aufgerufen werden")
+        gelesen.append("statische_adressen")
+        return set()
 
     async def geraetetexte():
-        raise AssertionError("darf im Kurzdurchlauf nicht aufgerufen werden")
+        gelesen.append("geraetetexte")
+        return await keine_geraetetexte()
 
     monkeypatch.setattr(client, "fetch", fetch)
     monkeypatch.setattr(client, "_statische_adressen", statische_adressen)
     monkeypatch.setattr(client, "_lade_geraetetexte", geraetetexte)
 
     await client._discover(nur_kern=True)
+
+    assert gelesen == []
