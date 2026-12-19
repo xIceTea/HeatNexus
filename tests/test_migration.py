@@ -272,7 +272,7 @@ def test_entitaet_mit_belegter_zielkennung_bleibt(migration, hass):
 
 
 def test_zwei_alte_kennungen_mit_derselben_neuen_brechen_nichts_ab(migration, hass, caplog):
-    """Die erste wird umgestellt, die zweite bleibt still; die Registry wird nicht erst gefragt."""
+    """Die erste wird umgestellt, die zweite bleibt mit Warnung; die Registry wird nicht erst gefragt."""
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.heatnexus.const import DOMAIN
@@ -289,7 +289,7 @@ def test_zwei_alte_kennungen_mit_derselben_neuen_brechen_nichts_ab(migration, ha
     assert migration._entitaeten_umstellen(hass, eintrag, beschreibungen) == 1
     assert registry.async_get(erste.entity_id).unique_id == "neu"
     assert registry.async_get(zweite.entity_id).unique_id == "alt2"
-    assert "bleibt" not in caplog.text
+    assert "Entitätskennung alt2 bleibt" in caplog.text
 
 
 def test_eine_fremd_belegte_zielkennung_warnt_statt_abzubrechen(migration, hass, caplog):

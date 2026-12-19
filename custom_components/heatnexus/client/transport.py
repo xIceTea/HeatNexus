@@ -223,10 +223,7 @@ class TransportMixin:
                 deutungen.append(raw.decode(zeichensatz))
             except UnicodeDecodeError:
                 continue
-        if not deutungen:
-            # latin-1 kann jedes Byte abbilden und schlägt daher nie fehl.
-            _LOGGER.debug("Antwort in keinem bekannten Zeichensatz lesbar, nutze latin-1")
-            return raw.decode("latin-1")
+        # cp850 bildet jedes Byte ab, die Liste ist also nie leer.
         return max(deutungen, key=lambda text: sum(z in cls._UMLAUTE for z in text))
 
     async def _get(self, url: str, semaphore=None):

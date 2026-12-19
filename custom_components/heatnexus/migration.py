@@ -121,7 +121,10 @@ def _entitaeten_umstellen(
     umgestellt = 0
     for alt, neu in paare.items():
         eintrag = vorhanden.get(alt)
-        if eintrag is None or neu in vorhanden:
+        if eintrag is None:
+            continue
+        if neu in vorhanden:
+            _LOGGER.warning("Entitätskennung %s bleibt, %s ist schon vergeben", alt, neu)
             continue
         try:
             registry.async_update_entity(eintrag.entity_id, new_unique_id=neu)
