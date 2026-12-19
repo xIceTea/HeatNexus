@@ -28,6 +28,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Meldungen über misslungenes Laden oder Speichern erscheinen in der eingestellten Sprache.
 - Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
 
+**Werte**
+- Meldet ein Fühler nach einem Neustart „nicht angeschlossen“ oder „defekt“, zeigt der Sensor keinen Wert mehr statt des Werts von vorher.
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
