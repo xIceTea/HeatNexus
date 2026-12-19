@@ -183,5 +183,9 @@ BEFUND = {
         "strom": ("/52/81/0", "/52/120/0"),
         "kuehlen": ("/60/19/0", "/52/63/0"),
         "bh": "/52/50/0",
+        # Dauerbetrieb: Starts Heizen und Kühlen, Volumenstrom gegen das aktuelle Minimum `51/27`.
+        "starts": ("/52/49/0", "/52/57/0"),
+        "volumenstrom": "/52/72/0",
+        "volumenstrom_min": "/51/27/0",
     }
 }

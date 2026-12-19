@@ -301,3 +301,19 @@ def test_puffer_mit_schwelle_bekommt_einen_abschnitt(m):
     puffer = [a for a in abschnitte if a["art"] == "puffer"]
     assert [a["kennung"] for a in puffer] == ["pu"]
     assert puffer[0]["befunde"][0]["wert"] == pytest.approx(3.5)
+
+
+def test_waermepumpe_zeigt_den_dauerbetrieb(m):
+    """Neben dem Gütegrad stehen die gemessenen Teile des Dauerbetriebs, ohne Messung keiner."""
+    aus, arch = m
+    archiv = arch.Archiv()
+    heute = datetime(2026, 12, 11).date()
+    archiv.wp_setzen("/1/61/0", {"2026-12-10": {"starts_h": 5, "eh_h": 2.0}})
+    wp = aus.Waermepumpengeraet("SN1-61-0", "AeroWIN", "/1/61/0", 7, starts_je_stunde=3)
+    abschnitt = aus._waermepumpe(archiv, wp, heute)
+    arten = {b["art"]: b["status"] for b in abschnitt["befunde"]}
+    assert arten == {
+        "arbeitszahl": "sammelt",
+        "wp_starts": "hinweis",
+        "wp_eheizung": "unauffaellig",
+    }

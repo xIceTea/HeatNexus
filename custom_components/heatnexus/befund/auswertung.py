@@ -17,6 +17,7 @@ from . import (
     pflege,
     pufferlage,
     waermepumpe,
+    waermepumpe_grenzen,
     wirkung,
 )
 from .archiv import Archiv
@@ -94,6 +95,7 @@ class Waermepumpengeraet:
     prefix: str
     fct_type: int
     bezug_ab: str | None = None
+    starts_je_stunde: float | None = None
 
 
 @dataclass(frozen=True)
@@ -269,11 +271,12 @@ def _waermepumpe(archiv: Archiv, g: Waermepumpengeraet, heute: date) -> dict[str
     tage = waermepumpe.tagewerte(archiv.wp_tage(g.prefix), g.fct_type)
     # fctType 27 zählt den Strom gesamt; Warmwasser steckt darin, Heizen allein nicht.
     befund = waermepumpe.vergleich(tage, g.bezug_ab, heute, inkl_warmwasser=g.fct_type == 27)
+    dauer = waermepumpe_grenzen.befunde(archiv.wp_tage(g.prefix), heute, g.starts_je_stunde)
     return {
         "art": "waermepumpe",
         "kennung": g.kennung,
         "titel": g.name,
-        "befunde": [_als_dict(befund)],
+        "befunde": [_als_dict(befund)] + [_als_dict(b) for b in dauer],
     }
 
 

@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Auswertung**
+- AeroWIN: Die Auswertung zeigt Starts je Stunde, Volumenstrom unter Minimum und E-Heizung.
+
 ### Geändert
 
 **Einrichtung**

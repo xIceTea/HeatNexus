@@ -101,5 +101,10 @@ BEFUND = {
         "leistung": "/50/26/0",
         "tageszaehler": {"q": "/52/60/0", "cop": "/52/87/0", "bh": "/52/51/0"},
         "ww_heute": "/52/62/0",
+        # Dauerbetrieb: Starts, Volumenstrom gegen das aktuelle Minimum; mehr Starts je Stunde gibt Hinweis.
+        "starts": ("/52/56/0",),
+        "volumenstrom": "/52/72/0",
+        "volumenstrom_min": "/51/37/0",
+        "starts_je_stunde": 3,
     }
 }

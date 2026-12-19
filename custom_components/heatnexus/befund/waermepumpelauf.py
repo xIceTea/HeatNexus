@@ -8,7 +8,7 @@ from typing import Any
 
 from ..geraete import BEFUND
 from ..helpers import get_oid_value
-from . import waermepumpe
+from . import waermepumpe, waermepumpe_grenzen
 from .auswertung import Waermepumpengeraet
 from .pflegelauf import beschreibungen, geraetename
 from .pflegeziele import praefix
@@ -22,6 +22,10 @@ VORLAUF, PHASE = waermepumpe.VORLAUF, waermepumpe.PHASE
 EHEIZUNG, BH_27 = _WP[27]["eheizung"], _WP[27]["bh"]
 EHEIZUNG_PHASE, EHEIZUNG_LAEUFT = _WP[27]["eheizung_phase"]
 WAERME_27, STROM_27, KUEHLEN_27 = _WP[27]["waerme"], _WP[27]["strom"], _WP[27]["kuehlen"]
+# Nur abgerufene Adressen zählen; die Auswertung meldet diese nicht eigens zum Abruf an.
+STARTS = {fct: tuple(w.get("starts", ())) for fct, w in _WP.items()}
+VOLUMENSTROM = {fct: (w.get("volumenstrom"), w.get("volumenstrom_min")) for fct, w in _WP.items()}
+STARTS_JE_STUNDE = {fct: w.get("starts_je_stunde") for fct, w in _WP.items()}
 # Der Bezug beginnt neu mit dem Tag, an dem der Verdampfer gereinigt wurde.
 PFLEGE_ART = "verdampfer"
 
@@ -121,6 +125,46 @@ def _eheizung(wert: Any) -> float | None:
     return 1.0 if int(phase) == EHEIZUNG_LAEUFT else 0.0
 
 
+def _im_abruf(coordinator: Any, prefix: str, adresse: str | None) -> bool:
+    plan = getattr(getattr(coordinator, "client", None), "abrufplan", None)
+    return (
+        adresse is not None and isinstance(plan, set | frozenset) and f"{prefix}{adresse}" in plan
+    )
+
+
+def _abgerufen(coordinator: Any, prefix: str, adresse: str | None) -> float | None:
+    """Der Wert einer Adresse, die ohnehin zyklisch gelesen wird; sonst `None`."""
+    if not _im_abruf(coordinator, prefix, adresse):
+        return None
+    return get_oid_value(coordinator, adresse, prefix)  # type: ignore[arg-type]
+
+
+def _starts(coordinator: Any, z: WpZiel) -> float | None:
+    """Die Summe der abgerufenen Startzähler; fehlt einer ihrer Werte, `None`."""
+    adressen = [a for a in STARTS.get(z.fct_type, ()) if _im_abruf(coordinator, z.prefix, a)]
+    werte = [_abgerufen(coordinator, z.prefix, a) for a in adressen]
+    return sum(werte) if werte and None not in werte else None  # type: ignore[arg-type]
+
+
+def _dauerbetrieb(
+    coordinator: Any, archiv: Any, z: WpZiel, zeit: datetime, probe: waermepumpe.Probe
+) -> None:
+    """Starts je Stunde, Volumenstrom unter Minimum und Laufzeit der E-Heizung fortschreiben."""
+    fluss, minimum = VOLUMENSTROM.get(z.fct_type, (None, None))
+    messung = waermepumpe_grenzen.Messung(
+        _starts(coordinator, z),
+        _abgerufen(coordinator, z.prefix, fluss),
+        _abgerufen(coordinator, z.prefix, minimum),
+        probe.leistung,
+        probe.eheizung,
+    )
+    lauf, tage = waermepumpe_grenzen.fortschreiben(
+        archiv.wp_lauf_stand(z.prefix), archiv.wp_tage(z.prefix), zeit, messung
+    )
+    archiv.wp_lauf_setzen(z.prefix, lauf)
+    archiv.wp_setzen(z.prefix, tage)
+
+
 def messen(
     coordinator: Any, archiv: Any, ww_vorher: dict[str, float | None], zeit: datetime
 ) -> dict[str, float | None]:
@@ -145,6 +189,7 @@ def messen(
             archiv.wp_tage(z.prefix), zeit, z.fct_type, probe, gezaehlt, _zaehler(coordinator, z)
         )
         archiv.wp_setzen(z.prefix, tage)
+        _dauerbetrieb(coordinator, archiv, z, zeit, probe)
         neu[z.prefix] = ww
     return neu
 
@@ -158,6 +203,7 @@ def geraete(coordinator: Any, archiv: Any) -> list[Waermepumpengeraet]:
             prefix=z.prefix,
             fct_type=z.fct_type,
             bezug_ab=archiv.pflege_eintrag(z.prefix, PFLEGE_ART).get("zuletzt"),
+            starts_je_stunde=STARTS_JE_STUNDE.get(z.fct_type),
         )
         for z in ziele_von(coordinator)
     ]
