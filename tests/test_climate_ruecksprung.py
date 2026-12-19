@@ -48,7 +48,11 @@ class _Anlage:
         self._vorgabe_gesehen = gesehen
         self.geschrieben: list[int] = []
         self.optimistisch: list[int] = []
-        self._pruefen = climate.WindhagerBaseThermostat._ruecksprung_pruefen.__get__(self)
+        self._ruecksprung_fehler = 0
+        self._ruecksprung_naechster = 0.0
+        basis = climate.WindhagerBaseThermostat
+        self._pruefen = basis._ruecksprung_pruefen.__get__(self)
+        self._ruecksprung_erledigt = basis._ruecksprung_erledigt.__get__(self)
 
     # --- was die echte Entität liefert -------------------------------------
     def raw_custom_temp_remaining_time(self) -> int | None:

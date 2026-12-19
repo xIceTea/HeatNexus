@@ -1121,6 +1121,10 @@
       "title": "Klokken van de modules van {anlage} lopen verkeerd",
       "description": "De klokken van deze modules van **{anlage}** wijken meer dan 5 minuten af van Home Assistant: {module}. Tijdprogramma's, vrijgavetijden en verlaging volgen de klok van de betreffende module.\n\nDe InfoWIN Touch geeft de tijd alleen door als \"Transmissie interval Klok/Datum\" boven 0 min staat. Zet dit op de Touch onder Basisinstellingen → Klok / Datum bijvoorbeeld op 10 min. HeatNexus controleert de klokken elke 6 uur; daarna verdwijnt deze melding vanzelf."
     },
+    "ruecksprung_gescheitert": {
+      "title": "Bedrijfskeuze van {heizkreis} niet teruggezet",
+      "description": "Na het einde van de tijdelijke instelling kon de bedrijfskeuze van **{heizkreis}** niet worden teruggezet. Het verwarmingscircuit verwarmt daarom verder in het verwarmingsprogramma.\n\nHeatNexus probeert het elke 15 minuten opnieuw; de oorzaak staat in het logboek van Home Assistant. Deze melding verdwijnt zodra de bedrijfskeuze is teruggezet of je zelf een kiest."
+    },
     "moduluhren": {
       "title": "Klokken van de modules van {anlage} lopen verkeerd",
       "description": "De klokken van deze modules van **{anlage}** wijken meer dan 5 minuten af van Home Assistant: {module}. Tijdprogramma's, vrijgavetijden en verlaging volgen de klok van de betreffende module.\n\nStel datum en tijd op deze modules opnieuw in. HeatNexus controleert de klokken elke 6 uur; daarna verdwijnt deze melding vanzelf."

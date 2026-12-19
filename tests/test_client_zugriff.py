@@ -74,9 +74,11 @@ class _Sitzung:
     def __init__(self, *antworten: _Antwort):
         self._antworten = list(antworten) or [_Antwort()]
         self.anfragen: list[tuple] = []
+        self.fristen: list = []
 
-    def request(self, methode, url, data=None):
+    def request(self, methode, url, data=None, timeout=None):
         self.anfragen.append((methode, str(url), data))
+        self.fristen.append(timeout)
         antwort = self._antworten.pop(0) if len(self._antworten) > 1 else self._antworten[0]
 
         async def erzeuger():
@@ -382,6 +384,39 @@ async def test_ein_bleibender_gateway_fehler_heisst_ohne_antwort(client, monkeyp
         await c.update("/1/15/0/3/4/0", "21.5")
     assert fehler.value.translation_key == "schreiben_ohne_antwort"
     assert len(c._session.anfragen) == 3
+
+
+async def test_ein_schreibversuch_hat_ein_eigenes_kurzes_zeitfenster(client):
+    """Das Fenster der Sitzung reicht für ein ganzes Menü; ein Dienstaufruf wartete so zwei Minuten."""
+    from custom_components.heatnexus.const import ANFRAGE_TIMEOUT, SCHREIB_TIMEOUT
+
+    c = client(_Antwort(200, b""))
+    await c.update("/1/15/0/3/4/0", "21.5")
+    (frist,) = c._session.fristen
+    assert frist.total == SCHREIB_TIMEOUT <= 20 < ANFRAGE_TIMEOUT
+
+
+async def test_ein_401_beim_schreiben_ist_eine_abgewiesene_anmeldung(client):
+    """Kein „Wert abgelehnt“: Das Passwort stimmt nicht, und der Zähler der Anmeldung läuft mit."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    c = client(_Antwort(401, b""), _Antwort(200, b""))
+    with pytest.raises(WindhagerWriteError) as fehler:
+        await c.update("/1/15/0/3/4/0", "21.5")
+    assert fehler.value.translation_key == "anmeldung_abgewiesen"
+    assert c.auth_errors == 1
+    await c.update("/1/15/0/3/4/0", "21.5")
+    assert c.auth_errors == 0
+
+
+async def test_ein_403_beim_schreiben_bleibt_eine_absage_an_den_wert(client):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    c = client(_Antwort(403, b'{"reason": "write protected"}'))
+    with pytest.raises(WindhagerWriteError) as fehler:
+        await c.update("/1/15/0/3/4/0", "21.5")
+    assert fehler.value.translation_key == "wert_abgelehnt"
+    assert c.auth_errors == 0
 
 
 class _StrengeAntwort(_Antwort):
@@ -717,7 +752,7 @@ class _NachAdresse(_Sitzung):
         super().__init__(rest)
         self._je_adresse = antworten
 
-    def request(self, methode, url, data=None):
+    def request(self, methode, url, data=None, timeout=None):
         self.anfragen.append((methode, str(url), data))
         antwort = next(
             (a for oid, a in self._je_adresse.items() if str(url).endswith(oid)),

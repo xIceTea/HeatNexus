@@ -29,6 +29,7 @@ from ..const import (
     LESE_WIEDERHOLPAUSE_S,
     LESE_WIEDERHOLUNGEN,
     POLL_CONCURRENCY,
+    SCHREIB_TIMEOUT,
     SCHREIB_WIEDERHOLPAUSE_S,
     SCHREIB_WIEDERHOLUNGEN,
     STANDARD_PORT,
@@ -396,10 +397,13 @@ class TransportMixin:
         """PUT, nach einem Gateway-Fehler mit wachsender Pause wiederholt; zurück Status und Antwort.
 
         Die Sitzung wird je Versuch geholt: Wer in der Pause entlädt, bekommt `CannotConnect`.
+        Ein `401` ist eine abgewiesene Anmeldung und zählt wie beim Lesen;
+        `403` bleibt eine Absage an den Wert.
         """
+        frist = aiohttp.ClientTimeout(total=SCHREIB_TIMEOUT, sock_connect=VERBINDUNG_TIMEOUT)
         for versuch in range(SCHREIB_WIEDERHOLUNGEN + 1):
             try:
-                async with self._anfrage("PUT", url, data=rumpf) as ret:
+                async with self._anfrage("PUT", url, data=rumpf, timeout=frist) as ret:
                     status = ret.status
                     body = self._decode(await ret.read()) if status >= 400 else ""
             except (aiohttp.ClientError, TimeoutError) as fehler:
@@ -409,6 +413,10 @@ class TransportMixin:
             if status not in GATEWAY_FEHLER or versuch == SCHREIB_WIEDERHOLUNGEN:
                 break
             await asyncio.sleep(SCHREIB_WIEDERHOLPAUSE_S * (versuch + 1))
+        if status == 401:
+            self.auth_errors += 1
+            raise mit_text(WindhagerWriteError, "anmeldung_abgewiesen", anlage=self.host)
+        self.auth_errors = 0
         return status, body
 
     def _umstellung_sperrt(self, oid: str) -> None:

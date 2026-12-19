@@ -684,6 +684,9 @@ MENU_WIEDERHOLPAUSE_S = 2.0
 # Ein Schreibvorgang mit Gateway-Fehler wird mit wachsender Pause wiederholt.
 SCHREIB_WIEDERHOLUNGEN = 2
 SCHREIB_WIEDERHOLPAUSE_S = 3.0
+# Zeitfenster (s) je Schreibversuch. Ein Schreiben trägt einen Wert, nicht hundert wie ein
+# Menü; das Fenster der Sitzung (`ANFRAGE_TIMEOUT`) hielte Dienstaufrufe zwei Minuten auf.
+SCHREIB_TIMEOUT = 20
 # Höchste Pause in langsamen Takten, bevor eine Strukturänderung erneut einliest.
 STRUKTUR_WARTETAKTE_MAX = 16
 # Ein gelesener Wert mit Gateway-Fehler wird einmal nachgefragt; die kurze Pause hält den Takt.

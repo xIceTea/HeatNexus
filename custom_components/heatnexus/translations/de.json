@@ -1121,6 +1121,10 @@
       "title": "Uhren der Module von {anlage} gehen falsch",
       "description": "Die Uhren dieser Module von **{anlage}** weichen mehr als 5 Minuten von Home Assistant ab: {module}. Zeitprogramme, Freigabezeiten und Absenkung laufen nach der Uhr des jeweiligen Moduls.\n\nDas InfoWIN Touch gibt die Uhrzeit nur weiter, wenn das „Sendeintervall Uhrzeit/Datum“ über 0 min steht. Stell es am Touch unter Grundeinstellungen → Uhrzeit / Datum zum Beispiel auf 10 min. HeatNexus prüft die Uhren alle 6 Stunden, danach verschwindet der Hinweis von selbst."
     },
+    "ruecksprung_gescheitert": {
+      "title": "Betriebswahl von {heizkreis} nicht zurückgestellt",
+      "description": "Nach dem Ende der befristeten Vorgabe ließ sich die Betriebswahl von **{heizkreis}** nicht zurückstellen. Der Heizkreis heizt deshalb weiter im Heizprogramm.\n\nHeatNexus versucht es alle 15 Minuten erneut, die Ursache steht im Protokoll von Home Assistant. Die Meldung verschwindet, sobald die Betriebswahl zurückgestellt ist oder du selbst eine wählst."
+    },
     "moduluhren": {
       "title": "Uhren der Module von {anlage} gehen falsch",
       "description": "Die Uhren dieser Module von **{anlage}** weichen mehr als 5 Minuten von Home Assistant ab: {module}. Zeitprogramme, Freigabezeiten und Absenkung laufen nach der Uhr des jeweiligen Moduls.\n\nStell Datum und Uhrzeit an diesen Modulen neu. HeatNexus prüft die Uhren alle 6 Stunden, danach verschwindet der Hinweis von selbst."

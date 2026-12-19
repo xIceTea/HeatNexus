@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 import logging
 import time
@@ -16,6 +17,7 @@ from homeassistant.components.climate.const import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -23,6 +25,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from .const import DOMAIN
 from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
 from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
@@ -67,8 +70,10 @@ ATTR_MODUS_VOR_AUS = "modus_vor_aus"
 # Sicherheits-Fallback: spätestens nach dieser Zeit wird der optimistische
 # Sollwert verworfen, auch wenn das Gerät ihn nie exakt bestätigt.
 OPTIMISTIC_MAX_AGE_S = 120
-# So oft in Folge versucht der Rücksprung zu schreiben, bevor er aufgibt.
+# So oft in Folge versucht der Rücksprung mit jedem Abruf zu schreiben; danach meldet er sich
+# als Reparatur und versucht es im langsamen Takt weiter, bis es gelingt oder jemand umstellt.
 RUECKSPRUNG_VERSUCHE = 3
+RUECKSPRUNG_TAKT_S = 900
 NAME_HOECHSTENS_BYTE = 20
 
 # Ab 2026.11 liest Home Assistant Einheit, Ist- und Sollwert unter `native_*`;
@@ -193,6 +198,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         # gelesen? Vorher kann sie nicht abgelaufen sein.
         self._vorgabe_gesehen = False
         self._ruecksprung_fehler = 0
+        self._ruecksprung_naechster = 0.0
         self._ablauf_abbrechen = None
         self._device_info = geraet_info(coordinator, device_info)
 
@@ -243,7 +249,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         Betriebswahl neben einer alten Restzeit sähe sonst aus wie eine bereits
         abgelaufene Vorgabe.
         """
-        if self._modus_davor is None:
+        if self._modus_davor is None or time.monotonic() < self._ruecksprung_naechster:
             return
         # Unbekannt heißt nicht abgelaufen.
         rest = self.raw_custom_temp_remaining_time()
@@ -264,27 +270,60 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._vorgabe_gesehen = False
         if jetzt != HEIZPROGRAMM:
             _LOGGER.debug("Rücksprung entfällt: Betriebswahl steht auf %s", jetzt)
+            self._ruecksprung_erledigt()
             return
 
         self._set_optimistic_mode(ziel)
         self._im_hintergrund(self._modus_schreiben(ziel), "ruecksprung")
 
     async def _modus_schreiben(self, modus: int) -> None:
-        """Die Betriebswahl setzen; scheitert es, versucht es der nächste Abruf noch einmal."""
+        """Die Betriebswahl setzen; scheitert es, bleibt der Merker für den nächsten Versuch."""
         try:
             await self.client.update(f"{self._prefix}/3/50/0", str(modus))
+        except asyncio.CancelledError:
+            # Beim Entladen bleibt der Merker, damit der gespeicherte Zustand ihn trägt.
+            self._modus_davor, self._vorgabe_gesehen = modus, True
+            raise
         except Exception as err:
             self._optimistic_mode = None
+            self._modus_davor, self._vorgabe_gesehen = modus, True
             self._ruecksprung_fehler += 1
             if self._ruecksprung_fehler < RUECKSPRUNG_VERSUCHE:
                 _LOGGER.debug("Rücksprung auf Betriebswahl %s fehlgeschlagen: %s", modus, err)
-                self._modus_davor, self._vorgabe_gesehen = modus, True
             else:
-                _LOGGER.warning("Rücksprung auf Betriebswahl %s fehlgeschlagen: %s", modus, err)
-                self._ruecksprung_fehler = 0
+                self._ruecksprung_melden(modus, err)
             self.async_write_ha_state()
             return
+        self._ruecksprung_erledigt()
+
+    def _ruecksprung_melden(self, modus: int, err: Exception) -> None:
+        """Nach dem letzten schnellen Versuch: Reparaturmeldung und langsamer Takt."""
+        self._ruecksprung_naechster = time.monotonic() + RUECKSPRUNG_TAKT_S
+        if self._ruecksprung_fehler > RUECKSPRUNG_VERSUCHE:
+            _LOGGER.debug("Rücksprung auf Betriebswahl %s fehlgeschlagen: %s", modus, err)
+            return
+        _LOGGER.warning("Rücksprung auf Betriebswahl %s fehlgeschlagen: %s", modus, err)
+        geraet = getattr(self, "device_entry", None)
+        name = (geraet.name_by_user or geraet.name) if geraet is not None else None
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._ruecksprung_kennung(),
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="ruecksprung_gescheitert",
+            translation_placeholders={"heizkreis": name or self._name or self._id},
+        )
+
+    def _ruecksprung_kennung(self) -> str:
+        return f"ruecksprung_{self._id}"
+
+    def _ruecksprung_erledigt(self) -> None:
+        """Rücksprung gelungen oder hinfällig: Zähler, Takt und eine Reparaturmeldung zurücksetzen."""
+        if self._ruecksprung_fehler >= RUECKSPRUNG_VERSUCHE:
+            ir.async_delete_issue(self.hass, DOMAIN, self._ruecksprung_kennung())
         self._ruecksprung_fehler = 0
+        self._ruecksprung_naechster = 0.0
 
     async def async_added_to_hass(self) -> None:
         """Rücksprung und Betriebswahl vor dem Ausschalten über den Neustart hinweg übernehmen.
@@ -293,6 +332,8 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         abläuft, für immer im Heizprogramm stehen.
         """
         await super().async_added_to_hass()
+        # Eine Meldung von vor dem Neuladen hat keinen Zähler mehr; scheitert es wieder, kommt sie neu.
+        ir.async_delete_issue(self.hass, DOMAIN, self._ruecksprung_kennung())
         if (letzter := await self.async_get_last_state()) is None:
             return
         erlaubt = self._preset_modes
@@ -485,6 +526,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         """Eine eigene Wahl der Betriebswahl ersetzt den vorgemerkten Rücksprung."""
         self._modus_davor = None
         self._vorgabe_gesehen = False
+        self._ruecksprung_erledigt()
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set new preset mode (Betriebswahl)."""

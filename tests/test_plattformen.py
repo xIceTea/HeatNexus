@@ -366,10 +366,39 @@ def test_number_ohne_grenzen_der_anlage_bleibt_benutzbar(number_klasse):
     `float(None)` würde beim Anlegen abbrechen und die ganze Plattform
     mitreißen – deshalb die Vorgabewerte.
     """
+    from custom_components.heatnexus.number import OHNE_GRENZE
+
     entity, _ = _entitaet(number_klasse, {}, type="number", min=None, max=None, step=None)
-    assert entity.native_min_value == 0
-    assert entity.native_max_value == 100
+    assert entity.native_min_value == -OHNE_GRENZE
+    assert entity.native_max_value == OHNE_GRENZE
     assert entity.native_step == 1
+
+
+@pytest.mark.parametrize(("eingabe", "erwartet"), [(150.0, "150"), (-5.0, "-5"), (2.4, "2")])
+def test_number_ohne_bereich_schreibt_den_verlangten_wert(number_klasse, eingabe, erwartet):
+    """Ohne gemeldeten Bereich entscheidet die Anlage; ein erfundener Bereich 0…100 kappt nicht."""
+    entity, koordinator = _entitaet(number_klasse, {}, type="number", min=None, max=None, step=None)
+    asyncio.run(entity.async_set_native_value(eingabe))
+    assert koordinator.client.geschrieben == [("/1/60/0/9/75/0", erwartet)]
+
+
+def test_number_weist_keine_zahl_ab(number_klasse):
+    from homeassistant.exceptions import ServiceValidationError
+
+    entity, koordinator = _entitaet(number_klasse, {}, type="number", min=None, max=None, step=None)
+    with pytest.raises(ServiceValidationError):
+        asyncio.run(entity.async_set_native_value(float("nan")))
+    assert koordinator.client.geschrieben == []
+
+
+def test_number_mit_nur_einer_grenze_kappt_nur_dort(number_klasse):
+    entity, koordinator = _entitaet(number_klasse, {}, type="number", min=10, max=None, step=1)
+    asyncio.run(entity.async_set_native_value(5.0))
+    asyncio.run(entity.async_set_native_value(500.0))
+    assert koordinator.client.geschrieben == [
+        ("/1/60/0/9/75/0", "10"),
+        ("/1/60/0/9/75/0", "500"),
+    ]
 
 
 def test_number_haelt_die_obergrenze_null(number_klasse):

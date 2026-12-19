@@ -24,6 +24,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+**Automatik**
+- Absenkziele der Automatik bleiben bei mindestens 6 °C und im 0,5-K-Raster der Steuerung.
+
 **Oberfläche**
 - Meldungen über misslungenes Laden oder Speichern erscheinen in der eingestellten Sprache.
 - Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
@@ -31,7 +34,15 @@ wenn dort Vorabversionen zugelassen sind.
 **Einrichtung**
 - Die Umstellung auf dauerhafte Kennungen bricht bei doppelter Zielkennung den Start nicht mehr ab.
 
+**Thermostat**
+- Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.
+
+**Verbindung**
+- Jeder Schreibversuch wartet höchstens 20 Sekunden auf die Anlage.
+- Ein abgewiesenes Passwort beim Schreiben erscheint als Anmeldefehler.
+
 **Werte**
+- Zahlenfelder ohne gemeldeten Bereich nehmen auch Werte unter 0 und über 100 an.
 - Ein Wert bleibt nach einer einzelnen Ablehnung durch die Anlage im Abruf.
 - Umlaute und ß in Namen aus der DOS-Codepage CP850 erscheinen richtig.
 - Ohne Uhr der Steuerung rechnet HeatNexus das Alter der Startwerte in Ortszeit.
