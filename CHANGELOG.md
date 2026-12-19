@@ -16,6 +16,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Thermostat**
 - Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.
 
+**Werte**
+- Zahlenfelder ohne gemeldeten Bereich nehmen auch Werte unter 0 und über 100 an.
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
