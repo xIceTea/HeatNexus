@@ -104,7 +104,7 @@
       },
       "reauth_confirm": {
         "title": "Update password",
-        "description": "A controller rejected the login. Select it and enter the password again.",
+        "description": "A controller rejected the login. Select it and enter the password again. If the reset button on the InfoWIN Touch was held for more than 10 seconds, the factory user name and password apply again.",
         "data": {
           "host": "Controller",
           "password": "Password",

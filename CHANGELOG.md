@@ -12,6 +12,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Einrichtung**
 - Ohne Antwort aus 10.254.253.x, 10.8.x.x oder 10.9.x.x nennt die Einrichtung diese intern belegten Bereiche.
+- „Passwort erneuern“ erinnert daran, dass die Reset-Taste am InfoWIN Touch die Werksanmeldung zurückholt.
 
 ## [1.18.0-beta.1] - 2026-12-14
 

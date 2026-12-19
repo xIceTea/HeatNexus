@@ -104,7 +104,7 @@
       },
       "reauth_confirm": {
         "title": "Passwort erneuern",
-        "description": "Eine Steuerung hat die Anmeldung abgelehnt. Bitte auswählen und das Passwort erneut eingeben.",
+        "description": "Eine Steuerung hat die Anmeldung abgelehnt. Bitte auswählen und das Passwort erneut eingeben. Wurde am InfoWIN Touch die Reset-Taste länger als 10 Sekunden gedrückt, gelten wieder Benutzername und Passwort ab Werk.",
         "data": {
           "host": "Steuerung",
           "password": "Passwort",

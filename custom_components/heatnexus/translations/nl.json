@@ -104,7 +104,7 @@
       },
       "reauth_confirm": {
         "title": "Wachtwoord bijwerken",
-        "description": "Een regelaar heeft de aanmelding geweigerd. Kies de regelaar en voer het wachtwoord opnieuw in.",
+        "description": "Een regelaar heeft de aanmelding geweigerd. Kies de regelaar en voer het wachtwoord opnieuw in. Is de resetknop op de InfoWIN Touch langer dan 10 seconden ingedrukt, dan gelden weer de gebruikersnaam en het wachtwoord af fabriek.",
         "data": {
           "host": "Regelaar",
           "password": "Wachtwoord",
