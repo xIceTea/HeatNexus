@@ -115,10 +115,10 @@ mit Funktion hängen ihre Netzwerkvariablen an deren Gerät.
 
 ## Zeichensatz
 
-Die Steuerung antwortet nicht in UTF-8. Von Hand vergebene Namen kommen in der
-DOS-Zeichentabelle der Anlage; das „ü" liegt dort auf einem Byte, das CP1252
-nicht kennt. `client._decode` probiert deshalb der Reihe nach `utf-8`,
-`cp1252`, `cp850` und zuletzt `latin-1`, das jedes Byte abbilden kann.
+Die Steuerung antwortet nicht durchgängig in UTF-8. Eine Antwort, die kein
+UTF-8 ist, liest `client._decode` als `cp1252` und als `cp850` (DOS-Codepage)
+und nimmt die Deutung mit den meisten Umlauten, bei Gleichstand `cp1252`.
+CP1252 liest die Umlaute von CP850 sonst ohne Fehler als Satzzeichen.
 
 ## Dashboard
 

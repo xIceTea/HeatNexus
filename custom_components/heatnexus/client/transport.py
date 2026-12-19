@@ -1,8 +1,8 @@
 """Der Weg zur Anlage: Sitzung, Digest-Anmeldung, Dekodierung, Endpunkte.
 
 Hier steht, wie eine Anfrage gestellt und eine Antwort gelesen wird – nicht,
-was sie bedeutet. Die Steuerung antwortet in einer DOS-Codepage, deshalb die
-Zeichensatzkette in `_decode`.
+was sie bedeutet. Nicht jede Antwort ist UTF-8; welche Codepage sonst gilt,
+entscheidet `_decode`.
 """
 
 from __future__ import annotations
@@ -148,11 +148,12 @@ class TransportMixin:
         """Anfang jeder URL an die Steuerung."""
         return f"http://{netzadresse(self.host, self.port)}"
 
-    # Zeichensätze in der Reihenfolge, in der sie ausprobiert werden.
-    # cp850 ist die DOS-Codepage der Steuerung: dort liegt „ü" auf 0x81,
-    # einem in CP1252 gar nicht belegten Byte. Ohne cp850 in der Kette
-    # verlieren von Hand vergebene Namen ihre Umlaute.
-    _ZEICHENSAETZE = ("utf-8", "cp1252", "cp850")
+    # Codepages für Antworten, die kein UTF-8 sind. cp1252 liest die Umlaute der DOS-Codepage
+    # cp850 (0x81–0x9A, „ß" auf 0xE1) ohne Fehler als Satzzeichen; es gilt die Deutung mit den
+    # meisten Umlauten, bei Gleichstand cp1252.
+    _ZEICHENSAETZE = ("cp1252", "cp850")
+    # ä ö ü Ä Ö Ü ß als Codepunkte; deutsche Literale zählen sonst als Anzeigetext.
+    _UMLAUTE = frozenset(map(chr, (0xE4, 0xF6, 0xFC, 0xC4, 0xD6, 0xDC, 0xDF)))
 
     async def _ensure_session(self):
         """Sitzung mit Digest-Authentifizierung bereitstellen.
@@ -212,14 +213,21 @@ class TransportMixin:
         Ohne passenden Rückfall stünden Fragezeichen in Geräte- und
         Entitätsnamen.
         """
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            pass
+        deutungen = []
         for zeichensatz in cls._ZEICHENSAETZE:
             try:
-                return raw.decode(zeichensatz)
+                deutungen.append(raw.decode(zeichensatz))
             except UnicodeDecodeError:
                 continue
-        # latin-1 kann jedes Byte abbilden und schlägt daher nie fehl.
-        _LOGGER.debug("Antwort in keinem bekannten Zeichensatz lesbar, nutze latin-1")
-        return raw.decode("latin-1")
+        if not deutungen:
+            # latin-1 kann jedes Byte abbilden und schlägt daher nie fehl.
+            _LOGGER.debug("Antwort in keinem bekannten Zeichensatz lesbar, nutze latin-1")
+            return raw.decode("latin-1")
+        return max(deutungen, key=lambda text: sum(z in cls._UMLAUTE for z in text))
 
     async def _get(self, url: str, semaphore=None):
         """GET auf die Anlage; gibt (json_oder_None, status) zurück.

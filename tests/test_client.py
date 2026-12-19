@@ -286,6 +286,32 @@ def test_umlaut_aus_cp1252(client_module):
     assert "Südbau" in client_module.WindhagerHttpClient._decode(roh)
 
 
+@pytest.mark.parametrize("name", ["Wärme", "Öl", "Größe", "Straße"])
+def test_umlaut_aus_der_dos_codepage_ohne_ue(client_module, name):
+    """Ohne „ü" liest cp1252 die DOS-Bytes fehlerfrei, aber als Satzzeichen („W„rme")."""
+    roh = f'{{"name": "{name}"}}'.encode("cp850")
+    assert name in client_module.WindhagerHttpClient._decode(roh)
+
+
+@pytest.mark.parametrize("name", ["Wärme", "Öl", "Größe", "Straße"])
+def test_umlaut_aus_cp1252_bleibt_cp1252(client_module, name):
+    roh = f'{{"name": "{name}"}}'.encode("cp1252")
+    assert name in client_module.WindhagerHttpClient._decode(roh)
+
+
+def test_die_sonde_dekodiert_wie_die_integration(client_module):
+    """Sonst zeigt die Sonde einen anderen Namen als die Integration."""
+    import importlib.util
+    from pathlib import Path
+
+    pfad = Path(__file__).parent.parent / "tools" / "heatnexus_probe.py"
+    spec = importlib.util.spec_from_file_location("heatnexus_probe_dekodieren", pfad)
+    sonde = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sonde)
+    for roh in ("Wärme".encode("cp850"), "Größe".encode("cp1252"), b"S\x81dbau", "Öl".encode()):
+        assert sonde.Probe._decode(roh) == client_module.WindhagerHttpClient._decode(roh)
+
+
 def test_utf8_bleibt_unangetastet(client_module):
     roh = '{"name": "Wärmeanforderung"}'.encode()
     assert "Wärmeanforderung" in client_module.WindhagerHttpClient._decode(roh)
