@@ -16,6 +16,10 @@ wenn dort Vorabversionen zugelassen sind.
 **Thermostat**
 - Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.
 
+**Verbindung**
+- Ein Schreibvorgang wartet höchstens 20 Sekunden auf die Anlage.
+- Ein abgewiesenes Passwort beim Schreiben erscheint als Anmeldefehler.
+
 **Werte**
 - Zahlenfelder ohne gemeldeten Bereich nehmen auch Werte unter 0 und über 100 an.
 
