@@ -792,6 +792,35 @@ async def test_eine_steuerung_eines_anderen_eintrags_kommt_nicht_dazu(flow, monk
     assert not geschrieben
 
 
+@pytest.mark.parametrize(
+    ("host", "erwartet"),
+    [
+        ("10.254.253.7", True),
+        ("10.8.1.20", True),
+        ("10.9.200.1", True),
+        ("10.10.0.5", False),
+        ("192.168.178.20", False),
+        ("heizung.local", False),
+        ("10.8.1.20:8080", True),
+    ],
+)
+def test_reservierte_netze_der_steuerung(flow, host, erwartet):
+    assert flow._im_reservierten_netz(host) is erwartet
+
+
+async def test_ohne_antwort_im_reservierten_netz_nennt_den_grund(flow, monkeypatch):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    async def verbinden(host, passwort, benutzer, port=80, **_angaben):
+        raise CannotConnect
+
+    monkeypatch.setattr(flow, "validate_connection", verbinden)
+    _, fehler = await flow._verbindung_pruefen("10.8.0.12", "x", "USER")
+    _, sonst = await flow._verbindung_pruefen("192.168.178.20", "x", "USER")
+
+    assert (fehler, sonst) == ("reserviertes_netz", "cannot_connect")
+
+
 async def test_ohne_verbindung_kommt_keine_steuerung_dazu(flow, monkeypatch):
     from custom_components.heatnexus.exceptions import CannotConnect
 
