@@ -14,6 +14,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Ohne Antwort aus 10.254.253.x, 10.8.x.x oder 10.9.x.x nennt die Einrichtung diese intern belegten Bereiche.
 - „Passwort erneuern“ erinnert daran, dass die Reset-Taste am InfoWIN Touch die Werksanmeldung zurückholt.
 
+**Werte**
+- „Mischventil vorhanden“ und „Hydraulikschema Solar“ sind nur noch Anzeige; die alte Auswahl meldet die Reparatur.
+
 ### Behoben
 
 **Oberfläche**
