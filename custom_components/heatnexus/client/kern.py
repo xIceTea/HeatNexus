@@ -131,7 +131,7 @@ class WindhagerHttpClient(
         # Was im letzten Durchlauf nicht mehr in die Zeit passte. Es kommt im
         # nächsten zuerst dran, sonst stünden dieselben Werte immer hinten an.
         self._rest: set[str] = set()
-        # Datenpunkte, die die Anlage ablehnt (404, oder 409 mit unbekannter
+        # Datenpunkte, die die Anlage wiederholt ablehnt (404, oder 409 mit unbekannter
         # Kennung). Sie werden nicht wieder angefragt.
         self._abgemeldet: set[str] = set()
         # Ob diese Steuerung eine ganze Menü-Ebene auf einmal liefert. Unbekannt
@@ -207,6 +207,8 @@ class WindhagerHttpClient(
         self._dynamic_klassen: dict[str, dict[str, int]] = {}
         # Wie viele Entitäten eine dynamisch angemeldete Adresse brauchen.
         self._oid_nutzer: dict[str, int] = {}
+        # Ablehnungen in Folge je Adresse, bis `ABLEHNUNGEN_BIS_ABMELDEN` sie abmeldet.
+        self._ablehnungen: dict[str, int] = {}
 
     def _erkennungslauf_anlegen(self) -> None:
         """Was ein Erkennungslauf über sich selbst festhält."""

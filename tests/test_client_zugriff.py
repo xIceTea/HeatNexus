@@ -653,11 +653,53 @@ async def test_nur_schreibbar_bleibt_ein_leerer_wert(client):
 
 
 async def test_eine_unbekannte_kennung_wird_abgemeldet(client):
+    from custom_components.heatnexus.client.abruf import ABLEHNUNGEN_BIS_ABMELDEN
+
     rohdaten = json.dumps({"code": 409, "reason": "invalid Identifier"}).encode()
     c = client(_Antwort(409, rohdaten))
 
-    assert await c._fetch_oid("/1/60/0/0/7/0") == ("/1/60/0/0/7/0", None)
+    for _ in range(ABLEHNUNGEN_BIS_ABMELDEN):
+        assert await c._fetch_oid("/1/60/0/0/7/0") == ("/1/60/0/0/7/0", None)
     assert c._abgemeldet == {"/1/60/0/0/7/0"}
+
+
+async def test_ein_einzelnes_404_meldet_nicht_ab(client):
+    """Eine Ablehnung kann vorübergehend sein; die nächste Antwort bringt den Wert."""
+    c = client(_Antwort(404, b""), _Antwort(200, json.dumps({"value": "63.5"}).encode()))
+    c.poll_oids = {"/1/60/0/0/7/0"}
+
+    assert await c._fetch_oid("/1/60/0/0/7/0") == ("/1/60/0/0/7/0", None)
+    assert await c._fetch_oid("/1/60/0/0/7/0") == ("/1/60/0/0/7/0", "63.5")
+    assert c._abgemeldet == set()
+    assert "/1/60/0/0/7/0" in c.poll_oids
+
+
+async def test_eine_gelungene_antwort_beginnt_die_zaehlung_neu(client):
+    from custom_components.heatnexus.client.abruf import ABLEHNUNGEN_BIS_ABMELDEN
+
+    vorher = [_Antwort(404, b"")] * (ABLEHNUNGEN_BIS_ABMELDEN - 1)
+    gelungen = _Antwort(200, json.dumps({"value": "63.5"}).encode())
+    c = client(*vorher, gelungen, *vorher, gelungen)
+
+    for _ in range(2 * ABLEHNUNGEN_BIS_ABMELDEN):
+        await c._fetch_oid("/1/60/0/0/7/0")
+
+    assert c._abgemeldet == set()
+
+
+async def test_dauerhaftes_404_meldet_nach_der_grenze_ab(client):
+    from custom_components.heatnexus.client.abruf import ABLEHNUNGEN_BIS_ABMELDEN
+
+    c = client(_Antwort(404, b""))
+    c.poll_oids = {"/1/60/0/0/7/0"}
+
+    for _ in range(ABLEHNUNGEN_BIS_ABMELDEN - 1):
+        await c._fetch_oid("/1/60/0/0/7/0")
+    assert c._abgemeldet == set()
+    await c._fetch_oid("/1/60/0/0/7/0")
+
+    assert c._abgemeldet == {"/1/60/0/0/7/0"}
+    assert "/1/60/0/0/7/0" not in c.poll_oids
 
 
 async def test_ein_abgewiesener_wert_zaehlt_einmal_als_anmeldefehler(client):

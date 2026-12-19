@@ -33,13 +33,21 @@ def anlagen() -> list[str]:
 async def erkennen(name: str, umfang: str):
     """Erkennung, Vollabzug und erster Abruf einer Testanlage; zurück kommen Client, Nachspiel, Daten."""
     from custom_components.heatnexus.client import WindhagerHttpClient
+    from custom_components.heatnexus.client.abruf import ABLEHNUNGEN_BIS_ABMELDEN
 
     client = WindhagerHttpClient(HOST, "x", **UMFAENGE[umfang])
     spiel = Nachspiel(name)
     spiel.einsetzen(client)
     await client.async_init_basic()
     await client.async_init()
-    return client, spiel, await client.fetch_all()
+    daten = await client.fetch_all()
+    # Abgelehnte Adressen fragen die nächsten Abrufe bis zur Abmeldung nach; geprüft wird der Plan danach.
+    for oid in list(client._ablehnungen):
+        for _ in range(ABLEHNUNGEN_BIS_ABMELDEN):
+            if oid in client._abgemeldet:
+                break
+            await client._fetch_oid(oid)
+    return client, spiel, daten
 
 
 def _hat_wert(d: dict, daten: dict) -> bool | None:

@@ -74,6 +74,8 @@ KEIN_ALARMCODE = "0"
 # Takt einer Nebenanfrage: in jedem Durchlauf oder nur im trägen.
 JE_DURCHLAUF = "je_durchlauf"
 IM_TRAEGEN = "im_traegen"
+# Erst so viele Ablehnungen in Folge (404, 409 unbekannte Kennung) nehmen eine Adresse aus dem Abruf.
+ABLEHNUNGEN_BIS_ABMELDEN = 3
 
 
 def _ohne_stoerung(wert: str | None) -> bool:
@@ -300,11 +302,21 @@ class AbrufMixin:
         wurden sie schon bisher verworfen – Positionen aus den Menü-Ebenen
         laufen daran jedoch vorbei und wurden anschließend in jedem Durchlauf
         erneut angefragt, obwohl die Antwort feststeht.
+
+        Eine einzelne Ablehnung kann vorübergehend sein; abgemeldet wird erst
+        nach mehreren in Folge, eine gelungene Antwort beginnt die Zählung neu.
         """
         grund = antwortgrund(data)
         if status != 404 and not (status == 409 and "invalid Identifier" in grund):
+            if 200 <= status < 300:
+                self._ablehnungen.pop(oid, None)
             return False
         if oid not in self._abgemeldet:
+            ablehnungen = self._ablehnungen.pop(oid, 0) + 1
+            if ablehnungen < ABLEHNUNGEN_BIS_ABMELDEN:
+                self._ablehnungen[oid] = ablehnungen
+                _LOGGER.debug("Datenpunkt %s abgelehnt (%d. Mal): %s", oid, ablehnungen, grund)
+                return True
             self._abgemeldet.add(oid)
             _LOGGER.info("Datenpunkt %s wird nicht mehr abgefragt: %s", oid, grund or status)
         self.poll_oids.discard(oid)
