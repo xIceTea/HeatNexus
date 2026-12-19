@@ -200,24 +200,83 @@ async def test_scheitert_auch_das_zuruecknehmen_bleibt_der_ruecksprung(thermosta
     assert [n for n in entitaet.platform.config_entry.hintergrund if "ruecksprung" in n]
 
 
-async def test_ein_gescheiterter_ruecksprung_wird_wiederholt(thermostat):
-    """Scheitert das Zurückschalten, versucht es der nächste Abruf noch einmal, aber nicht ohne Ende."""
+@pytest.fixture
+def meldungen(monkeypatch, thermostat):
+    """Reparaturmeldungen des Thermostats: angelegt und entfernt, je mit Kennung."""
+    from homeassistant.helpers import issue_registry
+
+    _, _, modul = thermostat
+    stand = {"angelegt": [], "entfernt": []}
+    ir = SimpleNamespace(
+        IssueSeverity=issue_registry.IssueSeverity,
+        async_create_issue=lambda _h, _d, kennung, **kw: stand["angelegt"].append((kennung, kw)),
+        async_delete_issue=lambda _h, _d, kennung: stand["entfernt"].append(kennung),
+    )
+    monkeypatch.setattr(modul, "ir", ir, raising=False)
+    return stand
+
+
+async def _zurueckschalten(entitaet):
+    # Wie `_ruecksprung_pruefen`: Merker leeren, dann schreiben.
+    entitaet._modus_davor, entitaet._vorgabe_gesehen = None, False
+    await entitaet._modus_schreiben(6)
+
+
+async def test_ein_gescheiterter_ruecksprung_wird_wiederholt(thermostat, meldungen):
+    """Scheitert das Zurückschalten, versucht es der nächste Abruf noch einmal."""
     entitaet, koordinator, modul = thermostat
     _scheitert_bei(koordinator, "/3/50/0")
-
-    async def zurueckschalten():
-        # Wie `_ruecksprung_pruefen`: Merker leeren, dann schreiben.
-        entitaet._modus_davor, entitaet._vorgabe_gesehen = None, False
-        await entitaet._modus_schreiben(6)
-
     for _ in range(modul.RUECKSPRUNG_VERSUCHE - 1):
-        await zurueckschalten()
+        await _zurueckschalten(entitaet)
         assert entitaet._modus_davor == 6
         assert entitaet._vorgabe_gesehen is True
         assert entitaet._optimistic_mode is None
+    assert meldungen["angelegt"] == []
 
-    await zurueckschalten()
-    assert entitaet._modus_davor is None
+
+async def test_nach_dem_letzten_versuch_bleibt_der_merker_mit_reparaturmeldung(
+    thermostat, meldungen
+):
+    """Der Kreis darf nicht still im Heizprogramm bleiben: Meldung, Merker bleibt, langsamer Takt."""
+    entitaet, koordinator, modul = thermostat
+    _scheitert_bei(koordinator, "/3/50/0")
+    for _ in range(modul.RUECKSPRUNG_VERSUCHE):
+        await _zurueckschalten(entitaet)
+    assert entitaet._modus_davor == 6
+    assert entitaet._vorgabe_gesehen is True
+    [(kennung, angaben)] = meldungen["angelegt"]
+    assert kennung == "ruecksprung_SN1-15-0-1-1-0"
+    assert angaben["translation_key"] == "ruecksprung_gescheitert"
+
+    # Im langsamen Takt prüft der nächste Abruf nicht sofort wieder.
+    koordinator.data["oids"]["/1/15/0/3/50/0"] = "1"
+    entitaet._ruecksprung_pruefen()
+    assert not [n for n in entitaet.platform.config_entry.hintergrund if "ruecksprung" in n]
+    entitaet._ruecksprung_naechster = 0.0
+    entitaet._ruecksprung_pruefen()
+    assert [n for n in entitaet.platform.config_entry.hintergrund if "ruecksprung" in n]
+
+    # Weitere Fehlschläge melden sich nicht noch einmal.
+    await _zurueckschalten(entitaet)
+    assert len(meldungen["angelegt"]) == 1
+
+
+async def test_ein_spaeter_gelungener_ruecksprung_entfernt_die_meldung(thermostat, meldungen):
+    entitaet, _, modul = thermostat
+    entitaet._ruecksprung_fehler = modul.RUECKSPRUNG_VERSUCHE
+    entitaet._ruecksprung_naechster = 1e12
+    await entitaet._modus_schreiben(6)
+    assert meldungen["entfernt"] == ["ruecksprung_SN1-15-0-1-1-0"]
+    assert entitaet._ruecksprung_fehler == 0
+    assert entitaet._ruecksprung_naechster == 0.0
+
+
+async def test_eine_eigene_wahl_entfernt_die_meldung(thermostat, meldungen):
+    entitaet, _, modul = thermostat
+    entitaet._modus_davor = 6
+    entitaet._ruecksprung_fehler = modul.RUECKSPRUNG_VERSUCHE
+    await entitaet.async_set_preset_mode("4")
+    assert meldungen["entfernt"] == ["ruecksprung_SN1-15-0-1-1-0"]
 
 
 async def test_ein_gelungener_ruecksprung_setzt_die_versuche_zurueck(thermostat):

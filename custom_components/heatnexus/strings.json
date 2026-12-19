@@ -1119,6 +1119,10 @@
       "title": "Module clocks of {anlage} are wrong",
       "description": "The clocks of these modules of **{anlage}** differ from Home Assistant by more than 5 minutes: {module}. Time programs, release times and setback follow the clock of each module.\n\nThe InfoWIN Touch only passes on the time when \"Sending interval time/date\" is above 0 min. On the Touch, set it under Basic settings → Time / Date, for example to 10 min. HeatNexus checks the clocks every 6 hours; this notice then disappears on its own."
     },
+    "ruecksprung_gescheitert": {
+      "title": "Select mode of {heizkreis} not restored",
+      "description": "After the temporary setpoint ended, the select mode of **{heizkreis}** could not be restored. The heating circuit therefore keeps heating in the heating program.\n\nHeatNexus tries again every 15 minutes; the cause is in the Home Assistant log. This message disappears as soon as the select mode is restored or you choose one yourself."
+    },
     "moduluhren": {
       "title": "Module clocks of {anlage} are wrong",
       "description": "The clocks of these modules of **{anlage}** differ from Home Assistant by more than 5 minutes: {module}. Time programs, release times and setback follow the clock of each module.\n\nSet the date and time on these modules again. HeatNexus checks the clocks every 6 hours; this notice then disappears on its own."
