@@ -40,7 +40,9 @@ VORRANG_MIN_MINUTEN = 15.0
 # Heizpause: Die Steuerung schaltet ab, wenn ihre AT über Raumsoll + 1 K liegt, und heizt unter Raumsoll − 1 K.
 PAUSE = "pause"
 PAUSE_ABSTAND = 1.5
+# Bereich und Raster der Raumtemperatur-Vorgabe `3/4`, wie alle Steuerungen ihn melden.
 VORGABE_MIN = 6.0
+VORGABE_MAX = 30.0
 PAUSE_EINSTIEG_K = 1.5
 # Bis so weit unter der Rückkehrgrenze trägt eine milde AT die Pause, wenn die Räume deutlich zu warm sind.
 PAUSE_MILD_K = 4.0
@@ -447,12 +449,18 @@ def _kaelte_text(lage: Lage, k: float, w: Werte) -> str:
     return f" Gedämpfte AT {_zahl(at)}\u202f°C – Absenkung nur {_zahl(k)} K."
 
 
+def vorgabe_begrenzen(wert: float) -> float:
+    """Ein Raumsoll für `3/4`: abgerundet auf 0,5 K, im Bereich der Steuerung."""
+    # Erst auf Millionstel runden, sonst fällt 20,6 − 0,1 = 20,4999… eine Stufe zu tief.
+    return min(VORGABE_MAX, max(VORGABE_MIN, math.floor(round(wert * 2, 6)) / 2))
+
+
 def pause_soll(lage: Lage, w: Werte) -> float | None:
     """Raumsoll der Heizpause: knapp unter der AT der Steuerung, höchstens Rückkehrgrenze + 1 K."""
     if lage.at_steuerung is None:
         return None
     wert = min(grenze(lage, w) - w.hysterese + 1.0, lage.at_steuerung - PAUSE_ABSTAND)
-    return max(VORGABE_MIN, math.floor(wert * 2) / 2)
+    return vorgabe_begrenzen(wert)
 
 
 def _bereit(g: Gedaechtnis, jetzt: datetime, w: Werte) -> bool:
@@ -720,7 +728,7 @@ def _abwesenheit(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
         return Entscheidung(
             Zustand.ABWESEND, (), f"Niemand zu Hause – abgesenkt bis {_uhr(g.absenkung_bis)}.", g
         )
-    ziel = round(soll - ABWESEND_K, 1)
+    ziel = vorgabe_begrenzen(soll - ABWESEND_K)
     bis = nach_minuten(lage.jetzt, MAX_MINUTEN)
     neu = replace(
         ohne_absenkung(g),
@@ -791,7 +799,7 @@ def _sonnentag_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
             ohne_absenkung(g),
         )
     k = sonne_absenkung(lage, w)
-    ziel_soll = round(soll - k, 1)
+    ziel_soll = vorgabe_begrenzen(soll - k)
     abgelaufen = g.absenkung_bis is not None and not absenkung_laeuft(g, lage.jetzt)
     if abgelaufen and g.absenkung_ziel:
         minuten = min(MAX_MINUTEN, _ganze_minuten(lage.jetzt, g.absenkung_ziel))
@@ -877,7 +885,7 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
         )
     minuten = min(MAX_MINUTEN, rest)
     k = sonne_absenkung(lage, w)
-    ziel_soll = round(soll - k, 1)
+    ziel_soll = vorgabe_begrenzen(soll - k)
     neu = replace(
         g,
         absenkung_art=SONNE,
@@ -1033,7 +1041,7 @@ def _abwesend_tiefer(lage: Lage, g: Gedaechtnis, soll: float, ziel: float) -> bo
     # Eine Pause mit höherem Raumsoll ersetzte die tiefere Abwesenheit und heizte mehr.
     laeuft = g.absenkung_art == ABWESEND and g.absenkung_soll is not None
     return (laeuft and ziel >= g.absenkung_soll) or (
-        lage.abwesend and ziel >= round(soll - ABWESEND_K, 1)
+        lage.abwesend and ziel >= vorgabe_begrenzen(soll - ABWESEND_K)
     )
 
 
@@ -1140,7 +1148,7 @@ def _vorausschau_stufe(
     knapp = g.absenkung_bis is None or dauer(lage.jetzt, g.absenkung_bis) < PAUSE_ERNEUERN_REST
     if gleich and not knapp:
         return Entscheidung(zustand, (), _text_stufe(v), g)
-    ziel = pause_soll(lage, w) if art == PAUSE else round(soll - w.absenkung_k, 1)
+    ziel = pause_soll(lage, w) if art == PAUSE else vorgabe_begrenzen(soll - w.absenkung_k)
     if ziel is None:
         return _modell_ohne_vorausschau(lage, g, soll, w) if eigen else None
     minuten = max(MIN_MINUTEN, min(MAX_MINUTEN, _ganze_minuten(lage.jetzt, v.bis)))

@@ -21,6 +21,7 @@ from .regel import (
     Gedaechtnis,
     absenkung_laeuft,
     dauer,
+    vorgabe_begrenzen,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -221,7 +222,9 @@ class Steller:
             vorher = self.stand.betriebswahl_vorher
             return [(OID_BETRIEBSWAHL, str(PROGRAMM_1 if vorher is None else vorher))]
         if aktion.art in ("absenken", "pause", "kurve"):
-            return [(OID_TEMPERATUR, f"{aktion.soll:.1f}"), (OID_DAUER, str(aktion.minuten))]
+            # Die Heizkurve verschiebt in Zehnteln; Absenkung und Pause halten Bereich und Raster.
+            soll = aktion.soll if aktion.art == "kurve" else vorgabe_begrenzen(aktion.soll)
+            return [(OID_TEMPERATUR, f"{soll:.1f}"), (OID_DAUER, str(aktion.minuten))]
         if aktion.art == "absenkung_ende":
             return [(OID_DAUER, "0")]
         raise ValueError(f"Unbekannte Aktion: {aktion.art}")

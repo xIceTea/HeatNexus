@@ -10,6 +10,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+**Automatik**
+- Absenkziele der Automatik bleiben bei mindestens 6 °C und im 0,5-K-Raster der Steuerung.
+
 **Thermostat**
 - Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.
 
