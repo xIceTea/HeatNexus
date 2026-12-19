@@ -52,7 +52,8 @@ NUR_BUS: tuple[str, ...] = ()
 TABELLEN: dict[str, dict[int, str]] = {"58/46": {0: "Nein", 1: "Ja"}}
 
 # Mischermotor und Mischerlaufzeit führt die Herstellerdatei als nicht änderbar.
-NUR_ANZEIGE: tuple[str, ...] = ("58/83", "58/84")
+# „Mischventil vorhanden“ ändert das Bediengerät nur mit einem Neustart des Moduls.
+NUR_ANZEIGE: tuple[str, ...] = ("58/83", "58/84", "60/26")
 
 # Heizprogramme gehören zur Raumregelung (1, 2), Vorlaufprogramme zur Vorlaufregelung (4).
 # Weg fällt nur der Satz der Gegenseite; Pumpenkreis, Fan Coil und Unbekanntes behalten beide.

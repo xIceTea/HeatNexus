@@ -15,6 +15,7 @@
     },
     "error": {
       "cannot_connect": "No response from {adresse}.",
+      "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected - check the password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
@@ -103,7 +104,7 @@
       },
       "reauth_confirm": {
         "title": "Update password",
-        "description": "A controller rejected the login. Select it and enter the password again.",
+        "description": "A controller rejected the login. Select it and enter the password again. If the reset button on the InfoWIN Touch was held for more than 10 seconds, the factory user name and password apply again.",
         "data": {
           "host": "Controller",
           "password": "Password",
@@ -405,6 +406,7 @@
       "already_configured": "This address is already part of this heating system.",
       "steuerung_eingerichtet": "This controller is already set up in “{eintrag}”.",
       "cannot_connect": "No response from {adresse}.",
+      "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected - check the password",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",

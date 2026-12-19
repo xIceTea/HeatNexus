@@ -142,6 +142,11 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# Diese Netze nutzt der Webserver der Steuerung intern; im Heimnetz stören sie die Verbindung.
+_RESERVIERTE_NETZE = tuple(
+    ipaddress.ip_network(n) for n in ("10.254.253.0/24", "10.8.0.0/16", "10.9.0.0/16")
+)
+
 # Die Steuerung meldet sich per mDNS als „mb6620 [00:23:43:…]“; die MAC steht in Klammern.
 _MAC_IM_NAMEN = re.compile(r"\[([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})\]")
 
@@ -164,10 +169,19 @@ async def _verbindung_pruefen(
     except NameUnbekannt:
         return None, "name_unbekannt"
     except CannotConnect:
-        return None, "cannot_connect"
+        return None, "reserviertes_netz" if _im_reservierten_netz(host) else "cannot_connect"
     except Exception:
         _LOGGER.exception("Unerwarteter Fehler beim Verbinden mit %s", netzadresse(host, port))
         return None, "unknown"
+
+
+def _im_reservierten_netz(host: str) -> bool:
+    """Ob die Adresse in einem Netz liegt, das die Steuerung selbst belegt."""
+    try:
+        adresse = ipaddress.ip_address(_host_schluessel(host))
+    except ValueError:
+        return False
+    return any(adresse in netz for netz in _RESERVIERTE_NETZE)
 
 
 def _anzeigename(system: Mapping[str, Any]) -> str:
