@@ -28,6 +28,14 @@ wenn dort Vorabversionen zugelassen sind.
 - Meldungen über misslungenes Laden oder Speichern erscheinen in der eingestellten Sprache.
 - Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
 
+**Einrichtung**
+- Die Umstellung auf dauerhafte Kennungen bricht bei doppelter Zielkennung den Start nicht mehr ab.
+
+**Werte**
+- Ein Wert bleibt nach einer einzelnen Ablehnung durch die Anlage im Abruf.
+- Umlaute und ß in Namen aus der DOS-Codepage CP850 erscheinen richtig.
+- Ohne Uhr der Steuerung rechnet HeatNexus das Alter der Startwerte in Ortszeit.
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
