@@ -29,7 +29,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
 
 **Werte**
-- Meldet ein Fühler nach einem Neustart „nicht angeschlossen“ oder „defekt“, zeigt der Sensor keinen Wert mehr statt des Werts von vorher.
+- Ein Fühler, der nach einem Neustart fehlt oder defekt ist, zeigt keinen alten Wert mehr.
 
 ## [1.18.0-beta.1] - 2026-12-14
 
