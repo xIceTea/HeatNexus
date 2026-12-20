@@ -165,9 +165,9 @@ def test_ein_gesamtzaehler_laeuft_nicht_zurueck(wert):
 
 
 def test_ein_gesamtzaehler_nimmt_einen_hoeheren_wert_an():
-    client = _zaehler_client({"value": "1200", "writeProt": False, "maxValue": "65534"})
+    client = _zaehleranlage("1200")
     asyncio.run(client.update(BETRIEBSSTUNDEN, "1500"))
-    assert client.gelesen == [BETRIEBSSTUNDEN]
+    assert client.gelesen == [BETRIEBSSTUNDEN, BETRIEBSSTUNDEN], "Stand, dann Rücklesung"
     assert client.gesendet == [BETRIEBSSTUNDEN]
 
 
@@ -243,11 +243,110 @@ def test_ein_nachtrag_meldet_seinen_sprung():
     """Gespeicherte Stände ziehen um den Sprung mit; ein gewöhnliches Schreiben meldet keinen."""
     from custom_components.heatnexus.exceptions import WindhagerWriteError
 
-    client = _zaehler_client({"value": "1200", "writeProt": False, "maxValue": "65534"})
-    gemeldet = []
-    client.nach_dem_nachtrag = lambda oid, sprung: gemeldet.append((oid, sprung))
+    client = _zaehleranlage("1200")
     asyncio.run(client.update(BETRIEBSSTUNDEN, "9400"))
-    asyncio.run(client.update("/1/60/0/3/50/0", "1"))
     with pytest.raises(WindhagerWriteError):
         asyncio.run(client.update(BETRIEBSSTUNDEN, "1100"))
-    assert gemeldet == [(BETRIEBSSTUNDEN, 8200)]
+    asyncio.run(client.update("/1/60/0/3/50/0", "1"))
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 8200, "9400")]
+
+
+def _zaehleranlage(
+    stand: str, *, status: int = 200, nimmt_an: bool = True, rundet=None, hoechst="65534"
+):
+    """Eine Anlage mit einem Zähler: Ein angenommener PUT setzt den Stand, den sie danach meldet."""
+    import json
+
+    client = _client(EIN_KESSEL)
+    client.gelesen, client.gemeldet = [], []
+    anlage = {"value": stand, "writeProt": False, "maxValue": hoechst}
+
+    async def lesen(oid):
+        client.gelesen.append(oid)
+        await asyncio.sleep(0)
+        return dict(anlage), 200
+
+    async def put(url, rumpf, oid):
+        client.gesendet.append(oid)
+        await asyncio.sleep(0)
+        if nimmt_an:
+            wert = json.loads(rumpf)["value"]
+            anlage["value"] = rundet(wert) if rundet else wert
+        if status is None:
+            from custom_components.heatnexus.exceptions import WindhagerWriteError, mit_text
+
+            raise mit_text(WindhagerWriteError, "schreiben_nicht_erreichbar", oid=oid, anlage="x")
+        return status, ""
+
+    client._datapoint_lesen, client._put = lesen, put
+    client.nach_dem_nachtrag = lambda oid, sprung, *wert: client.gemeldet.append(
+        (oid, sprung, *wert)
+    )
+    return client
+
+
+@pytest.fixture(autouse=True)
+def _ohne_wartezeit(monkeypatch):
+    """Das Zurücklesen eines Zählers wartet vor jedem Lesen; im Test ohne Pause."""
+    from custom_components.heatnexus.client import transport
+
+    monkeypatch.setattr(transport, "NACHFASS_INTERVALL", 0)
+
+
+def test_zwei_gleichzeitige_nachtraege_verbuchen_den_sprung_einmal():
+    """Zwischen Lesen und PUT kommt kein zweiter Nachtrag desselben Zählers."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("1200")
+
+    async def beide():
+        return await asyncio.gather(
+            client.update(BETRIEBSSTUNDEN, "1500"),
+            client.update(BETRIEBSSTUNDEN, "1500"),
+            return_exceptions=True,
+        )
+
+    ergebnisse = asyncio.run(beide())
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 300, "1500")]
+    assert client.gesendet == [BETRIEBSSTUNDEN]
+    abgewiesen = [e for e in ergebnisse if isinstance(e, WindhagerWriteError)]
+    assert [e.translation_key for e in abgewiesen] == ["zaehler_nur_aufwaerts"]
+
+
+def test_ohne_uebernahme_durch_die_anlage_verschiebt_sich_nichts():
+    """HTTP 200 heißt nur angenommen; verbucht wird, was die Anlage danach meldet."""
+    client = _zaehleranlage("1200", nimmt_an=False)
+    asyncio.run(client.update(BETRIEBSSTUNDEN, "9400"))
+    assert client.gesendet == [BETRIEBSSTUNDEN]
+    assert client.gemeldet == []
+
+
+@pytest.mark.parametrize(
+    ("status", "schluessel"),
+    [(502, "schreiben_ohne_antwort"), (None, "schreiben_nicht_erreichbar")],
+)
+def test_ohne_antwort_zaehlt_der_stand_den_die_anlage_danach_meldet(status, schluessel):
+    """Der Wert steht oft trotzdem; die Meldung an den Nutzer bleibt die Absage."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("1200", status=status)
+    with pytest.raises(WindhagerWriteError) as fehler:
+        asyncio.run(client.update(BETRIEBSSTUNDEN, "9400"))
+    assert fehler.value.translation_key == schluessel
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 8200, "9400")]
+
+
+def test_der_sprung_folgt_der_rundung_der_anlage():
+    """`23/103` führt 0,01 t; verbucht wird der gemeldete Stand, nicht der eingegebene."""
+    verbrauch = "/1/60/0/23/103/0"
+    client = _zaehleranlage("10.00", rundet=lambda wert: f"{float(wert):.2f}", hoechst="655.00")
+    asyncio.run(client.update(verbrauch, "12.345"))
+    assert client.gemeldet == [(verbrauch, 2.35, "12.35")]
+
+
+def test_ein_zu_enger_hoechstwert_unter_dem_stand_gilt_nicht():
+    """Manche Zähler melden den Bereich 0 bis 1 und zählen trotzdem weiter."""
+    client = _zaehleranlage("1200", hoechst="1")
+    asyncio.run(client.update(BETRIEBSSTUNDEN, "1500"))
+    assert client.gesendet == [BETRIEBSSTUNDEN]
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 300, "1500")]
