@@ -8,47 +8,6 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
-### Neu
-
-**Auswertung**
-- AeroWIN: Die Auswertung zeigt Starts je Stunde, Volumenstrom unter Minimum und E-Heizung.
-
-### Geändert
-
-**Einrichtung**
-- Ohne Antwort aus 10.254.253.x, 10.8.x.x oder 10.9.x.x nennt die Einrichtung diese intern belegten Bereiche.
-- „Passwort erneuern“ erinnert daran, dass die Reset-Taste am InfoWIN Touch die Werksanmeldung zurückholt.
-
-**Werte**
-- „Mischventil vorhanden“ und „Hydraulikschema Solar“ sind nur noch Anzeige; die alte Auswahl meldet die Reparatur.
-
-### Behoben
-
-**Automatik**
-- Absenkziele der Automatik bleiben bei mindestens 6 °C und im 0,5-K-Raster der Steuerung.
-
-**Oberfläche**
-- Meldungen über misslungenes Laden oder Speichern erscheinen in der eingestellten Sprache.
-- Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
-
-**Einrichtung**
-- Die Umstellung auf dauerhafte Kennungen bricht bei doppelter Zielkennung den Start nicht mehr ab.
-- Neuere Fassungen von Home Assistant schreiben bei der Gerätesuche keine Abkündigungswarnung mehr ins Protokoll.
-
-**Thermostat**
-- Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.
-
-**Verbindung**
-- Jeder Schreibversuch wartet höchstens 20 Sekunden auf die Anlage.
-- Ein abgewiesenes Passwort beim Schreiben erscheint als Anmeldefehler.
-
-**Werte**
-- Zahlenfelder ohne gemeldeten Bereich nehmen auch Werte unter 0 und über 100 an.
-- Ein Wert bleibt nach einer einzelnen Ablehnung durch die Anlage im Abruf.
-- Umlaute und ß in Namen aus der DOS-Codepage CP850 erscheinen richtig.
-- Ohne Uhr der Steuerung rechnet HeatNexus das Alter der Startwerte in Ortszeit.
-- Ein Fühler, der nach einem Neustart fehlt oder defekt ist, zeigt keinen alten Wert mehr.
-
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
@@ -77,6 +36,9 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 - Der Diagnose-Export zeigt Zustand und Zähler von Modbus TCP.
 - AeroWIN: Wärmemenge Heizen und Energiemenge Kühlen kommen ab Touch 3.6.2 über Modbus TCP.
 
+**Auswertung**
+- AeroWIN: Die Auswertung zeigt Starts je Stunde, Volumenstrom unter Minimum und E-Heizung.
+
 ### Geändert
 
 **Auswertung**
@@ -100,6 +62,11 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 
 **Einrichtung**
 - Der Hilfetext zum Panel nennt, was sonst fehlt.
+- Ohne Antwort aus 10.254.253.x, 10.8.x.x oder 10.9.x.x nennt die Einrichtung diese intern belegten Bereiche.
+- „Passwort erneuern“ erinnert daran, dass die Reset-Taste am InfoWIN Touch die Werksanmeldung zurückholt.
+
+**Werte**
+- „Mischventil vorhanden“ und „Hydraulikschema Solar“ sind nur noch Anzeige; die alte Auswahl meldet die Reparatur.
 
 ### Behoben
 
@@ -117,6 +84,8 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 
 **Oberfläche**
 - „Ansicht bearbeiten“ und die Tasten für Breite, Spalten und Ausblenden springen nicht mehr an den Seitenanfang.
+- Meldungen über misslungenes Laden oder Speichern erscheinen in der eingestellten Sprache.
+- Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
 
 **Schaubild**
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus erscheinen als Wärmeerzeuger.
@@ -129,6 +98,25 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 
 **Werte**
 - BioWIN, FireWIN, LogWIN, VarioWIN: Die Sperre für zwei Kessel gilt auch, wenn einer nur am LON-Bus hängt.
+- Zahlenfelder ohne gemeldeten Bereich nehmen auch Werte unter 0 und über 100 an.
+- Ein Wert bleibt nach einer einzelnen Ablehnung durch die Anlage im Abruf.
+- Umlaute und ß in Namen aus der DOS-Codepage CP850 erscheinen richtig.
+- Ohne Uhr der Steuerung rechnet HeatNexus das Alter der Startwerte in Ortszeit.
+- Ein Fühler, der nach einem Neustart fehlt oder defekt ist, zeigt keinen alten Wert mehr.
+
+**Automatik**
+- Absenkziele der Automatik bleiben bei mindestens 6 °C und im 0,5-K-Raster der Steuerung.
+
+**Einrichtung**
+- Die Umstellung auf dauerhafte Kennungen bricht bei doppelter Zielkennung den Start nicht mehr ab.
+- Neuere Fassungen von Home Assistant schreiben bei der Gerätesuche keine Abkündigungswarnung mehr ins Protokoll.
+
+**Thermostat**
+- Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.
+
+**Verbindung**
+- Jeder Schreibversuch wartet höchstens 20 Sekunden auf die Anlage.
+- Ein abgewiesenes Passwort beim Schreiben erscheint als Anmeldefehler.
 
 ## [1.17.0] - 2026-12-14
 
