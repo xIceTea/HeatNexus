@@ -39,6 +39,17 @@ def test_writable_range_becomes_number(client_module):
     assert _resolve(client_module, meta) == "number"
 
 
+def test_ein_gesamtzaehler_als_sensor_behaelt_seinen_hoechstwert(client_module):
+    """Das Panel prüft einen Nachtrag gegen den Höchstwert; andere Sensoren bleiben ohne Bereich."""
+    meta = {"minValue": "0", "maxValue": "65534", "step": "1"}
+    zaehler = {"type": "sensor", "oid": "/1/60/0/2/81/0", "max": None}
+    anderer = {"type": "sensor", "oid": "/1/60/0/23/100/0", "max": None}
+    for d in (zaehler, anderer):
+        client_module.WindhagerHttpClient._zahlenbereich(d, meta)
+    assert zaehler["max"] == 65534.0
+    assert anderer["max"] is None
+
+
 def test_celsius_value_becomes_temperature(client_module):
     meta = {"writeProt": True, "unit": "°C", "value": "45.7"}
     assert _resolve(client_module, meta) == "temperature"
