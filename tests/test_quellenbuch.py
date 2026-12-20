@@ -169,6 +169,45 @@ async def test_ohne_kesselstatus_fehlt_die_entitaet(hass, monkeypatch):
     assert ergebnis["errors"] == {"quelle": "quelle_fehlt"}
 
 
+async def test_eine_gewaehlte_differenz_wird_nicht_ueberschrieben(hass, monkeypatch):
+    from custom_components.heatnexus import waermequelle
+    from custom_components.heatnexus.const import SUBEINTRAG_QUELLE
+
+    monkeypatch.setattr(waermequelle, "kessel_am_bus", lambda *_: "sensor.leistung")
+    eintrag = _mock_eintrag(hass, {})
+    ablauf = await hass.config_entries.subentries.async_init(
+        (eintrag.entry_id, SUBEINTRAG_QUELLE), context={"source": "user"}
+    )
+    ergebnis = await hass.config_entries.subentries.async_configure(
+        ablauf["flow_id"], {"name": "Quelle", "art": "kessel", "bedingung_art": "differenz"}
+    )
+
+    assert ergebnis["errors"] == {"quelle": "quelle_fehlt"}
+
+
+async def test_beim_aendern_bleibt_die_bedingung(hass, monkeypatch):
+    from custom_components.heatnexus import waermequelle
+    from custom_components.heatnexus.const import SUBEINTRAG_QUELLE
+
+    hass.states.async_set("binary_sensor.brenner", "on")
+    eintrag, regel = await _bis_regel(hass, "kessel")
+    await hass.config_entries.subentries.async_configure(regel["flow_id"], {})
+    felder = []
+    monkeypatch.setattr(
+        waermequelle, "kessel_am_bus", lambda *a: felder.append(a[3:]) or "sensor.leistung"
+    )
+    sub = next(s for s in eintrag.subentries.values() if s.subentry_type == SUBEINTRAG_QUELLE)
+    ablauf = await eintrag.start_subentry_reconfigure_flow(hass, sub.subentry_id)
+    regel = await hass.config_entries.subentries.async_configure(
+        ablauf["flow_id"], {"name": "Quelle", "art": "kessel", "bedingung_art": "zustand"}
+    )
+    await hass.config_entries.subentries.async_configure(regel["flow_id"], {})
+
+    assert felder == []
+    bedingung = eintrag.subentries[sub.subentry_id].data["bedingung"]
+    assert bedingung == {"art": "zustand", "quelle": "binary_sensor.brenner"}
+
+
 async def test_eine_andere_bauart_ohne_entitaet_bekommt_keinen_vorschlag(hass, monkeypatch):
     from custom_components.heatnexus import waermequelle
 
@@ -267,6 +306,19 @@ def test_ohne_stand_heute_gilt_der_letzte_als_vortag():
     assert neu == {"2026-12-20": 0.315, "2026-12-19": 0.3}
 
 
+def test_ein_sack_nach_einer_pause_bleibt_am_heutigen_tag():
+    from custom_components.heatnexus.befund import brennstoff
+
+    # Home Assistant war zwei Tage aus; der Takt schrieb heute den alten Stand fort.
+    zaehler = {"2026-12-17": 0.3}
+    zaehler |= brennstoff.stand_fortschreiben(zaehler, HEUTE)
+    zaehler |= brennstoff.sack_buchen(zaehler, HEUTE, 0.015)
+
+    verbrauch = brennstoff.tagesverbrauch({"weise": "zaehler"}, {}, zaehler)
+    assert verbrauch["2026-12-20"] == 0.015
+    assert sum(verbrauch.values()) == pytest.approx(0.015)
+
+
 def test_der_folgetag_ohne_sack_zaehlt_null():
     from custom_components.heatnexus.befund import brennstoff
 
@@ -357,6 +409,14 @@ def test_die_taste_setzt_den_rest_auf_das_intervall():
     assert eintrag["erledigt"] == [{"tag": "2026-12-20", "quelle": "taste"}]
 
 
+def test_der_rest_steht_hoechstens_auf_dem_intervall():
+    from custom_components.heatnexus.befund import pflege
+
+    assert pflege.laufzeit_stand({}, 800.0, HEUTE, 500.0)["rest"] == 500.0
+    # Kleineres Intervall: Der Rest folgt beim nächsten Takt der neuen Obergrenze.
+    assert pflege.laufzeit_abziehen({"rest": 450.0}, 0.0, HEUTE, 300.0)["rest"] == 300.0
+
+
 def test_der_termin_folgt_der_abnahme():
     from custom_components.heatnexus.befund import form, pflege, quellenziele
 
@@ -418,3 +478,81 @@ async def test_abgewaehlte_entitaeten_verschwinden_still(hass):
     assert weg == 2
     bleiben = {e.unique_id for e in er.async_entries_for_config_entry(register, eintrag.entry_id)}
     assert bleiben == {basis, f"{basis}-brennstoff-sack-15000"}
+
+
+async def test_eine_entfernte_quelle_raeumt_alle_ihre_entitaeten(hass):
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import async_migrate_entry
+    from custom_components.heatnexus.befund import quellenziele
+    from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN
+
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [KESSEL]}})
+    await async_migrate_entry(hass, eintrag)
+    sub = next(iter(eintrag.subentries.values()))
+    register = er.async_get(hass)
+    basis = "SN1-waermequelle-q1"
+    for kennung in quellenziele.kennungen(basis, (15.0, 12.5), 500.0):
+        register.async_get_or_create(
+            "sensor", DOMAIN, kennung, config_entry=eintrag, config_subentry_id=sub.subentry_id
+        )
+
+    hass.config_entries.async_remove_subentry(eintrag, sub.subentry_id)
+    await hass.async_block_till_done()
+
+    assert er.async_entries_for_config_entry(register, eintrag.entry_id) == []
+
+
+def test_der_sparbestand_brennstoff_trifft_die_quelle():
+    from custom_components.heatnexus.befund import laufzeit
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    koordinator = _anlage({**KESSEL, "saecke": [15.0], "reinigung_h": 500.0})
+    basis = "SN1-waermequelle-q1"
+
+    teile = laufzeit.teilkennungen(koordinator, Archiv())
+
+    assert teile["brennstoff"] == {
+        f"{basis}-brennstoff-sack-15000",
+        f"{basis}-brennstoffvorrat",
+        f"{basis}-befund-brennstoff",
+    }
+    assert f"{basis}-pflege-reinigung-rest" in teile["pflege"]
+    assert not any(k.startswith(basis) for k in teile["befund"])
+
+
+@pytest.mark.parametrize(
+    ("zustand", "zaehlt"), [("on", True), ("off", False), ("unavailable", False), (None, False)]
+)
+async def test_nur_eine_eingeschaltete_waermelieferung_zaehlt(hass, zustand, zaehlt):
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.befund.laufzeit import Sammler
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _mock_eintrag(hass, {})
+    eintrag_reg = er.async_get(hass).async_get_or_create(
+        "binary_sensor", DOMAIN, "SN1-waermequelle-q1", config_entry=eintrag
+    )
+    if zustand is not None:
+        hass.states.async_set(eintrag_reg.entity_id, zustand)
+
+    assert Sammler._liefert(SimpleNamespace(hass=hass), "SN1-waermequelle-q1") is zaehlt
+
+
+@pytest.mark.parametrize(("sprache", "text"), [("de", "12,5"), ("en", "12.5"), ("nl", "12,5")])
+def test_der_name_der_sacktaste_folgt_der_sprache_des_eintrags(monkeypatch, sprache, text):
+    from homeassistant.helpers.entity import Entity
+
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+    from custom_components.heatnexus.befund.quellenziele import QuellenZiel
+
+    ziel = QuellenZiel("quelle:sub0", "SN1-waermequelle-q1", "FireWIN", "sub0", (12.5,))
+    taste = be.BrennstoffSack("a", ziel, 12.5)
+    taste.hass = object()
+    monkeypatch.setattr(be, "sprache_des_eintrags", lambda *_: sprache)
+    # Home Assistant liefert die Vorlage mit schon eingesetztem deutschem Gewicht oder roh.
+    for vorlage in ("Sack {gewicht} kg", "Sack 12,5 kg"):
+        monkeypatch.setattr(Entity, "name", property(lambda _s, v=vorlage: v))
+        assert taste.name == f"Sack {text} kg"
+    assert be.gewicht_text(15.0, sprache) == "15"

@@ -10,6 +10,7 @@ from ..const import QUELLE_KESSEL, QUELLE_OFEN
 from .pflege import LAUFZEIT, Pflege
 from .pflegeziele import Ziel
 
+# Brennstoffbuch und Reinigung gibt es nur an Quellen, die Brennstoff verfeuern.
 MIT_BUCH = frozenset({QUELLE_KESSEL, QUELLE_OFEN})
 # Archivschlüssel je Subeintrag: Eine neue Quelle erbt keine Daten einer gelöschten mit gleicher Nummer.
 PRAEFIX = "quelle:"

@@ -70,20 +70,16 @@ def befund_kennung(device_id: str, befund_art: str) -> str | None:
     return f"{device_id}-befund-pflege-{befund_art.removeprefix('pflege_')}"
 
 
-def _zahl(wert: object) -> float | None:
+def zahl(wert: object) -> float | None:
+    """Eine gespeicherte Zahl; Text, Wahrheitswert oder nichts gelten nicht."""
     if isinstance(wert, int | float) and not isinstance(wert, bool):
         return float(wert)
     return None
 
 
-def zahl(wert: object) -> float | None:
-    """Eine gespeicherte Zahl; Text, Wahrheitswert oder nichts gelten nicht."""
-    return _zahl(wert)
-
-
 def hoechst(max_feld: object, gesehen: float | None) -> float | None:
     """Das Intervall: das `max` des Datenpunkts, wenn es eines ist, sonst der größte gesehene Wert."""
-    grenze = _zahl(max_feld)
+    grenze = zahl(max_feld)
     return grenze if grenze is not None and 0 < grenze < OHNE_MAX else gesehen
 
 
@@ -102,9 +98,7 @@ def zurueckgesetzt(alt: float | None, neu: float | None) -> bool:
 def abnahme_je_tag(verlauf: dict[str, float], heute: date) -> tuple[float | None, int]:
     """Abnahme je Kalendertag über die letzten 14 vollen Tage; Sprünge nach oben zählen nicht."""
     grenze, bis = (heute - timedelta(days=FENSTER_TAGE + 1)).isoformat(), heute.isoformat()
-    punkte = sorted(
-        (d, r) for d, r in verlauf.items() if grenze <= d < bis and _zahl(r) is not None
-    )
+    punkte = sorted((d, r) for d, r in verlauf.items() if grenze <= d < bis and zahl(r) is not None)
     if len(punkte) < 2:
         return None, 0
     abnahme = sum(max(0.0, a - b) for (_, a), (_, b) in pairwise(punkte))
@@ -115,7 +109,7 @@ def abnahme_je_tag(verlauf: dict[str, float], heute: date) -> tuple[float | None
 def jahresverlauf(tage_kessel: dict[str, dict[str, Any]], heute: date) -> dict[str, float]:
     """Betriebsstunden je Kalendertag (`MM-TT`) im letzten Jahr; leer, wenn zu wenig Verlauf da ist."""
     grenze = (heute - timedelta(days=VORSCHAU_TAGE)).isoformat()
-    punkte = sorted((d, _zahl(v.get("bh"))) for d, v in tage_kessel.items() if d >= grenze)
+    punkte = sorted((d, zahl(v.get("bh"))) for d, v in tage_kessel.items() if d >= grenze)
     je_tag: dict[str, float] = {}
     for (tag_a, a), (tag_b, b) in pairwise(punkte):
         folgetag = (date.fromisoformat(tag_b) - date.fromisoformat(tag_a)).days == 1
@@ -145,9 +139,9 @@ def _monate(tag: date, monate: int) -> date:
 
 def _hoechst_mit(eintrag: dict[str, Any], rest: float, max_feld: object) -> float | None:
     """Das Intervall nach dem gespeicherten Stand und dem neuen Wert."""
-    alt = _zahl(eintrag.get("rest"))
+    alt = zahl(eintrag.get("rest"))
     return hoechst(
-        max_feld, max(x for x in (_zahl(eintrag.get("hoechst")), rest, alt) if x is not None)
+        max_feld, max(x for x in (zahl(eintrag.get("hoechst")), rest, alt) if x is not None)
     )
 
 
@@ -155,7 +149,7 @@ def erledigt_seit_stand(
     eintrag: dict[str, Any], rest: float | None, max_feld: object, pflege: Pflege
 ) -> bool:
     """Ob der neue Wert gegenüber dem gespeicherten Stand eine erledigte Pflege zeigt."""
-    alt, rest = _zahl(eintrag.get("rest")), _zahl(rest)
+    alt, rest = zahl(eintrag.get("rest")), zahl(rest)
     if rest is None or pflege.weise not in (ZAEHLER, SEIT_SERVICE):
         return False
     if pflege.weise == SEIT_SERVICE:
@@ -166,7 +160,7 @@ def erledigt_seit_stand(
 def _zaehler_fortschreiben(
     eintrag: dict[str, Any], rest: float, heute: date, max_feld: object, pflege: Pflege
 ) -> dict[str, Any]:
-    tag, alt = heute.isoformat(), _zahl(eintrag.get("rest"))
+    tag, alt = heute.isoformat(), zahl(eintrag.get("rest"))
     neu = dict(eintrag) | {"hoechst": _hoechst_mit(eintrag, rest, max_feld)}
     if sprung(alt, rest, neu["hoechst"]):
         neu |= {
@@ -190,7 +184,7 @@ def fortschreiben(
         return dict(eintrag)
     if pflege.weise == SEIT_SERVICE:
         neu = dict(eintrag)
-        if zurueckgesetzt(_zahl(eintrag.get("rest")), rest):
+        if zurueckgesetzt(zahl(eintrag.get("rest")), rest):
             tag = heute.isoformat()
             neu["zuletzt"] = tag
             neu["erledigt"] = erledigt_ergaenzen(eintrag.get("erledigt") or [], tag, "sprung")
@@ -204,10 +198,12 @@ def laufzeit_stand(
 ) -> dict[str, Any]:
     """Den Rest einer Laufzeitpflege setzen und je Tag merken; das Intervall ist die Obergrenze."""
     tag, grenze = heute.isoformat(), (heute - timedelta(days=VERLAUF_TAGE)).isoformat()
+    if (obergrenze := zahl(intervall)) is not None:
+        rest = min(rest, obergrenze)
     verlauf = {**(eintrag.get("verlauf") or {}), tag: rest}
     return dict(eintrag) | {
         "rest": rest,
-        "hoechst": _zahl(intervall),
+        "hoechst": zahl(intervall),
         "verlauf": {d: r for d, r in verlauf.items() if d >= grenze},
     }
 
@@ -216,7 +212,7 @@ def laufzeit_abziehen(
     eintrag: dict[str, Any], stunden: float, heute: date, intervall: object
 ) -> dict[str, Any]:
     """Gezählte Laufzeit vom Rest abziehen, nicht unter null; ohne gesetzten Rest zählt nichts."""
-    if (rest := _zahl(eintrag.get("rest"))) is None:
+    if (rest := zahl(eintrag.get("rest"))) is None:
         return dict(eintrag)
     return laufzeit_stand(eintrag, round(max(rest - stunden, 0.0), 6), heute, intervall)
 
@@ -224,7 +220,7 @@ def laufzeit_abziehen(
 def laufzeit_erledigt(eintrag: dict[str, Any], heute: date, intervall: object) -> dict[str, Any]:
     """Nach der Reinigung: Rest auf das Intervall, heute als Erledigung über die Taste."""
     neu = zuletzt_gesetzt(eintrag, heute.isoformat(), "taste")
-    return laufzeit_stand(neu, _zahl(intervall) or 0.0, heute, intervall)
+    return laufzeit_stand(neu, zahl(intervall) or 0.0, heute, intervall)
 
 
 def _termin(
@@ -263,7 +259,7 @@ def _erledigt(eintrag: dict[str, Any]) -> list[dict[str, str]]:
 def _zaehler(
     art: str, pflege: Pflege, eintrag: dict[str, Any], heute: date, jahr: dict[str, float]
 ) -> form.Befund:
-    rest = _zahl(eintrag.get("rest")) or 0.0
+    rest = zahl(eintrag.get("rest")) or 0.0
     angaben: dict[str, Any] = {
         "rest_h": rest,
         "zuletzt": eintrag.get("zuletzt"),
@@ -278,7 +274,7 @@ def _zaehler(
     angaben |= {"abnahme_je_tag": rate, "vorjahr": bool(jahr)}
     if pflege.weise == LAUFZEIT:
         # Gezählt nur, solange die Quelle als liefernd galt; die Anzeige nennt das.
-        angaben |= {"laufzeit": True, "intervall_h": _zahl(eintrag.get("hoechst"))}
+        angaben |= {"laufzeit": True, "intervall_h": zahl(eintrag.get("hoechst"))}
     if rest <= 0:
         # Ein Zähler auf null sinkt nicht weiter; die fehlende Abnahme heißt hier fällig, nicht Ruhe.
         return _termin(art, heute, heute, BALD_TAGE, angaben, form.BELASTBAR)
@@ -304,7 +300,7 @@ def befund(
         angaben = {"ereignis": True, "erledigt": _erledigt(eintrag)}
         return form.Befund(art, form.UNAUFFAELLIG, stufe=form.BELASTBAR, angaben=angaben)
     if pflege.weise in (ZAEHLER, LAUFZEIT):
-        if _zahl(eintrag.get("rest")) is None:
+        if zahl(eintrag.get("rest")) is None:
             return form.fehlt(art, "pflege")
         return _zaehler(art, pflege, eintrag, heute, jahr or {})
     if not (zuletzt := eintrag.get("zuletzt")):
@@ -313,7 +309,7 @@ def befund(
     datum = date.fromisoformat(zuletzt) + timedelta(days=intervall)
     angaben = {
         "zuletzt": zuletzt,
-        "stunden": _zahl(eintrag.get("rest")),
+        "stunden": zahl(eintrag.get("rest")),
         "erledigt": _erledigt(eintrag),
     }
     return _termin(art, datum, heute, min(BALD_TAGE, intervall // 7), angaben, form.BELASTBAR)
@@ -321,7 +317,7 @@ def befund(
 
 def erledigungen(reihe: list[tuple[str, float]], pflege: Pflege, max_feld: object) -> list[str]:
     """Jeder Tag mit erledigter Pflege in einer Stundenreihe `(JJJJ-MM-TT HH, Wert)`."""
-    werte = [w for _, w in reihe if _zahl(w) is not None]
+    werte = [w for _, w in reihe if zahl(w) is not None]
     hoch = hoechst(max_feld, max(werte) if werte else None)
     tage: list[str] = []
     davor = False

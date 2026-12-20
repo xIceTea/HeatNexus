@@ -28,13 +28,13 @@ from homeassistant.helpers.selector import (
 import voluptuous as vol
 
 from . import bedingung, waermequelle
+from .befund.quellenziele import MIT_BUCH
 from .const import (
     CONF_LABEL,
     CONF_SYSTEMS,
     QUELLE_IM_PUFFER,
     QUELLE_IM_RAUM,
     QUELLE_KESSEL,
-    QUELLE_OFEN,
     QUELLE_SOLAR,
     QUELLEN_ARTEN,
     QUELLEN_MAX,
@@ -54,8 +54,6 @@ ZUSTANDSTEXTE = {"on": "Ein", "off": "Aus"}
 OHNE_WAHL = frozenset({"unavailable", "unknown", "none", ""})
 # Was die Leitung zum Puffer zeigt; ein Ofen heizt den Raum und hat keine.
 LEITUNG_TEMPERATUREN = ("vorlauf", "ruecklauf")
-# Brennstoffbuch und Reinigung gibt es nur an Quellen, die Brennstoff verfeuern.
-MIT_BUCH = frozenset({QUELLE_KESSEL, QUELLE_OFEN})
 SACK_MAX_KG = 1000.0
 SAECKE_MAX = 4
 REINIGUNG_MAX_H = 10000.0
@@ -462,7 +460,10 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
             return {"name": "name_fehlt"}
         if (self._stand.get("bedingung") or {}).get("quelle"):
             return {}
-        if not self._aendern and self._stand.get("art") == QUELLE_KESSEL:
+        # Nur bei der Vorgabe des Formulars oder schon gewählter Schwelle; eine andere Art bleibt.
+        art = (self._stand.get("bedingung") or {}).get("art")
+        vorschlag = art in (bedingung.ART_ZUSTAND, bedingung.ART_SCHWELLE)
+        if not self._aendern and vorschlag and self._stand.get("art") == QUELLE_KESSEL:
             leistung = waermequelle.kessel_am_bus(
                 self.hass, self._get_entry(), self._host, "kesselleistung"
             )

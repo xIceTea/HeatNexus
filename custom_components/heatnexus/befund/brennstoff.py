@@ -173,10 +173,9 @@ def _stand_vor(zaehler: dict[str, float], tag: str) -> float | None:
 def sack_buchen(zaehler: dict[str, float], heute: date, menge: float) -> dict[str, float]:
     """Die Stände, die ein Sack ändert; ohne Stand heute gilt der letzte bekannte als Vortag."""
     tag = heute.isoformat()
-    if tag in zaehler:
-        return {tag: round(zaehler[tag] + menge, 6)}
     basis = _stand_vor(zaehler, tag) or 0.0
-    neu = {tag: round(basis + menge, 6)}
+    # Auch nach dem Fortschreiben: Ohne Vortag verteilte sich der Sack auf die Lücke davor.
+    neu = {tag: round(zaehler.get(tag, basis) + menge, 6)}
     if (vortag := (heute - timedelta(days=1)).isoformat()) not in zaehler:
         neu[vortag] = basis
     return neu
