@@ -36,6 +36,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Kessel**
 - Zähler „heute“ und „seit Start“ lassen sich ohne Fehler einschalten.
 
+**Auswertung**
+- Mit mehreren eingerichteten Anlagen misst die Auswertung jede Anlage nur einmal je Takt.
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche

@@ -556,3 +556,25 @@ def test_der_name_der_sacktaste_folgt_der_sprache_des_eintrags(monkeypatch, spra
         monkeypatch.setattr(Entity, "name", property(lambda _s, v=vorlage: v))
         assert taste.name == f"Sack {text} kg"
     assert be.gewicht_text(15.0, sprache) == "15"
+
+
+async def test_der_takt_eines_eintrags_misst_nur_dessen_sammler(hass):
+    from custom_components.heatnexus.befund.laufzeit import BefundVerwaltung
+
+    gemessen = []
+
+    def sammler(eintrag_id):
+        async def messen(_jetzt):
+            gemessen.append(eintrag_id)
+
+        return SimpleNamespace(
+            entry=SimpleNamespace(entry_id=eintrag_id), messen=messen, melden=lambda: None
+        )
+
+    verwaltung = BefundVerwaltung(hass)
+    verwaltung.sammler = {"a": sammler("e1"), "b": sammler("e2")}
+
+    await verwaltung._takt("e1", None)
+
+    # Liefe der Takt über alle Einträge, zählte die Laufzeit je weiterem Eintrag einmal mehr.
+    assert gemessen == ["e1"]

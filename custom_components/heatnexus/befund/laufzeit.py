@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from functools import partial
 import logging
 import time
 from typing import Any
@@ -914,7 +915,8 @@ class BefundVerwaltung:
             sammler.aktualisieren()
         async_dispatcher_send(self.hass, SIGNAL_NEU.format(entry.entry_id))
         if entry.entry_id not in self._abmelden:
-            self._abmelden[entry.entry_id] = async_track_time_interval(self.hass, self._takt, TAKT)
+            takt = partial(self._takt, entry.entry_id)
+            self._abmelden[entry.entry_id] = async_track_time_interval(self.hass, takt, TAKT)
 
     def _nachbarn(self, sammler: Sammler) -> Any:
         eintrag = sammler.entry.entry_id
@@ -922,8 +924,10 @@ class BefundVerwaltung:
             s for s in self.sammler.values() if s.entry.entry_id == eintrag and s is not sammler
         ]
 
-    async def _takt(self, jetzt: datetime) -> None:
-        for sammler in list(self.sammler.values()):
+    async def _takt(self, eintrag_id: str, jetzt: datetime) -> None:
+        # Jeder Eintrag hat seinen Takt; liefe er über alle, zählte die Laufzeit je Eintrag mehrfach.
+        eigene = [s for s in self.sammler.values() if s.entry.entry_id == eintrag_id]
+        for sammler in eigene:
             try:
                 await sammler.messen(jetzt)
                 sammler.melden()
