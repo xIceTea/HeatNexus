@@ -1,6 +1,6 @@
 /**
  * Farben der Spuren und Bilder in der Auswertung: eine Menge in der Mengenfarbe, eine Bewertung in
- * Grün und Gelb, nirgends Rot.
+ * Grün, Gelb, Blau (zu kalt) und Orange (zu warm), nirgends Rot.
  *
  * Aufruf: `node befund-spurfarben.mjs <panel.js>`. Ausgabe: je Kennwert die Töne seiner Spur und
  * die Klassen der Balken und Punkte im Fenster.
@@ -51,6 +51,7 @@ const fenster = {
   abgas: klassen(lang("abgas", (i) => 50 + i), "rect"),
   arbeitszahl: klassen(lang("arbeitszahl", (i) => 0.3 + i / 100), "rect"),
   energie: klassen(element._befundBild(kennwerte.energie), "circle"),
+  naechte: klassen(element._befundBild(befund("naechte", { naechte: tage(20, (i) => [0.2, 1.4, -1.1][i % 3]) })), "circle"),
 };
 
 process.stdout.write(JSON.stringify({ spuren, fenster }, null, 2), () => process.exit(0));

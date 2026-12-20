@@ -10,6 +10,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+**Auswertung**
+- Zu kalte Räume und Nächte erscheinen blau, zu warme orange ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+- Das Fenster eines Kennwerts ist breiter ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+
 **Diagnose**
 - Der Diagnose-Export nennt die Produktkennung des Bediengeräts.
 
