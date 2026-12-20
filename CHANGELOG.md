@@ -25,6 +25,11 @@ wenn dort Vorabversionen zugelassen sind.
 **Diagnose**
 - Der Diagnose-Export nennt die Produktkennung des Bediengeräts.
 
+### Behoben
+
+**Kessel**
+- Zähler „heute“ und „seit Start“ lassen sich ohne Fehler einschalten.
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche

@@ -491,3 +491,9 @@ def test_ein_nachtrag_der_starts_beginnt_keinen_neuen_lauf(sensoren):
     assert entity.native_value == 4
     _fortschreiben(entity, koordinator, "1204", starts="6041")
     assert entity.native_value == 0
+
+
+def test_eine_frisch_eingeschaltete_ableitung_hat_noch_keinen_bezugspunkt(sensoren):
+    """Ohne gespeicherten Zustand und vor dem ersten Abruf steht nur der leere Bezugspunkt da."""
+    entity, _ = _ableitung(sensoren, {}, type="zaehler_heute")
+    assert entity.extra_state_attributes == {"basis": None, "marke": None, "last_reset": None}

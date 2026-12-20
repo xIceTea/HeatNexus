@@ -32,6 +32,8 @@ class WindhagerAbleitungSensor(MitWaehrung, WindhagerEntity, SensorEntity):
     """
 
     _attr_state_class = SensorStateClass.TOTAL
+    # Vor dem ersten Bezugspunkt gibt es keinen; ohne Vorgabe scheitert das erste Schreiben.
+    _attr_last_reset: datetime | None = None
     # Angaben für den Neustart, nicht für den Verlauf: Sie ändern sich bei
     # jedem Abruf. Angezeigt werden sie weiterhin, den Stand nach einem
     # Neustart holt `RestoreEntity` und nicht die Datenbank.
