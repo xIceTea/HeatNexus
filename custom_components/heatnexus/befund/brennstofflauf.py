@@ -6,8 +6,8 @@ from datetime import date
 from typing import Any
 
 from ..helpers import get_oid_value
-from . import brennstoff, lagerraum
-from .abgaslauf import ziele_von
+from . import brennstoff, lagerraum, quellenziele
+from .abgaslauf import ziele_von as kesselziele
 from .abgasziele import BRENNSTOFF_PUROWIN, AbgasZiel
 from .auswertung import Brennstoffgeraet
 from .pflegelauf import beschreibungen, beschrieben, geraetename
@@ -16,6 +16,11 @@ HEIZWERT_BIOWIN = "/43/104/0"
 NENN = ("/39/61/0", "/11/2/0")
 # Der Hybridmanager führt den Wirkungsgrad des Pelletskessels für seinen Kostenvergleich.
 WIRKUNGSGRAD_HYBRID = "/54/2/0"
+
+
+def ziele_von(coordinator: Any) -> list[Any]:
+    """Kessel mit Abgaswächter und Wärmequellen, an denen der Nutzer Säcke zählt."""
+    return [*kesselziele(coordinator), *quellenziele.brennstoff(coordinator)]
 
 
 def _wirkungsgrad(coordinator: Any) -> float | None:
@@ -30,7 +35,7 @@ def abruf(coordinator: Any) -> set[str]:
     """Was Vorgabe und Zählerstand lesen; auch ohne eingeschaltete Entität, soweit beschrieben."""
     adressen = {
         f"{z.prefix}{a}"
-        for z in ziele_von(coordinator)
+        for z in kesselziele(coordinator)
         for a in (BRENNSTOFF_PUROWIN, HEIZWERT_BIOWIN, *NENN, brennstoff.ZAEHLER.get(z.fct_type))
         if a
     }
@@ -42,8 +47,10 @@ def abruf(coordinator: Any) -> set[str]:
     return {oid for oid in adressen if beschrieben(coordinator, oid)}
 
 
-def vorgabe(coordinator: Any, z: AbgasZiel) -> dict[str, Any]:
+def vorgabe(coordinator: Any, z: Any) -> dict[str, Any]:
     """Art, Weise und Werte, die die Anlage selbst meldet; eingetragene Werte gehen vor."""
+    if isinstance(z, quellenziele.QuellenZiel):
+        return dict(quellenziele.VORGABE)
 
     def wert(adresse: str) -> float | None:
         return get_oid_value(coordinator, adresse, z.prefix)
@@ -69,11 +76,14 @@ def vorgabe(coordinator: Any, z: AbgasZiel) -> dict[str, Any]:
 
 
 def messen(coordinator: Any, archiv: Any, heute: date) -> None:
-    """Den Zählerstand je Tag merken, wo die Steuerung den Brennstoff zählt."""
-    for z in ziele_von(coordinator):
+    """Den Zählerstand je Tag merken, wo die Steuerung den Brennstoff zählt; Säcke fortschreiben."""
+    for z in kesselziele(coordinator):
         adresse = brennstoff.ZAEHLER.get(z.fct_type)
         if adresse and (wert := get_oid_value(coordinator, adresse, z.prefix)) is not None:
             archiv.zaehler_setzen(z.prefix, heute.isoformat(), wert)
+    for q in quellenziele.brennstoff(coordinator):
+        for tag, wert in brennstoff.stand_fortschreiben(archiv.zaehler(q.prefix), heute).items():
+            archiv.zaehler_setzen(q.prefix, tag, wert)
 
 
 def geraete(coordinator: Any) -> list[Brennstoffgeraet]:
@@ -101,6 +111,8 @@ def kennungen(coordinator: Any) -> dict[str, str]:
         gefunden[f"{z.device_id}-brennstoffvorrat"] = "number"
         if art := einstellung(coordinator, z):
             gefunden[f"{z.device_id}-brennstoff-{art}"] = "number"
+    for q in quellenziele.brennstoff(coordinator):
+        gefunden |= {quellenziele.sack_kennung(q.device_id, kg): "button" for kg in q.saecke}
     return gefunden
 
 
@@ -135,5 +147,8 @@ def liefern(
         lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler), klemmen=False
     )
     neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell, preis, notiz, tag, saecke)
+    if lager.get("von_hand"):
+        # Was heute schon gezählt war, lag vor der Lieferung; `bestand` zieht nur den Rest des Tages ab.
+        neu["seit_gezaehlt"] = roh.get(heute.isoformat(), 0.0)
     # Werte der Anlage bleiben Vorgabe; ins Lager kommt nur, was eingetragen oder gelernt ist.
     archiv.lager_setzen(prefix, {k: v for k, v in neu.items() if k in eigen or k not in vorgabe_})

@@ -985,6 +985,12 @@
       },
       "verdampfer_erledigt": {
         "name": "Verdampfer gereinigt"
+      },
+      "brennstoff_sack": {
+        "name": "Sack {gewicht} kg eingefüllt"
+      },
+      "pflege_reinigung_erledigt": {
+        "name": "Reinigung erledigt"
       }
     },
     "date": {
@@ -1016,6 +1022,9 @@
       },
       "brennstoff_fuellmenge": {
         "name": "Füllmenge je Anheizvorgang"
+      },
+      "pflege_reinigung_rest": {
+        "name": "Betriebsstunden bis Reinigung"
       }
     }
   },
@@ -1171,7 +1180,7 @@
             "quelle": "Entität"
           },
           "data_description": {
-            "quelle": "Der Wert, der über die Quelle entscheidet.",
+            "quelle": "Der Wert, der über die Quelle entscheidet. HeatNexus nimmt die Kesselleistung vom Bus, wenn das Feld bei einem Kessel am Pufferlademodul leer bleibt.",
             "temperatur": "Das Schaubild zeigt diesen Wert in der Zeichnung der Quelle, zum Beispiel die Kollektortemperatur einer Solaranlage.",
             "name": "Unter diesem Namen erscheint die Quelle in HeatNexus.",
             "art": "Legt fest, wie die Quelle im Schaubild gezeichnet wird. Ein Ofen heizt den Raum und hat deshalb keine Leitung zum Puffer. Seinen Bereich legst du nach dem Anlegen an seinem Gerät fest. Daran erkennt die Automatik die Räume, die er heizt.",
@@ -1188,7 +1197,9 @@
             "aus": "Ausschaltwert",
             "pumpe": "Pumpe im Schaubild zeigen",
             "vorlauf": "Vorlauftemperatur",
-            "ruecklauf": "Rücklauftemperatur"
+            "ruecklauf": "Rücklauftemperatur",
+            "saecke": "Säcke zählen",
+            "reinigung_h": "Reinigung nach Betriebsstunden"
           },
           "data_description": {
             "zustaende": "Nur diese Zustände gelten als liefernd, jeder andere als aus. Fehlende Zustände lassen sich in der Liste ergänzen.",
@@ -1197,13 +1208,17 @@
             "aus": "Erst darunter gilt sie wieder als aus. Leer heißt: derselbe Wert.",
             "pumpe": "Zeichnet ein Laufrad in die Leitung der Quelle, solange sie liefert.",
             "vorlauf": "Das Schaubild zeigt sie mit der Beschriftung „Vorlauf“.",
-            "ruecklauf": "Das Schaubild zeigt sie mit der Beschriftung „Rücklauf“."
+            "ruecklauf": "Das Schaubild zeigt sie mit der Beschriftung „Rücklauf“.",
+            "saecke": "Sackgrößen in kg, getrennt durch Strichpunkt, zum Beispiel 15; 12,5. Je Größe entsteht eine Taste, die einen eingefüllten Sack bucht. Leer heißt aus.",
+            "reinigung_h": "Intervall bis zur Reinigung in Stunden, wie es das Gerät angibt. HeatNexus zählt nur die Zeit, in der die Wärmelieferung an ist; Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Leer heißt aus."
           }
         }
       },
       "error": {
         "name_fehlt": "Die Quelle braucht einen Namen.",
-        "bedingung_unvollstaendig": "Die Bedingung ist unvollständig. Schwelle und Differenz brauchen einen Einschaltwert, die Differenz zusätzlich eine zweite Entität."
+        "bedingung_unvollstaendig": "Die Bedingung ist unvollständig. Schwelle und Differenz brauchen einen Einschaltwert, die Differenz zusätzlich eine zweite Entität.",
+        "saecke_ungueltig": "Sackgrößen sind Zahlen über 0 bis 1000 kg, höchstens vier, getrennt durch Strichpunkt.",
+        "quelle_fehlt": "Wähle die Entität, an der man die Quelle erkennt."
       },
       "abort": {
         "reconfigure_successful": "Die Wärmequelle wurde geändert.",
@@ -1403,6 +1418,9 @@
     },
     "zaehler_dazu_positiv": {
       "message": "Der Betrag unter „Erhöhen um“ muss über null liegen."
+    },
+    "sack_nicht_zurueck": {
+      "message": "Heute ist kein Sack dieser Größe gebucht, der sich zurücknehmen ließe."
     }
   },
   "services": {
@@ -1589,6 +1607,10 @@
           "description": "Der Betrag in der Einheit des Zählers, um den der aktuelle Stand steigt, etwa 8200 h. Nur ausfüllen, wenn „Wert“ leer bleibt."
         }
       }
+    },
+    "brennstoff_sack_zuruecknehmen": {
+      "name": "Sack zurücknehmen",
+      "description": "Nimmt einen heute gebuchten Sack dieser Größe zurück, etwa nach einem Fehldruck."
     }
   }
 }

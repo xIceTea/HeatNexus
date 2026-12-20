@@ -40,6 +40,7 @@ from . import (
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
 from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
+from .befund.brennstoff_entitaeten import dienst_anmelden_taste as sackdienste
 from .befund.laufzeit import befund_holen
 from .befund.laufzeit import eintrag_entfernt as befund_entfernen
 from .befund.pflege_entitaeten import dienst_anmelden as pflegedienste
@@ -146,6 +147,7 @@ ENTITAETSDIENSTE = {
     Platform.SENSOR: sensordienste,
     Platform.NUMBER: brennstoffdienste,
     Platform.DATE: pflegedienste,
+    Platform.BUTTON: sackdienste,
 }
 
 

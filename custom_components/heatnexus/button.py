@@ -10,8 +10,11 @@ from homeassistant.core import HomeAssistant
 
 from .automatik.entitaeten import TASTEN_ARTEN
 from .automatik.entitaeten import anmelden as automatik_anmelden
+from .befund.brennstoff_entitaeten import anmelden_taste as sack_anmelden
+from .befund.brennstoff_entitaeten import dienst_anmelden_taste
 from .befund.pflege_entitaeten import anmelden_taste
 from .befund.waermepumpe_entitaeten import anmelden_taste as verdampfer_taste
+from .dienste import an_der_plattform_anmelden
 from .entity import WindhagerEntity, async_setup_entities
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
@@ -34,6 +37,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     )
     anmelden_taste(hass, entry, async_add_entities)
     verdampfer_taste(hass, entry, async_add_entities)
+    sack_anmelden(hass, entry, async_add_entities)
+    an_der_plattform_anmelden(dienst_anmelden_taste)
 
 
 class WindhagerButton(WindhagerEntity, ButtonEntity):

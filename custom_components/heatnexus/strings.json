@@ -985,6 +985,12 @@
       },
       "verdampfer_erledigt": {
         "name": "Evaporator cleaned"
+      },
+      "brennstoff_sack": {
+        "name": "Bag of {gewicht} kg filled in"
+      },
+      "pflege_reinigung_erledigt": {
+        "name": "Cleaning done"
       }
     },
     "date": {
@@ -1016,6 +1022,9 @@
       },
       "brennstoff_fuellmenge": {
         "name": "Fill quantity per firing"
+      },
+      "pflege_reinigung_rest": {
+        "name": "Operating hours until cleaning"
       }
     }
   },
@@ -1171,7 +1180,7 @@
             "quelle": "Entity"
           },
           "data_description": {
-            "quelle": "The value that decides about the source.",
+            "quelle": "The value that decides about the source. For a boiler at the buffer charging module, HeatNexus uses the boiler output from the bus if the field stays empty.",
             "temperatur": "The diagram shows this value in the drawing of the source, for example the collector temperature of a solar system.",
             "name": "The source appears under this name in HeatNexus.",
             "art": "Sets how the source is drawn in the diagram. A stove heats the room and therefore has no pipe to the accumulator tank. Set its area on its device after creating it. The automation uses it to identify the rooms it heats.",
@@ -1188,7 +1197,9 @@
             "aus": "Switch-off value",
             "pumpe": "Show pump in the diagram",
             "vorlauf": "Flow temperature",
-            "ruecklauf": "Return temperature"
+            "ruecklauf": "Return temperature",
+            "saecke": "Count bags",
+            "reinigung_h": "Cleaning after operating hours"
           },
           "data_description": {
             "zustaende": "Only these states count as delivering, every other one as off. Missing states can be added to the list.",
@@ -1197,13 +1208,17 @@
             "aus": "Only below this it counts as off again. Empty means the same value.",
             "pumpe": "Draws an impeller in the pipe of the source while it delivers heat.",
             "vorlauf": "The diagram shows it labelled “Flow”.",
-            "ruecklauf": "The diagram shows it labelled “Return”."
+            "ruecklauf": "The diagram shows it labelled “Return”.",
+            "saecke": "Bag sizes in kg, separated by semicolons, for example 15; 12.5. Each size gets a button that books one filled-in bag. Empty means off.",
+            "reinigung_h": "Interval until cleaning in hours, as stated by the appliance. HeatNexus counts only the time in which heat delivery is on; times without Home Assistant are missing. Newer FireWIN boilers calculate cleaning from the fuel quantity, so the counter is an approximation. Empty means off."
           }
         }
       },
       "error": {
         "name_fehlt": "The source needs a name.",
-        "bedingung_unvollstaendig": "The condition is incomplete. Threshold and difference need a switch-on value, difference also a second entity."
+        "bedingung_unvollstaendig": "The condition is incomplete. Threshold and difference need a switch-on value, difference also a second entity.",
+        "saecke_ungueltig": "Bag sizes are numbers above 0 up to 1000 kg, at most four, separated by semicolons.",
+        "quelle_fehlt": "Choose the entity that shows whether the source is running."
       },
       "abort": {
         "reconfigure_successful": "The heat source was changed.",
@@ -1403,6 +1418,9 @@
     },
     "zaehler_dazu_positiv": {
       "message": "The amount in “Increase by” must be above zero."
+    },
+    "sack_nicht_zurueck": {
+      "message": "No bag of this size was booked today that could be taken back."
     }
   },
   "services": {
@@ -1589,6 +1607,10 @@
           "description": "The amount in the unit of the counter by which the current reading rises, for example 8200 h. Only fill in if “Value” stays empty."
         }
       }
+    },
+    "brennstoff_sack_zuruecknehmen": {
+      "name": "Take back bag",
+      "description": "Takes back a bag of this size booked today, for example after a mistaken press."
     }
   }
 }

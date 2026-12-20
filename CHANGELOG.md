@@ -14,6 +14,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Aktion „Zählerstand nachtragen“ stellt einen verlorenen Gesamtzähler wieder her, als Endstand oder Zuschlag ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Im Reiter „Wartung“ öffnet ein Stift am Gesamtzähler das Fenster „Zählerstand nachtragen“ ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 
+**Wärmequellen**
+- Kessel und Ofen zählen eingefüllte Säcke per Taste und führen den Vorrat ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Kessel und Ofen zählen die Reinigung nach Betriebsstunden, solange sie Wärme liefern ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Ein neuer Kessel am Pufferlademodul nimmt die Kesselleistung als Bedingung ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+
 ### Geändert
 
 **Kessel**

@@ -19,6 +19,8 @@ KALENDER = "kalender"
 EREIGNIS = "ereignis"
 # Wert der Betriebsart `2/59` für die Kaminkehrerfunktion.
 KAMINKEHRER_WERT = 9
+# Eine Pflege nach gezählter Laufzeit einer Wärmequelle; der Rest sinkt, solange sie Wärme liefert.
+LAUFZEIT = "laufzeit"
 ARTEN = ("reinigung", "hauptreinigung", "wartung", "asche", "jahresreinigung")
 FENSTER_TAGE = 14
 VERLAUF_TAGE = 30
@@ -72,6 +74,11 @@ def _zahl(wert: object) -> float | None:
     if isinstance(wert, int | float) and not isinstance(wert, bool):
         return float(wert)
     return None
+
+
+def zahl(wert: object) -> float | None:
+    """Eine gespeicherte Zahl; Text, Wahrheitswert oder nichts gelten nicht."""
+    return _zahl(wert)
 
 
 def hoechst(max_feld: object, gesehen: float | None) -> float | None:
@@ -192,6 +199,34 @@ def fortschreiben(
     return neu | {"rest": rest}
 
 
+def laufzeit_stand(
+    eintrag: dict[str, Any], rest: float, heute: date, intervall: object
+) -> dict[str, Any]:
+    """Den Rest einer Laufzeitpflege setzen und je Tag merken; das Intervall ist die Obergrenze."""
+    tag, grenze = heute.isoformat(), (heute - timedelta(days=VERLAUF_TAGE)).isoformat()
+    verlauf = {**(eintrag.get("verlauf") or {}), tag: rest}
+    return dict(eintrag) | {
+        "rest": rest,
+        "hoechst": _zahl(intervall),
+        "verlauf": {d: r for d, r in verlauf.items() if d >= grenze},
+    }
+
+
+def laufzeit_abziehen(
+    eintrag: dict[str, Any], stunden: float, heute: date, intervall: object
+) -> dict[str, Any]:
+    """Gezählte Laufzeit vom Rest abziehen, nicht unter null; ohne gesetzten Rest zählt nichts."""
+    if (rest := _zahl(eintrag.get("rest"))) is None:
+        return dict(eintrag)
+    return laufzeit_stand(eintrag, round(max(rest - stunden, 0.0), 6), heute, intervall)
+
+
+def laufzeit_erledigt(eintrag: dict[str, Any], heute: date, intervall: object) -> dict[str, Any]:
+    """Nach der Reinigung: Rest auf das Intervall, heute als Erledigung über die Taste."""
+    neu = zuletzt_gesetzt(eintrag, heute.isoformat(), "taste")
+    return laufzeit_stand(neu, _zahl(intervall) or 0.0, heute, intervall)
+
+
 def _termin(
     art: str, datum: date, heute: date, bald: int, angaben: dict[str, Any], stufe: str
 ) -> form.Befund:
@@ -241,6 +276,9 @@ def _zaehler(
     rate, tage = abnahme_je_tag(eintrag.get("verlauf") or {}, heute)
     stufe = form.stufe(tage, **STUFEN)
     angaben |= {"abnahme_je_tag": rate, "vorjahr": bool(jahr)}
+    if pflege.weise == LAUFZEIT:
+        # Gezählt nur, solange die Quelle als liefernd galt; die Anzeige nennt das.
+        angaben |= {"laufzeit": True, "intervall_h": _zahl(eintrag.get("hoechst"))}
     if rest <= 0:
         # Ein Zähler auf null sinkt nicht weiter; die fehlende Abnahme heißt hier fällig, nicht Ruhe.
         return _termin(art, heute, heute, BALD_TAGE, angaben, form.BELASTBAR)
@@ -265,7 +303,7 @@ def befund(
     if pflege.weise == EREIGNIS:
         angaben = {"ereignis": True, "erledigt": _erledigt(eintrag)}
         return form.Befund(art, form.UNAUFFAELLIG, stufe=form.BELASTBAR, angaben=angaben)
-    if pflege.weise == ZAEHLER:
+    if pflege.weise in (ZAEHLER, LAUFZEIT):
         if _zahl(eintrag.get("rest")) is None:
             return form.fehlt(art, "pflege")
         return _zaehler(art, pflege, eintrag, heute, jahr or {})

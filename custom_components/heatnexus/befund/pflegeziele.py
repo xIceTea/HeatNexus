@@ -9,12 +9,16 @@ from .pflege import KALENDERPFLEGE, PFLEGE, Pflege
 
 @dataclass(frozen=True)
 class Ziel:
-    """Eine Pflege an einem Gerät; `max_feld` ist das `max` des Datenpunkts."""
+    """Eine Pflege an einem Gerät; `max_feld` ist das `max` des Datenpunkts.
+
+    An einer Wärmequelle ist `max_feld` das Intervall, `subentry_id` ihr Subeintrag.
+    """
 
     prefix: str
     device_id: str
     pflege: Pflege
     max_feld: object = None
+    subentry_id: str | None = None
 
 
 def praefix(oid: str) -> str | None:

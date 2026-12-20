@@ -7,6 +7,8 @@ gewählten Art und, außer beim Ofen, die Leitung im Schaubild. Die Regel selbst
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+import math
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
@@ -21,6 +23,7 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
 )
 import voluptuous as vol
 
@@ -31,6 +34,7 @@ from .const import (
     QUELLE_IM_PUFFER,
     QUELLE_IM_RAUM,
     QUELLE_KESSEL,
+    QUELLE_OFEN,
     QUELLE_SOLAR,
     QUELLEN_ARTEN,
     QUELLEN_MAX,
@@ -50,6 +54,13 @@ ZUSTANDSTEXTE = {"on": "Ein", "off": "Aus"}
 OHNE_WAHL = frozenset({"unavailable", "unknown", "none", ""})
 # Was die Leitung zum Puffer zeigt; ein Ofen heizt den Raum und hat keine.
 LEITUNG_TEMPERATUREN = ("vorlauf", "ruecklauf")
+# Brennstoffbuch und Reinigung gibt es nur an Quellen, die Brennstoff verfeuern.
+MIT_BUCH = frozenset({QUELLE_KESSEL, QUELLE_OFEN})
+SACK_MAX_KG = 1000.0
+SAECKE_MAX = 4
+REINIGUNG_MAX_H = 10000.0
+# Leistung am Bus in 0,5-%-Schritten; die Schwelle prüft „mindestens“, 0,5 heißt also „über 0“.
+LEISTUNG_EIN = 0.5
 
 
 def quellen_schema(vorhanden: Mapping[str, Any]) -> vol.Schema:
@@ -78,7 +89,8 @@ def quellen_schema(vorhanden: Mapping[str, Any]) -> vol.Schema:
                     translation_key="bedingungsart",
                 )
             ),
-            vol.Required(
+            # Freiwillig: Ein Kessel am Modul bekommt ohne Wahl die Kesselleistung vom Bus.
+            vol.Optional(
                 "quelle", description={"suggested_value": regel.get("quelle")}
             ): EntitySelector(),
         }
@@ -102,6 +114,65 @@ def leitung_schema(vorhanden: Mapping[str, Any]) -> vol.Schema:
             },
         }
     )
+
+
+def saecke_lesen(roh: Any) -> tuple[float, ...] | None:
+    """Sackgrößen in kg aus `15; 12,5`; leer heißt keine, `None` eine Angabe, die keine ist."""
+    if isinstance(roh, list | tuple):
+        teile = [str(teil) for teil in roh]
+    else:
+        teile = re.split(r"[;\s]+", str(roh or "").strip())
+    groessen: list[float] = []
+    for teil in (teil for teil in teile if teil):
+        try:
+            kg = float(teil.replace(",", "."))
+        except ValueError:
+            return None
+        if not math.isfinite(kg) or not 0 < kg <= SACK_MAX_KG:
+            return None
+        if kg not in groessen:
+            groessen.append(kg)
+    return tuple(groessen) if len(groessen) <= SAECKE_MAX else None
+
+
+def saecke_text(roh: Any) -> str | None:
+    """Gespeicherte Sackgrößen als Text des Formulars; ein eingegebener Text bleibt, wie er ist."""
+    if isinstance(roh, str) or not roh:
+        return roh or None
+    return "; ".join(f"{kg:g}".replace(".", ",") for kg in roh)
+
+
+def buch_schema(vorhanden: Mapping[str, Any]) -> vol.Schema:
+    """Säcke zählen und Reinigung nach Betriebsstunden; leer heißt aus."""
+    return vol.Schema(
+        {
+            vol.Optional(
+                "saecke", description={"suggested_value": saecke_text(vorhanden.get("saecke"))}
+            ): TextSelector(),
+            vol.Optional(
+                "reinigung_h", description={"suggested_value": vorhanden.get("reinigung_h")}
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=1,
+                    max=REINIGUNG_MAX_H,
+                    step=1,
+                    unit_of_measurement="h",
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+        }
+    )
+
+
+def _buch(art: Any, user_input: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """Die Felder des Brennstoffbuchs; eine andere Bauart verliert beide."""
+    if art not in MIT_BUCH:
+        return dict.fromkeys(waermequelle.BUCH_FELDER), {}
+    saecke = saecke_lesen(user_input.get("saecke"))
+    if saecke is None:
+        return {}, {"saecke": "saecke_ungueltig"}
+    stunden = user_input.get("reinigung_h")
+    return {"saecke": list(saecke) or None, "reinigung_h": float(stunden) if stunden else None}, {}
 
 
 def hat_leitung(art: Any) -> bool:
@@ -205,6 +276,7 @@ def eingabe_als_stand(user_input: Mapping[str, Any]) -> dict[str, Any]:
         "art": user_input.get("art", QUELLE_SOLAR),
         "temperatur": user_input.get("temperatur") or None,
         **_leitung(user_input),
+        **{feld: user_input[feld] for feld in waermequelle.BUCH_FELDER if feld in user_input},
         "bedingung": {
             "art": user_input.get("bedingung_art"),
             "quelle": user_input.get("quelle"),
@@ -240,6 +312,7 @@ def stand_als_eingabe(stand: Mapping[str, Any]) -> dict[str, Any]:
         "art": stand.get("art", QUELLE_SOLAR),
         "pumpe": bool(stand.get("pumpe", False)),
         **{feld: stand.get(feld) for feld in QUELLEN_TEMPERATUREN},
+        **{feld: stand.get(feld) for feld in waermequelle.BUCH_FELDER},
         "bedingung_art": regel.get("art"),
         "quelle": regel.get("quelle"),
         "gegen": regel.get("gegen"),
@@ -265,6 +338,9 @@ def quelle_aus_eingabe(
     if not bedingung.vollstaendig(regel):
         return None, {"base": "bedingung_unvollstaendig"}
     art = user_input.get("art", QUELLE_SOLAR)
+    buch, fehler = _buch(art, user_input)
+    if fehler:
+        return None, fehler
     temperaturen = _temperaturen(user_input)
     if not hat_leitung(art):
         temperaturen.update(dict.fromkeys(LEITUNG_TEMPERATUREN))
@@ -276,6 +352,7 @@ def quelle_aus_eingabe(
         "art": art,
         "pumpe": hat_leitung(art) and bool(user_input.get("pumpe", False)),
         **temperaturen,
+        **buch,
         "bedingung": waermequelle.bedingung_pruefen(regel),
     }, {}
 
@@ -367,9 +444,9 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
                 self._stand["temperatur"] = waermequelle.kessel_am_bus(
                     self.hass, self._get_entry(), self._host
                 )
-            if str(self._stand.get("name") or "").strip():
+            errors = self._quelle_pruefen()
+            if not errors:
                 return await self.async_step_regel()
-            errors = {"name": "name_fehlt"}
             vorhanden = self._stand
 
         return self.async_show_form(
@@ -379,18 +456,40 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
             description_placeholders={"anlage": self._bezeichnung(self._host)},
         )
 
+    def _quelle_pruefen(self) -> dict[str, str]:
+        """Name und Entität; ein neuer Kessel ohne Entität nimmt die Kesselleistung vom Bus."""
+        if not str(self._stand.get("name") or "").strip():
+            return {"name": "name_fehlt"}
+        if (self._stand.get("bedingung") or {}).get("quelle"):
+            return {}
+        if not self._aendern and self._stand.get("art") == QUELLE_KESSEL:
+            leistung = waermequelle.kessel_am_bus(
+                self.hass, self._get_entry(), self._host, "kesselleistung"
+            )
+            if leistung:
+                self._stand["bedingung"] = {
+                    "art": bedingung.ART_SCHWELLE,
+                    "quelle": leistung,
+                    "ein": LEISTUNG_EIN,
+                }
+                return {}
+        return {"quelle": "quelle_fehlt"}
+
     async def async_step_regel(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Wann die Quelle liefert. Jede Bedingungsart fragt eigene Felder ab, dazu die Leitung."""
         regel = dict(self._stand.get("bedingung") or {})
         leitung = hat_leitung(self._stand.get("art"))
+        buch = self._stand.get("art") in MIT_BUCH
         errors: dict[str, str] = {}
         if user_input is not None:
             eingabe = {**stand_als_eingabe(self._stand), **user_input}
             # Ein geleertes Feld fehlt in der Eingabe; es darf den alten Wert nicht stehen lassen.
             if leitung:
                 eingabe.update({feld: user_input.get(feld) for feld in LEITUNG_TEMPERATUREN})
+            if buch:
+                eingabe.update({feld: user_input.get(feld) for feld in waermequelle.BUCH_FELDER})
             quelle, errors = quelle_aus_eingabe(
                 eingabe, woerterbuch_des_eintrags(self.hass, self._get_entry())
             )
@@ -408,6 +507,8 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
         )
         if leitung:
             schema = schema.extend(leitung_schema(self._stand).schema)
+        if buch:
+            schema = schema.extend(buch_schema(self._stand).schema)
         return self.async_show_form(
             step_id="regel",
             data_schema=schema,
@@ -438,7 +539,11 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
             "bedingung": quelle["bedingung"],
         }
         daten.update({feld: quelle[feld] for feld in QUELLEN_TEMPERATUREN if quelle[feld]})
+        daten.update({f: quelle[f] for f in waermequelle.BUCH_FELDER if quelle.get(f)})
         if self._aendern:
+            waermequelle.abgewaehlte_entfernen(
+                self.hass, eintrag, self._get_reconfigure_subentry().subentry_id, daten
+            )
             ergebnis = self.async_update_and_abort(
                 eintrag,
                 self._get_reconfigure_subentry(),

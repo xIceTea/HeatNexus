@@ -8,9 +8,10 @@ from typing import Any
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.components.date import DateEntity
+from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -124,7 +125,10 @@ class PflegeZuletzt(_Pflege, DateEntity):
 
 
 class PflegeErledigt(_Pflege, ButtonEntity):
-    """Pflege ohne Zähler: die Taste trägt heute als letzte Erledigung ein."""
+    """Pflege ohne Zähler der Steuerung: die Taste trägt heute als letzte Erledigung ein.
+
+    Nach Laufzeit setzt sie dazu den Rest auf das Intervall.
+    """
 
     _attr_entity_category = EntityCategory.CONFIG
 
@@ -134,11 +138,43 @@ class PflegeErledigt(_Pflege, ButtonEntity):
         self._attr_translation_key = f"pflege_{ziel.pflege.art}_erledigt"
 
     async def async_press(self) -> None:
-        self._zuletzt_setzen(dt_util.now().date(), "taste")
+        heute = dt_util.now().date()
+        if self._ziel.pflege.weise == pflege.LAUFZEIT:
+            self._eintrag_setzen(
+                pflege.laufzeit_erledigt(self._eintrag(), heute, self._ziel.max_feld)
+            )
+            return
+        self._zuletzt_setzen(heute, "taste")
+
+
+class PflegeRest(_Pflege, NumberEntity):
+    """Betriebsstunden bis zur Reinigung; setzen bucht keine Erledigung."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_mode = NumberMode.BOX
+    _attr_native_min_value = 0.0
+    _attr_native_max_value = 10000.0
+    _attr_native_step = 1.0
+    _attr_native_unit_of_measurement = UnitOfTime.HOURS
+
+    def __init__(self, anlage_id: str, ziel: Ziel) -> None:
+        super().__init__(anlage_id, ziel)
+        self._attr_unique_id = f"{ziel.device_id}-pflege-{ziel.pflege.art}-rest"
+        self._attr_translation_key = f"pflege_{ziel.pflege.art}_rest"
+
+    @property
+    def native_value(self) -> float | None:
+        return pflege.zahl(self._eintrag().get("rest"))
+
+    async def async_set_native_value(self, value: float) -> None:
+        heute = dt_util.now().date()
+        neu = pflege.laufzeit_stand(self._eintrag(), float(value), heute, self._ziel.max_feld)
+        self._eintrag_setzen(neu)
 
 
 def _taste(anlage_id: str, ziel: Ziel) -> list[PflegeErledigt]:
-    return [PflegeErledigt(anlage_id, ziel)] if ziel.pflege.weise == pflege.KALENDER else []
+    mit_taste = ziel.pflege.weise in (pflege.KALENDER, pflege.LAUFZEIT)
+    return [PflegeErledigt(anlage_id, ziel)] if mit_taste else []
 
 
 @callback
@@ -161,3 +197,15 @@ def anmelden_datum(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCall
 def anmelden_taste(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
     """Eine Taste je Pflege ohne Zähler."""
     je_ziel_anmelden(hass, entry, add, ziele_mit_entitaet, lambda s, z: _taste(s.anlage_id, z))
+
+
+@callback
+def anmelden_zahl(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
+    """Je Pflege nach Laufzeit eine Zahl für den Rest."""
+    je_ziel_anmelden(
+        hass,
+        entry,
+        add,
+        ziele_mit_entitaet,
+        lambda s, z: [PflegeRest(s.anlage_id, z)] if z.pflege.weise == pflege.LAUFZEIT else [],
+    )

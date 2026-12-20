@@ -53,6 +53,7 @@ from .archiv import STUNDE, Archiv
 
 _LOGGER = logging.getLogger(__name__)
 TAKT = timedelta(minutes=5)
+TAKT_H = TAKT.total_seconds() / 3600
 SPEICHERN_S = 60
 NACHRECHNEN_TAGE = 400
 # Je Teil die Fassung seiner Nachrechnung; eine höhere rechnet nur diesen Teil neu.
@@ -501,6 +502,11 @@ class Sammler:
         )
         c, archiv = self.coordinator, self.archiv
         self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, zeit.date()), None)
+        self._schritt(
+            "pflege",
+            lambda: pflegelauf.laufzeit_zaehlen(c, archiv, zeit.date(), TAKT_H, self._liefert),
+            None,
+        )
         self._schritt("brennstoff", lambda: brennstofflauf.messen(c, archiv, zeit.date()), None)
         self._schritt("abruf", self._abruf_anmelden, None)
         self._abgas_lauf = self._schritt(
@@ -517,6 +523,12 @@ class Sammler:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
             self.aktualisieren()
+
+    def _liefert(self, kennung: str) -> bool:
+        """Ob die Wärmelieferung einer Quelle an ist; abgeschaltet oder ohne Wert zählt nicht."""
+        entity_id = er.async_get(self.hass).async_get_entity_id("binary_sensor", DOMAIN, kennung)
+        zustand = self.hass.states.get(entity_id) if entity_id else None
+        return zustand is not None and zustand.state == "on"
 
     def zuhoeren(self) -> None:
         """Jeden neuen Abruf auf eine erledigte Pflege prüfen, nicht erst im Takt."""

@@ -7,6 +7,8 @@ Funktionstyp bedeutet, entscheidet `KENNWERT_JE_FCT`. Geprüft gegen `device_db.
 
 from __future__ import annotations
 
+import re
+
 from .const import SUBEINTRAG_QUELLE
 from .lon import schluessel_aus_kennung as lon_schluessel
 
@@ -249,7 +251,7 @@ def schluessel(unique_id: str | None, bereich: str | None = None) -> str | None:
         return geschwister or KANONISCH.get(adresse) or lon_schluessel(kennung)
 
     # Eine Wärmequelle trägt keine Adresse; ihre einzige Entität ist die Lieferung.
-    if f"-{SUBEINTRAG_QUELLE}-" in str(unique_id or ""):
+    if re.search(rf"-{SUBEINTRAG_QUELLE}-q\d+$", str(unique_id or "")):
         return "heat_delivery"
     kennung, zusatz = _zerlegen(unique_id)
     basis = _basis(kennung)

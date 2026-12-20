@@ -84,6 +84,8 @@ class ZielEntitaet(NameInSpracheDesEintrags):
     def __init__(self, anlage_id: str, ziel: Any) -> None:
         self._anlage_id = anlage_id
         self._ziel = ziel
+        # Am Gerät einer Wärmequelle gehört die Entität ihrem Subeintrag, wie die Wärmelieferung.
+        self.subeintrag: str | None = getattr(ziel, "subentry_id", None)
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, ziel.device_id)})
 
     @property
@@ -136,6 +138,18 @@ def anmelden(
     _anmelden(hass, entry, async_add_entities, _neu)
 
 
+def _je_subeintrag_anlegen(add: AddEntitiesCallback, neu: list[Any]) -> None:
+    """Ohne `config_subentry_id` hinge das Gerät einer Quelle wieder am Haupteintrag."""
+    gruppen: dict[str | None, list[Any]] = {}
+    for entitaet in neu:
+        gruppen.setdefault(getattr(entitaet, "subeintrag", None), []).append(entitaet)
+    for subeintrag, gruppe in gruppen.items():
+        if subeintrag is None:
+            add(gruppe)
+        else:
+            add(gruppe, config_subentry_id=subeintrag)
+
+
 def _anmelden(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -158,7 +172,7 @@ def _anmelden(
             for sammler in befund_holen(hass).sammler.values():
                 if sammler.entry.entry_id == entry.entry_id:
                     sammler.nachziehen()
-            add(neu)
+            _je_subeintrag_anlegen(add, neu)
 
     _anlegen()
     entry.async_on_unload(
