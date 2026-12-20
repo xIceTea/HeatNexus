@@ -40,6 +40,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Werte**
 - Zahlenfelder ohne gemeldeten Bereich nehmen auch Werte unter 0 und über 100 an.
+- Ein Fühler, der nach einem Neustart fehlt oder defekt ist, zeigt keinen alten Wert mehr.
 
 ## [1.18.0-beta.1] - 2026-12-14
 

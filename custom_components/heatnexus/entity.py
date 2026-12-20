@@ -399,14 +399,19 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         Sobald ein eigener Wert vorliegt, gilt ausschließlich dieser. Ein
         gespeicherter Zustand darf einen frischen niemals überstimmen.
         """
-        if self.raw_value is not None:
+        if self._anlage_antwortet:
             return None
         return self._alter_zustand
 
+    @property
+    def _anlage_antwortet(self) -> bool:
+        """Ob ein eigener Rohwert vorliegt, auch eine Ungültig-Marke wie „Fühler fehlt“."""
+        return (self.coordinator.data or {}).get("oids", {}).get(self._oid) is not None
+
     def _handle_coordinator_update(self) -> None:
-        # Nach dem ersten eigenen Wert gilt der alte Zustand nicht mehr; fällt der Fühler
-        # später aus, ist die Entität nicht verfügbar statt mit dem Wert vor dem Neustart.
-        if self._alter_zustand is not None and self.raw_value is not None:
+        # Nach der ersten eigenen Antwort gilt der alte Zustand nicht mehr, auch wenn sie eine
+        # Ungültig-Marke ist; sonst stünde der Wert von vor dem Neustart für immer da.
+        if self._alter_zustand is not None and self._anlage_antwortet:
             self._alter_zustand = None
         super()._handle_coordinator_update()
 
