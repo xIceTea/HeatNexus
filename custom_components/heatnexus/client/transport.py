@@ -39,7 +39,7 @@ from ..energy_pilot_lauf import FREI_WAEHREND
 from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
 from . import schreibsperre
 from .antwortzeit import IM_ABRUF
-from .gemeinsam import FEHLGESCHLAGEN, gnmn_aus_oid, praefix_aus_oid
+from .gemeinsam import FEHLGESCHLAGEN, endliche_zahl, gnmn_aus_oid, praefix_aus_oid
 
 _LOGGER = logging.getLogger(__name__)
 # Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
@@ -449,6 +449,33 @@ class TransportMixin:
         if schluessel := self.schreibsperre_grund(oid):
             raise mit_text(WindhagerWriteError, schluessel, oid=oid)
 
+    async def _zaehler_pruefen(self, oid: str, value) -> None:
+        """Einen Gesamtzähler nur über seinen Stand schreiben; Stand und Schreibschutz frisch gelesen."""
+        if gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
+            return
+        try:
+            daten, status = await self._datapoint_lesen(oid)
+        except (aiohttp.ClientError, TimeoutError) as fehler:
+            raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid) from fehler
+        m = daten if status == 200 and isinstance(daten, dict) else {}
+        stand, neu = endliche_zahl(m.get("value")), endliche_zahl(value)
+        if stand is None or neu is None:
+            raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid)
+        if m.get("writeProt") is not False:
+            raise mit_text(WindhagerWriteError, "zaehler_schreibgeschuetzt", oid=oid)
+        if neu <= stand:
+            raise mit_text(
+                WindhagerWriteError, "zaehler_nur_aufwaerts", oid=oid, stand=m["value"], wert=value
+            )
+        if (oben := endliche_zahl(m.get("maxValue"))) is not None and neu > oben:
+            raise mit_text(
+                WindhagerWriteError,
+                "zaehler_ueber_hoechstwert",
+                oid=oid,
+                wert=value,
+                max=m["maxValue"],
+            )
+
     async def update(self, oid, value):
         """PUT a new value to a datapoint and book it into the shared store."""
         try:
@@ -466,6 +493,7 @@ class TransportMixin:
         """Sperren prüfen, PUT, Absage übersetzen und den Schreibvorgang merken; ohne Bestand."""
         self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
+        await self._zaehler_pruefen(oid, value)
         rumpf = json.dumps(
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False
         )

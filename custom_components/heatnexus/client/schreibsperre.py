@@ -25,6 +25,9 @@ _JE_KESSEL = frozenset(
 _KESSELARTEN = frozenset(
     fct for fct, regeln in geraete.SCHREIBSPERRE.items() if MEHRERE_KESSEL in regeln.values()
 )
+# Gesamtzähler: Brennerstarts, Betriebsstunden, Anheizvorgänge, Brennstoffverbrauch gesamt.
+# Sie nehmen nur Werte über dem aktuellen Stand an; so lässt sich ein verlorener Stand nachtragen.
+NUR_AUFWAERTS = frozenset({"2/80", "2/81", "20/112", "23/103"})
 # Knoten der Pellet-, Hackgut- und Holzkessel; ein DAP-Kessel meldet dort in `/1` keine Funktion.
 _KESSELKNOTEN = range(60, 70)
 

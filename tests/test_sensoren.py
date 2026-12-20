@@ -1032,8 +1032,10 @@ def test_aktionen_erreichen_nur_sensoren_mit_der_methode(sensoren):
     plattform = _Plattform()
     sensoren.dienste_anmelden(plattform.async_register_entity_service)
     temperatur, _ = _entitaet(sensoren.WindhagerTemperatureSensor, {}, type="temperature")
+    zaehler, _ = _entitaet(sensoren.WindhagerGenericSensor, {}, oid="/1/60/0/2/81/0")
     alle = [
         temperatur,
+        zaehler,
         _zeitprogramm(sensoren, []),
         _liste(sensoren)[0],
         StoerspeicherSensor(_koordinator(None)),
@@ -1044,6 +1046,7 @@ def test_aktionen_erreichen_nur_sensoren_mit_der_methode(sensoren):
         "stoerung_zuruecksetzen",
         "stoerung_loeschen",
         "set_time_program",
+        "zaehler_nachtragen",
     }
     for name, (methode, merkmale) in plattform.dienste.items():
         for entity in alle:
@@ -1148,3 +1151,44 @@ async def test_uhrzeit_ohne_fuehrende_null_oder_mit_sekunden_gilt_als_uebernomme
     )
 
     _geschrieben_und_uebernommen(entity)
+
+
+# ---------------------------------------------------------------------------
+# Gesamtzähler nachtragen
+# ---------------------------------------------------------------------------
+def test_ein_gesamtzaehler_bietet_das_nachtragen_an(sensoren):
+    from custom_components.heatnexus.sensor.gemeinsam import SensorMerkmal
+
+    zaehler, koordinator = _entitaet(
+        sensoren.WindhagerGenericSensor,
+        {"/1/60/0/2/81/0": "1200"},
+        oid="/1/60/0/2/81/0",
+        type="sensor",
+        unit="h",
+    )
+    seit_befuellung, _ = _entitaet(
+        sensoren.WindhagerGenericSensor, {"/1/60/0/23/100/0": "3"}, oid="/1/60/0/23/100/0"
+    )
+    assert zaehler.supported_features & SensorMerkmal.ZAEHLER_NACHTRAGEN
+    assert not seit_befuellung.supported_features
+    asyncio.run(zaehler.async_zaehler_nachtragen(1500.0))
+    asyncio.run(zaehler.async_zaehler_nachtragen(1500.25))
+    assert koordinator.client.geschrieben == [
+        ("/1/60/0/2/81/0", "1500"),
+        ("/1/60/0/2/81/0", "1500.25"),
+    ]
+
+
+def test_das_nachtragen_ist_eine_aktion_der_gesamtzaehler(sensoren):
+    from custom_components.heatnexus.sensor.gemeinsam import SensorMerkmal
+
+    angemeldet = {}
+
+    def anmelden(name, schema, methode, required_features=None):
+        angemeldet[name] = (schema, methode, required_features)
+
+    sensoren.dienste_anmelden(anmelden)
+    schema, methode, merkmale = angemeldet["zaehler_nachtragen"]
+    assert methode == "async_zaehler_nachtragen"
+    assert merkmale == [SensorMerkmal.ZAEHLER_NACHTRAGEN]
+    assert [str(k) for k in schema] == ["wert"]

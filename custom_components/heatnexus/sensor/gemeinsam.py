@@ -13,6 +13,7 @@ class SensorMerkmal(IntFlag):
     MELDUNGEN_LEEREN = 1
     STOERSPEICHER = 2
     ZEITPROGRAMM = 4
+    ZAEHLER_NACHTRAGEN = 8
 
 
 STATE_CLASS_MAP = {
