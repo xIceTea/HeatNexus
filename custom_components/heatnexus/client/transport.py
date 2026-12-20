@@ -28,6 +28,8 @@ from ..const import (
     LESE_WIEDERHOLBAR,
     LESE_WIEDERHOLPAUSE_S,
     LESE_WIEDERHOLUNGEN,
+    NACHFASS_ANZAHL,
+    NACHFASS_INTERVALL,
     POLL_CONCURRENCY,
     SCHREIB_TIMEOUT,
     SCHREIB_WIEDERHOLPAUSE_S,
@@ -39,7 +41,7 @@ from ..energy_pilot_lauf import FREI_WAEHREND
 from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
 from . import schreibsperre
 from .antwortzeit import IM_ABRUF
-from .gemeinsam import FEHLGESCHLAGEN, gnmn_aus_oid, praefix_aus_oid
+from .gemeinsam import FEHLGESCHLAGEN, endliche_zahl, gnmn_aus_oid, praefix_aus_oid
 
 _LOGGER = logging.getLogger(__name__)
 # Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
@@ -125,6 +127,8 @@ class TransportMixin:
     anmeldeaufforderungen: int = 0
     # Erfährt Adresse und Wert jedes gelungenen Schreibens; der Abruf der Anlage hängt sich hier ein.
     nach_dem_schreiben: Callable[[str, str], None] | None = None
+    # Erfährt Adresse, Sprung und zurückgelesenen Stand jedes Nachtrags eines Gesamtzählers.
+    nach_dem_nachtrag: Callable[[str, float, str], None] | None = None
     # Kesselzahl zum Abdruck aus `/1` und den erkannten Typen; beide werden neu gebaut, nie geändert.
     _kessel_je_aufbau: tuple[list[str], dict[str, int] | None, int] | None = None
 
@@ -449,10 +453,67 @@ class TransportMixin:
         if schluessel := self.schreibsperre_grund(oid):
             raise mit_text(WindhagerWriteError, schluessel, oid=oid)
 
-    async def update(self, oid, value):
-        """PUT a new value to a datapoint and book it into the shared store."""
+    async def _zaehler_pruefen(self, oid: str, value, dazu: float | None) -> tuple[float, Any]:
+        """Einen Gesamtzähler nur über seinen Stand schreiben; liefert Stand vorher und neuen Wert.
+
+        Stand und Schreibschutz werden frisch gelesen; ein Zuschlag `dazu` kommt auf diesen Stand.
+        """
         try:
-            await self._schreiben_roh(oid, value)
+            daten, status = await self._datapoint_lesen(oid)
+        except (aiohttp.ClientError, CannotConnect, TimeoutError) as fehler:
+            raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid) from fehler
+        m = daten if status == 200 and isinstance(daten, dict) else {}
+        stand = endliche_zahl(m.get("value"))
+        if dazu is not None and stand is not None:
+            value = schreibsperre.zuschlag(str(m["value"]), stand, dazu)
+        neu = endliche_zahl(value)
+        if stand is None or neu is None:
+            raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid)
+        if m.get("writeProt") is not False:
+            raise mit_text(WindhagerWriteError, "zaehler_schreibgeschuetzt", oid=oid)
+        if neu <= stand:
+            raise mit_text(
+                WindhagerWriteError, "zaehler_nur_aufwaerts", oid=oid, stand=m["value"], wert=value
+            )
+        # Ein Höchstwert unter dem Stand ist ein falsch gemeldeter Bereich, keine Grenze.
+        oben = endliche_zahl(m.get("maxValue"))
+        if oben is not None and stand < oben < neu:
+            raise mit_text(
+                WindhagerWriteError,
+                "zaehler_ueber_hoechstwert",
+                oid=oid,
+                wert=value,
+                max=m["maxValue"],
+            )
+        return stand, value
+
+    async def _nachtrag_verbuchen(self, oid: str, stand: float) -> None:
+        """Lesen, bis die Anlage einen Stand über dem alten meldet, und den Sprung melden.
+
+        Verbucht wird, was die Anlage führt; sie rundet und arbeitet den Auftrag erst ab.
+        """
+        for _ in range(NACHFASS_ANZAHL):
+            await asyncio.sleep(NACHFASS_INTERVALL)
+            try:
+                daten, status = await self._datapoint_lesen(oid)
+            except (aiohttp.ClientError, CannotConnect, TimeoutError):
+                continue
+            roh = daten.get("value") if status == 200 and isinstance(daten, dict) else None
+            jetzt = endliche_zahl(roh)
+            if jetzt is None or jetzt <= stand:
+                continue
+            self._gelesenes_uebernehmen([(oid, str(roh))], nur_plan=True)
+            if self.nach_dem_nachtrag is not None:
+                self.nach_dem_nachtrag(oid, round(jetzt - stand, 6), str(roh))
+            return
+
+    async def update(self, oid, value, *, dazu: float | None = None):
+        """PUT a new value to a datapoint and book it into the shared store.
+
+        `dazu` hebt einen Gesamtzähler um diesen Betrag über den Stand, den die Anlage gerade meldet.
+        """
+        try:
+            value = await self._schreiben_roh(oid, value, dazu=dazu)
         except WindhagerWriteError as fehler:
             # Ohne Antwort kann der Wert trotzdem stehen; der nächste Durchlauf liest ihn.
             if fehler.translation_key in OHNE_ANTWORT:
@@ -462,10 +523,34 @@ class TransportMixin:
         if self.nach_dem_schreiben is not None:
             self.nach_dem_schreiben(oid, str(value))
 
-    async def _schreiben_roh(self, oid, value) -> None:
-        """Sperren prüfen, PUT, Absage übersetzen und den Schreibvorgang merken; ohne Bestand."""
+    async def _schreiben_roh(self, oid, value, dazu: float | None = None):
+        """Sperren prüfen, PUT, Absage übersetzen und den Schreibvorgang merken; ohne Bestand.
+
+        Ein Gesamtzähler meldet danach seinen Sprung; Dienst und Menüansicht schreiben beide hier.
+        Zurück kommt der gesendete Wert, bei einem Zuschlag der errechnete Endstand.
+        """
         self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
+        if gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
+            if dazu is not None:
+                raise ValueError(f"dazu only applies to total counters, not {oid}")
+            await self._senden(oid, value)
+            return value
+        sperren = self.__dict__.setdefault("_zaehlersperren", {})
+        # Zwischen Lesen und Verbuchen kommt kein zweiter Nachtrag desselben Zählers.
+        async with sperren.setdefault(oid, asyncio.Lock()):
+            stand, value = await self._zaehler_pruefen(oid, value, dazu)
+            try:
+                await self._senden(oid, value)
+            except WindhagerWriteError as fehler:
+                if fehler.translation_key in OHNE_ANTWORT:
+                    await self._nachtrag_verbuchen(oid, stand)
+                raise
+            await self._nachtrag_verbuchen(oid, stand)
+        return value
+
+    async def _senden(self, oid, value) -> None:
+        """PUT; eine Absage der Anlage wird zur übersetzten Meldung."""
         rumpf = json.dumps(
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False
         )

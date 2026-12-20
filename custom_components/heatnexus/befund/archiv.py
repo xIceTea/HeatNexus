@@ -620,6 +620,25 @@ class Archiv:
     def zaehler_setzen(self, kennung: str, tag: str, wert: float) -> None:
         self.brennstoff.setdefault(kennung, {}).setdefault("zaehler", {})[tag] = wert
 
+    def kessel_verschieben(self, kessel: str, feld: str, sprung: float) -> None:
+        """Gespeicherte Stände eines Kesselzählers um einen Nachtrag heben; jeder Zuwachs bleibt."""
+        offen = self._offen.get((KESSEL, kessel))
+        eintraege = [
+            *self.stunden_k.get(kessel, {}).values(),
+            *self.tage_k.get(kessel, {}).values(),
+            *(offen[1] if offen else ()),
+        ]
+        for eintrag in eintraege:
+            if isinstance(eintrag.get(feld), int | float):
+                eintrag[feld] = round(eintrag[feld] + sprung, 6)
+
+    def brennstoff_verschieben(self, kennung: str, sprung: float) -> None:
+        """Gespeicherte Stände des Brennstoffzählers um einen Nachtrag heben."""
+        zaehler = self.brennstoff.get(kennung, {}).get("zaehler", {})
+        for tag, wert in zaehler.items():
+            if isinstance(wert, int | float):
+                zaehler[tag] = round(wert + sprung, 6)
+
     def wp_tage(self, kennung: str) -> dict[str, dict[str, Any]]:
         """Die Tage einer Wärmepumpe, als Kopie."""
         return {tag: dict(v) for tag, v in self.wp.get(kennung, {}).items()}

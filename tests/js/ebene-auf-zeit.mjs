@@ -332,6 +332,33 @@ const faelle = [];
   faelle.push("Ablehnung: Grund, Status und geltender Wert");
 }
 
+// --- Gesamtzähler: der Grund der Abweisung statt „wurde nicht geschrieben“ ------
+{
+  const antworten = {
+    schreiben: () => ({
+      geschrieben: false,
+      status: null,
+      grund: null,
+      schluessel: "zaehler_nur_aufwaerts",
+      stand: "90",
+      max: null,
+      wert: antwortLesen().bereiche[0].werte[0],
+    }),
+  };
+  const { element } = await oeffnen({ antworten });
+  wurzel(element).querySelector(`[data-oid="${OID}"]`).ausloesen("click");
+  wurzel(element).querySelector(".eb-zahlfeld").querySelector("input").value = "80";
+  knopf(element, "Weiter").ausloesen("click");
+  await abwarten();
+  knopf(element, "Ändern").ausloesen("click");
+  await abwarten();
+  const text = (wurzel(element).querySelector(".eb-meldung") || {}).textContent || "";
+  if (!text.includes("läuft nur vorwärts") || !/80\s*°C/.test(text) || !/90\s*°C/.test(text) || text.includes("nicht geschrieben")) {
+    throw new Error(`Abweisung des Zählers lautet ${text}`);
+  }
+  faelle.push("Zähler: Grund der Abweisung mit neuem Wert und Stand");
+}
+
 // --- Angenommen, aber nicht zurückgelesen: geschrieben, noch nicht bestätigt --
 {
   const antworten = {

@@ -1385,6 +1385,24 @@
     },
     "energy_pilot_schreibsperre": {
       "message": "De Energy Pilot wordt omgeschakeld. Tot het omschakelen klaar is, neemt de warmtepomp geen andere instellingen aan."
+    },
+    "zaehler_nur_aufwaerts": {
+      "message": "Deze teller loopt alleen vooruit. De nieuwe waarde {wert} moet boven de huidige stand {stand} liggen. Datapunt {oid}."
+    },
+    "zaehler_stand_unbekannt": {
+      "message": "De huidige stand van deze teller is niet bekend. Een nieuwe waarde is pas in te voeren als de installatie de stand meldt. Datapunt {oid}."
+    },
+    "zaehler_schreibgeschuetzt": {
+      "message": "De installatie meldt deze teller als beveiligd tegen schrijven. Home Assistant toont hem alleen. Datapunt {oid}."
+    },
+    "zaehler_ueber_hoechstwert": {
+      "message": "De waarde {wert} ligt boven de maximumwaarde {max} die de installatie voor deze teller meldt. Datapunt {oid}."
+    },
+    "zaehler_wert_oder_dazu": {
+      "message": "Precies één van de velden “Waarde” of “Verhogen met” moet zijn ingevuld."
+    },
+    "zaehler_dazu_positiv": {
+      "message": "Het bedrag bij “Verhogen met” moet boven nul liggen."
     }
   },
   "services": {
@@ -1555,6 +1573,20 @@
         "tag": {
           "name": "Dag",
           "description": "De dag die uit de lijst wordt verwijderd."
+        }
+      }
+    },
+    "zaehler_nachtragen": {
+      "name": "Tellerstand aanvullen",
+      "description": "Vult een verloren stand van een totaalteller aan, zoals de bedrijfsuren. Ofwel geeft “Waarde” de nieuwe stand, ofwel geeft “Verhogen met” het bedrag dat bij de huidige stand komt. HeatNexus schrijft alleen een waarde boven de huidige stand. Daarvoor moet de installatie de teller als schrijfbaar melden.",
+      "fields": {
+        "wert": {
+          "name": "Waarde",
+          "description": "De nieuwe tellerstand in de eenheid van de teller. Hij moet boven de huidige stand liggen."
+        },
+        "dazu": {
+          "name": "Verhogen met",
+          "description": "Het bedrag in de eenheid van de teller waarmee de huidige stand stijgt, bijvoorbeeld 8200 h. Alleen invullen als “Waarde” leeg blijft."
         }
       }
     }

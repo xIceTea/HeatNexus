@@ -2085,3 +2085,77 @@ async def test_logwin_bekommt_keinen_verweis_auf_fremde_waerme(hass):
         assert "waermeerzeuger" not in [a["art"] for a in stand["abschnitte"]]
     finally:
         await verwaltung.eintrag_stoppen(eintrag)
+
+
+async def test_ein_nachtrag_aendert_die_laufzeit_je_start_nicht(hass, anlage):
+    """Betriebsstunden nachgetragen: Tagesstände ziehen mit, jeder Tageszuwachs bleibt."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import kessel
+    from custom_components.heatnexus.const import SIGNAL_ZAEHLER_NACHGETRAGEN
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    jetzt = dt_util.now().replace(hour=10, minute=0, second=0, microsecond=0)
+    tag = [(jetzt.date() - timedelta(days=n)).isoformat() for n in (2, 1)]
+    sammler.archiv.tage_k[KESSEL] = {
+        tag[0]: {"starts": 6570, "bh": 18180},
+        tag[1]: {"starts": 6580, "bh": 18190},
+    }
+    await sammler.messen(jetzt)
+    async_dispatcher_send(hass, SIGNAL_ZAEHLER_NACHGETRAGEN, Coordinator(), f"{KESSEL}/2/81/0", 1)
+    async_dispatcher_send(
+        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, sammler.coordinator, f"{KESSEL}/2/81/0", 8200
+    )
+    sammler.coordinator.data["oids"][f"{KESSEL}/2/81/0"] = "26405"
+    await sammler.messen(jetzt + timedelta(hours=1))
+    await sammler.messen(jetzt + timedelta(days=1))
+    tage = [t | {"heiztag": True} for t in sammler.archiv.tage_kessel(KESSEL, {})]
+    assert kessel.deltas(tage, "bh") == [None, 10, 15]
+    angaben = kessel.laufzeit(tage, None).angaben
+    assert (angaben["starts"], angaben["stunden"]) == (15, 25)
+
+
+@pytest.mark.parametrize(
+    ("adresse", "lager", "staende", "sprung", "heute", "erwartet"),
+    [
+        (
+            "/20/112/0",
+            {"art": "scheitholz", "weise": "anheizen", "fuellmenge": 48.8},
+            [20.0, 22.0],
+            500,
+            524.0,
+            [0.2, 0.2],
+        ),
+        (
+            "/23/103/0",
+            {"art": "pellets", "weise": "zaehler"},
+            [11.50, 11.53],
+            12,
+            23.58,
+            [0.03, 0.05],
+        ),
+    ],
+)
+async def test_ein_nachtrag_aendert_das_brennstoffbuch_nicht(
+    hass, anlage, adresse, lager, staende, sprung, heute, erwartet
+):
+    """Anheizvorgänge am LogWIN, Verbrauch am BioWIN: der Tag des Nachtrags zählt nur, was verbrannte."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import brennstoff
+    from custom_components.heatnexus.const import SIGNAL_ZAEHLER_NACHGETRAGEN
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    datum = dt_util.now().date()
+    for n, stand in zip((2, 1), staende, strict=True):
+        sammler.archiv.zaehler_setzen(KESSEL, (datum - timedelta(days=n)).isoformat(), stand)
+    async_dispatcher_send(
+        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, sammler.coordinator, f"{KESSEL}{adresse}", sprung
+    )
+    sammler.archiv.zaehler_setzen(KESSEL, datum.isoformat(), heute)
+    verbrauch = brennstoff.tagesverbrauch(lager, {}, sammler.archiv.zaehler(KESSEL))
+    assert list(verbrauch.values()) == pytest.approx(erwartet)

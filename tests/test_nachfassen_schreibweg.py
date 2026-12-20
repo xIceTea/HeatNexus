@@ -473,3 +473,40 @@ def test_datenpunkte_schreibt_nur_der_client():
         if "._put(" in datei.read_text(encoding="utf-8")
     }
     assert fundorte == {"client/transport.py"}
+
+
+@pytest.mark.parametrize("weg", ["update", "_schreiben_roh"])
+async def test_ein_nachtrag_geht_mit_seinem_sprung_an_die_gespeicherten_staende(
+    hass, anlage, monkeypatch, weg
+):
+    """Dienst, Zahlenfeld und Menüansicht melden Anlage, Adresse und Sprung, dann den neuen Stand."""
+    from homeassistant.core import callback
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    from custom_components.heatnexus.client import transport
+    from custom_components.heatnexus.const import SIGNAL_ZAEHLER_NACHGETRAGEN
+
+    monkeypatch.setattr(transport, "NACHFASS_INTERVALL", 0)
+    oid = f"{KESSEL}/2/81/0"
+    werte = anlage.koordinator.data.setdefault("oids", {})
+    werte[oid] = "1200"
+    gehoert = []
+
+    def hoeren(*a):
+        gehoert.append((*a, werte.get(oid)))
+
+    async_dispatcher_connect(hass, SIGNAL_ZAEHLER_NACHGETRAGEN, callback(hoeren))
+    stand = {"value": "1200", "writeProt": False}
+
+    async def lesen(adresse):
+        return dict(stand), 200
+
+    async def schreiben(url, rumpf, adresse):
+        stand["value"] = json.loads(rumpf)["value"]
+        return 200, ""
+
+    anlage.client._datapoint_lesen, anlage.client._put = lesen, schreiben
+    await getattr(anlage.client, weg)(oid, "9400")
+    await hass.async_block_till_done()
+    assert gehoert == [(anlage.koordinator, oid, 8200, "1200")], "erst verschieben, dann zeigen"
+    assert werte[oid] == "9400"

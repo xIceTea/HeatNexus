@@ -363,3 +363,41 @@ pflege_erledigung_loeschen:
       required: true
       selector:
         date:
+
+zaehler_nachtragen:
+  name: Zählerstand nachtragen
+  description: >-
+    Trägt einen verlorenen Stand eines Gesamtzählers nach, etwa der
+    Betriebsstunden. Entweder nennt „Wert“ den neuen Stand, oder „Erhöhen um“
+    nennt den Betrag, der zum aktuellen Stand hinzukommt. HeatNexus schreibt
+    nur einen Wert über dem aktuellen Stand. Dazu muss die Anlage den Zähler
+    als beschreibbar melden.
+  target:
+    entity:
+      integration: heatnexus
+      domain: sensor
+  fields:
+    wert:
+      name: Wert
+      description: >-
+        Der neue Zählerstand in der Einheit des Zählers. Er muss über dem
+        aktuellen Stand liegen.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1000000
+          step: any
+          mode: box
+    dazu:
+      name: Erhöhen um
+      description: >-
+        Der Betrag in der Einheit des Zählers, um den der aktuelle Stand
+        steigt, etwa 8200 h. Nur ausfüllen, wenn „Wert“ leer bleibt.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1000000
+          step: any
+          mode: box

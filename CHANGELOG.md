@@ -8,7 +8,15 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Kessel**
+- Die Aktion „Zählerstand nachtragen“ stellt einen verlorenen Gesamtzähler wieder her, als Endstand oder Zuschlag ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+
 ### Geändert
+
+**Kessel**
+- Betriebsstunden, Brennerstarts, Anheizvorgänge und Brennstoffverbrauch gesamt lassen sich nur erhöhen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 
 **Auswertung**
 - Zu kalte Räume und Nächte erscheinen blau, zu warme orange ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
@@ -16,6 +24,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Diagnose**
 - Der Diagnose-Export nennt die Produktkennung des Bediengeräts.
+
+### Behoben
+
+**Kessel**
+- Zähler „heute“ und „seit Start“ lassen sich ohne Fehler einschalten.
 
 ## [1.18.0-beta.1] - 2026-12-14
 

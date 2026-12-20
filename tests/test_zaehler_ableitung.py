@@ -456,3 +456,44 @@ def test_ein_ganzzahliger_zaehler_bleibt_ganzzahlig(sensoren):
     _fortschreiben(entity, koordinator, "1201")
     assert entity.native_value == 1
     assert type(entity.native_value) is int
+
+
+# ---------------------------------------------------------------------------
+# Nachtrag eines Gesamtzählers
+# ---------------------------------------------------------------------------
+def test_ein_nachtrag_aendert_den_tageswert_nicht(sensoren):
+    """Der Bezugspunkt zieht mit; heute zählt weiter nur, was der Kessel lief."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1207")
+    entity.zaehler_nachgetragen(koordinator, ZAEHLER, 8200)
+    _fortschreiben(entity, koordinator, "9408")
+    assert entity.native_value == 8
+    assert entity.extra_state_attributes["basis"] == 9400
+
+
+def test_ein_nachtrag_an_anderer_stelle_laesst_den_bezugspunkt_stehen(sensoren):
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    entity.zaehler_nachgetragen(object(), ZAEHLER, 8200)
+    entity.zaehler_nachgetragen(koordinator, "/1/61/0/2/81/0", 8200)
+    assert entity.extra_state_attributes["basis"] == 1200
+
+
+def test_ein_nachtrag_der_starts_beginnt_keinen_neuen_lauf(sensoren):
+    entity, koordinator = _ableitung(
+        sensoren, {ZAEHLER: "1200", STARTS: "40"}, type="zaehler_start", ausloeser_oid=STARTS
+    )
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1203", starts="40")
+    entity.zaehler_nachgetragen(koordinator, STARTS, 6000)
+    _fortschreiben(entity, koordinator, "1204", starts="6040")
+    assert entity.native_value == 4
+    _fortschreiben(entity, koordinator, "1204", starts="6041")
+    assert entity.native_value == 0
+
+
+def test_eine_frisch_eingeschaltete_ableitung_hat_noch_keinen_bezugspunkt(sensoren):
+    """Ohne gespeicherten Zustand und vor dem ersten Abruf steht nur der leere Bezugspunkt da."""
+    entity, _ = _ableitung(sensoren, {}, type="zaehler_heute")
+    assert entity.extra_state_attributes == {"basis": None, "marke": None, "last_reset": None}

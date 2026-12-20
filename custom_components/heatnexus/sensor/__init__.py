@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -23,9 +24,12 @@ from ..automatik.system import anmelden as system_anmelden
 from ..befund.brennstoff_entitaeten import anmelden_sensor as brennstoff_anmelden
 from ..befund.entitaeten import anmelden as befund_anmelden
 from ..befund.pflege_entitaeten import anmelden_sensor as pflege_anmelden
+from ..client.gemeinsam import gnmn_aus_oid
+from ..client.schreibsperre import NUR_AUFWAERTS
 from ..const import ZUSTAND_IM_ERSTEN_BYTE, ZUSTANDSSCHLUESSEL
 from ..dienste import Anmelden, an_der_plattform_anmelden
 from ..entity import WindhagerEntity, async_setup_entities
+from ..exceptions import WindhagerValueError, mit_text
 from ..helpers import MitWaehrung, zustand_zusatz
 from .ableitungen import (
     WindhagerAbleitungSensor,
@@ -132,6 +136,12 @@ def dienste_anmelden(anmelden: Anmelden) -> None:
         "async_set_time_program",
         required_features=[SensorMerkmal.ZEITPROGRAMM],
     )
+    anmelden(
+        "zaehler_nachtragen",
+        {vol.Optional("wert"): vol.Coerce(float), vol.Optional("dazu"): vol.Coerce(float)},
+        "async_zaehler_nachtragen",
+        required_features=[SensorMerkmal.ZAEHLER_NACHTRAGEN],
+    )
 
 
 class WindhagerTemperatureSensor(WindhagerEntity, SensorEntity):
@@ -172,6 +182,8 @@ class WindhagerGenericSensor(MitWaehrung, WindhagerEntity, SensorEntity):
         # Über dem Höchstwert steht oft die Platzhaltermarke der Anlage; Zähler mit zu engem
         # Bereich (0 bis 1) zählen trotzdem weiter, deshalb gelten nur die Marken als unbekannt.
         self._hoechstwert = zahl_aus_zustand(device_info.get("max"))
+        if gnmn_aus_oid(self._oid) in NUR_AUFWAERTS:
+            self._attr_supported_features = SensorMerkmal.ZAEHLER_NACHTRAGEN
 
     @property
     def native_value(self) -> int | float | None:
@@ -181,6 +193,22 @@ class WindhagerGenericSensor(MitWaehrung, WindhagerEntity, SensorEntity):
         if self._hoechstwert is not None and wert > self._hoechstwert and wert in PLATZHALTER:
             return None
         return wert
+
+    async def async_zaehler_nachtragen(
+        self, wert: float | None = None, dazu: float | None = None
+    ) -> None:
+        """Einen verlorenen Gesamtzähler nachtragen; der Client nimmt nur Werte über dem Stand an.
+
+        `dazu` rechnet der Client unter der Sperre des Zählers auf den frisch gelesenen Stand.
+        """
+        if wert is not None and dazu is None:
+            await self._async_write(str(int(wert)) if float(wert).is_integer() else str(wert))
+            return
+        if wert is not None or dazu is None:
+            raise mit_text(WindhagerValueError, "zaehler_wert_oder_dazu")
+        if not (math.isfinite(dazu) and dazu > 0):
+            raise mit_text(WindhagerValueError, "zaehler_dazu_positiv")
+        await self._async_write(None, dazu=dazu)
 
 
 class WindhagerEnumSensor(WindhagerEntity, SensorEntity):

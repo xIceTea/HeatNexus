@@ -13,8 +13,10 @@ from typing import Any
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
+from ..const import SIGNAL_ZAEHLER_NACHGETRAGEN
 from ..entity import WindhagerEntity
 from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
 from ..lon import pmx_status
@@ -30,6 +32,8 @@ class WindhagerAbleitungSensor(MitWaehrung, WindhagerEntity, SensorEntity):
     """
 
     _attr_state_class = SensorStateClass.TOTAL
+    # Vor dem ersten Bezugspunkt gibt es keinen; ohne Vorgabe scheitert das erste Schreiben.
+    _attr_last_reset: datetime | None = None
     # Angaben für den Neustart, nicht für den Verlauf: Sie ändern sich bei
     # jedem Abruf. Angezeigt werden sie weiterhin, den Stand nach einem
     # Neustart holt `RestoreEntity` und nicht die Datenbank.
@@ -62,6 +66,11 @@ class WindhagerAbleitungSensor(MitWaehrung, WindhagerEntity, SensorEntity):
         await super().async_added_to_hass()
         if self._ausloeser_oid:
             self.coordinator.client.register_poll_oid(self._ausloeser_oid)
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_ZAEHLER_NACHGETRAGEN, self.zaehler_nachgetragen
+            )
+        )
         alt = await self.async_get_last_state()
         if alt is None:
             return
@@ -75,6 +84,16 @@ class WindhagerAbleitungSensor(MitWaehrung, WindhagerEntity, SensorEntity):
         if self._ausloeser_oid:
             self.coordinator.client.unregister_poll_oid(self._ausloeser_oid)
         await super().async_will_remove_from_hass()
+
+    @callback
+    def zaehler_nachgetragen(self, coordinator: Any, oid: str, sprung: float) -> None:
+        """Ein Nachtrag hebt Bezugspunkt oder Marke um den Sprung; der Zuwachs bleibt, wie er war."""
+        if coordinator is not self.coordinator:
+            return
+        if oid == self._oid and self._basis is not None:
+            self._basis = round(self._basis + sprung, 6)
+        if oid == self._ausloeser_oid and (marke := zahl_aus_zustand(self._marke)) is not None:
+            self._marke = str(float(marke + sprung))
 
     @callback
     def _handle_coordinator_update(self) -> None:

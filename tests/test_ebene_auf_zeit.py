@@ -23,9 +23,10 @@ WERK = f"{KESSEL}/40/92/0"  # Korrektur Menge Förderschnecke Kaminkehrer, Werks
 @pytest.fixture(autouse=True)
 def _ohne_wartezeit(monkeypatch):
     """Das Zurücklesen wartet vor jedem Lesen; im Test ohne Pause."""
-    from custom_components.heatnexus.client import ebene_auf_zeit
+    from custom_components.heatnexus.client import ebene_auf_zeit, transport
 
     monkeypatch.setattr(ebene_auf_zeit, "NACHFASS_INTERVALL", 0)
+    monkeypatch.setattr(transport, "NACHFASS_INTERVALL", 0)
 
 
 async def _sitzung(praefix: str = KESSEL, fct_type: int = 9):
@@ -121,6 +122,31 @@ async def test_schreiben_liest_zurueck_und_bleibt_aus_dem_gemeinsamen_bestand():
     assert HYSTERESE not in client._vorgemerkt
     assert client._letzte_werte == vorher
     assert not gemerkt
+
+
+async def test_ein_nachtrag_auf_zeit_verschiebt_die_gespeicherten_staende():
+    """Auch über die Menüansicht zieht ein Gesamtzähler die gespeicherten Stände um seinen Sprung mit."""
+    client, spiel, sitzung = await _sitzung()
+    await sitzung.oeffnen()
+    _put_nachbilden(client, spiel)
+    gemeldet = []
+    client.nach_dem_nachtrag = lambda oid, sprung, *wert: gemeldet.append((oid, sprung, *wert))
+    stunden = f"{KESSEL}/2/81/0"
+    # Diese Anlage führt den Zähler in der Infoebene; am LogWIN steht er schreibbar im Service.
+    eintrag = sitzung._werte[stunden]
+    eintrag.update(ebene="service", nur_lesen=None, schreibbar=True)
+
+    async def lesen(oid):
+        """`datapoint` mit Schreibschutz wie an der Anlage; die Nachbildung liefert nur den Wert."""
+        daten, status = spiel.einzel[oid]
+        return dict(daten), status
+
+    client._datapoint_lesen = lesen
+
+    ergebnis = await sitzung.schreiben(stunden, 1500)
+
+    assert ergebnis["geschrieben"]
+    assert gemeldet == [(stunden, 1500, "1500")]
 
 
 async def test_abgelehnter_wert_kommt_mit_dem_grund_der_anlage():
