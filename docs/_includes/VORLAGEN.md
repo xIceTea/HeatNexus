@@ -97,6 +97,7 @@ Reiter Automatik oder mit den Tasten **Empfehlung übernehmen** und
 | `stoerung_quittieren` | Sensor | Setzt einen Eintrag der Meldungsliste zurück. |
 | `stoerung_loeschen` | Sensor | Löscht einen erledigten Eintrag aus der Meldungsliste. |
 | `stoerung_zuruecksetzen` | Sensor | Setzt eine anliegende Störung am Kessel zurück; nur mit eingeschalteter Option. |
+| `zaehler_nachtragen` | Sensor | Trägt einen verlorenen Stand eines Gesamtzählers nach, als Endstand oder als Zuschlag. Nur ein höherer Stand, und nur wenn die Anlage den Zähler als beschreibbar meldet. |
 | `heizkreis_umbenennen` | Thermostat | Schreibt den Namen des Heizkreises in die Steuerung, höchstens 20 Byte. |
 | `dashboard_ausgeben` | — | Gibt das mitgelieferte Dashboard als YAML zurück. |
 | `brennstoff_geliefert` | Brennstoffvorrat | Trägt eine Lieferung oder Befüllung ein, wahlweise mit Preis, Notiz, Liefertag und Anzahl der Säcke. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. |
