@@ -78,5 +78,33 @@ def test_ohne_eintrag_sucht_sie_im_register_statt_ueber_die_kennung():
         def async_get_device(self, **felder):
             raise AssertionError("abgekündigt")
 
+        def async_get(self, geraete_id):
+            return self.devices.get(geraete_id)
+
     assert registrierung.geraet_suchen(Register(), "x-automatik", None) is gesucht
     assert registrierung.geraet_suchen(Register(), "fehlt", "") is None
+
+
+@requires_ha()
+def test_ab_2026_12_geht_die_suche_die_eintraege_ohne_mapping_durch():
+    """`devices` als Mapping ist abgekündigt; neuere Fassungen liefern beim Durchgehen die Einträge."""
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus import registrierung
+
+    gesucht = SimpleNamespace(identifiers={("heatnexus", "x-automatik")})
+
+    class Ansicht:
+        def __iter__(self):
+            return iter([SimpleNamespace(identifiers={("heatnexus", "y")}), gesucht])
+
+        def values(self):
+            raise AssertionError("devices als Mapping genutzt")
+
+    class Register:
+        devices = Ansicht()
+
+        def async_get_device_by_identifier(self, kennung, entry_id):
+            raise AssertionError("ohne Eintrag nicht aufrufen")
+
+    assert registrierung.geraet_suchen(Register(), "x-automatik", None) is gesucht

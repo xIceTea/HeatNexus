@@ -33,6 +33,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Einrichtung**
 - Die Umstellung auf dauerhafte Kennungen bricht bei doppelter Zielkennung den Start nicht mehr ab.
+- Neuere Fassungen von Home Assistant schreiben bei der Gerätesuche keine Abkündigungswarnung mehr ins Protokoll.
 
 **Thermostat**
 - Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.

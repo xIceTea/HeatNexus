@@ -82,8 +82,14 @@ def test_ohne_beschreibungen_passiert_nichts(migration, hass):
 
     def stand():
         return (
-            sorted((g.id, sorted(g.identifiers)) for g in geraete.devices.values()),
-            sorted((e.entity_id, e.unique_id) for e in entitaeten.entities.values()),
+            sorted(
+                (g.id, sorted(g.identifiers))
+                for g in dr.async_entries_for_config_entry(geraete, eintrag.entry_id)
+            ),
+            sorted(
+                (e.entity_id, e.unique_id)
+                for e in er.async_entries_for_config_entry(entitaeten, eintrag.entry_id)
+            ),
         )
 
     vorher = stand()
