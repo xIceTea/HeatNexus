@@ -53,6 +53,16 @@ _ADRESSE_IM_TEXT = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 # Gemischt wäre es eine Zeitspanne wie „06:00-08:00-12:00“.
 _MAC_IM_TEXT = re.compile(r"\b[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}\b")
 
+
+def _steuerung(info: dict) -> dict:
+    """`info/deviceinfo` geschwärzt, dazu die Produktkennung: Sie wählt den Update-Kanal."""
+    seriennummer = str(info.get("serialnumber") or "")
+    steuerung = async_redact_data(dict(info), ZU_SCHWAERZEN)
+    if len(seriennummer) > 6 and seriennummer[:6].isdigit():
+        steuerung["produktkennung"] = seriennummer[:6]
+    return steuerung
+
+
 # Rohwerte, die die Steuerung eindeutig kennzeichnen: MAC-Adresse und Seriennummer.
 # Unter `werte` sind die Schlüssel Adressen; `async_redact_data` greift dort nicht.
 KENNUNGEN = {"39/112": "<mac>", "39/115": "<seriennummer>"}
@@ -371,9 +381,7 @@ def _anlage(coordinator) -> dict[str, Any]:
         "bezeichnung": coordinator.label,
         # Modell und Firmwarestand der Steuerung: Ohne sie ist bei einem
         # Fehlerbericht offen, welche Baureihe überhaupt antwortet.
-        "steuerung": async_redact_data(
-            dict(getattr(client, "geraeteinfo", {}) or {}), ZU_SCHWAERZEN
-        ),
+        "steuerung": _steuerung(getattr(client, "geraeteinfo", {}) or {}),
         # Was diese Steuerung anbietet; Bediengeräte unterscheiden sich darin je Fassung.
         "faehigkeiten": {
             "stoerspeicher": getattr(client, "stoerspeicher_vorhanden", None),
