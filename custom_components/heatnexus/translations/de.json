@@ -1397,6 +1397,12 @@
     },
     "zaehler_ueber_hoechstwert": {
       "message": "Der Wert {wert} liegt über dem Höchstwert {max}, den die Anlage für diesen Zähler meldet. Datenpunkt {oid}."
+    },
+    "zaehler_wert_oder_dazu": {
+      "message": "Genau eines der Felder „Wert“ oder „Erhöhen um“ muss ausgefüllt sein."
+    },
+    "zaehler_dazu_positiv": {
+      "message": "Der Betrag unter „Erhöhen um“ muss über null liegen."
     }
   },
   "services": {
@@ -1572,11 +1578,15 @@
     },
     "zaehler_nachtragen": {
       "name": "Zählerstand nachtragen",
-      "description": "Trägt einen verlorenen Stand eines Gesamtzählers nach, etwa der Betriebsstunden. HeatNexus schreibt nur einen Wert über dem aktuellen Stand. Dazu muss die Anlage den Zähler als beschreibbar melden.",
+      "description": "Trägt einen verlorenen Stand eines Gesamtzählers nach, etwa der Betriebsstunden. Entweder nennt „Wert“ den neuen Stand, oder „Erhöhen um“ nennt den Betrag, der zum aktuellen Stand hinzukommt. HeatNexus schreibt nur einen Wert über dem aktuellen Stand. Dazu muss die Anlage den Zähler als beschreibbar melden.",
       "fields": {
         "wert": {
           "name": "Wert",
           "description": "Der neue Zählerstand in der Einheit des Zählers. Er muss über dem aktuellen Stand liegen."
+        },
+        "dazu": {
+          "name": "Erhöhen um",
+          "description": "Der Betrag in der Einheit des Zählers, um den der aktuelle Stand steigt, etwa 8200 h. Nur ausfüllen, wenn „Wert“ leer bleibt."
         }
       }
     }

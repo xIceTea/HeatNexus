@@ -1397,6 +1397,12 @@
     },
     "zaehler_ueber_hoechstwert": {
       "message": "The value {wert} is above the maximum {max} that the system reports for this counter. Data point {oid}."
+    },
+    "zaehler_wert_oder_dazu": {
+      "message": "Exactly one of the fields “Value” or “Increase by” must be filled in."
+    },
+    "zaehler_dazu_positiv": {
+      "message": "The amount in “Increase by” must be above zero."
     }
   },
   "services": {
@@ -1572,11 +1578,15 @@
     },
     "zaehler_nachtragen": {
       "name": "Restore counter reading",
-      "description": "Restores a lost reading of a total counter, such as the operating hours. HeatNexus only writes a value above the current reading. The system must report the counter as writable.",
+      "description": "Restores a lost reading of a total counter, such as the operating hours. Either “Value” gives the new reading, or “Increase by” gives the amount added to the current reading. HeatNexus only writes a value above the current reading. The system must report the counter as writable.",
       "fields": {
         "wert": {
           "name": "Value",
           "description": "The new counter reading in the unit of the counter. It must be above the current reading."
+        },
+        "dazu": {
+          "name": "Increase by",
+          "description": "The amount in the unit of the counter by which the current reading rises, for example 8200 h. Only fill in if “Value” stays empty."
         }
       }
     }

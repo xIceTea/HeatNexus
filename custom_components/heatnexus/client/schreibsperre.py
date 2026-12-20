@@ -85,3 +85,9 @@ def grund(gnmn: str | None, fct_type: int | None, kessel: int | None) -> str | N
     if regel == MEHRERE_KESSEL and kessel > 1:
         return "schreiben_zwei_kessel"
     return None
+
+
+def zuschlag(roh: str, stand: float, dazu: float) -> str:
+    """Der Stand um `dazu` erhöht, mit so vielen Nachkommastellen, wie die Anlage ihn meldet."""
+    stellen = len(roh.partition(".")[2])
+    return f"{stand + dazu:.{stellen}f}"

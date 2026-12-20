@@ -453,17 +453,20 @@ class TransportMixin:
         if schluessel := self.schreibsperre_grund(oid):
             raise mit_text(WindhagerWriteError, schluessel, oid=oid)
 
-    async def _zaehler_pruefen(self, oid: str, value) -> float:
-        """Einen Gesamtzähler nur über seinen Stand schreiben; liefert den Stand vorher.
+    async def _zaehler_pruefen(self, oid: str, value, dazu: float | None) -> tuple[float, Any]:
+        """Einen Gesamtzähler nur über seinen Stand schreiben; liefert Stand vorher und neuen Wert.
 
-        Stand und Schreibschutz werden frisch gelesen.
+        Stand und Schreibschutz werden frisch gelesen; ein Zuschlag `dazu` kommt auf diesen Stand.
         """
         try:
             daten, status = await self._datapoint_lesen(oid)
         except (aiohttp.ClientError, CannotConnect, TimeoutError) as fehler:
             raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid) from fehler
         m = daten if status == 200 and isinstance(daten, dict) else {}
-        stand, neu = endliche_zahl(m.get("value")), endliche_zahl(value)
+        stand = endliche_zahl(m.get("value"))
+        if dazu is not None and stand is not None:
+            value = schreibsperre.zuschlag(str(m["value"]), stand, dazu)
+        neu = endliche_zahl(value)
         if stand is None or neu is None:
             raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid)
         if m.get("writeProt") is not False:
@@ -482,7 +485,7 @@ class TransportMixin:
                 wert=value,
                 max=m["maxValue"],
             )
-        return stand
+        return stand, value
 
     async def _nachtrag_verbuchen(self, oid: str, stand: float) -> None:
         """Lesen, bis die Anlage einen Stand über dem alten meldet, und den Sprung melden.
@@ -504,10 +507,13 @@ class TransportMixin:
                 self.nach_dem_nachtrag(oid, round(jetzt - stand, 6), str(roh))
             return
 
-    async def update(self, oid, value):
-        """PUT a new value to a datapoint and book it into the shared store."""
+    async def update(self, oid, value, *, dazu: float | None = None):
+        """PUT a new value to a datapoint and book it into the shared store.
+
+        `dazu` hebt einen Gesamtzähler um diesen Betrag über den Stand, den die Anlage gerade meldet.
+        """
         try:
-            await self._schreiben_roh(oid, value)
+            value = await self._schreiben_roh(oid, value, dazu=dazu)
         except WindhagerWriteError as fehler:
             # Ohne Antwort kann der Wert trotzdem stehen; der nächste Durchlauf liest ihn.
             if fehler.translation_key in OHNE_ANTWORT:
@@ -517,20 +523,23 @@ class TransportMixin:
         if self.nach_dem_schreiben is not None:
             self.nach_dem_schreiben(oid, str(value))
 
-    async def _schreiben_roh(self, oid, value) -> None:
+    async def _schreiben_roh(self, oid, value, dazu: float | None = None):
         """Sperren prüfen, PUT, Absage übersetzen und den Schreibvorgang merken; ohne Bestand.
 
         Ein Gesamtzähler meldet danach seinen Sprung; Dienst und Menüansicht schreiben beide hier.
+        Zurück kommt der gesendete Wert, bei einem Zuschlag der errechnete Endstand.
         """
         self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
         if gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
+            if dazu is not None:
+                raise ValueError(f"dazu only applies to total counters, not {oid}")
             await self._senden(oid, value)
-            return
+            return value
         sperren = self.__dict__.setdefault("_zaehlersperren", {})
         # Zwischen Lesen und Verbuchen kommt kein zweiter Nachtrag desselben Zählers.
         async with sperren.setdefault(oid, asyncio.Lock()):
-            stand = await self._zaehler_pruefen(oid, value)
+            stand, value = await self._zaehler_pruefen(oid, value, dazu)
             try:
                 await self._senden(oid, value)
             except WindhagerWriteError as fehler:
@@ -538,6 +547,7 @@ class TransportMixin:
                     await self._nachtrag_verbuchen(oid, stand)
                 raise
             await self._nachtrag_verbuchen(oid, stand)
+        return value
 
     async def _senden(self, oid, value) -> None:
         """PUT; eine Absage der Anlage wird zur übersetzten Meldung."""

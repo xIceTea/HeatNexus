@@ -527,14 +527,14 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         # nach einem Neustart „nicht verfügbar" und zeigte ihn gar nicht erst.
         return super().available and self._alter_zustand is not None
 
-    async def _async_write(self, value: str) -> None:
+    async def _async_write(self, value: str | None, **zuschlag: float) -> None:
         """Einen Wert schreiben; der Abruf zeigt ihn sofort und liest ihn samt Gruppe nach.
 
         Kein voller Durchlauf: Ein Dienstaufruf wartete sonst, bis die ganze Anlage gelesen ist.
         """
         if not self.freigegeben:
             raise mit_text(WindhagerWriteError, "bedienung_gesperrt", oid=self._oid)
-        await self.coordinator.client.update(self._oid, value)
+        await self.coordinator.client.update(self._oid, value, **zuschlag)
 
     # ------------------------------------------------------------------
     def _wert_sofort_holen(self) -> None:

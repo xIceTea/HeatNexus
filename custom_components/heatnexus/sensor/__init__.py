@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -28,6 +29,7 @@ from ..client.schreibsperre import NUR_AUFWAERTS
 from ..const import ZUSTAND_IM_ERSTEN_BYTE, ZUSTANDSSCHLUESSEL
 from ..dienste import Anmelden, an_der_plattform_anmelden
 from ..entity import WindhagerEntity, async_setup_entities
+from ..exceptions import WindhagerValueError, mit_text
 from ..helpers import MitWaehrung, zustand_zusatz
 from .ableitungen import (
     WindhagerAbleitungSensor,
@@ -136,7 +138,7 @@ def dienste_anmelden(anmelden: Anmelden) -> None:
     )
     anmelden(
         "zaehler_nachtragen",
-        {vol.Required("wert"): vol.Coerce(float)},
+        {vol.Optional("wert"): vol.Coerce(float), vol.Optional("dazu"): vol.Coerce(float)},
         "async_zaehler_nachtragen",
         required_features=[SensorMerkmal.ZAEHLER_NACHTRAGEN],
     )
@@ -192,9 +194,21 @@ class WindhagerGenericSensor(MitWaehrung, WindhagerEntity, SensorEntity):
             return None
         return wert
 
-    async def async_zaehler_nachtragen(self, wert: float) -> None:
-        """Einen verlorenen Gesamtzähler nachtragen; der Client nimmt nur Werte über dem Stand an."""
-        await self._async_write(str(int(wert)) if float(wert).is_integer() else str(wert))
+    async def async_zaehler_nachtragen(
+        self, wert: float | None = None, dazu: float | None = None
+    ) -> None:
+        """Einen verlorenen Gesamtzähler nachtragen; der Client nimmt nur Werte über dem Stand an.
+
+        `dazu` rechnet der Client unter der Sperre des Zählers auf den frisch gelesenen Stand.
+        """
+        if wert is not None and dazu is None:
+            await self._async_write(str(int(wert)) if float(wert).is_integer() else str(wert))
+            return
+        if wert is not None or dazu is None:
+            raise mit_text(WindhagerValueError, "zaehler_wert_oder_dazu")
+        if not (math.isfinite(dazu) and dazu > 0):
+            raise mit_text(WindhagerValueError, "zaehler_dazu_positiv")
+        await self._async_write(None, dazu=dazu)
 
 
 class WindhagerEnumSensor(WindhagerEntity, SensorEntity):

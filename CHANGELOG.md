@@ -11,7 +11,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Neu
 
 **Kessel**
-- Die Aktion „Zählerstand nachtragen“ stellt einen verlorenen Gesamtzähler wieder her ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Die Aktion „Zählerstand nachtragen“ stellt einen verlorenen Gesamtzähler wieder her, als Endstand oder Zuschlag ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 
 ### Geändert
 

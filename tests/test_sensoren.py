@@ -1191,4 +1191,4 @@ def test_das_nachtragen_ist_eine_aktion_der_gesamtzaehler(sensoren):
     schema, methode, merkmale = angemeldet["zaehler_nachtragen"]
     assert methode == "async_zaehler_nachtragen"
     assert merkmale == [SensorMerkmal.ZAEHLER_NACHTRAGEN]
-    assert [str(k) for k in schema] == ["wert"]
+    assert [str(k) for k in schema] == ["wert", "dazu"]
