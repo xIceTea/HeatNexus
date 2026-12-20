@@ -737,6 +737,21 @@ def test_alter_zustand_gilt_nur_bis_zum_ersten_eigenen_wert():
     assert sensor.native_value is None
 
 
+@pytest.mark.parametrize("marke", ["327.6", "-51.0"])
+def test_eine_ungueltig_marke_beendet_den_alten_zustand(marke):
+    """Meldet die Anlage nach dem Neustart „Fühler fehlt“, gilt der Wert von vorher nicht mehr."""
+    from custom_components.heatnexus.sensor import WindhagerTemperatureSensor
+
+    sensor, koordinator = _entitaet(WindhagerTemperatureSensor, type="temperature")
+    sensor.async_write_ha_state = lambda: None
+    sensor._alter_zustand = "41.5"
+    koordinator.last_update_success = True
+    koordinator.data["oids"]["/1/60/0/9/75/0"] = marke
+    sensor._handle_coordinator_update()
+    assert sensor.native_value is None
+    assert sensor.available is False
+
+
 def test_bedienbare_entitaeten_bleiben_ohne_rueckmeldung_verfuegbar():
     """Write-only-Datenpunkte antworten beim Lesen mit 409.
 

@@ -47,6 +47,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein Wert bleibt nach einer einzelnen Ablehnung durch die Anlage im Abruf.
 - Umlaute und ß in Namen aus der DOS-Codepage CP850 erscheinen richtig.
 - Ohne Uhr der Steuerung rechnet HeatNexus das Alter der Startwerte in Ortszeit.
+- Ein Fühler, der nach einem Neustart fehlt oder defekt ist, zeigt keinen alten Wert mehr.
 
 ## [1.18.0-beta.1] - 2026-12-14
 
