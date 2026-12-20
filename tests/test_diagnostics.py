@@ -206,6 +206,12 @@ async def test_keine_seriennummer_der_steuerung_im_export(export):
     assert GERAETEINFO["serialnr"] not in text
 
 
+async def test_die_produktkennung_bleibt_stehen(export):
+    """Die ersten sechs Stellen nennen nur die Bauform des Bediengeräts, nicht die Anlage."""
+    steuerung = next(iter((await export)["anlagen"].values()))["steuerung"]
+    assert steuerung["produktkennung"] == "001009"
+
+
 async def test_keine_adresse_im_export(export):
     daten = await export
     text = json.dumps(daten)
