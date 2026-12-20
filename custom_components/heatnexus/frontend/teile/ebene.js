@@ -66,6 +66,13 @@ const GRUND = {
   ohne_bereich: t("Kein Bereich von der Steuerung"),
   gesperrt: t("In HeatNexus gesperrt"),
 };
+// Warum ein Gesamtzähler einen Wert abweist; dieselben Gründe nennt der Dienst `zaehler_nachtragen`.
+const ZAEHLER = {
+  zaehler_nur_aufwaerts: t("Dieser Zähler läuft nur vorwärts. Der neue Wert {wert} muss über dem aktuellen Stand {stand} liegen."),
+  zaehler_stand_unbekannt: t("Der aktuelle Stand dieses Zählers ist nicht bekannt. Ein neuer Wert lässt sich erst eintragen, wenn die Anlage den Stand meldet."),
+  zaehler_schreibgeschuetzt: t("Die Anlage meldet diesen Zähler als schreibgeschützt."),
+  zaehler_ueber_hoechstwert: t("Der Wert {wert} liegt über dem Höchstwert {max}, den die Anlage für diesen Zähler meldet."),
+};
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
