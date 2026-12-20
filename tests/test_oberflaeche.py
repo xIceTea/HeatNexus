@@ -1091,6 +1091,44 @@ def test_eingaben_der_auswertung(eingabe, fall):
     assert fall in eingabe["faelle"]
 
 
+# Fenster „Zählerstand nachtragen“ im Reiter „Wartung“.
+ZAEHLER = Path(__file__).parent / "js" / "zaehler-nachtragen.mjs"
+ZAEHLER_JS = PANEL_JS.parent / "teile" / "zaehler.js"
+
+
+@pytest.fixture(scope="module")
+def zaehler() -> dict:
+    """Das Fenster in Node fahren: Rechnen, Rotschaltung, Dienstaufruf."""
+    lauf = subprocess.run(
+        ["node", str(ZAEHLER), str(PANEL_JS), str(ZAEHLER_JS)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr or lauf.stdout
+    return json.loads(lauf.stdout)
+
+
+@pytest.mark.parametrize(
+    "fall",
+    [
+        "Rechnen: Endstand, Zuschlag mit Stellen des Stands, jeder Grund",
+        "Stift: nur am Zähler, der das Merkmal trägt",
+        "Endstand: Ist → neu live, Dienst mit wert",
+        "Zuschlag: Umschalter, Stellen des Stands, Dienst mit dazu",
+        "Rot: Grund, gesperrte Taste, kein Aufruf",
+        "Schreibgeschützt: rot beim Öffnen",
+        "Abweisung: Text des Servers ohne Datenpunkt",
+        "Farbe: Zähler ohne Einheit neutral, Zustand grün",
+        "Übertragung: Zeile bis zur Antwort",
+        "Übertragung: Zeile weg nach Abweisung",
+    ],
+)
+def test_zaehlerstand_nachtragen(zaehler, fall):
+    assert fall in zaehler["faelle"]
+
+
 def test_unter_der_stoerung_steht_die_abhilfe(durchlauf):
     """Der Text sagt, was ansteht; die Abhilfe, was zu tun ist."""
     assert durchlauf["uebersicht"]["abhilfe"] == ["schließen"]

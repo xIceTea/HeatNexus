@@ -2073,5 +2073,13 @@
   "{datum}: {wert}\u202fh in 24 Stunden": "{datum}: {wert}\u202fu in 24 uur",
   "Gezählt werden die Starts der Wärmepumpe innerhalb von 60 Minuten, aus den Startzählern der Steuerung. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Häufige Starts belasten den Verdichter. Die Kachel erscheint nur, wenn HeatNexus die Zähler ohnehin abruft.": "Geteld worden de starts van de warmtepomp binnen 60 minuten, uit de starttellers van de regeling. De tegel toont de hoogste waarde van de laatste 14 dagen. Vaak starten belast de compressor. De tegel verschijnt alleen als HeatNexus de tellers toch al uitleest.",
   "Gemessen wird, wie lange der Volumenstrom bei laufender Wärmepumpe deutlich unter dem aktuellen Mindestvolumenstrom der Steuerung liegt. Die Kachel zeigt die längste Dauer am Stück in den letzten 14 Tagen. Sie erscheint nur, wenn HeatNexus beide Werte ohnehin abruft.": "Gemeten wordt hoe lang de volumestroom bij draaiende warmtepomp duidelijk onder de actuele minimale volumestroom van de regeling ligt. De tegel toont de langste aaneengesloten duur in de laatste 14 dagen. Hij verschijnt alleen als HeatNexus beide waarden toch al uitleest.",
-  "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Eine lange Laufzeit der E-Heizung zeigt, dass die Wärmepumpe den Bedarf nicht allein deckt.": "Geteld wordt hoe lang de elektrische verwarming in de telkens laatste 24 uur heeft gedraaid. De tegel toont de hoogste waarde van de laatste 14 dagen. Een lange looptijd van de elektrische verwarming laat zien dat de warmtepomp de vraag niet alleen dekt."
+  "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Eine lange Laufzeit der E-Heizung zeigt, dass die Wärmepumpe den Bedarf nicht allein deckt.": "Geteld wordt hoe lang de elektrische verwarming in de telkens laatste 24 uur heeft gedraaid. De tegel toont de hoogste waarde van de laatste 14 dagen. Een lange looptijd van de elektrische verwarming laat zien dat de warmtepomp de vraag niet alleen dekt.",
+  "Zählerstand nachtragen": "Tellerstand aanvullen",
+  "Neuer Stand": "Nieuwe stand",
+  "Erhöhen um": "Verhogen met",
+  "Nachtragen": "Aanvullen",
+  "Ist {ist} → neu {neu}": "Nu {ist} → nieuw {neu}",
+  "Wird übertragen …": "Transferring …",
+  "Der Wert ist keine Zahl.": "De waarde is geen getal.",
+  "Der Betrag muss über null liegen.": "Het bedrag moet boven nul liggen."
 }

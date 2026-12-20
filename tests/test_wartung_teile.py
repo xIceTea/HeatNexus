@@ -57,3 +57,42 @@ def test_brennstoffverbrauch_steht_nur_beim_brennstoff():
     teile = wartung(anlage)
     assert [z["entity"] for z in teile["brennstoff"]] == ["sensor.v"]
     assert [z["entity"] for z in teile["zaehler"]] == ["sensor.s"]
+
+
+def test_ein_gesamtzaehler_bringt_hoechstwert_und_schreibschutz_mit():
+    """Das Fenster „Zählerstand nachtragen“ prüft mit diesen Angaben schon vor dem Dienst."""
+    from custom_components.heatnexus.dashboard.anlagen import _nachtrag
+    from custom_components.heatnexus.panel.wartung import wartung
+
+    beschreibungen = [
+        {
+            "id": "S-2-81-0",
+            "oid": "/1/60/0/2/81/0",
+            "type": "sensor",
+            "max": 65534.0,
+            "write_prot": False,
+        },
+        {
+            "id": "S-2-80-0",
+            "oid": "/1/60/0/2/80/0",
+            "type": "sensor",
+            "max": None,
+            "write_prot": True,
+        },
+        {"id": "S-23-100-0", "oid": "/1/60/0/23/100/0", "type": "sensor", "write_prot": False},
+        {"id": "L-2-81-0", "oid": "/1/65/0/2/81/0", "type": "number", "write_prot": False},
+    ]
+    assert _nachtrag(beschreibungen) == {
+        "S-2-81-0": {"hoechst": 65534.0, "beschreibbar": True},
+        "S-2-80-0": {"hoechst": None, "beschreibbar": False},
+    }
+    stunden = _e("sensor.h", "Betriebsstunden") | {
+        "state_class": "total_increasing",
+        "nachtrag": {"hoechst": 65534.0, "beschreibbar": True},
+    }
+    starts = _e("sensor.s", "Brennerstarts") | {"state_class": "total_increasing", "nachtrag": None}
+    teile = wartung({"teile": [{"name": "BioWIN", "entitaeten": [stunden, starts]}]})
+    assert [z.get("nachtrag") for z in teile["zaehler"]] == [
+        {"hoechst": 65534.0, "beschreibbar": True},
+        None,
+    ]

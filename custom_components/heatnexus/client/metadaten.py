@@ -31,6 +31,7 @@ from ..device_db import get_conditions, get_enum, get_neustart, get_programme
 from ..helpers import READONLY_FALLBACK, lesetyp, messgroesse, mustername
 from ..kanonisch import ist_ableitung
 from .gemeinsam import endliche_zahl, gnmn_aus_oid
+from .schreibsperre import NUR_AUFWAERTS
 from .transport import antwortgrund
 
 _LOGGER = logging.getLogger(__name__)
@@ -375,6 +376,9 @@ class MetadatenMixin:
         unten, oben, schritt = zahlenbereich(m)
         if d["type"] == "number" and unten is not None:
             d["min"], d["max"] = unten, oben
+        # Mit dem Höchstwert prüft das Panel einen Nachtrag am Gesamtzähler schon vor dem Dienst.
+        elif d["type"] == "sensor" and gnmn_aus_oid(d.get("oid")) in NUR_AUFWAERTS:
+            d["max"] = oben
         if schritt:
             d["step"] = schritt
 

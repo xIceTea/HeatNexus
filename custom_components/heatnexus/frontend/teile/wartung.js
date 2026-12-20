@@ -9,8 +9,13 @@
  * Methoden unverändert an derselben Klasse hängen. Siehe dort.
  */
 
+import { ohneGruppen } from "./werte.js";
+import { ZAEHLER, zaehlerPruefen } from "./zaehler.js";
+
 // `43/78` Befüllgrad Lagerraum: rechnet die Steuerung selbst, unabhängig vom Vorrat der Auswertung.
 const BEFUELLGRAD_LAGERRAUM = "43/78";
+// `SensorMerkmal.ZAEHLER_NACHTRAGEN`: Der Sensor nimmt den Dienst `zaehler_nachtragen` an.
+const ZAEHLER_NACHTRAGEN = 8;
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -64,7 +69,10 @@ export const WartungMixin = (Basis) =>
           karte.appendChild(kopf);
           vorher = zeile.teil;
         }
-        karte.appendChild(this._statuszeile(zeile.entity, zeile.titel));
+        const knoten = this._statuszeile(zeile.entity, zeile.titel);
+        const stift = this._zaehlerStift(zeile);
+        if (stift) knoten.appendChild(stift);
+        karte.appendChild(knoten);
       });
     }
 
@@ -147,6 +155,8 @@ export const WartungMixin = (Basis) =>
       name.dataset.roh = "";
       const kopf = knoten("span", "befund-kachelkopf");
       kopf.appendChild(name);
+      const stift = this._zaehlerStift(zeile);
+      if (stift) kopf.appendChild(stift);
       const wert = knoten("span", "befund-kachelwert");
       kachel.append(kopf, wert);
       this._bindungen.push(() => {
@@ -196,5 +206,122 @@ export const WartungMixin = (Basis) =>
         taste.disabled = !zustand || zustand.state === "unavailable";
       });
       return taste;
+    }
+
+    // -------------------------------------------------------------------
+    // Gesamtzähler nachtragen
+    // -------------------------------------------------------------------
+    /** Der Stift an einem Gesamtzähler, der den Dienst annimmt; ein Tipp auf die Zeile öffnet weiter den Verlauf. */
+    _zaehlerStift(zeile) {
+      if (!zeile.nachtrag) return null;
+      const stift = knoten("button", "zp-stift zn-stift");
+      stift.type = "button";
+      stift.setAttribute("aria-label", this._t("Zählerstand nachtragen"));
+      stift.title = stift.getAttribute("aria-label");
+      stift.appendChild(this._symbolKnoten("mdi:pencil-outline"));
+      const oeffnen = (ereignis) => {
+        ereignis.stopPropagation();
+        this._zaehlerFenster(zeile);
+      };
+      stift.addEventListener("click", oeffnen);
+      stift.addEventListener("keydown", (ereignis) => ereignis.stopPropagation());
+      this._bindungen.push(() => {
+        const zustand = this._zustand(zeile.entity);
+        stift.hidden = !(zustand && (zustand.attributes.supported_features || 0) & ZAEHLER_NACHTRAGEN);
+      });
+      return stift;
+    }
+
+    /** Fenster „Zählerstand nachtragen“: Endstand oder Zuschlag, darunter Ist und neuer Stand; Unplausibles sperrt die Taste. */
+    _zaehlerFenster(zeile) {
+      const zustand = this._zustand(zeile.entity);
+      const einheit = (zustand && zustand.attributes.unit_of_measurement) || "";
+      const stand = zustand ? zustand.state : null;
+      const { hoechst = null, beschreibbar = true } = zeile.nachtrag || {};
+      let modus = "endstand";
+      const schleier = knoten("div", "schleier");
+      const dialog = knoten("div", "dialog zn-dialog");
+      const ort = knoten("div", "dialog-text", [zeile.teil, zeile.titel].filter(Boolean).join(" · "));
+      ort.dataset.roh = "";
+      const beschriftung = knoten("span", null, this._t("Neuer Stand"));
+      const feld = knoten("input", "dialog-zahl zn-feld");
+      feld.type = "text";
+      feld.inputMode = "decimal";
+      feld.autocomplete = "off";
+      const feldzeile = knoten("label", "dialog-zahl-zeile");
+      feldzeile.append(beschriftung, feld, knoten("span", null, einheit));
+      const umschalter = this._umschalter([
+        [this._t("Neuer Stand"), () => wechseln("endstand", "Neuer Stand")],
+        [this._t("Erhöhen um"), () => wechseln("zuschlag", "Erhöhen um")],
+      ]);
+      const ergebnis = knoten("div", "zn-ergebnis");
+      const grund = knoten("p", "zn-grund");
+      grund.setAttribute("role", "alert");
+      const lage = knoten("p", "zn-lage", this._t("Wird übertragen …"));
+      lage.setAttribute("role", "status");
+      lage.hidden = true;
+      const abbrechen = knoten("button", "dialog-taste", this._t("Abbrechen"));
+      const nachtragen = knoten("button", "dialog-taste akzent", this._t("Nachtragen"));
+      abbrechen.type = nachtragen.type = "button";
+      const leiste = knoten("div", "dialog-leiste");
+      leiste.append(abbrechen, nachtragen);
+      dialog.append(knoten("h3", "dialog-titel", this._t("Zählerstand nachtragen")), ort, umschalter, feldzeile, ergebnis, grund, lage, leiste);
+      schleier.appendChild(dialog);
+
+      const zahl = (wert, stellen) => {
+        if (wert === null || !Number.isFinite(Number(wert))) return "–";
+        const format = { minimumFractionDigits: stellen, maximumFractionDigits: stellen, ...ohneGruppen(this._hass) };
+        return `${Number(wert).toLocaleString(this._zahlSprache(), format)}${einheit ? `\u202f${einheit}` : ""}`;
+      };
+      let pruefung = null;
+      const zeigen = (abweisung = null) => {
+        pruefung = zaehlerPruefen({ stand, eingabe: feld.value, modus, hoechst, beschreibbar });
+        const { neu, stellen } = pruefung;
+        const ist = pruefung.grund === "zaehler_stand_unbekannt" ? "–" : zahl(Number(stand), stellen);
+        ergebnis.textContent = this._tMit("Ist {ist} → neu {neu}", { ist, neu: neu === null ? "–" : zahl(neu, stellen) });
+        const text = abweisung || (ZAEHLER[pruefung.grund]
+          ? this._tMit(ZAEHLER[pruefung.grund], { wert: zahl(neu, stellen), stand: ist, max: zahl(hoechst, stellen) })
+          : "");
+        grund.textContent = text;
+        grund.hidden = !text;
+        dialog.classList.toggle("falsch", Boolean(text));
+        nachtragen.disabled = Boolean(pruefung.grund);
+      };
+      const wechseln = (ziel, text) => {
+        modus = ziel;
+        beschriftung.textContent = this._t(text);
+        zeigen();
+      };
+      feld.addEventListener("input", () => zeigen());
+      const zu = this._dialogOeffnen(schleier, { fokus: feld });
+      abbrechen.addEventListener("click", zu);
+      nachtragen.addEventListener("click", async () => {
+        if (pruefung.grund) return;
+        nachtragen.disabled = true;
+        lage.hidden = false;
+        const daten = modus === "zuschlag" ? { dazu: Number(feld.value.trim().replace(",", ".")) } : { wert: pruefung.neu };
+        try {
+          await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity });
+          zu();
+          this._melden(this._t("An die Steuerung übertragen."));
+        } catch (err) {
+          console.warn("HeatNexus: Zählerstand nicht nachgetragen", err);
+          lage.hidden = true;
+          zeigen(this._zaehlerAbweisung(err, pruefung.stellen, zahl));
+          nachtragen.disabled = false;
+        }
+      });
+      zeigen();
+    }
+
+    /** Der Grund einer Abweisung vom Server in der Sprache der Anlage, sonst seine Meldung. */
+    _zaehlerAbweisung(err, stellen, zahl) {
+      const schluessel = err && err.translation_key;
+      if (ZAEHLER[schluessel]) {
+        const werte = (err.translation_placeholders) || {};
+        const mitEinheit = (roh) => (roh === undefined || roh === null || roh === "" ? "–" : zahl(Number(roh), stellen));
+        return this._tMit(ZAEHLER[schluessel], { wert: mitEinheit(werte.wert), stand: mitEinheit(werte.stand), max: mitEinheit(werte.max) });
+      }
+      return (err && err.message) || this._t("Die Eingabe konnte nicht gespeichert werden.");
     }
   };

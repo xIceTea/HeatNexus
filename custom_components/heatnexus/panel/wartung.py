@@ -37,6 +37,7 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
                 "teil": teil["name"],
                 "geraet": teil.get("kennung"),
                 "adresse": e.get("adresse"),
+                **({"nachtrag": e["nachtrag"]} if e.get("nachtrag") else {}),
             }
             for teil, e in alle
             if e["kategorie"] is None and bedingung(e)

@@ -16,6 +16,8 @@ from homeassistant.helpers import entity_registry as er
 
 from .. import device_db, geraete, texte, waermequelle
 from ..bezeichnung import bezeichnung_lesen
+from ..client.gemeinsam import gnmn_aus_oid
+from ..client.schreibsperre import NUR_AUFWAERTS
 from ..const import (
     AUTOMATIK_GERAET_ENDUNG,
     CONF_AUSSENTEMPERATUR,
@@ -173,6 +175,15 @@ def _angeboten(beschreibungen: list[dict[str, Any]]) -> dict[str, list[int]]:
     return {b["id"]: list(b["allowed"]) for b in beschreibungen if b.get("id") and b.get("allowed")}
 
 
+def _nachtrag(beschreibungen: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Höchstwert und Schreibschutz der Gesamtzähler, die den Dienst `zaehler_nachtragen` annehmen."""
+    return {
+        b["id"]: {"hoechst": b.get("max"), "beschreibbar": b.get("write_prot") is False}
+        for b in beschreibungen
+        if b.get("id") and b.get("type") == "sensor" and gnmn_aus_oid(b.get("oid")) in NUR_AUFWAERTS
+    }
+
+
 def _deutsche_namen(hass: HomeAssistant, beschreibungen: list[dict[str, Any]]):
     """Deutscher Datenpunktname einer Registrierung, unabhängig von Sprache und Umbenennung.
 
@@ -315,6 +326,7 @@ class _Lesestand:
     schaubildwahl_je_geraet: dict[str, tuple[str, str, bool]]
     auswahltexte: dict[str, dict[int, str]]
     angeboten: dict[str, list[int]]
+    nachtrag: dict[str, dict[str, Any]]
     deutsche_namen: Callable[[Any], str]
 
 
@@ -326,6 +338,7 @@ def _lesestand(hass: HomeAssistant) -> _Lesestand:
         schaubildwahl_je_geraet=_schaubildwahl_je_geraet(hass),
         auswahltexte=_auswahltexte(beschreibungen),
         angeboten=_angeboten(beschreibungen),
+        nachtrag=_nachtrag(beschreibungen),
         deutsche_namen=_deutsche_namen(hass, beschreibungen),
     )
 
@@ -424,6 +437,8 @@ def _entitaet(hass: HomeAssistant, eintrag: Any, stand: _Lesestand) -> dict[str,
         "optionen": stand.auswahltexte.get(eintrag.unique_id, {}),
         # Davon wählbar; fehlt die Liste, gilt jeder Auswahltext.
         "angeboten": stand.angeboten.get(eintrag.unique_id),
+        # Höchstwert und Schreibschutz eines Gesamtzählers für das Fenster „Zählerstand nachtragen“.
+        "nachtrag": stand.nachtrag.get(eintrag.unique_id),
         # Eigene Bezeichnung eines Zeitprogramms; der Name bleibt der der Anlage.
         "bezeichnung": bezeichnung_lesen(eintrag),
         # Meldungssensoren des Knotens (`client/gemeinsam.MELDUNGS_SENSOREN`).

@@ -64,4 +64,15 @@ export const DIALOG = `
   }
   .dialog-vergleich dt { color: var(--hn-gedaempft); }
   .dialog-vergleich dd { margin: 0; font-weight: 600; text-align: right; }
+  /* Zählerstand nachtragen: eine Zeile Ist und neuer Stand; Unplausibles färbt Feld und Zeile in der Fehlerrolle. */
+  .zn-feld { width: 132px; font-variant-numeric: tabular-nums; }
+  .zn-ergebnis {
+    margin-top: 12px; padding: 8px 12px; border-radius: var(--hn-radius-zeile);
+    background: var(--hn-flaeche); font-size: var(--hn-schrift-14); font-variant-numeric: tabular-nums;
+  }
+  .zn-grund { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-fehler-schrift); }
+  .zn-lage { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
+  .zn-dialog.falsch .zn-ergebnis { background: var(--hn-fehler-hauch); color: var(--hn-fehler-schrift); }
+  .zn-dialog.falsch .zn-feld { border-color: var(--hn-fehler); box-shadow: 0 0 0 1px var(--hn-fehler); }
+  .zn-dialog .dialog-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
 `;
