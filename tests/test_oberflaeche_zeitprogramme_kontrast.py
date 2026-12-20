@@ -555,7 +555,9 @@ def test_die_farbstufen_mischen_nicht_mit_dem_grund(stand):
 GRAFIK = 3.0
 
 
-@pytest.mark.parametrize("rolle", ["--hn-menge", "--bk-gut", "--bk-gut2", "--bk-hinweis"])
+@pytest.mark.parametrize(
+    "rolle", ["--hn-menge", "--bk-gut", "--bk-hinweis", "--bk-kalt", "--bk-warm"]
+)
 def test_menge_und_bewertung_heben_sich_ab(stand, rolle):
     """Die Rollen der Spuren in der Auswertung halten 3:1 zu Karte und Grund, wie es Grafik braucht."""
     host = _variablen(_regeln(stand["stil"])[":host"])

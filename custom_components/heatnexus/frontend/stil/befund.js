@@ -2,12 +2,13 @@
 
 export const BEFUND = `
   /* --- Auswertung: Kennwerte als Kacheln, Einzelheiten im Fenster --- */
-  /* Bewertung in den Farben des Zustandspunkts: Grün für „am Ziel“ und offene Frist, Gelb für „daneben“.
+  /* Bewertung in den Farben des Zustandspunkts: Grün am Ziel, Gelb daneben, Blau zu kalt, Orange zu warm.
      Mengen stehen in --hn-menge; Rot bleibt Störungen vorbehalten. Jeder Ton hält 3:1 zur Karte. */
   :host {
     --bk-gut: var(--hn-gut);
-    --bk-gut2: color-mix(in srgb, var(--hn-gut) 75%, var(--hn-karte));
     --bk-hinweis: var(--hn-sonne);
+    --bk-kalt: var(--hn-info);
+    --bk-warm: var(--hn-warm);
   }
   .befund-karte .kartenkopf { flex-wrap: wrap; }
   .befund-karte.mit-seit .kartenkopf h2 { flex: none; }
@@ -137,7 +138,7 @@ export const BEFUND = `
   .kartenkopf + .befund-verweis { margin-top: 0; }
 
   /* Fenster eines Kennwerts. */
-  .dialog.befund-fenster { max-width: 480px; }
+  .dialog.befund-fenster { max-width: 560px; }
   .befund-detail { display: flex; flex-direction: column; gap: 12px; }
   .befund-detail > .befund-feld, .befund-detail > .befund-vergleich, .befund-detail > .befund-erledigt,
   .befund-detail > .befund-lieferungen { margin-top: 0; }
@@ -187,6 +188,8 @@ export const BEFUND = `
   .befund-feld .punkt.an { fill: var(--bk-gut); }
   .befund-feld .punkt.menge { fill: var(--hn-menge); }
   .befund-feld circle.punkt:not(.an) { stroke: var(--hn-text); stroke-width: 2; fill: var(--hn-karte); }
+  .befund-feld circle.punkt.kalt { stroke: var(--bk-kalt); fill: var(--bk-kalt); }
+  .befund-feld circle.punkt.warm { stroke: var(--bk-warm); fill: var(--bk-warm); }
   .befund-feld .balken { fill: var(--hn-linie); }
   .befund-feld .balken.menge { fill: var(--hn-menge); }
   .befund-feld .marke { stroke: var(--hn-text); stroke-dasharray: 4 3; }
@@ -194,10 +197,10 @@ export const BEFUND = `
   .befund-feld .zone { fill: var(--hn-gut); opacity: 0.12; }
   .befund-raum { display: grid; grid-template-columns: minmax(80px, 30%) 1fr auto; gap: 10px; align-items: center; margin: 6px 0; font-size: var(--hn-schrift-14); }
   .befund-stapel { display: flex; height: 12px; border-radius: var(--hn-radius-pille); overflow: hidden; background: var(--hn-linie); }
-  .befund-stapel .unter, .befund-legende i.unter { background: var(--bk-hinweis); }
+  .befund-stapel .unter, .befund-legende i.unter { background: var(--bk-kalt); }
   .befund-stapel .am, .befund-legende i.am { background: var(--bk-gut); }
-  .befund-stapel .leicht, .befund-legende i.leicht { background: var(--bk-gut2); }
-  .befund-stapel .ueber, .befund-legende i.ueber { background: var(--bk-hinweis); }
+  .befund-stapel .leicht, .befund-legende i.leicht { background: var(--bk-hinweis); }
+  .befund-stapel .ueber, .befund-legende i.ueber { background: var(--bk-warm); }
   .befund-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--hn-gedaempft); font-size: var(--hn-schrift-12); margin-top: 8px; }
   .befund-legende i { display: inline-block; width: 10px; height: 10px; border-radius: var(--hn-radius-klein); margin-right: 5px; vertical-align: -1px; }
   .befund-vergleich { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; font-size: var(--hn-schrift-14); margin-top: 12px; }
