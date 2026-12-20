@@ -211,9 +211,11 @@ def _eintrag_jetzt(oid, wert, alter_min):
     """Wie `_eintrag`, aber gegen die laufende Uhr.
 
     `vorabstand` findet ohne Anlage keine Steuerungsuhr und rechnet dann
-    gegen die Serverzeit.
+    gegen die Ortszeit von Home Assistant.
     """
-    zeit = datetime.now() - timedelta(minutes=alter_min)
+    from homeassistant.util import dt as dt_util
+
+    zeit = dt_util.now().replace(tzinfo=None) - timedelta(minutes=alter_min)
     return {"OID": oid, "value": wert, "timestamp": zeit.strftime("%Y-%m-%d %H:%M:%S")}
 
 
@@ -234,6 +236,24 @@ async def test_der_vorabstand_hat_die_form_des_abrufs(client):
     assert stand["oids"]["/1/60/0/0/7/0"] == "62.4"
     assert stand["objects"] == {}
     assert stand["status"] == {}
+
+
+async def test_ohne_steuerungsuhr_gilt_die_zeitzone_von_home_assistant(client, monkeypatch):
+    """Die Prozesszeit steht im Container oft auf UTC, die Anlage auf Ortszeit."""
+    from zoneinfo import ZoneInfo
+
+    from homeassistant.util import dt as dt_util
+
+    # Weit weg von jeder Prozesszeit: Ein Rechnen mit ihr verfehlte das Fenster um Stunden.
+    zone = ZoneInfo("Pacific/Kiritimati")
+    monkeypatch.setattr(dt_util, "now", lambda time_zone=None: datetime.now(time_zone or zone))
+    _speicher(client, [_eintrag_jetzt("/1/60/0/0/7/0", "62.4", 2)])
+    client.devices = []
+
+    stand = await client.vorabstand(15)
+
+    assert stand is not None
+    assert stand["oids"]["/1/60/0/0/7/0"] == "62.4"
 
 
 async def test_abgeschaltet_gibt_es_keinen_vorabstand(client):

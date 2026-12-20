@@ -561,9 +561,12 @@ def test_nach_der_abmeldung_gilt_die_schnellste_verbleibende_klasse(client):
 
 
 def test_eine_abgelehnte_adresse_verliert_ihre_klasse(client):
+    from custom_components.heatnexus.client.abruf import ABLEHNUNGEN_BIS_ABMELDEN
+
     oid = "/1/60/0/0/42/0"
     client.register_poll_oid(oid, "befund")
-    client._abmelden(oid, {"reason": "invalid Identifier"}, 409)
+    for _ in range(ABLEHNUNGEN_BIS_ABMELDEN):
+        client._abmelden(oid, {"reason": "invalid Identifier"}, 409)
     assert oid not in client._dynamic_klassen
 
 
@@ -676,11 +679,14 @@ async def test_ein_abgelehnter_datenpunkt_wird_nicht_wieder_gefragt(client, monk
     async def _get(url, semaphore=None):
         return {"code": 409, "reason": "Target returns invalid Identifier: 63-127"}, 409
 
+    from custom_components.heatnexus.client.abruf import ABLEHNUNGEN_BIS_ABMELDEN
+
     monkeypatch.setattr(client, "_get", _get)
     client.poll_oids = {"/1/15/0/1/20/0"}
     client.poll_class = {"/1/15/0/1/20/0": "fast"}
 
-    oid, wert = await client._fetch_oid("/1/15/0/1/20/0")
+    for _ in range(ABLEHNUNGEN_BIS_ABMELDEN):
+        oid, wert = await client._fetch_oid("/1/15/0/1/20/0")
 
     assert (oid, wert) == ("/1/15/0/1/20/0", None)
     assert client.poll_oids == set()

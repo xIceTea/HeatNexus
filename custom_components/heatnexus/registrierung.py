@@ -62,7 +62,15 @@ def geraet_suchen(registry: Any, kennung: str, entry_id: str | None) -> Any:
         return registry.async_get_device(identifiers={(DOMAIN, kennung)})
     if entry_id:
         return suche((DOMAIN, kennung), entry_id)
-    return next((g for g in registry.devices.values() if (DOMAIN, kennung) in g.identifiers), None)
+    return next((g for g in alle_geraete(registry) if (DOMAIN, kennung) in g.identifiers), None)
+
+
+def alle_geraete(registry: Any) -> list[Any]:
+    """Alle Geräteeinträge, ohne `devices` als Mapping zu nutzen (abgekündigt ab 2027.9).
+
+    Neuere Fassungen liefern beim Durchgehen die Einträge, ältere die Geräte-IDs.
+    """
+    return [registry.async_get(g) if isinstance(g, str) else g for g in registry.devices]
 
 
 def kurzname(name: str | None) -> str:

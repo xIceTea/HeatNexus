@@ -54,7 +54,10 @@ def _stoerung(hass, coordinator):
 async def test_ein_einzelner_abgewiesener_zugriff_zaehlt_nicht(coordinator):
     """Die Steuerung vergibt ihre Nonce nur einmal - ein 401 ist Alltag."""
     coordinator.client.auth_errors = AUTH_FEHLER_GRENZE - 1
-    await coordinator._async_update_data()
+
+    daten = await coordinator._async_update_data()
+
+    assert daten == {"oids": {}, "devices": []}
 
 
 async def test_mehrere_abweisungen_fragen_nach_dem_passwort(coordinator):

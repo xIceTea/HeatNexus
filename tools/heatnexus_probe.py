@@ -172,11 +172,10 @@ class Probe:
             self._local.opener = opener
         return opener
 
-    # Dieselbe Kette wie in ``client._decode``. Sie muss dieselbe sein: Sonst
-    # zeigt die Sonde einen anderen Namen als die Integration, und man sucht
-    # den Fehler an der falschen Stelle. CP850 ist die DOS-Codepage der
-    # Steuerung – dort liegt „ü" auf 0x81, einem in CP1252 unbelegten Byte.
-    ZEICHENSAETZE = ("utf-8", "cp1252", "cp850")
+    # Dieselbe Wahl wie ``client._decode``, sonst zeigt die Sonde andere Namen als die Integration.
+    # Ohne UTF-8 gilt die Deutung mit den meisten Umlauten, bei Gleichstand cp1252.
+    ZEICHENSAETZE = ("cp1252", "cp850")
+    UMLAUTE = frozenset(map(chr, (0xE4, 0xF6, 0xFC, 0xC4, 0xD6, 0xDC, 0xDF)))  # ä ö ü Ä Ö Ü ß
 
     @classmethod
     def _decode(cls, raw: bytes) -> str:
@@ -185,13 +184,18 @@ class Probe:
         Die Geräte liefern Texte nicht durchgängig als UTF-8: Von Hand
         vergebene Funktionsnamen kommen im Zeichensatz der Steuerung zurück.
         """
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            pass
+        deutungen = []
         for zeichensatz in cls.ZEICHENSAETZE:
             try:
-                return raw.decode(zeichensatz)
+                deutungen.append(raw.decode(zeichensatz))
             except UnicodeDecodeError:
                 continue
-        # latin-1 bildet jedes Byte ab und schlägt daher nie fehl.
-        return raw.decode("latin-1")
+        # cp850 bildet jedes Byte ab, die Liste ist also nie leer.
+        return max(deutungen, key=lambda text: sum(z in cls.UMLAUTE for z in text))
 
     @classmethod
     def _rumpf(cls, err: urllib.error.HTTPError) -> tuple[str, str | None]:

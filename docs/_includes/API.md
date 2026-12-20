@@ -258,8 +258,7 @@ Meldungsliste antworten mit `404` oder `503`.
   verkürzt einen Abzug nicht (siehe oben). Zeitlimit 30 s, weil große
   Menü-Ebenen länger brauchen als eine Einzelabfrage.
 - Ein Menü-Abruf liefert ohne `count=-1` maximal zehn Datenpunkte.
-- **Zeichensatz:** Antworten sind nicht durchgängig UTF-8. Von Hand vergebene
-  Namen kommen in der DOS-Codepage der Steuerung – dort liegt „ü" auf `0x81`,
-  einem Byte, das CP1252 gar nicht belegt. Beim Dekodieren deshalb der Reihe
-  nach `utf-8`, `cp1252`, `cp850` versuchen, sonst stehen Fragezeichen in
-  Geräte- und Entitätsnamen.
+- **Zeichensatz:** Antworten sind nicht durchgängig UTF-8. Eine Antwort, die
+  kein UTF-8 ist, liest HeatNexus als `cp1252` und als `cp850` (DOS-Codepage)
+  und nimmt die Deutung mit den meisten Umlauten, bei Gleichstand `cp1252`.
+  CP1252 liest die Umlaute von CP850 sonst ohne Fehler als Satzzeichen.

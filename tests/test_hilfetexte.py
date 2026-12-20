@@ -59,8 +59,14 @@ def karten():
 
 
 def test_muster_sind_uebersetzbar(hilfe):
+    fehlerhaft = []
     for muster, _text, *_grenze in hilfe:
-        re.compile(muster)
+        try:
+            re.compile(muster)
+        except re.error as fehler:
+            fehlerhaft.append((muster, str(fehler)))
+    assert hilfe
+    assert not fehlerhaft
 
 
 def test_texte_ohne_steuerzeichen(hilfe, karten):

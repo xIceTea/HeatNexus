@@ -241,7 +241,9 @@ def test_der_sensor_bleibt_ohne_status_leer():
     assert _sensor(LEER).native_value is None
 
 
-async def test_ein_kessel_als_quelle_nimmt_die_temperatur_vom_bus(hass, enable_custom_integrations):
+async def test_ein_kessel_als_quelle_nimmt_die_temperatur_vom_bus(
+    hass, enable_custom_integrations, monkeypatch
+):
     """Wer keinen Fühler wählt, bekommt den Wert, den das Modul vom Kessel empfängt."""
     from homeassistant.data_entry_flow import FlowResultType
     from homeassistant.helpers import entity_registry as er
@@ -256,6 +258,9 @@ async def test_ein_kessel_als_quelle_nimmt_die_temperatur_vom_bus(hass, enable_c
         data={CONF_SYSTEMS: [{"host": "192.0.2.10", "label": "Anlage 1"}]},
     )
     eintrag.add_to_hass(hass)
+    # Kein Neuladen im Hintergrund: Es liefe über das Testende hinaus.
+    neu_laden = []
+    monkeypatch.setattr(hass.config_entries, "async_schedule_reload", neu_laden.append)
     kennung = "0000MODUL001-nv-0-44-b1-nvipmxsta-kesseltemperatur"
     sensor = er.async_get(hass).async_get_or_create("sensor", DOMAIN, kennung, config_entry=eintrag)
     leistung = {"id": "0000MODUL001-leistung", "type": "kessel_am_bus", "feld": "kesselleistung"}
@@ -280,3 +285,4 @@ async def test_ein_kessel_als_quelle_nimmt_die_temperatur_vom_bus(hass, enable_c
 
     assert ergebnis["type"] is FlowResultType.CREATE_ENTRY
     assert ergebnis["data"]["temperatur"] == sensor.entity_id
+    assert neu_laden == [eintrag.entry_id]

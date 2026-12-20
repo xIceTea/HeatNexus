@@ -1085,6 +1085,13 @@ def _heizprogramm(sensoren, nachgelesen):
     return entity
 
 
+def _geschrieben_und_uebernommen(entity):
+    """Genau ein Schreibvorgang, und das Nachlesen steht ohne Fehlermeldung in der Anzeige."""
+    client = entity.coordinator.client
+    assert [oid for oid, _ in client.objekte] == ["/1/15/0/3/61/0"]
+    assert entity.coordinator.data["objects"]["/1/15/0/3/61/0"] == client.nachgelesen
+
+
 async def test_ein_bestaetigtes_aber_nicht_uebernommenes_programm_wird_gemeldet(sensoren):
     """Die Steuerung meldet Erfolg, liefert beim Nachlesen aber das alte Programm."""
     from custom_components.heatnexus.exceptions import WindhagerWriteError
@@ -1109,6 +1116,8 @@ async def test_deutsche_tageskuerzel_und_dezimalkomma_gelten_als_uebernommen(sen
         weekdays=["Mo", "Tu", "Su"], switch_points=[{"time": "07:00", "value": 20.5}]
     )
 
+    _geschrieben_und_uebernommen(entity)
+
 
 async def test_anders_zusammengefasste_bloecke_gelten_als_uebernommen(sensoren):
     """Je Tag dieselben Schaltpunkte; die Steuerung darf Blöcke anders schneiden."""
@@ -1124,6 +1133,8 @@ async def test_anders_zusammengefasste_bloecke_gelten_als_uebernommen(sensoren):
         weekdays=["Mo", "Di"], switch_points=[{"time": "07:00", "value": 20}]
     )
 
+    _geschrieben_und_uebernommen(entity)
+
 
 async def test_uhrzeit_ohne_fuehrende_null_oder_mit_sekunden_gilt_als_uebernommen(sensoren):
     """Die Uhrzeit wird vor dem Vergleich auf Stunden und Minuten gebracht."""
@@ -1135,3 +1146,5 @@ async def test_uhrzeit_ohne_fuehrende_null_oder_mit_sekunden_gilt_als_uebernomme
     await entity.async_set_time_program(
         weekdays=["Mo"], switch_points=[{"time": "07:00", "value": 20}]
     )
+
+    _geschrieben_und_uebernommen(entity)

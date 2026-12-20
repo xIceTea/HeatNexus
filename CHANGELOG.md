@@ -31,6 +31,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Meldungen über misslungenes Laden oder Speichern erscheinen in der eingestellten Sprache.
 - Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
 
+**Einrichtung**
+- Die Umstellung auf dauerhafte Kennungen bricht bei doppelter Zielkennung den Start nicht mehr ab.
+- Neuere Fassungen von Home Assistant schreiben bei der Gerätesuche keine Abkündigungswarnung mehr ins Protokoll.
+
 **Thermostat**
 - Eine Reparaturmeldung erscheint, wenn sich die Betriebswahl nach einer befristeten Vorgabe nicht zurückstellen lässt.
 
@@ -40,6 +44,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Werte**
 - Zahlenfelder ohne gemeldeten Bereich nehmen auch Werte unter 0 und über 100 an.
+- Ein Wert bleibt nach einer einzelnen Ablehnung durch die Anlage im Abruf.
+- Umlaute und ß in Namen aus der DOS-Codepage CP850 erscheinen richtig.
+- Ohne Uhr der Steuerung rechnet HeatNexus das Alter der Startwerte in Ortszeit.
 - Ein Fühler, der nach einem Neustart fehlt oder defekt ist, zeigt keinen alten Wert mehr.
 
 ## [1.18.0-beta.1] - 2026-12-14

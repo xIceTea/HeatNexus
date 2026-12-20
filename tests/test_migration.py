@@ -63,9 +63,39 @@ def test_ohne_beschreibungen_passiert_nichts(migration, hass):
     Sonst liefe die Umstellung auf einem halb gefüllten Stand und ließe die
     Hälfte der Entitäten mit der alten Kennung zurück.
     """
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
     eintrag = _config_entry(hass)
+    geraete = dr.async_get(hass)
+    entitaeten = er.async_get(hass)
+    geraete.async_get_or_create(
+        config_entry_id=eintrag.entry_id,
+        identifiers={(DOMAIN, "192-168-178-100-1-60-0")},
+        name="PuroWIN",
+    )
+    entitaeten.async_get_or_create(
+        "sensor", DOMAIN, "192-168-178-100-1-60-0-0-7-0", config_entry=eintrag
+    )
+
+    def stand():
+        return (
+            sorted(
+                (g.id, sorted(g.identifiers))
+                for g in dr.async_entries_for_config_entry(geraete, eintrag.entry_id)
+            ),
+            sorted(
+                (e.entity_id, e.unique_id)
+                for e in er.async_entries_for_config_entry(entitaeten, eintrag.entry_id)
+            ),
+        )
+
+    vorher = stand()
     migration.async_kennungen_umstellen(hass, eintrag, {"a": FakeCoordinator([])})
-    # Kein Absturz, keine Änderung – mehr ist hier nicht zu prüfen.
+
+    assert stand() == vorher
 
 
 def test_beschreibungen_kommen_aus_allen_koordinatoren(migration):
@@ -245,6 +275,47 @@ def test_entitaet_mit_belegter_zielkennung_bleibt(migration, hass):
     assert (
         migration._entitaeten_umstellen(hass, eintrag, [_beschreibung("a", "b", "alt", "neu")]) == 0
     )
+
+
+def test_zwei_alte_kennungen_mit_derselben_neuen_brechen_nichts_ab(migration, hass, caplog):
+    """Die erste wird umgestellt, die zweite bleibt mit Warnung; die Registry wird nicht erst gefragt."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    registry = er.async_get(hass)
+    erste = registry.async_get_or_create("sensor", DOMAIN, "alt1", config_entry=eintrag)
+    zweite = registry.async_get_or_create("sensor", DOMAIN, "alt2", config_entry=eintrag)
+    beschreibungen = [
+        _beschreibung("a", "b", "alt1", "neu"),
+        _beschreibung("a", "b", "alt2", "neu"),
+    ]
+
+    assert migration._entitaeten_umstellen(hass, eintrag, beschreibungen) == 1
+    assert registry.async_get(erste.entity_id).unique_id == "neu"
+    assert registry.async_get(zweite.entity_id).unique_id == "alt2"
+    assert "Entitätskennung alt2 bleibt" in caplog.text
+
+
+def test_eine_fremd_belegte_zielkennung_warnt_statt_abzubrechen(migration, hass, caplog):
+    """Die Registry kennt die Zielkennung aus einem anderen Eintrag; umgestellt wird nichts."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    fremd = _config_entry(hass)
+    registry = er.async_get(hass)
+    alt = registry.async_get_or_create("sensor", DOMAIN, "alt", config_entry=eintrag)
+    registry.async_get_or_create("sensor", DOMAIN, "neu", config_entry=fremd)
+
+    migration.async_kennungen_umstellen(
+        hass, eintrag, {"a": FakeCoordinator([_beschreibung("a", "b", "alt", "neu")])}
+    )
+
+    assert registry.async_get(alt.entity_id).unique_id == "alt"
+    assert "Entitätskennung alt bleibt" in caplog.text
 
 
 # ---------------------------------------------------------------------------

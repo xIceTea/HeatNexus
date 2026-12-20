@@ -58,6 +58,9 @@ async def test_reste_hinter_dem_nul_zaehlen_nicht(hass):
 
     await klima.async_umbenennen("Haus")
 
+    klima.coordinator.client.write_object.assert_awaited_once()
+    assert klima.coordinator.client.write_object.call_args.args[1]["value"] == "Haus"
+
 
 async def test_ein_bestaetigter_aber_nicht_uebernommener_name_wird_gemeldet(hass):
     from custom_components.heatnexus.exceptions import WindhagerWriteError
@@ -77,3 +80,5 @@ async def test_ein_name_ohne_wert_beim_nachlesen_gilt_nicht_als_abgelehnt(hass):
     klima.hass = hass
 
     await klima.async_umbenennen("Wohnhaus")
+
+    klima.coordinator.client.write_object.assert_awaited_once()
