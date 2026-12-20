@@ -1,0 +1,50 @@
+/**
+ * Gesamtzähler nachtragen: Endstand rechnen und prüfen wie der Server, bevor der Dienst `zaehler_nachtragen` läuft.
+ *
+ * Keine Abhängigkeit vom Panel; Fenster und Menüansicht nehmen die Texte und die Prüfung von hier.
+ */
+
+// Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
+const t = (text) => text;
+
+// Warum ein Gesamtzähler einen Wert abweist; dieselben Gründe nennt der Dienst `zaehler_nachtragen`.
+export const ZAEHLER = {
+  zaehler_nur_aufwaerts: t("Dieser Zähler läuft nur vorwärts. Der neue Wert {wert} muss über dem aktuellen Stand {stand} liegen."),
+  zaehler_stand_unbekannt: t("Der aktuelle Stand dieses Zählers ist nicht bekannt. Ein neuer Wert lässt sich erst eintragen, wenn die Anlage den Stand meldet."),
+  zaehler_schreibgeschuetzt: t("Die Anlage meldet diesen Zähler als schreibgeschützt."),
+  zaehler_ueber_hoechstwert: t("Der Wert {wert} liegt über dem Höchstwert {max}, den die Anlage für diesen Zähler meldet."),
+  keine_zahl: t("Der Wert ist keine Zahl."),
+  zuschlag_positiv: t("Der Betrag muss über null liegen."),
+};
+
+const ZAHL = /^[+-]?\d+(\.\d+)?$/;
+const stellen = (text) => (String(text).split(".")[1] || "").length;
+
+/**
+ * Endstand `{ neu, stellen, grund }` aus Stand (Zustandstext) und Eingabe; `grund` ist ein Schlüssel aus `ZAEHLER` oder "leer".
+ * Ein Zuschlag kommt wie am Server mit den Nachkommastellen des Stands dazu; ein Höchstwert gilt nur über dem Stand.
+ */
+export function zaehlerPruefen({ stand, eingabe, modus, hoechst = null, beschreibbar = true }) {
+  const ist = ZAHL.test(String(stand ?? "").trim()) ? Number(stand) : null;
+  const text = String(eingabe ?? "").trim().replace(",", ".");
+  const zahl = ZAHL.test(text) ? Number(text) : null;
+  let neu = null;
+  let nachkomma = ist === null ? 0 : stellen(stand);
+  if (zahl !== null && ist !== null) {
+    if (modus === "zuschlag") neu = Number((ist + zahl).toFixed(nachkomma));
+    else {
+      neu = zahl;
+      nachkomma = Math.max(nachkomma, stellen(text));
+    }
+  }
+  const ergebnis = (grund) => ({ neu, stellen: nachkomma, grund });
+  if (beschreibbar === false) return ergebnis("zaehler_schreibgeschuetzt");
+  if (ist === null) return ergebnis("zaehler_stand_unbekannt");
+  if (!text) return ergebnis("leer");
+  if (zahl === null) return ergebnis("keine_zahl");
+  if (modus === "zuschlag" && zahl <= 0) return ergebnis("zuschlag_positiv");
+  if (neu <= ist) return ergebnis("zaehler_nur_aufwaerts");
+  const oben = Number.isFinite(hoechst) ? hoechst : null;
+  if (oben !== null && ist < oben && neu > oben) return ergebnis("zaehler_ueber_hoechstwert");
+  return ergebnis(null);
+}
