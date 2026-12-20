@@ -8,6 +8,12 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+**Auswertung**
+- Zu kalte Räume und Nächte erscheinen blau, zu warme orange ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+- Das Fenster eines Kennwerts ist breiter ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche

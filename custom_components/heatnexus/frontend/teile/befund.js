@@ -7,7 +7,7 @@
 
 import { GRUPPEN_MAX, KACHELN_BREIT_MAX } from "../ordnung.js";
 import { ZUSTAENDE, zahl } from "./automatik.js";
-import { NACHT_HINWEIS_K } from "./befundkachel.js";
+import { NACHT_HINWEIS_K, nachtlage } from "./befundkachel.js";
 import { strichAnbringen } from "./befundstrich.js";
 import { kalenderdatumText } from "./zeit.js";
 
@@ -983,7 +983,7 @@ export const BefundMixin = (Basis) =>
       );
       naechte.forEach(([datum, wert], i) => {
         const text = this._tMit("{datum}: {wert}\u202fK", { datum: kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
-        s.appendChild(this._befundPunkt(feld, x(i), y(wert), Math.abs(wert) <= NACHT_HINWEIS_K ? "punkt an" : "punkt", text));
+        s.appendChild(this._befundPunkt(feld, x(i), y(wert), `punkt ${nachtlage(wert)}`, text));
       });
       return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);
     }

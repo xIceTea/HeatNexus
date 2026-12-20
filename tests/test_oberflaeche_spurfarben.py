@@ -1,4 +1,4 @@
-"""Spuren der Auswertung: Menge in einer Farbe, Bewertung in Grün und Gelb, kein Rot.
+"""Spuren der Auswertung: Menge in einer Farbe, Bewertung in Grün, Gelb, Blau und Orange, kein Rot.
 
 In Node gegen die DOM-Attrappe gefahren; die Kontraste der Rollen misst
 `test_oberflaeche_zeitprogramme_kontrast.py`.
@@ -22,7 +22,7 @@ PANEL_JS = FRONTEND / "heatnexus-panel.js"
 SPURFARBEN = Path(__file__).parent / "js" / "befund-spurfarben.mjs"
 
 AUS = "var(--zp-aus)"
-BEWERTUNG = {"var(--bk-gut)", "var(--bk-gut2)", "var(--bk-hinweis)", AUS}
+BEWERTUNG = {"var(--bk-gut)", "var(--bk-hinweis)", "var(--bk-kalt)", "var(--bk-warm)", AUS}
 MENGEN = ("heizgrenze", "energie", "starts", "vorlauf", "laufzeit", "abgas", "arbeitszahl")
 BEWERTUNGEN = ("raeume", "naechte", "pflege_offen", "pflege_knapp", "vorrat")
 
@@ -53,23 +53,23 @@ def test_eine_menge_steht_in_der_mengenfarbe(farben, kennwert):
 
 
 @pytest.mark.parametrize("kennwert", BEWERTUNGEN)
-def test_eine_bewertung_steht_in_gruen_und_gelb(farben, kennwert):
+def test_eine_bewertung_steht_in_den_bewertungsfarben(farben, kennwert):
     toene = farben["spuren"][kennwert]
     assert toene and set(toene) <= BEWERTUNG, toene
 
 
-def test_daneben_ist_gelb_in_beide_richtungen(farben):
-    """Zu kalt und zu warm sind beide „daneben“; Rot bleibt Störungen vorbehalten."""
+def test_zu_kalt_ist_blau_zu_warm_orange(farben):
+    """Unter Ziel blau, am Ziel grün, leicht darüber gelb, weit darüber orange; Rot bleibt Störungen."""
     assert farben["spuren"]["raeume"] == [
-        "var(--bk-hinweis)",
+        "var(--bk-kalt)",
         "var(--bk-gut)",
-        "var(--bk-gut2)",
         "var(--bk-hinweis)",
+        "var(--bk-warm)",
     ]
     assert farben["spuren"]["naechte"] == [
         "var(--bk-gut)",
-        "var(--bk-hinweis)",
-        "var(--bk-hinweis)",
+        "var(--bk-warm)",
+        "var(--bk-kalt)",
     ]
 
 
@@ -92,3 +92,14 @@ def test_der_stil_der_auswertung_kennt_kein_rot_und_keine_waermeskala():
         assert not re.search(r"--zp-(w\d|rot|orange|blau)", quelle)
     for regel in re.findall(r"\.befund-(?:feld \.balken|stapel)[^{]*\{[^}]*\}", stil):
         assert "--hn-gut" not in regel and "--hn-sonne" not in regel, regel
+
+
+def test_naechte_im_fenster_zeigen_die_richtung(farben):
+    """Eine Nacht über dem Absenkziel ist orange, eine darunter blau, eine im Band grün."""
+    assert farben["fenster"]["naechte"][:3] == ["punkt an", "punkt warm", "punkt kalt"]
+
+
+def test_fenster_der_auswertung_so_breit_wie_die_zeitprogramme():
+    """Raumnamen und Balken brauchen Platz; 560 px wie das Fenster der Zeitprogramme."""
+    stil = (FRONTEND / "stil" / "befund.js").read_text(encoding="utf-8")
+    assert ".dialog.befund-fenster { max-width: 560px; }" in stil

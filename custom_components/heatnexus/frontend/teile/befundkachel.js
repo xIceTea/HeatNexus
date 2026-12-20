@@ -18,10 +18,11 @@ const SKALA = [10, 26];
 const TAG_MS = 24 * 60 * 60 * 1000;
 
 // Zwei Arten von Spur: eine Menge in einem Ton, kräftiger heißt mehr; eine Bewertung in den Farben
-// des Zustandspunkts. Rot kommt nicht vor, es bleibt Störungen vorbehalten.
+// des Zustandspunkts, Blau zu kalt, Orange zu warm. Rot bleibt Störungen vorbehalten.
 const GUT = "var(--bk-gut)";
-const GUT_BLASS = "var(--bk-gut2)";
 const HINWEIS = "var(--bk-hinweis)";
+const KALT = "var(--bk-kalt)";
+const WARM = "var(--bk-warm)";
 const AUS = "var(--zp-aus)";
 
 function knoten(tag, klasse, text) {
@@ -100,14 +101,22 @@ export function raumanteile(jeRaum) {
 }
 
 export const RAUMKLASSEN = [
-  ["unter", "unter Ziel", HINWEIS],
+  ["unter", "unter Ziel", KALT],
   ["am", "am Ziel ±1\u202fK", GUT],
-  ["leicht", "1–2\u202fK darüber", GUT_BLASS],
-  ["ueber", "über 2\u202fK darüber", HINWEIS],
+  ["leicht", "1–2\u202fK darüber", HINWEIS],
+  ["ueber", "über 2\u202fK darüber", WARM],
 ];
 
 // Ab diesem Abstand zum Absenkziel gilt eine Nacht als Hinweis, wie im Server (`NACHT_HINWEIS_K`).
 export const NACHT_HINWEIS_K = 1;
+
+/** Wo eine Nacht liegt: im Band („an“), darüber („warm“) oder darunter („kalt“). */
+export function nachtlage(wert) {
+  if (wert > NACHT_HINWEIS_K) return "warm";
+  return wert < -NACHT_HINWEIS_K ? "kalt" : "an";
+}
+
+const NACHTTON = { an: GUT, warm: WARM, kalt: KALT };
 
 export const BefundKachelMixin = (Basis) =>
   class extends Basis {
@@ -287,7 +296,7 @@ export const BefundKachelMixin = (Basis) =>
         const tag = teil.von === teil.bis ? kurzdatum(teil.von) : `${kurzdatum(teil.von)}–${kurzdatum(teil.bis)}`;
         return {
           gewicht: 1,
-          ton: Math.abs(wert) > NACHT_HINWEIS_K ? HINWEIS : GUT,
+          ton: NACHTTON[nachtlage(wert)],
           text: teile.length <= 9 ? vz(Math.round(wert * 10) / 10) : "",
           tipp: this._tMit("{datum}: {wert}\u202fK", { datum: tag, wert: vz(Math.round(wert * 10) / 10) }),
         };
