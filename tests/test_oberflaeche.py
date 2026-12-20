@@ -1120,6 +1120,7 @@ def zaehler() -> dict:
         "Rot: Grund, gesperrte Taste, kein Aufruf",
         "Schreibgeschützt: rot beim Öffnen",
         "Abweisung: Text des Servers ohne Datenpunkt",
+        "Farbe: Zähler ohne Einheit neutral, Zustand grün",
     ],
 )
 def test_zaehlerstand_nachtragen(zaehler, fall):

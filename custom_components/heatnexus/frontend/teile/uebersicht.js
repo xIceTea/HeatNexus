@@ -402,12 +402,13 @@ export const UebersichtMixin = (Basis) =>
       wert.title = inhalt;
       // Farbe nach Art des Wertes: kurze Zustände grün, Leistungen orange,
       // Zahlen blau – so wie im Muster. Ein langer Text bleibt neutral, sonst
-      // leuchtet die halbe Karte.
+      // leuchtet die halbe Karte. Ein Sensor mit `state_class` ist eine Zahl wie ein Zähler, kein Zustand.
       const zustand = entity && this._zustand(entity);
       const einheit = zustand && zustand.attributes.unit_of_measurement;
+      const zahl = zustand && zustand.attributes.state_class;
       wert.className = "wert";
       if (einheit === "%" || einheit === "kW") wert.classList.add("warm");
-      else if (!einheit && zustand && this._hatWert(entity) && inhalt.length <= 20) {
+      else if (!einheit && !zahl && zustand && this._hatWert(entity) && inhalt.length <= 20) {
         wert.classList.add("zustand");
       }
     });

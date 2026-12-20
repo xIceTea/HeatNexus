@@ -53,19 +53,27 @@ const faelle = [];
   faelle.push("Rechnen: Endstand, Zuschlag mit Stellen des Stands, jeder Grund");
 }
 
-function panelBauen({ fehler = null, merkmal = 8 } = {}) {
+const PHASE = "sensor.biowin_betriebsphase";
+
+function panelBauen({ fehler = null, merkmal = 8, warten = null } = {}) {
   const element = new klasse();
   const gerufen = [];
-  const zustand = (entity, state, einheit) => ({ entity_id: entity, state, attributes: { unit_of_measurement: einheit, supported_features: merkmal } });
+  const zustand = (entity, state, einheit, mehr = {}) => ({
+    entity_id: entity,
+    state,
+    attributes: { unit_of_measurement: einheit, supported_features: merkmal, ...mehr },
+  });
   element._hass = {
     states: {
       [STUNDEN]: zustand(STUNDEN, "23800", "h"),
       [BRENNSTOFF]: zustand(BRENNSTOFF, "42.004", "t"),
-      [STARTS]: zustand(STARTS, "7903", undefined),
+      [STARTS]: zustand(STARTS, "7903", undefined, { state_class: "total_increasing" }),
+      [PHASE]: { entity_id: PHASE, state: "Heizen", attributes: {} },
     },
     locale: { language: "de", number_format: "language" },
     callService: async (bereich, dienst, daten, ziel) => {
       gerufen.push({ bereich, dienst, daten, ziel });
+      if (warten) await warten;
       if (fehler) throw fehler;
     },
     callWS: async () => ({}),
@@ -73,6 +81,7 @@ function panelBauen({ fehler = null, merkmal = 8 } = {}) {
   element._bindungen = [];
   const karte = document.createElement("div");
   element._wartungZeilen(karte, ZEILEN);
+  karte.appendChild(element._statuszeile(PHASE, "Betriebsphase"));
   element._bindungen.forEach((binden) => binden());
   return { element, gerufen, karte };
 }
@@ -100,6 +109,15 @@ const zustandVon = (dialog) => ({
   const ohne = panelBauen({ merkmal: 0 });
   erwarten(stifte(ohne.karte).every((stift) => stift.hidden), "ein Sensor ohne Merkmal trägt einen Stift");
   faelle.push("Stift: nur am Zähler, der das Merkmal trägt");
+}
+
+// --- Zählerstände neutral, Zustände weiter grün ---------------------------------------
+{
+  const { karte } = panelBauen();
+  const werte = karte.querySelectorAll(".wert");
+  const gruen = werte.filter((wert) => wert.classList.contains("zustand")).map((wert) => wert.textContent);
+  erwarten(werte.length === 4 && JSON.stringify(gruen) === '["Heizen"]', `grün: ${JSON.stringify(gruen)}`);
+  faelle.push("Farbe: Zähler ohne Einheit neutral, Zustand grün");
 }
 
 // --- Gültiger Endstand: Zeile rechnet live, Dienst bekommt den Wert -----------------
