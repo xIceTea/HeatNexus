@@ -928,6 +928,7 @@ def ebene(aufteilung, tmp_path_factory) -> dict:
         "Lesen: nur im Reiter Service, sonst Restzeit am Reiter",
         "Schreiben: Rückfrage, Befehl mit Zahl, Meldung und neuer Wert",
         "Ablehnung: Grund, Status und geltender Wert",
+        "Zähler: Grund der Abweisung mit neuem Wert und Stand",
         "unbestätigt: geschrieben, noch nicht bestätigt, kein Fehler",
         "unbestätigt: die Zeile zeigt den gelesenen Wert als nicht bestätigt",
         "Auswahl: Liste, Zahl geschrieben, Text gemeldet",

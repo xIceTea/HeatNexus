@@ -528,6 +528,9 @@ class Sitzung:
             "status": int(status) if status and str(status).isdigit() else None,
             "grund": werte.get("grund") or None,
             "schluessel": fehler.translation_key,
+            # Stand und Höchstwert, wenn ein Gesamtzähler abweist.
+            "stand": werte.get("stand"),
+            "max": werte.get("max"),
             "wert": eintrag,
         }
 
