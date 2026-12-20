@@ -125,6 +125,8 @@ class TransportMixin:
     anmeldeaufforderungen: int = 0
     # Erfährt Adresse und Wert jedes gelungenen Schreibens; der Abruf der Anlage hängt sich hier ein.
     nach_dem_schreiben: Callable[[str, str], None] | None = None
+    # Erfährt Adresse und Sprung jedes gelungenen Nachtrags eines Gesamtzählers.
+    nach_dem_nachtrag: Callable[[str, float], None] | None = None
     # Kesselzahl zum Abdruck aus `/1` und den erkannten Typen; beide werden neu gebaut, nie geändert.
     _kessel_je_aufbau: tuple[list[str], dict[str, int] | None, int] | None = None
 
@@ -449,10 +451,13 @@ class TransportMixin:
         if schluessel := self.schreibsperre_grund(oid):
             raise mit_text(WindhagerWriteError, schluessel, oid=oid)
 
-    async def _zaehler_pruefen(self, oid: str, value) -> None:
-        """Einen Gesamtzähler nur über seinen Stand schreiben; Stand und Schreibschutz frisch gelesen."""
+    async def _zaehler_pruefen(self, oid: str, value) -> float | None:
+        """Einen Gesamtzähler nur über seinen Stand schreiben; liefert den Sprung, sonst `None`.
+
+        Stand und Schreibschutz werden frisch gelesen.
+        """
         if gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
-            return
+            return None
         try:
             daten, status = await self._datapoint_lesen(oid)
         except (aiohttp.ClientError, TimeoutError) as fehler:
@@ -475,25 +480,32 @@ class TransportMixin:
                 wert=value,
                 max=m["maxValue"],
             )
+        return round(neu - stand, 6)
 
     async def update(self, oid, value):
         """PUT a new value to a datapoint and book it into the shared store."""
         try:
-            await self._schreiben_roh(oid, value)
+            sprung = await self._schreiben_roh(oid, value)
         except WindhagerWriteError as fehler:
             # Ohne Antwort kann der Wert trotzdem stehen; der nächste Durchlauf liest ihn.
             if fehler.translation_key in OHNE_ANTWORT:
                 self.nachholen([oid])
             raise
         self.vormerken(oid, value)
+        # Erst die Stände verschieben, dann den neuen Wert zeigen: So springt kein Zuwachs.
+        if sprung is not None and self.nach_dem_nachtrag is not None:
+            self.nach_dem_nachtrag(oid, sprung)
         if self.nach_dem_schreiben is not None:
             self.nach_dem_schreiben(oid, str(value))
 
-    async def _schreiben_roh(self, oid, value) -> None:
-        """Sperren prüfen, PUT, Absage übersetzen und den Schreibvorgang merken; ohne Bestand."""
+    async def _schreiben_roh(self, oid, value) -> float | None:
+        """Sperren prüfen, PUT, Absage übersetzen und den Schreibvorgang merken; ohne Bestand.
+
+        Liefert bei einem Gesamtzähler den Sprung über den alten Stand.
+        """
         self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
-        await self._zaehler_pruefen(oid, value)
+        sprung = await self._zaehler_pruefen(oid, value)
         rumpf = json.dumps(
             {"OID": oid, "value": str(value)}, separators=(",", ":"), ensure_ascii=False
         )
@@ -507,6 +519,7 @@ class TransportMixin:
             )
         self._schreibvorgang_merken(oid, str(value))
         _LOGGER.debug("Auf %s geschrieben: %s", oid, value)
+        return sprung
 
     def _schreibvorgang_merken(self, oid: str, wert: str) -> None:
         """Die letzten Schreibvorgänge `(Nummer, Zeit, Adresse, Wert, Herkunft)` für den Befund."""

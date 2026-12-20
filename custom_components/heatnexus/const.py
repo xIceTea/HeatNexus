@@ -14,6 +14,8 @@ STANDARD_PORT = 80
 
 # Meldung an die Plattformen, sobald nachträglich Entitäten dazugekommen sind
 SIGNAL_NEUE_ENTITAETEN = "heatnexus_neue_entitaeten_{}"
+# Ein Gesamtzähler wurde nachgetragen: Koordinator, Adresse, Sprung; gespeicherte Stände ziehen mit
+SIGNAL_ZAEHLER_NACHGETRAGEN = "heatnexus_zaehler_nachgetragen"
 
 # ---------------------------------------------------------------------------
 # Konfiguration (Einrichtungsdialog und Optionen)

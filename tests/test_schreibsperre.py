@@ -237,3 +237,17 @@ def test_die_aktion_am_sensor_schreibt_nur_einen_beschreibbaren_zaehler():
     koordinator.client = frei = _zaehler_client({"value": "1200", "writeProt": False})
     asyncio.run(zaehler.async_zaehler_nachtragen(1500))
     assert frei.gesendet == [BETRIEBSSTUNDEN]
+
+
+def test_ein_nachtrag_meldet_seinen_sprung():
+    """Gespeicherte Stände ziehen um den Sprung mit; ein gewöhnliches Schreiben meldet keinen."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehler_client({"value": "1200", "writeProt": False, "maxValue": "65534"})
+    gemeldet = []
+    client.nach_dem_nachtrag = lambda oid, sprung: gemeldet.append((oid, sprung))
+    asyncio.run(client.update(BETRIEBSSTUNDEN, "9400"))
+    asyncio.run(client.update("/1/60/0/3/50/0", "1"))
+    with pytest.raises(WindhagerWriteError):
+        asyncio.run(client.update(BETRIEBSSTUNDEN, "1100"))
+    assert gemeldet == [(BETRIEBSSTUNDEN, 8200)]

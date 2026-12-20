@@ -13,7 +13,7 @@ from homeassistant.const import CONF_HOST, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -25,7 +25,14 @@ from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
 from ..automatik.verwaltung import Verwaltung, datei_sichern, verwaltung_holen
-from ..const import BEFUND_UMZUG, CONF_HEIZRAUM, DOMAIN, POLL_BEFUND, QUELLE_ERZEUGER
+from ..const import (
+    BEFUND_UMZUG,
+    CONF_HEIZRAUM,
+    DOMAIN,
+    POLL_BEFUND,
+    QUELLE_ERZEUGER,
+    SIGNAL_ZAEHLER_NACHGETRAGEN,
+)
 from ..erkennungsstand import systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
@@ -34,6 +41,7 @@ from ..texte import woerterbuch
 from . import (
     abgaslauf,
     auswertung,
+    brennstoff,
     brennstofflauf,
     messgrundlage,
     pflegelauf,
@@ -66,6 +74,8 @@ MINDESTLAUFZEIT = "/20/28/0"
 # Nennleistung: PuroWIN führt sie unter `39/61`, andere Wärmeerzeuger unter `11/2`.
 NENN = ("/39/61/0", "/11/2/0")
 KESSEL = {"starts": STARTS, "bh": BH, "leistung": LEISTUNG}
+# Gesamtzähler, deren Stände das Archiv je Kessel speichert.
+KESSELZAEHLER = {STARTS: "starts", BH: "bh"}
 # `2/0` Alarmcode: Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
 ALARMCODE = "/2/0/0"
 # Über dem gemeldeten Bereich; die Anlage meldet so „kein Code“.
@@ -257,6 +267,19 @@ def _entitaet(register: Any, device_id: str, adresse: str) -> str | None:
     return register.async_get_entity_id("sensor", DOMAIN, kennung)
 
 
+def nachtrag_verbuchen(archiv: Archiv, oid: str, sprung: float) -> bool:
+    """Ein nachgetragener Gesamtzähler hebt seine gespeicherten Stände mit; liefert, ob einer betroffen war."""
+    for endung, feld in KESSELZAEHLER.items():
+        if oid.endswith(endung):
+            archiv.kessel_verschieben(oid[: -len(endung)], feld, sprung)
+            return True
+    for endung in set(brennstoff.ZAEHLER.values()):
+        if oid.endswith(endung):
+            archiv.brennstoff_verschieben(oid[: -len(endung)], sprung)
+            return True
+    return False
+
+
 def _stunde(zeile: dict[str, Any]) -> str:
     start = zeile["start"]
     zeit = dt_util.utc_from_timestamp(start) if isinstance(start, int | float) else start
@@ -299,6 +322,7 @@ class Sammler:
         # Im Sparbestand abgewählte Teile: Sie melden nichts zum Abruf an, der Befund meldet keinen Hinweis.
         self.aus: frozenset[str] = frozenset()
         self._zuhoeren_ende: Callable[[], None] | None = None
+        self._nachtrag_ende: Callable[[], None] | None = None
 
     # --- Speicher -----------------------------------------------------------
     async def laden(self) -> None:
@@ -341,9 +365,10 @@ class Sammler:
     async def beenden(self) -> None:
         if self._aufgabe is not None and not self._aufgabe.done():
             self._aufgabe.cancel()
-        if self._zuhoeren_ende is not None:
-            self._zuhoeren_ende()
-            self._zuhoeren_ende = None
+        for ende in (self._zuhoeren_ende, self._nachtrag_ende):
+            if ende is not None:
+                ende()
+        self._zuhoeren_ende = self._nachtrag_ende = None
         if abmelden := getattr(self._client(), "unregister_poll_oid", None):
             for oid in self._abruf:
                 abmelden(oid, POLL_BEFUND)
@@ -497,6 +522,15 @@ class Sammler:
         """Jeden neuen Abruf auf eine erledigte Pflege prüfen, nicht erst im Takt."""
         if (anmelden := getattr(self.coordinator, "async_add_listener", None)) is not None:
             self._zuhoeren_ende = anmelden(self._pflege_pruefen)
+        self._nachtrag_ende = async_dispatcher_connect(
+            self.hass, SIGNAL_ZAEHLER_NACHGETRAGEN, self._nachgetragen
+        )
+
+    @callback
+    def _nachgetragen(self, coordinator: Any, oid: str, sprung: float) -> None:
+        """Ein Nachtrag an dieser Anlage verschiebt die gespeicherten Stände des Zählers."""
+        if coordinator is self.coordinator and nachtrag_verbuchen(self.archiv, oid, sprung):
+            self.speichern()
 
     @callback
     def _pflege_pruefen(self) -> None:

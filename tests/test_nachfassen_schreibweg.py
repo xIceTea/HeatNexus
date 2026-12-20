@@ -473,3 +473,25 @@ def test_datenpunkte_schreibt_nur_der_client():
         if "._put(" in datei.read_text(encoding="utf-8")
     }
     assert fundorte == {"client/transport.py"}
+
+
+async def test_ein_nachtrag_geht_mit_seinem_sprung_an_die_gespeicherten_staende(hass, anlage):
+    """Dienst und Zahlenfeld schreiben über den Client; das Signal trägt Anlage, Adresse, Sprung."""
+    from homeassistant.core import callback
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    from custom_components.heatnexus.const import SIGNAL_ZAEHLER_NACHGETRAGEN
+
+    gehoert = []
+    async_dispatcher_connect(
+        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, callback(lambda *a: gehoert.append(a))
+    )
+    oid = f"{KESSEL}/2/81/0"
+
+    async def lesen(adresse):
+        return {"value": "1200", "writeProt": False}, 200
+
+    anlage.client._datapoint_lesen = lesen
+    await anlage.client.update(oid, "9400")
+    await hass.async_block_till_done()
+    assert gehoert == [(anlage.koordinator, oid, 8200)]
