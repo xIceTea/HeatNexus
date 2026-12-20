@@ -241,6 +241,8 @@ def test_der_sensor_bleibt_ohne_status_leer():
     assert _sensor(LEER).native_value is None
 
 
+# Die älteste HA-Fassung lässt beim Abbau gelegentlich ein verzögertes Speichern der Registry stehen.
+@pytest.mark.parametrize("expected_lingering_timers", [True])
 async def test_ein_kessel_als_quelle_nimmt_die_temperatur_vom_bus(
     hass, enable_custom_integrations, monkeypatch
 ):
