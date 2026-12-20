@@ -257,12 +257,15 @@ export const WartungMixin = (Basis) =>
       const ergebnis = knoten("div", "zn-ergebnis");
       const grund = knoten("p", "zn-grund");
       grund.setAttribute("role", "alert");
+      const lage = knoten("p", "zn-lage", this._t("Wird übertragen …"));
+      lage.setAttribute("role", "status");
+      lage.hidden = true;
       const abbrechen = knoten("button", "dialog-taste", this._t("Abbrechen"));
       const nachtragen = knoten("button", "dialog-taste akzent", this._t("Nachtragen"));
       abbrechen.type = nachtragen.type = "button";
       const leiste = knoten("div", "dialog-leiste");
       leiste.append(abbrechen, nachtragen);
-      dialog.append(knoten("h3", "dialog-titel", this._t("Zählerstand nachtragen")), ort, umschalter, feldzeile, ergebnis, grund, leiste);
+      dialog.append(knoten("h3", "dialog-titel", this._t("Zählerstand nachtragen")), ort, umschalter, feldzeile, ergebnis, grund, lage, leiste);
       schleier.appendChild(dialog);
 
       const zahl = (wert, stellen) => {
@@ -295,6 +298,7 @@ export const WartungMixin = (Basis) =>
       nachtragen.addEventListener("click", async () => {
         if (pruefung.grund) return;
         nachtragen.disabled = true;
+        lage.hidden = false;
         const daten = modus === "zuschlag" ? { dazu: Number(feld.value.trim().replace(",", ".")) } : { wert: pruefung.neu };
         try {
           await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity });
@@ -302,6 +306,7 @@ export const WartungMixin = (Basis) =>
           this._melden(this._t("An die Steuerung übertragen."));
         } catch (err) {
           console.warn("HeatNexus: Zählerstand nicht nachgetragen", err);
+          lage.hidden = true;
           zeigen(this._zaehlerAbweisung(err, pruefung.stellen, zahl));
           nachtragen.disabled = false;
         }

@@ -1121,6 +1121,8 @@ def zaehler() -> dict:
         "Schreibgeschützt: rot beim Öffnen",
         "Abweisung: Text des Servers ohne Datenpunkt",
         "Farbe: Zähler ohne Einheit neutral, Zustand grün",
+        "Übertragung: Zeile bis zur Antwort",
+        "Übertragung: Zeile weg nach Abweisung",
     ],
 )
 def test_zaehlerstand_nachtragen(zaehler, fall):

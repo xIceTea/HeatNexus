@@ -2074,6 +2074,7 @@
   "Erhöhen um": "Increase by",
   "Nachtragen": "Restore",
   "Ist {ist} → neu {neu}": "Now {ist} → new {neu}",
+  "Wird übertragen …": "Transferring …",
   "Der Wert ist keine Zahl.": "The value is not a number.",
   "Der Betrag muss über null liegen.": "The amount must be above zero."
 }

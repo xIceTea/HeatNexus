@@ -154,6 +154,41 @@ const zustandVon = (dialog) => ({
   faelle.push("Zuschlag: Umschalter, Stellen des Stands, Dienst mit dazu");
 }
 
+// --- Während der Übertragung: Zeile „Wird übertragen …“ bis zur Antwort ----------------
+{
+  let antworten;
+  const warten = new Promise((fertig) => {
+    antworten = fertig;
+  });
+  const { element, karte } = panelBauen({ warten });
+  stifte(karte)[0].ausloesen("click");
+  const dialog = dialogVon(element);
+  const lage = () => {
+    const zeile = dialog.querySelector(".zn-lage");
+    return zeile && !zeile.hidden ? zeile.textContent : "";
+  };
+  erwarten(lage() === "", `vor dem Tippen: ${lage()}`);
+  tippen(dialog, "24500");
+  taste(dialog, "Nachtragen").ausloesen("click");
+  await abwarten();
+  erwarten(lage() === "Wird übertragen …" && taste(dialog, "Nachtragen").disabled, `während: ${lage()}`);
+  antworten();
+  await abwarten();
+  erwarten(!dialogVon(element), "Fenster nach der Antwort offen");
+  faelle.push("Übertragung: Zeile bis zur Antwort");
+}
+{
+  const fehler = Object.assign(new Error("x"), { translation_key: "zaehler_nur_aufwaerts", translation_placeholders: { stand: "24600", wert: "24500" } });
+  const { element, karte } = panelBauen({ fehler });
+  stifte(karte)[0].ausloesen("click");
+  const dialog = dialogVon(element);
+  tippen(dialog, "24500");
+  taste(dialog, "Nachtragen").ausloesen("click");
+  await abwarten();
+  erwarten(dialog.querySelector(".zn-lage").hidden, "Zeile bleibt nach der Abweisung stehen");
+  faelle.push("Übertragung: Zeile weg nach Abweisung");
+}
+
 // --- Rot: Grund in einem Satz, Taste gesperrt, nichts geschrieben --------------------
 {
   const { element, gerufen, karte } = panelBauen();
