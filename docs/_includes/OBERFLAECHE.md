@@ -114,6 +114,13 @@ tatsächliche Verbrauch. Ein Tipp auf die Kachel öffnet die Lieferungen, neuest
 zuerst, mit Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je
 Kalenderjahr, gesamt und je Einheit.
 
+An einem Kessel oder Ofen, der als Wärmequelle eingerichtet ist, steht in der
+Karte Brennstoff je Sackgröße eine Taste. Ein Tipp bucht einen eingefüllten
+Sack, und der Pfeil daneben nimmt einen Sack von heute zurück, etwa nach einem
+Fehldruck. Die Karte Pflege zählt für eine solche Quelle die Betriebsstunden bis
+zur Reinigung selbst. Mit „Rest eintragen“ übernimmt man den Stand vom Gerät,
+und „Reinigung erledigt“ setzt den Rest wieder auf das Intervall.
+
 <a id="zeitprogramme"></a>
 
 **Zeitprogramme.** Oben zeigt der Streifen „Heute“ je Heizkreis, Warmwasser und
