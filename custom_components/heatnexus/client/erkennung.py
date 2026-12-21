@@ -1013,6 +1013,7 @@ class ErkennungMixin:
         self.werksbezeichnung = dict(data.get("werksbezeichnung") or {})
         self.geraeteklasse = dict(data.get("geraeteklasse") or {})
         self.modbus_typen = dict(data.get("modbus_typen") or {})
+        self._modbus_ziele = None
         self.zusatzkandidaten = [dict(k) for k in data.get("zusatzkandidaten") or []]
         self.aufgenommen_geprueft = frozenset(data.get("aufgenommen_geprueft") or ())
         # Fehlt der Abdruck, setzt ihn die nächste Strukturprüfung, ohne Einlesen.

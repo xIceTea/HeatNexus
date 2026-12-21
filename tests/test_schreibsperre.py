@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 
 import pytest
 
@@ -278,7 +279,7 @@ def _zaehleranlage(
             raise mit_text(WindhagerWriteError, "schreiben_nicht_erreichbar", oid=oid, anlage="x")
         return status, ""
 
-    client._datapoint_lesen, client._put = lesen, put
+    client._datapoint_lesen, client._put, client.anlage = lesen, put, anlage
     client.nach_dem_nachtrag = lambda oid, sprung, *wert: client.gemeldet.append(
         (oid, sprung, *wert)
     )
@@ -336,12 +337,101 @@ def test_ohne_antwort_zaehlt_der_stand_den_die_anlage_danach_meldet(status, schl
     assert client.gemeldet == [(BETRIEBSSTUNDEN, 8200, "9400")]
 
 
-def test_der_sprung_folgt_der_rundung_der_anlage():
-    """`23/103` führt 0,01 t; verbucht wird der gemeldete Stand, nicht der eingegebene."""
+@pytest.mark.parametrize(
+    ("stand", "wert", "gesendet"), [("10.00", "12.5", "12.50"), ("1200", "1500.0", "1500")]
+)
+def test_der_wert_traegt_die_stellen_des_stands(stand, wert, gesendet):
+    """`23/103` führt 0,01 t, `2/81` ganze Stunden; gesendet wird in dieser Schreibweise."""
+    import json
+
     verbrauch = "/1/60/0/23/103/0"
-    client = _zaehleranlage("10.00", rundet=lambda wert: f"{float(wert):.2f}", hoechst="655.00")
-    asyncio.run(client.update(verbrauch, "12.345"))
-    assert client.gemeldet == [(verbrauch, 2.35, "12.35")]
+    client = _zaehleranlage(stand, hoechst="65534")
+    rumpfe = []
+    put = client._put
+
+    async def mitschreiben(url, rumpf, oid):
+        rumpfe.append(json.loads(rumpf)["value"])
+        return await put(url, rumpf, oid)
+
+    client._put = mitschreiben
+    asyncio.run(client.update(verbrauch, wert))
+    assert rumpfe == [gesendet]
+
+
+@pytest.mark.parametrize(
+    ("stand", "wert", "dazu", "schritt"),
+    [
+        ("12344", "12345.6", None, "1"),
+        ("10.00", "12.345", None, "0.01"),
+        ("12344", None, 2.5, "1"),
+        ("12344", None, 0.5, "1"),
+        ("10.00", None, 0.001, "0.01"),
+    ],
+)
+def test_ein_wert_zwischen_den_schritten_wird_abgewiesen(stand, wert, dazu, schritt):
+    """Gerundet wird nicht still: 2,5 h an einem Stundenzähler sind keine 2 h."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehler_client({"value": stand, "writeProt": False, "maxValue": "65534"})
+    with pytest.raises(WindhagerWriteError) as fehler:
+        asyncio.run(client.update(BETRIEBSSTUNDEN, wert, dazu=dazu))
+    assert fehler.value.translation_key == "zaehler_schritt"
+    assert fehler.value.translation_placeholders == {
+        "oid": BETRIEBSSTUNDEN,
+        "wert": wert if dazu is None else str(dazu),
+        "schritt": schritt,
+    }
+    assert client.gesendet == []
+
+
+def test_vorgemerkt_wird_der_stand_den_die_anlage_meldet():
+    """Zählt die Anlage zwischen Schreiben und Rücklesen weiter, gilt ihr Stand."""
+    client = _zaehleranlage("1200", rundet=lambda wert: str(int(wert) + 1))
+    _zuschlag(client, 300)
+    assert client.vorgemerkt == [(BETRIEBSSTUNDEN, "1501")]
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 301, "1501")]
+
+
+def test_ein_spaet_gemeldeter_nachtrag_wird_beim_naechsten_lesen_verbucht(caplog):
+    client = _zaehleranlage("1200", nimmt_an=False)
+    _zuschlag(client, 8200)
+    assert client.gemeldet == [] and client.vorgemerkt == []
+    assert "noch nicht" in caplog.text
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "1201")])  # die Anlage zählt nur weiter
+    assert client.gemeldet == []
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "9400")])
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "9401")])
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 8200, "9400")]
+
+
+def test_ein_nachtrag_gilt_nur_eine_stunde(monkeypatch):
+    from custom_components.heatnexus.client import transport
+
+    client = _zaehleranlage("1200", nimmt_an=False)
+    asyncio.run(client.update(BETRIEBSSTUNDEN, "9400"))
+    spaeter = time.monotonic() + transport.NACHTRAG_GILT_S + 1
+    monkeypatch.setattr(transport.time, "monotonic", lambda: spaeter)
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "1201")])
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "9400")])
+    assert client.gemeldet == []
+
+
+def test_liest_der_abruf_den_neuen_stand_zuerst_verbucht_er_den_sprung():
+    """Der Abruf vor dem Rücklesen hebt die Stände, bevor sein Wert in den Bestand kommt."""
+    client = _zaehleranlage("1200")
+    lesen, gelesen = client._datapoint_lesen, []
+
+    async def abruf_dazwischen(oid):
+        antwort = await lesen(oid)
+        if len(client.gelesen) == 2:
+            client._gelesenes_uebernehmen([(oid, antwort[0]["value"])])
+            gelesen.append(list(client.gemeldet))
+        return antwort
+
+    client._datapoint_lesen = abruf_dazwischen
+    asyncio.run(client.update(BETRIEBSSTUNDEN, "9400"))
+    assert gelesen == [[(BETRIEBSSTUNDEN, 8200, "9400")]]
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 8200, "9400")]
 
 
 def test_ein_zu_enger_hoechstwert_unter_dem_stand_gilt_nicht():

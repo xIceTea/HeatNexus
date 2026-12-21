@@ -1419,6 +1419,9 @@
     "zaehler_dazu_positiv": {
       "message": "Het bedrag bij “Verhogen met” moet boven nul liggen."
     },
+    "zaehler_schritt": {
+      "message": "Deze teller loopt in stappen van {schritt}. De waarde {wert} past daar niet bij. Datapunt {oid}."
+    },
     "sack_nicht_zurueck": {
       "message": "Er is vandaag geen zak van deze grootte geboekt die terug te nemen is."
     }
