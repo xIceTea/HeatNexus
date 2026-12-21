@@ -112,8 +112,7 @@ class WindhagerHttpClient(
         self._texte = geraetetexte.Texte()
         self.oids: set | None = None
         self.devices: list[dict] = []
-        # Was die Steuerung über sich selbst sagt (Modell, Firmwarestand).
-        # Leer, solange sie nicht gefragt wurde oder den Endpunkt nicht kennt.
+        # Modell und Firmwarestand der Steuerung; leer, solange sie den Endpunkt nicht beantwortet hat.
         self.geraeteinfo: dict = {}
         # nodeId -> Werksbezeichnung des Bausteins, aus `nodes`.
         self.werksbezeichnung: dict[str, str] = {}
@@ -137,8 +136,7 @@ class WindhagerHttpClient(
         # Datenpunkte, die die Anlage wiederholt ablehnt (404, oder 409 mit unbekannter
         # Kennung). Sie werden nicht wieder angefragt.
         self._abgemeldet: set[str] = set()
-        # Ob diese Steuerung eine ganze Menü-Ebene auf einmal liefert. Unbekannt
-        # bis zum ersten Versuch; danach wird nicht mehr vergeblich gefragt.
+        # Ob diese Steuerung eine ganze Menü-Ebene auf einmal liefert; `None` bis zum ersten Versuch.
         self._sammelseite: bool | None = None
         # Je Funktion mit Lücke im Menü die Adressen kurzer Ebenen; `None` heißt die ganze Funktion.
         self._menue_luecken: dict[str, set[str] | None] = {}
