@@ -13,11 +13,6 @@ wenn dort Vorabversionen zugelassen sind.
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
 
-### Geändert
-
-**Kessel**
-- BioWIN, PuroWIN: Das Attribut `brennerphase` meldet beim Zünden `zuendphase` statt `anheizen`.
-
 ### Behoben
 
 **Anlagenteile**

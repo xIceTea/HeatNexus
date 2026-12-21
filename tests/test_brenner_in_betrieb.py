@@ -1,4 +1,4 @@
-"""„Brenner in Betrieb“ und die Brennerphase je Baureihe."""
+"""„Brenner in Betrieb“ je Baureihe."""
 
 from __future__ import annotations
 
@@ -80,21 +80,3 @@ async def test_jeder_kessel_bekommt_den_sensor_neben_seiner_betriebsphase(anlage
     assert all(d["type"] == "binary_sensor" and d["enabled_default"] for d in brenner)
     phasen = [d for d in erg if str(d["id"]).endswith("-2-1-0")]
     assert [d["name"] for d in phasen] == ["Betriebsphase"] * kessel
-
-
-@pytest.mark.parametrize(
-    ("fct_type", "phase"), [(9, "zuendphase"), (25, "zuendphase"), (10, "anheizen")]
-)
-def test_die_zuendphase_heisst_nur_am_holzkessel_anheizen(fct_type, phase):
-    from custom_components.heatnexus.sensor import WindhagerEnumSensor
-
-    from .test_plattformen import _entitaet
-
-    entity, _ = _entitaet(
-        WindhagerEnumSensor,
-        {"/1/60/0/9/75/0": "10010340"},
-        type="enum_sensor",
-        enum="20/108",
-        fct_type=fct_type,
-    )
-    assert entity.extra_state_attributes["brennerphase"] == phase

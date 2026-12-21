@@ -204,21 +204,14 @@ def test_jede_brennerphase_und_betriebsweise_ist_in_jeder_sprache_benannt():
     import json
     from pathlib import Path
 
-    from custom_components.heatnexus.const import (
-        BETRIEBSWEISE,
-        BRENNERPHASEN,
-        BRENNERPHASEN_JE_FCT,
-    )
-
-    phasen = set(BRENNERPHASEN.values())
-    phasen |= {text for je in BRENNERPHASEN_JE_FCT.values() for text in je.values()}
+    from custom_components.heatnexus.const import BETRIEBSWEISE, BRENNERPHASEN
 
     ordner = Path(__file__).parent.parent / "custom_components" / "heatnexus" / "translations"
     for datei in sorted(ordner.glob("*.json")):
         eintrag = json.loads(datei.read_text(encoding="utf-8"))["entity"]["sensor"][
             "betriebszustand"
         ]["state_attributes"]
-        assert set(eintrag["brennerphase"]["state"]) == phasen, datei.name
+        assert set(eintrag["brennerphase"]["state"]) == set(BRENNERPHASEN.values()), datei.name
         assert set(eintrag["betriebsweise"]["state"]) == set(BETRIEBSWEISE.values()), datei.name
         assert eintrag["brennstoffzufuehrung"]["name"], datei.name
 

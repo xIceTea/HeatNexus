@@ -836,7 +836,7 @@ BRENNERPHASEN: dict[int, str] = {
     0x0330: "zuendung",
     0x0331: "primaerzuendung",
     0x0332: "sekundaerzuendung",
-    0x0340: "zuendphase",
+    0x0340: "anheizen",
     0x0341: "anheizabbruch",
     0x0350: "flammenstabilisierung",
     0x0400: "brenner_in_betrieb",
@@ -855,8 +855,6 @@ BRENNERPHASEN: dict[int, str] = {
     0x9903: "stoerabschaltung_stb",
     0x9904: "stoerabschaltung_schieber",
 }
-# Am Holzkessel heißt dieselbe Phase anders als an den Pelletskesseln.
-BRENNERPHASEN_JE_FCT: dict[int, dict[int, str]] = {10: {0x0340: "anheizen"}}
 
 # ---------------------------------------------------------------------------
 # Declarative entity definitions per function type.
