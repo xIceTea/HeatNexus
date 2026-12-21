@@ -24,6 +24,18 @@ FRIST = "frist"
 FEHLER = "fehler"
 BETRIEBSART = "betriebsart"
 KEINE_WERTE = "keine_werte"
+TAKT = heizkurve.Schwellen().takt
+# Protokoll ohne Nachspiel: je Grund ein ganzer Satz, so greift die Übersetzung.
+OHNE_NACHSPIEL = {
+    REKORDER: "Kein Rekorder. "
+    "Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.",
+    FRIST: "Verlauf nicht innerhalb von 60\u202fs gelesen. "
+    "Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.",
+    FEHLER: "Verlauf nicht lesbar. "
+    "Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.",
+    BETRIEBSART: "Betriebsart des Heizkreises fehlt im Verlauf. "
+    "Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.",
+}
 # `seit` liegt eine Woche oder länger zurück; das Nachspiel änderte nichts mehr.
 ABGELAUFEN = "abgelaufen"
 # Takte, in denen die Automatik ausgeschaltet war, rechnet auch der Betrieb nicht.
@@ -104,7 +116,7 @@ class Eingaben:
 
     @property
     def von(self) -> datetime:
-        return self.seit - timedelta(days=heizkurve.HAETTE_TAGE)
+        return heizkurve.haette_von(self.seit)
 
     def entitaeten(self) -> tuple[list[str], list[str]]:
         """Thermostate (mit Attributen) und die übrigen Entitäten, die das Nachspiel liest."""
@@ -119,7 +131,7 @@ def _takte(e: Eingaben) -> Iterator[datetime]:
     zeit, ende = e.von.astimezone(UTC), e.seit.astimezone(UTC)
     while zeit < ende:
         yield zeit
-        zeit += heizkurve.Schwellen().takt
+        zeit += TAKT
 
 
 def _gedaempft(e: Eingaben, aussen: Reihe) -> Iterator[float | None]:
@@ -129,7 +141,7 @@ def _gedaempft(e: Eingaben, aussen: Reihe) -> Iterator[float | None]:
     ]
     mittel = sum(erster_tag) / len(erster_tag) if erster_tag else None
     stufen = None if mittel is None else (mittel, mittel)
-    takt_s = heizkurve.Schwellen().takt.total_seconds()
+    takt_s = TAKT.total_seconds()
     for t in _takte(e):
         if (at := aussen.zahl(t)) is not None:
             stufen = eingaben.daempfen(stufen, at, takt_s, e.tau_h)
@@ -170,7 +182,8 @@ def rechnen(
     e: Eingaben, zustaende: Mapping[str, Sequence[Any]]
 ) -> tuple[heizkurve.Stand, tuple[tuple[datetime, str, float], ...], int] | str:
     """Das Nachspiel aus den Zeilen des Rekorders; ohne Betriebsart im Verlauf nur der Grund."""
-    reihen = {k: Reihe(zustaende.get(k) or ()) for k in (*e.entitaeten()[0], *e.entitaeten()[1])}
+    thermostate, uebrige = e.entitaeten()
+    reihen = {k: Reihe(zustaende.get(k) or ()) for k in (*thermostate, *uebrige)}
     if not e.betriebsart or not reihen[e.betriebsart]:
         return BETRIEBSART
     proben, umfelder = [], []
@@ -191,24 +204,8 @@ def zusammenfassung(
     vorlauf: Mapping[str, Any], von: datetime, bis: datetime, ab: datetime, jetzt: datetime
 ) -> str:
     """Der Eintrag im Protokoll: was nachgespielt wurde, oder warum nicht, und ab wann sie schreibt."""
-    grund, datum = vorlauf.get("grund"), _datum(ab)
-    if grund == REKORDER:
-        return f"Kein Rekorder. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
-    if grund == FRIST:
-        return (
-            "Verlauf nicht innerhalb von 60\u202fs gelesen. "
-            f"Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
-        )
-    if grund == FEHLER:
-        return (
-            "Verlauf nicht lesbar. "
-            f"Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
-        )
-    if grund == BETRIEBSART:
-        return (
-            "Betriebsart des Heizkreises fehlt im Verlauf. "
-            f"Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
-        )
+    if vorlage := OHNE_NACHSPIEL.get(vorlauf.get("grund")):
+        return vorlage.format(datum=_datum(ab))
     erster, letzter, tage = f"{von:%d.%m.}", f"{bis:%d.%m.}", vorlauf.get("tage", 0)
     if ab <= jetzt:
         return (
@@ -217,7 +214,7 @@ def zusammenfassung(
         )
     return (
         f"Aus dem Verlauf nachgespielt: {erster}–{letzter}, {tage} von 7 Tagen gezählt. "
-        f"Die Automatik schreibt die Heizkurve ab {datum}."
+        f"Die Automatik schreibt die Heizkurve ab {_datum(ab)}."
     )
 
 

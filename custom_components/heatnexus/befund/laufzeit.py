@@ -26,6 +26,7 @@ from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
 from ..automatik.verwaltung import Verwaltung, datei_sichern, verwaltung_holen
+from ..client.gemeinsam import alarmcode_stoerung
 from ..const import (
     BEFUND_UMZUG,
     CONF_HEIZRAUM,
@@ -35,7 +36,7 @@ from ..const import (
     SIGNAL_ZAEHLER_NACHGETRAGEN,
 )
 from ..erkennungsstand import systems
-from ..helpers import get_oid_value
+from ..helpers import geraeteklassen, get_oid_value
 from ..registrierung import geraet_suchen
 from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
 from ..texte import woerterbuch
@@ -44,6 +45,7 @@ from . import (
     auswertung,
     brennstoff,
     brennstofflauf,
+    entitaetskennung,
     messgrundlage,
     pflegelauf,
     pufferlauf,
@@ -80,8 +82,6 @@ KESSEL = {"starts": STARTS, "bh": BH, "leistung": LEISTUNG}
 KESSELZAEHLER = {STARTS: "starts", BH: "bh"}
 # `2/0` Alarmcode: Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
 ALARMCODE = "/2/0/0"
-# Über dem gemeldeten Bereich; die Anlage meldet so „kein Code“.
-KEIN_CODE = 65535
 SCHLUESSEL = f"{DOMAIN}_befund"
 # Neue Sammler eines Eintrags; neuer Stand einer Anlage.
 SIGNAL_NEU = f"{DOMAIN}_befund_neu_{{}}"
@@ -146,7 +146,7 @@ def takt_der_baureihe(coordinator: Any, prefix: str) -> dict[str, Any]:
     for d in (coordinator.data or {}).get("devices") or []:
         if str(d.get("oid") or "").startswith(f"{prefix}/") and d.get("fct_type") is not None:
             takt = geraete.BEFUND.get(d["fct_type"], {}).get("takt") or {}
-            klassen = getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
+            klassen = geraeteklassen(coordinator)
             if takt.get("klassen") and klassen.get(prefix.split("/")[2]) not in takt["klassen"]:
                 return {}
             return takt
@@ -165,10 +165,7 @@ def hat_kessel(coordinator: Any) -> bool:
 
 def erzeugende_quelle(coordinator: Any) -> bool:
     """Ob an der Steuerung eine angelegte Wärmequelle hängt, die den Kessel ersetzt."""
-    entry, host = getattr(coordinator, "config_entry", None), getattr(coordinator, "host", None)
-    if entry is None or not isinstance(host, str):
-        return False
-    return any(q["art"] in QUELLE_ERZEUGER for q in waermequelle.der_anlage(entry, host))
+    return any(q["art"] in QUELLE_ERZEUGER for q in waermequelle.der_anlage_von(coordinator))
 
 
 def abruf(coordinator: Any) -> set[str]:
@@ -256,7 +253,7 @@ def teilkennungen(coordinator: Any, archiv: Any = None) -> dict[str, set[str]]:
 
 def unique_id(device_id: str, art: str) -> str:
     """Kennung eines Befund-Sensors am Gerät des Heizkreises oder Kessels."""
-    return f"{device_id}-befund-{art}"
+    return entitaetskennung.befund(device_id, art)
 
 
 def quelle_entitaet(register: Any, device_id: str, adresse: str) -> str | None:
@@ -490,7 +487,7 @@ class Sammler:
             nenn, leistung = self._nenn(p), self._wert(p, LEISTUNG)
             kw = leistung / 100 * nenn if leistung is not None and nenn else None
             zaehler = {"starts": self._wert(p, STARTS), "bh": self._wert(p, BH), "kw": kw}
-            zaehler["stoerung"] = self._wert(p, ALARMCODE) not in (None, 0, KEIN_CODE)
+            zaehler["stoerung"] = bool(alarmcode_stoerung(self._wert(p, ALARMCODE)))
             geschlossen |= self.archiv.messen_kessel(p, zeit, zaehler)
             laeuft = None if leistung is None else leistung > 0
             self.archiv.kessel_lauf(p, zeit, laeuft, self._mindestlaufzeit())

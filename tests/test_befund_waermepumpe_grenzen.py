@@ -23,7 +23,8 @@ def _lauf(gr, proben: list[tuple[datetime, object]]) -> dict:
     lauf: dict = {}
     tage: dict = {}
     for zeit, messung in proben:
-        lauf, tage = gr.fortschreiben(lauf, tage, zeit, messung)
+        tag = zeit.date().isoformat()
+        lauf, tage[tag] = gr.fortschreiben(lauf, tage.get(tag, {}), zeit, messung)
     return tage
 
 

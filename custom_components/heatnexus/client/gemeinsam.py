@@ -41,6 +41,16 @@ def endliche_zahl(text: object) -> float | None:
     return None
 
 
+# `2/0` Alarmcode ohne Störung: 0, oder 65535 über dem gemeldeten Bereich für „kein Code“.
+ALARMCODE_OHNE_STOERUNG = (0, 65535)
+
+
+def alarmcode_stoerung(wert: object) -> bool | None:
+    """Ob ein `2/0` Alarmcode eine Störung meldet; ohne Zahl None."""
+    zahl = endliche_zahl(wert)
+    return None if zahl is None else int(zahl) not in ALARMCODE_OHNE_STOERUNG
+
+
 def kuratierte_adressen(fct_type: int | None) -> set[str]:
     """`gn/mn` der kuratierten Datenpunkte einer Funktion samt der einzeln gelesenen Zusätze."""
     return {d["oid"].strip("/").rsplit("/", 1)[0] for d in FCT_ENTITY_MAP.get(fct_type, [])} | set(

@@ -26,7 +26,7 @@ from .const import (
 from .error_texts import parse_messages
 from .exceptions import WindhagerWriteError, mit_text
 from .geraete import modell
-from .helpers import enum_texte, parse_value
+from .helpers import enum_texte, geraeteklassen, parse_value
 from .lon import ungueltig as lon_ungueltig
 from .registrierung import uebergeordnet
 
@@ -161,7 +161,7 @@ def _geraeteklasse(coordinator: Any, beschreibung: dict) -> str | None:
     """Geräteklasse des Bausteins, an dem diese Funktion hängt."""
     if (knoten := _knoten(beschreibung)) is None:
         return None
-    return (getattr(coordinator.client, "geraeteklasse", None) or {}).get(knoten)
+    return geraeteklassen(coordinator).get(knoten)
 
 
 def _werksbezeichnung(coordinator: Any, beschreibung: dict) -> str | None:

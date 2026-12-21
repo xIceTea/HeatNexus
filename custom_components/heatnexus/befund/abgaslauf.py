@@ -6,11 +6,11 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from ..helpers import get_oid_raw, get_oid_value
+from ..helpers import geraeteklassen, get_oid_raw, get_oid_value
 from . import abgas
 from .abgasziele import ABGAS, BRENNSTOFF_PUROWIN, AbgasZiel, ziele
 from .auswertung import Abgasgeraet
-from .pflegelauf import beschreibungen, beschrieben, geraetename, klassen
+from .pflegelauf import beschreibungen, beschrieben, geraetename
 
 KESSEL, LEISTUNG, PHASE, O2 = "/0/7/0", "/0/9/0", "/2/1/0", "/0/42/0"
 # Im Pflegestand des Archivs: bis zu welchem Tag Abgastage aus der Langzeitstatistik stammen.
@@ -25,7 +25,7 @@ FELDER_STATISTIK = {"leistung": LEISTUNG, "abgas": ABGAS, "kessel": KESSEL, "o2"
 
 def ziele_von(coordinator: Any) -> list[AbgasZiel]:
     """Die Kessel mit Abgaswächter aus Beschreibungen und Geräteklassen der Erkennung."""
-    return ziele(beschreibungen(coordinator), klassen(coordinator))
+    return ziele(beschreibungen(coordinator), geraeteklassen(coordinator))
 
 
 def mit_o2(coordinator: Any, prefix: str, archiv: Any = None) -> bool:

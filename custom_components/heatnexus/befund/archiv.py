@@ -646,6 +646,13 @@ class Archiv:
     def wp_setzen(self, kennung: str, tage: dict[str, dict[str, Any]]) -> None:
         self.wp[kennung] = {tag: dict(v) for tag, v in tage.items()}
 
+    def wp_tag(self, kennung: str, tag: str) -> dict[str, Any]:
+        """Ein Tag einer Wärmepumpe, als Kopie; ohne Eintrag leer."""
+        return dict(self.wp.get(kennung, {}).get(tag) or {})
+
+    def wp_tag_setzen(self, kennung: str, tag: str, eintrag: dict[str, Any]) -> None:
+        self.wp.setdefault(kennung, {})[tag] = dict(eintrag)
+
     def wp_lauf_stand(self, kennung: str) -> dict[str, dict[str, Any]]:
         """Der Stand der laufenden Messungen einer Wärmepumpe, als Kopie."""
         return {teil: dict(v) for teil, v in self.wp_lauf.get(kennung, {}).items()}

@@ -6,7 +6,7 @@ from datetime import date
 from typing import Any
 
 from ..helpers import get_oid_value
-from . import brennstoff, lagerraum, quellenziele
+from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgaslauf import ziele_von as kesselziele
 from .abgasziele import BRENNSTOFF_PUROWIN, AbgasZiel
 from .auswertung import Brennstoffgeraet
@@ -107,12 +107,9 @@ def kennungen(coordinator: Any) -> dict[str, str]:
     """Kennung → Domäne der Brennstoff-Entitäten; ohne sie gälten sie als verwaist."""
     gefunden: dict[str, str] = {}
     for z in ziele_von(coordinator):
-        gefunden[f"{z.device_id}-befund-brennstoff"] = "sensor"
-        gefunden[f"{z.device_id}-brennstoffvorrat"] = "number"
-        if art := einstellung(coordinator, z):
-            gefunden[f"{z.device_id}-brennstoff-{art}"] = "number"
+        gefunden |= entitaetskennung.brennstoff(z.device_id, einstellung(coordinator, z))
     for q in quellenziele.brennstoff(coordinator):
-        gefunden |= {quellenziele.sack_kennung(q.device_id, kg): "button" for kg in q.saecke}
+        gefunden |= entitaetskennung.saecke(q.device_id, q.saecke)
     return gefunden
 
 

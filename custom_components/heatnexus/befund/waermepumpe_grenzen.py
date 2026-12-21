@@ -90,12 +90,11 @@ def _hoechstwert(eintrag: dict[str, Any], feld: str, wert: float) -> None:
 
 
 def fortschreiben(
-    lauf: dict[str, Any], tage: dict[str, dict[str, Any]], zeit: datetime, m: Messung
-) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
-    """Einen Takt in Laufstand und Tage schreiben; liefert neue Fassungen von beiden."""
+    lauf: dict[str, Any], eintrag: dict[str, Any], zeit: datetime, m: Messung
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Einen Takt in Laufstand und den Tag von `zeit` schreiben; liefert neue Fassungen von beiden."""
     lauf = {k: dict(v) for k, v in lauf.items() if isinstance(v, dict)}
-    tage = {t: dict(v) for t, v in tage.items()}
-    eintrag = tage.setdefault(zeit.date().isoformat(), {})
+    eintrag = dict(eintrag)
     if m.starts is not None:
         _hoechstwert(eintrag, "starts_h", _starts(lauf.setdefault("starts", {}), zeit, m.starts))
     if m.volumenstrom is not None and m.minimum is not None:
@@ -106,7 +105,7 @@ def fortschreiben(
     if m.eheizung is not None:
         stunden = _eheizung(lauf.setdefault("eheizung", {}), zeit, m.eheizung > 0)
         _hoechstwert(eintrag, "eh_h", stunden)
-    return lauf, tage
+    return lauf, eintrag
 
 
 def _teile(starts_max: float | None) -> tuple[tuple[str, str, str, Any], ...]:

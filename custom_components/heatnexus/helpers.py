@@ -51,6 +51,11 @@ def knoten(beschreibung: dict[str, Any]) -> str | None:
     return teile[1] if len(teile) >= 2 else None
 
 
+def geraeteklassen(coordinator: Any) -> dict[str, str]:
+    """Die Geräteklasse je Knoten aus der Erkennung."""
+    return getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
+
+
 def enum_texte(beschreibung: dict[str, Any]) -> dict[int, str]:
     """Auswahltexte eines Datenpunkts: zuerst die der Anlage, sonst die Tabellen.
 

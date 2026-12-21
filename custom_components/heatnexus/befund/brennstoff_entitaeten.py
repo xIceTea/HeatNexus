@@ -22,11 +22,11 @@ import voluptuous as vol
 from ..dienste import Anmelden
 from ..exceptions import mit_text
 from ..texte import sprache_des_eintrags
-from . import brennstoff, lagerraum, quellenziele
+from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgasziele import AbgasZiel
 from .brennstofflauf import einstellung, liefern, vorgabe, vorrat_jetzt, ziele_von
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
-from .laufzeit import Sammler, unique_id
+from .laufzeit import Sammler
 
 
 class VorratMerkmal(IntFlag):
@@ -170,7 +170,7 @@ class BrennstoffReichweite(_Lager, SensorEntity):
 
     def __init__(self, anlage_id: str, ziel: AbgasZiel) -> None:
         super().__init__(anlage_id, ziel)
-        self._attr_unique_id = unique_id(ziel.device_id, "brennstoff")
+        self._attr_unique_id = entitaetskennung.befund(ziel.device_id, "brennstoff")
         self._attr_translation_key = "befund_brennstoff"
 
     @property
@@ -208,7 +208,7 @@ class BrennstoffVorrat(_Lager, NumberEntity):
 
     def __init__(self, anlage_id: str, ziel: AbgasZiel) -> None:
         super().__init__(anlage_id, ziel)
-        self._attr_unique_id = f"{ziel.device_id}-brennstoffvorrat"
+        self._attr_unique_id = entitaetskennung.vorrat(ziel.device_id)
         self._attr_translation_key = "brennstoffvorrat"
 
     @property
@@ -320,7 +320,7 @@ class BrennstoffEinstellung(_Lager, NumberEntity):
     def __init__(self, anlage_id: str, ziel: AbgasZiel) -> None:
         super().__init__(anlage_id, ziel)
         self._schluessel = "fuellmenge" if ziel.ohne_leistung else "heizwert"
-        self._attr_unique_id = f"{ziel.device_id}-brennstoff-{self._schluessel}"
+        self._attr_unique_id = entitaetskennung.einstellung(ziel.device_id, self._schluessel)
         self._attr_translation_key = f"brennstoff_{self._schluessel}"
 
     @property
@@ -349,7 +349,7 @@ class BrennstoffSack(_Lager, ButtonEntity):
     def __init__(self, anlage_id: str, ziel: Any, kg: float) -> None:
         super().__init__(anlage_id, ziel)
         self._kg = kg
-        self._attr_unique_id = quellenziele.sack_kennung(ziel.device_id, kg)
+        self._attr_unique_id = entitaetskennung.sack(ziel.device_id, kg)
         self._attr_translation_key = "brennstoff_sack"
         self._attr_translation_placeholders = {"gewicht": gewicht_text(kg, "de")}
         self._attr_extra_state_attributes = {"gewicht_kg": kg}

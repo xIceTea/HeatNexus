@@ -27,7 +27,7 @@ from .const import (
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
 )
-from .helpers import knoten, poll_takte
+from .helpers import geraeteklassen, knoten, poll_takte
 
 # Abgewählte Funktionen je Anlage; ohne Eintrag sind alle an, auch eine später neue.
 CONF_FUNKTIONEN_AUS = "funktionen_aus"
@@ -116,7 +116,7 @@ def fuer_das_panel(entry: ConfigEntry, host: str, geraeteinfo: object) -> dict[s
 
 def ist_waermeerzeuger(coordinator: Any, beschreibung: dict) -> bool:
     """Ob die Beschreibung zu einem Kessel gehört; ein LON-Kessel nach der Klasse seines Knotens."""
-    klassen = getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
+    klassen = geraeteklassen(coordinator)
     klasse = klassen.get(knoten(beschreibung) or "")
     return geraete.schaubild_art(beschreibung.get("fct_type"), klasse) == "kessel"
 

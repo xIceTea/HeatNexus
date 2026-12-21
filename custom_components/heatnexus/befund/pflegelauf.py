@@ -6,8 +6,8 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
-from ..helpers import get_oid_value
-from . import pflege, quellenziele
+from ..helpers import geraeteklassen, get_oid_value
+from . import entitaetskennung, pflege, quellenziele
 from .auswertung import Pflegegeraet
 from .pflegeziele import Ziel, ziele
 
@@ -17,11 +17,6 @@ def beschreibungen(coordinator: Any) -> list[dict[str, Any]]:
     return (coordinator.data or {}).get("devices") or []
 
 
-def klassen(coordinator: Any) -> dict[str, str]:
-    """Die Geräteklasse je Knoten aus der Erkennung."""
-    return getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
-
-
 def beschrieben(coordinator: Any, oid: str) -> bool:
     """Ob die Erkennung die Adresse als Datenpunkt führt."""
     return any(b.get("oid") == oid for b in beschreibungen(coordinator))
@@ -29,7 +24,7 @@ def beschrieben(coordinator: Any, oid: str) -> bool:
 
 def pflegeziele_von(coordinator: Any) -> list[Ziel]:
     """Die Pflegeziele einer Anlage aus der Erkennung, dazu die Reinigung an Wärmequellen."""
-    steuerung = ziele(beschreibungen(coordinator), klassen(coordinator))
+    steuerung = ziele(beschreibungen(coordinator), geraeteklassen(coordinator))
     return steuerung + quellenziele.pflege(coordinator)
 
 
@@ -121,13 +116,7 @@ def kennungen(coordinator: Any) -> dict[str, str]:
     """Kennung → Domäne aller Pflege-Entitäten; ohne sie gälten sie als verwaist."""
     gefunden: dict[str, str] = {}
     for z in ziele_mit_entitaet(coordinator):
-        basis = f"{z.device_id}-pflege-{z.pflege.art}"
-        gefunden[pflege.befund_kennung(z.device_id, f"pflege_{z.pflege.art}") or ""] = "sensor"
-        gefunden[f"{basis}-zuletzt"] = "date"
-        if z.pflege.weise in (pflege.KALENDER, pflege.LAUFZEIT):
-            gefunden[f"{basis}-erledigt"] = "button"
-        if z.pflege.weise == pflege.LAUFZEIT:
-            gefunden[f"{basis}-rest"] = "number"
+        gefunden |= entitaetskennung.pflege(z.device_id, z.pflege.art, z.pflege.weise)
     return gefunden
 
 

@@ -21,7 +21,7 @@ import voluptuous as vol
 
 from ..dienste import Anmelden
 from ..exceptions import mit_text
-from . import pflege
+from . import entitaetskennung, pflege
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
 from .pflegelauf import ziele_mit_entitaet
 from .pflegeziele import Ziel
@@ -106,7 +106,9 @@ class PflegeZuletzt(_Pflege, DateEntity):
 
     def __init__(self, anlage_id: str, ziel: Ziel) -> None:
         super().__init__(anlage_id, ziel)
-        self._attr_unique_id = f"{ziel.device_id}-pflege-{ziel.pflege.art}-zuletzt"
+        self._attr_unique_id = entitaetskennung.pflege_teil(
+            ziel.device_id, ziel.pflege.art, "zuletzt"
+        )
         self._attr_translation_key = f"pflege_{ziel.pflege.art}_zuletzt"
 
     @property
@@ -134,7 +136,9 @@ class PflegeErledigt(_Pflege, ButtonEntity):
 
     def __init__(self, anlage_id: str, ziel: Ziel) -> None:
         super().__init__(anlage_id, ziel)
-        self._attr_unique_id = f"{ziel.device_id}-pflege-{ziel.pflege.art}-erledigt"
+        self._attr_unique_id = entitaetskennung.pflege_teil(
+            ziel.device_id, ziel.pflege.art, "erledigt"
+        )
         self._attr_translation_key = f"pflege_{ziel.pflege.art}_erledigt"
 
     async def async_press(self) -> None:
@@ -159,7 +163,7 @@ class PflegeRest(_Pflege, NumberEntity):
 
     def __init__(self, anlage_id: str, ziel: Ziel) -> None:
         super().__init__(anlage_id, ziel)
-        self._attr_unique_id = f"{ziel.device_id}-pflege-{ziel.pflege.art}-rest"
+        self._attr_unique_id = entitaetskennung.pflege_teil(ziel.device_id, ziel.pflege.art, "rest")
         self._attr_translation_key = f"pflege_{ziel.pflege.art}_rest"
 
     @property
