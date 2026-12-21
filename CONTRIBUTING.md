@@ -5,7 +5,7 @@ Danke für das Interesse an HeatNexus.
 ## Entwicklungsumgebung
 
 ```bash
-pip install -r requirements_test.txt
+pip install -r requirements_test.txt   # Python 3.14
 pytest
 ruff check custom_components tests tools
 ruff format custom_components tests
@@ -24,6 +24,9 @@ gesamte Suite – auch unter Windows: `tests/conftest.py` nimmt dort die
 Socket-Sperre der Home-Assistant-Testumgebung zurück, an der sonst jeder
 einzelne Test schon beim Anlegen der Ereignisschleife scheitert.
 
+Die Tests der Oberfläche unter `tests/js` brauchen `node`. Fehlt es, werden sie
+übersprungen. Den vollständigen Lauf macht die Prüfung auf GitHub.
+
 ## Grundsätze
 
 - **Nichts blind schreiben.** Jeder Schreibpfad wird an einer echten Anlage
@@ -33,6 +36,19 @@ einzelne Test schon beim Anlegen der Ereignisschleife scheitert.
   nie geändert; Anzeigenamen und Übersetzungen dürfen sich ändern.
 - **Fehlende Werte sind `None`, nie `0`.** Ein nicht gelieferter Messwert darf
   nicht wie ein gültiger aussehen.
+- **Werte bleiben Text.** Der Client gibt sie so weiter, wie die Steuerung sie
+  liefert. Erst die Entität wandelt sie um, sonst gehen Nachkommastellen verloren.
+- **Auswahlwerte haben Lücken.** Sie stehen als `dict[int, str]`, nie als Liste
+  mit Index.
+- **Adressen gelten je Funktion.** Eine OID hat die Form
+  `/1/<Knoten>/<Funktion>/<Gruppe>/<Wert>/0`. Die Funktion ist nicht immer 0 und
+  kommt deshalb aus der Erkennung.
+- **Eine Solltemperatur ist eine befristete Vorgabe.** Der Heizkreis schreibt
+  Temperatur (`3/4`) und Dauer (`2/10`), wie die Windhager-App. Die dauerhafte
+  Comfort-Temperatur (`3/51`) bleibt unberührt.
+- **Texte gibt es auf Deutsch, Englisch und Niederländisch.** Sie stehen in
+  `translations/` und `sprachen/` unter `custom_components/heatnexus/`. Fehlt dir
+  eine Sprache, schreib es in den Pull Request.
 - **Benutzeroberfläche auf Deutsch**, Code und Kommentare gemischt
   deutsch/englisch – dem umgebenden Modul folgen.
 
@@ -58,3 +74,13 @@ gehören nicht ins Repository.
 Kurze, sachliche Betreffzeile im Imperativ. Ein Commit pro abgeschlossener
 Änderung. Änderungen mit sichtbarer Wirkung bekommen einen Eintrag in
 `CHANGELOG.md` (Nutzersicht, keine Implementierungsdetails).
+
+## So läuft ein Pull Request
+
+1. Bei größeren Änderungen vorher ein Issue oder eine Diskussion eröffnen. So
+   entsteht nichts doppelt.
+2. Ein Thema je Pull Request, mit einem Test, der ohne die Änderung fehlschlägt.
+3. Die Prüfungen auf GitHub müssen grün sein. `pytest (neueste HA)` darf
+   fehlschlagen, wenn die Ursache in Home Assistant liegt.
+4. Ich fasse den Pull Request beim Übernehmen zu einem Commit zusammen. Dein Name
+   bleibt als Autor erhalten.

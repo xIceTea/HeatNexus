@@ -52,6 +52,21 @@ Bediengerät die neue Betriebsart in der Statuszeile, öffnet aber keine eigene
 Seite. Die Seite am Gerät beendet den Vorgang beim Verlassen; aus Home
 Assistant beendet ihn die Taste „beenden“.
 
+### Geräte ohne InfoWIN
+
+HeatNexus liest nur, was an einem InfoWIN Touch oder InfoWIN Plus hängt. Diese
+Geräte haben eine eigene Regelung ohne InfoWIN und lassen sich nicht auslesen:
+
+- AeroWIN Evolution und AeroWIN XP EDEL
+- FreshWIN
+- Solarregler der SolarWIN
+- REG-Standardregelung
+
+Die BioWIN Ultegra lässt sich nur mit einem InfoWIN Touch auslesen, nicht über die
+App-Bedienung ohne InfoWIN. Liefert eine andere Integration in Home Assistant
+Werte dieser Geräte, kann HeatNexus sie als
+[Wärmequelle](#wärmequellen-ohne-anschluss-an-die-steuerung) mitführen.
+
 ### Welches Passwort
 
 Ab Werk kennt die Steuerung zwei Zugänge:
