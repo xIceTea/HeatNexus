@@ -49,6 +49,8 @@ SCHREIBHERKUNFT: ContextVar[str | None] = ContextVar("heatnexus_schreibherkunft"
 SCHREIBVORGAENGE_MAX = 50
 # Absagen ohne Antwort der Anlage; der Wert kann trotzdem stehen.
 OHNE_ANTWORT = frozenset({"schreiben_nicht_erreichbar", "schreiben_ohne_antwort"})
+# Meldet die Anlage einen Nachtrag nicht binnen dieser Zeit, gilt er als nicht übernommen.
+NACHTRAG_GILT_S = 3600
 
 
 @contextmanager
@@ -131,6 +133,12 @@ class TransportMixin:
     nach_dem_nachtrag: Callable[[str, float, str], None] | None = None
     # Kesselzahl zum Abdruck aus `/1` und den erkannten Typen; beide werden neu gebaut, nie geändert.
     _kessel_je_aufbau: tuple[list[str], dict[str, int] | None, int] | None = None
+    # Je Präfix der Funktionstyp aus dem letzten Abrufplan.
+    _funktionstypen: dict[str, int]
+    # Je Gesamtzähler eine Sperre: Zwischen Lesen und Verbuchen kommt kein zweiter Nachtrag.
+    _zaehlersperren: dict[str, asyncio.Lock]
+    # Je Gesamtzähler der offene Nachtrag: Stand davor, gesendeter Stand, Zeitpunkt des Schreibens.
+    _nachtraege: dict[str, tuple[float, float, float]]
 
     def anfrage_zaehlen(self) -> None:
         """Eine Anfrage zählen, und für den Durchlauf, wenn sie aus ihm kommt."""
@@ -438,7 +446,7 @@ class TransportMixin:
         if gnmn not in schreibsperre.GESPERRT:
             return None
         struktur, fct_type, kessel = self._struktur, None, None
-        erkannt = getattr(self, "_funktionstypen", None)
+        erkannt = self._funktionstypen
         if struktur is not None:
             stand = self._kessel_je_aufbau
             if stand is None or stand[0] is not struktur or stand[1] is not erkannt:
@@ -457,6 +465,7 @@ class TransportMixin:
         """Einen Gesamtzähler nur über seinen Stand schreiben; liefert Stand vorher und neuen Wert.
 
         Stand und Schreibschutz werden frisch gelesen; ein Zuschlag `dazu` kommt auf diesen Stand.
+        Der neue Wert trägt die Stellen des Stands; was zwischen zwei Schritten liegt, wird abgewiesen.
         """
         try:
             daten, status = await self._datapoint_lesen(oid)
@@ -464,8 +473,19 @@ class TransportMixin:
             raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid) from fehler
         m = daten if status == 200 and isinstance(daten, dict) else {}
         stand = endliche_zahl(m.get("value"))
+        if stand is not None:
+            # Ein älterer Nachtrag, den die Anlage inzwischen führt, wird vorher verbucht.
+            self._nachtrag_pruefen(oid, m["value"])
         if dazu is not None and stand is not None:
-            value = schreibsperre.zuschlag(str(m["value"]), stand, dazu)
+            value = schreibsperre.zuschlag(str(m["value"]), dazu)
+            if value is None:
+                raise mit_text(
+                    WindhagerWriteError,
+                    "zaehler_schritt",
+                    oid=oid,
+                    wert=str(dazu),
+                    schritt=schreibsperre.schritt(str(m["value"])),
+                )
         neu = endliche_zahl(value)
         if stand is None or neu is None:
             raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid)
@@ -485,13 +505,23 @@ class TransportMixin:
                 wert=value,
                 max=m["maxValue"],
             )
-        return stand, value
+        gesendet = schreibsperre.im_raster(value, str(m["value"]))
+        if gesendet is None:
+            raise mit_text(
+                WindhagerWriteError,
+                "zaehler_schritt",
+                oid=oid,
+                wert=value,
+                schritt=schreibsperre.schritt(str(m["value"])),
+            )
+        return stand, gesendet
 
-    async def _nachtrag_verbuchen(self, oid: str, stand: float) -> None:
-        """Lesen, bis die Anlage einen Stand über dem alten meldet, und den Sprung melden.
+    async def _nachtrag_verbuchen(self, oid: str, stand: float, ziel: float) -> str | None:
+        """Lesen, bis die Anlage den neuen Stand meldet; zurück kommt er, sonst ``None``.
 
-        Verbucht wird, was die Anlage führt; sie rundet und arbeitet den Auftrag erst ab.
+        Verbucht wird, was die Anlage führt. Meldet sie ihn erst später, verbucht ihn jedes Lesen danach.
         """
+        self._nachtraege[oid] = (stand, ziel, time.monotonic())
         for _ in range(NACHFASS_ANZAHL):
             await asyncio.sleep(NACHFASS_INTERVALL)
             try:
@@ -499,13 +529,34 @@ class TransportMixin:
             except (aiohttp.ClientError, CannotConnect, TimeoutError):
                 continue
             roh = daten.get("value") if status == 200 and isinstance(daten, dict) else None
-            jetzt = endliche_zahl(roh)
-            if jetzt is None or jetzt <= stand:
-                continue
-            self._gelesenes_uebernehmen([(oid, str(roh))], nur_plan=True)
-            if self.nach_dem_nachtrag is not None:
-                self.nach_dem_nachtrag(oid, round(jetzt - stand, 6), str(roh))
-            return
+            # Hat ein Abruf ihn inzwischen verbucht, fehlt er unter den offenen.
+            verbucht = oid not in self._nachtraege and endliche_zahl(roh) is not None
+            if self._nachtrag_pruefen(oid, roh) or verbucht:
+                self._gelesenes_uebernehmen([(oid, str(roh))], nur_plan=True)
+                return str(roh)
+        _LOGGER.warning(
+            "%s: Die Anlage meldet den Nachtrag auf %s noch nicht; verbucht wird er beim nächsten Lesen",
+            self.host,
+            oid,
+        )
+        self.nachholen([oid])
+        return None
+
+    def _nachtrag_pruefen(self, oid: str, roh: object) -> bool:
+        """Meldet die Anlage den Stand eines offenen Nachtrags, geht sein Sprung einmal an die Zuhörer.
+
+        So hebt jeder Speicher seine Stände, bevor der neue Stand in den Bestand kommt.
+        """
+        offen = self._nachtraege.get(oid)
+        jetzt = endliche_zahl(roh)
+        if offen is None or jetzt is None or jetzt < offen[1]:
+            if offen is not None and time.monotonic() - offen[2] > NACHTRAG_GILT_S:
+                del self._nachtraege[oid]
+            return False
+        del self._nachtraege[oid]
+        if self.nach_dem_nachtrag is not None:
+            self.nach_dem_nachtrag(oid, round(jetzt - offen[0], 6), str(roh))
+        return True
 
     async def update(self, oid, value, *, dazu: float | None = None):
         """PUT a new value to a datapoint and book it into the shared store.
@@ -519,6 +570,8 @@ class TransportMixin:
             if fehler.translation_key in OHNE_ANTWORT:
                 self.nachholen([oid])
             raise
+        if value is None:
+            return  # Ein Zähler zeigt erst den Stand, den die Anlage meldet.
         self.vormerken(oid, value)
         if self.nach_dem_schreiben is not None:
             self.nach_dem_schreiben(oid, str(value))
@@ -527,7 +580,8 @@ class TransportMixin:
         """Sperren prüfen, PUT, Absage übersetzen und den Schreibvorgang merken; ohne Bestand.
 
         Ein Gesamtzähler meldet danach seinen Sprung; Dienst und Menüansicht schreiben beide hier.
-        Zurück kommt der gesendete Wert, bei einem Zuschlag der errechnete Endstand.
+        Zurück kommt der gesendete Wert, bei einem Gesamtzähler der Stand, den die Anlage danach
+        meldet, oder ``None``, solange sie ihn nicht meldet.
         """
         self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
@@ -536,18 +590,15 @@ class TransportMixin:
                 raise ValueError(f"dazu only applies to total counters, not {oid}")
             await self._senden(oid, value)
             return value
-        sperren = self.__dict__.setdefault("_zaehlersperren", {})
-        # Zwischen Lesen und Verbuchen kommt kein zweiter Nachtrag desselben Zählers.
-        async with sperren.setdefault(oid, asyncio.Lock()):
+        async with self._zaehlersperren.setdefault(oid, asyncio.Lock()):
             stand, value = await self._zaehler_pruefen(oid, value, dazu)
             try:
                 await self._senden(oid, value)
             except WindhagerWriteError as fehler:
                 if fehler.translation_key in OHNE_ANTWORT:
-                    await self._nachtrag_verbuchen(oid, stand)
+                    await self._nachtrag_verbuchen(oid, stand, float(value))
                 raise
-            await self._nachtrag_verbuchen(oid, stand)
-        return value
+            return await self._nachtrag_verbuchen(oid, stand, float(value))
 
     async def _senden(self, oid, value) -> None:
         """PUT; eine Absage der Anlage wird zur übersetzten Meldung."""

@@ -580,6 +580,8 @@ class AbrufMixin:
             if wert is FEHLGESCHLAGEN:
                 misslungen.add(oid)
                 continue
+            if oid in self._nachtraege:
+                self._nachtrag_pruefen(oid, wert)
             if plan is not None and oid not in plan:
                 continue
             verloren = wert is None and self._letzte_werte.get(oid) is not None
