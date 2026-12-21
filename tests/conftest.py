@@ -230,6 +230,33 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config) -> None:
         terminalreporter.write_line(f"ACHTUNG: {_WARNUNG}", yellow=True, bold=True)
 
 
+# Anfänge der Skip-Gründe, hinter denen ein fehlender Baustein der Testumgebung steckt.
+# In der CI ist alles installiert, dort zählt ein solcher Skip als Fehler.
+BAUSTEIN_FEHLT = (
+    "Home Assistant nicht installiert",
+    "Home Assistant ist nicht installiert",
+    "Home Assistant älter als die Mindestfassung",
+    "hass_frontend fehlt",
+    "aiohttp ohne DigestAuthMiddleware",
+    "node nicht vorhanden",
+)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Mit `HEATNEXUS_ALLES_PRUEFEN=1` einen Skip wegen fehlenden Bausteins rot melden."""
+    ergebnis = yield
+    bericht = ergebnis.get_result()
+    if os.environ.get("HEATNEXUS_ALLES_PRUEFEN") != "1" or not bericht.skipped:
+        return
+    if hasattr(bericht, "wasxfail") or not isinstance(bericht.longrepr, tuple):
+        return
+    grund = str(bericht.longrepr[2]).removeprefix("Skipped: ")
+    if grund.startswith(BAUSTEIN_FEHLT):
+        bericht.outcome = "failed"
+        bericht.longrepr = f"Baustein der Testumgebung fehlt: {grund}"
+
+
 class _Abkuendigungen(logging.Handler):
     """Sammelt die Abkündigungsmeldungen von Home Assistant, gleich unter welchem Logger.
 

@@ -8,13 +8,21 @@ on:
     - cron: "0 4 * * 1"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Ein neuer Push auf denselben PR löst den alten Lauf ab; auf main läuft jeder zu Ende.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   hassfest:
     name: hassfest
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: home-assistant/actions/hassfest@master
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master, 23.11.2026
 
   hacs:
     name: HACS
@@ -24,8 +32,8 @@ jobs:
     # unabhängig vom Inhalt fehlschlagen.
     if: ${{ !github.event.repository.private }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: hacs/action@main
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main, 08.06.2026
         with:
           category: integration
           # „brands" lässt sich auf zwei Wegen erfüllen: mit einem Eintrag der
