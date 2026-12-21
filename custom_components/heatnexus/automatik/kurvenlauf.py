@@ -143,12 +143,13 @@ class KurveMixin:
 
     def _kurve_oefen(self, raeume: list[str]) -> dict[str, frozenset[str]]:
         """Je Ofen im Raum die Räume in seinem Bereich; ein Ofen ohne Bereich gilt für alle Räume."""
+        if not (im_raum := self._fremdwaerme_im_raum()):
+            return {}
+        bereiche = {r: _bereich(self.hass, r) for r in raeume}
         oefen = {}
-        for ofen in self._fremdwaerme_im_raum():
+        for ofen in im_raum:
             bereich = _bereich(self.hass, ofen)
-            oefen[ofen] = frozenset(
-                r for r in raeume if bereich is None or _bereich(self.hass, r) == bereich
-            )
+            oefen[ofen] = frozenset(r for r in raeume if bereich is None or bereiche[r] == bereich)
         return oefen
 
     def _kurve_fremdwaerme(self, raeume: list[str]) -> set[str]:
