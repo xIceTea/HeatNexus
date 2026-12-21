@@ -25,7 +25,6 @@
 
 import { STIL } from "./stil.js";
 import { PALETTEN, paletteSchluessel } from "./ordnung.js";
-import { REITER } from "./ordnung.js";
 import { AbrufMixin } from "./teile/abruf.js";
 import { AnordnenMixin } from "./teile/anordnen.js";
 import { AutomatikMixin } from "./teile/automatik.js";

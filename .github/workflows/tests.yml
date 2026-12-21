@@ -35,6 +35,15 @@ jobs:
       - run: ruff format --check custom_components tests tools
       - run: python tools/strukturregel.py
 
+  eslint:
+    name: ESLint
+    # Ein Release-Zweig dieses Repos läuft schon beim Push; sein PR startete denselben Lauf ein zweites Mal.
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release/') || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: npx --yes eslint@10.17.0 -c tools/eslint.config.mjs custom_components/heatnexus/frontend
+
   kommentare:
     name: Kommentarlänge
     # Ein Release-Zweig dieses Repos läuft schon beim Push; sein PR startete denselben Lauf ein zweites Mal.
