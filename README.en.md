@@ -135,6 +135,8 @@ These series are supported:
 
 **Supported:** checked on real systems with a full probe dump or diagnostics export. **Prepared:** described in the device database, not yet checked on any system. Devices not listed are detected as soon as their type is in the device database.
 
+**Not readable** are devices without an InfoWIN: AeroWIN Evolution, AeroWIN XP EDEL, FreshWIN, the solar controller of the SolarWIN and the REG standard controller. The BioWIN Ultegra needs an InfoWIN Touch.
+
 ## Installation
 
 1. Search for **HeatNexus** under *Settings → Marketplace* and download it. Up to Home Assistant 2026.10 the catalog is called HACS. With HACS, restart Home Assistant after the download.
