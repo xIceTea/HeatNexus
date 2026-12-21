@@ -652,11 +652,11 @@ class TransportMixin:
         try:
             async with self._anfrage("GET", self._object_url(full_oid)) as ret:
                 status = ret.status
-                try:
-                    data = await ret.json()
-                except Exception:
-                    data = None
-            return data, status
+                raw = await ret.read()
+            try:
+                return json.loads(self._decode(raw)), status
+            except ValueError:
+                return None, status
         except Exception as e:
             _LOGGER.debug("Objekt %s nicht lesbar: %s", full_oid, e)
             return None, 0
@@ -666,7 +666,8 @@ class TransportMixin:
     ):
         """PUT a structured object (Zeitprogramm, Name) via ?OID=<full_oid>."""
         self._umstellung_sperrt(full_oid)
-        rumpf = bytes(json.dumps(payload), "utf-8")
+        # Umlaute unverändert als UTF-8, wie das Bediengerät sie sendet.
+        rumpf = json.dumps(payload, ensure_ascii=False).encode()
         status, body = await self._put(self._object_url(full_oid), rumpf, full_oid)
         if status >= 400:
             _LOGGER.debug(
