@@ -2111,5 +2111,7 @@
   "Ausbrand {n}\u202fmin": "Uitbranden {n}\u202fmin",
   "Zündphase, Median": "Ontsteking, mediaan",
   "Ausbrand, Median": "Uitbranden, mediaan",
-  "Frostschutzstart": "Vorstbeveiligingsstart"
+  "Frostschutzstart": "Vorstbeveiligingsstart",
+  "{n} in 7 Tagen": "{n} in 7 dagen",
+  "{n} in 7 Tagen, davor {m}": "{n} in 7 dagen, daarvoor {m}"
 }

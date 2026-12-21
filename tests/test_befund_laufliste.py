@@ -135,3 +135,24 @@ async def test_die_laufliste_meldet_keine_adresse_zum_abruf_an(sammler):
     await sammler.messen(dt_util.now())
     for gnmn in ("38/81", "20/108", "40/44", "40/45", "40/53", "40/60", "40/61", "37/8"):
         assert f"{KESSEL}/{gnmn}/0" not in sammler.coordinator.angemeldet
+
+
+@pytest.mark.parametrize(
+    ("fct", "klasse", "im_abruf", "gemessen"),
+    [
+        (25, "2014", ("40/44", "37/8", "43/31"), {"/40/44/0": 3.0, "/37/8/0": 1.0}),
+        (9, "1415", ("40/44", "37/8", "43/31"), {"/40/44/0": 3.0, "/43/31/0": 2.0}),
+        (9, "1403", ("40/44", "43/31"), None),
+        (25, "2014", (), None),
+    ],
+    ids=["purowin", "biowin2", "ohne_zaehler", "nicht_abgerufen"],
+)
+def test_zaehlerstand_je_tag_nur_aus_abgerufenen_werten(fct, klasse, im_abruf, gemessen):
+    from custom_components.heatnexus.befund import laufliste
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    anlage, archiv = Anlage(fct, klasse, im_abruf), Archiv()
+    anlage.setzen(**{"40_44": "3", "37_8": "1", "43_31": "2"})
+    laufliste.zaehler_messen(anlage, archiv, [KESSEL], "2026-10-01")
+    wieder = Archiv.aus_dict(archiv.als_dict())
+    assert wieder.kesselzaehler.get(KESSEL, {}).get("2026-10-01") == gemessen

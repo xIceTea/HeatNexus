@@ -38,6 +38,7 @@ def laufliste() -> dict:
         "Zündphase und Ausbrand mit Dauer",
         "Median nur mit Wert",
         "Ein Frostschutzstart steht vorn",
+        "Zähler mit Zuwachs je Woche",
         "Ältere Läufe stehen eingeklappt",
         "Ohne Läufe keine Liste",
         "Die Erklärung nennt die Liste nur mit Läufen",

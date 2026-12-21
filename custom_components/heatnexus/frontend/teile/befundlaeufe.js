@@ -41,7 +41,7 @@ export const BefundLaeufeMixin = (Basis) =>
       ].filter(Boolean).join(" · ");
     }
 
-    /** Zeilen der Tabelle zu den Läufen: übliche Dauer von Zündung und Ausbrand. */
+    /** Zeilen der Tabelle zu den Läufen: übliche Dauer von Zündung und Ausbrand, Zuwachs der Zähler je Woche. */
     _befundLaufzeilen(b) {
       const a = b.angaben || {};
       if (b.art !== "laufzeit") return [];
@@ -49,6 +49,11 @@ export const BefundLaeufeMixin = (Basis) =>
       return [
         [a.zuendung_min, "Zündphase, Median", min],
         [a.ausbrand_min, "Ausbrand, Median", min],
+        ...((b.vergleich || {}).zaehlerwochen || []).map(([name, jetzt, davor]) => [
+          jetzt,
+          name,
+          (n) => (davor === null ? this._tMit("{n} in 7 Tagen", { n }) : this._tMit("{n} in 7 Tagen, davor {m}", { n, m: davor })),
+        ]),
       ];
     }
 

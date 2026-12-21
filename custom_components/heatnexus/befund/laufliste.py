@@ -64,6 +64,21 @@ def _takt(
     )
 
 
+def zaehlernamen(coordinator: Any, prefix: str) -> tuple[tuple[str, str], ...]:
+    """Die Blockade- und Abbruchzähler der Baureihe als `(Adresse, Name)`, soweit beschrieben."""
+    namen = {d.get("oid"): d.get("name") for d in (coordinator.data or {}).get("devices") or []}
+    adressen = der_baureihe(coordinator, prefix, "lauf").get("zaehler", ())
+    return tuple((a, name) for a in adressen if (name := namen.get(f"{prefix}{a}")))
+
+
+def zaehler_messen(coordinator: Any, archiv: Archiv, kessel: list[str], tag: str) -> None:
+    """Je Tag den letzten Stand der Zähler festhalten, die ohnehin abgerufen werden."""
+    for p in kessel:
+        for adresse in der_baureihe(coordinator, p, "lauf").get("zaehler", ()):
+            if (stand := abgerufen(coordinator, p, adresse)) is not None:
+                archiv.kesselzaehler_setzen(p, tag, adresse, stand)
+
+
 def messen(
     coordinator: Any,
     archiv: Archiv,

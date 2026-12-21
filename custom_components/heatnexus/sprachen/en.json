@@ -2106,5 +2106,7 @@
   "Ausbrand {n}\u202fmin": "Burn-out {n}\u202fmin",
   "Zündphase, Median": "Ignition, median",
   "Ausbrand, Median": "Burn-out, median",
-  "Frostschutzstart": "Frost protection start"
+  "Frostschutzstart": "Frost protection start",
+  "{n} in 7 Tagen": "{n} in 7 days",
+  "{n} in 7 Tagen, davor {m}": "{n} in 7 days, {m} before"
 }

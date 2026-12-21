@@ -352,6 +352,8 @@ class Archiv:
         # Feld nur mit Inhalt; `lauf_offen` der laufende. Die Logik steht in `kessellauf.py`.
         self.kessellauf: dict[str, dict[str, dict[str, Any]]] = {}
         self.lauf_offen: dict[str, dict[str, Any]] = {}
+        # Je Kessel und Tag der letzte Stand der Blockade- und Abbruchzähler, nach Adresse.
+        self.kesselzaehler: dict[str, dict[str, dict[str, Any]]] = {}
         # Je Tag die Umstellungen `[Uhrzeit, Adresse, Wert, Quelle]`.
         self.umstellungen: dict[str, list[list[Any]]] = {}
         self._offen: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
@@ -374,6 +376,7 @@ class Archiv:
             "wp",
             "wp_lauf",
             "kessellauf",
+            "kesselzaehler",
         ):
             setattr(archiv, name, _verschachtelt(roh.get(name)))
         archiv.lauf_offen = _offene_laeufe(roh.get("lauf_offen"))
@@ -422,6 +425,7 @@ class Archiv:
             "wp": self.wp,
             "wp_lauf": self.wp_lauf,
             "kessellauf": self.kessellauf,
+            "kesselzaehler": self.kesselzaehler,
             "lauf_offen": self.lauf_offen,
             "umstellungen": self.umstellungen,
         }
@@ -523,6 +527,9 @@ class Archiv:
             tag: [list(lauf) for lauf in v.get("laeufe", [])]
             for tag, v in sorted(self.kessellauf.get(kessel, {}).items())
         }
+
+    def kesselzaehler_setzen(self, kessel: str, tag: str, adresse: str, wert: float) -> None:
+        self.kesselzaehler.setdefault(kessel, {}).setdefault(tag, {})[adresse] = wert
 
     def umstellen(self, zeit: datetime, adresse: str, wert: Any, quelle: str) -> None:
         """Eine Umstellung an der Steuerung: von Hand über HeatNexus oder an der Anlage selbst."""
@@ -683,7 +690,8 @@ class Archiv:
         for quelle in (self.stunden_hk, self.stunden_k):
             for kennung, eintraege in quelle.items():
                 quelle[kennung] = {k: v for k, v in eintraege.items() if k[:10] >= grenze_s}
-        for quelle in (self.tage_hk, self.tage_k, self.abgas, self.wp, self.kessellauf):
+        je_tag = (self.tage_hk, self.tage_k, self.abgas, self.wp)
+        for quelle in (*je_tag, self.kessellauf, self.kesselzaehler):
             for kennung, eintraege in quelle.items():
                 quelle[kennung] = {d: v for d, v in eintraege.items() if d >= grenze_t}
         self.umstellungen = {d: v for d, v in self.umstellungen.items() if d >= grenze_t}

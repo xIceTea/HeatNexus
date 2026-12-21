@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
+from itertools import pairwise
 from statistics import mean, median
 from typing import Any
 
@@ -30,6 +31,8 @@ RAUM = 20.0
 LISTE_MAX = 30
 # Ab so vielen gemessenen Läufen steht die Dauer von Zündung und Ausbrand als Median.
 DAUER_MIN_LAEUFE = 3
+# So alt darf der Stand sein, ab dem der Zuwachs einer Woche zählt; sonst mischt sie Älteres hinein.
+BEZUG_TAGE = 2
 
 
 def deltas(tage: list[dict[str, Any]], feld: str) -> list[float | None]:
@@ -104,6 +107,35 @@ def laufliste(laeufe: dict[str, list[list[Any]]]) -> list[list[Any]]:
 def _anteil_kurz(zeilen: list[list[Any]], laeufe: dict[str, list[list[Any]]]) -> float | None:
     """Anteil der Läufe unter `20/28` Minimale Laufzeit über die Tage der Liste."""
     return _anteil_unter([lauf for z in zeilen for lauf in laeufe.get(z[0], [])])
+
+
+def zuwachs(staende: dict[str, float], bis: date) -> int | None:
+    """Zuwachs eines Zählers in den sieben Tagen bis `bis`; ein Rücksprung zählt als Lücke.
+
+    Ohne Stand vom Beginn der Woche bleibt er offen.
+    """
+    anfang = bis - timedelta(days=WOCHE)
+    tage = {d: w for d, w in staende.items() if d <= bis.isoformat()}
+    bezug = max((d for d in tage if d <= anfang.isoformat()), default=None)
+    if bezug is None or date.fromisoformat(bezug) < anfang - timedelta(days=BEZUG_TAGE):
+        return None
+    reihe = [w for d, w in sorted(tage.items()) if d >= bezug]
+    if len(reihe) < 2:
+        return None
+    return round(sum(max(b - a, 0) for a, b in pairwise(reihe)))
+
+
+def zaehlerwochen(
+    tage: dict[str, dict[str, float]], namen: tuple[tuple[str, str], ...], heute: date
+) -> list[list[Any]]:
+    """Je Zähler `[Name, Zuwachs der letzten 7 Tage, Zuwachs der 7 Tage davor]`."""
+    zeilen = []
+    for adresse, name in namen:
+        staende = {d: werte[adresse] for d, werte in tage.items() if adresse in werte}
+        jetzt = zuwachs(staende, heute)
+        if jetzt is not None:
+            zeilen.append([name, jetzt, zuwachs(staende, heute - timedelta(days=WOCHE))])
+    return zeilen
 
 
 def dauer_median(laeufe: dict[str, list[list[Any]]], feld: str) -> float | None:

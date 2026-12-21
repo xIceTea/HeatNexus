@@ -42,6 +42,9 @@ pruefen(tabelle.includes("Zündphase, Median 6,4 min") && !tabelle.some((z) => z
 const frost = zeilen(befund({ laufliste: [["2026-10-01", "06:06", 60, { zuendung: 6, frost: true }]] }));
 pruefen(frost[0][1] === "Frostschutzstart · Zündphase 6 min", "Ein Frostschutzstart steht vorn", frost);
 
+const wochen = element._befundVergleichszeilen(befund({}, { zaehlerwochen: [["Blockade Entaschung", 0, 2], ["Blockade Stokerschnecke", 3, null]] })).map(([text, wert]) => `${text}: ${wert}`);
+pruefen(wochen.join("|") === "Blockade Entaschung: 0 in 7 Tagen, davor 2|Blockade Stokerschnecke: 3 in 7 Tagen", "Zähler mit Zuwachs je Woche", wochen);
+
 const viele = element._befundLaeufe(befund({ laufliste: Array.from({ length: 12 }, () => LISTE[2]) }));
 pruefen(viele.querySelector(".befund-aeltere") !== null, "Ältere Läufe stehen eingeklappt", null);
 

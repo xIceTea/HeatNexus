@@ -51,6 +51,8 @@ class Kessel:
     # Grenze je Start, soweit die Baureihe eine belegt; Einstellungen als (Name, Wert, Einheit).
     taktgrenze_h: float | None = None
     einstellungen: tuple[tuple[str, float, str], ...] = ()
+    # Blockade- und Abbruchzähler als (Adresse, Name).
+    zaehlernamen: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -228,6 +230,10 @@ def _kessel(
         _als_dict(
             kessel.laufzeit(tage, k.zaehler, archiv.laeufe(k.kennung), k.taktgrenze_h),
             einstellungen=[list(e) for e in k.einstellungen] or None,
+            zaehlerwochen=kessel.zaehlerwochen(
+                archiv.kesselzaehler.get(k.kennung, {}), k.zaehlernamen, heute
+            )
+            or None,
         ),
         _als_dict(wirkung.befund(tage, kreis, kontext.messung, heute)),
         _als_dict(

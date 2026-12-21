@@ -489,6 +489,16 @@ class Sammler:
             zaehler["stoerung"] = bool(alarmcode_stoerung(self._wert(p, ALARMCODE)))
             geschlossen |= self.archiv.messen_kessel(p, zeit, zaehler)
         self._laeufe_messen(zeit)
+        self._schritt(
+            "kesselzaehler",
+            lambda: laufliste.zaehler_messen(
+                self.coordinator,
+                self.archiv,
+                kessel_mit_startzaehler(self.coordinator),
+                zeit.date().isoformat(),
+            ),
+            None,
+        )
         self._schritt("umstellung", lambda: self._umstellungen_vermerken(zeit), None)
         liefernd = hat_kessel(self.coordinator)
         self._puffer = self._schritt(
@@ -725,6 +735,7 @@ class Sammler:
             zaehler=(starts, bh) if starts and bh else None,
             taktgrenze_h=takt.get("grenze_h"),
             einstellungen=self._einstellungen(prefix, takt) if takt else (),
+            zaehlernamen=laufliste.zaehlernamen(self.coordinator, prefix),
         )
 
     def _einstellungen(

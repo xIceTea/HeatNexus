@@ -15,6 +15,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: „Laufzeit je Start“ listet die letzten Brennerläufe und warum sie endeten.
 - BioWIN 2, PuroWIN: Zu jedem Brennerlauf steht die Dauer von Zündphase und Ausbrand.
 - BioWIN 2, PuroWIN: Die Liste der Brennerläufe kennzeichnet Starts durch den Frostschutz.
+- BioWIN 2, PuroWIN: „Laufzeit je Start“ zeigt abgerufene Blockade- und Abbruchzähler je Woche.
 
 ### Behoben
 
