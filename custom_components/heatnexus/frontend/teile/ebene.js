@@ -925,7 +925,7 @@ export const EbeneMixin = (Basis) =>
     }
 
     _ebeneName(ebene) {
-      return this._t((EBENEN.find(([schluessel]) => schluessel === ebene) || [, ebene])[1]);
+      return this._t((EBENEN.find(([schluessel]) => schluessel === ebene) || [ebene, ebene])[1]);
     }
 
     _ebeneSchlusstext(offen) {
