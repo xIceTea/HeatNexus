@@ -169,6 +169,21 @@ async def test_der_wechsel_auf_den_stoerspeicher_aendert_den_angezeigten_alarmco
     assert (await client.fetch_all())["oids"][alarmcode] == gelesen
 
 
+async def test_kein_code_65535_bleibt_ohne_stoereintrag_stehen(monkeypatch):
+    client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
+    alarmcode = "/1/60/0/2/0/0"
+    client.profil_waehlen(PROFIL_STANDARD)
+    await client.fetch_all()
+    # 65535 liegt über dem gemeldeten Bereich und heißt „kein Code“, also keine Störung.
+    client._letzte_werte[alarmcode] = "65535"
+
+    _stoerspeicher_mit(monkeypatch, client, [])
+    client.profil_waehlen(PROFIL_SCHONGANG)
+    await client.fetch_all()
+    assert alarmcode not in client.abrufplan
+    assert (await client.fetch_all())["oids"][alarmcode] == "65535"
+
+
 async def test_ein_informationseintrag_setzt_keinen_alarmcode(monkeypatch):
     client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
     alarmcode = "/1/60/0/2/0/0"

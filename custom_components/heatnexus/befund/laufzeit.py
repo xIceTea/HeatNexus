@@ -26,6 +26,7 @@ from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
 from ..automatik.verwaltung import Verwaltung, datei_sichern, verwaltung_holen
+from ..client.gemeinsam import alarmcode_stoerung
 from ..const import (
     BEFUND_UMZUG,
     CONF_HEIZRAUM,
@@ -80,8 +81,6 @@ KESSEL = {"starts": STARTS, "bh": BH, "leistung": LEISTUNG}
 KESSELZAEHLER = {STARTS: "starts", BH: "bh"}
 # `2/0` Alarmcode: Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
 ALARMCODE = "/2/0/0"
-# Über dem gemeldeten Bereich; die Anlage meldet so „kein Code“.
-KEIN_CODE = 65535
 SCHLUESSEL = f"{DOMAIN}_befund"
 # Neue Sammler eines Eintrags; neuer Stand einer Anlage.
 SIGNAL_NEU = f"{DOMAIN}_befund_neu_{{}}"
@@ -490,7 +489,7 @@ class Sammler:
             nenn, leistung = self._nenn(p), self._wert(p, LEISTUNG)
             kw = leistung / 100 * nenn if leistung is not None and nenn else None
             zaehler = {"starts": self._wert(p, STARTS), "bh": self._wert(p, BH), "kw": kw}
-            zaehler["stoerung"] = self._wert(p, ALARMCODE) not in (None, 0, KEIN_CODE)
+            zaehler["stoerung"] = bool(alarmcode_stoerung(self._wert(p, ALARMCODE)))
             geschlossen |= self.archiv.messen_kessel(p, zeit, zaehler)
             laeuft = None if leistung is None else leistung > 0
             self.archiv.kessel_lauf(p, zeit, laeuft, self._mindestlaufzeit())

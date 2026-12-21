@@ -55,6 +55,7 @@ from .abrufumfang import TAG_S, umfang
 from .gemeinsam import (
     FEHLGESCHLAGEN,
     MELDUNGS_SENSOREN,
+    alarmcode_stoerung,
     gleicher_wert,
     gnmn_aus_oid,
     profil_ohne_wahl,
@@ -78,14 +79,6 @@ JE_DURCHLAUF = "je_durchlauf"
 IM_TRAEGEN = "im_traegen"
 # Erst so viele Ablehnungen in Folge (404, 409 unbekannte Kennung) nehmen eine Adresse aus dem Abruf.
 ABLEHNUNGEN_BIS_ABMELDEN = 3
-
-
-def _ohne_stoerung(wert: str | None) -> bool:
-    """Ob ein gelesener `2/0` Alarmcode keine Störung meldet; ohne Störung meldet die Anlage 0."""
-    try:
-        return int(float(wert)) == 0
-    except (TypeError, ValueError):
-        return False
 
 
 def ist_zeitprogramm(wert) -> bool:
@@ -219,7 +212,7 @@ class AbrufMixin:
         for oid in self._aus_stoerspeicher:
             knoten = int(self._praefix_aus_oid(oid).split("/")[2])
             gelesen = self._letzte_werte.get(oid)
-            ruhe = gelesen if _ohne_stoerung(gelesen) else KEIN_ALARMCODE
+            ruhe = gelesen if alarmcode_stoerung(gelesen) is False else KEIN_ALARMCODE
             fct = self._funktionstyp(oid)
             ergebnis[oid] = codes.get((knoten, fct)) or codes.get((knoten, None)) or ruhe
         return ergebnis
