@@ -13,6 +13,12 @@ wenn dort Vorabversionen zugelassen sind.
 **Anlagenteile**
 - Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
 
+**Reparaturen**
+- InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
+
+**Verbindung**
+- InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.
+
 ## [1.18.0-beta.1] - 2026-12-21
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
