@@ -640,6 +640,7 @@
   "Rückkehr ins Programm in Sicht ({n} von {noetig}): {grund}": "Terug naar het programma in zicht ({n} van {noetig}): {grund}",
   "Hält bis {zeit}, dann neu prüfen: {grund}": "Houdt tot {zeit}, daarna opnieuw controleren: {grund}",
   "Die Steuerung heizt wieder": "De regeling verwarmt weer",
+  "Betriebswahl nicht gelesen, „Nur Warmwasser“ nicht geschrieben. HeatNexus neu laden.": "Bedrijfskeuze niet gelezen, „Alleen warm water“ niet geschreven. HeatNexus opnieuw laden.",
   "Tagesbudget von {budget} Eingriffen erreicht – nicht geschrieben.": "Dagbudget van {budget} ingrepen bereikt – niet geschreven.",
   "Die Steuerung hat den Eingriff abgelehnt: {fehler}. Nächster Versuch ab {zeit}.": "De regelaar heeft de ingreep geweigerd: {fehler}. Volgende poging vanaf {zeit}.",
   "Die Steuerung hat nicht geantwortet: {fehler}. Nächster Versuch ab {zeit}.": "De regelaar heeft niet geantwoord: {fehler}. Volgende poging vanaf {zeit}.",
