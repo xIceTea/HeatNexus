@@ -1113,8 +1113,8 @@ def zaehler() -> dict:
 @pytest.mark.parametrize(
     "fall",
     [
-        "Rechnen: Endstand, Zuschlag mit Stellen des Stands, jeder Grund",
-        "Stift: nur am Zähler, der das Merkmal trägt",
+        "Rechnen: Endstand, Zuschlag in Schritten des Stands, jeder Grund",
+        "Stift: nur am verfügbaren Zähler mit Angaben",
         "Endstand: Ist → neu live, Dienst mit wert",
         "Zuschlag: Umschalter, Stellen des Stands, Dienst mit dazu",
         "Rot: Grund, gesperrte Taste, kein Aufruf",
