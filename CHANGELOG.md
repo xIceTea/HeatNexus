@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Home Assistant**
+- HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
+
 ### Geändert
 
 **Einrichtung**
@@ -18,6 +23,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Anlagenteile**
 - Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
+
+**Automatik**
+- „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
 
 ## [1.18.0-beta.1] - 2026-12-21
 
