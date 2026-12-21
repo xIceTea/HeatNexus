@@ -10,6 +10,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+**Abruf**
+- InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
+
 **Einrichtung**
 - Profil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.

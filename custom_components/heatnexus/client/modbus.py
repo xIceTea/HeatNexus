@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 import contextlib
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -200,6 +200,11 @@ class ModbusWeg:
     zaehler: Counter = field(default_factory=Counter)
     sperre: asyncio.Lock = field(default_factory=asyncio.Lock)
 
+    @property
+    def steht(self) -> bool:
+        """Ob Verbindung und Zuordnung stehen."""
+        return self.aus is None and self.verbindung is not None and self.verbindung.verbunden
+
     def vergessen(self) -> None:
         """Was bis zur nächsten Erkennung gilt, verwerfen."""
         self.aus = None
@@ -312,8 +317,22 @@ class ModbusMixin:
         return {
             "an": bool(self.modbus and self.modbus_moeglich),
             "grund": weg.aus if weg else None,
+            # Es gibt Register zu lesen, aber der Weg steht nicht: Alle Werte kommen über HTTP.
+            "ausfall": weg is not None and not weg.steht,
             "basen": dict(weg.basen) if weg else {},
             "zaehler": dict(weg.zaehler) if weg else {},
+        }
+
+    def modbus_gelesen(self, adressen: Iterable[str]) -> set[str]:
+        """Welche dieser Adressen zurzeit über Modbus kommen; steht der Weg nicht, keine."""
+        weg = self._modbus_weg
+        if not self.modbus or weg is None or not weg.steht:
+            return set()
+        knoten = weg.basen.keys() - weg.basis_verloren.keys() - weg.module_fremd
+        return {
+            oid
+            for oid in adressen
+            if (z := self._modbus_ziel(oid)) and z[0] in knoten and oid not in weg.rest_adressen
         }
 
     async def modbus_schliessen(self) -> None:

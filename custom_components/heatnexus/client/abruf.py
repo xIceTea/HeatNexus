@@ -919,14 +919,16 @@ class AbrufMixin:
                 kandidaten, key=lambda k: self._KLASSEN_RANG.get(k, 9), default=POLL_NORMAL
             )
             adressen[oid] = (klasse, geraete.get(oid))
-        return umfang(adressen, takte, self._nebenher_je_durchlauf(takte))
+        nebenher = self._nebenher_je_durchlauf(takte)
+        return umfang(adressen, takte, nebenher, self.modbus_gelesen(adressen))
 
     def _umfang_aus(self, plan: frozenset[str] | set[str], klassen: dict[str, str]) -> dict:
         """Anfragen je Durchlauf zu Plan und Klassen, je Klasse und je Gerät."""
         takte = self._takte()
         geraete = self._geraet_je_oid()
         adressen = {oid: (self._klasse_aus(oid, klassen), geraete.get(oid)) for oid in plan}
-        return umfang(adressen, takte, self._nebenher_je_durchlauf(takte))
+        nebenher = self._nebenher_je_durchlauf(takte)
+        return umfang(adressen, takte, nebenher, self.modbus_gelesen(adressen))
 
     def _geraet_je_oid(self) -> dict[str, str]:
         """Gerät je Adresse; die Hilfsadressen des Thermostats gehören zu seinem Heizkreis."""

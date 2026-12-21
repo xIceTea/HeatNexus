@@ -442,6 +442,97 @@ async def test_neue_erkennung_vergisst_die_rest_proben(modbus):
 
 
 # ---------------------------------------------------------------------------
+# Abfragemenge: Was über Modbus kommt, kostet keine HTTP-Anfrage
+# ---------------------------------------------------------------------------
+UEBER_MODBUS = {
+    "/1/60/0/50/76/0": (2108, 325),
+    "/1/60/0/50/26/0": (2109, 1000),
+    "/1/15/0/0/1/0": (1001, 221),
+    "/1/15/0/3/58/0": (1059, 5),
+}
+NUR_REST = "/1/60/0/52/50/0"
+
+
+def _anlage_mit_plan(modbus) -> Anlage:
+    a = Anlage(modbus, dict(UEBER_MODBUS.values()))
+    a.c.devices = [
+        {"type": "sensor", "id": oid, "oid": oid, "device_id": oid.split("/")[2]}
+        for oid in (*UEBER_MODBUS, NUR_REST)
+    ]
+    a.c._compute_poll_oids()
+    assert a.c.abrufplan == {*UEBER_MODBUS, NUR_REST}
+    return a
+
+
+def _lage(a: Anlage) -> dict:
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.abruflage import lage
+
+    budget = SimpleNamespace(
+        laufzeit_tage=60,
+        unter_budget=False,
+        anfragen=0,
+        seit="2026-12-01T00:00:00+00:00",
+        dringend=False,
+        hinweis_erreicht=False,
+    )
+    return lage(SimpleNamespace(client=a.c, takt=60, protokoll=budget))
+
+
+async def _plan_lesen(a: Anlage) -> None:
+    for oid in sorted(a.c.abrufplan):
+        await a.lesen(oid)
+
+
+async def test_werte_ueber_modbus_zaehlen_nicht_als_anfrage(modbus):
+    a = _anlage_mit_plan(modbus)
+    a.c.modbus = False
+    ohne = a.c.abrufumfang()
+    ohne_lage = _lage(a)
+    assert ohne["adressen_ueber_modbus"] == 0 and ohne_lage["modbus"] is None
+
+    a.c.modbus = True
+    await _plan_lesen(a)
+    mit = a.c.abrufumfang()
+    assert mit["adressen"] == 5 and mit["adressen_ueber_modbus"] == 4
+    rest = mit["anfragen_je_durchlauf"] - mit["nebenher_je_durchlauf"]
+    assert rest == pytest.approx(1 / mit["takte"][a.c.abrufklasse(NUR_REST)], abs=0.1)
+    # Der Heizkreis kommt ganz über Modbus und bleibt in der Tabelle, mit null Anfragen.
+    assert {"geraet": HK, "anfragen_je_durchlauf": 0.0} in mit["je_geraet"]
+    mit_lage = _lage(a)
+    assert mit_lage["modbus"] == {"werte": 4, "ausfall": False}
+    assert mit_lage["protokoll"]["hinweis_am"] > ohne_lage["protokoll"]["hinweis_am"]
+
+    # Reißt die Verbindung ab, zählt jede Adresse wieder als Anfrage.
+    a.verbindung.register[2108] = modbus.ModbusVerbindungsfehler("getrennt")
+    await a.lesen("/1/60/0/50/76/0")
+    assert a.c.abrufumfang()["anfragen_je_durchlauf"] == ohne["anfragen_je_durchlauf"]
+    aus_lage = _lage(a)
+    assert aus_lage["modbus"] == {"werte": 0, "ausfall": True}
+    assert aus_lage["protokoll"]["hinweis_am"] == ohne_lage["protokoll"]["hinweis_am"]
+
+
+@pytest.mark.parametrize("status", [404, 503])
+async def test_ohne_zuordnung_zaehlt_jede_adresse_als_anfrage(modbus, status):
+    a = _anlage_mit_plan(modbus)
+    a.zuordnung = (None, status)
+    await _plan_lesen(a)
+    assert a.c.abrufumfang()["adressen_ueber_modbus"] == 0
+    assert _lage(a)["modbus"] == {"werte": 0, "ausfall": True}
+
+
+async def test_was_im_betrieb_zu_rest_wechselt_zaehlt_wieder(modbus):
+    a = _anlage_mit_plan(modbus)
+    # Die Wärmepumpe verliert ihre Basis, am Heizkreis antwortet eine Adresse nur über REST.
+    del a.verbindung.register[2108], a.verbindung.register[2109]
+    a.verbindung.register |= {1001: modbus.UngueltigeFunktion()}
+    await _plan_lesen(a)
+    assert a.c.modbus_gelesen(a.c.abrufplan) == {"/1/15/0/3/58/0"}
+    assert _lage(a)["modbus"] == {"werte": 1, "ausfall": False}
+
+
+# ---------------------------------------------------------------------------
 # Verbindung gegen einen Modbus-Server
 # ---------------------------------------------------------------------------
 @pytest.fixture
