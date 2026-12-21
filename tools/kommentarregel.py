@@ -210,7 +210,10 @@ def main(argv: list[str] | None = None) -> int:
     auswahl = "--cached" if argumente.gestaged else (argumente.bereich or "HEAD")
     diff = _git("diff", auswahl, "--unified=0", "-M", "--", "*.py", wurzel=wurzel)
     nur = Path(argumente.datei).as_posix() if argumente.datei else None
-    befunde = pruefe_diff(diff, wurzel, nur=nur, bestand=_bestand(auswahl, wurzel))
+    befunde = pruefe_diff(diff, wurzel, nur=nur)
+    # Den ganzen Bestand lesen dauert; nötig ist er nur, um Verschobenes auszunehmen.
+    if befunde:
+        befunde = pruefe_diff(diff, wurzel, nur=nur, bestand=_bestand(auswahl, wurzel))
     for befund in befunde:
         print(befund)
     return 1 if befunde else 0

@@ -11,6 +11,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 WURZEL = Path(__file__).resolve().parents[1]
 
 
@@ -121,6 +123,15 @@ def test_diff_liefert_die_nummern_der_neuen_zeilen():
         ]
     )
     assert regel.neue_zeilen(diff) == {"x.py": {4, 5}}
+
+
+def test_ohne_langen_block_wird_der_bestand_nicht_gelesen(tmp_path, monkeypatch):
+    regel = _regel()
+    (tmp_path / "a.py").write_text("# kurz\nwert = 1\n", encoding="utf-8")
+    diff = "+++ b/a.py\n@@ -0,0 +1,2 @@\n+# kurz\n+wert = 1\n"
+    monkeypatch.setattr(regel, "_git", lambda *_, wurzel: diff)
+    monkeypatch.setattr(regel, "_bestand", lambda *_: pytest.fail("Bestand gelesen"))
+    assert regel.main(["--wurzel", str(tmp_path)]) == 0
 
 
 def test_die_eigenen_werkzeuge_halten_die_regel_ein():
