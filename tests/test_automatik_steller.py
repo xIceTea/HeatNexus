@@ -62,6 +62,19 @@ def test_nur_ww_je_bauart(s):
     assert s.nur_ww_wert(INFINITY) == 0
 
 
+def test_nur_ww_ohne_gelesene_auswahl_schreibt_nichts(s, regel):
+    """Standby als Ersatz schaltet auch das Warmwasser ab; das braucht eine gelesene Auswahl."""
+    schreiber = Schreiber()
+    steller = s.Steller("/1/15/0", [], schreiber)
+    e = entscheidung(regel, regel.Aktion("nur_ww"))
+    assert ausfuehren(steller, e) is False
+    assert ausfuehren(steller, e, jetzt=JETZT + timedelta(minutes=5)) is False
+    assert schreiber.aufrufe == []
+    assert [e["art"] for e in steller.stand.protokoll] == ["abgelehnt"]
+    assert steller.stand.gesperrt_bis is None
+    assert steller.stand.erwartet is None
+
+
 def test_absenken_schreibt_temperatur_und_dauer(s, regel):
     schreiber = Schreiber()
     steller = s.Steller("/1/15/0", UML, schreiber)
