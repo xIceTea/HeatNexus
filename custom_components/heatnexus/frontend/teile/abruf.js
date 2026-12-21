@@ -32,6 +32,7 @@ const T_MODBUS = {
   server_aus_ohne_register: t("Das InfoWIN Touch kann einen Teil der Werte über Modbus TCP liefern. Damit sinkt die Zahl der Abfragen über HTTP. Dazu am Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde."),
   ohne_register: t("Modbus TCP ist am InfoWIN Touch eingeschaltet, hat aber noch keine Register für diese Anlage. Dazu unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Dabei vergibt das Touch alle Register neu. Ein anderes Gerät, das schon über Modbus liest, muss danach neu eingestellt werden."),
   port_zu: t("Modbus TCP ist am InfoWIN Touch eingeschaltet, Port {port} nimmt aber keine Verbindung an. Ein Router oder eine Firewall zwischen Home Assistant und dem Touch kann diesen Port sperren. In den Optionen lässt sich ein anderer Port eintragen, etwa für eine Weiterleitung im Router."),
+  weiterleitung: t("Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Optionen den Port eintragen, den der Router für Modbus TCP weiterleitet."),
 };
 const T_FAELLIG = t("Neustart fällig");
 const T_DRINGEND_KURZ = t("Neustart dringend");

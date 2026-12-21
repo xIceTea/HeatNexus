@@ -22,6 +22,7 @@ import time
 import aiohttp
 
 from .. import geraete
+from ..const import STANDARD_PORT
 from ..exceptions import WindhagerError
 from .gemeinsam import FEHLGESCHLAGEN
 from .transport import host_trennen
@@ -45,11 +46,14 @@ OHNE_REGISTER = "ohne_register"
 NICHT_VORHANDEN = "nicht_vorhanden"
 PORT_ZU = "port_zu"
 ZUGANG = "zugang"
+WEITERLEITUNG = "weiterleitung"
 FREMDES_MODUL = "fremdes_modul"
 NICHT_LESBAR = "nicht_lesbar"
 NICHT_ERREICHBAR = "nicht_erreichbar"
 # Gründe, die sich am Touch oder im Netz beheben lassen: Optionen und Karte „Abruf“ nennen den Weg.
-BEHEBBAR = (SERVER_AUS, SERVER_AUS_OHNE_REGISTER, OHNE_REGISTER, PORT_ZU)
+BEHEBBAR = (SERVER_AUS, SERVER_AUS_OHNE_REGISTER, OHNE_REGISTER, PORT_ZU, WEITERLEITUNG)
+# Ohne Grund ist die Verbindung abgerissen; mit diesen beiden kam gerade keine Antwort.
+VORUEBERGEHEND = (None, NICHT_LESBAR, NICHT_ERREICHBAR)
 # Softwareversion, an jeder Klasse belegt: Antwortet sie, lebt das Modul.
 MODUL_PROBE = 250
 KEINE_BASIS = 65535
@@ -228,7 +232,7 @@ class ModbusWeg:
     @property
     def ausfall(self) -> bool:
         """Modbus sollte lesen, steht aber nicht: Die Werte kommen bis zum Neuversuch über REST."""
-        return bool(self.stand or self.laeuft) and not self.steht and self.grund not in BEHEBBAR
+        return bool(self.stand or self.laeuft) and not self.steht and self.grund in VORUEBERGEHEND
 
     def vergessen(self) -> None:
         """Was bis zur nächsten Erkennung gilt, verwerfen."""
@@ -498,6 +502,9 @@ class ModbusMixin:
     async def _modbus_aufbauen(self, weg: ModbusWeg) -> str | None:
         """Mit dem Port aus den Optionen oder vom Touch verbinden; abgelehnt kommt der Grund zurück."""
         port = self.modbus_port
+        if port is None and self.port != STANDARD_PORT:
+            # Hinter einer Weiterleitung kann derselbe Port am Router zu einem anderen Touch führen.
+            return WEITERLEITUNG if weg.laeuft else NICHT_ERREICHBAR
         if port is None:
             daten, _ = await self._modbus_route("port")
             port = daten if type(daten) is int and 0 < daten < 65536 else MODBUS_PORT

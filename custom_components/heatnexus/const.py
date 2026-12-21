@@ -71,6 +71,7 @@ MODBUS_FELDER = (
     "modbus_server_aus_ohne_register",
     "modbus_ohne_register",
     "modbus_port_zu",
+    "modbus_weiterleitung",
 )
 
 # Labels aus Home Assistant als eigene Karten der Oberfläche. Leer heißt aus.

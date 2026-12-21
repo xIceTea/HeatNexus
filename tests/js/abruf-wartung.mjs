@@ -147,6 +147,7 @@ const faelle = [];
   erwarten(mit("server_aus_ohne_register").includes("den Server einschalten und danach einmal „Register-Mapping initialisieren“"), `Server aus, ohne Register: ${mit("server_aus_ohne_register")}`);
   erwarten(mit("ohne_register").includes("vergibt das Touch alle Register neu"), `ohne Register: ${mit("ohne_register")}`);
   erwarten(mit("port_zu").includes("Port 1502 nimmt aber keine Verbindung an"), `Port zu: ${mit("port_zu")}`);
+  erwarten(mit("weiterleitung").includes("den der Router für Modbus TCP weiterleitet"), `Weiterleitung: ${mit("weiterleitung")}`);
   faelle.push("Modbus TCP: Zahl der Werte, Ausfall, Hinweis je Grund, sonst keine Zeile");
 }
 

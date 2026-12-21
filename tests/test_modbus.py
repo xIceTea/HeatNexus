@@ -321,6 +321,8 @@ async def test_fehlt_eine_bedingung_liest_rest_ohne_verbindungsaufbau(modbus, an
     assert a.verbindung.aufbauten == 0 and a.ziele == []
     zustand = a.c.modbus_zustand()
     assert (zustand["grund"], zustand["liest"]) == (grund, False)
+    # Nur eine gestörte Antwort ist ein Ausfall; an den anderen Gründen ändert Warten nichts.
+    assert zustand["ausfall"] is (grund == "nicht_lesbar")
 
 
 async def test_alle_bedingungen_erfuellt_liest_modbus(modbus):
@@ -348,6 +350,18 @@ async def test_port_vom_touch_und_der_port_der_optionen_schlaegt_ihn(modbus):
     b.port, b.c.modbus_port = (1502, 200), 8502
     await b.lesen(VORLAUF)
     assert b.ziele == [("192.0.2.10", 8502)] and "port" not in b.routen
+
+
+async def test_hinter_einer_weiterleitung_verbindet_nur_ein_eigener_port(modbus):
+    """Port 502 am Router kann zu einem anderen Touch führen; dessen Werte dürfen hier nie ankommen."""
+    a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
+    a.c.port = 8080
+    assert await a.lesen(VORLAUF) == "32.4"
+    assert a.ziele == [] and a.c.modbus_zustand()["grund"] == "weiterleitung"
+    b = Anlage(modbus, {2108: 325})
+    b.c.port, b.c.modbus_port = 8080, 8502
+    assert await b.lesen(VORLAUF) == "32.5"
+    assert b.ziele == [("192.0.2.10", 8502)]
 
 
 @pytest.mark.parametrize(("an", "grund"), [(True, "port_zu"), (None, "nicht_erreichbar")])
@@ -977,17 +991,20 @@ AUS, OHNE_LISTE = ({"enabled": False}, 200), (None, 404)
         ({"an": AUS, "zuordnung": OHNE_LISTE}, False, "server_aus_ohne_register"),
         ({"zuordnung": OHNE_LISTE}, False, "ohne_register"),
         ({}, True, "port_zu"),
+        ({"c.port": 8080}, False, "weiterleitung"),
         # Kein Hinweis: Modbus läuft, der Zugang reicht nicht, das Touch kennt die Routen nicht.
         ({}, False, None),
         ({"an": (None, 403), "zuordnung": (None, 403)}, False, None),
         ({"an": (None, 404), "zuordnung": OHNE_LISTE}, False, None),
         ({"an": (None, 404)}, True, None),
+        ({"an": (None, 404), "c.port": 8080}, False, None),
     ],
 )
 async def test_hinweis_nur_wo_der_nutzer_etwas_tun_kann(
     modbus, monkeypatch, antworten, port_zu, hinweis
 ):
     a = _anlage_mit_plan(modbus)
+    a.c.port = antworten.get("c.port", 80)
     vars(a).update(antworten)
     a.verbindung.verbinden_scheitert = port_zu
     await _plan_lesen(a)
