@@ -258,7 +258,7 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
         """Bei einem Zustandsbyte dazu Betriebsweise, Brennstoffzuführung und Brennerphase."""
         attribute = dict(super().extra_state_attributes or {})
         if (roh := self._zustandstext()) is not None:
-            attribute.update(zustand_zusatz(roh))
+            attribute.update(zustand_zusatz(roh, self._descriptor.get("fct_type")))
         return attribute or None
 
     @property

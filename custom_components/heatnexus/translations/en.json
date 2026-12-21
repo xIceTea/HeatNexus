@@ -916,6 +916,7 @@
               "primaerzuendung": "Primary ignition",
               "sekundaerzuendung": "Secondary ignition",
               "anheizen": "Heat-up",
+              "zuendphase": "Ignition phase",
               "anheizabbruch": "Heat-up aborted",
               "flammenstabilisierung": "Flame stabilisation",
               "brenner_in_betrieb": "Burner in operation",

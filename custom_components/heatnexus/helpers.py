@@ -15,6 +15,7 @@ from typing import Any
 from .const import (
     BETRIEBSWEISE,
     BRENNERPHASEN,
+    BRENNERPHASEN_JE_FCT,
     BRENNSTOFFZUFUEHRUNG,
     DIFFERENZ_WOERTER,
     EINHEITEN,
@@ -69,20 +70,28 @@ def enum_texte(beschreibung: dict[str, Any]) -> dict[int, str]:
     return ENUMS.get(schluessel) or TABELLEN.get(schluessel) or get_enum(schluessel) or {}
 
 
-def zustand_zusatz(roh: str) -> dict[str, Any]:
+def brennerphase(roh: Any) -> int | None:
+    """Die Brennerphase aus dem achtstelligen Hexadezimaltext von `20/108`; sonst None."""
+    if not isinstance(roh, str) or len(roh) != 8:
+        return None
+    try:
+        phase = int(roh[4:], 16)
+    except ValueError:
+        return None
+    return phase if phase in BRENNERPHASEN else None
+
+
+def zustand_zusatz(roh: str, fct_type: int | None = None) -> dict[str, Any]:
     """Was `20/108` hinter dem ersten Byte meldet: Betriebsweise, Brennstoffzuführung, Brennerphase."""
     try:
         byte1 = int(roh[2:4], 16)
     except ValueError:
         return {}
-    try:
-        phase = int(roh[4:8], 16) if len(roh[4:8]) == 4 else None
-    except ValueError:
-        phase = None
+    texte = BRENNERPHASEN | BRENNERPHASEN_JE_FCT.get(fct_type or 0, {})
     return {
         "betriebsweise": BETRIEBSWEISE.get(byte1 & 0x0F),
         "brennstoffzufuehrung": bool(byte1 & BRENNSTOFFZUFUEHRUNG),
-        "brennerphase": BRENNERPHASEN.get(phase),
+        "brennerphase": texte.get(brennerphase(roh)),
     }
 
 
