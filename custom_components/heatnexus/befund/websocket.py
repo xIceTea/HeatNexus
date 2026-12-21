@@ -14,7 +14,7 @@ from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
 from ..rechte import darf_lesen
 from ..registrierung import geraetename
-from . import haus, pflege
+from . import haus, pflege, quellenziele
 from .laufzeit import QUELLE, Sammler, befund_holen, quelle_entitaet, unique_id
 
 NACHT_EINTRAEGE = 8
@@ -82,7 +82,13 @@ def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str,
             else f"{device_id}-pflege-{pflege_art}-zuletzt"
         )
         if datum := register.async_get_entity_id("date", DOMAIN, kennung):
-            return {"art": "datum", "entity": datum, "pflege": pflege_art}
+            eingabe = {"art": "datum", "entity": datum, "pflege": pflege_art}
+            # Nach gezählter Laufzeit setzt die Karte auch den Rest und bucht die Erledigung.
+            basis = kennung.removesuffix("-zuletzt")
+            if rest := register.async_get_entity_id("number", DOMAIN, f"{basis}-rest"):
+                erledigt = register.async_get_entity_id("button", DOMAIN, f"{basis}-erledigt")
+                eingabe |= {"rest": rest, "erledigt": erledigt}
+            return eingabe
     return None
 
 
@@ -90,9 +96,10 @@ def _entitaeten_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str
     """Je Befund die Entität des Sensors; die Seite öffnet darüber den Verlauf."""
     register = er.async_get(hass)
     geraete = {kennung: device_id for kennung, device_id, _ in sammler.geraete()}
+    quellen = {z.device_id for z in quellenziele.quellen(getattr(sammler, "coordinator", None))}
     for abschnitt in stand["abschnitte"]:
-        # Ein Pflegeabschnitt trägt das Gerät selbst als Kennung.
-        eigen = abschnitt["art"] == "pflege"
+        # Pflege und Wärmequellen tragen das Gerät selbst als Kennung.
+        eigen = abschnitt["art"] == "pflege" or abschnitt["kennung"] in quellen
         device_id = abschnitt["kennung"] if eigen else geraete.get(abschnitt["kennung"])
         # Abschnitte je Gerät heißen wie das Gerät in Home Assistant, auch nach dem Umbenennen.
         if device_id and abschnitt["art"] in GERAETEABSCHNITTE:

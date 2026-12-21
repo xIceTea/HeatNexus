@@ -1343,6 +1343,63 @@ async def test_karten_tragen_ihre_eingabe(hass, anlage):
     assert _eingabe(register, "G9", "pflege_wartung") is None
 
 
+async def test_die_reinigung_nach_laufzeit_traegt_rest_und_erledigt(hass, anlage):
+    """Nur eine Pflege mit eigener Restzahl bekommt die Felder zum Setzen und Zurücksetzen."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.befund.websocket import _eingabe
+    from custom_components.heatnexus.const import DOMAIN
+
+    register = er.async_get(hass)
+    for domaene, kennung in (
+        ("date", "Q1-pflege-reinigung-zuletzt"),
+        ("number", "Q1-pflege-reinigung-rest"),
+        ("button", "Q1-pflege-reinigung-erledigt"),
+        ("date", "G1-pflege-reinigung-zuletzt"),
+    ):
+        register.async_get_or_create(domaene, DOMAIN, kennung)
+    eid = lambda d, k: register.async_get_entity_id(d, DOMAIN, k)  # noqa: E731
+
+    quelle = _eingabe(register, "Q1", "pflege_reinigung")
+    assert quelle["rest"] == eid("number", "Q1-pflege-reinigung-rest")
+    assert quelle["erledigt"] == eid("button", "Q1-pflege-reinigung-erledigt")
+    assert "rest" not in _eingabe(register, "G1", "pflege_reinigung")
+
+
+async def test_der_brennstoff_einer_quelle_zeigt_auf_ihren_vorrat(hass, anlage, monkeypatch):
+    """Eine Wärmequelle steht in keiner Geräteliste der Steuerung; ihre Kennung ist das Gerät."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.befund import quellenziele
+    from custom_components.heatnexus.befund.websocket import _entitaeten_einsetzen
+    from custom_components.heatnexus.const import DOMAIN
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    kennung = "SN1-waermequelle-q1"
+    ziel = quellenziele.QuellenZiel("quelle:x", kennung, "FireWIN", "x", (15.0,))
+    monkeypatch.setattr(quellenziele, "quellen", lambda _koordinator: [ziel])
+    register = er.async_get(hass)
+    vorrat = register.async_get_or_create("number", DOMAIN, f"{kennung}-brennstoffvorrat")
+    stand = {
+        "abschnitte": [
+            {
+                "art": "brennstoff",
+                "kennung": kennung,
+                "titel": "FireWIN",
+                "befunde": [{"art": "brennstoff"}],
+            }
+        ]
+    }
+
+    _entitaeten_einsetzen(hass, sammler, stand)
+
+    assert stand["abschnitte"][0]["befunde"][0]["eingabe"] == {
+        "art": "vorrat",
+        "entity": vorrat.entity_id,
+    }
+
+
 async def test_brennstoff_entitaeten_gelten_nicht_als_verwaist(hass, anlage):
     from custom_components.heatnexus import verwaiste
 

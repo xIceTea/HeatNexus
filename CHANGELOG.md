@@ -18,6 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Kessel und Ofen zählen eingefüllte Säcke per Taste und führen den Vorrat ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 - Kessel und Ofen zählen die Reinigung nach Betriebsstunden, solange sie Wärme liefern ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 - Ein neuer Kessel am Pufferlademodul nimmt die Kesselleistung als Bedingung ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Im Reiter „Wartung“ stehen Sacktasten, Rest und „Reinigung erledigt“ der Quelle ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 
 ### Geändert
 

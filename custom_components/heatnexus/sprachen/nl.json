@@ -2081,5 +2081,20 @@
   "Ist {ist} → neu {neu}": "Nu {ist} → nieuw {neu}",
   "Wird übertragen …": "Transferring …",
   "Der Wert ist keine Zahl.": "De waarde is geen getal.",
-  "Der Betrag muss über null liegen.": "Het bedrag moet boven nul liggen."
+  "Der Betrag muss über null liegen.": "Het bedrag moet boven nul liggen.",
+  "Sack mit {kg}\u202fkg gebucht.": "Zak van {kg}\u202fkg geboekt.",
+  "Sack mit {kg}\u202fkg zurückgenommen.": "Zak van {kg}\u202fkg teruggenomen.",
+  "Einen Sack mit {kg}\u202fkg zurücknehmen": "Eén zak van {kg}\u202fkg terugnemen",
+  "Heute ist kein Sack dieser Größe gebucht.": "Er is vandaag geen zak van deze grootte geboekt.",
+  "Rest eintragen": "Resterende uren invoeren",
+  "Rest": "Resterend",
+  "Die Betriebsstunden bis zur nächsten Reinigung, wie sie das Gerät zeigt. Eine Reinigung wird dabei nicht eingetragen.": "De bedrijfsuren tot de volgende reiniging, zoals het toestel ze toont. Er wordt daarbij geen reiniging geregistreerd.",
+  "Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf {h}\u202fh.": "De reiniging vandaag als gedaan registreren? De resterende uren staan daarna weer op {h}\u202fh.",
+  "Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf dem Intervall.": "De reiniging vandaag als gedaan registreren? De resterende uren staan daarna weer op het interval.",
+  "Eintragen": "Registreren",
+  "HeatNexus zählt die Betriebsstunden selbst, und zwar nur die Zeit, in der die Wärmelieferung der Quelle an ist. Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Den Rest überträgst du einmal vom Gerät, danach setzt „Reinigung erledigt“ ihn auf das Intervall. Das Datum beruht auf der Abnahme der letzten 14 Tage.": "HeatNexus telt de bedrijfsuren zelf, en alleen de tijd waarin de warmtelevering van de bron aan staat. Perioden zonder Home Assistant ontbreken. Nieuwere FireWIN berekenen de reiniging uit de hoeveelheid brandstof, de teller is dan een benadering. De resterende uren neem je eenmaal over van het toestel; daarna zet „Reiniging gedaan” ze terug op het interval. De datum berust op de afname van de laatste 14 dagen.",
+  "Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Reinigung erledigt“ sie auf das Intervall.": "De bedrijfsuren tot de reiniging ontbreken. Je kunt ze hier invoeren. Na een reiniging zet „Reiniging gedaan” ze op het interval.",
+  "Rest fehlt": "Resterende uren ontbreken",
+  "Rest nach gezählter Laufzeit": "Resterend volgens getelde looptijd",
+  "Reinigung alle": "Reiniging elke"
 }
