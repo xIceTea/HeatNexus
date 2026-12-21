@@ -23,9 +23,9 @@ body:
       label: Weißt du, welcher Wert dahintersteckt?
       description: >
         Wenn du die Adresse oder den Namen aus dem Sondenlauf hast, schreib ihn
-        dazu. Wenn nicht, ist das kein Problem. Wir bauen nur ein, was wir an
-        einer echten Anlage gesehen haben, also schauen wir zuerst nach, ob
-        deine Steuerung den Wert überhaupt liefert.
+        dazu. Wenn nicht, ist das kein Problem. Ich baue nur ein, was an einer
+        echten Anlage belegt ist. Deshalb sehe ich zuerst nach, ob deine
+        Steuerung den Wert liefert.
   - type: checkboxes
     id: nachgesehen
     attributes:

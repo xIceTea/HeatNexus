@@ -172,6 +172,7 @@ class Steller:
     ) -> None:
         self._prefix = prefix
         self._angeboten = tuple(angeboten)
+        self.auswahl_fehlt = False
         self._schreiben = schreiben
         self.stand = stand or Stand()
         # Die Aktionen des letzten Schreibversuchs, die vollständig angenommen wurden.
@@ -255,6 +256,9 @@ class Steller:
         self._tag_wechseln(jetzt)
         if not entscheidung.aktionen:
             return True
+        if not self._angeboten and any(a.art == "nur_ww" for a in entscheidung.aktionen):
+            self._ohne_auswahl_vermerken(jetzt)
+            return False
         paare = [p for aktion in entscheidung.aktionen for p in self.schreibvorgaenge(aktion)]
         if beobachten:
             self.vermerken(jetzt, "haette", entscheidung.begruendung, paare, entscheidung.aktionen)
@@ -334,6 +338,17 @@ class Steller:
         if not letzte or not letzte.get("sicherheit"):
             return False
         return jetzt < datetime.fromisoformat(letzte["zeit"]) + SPERRE_SICHERHEIT
+
+    def _ohne_auswahl_vermerken(self, jetzt: datetime) -> None:
+        """Ohne gelesene Auswahl könnte Standby auch das Warmwasser abschalten."""
+        text = (
+            "Betriebswahl nicht gelesen, „Nur Warmwasser“ nicht geschrieben. HeatNexus neu laden."
+        )
+        # Keine Sperre: Sie hielte auch die Rückkehr ins Programm auf.
+        self.auswahl_fehlt = True
+        if self.stand.protokoll and self.stand.protokoll[0].get("text") == text:
+            return
+        self.vermerken(jetzt, "abgelehnt", text)
 
     def _budget_vermerken(self, jetzt: datetime, budget: int, paare: list[tuple[str, str]]) -> None:
         letzter = self.stand.protokoll[0] if self.stand.protokoll else {}

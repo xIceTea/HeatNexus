@@ -22,6 +22,7 @@ ADRESSHINWEISE = (
     "nicht_erreichbar",
     "protokoll",
     "protokoll_dringend",
+    "protokoll_unbekannt",
     "sparbestand_angebot",
     "sparbestand_ohne_touch",
     "sprache_neustart",
@@ -98,7 +99,7 @@ class VerwaisteFlow(RepairsFlow):
 
 
 class ProtokollFlow(RepairsFlow):
-    """Bestätigt den Neustart des InfoWIN Touch, für beide Hinweise; danach zählt HeatNexus neu."""
+    """Bestätigt den Neustart des InfoWIN Touch, für jeden Hinweis dazu; danach zählt HeatNexus neu."""
 
     def __init__(self, entry_id: str, host: str, anlage: str) -> None:
         self._entry_id = entry_id
