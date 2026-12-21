@@ -23,6 +23,12 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 
+### Geändert
+
+**Einrichtung**
+- Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
+- Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
+
 **Oberfläche**
 - An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.

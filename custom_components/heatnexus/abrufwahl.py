@@ -18,6 +18,7 @@ import voluptuous as vol
 
 from .client.abrufumfang import laufzeit_gueltig, rechnung
 from .const import (
+    AUTOMATISCH,
     CONF_ABRUF,
     CONF_ABRUF_TOUCH,
     CONF_LAUFZEIT,
@@ -70,7 +71,7 @@ def wahl_wert(profil: str, tage: int | None) -> str:
 def wahl_lesen(wert: object) -> tuple[str | None, int | None]:
     """Profil und Laufzeit aus einem Wert der Liste; Unbekanntes ergibt (None, None)."""
     text = str(wert or "")
-    if text in PROFILE:
+    if text in (*PROFILE, AUTOMATISCH):
         return text, None
     profil, _, tage = text.partition("_")
     if profil == PROFIL_SCHONGANG and tage.isdigit() and int(tage) in LAUFZEITEN_TAGE:
@@ -79,16 +80,17 @@ def wahl_lesen(wert: object) -> tuple[str | None, int | None]:
 
 
 def uebernehmen(alt: Mapping[str, Any], neu: dict[str, Any], wahl: object) -> None:
-    """Profil und Laufzeit der Wahl in die Optionen der Anlage schreiben, immer beide.
+    """Profil und Laufzeit der Wahl in die Optionen der Anlage schreiben.
 
-    Ohne Laufzeit in der Wahl (Standard, andere Steuerung) bleibt die gespeicherte; ohne
-    gültige Wahl bleibt beides, wie es war.
+    „Automatisch“ schreibt kein Profil. Ohne Laufzeit in der Wahl (automatisch, Standard, andere
+    Steuerung) bleibt die gespeicherte; ohne gültige Wahl bleibt beides, wie es war.
     """
     profil, tage = wahl_lesen(wahl)
     if profil is None:
         neu.update({k: alt[k] for k in (CONF_PROFIL, CONF_LAUFZEIT) if k in alt})
         return
-    neu[CONF_PROFIL] = profil
+    if profil != AUTOMATISCH:
+        neu[CONF_PROFIL] = profil
     neu[CONF_LAUFZEIT] = tage if tage is not None else laufzeit_gueltig(alt.get(CONF_LAUFZEIT))
 
 
@@ -124,15 +126,34 @@ def _liste(feld: str, vorgabe: str, werte: list[str], schluessel: str) -> dict:
     }
 
 
-def feld_touch(vorgabe: str, feld: str = CONF_ABRUF) -> dict:
-    """Die Liste am InfoWIN Touch: fünf Laufzeiten im Schongang und der Standard."""
+def in_der_einrichtung(je_anlage: dict[str, Any], wahl: object, vorgabe: str) -> None:
+    """Die Wahl der Einrichtung übernehmen; gespeichert wird nur ein Profil neben der Vorgabe."""
+    profil, tage = wahl_lesen(wahl)
+    if profil == vorgabe:
+        je_anlage[CONF_LAUFZEIT] = laufzeit_gueltig(tage)
+    else:
+        uebernehmen({}, je_anlage, wahl or AUTOMATISCH)
+
+
+def optionswert(profil_wahl: str | None, tage: int | None) -> str:
+    """Die vorgewählte Zeile in den Optionen: die gespeicherte Abweichung, sonst „automatisch“."""
+    return wahl_wert(profil_wahl, tage) if profil_wahl else AUTOMATISCH
+
+
+def feld_touch(vorgabe: str, feld: str = CONF_ABRUF, *, automatisch: bool = False) -> dict:
+    """Die Liste am InfoWIN Touch: fünf Laufzeiten im Schongang und der Standard.
+
+    In den Optionen steht „automatisch“ davor.
+    """
     werte = [wahl_wert(PROFIL_SCHONGANG, tage) for tage in LAUFZEITEN_TAGE]
+    if automatisch:
+        return _liste(feld, vorgabe, [AUTOMATISCH, *werte, PROFIL_STANDARD], "abruf_optionen")
     return _liste(feld, vorgabe, [*werte, PROFIL_STANDARD], "abruf")
 
 
 def feld_profil(vorgabe: str, feld: str = CONF_ABRUF) -> dict:
     """Das Profil an einer Steuerung, die kein InfoWIN Touch ist."""
-    return _liste(feld, vorgabe, [PROFIL_STANDARD, PROFIL_SCHONGANG], "profil")
+    return _liste(feld, vorgabe, [AUTOMATISCH, PROFIL_STANDARD, PROFIL_SCHONGANG], "profil")
 
 
 def ersparnis(standard: float | None, schongang: float | None) -> str:
