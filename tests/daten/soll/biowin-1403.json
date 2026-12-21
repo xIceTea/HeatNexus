@@ -284,7 +284,7 @@
    "KAT03N060-fe01liste": "message_list an -",
    "KAT03N060-fe01stoerung": "stoerung an -",
    "KAT03N060-fe01text": "message_text an -",
-   "KAT03N060-nv-0-26-pmx-avgtb-tk": "temperature aus -"
+   "KAT03N060-nv-0-26-pmx-avgtb-tk": "temperature an wert"
   },
   "betreiber": {
    "KAT03N015-0-0-0-0": "temperature an wert",
@@ -430,7 +430,7 @@
    "KAT03N060-fe01liste": "message_list an -",
    "KAT03N060-fe01stoerung": "stoerung an -",
    "KAT03N060-fe01text": "message_text an -",
-   "KAT03N060-nv-0-26-pmx-avgtb-tk": "temperature aus -"
+   "KAT03N060-nv-0-26-pmx-avgtb-tk": "temperature an wert"
   }
  }
 }
