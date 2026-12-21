@@ -138,10 +138,10 @@ BETRIEBSSTUNDEN = "/1/60/0/2/81/0"
 def _zaehler_client(datensatz: dict | None, status: int = 200):
     """Ein Client, dessen Anlage für jede Adresse `datensatz` meldet."""
     client = _client(EIN_KESSEL)
-    client.gelesen = []
+    client.abgerufen = []
 
     async def lesen(oid):
-        client.gelesen.append(oid)
+        client.abgerufen.append(oid)
         return datensatz, status
 
     client._datapoint_lesen = lesen
@@ -168,7 +168,7 @@ def test_ein_gesamtzaehler_laeuft_nicht_zurueck(wert):
 def test_ein_gesamtzaehler_nimmt_einen_hoeheren_wert_an():
     client = _zaehleranlage("1200")
     asyncio.run(client.update(BETRIEBSSTUNDEN, "1500"))
-    assert client.gelesen == [BETRIEBSSTUNDEN, BETRIEBSSTUNDEN], "Stand, dann Rücklesung"
+    assert client.abgerufen == [BETRIEBSSTUNDEN, BETRIEBSSTUNDEN], "Stand, dann Rücklesung"
     assert client.gesendet == [BETRIEBSSTUNDEN]
 
 
@@ -216,7 +216,7 @@ def test_der_verbrauch_seit_befuellung_laesst_sich_auf_null_setzen():
     """`23/100` setzt der Nutzer nach dem Befüllen zurück; dafür wird nichts gelesen."""
     client = _zaehler_client({"value": "10", "writeProt": False})
     asyncio.run(client.update("/1/60/0/23/100/0", "0"))
-    assert client.gelesen == []
+    assert client.abgerufen == []
     assert client.gesendet == ["/1/60/0/23/100/0"]
 
 
@@ -259,11 +259,11 @@ def _zaehleranlage(
     import json
 
     client = _client(EIN_KESSEL)
-    client.gelesen, client.gemeldet = [], []
+    client.abgerufen, client.gemeldet = [], []
     anlage = {"value": stand, "writeProt": False, "maxValue": hoechst}
 
     async def lesen(oid):
-        client.gelesen.append(oid)
+        client.abgerufen.append(oid)
         await asyncio.sleep(0)
         return dict(anlage), 200
 
@@ -423,7 +423,7 @@ def test_liest_der_abruf_den_neuen_stand_zuerst_verbucht_er_den_sprung():
 
     async def abruf_dazwischen(oid):
         antwort = await lesen(oid)
-        if len(client.gelesen) == 2:
+        if len(client.abgerufen) == 2:
             client._gelesenes_uebernehmen([(oid, antwort[0]["value"])])
             gelesen.append(list(client.gemeldet))
         return antwort

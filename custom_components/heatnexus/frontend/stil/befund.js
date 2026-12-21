@@ -217,6 +217,7 @@ export const BEFUND = `
   .befund-erledigt { margin-top: 12px; }
   .befund-erledigt-liste { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 12px; margin-top: 4px; font-size: var(--hn-schrift-14); }
   .befund-erledigt-zeile { display: contents; }
+  .befund-erledigt-zeile > :last-child { justify-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .befund-erledigt-zeile .befund-sprung { margin-top: 0; padding: 3px 10px; font-size: var(--hn-schrift-12); }
   .befund-lieferungen { margin-top: 12px; display: grid; gap: 4px; }
   .befund-lieferliste { display: grid; gap: 2px; font-size: var(--hn-schrift-14); }

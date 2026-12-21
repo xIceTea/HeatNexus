@@ -235,3 +235,87 @@ def test_laufzeit_nennt_den_anteil_kurzer_laeufe_im_fenster(k):
     }
     befund = k.laufzeit(takt(3, 1.2), None, laeufe)
     assert befund.angaben["anteil_kurz"] == pytest.approx(0.67, abs=0.01)
+
+
+def staende(werte, ab=1):
+    return {f"2026-10-{ab + i:02d}": float(w) for i, w in enumerate(werte)}
+
+
+@pytest.mark.parametrize(
+    ("werte", "tag", "erwartet"),
+    [
+        ([5, 5, 6, 6, 6, 8, 8, 9], 8, 4),
+        ([5] * 8, 8, 0),
+        ([5, 6, 7, 0, 1, 1, 1, 2], 8, 4),
+        ([5, 5, 6, 6], 4, None),
+        ([5], 8, None),
+        ([], 8, None),
+    ],
+    ids=["zuwachs", "ruhig", "ruecksprung", "zu_kurz", "nur_ein_stand", "ohne"],
+)
+def test_zuwachs_eines_zaehlers_je_woche(k, werte, tag, erwartet):
+    from datetime import date
+
+    assert k.zuwachs(staende(werte), date(2026, 10, tag)) == erwartet
+
+
+def test_zuwachs_ohne_stand_vom_beginn_der_woche_bleibt_offen(k):
+    """Nach einer langen Pause gehört der Zuwachs nicht allein in diese Woche."""
+    from datetime import date
+
+    alt = {"2026-09-01": 5.0, "2026-10-08": 40.0}
+    assert k.zuwachs(alt, date(2026, 10, 8)) is None
+
+
+def test_zuwachs_ohne_neuen_stand_bleibt_offen(k):
+    """Kamen seit Tagen keine Stände, ist die Woche nicht gezählt, auch nicht mit 0."""
+    from datetime import date
+
+    alt = {"2026-10-01": 5.0, "2026-10-02": 5.0, "2026-10-04": 6.0}
+    assert k.zuwachs(alt, date(2026, 10, 8)) is None
+    assert k.zuwachs(alt | {"2026-10-06": 6.0}, date(2026, 10, 8)) == 1
+
+
+def test_zaehlerwochen_nennen_beide_wochen_und_uebergehen_fehlende(k):
+    from datetime import date
+
+    werte = [1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 7]
+    tage = {d: {"/40/44/0": w} for d, w in staende(werte).items()}
+    namen = (("/40/44/0", "Blockade Stokerschnecke"), ("/40/53/0", "Blockade Entaschung"))
+    assert k.zaehlerwochen(tage, namen, date(2026, 10, 15)) == [["Blockade Stokerschnecke", 4, 2]]
+
+
+def heizwoche(temperaturen):
+    """Je Heiztag ein Lauf; `None` ist ein Lauf ohne gemessene Kesseltemperatur."""
+    tage = [{"datum": f"2026-10-{i:02d}", "heiztag": True} for i in range(1, len(temperaturen) + 1)]
+    laeufe = {
+        t["datum"]: [["05:00", 90, None] + ([{"tk_max": w}] if w is not None else [])]
+        for t, w in zip(tage, temperaturen, strict=True)
+    }
+    return tage, laeufe
+
+
+@pytest.mark.parametrize(
+    ("temperaturen", "mindest", "status", "wert"),
+    [
+        ([55.0] * 7, 60.0, "hinweis", 55.0),
+        ([55.0] * 6 + [60.0], 60.0, "unauffaellig", 60.0),
+        ([55.0] * 6, 60.0, "sammelt", 55.0),
+        ([55.0] * 6 + [None], 60.0, "sammelt", 55.0),
+        ([55.0] * 7, None, "unauffaellig", 55.0),
+    ],
+    ids=["alle_darunter", "einer_erreicht", "zu_wenige_tage", "ohne_temperatur", "nur_messung"],
+)
+def test_kessel_unter_60_grad(k, temperaturen, mindest, status, wert):
+    b = k.kesseltemperatur(*heizwoche(temperaturen), mindest)
+    assert (b.status, b.wert) == (status, wert)
+
+
+def test_ohne_gemessene_kesseltemperatur_keine_kachel(k):
+    assert k.kesseltemperatur(*heizwoche([None] * 8), 60.0) is None
+
+
+def test_laeufe_ausserhalb_der_heiztage_zaehlen_nicht(k):
+    tage, laeufe = heizwoche([55.0] * 7 + [75.0])
+    tage[-1]["heiztag"] = False
+    assert k.kesseltemperatur(tage, laeufe, 60.0).status == "hinweis"

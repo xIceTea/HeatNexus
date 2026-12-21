@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date
-from statistics import mean
+from datetime import date, timedelta
+from itertools import pairwise
+from statistics import mean, median
 from typing import Any
 
 from . import form, gradtage
+from .kessellauf import merkmale
 
 FENSTER = 28
 SOCKEL_MIN_TAGE = 14
@@ -25,6 +27,12 @@ MAX_JE_TAG = {"starts": 100.0, "bh": 24.0}
 LAUF_RESERVE_H = 2.0
 # Gradtage des Vergleichs: 20 °C minus Tagesmittel an jedem Heiztag, auch an milden Tagen.
 RAUM = 20.0
+# So viele Läufe zeigt die Laufliste.
+LISTE_MAX = 30
+# Ab so vielen gemessenen Läufen steht die Dauer von Zündung und Ausbrand als Median.
+DAUER_MIN_LAEUFE = 3
+# So weit dürfen erster und letzter Stand vom Rand der Woche entfernt sein; sonst zählt sie anderes.
+BEZUG_TAGE = 2
 
 
 def deltas(tage: list[dict[str, Any]], feld: str) -> list[float | None]:
@@ -73,18 +81,68 @@ def laeufe_je_tag(laeufe: dict[str, list[list[Any]]]) -> list[list[Any]]:
     """Je Tag `[Datum, Läufe, Minuten, Anteil unter Mindestlaufzeit]`; ohne `20/28` ist der Anteil offen."""
     zeilen = []
     for datum, liste in sorted(laeufe.items()):
-        bekannt = [lauf for lauf in liste if len(lauf) > 2 and lauf[2]]
-        unter = sum(lauf[1] < lauf[2] for lauf in bekannt)
-        anteil = round(unter / len(bekannt), 2) if bekannt else None
-        zeilen.append([datum, len(liste), sum(lauf[1] for lauf in liste), anteil])
+        zeilen.append([datum, len(liste), sum(lauf[1] for lauf in liste), _anteil_unter(liste)])
     return zeilen
+
+
+def _anteil_unter(laeufe: list[list[Any]]) -> float | None:
+    """Anteil unter `20/28` Minimale Laufzeit; ein Lauf mit bekannter Ursache seines Endes zählt nicht."""
+    bekannt = [
+        lauf for lauf in laeufe if len(lauf) > 2 and lauf[2] and not merkmale(lauf).get("ursache")
+    ]
+    unter = sum(lauf[1] < lauf[2] for lauf in bekannt)
+    return round(unter / len(bekannt), 2) if bekannt else None
+
+
+def laufliste(laeufe: dict[str, list[list[Any]]]) -> list[list[Any]]:
+    """Die letzten Läufe als `[Datum, Beginn, Minuten, Merkmale]`, neueste zuerst."""
+    alle = [
+        [datum, lauf[0], lauf[1], merkmale(lauf)]
+        for datum, liste in sorted(laeufe.items())
+        for lauf in liste
+    ]
+    return alle[: -LISTE_MAX - 1 : -1]
 
 
 def _anteil_kurz(zeilen: list[list[Any]], laeufe: dict[str, list[list[Any]]]) -> float | None:
     """Anteil der Läufe unter `20/28` Minimale Laufzeit über die Tage der Liste."""
-    bekannt = [lauf for z in zeilen for lauf in laeufe.get(z[0], []) if len(lauf) > 2 and lauf[2]]
-    unter = sum(lauf[1] < lauf[2] for lauf in bekannt)
-    return round(unter / len(bekannt), 2) if bekannt else None
+    return _anteil_unter([lauf for z in zeilen for lauf in laeufe.get(z[0], [])])
+
+
+def zuwachs(staende: dict[str, float], bis: date) -> int | None:
+    """Zuwachs eines Zählers in den sieben Tagen bis `bis`; ein Rücksprung zählt als Lücke.
+
+    Ohne Stand vom Beginn und vom Ende der Woche bleibt er offen.
+    """
+    anfang = bis - timedelta(days=WOCHE)
+    tage = {d: w for d, w in staende.items() if d <= bis.isoformat()}
+    bezug = max((d for d in tage if d <= anfang.isoformat()), default=None)
+    if bezug is None or date.fromisoformat(bezug) < anfang - timedelta(days=BEZUG_TAGE):
+        return None
+    if date.fromisoformat(max(tage)) < bis - timedelta(days=BEZUG_TAGE):
+        return None
+    reihe = [w for d, w in sorted(tage.items()) if d >= bezug]
+    return round(sum(max(b - a, 0) for a, b in pairwise(reihe)))
+
+
+def zaehlerwochen(
+    tage: dict[str, dict[str, float]], namen: tuple[tuple[str, str], ...], heute: date
+) -> list[list[Any]]:
+    """Je Zähler `[Name, Zuwachs der letzten 7 Tage, Zuwachs der 7 Tage davor]`."""
+    zeilen = []
+    for adresse, name in namen:
+        staende = {d: werte[adresse] for d, werte in tage.items() if adresse in werte}
+        jetzt = zuwachs(staende, heute)
+        if jetzt is not None:
+            zeilen.append([name, jetzt, zuwachs(staende, heute - timedelta(days=WOCHE))])
+    return zeilen
+
+
+def dauer_median(laeufe: dict[str, list[list[Any]]], feld: str) -> float | None:
+    """Median der gemessenen Dauer von Zündung oder Ausbrand über die letzten Tage mit Lauf, in Minuten."""
+    letzte = [lauf for _, liste in sorted(laeufe.items())[-FENSTER:] for lauf in liste]
+    werte = [m[feld] for lauf in letzte if (m := merkmale(lauf)).get(feld) is not None]
+    return round(median(werte), 1) if len(werte) >= DAUER_MIN_LAEUFE else None
 
 
 def laufzeit(
@@ -115,6 +173,9 @@ def laufzeit(
         "je_tag": [[t["datum"], b, bool(t.get("heiztag"))] for t, _, b in paare],
         "laeufe": laeufe_je_tag(laeufe or {})[-FENSTER:],
     }
+    angaben["laufliste"] = laufliste(laeufe or {})
+    angaben["zuendung_min"] = dauer_median(laeufe or {}, "zuendung")
+    angaben["ausbrand_min"] = dauer_median(laeufe or {}, "ausbrand")
     angaben["anteil_kurz"] = _anteil_kurz(angaben["laeufe"], laeufe or {})
     if not starts:
         return form.Befund("laufzeit", form.SAMMELT, angaben=angaben)
@@ -123,6 +184,27 @@ def laufzeit(
     kurz = grenze_h is not None and stufe != form.SAMMELT and wert < grenze_h
     status = form.HINWEIS if kurz else form.UNAUFFAELLIG
     return form.Befund("laufzeit", status, wert, "h", stufe, angaben)
+
+
+def kesseltemperatur(
+    tage: list[dict[str, Any]], laeufe: dict[str, list[list[Any]]], mindest: float | None = None
+) -> form.Befund | None:
+    """Höchste Kesseltemperatur in Modulation über die letzten Heiztage mit Messung.
+
+    Ein Hinweis erscheint, wenn kein Lauf `mindest` erreicht; die Grenze gibt die Baureihe vor.
+    """
+    je_tag = []
+    for tag in (t["datum"] for t in tage if t.get("heiztag")):
+        werte = [w for x in laeufe.get(tag, []) if (w := merkmale(x).get("tk_max")) is not None]
+        if werte:
+            je_tag.append([tag, max(werte)])
+    je_tag = je_tag[-FENSTER:]
+    if not je_tag:
+        return None
+    wert = max(w for _, w in je_tag)
+    stufe = form.stufe(len(je_tag), **LAUFZEIT_STUFEN)
+    status = form.status_aus(stufe, mindest is not None and wert < mindest)
+    return form.Befund("kesseltemperatur", status, wert, "°C", stufe, {"je_tag": je_tag})
 
 
 def _wochenpunkte(tage: list[dict[str, Any]]) -> list[list[float]]:

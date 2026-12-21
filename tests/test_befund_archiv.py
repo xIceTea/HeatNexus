@@ -353,7 +353,7 @@ def test_archiv_der_fassung_2_laedt_ohne_messgrundlage(a):
     for stunde in roh["stunden_hk"]["hk"].values():
         for feld in ("zustand", "absenkung", "kurve", "anforderung", "block", "pv", "eingriffe"):
             stunde.pop(feld, None)
-    for feld in ("kessellauf", "lauf_offen", "umstellungen"):
+    for feld in ("kessellauf", "laeufe_offen", "umstellungen"):
         roh.pop(feld)
     alt = a.Archiv.aus_dict(roh)
     tag = alt.tage_heizkreis("hk")[0]
@@ -375,7 +375,7 @@ def test_archiv_der_fassung_3_laedt_ohne_zustand(a):
     for stunde in roh["stunden_hk"]["hk"].values():
         for feld in ("zustand", "absenkung", "kurve", "anforderung"):
             stunde.pop(feld)
-    for feld in ("kessellauf", "lauf_offen", "umstellungen"):
+    for feld in ("kessellauf", "laeufe_offen", "umstellungen"):
         roh.pop(feld)
     alt = a.Archiv.aus_dict(roh)
     assert alt.stunden("hk")[0].get("zustand") is None

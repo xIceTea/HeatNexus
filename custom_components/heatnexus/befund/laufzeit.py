@@ -20,7 +20,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .. import geraete, waermequelle
+from .. import waermequelle
 from ..automatik.eingaben import raum_messung, raumwert
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
@@ -36,7 +36,7 @@ from ..const import (
     SIGNAL_ZAEHLER_NACHGETRAGEN,
 )
 from ..erkennungsstand import systems
-from ..helpers import geraeteklassen, get_oid_value
+from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
 from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
 from ..texte import woerterbuch
@@ -46,6 +46,8 @@ from . import (
     brennstoff,
     brennstofflauf,
     entitaetskennung,
+    kessellauf,
+    laufliste,
     messgrundlage,
     pflegelauf,
     pufferlauf,
@@ -143,14 +145,7 @@ def kessel_mit_startzaehler(coordinator: Any) -> list[str]:
 
 def takt_der_baureihe(coordinator: Any, prefix: str) -> dict[str, Any]:
     """Grenze je Start und Einstellungen der Baureihe des Kessels; leer ohne Beleg."""
-    for d in (coordinator.data or {}).get("devices") or []:
-        if str(d.get("oid") or "").startswith(f"{prefix}/") and d.get("fct_type") is not None:
-            takt = geraete.BEFUND.get(d["fct_type"], {}).get("takt") or {}
-            klassen = geraeteklassen(coordinator)
-            if takt.get("klassen") and klassen.get(prefix.split("/")[2]) not in takt["klassen"]:
-                return {}
-            return takt
-    return {}
+    return laufliste.der_baureihe(coordinator, prefix, "takt")
 
 
 def hat_kessel(coordinator: Any) -> bool:
@@ -316,6 +311,8 @@ class Sammler:
         # Teile des Takts, deren Fehler schon als Warnung im Protokoll steht.
         self._gewarnt: set[str] = set()
         self._umstellungen = messgrundlage.Umstellungen()
+        # Je Kessel die laufende Phase; nur im Speicher, ein Neustart beginnt von vorn.
+        self._verfolger: dict[str, kessellauf.Verfolger] = {}
         # Je Puffer die Temperaturen der letzten halben Stunde; nur im Speicher.
         self._puffer: dict[str, Any] = {}
         # Im Sparbestand abgewählte Teile: Sie melden nichts zum Abruf an, der Befund meldet keinen Hinweis.
@@ -489,8 +486,17 @@ class Sammler:
             zaehler = {"starts": self._wert(p, STARTS), "bh": self._wert(p, BH), "kw": kw}
             zaehler["stoerung"] = bool(alarmcode_stoerung(self._wert(p, ALARMCODE)))
             geschlossen |= self.archiv.messen_kessel(p, zeit, zaehler)
-            laeuft = None if leistung is None else leistung > 0
-            self.archiv.kessel_lauf(p, zeit, laeuft, self._mindestlaufzeit())
+        self._laeufe_messen()
+        self._schritt(
+            "kesselzaehler",
+            lambda: laufliste.zaehler_messen(
+                self.coordinator,
+                self.archiv,
+                kessel_mit_startzaehler(self.coordinator),
+                zeit.date().isoformat(),
+            ),
+            None,
+        )
         self._schritt("umstellung", lambda: self._umstellungen_vermerken(zeit), None)
         liefernd = hat_kessel(self.coordinator)
         self._puffer = self._schritt(
@@ -532,9 +538,9 @@ class Sammler:
         return zustand is not None and zustand.state == "on"
 
     def zuhoeren(self) -> None:
-        """Jeden neuen Abruf auf eine erledigte Pflege prüfen, nicht erst im Takt."""
+        """Jeden neuen Abruf auf Kesselphase und erledigte Pflege prüfen, nicht erst im Takt."""
         if (anmelden := getattr(self.coordinator, "async_add_listener", None)) is not None:
-            self._zuhoeren_ende = anmelden(self._pflege_pruefen)
+            self._zuhoeren_ende = anmelden(self._abgerufen)
         self._nachtrag_ende = async_dispatcher_connect(
             self.hass, SIGNAL_ZAEHLER_NACHGETRAGEN, self._nachgetragen
         )
@@ -544,6 +550,27 @@ class Sammler:
         """Ein Nachtrag an dieser Anlage verschiebt die gespeicherten Stände des Zählers."""
         if coordinator is self.coordinator and nachtrag_verbuchen(self.archiv, oid, sprung):
             self.speichern()
+
+    @callback
+    def _abgerufen(self) -> None:
+        """Zündung und Ausbrand dauern Minuten; der Takt des Befunds wäre dafür zu grob."""
+        self._laeufe_messen()
+        self._pflege_pruefen()
+
+    def _laeufe_messen(self) -> None:
+        """Die Phase jedes Kessels fortschreiben; neu ist sie nur mit einem neuen Abruf."""
+        c = self.coordinator
+        self._schritt(
+            "laufliste",
+            lambda: laufliste.messen(
+                c,
+                self.archiv,
+                self._verfolger,
+                kessel_mit_startzaehler(c),
+                self._mindestlaufzeit(),
+            ),
+            None,
+        )
 
     @callback
     def _pflege_pruefen(self) -> None:
@@ -701,7 +728,11 @@ class Sammler:
             nennleistung=self._nenn(prefix),
             zaehler=(starts, bh) if starts and bh else None,
             taktgrenze_h=takt.get("grenze_h"),
+            mindest_c=laufliste.der_baureihe(self.coordinator, prefix, "lauf").get(
+                "kessel_mindest_c"
+            ),
             einstellungen=self._einstellungen(prefix, takt) if takt else (),
+            zaehlernamen=laufliste.zaehlernamen(self.coordinator, prefix),
         )
 
     def _einstellungen(
