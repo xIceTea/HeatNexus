@@ -22,7 +22,7 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 
 **Automatik**
 - Beim Einschalten der Heizkurve spielt die Automatik die Woche davor aus dem Rekorder nach.
-- Lange Listen im Dialog „Automatik einrichten“, etwa die Räume, haben ein Suchfeld. Gewählte Einträge stehen oben.
+- Lange Listen im Dialog „Automatik einrichten“ haben ein Suchfeld, Gewähltes steht oben.
 
 **Einrichtung**
 - Ein Kessel hinter dem Pufferlademodul lässt sich als Wärmequelle „Kessel“ anlegen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
@@ -89,12 +89,12 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 ### Behoben
 
 **Anlagenteile**
-- BioWIN, FireWIN, JetWIN, SilvaWIN, VarioWIN: Kessel ohne gemeldete Funktion tragen als Gerät und Modell den Namen der Baureihe.
+- BioWIN, FireWIN, JetWIN, SilvaWIN, VarioWIN: Kessel ohne gemeldete Funktion heißen wie die Baureihe.
 - BioWIN, JetWIN, LogWIN: Weitere Kessel nur mit LON-Bus tragen den Namen der Baureihe.
 - Die Funktion für einen fremden Kessel heißt „Externer Wärmeerzeuger“.
 
 **Anzeige**
-- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Kessel nur mit LON-Bus stehen vorn, mit Flammensymbol und Statuszeilen.
+- BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Reine LON-Kessel stehen vorn, mit Flammensymbol und Statuszeilen.
 
 **Befund**
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Ein Kessel nur mit LON-Bus zählt als eigener Wärmeerzeuger.
@@ -102,7 +102,7 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 - Die Auswertung misst jede Anlage nur einmal je Takt, auch wenn mehrere eingerichtet sind.
 
 **Oberfläche**
-- „Ansicht bearbeiten“ und die Tasten für Breite, Spalten und Ausblenden springen nicht mehr an den Seitenanfang.
+- „Ansicht bearbeiten“ und die Tasten für Breite, Spalten, Ausblenden springen nicht mehr nach oben.
 - Meldungen über misslungenes Laden oder Speichern erscheinen in der eingestellten Sprache.
 - Scheitert „Übernehmen“ oder „Verwerfen“ an einem Vorschlag der Automatik im Schaubild, erscheint eine Meldung.
 
@@ -116,7 +116,7 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 - Die Sonde schwärzt auch die Kennung des Bediengeräts ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 
 **Werte**
-- BioWIN, FireWIN, LogWIN, VarioWIN: Die Sperre für zwei Kessel gilt auch, wenn einer nur am LON-Bus hängt.
+- BioWIN, FireWIN, LogWIN, VarioWIN: Die Sperre für zwei Kessel gilt auch mit einem reinen LON-Kessel.
 - Zahlenfelder ohne gemeldeten Bereich nehmen auch Werte unter 0 und über 100 an.
 - Ein Wert bleibt nach einer einzelnen Ablehnung durch die Anlage im Abruf.
 - Umlaute und ß in Namen aus der DOS-Codepage CP850 erscheinen richtig.
