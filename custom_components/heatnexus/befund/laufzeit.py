@@ -503,10 +503,10 @@ class Sammler:
         )
         c, archiv = self.coordinator, self.archiv
         self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, zeit.date()), None)
-        self._schritt(
+        gezaehlt = self._schritt(
             "pflege",
             lambda: pflegelauf.laufzeit_zaehlen(c, archiv, zeit.date(), TAKT_H, self._liefert),
-            None,
+            False,
         )
         self._schritt("brennstoff", lambda: brennstofflauf.messen(c, archiv, zeit.date()), None)
         self._schritt("abruf", self._abruf_anmelden, None)
@@ -524,6 +524,9 @@ class Sammler:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
             self.aktualisieren()
+        elif gezaehlt:
+            # Gezählte Laufzeit lässt sich nach einem Neustart nicht nachholen.
+            self.speichern()
 
     def _liefert(self, kennung: str) -> bool:
         """Ob die Wärmelieferung einer Quelle an ist; abgeschaltet oder ohne Wert zählt nicht."""

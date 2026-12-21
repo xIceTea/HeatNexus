@@ -49,14 +49,16 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
 
 def laufzeit_zaehlen(
     coordinator: Any, archiv: Any, heute: date, stunden: float, liefert: Callable[[str], bool]
-) -> None:
-    """Je Takt: Liefert eine Quelle Wärme, sinkt der Rest ihrer Reinigung um die Dauer des Takts."""
+) -> bool:
+    """Je Takt: Liefert eine Quelle Wärme, sinkt ihr Reinigungsrest; `True` bei einer Änderung."""
+    geaendert = False
     for z in quellenziele.pflege(coordinator):
         alt = archiv.pflege_eintrag(z.prefix, z.pflege.art)
         dauer = stunden if liefert(z.device_id) else 0.0
-        archiv.pflege_setzen(
-            z.prefix, z.pflege.art, pflege.laufzeit_abziehen(alt, dauer, heute, z.max_feld)
-        )
+        neu = pflege.laufzeit_abziehen(alt, dauer, heute, z.max_feld)
+        geaendert |= neu.get("rest") != alt.get("rest")
+        archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
+    return geaendert
 
 
 def erledigt(coordinator: Any, archiv: Any) -> bool:
