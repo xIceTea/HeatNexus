@@ -10,6 +10,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+**Abruf**
+- InfoWIN Touch: Die Karte „Abruf“ nennt die Zahl der Werte über Modbus TCP.
+
 **Home Assistant**
 - HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
 
@@ -17,6 +20,9 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
 
 ### Geändert
+
+**Abruf**
+- InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
 
 **Einrichtung**
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
@@ -47,6 +53,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Aktionen in der Meldungsliste melden eine fehlende Verbindung in der Sprache des Nutzers.
 
 **Abruf**
+- InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 

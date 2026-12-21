@@ -175,8 +175,11 @@ async def test_die_lage_fuer_den_reiter_wartung():
         "anfragen_je_durchlauf",
         "nebenher_je_durchlauf",
         "je_geraet",
+        "modbus",
         "protokoll",
     }
+    # Ohne eingeschalteten Haken sagt die Karte nichts zu Modbus.
+    assert daten["modbus"] is None
     assert set(daten["alter_s"]) == {"messwerte", "betriebswerte", "einstellwerte"}
     assert daten["laufzeit_tage"] == 30
     assert daten["protokoll"]["anfragen"] == 1000

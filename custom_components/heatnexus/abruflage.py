@@ -48,6 +48,14 @@ def _protokoll(budget, anfragen: float, gerechnet: dict[str, Any]) -> dict[str, 
     }
 
 
+def _modbus(client, umfang: dict[str, Any]) -> dict[str, Any] | None:
+    """Wie viele Werte über Modbus TCP kommen und ob der Weg ausfällt; ausgeschaltet None."""
+    zustand = client.modbus_zustand()
+    if not zustand["an"]:
+        return None
+    return {"werte": umfang["adressen_ueber_modbus"], "ausfall": zustand["ausfall"]}
+
+
 def protokoll_stand(coordinator) -> dict[str, Any] | None:
     """Nur der Teil zum Zugriffsprotokoll; ohne Budget None."""
     if (budget := coordinator.protokoll) is None:
@@ -80,5 +88,6 @@ def lage(coordinator) -> dict[str, Any]:
             {"geraet": z["geraet"], "anfragen_je_durchlauf": z["anfragen_je_durchlauf"]}
             for z in umfang["je_geraet"]
         ],
+        "modbus": _modbus(client, umfang),
         "protokoll": None if budget is None else _protokoll(budget, anfragen, gerechnet),
     }

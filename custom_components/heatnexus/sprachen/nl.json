@@ -2100,6 +2100,8 @@
   "Rest fehlt": "Resterende uren ontbreken",
   "Rest nach gezählter Laufzeit": "Resterend volgens getelde looptijd",
   "Reinigung alle": "Reiniging elke",
+  "Werte über Modbus TCP": "Waarden via Modbus TCP",
+  "Ausfall, Abruf über HTTP": "Storing, uitlezen via HTTP",
   "Was der Kessel gerade tut — von Standby über Vorspülen, Zündphase und Stabilisierung bis Modulation und Ausbrand.\n\nBei „Brenner gesperrt“ heizt der Kessel nicht, auch wenn Wärme gebraucht wird. Mögliche Gründe sind eine Alarm-Meldung, der Festbrennstoff- oder Pufferbetrieb, eine laufende Brennstoffzuführung oder die Einstellung „Brenner sperren“ in der Serviceebene. Meldungen der Anlage stehen im Reiter Übersicht.": "Wat de ketel nu doet — van stand-by via voorspoelen, ontsteking en stabilisatie tot modulatie en uitbranden.\n\nBij “Brander vergrendeld” verwarmt de ketel niet, ook als er warmte nodig is. Mogelijke oorzaken zijn een alarmmelding, het vaste-brandstof- of bufferbedrijf, een lopende brandstoftoevoer of de instelling “Brander blokkeren” op het serviceniveau. Meldingen van de installatie staan op het tabblad Overzicht.",
   "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und der Sollwert. Ein am Thermostat gesetzter Wert gilt 3 Stunden und stellt danach von selbst zurück; die Zeitprogramme bleiben unberührt.": "Per circuit de gemeten kamertemperatuur, de huidige bedrijfsmodus en de instelwaarde. Een op de thermostaat ingestelde waarde geldt 3 uur en zet daarna vanzelf terug; de tijdprogramma's blijven onaangeroerd.",
   "Änderung gilt {stunden} Stunden": "Wijziging geldt {stunden} uur",
