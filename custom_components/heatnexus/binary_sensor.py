@@ -17,8 +17,9 @@ from . import bedingung, texte, waermequelle
 from .automatik.entitaeten import anmelden as automatik_anmelden
 from .automatik.system import BINAER_ARTEN as SYSTEM_BINAER
 from .automatik.system import anmelden as system_anmelden
+from .const import POLL_FAST
 from .entity import MeldungsQuelle, WindhagerEntity, async_setup_entities
-from .helpers import parse_value
+from .helpers import brennerphase, parse_value
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -82,19 +83,31 @@ class WindhagerBinarySensor(WindhagerEntity, BinarySensorEntity):
         ]
 
     @property
-    def _oder_im_abruf(self) -> list[str]:
+    def _phasenadresse(self) -> str | None:
+        """Die Zustandsadresse, deren Brennerphase vor dem eigenen Wert gilt."""
+        phase, praefix = self._descriptor.get("phase"), self._praefix_der_funktion
+        return f"{praefix}/{phase['adresse']}/0" if phase and praefix else None
+
+    @property
+    def _zusaetzlich_im_abruf(self) -> list[str]:
         """Nur Adressen, die die Anlage führt; eine fehlende kostete jeden Lauf eine Anfrage."""
         bekannt = getattr(self.coordinator.client, "oids", None)
-        return [oid for oid, _ in self._oder_adressen if bekannt is None or oid in bekannt]
+        adressen = [oid for oid, _ in self._oder_adressen]
+        adressen += [oid] if (oid := self._phasenadresse) else []
+        return [oid for oid in adressen if bekannt is None or oid in bekannt]
+
+    def _abrufklasse(self, oid: str) -> str | None:
+        """Die Brennerphase läuft im Takt der Betriebsphase, sonst hinkte sie ihr nach."""
+        return POLL_FAST if oid == self._phasenadresse else None
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        for oid in self._oder_im_abruf:
-            self.coordinator.client.register_poll_oid(oid)
+        for oid in self._zusaetzlich_im_abruf:
+            self.coordinator.client.register_poll_oid(oid, self._abrufklasse(oid))
 
     async def async_will_remove_from_hass(self) -> None:
-        for oid in self._oder_im_abruf:
-            self.coordinator.client.unregister_poll_oid(oid)
+        for oid in self._zusaetzlich_im_abruf:
+            self.coordinator.client.unregister_poll_oid(oid, self._abrufklasse(oid))
         await super().async_will_remove_from_hass()
 
     @property
@@ -105,6 +118,9 @@ class WindhagerBinarySensor(WindhagerEntity, BinarySensorEntity):
         )
 
     def _eigener_wert(self) -> bool | None:
+        werte = (self.coordinator.data or {}).get("oids", {})
+        if (phase := brennerphase(werte.get(self._phasenadresse))) is not None:
+            return phase in self._descriptor["phase"]["an"]
         value = self.int_value
         if value is None:
             return None

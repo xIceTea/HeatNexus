@@ -65,6 +65,9 @@ DESKRIPTOR_VORGABE: dict = {
     # Weitere Adressen derselben Funktion, die den Ein/Aus-Wert ebenfalls einschalten:
     # [{"adresse": "gn/mn", "bit": n}], ohne `bit` zählt jeder Wert über null.
     "oder": None,
+    # Eine Zustandsadresse, deren Brennerphase vor dem eigenen Wert gilt:
+    # {"adresse": "gn/mn", "an": (Phasen, ...)}.
+    "phase": None,
     # Kennungszusatz aus `key_suffix`; trennt Entitäten auf derselben Adresse.
     "zusatz": None,
     # Schaltwerte eines Schalters auf einer Betriebswahl. Ohne Angabe gelten
@@ -480,6 +483,7 @@ class ErkennungMixin:
             bit=definition.get("bit"),
             an_bei=definition.get("an_bei"),
             oder=definition.get("oder"),
+            phase=definition.get("phase"),
             zusatz=definition.get("key_suffix"),
             ein_wert=definition.get("ein_wert"),
             aus_wert=definition.get("aus_wert"),

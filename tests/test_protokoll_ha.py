@@ -105,6 +105,14 @@ def dringend(hass):
     return ir.async_get(hass).async_get_issue(DOMAIN, pk.dringend_key("abc123", HOST))
 
 
+def unbekannt(hass, host=HOST):
+    return ir.async_get(hass).async_get_issue(DOMAIN, pk.unbekannt_key("abc123", host))
+
+
+async def laden(hass, host=HOST):
+    return await pk.Protokollbudget.laden(hass, "abc123", host, "Heizhaus", Anlage())
+
+
 def test_nur_der_touch_ist_betroffen():
     assert ist_touch(TOUCH)
     assert ist_touch({"device": "mb6620-TEM/MB6621", "version": "3.3.0"})
@@ -292,6 +300,72 @@ async def test_unlesbarer_speicher_beginnt_bei_null(hass, hass_storage, daten):
     }
     budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus", Anlage())
     assert budget.anfragen == 0
+
+
+@pytest.mark.parametrize("daten", [None, {"anfragen": "viele"}, ["kein", "dict"]])
+async def test_ohne_brauchbaren_stand_bittet_ein_hinweis_um_den_neustart(hass, hass_storage, daten):
+    if daten is not None:
+        gespeichert(hass_storage, HOST, 0)
+        hass_storage[pk.store_key("abc123", HOST)]["data"] = daten
+    budget = await laden(hass)
+    assert budget.diagnose()["stand_unbekannt"] is True
+    eintrag = unbekannt(hass)
+    assert eintrag.translation_key == "protokoll_unbekannt"
+    assert eintrag.severity is ir.IssueSeverity.WARNING
+    assert eintrag.is_fixable
+    assert hinweis(hass) is None and dringend(hass) is None
+
+
+async def test_ein_gespeicherter_stand_ohne_merkmal_gilt_als_bekannt(hass, hass_storage):
+    gespeichert(hass_storage, HOST, 0)
+    budget = await laden(hass)
+    zaehlen(budget, 5)
+    assert budget.diagnose()["stand_unbekannt"] is False
+    assert unbekannt(hass) is None
+    await budget.async_entladen()
+    assert hass_storage[pk.store_key("abc123", HOST)]["data"] == {
+        "anfragen": 5,
+        "seit": "2026-11-01T00:00:00+00:00",
+    }
+
+
+async def test_der_unbekannte_stand_bleibt_bis_zur_bestaetigung(hass, hass_storage):
+    budget = await laden(hass)
+    zaehlen(budget, 5)
+    await budget.async_entladen()
+    # Der eigene Zähler sagt nichts über die Zeilen davor, auch nicht nach einem Neustart.
+    budget = await laden(hass)
+    assert budget.anfragen == 5
+    assert unbekannt(hass) is not None
+    await budget.zuruecksetzen()
+    assert unbekannt(hass) is None
+    await laden(hass)
+    assert unbekannt(hass) is None
+
+
+async def test_die_schwelle_loest_den_hinweis_zum_unbekannten_stand_ab(hass, hass_storage):
+    budget = await laden(hass)
+    ir.async_ignore_issue(hass, DOMAIN, pk.unbekannt_key("abc123", HOST), True)
+    zaehlen(budget, -(-pk.HINWEIS_BYTE // pk.ZEILE_BYTE))
+    assert unbekannt(hass) is None
+    assert hinweis(hass).dismissed_version is None
+
+
+async def test_der_unbekannte_stand_zieht_mit_der_adresse_um(hass, hass_storage):
+    budget = await laden(hass)
+    await budget.async_umziehen(NEU)
+    assert unbekannt(hass, NEU).data["host"] == NEU
+    await laden(hass, NEU)
+    assert unbekannt(hass, NEU) is not None
+
+
+async def test_bestaetigen_ohne_geladene_anlage_macht_den_stand_bekannt(hass, hass_storage):
+    eintrag_anlegen(hass)
+    await laden(hass)
+    await pk.zuruecksetzen(hass, "abc123", HOST)
+    assert unbekannt(hass) is None
+    await laden(hass)
+    assert unbekannt(hass) is None
 
 
 NEU = "192.0.2.8"
@@ -604,14 +678,15 @@ async def test_reparaturablauf_bestaetigt_den_neustart(hass, monkeypatch):
     assert aufgerufen == [("abc123", HOST)]
 
 
-async def test_reparaturablauf_gilt_auch_fuer_den_dringenden_hinweis(hass):
+@pytest.mark.parametrize("art", ["dringend", "unbekannt"])
+async def test_reparaturablauf_gilt_auch_fuer_die_weiteren_hinweise(hass, art):
     from custom_components.heatnexus import repairs
 
-    ablauf = await reparaturablauf(hass, pk.dringend_key("abc123", HOST))
+    ablauf = await reparaturablauf(hass, getattr(pk, f"{art}_key")("abc123", HOST))
     ergebnis = await ablauf.async_step_init()
     assert ergebnis["step_id"] == "confirm"
     assert set(ergebnis["description_placeholders"]) == {"anlage", "hinweis_mb", "dringend_mb"}
-    assert "protokoll_dringend" in repairs.ADRESSHINWEISE
+    assert f"protokoll_{art}" in repairs.ADRESSHINWEISE
 
 
 TEXTE = Path(__file__).resolve().parent.parent / "custom_components" / "heatnexus"
@@ -621,6 +696,7 @@ SPRACHDATEIEN = (
     "translations/nl.json",
     "strings.json",
 )
+HINWEISE = ("protokoll_voll", "protokoll_dringend", "protokoll_unbekannt")
 # Wörter, mit denen ein Text ein Anhalten des Abrufs nennen würde, je Sprache.
 ANHALTEN = re.compile(r"anh[aä]lt|angehalten|hält[^.]* an\b|paus|stop|gestopt|pauz", re.IGNORECASE)
 
@@ -628,7 +704,7 @@ ANHALTEN = re.compile(r"anh[aä]lt|angehalten|hält[^.]* an\b|paus|stop|gestopt|
 @pytest.mark.parametrize("datei", SPRACHDATEIEN)
 def test_kein_text_nennt_ein_anhalten(datei):
     texte = json.loads((TEXTE / datei).read_text(encoding="utf-8"))
-    for kennung in ("protokoll_voll", "protokoll_dringend"):
+    for kennung in HINWEISE:
         eintrag = texte["issues"][kennung]
         schritt = eintrag["fix_flow"]["step"]["confirm"]
         for text in (eintrag["title"], schritt["title"], schritt["description"]):
@@ -640,9 +716,9 @@ def test_kein_text_nennt_ein_anhalten(datei):
 
 
 @pytest.mark.parametrize("datei", SPRACHDATEIEN)
-def test_beide_hinweise_trennen_absaetze_mit_leerzeile_und_sprechen_unpersoenlich(datei):
+def test_die_hinweise_trennen_absaetze_mit_leerzeile_und_sprechen_unpersoenlich(datei):
     texte = json.loads((TEXTE / datei).read_text(encoding="utf-8"))
-    for kennung in ("protokoll_voll", "protokoll_dringend"):
+    for kennung in HINWEISE:
         text = texte["issues"][kennung]["fix_flow"]["step"]["confirm"]["description"]
         absaetze = text.split("\n\n")
         assert len(absaetze) == 4, kennung

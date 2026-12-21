@@ -13,6 +13,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Home Assistant**
 - HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
 
+**Kessel**
+- BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
+
 ### Geändert
 
 **Einrichtung**
@@ -26,6 +29,12 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
+
+**Reparaturen**
+- InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
+
+**Verbindung**
+- InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.
 
 ## [1.18.0-beta.1] - 2026-12-21
 
