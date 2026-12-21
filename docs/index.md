@@ -230,11 +230,16 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
 „Vorbereitet“ heißt: Das Gerät steht mit Namen, Einheiten und Auswahlwerten in der
 mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage.
 </p>
+      <p class="nachsatz">
+        Nicht auslesbar sind Geräte ohne InfoWIN: AeroWIN Evolution, AeroWIN XP EDEL, FreshWIN, der
+        Solarregler der SolarWIN und die REG-Standardregelung. Die BioWIN Ultegra braucht ein
+        InfoWIN Touch.
+      </p>
     </details>
 
     <p class="nachsatz">
-      Auch was hier nicht steht, wird erkannt: HeatNexus nimmt jeden Datenpunkt mit, den die
-      Steuerung führt. Unsicher? Schreib in den
+      Auch andere Geräte an einem InfoWIN werden erkannt: HeatNexus nimmt jeden Datenpunkt mit, den
+      die Steuerung führt. Unsicher? Schreib in den
       <a href="https://github.com/xIceTea/HeatNexus/discussions">Diskussionen</a>, welches Gerät
       du hast. Ein Sondenwerkzeug liest die Anlage aus, ohne etwas zu verändern.
     </p>
