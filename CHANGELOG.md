@@ -24,7 +24,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
-- Bei mehreren Heizkreisen steht an gleichnamigen Warmwasserwerten in der Übersicht der Heizkreis.
+- Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
 
 ## [1.18.0-beta.1] - 2026-12-21
 
