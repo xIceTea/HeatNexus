@@ -55,17 +55,17 @@ const faelle = [];
 
 const PHASE = "sensor.biowin_betriebsphase";
 
-function panelBauen({ fehler = null, merkmal = 8, warten = null } = {}) {
+function panelBauen({ fehler = null, warten = null, stunden = "23800" } = {}) {
   const element = new klasse();
   const gerufen = [];
   const zustand = (entity, state, einheit, mehr = {}) => ({
     entity_id: entity,
     state,
-    attributes: { unit_of_measurement: einheit, supported_features: merkmal, ...mehr },
+    attributes: { unit_of_measurement: einheit, ...mehr },
   });
   element._hass = {
     states: {
-      [STUNDEN]: zustand(STUNDEN, "23800", "h"),
+      [STUNDEN]: zustand(STUNDEN, stunden, "h"),
       [BRENNSTOFF]: zustand(BRENNSTOFF, "42.004", "t"),
       [STARTS]: zustand(STARTS, "7903", undefined, { state_class: "total_increasing" }),
       [PHASE]: { entity_id: PHASE, state: "Heizen", attributes: {} },
@@ -101,14 +101,14 @@ const zustandVon = (dialog) => ({
   gesperrt: taste(dialog, "Nachtragen").disabled,
 });
 
-// --- Stift nur am Zähler mit Merkmal und Angaben ------------------------------------
+// --- Stift nur am Zähler mit Angaben, solange er verfügbar ist ------------------------------------
 {
   const { karte } = panelBauen();
   const sichtbar = stifte(karte).filter((stift) => !stift.hidden);
   erwarten(sichtbar.length === 2, `Stifte: ${sichtbar.length}`);
-  const ohne = panelBauen({ merkmal: 0 });
-  erwarten(stifte(ohne.karte).every((stift) => stift.hidden), "ein Sensor ohne Merkmal trägt einen Stift");
-  faelle.push("Stift: nur am Zähler, der das Merkmal trägt");
+  const weg = panelBauen({ stunden: "unavailable" });
+  erwarten(stifte(weg.karte).filter((stift) => !stift.hidden).length === 1, "ein nicht verfügbarer Zähler trägt einen Stift");
+  faelle.push("Stift: nur am verfügbaren Zähler mit Angaben");
 }
 
 // --- Zählerstände neutral, Zustände weiter grün ---------------------------------------

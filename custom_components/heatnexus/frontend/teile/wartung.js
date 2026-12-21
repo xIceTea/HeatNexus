@@ -14,8 +14,6 @@ import { ZAEHLER, zaehlerPruefen } from "./zaehler.js";
 
 // `43/78` Befüllgrad Lagerraum: rechnet die Steuerung selbst, unabhängig vom Vorrat der Auswertung.
 const BEFUELLGRAD_LAGERRAUM = "43/78";
-// `SensorMerkmal.ZAEHLER_NACHTRAGEN`: Der Sensor nimmt den Dienst `zaehler_nachtragen` an.
-const ZAEHLER_NACHTRAGEN = 8;
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -269,20 +267,19 @@ export const WartungMixin = (Basis) =>
       stift.addEventListener("keydown", (ereignis) => ereignis.stopPropagation());
       this._bindungen.push(() => {
         const zustand = this._zustand(zeile.entity);
-        stift.hidden = !(zustand && (zustand.attributes.supported_features || 0) & ZAEHLER_NACHTRAGEN);
+        stift.hidden = !zustand || zustand.state === "unavailable";
       });
       return stift;
     }
 
     /** Fenster „Zählerstand nachtragen“: Endstand oder Zuschlag, darunter Ist und neuer Stand; Unplausibles sperrt die Taste. */
-    _zaehlerFenster(zeile) {
+    async _zaehlerFenster(zeile) {
       const zustand = this._zustand(zeile.entity);
       const einheit = (zustand && zustand.attributes.unit_of_measurement) || "";
       const stand = zustand ? zustand.state : null;
       const { hoechst = null, beschreibbar = true } = zeile.nachtrag || {};
       let modus = "endstand";
-      const schleier = knoten("div", "schleier");
-      const dialog = knoten("div", "dialog zn-dialog");
+      let knopf = null;
       const ort = knoten("div", "dialog-text", [zeile.teil, zeile.titel].filter(Boolean).join(" · "));
       ort.dataset.roh = "";
       const beschriftung = knoten("span", null, this._t("Neuer Stand"));
@@ -302,13 +299,6 @@ export const WartungMixin = (Basis) =>
       const lage = knoten("p", "zn-lage", this._t("Wird übertragen …"));
       lage.setAttribute("role", "status");
       lage.hidden = true;
-      const abbrechen = knoten("button", "dialog-taste", this._t("Abbrechen"));
-      const nachtragen = knoten("button", "dialog-taste akzent", this._t("Nachtragen"));
-      abbrechen.type = nachtragen.type = "button";
-      const leiste = knoten("div", "dialog-leiste");
-      leiste.append(abbrechen, nachtragen);
-      dialog.append(knoten("h3", "dialog-titel", this._t("Zählerstand nachtragen")), ort, umschalter, feldzeile, ergebnis, grund, lage, leiste);
-      schleier.appendChild(dialog);
 
       const zahl = (wert, stellen) => {
         if (wert === null || !Number.isFinite(Number(wert))) return "–";
@@ -326,8 +316,9 @@ export const WartungMixin = (Basis) =>
           : "");
         grund.textContent = text;
         grund.hidden = !text;
-        dialog.classList.toggle("falsch", Boolean(text));
-        nachtragen.disabled = Boolean(pruefung.grund);
+        const dialog = ergebnis.closest(".dialog");
+        if (dialog) dialog.classList.toggle("falsch", Boolean(text));
+        if (knopf) knopf.disabled = Boolean(pruefung.grund);
       };
       const wechseln = (ziel, text) => {
         modus = ziel;
@@ -335,25 +326,34 @@ export const WartungMixin = (Basis) =>
         zeigen();
       };
       feld.addEventListener("input", () => zeigen());
-      const zu = this._dialogOeffnen(schleier, { fokus: feld });
-      abbrechen.addEventListener("click", zu);
-      nachtragen.addEventListener("click", async () => {
-        if (pruefung.grund) return;
-        nachtragen.disabled = true;
+      // Das Fenster bleibt offen, bis der Server den Stand angenommen hat; eine Abweisung steht darin.
+      const weiter = async (signal) => {
+        if (pruefung.grund) return undefined;
         lage.hidden = false;
         const daten = modus === "zuschlag" ? { dazu: Number(feld.value.trim().replace(",", ".")) } : { wert: pruefung.neu };
         try {
           await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity });
-          zu();
-          this._melden(this._t("An die Steuerung übertragen."));
+          return true;
         } catch (err) {
           console.warn("HeatNexus: Zählerstand nicht nachgetragen", err);
-          lage.hidden = true;
-          zeigen(this._zaehlerAbweisung(err, pruefung.stellen, zahl));
-          nachtragen.disabled = false;
+          if (!signal.aborted) {
+            lage.hidden = true;
+            zeigen(this._zaehlerAbweisung(err, pruefung.stellen, zahl));
+          }
+          return undefined;
         }
+      };
+      const antwort = this._bestaetigen(this._t("Zählerstand nachtragen"), null, null, {
+        ja: "Nachtragen",
+        art: "akzent",
+        klasse: "zn-dialog",
+        inhalt: [ort, umschalter, feldzeile, ergebnis, grund, lage],
+        fokus: feld,
+        weiter,
+        taste: (taste) => (knopf = taste),
       });
       zeigen();
+      if (await antwort) this._melden(this._t("An die Steuerung übertragen."));
     }
 
     /** Der Grund einer Abweisung vom Server in der Sprache der Anlage, sonst seine Meldung. */

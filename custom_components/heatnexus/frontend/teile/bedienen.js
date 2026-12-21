@@ -94,7 +94,7 @@ export const BedienenMixin = (Basis) =>
     // Liste. Die Antwort hat dieselbe Form wie die Vorgabe.
     const mehrere = Array.isArray(zahl);
     const vorgaben = zahl ? (mehrere ? zahl : [zahl]) : [];
-    const { ja, zurueck, art = "betont", klasse = "", roh = false, inhalt = [], fokus = null, weiter = null } = optionen || {};
+    const { ja, zurueck, art = "betont", klasse = "", roh = false, inhalt = [], fokus = null, weiter = null, taste = null } = optionen || {};
     return new Promise((antworten) => {
       const eingaben = [];
       const schleier = document.createElement("div");
@@ -142,6 +142,8 @@ export const BedienenMixin = (Basis) =>
       ausloesen.className = `dialog-taste ${art}`;
       ausloesen.textContent = this._t(ja || "Ja, ausführen");
       leiste.append(abbrechen, ausloesen);
+      // `taste` bekommt die Bestätigungstaste, etwa um sie bei unplausibler Eingabe zu sperren.
+      if (taste) taste(ausloesen);
 
       dialog.appendChild(ueberschrift);
       if (frage !== null && frage !== undefined) dialog.appendChild(text);
