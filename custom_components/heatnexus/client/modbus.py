@@ -41,12 +41,14 @@ BASIS_NEU_S = 3600.0
 SERVER_AUS = "server_aus"
 SERVER_AUS_OHNE_REGISTER = "server_aus_ohne_register"
 OHNE_REGISTER = "ohne_register"
+# Weder Auskunft noch Zuordnung: Dieses Touch führt Modbus nicht.
+NICHT_VORHANDEN = "nicht_vorhanden"
 PORT_ZU = "port_zu"
 ZUGANG = "zugang"
 FREMDES_MODUL = "fremdes_modul"
 NICHT_LESBAR = "nicht_lesbar"
 NICHT_ERREICHBAR = "nicht_erreichbar"
-# Gründe, die sich am Touch oder im Netz beheben lassen; sie sind kein Ausfall.
+# Gründe, die sich am Touch oder im Netz beheben lassen: Optionen und Karte „Abruf“ nennen den Weg.
 BEHEBBAR = (SERVER_AUS, SERVER_AUS_OHNE_REGISTER, OHNE_REGISTER, PORT_ZU)
 # Softwareversion, an jeder Klasse belegt: Antwortet sie, lebt das Modul.
 MODUL_PROBE = 250
@@ -342,6 +344,7 @@ class ModbusMixin:
             "an": bool(self.modbus and self.modbus_moeglich),
             "liest": weg.steht,
             "grund": weg.grund,
+            "hinweis": weg.grund if weg.grund in BEHEBBAR else None,
             "ausfall": weg.ausfall,
             "port": weg.port,
             "basen": dict(weg.basen),
@@ -451,6 +454,8 @@ class ModbusMixin:
         grund = await self._modbus_zuordnung(weg)
         if weg.laeuft is False:
             grund = SERVER_AUS_OHNE_REGISTER if grund == OHNE_REGISTER else SERVER_AUS
+        elif weg.laeuft is None and grund == OHNE_REGISTER:
+            grund = NICHT_VORHANDEN
         if grund is None and not steht:
             grund = await self._modbus_aufbauen(weg)
         weg.grund = grund

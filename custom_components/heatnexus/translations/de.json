@@ -245,6 +245,10 @@
           "modbus": "Werte über Modbus TCP lesen",
           "modbus_laeuft": "Werte über Modbus TCP lesen",
           "modbus_zugang": "Werte über Modbus TCP lesen",
+          "modbus_server_aus": "Werte über Modbus TCP lesen",
+          "modbus_server_aus_ohne_register": "Werte über Modbus TCP lesen",
+          "modbus_ohne_register": "Werte über Modbus TCP lesen",
+          "modbus_port_zu": "Werte über Modbus TCP lesen",
           "modbus_port": "Port für Modbus TCP",
           "zusatzgruppen": "Zusatzwerte",
           "marken": "Labels in der Oberfläche zeigen",
@@ -268,6 +272,10 @@
           "modbus": "Mit „Automatisch“ liest HeatNexus einen Teil der Werte über Modbus TCP, sobald der Server am InfoWIN Touch läuft. Damit sinkt die Zahl der Abfragen über HTTP. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_laeuft": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Damit sinkt die Zahl der Abfragen über HTTP. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_zugang": "Mit dem gewählten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
+          "modbus_server_aus": "Das InfoWIN Touch kann einen Teil der Werte über Modbus TCP liefern. Damit sinkt die Zahl der Abfragen über HTTP. Dazu am Touch unter Grundeinstellungen → Modbus TCP den Server einschalten. HeatNexus erkennt das innerhalb einer Stunde.",
+          "modbus_server_aus_ohne_register": "Das InfoWIN Touch kann einen Teil der Werte über Modbus TCP liefern. Damit sinkt die Zahl der Abfragen über HTTP. Dazu am Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde.",
+          "modbus_ohne_register": "Modbus TCP ist am InfoWIN Touch eingeschaltet, hat aber noch keine Register für diese Anlage. Dazu unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Dabei vergibt das Touch alle Register neu. Ein anderes Gerät, das schon über Modbus liest, muss danach neu eingestellt werden.",
+          "modbus_port_zu": "Modbus TCP ist am InfoWIN Touch eingeschaltet, Port {port} nimmt aber keine Verbindung an. Ein Router oder eine Firewall zwischen Home Assistant und dem Touch kann diesen Port sperren. In den Optionen lässt sich ein anderer Port eintragen, etwa für eine Weiterleitung im Router.",
           "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet.",
           "zusatzgruppen": "Werte, die HeatNexus aus vorhandenen Zählern und Zuständen bildet: Laufzeiten (heute, seit dem letzten Start), Zähler (Starts, Verbrauch, Wärmemenge) und die Betriebsdauer. Was nicht angekreuzt ist, entsteht abgeschaltet. Mit „Individuell“ folgt nach OK ein zweiter Schritt mit den Einzelwerten.",
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
@@ -312,6 +320,10 @@
           "modbus": "Werte über Modbus TCP lesen",
           "modbus_laeuft": "Werte über Modbus TCP lesen",
           "modbus_zugang": "Werte über Modbus TCP lesen",
+          "modbus_server_aus": "Werte über Modbus TCP lesen",
+          "modbus_server_aus_ohne_register": "Werte über Modbus TCP lesen",
+          "modbus_ohne_register": "Werte über Modbus TCP lesen",
+          "modbus_port_zu": "Werte über Modbus TCP lesen",
           "modbus_port": "Port für Modbus TCP"
         },
         "data_description": {
@@ -341,6 +353,10 @@
           "modbus": "Mit „Automatisch“ liest HeatNexus einen Teil der Werte über Modbus TCP, sobald der Server am InfoWIN Touch läuft. Damit sinkt die Zahl der Abfragen über HTTP. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_laeuft": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Damit sinkt die Zahl der Abfragen über HTTP. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_zugang": "Mit dem gewählten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
+          "modbus_server_aus": "Das InfoWIN Touch kann einen Teil der Werte über Modbus TCP liefern. Damit sinkt die Zahl der Abfragen über HTTP. Dazu am Touch unter Grundeinstellungen → Modbus TCP den Server einschalten. HeatNexus erkennt das innerhalb einer Stunde.",
+          "modbus_server_aus_ohne_register": "Das InfoWIN Touch kann einen Teil der Werte über Modbus TCP liefern. Damit sinkt die Zahl der Abfragen über HTTP. Dazu am Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde.",
+          "modbus_ohne_register": "Modbus TCP ist am InfoWIN Touch eingeschaltet, hat aber noch keine Register für diese Anlage. Dazu unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Dabei vergibt das Touch alle Register neu. Ein anderes Gerät, das schon über Modbus liest, muss danach neu eingestellt werden.",
+          "modbus_port_zu": "Modbus TCP ist am InfoWIN Touch eingeschaltet, Port {port} nimmt aber keine Verbindung an. Ein Router oder eine Firewall zwischen Home Assistant und dem Touch kann diesen Port sperren. In den Optionen lässt sich ein anderer Port eintragen, etwa für eine Weiterleitung im Router.",
           "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet."
         }
       },

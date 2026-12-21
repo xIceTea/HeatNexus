@@ -647,7 +647,7 @@ async def test_werte_ueber_modbus_zaehlen_nicht_als_anfrage(modbus):
     # Der Heizkreis kommt ganz über Modbus und bleibt in der Tabelle, mit null Anfragen.
     assert {"geraet": HK, "anfragen_je_durchlauf": 0.0} in mit["je_geraet"]
     mit_lage = _lage(a)
-    assert mit_lage["modbus"] == {"werte": 4, "ausfall": False}
+    assert mit_lage["modbus"] == {"werte": 4, "ausfall": False, "hinweis": None, "port": 502}
     assert mit_lage["protokoll"]["hinweis_am"] > ohne_lage["protokoll"]["hinweis_am"]
 
     # Reißt die Verbindung ab, zählt jede Adresse wieder als Anfrage.
@@ -655,17 +655,22 @@ async def test_werte_ueber_modbus_zaehlen_nicht_als_anfrage(modbus):
     await a.lesen("/1/60/0/50/76/0")
     assert a.c.abrufumfang()["anfragen_je_durchlauf"] == ohne["anfragen_je_durchlauf"]
     aus_lage = _lage(a)
-    assert aus_lage["modbus"] == {"werte": 0, "ausfall": True}
+    assert aus_lage["modbus"] == {"werte": 0, "ausfall": True, "hinweis": None, "port": 502}
     assert aus_lage["protokoll"]["hinweis_am"] == ohne_lage["protokoll"]["hinweis_am"]
 
 
-@pytest.mark.parametrize(("status", "lage"), [(404, None), (503, {"werte": 0, "ausfall": True})])
-async def test_ohne_zuordnung_zaehlt_jede_adresse_als_anfrage(modbus, status, lage):
+@pytest.mark.parametrize(("status", "hinweis"), [(404, "ohne_register"), (503, None)])
+async def test_ohne_zuordnung_zaehlt_jede_adresse_als_anfrage(modbus, status, hinweis):
     a = _anlage_mit_plan(modbus)
     a.zuordnung = (None, status)
     await _plan_lesen(a)
     assert a.c.abrufumfang()["adressen_ueber_modbus"] == 0
-    assert _lage(a)["modbus"] == lage
+    assert _lage(a)["modbus"] == {
+        "werte": 0,
+        "ausfall": hinweis is None,
+        "hinweis": hinweis,
+        "port": 502,
+    }
 
 
 async def test_was_im_betrieb_zu_rest_wechselt_zaehlt_wieder(modbus):
@@ -675,7 +680,7 @@ async def test_was_im_betrieb_zu_rest_wechselt_zaehlt_wieder(modbus):
     a.verbindung.register |= {1001: modbus.UngueltigeFunktion()}
     await _plan_lesen(a)
     assert a.c.modbus_gelesen(a.c.abrufplan) == {"/1/15/0/3/58/0"}
-    assert _lage(a)["modbus"] == {"werte": 1, "ausfall": False}
+    assert _lage(a)["modbus"] == {"werte": 1, "ausfall": False, "hinweis": None, "port": 502}
 
 
 # ---------------------------------------------------------------------------
@@ -922,7 +927,69 @@ async def test_der_text_am_feld_folgt_dem_zustand(modbus, monkeypatch):
     assert feld({"modbus": "aus"}) == "modbus"
 
 
-@pytest.mark.parametrize("feld", ["modbus", "modbus_laeuft", "modbus_zugang"])
+AUS, OHNE_LISTE = ({"enabled": False}, 200), (None, 404)
+
+
+@pytest.mark.parametrize(
+    ("antworten", "port_zu", "hinweis"),
+    [
+        ({"an": AUS}, False, "server_aus"),
+        ({"an": AUS, "zuordnung": OHNE_LISTE}, False, "server_aus_ohne_register"),
+        ({"zuordnung": OHNE_LISTE}, False, "ohne_register"),
+        ({}, True, "port_zu"),
+        # Kein Hinweis: Modbus läuft, der Zugang reicht nicht, das Touch kennt die Routen nicht.
+        ({}, False, None),
+        ({"an": (None, 403), "zuordnung": (None, 403)}, False, None),
+        ({"an": (None, 404), "zuordnung": OHNE_LISTE}, False, None),
+        ({"an": (None, 404)}, True, None),
+    ],
+)
+async def test_hinweis_nur_wo_der_nutzer_etwas_tun_kann(
+    modbus, monkeypatch, antworten, port_zu, hinweis
+):
+    a = _anlage_mit_plan(modbus)
+    vars(a).update(antworten)
+    a.verbindung.verbinden_scheitert = port_zu
+    await _plan_lesen(a)
+    assert (_lage(a)["modbus"] or {}).get("hinweis") == hinweis
+    dialog = _optionsdialog(monkeypatch, a.c)
+    felder, platzhalter = dialog._modbusfelder(a.c.host, {})
+    assert (str(next(iter(felder))) == f"modbus_{hinweis}") is (hinweis is not None)
+    assert platzhalter == {"port": "502"}
+    # „Aus“ in den Optionen: kein Hinweis, weder dort noch in der Karte.
+    a.c.modbus = False
+    assert _lage(a)["modbus"] is None
+    assert str(next(iter(dialog._modbusfelder(a.c.host, {"modbus": "aus"})[0]))) == "modbus"
+
+
+async def test_ein_neustart_des_touch_ist_ein_ausfall_und_kein_hinweis(modbus, monkeypatch):
+    a = _anlage_mit_plan(modbus)
+    await _plan_lesen(a)
+    a.verbindung.verbunden, a.verbindung.verbinden_scheitert = False, True
+    await _plan_lesen(a)
+    assert _lage(a)["modbus"] == {"werte": 0, "ausfall": True, "hinweis": None, "port": 502}
+
+
+def test_jede_lage_hat_ihren_text_in_jeder_sprache(modbus):
+    import json
+    from pathlib import Path
+
+    import custom_components.heatnexus as paket
+    from custom_components.heatnexus.const import MODBUS_FELDER
+
+    assert {f"modbus_{grund}" for grund in modbus.BEHEBBAR} < set(MODBUS_FELDER)
+    for datei in (Path(paket.__file__).parent / "translations").glob("*.json"):
+        schritt = json.loads(datei.read_text("utf-8"))["options"]["step"]["system"]
+        for teil in ("data", "data_description"):
+            assert {*MODBUS_FELDER, "modbus_port"} <= set(schritt[teil]), datei.stem
+        texte = schritt["data_description"]
+        assert len({texte[feld] for feld in MODBUS_FELDER}) == len(MODBUS_FELDER)
+        # Das Initialisieren vergibt alle Register neu; genannt wird es nur, wo sie fehlen.
+        ohne = {feld for feld in MODBUS_FELDER if "apping" in texte[feld]}
+        assert ohne == {"modbus_server_aus_ohne_register", "modbus_ohne_register"}
+
+
+@pytest.mark.parametrize("feld", ["modbus", "modbus_laeuft", "modbus_zugang", "modbus_port_zu"])
 @pytest.mark.parametrize("wahl", ["automatisch", "aus"])
 def test_gespeichert_wird_nur_aus(feld, wahl):
     from custom_components.heatnexus.formulare import modbus_lesen, normalize_options

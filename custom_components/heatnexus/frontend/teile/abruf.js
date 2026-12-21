@@ -26,6 +26,13 @@ const T_NACHLESEN = t("Eine Änderung am Bediengerät erscheint in Home Assistan
 const T_STROMLOS = t("Die Heizung kurz stromlos machen und den Neustart danach unter „Reparaturen“ bestätigen.");
 const T_DRINGEND = t("Das Protokoll ist fast voll. Die Heizung jetzt kurz stromlos machen. Der Abruf läuft weiter.");
 const T_IM_SCHONGANG = t("Im Schongang kommt der nächste Hinweis erst nach der gewählten Laufzeit.");
+// Was am Touch oder im Netz zu tun ist, damit Werte über Modbus TCP kommen; Schlüssel vom Server.
+const T_MODBUS = {
+  server_aus: t("Das InfoWIN Touch kann einen Teil der Werte über Modbus TCP liefern. Damit sinkt die Zahl der Abfragen über HTTP. Dazu am Touch unter Grundeinstellungen → Modbus TCP den Server einschalten. HeatNexus erkennt das innerhalb einer Stunde."),
+  server_aus_ohne_register: t("Das InfoWIN Touch kann einen Teil der Werte über Modbus TCP liefern. Damit sinkt die Zahl der Abfragen über HTTP. Dazu am Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde."),
+  ohne_register: t("Modbus TCP ist am InfoWIN Touch eingeschaltet, hat aber noch keine Register für diese Anlage. Dazu unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Dabei vergibt das Touch alle Register neu. Ein anderes Gerät, das schon über Modbus liest, muss danach neu eingestellt werden."),
+  port_zu: t("Modbus TCP ist am InfoWIN Touch eingeschaltet, Port {port} nimmt aber keine Verbindung an. Ein Router oder eine Firewall zwischen Home Assistant und dem Touch kann diesen Port sperren. In den Optionen lässt sich ein anderer Port eintragen, etwa für eine Weiterleitung im Router."),
+};
 const T_FAELLIG = t("Neustart fällig");
 const T_DRINGEND_KURZ = t("Neustart dringend");
 
@@ -116,14 +123,15 @@ export const AbrufMixin = (Basis) =>
       return zeile;
     }
 
-    /** Wie viele Werte über Modbus TCP kommen; fällt der Weg aus, liest HeatNexus sie über HTTP. */
+    /** Wie viele Werte über Modbus TCP kommen; sonst der Ausfall oder was am Touch dafür zu tun ist. */
     _abrufModbus(abruf) {
       if (!abruf.modbus) return [];
-      const ausfall = abruf.modbus.ausfall;
+      const { ausfall, hinweis, port } = abruf.modbus;
       const wert = ausfall ? this._t("Ausfall, Abruf über HTTP") : this._abrufZahl(abruf.modbus.werte);
       const zeile = this._abrufZeile(this._t("Werte über Modbus TCP"), wert);
       if (ausfall) zeile.classList.add("umbruch");
-      return [zeile];
+      if (!T_MODBUS[hinweis]) return [zeile];
+      return [zeile, knoten("p", "ab-neben", this._tMit(T_MODBUS[hinweis], { port }))];
     }
 
     /** Wie alt Mess-, Betriebs- und Einstellwerte höchstens werden; lesbar in Minuten oder Stunden. */

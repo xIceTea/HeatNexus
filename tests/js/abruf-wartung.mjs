@@ -132,15 +132,22 @@ const faelle = [];
   faelle.push("Menüansicht: Öffnungen heute am Touch und an anderen Steuerungen");
 }
 
-// --- Modbus TCP: Zahl der Werte, Ausfall, ohne Haken nichts --------------------
+// --- Modbus TCP: Zahl der Werte, Ausfall, Hinweis je Grund, sonst nichts --------
 {
   const titel = "Werte über Modbus TCP";
   const an = karteVon(panelBauen(lage({ modbus: { werte: 25, ausfall: false } })));
   erwarten(wert(an, titel) === "25", `Modbus an: ${JSON.stringify(zeilen(an))}`);
   const aus = karteVon(panelBauen(lage({ modbus: { werte: 0, ausfall: true } })));
   erwarten(wert(aus, titel) === "Ausfall, Abruf über HTTP", `Modbus ausgefallen: ${JSON.stringify(zeilen(aus))}`);
-  erwarten(!wert(karteVon(panelBauen(lage({ modbus: null }))), titel), "ohne Haken steht eine Zeile zu Modbus da");
-  faelle.push("Modbus TCP: Zahl der Werte, Ausfall, ohne Haken keine Zeile");
+  erwarten(!wert(karteVon(panelBauen(lage({ modbus: null }))), titel), "ohne Modbus steht eine Zeile dazu da");
+  const hinweisAn = (karte) => [...karte.querySelectorAll(".ab-neben")].map((p) => p.textContent).filter((text) => text.includes("Modbus TCP"));
+  erwarten(!hinweisAn(an).length && !hinweisAn(aus).length, "Hinweis, obwohl Modbus liest oder nur gerade ausfällt");
+  const mit = (hinweis) => hinweisAn(karteVon(panelBauen(lage({ modbus: { werte: 0, ausfall: false, hinweis, port: 1502 } })))).join("");
+  erwarten(mit("server_aus").includes("den Server einschalten") && !mit("server_aus").includes("Register-Mapping"), `Server aus: ${mit("server_aus")}`);
+  erwarten(mit("server_aus_ohne_register").includes("den Server einschalten und danach einmal „Register-Mapping initialisieren“"), `Server aus, ohne Register: ${mit("server_aus_ohne_register")}`);
+  erwarten(mit("ohne_register").includes("vergibt das Touch alle Register neu"), `ohne Register: ${mit("ohne_register")}`);
+  erwarten(mit("port_zu").includes("Port 1502 nimmt aber keine Verbindung an"), `Port zu: ${mit("port_zu")}`);
+  faelle.push("Modbus TCP: Zahl der Werte, Ausfall, Hinweis je Grund, sonst keine Zeile");
 }
 
 // --- Erster Hinweis: Abzeichen, Meldung, Punkt am Reiter -----------------------
