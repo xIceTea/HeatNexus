@@ -16,6 +16,12 @@ wenn dort Vorabversionen zugelassen sind.
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
 
+### Geändert
+
+**Einrichtung**
+- Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
+- Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
+
 **Oberfläche**
 - An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.

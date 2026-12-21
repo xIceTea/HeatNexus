@@ -70,7 +70,7 @@ class WindhagerHttpClient(
         writable_advanced: bool = False,
         zeitwerte: bool = False,
         zusatzwerte: list[str] | None = None,
-        lon: bool = False,
+        lon: bool | None = False,
         lon_grundumfang: bool = True,
         username: str | None = None,
         update_interval: int = UPDATE_INTERVAL,
@@ -78,8 +78,7 @@ class WindhagerHttpClient(
         port: int | None = None,
     ) -> None:
         self._zugang_anlegen(host, port, password, username)
-        # Abfrageintervall des Coordinators. Es bestimmt, wie oft eine träge
-        # Poll-Klasse überhaupt an die Reihe kommen kann.
+        # Abfrageintervall des Coordinators; es begrenzt, wie oft eine träge Poll-Klasse drankommt.
         self.update_interval = int(update_interval or UPDATE_INTERVAL)
         # Welche Bedienebenen überhaupt angelegt werden (Auswahl bei der
         # Einrichtung). Service- und Werksebene gelten als "fortgeschritten":
@@ -91,14 +90,17 @@ class WindhagerHttpClient(
         self.zeitwerte = zeitwerte
         # Kennungen der abgeleiteten Werte, die der Nutzer angekreuzt hat.
         self.zusatzwerte = set(zusatzwerte or ())
-        # Was zur Auswahl stünde – auch das Nichtgewählte, sonst bliebe der
-        # Auswahldialog leer.
-        # Geschriebene Werte, bis die Anlage sie bestaetigt: OID -> (Wert, Zeit).
+        # Geschriebene Werte, bis die Anlage sie bestätigt: OID -> (Wert, Zeit).
         self._vorgemerkt: dict[str, tuple[str, float]] = {}
+        # Was zur Auswahl stünde, auch das Nichtgewählte; sonst bliebe der Auswahldialog leer.
         self.zusatzkandidaten: list[dict] = []
         self._zusatz_neu: list[dict] = []
         self._zusatz_lauft = False
-        self.lon = lon
+        # `None` überlässt den Bus der Erkennung (`_bus_entscheiden`); `lon` ist, was gerade gilt.
+        self.lon_wahl = lon
+        self.lon = bool(lon)
+        # Ob im übernommenen Stand Buswerte fehlen und ob `/1` einen LON-Adressraum meldet.
+        self.bus_fehlt = self.mit_adressraum = False
         # Der Aufbau der Anlage kommt auch ohne den vollen Adressraum: Pumpe,
         # Mischer und die Kernmesswerte des Erzeugers, und nur dort, wo kein
         # Datenpunkt dieselbe Größe schon führt.
@@ -362,6 +364,9 @@ class WindhagerHttpClient(
         "_vollstaendig",
         "_struktur",
         "_schaltstand",
+        "lon",
+        "bus_fehlt",
+        "mit_adressraum",
     )
 
     def _stand_sichern(self) -> dict:

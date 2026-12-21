@@ -17,6 +17,7 @@ if not ha_fehlt():
     from custom_components.heatnexus.client.abrufumfang import rechnung
     from custom_components.heatnexus.const import (
         ABRUF_FELDER,
+        AUTOMATISCH,
         CONF_ABRUF,
         CONF_LAUFZEIT,
         CONF_PROFIL,
@@ -65,25 +66,25 @@ def _werte(felder: dict, name: str) -> list[str]:
     return list(felder[_feld(felder, name)].config["options"])
 
 
-async def test_am_touch_ist_der_schongang_vorgewaehlt(monkeypatch):
+async def test_am_touch_ist_automatisch_vorgewaehlt(monkeypatch):
     felder, _ = (await _optionen(TOUCH, monkeypatch))._abruf(HOST)
-    assert _abruffeld(felder).default() == "schongang_60"
+    assert _abruffeld(felder).default() == AUTOMATISCH
 
 
-async def test_ohne_touch_ist_der_standard_vorgewaehlt(monkeypatch):
+async def test_ohne_touch_ist_automatisch_vorgewaehlt(monkeypatch):
     felder, _ = (await _optionen(OHNE_TOUCH, monkeypatch))._abruf(HOST)
-    assert _feld(felder, CONF_ABRUF).default() == PROFIL_STANDARD
+    assert _feld(felder, CONF_ABRUF).default() == AUTOMATISCH
 
 
 async def test_die_laufzeit_gibt_es_nur_am_touch(monkeypatch):
     felder, _ = (await _optionen(OHNE_TOUCH, monkeypatch))._abruf(HOST)
     assert [str(k) for k in felder] == [CONF_ABRUF]
-    assert _werte(felder, CONF_ABRUF) == [PROFIL_STANDARD, PROFIL_SCHONGANG]
+    assert _werte(felder, CONF_ABRUF) == [AUTOMATISCH, PROFIL_STANDARD, PROFIL_SCHONGANG]
 
 
 async def test_jede_zeile_am_touch_nennt_drei_angaben_zur_frische(monkeypatch):
     felder, platzhalter = (await _optionen(TOUCH, monkeypatch))._abruf(HOST)
-    assert len(_werte(felder, str(_abruffeld(felder)))) == len(LAUFZEITEN_TAGE) + 1
+    assert len(_werte(felder, str(_abruffeld(felder)))) == len(LAUFZEITEN_TAGE) + 2
     for tage in LAUFZEITEN_TAGE:
         for angabe in ("mess", "betrieb", "einstell", "tage"):
             assert platzhalter[f"{angabe}_{tage}"], (angabe, tage)

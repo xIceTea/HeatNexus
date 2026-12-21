@@ -89,6 +89,7 @@ class AttrappenClient:
     erkennung_unvollstaendig = False
     stumme_teile: tuple[str, ...] = ()
     erster_abruf = False
+    bus_fehlt = False
     anfragen_insgesamt = 0
     anfragen_im_abruf = 0
 
