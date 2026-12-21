@@ -554,10 +554,9 @@ def test_der_name_der_sacktaste_folgt_der_sprache_des_eintrags(monkeypatch, spra
     taste = be.BrennstoffSack("a", ziel, 12.5)
     taste.hass = object()
     monkeypatch.setattr(be, "sprache_des_eintrags", lambda *_: sprache)
-    # Home Assistant liefert die Vorlage mit schon eingesetztem deutschem Gewicht oder roh.
-    for vorlage in ("Sack {gewicht} kg", "Sack 12,5 kg"):
-        monkeypatch.setattr(Entity, "name", property(lambda _s, v=vorlage: v))
-        assert taste.name == f"Sack {text} kg"
+    # Home Assistant liefert den Namen mit schon eingesetztem deutschem Gewicht.
+    monkeypatch.setattr(Entity, "name", property(lambda _s: "Sack 12,5 kg"))
+    assert taste.name == f"Sack {text} kg"
     assert be.gewicht_text(15.0, sprache) == "15"
 
 

@@ -356,14 +356,13 @@ class BrennstoffSack(_Lager, ButtonEntity):
 
     @property
     def name(self) -> Any:
-        # Home Assistant setzt Platzhalter nur in seiner eigenen Sprache ein; hier die des Eintrags.
+        # Home Assistant setzt das deutsche Gewicht ein; hier gilt die Sprache des Eintrags.
         vorlage = super().name
         if not isinstance(vorlage, str):
             return vorlage
         eintrag = getattr(getattr(self, "platform", None), "config_entry", None)
         sprache = sprache_des_eintrags(self.hass, eintrag) if self.hass else "de"
-        text = gewicht_text(self._kg, sprache)
-        return vorlage.replace("{gewicht}", text).replace(gewicht_text(self._kg, "de"), text)
+        return vorlage.replace(gewicht_text(self._kg, "de"), gewicht_text(self._kg, sprache))
 
     def _zaehler_setzen(self, neu: dict[str, float]) -> None:
         if (s := self._sammler) is None:
