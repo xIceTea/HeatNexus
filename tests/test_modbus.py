@@ -403,6 +403,27 @@ async def test_vertauschte_basen_kein_wert_des_falschen_moduls(modbus, monkeypat
     assert a.verbindung.gelesen[-1] == 1108
 
 
+def test_knoten_ohne_neuron_id_faellt_aus_der_zuordnung(modbus):
+    neuronen = {WP: NEURON[WP], HK: None}
+    basen, fremd = modbus.basen_aus_zuordnung(_zuordnung(), neuronen, {WP: "2016", HK: "2102"})
+    assert basen == {WP: BASIS[WP]}
+    assert fremd == set()
+
+
+async def test_ausnahme_waehrend_die_zuordnung_ohne_den_knoten_neu_kommt(modbus):
+    """Liest ein anderer Vorgang die Zuordnung neu und fehlt der Knoten dort, liest REST."""
+    a = Anlage(modbus, {}, rest={"/1/15/0/0/1/0": "22.0"})
+    lesen = a.verbindung.lesen
+
+    async def _lesen(adresse, anzahl=1):
+        a.c._modbus_weg.basen = {WP: BASIS[WP]}
+        return await lesen(adresse, anzahl)
+
+    a.verbindung.lesen = _lesen
+    assert await a.lesen("/1/15/0/0/1/0") == "22.0"
+    assert a.verbindung.gelesen == [1001]
+
+
 async def test_fremde_programmnummer_modul_ueber_rest(modbus):
     a = Anlage(modbus, {1001: 221}, rest={"/1/15/0/0/1/0": "22.0"})
     a.zuordnung = (_zuordnung(programm={WP: PROGRAMM[WP], HK: "90010020160a0501"}), 200)

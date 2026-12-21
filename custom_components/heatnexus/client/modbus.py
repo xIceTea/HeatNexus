@@ -237,7 +237,7 @@ def basen_aus_zuordnung(
     for knoten, neuron in neuronen.items():
         try:
             eintrag = daten.get(str(int(neuron, 16)))
-        except ValueError:
+        except (TypeError, ValueError):
             continue
         if not isinstance(eintrag, dict):
             continue
@@ -430,9 +430,12 @@ class ModbusMixin:
         """Ausnahme an einer Adresse: erst das Modul prüfen, dann einmal REST fragen."""
         if oid in weg.ohne_wert:
             return None
+        # Ein anderer Lesevorgang kann die Zuordnung inzwischen ohne diesen Knoten neu gelesen haben.
+        if (basis := weg.basen.get(knoten)) is None:
+            return REST
         if isinstance(ausnahme, (UngueltigeAdresse, GeraetAntwortetNicht)):
             try:
-                await weg.verbindung.lesen(weg.basen[knoten] + MODUL_PROBE)
+                await weg.verbindung.lesen(basis + MODUL_PROBE)
             except UngueltigeAdresse:
                 if isinstance(ausnahme, UngueltigeAdresse):
                     weg.basis_verloren[knoten] = _uhr()

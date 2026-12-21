@@ -16,6 +16,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+**Abruf**
+- InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
+
 **Anlagenteile**
 - Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
 
