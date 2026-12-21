@@ -6,6 +6,15 @@ Sicherheitsrelevante Funde bitte **nicht** als öffentliches Issue anlegen,
 sondern über die Sicherheitsmeldung des Repositories
 (Security → Report a vulnerability).
 
+Du bekommst innerhalb von 14 Tagen eine Antwort. Ist die Lücke bestätigt,
+erscheint die Behebung als neue Fassung, und danach veröffentliche ich den
+Hinweis.
+
+## Unterstützte Fassungen
+
+Behebungen gibt es für die neueste stabile Fassung und die laufende Beta. Für
+ältere Fassungen gibt es keine eigenen Updates.
+
 ## Was diese Integration tut
 
 - Sie spricht ausschließlich die Heizungsanlage im lokalen Netz an

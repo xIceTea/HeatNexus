@@ -166,7 +166,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
   <div class="huelle">
     <div class="abschnitt-kopf">
       <h2 class="titel">Passt das zu<br>meiner Anlage?</h2>
-      <p>Nötig ist ein <strong>InfoWIN Touch</strong> oder <strong>InfoWIN Plus</strong> mit Netzwerkanschluss und das Service-Passwort. Öffne <code>http://&lt;IP der Anlage&gt;</code> im Browser. Erscheint die Weboberfläche, passt es. Am Touch zählt HeatNexus die Abfragen und sagt im Schongang vorher, wann ein Neustart des Touch fällig wird.</p>
+      <p>Nötig sind ein <strong>InfoWIN Touch</strong> oder <strong>InfoWIN Plus</strong> mit Netzwerkanschluss und das Passwort der Steuerung, ab Werk <code>123</code>. Öffne <code>http://&lt;IP der Anlage&gt;</code> im Browser. Erscheint die Weboberfläche, passt es. Am Touch zählt HeatNexus die Abfragen und sagt im Schongang vorher, wann ein Neustart des Touch fällig wird.</p>
     </div>
 
     <svg class="symbolvorrat" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -251,7 +251,7 @@ mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage
       <ol class="schritte">
         <li><span><b>Marketplace öffnen</b>Unter Einstellungen, Marketplace nach HeatNexus suchen. Bis Home Assistant 2026.10 heißt der Katalog HACS.</span></li>
         <li><span><b>Herunterladen</b>Herunterladen. Mit HACS danach Home Assistant neu starten.</span></li>
-        <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die Adresse der Steuerung als IP oder Hostname, bei Bedarf mit Port, der Benutzer <code>USER</code> und das Passwort, ab Werk <code>123</code>.</span></li>
+        <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die Adresse der Steuerung als IP oder Hostname, bei Bedarf mit Port, der Benutzer <code>USER</code> und das Passwort, ab Werk <code>123</code>. Ist es geändert, hilft die Anleitung unter „<a href="{{ anleitung }}#passwort-herausfinden">Passwort herausfinden</a>“.</span></li>
         <li><span><b>Warten</b>Der erste Durchlauf liest die ganze Anlage ein. Danach stehen Geräte, Oberfläche und Dashboard bereit.</span></li>
       </ol>
       <p class="nachsatz">
