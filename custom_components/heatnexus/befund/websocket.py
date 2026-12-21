@@ -14,7 +14,7 @@ from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
 from ..rechte import darf_lesen
 from ..registrierung import geraetename
-from . import haus, pflege, quellenziele
+from . import entitaetskennung, haus, pflege, quellenziele
 from .laufzeit import QUELLE, Sammler, befund_holen, quelle_entitaet, unique_id
 
 NACHT_EINTRAEGE = 8
@@ -65,7 +65,7 @@ async def _nacht_einsetzen(
 def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str, str] | None:
     """Was die Karte nachtragen lässt: Datum der letzten Pflege oder den Vorrat im Lager."""
     if art == "brennstoff":
-        vorrat = register.async_get_entity_id("number", DOMAIN, f"{device_id}-brennstoffvorrat")
+        vorrat = register.async_get_entity_id("number", DOMAIN, entitaetskennung.vorrat(device_id))
         return {"art": "vorrat", "entity": vorrat} if vorrat else None
     if art.startswith("pflege_"):
         pflegen = [art.removeprefix("pflege_")]
@@ -79,7 +79,7 @@ def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str,
         kennung = (
             f"{device_id}-verdampfer-zuletzt"
             if pflege_art == "verdampfer"
-            else f"{device_id}-pflege-{pflege_art}-zuletzt"
+            else entitaetskennung.pflege_teil(device_id, pflege_art, "zuletzt")
         )
         if datum := register.async_get_entity_id("date", DOMAIN, kennung):
             eingabe = {"art": "datum", "entity": datum, "pflege": pflege_art}

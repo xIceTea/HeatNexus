@@ -7,7 +7,7 @@ from datetime import date
 from typing import Any
 
 from ..helpers import geraeteklassen, get_oid_value
-from . import pflege, quellenziele
+from . import entitaetskennung, pflege, quellenziele
 from .auswertung import Pflegegeraet
 from .pflegeziele import Ziel, ziele
 
@@ -116,13 +116,7 @@ def kennungen(coordinator: Any) -> dict[str, str]:
     """Kennung → Domäne aller Pflege-Entitäten; ohne sie gälten sie als verwaist."""
     gefunden: dict[str, str] = {}
     for z in ziele_mit_entitaet(coordinator):
-        basis = f"{z.device_id}-pflege-{z.pflege.art}"
-        gefunden[pflege.befund_kennung(z.device_id, f"pflege_{z.pflege.art}") or ""] = "sensor"
-        gefunden[f"{basis}-zuletzt"] = "date"
-        if z.pflege.weise in (pflege.KALENDER, pflege.LAUFZEIT):
-            gefunden[f"{basis}-erledigt"] = "button"
-        if z.pflege.weise == pflege.LAUFZEIT:
-            gefunden[f"{basis}-rest"] = "number"
+        gefunden |= entitaetskennung.pflege(z.device_id, z.pflege.art, z.pflege.weise)
     return gefunden
 
 

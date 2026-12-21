@@ -7,6 +7,7 @@ from typing import Any
 
 from .. import waermequelle
 from ..const import QUELLE_KESSEL, QUELLE_OFEN
+from . import entitaetskennung
 from .pflege import LAUFZEIT, Pflege
 from .pflegeziele import Ziel
 
@@ -70,19 +71,12 @@ def name_von(coordinator: Any, device_id: str) -> str | None:
     return next((z.name for z in quellen(coordinator) if z.device_id == device_id), None)
 
 
-def sack_kennung(device_id: str, kg: float) -> str:
-    """Kennung der Taste je Sackgröße; in Gramm, damit kein Dezimalzeichen darin steht."""
-    return f"{device_id}-brennstoff-sack-{round(kg * 1000)}"
-
-
 def kennungen(device_id: str, saecke: tuple[float, ...], reinigung_h: float | None) -> set[str]:
     """Die Kennungen, die eine Quelle mit diesen Feldern trägt; ohne ihre Wärmelieferung."""
-    gefunden = set()
+    gefunden: set[str] = set()
     if saecke:
-        gefunden |= {sack_kennung(device_id, kg) for kg in saecke}
-        gefunden |= {f"{device_id}-brennstoffvorrat", f"{device_id}-befund-brennstoff"}
+        gefunden |= entitaetskennung.saecke(device_id, saecke).keys()
+        gefunden |= entitaetskennung.brennstoff(device_id).keys()
     if reinigung_h:
-        basis = f"{device_id}-pflege-reinigung"
-        gefunden |= {f"{device_id}-befund-pflege-reinigung", f"{basis}-zuletzt"}
-        gefunden |= {f"{basis}-erledigt", f"{basis}-rest"}
+        gefunden |= entitaetskennung.pflege(device_id, REINIGUNG.art, REINIGUNG.weise).keys()
     return gefunden

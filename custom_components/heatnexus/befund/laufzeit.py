@@ -45,6 +45,7 @@ from . import (
     auswertung,
     brennstoff,
     brennstofflauf,
+    entitaetskennung,
     messgrundlage,
     pflegelauf,
     pufferlauf,
@@ -255,7 +256,7 @@ def teilkennungen(coordinator: Any, archiv: Any = None) -> dict[str, set[str]]:
 
 def unique_id(device_id: str, art: str) -> str:
     """Kennung eines Befund-Sensors am Gerät des Heizkreises oder Kessels."""
-    return f"{device_id}-befund-{art}"
+    return entitaetskennung.befund(device_id, art)
 
 
 def quelle_entitaet(register: Any, device_id: str, adresse: str) -> str | None:
