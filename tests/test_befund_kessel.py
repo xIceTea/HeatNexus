@@ -274,3 +274,39 @@ def test_zaehlerwochen_nennen_beide_wochen_und_uebergehen_fehlende(k):
     tage = {d: {"/40/44/0": w} for d, w in staende(werte).items()}
     namen = (("/40/44/0", "Blockade Stokerschnecke"), ("/40/53/0", "Blockade Entaschung"))
     assert k.zaehlerwochen(tage, namen, date(2026, 10, 15)) == [["Blockade Stokerschnecke", 4, 2]]
+
+
+def heizwoche(temperaturen):
+    """Je Heiztag ein Lauf; `None` ist ein Lauf ohne gemessene Kesseltemperatur."""
+    tage = [{"datum": f"2026-10-{i:02d}", "heiztag": True} for i in range(1, len(temperaturen) + 1)]
+    laeufe = {
+        t["datum"]: [["05:00", 90, None] + ([{"tk_max": w}] if w is not None else [])]
+        for t, w in zip(tage, temperaturen, strict=True)
+    }
+    return tage, laeufe
+
+
+@pytest.mark.parametrize(
+    ("temperaturen", "mindest", "status", "wert"),
+    [
+        ([55.0] * 7, 60.0, "hinweis", 55.0),
+        ([55.0] * 6 + [60.0], 60.0, "unauffaellig", 60.0),
+        ([55.0] * 6, 60.0, "sammelt", 55.0),
+        ([55.0] * 6 + [None], 60.0, "sammelt", 55.0),
+        ([55.0] * 7, None, "unauffaellig", 55.0),
+    ],
+    ids=["alle_darunter", "einer_erreicht", "zu_wenige_tage", "ohne_temperatur", "nur_messung"],
+)
+def test_kessel_unter_60_grad(k, temperaturen, mindest, status, wert):
+    b = k.kesseltemperatur(*heizwoche(temperaturen), mindest)
+    assert (b.status, b.wert) == (status, wert)
+
+
+def test_ohne_gemessene_kesseltemperatur_keine_kachel(k):
+    assert k.kesseltemperatur(*heizwoche([None] * 8), 60.0) is None
+
+
+def test_laeufe_ausserhalb_der_heiztage_zaehlen_nicht(k):
+    tage, laeufe = heizwoche([55.0] * 7 + [75.0])
+    tage[-1]["heiztag"] = False
+    assert k.kesseltemperatur(tage, laeufe, 60.0).status == "hinweis"

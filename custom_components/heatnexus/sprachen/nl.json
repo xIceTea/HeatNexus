@@ -2113,5 +2113,10 @@
   "Ausbrand, Median": "Uitbranden, mediaan",
   "Frostschutzstart": "Vorstbeveiligingsstart",
   "{n} in 7 Tagen": "{n} in 7 dagen",
-  "{n} in 7 Tagen, davor {m}": "{n} in 7 dagen, daarvoor {m}"
+  "{n} in 7 Tagen, davor {m}": "{n} in 7 dagen, daarvoor {m}",
+  "Höchste Kesseltemperatur": "Hoogste keteltemperatuur",
+  "in der Modulation, in den letzten 28 Heiztagen": "tijdens modulatie, in de laatste 28 stookdagen",
+  "Höchste Kesseltemperatur je Heiztag, in °C": "Hoogste keteltemperatuur per stookdag, in °C",
+  "{datum}: {wert}\u202f°C": "{datum}: {wert}\u202f°C",
+  "Die Kachel zeigt die höchste Kesseltemperatur, die ein Brennerlauf in der Modulation erreicht hat. Es zählen die letzten 28 Heiztage mit Messung. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60\u202f°C erreicht hat. An der PuroWIN bleibt es bei der Messung.": "De tegel toont de hoogste keteltemperatuur die een brandercyclus tijdens de modulatie heeft bereikt. De laatste 28 stookdagen met een meting tellen. Bij de BioWIN 2 verschijnt een opmerking als na zeven stookdagen geen cyclus 60\u202f°C heeft bereikt. Bij de PuroWIN toont de tegel alleen de meting."
 }

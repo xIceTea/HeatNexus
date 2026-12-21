@@ -734,6 +734,9 @@ class Sammler:
             nennleistung=self._nenn(prefix),
             zaehler=(starts, bh) if starts and bh else None,
             taktgrenze_h=takt.get("grenze_h"),
+            mindest_c=laufliste.der_baureihe(self.coordinator, prefix, "lauf").get(
+                "kessel_mindest_c"
+            ),
             einstellungen=self._einstellungen(prefix, takt) if takt else (),
             zaehlernamen=laufliste.zaehlernamen(self.coordinator, prefix),
         )

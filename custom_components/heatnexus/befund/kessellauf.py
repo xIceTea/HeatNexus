@@ -123,6 +123,8 @@ class Verfolger:
             archiv.lauf_merken(kessel, {"frost": True})
         if t.phase == MODULATION:
             self._grund = None
+            if t.temperatur is not None and t.zuendet_selbst:
+                archiv.lauf_hoechstwert(kessel, "tk_max", t.temperatur)
         elif t.phase == AUSBRAND:
             if self._phase == MODULATION:
                 self._grund = self._stoppgrund(t, beginn)

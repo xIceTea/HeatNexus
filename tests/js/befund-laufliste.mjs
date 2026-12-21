@@ -45,6 +45,10 @@ pruefen(frost[0][1] === "Frostschutzstart · Zündphase 6 min", "Ein Frostschutz
 const wochen = element._befundVergleichszeilen(befund({}, { zaehlerwochen: [["Blockade Entaschung", 0, 2], ["Blockade Stokerschnecke", 3, null]] })).map(([text, wert]) => `${text}: ${wert}`);
 pruefen(wochen.join("|") === "Blockade Entaschung: 0 in 7 Tagen, davor 2|Blockade Stokerschnecke: 3 in 7 Tagen", "Zähler mit Zuwachs je Woche", wochen);
 
+const kessel = { art: "kesseltemperatur", status: "hinweis", wert: 57, einheit: "°C", stufe: "vorlaeufig", angaben: { je_tag: [["2026-10-01", 55], ["2026-10-02", 57]] } };
+const spur = element._spurFolge(kessel);
+pruefen(spur.stuecke.length === 2 && spur.stuecke[1].tipp.includes("57") && element._befundBeisatz(kessel).includes("Modulation") && element._befundHilfe(kessel).includes("60\u202f°C"), "Kesseltemperatur mit Spur, Beisatz und Erklärung", spur);
+
 const viele = element._befundLaeufe(befund({ laufliste: Array.from({ length: 12 }, () => LISTE[2]) }));
 pruefen(viele.querySelector(".befund-aeltere") !== null, "Ältere Läufe stehen eingeklappt", null);
 

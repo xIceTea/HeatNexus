@@ -51,6 +51,7 @@ const TITEL = {
   naechte: "Nachtabsenkung",
   vorlauf: "Vorlauf unter Soll",
   laufzeit: "Laufzeit je Start",
+  kesseltemperatur: "Höchste Kesseltemperatur",
   starts: "Wirkung der Automatik",
   energie: "Energie je Heizgradtag",
   pflege_reinigung: "Reinigung",
@@ -107,6 +108,8 @@ const HILFE = {
     "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3\u202fK unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
   laufzeit:
     "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden über die letzten 28 Heiztage. Tage, an denen der Alarmcode einen Notbetrieb oder eine Störung meldet, zählen nicht. Eine Norm für die Laufzeit je Start gibt es nicht. Paradigma nennt eine Stunde je Start einen guten Wert. Die Minimale Laufzeit der BioWIN 2 steht ab Werk auf 60 Minuten. Deshalb erscheint an der BioWIN 2 ein Hinweis unter einer Stunde je Start. An anderen Kesseln zeigt die Karte nur die Messung.",
+  kesseltemperatur:
+    "Die Kachel zeigt die höchste Kesseltemperatur, die ein Brennerlauf in der Modulation erreicht hat. Es zählen die letzten 28 Heiztage mit Messung. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60\u202f°C erreicht hat. An der PuroWIN bleibt es bei der Messung.",
   starts:
     "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95\u202f% Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
   energie:
@@ -655,6 +658,7 @@ export const BefundMixin = (Basis) =>
           naechte: "am Morgen über dem Absenkziel",
           vorlauf: "der Heizstunden mehr als 3\u202fK unter Soll",
           laufzeit: "je Start",
+          kesseltemperatur: "in der Modulation, in den letzten 28 Heiztagen",
           starts: "Brennerstarts je Gradtag gegenüber den Rechenwochen",
           abgas: "mehr als nach der Reinigung",
           abgasverlust: "Prozentpunkte mehr Abgasverlust",

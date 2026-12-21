@@ -2108,5 +2108,10 @@
   "Ausbrand, Median": "Burn-out, median",
   "Frostschutzstart": "Frost protection start",
   "{n} in 7 Tagen": "{n} in 7 days",
-  "{n} in 7 Tagen, davor {m}": "{n} in 7 days, {m} before"
+  "{n} in 7 Tagen, davor {m}": "{n} in 7 days, {m} before",
+  "Höchste Kesseltemperatur": "Highest boiler temperature",
+  "in der Modulation, in den letzten 28 Heiztagen": "during modulation, in the last 28 heating days",
+  "Höchste Kesseltemperatur je Heiztag, in °C": "Highest boiler temperature per heating day, in °C",
+  "{datum}: {wert}\u202f°C": "{datum}: {wert}\u202f°C",
+  "Die Kachel zeigt die höchste Kesseltemperatur, die ein Brennerlauf in der Modulation erreicht hat. Es zählen die letzten 28 Heiztage mit Messung. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60\u202f°C erreicht hat. An der PuroWIN bleibt es bei der Messung.": "The tile shows the highest boiler temperature a burner run reached during modulation. The last 28 heating days with a measurement count. On the BioWIN 2, a note appears if no run has reached 60\u202f°C after seven heating days. On the PuroWIN, the tile only shows the measurement."
 }

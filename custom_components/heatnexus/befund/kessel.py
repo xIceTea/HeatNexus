@@ -186,6 +186,27 @@ def laufzeit(
     return form.Befund("laufzeit", status, wert, "h", stufe, angaben)
 
 
+def kesseltemperatur(
+    tage: list[dict[str, Any]], laeufe: dict[str, list[list[Any]]], mindest: float | None = None
+) -> form.Befund | None:
+    """Höchste Kesseltemperatur in Modulation über die letzten Heiztage mit Messung.
+
+    Ein Hinweis erscheint, wenn kein Lauf `mindest` erreicht; die Grenze gibt die Baureihe vor.
+    """
+    je_tag = []
+    for tag in (t["datum"] for t in tage if t.get("heiztag")):
+        werte = [w for x in laeufe.get(tag, []) if (w := merkmale(x).get("tk_max")) is not None]
+        if werte:
+            je_tag.append([tag, max(werte)])
+    je_tag = je_tag[-FENSTER:]
+    if not je_tag:
+        return None
+    wert = max(w for _, w in je_tag)
+    stufe = form.stufe(len(je_tag), **LAUFZEIT_STUFEN)
+    status = form.status_aus(stufe, mindest is not None and wert < mindest)
+    return form.Befund("kesseltemperatur", status, wert, "°C", stufe, {"je_tag": je_tag})
+
+
 def _wochenpunkte(tage: list[dict[str, Any]]) -> list[list[float]]:
     """Gleitende 7-Tage-Mittel von Außentemperatur und Wärme, jeden dritten Tag ein Punkt.
 

@@ -513,6 +513,12 @@ class Archiv:
         if offen is not None and merkmale:
             offen["merkmale"] = (offen.get("merkmale") or {}) | merkmale
 
+    def lauf_hoechstwert(self, kessel: str, feld: str, wert: float) -> None:
+        """Den höchsten Wert des laufenden Laufs fortschreiben."""
+        bisher = ((self.lauf_offen.get(kessel) or {}).get("merkmale") or {}).get(feld)
+        if bisher is None or wert > bisher:
+            self.lauf_merken(kessel, {feld: wert})
+
     def lauf_nachtragen(self, kessel: str, merkmale: dict[str, Any]) -> None:
         """Merkmale des zuletzt beendeten Laufs ergänzen."""
         tage = [v for _, v in sorted(self.kessellauf.get(kessel, {}).items()) if v.get("laeufe")]

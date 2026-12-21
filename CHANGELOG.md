@@ -16,6 +16,8 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN 2, PuroWIN: Zu jedem Brennerlauf steht die Dauer von Zündphase und Ausbrand.
 - BioWIN 2, PuroWIN: Die Liste der Brennerläufe kennzeichnet Starts durch den Frostschutz.
 - BioWIN 2, PuroWIN: „Laufzeit je Start“ zeigt abgerufene Blockade- und Abbruchzähler je Woche.
+- BioWIN 2, PuroWIN: Eine Kachel zeigt die höchste Kesseltemperatur der letzten Heiztage.
+- BioWIN 2: Ein Hinweis erscheint, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
 
 ### Behoben
 

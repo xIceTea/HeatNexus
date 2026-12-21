@@ -236,3 +236,10 @@ def test_der_naechste_lauf_ist_kein_frostschutzstart_mehr(ablauf):
     ablauf.phase(ZUENDUNG, 5, temperatur=5.0).phase(MODULATION, 30).phase(STANDBY, 30)
     ablauf.phase(ZUENDUNG, 5, temperatur=45.0).phase(MODULATION, 30).phase(STANDBY, 1)
     assert [ablauf.kl.merkmale(x).get("frost") for x in ablauf.laeufe()] == [True, None]
+
+
+def test_hoechste_kesseltemperatur_nur_in_der_modulation(ablauf):
+    ablauf.phase(STABIL, 4, temperatur=70.0).phase(MODULATION, 20, temperatur=52.0)
+    ablauf.phase(MODULATION, 20, temperatur=58.5).phase(MODULATION, 20, temperatur=55.0)
+    ablauf.phase(AUSBRAND, 10, temperatur=61.0).phase(STANDBY, 1)
+    assert ablauf.merkmale()["tk_max"] == 58.5
