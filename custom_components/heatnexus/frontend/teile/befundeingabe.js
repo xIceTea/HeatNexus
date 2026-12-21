@@ -48,7 +48,42 @@ export const BefundEingabeMixin = (Basis) =>
       const zuletzt = stand && /^\d{4}-\d{2}-\d{2}$/.test(stand.state) ? stand.state : null;
       // Das bisherige Datum zeigt die Karte selbst; die Taste bringt es nur als Vorgabe mit.
       leiste.appendChild(this._befundTaste(this._t("Datum nachtragen"), () => this._befundDatum(e, zuletzt, b.art)));
+      if (e.rest) leiste.appendChild(this._befundTaste(this._t("Rest eintragen"), () => this._befundRest(e.rest)));
+      if (e.erledigt) leiste.appendChild(this._befundTaste(this._t("Reinigung erledigt"), () => this._befundErledigtDruecken(e.erledigt, b)));
       return leiste;
+    }
+
+    /** Die Betriebsstunden bis zur Reinigung, wie sie das Gerät zeigt; eine Erledigung bucht das nicht. */
+    _befundRest(entity) {
+      const feld = this._befundZahlfeld();
+      const stand = this._hass && this._hass.states[entity];
+      if (stand && Number.isFinite(Number(stand.state)) && stand.state !== "") feld.value = String(Number(stand.state));
+      this._befundFenster(
+        this._t("Rest eintragen"),
+        this._t("Die Betriebsstunden bis zur nächsten Reinigung, wie sie das Gerät zeigt. Eine Reinigung wird dabei nicht eingetragen."),
+        [[this._t("Rest"), feld, "h"]],
+        () => {
+          const wert = feldZahl(feld);
+          return wert !== null && Number.isFinite(wert) && wert >= 0 ? wert : null;
+        },
+        (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }, undefined, false)
+      );
+    }
+
+    /** „Reinigung erledigt“ nach Rückfrage: heute als erledigt, der Rest steht wieder auf dem Intervall. */
+    async _befundErledigtDruecken(entity, b) {
+      const intervall = (b.angaben || {}).intervall_h;
+      const frage = intervall
+        ? this._tMit("Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf {h}\u202fh.", { h: this._befundZahl(intervall) })
+        : this._t("Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf dem Intervall.");
+      if (!(await this._bestaetigen(this._t("Reinigung erledigt"), frage, null, { ja: "Eintragen" }))) return;
+      try {
+        await this._hass.callService("button", "press", { entity_id: entity }, undefined, false);
+        this._befundLaden();
+      } catch (err) {
+        console.warn("HeatNexus: Reinigung nicht eingetragen", err);
+        this._melden(this._t("Die Eingabe konnte nicht gespeichert werden."));
+      }
     }
 
     _befundTaste(text, beiKlick) {
@@ -73,7 +108,7 @@ export const BefundEingabeMixin = (Basis) =>
           : this._t("Der Tag, an dem die Reinigung zuletzt erledigt wurde. Die ersten Tage danach bilden den Bezug für den Vergleich."),
         [[this._t("Erledigt am"), feld, ""]],
         () => (/^\d{4}-\d{2}-\d{2}$/.test(feld.value) && feld.value <= heuteServer(this._hass) ? feld.value : null),
-        (datum) => this._hass.callService("date", "set_value", { entity_id: e.entity, date: datum })
+        (datum) => this._hass.callService("date", "set_value", { entity_id: e.entity, date: datum }, undefined, false)
       );
     }
 
@@ -192,7 +227,7 @@ export const BefundEingabeMixin = (Basis) =>
     /** Ändern oder Löschen ist auch dann gespeichert, wenn nur das Warnlevel an der Steuerung scheitert. */
     async _korrekturSpeichern(dienst, daten, entity) {
       try {
-        await this._hass.callService("heatnexus", dienst, daten, { entity_id: entity });
+        await this._hass.callService("heatnexus", dienst, daten, { entity_id: entity }, false);
       } catch (err) {
         if (!err || err.translation_key !== "warnlevel_nicht_geschrieben") throw err;
         this._melden(this._t("Die Änderung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben."));
@@ -202,7 +237,7 @@ export const BefundEingabeMixin = (Basis) =>
     /** Die Lieferung ist auch dann gespeichert, wenn nur das Warnlevel an der Steuerung scheitert. */
     async _lieferungSpeichern(entity, daten) {
       try {
-        await this._hass.callService("heatnexus", "brennstoff_geliefert", daten, { entity_id: entity });
+        await this._hass.callService("heatnexus", "brennstoff_geliefert", daten, { entity_id: entity }, false);
       } catch (err) {
         if (!err || err.translation_key !== "warnlevel_nicht_geschrieben") throw err;
         this._melden(this._t("Die Lieferung ist gespeichert. Das Warnlevel Lagerraum ließ sich nicht an die Steuerung schreiben."));
@@ -270,7 +305,7 @@ export const BefundEingabeMixin = (Basis) =>
           const v = feldZahl(vorrat);
           return v !== null && Number.isFinite(v) && v >= 0 ? v : null;
         },
-        (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert })
+        (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }, undefined, false)
       );
     }
 
@@ -321,7 +356,7 @@ export const BefundEingabeMixin = (Basis) =>
       const frage = this._t("Diesen Tag aus der Liste der Erledigungen löschen?");
       if (!(await this._bestaetigen(this._t("Erledigung löschen"), frage, null, { ja: "Löschen" }))) return;
       try {
-        await this._hass.callService("heatnexus", "pflege_erledigung_loeschen", { tag }, { entity_id: entity });
+        await this._hass.callService("heatnexus", "pflege_erledigung_loeschen", { tag }, { entity_id: entity }, false);
         this._befundLaden();
       } catch (err) {
         console.warn("HeatNexus: Erledigung nicht gelöscht", err);

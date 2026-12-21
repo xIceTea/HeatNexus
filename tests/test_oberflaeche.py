@@ -1880,6 +1880,51 @@ def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
     ]
 
 
+def test_eine_waermequelle_traegt_je_sackgroesse_eine_taste_mit_ruecknahme(durchlauf):
+    """Die größte Sackgröße zuerst; Buchen drückt die Taste, die Rücknahme ruft den Dienst an ihr."""
+    quelle = durchlauf["wartungKacheln"]["quelle"]
+    assert quelle["saecke"] == ["Sack 15 kg eingefüllt", "Sack 12,5 kg eingefüllt"]
+    assert quelle["zurueck"] == [
+        "Einen Sack mit 15\u202fkg zurücknehmen",
+        "Einen Sack mit 12,5\u202fkg zurücknehmen",
+    ]
+    assert quelle["aufrufe"] == [
+        {"dienst": "button.press", "angaben": {"entity_id": "button.sack_15000"}},
+        {
+            "dienst": "heatnexus.brennstoff_sack_zuruecknehmen",
+            "angaben": {},
+            "ziel": {"entity_id": "button.sack_15000"},
+        },
+    ]
+    assert quelle["meldungen"] == [
+        "Sack mit 15\u202fkg gebucht.",
+        "Sack mit 15\u202fkg zurückgenommen.",
+    ]
+    assert quelle["lagertasten"] == ["Lieferung eintragen", "Vorrat zählen"]
+
+
+def test_die_reinigung_einer_quelle_fuehrt_ohne_rest_zum_eintragen(durchlauf):
+    """Ohne gesetzten Rest ist die Kachel gestrichelt; das Fenster nennt den Weg und trägt die Tasten."""
+    quelle = durchlauf["wartungKacheln"]["quelle"]
+    assert quelle["pflegeLeer"] is True
+    assert quelle["pflegeGrund"] == "Rest fehlt"
+    ohne = quelle["fensterOhneRest"]
+    assert ohne["grund"].startswith("Dafür fehlen die Betriebsstunden bis zur Reinigung.")
+    assert ohne["tasten"] == ["Datum nachtragen", "Rest eintragen", "Reinigung erledigt"]
+
+
+def test_die_reinigung_einer_quelle_nennt_die_gezaehlte_laufzeit(durchlauf):
+    """Der Rest beruht auf gezählter Laufzeit, nicht auf der Steuerung; „erledigt“ fragt erst nach."""
+    mit = durchlauf["wartungKacheln"]["quelle"]["fensterMitRest"]
+    assert "Rest nach gezählter Laufzeit" in mit["zeilen"]
+    assert "Rest laut Steuerung" not in mit["zeilen"]
+    assert mit["zeilen"][mit["zeilen"].index("Reinigung alle") + 1] == "1000\u202fh"
+    assert mit["erledigtFrage"].startswith("Die Reinigung heute als erledigt eintragen?")
+    assert mit["erledigtAufruf"] == [
+        {"dienst": "button.press", "angaben": {"entity_id": "button.quelle_reinigung_erledigt"}}
+    ]
+
+
 def test_neben_dem_befuellgrad_lagerraum_steht_woher_die_werte_stammen(durchlauf):
     wartung = durchlauf["wartungKacheln"]
     assert wartung["lagersatzOhne"] == ""

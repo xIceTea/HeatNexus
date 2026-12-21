@@ -126,9 +126,9 @@ const hass = {
   callWS: async () => {
     throw new Error("kein Server im Test");
   },
-  callService: async (bereich, dienst, angaben) => {
+  callService: async (bereich, dienst, angaben, ziel) => {
     gerufeneDienste.push(`${bereich}.${dienst}`);
-    dienstAufrufe.push({ dienst: `${bereich}.${dienst}`, angaben });
+    dienstAufrufe.push({ dienst: `${bereich}.${dienst}`, angaben, ...(ziel ? { ziel } : {}) });
     return true;
   },
   formatEntityState: (zustand) => `${zustand.state} °C`,
@@ -2324,6 +2324,72 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const befuellgrad = { entity: "sensor.befuellgrad_lagerraum", titel: "Befüllgrad Lagerraum", teil: "PuroWIN", geraet: kessel, adresse: "43/78" };
   zeigen("wartung", { [anlage.id]: stand }, { ...anlage.wartung, brennstoff: [...(anlage.wartung.brennstoff || []), befuellgrad] });
   bilanz.wartungKacheln.lagersatz = satz();
+
+  // Eine Wärmequelle mit Säcken: je Größe eine Taste, die größte zuerst, rechts daran die Rücknahme.
+  // Ihre Reinigung zählt HeatNexus selbst; ohne Rest führt das Fenster zum Eintragen.
+  const quelle = "steuerung-PST11N015-waermequelle-q1";
+  const reinigung = { art: "datum", entity: "date.quelle_letzte_reinigung", pflege: "reinigung", rest: "number.quelle_rest", erledigt: "button.quelle_reinigung_erledigt" };
+  const ohneRest = { ...befund("pflege_reinigung", "braucht_daten", null, {}, "pflege"), eingabe: reinigung };
+  const mitRest = { ...befund("pflege_reinigung", "sammelt", null, { rest_h: 500, laufzeit: true, intervall_h: 1000, erledigt: [] }), eingabe: reinigung };
+  const quellenLager = { ...lager, eingabe: { art: "vorrat", entity: "number.quelle_vorrat" } };
+  const quellenStand = (pflegeBefund) => ({
+    ...stand,
+    abschnitte: [
+      { art: "pflege", kennung: quelle, titel: "FireWIN", befunde: [pflegeBefund] },
+      { art: "brennstoff", kennung: quelle, titel: "FireWIN", befunde: [quellenLager] },
+    ],
+  });
+  ["15000", "12500"].forEach((gramm) => {
+    flaeche._hass.states[`button.sack_${gramm}`] = { entity_id: `button.sack_${gramm}`, state: "unknown", attributes: { gewicht_kg: Number(gramm) / 1000 } };
+  });
+  const saecke = [
+    { entity: "button.sack_12500", titel: "Sack 12,5 kg eingefüllt", geraet: quelle },
+    { entity: "button.sack_15000", titel: "Sack 15 kg eingefüllt", geraet: quelle },
+  ];
+  const quellenMeldungen = [];
+  flaeche.addEventListener("hass-notification", (ereignis) => quellenMeldungen.push(ereignis.detail && ereignis.detail.message));
+  const sackRunde = async () => {
+    for (let runde = 0; runde < 5; runde++) await Promise.resolve();
+  };
+  zeigen("wartung", { [anlage.id]: quellenStand(ohneRest) }, { ...anlage.wartung, saecke });
+  const quellenKarte = karte("Brennstoff");
+  const leerePflege = karte("Pflege").querySelector(".befund-kachel");
+  const vorSack = dienstAufrufe.length;
+  const paare = [...quellenKarte.querySelectorAll(".befund-sack")];
+  paare[0].querySelector(".zp-taste").ausloesen("click");
+  await sackRunde();
+  paare[0].querySelector(".befund-sackzurueck").ausloesen("click");
+  await sackRunde();
+  bilanz.wartungKacheln.quelle = {
+    saecke: paare.map((paar) => text(paar.querySelector(".zp-taste"))),
+    zurueck: paare.map((paar) => paar.querySelector(".befund-sackzurueck").getAttribute("aria-label")),
+    aufrufe: dienstAufrufe.slice(vorSack),
+    meldungen: quellenMeldungen.slice(),
+    lagertasten: tasten(quellenKarte.querySelector(".befund-lagertasten")),
+    pflegeLeer: leerePflege.classList.contains("leer"),
+    pflegeGrund: text(leerePflege.querySelector(".befund-kachelgrund")),
+  };
+  leerePflege.ausloesen("click");
+  bilanz.wartungKacheln.quelle.fensterOhneRest = {
+    grund: text(wurzel.querySelector(".befund-ohne")),
+    tasten: wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").map(text),
+  };
+  flaeche._befundFensterSchliessen();
+  zeigen("wartung", { [anlage.id]: quellenStand(mitRest) }, { ...anlage.wartung, saecke });
+  karte("Pflege").querySelector(".befund-kachel").ausloesen("click");
+  const zeilen = wurzel.querySelector(".befund-vergleich").children.map(text);
+  const vorErledigt = dienstAufrufe.length;
+  wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").find((t) => text(t) === "Reinigung erledigt").ausloesen("click");
+  const erledigtFrage = text([...wurzel.querySelectorAll(".dialog-text")].pop());
+  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Eintragen").ausloesen("click");
+  await sackRunde();
+  bilanz.wartungKacheln.quelle.fensterMitRest = {
+    zeilen,
+    erledigtFrage,
+    erledigtAufruf: dienstAufrufe.slice(vorErledigt),
+  };
+  flaeche._dialogeSchliessen();
+  flaeche._befundFensterSchliessen();
 
   // Ohne Stand der Auswertung bleiben die Listen der Steuerung.
   zeigen("wartung", {});

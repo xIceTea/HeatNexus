@@ -7,7 +7,7 @@ from datetime import date
 from typing import Any
 
 from ..helpers import get_oid_value
-from . import pflege
+from . import pflege, quellenziele
 from .auswertung import Pflegegeraet
 from .pflegeziele import Ziel, ziele
 
@@ -28,8 +28,9 @@ def beschrieben(coordinator: Any, oid: str) -> bool:
 
 
 def pflegeziele_von(coordinator: Any) -> list[Ziel]:
-    """Die Pflegeziele einer Anlage aus Beschreibungen und Geräteklassen der Erkennung."""
-    return ziele(beschreibungen(coordinator), klassen(coordinator))
+    """Die Pflegeziele einer Anlage aus der Erkennung, dazu die Reinigung an Wärmequellen."""
+    steuerung = ziele(beschreibungen(coordinator), klassen(coordinator))
+    return steuerung + quellenziele.pflege(coordinator)
 
 
 def messen(coordinator: Any, archiv: Any, heute: date) -> None:
@@ -44,6 +45,20 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
         alt = archiv.pflege_eintrag(z.prefix, z.pflege.art)
         neu = pflege.fortschreiben(alt, wert, heute, z.max_feld, z.pflege)
         archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
+
+
+def laufzeit_zaehlen(
+    coordinator: Any, archiv: Any, heute: date, stunden: float, liefert: Callable[[str], bool]
+) -> bool:
+    """Je Takt: Liefert eine Quelle Wärme, sinkt ihr Reinigungsrest; `True` bei einer Änderung."""
+    geaendert = False
+    for z in quellenziele.pflege(coordinator):
+        alt = archiv.pflege_eintrag(z.prefix, z.pflege.art)
+        dauer = stunden if liefert(z.device_id) else 0.0
+        neu = pflege.laufzeit_abziehen(alt, dauer, heute, z.max_feld)
+        geaendert |= neu.get("rest") != alt.get("rest")
+        archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
+    return geaendert
 
 
 def erledigt(coordinator: Any, archiv: Any) -> bool:
@@ -91,7 +106,7 @@ def geraetename(coordinator: Any, device_id: str) -> str:
     for b in (coordinator.data or {}).get("devices") or []:
         if b.get("device_id") == device_id and b.get("device_name"):
             return str(b["device_name"])
-    return device_id
+    return quellenziele.name_von(coordinator, device_id) or device_id
 
 
 def geraete(coordinator: Any) -> list[Pflegegeraet]:
@@ -109,8 +124,10 @@ def kennungen(coordinator: Any) -> dict[str, str]:
         basis = f"{z.device_id}-pflege-{z.pflege.art}"
         gefunden[pflege.befund_kennung(z.device_id, f"pflege_{z.pflege.art}") or ""] = "sensor"
         gefunden[f"{basis}-zuletzt"] = "date"
-        if z.pflege.weise == pflege.KALENDER:
+        if z.pflege.weise in (pflege.KALENDER, pflege.LAUFZEIT):
             gefunden[f"{basis}-erledigt"] = "button"
+        if z.pflege.weise == pflege.LAUFZEIT:
+            gefunden[f"{basis}-rest"] = "number"
     return gefunden
 
 

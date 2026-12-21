@@ -103,7 +103,11 @@ def bestand(
     if lager.get("bestand") is None:
         return None
     seit = lager.get("seit") or ""
-    wert = round(lager["bestand"] - sum(v for t, v in verbrauch.items() if t > seit), 3)
+    summe = sum(v for t, v in verbrauch.items() if t > seit)
+    # Von Hand gezählt: Was am Liefertag nach der Lieferung dazukam, mindert den Vorrat schon.
+    if (gezaehlt := lager.get("seit_gezaehlt")) is not None:
+        summe += max(verbrauch.get(seit, 0.0) - gezaehlt, 0.0)
+    wert = round(lager["bestand"] - summe, 3)
     return max(wert, 0.0) if klemmen else wert
 
 
@@ -128,7 +132,9 @@ def geliefert(
     seit = lager.get("seit") or ""
     berechnet = sum(v for t, v in roh.items() if t > seit)
     gelernt = None
-    if rest is not None and lager.get("bestand") is not None and berechnet > 0:
+    # Gezählte Säcke sind der Verbrauch selbst; eine Korrektur machte aus einem Sack mehr oder weniger.
+    lernen = not lager.get("von_hand")
+    if lernen and rest is not None and lager.get("bestand") is not None and berechnet > 0:
         tatsaechlich = lager["bestand"] - rest
         gelernt = round(min(KORREKTUR_MAX, max(KORREKTUR_MIN, tatsaechlich / berechnet)), 3)
         korrekturen = [*korrekturen, gelernt][-KORREKTUREN:]
@@ -156,6 +162,42 @@ def geliefert(
         "lieferungen": [*(lager.get("lieferungen") or []), eintrag],
     }
     return neu
+
+
+def _stand_vor(zaehler: dict[str, float], tag: str) -> float | None:
+    """Der letzte bekannte Stand vor einem Tag."""
+    frueher = [t for t, w in zaehler.items() if t < tag and w is not None]
+    return zaehler[max(frueher)] if frueher else None
+
+
+def sack_buchen(zaehler: dict[str, float], heute: date, menge: float) -> dict[str, float]:
+    """Die Stände, die ein Sack ändert; ohne Stand heute gilt der letzte bekannte als Vortag."""
+    tag = heute.isoformat()
+    basis = _stand_vor(zaehler, tag) or 0.0
+    # Auch nach dem Fortschreiben: Ohne Vortag verteilte sich der Sack auf die Lücke davor.
+    neu = {tag: round(zaehler.get(tag, basis) + menge, 6)}
+    if (vortag := (heute - timedelta(days=1)).isoformat()) not in zaehler:
+        neu[vortag] = basis
+    return neu
+
+
+def sack_zuruecknehmen(
+    zaehler: dict[str, float], heute: date, menge: float
+) -> dict[str, float] | None:
+    """Ein Sack vom heutigen Stand zurück, höchstens bis zum letzten Stand davor; sonst `None`."""
+    tag = heute.isoformat()
+    if zaehler.get(tag) is None:
+        return None
+    neu = round(zaehler[tag] - menge, 6)
+    return None if neu < (_stand_vor(zaehler, tag) or 0.0) - 1e-9 else {tag: neu}
+
+
+def stand_fortschreiben(zaehler: dict[str, float], heute: date) -> dict[str, float]:
+    """Der letzte Stand gilt auch heute; ein Tag ohne Sack zählt so 0."""
+    tag = heute.isoformat()
+    if tag in zaehler or (stand := _stand_vor(zaehler, tag)) is None:
+        return {}
+    return {tag: stand}
 
 
 def platz_der_lieferung(lager: dict[str, Any], kennung: int) -> int | None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from functools import partial
 import logging
 import time
 from typing import Any
@@ -53,6 +54,7 @@ from .archiv import STUNDE, Archiv
 
 _LOGGER = logging.getLogger(__name__)
 TAKT = timedelta(minutes=5)
+TAKT_H = TAKT.total_seconds() / 3600
 SPEICHERN_S = 60
 NACHRECHNEN_TAGE = 400
 # Je Teil die Fassung seiner Nachrechnung; eine höhere rechnet nur diesen Teil neu.
@@ -501,6 +503,11 @@ class Sammler:
         )
         c, archiv = self.coordinator, self.archiv
         self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, zeit.date()), None)
+        gezaehlt = self._schritt(
+            "pflege",
+            lambda: pflegelauf.laufzeit_zaehlen(c, archiv, zeit.date(), TAKT_H, self._liefert),
+            False,
+        )
         self._schritt("brennstoff", lambda: brennstofflauf.messen(c, archiv, zeit.date()), None)
         self._schritt("abruf", self._abruf_anmelden, None)
         self._abgas_lauf = self._schritt(
@@ -517,6 +524,15 @@ class Sammler:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
             self.aktualisieren()
+        elif gezaehlt:
+            # Gezählte Laufzeit lässt sich nach einem Neustart nicht nachholen.
+            self.speichern()
+
+    def _liefert(self, kennung: str) -> bool:
+        """Ob die Wärmelieferung einer Quelle an ist; abgeschaltet oder ohne Wert zählt nicht."""
+        entity_id = er.async_get(self.hass).async_get_entity_id("binary_sensor", DOMAIN, kennung)
+        zustand = self.hass.states.get(entity_id) if entity_id else None
+        return zustand is not None and zustand.state == "on"
 
     def zuhoeren(self) -> None:
         """Jeden neuen Abruf auf eine erledigte Pflege prüfen, nicht erst im Takt."""
@@ -902,7 +918,8 @@ class BefundVerwaltung:
             sammler.aktualisieren()
         async_dispatcher_send(self.hass, SIGNAL_NEU.format(entry.entry_id))
         if entry.entry_id not in self._abmelden:
-            self._abmelden[entry.entry_id] = async_track_time_interval(self.hass, self._takt, TAKT)
+            takt = partial(self._takt, entry.entry_id)
+            self._abmelden[entry.entry_id] = async_track_time_interval(self.hass, takt, TAKT)
 
     def _nachbarn(self, sammler: Sammler) -> Any:
         eintrag = sammler.entry.entry_id
@@ -910,8 +927,10 @@ class BefundVerwaltung:
             s for s in self.sammler.values() if s.entry.entry_id == eintrag and s is not sammler
         ]
 
-    async def _takt(self, jetzt: datetime) -> None:
-        for sammler in list(self.sammler.values()):
+    async def _takt(self, eintrag_id: str, jetzt: datetime) -> None:
+        # Jeder Eintrag hat seinen Takt; liefe er über alle, zählte die Laufzeit je Eintrag mehrfach.
+        eigene = [s for s in self.sammler.values() if s.entry.entry_id == eintrag_id]
+        for sammler in eigene:
             try:
                 await sammler.messen(jetzt)
                 sammler.melden()

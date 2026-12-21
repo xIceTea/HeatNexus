@@ -160,6 +160,7 @@ export const BefundKachelMixin = (Basis) =>
     _befundGrundKurz(b) {
       const a = b.angaben || {};
       if (a.ereignis) return this._t("Noch kein Einsatz");
+      if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Rest fehlt");
       // Das Hausmodell zählt Vergleichstage bis zur Freigabe; die Kachel nennt den Stand.
       if (b.art === "waermespeicher" && a.noetig && a.vergleiche !== null && a.vergleiche !== undefined) {
         if (a.vergleiche < a.noetig) return this._tMit("{n} von {m} Vergleichstagen", { n: a.vergleiche, m: a.noetig });

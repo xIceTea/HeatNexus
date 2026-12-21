@@ -354,6 +354,19 @@ Der zweite Schritt fragt nur ab, was zur gewählten Bedingung gehört:
   Bleibt der Ausschaltwert leer, gilt derselbe Wert für beides; im Grenzbereich
   flattert die Anzeige dann.
 
+Bei Kessel und Ofen fragt der zweite Schritt zusätzlich zwei freiwillige Angaben
+ab:
+
+- **Säcke zählen** nimmt die Sackgrößen in kg, getrennt durch Strichpunkt, etwa
+  `15; 12,5`. Für jede Größe legt HeatNexus eine Taste „Sack … kg eingefüllt“
+  an. Ein Druck bucht einen Sack als Verbrauch, und der Vorrat im Lager sinkt um
+  sein Gewicht.
+- **Reinigung nach Betriebsstunden** nimmt das Intervall bis zur Reinigung, wie
+  es das Gerät angibt. HeatNexus zählt dafür nur die Zeit, in der die
+  Wärmelieferung an ist; Zeiten ohne Home Assistant fehlen. Neuere FireWIN
+  rechnen die Reinigung aus der Brennstoffmenge, deshalb ist der Zähler dort
+  eine Näherung.
+
 Daraus entsteht je Quelle ein eigenes Gerät mit einer Entität
 *Wärmelieferung*. Sie erscheint im Schaubild, in der Übersicht der eigenen
 Oberfläche und lässt sich wie jede andere Entität in Automationen verwenden.

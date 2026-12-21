@@ -401,3 +401,13 @@ zaehler_nachtragen:
           max: 1000000
           step: any
           mode: box
+
+brennstoff_sack_zuruecknehmen:
+  name: Sack zurücknehmen
+  description: >-
+    Nimmt einen heute gebuchten Sack dieser Größe zurück, etwa nach einem
+    Fehldruck.
+  target:
+    entity:
+      integration: heatnexus
+      domain: button

@@ -96,3 +96,32 @@ def test_ein_gesamtzaehler_bringt_hoechstwert_und_schreibschutz_mit():
         {"hoechst": 65534.0, "beschreibbar": True},
         None,
     ]
+
+
+def test_sacktasten_einer_quelle_stehen_beim_brennstoff():
+    """Die Sacktasten erkennt die Wartung am Übersetzungsschlüssel, nicht am Namen."""
+    from custom_components.heatnexus.panel.wartung import wartung
+
+    sack = _e("button.s", "Sack 15 kg eingefüllt") | {
+        "bereich": "button",
+        "uebersetzung": "brennstoff_sack",
+    }
+    anlage = {"teile": [{"name": "FireWIN", "kennung": "Q-waermequelle-q1", "entitaeten": [sack]}]}
+    teile = wartung(anlage)
+    assert teile["saecke"] == [
+        {"entity": "button.s", "titel": "Sack 15 kg eingefüllt", "geraet": "Q-waermequelle-q1"}
+    ]
+    assert teile["tasten"] == []
+
+
+def test_eingaben_der_auswertung_melden_einen_fehler_nur_einmal():
+    """Die Eingaben melden einen Fehler selbst; Home Assistant soll ihn nicht zusätzlich anzeigen."""
+    from pathlib import Path
+    import re
+
+    quelle = (
+        Path(__file__).parents[1] / "custom_components/heatnexus/frontend/teile/befundeingabe.js"
+    )
+    aufrufe = re.findall(r"callService\(.*\)", quelle.read_text(encoding="utf-8"))
+    assert aufrufe
+    assert all(aufruf.endswith("false)") for aufruf in aufrufe), aufrufe

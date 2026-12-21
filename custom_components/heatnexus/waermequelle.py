@@ -8,6 +8,7 @@ liefert, entscheidet `bedingung`.
 from __future__ import annotations
 
 from collections.abc import Mapping
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -21,6 +22,8 @@ from .entity import steuerung_kennung, steuerung_verweis
 from .registrierung import untereintraege
 
 TYP = SUBEINTRAG_QUELLE
+# Brennstoffbuch und Reinigung an Kessel und Ofen; leer heißt aus.
+BUCH_FELDER = ("saecke", "reinigung_h")
 
 
 def quelle_id(vorhandene: list[dict[str, Any]]) -> str:
@@ -108,6 +111,7 @@ def der_anlage(entry: ConfigEntry, host: str) -> list[dict[str, Any]]:
                 "art": daten["art"],
                 "pumpe": bool(daten.get("pumpe")),
                 **{feld: daten.get(feld) or None for feld in QUELLEN_TEMPERATUREN},
+                **{feld: daten.get(feld) or None for feld in BUCH_FELDER},
                 "bedingung": dict(daten.get("bedingung") or {}),
                 "subentry_id": sub.subentry_id,
             }
@@ -195,6 +199,7 @@ def beschreibungen(entry: ConfigEntry, coordinator: Any) -> list[dict[str, Any]]
             "art": q["art"],
             "pumpe": bool(q.get("pumpe")),
             **{feld: q.get(feld) for feld in QUELLEN_TEMPERATUREN},
+            **{feld: q.get(feld) for feld in BUCH_FELDER},
             "bedingung": dict(q.get("bedingung") or {}),
             "subentry_id": q.get("subentry_id"),
         }
@@ -209,18 +214,41 @@ def kennungen(entry: ConfigEntry, coordinators: dict) -> set[str]:
     }
 
 
-def kessel_am_bus(hass: Any, entry: ConfigEntry, host: str) -> str | None:
-    """Die Kesseltemperatur, die ein Modul dieser Anlage vom gebundenen Kessel empfängt."""
+def abgewaehlte_entfernen(hass: Any, entry: ConfigEntry, subentry_id: str, daten: dict) -> int:
+    """Entitäten einer Quelle löschen, deren Feld der Nutzer geleert hat; ohne Reparaturhinweis.
+
+    Er hat sie selbst abgewählt; der Hinweis auf verwaiste Entitäten fragte nur nach.
+    """
+    from .befund.quellenziele import kennungen as buchkennungen
+
+    registry = er.async_get(hass)
+    eigene = [
+        e
+        for e in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if e.config_subentry_id == subentry_id
+    ]
+    lieferung = next((e.unique_id for e in eigene if re.search(r"-q\d+$", e.unique_id)), None)
+    if lieferung is None:
+        return 0
+    saecke = tuple(daten.get("saecke") or ())
+    bleiben = {lieferung} | buchkennungen(lieferung, saecke, daten.get("reinigung_h"))
+    weg = [e for e in eigene if e.unique_id not in bleiben]
+    for e in weg:
+        registry.async_remove(e.entity_id)
+    return len(weg)
+
+
+def kessel_am_bus(
+    hass: Any, entry: ConfigEntry, host: str, feld: str = "kesseltemperatur"
+) -> str | None:
+    """Ein Wert, den ein Modul dieser Anlage vom gebundenen Kessel empfängt; ab Werk die Temperatur."""
     from .erkennungsstand import laufzeitdaten
 
     coordinator = ((laufzeitdaten(entry) or {}).get("coordinators") or {}).get(host)
     beschreibungen = (getattr(coordinator, "data", None) or {}).get("devices") or []
     registry = er.async_get(hass)
     for beschreibung in beschreibungen:
-        if (
-            beschreibung.get("type") != "kessel_am_bus"
-            or beschreibung.get("feld") != "kesseltemperatur"
-        ):
+        if beschreibung.get("type") != "kessel_am_bus" or beschreibung.get("feld") != feld:
             continue
         entity_id = registry.async_get_entity_id("sensor", DOMAIN, beschreibung["id"])
         if entity_id and not registry.async_get(entity_id).disabled:

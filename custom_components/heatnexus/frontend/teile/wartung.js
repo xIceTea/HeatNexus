@@ -141,7 +141,8 @@ export const WartungMixin = (Basis) =>
           ? knoten("div", "befund-leise befund-lagersatz", this._t("Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel Lagerraum."))
           : null;
         const tasten = (wartung.tasten || []).filter((taste) => taste.geraet === geraet);
-        karte.append(...[kacheln, satz, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
+        const saecke = this._wartungSaecke((wartung.saecke || []).filter((sack) => sack.geraet === geraet));
+        karte.append(...[kacheln, satz, saecke, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
       });
       const uebrige = zeilen.filter((zeile) => !geraete.has(zeile.geraet));
       if (uebrige.length) this._wartungZeilen(karte, uebrige);
@@ -206,6 +207,47 @@ export const WartungMixin = (Basis) =>
         taste.disabled = !zustand || zustand.state === "unavailable";
       });
       return taste;
+    }
+
+    /** Je Sackgröße einer Wärmequelle eine Taste, die größte zuerst; rechts daran die Rücknahme von heute. */
+    _wartungSaecke(saecke) {
+      if (!saecke.length) return null;
+      const gewicht = (sack) => Number(((this._zustand(sack.entity) || {}).attributes || {}).gewicht_kg) || 0;
+      const reihe = knoten("div", "befund-saecke");
+      [...saecke].sort((a, b) => gewicht(b) - gewicht(a)).forEach((sack) => {
+        const kg = () => this._befundZahl(gewicht(sack));
+        const buchen = this._wartungTaste(sack.titel, () => this._wartungSack(sack, "press", kg()));
+        buchen.dataset.roh = "";
+        const zurueck = knoten("button", "zp-taste befund-sackzurueck");
+        zurueck.type = "button";
+        zurueck.appendChild(this._symbolKnoten("mdi:undo-variant"));
+        zurueck.addEventListener("click", () => this._wartungSack(sack, "zuruecknehmen", kg()));
+        const paar = knoten("span", "befund-sack");
+        paar.append(buchen, zurueck);
+        reihe.appendChild(paar);
+        this._bindungen.push(() => {
+          const zustand = this._zustand(sack.entity);
+          buchen.disabled = zurueck.disabled = !zustand || zustand.state === "unavailable";
+          zurueck.title = this._tMit("Einen Sack mit {kg}\u202fkg zurücknehmen", { kg: kg() });
+          zurueck.setAttribute("aria-label", zurueck.title);
+        });
+      });
+      return reihe;
+    }
+
+    /** Einen Sack buchen oder einen von heute zurücknehmen; die Meldung bestätigt es. */
+    async _wartungSack(sack, art, kg) {
+      try {
+        // Die eigene Meldung ersetzt die allgemeine Fehlermeldung von Home Assistant.
+        if (art === "press") await this._hass.callService("button", "press", { entity_id: sack.entity }, undefined, false);
+        else await this._hass.callService("heatnexus", "brennstoff_sack_zuruecknehmen", {}, { entity_id: sack.entity }, false);
+        this._melden(art === "press" ? this._tMit("Sack mit {kg}\u202fkg gebucht.", { kg }) : this._tMit("Sack mit {kg}\u202fkg zurückgenommen.", { kg }));
+        this._befundLaden();
+      } catch (err) {
+        console.warn("HeatNexus: Sack nicht gebucht", err);
+        const keiner = err && err.translation_key === "sack_nicht_zurueck";
+        this._melden(keiner ? this._t("Heute ist kein Sack dieser Größe gebucht.") : this._t("Die Eingabe konnte nicht gespeichert werden."));
+      }
     }
 
     // -------------------------------------------------------------------

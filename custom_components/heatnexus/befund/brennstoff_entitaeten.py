@@ -7,6 +7,7 @@ from datetime import date
 from enum import IntFlag
 from typing import Any
 
+from homeassistant.components.button import ButtonEntity
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
@@ -20,7 +21,8 @@ import voluptuous as vol
 
 from ..dienste import Anmelden
 from ..exceptions import mit_text
-from . import brennstoff, lagerraum
+from ..texte import sprache_des_eintrags
+from . import brennstoff, lagerraum, quellenziele
 from .abgasziele import AbgasZiel
 from .brennstofflauf import einstellung, liefern, vorgabe, vorrat_jetzt, ziele_von
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
@@ -97,6 +99,29 @@ def dienst_anmelden(anmelden: Anmelden) -> None:
         "async_lieferung_loeschen",
         required_features=[VorratMerkmal.LIEFERUNG],
     )
+
+
+class SackMerkmal(IntFlag):
+    """Merkmal der Sacktaste; `brennstoff_sack_zuruecknehmen` gilt nur dort."""
+
+    RUECKNAHME = 1
+
+
+@callback
+def dienst_anmelden_taste(anmelden: Anmelden) -> None:
+    """`brennstoff_sack_zuruecknehmen` an der Tastenplattform: ein Fehldruck von heute."""
+    anmelden(
+        "brennstoff_sack_zuruecknehmen",
+        {},
+        "async_zuruecknehmen",
+        required_features=[SackMerkmal.RUECKNAHME],
+    )
+
+
+def gewicht_text(kg: float, sprache: str) -> str:
+    """Das Sackgewicht im Namen: Punkt im Englischen, sonst Komma, ohne Nullen am Ende."""
+    text = f"{kg:g}"
+    return text if sprache == "en" else text.replace(".", ",")
 
 
 def _nicht_in_der_zukunft(tag: date | None, heute: date) -> None:
@@ -314,6 +339,66 @@ class BrennstoffEinstellung(_Lager, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         lager = self._sammler.archiv.lager(self._ziel.prefix) if self._sammler else {}
         self._speichern(lager | {self._schluessel: float(value)})
+
+
+class BrennstoffSack(_Lager, ButtonEntity):
+    """Ein Sack ist eingefüllt: Der Tageszähler der Quelle steigt um seine Masse."""
+
+    _attr_supported_features = SackMerkmal.RUECKNAHME
+
+    def __init__(self, anlage_id: str, ziel: Any, kg: float) -> None:
+        super().__init__(anlage_id, ziel)
+        self._kg = kg
+        self._attr_unique_id = quellenziele.sack_kennung(ziel.device_id, kg)
+        self._attr_translation_key = "brennstoff_sack"
+        self._attr_translation_placeholders = {"gewicht": gewicht_text(kg, "de")}
+        self._attr_extra_state_attributes = {"gewicht_kg": kg}
+
+    @property
+    def name(self) -> Any:
+        # Home Assistant setzt Platzhalter nur in seiner eigenen Sprache ein; hier die des Eintrags.
+        vorlage = super().name
+        if not isinstance(vorlage, str):
+            return vorlage
+        eintrag = getattr(getattr(self, "platform", None), "config_entry", None)
+        sprache = sprache_des_eintrags(self.hass, eintrag) if self.hass else "de"
+        text = gewicht_text(self._kg, sprache)
+        return vorlage.replace("{gewicht}", text).replace(gewicht_text(self._kg, "de"), text)
+
+    def _zaehler_setzen(self, neu: dict[str, float]) -> None:
+        if (s := self._sammler) is None:
+            return
+        for tag, wert in neu.items():
+            s.archiv.zaehler_setzen(self._ziel.prefix, tag, wert)
+        s.speichern()
+        s.aktualisieren()
+
+    async def async_press(self) -> None:
+        if (s := self._sammler) is None:
+            return
+        zaehler = s.archiv.zaehler(self._ziel.prefix)
+        self._zaehler_setzen(brennstoff.sack_buchen(zaehler, dt_util.now().date(), self._kg / 1000))
+
+    async def async_zuruecknehmen(self) -> None:
+        if (s := self._sammler) is None:
+            return
+        zaehler = s.archiv.zaehler(self._ziel.prefix)
+        neu = brennstoff.sack_zuruecknehmen(zaehler, dt_util.now().date(), self._kg / 1000)
+        if neu is None:
+            raise mit_text(ServiceValidationError, "sack_nicht_zurueck")
+        self._zaehler_setzen(neu)
+
+
+@callback
+def anmelden_taste(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
+    """Je Quelle mit Säcken eine Taste je Sackgröße."""
+    je_ziel_anmelden(
+        hass,
+        entry,
+        add,
+        quellenziele.brennstoff,
+        lambda s, z: [BrennstoffSack(s.anlage_id, z, kg) for kg in z.saecke],
+    )
 
 
 @callback

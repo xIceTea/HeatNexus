@@ -81,6 +81,10 @@ const HILFE_WAERMEPUMPE =
 const HILFE_PFLEGE =
   "Die Steuerung zählt die Betriebsstunden bis zur nächsten Pflege herunter. Sobald ein Jahr Verlauf vorliegt, beruht das Datum auf den Betriebsstunden des Vorjahrs je Kalendertag. So fällt der Sommer heraus. Sonst beruht es auf der Abnahme der letzten 14 Tage. Ein Sprung des Zählers nach oben gilt als erledigte Pflege. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
 
+// Reinigung einer Wärmequelle nach Betriebsstunden, die HeatNexus selbst zählt.
+const HILFE_LAUFZEIT =
+  "HeatNexus zählt die Betriebsstunden selbst, und zwar nur die Zeit, in der die Wärmelieferung der Quelle an ist. Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Den Rest überträgst du einmal vom Gerät, danach setzt „Reinigung erledigt“ ihn auf das Intervall. Das Datum beruht auf der Abnahme der letzten 14 Tage.";
+
 const HILFE_KAMINKEHRER =
   "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.";
 
@@ -204,11 +208,17 @@ export const BefundMixin = (Basis) =>
       return this._dezimal(Number.isInteger(Number(wert)) ? zahl(wert, 0) : zahl(wert, stellen));
     }
 
+    /** Eine Pflege, deren Betriebsstunden HeatNexus selbst zählt; ohne Rest kennt nur die Eingabe sie. */
+    _befundNachLaufzeit(b) {
+      return Boolean((b.angaben || {}).laufzeit || (b.eingabe || {}).rest);
+    }
+
     _befundTitel(b) {
       return this._t(TITEL[b.art] || b.art);
     }
 
     _befundHilfe(b) {
+      if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
       const hilfe = HILFE[b.art] ? this._t(HILFE[b.art]) : "";
       const einstellungen = (b.vergleich || {}).einstellungen || [];
       if (!hilfe || !einstellungen.length) return hilfe;
@@ -602,6 +612,7 @@ export const BefundMixin = (Basis) =>
       if (b.grund === "energie") return this._t("Braucht Kesselleistung und Nennleistung.");
       if (b.grund === "vorrat") return this._t("Dafür fehlt der Vorrat im Lager. Er lässt sich hier eintragen.");
       if (b.grund === "o2") return this._t("Braucht ein O2-Signal im Modulationsbetrieb.");
+      if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Reinigung erledigt“ sie auf das Intervall.");
       if (b.grund === "pflege") return this._t("Die Steuerung meldet keinen Restwert.");
       if (b.grund === "zuletzt") return this._t("Dafür fehlt das Datum der letzten Pflege. Es lässt sich hier nachtragen.");
       if ((b.angaben || {}).ueber_jahr) return this._t("Fällig in mehr als einem Jahr.");
@@ -674,7 +685,8 @@ export const BefundMixin = (Basis) =>
         [b.art === "pufferlage" ? a.trend : null, "Trend", (w) => this._tMit("{k}\u202fK je Stunde", { k: this._befundZahl(w) })],
         [b.art === "pufferlage" ? a.minuten : null, "Bis zur Schwelle bei gleichem Trend", (w) => this._tMit("etwa {n}\u202fmin", { n: w })],
         [b.art === "pufferlage" ? a.anforderung : null, "Anforderung", (w) => this._t(w ? "läuft" : "keine")],
-        [a.rest_h, "Rest laut Steuerung", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
+        [a.rest_h, a.laufzeit ? "Rest nach gezählter Laufzeit" : "Rest laut Steuerung", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
+        [a.laufzeit ? a.intervall_h : null, "Reinigung alle", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
         [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
         // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.
         [a.zuletzt && !(a.erledigt || []).length ? kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) : null, "Zuletzt erledigt", (w) => w],

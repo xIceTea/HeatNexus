@@ -74,4 +74,10 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
             for teil, e in alle
             if e.get("bereich") == "button" and e.get("adresse") == BEHAELTER_BEFUELLT
         ],
+        # Je Sackgröße einer Wärmequelle eine Taste; ein Druck bucht einen Sack.
+        "saecke": [
+            {"entity": e["entity_id"], "titel": e["name"], "geraet": teil.get("kennung")}
+            for teil, e in alle
+            if e.get("bereich") == "button" and e.get("uebersetzung") == "brennstoff_sack"
+        ],
     }

@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 
 from .befund.brennstoff_entitaeten import anmelden_number, dienst_anmelden
+from .befund.pflege_entitaeten import anmelden_zahl as pflege_rest_anmelden
 from .dienste import an_der_plattform_anmelden
 from .entity import WindhagerEntity, async_setup_entities
 from .exceptions import mit_text
@@ -31,6 +32,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     """Set up Windhager numbers from a config entry."""
     async_setup_entities(hass, entry, async_add_entities, {"number": WindhagerNumber})
     anmelden_number(hass, entry, async_add_entities)
+    pflege_rest_anmelden(hass, entry, async_add_entities)
     an_der_plattform_anmelden(dienst_anmelden)
 
 

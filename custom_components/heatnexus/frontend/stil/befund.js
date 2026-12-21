@@ -126,6 +126,14 @@ export const BEFUND = `
   /* Ein Wert der Steuerung neben dem Vorrat: dieselbe Kachel, die Zahl eine Stufe kleiner. */
   .befund-kachelwert { font-size: var(--hn-schrift-14); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
   .befund-lagertasten { flex-wrap: wrap; gap: 8px; margin-top: 0; padding-top: 12px; }
+  /* Sacktasten einer Wärmequelle: Buchen und Rücknahme als ein Paar, die Rücknahme leise. */
+  .befund-saecke { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+  .befund-sack { display: inline-flex; min-width: 0; }
+  .befund-sack > .zp-taste:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .zp-taste.befund-sackzurueck {
+    padding: 7px 10px; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; color: var(--hn-gedaempft);
+  }
+  .zp-taste.befund-sackzurueck:hover { color: var(--hn-text); }
   .befund-lagersatz { margin-top: 10px; }
   /* Die Spur der Kachel: derselbe Rahmen wie in den Zeitprogrammen, flach und ohne Schrift. */
   .zp-rahmen.befund-klein { display: block; margin-top: auto; padding: 2px; border-radius: var(--hn-radius-feld); }

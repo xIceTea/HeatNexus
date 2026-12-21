@@ -2076,5 +2076,20 @@
   "Ist {ist} → neu {neu}": "Now {ist} → new {neu}",
   "Wird übertragen …": "Transferring …",
   "Der Wert ist keine Zahl.": "The value is not a number.",
-  "Der Betrag muss über null liegen.": "The amount must be above zero."
+  "Der Betrag muss über null liegen.": "The amount must be above zero.",
+  "Sack mit {kg}\u202fkg gebucht.": "Bag of {kg}\u202fkg booked.",
+  "Sack mit {kg}\u202fkg zurückgenommen.": "Bag of {kg}\u202fkg taken back.",
+  "Einen Sack mit {kg}\u202fkg zurücknehmen": "Take back one bag of {kg}\u202fkg",
+  "Heute ist kein Sack dieser Größe gebucht.": "No bag of this size was booked today.",
+  "Rest eintragen": "Enter remaining hours",
+  "Rest": "Remaining",
+  "Die Betriebsstunden bis zur nächsten Reinigung, wie sie das Gerät zeigt. Eine Reinigung wird dabei nicht eingetragen.": "The operating hours until the next cleaning, as shown on the appliance. This does not record a cleaning.",
+  "Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf {h}\u202fh.": "Record the cleaning as done today? The remaining hours then return to {h}\u202fh.",
+  "Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf dem Intervall.": "Record the cleaning as done today? The remaining hours then return to the interval.",
+  "Eintragen": "Record",
+  "HeatNexus zählt die Betriebsstunden selbst, und zwar nur die Zeit, in der die Wärmelieferung der Quelle an ist. Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Den Rest überträgst du einmal vom Gerät, danach setzt „Reinigung erledigt“ ihn auf das Intervall. Das Datum beruht auf der Abnahme der letzten 14 Tage.": "HeatNexus counts the operating hours itself, and only the time in which the heat source's heat delivery is on. Periods without Home Assistant are missing. Newer FireWIN calculate cleaning from the amount of fuel, so the counter is an approximation. You transfer the remaining hours once from the appliance; after that, “Cleaning done” resets them to the interval. The date is based on the decrease over the last 14 days.",
+  "Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Reinigung erledigt“ sie auf das Intervall.": "The operating hours until cleaning are missing. You can enter them here. After a cleaning, “Cleaning done” sets them to the interval.",
+  "Rest fehlt": "Remaining hours missing",
+  "Rest nach gezählter Laufzeit": "Remaining by counted run time",
+  "Reinigung alle": "Cleaning every"
 }
