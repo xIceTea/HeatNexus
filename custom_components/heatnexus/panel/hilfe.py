@@ -90,7 +90,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"betriebsphase|betriebszustand",
-        "Was der Kessel gerade tut — von Standby über Vorspülen, Zündphase und Stabilisierung bis Modulation und Ausbrand.",
+        "Was der Kessel gerade tut — von Standby über Vorspülen, Zündphase und Stabilisierung bis Modulation und Ausbrand.\n\nBei „Brenner gesperrt“ heizt der Kessel nicht, auch wenn Wärme gebraucht wird. Mögliche Gründe sind eine Alarm-Meldung, der Festbrennstoff- oder Pufferbetrieb, eine laufende Brennstoffzuführung oder die Einstellung „Brenner sperren“ in der Serviceebene. Meldungen der Anlage stehen im Reiter Übersicht.",
         ("2/1",),
     ),
     (
@@ -163,7 +163,7 @@ HILFE_KARTEN = {
     ),
     "Heizkreise": (
         "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und "
-        "der Sollwert. Ein am Thermostat gesetzter Wert gilt befristet und "
+        "der Sollwert. Ein am Thermostat gesetzter Wert gilt 3 Stunden und "
         "stellt danach von selbst zurück; die Zeitprogramme bleiben unberührt."
     ),
     "Warmwasser": (

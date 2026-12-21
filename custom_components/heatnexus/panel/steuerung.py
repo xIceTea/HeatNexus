@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import contextlib
 import re
 from typing import Any
@@ -74,18 +75,27 @@ def bereitet_warmwasser(entitaeten: list[dict[str, Any]]) -> bool:
     return False
 
 
-def warmwasser_zeilen(entitaeten: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt."""
-    if not bereitet_warmwasser(entitaeten):
+def warmwasser_zeilen(teile: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt.
+
+    Den Anlagenteil nennt eine Zeile nur, wenn ihr Titel mehrfach vorkommt.
+    """
+    if not bereitet_warmwasser([e for teil in teile for e in teil["entitaeten"]]):
         return []
-    return [
-        {"entity": e["entity_id"], "titel": e["name"]}
-        for e in entitaeten
+    zeilen = [
+        {"entity": e["entity_id"], "titel": e["name"], "anlagenteil": teil["name"]}
+        for teil in teile
+        for e in teil["entitaeten"]
         if e["kategorie"] is None
         and e["bereich"] != "climate"
         and not e.get("abgeleitet")
         and trifft(e, WARMWASSER, *WARMWASSER_SCHLUESSEL)
     ][:WARMWASSER_MAX]
+    titel = Counter(zeile["titel"] for zeile in zeilen)
+    for zeile in zeilen:
+        if titel[zeile["titel"]] == 1:
+            del zeile["anlagenteil"]
+    return zeilen
 
 
 def _ladeschwelle(entitaeten: list[dict[str, Any]]) -> dict[str, Any]:

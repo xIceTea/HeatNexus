@@ -26,3 +26,9 @@ export function kesselzustand(beschreibung, zustand) {
   }
   return null;
 }
+
+/** Ob `stand` an der Betriebsphase dieses Kessels „Brenner gesperrt“ oder „Gerät gesperrt“ heißt. */
+export function phaseGesperrt(beschreibung, entity, stand) {
+  if (!beschreibung || !entity || beschreibung.phase !== entity) return false;
+  return (beschreibung.regeln || []).some((regel) => regel.quelle === "phase" && regel.wenn.includes(stand));
+}

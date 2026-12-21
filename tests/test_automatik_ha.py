@@ -1326,6 +1326,38 @@ async def test_zur_wahl_stehen_fremde_thermostate_waermequellen_und_wetter_mit_v
     assert {"weather.tage", "weather.home"} <= wetter
 
 
+async def test_als_raum_steht_von_heatnexus_nur_die_raumtemperatur_zur_wahl(hass, szenario):
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    sz = await szenario(zeit=None, einrichten=False)
+    temperatur = {"device_class": "temperature", "unit_of_measurement": "°C"}
+
+    def eigen(name: str, kennung: str) -> str:
+        eintrag = er.async_get(hass).async_get_or_create(
+            "sensor", DOMAIN, kennung, suggested_object_id=name
+        )
+        hass.states.async_set(eintrag.entity_id, "50.0", temperatur)
+        return eintrag.entity_id
+
+    raum = eigen("hk_raumtemperatur_ist", "SN9-2-0-1-0")
+    fremde = {
+        eigen("kessel_abgastemperatur", "SN9-60-0-11-0"),
+        eigen("kesseltemperatur_ist", "SN9-60-0-7-0"),
+        eigen("automatik_gedaempft", "SN9-2-0-automatik-gedaempft"),
+    }
+    hass.states.async_set("sensor.kueche_temperatur", "20.0", temperatur)
+    _thermostat(hass, "climate.zimmer", 20.4, 20.5)
+
+    ergebnis = (await sz.senden(type="heatnexus/automatik/kandidaten"))["result"]
+
+    kennungen = [e["entity_id"] for e in ergebnis["temperatur"]]
+    assert {raum, "sensor.kueche_temperatur"} <= set(kennungen)
+    assert not fremde & set(kennungen)
+    assert kennungen[0] == "climate.zimmer"
+
+
 async def test_eine_waermequelle_nennt_in_der_wahl_ihre_bauart(hass, szenario, monkeypatch):
     from custom_components.heatnexus import waermequelle
 

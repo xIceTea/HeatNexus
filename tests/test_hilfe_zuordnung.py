@@ -98,6 +98,7 @@ def test_die_betriebsphase_erklaert_nur_den_kessel(panel):
     daten = _daten(panel, kessel, waermepumpe)
 
     assert "Vorspülen" in _text_zu(daten, "Betriebsphase")
+    assert "„Brenner gesperrt“" in _text_zu(daten, "Betriebsphase")
     assert not _text_zu(daten, "Betriebsphase E-Heizung")
     assert not _text_zu(daten, "Betriebszustand")
 

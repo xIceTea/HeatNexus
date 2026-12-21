@@ -2094,5 +2094,9 @@
   "Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Reinigung erledigt“ sie auf das Intervall.": "The operating hours until cleaning are missing. You can enter them here. After a cleaning, “Cleaning done” sets them to the interval.",
   "Rest fehlt": "Remaining hours missing",
   "Rest nach gezählter Laufzeit": "Remaining by counted run time",
-  "Reinigung alle": "Cleaning every"
+  "Reinigung alle": "Cleaning every",
+  "Was der Kessel gerade tut — von Standby über Vorspülen, Zündphase und Stabilisierung bis Modulation und Ausbrand.\n\nBei „Brenner gesperrt“ heizt der Kessel nicht, auch wenn Wärme gebraucht wird. Mögliche Gründe sind eine Alarm-Meldung, der Festbrennstoff- oder Pufferbetrieb, eine laufende Brennstoffzuführung oder die Einstellung „Brenner sperren“ in der Serviceebene. Meldungen der Anlage stehen im Reiter Übersicht.": "What the boiler is doing right now - from standby through pre-purge, ignition and stabilisation to modulation and burnout.\n\nWith “Burner locked” the boiler does not heat, even if heat is needed. Possible reasons are an alarm message, solid fuel or buffer mode, a running fuel feed or the setting “Lock burner” at the service level. Messages from the system are shown on the Overview tab.",
+  "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und der Sollwert. Ein am Thermostat gesetzter Wert gilt 3 Stunden und stellt danach von selbst zurück; die Zeitprogramme bleiben unberührt.": "Per circuit the measured room temperature, the current mode and the setpoint. A value set at the thermostat applies for 3 hours and then returns by itself; the time programs stay untouched.",
+  "Änderung gilt {stunden} Stunden": "Change applies for {stunden} hours",
+  "Änderung gilt {stunden} Stunden, danach wieder {betriebswahl}": "Change applies for {stunden} hours, then back to {betriebswahl}"
 }
