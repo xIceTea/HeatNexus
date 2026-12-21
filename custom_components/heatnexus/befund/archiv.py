@@ -40,6 +40,12 @@ SCHALT_JE_TAG = 3
 NACHBAR_H = 2
 
 
+def zeitpunkt(text: str, bezug: datetime) -> datetime:
+    """Ein gespeicherter Zeitpunkt; ältere Archive führen Ortszeit ohne Zone, dann gilt die von `bezug`."""
+    zeit = datetime.fromisoformat(text)
+    return zeit if zeit.tzinfo else zeit.replace(tzinfo=bezug.tzinfo)
+
+
 def _schluessel(zeit: datetime) -> str:
     return zeit.strftime(STUNDE)
 
@@ -379,7 +385,8 @@ class Archiv:
             "kesselzaehler",
         ):
             setattr(archiv, name, _verschachtelt(roh.get(name)))
-        archiv.lauf_offen = _offene_laeufe(roh.get("lauf_offen"))
+        # Bis 1.17 `lauf_offen` ohne Zone; eine ältere Fassung bräche an Zeiten mit Zone ab.
+        archiv.lauf_offen = _offene_laeufe(roh.get("laeufe_offen", roh.get("lauf_offen")))
         archiv.umstellungen = _umstellungen(roh.get("umstellungen"))
         archiv.nachgerechnet = _nachrechenstand(roh.get("nachgerechnet"))
         archiv._lieferungen_kennzeichnen()
@@ -426,7 +433,7 @@ class Archiv:
             "wp_lauf": self.wp_lauf,
             "kessellauf": self.kessellauf,
             "kesselzaehler": self.kesselzaehler,
-            "lauf_offen": self.lauf_offen,
+            "laeufe_offen": self.lauf_offen,
             "umstellungen": self.umstellungen,
         }
 
@@ -475,18 +482,23 @@ class Archiv:
         stunden.setdefault(kennung, {})[schluessel] = verdichten(messungen)
 
     def kessel_lauf(
-        self, kessel: str, zeit: datetime, laeuft: bool | None, mindest: float | None = None
+        self,
+        kessel: str,
+        zeit: datetime,
+        laeuft: bool | None,
+        mindest: float | None = None,
+        luecke: timedelta = LAUF_LUECKE,
     ) -> None:
         """Ein Takt des Brenners; ein Lauf endet mit dem ersten Takt ohne Leistung.
 
-        Ohne Angabe bleibt alles, wie es ist. Fehlen Takte länger als `LAUF_LUECKE`, endet ein
+        Ohne Angabe bleibt alles, wie es ist. Fehlen Takte länger als `luecke`, endet ein
         offener Lauf beim letzten gesehenen Takt.
         """
         if laeuft is None:
             return
         offen = self.lauf_offen.get(kessel)
-        zuletzt = datetime.fromisoformat(offen["zuletzt"]) if offen else None
-        if offen and zuletzt is not None and zeit - zuletzt > LAUF_LUECKE:
+        zuletzt = zeitpunkt(offen["zuletzt"], zeit) if offen else None
+        if offen and zuletzt is not None and zeit - zuletzt > luecke:
             self._lauf_schliessen(kessel, offen, zuletzt)
             offen = None
         if laeuft:
@@ -499,7 +511,7 @@ class Archiv:
 
     def _lauf_schliessen(self, kessel: str, offen: dict[str, Any], ende: datetime) -> None:
         self.lauf_offen.pop(kessel, None)
-        beginn = datetime.fromisoformat(offen["beginn"])
+        beginn = zeitpunkt(offen["beginn"], ende)
         minuten = round((ende - beginn).total_seconds() / 60)
         tag = self.kessellauf.setdefault(kessel, {}).setdefault(beginn.date().isoformat(), {})
         lauf = [beginn.strftime("%H:%M"), minuten, offen.get("mindest")]
@@ -528,9 +540,9 @@ class Archiv:
             lauf[3:] = [alt | merkmale]
 
     def laeufe(self, kessel: str) -> dict[str, list[list[Any]]]:
-        """Brennerläufe je Tag, als Kopie."""
+        """Brennerläufe je Tag, als Kopie; ohne negative Dauer aus einer früheren Zeitumstellung."""
         return {
-            tag: [list(lauf) for lauf in v.get("laeufe", [])]
+            tag: [list(lauf) for lauf in v.get("laeufe", []) if lauf[1] >= 0]
             for tag, v in sorted(self.kessellauf.get(kessel, {}).items())
         }
 

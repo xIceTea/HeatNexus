@@ -11,6 +11,7 @@ import asyncio
 from collections import Counter
 from collections.abc import Callable, Iterable
 import copy
+from datetime import datetime
 import logging
 import time
 
@@ -142,6 +143,8 @@ class WindhagerHttpClient(
         # Ob Einzeladressen über `datapoint` statt `lookup` zu lesen sind; offen bis zur ersten Antwort.
         self._datapoint_statt_lookup: bool | None = None
         self._letzte_werte: dict[str, str | None] = {}
+        # Wann jeder Wert zuletzt von der Steuerung kam, in UTC; ein stehen gebliebener Wert ist älter.
+        self.gelesen: dict[str, datetime] = {}
         self._letzte_objekte: dict = {}
         self._letzte_meldungen: dict[str, str] = {}
         # Knoten mit Meldung, die in der letzten Antwort aus `/1` fehlten.

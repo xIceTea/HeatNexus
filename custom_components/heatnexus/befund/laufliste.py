@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import time
 from typing import Any
 
+from homeassistant.util import dt as dt_util
+
 from .. import geraete
 from ..client.gemeinsam import alarmcode_stoerung
-from ..helpers import brennerphase, geraeteklassen, get_oid_raw, get_oid_value
+from ..helpers import brennerphase, geraeteklassen, get_oid_raw, get_oid_value, parse_value
 from .archiv import Archiv
-from .kessellauf import Takt, Verfolger
+from .kessellauf import Takt, Verfolger, lauf_luecke
 from .messgrundlage import abgerufen, im_abruf, zuletzt_gestellt
 
 PHASE = "/2/1/0"
@@ -44,8 +46,28 @@ def _hoechstlaufzeit(coordinator: Any, prefix: str) -> float | None:
     return abgerufen(coordinator, prefix, grenzen[int(stufe)])
 
 
+def _gelesen(coordinator: Any, prefix: str, adresse: str) -> tuple[datetime, float] | None:
+    """Der zuletzt gelesene Wert mit seinem Zeitpunkt; `None`, solange die Steuerung keinen lieferte.
+
+    Die Ortszeit trägt einen festen Abstand zu UTC, damit Dauern auch über eine Zeitumstellung stimmen.
+    """
+    oid, client = f"{prefix}{adresse}", coordinator.client
+    zeit = getattr(client, "gelesen", {}).get(oid)
+    # Aus dem Client, nicht aus dem Bestand: Während eines Abrufs passte dessen Wert noch nicht zur Zeit.
+    wert = parse_value(client.gemeldeter_wert(oid), float, oid) if zeit else None
+    if zeit is None or wert is None:
+        return None
+    ort = dt_util.as_local(zeit)
+    return ort.replace(tzinfo=timezone(ort.utcoffset() or timedelta(0))), wert
+
+
+def _abstand(coordinator: Any, prefix: str, adresse: str) -> timedelta:
+    """Planmäßiger Abstand zwischen zwei Abrufen dieser Adresse."""
+    return coordinator.client.leseabstand(f"{prefix}{adresse}")
+
+
 def _takt(
-    coordinator: Any, prefix: str, phase: float, zeit: datetime, frisch: bool, mindest: float | None
+    coordinator: Any, prefix: str, phase: float, zeit: datetime, mindest: float | None
 ) -> Takt:
     # Den Alarmcode meldet der Befund selbst an; im Schongang liefert ihn der Störspeicher.
     alarm = get_oid_value(coordinator, ALARMCODE, prefix)
@@ -53,12 +75,12 @@ def _takt(
     return Takt(
         zeit=zeit,
         phase=int(phase),
-        frisch=frisch,
+        abstand=_abstand(coordinator, prefix, PHASE),
         temperatur=abgerufen(coordinator, prefix, TEMPERATUR),
-        alarm=int(alarm) if alarm is not None and alarmcode_stoerung(alarm) else None,
+        alarm=None if alarm is None else int(alarm) if alarmcode_stoerung(alarm) else 0,
         brennerphase=brennerphase(roh) if im_abruf(coordinator, prefix, BETRIEBSZUSTAND) else None,
         grenze_min=_hoechstlaufzeit(coordinator, prefix),
-        gestellt_vor=zuletzt_gestellt(getattr(coordinator, "client", None), time.monotonic()),
+        gestellt_vor=zuletzt_gestellt(coordinator.client, prefix, time.monotonic()),
         mindest=mindest,
         zuendet_selbst=bool(der_baureihe(coordinator, prefix, "lauf")),
     )
@@ -84,15 +106,20 @@ def messen(
     archiv: Archiv,
     verfolger: dict[str, Verfolger],
     kessel: list[str],
-    zeit: datetime,
-    frisch: bool,
     mindest: float | None,
 ) -> None:
-    """Je Kessel einen Takt: aus `2/1` Betriebsphase, ohne sie wie bisher aus `0/9` Kesselleistung."""
+    """Je Kessel einen Takt: aus `2/1` Betriebsphase, ohne sie wie bisher aus `0/9` Kesselleistung.
+
+    Es zählt der Zeitpunkt des Abrufs: Ein stehen gebliebener Wert verlängert keinen Lauf.
+    """
     for p in kessel:
-        if (phase := abgerufen(coordinator, p, PHASE)) is not None:
-            takt = _takt(coordinator, p, phase, zeit, frisch, mindest)
+        adresse = PHASE if im_abruf(coordinator, p, PHASE) else LEISTUNG
+        if (abruf := _gelesen(coordinator, p, adresse)) is None:
+            continue
+        zeit, wert = abruf
+        if adresse == PHASE:
+            takt = _takt(coordinator, p, wert, zeit, mindest)
             verfolger.setdefault(p, Verfolger()).takt(archiv, p, takt)
-        elif not im_abruf(coordinator, p, PHASE):
-            leistung = get_oid_value(coordinator, LEISTUNG, p)
-            archiv.kessel_lauf(p, zeit, None if leistung is None else leistung > 0, mindest)
+        else:
+            luecke = lauf_luecke(_abstand(coordinator, p, LEISTUNG))
+            archiv.kessel_lauf(p, zeit, wert > 0, mindest, luecke)

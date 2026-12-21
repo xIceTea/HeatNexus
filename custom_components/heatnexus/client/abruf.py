@@ -576,6 +576,7 @@ class AbrufMixin:
         """
         plan = self.abrufplan if nur_plan else None
         misslungen: set[str] = set()
+        jetzt = dt_util.utcnow()
         for oid, wert in ergebnisse:
             if wert is FEHLGESCHLAGEN:
                 misslungen.add(oid)
@@ -586,6 +587,7 @@ class AbrufMixin:
                 continue
             verloren = wert is None and self._letzte_werte.get(oid) is not None
             self._letzte_werte[oid] = wert
+            self.gelesen[oid] = jetzt
             if verloren and oid not in self._abgemeldet:
                 self._rest.add(oid)
             else:
@@ -872,6 +874,10 @@ class AbrufMixin:
     def _abstand_s(self) -> float:
         """Abstand zweier Durchläufe: unter dem Budget der gerechnete, sonst das Intervall."""
         return (self._unter_budget and self.zugriffsprotokoll.abstand_s) or self.update_interval
+
+    def leseabstand(self, oid: str) -> timedelta:
+        """Planmäßiger Abstand zwischen zwei Abrufen einer Adresse."""
+        return timedelta(seconds=self._takte().get(self.abrufklasse(oid), 1) * self._abstand_s())
 
     def abrufumfang(self) -> dict:
         """Anfragen je Durchlauf aus dem Abrufplan, je Klasse und je Gerät; dazu die gemessenen."""

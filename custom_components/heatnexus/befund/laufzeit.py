@@ -313,8 +313,6 @@ class Sammler:
         self._umstellungen = messgrundlage.Umstellungen()
         # Je Kessel die laufende Phase; nur im Speicher, ein Neustart beginnt von vorn.
         self._verfolger: dict[str, kessellauf.Verfolger] = {}
-        # Der Wertebestand des letzten Abrufs; jeder Abruf liefert einen neuen.
-        self._bestand: Any = None
         # Je Puffer die Temperaturen der letzten halben Stunde; nur im Speicher.
         self._puffer: dict[str, Any] = {}
         # Im Sparbestand abgewählte Teile: Sie melden nichts zum Abruf an, der Befund meldet keinen Hinweis.
@@ -488,7 +486,7 @@ class Sammler:
             zaehler = {"starts": self._wert(p, STARTS), "bh": self._wert(p, BH), "kw": kw}
             zaehler["stoerung"] = bool(alarmcode_stoerung(self._wert(p, ALARMCODE)))
             geschlossen |= self.archiv.messen_kessel(p, zeit, zaehler)
-        self._laeufe_messen(zeit)
+        self._laeufe_messen()
         self._schritt(
             "kesselzaehler",
             lambda: laufliste.zaehler_messen(
@@ -556,14 +554,12 @@ class Sammler:
     @callback
     def _abgerufen(self) -> None:
         """Zündung und Ausbrand dauern Minuten; der Takt des Befunds wäre dafür zu grob."""
-        self._laeufe_messen(dt_util.now().replace(tzinfo=None))
+        self._laeufe_messen()
         self._pflege_pruefen()
 
-    def _laeufe_messen(self, zeit: datetime) -> None:
+    def _laeufe_messen(self) -> None:
         """Die Phase jedes Kessels fortschreiben; neu ist sie nur mit einem neuen Abruf."""
         c = self.coordinator
-        bestand = (c.data or {}).get("oids")
-        frisch, self._bestand = bestand is not self._bestand, bestand
         self._schritt(
             "laufliste",
             lambda: laufliste.messen(
@@ -571,8 +567,6 @@ class Sammler:
                 self.archiv,
                 self._verfolger,
                 kessel_mit_startzaehler(c),
-                zeit,
-                frisch,
                 self._mindestlaufzeit(),
             ),
             None,

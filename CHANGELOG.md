@@ -21,6 +21,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: „Laufzeit je Start“ zeigt abgerufene Blockade- und Abbruchzähler je Woche (ab BioWIN 2).
 - BioWIN, PuroWIN: Eine Kachel zeigt die höchste Kesseltemperatur der letzten Heiztage (ab BioWIN 2).
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
+- BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 
 **Oberfläche**
 - An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.

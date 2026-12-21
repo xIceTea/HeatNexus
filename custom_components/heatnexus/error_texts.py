@@ -53,6 +53,11 @@ def klartext(code: int, sprache: str) -> str | None:
     return None
 
 
+def ist_alarm(code: int) -> bool:
+    """Ob die Steuerung den Code als Alarm meldet, nicht als Fehler oder Info."""
+    return f"AL{code}" in _table("de")
+
+
 @lru_cache(maxsize=len(SPRACHEN))
 def _table(sprache: str = "de") -> dict:
     if sprache not in SPRACHEN:

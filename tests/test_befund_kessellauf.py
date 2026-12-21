@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+import json
+import re
 
 import pytest
 
-from .conftest import load_standalone
+from .conftest import COMPONENT_DIR, load_standalone
 
 START = datetime(2026, 10, 1, 6, 0)
 K = "/1/60/0"
@@ -107,6 +109,45 @@ def test_der_alarmcode_kommt_spaeter_als_die_phase(ablauf, spaeter, ursache):
     assert ablauf.merkmale().get("ursache") == ursache
 
 
+@pytest.mark.parametrize("code", [298, 324, 327, 520, 524, 581, 4999])
+def test_ein_hinweis_am_ende_ist_keine_stoerung(ablauf, code):
+    """Wartung, Reinigung oder ein unbekannter Code sperren den Brenner nicht."""
+    ablauf.phase(MODULATION, 30).phase(MODULATION, 30, alarm=code).phase(AUSBRAND, 10, alarm=code)
+    ablauf.phase(STANDBY, 1, alarm=code)
+    assert "ursache" not in ablauf.merkmale()
+
+
+@pytest.mark.parametrize("code", [18, 133, 346, 582])
+def test_eine_meldung_die_den_brenner_sperrt_ist_eine_stoerung(ablauf, code):
+    ablauf.phase(MODULATION, 30).phase(AUSBRAND, 10, alarm=code).phase(STANDBY, 1, alarm=code)
+    assert ablauf.merkmale()["ursache"] == "stoerung"
+
+
+def test_die_sperrenden_meldungen_stehen_so_in_den_texten_der_steuerung(module):
+    """Fehler und Infos zählen nur, wenn ihr Text den Brenner sperrt oder den Ausbrand nennt."""
+    pfad = COMPONENT_DIR / "error_texts_de.json"
+    tabelle = json.loads(pfad.read_text(encoding="utf-8"))
+    sperrt = re.compile(r"Brenner (?:wird )?gesperrt|Kessel geht in den Ausbrand")
+    gefunden = {
+        int(code[2:])
+        for code, texte in tabelle.items()
+        if not code.startswith("AL") and sperrt.search(" ".join(texte.values()))
+    }
+    assert gefunden == module[1].BRENNER_GESPERRT
+
+
+@pytest.mark.parametrize("minuten", [0, 10])
+def test_eine_meldung_von_vor_dem_neustart_ist_keine_stoerung(ablauf, minuten):
+    """Ob sie schon im Lauf anstand, ist nach dem Neustart unbekannt."""
+    ablauf.phase(MODULATION, 30).neustart(minuten=minuten).phase(STANDBY, 5, alarm=129)
+    assert "ursache" not in ablauf.merkmale()
+
+
+def test_eine_meldung_nach_dem_neustart_ist_eine_stoerung(ablauf):
+    ablauf.phase(MODULATION, 30).neustart(minuten=5).phase(STANDBY, 1).phase(STANDBY, 5, alarm=129)
+    assert ablauf.merkmale()["ursache"] == "stoerung"
+
+
 def test_eine_meldung_von_vor_dem_lauf_hat_ihn_nicht_beendet(ablauf):
     ablauf.phase(MODULATION, 30, alarm=175).phase(STANDBY, 5, alarm=175)
     assert ablauf.merkmale().get("ursache") is None
@@ -118,6 +159,45 @@ def test_umstellung_kurz_vor_dem_ende_der_modulation(ablauf, vor, ursache):
     ablauf.phase(MODULATION, 30).phase(AUSBRAND, 0.5, gestellt_vor=gestellt)
     ablauf.phase(AUSBRAND, 15, gestellt_vor=timedelta(hours=1)).phase(STANDBY, 1)
     assert ablauf.merkmale().get("ursache") == ursache
+
+
+def test_nach_ausgefallenen_abrufen_zaehlt_keine_aeltere_umstellung(ablauf):
+    ablauf.phase(MODULATION, 30)
+    ablauf.zeit += timedelta(minutes=12)
+    ablauf.phase(AUSBRAND, 10, gestellt_vor=timedelta(minutes=16)).phase(STANDBY, 1)
+    assert "ursache" not in ablauf.merkmale()
+
+
+def test_seltene_abrufe_zerlegen_keinen_lauf(module):
+    """Im Schongang liegen über 20 Minuten zwischen zwei Abrufen; das ist kein Ausfall."""
+    ablauf = Ablauf(module, abruf_s=1260)
+    abstand = timedelta(seconds=1260)
+    ablauf.phase(MODULATION, 126, abstand=abstand).phase(STANDBY, 21, abstand=abstand)
+    assert [lauf[1] for lauf in ablauf.laeufe()] == [126]
+
+
+def test_ein_offener_lauf_aus_einem_alten_archiv_laeuft_weiter(module):
+    """Ältere Archive führen Ortszeit ohne Zone."""
+    archiv, kl = module
+    offen = {K: {"beginn": "2026-10-01T06:00:00", "zuletzt": "2026-10-01T06:30:00"}}
+    alt = archiv.Archiv.aus_dict({"lauf_offen": offen})
+    verfolger, sommer = kl.Verfolger(), timezone(timedelta(hours=2))
+    for minute, phase in ((35, MODULATION), (40, STANDBY)):
+        zeit = START.replace(minute=minute, tzinfo=sommer)
+        verfolger.takt(alt, K, kl.Takt(zeit=zeit, phase=phase))
+    assert alt.laeufe(K) == {"2026-10-01": [["06:00", 40, None]]}
+
+
+def test_eine_aeltere_fassung_findet_keinen_offenen_lauf_mit_zone(ablauf):
+    """Bis 1.17 rechnet sie ohne Zone und bräche daran bei jedem Takt ab."""
+    ablauf.phase(MODULATION, 10)
+    assert "lauf_offen" not in ablauf.archiv.als_dict()
+
+
+def test_ein_alter_lauf_mit_negativer_dauer_faellt_weg(module):
+    tag = {"laeufe": [["02:30", -20, None], ["09:00", 45, None]]}
+    alt = module[0].Archiv.aus_dict({"kessellauf": {K: {"2026-10-25": tag}}})
+    assert alt.laeufe(K) == {"2026-10-25": [["09:00", 45, None]]}
 
 
 def test_ein_unbeobachtetes_ende_hat_keine_ursache(ablauf):
@@ -189,14 +269,6 @@ def test_eine_luecke_an_einem_wechsel_kostet_nur_diese_dauer(ablauf):
     ablauf.zeit += timedelta(minutes=2)
     ablauf.phase(MODULATION, 60).phase(AUSBRAND, 12).phase(STANDBY, 2)
     assert ablauf.merkmale() == {"ausbrand": 12.0}
-
-
-def test_der_takt_des_befunds_ist_kein_neuer_abruf(module):
-    """Zwischen den Abrufen sieht der Befund alte Werte; sie machen die Lücke nicht kleiner."""
-    ablauf = Ablauf(module)
-    ablauf.phase(VORSPUELEN, 3).phase(ZUENDUNG, 6).phase(ZUENDUNG, 4, frisch=False)
-    ablauf.phase(MODULATION, 60).phase(STANDBY, 1)
-    assert ablauf.merkmale() == {}
 
 
 def test_ein_neustart_im_ausbrand_ergibt_keine_dauer(ablauf):
