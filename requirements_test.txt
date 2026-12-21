@@ -25,3 +25,5 @@ ruff>=0.8
 # Braucht **Python 3.14** (Vorgabe von HA 2026.7). Beim Anheben beide Zahlen
 # zusammen bewegen, dazu `python-version` in `.github/workflows/tests.yml`.
 pytest-homeassistant-custom-component==0.13.348
+# habluetooth 10 entfernt `recover_adapter`, das die HA-Testumgebung beim Aufbau ersetzt.
+habluetooth<10
