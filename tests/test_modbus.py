@@ -121,16 +121,27 @@ class Anlage:
         c.modbus_typen = dict(TYPEN)
         c.modbus = True
         self.verbindung = Attrappe(modbus, register)
-        c.modbus_verbindung_bauen = lambda _host, _port: self.verbindung
+        self.ziele: list[tuple[str, int]] = []
+
+        def bauen(host, port):
+            self.ziele.append((host, port))
+            return self.verbindung
+
+        c.modbus_verbindung_bauen = bauen
+        # Antworten unter `config/ModbusTcp/`, dazu welche Routen gelesen wurden.
+        self.an: tuple[object, int] = ({"enabled": True}, 200)
+        self.port: tuple[object, int] = (502, 200)
         self.zuordnung: tuple[object, int] = (_zuordnung(), 200)
+        self.routen: list[str] = []
         self.rest = rest or {}
         self.rest_gelesen: list[str] = []
 
         async def _get(url, _semaphore=None):
             c.anfrage_zaehlen()
-            if url.endswith("/config/ModbusTcp/registry"):
-                self.rest_gelesen.append("registry")
-                return self.zuordnung
+            if "/config/ModbusTcp/" in url:
+                route = url.rsplit("/", 1)[1]
+                self.routen.append(route)
+                return {"enabled": self.an, "port": self.port, "registry": self.zuordnung}[route]
             oid = url.split("/api/1.0/datapoint", 1)[1]
             self.rest_gelesen.append(oid)
             wert = self.rest.get(oid, "1.0")
@@ -161,7 +172,7 @@ async def test_rueckrechnung_wie_rest(modbus, oid, adresse, wort, erwartet):
     a = Anlage(modbus, {adresse: wort})
     assert await a.lesen(oid) == erwartet
     assert a.verbindung.gelesen == [adresse]
-    assert a.rest_gelesen == ["registry"]
+    assert a.rest_gelesen == []
 
 
 async def test_faktor_ungleich_typeid_bleibt_rest(modbus):
@@ -200,13 +211,30 @@ async def test_ohne_schalter_kein_modbus(modbus):
     a.c.modbus = False
     assert await a.lesen("/1/60/0/50/76/0") == "32.5"
     assert a.verbindung.aufbauten == 0
+    assert a.routen == []
 
 
-async def test_touch_vor_3_1_kein_modbus(modbus):
+@pytest.mark.parametrize(
+    "geraeteinfo",
+    [
+        {"device": "mb6620-TEM/MB6621", "version": "2.0.11"},
+        {"device": "MB6621", "version": "3.3.0"},
+        {},
+    ],
+)
+async def test_nur_am_touch_ab_3_1_wird_nach_modbus_gefragt(modbus, geraeteinfo):
     a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
-    a.c.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "2.0.11"}
+    a.c.geraeteinfo = geraeteinfo
     assert await a.lesen("/1/60/0/50/76/0") == "32.5"
     assert a.verbindung.aufbauten == 0
+    assert a.routen == []
+
+
+async def test_ohne_baureihe_mit_registern_wird_nicht_nach_modbus_gefragt(modbus):
+    a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
+    a.c.geraeteklasse = {WP: "1415", HK: "1415"}
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    assert a.routen == []
 
 
 # Wärmemenge Heizen: bis Touch 3.6.1 `52/59` auf Register 190, ab 3.6.2 `60/18` als 32 Bit auf 252/253.
@@ -255,8 +283,126 @@ async def test_zuordnung_nicht_lesbar_heisst_modbus_aus(modbus):
         assert await a.lesen("/1/60/0/50/76/0") == "32.5"
         assert await a.lesen("/1/60/0/50/76/0") == "32.5"
         assert a.verbindung.gelesen == []
-        assert a.rest_gelesen.count("registry") == 1
-        assert a.c.modbus_zustand()["grund"] == f"zuordnung_{status}"
+        assert a.routen.count("registry") == 1
+        assert a.c.modbus_zustand()["grund"] == ("ohne_register" if status == 404 else "zugang")
+
+
+# ---------------------------------------------------------------------------
+# Automatisch: Die Auskunft des Touch entscheidet, ob Modbus liest
+# ---------------------------------------------------------------------------
+VORLAUF = "/1/60/0/50/76/0"
+OHNE_BASIS = _zuordnung({WP: 65535, HK: 65535})
+
+
+@pytest.mark.parametrize(
+    ("antworten", "grund"),
+    [
+        pytest.param({"an": ({"enabled": False}, 200)}, "server_aus", id="server-aus"),
+        pytest.param(
+            {"an": ({"enabled": False}, 200), "zuordnung": (None, 404)},
+            "server_aus_ohne_register",
+            id="server-aus-ohne-liste",
+        ),
+        pytest.param({"zuordnung": (None, 404)}, "ohne_register", id="ohne-liste"),
+        pytest.param({"zuordnung": (OHNE_BASIS, 200)}, "ohne_register", id="ohne-basis"),
+        pytest.param({"an": (None, 401), "zuordnung": (None, 401)}, "zugang", id="401"),
+        pytest.param({"an": (None, 403), "zuordnung": (None, 403)}, "zugang", id="403"),
+        pytest.param({"zuordnung": (None, 503)}, "nicht_lesbar", id="serverfehler"),
+    ],
+)
+async def test_fehlt_eine_bedingung_liest_rest_ohne_verbindungsaufbau(modbus, antworten, grund):
+    a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
+    vars(a).update(antworten)
+    assert await a.lesen(VORLAUF) == "32.4"
+    assert a.verbindung.aufbauten == 0 and a.ziele == []
+    zustand = a.c.modbus_zustand()
+    assert (zustand["grund"], zustand["liest"]) == (grund, False)
+
+
+async def test_alle_bedingungen_erfuellt_liest_modbus(modbus):
+    a = Anlage(modbus, {2108: 325})
+    assert await a.lesen(VORLAUF) == "32.5"
+    assert a.routen == ["enabled", "registry", "port"]
+    zustand = a.c.modbus_zustand()
+    assert (zustand["grund"], zustand["liest"]) == (None, True)
+
+
+@pytest.mark.parametrize("antwort", [(None, 0), (None, 404), (None, 401), ("ja", 200), ({}, 200)])
+async def test_ohne_auskunft_ueber_den_server_entscheidet_die_zuordnung(modbus, antwort):
+    a = Anlage(modbus, {2108: 325})
+    a.an = a.port = antwort
+    assert await a.lesen(VORLAUF) == "32.5"
+    assert a.ziele == [("192.0.2.10", 502)]
+
+
+async def test_port_vom_touch_und_der_port_der_optionen_schlaegt_ihn(modbus):
+    a = Anlage(modbus, {2108: 325})
+    a.port = (1502, 200)
+    await a.lesen(VORLAUF)
+    assert a.ziele == [("192.0.2.10", 1502)]
+    b = Anlage(modbus, {2108: 325})
+    b.port, b.c.modbus_port = (1502, 200), 8502
+    await b.lesen(VORLAUF)
+    assert b.ziele == [("192.0.2.10", 8502)] and "port" not in b.routen
+
+
+@pytest.mark.parametrize(("an", "grund"), [(True, "port_zu"), (None, "nicht_erreichbar")])
+async def test_abgelehnte_verbindung_nennt_den_port_nur_bei_laufendem_server(modbus, an, grund):
+    a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
+    a.an = ({"enabled": an}, 200)
+    a.verbindung.verbinden_scheitert = True
+    assert await a.lesen(VORLAUF) == "32.4"
+    zustand = a.c.modbus_zustand()
+    assert (zustand["grund"], zustand["port"]) == (grund, 502)
+
+
+async def test_server_spaeter_eingeschaltet_liest_modbus_ohne_neustart(modbus, monkeypatch):
+    a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
+    a.an = ({"enabled": False}, 200)
+    assert await a.lesen(VORLAUF) == "32.4"
+    a.an = ({"enabled": True}, 200)
+    jetzt = time.monotonic()
+    monkeypatch.setattr(modbus, "_uhr", lambda: jetzt + modbus.NEUVERSUCH_S + 1)
+    assert await a.lesen(VORLAUF) == "32.5"
+
+
+async def test_am_ausgeschalteten_server_wird_die_auskunft_selten(modbus, monkeypatch):
+    """Jede Auskunft ist eine Zeile im Zugriffsprotokoll; ein Tag darf kein Vielfaches davon kosten."""
+    a = Anlage(modbus, {2108: 325})
+    a.an = ({"enabled": False}, 200)
+    zeit = [time.monotonic()]
+    monkeypatch.setattr(modbus, "_uhr", lambda: zeit[0])
+    for _ in range(24 * 60):
+        await a.lesen(VORLAUF)
+        zeit[0] += 60
+    assert 24 <= a.routen.count("enabled") <= 32
+
+
+async def test_401_an_den_routen_fragt_nicht_nach_dem_passwort(modbus):
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    c = WindhagerHttpClient("192.0.2.10", "geheim")
+
+    async def _get(_url, _semaphore=None):
+        c.auth_errors += 1
+        return None, 401
+
+    c._get = _get
+    for route in ("enabled", "registry", "port"):
+        await c._modbus_route(route)
+    assert c.auth_errors == 0
+
+
+async def test_an_den_modbus_routen_wird_nur_gelesen(modbus):
+    a = Anlage(modbus, {2108: 325})
+
+    def _anfrage(*_a, **_k):
+        raise AssertionError("nur GET ist erlaubt")
+
+    a.c._anfrage = a.c._ensure_session = _anfrage
+    a.an, a.zuordnung = ({"enabled": False}, 200), (None, 404)
+    await a.lesen(VORLAUF)
+    assert set(a.routen) == {"enabled", "registry"}
 
 
 # ---------------------------------------------------------------------------
@@ -274,7 +420,7 @@ async def test_verbindungsfehler_liest_ueber_rest_bis_zum_neuversuch(modbus, mon
     monkeypatch.setattr(modbus, "_uhr", lambda: jetzt + modbus.NEUVERSUCH_S + 1)
     assert await a.lesen("/1/60/0/50/76/0") == "32.6"
     assert a.verbindung.aufbauten == 2  # neu aufgebaut, Zuordnung neu gelesen
-    assert a.rest_gelesen.count("registry") == 2
+    assert a.routen.count("registry") == 2
 
 
 async def test_verbindung_abgelehnt_liest_ueber_rest(modbus):
@@ -282,13 +428,13 @@ async def test_verbindung_abgelehnt_liest_ueber_rest(modbus):
     a.verbindung.verbinden_scheitert = True
     assert await a.lesen("/1/60/0/50/76/0") == "32.5"
     assert await a.lesen("/1/60/0/50/76/0") == "32.5"
-    assert "registry" not in a.rest_gelesen
+    assert a.routen == ["enabled", "registry", "port"]  # ein Versuch, nicht einer je Adresse
 
 
 async def test_zeitueberschreitung_ist_lesefehler_ohne_rest(modbus, gemeinsam):
     a = Anlage(modbus, {2108: modbus.ModbusZeitueberschreitung("frist")})
     assert await a.lesen("/1/60/0/50/76/0") is gemeinsam.FEHLGESCHLAGEN
-    assert a.rest_gelesen == ["registry"]
+    assert a.rest_gelesen == []
 
 
 async def test_nach_zeitueberschreitung_kostet_die_naechste_adresse_keine_frist(modbus, gemeinsam):
@@ -309,14 +455,14 @@ async def test_zuordnung_mit_netzfehler_bricht_den_abruf_nicht_ab(modbus):
 
     a.c._get = _get
     assert await a.lesen("/1/60/0/50/76/0") == "32.5"
-    assert a.c.modbus_zustand()["grund"] is None  # vorübergehend, nicht aus
+    assert a.c.modbus_zustand()["grund"] == "nicht_lesbar"
 
 
 async def test_zuordnung_mit_serverfehler_laesst_modbus_an(modbus):
     a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
     a.zuordnung = (None, 503)
     assert await a.lesen("/1/60/0/50/76/0") == "32.5"
-    assert a.c.modbus_zustand()["grund"] is None
+    assert a.c.modbus_zustand()["grund"] == "nicht_lesbar"
 
 
 @pytest.mark.parametrize("ausnahme", ["UngueltigeFunktion", "GeraetAntwortetNicht"])
@@ -356,7 +502,7 @@ async def test_ausnahme_bei_lebendem_modul_und_rest_ohne_wert_wird_leer(modbus, 
 async def test_04_am_ganzen_modul_lesefehler_ohne_rest(modbus, gemeinsam):
     a = Anlage(modbus, {1001: modbus.GeraetAntwortetNicht(), 1250: modbus.GeraetAntwortetNicht()})
     assert await a.lesen("/1/15/0/0/1/0") is gemeinsam.FEHLGESCHLAGEN
-    assert a.rest_gelesen == ["registry"]
+    assert a.rest_gelesen == []
 
 
 @pytest.mark.parametrize("fehler", ["ModbusZeitueberschreitung", "ModbusVerbindungsfehler"])
@@ -384,7 +530,7 @@ async def test_02_an_der_basis_modul_ueber_rest_bis_neue_zuordnung(modbus, monke
     jetzt = time.monotonic()
     monkeypatch.setattr(modbus, "_uhr", lambda: jetzt + 3601)
     assert await a.lesen("/1/15/0/0/1/0") == "22.1"
-    assert a.rest_gelesen.count("registry") == 2
+    assert a.routen.count("registry") == 2
 
 
 async def test_vertauschte_basen_kein_wert_des_falschen_moduls(modbus, monkeypatch):
@@ -513,13 +659,13 @@ async def test_werte_ueber_modbus_zaehlen_nicht_als_anfrage(modbus):
     assert aus_lage["protokoll"]["hinweis_am"] == ohne_lage["protokoll"]["hinweis_am"]
 
 
-@pytest.mark.parametrize("status", [404, 503])
-async def test_ohne_zuordnung_zaehlt_jede_adresse_als_anfrage(modbus, status):
+@pytest.mark.parametrize(("status", "lage"), [(404, None), (503, {"werte": 0, "ausfall": True})])
+async def test_ohne_zuordnung_zaehlt_jede_adresse_als_anfrage(modbus, status, lage):
     a = _anlage_mit_plan(modbus)
     a.zuordnung = (None, status)
     await _plan_lesen(a)
     assert a.c.abrufumfang()["adressen_ueber_modbus"] == 0
-    assert _lage(a)["modbus"] == {"werte": 0, "ausfall": True}
+    assert _lage(a)["modbus"] == lage
 
 
 async def test_was_im_betrieb_zu_rest_wechselt_zaehlt_wieder(modbus):
@@ -676,26 +822,51 @@ async def test_laden_aus_dem_zwischenspeicher_baut_die_ziele_neu(modbus):
 
 
 # ---------------------------------------------------------------------------
-# Schalter in den Optionen
+# Wahl in den Optionen
 # ---------------------------------------------------------------------------
-async def test_schalter_wirkt_auf_den_client_und_laesst_den_erkennungsstand(hass):
+@pytest.mark.parametrize(
+    ("optionen", "an", "port"),
+    [
+        ({}, True, None),
+        # Die Betas legten einen Wahrheitswert ab, „aus“ auch ohne Zutun des Nutzers.
+        ({"modbus": True}, True, None),
+        ({"modbus": False}, True, None),
+        ({"modbus": "aus"}, False, None),
+        ({"modbus_port": 8502}, True, 8502),
+    ],
+)
+async def test_die_wahl_wirkt_auf_den_client_und_laesst_den_erkennungsstand(
+    hass, optionen, an, port
+):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.heatnexus import _client_bauen
-    from custom_components.heatnexus.const import CONF_MODBUS, CONF_SYSTEMS, DOMAIN
+    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
     from custom_components.heatnexus.erkennungsstand import umfang_der_anlage, umfang_fingerprint
 
-    an, aus = "192.0.2.10", "192.0.2.20"
+    host, ohne = "192.0.2.10", "192.0.2.20"
     eintrag = MockConfigEntry(
         domain=DOMAIN,
-        data={CONF_SYSTEMS: [{"host": an}, {"host": aus}]},
-        options={an: {CONF_MODBUS: True}, aus: {}},
+        data={CONF_SYSTEMS: [{"host": host}, {"host": ohne}]},
+        options={host: optionen, ohne: {}},
     )
     eintrag.add_to_hass(hass)
-    mit, ohne = umfang_der_anlage(hass, eintrag, an), umfang_der_anlage(hass, eintrag, aus)
-    assert _client_bauen({"host": an, "password": "geheim"}, mit).modbus is True
-    assert _client_bauen({"host": aus, "password": "geheim"}, ohne).modbus is False
-    assert umfang_fingerprint(mit) == umfang_fingerprint(ohne)
+    umfang = umfang_der_anlage(hass, eintrag, host)
+    client = _client_bauen({"host": host, "password": "geheim"}, umfang)
+    assert (client.modbus, client.modbus_port) == (an, port)
+    assert umfang_fingerprint(umfang) == umfang_fingerprint(umfang_der_anlage(hass, eintrag, ohne))
+
+
+def _optionsdialog(monkeypatch, client):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
+
+    koordinator = SimpleNamespace(client=client)
+    eintrag = SimpleNamespace(options={}, runtime_data={"coordinators": {client.host: koordinator}})
+    optionen = WindhagerOptionsFlow()
+    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
+    return optionen
 
 
 @pytest.mark.parametrize(
@@ -707,29 +878,82 @@ async def test_schalter_wirkt_auf_den_client_und_laesst_den_erkennungsstand(hass
         ({"device": "MB6621", "version": "0.10.8"}, False),
     ],
 )
-async def test_feld_nur_am_touch_ab_3_1_vorgabe_aus(geraeteinfo, feld, monkeypatch):
-    from types import SimpleNamespace
-
+async def test_felder_nur_am_touch_ab_3_1(geraeteinfo, feld, monkeypatch):
     from custom_components.heatnexus.client import WindhagerHttpClient
-    from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
-    from custom_components.heatnexus.const import CONF_MODBUS
 
     client = WindhagerHttpClient("192.0.2.10", "geheim")
     client.geraeteinfo = geraeteinfo
-    eintrag = SimpleNamespace(
-        options={}, runtime_data={"coordinators": {"192.0.2.10": SimpleNamespace(client=client)}}
-    )
-    optionen = WindhagerOptionsFlow()
-    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
-    felder = optionen._modbusfeld("192.0.2.10", {})
-    assert [str(k) for k in felder] == ([CONF_MODBUS] if feld else [])
-    if feld:
-        assert next(iter(felder)).default() is False
+    felder, _ = _optionsdialog(monkeypatch, client)._modbusfelder(client.host, {})
+    assert [str(k) for k in felder] == (["modbus", "modbus_port"] if feld else [])
 
 
-def test_optionen_fuehren_den_schalter_ab_werk_aus():
-    from custom_components.heatnexus.const import CONF_MODBUS
+@pytest.mark.parametrize(
+    ("gespeichert", "vorgabe"),
+    [
+        ({}, "automatisch"),
+        ({"modbus": False}, "automatisch"),
+        ({"modbus": True}, "automatisch"),
+        ({"modbus": "aus"}, "aus"),
+    ],
+)
+async def test_das_feld_zeigt_die_gespeicherte_wahl(modbus, monkeypatch, gespeichert, vorgabe):
+    a = Anlage(modbus, {2108: 325})
+    felder, _ = _optionsdialog(monkeypatch, a.c)._modbusfelder(a.c.host, gespeichert)
+    feld = next(iter(felder))
+    assert feld.default() == vorgabe
+    assert felder[feld].config["options"] == ["automatisch", "aus"]
+
+
+async def test_der_text_am_feld_folgt_dem_zustand(modbus, monkeypatch):
+    a = Anlage(modbus, {2108: 325})
+    dialog = _optionsdialog(monkeypatch, a.c)
+
+    def feld(je_anlage=None) -> str:
+        return str(next(iter(dialog._modbusfelder(a.c.host, je_anlage or {})[0])))
+
+    assert feld() == "modbus"
+    await a.lesen(VORLAUF)
+    assert feld() == "modbus_laeuft"
+    b = Anlage(modbus, {2108: 325})
+    b.an = b.zuordnung = (None, 401)
+    dialog = _optionsdialog(monkeypatch, b.c)
+    await b.lesen(VORLAUF)
+    assert feld() == "modbus_zugang"
+    assert feld({"modbus": "aus"}) == "modbus"
+
+
+@pytest.mark.parametrize("feld", ["modbus", "modbus_laeuft", "modbus_zugang"])
+@pytest.mark.parametrize("wahl", ["automatisch", "aus"])
+def test_gespeichert_wird_nur_aus(feld, wahl):
+    from custom_components.heatnexus.formulare import modbus_lesen, normalize_options
+
+    eingabe = {feld: wahl, "modbus_port": 8502}
+    modbus_lesen({}, eingabe)
+    ergebnis = normalize_options(eingabe)
+    assert ergebnis.get("modbus") == ("aus" if wahl == "aus" else None)
+    assert ergebnis["modbus_port"] == 8502
+    assert feld not in ergebnis or feld == "modbus"
+
+
+@pytest.mark.parametrize("wert", [True, False, None, "automatisch"])
+def test_automatisch_schreibt_keinen_schluessel_fuer_modbus(wert):
     from custom_components.heatnexus.formulare import normalize_options
 
-    assert normalize_options({CONF_MODBUS: True})[CONF_MODBUS] is True
-    assert normalize_options({})[CONF_MODBUS] is False
+    assert not {"modbus", "modbus_port"} & set(normalize_options({"modbus": wert}))
+
+
+def test_ohne_geladene_anlage_bleibt_die_wahl_stehen():
+    from custom_components.heatnexus.formulare import modbus_lesen, normalize_options
+
+    eingabe: dict = {}
+    modbus_lesen({"modbus": "aus", "modbus_port": 8502}, eingabe)
+    gespeichert = normalize_options(eingabe)
+    assert (gespeichert["modbus"], gespeichert["modbus_port"]) == ("aus", 8502)
+
+
+def test_ein_geleerter_port_nimmt_wieder_den_vom_touch():
+    from custom_components.heatnexus.formulare import modbus_lesen, normalize_options
+
+    eingabe = {"modbus": "automatisch"}
+    modbus_lesen({"modbus_port": 8502}, eingabe)
+    assert "modbus_port" not in normalize_options(eingabe)

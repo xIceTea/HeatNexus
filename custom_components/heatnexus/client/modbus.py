@@ -1,8 +1,8 @@
 """Modbus TCP neben REST: Verbindung, Registertabelle und Weiche je Adresse, nur lesen.
 
-Am InfoWIN Touch ab 3.1.0 führt Windhager für einen Teil der Datenpunkte ein Register. Ist Modbus
-eingeschaltet, liest der Abruf diese Adressen darüber; alles andere, die Erkennung und das Schreiben
-bleiben REST. Die Zuordnung Basis ↔ Modul liefert `config/ModbusTcp/registry` über REST.
+Am InfoWIN Touch ab 3.1.0 führt Windhager für einen Teil der Datenpunkte ein Register. Läuft der
+Server am Touch und hat er Register, liest der Abruf diese Adressen darüber; alles andere, die
+Erkennung und das Schreiben bleiben REST. Unter `config/ModbusTcp/` wird nur gelesen, nie gestellt.
 """
 
 from __future__ import annotations
@@ -32,10 +32,22 @@ MODBUS_PORT = 502
 FRIST_S = 10.0
 # Eine abgelehnte Verbindung wird frühestens nach dieser Pause neu versucht, nicht je Adresse.
 NEUVERSUCH_S = 60.0
-# Statuscodes der Zuordnung, bei denen Modbus für die Anlage aus bleibt.
-ZUORDNUNG_FEHLT = (401, 403, 404)
+# Jeder weitere Fehlversuch verdoppelt die Pause bis zu dieser: Die Auskunft kostet Zeilen im
+# Zugriffsprotokoll des Touch, und ein ausgeschalteter Server ist der Normalfall.
+NEUVERSUCH_MAX_S = 3600.0
 # Eine verlorene Basis wird höchstens so oft über die Zuordnung neu gesucht.
 BASIS_NEU_S = 3600.0
+# Warum Modbus nicht liest; der Zustand nennt den Grund.
+SERVER_AUS = "server_aus"
+SERVER_AUS_OHNE_REGISTER = "server_aus_ohne_register"
+OHNE_REGISTER = "ohne_register"
+PORT_ZU = "port_zu"
+ZUGANG = "zugang"
+FREMDES_MODUL = "fremdes_modul"
+NICHT_LESBAR = "nicht_lesbar"
+NICHT_ERREICHBAR = "nicht_erreichbar"
+# Gründe, die sich am Touch oder im Netz beheben lassen; sie sind kein Ausfall.
+BEHEBBAR = (SERVER_AUS, SERVER_AUS_OHNE_REGISTER, OHNE_REGISTER, PORT_ZU)
 # Softwareversion, an jeder Klasse belegt: Antwortet sie, lebt das Modul.
 MODUL_PROBE = 250
 KEINE_BASIS = 65535
@@ -184,10 +196,15 @@ class ModbusWeg:
     """Zustand der Weiche einer Anlage: Zuordnung und was sie über einzelne Adressen gelernt hat."""
 
     verbindung: ModbusVerbindung | None = None
+    port: int = MODBUS_PORT
+    # Ob der Server am Touch läuft; ``None``, solange das Touch es nicht sagt.
+    laeuft: bool | None = None
+    # Ob Verbindung und Zuordnung schon einmal standen: Erst dann ist ein Abriss ein Ausfall.
+    stand: bool = False
     # Knoten → Basis aus der letzten Zuordnung.
     basen: dict[str, int] = field(default_factory=dict)
-    # Grund, aus dem Modbus an dieser Anlage aus ist (Zuordnung nicht lesbar), bis zur nächsten Erkennung.
-    aus: str | None = None
+    # Warum der letzte Verbindungsaufbau scheiterte.
+    grund: str | None = None
     # Knoten mit fremder Programmnummer: REST bis zur nächsten Erkennung.
     module_fremd: set[str] = field(default_factory=set)
     # Knoten, deren Basis mit 02 antwortet → Zeitpunkt; REST, bis die Zuordnung neu gelesen ist.
@@ -197,17 +214,23 @@ class ModbusWeg:
     # Adressen, deren Ausnahme REST mit Leerwert bestätigt hat: `None` ohne Modul- und REST-Probe.
     ohne_wert: set[str] = field(default_factory=set)
     neuversuch_ab: float = 0.0
+    fehlversuche: int = 0
     zaehler: Counter = field(default_factory=Counter)
     sperre: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     @property
     def steht(self) -> bool:
         """Ob Verbindung und Zuordnung stehen."""
-        return self.aus is None and self.verbindung is not None and self.verbindung.verbunden
+        return self.grund is None and self.verbindung is not None and self.verbindung.verbunden
+
+    @property
+    def ausfall(self) -> bool:
+        """Modbus sollte lesen, steht aber nicht: Die Werte kommen bis zum Neuversuch über REST."""
+        return bool(self.stand or self.laeuft) and not self.steht and self.grund not in BEHEBBAR
 
     def vergessen(self) -> None:
         """Was bis zur nächsten Erkennung gilt, verwerfen."""
-        self.aus = None
+        self.neuversuch_ab, self.fehlversuche = 0.0, 0
         self.module_fremd.clear()
         self.rest_adressen.clear()
         self.ohne_wert.clear()
@@ -268,9 +291,10 @@ def basen_aus_zuordnung(
 class ModbusMixin:
     """Weiche je Adresse im Client: Register über Modbus, alles andere über REST."""
 
-    # Vom Nutzer je Anlage eingeschaltet; ab Werk aus.
+    # Ob HeatNexus Modbus nutzen darf; das setzt der Eintrag, nicht die Verbindungsprüfung.
     modbus: bool = False
-    modbus_port: int = MODBUS_PORT
+    # Port aus den Optionen, etwa für eine Weiterleitung; ohne ihn gilt der Port vom Touch.
+    modbus_port: int | None = None
     MODBUS_REST = REST
     modbus_verbindung_bauen: Callable[[str, int], ModbusVerbindung] = ModbusVerbindung
     # typeId je Adresse mit Register, aus den Metadaten der Erkennung.
@@ -294,7 +318,7 @@ class ModbusMixin:
 
     @property
     def modbus_moeglich(self) -> bool:
-        """Modbus gibt es am InfoWIN Touch ab Software 3.1.0."""
+        """Vor Software 3.1.0 kennt kein InfoWIN Touch Modbus; ab dann entscheidet seine Auskunft."""
         return (self.modbus_fassung or ()) >= (3, 1, 0)
 
     def modbus_erkannt(self, meta: dict[str, dict]) -> None:
@@ -312,15 +336,16 @@ class ModbusMixin:
             self._modbus_weg.vergessen()
 
     def modbus_zustand(self) -> dict:
-        """Für Diagnose und Wartung: an/aus, Grund, Basen und Zähler je Weg."""
-        weg = self._modbus_weg
+        """Für Optionen, Diagnose und Wartung: erlaubt, liest, Grund, Port, Basen und Zähler."""
+        weg = self._modbus_weg or ModbusWeg()
         return {
             "an": bool(self.modbus and self.modbus_moeglich),
-            "grund": weg.aus if weg else None,
-            # Es gibt Register zu lesen, aber der Weg steht nicht: Alle Werte kommen über HTTP.
-            "ausfall": weg is not None and not weg.steht,
-            "basen": dict(weg.basen) if weg else {},
-            "zaehler": dict(weg.zaehler) if weg else {},
+            "liest": weg.steht,
+            "grund": weg.grund,
+            "ausfall": weg.ausfall,
+            "port": weg.port,
+            "basen": dict(weg.basen),
+            "zaehler": dict(weg.zaehler),
         }
 
     def modbus_gelesen(self, adressen: Iterable[str]) -> set[str]:
@@ -365,7 +390,7 @@ class ModbusMixin:
             return REST
         weg = self._modbus_weg = self._modbus_weg or ModbusWeg()
         knoten, offset, stellen, vorzeichen, woerter = z
-        if weg.aus or knoten in weg.module_fremd or oid in weg.rest_adressen:
+        if knoten in weg.module_fremd or oid in weg.rest_adressen:
             return REST
         if not await self._modbus_bereit(weg, knoten):
             return REST
@@ -386,14 +411,21 @@ class ModbusMixin:
             weg.zaehler[f"ausnahme_{ausnahme.code:02d}"] += 1
             return await self._modbus_ausnahme(weg, oid, knoten, ausnahme)
         weg.zaehler["modbus"] += 1
+        weg.fehlversuche = 0
         return als_text(wort, stellen, vorzeichen, woerter)
 
     @staticmethod
     async def _modbus_pause(weg: ModbusWeg) -> None:
         """Verbindung schließen; bis zum Neuversuch liest REST, ohne neuen Aufbau je Adresse."""
-        weg.neuversuch_ab = _uhr() + NEUVERSUCH_S
-        with contextlib.suppress(ModbusFehler, OSError):
-            await weg.verbindung.schliessen()
+        jetzt = _uhr()
+        # Gleichzeitige Lesevorgänge scheitern an derselben Trennung; sie zählt einmal.
+        if jetzt >= weg.neuversuch_ab:
+            pause = min(NEUVERSUCH_S * 2 ** min(weg.fehlversuche, 10), NEUVERSUCH_MAX_S)
+            weg.neuversuch_ab = jetzt + pause
+            weg.fehlversuche += 1
+        if weg.verbindung is not None:
+            with contextlib.suppress(ModbusFehler, OSError):
+                await weg.verbindung.schliessen()
 
     async def _modbus_bereit(self, weg: ModbusWeg, knoten: str) -> bool:
         """Verbindung und Zuordnung stehen, und der Knoten hat eine Basis."""
@@ -408,40 +440,72 @@ class ModbusMixin:
             return knoten in weg.basen and knoten not in weg.basis_verloren
 
     async def _modbus_verbinden(self, weg: ModbusWeg, jetzt: float) -> bool:
-        """Verbindung aufbauen, wenn nötig, und bei jedem Aufbau die Zuordnung neu lesen."""
-        if weg.verbindung is None or not weg.verbindung.verbunden:
+        """Auskunft und Zuordnung lesen, dann verbinden; scheitert es, steht der Grund im Weg."""
+        steht = weg.verbindung is not None and weg.verbindung.verbunden
+        if not steht:
             if jetzt < weg.neuversuch_ab:
                 return False
-            weg.verbindung = weg.verbindung or self.modbus_verbindung_bauen(
-                host_trennen(self.host)[0], self.modbus_port
-            )
-            try:
-                await weg.verbindung.verbinden()
-            except ModbusVerbindungsfehler as fehler:
-                _LOGGER.debug("%s: Modbus nicht erreichbar: %s", self.host, fehler)
-                weg.zaehler["verbindungsfehler"] += 1
-                weg.neuversuch_ab = jetzt + NEUVERSUCH_S
-                return False
-        try:
-            daten, status = await self._get(f"{self.basis}/api/1.0/config/ModbusTcp/registry")
-        except (WindhagerError, aiohttp.ClientError, OSError, TimeoutError) as fehler:
-            _LOGGER.debug("%s: Modbus-Zuordnung nicht lesbar: %s", self.host, fehler)
-            daten, status = None, 0
-        if status in ZUORDNUNG_FEHLT:
-            _LOGGER.warning("%s: Modbus bleibt aus, die Zuordnung antwortet %s", self.host, status)
-            weg.aus = f"zuordnung_{status}"
-            await weg.verbindung.schliessen()
+            daten, _ = await self._modbus_route("enabled")
+            laeuft = daten.get("enabled") if isinstance(daten, dict) else None
+            weg.laeuft = laeuft if isinstance(laeuft, bool) else None
+        grund = await self._modbus_zuordnung(weg)
+        if weg.laeuft is False:
+            grund = SERVER_AUS_OHNE_REGISTER if grund == OHNE_REGISTER else SERVER_AUS
+        if grund is None and not steht:
+            grund = await self._modbus_aufbauen(weg)
+        weg.grund = grund
+        if grund is not None:
+            _LOGGER.debug("%s: Modbus liest nicht: %s", self.host, grund)
+            await self._modbus_pause(weg)
             return False
-        if status != 200 or not isinstance(daten, dict):
-            # Vorübergehend: der Rest des Durchlaufs liest REST, Neuversuch nach der Pause.
-            weg.zaehler["zuordnung_fehler"] += 1
-            weg.neuversuch_ab = jetzt + NEUVERSUCH_S
-            await weg.verbindung.schliessen()
-            return False
-        weg.basen, fremd = basen_aus_zuordnung(daten, self.neuron_by_node, self.geraeteklasse)
-        weg.module_fremd |= fremd
-        weg.basis_verloren.clear()
+        weg.stand = True
         return True
+
+    async def _modbus_route(self, name: str) -> tuple[object, int]:
+        """Eine Route unter `config/ModbusTcp/` lesen; ohne Antwort ``(None, 0)``."""
+        try:
+            daten, status = await self._get(f"{self.basis}/api/1.0/config/ModbusTcp/{name}")
+        except (WindhagerError, aiohttp.ClientError, OSError, TimeoutError) as fehler:
+            _LOGGER.debug("%s: Modbus-Auskunft %s nicht lesbar: %s", self.host, name, fehler)
+            return None, 0
+        if status in (401, 403):
+            # Fehlende Rechte an dieser Route sagen nichts über das Passwort.
+            self.auth_errors = max(0, self.auth_errors - 1)
+        return daten if status == 200 else None, status
+
+    async def _modbus_zuordnung(self, weg: ModbusWeg) -> str | None:
+        """Basen der Module neu lesen; zurück kommt, was daran fehlt."""
+        daten, status = await self._modbus_route("registry")
+        if isinstance(daten, dict):
+            weg.basen, fremd = basen_aus_zuordnung(daten, self.neuron_by_node, self.geraeteklasse)
+            weg.module_fremd |= fremd
+            weg.basis_verloren.clear()
+            if weg.basen:
+                return None
+            return FREMDES_MODUL if fremd else OHNE_REGISTER
+        if status == 404:
+            return OHNE_REGISTER
+        if status in (401, 403):
+            return ZUGANG
+        weg.zaehler["zuordnung_fehler"] += 1
+        return NICHT_LESBAR
+
+    async def _modbus_aufbauen(self, weg: ModbusWeg) -> str | None:
+        """Mit dem Port aus den Optionen oder vom Touch verbinden; abgelehnt kommt der Grund zurück."""
+        port = self.modbus_port
+        if port is None:
+            daten, _ = await self._modbus_route("port")
+            port = daten if type(daten) is int and 0 < daten < 65536 else MODBUS_PORT
+        if weg.verbindung is None or weg.port != port:
+            weg.port = port
+            weg.verbindung = self.modbus_verbindung_bauen(host_trennen(self.host)[0], port)
+        try:
+            await weg.verbindung.verbinden()
+        except ModbusVerbindungsfehler as fehler:
+            _LOGGER.debug("%s: Modbus nicht erreichbar: %s", self.host, fehler)
+            weg.zaehler["verbindungsfehler"] += 1
+            return PORT_ZU if weg.laeuft and not weg.stand else NICHT_ERREICHBAR
+        return None
 
     async def _modbus_ausnahme(
         self, weg: ModbusWeg, oid: str, knoten: str, ausnahme: ModbusAusnahme

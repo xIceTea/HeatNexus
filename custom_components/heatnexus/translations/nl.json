@@ -243,6 +243,9 @@
           "lon": "Waarden van de LON-bus lezen",
           "lon_grundumfang": "Basiswaarden van de LON-bus toevoegen",
           "modbus": "Waarden via Modbus TCP lezen",
+          "modbus_laeuft": "Waarden via Modbus TCP lezen",
+          "modbus_zugang": "Waarden via Modbus TCP lezen",
+          "modbus_port": "Poort voor Modbus TCP",
           "zusatzgruppen": "Afgeleide waarden",
           "marken": "Labels in de interface tonen",
           "marken_status": "Deze labels in de installatiestatus opnemen",
@@ -262,7 +265,10 @@
           "zeitwerte": "De klok van de regelaar. Zonder vinkje uitgeschakeld aangemaakt; alle andere tijd- en datumvelden blijven hierdoor ongewijzigd.",
           "lon": "Bij deze regelaar betekent ‘Automatisch’: uit. ‘Aan’ leest ook de busadresruimte van de regelaar: ventilatortoerental, verwarming van de lambdasonde, pelletvoorraad en wat alleen daar beschikbaar is. Bij PuroWIN en Infinity voegt dit weinig toe, omdat dezelfde waarden al als datapunt komen.",
           "lon_grundumfang": "Leest pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie ze niet als datapunt levert; anders ontbreken ze in het schema. \"Waarden van de LON-bus lezen\" hoeft daarvoor niet aan te staan. Waar het datapunt bestaat, geldt het datapunt.",
-          "modbus": "Leest waarden waarvoor Windhager een register voorziet via Modbus TCP in plaats van HTTP. Zo daalt het aantal aanvragen aan de InfoWIN Touch. Schakel daarvoor op de Touch onder Basisinstellingen → Modbus TCP de server in en voer eenmaal „Register-mapping“ uit.",
+          "modbus": "Met „Automatisch“ leest HeatNexus een deel van de waarden via Modbus TCP zodra de server op de InfoWIN Touch draait. Zo daalt het aantal aanvragen via HTTP. Met „Uit“ komen alle waarden via HTTP.",
+          "modbus_laeuft": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Zo daalt het aantal aanvragen via HTTP. Met „Uit“ komen alle waarden via HTTP.",
+          "modbus_zugang": "Met de gekozen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
+          "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt.",
           "zusatzgruppen": "Waarden die HeatNexus afleidt uit bestaande tellers en toestanden: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, wordt uitgeschakeld aangemaakt. Met „Individueel” volgt na OK een tweede stap met de afzonderlijke waarden.",
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
           "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen.",
@@ -303,7 +309,10 @@
           "marken_status": "Deze labels in de installatiestatus opnemen",
           "stromtarif": "Stroomprijzen aan de Energy Pilot leveren (voorbeeld)",
           "stromtarif_quelle": "Prijsentiteit",
-          "modbus": "Waarden via Modbus TCP lezen"
+          "modbus": "Waarden via Modbus TCP lezen",
+          "modbus_laeuft": "Waarden via Modbus TCP lezen",
+          "modbus_zugang": "Waarden via Modbus TCP lezen",
+          "modbus_port": "Poort voor Modbus TCP"
         },
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
@@ -329,7 +338,10 @@
           "abruf_touch_2x": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je afzonderlijke functies uitschakelen voor een beperkte set. Dat bespaart opvragingen.",
           "abruf_touch_ohne_zaehlung": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
           "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je afzonderlijke functies uitschakelen voor een beperkte set. Dat bespaart opvragingen.",
-          "modbus": "Leest waarden waarvoor Windhager een register voorziet via Modbus TCP in plaats van HTTP. Zo daalt het aantal aanvragen aan de InfoWIN Touch. Schakel daarvoor op de Touch onder Basisinstellingen → Modbus TCP de server in en voer eenmaal „Register-mapping“ uit."
+          "modbus": "Met „Automatisch“ leest HeatNexus een deel van de waarden via Modbus TCP zodra de server op de InfoWIN Touch draait. Zo daalt het aantal aanvragen via HTTP. Met „Uit“ komen alle waarden via HTTP.",
+          "modbus_laeuft": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Zo daalt het aantal aanvragen via HTTP. Met „Uit“ komen alle waarden via HTTP.",
+          "modbus_zugang": "Met de gekozen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
+          "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt."
         }
       },
       "zusatzwerte": {
@@ -538,6 +550,12 @@
         "stoerung_melden": "HeatNexus – Storing melden",
         "vorrat_niedrig": "HeatNexus – Brandstofvoorraad laag",
         "wartung_warnungen": "HeatNexus – Onderhoudswaarschuwing met herinnering"
+      }
+    },
+    "modbus": {
+      "options": {
+        "automatisch": "Automatisch",
+        "aus": "Uit"
       }
     }
   },

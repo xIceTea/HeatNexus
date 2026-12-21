@@ -243,6 +243,9 @@
           "lon": "Werte vom LON-Bus lesen",
           "lon_grundumfang": "Grundumfang aus dem LON-Bus ergänzen",
           "modbus": "Werte über Modbus TCP lesen",
+          "modbus_laeuft": "Werte über Modbus TCP lesen",
+          "modbus_zugang": "Werte über Modbus TCP lesen",
+          "modbus_port": "Port für Modbus TCP",
           "zusatzgruppen": "Zusatzwerte",
           "marken": "Labels in der Oberfläche zeigen",
           "marken_status": "Diese Labels in den Systemstatus",
@@ -262,7 +265,10 @@
           "zeitwerte": "Die Uhr der Steuerung. Ohne Haken deaktiviert angelegt; alle anderen Zeit- und Datumsfelder bleiben davon unberührt.",
           "lon": "„Automatisch“ heißt an dieser Steuerung: aus. „An“ liest zusätzlich den Bus-Adressraum der Steuerung: Gebläsedrehzahl, Lambdasonden-Heizung, Pelletsvorrat und was sonst nur dort steht. An PuroWIN und Infinity bringt das wenig, weil dieselben Werte schon als Datenpunkt kommen.",
           "lon_grundumfang": "Holt Pumpe, Mischer und die Kernwerte des Kessels aus dem Bus, wo die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Dafür muss „Werte vom LON-Bus lesen“ nicht eingeschaltet sein. Wo es den Datenpunkt gibt, gilt der Datenpunkt.",
-          "modbus": "Liest Werte, für die Windhager ein Register vorsieht, über Modbus TCP statt über HTTP. Damit sinkt die Zahl der Anfragen an das InfoWIN Touch. Dazu am Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und einmal „Register-Mapping“ ausführen.",
+          "modbus": "Mit „Automatisch“ liest HeatNexus einen Teil der Werte über Modbus TCP, sobald der Server am InfoWIN Touch läuft. Damit sinkt die Zahl der Abfragen über HTTP. Mit „Aus“ kommen alle Werte über HTTP.",
+          "modbus_laeuft": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Damit sinkt die Zahl der Abfragen über HTTP. Mit „Aus“ kommen alle Werte über HTTP.",
+          "modbus_zugang": "Mit dem gewählten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
+          "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet.",
           "zusatzgruppen": "Werte, die HeatNexus aus vorhandenen Zählern und Zuständen bildet: Laufzeiten (heute, seit dem letzten Start), Zähler (Starts, Verbrauch, Wärmemenge) und die Betriebsdauer. Was nicht angekreuzt ist, entsteht abgeschaltet. Mit „Individuell“ folgt nach OK ein zweiter Schritt mit den Einzelwerten.",
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
@@ -303,7 +309,10 @@
           "marken_status": "Diese Labels in den Systemstatus",
           "stromtarif": "Strompreise an den Energy Pilot liefern (Vorschau)",
           "stromtarif_quelle": "Preis-Entität",
-          "modbus": "Werte über Modbus TCP lesen"
+          "modbus": "Werte über Modbus TCP lesen",
+          "modbus_laeuft": "Werte über Modbus TCP lesen",
+          "modbus_zugang": "Werte über Modbus TCP lesen",
+          "modbus_port": "Port für Modbus TCP"
         },
         "data_description": {
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
@@ -329,7 +338,10 @@
           "abruf_touch_2x": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.",
           "abruf_touch_ohne_zaehlung": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
           "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich einzelne Funktionen für einen Sparbestand abwählen. Das spart Abfragen.",
-          "modbus": "Liest Werte, für die Windhager ein Register vorsieht, über Modbus TCP statt über HTTP. Damit sinkt die Zahl der Anfragen an das InfoWIN Touch. Dazu am Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und einmal „Register-Mapping“ ausführen."
+          "modbus": "Mit „Automatisch“ liest HeatNexus einen Teil der Werte über Modbus TCP, sobald der Server am InfoWIN Touch läuft. Damit sinkt die Zahl der Abfragen über HTTP. Mit „Aus“ kommen alle Werte über HTTP.",
+          "modbus_laeuft": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Damit sinkt die Zahl der Abfragen über HTTP. Mit „Aus“ kommen alle Werte über HTTP.",
+          "modbus_zugang": "Mit dem gewählten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
+          "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet."
         }
       },
       "zusatzwerte": {
@@ -538,6 +550,12 @@
         "stoerung_melden": "HeatNexus – Störung melden",
         "vorrat_niedrig": "HeatNexus – Brennstoffvorrat niedrig",
         "wartung_warnungen": "HeatNexus – Wartungswarnung mit Erinnerung"
+      }
+    },
+    "modbus": {
+      "options": {
+        "automatisch": "Automatisch",
+        "aus": "Aus"
       }
     }
   },

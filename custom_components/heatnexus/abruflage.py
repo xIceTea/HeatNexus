@@ -49,9 +49,9 @@ def _protokoll(budget, anfragen: float, gerechnet: dict[str, Any]) -> dict[str, 
 
 
 def _modbus(client, umfang: dict[str, Any]) -> dict[str, Any] | None:
-    """Wie viele Werte über Modbus TCP kommen und ob der Weg ausfällt; ausgeschaltet None."""
+    """Wie viele Werte über Modbus TCP kommen und ob der Weg ausfällt; liest dort nichts, None."""
     zustand = client.modbus_zustand()
-    if not zustand["an"]:
+    if not zustand["an"] or not (zustand["liest"] or zustand["ausfall"]):
         return None
     return {"werte": umfang["adressen_ueber_modbus"], "ausfall": zustand["ausfall"]}
 
