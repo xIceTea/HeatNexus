@@ -1419,6 +1419,9 @@
     "zaehler_dazu_positiv": {
       "message": "The amount in “Increase by” must be above zero."
     },
+    "zaehler_schritt": {
+      "message": "This counter counts in steps of {schritt}. The value {wert} does not fit. Data point {oid}."
+    },
     "sack_nicht_zurueck": {
       "message": "No bag of this size was booked today that could be taken back."
     }

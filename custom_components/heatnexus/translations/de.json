@@ -1419,6 +1419,9 @@
     "zaehler_dazu_positiv": {
       "message": "Der Betrag unter „Erhöhen um“ muss über null liegen."
     },
+    "zaehler_schritt": {
+      "message": "Dieser Zähler läuft in Schritten von {schritt}. Der Wert {wert} passt nicht dazu. Datenpunkt {oid}."
+    },
     "sack_nicht_zurueck": {
       "message": "Heute ist kein Sack dieser Größe gebucht, der sich zurücknehmen ließe."
     }

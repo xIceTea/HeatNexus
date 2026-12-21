@@ -339,20 +339,38 @@ async def test_ausnahme_03_und_rest_ohne_wert_wird_leer_ohne_weitere_probe(modbu
     assert a.verbindung.gelesen.count(1027) == 2  # weiter über Modbus, ohne REST
 
 
-async def test_ausnahme_04_und_rest_ohne_wert_wird_lesefehler(modbus, gemeinsam):
-    a = Anlage(
-        modbus, {1063: modbus.GeraetAntwortetNicht(), 1250: 331}, rest={"/1/15/3/2/9/0": None}
-    )
+@pytest.mark.parametrize(
+    ("ausnahme", "gelesen"),
+    [("UngueltigeFunktion", [1063, 1063]), ("GeraetAntwortetNicht", [1063, 1250, 1063])],
+)
+async def test_ausnahme_bei_lebendem_modul_und_rest_ohne_wert_wird_leer(modbus, ausnahme, gelesen):
+    """Der Datenpunkt fehlt wirklich: leer statt Lesefehler, danach eine Anfrage je Durchlauf."""
+    a = Anlage(modbus, {1063: getattr(modbus, ausnahme)(), 1250: 331}, rest={"/1/15/3/2/9/0": None})
     a.c.modbus_typen["/1/15/3/2/9/0"] = 9
-    assert await a.lesen("/1/15/3/2/9/0") is gemeinsam.FEHLGESCHLAGEN
-    assert await a.lesen("/1/15/3/2/9/0") is gemeinsam.FEHLGESCHLAGEN
+    assert await a.lesen("/1/15/3/2/9/0") is None
+    assert await a.lesen("/1/15/3/2/9/0") is None
     assert a.rest_gelesen.count("/1/15/3/2/9/0") == 1
+    assert a.verbindung.gelesen == gelesen
 
 
 async def test_04_am_ganzen_modul_lesefehler_ohne_rest(modbus, gemeinsam):
     a = Anlage(modbus, {1001: modbus.GeraetAntwortetNicht(), 1250: modbus.GeraetAntwortetNicht()})
     assert await a.lesen("/1/15/0/0/1/0") is gemeinsam.FEHLGESCHLAGEN
     assert a.rest_gelesen == ["registry"]
+
+
+@pytest.mark.parametrize("fehler", ["ModbusZeitueberschreitung", "ModbusVerbindungsfehler"])
+async def test_haengende_modulprobe_pausiert_modbus(modbus, fehler):
+    """Hängt die Modulprobe, baut die nächste Adresse keine Verbindung neu auf."""
+    a = Anlage(
+        modbus,
+        {1001: modbus.GeraetAntwortetNicht(), 1250: getattr(modbus, fehler)("x"), 2108: 325},
+        rest={"/1/15/0/0/1/0": "22.0", "/1/60/0/50/76/0": "32.5"},
+    )
+    assert await a.lesen("/1/15/0/0/1/0") == "22.0"
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
+    assert a.verbindung.gelesen == [1001, 1250]
+    assert a.verbindung.aufbauten == 1
 
 
 async def test_02_an_der_basis_modul_ueber_rest_bis_neue_zuordnung(modbus, monkeypatch):
@@ -532,6 +550,17 @@ async def test_typeid_steht_im_erkennungscache(modbus):
     b.c.modbus_typen = {}
     b.c.restore_discovery({**a.c.export_discovery(), "oids": [], "devices": []})
     assert await b.lesen("/1/60/0/50/76/0") == "32.5"
+
+
+async def test_laden_aus_dem_zwischenspeicher_baut_die_ziele_neu(modbus):
+    """Ein Laden nach dem ersten Abruf ersetzt die Ziele, die der Abruf schon gebaut hatte."""
+    a = Anlage(modbus, {2108: 325})
+    a.c.geraeteinfo["version"] = "2.0.11"
+    assert await a.lesen("/1/60/0/50/76/0") == "1.0"
+    stand = {**a.c.export_discovery(), "oids": [], "devices": []}
+    stand["geraeteinfo"] = {"device": "mb6620-TEM/MB6621", "version": "3.3.0"}
+    a.c.restore_discovery(stand)
+    assert await a.lesen("/1/60/0/50/76/0") == "32.5"
 
 
 # ---------------------------------------------------------------------------

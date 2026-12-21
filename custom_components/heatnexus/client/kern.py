@@ -296,6 +296,8 @@ class WindhagerHttpClient(
         # Zuletzt gemessene Dauer je gelesenem Wert; bemisst den nächsten Block.
         self._sekunden_je_wert: float | None = None
         self.gestartet = time.monotonic()
+        self._zaehlersperren: dict[str, asyncio.Lock] = {}
+        self._nachtraege: dict[str, tuple[float, float, float]] = {}
         self._session = None
         # Nach `close()` gesetzt: Der Client öffnet dann keine Sitzung mehr.
         self._geschlossen = False
