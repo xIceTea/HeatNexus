@@ -20,6 +20,7 @@ from ..const import (
     FCT_CLIMATE_TYPES,
     FCT_ENTITY_MAP,
     FCT_NV,
+    NUR_BUS_JE_FCT,
     ZUSTANDSSCHLUESSEL,
 )
 from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabelle
@@ -533,17 +534,44 @@ class ErkennungMixin:
             self._texte = await self._lade_geraetetexte()
 
         self._seriennummern_sammeln(json_devices)
+        typen: set[int] = set()
+        adressraeume: list[tuple[str, tuple | None]] = []
         for device in json_devices:
             if device.get("nodeId") is not None:
-                await self._knoten_erkennen(device, statisch, nur_kern)
+                gefunden = await self._knoten_erkennen(device, statisch, nur_kern)
+                typen |= gefunden[0]
+                adressraeume += gefunden[1]
+        if not nur_kern:
+            self._bus_entscheiden(typen, bool(adressraeume))
+            await self._adressraeume_lesen(adressraeume)
 
         self._abfragetasten()
 
     def _funktion_zaehlt(self, fct_type) -> bool:
         """Sagen, ob die Erkennung eine Funktion dieser Art auswertet."""
         if fct_type == FCT_NV:
-            return bool(self.lon or self.lon_grundumfang)
+            return bool(self.lon_wahl is not False or self.lon_grundumfang)
         return _typ_bekannt(fct_type)
+
+    @property
+    def mit_adressraum(self) -> bool:
+        """Ob die Steuerung in `/1` einen LON-Adressraum meldet."""
+        return any(e.endswith(f"/{FCT_NV}") for e in self._struktur or ())
+
+    def _bus_entscheiden(self, typen: set[int], mit_adressraum: bool) -> None:
+        """Ohne Wahl des Nutzers: Der Bus wird gelesen, wo nur er Werte einer Baureihe liefert."""
+        if self.lon_wahl is None:
+            self.lon = mit_adressraum and not typen.isdisjoint(NUR_BUS_JE_FCT)
+
+    async def _adressraeume_lesen(self, adressraeume: list[tuple[str, tuple | None]]) -> None:
+        """Die LON-Adressräume lesen, jeder mit dem Primärgerät seines Knotens.
+
+        Ein Knoten ohne brauchbare Funktion – das Bedienteil – bekommt darüber sein eigenes
+        Gerät; einen Kessel ergänzen die Werte an seinem.
+        """
+        if self.lon or self.lon_grundumfang:
+            for prefix, primaer in adressraeume:
+                await self._lese_nv(prefix, *(primaer or (None,) * 3))
 
     def _strukturabdruck(self, json_devices: list) -> list[str]:
         """Knoten und freie, auswertbare Funktionen aus `/1` als sortierte Liste.
@@ -662,14 +690,20 @@ class ErkennungMixin:
             if klasse := geraete.geraeteklasse(device.get("programId")):
                 self.geraeteklasse[knoten] = klasse
 
-    async def _knoten_erkennen(self, device: dict, statisch: set[str], nur_kern: bool) -> None:
-        """Die Funktionen eines Knotens, seinen LON-Adressraum und seine Meldungen anlegen."""
+    async def _knoten_erkennen(
+        self, device: dict, statisch: set[str], nur_kern: bool
+    ) -> tuple[set[int], list[tuple[str, tuple | None]]]:
+        """Die Funktionen eines Knotens und seine Meldungen anlegen.
+
+        Zurück kommen die erkannten Funktionstypen und die LON-Adressräume mit dem Primärgerät.
+        """
         node_id = device["nodeId"]
         device_id = f"/1/{node_id}"
         # Präfix, Name und Typ der ersten verwertbaren Funktion des Knotens = Primärgerät
         # (daran hängen die Meldungssensoren des Knotens)
         primaer: tuple | None = None
         nv_funktionen: list[dict] = []
+        typen: set[int] = set()
         for fct in await self._funktionen_des_knotens(device, device_id, nur_kern):
             fct_type = fct.get("fctType")
             if fct.get("lock"):
@@ -677,28 +711,23 @@ class ErkennungMixin:
             if fct_type == FCT_NV:
                 # Der LON-Adressraum kennt keine Bedienebenen und keine
                 # kuratierte Tabelle; er läuft über seinen eigenen Weg –
-                # und erst, wenn die Funktionen dieses Knotens gelesen
-                # sind: Seine Werte gehören an das Gerät der Funktion,
-                # nicht in ein zweites daneben.
+                # und erst, wenn alle Funktionen gelesen sind: Seine Werte
+                # gehören an das Gerät der Funktion, nicht in ein zweites
+                # daneben, und ob der Bus zählt, sagen erst die Baureihen.
                 nv_funktionen.append(fct)
                 continue
             if not _typ_bekannt(fct_type):
                 continue
+            typen.add(fct_type)
             prefix = f"{device_id}/{fct['fctId']}"
             primaer = primaer or (prefix, fct["name"], fct_type)
             await self._funktion_erkennen(fct, prefix, device_id, statisch, nur_kern)
-
-        # Der LON-Adressraum, jetzt mit bekanntem Primärgerät. Ein Knoten
-        # ohne brauchbare Funktion – das Bedienteil – bekommt darüber sein
-        # eigenes Gerät; einen Kessel ergänzen die Werte an seinem.
-        if not nur_kern and (self.lon or self.lon_grundumfang):
-            for fct in nv_funktionen:
-                await self._lese_nv(f"{device_id}/{fct['fctId']}", *(primaer or (None,) * 3))
 
         # Nicht an `FE01msg` dieses einen Abzugs knüpfen: Fehlt das Feld beim
         # Einlesen, bliebe der Knoten bis zur nächsten Erkennung ohne Störmeldung.
         if primaer is not None:
             self._meldungssensoren_anlegen(node_id, device_id, primaer)
+        return typen, [(f"{device_id}/{fct['fctId']}", primaer) for fct in nv_funktionen]
 
     async def _funktionen_des_knotens(
         self, device: dict, device_id: str, nur_kern: bool
@@ -998,6 +1027,7 @@ class ErkennungMixin:
             "schaltstand": self._schaltstand,
             "aufgenommen_geprueft": sorted(self.aufgenommen_geprueft),
             "modbus_typen": dict(self.modbus_typen),
+            "lon": self.lon,
         }
 
     def restore_discovery(self, data: dict) -> None:
@@ -1020,6 +1050,11 @@ class ErkennungMixin:
         struktur = data.get("struktur")
         self._struktur = list(struktur) if isinstance(struktur, list) else None
         self._struktur_gemeldet = None
+        self._bus_entscheiden(
+            {d.get("fct_type") for d in self.devices},
+            self.mit_adressraum,
+        )
+        self.bus_fehlt = self.lon_wahl is None and self.lon and not data.get("lon")
         # Ohne gespeicherten Stand vergleicht erst das nächste Einlesen die Schaltwerte.
         schaltstand = data.get("schaltstand")
         self._schaltstand = schaltstand if isinstance(schaltstand, dict) else None

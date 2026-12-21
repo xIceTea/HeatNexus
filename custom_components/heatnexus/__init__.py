@@ -77,6 +77,7 @@ from .erkennungsstand import (
     NUR_LAUFZEIT_OPTIONEN,
     abgleich_noetig,
     abrufvorgaben_ergaenzen,
+    bus_abgewaehlt,
     discovery_cache_valid,
     laufzeit_der_anlage,
     laufzeitdaten,
@@ -336,15 +337,19 @@ async def _erkennungsstand_laden(
     Liefert, ob ein Stand übernommen wurde und ob er im Hintergrund gegen die
     Anlage abzugleichen ist – das gilt nach einer Aktualisierung.
     """
-    if (cached := mem_cache.get(cache_key)) is not None:
+    cached = mem_cache.get(cache_key)
+    if cached is not None and not bus_abgewaehlt(cached, scope):
         client.restore_discovery(cached)
-        return True, not await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
+        nachgelegt = await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
+        return True, client.bus_fehlt or not nachgelegt
     stored = await store.async_load()
     # Ein kleiner gewordener Umfang verwirft den Stand – und genau
     # hier ist die Abwahl noch ablesbar.
     if abgewaehlt := abwahl_aus_stand(stored, scope):
         abwahl_vormerken(hass, entry, abgewaehlt)
-    if not discovery_cache_valid(stored, host, fingerprint):
+    if not discovery_cache_valid(stored, host, fingerprint) or bus_abgewaehlt(
+        stored["data"], scope
+    ):
         return False, False
     client.restore_discovery(stored["data"])
     mem_cache[cache_key] = stored["data"]
@@ -352,6 +357,8 @@ async def _erkennungsstand_laden(
     abgleichen = abgleich_noetig(stored, version, scope["sprache"])
     abgleichen = abgleichen or not await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
     neustart_hinweis(hass, entry, host, stored.get("sprache", "de") != scope["sprache"])
+    if client.bus_fehlt:
+        return True, True
     if abgleichen:
         _LOGGER.info(
             "%s: Erkennungsstand stammt aus Fassung %s und Sprache %s – die "
@@ -786,7 +793,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         daten["untereintraege"] = untereintraege
         await verwaltung_holen(hass).untereintrag_pruefen(entry)
         return
-    # Profil und Laufzeit schreibt jedes Speichern aus; beide Seiten vergleichen ergänzt.
+    # Die Laufzeit schreibt jedes Speichern aus; beide Seiten vergleichen ergänzt.
     koordinatoren = daten.get("coordinators") or {}
     vorher = abrufvorgaben_ergaenzen(daten.get("optionen") or {}, koordinatoren)
     jetzt = abrufvorgaben_ergaenzen(dict(entry.options or {}), koordinatoren)

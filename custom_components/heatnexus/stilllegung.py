@@ -37,7 +37,11 @@ def umfang_verkleinert(alt: dict[str, dict], neu: dict[str, dict]) -> bool:
         neu_umfang = neu.get(host)
         if neu_umfang is None:
             return True
+        if _bus_abgewaehlt(alt_umfang, neu_umfang):
+            return True
         for schluessel, alt_wert in alt_umfang.items():
+            if schluessel == "lon":
+                continue
             neu_wert = neu_umfang.get(schluessel)
             if isinstance(alt_wert, bool) and alt_wert and not neu_wert:
                 return True
@@ -48,12 +52,19 @@ def umfang_verkleinert(alt: dict[str, dict], neu: dict[str, dict]) -> bool:
     return False
 
 
+def _bus_abgewaehlt(alt: dict, neu: dict) -> bool:
+    """Ob der Nutzer den Bus auf „aus“ stellte; „automatisch“ (`None`) ist keine Abwahl."""
+    return alt.get("lon", False) is not False and neu.get("lon", False) is False
+
+
 def _teil_der_abwahl(alt: dict, neu: dict) -> Callable[[dict], bool]:
     """Prüfung, ob eine alte Beschreibung zum abgewählten Teil des Umfangs gehört."""
     ebenen = set(alt.get("levels") or ()) - set(neu.get("levels") or ())
     zusatz = set(alt.get("zusatzwerte") or ()) - set(neu.get("zusatzwerte") or ())
     fach_gesperrt = bool(alt.get("writable_advanced")) and not neu.get("writable_advanced")
-    bus_weg = any(alt.get(s) and not neu.get(s) for s in ("lon", "lon_grundumfang"))
+    bus_weg = _bus_abgewaehlt(alt, neu) or (
+        bool(alt.get("lon_grundumfang")) and not neu.get("lon_grundumfang")
+    )
 
     def passt(beschreibung: dict) -> bool:
         kennung = beschreibung.get("id") or ""
@@ -110,11 +121,11 @@ def quelle_abgeschaltet(unique_id: str | None, umfaenge: dict[str, dict]) -> boo
 
     Netzwerkvariablen tragen `-nv-` in der Kennung (`lon.kennungsteil`); bei
     abgewähltem Bus sind sie der Rest einer Entscheidung und werden gelöscht.
-    Für alles andere entscheidet der Umfangsvergleich.
+    „Automatisch“ löscht nichts. Für alles andere entscheidet der Umfangsvergleich.
     """
     if "-nv-" not in (unique_id or ""):
         return False
-    return not any(umfang.get("lon") for umfang in umfaenge.values())
+    return all(umfang.get("lon", False) is False for umfang in umfaenge.values())
 
 
 # Was HeatNexus selbst aus dem Umfang genommen hat, je Domäne und Adresse. Verwaist ist das

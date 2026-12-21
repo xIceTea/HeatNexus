@@ -70,7 +70,7 @@ class WindhagerHttpClient(
         writable_advanced: bool = False,
         zeitwerte: bool = False,
         zusatzwerte: list[str] | None = None,
-        lon: bool = False,
+        lon: bool | None = False,
         lon_grundumfang: bool = True,
         username: str | None = None,
         update_interval: int = UPDATE_INTERVAL,
@@ -98,7 +98,11 @@ class WindhagerHttpClient(
         self.zusatzkandidaten: list[dict] = []
         self._zusatz_neu: list[dict] = []
         self._zusatz_lauft = False
-        self.lon = lon
+        # `None` überlässt den Bus der Erkennung (`_bus_entscheiden`); `lon` ist, was gerade gilt.
+        self.lon_wahl = lon
+        self.lon = bool(lon)
+        # Ein übernommener Erkennungsstand ohne die Buswerte, die nach der Regel dazugehören.
+        self.bus_fehlt = False
         # Der Aufbau der Anlage kommt auch ohne den vollen Adressraum: Pumpe,
         # Mischer und die Kernmesswerte des Erzeugers, und nur dort, wo kein
         # Datenpunkt dieselbe Größe schon führt.
@@ -358,6 +362,7 @@ class WindhagerHttpClient(
         "_vollstaendig",
         "_struktur",
         "_schaltstand",
+        "lon",
     )
 
     def _stand_sichern(self) -> dict:

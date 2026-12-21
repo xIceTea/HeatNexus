@@ -949,7 +949,8 @@ async def test_am_touch_folgt_der_abruf_mit_vorgewaehltem_schongang(hass):
     assert platzhalter["tage_60"] == "60"
 
     eintrag = await _abschliessen(hass, ablauf, {"abruf": "schongang_30"}, {})
-    assert eintrag.options[ALT][CONF_PROFIL] == "schongang"
+    # Der Schongang ist am Touch die Vorgabe und keine Abweichung.
+    assert CONF_PROFIL not in eintrag.options[ALT]
     assert eintrag.options[ALT][CONF_LAUFZEIT] == 30
 
 
@@ -960,7 +961,7 @@ async def test_ohne_touch_gibt_es_keinen_schritt_und_der_standard_steht_da(hass)
 
     assert ablauf["step_id"] == "scope"
     eintrag = await _abschliessen(hass, ablauf, {})
-    assert eintrag.options[ALT][CONF_PROFIL] == "standard"
+    assert CONF_PROFIL not in eintrag.options[ALT]
     assert eintrag.options[ALT][CONF_LAUFZEIT] == LAUFZEIT_VORGABE
 
 
@@ -979,14 +980,14 @@ async def test_eine_reine_laufzeitaenderung_am_alten_eintrag_laedt_nicht_neu(has
     assert aufrufe == []
 
 
-async def test_ausgeschriebenes_profil_mit_neuer_laufzeit_laedt_nicht_neu(hass, eintrag):
-    # Das Speichern schreibt Profil und Laufzeit immer; der alte Eintrag führt beide nicht.
-    from custom_components.heatnexus.const import CONF_LAUFZEIT, CONF_PROFIL
+async def test_ausgeschriebene_vorgaben_mit_neuer_laufzeit_laden_nicht_neu(hass, eintrag):
+    # Das Speichern schreibt die Laufzeit immer; der alte Eintrag führt sie nicht.
+    from custom_components.heatnexus.const import CONF_LAUFZEIT, LAUFZEIT_VORGABE
     from custom_components.heatnexus.formulare import normalize_options
 
     await _einrichten(hass, eintrag)
     aufrufe = _neuladen_zaehlen(hass)
-    je_anlage = {**normalize_options(eintrag.options[ALT]), CONF_PROFIL: "standard"}
+    je_anlage = {**normalize_options(eintrag.options[ALT]), CONF_LAUFZEIT: LAUFZEIT_VORGABE}
 
     hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, ALT: je_anlage})
     await hass.async_block_till_done()

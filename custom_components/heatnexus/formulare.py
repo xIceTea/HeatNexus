@@ -28,6 +28,7 @@ import voluptuous as vol
 from .client import WindhagerHttpClient
 from .const import (
     ALL_LEVELS,
+    AUTOMATISCH,
     BEKANNTE_BENUTZER,
     COMFORT_TEMP_STANDARD,
     CONF_COMFORT_DAUER,
@@ -66,6 +67,8 @@ from .const import (
     LEVEL_BESCHRIFTUNG,
     LEVEL_INFO,
     LEVEL_OPERATE,
+    LON_AN,
+    LON_AUS,
     MARKEN_MAX_KARTEN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
@@ -256,6 +259,16 @@ def beschreibe(struktur: list) -> str:
 WAEHLBAR = tuple(lvl for lvl in ALL_LEVELS if lvl not in (LEVEL_INFO, LEVEL_OPERATE))
 
 
+def lon_wahl(wert: object) -> bool | None:
+    """Die Wahl zum LON-Bus aus Formular oder Optionen; alles außer an und aus heißt automatisch."""
+    return {True: True, False: False, LON_AN: True, LON_AUS: False}.get(wert)
+
+
+def _lon_feldwert(gespeichert: object) -> str:
+    """Der Wert des Felds zu einer gespeicherten Wahl."""
+    return {True: LON_AN, False: LON_AUS}.get(lon_wahl(gespeichert), AUTOMATISCH)
+
+
 def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol.Schema:
     """Auswahl der Bedienebenen (und des Abfrageintervalls)."""
     felder: dict = {
@@ -290,10 +303,16 @@ def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol
         # Abruf; wer sie alle braucht, setzt ihn hier statt jede Entität
         # einzeln einzuschalten.
         vol.Required(CONF_ZEITWERTE, default=bool(defaults.get(CONF_ZEITWERTE, False))): bool,
-        # Der LON-Adressraum, ab Werk aus. Meldet der Kessel viele Datenpunkte,
-        # ergänzt der Bus wenig; meldet er wenige, ist der Bus der einzige Weg
-        # zu Gebläsedrehzahl, Lambdasonde und Pelletsvorrat.
-        vol.Required(CONF_LON, default=bool(defaults.get(CONF_LON, False))): bool,
+        # Der LON-Adressraum. Meldet der Kessel viele Datenpunkte, ergänzt der Bus wenig;
+        # meldet er wenige, ist der Bus der einzige Weg zu Gebläsedrehzahl und Pelletsvorrat.
+        # „Automatisch“ entscheidet das nach der Erkennung.
+        vol.Required(CONF_LON, default=_lon_feldwert(defaults.get(CONF_LON))): SelectSelector(
+            SelectSelectorConfig(
+                options=[AUTOMATISCH, LON_AN, LON_AUS],
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key="lon",
+            )
+        ),
         # Der Aufbau der Anlage gehört zum Grundumfang: Ob ein Modul seine
         # Pumpe als Datenpunkt führt, entscheidet die Baureihe, und ohne sie
         # fehlte im Schaubild ein Bauteil, das es gibt.
@@ -450,7 +469,6 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         CONF_ENABLE_ADVANCED: bool(raw.get(CONF_ENABLE_ADVANCED, False)),
         CONF_WRITABLE_ADVANCED: bool(raw.get(CONF_WRITABLE_ADVANCED, False)),
         CONF_ZEITWERTE: bool(raw.get(CONF_ZEITWERTE, False)),
-        CONF_LON: bool(raw.get(CONF_LON, False)),
         CONF_LON_GRUNDUMFANG: bool(raw.get(CONF_LON_GRUNDUMFANG, True)),
         CONF_MODBUS: bool(raw.get(CONF_MODBUS, False)),
         # Kennungen der abgeleiteten Werte, die eingeschaltet sein sollen.
@@ -461,6 +479,9 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         CONF_MARKEN: marken,
         CONF_MARKEN_STATUS: [k for k in marken if k in im_status],
     }
+    # „Automatisch“ hat keinen Schlüssel; gespeichert wird nur eine Abweichung.
+    if (lon := lon_wahl(raw.get(CONF_LON))) is not None:
+        ergebnis[CONF_LON] = lon
     if CONF_UPDATE_INTERVAL in raw:
         ergebnis[CONF_UPDATE_INTERVAL] = int(raw[CONF_UPDATE_INTERVAL])
     if CONF_DASHBOARD in raw:
