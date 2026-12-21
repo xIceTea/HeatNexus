@@ -125,7 +125,7 @@ async def test_jeder_abruf_schreibt_die_laufliste_fort(sammler, freezer):
     for phase in ("7", "8", "17", "2"):
         sammler.coordinator.abruf(**{"2_1": phase})
         freezer.tick(60)
-    assert sammler.archiv.laeufe(KESSEL) == {"2026-10-01": [["06:00", 3, None]]}
+    assert sammler.archiv.laeufe(KESSEL) == {"2026-10-01": [["06:00", 3, None, {"ausbrand": 1.0}]]}
 
 
 async def test_die_laufliste_meldet_keine_adresse_zum_abruf_an(sammler):

@@ -34,6 +34,11 @@ pruefen(drei.length === 3 && drei[0][0].includes("05:00"), "Je Lauf eine Zeile m
 pruefen(drei.map((z) => z[2]).join() === "2 h 34 min,40 min,1 h 0 min", "Dauer in Stunden und Minuten", drei);
 pruefen(drei.map((z) => z[1]).join() === "Höchstlaufzeit erreicht,Störung,", "Die Ursache steht neben dem Lauf", drei);
 
+const mitDauer = zeilen(befund({ laufliste: [["2026-10-01", "06:06", 60, { zuendung: 6.5, ausbrand: 11.8, ursache: "umstellung" }]] }));
+pruefen(mitDauer[0][1] === "Zündphase 7 min · Ausbrand 12 min · von Hand umgestellt", "Zündphase und Ausbrand mit Dauer", mitDauer);
+const tabelle = element._befundVergleichszeilen(befund({ zuendung_min: 6.4, ausbrand_min: null })).map(([text, wert]) => `${text} ${wert.replaceAll("\u202f", " ")}`);
+pruefen(tabelle.includes("Zündphase, Median 6,4 min") && !tabelle.some((z) => z.startsWith("Ausbrand")), "Median nur mit Wert", tabelle);
+
 const viele = element._befundLaeufe(befund({ laufliste: Array.from({ length: 12 }, () => LISTE[2]) }));
 pruefen(viele.querySelector(".befund-aeltere") !== null, "Ältere Läufe stehen eingeklappt", null);
 

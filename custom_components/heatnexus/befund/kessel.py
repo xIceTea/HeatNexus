@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date
-from statistics import mean
+from statistics import mean, median
 from typing import Any
 
 from . import form, gradtage
@@ -28,6 +28,8 @@ LAUF_RESERVE_H = 2.0
 RAUM = 20.0
 # So viele Läufe zeigt die Laufliste.
 LISTE_MAX = 30
+# Ab so vielen gemessenen Läufen steht die Dauer von Zündung und Ausbrand als Median.
+DAUER_MIN_LAEUFE = 3
 
 
 def deltas(tage: list[dict[str, Any]], feld: str) -> list[float | None]:
@@ -104,6 +106,13 @@ def _anteil_kurz(zeilen: list[list[Any]], laeufe: dict[str, list[list[Any]]]) ->
     return _anteil_unter([lauf for z in zeilen for lauf in laeufe.get(z[0], [])])
 
 
+def dauer_median(laeufe: dict[str, list[list[Any]]], feld: str) -> float | None:
+    """Median der gemessenen Dauer von Zündung oder Ausbrand über die letzten Tage mit Lauf, in Minuten."""
+    letzte = [lauf for _, liste in sorted(laeufe.items())[-FENSTER:] for lauf in liste]
+    werte = [m[feld] for lauf in letzte if (m := merkmale(lauf)).get(feld) is not None]
+    return round(median(werte), 1) if len(werte) >= DAUER_MIN_LAEUFE else None
+
+
 def laufzeit(
     tage: list[dict[str, Any]],
     zaehler: tuple[float, float] | None,
@@ -133,6 +142,8 @@ def laufzeit(
         "laeufe": laeufe_je_tag(laeufe or {})[-FENSTER:],
     }
     angaben["laufliste"] = laufliste(laeufe or {})
+    angaben["zuendung_min"] = dauer_median(laeufe or {}, "zuendung")
+    angaben["ausbrand_min"] = dauer_median(laeufe or {}, "ausbrand")
     angaben["anteil_kurz"] = _anteil_kurz(angaben["laeufe"], laeufe or {})
     if not starts:
         return form.Befund("laufzeit", form.SAMMELT, angaben=angaben)

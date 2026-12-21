@@ -2104,7 +2104,11 @@
   "Höchstlaufzeit erreicht": "Maximale looptijd bereikt",
   "Reinigungsausbrand": "Reinigingsuitbranden",
   "von Hand umgestellt": "met de hand gewijzigd",
-  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit.": "Een brandercyclus duurt van de vlamstabilisatie tot het einde van het uitbranden. Naast de cyclus staat waarom hij eindigde, voor zover HeatNexus dat uit de opgevraagde waarden kan afleiden. Maximale looptijd en reinigingsuitbranden verschijnen alleen als de gekozen niveaus de waarden daarvoor bevatten. Cycli met een bekende oorzaak tellen niet mee voor het aandeel onder de minimale looptijd.",
+  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Wie lange Zündphase und Ausbrand dauerten, erscheint nur, wenn die Abrufe dicht genug aufeinander folgten.": "Een brandercyclus duurt van de vlamstabilisatie tot het einde van het uitbranden. Naast de cyclus staat waarom hij eindigde, voor zover HeatNexus dat uit de opgevraagde waarden kan afleiden. Maximale looptijd en reinigingsuitbranden verschijnen alleen als de gekozen niveaus de waarden daarvoor bevatten. Cycli met een bekende oorzaak tellen niet mee voor het aandeel onder de minimale looptijd. Hoelang ontsteking en uitbranden duurden, verschijnt alleen als de waarden vaak genoeg zijn opgevraagd.",
   "Notbetrieb": "Noodbedrijf",
-  "Störung": "Storing"
+  "Störung": "Storing",
+  "Zündphase {n}\u202fmin": "Ontsteking {n}\u202fmin",
+  "Ausbrand {n}\u202fmin": "Uitbranden {n}\u202fmin",
+  "Zündphase, Median": "Ontsteking, mediaan",
+  "Ausbrand, Median": "Uitbranden, mediaan"
 }

@@ -58,6 +58,7 @@ def _takt(
         grenze_min=_hoechstlaufzeit(coordinator, prefix),
         gestellt_vor=zuletzt_gestellt(getattr(coordinator, "client", None), time.monotonic()),
         mindest=mindest,
+        zuendet_selbst=bool(der_baureihe(coordinator, prefix, "lauf")),
     )
 
 

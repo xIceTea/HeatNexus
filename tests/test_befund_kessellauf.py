@@ -165,3 +165,58 @@ def test_laufliste_neueste_zuerst_und_begrenzt(module):
     assert liste[0] == ["2026-10-02", "05:00", 90, {"ursache": "notbetrieb"}]
     assert liste[1] == ["2026-10-01", "23:00", 30, {}]
     assert len(liste) == kessel.LISTE_MAX
+
+
+def folge(ablauf) -> None:
+    ablauf.phase(VORSPUELEN, 3).phase(ZUENDUNG, 6).phase(STABIL, 4).phase(MODULATION, 60)
+    ablauf.phase(AUSBRAND, 12).phase(STANDBY, 2)
+
+
+def test_dauer_von_zuendung_und_ausbrand(ablauf):
+    folge(ablauf)
+    assert ablauf.merkmale() == {"zuendung": 6.0, "ausbrand": 12.0}
+
+
+def test_bei_groben_abrufen_bleibt_die_dauer_offen(module):
+    """Im Schongang liegen Minuten zwischen zwei Abrufen; dann fehlt die Dauer, statt geraten zu werden."""
+    ablauf = Ablauf(module, abruf_s=120)
+    folge(ablauf)
+    assert ablauf.merkmale() == {}
+
+
+def test_eine_luecke_an_einem_wechsel_kostet_nur_diese_dauer(ablauf):
+    ablauf.phase(VORSPUELEN, 3).phase(ZUENDUNG, 6)
+    ablauf.zeit += timedelta(minutes=2)
+    ablauf.phase(MODULATION, 60).phase(AUSBRAND, 12).phase(STANDBY, 2)
+    assert ablauf.merkmale() == {"ausbrand": 12.0}
+
+
+def test_der_takt_des_befunds_ist_kein_neuer_abruf(module):
+    """Zwischen den Abrufen sieht der Befund alte Werte; sie machen die Lücke nicht kleiner."""
+    ablauf = Ablauf(module)
+    ablauf.phase(VORSPUELEN, 3).phase(ZUENDUNG, 6).phase(ZUENDUNG, 4, frisch=False)
+    ablauf.phase(MODULATION, 60).phase(STANDBY, 1)
+    assert ablauf.merkmale() == {}
+
+
+def test_ein_neustart_im_ausbrand_ergibt_keine_dauer(ablauf):
+    ablauf.phase(MODULATION, 60).phase(AUSBRAND, 5).neustart()
+    ablauf.phase(AUSBRAND, 7).phase(STANDBY, 2)
+    assert ablauf.merkmale() == {}
+
+
+def test_am_holzkessel_zaehlt_keine_zuenddauer(ablauf):
+    ablauf.phase(VORSPUELEN, 3, zuendet_selbst=False).phase(ZUENDUNG, 6, zuendet_selbst=False)
+    ablauf.phase(MODULATION, 60, zuendet_selbst=False).phase(STANDBY, 1, zuendet_selbst=False)
+    assert ablauf.merkmale() == {}
+
+
+def test_median_der_zuenddauer_ab_drei_laeufen(module):
+    kessel = load_standalone("befund.kessel")
+    laeufe = {
+        f"2026-10-0{i}": [["05:00", 90, None, {"zuendung": m}]] for i, m in ((1, 5.0), (2, 9.0))
+    }
+    assert kessel.dauer_median(laeufe, "zuendung") is None
+    laeufe["2026-10-03"] = [["05:00", 90, None, {"zuendung": 6.0}], ["09:00", 30, None]]
+    assert kessel.dauer_median(laeufe, "zuendung") == 6.0
+    assert kessel.dauer_median(laeufe, "ausbrand") is None

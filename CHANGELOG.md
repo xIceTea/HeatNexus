@@ -13,6 +13,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
 - BioWIN, PuroWIN: „Laufzeit je Start“ listet die letzten Brennerläufe und warum sie endeten.
+- BioWIN 2, PuroWIN: Zu jedem Brennerlauf steht die Dauer von Zündphase und Ausbrand.
 
 ### Behoben
 

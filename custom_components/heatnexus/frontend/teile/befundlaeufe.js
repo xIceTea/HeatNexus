@@ -32,7 +32,23 @@ export const BefundLaeufeMixin = (Basis) =>
 
     /** Was zu einem Lauf bekannt ist, in der Reihenfolge des Ablaufs. */
     _laufangaben(m) {
-      return [m.ursache ? this._t(URSACHE[m.ursache] || m.ursache) : null].filter(Boolean).join(" · ");
+      const min = (wert) => this._befundZahl(wert, 0);
+      return [
+        m.zuendung ? this._tMit("Zündphase {n}\u202fmin", { n: min(m.zuendung) }) : null,
+        m.ausbrand ? this._tMit("Ausbrand {n}\u202fmin", { n: min(m.ausbrand) }) : null,
+        m.ursache ? this._t(URSACHE[m.ursache] || m.ursache) : null,
+      ].filter(Boolean).join(" · ");
+    }
+
+    /** Zeilen der Tabelle zu den Läufen: übliche Dauer von Zündung und Ausbrand. */
+    _befundLaufzeilen(b) {
+      const a = b.angaben || {};
+      if (b.art !== "laufzeit") return [];
+      const min = (wert) => `${this._befundZahl(wert)}\u202fmin`;
+      return [
+        [a.zuendung_min, "Zündphase, Median", min],
+        [a.ausbrand_min, "Ausbrand, Median", min],
+      ];
     }
 
     /** Die letzten Brennerläufe, neueste zuerst; ohne Läufe nichts. */

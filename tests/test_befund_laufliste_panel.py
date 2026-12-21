@@ -35,6 +35,8 @@ def laufliste() -> dict:
         "Je Lauf eine Zeile mit Tag und Beginn",
         "Dauer in Stunden und Minuten",
         "Die Ursache steht neben dem Lauf",
+        "Zündphase und Ausbrand mit Dauer",
+        "Median nur mit Wert",
         "Ältere Läufe stehen eingeklappt",
         "Ohne Läufe keine Liste",
         "Die Erklärung nennt die Liste nur mit Läufen",

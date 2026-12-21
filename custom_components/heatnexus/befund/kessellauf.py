@@ -1,4 +1,4 @@
-"""Brennerläufe aus `2/1` Betriebsphase: Beginn und Ende der Flamme, Ursache des Endes."""
+"""Brennerläufe aus `2/1` Betriebsphase: Flamme, Dauer von Zündung und Ausbrand, Ursache des Endes."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from .archiv import LAUF_LUECKE, Archiv
 
 # `2/1` Betriebsphase: Stabilisierung, Modulation und Ausbrand; dieselbe Flamme wie „Brenner in Betrieb“.
 FLAMME = frozenset({7, 8, 17})
+ZUENDPHASE = 6
 MODULATION = 8
 AUSBRAND = 17
 # Brennerphase aus `20/108` Betriebszustand.
@@ -19,6 +20,8 @@ STOERUNG_BYTE = 0x99
 NOTBETRIEB = frozenset({320, 321, 322, 323, 325, 326})
 # Der Alarmcode kommt im langsameren Takt als die Phase; so lange nach dem Ende gilt er noch dem Lauf.
 NACHLAUF = timedelta(minutes=10)
+# Eine Dauer zählt nur, wenn an beiden Wechseln der Phase höchstens so viel zwischen zwei Abrufen lag.
+GENAU = timedelta(seconds=90)
 # So schnell beendet der Kessel nach einer Umstellung die Modulation.
 REAKTION = timedelta(minutes=5)
 # Nach einer langen Lücke im Abruf bleibt die Laufzeit offen, statt jede Grenze zu erreichen.
@@ -41,6 +44,8 @@ class Takt:
     # Wie lange der letzte Schreibvorgang von Hand über HeatNexus her ist.
     gestellt_vor: timedelta | None = None
     mindest: float | None = None
+    # BioWIN 2 und PuroWIN zünden selbst; nur dort zählen Zünd- und Ausbranddauer.
+    zuendet_selbst: bool = True
 
 
 def merkmale(lauf: list[Any]) -> dict[str, Any]:
@@ -54,6 +59,11 @@ class Verfolger:
     def __init__(self) -> None:
         self._phase: int | None = None
         self._gelesen: datetime | None = None
+        # Beginn der Phase und ob er auf `GENAU` bekannt ist.
+        self._seit: datetime | None = None
+        self._seit_genau = False
+        # Dauer der eben beendeten Phase in Minuten, soweit genau bekannt.
+        self._dauer: float | None = None
         # Der Alarmcode zu Beginn des Laufs: Was da schon anstand, hat ihn nicht beendet.
         self._alarm: int | None = None
         self._grund: str | None = None
@@ -61,6 +71,7 @@ class Verfolger:
 
     def takt(self, archiv: Archiv, kessel: str, t: Takt) -> None:
         """Einen Takt verbuchen: Lauf beginnen, fortführen oder mit Ursache beenden."""
+        self._uhr(t)
         if t.phase in FLAMME:
             self._brennt(archiv, kessel, t)
         else:
@@ -68,6 +79,21 @@ class Verfolger:
         if t.frisch or t.phase != self._phase:
             self._gelesen = t.zeit
         self._phase = t.phase
+
+    def _uhr(self, t: Takt) -> None:
+        """Bei einem Wechsel die Dauer der beendeten Phase bestimmen; nach einer Lücke bleibt sie offen."""
+        self._dauer = None
+        if t.phase == self._phase:
+            return
+        dicht = self._gelesen is not None and self._abstand(t) <= GENAU
+        if dicht and self._seit_genau and self._seit is not None and t.zuendet_selbst:
+            self._dauer = round((t.zeit - self._seit).total_seconds() / 60, 1)
+        self._seit, self._seit_genau = t.zeit, dicht
+
+    def _dauer_merken(self, archiv: Archiv, kessel: str) -> None:
+        feld = {ZUENDPHASE: "zuendung", AUSBRAND: "ausbrand"}.get(self._phase or 0)
+        if feld and self._dauer is not None:
+            archiv.lauf_merken(kessel, {feld: self._dauer})
 
     def _abstand(self, t: Takt) -> timedelta:
         """Zeit seit dem letzten Abruf: So ungenau ist ein Wechsel der Phase bekannt."""
@@ -79,6 +105,7 @@ class Verfolger:
     def _brennt(self, archiv: Archiv, kessel: str, t: Takt) -> None:
         archiv.kessel_lauf(kessel, t.zeit, True, t.mindest)
         self._ende = None
+        self._dauer_merken(archiv, kessel)
         beginn = datetime.fromisoformat(archiv.lauf_offen[kessel]["beginn"])
         if beginn == t.zeit or self._phase is None:
             self._alarm, self._grund = t.alarm, None
@@ -100,6 +127,7 @@ class Verfolger:
             return
         beobachtet = t.zeit - datetime.fromisoformat(offen["zuletzt"]) <= LAUF_LUECKE
         if beobachtet:
+            self._dauer_merken(archiv, kessel)
             if self._phase == MODULATION and self._umgestellt(t):
                 self._grund = "umstellung"
             alarm = self._alarmursache(t)

@@ -86,7 +86,7 @@ const HILFE_LAUFZEIT =
   "HeatNexus zählt die Betriebsstunden selbst, und zwar nur die Zeit, in der die Wärmelieferung der Quelle an ist. Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Den Rest überträgst du einmal vom Gerät, danach setzt „Reinigung erledigt“ ihn auf das Intervall. Das Datum beruht auf der Abnahme der letzten 14 Tage.";
 
 const HILFE_LAUFLISTE =
-  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit.";
+  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Wie lange Zündphase und Ausbrand dauerten, erscheint nur, wenn die Abrufe dicht genug aufeinander folgten.";
 
 const HILFE_KAMINKEHRER =
   "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.";
@@ -683,6 +683,7 @@ export const BefundMixin = (Basis) =>
         [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(w) })],
         [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)}\u202fkWh`],
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
+        ...this._befundLaufzeilen(b),
         ...this._befundWirkungszeilen(b),
         [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],
         [b.art === "pufferlage" ? a.tpe : null, "Temperatur oben", grad],
