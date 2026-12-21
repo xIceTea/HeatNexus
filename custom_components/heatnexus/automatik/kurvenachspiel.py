@@ -24,6 +24,7 @@ FRIST = "frist"
 FEHLER = "fehler"
 BETRIEBSART = "betriebsart"
 KEINE_WERTE = "keine_werte"
+TAKT = heizkurve.Schwellen().takt
 # Protokoll ohne Nachspiel: je Grund ein ganzer Satz, so greift die Übersetzung.
 OHNE_NACHSPIEL = {
     REKORDER: "Kein Rekorder. "
@@ -115,7 +116,7 @@ class Eingaben:
 
     @property
     def von(self) -> datetime:
-        return self.seit - timedelta(days=heizkurve.HAETTE_TAGE)
+        return heizkurve.haette_von(self.seit)
 
     def entitaeten(self) -> tuple[list[str], list[str]]:
         """Thermostate (mit Attributen) und die übrigen Entitäten, die das Nachspiel liest."""
@@ -130,7 +131,7 @@ def _takte(e: Eingaben) -> Iterator[datetime]:
     zeit, ende = e.von.astimezone(UTC), e.seit.astimezone(UTC)
     while zeit < ende:
         yield zeit
-        zeit += heizkurve.Schwellen().takt
+        zeit += TAKT
 
 
 def _gedaempft(e: Eingaben, aussen: Reihe) -> Iterator[float | None]:
@@ -140,7 +141,7 @@ def _gedaempft(e: Eingaben, aussen: Reihe) -> Iterator[float | None]:
     ]
     mittel = sum(erster_tag) / len(erster_tag) if erster_tag else None
     stufen = None if mittel is None else (mittel, mittel)
-    takt_s = heizkurve.Schwellen().takt.total_seconds()
+    takt_s = TAKT.total_seconds()
     for t in _takte(e):
         if (at := aussen.zahl(t)) is not None:
             stufen = eingaben.daempfen(stufen, at, takt_s, e.tau_h)
@@ -181,7 +182,8 @@ def rechnen(
     e: Eingaben, zustaende: Mapping[str, Sequence[Any]]
 ) -> tuple[heizkurve.Stand, tuple[tuple[datetime, str, float], ...], int] | str:
     """Das Nachspiel aus den Zeilen des Rekorders; ohne Betriebsart im Verlauf nur der Grund."""
-    reihen = {k: Reihe(zustaende.get(k) or ()) for k in (*e.entitaeten()[0], *e.entitaeten()[1])}
+    thermostate, uebrige = e.entitaeten()
+    reihen = {k: Reihe(zustaende.get(k) or ()) for k in (*thermostate, *uebrige)}
     if not e.betriebsart or not reihen[e.betriebsart]:
         return BETRIEBSART
     proben, umfelder = [], []

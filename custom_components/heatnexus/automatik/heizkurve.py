@@ -35,6 +35,11 @@ VORLAUF_ABDECKUNG = 0.75
 TAG = timedelta(days=1)
 
 
+def haette_von(seit: datetime) -> datetime:
+    """Beginn der Woche „hätte“ vor dem Einschalten zu `seit`."""
+    return seit - timedelta(days=HAETTE_TAGE)
+
+
 @dataclass(frozen=True)
 class Schwellen:
     """Schwellen der Regel; `takt` rechnet ohne Angabe mit diesen Vorgaben."""

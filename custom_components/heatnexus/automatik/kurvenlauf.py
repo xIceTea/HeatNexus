@@ -437,7 +437,7 @@ class KurveMixin:
         k = kurve_konfig(self.konfig)
         raeume = list(k.get("raeume") or ())
         register = er.async_get(self.hass)
-        von = (seit - timedelta(days=heizkurve.HAETTE_TAGE)).date().isoformat()
+        von = heizkurve.haette_von(seit).date().isoformat()
         return kurvenachspiel.Eingaben(
             seit=seit,
             zone=dt_util.get_default_time_zone(),
@@ -511,7 +511,7 @@ class KurveMixin:
     def _vorlauf_setzen(
         self, aktuell: dict[str, Any], seit: datetime, tage: int, grund: str | None
     ) -> dict[str, Any]:
-        von = seit - timedelta(days=heizkurve.HAETTE_TAGE)
+        von = heizkurve.haette_von(seit)
         vorlauf = {"von": von.isoformat(), "bis": seit.isoformat(), "tage": tage, "grund": grund}
         self.konfig["heizkurve"] = {**aktuell, "vorlauf": vorlauf}
         return vorlauf
@@ -544,7 +544,7 @@ class KurveMixin:
                 for z, text, _ in schritte
             )
         vorlauf = self._vorlauf_setzen(aktuell, seit, tage, grund)
-        von = seit - timedelta(days=heizkurve.HAETTE_TAGE)
+        von = heizkurve.haette_von(seit)
         ab = self._kurve_schreibt_ab() or seit
         text = kurvenachspiel.zusammenfassung(
             vorlauf, dt_util.as_local(von), dt_util.as_local(seit), dt_util.as_local(ab), jetzt
