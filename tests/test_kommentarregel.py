@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
+import subprocess
 import sys
 
 WURZEL = Path(__file__).resolve().parents[1]
@@ -128,3 +129,23 @@ def test_die_eigenen_werkzeuge_halten_die_regel_ein():
     quelle = (WURZEL / "tools" / "kommentarregel.py").read_text(encoding="utf-8")
     alle = set(range(1, len(quelle.splitlines()) + 1))
     assert regel.pruefe("kommentarregel.py", quelle, alle) == []
+
+
+def test_der_bestand_umfasst_alle_python_dateien_mit_umlauten(tmp_path):
+    def git(*argumente: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *argumente],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+        )
+
+    inhalte = {"a.py": "# Wärme\n", "leer.py": "", "unter/b.py": "# ohne Zeilenende"}
+    for name, inhalt in inhalte.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_bytes(inhalt.encode())
+    (tmp_path / "c.txt").write_text("kein Python", encoding="utf-8")
+    git("init", "-q")
+    git("-c", "core.autocrlf=false", "add", ".")
+    git("commit", "-q", "-m", "x")
+    assert _regel()._bestand("HEAD", tmp_path) == "\n".join(inhalte.values())

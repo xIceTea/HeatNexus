@@ -153,9 +153,24 @@ def _bestand(auswahl: str, wurzel: Path) -> str:
     """
     basis = auswahl.split("...")[0] if "..." in auswahl else "HEAD"
     dateien = _git("ls-tree", "-r", "--name-only", basis, wurzel=wurzel).splitlines()
-    teile = [
-        _git("show", f"{basis}:{name}", wurzel=wurzel) for name in dateien if name.endswith(".py")
-    ]
+    namen = [f"{basis}:{name}" for name in dateien if name.endswith(".py")]
+    # Ein Aufruf für alle Dateien: Je Datei ein eigener kostet auf einer Netzfreigabe Minuten.
+    antwort = subprocess.run(
+        ["git", "cat-file", "--batch"],
+        cwd=wurzel,
+        input="\n".join(namen).encode(),
+        capture_output=True,
+    ).stdout
+    teile: list[str] = []
+    stelle = 0
+    while (kopfende := antwort.find(b"\n", stelle)) != -1:
+        kopf = antwort[stelle:kopfende].split()
+        stelle = kopfende + 1
+        if kopf[-1] == b"missing":
+            continue
+        ende = stelle + int(kopf[-1])
+        teile.append(antwort[stelle:ende].decode("utf-8"))
+        stelle = ende + 1
     return "\n".join(teile)
 
 
