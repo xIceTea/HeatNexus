@@ -10,6 +10,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+**Anlagenteile**
+- Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
+
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
 

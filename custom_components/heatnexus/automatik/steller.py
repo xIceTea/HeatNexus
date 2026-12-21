@@ -340,7 +340,11 @@ class Steller:
 
     def _ohne_auswahl_vermerken(self, jetzt: datetime) -> None:
         """Ohne gelesene Auswahl könnte Standby auch das Warmwasser abschalten."""
-        text = "Auswahl der Betriebswahl nicht gelesen – „Nur Warmwasser“ nicht geschrieben."
+        text = (
+            "Betriebswahl nicht gelesen, „Nur Warmwasser“ nicht geschrieben. HeatNexus neu laden."
+        )
+        bis = jetzt + SPERRE_START
+        self.stand = replace(self.stand, gesperrt_bis=bis.isoformat())
         if self.stand.protokoll and self.stand.protokoll[0].get("text") == text:
             return
         self.vermerken(jetzt, "abgelehnt", text)

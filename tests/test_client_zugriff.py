@@ -579,6 +579,18 @@ async def test_ein_zeitprogramm_wird_geschrieben(client):
     assert json.loads(rumpf)["value"][0]["weekdays"] == ["Mo"]
 
 
+async def test_ein_name_mit_umlaut_geht_unveraendert_hinaus(client):
+    c = client(_Antwort(200, b""))
+    await c.write_object("/1/15/0/4/5/0", {"value": "Wärme"})
+    assert "Wärme".encode() in c._session.anfragen[0][2]
+
+
+@pytest.mark.parametrize("zeichensatz", ["utf-8", "cp1252", "cp850"])
+async def test_ein_name_mit_umlaut_wird_in_jedem_zeichensatz_gelesen(client, zeichensatz):
+    c = client(_Antwort(200, '{"value": "Wärme"}'.encode(zeichensatz)))
+    assert await c.fetch_object("/1/15/0/4/5/0") == ({"value": "Wärme"}, 200)
+
+
 async def test_ein_abgelehntes_zeitprogramm_bleibt_nicht_still(client):
     from custom_components.heatnexus.exceptions import WindhagerWriteError
 

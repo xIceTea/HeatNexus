@@ -10,6 +10,14 @@ on:
   schedule:
     - cron: "17 5 * * 1"
 
+permissions:
+  contents: read
+
+# Ein neuer Push auf denselben PR löst den alten Lauf ab; auf main läuft jeder zu Ende.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     name: Ruff
@@ -17,11 +25,12 @@ jobs:
     if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release/') || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
-      - run: pip install ruff
+      # Fassung aus requirements_test.txt, damit CI und Entwicklung gleich prüfen.
+      - run: pip install "$(grep '^ruff==' requirements_test.txt)"
       - run: ruff check custom_components tests tools
       - run: ruff format --check custom_components tests tools
       - run: python tools/strukturregel.py
@@ -32,11 +41,11 @@ jobs:
     if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release/') || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           # Die Prüfung braucht den Vergleichsstand, nicht nur den letzten Commit.
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
       - run: git fetch origin main --depth=50
@@ -60,8 +69,8 @@ jobs:
           - { ha: neueste, python: "3.14", titel: "pytest (neueste HA)" }
           - { ha: aelteste, python: "3.13", titel: "pytest (älteste HA)", paket: "0.13.251" }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           # Muss zur Home-Assistant-Fassung passen: ab HA 2026.4 Python 3.14.
           python-version: ${{ matrix.python }}
@@ -102,4 +111,6 @@ jobs:
           PY
           )"
       # Je Datei ein Arbeiter: Die Anlagenläufe teilen ihre Ergebnisse innerhalb einer Datei.
-      - run: pytest -rs -n auto --dist loadfile --cov=custom_components/heatnexus --cov-report=term-missing
+      - env:
+          HEATNEXUS_ALLES_PRUEFEN: "1"
+        run: pytest -rs -n auto --dist loadfile --cov=custom_components/heatnexus --cov-report=term-missing

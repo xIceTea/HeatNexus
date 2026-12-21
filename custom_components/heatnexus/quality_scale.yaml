@@ -48,7 +48,7 @@ rules:
   reauthentication-flow: done
   test-coverage:
     status: todo
-    comment: Die Tests decken weniger als die verlangten 95 Prozent des Codes ab.
+    comment: Insgesamt sind über 95 Prozent des Codes geprüft, einzelne Module liegen darunter.
 
   # ------------------------------------------------------------------ Gold
   devices: done
