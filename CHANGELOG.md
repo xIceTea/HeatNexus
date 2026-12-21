@@ -8,43 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
-### Neu
-
-**Kessel**
-- Die Aktion „Zählerstand nachtragen“ stellt einen verlorenen Gesamtzähler wieder her, als Endstand oder Zuschlag ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
-- Im Reiter „Wartung“ öffnet ein Stift am Gesamtzähler das Fenster „Zählerstand nachtragen“ ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
-
-**Wärmequellen**
-- Kessel und Ofen zählen eingefüllte Säcke per Taste und führen den Vorrat ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
-- Kessel und Ofen zählen die Reinigung nach Betriebsstunden, solange sie Wärme liefern ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
-- Ein neuer Kessel am Pufferlademodul nimmt die Kesselleistung als Bedingung ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
-- Im Reiter „Wartung“ stehen Sacktasten, Rest und „Reinigung erledigt“ der Quelle ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
-
-### Geändert
-
-**Kessel**
-- Betriebsstunden, Brennerstarts, Anheizvorgänge und Brennstoffverbrauch gesamt lassen sich nur erhöhen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
-
-**Auswertung**
-- Zu kalte Räume und Nächte erscheinen blau, zu warme orange ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
-- Das Fenster eines Kennwerts ist breiter ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
-
-**Diagnose**
-- Der Diagnose-Export nennt die Produktkennung des Bediengeräts.
-
-### Behoben
-
-**Kessel**
-- Zähler „heute“ und „seit Start“ lassen sich ohne Fehler einschalten.
-
-**Auswertung**
-- Die Auswertung misst jede Anlage nur einmal je Takt, auch wenn mehrere eingerichtet sind.
-
 ## [1.18.0-beta.1] - 2026-12-14
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
 
-Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modbus TCP. Damit sinkt die Zahl der HTTP-Anfragen an das Touch. Die adaptive Heizkurve spielt beim Einschalten die Woche davor aus dem Rekorder nach und schreibt danach sofort. Ein Kessel am Pufferlademodul lässt sich als Wärmequelle anlegen und zeigt Temperatur und Leistung.
+Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modbus TCP. Damit sinkt die Zahl der HTTP-Anfragen an das Touch. Die adaptive Heizkurve spielt beim Einschalten die Woche davor aus dem Rekorder nach und schreibt danach sofort. Ein Kessel am Pufferlademodul lässt sich als Wärmequelle anlegen und zeigt Temperatur und Leistung. An Kessel und Ofen ohne Anschluss an die Steuerung zählt HeatNexus eingefüllte Säcke und die Reinigung nach Betriebsstunden. Ein verlorener Gesamtzähler lässt sich nachtragen.
 
 ### Neu
 
@@ -71,11 +39,23 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 **Auswertung**
 - AeroWIN: Die Auswertung zeigt Starts je Stunde, Volumenstrom unter Minimum und E-Heizung.
 
+**Kessel**
+- Die Aktion „Zählerstand nachtragen“ stellt einen verlorenen Gesamtzähler wieder her, als Endstand oder Zuschlag ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Im Reiter „Wartung“ öffnet ein Stift am Gesamtzähler das Fenster „Zählerstand nachtragen“ ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+
+**Wärmequellen**
+- Kessel und Ofen zählen eingefüllte Säcke per Taste und führen den Vorrat ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Kessel und Ofen zählen die Reinigung nach Betriebsstunden, solange sie Wärme liefern ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Ein neuer Kessel am Pufferlademodul nimmt die Kesselleistung als Bedingung ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Im Reiter „Wartung“ stehen Sacktasten, Rest und „Reinigung erledigt“ der Quelle ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+
 ### Geändert
 
 **Auswertung**
 - Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
 - BioWIN 2: Die Laufzeit je Start zeigt unter einer Stunde einen Hinweis.
+- Zu kalte Räume und Nächte erscheinen blau, zu warme orange ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+- Das Fenster eines Kennwerts ist breiter ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 
 **Automatik**
 - Modus und Stil zeigen mit einem Punkt, was gilt, etwa „Beobachten“ in einer Rechenwoche.
@@ -100,6 +80,12 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 **Werte**
 - „Mischventil vorhanden“ und „Hydraulikschema Solar“ sind nur noch Anzeige; die alte Auswahl meldet die Reparatur.
 
+**Kessel**
+- Betriebsstunden, Brennerstarts, Anheizvorgänge und Brennstoffverbrauch gesamt lassen sich nur erhöhen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+
+**Diagnose**
+- Der Diagnose-Export nennt die Produktkennung des Bediengeräts.
+
 ### Behoben
 
 **Anlagenteile**
@@ -113,6 +99,7 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 **Befund**
 - BioWIN, FireWIN, JetWIN, LogWIN, SilvaWIN, VarioWIN: Ein Kessel nur mit LON-Bus zählt als eigener Wärmeerzeuger.
 - Eine angelegte Wärmequelle der Art Wärmepumpe, Kessel oder Fernwärme zählt als eigener Wärmeerzeuger.
+- Die Auswertung misst jede Anlage nur einmal je Takt, auch wenn mehrere eingerichtet sind.
 
 **Oberfläche**
 - „Ansicht bearbeiten“ und die Tasten für Breite, Spalten und Ausblenden springen nicht mehr an den Seitenanfang.
@@ -149,6 +136,9 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 **Verbindung**
 - Jeder Schreibversuch wartet höchstens 20 Sekunden auf die Anlage.
 - Ein abgewiesenes Passwort beim Schreiben erscheint als Anmeldefehler.
+
+**Kessel**
+- Zähler „heute“ und „seit Start“ lassen sich ohne Fehler einschalten.
 
 ## [1.17.0] - 2026-12-14
 
