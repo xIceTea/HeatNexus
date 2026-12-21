@@ -1,7 +1,7 @@
 # Geräte-API
 
 Basis: `http://<host>/api/1.0/…`, HTTP-Digest-Authentifizierung, Benutzer `USER`,
-Passwort = Service-Passwort der Anlage.
+Passwort = Passwort der Steuerung, ab Werk `123`.
 
 ## Zugänge
 

@@ -176,7 +176,7 @@ sind darin geschwärzt. Einen
 älteren Abzug schwärzt sie nachträglich, wenn man den Ordner `probe` auf
 `probe.cmd` zieht. Die Ausgabe folgt der Systemsprache, Deutsch oder Englisch.
 
-Die Sonde braucht dieselbe IP-Adresse und dasselbe Service-Passwort wie die
+Die Sonde braucht dieselbe IP-Adresse und dasselbe Passwort wie die
 Integration, nicht das Passwort von Windhager Connect. Scheitert das Lesen der
 Struktur, nennt sie den Grund:
 
