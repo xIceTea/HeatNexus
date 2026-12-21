@@ -2099,11 +2099,12 @@
   "Höchstlaufzeit erreicht": "Maximum run time reached",
   "Reinigungsausbrand": "Cleaning burn-out",
   "von Hand umgestellt": "changed by hand",
-  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Wie lange Zündphase und Ausbrand dauerten, erscheint nur, wenn die Abrufe dicht genug aufeinander folgten.": "A burner run lasts from flame stabilisation to the end of the burn-out. Next to the run you see why it ended, as far as HeatNexus can tell from the values it reads. Maximum run time and cleaning burn-out only appear if the selected levels include the values they need. Runs with a known cause do not count towards the share below the minimum run time. How long ignition and burn-out took only appears if the values were read often enough.",
+  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Wie lange Zündphase und Ausbrand dauerten, erscheint nur, wenn die Abrufe dicht genug aufeinander folgten. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.": "A burner run lasts from flame stabilisation to the end of the burn-out. Next to the run you see why it ended, as far as HeatNexus can tell from the values it reads. Maximum run time and cleaning burn-out only appear if the selected levels include the values they need. Runs with a known cause do not count towards the share below the minimum run time. How long ignition and burn-out took only appears if the values were read often enough. A frost protection start means that ignition began below 12\u202f°C boiler temperature.",
   "Notbetrieb": "Emergency operation",
   "Störung": "Fault",
   "Zündphase {n}\u202fmin": "Ignition {n}\u202fmin",
   "Ausbrand {n}\u202fmin": "Burn-out {n}\u202fmin",
   "Zündphase, Median": "Ignition, median",
-  "Ausbrand, Median": "Burn-out, median"
+  "Ausbrand, Median": "Burn-out, median",
+  "Frostschutzstart": "Frost protection start"
 }

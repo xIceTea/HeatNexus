@@ -22,6 +22,9 @@ NOTBETRIEB = frozenset({320, 321, 322, 323, 325, 326})
 NACHLAUF = timedelta(minutes=10)
 # Eine Dauer zählt nur, wenn an beiden Wechseln der Phase höchstens so viel zwischen zwei Abrufen lag.
 GENAU = timedelta(seconds=90)
+# Unter 6 °C startet der Frostschutz des Kessels, bis 12 °C läuft er. Bis zur Zündung vergehen Minuten,
+# deshalb zählt die obere Grenze.
+FROST_C = 12.0
 # So schnell beendet der Kessel nach einer Umstellung die Modulation.
 REAKTION = timedelta(minutes=5)
 # Nach einer langen Lücke im Abruf bleibt die Laufzeit offen, statt jede Grenze zu erreichen.
@@ -36,6 +39,8 @@ class Takt:
     phase: int
     # Aus einem neuen Abruf, nicht der schon bekannte Wert.
     frisch: bool = True
+    # `0/7` Kesseltemperatur in °C.
+    temperatur: float | None = None
     # `2/0` Alarmcode, sobald er eine Störung meldet.
     alarm: int | None = None
     brennerphase: int | None = None
@@ -68,10 +73,15 @@ class Verfolger:
         self._alarm: int | None = None
         self._grund: str | None = None
         self._ende: datetime | None = None
+        # Ob die laufende Zündung bei kaltem Kessel begann.
+        self._frost = False
 
     def takt(self, archiv: Archiv, kessel: str, t: Takt) -> None:
         """Einen Takt verbuchen: Lauf beginnen, fortführen oder mit Ursache beenden."""
         self._uhr(t)
+        if t.phase == ZUENDPHASE != self._phase:
+            kalt = t.temperatur is not None and t.temperatur < FROST_C
+            self._frost = kalt and t.zuendet_selbst
         if t.phase in FLAMME:
             self._brennt(archiv, kessel, t)
         else:
@@ -109,6 +119,8 @@ class Verfolger:
         beginn = datetime.fromisoformat(archiv.lauf_offen[kessel]["beginn"])
         if beginn == t.zeit or self._phase is None:
             self._alarm, self._grund = t.alarm, None
+        if self._phase == ZUENDPHASE and self._frost:
+            archiv.lauf_merken(kessel, {"frost": True})
         if t.phase == MODULATION:
             self._grund = None
         elif t.phase == AUSBRAND:

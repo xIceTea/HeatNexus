@@ -39,6 +39,9 @@ pruefen(mitDauer[0][1] === "Zündphase 7 min · Ausbrand 12 min · von Hand umge
 const tabelle = element._befundVergleichszeilen(befund({ zuendung_min: 6.4, ausbrand_min: null })).map(([text, wert]) => `${text} ${wert.replaceAll("\u202f", " ")}`);
 pruefen(tabelle.includes("Zündphase, Median 6,4 min") && !tabelle.some((z) => z.startsWith("Ausbrand")), "Median nur mit Wert", tabelle);
 
+const frost = zeilen(befund({ laufliste: [["2026-10-01", "06:06", 60, { zuendung: 6, frost: true }]] }));
+pruefen(frost[0][1] === "Frostschutzstart · Zündphase 6 min", "Ein Frostschutzstart steht vorn", frost);
+
 const viele = element._befundLaeufe(befund({ laufliste: Array.from({ length: 12 }, () => LISTE[2]) }));
 pruefen(viele.querySelector(".befund-aeltere") !== null, "Ältere Läufe stehen eingeklappt", null);
 

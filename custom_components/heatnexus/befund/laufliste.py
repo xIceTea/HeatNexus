@@ -14,6 +14,7 @@ from .kessellauf import Takt, Verfolger
 from .messgrundlage import abgerufen, im_abruf, zuletzt_gestellt
 
 PHASE = "/2/1/0"
+TEMPERATUR = "/0/7/0"
 LEISTUNG = "/0/9/0"
 ALARMCODE = "/2/0/0"
 BETRIEBSZUSTAND = "/20/108/0"
@@ -53,6 +54,7 @@ def _takt(
         zeit=zeit,
         phase=int(phase),
         frisch=frisch,
+        temperatur=abgerufen(coordinator, prefix, TEMPERATUR),
         alarm=int(alarm) if alarm is not None and alarmcode_stoerung(alarm) else None,
         brennerphase=brennerphase(roh) if im_abruf(coordinator, prefix, BETRIEBSZUSTAND) else None,
         grenze_min=_hoechstlaufzeit(coordinator, prefix),

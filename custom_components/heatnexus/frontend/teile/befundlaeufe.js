@@ -34,6 +34,7 @@ export const BefundLaeufeMixin = (Basis) =>
     _laufangaben(m) {
       const min = (wert) => this._befundZahl(wert, 0);
       return [
+        m.frost ? this._t("Frostschutzstart") : null,
         m.zuendung ? this._tMit("Zündphase {n}\u202fmin", { n: min(m.zuendung) }) : null,
         m.ausbrand ? this._tMit("Ausbrand {n}\u202fmin", { n: min(m.ausbrand) }) : null,
         m.ursache ? this._t(URSACHE[m.ursache] || m.ursache) : null,

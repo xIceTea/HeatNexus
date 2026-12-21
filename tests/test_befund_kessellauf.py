@@ -220,3 +220,19 @@ def test_median_der_zuenddauer_ab_drei_laeufen(module):
     laeufe["2026-10-03"] = [["05:00", 90, None, {"zuendung": 6.0}], ["09:00", 30, None]]
     assert kessel.dauer_median(laeufe, "zuendung") == 6.0
     assert kessel.dauer_median(laeufe, "ausbrand") is None
+
+
+@pytest.mark.parametrize(
+    ("grad", "frost"), [(5.0, True), (11.0, True), (12.0, False), (40.0, False), (None, False)]
+)
+def test_frostschutzstart_nach_der_temperatur_beim_zuenden(ablauf, grad, frost):
+    """Während der Zündung steigt die Temperatur; es zählt der Wert an ihrem Beginn."""
+    ablauf.phase(ZUENDUNG, 1, temperatur=grad).phase(ZUENDUNG, 5, temperatur=30.0)
+    ablauf.phase(MODULATION, 60, temperatur=60.0).phase(STANDBY, 1)
+    assert ablauf.merkmale().get("frost", False) is frost
+
+
+def test_der_naechste_lauf_ist_kein_frostschutzstart_mehr(ablauf):
+    ablauf.phase(ZUENDUNG, 5, temperatur=5.0).phase(MODULATION, 30).phase(STANDBY, 30)
+    ablauf.phase(ZUENDUNG, 5, temperatur=45.0).phase(MODULATION, 30).phase(STANDBY, 1)
+    assert [ablauf.kl.merkmale(x).get("frost") for x in ablauf.laeufe()] == [True, None]
