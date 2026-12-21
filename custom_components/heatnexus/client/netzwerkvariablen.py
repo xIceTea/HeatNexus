@@ -13,6 +13,7 @@ import logging
 from .. import texte
 from ..const import FCT_NV
 from ..geraete import LON_KESSEL, schaubild_art
+from ..helpers import knoten as knoten_von
 from ..kanonisch import schluessel as kanonischer_schluessel
 from ..lon import PMX_STATUS_EINGANG
 from ..lon import ab_werk as lon_ab_werk
@@ -25,12 +26,6 @@ from ..lon import ungueltig as lon_ungueltig
 from ..lon import zuordnen as lon_zuordnen
 
 _LOGGER = logging.getLogger(__name__)
-
-
-def _knoten(d: dict) -> str:
-    """Die Knotennummer aus der Adresse einer Beschreibung."""
-    teile = str(d.get("oid") or "").split("/")
-    return teile[2] if len(teile) > 2 else ""
 
 
 # Was aus dem Kesselstatus am Modul entsteht: Feld, Name, Einheit, Geräteklasse.
@@ -229,7 +224,7 @@ class NetzwerkvariablenMixin:
         Knoten, auch als LON-Kessel nach Klasse, liefert dessen Datenpunkt dieselbe Zahl.
         """
         eigene = any(klasse in LON_KESSEL for klasse in self.geraeteklasse.values()) or any(
-            schaubild_art(d.get("fct_type"), self.geraeteklasse.get(_knoten(d))) == "kessel"
+            schaubild_art(d.get("fct_type"), self.geraeteklasse.get(knoten_von(d))) == "kessel"
             for d in self.devices
             if not d.get("nv_name")
         )
