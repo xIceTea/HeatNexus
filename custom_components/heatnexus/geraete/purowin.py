@@ -462,4 +462,11 @@ BEFUND = {
         {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
     ),
     "abgas": {"bezug": "hauptreinigung"},
+    # `38/81` Maximale Laufzeit im Modulationsbetrieb.
+    "lauf": {
+        "hoechstlaufzeit": {"grenzen": ("/38/81/0",)},
+        # Blockaden von Stokerschnecke, Direktschnecke, Entaschung, Ascheaustragung und
+        # Heizflächenreinigung, dazu Flammenabriss im Modulationsbetrieb.
+        "zaehler": ("/40/44/0", "/40/45/0", "/40/53/0", "/40/60/0", "/40/61/0", "/37/8/0"),
+    },
 }

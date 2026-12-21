@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from ..automatik.eingaben import NICHT_ERREICHBAR, ist_thermostat, zahl
 from ..automatik.regel import absenkung_laeuft
 from ..automatik.steller import WW_LADUNG
 from ..client.gemeinsam import gleicher_wert
+from ..helpers import get_oid_value
 
 # Typen der Beschreibungen, deren Wert man an der Steuerung einstellt.
 STELLWERTE = frozenset({"number", "select", "switch", "time", "date"})
@@ -25,8 +26,42 @@ SELBSTTAETIG = frozenset({"automatik", "stromtarif"})
 # Der Energy Pilot schaltet `50/59` Grundzustand hin und zurück; nur `60/5` zählt als Umstellung.
 ENERGY_PILOT = "energy_pilot"
 GRUNDZUSTAND = "/50/59/0"
+# Einstellungen am Kessel, mit denen man den Brenner abstellt: `39/90` Brenner sperren, `9/75` Betriebswahl
+# (AUS, Serviceausbrand) und `39/95` Brennstoffzuführung anfordern.
+STOPP_KESSEL = ("/39/90/0", "/9/75/0", "/39/95/0")
+# Dasselbe über die Wärmeanforderung: `3/50` Betriebswahl des Heizkreises und `20/15` Betriebswahl des Puffers.
+STOPP_ANLAGE = ("/3/50/0", "/20/15/0")
 # Zustände, in denen die Automatik an die Steuerung schreibt; beim Beobachten nur vorgemerkt.
 EINGRIFFE = frozenset({"sonnentag", "nur_ww", "heizpause", "abwesend", "heizkurve"})
+
+
+def im_abruf(coordinator: Any, prefix: str, adresse: str | None) -> bool:
+    """Ob die Adresse ohnehin zyklisch gelesen wird; der Befund fragt für sie nichts zusätzlich an."""
+    plan = getattr(getattr(coordinator, "client", None), "abrufplan", None)
+    return (
+        adresse is not None and isinstance(plan, set | frozenset) and f"{prefix}{adresse}" in plan
+    )
+
+
+def abgerufen(coordinator: Any, prefix: str, adresse: str | None) -> float | None:
+    """Der Wert einer Adresse, die ohnehin zyklisch gelesen wird; sonst `None`."""
+    if not im_abruf(coordinator, prefix, adresse):
+        return None
+    return get_oid_value(coordinator, adresse, prefix)  # type: ignore[arg-type]
+
+
+def zuletzt_gestellt(client: Any, prefix: str, jetzt: float) -> timedelta | None:
+    """Wie lange die letzte Umstellung von Hand her ist, die diesen Kessel abstellen kann."""
+    zeiten = [
+        e[1]
+        for e in getattr(client, "schreibvorgaenge", ())
+        if not _selbsttaetig(e) and _stellt_ab(str(e[2]), prefix)
+    ]
+    return timedelta(seconds=jetzt - max(zeiten)) if zeiten else None
+
+
+def _stellt_ab(adresse: str, prefix: str) -> bool:
+    return adresse.endswith(STOPP_ANLAGE) or adresse in {f"{prefix}{a}" for a in STOPP_KESSEL}
 
 
 def automatik(laufzeit: Any, jetzt: datetime) -> dict[str, Any]:

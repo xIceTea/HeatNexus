@@ -12,12 +12,20 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Abruf**
 - InfoWIN Touch: Die Karte „Abruf“ nennt die Zahl der Werte über Modbus TCP.
+- InfoWIN Touch: Ein weitergeleiteter Port lässt sich unter „Port für Modbus TCP“ eintragen.
 
 **Home Assistant**
 - HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
 
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
+- BioWIN, PuroWIN: „Laufzeit je Start“ listet die letzten Brennerläufe und warum sie endeten.
+- BioWIN, PuroWIN: Zu jedem Brennerlauf steht die Dauer von Zündphase und Ausbrand (ab BioWIN 2).
+- BioWIN, PuroWIN: Die Liste der Brennerläufe kennzeichnet Starts durch den Frostschutz (ab BioWIN 2).
+- BioWIN, PuroWIN: „Laufzeit je Start“ zeigt abgerufene Blockade- und Abbruchzähler je Woche (ab BioWIN 2).
+- BioWIN, PuroWIN: Eine Kachel zeigt die höchste Kesseltemperatur der letzten Heiztage (ab BioWIN 2).
+- BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
+- BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 
 ### Geändert
 
@@ -37,6 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Anlagenteile**
 - Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
+- LON-Bus: Benannte Messwerte wie die Brennkammertemperatur sind nach dem Einlesen eingeschaltet.
 
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.

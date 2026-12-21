@@ -132,6 +132,8 @@ class Anlage:
             return self.verbindung
 
         c.modbus_verbindung_bauen = bauen
+        # Die Gegenprobe läse weitere Register; ihre eigenen Tests schalten sie ein.
+        self.weg = c._modbus_weg = modbus.ModbusWeg(geprueft=True)
         # Antworten unter `config/ModbusTcp/`, dazu welche Routen gelesen wurden.
         self.an: tuple[object, int] = ({"enabled": True}, 200)
         self.port: tuple[object, int] = (502, 200)
@@ -140,7 +142,7 @@ class Anlage:
         self.rest = rest or {}
         self.rest_gelesen: list[str] = []
 
-        async def _get(url, _semaphore=None):
+        async def _get(url, _semaphore=None, frist=None):
             c.anfrage_zaehlen()
             if "/config/ModbusTcp/" in url:
                 route = url.rsplit("/", 1)[1]
@@ -154,6 +156,15 @@ class Anlage:
         c._get = _get
 
     async def lesen(self, oid: str):
+        """Einen Wert lesen; einen fälligen Verbindungsaufbau vorher abwarten."""
+        if self.c.modbus and (z := self.c._modbus_ziel(oid)):
+            self.c._modbus_bereit(self.weg, z[0])
+            if self.weg.auftrag is not None:
+                await self.weg.auftrag
+        return await self.sofort(oid)
+
+    async def sofort(self, oid: str):
+        """Lesen wie der Abruf, ohne auf den Verbindungsaufbau zu warten."""
         return (await self.c._fetch_oid(oid))[1]
 
 
@@ -311,6 +322,9 @@ OHNE_BASIS = _zuordnung({WP: 65535, HK: 65535})
         pytest.param({"zuordnung": (OHNE_BASIS, 200)}, "ohne_register", id="ohne-basis"),
         pytest.param({"an": (None, 401), "zuordnung": (None, 401)}, "zugang", id="401"),
         pytest.param({"an": (None, 403), "zuordnung": (None, 403)}, "zugang", id="403"),
+        pytest.param({"an": (None, 401), "zuordnung": (None, 404)}, "zugang", id="401-ohne-liste"),
+        pytest.param({"an": (None, 403), "zuordnung": (None, 404)}, "zugang", id="403-ohne-liste"),
+        pytest.param({"an": (None, 404), "zuordnung": (None, 404)}, "nicht_vorhanden", id="404"),
         pytest.param({"zuordnung": (None, 503)}, "nicht_lesbar", id="serverfehler"),
     ],
 )
@@ -401,7 +415,7 @@ async def test_401_an_den_routen_fragt_nicht_nach_dem_passwort(modbus):
 
     c = WindhagerHttpClient("192.0.2.10", "geheim")
 
-    async def _get(_url, _semaphore=None):
+    async def _get(_url, _semaphore=None, frist=None):
         c.auth_errors += 1
         return None, 401
 
@@ -421,6 +435,146 @@ async def test_an_den_modbus_routen_wird_nur_gelesen(modbus):
     a.an, a.zuordnung = ({"enabled": False}, 200), (None, 404)
     await a.lesen(VORLAUF)
     assert set(a.routen) == {"enabled", "registry"}
+
+
+# ---------------------------------------------------------------------------
+# Der Verbindungsaufbau hält den Abruf nicht auf
+# ---------------------------------------------------------------------------
+async def test_eine_haengende_auskunft_haelt_keinen_abruf_auf(modbus):
+    """Nimmt `enabled` an, ohne zu antworten, liest jeder Durchlauf über REST und fragt nicht erneut."""
+    a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
+    antworten = a.c._get
+
+    async def _get(url, _semaphore=None, frist=None):
+        ergebnis = await antworten(url)
+        if url.endswith("/enabled"):
+            await asyncio.Event().wait()
+        return ergebnis
+
+    a.c._get = _get
+    for _ in range(3):
+        async with asyncio.timeout(0.5):
+            assert await a.sofort(VORLAUF) == "32.4"
+        await asyncio.sleep(0)
+    assert a.routen == ["enabled"]
+    # Vor der ersten Antwort ist nichts ausgefallen.
+    assert a.c.modbus_zustand()["ausfall"] is False
+    # Auch ein Abbruch setzt die Pause, sonst begänne der nächste Durchlauf von vorn.
+    a.weg.auftrag.cancel()
+    await asyncio.gather(a.weg.auftrag, return_exceptions=True)
+    assert await a.sofort(VORLAUF) == "32.4"
+    assert a.routen == ["enabled"] and a.weg.neuversuch_ab > time.monotonic()
+    assert a.c.modbus_zustand()["grund"] == "nicht_lesbar"
+
+
+async def test_eine_volle_warteschlange_haelt_keinen_abruf_auf(modbus):
+    """Während des Einlesens wartet die Auskunft hinter Hunderten Anfragen; danach steht der Weg."""
+    a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
+    antworten, schlange = a.c._get, a.c._semaphore
+
+    async def _get(url, semaphore=None, frist=None):
+        async with semaphore or schlange:
+            return await antworten(url)
+
+    a.c._get = _get
+    plaetze = 0
+    while not schlange.locked():
+        await schlange.acquire()
+        plaetze += 1
+    async with asyncio.timeout(0.5):
+        assert await a.sofort(VORLAUF) == "32.4"
+        assert await a.sofort(VORLAUF) == "32.4"
+    assert a.routen == []
+    for _ in range(plaetze):
+        schlange.release()
+    await a.weg.auftrag
+    assert await a.sofort(VORLAUF) == "32.5"
+
+
+async def test_neue_zuordnung_haelt_die_anderen_module_nicht_auf(modbus):
+    a = Anlage(modbus, {2108: 325}, rest={"/1/15/0/0/1/0": "22.0"})
+    assert await a.lesen(VORLAUF) == "32.5"
+    a.weg.basis_verloren[HK] = time.monotonic() - modbus.BASIS_NEU_S - 1
+    antworten, offen = a.c._get, asyncio.Event()
+
+    async def _get(url, _semaphore=None, frist=None):
+        if url.endswith("/registry"):
+            await offen.wait()
+        return await antworten(url)
+
+    a.c._get = _get
+    async with asyncio.timeout(0.5):
+        assert await a.sofort("/1/15/0/0/1/0") == "22.0"
+        assert await a.sofort(VORLAUF) == "32.5"
+    offen.set()
+    await a.weg.auftrag
+    a.verbindung.register[1001] = 221
+    assert await a.sofort("/1/15/0/0/1/0") == "22.1"
+
+
+async def test_schliessen_waehrend_des_aufbaus_laesst_keine_verbindung_offen(modbus):
+    a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
+    begonnen, weiter = asyncio.Event(), asyncio.Event()
+    verbinden = a.verbindung.verbinden
+
+    async def _verbinden():
+        begonnen.set()
+        await weiter.wait()
+        await verbinden()
+
+    a.verbindung.verbinden = _verbinden
+    abruf = asyncio.create_task(a.sofort(VORLAUF))
+    await begonnen.wait()
+    await a.c.close()
+    weiter.set()
+    await abruf
+    assert not a.verbindung.verbunden
+    # Eine späte Aufgabe nach dem Entladen beginnt keinen neuen Aufbau.
+    a.weg.neuversuch_ab, vorher = 0.0, len(a.routen)
+    await a.sofort(VORLAUF)
+    await asyncio.sleep(0)
+    assert len(a.routen) == vorher and not a.verbindung.verbunden
+
+
+# ---------------------------------------------------------------------------
+# Gegenprobe: Führt der Router Modbus zu einem anderen Touch als HTTP?
+# ---------------------------------------------------------------------------
+ISTWERTE = {"/1/15/0/0/1/0": 1001, "/1/15/0/0/2/0": 1003, "/1/15/3/0/118/0": 1012}
+
+
+@pytest.mark.parametrize(
+    ("woerter", "dieselbe"),
+    [
+        pytest.param((220, 451, 500), True, id="gleich"),
+        pytest.param((220, 470, 500), True, id="ein-wert-hat-sich-geaendert"),
+        pytest.param((195, 312, 480), False, id="andere-anlage"),
+        pytest.param((195, 0xFFFF, 480), False, id="andere-anlage-negativ"),
+        pytest.param((220, 312, 480), False, id="ein-wert-zufaellig-gleich"),
+        pytest.param((195, None, None), True, id="ein-einzelner-wert-reicht-nicht"),
+    ],
+)
+async def test_gegenprobe_vergleicht_istwerte_ueber_beide_wege(modbus, woerter, dieselbe):
+    register = {r: w for r, w in zip(ISTWERTE.values(), woerter, strict=True) if w is not None}
+    rest = dict(zip(ISTWERTE, ("22.0", "45.0", "50.0"), strict=True))
+    a = Anlage(modbus, {2108: 325, **register}, rest={VORLAUF: "32.4", **rest})
+    a.c.modbus_typen["/1/15/0/0/2/0"] = 13
+    a.weg.geprueft = False
+    assert await a.lesen(VORLAUF) == ("32.5" if dieselbe else "32.4")
+    assert a.c.modbus_zustand()["grund"] == (None if dieselbe else "weiterleitung")
+    assert a.verbindung.verbunden is dieselbe
+
+
+async def test_gegenprobe_laeuft_nur_beim_ersten_verbinden(modbus, monkeypatch):
+    a = Anlage(modbus, {2108: 325, 1001: 220, 1012: 500}, rest={"/1/15/3/0/118/0": "50.0"})
+    a.rest["/1/15/0/0/1/0"] = "22.0"
+    a.weg.geprueft = False
+    assert await a.lesen(VORLAUF) == "32.5"
+    assert sorted(a.rest_gelesen) == ["/1/15/0/0/1/0", "/1/15/3/0/118/0"]
+    a.verbindung.verbunden = False
+    jetzt = time.monotonic()
+    monkeypatch.setattr(modbus, "_uhr", lambda: jetzt + modbus.NEUVERSUCH_S + 1)
+    assert await a.lesen(VORLAUF) == "32.5"
+    assert (a.verbindung.aufbauten, len(a.rest_gelesen)) == (2, 2)
 
 
 # ---------------------------------------------------------------------------
@@ -466,7 +620,7 @@ async def test_zuordnung_mit_netzfehler_bricht_den_abruf_nicht_ab(modbus):
     a = Anlage(modbus, {2108: 325}, rest={"/1/60/0/50/76/0": "32.5"})
     rest_get = a.c._get
 
-    async def _get(url, _semaphore=None):
+    async def _get(url, _semaphore=None, frist=None):
         if url.endswith("/config/ModbusTcp/registry"):
             raise TimeoutError
         return await rest_get(url, _semaphore)
@@ -820,6 +974,22 @@ async def test_abgelehnte_verbindung(modbus):
     v = modbus.ModbusVerbindung("127.0.0.1", port, frist=1)
     with pytest.raises(modbus.ModbusVerbindungsfehler):
         await v.verbinden()
+
+
+@pytest.mark.usefixtures("_sockets_erlauben")
+async def test_die_auskunft_hat_eine_eigene_kurze_frist(modbus, monkeypatch):
+    """Die Steuerung nimmt an und schweigt; das Zeitfenster der Sitzung wartete zwei Minuten."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    server, port, _ = await _server(lambda _tid, _pdu: None)
+    c = WindhagerHttpClient("127.0.0.1", "geheim", port=port)
+    monkeypatch.setattr(modbus, "FRIST_S", 0.1)
+    try:
+        async with asyncio.timeout(3):
+            assert await c._modbus_route("enabled") == (None, 0)
+    finally:
+        await c.close()
+        server.close()
 
 
 async def test_typeid_steht_im_erkennungscache(modbus):

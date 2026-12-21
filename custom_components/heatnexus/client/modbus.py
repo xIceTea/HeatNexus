@@ -24,7 +24,8 @@ import aiohttp
 from .. import geraete
 from ..const import STANDARD_PORT
 from ..exceptions import WindhagerError
-from .gemeinsam import FEHLGESCHLAGEN
+from .antwortzeit import IM_ABRUF
+from .gemeinsam import FEHLGESCHLAGEN, endliche_zahl
 from .transport import host_trennen
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,6 +37,9 @@ NEUVERSUCH_S = 60.0
 # Jeder weitere Fehlversuch verdoppelt die Pause bis zu dieser: Die Auskunft kostet Zeilen im
 # Zugriffsprotokoll des Touch, und ein ausgeschalteter Server ist der Normalfall.
 NEUVERSUCH_MAX_S = 3600.0
+# So viele Istwerte vergleicht die Gegenprobe; bis zu diesem Abstand (K) gelten zwei als gleich.
+GEGENPROBE_WERTE = 6
+GEGENPROBE_SPIEL = 0.2
 # Eine verlorene Basis wird höchstens so oft über die Zuordnung neu gesucht.
 BASIS_NEU_S = 3600.0
 # Warum Modbus nicht liest; der Zustand nennt den Grund.
@@ -222,17 +226,26 @@ class ModbusWeg:
     neuversuch_ab: float = 0.0
     fehlversuche: int = 0
     zaehler: Counter = field(default_factory=Counter)
-    sperre: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # Ob hinter diesem Port dasselbe Touch antwortet wie über REST.
+    geprueft: bool = False
+    # Liest Auskunft und Zuordnung und verbindet, während der Abruf bei REST bleibt.
+    auftrag: asyncio.Task | None = None
 
     @property
     def steht(self) -> bool:
         """Ob Verbindung und Zuordnung stehen."""
-        return self.grund is None and self.verbindung is not None and self.verbindung.verbunden
+        return self.grund is None and self.geprueft and self.verbunden
+
+    @property
+    def verbunden(self) -> bool:
+        return self.verbindung is not None and self.verbindung.verbunden
 
     @property
     def ausfall(self) -> bool:
         """Modbus sollte lesen, steht aber nicht: Die Werte kommen bis zum Neuversuch über REST."""
-        return bool(self.stand or self.laeuft) and not self.steht and self.grund in VORUEBERGEHEND
+        if self.steht or not self.fehlversuche:
+            return False
+        return bool(self.stand or self.laeuft) and self.grund in VORUEBERGEHEND
 
     def vergessen(self) -> None:
         """Was bis zur nächsten Erkennung gilt, verwerfen."""
@@ -368,8 +381,14 @@ class ModbusMixin:
         }
 
     async def modbus_schliessen(self) -> None:
-        if self._modbus_weg is not None and self._modbus_weg.verbindung is not None:
-            await self._modbus_weg.verbindung.schliessen()
+        """Einen laufenden Aufbau abbrechen und abwarten, dann trennen: Danach steht nichts mehr offen."""
+        if (weg := self._modbus_weg) is None:
+            return
+        if weg.auftrag is not None:
+            weg.auftrag.cancel()
+            await asyncio.gather(weg.auftrag, return_exceptions=True)
+        if weg.verbindung is not None:
+            await weg.verbindung.schliessen()
 
     def _klasse_von(self, oid: str) -> str | None:
         teile = oid.strip("/").split("/")
@@ -399,7 +418,7 @@ class ModbusMixin:
         knoten, offset, stellen, vorzeichen, woerter = z
         if knoten in weg.module_fremd or oid in weg.rest_adressen:
             return REST
-        if not await self._modbus_bereit(weg, knoten):
+        if not self._modbus_bereit(weg, knoten):
             return REST
         try:
             wort = await weg.verbindung.lesen(weg.basen[knoten] + offset, woerter)
@@ -434,46 +453,61 @@ class ModbusMixin:
             with contextlib.suppress(ModbusFehler, OSError):
                 await weg.verbindung.schliessen()
 
-    async def _modbus_bereit(self, weg: ModbusWeg, knoten: str) -> bool:
-        """Verbindung und Zuordnung stehen, und der Knoten hat eine Basis."""
-        async with weg.sperre:
-            jetzt = _uhr()
-            verloren = weg.basis_verloren.get(knoten)
-            if verloren is not None and jetzt - verloren < BASIS_NEU_S:
-                return False
-            neu = weg.verbindung is None or not weg.verbindung.verbunden or verloren is not None
-            if neu and not await self._modbus_verbinden(weg, jetzt):
-                return False
-            return knoten in weg.basen and knoten not in weg.basis_verloren
+    def _modbus_bereit(self, weg: ModbusWeg, knoten: str) -> bool:
+        """Ob der Knoten jetzt über Modbus liest; was dazu fehlt, holt ein eigener Auftrag.
 
-    async def _modbus_verbinden(self, weg: ModbusWeg, jetzt: float) -> bool:
-        """Auskunft und Zuordnung lesen, dann verbinden; scheitert es, steht der Grund im Weg."""
-        steht = weg.verbindung is not None and weg.verbindung.verbunden
+        Der Abruf wartet nie darauf: Bis der Weg steht, liest REST.
+        """
+        jetzt = _uhr()
+        verloren = weg.basis_verloren.get(knoten)
+        if weg.verbunden:
+            faellig = verloren is not None and jetzt - verloren >= BASIS_NEU_S
+        else:
+            faellig = jetzt >= weg.neuversuch_ab
+        if faellig and not self._geschlossen and (weg.auftrag is None or weg.auftrag.done()):
+            weg.auftrag = asyncio.create_task(self._modbus_verbinden(weg))
+        return weg.steht and knoten in weg.basen and verloren is None
+
+    async def _modbus_verbinden(self, weg: ModbusWeg) -> None:
+        """Den Weg aufbauen; scheitert es oder bricht es ab, steht der Grund da und die Pause läuft."""
+        # Diese Antwortzeiten gehören nicht zum Durchlauf, der den Auftrag gestartet hat.
+        IM_ABRUF.set(False)
+        grund: str | None = NICHT_LESBAR
+        try:
+            grund = await self._modbus_auskunft(weg)
+        finally:
+            weg.grund = grund
+            if grund is None:
+                weg.stand = True
+            else:
+                _LOGGER.debug("%s: Modbus liest nicht: %s", self.host, grund)
+                await self._modbus_pause(weg)
+
+    async def _modbus_auskunft(self, weg: ModbusWeg) -> str | None:
+        """Auskunft und Zuordnung lesen, dann verbinden; zurück kommt, was daran fehlt."""
+        steht, status = weg.verbunden, 0
         if not steht:
-            if jetzt < weg.neuversuch_ab:
-                return False
-            daten, _ = await self._modbus_route("enabled")
+            daten, status = await self._modbus_route("enabled")
             laeuft = daten.get("enabled") if isinstance(daten, dict) else None
             weg.laeuft = laeuft if isinstance(laeuft, bool) else None
         grund = await self._modbus_zuordnung(weg)
         if weg.laeuft is False:
-            grund = SERVER_AUS_OHNE_REGISTER if grund == OHNE_REGISTER else SERVER_AUS
-        elif weg.laeuft is None and grund == OHNE_REGISTER:
-            grund = NICHT_VORHANDEN
+            return SERVER_AUS_OHNE_REGISTER if grund == OHNE_REGISTER else SERVER_AUS
+        if weg.laeuft is None and grund == OHNE_REGISTER:
+            return ZUGANG if status in (401, 403) else NICHT_VORHANDEN
         if grund is None and not steht:
-            grund = await self._modbus_aufbauen(weg)
-        weg.grund = grund
-        if grund is not None:
-            _LOGGER.debug("%s: Modbus liest nicht: %s", self.host, grund)
-            await self._modbus_pause(weg)
-            return False
-        weg.stand = True
-        return True
+            return await self._modbus_aufbauen(weg)
+        return grund
 
     async def _modbus_route(self, name: str) -> tuple[object, int]:
-        """Eine Route unter `config/ModbusTcp/` lesen; ohne Antwort ``(None, 0)``."""
+        """Eine Route unter `config/ModbusTcp/` lesen; ohne Antwort in der Frist ``(None, 0)``.
+
+        Die Frist läuft je Anfrage, nicht in der Warteschlange: Ein Einlesen dauert Minuten.
+        """
         try:
-            daten, status = await self._get(f"{self.basis}/api/1.0/config/ModbusTcp/{name}")
+            daten, status = await self._get(
+                f"{self.basis}/api/1.0/config/ModbusTcp/{name}", frist=FRIST_S
+            )
         except (WindhagerError, aiohttp.ClientError, OSError, TimeoutError) as fehler:
             _LOGGER.debug("%s: Modbus-Auskunft %s nicht lesbar: %s", self.host, name, fehler)
             return None, 0
@@ -509,6 +543,7 @@ class ModbusMixin:
             daten, _ = await self._modbus_route("port")
             port = daten if type(daten) is int and 0 < daten < 65536 else MODBUS_PORT
         if weg.verbindung is None or weg.port != port:
+            weg.geprueft = weg.geprueft and weg.port == port
             weg.port = port
             weg.verbindung = self.modbus_verbindung_bauen(host_trennen(self.host)[0], port)
         try:
@@ -517,7 +552,38 @@ class ModbusMixin:
             _LOGGER.debug("%s: Modbus nicht erreichbar: %s", self.host, fehler)
             weg.zaehler["verbindungsfehler"] += 1
             return PORT_ZU if weg.laeuft and not weg.stand else NICHT_ERREICHBAR
-        return None
+        try:
+            weg.geprueft = weg.geprueft or await self._modbus_gegenprobe(weg)
+        except (ModbusVerbindungsfehler, ModbusZeitueberschreitung) as fehler:
+            _LOGGER.debug("%s: Modbus-Gegenprobe abgebrochen: %s", self.host, fehler)
+            return NICHT_ERREICHBAR
+        return None if weg.geprueft else WEITERLEITUNG
+
+    async def _modbus_gegenprobe(self, weg: ModbusWeg) -> bool:
+        """Einmal je Port einige Istwerte über beide Wege lesen, ob dasselbe Touch antwortet.
+
+        Ein Router kann HTTP und Modbus zu zwei Anlagen leiten. Sollwerte stehen dort oft gleich;
+        weicht die Mehrheit der Istwerte ab, ist es eine andere. Unter zwei Werten gilt sie als dieselbe.
+        """
+        gleich = verglichen = 0
+        for oid in sorted(self.modbus_typen):
+            z = self._modbus_ziel(oid)
+            if z is None or z[0] not in weg.basen or oid.split("/")[4] != "0":
+                continue
+            knoten, offset, stellen, vorzeichen, woerter = z
+            try:
+                wort = await weg.verbindung.lesen(weg.basen[knoten] + offset, woerter)
+            except ModbusAusnahme:
+                continue
+            _, wert = await self._fetch_oid_rest(oid)
+            if (ueber_rest := endliche_zahl(wert)) is None:
+                continue
+            ueber_modbus = float(als_text(wort, stellen, vorzeichen, woerter))
+            verglichen += 1
+            gleich += abs(ueber_modbus - ueber_rest) <= GEGENPROBE_SPIEL
+            if verglichen == GEGENPROBE_WERTE:
+                break
+        return verglichen < 2 or 2 * gleich >= verglichen
 
     async def _modbus_ausnahme(
         self, weg: ModbusWeg, oid: str, knoten: str, ausnahme: ModbusAusnahme

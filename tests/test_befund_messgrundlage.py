@@ -162,3 +162,25 @@ def test_betriebswahl_waehrend_der_warmwasserladung_ist_keine_umstellung(m):
     # Später von Hand umgestellt zählt wieder.
     gefunden = u.pruefen(client, daten(**{"/1/15/0/3/50/0": "2", "/1/15/0/2/9/0": "1"}), 1900.0)
     assert gefunden == [("/1/15/0/3/50/0", "2", "anlage")]
+
+
+@pytest.mark.parametrize(
+    ("adresse", "herkunft", "zaehlt"),
+    [
+        ("/1/60/0/39/90/0", "", True),
+        ("/1/60/0/9/75/0", "", True),
+        ("/1/60/0/39/95/0", "", True),
+        ("/1/15/0/3/50/0", "", True),
+        ("/1/16/1/20/15/0", "", True),
+        ("/1/15/0/3/4/0", "", False),
+        ("/1/15/0/3/51/0", "", False),
+        ("/1/60/0/14/75/0", "", False),
+        ("/1/61/0/39/90/0", "", False),
+        ("/1/15/0/3/50/0", "automatik", False),
+    ],
+)
+def test_nur_was_den_kessel_abstellt_zaehlt_als_umstellung(m, adresse, herkunft, zaehlt):
+    """Ein Raumsollwert aus einer Automation des Nutzers beendet keinen Brennerlauf."""
+    client = SimpleNamespace(schreibvorgaenge=[(1, 100.0, adresse, "1", herkunft)])
+    erwartet = timedelta(seconds=20) if zaehlt else None
+    assert m.zuletzt_gestellt(client, "/1/60/0", 120.0) == erwartet

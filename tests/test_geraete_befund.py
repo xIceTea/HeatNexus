@@ -72,3 +72,11 @@ def test_jede_waermepumpe_nennt_luft_und_leistung(geraete):
     assert {7, 27} <= set(funktionen)
     for fct in funktionen:
         assert {"luft", "leistung"} <= set(geraete.BEFUND[fct]["waermepumpe"])
+
+
+def test_die_mindesttemperatur_gilt_nur_der_biowin2(geraete):
+    grenzen = {
+        fct: b["lauf"].get("kessel_mindest_c") for fct, b in geraete.BEFUND.items() if "lauf" in b
+    }
+    assert grenzen == {9: 60.0, 25: None}
+    assert geraete.BEFUND[9]["lauf"]["klassen"] == ("1415",)

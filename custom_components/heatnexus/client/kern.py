@@ -11,6 +11,7 @@ import asyncio
 from collections import Counter
 from collections.abc import Callable, Iterable
 import copy
+from datetime import datetime
 import logging
 import time
 
@@ -111,8 +112,7 @@ class WindhagerHttpClient(
         self._texte = geraetetexte.Texte()
         self.oids: set | None = None
         self.devices: list[dict] = []
-        # Was die Steuerung über sich selbst sagt (Modell, Firmwarestand).
-        # Leer, solange sie nicht gefragt wurde oder den Endpunkt nicht kennt.
+        # Modell und Firmwarestand der Steuerung; leer, solange sie den Endpunkt nicht beantwortet hat.
         self.geraeteinfo: dict = {}
         # nodeId -> Werksbezeichnung des Bausteins, aus `nodes`.
         self.werksbezeichnung: dict[str, str] = {}
@@ -136,14 +136,15 @@ class WindhagerHttpClient(
         # Datenpunkte, die die Anlage wiederholt ablehnt (404, oder 409 mit unbekannter
         # Kennung). Sie werden nicht wieder angefragt.
         self._abgemeldet: set[str] = set()
-        # Ob diese Steuerung eine ganze Menü-Ebene auf einmal liefert. Unbekannt
-        # bis zum ersten Versuch; danach wird nicht mehr vergeblich gefragt.
+        # Ob diese Steuerung eine ganze Menü-Ebene auf einmal liefert; `None` bis zum ersten Versuch.
         self._sammelseite: bool | None = None
         # Je Funktion mit Lücke im Menü die Adressen kurzer Ebenen; `None` heißt die ganze Funktion.
         self._menue_luecken: dict[str, set[str] | None] = {}
         # Ob Einzeladressen über `datapoint` statt `lookup` zu lesen sind; offen bis zur ersten Antwort.
         self._datapoint_statt_lookup: bool | None = None
         self._letzte_werte: dict[str, str | None] = {}
+        # Wann jeder Wert zuletzt von der Steuerung kam, in UTC; ein stehen gebliebener Wert ist älter.
+        self.gelesen: dict[str, datetime] = {}
         self._letzte_objekte: dict = {}
         self._letzte_meldungen: dict[str, str] = {}
         # Knoten mit Meldung, die in der letzten Antwort aus `/1` fehlten.

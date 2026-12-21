@@ -327,11 +327,12 @@ class MetadatenMixin:
             gnmn = gnmn_aus_oid(d.get("oid")) or ""
             d["unit"] = geraete.EINHEITEN.get(d.get("fct_type"), {}).get(gnmn, m["unit"])
         self._schreibschutz_anwenden(d, m)
-        # Ein Fühlereingang ohne Fühler meldet die Leermarke. Die
-        # Entität entsteht abgeschaltet statt dauerhaft „nicht
-        # verfügbar"; wer sie einmal einschaltet, behält sie.
+        # Ein Fühlereingang ohne Fühler meldet die Leermarke und entsteht abgeschaltet statt dauerhaft
+        # „nicht verfügbar“; wer ihn einschaltet, behält ihn. Netzwerkvariablen melden hier immer „-“,
+        # sie prüft der Einzelabruf.
         if (
-            m.get("value") in ("-.-", "-")
+            not d.get("nv_name")
+            and m.get("value") in ("-.-", "-")
             and d["type"] not in ("select", "number", "switch", "time", "date", "button")
             and d.get("enabled_default", True)
         ):

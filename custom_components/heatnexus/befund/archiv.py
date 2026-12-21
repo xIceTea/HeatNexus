@@ -40,6 +40,12 @@ SCHALT_JE_TAG = 3
 NACHBAR_H = 2
 
 
+def zeitpunkt(text: str, bezug: datetime) -> datetime:
+    """Ein gespeicherter Zeitpunkt; ältere Archive führen Ortszeit ohne Zone, dann gilt die von `bezug`."""
+    zeit = datetime.fromisoformat(text)
+    return zeit if zeit.tzinfo else zeit.replace(tzinfo=bezug.tzinfo)
+
+
 def _schluessel(zeit: datetime) -> str:
     return zeit.strftime(STUNDE)
 
@@ -348,9 +354,12 @@ class Archiv:
         self.wp: dict[str, dict[str, dict[str, Any]]] = {}
         # Je Wärmepumpe der Stand der laufenden Messungen; die Logik steht in `waermepumpe_grenzen.py`.
         self.wp_lauf: dict[str, dict[str, dict[str, Any]]] = {}
-        # Je Kessel und Tag die Brennerläufe `[Beginn, Minuten, Mindestlaufzeit]`; `lauf_offen` der laufende.
+        # Je Kessel und Tag die Brennerläufe `[Beginn, Minuten, Mindestlaufzeit, Merkmale]`, das letzte
+        # Feld nur mit Inhalt; `lauf_offen` der laufende. Die Logik steht in `kessellauf.py`.
         self.kessellauf: dict[str, dict[str, dict[str, Any]]] = {}
-        self.lauf_offen: dict[str, dict[str, str]] = {}
+        self.lauf_offen: dict[str, dict[str, Any]] = {}
+        # Je Kessel und Tag der letzte Stand der Blockade- und Abbruchzähler, nach Adresse.
+        self.kesselzaehler: dict[str, dict[str, dict[str, Any]]] = {}
         # Je Tag die Umstellungen `[Uhrzeit, Adresse, Wert, Quelle]`.
         self.umstellungen: dict[str, list[list[Any]]] = {}
         self._offen: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
@@ -373,9 +382,11 @@ class Archiv:
             "wp",
             "wp_lauf",
             "kessellauf",
+            "kesselzaehler",
         ):
             setattr(archiv, name, _verschachtelt(roh.get(name)))
-        archiv.lauf_offen = _offene_laeufe(roh.get("lauf_offen"))
+        # Bis 1.17 `lauf_offen` ohne Zone; eine ältere Fassung bräche an Zeiten mit Zone ab.
+        archiv.lauf_offen = _offene_laeufe(roh.get("laeufe_offen", roh.get("lauf_offen")))
         archiv.umstellungen = _umstellungen(roh.get("umstellungen"))
         archiv.nachgerechnet = _nachrechenstand(roh.get("nachgerechnet"))
         archiv._lieferungen_kennzeichnen()
@@ -421,7 +432,8 @@ class Archiv:
             "wp": self.wp,
             "wp_lauf": self.wp_lauf,
             "kessellauf": self.kessellauf,
-            "lauf_offen": self.lauf_offen,
+            "kesselzaehler": self.kesselzaehler,
+            "laeufe_offen": self.lauf_offen,
             "umstellungen": self.umstellungen,
         }
 
@@ -470,23 +482,28 @@ class Archiv:
         stunden.setdefault(kennung, {})[schluessel] = verdichten(messungen)
 
     def kessel_lauf(
-        self, kessel: str, zeit: datetime, laeuft: bool | None, mindest: float | None = None
+        self,
+        kessel: str,
+        zeit: datetime,
+        laeuft: bool | None,
+        mindest: float | None = None,
+        luecke: timedelta = LAUF_LUECKE,
     ) -> None:
         """Ein Takt des Brenners; ein Lauf endet mit dem ersten Takt ohne Leistung.
 
-        Ohne Angabe bleibt alles, wie es ist. Fehlen Takte länger als `LAUF_LUECKE`, endet ein
+        Ohne Angabe bleibt alles, wie es ist. Fehlen Takte länger als `luecke`, endet ein
         offener Lauf beim letzten gesehenen Takt.
         """
         if laeuft is None:
             return
         offen = self.lauf_offen.get(kessel)
-        zuletzt = datetime.fromisoformat(offen["zuletzt"]) if offen else None
-        if offen and zuletzt is not None and zeit - zuletzt > LAUF_LUECKE:
+        zuletzt = zeitpunkt(offen["zuletzt"], zeit) if offen else None
+        if offen and zuletzt is not None and zeit - zuletzt > luecke:
             self._lauf_schliessen(kessel, offen, zuletzt)
             offen = None
         if laeuft:
-            beginn = offen["beginn"] if offen else zeit.isoformat()
-            self.lauf_offen[kessel] = {"beginn": beginn, "zuletzt": zeit.isoformat()}
+            offen = offen or {"beginn": zeit.isoformat()}
+            self.lauf_offen[kessel] = offen | {"zuletzt": zeit.isoformat()}
             if mindest is not None:
                 self.lauf_offen[kessel]["mindest"] = mindest
         elif offen:
@@ -494,19 +511,43 @@ class Archiv:
 
     def _lauf_schliessen(self, kessel: str, offen: dict[str, Any], ende: datetime) -> None:
         self.lauf_offen.pop(kessel, None)
-        beginn = datetime.fromisoformat(offen["beginn"])
+        beginn = zeitpunkt(offen["beginn"], ende)
         minuten = round((ende - beginn).total_seconds() / 60)
         tag = self.kessellauf.setdefault(kessel, {}).setdefault(beginn.date().isoformat(), {})
-        tag.setdefault("laeufe", []).append(
-            [beginn.strftime("%H:%M"), minuten, offen.get("mindest")]
-        )
+        lauf = [beginn.strftime("%H:%M"), minuten, offen.get("mindest")]
+        if isinstance(merkmale := offen.get("merkmale"), dict) and merkmale:
+            lauf.append(merkmale)
+        tag.setdefault("laeufe", []).append(lauf)
+
+    def lauf_merken(self, kessel: str, merkmale: dict[str, Any]) -> None:
+        """Merkmale des laufenden Laufs ergänzen."""
+        offen = self.lauf_offen.get(kessel)
+        if offen is not None and merkmale:
+            offen["merkmale"] = (offen.get("merkmale") or {}) | merkmale
+
+    def lauf_hoechstwert(self, kessel: str, feld: str, wert: float) -> None:
+        """Den höchsten Wert des laufenden Laufs fortschreiben."""
+        bisher = ((self.lauf_offen.get(kessel) or {}).get("merkmale") or {}).get(feld)
+        if bisher is None or wert > bisher:
+            self.lauf_merken(kessel, {feld: wert})
+
+    def lauf_nachtragen(self, kessel: str, merkmale: dict[str, Any]) -> None:
+        """Merkmale des zuletzt beendeten Laufs ergänzen."""
+        tage = [v for _, v in sorted(self.kessellauf.get(kessel, {}).items()) if v.get("laeufe")]
+        if tage:
+            lauf = tage[-1]["laeufe"][-1]
+            alt = lauf[3] if len(lauf) > 3 else {}
+            lauf[3:] = [alt | merkmale]
 
     def laeufe(self, kessel: str) -> dict[str, list[list[Any]]]:
-        """Brennerläufe je Tag, als Kopie."""
+        """Brennerläufe je Tag, als Kopie; ohne negative Dauer aus einer früheren Zeitumstellung."""
         return {
-            tag: [list(lauf) for lauf in v.get("laeufe", [])]
+            tag: [list(lauf) for lauf in v.get("laeufe", []) if lauf[1] >= 0]
             for tag, v in sorted(self.kessellauf.get(kessel, {}).items())
         }
+
+    def kesselzaehler_setzen(self, kessel: str, tag: str, adresse: str, wert: float) -> None:
+        self.kesselzaehler.setdefault(kessel, {}).setdefault(tag, {})[adresse] = wert
 
     def umstellen(self, zeit: datetime, adresse: str, wert: Any, quelle: str) -> None:
         """Eine Umstellung an der Steuerung: von Hand über HeatNexus oder an der Anlage selbst."""
@@ -667,7 +708,8 @@ class Archiv:
         for quelle in (self.stunden_hk, self.stunden_k):
             for kennung, eintraege in quelle.items():
                 quelle[kennung] = {k: v for k, v in eintraege.items() if k[:10] >= grenze_s}
-        for quelle in (self.tage_hk, self.tage_k, self.abgas, self.wp, self.kessellauf):
+        je_tag = (self.tage_hk, self.tage_k, self.abgas, self.wp)
+        for quelle in (*je_tag, self.kessellauf, self.kesselzaehler):
             for kennung, eintraege in quelle.items():
                 quelle[kennung] = {d: v for d, v in eintraege.items() if d >= grenze_t}
         self.umstellungen = {d: v for d, v in self.umstellungen.items() if d >= grenze_t}

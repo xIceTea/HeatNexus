@@ -98,6 +98,7 @@ export const BefundFensterMixin = (Basis) =>
         this._befundTabelle(b),
         this._befundVorschau(b),
         this._befundErledigt(b),
+        this._befundLaeufe(b),
         this._befundLieferungen(b),
         b.art === "raeume" && (b.angaben || {}).zu_warm
           ? knoten("div", "befund-leise", this._t("Die Räume liegen meist mehr als 1\u202fK über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern."))

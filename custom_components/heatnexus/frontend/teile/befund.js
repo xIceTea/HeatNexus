@@ -51,6 +51,7 @@ const TITEL = {
   naechte: "Nachtabsenkung",
   vorlauf: "Vorlauf unter Soll",
   laufzeit: "Laufzeit je Start",
+  kesseltemperatur: "Höchste Kesseltemperatur",
   starts: "Wirkung der Automatik",
   energie: "Energie je Heizgradtag",
   pflege_reinigung: "Reinigung",
@@ -85,6 +86,9 @@ const HILFE_PFLEGE =
 const HILFE_LAUFZEIT =
   "HeatNexus zählt die Betriebsstunden selbst, und zwar nur die Zeit, in der die Wärmelieferung der Quelle an ist. Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Den Rest überträgst du einmal vom Gerät, danach setzt „Reinigung erledigt“ ihn auf das Intervall. Das Datum beruht auf der Abnahme der letzten 14 Tage.";
 
+const HILFE_LAUFLISTE =
+  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Wie lange Zündphase und Ausbrand dauerten, erscheint nur, wenn die Abrufe dicht genug aufeinander folgten. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
+
 const HILFE_KAMINKEHRER =
   "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.";
 
@@ -104,6 +108,8 @@ const HILFE = {
     "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3\u202fK unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
   laufzeit:
     "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden über die letzten 28 Heiztage. Tage, an denen der Alarmcode einen Notbetrieb oder eine Störung meldet, zählen nicht. Eine Norm für die Laufzeit je Start gibt es nicht. Paradigma nennt eine Stunde je Start einen guten Wert. Die Minimale Laufzeit der BioWIN 2 steht ab Werk auf 60 Minuten. Deshalb erscheint an der BioWIN 2 ein Hinweis unter einer Stunde je Start. An anderen Kesseln zeigt die Karte nur die Messung.",
+  kesseltemperatur:
+    "Die Kachel zeigt die höchste Kesseltemperatur, die ein Brennerlauf in der Modulation erreicht hat. Es zählen die letzten 28 Heiztage mit Messung. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60\u202f°C erreicht hat. An der PuroWIN bleibt es bei der Messung.",
   starts:
     "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95\u202f% Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
   energie:
@@ -219,7 +225,8 @@ export const BefundMixin = (Basis) =>
 
     _befundHilfe(b) {
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
-      const hilfe = HILFE[b.art] ? this._t(HILFE[b.art]) : "";
+      const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
+      const hilfe = texte.filter(Boolean).map((text) => this._t(text)).join(" ");
       const einstellungen = (b.vergleich || {}).einstellungen || [];
       if (!hilfe || !einstellungen.length) return hilfe;
       const liste = einstellungen.map(([name, wert, einheit]) => `${name} ${this._befundZahl(wert)}${einheit ? `\u202f${einheit}` : ""}`).join(", ");
@@ -651,6 +658,7 @@ export const BefundMixin = (Basis) =>
           naechte: "am Morgen über dem Absenkziel",
           vorlauf: "der Heizstunden mehr als 3\u202fK unter Soll",
           laufzeit: "je Start",
+          kesseltemperatur: "in der Modulation, in den letzten 28 Heiztagen",
           starts: "Brennerstarts je Gradtag gegenüber den Rechenwochen",
           abgas: "mehr als nach der Reinigung",
           abgasverlust: "Prozentpunkte mehr Abgasverlust",
@@ -679,6 +687,7 @@ export const BefundMixin = (Basis) =>
         [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(w) })],
         [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)}\u202fkWh`],
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
+        ...this._befundLaufzeilen(b),
         ...this._befundWirkungszeilen(b),
         [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],
         [b.art === "pufferlage" ? a.tpe : null, "Temperatur oben", grad],
