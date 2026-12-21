@@ -25,7 +25,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .const import DOMAIN
+from .const import DOMAIN, OVERRIDE_DURATION_MIN
 from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
 from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
@@ -49,9 +49,6 @@ def heute() -> date:
 MIN_TEMP = 10.0
 MAX_TEMP = 30.0
 
-# Dauer des Komfort-Overrides in Minuten (so wie die Windhager-App: sie
-# schreibt 3/4 = Temperatur + 2/10 = Dauer; beobachtet wurden 180 min).
-OVERRIDE_DURATION_MIN = 180
 # Obergrenze der Dauer (2/10), wie die Anlage sie selbst meldet: 0 bis 400 min.
 OVERRIDE_DURATION_MAX = 400
 

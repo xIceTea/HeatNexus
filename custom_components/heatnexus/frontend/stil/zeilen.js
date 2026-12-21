@@ -72,7 +72,9 @@ export const ZEILEN = `
   .tabelle .zahl { padding-left: 16px; text-align: right; white-space: nowrap; }
   .tabelle td.zahl { font-weight: 600; }
   .tabelle .summe td { padding-top: 6px; border-top: 1px solid var(--hn-linie); font-weight: 600; }
+  .status-zeile.mit-teil .titel { white-space: normal; overflow-wrap: anywhere; }
   .status-zeile .wert.zustand { color: var(--hn-gut); }
+  .status-zeile .wert.gesperrt { color: var(--hn-info); }
   .status-zeile .wert.warm { color: var(--hn-warm); }
   .status-erzeuger + .status-erzeuger { border-top: 1px solid var(--hn-flaeche); }
   .status-erzeuger > summary {

@@ -8,10 +8,23 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Oberfläche**
+- An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
+- Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
+
 ### Behoben
 
 **Anlagenteile**
 - Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
+
+**Automatik**
+- „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
+
+**Oberfläche**
+- „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
+- Bei mehreren Heizkreisen steht an gleichnamigen Warmwasserwerten in der Übersicht der Heizkreis.
 
 ## [1.18.0-beta.1] - 2026-12-21
 
