@@ -2092,5 +2092,7 @@
   "Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Reinigung erledigt“ sie auf das Intervall.": "The operating hours until cleaning are missing. You can enter them here. After a cleaning, “Cleaning done” sets them to the interval.",
   "Rest fehlt": "Remaining hours missing",
   "Rest nach gezählter Laufzeit": "Remaining by counted run time",
-  "Reinigung alle": "Cleaning every"
+  "Reinigung alle": "Cleaning every",
+  "Werte über Modbus TCP": "Values via Modbus TCP",
+  "Ausfall, Abruf über HTTP": "Failed, polling via HTTP"
 }

@@ -2097,5 +2097,7 @@
   "Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Reinigung erledigt“ sie auf das Intervall.": "De bedrijfsuren tot de reiniging ontbreken. Je kunt ze hier invoeren. Na een reiniging zet „Reiniging gedaan” ze op het interval.",
   "Rest fehlt": "Resterende uren ontbreken",
   "Rest nach gezählter Laufzeit": "Resterend volgens getelde looptijd",
-  "Reinigung alle": "Reiniging elke"
+  "Reinigung alle": "Reiniging elke",
+  "Werte über Modbus TCP": "Waarden via Modbus TCP",
+  "Ausfall, Abruf über HTTP": "Storing, uitlezen via HTTP"
 }
