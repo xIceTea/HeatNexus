@@ -13,13 +13,19 @@ wenn dort Vorabversionen zugelassen sind.
 **Abruf**
 - InfoWIN Touch: Die Karte „Abruf“ nennt die Zahl der Werte über Modbus TCP.
 
+**Home Assistant**
+- HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
+
+**Kessel**
+- BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
+
 ### Geändert
 
 **Abruf**
 - InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
 
 **Einrichtung**
-- Profil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
+- Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
 
 ### Behoben
@@ -29,6 +35,15 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Anlagenteile**
 - Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
+
+**Automatik**
+- „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
+
+**Reparaturen**
+- InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
+
+**Verbindung**
+- InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.
 
 ## [1.18.0-beta.1] - 2026-12-21
 

@@ -569,7 +569,7 @@ def test_ohne_eigenen_wert_bleibt_die_entitaet_mit_weiteren_quellen_verfuegbar()
 def test_nur_adressen_der_anlage_werden_zum_abruf_angemeldet():
     entity, koordinator = _pufferladung({})
     koordinator.client.oids = {"/1/60/0/2/9/0", "/1/60/0/2/2/0"}
-    assert entity._oder_im_abruf == ["/1/60/0/2/2/0"]
+    assert entity._zusaetzlich_im_abruf == ["/1/60/0/2/2/0"]
 
 
 def test_button_ohne_angabe_schreibt_eins():

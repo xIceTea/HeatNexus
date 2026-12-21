@@ -6,7 +6,7 @@ Schreibrecht folgen den Metadaten, die BioWIN-Anlagen tatsächlich melden.
 
 from __future__ import annotations
 
-from . import quittung, statuszeilen
+from . import brenner, quittung, statuszeilen
 
 FCT_TYPE = 9
 MODELL = "BioWIN Pelletskessel"
@@ -116,6 +116,7 @@ ENTITAETEN: list[dict] = [
     },
     {"oid": "/0/11/0", "name": "Abgastemperatur", "platform": "temperature"},
     {"oid": "/2/1/0", "name": "Betriebsphase", "platform": "enum_sensor", "enum": "2/1"},
+    brenner.sensor(),
     {"oid": "/2/59/0", "name": "Betriebsart", "platform": "enum_sensor", "enum": "2/59"},
     {
         "oid": "/2/80/0",

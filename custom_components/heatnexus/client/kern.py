@@ -101,8 +101,8 @@ class WindhagerHttpClient(
         # `None` überlässt den Bus der Erkennung (`_bus_entscheiden`); `lon` ist, was gerade gilt.
         self.lon_wahl = lon
         self.lon = bool(lon)
-        # Ein übernommener Erkennungsstand ohne die Buswerte, die nach der Regel dazugehören.
-        self.bus_fehlt = False
+        # Ob im übernommenen Stand Buswerte fehlen und ob `/1` einen LON-Adressraum meldet.
+        self.bus_fehlt = self.mit_adressraum = False
         # Der Aufbau der Anlage kommt auch ohne den vollen Adressraum: Pumpe,
         # Mischer und die Kernmesswerte des Erzeugers, und nur dort, wo kein
         # Datenpunkt dieselbe Größe schon führt.
@@ -363,6 +363,8 @@ class WindhagerHttpClient(
         "_struktur",
         "_schaltstand",
         "lon",
+        "bus_fehlt",
+        "mit_adressraum",
     )
 
     def _stand_sichern(self) -> dict:

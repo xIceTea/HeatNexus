@@ -1098,6 +1098,17 @@
         }
       }
     },
+    "protokoll_unbekannt": {
+      "title": "{anlage}: InfoWIN Touch log level unknown",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Power-cycle the InfoWIN Touch",
+            "description": "The InfoWIN Touch of **{anlage}** writes every request to a log kept in memory. The log grows until the device restarts. When memory runs low, the display stays black or the controller fails.\n\nHeatNexus keeps count of the requests but has no saved count for this Touch. It is therefore not known how full the log already is. The notice about a full log may appear too late.\n\nThe log is only cleared once the Touch has been without power. The restart in the Touch menu is not enough, it only restarts the display. A built-in Touch loses power when the boiler's main switch is turned off. Follow the boiler's manual when switching it off and on.\n\nCut the power to the Touch once, then confirm here. HeatNexus then starts counting from zero."
+          }
+        }
+      }
+    },
     "verwaiste_entitaeten": {
       "title": "{anzahl} entities without a datapoint",
       "fix_flow": {

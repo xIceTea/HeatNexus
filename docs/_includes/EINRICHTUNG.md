@@ -235,6 +235,11 @@ man den Hinweis dort, und HeatNexus zählt von vorn. Auch nach dem Hinweis
 fragt HeatNexus weiter ab. Wer ihn übergeht, riskiert, dass die Anzeige
 ausfällt.
 
+Nach einer neuen Einrichtung ist nicht bekannt, wie voll das Protokoll schon
+ist, weil HeatNexus nur die eigenen Abfragen zählt. Deshalb bittet dort ein
+weiterer Hinweis darum, das Touch einmal stromlos zu machen und das zu
+bestätigen.
+
 Der Sensor **Neustart-Hinweis** am Gerät „Steuerung“ nennt das voraussichtliche
 Datum des Hinweises, etwa für eine Erinnerung per Automation.
 

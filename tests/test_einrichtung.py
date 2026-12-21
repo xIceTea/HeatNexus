@@ -543,6 +543,55 @@ async def test_ein_gescheiterter_erstabruf_speichert_den_zaehler_des_touch(
     await hass.config_entries.async_unload(eintrag.entry_id)
 
 
+@pytest.mark.parametrize(
+    ("auskunft", "vorher", "erwartet"),
+    [
+        # Neues Touch: gezählt, aber der Stand davor bleibt unbekannt.
+        ("mb6620-TEM/MB6621", None, {"anfragen": 10, "unbekannt": True}),
+        ("mb6620-TEM/MB6621", {"anfragen": 100, "seit": "x"}, {"anfragen": 110, "seit": "x"}),
+        # Scheitert schon die erste Anfrage, zeigt der gespeicherte Zähler, dass es ein Touch ist.
+        (None, {"anfragen": 100, "seit": "x"}, {"anfragen": 110, "seit": "x"}),
+        ("MB6621", None, None),
+        (None, None, None),
+    ],
+)
+async def test_eine_gescheiterte_einrichtung_zaehlt_ihre_abfragen_am_touch(
+    hass, eintrag, hass_storage, auskunft, vorher, erwartet
+):
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.heatnexus import protokoll
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    schluessel = protokoll.store_key(eintrag.entry_id, "192.0.2.10")
+    if vorher is not None:
+        hass_storage[schluessel] = {
+            "version": protokoll.STORE_VERSION,
+            "key": schluessel,
+            "data": vorher,
+        }
+
+    class Abgebrochen(AttrappenClient):
+        async def async_init_basic(self) -> None:
+            self.anfragen_insgesamt = 5
+            if auskunft:
+                self.geraeteinfo = {"device": auskunft}
+            raise CannotConnect
+
+    with patch("custom_components.heatnexus.WindhagerHttpClient", Abgebrochen):
+        await hass.config_entries.async_setup(eintrag.entry_id)
+        await hass.config_entries.async_reload(eintrag.entry_id)
+        await hass.async_block_till_done()
+
+    assert eintrag.state is ConfigEntryState.SETUP_RETRY
+    if erwartet is None:
+        assert schluessel not in hass_storage
+    else:
+        daten = hass_storage[schluessel]["data"]
+        assert daten == {"seit": daten["seit"], **erwartet}
+    await hass.config_entries.async_unload(eintrag.entry_id)
+
+
 async def test_scheitert_eine_anlage_speichert_die_andere_ihren_zaehler(hass, hass_storage):
     from homeassistant.config_entries import ConfigEntryState
 

@@ -6,8 +6,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        HeatNexus entsteht an einer einzigen Anlage. Jede andere Hardware ist
-        blind unterstützt, bis jemand einen Abzug beisteuert – das hier ist der
+        *You can fill in this form in English. Je kunt dit formulier ook in het Nederlands invullen.*
+
+        Mit einem Abzug lernt HeatNexus deine Anlage kennen, auch wenn sie
+        bisher als „Vorbereitet“ gilt oder in der Liste fehlt. Er ist der
         wertvollste Beitrag zum Projekt.
 
         Bitte lass die Meldung offen: Sie wird geschlossen, sobald die Fassung

@@ -467,15 +467,19 @@ async def _anlage_verbinden(
     client.abgeschaltet = abgeschaltete_kennungen(hass, entry)
     client.interne_leser = INTERNE_LESER
     cache_key = _zwischenspeicher_schluessel(system, fingerprint, scope["sprache"])
-    restored, abgleichen = await _erkennungsstand_laden(
-        hass, entry, client, store, host, scope, fingerprint, cache_key, mem_cache, version
-    )
-    if not restored:
-        await _grunddaten_lesen(client, host)
-    if restored and not client.geraeteinfo:
-        await _geraeteinfo_nachholen(client, mem_cache, cache_key)
-
-    verbindung = await VerbindungLauf.laden(hass, entry.entry_id, host, label)
+    try:
+        restored, abgleichen = await _erkennungsstand_laden(
+            hass, entry, client, store, host, scope, fingerprint, cache_key, mem_cache, version
+        )
+        if not restored:
+            await _grunddaten_lesen(client, host)
+        if restored and not client.geraeteinfo:
+            await _geraeteinfo_nachholen(client, mem_cache, cache_key)
+        verbindung = await VerbindungLauf.laden(hass, entry.entry_id, host, label)
+    except BaseException:
+        # Den Zähler sichert sonst der Koordinator, und den gibt es hier noch nicht.
+        await protokoll.nachzaehlen(hass, entry.entry_id, host, client)
+        raise
     coordinator = WindhagerDataUpdateCoordinator(
         hass, client, entry, host, label, verbindung, scope["update_interval"]
     )

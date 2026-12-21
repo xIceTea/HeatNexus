@@ -6,7 +6,7 @@ Ohne kuratierte Tabelle: Alles kommt aus den Menü-Ebenen der Anlage. Die
 
 from __future__ import annotations
 
-from . import statuszeilen
+from . import brenner, statuszeilen
 
 FCT_TYPE = 10
 MODELL = "Automatik-/Zusatzkessel"
@@ -95,6 +95,15 @@ def _zuendtaste(name: str, wert: str, endung: str, icon: str, freigabe: dict) ->
 
 
 ENTITAETEN: list[dict] = [
+    brenner.sensor(festbrennstoff=True, klassen=("1409", "2009")),
+    # Die Betriebsphase selbst ohne Zusatz, damit ihre Kennung aus den Menüs erhalten bleibt.
+    {
+        "oid": "/2/1/0",
+        "name": "Betriebsphase",
+        "platform": "auto",
+        "enum": "2/1",
+        "klassen": ("1409", "2009"),
+    },
     _zuendtaste("Sofort zünden", "2", "zuenden_sofort", "mdi:fire", _zuendbereit),
     _zuendtaste("Automatisch zünden", "4", "zuenden_automatisch", "mdi:fire-circle", _zuendbereit),
     # Sperren bis zu Datum und Uhrzeit, die vorher an `46/102` und `46/101` stehen.
