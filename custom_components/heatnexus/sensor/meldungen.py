@@ -13,7 +13,7 @@ from ..const import ERROR_TEXTS
 from ..entity import MeldungsQuelle, WindhagerEntity
 from ..error_texts import keine_stoerung, klartext, parse_messages, textsprache, unbekannt
 from .gemeinsam import SensorMerkmal
-from .stoerspeicher import eintraege_aufbereiten, zuruecksetzen_erlaubt
+from .stoerspeicher import eintraege_aufbereiten, erledigte_loeschen, zuruecksetzen_erlaubt
 
 # Höchstzahl der eigenen Liste: Sie geht ganz in den Zustand für den Neustart
 # und mit jeder Änderung an die Oberfläche.
@@ -201,10 +201,7 @@ class WindhagerMessageListSensor(WindhagerEntity, SensorEntity):
     async def leeren(self) -> None:
         """Mit Störspeicher dessen erledigte Einträge löschen, sonst die eigene Liste."""
         if (spiegel := self._spiegel) is not None:
-            for eintrag in spiegel:
-                if eintrag.get("loeschbar"):
-                    await self.coordinator.client.stoerung_loeschen(eintrag["id"])
-            self.coordinator.meldungen_nachfassen()
+            await erledigte_loeschen(self.coordinator, spiegel)
             return
         self._eintraege.clear()
         # Ohne angemeldete Entität gibt es

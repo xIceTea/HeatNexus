@@ -1367,6 +1367,9 @@
     "stoerspeicher_abgelehnt": {
       "message": "The controller rejected the action in the message list. HTTP {status}."
     },
+    "stoerspeicher_nicht_erreichbar": {
+      "message": "The controller {anlage} did not respond to the action in the message list: no connection or timed out. Check the list to see whether the action took effect."
+    },
     "kein_stoerspeicher": {
       "message": "This controller has no message list."
     },
