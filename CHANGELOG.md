@@ -16,6 +16,11 @@ wenn dort Vorabversionen zugelassen sind.
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
 
+**Meldungen**
+- Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.
+- „Meldungen leeren“ löscht auch die übrigen Einträge, wenn die Steuerung einen ablehnt.
+- Aktionen in der Meldungsliste melden eine fehlende Verbindung in der Sprache des Nutzers.
+
 ## [1.18.0-beta.1] - 2026-12-21
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
