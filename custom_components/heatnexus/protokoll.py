@@ -57,13 +57,31 @@ def dringend_key(entry_id: str, host: str) -> str:
     return f"protokoll_dringend_{entry_id}_{host}"
 
 
+def unbekannt_key(entry_id: str, host: str) -> str:
+    """Kennung des Hinweises zum unbekannten Stand; eigene, damit er den ersten nicht verdeckt."""
+    return f"protokoll_unbekannt_{entry_id}_{host}"
+
+
+def _hinweise(entry_id: str, host: str) -> dict[str, str]:
+    """Je Text eines Hinweises seine Kennung."""
+    return {
+        "protokoll_voll": issue_key(entry_id, host),
+        "protokoll_dringend": dringend_key(entry_id, host),
+        "protokoll_unbekannt": unbekannt_key(entry_id, host),
+    }
+
+
 def _jetzt() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def _stand(anfragen: int = 0, seit: str | None = None) -> dict[str, Any]:
-    """Der gespeicherte Aufbau; ohne Angaben der leere Stand ab jetzt."""
-    return {"anfragen": anfragen, "seit": seit or _jetzt()}
+def _stand(anfragen: int = 0, seit: str | None = None, unbekannt: bool = False) -> dict[str, Any]:
+    """Der gespeicherte Aufbau; ohne Angaben der leere Stand ab jetzt.
+
+    `unbekannt` steht nur dabei, solange offen ist, was das Touch schon vor der Zählung schrieb.
+    """
+    stand: dict[str, Any] = {"anfragen": anfragen, "seit": seit or _jetzt()}
+    return {**stand, "unbekannt": True} if unbekannt else stand
 
 
 def _speicher(hass: HomeAssistant, entry_id: str, host: str) -> Store:
@@ -71,13 +89,19 @@ def _speicher(hass: HomeAssistant, entry_id: str, host: str) -> Store:
 
 
 def _hinweise_entfernen(hass: HomeAssistant, entry_id: str, host: str) -> None:
-    ir.async_delete_issue(hass, DOMAIN, issue_key(entry_id, host))
-    ir.async_delete_issue(hass, DOMAIN, dringend_key(entry_id, host))
+    for kennung in _hinweise(entry_id, host).values():
+        ir.async_delete_issue(hass, DOMAIN, kennung)
 
 
-def _anfragen_lesen(daten: dict[str, Any]) -> int:
-    wert = daten.get("anfragen")
-    return wert if isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0 else 0
+def _stand_lesen(daten: dict[str, Any]) -> tuple[int, str | None, bool]:
+    """Anfragen, Beginn und ob der Stand unbekannt ist; ohne brauchbare Zahl ist er es."""
+    wert, seit = daten.get("anfragen"), daten.get("seit")
+    brauchbar = isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0
+    return (
+        wert if brauchbar else 0,
+        seit if isinstance(seit, str) else None,
+        not brauchbar or daten.get("unbekannt") is True,
+    )
 
 
 class Anlage(Protocol):
@@ -85,6 +109,7 @@ class Anlage(Protocol):
 
     anfragen_insgesamt: int
     profil: str
+    ist_touch: bool
 
 
 class Protokollbudget:
@@ -102,6 +127,7 @@ class Protokollbudget:
         seit: str | None = None,
         uhr: Callable[[], float] = time.monotonic,
         laufzeit_tage: int | None = None,
+        stand_unbekannt: bool = False,
     ) -> None:
         self.hass = hass
         self._entry_id = entry_id
@@ -114,6 +140,8 @@ class Protokollbudget:
         self._basis = anfragen
         self._gemeldet = anfragen
         self.seit = seit or _jetzt()
+        # Bis zum bestätigten Neustart: Das Protokoll kann schon vor der Zählung gefüllt gewesen sein.
+        self.stand_unbekannt = stand_unbekannt
         # Tage bis zum Hinweis; die Optionen setzen sie im Lauf neu, ohne Neuladen.
         self.laufzeit_tage = laufzeit_gueltig(laufzeit_tage)
         self.abstand_s: int | None = None
@@ -129,8 +157,7 @@ class Protokollbudget:
         cls, hass: HomeAssistant, entry_id: str, host: str, label: str, anlage: Anlage
     ) -> Protokollbudget:
         store = _speicher(hass, entry_id, host)
-        daten = await _gespeichert(store, host)
-        seit = daten.get("seit") if isinstance(daten.get("seit"), str) else None
+        anfragen, seit, unbekannt = _stand_lesen(await _gespeichert(store, host))
         eintrag = hass.config_entries.async_get_entry(entry_id)
         tage = laufzeit_der_anlage(eintrag, host) if eintrag else None
         budget = cls(
@@ -140,9 +167,10 @@ class Protokollbudget:
             label,
             store,
             anlage,
-            _anfragen_lesen(daten),
+            anfragen,
             seit,
             laufzeit_tage=tage,
+            stand_unbekannt=unbekannt,
         )
         budget._hinweis_pflegen()
         return budget
@@ -176,7 +204,7 @@ class Protokollbudget:
         return None if self._kosten_s is None else laufzeit_gehalten(self._kosten_s)
 
     def _daten(self) -> dict[str, Any]:
-        return _stand(self.anfragen, self.seit)
+        return _stand(self.anfragen, self.seit, self.stand_unbekannt)
 
     def nachfuehren(self) -> None:
         """Neue Anfragen gebündelt speichern und den Hinweis anpassen."""
@@ -222,26 +250,36 @@ class Protokollbudget:
         leer = _stand()
         self._basis, self._gemeldet = -self._anlage.anfragen_insgesamt, 0
         self.seit = leer["seit"]
+        self.stand_unbekannt = False
         await self._store.async_save(leer)
         self._hinweis_pflegen()
 
+    def _faelliger_hinweis(self) -> str | None:
+        """Der Text des Hinweises, der jetzt gilt; die höhere Schwelle geht vor."""
+        if self.dringend:
+            return "protokoll_dringend"
+        if self.hinweis_erreicht:
+            return "protokoll_voll"
+        return "protokoll_unbekannt" if self.stand_unbekannt else None
+
     def _hinweis_pflegen(self) -> None:
-        """Unter der ersten Schwelle kein Hinweis, darüber genau einer; der dringende löst ab."""
-        if not self.hinweis_erreicht:
-            _hinweise_entfernen(self.hass, self._entry_id, self._host)
+        """Höchstens ein Hinweis steht da; der fällige löst die anderen ab."""
+        faellig = self._faelliger_hinweis()
+        kennungen = _hinweise(self._entry_id, self._host)
+        for text, kennung in kennungen.items():
+            if text != faellig:
+                ir.async_delete_issue(self.hass, DOMAIN, kennung)
+        if faellig is None:
             return
-        erster = issue_key(self._entry_id, self._host)
-        zweiter = dringend_key(self._entry_id, self._host)
         anlage = self._label or self._host
-        ir.async_delete_issue(self.hass, DOMAIN, erster if self.dringend else zweiter)
         ir.async_create_issue(
             self.hass,
             DOMAIN,
-            zweiter if self.dringend else erster,
+            kennungen[faellig],
             is_fixable=True,
             is_persistent=False,
             severity=ir.IssueSeverity.ERROR if self.dringend else ir.IssueSeverity.WARNING,
-            translation_key="protokoll_dringend" if self.dringend else "protokoll_voll",
+            translation_key=faellig,
             translation_placeholders={"anlage": anlage},
             data={"entry_id": self._entry_id, "host": self._host, "anlage": anlage},
         )
@@ -250,6 +288,7 @@ class Protokollbudget:
         return {
             "anfragen_seit_neustart": self.anfragen,
             "seit": self.seit,
+            "stand_unbekannt": self.stand_unbekannt,
             "mb_geschaetzt": round(self.byte_geschaetzt / BYTE_JE_MB, 1),
             "hinweis_ab_mb": HINWEIS_BYTE // BYTE_JE_MB,
             "dringend_ab_mb": DRINGEND_BYTE // BYTE_JE_MB,
@@ -299,6 +338,25 @@ async def zuruecksetzen(hass: HomeAssistant, entry_id: str, host: str) -> None:
     if _gehoert_zum_eintrag(hass, entry_id, host):
         await _speicher(hass, entry_id, host).async_save(_stand())
     _hinweise_entfernen(hass, entry_id, host)
+
+
+async def nachzaehlen(hass: HomeAssistant, entry_id: str, host: str, anlage: Anlage) -> None:
+    """Die Anfragen einer Einrichtung sichern, die vor dem Koordinator scheiterte.
+
+    Ohne Auskunft der Steuerung zeigt der gespeicherte Zähler, dass sie ein InfoWIN Touch ist.
+    """
+    if not anlage.anfragen_insgesamt:
+        return
+    store = _speicher(hass, entry_id, host)
+    daten = await _gespeichert(store, host)
+    if not daten and not anlage.ist_touch:
+        return
+    anfragen, seit, unbekannt = _stand_lesen(daten)
+    try:
+        await store.async_save(_stand(anfragen + anlage.anfragen_insgesamt, seit, unbekannt))
+    except Exception:
+        # Der Grund der gescheiterten Einrichtung bleibt der Fehler, den Home Assistant zeigt.
+        _LOGGER.exception("Zähler des Zugriffsprotokolls von %s nicht gespeichert", host)
 
 
 async def umziehen(hass: HomeAssistant, entry_id: str, alt: str, neu: str) -> None:

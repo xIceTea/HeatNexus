@@ -1079,6 +1079,17 @@
         }
       }
     },
+    "protokoll_unbekannt": {
+      "title": "{anlage}: Stand des Protokolls am InfoWIN Touch unbekannt",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "InfoWIN Touch stromlos neu starten",
+            "description": "Das InfoWIN Touch von **{anlage}** schreibt jede Abfrage in ein Protokoll im Arbeitsspeicher. Das Protokoll wächst, bis das Gerät neu startet. Sobald der Speicher knapp wird, bleibt die Anzeige schwarz oder die Steuerung fällt aus.\n\nHeatNexus zählt die Abfragen mit, hat für dieses Touch aber keinen gespeicherten Stand. Deshalb ist nicht bekannt, wie voll das Protokoll schon ist. Der Hinweis auf ein volles Protokoll kann zu spät erscheinen.\n\nLeer wird das Protokoll erst, wenn das Touch stromlos war. „Neu Starten“ im Menü des Touch genügt nicht, es startet nur die Anzeige neu. Ein eingebautes Touch wird über den Hauptschalter des Kessels stromlos. Für das Aus- und Einschalten gilt die Anleitung des Kessels.\n\nBitte das Touch einmal stromlos machen und danach hier bestätigen. HeatNexus zählt dann von vorn."
+          }
+        }
+      }
+    },
     "verwaiste_entitaeten": {
       "title": "{anzahl} Entitäten ohne Datenpunkt",
       "fix_flow": {

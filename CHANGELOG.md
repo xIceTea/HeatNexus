@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Home Assistant**
+- HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
+
 ### Behoben
 
 **Anlagenteile**
@@ -25,6 +30,12 @@ wenn dort Vorabversionen zugelassen sind.
 **Abruf**
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
+
+**Reparaturen**
+- InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
+
+**Verbindung**
+- InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.
 
 ## [1.18.0-beta.1] - 2026-12-21
 
