@@ -449,10 +449,15 @@ def _kaelte_text(lage: Lage, k: float, w: Werte) -> str:
     return f" Gedämpfte AT {_zahl(at)}\u202f°C – Absenkung nur {_zahl(k)} K."
 
 
+def vorgabe_im_bereich(wert: float) -> float:
+    """Ein Raumsoll für `3/4` im Bereich der Steuerung, ohne Raster."""
+    return min(VORGABE_MAX, max(VORGABE_MIN, wert))
+
+
 def vorgabe_begrenzen(wert: float) -> float:
     """Ein Raumsoll für `3/4`: abgerundet auf 0,5 K, im Bereich der Steuerung."""
     # Erst auf Millionstel runden, sonst fällt 20,6 − 0,1 = 20,4999… eine Stufe zu tief.
-    return min(VORGABE_MAX, max(VORGABE_MIN, math.floor(round(wert * 2, 6)) / 2))
+    return vorgabe_im_bereich(math.floor(round(wert * 2, 6)) / 2)
 
 
 def pause_soll(lage: Lage, w: Werte) -> float | None:
