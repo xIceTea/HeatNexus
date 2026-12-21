@@ -10,6 +10,7 @@ from ..geraete import BEFUND
 from ..helpers import get_oid_value
 from . import waermepumpe, waermepumpe_grenzen
 from .auswertung import Waermepumpengeraet
+from .messgrundlage import abgerufen, im_abruf
 from .pflegelauf import beschreibungen, geraetename
 from .pflegeziele import praefix
 
@@ -125,24 +126,10 @@ def _eheizung(wert: Any) -> float | None:
     return 1.0 if int(phase) == EHEIZUNG_LAEUFT else 0.0
 
 
-def _im_abruf(coordinator: Any, prefix: str, adresse: str | None) -> bool:
-    plan = getattr(getattr(coordinator, "client", None), "abrufplan", None)
-    return (
-        adresse is not None and isinstance(plan, set | frozenset) and f"{prefix}{adresse}" in plan
-    )
-
-
-def _abgerufen(coordinator: Any, prefix: str, adresse: str | None) -> float | None:
-    """Der Wert einer Adresse, die ohnehin zyklisch gelesen wird; sonst `None`."""
-    if not _im_abruf(coordinator, prefix, adresse):
-        return None
-    return get_oid_value(coordinator, adresse, prefix)  # type: ignore[arg-type]
-
-
 def _starts(coordinator: Any, z: WpZiel) -> float | None:
     """Die Summe der abgerufenen Startzähler; fehlt einer ihrer Werte, `None`."""
-    adressen = [a for a in STARTS.get(z.fct_type, ()) if _im_abruf(coordinator, z.prefix, a)]
-    werte = [_abgerufen(coordinator, z.prefix, a) for a in adressen]
+    adressen = [a for a in STARTS.get(z.fct_type, ()) if im_abruf(coordinator, z.prefix, a)]
+    werte = [abgerufen(coordinator, z.prefix, a) for a in adressen]
     return sum(werte) if werte and None not in werte else None  # type: ignore[arg-type]
 
 
@@ -153,8 +140,8 @@ def _dauerbetrieb(
     fluss, minimum = VOLUMENSTROM.get(z.fct_type, (None, None))
     messung = waermepumpe_grenzen.Messung(
         _starts(coordinator, z),
-        _abgerufen(coordinator, z.prefix, fluss),
-        _abgerufen(coordinator, z.prefix, minimum),
+        abgerufen(coordinator, z.prefix, fluss),
+        abgerufen(coordinator, z.prefix, minimum),
         probe.leistung,
         probe.eheizung,
     )

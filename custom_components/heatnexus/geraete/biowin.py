@@ -245,4 +245,12 @@ BEFUND = {
         "klassen": ("1415",),
         "einstellungen": ("/9/21/0", "/12/39/0", "/37/11/0"),
     },
+    # Die Höchstlaufzeit in Modulation hängt an `14/76` Profil Entaschung; `41/79` bis `41/82` führen sie.
+    "lauf": {
+        "klassen": ("1415",),
+        "hoechstlaufzeit": {
+            "stufe": "/14/76/0",
+            "grenzen": ("/41/79/0", "/41/80/0", "/41/81/0", "/41/82/0"),
+        },
+    },
 }

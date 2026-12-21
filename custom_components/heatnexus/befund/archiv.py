@@ -348,9 +348,10 @@ class Archiv:
         self.wp: dict[str, dict[str, dict[str, Any]]] = {}
         # Je Wärmepumpe der Stand der laufenden Messungen; die Logik steht in `waermepumpe_grenzen.py`.
         self.wp_lauf: dict[str, dict[str, dict[str, Any]]] = {}
-        # Je Kessel und Tag die Brennerläufe `[Beginn, Minuten, Mindestlaufzeit]`; `lauf_offen` der laufende.
+        # Je Kessel und Tag die Brennerläufe `[Beginn, Minuten, Mindestlaufzeit, Merkmale]`, das letzte
+        # Feld nur mit Inhalt; `lauf_offen` der laufende. Die Logik steht in `kessellauf.py`.
         self.kessellauf: dict[str, dict[str, dict[str, Any]]] = {}
-        self.lauf_offen: dict[str, dict[str, str]] = {}
+        self.lauf_offen: dict[str, dict[str, Any]] = {}
         # Je Tag die Umstellungen `[Uhrzeit, Adresse, Wert, Quelle]`.
         self.umstellungen: dict[str, list[list[Any]]] = {}
         self._offen: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
@@ -485,8 +486,8 @@ class Archiv:
             self._lauf_schliessen(kessel, offen, zuletzt)
             offen = None
         if laeuft:
-            beginn = offen["beginn"] if offen else zeit.isoformat()
-            self.lauf_offen[kessel] = {"beginn": beginn, "zuletzt": zeit.isoformat()}
+            offen = offen or {"beginn": zeit.isoformat()}
+            self.lauf_offen[kessel] = offen | {"zuletzt": zeit.isoformat()}
             if mindest is not None:
                 self.lauf_offen[kessel]["mindest"] = mindest
         elif offen:
@@ -497,9 +498,24 @@ class Archiv:
         beginn = datetime.fromisoformat(offen["beginn"])
         minuten = round((ende - beginn).total_seconds() / 60)
         tag = self.kessellauf.setdefault(kessel, {}).setdefault(beginn.date().isoformat(), {})
-        tag.setdefault("laeufe", []).append(
-            [beginn.strftime("%H:%M"), minuten, offen.get("mindest")]
-        )
+        lauf = [beginn.strftime("%H:%M"), minuten, offen.get("mindest")]
+        if isinstance(merkmale := offen.get("merkmale"), dict) and merkmale:
+            lauf.append(merkmale)
+        tag.setdefault("laeufe", []).append(lauf)
+
+    def lauf_merken(self, kessel: str, merkmale: dict[str, Any]) -> None:
+        """Merkmale des laufenden Laufs ergänzen."""
+        offen = self.lauf_offen.get(kessel)
+        if offen is not None and merkmale:
+            offen["merkmale"] = (offen.get("merkmale") or {}) | merkmale
+
+    def lauf_nachtragen(self, kessel: str, merkmale: dict[str, Any]) -> None:
+        """Merkmale des zuletzt beendeten Laufs ergänzen."""
+        tage = [v for _, v in sorted(self.kessellauf.get(kessel, {}).items()) if v.get("laeufe")]
+        if tage:
+            lauf = tage[-1]["laeufe"][-1]
+            alt = lauf[3] if len(lauf) > 3 else {}
+            lauf[3:] = [alt | merkmale]
 
     def laeufe(self, kessel: str) -> dict[str, list[list[Any]]]:
         """Brennerläufe je Tag, als Kopie."""

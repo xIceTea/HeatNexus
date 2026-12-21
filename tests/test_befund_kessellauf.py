@@ -1,0 +1,167 @@
+"""Laufliste des Kessels: Läufe aus der Betriebsphase und die Ursache ihres Endes."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from .conftest import load_standalone
+
+START = datetime(2026, 10, 1, 6, 0)
+K = "/1/60/0"
+STANDBY, VORSPUELEN, ZUENDUNG, STABIL, MODULATION, AUSBRAND = 2, 5, 6, 7, 8, 17
+
+
+@pytest.fixture(scope="module")
+def module():
+    load_standalone("befund")
+    archiv = load_standalone("befund.archiv")
+    return archiv, load_standalone("befund.kessellauf")
+
+
+class Ablauf:
+    """Fährt eine Folge von Phasen durch, jede eine Zahl von Minuten lang."""
+
+    def __init__(self, module, abruf_s: int = 30) -> None:
+        """Ein leeres Archiv und ein Kessel, dessen Phase alle `abruf_s` Sekunden gelesen wird."""
+        self.archivmodul, self.kl = module
+        self.archiv = self.archivmodul.Archiv()
+        self.verfolger = self.kl.Verfolger()
+        self.zeit = START
+        self.abruf = timedelta(seconds=abruf_s)
+
+    def phase(self, phase: int, minuten: float, **angaben) -> Ablauf:
+        ende = self.zeit + timedelta(minutes=minuten)
+        while self.zeit < ende:
+            takt = self.kl.Takt(zeit=self.zeit, phase=phase, **angaben)
+            self.verfolger.takt(self.archiv, K, takt)
+            self.zeit += self.abruf
+        return self
+
+    def neustart(self, minuten: float = 0) -> Ablauf:
+        self.verfolger = self.kl.Verfolger()
+        self.archiv = self.archivmodul.Archiv.aus_dict(self.archiv.als_dict())
+        self.zeit += timedelta(minutes=minuten)
+        return self
+
+    def laeufe(self) -> list:
+        return [lauf for tag in self.archiv.laeufe(K).values() for lauf in tag]
+
+    def merkmale(self) -> dict:
+        return self.kl.merkmale(self.laeufe()[-1])
+
+
+@pytest.fixture
+def ablauf(module):
+    return Ablauf(module)
+
+
+def test_ein_lauf_ist_die_flamme_von_der_stabilisierung_bis_zum_ausbrand(ablauf):
+    ablauf.phase(ZUENDUNG, 6).phase(STABIL, 4).phase(MODULATION, 60).phase(AUSBRAND, 10)
+    ablauf.phase(STANDBY, 1)
+    assert [lauf[:3] for lauf in ablauf.laeufe()] == [["06:06", 74, None]]
+    assert "ursache" not in ablauf.merkmale()
+
+
+@pytest.mark.parametrize(
+    ("minuten", "grenze", "ursache"),
+    [(181, 180.0, "hoechstlaufzeit"), (100, 180.0, None), (300, None, None)],
+)
+def test_hoechstlaufzeit_nur_an_der_gelesenen_grenze(ablauf, minuten, grenze, ursache):
+    ablauf.phase(MODULATION, minuten, grenze_min=grenze).phase(AUSBRAND, 10, grenze_min=grenze)
+    ablauf.phase(STANDBY, 1, grenze_min=grenze)
+    assert ablauf.merkmale().get("ursache") == ursache
+
+
+def test_ohne_ausbrand_ist_es_keine_hoechstlaufzeit(ablauf):
+    ablauf.phase(MODULATION, 200, grenze_min=180.0).phase(STANDBY, 1, grenze_min=180.0)
+    assert ablauf.merkmale().get("ursache") is None
+
+
+def test_reinigungsausbrand_aus_der_brennerphase(ablauf):
+    ablauf.phase(MODULATION, 60, brennerphase=0x0420).phase(AUSBRAND, 10, brennerphase=0x0513)
+    ablauf.phase(STANDBY, 1, brennerphase=0x0210)
+    assert ablauf.merkmale()["ursache"] == "reinigungsausbrand"
+
+
+@pytest.mark.parametrize("code", [320, 321, 322, 323, 325, 326])
+def test_notbetrieb_gilt_auch_wenn_die_meldung_schon_anstand(ablauf, code):
+    ablauf.phase(MODULATION, 30, alarm=code).phase(STANDBY, 1, alarm=code)
+    assert ablauf.merkmale()["ursache"] == "notbetrieb"
+
+
+def test_stoerung_am_ende_des_laufs(ablauf):
+    ablauf.phase(MODULATION, 30).phase(STANDBY, 1, alarm=129)
+    assert ablauf.merkmale()["ursache"] == "stoerung"
+
+
+def test_stoerung_aus_der_brennerphase(ablauf):
+    ablauf.phase(MODULATION, 30).phase(STANDBY, 1, brennerphase=0x9901)
+    assert ablauf.merkmale()["ursache"] == "stoerung"
+
+
+@pytest.mark.parametrize(("spaeter", "ursache"), [(5, "stoerung"), (15, None)])
+def test_der_alarmcode_kommt_spaeter_als_die_phase(ablauf, spaeter, ursache):
+    ablauf.phase(MODULATION, 30).phase(STANDBY, spaeter).phase(STANDBY, 5, alarm=129)
+    assert ablauf.merkmale().get("ursache") == ursache
+
+
+def test_eine_meldung_von_vor_dem_lauf_hat_ihn_nicht_beendet(ablauf):
+    ablauf.phase(MODULATION, 30, alarm=175).phase(STANDBY, 5, alarm=175)
+    assert ablauf.merkmale().get("ursache") is None
+
+
+@pytest.mark.parametrize(("vor", "ursache"), [(2, "umstellung"), (30, None)])
+def test_umstellung_kurz_vor_dem_ende_der_modulation(ablauf, vor, ursache):
+    gestellt = timedelta(minutes=vor)
+    ablauf.phase(MODULATION, 30).phase(AUSBRAND, 0.5, gestellt_vor=gestellt)
+    ablauf.phase(AUSBRAND, 15, gestellt_vor=timedelta(hours=1)).phase(STANDBY, 1)
+    assert ablauf.merkmale().get("ursache") == ursache
+
+
+def test_ein_unbeobachtetes_ende_hat_keine_ursache(ablauf):
+    ablauf.phase(MODULATION, 30).neustart(minuten=60).phase(STANDBY, 1, alarm=129)
+    assert ablauf.laeufe() == [["06:00", 30, None]]
+
+
+def test_der_offene_lauf_uebersteht_einen_neustart(ablauf):
+    ablauf.phase(MODULATION, 100, grenze_min=180.0).neustart(minuten=5)
+    ablauf.phase(MODULATION, 80, grenze_min=180.0).phase(AUSBRAND, 5, grenze_min=180.0)
+    ablauf.phase(STANDBY, 1)
+    assert ablauf.laeufe()[0][1] == 190
+    assert ablauf.merkmale()["ursache"] == "hoechstlaufzeit"
+
+
+def test_ein_altes_archiv_laedt_ohne_merkmale(module):
+    archiv, kl = module
+    alt = archiv.Archiv.aus_dict(
+        {"kessellauf": {K: {"2026-09-01": {"laeufe": [["05:00", 40, 60.0], ["09:00", 20]]}}}}
+    )
+    kessel = load_standalone("befund.kessel")
+    laeufe = alt.laeufe(K)
+    assert [kl.merkmale(lauf) for lauf in laeufe["2026-09-01"]] == [{}, {}]
+    assert kessel.laeufe_je_tag(laeufe) == [["2026-09-01", 2, 60, 1.0]]
+
+
+def test_kurze_laeufe_mit_ursache_zaehlen_nicht_in_den_anteil(module):
+    kessel = load_standalone("befund.kessel")
+    laeufe = {
+        "2026-10-01": [["05:00", 40, 60.0], ["09:00", 20, 60.0, {"ursache": "stoerung"}]],
+        "2026-10-02": [["05:00", 90, 60.0], ["12:00", 10, 60.0, {"ursache": "umstellung"}]],
+    }
+    assert [z[3] for z in kessel.laeufe_je_tag(laeufe)] == [1.0, 0.0]
+    befund = kessel.laufzeit([], (10.0, 20.0), laeufe)
+    assert befund.angaben["anteil_kurz"] == 0.5
+
+
+def test_laufliste_neueste_zuerst_und_begrenzt(module):
+    kessel = load_standalone("befund.kessel")
+    laeufe = {
+        "2026-10-02": [["05:00", 90, None, {"ursache": "notbetrieb"}]],
+        "2026-10-01": [[f"{h:02d}:00", 30, None] for h in range(24)] * 2,
+    }
+    liste = kessel.laufliste(laeufe)
+    assert liste[0] == ["2026-10-02", "05:00", 90, {"ursache": "notbetrieb"}]
+    assert liste[1] == ["2026-10-01", "23:00", 30, {}]
+    assert len(liste) == kessel.LISTE_MAX

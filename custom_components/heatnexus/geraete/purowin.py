@@ -462,4 +462,6 @@ BEFUND = {
         {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
     ),
     "abgas": {"bezug": "hauptreinigung"},
+    # `38/81` Maximale Laufzeit im Modulationsbetrieb.
+    "lauf": {"hoechstlaufzeit": {"grenzen": ("/38/81/0",)}},
 }

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from ..automatik.eingaben import NICHT_ERREICHBAR, ist_thermostat, zahl
 from ..automatik.regel import absenkung_laeuft
 from ..automatik.steller import WW_LADUNG
 from ..client.gemeinsam import gleicher_wert
+from ..helpers import get_oid_value
 
 # Typen der Beschreibungen, deren Wert man an der Steuerung einstellt.
 STELLWERTE = frozenset({"number", "select", "switch", "time", "date"})
@@ -27,6 +28,27 @@ ENERGY_PILOT = "energy_pilot"
 GRUNDZUSTAND = "/50/59/0"
 # Zustände, in denen die Automatik an die Steuerung schreibt; beim Beobachten nur vorgemerkt.
 EINGRIFFE = frozenset({"sonnentag", "nur_ww", "heizpause", "abwesend", "heizkurve"})
+
+
+def im_abruf(coordinator: Any, prefix: str, adresse: str | None) -> bool:
+    """Ob die Adresse ohnehin zyklisch gelesen wird; der Befund fragt für sie nichts zusätzlich an."""
+    plan = getattr(getattr(coordinator, "client", None), "abrufplan", None)
+    return (
+        adresse is not None and isinstance(plan, set | frozenset) and f"{prefix}{adresse}" in plan
+    )
+
+
+def abgerufen(coordinator: Any, prefix: str, adresse: str | None) -> float | None:
+    """Der Wert einer Adresse, die ohnehin zyklisch gelesen wird; sonst `None`."""
+    if not im_abruf(coordinator, prefix, adresse):
+        return None
+    return get_oid_value(coordinator, adresse, prefix)  # type: ignore[arg-type]
+
+
+def zuletzt_gestellt(client: Any, jetzt: float) -> timedelta | None:
+    """Wie lange die letzte Umstellung von Hand über HeatNexus her ist; ohne eine `None`."""
+    zeiten = [e[1] for e in getattr(client, "schreibvorgaenge", ()) if not _selbsttaetig(e)]
+    return timedelta(seconds=jetzt - max(zeiten)) if zeiten else None
 
 
 def automatik(laufzeit: Any, jetzt: datetime) -> dict[str, Any]:

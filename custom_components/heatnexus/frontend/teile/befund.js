@@ -85,6 +85,9 @@ const HILFE_PFLEGE =
 const HILFE_LAUFZEIT =
   "HeatNexus zählt die Betriebsstunden selbst, und zwar nur die Zeit, in der die Wärmelieferung der Quelle an ist. Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Den Rest überträgst du einmal vom Gerät, danach setzt „Reinigung erledigt“ ihn auf das Intervall. Das Datum beruht auf der Abnahme der letzten 14 Tage.";
 
+const HILFE_LAUFLISTE =
+  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit.";
+
 const HILFE_KAMINKEHRER =
   "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.";
 
@@ -219,7 +222,8 @@ export const BefundMixin = (Basis) =>
 
     _befundHilfe(b) {
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
-      const hilfe = HILFE[b.art] ? this._t(HILFE[b.art]) : "";
+      const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
+      const hilfe = texte.filter(Boolean).map((text) => this._t(text)).join(" ");
       const einstellungen = (b.vergleich || {}).einstellungen || [];
       if (!hilfe || !einstellungen.length) return hilfe;
       const liste = einstellungen.map(([name, wert, einheit]) => `${name} ${this._befundZahl(wert)}${einheit ? `\u202f${einheit}` : ""}`).join(", ");
