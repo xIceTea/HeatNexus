@@ -52,6 +52,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+- Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 
 **Meldungen**
 - Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.

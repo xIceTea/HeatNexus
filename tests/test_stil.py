@@ -685,3 +685,15 @@ def test_gesperrte_bedienelemente_nehmen_die_rolle():
             if wert.strip() not in ("var(--hn-gesperrt)", "1"):
                 funde.append(f"{' '.join(kopf.split())}: opacity {wert.strip()}")
     assert not funde, "\n".join(funde)
+
+
+def test_nur_das_panel_fuellt_den_bildschirm():
+    """Unter einem kurzen Reiter bliebe sonst Home Assistants Grund stehen; die Karte wächst nicht mit."""
+    stil = (FRONTEND / "stil.js").read_text(encoding="utf-8")
+    panel = (FRONTEND / "heatnexus-panel.js").read_text(encoding="utf-8")
+    karte = (FRONTEND / "heatnexus-schaubild-karte.js").read_text(encoding="utf-8")
+    grund = (FRONTEND / "stil" / "grund.js").read_text(encoding="utf-8")
+
+    assert "min-height: 100dvh" in stil.split("export const PANEL_STIL", 1)[1]
+    assert "replaceSync(PANEL_STIL)" in panel and "textContent = PANEL_STIL" in panel
+    assert "PANEL_STIL" not in karte and "vh" not in grund.split(":host {")[-1]
