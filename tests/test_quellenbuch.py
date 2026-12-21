@@ -197,7 +197,10 @@ async def test_beim_aendern_bleibt_die_bedingung(hass, monkeypatch):
         waermequelle, "kessel_am_bus", lambda *a: felder.append(a[3:]) or "sensor.leistung"
     )
     sub = next(s for s in eintrag.subentries.values() if s.subentry_type == SUBEINTRAG_QUELLE)
-    ablauf = await eintrag.start_subentry_reconfigure_flow(hass, sub.subentry_id)
+    ablauf = await hass.config_entries.subentries.async_init(
+        (eintrag.entry_id, SUBEINTRAG_QUELLE),
+        context={"source": "reconfigure", "subentry_id": sub.subentry_id},
+    )
     regel = await hass.config_entries.subentries.async_configure(
         ablauf["flow_id"], {"name": "Quelle", "art": "kessel", "bedingung_art": "zustand"}
     )

@@ -37,7 +37,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zähler „heute“ und „seit Start“ lassen sich ohne Fehler einschalten.
 
 **Auswertung**
-- Mit mehreren eingerichteten Anlagen misst die Auswertung jede Anlage nur einmal je Takt.
+- Die Auswertung misst jede Anlage nur einmal je Takt, auch wenn mehrere eingerichtet sind.
 
 ## [1.18.0-beta.1] - 2026-12-14
 

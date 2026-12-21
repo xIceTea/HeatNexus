@@ -103,6 +103,7 @@ Reiter Automatik oder mit den Tasten **Empfehlung übernehmen** und
 | `brennstoff_geliefert` | Brennstoffvorrat | Trägt eine Lieferung oder Befüllung ein, wahlweise mit Preis, Notiz, Liefertag und Anzahl der Säcke. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. |
 | `brennstoff_lieferung_aendern` | Brennstoffvorrat | Ändert Menge, Preis, Notiz oder Liefertag einer Lieferung. Ihre Kennung nennt das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“. |
 | `brennstoff_lieferung_loeschen` | Brennstoffvorrat | Löscht eine Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde. |
+| `brennstoff_sack_zuruecknehmen` | Sacktaste | Nimmt einen heute gebuchten Sack dieser Größe zurück, etwa nach einem Fehldruck. |
 | `pflege_erledigung_loeschen` | Datum der letzten Pflege | Löscht einen Tag aus der Liste der Erledigungen. Das Datum folgt dem jüngsten verbleibenden Tag. |
 
 ### Befristete Vorgabe
