@@ -109,17 +109,21 @@ class Anlage:
     """Client mit Erkennungsstand einer AeroWIN DELUXE am Touch 3.3.0, REST und Modbus als Attrappen."""
 
     def __init__(
-        self, modbus, register: dict[int, object], rest: dict[str, object] | None = None
+        self,
+        modbus,
+        register: dict[int, object],
+        rest: dict[str, object] | None = None,
+        client=None,
     ) -> None:
         """Register und REST-Werte vorgeben; REST ohne Vorgabe liefert „1.0“, ``None`` heißt „-.-“."""
         from custom_components.heatnexus.client import WindhagerHttpClient
 
-        self.c = c = WindhagerHttpClient("192.0.2.10", "geheim")
+        self.c = c = client or WindhagerHttpClient("192.0.2.10", "geheim")
         c.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "3.3.0"}
         c.neuron_by_node = dict(NEURON)
         c.geraeteklasse = {WP: "2016", HK: "2102"}
         c.modbus_typen = dict(TYPEN)
-        c.modbus = True
+        c.modbus = c.modbus if client else True
         self.verbindung = Attrappe(modbus, register)
         self.ziele: list[tuple[str, int]] = []
 
@@ -860,6 +864,42 @@ async def test_die_wahl_wirkt_auf_den_client_und_laesst_den_erkennungsstand(
     client = _client_bauen({"host": host, "password": "geheim"}, umfang)
     assert (client.modbus, client.modbus_port) == (an, port)
     assert umfang_fingerprint(umfang) == umfang_fingerprint(umfang_der_anlage(hass, eintrag, ohne))
+
+
+@pytest.mark.parametrize("optionen", [{}, {"modbus": False}, {"modbus": True}])
+async def test_ein_bestehender_eintrag_liest_ueber_modbus_und_fragt_oefter_ab(
+    hass, modbus, optionen
+):
+    """Register kosten keine Anfrage: Unter dem Budget wird der Abstand kürzer, nie unter das Intervall."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus import _client_bauen
+    from custom_components.heatnexus.client.abrufumfang import abstand_s, kosten_s
+    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
+    from custom_components.heatnexus.erkennungsstand import umfang_der_anlage
+
+    host = "192.0.2.10"
+
+    async def durchlaeufe(gespeichert: dict) -> tuple[set[str], list[int]]:
+        eintrag = MockConfigEntry(
+            domain=DOMAIN, data={CONF_SYSTEMS: [{"host": host}]}, options={host: gespeichert}
+        )
+        eintrag.add_to_hass(hass)
+        umfang = umfang_der_anlage(hass, eintrag, host)
+        client = _client_bauen({"host": host, "password": "geheim"}, umfang)
+        a = Anlage(modbus, dict(UEBER_MODBUS.values()), client=client)
+        abstaende = []
+        for adressen in ((*UEBER_MODBUS, NUR_REST),) * 2 + (tuple(UEBER_MODBUS),):
+            vorher = a.c.anfragen_insgesamt
+            for oid in adressen:
+                await a.lesen(oid)
+            abstaende.append(abstand_s((a.c.anfragen_insgesamt - vorher) * kosten_s(120), 60))
+        return a.c.modbus_gelesen(UEBER_MODBUS), abstaende
+
+    ueber_modbus, mit = await durchlaeufe(optionen)
+    ohne_modbus, ohne = await durchlaeufe({"modbus": "aus"})
+    assert ueber_modbus == set(UEBER_MODBUS) and ohne_modbus == set()
+    assert mit[1] < ohne[1] and mit[2] == 60 < ohne[2]
 
 
 def _optionsdialog(monkeypatch, client):

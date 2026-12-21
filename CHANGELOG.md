@@ -22,6 +22,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 **Abruf**
+- InfoWIN Touch: HeatNexus nutzt einen laufenden Modbus-Server und fragt im Schongang öfter ab.
 - InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
 
 **Einrichtung**
