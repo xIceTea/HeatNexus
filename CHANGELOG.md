@@ -52,6 +52,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+- Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
+- Ein leerer Reiter trägt seinen Namen statt „HeatNexus“.
+- Das „?“ lässt sich am Handy leichter treffen.
 
 **Meldungen**
 - Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.

@@ -42,4 +42,22 @@ deutsch.hass = {
 };
 await deutsch._laden;
 assert.equal(deutsch._text("sensor.temp"), "21,5\u202f°C");
+// Bis zur ersten Antwort ist offen, ob es Anlagen gibt.
+let antworte;
+const ladend = new Klasse();
+ladend.setConfig({});
+ladend._zeichnen();
+const hinweis = () => ladend.shadowRoot.querySelector(".hinweis").textContent;
+assert.equal(hinweis(), "Das Schaubild wird geladen.");
+ladend.hass = {
+  states: {},
+  entities: {},
+  themes: { darkMode: false },
+  callWS: ({ type }) =>
+    type === "heatnexus/schaubild" ? new Promise((fertig) => { antworte = () => fertig([]); }) : Promise.resolve({}),
+};
+assert.equal(hinweis(), "Das Schaubild wird geladen.");
+antworte();
+await ladend._laden;
+assert.equal(hinweis(), "Noch keine Anlage eingelesen.");
 console.log("ok");
