@@ -6,7 +6,7 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
-from ..helpers import get_oid_value
+from ..helpers import geraeteklassen, get_oid_value
 from . import pflege, quellenziele
 from .auswertung import Pflegegeraet
 from .pflegeziele import Ziel, ziele
@@ -17,11 +17,6 @@ def beschreibungen(coordinator: Any) -> list[dict[str, Any]]:
     return (coordinator.data or {}).get("devices") or []
 
 
-def klassen(coordinator: Any) -> dict[str, str]:
-    """Die Geräteklasse je Knoten aus der Erkennung."""
-    return getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
-
-
 def beschrieben(coordinator: Any, oid: str) -> bool:
     """Ob die Erkennung die Adresse als Datenpunkt führt."""
     return any(b.get("oid") == oid for b in beschreibungen(coordinator))
@@ -29,7 +24,7 @@ def beschrieben(coordinator: Any, oid: str) -> bool:
 
 def pflegeziele_von(coordinator: Any) -> list[Ziel]:
     """Die Pflegeziele einer Anlage aus der Erkennung, dazu die Reinigung an Wärmequellen."""
-    steuerung = ziele(beschreibungen(coordinator), klassen(coordinator))
+    steuerung = ziele(beschreibungen(coordinator), geraeteklassen(coordinator))
     return steuerung + quellenziele.pflege(coordinator)
 
 

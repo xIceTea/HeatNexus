@@ -32,7 +32,7 @@ from ..const import (
     QUELLEN_SYMBOLE,
     QUELLEN_TEMPERATUREN,
 )
-from ..helpers import enum_texte, knoten, mustername
+from ..helpers import enum_texte, geraeteklassen, knoten, mustername
 from ..kanonisch import gnmn, ist_ableitung
 from ..kanonisch import schluessel as kanonischer_schluessel
 from ..rechte import darf_lesen
@@ -147,7 +147,7 @@ def _fct_je_geraet(hass: HomeAssistant) -> dict[str, tuple[Any, str | None]]:
     # der Funktionstyp allein nur, bis eine mit Knoten kommt.
     mit_knoten: set[str] = set()
     for coordinator in _koordinatoren(hass):
-        klassen = getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
+        klassen = geraeteklassen(coordinator)
         for beschreibung in (coordinator.data or {}).get("devices", []):
             kennung, fct = beschreibung.get("device_id"), beschreibung.get("fct_type")
             if not kennung or fct is None or kennung in mit_knoten:

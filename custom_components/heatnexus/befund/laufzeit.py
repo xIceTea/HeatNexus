@@ -36,7 +36,7 @@ from ..const import (
     SIGNAL_ZAEHLER_NACHGETRAGEN,
 )
 from ..erkennungsstand import systems
-from ..helpers import get_oid_value
+from ..helpers import geraeteklassen, get_oid_value
 from ..registrierung import geraet_suchen
 from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
 from ..texte import woerterbuch
@@ -145,7 +145,7 @@ def takt_der_baureihe(coordinator: Any, prefix: str) -> dict[str, Any]:
     for d in (coordinator.data or {}).get("devices") or []:
         if str(d.get("oid") or "").startswith(f"{prefix}/") and d.get("fct_type") is not None:
             takt = geraete.BEFUND.get(d["fct_type"], {}).get("takt") or {}
-            klassen = getattr(getattr(coordinator, "client", None), "geraeteklasse", None) or {}
+            klassen = geraeteklassen(coordinator)
             if takt.get("klassen") and klassen.get(prefix.split("/")[2]) not in takt["klassen"]:
                 return {}
             return takt
