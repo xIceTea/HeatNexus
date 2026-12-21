@@ -5,10 +5,16 @@
     "logbook",
     "recorder"
   ],
+  "categories": [
+    "climate.thermostats_heating"
+  ],
   "codeowners": [
     "@xIceTea"
   ],
   "config_flow": true,
+  "connectivity": [
+    "network"
+  ],
   "dependencies": [
     "frontend",
     "http",
