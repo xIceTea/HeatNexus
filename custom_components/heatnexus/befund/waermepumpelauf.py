@@ -158,11 +158,12 @@ def _dauerbetrieb(
         probe.leistung,
         probe.eheizung,
     )
-    lauf, tage = waermepumpe_grenzen.fortschreiben(
-        archiv.wp_lauf_stand(z.prefix), archiv.wp_tage(z.prefix), zeit, messung
+    tag = zeit.date().isoformat()
+    lauf, eintrag = waermepumpe_grenzen.fortschreiben(
+        archiv.wp_lauf_stand(z.prefix), archiv.wp_tag(z.prefix, tag), zeit, messung
     )
     archiv.wp_lauf_setzen(z.prefix, lauf)
-    archiv.wp_setzen(z.prefix, tage)
+    archiv.wp_tag_setzen(z.prefix, tag, eintrag)
 
 
 def messen(
