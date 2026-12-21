@@ -24,6 +24,17 @@ FRIST = "frist"
 FEHLER = "fehler"
 BETRIEBSART = "betriebsart"
 KEINE_WERTE = "keine_werte"
+# Protokoll ohne Nachspiel: je Grund ein ganzer Satz, so greift die Übersetzung.
+OHNE_NACHSPIEL = {
+    REKORDER: "Kein Rekorder. "
+    "Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.",
+    FRIST: "Verlauf nicht innerhalb von 60\u202fs gelesen. "
+    "Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.",
+    FEHLER: "Verlauf nicht lesbar. "
+    "Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.",
+    BETRIEBSART: "Betriebsart des Heizkreises fehlt im Verlauf. "
+    "Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}.",
+}
 # `seit` liegt eine Woche oder länger zurück; das Nachspiel änderte nichts mehr.
 ABGELAUFEN = "abgelaufen"
 # Takte, in denen die Automatik ausgeschaltet war, rechnet auch der Betrieb nicht.
@@ -191,24 +202,8 @@ def zusammenfassung(
     vorlauf: Mapping[str, Any], von: datetime, bis: datetime, ab: datetime, jetzt: datetime
 ) -> str:
     """Der Eintrag im Protokoll: was nachgespielt wurde, oder warum nicht, und ab wann sie schreibt."""
-    grund, datum = vorlauf.get("grund"), _datum(ab)
-    if grund == REKORDER:
-        return f"Kein Rekorder. Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
-    if grund == FRIST:
-        return (
-            "Verlauf nicht innerhalb von 60\u202fs gelesen. "
-            f"Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
-        )
-    if grund == FEHLER:
-        return (
-            "Verlauf nicht lesbar. "
-            f"Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
-        )
-    if grund == BETRIEBSART:
-        return (
-            "Betriebsart des Heizkreises fehlt im Verlauf. "
-            f"Die Automatik rechnet die Heizkurve 7 Tage lang und schreibt ab {datum}."
-        )
+    if vorlage := OHNE_NACHSPIEL.get(vorlauf.get("grund")):
+        return vorlage.format(datum=_datum(ab))
     erster, letzter, tage = f"{von:%d.%m.}", f"{bis:%d.%m.}", vorlauf.get("tage", 0)
     if ab <= jetzt:
         return (
@@ -217,7 +212,7 @@ def zusammenfassung(
         )
     return (
         f"Aus dem Verlauf nachgespielt: {erster}–{letzter}, {tage} von 7 Tagen gezählt. "
-        f"Die Automatik schreibt die Heizkurve ab {datum}."
+        f"Die Automatik schreibt die Heizkurve ab {_datum(ab)}."
     )
 
 
