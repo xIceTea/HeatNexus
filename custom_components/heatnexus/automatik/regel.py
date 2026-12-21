@@ -53,6 +53,11 @@ PAUSE_NACHLAUF = timedelta(minutes=15)
 PAUSE_SONNE_PLUS = 20.0
 VORRANG_PAUSE_MINUTEN = 60.0
 VORRANG_TAGE_MILD = 2
+# Ohne Puffer wartet ein Beginn das Ende des Brands ab. Brennt der Kessel schon so lange, ist der Lauf
+# nicht mehr kurz; ein Dauerbrand hielte den Eingriff sonst den ganzen Tag auf.
+BRAND_HOECHSTENS = timedelta(hours=3)
+# Eine so tiefe Absenkung senkt die Anforderung so weit, dass der Kessel ausbrennt wie beim Abschalten.
+ABSENKUNG_WIE_AUS_K = 4.5
 PROGRAMMWAHL = frozenset({1, 2, 3, 4, 5})
 # Betriebswahl Heizkreis `3/50`, in der der Kreis nicht heizt: 0 Standby und 6 WW-Betrieb.
 WAHL_OHNE_HEIZEN = frozenset({0, 6})
@@ -164,6 +169,10 @@ class Lage:
     vorhersage: Vorhersage | None = None
     # Mit freigegebenem Hausmodell beginnt die bisherige Regel nichts, auch wenn eine Vorhersage fehlt.
     modell_freigegeben: bool = False
+    # Seit wann der Kessel ohne Puffer brennt; mit Puffer, ohne Brand oder ungelesen `None`.
+    brand_seit: datetime | None = None
+    # Raumfühler mit `3/7` Kompensation über 0: Sie verstärkt jede Absenkung am Vorlauf.
+    raumeinfluss: bool = False
 
     @property
     def modell_steuert(self) -> bool:
@@ -218,6 +227,8 @@ class Entscheidung:
     aktionen: tuple[Aktion, ...]
     begruendung: str
     gedaechtnis: Gedaechtnis
+    # Der Eingriff, der erst nach dem laufenden Brand beginnt.
+    wartet: Zustand | None = None
 
 
 def nach_minuten(zeit: datetime, minuten: float) -> datetime:
@@ -1194,6 +1205,45 @@ def _vorausschau(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
     return _vorausschau_stufe(lage, g, soll, w, v, eigen)
 
 
+_NACH_DEM_BRAND = {
+    Zustand.NUR_WW: "Der Kessel brennt ohne Puffer – nur Warmwasser beginnt nach dem Brennerlauf.",
+    Zustand.HEIZPAUSE: "Der Kessel brennt ohne Puffer – Heizpause beginnt nach dem Brennerlauf.",
+    Zustand.SONNENTAG: "Der Kessel brennt ohne Puffer – Absenkung beginnt nach dem Brennerlauf.",
+}
+
+
+def _kuerzt_brand(lage: Lage, g: Gedaechtnis, e: Entscheidung) -> bool:
+    """Ob dieser Beginn dem brennenden Kessel ohne Puffer die Wärmeanforderung nähme."""
+    if lage.brand_seit is None or dauer(lage.brand_seit, lage.jetzt) >= BRAND_HOECHSTENS:
+        return False
+    # Ein Kreis, der schon aus ist, fordert nichts an.
+    if g.saison == NUR_WW or g.absenkung_art == PAUSE or heizkreis_aus(lage):
+        return False
+    for aktion in e.aktionen:
+        if aktion.art == "nur_ww" or (aktion.art == "pause" and not aktion.erneuern):
+            return True
+        if aktion.art == "absenken" and e.zustand is Zustand.SONNENTAG and g.absenkung_art != SONNE:
+            tiefe = round(e.gedaechtnis.absenkung_basis - aktion.soll, 2)
+            return lage.raumeinfluss or tiefe >= ABSENKUNG_WIE_AUS_K
+    return False
+
+
+def _eingriffe(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung:
+    """Der erste passende Eingriff; was den Brand kürzte, wartet, und die nächste Stufe gilt."""
+    wartet = None
+    for pruefung in (_saison, _vorausschau, _heizpause, _abwesenheit, _sonnentag):
+        if (ergebnis := pruefung(lage, g, soll, w)) is None:
+            continue
+        if not _kuerzt_brand(lage, g, ergebnis):
+            break
+        wartet = wartet or ergebnis.zustand
+    else:
+        ergebnis = _programm(lage, g)
+    if wartet is None or ergebnis.aktionen:
+        return ergebnis
+    return replace(ergebnis, begruendung=_NACH_DEM_BRAND[wartet], wartet=wartet)
+
+
 def nur_ww_in_reichweite(lage: Lage, g: Gedaechtnis, werte: Werte) -> bool:
     """Ob nur Warmwasser beginnen könnte, sobald die Thermostate ruhig sind; die Heizkurve weicht dann."""
     soll = soll_bezug(lage, g)
@@ -1209,10 +1259,7 @@ def entscheiden(lage: Lage, alt: Gedaechtnis, werte: Werte) -> Entscheidung:
     for pruefung in (_sicherheit, _pause, _sonderbetrieb, _fremde_vorgabe, _fenster, _daten):
         if (ergebnis := pruefung(lage, g, soll, werte)) is not None:
             return ergebnis
-    for pruefung in (_saison, _vorausschau, _heizpause, _abwesenheit):
-        if (ergebnis := pruefung(lage, g, soll, werte)) is not None:
-            return ergebnis
-    return _sonnentag(lage, g, soll, werte)
+    return _eingriffe(lage, g, soll, werte)
 
 
 _ZEITEN = ("saison_seit", "stark_bis", "absenkung_von", "absenkung_bis", "absenkung_ziel")

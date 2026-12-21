@@ -31,6 +31,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Abruf**
 - InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
 
+**Automatik**
+- Ohne Puffer beginnen „Nur Warmwasser“ und Heizpause erst nach Ende des Brennerlaufs.
+
 **Einrichtung**
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.

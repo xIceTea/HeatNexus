@@ -116,6 +116,14 @@ def _bleiben(
     return Ergebnis(Entscheidung(vorher, (), text, alt), verlauf, a)
 
 
+def _wartend(kandidat: Entscheidung, verlauf: Verlauf, jetzt: datetime, w: Werte) -> Verlauf:
+    """Im Brand zählen die Takte weiter; zwischen zwei kurzen Läufen reichten sie sonst nie."""
+    if verlauf.halten_bis is not None and jetzt < verlauf.halten_bis:
+        return Verlauf(halten_bis=verlauf.halten_bis)
+    zaehler = verlauf.zaehler if verlauf.kandidat is kandidat.wartet else 0
+    return Verlauf(kandidat.wartet, min(zaehler + 1, w.beginn_laeufe), verlauf.halten_bis)
+
+
 def stabilisieren(
     kandidat: Entscheidung,
     alt: Gedaechtnis,
@@ -129,6 +137,8 @@ def stabilisieren(
     """Den Kandidaten der Regel gelten lassen oder den laufenden Zustand halten."""
     jetzt, halten = lage.jetzt, verlauf.halten_bis
     vorher = laufend(alt, jetzt)
+    if kandidat.wartet is not None and takt:
+        return Ergebnis(kandidat, _wartend(kandidat, verlauf, jetzt, w))
     if not kandidat.aktionen or kandidat.zustand is vorher:
         return Ergebnis(kandidat, Verlauf(halten_bis=halten) if takt else verlauf)
     if erzwingen or _dringend(kandidat, vorher, lage, alt, w):

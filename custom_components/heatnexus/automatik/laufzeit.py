@@ -45,6 +45,7 @@ from . import (
     stundenmodus,
     tagesansicht,
 )
+from .brand import BrandMixin
 from .kurvenlauf import KurveMixin
 from .messwoche import HAETTE, MesswocheMixin
 from .quellen import QuellenMixin, ortszeit
@@ -173,7 +174,7 @@ def _verlauf_laden(roh: Any) -> dict[str, Any]:
     return {"datum": str(verlauf.get("datum") or ""), "stunden": dict(verlauf.get("stunden") or {})}
 
 
-class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
+class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, BrandMixin):
     """Die Automatik eines Heizkreises."""
 
     def __init__(
@@ -481,6 +482,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
         self._lernen_beenden()
         self._gelernt_am = None
         self._kurve_abmelden()
+        self._brand_abmelden()
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         if self._angemeldet:
             client = self.coordinator.client
@@ -600,6 +602,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
             return
         await self._messwoche_wechseln(jetzt)
         lage = self._handeingriff_pruefen(lage, jetzt)
+        if bestaetigung:
+            # Die Bestätigung ist die Entscheidung des Nutzers; sie wartet nicht auf das Ende des Brands.
+            lage = replace(lage, brand_seit=None)
         kandidat = regel.entscheiden(lage, self.gedaechtnis, self.werte)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
         halten_vorher = self.stabil.halten_bis
@@ -669,6 +674,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
             self.werte,
             kandidat.zustand,
             anlass=regel.anlass(kandidat.gedaechtnis),
+            wartet=kandidat.wartet is not None,
         )
         if self.anstehend is not None:
             ergebnis = "haelt" if self.anstehend.halten_bis else "zaehlt"
@@ -697,7 +703,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
 
     def _empfehlung_ueberholt(self, kandidat: regel.Entscheidung, takt: bool) -> bool:
         """Will die Regel `ende_laeufe` Takte lang etwas anderes, ist die Empfehlung überholt."""
-        if self.empfehlung is None or kandidat.zustand.value == self.empfehlung["zustand"]:
+        gewollt = kandidat.wartet or kandidat.zustand
+        if self.empfehlung is None or gewollt.value == self.empfehlung["zustand"]:
             self._empfehlung_weg = 0
             return False
         if takt:
@@ -1461,6 +1468,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
             vl_soll=self._wert("/1/2/0"),
             beobachten=self.beobachten,
             **self._vorrang_lage(jetzt),
+            **self._brand_lage(jetzt),
         )
         return replace(
             lage,
