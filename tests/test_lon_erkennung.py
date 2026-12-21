@@ -159,6 +159,17 @@ async def test_bus_eingaenge_kommen_deaktiviert(client_module, monkeypatch):
     assert _nv(c, "PMX_eeBetrStd")["enabled_default"] is True
 
 
+async def test_leere_menueebene_schaltet_buswerte_nicht_ab(client_module, monkeypatch):
+    """Die Menü-Ebene meldet jede Netzwerkvariable als „-“; den Wert zeigt erst der Einzelabruf."""
+    c = await _erkennen(
+        client_module, monkeypatch, nv_eintraege=[{**e, "value": "-"} for e in NV_EINTRAEGE]
+    )
+
+    assert _nv(c, "PMX_eeBetrStd")["enabled_default"] is True
+    assert _nv(c, "WET_nvoTist")["enabled_default"] is False
+    assert _nv(c, "nvoFileDirectory")["enabled_default"] is False
+
+
 async def test_ohne_fuehler_entsteht_keine_entitaet(client_module, monkeypatch):
     """Vier von siebzehn standen an der eigenen Anlage dauerhaft auf 327,67.
 

@@ -10,6 +10,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+**Abruf**
+- InfoWIN Touch: Die Karte „Abruf“ nennt die Zahl der Werte über Modbus TCP.
+
 **Home Assistant**
 - HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
 
@@ -25,6 +28,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+**Abruf**
+- InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
+
 **Einrichtung**
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
@@ -37,6 +43,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Anlagenteile**
 - Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
+- LON-Bus: Benannte Messwerte wie die Brennkammertemperatur sind nach dem Einlesen eingeschaltet.
 
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
@@ -53,6 +60,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Aktionen in der Meldungsliste melden eine fehlende Verbindung in der Sprache des Nutzers.
 
 **Abruf**
+- InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 

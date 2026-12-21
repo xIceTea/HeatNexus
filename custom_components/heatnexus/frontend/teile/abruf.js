@@ -1,5 +1,5 @@
 /**
- * Karte „Abruf“ im Reiter „Wartung“: Profil, Alter der Werte, Zugriffsprotokoll des InfoWIN Touch, Abfragen je Gerät,
+ * Karte „Abruf“ im Reiter „Wartung“: Profil, Werte über Modbus TCP, Alter der Werte, Zugriffsprotokoll des InfoWIN Touch, Abfragen je Gerät,
  * am Touch 2.x der Sparbestand (`sparbestand.js`).
  * Mixin von `heatnexus-panel.js`. Alle Zahlen rechnet der Server (`abruflage.py`); hier werden sie nur gezeigt.
  */
@@ -64,6 +64,7 @@ export const AbrufMixin = (Basis) =>
       }
       karte.append(
         this._abrufProfil(abruf),
+        ...this._abrufModbus(abruf),
         ...this._abrufAbstaende(abruf),
         ...this._abrufProtokoll(abruf, protokoll),
         ...this._abrufJeGeraet(abruf),
@@ -113,6 +114,16 @@ export const AbrufMixin = (Basis) =>
         zeile.appendChild(link);
       }
       return zeile;
+    }
+
+    /** Wie viele Werte über Modbus TCP kommen; fällt der Weg aus, liest HeatNexus sie über HTTP. */
+    _abrufModbus(abruf) {
+      if (!abruf.modbus) return [];
+      const ausfall = abruf.modbus.ausfall;
+      const wert = ausfall ? this._t("Ausfall, Abruf über HTTP") : this._abrufZahl(abruf.modbus.werte);
+      const zeile = this._abrufZeile(this._t("Werte über Modbus TCP"), wert);
+      if (ausfall) zeile.classList.add("umbruch");
+      return [zeile];
     }
 
     /** Wie alt Mess-, Betriebs- und Einstellwerte höchstens werden; lesbar in Minuten oder Stunden. */

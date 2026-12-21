@@ -132,6 +132,17 @@ const faelle = [];
   faelle.push("Menüansicht: Öffnungen heute am Touch und an anderen Steuerungen");
 }
 
+// --- Modbus TCP: Zahl der Werte, Ausfall, ohne Haken nichts --------------------
+{
+  const titel = "Werte über Modbus TCP";
+  const an = karteVon(panelBauen(lage({ modbus: { werte: 25, ausfall: false } })));
+  erwarten(wert(an, titel) === "25", `Modbus an: ${JSON.stringify(zeilen(an))}`);
+  const aus = karteVon(panelBauen(lage({ modbus: { werte: 0, ausfall: true } })));
+  erwarten(wert(aus, titel) === "Ausfall, Abruf über HTTP", `Modbus ausgefallen: ${JSON.stringify(zeilen(aus))}`);
+  erwarten(!wert(karteVon(panelBauen(lage({ modbus: null }))), titel), "ohne Haken steht eine Zeile zu Modbus da");
+  faelle.push("Modbus TCP: Zahl der Werte, Ausfall, ohne Haken keine Zeile");
+}
+
 // --- Erster Hinweis: Abzeichen, Meldung, Punkt am Reiter -----------------------
 {
   const element = panelBauen(lage({ protokoll: { anfragen: 139400, hinweis_erreicht: true } }));
@@ -205,7 +216,7 @@ const faelle = [];
 // --- Englisch: Texte, Zahlen und Datum in der Sprache der Anlage ---------------
 {
   const texte = [];
-  [lage({ menueansicht_heute: 2 }), lage({ profil: "standard", protokoll: { anfragen: 136900, hinweis_erreicht: true } })].forEach((abruf) => {
+  [lage({ menueansicht_heute: 2, modbus: { werte: 25, ausfall: false } }), lage({ profil: "standard", modbus: { werte: 0, ausfall: true }, protokoll: { anfragen: 136900, hinweis_erreicht: true } })].forEach((abruf) => {
     const karte = karteVon(panelBauen(abruf, { sprache: "en" }));
     const sammeln = (knoten) => {
       ["aria-label", "title"].forEach((merkmal) => knoten.getAttribute(merkmal) && texte.push(knoten.getAttribute(merkmal)));

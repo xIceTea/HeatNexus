@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 import contextlib
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -200,6 +200,11 @@ class ModbusWeg:
     zaehler: Counter = field(default_factory=Counter)
     sperre: asyncio.Lock = field(default_factory=asyncio.Lock)
 
+    @property
+    def steht(self) -> bool:
+        """Ob Verbindung und Zuordnung stehen."""
+        return self.aus is None and self.verbindung is not None and self.verbindung.verbunden
+
     def vergessen(self) -> None:
         """Was bis zur nächsten Erkennung gilt, verwerfen."""
         self.aus = None
@@ -237,7 +242,7 @@ def basen_aus_zuordnung(
     for knoten, neuron in neuronen.items():
         try:
             eintrag = daten.get(str(int(neuron, 16)))
-        except ValueError:
+        except (TypeError, ValueError):
             continue
         if not isinstance(eintrag, dict):
             continue
@@ -312,8 +317,22 @@ class ModbusMixin:
         return {
             "an": bool(self.modbus and self.modbus_moeglich),
             "grund": weg.aus if weg else None,
+            # Es gibt Register zu lesen, aber der Weg steht nicht: Alle Werte kommen über HTTP.
+            "ausfall": weg is not None and not weg.steht,
             "basen": dict(weg.basen) if weg else {},
             "zaehler": dict(weg.zaehler) if weg else {},
+        }
+
+    def modbus_gelesen(self, adressen: Iterable[str]) -> set[str]:
+        """Welche dieser Adressen zurzeit über Modbus kommen; steht der Weg nicht, keine."""
+        weg = self._modbus_weg
+        if not self.modbus or weg is None or not weg.steht:
+            return set()
+        knoten = weg.basen.keys() - weg.basis_verloren.keys() - weg.module_fremd
+        return {
+            oid
+            for oid in adressen
+            if (z := self._modbus_ziel(oid)) and z[0] in knoten and oid not in weg.rest_adressen
         }
 
     async def modbus_schliessen(self) -> None:
@@ -430,9 +449,12 @@ class ModbusMixin:
         """Ausnahme an einer Adresse: erst das Modul prüfen, dann einmal REST fragen."""
         if oid in weg.ohne_wert:
             return None
+        # Ein anderer Lesevorgang kann die Zuordnung inzwischen ohne diesen Knoten neu gelesen haben.
+        if (basis := weg.basen.get(knoten)) is None:
+            return REST
         if isinstance(ausnahme, (UngueltigeAdresse, GeraetAntwortetNicht)):
             try:
-                await weg.verbindung.lesen(weg.basen[knoten] + MODUL_PROBE)
+                await weg.verbindung.lesen(basis + MODUL_PROBE)
             except UngueltigeAdresse:
                 if isinstance(ausnahme, UngueltigeAdresse):
                     weg.basis_verloren[knoten] = _uhr()

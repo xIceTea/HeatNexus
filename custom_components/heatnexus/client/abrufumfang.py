@@ -6,7 +6,7 @@ Reine Rechnung ohne Home Assistant; das Budget in `protokoll.py` und der Diagnos
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 import math
 from typing import Any
 
@@ -92,21 +92,29 @@ def rechnung(
 
 
 def umfang(
-    adressen: Mapping[str, tuple[str, str | None]], takte: Mapping[str, int], nebenher: float
+    adressen: Mapping[str, tuple[str, str | None]],
+    takte: Mapping[str, int],
+    nebenher: float,
+    ueber_modbus: Collection[str] = (),
 ) -> dict[str, Any]:
     """Anfragen je Durchlauf aus dem Abrufplan, je Klasse und je Gerät.
 
-    `adressen` ordnet jeder Adresse Klasse und Gerät zu; `nebenher` sind Meldungen,
-    Störspeicher und Objekte im Mittel je Durchlauf.
+    `adressen` ordnet jeder Adresse Klasse und Gerät zu; `nebenher` sind Meldungen, Störspeicher und
+    Objekte im Mittel je Durchlauf. Was `ueber_modbus` kommt, kostet keine HTTP-Anfrage.
     """
+    kosten = {
+        oid: 0.0 if oid in ueber_modbus else 1 / takte.get(klasse, 1)
+        for oid, (klasse, _) in adressen.items()
+    }
     je_geraet: dict[str, float] = {}
-    for klasse, geraet in adressen.values():
+    for oid, (_, geraet) in adressen.items():
         schluessel = geraet or "anlage"
-        je_geraet[schluessel] = je_geraet.get(schluessel, 0.0) + 1 / takte.get(klasse, 1)
+        je_geraet[schluessel] = je_geraet.get(schluessel, 0.0) + kosten[oid]
     # Genau gerundet, damit die Reihenfolge des Plans die gerundete Summe nicht verschiebt.
-    werte = math.fsum(1 / takte.get(klasse, 1) for klasse, _ in adressen.values())
+    werte = math.fsum(kosten.values())
     return {
         "adressen": len(adressen),
+        "adressen_ueber_modbus": len(ueber_modbus),
         "adressen_je_klasse": dict(sorted(Counter(k for k, _ in adressen.values()).items())),
         "takte": dict(takte),
         "nebenher_je_durchlauf": round(nebenher, 2),
