@@ -112,3 +112,16 @@ def test_sacktasten_einer_quelle_stehen_beim_brennstoff():
         {"entity": "button.s", "titel": "Sack 15 kg eingefüllt", "geraet": "Q-waermequelle-q1"}
     ]
     assert teile["tasten"] == []
+
+
+def test_eingaben_der_auswertung_melden_einen_fehler_nur_einmal():
+    """Die Eingaben melden einen Fehler selbst; Home Assistant soll ihn nicht zusätzlich anzeigen."""
+    from pathlib import Path
+    import re
+
+    quelle = (
+        Path(__file__).parents[1] / "custom_components/heatnexus/frontend/teile/befundeingabe.js"
+    )
+    aufrufe = re.findall(r"callService\(.*\)", quelle.read_text(encoding="utf-8"))
+    assert aufrufe
+    assert all(aufruf.endswith("false)") for aufruf in aufrufe), aufrufe
