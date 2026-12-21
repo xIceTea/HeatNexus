@@ -78,8 +78,7 @@ class WindhagerHttpClient(
         port: int | None = None,
     ) -> None:
         self._zugang_anlegen(host, port, password, username)
-        # Abfrageintervall des Coordinators. Es bestimmt, wie oft eine träge
-        # Poll-Klasse überhaupt an die Reihe kommen kann.
+        # Abfrageintervall des Coordinators; es begrenzt, wie oft eine träge Poll-Klasse drankommt.
         self.update_interval = int(update_interval or UPDATE_INTERVAL)
         # Welche Bedienebenen überhaupt angelegt werden (Auswahl bei der
         # Einrichtung). Service- und Werksebene gelten als "fortgeschritten":
@@ -91,10 +90,9 @@ class WindhagerHttpClient(
         self.zeitwerte = zeitwerte
         # Kennungen der abgeleiteten Werte, die der Nutzer angekreuzt hat.
         self.zusatzwerte = set(zusatzwerte or ())
-        # Was zur Auswahl stünde – auch das Nichtgewählte, sonst bliebe der
-        # Auswahldialog leer.
-        # Geschriebene Werte, bis die Anlage sie bestaetigt: OID -> (Wert, Zeit).
+        # Geschriebene Werte, bis die Anlage sie bestätigt: OID -> (Wert, Zeit).
         self._vorgemerkt: dict[str, tuple[str, float]] = {}
+        # Was zur Auswahl stünde, auch das Nichtgewählte; sonst bliebe der Auswahldialog leer.
         self.zusatzkandidaten: list[dict] = []
         self._zusatz_neu: list[dict] = []
         self._zusatz_lauft = False
@@ -148,6 +146,8 @@ class WindhagerHttpClient(
         self._letzte_werte: dict[str, str | None] = {}
         self._letzte_objekte: dict = {}
         self._letzte_meldungen: dict[str, str] = {}
+        # Knoten mit Meldung, die in der letzten Antwort aus `/1` fehlten.
+        self._knoten_vermisst: set[str] = set()
         self._erkennungslauf_anlegen()
         self._verbindung_anlegen()
 
@@ -167,6 +167,8 @@ class WindhagerHttpClient(
         self._objekte_versucht: set[str] = set()
         # Textobjekte, deren letztes Lesen scheiterte; der nächste träge Takt fragt sie erneut.
         self._texte_nachlesen: set[str] = set()
+        # Ohne Antwort geschriebene Zeitprogramme; der nächste Durchlauf liest sie.
+        self._programme_nachlesen: set[str] = set()
         # Zeitpunkt (monoton), zu dem die Textobjekte zuletzt alle anstanden.
         self._texte_angestanden: float | None = None
         # Laufender langsamer Takt: ungelesene Objekte und die Antworten der gelesenen.

@@ -290,6 +290,22 @@ def test_gemeldeter_warmwasserkreis_genuegt(panel):
     assert panel.anlage_daten(mit)["warmwasser"]
 
 
+def test_warmwasserzeilen_nennen_den_heizkreis_nur_bei_gleichem_titel(panel):
+    def kreis(name: str, *mehr):
+        soll = entitaet(f"sensor.{name.lower()}_ww_soll", "Warmwasser Soll-Temperatur")
+        return teil(name, 14, [entitaet(f"climate.{name.lower()}", name), soll, *mehr])
+
+    ist = entitaet("sensor.hk2_ww_ist", "Warmwasser Ist-Temperatur")
+    zwei = panel.anlage_daten(anlage(kreis("HK2", ist), kreis("HK3")))["warmwasser"]
+    assert {z["entity"]: z.get("anlagenteil") for z in zwei} == {
+        "sensor.hk2_ww_soll": "HK2",
+        "sensor.hk2_ww_ist": None,
+        "sensor.hk3_ww_soll": "HK3",
+    }
+    einer = panel.anlage_daten(anlage(kreis("HK2", ist)))["warmwasser"]
+    assert not any("anlagenteil" in z for z in einer)
+
+
 def test_abgas_rezirkulation_ist_kein_warmwasser(panel):
     """„Rezirkulation" enthält „Zirkulation" – ohne Wortgrenze zählte sie mit."""
     kessel = anlage(
@@ -1819,6 +1835,12 @@ async def test_jede_anlage_fuehrt_ihre_labelkarten(hass, panel):
 
     assert anlagen and all("marken" in a for a in anlagen)
     assert all(a["marken"] == [] for a in anlagen)
+
+
+async def test_die_nutzlast_nennt_die_dauer_einer_aenderung_am_thermostat(hass, panel):
+    from custom_components.heatnexus import climate
+
+    assert panel.panel_daten(hass)["sollwert_dauer"] == climate.OVERRIDE_DURATION_MIN == 180
 
 
 async def test_ohne_auswahl_bekommt_keine_anlage_karten(hass, panel):

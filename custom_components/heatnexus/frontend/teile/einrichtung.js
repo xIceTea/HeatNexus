@@ -690,7 +690,7 @@ export const EinrichtungMixin = (Basis) =>
       const liste = document.createElement("div");
       liste.className = "automatik-haken";
       const bekannt = new Set(eintraege.map((e) => e.entity_id));
-      const fremd = gewaehlt.filter((id) => !bekannt.has(id)).map((id) => ({ entity_id: id, name: id, bereich: "" }));
+      const fremd = gewaehlt.filter((id) => !bekannt.has(id)).map((id) => ({ entity_id: id, name: this._name(id), bereich: "" }));
       // Gewählte Einträge stehen oben, sonst sucht man sie in einer langen Liste.
       const alle = [...fremd, ...eintraege.filter((e) => gewaehlt.includes(e.entity_id)), ...eintraege.filter((e) => !gewaehlt.includes(e.entity_id))];
       if (!alle.length) liste.appendChild(this._hinweisKnoten(this._t("Keine passenden Entitäten gefunden.")));

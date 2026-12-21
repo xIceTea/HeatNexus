@@ -1,0 +1,48 @@
+"""Heizkreiskarte, Warmwasserkarte und Betriebsphase, in Node gegen die DOM-Attrappe gefahren."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht vorhanden")
+
+WURZEL = Path(__file__).resolve().parents[1]
+PANEL_JS = WURZEL / "custom_components" / "heatnexus" / "frontend" / "heatnexus-panel.js"
+LAUF = Path(__file__).parent / "js" / "karten-heizkreis-warmwasser.mjs"
+
+
+@pytest.fixture(scope="module")
+def faelle() -> list[str]:
+    lauf = subprocess.run(
+        ["node", str(LAUF), str(PANEL_JS)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr or lauf.stdout
+    return json.loads(lauf.stdout)["faelle"]
+
+
+@pytest.mark.parametrize(
+    "fall",
+    [
+        "Heizkreis: Dauer und Rückkehr stehen am Sollwert",
+        "Heizkreis: Karte mit „?“",
+        "Heizkreis: ohne Betriebswahl nur die Dauer",
+        "Heizkreis: während einer Vorgabe steht nur die Restzeit",
+        "Heizkreis: abgewählte Hilfe ohne „?“",
+        "Warmwasser: gleicher Titel nennt den Heizkreis",
+        "Warmwasser: eindeutiger Titel bleibt allein",
+        "Betriebsphase: gesperrt in der Farbe der Plakette",
+        "Betriebsphase: im Betrieb grün",
+        "Betriebsphase: nur an der Phase des Kessels",
+    ],
+)
+def test_fall(faelle: list[str], fall: str) -> None:
+    assert fall in faelle

@@ -175,7 +175,7 @@ def anlage_daten(
         # Abschnitt „Regelung“ unter den Erzeugern; das Panel trägt die Automatik ein.
         "regelung": regelung(anlage),
         "heizkreise": uebersicht.heizkreise(anlage),
-        "warmwasser": _zirkulation_mit_wirkung(warmwasser_zeilen(alle), programme),
+        "warmwasser": _zirkulation_mit_wirkung(warmwasser_zeilen(anlage["teile"]), programme),
         "stoerungen": uebersicht.stoerungen(anlage),
         "kesselzustand": kesselzustand(anlage),
         "stoerspeicher": steuerungsentitaet(anlage, "stoerspeicher"),

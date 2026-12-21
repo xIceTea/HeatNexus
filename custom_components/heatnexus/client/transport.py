@@ -383,6 +383,12 @@ class TransportMixin:
                     CannotConnect, "wert_abruf_status", anlage=self.host, status=status
                 )
                 return oid, FEHLGESCHLAGEN
+            if status == 200 and data is None:
+                # Ein unlesbarer Rumpf ist keine Auskunft über den Wert.
+                self._letzter_lesefehler = mit_text(
+                    CannotConnect, "werte_nicht_lesbar", anlage=self.host
+                )
+                return oid, FEHLGESCHLAGEN
             value = data.get("value") if isinstance(data, dict) else None
             return oid, self._wert_oder_none(value)
         except Exception as e:
@@ -665,6 +671,16 @@ class TransportMixin:
         self, full_oid, payload: dict, abgelehnt: str = "zeitprogramm_abgelehnt"
     ):
         """PUT a structured object (Zeitprogramm, Name) via ?OID=<full_oid>."""
+        try:
+            await self._objekt_senden(full_oid, payload, abgelehnt)
+        except WindhagerWriteError as fehler:
+            # Ohne Antwort kann das Programm trotzdem stehen; der nächste Durchlauf liest es.
+            if fehler.translation_key in OHNE_ANTWORT:
+                self.programm_nachholen(full_oid)
+            raise
+
+    async def _objekt_senden(self, full_oid, payload: dict, abgelehnt: str) -> None:
+        """PUT eines Objekts; eine Absage der Anlage wird zur übersetzten Meldung."""
         self._umstellung_sperrt(full_oid)
         # Umlaute unverändert als UTF-8, wie das Bediengerät sie sendet.
         rumpf = json.dumps(payload, ensure_ascii=False).encode()

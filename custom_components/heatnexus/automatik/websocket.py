@@ -21,6 +21,7 @@ import voluptuous as vol
 
 from .. import texte, waermequelle
 from ..const import DOMAIN, QUELLEN_ARTEN, SUBEINTRAG_QUELLE
+from ..kanonisch import schluessel
 from ..rechte import darf_lesen
 from ..registrierung import geraet_suchen, geraetename
 from . import (
@@ -287,6 +288,13 @@ def _bereich(hass: HomeAssistant, eintrag: er.RegistryEntry | None) -> str:
     return bereich.name if bereich else ""
 
 
+def _raumfuehler(entity_id: str, eintrag: er.RegistryEntry | None) -> bool:
+    """Eigene Fühler zählen nur als Raumtemperatur; bei fremden entscheidet die Kennung der Entität."""
+    if eintrag is not None and eintrag.platform == DOMAIN:
+        return schluessel(eintrag.unique_id, "sensor") == "room_temperature"
+    return raumfuehler_passt(entity_id)
+
+
 def _bauart(hass: HomeAssistant, entity_id: str, ziel: str) -> dict[str, str]:
     """Bauart einer Wärmequelle als deutsche Beschriftung; ihr Name verrät sie nicht immer."""
     art = waermequelle.bauart(hass, entity_id) if ziel == "vorrang" else None
@@ -319,7 +327,7 @@ async def _ws_kandidaten(hass: HomeAssistant, connection, msg: dict[str, Any]) -
         if eintrag is not None and eintrag.entity_category is not None:
             continue
         art = ""
-        if domaene == "sensor" and klasse == "temperature" and raumfuehler_passt(entity_id):
+        if domaene == "sensor" and klasse == "temperature" and _raumfuehler(entity_id, eintrag):
             ziel = "temperatur"
         elif (
             domaene == "climate"
@@ -376,7 +384,8 @@ async def _ws_kandidaten(hass: HomeAssistant, connection, msg: dict[str, Any]) -
         if (seit := kalt.get(eintrag["entity_id"])) is not None:
             eintrag["seit"] = seit.isoformat()
     for liste in listen.values():
-        liste.sort(key=lambda e: (e["bereich"] or "~", e["name"]))
+        # Thermostate zuerst: Sie bringen das Ziel ihres Raums mit.
+        liste.sort(key=lambda e: ("art" not in e, e["bereich"] or "~", e["name"]))
     connection.send_result(msg["id"], listen)
 
 
