@@ -82,6 +82,8 @@ Am InfoWIN Touch ab Software 3.3.0 liest HeatNexus Werte mit Register über Modb
 
 **Kessel**
 - Betriebsstunden, Brennerstarts, Anheizvorgänge und Brennstoffverbrauch gesamt lassen sich nur erhöhen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Wert und „Erhöhen um“ zwischen zwei Zählerschritten werden abgewiesen statt gerundet.
+- Übernimmt die Anlage einen Nachtrag spät, verbucht HeatNexus ihn beim nächsten Lesen.
 
 **Verbindung**
 - Modbus TCP: Fehlt einem Datenpunkt der Wert, bleibt er leer statt beim alten Wert.

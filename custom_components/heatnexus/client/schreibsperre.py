@@ -6,6 +6,7 @@ Die Entität bleibt bestehen; ein Schreibversuch endet mit einer Meldung, die de
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal, InvalidOperation
 
 from .. import geraete
 from ..const import FCT_NV
@@ -87,7 +88,23 @@ def grund(gnmn: str | None, fct_type: int | None, kessel: int | None) -> str | N
     return None
 
 
-def zuschlag(roh: str, stand: float, dazu: float) -> str:
-    """Der Stand um `dazu` erhöht, mit so vielen Nachkommastellen, wie die Anlage ihn meldet."""
-    stellen = len(roh.partition(".")[2])
-    return f"{stand + dazu:.{stellen}f}"
+def schritt(roh: str) -> str:
+    """Der kleinste Schritt eines Zählers, wie ihn sein gemeldeter Stand zeigt: `12.30` zählt in 0.01."""
+    return str(Decimal(1).scaleb(-len(roh.strip().partition(".")[2])))
+
+
+def im_raster(wert: object, roh: str) -> str | None:
+    """`wert` mit den Nachkommastellen des Stands `roh`; liegt er zwischen zwei Schritten, ``None``."""
+    try:
+        zahl, raster = Decimal(str(wert).strip()), Decimal(schritt(roh))
+        return str(zahl.quantize(raster)) if zahl % raster == 0 else None
+    except InvalidOperation:
+        return None
+
+
+def zuschlag(roh: str, dazu: float) -> str | None:
+    """Der Stand `roh` um `dazu` erhöht; trifft `dazu` die Schritte des Zählers nicht, ``None``."""
+    try:
+        return im_raster(Decimal(roh.strip()) + Decimal(str(dazu)), roh)
+    except InvalidOperation:
+        return None
