@@ -39,9 +39,12 @@ const faelle = [];
   erwarten(gut.grund === null && gut.neu === 24500, `Endstand: ${JSON.stringify(gut)}`);
   const zuschlag = zaehlerPruefen({ stand: "42.004", eingabe: "12", modus: "zuschlag" });
   erwarten(zuschlag.grund === null && zuschlag.neu === 54.004 && zuschlag.stellen === 3, `Zuschlag: ${JSON.stringify(zuschlag)}`);
-  erwarten(pruefen("24500,5").neu === 24500.5, "ein Komma gilt als Dezimalzeichen");
-  // Wie am Server: Der Zuschlag nimmt die Stellen des Stands an; 0,4 auf ganze Stunden bleibt beim Stand.
-  erwarten(pruefen("0.4", "zuschlag").grund === "zaehler_nur_aufwaerts", "Zuschlag unter einer Stelle des Stands");
+  erwarten(zaehlerPruefen({ stand: "42.004", eingabe: "43,5", modus: "endstand" }).neu === 43.5, "ein Komma gilt als Dezimalzeichen");
+  // Wie am Server: Der Stand zählt in Schritten seiner Nachkommastellen; was dazwischen liegt, wird abgewiesen.
+  const halb = pruefen("2,5", "zuschlag");
+  erwarten(halb.grund === "zaehler_schritt" && halb.schritt === 1 && halb.neu === null, `Zuschlag zwischen zwei Schritten: ${JSON.stringify(halb)}`);
+  erwarten(pruefen("24500,5").grund === "zaehler_schritt", "Endstand zwischen zwei Schritten");
+  erwarten(pruefen("24500,0").grund === null && pruefen("2.00", "zuschlag").neu === 23802, "Nullen am Ende liegen im Schritt");
   erwarten(pruefen("").grund === "leer", "leeres Feld");
   erwarten(pruefen("abc").grund === "keine_zahl" && pruefen("1e5").grund === "keine_zahl", "keine Zahl");
   erwarten(pruefen("0", "zuschlag").grund === "zuschlag_positiv" && pruefen("-3", "zuschlag").grund === "zuschlag_positiv", "Zuschlag ≤ 0");
@@ -50,7 +53,7 @@ const faelle = [];
   erwarten(pruefen("70000", "endstand", { hoechst: 1 }).grund === null, "ein Höchstwert unter dem Stand gilt nicht");
   erwarten(pruefen("24500", "endstand", { beschreibbar: false }).grund === "zaehler_schreibgeschuetzt", "schreibgeschützt");
   erwarten(zaehlerPruefen({ stand: "unavailable", eingabe: "5", modus: "endstand" }).grund === "zaehler_stand_unbekannt", "Stand unbekannt");
-  faelle.push("Rechnen: Endstand, Zuschlag mit Stellen des Stands, jeder Grund");
+  faelle.push("Rechnen: Endstand, Zuschlag in Schritten des Stands, jeder Grund");
 }
 
 const PHASE = "sensor.biowin_betriebsphase";
@@ -207,6 +210,9 @@ const zustandVon = (dialog) => ({
   taste(dialog, "Erhöhen um").ausloesen("click");
   tippen(dialog, "0");
   erwarten(zustandVon(dialog).grund === "Der Betrag muss über null liegen.", "Zuschlag 0 ohne Grund");
+  tippen(dialog, "2,5");
+  const halb = zustandVon(dialog);
+  erwarten(halb.gesperrt && halb.grund === "Dieser Zähler läuft in Schritten von 1\u202fh. Der Wert 2,5\u202fh passt nicht dazu.", `2,5: ${JSON.stringify(halb)}`);
   taste(dialog, "Nachtragen").ausloesen("click");
   await abwarten();
   erwarten(gerufen.length === 0, "trotz roter Eingabe geschrieben");

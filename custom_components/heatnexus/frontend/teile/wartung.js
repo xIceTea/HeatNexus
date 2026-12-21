@@ -308,11 +308,17 @@ export const WartungMixin = (Basis) =>
       let pruefung = null;
       const zeigen = (abweisung = null) => {
         pruefung = zaehlerPruefen({ stand, eingabe: feld.value, modus, hoechst, beschreibbar });
-        const { neu, stellen } = pruefung;
+        const eingabe = String(feld.value ?? "").trim().replace(",", ".");
+        const { neu, stellen, schritt } = pruefung;
         const ist = pruefung.grund === "zaehler_stand_unbekannt" ? "–" : zahl(Number(stand), stellen);
         ergebnis.textContent = this._tMit("Ist {ist} → neu {neu}", { ist, neu: neu === null ? "–" : zahl(neu, stellen) });
         const text = abweisung || (ZAEHLER[pruefung.grund]
-          ? this._tMit(ZAEHLER[pruefung.grund], { wert: zahl(neu, stellen), stand: ist, max: zahl(hoechst, stellen) })
+          ? this._tMit(ZAEHLER[pruefung.grund], {
+            wert: pruefung.grund === "zaehler_schritt" ? zahl(Number(eingabe), (eingabe.split(".")[1] || "").length) : zahl(neu, stellen),
+            stand: ist,
+            max: zahl(hoechst, stellen),
+            schritt: zahl(schritt, stellen),
+          })
           : "");
         grund.textContent = text;
         grund.hidden = !text;
@@ -361,8 +367,10 @@ export const WartungMixin = (Basis) =>
       const schluessel = err && err.translation_key;
       if (ZAEHLER[schluessel]) {
         const werte = (err.translation_placeholders) || {};
-        const mitEinheit = (roh) => (roh === undefined || roh === null || roh === "" ? "–" : zahl(Number(roh), stellen));
-        return this._tMit(ZAEHLER[schluessel], { wert: mitEinheit(werte.wert), stand: mitEinheit(werte.stand), max: mitEinheit(werte.max) });
+        const ziffern = (roh) => Math.max(stellen, (String(roh ?? "").split(".")[1] || "").length);
+        const mitEinheit = (roh) => (roh === undefined || roh === null || roh === "" ? "–" : zahl(Number(roh), ziffern(roh)));
+        const angaben = { wert: mitEinheit(werte.wert), stand: mitEinheit(werte.stand), max: mitEinheit(werte.max), schritt: mitEinheit(werte.schritt) };
+        return this._tMit(ZAEHLER[schluessel], angaben);
       }
       return (err && err.message) || this._t("Die Eingabe konnte nicht gespeichert werden.");
     }
