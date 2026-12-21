@@ -14,6 +14,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Profil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
 
+### Behoben
+
+**Anlagenteile**
+- Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
+
 ## [1.18.0-beta.1] - 2026-12-21
 
 ### Highlight: Modbus TCP am InfoWIN Touch und Heizkurve ohne Wartewoche
