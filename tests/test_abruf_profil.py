@@ -26,7 +26,7 @@ if not ha_fehlt():
 TOUCH = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
 ANLAGEN = ("purowin-uml-puffer", "biowin-1415-touch2")
 # Die Einträge der kuratierten Tabelle, die ihre Klasse selbst nennen.
-KURATIERT = {"37/53": "slow", "9/75": "fast"}
+KURATIERT = {"2/1": "fast", "37/53": "slow", "9/75": "fast"}
 
 
 def plan(client, profil: str) -> dict[str, str]:

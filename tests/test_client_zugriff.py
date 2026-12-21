@@ -137,6 +137,17 @@ async def test_die_leermarke_der_anlage_wird_kein_nullwert(client):
     assert await c._fetch_oid("/1/60/0/0/7/0") == ("/1/60/0/0/7/0", None)
 
 
+async def test_eine_unlesbare_antwort_laesst_den_wert_stehen(client):
+    oid = "/1/60/0/0/7/0"
+    c = client(_Antwort(200, b'{"OID": "/1/60/0/0/7/0", "value": "6'))
+    c.poll_oids = {oid}
+    c._letzte_werte = {oid: "61.5"}
+
+    assert c._gelesenes_uebernehmen([await c._fetch_oid(oid)]) == {oid}
+
+    assert c._letzte_werte[oid] == "61.5"
+
+
 async def test_ein_umlaut_aus_der_dos_codepage_kommt_lesbar_an(client):
     """`ü` liegt dort auf 0x81 – ein Byte, das CP1252 nicht einmal kennt."""
     c = client(_Antwort(200, '{"name": "Südbau"}'.encode("cp850")))
