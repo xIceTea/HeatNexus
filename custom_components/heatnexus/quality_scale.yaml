@@ -46,7 +46,9 @@ rules:
   log-when-unavailable: done
   parallel-updates: done
   reauthentication-flow: done
-  test-coverage: done
+  test-coverage:
+    status: todo
+    comment: Insgesamt sind über 95 Prozent des Codes geprüft, einzelne Module liegen darunter.
 
   # ------------------------------------------------------------------ Gold
   devices: done
