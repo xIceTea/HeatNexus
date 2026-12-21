@@ -407,7 +407,27 @@ async def test_am_ausgeschalteten_server_wird_die_auskunft_selten(modbus, monkey
     for _ in range(24 * 60):
         await a.lesen(VORLAUF)
         zeit[0] += 60
-    assert 24 <= a.routen.count("enabled") <= 32
+    assert 24 <= a.routen.count("enabled") <= 44
+
+
+async def test_ein_spaet_eingeschalteter_server_ist_binnen_einer_stunde_da(modbus, monkeypatch):
+    """Die Hinweise nennen eine Stunde; im Schongang liegen zwischen zwei Abrufen viele Minuten."""
+    a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
+    a.an = ({"enabled": False}, 200)
+    zeit = [time.monotonic()]
+    monkeypatch.setattr(modbus, "_uhr", lambda: zeit[0])
+    abstand = 17 * 60
+    for _ in range(24 * 60 * 60 // abstand):
+        await a.lesen(VORLAUF)
+        zeit[0] += abstand
+    while zeit[0] < a.weg.neuversuch_ab:
+        await a.lesen(VORLAUF)
+        zeit[0] += abstand
+    await a.lesen(VORLAUF)
+    a.an, an_seit = ({"enabled": True}, 200), zeit[0]
+    while await a.lesen(VORLAUF) != "32.5":
+        zeit[0] += abstand
+    assert zeit[0] - an_seit <= 3600
 
 
 async def test_401_an_den_routen_fragt_nicht_nach_dem_passwort(modbus):

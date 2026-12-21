@@ -35,8 +35,9 @@ FRIST_S = 10.0
 # Eine abgelehnte Verbindung wird frühestens nach dieser Pause neu versucht, nicht je Adresse.
 NEUVERSUCH_S = 60.0
 # Jeder weitere Fehlversuch verdoppelt die Pause bis zu dieser: Die Auskunft kostet Zeilen im
-# Zugriffsprotokoll des Touch, und ein ausgeschalteter Server ist der Normalfall.
-NEUVERSUCH_MAX_S = 3600.0
+# Zugriffsprotokoll des Touch. Den Neuversuch löst erst der nächste Abruf aus; beides zusammen
+# bleibt unter der Stunde, die die Hinweise nennen.
+NEUVERSUCH_MAX_S = 2400.0
 # So viele Istwerte vergleicht die Gegenprobe; bis zu diesem Abstand (K) gelten zwei als gleich.
 GEGENPROBE_WERTE = 6
 GEGENPROBE_SPIEL = 0.2
