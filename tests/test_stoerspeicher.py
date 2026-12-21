@@ -11,6 +11,7 @@ import asyncio
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
+import aiohttp
 import pytest
 
 from .conftest import requires_ha
@@ -188,6 +189,22 @@ def test_kopplung_ohne_antwort_wird_nicht_bei_jedem_abruf_erneut_gefragt(speiche
     assert sum(url.endswith("/heartbeat") for url in gefragt) == 1
 
 
+def test_nach_einem_aussetzer_fragt_der_abruf_die_kopplung_erneut(speicher):
+    meldung = {"60": "PUR 09E346"}
+    client, _ = _client({"/fehlerlog": ([_roh()], 200), "/heartbeat": (None, 503)})
+    assert asyncio.run(client._fetch_stoerspeicher(meldung))[0]["zuruecksetzbar"] is False
+    client._get = _client({"/fehlerlog": ([_roh()], 200), "/heartbeat": (PARTNER, 200)})[0]._get
+    assert asyncio.run(client._fetch_stoerspeicher(meldung))[0]["zuruecksetzbar"] is True
+
+
+def test_nach_drei_absagen_gilt_die_steuerung_als_ohne_kopplung(speicher):
+    """Ein Bediengerät ohne diesen Dienst antwortet immer mit 503."""
+    client, gefragt = _client({"/fehlerlog": ([_roh()], 200), "/heartbeat": (None, 503)})
+    for _ in range(6):
+        asyncio.run(client._fetch_stoerspeicher())
+    assert sum(url.endswith("/heartbeat") for url in gefragt) == 3
+
+
 # ---------------------------------------------------------------------------
 # Aktionen an der Steuerung
 # ---------------------------------------------------------------------------
@@ -261,6 +278,39 @@ def test_zuruecksetzen_gilt_auch_wenn_das_quittieren_danach_scheitert():
     sitzung.request = _nur_reset
     asyncio.run(client.stoerung_zuruecksetzen(154))
     assert sitzung.anfragen[0] == ("PUT", "/reset/154")
+
+
+@pytest.mark.parametrize("fehler", [aiohttp.ClientConnectionError("weg"), TimeoutError()])
+def test_eine_aktion_ohne_antwort_meldet_sich_uebersetzt_und_nur_einmal(fehler):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _schreibclient()
+    anfragen = []
+
+    def _weg(methode, url, data=None):
+        anfragen.append(methode)
+        raise fehler
+
+    client._session.request = _weg
+    with pytest.raises(WindhagerWriteError) as gemeldet:
+        asyncio.run(client.stoerung_loeschen(5))
+    assert gemeldet.value.translation_key == "stoerspeicher_nicht_erreichbar"
+    assert anfragen == ["DELETE"]
+
+
+def test_zuruecksetzen_gilt_auch_wenn_das_quittieren_keine_antwort_bekommt():
+    client = _schreibclient()
+    sitzung = client._session
+    anfrage = sitzung.request
+
+    def _ohne_quittung(methode, url, data=None):
+        if "receipted" in url:
+            raise aiohttp.ClientConnectionError("weg")
+        return anfrage(methode, url, data)
+
+    sitzung.request = _ohne_quittung
+    asyncio.run(client.stoerung_zuruecksetzen(154))
+    assert sitzung.anfragen == [("PUT", "/reset/154")]
 
 
 # ---------------------------------------------------------------------------
@@ -352,6 +402,52 @@ def test_leeren_loescht_jeden_erledigten_eintrag_und_liest_einmal_nach(speicher)
     )
     asyncio.run(_sensor(koordinator).leeren())
     assert koordinator.client.aktionen == [("loeschen", 153), ("loeschen", 152)]
+    assert koordinator.nachgefasst == [["meldungsliste"]]
+
+
+def _loeschen_scheitert(koordinator, kennung, schluessel):
+    """Der Eintrag `kennung` lässt sich nicht löschen; zurück kommen alle Versuche."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError, mit_text
+
+    versucht = []
+
+    async def _loeschen(eintrag):
+        versucht.append(eintrag)
+        if eintrag == kennung:
+            raise mit_text(WindhagerWriteError, schluessel, status=409, anlage="Haus")
+
+    koordinator.client.stoerung_loeschen = _loeschen
+    return versucht
+
+
+def _meldungsliste(koordinator):
+    from custom_components.heatnexus.sensor.meldungen import WindhagerMessageListSensor
+
+    deskriptor = {"id": "SN1-liste", "name": "Meldungen", "type": "message_list", "node_id": "60"}
+    return WindhagerMessageListSensor(koordinator, deskriptor)
+
+
+@pytest.mark.parametrize("sensor", [_sensor, _meldungsliste])
+@pytest.mark.parametrize(
+    ("schluessel", "erwartet"),
+    [
+        ("stoerspeicher_abgelehnt", [153, 152, 151]),
+        ("stoerspeicher_nicht_erreichbar", [153, 152]),
+    ],
+)
+def test_leeren_uebergeht_eine_absage_und_endet_ohne_verbindung(
+    speicher, sensor, schluessel, erwartet
+):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    koordinator = _koordinator(
+        speicher, _jetzt(), *(_roh(id=n, active=False) for n in (153, 152, 151))
+    )
+    versucht = _loeschen_scheitert(koordinator, 152, schluessel)
+    with pytest.raises(WindhagerWriteError) as fehler:
+        asyncio.run(sensor(koordinator).leeren())
+    assert versucht == erwartet
+    assert fehler.value.translation_key == schluessel
     assert koordinator.nachgefasst == [["meldungsliste"]]
 
 

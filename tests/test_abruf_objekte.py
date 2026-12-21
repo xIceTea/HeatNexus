@@ -208,3 +208,67 @@ async def test_ein_scheiterndes_textobjekt_wartet_auf_den_traegen_takt(client, m
 
     await client.fetch_all()
     assert gefragt == [programm["oid"], text["oid"]]
+
+
+# ---------------------------------------------------------------------------
+# Schreiben ohne Antwort: Die Anlage kann das Programm trotzdem übernommen haben
+# ---------------------------------------------------------------------------
+def _schreiben_scheitert(client, monkeypatch, fehler):
+    async def put(url, rumpf, oid):
+        if isinstance(fehler, Exception):
+            raise fehler
+        return fehler, ""
+
+    monkeypatch.setattr(client, "_put", put)
+
+
+@pytest.mark.parametrize("ausfall", ["ohne Verbindung", "HTTP 500"])
+async def test_ein_programm_ohne_antwort_wird_nachgelesen(client, monkeypatch, ausfall):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError, mit_text
+
+    oid = "/1/60/0/3/61/0"
+    gelesen: list[str] = []
+    antwort = [({"value": BLOECKE}, 200)]
+
+    def lesen(adresse):
+        gelesen.append(adresse)
+        return antwort[0]
+
+    _programme(client, monkeypatch, lesen)
+    fehler = mit_text(WindhagerWriteError, "schreiben_nicht_erreichbar", oid=oid, anlage="Haus")
+    _schreiben_scheitert(client, monkeypatch, 500 if ausfall == "HTTP 500" else fehler)
+    await client.fetch_all()
+    gelesen.clear()
+
+    with pytest.raises(WindhagerWriteError):
+        await client.write_object(oid, {"value": []})
+    # Schweigt die Anlage noch, liest der Durchlauf danach erneut.
+    antwort[0] = (None, 0)
+    await client.fetch_all()
+    neu = [{"weekdays": ["Di"], "switchPoints": []}]
+    antwort[0] = ({"value": neu}, 200)
+    daten = await client.fetch_all()
+    await client.fetch_all()
+
+    assert gelesen == [oid, oid]
+    assert daten["objects"][oid] == neu
+
+
+async def test_ein_abgelehntes_programm_wird_nicht_nachgelesen(client, monkeypatch):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    gelesen: list[str] = []
+
+    def lesen(adresse):
+        gelesen.append(adresse)
+        return {"value": BLOECKE}, 200
+
+    _programme(client, monkeypatch, lesen)
+    _schreiben_scheitert(client, monkeypatch, 409)
+    await client.fetch_all()
+    gelesen.clear()
+    with pytest.raises(WindhagerWriteError):
+        await client.write_object("/1/60/0/3/61/0", {"value": []})
+    await client.fetch_all()
+
+    assert gelesen == []

@@ -25,6 +25,16 @@ wenn dort Vorabversionen zugelassen sind.
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
 
+**Meldungen**
+- Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.
+- Eine anstehende Störung bleibt sichtbar, wenn das Gerät einmal in der Geräteliste fehlt.
+- „Meldungen leeren“ löscht auch die übrigen Einträge, wenn die Steuerung einen ablehnt.
+- Aktionen in der Meldungsliste melden eine fehlende Verbindung in der Sprache des Nutzers.
+
+**Abruf**
+- Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
+- Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
+
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
 

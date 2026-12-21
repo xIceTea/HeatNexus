@@ -11,6 +11,7 @@ import logging
 import re
 import time
 
+import aiohttp
 from homeassistant.util import dt as dt_util
 
 from ..error_texts import meldungscodes
@@ -27,6 +28,8 @@ AKTIV_HOECHSTENS = timedelta(minutes=7)
 KESSELKNOTEN = range(55, 81)
 # Nach so vielen Abrufen fragt eine Steuerung ohne Störspeicher erneut nach.
 NEU_PRUEFEN_NACH = 120
+# Serverfehler in Folge, ab denen ein Bediengerät als ohne Kopplung gilt; ohne den Dienst antwortet es immer so.
+ABSAGEN_OHNE_KOPPLUNG = 3
 _ZEIT = "%Y-%m-%d %H:%M:%S"
 # Das Bediengerät meldet E384, solange der Tarif für den Energy Pilot fehlt. Liefert HeatNexus
 # ihn selbst, liegt die Meldung nicht an, bis der letzte vollständige Takt älter ist als das hier.
@@ -141,6 +144,7 @@ class StoerspeicherMixin:
     stoerspeicher_vorhanden: bool | None = None
     _stoerspeicher: list[dict] | None = None
     _stoerspeicher_partner: dict | None = None
+    _kopplung_absagen: int = 0
     _stoerspeicher_tick: int = 0
     # Zeitpunkt (monoton) des letzten vollständigen Takts des lokalen Stromtarifs.
     stromtarif_geliefert: float | None = None
@@ -156,6 +160,10 @@ class StoerspeicherMixin:
             _LOGGER.debug("Kopplung des Bediengeräts nicht lesbar: %s", fehler)
             return
         # Eine Antwort ohne Kopplung wird gemerkt; nur ein Fehlschlag fragt beim nächsten Abruf erneut.
+        if status >= 500:
+            self._kopplung_absagen += 1
+            if self._kopplung_absagen < ABSAGEN_OHNE_KOPPLUNG:
+                return
         self._stoerspeicher_partner = daten if status == 200 and isinstance(daten, dict) else {}
 
     def _stoerspeicher_faellig(self) -> bool:
@@ -236,16 +244,19 @@ class StoerspeicherMixin:
         return self._stoerspeicher
 
     async def _stoerspeicher_senden(self, methode: str, rest: str) -> None:
-        async with self._anfrage(methode, self._stoerspeicher_url(rest), data=b"") as ret:
-            if ret.status >= 400:
-                _LOGGER.debug(
-                    "Störspeicher %s %s scheitert mit HTTP %s: %s",
-                    methode,
-                    rest,
-                    ret.status,
-                    self._decode(await ret.read()),
-                )
-                raise mit_text(WindhagerWriteError, "stoerspeicher_abgelehnt", status=ret.status)
+        try:
+            async with self._anfrage(methode, self._stoerspeicher_url(rest), data=b"") as ret:
+                status = ret.status
+                grund = self._decode(await ret.read()) if status >= 400 else ""
+        except (aiohttp.ClientError, TimeoutError) as fehler:
+            raise mit_text(
+                WindhagerWriteError, "stoerspeicher_nicht_erreichbar", anlage=self.host
+            ) from fehler
+        if status >= 400:
+            _LOGGER.debug(
+                "Störspeicher %s %s scheitert mit HTTP %s: %s", methode, rest, status, grund
+            )
+            raise mit_text(WindhagerWriteError, "stoerspeicher_abgelehnt", status=status)
 
     async def stoerung_quittieren(self, kennung: int) -> None:
         """Als gelesen markieren; das schließt die Meldung am Bediengerät."""

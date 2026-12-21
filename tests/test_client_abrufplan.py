@@ -1752,6 +1752,44 @@ async def test_ein_gescheiterter_strukturabruf_laesst_die_meldung_stehen(client)
     assert await client._fetch_status() == {"60": "FMP 09E245"}
 
 
+def _strukturantworten(client, *antworten) -> None:
+    client.devices = [{"type": "message_text", "node_id": "60"}]
+    offen = list(antworten)
+
+    async def struktur(url, semaphore=None):
+        return offen.pop(0)
+
+    client.fetch = struktur
+
+
+STOERUNG = {"nodeId": 60, "FE01msg": "PUR 09E346"}
+EIGENER_KNOTEN = {"nodeId": 90, "FE01msg": "MB1 00  OK"}
+
+
+async def test_ein_einmal_fehlender_knoten_behaelt_seine_stoerung(client):
+    """Fehlt der Steuerung ihre Knotenliste, nennt `/1` nur sie selbst."""
+    voll = [STOERUNG, EIGENER_KNOTEN]
+    _strukturantworten(client, voll, [EIGENER_KNOTEN], voll, [EIGENER_KNOTEN], [EIGENER_KNOTEN])
+
+    for _ in range(4):
+        assert (await client._fetch_status())["60"] == "PUR 09E346"
+
+    # Fehlt er auch in der zweiten Antwort in Folge, ist er weg.
+    assert await client._fetch_status() == {"90": "MB1 00  OK"}
+
+
+@pytest.mark.parametrize("danach", [{"nodeId": 60}, {"nodeId": 60, "FE01msg": "PUR 09  OK"}])
+async def test_eine_behobene_stoerung_verschwindet_sofort(client, danach):
+    _strukturantworten(client, [STOERUNG], [danach])
+    await client._fetch_status()
+    assert "PUR 09E346" not in (await client._fetch_status()).values()
+
+
+async def test_ein_eintrag_ohne_objekt_laesst_den_abruf_bestehen(client):
+    _strukturantworten(client, [None, "x", STOERUNG])
+    assert await client._fetch_status() == {"60": "PUR 09E346"}
+
+
 def _programme(anzahl: int) -> list[dict]:
     return [{"oid": f"/1/15/0/5/{60 + n}/0", "type": "time_program"} for n in range(anzahl)]
 

@@ -1367,6 +1367,9 @@
     "stoerspeicher_abgelehnt": {
       "message": "De regelaar heeft de actie in de meldingenlijst geweigerd. HTTP {status}."
     },
+    "stoerspeicher_nicht_erreichbar": {
+      "message": "De regelaar {anlage} heeft niet gereageerd op de actie in de meldingenlijst: geen verbinding of tijd verstreken. Controleer in de lijst of de actie is uitgevoerd."
+    },
     "kein_stoerspeicher": {
       "message": "Deze regelaar heeft geen meldingenlijst."
     },
