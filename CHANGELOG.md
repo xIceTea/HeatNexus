@@ -11,7 +11,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 **Einrichtung**
-- Profil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
+- Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
 
 ### Behoben

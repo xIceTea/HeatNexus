@@ -542,26 +542,25 @@ class ErkennungMixin:
                 typen |= gefunden[0]
                 adressraeume += gefunden[1]
         if not nur_kern:
-            self._bus_entscheiden(typen, bool(adressraeume))
+            self.mit_adressraum = bool(adressraeume)
+            self._bus_entscheiden(typen)
+            # Ob der Adressraum im Abdruck zählt, steht erst jetzt fest.
+            self._struktur = self._strukturabdruck(json_devices)
             await self._adressraeume_lesen(adressraeume)
+            self.bus_fehlt = False
 
         self._abfragetasten()
 
     def _funktion_zaehlt(self, fct_type) -> bool:
         """Sagen, ob die Erkennung eine Funktion dieser Art auswertet."""
         if fct_type == FCT_NV:
-            return bool(self.lon_wahl is not False or self.lon_grundumfang)
+            return bool(self.lon or self.lon_grundumfang)
         return _typ_bekannt(fct_type)
 
-    @property
-    def mit_adressraum(self) -> bool:
-        """Ob die Steuerung in `/1` einen LON-Adressraum meldet."""
-        return any(e.endswith(f"/{FCT_NV}") for e in self._struktur or ())
-
-    def _bus_entscheiden(self, typen: set[int], mit_adressraum: bool) -> None:
+    def _bus_entscheiden(self, typen: set[int]) -> None:
         """Ohne Wahl des Nutzers: Der Bus wird gelesen, wo nur er Werte einer Baureihe liefert."""
         if self.lon_wahl is None:
-            self.lon = mit_adressraum and not typen.isdisjoint(NUR_BUS_JE_FCT)
+            self.lon = self.mit_adressraum and not typen.isdisjoint(NUR_BUS_JE_FCT)
 
     async def _adressraeume_lesen(self, adressraeume: list[tuple[str, tuple | None]]) -> None:
         """Die LON-Adressräume lesen, jeder mit dem Primärgerät seines Knotens.
@@ -709,11 +708,9 @@ class ErkennungMixin:
             if fct.get("lock"):
                 continue
             if fct_type == FCT_NV:
-                # Der LON-Adressraum kennt keine Bedienebenen und keine
-                # kuratierte Tabelle; er läuft über seinen eigenen Weg –
-                # und erst, wenn alle Funktionen gelesen sind: Seine Werte
-                # gehören an das Gerät der Funktion, nicht in ein zweites
-                # daneben, und ob der Bus zählt, sagen erst die Baureihen.
+                # Der LON-Adressraum hat weder Bedienebenen noch eine kuratierte Tabelle.
+                # Gelesen wird er nach allen Funktionen: Seine Werte gehören an deren Gerät,
+                # und ob der Bus zählt, sagen erst die Baureihen.
                 nv_funktionen.append(fct)
                 continue
             if not _typ_bekannt(fct_type):
@@ -1027,7 +1024,8 @@ class ErkennungMixin:
             "schaltstand": self._schaltstand,
             "aufgenommen_geprueft": sorted(self.aufgenommen_geprueft),
             "modbus_typen": dict(self.modbus_typen),
-            "lon": self.lon,
+            "lon": self.lon and not self.bus_fehlt,
+            "adressraum": self.mit_adressraum,
         }
 
     def restore_discovery(self, data: dict) -> None:
@@ -1050,10 +1048,8 @@ class ErkennungMixin:
         struktur = data.get("struktur")
         self._struktur = list(struktur) if isinstance(struktur, list) else None
         self._struktur_gemeldet = None
-        self._bus_entscheiden(
-            {d.get("fct_type") for d in self.devices},
-            self.mit_adressraum,
-        )
+        self.mit_adressraum = bool(data.get("adressraum"))
+        self._bus_entscheiden({d.get("fct_type") for d in self.devices})
         self.bus_fehlt = self.lon_wahl is None and self.lon and not data.get("lon")
         # Ohne gespeicherten Stand vergleicht erst das nächste Einlesen die Schaltwerte.
         schaltstand = data.get("schaltstand")

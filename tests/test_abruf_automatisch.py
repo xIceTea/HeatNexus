@@ -85,8 +85,32 @@ async def test_ein_uebernommener_stand_meldet_fehlende_buswerte(monkeypatch):
 
     client.restore_discovery(ohne_bus)
     assert (client.lon, client.bus_fehlt) == (True, True)
+    # Vor dem Ende des Vollabzugs gespeichert, fehlen sie weiter.
+    client.restore_discovery(client.export_discovery())
+    assert (client.lon, client.bus_fehlt) == (True, True)
     client.restore_discovery(mit_bus)
     assert (client.lon, client.bus_fehlt) == (True, False)
+
+
+async def test_der_vollabzug_holt_die_fehlenden_buswerte(monkeypatch):
+    ohne_bus = (await _anlage(monkeypatch, lon=False, typ=None)).export_discovery()
+    client = await _anlage(monkeypatch, lon=None, typ=None)
+    client.restore_discovery(ohne_bus)
+    await client._discover()
+    assert not client.bus_fehlt
+    assert client.export_discovery()["lon"] is True
+
+
+@pytest.mark.parametrize(("typ", "bus_fehlt"), [(9, True), (25, False)])
+async def test_der_adressraum_bleibt_ohne_bus_und_grundumfang_bekannt(monkeypatch, typ, bus_fehlt):
+    ohne = await _anlage(monkeypatch, lon=False, typ=typ, grundumfang=False)
+    assert ohne.mit_adressraum
+    client = await _anlage(monkeypatch, lon=None, typ=typ, grundumfang=False)
+    abdruck = client._struktur
+    client.restore_discovery(ohne.export_discovery())
+    assert client.bus_fehlt is bus_fehlt
+    # Ohne Bus gleicht der Abdruck dem alten; ein geänderter Aufbau wird nicht gemeldet.
+    assert (client._struktur == abdruck) is not bus_fehlt
 
 
 def _umfang(optionen: dict) -> dict:
