@@ -581,3 +581,26 @@ async def test_der_takt_eines_eintrags_misst_nur_dessen_sammler(hass):
 
     # Liefe der Takt über alle Einträge, zählte die Laufzeit je weiterem Eintrag einmal mehr.
     assert gemessen == ["e1"]
+
+
+@pytest.mark.parametrize(
+    ("eingabe", "erwartet"),
+    [("12,5; 12,5004", (12.5,)), ("15; 0,0004", None), ("0,0015", (0.002,))],
+)
+def test_sackgroessen_gelten_auf_ganze_gramm(eingabe, erwartet):
+    from custom_components.heatnexus.waermequelle_flow import saecke_lesen
+
+    # Die Kennung der Taste trägt das Gewicht in Gramm; zwei Größen dürfen nicht auf dieselbe fallen.
+    assert saecke_lesen(eingabe) == erwartet
+
+
+def test_der_takt_meldet_ob_sich_ein_rest_aenderte():
+    from custom_components.heatnexus.befund import pflegelauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    koordinator = _anlage({**KESSEL, "reinigung_h": 500.0})
+    archiv = Archiv()
+    archiv.pflege_setzen("quelle:sub0", "reinigung", {"rest": 10.0})
+
+    assert not pflegelauf.laufzeit_zaehlen(koordinator, archiv, HEUTE, 5 / 60, lambda _k: False)
+    assert pflegelauf.laufzeit_zaehlen(koordinator, archiv, HEUTE, 5 / 60, lambda _k: True)

@@ -126,8 +126,10 @@ def saecke_lesen(roh: Any) -> tuple[float, ...] | None:
             kg = float(teil.replace(",", "."))
         except ValueError:
             return None
-        if not math.isfinite(kg) or not 0 < kg <= SACK_MAX_KG:
+        if not math.isfinite(kg) or not 0 < kg <= SACK_MAX_KG or round(kg * 1000) <= 0:
             return None
+        # Auf ganze Gramm, denn die Kennung der Taste trägt das Gewicht in Gramm.
+        kg = round(kg * 1000) / 1000
         if kg not in groessen:
             groessen.append(kg)
     return tuple(groessen) if len(groessen) <= SAECKE_MAX else None
