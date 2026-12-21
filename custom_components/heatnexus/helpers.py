@@ -69,20 +69,27 @@ def enum_texte(beschreibung: dict[str, Any]) -> dict[int, str]:
     return ENUMS.get(schluessel) or TABELLEN.get(schluessel) or get_enum(schluessel) or {}
 
 
+def brennerphase(roh: Any) -> int | None:
+    """Die Brennerphase aus dem achtstelligen Hexadezimaltext von `20/108`; sonst None."""
+    if not isinstance(roh, str) or len(roh) != 8:
+        return None
+    try:
+        phase = int(roh[4:], 16)
+    except ValueError:
+        return None
+    return phase if phase in BRENNERPHASEN else None
+
+
 def zustand_zusatz(roh: str) -> dict[str, Any]:
     """Was `20/108` hinter dem ersten Byte meldet: Betriebsweise, Brennstoffzuführung, Brennerphase."""
     try:
         byte1 = int(roh[2:4], 16)
     except ValueError:
         return {}
-    try:
-        phase = int(roh[4:8], 16) if len(roh[4:8]) == 4 else None
-    except ValueError:
-        phase = None
     return {
         "betriebsweise": BETRIEBSWEISE.get(byte1 & 0x0F),
         "brennstoffzufuehrung": bool(byte1 & BRENNSTOFFZUFUEHRUNG),
-        "brennerphase": BRENNERPHASEN.get(phase),
+        "brennerphase": BRENNERPHASEN.get(brennerphase(roh)),
     }
 
 
