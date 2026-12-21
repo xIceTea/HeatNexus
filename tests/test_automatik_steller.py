@@ -73,13 +73,15 @@ def test_nur_ww_ohne_gelesene_auswahl_schreibt_nichts(s, regel, modus):
     assert ausfuehren(steller, e, jetzt=spaeter, **modus) is False
     assert schreiber.aufrufe == []
     assert [e["art"] for e in steller.stand.protokoll] == ["abgelehnt"]
-    assert datetime.fromisoformat(steller.stand.gesperrt_bis) > spaeter
+    assert steller.auswahl_fehlt is True
     assert steller.stand.erwartet is None
 
 
 def test_rueckkehr_braucht_keine_gelesene_auswahl(s, regel):
+    """Auch gleich nach einem abgelehnten „Nur Warmwasser“ geht die Rückkehr durch."""
     schreiber = Schreiber()
     steller = s.Steller("/1/15/0", [], schreiber)
+    assert ausfuehren(steller, entscheidung(regel, regel.Aktion("nur_ww"))) is False
     assert ausfuehren(steller, entscheidung(regel, regel.Aktion("zurueck")), betriebswahl=6)
     assert schreiber.aufrufe == [("/1/15/0/3/50/0", "1")]
 

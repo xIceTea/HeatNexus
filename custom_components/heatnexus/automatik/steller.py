@@ -172,6 +172,7 @@ class Steller:
     ) -> None:
         self._prefix = prefix
         self._angeboten = tuple(angeboten)
+        self.auswahl_fehlt = False
         self._schreiben = schreiben
         self.stand = stand or Stand()
         # Die Aktionen des letzten Schreibversuchs, die vollständig angenommen wurden.
@@ -343,8 +344,8 @@ class Steller:
         text = (
             "Betriebswahl nicht gelesen, „Nur Warmwasser“ nicht geschrieben. HeatNexus neu laden."
         )
-        bis = jetzt + SPERRE_START
-        self.stand = replace(self.stand, gesperrt_bis=bis.isoformat())
+        # Keine Sperre: Sie hielte auch die Rückkehr ins Programm auf.
+        self.auswahl_fehlt = True
         if self.stand.protokoll and self.stand.protokoll[0].get("text") == text:
             return
         self.vermerken(jetzt, "abgelehnt", text)
