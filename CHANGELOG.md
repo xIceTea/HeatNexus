@@ -30,6 +30,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Anlagenteile**
 - Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
+- LON-Bus: Benannte Messwerte wie die Brennkammertemperatur sind nach dem Einlesen eingeschaltet.
 
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
