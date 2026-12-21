@@ -1096,7 +1096,7 @@ export const UebersichtMixin = (Basis) =>
       if (rueckmeldung.dataset.belegt === "1") return;
       rueckmeldung.className = "rueckmeldung";
       rueckmeldung.textContent = eintrag.zustand_an || eintrag.zustand_wenn
-        ? this._t(an ? "läuft" : "bereit")
+        ? (!an && this._zuletztLautAnlage(eintrag.zuletzt)) || this._t(an ? "läuft" : "bereit")
         : this._tastenZustand(bereich, zustand, an);
     };
     taste._zeichnen = zeichnen;

@@ -305,8 +305,19 @@ export const BedienenMixin = (Basis) =>
     if (bereich === "button") {
       const zeitpunkt = new Date(zustand.state);
       if (Number.isNaN(zeitpunkt.getTime())) return this._t("noch nie ausgelöst");
-      return this._tMit("zuletzt {zeit}", { zeit: zeitpunktText(zeitpunkt, this._hass, undefined, this._panelSprache()) });
+      return this._zuletztText(zeitpunkt);
     }
     return this._t(laeuft ? "läuft" : "aus");
+  }
+
+  _zuletztText(zeitpunkt) {
+    return this._tMit("zuletzt {zeit}", { zeit: zeitpunktText(zeitpunkt, this._hass, undefined, this._panelSprache()) });
+  }
+
+  /** „zuletzt …“ nach dem Beginn, den der Sensor der Freigabe führt; er zählt auch Befüllungen vom Bediengerät. */
+  _zuletztLautAnlage(entity) {
+    const zustand = entity && this._zustand(entity);
+    const beginn = zustand && zustand.attributes && zustand.attributes.letzte_befuellung;
+    return beginn ? this._zuletztText(new Date(beginn)) : "";
   }
   };
