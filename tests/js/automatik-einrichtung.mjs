@@ -108,4 +108,18 @@ const zeilen = (element, liste) => element._automatikHaken(liste).querySelectorA
   pruefen(!namen().length && !leer.hidden, "Liste: ohne Treffer steht ein Hinweis", text(leer));
 }
 
+{
+  const de = panel("de");
+  de._hass.states = {
+    ...STAATEN,
+    "sensor.abgas": { state: "58.7", attributes: { friendly_name: "BioWIN Abgastemperatur", unit_of_measurement: "°C" } },
+  };
+  const liste = de._automatikHaken(KANDIDATEN.temperatur, ["sensor.abgas", "sensor.weg"]);
+  const [abgas, weg] = liste.querySelectorAll("label").map(text);
+  pruefen(abgas.startsWith("BioWIN Abgastemperatur · 58"), "Liste: gespeicherte Wahl außerhalb der Vorschläge mit Name und Wert", abgas);
+  pruefen(weg.startsWith("sensor.weg"), "Liste: gespeicherte Wahl ohne Entität bleibt sichtbar", weg);
+  const gewaehlt = liste.querySelectorAll("input").filter((e) => e.checked).map((e) => e.value);
+  pruefen(gewaehlt.join() === "sensor.abgas,sensor.weg", "Liste: gespeicherte Wahl bleibt gewählt", gewaehlt);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

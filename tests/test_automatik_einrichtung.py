@@ -45,6 +45,9 @@ def faelle() -> list[str]:
         "Liste: Suche findet über den Bereich",
         "Liste: ausgeblendeter Haken bleibt gewählt",
         "Liste: ohne Treffer steht ein Hinweis",
+        "Liste: gespeicherte Wahl außerhalb der Vorschläge mit Name und Wert",
+        "Liste: gespeicherte Wahl ohne Entität bleibt sichtbar",
+        "Liste: gespeicherte Wahl bleibt gewählt",
     ],
 )
 def test_fall(faelle: list[str], fall: str) -> None:
