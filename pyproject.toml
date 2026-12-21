@@ -54,6 +54,9 @@ markers = [
   "requires_aiohttp: Test benötigt aiohttp (Client-Modul)",
 ]
 
+[tool.coverage.run]
+branch = true
+
 [tool.coverage.report]
 # Untergrenze knapp unter dem gemessenen Stand; sie darf nur steigen.
 fail_under = 90
