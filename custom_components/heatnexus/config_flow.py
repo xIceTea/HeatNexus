@@ -613,8 +613,9 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             # später je Anlage getrennt ändern.
             for system in self._systeme:
                 je_anlage = dict(gemeinsam)
-                wahl = system.get("abruf") or profil_ohne_wahl(system.get("geraeteinfo"))
-                abrufwahl.uebernehmen({}, je_anlage, wahl)
+                abrufwahl.in_der_einrichtung(
+                    je_anlage, system.get("abruf"), profil_ohne_wahl(system.get("geraeteinfo"))
+                )
                 options[system[CONF_HOST]] = je_anlage
 
             # Kennung aus den Seriennummern; nur wenn eine Anlage keine
@@ -1367,10 +1368,11 @@ class WindhagerOptionsFlow(OptionsFlow):
                 False, ersparnis=bool(weniger), gezaehlt=False, zweier=False
             )
             platzhalter = abrufwahl.einstelltakt(intervall)
-            return abrufwahl.feld_profil(client.profil, feld), (
+            return abrufwahl.feld_profil(abrufwahl.optionswert(client.profil_wahl, None), feld), (
                 platzhalter | {"ersparnis": weniger} if weniger else platzhalter
             )
-        vorgabe = abrufwahl.wahl_wert(client.profil, laufzeit_der_anlage(self.config_entry, host))
+        laufzeit = laufzeit_der_anlage(self.config_entry, host)
+        vorgabe = abrufwahl.optionswert(client.profil_wahl, laufzeit)
         zaehlung = _zaehlung(coordinator)
         feld = abrufwahl.feld_der_optionen(
             True,
@@ -1378,7 +1380,8 @@ class WindhagerOptionsFlow(OptionsFlow):
             gezaehlt=bool(zaehlung),
             zweier=abrufwahl.software_2x(client.geraeteinfo),
         )
-        return abrufwahl.feld_touch(vorgabe, feld), {
+        return abrufwahl.feld_touch(vorgabe, feld, automatisch=True), {
+            "laufzeit": str(laufzeit),
             "version": abrufwahl.fassung(client.geraeteinfo),
             **abrufwahl.tabelle_touch(schongang, standard, intervall),
             **zaehlung,
@@ -1410,6 +1413,9 @@ class WindhagerOptionsFlow(OptionsFlow):
         der einen Anlage zutrifft und an der nächsten nicht.
         """
         client = getattr(self._coordinator(host), "client", None)
+        # Ohne Adressraum, etwa am InfoWIN Touch, kommt über den Bus nichts.
+        if not getattr(client, "mit_adressraum", True):
+            return ""
         beschreibungen = getattr(client, "devices", []) or []
         typen = {d.get("fct_type") for d in beschreibungen}
         begriffe: list[str] = []

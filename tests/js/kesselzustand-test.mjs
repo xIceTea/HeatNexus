@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
-const { kesselzustand } = await import(pathToFileURL(process.argv[2]).href);
+const { kesselzustand, phaseGesperrt } = await import(pathToFileURL(process.argv[2]).href);
 
 const b = {
   bezug: "sensor.art", betriebsart: "sensor.art", betriebswahl: "sensor.wahl", phase: "sensor.phase",
@@ -42,4 +42,9 @@ assert.deepEqual([sperre.text, sperre.symbol, sperre.uebersetzen], ["Brenner ges
 assert.equal(kesselzustand(b, lage("unknown", "unknown", "unknown")), null);
 // Ohne Beschreibung nichts.
 assert.equal(kesselzustand(null, lage("Ausgeschaltet")), null);
+// Die Zeile der Betriebsphase: gesperrt nur bei den Texten der Phasenregel und nur an ihrer Entität.
+assert.equal(phaseGesperrt(b, "sensor.phase", "Brenner gesperrt"), true);
+assert.equal(phaseGesperrt(b, "sensor.phase", "Modulation"), false);
+assert.equal(phaseGesperrt(b, "sensor.art", "Ausgeschaltet"), false);
+assert.equal(phaseGesperrt(null, "sensor.phase", "Brenner gesperrt"), false);
 console.log("ok");

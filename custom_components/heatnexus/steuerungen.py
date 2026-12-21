@@ -19,8 +19,11 @@ from . import protokoll, waermequelle
 from .automatik.verwaltung import verwaltung_holen
 from .const import (
     CONF_AUFGENOMMEN,
+    CONF_LON,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
+    CONF_MODBUS,
+    CONF_PROFIL,
     CONF_SYSTEMS,
     CONF_ZUSATZWERTE,
     DISCOVERY_STORE_VERSION,
@@ -31,8 +34,17 @@ from .erkennungsstand import store_key
 from .registrierung import geraet_suchen
 from .repairs import adresshinweise_entfernen
 
-# Hängen an einer bestimmten Anlage und gehen nicht auf eine neue über.
-EIGENE_OPTIONEN = (CONF_MARKEN, CONF_MARKEN_STATUS, CONF_ZUSATZWERTE, CONF_AUFGENOMMEN)
+# Hängen an einer bestimmten Anlage und gehen nicht auf eine neue über. Profil, Bus und Modbus
+# wählt jede Steuerung selbst; eine Abweichung gehört zu dem Gerät, an dem sie gewählt wurde.
+EIGENE_OPTIONEN = (
+    CONF_MARKEN,
+    CONF_MARKEN_STATUS,
+    CONF_ZUSATZWERTE,
+    CONF_AUFGENOMMEN,
+    CONF_PROFIL,
+    CONF_LON,
+    CONF_MODBUS,
+)
 
 
 @dataclass(frozen=True)

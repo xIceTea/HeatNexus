@@ -43,7 +43,7 @@ from .const import (
     SUBEINTRAG_AUTOMATIK,
     UPDATE_INTERVAL,
 )
-from .formulare import UEBERSTEUERUNG, normalize_options
+from .formulare import UEBERSTEUERUNG, lon_wahl, normalize_options
 from .texte import sprache_des_eintrags
 
 
@@ -83,7 +83,8 @@ def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dic
         "zeitwerte": bool(je_anlage.get(CONF_ZEITWERTE, False)),
         "zusatzwerte": list(je_anlage.get(CONF_ZUSATZWERTE, [])),
         "aufgenommen": list(je_anlage.get(CONF_AUFGENOMMEN, [])),
-        "lon": bool(je_anlage.get(CONF_LON, False)),
+        # `None` heißt automatisch: Der Client entscheidet nach der Erkennung.
+        "lon": lon_wahl(je_anlage.get(CONF_LON)),
         "lon_grundumfang": bool(je_anlage.get(CONF_LON_GRUNDUMFANG, True)),
         "modbus": bool(je_anlage.get(CONF_MODBUS, False)),
         "update_interval": int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
@@ -110,7 +111,7 @@ def umfang_fingerprint(scope: dict) -> str:
     return (
         ",".join(scope["levels"])
         + f"|{int(scope['enable_advanced'])}{int(scope['writable_advanced'])}"
-        + f"{int(scope.get('zeitwerte', False))}{int(scope.get('lon', False))}"
+        + f"{int(scope.get('zeitwerte', False))}{int(bool(scope.get('lon')))}"
         + f"|{scope.get('username', DEFAULT_USERNAME)}"
         # Nur die Abwahl steht drin. Angehakt ist der Normalfall; stünde er
         # ebenfalls hier, verlöre jede vorhandene Anlage beim Aktualisieren
@@ -144,6 +145,14 @@ def discovery_cache_valid(stored, host: str, fingerprint: str) -> bool:
     if saved is None:
         return False
     return (dt_util.utcnow() - saved).days <= DISCOVERY_MAX_AGE_DAYS
+
+
+def bus_abgewaehlt(daten: Mapping[str, Any], scope: Mapping[str, Any]) -> bool:
+    """Ob ein Stand Werte vom Bus trägt, die der Nutzer inzwischen abgewählt hat.
+
+    „Automatisch“ und „aus“ teilen sich den Fingerabdruck; deshalb steht es im Stand selbst.
+    """
+    return scope.get("lon") is False and bool(daten.get("lon"))
 
 
 def abgleich_noetig(stored, version: str, sprache: str) -> bool:
@@ -321,15 +330,14 @@ def nur_geaendert(alt: dict, neu: dict, erlaubt: frozenset[str]) -> bool:
 
 
 def abrufvorgaben_ergaenzen(optionen: dict, coordinators: Mapping[str, Any]) -> dict:
-    """Die Optionen mit Profil und Laufzeit je geladener Anlage, wie das Speichern sie schreibt.
+    """Die Optionen mit der Laufzeit je geladener Anlage, wie das Speichern sie schreibt.
 
-    Ein älterer Eintrag ohne beide Schlüssel gilt so nicht als geändert, nur weil sie dazukommen.
+    Ein älterer Eintrag ohne den Schlüssel gilt so nicht als geändert, nur weil er dazukommt.
     """
     ergaenzt = dict(optionen)
-    for host, coordinator in coordinators.items():
+    for host in coordinators:
         if isinstance(je_anlage := optionen.get(host), dict):
             ergaenzt[host] = {
-                CONF_PROFIL: coordinator.client.profil_vorgabe,
                 **je_anlage,
                 CONF_LAUFZEIT: laufzeit_gueltig(je_anlage.get(CONF_LAUFZEIT)),
             }

@@ -499,11 +499,16 @@ async def test_der_hinweis_auf_den_bus_steht_in_der_sprache_des_nutzers(
 
 
 def test_der_schritt_mit_bushinweis_gleicht_sonst_dem_schritt_steuerung():
-    """Zwei Fassungen desselben Schritts; nur die Beschreibung darf abweichen."""
+    """Zwei Fassungen desselben Schritts; nur Beschreibung und Erklärung zum Bus weichen ab."""
     for sprache, daten in _uebersetzungen().items():
         schritte = daten["options"]["step"]
-        ohne = {k: v for k, v in schritte["system"].items() if k != "description"}
-        assert ohne == {k: v for k, v in schritte["system_bus"].items() if k != "description"}
+        ohne, mit = (
+            {k: v for k, v in schritte[s].items() if k != "description"}
+            for s in ("system", "system_bus")
+        )
+        erklaert = [dict(s.pop("data_description")) for s in (ohne, mit)]
+        assert len({e.pop("lon") for e in erklaert}) == 2, sprache
+        assert ohne == mit and erklaert[0] == erklaert[1], sprache
         assert "{begriffe}" in schritte["system_bus"]["description"], sprache
 
 

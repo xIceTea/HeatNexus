@@ -51,6 +51,10 @@ ZUSATZGRUPPEN = {
 # OID-Raum dünn ist (BioWIN: 49 Werte ohne Entsprechung) und kaum, wo er
 # reich ist (PuroWIN: 12, davon die meisten Bus-Verwaltung).
 CONF_LON = "lon"
+# Wert der Auswahlfelder, bei dem HeatNexus nach der Erkennung entscheidet; er wird nie gespeichert.
+AUTOMATISCH = "automatisch"
+LON_AN = "an"
+LON_AUS = "aus"
 CONF_LON_GRUNDUMFANG = "lon_grundumfang"
 # Werte mit Register über Modbus TCP lesen; nur am InfoWIN Touch ab 3.1.0, ab Werk aus.
 CONF_MODBUS = "modbus"
@@ -234,6 +238,8 @@ CONF_COMFORT_DAUER = "comfort_dauer"
 ECO_TEMP_STANDARD = 10.0
 COMFORT_TEMP_STANDARD = 22.0
 UEBERSTEUERUNG_DAUER_STANDARD = 180
+# Dauer einer Vorgabe am Thermostat in Minuten, wie die Windhager-App sie schreibt (`2/10`).
+OVERRIDE_DURATION_MIN = 180
 PANEL_URL = "heatnexus-anlage"
 PANEL_TITEL = "HeatNexus"
 PANEL_ELEMENT = "heatnexus-panel"
