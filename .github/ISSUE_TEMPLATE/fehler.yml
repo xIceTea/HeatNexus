@@ -6,6 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        *You can fill in this form in English. Je kunt dit formulier ook in het Nederlands invullen.*
+
         Bitte keine Passwörter, Seriennummern oder vollständigen IP-Adressen posten.
 
         Am schnellsten geklärt ist eine Meldung mit **Diagnose-Export**:
@@ -19,14 +21,14 @@ body:
     id: version
     attributes:
       label: Version der Integration
-      placeholder: "1.7.0"
+      placeholder: "1.17.0"
     validations:
       required: true
   - type: input
     id: ha
     attributes:
       label: Home-Assistant-Version
-      placeholder: "2026.7.1"
+      placeholder: "2026.12.1"
     validations:
       required: true
   - type: input

@@ -144,6 +144,8 @@ class WindhagerHttpClient(
         self._letzte_werte: dict[str, str | None] = {}
         self._letzte_objekte: dict = {}
         self._letzte_meldungen: dict[str, str] = {}
+        # Knoten mit Meldung, die in der letzten Antwort aus `/1` fehlten.
+        self._knoten_vermisst: set[str] = set()
         self._erkennungslauf_anlegen()
         self._verbindung_anlegen()
 
@@ -163,6 +165,8 @@ class WindhagerHttpClient(
         self._objekte_versucht: set[str] = set()
         # Textobjekte, deren letztes Lesen scheiterte; der nächste träge Takt fragt sie erneut.
         self._texte_nachlesen: set[str] = set()
+        # Ohne Antwort geschriebene Zeitprogramme; der nächste Durchlauf liest sie.
+        self._programme_nachlesen: set[str] = set()
         # Zeitpunkt (monoton), zu dem die Textobjekte zuletzt alle anstanden.
         self._texte_angestanden: float | None = None
         # Laufender langsamer Takt: ungelesene Objekte und die Antworten der gelesenen.
