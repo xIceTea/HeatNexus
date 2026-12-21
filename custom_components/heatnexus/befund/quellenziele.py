@@ -35,9 +35,6 @@ class QuellenZiel:
 
 def quellen(coordinator: Any) -> list[QuellenZiel]:
     """Die Quellen Kessel und Ofen einer Anlage, aus ihren Subeinträgen."""
-    entry, host = getattr(coordinator, "config_entry", None), getattr(coordinator, "host", None)
-    if entry is None or not isinstance(host, str):
-        return []
     return [
         QuellenZiel(
             prefix=f"{PRAEFIX}{q['subentry_id']}",
@@ -47,7 +44,7 @@ def quellen(coordinator: Any) -> list[QuellenZiel]:
             saecke=tuple(q.get("saecke") or ()),
             reinigung_h=q.get("reinigung_h"),
         )
-        for q in waermequelle.der_anlage(entry, host)
+        for q in waermequelle.der_anlage_von(coordinator)
         if q["art"] in MIT_BUCH and q.get("subentry_id")
     ]
 

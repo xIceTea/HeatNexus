@@ -119,6 +119,14 @@ def der_anlage(entry: ConfigEntry, host: str) -> list[dict[str, Any]]:
     return quellen
 
 
+def der_anlage_von(coordinator: Any) -> list[dict[str, Any]]:
+    """Die Wärmequellen an der Steuerung eines Koordinators; ohne Eintrag oder Adresse keine."""
+    entry, host = getattr(coordinator, "config_entry", None), getattr(coordinator, "host", None)
+    if entry is None or not isinstance(host, str):
+        return []
+    return der_anlage(entry, host)
+
+
 def bauart(hass: Any, entity_id: str) -> str | None:
     """Bauart der Quelle hinter ihrer Wärmelieferung; eine fremde Entität hat keine."""
     eintrag = er.async_get(hass).async_get(entity_id)

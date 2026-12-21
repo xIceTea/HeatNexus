@@ -165,10 +165,7 @@ def hat_kessel(coordinator: Any) -> bool:
 
 def erzeugende_quelle(coordinator: Any) -> bool:
     """Ob an der Steuerung eine angelegte Wärmequelle hängt, die den Kessel ersetzt."""
-    entry, host = getattr(coordinator, "config_entry", None), getattr(coordinator, "host", None)
-    if entry is None or not isinstance(host, str):
-        return False
-    return any(q["art"] in QUELLE_ERZEUGER for q in waermequelle.der_anlage(entry, host))
+    return any(q["art"] in QUELLE_ERZEUGER for q in waermequelle.der_anlage_von(coordinator))
 
 
 def abruf(coordinator: Any) -> set[str]:
