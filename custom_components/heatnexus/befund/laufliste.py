@@ -86,6 +86,12 @@ def _takt(
     )
 
 
+def laufender(coordinator: Any, archiv: Archiv, prefix: str) -> list[Any] | None:
+    """Der Lauf, der gerade brennt, oder `None`."""
+    adresse = PHASE if im_abruf(coordinator, prefix, PHASE) else LEISTUNG
+    return archiv.laufender(prefix, dt_util.now(), lauf_luecke(_abstand(coordinator, prefix, adresse)))
+
+
 def zaehlernamen(coordinator: Any, prefix: str) -> tuple[tuple[str, str], ...]:
     """Die Blockade- und Abbruchzähler der Baureihe als `(Adresse, Name)`, soweit beschrieben."""
     namen = {d.get("oid"): d.get("name") for d in (coordinator.data or {}).get("devices") or []}

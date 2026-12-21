@@ -315,3 +315,13 @@ def test_hoechste_kesseltemperatur_nur_in_der_modulation(ablauf):
     ablauf.phase(MODULATION, 20, temperatur=58.5).phase(MODULATION, 20, temperatur=55.0)
     ablauf.phase(AUSBRAND, 10, temperatur=61.0).phase(STANDBY, 1)
     assert ablauf.merkmale()["tk_max"] == 58.5
+
+
+def test_der_laufende_lauf_ist_lesbar_bis_die_steuerung_schweigt(ablauf):
+    luecke = timedelta(minutes=15)
+    ablauf.phase(ZUENDUNG, 6).phase(STABIL, 4).phase(MODULATION, 30)
+    datum, beginn, minuten, _ = ablauf.archiv.laufender(K, ablauf.zeit, luecke)
+    assert (datum, beginn, minuten) == (START.date().isoformat(), "06:06", 34)
+    assert ablauf.archiv.laufender(K, ablauf.zeit + timedelta(hours=1), luecke) is None
+    ablauf.phase(AUSBRAND, 5).phase(STANDBY, 1)
+    assert ablauf.archiv.laufender(K, ablauf.zeit, luecke) is None

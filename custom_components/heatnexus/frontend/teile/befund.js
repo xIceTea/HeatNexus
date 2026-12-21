@@ -26,6 +26,9 @@ function knoten(tag, klasse, text) {
   return el;
 }
 
+// Diese Kacheln sind ab Werk breit, bis der Nutzer sie schmal stellt.
+const AB_WERK_BREIT = ["laufzeit"];
+
 /** „2026-10-01“ wird „01.10.“ */
 function kurzdatum(datum) {
   return `${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
@@ -50,7 +53,7 @@ const TITEL = {
   raeume: "Räume am Ziel",
   naechte: "Nachtabsenkung",
   vorlauf: "Vorlauf unter Soll",
-  laufzeit: "Laufzeit je Start",
+  laufzeit: "Brennerläufe",
   kesseltemperatur: "Höchste Kesseltemperatur",
   starts: "Wirkung der Automatik",
   energie: "Energie je Heizgradtag",
@@ -87,7 +90,7 @@ const HILFE_LAUFZEIT =
   "HeatNexus zählt die Betriebsstunden selbst, und zwar nur die Zeit, in der die Wärmelieferung der Quelle an ist. Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Den Rest überträgst du einmal vom Gerät, danach setzt „Reinigung erledigt“ ihn auf das Intervall. Das Datum beruht auf der Abnahme der letzten 14 Tage.";
 
 const HILFE_LAUFLISTE =
-  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Wie lange Zündphase und Ausbrand dauerten, erscheint nur, wenn die Abrufe dicht genug aufeinander folgten. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
+  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Unter dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Gelb steht an der BioWIN 2 ein Lauf unter 60 Minuten, zu dem keine Ursache bekannt ist. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Wie lange Zündphase und Ausbrand dauerten, erscheint nur, wenn die Abrufe dicht genug aufeinander folgten. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
 
 const HILFE_KAMINKEHRER =
   "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.";
@@ -372,12 +375,15 @@ export const BefundMixin = (Basis) =>
       const kopf = karte.querySelector(".kartenkopf");
       const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: lage.seit.split("-").reverse().join(".") }) : this._t("Sammelt seit dem Start");
       const hilfe = kopf.querySelector(".fragezeichen");
-      kopf.insertBefore(knoten("span", "befund-seit", seit), hilfe);
       // Ausgeblendete Gruppen zählen nicht mit; beim Bearbeiten stehen sie blass an ihrem Platz.
       const versteckt = this._befundGruppenVersteckt();
-      const alle = this._befundGemeinsam(gruppen, versteckt);
+      const alle = this._befundErgebnisZuerst(this._befundGemeinsam(gruppen, versteckt));
       const sichtbar = alle.filter((gruppe) => !versteckt.has(gruppe.kennung));
-      kopf.insertBefore(this._befundKopfzahl(sichtbar.flatMap((gruppe) => gruppe.stellen)), hilfe);
+      const stellen = sichtbar.flatMap((gruppe) => gruppe.stellen);
+      const mitErgebnis = this._tMit("{n} von {m} mit Ergebnis", { n: stellen.filter((s) => !this._befundLeer(s.b)).length, m: stellen.length });
+      kopf.insertBefore(knoten("span", "befund-seit", stellen.length ? `${seit} · ${mitErgebnis}` : seit), hilfe);
+      const kopfzahl = this._befundKopfzahl(stellen);
+      if (kopfzahl) kopf.insertBefore(kopfzahl, hilfe);
       const gezeigt = this._anordnen ? alle : sichtbar;
       if (this._anordnen) kopf.insertBefore(this._befundAlleBreit(gezeigt.flatMap((gruppe) => gruppe.stellen)), hilfe);
       const band = this._befundBand(sichtbar);
@@ -412,29 +418,44 @@ export const BefundMixin = (Basis) =>
       return `${stelle.anlageId}|${this._befundKennung(stelle)}`;
     }
 
-    /** Die breiten Kacheln der Auswertung; der Nutzer wählt sie in der Anordnung. */
-    _befundKachelnBreit() {
-      return new Set(this._einstellungen().kacheln_breit || []);
+    /** Gruppen mit einem Ergebnis vor denen, in denen noch jeder Kennwert fehlt; sonst bleibt die Reihenfolge. */
+    _befundErgebnisZuerst(gruppen) {
+      const ohne = (gruppe) => gruppe.stellen.every((s) => this._befundLeer(s.b));
+      return [...gruppen.filter((gruppe) => !ohne(gruppe)), ...gruppen.filter(ohne)];
     }
 
-    _befundBreiteSetzen(kennungen, breit) {
-      const gewaehlt = this._befundKachelnBreit();
-      kennungen.forEach((kennung) => (breit ? gewaehlt.add(kennung) : gewaehlt.delete(kennung)));
-      this._einstellungSetzen({ kacheln_breit: [...gewaehlt].slice(-KACHELN_BREIT_MAX) }, "Die Breite der Kacheln konnte nicht gespeichert werden.");
+    /** Ob eine Kachel der Auswertung breit steht: die Wahl des Nutzers, sonst die Vorgabe ihrer Art. */
+    _befundIstBreit(stelle) {
+      const { kacheln_breit: breit = [], kacheln_schmal: schmal = [] } = this._einstellungen();
+      const kennung = this._befundKachelKennung(stelle);
+      return breit.includes(kennung) || (AB_WERK_BREIT.includes(stelle.b.art) && !schmal.includes(kennung));
+    }
+
+    /** Gespeichert wird nur, was von der Vorgabe abweicht: breite Kacheln und schmale, die ab Werk breit sind. */
+    _befundBreiteSetzen(stellen, breit) {
+      const einstellungen = this._einstellungen();
+      const breite = new Set(einstellungen.kacheln_breit || []);
+      const schmale = new Set(einstellungen.kacheln_schmal || []);
+      stellen.forEach((stelle) => {
+        const kennung = this._befundKachelKennung(stelle);
+        breite.delete(kennung);
+        schmale.delete(kennung);
+        if (breit !== AB_WERK_BREIT.includes(stelle.b.art)) (breit ? breite : schmale).add(kennung);
+      });
+      const liste = (menge) => [...menge].slice(-KACHELN_BREIT_MAX);
+      this._einstellungSetzen({ kacheln_breit: liste(breite), kacheln_schmal: liste(schmale) }, "Die Breite der Kacheln konnte nicht gespeichert werden.");
     }
 
     /** „Alle breiter“, solange eine Kachel schmal ist; sonst „Alle schmal“. */
     _befundAlleBreit(stellen) {
-      const kennungen = stellen.map((stelle) => this._befundKachelKennung(stelle));
-      const gewaehlt = this._befundKachelnBreit();
-      const breit = kennungen.length > 0 && kennungen.every((kennung) => gewaehlt.has(kennung));
+      const breit = stellen.length > 0 && stellen.every((stelle) => this._befundIstBreit(stelle));
       const taste = knoten("button", "befund-plus befund-allebreit");
       taste.type = "button";
       taste.append(this._symbolKnoten(breit ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-expand-horizontal"), knoten("span", null, this._t(breit ? "Alle schmal" : "Alle breiter")));
       taste.dataset.breite = "alle";
       taste.addEventListener("click", () => {
         this._tastaturFokus = '[data-breite="alle"]';
-        this._befundBreiteSetzen(kennungen, !breit);
+        this._befundBreiteSetzen(stellen, !breit);
       });
       return taste;
     }
@@ -453,22 +474,20 @@ export const BefundMixin = (Basis) =>
       taste.dataset.breite = kennung;
       taste.addEventListener("click", () => {
         this._tastaturFokus = `[data-breite="${kennung}"]`;
-        this._befundBreiteSetzen([kennung], !breit);
+        this._befundBreiteSetzen([stelle], !breit);
       });
       huelle.append(kachel, taste);
       return huelle;
     }
 
-    /** Wie viele Kennwerte einen Hinweis tragen, ohne ausgeblendete; ohne Hinweis ihre Zahl. */
+    /** Wie viele Kennwerte einen Hinweis tragen, ohne ausgeblendete; ohne Hinweis nichts. */
     _befundKopfzahl(stellen) {
-      const n = stellen.length;
       const versteckt = this._befundHinweiseVersteckt();
       const hinweise = stellen.filter((s) => this._befundZaehltAlsHinweis(s, versteckt)).length;
+      if (!hinweise) return null;
       const marke = knoten("span", "befund-kopfzahl");
-      const text = hinweise
-        ? this._tMit("{h} von {n} mit Hinweis", { h: hinweise, n })
-        : this._tMit(n === 1 ? "{n} Kennwert" : "{n} Kennwerte", { n });
-      marke.append(knoten("i", `befund-punkt st-${hinweise ? "hinweis" : "unauffaellig"}`), knoten("span", null, text));
+      const text = this._tMit(hinweise === 1 ? "{n} Hinweis" : "{n} Hinweise", { n: hinweise });
+      marke.append(knoten("i", "befund-punkt st-hinweis"), knoten("span", null, text));
       return marke;
     }
 
@@ -478,9 +497,8 @@ export const BefundMixin = (Basis) =>
       const kacheln = knoten("div", "befund-kacheln");
       const mitWert = gruppe.stellen.filter((s) => !this._befundLeer(s.b));
       const ohne = gruppe.stellen.filter((s) => this._befundLeer(s.b));
-      const breitGewaehlt = breite ? this._befundKachelnBreit() : new Set();
       [...mitWert, ...ohne].forEach((stelle) => {
-        const breit = breitGewaehlt.has(this._befundKachelKennung(stelle));
+        const breit = breite && this._befundIstBreit(stelle);
         const kachel = this._befundKachel(stelle, null, { breit });
         kacheln.appendChild(breite && this._anordnen ? this._befundBreitenhuelle(stelle, kachel, breit) : kachel);
       });
@@ -863,7 +881,7 @@ export const BefundMixin = (Basis) =>
       if (b.art === "vorlauf" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
       }
-      if (b.art === "laufzeit" && lang(a.je_tag)) {
+      if (b.art === "laufzeit" && (lang(a.je_tag) || ((a.je_tag || []).length && this._laufzeilen(b).length))) {
         return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
       }
       if (b.art === "abgas" && lang(a.je_tag)) {

@@ -1,4 +1,4 @@
-"""Auswertung im Panel: Laufliste im Fenster „Laufzeit je Start“, in Node gefahren."""
+"""Auswertung im Panel: Kachel und Fenster „Brennerläufe“, in Node gefahren."""
 
 from __future__ import annotations
 
@@ -32,11 +32,20 @@ def laufliste() -> dict:
 @pytest.mark.parametrize(
     "fall",
     [
-        "Je Lauf eine Zeile mit Tag und Beginn",
+        "Je Lauf eine Zeile mit Beginn",
         "Dauer in Stunden und Minuten",
-        "Die Ursache steht neben dem Lauf",
-        "Zündphase und Ausbrand mit Dauer",
-        "Median nur mit Wert",
+        "Die Ursache steht unter dem Lauf",
+        "Je Tag die Summe aller Läufe",
+        "Der laufende Lauf steht vorn und gilt nicht als kurz",
+        "Kurz ist ein Lauf nur unter der belegten Grenze und ohne Ursache",
+        "Ohne belegte Grenze ist kein Lauf gelb",
+        "Die Spur zeigt die Läufe, links den ältesten",
+        "Das Fenster beginnt mit den Läufen",
+        "„Tage“ zeigt die Betriebsstunden je Tag",
+        "Die breite Kachel nennt die Läufe seit gestern",
+        "Ohne Ergebnis zeigt die Kachel die Läufe schon",
+        "Zündphase, Ausbrand und Kesseltemperatur je Lauf",
+        "Übliche Dauer nur mit Wert",
         "Ein Frostschutzstart steht vorn",
         "Zähler mit Zuwachs je Woche",
         "Kesseltemperatur mit Spur, Beisatz und Erklärung",

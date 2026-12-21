@@ -219,6 +219,24 @@ export const BEFUND = `
   .befund-erledigt-zeile { display: contents; }
   .befund-erledigt-zeile > :last-child { justify-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .befund-erledigt-zeile .befund-sprung { margin-top: 0; padding: 3px 10px; font-size: var(--hn-schrift-12); }
+  /* Fenster „Brennerläufe“: Umschalter, je Tag eine Kopfzeile, je Lauf Beginn, Balken, Dauer und Merkmale. */
+  .befund-laeufe, .befund-laufliste { display: flex; flex-direction: column; gap: 4px; }
+  .befund-laeufe > .befund-umschalter { align-self: flex-start; margin: 0 0 6px; }
+  .befund-laeufe > .befund-feld { margin-top: 0; }
+  .befund-lauftag {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 10px 0 2px;
+    font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); font-variant-numeric: tabular-nums;
+  }
+  .befund-lauf {
+    display: grid; grid-template-columns: minmax(44px, max-content) minmax(0, 1fr) minmax(76px, max-content); align-items: center; gap: 4px 10px;
+    padding: 8px 10px; border-radius: var(--hn-radius-zeile); font-size: var(--hn-schrift-14); font-variant-numeric: tabular-nums;
+  }
+  .befund-lauf:nth-child(odd of .befund-lauf) { background: var(--hn-flaeche); }
+  .befund-laufbahn { display: block; height: 8px; }
+  .befund-laufbahn i { display: block; height: 100%; border-radius: var(--hn-radius-pille); background: var(--hn-menge); }
+  .befund-laufbahn i.kurz { background: var(--bk-hinweis); }
+  .befund-laufdauer { font-weight: 600; text-align: right; white-space: nowrap; }
+  .befund-laufmerkmale { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .befund-lieferungen { margin-top: 12px; display: grid; gap: 4px; }
   .befund-lieferliste { display: grid; gap: 2px; font-size: var(--hn-schrift-14); }
   .befund-lieferzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; padding: 4px 0; border-bottom: 1px solid var(--hn-linie); }

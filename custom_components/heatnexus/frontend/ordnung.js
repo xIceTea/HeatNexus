@@ -368,7 +368,7 @@ export const HEIZKREISWAHL_MAX = 32;
 // `MIT_DEM_REITER` in `anordnung.py` passen.
 export const MIT_DEM_REITER = {
   uebersicht: ["im_blick", "schnellzugriff", "status_ordnung"],
-  befund: ["gruppen_versteckt", "kacheln_breit"],
+  befund: ["gruppen_versteckt", "kacheln_breit", "kacheln_schmal"],
 };
 
 /** Wo eine Wahl der Darstellung im Browser liegt. */

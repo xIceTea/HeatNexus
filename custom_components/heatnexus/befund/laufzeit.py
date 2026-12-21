@@ -97,7 +97,7 @@ TITEL = {
     "raeume": "Räume am Ziel",
     "naechte": "Nachtabsenkung",
     "vorlauf": "Vorlauf unter Soll",
-    "laufzeit": "Laufzeit je Start",
+    "laufzeit": "Brennerläufe",
     "starts": "Starts mit Automatik",
     "energie": "Energie je Heizgradtag",
 }
@@ -733,6 +733,7 @@ class Sammler:
             ),
             einstellungen=self._einstellungen(prefix, takt) if takt else (),
             zaehlernamen=laufliste.zaehlernamen(self.coordinator, prefix),
+            laeuft=laufliste.laufender(self.coordinator, self.archiv, prefix),
         )
 
     def _einstellungen(

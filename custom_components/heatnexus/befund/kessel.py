@@ -150,6 +150,7 @@ def laufzeit(
     zaehler: tuple[float, float] | None,
     laeufe: dict[str, list[list[Any]]] | None = None,
     grenze_h: float | None = None,
+    laeuft: list[Any] | None = None,
 ) -> form.Befund:
     """Laufzeit je Start und Starts je Tag über die letzten Heiztage; dazu der Gesamtstand.
 
@@ -174,6 +175,9 @@ def laufzeit(
         "laeufe": laeufe_je_tag(laeufe or {})[-FENSTER:],
     }
     angaben["laufliste"] = laufliste(laeufe or {})
+    angaben["laeuft"] = laeuft
+    # Ohne belegte Grenze kennzeichnet die Oberfläche keinen Lauf als kurz.
+    angaben["kurz_min"] = None if grenze_h is None else round(grenze_h * 60)
     angaben["zuendung_min"] = dauer_median(laeufe or {}, "zuendung")
     angaben["ausbrand_min"] = dauer_median(laeufe or {}, "ausbrand")
     angaben["anteil_kurz"] = _anteil_kurz(angaben["laeufe"], laeufe or {})
