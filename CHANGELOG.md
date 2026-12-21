@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+**Home Assistant**
+- HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
+
 ### Behoben
 
 **Anlagenteile**

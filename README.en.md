@@ -4,6 +4,10 @@
 
 <p align="center"><b>Your whole Windhager heating system in Home Assistant. Local, no cloud, no account.</b></p>
 
+<p align="center">For PuroWIN, BioWIN, LogWIN, DuoWIN and AeroWIN with an InfoWIN Touch or InfoWIN Plus.</p>
+
+<!-- ha-marketplace:exclude-start -->
+
 <p align="center">
   <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=xIceTea&repository=HeatNexus&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in the Marketplace"></a>
   <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=heatnexus"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add integration"></a>
@@ -16,6 +20,8 @@
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.6%2B-03a9f4" alt="Home Assistant 2025.6+">
   <a href="https://github.com/xIceTea/HeatNexus/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="License: GPL-3.0"></a>
 </p>
+
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center">
   <a href="https://github.com/xIceTea/HeatNexus/blob/main/README.md">Deutsch</a> · <b>English</b> · <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG">Guide (German)</a> · <a href="https://xicetea.github.io/HeatNexus/#anlagen">Does it fit my system?</a>
@@ -139,12 +145,16 @@ The first run reads the whole system and takes up to two minutes. HeatNexus writ
 
 The InfoWIN Touch from software 2 on writes every request to a log that only a restart without power clears. HeatNexus counts along, polls it in gentle mode by default and reports when the restart is due. With software 2.x the device does not reliably restart by itself. See [InfoWIN Touch](https://xicetea.github.io/HeatNexus/ANLEITUNG#infowin-touch) (German).
 
+<!-- ha-marketplace:exclude-start -->
+
 <details>
 <summary>Without the Marketplace or HACS</summary>
 
 Copy `custom_components/heatnexus` from the [release](https://github.com/xIceTea/HeatNexus/releases/latest) into your configuration folder.
 
 </details>
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Further reading
 
@@ -157,8 +167,10 @@ The guide is in German; the integration itself speaks German, English and Dutch.
 | Reference | [Control](https://xicetea.github.io/HeatNexus/ANLEITUNG#regelung) · [Datapoints](https://xicetea.github.io/HeatNexus/ANLEITUNG#datenpunkte) · [Changes](https://github.com/xIceTea/HeatNexus/blob/main/CHANGELOG.md) |
 | Contributing | [Discussions](https://github.com/xIceTea/HeatNexus/discussions) · [Report a bug](https://github.com/xIceTea/HeatNexus/issues) · [Tools and tests](https://github.com/xIceTea/HeatNexus/blob/main/tools/README.md) |
 
-Bug reports with a diagnostics export help most, especially from prepared systems.
+Is your system listed as “Prepared”, or missing? A [probe dump of your system](https://github.com/xIceTea/HeatNexus/issues/new?template=anlage.yml) helps to get it supported. For bugs, the diagnostics export helps most.
 
 <a href="https://buymeacoffee.com/xicetea"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="40"></a>
+
+HeatNexus is an independent project. It is neither developed nor supported by Windhager.
 
 [GPL-3.0](https://github.com/xIceTea/HeatNexus/blob/main/LICENSE). Name and logo are excluded, see [`NOTICE`](https://github.com/xIceTea/HeatNexus/blob/main/NOTICE).

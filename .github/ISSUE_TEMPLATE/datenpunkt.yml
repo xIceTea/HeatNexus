@@ -6,6 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        *You can fill in this form in English. Je kunt dit formulier ook in het Nederlands invullen.*
+
         Am hilfreichsten ist ein Abzug aus `tools/heatnexus_probe.py`:
 
         ```
