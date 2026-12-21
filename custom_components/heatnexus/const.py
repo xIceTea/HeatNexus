@@ -238,6 +238,8 @@ CONF_COMFORT_DAUER = "comfort_dauer"
 ECO_TEMP_STANDARD = 10.0
 COMFORT_TEMP_STANDARD = 22.0
 UEBERSTEUERUNG_DAUER_STANDARD = 180
+# Dauer einer Vorgabe am Thermostat in Minuten, wie die Windhager-App sie schreibt (`2/10`).
+OVERRIDE_DURATION_MIN = 180
 PANEL_URL = "heatnexus-anlage"
 PANEL_TITEL = "HeatNexus"
 PANEL_ELEMENT = "heatnexus-panel"

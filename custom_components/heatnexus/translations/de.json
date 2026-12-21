@@ -1386,6 +1386,9 @@
     "stoerspeicher_abgelehnt": {
       "message": "Die Steuerung hat die Aktion in der Meldungsliste abgelehnt. HTTP {status}."
     },
+    "stoerspeicher_nicht_erreichbar": {
+      "message": "Die Steuerung {anlage} hat auf die Aktion in der Meldungsliste nicht geantwortet: keine Verbindung oder Zeit abgelaufen. Prüfe in der Liste, ob die Aktion gewirkt hat."
+    },
     "kein_stoerspeicher": {
       "message": "Diese Steuerung führt keine Meldungsliste."
     },

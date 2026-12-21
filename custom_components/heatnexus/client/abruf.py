@@ -630,6 +630,17 @@ class AbrufMixin:
         """Adressen des Abrufplans im nächsten Durchlauf lesen, gleich welcher Klasse."""
         self._rest.update(set(oids) & self.abrufplan)
 
+    def programm_nachholen(self, oid: str) -> None:
+        """Ein Zeitprogramm im nächsten Durchlauf lesen, statt erst im trägen Takt."""
+        if any(tp["oid"] == oid for tp in self.time_programs):
+            self._programme_nachlesen.add(oid)
+
+    async def _programme_nachholen(self, letzter_versuch: bool) -> None:
+        """Offene Zeitprogramme lesen, bis die Anlage antwortet oder der träge Takt ohnehin alle liest."""
+        for oid in list(self._programme_nachlesen):
+            if await self.refresh_object(oid) is not None or letzter_versuch:
+                self._programme_nachlesen.discard(oid)
+
     async def _fetch_time_programs(self, ende: float | None = None) -> dict:
         """Read the known time programs via the object endpoint, within `ende`.
 
@@ -777,13 +788,19 @@ class AbrufMixin:
             # Wie bei den Werten: Ein Fehlschlag lässt den letzten Stand stehen.
             return dict(self._letzte_meldungen), None
         out: dict = {}
+        genannt: set[str] = set()
         for dev in devs:
-            nid = dev.get("nodeId")
+            nid = dev.get("nodeId") if isinstance(dev, dict) else None
             if nid is None:
                 continue
+            genannt.add(str(nid))
             msgs = [str(v) for k, v in dev.items() if self._FEMSG_RE.match(k) and v]
             if msgs:
                 out[str(nid)] = "  ".join(msgs)
+        # Fehlt ein Knoten zum ersten Mal, ist das noch keine Auskunft über seine Meldung.
+        fehlt = self._letzte_meldungen.keys() - genannt
+        out.update({nid: self._letzte_meldungen[nid] for nid in fehlt - self._knoten_vermisst})
+        self._knoten_vermisst = fehlt
         self._letzte_meldungen = out
         return out, devs
 
@@ -1236,6 +1253,7 @@ class AbrufMixin:
             d["oid"] not in self._objekte_versucht for d in self.time_programs + self.objekt_texte
         ):
             langsam_faellig = True
+        await self._programme_nachholen(letzter_versuch=langsam_faellig)
         if langsam_faellig or self._objekte_offen:
             # Höchstens die Hälfte des Zeitfensters; der Rest gehört den Werten.
             objekt_ende = poll_begonnen + budget * OBJEKTE_ANTEIL if budget else None

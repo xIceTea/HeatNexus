@@ -25,7 +25,7 @@ import {
   ordnungAnwenden,
 } from "../ordnung.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
-import { kesselzustand } from "./kesselzustand.js";
+import { kesselzustand, phaseGesperrt } from "./kesselzustand.js";
 import { schmalVorGrad } from "./werte.js";
 import { uhrzeitText } from "./zeit.js";
 
@@ -258,7 +258,11 @@ export const UebersichtMixin = (Basis) =>
     if (!wasser.length) return null;
     const karte = this._karte("Warmwasser");
     wasser.forEach((eintrag) => {
-      karte.appendChild(this._statuszeile(eintrag.entity, eintrag.titel));
+      const zeile = this._statuszeile(eintrag.entity, eintrag.titel);
+      // Der Heizkreis unterscheidet gleiche Titel; er bricht um, statt abgeschnitten zu werden.
+      zeile.classList.toggle("mit-teil", !!eintrag.anlagenteil);
+      this._anlagenteilAnhaengen(zeile.querySelector(".titel"), eintrag);
+      karte.appendChild(zeile);
     });
     return karte;
   }
@@ -409,7 +413,9 @@ export const UebersichtMixin = (Basis) =>
       wert.className = "wert";
       if (einheit === "%" || einheit === "kW") wert.classList.add("warm");
       else if (!einheit && !zahl && zustand && this._hatWert(entity) && inhalt.length <= 20) {
-        wert.classList.add("zustand");
+        // Ein gesperrter Kessel ist nicht „in Ordnung“: dieselbe Farbe wie seine Plakette.
+        const gesperrt = this._anlagen().some((a) => phaseGesperrt(a.kesselzustand, entity, zustand.state));
+        wert.classList.add(gesperrt ? "gesperrt" : "zustand");
       }
     });
     return klick ? this._klickbar(zeile, entity) : zeile;

@@ -28,16 +28,33 @@ wenn dort Vorabversionen zugelassen sind.
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
 
-### Behoben
+**Oberfläche**
+- An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
+- Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
 
-**Abruf**
-- InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
+### Behoben
 
 **Anlagenteile**
 - Namen von Heizkreisen mit Umlauten kommen richtig an und werden nach dem Schreiben geprüft.
 
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
+- „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
+
+**Oberfläche**
+- „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
+- Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+
+**Meldungen**
+- Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.
+- Eine anstehende Störung bleibt sichtbar, wenn das Gerät einmal in der Geräteliste fehlt.
+- „Meldungen leeren“ löscht auch die übrigen Einträge, wenn die Steuerung einen ablehnt.
+- Aktionen in der Meldungsliste melden eine fehlende Verbindung in der Sprache des Nutzers.
+
+**Abruf**
+- InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
+- Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
+- Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.

@@ -6,7 +6,9 @@ am Bediengerät. Quittieren, Zurücksetzen und Löschen laufen über diesen Sens
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
+from functools import partial
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity
@@ -20,7 +22,7 @@ from .. import texte
 from ..const import CONF_STOERUNG_ZURUECKSETZEN, DOMAIN
 from ..entity import steuerung_kennung
 from ..error_texts import parse_messages, unbekannt
-from ..exceptions import WindhagerError, WindhagerValueError, mit_text
+from ..exceptions import WindhagerError, WindhagerValueError, WindhagerWriteError, mit_text
 from .gemeinsam import SensorMerkmal
 
 _ZEIT = "%Y-%m-%d %H:%M:%S"
@@ -89,6 +91,31 @@ def zuruecksetzen_erlaubt(coordinator: Any) -> bool:
     """Ob die Option „Störungen am Kessel zurücksetzen erlauben“ eingeschaltet ist."""
     eintrag = getattr(coordinator, "config_entry", None)
     return bool((getattr(eintrag, "options", None) or {}).get(CONF_STOERUNG_ZURUECKSETZEN, False))
+
+
+async def erledigte_loeschen(
+    coordinator: Any, eintraege: list[dict], danach: Callable[[dict], None] | None = None
+) -> None:
+    """Jeden erledigten Eintrag löschen und die Liste neu lesen; `danach` läuft je gelöschtem Eintrag.
+
+    Eine Absage gilt nur ihrem Eintrag und wird am Ende gemeldet; ohne Verbindung endet der Lauf.
+    """
+    absage: WindhagerWriteError | None = None
+    try:
+        for eintrag in [e for e in eintraege if e.get("loeschbar")]:
+            try:
+                await coordinator.client.stoerung_loeschen(eintrag["id"])
+            except WindhagerWriteError as fehler:
+                if fehler.translation_key == "stoerspeicher_nicht_erreichbar":
+                    raise
+                absage = absage or fehler
+                continue
+            if danach is not None:
+                danach(eintrag)
+    finally:
+        coordinator.meldungen_nachfassen()
+    if absage is not None:
+        raise absage
 
 
 class StoerspeicherSensor(texte.NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):
@@ -164,10 +191,9 @@ class StoerspeicherSensor(texte.NameInSpracheDesEintrags, CoordinatorEntity, Sen
 
     async def leeren(self) -> None:
         """Jeden erledigten Eintrag löschen; anliegende Störungen lehnt die Steuerung ab."""
-        for eintrag in [e for e in self._roh or [] if e.get("loeschbar")]:
-            await self.coordinator.client.stoerung_loeschen(eintrag["id"])
-            logbuch(self.hass, self, "loeschen", eintrag)
-        self.coordinator.meldungen_nachfassen()
+        await erledigte_loeschen(
+            self.coordinator, self._roh or [], partial(logbuch, self.hass, self, "loeschen")
+        )
 
     async def _abschliessen(self, aktion: str, eintrag: dict) -> None:
         """Im Logbuch festhalten, wer was getan hat, und die Liste sofort neu lesen."""
