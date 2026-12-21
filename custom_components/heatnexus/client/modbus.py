@@ -46,10 +46,12 @@ TABELLE: dict[str, dict[str, list[int]]] = {
     k: v for k, v in _DATEI.items() if not k.startswith("_")
 }
 # Ab dieser Touch-Fassung geänderte Register; `None` heißt: Adresse ohne Register.
-AB_FASSUNG: dict[tuple[int, ...], dict[str, dict[str, list[int] | None]]] = {
-    tuple(int(t) for t in fassung.split(".")): klassen
-    for fassung, klassen in _DATEI["_ab_fassung"].items()
-}
+AB_FASSUNG: dict[tuple[int, ...], dict[str, dict[str, list[int] | None]]] = dict(
+    sorted(
+        (tuple(int(t) for t in fassung.split(".")), klassen)
+        for fassung, klassen in _DATEI["_ab_fassung"].items()
+    )
+)
 # Rückgabe der Weiche: Diese Adresse liest REST.
 REST = object()
 _uhr = time.monotonic
@@ -192,8 +194,8 @@ class ModbusWeg:
     basis_verloren: dict[str, float] = field(default_factory=dict)
     # Adressen, die nach einer Ausnahme über REST einen Wert lieferten.
     rest_adressen: set[str] = field(default_factory=set)
-    # Adressen, deren Ausnahme REST bestätigt hat: Leerwert oder Lesefehler, ohne weitere REST-Probe.
-    ohne_rest: dict[str, object] = field(default_factory=dict)
+    # Adressen, deren Ausnahme REST mit Leerwert bestätigt hat: `None` ohne Modul- und REST-Probe.
+    ohne_wert: set[str] = field(default_factory=set)
     neuversuch_ab: float = 0.0
     zaehler: Counter = field(default_factory=Counter)
     sperre: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -203,7 +205,7 @@ class ModbusWeg:
         self.aus = None
         self.module_fremd.clear()
         self.rest_adressen.clear()
-        self.ohne_rest.clear()
+        self.ohne_wert.clear()
 
 
 def ziel(
@@ -218,7 +220,7 @@ def ziel(
         return None
     schluessel = "/".join(teile[2:5])
     eintrag = TABELLE[klasse].get(schluessel)
-    for ab, klassen in sorted(AB_FASSUNG.items()):
+    for ab, klassen in AB_FASSUNG.items():
         if fassung and fassung >= ab and schluessel in klassen.get(klasse, {}):
             eintrag = klassen[klasse][schluessel]
     if not eintrag or eintrag[3]:
@@ -269,6 +271,8 @@ class ModbusMixin:
     # typeId je Adresse mit Register, aus den Metadaten der Erkennung.
     modbus_typen: dict[str, int] = {}
     _modbus_weg: ModbusWeg | None = None
+    # Adresse → (Knoten, Offset, Stellen, Vorzeichen, Wortzahl); neu gebaut nach Erkennung und Laden.
+    _modbus_ziele: dict[str, tuple[str, int, int, bool, int]] | None = None
 
     @property
     def modbus_fassung(self) -> tuple[int, ...] | None:
@@ -290,13 +294,15 @@ class ModbusMixin:
 
     def modbus_erkannt(self, meta: dict[str, dict]) -> None:
         """Nach der Erkennung: typeId der Adressen mit Register merken, Gelerntes verwerfen."""
+        fassung = self.modbus_fassung
         self.modbus_typen = {
             oid: m["typeId"]
             for oid, m in meta.items()
             if isinstance(m, dict)
             and isinstance(m.get("typeId"), int)
-            and ziel(self._klasse_von(oid), oid, self.modbus_fassung)
+            and ziel(self._klasse_von(oid), oid, fassung)
         }
+        self._modbus_ziele = None
         if self._modbus_weg is not None:
             self._modbus_weg.vergessen()
 
@@ -318,16 +324,25 @@ class ModbusMixin:
         teile = oid.strip("/").split("/")
         return self.geraeteklasse.get(teile[1]) if len(teile) > 1 else None
 
+    def _modbus_ziele_bauen(self) -> dict[str, tuple[str, int, int, bool, int]]:
+        """Ziel je Adresse mit typeId, wenn die Stellen des typeId zum Register passen."""
+        if not self.modbus_moeglich:
+            return {}
+        fassung, ziele = self.modbus_fassung, {}
+        for oid, typ in self.modbus_typen.items():
+            treffer = ziel(self._klasse_von(oid), oid, fassung)
+            if treffer is not None and STELLEN_JE_TYP.get(typ) == treffer[1]:
+                ziele[oid] = (oid.strip("/").split("/")[1], *treffer)
+        return ziele
+
     def _modbus_ziel(self, oid: str) -> tuple[str, int, int, bool, int] | None:
-        knoten = oid.strip("/").split("/")[1] if oid.count("/") > 1 else ""
-        treffer = ziel(self._klasse_von(oid), oid, self.modbus_fassung)
-        if treffer is None or STELLEN_JE_TYP.get(self.modbus_typen.get(oid)) != treffer[1]:
-            return None
-        return knoten, *treffer
+        if self._modbus_ziele is None:
+            self._modbus_ziele = self._modbus_ziele_bauen()
+        return self._modbus_ziele.get(oid)
 
     async def _modbus_lesen(self, oid: str) -> object:
         """Wert über Modbus, ``FEHLGESCHLAGEN``, ``None`` oder ``REST``, wenn REST lesen soll."""
-        if not self.modbus or not self.modbus_moeglich or (z := self._modbus_ziel(oid)) is None:
+        if not self.modbus or (z := self._modbus_ziel(oid)) is None:
             return REST
         weg = self._modbus_weg = self._modbus_weg or ModbusWeg()
         knoten, offset, stellen, vorzeichen, woerter = z
@@ -413,6 +428,8 @@ class ModbusMixin:
         self, weg: ModbusWeg, oid: str, knoten: str, ausnahme: ModbusAusnahme
     ) -> object:
         """Ausnahme an einer Adresse: erst das Modul prüfen, dann einmal REST fragen."""
+        if oid in weg.ohne_wert:
+            return None
         if isinstance(ausnahme, (UngueltigeAdresse, GeraetAntwortetNicht)):
             try:
                 await weg.verbindung.lesen(weg.basen[knoten] + MODUL_PROBE)
@@ -423,10 +440,12 @@ class ModbusMixin:
             except GeraetAntwortetNicht:
                 if isinstance(ausnahme, GeraetAntwortetNicht):
                     return FEHLGESCHLAGEN  # Modul getrennt: REST liefe in denselben Fehler
+            except (ModbusVerbindungsfehler, ModbusZeitueberschreitung):
+                weg.zaehler["rueckfall_verbindung"] += 1
+                await self._modbus_pause(weg)
+                return REST
             except ModbusFehler:
                 return REST
-        if oid in weg.ohne_rest:
-            return weg.ohne_rest[oid]
         _, wert = await self._fetch_oid_rest(oid)
         weg.zaehler["rest_probe"] += 1
         if wert is FEHLGESCHLAGEN:
@@ -434,5 +453,6 @@ class ModbusMixin:
         if wert is not None:
             weg.rest_adressen.add(oid)
             return wert
-        weg.ohne_rest[oid] = None if isinstance(ausnahme, UngueltigerWert) else FEHLGESCHLAGEN
-        return weg.ohne_rest[oid]
+        # Das Modul lebt und REST hat auch keinen Wert: Der Datenpunkt fehlt wirklich.
+        weg.ohne_wert.add(oid)
+        return None
