@@ -267,6 +267,15 @@ def test_zuwachs_ohne_stand_vom_beginn_der_woche_bleibt_offen(k):
     assert k.zuwachs(alt, date(2026, 10, 8)) is None
 
 
+def test_zuwachs_ohne_neuen_stand_bleibt_offen(k):
+    """Kamen seit Tagen keine Stände, ist die Woche nicht gezählt, auch nicht mit 0."""
+    from datetime import date
+
+    alt = {"2026-10-01": 5.0, "2026-10-02": 5.0, "2026-10-04": 6.0}
+    assert k.zuwachs(alt, date(2026, 10, 8)) is None
+    assert k.zuwachs(alt | {"2026-10-06": 6.0}, date(2026, 10, 8)) == 1
+
+
 def test_zaehlerwochen_nennen_beide_wochen_und_uebergehen_fehlende(k):
     from datetime import date
 
