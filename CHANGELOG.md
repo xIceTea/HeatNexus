@@ -31,10 +31,12 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Ein Sensor nennt an der BioWIN 2 den Tag der nächsten Ascheaustragung.
 - BioWIN, PuroWIN: Der Wartungstermin liegt spätestens zwölf Monate nach der letzten Wartung.
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
+- BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn die Freigabezeit die Zuführung zu lange sperrt.
 - PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
 
 **Oberfläche**
 - Wartung: Die Karte „Zu tun“ nennt fällige Pflege, Meldungen und knappen Vorrat mit Taste.
+- Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.

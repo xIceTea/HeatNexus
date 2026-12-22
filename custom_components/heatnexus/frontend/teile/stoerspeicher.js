@@ -8,7 +8,7 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
-import { meldezeitText } from "./zeit.js";
+import { kalenderdatumText, meldezeitText } from "./zeit.js";
 
 // Art des Eintrags nach dem Kennbuchstaben der Meldung: Alarm, Fehler, Info.
 const ARTEN = {
@@ -17,11 +17,40 @@ const ARTEN = {
   I: ["mdi:information-outline", "info"],
 };
 
+const HILFE_ANZAHL =
+  "Wie oft jede Störung in den letzten zwölf Monaten kam. HeatNexus zählt selbst weiter, auch wenn die Liste am Bediengerät geleert wird. „Verbindung Bediengerät“ betrifft die Leitung zwischen Bediengerät und Kessel, nicht den Kessel selbst.";
+
 export const StoerspeicherMixin = (Basis) =>
   class extends Basis {
     _stoerspeicherEintraege(entity) {
       const zustand = entity && this._zustand(entity);
       return (zustand && zustand.attributes.eintraege) || [];
+    }
+
+    /** Karte „Meldungen“ der Wartung: je Störung, wie oft sie kam und wann zuletzt; ohne Zählung keine Karte. */
+    _wartungMeldungen(anlage) {
+      const stand = ((this._befund || {})[anlage.id] || {}).meldungen;
+      if (!stand) return null;
+      const karte = this._karte(this._t("Meldungen"), this._t(HILFE_ANZAHL));
+      const datum = (tag) => kalenderdatumText(tag, this._hass, this._panelSprache());
+      const element = (klasse, text) => {
+        const el = document.createElement("div");
+        el.className = klasse;
+        el.textContent = text;
+        return el;
+      };
+      const seit = stand.seit ? this._tMit("seit {datum}", { datum: datum(stand.seit) }) : this._t("in den letzten 12 Monaten");
+      karte.appendChild(element("stoerspeicher-herkunft", stand.zeilen.length ? seit : `${this._t("Keine Störung")} ${seit}`));
+      stand.zeilen.forEach((zeile) => {
+        const reihe = element("status-zeile meldung-anzahl", "");
+        const links = element("titel", "");
+        const text = element("stoerspeicher-text", zeile.verbindung ? this._t("Verbindung Bediengerät") : zeile.text);
+        text.dataset.roh = "";
+        links.append(text, element("stoerspeicher-herkunft", `${zeile.code} · ${this._tMit("zuletzt am {datum}", { datum: datum(zeile.zuletzt) })}`));
+        reihe.append(links, element("wert", this._tMit("{n}-mal", { n: zeile.anzahl })));
+        karte.appendChild(reihe);
+      });
+      return karte;
     }
 
     /** Kacheln hinter `vor`, den Verlauf ans Ende der Karte; ohne Störspeicher bleibt die Karte, wie sie ist. */

@@ -14,10 +14,11 @@ from functools import lru_cache
 import json
 import os
 import re
+from typing import Any
 
 # Code-Muster im FE01msg: E=Fehler, A=Alarm, I=Info, gefolgt von der Nummer.
 _CODE_RE = re.compile(r"([EAI])(\d{2,4})")
-_KATEGORIE = {"E": "FE", "A": "AL", "I": "IN"}
+KATEGORIE = {"E": "FE", "A": "AL", "I": "IN"}
 # Sprachen mit mitgelieferter Tabelle; die übrigen fallen auf Deutsch zurück.
 SPRACHEN = ("de", "en", "nl")
 _ART = {
@@ -59,6 +60,14 @@ def _table(sprache: str = "de") -> dict:
             return json.load(f)
     except (OSError, ValueError):
         return {}
+
+
+def texte_des_knotens(client: Any, knoten: int) -> tuple[dict | None, str]:
+    """Störungstexte und Sprache des Geräts, von dem eine Meldung stammt."""
+    for beschreibung in getattr(client, "devices", None) or []:
+        if str(beschreibung.get("node_id")) == str(knoten) and beschreibung.get("stoerungstexte"):
+            return beschreibung["stoerungstexte"], beschreibung.get("sprache") or client.sprache
+    return None, getattr(client, "sprache", None) or "de"
 
 
 def meldungscodes(raw: str | None) -> list[tuple[str, int]]:
@@ -106,7 +115,7 @@ def parse_messages(raw: str | None, zusatz: dict | None = None, sprache: str = "
         if (letter, code) in seen:
             continue
         seen.add((letter, code))
-        entry = _lookup(_KATEGORIE.get(letter, "FE"), code, sprache)
+        entry = _lookup(KATEGORIE.get(letter, "FE"), code, sprache)
         out.append(
             {
                 "code": code,

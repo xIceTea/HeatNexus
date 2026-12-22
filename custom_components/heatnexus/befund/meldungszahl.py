@@ -1,0 +1,123 @@
+"""Häufigkeit je Störung: HeatNexus zählt im Archiv mit, unabhängig von der Liste am Bediengerät.
+
+Am Bediengerät lassen sich Einträge löschen; das Archiv behält sie. Ohne Störspeicher zählt jeder
+neue `2/0` Alarmcode eines Kessels.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from ..client.gemeinsam import alarmcode_stoerung
+from ..client.stoerspeicher import STOERARTEN
+from ..error_texts import KATEGORIE, ist_alarm, parse_messages, texte_des_knotens, unbekannt
+from ..helpers import get_oid_value
+
+ALARMCODE = "/2/0/0"
+ZEITRAUM = timedelta(days=365)
+# Meldungen zwischen Bediengerät und Feuerungsautomat; über den Kessel sagen sie nichts.
+VERBINDUNG = {("A", 187), ("E", 387)}
+
+
+def _aus_speicher(eintraege: list[dict[str, Any]]) -> list[tuple[str, str, str, int, int]]:
+    """Tag, Uhrzeit, Art, Code und Knoten je Störung; Einträge ohne lesbare Zeit fehlen."""
+    gefunden = []
+    for e in eintraege:
+        try:
+            zeit = datetime.fromisoformat(str(e.get("zuerst")).strip())
+            code = int(e.get("code") or 0)
+        except ValueError:
+            continue
+        art = e.get("symbol") or ("A" if ist_alarm(code) else "E")
+        if code and art in STOERARTEN:
+            tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
+            gefunden.append((tag, uhr, art, code, int(e["knoten"])))
+    return gefunden
+
+
+def _aus_alarmcode(
+    coordinator: Any, archiv: Any, kessel: list[str], zeit: datetime
+) -> list[tuple[str, str, str, int, int]]:
+    """Ein neuer Code je Kessel; der letzte steht im Archiv, damit ein Neustart nicht noch einmal zählt."""
+    gefunden = []
+    for prefix in kessel:
+        wert = get_oid_value(coordinator, ALARMCODE, prefix)
+        stoerung = alarmcode_stoerung(wert)
+        if stoerung is None:
+            continue
+        code = int(wert) if stoerung else 0
+        if code == archiv.alarmcodes.get(prefix, 0):
+            continue
+        archiv.alarmcodes[prefix] = code
+        if code:
+            art = "A" if ist_alarm(code) else "E"
+            tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
+            gefunden.append((tag, uhr, art, code, int(prefix.split("/")[2])))
+    return gefunden
+
+
+def messen(coordinator: Any, archiv: Any, kessel: list[str], zeit: datetime) -> bool:
+    """Neue Störungen ins Archiv; wahr, wenn sich etwas geändert hat."""
+    speicher = (coordinator.data or {}).get("stoerspeicher")
+    if speicher is not None:
+        neue = _aus_speicher(speicher)
+        vorher = {}
+    elif getattr(coordinator.client, "stoerspeicher_vorhanden", None) is False:
+        vorher = dict(archiv.alarmcodes)
+        neue = _aus_alarmcode(coordinator, archiv, kessel, zeit)
+    else:
+        # Noch nicht gefragt oder gerade ohne Antwort.
+        return False
+    geaendert = speicher is None and archiv.alarmcodes != vorher
+    if archiv.meldungen_seit is None:
+        archiv.meldungen_seit = zeit.date().isoformat()
+        geaendert = True
+    ab = (zeit.date() - ZEITRAUM).isoformat()
+    for tag, *eintrag in neue:
+        if tag >= ab:
+            geaendert |= archiv.meldung_merken(tag, eintrag)
+    return geaendert
+
+
+def liste(coordinator: Any, archiv: Any, heute: date) -> dict[str, Any] | None:
+    """Je Störung Anzahl und letzter Tag, die häufigste zuerst; `None`, solange nichts gezählt wurde.
+
+    `seit` nennt den ersten gezählten Tag, solange noch keine zwölf Monate beisammen sind.
+    """
+    if archiv.meldungen_seit is None:
+        return None
+    ab = (heute - ZEITRAUM).isoformat()
+    gruppen: dict[tuple[str, int] | None, dict[str, Any]] = {}
+    for tag, eintraege in archiv.meldungen.items():
+        if tag < ab:
+            continue
+        for _, art, code, knoten in eintraege:
+            verbindung = (art, code) in VERBINDUNG
+            zeile = gruppen.setdefault(
+                None if verbindung else (art, code),
+                {"codes": set(), "anzahl": 0, "zuletzt": tag, "verbindung": verbindung},
+            )
+            zeile["codes"].add((art, code))
+            zeile["anzahl"] += 1
+            if tag >= zeile["zuletzt"]:
+                zeile |= {"zuletzt": tag, "knoten": knoten}
+    zeilen = [_zeile(coordinator.client, z) for z in gruppen.values()]
+    zeilen.sort(key=lambda z: z["zuletzt"], reverse=True)
+    zeilen.sort(key=lambda z: (z["verbindung"], -z["anzahl"]))
+    seit = min([archiv.meldungen_seit, *(t for t in archiv.meldungen if t >= ab)])
+    return {"zeilen": zeilen, "seit": seit if seit > ab else None}
+
+
+def _zeile(client: Any, gruppe: dict[str, Any]) -> dict[str, Any]:
+    codes = sorted(gruppe["codes"])
+    art, code = codes[0]
+    zusatz, sprache = texte_des_knotens(client, gruppe["knoten"])
+    meldung = next(iter(parse_messages(f"{art}{code:03d}", zusatz, sprache)), None) or {}
+    return {
+        "code": " · ".join(f"{KATEGORIE[a]} {c}" for a, c in codes),
+        "text": meldung.get("text") or unbekannt(code, sprache),
+        "anzahl": gruppe["anzahl"],
+        "zuletzt": gruppe["zuletzt"],
+        "verbindung": gruppe["verbindung"],
+    }

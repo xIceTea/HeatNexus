@@ -100,10 +100,12 @@ Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 
 **Wartung.** Oben nennt die Karte „Zu tun“, was jetzt ansteht: fällige Pflege, einen
 knappen Vorrat, eine anliegende Meldung oder einen fälligen Neustart des InfoWIN
-Touch. Die Taste in der Zeile öffnet das passende Fenster
-oder die Übersicht. Darunter stehen Pflege,
-Brennstoff und Zählerstände. Zählerstände, Abruf und Menüansicht sind
-zugeklappt und nennen im Kopf ihren Stand. Ein Tipp auf den Kopf klappt die
+Touch. An der BioWIN 2 steht dort auch, wenn die Freigabezeit die Saugzuführung
+länger sperrt, als eine Füllung bei Nennleistung reicht. Die Taste in der Zeile
+öffnet das passende Fenster oder die Übersicht. Darunter stehen Pflege,
+Brennstoff, Meldungen und Zählerstände. **Meldungen** zählt je Störung, wie oft sie
+in den letzten zwölf Monaten kam, auch wenn die Liste am Bediengerät leer ist.
+Zählerstände, Abruf und Menüansicht sind zugeklappt und nennen im Kopf ihren Stand. Ein Tipp auf den Kopf klappt die
 Karte auf. So bleibt sie, bis der Browser-Tab geschlossen wird.
 
 <a id="lager"></a>
