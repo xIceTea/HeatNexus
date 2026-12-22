@@ -1539,6 +1539,50 @@ async def test_waermepumpe_entitaeten(hass, anlage):
     assert domaenen["SN1-60-1-befund-arbeitszahl"] == "sensor"
 
 
+async def test_verdampferreinigung_steht_als_pflege_im_stand(hass, hass_ws_client, anlage):
+    """Der Reiter „Wartung“ bekommt Tag und Taste aus derselben Quelle wie der Kennwert der Wärmepumpe."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.befund.waermepumpelauf import PFLEGE_ART
+    from custom_components.heatnexus.befund.websocket import async_register_befund
+    from custom_components.heatnexus.const import DOMAIN
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    aerowin(sammler)
+    register = er.async_get(hass)
+    datum, taste = (
+        register.async_get_or_create(domaene, DOMAIN, f"SN1-60-1-verdampfer-{teil}").entity_id
+        for domaene, teil in (("date", "zuletzt"), ("button", "erledigt"))
+    )
+    async_register_befund(hass)
+    client = await hass_ws_client(hass)
+
+    async def reinigung(nummer: int) -> dict:
+        await client.send_json({"id": nummer, "type": "heatnexus/befund"})
+        stand = next(iter((await client.receive_json())["result"]["anlagen"].values()))
+        (abschnitt,) = [
+            a for a in stand["abschnitte"] if a["art"] == "pflege" and a["kennung"] == "SN1-60-1"
+        ]
+        (befund,) = abschnitt["befunde"]
+        assert befund["art"] == "pflege_verdampfer"
+        return befund
+
+    ohne = await reinigung(1)
+    assert ohne["grund"] == "zuletzt"
+    assert ohne["entity"] is None
+    assert ohne["eingabe"] == {
+        "art": "datum",
+        "entity": datum,
+        "pflege": "verdampfer",
+        "erledigt": taste,
+    }
+    sammler.archiv.pflege_setzen(AEROWIN, PFLEGE_ART, {"zuletzt": "2026-04-18"})
+    mit = await reinigung(2)
+    assert mit["angaben"] == {"gereinigt_am": "2026-04-18"}
+    assert mit["status"] == "unauffaellig"
+
+
 async def test_heizraum_fuehler_geht_in_den_abgaswaechter(hass, anlage):
     """Mit gewähltem Fühler Heizraum trägt jeder gültige Takt die Raumluft ein."""
     from homeassistant.util import dt as dt_util

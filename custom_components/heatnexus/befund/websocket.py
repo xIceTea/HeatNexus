@@ -14,7 +14,7 @@ from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
 from ..rechte import darf_lesen
 from ..registrierung import geraetename
-from . import entitaetskennung, haus, pflege, quellenziele
+from . import entitaetskennung, haus, pflege, quellenziele, waermepumpelauf
 from .laufzeit import QUELLE, Sammler, befund_holen, quelle_entitaet, unique_id
 
 NACHT_EINTRAEGE = 8
@@ -85,9 +85,11 @@ def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str,
             eingabe = {"art": "datum", "entity": datum, "pflege": pflege_art}
             # Nach gezählter Laufzeit setzt die Karte auch den Rest und bucht die Erledigung.
             basis = kennung.removesuffix("-zuletzt")
+            erledigt = register.async_get_entity_id("button", DOMAIN, f"{basis}-erledigt")
             if rest := register.async_get_entity_id("number", DOMAIN, f"{basis}-rest"):
-                erledigt = register.async_get_entity_id("button", DOMAIN, f"{basis}-erledigt")
                 eingabe |= {"rest": rest, "erledigt": erledigt}
+            elif art == "pflege_verdampfer" and erledigt:
+                eingabe["erledigt"] = erledigt
             return eingabe
     return None
 
@@ -130,6 +132,7 @@ async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
         if not _darf(hass, connection.user, sammler):
             continue
         stand = sammler.stand()
+        stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
         _entitaeten_einsetzen(hass, sammler, stand)
         await _nacht_einsetzen(hass, stand, vorhersagen)
         anlagen[anlage_id] = stand
