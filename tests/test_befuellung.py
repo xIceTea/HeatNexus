@@ -97,3 +97,23 @@ def test_der_verlauf_liefert_die_letzte_freigabe():
     ]
     assert letzter_beginn(verlauf, "Freigegeben") == START + timedelta(hours=3)
     assert letzter_beginn(verlauf[:1], "Freigegeben") is None
+
+
+async def test_der_erste_start_liest_die_aufzeichnung(recorder_mock, hass, freezer):
+    """Vor dem ersten Merken steht die letzte Befüllung nur im Verlauf von Home Assistant."""
+    from pytest_homeassistant_custom_component.components.recorder.common import (
+        async_wait_recording_done,
+    )
+
+    entity, _ = _sensor("0")
+    entity.hass, entity.entity_id = hass, "sensor.freigabe"
+    entity.async_write_ha_state = lambda: None
+    beginn = None
+    for zustand in (entity._labels[0], entity._labels[1], entity._labels[0]):
+        freezer.tick(timedelta(hours=1))
+        hass.states.async_set(entity.entity_id, zustand)
+        if zustand == entity._labels[1]:
+            beginn = hass.states.get(entity.entity_id).last_changed
+    await async_wait_recording_done(hass)
+    await entity._aus_verlauf()
+    assert _beginn(entity) == beginn.isoformat()
