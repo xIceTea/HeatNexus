@@ -68,6 +68,9 @@ export const GemeinsamMixin = (Basis) =>
         return;
       }
       titel.parentElement.insertBefore(marke, titel);
+      // Die Taste einer Klappkarte sagt, zu welcher Anlage sie gehört.
+      const falten = titel.parentElement.querySelector(".falt-taste");
+      if (falten) falten.setAttribute("aria-label", `${falten.getAttribute("aria-label")} · ${name}`);
       if (!anStelle) return;
       // Titel und Erklärung stehen einmal im gemeinsamen Kopf; die „?“ an den Feldern bleiben.
       const erklaerung = [...titel.parentElement.children].find((kind) => kind.classList.contains("fragezeichen"));

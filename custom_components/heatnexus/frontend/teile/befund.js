@@ -60,6 +60,7 @@ const TITEL = {
   pflege_asche: "Asche entleeren",
   pflege_jahresreinigung: "Jahresreinigung",
   pflege_kaminkehrer: "Kaminkehrer",
+  pflege_verdampfer: "Verdampfer zuletzt gereinigt",
   abgas: "Abgas über Kessel seit Reinigung",
   abgasverlust: "Mehrverlust Abgas",
   brennstoff: "Vorrat im Lager",
@@ -88,6 +89,9 @@ const HILFE_LAUFZEIT =
 
 const HILFE_LAUFLISTE =
   "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Neben dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Wie lange Zündphase und Ausbrand dauerten, erscheint nur, wenn die Abrufe dicht genug aufeinander folgten. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
+
+const HILFE_VERDAMPFER =
+  "Der Tag, an dem der Verdampfer zuletzt gereinigt wurde. Die Steuerung meldet dazu keinen Termin, deshalb trägst du ihn selbst ein. Laut Windhager setzen Laub und Schmutz die Lamellen zu. Die Auswertung vergleicht den Gütegrad der Wärmepumpe mit den ersten Tagen nach der Reinigung.";
 
 const HILFE_KAMINKEHRER =
   "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.";
@@ -120,6 +124,7 @@ const HILFE = {
   pflege_asche: HILFE_PFLEGE,
   pflege_jahresreinigung: HILFE_PFLEGE,
   pflege_kaminkehrer: HILFE_KAMINKEHRER,
+  pflege_verdampfer: HILFE_VERDAMPFER,
   abgas: HILFE_ABGAS,
   abgasverlust: HILFE_ABGAS,
   brennstoff: HILFE_BRENNSTOFF,
@@ -622,6 +627,7 @@ export const BefundMixin = (Basis) =>
       if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Reinigung erledigt“ sie auf das Intervall.");
       if (b.grund === "pflege") return this._t("Die Steuerung meldet keinen Restwert.");
       if (b.grund === "zuletzt") return this._t("Dafür fehlt das Datum der letzten Pflege. Es lässt sich hier nachtragen.");
+      if ((b.angaben || {}).gereinigt_am) return "";
       if ((b.angaben || {}).ueber_jahr) return this._t("Fällig in mehr als einem Jahr.");
       if ((b.angaben || {}).ruht) return this._t("Der Kessel läuft kaum. Das Datum erscheint in der Heizzeit.");
       return this._t("Sammelt noch Tage.");

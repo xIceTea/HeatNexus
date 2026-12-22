@@ -27,9 +27,14 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 
+**Wärmepumpe**
+- AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.
+
 ### Geändert
 
 **Abruf**
+- Wartung: Zählerstände, Abruf und Menüansicht sind zugeklappt und nennen im Kopf ihren Stand.
+- InfoWIN Touch: „Abruf“ nennt einen Ausfall von Modbus TCP und einen fälligen Neustart im Kopf.
 - InfoWIN Touch: HeatNexus nutzt einen laufenden Modbus-Server und fragt im Schongang öfter ab.
 - InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
 

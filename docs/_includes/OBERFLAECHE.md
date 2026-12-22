@@ -94,7 +94,9 @@ zeigen Außentemperatur, Sonne und die Räume gegen ihr Ziel. Darunter steht der
 Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 
 **Wartung.** Restlaufzeiten bis Ascheentleerung, Hauptreinigung und Wartung,
-der Brennstoff, die Zählerstände.
+der Brennstoff, die Zählerstände. Zählerstände, Abruf und Menüansicht sind
+zugeklappt und nennen im Kopf ihren Stand. Ein Tipp auf den Kopf klappt die
+Karte auf. HeatNexus merkt sich das, bis der Browser-Tab geschlossen wird.
 
 <a id="lager"></a>
 
@@ -102,7 +104,8 @@ Die Karte **Pflege** zeigt, wann Reinigung, Wartung und Entleerung fällig sind.
 Die Spur reicht vom erledigten Tag bis zur Fälligkeit. Ein Tipp auf eine Kachel
 öffnet die Liste der erledigten Tage, neueste zuerst, je mit dem Vermerk
 „automatisch“ oder „von Hand“. Dort lässt sich ein Datum nachtragen oder ein
-Tag wieder löschen.
+Tag wieder löschen. An einer AeroWIN steht dort der Tag der letzten
+Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein.
 
 Die Karte **Brennstoff** zeigt den Vorrat im Lager und daneben die Werte der
 Steuerung. Mit „Lieferung eintragen“ hält man eine Lieferung oder eine eigene
@@ -178,7 +181,12 @@ Spur den Zeitraum.
 
 Die Karte **Abruf** im Reiter „Wartung“ zeigt, wie HeatNexus die Steuerung
 abfragt. Sie nennt das [Profil](#profil-standard-oder-schongang) und wie oft
-HeatNexus Messwerte, Betriebswerte und Einstellwerte liest. An einem
+HeatNexus Messwerte, Betriebswerte und Einstellwerte liest. Zugeklappt nennt
+der Kopf das Profil und, ob Werte über Modbus TCP kommen. Ein Ausfall von
+Modbus TCP und ein fälliger Neustart des InfoWIN Touch stehen dort als
+Hinweis. Sobald ein Neustart fällig wird, öffnet sich die Karte von selbst.
+Bringt [Modbus TCP](#modbus-tcp) einen Vorteil und ist noch nicht nutzbar,
+steht in der Karte, was dafür zu tun ist. An einem
 [InfoWIN Touch](#infowin-touch) stehen dazu die gezählten Abfragen und das
 voraussichtliche Datum des Neustart-Hinweises. Eine Tabelle listet je Gerät,
 wie viele Abfragen ein Durchlauf kostet. Daran ist abzulesen, wo das
@@ -205,8 +213,8 @@ Entitäten sind ab Werk deaktiviert. Zum Nachsehen oder für eine einzelne
 Änderungen an Service- und Werksebene gehören in die Hand von Fachkundigen,
 weil falsch gesetzte Werte den Betrieb der Anlage stören können.
 
-**Öffnen.** Im Reiter „Wartung“ steht die Karte „Menüansicht“ mit einer Zeile
-je Gerät. Sie öffnet Info- und Betreiberebene wie am Bediengerät, für alle
+**Öffnen.** Im Reiter „Wartung“ steht die Karte „Menüansicht“, aufgeklappt mit
+einer Zeile je Gerät. Sie öffnet Info- und Betreiberebene wie am Bediengerät, für alle
 Nutzer. Service- und Werksebene sehen nur Administratoren; vor dem ersten
 Wechsel dorthin steht eine Warnung. Alternativ hält man den Reiter „Wartung“
 drei Sekunden gedrückt und öffnet direkt die Serviceebene. „Neu lesen“ holt die

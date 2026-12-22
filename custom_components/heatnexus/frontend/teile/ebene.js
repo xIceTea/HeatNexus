@@ -147,7 +147,7 @@ export const EbeneMixin = (Basis) =>
         });
         karte.appendChild(zeile);
       });
-      return karte;
+      return this._faltkarte(karte, { kennung: `${anlage.id}|ebene`, titel: T_TITEL, kopf: [this._faltText(this._t("Info- und Betreiberebene"))] });
     }
 
     /** Info- und Betreiberebene öffnen sich ohne Rückfrage; ein Fehler steht als Meldung. */
