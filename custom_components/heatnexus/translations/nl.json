@@ -1120,7 +1120,7 @@
         "step": {
           "confirm": {
             "title": "InfoWIN Touch stroomloos herstarten",
-            "description": "De InfoWIN Touch van **{anlage}** schrijft elke opvraging in een logboek. Volgens de telling van HeatNexus is het tot ongeveer {hinweis_mb} MB gegroeid. Raakt het geheugen op, dan blijft het scherm zwart of valt de regeling uit. Vanaf ongeveer {dringend_mb} MB volgt een dringende melding.\n\nMaak de Touch één keer stroomloos; alleen dat maakt het logboek leeg. Een ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel; volg daarbij de handleiding van de ketel. Opnieuw starten via het menu van de Touch is niet genoeg.\n\nBevestig daarna hier. HeatNexus begint dan opnieuw te tellen."
+            "description": "De InfoWIN Touch van **{anlage}** schrijft elke opvraging in een logboek. Volgens de telling van HeatNexus is het tot ongeveer {hinweis_mb} MB gegroeid. Raakt het geheugen op, dan blijft het scherm zwart of valt de regeling uit. Vanaf ongeveer {dringend_mb} MB volgt een dringende melding.\n\nMaak de Touch één keer stroomloos; alleen dat maakt het logboek leeg. Opnieuw starten via het menu van de Touch is niet genoeg.\n\nEen ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel; volg daarbij de handleiding van de ketel.\n\nBevestig daarna hier. HeatNexus begint dan opnieuw te tellen."
           }
         }
       }
@@ -1131,7 +1131,7 @@
         "step": {
           "confirm": {
             "title": "InfoWIN Touch stroomloos herstarten",
-            "description": "Het logboek van de InfoWIN Touch van **{anlage}** is volgens de telling van HeatNexus tot ongeveer {dringend_mb} MB gegroeid. Het scherm van de Touch kan nu uitvallen en blijft dan zwart. HeatNexus blijft uitlezen, dus het logboek groeit door.\n\nMaak de Touch één keer stroomloos; alleen dat maakt het logboek leeg. Een ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel; volg daarbij de handleiding van de ketel. Opnieuw starten via het menu van de Touch is niet genoeg.\n\nBevestig daarna hier. HeatNexus begint dan opnieuw te tellen."
+            "description": "Het logboek van de InfoWIN Touch van **{anlage}** is volgens de telling van HeatNexus tot ongeveer {dringend_mb} MB gegroeid. Het scherm van de Touch kan nu uitvallen en blijft dan zwart. HeatNexus blijft uitlezen, dus het logboek groeit door.\n\nMaak de Touch één keer stroomloos; alleen dat maakt het logboek leeg. Opnieuw starten via het menu van de Touch is niet genoeg.\n\nEen ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel; volg daarbij de handleiding van de ketel.\n\nBevestig daarna hier. HeatNexus begint dan opnieuw te tellen."
           }
         }
       }
@@ -1142,7 +1142,7 @@
         "step": {
           "confirm": {
             "title": "InfoWIN Touch stroomloos herstarten",
-            "description": "De InfoWIN Touch van **{anlage}** schrijft elke opvraging in een logboek. Raakt het geheugen op, dan blijft het scherm zwart of valt de regeling uit. HeatNexus heeft voor deze Touch geen opgeslagen telling. De melding over een vol logboek kan daarom te laat komen.\n\nMaak de Touch één keer stroomloos; alleen dat maakt het logboek leeg. Een ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel; volg daarbij de handleiding van de ketel. Opnieuw starten via het menu van de Touch is niet genoeg.\n\nBevestig daarna hier. HeatNexus begint dan opnieuw te tellen."
+            "description": "De InfoWIN Touch van **{anlage}** schrijft elke opvraging in een logboek. Raakt het geheugen op, dan blijft het scherm zwart of valt de regeling uit. HeatNexus heeft voor deze Touch geen opgeslagen telling. De melding over een vol logboek kan daarom te laat komen.\n\nMaak de Touch één keer stroomloos; alleen dat maakt het logboek leeg. Opnieuw starten via het menu van de Touch is niet genoeg.\n\nEen ingebouwde Touch wordt stroomloos via de hoofdschakelaar van de ketel; volg daarbij de handleiding van de ketel.\n\nBevestig daarna hier. HeatNexus begint dan opnieuw te tellen."
           }
         }
       }
