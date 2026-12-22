@@ -56,8 +56,23 @@ AUTOMATISCH = "automatisch"
 LON_AN = "an"
 LON_AUS = "aus"
 CONF_LON_GRUNDUMFANG = "lon_grundumfang"
-# Werte mit Register über Modbus TCP lesen; nur am InfoWIN Touch ab 3.1.0, ab Werk aus.
+# Werte mit Register über Modbus TCP lesen; nur am InfoWIN Touch ab 3.1.0. Gespeichert wird allein
+# „aus“: Ein Wahrheitswert stammt aus einer Beta, die ihn bei jedem Speichern schrieb, und gilt nicht.
 CONF_MODBUS = "modbus"
+MODBUS_AUS = "aus"
+# Port für Modbus TCP, etwa hinter einer Weiterleitung; ohne ihn gilt der Port vom Touch.
+CONF_MODBUS_PORT = "modbus_port"
+# Namen des Auswahlfelds: Jeder trägt in translations/ die Erklärung zu einer Lage.
+MODBUS_FELDER = (
+    CONF_MODBUS,
+    "modbus_laeuft",
+    "modbus_zugang",
+    "modbus_server_aus",
+    "modbus_server_aus_ohne_register",
+    "modbus_ohne_register",
+    "modbus_port_zu",
+    "modbus_weiterleitung",
+)
 
 # Labels aus Home Assistant als eigene Karten der Oberfläche. Leer heißt aus.
 CONF_MARKEN = "marken"

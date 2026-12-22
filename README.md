@@ -135,6 +135,8 @@ Diese Baureihen sind unterstützt:
 
 **Unterstützt:** an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. **Vorbereitet:** in der Gerätedatenbank beschrieben, noch an keiner Anlage geprüft. Geräte, die hier fehlen, erkennt HeatNexus, sobald ihre Bauart in der Gerätedatenbank steht.
 
+**Nicht auslesbar** sind Geräte ohne InfoWIN: AeroWIN Evolution, AeroWIN XP EDEL, FreshWIN, der Solarregler der SolarWIN und die REG-Standardregelung. Die BioWIN Ultegra braucht ein InfoWIN Touch.
+
 ## Installation
 
 1. Unter *Einstellungen → Marketplace* nach **HeatNexus** suchen und herunterladen. Bis Home Assistant 2026.10 heißt der Katalog HACS. Mit HACS startest du Home Assistant nach dem Herunterladen neu.

@@ -37,6 +37,8 @@ class HeatNexusSchaubildKarte extends Grundlage {
     this._anlagen = [];
     this._bindungen = [];
     this._gebaut = false;
+    // Bis zur ersten Antwort ist offen, ob es Anlagen gibt.
+    this._beantwortet = false;
     this._darstellung = {};
   }
 
@@ -222,6 +224,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
       this._anlagen = [];
       this._abrufFehler = true;
     }
+    this._beantwortet = true;
     this._gebaut = false;
     this._zeichnen();
   }
@@ -360,6 +363,8 @@ class HeatNexusSchaubildKarte extends Grundlage {
     // nicht eingelesen ist – der Satz darf das nicht vertauschen.
     if (this._abrufFehler) {
       zeile.textContent = this._t("Das Schaubild konnte nicht geladen werden.");
+    } else if (!this._beantwortet) {
+      zeile.textContent = "Das Schaubild wird geladen.";
     } else {
       zeile.textContent = this._anlagen.length
         ? "Diese Anlage gibt es nicht mehr."
