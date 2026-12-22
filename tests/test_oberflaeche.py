@@ -882,6 +882,10 @@ def test_beide_werte_werden_vor_dem_ausloesen_geschrieben(dialog):
     assert "zwei Felder: beide Werte geschrieben, dann ausgelöst" in dialog["faelle"]
 
 
+def test_die_ruhende_befuellung_nennt_ihren_letzten_beginn(dialog):
+    assert "letzte Befüllung" in dialog["faelle"]
+
+
 def test_ein_abgebrochener_dialog_schreibt_nichts(dialog):
     assert "Abbruch: kein Schreibvorgang" in dialog["faelle"]
 

@@ -733,6 +733,7 @@ export const SteuerungMixin = (Basis) =>
           zustand_wenn: lagerraum.zustand_wenn,
           symbol: "mdi:warehouse",
           frage: lagerraum.frage,
+          zuletzt: lagerraum.zuletzt,
         },
         true
       )

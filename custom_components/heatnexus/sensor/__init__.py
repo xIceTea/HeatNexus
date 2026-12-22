@@ -40,6 +40,8 @@ from .ableitungen import (
     WindhagerWarmwasserAbstandSensor,
 )
 from .anlagenzustand import anmelden as anlagenzustand_anmelden
+from .befuellung import ADRESSE as FREIGABE_BEFUELLUNG
+from .befuellung import BefuellungMerker
 from .gemeinsam import DEVICE_CLASSES, STATE_CLASS_MAP, SensorMerkmal, anzeigezahl, zahl_aus_zustand
 from .meldungen import (
     WindhagerDeviceStatusSensor,
@@ -90,7 +92,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         {
             "temperature": WindhagerTemperatureSensor,
             "sensor": WindhagerGenericSensor,
-            "enum_sensor": WindhagerEnumSensor,
+            "enum_sensor": enum_sensor,
             "string_sensor": WindhagerStringSensor,
             "error_sensor": WindhagerErrorTextSensor,
             "time_program": WindhagerTimeProgramSensor,
@@ -283,6 +285,17 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
             )
             return self._ersatzname(raw)
         return label
+
+
+class WindhagerBefuellungSensor(BefuellungMerker, WindhagerEnumSensor):
+    """`39/107` Lagerraum befüllen: Freigabe samt Beginn der letzten Befüllung."""
+
+
+def enum_sensor(coordinator: Any, device_info: dict) -> WindhagerEnumSensor:
+    """Der Auswahlsensor eines Datenpunkts; die Freigabe der Befüllung merkt sich dazu ihren Beginn."""
+    if gnmn_aus_oid(device_info.get("oid")) == FREIGABE_BEFUELLUNG:
+        return WindhagerBefuellungSensor(coordinator, device_info)
+    return WindhagerEnumSensor(coordinator, device_info)
 
 
 class WindhagerStringSensor(WindhagerEntity, SensorEntity):
