@@ -1141,8 +1141,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   // „Darstellung“: die Farbskala färbt die Spur.
   const toene = () => [...wurzel.querySelectorAll(".zp-stueck")].map((stueck) => stueck.style["--zp-ton"]).filter(Boolean);
   heute.farbskala = {};
-  for (const farbskala of ["waerme", "blaurot", "akzent"]) {
-    flaeche._vorschau = { zp_farbskala: farbskala };
+  for (const farbskala of ["waerme", "blaurot", "akzent", "eigene"]) {
+    flaeche._vorschau = { zp_farbskala: farbskala, zp_farbe_kuehl: "#123456", zp_farbe_normal: "#123456", zp_farbe_warm: "#123456" };
     flaeche._gebaut = false;
     flaeche._zeichnen();
     heute.farbskala[farbskala] = toene();

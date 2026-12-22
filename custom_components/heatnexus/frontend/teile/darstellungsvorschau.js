@@ -91,7 +91,7 @@ export const DarstellungsvorschauMixin = (Basis) =>
 
     /** Die Spur des Beispieltags in der gewählten Farbskala, mit Werten darin oder ohne. */
     _vorschaubildSpur(wert, beschriften) {
-      const grenzen = { ...skala([], "raum"), farbskala: wert("zp_farbskala") };
+      const grenzen = { ...skala([], "raum"), ...this._zpFarbwahl(wert) };
       const sprache = this._sprachcode(this._panelSprache());
       return { grenzen, sprache, spur: tagesspur(BEISPIELTAG, grenzen, { t: this._t.bind(this), jetzt: JETZT, beschriften, sprache }) };
     }

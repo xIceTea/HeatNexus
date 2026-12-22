@@ -52,6 +52,10 @@ async def test_kopfzeile_und_menuetaste_werden_gespeichert_unbekannte_abgewiesen
             "beschriftung_grund": "#ffffff",
             "beschriftung_deckkraft": "40",
             "beschriftung_schrift": "#ff69b4",
+            "zp_farbskala": "eigene",
+            "zp_farbe_kuehl": "#112233",
+            "zp_farbe_normal": "#445566",
+            "zp_farbe_warm": "#778899",
         },
     )
     assert antwort["success"], antwort
@@ -65,6 +69,12 @@ async def test_kopfzeile_und_menuetaste_werden_gespeichert_unbekannte_abgewiesen
     assert gelesen["einstellungen"]["werte_lage"] == "unter"
     assert gelesen["einstellungen"]["beschriftung_schrift"] == "#ff69b4"
     assert gelesen["einstellungen"]["beschriftung_deckkraft"] == "40"
+    assert gelesen["einstellungen"]["zp_farbskala"] == "eigene"
+    assert [gelesen["einstellungen"][f"zp_farbe_{s}"] for s in ("kuehl", "normal", "warm")] == [
+        "#112233",
+        "#445566",
+        "#778899",
+    ]
 
     for fremd in (
         {"kopf": "bunt"},
@@ -73,6 +83,7 @@ async def test_kopfzeile_und_menuetaste_werden_gespeichert_unbekannte_abgewiesen
         {"werte_lage": "daneben"},
         {"beschriftung_grund": "pink"},
         {"beschriftung_deckkraft": "101"},
+        {"zp_farbe_warm": "url(x)"},
     ):
         antwort = await _senden(
             client, type="heatnexus/anordnung/einstellungen", einstellungen=fremd

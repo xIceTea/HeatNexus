@@ -186,6 +186,7 @@ export const ZP_FARBSKALEN = [
   { schluessel: "waerme", titel: "Wärmeskala", hinweis: "Von kühl nach warm" },
   { schluessel: "akzent", titel: "Akzentfarbe", hinweis: "Ein Ton, die Stärke folgt der Temperatur" },
   { schluessel: "blaurot", titel: "Blau bis Rot", hinweis: "Blau kühl, Orange normal, Rot warm" },
+  { schluessel: "eigene", titel: "Eigene Farben", hinweis: "Drei Farben selbst wählen" },
 ];
 
 // Wie viele Temperaturen ein Puffer im Bild zeigt. Die dritte erscheint nur, wo er einen mittleren Fühler meldet.
@@ -226,6 +227,26 @@ export const BESCHRIFTUNG_FARBEN = {
   ],
 };
 
+// Die Skala „Eigene Farben“ der Zeitprogramme, von kühl nach warm; dazwischen wird gemischt.
+export const ZP_EIGENE = {
+  zp_farbe_kuehl: "#4a8fd6",
+  zp_farbe_normal: "#58b368",
+  zp_farbe_warm: "#ec8a3c",
+};
+
+export const ZP_EIGENE_FARBEN = [
+  { farbe: "#4a8fd6", titel: "Blau" },
+  { farbe: "#7cc4ee", titel: "Hellblau" },
+  { farbe: "#58b368", titel: "Grün" },
+  { farbe: "#f0c544", titel: "Gelb" },
+  { farbe: "#ec8a3c", titel: "Orange" },
+  { farbe: "#d64541", titel: "Rot" },
+  { farbe: "#9065c9", titel: "Violett" },
+];
+
+// Was als Farbe statt als Eintrag einer Liste gespeichert wird, mit dem ausgelieferten Stand.
+export const FREIE_FARBEN = { ...BESCHRIFTUNG, ...ZP_EIGENE };
+
 const MINDESTKONTRAST = 2;
 const DECKEND_AB = 50;
 
@@ -242,8 +263,8 @@ export function beschriftungLesbar(grund, schrift, deckkraft) {
   return (hell + 0.05) / (dunkel + 0.05) >= MINDESTKONTRAST;
 }
 
-/** Ob ein Wert für eine Farbe der Beschriftung taugt: `#rrggbb` oder eine Deckkraft von 0 bis 100. */
-export function beschriftungGueltig(schluessel, wert) {
+/** Ob ein Wert für eine freie Farbe taugt: `#rrggbb` oder eine Deckkraft von 0 bis 100. */
+function freieFarbeGueltig(schluessel, wert) {
   const muster = schluessel === "beschriftung_deckkraft" ? /^(100|[1-9]?[0-9])$/ : /^#[0-9a-fA-F]{6}$/;
   return typeof wert === "string" && muster.test(wert);
 }
@@ -395,7 +416,7 @@ export function darstellungWahl(einstellungen, schluessel) {
     return farbwahl(satz, hell)[schluessel];
   }
   const wert = (einstellungen || {})[schluessel] || gemerkteWahl(schluessel);
-  if (schluessel in BESCHRIFTUNG) return beschriftungGueltig(schluessel, wert) ? wert : BESCHRIFTUNG[schluessel];
+  if (schluessel in FREIE_FARBEN) return freieFarbeGueltig(schluessel, wert) ? wert : FREIE_FARBEN[schluessel];
   const stile = DARSTELLUNG[schluessel];
   if (stile.some((eintrag) => eintrag.schluessel === wert)) return wert;
   return DARSTELLUNG_STANDARD[schluessel] || stile[0].schluessel;

@@ -312,13 +312,14 @@ def test_in_der_spur_stehen_die_werte_statt_der_tabelle(durchlauf):
 
 
 def test_die_spur_folgt_der_gewaehlten_farbskala(durchlauf):
-    """Wahl unter „Darstellung“: Wärmeskala, Blau bis Rot oder Akzentfarbe."""
+    """Wahl unter „Darstellung“: Wärmeskala, Blau bis Rot, Akzentfarbe oder eigene Farben."""
     toene = durchlauf["heute"]["farbskala"]
     assert toene["waerme"] and all("--hn-waerme" in ton for ton in toene["waerme"]), toene
     assert toene["blaurot"] and all(
         any(f in ton for f in ("--hn-blau", "--hn-orange", "--hn-rot")) for ton in toene["blaurot"]
     ), toene
     assert toene["akzent"] and all("--hn-akzent" in ton for ton in toene["akzent"]), toene
+    assert any("#123456" in ton for ton in toene["eigene"]), toene
 
 
 def test_es_gibt_keine_heute_karte_und_keine_legende(durchlauf):
@@ -616,7 +617,7 @@ def test_das_zeichen_oeffnet_die_seitenleiste_oder_eine_taste_davor(durchlauf):
 def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
     """Ein Klick zeigt die Wahl als Vorschau: „Übernehmen“ speichert sie, „Verwerfen“ stellt die alte zurück."""
     darstellung = durchlauf["darstellung"]
-    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 3]
+    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 4]
     assert darstellung["anfangs"][1:] == [
         ["dunkel"],
         ["standard"],
@@ -2249,8 +2250,9 @@ def test_die_farben_der_beschriftung_stehen_als_felder_im_fenster(durchlauf):
         "knopf": "Zurücksetzen",
         "warnung": {"anfangsLesbar": True, "gleich": False, "dunkelAufHell": True},
         "name": {"titel": "Gelb", "aria": "Schriftfarbe: Gelb"},
-        "leisten": 2,
-        "eigene": [1, 1],
+        # Zwei für die Beschriftung, drei für die eigene Farbskala.
+        "leisten": 5,
+        "eigene": [1, 1, 1, 1, 1],
         "anfangs": ["#ffffff"],
         "nachKlick": ["#ffd166"],
         "vorschau": "#ffd166",

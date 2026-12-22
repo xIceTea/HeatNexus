@@ -738,7 +738,8 @@ export const ZeitprogrammeMixin = (Basis) =>
 
   /** Skala, Wertebereich und gewählte Farbskala eines Programms. */
   _zpGrenzen(bloecke, programm) {
-    return { ...skala(bloecke, programm.art), bereich: wertebereich(programm), farbskala: this._stilwahl("zp_farbskala") };
+    const farben = this._zpFarbwahl((schluessel) => this._stilwahl(schluessel));
+    return { ...skala(bloecke, programm.art), bereich: wertebereich(programm), ...farben };
   }
 
   /**
