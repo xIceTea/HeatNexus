@@ -209,7 +209,8 @@ export const BefundKachelMixin = (Basis) =>
         if (b.stufe === "vorlaeufig") zeile.appendChild(knoten("span", "befund-kachelstufe", this._befundStufe(b.stufe)));
         kachel.appendChild(zeile);
       }
-      const spur = this._befundSpur(b);
+      // Die Läufe stehen schon da, bevor genug Heiztage für ein Ergebnis zusammen sind.
+      const spur = leer ? this._spurLaeufe(b) : this._befundSpur(b);
       if (spur) {
         kachel.appendChild(this._befundSpurKnoten(spur, { taste: kachel, tasten: spurTasten }));
         // Eine breite Kachel hat Platz für den Zeitraum; die Mitte der Achse bleibt dem Fenster.
@@ -270,8 +271,7 @@ export const BefundKachelMixin = (Basis) =>
     _befundSpur(b) {
       const a = b.angaben || {};
       const laeufe = this._spurLaeufe(b);
-      // Die Läufe stehen schon da, bevor genug Heiztage für ein Ergebnis zusammen sind.
-      if (laeufe || this._befundLeer(b)) return laeufe;
+      if (laeufe) return laeufe;
       if (b.art === "raeume" && a.je_raum) return this._spurRaeume(a.je_raum);
       if (b.art === "naechte" && (a.naechte || []).length) return this._spurNaechte(a.naechte);
       if (b.art === "heizgrenze" && b.wert !== null && b.wert !== undefined) return this._spurHeizgrenze(b);

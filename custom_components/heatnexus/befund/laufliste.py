@@ -88,8 +88,12 @@ def _takt(
 
 def laufender(coordinator: Any, archiv: Archiv, prefix: str) -> list[Any] | None:
     """Der Lauf, der gerade brennt, oder `None`."""
+    if prefix not in archiv.lauf_offen:
+        return None
     adresse = PHASE if im_abruf(coordinator, prefix, PHASE) else LEISTUNG
-    return archiv.laufender(prefix, dt_util.now(), lauf_luecke(_abstand(coordinator, prefix, adresse)))
+    return archiv.laufender(
+        prefix, dt_util.now(), lauf_luecke(_abstand(coordinator, prefix, adresse))
+    )
 
 
 def zaehlernamen(coordinator: Any, prefix: str) -> tuple[tuple[str, str], ...]:

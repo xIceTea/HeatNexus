@@ -38,7 +38,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
 - Auswertung: „Laufzeit je Start“ heißt „Brennerläufe“, die Kachel ist breit und zeigt die letzten Läufe.
-- Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Gruppen ohne Ergebnis stehen hinten.
+- Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
 
 ### Behoben
