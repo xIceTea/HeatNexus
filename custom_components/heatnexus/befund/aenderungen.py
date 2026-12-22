@@ -138,8 +138,10 @@ def softwaretage(archiv: Any, prefix: str) -> list[list[str]]:
 
 def software_vermerken(
     hass: HomeAssistant, entry: Any, coordinator: Any, archiv: Any, zeit: datetime
-) -> None:
-    """Einen Softwarewechsel in Archiv und Logbuch schreiben."""
+) -> bool:
+    """Einen Softwarewechsel in Archiv und Logbuch schreiben; wahr, wenn sich der gemerkte Stand ändert."""
+    vorher = dict(archiv.software)
     for adresse, alt, neu in softwarewechsel(coordinator, archiv):
         archiv.umstellen(zeit, adresse, neu, SOFTWARE, alt)
         software_ins_logbuch(hass, entry, coordinator, adresse, alt, neu)
+    return archiv.software != vorher

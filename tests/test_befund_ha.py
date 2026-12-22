@@ -2350,17 +2350,23 @@ async def test_neue_software_steht_einmal_im_logbuch(hass, anlage, monkeypatch):
     oids = sammler.coordinator.data["oids"]
     modul = PREFIX.rsplit("/", 1)[0]
     adressen = [f"{modul}/{fkt}/4/92/0" for fkt in (0, 1)]
-    jetzt = dt_util.now()
+    gespeichert = []
+    monkeypatch.setattr(sammler, "speichern", lambda: gespeichert.append(1))
+    jetzt = dt_util.now().replace(minute=2)
     for schritt, fassung in enumerate(("V 3.40", None, "-.-", "V 3.40")):
         oids |= dict.fromkeys(adressen, fassung)
         await sammler.messen(jetzt + timedelta(minutes=5 * schritt))
     assert eintraege == []
+    assert len(gespeichert) == 1, (
+        "der erste Stand muss einen Neustart vor der vollen Stunde überstehen"
+    )
 
     sammler.archiv = type(sammler.archiv).aus_dict(
         json.loads(json.dumps(sammler.archiv.als_dict()))
     )
     oids |= dict.fromkeys(adressen, "V 3.43")
     await sammler.messen(jetzt + timedelta(minutes=30))
+    assert len(gespeichert) == 2
     await sammler.messen(jetzt + timedelta(minutes=35))
     (eintrag,) = eintraege
     assert "V 3.40" in eintrag[2] and "V 3.43" in eintrag[2]
