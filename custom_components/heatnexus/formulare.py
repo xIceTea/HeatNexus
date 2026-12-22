@@ -45,6 +45,7 @@ from .const import (
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MODBUS,
+    CONF_MODBUS_PORT,
     CONF_MODULPUMPE,
     CONF_PANEL,
     CONF_STROMTARIF,
@@ -72,6 +73,8 @@ from .const import (
     MARKEN_MAX_KARTEN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
+    MODBUS_AUS,
+    MODBUS_FELDER,
     STANDARD_PORT,
     UEBERSTEUERUNG_DAUER_STANDARD,
     UPDATE_INTERVAL,
@@ -267,6 +270,40 @@ def lon_wahl(wert: object) -> bool | None:
 def _lon_feldwert(gespeichert: object) -> str:
     """Der Wert des Felds zu einer gespeicherten Wahl."""
     return {True: LON_AN, False: LON_AUS}.get(lon_wahl(gespeichert), AUTOMATISCH)
+
+
+def modbus_felder(gespeichert: Mapping[str, Any], zustand: Mapping[str, Any]) -> dict:
+    """Wahl und Port zu Modbus TCP; der Name des Wahlfelds trägt die Erklärung zum Zustand."""
+    aus = gespeichert.get(CONF_MODBUS) == MODBUS_AUS
+    feld = CONF_MODBUS
+    if not aus:
+        lage = "laeuft" if zustand["liest"] else zustand["grund"]
+        feld = name if (name := f"{CONF_MODBUS}_{lage}") in MODBUS_FELDER else CONF_MODBUS
+    return {
+        vol.Required(feld, default=MODBUS_AUS if aus else AUTOMATISCH): SelectSelector(
+            SelectSelectorConfig(
+                options=[AUTOMATISCH, MODBUS_AUS],
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key="modbus",
+            )
+        ),
+        vol.Optional(
+            CONF_MODBUS_PORT,
+            description={"suggested_value": gespeichert.get(CONF_MODBUS_PORT)},
+        ): port_feld(),
+    }
+
+
+def modbus_lesen(gespeichert: Mapping[str, Any], eingabe: dict[str, Any]) -> None:
+    """Die Wahl unter ihrem einen Schlüssel ablegen; ohne Feld bleibt, was gespeichert ist."""
+    gewaehlt = [eingabe.pop(feld, None) for feld in MODBUS_FELDER]
+    wahl = next((w for w in gewaehlt if w), None)
+    if wahl is not None:
+        eingabe[CONF_MODBUS] = wahl
+        return
+    for schluessel in (CONF_MODBUS, CONF_MODBUS_PORT):
+        if schluessel in gespeichert:
+            eingabe[schluessel] = gespeichert[schluessel]
 
 
 def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol.Schema:
@@ -470,7 +507,6 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         CONF_WRITABLE_ADVANCED: bool(raw.get(CONF_WRITABLE_ADVANCED, False)),
         CONF_ZEITWERTE: bool(raw.get(CONF_ZEITWERTE, False)),
         CONF_LON_GRUNDUMFANG: bool(raw.get(CONF_LON_GRUNDUMFANG, True)),
-        CONF_MODBUS: bool(raw.get(CONF_MODBUS, False)),
         # Kennungen der abgeleiteten Werte, die eingeschaltet sein sollen.
         CONF_ZUSATZWERTE: [str(k) for k in raw.get(CONF_ZUSATZWERTE, [])][:200],
         CONF_KESSELART: kesselart if kesselart in KESSELARTEN else KESSELART_AUTO,
@@ -482,6 +518,10 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
     # „Automatisch“ hat keinen Schlüssel; gespeichert wird nur eine Abweichung.
     if (lon := lon_wahl(raw.get(CONF_LON))) is not None:
         ergebnis[CONF_LON] = lon
+    if raw.get(CONF_MODBUS) == MODBUS_AUS:
+        ergebnis[CONF_MODBUS] = MODBUS_AUS
+    if port := raw.get(CONF_MODBUS_PORT):
+        ergebnis[CONF_MODBUS_PORT] = int(port)
     if CONF_UPDATE_INTERVAL in raw:
         ergebnis[CONF_UPDATE_INTERVAL] = int(raw[CONF_UPDATE_INTERVAL])
     if CONF_DASHBOARD in raw:

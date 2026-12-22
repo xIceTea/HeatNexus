@@ -12,6 +12,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Abruf**
 - InfoWIN Touch: Die Karte „Abruf“ nennt die Zahl der Werte über Modbus TCP.
+- InfoWIN Touch: Ein weitergeleiteter Port lässt sich unter „Port für Modbus TCP“ eintragen.
 
 **Home Assistant**
 - HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
@@ -29,6 +30,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 **Abruf**
+- InfoWIN Touch: HeatNexus nutzt einen laufenden Modbus-Server und fragt im Schongang öfter ab.
 - InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
 
 **Einrichtung**

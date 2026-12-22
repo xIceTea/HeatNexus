@@ -29,6 +29,7 @@ from .const import (
     CONF_LON,
     CONF_LON_GRUNDUMFANG,
     CONF_MODBUS,
+    CONF_MODBUS_PORT,
     CONF_MODULPUMPE,
     CONF_PROFIL,
     CONF_SYSTEMS,
@@ -40,6 +41,7 @@ from .const import (
     DEFAULT_USERNAME,
     DISCOVERY_MAX_AGE_DAYS,
     DOMAIN,
+    MODBUS_AUS,
     SUBEINTRAG_AUTOMATIK,
     UPDATE_INTERVAL,
 )
@@ -86,7 +88,8 @@ def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dic
         # `None` heißt automatisch: Der Client entscheidet nach der Erkennung.
         "lon": lon_wahl(je_anlage.get(CONF_LON)),
         "lon_grundumfang": bool(je_anlage.get(CONF_LON_GRUNDUMFANG, True)),
-        "modbus": bool(je_anlage.get(CONF_MODBUS, False)),
+        "modbus": je_anlage.get(CONF_MODBUS) != MODBUS_AUS,
+        "modbus_port": je_anlage.get(CONF_MODBUS_PORT),
         "update_interval": int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
         "username": system.get(CONF_USERNAME) or DEFAULT_USERNAME,
         # Aufgelöst, nicht „auto": Sonst läse die Wahl von „auto" auf die
