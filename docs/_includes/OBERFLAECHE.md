@@ -96,7 +96,7 @@ Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 **Wartung.** Restlaufzeiten bis Ascheentleerung, Hauptreinigung und Wartung,
 der Brennstoff, die Zählerstände. Zählerstände, Abruf und Menüansicht sind
 zugeklappt und nennen im Kopf ihren Stand. Ein Tipp auf den Kopf klappt die
-Karte auf. HeatNexus merkt sich das, bis der Browser-Tab geschlossen wird.
+Karte auf. So bleibt sie, bis der Browser-Tab geschlossen wird.
 
 <a id="lager"></a>
 
