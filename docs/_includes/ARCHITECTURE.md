@@ -48,12 +48,15 @@ Menü-Erkennung, LON-Adressraum — bauen ihre Beschreibung über
 1. **Cache** – RAM (Reload) → Platte (`Store`, Neustart) → vollständige Discovery.
    Verworfen wird der Stand bei geändertem Umfang (Bedienebenen, Zugang,
    Schalter), bei einem Alter über 30 Tagen oder durch die Aktion
-   `heatnexus.rediscover`. Eine **neue Fassung der Integration verwirft ihn
-   bewusst nicht**: Das kostete nach jeder Aktualisierung einen vollen Neuabzug
-   von 30 bis 120 Sekunden. Der gespeicherte Stand wird sofort hergestellt, ein
-   vollständiger Abzug läuft im Hintergrund nach und ergänzt, was neu ist.
-   Deskriptoren laufen beim Wiederherstellen durch `helpers.messgroesse` –
-   geänderte Einheiten und Geräteklassen wirken damit ohne Neuabzug, eine
+   `heatnexus.rediscover`.
+
+   Eine **neue Fassung der Integration verwirft ihn bewusst nicht**: Das kostete
+   nach jeder Aktualisierung einen vollen Neuabzug von 30 bis 120 Sekunden. Der
+   gespeicherte Stand wird sofort hergestellt, ein vollständiger Abzug läuft im
+   Hintergrund nach und ergänzt, was neu ist.
+
+   Deskriptoren laufen beim Wiederherstellen durch `helpers.messgroesse`.
+   Geänderte Einheiten und Geräteklassen wirken damit ohne Neuabzug, eine
    geänderte Plattformauflösung nicht.
 2. **Discovery** – `/1` liefert Knoten und Funktionen. Je Funktion entstehen
    Entities aus den kuratierten Tabellen der Gerätemodule (`geraete/`) und aus
@@ -140,21 +143,23 @@ ist das nicht der Fall.
 
 Das Paket `schema/` setzt das Schaubild aus **SVG-Dateien** in `anlagenteile/`
 zusammen und übergibt es als `data:`-URL an eine `picture-elements`-Karte; die
-Live-Werte liegen als eigene Marken darüber. Jede Datei zeichnet ein Bauteil in
-ein Feld von 200 × 392 mit der Mitte bei x = 100, dem Vorlauf auf y = 92 und dem
-Rücklauf auf y = 318. Farben stehen darin als Platzhalter
-({% raw %}`{{korpus}}`, `{{glut}}`{% endraw %}, …) und werden beim
-Zusammensetzen eingesetzt; Kennungen bekommen je
-Anlagenteil einen eigenen Präfix, damit zwei Puffer sich nicht denselben Verlauf
-teilen. Fehlt eine Datei, greift eine schlichte gezeichnete Ersatzform.
+Live-Werte liegen als eigene Marken darüber.
+
+Jede Datei zeichnet ein Bauteil in ein Feld von 200 × 392 mit der Mitte bei
+x = 100, dem Vorlauf auf y = 92 und dem Rücklauf auf y = 318. Farben stehen darin
+als Platzhalter ({% raw %}`{{korpus}}`, `{{glut}}`{% endraw %}, …) und werden beim
+Zusammensetzen eingesetzt. Kennungen bekommen je Anlagenteil einen eigenen
+Präfix, damit zwei Puffer sich nicht denselben Verlauf teilen. Fehlt eine Datei,
+greift eine schlichte gezeichnete Ersatzform.
 
 Für den Kessel entscheidet die **Kesselart** über die Datei
-(`kessel-<art>.svg`, Rückfall `kessel.svg`). Sie gilt je Kessel. Die Option
-`kesselart` einer Steuerung gilt für deren Kessel; steht sie auf „automatisch",
-wird die Art aus dem Funktionstyp, dem gemeldeten Brennstoff (`38/126`,
-`38/127`) und sonst aus dem Funktionsnamen abgeleitet. Zwei Kessel einer Anlage,
-etwa Pellets und Scheitholz, werden so verschieden gezeichnet. Die
-Kesselart wirkt **nur auf die Zeichnung** – sie steht bewusst nicht im
+(`kessel-<art>.svg`, Rückfall `kessel.svg`). Sie gilt je Kessel, zwei Kessel
+einer Anlage werden also verschieden gezeichnet. Die Option `kesselart` einer
+Steuerung gilt für deren Kessel; steht sie auf „automatisch“, wird die Art aus
+dem Funktionstyp, dem gemeldeten Brennstoff (`38/126`, `38/127`) und sonst aus
+dem Funktionsnamen abgeleitet.
+
+Die Kesselart wirkt **nur auf die Zeichnung**. Sie steht bewusst nicht im
 Umfangs-Fingerabdruck, ein Wechsel liest die Anlage also nicht neu ein.
 
 `schema/` importiert nichts aus Home Assistant und ist ohne HA testbar.
@@ -277,8 +282,9 @@ Einstellwerte in `slow` statt in `normal`, außer Werten, die die Steuerung selb
 umstellt, und den Werten von Thermostat und Automatik. Am InfoWIN Touch zählt
 `protokoll.py` die Abfragen; im Schongang streckt es den Abstand nach der
 gewählten Laufzeit, und die Klassen laufen fest in jedem 1., 4. und 30. Durchlauf.
-Nach jedem Schreiben liest der Coordinator den Wert samt Gruppe nach. Die Menüansicht
-liest in einer eigenen Sitzung, außerhalb des Abrufplans.
+
+Nach jedem Schreiben liest der Coordinator den Wert samt Gruppe nach. Die
+Menüansicht liest in einer eigenen Sitzung, außerhalb des Abrufplans.
 
 ### Blöcke und Ausfall
 

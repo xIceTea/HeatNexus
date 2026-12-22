@@ -17,20 +17,25 @@ Integration erst installieren zu müssen.
 
 **Übersicht.** Oben steht das Anlagenschaubild mit den wichtigsten
 Temperaturen, etwa der Kesseltemperatur, den Temperaturen im Puffer und dem
-Vorlauf der Heizkreise. Oben im Systemstatus zeigen Plaketten, ob die Anlage in Ordnung ist
-und wie die Verbindung zur Steuerung steht. Ein Sonderbetrieb des Kessels wie
-Serviceausbrand oder Kaminkehrer erscheint dort ebenso wie eine Meldung, sobald
-die Steuerung nicht erreichbar ist. Für Automationen meldet der Sensor
-**Anlagenzustand** je Steuerung Störung, Sonderbetrieb und Ausfall. Daneben
-steht der Systemstatus mit Betriebszustand, Außentemperatur, Brennstoff,
-Vorratsbehälter und den Restlaufzeiten. Jeder Wert steht nur einmal auf der
-Seite, deshalb fehlt im Systemstatus, was das Schaubild schon zeigt. Unter
-„Anordnung“ ordnest du die Zeilen und Erzeuger des Systemstatus je Anlage mit den
-Pfeilen oder durch Ziehen. Am Handy steht das Schaubild ganz oben.
+Vorlauf der Heizkreise.
+
+Daneben steht der Systemstatus mit Betriebszustand, Außentemperatur, Brennstoff,
+Vorratsbehälter und den Restlaufzeiten. Was das Schaubild schon zeigt, fehlt dort,
+denn jeder Wert steht nur einmal auf der Seite. Plaketten zeigen, ob die Anlage in
+Ordnung ist und wie die Verbindung zur Steuerung steht. Auch ein Sonderbetrieb des
+Kessels wie Serviceausbrand oder Kaminkehrer erscheint dort, ebenso eine Meldung,
+sobald die Steuerung nicht erreichbar ist. Für Automationen
+meldet der Sensor **Anlagenzustand** je Steuerung Störung, Sonderbetrieb und
+Ausfall.
+
 Der Schnellzugriff zeigt ohne eigene Wahl bis zu zwölf Tasten der Anlage, darunter
-Kaminkehrer, Reinigung und Warmwasser laden. Unter „Anordnung“ wählst du mit „+ Taste“
-je Anlage selbst aus, welche Tasten dort erscheinen, und ordnest sie mit den Pfeilen
-oder durch Ziehen. „Standard wiederherstellen“ im selben Fenster verwirft die eigene Wahl.
+Kaminkehrer, Reinigung und Warmwasser laden.
+
+Unter „Anordnung“ passt du die Seite je Anlage an. Die Zeilen und Erzeuger des
+Systemstatus ordnest du mit den Pfeilen oder durch Ziehen, ebenso die Tasten des
+Schnellzugriffs. Mit „+ Taste“ wählst du aus, welche Tasten dort erscheinen.
+„Standard wiederherstellen“ im selben Fenster verwirft die eigene Wahl. Am Handy
+steht das Schaubild ganz oben.
 
 <a id="im-blick"></a>
 
@@ -108,14 +113,16 @@ Tag wieder löschen. An einer AeroWIN steht dort der Tag der letzten
 Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein.
 
 Die Karte **Brennstoff** zeigt den Vorrat im Lager und daneben die Werte der
-Steuerung. Mit „Lieferung eintragen“ hält man eine Lieferung oder eine eigene
-Befüllung fest: Menge, auf Wunsch der Rest davor, Preis, Lieferant und
-Liefertag. Führt das Lager Tonnen, lässt sich die Menge auch in Säcken angeben,
-mit 15 kg, 12,5 kg oder eigenem Gewicht je Sack. „Vorrat zählen“ trägt ein, was
-gerade im Lager liegt. Aus Rest und gezähltem Vorrat ergibt sich der
-tatsächliche Verbrauch. Ein Tipp auf die Kachel öffnet die Lieferungen, neueste
-zuerst, mit Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je
-Kalenderjahr, gesamt und je Einheit.
+Steuerung. Ein Tipp auf die Kachel öffnet die Lieferungen, neueste zuerst, mit
+Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je Kalenderjahr,
+gesamt und je Einheit.
+
+- **Lieferung eintragen:** hält eine Lieferung oder eine eigene Befüllung fest, mit
+  Menge, auf Wunsch dem Rest davor, Preis, Lieferant und Liefertag. Führt das Lager
+  Tonnen, lässt sich die Menge auch in Säcken angeben, mit 15 kg, 12,5 kg oder
+  eigenem Gewicht je Sack.
+- **Vorrat zählen:** trägt ein, was gerade im Lager liegt. Aus Rest und gezähltem
+  Vorrat ergibt sich der tatsächliche Verbrauch.
 
 An einem Kessel oder Ofen, der als Wärmequelle eingerichtet ist, steht in der
 Karte Brennstoff je Sackgröße eine Taste. Ein Tipp bucht einen eingefüllten
@@ -128,16 +135,18 @@ und „Reinigung erledigt“ setzt den Rest wieder auf das Intervall.
 
 **Zeitprogramme.** Oben zeigt der Streifen „Heute“ je Heizkreis, Warmwasser und
 Puffer den heutigen Tag des geltenden Programms. Rechts stehen der Wert von jetzt
-und der nächste Wechsel. Darunter steht je Anlagenteil eine Karte. Das geltende
-Programm erscheint groß als Wochenraster mit Blöcken wie „Mo–Fr“ und „Sa, So“, die
-Werte stehen im Balken. Die übrigen Programme zeigen ihren heutigen Tag als
-schmalen Balken. Gleiche Temperaturen haben überall dieselbe Farbe; die Legende
-steht unter dem Streifen. Bearbeitet wird in Blöcken und gespeichert als ganzes
-Programm — so, wie die Anlage es führt.
-„Aktivieren“ stellt die zugehörige Auswahl nach einer Rückfrage auf dieses Programm.
-Beim Bearbeiten lässt sich eine eigene Bezeichnung wie „Übergangszeit“ vergeben.
-Sie steht hinter dem Namen des Programms. In der Leseansicht ist die Zeile
-hervorgehoben, die gerade gilt.
+und der nächste Wechsel. Gleiche Temperaturen haben überall dieselbe Farbe; die
+Legende steht unter dem Streifen.
+
+Darunter steht je Anlagenteil eine Karte. Das geltende Programm erscheint groß als
+Wochenraster mit Blöcken wie „Mo–Fr“ und „Sa, So“, die Werte stehen im Balken, und
+die gerade geltende Zeile ist hervorgehoben. Die übrigen Programme zeigen ihren
+heutigen Tag als schmalen Balken. „Aktivieren“ stellt die zugehörige Auswahl nach
+einer Rückfrage auf dieses Programm.
+
+Bearbeitet wird in Blöcken und gespeichert als ganzes Programm, so wie die Anlage
+es führt. Dabei lässt sich eine eigene Bezeichnung wie „Übergangszeit“ vergeben.
+Sie steht hinter dem Namen des Programms.
 
 <a id="automatik"></a>
 
@@ -183,9 +192,10 @@ Oben in der Karte stehen die Kennwerte mit Hinweis, je mit Ort und kurzem
 Grund. Ein Tipp auf eine Zeile führt zur Kachel. Einen Hinweis kannst du für
 deinen Benutzer ausblenden; er zählt dann nicht mehr mit, bis du ihn unter
 „ausgeblendet“ wieder zeigst. Sobald der Hinweis nicht mehr ansteht, endet das
-Ausblenden, und ein späterer Hinweis erscheint wie neu. Unter „Ansicht
-bearbeiten“ stellst du Kacheln breiter oder schmaler. Eine breite Kachel nennt
-unter der Spur den Zeitraum; „Brennerläufe“ ist von Anfang an breit.
+Ausblenden, und ein späterer Hinweis erscheint wie neu.
+
+Unter „Ansicht bearbeiten“ stellst du Kacheln breiter oder schmaler. Eine breite
+Kachel nennt unter der Spur den Zeitraum; „Brennerläufe“ ist von Anfang an breit.
 
 ### So rechnet die Auswertung
 
@@ -211,19 +221,23 @@ Die Hilfe an den Kacheln sagt, was ein Wert bedeutet. Hier steht, wie er entsteh
 
 Die Karte **Abruf** im Reiter „Wartung“ zeigt, wie HeatNexus die Steuerung
 abfragt. Sie nennt das [Profil](#profil-standard-oder-schongang) und wie oft
-HeatNexus Messwerte, Betriebswerte und Einstellwerte liest. Zugeklappt nennt
-der Kopf das Profil und, ob Werte über Modbus TCP kommen. Ein Ausfall von
-Modbus TCP und ein fälliger Neustart des InfoWIN Touch stehen dort als
+HeatNexus Messwerte, Betriebswerte und Einstellwerte liest.
+
+Zugeklappt nennt der Kopf das Profil und, ob Werte über Modbus TCP kommen. Ein
+Ausfall von Modbus TCP und ein fälliger Neustart des InfoWIN Touch stehen dort als
 Hinweis. Sobald ein Neustart fällig wird, öffnet sich die Karte von selbst.
-Bringt [Modbus TCP](#modbus-tcp) einen Vorteil und ist noch nicht nutzbar,
-steht in der Karte, was dafür zu tun ist. An einem
-[InfoWIN Touch](#infowin-touch) stehen dazu die gezählten Abfragen und das
-voraussichtliche Datum des Neustart-Hinweises. Eine Tabelle listet je Gerät,
-wie viele Abfragen ein Durchlauf kostet. Daran ist abzulesen, wo das
-Abschalten nicht gebrauchter Entitäten am meisten spart. Darunter steht, wie
-oft heute eine neue Sitzung der [Menüansicht](#ebene-auf-zeit) begann, auch
-nach „Schließen“; die Rückkehr in eine laufende Sitzung zählt nicht. Zu Beginn
-jeder Sitzung fragt HeatNexus alle Menüs des Geräts einmal ab.
+
+Aufgeklappt steht darin außerdem:
+
+- **[Modbus TCP](#modbus-tcp):** was zu tun ist, wenn es einen Vorteil bringt und
+  noch nicht nutzbar ist.
+- **[InfoWIN Touch](#infowin-touch):** die gezählten Abfragen und das
+  voraussichtliche Datum des Neustart-Hinweises.
+- **Tabelle je Gerät:** wie viele Abfragen ein Durchlauf kostet. Daran ist
+  abzulesen, wo das Abschalten nicht gebrauchter Entitäten am meisten spart.
+- **[Menüansicht](#ebene-auf-zeit):** wie oft heute eine neue Sitzung begann, auch
+  nach „Schließen“; die Rückkehr in eine laufende Sitzung zählt nicht. Zu Beginn
+  jeder Sitzung fragt HeatNexus alle Menüs des Geräts einmal ab.
 
 An einem InfoWIN Touch mit Software 2.x lassen sich dort im Abschnitt
 „Sparbestand“ Thermostat, Automatik, Auswertung und Brennstoff abwählen. Eine
@@ -266,17 +280,22 @@ die Ansicht verlassen, fragt die Sitzung nichts mehr ab. Hat die Anlage mehrere
 Geräte, wechselt man oben über eine Leiste zum nächsten.
 
 **Ändern.** Einstellwerte der Betreiberebene ändern alle Nutzer, die der
-Serviceebene nur Administratoren. Werte der Infoebene lassen sich nur lesen.
-Ein Tipp auf einen Wert öffnet die Eingabe mit dem Bereich, den die Steuerung
-erlaubt, und eine Rückfrage nennt den bisherigen und den neuen Wert. Danach
-liest HeatNexus den Wert zurück, und jede Änderung steht mit dem Benutzer im
-Logbuch. Lehnt die Steuerung einen Wert ab, nennt die Meldung ihren Grund.
-Meldet die Steuerung den neuen Wert beim Zurücklesen nicht, steht am Wert
-„Nicht bestätigt“, bis HeatNexus ihn neu liest. Nur lesbar bleiben Werte mit
-Schreibschutz der Steuerung, Werte, für die die Steuerung keinen Bereich nennt,
-und die Werte des Estrichprogramms. Die Werksebene ist in der Sitzung ganz nur
-lesbar und trägt dafür das Abzeichen „Nur lesen“. Eine Entität desselben Werts
-zeigt die Änderung mit ihrem nächsten Abruf.
+Serviceebene nur Administratoren. Ein Tipp auf einen Wert öffnet die Eingabe mit
+dem Bereich, den die Steuerung erlaubt, und eine Rückfrage nennt den bisherigen
+und den neuen Wert.
+
+Danach liest HeatNexus den Wert zurück, und jede Änderung steht mit dem Benutzer
+im Logbuch. Lehnt die Steuerung einen Wert ab, nennt die Meldung ihren Grund.
+Meldet sie den neuen Wert beim Zurücklesen nicht, steht am Wert „Nicht
+bestätigt“, bis HeatNexus ihn neu liest. Eine Entität desselben Werts zeigt die
+Änderung mit ihrem nächsten Abruf.
+
+Nur lesbar bleiben:
+
+- Werte der Infoebene
+- Werte mit Schreibschutz der Steuerung oder ohne Bereichsangabe
+- die Werte des Estrichprogramms
+- die ganze Werksebene; sie trägt dafür das Abzeichen „Nur lesen“
 
 **Dauer.** Die Sitzung endet mit „Schließen“ in der letzten offenen Ansicht,
 15 Minuten nachdem die Ansicht verlassen wurde, und spätestens 60 Minuten nach

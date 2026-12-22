@@ -271,19 +271,23 @@ Am Touch folgt in der Einrichtung nach der Anmeldung der Schritt „Abruf
 festlegen“. Eine Liste verbindet Profil und Laufzeit: Schongang mit 7, 14, 30,
 60 oder 120 Tagen bis zum Hinweis, empfohlen sind 60 Tage, oder Standard. Jede
 Zeile nennt, wie oft HeatNexus damit Messwerte, Betriebswerte und Einstellwerte
-liest. Vor dem ersten Einlesen schätzt HeatNexus diese Zahlen aus den
-Funktionen der Anlage. Dieselbe Liste steht später unter *Konfigurieren →
-Steuerung*, dann mit den gezählten Werten der Anlage, den bisher gezählten
-Abfragen und dem Datum des Hinweises.
+liest. Vor dem ersten Einlesen sind diese Zahlen aus den Funktionen der Anlage
+geschätzt.
+
+Dieselbe Liste steht später unter *Konfigurieren → Steuerung*, dann mit den
+gezählten Werten der Anlage, den bisher gezählten Abfragen und dem Datum des
+Hinweises.
 
 Im Schongang wählt man die Laufzeit, und der Abstand der Durchläufe folgt.
 HeatNexus streckt ihn so weit, dass die gezählten Abfragen bis zum gewählten
-Tag unter der Schwelle des Hinweises bleiben. Messwerte liest HeatNexus dann in
-jedem Durchlauf, Betriebswerte in jedem vierten und Einstellwerte in jedem
-dreißigsten. Das Abfrageintervall gilt dabei nur als Untergrenze. Je kürzer die
-Laufzeit, desto frischer sind die Werte: 14 statt 60 Tage machen sie rund
-viermal so frisch. Der Abstand wächst höchstens auf eine Stunde. Reicht das für
-die gewählte Laufzeit nicht, nennt die Liste, wie viele Tage erreichbar sind.
+Tag unter der Schwelle des Hinweises bleiben. Das Abfrageintervall gilt dabei nur
+als Untergrenze. Messwerte liest HeatNexus dann in jedem Durchlauf,
+Betriebswerte in jedem vierten und Einstellwerte in jedem dreißigsten.
+
+Je kürzer die Laufzeit, desto frischer sind die Werte: 14 statt 60 Tage machen
+sie rund viermal so frisch. Der Abstand wächst höchstens auf eine Stunde. Reicht
+das für die gewählte Laufzeit nicht, nennt die Liste, wie viele Tage erreichbar
+sind.
 
 Einrichtung, Einlesen, Schreiben und Nachlesen zählen mit, strecken den
 Abstand aber nicht. Einen Wert, der in Home Assistant gestellt wird, liest
@@ -358,19 +362,21 @@ Geräteseite öffnet dieselben Angaben wieder, „Löschen" entfernt sie.
 Je Quelle werden angegeben:
 
 - **Name** und **Bauart** (Solaranlage, Heizstab, Wärmepumpe, Kessel, Fernwärme oder
-  sonstige Quelle, Ofen). Die Bauart wählt das Symbol und den Platz im Schaubild: Der
-  Heizstab liegt auf der Pufferzeichnung, alles Übrige bekommt einen eigenen
-  Kasten. Ein Kachel-, Kamin- oder Scheitholzofen heizt den Raum, nicht den
-  Puffer. Er steht deshalb ganz hinten, ohne Leitung. Ein wasserführender Ofen
-  gibt seine Wärme an den Puffer ab und gehört deshalb zu „Fernwärme oder sonstige Quelle“.
-  Eine Wärmepumpe erscheint wie die AeroWIN, mit Lüfter und
-  Betriebslampe. Das gilt auch für eine sonstige Quelle mit „Wärmepumpe“ im Namen.
-  Die Bauart „Kessel“ ist für einen Kessel gedacht, den die Steuerung nicht als
-  eigenes Gerät führt, etwa einen Kessel hinter dem Pufferlademodul. Er erscheint im
-  Schaubild als Kessel. Die Zeichnung folgt der Kesselart in den Optionen der Anlage,
-  sofern die Anlage keinen eigenen Kessel hat. Als Bedingung eignet sich der Ausgang „Brenner“ des Pufferspeichers. Er
-  meldet die Anforderung an den Kessel, nicht dessen Betrieb. Als Rücklauf eignet
-  sich die Rücklauftemperatur des Pufferspeichers.
+  sonstige Quelle, Ofen). Die Bauart wählt das Symbol und den Platz im Schaubild:
+  - **Heizstab:** liegt auf der Pufferzeichnung. Alles Übrige bekommt einen
+    eigenen Kasten.
+  - **Ofen:** ein Kachel-, Kamin- oder Scheitholzofen, der den Raum heizt und nicht
+    den Puffer. Er steht deshalb ganz hinten, ohne Leitung. Ein wasserführender
+    Ofen gibt seine Wärme an den Puffer ab und gehört zu „Fernwärme oder sonstige
+    Quelle“.
+  - **Wärmepumpe:** erscheint wie die AeroWIN, mit Lüfter und Betriebslampe. Das
+    gilt auch für eine sonstige Quelle mit „Wärmepumpe“ im Namen.
+  - **Kessel:** für einen Kessel, den die Steuerung nicht als eigenes Gerät führt,
+    etwa hinter dem Pufferlademodul. Die Zeichnung folgt der Kesselart in den
+    Optionen der Anlage, sofern die Anlage keinen eigenen Kessel hat. Als Bedingung
+    eignet sich der Ausgang „Brenner“ des Pufferspeichers. Er meldet die
+    Anforderung an den Kessel, nicht dessen Betrieb. Als Rücklauf eignet sich die
+    Rücklauftemperatur des Pufferspeichers.
 - **Bedingung**, wann die Quelle Wärme liefert — ein Zustand („an"), eine
   Schwelle (ab diesem Wert) oder die Differenz zweier Entitäten, etwa Kollektor
   minus Puffer — und die Entität, die darüber entscheidet.
@@ -412,17 +418,20 @@ Wärmepumpe dafür kurz aus und wieder ein, sie steht dabei bis zu 20 Minuten.
 Ist der Energy Pilot schon aktiv, ändert HeatNexus daran nichts. Später zeigt
 und startet die Entität „Energy Pilot aktivieren“ die Umstellung.
 
-Strompreise aus Home Assistant liefert HeatNexus, sobald unter *Konfigurieren
-→ Steuerung* „Strompreise an den Energy Pilot liefern (Vorschau)“ eingeschaltet
-ist. Unter „Preis-Entität“ wählt man die Quelle, am besten einen Marktpreis wie
-EPEX Spot. Die Entität braucht das Attribut `data` mit den Preisen des ganzen
-Tages, in ct/kWh, €/kWh oder €/MWh. Dazu muss „Energy Pilot aktivieren“ auf
-„Ja“ stehen und „Betriebswahl Energy Pilot“ auf „Variable Stromtarife“ oder
-„PV-Überschuss und variable Stromtarife“. HeatNexus schreibt dann jede Minute
-den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne
-Haken schreibt HeatNexus nichts. Nimmt die Wärmepumpe den Preis nicht an,
-liefert HeatNexus keine Preise mehr, stellt die Preiskategorie auf „Mittel“
-und meldet das unter *Einstellungen → System → Reparaturen*.
+Strompreise aus Home Assistant liefert HeatNexus unter diesen Voraussetzungen:
+
+- Unter *Konfigurieren → Steuerung* ist „Strompreise an den Energy Pilot liefern
+  (Vorschau)“ eingeschaltet. Ohne diesen Haken schreibt HeatNexus nichts.
+- Unter „Preis-Entität“ steht die Quelle, am besten ein Marktpreis wie EPEX Spot.
+  Die Entität braucht das Attribut `data` mit den Preisen des ganzen Tages, in
+  ct/kWh, €/kWh oder €/MWh.
+- „Energy Pilot aktivieren“ steht auf „Ja“ und „Betriebswahl Energy Pilot“ auf
+  „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“.
+
+HeatNexus schreibt dann jede Minute den Preis der laufenden Stunde, die
+Preiskategorie und das Tagesminimum. Nimmt die Wärmepumpe den Preis nicht an,
+liefert HeatNexus keine Preise mehr, stellt die Preiskategorie auf „Mittel“ und
+meldet das unter *Einstellungen → System → Reparaturen*.
 
 Der Sensor **Preisquelle** am Gerät der Wärmepumpe nennt, woher sie ihre
 Preise hat: „Home Assistant“, „Bediengerät“, „Keine“ oder „Lieferung aus“.
