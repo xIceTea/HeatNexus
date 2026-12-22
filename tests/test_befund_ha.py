@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import json
 import time
 from types import SimpleNamespace
 
@@ -2306,3 +2307,64 @@ async def test_eine_aenderung_an_der_anlage_steht_einmal_im_logbuch(hass, anlage
     daten["oids"][grenze] = "17.0"
     await sammler.messen(jetzt + timedelta(minutes=15))
     assert eintraege == []
+
+
+async def test_die_liste_zeigt_aenderungen_an_der_anlage(hass, anlage, hass_ws_client):
+    """Mit altem und neuem Wert, neueste zuerst; über HeatNexus Geschriebenes und Älteres fehlt."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund.websocket import async_register_befund
+
+    verwaltung, _ = anlage
+    kennung = verwaltung.anlagen()[0]
+    sammler = verwaltung.sammler[kennung]
+    grenze = f"{PREFIX}/3/21/0"
+    sammler.coordinator.data["devices"].append(
+        {"device_id": HEIZKREIS, "device_name": "Heizkreis", "type": "number"}
+        | {"oid": grenze, "name": "Heizgrenze", "unit": "°C", "step": "0.5"}
+    )
+    jetzt = dt_util.now().replace(tzinfo=None, hour=12, minute=0)
+    archiv = sammler.archiv
+    archiv.umstellen(jetzt - timedelta(days=20), grenze, "15.0", "anlage", "14.0")
+    archiv.umstellen(jetzt - timedelta(days=1), grenze, "16.0", "anlage", None)
+    archiv.umstellen(jetzt, grenze, "17.0", "heatnexus", "16.0")
+    archiv.umstellen(jetzt, grenze, "18.0", "anlage", "17.0")
+    async_register_befund(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "heatnexus/befund"})
+    zeilen = (await client.receive_json())["result"]["anlagen"][kennung]["aenderungen"]
+    assert [z["neu"][:4].replace(",", ".") for z in zeilen] == ["18.0", "16.0"]
+    assert zeilen[0]["alt"].endswith("°C") and zeilen[1]["alt"] is None
+
+
+async def test_neue_software_steht_einmal_im_logbuch(hass, anlage, monkeypatch):
+    """Auch über einen Neustart; eine fehlende Fassung und ein zweites Mal derselbe Stand sind kein Wechsel."""
+    import homeassistant.components.logbook as logbook
+    from homeassistant.util import dt as dt_util
+
+    eintraege = []
+    monkeypatch.setattr(logbook, "async_log_entry", lambda *a, **k: eintraege.append(a))
+    hass.config.components.add("logbook")
+    verwaltung, _ = anlage
+    sammler = verwaltung.sammler[verwaltung.anlagen()[0]]
+    oids = sammler.coordinator.data["oids"]
+    modul = PREFIX.rsplit("/", 1)[0]
+    adressen = [f"{modul}/{fkt}/4/92/0" for fkt in (0, 1)]
+    jetzt = dt_util.now()
+    for schritt, fassung in enumerate(("V 3.40", None, "-.-", "V 3.40")):
+        oids |= dict.fromkeys(adressen, fassung)
+        await sammler.messen(jetzt + timedelta(minutes=5 * schritt))
+    assert eintraege == []
+
+    sammler.archiv = type(sammler.archiv).aus_dict(
+        json.loads(json.dumps(sammler.archiv.als_dict()))
+    )
+    oids |= dict.fromkeys(adressen, "V 3.43")
+    await sammler.messen(jetzt + timedelta(minutes=30))
+    await sammler.messen(jetzt + timedelta(minutes=35))
+    (eintrag,) = eintraege
+    assert "V 3.40" in eintrag[2] and "V 3.43" in eintrag[2]
+    from custom_components.heatnexus.befund import aenderungen
+
+    ((_, fassung),) = aenderungen.softwaretage(sammler.archiv, PREFIX)
+    assert fassung == "V 3.43"

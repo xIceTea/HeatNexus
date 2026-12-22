@@ -7,18 +7,25 @@
 Das Paket `client/` kapselt das gesamte Gerätewissen und erzeugt flache Beschreibungen:
 
 ```python
-{"id": "0702bb000002-0-0-7-0",            # unique_id: <neuronId>-<fctId>-<gn>-<mn>-<idx>
- "alt_id": "…",                           # frühere Kennung, nur für die Umstellung
- "oid": "/1/60/0/0/7/0",
- "name": "Kesseltemperatur Ist",
- "type": "temperature",                   # bestimmt die Plattform
- "unit": "°C", "device_class": None, "state_class": None,
- "category": None, "icon": None,
- "min": None, "max": None, "step": None,
- "write_prot": True,
- "device_id": "0702bb000002-0",           # HA-Gerät
- "device_name": "PuroWIN",
- "fct_type": 25}                          # Funktionstyp, ordnet das Dashboard
+{
+    "id": "0702bb000002-0-0-7-0",  # unique_id: <neuronId>-<fctId>-<gn>-<mn>-<idx>
+    "alt_id": "…",  # frühere Kennung, nur für die Umstellung
+    "oid": "/1/60/0/0/7/0",
+    "name": "Kesseltemperatur Ist",
+    "type": "temperature",  # bestimmt die Plattform
+    "unit": "°C",
+    "device_class": None,
+    "state_class": None,
+    "category": None,
+    "icon": None,
+    "min": None,
+    "max": None,
+    "step": None,
+    "write_prot": True,
+    "device_id": "0702bb000002-0",  # HA-Gerät
+    "device_name": "PuroWIN",
+    "fct_type": 25,
+}  # Funktionstyp, ordnet das Dashboard
 ```
 
 Die Kennung hängt an der **`neuronId`** – der Seriennummer des Bausteins, die
@@ -212,10 +219,12 @@ Raumsollwert des Heizkreises verschiebt ohne Raumfühler nur die Heizkurve.
 `fetch_all()` liefert:
 
 ```python
-{"devices": [...],                    # Descriptor-Liste
- "oids": {"/1/60/0/0/7/0": "59.4"},   # Rohwerte als String, None = kein Wert
- "objects": {oid: [blöcke]},          # Zeitprogramme
- "status": {"15": "PCM 00  OK"}}      # Gerätemeldungen je Knoten
+{
+    "devices": [...],  # Descriptor-Liste
+    "oids": {"/1/60/0/0/7/0": "59.4"},  # Rohwerte als String, None = kein Wert
+    "objects": {oid: [blöcke]},  # Zeitprogramme
+    "status": {"15": "PCM 00  OK"},
+}  # Gerätemeldungen je Knoten
 ```
 
 Werte bleiben Strings und werden von den Entities selbst geparst. Fehlende Werte

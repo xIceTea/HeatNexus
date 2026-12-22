@@ -8,13 +8,14 @@ from typing import Any
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
 from ..rechte import darf_lesen
 from ..registrierung import geraetename
-from . import entitaetskennung, haus, pflege, quellenziele, waermepumpelauf
+from . import aenderungen, entitaetskennung, haus, pflege, quellenziele, waermepumpelauf
 from .laufzeit import QUELLE, Sammler, befund_holen, quelle_entitaet, unique_id
 
 NACHT_EINTRAEGE = 8
@@ -123,6 +124,19 @@ def _entitaeten_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str
             )
 
 
+def _aenderungen_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any]) -> None:
+    """Die Liste „An der Anlage geändert“ und je Kessel die Tage eines Softwarewechsels."""
+    archiv = sammler.archiv
+    stand["aenderungen"] = aenderungen.liste(
+        hass, sammler.entry, sammler.coordinator, archiv, dt_util.now().date()
+    )
+    for abschnitt in stand["abschnitte"]:
+        for befund in abschnitt["befunde"]:
+            if befund["art"] == "laufzeit":
+                tage = aenderungen.softwaretage(archiv, abschnitt["kennung"])
+                befund["angaben"] = (befund.get("angaben") or {}) | {"software": tage}
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/befund"})
 @websocket_api.async_response
 async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -134,6 +148,7 @@ async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
         stand = sammler.stand()
         stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
         _entitaeten_einsetzen(hass, sammler, stand)
+        _aenderungen_einsetzen(hass, sammler, stand)
         await _nacht_einsetzen(hass, stand, vorhersagen)
         anlagen[anlage_id] = stand
     connection.send_result(msg["id"], {"anlagen": anlagen})

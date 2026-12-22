@@ -501,6 +501,13 @@ class Sammler:
             None,
         )
         self._schritt("umstellung", lambda: self._umstellungen_vermerken(zeit), None)
+        self._schritt(
+            "software",
+            lambda: aenderungen.software_vermerken(
+                self.hass, self.entry, self.coordinator, self.archiv, zeit
+            ),
+            None,
+        )
         liefernd = hat_kessel(self.coordinator)
         self._puffer = self._schritt(
             "puffer",
