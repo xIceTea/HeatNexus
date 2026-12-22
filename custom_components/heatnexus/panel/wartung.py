@@ -20,6 +20,7 @@ from .muster import (
 BEHAELTER_BEFUELLT = "43/45"
 # `43/78` Befüllgrad Lagerraum: Die Steuerung setzt ihn nach einer Lieferung auf 100 %.
 BEFUELLGRAD_LAGERRAUM = "43/78"
+ZAEHLERKLASSEN = ("total_increasing", "total")
 
 
 def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
@@ -38,6 +39,7 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
                 "geraet": teil.get("kennung"),
                 "adresse": e.get("adresse"),
                 **({"nachtrag": e["nachtrag"]} if e.get("nachtrag") else {}),
+                **({"zaehler": True} if e.get("state_class") in ZAEHLERKLASSEN else {}),
             }
             for teil, e in alle
             if e["kategorie"] is None and bedingung(e)
@@ -58,15 +60,13 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
         # Zählerstände erkennt man an der Statistikklasse, nicht am Namen.
         # `total` gehört dazu: Ein Tageswert ist ein Zählerstand, er beginnt
         # nur jeden Tag neu. Was beim Brennstoff steht, steht dort allein.
-        "zaehler": zeilen(
-            lambda e: e.get("state_class") in ("total_increasing", "total") and not brennstoff(e)
-        ),
+        "zaehler": zeilen(lambda e: e.get("state_class") in ZAEHLERKLASSEN and not brennstoff(e)),
         "weitere": zeilen(
             lambda e: (
                 trifft(e, WARTUNG_WEITERE, *WARTUNG_WEITERE_SCHLUESSEL)
                 and not trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
                 and not brennstoff(e)
-                and e.get("state_class") not in ("total_increasing", "total")
+                and e.get("state_class") not in ZAEHLERKLASSEN
             )
         ),
         "tasten": [

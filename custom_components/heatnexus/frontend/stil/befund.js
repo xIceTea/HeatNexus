@@ -134,7 +134,15 @@ export const BEFUND = `
     padding: 7px 10px; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; color: var(--hn-gedaempft);
   }
   .zp-taste.befund-sackzurueck:hover { color: var(--hn-text); }
-  .befund-lagersatz { margin-top: 10px; }
+  /* „Läuft von selbst“: eine Zeile ohne Rahmen unter den Kacheln, hoch genug für den Finger. */
+  .befund-vonselbst {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; width: 100%; min-height: 40px; margin-top: 4px; padding: 4px 2px;
+    border: none; border-radius: var(--hn-radius-feld); background: transparent; font: inherit; font-size: var(--hn-schrift-12);
+    color: var(--hn-gedaempft); text-align: left; cursor: pointer;
+  }
+  .befund-vonselbst > :last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .befund-vonselbst:hover { color: var(--hn-text); }
+  .befund-vonselbst:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   /* Die Spur der Kachel: derselbe Rahmen wie in den Zeitprogrammen, flach und ohne Schrift. */
   .zp-rahmen.befund-klein { display: block; margin-top: auto; padding: 2px; border-radius: var(--hn-radius-feld); }
   .befund-klein .zp-spur { height: 12px; gap: 1px; }

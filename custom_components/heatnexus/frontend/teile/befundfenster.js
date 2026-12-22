@@ -97,6 +97,7 @@ export const BefundFensterMixin = (Basis) =>
       teile.push(
         this._befundLaeufe(b) || this._befundBildBenannt(b),
         this._befundTabelle(b),
+        this._wartungBefuellgrad(stelle),
         this._befundVorschau(b),
         this._befundErledigt(b),
         this._befundLieferungen(b),

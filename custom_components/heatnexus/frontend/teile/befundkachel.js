@@ -210,6 +210,8 @@ export const BefundKachelMixin = (Basis) =>
         const zeile = knoten("span", "befund-kachelzeile");
         zeile.appendChild(knoten("span", "befund-kachelzahl", this._befundKachelwert(b)));
         if (b.art === "laufzeit") zeile.appendChild(knoten("span", "befund-kachelstufe", this._laufbeisatz(b, breit)));
+        const rest = this._pflegerest(b);
+        if (rest) zeile.appendChild(knoten("span", "befund-kachelstufe", rest));
         if (b.stufe === "vorlaeufig") zeile.appendChild(knoten("span", "befund-kachelstufe", this._befundStufe(b.stufe)));
         kachel.appendChild(zeile);
       }
@@ -222,6 +224,13 @@ export const BefundKachelMixin = (Basis) =>
       }
       kachel.addEventListener("click", () => this._befundFensterOeffnen(stelle));
       return kachel;
+    }
+
+    /** „Rest 125 h“ neben einem Termin; ohne Termin ist der Rest schon die große Zahl. */
+    _pflegerest(b) {
+      const { rest_h: rest } = b.angaben || {};
+      const mitTermin = b.art.startsWith("pflege_") && b.wert !== null && b.wert !== undefined;
+      return mitTermin && rest !== null && rest !== undefined ? this._tMit("Rest {h}\u202fh", { h: this._befundZahl(rest) }) : "";
     }
 
     _befundStandText(status) {

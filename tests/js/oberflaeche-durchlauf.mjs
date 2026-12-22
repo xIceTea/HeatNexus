@@ -2333,12 +2333,46 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   for (let runde = 0; runde < 5; runde++) await Promise.resolve();
   bilanz.wartungKacheln.behaelter = { tasten: tasten(karte("Brennstoff")), frage, aufruf: dienstAufrufe.slice(vorher) };
 
-  // Mit dem Befüllgrad Lagerraum der Steuerung sagt ein Satz, woher Vorrat und Befüllgrad stammen.
-  const satz = () => text(karte("Brennstoff").querySelector(".befund-lagersatz"));
-  bilanz.wartungKacheln.lagersatzOhne = satz();
+  // Ohne Vorrat ist der Befüllgrad der Steuerung eine Kachel, mit Vorrat eine Zeile im Fenster. Der Verbrauch
+  // zieht zu den Zählerständen, außer der Nutzer hat diese Karte ausgeblendet.
   const befuellgrad = { entity: "sensor.befuellgrad_lagerraum", titel: "Befüllgrad Lagerraum", teil: "PuroWIN", geraet: kessel, adresse: "43/78" };
-  zeigen("wartung", { [anlage.id]: stand }, { ...anlage.wartung, brennstoff: [...(anlage.wartung.brennstoff || []), befuellgrad] });
-  bilanz.wartungKacheln.lagersatz = satz();
+  const verbrauch = { entity: "sensor.brennstoffverbrauch", titel: "Brennstoffverbrauch gesamt", teil: "PuroWIN", geraet: kessel, adresse: "23/103", zaehler: true };
+  const mitZaehler = { ...anlage.wartung, brennstoff: [...(anlage.wartung.brennstoff || []), befuellgrad, verbrauch] };
+  const mitVorrat = { ...lager, status: "unauffaellig", wert: 90, grund: null, angaben: { einheit: "t", bestand: 3.2 } };
+  const austragung = befund("pflege_ascheaustragung", "sammelt", 3, { rest_kg: 60, datum: "2099-01-01" });
+  const vollerStand = {
+    ...stand,
+    abschnitte: [
+      { ...stand.abschnitte[1], befunde: [...stand.abschnitte[1].befunde, austragung] },
+      { ...stand.abschnitte[2], befunde: [mitVorrat] },
+    ],
+  };
+  const zaehlerzeilen = () => text(karte("Zählerstände")).includes("Brennstoffverbrauch gesamt");
+  zeigen("wartung", { [anlage.id]: stand }, mitZaehler);
+  bilanz.wartungKacheln.ohneVorrat = kachelnamen(karte("Brennstoff"));
+  zeigen("wartung", { [anlage.id]: vollerStand }, mitZaehler);
+  const selbst = karte("Pflege").querySelector(".befund-vonselbst");
+  bilanz.wartungKacheln.mitVorrat = {
+    kacheln: kachelnamen(karte("Brennstoff")),
+    beiZaehlern: zaehlerzeilen(),
+    pflege: kachelnamen(karte("Pflege")),
+    pflegeRest: text(karte("Pflege").querySelector(".befund-kachelstufe")),
+    selbst: selbst.children.map(text),
+  };
+  selbst.ausloesen("click");
+  bilanz.wartungKacheln.mitVorrat.selbstFenster = text(wurzel.querySelector(".dialog-titel"));
+  flaeche._befundFensterSchliessen();
+  karte("Brennstoff").querySelector(".befund-kachel").ausloesen("click");
+  bilanz.wartungKacheln.mitVorrat.fenster = wurzel.querySelectorAll(".befund-vergleich").some((l) => text(l).includes("Befüllgrad Lagerraum laut Steuerung"));
+  flaeche._befundFensterSchliessen();
+  const ohneWert = { ...stand.abschnitte[1], befunde: [befund("pflege_ascheaustragung", "braucht_daten", null, {}, "pflege")] };
+  zeigen("wartung", { [anlage.id]: { ...vollerStand, abschnitte: [ohneWert] } }, mitZaehler);
+  bilanz.wartungKacheln.selbstOhneWert = wurzel.querySelectorAll(".befund-vonselbst").length;
+  const anordnungVorher = flaeche._anordnung;
+  flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: [`${anlage.id}|zaehler`] } };
+  zeigen("wartung", { [anlage.id]: vollerStand }, mitZaehler);
+  bilanz.wartungKacheln.zaehlerVersteckt = kachelnamen(karte("Brennstoff"));
+  flaeche._anordnung = anordnungVorher;
 
   // Eine Wärmequelle mit Säcken: je Größe eine Taste, die größte zuerst, rechts daran die Rücknahme.
   // Ihre Reinigung zählt HeatNexus selbst; ohne Rest führt das Fenster zum Eintragen.

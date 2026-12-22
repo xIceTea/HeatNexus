@@ -21,6 +21,8 @@ const STARTS = ["2/80", "52/56", "59/71", "52/49"];
 const NUR_HEIZEN = "52/50";
 // Pflege nur mit Datum: Die Steuerung meldet dazu keinen Restwert.
 const VERDAMPFER = "pflege_verdampfer";
+// Läuft ohne Zutun; steht als Zeile unter den Kacheln.
+const VON_SELBST = "pflege_ascheaustragung";
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -38,6 +40,7 @@ export const WartungMixin = (Basis) =>
       const wartung = anlage.wartung || {};
       const pflege = this._befundGruppenVon(anlage, ["pflege"]);
       const lager = this._befundGruppenVon(anlage, ["brennstoff"]);
+      const { brennstoff, zaehler } = this._wartungZaehlerTrennen(anlage, lager, wartung);
       // Wo die Auswertung die Pflege eines Kessels kennt, steht sein Restwert im Fenster der Kachel.
       const mitRest = pflege.filter((gruppe) => gruppe.stellen.some((stelle) => stelle.b.art !== VERDAMPFER));
       const mitPflege = new Set(mitRest.map((gruppe) => gruppe.stellen[0].abschnitt.kennung));
@@ -45,17 +48,36 @@ export const WartungMixin = (Basis) =>
       const offene = [
         { id: "pflege", titel: "Pflege", knoten: this._wartungPflege(pflege) },
         { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest) },
-        { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, wartung) },
+        { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, { ...wartung, brennstoff }) },
         { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere) },
       ];
       // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.
       const allein = offene.some((karte) => karte.knoten) ? "" : this._befund === undefined ? null : "allein";
       return [
         ...offene,
-        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, wartung.zaehler, allein) },
+        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler, allein) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },
         { id: "ebene", titel: "Menüansicht", knoten: this._ebeneKarte(anlage) },
       ];
+    }
+
+    /**
+     * Die Brennstoffzähler eines Kessels mit Vorratskachel ziehen zu den Zählerständen. Hat der
+     * Nutzer diese Karte ausgeblendet, bleiben sie samt Stift beim Brennstoff.
+     */
+    _wartungZaehlerTrennen(anlage, lager, wartung) {
+      const brennstoff = wartung.brennstoff || [];
+      const zaehler = [...(wartung.zaehler || [])];
+      const versteckt = ((this._anordnung || {}).wartung || {}).versteckt || [];
+      if (versteckt.includes(`${anlage.id}|zaehler`)) return { brennstoff, zaehler };
+      const geraete = new Set(lager.map((gruppe) => gruppe.stellen[0].abschnitt.kennung));
+      const zieht = (zeile) => zeile.zaehler && geraete.has(zeile.geraet);
+      brennstoff.filter(zieht).forEach((zeile) => {
+        // Hinter die Zähler desselben Anlagenteils, damit seine Zwischenzeile einmal steht.
+        const letzte = zaehler.map((z) => z.teil).lastIndexOf(zeile.teil);
+        zaehler.splice(letzte < 0 ? zaehler.length : letzte + 1, 0, zeile);
+      });
+      return { brennstoff: brennstoff.filter((zeile) => !zieht(zeile)), zaehler };
     }
 
     /** Karte „Zählerstände“, zugeklappt mit Betriebsstunden und Starts im Kopf. */
@@ -146,15 +168,31 @@ export const WartungMixin = (Basis) =>
       if (!gruppen.length) return null;
       const karte = this._karte("Pflege");
       karte.classList.add("befund-karte");
-      const alle = gruppen.flatMap((gruppe) => gruppe.stellen);
+      const alle = gruppen.flatMap((gruppe) => gruppe.stellen).filter((stelle) => stelle.b.art !== VON_SELBST);
       this._wartungKopfzahl(karte, alle, alle.every((stelle) => stelle.b.art === VERDAMPFER) ? this._t("Datum fehlt") : null);
       gruppen.forEach((gruppe) => {
         this._wartungGeraet(karte, gruppe, gruppen.length > 1);
-        karte.appendChild(this._befundGruppenteile(gruppe)[1]);
+        const selbst = gruppe.stellen.filter((stelle) => stelle.b.art === VON_SELBST);
+        karte.appendChild(this._befundGruppenteile({ ...gruppe, stellen: gruppe.stellen.filter((stelle) => !selbst.includes(stelle)) })[1]);
+        // Ohne gelesenen Wert sagt die Zeile nichts.
+        selbst.filter((stelle) => stelle.b.grund !== "pflege").forEach((stelle) => karte.appendChild(this._wartungVonSelbst(stelle)));
         const verdampfer = gruppe.stellen.find((stelle) => stelle.b.art === VERDAMPFER);
         if (verdampfer) karte.append(...this._wartungVerdampfer(verdampfer.b));
       });
       return karte;
+    }
+
+    /** Leise Zeile „Läuft von selbst: Ascheaustragung · 3 Tage“; ein Tipp öffnet das Fenster des Kennwerts. */
+    _wartungVonSelbst(stelle) {
+      const { b } = stelle;
+      const stand = this._befundLeer(b) ? this._befundGrundKurz(b) : (b.angaben || {}).datum ? this._befundBeisatz(b) : this._befundKachelwert(b);
+      const zeile = knoten("button", "befund-vonselbst");
+      zeile.type = "button";
+      zeile.dataset.kennwert = this._befundKennung(stelle);
+      zeile.dataset.anlage = stelle.anlageId || "";
+      zeile.append(knoten("span", null, `${this._t("Läuft von selbst")}: ${this._befundTitel(b)}`), knoten("span", null, stand));
+      zeile.addEventListener("click", () => this._befundFensterOeffnen(stelle));
+      return zeile;
     }
 
     /** Die Taste unter der Kachel; dieselbe Entität wie in Home Assistant. */
@@ -186,19 +224,30 @@ export const WartungMixin = (Basis) =>
         kacheln.appendChild(this._befundKachel(stelle));
         // Vorrat und Reichweite rechnet die Auswertung selbst; die Kachel zeigt sie schon.
         const eigene = [stelle.b.entity, (stelle.b.eingabe || {}).entity];
-        const werte = zeilen.filter((zeile) => zeile.geraet === geraet && !eigene.includes(zeile.entity));
+        // Mit bekanntem Vorrat steht der Befüllgrad der Steuerung im Fenster; ohne ist er die einzige Angabe.
+        const vorrat = !this._befundLeer(stelle.b);
+        const werte = zeilen.filter((zeile) => zeile.geraet === geraet && !eigene.includes(zeile.entity) && !(vorrat && zeile.adresse === BEFUELLGRAD_LAGERRAUM));
         werte.forEach((zeile) => kacheln.appendChild(this._wartungWertkachel(zeile)));
-        // Vorrat und Befüllgrad weichen voneinander ab; der Satz sagt, woher jeder stammt.
-        const satz = werte.some((zeile) => zeile.adresse === BEFUELLGRAD_LAGERRAUM)
-          ? knoten("div", "befund-leise befund-lagersatz", this._t("Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel Lagerraum."))
-          : null;
         const tasten = (wartung.tasten || []).filter((taste) => taste.geraet === geraet);
         const saecke = this._wartungSaecke((wartung.saecke || []).filter((sack) => sack.geraet === geraet));
-        karte.append(...[kacheln, satz, saecke, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
+        karte.append(...[kacheln, saecke, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
       });
       const uebrige = zeilen.filter((zeile) => !geraete.has(zeile.geraet));
       if (uebrige.length) this._wartungZeilen(karte, uebrige);
       return karte;
+    }
+
+    /** Im Fenster des Vorrats: der Befüllgrad Lagerraum der Steuerung; ein Tipp öffnet seinen Verlauf. */
+    _wartungBefuellgrad(stelle) {
+      if (stelle.b.art !== "brennstoff" || this._befundLeer(stelle.b)) return null;
+      const anlage = this._anlagen().find((a) => a.id === stelle.anlageId) || {};
+      const zeile = ((anlage.wartung || {}).brennstoff || []).find((z) => z.adresse === BEFUELLGRAD_LAGERRAUM && z.geraet === stelle.abschnitt.kennung);
+      if (!zeile) return null;
+      const liste = knoten("div", "befund-vergleich");
+      const wert = knoten("span", "befund-quelle", this._text(zeile.entity));
+      wert.dataset.roh = "";
+      liste.append(knoten("span", null, this._t("Befüllgrad Lagerraum laut Steuerung")), this._klickbar(wert, zeile.entity));
+      return liste;
     }
 
     /** Ein Wert der Steuerung als Kachel; ein Tipp öffnet seinen Verlauf. */
