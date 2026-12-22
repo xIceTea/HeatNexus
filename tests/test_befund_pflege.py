@@ -506,6 +506,13 @@ def test_ohne_letzte_wartung_gilt_nur_der_zaehler(p):
     assert b.angaben["ohne_kalender"] is True
 
 
+def test_der_kalender_gilt_auch_ohne_restzaehler(p):
+    b = wartung(p, rest=None, zuletzt="2026-08-01")
+    assert (b.angaben["datum"], b.angaben["grenze"]) == ("2027-08-01", "kalender")
+    assert wartung(p, rest=None).grund == "pflege"
+    assert wartung(p, rest=None, abgestellt=True).grund == "zuletzt"
+
+
 def test_die_frist_nach_der_meldung_geht_dem_kalender_vor(p):
     b = wartung(p, rest=0.0, zuletzt="2025-01-01", gemeldet="2026-11-01")
     assert b.angaben["datum"] == "2027-02-01"
@@ -578,6 +585,24 @@ def test_messen_liest_notbetrieb_und_schalter(lauf, alarm, schalter):
     lauf.messen(c, archiv, HEUTE)
     assert archiv.pflege_eintrag("/1/60/0", "ascheaustragung")["gesperrt"] is (alarm == "320")
     assert archiv.pflege_eintrag("/1/60/0", "wartung")["abgestellt"] is (schalter == "0")
+
+
+def test_ein_ungelesener_schalter_laesst_den_stand_stehen(lauf):
+    """Nach dem Start fehlt der Wert im ersten Takt; der gemerkte Zustand gilt weiter."""
+    archiv = load_standalone("befund.archiv").Archiv()
+    werte = {"/20/63/0": "900", "/43/95/0": "12"}
+    lauf.messen(_biowin(lauf, werte | {"/40/28/0": "0", "/2/0/0": "320"}), archiv, HEUTE)
+    lauf.messen(_biowin(lauf, werte), archiv, HEUTE)
+    assert archiv.pflege_eintrag("/1/60/0", "wartung")["abgestellt"] is True
+    assert archiv.pflege_eintrag("/1/60/0", "ascheaustragung")["gesperrt"] is True
+
+
+def test_die_frist_beginnt_erst_mit_eingeschalteter_meldung(lauf):
+    archiv = load_standalone("befund.archiv").Archiv()
+    lauf.messen(_biowin(lauf, {"/20/63/0": "0", "/40/28/0": "0"}), archiv, date(2026, 8, 1))
+    assert archiv.pflege_eintrag("/1/60/0", "wartung")["gemeldet"] is None
+    lauf.messen(_biowin(lauf, {"/20/63/0": "0", "/40/28/0": "1"}), archiv, HEUTE)
+    assert archiv.pflege_eintrag("/1/60/0", "wartung")["gemeldet"] == HEUTE.isoformat()
 
 
 def test_austragung_schalter_und_alarmcode_werden_gelesen(lauf):
