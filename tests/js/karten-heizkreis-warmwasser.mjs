@@ -88,4 +88,11 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
   pruefen(farbe("Brenner gesperrt", "sensor.andere") === "wert zustand", "Betriebsphase: nur an der Phase des Kessels", null);
 }
 
+{
+  const element = panel({});
+  element._reiter = "zeitprogramme";
+  const titel = text(element._raster(null, [], "Diese Anlage meldet keine Zeitprogramme.").querySelector("h2"));
+  pruefen(titel === "Zeitprogramme", "Leerer Reiter: Karte trägt seinen Namen", titel);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));
