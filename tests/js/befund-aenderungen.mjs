@@ -35,4 +35,10 @@ assert.equal(karte.querySelectorAll(".befund-lauftag").length, 2);
 const viele = Array.from({ length: 12 }, (_, i) => zeile(`2026-12-${20 - i}`, "08:00", "Heizgrenze", "14", "15"));
 element._befund = { A: { aenderungen: viele } };
 assert.ok(element._aenderungskarte(anlage).querySelector("summary").textContent.startsWith("4"), "ältere eingeklappt");
+// Der Punkt einer Softwarefassung bleibt, auch wenn das Zahlenformat ein Dezimalkomma schreibt.
+element._panelSprache = () => "en";
+element._hass.locale = { language: "en", number_format: "decimal_comma" };
+element._befund = { A: { aenderungen: [{ ...zeile("2026-12-20", "08:15", "Software", "V 3.43", "V 9.98"), art: "software" }, zeile("2026-12-19", "08:15", "Heizgrenze", "14.5", "15.5")] } };
+const englisch = element._aenderungskarte(anlage).querySelectorAll(".befund-aenderungswert").map((el) => el.textContent);
+assert.deepEqual(englisch, ["von V 3.43 auf V 9.98", "von 14,5 auf 15,5"]);
 console.log("ok");

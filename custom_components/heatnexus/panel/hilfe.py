@@ -90,8 +90,13 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"betriebswahl",
-        "Wie der Heizkreis gefahren wird:\n\n• Standby — Heizung aus, nur Frostschutz\n• Programm 1 bis 3 — Betrieb nach dem jeweiligen Zeitprogramm\n• Heizbetrieb — dauerhaft auf dem Sollwert Heizbetrieb\n• Absenkbetrieb — dauerhaft auf dem Absenk-Sollwert\n• Handbetrieb — Regelung von Hand\n\nAm Kessel bedeutet die Betriebswahl etwas anderes: dort schaltet sie zwischen Aus, Ein und den Sonderbetriebsarten um.",
+        "Wie der Heizkreis gefahren wird:\n\n• Standby — Heizung aus, nur Frostschutz\n• Programm 1 bis 3 — Betrieb nach dem jeweiligen Zeitprogramm\n• Heizbetrieb — dauerhaft auf dem Sollwert Heizbetrieb\n• Absenkbetrieb — dauerhaft auf dem Absenk-Sollwert\n• Handbetrieb — Regelung von Hand. Achte bei Fußbodenheizung selbst auf die Vorlauftemperatur\n\nAm Kessel bedeutet die Betriebswahl etwas anderes: dort schaltet sie zwischen Aus, Ein und den Sonderbetriebsarten um.",
         ("3/50",),
+    ),
+    (
+        r"^brenner sperren$",
+        "Solange die Sperre gesetzt ist, startet der Brenner nicht. Der Kessel liefert dann weder Heizwärme noch Warmwasser, auch nicht bei Frost.\n\nBei Frostgefahr die Sperre aufheben und den Kessel über die Betriebswahl der Heizkreise steuern.",
+        ("39/90",),
     ),
     (
         r"^kessel$",
@@ -271,8 +276,8 @@ HILFE_KARTEN = {
     "Menüansicht": (
         "Hier siehst du die Menüs eines Geräts wie am Bediengerät. Service- und Werksebene "
         "sehen nur Administratoren. „Neu lesen“ holt die Werte sofort von der Anlage. Mit "
-        "„Aufnehmen“ wird ein Wert zur Entität. Nach 60 Minuten endet die Sitzung, "
-        "„Verlängern“ setzt die Zeit neu."
+        "„Aufnehmen“ wird ein Wert zur Entität. Die Sitzung endet 15 Minuten nach dem "
+        "Verlassen, spätestens nach 60 Minuten. „Verlängern“ setzt die Zeit neu."
     ),
     "Verlauf (24 Stunden)": (
         "Jede Linie lässt sich an- und abschalten. Vorausgewählt sind die "

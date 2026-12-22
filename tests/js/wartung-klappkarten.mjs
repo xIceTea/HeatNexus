@@ -195,6 +195,15 @@ function erwarten(bedingung, text) {
   klick(teile[1]);
   erwarten(!offen(teile[0]) && offen(teile[1]), "die Anlagen klappen zusammen");
   faelle.push("Alle zusammen: jede Anlage klappt für sich");
+  const gezaehlt = { abschnitte: [], meldungen: { seit: null, zeilen: [] } };
+  element._befund = { Nord: gezaehlt, Süd: gezaehlt };
+  element._gebaut = false;
+  element._zeichnen();
+  let erklaert = "";
+  element._erklaeren = (_titel, text) => (erklaert = text);
+  karte(element, "Meldungen").querySelector(".fragezeichen").ausloesen("click", { stopPropagation: () => {} });
+  erwarten(erklaert.startsWith("Wie oft jede Störung"), `Erklärung: ${erklaert}`);
+  faelle.push("Alle zusammen: „Meldungen“ erklärt die Zählung");
 }
 
 console.log(JSON.stringify({ faelle }));

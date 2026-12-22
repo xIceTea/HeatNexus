@@ -157,7 +157,7 @@ export const BefundLaeufeMixin = (Basis) =>
         const summe = this._tMit(tag.n === 1 ? "{n} Lauf · {dauer}" : "{n} Läufe · {dauer}", { n: tag.n, dauer: this._laufdauer(tag.minuten) });
         kopf.append(knoten("span", null, this._lauftagname(datum)), knoten("span", null, summe));
         const software = (a.software || []).filter(([tagDerSoftware]) => tagDerSoftware === datum).map(([, fassung]) => fassung);
-        if (software.length) kopf.appendChild(knoten("span", "befund-software", this._tMit("neue Software {fassung}", { fassung: software.join(", ") })));
+        if (software.length) kopf.appendChild(knoten("span", "befund-software", this._tRoh("neue Software {fassung}", { fassung: software.join(", ") })));
         ziel.append(kopf, ...tag.laeufe.map((lauf) => this._laufzeile(lauf, hoch, a.kurz_min)));
         gezeigt += tag.laeufe.length;
       });
