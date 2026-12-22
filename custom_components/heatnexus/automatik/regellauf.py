@@ -72,7 +72,8 @@ class Regellauf:
         if merkmal == letztes:
             return False
         self._letztes = merkmal
-        vorher = dict(letztes[-1]) if letztes else {}
+        # „brand“ steht nur im Brand ohne Puffer; kommt es unerfüllt hinzu, ist das eine Änderung.
+        vorher = {"brand": True, **dict(letztes[-1])} if letztes else {}
         ruhig = letztes is not None and e["ergebnis"] == "bleibt" and letztes[1] == e["zustand"]
         bleiben = [
             b

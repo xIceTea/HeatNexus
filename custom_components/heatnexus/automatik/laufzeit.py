@@ -45,6 +45,7 @@ from . import (
     stundenmodus,
     tagesansicht,
 )
+from .brand import BrandMixin
 from .kurvenlauf import KurveMixin
 from .messwoche import HAETTE, MesswocheMixin
 from .quellen import QuellenMixin, ortszeit
@@ -173,7 +174,7 @@ def _verlauf_laden(roh: Any) -> dict[str, Any]:
     return {"datum": str(verlauf.get("datum") or ""), "stunden": dict(verlauf.get("stunden") or {})}
 
 
-class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
+class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, BrandMixin):
     """Die Automatik eines Heizkreises."""
 
     def __init__(
@@ -481,6 +482,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
         self._lernen_beenden()
         self._gelernt_am = None
         self._kurve_abmelden()
+        self._brand_abmelden()
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         if self._angemeldet:
             client = self.coordinator.client
@@ -600,7 +602,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
             return
         await self._messwoche_wechseln(jetzt)
         lage = self._handeingriff_pruefen(lage, jetzt)
-        kandidat = regel.entscheiden(lage, self.gedaechtnis, self.werte)
+        kandidat = self._kandidat(lage, bestaetigung)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
         halten_vorher = self.stabil.halten_bis
         sofort = bestaetigt or self._rueckkehr_nach_dem_start(kandidat)
@@ -621,6 +623,15 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
         ueberholt = self._empfehlung_ueberholt(kandidat, takt)
         self._empfehlung_pruefen(jetzt, entscheidung, ueberholt, angenommen, bestaetigt)
         self._setzen(entscheidung.zustand, entscheidung.begruendung)
+
+    def _kandidat(self, lage: regel.Lage, bestaetigung: bool) -> regel.Entscheidung:
+        """Was die Regel will; offen empfohlen oder heute verworfen wartet es nicht auf den Brand."""
+        kandidat = regel.entscheiden(lage, self.gedaechtnis, self.werte)
+        ende = bool(kandidat.aktionen) and not braucht_bestaetigung(kandidat.aktionen)
+        if kandidat.wartet is None or (ende and not bestaetigung):
+            return kandidat
+        sofort = regel.entscheiden(replace(lage, brand_seit=None), self.gedaechtnis, self.werte)
+        return sofort if self._schon_empfohlen(sofort, lage.jetzt) else kandidat
 
     def _rueckkehr_nach_dem_start(self, kandidat: regel.Entscheidung) -> bool:
         """Im ersten Lauf nach dem Start gilt die Rückkehr aus nur Warmwasser sofort, ohne Takte zu zählen."""
@@ -669,6 +680,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
             self.werte,
             kandidat.zustand,
             anlass=regel.anlass(kandidat.gedaechtnis),
+            wartet=kandidat.wartet is not None,
         )
         if self.anstehend is not None:
             ergebnis = "haelt" if self.anstehend.halten_bis else "zaehlt"
@@ -1461,6 +1473,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin):
             vl_soll=self._wert("/1/2/0"),
             beobachten=self.beobachten,
             **self._vorrang_lage(jetzt),
+            **self._brand_lage(jetzt),
         )
         return replace(
             lage,

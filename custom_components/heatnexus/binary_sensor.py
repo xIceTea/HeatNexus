@@ -19,6 +19,7 @@ from .automatik.system import BINAER_ARTEN as SYSTEM_BINAER
 from .automatik.system import anmelden as system_anmelden
 from .const import POLL_FAST
 from .entity import MeldungsQuelle, WindhagerEntity, async_setup_entities
+from .geraete.brenner import brennt
 from .helpers import brennerphase, parse_value
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
@@ -118,10 +119,10 @@ class WindhagerBinarySensor(WindhagerEntity, BinarySensorEntity):
         )
 
     def _eigener_wert(self) -> bool | None:
-        werte = (self.coordinator.data or {}).get("oids", {})
-        if (phase := brennerphase(werte.get(self._phasenadresse))) is not None:
-            return phase in self._descriptor["phase"]["an"]
         value = self.int_value
+        if adresse := self._phasenadresse:
+            werte = (self.coordinator.data or {}).get("oids", {})
+            return brennt(self._descriptor, brennerphase(werte.get(adresse)), value)
         if value is None:
             return None
         if (bit := self._descriptor.get("bit")) is not None:

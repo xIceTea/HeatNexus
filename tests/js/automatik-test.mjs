@@ -277,5 +277,6 @@ assert.equal(aussage({ name: "betriebsart", erfuellt: false, wert: 2 }), "Heizkr
 assert.equal(aussage({ name: "betriebsart", erfuellt: false, wert: 5 }), "Heizkreis im Urlaubsprogramm");
 assert.equal(aussage({ name: "betriebsart", erfuellt: false, wert: 11 }), "Heizkreis im Kaminkehrerbetrieb");
 assert.equal(aussage({ name: "betriebsart", erfuellt: false, wert: 42 }), "Heizkreis im Sonderbetrieb");
+assert.equal(aussage({ name: "brand", erfuellt: false }), "Brennerlauf ohne Puffer");
 assert.ok(!/[✓✗]/.test(aussage({ name: "unbekannt" })));
 console.log("ok");
