@@ -589,6 +589,25 @@ def ergaenze_stoerungen(tabelle: dict[str, dict[str, str]], sprache: str) -> Non
             tabelle[code] = dict(je_sprache[sprache])
 
 
+# Die Texttabelle des Herstellers vertauscht hier Hinweise; am Bediengerät steht der von FE321.
+HINWEIS_WIE = {"FE323": "FE321", "FE330": "FE321"}
+# In der deutschen Tabelle englisch geblieben oder verschrieben.
+BERICHTIGT_DE = {
+    "AL13": {"text": "Stokerschnecke blockiert"},
+    "AL188": {"text": "Interner Fehler", "info": "Interner Fehler"},
+}
+
+
+def berichtige_stoerungen(tabelle: dict[str, dict[str, str]], sprache: str) -> None:
+    """Falsche Herstellertexte ersetzen."""
+    for code, vorbild in HINWEIS_WIE.items():
+        if code in tabelle and vorbild in tabelle:
+            tabelle[code]["info"] = tabelle[vorbild]["info"]
+    for code, texte in BERICHTIGT_DE.items() if sprache == "de" else ():
+        if code in tabelle:
+            tabelle[code].update(texte)
+
+
 # Codes, denen die Texttabelle des Touch-Bediengeräts (PW_ErrorTexte) denselben
 # Wortlaut gibt wie einem bekannten Code. Sie übernehmen dessen Eintrag.
 GLEICHE_STOERUNGEN = {"AL107": "AL17"}
@@ -657,6 +676,7 @@ def main() -> int:
     ergaenzt = uebersteuern(ebenen)
     stoerungen = {"de": sammle_stoerungen(texte)}
     ergaenze_stoerungen(stoerungen["de"], "de")
+    berichtige_stoerungen(stoerungen["de"], "de")
     abhilfe = json.loads(args.abhilfe.read_text(encoding="utf-8")) if args.abhilfe else {}
     behebungen = ergaenze_behebung(stoerungen["de"], abhilfe)
     ergaenze_gleiche_behebung(stoerungen["de"])
@@ -668,6 +688,7 @@ def main() -> int:
         sprachen[sprache] = sammle_sprache(fremd, lade_geraetetexte(xml) if xml else {}, sprache)
         stoerungen[sprache] = sammle_stoerungen(fremd.get("emStrIds", {}))
         ergaenze_stoerungen(stoerungen[sprache], sprache)
+        berichtige_stoerungen(stoerungen[sprache], sprache)
         ergaenze_gleiche(stoerungen[sprache])
     eigene = json.loads(EIGENE_NAMEN.read_text(encoding="utf-8"))
     eigen_ergaenzt, veraltet = ergaenze_eigene_namen(namen, sprachen, eigene)

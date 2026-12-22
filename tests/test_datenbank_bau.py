@@ -364,3 +364,13 @@ def test_die_ausgelieferten_texte_nennen_die_behebung_unter_beiden_nummern(gener
     texte = json.loads((generator.ZIEL / "error_texts_de.json").read_text(encoding="utf-8"))
     for neu, alt in generator.GLEICHE_BEHEBUNG.items():
         assert texte[neu]["behebung"] == texte[alt]["behebung"]
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_die_brennraumtemperatur_verweist_auf_die_hauptreinigung(generator, sprache):
+    """FE323 und FE330 nennen den Hinweis des Bediengeräts, nicht den eines anderen Codes."""
+    texte = json.loads((generator.ZIEL / f"error_texts_{sprache}.json").read_text(encoding="utf-8"))
+    assert texte["FE330"]["info"] == texte["FE323"]["info"] == texte["FE321"]["info"]
+    if sprache == "de":
+        assert "Hauptreinigung" in texte["FE330"]["info"]
+        assert texte["AL188"]["text"] == texte["AL188"]["info"] == "Interner Fehler"

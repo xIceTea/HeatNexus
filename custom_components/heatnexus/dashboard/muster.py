@@ -147,7 +147,9 @@ RUECKFRAGE: tuple[tuple[re.Pattern, str], ...] = (
     (
         re.compile(r"^kessel$", re.IGNORECASE),
         "Damit wird der Kessel ein- bzw. ausgeschaltet. Ausgeschaltet heizt er "
-        "weder Heizkreise noch Warmwasser – nur der Frostschutz bleibt aktiv.",
+        "weder Heizkreise noch Warmwasser, und sein Frostschutz ist nicht aktiv. "
+        "Zum Ausschalten der Heizung besser die Betriebswahl der Heizkreise auf "
+        "Standby stellen.",
     ),
     (
         re.compile(r"serviceausbrand", re.IGNORECASE),
@@ -160,7 +162,7 @@ RUECKFRAGE: tuple[tuple[re.Pattern, str], ...] = (
         "Wartungszähler beginnen von vorn. Wirklich bestätigen?",
     ),
     # Die einzelnen Bestätigungstasten fragen jede für sich nach – sie setzen
-    # je einen Wartungszähler zurück, und ein Fehlgriff fällt erst auf, wenn
+    # Wartungszähler zurück, und ein Fehlgriff fällt erst auf, wenn
     # die Anlage Monate später zu spät warnt.
     (
         re.compile(r"hauptreinigung und aschetonnen durchgef", re.IGNORECASE),

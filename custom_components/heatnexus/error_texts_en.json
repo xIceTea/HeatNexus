@@ -596,7 +596,7 @@
   "text": "Emergency operation! Cleaning required"
  },
  "FE323": {
-  "info": "Empty the ash pan, remove the ash from below the heating surface",
+  "info": "Perform main cleaning according to operation manual.",
   "text": "Emergency operation! Main cleaning required"
  },
  "FE324": {
@@ -616,7 +616,7 @@
   "text": "Maintenance"
  },
  "FE330": {
-  "info": "Maximum burnout time exceeded",
+  "info": "Perform main cleaning according to operation manual.",
   "text": "Combustion chamber temperature too low"
  },
  "FE333": {

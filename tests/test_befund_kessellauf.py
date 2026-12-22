@@ -87,7 +87,7 @@ def test_reinigungsausbrand_aus_der_brennerphase(ablauf):
     assert ablauf.merkmale()["ursache"] == "reinigungsausbrand"
 
 
-@pytest.mark.parametrize("code", [320, 321, 322, 323, 325, 326])
+@pytest.mark.parametrize("code", [320, 321, 322, 323, 325, 326, 390])
 def test_notbetrieb_gilt_auch_wenn_die_meldung_schon_anstand(ablauf, code):
     ablauf.phase(MODULATION, 30, alarm=code).phase(STANDBY, 1, alarm=code)
     assert ablauf.merkmale()["ursache"] == "notbetrieb"

@@ -69,7 +69,7 @@
  "AL13": {
   "behebung": "Hauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern. Wartungsdeckel seitlich bei Stokerschnecke abschrauben, Fremdkörper aus der Schnecke entfernen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
   "info": "Bedienungsanleitung beachten",
-  "text": "Stockerschnecke blockiert"
+  "text": "Stokerschnecke blockiert"
  },
  "AL130": {
   "info": "Brennraum und Brennraumfühler prüfen",
@@ -229,8 +229,8 @@
  },
  "AL188": {
   "behebung": "Bei Auftreten dieses Fehlers wird automatisch nach 1 min. ein Reset durchgeführt. Tritt die Störung wieder auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
-  "info": "Internal error occurred",
-  "text": "Internal error occurred"
+  "info": "Interner Fehler",
+  "text": "Interner Fehler"
  },
  "AL189": {
   "info": "Bindung Zusatzprint, Feuerungsautomat und Anschlüsse überprüfen.",
@@ -699,7 +699,7 @@
  },
  "FE323": {
   "behebung": "Kessel geht in taktenden Betrieb, d.h. Kessel hat Stillstandszeiten. Die Hauptreinigung des Pelletskessels muss durchgeführt werden (Reinigung siehe Bedienungsanleitung Pelletskessel). Nach erfolgter Hauptreinigung muss die Hauptreinigung bestätigt werden.",
-  "info": "Aschelade entleeren, Asche unter Nachheizfläche entfernen. Thermocontrolfühler reinigen.",
+  "info": "Hauptreinigung entsprechend der Bedienungsanleitung durchführen.",
   "text": "Notbetrieb! Hauptreinigung"
  },
  "FE324": {
@@ -724,7 +724,7 @@
  },
  "FE330": {
   "behebung": "Die Brennraumtemperatur ist in der Betriebsphase „Modulation“ zu gering.\na) Die Hauptreinigung des Pelletskessels muss durchgeführt werden (siehe Bedienungsanleitung Pelletskessel). Nach erfolgter Hauptreinigung muss die Hauptreinigung bestätigt werden.\nb) Aschebox und Deckel von Aschebox auf richtige Position und Dichtheit kontrollieren (siehe Bedienungsanleitung Pelletskessel) – Gefahr von Falschluft.\nc) Windhager-Kundendienst oder Heizungsfachmann verständigen.",
-  "info": "Maximale Ausbrandzeit überschritten",
+  "info": "Hauptreinigung entsprechend der Bedienungsanleitung durchführen.",
   "text": "Brennraumtemperatur zu gering"
  },
  "FE333": {
