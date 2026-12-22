@@ -136,10 +136,11 @@ planen lässt, steht unter [InfoWIN Touch](#infowin-touch).
 
 ## Dashboard oder Oberfläche fehlen
 
-Beide sind Schalter in den Optionen. Das mitgelieferte Dashboard wird bei jedem
-Öffnen neu gebaut und lässt sich deshalb nicht bearbeiten. Wer ein eigenes will,
-ruft die Aktion `heatnexus.dashboard_ausgeben` auf, legt ein neues Dashboard an
-und fügt den Text im Rohkonfigurations-Editor ein.
+Beide sind Schalter in den Optionen. Das Dashboard ist nach einer neuen
+Einrichtung ausgeschaltet. Es wird bei jedem Öffnen neu gebaut und lässt sich
+deshalb nicht bearbeiten. Wer ein eigenes will, ruft die Aktion
+`heatnexus.dashboard_ausgeben` auf, legt ein neues Dashboard an und fügt den Text
+im Rohkonfigurations-Editor ein.
 
 ## Meldungen stehen noch da
 
