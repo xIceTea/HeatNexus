@@ -18,8 +18,9 @@ const befund = (art, status, wert, angaben = {}, eingabe = null) => ({ art, stat
 const stelle = (b, titel = "BioWIN") => ({ b, abschnitt: { kennung: "k", titel }, anlageId: "a", gruppe: "a|pflege|k", ort: titel });
 const protokoll = (dringend) => ({ hinweis_erreicht: true, dringend });
 
-function bauen({ pflege = [], lager = [], abruf = null, stoerung = null, admin = true } = {}) {
+function bauen({ pflege = [], lager = [], abruf = null, stoerung = null, admin = true, stand = {} } = {}) {
   const element = new klasse();
+  element._befund = { a: stand };
   element._hass = { states: {}, user: { is_admin: admin } };
   if (stoerung) {
     element._hass.states["sensor.klartext"] = { state: stoerung, attributes: { stoerung_aktiv: true, meldungen: [{ code: 1, kind: "Fehler" }] } };
@@ -104,6 +105,28 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   gleich("Abruf: Dringendes färbt den Kopf", ["alarm", "fehler"].map((art) => abzeichen(karte).classList.contains(art)), [true, false]);
   gleich("Abruf: Weg zu den Reparaturen", karte.querySelector(".ab-link").href, "/config/repairs");
   gleich("Abruf: ohne Administrator kein Weg", bauen({ abruf, admin: false }).karte.querySelector(".ab-link"), null);
+}
+{
+  const zufuehrung = [{ geraet: "BioWIN", von: "20:00", bis: "08:45", reicht_h: 10 }];
+  const { karte } = bauen({ pflege: [WARTUNG], stand: { zufuehrung } });
+  gleich("Zuführung: zu lange Sperrzeit", [titel(karte), angaben(karte), tasten(karte)], [
+    ["Zuführung länger gesperrt, als eine Füllung reicht"],
+    ["BioWIN · gesperrt von 20:00 bis 08:45 Uhr · eine Füllung reicht bei Nennleistung 10 Stunden"],
+    [],
+  ]);
+}
+{
+  const { element } = bauen();
+  const karte = (meldungen) => {
+    element._befund = { a: { meldungen } };
+    return element._wartungMeldungen({ id: "a" });
+  };
+  const zeile = (code, text, anzahl, verbindung = false) => ({ code, text, anzahl, zuletzt: "2026-12-19", verbindung });
+  const voll = karte({ seit: null, zeilen: [zeile("FE 346", "Verkleidungstür offen", 3), zeile("AL 187", "Keine Kommunikation", 1, true)] });
+  gleich("Meldungen: Zahl je Störung", voll.querySelectorAll(".wert").map(text), ["3-mal", "1-mal"]);
+  gleich("Meldungen: Verbindung mit eigenem Namen", voll.querySelectorAll(".stoerspeicher-text").map(text), ["Verkleidungstür offen", "Verbindung Bediengerät"]);
+  gleich("Meldungen: ohne Störung eine Zeile", karte({ seit: null, zeilen: [] }).querySelectorAll(".stoerspeicher-herkunft").map(text), ["Keine Störung in den letzten 12 Monaten"]);
+  gleich("Meldungen: ohne Zählung keine Karte", karte(null), null);
 }
 
 console.log(JSON.stringify({ faelle }));

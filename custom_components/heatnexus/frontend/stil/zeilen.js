@@ -126,6 +126,7 @@ export const ZEILEN = `
   .stoerspeicher-taste:hover, .stoerspeicher-muell:hover { background: var(--hn-flaeche); }
   .stoerspeicher-text { font-size: var(--hn-schrift-14); overflow-wrap: anywhere; }
   .stoerspeicher-herkunft { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
+  .meldung-anzahl .titel { white-space: normal; }
   .stoerspeicher-symbol {
     width: 36px; height: 36px; border-radius: var(--hn-radius-feld); display: flex; align-items: center; justify-content: center;
     background: var(--hn-ton); color: var(--hn-farbe);

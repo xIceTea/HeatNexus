@@ -255,6 +255,8 @@ BEFUND = {
         "klassen": ("1415",),
         "einstellungen": ("/9/21/0", "/12/39/0", "/37/11/0"),
     },
+    # Stunden, die eine Vollbefüllung bei Nennleistung reicht, je Größe in kW laut Anleitung der BioWIN 2.
+    "zufuehrung": {"klassen": ("1415",), "brenndauer_h": {10: 19, 15: 14, 21: 10, 26: 8}},
     # Die Höchstlaufzeit in Modulation hängt an `14/76` Profil Entaschung; `41/79` bis `41/82` führen sie.
     "lauf": {
         "klassen": ("1415",),

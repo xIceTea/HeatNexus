@@ -48,11 +48,13 @@ from . import (
     entitaetskennung,
     kessellauf,
     laufliste,
+    meldungszahl,
     messgrundlage,
     pflegelauf,
     pufferlauf,
     waermepumpelauf,
     wirkung,
+    zufuehrung,
 )
 from .archiv import STUNDE, Archiv
 
@@ -185,7 +187,7 @@ def abruf_je_teil(coordinator: Any) -> dict[str, set[str]]:
         | abgaslauf.abruf(coordinator)
         | waermepumpelauf.abruf(coordinator)
         | pufferlauf.abruf(coordinator),
-        "brennstoff": brennstofflauf.abruf(coordinator),
+        "brennstoff": brennstofflauf.abruf(coordinator) | zufuehrung.abruf(coordinator),
         "pflege": pflegelauf.abruf(coordinator),
     }
 
@@ -565,6 +567,16 @@ class Sammler:
         """Zündung und Ausbrand dauern Minuten; der Takt des Befunds wäre dafür zu grob."""
         self._laeufe_messen()
         self._pflege_pruefen()
+        self._meldungen_zaehlen()
+
+    def _meldungen_zaehlen(self) -> None:
+        """Neue Störungen sofort merken; bis zum nächsten Takt könnte der Eintrag gelöscht sein."""
+        c, zeit = self.coordinator, dt_util.now().replace(tzinfo=None)
+        kessel = kessel_mit_startzaehler(c)
+        if self._schritt(
+            "meldungen", lambda: meldungszahl.messen(c, self.archiv, kessel, zeit), False
+        ):
+            self.speichern()
 
     def _laeufe_messen(self) -> None:
         """Die Phase jedes Kessels fortschreiben; neu ist sie nur mit einem neuen Abruf."""

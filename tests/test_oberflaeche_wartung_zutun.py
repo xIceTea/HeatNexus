@@ -52,6 +52,11 @@ def faelle() -> list[str]:
         "Abruf: Dringendes färbt den Kopf",
         "Abruf: Weg zu den Reparaturen",
         "Abruf: ohne Administrator kein Weg",
+        "Zuführung: zu lange Sperrzeit",
+        "Meldungen: Zahl je Störung",
+        "Meldungen: Verbindung mit eigenem Namen",
+        "Meldungen: ohne Störung eine Zeile",
+        "Meldungen: ohne Zählung keine Karte",
     ],
 )
 def test_wartung_zu_tun(faelle, fall):

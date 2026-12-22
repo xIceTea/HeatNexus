@@ -15,7 +15,17 @@ from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
 from ..rechte import darf_lesen
 from ..registrierung import geraetename
-from . import aenderungen, entitaetskennung, haus, pflege, quellenziele, waermepumpelauf
+from . import (
+    aenderungen,
+    entitaetskennung,
+    haus,
+    meldungszahl,
+    pflege,
+    pflegelauf,
+    quellenziele,
+    waermepumpelauf,
+    zufuehrung,
+)
 from .laufzeit import QUELLE, Sammler, befund_holen, quelle_entitaet, unique_id
 
 NACHT_EINTRAEGE = 8
@@ -137,6 +147,17 @@ def _aenderungen_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[st
                 befund["angaben"] = (befund.get("angaben") or {}) | {"software": tage}
 
 
+def _wartung_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any]) -> None:
+    """Für den Reiter „Wartung“: die Zahl der Störungen und eine zu lange Sperrzeit der Zuführung."""
+    c, entry_id = sammler.coordinator, sammler.entry.entry_id
+    stand["meldungen"] = meldungszahl.liste(c, sammler.archiv, dt_util.now().date())
+    stand["zufuehrung"] = zufuehrung.hinweise(c)
+    for hinweis in stand["zufuehrung"]:
+        geraet = hinweis["geraet"]
+        rueckfall = pflegelauf.geraetename(c, geraet)
+        hinweis["geraet"] = geraetename(hass, geraet, entry_id, rueckfall)
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/befund"})
 @websocket_api.async_response
 async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -149,6 +170,7 @@ async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
         stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
         _entitaeten_einsetzen(hass, sammler, stand)
         _aenderungen_einsetzen(hass, sammler, stand)
+        _wartung_einsetzen(hass, sammler, stand)
         await _nacht_einsetzen(hass, stand, vorhersagen)
         anlagen[anlage_id] = stand
     connection.send_result(msg["id"], {"anlagen": anlagen})

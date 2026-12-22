@@ -28,6 +28,7 @@ NACHRECHNEN_TEILE = ("stunden", "pflege", "abgas")
 LAUF_LUECKE = timedelta(minutes=15)
 # Höchstens so viele Umstellungen je Tag; mehr wäre ein Fehler im Vergleich, kein Bedienen.
 UMSTELLUNGEN_JE_TAG = 100
+MELDUNGEN_JE_TAG = 100
 # Ein Tag gehört zu einem Block der Messung, wenn so viele Stunden ihn tragen und keine einen anderen.
 BLOCK_STUNDEN = 20
 # Unbehagen in K·h zählt erst ab dieser Abweichung unter dem Ziel; kleinere liegen im Messrauschen.
@@ -366,6 +367,11 @@ class Archiv:
         self.umstellungen: dict[str, list[list[Any]]] = {}
         # Je Adresse von `4/92` Softwareversion die zuletzt gemeldete Fassung.
         self.software: dict[str, str] = {}
+        # Je Tag die Störungen `[Uhrzeit, Art, Code, Knoten]` und seit wann gezählt wird.
+        self.meldungen: dict[str, list[list[Any]]] = {}
+        self.meldungen_seit: str | None = None
+        # Je Kessel der letzte `2/0` Alarmcode, nur ohne Störspeicher.
+        self.alarmcodes: dict[str, int] = {}
         self._offen: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
         self.nachgerechnet: dict[str, int] = {}
 
@@ -395,6 +401,12 @@ class Archiv:
         software = roh.get("software")
         if isinstance(software, dict):
             archiv.software = {str(a): v for a, v in software.items() if isinstance(v, str)}
+        archiv.meldungen = _meldungen(roh.get("meldungen"))
+        seit = roh.get("meldungen_seit")
+        archiv.meldungen_seit = seit if isinstance(seit, str) else None
+        codes = roh.get("alarmcodes")
+        if isinstance(codes, dict):
+            archiv.alarmcodes = {str(k): c for k, c in codes.items() if _ganzzahl(c)}
         archiv.nachgerechnet = _nachrechenstand(roh.get("nachgerechnet"))
         archiv._lieferungen_kennzeichnen()
         if (roh.get("fassung") or 0) < FASSUNG:
@@ -443,6 +455,9 @@ class Archiv:
             "laeufe_offen": self.lauf_offen,
             "umstellungen": self.umstellungen,
             "software": self.software,
+            "meldungen": self.meldungen,
+            "meldungen_seit": self.meldungen_seit,
+            "alarmcodes": self.alarmcodes,
         }
 
     def _quellen(self, art: str) -> tuple[dict, dict]:
@@ -575,6 +590,14 @@ class Archiv:
         liste = self.umstellungen.setdefault(zeit.date().isoformat(), [])
         if len(liste) < UMSTELLUNGEN_JE_TAG:
             liste.append([zeit.strftime("%H:%M"), adresse, wert, quelle, alt])
+
+    def meldung_merken(self, tag: str, eintrag: list[Any]) -> bool:
+        """Eine Störung zählen, jede einmal; wahr, wenn sie neu ist."""
+        liste = self.meldungen.setdefault(tag, [])
+        if eintrag in liste or len(liste) >= MELDUNGEN_JE_TAG:
+            return False
+        liste.append(eintrag)
+        return True
 
     # --- Nachtragen -------------------------------------------------------
     def nachtragen(self, kreis: str, stunden: dict[str, dict[str, Any]]) -> int:
@@ -734,6 +757,7 @@ class Archiv:
             for kennung, eintraege in quelle.items():
                 quelle[kennung] = {d: v for d, v in eintraege.items() if d >= grenze_t}
         self.umstellungen = {d: v for d, v in self.umstellungen.items() if d >= grenze_t}
+        self.meldungen = {d: v for d, v in self.meldungen.items() if d >= grenze_t}
         for eintrag in self.brennstoff.values():
             if "zaehler" in eintrag:
                 eintrag["zaehler"] = {d: v for d, v in eintrag["zaehler"].items() if d >= grenze_t}
@@ -772,6 +796,19 @@ def _umstellungen(roh: Any) -> dict[str, list[list[Any]]]:
         if isinstance(liste, list)
     }
     return {tag: liste for tag, liste in gelesen.items() if liste}
+
+
+def _meldungen(roh: Any) -> dict[str, list[list[Any]]]:
+    """Gezählte Störungen je Tag; Unlesbares fällt weg."""
+    if not isinstance(roh, dict):
+        return {}
+    return {
+        str(tag): [
+            e for e in liste if isinstance(e, list) and len(e) == 4 and _ganzzahl(e[2]) and e[1]
+        ]
+        for tag, liste in roh.items()
+        if isinstance(liste, list)
+    }
 
 
 def _mitgelaufen(tag: str, eintrag: list[Any]) -> bool:

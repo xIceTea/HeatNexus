@@ -2200,5 +2200,13 @@
   "Ansehen": "Bekijken",
   "Nichts zu tun": "Niets te doen",
   "Nächste Pflege: {name} in {n} Tagen": "Volgende verzorging: {name} over {n} dagen",
-  "Nächste Pflege: {name}, {rest}": "Volgende verzorging: {name}, {rest}"
+  "Nächste Pflege: {name}, {rest}": "Volgende verzorging: {name}, {rest}",
+  "Wie oft jede Störung in den letzten zwölf Monaten kam. HeatNexus zählt selbst weiter, auch wenn die Liste am Bediengerät geleert wird. „Verbindung Bediengerät“ betrifft die Leitung zwischen Bediengerät und Kessel, nicht den Kessel selbst.": "Hoe vaak elke storing in de laatste twaalf maanden is gemeld. HeatNexus telt zelf door, ook als de lijst op de bedieningseenheid wordt gewist. “Verbinding bedieningseenheid” gaat over de leiding tussen bedieningseenheid en ketel, niet over de ketel zelf.",
+  "Verbindung Bediengerät": "Verbinding bedieningseenheid",
+  "seit {datum}": "sinds {datum}",
+  "in den letzten 12 Monaten": "in de laatste 12 maanden",
+  "{n}-mal": "{n}×",
+  "Zuführung länger gesperrt, als eine Füllung reicht": "Toevoer langer geblokkeerd dan één vulling meegaat",
+  "gesperrt von {von} bis {bis} Uhr": "geblokkeerd van {von} tot {bis} uur",
+  "eine Füllung reicht bei Nennleistung {n} Stunden": "één vulling gaat bij nominaal vermogen {n} uur mee"
 }

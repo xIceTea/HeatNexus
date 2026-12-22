@@ -21,7 +21,7 @@ from homeassistant.util import dt as dt_util
 from .. import texte
 from ..const import CONF_STOERUNG_ZURUECKSETZEN, DOMAIN
 from ..entity import steuerung_kennung
-from ..error_texts import parse_messages, unbekannt
+from ..error_texts import parse_messages, texte_des_knotens, unbekannt
 from ..exceptions import WindhagerError, WindhagerValueError, WindhagerWriteError, mit_text
 from .gemeinsam import SensorMerkmal
 
@@ -43,19 +43,11 @@ def _ortszeit(roh: Any) -> str | None:
     return zeit.replace(tzinfo=dt_util.get_default_time_zone()).isoformat()
 
 
-def _texte_des_knotens(client: Any, knoten: int) -> tuple[dict | None, str]:
-    """Störungstexte und Sprache des Geräts, von dem ein Eintrag stammt."""
-    for beschreibung in getattr(client, "devices", None) or []:
-        if str(beschreibung.get("node_id")) == str(knoten) and beschreibung.get("stoerungstexte"):
-            return beschreibung["stoerungstexte"], beschreibung.get("sprache") or client.sprache
-    return None, getattr(client, "sprache", None) or "de"
-
-
 def eintraege_aufbereiten(client: Any, roh: list[dict], erlaubt: bool) -> list[dict]:
     """Klartext, Art und Abhilfe zu jedem Eintrag; Zurücksetzen nur mit Erlaubnis."""
     aus = []
     for eintrag in roh:
-        zusatz, sprache = _texte_des_knotens(client, eintrag["knoten"])
+        zusatz, sprache = texte_des_knotens(client, eintrag["knoten"])
         meldung = next(iter(parse_messages(eintrag["meldung"], zusatz, sprache)), None) or {}
         aus.append(
             {

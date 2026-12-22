@@ -49,6 +49,7 @@ export const WartungMixin = (Basis) =>
         { id: "pflege", titel: "Pflege", knoten: this._wartungPflege(pflege) },
         { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest) },
         { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, { ...wartung, brennstoff }) },
+        { id: "meldungsliste", titel: "Meldungen", knoten: this._wartungMeldungen(anlage) },
         { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere) },
       ];
       // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.

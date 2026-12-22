@@ -55,6 +55,7 @@ export const ZuTunMixin = (Basis) =>
       return [
         ...this._zuTunMeldung(anlage),
         ...this._zuTunAbruf((anlage.wartung || {}).abruf),
+        ...this._zuTunZufuehrung(anlage),
         ...faellig.sort((a, b) => (a.b.wert ?? 0) - (b.b.wert ?? 0)).map((stelle) => this._zuTunFaellig(stelle)),
       ].sort((a, b) => Number(Boolean(b.dringend)) - Number(Boolean(a.dringend)));
     }
@@ -88,6 +89,18 @@ export const ZuTunMixin = (Basis) =>
         zeilen.push({ titel: this._t("Modbus TCP antwortet nicht"), angabe: this._t("HeatNexus ruft die Werte so lange über HTTP ab.") });
       }
       return zeilen;
+    }
+
+    /** Die Freigabezeit sperrt die Saugzuführung länger, als eine Vollbefüllung bei Nennleistung reicht. */
+    _zuTunZufuehrung(anlage) {
+      return (((this._befund || {})[anlage.id] || {}).zufuehrung || []).map(({ geraet, von, bis, reicht_h: n }) => ({
+        titel: this._t("Zuführung länger gesperrt, als eine Füllung reicht"),
+        angabe: [
+          geraet,
+          this._tMit("gesperrt von {von} bis {bis} Uhr", { von, bis }),
+          this._tMit("eine Füllung reicht bei Nennleistung {n} Stunden", { n }),
+        ].join(" · "),
+      }));
     }
 
     /** Eine fällige Pflege oder ein Vorrat, der zu Ende geht. */

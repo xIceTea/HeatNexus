@@ -2195,5 +2195,13 @@
   "Ansehen": "View",
   "Nichts zu tun": "Nothing to do",
   "Nächste Pflege: {name} in {n} Tagen": "Next care: {name} in {n} days",
-  "Nächste Pflege: {name}, {rest}": "Next care: {name}, {rest}"
+  "Nächste Pflege: {name}, {rest}": "Next care: {name}, {rest}",
+  "Wie oft jede Störung in den letzten zwölf Monaten kam. HeatNexus zählt selbst weiter, auch wenn die Liste am Bediengerät geleert wird. „Verbindung Bediengerät“ betrifft die Leitung zwischen Bediengerät und Kessel, nicht den Kessel selbst.": "How often each fault was reported in the last twelve months. HeatNexus keeps its own count, even if the list on the operating unit is cleared. “Operating unit connection” is about the line between operating unit and boiler, not the boiler itself.",
+  "Verbindung Bediengerät": "Operating unit connection",
+  "seit {datum}": "since {datum}",
+  "in den letzten 12 Monaten": "in the last 12 months",
+  "{n}-mal": "{n}×",
+  "Zuführung länger gesperrt, als eine Füllung reicht": "Feed blocked for longer than one filling lasts",
+  "gesperrt von {von} bis {bis} Uhr": "blocked from {von} to {bis}",
+  "eine Füllung reicht bei Nennleistung {n} Stunden": "one filling lasts {n} hours at rated output"
 }
