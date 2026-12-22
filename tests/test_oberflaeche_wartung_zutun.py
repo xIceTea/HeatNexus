@@ -56,7 +56,8 @@ def faelle() -> list[str]:
         "Meldungen: Zahl je Störung",
         "Meldungen: Verbindung mit eigenem Namen",
         "Meldungen: ohne Störung eine Zeile",
-        "Meldungen: ohne Zählung keine Karte",
+        "Meldungen: ohne Zählung und Liste keine Karte",
+        "Meldungen: ohne Zählung der Weg zur Liste",
     ],
 )
 def test_wartung_zu_tun(faelle, fall):

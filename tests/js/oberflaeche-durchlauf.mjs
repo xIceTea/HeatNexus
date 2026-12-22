@@ -2602,7 +2602,42 @@ flaeche._reiter = "uebersicht";
 flaeche._gebaut = false;
 flaeche._zeichnen();
 flaeche._aktualisieren();
-const speicherZeilen = [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-zeile")];
+// Die Übersicht zeigt nur Anliegendes; der Verlauf steht im Fenster der Wartung.
+const speicherUebersicht = {
+  zeilen: flaeche.shadowRoot.querySelectorAll(".stoerspeicher-zeile").length,
+  kacheln: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-kachel")].map((k) => String(k.className)),
+  kachelTasten: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-taste")].map((t) => t.getAttribute("aria-label")),
+};
+const speicherSprung = () => [...flaeche.shadowRoot.querySelectorAll(".befund-sprung")].find((t) => /Meldung/.test(String(t.textContent || "")));
+const sprungTexte = [String(speicherSprung().textContent)];
+speicherSprung().ausloesen("click");
+speicherUebersicht.reiter = flaeche._reiter;
+sprungTexte.push(String(speicherSprung().textContent));
+speicherSprung().ausloesen("click");
+speicherUebersicht.sprungTexte = sprungTexte;
+const speicherFenster = flaeche.shadowRoot.querySelector(".schleier");
+const fensterKacheln = speicherFenster.querySelectorAll(".stoerspeicher-kachel").length;
+const speicherZeilen = [...speicherFenster.querySelectorAll(".stoerspeicher-zeile")];
+const speicherMuell = speicherFenster.querySelectorAll(".stoerspeicher-muell").length;
+const leerenTasten = [...speicherFenster.querySelectorAll(".stoerspeicher-leeren")];
+// Ein neuer Stand kommt im offenen Fenster an.
+speicherZustand.attributes.eintraege = [ANLIEGEND];
+flaeche._aktualisieren();
+const zeilenNachher = speicherFenster.querySelectorAll(".stoerspeicher-zeile").length;
+speicherZustand.attributes.eintraege = STOERSPEICHER;
+flaeche._aktualisieren();
+speicherFenster.querySelector(".dialog-taste").ausloesen("click");
+// Ist die Karte in der Wartung ausgeblendet, öffnet die Übersicht die Liste selbst.
+const anordnungVorher = flaeche._anordnung;
+flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: [`${flaeche._kartenVorwahl(flaeche._aktuelleAnlage())}meldungsliste`] } };
+flaeche._reiter = "uebersicht";
+flaeche._gebaut = false;
+flaeche._zeichnen();
+sprungTexte.push(String(speicherSprung().textContent));
+speicherSprung().ausloesen("click");
+speicherUebersicht.ohneKarte = [flaeche._reiter, flaeche.shadowRoot.querySelectorAll(".schleier").length];
+flaeche.shadowRoot.querySelector(".schleier").querySelector(".dialog-taste").ausloesen("click");
+flaeche._anordnung = anordnungVorher;
 flaeche._stoerspeicherDetail(ANLIEGEND, "sensor.stoerspeicher");
 const tasten = [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());
 const dialogTasten = () => [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());
@@ -2623,16 +2658,16 @@ const echtesBestaetigen = flaeche._bestaetigen;
 flaeche._bestaetigen = async () => true;
 const vorQuittung = dienstAufrufe.length;
 await flaeche._stoerspeicherAktion("quittieren", ANLIEGEND, "sensor.stoerspeicher");
-const leerenTasten = [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-leeren")];
 const vorLeeren = dienstAufrufe.length;
 await flaeche._stoerspeicherLeeren("sensor.stoerspeicher");
 const leerenAufruf = dienstAufrufe[vorLeeren];
 flaeche._bestaetigen = echtesBestaetigen;
 bilanz.stoerspeicher = {
   zeilen: speicherZeilen.length,
-  kacheln: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-kachel")].map((k) => String(k.className)),
+  fensterKacheln,
+  zeilenNachher,
+  uebersicht: speicherUebersicht,
   tastenVarianten,
-  kachelTasten: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-taste")].map((t) => t.getAttribute("aria-label")),
   stoerungImKopf: flaeche._stoerung({ stoerungen: [], stoerspeicher: "sensor.stoerspeicher" }),
   stufen: (() => {
     const stufe = (eintraege) => {
@@ -2659,7 +2694,7 @@ bilanz.stoerspeicher = {
       zeileImSpeicher: mitZeile([{ aktiv: true, symbol: "I", code: 346 }]),
     };
   })(),
-  muell: flaeche.shadowRoot.querySelectorAll(".stoerspeicher-muell").length,
+  muell: speicherMuell,
   leeren: leerenTasten.map((t) => String(t.textContent || "").trim()),
   leerenAufruf,
   tasten,

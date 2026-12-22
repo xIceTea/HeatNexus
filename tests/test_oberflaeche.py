@@ -1861,6 +1861,7 @@ def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
         "Zu tun",
         "Pflege",
         "Brennstoff",
+        "Meldungen",
         "Weiteres",
         "Zählerstände",
         "Menüansicht",
@@ -1976,6 +1977,7 @@ def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
         "Zu tun",
         "Restlaufzeiten",
         "Brennstoff",
+        "Meldungen",
         "Weiteres",
         "Zählerstände",
         "Menüansicht",
@@ -2078,12 +2080,29 @@ def test_das_bild_am_abgas_traegt_einheit_und_bezugslinie(durchlauf):
 
 
 # ---------------------------------------------------------------------------
-# Störspeicher in der Störungskarte
+# Störspeicher: Anliegendes in der Übersicht, die Liste im Fenster der Wartung
 # ---------------------------------------------------------------------------
-def test_der_stoerspeicher_steht_in_der_stoerungskarte(durchlauf):
-    """Der erledigte Eintrag steht im Verlauf und trägt den Papierkorb."""
+def test_die_meldungsliste_steht_im_fenster_der_wartung(durchlauf):
+    """Der erledigte Eintrag steht im Verlauf und trägt den Papierkorb; das Fenster zieht nach."""
+    assert durchlauf["stoerspeicher"]["fensterKacheln"] == 1
     assert durchlauf["stoerspeicher"]["zeilen"] == 1
     assert durchlauf["stoerspeicher"]["muell"] == 1
+    assert durchlauf["stoerspeicher"]["zeilenNachher"] == 0
+
+
+def test_die_uebersicht_zeigt_nur_anliegendes_und_fuehrt_zur_wartung(durchlauf):
+    uebersicht = durchlauf["stoerspeicher"]["uebersicht"]
+    assert uebersicht["zeilen"] == 0
+    assert uebersicht["reiter"] == "wartung"
+    assert uebersicht["sprungTexte"] == [
+        "Alle Meldungen in der Wartung",
+        "Meldungsliste öffnen",
+        "Meldungsliste öffnen",
+    ]
+
+
+def test_ohne_die_karte_der_wartung_oeffnet_die_uebersicht_die_liste(durchlauf):
+    assert durchlauf["stoerspeicher"]["uebersicht"]["ohneKarte"] == ["uebersicht", 1]
 
 
 def test_eine_taste_loescht_alle_erledigten_eintraege(durchlauf):
@@ -2096,8 +2115,9 @@ def test_eine_taste_loescht_alle_erledigten_eintraege(durchlauf):
 
 
 def test_ein_anliegender_eintrag_wird_kachel_in_der_farbe_seiner_art(durchlauf):
-    assert durchlauf["stoerspeicher"]["kacheln"] == ["stoerspeicher-kachel fehler"]
-    assert durchlauf["stoerspeicher"]["kachelTasten"] == ["Meldung zurücksetzen"]
+    uebersicht = durchlauf["stoerspeicher"]["uebersicht"]
+    assert uebersicht["kacheln"] == ["stoerspeicher-kachel fehler"]
+    assert uebersicht["kachelTasten"] == ["Meldung zurücksetzen"]
 
 
 def test_ein_anliegender_eintrag_im_stoerspeicher_ist_eine_stoerung(durchlauf):

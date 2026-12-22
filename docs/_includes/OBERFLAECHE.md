@@ -59,13 +59,13 @@ von „Anlage in Ordnung" auf die Art der Meldung, wie Windhager sie nennt: „I
 anliegend" in Blau, „Fehler-Meldung anliegend" in Gelb, „Alarm-Meldung
 anliegend" in Rot. Die Karte „Meldungen" nennt den Klartext des Herstellers
 samt Abhilfe. Verschwindet die Meldung an der Anlage, verschwindet auch die
-Anzeige.
+Anzeige. „Alle Meldungen in der Wartung“ führt zu den früheren Meldungen.
 
 <a id="stoerspeicher"></a>
 
-**Meldungsliste.** Führt das Bediengerät eine Meldungsliste, steht sie in der
-Karte „Meldungen“. Es ist dieselbe Liste wie am Bediengerät: Jede Zeile nennt den
-Klartext, darunter Gerät, Art und Code, rechts die Zeit. Ein Tippen öffnet das
+**Meldungsliste.** Führt das Bediengerät eine Meldungsliste, öffnet sie sich in der
+Wartung mit „Meldungsliste öffnen“. Es ist dieselbe Liste wie am Bediengerät: Jede
+Zeile nennt den Klartext, darunter Gerät, Art, Code und Zeit. Ein Tippen öffnet das
 Detail mit den Tasten, die für den Eintrag gelten.
 
 | Taste | Wann | Wirkung |
@@ -105,6 +105,7 @@ länger sperrt, als eine Füllung bei Nennleistung reicht. Die Taste in der Zeil
 öffnet das passende Fenster oder die Übersicht. Darunter stehen Pflege,
 Brennstoff, Meldungen und Zählerstände. **Meldungen** zählt je Störung, wie oft sie
 in den letzten zwölf Monaten kam, auch wenn die Liste am Bediengerät leer ist.
+„Meldungsliste öffnen“ zeigt die einzelnen Einträge.
 Zählerstände, Abruf und Menüansicht sind zugeklappt und nennen im Kopf ihren Stand. Ein Tipp auf den Kopf klappt die
 Karte auf. So bleibt sie, bis der Browser-Tab geschlossen wird.
 
