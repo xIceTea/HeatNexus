@@ -352,6 +352,13 @@ def test_ein_verdeckter_reiter_rueckt_gerade_so_weit_nach(durchlauf):
     assert imbild["linksVerdeckt"] == 250
 
 
+def test_ein_tipp_auf_den_gewaehlten_reiter_springt_nach_oben(durchlauf):
+    """Gescrollt rollt die Seite an den Anfang; oben lädt der Tipp den Reiter wie bisher neu."""
+    nach_oben = durchlauf["reiterNachOben"]
+    assert nach_oben["gescrollt"] == {"rollen": [0], "neu": False}
+    assert nach_oben["oben"] == {"rollen": 1, "neu": True}
+
+
 def test_das_zirkulationsprogramm_der_anderen_art_bleibt_klein_sichtbar(durchlauf):
     """Steht die Pumpe auf Temperatursteuerung, gilt 5/64; 5/65 lässt sich daneben aktivieren."""
     zirkulation = durchlauf["zirkulation"]

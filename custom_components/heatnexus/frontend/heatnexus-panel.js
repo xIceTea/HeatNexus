@@ -736,6 +736,7 @@ class HeatNexusPanel extends Grundlage {
       taste.appendChild(beschriftung);
       if (reiter.schmuck) reiter.schmuck(taste);
       taste.addEventListener("click", (ereignis) => {
+        if (reiter.schluessel === this._reiter && this._nachOben()) return;
         this._tastaturFokus = ereignis.detail === 0 ? `[data-reiter="${reiter.schluessel}"]` : null;
         this._reiter = reiter.schluessel;
         if (reiter.schluessel === "befund") this._befund = undefined;

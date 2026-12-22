@@ -1067,6 +1067,21 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   bilanz.reiterImBild = { gewaehlt: taste.dataset.reiter, sichtbar, rechtsVerdeckt, linksVerdeckt };
 }
 
+// Ein Tipp auf den gewählten Reiter rollt eine gescrollte Seite nach oben, ohne neu zu zeichnen.
+{
+  const gewaehlt = () => flaeche.shadowRoot.querySelector('.reiter').querySelector('[aria-selected="true"]');
+  const rollen = [];
+  flaeche.scrollTo = (ziel) => rollen.push(ziel.top);
+  const taste = gewaehlt();
+  flaeche.scrollTop = 800;
+  taste.ausloesen("click", { detail: 1 });
+  const gescrollt = { rollen: [...rollen], neu: gewaehlt() !== taste };
+  flaeche.scrollTop = 0;
+  taste.ausloesen("click", { detail: 1 });
+  bilanz.reiterNachOben = { gescrollt, oben: { rollen: rollen.length, neu: gewaehlt() !== taste } };
+  delete flaeche.scrollTo;
+}
+
 // ---------------------------------------------------------------------------
 // Heute-Streifen, leeres Programm, „Alle“
 // ---------------------------------------------------------------------------
