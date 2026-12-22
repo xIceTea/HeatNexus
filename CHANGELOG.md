@@ -12,6 +12,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Abruf**
 - InfoWIN Touch: Die Karte „Abruf“ nennt die Zahl der Werte über Modbus TCP.
+- InfoWIN Touch: Ein weitergeleiteter Port lässt sich unter „Port für Modbus TCP“ eintragen.
 
 **Home Assistant**
 - HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
@@ -30,6 +31,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 **Abruf**
+- InfoWIN Touch: HeatNexus nutzt einen laufenden Modbus-Server und fragt im Schongang öfter ab.
 - InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
 
 **Einrichtung**
@@ -53,6 +55,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+- Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
+- Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
+- Das „?“ lässt sich am Handy leichter treffen.
 
 **Meldungen**
 - Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.

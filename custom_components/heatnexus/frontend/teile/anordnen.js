@@ -151,7 +151,8 @@ export const AnordnenMixin = (Basis) =>
     });
 
     if (!raster.childElementCount) {
-      const leer = this._karte("HeatNexus");
+      const reiter = REITER.find((r) => r.schluessel === this._reiter);
+      const leer = this._karte(reiter ? reiter.titel : "HeatNexus");
       leer.appendChild(this._hinweisKnoten(leerText));
       raster.appendChild(leer);
     }

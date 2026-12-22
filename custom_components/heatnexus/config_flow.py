@@ -72,7 +72,6 @@ from .const import (
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MELDUNG_EINLESEN,
-    CONF_MODBUS,
     CONF_PANEL,
     CONF_SPRACHE,
     CONF_SPRACHE_ANLAGE,
@@ -119,6 +118,8 @@ from .formulare import (
     gruppen_ableiten,
     gruppen_aufloesen,
     level_schema,
+    modbus_felder,
+    modbus_lesen,
     normalize_options,
     port_feld,
     uebersteuerung_felder,
@@ -1282,7 +1283,8 @@ class WindhagerOptionsFlow(OptionsFlow):
             }
         )
         schema = schema.extend(self._stromtariffelder(host, je_anlage))
-        schema = schema.extend(self._modbusfeld(host, je_anlage))
+        modbusfelder, modbustext = self._modbusfelder(host, je_anlage)
+        schema = schema.extend(modbusfelder)
         kandidaten = self._zusatzkandidaten(host)
         schema = schema.extend(
             zusatzgruppen_feld(
@@ -1298,6 +1300,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                 "anlage": f"{label} ({netzadresse(host, port_von(system))})".strip(),
                 **({"begriffe": nur_bus} if nur_bus else {}),
                 **abruftext,
+                **modbustext,
             },
         )
 
@@ -1317,8 +1320,7 @@ class WindhagerOptionsFlow(OptionsFlow):
         self._bezeichnung = (user_input.pop(CONF_LABEL, None) or "").strip()
         self._ids_anpassen = bool(user_input.pop(CONF_IDS_ANPASSEN, False))
         gruppen = user_input.pop(CONF_ZUSATZGRUPPEN, [])
-        # Ohne geladene Anlage am Touch ab 3.1.0 fehlt das Feld; die Wahl bleibt dann stehen.
-        user_input.setdefault(CONF_MODBUS, bool(je_anlage.get(CONF_MODBUS, False)))
+        modbus_lesen(je_anlage, user_input)
         kandidaten = self._zusatzkandidaten(host)
         # Ohne Kandidaten stand das Feld nicht im Formular. Die gespeicherte
         # Auswahl bleibt dann stehen, statt beim Bestätigen wegzufallen.
@@ -1346,12 +1348,13 @@ class WindhagerOptionsFlow(OptionsFlow):
         daten = getattr(self.config_entry, "runtime_data", None) or {}
         return (daten.get("coordinators") or {}).get(host)
 
-    def _modbusfeld(self, host: str, je_anlage: Mapping[str, Any]) -> dict:
-        """Modbus TCP nur am InfoWIN Touch ab 3.1.0; ohne geladene Anlage entfällt das Feld."""
+    def _modbusfelder(self, host: str, je_anlage: Mapping[str, Any]) -> tuple[dict, dict[str, str]]:
+        """Felder und Platzhalter zu Modbus TCP, nur an einem geladenen InfoWIN Touch ab 3.1.0."""
         client = getattr(self._coordinator(host), "client", None)
         if not getattr(client, "modbus_moeglich", False):
-            return {}
-        return {vol.Required(CONF_MODBUS, default=bool(je_anlage.get(CONF_MODBUS, False))): bool}
+            return {}, {}
+        zustand = client.modbus_zustand()
+        return modbus_felder(je_anlage, zustand), {"port": str(zustand["port"])}
 
     def _abruf(self, host: str) -> tuple[dict, dict[str, str]]:
         """Feld und Platzhalter zum Abruf; am InfoWIN Touch mit Laufzeit, Tabelle und Zählung."""

@@ -301,18 +301,29 @@ Abfragen braucht, zeigt die Karte [„Abruf“](#abruf-im-reiter-wartung) im Rei
 
 ### Modbus TCP
 
-Ein InfoWIN Touch ab Software 3.3.0 bietet neben HTTP auch Modbus TCP an. Für
+Ein InfoWIN Touch ab Software 3.1.0 bietet neben HTTP auch Modbus TCP an. Für
 einen Teil der Werte sieht Windhager dort ein Register vor. HeatNexus liest diese
-Werte dann über Modbus. Modbus-Abfragen stehen nicht im Protokoll des Touch; bei
-gleicher Laufzeit bis zum Hinweis kommen die Werte deshalb öfter. Erkennung, Texte, Menüs und das
-Schreiben bleiben bei HTTP.
+Werte über Modbus, sobald der Server am Touch läuft. Damit braucht jeder Abruf
+weniger Abfragen über HTTP, und im Schongang kommen die Werte öfter. Erkennung,
+Texte, Menüs und das Schreiben bleiben bei HTTP.
 
-1. Am Touch unter *Grundeinstellungen → Modbus TCP* den Server einschalten und
-   einmal „Register-Mapping“ ausführen.
-2. In Home Assistant unter *Konfigurieren → Steuerung* „Werte über Modbus TCP
-   lesen“ einschalten.
+So schaltest du den Server am Touch ein:
 
-Das Feld erscheint nur, wenn die Anlage geladen ist und das Touch Modbus kennt.
+1. Unter *Grundeinstellungen → Modbus TCP* den Server einschalten.
+2. Beim ersten Mal „Register-Mapping initialisieren“ wählen. Dabei vergibt das
+   Touch alle Register neu. Ein anderes Gerät, das schon über Modbus liest, muss
+   danach neu eingestellt werden.
+
+HeatNexus erkennt den Server innerhalb einer Stunde. Ob Modbus läuft oder was
+noch fehlt, steht in der Karte [„Abruf“](#abruf-im-reiter-wartung) und unter
+*Konfigurieren → Steuerung*. Dort gibt es zwei Felder:
+
+- **Werte über Modbus TCP lesen:** Mit „Automatisch“ nutzt HeatNexus den Server,
+  sobald er läuft. Mit „Aus“ kommen alle Werte über HTTP.
+- **Port für Modbus TCP:** Das Feld bleibt leer, wenn Home Assistant das Touch
+  direkt erreicht. Bei einer Weiterleitung im Router gehört hier der Port hinein,
+  den der Router für Modbus TCP weiterleitet.
+
 Ist Modbus nicht erreichbar, liest HeatNexus die Werte über HTTP.
 
 ## Die erste Minute
