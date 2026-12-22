@@ -269,6 +269,12 @@ BETRIEBSWAHL_WW_WERT = 6
 # Betriebsart (`2/9` = 5). Für die Warmwasserladung zählt er wie Standby: Der
 # Kreis nimmt den Auftrag nicht an, es muss vorher umgeschaltet werden.
 BETRIEBSART_URLAUB = r"^urlaub"
+# Heizkreismodule laden in Standby (0) und Absenkbetrieb (5) kein Warmwasser; „Nur Warmwasser“ und die
+# Programme laden. Urlaubsprogramm (5) und Estrich (6) meldet nur die Betriebsart, sie sperren ebenso.
+WARMWASSER_GESPERRT_WAHL = (0, 5)
+WARMWASSER_GESPERRT_ART = (5, 6)
+# Während einer Ladung stellt die Anlage die Betriebswahl selbst um; bei Eco/Comfort (4) ist die Sperre unbekannt.
+WARMWASSER_NICHT_GESPERRT_ART = (3, 4, 17, 18)
 
 # Die Außentemperatur gehört an der Anlage in die Kopfzeile und nicht in eine
 # Kachel – sie gilt für die ganze Anlage, nicht für einen Anlagenteil.

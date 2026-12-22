@@ -267,6 +267,17 @@ export const UebersichtMixin = (Basis) =>
     return karte;
   }
 
+  /** Der Zustand, der die Warmwasserladung gerade sperrt, etwa „Absenkbetrieb“; ohne Sperre leer. */
+  _warmwasserSperre(sperre) {
+    // Ohne gemessene Temperatur hängt kein Speicher am Kreis.
+    if (!sperre || !Number.isFinite(parseFloat((this._zustand(sperre.ist) || {}).state))) return "";
+    const zustand = (entity) => (entity ? (this._zustand(entity) || {}).state : undefined);
+    const art = zustand(sperre.art);
+    if (sperre.art_offen.includes(art)) return "";
+    if (sperre.art_gesperrt.includes(art)) return this._text(sperre.art);
+    return sperre.wahl_gesperrt.includes(zustand(sperre.wahl)) ? this._text(sperre.wahl) : "";
+  }
+
   /**
    * Eine Heizkreiszeile nach dem Vorbild der Anlage.
    *
@@ -318,7 +329,8 @@ export const UebersichtMixin = (Basis) =>
 
       const art = zustand.attributes.preset_mode ? this._presetName(zustand) : "";
       const rest = this._restzeit(zustand);
-      unten.textContent = rest ? `${art} · ${rest}` : art;
+      const gesperrt = this._warmwasserSperre(kreis.warmwasser_sperre) ? this._t("Warmwasser gesperrt") : "";
+      unten.textContent = [art, rest, gesperrt].filter(Boolean).join(" · ");
       // Farbe wie im Muster: Heizen warm, Absenken kühl.
       const heizt = zustand.state === "heat" || zustand.attributes.hvac_action === "heating";
       unten.className = `betriebsart-klein ${heizt ? "heizt" : "abgesenkt"}`;

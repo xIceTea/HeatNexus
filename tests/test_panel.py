@@ -2034,6 +2034,45 @@ def test_warmwasser_laden_erkennt_englische_betriebswahl():
 
 
 @pytest.mark.parametrize(
+    ("fct_type", "klasse", "mit_speicher", "gilt"),
+    [
+        (14, "9", True, True),
+        (14, "49", True, True),
+        # Infinity PLUS und AeroWIN EVO: eigene Betriebswahl für das Warmwasser.
+        (14, "2102", True, False),
+        (14, "1417", True, False),
+        (2, "2102", True, False),
+        (14, "49", False, False),
+    ],
+)
+def test_warmwasser_sperre_nur_am_heizkreismodul_mit_speicher(fct_type, klasse, mit_speicher, gilt):
+    """Standby, Absenkbetrieb, Urlaub und Estrich sperren die Ladung; die Texte folgen den Werten."""
+    from custom_components.heatnexus.panel.steuerung import warmwasser_sperre
+
+    wahl = entitaet(
+        "select.wahl",
+        "Betriebswahl",
+        optionen={0: "Standby", 1: "Programm 1", 5: "Absenkbetrieb", 6: "WW-Betrieb"},
+    )
+    art = entitaet(
+        "sensor.art",
+        "Betriebsart",
+        optionen={2: "Absenkbetrieb", 3: "WW-Ladung", 5: "Urlaubsprogramm", 6: "Estrich"},
+    )
+    speicher = [entitaet("sensor.ww", "Warmwasser Ist-Temperatur")] if mit_speicher else []
+    teil = {"fct_type": fct_type, "klasse": klasse, "entitaeten": [wahl, art, *speicher]}
+
+    sperre = warmwasser_sperre(teil)
+
+    assert bool(sperre) is gilt
+    if gilt:
+        assert sperre["wahl_gesperrt"] == ["Standby", "Absenkbetrieb"]
+        # Die Nachtabsenkung eines Programms (2) sperrt nichts.
+        assert sperre["art_gesperrt"] == ["Urlaubsprogramm", "Estrich"]
+        assert sperre["art_offen"] == ["WW-Ladung"]
+
+
+@pytest.mark.parametrize(
     ("name", "gesucht"),
     [
         ("Betriebsstunden", "Betriebsstunden"),

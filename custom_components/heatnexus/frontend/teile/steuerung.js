@@ -350,6 +350,19 @@ export const SteuerungMixin = (Basis) =>
       zahl.textContent = wasser.ist ? this._text(wasser.ist) : "–";
     });
 
+    if (wasser.sperre) {
+      const hinweis = document.createElement("div");
+      hinweis.className = "hinweis";
+      karte.appendChild(hinweis);
+      this._bindungen.push(() => {
+        const zustand = this._warmwasserSperre(wasser.sperre);
+        hinweis.hidden = !zustand;
+        hinweis.textContent = zustand
+          ? this._tMit("Bei „{zustand}“ lädt die Steuerung kein Warmwasser. Die Betriebswahl steht beim Heizkreis.", { zustand })
+          : "";
+      });
+    }
+
     if (wasser.soll) {
       const trenner = document.createElement("div");
       trenner.className = "trenner";

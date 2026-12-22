@@ -38,6 +38,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Wartung: Die Karte „Zu tun“ nennt fällige Pflege, Meldungen und knappen Vorrat mit Taste.
 - Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
 - Übersicht: Die Karte „Meldungen“ zeigt nur Anliegendes; der Verlauf steht in der Wartung.
+- Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 
 **Wärmepumpe**

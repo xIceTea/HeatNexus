@@ -334,6 +334,8 @@
   "Warmwasser Hygiene-Programm": "Warmwater-hygiëneprogramma",
   "Warmwasser laden": "Warm water laden",
   "Warmwasser laden abbrechen": "Laden van warm water afbreken",
+  "Warmwasser gesperrt": "Warm water geblokkeerd",
+  "Bei „{zustand}“ lädt die Steuerung kein Warmwasser. Die Betriebswahl steht beim Heizkreis.": "Bij “{zustand}” laadt de regelaar geen warm water. De bedrijfskeuze staat bij het verwarmingscircuit.",
   "Wartung": "Onderhoud",
   "Statistik": "Statistieken",
   "Wartung erledigt": "Onderhoud gedaan",

@@ -334,6 +334,8 @@
   "Warmwasser Hygiene-Programm": "Hot water hygiene programme",
   "Warmwasser laden": "Charge hot water",
   "Warmwasser laden abbrechen": "Cancel hot water charging",
+  "Warmwasser gesperrt": "Hot water blocked",
+  "Bei „{zustand}“ lädt die Steuerung kein Warmwasser. Die Betriebswahl steht beim Heizkreis.": "With “{zustand}”, the controller does not heat any hot water. The mode is set at the heating circuit.",
   "Wartung": "Maintenance",
   "Statistik": "Statistics",
   "Wartung erledigt": "Maintenance done",
