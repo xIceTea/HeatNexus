@@ -363,6 +363,24 @@ const LIEFERUNGEN = {
 }
 
 {
+  // Die Ascheaustragung läuft von selbst: kg statt Stunden, keine Frist und nie „die nächste Pflege“ im Blick.
+  const { element } = panelBauen();
+  const abschnitt = { art: "pflege", kennung: "k", titel: "BioWIN", befunde: [] };
+  const austragung = (wert, angaben) => ({ art: "pflege_ascheaustragung", status: "unauffaellig", stufe: "belastbar", wert, angaben: { rest_kg: 12, kg_je_tag: 20, zuletzt: "2026-10-02", ...angaben } });
+  const zahl = (b) => element._befundKachel({ abschnitt, b, anlageId: "a" }).querySelector(".befund-kachelzahl").textContent;
+  const texte = [zahl(austragung(0, { datum: "2026-10-04" })), zahl(austragung(null, { gesperrt: true })), zahl(austragung(null, { ruht: true }))];
+  if (texte.join("|") !== "heute|gesperrt|Rest 12\u202fkg") throw new Error(texte.join("|"));
+  const text = fenster(element, abschnitt, austragung(null, { gesperrt: true })).textContent;
+  if (!text.includes("Im Notbetrieb") || !text.includes("12\u202fkg") || text.includes("12\u202fh")) throw new Error(text);
+  const wartung = { art: "pflege_wartung", status: "unauffaellig", stufe: "belastbar", wert: 90, angaben: { rest_h: 900, datum: "2027-01-01", grenze: "kalender", zuletzt: "2026-01-01" } };
+  if (!fenster(element, abschnitt, wartung).textContent.includes("zwölf Monate nach der letzten Wartung")) throw new Error("Grenze fehlt");
+  const stellen = [austragung(1, { datum: "2026-10-05" }), wartung].map((b) => ({ abschnitt, b, anlageId: "a", gruppe: "a|pflege" }));
+  const vorgabe = element._imBlickVorgabe(stellen);
+  if (vorgabe.length !== 1 || !vorgabe[0].includes("pflege_wartung")) throw new Error(JSON.stringify(vorgabe));
+  faelle.push("Ascheaustragung in kg ohne Frist, Wartung nach Kalender");
+}
+
+{
   // Vor der ersten Befüllung kennt die Karte die Lagereinheit trotzdem; Säcke gehen auch dann.
   const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Lieferung eintragen");
   if (!taste(element.shadowRoot, "Säcke")) throw new Error("keine Säcke vor der ersten Befüllung");

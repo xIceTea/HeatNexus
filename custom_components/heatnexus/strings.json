@@ -847,6 +847,9 @@
       "befund_pflege_wartung": {
         "name": "Maintenance due"
       },
+      "befund_pflege_ascheaustragung": {
+        "name": "Next ash removal"
+      },
       "befund_pflege_asche": {
         "name": "Ash emptying due"
       },

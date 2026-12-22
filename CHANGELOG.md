@@ -28,6 +28,8 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: „Brennerläufe“ zeigt abgerufene Blockade- und Abbruchzähler je Woche (ab BioWIN 2).
 - BioWIN, PuroWIN: Eine Kachel zeigt die höchste Kesseltemperatur der letzten Heiztage (ab BioWIN 2).
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
+- BioWIN: Ein Sensor nennt an der BioWIN 2 den Tag der nächsten Ascheaustragung.
+- BioWIN, PuroWIN: Der Wartungstermin liegt spätestens zwölf Monate nach der letzten Wartung.
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 - PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
 
@@ -71,6 +73,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
 
 **Auswertung**
+- BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 
 **Oberfläche**

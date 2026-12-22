@@ -28,14 +28,17 @@ def praefix(oid: str) -> str | None:
 
 
 def _zaehler(beschreibungen: list[dict]) -> list[Ziel]:
-    gefunden = []
+    gefunden: dict[tuple[str, str], Ziel] = {}
     for b in beschreibungen:
         oid, device_id = b.get("oid") or "", b.get("device_id")
         prefix = praefix(oid)
         for pflege in PFLEGE.get(b.get("fct_type"), ()):
             if device_id and prefix and pflege.adresse and oid == f"{prefix}{pflege.adresse}":
-                gefunden.append(Ziel(prefix, device_id, pflege, b.get("max")))
-    return gefunden
+                # Abgeleitete Zähler wie „heute“ tragen dieselbe Adresse; es zählt der Datenpunkt selbst.
+                gefunden.setdefault(
+                    (prefix, pflege.art), Ziel(prefix, device_id, pflege, b.get("max"))
+                )
+    return list(gefunden.values())
 
 
 def _kalender(beschreibungen: list[dict], geraeteklasse: dict[str, str]) -> list[Ziel]:

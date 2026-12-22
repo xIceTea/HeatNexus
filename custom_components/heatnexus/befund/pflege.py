@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from itertools import pairwise
 import math
@@ -21,7 +21,9 @@ EREIGNIS = "ereignis"
 KAMINKEHRER_WERT = 9
 # Eine Pflege nach gezählter Laufzeit einer Wärmequelle; der Rest sinkt, solange sie Wärme liefert.
 LAUFZEIT = "laufzeit"
-ARTEN = ("reinigung", "hauptreinigung", "wartung", "asche", "jahresreinigung")
+# Der Kessel erledigt es selbst nach verbrauchtem Brennstoff; der Restzähler führt Kilogramm.
+SELBST = "selbst"
+ARTEN = ("reinigung", "hauptreinigung", "wartung", "asche", "jahresreinigung", "ascheaustragung")
 FENSTER_TAGE = 14
 VERLAUF_TAGE = 30
 RUHE_H_JE_TAG = 0.5
@@ -32,6 +34,7 @@ SPRUNG_MIN_H = 24.0
 # Ab hier ist das `max` eines Datenpunkts sein Wertebereich, kein Intervall.
 OHNE_MAX = 65534
 BALD_TAGE = 7
+NIE_BALD = -(10**6)
 STUFEN = {"vorlaeufig": 7, "belastbar": 14}
 VORSCHAU_TAGE = 365
 # Unter so vielen Tagen Verlauf im letzten Jahr gilt die Vorschau nach Jahreszeit nicht.
@@ -50,6 +53,10 @@ class Pflege:
     adresse: str | None = None
     intervall_tage: int | None = None
     frist_monate: int | None = None
+    # Spätestens so viele Monate nach der letzten Erledigung, auch wenn der Zähler noch Rest hat.
+    turnus_monate: int | None = None
+    # Der Schalter, mit dem die Steuerung diese Meldung an- und abstellt.
+    schalter: str | None = None
 
 
 PFLEGE: dict[int, tuple[Pflege, ...]] = {
@@ -157,6 +164,25 @@ def erledigt_seit_stand(
     return sprung(alt, rest, _hoechst_mit(eintrag, rest, max_feld))
 
 
+def _selbst_fortschreiben(eintrag: dict[str, Any], rest: float, heute: date) -> dict[str, Any]:
+    """Den Verbrauch über jede Austragung hinweg zählen; der Verlauf führt ihn als fallenden Stand."""
+    tag, alt = heute.isoformat(), zahl(eintrag.get("rest"))
+    voll = max(x for x in (zahl(eintrag.get("hoechst")), alt, rest) if x is not None)
+    neu, verbraucht = dict(eintrag), zahl(eintrag.get("verbraucht")) or 0.0
+    if alt is not None and rest - alt > SPRUNG_ANTEIL * voll:
+        neu["zuletzt"] = tag
+        verbraucht += alt + voll - rest
+    elif alt is not None:
+        verbraucht += max(0.0, alt - rest)
+    grenze = (heute - timedelta(days=VERLAUF_TAGE)).isoformat()
+    verlauf = {**(eintrag.get("verlauf") or {}), tag: -round(verbraucht, 3)}
+    return neu | {
+        "hoechst": voll,
+        "verbraucht": round(verbraucht, 3),
+        "verlauf": {d: r for d, r in verlauf.items() if d >= grenze},
+    }
+
+
 def _zaehler_fortschreiben(
     eintrag: dict[str, Any], rest: float, heute: date, max_feld: object, pflege: Pflege
 ) -> dict[str, Any]:
@@ -188,6 +214,8 @@ def fortschreiben(
             tag = heute.isoformat()
             neu["zuletzt"] = tag
             neu["erledigt"] = erledigt_ergaenzen(eintrag.get("erledigt") or [], tag, "sprung")
+    elif pflege.weise == SELBST:
+        neu = _selbst_fortschreiben(eintrag, rest, heute)
     else:
         neu = _zaehler_fortschreiben(eintrag, rest, heute, max_feld, pflege)
     return neu | {"rest": rest}
@@ -256,6 +284,45 @@ def _erledigt(eintrag: dict[str, Any]) -> list[dict[str, str]]:
     return [{"tag": zuletzt, "quelle": "uebernommen"}] if zuletzt else []
 
 
+def _selbst(art: str, eintrag: dict[str, Any], heute: date) -> form.Befund:
+    """Wann der Kessel es das nächste Mal selbst erledigt; nie ein Hinweis, niemand muss handeln."""
+    rest = zahl(eintrag.get("rest")) or 0.0
+    rate, tage = abnahme_je_tag(eintrag.get("verlauf") or {}, heute)
+    stufe = form.stufe(tage, **STUFEN)
+    angaben = {"rest_kg": rest, "kg_je_tag": rate, "zuletzt": eintrag.get("zuletzt")}
+    if eintrag.get("gesperrt"):
+        angaben["gesperrt"] = True
+        return form.Befund(art, form.UNAUFFAELLIG, None, "d", form.BELASTBAR, angaben)
+    if stufe == form.SAMMELT:
+        return form.Befund(art, form.SAMMELT, angaben=angaben)
+    datum, ruht = datum_vorschau(rest, rate, heute, {})
+    if datum is None:
+        angaben["ruht" if ruht else "ueber_jahr"] = True
+        return form.Befund(art, form.UNAUFFAELLIG, None, "d", stufe, angaben)
+    return _termin(art, datum, heute, NIE_BALD, angaben | {"vorjahr": False}, stufe)
+
+
+def _mit_turnus(
+    art: str, pflege: Pflege, eintrag: dict[str, Any], heute: date, nach_zaehler: form.Befund
+) -> form.Befund:
+    """Der frühere Termin aus Zähler und Kalender; eine gemeldete Wartung behält ihre Frist."""
+    abgestellt = bool(eintrag.get("abgestellt"))
+    angaben = nach_zaehler.angaben | ({"abgestellt": True} if abgestellt else {})
+    if not (zuletzt := eintrag.get("zuletzt")):
+        if abgestellt:
+            return form.Befund(art, form.BRAUCHT_DATEN, angaben=angaben, grund="zuletzt")
+        return replace(nach_zaehler, angaben=angaben | {"ohne_kalender": True})
+    if eintrag.get("gemeldet") and not abgestellt:
+        return nach_zaehler
+    grenze = _monate(date.fromisoformat(zuletzt), pflege.turnus_monate or 0)
+    datum = nach_zaehler.angaben.get("datum")
+    if datum and datum <= grenze.isoformat() and not abgestellt:
+        return nach_zaehler
+    angaben = {k: w for k, w in angaben.items() if k not in ("ruht", "ueber_jahr", "gemeldet")}
+    angaben["grenze"] = KALENDER
+    return _termin(art, grenze, heute, BALD_TAGE, angaben, form.BELASTBAR)
+
+
 def _zaehler(
     art: str, pflege: Pflege, eintrag: dict[str, Any], heute: date, jahr: dict[str, float]
 ) -> form.Befund:
@@ -299,10 +366,15 @@ def befund(
     if pflege.weise == EREIGNIS:
         angaben = {"ereignis": True, "erledigt": _erledigt(eintrag)}
         return form.Befund(art, form.UNAUFFAELLIG, stufe=form.BELASTBAR, angaben=angaben)
-    if pflege.weise in (ZAEHLER, LAUFZEIT):
+    if pflege.weise in (ZAEHLER, LAUFZEIT, SELBST):
         if zahl(eintrag.get("rest")) is None:
             return form.fehlt(art, "pflege")
-        return _zaehler(art, pflege, eintrag, heute, jahr or {})
+        if pflege.weise == SELBST:
+            return _selbst(art, eintrag, heute)
+        nach_zaehler = _zaehler(art, pflege, eintrag, heute, jahr or {})
+        if pflege.turnus_monate:
+            return _mit_turnus(art, pflege, eintrag, heute, nach_zaehler)
+        return nach_zaehler
     if not (zuletzt := eintrag.get("zuletzt")):
         return form.fehlt(art, "zuletzt")
     intervall = pflege.intervall_tage or 0

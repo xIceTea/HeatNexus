@@ -26,7 +26,6 @@ from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
 from ..automatik.verwaltung import Verwaltung, datei_sichern, verwaltung_holen
-from ..client.gemeinsam import alarmcode_stoerung
 from ..const import (
     BEFUND_UMZUG,
     CONF_HEIZRAUM,
@@ -83,7 +82,7 @@ NENN = ("/39/61/0", "/11/2/0")
 KESSEL = {"starts": STARTS, "bh": BH, "leistung": LEISTUNG}
 # Gesamtzähler, deren Stände das Archiv je Kessel speichert.
 KESSELZAEHLER = {STARTS: "starts", BH: "bh"}
-# `2/0` Alarmcode: Tage mit Notbetrieb oder Störung zählen nicht zur Laufzeit je Start.
+# `2/0` Alarmcode: Tage mit Notbetrieb oder gesperrtem Brenner zählen nicht zur Laufzeit je Start.
 ALARMCODE = "/2/0/0"
 SCHLUESSEL = f"{DOMAIN}_befund"
 # Neue Sammler eines Eintrags; neuer Stand einer Anlage.
@@ -487,7 +486,7 @@ class Sammler:
             nenn, leistung = self._nenn(p), self._wert(p, LEISTUNG)
             kw = leistung / 100 * nenn if leistung is not None and nenn else None
             zaehler = {"starts": self._wert(p, STARTS), "bh": self._wert(p, BH), "kw": kw}
-            zaehler["stoerung"] = bool(alarmcode_stoerung(self._wert(p, ALARMCODE)))
+            zaehler["stoerung"] = kessellauf.haelt_den_brenner_auf(self._wert(p, ALARMCODE))
             geschlossen |= self.archiv.messen_kessel(p, zeit, zaehler)
         self._laeufe_messen()
         self._schritt(

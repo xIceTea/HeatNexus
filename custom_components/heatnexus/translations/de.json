@@ -847,6 +847,9 @@
       "befund_pflege_wartung": {
         "name": "Wartung fällig"
       },
+      "befund_pflege_ascheaustragung": {
+        "name": "Nächste Ascheaustragung"
+      },
       "befund_pflege_asche": {
         "name": "Asche entleeren fällig"
       },

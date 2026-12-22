@@ -126,7 +126,7 @@ export const BefundKachelMixin = (Basis) =>
       if (a.ereignis) return !(a.erledigt || []).length;
       if (a.gereinigt_am) return false;
       if (b.art === "brennstoff") return a.bestand === null || a.bestand === undefined;
-      if (b.art.startsWith("pflege_")) return (b.wert === null || b.wert === undefined) && !a.ueber_jahr && !a.ruht;
+      if (b.art.startsWith("pflege_")) return (b.wert === null || b.wert === undefined) && !a.ueber_jahr && !a.ruht && !a.gesperrt;
       return b.wert === null || b.wert === undefined;
     }
 
@@ -149,12 +149,14 @@ export const BefundKachelMixin = (Basis) =>
     _befundFrist(b) {
       const a = b.angaben || {};
       if (b.wert === null || b.wert === undefined) {
+        if (a.gesperrt) return this._t("gesperrt");
         if (a.ueber_jahr) return this._t("über 1 Jahr");
+        if (a.rest_kg !== undefined) return this._tMit("Rest {n}\u202fkg", { n: this._befundZahl(a.rest_kg) });
         return this._tMit("Rest {h}\u202fh", { h: this._befundZahl(a.rest_h) });
       }
       const tage = Math.round(b.wert);
       if (tage < 0) return this._tMit(tage === -1 ? "{n} Tag überfällig" : "{n} Tage überfällig", { n: -tage });
-      if (tage === 0) return this._t("heute fällig");
+      if (tage === 0) return this._t(a.rest_kg === undefined ? "heute fällig" : "heute");
       return this._tMit(tage === 1 ? "{n} Tag" : "{n} Tage", { n: tage });
     }
 
@@ -420,6 +422,8 @@ export const BefundKachelMixin = (Basis) =>
     /** Frist von der letzten Erledigung bis zur Fälligkeit; der Strich ist heute. */
     _spurFrist(b) {
       const a = b.angaben || {};
+      // Die Ascheaustragung läuft alle paar Tage von selbst; eine Frist gibt es nicht.
+      if (a.rest_kg !== undefined) return null;
       if (!a.zuletzt || !(a.datum || a.ueber_jahr)) return null;
       const heute = heuteServer(this._hass);
       const ende = a.datum || tagNach(heute, JAHR_TAGE);

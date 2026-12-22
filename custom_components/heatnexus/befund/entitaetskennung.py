@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from .pflege import KALENDER, LAUFZEIT, befund_kennung
+from .pflege import KALENDER, LAUFZEIT, SELBST, befund_kennung
 
 
 def befund(device_id: str, art: str) -> str:
@@ -19,10 +19,9 @@ def pflege_teil(device_id: str, art: str, teil: str) -> str:
 
 def pflege(device_id: str, art: str, weise: str) -> dict[str, str]:
     """Kennung → Domäne der Entitäten einer Pflege; Taste und Rest je nach ihrer Weise."""
-    gefunden = {
-        befund_kennung(device_id, f"pflege_{art}") or "": "sensor",
-        pflege_teil(device_id, art, "zuletzt"): "date",
-    }
+    gefunden = {befund_kennung(device_id, f"pflege_{art}") or "": "sensor"}
+    if weise != SELBST:
+        gefunden[pflege_teil(device_id, art, "zuletzt")] = "date"
     if weise in (KALENDER, LAUFZEIT):
         gefunden[pflege_teil(device_id, art, "erledigt")] = "button"
     if weise == LAUFZEIT:
