@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 import logging
+import time
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
@@ -12,10 +13,13 @@ from homeassistant.util import dt as dt_util
 
 from . import energy_pilot, texte
 from .automatik.entitaeten import anmelden as automatik_anmelden
+from .client.gemeinsam import gnmn_aus_oid
+from .const import VORMERK_MAX_ALTER_S
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch
 from .entity import WindhagerEntity, async_setup_entities
 from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
 from .ferienprogramm import URLAUB_BIS, beenden
+from .helpers import get_oid_raw, parse_value
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -23,6 +27,14 @@ from .ferienprogramm import URLAUB_BIS, beenden
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
+
+# `9/75` Betriebswahl des Kessels nimmt Befehle an und behält den letzten; was läuft, steht in `2/59`.
+BETRIEBSWAHL_KESSEL = "9/75"
+BETRIEBSART_KESSEL = "2/59"
+# Betriebsart → Betriebswahl. 2 Festbrennstoff-/Pufferbetrieb sagt nicht, ob der Kessel ein ist.
+WAHL_JE_BETRIEBSART = {0: 0, 1: 0, 8: 2, 9: 3, 10: 4, 13: 5, 14: 7, 15: 7}
+BETRIEBSART_OFFEN = 2
+WAHL_EIN = 1
 
 UMSTELLUNG = "Wird umgestellt …"
 HINWEIS_ENERGY_PILOT = "Die Wärmepumpe steht dabei bis zu 20 Minuten. Die Änderung wird nach Aus- und Einschalten wirksam."
@@ -44,6 +56,8 @@ def _auswahl(coordinator, beschreibung: dict) -> WindhagerSelect:
     """Eine Auswahl; mit eigenem Schreibweg die passende Klasse."""
     if beschreibung.get("schreibweg") == "energy_pilot":
         return EnergyPilotSchalter(coordinator, beschreibung)
+    if gnmn_aus_oid(beschreibung.get("oid")) == BETRIEBSWAHL_KESSEL:
+        return BetriebswahlKessel(coordinator, beschreibung)
     return WindhagerSelect(coordinator, beschreibung)
 
 
@@ -126,6 +140,45 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
         oid = f"{self._oid.rsplit('/', 3)[0]}/{URLAUB_BIS}/0"
         if await beenden(self.coordinator.client, self.coordinator.data, oid, ende, heute()):
             self.coordinator.async_update_listeners()
+
+
+class BetriebswahlKessel(WindhagerSelect):
+    """`9/75` Betriebswahl des Kessels: schreibt dorthin und zeigt, was laut `2/59` Betriebsart läuft."""
+
+    def __init__(self, coordinator, device_info: dict) -> None:
+        super().__init__(coordinator, device_info)
+        self._betriebsart = f"{self._oid.rsplit('/', 3)[0]}/{BETRIEBSART_KESSEL}/0"
+        self._angemeldet = False
+        self._geschrieben_um: float | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Die Betriebsart mit abrufen, sofern die Anlage sie führt."""
+        await super().async_added_to_hass()
+        beschreibungen = (self.coordinator.data or {}).get("devices") or []
+        if any(b.get("oid") == self._betriebsart for b in beschreibungen):
+            self.coordinator.client.register_poll_oid(self._betriebsart)
+            self._angemeldet = True
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._angemeldet:
+            self.coordinator.client.unregister_poll_oid(self._betriebsart)
+        await super().async_will_remove_from_hass()
+
+    @property
+    def int_value(self) -> int | None:
+        gewaehlt = super().int_value
+        geschrieben = self._geschrieben_um
+        # Bis die Betriebsart dem Schreiben folgt, gilt der geschriebene Wert.
+        if geschrieben is not None and time.monotonic() - geschrieben < VORMERK_MAX_ALTER_S:
+            return gewaehlt
+        betriebsart = parse_value(get_oid_raw(self.coordinator, self._betriebsart), int)
+        if betriebsart in (None, BETRIEBSART_OFFEN):
+            return gewaehlt
+        return WAHL_JE_BETRIEBSART.get(betriebsart, WAHL_EIN)
+
+    async def _async_write(self, value: str | None, **zuschlag: float) -> None:
+        self._geschrieben_um = time.monotonic()
+        await super()._async_write(value, **zuschlag)
 
 
 class EnergyPilotSchalter(WindhagerSelect):

@@ -914,6 +914,70 @@ async def test_der_kesselschalter_meldet_die_betriebsart_zum_abruf_an(schalter_m
     assert koordinator.client.angemeldet == []
 
 
+def _kesselwahl(werte, *, betriebsart_bekannt=True):
+    """Die Auswahl „Betriebswahl“ des Kessels, wie die Plattform sie anlegt."""
+    from custom_components.heatnexus import select
+
+    entitaet, koordinator = _entitaet(
+        select._auswahl, werte, oid=KESSEL, type="select", enum="9/75", allowed=[0, 1, 2, 3, 4, 5]
+    )
+    if betriebsart_bekannt:
+        koordinator.data["devices"] = [{"oid": BETRIEBSART}]
+    return entitaet, koordinator
+
+
+@pytest.mark.parametrize(
+    ("betriebswahl", "betriebsart", "text"),
+    [
+        ("0", "5", "EIN"),
+        ("3", "5", "EIN"),
+        ("1", "0", "AUS"),
+        ("1", "1", "AUS"),
+        ("0", "8", "Handbetrieb"),
+        ("1", "9", "Kaminkehrer"),
+        ("0", "2", "AUS"),
+        ("1", "2", "EIN"),
+        ("0", None, "AUS"),
+    ],
+)
+def test_die_betriebswahl_des_kessels_folgt_der_betriebsart(betriebswahl, betriebsart, text):
+    """`9/75` behält einen alten Befehl; bei Pufferbetrieb (2) und ohne Betriebsart gilt sie selbst."""
+    entitaet, _ = _kesselwahl({KESSEL: betriebswahl, BETRIEBSART: betriebsart})
+    assert entitaet.current_option == text
+
+
+async def test_die_betriebswahl_des_kessels_zeigt_das_geschriebene_bis_zum_ablauf(monkeypatch):
+    from custom_components.heatnexus import select
+
+    entitaet, koordinator = _kesselwahl({KESSEL: "0", BETRIEBSART: "5"})
+    await entitaet.async_select_option("AUS")
+    assert koordinator.client.geschrieben == [(KESSEL, "0")]
+    assert entitaet.current_option == "AUS"
+
+    monkeypatch.setattr(select, "VORMERK_MAX_ALTER_S", 0)
+    assert entitaet.current_option == "EIN"
+
+
+@pytest.mark.parametrize(("bekannt", "erwartet"), [(True, [BETRIEBSART]), (False, [])])
+async def test_die_betriebswahl_des_kessels_meldet_die_betriebsart_an(
+    monkeypatch, bekannt, erwartet
+):
+    """Nur eine Betriebsart, die die Anlage führt, kommt in den Abruf."""
+    from custom_components.heatnexus import select
+
+    async def nichts(_self) -> None:
+        return None
+
+    monkeypatch.setattr(select.WindhagerEntity, "async_added_to_hass", nichts)
+    monkeypatch.setattr(select.WindhagerEntity, "async_will_remove_from_hass", nichts)
+    entitaet, koordinator = _kesselwahl({}, betriebsart_bekannt=bekannt)
+
+    await entitaet.async_added_to_hass()
+    assert koordinator.client.angemeldet == erwartet
+    await entitaet.async_will_remove_from_hass()
+    assert koordinator.client.angemeldet == []
+
+
 @pytest.fixture(scope="module")
 def schalter_modul():
     from custom_components.heatnexus import switch
