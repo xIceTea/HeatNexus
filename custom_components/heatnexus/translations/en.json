@@ -779,7 +779,7 @@
         "name": "Analysis flow below setpoint"
       },
       "befund_laufzeit": {
-        "name": "Analysis burner runs"
+        "name": "Analysis run time per start"
       },
       "befund_starts": {
         "name": "Analysis starts with automation",
