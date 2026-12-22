@@ -8,6 +8,8 @@ DOMAIN = "heatnexus"
 DEFAULT_USERNAME = "USER"
 SERVICE_USERNAME = "Service"
 BEKANNTE_BENUTZER = [DEFAULT_USERNAME, SERVICE_USERNAME]
+# Woher das Passwort kommt, wenn es nicht mehr das ab Werk ist.
+ANLEITUNG_PASSWORT = "https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden"
 # Die Weboberfläche der Steuerung liegt auf Port 80. Ein anderer Port kommt
 # nur über eine Weiterleitung im Router zustande.
 STANDARD_PORT = 80
@@ -22,7 +24,6 @@ SIGNAL_ZAEHLER_NACHGETRAGEN = "heatnexus_zaehler_nachgetragen"
 # ---------------------------------------------------------------------------
 CONF_SYSTEMS = "systems"  # Liste der Anlagen eines Konfigurationseintrags
 CONF_LABEL = "label"  # Bezeichnung einer Anlage, z.B. "Kesselhaus"
-CONF_COUNT = "count"  # Anzahl der Anlagen im Einrichtungsdialog
 MAX_SYSTEMS = 6
 
 CONF_LEVELS = "levels"

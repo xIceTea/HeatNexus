@@ -25,7 +25,10 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
+from . import abrufwahl
 from .client import WindhagerHttpClient
+from .client.gemeinsam import ist_touch
+from .client.transport import netzadresse
 from .const import (
     ALL_LEVELS,
     AUTOMATISCH,
@@ -33,7 +36,6 @@ from .const import (
     COMFORT_TEMP_STANDARD,
     CONF_COMFORT_DAUER,
     CONF_COMFORT_TEMP,
-    CONF_DASHBOARD,
     CONF_ECO_DAUER,
     CONF_ECO_TEMP,
     CONF_ENABLE_ADVANCED,
@@ -47,10 +49,8 @@ from .const import (
     CONF_MODBUS,
     CONF_MODBUS_PORT,
     CONF_MODULPUMPE,
-    CONF_PANEL,
     CONF_STROMTARIF,
     CONF_STROMTARIF_QUELLE,
-    CONF_UPDATE_INTERVAL,
     CONF_WRITABLE_ADVANCED,
     CONF_ZEITWERTE,
     CONF_ZUSATZGRUPPEN,
@@ -58,6 +58,7 @@ from .const import (
     DEFAULT_LEVELS,
     DEFAULT_USERNAME,
     ECO_TEMP_STANDARD,
+    FCT_NV,
     GRUPPE_INDIVIDUELL,
     KESSELART_AUTO,
     KESSELART_BESCHRIFTUNG,
@@ -71,8 +72,6 @@ from .const import (
     LON_AN,
     LON_AUS,
     MARKEN_MAX_KARTEN,
-    MAX_UPDATE_INTERVAL,
-    MIN_UPDATE_INTERVAL,
     MODBUS_AUS,
     MODBUS_FELDER,
     STANDARD_PORT,
@@ -214,12 +213,27 @@ async def wert_lesen(host: str, password: str, username: str, port: int, oid: st
         await client.close()
 
 
+async def modbus_vorschau(
+    host: str, password: str, username: str, port: int, struktur: list, geraeteinfo: Mapping
+) -> tuple[str | None, int | None]:
+    """Ob Modbus TCP lesen wird, mit Port; gefragt wird einmal, geschrieben nichts."""
+    client = WindhagerHttpClient(host=host, password=password, username=username, port=port)
+    client.geraeteinfo = dict(geraeteinfo)
+    try:
+        return await client.modbus_vorschau(struktur)
+    except Exception as fehler:
+        _LOGGER.debug("Modbus-Auskunft von %s nicht lesbar: %s", host, fehler)
+        return None, None
+    finally:
+        await client.close()
+
+
 async def _geraeteinfo(client: WindhagerHttpClient, host: str) -> dict:
     """Modell und Softwarestand; ohne Antwort leer."""
     try:
         return await client.geraeteinfo_holen()
     except Exception as fehler:
-        # Ohne Geräteinfo entfällt der Schritt zum InfoWIN Touch; das soll im Protokoll stehen.
+        # Ohne Geräteinfo nennt die Einrichtung keinen Abruf; das soll im Protokoll stehen.
         _LOGGER.warning("Geräteinfo von %s nicht lesbar: %s", host, fehler or type(fehler).__name__)
         return {}
 
@@ -256,6 +270,59 @@ def beschreibe(struktur: list) -> str:
             if not funktion.get("lock") and funktion.get("fctType", -1) >= 0:
                 namen.append(str(funktion.get("name", "")).strip())
     return ", ".join(dict.fromkeys(n for n in namen if n)) or "–"
+
+
+# Je Lage ein Abschnitt mit eigenem Text in translations/: So liest der Nutzer den Abschluss der
+# Einrichtung in seiner Sprache, und ein Platzhalter trägt nur Namen und Zahlen.
+ABSCHNITTE = (
+    "verbindung",
+    "verbindung_lon",
+    *(feld for feld in MODBUS_FELDER if feld not in (CONF_MODBUS, f"{CONF_MODBUS}_zugang")),
+    "abruf",
+    "abruf_touch",
+    "abruf_touch_2x",
+    "energy_pilot_aktiv",
+)
+
+
+def zusammenfassung(system: Mapping[str, Any]) -> tuple[list[str], dict[str, str]]:
+    """Abschnitte und Platzhalter zu dem, was an einer Steuerung erkannt und gewählt wurde."""
+    struktur, info = system["struktur"], system["geraeteinfo"]
+    touch = ist_touch(info)
+    lage, modbus_port = system["modbus"]
+    kopf = [netzadresse(system[CONF_HOST], system[CONF_PORT])]
+    if touch:
+        kopf.append("InfoWIN Touch")
+    if (version := abrufwahl.fassung(info)) != "?":
+        kopf.append(f"Software {version}")
+    platzhalter = {
+        "steuerung": ", ".join(kopf),
+        "gefunden": beschreibe(struktur),
+        "port": str(modbus_port or ""),
+    }
+    if lage:
+        abschnitte = [f"{CONF_MODBUS}_{lage}"]
+    else:
+        abschnitte = ["verbindung_lon" if _mit_adressraum(struktur) else "verbindung"]
+    if touch:
+        zweier = abrufwahl.software_2x(info)
+        abschnitte.append("abruf_touch_2x" if zweier else "abruf_touch")
+        platzhalter |= abrufwahl.vorschau_touch(funktionstypen(struktur))
+    elif info:
+        abschnitte.append("abruf")
+        platzhalter |= abrufwahl.einstelltakt(UPDATE_INTERVAL)
+    if system["energy_pilot_wert"] == "1":
+        abschnitte.append("energy_pilot_aktiv")
+    return abschnitte, platzhalter
+
+
+def _mit_adressraum(struktur: list) -> bool:
+    """Ob die Steuerung Werte vom LON-Bus anbietet."""
+    return any(
+        funktion.get("fctType") == FCT_NV and not funktion.get("lock")
+        for knoten in struktur
+        for funktion in knoten.get("functions") or []
+    )
 
 
 # Info- und Betreiberebene ergänzt `normalize_options` immer; zur Wahl stehen nur die übrigen.
@@ -306,8 +373,8 @@ def modbus_lesen(gespeichert: Mapping[str, Any], eingabe: dict[str, Any]) -> Non
             eingabe[schluessel] = gespeichert[schluessel]
 
 
-def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol.Schema:
-    """Auswahl der Bedienebenen (und des Abfrageintervalls)."""
+def level_schema(defaults: Mapping[str, Any]) -> vol.Schema:
+    """Bedienebenen, LON-Bus und Zeichnung einer Steuerung."""
     felder: dict = {
         vol.Required(
             CONF_LEVELS,
@@ -391,25 +458,6 @@ def level_schema(defaults: Mapping[str, Any], mit_intervall: bool = True) -> vol
         # selbst und seine Lampen stehen unabhängig davon im Bild.
         vol.Required(CONF_MODULPUMPE, default=bool(defaults.get(CONF_MODULPUMPE, False))): bool,
     }
-    if mit_intervall:
-        felder[vol.Required(CONF_DASHBOARD, default=bool(defaults.get(CONF_DASHBOARD, True)))] = (
-            bool
-        )
-        felder[vol.Required(CONF_PANEL, default=bool(defaults.get(CONF_PANEL, True)))] = bool
-        felder[
-            vol.Required(
-                CONF_UPDATE_INTERVAL,
-                default=int(defaults.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
-            )
-        ] = NumberSelector(
-            NumberSelectorConfig(
-                min=MIN_UPDATE_INTERVAL,
-                max=MAX_UPDATE_INTERVAL,
-                step=5,
-                unit_of_measurement="s",
-                mode=NumberSelectorMode.BOX,
-            )
-        )
     return vol.Schema(felder)
 
 
@@ -522,12 +570,6 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         ergebnis[CONF_MODBUS] = MODBUS_AUS
     if port := raw.get(CONF_MODBUS_PORT):
         ergebnis[CONF_MODBUS_PORT] = int(port)
-    if CONF_UPDATE_INTERVAL in raw:
-        ergebnis[CONF_UPDATE_INTERVAL] = int(raw[CONF_UPDATE_INTERVAL])
-    if CONF_DASHBOARD in raw:
-        ergebnis[CONF_DASHBOARD] = bool(raw[CONF_DASHBOARD])
-    if CONF_PANEL in raw:
-        ergebnis[CONF_PANEL] = bool(raw[CONF_PANEL])
     # Lokaler Stromtarif: nur gespeichert, wenn gewählt; ab Werk steht nichts davon in den Optionen.
     if raw.get(CONF_STROMTARIF):
         ergebnis[CONF_STROMTARIF] = True

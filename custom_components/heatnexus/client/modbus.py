@@ -356,6 +356,20 @@ class ModbusMixin:
         if self._modbus_weg is not None:
             self._modbus_weg.vergessen()
 
+    async def modbus_vorschau(self, struktur: list[dict]) -> tuple[str | None, int | None]:
+        """Einmal vor der Einrichtung: „laeuft“ oder ein behebbarer Grund, dazu der Port.
+
+        Ohne Modul mit Registern oder ohne klare Auskunft gibt es nichts zu sagen (``None``).
+        """
+        self._seriennummern_sammeln(struktur)
+        if not self.modbus_moeglich or TABELLE.keys().isdisjoint(self.geraeteklasse.values()):
+            return None, None
+        weg = self._modbus_weg = ModbusWeg()
+        grund = await self._modbus_auskunft(weg)
+        if grund is None:
+            return "laeuft", weg.port
+        return (grund if grund in BEHEBBAR else None), weg.port
+
     def modbus_zustand(self) -> dict:
         """Für Optionen, Diagnose und Wartung: erlaubt, liest, Grund, Port, Basen und Zähler."""
         weg = self._modbus_weg or ModbusWeg()

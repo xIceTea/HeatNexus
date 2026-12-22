@@ -158,35 +158,14 @@ def test_menueschritt_fuer_jede_anlage(flow):
             getattr(optionen, unbekannt)
 
 
-def test_schalter_und_intervall_werden_uebernommen(formulare):
-    from custom_components.heatnexus.const import (
-        CONF_ENABLE_ADVANCED,
-        CONF_UPDATE_INTERVAL,
-        CONF_WRITABLE_ADVANCED,
-    )
+def test_die_schalter_der_fachebenen_werden_uebernommen(formulare):
+    from custom_components.heatnexus.const import CONF_ENABLE_ADVANCED, CONF_WRITABLE_ADVANCED
 
     options = formulare.normalize_options(
-        {
-            CONF_ENABLE_ADVANCED: True,
-            CONF_WRITABLE_ADVANCED: True,
-            CONF_UPDATE_INTERVAL: 45.0,
-        }
+        {CONF_ENABLE_ADVANCED: True, CONF_WRITABLE_ADVANCED: True}
     )
     assert options[CONF_ENABLE_ADVANCED] is True
     assert options[CONF_WRITABLE_ADVANCED] is True
-    assert options[CONF_UPDATE_INTERVAL] == 45
-
-
-def test_die_einrichtung_schlaegt_60_sekunden_vor(formulare):
-    """Jede Anfrage belegt Platz im Protokoll des Bediengeräts; seltener fragen schont es."""
-    from custom_components.heatnexus.const import CONF_UPDATE_INTERVAL
-
-    feld = next(
-        schluessel
-        for schluessel in formulare.level_schema({}).schema
-        if schluessel == CONF_UPDATE_INTERVAL
-    )
-    assert feld.default() == 60
 
 
 def test_zeitwerte_sind_abwaehlbar_und_standardmaessig_aus(formulare):
@@ -1054,8 +1033,8 @@ def _uebersetzungen() -> dict[str, dict]:
 
 
 @pytest.mark.parametrize("sprache", ["de", "en", "nl"])
-def test_jedes_feld_im_umfang_hat_beschriftung_und_erklaerung(formulare, sprache):
-    schritt = _uebersetzungen()[sprache]["config"]["step"]["scope"]
+def test_jedes_feld_der_steuerung_hat_beschriftung_und_erklaerung(formulare, sprache):
+    schritt = _uebersetzungen()[sprache]["options"]["step"]["system"]
     felder = {str(k) for k in formulare.level_schema({}).schema}
 
     assert felder <= set(schritt["data"])
@@ -1070,17 +1049,6 @@ def test_eco_und_comfort_stehen_unter_allgemein(formulare, sprache):
     assert felder <= set(schritt["data"])
     assert felder <= set(schritt["data_description"])
     assert not felder & {str(k) for k in formulare.level_schema({}).schema}
-
-
-def test_der_umfang_verspricht_keine_benachrichtigung_die_ab_werk_aus_ist(flow):
-    """Die Meldung beim Einlesen ist ab Werk aus; der Text darf sie nicht ankündigen."""
-    from custom_components.heatnexus.const import CONF_MELDUNG_EINLESEN
-
-    if dict(flow.ALLGEMEINE_SCHALTER)[CONF_MELDUNG_EINLESEN]:
-        pytest.skip("Die Meldung ist ab Werk an")
-    for sprache, wort in (("de", "Benachrichtigung"), ("en", "notification"), ("nl", "melding")):
-        text = _uebersetzungen()[sprache]["config"]["step"]["scope"]["description"]
-        assert wort not in text, sprache
 
 
 @pytest.mark.parametrize("sprache", ["de", "en", "nl"])
@@ -1138,10 +1106,8 @@ def test_name_unbekannt_hat_einen_text(bereich, sprache):
 
 def test_der_hinweis_zum_sparbestand_spricht_in_den_optionen_nicht_von_der_einrichtung():
     deutsch = _uebersetzungen()["de"]
-    einrichtung = deutsch["config"]["step"]["abruf_2x"]["description"]
     optionen = deutsch["options"]["step"]["system"]["data_description"]["abruf_touch_2x"]
 
-    assert "Nach der Einrichtung" in einrichtung
     assert "Nach der Einrichtung" not in optionen
     assert "Karte „Abruf“" in optionen
 
@@ -1205,42 +1171,49 @@ async def test_eine_siebte_steuerung_bietet_das_menue_nicht_an(flow, monkeypatch
     assert "steuerung_neu" not in menue["menu_options"]
 
 
-async def test_name_und_bezeichnung_tragen_keine_vorgabe_in_einer_sprache(flow, hass):
+def _abschluss(flow, hass):
+    """Der Ablauf nach dem ersten Schritt, mit einer erkannten Steuerung."""
+    ablauf = flow.WindhagerConfigFlow()
+    ablauf.hass = hass
+    ablauf._systeme = [
+        {
+            "host": "192.0.2.10",
+            "port": 80,
+            "struktur": [],
+            "geraeteinfo": {},
+            "modbus": (None, None),
+            "energy_pilot_wert": None,
+        }
+    ]
+    return ablauf
+
+
+async def test_die_bezeichnung_traegt_keine_vorgabe_in_einer_sprache(flow, hass):
     """Der Dialog kennt die Sprache des Nutzers nicht; leer bleibt die Vorgabe beim Speichern."""
     import voluptuous as vol
 
     hass.config.language = "de"
-    ablauf = flow.WindhagerConfigFlow()
-    ablauf.hass = hass
 
-    anlage = await ablauf.async_step_user()
-    steuerung = await ablauf.async_step_system()
+    formular = await _abschluss(flow, hass).async_step_fertig()
 
-    for formular, feld in ((anlage, "name"), (steuerung, "label")):
-        marker = next(k for k in formular["data_schema"].schema if k == feld)
-        assert isinstance(marker, vol.Optional) and marker.default is vol.UNDEFINED, feld
-    await ablauf.async_step_user({"count": 1})
-    assert ablauf._name == "Heizung"
+    marker = next(k for k in formular["data_schema"].schema if k == "label")
+    assert isinstance(marker, vol.Optional) and marker.default is vol.UNDEFINED
 
 
 async def test_der_erklaertext_nennt_den_namen_den_ein_leeres_feld_ergibt(flow, hass):
     """Die Vorgabe folgt der Sprache von HeatNexus, der Erklärtext der des Nutzers."""
     from custom_components.heatnexus.texte import woerterbuch_zu
 
-    ablauf = flow.WindhagerConfigFlow()
-    ablauf.hass = hass
+    ablauf = _abschluss(flow, hass)
 
-    anlage = (await ablauf.async_step_user())["description_placeholders"]
-    steuerung = (await ablauf.async_step_user({"count": 1}))["description_placeholders"]
+    platzhalter = (await ablauf.async_step_fertig())["description_placeholders"]
 
-    assert anlage == {"vorgabe": ablauf._name}
-    assert steuerung["vorgabe"] == woerterbuch_zu(ablauf)("Anlage {nummer}").replace(
+    assert platzhalter["vorgabe"] == woerterbuch_zu(ablauf)("Anlage {nummer}").replace(
         "{nummer}", "1"
     )
     for sprache, daten in _uebersetzungen().items():
-        schritte = daten["config"]["step"]
-        assert "{vorgabe}" in schritte["user"]["data_description"]["name"], sprache
-        assert "{vorgabe}" in schritte["system"]["data_description"]["label"], sprache
+        texte = daten["config"]["step"]["fertig"]["data_description"]
+        assert "{vorgabe}" in texte["label"], sprache
 
 
 async def test_ohne_automatik_kuendigt_das_entfernen_keine_ruecknahme_an(flow, monkeypatch):
