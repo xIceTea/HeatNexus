@@ -125,14 +125,14 @@ werden, liest HeatNexus in jedem Profil sofort nach.
 
 ## Die Anzeige des InfoWIN Touch bleibt schwarz
 
-Das InfoWIN Touch ab Software 2 führt ein Protokoll aller Abfragen, das erst
-leer wird, wenn das Gerät stromlos war. Wird der Speicher knapp, bleibt die
-Anzeige schwarz. Leer wird das Protokoll nur durch einen Neustart ohne Strom,
-in der Regel über den Hauptschalter des Kessels und nach dessen Anleitung; „Neu
-Starten“ im Menü des Touch genügt nicht. Steht unter *Einstellungen → System → Reparaturen* ein
-Hinweis zum Protokoll, wird er danach bestätigt, damit HeatNexus von vorn
-zählt. Wie sich das planen
-lässt, steht unter [InfoWIN Touch](#infowin-touch).
+Das InfoWIN Touch ab Software 2 führt ein Protokoll aller Abfragen. Wird der
+Speicher knapp, bleibt die Anzeige schwarz. Leer wird das Protokoll nur, wenn das
+Gerät stromlos war, in der Regel über den Hauptschalter des Kessels und nach
+dessen Anleitung. „Neu Starten“ im Menü des Touch genügt nicht.
+
+Steht unter *Einstellungen → System → Reparaturen* ein Hinweis zum Protokoll,
+bestätige ihn nach dem Neustart, damit HeatNexus von vorn zählt. Wie sich das
+planen lässt, steht unter [InfoWIN Touch](#infowin-touch).
 
 ## Dashboard oder Oberfläche fehlen
 
