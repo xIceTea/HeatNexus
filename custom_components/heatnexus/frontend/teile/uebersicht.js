@@ -31,7 +31,7 @@ import { uhrzeitText } from "./zeit.js";
 
 // Großes Symbol und Abzeichen je Stufe, in den Farben der Meldungsarten von Windhager:
 // Info blau, Fehler gelb, Alarm rot.
-const STUFEN = {
+export const STUFEN = {
   ok: {
     symbol: "mdi:shield-check-outline", farbe: "gut", haupt: "Keine Störung", neben: "Alles läuft.",
     abzeichen: "Anlage in Ordnung", abzeichenSymbol: "mdi:check-circle-outline",

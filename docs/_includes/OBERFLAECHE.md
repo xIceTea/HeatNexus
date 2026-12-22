@@ -98,7 +98,11 @@ Sonnenquote geprüft und den Sollwert bis zum Nachmittag abgesenkt. Die Kacheln
 zeigen Außentemperatur, Sonne und die Räume gegen ihr Ziel. Darunter steht der
 Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 
-**Wartung.** Pflege, Brennstoff und Zählerstände. Zählerstände, Abruf und Menüansicht sind
+**Wartung.** Oben nennt die Karte „Zu tun“, was jetzt ansteht: fällige Pflege, einen
+knappen Vorrat, eine anliegende Meldung oder einen fälligen Neustart des InfoWIN
+Touch. Die Taste in der Zeile öffnet das passende Fenster
+oder die Übersicht. Darunter stehen Pflege,
+Brennstoff und Zählerstände. Zählerstände, Abruf und Menüansicht sind
 zugeklappt und nennen im Kopf ihren Stand. Ein Tipp auf den Kopf klappt die
 Karte auf. So bleibt sie, bis der Browser-Tab geschlossen wird.
 
