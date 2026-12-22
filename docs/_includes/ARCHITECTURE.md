@@ -229,8 +229,8 @@ einer eingetragenen Lieferung das Warnlevel des Lagerraums weiter.
 - Die Rechnungen kommen ohne Home Assistant aus: `haus.py`, `heizkreis.py`,
   `kessel.py`, `kessellauf.py`, `gradtage.py`, `abgas.py`, `brennstoff.py`,
   `pflege.py`, `pufferlage.py`, `waermepumpe.py`, `waermepumpe_grenzen.py`, `wirkung.py`.
-- Module auf `lauf.py` verbinden je eine Rechnung mit dem Takt, Module auf `ziele.py`
-  wählen die Geräte, Module auf `entitaeten.py` legen die Entitäten an.
+- Module mit der Endung „lauf“ verbinden je eine Rechnung mit dem Takt. Die Endung
+  „ziele“ steht für die Wahl der Geräte, „entitaeten“ für das Anlegen der Entitäten.
 - `messgrundlage.py` erkennt Umstellungen, `aenderungen.py` bringt sie ins Logbuch.
 - `websocket.py` liefert die Reiter „Auswertung“ und „Wartung“.
 

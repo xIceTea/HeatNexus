@@ -186,7 +186,7 @@ def pytest_teile(repo: Path, tests: list[str], teile: int = PYTEST_TEILE) -> int
         laeufe = []
         for nummer, gruppe in enumerate(gruppen):
             aus = (Path(ordner) / f"{nummer}.out").open("w+", encoding="utf-8", errors="replace")
-            befehl = [sys.executable, "-m", "pytest", "--no-header", "-q", "-p", "no:cacheprovider"]
+            befehl = [sys.executable, "-m", "pytest", "--no-header", "-p", "no:cacheprovider"]
             befehl += ["--basetemp", str(Path(ordner) / f"tmp{nummer}"), *gruppe]
             laeufe.append((subprocess.Popen(befehl, cwd=repo, stdout=aus, stderr=aus), aus))
         codes = [prozess.wait() for prozess, _ in laeufe]
