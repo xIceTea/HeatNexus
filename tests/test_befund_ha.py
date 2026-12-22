@@ -2364,9 +2364,11 @@ async def test_neue_software_steht_einmal_im_logbuch(hass, anlage, monkeypatch):
     sammler.archiv = type(sammler.archiv).aus_dict(
         json.loads(json.dumps(sammler.archiv.als_dict()))
     )
-    oids |= dict.fromkeys(adressen, "V 3.43")
+    # Die zweite Funktion des Moduls kommt erst einen Takt später dran.
+    oids[adressen[0]] = "V 3.43"
     await sammler.messen(jetzt + timedelta(minutes=30))
     assert len(gespeichert) == 2
+    oids[adressen[1]] = "V 3.43"
     await sammler.messen(jetzt + timedelta(minutes=35))
     (eintrag,) = eintraege
     assert "V 3.40" in eintrag[2] and "V 3.43" in eintrag[2]

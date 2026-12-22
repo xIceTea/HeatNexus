@@ -94,13 +94,15 @@ def _modul(adresse: str) -> str:
 def softwarewechsel(coordinator: Any, archiv: Any) -> list[tuple[str, str, str]]:
     """Module mit anderer Software als zuletzt gemerkt, je Modul einmal, als `(Adresse, alt, neu)`."""
     gefunden: dict[str, tuple[str, str, str]] = {}
+    # Fassungen je Modul vor diesem Takt: Eine Funktion, die später gelesen wird, meldet nicht noch einmal.
+    gemeldet = {(_modul(adresse), fassung) for adresse, fassung in archiv.software.items()}
     for adresse, roh in sorted(((coordinator.data or {}).get("oids") or {}).items()):
         neu = str(roh or "").strip()
         if not adresse.endswith(_ENDUNG) or not re.search(r"\d+\.\d+", neu):
             continue
         alt = archiv.software.get(adresse)
         archiv.software[adresse] = neu
-        if alt and alt != neu:
+        if alt and alt != neu and (_modul(adresse), neu) not in gemeldet:
             gefunden.setdefault(_modul(adresse), (adresse, alt, neu))
     return list(gefunden.values())
 
@@ -111,15 +113,18 @@ def liste(
     """Die Änderungen der letzten Tage und jeder Softwarewechsel im Archiv, neueste zuerst."""
     woerter = texte.woerterbuch(hass)
     ab = (heute - timedelta(days=LISTE_TAGE - 1)).isoformat()
+    angaben = {b.get("oid"): b for b in beschreibungen(coordinator)}
     zeilen = []
     for tag, eintraege in archiv.umstellungen.items():
         for zeit, adresse, neu, quelle, alt in eintraege:
-            angabe = beschreibung(coordinator, adresse)
+            if quelle != SOFTWARE and (quelle != ANLAGE or tag < ab):
+                continue
+            angabe = angaben.get(adresse, {})
             zeile = {"datum": tag, "zeit": zeit, "art": quelle}
             zeile["geraet"] = _geraet(hass, entry, coordinator, angabe)
             if quelle == SOFTWARE:
                 zeilen.append(zeile | {"name": woerter("Software"), "alt": alt, "neu": neu})
-            elif quelle == ANLAGE and tag >= ab and angabe:
+            elif angabe:
                 zeile["name"] = woerter(str(angabe.get("name") or adresse))
                 zeile["alt"] = None if alt is None else werttext(angabe, alt, woerter)
                 zeilen.append(zeile | {"neu": werttext(angabe, neu, woerter)})
