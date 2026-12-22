@@ -40,6 +40,16 @@ def test_laufzeit_nennt_die_minimale_laufzeit_des_herstellers(befund_js):
     assert "Minimale Laufzeit" in text and "60 Minuten" in text
 
 
+def test_hilfetexte_bleiben_kurz(befund_js):
+    """Der Rechenweg steht in der Doku; hinter dem Fragezeichen höchstens 45 Wörter."""
+    hilfen = re.findall(r"HILFE_\w+ =\s*\"([^\"]+)\"", befund_js)
+    hilfen += re.findall(
+        r"\n  \w+:\s*\n?\s*\"([^\"]+)\"", befund_js[befund_js.index("const HILFE = {") :]
+    )
+    assert len(hilfen) > 10
+    assert [h[:50] for h in hilfen if len(h.replace("\\u202f", " ").split()) > 45] == []
+
+
 def test_waermespeicher_ist_eine_gemessene_auskuehlzeit(befund_js):
     text = _hilfe(befund_js, "waermespeicher")
     assert text.startswith("Die Zahl ist die gemessene Auskühlzeit")
@@ -48,5 +58,6 @@ def test_waermespeicher_ist_eine_gemessene_auskuehlzeit(befund_js):
 def test_brennstoff_nennt_beide_fuellraeume_des_logwin(befund_js):
     """Die Steuerung unterscheidet LogWIN Klassik und Premium nicht; der Text gilt für beide."""
     text = re.search(r"const HILFE_BRENNSTOFF =\s*\"([^\"]+)\"", befund_js).group(1)
-    assert "LogWIN Klassik fasst 37 kg" in text
-    assert "80\\u202f% Wirkungsgrad" in text
+    assert "LogWIN Klassik fasst 37\\u202fkg" in text
+    doku = Path(__file__).parents[1] / "docs" / "_includes" / "OBERFLAECHE.md"
+    assert "80 % Wirkungsgrad" in " ".join(doku.read_text(encoding="utf-8").split())

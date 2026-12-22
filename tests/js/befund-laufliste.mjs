@@ -88,6 +88,6 @@ const viele = element._befundLaeufe(befund({ laufliste: Array.from({ length: 12 
 pruefen(text(viele.querySelector(".befund-aeltere > summary") || viele.querySelector("summary")) === "7 ältere", "Ältere Läufe stehen eingeklappt", null);
 
 pruefen(element._befundLaeufe(befund({ laufliste: [] })) === null && element._befundLaeufe(befund({})) === null, "Ohne Läufe keine Liste", null);
-pruefen(element._befundHilfe(befund({ laufliste: LISTE })).includes("Brennerlauf") && !element._befundHilfe(befund({})).includes("Brennerlauf"), "Die Erklärung nennt die Liste nur mit Läufen", null);
+pruefen(element._befundHilfe(befund({ laufliste: LISTE })).includes("stehen die Brennerläufe") && !element._befundHilfe(befund({})).includes("stehen die Brennerläufe"), "Die Erklärung nennt die Liste nur mit Läufen", null);
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

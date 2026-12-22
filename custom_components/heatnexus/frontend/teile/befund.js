@@ -75,23 +75,23 @@ const TITEL = {
 };
 
 const HILFE_ABGAS =
-  "Verglichen wird die Abgastemperatur über der Kesseltemperatur im ruhigen Modulationsbetrieb, je Leistungsstufe. Bezug sind die ersten 14 Tage nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Belag am Wärmetauscher hebt den Wert. Laut Windhager kostet jeder Millimeter Aschebelag etwa 5\u202f% Brennstoff. Mit O2-Signal rechnet die Karte den Mehrverlust nach Siegert. Die Raumluft kommt vom Fühler Heizraum aus den Optionen, sonst gelten 20\u202f°C.";
+  "Die Karte zeigt, ob sich am Wärmetauscher Belag bildet. Dann steigt die Abgastemperatur gegenüber den ersten 14 Tagen nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Jeder Millimeter Asche kostet laut Windhager etwa 5\u202f% Brennstoff. Eine Reinigung entfernt den Belag.";
 
 const HILFE_BRENNSTOFF =
-  "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Die BioWIN zählt ihren Pelletsverbrauch selbst, der LogWIN seine Anheizvorgänge. Je Anheizvorgang gilt die eingestellte Füllmenge, ab Werk der Füllraum des LogWIN Premium. Der LogWIN Klassik fasst 37 kg Buche. Sonst rechnet die Karte aus der erzeugten Wärme, dem Heizwert und 80\u202f% Wirkungsgrad. Ein Rest bei einer Lieferung oder ein später gezählter Vorrat korrigiert die Rechnung. Heizwerte nach LWF-Merkblatt 12.";
+  "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Stimmt er nicht mit dem Lager überein, trage den gezählten Vorrat ein. Beim LogWIN zählt jeder Anheizvorgang mit der eingestellten Füllmenge. Der LogWIN Klassik fasst 37\u202fkg Buche.";
 
 const HILFE_WAERMEPUMPE =
-  "Die Arbeitszahl hängt vor allem davon ab, wie weit die Wärmepumpe die Wärme von der Luft auf den Vorlauf heben muss. Die Karte rechnet diesen Einfluss mit der Carnot-Zahl heraus. Der Gütegrad ist die erzeugte Wärme geteilt durch die Wärme, die eine ideale Maschine mit demselben Strom liefern würde. Verglichen werden je 5-K-Band der Lufttemperatur die letzten 28 Tage mit den ersten Tagen nach der letzten Verdampferreinigung. Es zählen Tage mit mindestens 4 Stunden Heizbetrieb. Abtauen bleibt in der Arbeitszahl. Warmwasser zählt nicht mit, außer wenn die Wärmepumpe nur den gesamten Strom erfasst. Laut Windhager setzen Laub und Schmutz die Lamellen des Verdampfers zu. Ab 10\u202f% weniger Gütegrad erscheint ein Hinweis, sobald je Band mindestens sieben Tage vorliegen.";
+  "Die Karte zeigt, ob die Wärmepumpe schlechter arbeitet als nach der letzten Reinigung des Verdampfers. Das Wetter ist herausgerechnet. Ab 10\u202f% Verlust erscheint ein Hinweis. Dann den Verdampfer auf Laub und Schmutz prüfen.";
 
 const HILFE_PFLEGE =
-  "Die Steuerung zählt die Betriebsstunden bis zur nächsten Pflege herunter. Sobald ein Jahr Verlauf vorliegt, beruht das Datum auf den Betriebsstunden des Vorjahrs je Kalendertag. So fällt der Sommer heraus. Sonst beruht es auf der Abnahme der letzten 14 Tage. Ein Sprung des Zählers nach oben gilt als erledigte Pflege. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
+  "Das Datum schätzt, wann die nächste Pflege fällig ist. Die Steuerung zählt dafür die Betriebsstunden herunter. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Springt der Zähler nach oben, gilt die Pflege als erledigt. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
 
 // Reinigung einer Wärmequelle nach Betriebsstunden, die HeatNexus selbst zählt.
 const HILFE_LAUFZEIT =
-  "HeatNexus zählt die Betriebsstunden selbst, und zwar nur die Zeit, in der die Wärmelieferung der Quelle an ist. Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Den Rest überträgst du einmal vom Gerät, danach setzt „Reinigung erledigt“ ihn auf das Intervall. Das Datum beruht auf der Abnahme der letzten 14 Tage.";
+  "HeatNexus zählt die Betriebsstunden bis zur nächsten Reinigung selbst. Trage den Rest einmal vom Gerät ein. Danach setzt „Reinigung erledigt“ ihn auf das volle Intervall. Zeiten ohne Home Assistant fehlen in der Zählung. Neuere FireWIN rechnen nach Brennstoffmenge, der Wert ist dann eine Näherung.";
 
 const HILFE_LAUFLISTE =
-  "Ein Brennerlauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Unter dem Lauf steht, warum er endete, soweit HeatNexus es aus den abgerufenen Werten erkennt. Gelb steht an der BioWIN 2 ein Lauf unter 60 Minuten, zu dem keine Ursache bekannt ist. Höchstlaufzeit und Reinigungsausbrand erscheinen nur, wenn die gewählten Ebenen die Werte dafür enthalten. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Wie lange Zündphase und Ausbrand dauerten, erscheint nur, wenn die Abrufe dicht genug aufeinander folgten. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
+  "Hier stehen die Brennerläufe mit Dauer und, soweit bekannt, dem Grund für das Ende. An der BioWIN 2 ist ein Lauf gelb, der ohne bekannten Grund unter 60 Minuten dauerte. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
 
 const HILFE_VERDAMPFER =
   "Der Tag, an dem der Verdampfer zuletzt gereinigt wurde. Die Steuerung meldet dazu keinen Termin, deshalb trägst du ihn selbst ein. Laut Windhager setzen Laub und Schmutz die Lamellen zu. Die Auswertung vergleicht den Gütegrad der Wärmepumpe mit den ersten Tagen nach der Reinigung.";
@@ -104,23 +104,23 @@ const KURZLISTE = 5;
 
 const HILFE = {
   waermespeicher:
-    "Die Zahl ist die gemessene Auskühlzeit des Hauses. In dieser Zeit verliert ein Raum ohne Heizung knapp zwei Drittel seines Abstands zur Außentemperatur. Je größer sie ist, desto länger hält das Haus die Wärme. Eine Messung über wenige Stunden erfasst vor allem die schnellen Anteile. Die Zeitkonstante nach DIN V 18599-2 liegt deshalb meist darüber. Eine Einordnung wie leicht oder schwer erscheint erst mit belegter Skala.",
+    "Die Zahl ist die gemessene Auskühlzeit des Hauses. In dieser Zeit verliert ein Raum ohne Heizung knapp zwei Drittel seines Abstands zur Außentemperatur. Je größer sie ist, desto länger hält das Haus die Wärme.",
   heizgrenze:
-    "Geprüft wird, bei welcher Außentemperatur der Heizkreis ein- und ausschaltet. Die Steuerung schaltet 1\u202fK unter TA Heizbetrieb ein und 1\u202fK darüber aus. Ob der Heizkreis in einer Stunde heizt, zeigt der Vorlauf-Sollwert. Stunden in einer Absenkzeit, mit Eco/Comfort oder mit geändertem Raumtemperatur-Sollwert oder geänderter Betriebswahl zählen nicht. Tage mit Eingriffen der Automatik zählen ebenso wenig wie alles vor der letzten Änderung von TA Heizbetrieb. Ein Wert erscheint, sobald der Heizkreis in der Übergangszeit mehrmals ein- und ausgeschaltet hat.",
+    "Die Karte zeigt, bei welcher Außentemperatur der Heizkreis tatsächlich ein- und ausschaltet. Vorgesehen ist 1\u202fK unter und 1\u202fK über TA Heizbetrieb. Ein Wert erscheint, sobald der Heizkreis in der Übergangszeit mehrmals ein- und ausgeschaltet hat.",
   raeume:
     "Gezählt werden Heizstunden ohne Eingriff. Thermostate drosseln, sobald ein Raum warm ist; eine zu hohe Heizkurve zeigt sich deshalb kaum. Sonne und Öfen sind nicht herausgerechnet. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur: Auslegungstemperatur und/oder Fußpunkt korrigieren oder Behaglichkeit.",
   naechte:
-    "In Nächten mit 5 bis 15\u202f°C außen zählt der Raum am Ende der Absenkung gegen das Absenkziel. Ein Hinweis erscheint nur, wenn der Heizkreis in der Nacht geheizt hat. Ohne Heizen zeigt der Abstand nur, wie langsam das Haus auskühlt. Laut Windhager-Anleitung hilft bei zu hoher oder zu niedriger Raumtemperatur nachts in der Übergangszeit: Heizgrenze Absenkbetrieb verringern bzw. erhöhen.",
+    "Die Karte zeigt, ob der Raum nachts in der Übergangszeit sein Absenkziel trifft. Ist er zu warm, verringere die Heizgrenze Absenkbetrieb. Ist er zu kalt, erhöhe sie. Ein Hinweis erscheint nur, wenn der Heizkreis in der Nacht geheizt hat.",
   vorlauf:
     "Gezählt werden Heizstunden, in denen der Vorlauf mehr als 3\u202fK unter seinem Soll bleibt. Es zählen die letzten 28 Heiztage. Mögliche Gründe: Puffer leer, Kessel nicht in Betrieb, Mischer am Anschlag, Wärme über eine Fernleitung.",
   laufzeit:
-    "Die Zähler der Steuerung für Brennerstarts und Betriebsstunden über die letzten 28 Heiztage. Tage, an denen der Alarmcode einen Notbetrieb oder eine Störung meldet, zählen nicht. Eine Norm für die Laufzeit je Start gibt es nicht. Paradigma nennt eine Stunde je Start einen guten Wert. Die Minimale Laufzeit der BioWIN 2 steht ab Werk auf 60 Minuten. Deshalb erscheint an der BioWIN 2 ein Hinweis unter einer Stunde je Start. An anderen Kesseln zeigt die Karte nur die Messung.",
+    "Die Karte zeigt, wie lange der Brenner je Start läuft, im Mittel der letzten 28 Heiztage. Eine Stunde oder mehr ist ein guter Wert. An der BioWIN 2 steht die Minimale Laufzeit ab Werk auf 60 Minuten, darunter erscheint ein Hinweis.",
   kesseltemperatur:
-    "Die Kachel zeigt die höchste Kesseltemperatur, die ein Brennerlauf in der Modulation erreicht hat. Es zählen die letzten 28 Heiztage mit Messung. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60\u202f°C erreicht hat. An der PuroWIN bleibt es bei der Messung.",
+    "Die Kachel zeigt die höchste Kesseltemperatur, die ein Brennerlauf in den letzten 28 Heiztagen erreicht hat. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60\u202f°C erreicht hat. An der PuroWIN bleibt es bei der Messung.",
   starts:
-    "Mit eingeschalteter Messung schreibt die Automatik eine Woche lang und rechnet in der nächsten nur. Verglichen werden Brennerstarts je Gradtag beider Arten von Wochen. Ein Wert erscheint erst, wenn die Spanne mit 95\u202f% Sicherheit die Null ausschließt. Ein Gradtag ist hier 20\u202f°C minus Tagesmittel außen.",
+    "Die Karte zeigt, ob die Automatik Brennerstarts spart. Während der Messung greift sie eine Woche lang ein und rechnet in der nächsten nur. Aus dem Vergleich entsteht das Ergebnis. Es erscheint erst, wenn der Unterschied statistisch gesichert ist.",
   energie:
-    "Erzeugte Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Die Gradtagzahl nach VDI 3807 rechnet das Wetter heraus; so lassen sich Jahre vergleichen. Sie zählt jeden Tag, dessen Mittel außen unter der Heizgrenze der Norm liegt, mit 20\u202f°C minus Tagesmittel. Diese Grenze ist ein fester Rechenwert, in Deutschland 15\u202f°C, in Österreich und der Schweiz 12\u202f°C, und keine Einstellung der Anlage. Der Wert gilt für die ganze Anlage. Als Heiztag zählt auch ein Tag, an dem eine mitversorgte Anlage ohne eigenen Kessel geheizt hat.",
+    "Die Karte zeigt, wie viel Wärme die Anlage je Gradtag erzeugt. Das Wetter ist damit herausgerechnet, und Jahre lassen sich vergleichen. Steigt der Wert bei gleicher Nutzung, braucht das Haus mehr Wärme als im Vorjahr. Er gilt für die ganze Anlage.",
   pflege_reinigung: HILFE_PFLEGE,
   pflege_hauptreinigung: HILFE_PFLEGE,
   pflege_wartung: HILFE_PFLEGE,
@@ -139,7 +139,7 @@ const HILFE = {
   wp_eheizung:
     "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Eine lange Laufzeit der E-Heizung zeigt, dass die Wärmepumpe den Bedarf nicht allein deckt.",
   pufferlage:
-    "Der Puffer fordert Wärme an, sobald die Temperatur oben unter die Schwelle fällt. Die Schwelle ist der Puffertemperatur-Sollwert minus die halbe Hysterese. Ein Puffer am Kessel führt ohne Anforderung keinen Sollwert. Die Karte zeigt dann die Schwelle, die bei einer Anforderung gälte. Sie ist die Solltemperatur der externen Wärmeanforderung plus die halbe Hysterese. Der Trend ist die Änderung oben über die letzte halbe Stunde. Sobald der Sollwert über die Temperatur oben steigt, beginnt die Anforderung sofort.",
+    "Die Karte zeigt, unter welcher Temperatur oben der Puffer Wärme anfordert. Hat er gerade keinen Sollwert, steht dort die Schwelle, die bei einer Anforderung gilt. Der Trend zeigt, wie sich die Temperatur oben in der letzten halben Stunde geändert hat.",
 };
 
 const HILFE_BEOBACHTUNG =
