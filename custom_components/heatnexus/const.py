@@ -466,7 +466,10 @@ FOLGEWERTE = {
     "3/50": ("1/1",),  # Betriebswahl Heizkreis -> Raumtemperatur Soll
     "3/4": ("1/1",),  # Eco/Comfort Temperatur -> Raumtemperatur Soll
     "3/58": ("1/1", "1/2"),  # Behaglichkeitskorrektur -> Raum- und Vorlaufsoll
+    "9/75": ("2/59",),  # Betriebswahl Kessel -> Betriebsart
 }
+# Adressen, die Befehle annehmen und den letzten behalten; derselbe Wert kann erneut etwas bewirken.
+BEFEHLSADRESSEN = frozenset({"9/75"})  # Betriebswahl Kessel
 # Namensbestandteile träger Werte (Zählerstände, Wartungsfristen, Kennungen).
 POLL_WOERTER_TRAEGE = (
     "betriebsstunden",

@@ -469,6 +469,13 @@ async def test_ein_belegter_folgewert_wird_mitgelesen(monkeypatch):
     assert befuellgrad not in client.mitzulesen(warnlevel, "5.0")[1]
 
 
+@pytest.mark.parametrize("name", ["biowin-1403", "biowin-1415-puffer", "biowin-hybrid"])
+async def test_nach_der_betriebswahl_des_kessels_wird_die_betriebsart_mitgelesen(name):
+    """Die Auswahl zeigt `2/59` Betriebsart; ohne Nachlesen stünde dort nach dem Schreiben der alte Stand."""
+    client = await anlage(name)
+    assert "/1/60/0/2/59/0" in client.mitzulesen("/1/60/0/9/75/0", "0")[1]
+
+
 async def test_der_plan_folgt_jeder_an_und_abmeldung():
     client = await anlage("purowin-uml-puffer")
     erste, zweite = [
