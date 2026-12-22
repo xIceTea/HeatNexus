@@ -42,6 +42,7 @@ from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
 from ..texte import woerterbuch
 from . import (
     abgaslauf,
+    aenderungen,
     auswertung,
     brennstoff,
     brennstofflauf,
@@ -450,10 +451,12 @@ class Sammler:
 
     def _umstellungen_vermerken(self, zeit: datetime) -> None:
         daten = self.coordinator.data or {}
-        for adresse, wert, quelle in self._umstellungen.pruefen(
+        for adresse, wert, quelle, alt in self._umstellungen.pruefen(
             self._client(), daten, time.monotonic(), zeit.date()
         ):
-            self.archiv.umstellen(zeit, adresse, wert, quelle)
+            self.archiv.umstellen(zeit, adresse, wert, quelle, alt)
+            if quelle == "anlage":
+                aenderungen.ins_logbuch(self.hass, self.entry, self.coordinator, adresse, alt, wert)
 
     def _automatik_greift(self, device_id: str) -> bool:
         """Ob die Automatik dieses Heizkreises gerade schaltet und etwas verändert hat."""

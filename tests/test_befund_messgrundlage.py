@@ -86,7 +86,7 @@ def test_umstellung_an_der_anlage_wird_erkannt(m):
     client = SimpleNamespace(schreibvorgaenge=deque())
     assert u.pruefen(client, daten(), 1000.0, HEUTE) == []
     gefunden = u.pruefen(client, daten(**{"/1/15/0/3/21/0": "15.0"}), 1300.0, HEUTE)
-    assert gefunden == [("/1/15/0/3/21/0", "15.0", "anlage")]
+    assert gefunden == [("/1/15/0/3/21/0", "15.0", "anlage", "16.0")]
 
 
 def test_restzeit_und_messwerte_sind_keine_umstellung(m):
@@ -117,7 +117,7 @@ def test_was_die_steuerung_selbst_zurueckstellt_ist_keine_umstellung(
     client = SimpleNamespace(schreibvorgaenge=deque())
     u.pruefen(client, {"devices": beschreibungen, "oids": {adresse: vorher}}, 1000.0, HEUTE)
     neu = {"devices": beschreibungen, "oids": {adresse: nachher}}
-    erwartet = [(adresse, nachher, "anlage")] if umgestellt else []
+    erwartet = [(adresse, nachher, "anlage", vorher)] if umgestellt else []
     assert u.pruefen(client, neu, 1300.0, HEUTE) == erwartet
 
 
@@ -129,7 +129,7 @@ def test_schreiben_ueber_heatnexus_ausser_der_automatik(m):
     client.schreibvorgaenge.append((2, 1150.0, "/1/15/0/3/4/0", "19.5", "automatik"))
     gefunden = u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1300.0, HEUTE)
     # Der Wert im Abruf folgt dem eigenen Schreiben und zählt nicht ein zweites Mal.
-    assert gefunden == [("/1/15/0/3/50/0", "6", "heatnexus")]
+    assert gefunden == [("/1/15/0/3/50/0", "6", "heatnexus", "1")]
     assert u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1600.0, HEUTE) == []
 
 
@@ -153,7 +153,7 @@ def test_das_umschalten_des_energy_pilot_zaehlt_einmal(m):
         client.schreibvorgaenge.append(
             (nummer, 1100.0 + nummer, f"/1/60/0/{gnmn}/0", wert, "energy_pilot")
         )
-    assert u.pruefen(client, daten(), 1300.0, HEUTE) == [("/1/60/0/60/5/0", "1", "heatnexus")]
+    assert u.pruefen(client, daten(), 1300.0, HEUTE) == [("/1/60/0/60/5/0", "1", "heatnexus", None)]
 
 
 def test_geschriebener_wert_in_anderer_schreibweise(m):
@@ -189,7 +189,7 @@ def test_betriebswahl_waehrend_der_warmwasserladung_ist_keine_umstellung(m):
     gefunden = u.pruefen(
         client, daten(**{"/1/15/0/3/50/0": "2", "/1/15/0/2/9/0": "1"}), 1900.0, HEUTE
     )
-    assert gefunden == [("/1/15/0/3/50/0", "2", "anlage")]
+    assert gefunden == [("/1/15/0/3/50/0", "2", "anlage", "1")]
 
 
 @pytest.mark.parametrize(

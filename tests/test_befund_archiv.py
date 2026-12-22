@@ -415,11 +415,30 @@ def test_kessellauf_endet_nach_einer_luecke_beim_letzten_takt(a):
     assert archiv.laeufe("k") == {"2026-10-01": [["06:00", 10, None], ["08:00", 15, None]]}
 
 
+def test_umstellungen_einer_aelteren_fassung(a):
+    """Ohne alten Wert bleiben sie lesbar; ein nur mitgelaufenes Urlaubsdatum fällt weg."""
+    roh = {
+        "2026-12-05": [["00:04", "/1/15/0/3/78/0", "05.12.2026", "anlage"]],
+        "2026-12-06": [
+            ["00:02", "/1/15/0/3/78/0", "06.12.2026", "anlage"],
+            ["09:00", "/1/15/0/3/78/0", "24.12.2026", "anlage"],
+            ["10:00", "/1/60/0/9/75/0", "1", "anlage"],
+        ],
+    }
+    assert a.Archiv.aus_dict({"umstellungen": roh}).umstellungen == {
+        "2026-12-06": [
+            ["09:00", "/1/15/0/3/78/0", "24.12.2026", "anlage", None],
+            ["10:00", "/1/60/0/9/75/0", "1", "anlage", None],
+        ]
+    }
+
+
 def test_umstellungen_je_tag_bleiben_und_werden_gekuerzt(a):
     archiv = a.Archiv()
     archiv.umstellen(datetime(2026, 1, 1, 8, 15), "/1/15/0/3/21/0", "16.0", "anlage")
-    archiv.umstellen(datetime(2026, 10, 1, 9, 30), "/1/15/0/3/50/0", "6", "heatnexus")
+    archiv.umstellen(datetime(2026, 10, 1, 9, 30), "/1/15/0/3/50/0", "6", "heatnexus", "1")
     wieder = a.Archiv.aus_dict(archiv.als_dict())
-    assert wieder.umstellungen["2026-10-01"] == [["09:30", "/1/15/0/3/50/0", "6", "heatnexus"]]
+    erwartet = [["09:30", "/1/15/0/3/50/0", "6", "heatnexus", "1"]]
+    assert wieder.umstellungen["2026-10-01"] == erwartet
     wieder.kuerzen(date(2027, 2, 15))
     assert list(wieder.umstellungen) == ["2026-10-01"]
