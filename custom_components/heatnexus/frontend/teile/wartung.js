@@ -174,7 +174,8 @@ export const WartungMixin = (Basis) =>
         this._wartungGeraet(karte, gruppe, gruppen.length > 1);
         const selbst = gruppe.stellen.filter((stelle) => stelle.b.art === VON_SELBST);
         karte.appendChild(this._befundGruppenteile({ ...gruppe, stellen: gruppe.stellen.filter((stelle) => !selbst.includes(stelle)) })[1]);
-        selbst.forEach((stelle) => karte.appendChild(this._wartungVonSelbst(stelle)));
+        // Ohne gelesenen Wert sagt die Zeile nichts.
+        selbst.filter((stelle) => stelle.b.grund !== "pflege").forEach((stelle) => karte.appendChild(this._wartungVonSelbst(stelle)));
         const verdampfer = gruppe.stellen.find((stelle) => stelle.b.art === VERDAMPFER);
         if (verdampfer) karte.append(...this._wartungVerdampfer(verdampfer.b));
       });

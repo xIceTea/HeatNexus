@@ -1964,6 +1964,7 @@ def test_die_ascheaustragung_steht_als_zeile_unter_der_pflege(durchlauf):
     assert mit["selbst"][0] == "Läuft von selbst: Ascheaustragung"
     assert mit["selbst"][1].startswith("etwa am ")
     assert mit["selbstFenster"] == "Ascheaustragung"
+    assert durchlauf["wartungKacheln"]["selbstOhneWert"] == 0
 
 
 def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
