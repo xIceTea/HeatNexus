@@ -190,6 +190,8 @@ console.log(
         grund: [16, 20, 25, 40, 55, 65].some((wert) => farbe(wert, wert < 30 ? raum : wasser).includes("--hn-grund")),
       }};
     }}),
+    eigene: [16, 18.25, 20.5, 25, 30].map((wert) =>
+      farbe(wert, {{ ...skala(heizen, "raum"), farbskala: "eigene", eigene: ["#0000ff", "#00ff00", "#ff0000"] }})),
     farbskala_ohne_wahl: farbe(55, skala(vorlauf, "vorlauf")) === farbe(55, {{ ...skala(vorlauf, "vorlauf"), farbskala: "waerme" }}),
     farbskala_unbekannt: farbe(55, {{ ...skala(vorlauf, "vorlauf"), farbskala: "regenbogen" }}) === farbe(55, skala(vorlauf, "vorlauf")),
     schalttext: [1, 0].map((wert) => wertText(wert, skala(schalten))),
@@ -365,6 +367,16 @@ def test_blau_rot_wechselt_die_tonfamilie_hart(rechnung):
     blaurot = rechnung["farbskalen"][2]["wasser"]
     for farbe, familie in zip(blaurot, familien, strict=True):
         assert [f for f in familien if f in farbe] == [familie], farbe
+
+
+def test_eigene_farben_mischen_zwischen_drei_gewaehlten(rechnung):
+    assert rechnung["eigene"] == [
+        "#0000ff",
+        "color-mix(in oklab, #00ff00 50%, #0000ff)",
+        "#00ff00",
+        "#ff0000",
+        "#ff0000",
+    ]
 
 
 def test_ohne_oder_mit_unbekannter_wahl_gilt_die_waermeskala(rechnung):

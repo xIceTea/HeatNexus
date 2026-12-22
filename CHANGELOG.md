@@ -37,6 +37,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - Wartung: Die Karte „Zu tun“ nennt fällige Pflege, Meldungen und knappen Vorrat mit Taste.
 - Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
+- Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.

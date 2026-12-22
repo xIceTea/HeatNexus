@@ -9,8 +9,11 @@ import {
   DARSTELLUNG,
   ERZEUGER_MAX,
   FARBSAETZE,
+  FREIE_FARBEN,
   KOPFSTILE,
   PALETTEN,
+  ZP_EIGENE,
+  ZP_EIGENE_FARBEN,
   beschriftungLesbar,
   darstellungSpeicher,
   darstellungWahl,
@@ -53,7 +56,7 @@ export const DarstellungMixin = (Basis) =>
     _einstellungenMerken() {
       const einstellungen = this._einstellungen();
       try {
-        for (const schluessel of [...Object.keys(DARSTELLUNG), ...Object.keys(BESCHRIFTUNG)]) {
+        for (const schluessel of [...Object.keys(DARSTELLUNG), ...Object.keys(FREIE_FARBEN)]) {
           const wert = einstellungen[schluessel];
           if (wert) window.localStorage.setItem(darstellungSpeicher(schluessel), wert);
           else window.localStorage.removeItem(darstellungSpeicher(schluessel));
@@ -61,6 +64,11 @@ export const DarstellungMixin = (Basis) =>
       } catch (err) {
         /* Ohne Browserspeicher bleibt es beim Flackern, nicht bei einem Fehler. */
       }
+    }
+
+    /** Farbskala der Zeitprogramme samt eigenen Farben, wie `farbe()` sie braucht; `wert` liest eine Einstellung. */
+    _zpFarbwahl(wert) {
+      return { farbskala: wert("zp_farbskala"), eigene: Object.keys(ZP_EIGENE).map(wert) };
     }
 
     /** Der Farbsatz von Oberfläche und Schaubild. */
@@ -318,7 +326,10 @@ export const DarstellungMixin = (Basis) =>
         [
           this._t("Farben"),
           this._t("Legt fest, wie die Balken die Temperatur färben."),
-          wahl(this._t("Farben"), "zp_farbskala", "zp_farbskala"),
+          ...this._farbskalaWahl(wahl, wert, nachWahl, (schluessel, neu) => {
+            entwurf[schluessel] = neu;
+            nachWahlStellen();
+          }),
         ],
       ];
       const gruppen = [["Aussehen", aussehen], ["Schaubild", schaubild], ["Übersicht", uebersicht], ["Zeitprogramme", zeitprogramme]];
@@ -367,23 +378,60 @@ export const DarstellungMixin = (Basis) =>
         pruefen();
       };
       const felder = [
-        this._beschriftungFarben("beschriftung_grund", this._t("Hintergrund"), wert, setzenUndPruefen),
+        this._farbzeile("beschriftung_grund", this._t("Hintergrund"), BESCHRIFTUNG_FARBEN.beschriftung_grund, wert, setzenUndPruefen),
         this._beschriftungDeckkraft(wert, setzenUndPruefen),
-        this._beschriftungFarben("beschriftung_schrift", this._t("Schriftfarbe"), wert, setzenUndPruefen),
+        this._farbzeile("beschriftung_schrift", this._t("Schriftfarbe"), BESCHRIFTUNG_FARBEN.beschriftung_schrift, wert, setzenUndPruefen),
       ];
       felder.forEach(({ zeile }) => block.appendChild(zeile));
       block.appendChild(warnung);
       pruefen();
-      const zurueck = document.createElement("button");
-      zurueck.type = "button";
-      zurueck.className = "dialog-taste beschriftung-zurueck";
-      zurueck.textContent = this._t("Zurücksetzen");
-      zurueck.addEventListener("click", () => {
-        Object.entries(BESCHRIFTUNG).forEach(([schluessel, standard]) => setzenUndPruefen(schluessel, standard));
+      block.appendChild(this._farbenZurueck(BESCHRIFTUNG, setzenUndPruefen, felder));
+      return block;
+    }
+
+    /** „Zurücksetzen“ unter Farbfeldern: stellt jeden Wert auf den ausgelieferten Stand. */
+    _farbenZurueck(standards, setzen, felder) {
+      const taste = document.createElement("button");
+      taste.type = "button";
+      taste.className = "dialog-taste beschriftung-zurueck";
+      taste.textContent = this._t("Zurücksetzen");
+      taste.addEventListener("click", () => {
+        Object.entries(standards).forEach(([schluessel, standard]) => setzen(schluessel, standard));
         felder.forEach(({ zeigen }) => zeigen());
       });
-      block.appendChild(zurueck);
-      return block;
+      return taste;
+    }
+
+    /** Die Farbskala der Zeitprogramme; unter „Eigene Farben“ stehen drei Farbfelder, ihre Kachel zeigt die Mischung. */
+    _farbskalaWahl(wahl, wert, nachWahl, setzen) {
+      const gruppe = wahl(this._t("Farben"), "zp_farbskala", "zp_farbskala");
+      const bild = [...gruppe.children].find((kachel) => kachel.dataset.wert === "eigene").children[0];
+      const block = document.createElement("div");
+      block.className = "beschriftung-wahl eigene-skala";
+      const hinweis = document.createElement("p");
+      hinweis.className = "darstellung-erklaerung";
+      hinweis.textContent = this._t("Kühl: Raum 16\u202f°C, Wasser 40\u202f°C. Warm: Raum 25\u202f°C, Wasser 65\u202f°C.");
+      const namen = [this._t("Kühl"), this._t("Normal"), this._t("Warm")];
+      const felder = Object.keys(ZP_EIGENE).map((schluessel, n) => this._farbzeile(schluessel, namen[n], ZP_EIGENE_FARBEN, wert, setzen));
+      block.append(hinweis, ...felder.map(({ zeile }) => zeile), this._farbenZurueck(ZP_EIGENE, setzen, felder));
+      const stellen = () => {
+        block.hidden = wert("zp_farbskala") !== "eigene";
+        this._skalaZeichnen(bild, "eigene", wert);
+      };
+      nachWahl.push(stellen);
+      stellen();
+      return [gruppe, block];
+    }
+
+    /** Die Stufen einer Farbskala als kurze Spur. */
+    _skalaZeichnen(bild, farbskala, wert) {
+      bild.replaceChildren(
+        ...SKALA_VORSCHAU.map((grad) => {
+          const stufe = document.createElement("i");
+          stufe.style.background = farbe(grad, { ...this._zpFarbwahl(wert), art: "wasser", farbskala });
+          return stufe;
+        })
+      );
     }
 
     _beschriftungDeckkraft(wert, setzen) {
@@ -413,7 +461,7 @@ export const DarstellungMixin = (Basis) =>
     }
 
     /** Vorgegebene Farbfelder und ein eigenes Feld mit dem Farbwähler des Browsers. */
-    _beschriftungFarben(schluessel, name, wert, setzen) {
+    _farbzeile(schluessel, name, farben, wert, setzen) {
       const zeile = document.createElement("div");
       zeile.className = "beschriftung-farbzeile";
       const titel = document.createElement("span");
@@ -440,7 +488,7 @@ export const DarstellungMixin = (Basis) =>
         setzen(schluessel, farbe);
         zeigen();
       };
-      const tasten = BESCHRIFTUNG_FARBEN[schluessel].map(({ farbe, titel: farbname }) => {
+      const tasten = farben.map(({ farbe, titel: farbname }) => {
         const taste = document.createElement("button");
         taste.type = "button";
         taste.className = "beschriftung-farbe";
@@ -633,11 +681,7 @@ export const DarstellungMixin = (Basis) =>
       }
       if (art === "zp_farbskala") {
         bild.className = "skala-vorschau";
-        for (const wert of SKALA_VORSCHAU) {
-          const stufe = document.createElement("i");
-          stufe.style.background = farbe(wert, { art: "wasser", farbskala: schluessel });
-          bild.appendChild(stufe);
-        }
+        this._skalaZeichnen(bild, schluessel, (name) => this._stilwahl(name));
         return bild;
       }
       if (art === "alle") return this._alleVorschau(bild, schluessel === "zusammen");

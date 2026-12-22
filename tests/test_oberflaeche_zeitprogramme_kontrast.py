@@ -55,7 +55,7 @@ def stand(tmp_path_factory) -> dict:
         f"""
 import {{ browserAttrappe }} from "{attrappe}";
 browserAttrappe();
-const {{ PALETTEN }} = await import("{datei("ordnung.js")}");
+const {{ PALETTEN, ZP_EIGENE }} = await import("{datei("ordnung.js")}");
 const {{ ZEITPROGRAMME }} = await import("{datei("stil/zeitprogramme.js")}");
 const {{ GRUND }} = await import("{datei("stil/grund.js")}");
 const {{ STIL }} = await import("{datei("stil.js")}");
@@ -64,10 +64,10 @@ const {{ tagesspur }} = await import("{datei("zeitprogrammseite.js")}");
 const {{ menge }} = await import("{datei("teile/befundkachel.js")}");
 
 const stuecke = [];
-const lesen = (art, wert, rolle, tag, stelle, farbskala = "waerme") => {{
+const lesen = (art, wert, rolle, tag, stelle, farbskala = "waerme", eigene = undefined) => {{
   const bloecke = [{{ tage: ["Mo"], punkte: tag.map(([zeit, w]) => ({{ zeit, wert: w }})) }}];
   const teile = [{{ von: 0, bis: 600, wert: tag[0][1] }}, {{ von: 600, bis: 1440, wert: tag[1][1] }}];
-  const spur = tagesspur(teile, {{ ...skala(bloecke, art), farbskala }}, {{ beschriften: true }}).querySelector(".zp-spur");
+  const spur = tagesspur(teile, {{ ...skala(bloecke, art), farbskala, eigene }}, {{ beschriften: true }}).querySelector(".zp-spur");
   const stueck = spur.children[stelle];
   stuecke.push({{
     art, wert, rolle, farbskala,
@@ -86,6 +86,10 @@ for (const farbskala of FARBSKALEN) {{
     lesen("wasser", wert, "wert", [[0, 35], [600, wert]], 1, farbskala);
     lesen("wasser", wert, "ruhe", [[0, wert], [600, 70]], 0, farbskala);
   }}
+}}
+// Eigene Farben: die ausgelieferten und die äußersten Fälle.
+for (const eigene of [Object.values(ZP_EIGENE), ["#000000", "#808080", "#ffffff"], ["#0000ff", "#ffff00", "#ff0000"]]) {{
+  for (let wert = 16; wert <= 25; wert += 0.25) lesen("raum", wert, "wert", [[0, 13], [600, wert]], 1, "eigene", eigene);
 }}
 // Neun gleiche Schritte je Spanne und Skala, für die Ordnung in Graustufen.
 const skalenfarben = Object.fromEntries(FARBSKALEN.map((farbskala) => [farbskala, {{

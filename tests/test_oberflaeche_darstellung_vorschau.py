@@ -59,6 +59,11 @@ def vorschau() -> dict:
         "Ausklappen wird gespeichert",
         "Die Liste bleibt nach einer Wahl an ihrer Stelle",
         "Die Liste bleibt auch im nächsten Bild an ihrer Stelle",
+        "Ohne eigene Farben bleiben die Farbfelder weg",
+        "Eigene Farben zeigen drei Farbfelder",
+        "Die Kachel zeigt die gewählte Farbe",
+        "Eigene Farben wirken in der Vorschau",
+        "Eigene Farben werden gespeichert",
     ],
 )
 def test_vorschau(vorschau, fall):

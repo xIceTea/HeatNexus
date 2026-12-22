@@ -333,6 +333,9 @@ und Zeitprogramm.
 - **Beschriftung:** Farbfelder legen Hintergrund und Schrift fest, das Feld mit
   der Pipette nimmt jede andere Farbe. Sind beide kaum zu unterscheiden, erscheint ein
   Hinweis.
+- **Zeitprogramme, Farben:** Vier Skalen färben die Balken nach der Temperatur.
+  Bei „Eigene Farben“ wählst du je eine Farbe für kühl, normal und warm, die
+  Stufen dazwischen mischt HeatNexus.
 
 ## Eigene Werte über Labels
 

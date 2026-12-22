@@ -93,6 +93,8 @@ export const DARSTELLUNG = `
 
   /* Farben der Beschriftung: Name links, Wähler rechts; die Deckkraft mit Prozentzahl. */
   .beschriftung-wahl { display: flex; flex-direction: column; gap: 10px; }
+  .eigene-skala { margin-top: 12px; }
+  .eigene-skala[hidden] { display: none; }
   .beschriftung-feld {
     display: grid; grid-template-columns: minmax(0, 1fr) auto 3.5em; align-items: center; gap: 10px;
     font-size: var(--hn-schrift-13); color: var(--hn-text);

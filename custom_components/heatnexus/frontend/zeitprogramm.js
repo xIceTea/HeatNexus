@@ -41,7 +41,7 @@ WOCHENTAGE.forEach(([code, text]) => {
   TAG_CODE.set(text.toLowerCase(), code);
 });
 
-// Die Farbskalen der Spur; die Töne stehen in stil/zeitprogramme.js. Eine Stufe ist [Anteil der Spanne, Variable].
+// Die Farbskalen der Spur; die Töne stehen in stil/zeitprogramme.js. Eine Stufe ist [Anteil der Spanne, Variable oder Farbe].
 // Gemischt wird in oklab, damit zwischen zwei Stufen kein fremder Ton entsteht.
 const WAERME = [
   [0, "--hn-waerme0"],
@@ -478,18 +478,20 @@ export function tarifText(wert, t = OHNE) {
   return `${t("Tarif")} ${Math.round(wert) + 1}`;
 }
 
+const cssFarbe = (ton) => (ton.startsWith("--") ? `var(${ton})` : ton);
+
 /** Zwischen den Stufen einer Liste mischen; `anteil` läuft von 0 bis 1. */
 function stufenfarbe(stufen, anteil) {
-  if (anteil <= stufen[0][0]) return `var(${stufen[0][1]})`;
+  if (anteil <= stufen[0][0]) return cssFarbe(stufen[0][1]);
   for (let n = 1; n < stufen.length; n += 1) {
     const [oben, obenFarbe] = stufen[n];
     const [unten, untenFarbe] = stufen[n - 1];
     if (anteil < oben) {
       const prozent = Math.round(((anteil - unten) / (oben - unten)) * 100);
-      return prozent ? `color-mix(in oklab, var(${obenFarbe}) ${prozent}%, var(${untenFarbe}))` : `var(${untenFarbe})`;
+      return prozent ? `color-mix(in oklab, ${cssFarbe(obenFarbe)} ${prozent}%, ${cssFarbe(untenFarbe)})` : cssFarbe(untenFarbe);
     }
   }
-  return `var(${stufen[stufen.length - 1][1]})`;
+  return cssFarbe(stufen[stufen.length - 1][1]);
 }
 
 /** Farbe eines Abschnitts als CSS-Wert: die Stufe seiner Temperatur, der Ton seines Tarifs, bzw. Ein und Aus. */
@@ -505,6 +507,9 @@ export function farbe(wert, grenzen) {
   if (grenzen.farbskala === "blaurot") {
     const familie = Math.min(Math.floor(anteil * 3), 2);
     return stufenfarbe(BLAUROT[familie], anteil * 3 - familie);
+  }
+  if (grenzen.farbskala === "eigene" && grenzen.eigene) {
+    return stufenfarbe(grenzen.eigene.map((ton, n) => [n / (grenzen.eigene.length - 1), ton]), anteil);
   }
   return stufenfarbe(WAERME, anteil);
 }

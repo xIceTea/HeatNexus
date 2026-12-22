@@ -128,4 +128,23 @@ const schliessen = (fenster) => fenster.querySelector(".dialog-leiste").querySel
   schliessen(fenster);
 }
 
+{
+  // „Eigene Farben“: Die Felder erscheinen mit der Wahl, färben Kachel und Vorschau und werden gespeichert.
+  const fenster = oeffnen();
+  const block = fenster.querySelector(".eigene-skala");
+  pruefen(block.hidden === true, "Ohne eigene Farben bleiben die Farbfelder weg", block.hidden);
+  muster(fenster, "Farben", "eigene").ausloesen("click");
+  pruefen(block.hidden === false && block.querySelectorAll(".beschriftung-farbzeile").length === 3, "Eigene Farben zeigen drei Farbfelder", block.hidden);
+  const [kuehl] = block.querySelectorAll(".beschriftung-farbzeile");
+  kuehl.querySelectorAll(".beschriftung-farbe").find((t) => t.dataset.wert === "#9065c9").ausloesen("click");
+  const kachel = muster(fenster, "Farben", "eigene").querySelectorAll("i");
+  pruefen(kachel.length === 6 && kachel[0].style.background === "#9065c9", "Die Kachel zeigt die gewählte Farbe", kachel[0]?.style.background);
+  const ton = fenster.querySelector(".dv").querySelector(".zp-spur").querySelectorAll(".zp-stueck").map((s) => s.style["--zp-ton"]);
+  pruefen(ton.some((t) => t.includes("#")), "Eigene Farben wirken in der Vorschau", ton);
+  const uebernehmen = fenster.querySelector(".dialog-leiste").querySelector(".akzent");
+  uebernehmen.ausloesen("click");
+  const { einstellungen } = gesendet[gesendet.length - 1];
+  pruefen(einstellungen.zp_farbskala === "eigene" && einstellungen.zp_farbe_kuehl === "#9065c9", "Eigene Farben werden gespeichert", einstellungen);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

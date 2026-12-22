@@ -124,9 +124,9 @@ ZP_SCHALTZEITEN = ("tabelle", "spur")
 # Muss zu `ZP_KARTEN` in `frontend/ordnung.js` passen.
 ZP_KARTEN = ("zusammen", "getrennt")
 # Farbskala der Spuren in den Zeitprogrammen. Muss zu `ZP_FARBSKALEN` in `frontend/ordnung.js` passen.
-ZP_FARBSKALEN = ("waerme", "akzent", "blaurot")
-# Farben der Beschriftung im Schaubild, frei gewählt. Muss zu `BESCHRIFTUNG` in
-# `frontend/ordnung.js` passen; die Deckkraft steht in Prozent.
+ZP_FARBSKALEN = ("waerme", "akzent", "blaurot", "eigene")
+# Frei gewählte Farben. Die Schlüssel müssen zu `FREIE_FARBEN` in `frontend/ordnung.js`
+# passen; die Deckkraft der Beschriftung steht in Prozent.
 FARBE = vol.Match(r"^#[0-9a-fA-F]{6}$")
 DECKKRAFT = vol.Match(r"^(100|[1-9]?[0-9])$")
 
@@ -214,6 +214,9 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("zeitprogramme"): vol.In(ZP_SCHALTZEITEN),
         vol.Optional("zp_karten"): vol.In(ZP_KARTEN),
         vol.Optional("zp_farbskala"): vol.In(ZP_FARBSKALEN),
+        vol.Optional("zp_farbe_kuehl"): FARBE,
+        vol.Optional("zp_farbe_normal"): FARBE,
+        vol.Optional("zp_farbe_warm"): FARBE,
         vol.Optional("beschriftung_grund"): FARBE,
         vol.Optional("beschriftung_deckkraft"): DECKKRAFT,
         vol.Optional("beschriftung_schrift"): FARBE,
