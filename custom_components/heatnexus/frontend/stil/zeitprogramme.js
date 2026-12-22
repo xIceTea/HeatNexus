@@ -74,6 +74,8 @@ export const ZEITPROGRAMME = `
     background: color-mix(in srgb, var(--hn-akzent) 20%, var(--hn-karte)); border-bottom: 1px solid var(--hn-linie);
   }
   .zp-karte.aktiv .zp-kopfbereich .zp-status { margin-bottom: 0; }
+  /* Auf dem getönten Kopf reicht die Markenfarbe nicht für 4,5:1. */
+  .zp-karte.aktiv .zp-kopfbereich .fragezeichen { color: var(--hn-text); }
   .zp-status { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: var(--hn-schrift-13); color: var(--hn-text); }
   .kartenkopf:has(.zp-kartensymbol) + .zp-status { margin-left: 42px; }
   .zp-status b { font-weight: 600; color: var(--hn-text); }
