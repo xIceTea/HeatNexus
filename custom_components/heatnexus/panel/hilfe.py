@@ -247,7 +247,8 @@ HILFE_KARTEN = {
         "Wann Reinigung, Wartung und Entleerung fällig sind. Die Spur reicht "
         "vom erledigten Tag bis zur Fälligkeit, der Strich ist heute. Ein "
         "Tipp auf eine Kachel zeigt die erledigten Tage; dort lässt sich ein "
-        "Datum nachtragen."
+        "Datum nachtragen.\n\n„Läuft von selbst“ nennt, was der Kessel "
+        "ohne Zutun erledigt."
     ),
     "Restlaufzeiten": (
         "Verbleibende Betriebsstunden bis Ascheentleerung, Hauptreinigung und "
@@ -257,7 +258,10 @@ HILFE_KARTEN = {
     "Brennstoff": (
         "Der Vorrat im Lager mit seinen Lieferungen. Dazu steht hier, was "
         "gerade verheizt wird und wie voll der Vorratsbehälter am Kessel ist. "
-        "Der Vorrat stimmt, wenn jede Lieferung eingetragen ist."
+        "Der Vorrat stimmt, wenn jede Lieferung eingetragen ist.\n\n"
+        "Den Befüllgrad Lagerraum rechnet die Steuerung selbst, ab dem "
+        "letzten Warnlevel Lagerraum. Er steht im Fenster der Kachel, sobald "
+        "ein Vorrat bekannt ist."
     ),
     "Zählerstände": (
         "Werte, die nur steigen. Home Assistant führt daraus eine "

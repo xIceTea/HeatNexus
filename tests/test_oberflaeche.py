@@ -1938,12 +1938,32 @@ def test_die_reinigung_einer_quelle_nennt_die_gezaehlte_laufzeit(durchlauf):
     ]
 
 
-def test_neben_dem_befuellgrad_lagerraum_steht_woher_die_werte_stammen(durchlauf):
+KACHELN_BRENNSTOFF = ["Vorrat im Lager", "Vorratsbehälter", "Gewählter Brennstoff"]
+
+
+def test_der_befuellgrad_lagerraum_weicht_dem_bekannten_vorrat(durchlauf):
+    """Ohne Vorrat ist er die einzige Angabe zum Lager; mit Vorrat steht er im Fenster der Kachel."""
     wartung = durchlauf["wartungKacheln"]
-    assert wartung["lagersatzOhne"] == ""
-    assert wartung["lagersatz"] == (
-        "Der Vorrat im Lager folgt den eingetragenen Lieferungen. Die Steuerung rechnet den Befüllgrad Lagerraum ab dem letzten Warnlevel Lagerraum."
-    )
+    assert wartung["ohneVorrat"] == [*KACHELN_BRENNSTOFF, "Befüllgrad Lagerraum"]
+    assert wartung["mitVorrat"]["kacheln"] == KACHELN_BRENNSTOFF
+    assert wartung["mitVorrat"]["fenster"] is True
+
+
+def test_der_brennstoffverbrauch_steht_bei_den_zaehlerstaenden(durchlauf):
+    """Wer die Zählerstände ausgeblendet hat, behält den Verbrauch samt Stift beim Brennstoff."""
+    wartung = durchlauf["wartungKacheln"]
+    assert wartung["mitVorrat"]["beiZaehlern"] is True
+    assert "Brennstoffverbrauch gesamt" in wartung["zaehlerVersteckt"]
+
+
+def test_die_ascheaustragung_steht_als_zeile_unter_der_pflege(durchlauf):
+    """Sie läuft ohne Zutun: keine Kachel, kein Punkt; ein Tipp öffnet das Fenster."""
+    mit = durchlauf["wartungKacheln"]["mitVorrat"]
+    assert mit["pflege"] == ["Asche entleeren", "Kaminkehrer"]
+    assert mit["pflegeRest"] == "Rest 85\u202fh"
+    assert mit["selbst"][0] == "Läuft von selbst: Ascheaustragung"
+    assert mit["selbst"][1].startswith("etwa am ")
+    assert mit["selbstFenster"] == "Ascheaustragung"
 
 
 def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):

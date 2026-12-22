@@ -55,7 +55,7 @@ def test_brennstoffverbrauch_steht_nur_beim_brennstoff():
         "teile": [{"name": "BioWIN", "kennung": "SN1-1-0", "entitaeten": [verbrauch, starts]}]
     }
     teile = wartung(anlage)
-    assert [z["entity"] for z in teile["brennstoff"]] == ["sensor.v"]
+    assert [(z["entity"], z.get("zaehler")) for z in teile["brennstoff"]] == [("sensor.v", True)]
     assert [z["entity"] for z in teile["zaehler"]] == ["sensor.s"]
 
 

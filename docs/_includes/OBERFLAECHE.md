@@ -98,8 +98,7 @@ Sonnenquote geprüft und den Sollwert bis zum Nachmittag abgesenkt. Die Kacheln
 zeigen Außentemperatur, Sonne und die Räume gegen ihr Ziel. Darunter steht der
 Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 
-**Wartung.** Restlaufzeiten bis Ascheentleerung, Hauptreinigung und Wartung,
-der Brennstoff, die Zählerstände. Zählerstände, Abruf und Menüansicht sind
+**Wartung.** Pflege, Brennstoff und Zählerstände. Zählerstände, Abruf und Menüansicht sind
 zugeklappt und nennen im Kopf ihren Stand. Ein Tipp auf den Kopf klappt die
 Karte auf. So bleibt sie, bis der Browser-Tab geschlossen wird.
 
@@ -110,10 +109,12 @@ Die Spur reicht vom erledigten Tag bis zur Fälligkeit. Ein Tipp auf eine Kachel
 öffnet die Liste der erledigten Tage, neueste zuerst, je mit dem Vermerk
 „automatisch“ oder „von Hand“. Dort lässt sich ein Datum nachtragen oder ein
 Tag wieder löschen. An einer AeroWIN steht dort der Tag der letzten
-Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein.
+Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein. Unter
+„Läuft von selbst“ nennt die Karte an der BioWIN 2 den Tag der nächsten
+Ascheaustragung.
 
-Die Karte **Brennstoff** zeigt den Vorrat im Lager und daneben die Werte der
-Steuerung. Ein Tipp auf die Kachel öffnet die Lieferungen, neueste zuerst, mit
+Die Karte **Brennstoff** zeigt den Vorrat im Lager, den Vorratsbehälter und den
+Brennstoff. Der Verbrauch steht bei den Zählerständen. Ein Tipp auf den Vorrat öffnet die Lieferungen, neueste zuerst, mit
 Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je Kalenderjahr,
 gesamt und je Einheit.
 
