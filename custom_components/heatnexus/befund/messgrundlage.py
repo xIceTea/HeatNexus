@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from ..automatik.eingaben import NICHT_ERREICHBAR, ist_thermostat, zahl
 from ..automatik.regel import absenkung_laeuft
 from ..automatik.steller import WW_LADUNG
 from ..client.gemeinsam import gleicher_wert
+from ..ferienprogramm import URLAUB_BIS, ruht
 from ..helpers import get_oid_value
 
 # Typen der Beschreibungen, deren Wert man an der Steuerung einstellt.
@@ -19,6 +20,8 @@ NICHT_VERGLEICHEN = ("/2/10/0",)
 # Während der Warmwasserladung (`2/9`) stellt die Steuerung `3/50` Betriebswahl selbst um.
 BETRIEBSWAHL = "/3/50/0"
 BETRIEBSART = "/2/9/0"
+# `5/60` Einmalige Warmwasserladefreigabe; nach der Ladung setzt die Steuerung sie zurück.
+WW_FREIGABE = "/5/60/0"
 # So lange nach einem Schreibvorgang über HeatNexus gilt derselbe Wert im Abruf als dessen Folge.
 NACHLAUF_S = 1800
 # Herkunft der Schreibvorgänge, die von selbst laufen; sie sind keine Umstellung von Hand.
@@ -128,6 +131,13 @@ def stellwerte(daten: Mapping[str, Any]) -> dict[str, str]:
     return {a: str(werte[a]) for a in adressen if werte.get(a) is not None}
 
 
+def _von_selbst(adresse: str, wert: str, heute: date) -> bool:
+    """Ob die Steuerung diesen Wert ohne Zutun einstellt."""
+    if adresse.endswith(f"/{URLAUB_BIS}/0"):
+        return ruht(wert, heute)
+    return adresse.endswith(WW_FREIGABE) and gleicher_wert(wert, "0")
+
+
 class Umstellungen:
     """Erkennt Umstellungen: geschrieben über HeatNexus außerhalb der Automatik oder an der Anlage."""
 
@@ -139,7 +149,7 @@ class Umstellungen:
         self.automatik: list[str] = []
 
     def pruefen(
-        self, client: Any, daten: Mapping[str, Any], jetzt: float
+        self, client: Any, daten: Mapping[str, Any], jetzt: float, heute: date
     ) -> list[tuple[str, str, str]]:
         """Neue Umstellungen seit dem letzten Takt als `(Adresse, Wert, Quelle)`.
 
@@ -160,6 +170,8 @@ class Umstellungen:
         for adresse, wert in sorted(jetzt_werte.items()):
             alt = vorher.get(adresse)
             if alt is None or gleicher_wert(alt, wert):
+                continue
+            if _von_selbst(adresse, wert, heute):
                 continue
             # Beginn und Ende der Ladung: die Steuerung stellt um und zurück.
             if adresse.endswith(BETRIEBSWAHL) and adresse[: -len(BETRIEBSWAHL)] in ladung:

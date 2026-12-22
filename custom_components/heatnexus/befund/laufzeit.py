@@ -451,7 +451,7 @@ class Sammler:
     def _umstellungen_vermerken(self, zeit: datetime) -> None:
         daten = self.coordinator.data or {}
         for adresse, wert, quelle in self._umstellungen.pruefen(
-            self._client(), daten, time.monotonic()
+            self._client(), daten, time.monotonic(), zeit.date()
         ):
             self.archiv.umstellen(zeit, adresse, wert, quelle)
 

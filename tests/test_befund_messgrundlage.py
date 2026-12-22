@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 
 from .conftest import load_standalone
+
+HEUTE = date(2026, 12, 11)
 
 
 @pytest.fixture(scope="module")
@@ -82,39 +84,63 @@ def test_automatik_nennt_zustand_fremdwaerme_und_absenkung(m, regel):
 def test_umstellung_an_der_anlage_wird_erkannt(m):
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
-    assert u.pruefen(client, daten(), 1000.0) == []
-    gefunden = u.pruefen(client, daten(**{"/1/15/0/3/21/0": "15.0"}), 1300.0)
+    assert u.pruefen(client, daten(), 1000.0, HEUTE) == []
+    gefunden = u.pruefen(client, daten(**{"/1/15/0/3/21/0": "15.0"}), 1300.0, HEUTE)
     assert gefunden == [("/1/15/0/3/21/0", "15.0", "anlage")]
 
 
 def test_restzeit_und_messwerte_sind_keine_umstellung(m):
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
-    u.pruefen(client, daten(), 1000.0)
+    u.pruefen(client, daten(), 1000.0, HEUTE)
     neu = daten(**{"/1/15/0/2/10/0": "115", "/1/15/0/0/0/0": "7.9"})
-    assert u.pruefen(client, neu, 1300.0) == []
+    assert u.pruefen(client, neu, 1300.0, HEUTE) == []
+
+
+@pytest.mark.parametrize(
+    ("gnmn", "vorher", "nachher", "umgestellt"),
+    [
+        ("3/78", "10.12.2026", "11.12.2026", False),
+        ("3/78", "24.12.2026", "01.01.1900", False),
+        ("3/78", "11.12.2026", "24.12.2026", True),
+        ("5/60", "1", "0", False),
+        ("5/60", "0", "1", True),
+    ],
+)
+def test_was_die_steuerung_selbst_zurueckstellt_ist_keine_umstellung(
+    m, gnmn, vorher, nachher, umgestellt
+):
+    """`3/78` Urlaubsprogramm bis Datum läuft täglich mit, `5/60` fällt nach der Ladung zurück."""
+    adresse = f"/1/15/0/{gnmn}/0"
+    beschreibungen = [{"oid": adresse, "type": "date" if gnmn == "3/78" else "switch"}]
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, {"devices": beschreibungen, "oids": {adresse: vorher}}, 1000.0, HEUTE)
+    neu = {"devices": beschreibungen, "oids": {adresse: nachher}}
+    erwartet = [(adresse, nachher, "anlage")] if umgestellt else []
+    assert u.pruefen(client, neu, 1300.0, HEUTE) == erwartet
 
 
 def test_schreiben_ueber_heatnexus_ausser_der_automatik(m):
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
-    u.pruefen(client, daten(), 1000.0)
+    u.pruefen(client, daten(), 1000.0, HEUTE)
     client.schreibvorgaenge.append((1, 1100.0, "/1/15/0/3/50/0", "6", None))
     client.schreibvorgaenge.append((2, 1150.0, "/1/15/0/3/4/0", "19.5", "automatik"))
-    gefunden = u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1300.0)
+    gefunden = u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1300.0, HEUTE)
     # Der Wert im Abruf folgt dem eigenen Schreiben und zählt nicht ein zweites Mal.
     assert gefunden == [("/1/15/0/3/50/0", "6", "heatnexus")]
-    assert u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1600.0) == []
+    assert u.pruefen(client, daten(**{"/1/15/0/3/50/0": "6"}), 1600.0, HEUTE) == []
 
 
 def test_stromtarif_und_energy_pilot_sind_keine_umstellung(m):
     """Sie schreiben von selbst; minütlich gezählt füllten sie die Tagesgrenze des Archivs."""
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
-    u.pruefen(client, daten(), 1000.0)
+    u.pruefen(client, daten(), 1000.0, HEUTE)
     client.schreibvorgaenge.append((1, 1100.0, "/1/60/0/59/103/0", "2", "stromtarif"))
     client.schreibvorgaenge.append((2, 1150.0, "/1/60/0/50/59/0", "3", "energy_pilot"))
-    assert u.pruefen(client, daten(), 1300.0) == []
+    assert u.pruefen(client, daten(), 1300.0, HEUTE) == []
     assert u.automatik == []
 
 
@@ -122,45 +148,47 @@ def test_das_umschalten_des_energy_pilot_zaehlt_einmal(m):
     """Die Schritte an `50/59` Grundzustand zählen nicht, die Änderung von `60/5` schon."""
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
-    u.pruefen(client, daten(), 1000.0)
+    u.pruefen(client, daten(), 1000.0, HEUTE)
     for nummer, (gnmn, wert) in enumerate((("50/59", "3"), ("60/5", "1"), ("50/59", "1")), 1):
         client.schreibvorgaenge.append(
             (nummer, 1100.0 + nummer, f"/1/60/0/{gnmn}/0", wert, "energy_pilot")
         )
-    assert u.pruefen(client, daten(), 1300.0) == [("/1/60/0/60/5/0", "1", "heatnexus")]
+    assert u.pruefen(client, daten(), 1300.0, HEUTE) == [("/1/60/0/60/5/0", "1", "heatnexus")]
 
 
 def test_geschriebener_wert_in_anderer_schreibweise(m):
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
-    u.pruefen(client, daten(), 1000.0)
+    u.pruefen(client, daten(), 1000.0, HEUTE)
     client.schreibvorgaenge.append((1, 1100.0, "/1/15/0/3/21/0", "15", "automatik"))
-    assert u.pruefen(client, daten(**{"/1/15/0/3/21/0": "15.0"}), 1300.0) == []
+    assert u.pruefen(client, daten(**{"/1/15/0/3/21/0": "15.0"}), 1300.0, HEUTE) == []
 
 
 def test_schreiben_der_automatik_zaehlt_je_heizkreis_einmal(m):
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
-    u.pruefen(client, daten(), 1000.0)
+    u.pruefen(client, daten(), 1000.0, HEUTE)
     client.schreibvorgaenge.append((1, 1100.0, "/1/15/0/3/4/0", "19.5", "automatik"))
     client.schreibvorgaenge.append((2, 1101.0, "/1/15/0/2/10/0", "120", "automatik"))
-    u.pruefen(client, daten(), 1300.0)
+    u.pruefen(client, daten(), 1300.0, HEUTE)
     assert m.eingriffe(u.automatik, "/1/15/0") == 1
     assert m.eingriffe(u.automatik, "/1/15/1") == 0
-    u.pruefen(client, daten(), 1600.0)
+    u.pruefen(client, daten(), 1600.0, HEUTE)
     assert m.eingriffe(u.automatik, "/1/15/0") == 0
 
 
 def test_betriebswahl_waehrend_der_warmwasserladung_ist_keine_umstellung(m):
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
-    u.pruefen(client, daten(**{"/1/15/0/2/9/0": "1"}), 1000.0)
+    u.pruefen(client, daten(**{"/1/15/0/2/9/0": "1"}), 1000.0, HEUTE)
     laedt = daten(**{"/1/15/0/3/50/0": "6", "/1/15/0/2/9/0": "3"})
-    assert u.pruefen(client, laedt, 1300.0) == []
+    assert u.pruefen(client, laedt, 1300.0, HEUTE) == []
     # Nach der Ladung stellt die Steuerung zurück; auch das zählt nicht.
-    assert u.pruefen(client, daten(**{"/1/15/0/2/9/0": "1"}), 1600.0) == []
+    assert u.pruefen(client, daten(**{"/1/15/0/2/9/0": "1"}), 1600.0, HEUTE) == []
     # Später von Hand umgestellt zählt wieder.
-    gefunden = u.pruefen(client, daten(**{"/1/15/0/3/50/0": "2", "/1/15/0/2/9/0": "1"}), 1900.0)
+    gefunden = u.pruefen(
+        client, daten(**{"/1/15/0/3/50/0": "2", "/1/15/0/2/9/0": "1"}), 1900.0, HEUTE
+    )
     assert gefunden == [("/1/15/0/3/50/0", "2", "anlage")]
 
 
