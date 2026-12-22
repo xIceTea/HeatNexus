@@ -134,6 +134,8 @@ Weitere Regeln:
 - Unter 16 °C im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Unter
   3 °C außen schaltet sie „Nur Warmwasser“ sofort zurück. Den Frostschutz der
   Anlage ersetzt sie nicht.
+- Ohne Pufferspeicher wartet die Automatik mit „Nur Warmwasser“, Heizpause und
+  starker Absenkung, bis der Brennerlauf zu Ende ist.
 - Wird die Automatik ausgeschaltet, nimmt sie ihre eigenen Eingriffe zurück.
 - „Nur Warmwasser“ stellt die Betriebswahl des Heizkreises auf WW-Betrieb. Diese
   Einstellung bleibt an der Steuerung stehen, bis jemand sie ändert. Fällt Home
