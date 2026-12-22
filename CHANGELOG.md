@@ -16,6 +16,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Home Assistant**
 - HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.
+- Das Logbuch nennt Einstellungen, die an der Anlage oder in der App geändert wurden.
 
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.

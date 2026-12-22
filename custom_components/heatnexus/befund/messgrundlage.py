@@ -150,18 +150,22 @@ class Umstellungen:
 
     def pruefen(
         self, client: Any, daten: Mapping[str, Any], jetzt: float, heute: date
-    ) -> list[tuple[str, str, str]]:
-        """Neue Umstellungen seit dem letzten Takt als `(Adresse, Wert, Quelle)`.
+    ) -> list[tuple[str, str, str, str | None]]:
+        """Neue Umstellungen seit dem letzten Takt als `(Adresse, Wert, Quelle, alter Wert)`.
 
         Der erste Takt nach dem Start legt nur den Bezug fest.
         """
         geschrieben = [e for e in getattr(client, "schreibvorgaenge", ()) if e[0] > self._gesehen]
         if geschrieben:
             self._gesehen = geschrieben[-1][0]
-        gefunden = [(e[2], e[3], "heatnexus") for e in geschrieben if not _selbsttaetig(e)]
-        self.automatik = [e[2] for e in geschrieben if e[4] == "automatik"]
         jetzt_werte = stellwerte(daten)
         vorher, self._vorher = self._vorher, jetzt_werte
+        gefunden = [
+            (e[2], e[3], "heatnexus", (vorher or {}).get(e[2]))
+            for e in geschrieben
+            if not _selbsttaetig(e)
+        ]
+        self.automatik = [e[2] for e in geschrieben if e[4] == "automatik"]
         ladung, self._ladung = self._ladung, _in_ladung(daten)
         ladung |= self._ladung
         if vorher is None:
@@ -177,7 +181,7 @@ class Umstellungen:
             if adresse.endswith(BETRIEBSWAHL) and adresse[: -len(BETRIEBSWAHL)] in ladung:
                 continue
             if not any(e[2] == adresse and gleicher_wert(e[3], wert) for e in frisch):
-                gefunden.append((adresse, wert, "anlage"))
+                gefunden.append((adresse, wert, "anlage", alt))
         return gefunden
 
 

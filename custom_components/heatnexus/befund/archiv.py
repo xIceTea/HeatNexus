@@ -7,6 +7,8 @@ from datetime import date, datetime, timedelta
 from statistics import mean
 from typing import Any
 
+from ..ferienprogramm import URLAUB_BIS, ruht
+
 STUNDEN_TAGE = 60
 TAGE_TAGE = 400
 UNTER_K = 3.0
@@ -560,11 +562,13 @@ class Archiv:
     def kesselzaehler_setzen(self, kessel: str, tag: str, adresse: str, wert: float) -> None:
         self.kesselzaehler.setdefault(kessel, {}).setdefault(tag, {})[adresse] = wert
 
-    def umstellen(self, zeit: datetime, adresse: str, wert: Any, quelle: str) -> None:
+    def umstellen(
+        self, zeit: datetime, adresse: str, wert: Any, quelle: str, alt: Any = None
+    ) -> None:
         """Eine Umstellung an der Steuerung: von Hand über HeatNexus oder an der Anlage selbst."""
         liste = self.umstellungen.setdefault(zeit.date().isoformat(), [])
         if len(liste) < UMSTELLUNGEN_JE_TAG:
-            liste.append([zeit.strftime("%H:%M"), adresse, wert, quelle])
+            liste.append([zeit.strftime("%H:%M"), adresse, wert, quelle, alt])
 
     # --- Nachtragen -------------------------------------------------------
     def nachtragen(self, kreis: str, stunden: dict[str, dict[str, Any]]) -> int:
@@ -749,13 +753,30 @@ def _offene_laeufe(roh: Any) -> dict[str, dict[str, Any]]:
 
 
 def _umstellungen(roh: Any) -> dict[str, list[list[Any]]]:
+    """Umstellungen je Tag; bis 1.18.0-beta.1 ohne den alten Wert, der dann `None` ist."""
     if not isinstance(roh, dict):
         return {}
-    return {
-        str(tag): [list(e) for e in liste if isinstance(e, list) and len(e) == 4]
+    gelesen = {
+        str(tag): [
+            [*e, None][:5]
+            for e in liste
+            if isinstance(e, list) and len(e) in (4, 5) and not _mitgelaufen(str(tag), e)
+        ]
         for tag, liste in roh.items()
         if isinstance(liste, list)
     }
+    return {tag: liste for tag, liste in gelesen.items() if liste}
+
+
+def _mitgelaufen(tag: str, eintrag: list[Any]) -> bool:
+    """Ob das Urlaubsdatum nur dem Kalender folgte; bis 1.18.0-beta.1 stand das als Umstellung da."""
+    _, adresse, wert, quelle, *_ = eintrag
+    if quelle != "anlage" or not str(adresse).endswith(f"/{URLAUB_BIS}/0"):
+        return False
+    try:
+        return ruht(wert, date.fromisoformat(tag))
+    except ValueError:
+        return False
 
 
 def _nachrechenstand(roh: Any) -> dict[str, int]:

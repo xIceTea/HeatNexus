@@ -1164,6 +1164,7 @@
   "Geräteidentifikation": "Device identification",
   "Standard": "Standard",
   "Vorauswahl der Integration wiederherstellen": "Restore the integration's default selection",
+  "{name} an der Anlage oder in der App von {alt} auf {neu} geändert": "{name} changed from {alt} to {neu} on the system or in the app",
   "{name} von {alt} auf {neu} geändert": "{name} changed from {alt} to {neu}",
   "{name} entfernen": "Remove {name}",
   "Keine Linie gewählt.": "No line selected.",

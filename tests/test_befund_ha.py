@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -2260,3 +2261,48 @@ async def test_ein_nachtrag_aendert_das_brennstoffbuch_nicht(
     sammler.archiv.zaehler_setzen(KESSEL, datum.isoformat(), heute)
     verbrauch = brennstoff.tagesverbrauch(lager, {}, sammler.archiv.zaehler(KESSEL))
     assert list(verbrauch.values()) == pytest.approx(erwartet)
+
+
+async def test_eine_aenderung_an_der_anlage_steht_einmal_im_logbuch(hass, anlage, monkeypatch):
+    """Mit altem und neuem Wert; was über HeatNexus geschrieben wurde, steht nicht ein zweites Mal da."""
+    import homeassistant.components.logbook as logbook
+    from homeassistant.util import dt as dt_util
+
+    eintraege = []
+    monkeypatch.setattr(logbook, "async_log_entry", lambda *a, **k: eintraege.append(a))
+    hass.config.components.add("logbook")
+    verwaltung, _ = anlage
+    sammler = verwaltung.sammler[verwaltung.anlagen()[0]]
+    daten = sammler.coordinator.data
+    grenze, wahl = f"{PREFIX}/3/21/0", f"{PREFIX}/3/50/0"
+    gemeinsam = {"device_id": HEIZKREIS, "device_name": "Heizkreis"}
+    daten["devices"] += [
+        gemeinsam
+        | {"type": "number", "oid": grenze, "name": "Heizgrenze", "unit": "°C", "step": "0.5"},
+        gemeinsam
+        | {
+            "type": "select",
+            "oid": wahl,
+            "name": "Betriebswahl",
+            "enum_texte": {"1": "Heizprogramm 1", "2": "Heizprogramm 2"},
+        },
+    ]
+    daten["oids"][wahl] = "1"
+    jetzt = dt_util.now()
+    await sammler.messen(jetzt)
+    daten["oids"] |= {grenze: "16.5", wahl: "2"}
+    await sammler.messen(jetzt + timedelta(minutes=5))
+    await sammler.messen(jetzt + timedelta(minutes=10))
+    assert [e[1] for e in eintraege] == ["Heizkreis", "Heizkreis"]
+    saetze = [e[2] for e in eintraege]
+    assert "18.0" in saetze[0] and "16.5 °C" in saetze[0]
+    assert "Heizprogramm 1" in saetze[1] or "program 1" in saetze[1]
+    (tag,) = sammler.archiv.umstellungen.values()
+    assert [e[1:] for e in tag] == [[grenze, "16.5", "anlage", "18.0"], [wahl, "2", "anlage", "1"]]
+
+    eintraege.clear()
+    schreiben = (1, time.monotonic(), grenze, "17.0", None)
+    monkeypatch.setattr(sammler.coordinator.client, "schreibvorgaenge", [schreiben], raising=False)
+    daten["oids"][grenze] = "17.0"
+    await sammler.messen(jetzt + timedelta(minutes=15))
+    assert eintraege == []
