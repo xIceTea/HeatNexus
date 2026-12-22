@@ -43,6 +43,7 @@ TRAGEND: dict[Zustand, tuple[tuple[str, ...], tuple[str, ...]]] = {
 }
 # Sonst entscheidet die erste Bedingung dieser Reihe, die nicht erfüllt ist.
 REIHE = (
+    "brand",
     "daten",
     "prognose",
     "fenster",
@@ -123,7 +124,9 @@ def _schwellen(zustand: Zustand, w: Werte) -> tuple[float, float]:
     return w.sonnenquote, -SONNE_RAUM_K
 
 
-def _messen(lage: Lage, g: Gedaechtnis, w: Werte, zustand: Zustand) -> list[Bewertung]:
+def _messen(
+    lage: Lage, g: Gedaechtnis, w: Werte, zustand: Zustand, wartet: bool
+) -> list[Bewertung]:
     _, abstand = raeume_zum_ziel(lage, g)
     quote = lage.sonnenquote
     sonne_ab, raum_ab = _schwellen(zustand, w)
@@ -155,6 +158,7 @@ def _messen(lage: Lage, g: Gedaechtnis, w: Werte, zustand: Zustand) -> list[Bewe
         Bewertung("abwesend", lage.abwesend),
         Bewertung("hausmodell", lage.modell_freigegeben),
         Bewertung("sperre", g.pause_sperre != lage.jetzt.date().isoformat()),
+        *([] if lage.brand_seit is None else [Bewertung("brand", not wartet)]),
     ]
 
 
@@ -169,13 +173,19 @@ def _traegt(
 
 
 def bewerten(
-    lage: Lage, g: Gedaechtnis, w: Werte, zustand: Zustand, anlass: str | None = None
+    lage: Lage,
+    g: Gedaechtnis,
+    w: Werte,
+    zustand: Zustand,
+    anlass: str | None = None,
+    wartet: bool = False,
 ) -> tuple[Bewertung, ...]:
     """Alle Bewertungen eines Laufs; `entscheidend` markiert, was den Zustand trägt oder verhindert.
 
-    `anlass` ist der Name, den die Regel im Gedächtnis des Kandidaten vermerkt (`regel.anlass`).
+    `anlass` ist der Name, den die Regel im Gedächtnis des Kandidaten vermerkt (`regel.anlass`); `wartet`
+    sagt, ob ein Eingriff auf das Ende des Brands wartet. „brand“ steht nur bei einem Brand ohne Puffer.
     """
-    liste = _messen(lage, g, w, zustand)
+    liste = _messen(lage, g, w, zustand, wartet)
     if (tragend := TRAGEND.get(zustand)) is not None:
         anlaesse, bedingungen = tragend
         return tuple(

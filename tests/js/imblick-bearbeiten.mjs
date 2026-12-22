@@ -49,7 +49,7 @@ const wurzel = element.shadowRoot;
   element._anordnen = false;
   const karte = element._imBlick(ANLAGE);
   pruefen(!karte.querySelector(".befund-plus") && !karte.querySelector(".schiebeleiste"), "Ohne Bearbeiten: kein „+“, kein Entfernen", null);
-  pruefen(JSON.stringify(namen(karte)) === JSON.stringify(["Räume am Ziel", "Laufzeit je Start"]), "Ohne Bearbeiten: Kacheln wie bisher", namen(karte));
+  pruefen(JSON.stringify(namen(karte)) === JSON.stringify(["Räume am Ziel", "Brennerläufe"]), "Ohne Bearbeiten: Kacheln wie bisher", namen(karte));
   pruefen(!karte.querySelectorAll(".befund-kachel").some((k) => k.className.split(" ").includes("plus")), "Ohne Bearbeiten: keine leere Kachel", null);
 }
 
@@ -207,12 +207,12 @@ element._anordnen = true;
   const kopfzahl = (k) => text(k.querySelector(".befund-kopfzahl"));
   element._anordnen = false;
   element._anordnung = { einstellungen: {} };
-  pruefen(kopfzahl(karte()) === "1 von 3 mit Hinweis" && gruppen(karte()).length === 2, "Gruppen: ohne Wahl alle sichtbar", kopfzahl(karte()));
+  pruefen(kopfzahl(karte()) === "1 Hinweis" && gruppen(karte()).length === 2, "Gruppen: ohne Wahl alle sichtbar", kopfzahl(karte()));
   const vorgabe = () => element._imBlickKennungen(ANLAGE.id, element._imBlickStellen(ANLAGE));
   pruefen(vorgabe().includes("hk|raeume"), "Gruppen: Vorgabe nimmt den Hinweis", vorgabe());
 
   element._anordnung = { einstellungen: { gruppen_versteckt: [HK] } };
-  pruefen(gruppen(karte()).length === 1 && kopfzahl(karte()) === "1 Kennwert", "Gruppen: ausgeblendete fehlt und zählt nicht", kopfzahl(karte()));
+  pruefen(gruppen(karte()).length === 1 && kopfzahl(karte()) === "", "Gruppen: ausgeblendete fehlt und zählt nicht", kopfzahl(karte()));
   pruefen(!vorgabe().includes("hk|raeume"), "Gruppen: Vorgabe für Im Blick ohne ausgeblendete Gruppe", vorgabe());
 
   element._anordnen = true;

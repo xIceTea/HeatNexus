@@ -132,9 +132,7 @@ async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
         if not _darf(hass, connection.user, sammler):
             continue
         stand = sammler.stand()
-        stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(
-            sammler.coordinator, sammler.archiv
-        )
+        stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
         _entitaeten_einsetzen(hass, sammler, stand)
         await _nacht_einsetzen(hass, stand, vorhersagen)
         anlagen[anlage_id] = stand

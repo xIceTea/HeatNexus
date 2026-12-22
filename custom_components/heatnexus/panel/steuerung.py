@@ -461,8 +461,15 @@ def _lagerraum_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dict
         ),
         alle,
     )
+    zeilen = [
+        {"entity": treffer["entity_id"], "titel": beschriftung}
+        for muster, beschriftung, schluessel in LAGERRAUM_ZEILEN
+        if (treffer := erster(alle, muster, *schluessel)) is not None
+    ]
     return {
         "anfordern": anfordern,
+        # Die Freigabe trägt den Beginn der letzten Befüllung als Attribut.
+        "zuletzt": next((z["entity"] for z in zeilen if z["titel"] == "Lagerraum befüllen"), None),
         **eingriff_bedienung(kessel, LAGERRAUM_BEENDEN, BEFUELLEN_WERTE, BEFUELLEN_TEXT),
         "titel_abbrechen": "Befüllung beenden",
         "frage_abbrechen": (
@@ -470,11 +477,7 @@ def _lagerraum_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dict
         ),
         "frage": rueckfrage("Lagerraumbefüllung anfordern"),
         "hilfe": HILFE_KARTEN.get("Lagerraum befüllen", ""),
-        "zeilen": [
-            {"entity": treffer["entity_id"], "titel": beschriftung}
-            for muster, beschriftung, schluessel in LAGERRAUM_ZEILEN
-            if (treffer := erster(alle, muster, *schluessel)) is not None
-        ],
+        "zeilen": zeilen,
     }
 
 

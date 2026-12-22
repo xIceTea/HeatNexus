@@ -191,7 +191,7 @@ HEIZKREISWAHL = vol.All({_kennung: _kennung}, vol.Length(max=HEIZKREISWAHL_MAX))
 # `MIT_DEM_REITER` in `frontend/ordnung.js` passen.
 MIT_DEM_REITER = {
     "uebersicht": ("im_blick", "schnellzugriff", "status_ordnung"),
-    "befund": ("gruppen_versteckt", "kacheln_breit"),
+    "befund": ("gruppen_versteckt", "kacheln_breit", "kacheln_schmal"),
 }
 
 # Jede Einstellung gilt für die ganze Oberfläche; `im_blick`, `schnellzugriff` und `status_ordnung` tragen die Anlage selbst.
@@ -227,6 +227,8 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("vorschau_zu"): bool,
         vol.Optional("gruppen_versteckt"): GRUPPENLISTE,
         vol.Optional("kacheln_breit"): KACHELLISTE,
+        # Ab Werk breite Kacheln, die der Nutzer schmal gestellt hat.
+        vol.Optional("kacheln_schmal"): KACHELLISTE,
         vol.Optional("hinweise_versteckt"): HINWEISLISTE,
         vol.Optional("heizkreis_wahl"): HEIZKREISWAHL,
     }

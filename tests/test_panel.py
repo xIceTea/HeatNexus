@@ -1700,6 +1700,7 @@ def test_die_lagerraumkarte_beendet_ueber_die_gegentaste(
         entitaet("button.lagerraumbefuellung_beenden", "Lagerraumbefüllung beenden"),
         entitaet("sensor.betriebsart", "Betriebsart", adresse="2/59", optionen=betriebsart_texte),
         entitaet("sensor.lagerraum_restlaufzeit", "Lagerraumbefüllung Restlaufzeit"),
+        entitaet("sensor.freigabe", "Lagerraum befüllen Freigabe", adresse="39/107"),
     )
 
     lagerraum = panel.anlage_daten(kessel_und_heizkreis)["steuerung"]["lagerraum"]
@@ -1709,6 +1710,7 @@ def test_die_lagerraumkarte_beendet_ueber_die_gegentaste(
     assert lagerraum["zustand_an"] == "sensor.betriebsart"
     assert lagerraum["titel_abbrechen"]
     assert "Restlaufzeit" in [z["titel"] for z in lagerraum["zeilen"]]
+    assert lagerraum["zuletzt"] == "sensor.freigabe"
 
 
 @pytest.mark.parametrize(

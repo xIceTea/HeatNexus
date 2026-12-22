@@ -2289,7 +2289,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const vorherDaten = flaeche._daten;
 
   zeigen("befund", { [anlage.id]: stand });
-  bilanz.wartungKacheln = { auswertung: kachelnamen(wurzel), auswertungZahl: text(wurzel.querySelector(".befund-kopfzahl")) };
+  bilanz.wartungKacheln = { auswertung: kachelnamen(wurzel), auswertungZahl: text(wurzel.querySelector(".befund-seit")) };
 
   zeigen("wartung", { [anlage.id]: stand });
   const pflege = karte("Pflege");

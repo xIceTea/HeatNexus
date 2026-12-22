@@ -34,6 +34,10 @@ def faelle() -> list[str]:
     [
         "Breite: ohne Bearbeiten keine Tasten",
         "Breite: schmal ohne Zeitraum",
+        "Breite: „Brennerläufe“ ist ab Werk breit",
+        "Kopf: nennt die Kennwerte mit Ergebnis",
+        "Breite: eine ab Werk breite Kachel lässt sich schmal stellen",
+        "Breite: zurück zur Vorgabe speichert nichts",
         "Breite: jede Kachel trägt die Taste",
         "Breite: „Alle breiter“ im Kartenkopf",
         "Breite: Taste an der Ecke macht breit und speichert",

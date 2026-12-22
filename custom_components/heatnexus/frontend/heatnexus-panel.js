@@ -23,7 +23,7 @@
  * später kommt, gewänne.
  */
 
-import { STIL } from "./stil.js";
+import { PANEL_STIL } from "./stil.js";
 import { PALETTEN, paletteSchluessel } from "./ordnung.js";
 import { AbrufMixin } from "./teile/abruf.js";
 import { AnordnenMixin } from "./teile/anordnen.js";
@@ -393,7 +393,7 @@ class HeatNexusPanel extends Grundlage {
       try {
         if (!STILBOGEN.bogen) {
           STILBOGEN.bogen = new CSSStyleSheet();
-          STILBOGEN.bogen.replaceSync(STIL);
+          STILBOGEN.bogen.replaceSync(PANEL_STIL);
         }
         wurzel.adoptedStyleSheets = [STILBOGEN.bogen];
         return [];
@@ -402,7 +402,7 @@ class HeatNexusPanel extends Grundlage {
       }
     }
     const stil = document.createElement("style");
-    stil.textContent = STIL;
+    stil.textContent = PANEL_STIL;
     return [stil];
   }
 

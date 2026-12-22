@@ -19,13 +19,14 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
-- BioWIN, PuroWIN: „Laufzeit je Start“ listet die letzten Brennerläufe und warum sie endeten.
+- BioWIN, PuroWIN: „Brennerläufe“ listet die letzten Läufe je Tag und warum sie endeten.
 - BioWIN, PuroWIN: Zu jedem Brennerlauf steht die Dauer von Zündphase und Ausbrand (ab BioWIN 2).
 - BioWIN, PuroWIN: Die Liste der Brennerläufe kennzeichnet Starts durch den Frostschutz (ab BioWIN 2).
-- BioWIN, PuroWIN: „Laufzeit je Start“ zeigt abgerufene Blockade- und Abbruchzähler je Woche (ab BioWIN 2).
+- BioWIN, PuroWIN: „Brennerläufe“ zeigt abgerufene Blockade- und Abbruchzähler je Woche (ab BioWIN 2).
 - BioWIN, PuroWIN: Eine Kachel zeigt die höchste Kesseltemperatur der letzten Heiztage (ab BioWIN 2).
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
+- PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.
@@ -33,10 +34,13 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 **Abruf**
-- Wartung: Zählerstände, Abruf und Menüansicht sind zugeklappt und nennen im Kopf ihren Stand.
+- Wartung: Zählerstände, Abruf und Menüansicht sind zugeklappt. Der Kopf nennt den Stand.
 - InfoWIN Touch: „Abruf“ nennt einen Ausfall von Modbus TCP und einen fälligen Neustart im Kopf.
 - InfoWIN Touch: HeatNexus nutzt einen laufenden Modbus-Server und fragt im Schongang öfter ab.
 - InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
+
+**Automatik**
+- Ohne Puffer beginnen „Nur Warmwasser“, Heizpause und starke Absenkung erst nach dem Brennerlauf.
 
 **Einrichtung**
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
@@ -44,6 +48,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
+- Auswertung: „Laufzeit je Start“ heißt „Brennerläufe“, die Kachel ist breit und zeigt die letzten Läufe.
+- Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
 
 ### Behoben
@@ -59,6 +65,10 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+- Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
+- Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
+- Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
+- Das „?“ lässt sich am Handy leichter treffen.
 
 **Meldungen**
 - Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.

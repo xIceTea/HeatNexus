@@ -18,7 +18,7 @@ const BEISPIELTAG = [
 ];
 const JETZT = 630;
 const RAUM = 19.5;
-// Laufzeit je Start in Stunden und ihre Spur über zwölf Abschnitte, kräftiger heißt länger.
+// Laufzeit je Start in Stunden und die letzten Läufe, breiter heißt länger.
 const LAUFZEIT = 2.4;
 const LAUFZEIT_SPUR = [0.5, 0.7, 0.6, 0.9, 1, 0.8, 0.6, 0.7, 0.9, 0.5, 0.8, 0.7];
 
@@ -126,15 +126,15 @@ export const DarstellungsvorschauMixin = (Basis) =>
     _vorschaubildKachel() {
       const kachel = knoten("div", "befund-kachel");
       const kopf = knoten("span", "befund-kachelkopf");
-      kopf.append(knoten("span", "befund-kachelname", this._t("Laufzeit je Start")), knoten("i", "befund-punkt st-unauffaellig"));
+      kopf.append(knoten("span", "befund-kachelname", this._t("Brennerläufe")), knoten("i", "befund-punkt st-unauffaellig"));
       const zeile = knoten("span", "befund-kachelzeile");
-      zeile.appendChild(knoten("span", "befund-kachelzahl", `${this._befundZahl(LAUFZEIT)}\u202fh`));
+      zeile.append(knoten("span", "befund-kachelzahl", `${this._befundZahl(LAUFZEIT)}\u202fh`), knoten("span", "befund-kachelstufe", this._t("je Start")));
       const rahmen = knoten("span", "zp-rahmen befund-klein");
       const bahn = knoten("span", "zp-spur");
       LAUFZEIT_SPUR.forEach((anteil) => {
         const stueck = knoten("i", "zp-stueck");
-        stueck.style.setProperty("--zp-ton", menge(anteil));
-        stueck.style.flex = "1 1 0px";
+        stueck.style.setProperty("--zp-ton", menge(1));
+        stueck.style.flex = `${anteil} 1 0px`;
         bahn.appendChild(stueck);
       });
       rahmen.appendChild(bahn);

@@ -111,6 +111,7 @@ export const BEWERTUNGEN = {
   abwesend: "Abwesend",
   hausmodell: "Hausmodell",
   sperre: "Sperre",
+  brand: "Brennerlauf",
 };
 
 export const ERGEBNISSE = {
@@ -215,6 +216,8 @@ export function markeAussage(b, t = fuellen) {
       return ja ? t("Hausmodell freigegeben") : t("Hausmodell nicht freigegeben");
     case "sperre":
       return ja ? t("Heizpause frei") : t("Heizpause heute gesperrt");
+    case "brand":
+      return ja ? t("Beginn frei") : t("Brennerlauf ohne Puffer");
     default:
       return t(BEWERTUNGEN[b.name] || b.name);
   }

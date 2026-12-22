@@ -779,7 +779,7 @@
         "name": "Auswertung Vorlauf unter Soll"
       },
       "befund_laufzeit": {
-        "name": "Auswertung Laufzeit je Start"
+        "name": "Auswertung Brennerläufe"
       },
       "befund_starts": {
         "name": "Auswertung Starts mit Automatik",

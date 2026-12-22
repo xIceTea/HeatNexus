@@ -51,3 +51,8 @@ export const STIL = [
   EBENE,
   ABRUF,
 ].join("");
+
+// Das Panel füllt den Bildschirm auch unter einem kurzen Reiter; die Karte im Dashboard bleibt so hoch wie ihr Inhalt.
+export const PANEL_STIL = `${STIL}
+  :host { min-height: 100vh; min-height: 100dvh; }
+`;

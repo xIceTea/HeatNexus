@@ -78,7 +78,7 @@ export const KARTEN = `
   .faltkarte.eingebettet .karten-anlage { margin-right: 0; }
   .faltkarte.eingebettet .falt-taste::after { inset: -13px 0; border-radius: var(--hn-radius-zeile); }
   .fragezeichen {
-    width: 22px; height: 22px; flex: none; border-radius: var(--hn-radius-kreis); padding: 0;
+    position: relative; width: 22px; height: 22px; flex: none; border-radius: var(--hn-radius-kreis); padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
     font: inherit; font-size: var(--hn-schrift-13); font-weight: 700; line-height: 1;
     cursor: pointer; color: var(--hn-marke);
@@ -91,6 +91,8 @@ export const KARTEN = `
     background: color-mix(in srgb, var(--hn-marke) 28%, transparent);
     border-color: color-mix(in srgb, var(--hn-marke) 70%, transparent);
   }
+  /* Tippfläche mindestens 24 px (WCAG 2.5.8), auch am kleinen Zeichen mit 18 px. */
+  .fragezeichen::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
   .fragezeichen.auf-taste { position: absolute; top: 6px; right: 6px; }
   .taste { position: relative; }
   h2 {

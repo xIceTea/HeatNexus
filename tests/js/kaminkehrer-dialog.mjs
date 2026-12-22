@@ -79,6 +79,28 @@ const knopf = (element, beschriftung) =>
 
 const faelle = [];
 
+// --- Ruht die Befüllung, steht statt „bereit“ da, wann sie zuletzt lief ------
+{
+  const { element } = panelBauen();
+  const zeile = (attributes, art) => {
+    element._hass.states["sensor.frei"] = { entity_id: "sensor.frei", state: "Gesperrt", attributes };
+    element._hass.states[ART] = { entity_id: ART, state: art, attributes: {} };
+    const taste = element._bedientaste(
+      { entity: AUSLOESER, titel: "Befüllung anfordern", zustand_an: ART, zustand_wenn: ["Lagerraum befüllen"], zuletzt: "sensor.frei" },
+      true
+    );
+    taste._zeichnen();
+    return taste.querySelector(".rueckmeldung").textContent;
+  };
+  const mit = zeile({ letzte_befuellung: "2026-09-16T12:44:00+00:00" }, "Normalbetrieb");
+  if (!/^zuletzt 16\.0?9\.2026/.test(mit)) throw new Error(mit);
+  const ohne = zeile({}, "Normalbetrieb");
+  if (ohne !== "bereit") throw new Error(ohne);
+  const laeuft = zeile({ letzte_befuellung: "2026-09-16T12:44:00+00:00" }, "Lagerraum befüllen");
+  if (laeuft !== "läuft") throw new Error(laeuft);
+  faelle.push("letzte Befüllung");
+}
+
 // --- Beide Werte stehen im selben Dialog und werden beide geschrieben -------
 {
   const { element, taste, gerufen } = panelBauen();

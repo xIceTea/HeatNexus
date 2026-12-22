@@ -33,7 +33,7 @@ function knoten(tag, klasse, text) {
 }
 
 /** „2026-10-01“ wird „01.10.“ */
-function kurzdatum(datum) {
+export function kurzdatum(datum) {
   return `${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
 }
 
@@ -41,7 +41,7 @@ function tageZwischen(von, bis) {
   return Math.round((Date.parse(bis) - Date.parse(von)) / TAG_MS);
 }
 
-function tagNach(tag, tage) {
+export function tagNach(tag, tage) {
   return new Date(Date.parse(tag) + tage * TAG_MS).toISOString().slice(0, 10);
 }
 
@@ -207,12 +207,16 @@ export const BefundKachelMixin = (Basis) =>
       } else {
         const zeile = knoten("span", "befund-kachelzeile");
         zeile.appendChild(knoten("span", "befund-kachelzahl", this._befundKachelwert(b)));
+        if (b.art === "laufzeit") zeile.appendChild(knoten("span", "befund-kachelstufe", this._laufbeisatz(b, breit)));
         if (b.stufe === "vorlaeufig") zeile.appendChild(knoten("span", "befund-kachelstufe", this._befundStufe(b.stufe)));
         kachel.appendChild(zeile);
-        const spur = this._befundSpur(b);
-        if (spur) kachel.appendChild(this._befundSpurKnoten(spur, { taste: kachel, tasten: spurTasten }));
+      }
+      // Die Läufe stehen schon da, bevor genug Heiztage für ein Ergebnis zusammen sind.
+      const spur = leer ? this._spurLaeufe(b) : this._befundSpur(b);
+      if (spur) {
+        kachel.appendChild(this._befundSpurKnoten(spur, { taste: kachel, tasten: spurTasten }));
         // Eine breite Kachel hat Platz für den Zeitraum; die Mitte der Achse bleibt dem Fenster.
-        if (spur && breit) kachel.appendChild(this._befundAchse({ achse: (spur.achse || []).filter(([lage, , seite]) => seite || lage <= 0 || lage >= 100) }, "span"));
+        if (breit) kachel.appendChild(this._befundAchse({ achse: (spur.achse || []).filter(([lage, , seite]) => seite || lage <= 0 || lage >= 100) }, "span"));
       }
       kachel.addEventListener("click", () => this._befundFensterOeffnen(stelle));
       return kachel;
@@ -268,6 +272,8 @@ export const BefundKachelMixin = (Basis) =>
     /** Was die Spur eines Kennwerts zeigt: Stücke, Marke und Achse; ohne Bild `null`. */
     _befundSpur(b) {
       const a = b.angaben || {};
+      const laeufe = this._spurLaeufe(b);
+      if (laeufe) return laeufe;
       if (b.art === "raeume" && a.je_raum) return this._spurRaeume(a.je_raum);
       if (b.art === "naechte" && (a.naechte || []).length) return this._spurNaechte(a.naechte);
       if (b.art === "heizgrenze" && b.wert !== null && b.wert !== undefined) return this._spurHeizgrenze(b);

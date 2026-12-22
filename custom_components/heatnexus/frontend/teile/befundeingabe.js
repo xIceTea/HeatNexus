@@ -442,16 +442,19 @@ export const BefundEingabeMixin = (Basis) =>
       return feld;
     }
 
-    /** Eine Reihe Umschalttasten; die erste gilt, bis eine andere gedrückt wird. */
-    _umschalter(tasten) {
+    /** Eine Reihe Umschalttasten; `aktiv` gilt, bis eine andere gedrückt wird. */
+    _umschalter(tasten, aktiv = 0) {
       const leiste = element("div", "befund-umschalter");
       const knoepfe = tasten.map(([text, beiKlick], i) => {
         const taste = element("button", "befund-umschalt", text);
         taste.type = "button";
-        if (i === 0) taste.classList.add("aktiv");
+        taste.classList.toggle("aktiv", i === aktiv);
+        taste.setAttribute("aria-pressed", String(i === aktiv));
         taste.addEventListener("click", () => {
-          knoepfe.forEach((k) => k.classList.remove("aktiv"));
-          taste.classList.add("aktiv");
+          knoepfe.forEach((k) => {
+            k.classList.toggle("aktiv", k === taste);
+            k.setAttribute("aria-pressed", String(k === taste));
+          });
           beiKlick();
         });
         return taste;
