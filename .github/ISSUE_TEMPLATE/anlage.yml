@@ -25,8 +25,9 @@ body:
         Das Werkzeug ist eine einzelne Datei und braucht nur Python:
         <https://raw.githubusercontent.com/xIceTea/HeatNexus/main/tools/heatnexus_probe.py>
 
-        **Vor dem Hochladen:** IP-Adressen und Seriennummern (`neuronId`)
-        ersetzen. Passwörter tauchen im Abzug nicht auf.
+        Am Ende liegt eine ZIP-Datei bereit. Seriennummer, IP- und MAC-Adresse
+        und die Kennungen der Regler sind darin geschwärzt, Passwörter stehen
+        nicht darin.
   - type: input
     id: kessel
     attributes:

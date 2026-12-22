@@ -45,7 +45,6 @@ from .befuellung import BefuellungMerker
 from .gemeinsam import DEVICE_CLASSES, STATE_CLASS_MAP, SensorMerkmal, anzeigezahl, zahl_aus_zustand
 from .meldungen import (
     WindhagerDeviceStatusSensor,
-    WindhagerErrorTextSensor,
     WindhagerMessageListSensor,
     WindhagerMessageTextSensor,
 )
@@ -94,7 +93,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             "sensor": WindhagerGenericSensor,
             "enum_sensor": enum_sensor,
             "string_sensor": WindhagerStringSensor,
-            "error_sensor": WindhagerErrorTextSensor,
             "time_program": WindhagerTimeProgramSensor,
             "device_status": WindhagerDeviceStatusSensor,
             "message_text": WindhagerMessageTextSensor,

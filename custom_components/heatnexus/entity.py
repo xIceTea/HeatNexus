@@ -45,7 +45,6 @@ NUR_LESEND = {
     "temperature",
     "enum_sensor",
     "string_sensor",
-    "error_sensor",
     "time_program",
     "device_status",
     "message_text",

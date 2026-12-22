@@ -58,7 +58,6 @@ AUSNAHMEN_DATEI = {
 # Ein Text, der nur ins Protokoll geht; der Name steht am Ort der Zuweisung.
 NUR_PROTOKOLL = {"Metadaten unvollständig", "Magerschutz, der bekannte Stand bleibt"}
 AUSNAHMEN_KONSTANTE = {
-    "ERROR_TEXTS": "deutscher Rückfall; fremde Sprachen nehmen error_texts_<s>.json",
     "SPRACHE_BESCHRIFTUNG": "Rückfall der Auswahlliste; übersetzt über translations/*/selector",
     "KESSELART_BESCHRIFTUNG": "Rückfall der Auswahlliste; übersetzt über translations/*/selector",
     "_WORTE": "Tabelle führt jede Sprache selbst",

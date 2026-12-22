@@ -22,6 +22,7 @@ REPO = Path(__file__).resolve().parent.parent
 ABLAGE = ".pruefung"
 BEREICHE = ("custom_components", "tests", "tools")
 AUSGABE_ZEILEN = 40
+PYTEST_TEILE = max(1, min(6, (os.cpu_count() or 2) // 2))
 
 
 @dataclass(frozen=True)
@@ -175,6 +176,31 @@ def testdateien(projekte: list[str], repo: Path, skript: Path) -> list[str]:
     return sorted(dateien)
 
 
+def pytest_teile(repo: Path, tests: list[str], teile: int = PYTEST_TEILE) -> int:
+    """Die Testdateien auf gleichzeitige pytest-Läufe verteilen; rot, sobald ein Teil rot ist."""
+    gruppen: list[list[str]] = [[] for _ in range(min(teile, len(tests)))]
+    # Große Dateien zuerst, reihum: So dauern die Teile ähnlich lang.
+    for nummer, datei in enumerate(sorted(tests, key=lambda d: -(repo / d).stat().st_size)):
+        gruppen[nummer % len(gruppen)].append(datei)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as ordner:
+        laeufe = []
+        for nummer, gruppe in enumerate(gruppen):
+            aus = (Path(ordner) / f"{nummer}.out").open("w+", encoding="utf-8", errors="replace")
+            befehl = [sys.executable, "-m", "pytest", "--no-header", "-p", "no:cacheprovider"]
+            befehl += ["--basetemp", str(Path(ordner) / f"tmp{nummer}"), *gruppe]
+            laeufe.append((subprocess.Popen(befehl, cwd=repo, stdout=aus, stderr=aus), aus))
+        codes = [prozess.wait() for prozess, _ in laeufe]
+        # Rote Teile zuletzt, denn die Ablage behält nur das Ende der Ausgabe.
+        for code, (_, aus) in sorted(zip(codes, laeufe, strict=True), key=lambda paar: paar[0]):
+            aus.seek(0)
+            zeilen = aus.read().strip().splitlines()
+            aus.close()
+            if code:
+                print("\n".join(z for z in zeilen if z.startswith(("E  ", "FAILED", "ERROR"))))
+            print("\n".join(zeilen[-1:]))
+    return max(codes)
+
+
 def _befehle(repo: Path, basis: str, tests: list[str], projekte: list[str]) -> dict[str, list[str]]:
     py = sys.executable
     ruff = [gefunden] if (gefunden := shutil.which("ruff")) else [py, "-m", "ruff"]
@@ -200,11 +226,8 @@ def _befehle(repo: Path, basis: str, tests: list[str], projekte: list[str]) -> d
     if tests:
         befehle["pytest " + " ".join(projekte)] = [
             py,
-            "-m",
-            "pytest",
-            "--no-header",
-            "-p",
-            "no:cacheprovider",
+            "tools/pruefen.py",
+            "--pytest-teile",
             *tests,
         ]
     return befehle
@@ -244,9 +267,13 @@ def main(argv: list[str] | None = None) -> int:
         "--gespeichert", action="store_true", help="nur das gespeicherte Ergebnis als JSON"
     )
     zerleger.add_argument("--repo", default=str(REPO), help=argparse.SUPPRESS)
+    zerleger.add_argument("--pytest-teile", nargs="+", default=[], help=argparse.SUPPRESS)
     argumente = zerleger.parse_args(argv)
     repo = Path(argumente.repo).resolve()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    if argumente.pytest_teile:
+        return pytest_teile(repo, argumente.pytest_teile)
 
     if argumente.gespeichert:
         daten = laden(repo, baumstand(repo))

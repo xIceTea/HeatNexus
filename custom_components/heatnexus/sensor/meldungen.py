@@ -9,41 +9,14 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
-from ..const import ERROR_TEXTS
 from ..entity import MeldungsQuelle, WindhagerEntity
-from ..error_texts import keine_stoerung, klartext, parse_messages, textsprache, unbekannt
+from ..error_texts import keine_stoerung, parse_messages
 from .gemeinsam import SensorMerkmal
 from .stoerspeicher import eintraege_aufbereiten, erledigte_loeschen, zuruecksetzen_erlaubt
 
 # Höchstzahl der eigenen Liste: Sie geht ganz in den Zustand für den Neustart
 # und mit jeder Änderung an die Oberfläche.
 MELDUNGEN_MAX = 50
-
-
-class WindhagerErrorTextSensor(WindhagerEntity, SensorEntity):
-    """Maps a Windhager alarm code (e.g. 2/0) to its error text."""
-
-    _attr_icon = "mdi:alert-circle-outline"
-
-    @property
-    def native_value(self) -> str | None:
-        code = self.int_value
-        if code is None:
-            return None
-        sprache = self._sprache
-        if code == 0:
-            return keine_stoerung(sprache)
-        # Die gepflegte deutsche Tabelle ist ausführlicher; andere Sprachen
-        # nehmen die Herstellertabelle und erst ohne Eintrag die deutsche.
-        deutsch = ERROR_TEXTS.get(code)
-        text = deutsch if textsprache(sprache) == "de" else klartext(code, sprache) or deutsch
-        if text is None:
-            return unbekannt(code, sprache)
-        return f"{code}: {text}"
-
-    @property
-    def extra_state_attributes(self):
-        return {"code": self.int_value}
 
 
 class WindhagerDeviceStatusSensor(MeldungsQuelle, WindhagerEntity, SensorEntity):
