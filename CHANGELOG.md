@@ -70,6 +70,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
 - Das „?“ lässt sich am Handy leichter treffen.
+- Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 
 **Meldungen**
 - Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.

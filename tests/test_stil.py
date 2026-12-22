@@ -674,6 +674,19 @@ def test_ein_tooltip_ist_invertiert(auswahl):
     assert "var(--hn-schatten-schwebend)" in regel
 
 
+@pytest.mark.parametrize(
+    "auswahl",
+    [
+        ".zp-karte.aktiv .zp-kopfbereich .fragezeichen",
+        ".linie-weg:hover",
+        "  .fragezeichen:hover",
+    ],
+)
+def test_zeichen_auf_getoenter_flaeche_stehen_in_textfarbe(auswahl):
+    """Marken- und Akzentfarbe fallen dort je nach Farbsatz unter 4,5:1."""
+    assert re.search(r"(?<![-\w])color: var\(--hn-text\)", _regel(auswahl))
+
+
 def test_gesperrte_bedienelemente_nehmen_die_rolle():
     """Gesperrt heißt überall dieselbe Deckkraft (C17); `anordnen.js` blendet im Anordnen-Modus anders ab."""
     funde = []
