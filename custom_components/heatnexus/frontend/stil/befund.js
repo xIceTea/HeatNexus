@@ -237,6 +237,16 @@ export const BEFUND = `
   .befund-laufbahn i.kurz { background: var(--bk-hinweis); }
   .befund-laufdauer { font-weight: 600; text-align: right; white-space: nowrap; }
   .befund-laufmerkmale { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
+  .befund-software { flex-basis: 100%; }
+  /* Karte „An der Anlage geändert“: Uhrzeit, Name und Wechsel, darunter das Gerät; am Handy der Wechsel in eigener Zeile. */
+  .befund-aenderung {
+    display: grid; grid-template-columns: minmax(44px, max-content) minmax(0, 1fr) auto; gap: 2px 10px;
+    padding: 8px 10px; border-radius: var(--hn-radius-zeile); font-size: var(--hn-schrift-14); font-variant-numeric: tabular-nums;
+  }
+  .befund-aenderung:nth-child(odd of .befund-aenderung) { background: var(--hn-flaeche); }
+  .befund-aenderungsname { font-weight: 600; overflow-wrap: anywhere; }
+  .befund-aenderungswert { text-align: right; }
+  @media (max-width: 700px) { .befund-aenderungswert { grid-column: 2 / -1; text-align: left; } }
   .befund-lieferungen { margin-top: 12px; display: grid; gap: 4px; }
   .befund-lieferliste { display: grid; gap: 2px; font-size: var(--hn-schrift-14); }
   .befund-lieferzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; padding: 4px 0; border-bottom: 1px solid var(--hn-linie); }

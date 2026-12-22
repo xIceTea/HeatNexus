@@ -362,8 +362,10 @@ class Archiv:
         self.lauf_offen: dict[str, dict[str, Any]] = {}
         # Je Kessel und Tag der letzte Stand der Blockade- und Abbruchzähler, nach Adresse.
         self.kesselzaehler: dict[str, dict[str, dict[str, Any]]] = {}
-        # Je Tag die Umstellungen `[Uhrzeit, Adresse, Wert, Quelle]`.
+        # Je Tag die Umstellungen `[Uhrzeit, Adresse, Wert, Quelle, alter Wert]`.
         self.umstellungen: dict[str, list[list[Any]]] = {}
+        # Je Adresse von `4/92` Softwareversion die zuletzt gemeldete Fassung.
+        self.software: dict[str, str] = {}
         self._offen: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
         self.nachgerechnet: dict[str, int] = {}
 
@@ -390,6 +392,9 @@ class Archiv:
         # Bis 1.17 `lauf_offen` ohne Zone; eine ältere Fassung bräche an Zeiten mit Zone ab.
         archiv.lauf_offen = _offene_laeufe(roh.get("laeufe_offen", roh.get("lauf_offen")))
         archiv.umstellungen = _umstellungen(roh.get("umstellungen"))
+        software = roh.get("software")
+        if isinstance(software, dict):
+            archiv.software = {str(a): v for a, v in software.items() if isinstance(v, str)}
         archiv.nachgerechnet = _nachrechenstand(roh.get("nachgerechnet"))
         archiv._lieferungen_kennzeichnen()
         if (roh.get("fassung") or 0) < FASSUNG:
@@ -437,6 +442,7 @@ class Archiv:
             "kesselzaehler": self.kesselzaehler,
             "laeufe_offen": self.lauf_offen,
             "umstellungen": self.umstellungen,
+            "software": self.software,
         }
 
     def _quellen(self, art: str) -> tuple[dict, dict]:

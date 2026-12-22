@@ -364,7 +364,10 @@ export const BefundMixin = (Basis) =>
       if (!stand) return [];
       const gruppen = this._befundGruppen(stand.abschnitte, AUSWERTUNG);
       if (!gruppen.length) return [];
-      return [{ id: "befund-lage", titel: "Auswertung", knoten: this._befundKarte(stand.lage, gruppen), breite: 2, voll: true }];
+      return [
+        { id: "befund-lage", titel: "Auswertung", knoten: this._befundKarte(stand.lage, gruppen), breite: 2, voll: true },
+        { id: "befund-aenderungen", titel: "An der Anlage geändert", knoten: this._aenderungskarte(anlage), breite: 2 },
+      ];
     }
 
     _befundHinweis(text) {

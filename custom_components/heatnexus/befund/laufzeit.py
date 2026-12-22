@@ -501,6 +501,13 @@ class Sammler:
             None,
         )
         self._schritt("umstellung", lambda: self._umstellungen_vermerken(zeit), None)
+        software = self._schritt(
+            "software",
+            lambda: aenderungen.software_vermerken(
+                self.hass, self.entry, self.coordinator, self.archiv, zeit
+            ),
+            False,
+        )
         liefernd = hat_kessel(self.coordinator)
         self._puffer = self._schritt(
             "puffer",
@@ -530,8 +537,8 @@ class Sammler:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
             self.aktualisieren()
-        elif gezaehlt:
-            # Gezählte Laufzeit lässt sich nach einem Neustart nicht nachholen.
+        elif gezaehlt or software:
+            # Gezählte Laufzeit und ein Softwarewechsel lassen sich nach einem Neustart nicht nachholen.
             self.speichern()
 
     def _liefert(self, kennung: str) -> bool:
