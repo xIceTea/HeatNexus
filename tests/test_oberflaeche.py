@@ -1857,6 +1857,7 @@ def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
     """Die Liste der Restlaufzeiten entfällt, sobald die Auswertung die Pflege des Kessels kennt."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["titel"] == [
+        "Zu tun",
         "Pflege",
         "Brennstoff",
         "Weiteres",
@@ -1968,8 +1969,10 @@ def test_die_ascheaustragung_steht_als_zeile_unter_der_pflege(durchlauf):
 
 
 def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
+    """„Zu tun“ steht hier nur wegen der anliegenden Meldung."""
     ohne = durchlauf["wartungKacheln"]["ohneAuswertung"]
     assert ohne["titel"] == [
+        "Zu tun",
         "Restlaufzeiten",
         "Brennstoff",
         "Weiteres",

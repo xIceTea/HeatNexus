@@ -1,7 +1,7 @@
 /**
  * Reiter „Wartung“.
  *
- * Pflege und Brennstoff als Kacheln aus dem Stand der Auswertung, dazu
+ * Oben „Zu tun“ (`zutun.js`), Pflege und Brennstoff als Kacheln aus dem Stand der Auswertung, dazu
  * Zählerstände und weitere Werte als Listen, die die Integration fertig
  * zusammenstellt. Was die Auswertung für einen Kessel nicht kennt, bleibt Liste.
  *
@@ -53,7 +53,10 @@ export const WartungMixin = (Basis) =>
       ];
       // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.
       const allein = offene.some((karte) => karte.knoten) ? "" : this._befund === undefined ? null : "allein";
+      const stellen = (gruppen) => gruppen.flatMap((gruppe) => gruppe.stellen);
+      const zuTun = this._zuTun(anlage, stellen(pflege).filter((stelle) => stelle.b.art !== VON_SELBST), stellen(lager));
       return [
+        { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true },
         ...offene,
         { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler, allein) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },

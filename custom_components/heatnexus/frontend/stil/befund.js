@@ -64,6 +64,16 @@ export const BEFUND = `
   @media (prefers-reduced-motion: reduce) {
     .befund-kachel.angesprungen { animation: none; outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   }
+  /* Karte „Zu tun“ in der Wartung: je Punkt eine Zeile, die Taste rechts, am Handy unter dem Text. */
+  .zutun-liste { display: grid; gap: 8px; }
+  .zutun-zeile, .zutun-leer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+  .zutun-zeile { padding: 10px 12px; border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); }
+  .zutun-zeile.dringend > .befund-punkt { background: var(--hn-fehler); }
+  .zutun-zeile > .zp-taste { background: var(--hn-karte); }
+  .zutun-zeile > .zp-taste:hover { background: var(--hn-linie); }
+  @media (max-width: 700px) {
+    .zutun-zeile > .zp-taste, .zutun-zeile > .ab-link { grid-column: 2; justify-self: start; }
+  }
   .befund-punkt { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: var(--hn-radius-kreis); }
   /* Der Stand trägt einen Vorsatz: „hinweis“ allein ist die allgemeine Hinweisklasse mit eigenem Abstand. */
   .befund-punkt.st-unauffaellig { background: var(--hn-gut); }
