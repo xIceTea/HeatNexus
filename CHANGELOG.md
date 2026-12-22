@@ -63,6 +63,9 @@ wenn dort Vorabversionen zugelassen sind.
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
 - „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
 
+**Auswertung**
+- AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
+
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
@@ -73,6 +76,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 
 **Meldungen**
+- LogWIN: Zu AL68 und AL81 steht, wie sich die Störung beheben lässt.
 - Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.
 - Eine anstehende Störung bleibt sichtbar, wenn das Gerät einmal in der Geräteliste fehlt.
 - „Meldungen leeren“ löscht auch die übrigen Einträge, wenn die Steuerung einen ablehnt.

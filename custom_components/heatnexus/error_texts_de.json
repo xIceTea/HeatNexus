@@ -392,6 +392,7 @@
   "text": "Überfüllung Steig-/Zwischenschnecke"
  },
  "AL68": {
+  "behebung": "Kessel ausbrennen lassen, Fehler muss behoben werden. Nach dem Ausbrand (Betriebsphase Standby): Verkleidungstür offen – Gebläse muss laufen. Verkleidungstür geschlossen bzw. Anheizabbruch drücken – Gebläse muss stoppen. Ist das nicht der Fall:\na) Verkleidungstürschalter Schaltweg (hörbares Klicken) kontrollieren bzw. einstellen – siehe Montageanleitung Holzvergaserkessel.\nb) Verkleidungstürschalter defekt, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
   "info": "Verkleidungstürschalter prüfen",
   "text": "Verkleidungstürschalter defekt"
  },
@@ -439,6 +440,7 @@
   "text": "Heizflächenreinigung defekt"
  },
  "AL81": {
+  "behebung": "Keine Anzeige der Abgastemperatur möglich. Abgastemperaturfühler tauschen, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
   "info": "Abgastemperaturfühler und Anschlüsse überprüfen.",
   "text": "Abgastemperaturfühler defekt"
  },

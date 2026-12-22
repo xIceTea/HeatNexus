@@ -101,11 +101,31 @@ def _eheizung(gr, stunden: float) -> dict:
     return _lauf(gr, proben)
 
 
-@pytest.mark.parametrize(("stunden", "hinweis"), [(6.0, False), (6.5, True)])
+@pytest.mark.parametrize(("stunden", "hinweis"), [(12.0, False), (12.5, True)])
 def test_e_heizung_in_24_stunden(gr, stunden, hinweis):
     b = _befund(gr, _eheizung(gr, stunden), "wp_eheizung")
     assert b.wert == pytest.approx(stunden)
     assert (b.status == gr.form.HINWEIS) is hinweis
+
+
+@pytest.mark.parametrize(
+    ("fassung", "grenze"),
+    [
+        ("V 1.10", 6.0),
+        ("V 1.20", 12.0),
+        ("V 1.30", 12.0),
+        ("V 2.05", 12.0),
+        (None, 12.0),
+        ("", 12.0),
+    ],
+)
+def test_die_grenze_der_e_heizung_folgt_der_fassung(gr, fassung, grenze):
+    assert gr.eheizung_grenze(fassung) == grenze
+
+
+def test_eine_aeltere_fassung_meldet_schon_nach_sechs_stunden(gr):
+    (b,) = gr.befunde(_eheizung(gr, 6.5), HEUTE, 3, gr.eheizung_grenze("V 1.10"))
+    assert b.status == gr.form.HINWEIS
 
 
 def test_e_heizung_zaehlt_nur_das_fenster_von_24_stunden(gr):

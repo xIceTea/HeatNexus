@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+import re
 from typing import Any
 
 from . import form
@@ -16,7 +17,10 @@ STARTS_FENSTER = timedelta(minutes=60)
 VOLUMENSTROM_ANTEIL = 0.8
 VOLUMENSTROM_DAUER_MIN = 10.0
 EHEIZUNG_FENSTER = timedelta(hours=24)
-EHEIZUNG_DAUER_H = 6.0
+EHEIZUNG_DAUER_H = 12.0
+# Vor der Fassung 1.20 meldete die Steuerung die Laufzeit der E-Heizung schon nach 6 h.
+EHEIZUNG_DAUER_ALT_H = 6.0
+EHEIZUNG_FASSUNG = (1, 20)
 # Fehlen mehr Takte, beginnt eine Dauer neu, statt die Lücke mitzuzählen.
 TAKT_LUECKE = timedelta(minutes=15)
 ANZEIGE_TAGE = 14
@@ -108,22 +112,33 @@ def fortschreiben(
     return lauf, eintrag
 
 
-def _teile(starts_max: float | None) -> tuple[tuple[str, str, str, Any], ...]:
+def eheizung_grenze(fassung: str | None) -> float:
+    """Die Grenze der Steuerung nach `4/92` Softwareversion; ohne lesbare Fassung die aktuelle."""
+    treffer = re.search(r"(\d+)\.(\d+)", fassung or "")
+    if treffer and (int(treffer[1]), int(treffer[2])) < EHEIZUNG_FASSUNG:
+        return EHEIZUNG_DAUER_ALT_H
+    return EHEIZUNG_DAUER_H
+
+
+def _teile(starts_max: float | None, eheizung_max: float) -> tuple[tuple[str, str, str, Any], ...]:
     """Art, Tagesfeld, Einheit und die Prüfung auf einen Hinweis; ohne Grenze nie einer."""
     return (
         ("wp_starts", "starts_h", "", lambda w: starts_max is not None and w > starts_max),
         ("wp_volumenstrom", "vs_min", "min", lambda w: w >= VOLUMENSTROM_DAUER_MIN),
-        ("wp_eheizung", "eh_h", "h", lambda w: w > EHEIZUNG_DAUER_H),
+        ("wp_eheizung", "eh_h", "h", lambda w: w > eheizung_max),
     )
 
 
 def befunde(
-    tage: dict[str, dict[str, Any]], heute: date, starts_max: float | None
+    tage: dict[str, dict[str, Any]],
+    heute: date,
+    starts_max: float | None,
+    eheizung_max: float = EHEIZUNG_DAUER_H,
 ) -> list[form.Befund]:
     """Je gemessenem Teil der Höchstwert der letzten 14 Tage; ohne Messung kein Befund."""
     ab = (heute - timedelta(days=ANZEIGE_TAGE - 1)).isoformat()
     ergebnis = []
-    for art, feld, einheit, auffaellig in _teile(starts_max):
+    for art, feld, einheit, auffaellig in _teile(starts_max, eheizung_max):
         reihe = [
             [t, e[feld]]
             for t, e in sorted(tage.items())

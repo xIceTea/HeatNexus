@@ -23,6 +23,12 @@ def _datum(wert: object) -> date | None:
         return None
 
 
+def ruht(wert: object, heute: date) -> bool:
+    """Ob kein Ferienprogramm ansteht: Ohne Programm führt die Steuerung das heutige Datum mit."""
+    bis = _datum(wert)
+    return bis is not None and bis <= heute
+
+
 def ende_aus_metadaten(meta: dict | None) -> str | None:
     """Der Wert, der das Ferienprogramm beendet: der gemeldete Mindestwert, wenn schreibbar."""
     if not meta or meta.get("writeProt") is not False:

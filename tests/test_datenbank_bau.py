@@ -346,3 +346,21 @@ def test_jede_korrektur_steht_in_der_datenbank():
         for adresse, werte in art.get("enums", {}).items():
             for wert, (_, eigen) in werte.items():
                 assert tabelle["enums"][adresse][wert] == eigen
+
+
+def test_eine_neue_nummer_uebernimmt_die_behebung_der_alten(generator):
+    tabelle = {
+        "FE268": {"text": "Türschalter defekt", "behebung": "Schalter prüfen."},
+        "AL68": {"text": "Türschalter defekt"},
+        "FE281": {"text": "Fühler defekt"},
+        "AL81": {"text": "Fühler defekt"},
+    }
+    generator.ergaenze_gleiche_behebung(tabelle)
+    assert tabelle["AL68"]["behebung"] == "Schalter prüfen."
+    assert "behebung" not in tabelle["AL81"]
+
+
+def test_die_ausgelieferten_texte_nennen_die_behebung_unter_beiden_nummern(generator):
+    texte = json.loads((generator.ZIEL / "error_texts_de.json").read_text(encoding="utf-8"))
+    for neu, alt in generator.GLEICHE_BEHEBUNG.items():
+        assert texte[neu]["behebung"] == texte[alt]["behebung"]

@@ -6,8 +6,9 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
 
+from ..const import OID_SOFTWAREVERSION
 from ..geraete import BEFUND
-from ..helpers import get_oid_value
+from ..helpers import get_oid_raw, get_oid_value
 from . import form, waermepumpe, waermepumpe_grenzen
 from .auswertung import Waermepumpengeraet
 from .messgrundlage import abgerufen, im_abruf
@@ -192,6 +193,9 @@ def geraete(coordinator: Any, archiv: Any) -> list[Waermepumpengeraet]:
             fct_type=z.fct_type,
             bezug_ab=archiv.pflege_eintrag(z.prefix, PFLEGE_ART).get("zuletzt"),
             starts_je_stunde=STARTS_JE_STUNDE.get(z.fct_type),
+            eheizung_max=waermepumpe_grenzen.eheizung_grenze(
+                get_oid_raw(coordinator, f"/{OID_SOFTWAREVERSION}/0", z.prefix)
+            ),
         )
         for z in ziele_von(coordinator)
     ]

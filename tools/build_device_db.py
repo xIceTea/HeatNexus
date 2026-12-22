@@ -601,6 +601,19 @@ def ergaenze_gleiche(tabelle: dict[str, dict[str, str]]) -> None:
             tabelle[code] = dict(tabelle[vorbild])
 
 
+# Codes, die nur die Nummer eines älteren abgelöst haben. Die Anleitungen führen die Abhilfe
+# noch unter der alten Nummer.
+GLEICHE_BEHEBUNG = {"AL68": "FE268", "AL81": "FE281"}
+
+
+def ergaenze_gleiche_behebung(tabelle: dict[str, dict[str, str]]) -> None:
+    """Fehlende `behebung` aus GLEICHE_BEHEBUNG vom abgelösten Code übernehmen."""
+    for code, vorbild in GLEICHE_BEHEBUNG.items():
+        behebung = tabelle.get(vorbild, {}).get("behebung")
+        if behebung and code in tabelle:
+            tabelle[code].setdefault("behebung", behebung)
+
+
 def ergaenze_behebung(tabelle: dict[str, dict[str, str]], abhilfe: dict) -> int:
     """Abhilfetexte aus den Bedienungsanleitungen als `behebung` übernehmen.
 
@@ -646,6 +659,7 @@ def main() -> int:
     ergaenze_stoerungen(stoerungen["de"], "de")
     abhilfe = json.loads(args.abhilfe.read_text(encoding="utf-8")) if args.abhilfe else {}
     behebungen = ergaenze_behebung(stoerungen["de"], abhilfe)
+    ergaenze_gleiche_behebung(stoerungen["de"])
     ergaenze_gleiche(stoerungen["de"])
     sprachen = {}
     for sprache in FREMDSPRACHEN:
