@@ -17,7 +17,7 @@ AUSBRAND = 17
 REINIGUNGSAUSBRAND = 0x0513
 STOERUNG_BYTE = 0x99
 # `2/0` Alarmcode, mit dem der Kessel in den taktenden Notbetrieb geht.
-NOTBETRIEB = frozenset({320, 321, 322, 323, 325, 326})
+NOTBETRIEB = frozenset({320, 321, 322, 323, 325, 326, 390})
 # Fehler und Infos, zu denen die Steuerung „Brenner gesperrt“ oder „Kessel geht in den Ausbrand“ schreibt.
 # Alarme sperren den Brenner ohnehin; jede andere Meldung gilt nicht als Ursache.
 BRENNER_GESPERRT = frozenset({247, 345, 346, 395, 582, 595})

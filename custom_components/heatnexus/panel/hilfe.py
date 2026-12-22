@@ -59,7 +59,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"durchgef(ü|ue)hrt|reinigung best|erledigt|aschetonnen",
-        "Meldet der Anlage, dass die Arbeit erledigt ist, und setzt die zugehörige Reinigungsaufforderung zurück. Jede Taste betrifft nur ihren eigenen Zähler.\n\nVor Reinigungsarbeiten den Kessel über den Serviceausbrand ausschalten. Nur bestätigen, wenn wirklich gereinigt wurde — sonst meldet sich die Anlage beim nächsten Mal zu spät.",
+        "Meldet der Anlage, dass die Arbeit erledigt ist, und setzt die zugehörige Reinigungsaufforderung zurück.\n\nVor Reinigungsarbeiten den Kessel über den Serviceausbrand ausschalten. Nur bestätigen, wenn wirklich gereinigt wurde — sonst meldet sich die Anlage beim nächsten Mal zu spät.",
     ),
     (
         r"einmalladung|ww[- ]ladung|ww-ladefreigabe",
@@ -73,7 +73,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"^kessel$",
-        "Schaltet den Kessel ein oder aus. Ausgeschaltet versorgt er weder Heizkreise noch Warmwasser; der Frostschutz bleibt aktiv.",
+        "Schaltet den Kessel ein oder aus. Ausgeschaltet versorgt er weder Heizkreise noch Warmwasser. Auch sein Frostschutz und der tägliche Blockierschutz der Reinigung sind dann nicht aktiv; bei Frost kann die Anlage Schaden nehmen.\n\nSoll nur die Heizung aus sein, die Betriebswahl der Heizkreise auf Standby stellen und den Kessel eingeschaltet lassen.",
     ),
     (
         r"^kesseltemperatur$",
@@ -227,9 +227,8 @@ HILFE_KARTEN = {
         "fest, was hier steht."
     ),
     "Kessel": (
-        "Die Eingriffe am Kessel. Die Bestätigungstasten setzen jeweils nur "
-        "den Zähler zurück, um den es geht – bitte erst drücken, wenn die "
-        "Arbeit erledigt ist."
+        "Die Eingriffe am Kessel. Die Bestätigungstasten setzen Wartungszähler "
+        "zurück – bitte erst drücken, wenn die Arbeit erledigt ist."
     ),
     "Wartung": (
         "Pflege, Brennstoff und Zählerstände. Erreicht eine Restlaufzeit "

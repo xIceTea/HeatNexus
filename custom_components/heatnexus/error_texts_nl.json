@@ -596,7 +596,7 @@
   "text": "Noodbedrijf! Reiniging"
  },
  "FE323": {
-  "info": "Aslade ledigen, as onder warmtewiss verwijderen. Thermocontrolsensor reinigen.",
+  "info": "Groot onderhoud volgens voorschrift uitvoeren.",
   "text": "Noodbedrijf! Reinigingstrap 2"
  },
  "FE324": {
@@ -616,7 +616,7 @@
   "text": "Onderhoud"
  },
  "FE330": {
-  "info": "Maximale uitbrandttijd overschreden",
+  "info": "Groot onderhoud volgens voorschrift uitvoeren.",
   "text": "Branderkamertemparatuur te laag"
  },
  "FE333": {

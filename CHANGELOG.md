@@ -78,7 +78,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Das „?“ lässt sich am Handy leichter treffen.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 
+**Kessel**
+- Rückfrage und Hilfe warnen: Bei ausgeschaltetem Kessel ist der Frostschutz nicht aktiv.
+- Die Hilfe sagt nicht mehr, jede Bestätigungstaste betreffe nur ihren eigenen Zähler.
+
 **Meldungen**
+- FE323 und FE330 nennen jetzt den richtigen Hinweis. AL188 steht auf Deutsch.
 - LogWIN: Zu AL68 und AL81 steht, wie sich die Störung beheben lässt.
 - Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.
 - Eine anstehende Störung bleibt sichtbar, wenn das Gerät einmal in der Geräteliste fehlt.

@@ -162,6 +162,16 @@ def test_rueckfrage_kaminkehrer_nennt_keine_feste_dauer(muster):
     assert muster.rueckfrage("Kaminkehrer starten")
 
 
+def test_rueckfrage_kessel_warnt_vor_fehlendem_frostschutz(muster):
+    """Bei ausgeschaltetem Kessel ist sein Frostschutz laut Anleitung nicht aktiv."""
+    from custom_components.heatnexus.panel.hilfe import HILFE
+
+    texte = (muster.rueckfrage("Kessel"), next(e[1] for e in HILFE if e[0] == r"^kessel$"))
+    for text in texte:
+        assert "Frostschutz" in text and "nicht aktiv" in text
+        assert "bleibt aktiv" not in text
+
+
 def test_rueckfrage_nur_bei_eingriffen(muster):
     assert muster.rueckfrage("Serviceausbrand")
     assert muster.rueckfrage("Reinigung bestätigt")
