@@ -96,16 +96,18 @@ Der Modus bestimmt, was die Automatik mit ihrer Entscheidung tut:
   Steuerung, und das Protokoll zeigt, was sie getan hätte.
 - Im Modus **Manuell mit Empfehlung** schreibt die Automatik nur, was nicht
   weniger heizt. Eingriffe, die weniger heizen, schlägt sie vor; das gilt auch
-  für das Verlängern eines Sonnentags oder einer Heizpause. Die Empfehlung
-  erscheint im Reiter Automatik und als Sensor, und erst „Übernehmen“ führt sie
-  aus. „Verwerfen“ lehnt sie ab; derselbe Vorschlag kommt am Tag nicht wieder.
-  Die Rückkehr ins Programm und Eingriffe zur Sicherheit schreibt die Automatik
-  ohne Rückfrage. Der Blueprint „Empfehlung der Automatik melden“ schickt die
-  Empfehlung an ein Mobilgerät, mit den Aktionen „Übernehmen“ und „Verwerfen“.
-  Solange eine Empfehlung offen ist, trägt der Reiter Automatik einen Punkt,
-  und in der Seitenleiste von Home Assistant steht eine Benachrichtigung. Die
-  Benachrichtigung lässt sich in den Einstellungen unter „Manuell mit
-  Empfehlung“ abschalten.
+  für das Verlängern eines Sonnentags oder einer Heizpause. Die Rückkehr ins
+  Programm und Eingriffe zur Sicherheit schreibt sie ohne Rückfrage.
+
+  Die Empfehlung erscheint im Reiter Automatik und als Sensor. „Übernehmen“
+  führt sie aus. „Verwerfen“ lehnt sie ab; derselbe Vorschlag kommt am Tag nicht
+  wieder.
+
+  Solange eine Empfehlung offen ist, trägt der Reiter Automatik einen Punkt, und
+  in der Seitenleiste von Home Assistant steht eine Benachrichtigung. Sie lässt
+  sich in den Einstellungen unter „Manuell mit Empfehlung“ abschalten. Der
+  Blueprint „Empfehlung der Automatik melden“ schickt die Empfehlung an ein
+  Mobilgerät, mit den Aktionen „Übernehmen“ und „Verwerfen“.
 - **Automatisch** schreibt jede Entscheidung selbst.
 
 Ein Wechsel weg von „Automatisch“ nimmt laufende Eingriffe der Automatik
@@ -270,10 +272,11 @@ um 1 K. Das gilt auch in der ersten Woche.
 die übrigen brauchen deshalb nicht weniger. Gib dem Ofen in Home Assistant
 denselben Bereich wie dem Thermostat seines Raums. Dann lässt die Automatik
 diesen Raum außen vor, solange der Ofen liefert und nachwärmt, höchstens zwölf
-Stunden. Hatte der Ofenraum in den letzten 24 Stunden den höchsten Bedarf oder
-bleibt weniger als die Hälfte der Räume übrig, senkt sie nicht. Ohne Bereich
-gelten alle Räume als Ofenräume, und sie senkt nicht, solange der Ofen liefert
-und nachwärmt.
+Stunden.
+
+Hatte der Ofenraum in den letzten 24 Stunden den höchsten Bedarf oder bleibt
+weniger als die Hälfte der Räume übrig, senkt sie nicht. Ohne Bereich gelten alle
+Räume als Ofenräume, und sie senkt nicht, solange der Ofen liefert und nachwärmt.
 
 **Was geschrieben wird.** Jede Vorgabe gilt höchstens drei Stunden und nie über
 den nächsten Schaltpunkt des Zeitprogramms hinaus. Fällt Home Assistant aus,
@@ -332,11 +335,12 @@ Die Kachel „Wirkung der Automatik“ in der Auswertung vergleicht die
 Brennerstarts je Gradtag beider Arten von Wochen. Kennt jede Woche ihren
 PV-Ertrag, ist er herausgerechnet. Eine Woche zählt mit mindestens fünf
 Heiztagen. Ein Ergebnis erscheint erst, wenn der Unterschied mit 95 % Sicherheit
-kein Zufall ist, und gilt ab vier Wochen je Art als belastbar. Das Fenster der
-Kachel zeigt außerdem die letzten vier Wochen mit ihren Eingriffen, wie weit die
-Räume unter ihrem Ziel lagen und, sobald gesichert, die Laufzeit je Gradtag. Als
-Sensor heißt der Kennwert „Auswertung Starts mit Automatik“, die Grenzen der
-Spanne stehen als Attribute daran.
+kein Zufall ist, und gilt ab vier Wochen je Art als belastbar.
+
+Das Fenster der Kachel zeigt außerdem die letzten vier Wochen mit ihren
+Eingriffen, wie weit die Räume unter ihrem Ziel lagen und, sobald gesichert, die
+Laufzeit je Gradtag. Als Sensor heißt der Kennwert „Auswertung Starts mit
+Automatik“, die Grenzen der Spanne stehen als Attribute daran.
 
 ## Geräte und Sensoren
 
