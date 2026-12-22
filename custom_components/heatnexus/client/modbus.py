@@ -35,9 +35,8 @@ FRIST_S = 10.0
 # Eine abgelehnte Verbindung wird frühestens nach dieser Pause neu versucht, nicht je Adresse.
 NEUVERSUCH_S = 60.0
 # Jeder weitere Fehlversuch verdoppelt die Pause bis zu dieser: Die Auskunft kostet Zeilen im
-# Zugriffsprotokoll des Touch. Den Neuversuch löst erst der nächste Abruf aus; beides zusammen
-# bleibt unter der Stunde, die die Hinweise nennen.
-NEUVERSUCH_MAX_S = 2400.0
+# Zugriffsprotokoll des Touch, und ein ausgeschalteter Server ist der Normalfall.
+NEUVERSUCH_MAX_S = 3600.0
 # So viele Istwerte vergleicht die Gegenprobe; bis zu diesem Abstand (K) gelten zwei als gleich.
 GEGENPROBE_WERTE = 6
 GEGENPROBE_SPIEL = 0.2
@@ -231,6 +230,8 @@ class ModbusWeg:
     geprueft: bool = False
     # Liest Auskunft und Zuordnung und verbindet, während der Abruf bei REST bleibt.
     auftrag: asyncio.Task | None = None
+    # Startet den Neuversuch nach der Pause; im Schongang kommt der nächste Abruf oft viel später.
+    wecker: asyncio.TimerHandle | None = None
 
     @property
     def steht(self) -> bool:
@@ -388,6 +389,8 @@ class ModbusMixin:
         if weg.auftrag is not None:
             weg.auftrag.cancel()
             await asyncio.gather(weg.auftrag, return_exceptions=True)
+        if weg.wecker is not None:
+            weg.wecker.cancel()
         if weg.verbindung is not None:
             await weg.verbindung.schliessen()
 
@@ -441,8 +444,7 @@ class ModbusMixin:
         weg.fehlversuche = 0
         return als_text(wort, stellen, vorzeichen, woerter)
 
-    @staticmethod
-    async def _modbus_pause(weg: ModbusWeg) -> None:
+    async def _modbus_pause(self, weg: ModbusWeg) -> None:
         """Verbindung schließen; bis zum Neuversuch liest REST, ohne neuen Aufbau je Adresse."""
         jetzt = _uhr()
         # Gleichzeitige Lesevorgänge scheitern an derselben Trennung; sie zählt einmal.
@@ -450,6 +452,9 @@ class ModbusMixin:
             pause = min(NEUVERSUCH_S * 2 ** min(weg.fehlversuche, 10), NEUVERSUCH_MAX_S)
             weg.neuversuch_ab = jetzt + pause
             weg.fehlversuche += 1
+            if weg.wecker is not None:
+                weg.wecker.cancel()
+            weg.wecker = asyncio.get_running_loop().call_later(pause, self._modbus_anstossen, weg)
         if weg.verbindung is not None:
             with contextlib.suppress(ModbusFehler, OSError):
                 await weg.verbindung.schliessen()
@@ -465,9 +470,14 @@ class ModbusMixin:
             faellig = verloren is not None and jetzt - verloren >= BASIS_NEU_S
         else:
             faellig = jetzt >= weg.neuversuch_ab
-        if faellig and not self._geschlossen and (weg.auftrag is None or weg.auftrag.done()):
-            weg.auftrag = asyncio.create_task(self._modbus_verbinden(weg))
+        if faellig:
+            self._modbus_anstossen(weg)
         return weg.steht and knoten in weg.basen and verloren is None
+
+    def _modbus_anstossen(self, weg: ModbusWeg) -> None:
+        """Den Aufbau starten, wenn keiner läuft und der Client offen ist."""
+        if not self._geschlossen and (weg.auftrag is None or weg.auftrag.done()):
+            weg.auftrag = asyncio.create_task(self._modbus_verbinden(weg))
 
     async def _modbus_verbinden(self, weg: ModbusWeg) -> None:
         """Den Weg aufbauen; scheitert es oder bricht es ab, steht der Grund da und die Pause läuft."""

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import struct
 import time
+from typing import ClassVar
 
 import pytest
 
@@ -52,6 +53,14 @@ def gemeinsam():
     from custom_components.heatnexus.client import gemeinsam
 
     return gemeinsam
+
+
+@pytest.fixture(autouse=True)
+async def _anlagen_schliessen():
+    """Ein wartender Neuversuch darf den Test nicht überleben."""
+    yield
+    while Anlage.offen:
+        await Anlage.offen.pop().c.modbus_schliessen()
 
 
 def _zuordnung(basen: dict[str, int] | None = None, programm: dict[str, str] | None = None) -> dict:
@@ -108,6 +117,8 @@ class Attrappe:
 class Anlage:
     """Client mit Erkennungsstand einer AeroWIN DELUXE am Touch 3.3.0, REST und Modbus als Attrappen."""
 
+    offen: ClassVar[list[Anlage]] = []
+
     def __init__(
         self,
         modbus,
@@ -118,6 +129,7 @@ class Anlage:
         """Register und REST-Werte vorgeben; REST ohne Vorgabe liefert „1.0“, ``None`` heißt „-.-“."""
         from custom_components.heatnexus.client import WindhagerHttpClient
 
+        self.offen.append(self)
         self.c = c = client or WindhagerHttpClient("192.0.2.10", "geheim")
         c.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "3.3.0"}
         c.neuron_by_node = dict(NEURON)
@@ -407,27 +419,33 @@ async def test_am_ausgeschalteten_server_wird_die_auskunft_selten(modbus, monkey
     for _ in range(24 * 60):
         await a.lesen(VORLAUF)
         zeit[0] += 60
-    assert 24 <= a.routen.count("enabled") <= 44
+    assert 24 <= a.routen.count("enabled") <= 32
 
 
-async def test_ein_spaet_eingeschalteter_server_ist_binnen_einer_stunde_da(modbus, monkeypatch):
-    """Die Hinweise nennen eine Stunde; im Schongang liegen zwischen zwei Abrufen viele Minuten."""
+async def test_neuversuch_kommt_auch_ohne_abruf(modbus, monkeypatch):
+    """Im Schongang kommt der nächste Abruf oft viel später als das Ende der Pause."""
+    monkeypatch.setattr(modbus, "NEUVERSUCH_S", 0.01)
     a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
     a.an = ({"enabled": False}, 200)
-    zeit = [time.monotonic()]
-    monkeypatch.setattr(modbus, "_uhr", lambda: zeit[0])
-    abstand = 17 * 60
-    for _ in range(24 * 60 * 60 // abstand):
-        await a.lesen(VORLAUF)
-        zeit[0] += abstand
-    while zeit[0] < a.weg.neuversuch_ab:
-        await a.lesen(VORLAUF)
-        zeit[0] += abstand
+    assert await a.lesen(VORLAUF) == "32.4"
+    a.an = ({"enabled": True}, 200)
+    for _ in range(200):
+        if a.weg.steht:
+            break
+        await asyncio.sleep(0.01)
+    assert a.weg.steht
+    assert await a.lesen(VORLAUF) == "32.5"
+
+
+async def test_nach_dem_schliessen_kommt_kein_neuversuch(modbus, monkeypatch):
+    monkeypatch.setattr(modbus, "NEUVERSUCH_S", 0.01)
+    a = Anlage(modbus, {2108: 325}, rest={VORLAUF: "32.4"})
+    a.an = ({"enabled": False}, 200)
     await a.lesen(VORLAUF)
-    a.an, an_seit = ({"enabled": True}, 200), zeit[0]
-    while await a.lesen(VORLAUF) != "32.5":
-        zeit[0] += abstand
-    assert zeit[0] - an_seit <= 3600
+    await a.c.modbus_schliessen()
+    vorher = len(a.routen)
+    await asyncio.sleep(0.05)
+    assert len(a.routen) == vorher and a.weg.wecker.cancelled()
 
 
 async def test_401_an_den_routen_fragt_nicht_nach_dem_passwort(modbus):
