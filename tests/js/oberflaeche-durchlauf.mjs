@@ -2602,19 +2602,22 @@ flaeche._reiter = "uebersicht";
 flaeche._gebaut = false;
 flaeche._zeichnen();
 flaeche._aktualisieren();
-// Die Übersicht zeigt nur Anliegendes; der Verlauf steht im Fenster der Wartung.
+// Die Übersicht zeigt die ganze Liste, die Wartung dieselbe im Fenster.
 const speicherUebersicht = {
   zeilen: flaeche.shadowRoot.querySelectorAll(".stoerspeicher-zeile").length,
   kacheln: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-kachel")].map((k) => String(k.className)),
   kachelTasten: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-taste")].map((t) => t.getAttribute("aria-label")),
 };
 const speicherSprung = () => [...flaeche.shadowRoot.querySelectorAll(".befund-sprung")].find((t) => /Meldung/.test(String(t.textContent || "")));
-const sprungTexte = [String(speicherSprung().textContent)];
+speicherZustand.attributes.eintraege = [ANLIEGEND];
+flaeche._aktualisieren();
+speicherUebersicht.zeilenNachher = flaeche.shadowRoot.querySelectorAll(".stoerspeicher-zeile").length;
+speicherZustand.attributes.eintraege = STOERSPEICHER;
+flaeche._reiter = "wartung";
+flaeche._gebaut = false;
+flaeche._zeichnen();
+flaeche._aktualisieren();
 speicherSprung().ausloesen("click");
-speicherUebersicht.reiter = flaeche._reiter;
-sprungTexte.push(String(speicherSprung().textContent));
-speicherSprung().ausloesen("click");
-speicherUebersicht.sprungTexte = sprungTexte;
 const speicherFenster = flaeche.shadowRoot.querySelector(".schleier");
 const fensterKacheln = speicherFenster.querySelectorAll(".stoerspeicher-kachel").length;
 const speicherZeilen = [...speicherFenster.querySelectorAll(".stoerspeicher-zeile")];
@@ -2627,17 +2630,10 @@ const zeilenNachher = speicherFenster.querySelectorAll(".stoerspeicher-zeile").l
 speicherZustand.attributes.eintraege = STOERSPEICHER;
 flaeche._aktualisieren();
 speicherFenster.querySelector(".dialog-taste").ausloesen("click");
-// Ist die Karte in der Wartung ausgeblendet, öffnet die Übersicht die Liste selbst.
-const anordnungVorher = flaeche._anordnung;
-flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: [`${flaeche._kartenVorwahl(flaeche._aktuelleAnlage())}meldungsliste`] } };
 flaeche._reiter = "uebersicht";
 flaeche._gebaut = false;
 flaeche._zeichnen();
-sprungTexte.push(String(speicherSprung().textContent));
-speicherSprung().ausloesen("click");
-speicherUebersicht.ohneKarte = [flaeche._reiter, flaeche.shadowRoot.querySelectorAll(".schleier").length];
-flaeche.shadowRoot.querySelector(".schleier").querySelector(".dialog-taste").ausloesen("click");
-flaeche._anordnung = anordnungVorher;
+flaeche._aktualisieren();
 flaeche._stoerspeicherDetail(ANLIEGEND, "sensor.stoerspeicher");
 const tasten = [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());
 const dialogTasten = () => [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());

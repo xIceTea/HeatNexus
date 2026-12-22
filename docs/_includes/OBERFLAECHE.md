@@ -59,12 +59,12 @@ von „Anlage in Ordnung" auf die Art der Meldung, wie Windhager sie nennt: „I
 anliegend" in Blau, „Fehler-Meldung anliegend" in Gelb, „Alarm-Meldung
 anliegend" in Rot. Die Karte „Meldungen" nennt den Klartext des Herstellers
 samt Abhilfe. Verschwindet die Meldung an der Anlage, verschwindet auch die
-Anzeige. „Alle Meldungen in der Wartung“ führt zu den früheren Meldungen.
+Anzeige.
 
 <a id="stoerspeicher"></a>
 
-**Meldungsliste.** Führt das Bediengerät eine Meldungsliste, öffnet sie sich in der
-Wartung mit „Meldungsliste öffnen“. Es ist dieselbe Liste wie am Bediengerät: Jede
+**Meldungsliste.** Führt das Bediengerät eine Meldungsliste, steht sie in der
+Karte „Meldungen“ und in der Wartung unter „Meldungsliste öffnen“. Es ist dieselbe Liste wie am Bediengerät: Jede
 Zeile nennt den Klartext, darunter Gerät, Art, Code und Zeit. Ein Tippen öffnet das
 Detail mit den Tasten, die für den Eintrag gelten.
 
