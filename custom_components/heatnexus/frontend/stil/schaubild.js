@@ -510,7 +510,7 @@ export const SCHAUBILD = `
     font: inherit; font-size: var(--hn-schrift-14); line-height: 1; cursor: pointer;
     color: inherit; background: transparent;
   }
-  .linie-weg:hover { background: color-mix(in srgb, var(--hn-akzent) 25%, transparent); }
+  .linie-weg:hover { color: var(--hn-text); background: color-mix(in srgb, var(--hn-akzent) 25%, transparent); }
   .linie-weg:focus-visible, .linien-standard:focus-visible, .linien-suche:focus-visible {
     outline: 2px solid var(--hn-akzent); outline-offset: 2px;
   }
