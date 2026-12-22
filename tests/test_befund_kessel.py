@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from .conftest import load_standalone
@@ -329,3 +332,18 @@ def test_die_grenze_fuer_kurze_laeufe_steht_nur_mit_beleg_dabei(k):
 def test_der_laufende_lauf_steht_in_den_angaben(k):
     lauf = ["2026-11-15", "14:05", 20, {}]
     assert k.laufzeit(takt(15, 2), None, laeuft=lauf).angaben["laeuft"] == lauf
+
+
+@pytest.mark.parametrize(
+    ("sprache", "name"),
+    [
+        ("de", "Auswertung Laufzeit je Start"),
+        ("en", "Analysis run time per start"),
+        ("nl", "Analyse looptijd per start"),
+    ],
+)
+def test_der_sensor_heisst_nach_seinem_wert(sprache, name):
+    """Der Sensor liefert Stunden je Start, die Liste der Läufe steht nur im Panel."""
+    ordner = Path(__file__).parents[1] / "custom_components" / "heatnexus" / "translations"
+    texte = json.loads((ordner / f"{sprache}.json").read_text(encoding="utf-8"))
+    assert texte["entity"]["sensor"]["befund_laufzeit"]["name"] == name

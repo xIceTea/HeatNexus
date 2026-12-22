@@ -418,41 +418,6 @@ def test_die_laufzeit_behaelt_ihre_entity_id(migration, hass):
     assert registry.async_get(entitaet.entity_id) is not None
 
 
-def test_die_umbenannten_brennerlaeufe_behalten_ihre_entity_id(migration, hass):
-    """Der Sensor hieß „Auswertung Laufzeit je Start“; seine ID bleibt, auch ohne den Merker der Angleichung."""
-    from homeassistant.helpers import device_registry as dr
-    from homeassistant.helpers import entity_registry as er
-
-    from custom_components.heatnexus.const import DOMAIN
-
-    eintrag = _config_entry(hass)
-    geraet = dr.async_get(hass).async_get_or_create(
-        config_entry_id=eintrag.entry_id, identifiers={(DOMAIN, "SN1-1-0")}, name="Beispielhaus"
-    )
-    registry = er.async_get(hass)
-    angaben = {"config_entry": eintrag, "device_id": geraet.id}
-    alt = registry.async_get_or_create(
-        "sensor",
-        DOMAIN,
-        "SN1-1-0-befund-laufzeit",
-        suggested_object_id="beispielhaus_analysis_run_time_per_start",
-        original_name="Auswertung Laufzeit je Start",
-        **angaben,
-    )
-    neu = registry.async_get_or_create(
-        "sensor",
-        DOMAIN,
-        "SN1-1-0-befund-laufzeit",
-        suggested_object_id="beispielhaus_analysis_burner_runs",
-        original_name="Auswertung Brennerläufe",
-        **angaben,
-    )
-
-    assert neu.entity_id == alt.entity_id
-    assert migration._entity_ids_umstellen(hass, eintrag) == 0
-    assert registry.async_get(alt.entity_id) is not None
-
-
 def test_eine_taste_mit_zusatz_behaelt_ihre_entity_id(migration, hass):
     """Der eigene Name einer Quittungstaste ändert den Anzeigenamen, nicht die Kennung."""
     from homeassistant.helpers import device_registry as dr

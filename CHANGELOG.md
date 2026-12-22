@@ -53,7 +53,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
-- Auswertung: „Laufzeit je Start“ heißt „Brennerläufe“, die Kachel ist breit und zeigt die letzten Läufe.
+- BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
 - Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.
