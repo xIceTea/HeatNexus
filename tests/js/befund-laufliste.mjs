@@ -84,6 +84,12 @@ const kessel = { art: "kesseltemperatur", status: "hinweis", wert: 57, einheit: 
 const spur = element._spurFolge(kessel);
 pruefen(spur.stuecke.length === 2 && spur.stuecke[1].tipp.includes("57") && element._befundBeisatz(kessel).includes("Modulation") && element._befundHilfe(kessel).includes("60\u202f°C"), "Kesseltemperatur mit Spur, Beisatz und Erklärung", spur);
 
+const kalt = { ...kessel, angaben: { ...kessel.angaben, kalt: ["2026-10-02", 90] }, vergleich: { einstellungen: [["Sollwert für Error 3980", 50, "°C"]] } };
+const kaltZeile = element._befundVergleichszeilen(kalt).map(([name, wert]) => `${name}: ${wert}`);
+pruefen(element._befundBeisatz(kalt) === "zuletzt 90\u202fmin nahe der Mindesttemperatur" && kaltZeile.join() === "Nahe der Mindesttemperatur: 90\u202fmin am 02.10.2026" && element._befundHilfe(kalt).includes("Sollwert für Error 3980 50") && element._befundHilfe(kalt).includes("Kessel-Minimaltemperatur wird nicht erreicht") && !element._befundHilfe(kessel).includes("Minimaltemperatur"), "Ein Kessel nahe der Mindesttemperatur nennt Dauer, Tag und Einstellung", [element._befundBeisatz(kalt), kaltZeile, element._befundHilfe(kalt)]);
+const kaltLauf = zeilen(befund({ laufliste: [["2026-10-01", "06:06", 100, { tk_max: 52, kalt_min: 90 }]] }));
+pruefen(kaltLauf[0].merkmale === "höchste Kesseltemperatur 52 °C · 90 min nahe der Mindesttemperatur", "Der Lauf nennt die Zeit nahe der Mindesttemperatur", kaltLauf);
+
 const viele = element._befundLaeufe(befund({ laufliste: Array.from({ length: 12 }, (_, i) => [`2026-10-${20 - i}`, "06:06", 60, {}]) }));
 pruefen(text(viele.querySelector(".befund-aeltere > summary") || viele.querySelector("summary")) === "7 ältere", "Ältere Läufe stehen eingeklappt", null);
 
