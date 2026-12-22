@@ -187,6 +187,25 @@ Ausblenden, und ein späterer Hinweis erscheint wie neu. Unter „Ansicht
 bearbeiten“ stellst du Kacheln breiter oder schmaler. Eine breite Kachel nennt
 unter der Spur den Zeitraum; „Brennerläufe“ ist von Anfang an breit.
 
+### So rechnet die Auswertung
+
+Die Hilfe an den Kacheln sagt, was ein Wert bedeutet. Hier steht, wie er entsteht.
+
+| Kennwert | Rechenweg |
+|---|---|
+| Wärmespeicher | Zeitkonstante des Hauses aus Stunden ohne Heizung. Eine Messung über wenige Stunden erfasst vor allem die schnellen Anteile, deshalb liegt der Wert nach DIN V 18599-2 meist höher. |
+| Gemessene Heizgrenze | Ob der Heizkreis heizt, zeigt der Vorlauf-Sollwert. Absenkzeiten, Eco/Comfort, geänderte Sollwerte und Tage mit Eingriffen der Automatik zählen nicht, ebenso alles vor der letzten Änderung von `TA Heizbetrieb`. |
+| Nachtabsenkung | Es zählen Nächte mit 5 bis 15 °C außen, jeweils am Ende der Absenkung. |
+| Laufzeit je Start | Zähler der Steuerung für Brennerstarts und Betriebsstunden. Tage mit Notbetrieb oder Störung zählen nicht. Den Richtwert von einer Stunde nennt Paradigma, eine Norm gibt es nicht. |
+| Brennerläufe | Ein Lauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Einige Gründe und Zeiten erscheinen nur, wenn die nötigen Werte abgerufen werden. |
+| Energie je Heizgradtag | Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Gradtage nach VDI 3807: 20 °C minus Tagesmittel, unter 15 °C in Deutschland und unter 12 °C in Österreich und der Schweiz. Ein Heiztag einer mitversorgten Anlage zählt mit. |
+| Wirkung der Automatik | Brennerstarts je Gradtag in Wochen mit und ohne Eingriffe. Ein Ergebnis erscheint, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. |
+| Abgastemperatur | Abgas- minus Kesseltemperatur bei ruhiger Modulation, je Leistungsstufe. Mit O2-Signal kommt der Mehrverlust nach Siegert dazu. Ohne Fühler im Heizraum gelten 20 °C Raumluft. |
+| Wärmepumpe | Der Gütegrad vergleicht die Arbeitszahl mit einer idealen Maschine (Carnot). Verglichen werden je 5 K Lufttemperatur die letzten 28 Tage mit den Tagen nach der Reinigung. Es zählen Tage mit mindestens 4 Stunden Heizbetrieb, ein Hinweis braucht sieben Tage je Stufe. Abtauen zählt mit. Warmwasser zählt nur mit, wenn die Wärmepumpe den Strom nicht getrennt erfasst. |
+| Puffer | Schwelle: Puffertemperatur-Sollwert minus halbe Hysterese. Ohne Sollwert gilt die Solltemperatur der externen Wärmeanforderung plus halbe Hysterese. Steigt der Sollwert über die Temperatur oben, beginnt die Anforderung sofort. |
+| Vorrat | BioWIN und LogWIN zählen Verbrauch oder Anheizvorgänge selbst. Ab Werk gilt für den LogWIN der Füllraum des LogWIN Premium. Sonst rechnet HeatNexus aus erzeugter Wärme, Heizwert nach LWF-Merkblatt 12 und 80 % Wirkungsgrad. |
+| Pflegetermin | Mit einem Jahr Verlauf aus den Betriebsstunden des Vorjahrs, sonst aus der Abnahme der letzten 14 Tage. Zählt HeatNexus selbst, gilt nur die Zeit, in der die Quelle Wärme liefert. |
+
 ## Abruf im Reiter Wartung
 
 Die Karte **Abruf** im Reiter „Wartung“ zeigt, wie HeatNexus die Steuerung

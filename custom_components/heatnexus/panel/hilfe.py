@@ -27,7 +27,19 @@ from ..helpers import enum_texte, mustername
 HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     (
         r"gew(ä|ae)hlter brennstoff|^brennstoff$",
-        "Womit der Kessel rechnet. Die Anlage kennt vier Einstellungen:\n\n• Hackgut normal — Wassergehalt 15 bis 30 %, Aschegehalt bis 1,5 %\n• Hackgut feucht — über 30 %, höchstens 35 % Wassergehalt\n• Hackgut normal schlackend — 15 bis 30 % Wasser, Aschegehalt über 1,5 bis etwa 3 %\n• Hackgut feucht schlackend — über 30 % Wasser, Aschegehalt über 1,5 bis etwa 3 %\n\n„Schlackend“ erkennt man an festen Klumpen in der Asche; die Anlage verlängert dann die Entaschungsintervalle. Bei unter 25 % Wassergehalt rät der Hersteller von „feucht“ ab. Nach einem Brennstoffwechsel lohnt ein Blick in die Asche: zu viele Holzkohlereste sprechen wieder für „normal“ oder „feucht“.\n\nDie Umstellung wirkt erst, nachdem der Kessel am Hauptschalter aus- und wieder eingeschaltet wurde.",
+        "Auf diesen Brennstoff ist der Kessel eingestellt:\n"
+        "\n"
+        "• Hackgut normal — Wassergehalt 15 bis 30 %, Aschegehalt bis 1,5 %\n"
+        "• Hackgut feucht — über 30 %, höchstens 35 % Wassergehalt\n"
+        "• Hackgut normal schlackend — 15 bis 30 % Wasser, Aschegehalt über 1,5 bis etwa 3 %\n"
+        "• Hackgut feucht schlackend — über 30 % Wasser, Aschegehalt über 1,5 bis etwa 3 %\n"
+        "\n"
+        "„Schlackend“ ist richtig, wenn feste Klumpen in der Asche liegen. Bei unter 25 % "
+        "Wassergehalt rät der Hersteller von „feucht“ ab. Prüfe nach einem Wechsel die Asche:"
+        " Viele Holzkohlereste sprechen für eine Einstellung ohne „schlackend“.\n"
+        "\n"
+        "Die Umstellung wirkt erst, nachdem der Kessel am Hauptschalter aus- und wieder "
+        "eingeschaltet wurde.",
     ),
     (
         r"^silentmode$",
@@ -39,7 +51,11 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"kaminkehrer",
-        "Fährt den Kessel auf eine feste Leistung und hält sie, damit die Abgasmessung unter gleichbleibenden Bedingungen läuft. Ohne diese Funktion moduliert der Kessel während der Messung, und das Ergebnis taugt nichts.\n\nDie Leistung wird vor dem Start abgefragt; welcher Wert gilt, sagt der Kaminkehrer. Wie lange die Funktion noch läuft, steht unter „Kaminkehrer“ — null heißt, sie läuft nicht.\n\nNach der eingestellten Kaminkehrer-Laufzeit kehrt der Kessel von selbst in den normalen Betrieb zurück; wer früher aufhören will, schaltet den Kaminkehrerbetrieb wieder aus.",
+        "Hält den Kessel für die Abgasmessung auf einer festen Leistung. Welcher Wert gilt, "
+        "sagt der Kaminkehrer; HeatNexus fragt ihn vor dem Start ab.\n"
+        "\n"
+        "Nach der eingestellten Laufzeit läuft der Kessel von selbst wieder normal. Die "
+        "Restzeit steht unter „Kaminkehrer“. Du kannst die Funktion auch vorher ausschalten.",
     ),
     (
         r"bef(ü|ue)llgrad lagerraum",
@@ -55,7 +71,13 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"lagerraum|bef(ü|ue)llung anfordern",
-        "Nimmt Kessel und Rührwerk in Betrieb, damit sich das Rührwerk beim Befüllen dreht.\n\nOhne drehendes Rührwerk darf der Lagerraum nur bis etwa einen Meter Schütthöhe befüllt werden — darüber kann das Rührwerk Schaden nehmen, und dafür besteht keine Garantie. Erst wenn hier „freigegeben“ steht, darf weiter eingeblasen werden.\n\nBei pneumatischer Zuführung wird erst freigegeben, wenn der Vorratsbehälter leer ist; er muss also zuerst leergefahren werden.",
+        "Startet Kessel und Rührwerk, damit sich das Rührwerk beim Befüllen dreht.\n"
+        "\n"
+        "Ohne drehendes Rührwerk darf der Lagerraum nur bis etwa einen Meter Schütthöhe "
+        "befüllt werden. Darüber kann es Schaden nehmen, und dafür besteht keine Garantie. "
+        "Erst weiter einblasen, wenn hier „freigegeben“ steht.\n"
+        "\n"
+        "Bei pneumatischer Zuführung muss dafür zuerst der Vorratsbehälter leer sein.",
     ),
     (
         r"durchgef(ü|ue)hrt|reinigung best|erledigt|aschetonnen",
@@ -77,7 +99,12 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"^kesseltemperatur$",
-        "Der eigene Fühlereingang des Pumpen-/Relaismoduls — nicht der Kessel selbst.\n\nDas Modul misst hier die Temperatur der Leitung, an der es sitzt, und regelt danach: Kommt an seinem Eingang eine externe Wärmeanforderung an, fordert es Wärme an, bis dieser Wert die eingestellte Solltemperatur erreicht.\n\nWas der Fühler physisch misst, legt die Verdrahtung fest; die Anlage kann es nicht melden. Welche Aufgabe das Modul hat — Pumpensteuerung, externe Wärmeanforderung oder Sammelstörmeldung — steht in den Datenpunkten der Gruppe 29 auf der Serviceebene.",
+        "Die Temperatur am Fühler des Pumpen- oder Relaismoduls, nicht die des Kessels. Wo "
+        "der Fühler sitzt, hängt von der Verdrahtung ab.\n"
+        "\n"
+        "Bei einer externen Wärmeanforderung fordert das Modul Wärme an, bis dieser Wert die "
+        "Solltemperatur erreicht. Die Aufgabe des Moduls steht auf der Serviceebene in Gruppe"
+        " 29.",
     ),
     (
         r"stellwert|^mischer$",
@@ -107,7 +134,9 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"^(eco/comfort )?(temperatur|dauer)$",
-        "Ein hier gesetzter Wert gilt befristet und stellt danach von selbst auf die Betriebswahl zurück; die Zeitprogramme bleiben unverändert. Die Anlage nennt das „Eco / Comfort“ — gedacht zum Absenken beim Lüften oder zum Aufheizen für ein paar Stunden. Dauer 0 bis 400 Minuten, Temperatur 6 bis 30\u202f°C.",
+        "Ändert die Raumtemperatur für eine begrenzte Zeit, zum Beispiel beim Lüften. Danach "
+        "gilt wieder die Betriebswahl, die Zeitprogramme bleiben unverändert. Möglich sind "
+        "bis zu 400 Minuten und 6 bis 30 °C. An der Anlage heißt das „Eco / Comfort“.",
         ("3/4", "2/10"),
     ),
     (
@@ -124,28 +153,16 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
 # Erklärungen für ganze Karten der Oberfläche.
 HILFE_KARTEN = {
     "Anordnung": (
-        "Mit „Anordnung“ im Werkzeugmenü oben rechts ordnest du die Karten "
-        "des Reiters. Karten lassen sich am Griff ziehen oder mit den Pfeilen "
-        "verschieben. Am Griff stellst du auch ihre Breite ein oder blendest "
-        "sie aus. In der Leiste wählst du die Zahl der Spalten. Reiter und "
-        "Gruppen der Auswertung lassen sich ebenso ausblenden. Kacheln der "
-        "Auswertung machst du mit der runden Taste an ihrer Ecke breiter. "
-        "Unter „Im Blick“"
-        " fügt „+ Kennwert“ weitere Kennwerte hinzu, im Schnellzugriff „+ Taste“ weitere"
-        " Tasten. Die Anordnung gilt nur für dich. „Standard wiederherstellen“ im Menü der Leiste"
-        " setzt einen Reiter zurück, im Fenster von „+ Kennwert“ und „+ Taste“ die Wahl der Anlage."
+        "Mit „Anordnung“ im Werkzeugmenü oben rechts ordnest du die Karten des Reiters. Am "
+        "Griff verschiebst du sie, änderst die Breite oder blendest sie aus. Die Zahl der Spalten wählst du in der Leiste. „+ Kennwert“ und"
+        " „+ Taste“ fügen weitere Einträge hinzu. Die Anordnung gilt nur für dich. „Standard "
+        "wiederherstellen“ setzt sie zurück."
     ),
     "Darstellung": (
-        "Im Werkzeugmenü oben rechts legt „Darstellung“ fest, wie HeatNexus "
-        "aussieht. Dort wählst du Farbsatz, Helligkeit, Kopfzeile und "
-        "Seitenleiste. Für das Schaubild wählst du „Bei wenig Platz“, Werte und "
-        "Beschriftung. Unter „Übersicht“ legst du fest, wo die Plaketten "
-        "stehen und wann die Plakette der Verbindung erscheint. Bei mehreren Anlagen wählst du dort auch, ob "
-        "der Reiter „Alle“ sie getrennt oder zusammen zeigt. Bei den "
-        "Zeitprogrammen wählst du Schaltzeiten, Karten und die Farben der "
-        "Balken. Die Wahl gilt für alle Reiter und nur für dich. Die Karte "
-        "„HeatNexus Anlagenschaubild“ im Dashboard übernimmt „Bei wenig Platz“, "
-        "Werte und Beschriftung des Benutzers, der sie ansieht."
+        "Unter „Darstellung“ im Werkzeugmenü oben rechts wählst du Farbsatz, Helligkeit, "
+        "Kopfzeile und Seitenleiste. Auch Schaubild, Plaketten und Zeitprogramme stellst du "
+        "dort ein. Die Wahl gilt für alle Reiter und nur für dich. Das Schaubild im Dashboard"
+        " übernimmt deine Einstellungen zum Schaubild."
     ),
     "Anlagenübersicht": (
         "Der hydraulische Aufbau, gezeichnet aus dem, was die Anlage meldet. "
@@ -154,12 +171,10 @@ HILFE_KARTEN = {
         "Plaketten für Meldungen, Sonderbetrieb und Verbindung."
     ),
     "Systemstatus": (
-        "Die Werte, die den Zustand der ganzen Anlage beschreiben. Vorbild ist "
-        "die Infoebene des Bediengeräts. Was das Schaubild zeigt, steht nur "
-        "dort. Oben stehen die Plaketten für Meldungen, Sonderbetrieb und "
-        "Verbindung, sofern „Darstellung“ nichts anderes festlegt. Sobald das "
-        "Schaubild ausgeblendet ist, stehen alle Werte hier. Unter „Anordnung“ "
-        "verschiebst du die Einträge mit den Pfeilen oder durch Ziehen."
+        "Hier stehen die wichtigsten Werte der ganzen Anlage. Was das Schaubild schon zeigt, "
+        "erscheint hier nur, wenn das Schaubild ausgeblendet ist. Die Plaketten oben melden "
+        "Störungen, Sonderbetrieb und Verbindung. Die Reihenfolge änderst du unter "
+        "„Anordnung“."
     ),
     "Heizkreise": (
         "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und "
@@ -172,22 +187,17 @@ HILFE_KARTEN = {
         "ab Werk sind das 5 K."
     ),
     "Automatik": (
-        "Die Automatik verschiebt, was die Anlage ohnehin tut. An einem sonnigen "
-        "Tag senkt sie den Sollwert befristet ab; die Absenkung endet an der "
-        "Steuerung von selbst. In der Übergangszeit schaltet sie den Heizkreis "
-        "auf nur Warmwasser und bei kühlerem Wetter zurück. "
-        "Jeder Raum zählt gegen sein eigenes Ziel; Thermostate liefern es selbst. "
-        "Der Modus legt fest, wie weit sie eingreift:\n\n"
+        "Die Automatik heizt weniger, wenn Sonne oder mildes Wetter das Haus warm halten. Der"
+        " Modus legt fest, wie weit sie eingreift:\n"
+        "\n"
         "• Aus — die Automatik greift nicht ein\n"
-        "• Beobachten — sie schreibt nichts und zeigt im Protokoll, was sie "
-        "getan hätte\n"
-        "• Manuell mit Empfehlung — Eingriffe, die weniger heizen, schlägt sie "
-        "vor; du übernimmst oder verwirfst sie\n"
-        "• Automatisch — sie greift selbst ein\n\n"
-        "Eine Bedienung von Hand pausiert sie bis 05:00. Unter 16\u202f°C "
-        "im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Bei mehreren "
-        "Heizkreisen wählst du oben den Kreis; die Wahl bleibt für deinen "
-        "Benutzer gespeichert."
+        "• Beobachten — sie schreibt nichts und zeigt im Protokoll, was sie getan hätte\n"
+        "• Manuell mit Empfehlung — Eingriffe, die weniger heizen, schlägt sie vor; du "
+        "übernimmst oder verwirfst sie\n"
+        "• Automatisch — sie greift selbst ein\n"
+        "\n"
+        "Eine Bedienung von Hand pausiert die Automatik bis 05:00 Uhr. Unter 16 °C im Raum "
+        "nimmt sie ihre Eingriffe sofort zurück."
     ),
     "Lagerraum befüllen": (
         "Erst anfordern, dann warten, bis „freigegeben“ angezeigt wird. Vorher darf "
@@ -195,11 +205,10 @@ HILFE_KARTEN = {
         "Rührwerk Schaden nehmen."
     ),
     "Meldungen": (
-        "Meldungen der Anlage im Klartext. Eine neue Meldung setzt du in der "
-        "Liste zurück; sie schließt sich dann auch am Bediengerät. Eine Störung "
-        "am Kessel setzt du am Bediengerät zurück. Mit der Option „Störungen am "
-        "Kessel zurücksetzen erlauben“ geht das auch hier. Erledigte Einträge "
-        "lassen sich löschen."
+        "Hier stehen die Meldungen der Anlage im Klartext. Eine neue Meldung setzt du in der "
+        "Liste zurück, sie schließt sich dann auch am Bediengerät. Störungen am Kessel setzt "
+        "du am Bediengerät zurück, mit der Option „Störungen am Kessel zurücksetzen erlauben“"
+        " auch hier."
     ),
     # Ein Feld der Pufferkarte; nicht in HILFE, weil die Kaskade `20/15` mit anderer Bedeutung führt.
     "Betriebswahl Puffer": (
@@ -256,17 +265,10 @@ HILFE_KARTEN = {
         "das Dashboard „Heizung“ in der Ansicht „Statistik“."
     ),
     "Menüansicht": (
-        "Die Menüansicht zeigt die Bedienebenen eines Geräts wie das "
-        "Bediengerät. Eine Zeile je Gerät öffnet Info- und Betreiberebene, "
-        "Service- und Werksebene sehen nur Administratoren. Du öffnest die "
-        "Serviceebene auch direkt, indem du den Reiter „Wartung“ drei Sekunden "
-        "gedrückt hältst. „Neu lesen“ holt die Werte des gezeigten Menüs sofort "
-        "von der Anlage; danach ruht die Taste zehn Sekunden. Mit „Aufnehmen“ "
-        "übernehmen Administratoren einzelne Werte als Entität in Home "
-        "Assistant. Neben jedem Wert steht, wie viele Abfragen je Durchlauf er "
-        "kostet. Die Sitzung endet 15 Minuten nach dem Verlassen der Ansicht "
-        "und spätestens 60 Minuten nach dem Öffnen. „Verlängern“ setzt diese 60 "
-        "Minuten neu."
+        "Hier siehst du die Menüs eines Geräts wie am Bediengerät. Service- und Werksebene "
+        "sehen nur Administratoren. „Neu lesen“ holt die Werte sofort von der Anlage. Mit "
+        "„Aufnehmen“ wird ein Wert zur Entität. Nach 60 Minuten endet die Sitzung, "
+        "„Verlängern“ setzt die Zeit neu."
     ),
     "Verlauf (24 Stunden)": (
         "Jede Linie lässt sich an- und abschalten. Vorausgewählt sind die "

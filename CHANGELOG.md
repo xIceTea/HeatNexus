@@ -56,6 +56,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.
 
+**Home Assistant**
+- Hilfetexte, Einrichtung und Reparaturmeldungen sind kürzer.
+- Die Anleitung erklärt die Rechenwege der Auswertung.
+
 ### Behoben
 
 **Anlagenteile**

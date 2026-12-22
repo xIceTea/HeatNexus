@@ -632,7 +632,7 @@ export const EinrichtungMixin = (Basis) =>
               this._automatikMitText(f.kurveAn, this._t("Adaptive Heizkurve einschalten"))
             ),
             b(
-              "Alle Räume wählen, die dieser Heizkreis heizt, auch Bad, Schlafzimmer und selten genutzte Räume. Ein kühles Ziel stört nicht, der Raum fordert dann wenig Wärme an. Ein Raum, der nicht warm wird, gehört in die Liste. Ohne ihn senkt die Automatik weiter, und er wird kälter. Ein einzelnes Thermostat gehört nicht in einen Raum mit Sonne oder Ofen.",
+              "Alle Räume wählen, die dieser Heizkreis heizt, auch Bad, Schlafzimmer und Räume, die nicht richtig warm werden. Fehlt ein kalter Raum, senkt die Automatik weiter, und er wird noch kälter. Ein einzelnes Thermostat gehört nicht in einen Raum mit Sonne oder Ofen.",
               f.kurveRaeume
             ),
             b(
@@ -640,7 +640,7 @@ export const EinrichtungMixin = (Basis) =>
               this._automatikMitText(f.kurveAlle, this._t("Alle Räume dieses Heizkreises haben ein Thermostat in der Liste"))
             ),
             this._hinweisKnoten(
-              this._t("Beim Einschalten spielt die Automatik die 7 Tage davor aus dem Rekorder nach. Für jeden Tag, der dort fehlt, rechnet sie einen Tag lang nur und schreibt nichts. Danach setzt sie im Modus „Automatisch“ eine Vorgabe für höchstens 3 Stunden, die Klima-Karte und Bediengerät anzeigen. Eine Änderung dort pausiert die Automatik bis zum nächsten Morgen.")
+              this._t("Die Automatik braucht zuerst Messwerte aus sieben Tagen. Fehlen Tage im Rekorder, beobachtet sie so lange nur. Danach setzt sie im Modus „Automatisch“ Vorgaben für höchstens 3 Stunden. Änderst du die Vorgabe an der Klima-Karte oder am Bediengerät, pausiert die Automatik bis zum nächsten Morgen.")
             ),
           ],
         ],
