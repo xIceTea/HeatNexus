@@ -93,6 +93,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
 - Das „?“ lässt sich am Handy leichter treffen.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
+- Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
+- Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
 
 **Kessel**
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).
@@ -106,6 +108,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine anstehende Störung bleibt sichtbar, wenn das Gerät einmal in der Geräteliste fehlt.
 - „Meldungen leeren“ löscht auch die übrigen Einträge, wenn die Steuerung einen ablehnt.
 - Aktionen in der Meldungsliste melden eine fehlende Verbindung in der Sprache des Nutzers.
+
+**Wärmepumpe**
+- AeroWIN: Ein Strompreis über dem Höchstwert der Anlage wird auf diesen gekürzt.
 
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.

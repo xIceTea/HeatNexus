@@ -28,6 +28,28 @@ editor.hass = { states: {}, callWS: async () => anlagen };
 await editor._laden;
 bilanz.editorFelder = editor._schema().map((f) => f.name);
 bilanz.editorAnlagen = editor._schema()[0].selector.select.options.map((o) => o.label);
+// Ein misslungener Abruf steht im Editor; der nächste Zustand nach der Pause holt die Anlagen nach.
+const uhr = Date.now;
+const spaeter = await Klasse.getConfigElement();
+spaeter.setConfig({});
+let versuche = 0;
+const callWS = async ({ type }) => {
+  if (type === "heatnexus/texte") return {};
+  versuche += 1;
+  if (versuche === 1) throw new Error("nicht bereit");
+  return anlagen;
+};
+spaeter.hass = { states: {}, callWS };
+await spaeter._laden;
+bilanz.editorFehler = spaeter._hinweisText();
+spaeter.hass = { states: {}, callWS };
+bilanz.editorSofortNeu = versuche;
+Date.now = () => uhr() + 11000;
+spaeter.hass = { states: {}, callWS };
+await spaeter._laden;
+Date.now = uhr;
+bilanz.editorNachgeholt = spaeter._anlagen.length;
+bilanz.editorOhneFehler = spaeter._hinweisText() !== bilanz.editorFehler;
 // Je Anlagenteil ein Abschnitt mit Kästchen, vorbelegt mit der Vorgabe.
 editor.setConfig({ anlage: anlagen[0].id });
 const bildAb = editor._schema().find((f) => f.name === "bild_ab");

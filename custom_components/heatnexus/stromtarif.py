@@ -122,9 +122,13 @@ def kategorie(preis: float, tagespreise: Iterable[float]) -> int:
     return MITTEL
 
 
-def kappen(preis: float, untergrenze: float | None) -> float:
-    """Einen Preis an der Untergrenze des Datenpunkts abschneiden; ohne Grenze bei 0."""
-    return max(preis, 0.0 if untergrenze is None else untergrenze)
+def kappen(preis: float, untergrenze: float | None, obergrenze: float | None = None) -> float:
+    """Einen Preis an den Grenzen des Datenpunkts abschneiden; ohne Untergrenze bei 0."""
+    unten = 0.0 if untergrenze is None else untergrenze
+    # Manche Datenpunkte melden 0 bis 0, wenn sie keine Grenze kennen.
+    if obergrenze is not None and obergrenze > unten:
+        preis = min(preis, obergrenze)
+    return max(preis, unten)
 
 
 def als_text(preis: float) -> str:

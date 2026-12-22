@@ -248,6 +248,13 @@ def test_der_editor_stellt_die_anlagen_zur_auswahl(durchlauf):
     assert durchlauf["editorAnlagen"][1:] == ["Heizhaus", "Wohnhaus"]
 
 
+def test_der_editor_meldet_einen_fehler_und_fragt_spaeter_noch_einmal(durchlauf):
+    assert durchlauf["editorFehler"] == "Die Anlagen konnten nicht geladen werden."
+    assert durchlauf["editorSofortNeu"] == 1
+    assert durchlauf["editorNachgeholt"] == 2
+    assert durchlauf["editorOhneFehler"] is True
+
+
 def test_die_zeile_nennt_zuerst_den_datenpunkt(durchlauf):
     """Links der Datenpunkt, rechts der Wert, das Anlagenteil klein darunter."""
     assert durchlauf["nameLinks"] == "Kesseltemperatur Ist"

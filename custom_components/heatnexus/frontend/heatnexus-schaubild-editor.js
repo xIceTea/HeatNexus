@@ -56,12 +56,16 @@ const TEILORTE = [
   { value: "aus", label: "nicht anzeigen" },
 ];
 
+// So lange wartet der Editor, bis er fehlende Anlagen noch einmal abfragt.
+const NEUVERSUCH_MS = 10000;
+
 class HeatNexusSchaubildEditor extends HTMLElement {
   constructor() {
     super();
     this._config = {};
     this._anlagen = [];
     this._offen = null;
+    this._abgefragt = 0;
   }
 
   setConfig(config) {
@@ -72,7 +76,8 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   set hass(hass) {
     const erster = !this._hass;
     this._hass = hass;
-    if (erster) this._laden = this._anlagenHolen();
+    const faellig = !this._anlagen.length && !this._laedt && Date.now() - this._abgefragt >= NEUVERSUCH_MS;
+    if (erster || faellig) this._laden = this._anlagenHolen();
     else this._zeichnen();
   }
 
@@ -104,13 +109,19 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   }
 
   async _anlagenHolen() {
+    this._laedt = true;
+    const texte = this._hass.callWS({ type: "heatnexus/texte" }).catch(() => ({}));
     try {
       this._anlagen = await this._hass.callWS({ type: "heatnexus/schaubild" });
-      this._texte = await this._hass.callWS({ type: "heatnexus/texte" }).catch(() => ({}));
+      this._abrufFehler = false;
     } catch (err) {
       console.warn("HeatNexus: Anlagen konnten nicht geladen werden", err);
       this._anlagen = [];
+      this._abrufFehler = true;
     }
+    this._texte = await texte;
+    this._abgefragt = Date.now();
+    this._laedt = false;
     this._zeichnen();
   }
 
@@ -540,8 +551,9 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     return kasten;
   }
 
-  /** Was die Karte nicht hier, sondern aus der Darstellung des Benutzers in HeatNexus nimmt. */
+  /** Ein misslungener Abruf; sonst was die Karte nicht hier, sondern aus der Darstellung des Benutzers in HeatNexus nimmt. */
   _hinweisText() {
+    if (this._abrufFehler) return this._t("Die Anlagen konnten nicht geladen werden.");
     return this._t(
       "Die Karte übernimmt „Bei wenig Platz“, Werte und Beschriftung aus der „Darstellung“ in HeatNexus. Es gilt die Wahl des angemeldeten Benutzers."
     );

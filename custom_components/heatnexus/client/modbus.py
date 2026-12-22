@@ -182,6 +182,10 @@ class ModbusVerbindung:
             except (OSError, asyncio.IncompleteReadError, ModbusVerbindungsfehler) as fehler:
                 await self.schliessen()
                 raise ModbusVerbindungsfehler(str(fehler) or type(fehler).__name__) from fehler
+            except asyncio.CancelledError:
+                # Die Antwort käme noch; die nächste Anfrage läse sie als ihre eigene.
+                await self.schliessen()
+                raise
         return self._wert(pdu, anzahl)
 
     async def _antwort(self) -> bytes:
