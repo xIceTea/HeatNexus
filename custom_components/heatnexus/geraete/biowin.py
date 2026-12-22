@@ -232,7 +232,17 @@ BEFUND = {
     "pflege": (
         {"art": "reinigung", "weise": "zaehler", "adresse": "/20/61/0"},
         {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/20/62/0"},
-        {"art": "wartung", "weise": "zaehler", "adresse": "/20/63/0", "frist_monate": 3},
+        # `40/28` Wartung Aus/Ein stellt die Meldung ab; geprüft wird der Kessel trotzdem jährlich.
+        {
+            "art": "wartung",
+            "weise": "zaehler",
+            "adresse": "/20/63/0",
+            "frist_monate": 3,
+            "turnus_monate": 12,
+            "schalter": "/40/28/0",
+        },
+        # `43/95` Brennstoffmenge bis Ascheaustragung zählt in kg herunter.
+        {"art": "ascheaustragung", "weise": "selbst", "adresse": "/43/95/0"},
         {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
     ),
     "abgas": {"bezug": "hauptreinigung"},

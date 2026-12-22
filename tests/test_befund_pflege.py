@@ -29,7 +29,13 @@ def zaehler(p, art="hauptreinigung"):
 
 
 def test_tabelle_deckt_biowin_purowin_gas_und_logwin(p):
-    assert [x.adresse for x in p.PFLEGE[9]] == ["/20/61/0", "/20/62/0", "/20/63/0", "/2/59/0"]
+    assert [x.adresse for x in p.PFLEGE[9]] == [
+        "/20/61/0",
+        "/20/62/0",
+        "/20/63/0",
+        "/43/95/0",
+        "/2/59/0",
+    ]
     assert [x.adresse for x in p.PFLEGE[25]] == ["/39/91/0", "/39/92/0", "/39/93/0", "/2/59/0"]
     assert p.PFLEGE[9][-1].weise == p.EREIGNIS
     assert p.PFLEGE[6][0].weise == p.SEIT_SERVICE
@@ -457,3 +463,158 @@ def test_die_pflege_meldet_ihre_adressen_zum_abruf(lauf):
     """
     coordinator, _ = _bestandsanlage(lauf)
     assert lauf.abruf(coordinator) == {"/1/60/0/2/59/0"}
+
+
+def wartung(p, **stand):
+    """Der Befund der Wartung bei 400 h Rest und 4 h je Tag: nach dem Zähler fällig am 28.02.2027."""
+    eintrag = {"rest": 400.0, "verlauf": verlauf(460.0, 4.0, 16)} | stand
+    return p.befund(zaehler(p, "wartung"), eintrag, HEUTE)
+
+
+def test_wartung_nach_zaehler_wenn_er_frueher_ablaeuft(p):
+    b = wartung(p, zuletzt="2026-10-01")
+    assert b.angaben["datum"] == "2027-02-28"
+    assert "grenze" not in b.angaben
+
+
+def test_wartung_spaetestens_zwoelf_monate_nach_der_letzten(p):
+    b = wartung(p, zuletzt="2025-12-10")
+    assert b.angaben["datum"] == "2026-12-10"
+    assert b.angaben["grenze"] == "kalender"
+    assert (b.stufe, b.status) == ("belastbar", "unauffaellig")
+    assert wartung(p, zuletzt="2025-11-22").status == "hinweis"
+
+
+@pytest.mark.parametrize(
+    "stand",
+    [
+        {"rest": 1741.0, "verlauf": verlauf(1793.5, 3.5, 16)},
+        {"rest": 140.0, "verlauf": verlauf(143.2, 0.2, 16)},
+        {"verlauf": {}},
+    ],
+)
+def test_der_kalender_gilt_auch_ohne_datum_aus_dem_zaehler(p, stand):
+    """Rest über ein Jahr, ruhender Kessel und fehlender Verlauf."""
+    b = wartung(p, zuletzt="2026-08-01", **stand)
+    assert b.angaben["datum"] == "2027-08-01"
+    assert not {"ruht", "ueber_jahr"} & set(b.angaben)
+
+
+def test_ohne_letzte_wartung_gilt_nur_der_zaehler(p):
+    b = wartung(p)
+    assert b.angaben["datum"] == "2027-02-28"
+    assert b.angaben["ohne_kalender"] is True
+
+
+def test_der_kalender_gilt_auch_ohne_restzaehler(p):
+    b = wartung(p, rest=None, zuletzt="2026-08-01")
+    assert (b.angaben["datum"], b.angaben["grenze"]) == ("2027-08-01", "kalender")
+    assert wartung(p, rest=None).grund == "pflege"
+    assert wartung(p, rest=None, abgestellt=True).grund == "zuletzt"
+
+
+def test_die_frist_nach_der_meldung_geht_dem_kalender_vor(p):
+    b = wartung(p, rest=0.0, zuletzt="2025-01-01", gemeldet="2026-11-01")
+    assert b.angaben["datum"] == "2027-02-01"
+
+
+def test_bei_abgestellter_meldung_zaehlt_nur_der_kalender(p):
+    b = wartung(p, abgestellt=True, zuletzt="2026-10-01", rest=0.0, gemeldet="2026-11-01")
+    assert b.angaben["datum"] == "2027-10-01"
+    assert b.angaben["abgestellt"] is True and "gemeldet" not in b.angaben
+    ohne = wartung(p, abgestellt=True)
+    assert (ohne.status, ohne.grund) == ("braucht_daten", "zuletzt")
+
+
+def test_andere_pflege_kennt_keine_kalendergrenze(p):
+    eintrag = {"rest": 400.0, "verlauf": verlauf(460.0, 4.0, 16), "zuletzt": "2025-01-01"}
+    assert p.befund(zaehler(p), eintrag, HEUTE).angaben["datum"] == "2027-02-28"
+
+
+def austragung(p):
+    return next(x for x in p.PFLEGE[9] if x.art == "ascheaustragung")
+
+
+def ausgetragen(p, tage: int, je_tag: float = 20.0, voll: float = 60.0):
+    """Stündliche Messung über `tage` Tage; der Rest springt bei null auf `voll`."""
+    eintrag, rest = {}, 30.0
+    for tag in range(tage):
+        for _ in range(24):
+            rest -= je_tag / 24
+            rest += voll if rest < 0 else 0.0
+            heute = HEUTE - timedelta(days=tage - 1 - tag)
+            eintrag = p.fortschreiben(eintrag, round(rest, 3), heute, 65535, austragung(p))
+    return eintrag
+
+
+def test_der_verbrauch_zaehlt_ueber_die_austragung_hinweg(p):
+    eintrag = ausgetragen(p, 16)
+    b = p.befund(austragung(p), eintrag, HEUTE)
+    assert b.angaben["kg_je_tag"] == pytest.approx(20.0, abs=0.5)
+    assert b.angaben["rest_kg"] == eintrag["rest"]
+    assert 0 <= b.wert <= 3
+    # Niemand muss etwas tun: kein Hinweis, keine Liste der Erledigungen.
+    assert b.status == "unauffaellig"
+    assert "erledigt" not in eintrag and eintrag["zuletzt"] <= HEUTE.isoformat()
+
+
+def test_die_austragung_sammelt_zuerst(p):
+    assert p.befund(austragung(p), ausgetragen(p, 4), HEUTE).status == "sammelt"
+
+
+def test_im_notbetrieb_gibt_es_kein_datum(p):
+    b = p.befund(austragung(p), ausgetragen(p, 16) | {"gesperrt": True}, HEUTE)
+    assert b.wert is None and b.angaben["gesperrt"] is True
+
+
+def _biowin(lauf, werte):
+    from types import SimpleNamespace
+
+    beschreibungen = [
+        {"oid": f"/1/60/0{a}", "fct_type": 9, "device_id": "bio"}
+        for a in ("/20/63/0", "/43/95/0", "/43/95/0", "/40/28/0", "/2/0/0")
+    ]
+    daten = {"devices": beschreibungen, "oids": {f"/1/60/0{a}": w for a, w in werte.items()}}
+    return SimpleNamespace(data=daten, client=SimpleNamespace(geraeteklasse={}))
+
+
+@pytest.mark.parametrize(("alarm", "schalter"), [("320", "0"), ("324", "1"), ("0", "1")])
+def test_messen_liest_notbetrieb_und_schalter(lauf, alarm, schalter):
+    archiv = load_standalone("befund.archiv").Archiv()
+    c = _biowin(lauf, {"/20/63/0": "900", "/43/95/0": "12", "/40/28/0": schalter, "/2/0/0": alarm})
+    lauf.messen(c, archiv, HEUTE)
+    assert archiv.pflege_eintrag("/1/60/0", "ascheaustragung")["gesperrt"] is (alarm == "320")
+    assert archiv.pflege_eintrag("/1/60/0", "wartung")["abgestellt"] is (schalter == "0")
+
+
+def test_ein_ungelesener_schalter_laesst_den_stand_stehen(lauf):
+    """Nach dem Start fehlt der Wert im ersten Takt; der gemerkte Zustand gilt weiter."""
+    archiv = load_standalone("befund.archiv").Archiv()
+    werte = {"/20/63/0": "900", "/43/95/0": "12"}
+    lauf.messen(_biowin(lauf, werte | {"/40/28/0": "0", "/2/0/0": "320"}), archiv, HEUTE)
+    lauf.messen(_biowin(lauf, werte), archiv, HEUTE)
+    assert archiv.pflege_eintrag("/1/60/0", "wartung")["abgestellt"] is True
+    assert archiv.pflege_eintrag("/1/60/0", "ascheaustragung")["gesperrt"] is True
+
+
+def test_die_frist_beginnt_erst_mit_eingeschalteter_meldung(lauf):
+    archiv = load_standalone("befund.archiv").Archiv()
+    lauf.messen(_biowin(lauf, {"/20/63/0": "0", "/40/28/0": "0"}), archiv, date(2026, 8, 1))
+    assert archiv.pflege_eintrag("/1/60/0", "wartung")["gemeldet"] is None
+    lauf.messen(_biowin(lauf, {"/20/63/0": "0", "/40/28/0": "1"}), archiv, HEUTE)
+    assert archiv.pflege_eintrag("/1/60/0", "wartung")["gemeldet"] == HEUTE.isoformat()
+
+
+def test_austragung_schalter_und_alarmcode_werden_gelesen(lauf):
+    assert lauf.abruf(_biowin(lauf, {})) == {
+        "/1/60/0/43/95/0",
+        "/1/60/0/40/28/0",
+        "/1/60/0/2/0/0",
+    }
+
+
+def test_die_austragung_traegt_nur_den_termin(lauf):
+    c = _biowin(lauf, {})
+    assert [z.pflege.art for z in lauf.ziele_mit_entitaet(c)].count("ascheaustragung") == 1
+    eigene = {k: d for k, d in lauf.kennungen(c).items() if "ascheaustragung" in k}
+    assert eigene == {"bio-befund-pflege-ascheaustragung": "sensor"}

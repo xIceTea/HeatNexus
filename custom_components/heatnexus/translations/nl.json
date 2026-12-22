@@ -847,6 +847,9 @@
       "befund_pflege_wartung": {
         "name": "Onderhoud nodig"
       },
+      "befund_pflege_ascheaustragung": {
+        "name": "Volgende asafvoer"
+      },
       "befund_pflege_asche": {
         "name": "As legen nodig"
       },

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
+from ..client.gemeinsam import alarmcode_stoerung
 from ..error_texts import ist_alarm
 from ..geraete.brenner import BETRIEBSPHASEN
 from .archiv import LAUF_LUECKE, Archiv, zeitpunkt
@@ -30,6 +31,14 @@ GENAU = timedelta(seconds=90)
 FROST_C = 12.0
 # Eigene Rechengrenze, kein Gerätewert: Endet die Modulation so bald nach einer Umstellung, gilt sie als Ursache.
 UMSTELLUNG_WIRKT = timedelta(minutes=5)
+
+
+def haelt_den_brenner_auf(alarm: float | None) -> bool:
+    """Ob der `2/0` Alarmcode den Brenner sperrt oder in den Notbetrieb schickt; „Wartung“ tut das nicht."""
+    if not alarmcode_stoerung(alarm):
+        return False
+    code = int(alarm or 0)
+    return code in NOTBETRIEB or code in BRENNER_GESPERRT or ist_alarm(code)
 
 
 def lauf_luecke(abstand: timedelta) -> timedelta:
@@ -166,8 +175,7 @@ class Verfolger:
         if t.alarm in NOTBETRIEB:
             return "notbetrieb"
         stoerphase = t.brennerphase is not None and t.brennerphase >> 8 == STOERUNG_BYTE
-        gesperrt = t.alarm and (t.alarm in BRENNER_GESPERRT or ist_alarm(t.alarm))
-        if stoerphase or (gesperrt and t.alarm != self._alarm):
+        if stoerphase or (t.alarm != self._alarm and haelt_den_brenner_auf(t.alarm)):
             return "stoerung"
         return None
 

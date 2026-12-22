@@ -61,6 +61,7 @@ const TITEL = {
   pflege_hauptreinigung: "Hauptreinigung",
   pflege_wartung: "Wartung",
   pflege_asche: "Asche entleeren",
+  pflege_ascheaustragung: "Ascheaustragung",
   pflege_jahresreinigung: "Jahresreinigung",
   pflege_kaminkehrer: "Kaminkehrer",
   pflege_verdampfer: "Verdampfer zuletzt gereinigt",
@@ -85,6 +86,12 @@ const HILFE_WAERMEPUMPE =
 
 const HILFE_PFLEGE =
   "Das Datum schätzt, wann die nächste Pflege fällig ist. Die Steuerung zählt dafür die Betriebsstunden herunter. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Springt der Zähler nach oben, gilt die Pflege als erledigt. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
+
+const HILFE_WARTUNG =
+  "Fällig ist die Wartung, wenn der Zähler der Steuerung abläuft, spätestens zwölf Monate nach der letzten. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Steht auf der Prüfplakette ein früheres Datum, gilt dieses. Springt der Zähler nach oben, gilt die Wartung als erledigt.";
+
+const HILFE_ASCHEAUSTRAGUNG =
+  "Der Kessel trägt die Asche nach einer festen Brennstoffmenge selbst aus, du musst nichts tun. Das Datum folgt aus dem Verbrauch der letzten 14 Tage.";
 
 // Reinigung einer Wärmequelle nach Betriebsstunden, die HeatNexus selbst zählt.
 const HILFE_LAUFZEIT =
@@ -123,8 +130,9 @@ const HILFE = {
     "Die Karte zeigt, wie viel Wärme die Anlage je Gradtag erzeugt. Das Wetter ist damit herausgerechnet, und Jahre lassen sich vergleichen. Steigt der Wert bei gleicher Nutzung, braucht das Haus mehr Wärme als im Vorjahr. Er gilt für die ganze Anlage.",
   pflege_reinigung: HILFE_PFLEGE,
   pflege_hauptreinigung: HILFE_PFLEGE,
-  pflege_wartung: HILFE_PFLEGE,
+  pflege_wartung: HILFE_WARTUNG,
   pflege_asche: HILFE_PFLEGE,
+  pflege_ascheaustragung: HILFE_ASCHEAUSTRAGUNG,
   pflege_jahresreinigung: HILFE_PFLEGE,
   pflege_kaminkehrer: HILFE_KAMINKEHRER,
   pflege_verdampfer: HILFE_VERDAMPFER,
@@ -649,6 +657,7 @@ export const BefundMixin = (Basis) =>
       if (b.grund === "pflege") return this._t("Die Steuerung meldet keinen Restwert.");
       if (b.grund === "zuletzt") return this._t("Dafür fehlt das Datum der letzten Pflege. Es lässt sich hier nachtragen.");
       if ((b.angaben || {}).gereinigt_am) return "";
+      if (a.gesperrt) return this._t("Im Notbetrieb trägt der Kessel keine Asche aus.");
       if ((b.angaben || {}).ueber_jahr) return this._t("Fällig in mehr als einem Jahr.");
       if ((b.angaben || {}).ruht) return this._t("Der Kessel läuft kaum. Das Datum erscheint in der Heizzeit.");
       return this._t("Sammelt noch Tage.");
@@ -666,7 +675,7 @@ export const BefundMixin = (Basis) =>
         return this._tMit("zuletzt am {datum}", { datum: kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) });
       }
       if (b.art.startsWith("pflege_")) {
-        return a.datum ? this._tMit("fällig etwa am {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : "";
+        return a.datum ? this._tMit(b.art === "pflege_ascheaustragung" ? "etwa am {datum}" : "fällig etwa am {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : "";
       }
       if (b.art === "heizgrenze") return this._befundUrteil(b);
       if (b.art === "pufferlage") {
@@ -724,8 +733,10 @@ export const BefundMixin = (Basis) =>
         [a.rest_h, a.laufzeit ? "Rest nach gezählter Laufzeit" : "Rest laut Steuerung", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
         [a.laufzeit ? a.intervall_h : null, "Reinigung alle", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
         [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
+        [a.rest_kg, "Brennstoff bis zur Austragung", (w) => `${this._befundZahl(w)}\u202fkg`],
+        [a.kg_je_tag, "Verbrauch je Tag", (w) => `${this._befundZahl(w)}\u202fkg`],
         // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.
-        [a.zuletzt && !(a.erledigt || []).length ? kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) : null, "Zuletzt erledigt", (w) => w],
+        [a.zuletzt && !(a.erledigt || []).length ? kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) : null, a.rest_kg === undefined ? "Zuletzt erledigt" : "Zuletzt ausgetragen", (w) => w],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
@@ -748,6 +759,10 @@ export const BefundMixin = (Basis) =>
     /** Worauf die Vorschau von Pflege und Brennstoff beruht, als leiser Satz unter der Tabelle. */
     _befundVorschau(b) {
       const a = b.angaben || {};
+      if (a.grenze === "kalender") {
+        return knoten("div", "befund-leise", this._t(a.abgestellt ? "An der Steuerung ist die Wartungsmeldung ausgeschaltet (Wartung Aus/Ein). Der Termin liegt zwölf Monate nach der letzten Wartung." : "Der Termin liegt zwölf Monate nach der letzten Wartung."));
+      }
+      if (a.ohne_kalender) return knoten("div", "befund-leise", this._t("Trage die letzte Wartung ein. Dann steht hier spätestens der Tag zwölf Monate danach."));
       if (!(b.art.startsWith("pflege_") || b.art === "brennstoff") || a.vorjahr === undefined || a.vorjahr === null) return null;
       // Ohne Datum gibt es keine Vorschau; ein leeres Lager hat keine.
       if (!(a.datum || a.ueber_jahr) || a.leer) return null;

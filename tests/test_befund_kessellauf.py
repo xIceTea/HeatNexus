@@ -325,3 +325,12 @@ def test_der_laufende_lauf_ist_lesbar_bis_die_steuerung_schweigt(ablauf):
     assert ablauf.archiv.laufender(K, ablauf.zeit + timedelta(hours=1), luecke) is None
     ablauf.phase(AUSBRAND, 5).phase(STANDBY, 1)
     assert ablauf.archiv.laufender(K, ablauf.zeit, luecke) is None
+
+
+@pytest.mark.parametrize(
+    ("code", "erwartet"),
+    [(None, False), (0, False), (65535, False), (324.0, False), (320.0, True), (129.0, True)],
+)
+def test_nur_sperrende_meldungen_halten_den_brenner_auf(module, code, erwartet):
+    """Ein Tag mit der Meldung „Wartung“ zählt zur Laufzeit je Start."""
+    assert module[1].haelt_den_brenner_auf(code) is erwartet

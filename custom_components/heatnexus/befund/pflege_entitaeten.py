@@ -89,11 +89,14 @@ class PflegeTermin(_Pflege, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         b = self._befund
         a = b.get("angaben") or {}
+        selbst = self._ziel.pflege.weise == pflege.SELBST
+        felder = ("rest_kg", "kg_je_tag") if selbst else ("rest_h", "abnahme_je_tag")
+        if self._ziel.pflege.turnus_monate:
+            felder += ("grenze",)
         return {
             "status": b.get("status"),
             "verlaesslichkeit": b.get("stufe"),
-            "rest_h": a.get("rest_h"),
-            "abnahme_je_tag": a.get("abnahme_je_tag"),
+            **{feld: a.get(feld) for feld in felder},
             "zuletzt": a.get("zuletzt"),
         }
 
@@ -191,9 +194,13 @@ def anmelden_sensor(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCal
 
 @callback
 def anmelden_datum(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
-    """Je Pflege ein Datum der letzten Erledigung."""
+    """Je Pflege ein Datum der letzten Erledigung; was der Kessel selbst erledigt, trägt niemand ein."""
     je_ziel_anmelden(
-        hass, entry, add, ziele_mit_entitaet, lambda s, z: [PflegeZuletzt(s.anlage_id, z)]
+        hass,
+        entry,
+        add,
+        ziele_mit_entitaet,
+        lambda s, z: [PflegeZuletzt(s.anlage_id, z)] if z.pflege.weise != pflege.SELBST else [],
     )
 
 

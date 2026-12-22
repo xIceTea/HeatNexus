@@ -9,7 +9,10 @@ from typing import Any
 from ..helpers import geraeteklassen, get_oid_value
 from . import entitaetskennung, pflege, quellenziele
 from .auswertung import Pflegegeraet
+from .kessellauf import NOTBETRIEB
 from .pflegeziele import Ziel, ziele
+
+ALARMCODE = "/2/0/0"
 
 
 def beschreibungen(coordinator: Any) -> list[dict[str, Any]]:
@@ -39,7 +42,21 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
             continue
         alt = archiv.pflege_eintrag(z.prefix, z.pflege.art)
         neu = pflege.fortschreiben(alt, wert, heute, z.max_feld, z.pflege)
+        if z.pflege.weise == pflege.SELBST:
+            _merken(neu, "gesperrt", get_oid_value(coordinator, ALARMCODE, z.prefix), NOTBETRIEB)
+        if z.pflege.schalter:
+            schalter = get_oid_value(coordinator, z.pflege.schalter, z.prefix)
+            _merken(neu, "abgestellt", schalter, (0,))
+            if neu.get("abgestellt"):
+                # Ohne Meldung läuft keine Frist; nach dem Einschalten zählt sie ab dem neuen Tag.
+                neu["gemeldet"] = None
         archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
+
+
+def _merken(eintrag: dict[str, Any], feld: str, wert: Any, treffer: Any) -> None:
+    """Einen Zustand festhalten; solange nichts gelesen ist, etwa nach dem Start, gilt der alte."""
+    if wert is not None:
+        eintrag[feld] = wert in treffer
 
 
 def laufzeit_zaehlen(
@@ -80,15 +97,19 @@ def _ereignis_messen(archiv: Any, z: Any, wert: Any, heute: date) -> None:
 
 
 def abruf(coordinator: Any) -> set[str]:
-    """Die Adressen der Ereignisse, etwa die Betriebsart; gelesen auch ohne aktivierte Entität.
+    """Was die Pflege auch ohne aktivierte Entität liest: Ereignisse, Ascheaustragung, Schalter.
 
-    Die Restzähler behalten den Takt ihrer Entitäten.
+    Die übrigen Restzähler behalten den Takt ihrer Entitäten.
     """
-    return {
-        f"{z.prefix}{z.pflege.adresse}"
-        for z in pflegeziele_von(coordinator)
-        if z.pflege.adresse and z.pflege.weise == pflege.EREIGNIS
-    }
+    adressen: set[str] = set()
+    for z in pflegeziele_von(coordinator):
+        if z.pflege.weise in (pflege.EREIGNIS, pflege.SELBST):
+            adressen.add(f"{z.prefix}{z.pflege.adresse}")
+        if z.pflege.weise == pflege.SELBST:
+            adressen.add(f"{z.prefix}{ALARMCODE}")
+        if z.pflege.schalter:
+            adressen.add(f"{z.prefix}{z.pflege.schalter}")
+    return {a for a in adressen if beschrieben(coordinator, a)}
 
 
 def ziele_mit_entitaet(coordinator: Any) -> list[Ziel]:
@@ -134,7 +155,7 @@ def offen(
     return [
         (z, entitaet_von(z.device_id, z.pflege.adresse) if z.pflege.adresse else None)
         for z in pflegeziele_von(coordinator)
-        if z.pflege.weise != pflege.EREIGNIS
+        if z.pflege.weise not in (pflege.EREIGNIS, pflege.SELBST)
         and "erledigt" not in archiv.pflege_eintrag(z.prefix, z.pflege.art)
     ]
 
