@@ -996,7 +996,7 @@ def abruf(aufteilung, tmp_path_factory) -> dict:
         "Schongang am Touch: Laufzeit, Abstände, Zähler, Datum, Tabelle",
         "Standard ohne Touch: kein Protokoll, Abstände in Minuten",
         "Menüansicht: Öffnungen heute am Touch und an anderen Steuerungen",
-        "Modbus TCP: Zahl der Werte, Ausfall, ohne Haken keine Zeile",
+        "Modbus TCP: Zahl der Werte, Ausfall, Hinweis je Grund, sonst keine Zeile",
         "Hinweis erreicht: Abzeichen, Meldung mit Weg, Punkt am Reiter",
         "dringend: Abzeichen, Meldung, Balken voll",
         "Standard am Touch: Meldung nennt den Schongang",

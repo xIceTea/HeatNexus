@@ -239,14 +239,17 @@ class TransportMixin:
         # cp850 bildet jedes Byte ab, die Liste ist also nie leer.
         return max(deutungen, key=lambda text: sum(z in cls._UMLAUTE for z in text))
 
-    async def _get(self, url: str, semaphore=None):
+    async def _get(self, url: str, semaphore=None, frist: float | None = None):
         """GET auf die Anlage; gibt (json_oder_None, status) zurück.
 
         Gemessen wird die reine Antwortzeit der Anlage – **innerhalb** der
         Warteschlange. Wird die Wartezeit mitgezählt, misst man bei drei
         gleichzeitigen Anfragen und zweihundert Aufträgen nur noch die eigene
         Warteschlange und hält eine schnelle Anlage für langsam.
+
+        `frist` (s) ersetzt das Zeitfenster der Sitzung und beginnt ebenfalls erst nach dem Warten.
         """
+        eigene = {"timeout": aiohttp.ClientTimeout(total=frist)} if frist else {}
         self.request_count += 1
         angefragt = time.monotonic()
         async with semaphore or self._semaphore:
@@ -257,7 +260,7 @@ class TransportMixin:
             status: int | None = None
             abgebrochen = False
             try:
-                async with self._session.request("GET", url) as ret:
+                async with self._session.request("GET", url, **eigene) as ret:
                     raw = await ret.read()
                     status = ret.status
             except asyncio.CancelledError:

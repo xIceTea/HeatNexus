@@ -42,6 +42,7 @@ def faelle() -> list[str]:
         "Betriebsphase: gesperrt in der Farbe der Plakette",
         "Betriebsphase: im Betrieb grün",
         "Betriebsphase: nur an der Phase des Kessels",
+        "Leerer Reiter: Karte trägt seinen Namen",
     ],
 )
 def test_fall(faelle: list[str], fall: str) -> None:
