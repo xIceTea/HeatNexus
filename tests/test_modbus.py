@@ -126,7 +126,7 @@ class Anlage:
         rest: dict[str, object] | None = None,
         client=None,
     ) -> None:
-        """Register und REST-Werte vorgeben; REST ohne Vorgabe liefert „1.0“, ``None`` heißt „-.-“."""
+        """Register und REST-Werte vorgeben; REST ohne Vorgabe liefert „1.0“, ``None`` heißt „-.-“, ein Fehler fliegt."""
         from custom_components.heatnexus.client import WindhagerHttpClient
 
         self.offen.append(self)
@@ -163,6 +163,8 @@ class Anlage:
             oid = url.split("/api/1.0/datapoint", 1)[1]
             self.rest_gelesen.append(oid)
             wert = self.rest.get(oid, "1.0")
+            if isinstance(wert, Exception):
+                raise wert
             return ({"value": wert}, 200) if wert is not None else ({"value": "-.-"}, 200)
 
         c._get = _get
@@ -600,6 +602,22 @@ async def test_gegenprobe_vergleicht_istwerte_ueber_beide_wege(modbus, woerter, 
     assert await a.lesen(VORLAUF) == ("32.5" if dieselbe else "32.4")
     assert a.c.modbus_zustand()["grund"] == (None if dieselbe else "weiterleitung")
     assert a.verbindung.verbunden is dieselbe
+
+
+async def test_gegenprobe_bleibt_offen_wenn_http_nicht_antwortet(modbus, monkeypatch):
+    """Ohne Vergleich gilt die Anlage nicht als dieselbe; der nächste Aufbau prüft neu."""
+    fremd = dict(zip(ISTWERTE.values(), (195, 312, 480), strict=True))
+    a = Anlage(modbus, {2108: 325, **fremd}, rest={VORLAUF: "32.4"})
+    a.rest |= dict.fromkeys(ISTWERTE, TimeoutError())
+    a.c.modbus_typen["/1/15/0/0/2/0"] = 13
+    a.weg.geprueft = False
+    assert await a.lesen(VORLAUF) == "32.4"
+    assert a.c.modbus_zustand()["grund"] == "nicht_lesbar"
+    a.rest |= dict(zip(ISTWERTE, ("22.0", "45.0", "50.0"), strict=True))
+    jetzt = time.monotonic()
+    monkeypatch.setattr(modbus, "_uhr", lambda: jetzt + modbus.NEUVERSUCH_S + 1)
+    assert await a.lesen(VORLAUF) == "32.4"
+    assert a.c.modbus_zustand()["grund"] == "weiterleitung"
 
 
 async def test_gegenprobe_laeuft_nur_beim_ersten_verbinden(modbus, monkeypatch):

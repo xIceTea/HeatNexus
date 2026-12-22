@@ -564,19 +564,23 @@ class ModbusMixin:
             weg.zaehler["verbindungsfehler"] += 1
             return PORT_ZU if weg.laeuft and not weg.stand else NICHT_ERREICHBAR
         try:
-            weg.geprueft = weg.geprueft or await self._modbus_gegenprobe(weg)
+            dieselbe = weg.geprueft or await self._modbus_gegenprobe(weg)
         except (ModbusVerbindungsfehler, ModbusZeitueberschreitung) as fehler:
             _LOGGER.debug("%s: Modbus-Gegenprobe abgebrochen: %s", self.host, fehler)
             return NICHT_ERREICHBAR
-        return None if weg.geprueft else WEITERLEITUNG
+        if dieselbe is None:
+            return NICHT_LESBAR
+        weg.geprueft = dieselbe
+        return None if dieselbe else WEITERLEITUNG
 
-    async def _modbus_gegenprobe(self, weg: ModbusWeg) -> bool:
+    async def _modbus_gegenprobe(self, weg: ModbusWeg) -> bool | None:
         """Einmal je Port einige Istwerte über beide Wege lesen, ob dasselbe Touch antwortet.
 
         Ein Router kann HTTP und Modbus zu zwei Anlagen leiten. Sollwerte stehen dort oft gleich;
         weicht die Mehrheit der Istwerte ab, ist es eine andere. Unter zwei Werten gilt sie als dieselbe.
+        Antwortet HTTP nicht, bleibt es offen (``None``); der nächste Aufbau prüft neu.
         """
-        gleich = verglichen = 0
+        gleich = verglichen = gescheitert = 0
         for oid in sorted(self.modbus_typen):
             z = self._modbus_ziel(oid)
             if z is None or z[0] not in weg.basen or oid.split("/")[4] != "0":
@@ -587,6 +591,11 @@ class ModbusMixin:
             except ModbusAusnahme:
                 continue
             _, wert = await self._fetch_oid_rest(oid)
+            if wert is FEHLGESCHLAGEN:
+                gescheitert += 1
+                if gescheitert == GEGENPROBE_WERTE:
+                    break
+                continue
             if (ueber_rest := endliche_zahl(wert)) is None:
                 continue
             ueber_modbus = float(als_text(wort, stellen, vorzeichen, woerter))
@@ -594,7 +603,9 @@ class ModbusMixin:
             gleich += abs(ueber_modbus - ueber_rest) <= GEGENPROBE_SPIEL
             if verglichen == GEGENPROBE_WERTE:
                 break
-        return verglichen < 2 or 2 * gleich >= verglichen
+        if verglichen < 2:
+            return None if gescheitert else True
+        return 2 * gleich >= verglichen
 
     async def _modbus_ausnahme(
         self, weg: ModbusWeg, oid: str, knoten: str, ausnahme: ModbusAusnahme
