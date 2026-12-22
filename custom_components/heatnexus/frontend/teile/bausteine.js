@@ -348,6 +348,14 @@ export const BausteineMixin = (Basis) =>
       return lagen;
     }
 
+    /** Rollt die Seite an den Anfang; `false`, wenn sie schon oben steht. */
+    _nachOben() {
+      const lagen = this._scrollLagen();
+      const ruhig = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      lagen.forEach(([element]) => element.scrollTo({ top: 0, behavior: ruhig ? "auto" : "smooth" }));
+      return lagen.length > 0;
+    }
+
     /** Schließt alle offenen Fenster, zuletzt geöffnetes zuerst; der Abbau der Oberfläche ruft es. */
     _dialogeSchliessen() {
       const stapel = this._dialogStapel || [];
