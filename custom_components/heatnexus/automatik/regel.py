@@ -171,7 +171,7 @@ class Lage:
     modell_freigegeben: bool = False
     # Seit wann der Kessel ohne Puffer brennt; mit Puffer, ohne Brand oder ungelesen `None`.
     brand_seit: datetime | None = None
-    # Raumfühler mit `3/7` Kompensation über 0: Sie verstärkt jede Absenkung am Vorlauf.
+    # Raumfühler mit `3/7` Kompensation über 0 oder ungelesen: Sie verstärkt jede Absenkung am Vorlauf.
     raumeinfluss: bool = False
 
     @property
@@ -227,7 +227,7 @@ class Entscheidung:
     aktionen: tuple[Aktion, ...]
     begruendung: str
     gedaechtnis: Gedaechtnis
-    # Der Eingriff, der erst nach dem laufenden Brand beginnt.
+    # Der Eingriff, der erst nach dem laufenden Brand beginnt; Rückkehr und Verlängern stehen daneben.
     wartet: Zustand | None = None
 
 
@@ -1206,9 +1206,9 @@ def _vorausschau(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
 
 
 _NACH_DEM_BRAND = {
-    Zustand.NUR_WW: "Der Kessel brennt ohne Puffer – nur Warmwasser beginnt nach dem Brennerlauf.",
-    Zustand.HEIZPAUSE: "Der Kessel brennt ohne Puffer – Heizpause beginnt nach dem Brennerlauf.",
-    Zustand.SONNENTAG: "Der Kessel brennt ohne Puffer – Absenkung beginnt nach dem Brennerlauf.",
+    Zustand.NUR_WW: "Der Kessel brennt ohne Puffer – nur Warmwasser kommt erst nach dem Brennerlauf in Frage.",
+    Zustand.HEIZPAUSE: "Der Kessel brennt ohne Puffer – Heizpause kommt erst nach dem Brennerlauf in Frage.",
+    Zustand.SONNENTAG: "Der Kessel brennt ohne Puffer – Absenkung kommt erst nach dem Brennerlauf in Frage.",
 }
 
 
@@ -1228,20 +1228,28 @@ def _kuerzt_brand(lage: Lage, g: Gedaechtnis, e: Entscheidung) -> bool:
     return False
 
 
+def _beginnt(g: Gedaechtnis, e: Entscheidung) -> bool:
+    """Ob ein neuer Eingriff begänne; Rückkehr, Verlängern und Erneuern gehören zum laufenden."""
+    laufend = ZUSTAND_JE_ART.get(g.absenkung_art)
+    return bool(e.aktionen) and e.zustand not in (Zustand.PROGRAMM, laufend)
+
+
 def _eingriffe(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung:
-    """Der erste passende Eingriff; was den Brand kürzte, wartet, und die nächste Stufe gilt."""
+    """Der erste passende Eingriff; wartet einer auf das Ende des Brands, beginnt kein anderer."""
     wartet = None
     for pruefung in (_saison, _vorausschau, _heizpause, _abwesenheit, _sonnentag):
         if (ergebnis := pruefung(lage, g, soll, w)) is None:
             continue
-        if not _kuerzt_brand(lage, g, ergebnis):
+        if _kuerzt_brand(lage, g, ergebnis):
+            wartet = wartet or ergebnis.zustand
+        elif wartet is None or not _beginnt(g, ergebnis):
             break
-        wartet = wartet or ergebnis.zustand
     else:
         ergebnis = _programm(lage, g)
-    if wartet is None or ergebnis.aktionen:
+    if wartet is None:
         return ergebnis
-    return replace(ergebnis, begruendung=_NACH_DEM_BRAND[wartet], wartet=wartet)
+    text = ergebnis.begruendung if ergebnis.aktionen else _NACH_DEM_BRAND[wartet]
+    return replace(ergebnis, begruendung=text, wartet=wartet)
 
 
 def nur_ww_in_reichweite(lage: Lage, g: Gedaechtnis, werte: Werte) -> bool:

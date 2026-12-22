@@ -158,7 +158,7 @@ def _messen(
         Bewertung("abwesend", lage.abwesend),
         Bewertung("hausmodell", lage.modell_freigegeben),
         Bewertung("sperre", g.pause_sperre != lage.jetzt.date().isoformat()),
-        Bewertung("brand", not wartet),
+        *([] if lage.brand_seit is None else [Bewertung("brand", not wartet)]),
     ]
 
 
@@ -183,7 +183,7 @@ def bewerten(
     """Alle Bewertungen eines Laufs; `entscheidend` markiert, was den Zustand trägt oder verhindert.
 
     `anlass` ist der Name, den die Regel im Gedächtnis des Kandidaten vermerkt (`regel.anlass`); `wartet`
-    sagt, ob ein Eingriff auf das Ende des Brands wartet.
+    sagt, ob ein Eingriff auf das Ende des Brands wartet. „brand“ steht nur bei einem Brand ohne Puffer.
     """
     liste = _messen(lage, g, w, zustand, wartet)
     if (tragend := TRAGEND.get(zustand)) is not None:

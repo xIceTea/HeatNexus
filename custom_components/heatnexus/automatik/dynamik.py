@@ -137,11 +137,12 @@ def stabilisieren(
     """Den Kandidaten der Regel gelten lassen oder den laufenden Zustand halten."""
     jetzt, halten = lage.jetzt, verlauf.halten_bis
     vorher = laufend(alt, jetzt)
-    if kandidat.wartet is not None and takt:
-        return Ergebnis(kandidat, _wartend(kandidat, verlauf, jetzt, w))
     if not kandidat.aktionen or kandidat.zustand is vorher:
+        if takt and kandidat.wartet is not None:
+            return Ergebnis(kandidat, _wartend(kandidat, verlauf, jetzt, w))
         return Ergebnis(kandidat, Verlauf(halten_bis=halten) if takt else verlauf)
-    if erzwingen or _dringend(kandidat, vorher, lage, alt, w):
+    # Neben einem wartenden Eingriff gilt ein Ende sofort; mit jedem Brennerlauf zählte es sonst neu.
+    if erzwingen or kandidat.wartet is not None or _dringend(kandidat, vorher, lage, alt, w):
         return _gilt(kandidat, jetzt, w)
     noetig = w.beginn_laeufe if kandidat.zustand in EINGRIFFE else w.ende_laeufe
     if halten is not None and jetzt < halten:

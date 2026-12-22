@@ -602,10 +602,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return
         await self._messwoche_wechseln(jetzt)
         lage = self._handeingriff_pruefen(lage, jetzt)
-        if bestaetigung:
-            # Die Bestätigung ist die Entscheidung des Nutzers; sie wartet nicht auf das Ende des Brands.
-            lage = replace(lage, brand_seit=None)
-        kandidat = regel.entscheiden(lage, self.gedaechtnis, self.werte)
+        kandidat = self._kandidat(lage, bestaetigung)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
         halten_vorher = self.stabil.halten_bis
         sofort = bestaetigt or self._rueckkehr_nach_dem_start(kandidat)
@@ -626,6 +623,15 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ueberholt = self._empfehlung_ueberholt(kandidat, takt)
         self._empfehlung_pruefen(jetzt, entscheidung, ueberholt, angenommen, bestaetigt)
         self._setzen(entscheidung.zustand, entscheidung.begruendung)
+
+    def _kandidat(self, lage: regel.Lage, bestaetigung: bool) -> regel.Entscheidung:
+        """Was die Regel will; offen empfohlen oder heute verworfen wartet es nicht auf den Brand."""
+        kandidat = regel.entscheiden(lage, self.gedaechtnis, self.werte)
+        ende = bool(kandidat.aktionen) and not braucht_bestaetigung(kandidat.aktionen)
+        if kandidat.wartet is None or (ende and not bestaetigung):
+            return kandidat
+        sofort = regel.entscheiden(replace(lage, brand_seit=None), self.gedaechtnis, self.werte)
+        return sofort if self._schon_empfohlen(sofort, lage.jetzt) else kandidat
 
     def _rueckkehr_nach_dem_start(self, kandidat: regel.Entscheidung) -> bool:
         """Im ersten Lauf nach dem Start gilt die Rückkehr aus nur Warmwasser sofort, ohne Takte zu zählen."""
@@ -703,8 +709,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _empfehlung_ueberholt(self, kandidat: regel.Entscheidung, takt: bool) -> bool:
         """Will die Regel `ende_laeufe` Takte lang etwas anderes, ist die Empfehlung überholt."""
-        gewollt = kandidat.wartet or kandidat.zustand
-        if self.empfehlung is None or gewollt.value == self.empfehlung["zustand"]:
+        if self.empfehlung is None or kandidat.zustand.value == self.empfehlung["zustand"]:
             self._empfehlung_weg = 0
             return False
         if takt:

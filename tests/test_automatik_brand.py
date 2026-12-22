@@ -52,8 +52,8 @@ def arten(e):
 @pytest.mark.parametrize(
     ("felder", "art", "text"),
     [
-        (MILD, "nur_ww", "nur Warmwasser beginnt nach dem Brennerlauf"),
-        (PAUSE, "pause", "Heizpause beginnt nach dem Brennerlauf"),
+        (MILD, "nur_ww", "nur Warmwasser kommt erst nach dem Brennerlauf in Frage"),
+        (PAUSE, "pause", "Heizpause kommt erst nach dem Brennerlauf in Frage"),
     ],
 )
 def test_im_brand_ohne_puffer_wartet_der_beginn(m, w, felder, art, text):
@@ -84,9 +84,60 @@ def test_kleine_absenkung_beginnt_auch_im_brand(m, w):
     assert (e.zustand, arten(e)) == (m.Zustand.SONNENTAG, ["absenken"])
 
 
-def test_waehrend_die_heizpause_wartet_gilt_die_kleine_absenkung(m, w):
-    e = m.entscheiden(lage(m, **{**PAUSE, "sonnenquote": 78.0}, **BRENNT), m.Gedaechtnis(), w)
-    assert (e.zustand, arten(e), e.wartet) == (m.Zustand.SONNENTAG, ["absenken"], None)
+@pytest.mark.parametrize(
+    ("felder", "wartet"),
+    [
+        ({**PAUSE, "sonnenquote": 78.0}, "HEIZPAUSE"),
+        ({**MILD, "sonnenquote": 78.0}, "NUR_WW"),
+        ({**MILD, "abwesend": True}, "NUR_WW"),
+    ],
+)
+def test_waehrend_einer_wartet_beginnt_kein_anderer_eingriff(m, w, felder, wartet):
+    """Sonst wechselte der Kandidat mit jedem Brennerlauf."""
+    e = m.entscheiden(lage(m, **felder, **BRENNT), m.Gedaechtnis(), w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
+    assert e.wartet == m.Zustand[wartet]
+
+
+def _abgelaufen(m, art, **felder):
+    """Eine eigene Absenkung, deren Vorgabe gerade ablief."""
+    return m.Gedaechtnis(
+        absenkung_art=art,
+        absenkung_von=MORGEN - timedelta(hours=6),
+        absenkung_bis=MORGEN - timedelta(minutes=1),
+        absenkung_basis=21.0,
+        absenkung_soll=19.5,
+        **felder,
+    )
+
+
+def test_verlaengern_laeuft_neben_einem_wartenden_eingriff(m, d, w):
+    """Die Vorgabe wird erneuert, und die Takte des wartenden Eingriffs zählen weiter."""
+    sonne = _abgelaufen(m, m.SONNE, absenkung_ziel=UNTERGANG)
+    for alt, felder in ((sonne, PAUSE), (_abgelaufen(m, m.ABWESEND), {**MILD, "abwesend": True})):
+        stand = lage(m, **felder, **BRENNT)
+        kandidat = m.entscheiden(stand, alt, w)
+        assert arten(kandidat) == ["absenken"]
+        assert kandidat.wartet in (m.Zustand.HEIZPAUSE, m.Zustand.NUR_WW)
+        ergebnis = d.stabilisieren(kandidat, alt, d.Verlauf(), stand, w, takt=True)
+        assert arten(ergebnis.entscheidung) == ["absenken"]
+        assert (ergebnis.verlauf.kandidat, ergebnis.verlauf.zaehler) == (kandidat.wartet, 1)
+
+
+def test_ende_ohne_fremdwaerme_gilt_neben_einem_wartenden_eingriff_sofort(m, d, w):
+    alt = m.Gedaechtnis(
+        absenkung_art=m.SONNE,
+        absenkung_von=MORGEN - timedelta(hours=5),
+        absenkung_bis=MORGEN + timedelta(hours=1),
+        absenkung_basis=21.0,
+        absenkung_soll=19.5,
+        absenkung_anlass=m.ANLASS_VORRANG,
+    )
+    stand = lage(m, **PAUSE, **BRENNT, vorrang_minuten=0.0)
+    kandidat = m.entscheiden(stand, alt, w)
+    assert (arten(kandidat), kandidat.wartet) == (["absenkung_ende"], m.Zustand.HEIZPAUSE)
+    ergebnis = d.stabilisieren(kandidat, alt, d.Verlauf(), stand, w, takt=True)
+    assert arten(ergebnis.entscheidung) == ["absenkung_ende"]
 
 
 @pytest.mark.parametrize("anlass", [{}, {"vorrang_laeuft": True, "sonnenquote": 0.0}])
@@ -178,6 +229,24 @@ def test_die_ruhe_zaehlt_im_brand_weiter(m, d, w):
     assert arten(ergebnis.entscheidung) == ["nur_ww"]
 
 
+@pytest.mark.parametrize("beginn_im_brand", [True, False])
+def test_kurze_laeufe_und_kurze_pausen_halten_nichts_dauerhaft_auf(m, d, w, beginn_im_brand):
+    """10 min Brand, 10 min Pause, Takt 5 min: Nur Warmwasser beginnt, und zwar in einer Pause."""
+    alt, verlauf, brand = m.Gedaechtnis(), d.Verlauf(), None
+    for nr in range(12):
+        jetzt = MORGEN + timedelta(minutes=5 * nr)
+        brennt = (nr // 2 % 2 == 0) is beginn_im_brand
+        brand = (brand or jetzt) if brennt else None
+        stand = lage(m, **{**MILD, "sonnenquote": 78.0}, jetzt=jetzt, brand_seit=brand)
+        ergebnis = d.stabilisieren(m.entscheiden(stand, alt, w), alt, verlauf, stand, w, takt=True)
+        verlauf = ergebnis.verlauf
+        if ergebnis.entscheidung.aktionen:
+            break
+    assert arten(ergebnis.entscheidung) == ["nur_ww"]
+    assert not brennt
+    assert nr <= 5
+
+
 def test_der_wartegrund_ist_die_entscheidende_bewertung(m, w):
     b = load_standalone("automatik.bewertung")
     stand = lage(m, **MILD, **BRENNT)
@@ -188,9 +257,37 @@ def test_der_wartegrund_ist_die_entscheidende_bewertung(m, w):
     assert next(x for x in ruhig if x.name == "brand").erfuellt is True
 
 
+def test_ohne_brand_gibt_es_keine_bewertung_dazu(m, w):
+    b = load_standalone("automatik.bewertung")
+    stand = lage(m, **MILD)
+    assert "brand" not in {
+        x.name for x in b.bewerten(stand, m.Gedaechtnis(), w, m.Zustand.PROGRAMM)
+    }
+
+
+def test_der_regellauf_vermerkt_das_warten_aber_nicht_jeden_brand(m, w):
+    b, r = load_standalone("automatik.bewertung"), load_standalone("automatik.regellauf")
+    lauf = r.Regellauf()
+
+    def takt(brand, wartet):
+        stand = lage(m, **MILD, **brand)
+        liste = b.bewerten(stand, m.Gedaechtnis(), w, m.Zustand.PROGRAMM, wartet=wartet)
+        p = m.Zustand.PROGRAMM
+        return lauf.eintragen(r.eintrag(MORGEN, p, p, None, "bleibt", liste))
+
+    assert takt({}, False)
+    assert not takt(BRENNT, False)
+    assert not takt({}, False)
+    assert takt(BRENNT, True)
+    (marke,) = lauf.liste(MORGEN)[0]["bewertungen"]
+    assert (marke["name"], marke["erfuellt"]) == ("brand", False)
+
+
 # --- Anlage lesen ------------------------------------------------------------
 KESSEL = "/1/60/0"
 PHASE, ZUSTAND = f"{KESSEL}/2/1/0", f"{KESSEL}/20/108/0"
+KOMPENSATION = f"{ha.PREFIX}/3/7/0"
+NUR_WW_AN = (f"{ha.PREFIX}/3/50/0", "6")
 JETZT = datetime(2026, 10, 16, 9, 0, tzinfo=UTC)
 
 
@@ -225,9 +322,13 @@ def _anlage(phase="8", *, zustand=None, alter=timedelta(minutes=1), puffer=None,
     ],
 )
 def test_brand_aus_der_quelle_von_brenner_in_betrieb(felder, brennt):
+    """Brennt er, beginnt ein Brand; aus endet er; ungelesen bleibt der bisherige."""
     from custom_components.heatnexus.automatik import brand
 
-    assert brand.brennt(_anlage(**felder), JETZT) is brennt
+    anlage = _anlage(**felder)
+    bisher = brand.Brand(JETZT - timedelta(minutes=40), JETZT + timedelta(minutes=10))
+    assert (brand.verfolgen(anlage, None, JETZT) is not None) is (brennt is True)
+    assert (brand.verfolgen(anlage, bisher, JETZT) is not None) is (brennt is not False)
 
 
 @requires_ha()
@@ -238,17 +339,38 @@ def test_mit_puffer_an_der_steuerung_wartet_nichts(adresse, fct):
     from custom_components.heatnexus.automatik import brand
 
     puffer = {"oid": f"/1/16/1/{adresse}/0", "fct_type": fct, "type": "temperature"}
-    assert brand.seit(_anlage(), None, JETZT) == JETZT
-    assert brand.seit(_anlage(puffer=puffer), None, JETZT) is None
+    laeuft = brand.verfolgen(_anlage(), None, JETZT)
+    assert laeuft.seit == JETZT
+    assert brand.verfolgen(_anlage(puffer=puffer), laeuft, JETZT) is None
 
 
 @requires_ha()
 def test_beginn_des_brands_bleibt_bis_zu_seinem_ende():
     from custom_components.heatnexus.automatik import brand
 
-    frueher = JETZT - timedelta(minutes=40)
-    assert brand.seit(_anlage(), frueher, JETZT) == frueher
-    assert brand.seit(_anlage("3"), frueher, JETZT) is None
+    bisher = brand.Brand(JETZT - timedelta(minutes=40), JETZT)
+    assert brand.verfolgen(_anlage(), bisher, JETZT).seit == bisher.seit
+    assert brand.verfolgen(_anlage("3"), bisher, JETZT) is None
+
+
+@requires_ha()
+def test_ein_ungelesener_wert_beendet_den_brand_erst_nach_der_luecke():
+    """Der Abruf antwortet, aber ohne Wert; die Frist zählt ab dem letzten Abruf mit Flamme."""
+    from custom_components.heatnexus.automatik import brand
+    from custom_components.heatnexus.befund.kessellauf import lauf_luecke
+
+    stand = beginn = brand.verfolgen(_anlage(), None, JETZT)
+    luecke = lauf_luecke(timedelta(minutes=1)) - timedelta(minutes=1)
+    for minuten in range(5, 30, 5):
+        jetzt = JETZT + timedelta(minutes=minuten)
+        ohne = _anlage(None, alter=JETZT - jetzt)
+        stand = brand.verfolgen(ohne, stand, jetzt)
+        assert (stand == beginn) if jetzt <= JETZT + luecke else (stand is None)
+
+    # Kommt der Wert in der Frist wieder, zählt der Brand ab seinem ersten Beginn weiter.
+    spaeter = JETZT + timedelta(minutes=10)
+    wieder = brand.verfolgen(_anlage(alter=JETZT - spaeter), beginn, spaeter)
+    assert wieder.seit == JETZT
 
 
 @requires_ha()
@@ -258,7 +380,7 @@ def test_ohne_kessel_an_der_steuerung_wartet_nichts():
 
     anlage = _anlage()
     anlage.data["devices"] = [{"oid": PHASE, "zusatz": None, "fct_type": 7}]
-    assert brand.seit(anlage, None, JETZT) is None
+    assert brand.verfolgen(anlage, None, JETZT) is None
 
 
 # --- Ablauf in Home Assistant -------------------------------------------------
@@ -274,8 +396,28 @@ def _kessel_anbauen(sz, phase: str) -> list[str]:
     client.register_poll_oid = angemeldet.append
     client.unregister_poll_oid = lambda oid: angemeldet.remove(oid) if oid in angemeldet else None
     sz.coordinator.data["devices"].append(kessel.data["devices"][0])
-    sz.oids.update({PHASE: phase, f"{ha.PREFIX}/0/1/0": "21.0", f"{ha.PREFIX}/3/7/0": "4"})
+    sz.oids.update({PHASE: phase, f"{ha.PREFIX}/0/1/0": "21.0", KOMPENSATION: "4"})
     return angemeldet
+
+
+def _mildes_wetter(sz, monkeypatch) -> None:
+    """Warm genug für nur Warmwasser, sonnig genug für den Sonnentag; Brand und Räume bleiben echt."""
+    # Ohne Kompensation dürfte der Sonnentag im Brand beginnen.
+    sz.oids[KOMPENSATION] = "0"
+    echt = sz.laufzeit._lage
+    felder = {**MILD, "sonnenquote": 78.0}
+    monkeypatch.setattr(sz.laufzeit, "_lage", lambda jetzt: replace(echt(jetzt), **felder))
+
+
+async def _abrufe(sz, freezer, phasen) -> None:
+    """Je Phase fünf Minuten weiter, `2/1` Betriebsphase neu gelesen und ein Takt der Automatik."""
+    from homeassistant.util import dt as dt_util
+
+    for phase in phasen:
+        freezer.tick(timedelta(minutes=5))
+        sz.oids[PHASE] = phase
+        sz.coordinator.client.gelesen[PHASE] = dt_util.utcnow()
+        await sz.takte(1)
 
 
 @requires_ha()
@@ -288,7 +430,7 @@ async def test_die_automatik_schreibt_erst_nach_dem_brand(szenario):
     kreis = await sz.kreis()
     assert "burning without a buffer" in str(kreis) or "brennt ohne Puffer" in str(kreis)
     assert [b["name"] for b in kreis["kern"]["bewertungen"]] == ["brand"]
-    assert angemeldet == [f"{ha.PREFIX}/3/7/0"]
+    assert angemeldet == [KOMPENSATION]
 
     sz.oids[PHASE] = "3"
     await sz.takte(1)
@@ -309,3 +451,79 @@ async def test_eine_bestaetigte_empfehlung_wartet_nicht(szenario):
 
     await sz.laufzeit.empfehlung_uebernehmen()
     assert sz.geschrieben == ha.ABSENKUNG
+
+
+@requires_ha()
+async def test_ungelesene_kompensation_gilt_als_wirksam(szenario):
+    """`3/7` wird erst im Brand angemeldet; bis zum ersten Wert darf nichts beginnen."""
+    sz = await szenario(modus="schalten")
+    _kessel_anbauen(sz, "8")
+    del sz.oids[KOMPENSATION]
+
+    await sz.takte(sz.laufzeit.werte.beginn_laeufe + 1)
+    assert sz.geschrieben == []
+
+    sz.oids[KOMPENSATION] = "0"
+    await sz.takte(sz.laufzeit.werte.beginn_laeufe)
+    assert sz.geschrieben == ha.ABSENKUNG
+
+
+@requires_ha()
+async def test_kurze_laeufe_ergeben_eine_einzige_empfehlung(hass, szenario, freezer, monkeypatch):
+    """10 min Brand und 10 min Pause im Wechsel: ein Ereignis, und die Zustimmung im Brand schreibt."""
+    ereignisse = []
+    hass.bus.async_listen("heatnexus_automatik_empfehlung", ereignisse.append)
+    sz = await szenario(modus="empfehlen")
+    _kessel_anbauen(sz, "8")
+    _mildes_wetter(sz, monkeypatch)
+
+    await _abrufe(sz, freezer, ["8", "8", "3", "3"] * 6 + ["8"])
+    await hass.async_block_till_done()
+    assert [e.data["zustand"] for e in ereignisse] == ["nur_ww"]
+    assert sz.laufzeit.empfehlung["zustand"] == "nur_ww"
+    assert sz.laufzeit.begruendung.startswith("Empfehlung: ")
+    assert sz.geschrieben == []
+
+    await sz.laufzeit.empfehlung_uebernehmen()
+    assert sz.geschrieben == [NUR_WW_AN]
+
+
+@requires_ha()
+async def test_kurze_laeufe_halten_das_schalten_nicht_auf(szenario, freezer, monkeypatch):
+    sz = await szenario(modus="schalten")
+    _kessel_anbauen(sz, "8")
+    _mildes_wetter(sz, monkeypatch)
+
+    await _abrufe(sz, freezer, ["8", "8"])
+    assert sz.geschrieben == []
+    await _abrufe(sz, freezer, ["3", "3"])
+    assert sz.geschrieben == [NUR_WW_AN]
+
+
+@requires_ha()
+async def test_verworfenes_kuendigt_im_brand_keinen_beginn_an(szenario, freezer, monkeypatch):
+    sz = await szenario(modus="empfehlen")
+    _kessel_anbauen(sz, "3")
+    _mildes_wetter(sz, monkeypatch)
+    await _abrufe(sz, freezer, ["3"] * sz.laufzeit.werte.beginn_laeufe)
+    assert sz.laufzeit.empfehlung["zustand"] == "nur_ww"
+    await sz.laufzeit.empfehlung_verwerfen()
+
+    await _abrufe(sz, freezer, ["8", "8"])
+    assert "Brennerlauf" not in sz.laufzeit.begruendung
+    assert sz.laufzeit.begruendung.startswith("Verworfen: ")
+    assert sz.laufzeit.empfehlung is None
+
+
+@requires_ha()
+@pytest.mark.parametrize("modus", ["beobachten", "empfehlen", "schalten"])
+async def test_der_wartesatz_verspricht_keinen_beginn(szenario, freezer, monkeypatch, modus):
+    """Beobachten und Empfehlen beginnen nach dem Brand nichts von selbst."""
+    sz = await szenario(modus=modus)
+    _kessel_anbauen(sz, "8")
+    _mildes_wetter(sz, monkeypatch)
+    await _abrufe(sz, freezer, ["8"])
+    satz = (
+        "Der Kessel brennt ohne Puffer – nur Warmwasser kommt erst nach dem Brennerlauf in Frage."
+    )
+    assert sz.laufzeit.begruendung == satz
