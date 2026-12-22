@@ -1858,8 +1858,8 @@ def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
     assert wartung["titel"] == [
         "Pflege",
         "Brennstoff",
-        "Zählerstände",
         "Weiteres",
+        "Zählerstände",
         "Menüansicht",
     ]
     assert wartung["pflege"] == ["Asche entleeren", "Kaminkehrer"]
@@ -1950,8 +1950,8 @@ def test_ohne_auswertung_bleiben_in_der_wartung_die_listen(durchlauf):
     assert ohne["titel"] == [
         "Restlaufzeiten",
         "Brennstoff",
-        "Zählerstände",
         "Weiteres",
+        "Zählerstände",
         "Menüansicht",
     ]
     assert ohne["kacheln"] == 0

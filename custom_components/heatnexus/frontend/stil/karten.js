@@ -19,6 +19,35 @@ export const KARTEN = `
   }
   .klappkarte[open] > summary { margin-bottom: 12px; }
   .klappkarte[open] > summary .pfeil { transform: rotate(180deg); }
+  /* --- Klappkarte mit Stand im Kopf ------------------------------------ */
+  /* Die Tippfläche der Taste reicht über den ganzen Kopf samt Rand der Karte. */
+  .faltkarte > .kartenkopf { position: relative; min-height: 24px; margin-bottom: 0; }
+  .faltkarte.auf > .kartenkopf { margin-bottom: 12px; }
+  .faltkarte > .kartenkopf h2 { flex: 0 1 auto; }
+  .falt-stand {
+    flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px;
+    font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .falt-stand .abzeichen { padding: 3px 10px; text-align: center; font-size: var(--hn-schrift-12); }
+  .faltkarte.auf > .kartenkopf .falt-leise { display: none; }
+  .faltkarte:not(.auf) > .kartenkopf .fragezeichen { display: none; }
+  .faltkarte > .kartenkopf .fragezeichen { position: relative; z-index: 1; }
+  .falt-taste {
+    flex: none; display: inline-flex; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+    --mdc-icon-size: 20px;
+  }
+  .falt-taste::after {
+    content: ""; position: absolute; border-radius: var(--hn-radius-karte);
+    inset: calc(-1 * var(--hn-abstand-karte-y)) calc(-1 * var(--hn-abstand-karte-x));
+  }
+  .falt-taste:focus-visible { outline: none; }
+  .falt-taste:focus-visible::after { outline: 2px solid var(--hn-akzent); outline-offset: -2px; }
+  .falt-taste .pfeil { opacity: 0.6; transition: transform 0.15s ease; }
+  .faltkarte.auf .falt-taste .pfeil { transform: rotate(180deg); }
+  .falt-inhalt { display: flex; flex-direction: column; }
+  .falt-inhalt > h3:first-child { margin-top: 0; }
+  /* Neben einer offenen Karte bleibt eine zugeklappte so flach wie ihr Kopf. */
+  .raster > .faltkarte:not(.auf) { align-self: start; }
   .karte {
     background: var(--hn-karte);
     border: 1px solid var(--hn-flaeche);
@@ -46,6 +75,8 @@ export const KARTEN = `
     margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hn-linie);
   }
   .eingebettet .karten-anlage { margin-right: auto; }
+  .faltkarte.eingebettet .karten-anlage { margin-right: 0; }
+  .faltkarte.eingebettet .falt-taste::after { inset: -13px 0; border-radius: var(--hn-radius-zeile); }
   .fragezeichen {
     position: relative; width: 22px; height: 22px; flex: none; border-radius: var(--hn-radius-kreis); padding: 0;
     display: inline-flex; align-items: center; justify-content: center;

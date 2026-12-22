@@ -28,9 +28,14 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 - PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
 
+**Wärmepumpe**
+- AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.
+
 ### Geändert
 
 **Abruf**
+- Wartung: Zählerstände, Abruf und Menüansicht sind zugeklappt. Der Kopf nennt den Stand.
+- InfoWIN Touch: „Abruf“ nennt einen Ausfall von Modbus TCP und einen fälligen Neustart im Kopf.
 - InfoWIN Touch: HeatNexus nutzt einen laufenden Modbus-Server und fragt im Schongang öfter ab.
 - InfoWIN Touch: Das Datum des Neustart-Hinweises berücksichtigt Werte über Modbus TCP.
 

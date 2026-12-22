@@ -11,6 +11,9 @@
 
 import { ablegen } from "../ordnung.js";
 
+/** Welche Klappkarten offen sind, für die Browsersitzung: Home Assistant baut das Panel nach jedem Seitenwechsel neu. */
+const FALT_SPEICHER = "heatnexus.klappkarten";
+
 // Diese Methoden laufen immer am Element selbst, auch aus der Sicht einer Anlage heraus:
 // Sie zeichnen die ganze Fläche oder wählen die Sprache selbst.
 const AM_ELEMENT = new Set(["_zeichnen", "_aufbauen", "_aktualisieren", "_sicht", "_inSprache"]);
@@ -158,6 +161,85 @@ export const BausteineMixin = (Basis) =>
       details.appendChild(zusammenfassung);
       while (karte.firstChild) details.appendChild(karte.firstChild);
       return details;
+    }
+
+    /**
+     * Eine Karte mit Stand im Kopf, die ein Tipp auf den Kopf auf- und zuklappt; der Zustand bleibt je `kennung` gemerkt.
+     * `kopf` sind Knoten für den Stand; mit der Klasse `falt-leise` stehen sie nur an der zugeklappten Karte.
+     * Ein neuer `anlass` öffnet die Karte einmal; `null` heißt: noch nicht bekannt.
+     */
+    _faltkarte(karte, { kennung, titel, kopf = [], anlass = "" }) {
+      const zeile = karte.querySelector(".kartenkopf");
+      const inhalt = document.createElement("div");
+      inhalt.className = "falt-inhalt";
+      [...karte.children].filter((kind) => kind !== zeile).forEach((kind) => inhalt.appendChild(kind));
+      this._faltZaehler = (this._faltZaehler || 0) + 1;
+      inhalt.id = `falt-inhalt-${this._faltZaehler}`;
+      const stand = document.createElement("span");
+      stand.className = "falt-stand";
+      stand.id = `falt-stand-${this._faltZaehler}`;
+      stand.append(...kopf);
+      const taste = document.createElement("button");
+      taste.type = "button";
+      taste.className = "falt-taste";
+      taste.setAttribute("aria-label", this._t(titel));
+      taste.setAttribute("aria-controls", inhalt.id);
+      taste.setAttribute("aria-describedby", stand.id);
+      taste.appendChild(this._symbolKnoten("mdi:chevron-down", "pfeil"));
+      zeile.insertBefore(stand, zeile.querySelector(".fragezeichen"));
+      zeile.appendChild(taste);
+      karte.classList.add("faltkarte");
+      karte.appendChild(inhalt);
+      const zeigen = (auf) => {
+        karte.classList.toggle("auf", auf);
+        inhalt.hidden = !auf;
+        taste.setAttribute("aria-expanded", String(auf));
+      };
+      zeigen(this._faltOffen(kennung, anlass));
+      taste.addEventListener("click", () => {
+        const auf = inhalt.hidden;
+        zeigen(auf);
+        this._faltMerken(kennung, { ...this._faltStaende()[kennung], auf });
+      });
+      return karte;
+    }
+
+    /** Ob eine Klappkarte offen steht. Endet der Anlass, bleibt sie offen, damit sich beim Lesen nichts schließt. */
+    _faltOffen(kennung, anlass) {
+      const alt = this._faltStaende()[kennung] || { auf: false, anlass: "" };
+      if (anlass === null || anlass === alt.anlass) return alt.auf;
+      const neu = { auf: alt.auf || Boolean(anlass), anlass };
+      this._faltMerken(kennung, neu);
+      return neu.auf;
+    }
+
+    _faltStaende() {
+      if (!this._faltStand) {
+        try {
+          this._faltStand = JSON.parse(window.sessionStorage.getItem(FALT_SPEICHER) || "{}") || {};
+        } catch (err) {
+          // Ohne Sitzungsspeicher gilt der Zustand bis zum nächsten Seitenwechsel.
+          this._faltStand = {};
+        }
+      }
+      return this._faltStand;
+    }
+
+    _faltMerken(kennung, stand) {
+      this._faltStand = { ...this._faltStaende(), [kennung]: stand };
+      try {
+        window.sessionStorage.setItem(FALT_SPEICHER, JSON.stringify(this._faltStand));
+      } catch (err) {
+        // Siehe `_faltStaende`.
+      }
+    }
+
+    /** Text für den Stand im Kopf einer Klappkarte, nur an der zugeklappten Karte. */
+    _faltText(text) {
+      const el = document.createElement("span");
+      el.className = "falt-text falt-leise";
+      el.textContent = text;
+      return el;
     }
 
     _karte(titel, hilfe) {

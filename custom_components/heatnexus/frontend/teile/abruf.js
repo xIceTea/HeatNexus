@@ -34,6 +34,15 @@ const T_MODBUS = {
   port_zu: t("Modbus TCP ist am InfoWIN Touch eingeschaltet, Port {port} nimmt aber keine Verbindung an. Ein Router oder eine Firewall zwischen Home Assistant und dem Touch kann diesen Port sperren. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. In den Optionen lässt sich ein anderer Port eintragen, etwa für eine Weiterleitung im Router."),
   weiterleitung: t("Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Optionen den Port eintragen, den der Router für Modbus TCP weiterleitet."),
 };
+// Derselbe Grund kurz: im Kopf der zugeklappten Karte und als Wert der Zeile.
+const MODBUS_STAND = {
+  server_aus: [t("Modbus aus"), t("aus")],
+  server_aus_ohne_register: [t("Modbus aus"), t("aus")],
+  ohne_register: [t("Modbus ohne Register"), t("ohne Register")],
+  port_zu: [t("Modbus ohne Verbindung"), t("ohne Verbindung")],
+  weiterleitung: [t("Modbus-Port fehlt"), t("Port fehlt")],
+};
+const T_AUSFALL = t("Ausfall, Abruf über HTTP");
 const T_FAELLIG = t("Neustart fällig");
 const T_DRINGEND_KURZ = t("Neustart dringend");
 
@@ -65,11 +74,6 @@ export const AbrufMixin = (Basis) =>
       const protokoll = abruf.touch ? abruf.protokoll : null;
       const karte = this._karte(t("Abruf"));
       karte.classList.add("ab-karte");
-      const stufe = this._abrufStufe(protokoll);
-      if (stufe) {
-        const text = stufe === "dringend" ? T_DRINGEND_KURZ : T_FAELLIG;
-        karte.querySelector(".kartenkopf").appendChild(knoten("span", `abzeichen ab-abzeichen ${stufe}`, this._t(text)));
-      }
       karte.append(
         this._abrufProfil(abruf),
         ...this._abrufModbus(abruf),
@@ -80,7 +84,29 @@ export const AbrufMixin = (Basis) =>
       );
       const sparbestand = this._sparbestandAbschnitt(abruf);
       if (sparbestand) karte.appendChild(sparbestand);
-      return karte;
+      // Ein fälliger Neustart öffnet die Karte, weil nur er etwas verlangt; einen Ausfall behebt HeatNexus selbst.
+      return this._faltkarte(karte, {
+        kennung: `${anlage.id}|abruf`,
+        titel: "Abruf",
+        kopf: this._abrufKopf(abruf, protokoll),
+        anlass: this._abrufStufe(protokoll),
+      });
+    }
+
+    /** Der Stand im Kopf: was anliegt als Abzeichen beim Namen, dazu Profil und Weg der Werte. */
+    _abrufKopf(abruf, protokoll) {
+      const { ausfall = false, hinweis = null, werte = 0 } = abruf.modbus || {};
+      const stufe = this._abrufStufe(protokoll);
+      const abzeichen = (klasse, text) => knoten("span", `abzeichen ab-abzeichen ${klasse}`, text);
+      const kopf = [];
+      if (stufe) kopf.push(abzeichen(stufe, this._t(stufe === "dringend" ? T_DRINGEND_KURZ : T_FAELLIG)));
+      if (ausfall) kopf.push(abzeichen("faellig", this._t(T_AUSFALL)));
+      const grund = ausfall ? null : MODBUS_STAND[hinweis];
+      if (grund && !stufe) kopf.push(abzeichen("hinweis falt-leise", this._tMit("{n} Hinweis", { n: 1 })));
+      const modbus = grund ? this._t(grund[0]) : !ausfall && werte > 0 ? this._t("Modbus aktiv") : "";
+      const profil = this._t(abruf.profil === SCHONGANG ? "Schongang" : "Standard");
+      kopf.push(this._faltText([profil, modbus].filter(Boolean).join(" · ")));
+      return kopf;
     }
 
     /** „faellig“ ab dem ersten Hinweis, „dringend“ ab dem zweiten, sonst leer. */
@@ -128,11 +154,12 @@ export const AbrufMixin = (Basis) =>
     _abrufModbus(abruf) {
       if (!abruf.modbus) return [];
       const { ausfall, hinweis, port } = abruf.modbus;
-      const wert = ausfall ? this._t("Ausfall, Abruf über HTTP") : this._abrufZahl(abruf.modbus.werte);
+      const grund = MODBUS_STAND[hinweis];
+      const wert = ausfall ? this._t(T_AUSFALL) : grund ? this._t(grund[1]) : this._abrufZahl(abruf.modbus.werte);
       const zeile = this._abrufZeile(this._t("Werte über Modbus TCP"), wert);
       if (ausfall) zeile.classList.add("umbruch");
       if (!T_MODBUS[hinweis]) return [zeile];
-      return [zeile, knoten("p", "ab-neben", this._tMit(T_MODBUS[hinweis], { port }))];
+      return [zeile, knoten("p", "ab-meldung hinweis", this._tMit(T_MODBUS[hinweis], { port }))];
     }
 
     /** Wie alt Mess-, Betriebs- und Einstellwerte höchstens werden; lesbar in Minuten oder Stunden. */

@@ -2,10 +2,9 @@
 
 export const ABRUF = `
   /* --- Karte „Abruf“ --------------------------------------------------- */
-  .ab-karte .kartenkopf { flex-wrap: wrap; }
-  .ab-karte .kartenkopf h2 { flex: 1 0 auto; max-width: 100%; }
-  .abzeichen.ab-abzeichen { padding: 3px 10px; white-space: nowrap; }
   .ab-abzeichen.faellig, .ab-meldung.faellig { background: var(--hn-warnung-hauch); color: var(--hn-warnung); }
+  .ab-abzeichen.hinweis, .ab-meldung.hinweis { background: var(--hn-info-hauch); }
+  .ab-abzeichen.hinweis { color: var(--hn-info); }
   .ab-abzeichen.dringend, .ab-meldung.dringend { background: var(--hn-fehler-hauch); color: var(--hn-fehler); }
   /* Lange Namen wie „Neustart-Hinweis voraussichtlich am“ brechen um, statt abgeschnitten zu werden. */
   .ab-karte .status-zeile .titel { white-space: normal; overflow-wrap: anywhere; }
