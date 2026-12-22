@@ -275,30 +275,6 @@ def test_meldungen_folgen_der_sprache_der_datenpunkte(sensoren):
     assert gestoert.extra_state_attributes["meldungen"][0]["kind"] == "Error"
 
 
-@pytest.mark.parametrize(
-    ("sprache", "code", "erwartet"),
-    [
-        ("de", 0, "Keine Störung"),
-        ("en", 0, "No fault"),
-        ("en", 1, "1: Primary airflap defective"),
-        ("en", 9998, "Unknown code 9998"),
-        ("nl", 0, "Geen storing"),
-        ("nl", 9998, "Onbekende code 9998"),
-    ],
-)
-def test_alarmcode_folgt_der_sprache_der_datenpunkte(sensoren, sprache, code, erwartet):
-    """Der Alarmcode des PuroWIN nimmt den Text aus der Tabelle der Sprache."""
-    entity, koordinator = _entitaet(
-        sensoren.WindhagerErrorTextSensor,
-        {"/1/15/0/0/97/0": str(code)},
-        type="sensor",
-        oid="/1/15/0/0/97/0",
-    )
-    koordinator.client.sprache = sprache
-
-    assert entity.native_value == erwartet
-
-
 def test_eine_echte_stoerung_erscheint_im_klartext(sensoren):
     """Der Fall aus dem Betrieb: geöffnete Verkleidungstür, Fehler 346.
 

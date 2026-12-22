@@ -44,15 +44,6 @@ def unbekannt(code: int, sprache: str | None = "de") -> str:
     return f"{_UNBEKANNT[textsprache(sprache)]} {code}"
 
 
-def klartext(code: int, sprache: str) -> str | None:
-    """Der Text zu einem Code aus der Tabelle genau dieser Sprache."""
-    tabelle = _table(textsprache(sprache))
-    for c in ("FE", "AL", "IN"):
-        if entry := tabelle.get(f"{c}{code}"):
-            return entry.get("text")
-    return None
-
-
 def ist_alarm(code: int) -> bool:
     """Ob die Steuerung den Code als Alarm meldet, nicht als Fehler oder Info."""
     return f"AL{code}" in _table("de")

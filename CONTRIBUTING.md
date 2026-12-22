@@ -8,9 +8,14 @@ Danke für das Interesse an HeatNexus.
 pip install -r requirements_test.txt   # Python 3.14
 pytest
 ruff check custom_components tests tools
-ruff format custom_components tests
+ruff format custom_components tests tools
 python tools/strukturregel.py
+python tools/importpruefung.py
+python tools/kommentarregel.py --bereich origin/main...HEAD
+python tools/changelogregel.py --bereich origin/main...HEAD
 ```
+
+Dieselben Prüfungen laufen auf GitHub.
 
 `tools/strukturregel.py` begrenzt Komplexität und Länge jeder Funktion. Neue
 Funktionen bleiben unter der Grenze. Ältere Funktionen darüber stehen in

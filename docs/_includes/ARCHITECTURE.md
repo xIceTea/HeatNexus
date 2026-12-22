@@ -41,8 +41,7 @@ filtert, und den Eintrag in `PLATFORMS`.
 Die Felder und ihre Vorgaben stehen an **einer** Stelle
 (`client.DESKRIPTOR_VORGABE`); die drei Quellen — kuratierte Tabelle,
 Menü-Erkennung, LON-Adressraum — bauen ihre Beschreibung über
-`client._deskriptor()`. Vorher standen sie dreimal nebeneinander und liefen
-auseinander: Zwei führten `level` und `enabled_default`, die dritte nicht.
+`client._deskriptor()`.
 
 ## Ablauf beim Start
 
@@ -106,9 +105,9 @@ brauchbare Anzeige. `SNVT_address` und `SNVT_obj_request` sind Innenleben des
 Bus und werden gar nicht erst angelegt; `SNVT_obj_status` bleibt als Diagnose,
 weil er an manchen Knoten die einzige Auskunft ist.
 
-Gemessen: eine fremde BioWIN führt 99 Namen, die eigene PuroWIN 133 – mit
-teils anderen Blöcken (`BUF` Pufferladung, `RLH` Rücklaufanhebung, `WZP`
-Zirkulation, `TVSTPT` Raumtemperatur). Ein Wert, dessen kanonischer Schlüssel schon
+Welche Blöcke eine Anlage führt, hängt an der Baureihe, etwa `BUF`
+Pufferladung, `RLH` Rücklaufanhebung, `WZP` Zirkulation oder `TVSTPT`
+Raumtemperatur. Ein Wert, dessen kanonischer Schlüssel schon
 von einem Datenpunkt belegt ist, bleibt ebenfalls deaktiviert – entschieden
 wird nach `_apply_metadata`, weil erst dann feststeht, welche Datenpunkte die
 Anlage wirklich führt.
@@ -179,9 +178,12 @@ Schaubild der Anlage, nicht von Hand:
 |---|---|
 | `tools/build_schaubild_beispiel.py` | Standbild je Farbsatz (`assets/anlagenschema_beispiel*.svg`) |
 | `tools/build_schaubild_animation.py` | Bewegtbild je Farbsatz (`assets/anlagenschema_animation*.gif`) |
+| `tools/build_farbsaetze_animation.py` | alle Farbsätze als Bewegtbild (`assets/anlagenschema_farbsaetze.gif`) |
+| `tools/build_panel_rundgang.py` | Rundgang durch die Oberfläche (`assets/panel_rundgang*.gif`) |
+| `tools/build_verbindung.py` | „So hängt es zusammen“ der README (`assets/verbindung*.svg`) |
 | `tools/build_zeichen.py` | Zeichen, Icon, Logo und Banner aus `assets/zeichen.svg` |
 
-Die beiden Schaubild-Werkzeuge beschreiben dieselbe Beispielanlage (`tools/beispielanlage.py`). Das
+`build_schaubild_beispiel.py` und `build_schaubild_animation.py` beschreiben dieselbe Beispielanlage (`tools/beispielanlage.py`). Das
 Bewegtbild hält die Bewegung der Oberfläche an und stellt sie Bild für Bild
 weiter (`animation-delay` plus `animation-play-state: paused`); aufgenommen
 wird mit einem kopflosen Browser, zusammengelegt mit Pillow. Es benutzt dabei
@@ -213,6 +215,24 @@ Laufs entsteht eine Entscheidung mit Begründung. `eingaben.py`, `konfig.py`,
 Jeder Raum zählt gegen sein eigenes Ziel. Ein Thermostat liefert es selbst, für
 einen Temperaturfühler gilt die Wunschtemperatur der Einrichtung. Der
 Raumsollwert des Heizkreises verschiebt ohne Raumfühler nur die Heizkurve.
+
+## Auswertung
+
+Das Paket `befund/` misst Haus, Heizkreis, Kessel und Wärmepumpe und zeigt Werte.
+Es schreibt nichts an die Steuerung, mit einer Ausnahme: `lagerraum.py` gibt nach
+einer eingetragenen Lieferung das Warnlevel des Lagerraums weiter.
+
+- `laufzeit.py` sammelt je Anlage alle fünf Minuten, verdichtet stündlich und
+  speichert. Gelesen wird fast nur, was der Abruf ohnehin holt.
+- `archiv.py` hält 5-Minuten-Werte, Stunden und Tage. `auswertung.py` baut daraus
+  die Abschnitte des Reiters „Auswertung“, `form.py` gibt die gemeinsame Form vor.
+- Die Rechnungen kommen ohne Home Assistant aus: `haus.py`, `heizkreis.py`,
+  `kessel.py`, `kessellauf.py`, `gradtage.py`, `abgas.py`, `brennstoff.py`,
+  `pflege.py`, `pufferlage.py`, `waermepumpe.py`, `waermepumpe_grenzen.py`, `wirkung.py`.
+- Module auf `lauf.py` verbinden je eine Rechnung mit dem Takt, Module auf `ziele.py`
+  wählen die Geräte, Module auf `entitaeten.py` legen die Entitäten an.
+- `messgrundlage.py` erkennt Umstellungen, `aenderungen.py` bringt sie ins Logbuch.
+- `websocket.py` liefert die Reiter „Auswertung“ und „Wartung“.
 
 ## Zyklisches Polling
 
@@ -272,6 +292,12 @@ Der Coordinator fragt dann seltener, schreibt den Ausfall einmal ins Protokoll
 und meldet nach drei Fehlschlägen in Folge eine Reparatur „nicht erreichbar“.
 Ein einzelner Fehlschlag lässt die zuletzt gelesenen Werte stehen.
 
+### Modbus TCP
+
+Am InfoWIN Touch liest `client/modbus.py` Werte mit bekanntem Register über
+Modbus TCP, sobald dessen Server läuft. Alles andere und jedes Schreiben bleiben
+bei der HTTP-Schnittstelle. Fällt Modbus aus, übernimmt sie auch diese Werte.
+
 ## Enums
 
 Enum-Tabellen sind `dict[int, str]`, da die Wertebereiche Lücken enthalten
@@ -297,8 +323,9 @@ auswählbaren Werte zusätzlich ein.
 | `device_db.json` | Datenpunktnamen, Enum-Tabellen und Ebenenlisten je Funktionstyp |
 | `error_texts_de.json` | Störungstexte und Handlungsempfehlungen je Code |
 | `error_texts_en.json` | dieselben Texte auf Englisch, für Steuerungen ohne eigene Textdateien |
+| `error_texts_nl.json` | dieselben Texte auf Niederländisch |
 
-Alle drei werden aus den offiziellen Windhager-Parameterdateien erzeugt und nicht
+Alle vier werden aus den offiziellen Windhager-Parameterdateien erzeugt und nicht
 von Hand gepflegt.
 
 ## Module
@@ -311,12 +338,25 @@ von Hand gepflegt.
 | `erkennungsstand.py` | gespeicherte Erkennung je Anlage: Ablage, Umfang, Gültigkeit; Laufzeitdaten |
 | `einlesen.py` | Vollabzug im Hintergrund und die Meldungen dazu |
 | `stilllegung.py` | Entitäten stilllegen oder löschen, die aus dem Umfang gefallen sind |
-| `dienste.py` | die Aktionen `rediscover` und `dashboard_ausgeben` |
+| `dienste.py` | die Aktionen der Integration, etwa `rediscover` und `dashboard_ausgeben`; alle stehen in `services.yaml` |
 | `dashboard/` | mitgeliefertes Dashboard, serverseitig gebaut: `anlagen` (die Teile aus den Registrierungen), `muster` (Rang und Namensmuster), `auswahl` (welcher Wert wohin), `karten` (Kartenbausteine), `badges` (Badges der Kopfzeile), `kesselzustand` (Sonderzustände des Kessels für Kopf und Kopfzeile), `uebersicht` (Reiter Übersicht), `kacheln` (Karten der Übersicht je Anlagenteil nach Rolle), `anlage` (Arbeitsseite je Anlage), `details` (Unteransicht je Anlagenteil), `wartung` (Wartung und Statistik), Zusammenbau und Anmeldung in `__init__` |
 | `panel/` | eigener Eintrag in der Seitenleiste: Anmeldung, `daten` (Aufteilung je Anlage), je Reiter `uebersicht`, `steuerung`, `programme`, `wartung`; `suche` (Entitäten nach Muster), `muster`, `hilfe`, `marken` |
 | `frontend/` | die Oberfläche selbst (siehe unten) |
 | `schema/` | Anlagenschaubild: `farben`, `werte`, `bauteile`, `zeichnung`, `ebenen` (Überlagerungen je Bauteil), `karte` – aus den Bauteildateien in `anlagenteile/` |
+| `automatik/` | Automatik je Heizkreis (siehe oben) |
+| `befund/` | Auswertung und Pflege (siehe oben) |
+| `abrufwahl.py`, `abruflage.py`, `sparbestand.py`, `sparbestand_befehle.py` | Umfang und Takt des Abrufs: Wahl, Anzeige, Funktionen abwählen |
+| `verbindung.py`, `verbindung_lauf.py` | Antwortzeiten einer Steuerung bewerten und melden |
+| `steuerungen.py`, `registrierung.py`, `verwaiste.py`, `verweise.py` | Steuerungen, Geräte und Entitäten eines Eintrags verwalten |
+| `ebene_auf_zeit.py`, `aufnehmen.py` | Menüansicht: Ebenen auf Zeit öffnen, einzelne Werte aufnehmen |
+| `schreibfolge.py`, `freigabe.py`, `ferienprogramm.py`, `zirkulation.py` | was vor und nach einer Bedienung gilt |
+| `energy_pilot.py`, `energy_pilot_lauf.py`, `stromtarif.py`, `stromtarif_lauf.py`, `stromtarif_takt.py` | Energy Pilot und lokaler Stromtarif der Wärmepumpe |
+| `waermequelle.py` | Wärmequellen ohne Windhager-Steuerung |
+| `moduluhren.py`, `repairs.py` | Reparaturhinweise |
+| `auslieferung.py`, `karte.py` | Frontend-Dateien und die Lovelace-Karte ausliefern |
+| `texte.py`, `geraetetexte.py`, `symbole.py`, `rechte.py` | Sprache, Texte der Steuerung, Symbole, Leserechte |
 | `blueprints.py` | Automations-Vorlagen bereitstellen |
+| `diagnose_nachfrage.py`, `diagnose_verlauf.py` | was der Diagnoseexport zusätzlich liest |
 | `diagnostics.py` | Diagnosedaten für Fehlerberichte |
 | `entity.py` | Basisklasse: unique_id, Gerätezuordnung, Poll-Registrierung |
 | `const.py` | Enums, Zeitkonstanten, Einstellungsnamen |
@@ -351,6 +391,11 @@ Muster wie im Frontend. Jedes Modul trägt eine Aufgabe; der Zustand liegt in
 | `metadaten.py` | Metadaten je Adresse lesen, Plattform auflösen, Namen vereindeutigen |
 | `ableitungen.py` | Schaltpunkte, Abstände, Zählerzuwächse, Laufzeiten |
 | `abruf.py` | Poll-Klassen, Fälligkeit, Zeitbudget, Zeitprogramme, Meldungen |
+| `abrufumfang.py`, `antwortzeit.py` | Kosten und Dauer eines Durchlaufs |
+| `modbus.py` | Modbus TCP neben HTTP, nur lesen |
+| `ebene_auf_zeit.py`, `instanzen.py` | Menü-Ebenen eines Geräts lesen und stellen |
+| `schreibsperre.py` | Datenpunkte, die nur angezeigt werden |
+| `stoerspeicher.py`, `systemzeit.py` | Meldungsliste und Uhr des Bediengeräts |
 | `gemeinsam.py` | was mehrere Module brauchen |
 
 ## Die Oberfläche
@@ -378,6 +423,4 @@ durchgereichtes `this` und keine geänderten Aufrufstellen.
 
 `tests/test_oberflaeche.py` baut die Oberfläche in Node gegen eine schmale
 DOM-Attrappe einmal komplett auf – mit der Aufteilung, die die echte
-Serverseite liefert. Ein reiner Ladetest hätte den Fehler nicht gefunden, der
-diesen Test veranlasst hat: eine Konstante ohne `export`, die erst beim
-Aufräumen einer Rückmeldung auffiel.
+Serverseite liefert.

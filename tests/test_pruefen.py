@@ -170,3 +170,18 @@ def test_testdateien_vereinen_die_projekte(tmp_path):
 def test_ablage_steht_in_gitignore():
     zeilen = (WURZEL / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert ".pruefung/" in zeilen
+
+
+def test_pytest_teile_laufen_alle_und_melden_einen_roten(tmp_path, capfd, monkeypatch):
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    dateien = []
+    for nummer in range(3):
+        datei = tmp_path / f"test_teil{nummer}.py"
+        datei.write_text(f"def test_a():\n    assert {nummer} != 1\n", encoding="utf-8")
+        dateien.append(datei.name)
+    pruefen = _werkzeug()
+    assert pruefen.pytest_teile(tmp_path, dateien, teile=2) == 1
+    ausgabe = capfd.readouterr().out
+    assert "test_teil1.py::test_a" in ausgabe
+    assert ausgabe.count(" in ") >= 2
+    assert pruefen.pytest_teile(tmp_path, [dateien[0], dateien[2]], teile=2) == 0
