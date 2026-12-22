@@ -18,6 +18,7 @@ export const BefundFensterMixin = (Basis) =>
   class extends Basis {
     /** Das Fenster zu einer Kachel öffnen; es bleibt über einem Neuaufbau der Seite stehen. */
     _befundFensterOeffnen(stelle) {
+      this._laufansicht = "laeufe";
       const schleier = knoten("div", "schleier");
       const dialog = knoten("div", "dialog befund-fenster");
       const titel = knoten("h3", "dialog-titel");
@@ -87,18 +88,17 @@ export const BefundFensterMixin = (Basis) =>
         teile.push(ort);
       }
       teile.push(this._befundDetailkopf(b));
-      const spur = this._befundLeer(b) ? null : this._befundSpur(b);
+      const spur = this._befundLeer(b) ? this._spurLaeufe(b) : this._befundSpur(b);
       if (spur) {
         const bild = knoten("div", "befund-spur");
         bild.append(this._befundSpurKnoten(spur, { beschriftung: this._befundTitel(b) }), this._befundAchse(spur));
         teile.push(bild);
       }
       teile.push(
-        this._befundBildBenannt(b),
+        this._befundLaeufe(b) || this._befundBildBenannt(b),
         this._befundTabelle(b),
         this._befundVorschau(b),
         this._befundErledigt(b),
-        this._befundLaeufe(b),
         this._befundLieferungen(b),
         b.art === "raeume" && (b.angaben || {}).zu_warm
           ? knoten("div", "befund-leise", this._t("Die Räume liegen meist mehr als 1\u202fK über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern."))

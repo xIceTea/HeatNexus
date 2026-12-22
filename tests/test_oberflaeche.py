@@ -1724,8 +1724,8 @@ def test_ein_kennwert_ohne_ergebnis_ist_eine_gestrichelte_kachel_mit_grund(durch
 
 def test_der_kopf_der_karte_zaehlt_die_kennwerte_und_nennt_den_beginn(durchlauf):
     befund = durchlauf["befund"]
-    assert befund["kopfzahl"] == "3 Kennwerte"
-    assert befund["seit"] == "Daten seit 01.08.2026"
+    assert befund["kopfzahl"] == ""
+    assert befund["seit"] == "Daten seit 01.08.2026 · 1 von 3 mit Ergebnis"
 
 
 def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
@@ -1810,8 +1810,8 @@ def test_alle_anlagen_stehen_in_einer_auswertung(durchlauf):
     assert alle["raster"] == 1
     assert alle["karten"] == 1
     assert alle["trenner"] == 0
-    assert alle["kopfzahl"] == "1 von 6 mit Hinweis"
-    assert alle["seit"] == "Daten seit 15.07.2026"
+    assert alle["kopfzahl"] == "1 Hinweis"
+    assert alle["seit"] == "Daten seit 15.07.2026 · 4 von 6 mit Ergebnis"
     assert alle["verweise"] == 0
 
 
@@ -1842,7 +1842,7 @@ def test_pflege_und_brennstoff_stehen_nicht_mehr_in_der_auswertung(durchlauf):
     """Die Auswertung zählt nur ihre eigenen Kennwerte."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["auswertung"] == ["Vorlauf unter Soll"]
-    assert wartung["auswertungZahl"] == "1 Kennwert"
+    assert wartung["auswertungZahl"].endswith("1 von 1 mit Ergebnis")
 
 
 def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):

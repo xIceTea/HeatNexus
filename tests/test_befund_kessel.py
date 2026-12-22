@@ -319,3 +319,13 @@ def test_laeufe_ausserhalb_der_heiztage_zaehlen_nicht(k):
     tage, laeufe = heizwoche([55.0] * 7 + [75.0])
     tage[-1]["heiztag"] = False
     assert k.kesseltemperatur(tage, laeufe, 60.0).status == "hinweis"
+
+
+def test_die_grenze_fuer_kurze_laeufe_steht_nur_mit_beleg_dabei(k):
+    assert k.laufzeit(takt(15, 2), None, grenze_h=1.0).angaben["kurz_min"] == 60
+    assert k.laufzeit(takt(15, 2), None).angaben["kurz_min"] is None
+
+
+def test_der_laufende_lauf_steht_in_den_angaben(k):
+    lauf = ["2026-11-15", "14:05", 20, {}]
+    assert k.laufzeit(takt(15, 2), None, laeuft=lauf).angaben["laeuft"] == lauf

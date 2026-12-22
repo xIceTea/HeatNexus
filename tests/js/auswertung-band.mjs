@@ -57,17 +57,27 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   element._anordnen = false;
   const k = karte();
   pruefen(!k.querySelector(".befund-breite") && !k.querySelector(".befund-allebreit"), "Breite: ohne Bearbeiten keine Tasten", null);
-  pruefen(!klassen(kachel(k, "laufzeit")).includes("breit") && !kachel(k, "laufzeit").querySelector(".befund-achse"), "Breite: schmal ohne Zeitraum", null);
+  pruefen(!klassen(kachel(k, "vorlauf")).includes("breit") && !kachel(k, "vorlauf").querySelector(".befund-achse"), "Breite: schmal ohne Zeitraum", null);
+  pruefen(klassen(kachel(k, "laufzeit")).includes("breit"), "Breite: „Brennerläufe“ ist ab Werk breit", klassen(kachel(k, "laufzeit")));
+  pruefen(text(k.querySelector(".befund-seit")).endsWith("5 von 5 mit Ergebnis"), "Kopf: nennt die Kennwerte mit Ergebnis", text(k.querySelector(".befund-seit")));
 
   element._anordnen = true;
   const bearbeitet = karte();
   const tasten = bearbeitet.querySelectorAll(".befund-breite");
-  pruefen(tasten.length === 5 && tasten.every((t) => t.getAttribute("aria-pressed") === "false"), "Breite: jede Kachel trägt die Taste", tasten.length);
+  pruefen(tasten.length === 5 && tasten.every((t) => (t.getAttribute("aria-pressed") === "true") === (t.dataset.breite === LAUFZEIT)), "Breite: jede Kachel trägt die Taste", tasten.length);
   const alle = bearbeitet.querySelector(".befund-allebreit");
   pruefen(alle && text(alle) === "Alle breiter", "Breite: „Alle breiter“ im Kartenkopf", text(alle));
-  const laufzeit = tasten.find((t) => t.getAttribute("aria-label").includes("Laufzeit je Start"));
+  const laufzeit = tasten.find((t) => t.getAttribute("aria-label").includes("Brennerläufe"));
   laufzeit.ausloesen("click");
-  pruefen(JSON.stringify(element._einstellungen().kacheln_breit) === JSON.stringify([LAUFZEIT]) && gesendet.at(-1).einstellungen.kacheln_breit.length === 1, "Breite: Taste an der Ecke macht breit und speichert", element._einstellungen());
+  pruefen(JSON.stringify(gesendet.at(-1).einstellungen.kacheln_schmal) === JSON.stringify([LAUFZEIT]) && !klassen(kachel(karte(), "laufzeit")).includes("breit"), "Breite: eine ab Werk breite Kachel lässt sich schmal stellen", element._einstellungen());
+  karte().querySelectorAll(".befund-breite").find((t) => t.dataset.breite === LAUFZEIT).ausloesen("click");
+  pruefen(!element._einstellungen().kacheln_schmal.length && !element._einstellungen().kacheln_breit.length, "Breite: zurück zur Vorgabe speichert nichts", element._einstellungen());
+  const vorlauf = karte().querySelectorAll(".befund-breite").find((t) => t.dataset.breite.endsWith("|vorlauf"));
+  vorlauf.ausloesen("click");
+  pruefen(gesendet.at(-1).einstellungen.kacheln_breit.join() === `${ANLAGE.id}|hk|vorlauf`, "Breite: Taste an der Ecke macht breit und speichert", element._einstellungen());
+  karte().querySelectorAll(".befund-breite").find((t) => t.dataset.breite.endsWith("|vorlauf")).ausloesen("click");
+  laufzeit.ausloesen("click");
+  karte().querySelectorAll(".befund-breite").find((t) => t.dataset.breite === LAUFZEIT).ausloesen("click");
   const neueTaste = karte().querySelectorAll(".befund-breite").find((t) => t.dataset.breite === LAUFZEIT);
   pruefen(element._tastaturFokus === `[data-breite="${LAUFZEIT}"]` && neueTaste && neueTaste.getAttribute("aria-pressed") === "true", "Fokus: die Breite-Taste behält den Fokus", element._tastaturFokus);
 
@@ -79,16 +89,16 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   element._anordnen = true;
   karte().querySelector(".befund-allebreit").ausloesen("click");
   pruefen(element._tastaturFokus === '[data-breite="alle"]' && karte().querySelector(".befund-allebreit").dataset.breite === "alle", "Fokus: „Alle breiter“ behält den Fokus", element._tastaturFokus);
-  pruefen(element._einstellungen().kacheln_breit.length === 5, "Breite: „Alle breiter“ macht jede Kachel breit", element._einstellungen().kacheln_breit);
+  pruefen(element._einstellungen().kacheln_breit.length === 4 && !element._einstellungen().kacheln_schmal.length, "Breite: „Alle breiter“ macht jede Kachel breit", element._einstellungen().kacheln_breit);
   const nachher = karte().querySelector(".befund-allebreit");
   pruefen(text(nachher) === "Alle schmal", "Breite: danach heißt die Taste „Alle schmal“", text(nachher));
   nachher.ausloesen("click");
-  pruefen(element._einstellungen().kacheln_breit.length === 0, "Breite: „Alle schmal“ nimmt alle zurück", element._einstellungen().kacheln_breit);
+  pruefen(element._einstellungen().kacheln_breit.length === 0 && element._einstellungen().kacheln_schmal.join() === LAUFZEIT, "Breite: „Alle schmal“ nimmt alle zurück", element._einstellungen().kacheln_breit);
   element._anordnen = false;
-  element._anordnung = { einstellungen: { kacheln_breit: [LAUFZEIT], hinweise_versteckt: [`${ANLAGE.id}|hk|raeume`] } };
+  element._anordnung = { einstellungen: { kacheln_breit: [LAUFZEIT], kacheln_schmal: [LAUFZEIT], hinweise_versteckt: [`${ANLAGE.id}|hk|raeume`] } };
   await element._zuruecksetzen("befund");
   const nachReset = element._einstellungen();
-  pruefen(!nachReset.kacheln_breit && nachReset.hinweise_versteckt.length === 1, "Breite: Reiter zurücksetzen macht Kacheln schmal, Hinweise bleiben aus", nachReset);
+  pruefen(!nachReset.kacheln_breit && !nachReset.kacheln_schmal && nachReset.hinweise_versteckt.length === 1, "Breite: Reiter zurücksetzen macht Kacheln schmal, Hinweise bleiben aus", nachReset);
 }
 
 {
@@ -100,7 +110,7 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   const name = (z) => text(z.querySelector(".befund-band-name"));
   const kopfzahl = (k) => text(k.querySelector(".befund-kopfzahl"));
   let k = karte();
-  pruefen(JSON.stringify(sichtbare(k).map(name)) === JSON.stringify(["Räume am Ziel", "Laufzeit je Start", "Vorlauf unter Soll"]) && !band(k).querySelector(".befund-band-taste"), "Band: drei Hinweise stehen alle da, belastbare zuerst", sichtbare(k).map(name));
+  pruefen(JSON.stringify(sichtbare(k).map(name)) === JSON.stringify(["Räume am Ziel", "Brennerläufe", "Vorlauf unter Soll"]) && !band(k).querySelector(".befund-band-taste"), "Band: drei Hinweise stehen alle da, belastbare zuerst", sichtbare(k).map(name));
   const raeume = zeilen(k)[0];
   pruefen(text(raeume.querySelector(".befund-band-angabe")) === "Heizkreis Süd · 41\u202f% der Heizstunden mehr als 1\u202fK über dem Ziel", "Band: Zeile nennt Ort und Kurzgrund", text(raeume.querySelector(".befund-band-angabe")));
   // Ein einzelner Raum löst den Hinweis aus: Das Band nennt ihn mit seinem Anteil.
@@ -113,14 +123,14 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   raeume.querySelector(".befund-band-sprung").ausloesen("click");
   const ziel = kachel(k, "raeume");
   pruefen(klassen(ziel).includes("angesprungen") && wurzel(ziel) === ziel, "Band: Tipp springt zur Kachel", klassen(ziel));
-  pruefen(kopfzahl(k) === "3 von 5 mit Hinweis", "Band: Kopfzahl zählt jeden Hinweis", kopfzahl(k));
+  pruefen(kopfzahl(k) === "3 Hinweise", "Band: Kopfzahl zählt jeden Hinweis", kopfzahl(k));
 
   raeume.querySelector(".befund-band-weg").ausloesen("click");
   pruefen(element._tastaturFokus === `[data-hinweis="${LAUFZEIT}"]`, "Fokus: Ausblenden führt zum nächsten Auge im Band", element._tastaturFokus);
   pruefen(JSON.stringify(element._einstellungen().hinweise_versteckt) === JSON.stringify([`${ANLAGE.id}|hk|raeume`]) && gesendet.at(-1).einstellungen.hinweise_versteckt.length === 1, "Ausblenden: speichert den Hinweis je Nutzer", element._einstellungen());
   k = karte();
-  pruefen(JSON.stringify(sichtbare(k).map(name)) === JSON.stringify(["Laufzeit je Start", "Vorlauf unter Soll"]), "Ausblenden: der Hinweis fehlt im Band", sichtbare(k).map(name));
-  pruefen(kopfzahl(k) === "2 von 5 mit Hinweis", "Ausblenden: zählt nicht in der Kopfzahl", kopfzahl(k));
+  pruefen(JSON.stringify(sichtbare(k).map(name)) === JSON.stringify(["Brennerläufe", "Vorlauf unter Soll"]), "Ausblenden: der Hinweis fehlt im Band", sichtbare(k).map(name));
+  pruefen(kopfzahl(k) === "2 Hinweise", "Ausblenden: zählt nicht in der Kopfzahl", kopfzahl(k));
   const vorgabe = element._imBlickVorgabe(element._imBlickStellen(ANLAGE));
   pruefen(!vorgabe.includes("hk|raeume") && vorgabe.includes("/1/60/0|laufzeit"), "Ausblenden: zählt nicht für die Vorgabe von „Im Blick“", vorgabe);
   const ausTaste = band(k).querySelectorAll(".befund-band-taste").find((t) => t.dataset.band === "aus");
@@ -175,7 +185,7 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   takt();
 
   element._anordnung = { einstellungen: { gruppen_versteckt: [`${ANLAGE.id}|heizkreis|hk`] } };
-  pruefen(JSON.stringify(sichtbare(karte()).map(name)) === JSON.stringify(["Laufzeit je Start"]), "Band: zählt nur sichtbare Gruppen", sichtbare(karte()).map(name));
+  pruefen(JSON.stringify(sichtbare(karte()).map(name)) === JSON.stringify(["Brennerläufe"]), "Band: zählt nur sichtbare Gruppen", sichtbare(karte()).map(name));
 
   element._anordnung = { einstellungen: { gruppen_versteckt: [`${ANLAGE.id}|heizkreis|hk`, `${ANLAGE.id}|kessel|`] } };
   pruefen(!band(karte()), "Band: ohne Hinweis kein Band", null);

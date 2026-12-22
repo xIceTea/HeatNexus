@@ -19,10 +19,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
-- BioWIN, PuroWIN: „Laufzeit je Start“ listet die letzten Brennerläufe und warum sie endeten.
+- BioWIN, PuroWIN: „Brennerläufe“ listet die letzten Läufe je Tag und warum sie endeten.
 - BioWIN, PuroWIN: Zu jedem Brennerlauf steht die Dauer von Zündphase und Ausbrand (ab BioWIN 2).
 - BioWIN, PuroWIN: Die Liste der Brennerläufe kennzeichnet Starts durch den Frostschutz (ab BioWIN 2).
-- BioWIN, PuroWIN: „Laufzeit je Start“ zeigt abgerufene Blockade- und Abbruchzähler je Woche (ab BioWIN 2).
+- BioWIN, PuroWIN: „Brennerläufe“ zeigt abgerufene Blockade- und Abbruchzähler je Woche (ab BioWIN 2).
 - BioWIN, PuroWIN: Eine Kachel zeigt die höchste Kesseltemperatur der letzten Heiztage (ab BioWIN 2).
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
@@ -43,6 +43,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
+- Auswertung: „Laufzeit je Start“ heißt „Brennerläufe“, die Kachel ist breit und zeigt die letzten Läufe.
+- Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
 
 ### Behoben
@@ -58,6 +60,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+- Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
 - Das „?“ lässt sich am Handy leichter treffen.

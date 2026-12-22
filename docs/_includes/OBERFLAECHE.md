@@ -156,7 +156,17 @@ rechnet HeatNexus die vergangenen Tage aus der Langzeitstatistik nach.
 | Teil | Kennwerte |
 |---|---|
 | Heizkreis | Wärmespeicher, gemessene Heizgrenze, Räume am Ziel, Nachtabsenkung, Vorlauf unter Soll |
-| Kessel | Laufzeit je Start, Wirkung der Automatik, Energie je Heizgradtag |
+| Kessel | Brennerläufe, Wirkung der Automatik, Energie je Heizgradtag |
+
+Der Kopf der Karte nennt, wie viele Kennwerte schon ein Ergebnis haben. Kacheln
+und Gruppen mit Ergebnis stehen vorn.
+
+Die Kachel **Brennerläufe** zeigt, wie lange der Brenner je Start im Mittel
+läuft, und darunter die letzten Läufe; je breiter ein Stück, desto länger der
+Lauf. Im Fenster stehen die Läufe je Tag mit Beginn, Dauer und, soweit bekannt,
+Zündphase, Ausbrand und dem Grund für das Ende. „Tage“ zeigt die Betriebsstunden
+je Tag. An der BioWIN 2 ist ein Lauf unter 60 Minuten gelb, wenn keine Ursache
+bekannt ist.
 
 Jeder Kennwert steht auch als Sensor bereit. Auffällige Ergebnisse lassen sich
 auf Wunsch als Hinweis in der Seitenleiste melden.
@@ -171,8 +181,8 @@ Grund. Ein Tipp auf eine Zeile führt zur Kachel. Einen Hinweis kannst du für
 deinen Benutzer ausblenden; er zählt dann nicht mehr mit, bis du ihn unter
 „ausgeblendet“ wieder zeigst. Sobald der Hinweis nicht mehr ansteht, endet das
 Ausblenden, und ein späterer Hinweis erscheint wie neu. Unter „Ansicht
-bearbeiten“ stellst du Kacheln breiter, und eine breite Kachel nennt unter der
-Spur den Zeitraum.
+bearbeiten“ stellst du Kacheln breiter oder schmaler. Eine breite Kachel nennt
+unter der Spur den Zeitraum; „Brennerläufe“ ist von Anfang an breit.
 
 ## Abruf im Reiter Wartung
 

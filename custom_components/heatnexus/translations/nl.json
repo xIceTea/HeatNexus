@@ -779,7 +779,7 @@
         "name": "Analyse aanvoer onder setpoint"
       },
       "befund_laufzeit": {
-        "name": "Analyse looptijd per start"
+        "name": "Analyse brandercycli"
       },
       "befund_starts": {
         "name": "Analyse starts met automatisering",

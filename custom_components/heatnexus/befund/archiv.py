@@ -539,6 +539,17 @@ class Archiv:
             alt = lauf[3] if len(lauf) > 3 else {}
             lauf[3:] = [alt | merkmale]
 
+    def laufender(self, kessel: str, jetzt: datetime, luecke: timedelta) -> list[Any] | None:
+        """Der laufende Brennerlauf als `[Datum, Beginn, Minuten, Merkmale]`; ohne frischen Abruf keiner."""
+        if (offen := self.lauf_offen.get(kessel)) is None:
+            return None
+        beginn, zuletzt = zeitpunkt(offen["beginn"], jetzt), zeitpunkt(offen["zuletzt"], jetzt)
+        if jetzt - zuletzt > luecke:
+            return None
+        minuten = round((zuletzt - beginn).total_seconds() / 60)
+        merkmale = dict(offen.get("merkmale") or {})
+        return [beginn.date().isoformat(), beginn.strftime("%H:%M"), minuten, merkmale]
+
     def laeufe(self, kessel: str) -> dict[str, list[list[Any]]]:
         """Brennerläufe je Tag, als Kopie; ohne negative Dauer aus einer früheren Zeitumstellung."""
         return {

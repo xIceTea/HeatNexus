@@ -303,13 +303,14 @@ async def test_reiter_auswertung_zuruecksetzen_macht_kacheln_schmal(hass, hass_w
     async_register_anordnung(hass)
     client = await hass_ws_client(hass)
     einstellungen = {
-        "kacheln_breit": ["anlage1|/1/60/0|laufzeit"],
+        "kacheln_breit": ["anlage1|/1/60/0|energie"],
+        "kacheln_schmal": ["anlage1|/1/60/0|laufzeit"],
         "hinweise_versteckt": ["anlage1|hk|raeume"],
     }
     await _senden(client, type="heatnexus/anordnung/einstellungen", einstellungen=einstellungen)
     await _senden(client, type="heatnexus/anordnung/zuruecksetzen", reiter="befund")
     gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]["einstellungen"]
-    assert "kacheln_breit" not in gelesen
+    assert "kacheln_breit" not in gelesen and "kacheln_schmal" not in gelesen
     assert gelesen["hinweise_versteckt"] == einstellungen["hinweise_versteckt"]
 
 
