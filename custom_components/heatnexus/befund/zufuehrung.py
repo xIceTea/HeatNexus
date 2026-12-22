@@ -53,14 +53,17 @@ def _kessel(coordinator: Any) -> list[tuple[Any, dict[int, int]]]:
 
 
 def abruf(coordinator: Any) -> set[str]:
-    """Was der Hinweis liest; auch ohne eingeschaltete Entität.
+    """Was der Hinweis liest; Zeiten und Nennleistung nur, solange die Freigabezeit gilt.
 
     `39/61` Nennleistung führt die Erkennung an der BioWIN 2 nicht; die Steuerung liefert sie trotzdem.
     """
     adressen: set[str] = set()
     for z, _ in _kessel(coordinator):
-        if beschrieben(coordinator, f"{z.prefix}{BETRIEBSART}"):
-            adressen |= {f"{z.prefix}{a}" for a in (BETRIEBSART, BEGINN, ENDE, NENNLEISTUNG)}
+        if not beschrieben(coordinator, f"{z.prefix}{BETRIEBSART}"):
+            continue
+        adressen.add(f"{z.prefix}{BETRIEBSART}")
+        if get_oid_value(coordinator, BETRIEBSART, z.prefix) == MIT_FREIGABEZEIT:
+            adressen |= {f"{z.prefix}{a}" for a in (BEGINN, ENDE, NENNLEISTUNG)}
     return adressen
 
 

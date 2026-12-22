@@ -73,6 +73,12 @@ def test_die_anlage_meldet_den_hinweis():
     assert abruf(anlage) == {f"{KESSEL}/{a}/0" for a in ("14/19", "14/11", "14/10", "39/61")}
 
 
+def test_ohne_freigabezeit_wird_nur_die_betriebsart_gelesen():
+    from custom_components.heatnexus.befund.zufuehrung import abruf
+
+    assert abruf(_anlage(**{"14_19": "1"})) == {f"{KESSEL}/14/19/0"}
+
+
 @pytest.mark.parametrize(
     "abweichung",
     [
