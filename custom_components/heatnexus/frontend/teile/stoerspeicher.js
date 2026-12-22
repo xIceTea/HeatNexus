@@ -1,9 +1,9 @@
 /**
- * Meldungsliste des Bediengeräts in der Karte „Meldungen“.
+ * Meldungsliste des Bediengeräts.
  *
- * Anliegende Einträge stehen als Kachel oben, mit der Taste, die das
- * Bediengerät dafür anbietet. Darunter folgt der Verlauf in festen Spalten:
- * Symbol, Klartext, Zeit, Papierkorb. Was erlaubt ist, entscheidet der Server.
+ * Die Übersicht zeigt anliegende Einträge als Kachel, mit der Taste, die das
+ * Bediengerät dafür anbietet. Die Karte „Meldungen“ der Wartung zählt je Störung
+ * und öffnet die ganze Liste als Fenster. Was erlaubt ist, entscheidet der Server.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
@@ -27,11 +27,29 @@ export const StoerspeicherMixin = (Basis) =>
       return (zustand && zustand.attributes.eintraege) || [];
     }
 
-    /** Karte „Meldungen“ der Wartung: je Störung, wie oft sie kam und wann zuletzt; ohne Zählung keine Karte. */
+    /** Was die Auswertung für diese Anlage gezählt hat, sonst nichts. */
+    _meldungszahl(anlage) {
+      return ((this._befund || {})[anlage.id] || {}).meldungen || null;
+    }
+
+    /** Karte „Meldungen“ der Wartung: die Zählung je Störung und der Weg zur Meldungsliste; ohne beides keine Karte. */
     _wartungMeldungen(anlage) {
-      const stand = ((this._befund || {})[anlage.id] || {}).meldungen;
-      if (!stand) return null;
-      const karte = this._karte(this._t("Meldungen"), this._t(HILFE_ANZAHL));
+      const stand = this._meldungszahl(anlage);
+      if (!stand && !anlage.stoerspeicher) return null;
+      const karte = this._karte(this._t("Meldungen"), stand ? this._t(HILFE_ANZAHL) : undefined);
+      karte.classList.add("meldungen-karte");
+      karte.dataset.anlage = anlage.id;
+      if (stand) this._meldungszahlZeilen(karte, stand);
+      if (anlage.stoerspeicher) {
+        karte.appendChild(this._stoerspeicherSprung(this._t("Meldungsliste öffnen"), () => this._stoerspeicherFenster(anlage)));
+        // Liest den Sensor mit, damit ein offenes Fenster jede Änderung bekommt.
+        this._bindungen.push(() => this._stoerspeicherEintraege(anlage.stoerspeicher) && this._stoerspeicherFensterNeu());
+      }
+      return karte;
+    }
+
+    /** Je Störung eine Zeile: wie oft sie kam und wann zuletzt. */
+    _meldungszahlZeilen(karte, stand) {
       const datum = (tag) => kalenderdatumText(tag, this._hass, this._panelSprache());
       const element = (klasse, text) => {
         const el = document.createElement("div");
@@ -50,43 +68,122 @@ export const StoerspeicherMixin = (Basis) =>
         reihe.append(links, element("wert", this._tMit("{n}-mal", { n: zeile.anzahl })));
         karte.appendChild(reihe);
       });
-      return karte;
     }
 
-    /** Kacheln hinter `vor`, den Verlauf ans Ende der Karte; ohne Störspeicher bleibt die Karte, wie sie ist. */
-    _stoerspeicherListe(karte, entity, vor) {
-      if (!entity) return;
+    /** Übersicht: anliegende Einträge als Kacheln, darunter der Weg zu allen Meldungen. */
+    _stoerspeicherAnliegend(karte, anlage) {
+      const entity = anlage.stoerspeicher;
       const kacheln = document.createElement("div");
       kacheln.className = "stoerspeicher-kacheln";
-      karte.insertBefore(kacheln, vor ? vor.nextSibling : null);
-      const kopf = document.createElement("div");
-      kopf.className = "stoerspeicher-kopf";
-      const titel = document.createElement("span");
-      const leeren = document.createElement("button");
-      leeren.type = "button";
-      leeren.className = "stoerspeicher-leeren";
-      leeren.textContent = this._t("Erledigte löschen");
-      leeren.addEventListener("click", () => this._stoerspeicherLeeren(entity));
-      kopf.append(titel, leeren);
-      const liste = document.createElement("div");
-      liste.className = "stoerspeicher";
-      karte.append(kopf, liste);
+      const weg = this._stoerspeicherSprung("", () => (this._wartungZeigtMeldungen(anlage) ? this._zurWartungMeldungen(anlage) : this._stoerspeicherFenster(anlage)));
+      karte.append(kacheln, weg);
       let stand = null;
       this._bindungen.push(() => {
-        const eintraege = this._stoerspeicherEintraege(entity);
+        const dort = this._wartungZeigtMeldungen(anlage);
+        weg.hidden = !entity && !(dort && this._meldungszahl(anlage));
+        weg.textContent = this._t(dort ? "Alle Meldungen in der Wartung" : "Meldungsliste öffnen");
+        this._stoerspeicherFensterNeu();
+        const eintraege = this._stoerspeicherEintraege(entity).filter((eintrag) => eintrag.aktiv);
         const neu = JSON.stringify(eintraege);
         if (neu === stand) return;
         stand = neu;
-        const anliegend = eintraege.filter((eintrag) => eintrag.aktiv);
-        const verlauf = eintraege.filter((eintrag) => !eintrag.aktiv);
-        kacheln.replaceChildren(...anliegend.map((eintrag) => this._stoerspeicherKachel(eintrag, entity)));
-        titel.textContent = this._t(anliegend.length ? "Verlauf" : "Meldungsliste");
-        leeren.hidden = !verlauf.some((eintrag) => eintrag.loeschbar);
-        liste.replaceChildren(...verlauf.map((eintrag) => this._stoerspeicherZeile(eintrag, entity)));
-        const leer = !eintraege.length;
-        if (leer) liste.appendChild(this._hinweisKnoten(this._t("Keine Meldungen vorhanden")));
-        kopf.style.display = verlauf.length || leer ? "flex" : "none";
+        kacheln.replaceChildren(...eintraege.map((eintrag) => this._stoerspeicherKachel(eintrag, entity)));
       });
+    }
+
+    _stoerspeicherSprung(text, beiKlick) {
+      const taste = document.createElement("button");
+      taste.type = "button";
+      taste.className = "befund-sprung";
+      taste.textContent = text;
+      taste.addEventListener("click", beiKlick);
+      return taste;
+    }
+
+    /** Ob der Nutzer weder den Reiter „Wartung“ noch dort die Karte „Meldungen“ ausgeblendet hat. */
+    _wartungZeigtMeldungen(anlage) {
+      const karten = ((this._anordnung || {}).wartung || {}).versteckt || [];
+      return !this._reiterVersteckt().has("wartung") && !karten.includes(`${this._kartenVorwahl(anlage)}meldungsliste`);
+    }
+
+    /** Die Wartung öffnen und dort zur Karte „Meldungen“ dieser Anlage rollen. */
+    _zurWartungMeldungen(anlage) {
+      this._reiter = "wartung";
+      this._gebaut = false;
+      this._zeichnen();
+      const karte = [...this.shadowRoot.querySelectorAll(".meldungen-karte")].find((k) => k.dataset.anlage === anlage.id);
+      if (!karte) return;
+      if (karte.scrollIntoView) karte.scrollIntoView({ block: "center" });
+      const taste = karte.querySelector(".befund-sprung");
+      if (taste) taste.focus({ preventScroll: true });
+    }
+
+    /** Fenster „Meldungsliste“: alle Einträge wie am Bediengerät, Anliegendes oben. */
+    _stoerspeicherFenster(anlage) {
+      const schleier = document.createElement("div");
+      schleier.className = "schleier";
+      const dialog = document.createElement("div");
+      dialog.className = "dialog befund-fenster";
+      const titel = document.createElement("h3");
+      titel.className = "dialog-titel";
+      titel.textContent = this._t("Meldungsliste");
+      const inhalt = document.createElement("div");
+      const leiste = document.createElement("div");
+      leiste.className = "dialog-leiste";
+      const schliessen = document.createElement("button");
+      schliessen.type = "button";
+      schliessen.className = "dialog-taste";
+      schliessen.textContent = this._t("Schließen");
+      leiste.appendChild(schliessen);
+      dialog.append(titel, inhalt, leiste);
+      schleier.appendChild(dialog);
+      this._stoerspeicherOffen = { entity: anlage.stoerspeicher, inhalt, schleier, stand: null };
+      this._stoerspeicherFensterNeu();
+      schliessen.addEventListener("click", this._dialogOeffnen(schleier, { fokus: schliessen }));
+    }
+
+    /** Ein offenes Fenster zeigt den neuen Stand; die Karte dahinter ruft das bei jeder Änderung. */
+    _stoerspeicherFensterNeu() {
+      const offen = this._stoerspeicherOffen;
+      if (!offen) return;
+      const eintraege = this._stoerspeicherEintraege(offen.entity);
+      const neu = JSON.stringify(eintraege);
+      if (neu === offen.stand) return;
+      // Nach dem ersten Füllen hängt das Fenster in der Oberfläche; fehlt es dort, ist es geschlossen.
+      if (offen.stand !== null && !this.shadowRoot.contains(offen.schleier)) {
+        this._stoerspeicherOffen = null;
+        return;
+      }
+      offen.stand = neu;
+      offen.inhalt.replaceChildren(...this._stoerspeicherListe(eintraege, offen.entity));
+    }
+
+    /** Anliegendes als Kacheln, darunter der Verlauf mit der Taste zum Löschen. */
+    _stoerspeicherListe(eintraege, entity) {
+      if (!eintraege.length) return [this._hinweisKnoten(this._t("Keine Meldungen vorhanden"))];
+      const anliegend = eintraege.filter((eintrag) => eintrag.aktiv);
+      const verlauf = eintraege.filter((eintrag) => !eintrag.aktiv);
+      const kacheln = document.createElement("div");
+      kacheln.className = "stoerspeicher-kacheln";
+      kacheln.append(...anliegend.map((eintrag) => this._stoerspeicherKachel(eintrag, entity)));
+      if (!verlauf.length) return [kacheln];
+      const kopf = document.createElement("div");
+      kopf.className = "stoerspeicher-kopf";
+      const titel = document.createElement("span");
+      titel.textContent = this._t("Verlauf");
+      kopf.appendChild(titel);
+      if (verlauf.some((eintrag) => eintrag.loeschbar)) {
+        const leeren = document.createElement("button");
+        leeren.type = "button";
+        leeren.className = "stoerspeicher-leeren";
+        leeren.textContent = this._t("Erledigte löschen");
+        leeren.addEventListener("click", () => this._stoerspeicherLeeren(entity));
+        kopf.appendChild(leeren);
+      }
+      const liste = document.createElement("div");
+      liste.className = "stoerspeicher";
+      liste.append(...verlauf.map((eintrag) => this._stoerspeicherZeile(eintrag, entity)));
+      return anliegend.length ? [kacheln, kopf, liste] : [kopf, liste];
     }
 
     _stoerspeicherZeit(iso, mitJahr) {

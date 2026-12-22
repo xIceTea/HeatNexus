@@ -687,7 +687,7 @@ export const UebersichtMixin = (Basis) =>
       haupt.textContent = this._t(stufe.haupt);
       neben.textContent = this._t(stufe.neben);
     });
-    this._stoerspeicherListe(karte, anlage.stoerspeicher, mitte);
+    this._stoerspeicherAnliegend(karte, anlage);
     return karte;
   }
 

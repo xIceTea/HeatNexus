@@ -116,7 +116,7 @@ export const ZEILEN = `
     display: flex; align-items: center; justify-content: center; border-radius: var(--hn-radius-feld);
   }
   .stoerspeicher-taste { color: var(--hn-farbe); }
-  .stoerspeicher-kopf { align-items: center; gap: 8px; }
+  .stoerspeicher-kopf { display: flex; align-items: center; gap: 8px; }
   .stoerspeicher-leeren {
     margin-left: auto; background: none; border: 0; border-radius: var(--hn-radius-feld);
     color: var(--hn-gedaempft); font: inherit; font-weight: 500; padding: 3px 8px; cursor: pointer;

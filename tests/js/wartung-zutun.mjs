@@ -126,7 +126,9 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   gleich("Meldungen: Zahl je Störung", voll.querySelectorAll(".wert").map(text), ["3-mal", "1-mal"]);
   gleich("Meldungen: Verbindung mit eigenem Namen", voll.querySelectorAll(".stoerspeicher-text").map(text), ["Verkleidungstür offen", "Verbindung Bediengerät"]);
   gleich("Meldungen: ohne Störung eine Zeile", karte({ seit: null, zeilen: [] }).querySelectorAll(".stoerspeicher-herkunft").map(text), ["Keine Störung in den letzten 12 Monaten"]);
-  gleich("Meldungen: ohne Zählung keine Karte", karte(null), null);
+  gleich("Meldungen: ohne Zählung und Liste keine Karte", karte(null), null);
+  const nurListe = element._wartungMeldungen({ id: "a", stoerspeicher: "sensor.stoerspeicher" });
+  gleich("Meldungen: ohne Zählung der Weg zur Liste", nurListe.querySelectorAll(".befund-sprung").map(text), ["Meldungsliste öffnen"]);
 }
 
 console.log(JSON.stringify({ faelle }));
