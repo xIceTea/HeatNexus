@@ -54,7 +54,7 @@
         "data_description": {
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe heißt die Steuerung „{vorgabe}“.",
           "energy_pilot": "Die Wärmepumpe läuft dann bevorzugt, wenn Strom günstig ist, etwa bei PV-Überschuss oder niedrigem Strompreis. HeatNexus schaltet sie dafür nach der Einrichtung kurz aus und wieder ein. Sie steht dabei bis zu 20 Minuten.",
-          "weitere": "Für ein Gebäude mit eigener Steuerung und eigener IP-Adresse. Nach dem Absenden folgt deren Adresse."
+          "weitere": "Für ein Gebäude mit eigener Steuerung und eigener IP-Adresse. Nach dem Absenden folgt deren Adresse. Später geht das auch unter „Konfigurieren“."
         },
         "sections": {
           "verbindung": {
@@ -67,7 +67,7 @@
           },
           "modbus_laeuft": {
             "name": "Modbus TCP",
-            "description": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Alle übrigen Werte kommen über HTTP."
+            "description": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Alle übrigen Werte kommen über HTTP. Es sind dadurch weniger Abfragen, als unter „Abruf“ steht."
           },
           "modbus_server_aus": {
             "name": "Modbus TCP",

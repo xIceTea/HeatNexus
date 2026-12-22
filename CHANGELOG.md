@@ -56,6 +56,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Einrichtung**
 - Die Einrichtung fragt nur Adresse und Zugang. Am Ende steht, was HeatNexus gewählt hat.
+- Vorgegebene Namen einer neuen Einrichtung stehen in der Sprache von Home Assistant.
 - Das Dashboard „Heizung“ ist nach einer neuen Einrichtung aus. Bestehende Einträge ändern sich nicht.
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.

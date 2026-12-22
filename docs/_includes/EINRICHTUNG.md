@@ -11,7 +11,7 @@ hat: die Software und die Funktionen der Steuerung, die Verbindung und den
 Abruf. Einzutragen gibt es dort wenig:
 
 - **Name der Steuerung** steht vor jedem Gerät, etwa „Keller · Pufferspeicher“.
-  Das Feld darf leer bleiben, dann heißt die Steuerung „Anlage 1“.
+  Vorbelegt ist „Anlage 1“; ein Ort wie „Keller“ sagt mehr.
 - **Energy Pilot aktivieren** erscheint nur an einer Wärmepumpe, an der er noch
   nicht läuft, siehe [Energy Pilot](#energy-pilot-der-wärmepumpe).
 - **Weitere Steuerung hinzufügen** führt zum ersten Schritt zurück, etwa für ein

@@ -1189,7 +1189,7 @@ def _abschluss(flow, hass):
 
 
 async def test_die_bezeichnung_traegt_keine_vorgabe_in_einer_sprache(flow, hass):
-    """Der Dialog kennt die Sprache des Nutzers nicht; leer bleibt die Vorgabe beim Speichern."""
+    """Nur ein Vorschlag, kein `default`: So lässt sich das Feld auch leeren."""
     import voluptuous as vol
 
     hass.config.language = "de"
@@ -1202,15 +1202,14 @@ async def test_die_bezeichnung_traegt_keine_vorgabe_in_einer_sprache(flow, hass)
 
 async def test_der_erklaertext_nennt_den_namen_den_ein_leeres_feld_ergibt(flow, hass):
     """Die Vorgabe folgt der Sprache von HeatNexus, der Erklärtext der des Nutzers."""
-    from custom_components.heatnexus.texte import woerterbuch_zu
+    from custom_components.heatnexus.texte import woerterbuch_der_einrichtung
 
     ablauf = _abschluss(flow, hass)
 
     platzhalter = (await ablauf.async_step_fertig())["description_placeholders"]
 
-    assert platzhalter["vorgabe"] == woerterbuch_zu(ablauf)("Anlage {nummer}").replace(
-        "{nummer}", "1"
-    )
+    name = woerterbuch_der_einrichtung(hass)("Anlage {nummer}")
+    assert platzhalter["vorgabe"] == name.replace("{nummer}", "1")
     for sprache, daten in _uebersetzungen().items():
         texte = daten["config"]["step"]["fertig"]["data_description"]
         assert "{vorgabe}" in texte["label"], sprache

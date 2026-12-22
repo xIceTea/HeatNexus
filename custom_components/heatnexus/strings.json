@@ -54,7 +54,7 @@
         "data_description": {
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the controller is called \"{vorgabe}\".",
           "energy_pilot": "The heat pump then prefers to run when electricity is cheap, for example with PV surplus or a low price. HeatNexus briefly switches it off and on again after setup. It stands still for up to 20 minutes.",
-          "weitere": "For a building with its own controller and its own IP address. After submitting, you enter its address."
+          "weitere": "For a building with its own controller and its own IP address. After submitting, you enter its address. You can also do this later under “Configure”."
         },
         "sections": {
           "verbindung": {
@@ -67,7 +67,7 @@
           },
           "modbus_laeuft": {
             "name": "Modbus TCP",
-            "description": "HeatNexus reads some of the values via Modbus TCP, port {port}. All other values come via HTTP."
+            "description": "HeatNexus reads some of the values via Modbus TCP, port {port}. All other values come via HTTP. This takes fewer requests than stated under “Polling”."
           },
           "modbus_server_aus": {
             "name": "Modbus TCP",

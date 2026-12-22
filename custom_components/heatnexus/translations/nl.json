@@ -54,7 +54,7 @@
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam. Leeg gelaten heet de regelaar \"{vorgabe}\".",
           "energy_pilot": "De warmtepomp draait dan bij voorkeur wanneer stroom goedkoop is, bijvoorbeeld bij PV-overschot of een lage stroomprijs. HeatNexus schakelt hem daarvoor na de inrichting kort uit en weer in. Hij staat daarbij tot 20 minuten stil.",
-          "weitere": "Voor een gebouw met een eigen regelaar en een eigen IP-adres. Na het verzenden volgt het adres daarvan."
+          "weitere": "Voor een gebouw met een eigen regelaar en een eigen IP-adres. Na het verzenden volgt het adres daarvan. Dat kan later ook onder “Configureren”."
         },
         "sections": {
           "verbindung": {
@@ -67,7 +67,7 @@
           },
           "modbus_laeuft": {
             "name": "Modbus TCP",
-            "description": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Alle andere waarden komen via HTTP."
+            "description": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Alle andere waarden komen via HTTP. Daardoor zijn het minder opvragingen dan onder “Uitlezing” staat."
           },
           "modbus_server_aus": {
             "name": "Modbus TCP",

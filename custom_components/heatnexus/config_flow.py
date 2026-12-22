@@ -132,7 +132,8 @@ from .geraetetexte import SPRACHE_AUTO, SPRACHEN
 from .migration import entity_ids_umbenennen
 from .repairs import adresshinweise_entfernen
 from .stromtarif_lauf import praefix_der_waermepumpe
-from .texte import fuellen, gemeinsame_wahl, woerterbuch_zu
+from .texte import fuellen, gemeinsame_wahl, woerterbuch_der_einrichtung, woerterbuch_zu
+from .texte import vorladen as texte_vorladen
 from .waermequelle_flow import WaermequelleSubentryFlow
 
 if TYPE_CHECKING:
@@ -457,10 +458,6 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             platzhalter["adresse"] = _adresse_zur_meldung(user_input, host, port)
             fehler = fehler or await self._steuerung_aufnehmen(user_input, host, port, platzhalter)
             if not fehler:
-                # Ein liegen gebliebener Ablauf mit derselben Steuerung sperrt den neuen nicht.
-                await self.async_set_unique_id(
-                    steuerungen.kennung_des_eintrags(self._systeme), raise_on_progress=False
-                )
                 return await self.async_step_fertig()
             errors["base"] = fehler
 
@@ -489,6 +486,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             return "zugang_unbekannt"
         if fehler:
             return fehler
+        await self.hass.async_add_executor_job(texte_vorladen)
         struktur = struktur or []
         kennung = anlagenkennung(struktur)
         if (vergeben := self._vergeben_an(kennung)) is not None:
@@ -519,7 +517,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def _bezeichnung(self, nummer: int) -> str:
         """Die Bezeichnung ohne eigene Eingabe, in der Sprache von HeatNexus wie jeder Gerätename."""
-        return fuellen(woerterbuch_zu(self)("Anlage {nummer}"), nummer=nummer)
+        return fuellen(woerterbuch_der_einrichtung(self.hass)("Anlage {nummer}"), nummer=nummer)
 
     def _vergeben_an(self, kennung: str) -> str | None:
         """Titel des Eintrags oder Bezeichnung im Ablauf, die diese Seriennummer schon führt."""
@@ -541,14 +539,14 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             system["einschalten"] = bool(user_input.get("energy_pilot"))
             if user_input.get("weitere"):
                 return await self.async_step_user()
-            return self._eintrag_anlegen()
+            return await self._eintrag_anlegen()
 
         if not device_db.geladen():
             await self.hass.async_add_executor_job(device_db.preload)
         abschnitte, platzhalter = zusammenfassung(system)
         felder: dict[Any, Any] = {
+            vol.Optional(CONF_LABEL, description={"suggested_value": vorgabe}): str,
             **{vol.Optional(name): section(vol.Schema({})) for name in abschnitte},
-            vol.Optional(CONF_LABEL): str,
         }
         if system["energy_pilot_wert"] == "0":
             felder[vol.Required("energy_pilot", default=False)] = bool
@@ -560,19 +558,29 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={**platzhalter, "vorgabe": vorgabe},
         )
 
-    def _eintrag_anlegen(self) -> ConfigFlowResult:
+    async def _eintrag_anlegen(self) -> ConfigFlowResult:
         """Den Eintrag anlegen; ein Haken am Energy Pilot wirkt erst nach dem Laden."""
+        # Bis hierher gilt nach einem Fund dessen MAC; nur mit ihr bleibt „Ignorieren“ wirksam.
+        await self.async_set_unique_id(
+            steuerungen.kennung_des_eintrags(self._systeme), raise_on_progress=False
+        )
         self._abort_if_unique_id_configured()
+        # Ein zweites Fenster kann eine der Steuerungen inzwischen eingerichtet haben.
+        eintraege = self._async_current_entries(include_ignore=False)
+        if any(_eintrag_der_steuerung(eintraege, s["kennung"]) for s in self._systeme):
+            return self.async_abort(reason="already_configured")
         self._funde_schliessen({s[CONF_HOST] for s in self._systeme})
         einschalten_vormerken(
             self.hass,
             self.unique_id or "",
             {s[CONF_HOST]: s["energy_pilot"] for s in self._systeme if s["einschalten"]},
         )
-        name = woerterbuch_zu(self)("Heizung")
+        name = woerterbuch_der_einrichtung(self.hass)("Heizung")
         zugang = (CONF_LABEL, CONF_HOST, CONF_PORT, CONF_USERNAME, CONF_PASSWORD)
+        # Mehrere Einträge unterscheidet der Name der ersten Steuerung.
+        vergeben = any(e.title == name for e in eintraege)
         return self.async_create_entry(
-            title=name,
+            title=f"{name} · {self._systeme[0][CONF_LABEL]}" if vergeben else name,
             data={
                 CONF_NAME: name,
                 CONF_SYSTEMS: [{feld: s[feld] for feld in zugang} for s in self._systeme],

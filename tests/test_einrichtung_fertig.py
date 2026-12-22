@@ -93,6 +93,10 @@ async def _bis_fertig(hass, **zusatz: Any) -> dict:
     return await _weiter(hass, await _anfang(hass), _zugang(**zusatz))
 
 
+def _kennung_des_ablaufs(hass, ablauf: dict) -> str | None:
+    return hass.config_entries.flow.async_get(ablauf["flow_id"])["context"].get("unique_id")
+
+
 def _felder(ablauf: dict) -> list[str]:
     return [str(k) for k in ablauf["data_schema"].schema]
 
@@ -207,12 +211,13 @@ async def test_nach_einem_fund_gilt_die_kennung_aus_den_seriennummern(hass):
         fund = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": "zeroconf"}, data=_ablauf._mdns(B)
         )
+        kennung_des_funds = _kennung_des_ablaufs(hass, fund)
         feld = next(k for k in fund["data_schema"].schema if k == "host")
         assert fund["step_id"] == "user" and feld.default() == B
 
         ablauf = await _weiter(hass, fund, {"username": "USER", "password": "geheim"})
-        offen = hass.config_entries.flow.async_get(ablauf["flow_id"])
-        assert offen["context"]["unique_id"] == KENNUNG_A
+        # Vor dem Anlegen bleibt die Kennung des Funds, sonst griffe „Ignorieren“ ins Leere.
+        assert kennung_des_funds and _kennung_des_ablaufs(hass, ablauf) == kennung_des_funds
 
         ablauf = await _weiter(hass, ablauf, {})
 
@@ -265,9 +270,54 @@ async def test_ein_liegen_gebliebener_ablauf_sperrt_den_naechsten_nicht(hass):
         ablauf = await _bis_fertig(hass)
         assert (liegen["step_id"], ablauf["step_id"]) == ("fertig", "fertig")
         assert (await _weiter(hass, ablauf, {}))["type"] == "create_entry"
+        spaeter = await _weiter(hass, liegen, {})
+        assert (spaeter["type"], spaeter["reason"]) == ("abort", "already_configured")
 
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
-    assert hass.config_entries.flow.async_progress_by_handler(DOMAIN) == []
+
+
+async def test_eine_inzwischen_eingerichtete_steuerung_kommt_in_keinen_zweiten_eintrag(hass):
+    """Der andere Eintrag führt zwei Steuerungen und damit eine andere Kennung."""
+    with Netz(je_host={B: _struktur(KENNUNG_B)}):
+        liegen = await _bis_fertig(hass)
+        beide = await _weiter(hass, await _bis_fertig(hass), {"weitere": True})
+        beide = await _weiter(hass, await _weiter(hass, beide, _zugang(B)), {})
+        assert beide["type"] == "create_entry"
+
+        spaeter = await _weiter(hass, liegen, {})
+
+    assert (spaeter["type"], spaeter["reason"]) == ("abort", "already_configured")
+
+
+@pytest.mark.parametrize(
+    ("sprache", "titel", "name"), [("de", "Heizung", "Anlage 1"), ("en", "Heating", "System 1")]
+)
+async def test_der_erste_eintrag_heisst_in_der_sprache_von_home_assistant(
+    hass, sprache, titel, name
+):
+    hass.config.language = sprache
+    with Netz():
+        eintrag = (await _weiter(hass, await _bis_fertig(hass), {}))["result"]
+
+    assert (eintrag.title, eintrag.data[CONF_SYSTEMS][0]["label"]) == (titel, name)
+
+
+async def test_ein_zweiter_eintrag_traegt_den_namen_der_steuerung_im_titel(hass):
+    with Netz(je_host={B: _struktur(KENNUNG_B)}):
+        erster = (await _weiter(hass, await _bis_fertig(hass), {"label": "Haus"}))["result"]
+        ablauf = await _bis_fertig(hass, host=B)
+        zweiter = (await _weiter(hass, ablauf, {"label": "Stall"}))["result"]
+
+    assert zweiter.title == f"{erster.title} · Stall"
+
+
+async def test_der_name_steht_oben_und_ist_vorbelegt(hass):
+    with Netz():
+        ablauf = await _bis_fertig(hass)
+
+    erstes = next(iter(ablauf["data_schema"].schema))
+    vorgabe = ablauf["description_placeholders"]["vorgabe"]
+    assert erstes == "label" and erstes.description == {"suggested_value": vorgabe}
 
 
 # ---------------------------------------------------------------------------
