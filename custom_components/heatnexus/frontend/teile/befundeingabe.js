@@ -49,7 +49,7 @@ export const BefundEingabeMixin = (Basis) =>
       // Das bisherige Datum zeigt die Karte selbst; die Taste bringt es nur als Vorgabe mit.
       leiste.appendChild(this._befundTaste(this._t("Datum nachtragen"), () => this._befundDatum(e, zuletzt, b.art)));
       if (e.rest) leiste.appendChild(this._befundTaste(this._t("Rest eintragen"), () => this._befundRest(e.rest)));
-      if (e.erledigt) leiste.appendChild(this._befundTaste(this._t("Reinigung erledigt"), () => this._befundErledigtDruecken(e.erledigt, b)));
+      if (e.erledigt) leiste.appendChild(this._befundTaste(this._t(e.pflege === "verdampfer" ? "Verdampfer gereinigt" : "Reinigung erledigt"), () => this._befundErledigtDruecken(e.erledigt, b)));
       return leiste;
     }
 
@@ -70,13 +70,16 @@ export const BefundEingabeMixin = (Basis) =>
       );
     }
 
-    /** „Reinigung erledigt“ nach Rückfrage: heute als erledigt, der Rest steht wieder auf dem Intervall. */
+    /** „Reinigung erledigt“ nach Rückfrage: heute als erledigt, ein gezählter Rest steht wieder auf dem Intervall. */
     async _befundErledigtDruecken(entity, b) {
       const intervall = (b.angaben || {}).intervall_h;
-      const frage = intervall
+      const verdampfer = (b.eingabe || {}).pflege === "verdampfer";
+      const frage = verdampfer
+        ? this._t("Die Verdampferreinigung mit dem heutigen Tag eintragen? Der Vergleich des Gütegrads beginnt damit neu.")
+        : intervall
         ? this._tMit("Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf {h}\u202fh.", { h: this._befundZahl(intervall) })
         : this._t("Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf dem Intervall.");
-      if (!(await this._bestaetigen(this._t("Reinigung erledigt"), frage, null, { ja: "Eintragen" }))) return;
+      if (!(await this._bestaetigen(this._t(verdampfer ? "Verdampfer gereinigt" : "Reinigung erledigt"), frage, null, { ja: "Eintragen" }))) return;
       try {
         await this._hass.callService("button", "press", { entity_id: entity }, undefined, false);
         this._befundLaden();

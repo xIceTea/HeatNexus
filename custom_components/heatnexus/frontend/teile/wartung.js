@@ -14,6 +14,13 @@ import { ZAEHLER, zaehlerPruefen } from "./zaehler.js";
 
 // `43/78` Befüllgrad Lagerraum: rechnet die Steuerung selbst, unabhängig vom Vorrat der Auswertung.
 const BEFUELLGRAD_LAGERRAUM = "43/78";
+// Für den Kopf der Zählerstände: Betriebsstunden und Starts des Wärmeerzeugers, der gebräuchlichste Zähler zuerst.
+const BETRIEBSSTUNDEN = ["2/81", "56/29", "52/50"];
+const STARTS = ["2/80", "52/56", "59/71", "52/49"];
+// `52/50` Betriebsstunden Heizen zählt nur den Heizbetrieb.
+const NUR_HEIZEN = "52/50";
+// Pflege nur mit Datum: Die Steuerung meldet dazu keinen Restwert.
+const VERDAMPFER = "pflege_verdampfer";
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -32,17 +39,52 @@ export const WartungMixin = (Basis) =>
       const pflege = this._befundGruppenVon(anlage, ["pflege"]);
       const lager = this._befundGruppenVon(anlage, ["brennstoff"]);
       // Wo die Auswertung die Pflege eines Kessels kennt, steht sein Restwert im Fenster der Kachel.
-      const mitPflege = new Set(pflege.map((gruppe) => gruppe.stellen[0].abschnitt.kennung));
+      const mitRest = pflege.filter((gruppe) => gruppe.stellen.some((stelle) => stelle.b.art !== VERDAMPFER));
+      const mitPflege = new Set(mitRest.map((gruppe) => gruppe.stellen[0].abschnitt.kennung));
       const rest = (wartung.restlaufzeiten || []).filter((zeile) => !mitPflege.has(zeile.geraet));
-      return [
+      const offene = [
         { id: "pflege", titel: "Pflege", knoten: this._wartungPflege(pflege) },
         { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest) },
         { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, wartung) },
-        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungListe("Zählerstände", wartung.zaehler) },
         { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere) },
+      ];
+      // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.
+      const allein = offene.some((karte) => karte.knoten) ? "" : this._befund === undefined ? null : "allein";
+      return [
+        ...offene,
+        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, wartung.zaehler, allein) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },
         { id: "ebene", titel: "Menüansicht", knoten: this._ebeneKarte(anlage) },
       ];
+    }
+
+    /** Karte „Zählerstände“, zugeklappt mit Betriebsstunden und Starts im Kopf. */
+    _wartungZaehler(anlage, zeilen, anlass) {
+      const karte = this._wartungListe("Zählerstände", zeilen);
+      if (!karte) return null;
+      const stand = this._faltText("");
+      this._bindungen.push(() => (stand.textContent = this._wartungZaehlerstand(zeilen)));
+      return this._faltkarte(karte, { kennung: `${anlage.id}|zaehler`, titel: "Zählerstände", kopf: [stand], anlass });
+    }
+
+    /** „7.787 h · 3.698 Starts“; bei mehreren Wärmeerzeugern oder ohne diese Zähler ihre Anzahl. */
+    _wartungZaehlerstand(zeilen) {
+      const suchen = (adressen) => {
+        const treffer = zeilen.filter((zeile) => adressen.includes(zeile.adresse) && this._hatWert(zeile.entity));
+        return treffer.sort((a, b) => adressen.indexOf(a.adresse) - adressen.indexOf(b.adresse));
+      };
+      const stunden = suchen(BETRIEBSSTUNDEN);
+      const starts = suchen(STARTS);
+      const zahl = (zeile) => this._abrufZahl(this._zustand(zeile.entity).state);
+      // Eingesetzt ohne `_tMit`, das den Tausenderpunkt sonst als Dezimalzeichen läse.
+      const text = (muster, zeile) => this._t(muster).split("{n}").join(zahl(zeile));
+      const teile = [];
+      if (new Set([...stunden, ...starts].map((zeile) => zeile.geraet || zeile.teil)).size === 1) {
+        if (stunden.length) teile.push(text(stunden[0].adresse === NUR_HEIZEN ? "{n}\u202fh Heizen" : "{n}\u202fh", stunden[0]));
+        if (starts.length) teile.push(text("{n} Starts", starts[0]));
+      }
+      if (teile.length) return teile.join(" · ");
+      return this._tMit("{n} Zähler", { n: zeilen.length });
     }
 
     /** Eine Karte mit Wertzeilen; ohne Zeilen keine Karte. */
@@ -104,12 +146,24 @@ export const WartungMixin = (Basis) =>
       if (!gruppen.length) return null;
       const karte = this._karte("Pflege");
       karte.classList.add("befund-karte");
-      this._wartungKopfzahl(karte, gruppen.flatMap((gruppe) => gruppe.stellen));
+      const alle = gruppen.flatMap((gruppe) => gruppe.stellen);
+      this._wartungKopfzahl(karte, alle, alle.every((stelle) => stelle.b.art === VERDAMPFER) ? this._t("Datum fehlt") : null);
       gruppen.forEach((gruppe) => {
         this._wartungGeraet(karte, gruppe, gruppen.length > 1);
         karte.appendChild(this._befundGruppenteile(gruppe)[1]);
+        const verdampfer = gruppe.stellen.find((stelle) => stelle.b.art === VERDAMPFER);
+        if (verdampfer) karte.append(...this._wartungVerdampfer(verdampfer.b));
       });
       return karte;
+    }
+
+    /** Die Taste unter der Kachel; dieselbe Entität wie in Home Assistant. */
+    _wartungVerdampfer(b) {
+      const { erledigt } = b.eingabe || {};
+      if (!erledigt) return [];
+      const leiste = knoten("div", "zp-karteleiste befund-lagertasten");
+      leiste.appendChild(this._wartungTaste(this._t("Verdampfer gereinigt"), () => this._befundErledigtDruecken(erledigt, b)));
+      return [leiste];
     }
 
     /**

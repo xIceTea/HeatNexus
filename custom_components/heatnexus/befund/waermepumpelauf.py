@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
 
 from ..geraete import BEFUND
 from ..helpers import get_oid_value
-from . import waermepumpe, waermepumpe_grenzen
+from . import form, waermepumpe, waermepumpe_grenzen
 from .auswertung import Waermepumpengeraet
 from .messgrundlage import abgerufen, im_abruf
 from .pflegelauf import beschreibungen, geraetename
@@ -195,6 +195,23 @@ def geraete(coordinator: Any, archiv: Any) -> list[Waermepumpengeraet]:
         )
         for z in ziele_von(coordinator)
     ]
+
+
+def pflegeabschnitte(coordinator: Any, archiv: Any) -> list[dict[str, Any]]:
+    """Je Wärmepumpe die Verdampferreinigung als Pflege für den Reiter „Wartung“, mit dem Tag aus dem Archiv."""
+    abschnitte = []
+    for g in geraete(coordinator, archiv):
+        befund = form.Befund(
+            f"pflege_{PFLEGE_ART}",
+            form.UNAUFFAELLIG if g.bezug_ab else form.BRAUCHT_DATEN,
+            stufe="",
+            angaben={"gereinigt_am": g.bezug_ab},
+            grund=None if g.bezug_ab else "zuletzt",
+        )
+        abschnitte.append(
+            {"art": "pflege", "kennung": g.kennung, "titel": g.name, "befunde": [asdict(befund)]}
+        )
+    return abschnitte
 
 
 def arten(coordinator: Any) -> list[tuple[str, str, tuple[str, ...]]]:

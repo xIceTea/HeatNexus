@@ -117,7 +117,7 @@ fällt die Anzeige nach kurzer Zeit auf den echten Stand zurück.
 Im Profil „Schongang“ liest HeatNexus Einstellwerte seltener, bei einem
 Abfrageintervall von 60 Sekunden alle 15 Minuten. An einem InfoWIN Touch hängt
 der Abstand zusätzlich an der gewählten Laufzeit bis zum Neustart-Hinweis.
-Wie oft welche Werte an der Reihe sind, zeigt die Karte
+Wie oft welche Werte an der Reihe sind, zeigt die aufgeklappte Karte
 [„Abruf“](#abruf-im-reiter-wartung) im Reiter „Wartung“. Kürzere Abstände
 bringt das Profil „Standard“ oder, am Touch, eine kürzere Laufzeit; beides
 steht unter *Konfigurieren → Steuerung*. Werte, die in Home Assistant gestellt

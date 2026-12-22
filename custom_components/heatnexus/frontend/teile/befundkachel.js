@@ -124,6 +124,7 @@ export const BefundKachelMixin = (Basis) =>
     _befundLeer(b) {
       const a = b.angaben || {};
       if (a.ereignis) return !(a.erledigt || []).length;
+      if (a.gereinigt_am) return false;
       if (b.art === "brennstoff") return a.bestand === null || a.bestand === undefined;
       if (b.art.startsWith("pflege_")) return (b.wert === null || b.wert === undefined) && !a.ueber_jahr && !a.ruht;
       return b.wert === null || b.wert === undefined;
@@ -136,6 +137,7 @@ export const BefundKachelMixin = (Basis) =>
         const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
         return letzte ? kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) : "";
       }
+      if (a.gereinigt_am) return kalenderdatumText(a.gereinigt_am, this._hass, this._panelSprache());
       if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)}\u202f${a.einheit || ""}`.trim();
       if (b.art.startsWith("pflege_")) return this._befundFrist(b);
       const zahl = this._befundZahl(b.wert);
