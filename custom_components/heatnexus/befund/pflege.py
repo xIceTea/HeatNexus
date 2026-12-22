@@ -368,7 +368,14 @@ def befund(
         return form.Befund(art, form.UNAUFFAELLIG, stufe=form.BELASTBAR, angaben=angaben)
     if pflege.weise in (ZAEHLER, LAUFZEIT, SELBST):
         if zahl(eintrag.get("rest")) is None:
-            return form.fehlt(art, "pflege")
+            ohne_rest = form.fehlt(art, "pflege")
+            if not pflege.turnus_monate or not (
+                eintrag.get("zuletzt") or eintrag.get("abgestellt")
+            ):
+                return ohne_rest
+            # Der Kalender braucht nur den Tag der letzten Pflege.
+            angaben = {"zuletzt": eintrag.get("zuletzt"), "erledigt": _erledigt(eintrag)}
+            return _mit_turnus(art, pflege, eintrag, heute, replace(ohne_rest, angaben=angaben))
         if pflege.weise == SELBST:
             return _selbst(art, eintrag, heute)
         nach_zaehler = _zaehler(art, pflege, eintrag, heute, jahr or {})

@@ -43,10 +43,20 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
         alt = archiv.pflege_eintrag(z.prefix, z.pflege.art)
         neu = pflege.fortschreiben(alt, wert, heute, z.max_feld, z.pflege)
         if z.pflege.weise == pflege.SELBST:
-            neu["gesperrt"] = get_oid_value(coordinator, ALARMCODE, z.prefix) in NOTBETRIEB
+            _merken(neu, "gesperrt", get_oid_value(coordinator, ALARMCODE, z.prefix), NOTBETRIEB)
         if z.pflege.schalter:
-            neu["abgestellt"] = get_oid_value(coordinator, z.pflege.schalter, z.prefix) == 0
+            schalter = get_oid_value(coordinator, z.pflege.schalter, z.prefix)
+            _merken(neu, "abgestellt", schalter, (0,))
+            if neu.get("abgestellt"):
+                # Ohne Meldung läuft keine Frist; nach dem Einschalten zählt sie ab dem neuen Tag.
+                neu["gemeldet"] = None
         archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
+
+
+def _merken(eintrag: dict[str, Any], feld: str, wert: Any, treffer: Any) -> None:
+    """Einen Zustand festhalten; solange nichts gelesen ist, etwa nach dem Start, gilt der alte."""
+    if wert is not None:
+        eintrag[feld] = wert in treffer
 
 
 def laufzeit_zaehlen(
