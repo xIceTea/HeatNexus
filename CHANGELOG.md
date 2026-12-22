@@ -95,6 +95,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 
 **Kessel**
+- BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).
 - Rückfrage und Hilfe warnen: Bei ausgeschaltetem Kessel ist der Frostschutz nicht aktiv.
 - Die Hilfe sagt nicht mehr, jede Bestätigungstaste betreffe nur ihren eigenen Zähler.
 
