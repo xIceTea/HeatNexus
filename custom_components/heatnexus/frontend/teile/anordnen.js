@@ -361,9 +361,16 @@ export const AnordnenMixin = (Basis) =>
    * anzufassen.
    */
   _anordnungSichern(reiter, anordnung) {
+    this._andererReiterZuerst(reiter);
     if (this._speicherAuftrag) clearTimeout(this._speicherAuftrag);
     this._speicherNutzlast = { reiter, anordnung };
     this._speicherAuftrag = setTimeout(() => this._anordnungSchreiben(), SPEICHERN_MS);
+  }
+
+  /** Wartet noch die Anordnung eines anderen Reiters, geht sie sofort hinaus; sonst verdrängte die neue sie. */
+  _andererReiterZuerst(reiter) {
+    if (this._speicherNutzlast && this._speicherNutzlast.reiter !== reiter) return this._anordnungSchreiben();
+    return null;
   }
 
   /** Schreibt den wartenden Speicherauftrag sofort; ohne Auftrag geschieht nichts. */
@@ -485,6 +492,7 @@ export const AnordnenMixin = (Basis) =>
   }
 
   async _zuruecksetzen(reiter) {
+    if (reiter) this._andererReiterZuerst(reiter);
     if (this._speicherAuftrag) {
       clearTimeout(this._speicherAuftrag);
       this._speicherAuftrag = null;
