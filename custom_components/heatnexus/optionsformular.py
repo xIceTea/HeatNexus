@@ -27,12 +27,13 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import abruflage, abrufwahl, strompreis
+from . import abruflage, abrufwahl, hybridpreis, strompreis
 from .const import (
     CONF_AUSSENTEMPERATUR,
     CONF_DASHBOARD,
     CONF_HEIZRAUM,
     CONF_HILFE,
+    CONF_HYBRIDPREIS,
     CONF_IDS_ANPASSEN,
     CONF_LABEL,
     CONF_MARKEN,
@@ -288,6 +289,15 @@ def _stromzaehlerfeld(entry: ConfigEntry, host: str, je_anlage: Mapping[str, Any
     }
 
 
+def _hybridpreisfeld(entry: ConfigEntry, host: str, je_anlage: Mapping[str, Any]) -> dict:
+    """Der Schalter für den Tagespreis, nur an einem Hybridmanager mit Eco-Betrieb."""
+    ist = bool(je_anlage.get(CONF_HYBRIDPREIS))
+    coordinator = koordinator(entry, host)
+    if not ist and (coordinator is None or hybridpreis.hybridmanager(coordinator) is None):
+        return {}
+    return {vol.Required(CONF_HYBRIDPREIS, default=ist): bool}
+
+
 def system_schema(entry: ConfigEntry, host: str, abruf: dict, modbus: dict) -> vol.Schema:
     """Das Formular einer Steuerung; die Felder zu Abruf und Modbus TCP reicht der Aufrufer herein."""
     je_anlage = (entry.options or {}).get(host) or {}
@@ -316,6 +326,7 @@ def system_schema(entry: ConfigEntry, host: str, abruf: dict, modbus: dict) -> v
     )
     schema = schema.extend(_stromtariffelder(entry, host, je_anlage))
     schema = schema.extend(_stromzaehlerfeld(entry, host, je_anlage))
+    schema = schema.extend(_hybridpreisfeld(entry, host, je_anlage))
     schema = schema.extend(modbus)
     kandidaten = zusatzkandidaten(entry, host)
     schema = schema.extend(

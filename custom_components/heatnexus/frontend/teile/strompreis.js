@@ -32,6 +32,13 @@ const FEHLT = {
   wirkungsgrad: "Wirkungsgrad Pelletskessel",
   cop: "COP Heizen",
 };
+const UEBERGABE = {
+  betriebsart: "wartet auf den Eco-Betrieb",
+  zeitprogramm: "Zeitprogramm nutzt mehrere Tarife",
+  preis: "Tagespreise fehlen",
+  nicht_lesbar: "Steuerung nicht lesbar",
+  fehler: "nicht übernommen",
+};
 const TAGE = [["heute", "Heute"], ["morgen", "Morgen"]];
 
 function knoten(tag, klasse, text) {
@@ -283,6 +290,8 @@ export const StrompreisMixin = (Basis) =>
         zeilen.push([this._t("Wärmepumpe heute noch günstiger"), spannen || this._t("nicht mehr")]);
       }
       if (a.tarif) zeilen.push([this._tMit("Tarif {n} an der Steuerung", { n: a.tarif.nummer }), this._spCent(a.tarif.preis)]);
+      const u = a.uebergabe;
+      if (u) zeilen.push([this._t("Übergabe an den Hybridmanager"), u.grund || !u.preis ? this._t(UEBERGABE[u.grund] || "steht noch aus") : this._spCent(u.preis)]);
       return zeilen;
     }
 

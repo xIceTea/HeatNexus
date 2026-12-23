@@ -102,4 +102,11 @@ const kachel = element._befundKachel(stelle);
 pruefen(text(kachel).includes("37,3 ct/kWh") && text(kachel).includes("Pellets günstiger") && kachel.querySelectorAll(".zp-stueck").length === 3 && !kachel.querySelector(".befund-punkt"), "Die Kachel zeigt Preis, Einstufung und den Tag", text(kachel));
 pruefen(element._befundDetail(stelle).some((teil) => teil.classList.contains("sp-inhalt")), "Das Fenster zeigt dasselbe Bild", null);
 
+const uebergabe = (u) => zeilen(element._spInhalt(befund({ ...hybrid, uebergabe: u }))).find((z) => z.startsWith("Übergabe"));
+pruefen(
+  uebergabe({ preis: 31, grund: null }).endsWith(": 31,0 ct") && uebergabe({ preis: null, grund: "betriebsart" }).endsWith("wartet auf den Eco-Betrieb") && !uebergabe(null),
+  "Die Übergabe nennt den Preis oder den Grund",
+  uebergabe({ preis: 31, grund: null })
+);
+
 console.log(JSON.stringify({ faelle }));

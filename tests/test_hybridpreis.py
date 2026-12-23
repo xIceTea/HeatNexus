@@ -1,0 +1,262 @@
+"""Der Tagespreis im Hybridmanager: ein Schreibvorgang am Tag, mit Sicherung und nur im Eco-Betrieb."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from .conftest import requires_ha
+
+pytestmark = requires_ha()
+
+HYBRID, PUMPE = "/1/60/2", "/1/60/1"
+TARIF = f"{HYBRID}/54/9/0"
+PROGRAMM = [{"weekdays": ["Mo", "So"], "switchPoints": [{"time": "00:00", "value": 1}]}]
+TAG, MORGEN = "2026-01-05", "2026-01-06"
+
+
+class Steuerung:
+    """Merkt sich jeden Schreibvorgang; `taub` nimmt ihn an, ohne den Wert zu ändern."""
+
+    def __init__(self, tarif="0.35") -> None:
+        """Leer beginnen."""
+        self.werte = {TARIF: tarif}
+        self.geschrieben = []
+        self.taub = False
+
+    async def nachlesen(self, oid):
+        return self.werte.get(oid)
+
+    async def update(self, oid, wert):
+        self.geschrieben.append((oid, wert))
+        if not self.taub:
+            self.werte[oid] = wert
+
+    def steuerung_kennung(self):
+        return "steuerung-SN1"
+
+
+class Ablage:
+    """Der Speicher; `beim_sichern` hält fest, was vor dem ersten Schreiben darin steht."""
+
+    def __init__(self, client) -> None:
+        """Leer beginnen."""
+        self.daten, self.client, self.beim_sichern = None, client, []
+
+    async def async_load(self):
+        return self.daten
+
+    async def async_save(self, daten):
+        self.daten = dict(daten)
+        self.beim_sichern.append((dict(daten), len(self.client.geschrieben)))
+
+    async def async_remove(self):
+        self.daten = None
+
+
+def _lauf(betriebsart="7", programm=None, erlaubt=(1, 2, 3, 4, 7)):
+    from custom_components.heatnexus import hybridpreis
+
+    client = Steuerung()
+    beschreibungen = [
+        {"oid": f"{HYBRID}/50/5/0", "prefix": HYBRID, "fct_type": 26, "allowed": list(erlaubt)},
+        *({"oid": f"{HYBRID}/54/{n}/0", "prefix": HYBRID, "fct_type": 26} for n in (0, 7)),
+        {"oid": f"{PUMPE}/52/60/0", "prefix": PUMPE, "fct_type": 7},
+    ]
+    coordinator = SimpleNamespace(
+        client=client,
+        last_update_success=True,
+        data={
+            "devices": beschreibungen,
+            "oids": {f"{HYBRID}/50/7/0": betriebsart},
+            "objects": {f"{HYBRID}/54/7/0": PROGRAMM if programm is None else programm},
+        },
+    )
+    return hybridpreis.Lauf(coordinator, Ablage(client)), client
+
+
+@pytest.fixture(autouse=True)
+def ohne_pause(monkeypatch):
+    from custom_components.heatnexus import hybridpreis
+
+    monkeypatch.setattr(hybridpreis, "RUECKLESEN_PAUSE_S", 0)
+
+
+async def test_ein_schreibvorgang_am_tag_und_der_alte_tarif_kommt_zurueck():
+    from custom_components.heatnexus.hybridpreis import uebergeben, zuruecksetzen
+
+    lauf, client = _lauf()
+    assert await uebergeben(lauf, 0.31, TAG) is None
+    assert await uebergeben(lauf, 0.28, TAG) is None
+    assert client.geschrieben == [(TARIF, "0.31")]
+    # Der alte Tarif ist gespeichert, bevor der neue hinausgeht.
+    gesichert, geschrieben = lauf.ablage.beim_sichern[0]
+    assert (gesichert["vorher"], geschrieben) == (0.35, 0)
+
+    assert await uebergeben(lauf, 0.28, MORGEN) is None
+    assert lauf.merker["vorher"] == 0.35
+    assert await zuruecksetzen(lauf)
+    assert client.werte[TARIF] == "0.35" and lauf.ablage.daten is None
+
+
+async def test_ein_gleicher_preis_schreibt_nicht():
+    from custom_components.heatnexus.hybridpreis import uebergeben, zuruecksetzen
+
+    lauf, client = _lauf()
+    assert await uebergeben(lauf, 0.35, TAG) is None
+    assert await zuruecksetzen(lauf)
+    assert client.geschrieben == []
+
+
+async def test_ein_an_der_steuerung_geaenderter_tarif_wird_die_neue_sicherung():
+    from custom_components.heatnexus.hybridpreis import uebergeben, zuruecksetzen
+
+    lauf, client = _lauf()
+    await uebergeben(lauf, 0.31, TAG)
+    client.werte[TARIF] = "0.40"
+    # Beim Ausschalten bleibt der Wert des Nutzers stehen.
+    kopie = dict(lauf.merker)
+    assert await zuruecksetzen(lauf)
+    assert client.werte[TARIF] == "0.40"
+    lauf.merker = kopie
+    await uebergeben(lauf, 0.29, MORGEN)
+    assert lauf.merker["vorher"] == 0.40
+
+
+@pytest.mark.parametrize(
+    ("aufbau", "preis", "grund"),
+    [
+        ({"betriebsart": "2"}, 0.31, "betriebsart"),
+        ({"programm": []}, 0.31, "zeitprogramm"),
+        (
+            {
+                "programm": [
+                    {
+                        "weekdays": ["Mo"],
+                        "switchPoints": [
+                            {"time": "00:00", "value": 0},
+                            {"time": "06:00", "value": 1},
+                        ],
+                    }
+                ]
+            },
+            0.31,
+            "zeitprogramm",
+        ),
+        ({}, None, "preis"),
+        ({"erlaubt": (1, 2, 3, 4)}, 0.31, "nicht_lesbar"),
+    ],
+)
+async def test_ohne_eco_betrieb_oder_mit_mehreren_tarifen_schreibt_nichts(aufbau, preis, grund):
+    from custom_components.heatnexus.hybridpreis import uebergeben
+
+    lauf, client = _lauf(**aufbau)
+    assert await uebergeben(lauf, preis, TAG) == grund
+    assert client.geschrieben == [] and lauf.ablage.daten is None
+
+
+async def test_ein_nicht_uebernommener_preis_wird_am_selben_tag_nicht_wiederholt():
+    from custom_components.heatnexus.hybridpreis import uebergeben
+
+    lauf, client = _lauf()
+    client.taub = True
+    assert await uebergeben(lauf, 0.31, TAG) == "fehler"
+    assert await uebergeben(lauf, 0.31, TAG) == "fehler"
+    assert len(client.geschrieben) == 1
+    client.taub = False
+    assert await uebergeben(lauf, 0.31, MORGEN) is None
+    assert lauf.merker["vorher"] == 0.35
+
+
+async def test_wechselt_der_tarif_im_programm_kommt_der_erste_zurueck():
+    from custom_components.heatnexus.hybridpreis import uebergeben
+
+    lauf, client = _lauf()
+    await uebergeben(lauf, 0.31, TAG)
+    client.werte[f"{HYBRID}/54/8/0"] = "0.20"
+    lauf.coordinator.data["objects"][f"{HYBRID}/54/7/0"] = [
+        {"weekdays": ["Mo"], "switchPoints": [{"time": "00:00", "value": 0}]}
+    ]
+    assert await uebergeben(lauf, 0.31, TAG) is None
+    assert client.werte == {TARIF: "0.35", f"{HYBRID}/54/8/0": "0.31"}
+
+
+async def test_der_takt_uebergibt_nur_eingeschaltet_und_raeumt_nach_dem_ausschalten_auf(hass):
+    from homeassistant.config_entries import ConfigEntryState
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus import hybridpreis
+    from custom_components.heatnexus.const import DOMAIN
+
+    lauf, client = _lauf()
+    host = "192.0.2.10"
+
+    async def laden(optionen):
+        eintrag = MockConfigEntry(
+            domain=DOMAIN,
+            entry_id="eintrag",
+            state=ConfigEntryState.LOADED,
+            data={"systems": [{"host": host}]},
+            options=optionen,
+        )
+        eintrag.runtime_data = {"coordinators": {host: lauf.coordinator}}
+        await hybridpreis.eintrag_starten(hass, eintrag)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        stand = hybridpreis.stand(eintrag, host)
+        await eintrag._async_process_on_unload(hass)
+        return stand
+
+    an = {"strompreis_fest": 31.4, host: {"hybridpreis": True}}
+    assert await laden({"strompreis_fest": 31.4, host: {}}) is None
+    assert client.geschrieben == []
+    assert await laden(an) == {"preis": 31.0, "grund": None}
+    # Ein Neuladen am selben Tag schreibt nicht noch einmal.
+    assert await laden(an) == {"preis": 31.0, "grund": None}
+    assert client.geschrieben == [(TARIF, "0.31")]
+    assert await laden({"strompreis_fest": 31.4, host: {}}) is None
+    assert client.werte[TARIF] == "0.35"
+
+
+async def test_zwei_steuerungen_teilen_die_ablage_ohne_sich_zu_ueberschreiben(hass):
+    import asyncio
+
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus import hybridpreis
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = MockConfigEntry(domain=DOMAIN)
+    speicher, sperre = hybridpreis._speicher(hass, eintrag), asyncio.Lock()
+    eine, andere = (hybridpreis.Ablage(speicher, sperre, k) for k in ("SN1", "SN2"))
+    await eine.async_save({"vorher": 0.35})
+    await andere.async_save({"vorher": 0.28})
+    assert await eine.async_load() == {"vorher": 0.35}
+    await eine.async_remove()
+    assert await eine.async_load() is None
+    assert await andere.async_load() == {"vorher": 0.28}
+    await hybridpreis.entfernen(hass, eintrag)
+    assert await hybridpreis._speicher(hass, eintrag).async_load() is None
+
+
+def test_ab_werk_ist_die_uebergabe_aus():
+    from custom_components.heatnexus.formulare import normalize_options
+
+    assert "hybridpreis" not in normalize_options({})
+    assert normalize_options({"hybridpreis": True})["hybridpreis"] is True
+
+
+async def test_nur_ein_hybridmanager_mit_eco_betrieb_zeigt_den_schalter(hass):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
+    from custom_components.heatnexus.optionsformular import system_schema
+
+    host = "192.0.2.10"
+    eintrag = MockConfigEntry(domain=DOMAIN, data={CONF_SYSTEMS: [{"host": host, "label": "Haus"}]})
+    for erlaubt, sichtbar in (((1, 2, 7), True), ((1, 2), False)):
+        lauf, client = _lauf(erlaubt=erlaubt)
+        client.devices = lauf.coordinator.data["devices"]
+        eintrag.runtime_data = {"coordinators": {host: lauf.coordinator}}
+        felder = {str(f) for f in system_schema(eintrag, host, {}, {}).schema}
+        assert ("hybridpreis" in felder) is sichtbar
