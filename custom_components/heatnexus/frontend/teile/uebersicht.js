@@ -1221,11 +1221,11 @@ export const UebersichtMixin = (Basis) =>
     const wahlWirkt = !!ziel && !(steht && steht.state === ziel);
 
     if (!ausloeser && !eintrag.betriebswahl) {
-      this._abgelehnt(taste, rueckmeldung, "keine Betriebswahl gefunden");
+      this._abgelehnt(taste, rueckmeldung, this._t("keine Betriebswahl gefunden"));
       return;
     }
     if (!ausloeser && !wahlWirkt) {
-      this._abgelehnt(taste, rueckmeldung, "kein Programm in der Betriebswahl");
+      this._abgelehnt(taste, rueckmeldung, this._t("kein Programm in der Betriebswahl"));
       return;
     }
     taste.disabled = true;

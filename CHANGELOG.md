@@ -42,6 +42,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 - Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
+- Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang der Werte und Abruf.
+- Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
+- Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.
@@ -89,15 +92,20 @@ wenn dort Vorabversionen zugelassen sind.
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
 - „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
+- Adaptive Heizkurve: Bleibt nur ein Thermostat gewählt, senkt sie den Raumsoll höchstens um 1 K.
 
 **Auswertung**
 - Nach einem Ladefehler bleiben die Kacheln stehen, und der Stand lädt kurz darauf neu.
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
+- „Laufzeit“ und „Laufzeit heute“ zählen einen Ausfall der Verbindung nicht mehr mit.
+- Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
+- Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
+- Ausschalten am Thermostat beendet auch eine laufende Vorgabe.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
 - Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
@@ -108,6 +116,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 - Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
 - Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
+- Ein geleertes Zahlenfeld schreibt keine 0 mehr an die Anlage.
+- Lehnt die Anlage eine Zahl ab, zeigt das Feld gleich wieder den gültigen Wert.
+- Der Grund, warum sich eine Ladung nicht abbrechen lässt, steht in der gewählten Sprache.
 - Dashboard: Das Schaubild bleibt bei einem Ladefehler stehen und lädt kurz darauf neu.
 - „Meldungen“ zeigt ohne Verbindung zur Steuerung nicht mehr „Keine Störung“.
 - Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
@@ -127,15 +138,24 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Wärmepumpe**
 - AeroWIN: Ein Strompreis über dem Höchstwert der Anlage wird auf diesen gekürzt.
+- AeroWIN: Bei gleichem Strompreis zu jeder Stunde gilt der Tag nicht mehr als teuer.
 
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
+- Ein gespeichertes Zeitprogramm erscheint auch, wenn die erste Rückfrage an der Anlage scheitert.
+- Geänderte Werte und Zeitprogramme springen nicht mehr zurück, wenn gerade ein Abruf läuft.
+- Eine zurückgesetzte Störung erscheint nicht erneut, wenn gerade ein Abruf läuft.
 - Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
+- Zwei schnell aufeinanderfolgende Änderungen kommen in der richtigen Reihenfolge an der Anlage an.
+
+**Diagnose**
+- Der Diagnose-Export nennt keine Personen aus der Automatik mehr.
 
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
+- „Löschen“ entfernt nur die Entitäten, die der Dialog aufgelistet hat.
 
 **Sonde**
 - Die Sonde schwärzt auch private IP-Adressen und MAC-Adressen anderer Geräte im Freitext.

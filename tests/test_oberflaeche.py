@@ -797,6 +797,10 @@ def test_eine_auswahl_nein_ja_startet_und_beendet_die_ladung(abbruch):
     assert "Auswahl Nein/Ja: Ja startet, Nein beendet" in abbruch["faelle"]
 
 
+def test_der_grund_einer_ablehnung_ist_uebersetzt(abbruch):
+    assert "Ablehnung: Grund übersetzt" in abbruch["faelle"]
+
+
 def test_ohne_laufende_ladung_loest_die_taste_aus(abbruch):
     """Die Gegenprobe – sonst ließe sich gar nicht mehr laden."""
     assert "ruhende Anlage: Ladung wird ausgelöst" in abbruch["faelle"]
@@ -891,6 +895,10 @@ def test_beide_werte_werden_vor_dem_ausloesen_geschrieben(dialog):
 
 def test_die_ruhende_befuellung_nennt_ihren_letzten_beginn(dialog):
     assert "letzte Befüllung" in dialog["faelle"]
+
+
+def test_ein_leeres_feld_schreibt_keine_null(dialog):
+    assert "leeres Feld: nichts geschrieben, Fenster offen" in dialog["faelle"]
 
 
 def test_ein_abgebrochener_dialog_schreibt_nichts(dialog):

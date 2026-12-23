@@ -42,10 +42,12 @@ import { EinstellungenMixin } from "./teile/einstellungen.js";
 import { EinstellungenSpeichernMixin } from "./teile/einstellungenspeichern.js";
 import { EinstellungsfelderMixin } from "./teile/einstellungsfelder.js";
 import { EinrichtungMixin } from "./teile/einrichtung.js";
+import { ErsterStartMixin } from "./teile/ersterstart.js";
 import { KennwerteMixin } from "./teile/kennwerte.js";
 import { BedienenMixin } from "./teile/bedienen.js";
 import { HilfeMixin } from "./teile/hilfe.js";
 import { HybridMixin } from "./teile/hybrid.js";
+import { NeuesMixin } from "./teile/neues.js";
 import { SchaubildMixin } from "./teile/schaubild.js";
 import { SparbestandMixin } from "./teile/sparbestand.js";
 import { SteuerungMixin } from "./teile/steuerung.js";
@@ -68,7 +70,7 @@ const STILBOGEN = { bogen: null };
 /** Wo Reiter und Anlage für die Browsersitzung liegen. */
 const LAGE_SPEICHER = "heatnexus.lage";
 
-const Grundlage = EinstellungenMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
+const Grundlage = ErsterStartMixin(NeuesMixin(EinstellungenMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -88,7 +90,7 @@ const Grundlage = EinstellungenMixin(EinstellungenSpeichernMixin(Einstellungsfel
       )
     )))))
   )
-))))));
+))))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {
@@ -169,6 +171,7 @@ class HeatNexusPanel extends Grundlage {
     this._gebaut = false;
     this._einmalAngehoben = false;
     this._zeichnen();
+    this._neuesFortsetzen();
   }
 
   disconnectedCallback() {
@@ -219,6 +222,7 @@ class HeatNexusPanel extends Grundlage {
       this._datenHolen();
       this._anordnungHolen();
       this._linienHolen();
+      this._neuesHolen();
     }
     if (!erster) this._befundBeobachten(vorher, hass);
     if (!erster && this._gebaut && !this._hassGeaendert(vorher, hass)) return;
@@ -465,7 +469,7 @@ class HeatNexusPanel extends Grundlage {
     leiste.append(this._kopfleiste(anlage), this._reiterleiste());
     // Beim Anordnen steht die Leiste mit im Kasten, damit Spalten und „Fertig“ beim Blättern erreichbar bleiben.
     if (this._anordnen) leiste.appendChild(this._anordnenLeiste());
-    inhalt.appendChild(leiste);
+    inhalt.append(leiste, ...this._ersterStartKarten());
     const flaechen = [];
     // Ein Reiter mit eigener Fläche gehört zu einem Gerät, nicht zu „Alle“.
     const gewaehlt = this._reiterGewaehlt;
@@ -630,10 +634,10 @@ class HeatNexusPanel extends Grundlage {
     taste.className = "menue-taste";
     taste.type = "button";
     taste.title = this._t("Werkzeuge");
-    taste.setAttribute("aria-label", this._t("Werkzeuge"));
     taste.setAttribute("aria-haspopup", "menu");
     taste.setAttribute("aria-expanded", "false");
     taste.appendChild(this._symbolKnoten("mdi:dots-vertical"));
+    this._neuesAmMenue(taste);
 
     const liste = document.createElement("div");
     liste.className = "werkzeugliste";
@@ -658,6 +662,7 @@ class HeatNexusPanel extends Grundlage {
         ruf();
       });
       liste.appendChild(punkt);
+      return punkt;
     };
 
     eintrag(
@@ -667,7 +672,7 @@ class HeatNexusPanel extends Grundlage {
     );
     eintrag("Darstellung", "mdi:palette-outline", () => this._darstellungOeffnen());
     // Lesen und Speichern lehnt der Server ohne Administratorrechte ab.
-    if (this._abrufDarf()) eintrag("Einstellungen", "mdi:cog", () => this._einstellungenOeffnen());
+    if (this._abrufDarf()) this._neuesAmEintrag(eintrag("Einstellungen", "mdi:cog", () => this._einstellungenOeffnen()));
 
     const punkte = () => [...liste.children];
     const auf = (fokusPunkt) => {
