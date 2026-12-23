@@ -196,3 +196,14 @@ def test_ohne_vollstaendigen_lauf_keine_fertigmeldung(ohne_pause, monkeypatch):
 
     assert not erstellt
     assert entfernt
+
+
+def test_ein_spaeterer_vollstaendiger_lauf_hebt_das_scheitern_auf(ohne_pause):
+    daten = {"einlesen_offen": {"192.0.2.10"}}
+    eintrag = SimpleNamespace(entry_id="e1", title="Haus 1", options={}, runtime_data=daten)
+
+    ohne_pause._einlesen_abgeschlossen(None, eintrag, "192.0.2.10", erfolgreich=False)
+    assert daten["einlesen_gescheitert"] == {"192.0.2.10"}
+
+    ohne_pause._einlesen_abgeschlossen(None, eintrag, "192.0.2.10")
+    assert not daten["einlesen_gescheitert"]
