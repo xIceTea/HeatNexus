@@ -5,7 +5,6 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
-import { kurzdatum } from "./befundkachel.js";
 import { tageszeitText } from "./zeit.js";
 
 const TITEL = "An der Anlage geändert";
@@ -55,7 +54,7 @@ export const BefundAenderungenMixin = (Basis) =>
       return this._faltkarte(karte, {
         kennung: `${anlage ? anlage.id : "alle"}|aenderungen`,
         titel: TITEL,
-        kopf: [this._faltText(`${stand} · ${kurzdatum(zeilen[0].datum)}`)],
+        kopf: [this._faltText(`${stand} · ${this._kurzdatum(zeilen[0].datum)}`)],
       });
     }
 

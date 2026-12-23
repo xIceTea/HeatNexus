@@ -26,7 +26,7 @@ const GEHEIM = "streng-geheim";
 const EINTRAG = "config/config_entries/flow";
 const OPTIONEN = "config/config_entries/options/flow";
 const ablauf = {
-  felder: { label: "Name der Steuerung", host: "IP-Adresse der Steuerung", port: "Port", username: "Zugang" },
+  felder: { label: "Name der Steuerung", host: "IP-Adresse der Steuerung", port: "Port", username: "Benutzername" },
   meldungen: {
     cannot_connect: "Keine Antwort von {adresse}.",
     andere_steuerung: "Unter dieser Adresse antwortet eine andere Steuerung",
@@ -38,11 +38,10 @@ const ablauf = {
     steuerung_entfernt: "Die Steuerung ist entfernt.",
     unknown: "Unerwarteter Fehler.",
   },
-  zugaenge: ["USER", "Service"],
 };
 
 const steuerung = (name, adresse) => ({
-  name, adresse, port: 80, zugang: "Service", modell: "InfoWIN Touch", software: null, zustand: "verbunden",
+  name, adresse, port: 80, zugang: null, modell: "InfoWIN Touch", software: null, zustand: "verbunden",
   kurz: { verbindung: adresse, abruf: "", werte: "", erweitert: 0 },
   felder: [{ kennung: "label", bereich: "verbindung", art: "text", name: "Name der Steuerung", wert: name, auswahl: null, grenzen: null, stand: null }],
 });
@@ -51,6 +50,8 @@ const daten = (steuerungen, mehr = {}) => ({
   eintraege: [{ entry_id: "e1", titel: "Heizung", kurz: { oberflaeche: "", erweitert: 0 }, alle: [], steuerungen, weitere_moeglich: true, ...mehr }],
 });
 const formular = (schritt, mehr = {}) => ({ type: "form", flow_id: "f1", step_id: schritt, errors: {}, description_placeholders: {}, ...mehr });
+/** Das Formular nach einer abgelehnten Anmeldung; es fragt zusätzlich nach dem Benutzernamen. */
+const ohneAnmeldung = (schritt) => formular(schritt, { errors: { base: "invalid_auth" }, data_schema: [{ name: "host" }, { name: "username", default: "USER" }, { name: "password" }] });
 const abschluss = (reason) => ({ type: "abort", flow_id: "f1", reason });
 const abgelehnt = (status_code, body) => Promise.reject({ error: `Response error: ${status_code}`, status_code, body });
 
@@ -109,14 +110,14 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   name.value = "Nebengebäude";
   name.ausloesen("input");
   await s.druecken("Adresse ändern");
-  pruefen(s.rufe.length === 0 && s.feld("host").value === "192.0.2.11" && s.feld("port").value === "80" && s.feld("username").value === "Service", "Adresse: vorbelegt mit dem Stand, ohne einen Ablauf zu beginnen", s.rufe);
+  pruefen(s.rufe.length === 0 && s.feld("host").value === "192.0.2.11" && s.feld("port").value === "80" && !s.feld("username"), "Adresse: vorbelegt mit dem Stand, ohne einen Ablauf zu beginnen", s.rufe);
   const passwort = s.feld("password");
   pruefen(passwort.type === "password" && passwort.value === "", "Passwort: verdeckt und nie vorbelegt", passwort.value);
   s.feld("host").value = " 192.0.2.20 ";
   await s.druecken("Prüfen und speichern");
   pruefen(JSON.stringify(s.rufe[0]) === JSON.stringify(["POST", EINTRAG, { handler: "heatnexus", entry_id: "e1" }]), "Adresse: beginnt „Neu konfigurieren“ am Eintrag", s.rufe[0]);
   pruefen(
-    JSON.stringify(s.rufe[1]) === JSON.stringify(["POST", `${EINTRAG}/f1`, { anlage: "192.0.2.11", host: "192.0.2.20", port: 80, username: "Service" }]),
+    JSON.stringify(s.rufe[1]) === JSON.stringify(["POST", `${EINTRAG}/f1`, { anlage: "192.0.2.11", host: "192.0.2.20", port: 80 }]),
     "Passwort: ein leeres Feld wird nicht mitgeschickt", s.rufe[1]
   );
   pruefen(JSON.stringify(s.fehler()) === '[["es-fensterfehler-host","Keine Antwort von 192.0.2.20."]]' && s.feld("host").getAttribute("aria-invalid") === "true", "Falsche Adresse: der Fehler steht am Feld", s.fehler());
@@ -193,7 +194,7 @@ for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]
   const erwartet = [
     ["POST", OPTIONEN, { handler: "e1" }],
     ["POST", `${OPTIONEN}/f1`, { next_step_id: "steuerung_neu" }],
-    ["POST", `${OPTIONEN}/f1`, { label: "Haus 3", host: "192.0.2.12", port: 80, username: "USER", password: GEHEIM }],
+    ["POST", `${OPTIONEN}/f1`, { label: "Haus 3", host: "192.0.2.12", port: 80, password: GEHEIM }],
   ];
   pruefen(JSON.stringify(s.rufe) === JSON.stringify(erwartet), `Hinzufügen: geht über die Optionen, mit Namen (${fall})`, s.rufe);
   pruefen(!s.dialog() && s.gemeldet.join() === ablauf.meldungen.steuerung_hinzugefuegt && s.element._neuesLaedt, `Hinzufügen: danach fragt das Panel nach (${fall})`, s.gemeldet);
@@ -203,6 +204,32 @@ for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]
   pruefen(!s.baum.querySelector(".es-tun"), "Hinzufügen: fehlt, wenn keine weitere passt", null);
 }
 
+// --- Benutzername erst nach einer abgelehnten Anmeldung ----------------------------
+{
+  const s = await seite(
+    [{ type: "menu", flow_id: "f1" }, formular("steuerung_neu"), ohneAnmeldung("steuerung_neu"), () => abgelehnt(404, {}), { type: "menu", flow_id: "f2" }, { ...formular("steuerung_neu"), flow_id: "f2" }, { ...ohneAnmeldung("steuerung_neu"), flow_id: "f2" }, abschluss("steuerung_hinzugefuegt")],
+    { ziel: null }
+  );
+  await s.druecken("Steuerung hinzufügen");
+  pruefen(!s.feld("username") && s.dialog().textContent.includes("Ab Werk 123."), "Benutzername: das Fenster fragt zuerst nur nach dem Passwort", s.dialog().textContent);
+  s.feld("host").value = "192.0.2.12";
+  s.feld("password").value = GEHEIM;
+  await s.druecken("Prüfen und hinzufügen");
+  const name = s.feld("username");
+  pruefen(name && name.value === "USER" && s.fehler()[0][0] === "es-fensterfehler-password", "Benutzername: das Feld erscheint mit der Meldung am Passwort", s.fehler());
+  name.value = " Keller ";
+  await s.druecken("Prüfen und hinzufügen");
+  const mitName = s.rufe.filter(([, , eingabe]) => eingabe && "username" in eingabe);
+  pruefen(mitName.length === 1 && mitName[0][2].username === "Keller", "Benutzername: ein eigener Name geht nur an ein Formular, das danach fragt", s.rufe);
+  pruefen(s.feld("username") === name && name.value === " Keller ", "Benutzername: der eigene Name bleibt nach einem Neustart stehen", name.value);
+  await s.druecken("Prüfen und hinzufügen");
+  pruefen(!s.dialog() && s.rufe.at(-1)[2].username === "Keller", "Benutzername: der eigene Name wird angenommen", s.rufe.at(-1));
+
+  const eigener = await seite([], { steuerungen: [{ ...steuerung("Haus 1", "192.0.2.10"), zugang: "Keller" }], ziel: { eintrag: "e1", stelle: 0, bereich: "verbindung" } });
+  const ab_werk = await seite([], { steuerungen: [steuerung("Haus 1", "192.0.2.10")], ziel: { eintrag: "e1", stelle: 0, bereich: "verbindung" } });
+  pruefen(eigener.baum.textContent.includes("Port 80 · Keller") && !ab_werk.baum.textContent.includes("Port 80 ·"), "Benutzername: die Seite nennt nur einen eigenen", ab_werk.baum.textContent);
+}
+
 // --- Steuerung entfernen ----------------------------------------------------------
 {
   const folgen = { geraete: "7", automatiken: "Heizkreis EG", quellen: "–" };
@@ -210,7 +237,7 @@ for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]
   const s = await seite([...anfang(), ...anfang(), abschluss("steuerung_entfernt")]);
   await s.druecken("Steuerung entfernen");
   const text = s.dialog().textContent;
-  pruefen(["Haus 2 entfernen?", "Geräte, Entitäten, Verlauf und Automatik", "Heizkreis EG", "7"].every((t) => text.includes(t)) && !text.includes("Wärmequellen"), "Entfernen: die Rückfrage nennt, was mitgeht", text);
+  pruefen(["Haus 2 entfernen?", "Geräte, Entitäten und Automatik", "Heizkreis EG", "7"].every((t) => text.includes(t)) && !text.includes("Wärmequellen"), "Entfernen: die Rückfrage nennt, was mitgeht", text);
   await s.druecken("Abbrechen");
   pruefen(s.rufe.at(-1)[0] === "DELETE" && !s.rufe.some(([, , eingabe]) => eingabe && eingabe.verstanden), "Entfernen: Abbrechen entfernt nichts", s.rufe);
   await s.druecken("Steuerung entfernen");

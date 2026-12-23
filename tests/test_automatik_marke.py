@@ -37,6 +37,7 @@ def faelle() -> list[str]:
         "Marke: ein Eingriff der Automatik bleibt stehen",
         "Systemstatus: alle im Programm",
         "Systemstatus: ein abgeschalteter Kreis steht mit Namen",
+        "Systemstatus: je Kreis eine Zeile",
     ],
 )
 def test_fall(faelle: list[str], fall: str) -> None:

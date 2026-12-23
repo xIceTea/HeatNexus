@@ -76,7 +76,7 @@ class Netz:
 
 
 def _zugang(host: str = A, **zusatz: Any) -> dict:
-    return {"host": host, "username": "USER", "password": "geheim", **zusatz}
+    return {"host": host, "password": "geheim", **zusatz}
 
 
 async def _anfang(hass) -> dict:
@@ -130,7 +130,7 @@ async def test_der_ablauf_hat_genau_zwei_schritte(hass):
         ende = await _weiter(hass, zweiter, {})
 
     assert (erster["type"], erster["step_id"]) == ("form", "user")
-    assert _felder(erster) == ["host", "port", "username", "password"]
+    assert _felder(erster) == ["host", "port", "password"]
     assert (zweiter["type"], zweiter["step_id"]) == ("form", "fertig")
     assert ende["type"] == "create_entry"
 
@@ -217,7 +217,7 @@ async def test_nach_einem_fund_gilt_die_kennung_aus_den_seriennummern(hass):
         feld = next(k for k in fund["data_schema"].schema if k == "host")
         assert fund["step_id"] == "user" and feld.default() == B
 
-        ablauf = await _weiter(hass, fund, {"username": "USER", "password": "geheim"})
+        ablauf = await _weiter(hass, fund, {"password": "geheim"})
         # Vor dem Anlegen bleibt die Kennung des Funds, sonst griffe „Ignorieren“ ins Leere.
         assert kennung_des_funds and _kennung_des_ablaufs(hass, ablauf) == kennung_des_funds
 
@@ -325,24 +325,6 @@ async def test_der_name_steht_oben_und_ist_vorbelegt(hass):
 # ---------------------------------------------------------------------------
 # Fehler im ersten Schritt
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize(
-    ("zugang", "erwartet"),
-    [("USER", "invalid_auth"), ("Service", "invalid_auth"), ("Keller", "zugang_unbekannt")],
-)
-async def test_ein_unbekannter_zugang_hat_einen_eigenen_fehler(hass, zugang, erwartet):
-    from custom_components.heatnexus.exceptions import InvalidAuth
-
-    with Netz(je_host={A: InvalidAuth()}):
-        ablauf = await _bis_fertig(hass, username=zugang)
-
-    assert (ablauf["step_id"], ablauf["errors"]) == ("user", {"base": erwartet})
-    for sprache, daten in _ablauf_texte().items():
-        text = daten["config"]["error"][erwartet]
-        assert ("{zugang}" in text) is (erwartet == "zugang_unbekannt"), sprache
-    if erwartet == "zugang_unbekannt":
-        assert ablauf["description_placeholders"]["zugang"] == zugang
-
-
 async def test_ein_unbekannter_name_hat_einen_eigenen_fehler(hass):
     from custom_components.heatnexus.exceptions import NameUnbekannt
 

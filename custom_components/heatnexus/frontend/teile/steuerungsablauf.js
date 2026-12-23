@@ -24,41 +24,51 @@ const FELD_ZUR_MELDUNG = {
   invalid_auth: "password",
 };
 const T_BLEIBT = t("Leer lassen, wenn es gleich bleibt.");
-const T_ENTFERNEN = t("HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.");
-const T_MIT_AUTOMATIK = t("HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück. Das Entfernen lässt sich nicht rückgängig machen.");
+const T_AB_WERK = t("Ab Werk 123. Ist es geändert, hilft die Anleitung von HeatNexus.");
+const T_ENTFERNEN = t("HeatNexus entfernt auch Geräte, Entitäten und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.");
+const T_MIT_AUTOMATIK = t("HeatNexus entfernt auch Geräte, Entitäten und Automatik dieser Steuerung. Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück. Das Entfernen lässt sich nicht rückgängig machen.");
 const T_ABGELAUFEN = t("Die Rückfrage ist abgelaufen, zum Beispiel durch einen Neustart von Home Assistant. Die Steuerung wurde nicht entfernt. Bitte noch einmal entfernen.");
-const ABGELAUFEN = "abgelaufen";
+export const ABGELAUFEN = "abgelaufen";
 const OHNE_ANGABE = ["", "0", "–"];
 
 /** Ein Ablauf von Home Assistant. Er beginnt mit der ersten Eingabe; `beenden` räumt ihn dort wieder ab. */
-class Ablauf {
+export class Ablauf {
   constructor(hass, pfad, anfang) {
-    Object.assign(this, { hass, pfad, anfang, kennung: null, beendet: false });
+    Object.assign(this, { hass, pfad, anfang, kennung: null, beendet: false, namensfeld: null, ungewiss: false });
   }
 
   /** Eine Eingabe schicken; `null`, wenn der Ablauf inzwischen beendet ist. Eine Zustimmung beginnt nie einen neuen. */
   async senden(eingabe, { neuBeginnen = true } = {}) {
     const lief = Boolean(this.kennung);
     try {
-      for (const schritt of lief ? [] : this.anfang) {
+      for (const [stelle, schritt] of lief ? [] : [...this.anfang.entries()]) {
         const antwort = await this._schicken(schritt);
         if (!this.kennung) return antwort;
+        if (!Object.keys(antwort.errors || {}).length) continue;
+        // Was Home Assistant jetzt ablehnt, fragt sein Formular neu.
+        this.anfang.length = stelle;
+        return antwort;
       }
       return await this._schicken(eingabe);
     } catch (err) {
       if (this.beendet) return null;
       const { status_code: status, body } = err || {};
       if (status === 400 && body && body.errors) return { type: "form", errors: body.errors };
+      // Blieb eine Antwort aus, kann die Eingabe angekommen sein; ein Neubeginn legte alles doppelt an.
+      if (status !== 404) this.ungewiss = true;
       if (status !== 404 || !lief) throw err;
       // Nach einem Neustart kennt Home Assistant den Ablauf nicht mehr.
       this.kennung = null;
-      return neuBeginnen ? this.senden(eingabe) : { type: "abort", reason: ABGELAUFEN };
+      return neuBeginnen && !this.ungewiss ? this.senden(eingabe) : { type: "abort", reason: ABGELAUFEN };
     }
   }
 
-  async _schicken(daten) {
+  /** Den Benutzernamen nimmt Home Assistant nur an, solange sein Formular danach fragt. */
+  async _schicken({ username, ...eingabe }) {
+    const daten = this.namensfeld && username !== undefined ? { ...eingabe, username } : eingabe;
     const antwort = await this.hass.callApi("POST", this.kennung ? `${this.pfad}/${this.kennung}` : this.pfad, daten);
-    this.kennung = antwort.type === "abort" ? null : antwort.flow_id;
+    this.kennung = ["abort", "create_entry"].includes(antwort.type) ? null : antwort.flow_id;
+    this.namensfeld = (antwort.data_schema || []).find(({ name }) => name === "username") || null;
     if (!this.beendet || !this.kennung) return antwort;
     this.beenden();
     return null;
@@ -120,14 +130,14 @@ export const SteuerungsablaufMixin = (Basis) =>
         titel: t("Adresse ändern"),
         frage: this._t("Geräte, Entitäten und Verlauf bleiben erhalten."),
         ja: t("Prüfen und speichern"),
-        vorgabe: { host: adresse, port, username: zugang, password: "" },
+        vorgabe: { host: adresse, port, password: "" },
         hinweise: { password: T_BLEIBT },
         ablauf: new Ablauf(this._hass, EINTRAG_AENDERN, [{ handler: "heatnexus", entry_id: eintrag }]),
         senden: ({ password, ...werte }) => ({ anlage: adresse, ...werte, ...(password ? { password } : {}) }),
         erfolg: "reconfigure_successful",
         fertig: ({ host, username }) => {
           if (this._es) this._es.umzug = host === adresse ? null : { eintrag, stelle, alt: adresse };
-          this._esAblaufFertig(host === adresse && username === zugang ? "laedt_neu" : "liest_neu_ein", "Einstellungen gespeichert.");
+          this._esAblaufFertig(host === adresse && (username === undefined || username === zugang) ? "laedt_neu" : "liest_neu_ein", "Einstellungen gespeichert.");
         },
       });
     }
@@ -136,7 +146,8 @@ export const SteuerungsablaufMixin = (Basis) =>
       return this._esZugangsfenster({
         titel: t("Steuerung hinzufügen"),
         ja: t("Prüfen und hinzufügen"),
-        vorgabe: { label: "", host: "", port: 80, username: this._esAblauftexte().zugaenge[0] || "", password: "" },
+        vorgabe: { label: "", host: "", port: 80, password: "" },
+        hinweise: { password: T_AB_WERK },
         ablauf: new Ablauf(this._hass, OPTIONEN, [{ handler: eintrag }, { next_step_id: "steuerung_neu" }]),
         senden: (werte) => werte,
         erfolg: "steuerung_hinzugefuegt",
@@ -209,14 +220,27 @@ export const SteuerungsablaufMixin = (Basis) =>
         const ort = felder.find((f) => f.name === feld);
         stand.textContent = ort ? "" : text;
         stand.classList.toggle("es-fehler", !ort && Boolean(text));
-        if (text) (ort || felder[0]).eingabe().focus();
+        if (text) (ort || felder[0]).eingabe.focus();
+      };
+      // Nach einer abgelehnten Anmeldung fragt der Ablauf auch nach dem Benutzernamen.
+      const namensfeldAbgleichen = () => {
+        const stelle = felder.findIndex(({ name }) => name === "username");
+        if (Boolean(ablauf.namensfeld) === stelle >= 0) return;
+        if (stelle >= 0) {
+          felder.splice(stelle, 1)[0].element.remove();
+          return;
+        }
+        const passwort = felder.findIndex(({ name }) => name === "password");
+        const feld = this._esFensterfeld("username", ablauf.namensfeld.default || "");
+        formular.insertBefore(feld.element, felder[passwort].element);
+        felder.splice(passwort, 0, feld);
       };
       const angenommen = await this._bestaetigen(this._t(titel), frage, null, {
         ja,
         art: "akzent",
         klasse: "es-dialog",
         inhalt: [formular],
-        fokus: felder[0].eingabe(),
+        fokus: felder[0].eingabe,
         taste: (taste) => (absenden = taste),
         weiter: async () => {
           melden("", "");
@@ -229,11 +253,12 @@ export const SteuerungsablaufMixin = (Basis) =>
             fertig(werte);
             return true;
           }
+          namensfeldAbgleichen();
           melden(feld, text);
           return undefined;
         },
       });
-      felder.forEach(({ name, eingabe }) => name === "password" && (eingabe().value = ""));
+      felder.forEach(({ name, eingabe }) => name === "password" && (eingabe.value = ""));
       if (!angenommen) ablauf.beenden();
     }
 
@@ -244,16 +269,17 @@ export const SteuerungsablaufMixin = (Basis) =>
       fehler.id = `es-fensterfehler-${name}`;
       fehler.dataset.roh = "";
       fehler.hidden = true;
-      const teile = name === "username" ? this._esZugangswahl(vorgabe) : this._esFenstereingabe(name, vorgabe);
-      teile.bedienung[0].id = titel.htmlFor = `es-fenster-${name}`;
-      element.append(titel, ...teile.bedienung, ...(hinweis ? [knoten("div", "es-unter", this._t(hinweis))] : []), fehler);
+      const eingabe = this._esFenstereingabe(name, vorgabe);
+      eingabe.id = titel.htmlFor = `es-fenster-${name}`;
+      element.append(titel, eingabe, ...(hinweis ? [knoten("div", "es-unter", this._t(hinweis))] : []), fehler);
       const melden = (text) => {
         fehler.textContent = text;
         fehler.hidden = !text;
-        teile.eingabe().setAttribute("aria-invalid", String(Boolean(text)));
-        teile.eingabe().setAttribute("aria-describedby", fehler.id);
+        eingabe.setAttribute("aria-invalid", String(Boolean(text)));
+        eingabe.setAttribute("aria-describedby", fehler.id);
       };
-      return { name, element, melden, eingabe: teile.eingabe, wert: teile.wert };
+      const wert = () => (name === "port" ? Number(eingabe.value) : name === "password" ? eingabe.value : eingabe.value.trim());
+      return { name, element, melden, eingabe, wert };
     }
 
     _esFenstereingabe(name, vorgabe) {
@@ -262,36 +288,14 @@ export const SteuerungsablaufMixin = (Basis) =>
       // „new-password“ hält den Browser davon ab, das Passwort von Home Assistant einzusetzen.
       eingabe.setAttribute("autocomplete", name === "password" ? "new-password" : "off");
       eingabe.value = String(vorgabe);
-      const wert = () => (name === "port" ? Number(eingabe.value) : name === "password" ? eingabe.value : eingabe.value.trim());
-      return { bedienung: [eingabe], eingabe: () => eingabe, wert };
-    }
-
-    /** Die Zugänge ab Werk und der bisherige; ein eigener Name bekommt ein Textfeld. */
-    _esZugangswahl(vorgabe) {
-      const wahl = knoten("select", "es-eingabe");
-      const namen = [...new Set([...this._esAblauftexte().zugaenge, vorgabe])].filter(Boolean);
-      [...namen.map((name) => [name, roh("option", "", name)]), ["", knoten("option", "", this._t("Anderer Name …"))]].forEach(([wert, option]) => {
-        option.value = wert;
-        wahl.appendChild(option);
-      });
-      wahl.value = vorgabe;
-      const eigener = knoten("input", "es-eingabe");
-      eigener.type = "text";
-      eigener.hidden = true;
-      eigener.setAttribute("autocomplete", "off");
-      eigener.setAttribute("aria-label", this._t("Anderer Name"));
-      wahl.addEventListener("change", () => {
-        eigener.hidden = Boolean(wahl.value);
-        if (!eigener.hidden) eigener.focus();
-      });
-      return { bedienung: [wahl, eigener], eingabe: () => (wahl.value ? wahl : eigener), wert: () => wahl.value || eigener.value.trim() };
+      return eingabe;
     }
 
     // --- Antworten --------------------------------------------------------------------
 
-    /** Feldnamen, Meldungen und Zugänge vom Server, in der Sprache der Oberfläche. */
+    /** Feldnamen und Meldungen vom Server, in der Sprache der Oberfläche. */
     _esAblauftexte() {
-      return { felder: {}, meldungen: {}, zugaenge: [], ...((this._neues && this._neues.ablauf) || {}) };
+      return { felder: {}, meldungen: {}, quellen: {}, ...((this._neues && this._neues.ablauf) || {}) };
     }
 
     /** Senden, ohne zu werfen. Ins Protokoll kommt nur der Status, nie die Eingabe. */

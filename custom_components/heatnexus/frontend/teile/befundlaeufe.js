@@ -5,7 +5,7 @@
  * Server eine belegte Grenze mitgibt (`kurz_min`).
  */
 
-import { kurzdatum, menge, tagNach } from "./befundkachel.js";
+import { menge, tagNach } from "./befundkachel.js";
 import { heuteServer, kalenderdatumText, tageszeitText } from "./zeit.js";
 
 // So viele Läufe trägt die Spur; so viele stehen im Fenster mindestens offen, immer in ganzen Tagen.
@@ -81,13 +81,13 @@ export const BefundLaeufeMixin = (Basis) =>
       const zeit = (lauf) => tageszeitText(lauf.beginn, this._hass, this._panelSprache());
       const erster = laeufe[0];
       const letzter = laeufe[laeufe.length - 1];
-      const ende = (lauf) => (erster.datum === letzter.datum ? zeit(lauf) : kurzdatum(lauf.datum));
+      const ende = (lauf) => (erster.datum === letzter.datum ? zeit(lauf) : this._kurzdatum(lauf.datum));
       return {
         stuecke: laeufe.map((lauf) => ({
           gewicht: Math.max(lauf.minuten, hoch * ANTEIL_MIN),
           ton: lauf.kurz ? "var(--bk-hinweis)" : menge(1),
           text: "",
-          tipp: `${kurzdatum(lauf.datum)} ${zeit(lauf)}: ${this._laufdauer(lauf.minuten)}`,
+          tipp: `${this._kurzdatum(lauf.datum)} ${zeit(lauf)}: ${this._laufdauer(lauf.minuten)}`,
         })),
         achse: [[0, ende(erster)], ...(laeufe.length > 1 ? [[50, this._t("Dauer der letzten Läufe")], [100, ende(letzter)]] : [])],
       };

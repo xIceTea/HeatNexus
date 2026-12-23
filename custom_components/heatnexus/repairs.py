@@ -19,6 +19,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # Hinweise, deren Kennung auf `<präfix>_<entry_id>_<adresse>` endet.
 ADRESSHINWEISE = (
+    "energy_pilot_gescheitert",
+    "moduluhren",
     "nicht_erreichbar",
     "protokoll",
     "protokoll_dringend",

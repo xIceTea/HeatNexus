@@ -44,6 +44,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 - Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
 - Unter „Einstellungen“ lassen sich Adresse und Passwort ändern, Steuerungen hinzufügen und entfernen.
+- Wärmequellen wie Solar oder Ofen lassen sich auf der Seite „Einstellungen“ verwalten.
 - Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang der Werte und Abruf.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
@@ -63,7 +64,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ohne Puffer beginnen „Nur Warmwasser“, Heizpause und starke Absenkung erst nach dem Brennerlauf.
 
 **Einrichtung**
-- Die Einrichtung fragt nur Adresse und Zugang. Am Ende steht, was HeatNexus gewählt hat.
+- Die Einrichtung fragt nur Adresse und Passwort. Am Ende steht, was HeatNexus gewählt hat.
 - Vorgegebene Namen einer neuen Einrichtung stehen in der Sprache von Home Assistant.
 - Das Dashboard „Heizung“ ist nach einer neuen Einrichtung aus. Bestehende Einträge ändern sich nicht.
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
@@ -71,7 +72,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Zurück auf „Für den Alltag“ schaltet Fachparameter ab. Eigene Namen bleiben erhalten.
 
 **Oberfläche**
-- An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
 - Einstellwerte haben große Tasten „−“ und „+“ links und rechts vom Wert.
 - BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
 - Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
@@ -96,31 +96,37 @@ wenn dort Vorabversionen zugelassen sind.
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
 - „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
 - Adaptive Heizkurve: Bleibt nur ein Thermostat gewählt, senkt sie den Raumsoll höchstens um 1 K.
+- Ist der Sensor der Automatik abgeschaltet, nennt die Übersicht keinen Zustand mehr dafür.
 
 **Auswertung**
 - Nach einem Ladefehler bleiben die Kacheln stehen, und der Stand lädt kurz darauf neu.
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
 - „Laufzeit“ und „Laufzeit heute“ zählen einen Ausfall der Verbindung nicht mehr mit.
 - Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
+- Auf Englisch und Niederländisch steht das Datum in der Reihenfolge der Sprache.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
 
 **Einrichtung**
-- Die Texte zum Zugang sagen richtig, dass „USER“ und „Service“ dieselben Werte liefern.
+- Eine neue Wärmequelle übernimmt Namen und Bereich einer entfernten nicht mehr.
+- Beim Ändern einer Wärmequelle bleiben geleerte Felder leer.
 - „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
 - Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
+- Im Systemstatus steht jeder Heizkreis in einer eigenen Zeile.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
 - Ausschalten am Thermostat beendet auch eine laufende Vorgabe.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
 - Steuerung: Der Heizkreis nennt das Zeitprogramm, das in der Betriebswahl gewählt ist.
 - Steuerung: Bei Warmwasser steht auch auf Englisch das WW-Programm statt der Zirkulation.
+- Steuerung: Die Warmwasserkarte zeigt den Sollwert des Heizkreises, an dem der Speicher hängt.
 - Steuerung: Gleichnamige Tasten zweier Kessel nennen den Anlagenteil.
 - Ohne Erklärungen verschwindet auch das „?“ an Puffer und Silentmode.
 - Die Anordnung bleibt gespeichert, wenn sich zwei Reiter kurz nacheinander ändern.
+- Die Anordnung bleibt auch erhalten, wenn zwei Geräte sie direkt nach dem Start ändern.
 - Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
@@ -181,6 +187,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
 - „Löschen“ entfernt nur die Entitäten, die der Dialog aufgelistet hat.
+- Beim Entfernen einer Steuerung verschwinden auch die Hinweise zu Moduluhren und Energy Pilot.
 
 **Sonde**
 - Die Sonde schwärzt auch private IP-Adressen und MAC-Adressen anderer Geräte im Freitext.

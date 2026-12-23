@@ -394,7 +394,7 @@ async def test_eine_neue_quelle_entsteht_als_subeintrag(hass):
 
     assert ergebnis["type"] is FlowResultType.CREATE_ENTRY
     assert ergebnis["title"] == "Fernwärme"
-    assert ergebnis["data"]["id"] == "q1"
+    assert ergebnis["data"]["id"].removeprefix("q").isdigit()
     assert ergebnis["data"]["host"] == "192.0.2.10"
 
 

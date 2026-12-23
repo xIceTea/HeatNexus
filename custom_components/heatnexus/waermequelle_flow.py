@@ -435,6 +435,8 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._stand = stand_zusammenfuehren(vorhanden, user_input)
+            # Ein geleertes Feld fehlt in der Eingabe; die bisherige Entität bliebe sonst stehen.
+            self._stand["bedingung"]["quelle"] = user_input.get("quelle")
             # Nur beim Anlegen: Beim Ändern bleibt ein bewusst geleertes Feld leer.
             if (
                 not self._aendern
@@ -489,6 +491,7 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             eingabe = {**stand_als_eingabe(self._stand), **user_input}
             # Ein geleertes Feld fehlt in der Eingabe; es darf den alten Wert nicht stehen lassen.
+            eingabe.update({feld: user_input.get(feld) for feld in ("aus", "zustaende")})
             if leitung:
                 eingabe.update({feld: user_input.get(feld) for feld in LEITUNG_TEMPERATUREN})
             if buch:

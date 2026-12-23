@@ -53,7 +53,6 @@ from ..const import (
     CONF_SYSTEMS,
     DOMAIN,
     ECO_TEMP_STANDARD,
-    OVERRIDE_DURATION_MIN,
     PANEL_TITEL,
     PANEL_URL,
     UEBERSTEUERUNG_DAUER_STANDARD,
@@ -214,13 +213,20 @@ def _ohne_hilfe(anlage: dict[str, Any]) -> None:
         wasser["taste"].pop("hilfe", None)
 
 
+def _eingeschaltet(register: er.EntityRegistry, domaene: str, kennung: str) -> str | None:
+    """Die Entität zur Kennung; abgeschaltet hat sie keinen Zustand, und die Zeile zeigte einen falschen."""
+    entity_id = register.async_get_entity_id(domaene, DOMAIN, kennung)
+    eintrag = register.async_get(entity_id) if entity_id else None
+    return entity_id if eintrag and eintrag.disabled_by is None else None
+
+
 def _automatik_kennung(hass: HomeAssistant, geraet_id: str, art: str, domaene: str) -> str | None:
     """Die Entität der Automatik eines Heizkreises; sie hängt an seiner HeatNexus-Kennung, nicht an der Geräte-ID."""
     geraet = dr.async_get(hass).async_get(geraet_id)
     register = er.async_get(hass)
     for bereich, wert in geraet.identifiers if geraet else ():
         if bereich == DOMAIN and (
-            entity_id := register.async_get_entity_id(domaene, DOMAIN, automatik_kennung(wert, art))
+            entity_id := _eingeschaltet(register, domaene, automatik_kennung(wert, art))
         ):
             return entity_id
     return None
@@ -244,9 +250,7 @@ def _automatik_zuordnen(
     automatik = (
         eintrag
         and any(kreis["automatik"] for kreis in kreise)
-        and er.async_get(hass).async_get_entity_id(
-            "sensor", DOMAIN, system_unique_id(eintrag, "status")
-        )
+        and _eingeschaltet(er.async_get(hass), "sensor", system_unique_id(eintrag, "status"))
     )
     nutzdaten["regelung"] = abschliessen(nutzdaten.get("regelung"), automatik or None)
 
@@ -278,8 +282,6 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
     gemeinsame_daten = {
         # Eco und Comfort gelten für alle Anlagen gemeinsam.
         "uebersteuerung": _uebersteuerung(hass),
-        # Wie lange „−“ und „+“ am Heizkreis gelten, in Minuten.
-        "sollwert_dauer": OVERRIDE_DURATION_MIN,
         # Die Außentemperatur der Ansicht „Alle". Dort steht keine einzelne
         # Anlage im Vordergrund, also gilt die gewählte Entität – und nur dort.
         "aussentemperatur": aussen,

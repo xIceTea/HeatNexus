@@ -5,7 +5,7 @@
       "already_configured": "Deze installatie is al ingesteld",
       "reauth_successful": "Wachtwoord bijgewerkt",
       "reconfigure_successful": "Verbinding opgeslagen",
-      "unveraendert": "Adres, poort, toegang en wachtwoord zijn ongewijzigd.",
+      "unveraendert": "Adres, poort en wachtwoord zijn ongewijzigd.",
       "adresse_nachgefuehrt": "De regelaar antwoordt op een nieuw adres. De installatie is aangepast.",
       "kein_umzug": "Op {host} antwoordt niet de regeling die nu zwijgt. Het adres blijft ongewijzigd.",
       "umzug_nicht_geprueft": "De regeling op {host} kon niet worden gecontroleerd. Het adres blijft ongewijzigd."
@@ -17,8 +17,7 @@
       "cannot_connect": "Geen antwoord van {adresse}.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De besturing gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
-      "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
-      "zugang_unbekannt": "De regelaar heeft de aanmelding als “{zugang}” geweigerd. Af fabriek heet de toegang “USER”. Controleer toegang en wachtwoord.",
+      "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "already_configured": "Dit adres is al toegevoegd",
       "steuerung_bekannt": "Deze regelaar is al toegevoegd als “{eintrag}”.",
@@ -29,15 +28,15 @@
     "step": {
       "user": {
         "title": "Regelaar verbinden",
-        "description": "Adres en toegang zijn dezelfde als voor de webinterface van de regelaar in de browser.",
+        "description": "Adres en wachtwoord zijn dezelfde als voor de webinterface van de regelaar in de browser.",
         "data": {
           "host": "IP-adres van de regelaar",
           "port": "Poort",
           "password": "Wachtwoord",
-          "username": "Toegang"
+          "username": "Gebruikersnaam"
         },
         "data_description": {
-          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een andere naam kan worden ingevoerd.",
+          "username": "Alleen wijzigen als op de regelaar een andere naam is ingesteld.",
           "host": "HeatNexus vraagt de regelaar op dit adres in het thuisnetwerk op. Een adres dat in de router vast is toegewezen, blijft na een herstart gelijk.",
           "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt.",
           "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
@@ -113,26 +112,26 @@
         "data": {
           "host": "Regelaar",
           "password": "Wachtwoord",
-          "username": "Toegang"
+          "username": "Gebruikersnaam"
         },
         "data_description": {
-          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een andere naam kan worden ingevoerd.",
+          "username": "Alleen wijzigen als op de regelaar een andere naam is ingesteld. HeatNexus leest de installatie dan opnieuw in.",
           "host": "Deze regelaar heeft de aanmelding geweigerd.",
           "password": "HeatNexus meldt zich met dit wachtwoord opnieuw aan."
         }
       },
       "reconfigure": {
-        "title": "Adres of toegang wijzigen",
-        "description": "Wijzig adres, poort, toegang of wachtwoord van de regelaar. Apparaten, entiteiten en geschiedenis blijven behouden.",
+        "title": "Adres of wachtwoord wijzigen",
+        "description": "Wijzig adres, poort of wachtwoord van de regelaar. Apparaten, entiteiten en geschiedenis blijven behouden.",
         "data": {
           "anlage": "Regelaar",
           "host": "IP-adres van de regelaar",
           "port": "Poort",
-          "username": "Toegang",
+          "username": "Gebruikersnaam",
           "password": "Wachtwoord"
         },
         "data_description": {
-          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een wijziging leest de installatie opnieuw in.",
+          "username": "Alleen wijzigen als op de regelaar een andere naam is ingesteld. HeatNexus leest de installatie dan opnieuw in.",
           "anlage": "De wijziging geldt alleen voor deze regelaar.",
           "host": "Voor het opslaan controleert HeatNexus of op dit adres dezelfde regelaar antwoordt.",
           "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt.",
@@ -221,7 +220,6 @@
           "levels": "Niveaus",
           "enable_advanced": "Service-/fabrieksniveau direct inschakelen",
           "writable_advanced": "Service-/fabrieksparameters bedienbaar maken",
-          "username": "Toegang",
           "kesselart": "Warmteopwekker (schema)",
           "kesselwert": "Ketelwaarde (schema)",
           "modulpumpe": "Pomp aangesloten op de pomp-/relaismodule",
@@ -249,7 +247,6 @@
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
           "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd. Bij een InfoWIN Touch kost het vinkje ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
           "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
-          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een wijziging leest de installatie opnieuw in.",
           "kesselart": "Welk ketelsymbool het installatieschema toont. Werkt alleen op de tekening – geen entiteit, geen waarde verandert.",
           "kesselwert": "Welke tweede waarde bij de ketel staat. Het gloeibed volgt verder het vermogen; meldt de installatie dat niet, dan geldt de branderkamertemperatuur.",
           "modulpumpe": "Alleen met vinkje verschijnt de pomp van de module in het schema. De module meldt ook een toerental als er niets op is aangesloten; de module zelf en haar lampjes worden altijd getoond.",
@@ -258,7 +255,7 @@
           "lon_grundumfang": "Leest pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie ze niet als datapunt levert; anders ontbreken ze in het schema. \"Waarden van de LON-bus lezen\" hoeft daarvoor niet aan te staan. Waar het datapunt bestaat, geldt het datapunt.",
           "modbus": "Met „Automatisch“ leest HeatNexus een deel van de waarden via Modbus TCP zodra de server op de InfoWIN Touch draait. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
           "modbus_laeuft": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
-          "modbus_zugang": "Met de gekozen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
+          "modbus_zugang": "Met de opgeslagen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
           "modbus_server_aus": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in. HeatNexus herkent dit binnen een uur.",
           "modbus_server_aus_ohne_register": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in en kies daarna eenmaal „Register-mapping initialiseren“. HeatNexus herkent dit binnen een uur.",
           "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
@@ -293,7 +290,6 @@
           "levels": "Niveaus",
           "enable_advanced": "Service-/fabrieksniveau direct inschakelen",
           "writable_advanced": "Service-/fabrieksparameters bedienbaar maken",
-          "username": "Toegang",
           "kesselart": "Warmteopwekker (schema)",
           "kesselwert": "Ketelwaarde (schema)",
           "modulpumpe": "Pomp aangesloten op de pomp-/relaismodule",
@@ -321,7 +317,6 @@
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
           "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd. Bij een InfoWIN Touch kost het vinkje ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
           "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
-          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een wijziging leest de installatie opnieuw in.",
           "kesselart": "Welk ketelsymbool het installatieschema toont. Werkt alleen op de tekening – geen entiteit, geen waarde verandert.",
           "kesselwert": "Welke tweede waarde bij de ketel staat. Het gloeibed volgt verder het vermogen; meldt de installatie dat niet, dan geldt de branderkamertemperatuur.",
           "modulpumpe": "Alleen met vinkje verschijnt de pomp van de module in het schema. De module meldt ook een toerental als er niets op is aangesloten; de module zelf en haar lampjes worden altijd getoond.",
@@ -341,7 +336,7 @@
           "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
           "modbus": "Met „Automatisch“ leest HeatNexus een deel van de waarden via Modbus TCP zodra de server op de InfoWIN Touch draait. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
           "modbus_laeuft": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
-          "modbus_zugang": "Met de gekozen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
+          "modbus_zugang": "Met de opgeslagen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
           "modbus_server_aus": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in. HeatNexus herkent dit binnen een uur.",
           "modbus_server_aus_ohne_register": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in en kies daarna eenmaal „Register-mapping initialiseren“. HeatNexus herkent dit binnen een uur.",
           "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
@@ -367,15 +362,15 @@
           "label": "Naam van de regelaar",
           "host": "IP-adres van de regelaar",
           "port": "Poort",
-          "username": "Toegang",
+          "username": "Gebruikersnaam",
           "password": "Wachtwoord"
         },
         "data_description": {
-          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden.",
+          "username": "Alleen wijzigen als op de regelaar een andere naam is ingesteld.",
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam. Leeg gelaten wordt het IP-adres gebruikt.",
           "host": "HeatNexus vraagt de nieuwe regelaar op dit adres in het thuisnetwerk op.",
           "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt.",
-          "password": "Het wachtwoord hoort bij de gekozen toegang. HeatNexus stuurt het alleen naar deze regelaar."
+          "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
         }
       },
       "steuerung_entfernen": {
@@ -400,7 +395,7 @@
       },
       "steuerung_entfernen_bestaetigen": {
         "title": "Regelaar verwijderen",
-        "description": "**{anlage}** wordt verwijderd, samen met alles wat eraan hangt:\n\n- {geraete} apparaten met hun entiteiten en geschiedenis\n- Automatische regelingen: {automatiken}\n- Warmtebronnen: {quellen}\n\nDit kan niet ongedaan worden gemaakt. Wordt de regelaar later opnieuw toegevoegd, dan wordt hij helemaal opnieuw ingelezen.",
+        "description": "**{anlage}** wordt verwijderd, samen met alles wat eraan hangt:\n\n- {geraete} apparaten met hun entiteiten\n- Automatische regelingen: {automatiken}\n- Warmtebronnen: {quellen}\n\nDit kan niet ongedaan worden gemaakt. Wordt de regelaar later opnieuw toegevoegd, dan wordt hij helemaal opnieuw ingelezen.",
         "data": {
           "verstanden": "Ik begrijp het en wil de regelaar verwijderen"
         },
@@ -410,7 +405,7 @@
       },
       "steuerung_entfernen_automatik": {
         "title": "Regelaar verwijderen",
-        "description": "**{anlage}** wordt verwijderd, samen met alles wat eraan hangt:\n\n- {geraete} apparaten met hun entiteiten en geschiedenis\n- Automatische regelingen: {automatiken}. Hun ingrepen op de regelaar worden teruggedraaid.\n- Warmtebronnen: {quellen}\n\nDit kan niet ongedaan worden gemaakt. Wordt de regelaar later opnieuw toegevoegd, dan wordt hij helemaal opnieuw ingelezen.",
+        "description": "**{anlage}** wordt verwijderd, samen met alles wat eraan hangt:\n\n- {geraete} apparaten met hun entiteiten\n- Automatische regelingen: {automatiken}. Hun ingrepen op de regelaar worden teruggedraaid.\n- Warmtebronnen: {quellen}\n\nDit kan niet ongedaan worden gemaakt. Wordt de regelaar later opnieuw toegevoegd, dan wordt hij helemaal opnieuw ingelezen.",
         "data": {
           "verstanden": "Ik begrijp het en wil de regelaar verwijderen"
         },
@@ -426,7 +421,7 @@
       "cannot_connect": "Geen antwoord van {adresse}.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De besturing gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
-      "invalid_auth": "Aanmelding geweigerd - controleer het wachtwoord",
+      "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
       "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."

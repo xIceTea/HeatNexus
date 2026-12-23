@@ -137,7 +137,7 @@ async def _neu_einrichten(hass, verbindung=None, **zusatz: Any) -> Any:
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"],
-            {"host": ALT, "username": "USER", "password": "geheim", **zusatz},
+            {"host": ALT, "password": "geheim", **zusatz},
         )
         ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"], {"label": "Keller"}
@@ -170,9 +170,9 @@ async def _zwei_steuerungen(hass, erste: str, zweite: str) -> dict:
     """Zwei Adressen in einem Ablauf; die Bezeichnung der ersten ist ihre Adresse."""
     ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     for eingabe in (
-        {"host": erste, "username": "USER", "password": "geheim"},
+        {"host": erste, "password": "geheim"},
         {"label": erste, "weitere": True},
-        {"host": zweite, "username": "USER", "password": "geheim"},
+        {"host": zweite, "password": "geheim"},
     ):
         ablauf = await hass.config_entries.flow.async_configure(ablauf["flow_id"], eingabe)
     return ablauf
@@ -221,14 +221,13 @@ async def test_ohne_verbindung_bleiben_die_eingaben_ausser_dem_passwort(hass):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"],
-            {"host": ALT, "port": 8080, "username": "Service", "password": "x"},
+            {"host": ALT, "port": 8080, "password": "x"},
         )
 
     assert ablauf["errors"] == {"base": "cannot_connect"}
     assert _vorbelegung(ablauf) == {
         "host": ALT,
         "port": 8080,
-        "username": "Service",
     }
     assert ablauf["description_placeholders"]["adresse"] == f"{ALT}:8080"
 
@@ -238,7 +237,7 @@ async def test_eine_eingetragene_steuerung_nennt_ihren_eintrag(hass, eintrag):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"],
-            {"host": NEU, "username": "USER", "password": "geheim"},
+            {"host": NEU, "password": "geheim"},
         )
 
     assert ablauf["errors"] == {"base": "steuerung_bekannt"}
@@ -262,7 +261,7 @@ async def _neu_konfigurieren(
     ):
         ablauf = await eintrag.start_reconfigure_flow(hass)
         ergebnis = await hass.config_entries.flow.async_configure(
-            ablauf["flow_id"], {"anlage": ALT, "host": host, "username": "USER", **zusatz}
+            ablauf["flow_id"], {"anlage": ALT, "host": host, **zusatz}
         )
         await hass.async_block_till_done()
     return ergebnis
@@ -597,7 +596,7 @@ async def _neu_anmelden(hass, eintrag, verbindung=None) -> dict:
     ):
         ablauf = await eintrag.start_reauth_flow(hass)
         ergebnis = await hass.config_entries.flow.async_configure(
-            ablauf["flow_id"], {"host": ALT, "username": "USER", "password": "neu"}
+            ablauf["flow_id"], {"host": ALT, "password": "neu"}
         )
         await hass.async_block_till_done()
     return ergebnis
@@ -715,7 +714,7 @@ async def test_eine_neue_steuerung_wird_mit_ihrer_adresse_angeboten(hass):
         patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
     ):
         ablauf = await hass.config_entries.flow.async_configure(
-            ergebnis["flow_id"], {"username": "USER", "password": "geheim"}
+            ergebnis["flow_id"], {"password": "geheim"}
         )
         ablauf = await hass.config_entries.flow.async_configure(ablauf["flow_id"], {})
         await hass.async_block_till_done()
@@ -733,7 +732,7 @@ async def test_eine_manuelle_einrichtung_schliesst_den_fund(hass):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"],
-            {"host": NEU, "username": "USER", "password": "geheim"},
+            {"host": NEU, "password": "geheim"},
         )
         ablauf = await hass.config_entries.flow.async_configure(ablauf["flow_id"], {})
         await hass.async_block_till_done()
@@ -979,7 +978,7 @@ async def _bis_nach_der_steuerung(hass, info: dict) -> dict:
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         return await hass.config_entries.flow.async_configure(
             ablauf["flow_id"],
-            {"host": ALT, "username": "USER", "password": "geheim"},
+            {"host": ALT, "password": "geheim"},
         )
 
 
@@ -1043,17 +1042,17 @@ async def test_eine_unveraenderte_bezeichnung_schreibt_die_anlagendaten_nicht(ha
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.heatnexus.optionen_uebernehmen import (
+        bezeichnung_uebernehmen,
         steuerung_lesen,
-        zugang_uebernehmen,
     )
 
     daten = {"name": "Heizhaus", CONF_SYSTEMS: [{"host": ALT, "password": "geheim"}]}
     alt = MockConfigEntry(domain=DOMAIN, version=2, minor_version=2, data=daten, options={})
     alt.add_to_hass(hass)
     # Ohne gespeicherte Bezeichnung zeigt das Formular die Adresse.
-    eingabe = steuerung_lesen({}, {"label": ALT, "username": "USER"}, [])
+    eingabe = steuerung_lesen({}, {"label": ALT}, [])
 
-    zugang_uebernehmen(hass, alt, ALT, eingabe, {})
+    bezeichnung_uebernehmen(hass, alt, ALT, eingabe, {})
 
     assert alt.data == daten
 

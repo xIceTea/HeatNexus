@@ -27,7 +27,7 @@ const thermostat = (mehr = {}) => ({ state: "heat", attributes: { current_temper
 const panel = (states, hilfe = { Heizkreise: "Erklärung" }) => {
   const element = new klasse();
   element._hass = { states, language: "de", locale: { language: "de", number_format: "language" } };
-  element._daten = { anlagen: [{ id: "a", kesselzustand: PHASE }], sollwert_dauer: 180 };
+  element._daten = { anlagen: [{ id: "a", kesselzustand: PHASE }] };
   element._hilfe = hilfe;
   element._bindungen = [];
   return element;
@@ -39,23 +39,14 @@ const heizkreis = (states, kreis = KREIS, hilfe = undefined) => {
   const element = panel(states, hilfe);
   const karte = element._heizkreisKarte(kreis);
   binden(element);
-  return { karte, hinweis: karte.querySelector(".regler-dauer") };
+  return { karte };
 };
 const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1"] } });
 
 {
-  const { karte, hinweis } = heizkreis({ "climate.hk": thermostat(), "select.hk": wahl("Programm 1") });
-  pruefen(text(hinweis) === "Änderung gilt 3 Stunden, danach wieder Programm 1" && !hinweis.hidden, "Heizkreis: Dauer und Rückkehr stehen am Sollwert", text(hinweis));
+  const { karte } = heizkreis({ "climate.hk": thermostat(), "select.hk": wahl("Programm 1") });
+  pruefen(!karte.querySelector(".regler-dauer"), "Heizkreis: kein Satz unter dem Sollwert", null);
   pruefen(!!karte.querySelector(".kartenkopf").querySelector(".fragezeichen"), "Heizkreis: Karte mit „?“", text(karte.querySelector(".kartenkopf")));
-}
-{
-  const { hinweis } = heizkreis({ "climate.hk": thermostat() }, { ...KREIS, betriebswahl: null });
-  pruefen(text(hinweis) === "Änderung gilt 3 Stunden", "Heizkreis: ohne Betriebswahl nur die Dauer", text(hinweis));
-}
-{
-  const laeuft = thermostat({ override_aktiv: true, override_restzeit_min: 90 });
-  const { hinweis } = heizkreis({ "climate.hk": laeuft, "select.hk": wahl("Programm 1") });
-  pruefen(hinweis.hidden, "Heizkreis: während einer Vorgabe steht nur die Restzeit", text(hinweis));
 }
 {
   const { karte } = heizkreis({ "climate.hk": thermostat() }, KREIS, {});

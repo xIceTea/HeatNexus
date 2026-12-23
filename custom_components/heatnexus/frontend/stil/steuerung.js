@@ -13,7 +13,6 @@ export const STEUERUNG = `
   .regler .sollwert { flex: 1; text-align: center; }
   .regler .sollwert .zahl { font-size: var(--hn-zahl-30); font-weight: 700; line-height: 1.1; }
   .regler .sollwert .beschriftung { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); }
-  .regler-dauer { margin-top: 8px; font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); text-align: center; }
   .betriebsart {
     font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-wert);
     margin-bottom: 4px; min-height: 16px;

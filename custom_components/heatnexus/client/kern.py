@@ -183,7 +183,7 @@ class WindhagerHttpClient(
         self.host = host
         self.port = wirksamer_port(host, port)
         self.password = password
-        # „USER" und „Service" liefern dieselben Datenpunkte; welcher gilt, wählt der Nutzer.
+        # „USER" und „Service" liefern dieselben Datenpunkte; die Einrichtung probiert beide.
         self.username = username or DEFAULT_USERNAME
 
     def _abrufplan_anlegen(self) -> None:

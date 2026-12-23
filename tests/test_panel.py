@@ -402,6 +402,21 @@ def test_warmwasserkarte_zeigt_nicht_das_zirkulationsprogramm(panel, adressen):
     assert karte["programm"] == "sensor.ww"
 
 
+def test_warmwasserkarte_nimmt_den_sollwert_des_kreises_mit_speicher(panel):
+    """Auch ein Kreis ohne Speicher meldet einen Warmwasser-Sollwert."""
+    ohne = teil("HK2", 14, [entitaet("sensor.hk2_soll", "Warmwasser Soll-Temperatur")])
+    mit = teil(
+        "HK3",
+        14,
+        [
+            entitaet("sensor.hk3_soll", "Warmwasser Soll-Temperatur"),
+            entitaet("sensor.hk3_ist", "Warmwasser Ist-Temperatur"),
+        ],
+    )
+    karte = panel.anlage_daten(anlage(ohne, mit))["steuerung"]["warmwasser"]
+    assert (karte["ist"], karte["soll"]) == ("sensor.hk3_ist", "sensor.hk3_soll")
+
+
 def test_kesselkarte_nennt_bei_gleichem_titel_den_kessel(panel):
     nord = teil("Nord", 25, [entitaet("button.nord", "Reinigung durchgeführt")])
     sued = teil(
@@ -1937,12 +1952,6 @@ async def test_jede_anlage_fuehrt_ihre_labelkarten(hass, panel):
     assert all(a["marken"] == [] for a in anlagen)
 
 
-async def test_die_nutzlast_nennt_die_dauer_einer_aenderung_am_thermostat(hass, panel):
-    from custom_components.heatnexus import climate
-
-    assert panel.panel_daten(hass)["sollwert_dauer"] == climate.OVERRIDE_DURATION_MIN == 180
-
-
 async def test_ohne_auswahl_bekommt_keine_anlage_karten(hass, panel):
     """Ab Werk ist nichts gewählt, also entsteht auch nichts."""
     assert panel._marken_je_anlage(hass) == {}
@@ -2277,6 +2286,12 @@ async def test_die_automatik_haengt_an_der_kennung_des_heizkreises(hass, panel):
         "verwerfen": erwartet["empfehlung_verwerfen"],
     }
     assert ohne["automatik"] is None and "geraet" not in ohne
+
+    # Abgeschaltet hat der Sensor keinen Zustand; die Übersicht läse daraus „Heizen nach Programm“.
+    register.async_update_entity(erwartet["zustand"], disabled_by=er.RegistryEntryDisabler.USER)
+    nutzdaten = {"heizkreise": [{"titel": "Heizkreis", "geraet": kreis_geraet.id}]}
+    panel._automatik_zuordnen(hass, {}, nutzdaten)
+    assert nutzdaten["heizkreise"][0]["automatik"] is None
 
 
 async def test_automatik_steht_nur_bei_der_anlage_mit_automatik_kreis(hass, panel):

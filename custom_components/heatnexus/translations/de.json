@@ -5,7 +5,7 @@
       "already_configured": "Diese Anlage ist bereits eingerichtet",
       "reauth_successful": "Passwort aktualisiert",
       "reconfigure_successful": "Verbindung gespeichert",
-      "unveraendert": "Adresse, Port, Zugang und Passwort sind unverändert.",
+      "unveraendert": "Adresse, Port und Passwort sind unverändert.",
       "adresse_nachgefuehrt": "Die Steuerung antwortet unter einer neuen Adresse. Die Anlage wurde umgestellt.",
       "kein_umzug": "Unter {host} antwortet nicht die Steuerung, die gerade schweigt. Ihre Adresse bleibt unverändert.",
       "umzug_nicht_geprueft": "Die Steuerung unter {host} ließ sich nicht prüfen. Die Adresse bleibt unverändert."
@@ -17,8 +17,7 @@
       "cannot_connect": "Keine Antwort von {adresse}.",
       "reserviertes_netz": "Keine Antwort von {adresse}. Die Bereiche 10.254.253.x, 10.8.x.x und 10.9.x.x nutzt die Steuerung intern; im Heimnetz dürfen sie nicht vorkommen. Bitte im Router einen anderen Adressbereich einstellen.",
       "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte die IP-Adresse eintragen.",
-      "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
-      "zugang_unbekannt": "Die Steuerung hat die Anmeldung als „{zugang}“ abgelehnt. Ab Werk heißt der Zugang „USER“. Bitte Zugang und Passwort prüfen.",
+      "invalid_auth": "Anmeldung abgelehnt. Bitte das Passwort prüfen. Der Benutzername ist ab Werk „USER“.",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "already_configured": "Diese Adresse wurde bereits eingetragen",
       "steuerung_bekannt": "Diese Steuerung ist bereits unter „{eintrag}“ eingetragen.",
@@ -29,15 +28,15 @@
     "step": {
       "user": {
         "title": "Steuerung verbinden",
-        "description": "Adresse und Zugang sind dieselben wie für die Weboberfläche der Steuerung im Browser.",
+        "description": "Adresse und Passwort sind dieselben wie für die Weboberfläche der Steuerung im Browser.",
         "data": {
           "host": "IP-Adresse der Steuerung",
           "port": "Port",
           "password": "Passwort",
-          "username": "Zugang"
+          "username": "Benutzername"
         },
         "data_description": {
-          "username": "Ab Werk gibt es „USER“ und „Service“. Beide liefern dieselben Werte. Ein eigener Name lässt sich eintragen.",
+          "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist.",
           "host": "HeatNexus fragt die Steuerung unter dieser Adresse im Heimnetz ab. Eine im Router fest vergebene Adresse bleibt nach einem Neustart gleich.",
           "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). HeatNexus sendet das Passwort nur an diese Steuerung."
@@ -113,26 +112,26 @@
         "data": {
           "host": "Steuerung",
           "password": "Passwort",
-          "username": "Zugang"
+          "username": "Benutzername"
         },
         "data_description": {
-          "username": "Ab Werk gibt es „USER“ und „Service“. Beide liefern dieselben Werte. Ein eigener Name lässt sich eintragen.",
+          "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist. HeatNexus liest die Anlage dann neu ein.",
           "host": "Diese Steuerung hat die Anmeldung abgelehnt.",
           "password": "HeatNexus meldet sich mit diesem Passwort neu an."
         }
       },
       "reconfigure": {
-        "title": "Adresse oder Zugang ändern",
-        "description": "Adresse, Port, Zugang oder Passwort der Steuerung ändern. Geräte, Entitäten und Verlauf bleiben erhalten.",
+        "title": "Adresse oder Passwort ändern",
+        "description": "Adresse, Port oder Passwort der Steuerung ändern. Geräte, Entitäten und Verlauf bleiben erhalten.",
         "data": {
           "anlage": "Steuerung",
           "host": "IP-Adresse der Steuerung",
           "port": "Port",
-          "username": "Zugang",
+          "username": "Benutzername",
           "password": "Passwort"
         },
         "data_description": {
-          "username": "Ab Werk gibt es „USER“ und „Service“. Beide liefern dieselben Werte. Ein Wechsel liest die Anlage neu ein.",
+          "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist. HeatNexus liest die Anlage dann neu ein.",
           "anlage": "Die Änderung gilt nur für diese Steuerung.",
           "host": "Vor dem Speichern prüft HeatNexus, ob unter dieser Adresse dieselbe Steuerung antwortet.",
           "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
@@ -221,7 +220,6 @@
           "levels": "Bedienebenen",
           "enable_advanced": "Service-/Werksebene sofort aktivieren",
           "writable_advanced": "Service-/Werksebene bedienbar machen",
-          "username": "Zugang",
           "kesselart": "Wärmeerzeuger (Schaubild)",
           "kesselwert": "Kesselwert (Schaubild)",
           "modulpumpe": "Pumpe am Pumpen-/Relaismodul angeschlossen",
@@ -249,7 +247,6 @@
           "levels": "Info: Messwerte. Betreiber: Betriebswahl, Sollwerte, Programme. Service: Heizkurve, Grenzwerte, Estrichprogramm. Werk: Verbrennungsregelung, Zündung, Antriebe.",
           "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen. An einem InfoWIN Touch kostet der Haken rund ein Drittel mehr Abfragen. Zum Nachsehen und Einstellen genügt „Service- und Werksebene öffnen“ im Panel, Reiter „Wartung“.",
           "writable_advanced": "Ohne Haken werden diese Parameter nur angezeigt und nicht beschrieben.",
-          "username": "Ab Werk gibt es „USER“ und „Service“. Beide liefern dieselben Werte. Ein Wechsel liest die Anlage neu ein.",
           "kesselart": "Welches Kesselsymbol das Anlagenschaubild zeigt. Wirkt nur auf die Zeichnung – keine Entität, kein Wert ändert sich.",
           "kesselwert": "Welcher zweite Wert am Kessel steht. Das Glutbett folgt weiterhin der Leistung – fehlt sie, richtet es sich nach der Brennkammertemperatur.",
           "modulpumpe": "Nur mit Haken erscheint die Pumpe des Moduls im Schaubild. Das Modul meldet seine Drehzahl auch dann, wenn nichts angeklemmt ist – das Modul selbst und seine Lampen stehen unabhängig davon im Bild.",
@@ -258,7 +255,7 @@
           "lon_grundumfang": "Holt Pumpe, Mischer und die Kernwerte des Kessels aus dem Bus, wo die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Dafür muss „Werte vom LON-Bus lesen“ nicht eingeschaltet sein. Wo es den Datenpunkt gibt, gilt der Datenpunkt.",
           "modbus": "Mit „Automatisch“ liest HeatNexus einen Teil der Werte über Modbus TCP, sobald der Server am InfoWIN Touch läuft. Damit braucht jeder Abruf weniger Abfragen über HTTP. Im Schongang kann HeatNexus die Werte deshalb öfter abrufen. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_laeuft": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Damit braucht jeder Abruf weniger Abfragen über HTTP. Im Schongang kann HeatNexus die Werte deshalb öfter abrufen. Mit „Aus“ kommen alle Werte über HTTP.",
-          "modbus_zugang": "Mit dem gewählten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
+          "modbus_zugang": "Mit dem gespeicherten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
           "modbus_server_aus": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_server_aus_ohne_register": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_ohne_register": "Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde.",
@@ -293,7 +290,6 @@
           "levels": "Bedienebenen",
           "enable_advanced": "Service-/Werksebene sofort aktivieren",
           "writable_advanced": "Service-/Werksebene bedienbar machen",
-          "username": "Zugang",
           "kesselart": "Wärmeerzeuger (Schaubild)",
           "kesselwert": "Kesselwert (Schaubild)",
           "modulpumpe": "Pumpe am Pumpen-/Relaismodul angeschlossen",
@@ -321,7 +317,6 @@
           "levels": "Info: Messwerte. Betreiber: Betriebswahl, Sollwerte, Programme. Service: Heizkurve, Grenzwerte, Estrichprogramm. Werk: Verbrennungsregelung, Zündung, Antriebe.",
           "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen. An einem InfoWIN Touch kostet der Haken rund ein Drittel mehr Abfragen. Zum Nachsehen und Einstellen genügt „Service- und Werksebene öffnen“ im Panel, Reiter „Wartung“.",
           "writable_advanced": "Ohne Haken werden diese Parameter nur angezeigt und nicht beschrieben.",
-          "username": "Ab Werk gibt es „USER“ und „Service“. Beide liefern dieselben Werte. Ein Wechsel liest die Anlage neu ein.",
           "kesselart": "Welches Kesselsymbol das Anlagenschaubild zeigt. Wirkt nur auf die Zeichnung – keine Entität, kein Wert ändert sich.",
           "kesselwert": "Welcher zweite Wert am Kessel steht. Das Glutbett folgt weiterhin der Leistung – fehlt sie, richtet es sich nach der Brennkammertemperatur.",
           "modulpumpe": "Nur mit Haken erscheint die Pumpe des Moduls im Schaubild. Das Modul meldet seine Drehzahl auch dann, wenn nichts angeklemmt ist – das Modul selbst und seine Lampen stehen unabhängig davon im Bild.",
@@ -341,7 +336,7 @@
           "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen.",
           "modbus": "Mit „Automatisch“ liest HeatNexus einen Teil der Werte über Modbus TCP, sobald der Server am InfoWIN Touch läuft. Damit braucht jeder Abruf weniger Abfragen über HTTP. Im Schongang kann HeatNexus die Werte deshalb öfter abrufen. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_laeuft": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Damit braucht jeder Abruf weniger Abfragen über HTTP. Im Schongang kann HeatNexus die Werte deshalb öfter abrufen. Mit „Aus“ kommen alle Werte über HTTP.",
-          "modbus_zugang": "Mit dem gewählten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
+          "modbus_zugang": "Mit dem gespeicherten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
           "modbus_server_aus": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_server_aus_ohne_register": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_ohne_register": "Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde.",
@@ -367,15 +362,15 @@
           "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",
           "port": "Port",
-          "username": "Zugang",
+          "username": "Benutzername",
           "password": "Passwort"
         },
         "data_description": {
-          "username": "Ab Werk gibt es „USER“ und „Service“. Beide liefern dieselben Werte.",
+          "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist.",
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe steht dort die IP-Adresse.",
           "host": "HeatNexus fragt die neue Steuerung unter dieser Adresse im Heimnetz ab.",
           "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
-          "password": "Das Passwort gehört zum gewählten Zugang. HeatNexus sendet es nur an diese Steuerung."
+          "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). HeatNexus sendet das Passwort nur an diese Steuerung."
         }
       },
       "steuerung_entfernen": {
@@ -400,7 +395,7 @@
       },
       "steuerung_entfernen_bestaetigen": {
         "title": "Steuerung entfernen",
-        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten und ihrem Verlauf\n- Automatiken: {automatiken}\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
+        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten\n- Automatiken: {automatiken}\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
         "data": {
           "verstanden": "Ich habe verstanden und will die Steuerung entfernen"
         },
@@ -410,7 +405,7 @@
       },
       "steuerung_entfernen_automatik": {
         "title": "Steuerung entfernen",
-        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten und ihrem Verlauf\n- Automatiken: {automatiken}. Ihre Eingriffe an der Steuerung werden zurückgenommen.\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
+        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten\n- Automatiken: {automatiken}. Ihre Eingriffe an der Steuerung werden zurückgenommen.\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
         "data": {
           "verstanden": "Ich habe verstanden und will die Steuerung entfernen"
         },
@@ -426,7 +421,7 @@
       "cannot_connect": "Keine Antwort von {adresse}.",
       "reserviertes_netz": "Keine Antwort von {adresse}. Die Bereiche 10.254.253.x, 10.8.x.x und 10.9.x.x nutzt die Steuerung intern; im Heimnetz dürfen sie nicht vorkommen. Bitte im Router einen anderen Adressbereich einstellen.",
       "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte die IP-Adresse eintragen.",
-      "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
+      "invalid_auth": "Anmeldung abgelehnt. Bitte das Passwort prüfen. Der Benutzername ist ab Werk „USER“.",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "ungueltige_adresse": "Diese Adresse ist ungültig.",
       "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen."

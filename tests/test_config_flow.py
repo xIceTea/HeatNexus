@@ -558,7 +558,8 @@ async def test_ohne_kandidaten_bleibt_die_auswahl_stehen(flow, monkeypatch):
     )
     monkeypatch.setattr(type(optionen), "_systeme", lambda _self: [{"host": "192.0.2.10"}])
     monkeypatch.setattr(
-        "custom_components.heatnexus.optionen_uebernehmen.zugang_uebernehmen", lambda *args: None
+        "custom_components.heatnexus.optionen_uebernehmen.bezeichnung_uebernehmen",
+        lambda *args: None,
     )
     monkeypatch.setattr(
         type(optionen), "async_create_entry", lambda _self, data: gespeichert.update(data) or {}
@@ -590,9 +591,7 @@ async def test_die_bezeichnung_der_anlage_laesst_sich_aendern(flow, monkeypatch)
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
     monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: {})
 
-    await optionen.async_step_system(
-        {CONF_LABEL: " Kesselhaus ", "username": "USER", "levels": ["info"]}
-    )
+    await optionen.async_step_system({CONF_LABEL: " Kesselhaus ", "levels": ["info"]})
 
     assert geschrieben[CONF_SYSTEMS] == [
         {"host": "192.0.2.10", CONF_LABEL: "Kesselhaus", "username": "USER"}
@@ -628,7 +627,7 @@ async def test_auf_wunsch_ziehen_die_ids_mit_der_bezeichnung_um(flow, monkeypatc
     )
 
     await optionen.async_step_system(
-        {CONF_LABEL: "Keller", "ids_anpassen": True, "username": "USER", "levels": ["info"]}
+        {CONF_LABEL: "Keller", "ids_anpassen": True, "levels": ["info"]}
     )
 
     assert aufrufe == [("Anlage 1", "Keller")]
@@ -659,7 +658,7 @@ async def test_ohne_haken_bleiben_die_ids(flow, monkeypatch):
         lambda *args: aufrufe.append(args) or {},
     )
 
-    await optionen.async_step_system({CONF_LABEL: "Keller", "username": "USER", "levels": ["info"]})
+    await optionen.async_step_system({CONF_LABEL: "Keller", "levels": ["info"]})
 
     assert aufrufe == []
     assert daten[CONF_SYSTEMS][0][CONF_LABEL] == "Keller"
@@ -727,7 +726,7 @@ async def test_eine_steuerung_kommt_nachtraeglich_dazu(flow, monkeypatch):
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Werkstatt", "host": " 192.0.2.30 ", "username": "USER", "password": "geheim"}
+        {"label": "Werkstatt", "host": " 192.0.2.30 ", "password": "geheim"}
     )
 
     assert ergebnis == {"type": "abort", "reason": "steuerung_hinzugefuegt"}
@@ -749,7 +748,7 @@ async def test_eine_vorhandene_adresse_kommt_nicht_doppelt(flow, monkeypatch):
     optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
 
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Doppelt", "host": A, "username": "USER", "password": "x"}
+        {"label": "Doppelt", "host": A, "password": "x"}
     )
 
     assert ergebnis["errors"] == {"base": "already_configured"}
@@ -776,7 +775,7 @@ async def test_eine_steuerung_eines_anderen_eintrags_kommt_nicht_dazu(flow, monk
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Doppelt", "host": C, "username": "USER", "password": "x"}
+        {"label": "Doppelt", "host": C, "password": "x"}
     )
 
     assert ergebnis["errors"] == {"base": "steuerung_eingerichtet"}
@@ -824,7 +823,7 @@ async def test_ohne_verbindung_kommt_keine_steuerung_dazu(flow, monkeypatch):
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Werkstatt", "host": C, "username": "USER", "password": "x"}
+        {"label": "Werkstatt", "host": C, "password": "x"}
     )
 
     assert ergebnis["errors"] == {"base": "cannot_connect"}
@@ -853,7 +852,7 @@ async def test_eine_steuerung_hinter_einer_weiterleitung_kommt_mit_port_dazu(flo
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     await optionen.async_step_steuerung_neu(
-        {"label": "Werkstatt", "host": C, "port": 8080, "username": "USER", "password": "x"}
+        {"label": "Werkstatt", "host": C, "port": 8080, "password": "x"}
     )
 
     assert gefragt == [(C, 8080)]
@@ -870,7 +869,7 @@ async def test_ein_ungueltiger_port_kommt_nicht_bis_zur_anlage(flow, monkeypatch
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Werkstatt", "host": f"{C}:70000", "username": "USER", "password": "x"}
+        {"label": "Werkstatt", "host": f"{C}:70000", "password": "x"}
     )
 
     assert ergebnis["errors"] == {"base": "ungueltiger_port"}
@@ -990,14 +989,15 @@ def test_die_bedingung_traegt_nur_bekannte_felder():
     assert regel == {"art": "schwelle", "quelle": "sensor.kollektor", "ein": 60.0}
 
 
-def test_eine_entfernte_kennung_wird_nicht_neu_vergeben():
+def test_eine_entfernte_kennung_wird_nicht_neu_vergeben(monkeypatch):
     """Die Kennung hängt an der Entität; eine zweite Quelle darf sie nie erben."""
     from custom_components.heatnexus import waermequelle
 
+    monkeypatch.setattr(waermequelle.time, "time", lambda: 1000.5)
     quellen = [{**SOLAR, "id": "q1"}, {**SOLAR, "id": "q3"}]
 
-    assert waermequelle.quelle_id(quellen) == "q2"
-    assert waermequelle.quelle_id([*quellen, {**SOLAR, "id": "q2"}]) == "q4"
+    assert waermequelle.quelle_id(quellen) == "q1000"
+    assert waermequelle.quelle_id([*quellen, {**SOLAR, "id": "q1000"}]) == "q1001"
 
 
 def test_das_formular_fragt_nur_die_felder_seiner_bedingung(quellenflow):
