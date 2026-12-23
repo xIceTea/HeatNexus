@@ -96,6 +96,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Auswertung**
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
+- BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.

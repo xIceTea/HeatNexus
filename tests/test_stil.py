@@ -710,3 +710,10 @@ def test_nur_das_panel_fuellt_den_bildschirm():
     assert "min-height: 100dvh" in stil.split("export const PANEL_STIL", 1)[1]
     assert "replaceSync(PANEL_STIL)" in panel and "textContent = PANEL_STIL" in panel
     assert "PANEL_STIL" not in karte and "vh" not in grund.split(":host {")[-1]
+
+
+def test_vor_einem_trenner_steht_keine_zweite_linie():
+    """Zeile und Trenner ziehen sonst zwei Linien dicht untereinander."""
+    treffer = re.search(r"([^{}]*\.status-zeile:has\(\+ \.trenner\)[^{}]*)\{([^}]*)\}", STIL)
+    assert treffer, "Regel für die Zeile vor einem Trenner fehlt"
+    assert "border-bottom-color: transparent" in treffer.group(2)
