@@ -187,7 +187,7 @@ export const EinrichtungMixin = (Basis) =>
       sperren();
     }
 
-    /** Kopf der Karte: Pfeil, Titel und das Profil mit der Zahl eigener Werte. */
+    /** Kopf der Karte: Titel, das Profil mit der Zahl eigener Werte und der Pfeil. */
     _automatikEinstellungskopf(kreis, abweichend) {
       const kopf = document.createElement("summary");
       kopf.className = "automatik-einstellungskopf";
@@ -203,7 +203,7 @@ export const EinrichtungMixin = (Basis) =>
         ? `${profilText} · ${this._tMit(abweichend === 1 ? "{zahl} Wert weicht ab" : "{zahl} Werte weichen ab", { zahl: abweichend })}`
         : profilText;
       titelblock.append(titel, unter);
-      kopf.append(this._symbolKnoten("mdi:chevron-down", "pfeil"), titelblock);
+      kopf.append(titelblock, this._symbolKnoten("mdi:chevron-down", "pfeil"));
       return kopf;
     }
 

@@ -37,7 +37,6 @@ export const DARSTELLUNG = `
   }
   .darstellung-muster:hover { border-color: color-mix(in srgb, var(--hn-akzent) 45%, transparent); }
   .darstellung-muster[aria-pressed="true"] { border-color: var(--hn-akzent); }
-  .darstellung-muster:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .muster-name { font-size: var(--hn-schrift-13); font-weight: 600; }
 
   /* Jede Vorschau ist ein Ausschnitt der Oberfläche: gleiche Fläche, gleicher Rahmen. */
@@ -121,9 +120,8 @@ export const DARSTELLUNG = `
   .beschriftung-farbe[aria-pressed="true"], .beschriftung-eigene.gewaehlt {
     box-shadow: 0 0 0 2px var(--hn-karte), 0 0 0 4px var(--hn-akzent);
   }
-  .beschriftung-farbe:focus-visible, .beschriftung-eigene:focus-within {
-    outline: 2px solid var(--hn-akzent); outline-offset: 4px;
-  }
+  .beschriftung-farbe:focus-visible { outline-offset: 4px; }
+  .beschriftung-eigene:focus-within { outline: 2px solid var(--hn-akzent); outline-offset: 4px; }
   .beschriftung-feld input[type="range"] { width: 140px; accent-color: var(--hn-akzent); }
   .beschriftung-zahl { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); font-variant-numeric: tabular-nums; }
   .beschriftung-zurueck { align-self: flex-start; }
@@ -176,7 +174,6 @@ export const DARSTELLUNG = `
   }
   .dv-klappe ha-icon { transition: transform 0.2s ease; }
   .dialog.mit-vorschau.zu .dv-klappe ha-icon { transform: rotate(180deg); }
-  .dv-klappe:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .dv-kopf {
     margin: 0 0 12px 14px; font-size: var(--hn-schrift-12); font-weight: 700; letter-spacing: 0.8px;
     text-transform: uppercase; color: var(--hn-marke);

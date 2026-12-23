@@ -12,12 +12,17 @@ export const HILFE = `
     color: inherit;
     font: inherit;
   }
-  .hilfe-suche:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
-  .hilfe-eintrag { padding: 6px 0; border-top: 1px solid var(--hn-flaeche); }
+  .hilfe-eintrag { border-top: 1px solid var(--hn-flaeche); }
   .hilfe-eintrag:first-child { border-top: none; }
-  .hilfe-eintrag summary { cursor: pointer; font-weight: 500; }
-  .hilfe-eintrag summary:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
+  .hilfe-eintrag summary {
+    display: flex; align-items: center; gap: 12px; min-height: 44px; list-style: none; cursor: pointer;
+    font-weight: 500; border-radius: var(--hn-radius-feld);
+  }
+  .hilfe-eintrag summary::-webkit-details-marker { display: none; }
+  .hilfe-eintrag summary span { flex: 1; min-width: 0; }
+  .hilfe-eintrag .pfeil { --mdc-icon-size: 20px; opacity: 0.6; transition: transform var(--hn-dauer); }
+  .hilfe-eintrag[open] .pfeil { transform: rotate(180deg); }
   /* Die Texte tragen Absätze und Aufzählungen als Zeilenumbruch, kein Markup. */
-  .hilfe-eintrag p { margin: 6px 0 0; opacity: 0.85; white-space: pre-line; }
+  .hilfe-eintrag p { margin: 0 0 12px; opacity: 0.85; white-space: pre-line; }
   .hilfe-leer { color: var(--hn-gedaempft); padding: 6px 0; }
 `;

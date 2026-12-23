@@ -260,7 +260,7 @@ export const StoerspeicherMixin = (Basis) =>
     _stoerspeicherZeile(eintrag, entity) {
       const taste =
         eintrag.loeschbar &&
-        this._stoerspeicherTaste("stoerspeicher-muell", "mdi:delete-outline", "Meldung löschen", "loeschen", eintrag, entity);
+        this._stoerspeicherTaste("stoerspeicher-muell", "mdi:trash-can-outline", "Meldung löschen", "loeschen", eintrag, entity);
       const symbol = this._stoerspeicherSymbol(eintrag, false);
       return this._stoerspeicherReihe("stoerspeicher-zeile", eintrag, entity, symbol, taste);
     }
