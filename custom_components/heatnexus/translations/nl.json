@@ -4,8 +4,8 @@
     "abort": {
       "already_configured": "Deze installatie is al ingesteld",
       "reauth_successful": "Wachtwoord bijgewerkt",
-      "reconfigure_successful": "Adres gewijzigd",
-      "unveraendert": "Adres, poort en toegang zijn ongewijzigd.",
+      "reconfigure_successful": "Verbinding opgeslagen",
+      "unveraendert": "Adres, poort, toegang en wachtwoord zijn ongewijzigd.",
       "adresse_nachgefuehrt": "De regelaar antwoordt op een nieuw adres. De installatie is aangepast.",
       "kein_umzug": "Op {host} antwoordt niet de regeling die nu zwijgt. Het adres blijft ongewijzigd.",
       "umzug_nicht_geprueft": "De regeling op {host} kon niet worden gecontroleerd. Het adres blijft ongewijzigd."
@@ -37,7 +37,7 @@
           "username": "Toegang"
         },
         "data_description": {
-          "username": "Standaard kent de installatie “USER” en “Service”. “Service” levert ook de expertparameters. Een andere naam kan worden ingevoerd.",
+          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een andere naam kan worden ingevoerd.",
           "host": "HeatNexus vraagt de regelaar op dit adres in het thuisnetwerk op. Een adres dat in de router vast is toegewezen, blijft na een herstart gelijk.",
           "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt.",
           "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
@@ -116,25 +116,27 @@
           "username": "Toegang"
         },
         "data_description": {
-          "username": "Standaard kent de installatie “USER” en “Service”. “Service” levert ook de expertparameters. Een andere naam kan worden ingevoerd.",
+          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een andere naam kan worden ingevoerd.",
           "host": "Deze regelaar heeft de aanmelding geweigerd.",
           "password": "HeatNexus meldt zich met dit wachtwoord opnieuw aan."
         }
       },
       "reconfigure": {
-        "title": "Adres of poort wijzigen",
-        "description": "Voer het nieuwe adres of de nieuwe poort van de installatie in. Apparaten, entiteiten en geschiedenis blijven behouden.",
+        "title": "Adres of toegang wijzigen",
+        "description": "Wijzig adres, poort, toegang of wachtwoord van de regelaar. Apparaten, entiteiten en geschiedenis blijven behouden.",
         "data": {
           "anlage": "Regelaar",
           "host": "IP-adres van de regelaar",
           "port": "Poort",
-          "username": "Toegang"
+          "username": "Toegang",
+          "password": "Wachtwoord"
         },
         "data_description": {
-          "username": "USER ziet info- en bedieningsniveau, Service daarnaast de vakmanparameters. Een wijziging leest de installatie opnieuw in.",
-          "anlage": "Alleen adres en poort van deze regelaar veranderen.",
+          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een wijziging leest de installatie opnieuw in.",
+          "anlage": "De wijziging geldt alleen voor deze regelaar.",
           "host": "Voor het opslaan controleert HeatNexus of op dit adres dezelfde regelaar antwoordt.",
-          "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt."
+          "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt.",
+          "password": "Leeg laten als het gelijk blijft."
         }
       },
       "umzug": {
@@ -247,7 +249,7 @@
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
           "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd. Bij een InfoWIN Touch kost het vinkje ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
           "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
-          "username": "USER ziet info- en bedieningsniveau, Service daarnaast de vakmanparameters. Een wijziging leest de installatie opnieuw in.",
+          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een wijziging leest de installatie opnieuw in.",
           "kesselart": "Welk ketelsymbool het installatieschema toont. Werkt alleen op de tekening – geen entiteit, geen waarde verandert.",
           "kesselwert": "Welke tweede waarde bij de ketel staat. Het gloeibed volgt verder het vermogen; meldt de installatie dat niet, dan geldt de branderkamertemperatuur.",
           "modulpumpe": "Alleen met vinkje verschijnt de pomp van de module in het schema. De module meldt ook een toerental als er niets op is aangesloten; de module zelf en haar lampjes worden altijd getoond.",
@@ -319,7 +321,7 @@
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
           "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd. Bij een InfoWIN Touch kost het vinkje ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
           "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
-          "username": "USER ziet info- en bedieningsniveau, Service daarnaast de vakmanparameters. Een wijziging leest de installatie opnieuw in.",
+          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een wijziging leest de installatie opnieuw in.",
           "kesselart": "Welk ketelsymbool het installatieschema toont. Werkt alleen op de tekening – geen entiteit, geen waarde verandert.",
           "kesselwert": "Welke tweede waarde bij de ketel staat. Het gloeibed volgt verder het vermogen; meldt de installatie dat niet, dan geldt de branderkamertemperatuur.",
           "modulpumpe": "Alleen met vinkje verschijnt de pomp van de module in het schema. De module meldt ook een toerental als er niets op is aangesloten; de module zelf en haar lampjes worden altijd getoond.",
@@ -369,7 +371,7 @@
           "password": "Wachtwoord"
         },
         "data_description": {
-          "username": "Standaard kent de installatie \"USER\" en \"Service\". \"Service\" levert ook de vakmanparameters.",
+          "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden.",
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam. Leeg gelaten wordt het IP-adres gebruikt.",
           "host": "HeatNexus vraagt de nieuwe regelaar op dit adres in het thuisnetwerk op.",
           "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt.",
@@ -432,7 +434,9 @@
     "abort": {
       "steuerung_hinzugefuegt": "De regelaar is toegevoegd. HeatNexus laadt opnieuw en leest hem in.",
       "steuerung_entfernt": "De regelaar is verwijderd. HeatNexus laadt opnieuw.",
-      "letzte_steuerung": "De laatste regelaar kan niet worden verwijderd. Om de hele verwarmingsinstallatie te verwijderen, verwijder je de integratie-invoer."
+      "letzte_steuerung": "De laatste regelaar kan niet worden verwijderd. Om de hele verwarmingsinstallatie te verwijderen, verwijder je de integratie-invoer.",
+      "steuerung_fehlt": "Deze regelaar hoort niet meer bij deze verwarmingsinstallatie, of het adres is gewijzigd. HeatNexus heeft niets verwijderd.",
+      "steuerung_nicht_zuzuordnen": "HeatNexus kan nu niet vaststellen welke apparaten bij deze regelaar horen en heeft niets verwijderd. Probeer het opnieuw zodra de regelaars bereikbaar zijn."
     }
   },
   "selector": {
@@ -1540,7 +1544,7 @@
         },
         "weekdays": {
           "name": "Weekdagen",
-          "description": "Weekdagen voor de schakelpunten (Mo Tu We Th Fr Sa Su of Mo Di Mi Do Fr Sa So). Standaard: dagelijks."
+          "description": "Weekdagen voor de schakelpunten (Mo Tu We Th Fr Sa Su of Mo Di Mi Do Fr Sa So). De overige dagen blijven ongewijzigd. Standaard: dagelijks."
         },
         "blocks": {
           "name": "Blokken (geavanceerd)",

@@ -204,7 +204,8 @@ async def test_kein_passwort_in_der_antwort(hass, hass_ws_client, geladen):
 
     text = json.dumps([gelesen, gespeichert])
     assert GEHEIM not in text
-    assert "password" not in text
+    # Meldungen dürfen das Wort nennen, ein Feld dieses Namens gibt es nicht.
+    assert '"password"' not in text
 
 
 @pytest.mark.parametrize(
@@ -420,3 +421,118 @@ async def test_ohne_aenderung_wird_nichts_geschrieben(hass, hass_ws_client):
     )
     assert antwort["result"] == {"folge": "sofort", "anzahl": 0}
     assert dict(eintrag.options) == vorher
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+async def test_die_texte_der_ablaeufe_sind_vollstaendig(hass, sprache):
+    """Jede Meldung, die einer der Abläufe liefern kann, hat im Panel einen Text."""
+    from pathlib import Path
+
+    from custom_components.heatnexus.einstellungen_felder import ablauftexte_laden
+
+    datei = Path(__file__).parents[1] / f"custom_components/heatnexus/translations/{sprache}.json"
+    texte = json.loads(datei.read_text(encoding="utf-8"))
+    geladen = await ablauftexte_laden(hass, sprache)
+
+    namen = texte["options"]["step"]["steuerung_neu"]["data"]
+    assert geladen["felder"] == {k: v for k, v in namen.items() if k != "password"}
+    assert set(geladen["felder"]) == {"label", "host", "port", "username"}
+    for ablauf in ("config", "options"):
+        verlangt = {**texte[ablauf]["error"], **texte[ablauf]["abort"]}
+        assert set(verlangt) <= set(geladen["meldungen"])
+    assert geladen["meldungen"] == {
+        **texte["config"]["abort"],
+        **texte["config"]["error"],
+        **texte["options"]["abort"],
+        **texte["options"]["error"],
+    }
+
+
+async def _webserver(hass):
+    from homeassistant.setup import async_setup_component
+    from pytest_homeassistant_custom_component.common import mock_component
+
+    # Sonst richtet der Ablauf sie erst ein, wenn der Server schon läuft und keine Wege mehr annimmt.
+    for teil in ("frontend", "lovelace", "repairs", "websocket_api"):
+        mock_component(hass, teil)
+    assert await async_setup_component(hass, "http", {})
+    assert await async_setup_component(hass, "config", {})
+
+
+@pytest.mark.parametrize("pfad", ["flow", "options/flow"])
+async def test_die_ablaeufe_verlangen_einen_administrator(
+    hass, hass_client, hass_read_only_access_token, pfad
+):
+    await _webserver(hass)
+    eintrag = await _eintrag(hass, PLUS)
+    client = await hass_client(hass_read_only_access_token)
+    handler = {"handler": "heatnexus", "entry_id": eintrag.entry_id}
+    if pfad != "flow":
+        handler = {"handler": eintrag.entry_id}
+
+    antwort = await client.post(f"/api/config/config_entries/{pfad}", json=handler)
+
+    assert antwort.status == 401
+    assert not hass.config_entries.flow.async_progress()
+    assert not hass.config_entries.options.async_progress()
+
+
+async def test_der_ablauf_zum_entfernen_antwortet_wie_das_panel_es_erwartet(hass, hass_client):
+    """Menü, Auswahl, Rückfrage mit Angaben; ein DELETE beendet den Ablauf ohne Folgen."""
+    await _webserver(hass)
+    eintrag = await _eintrag(hass, PLUS, PLUS)
+    client = await hass_client()
+    pfad = "/api/config/config_entries/options/flow"
+
+    menue = await (await client.post(pfad, json={"handler": eintrag.entry_id})).json()
+    schritt = f"{pfad}/{menue['flow_id']}"
+    auswahl = await client.post(schritt, json={"next_step_id": "steuerung_entfernen"})
+    frage = await (await client.post(schritt, json={"host": ZWEITER})).json()
+
+    assert menue["type"] == "menu"
+    assert (await auswahl.json())["type"] == "form"
+    assert {"geraete", "automatiken", "quellen"} <= set(frage["description_placeholders"])
+    assert (await client.delete(schritt)).status == 200
+    assert not hass.config_entries.options.async_progress()
+    assert [s["host"] for s in eintrag.data["systems"]] == [HOST, ZWEITER]
+
+
+async def test_die_adresse_aendern_geht_ueber_rest_ohne_das_passwort_zu_zeigen(
+    hass, hass_client, monkeypatch
+):
+    from custom_components.heatnexus import config_flow
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    async def stumm(*_args, **_kwargs):
+        raise CannotConnect
+
+    monkeypatch.setattr(config_flow, "validate_connection", stumm)
+    await _webserver(hass)
+    eintrag = await _eintrag(hass, PLUS)
+    client = await hass_client()
+    pfad = "/api/config/config_entries/flow"
+    start = {"handler": "heatnexus", "entry_id": eintrag.entry_id}
+    beginn = await (await client.post(pfad, json=start)).json()
+    schritt = f"{pfad}/{beginn['flow_id']}"
+    eingabe = {"anlage": HOST, "host": ZWEITER, "port": 80, "username": "Service"}
+
+    falsch = await client.post(schritt, json={**eingabe, "port": 0})
+    antwort = await client.post(schritt, json={**eingabe, "password": "ganz-neu"})
+    text = await antwort.text()
+
+    assert falsch.status == 400
+    assert "port" in (await falsch.json())["errors"]
+    assert (await antwort.json())["errors"] == {"base": "cannot_connect"}
+    assert "ganz-neu" not in text and GEHEIM not in text
+    assert GEHEIM not in json.dumps(beginn)
+
+
+async def test_eine_weitere_steuerung_geht_bis_zur_hoechstzahl(hass, hass_ws_client):
+    eintrag = await _eintrag(hass, PLUS)
+    assert (await _lesen(hass, hass_ws_client))["weitere_moeglich"] is True
+
+    muster = eintrag.data["systems"][0]
+    systeme = [{**muster, "host": f"192.0.2.{i}"} for i in range(10, 16)]
+    hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": systeme})
+
+    assert (await _lesen(hass, hass_ws_client))["weitere_moeglich"] is False

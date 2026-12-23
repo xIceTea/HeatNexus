@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_USERNAME
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.selector import (
@@ -176,6 +176,29 @@ async def texte_laden(hass: HomeAssistant, sprache: str) -> dict[str, str]:
     for bereich in ("options", "selector"):
         texte |= await async_get_translations(hass, sprache, bereich, [DOMAIN])
     return texte
+
+
+async def ablauftexte_laden(hass: HomeAssistant, sprache: str) -> dict[str, dict[str, str]]:
+    """Feldnamen und Meldungen der Abläufe, mit denen Home Assistant Steuerungen ändert und hinzufügt."""
+    stellen = {
+        "options": {
+            "step.steuerung_neu.data.": "felder",
+            "error.": "meldungen",
+            "abort.": "meldungen",
+        },
+        "config": {"error.": "meldungen", "abort.": "meldungen"},
+    }
+    ergebnis: dict[str, dict[str, str]] = {"felder": {}, "meldungen": {}}
+    for bereich, ziele in stellen.items():
+        texte = await async_get_translations(hass, sprache, bereich, [DOMAIN])
+        for schluessel, text in texte.items():
+            stelle = schluessel.removeprefix(f"component.{DOMAIN}.{bereich}.")
+            for anfang, ziel in ziele.items():
+                if stelle.startswith(anfang):
+                    ergebnis[ziel].setdefault(stelle.rpartition(".")[2], text)
+    # Kein Feld einer Antwort heißt so; den Namen des Passwortfelds kennt das Panel selbst.
+    ergebnis["felder"].pop(CONF_PASSWORD, None)
+    return ergebnis
 
 
 def kennung_von(schluessel: str) -> str:

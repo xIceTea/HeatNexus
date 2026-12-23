@@ -114,7 +114,7 @@ def test_die_optionen_haengen_an_der_anlage_nicht_am_eintrag(erkennungsstand, co
 
 
 def test_der_zugang_gehoert_zum_umfang(erkennungsstand, const):
-    """„Service" sieht Datenpunkte, die „USER" gar nicht erst geliefert bekommt."""
+    """Ein Wechsel des Zugangs liest die Anlage neu ein."""
     eintrag = _eintrag(const, systeme=[{CONF_HOST: HOST, CONF_USERNAME: "Service"}])
     assert erkennungsstand.umfang_der_anlage(_hass(), eintrag, HOST)["username"] == "Service"
     assert "Service" in erkennungsstand.umfang_fingerprint(

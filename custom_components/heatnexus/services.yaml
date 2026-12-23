@@ -173,7 +173,8 @@ set_time_program:
       name: Wochentage
       description: >-
         Wochentage für die Schaltpunkte (Mo Di Mi Do Fr Sa So oder
-        Mo Tu We Th Fr Sa Su). Standard: täglich.
+        Mo Tu We Th Fr Sa Su). Die übrigen Tage bleiben, wie sie sind.
+        Standard: täglich.
       example: '["Mo", "Di", "Mi", "Do", "Fr"]'
       selector:
         object:

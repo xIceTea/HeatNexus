@@ -43,6 +43,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 - Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
+- Unter „Einstellungen“ lassen sich Adresse und Passwort ändern, Steuerungen hinzufügen und entfernen.
 - Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang der Werte und Abruf.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
@@ -71,6 +72,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
+- Einstellwerte haben große Tasten „−“ und „+“ links und rechts vom Wert.
 - BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
 - Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
@@ -102,6 +104,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
+
+**Einrichtung**
+- Die Texte zum Zugang sagen richtig, dass „USER“ und „Service“ dieselben Werte liefern.
+- „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
+- Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
+- Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
@@ -155,11 +163,17 @@ wenn dort Vorabversionen zugelassen sind.
 - InfoWIN Touch: Ein Ausfall der Weboberfläche fällt auch auf, wenn Modbus TCP weiter antwortet.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
 - Ein gespeichertes Zeitprogramm erscheint auch, wenn die erste Rückfrage an der Anlage scheitert.
+- Die Aktion „Zeitprogramm setzen“ lässt nicht genannte Wochentage unverändert.
 - Geänderte Werte und Zeitprogramme springen nicht mehr zurück, wenn gerade ein Abruf läuft.
 - Eine zurückgesetzte Störung erscheint nicht erneut, wenn gerade ein Abruf läuft.
 - Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 - Zwei schnell aufeinanderfolgende Änderungen kommen in der richtigen Reihenfolge an der Anlage an.
+
+**Blueprints**
+- „Störung melden“ gibt keine Entwarnung, wenn nur die Verbindung zur Anlage abreißt.
+- „Heizkreis bei Abwesenheit absenken“ stellt auch nach einem Verbindungsausfall wieder zurück.
+- „Betriebsdauer erfassen“ erkennt den Stillstand auch auf Englisch und Niederländisch.
 
 **Diagnose**
 - Der Diagnose-Export nennt keine Personen aus der Automatik mehr.
@@ -170,6 +184,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Sonde**
 - Die Sonde schwärzt auch private IP-Adressen und MAC-Adressen anderer Geräte im Freitext.
+- Die Sonde schwärzt auch die Seriennummer des Geräts, IPv6-Adressen und Windows-Benutzernamen.
+- Die Sonde packt auch beim Aufruf mit `all` eine geschwärzte ZIP.
+- Die Sonde schwärzt nach einem Abbruch die bisher gelesenen Dateien.
+- Die Sonde liest weiter, wenn eine Ausgabedatei in Excel geöffnet ist.
+- Die Sonde packt das Gelesene, wenn die Steuerung mitten im Lauf nicht mehr antwortet.
 
 **Verbindung**
 - InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.

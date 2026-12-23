@@ -171,6 +171,7 @@ async def test_der_neue_eintrag_traegt_die_vorgaben_und_keine_abweichung(hass):
             "port": 80,
             "username": "USER",
             "password": "geheim",
+            "kennung": "0000ABCD1234",
         }
     ]
 

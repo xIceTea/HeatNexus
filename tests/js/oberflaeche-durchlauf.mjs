@@ -221,8 +221,9 @@ REITER.forEach((reiter) => {
     oeffnenTasten: [...flaeche.shadowRoot.querySelectorAll(".zp-taste")].filter((taste) => text(taste) === "Öffnen").length,
     heuteKarten: flaeche.shadowRoot.querySelectorAll(".zp-heute").length,
     legenden: flaeche.shadowRoot.querySelectorAll(".zp-legende").length,
-    // Eigene Pfeile am Zahlenfeld – die des Browsers sind abgeschaltet.
-    zahlPfeile: flaeche.shadowRoot.querySelectorAll(".zahl-pfeil").length,
+    // Eigene Tasten am Zahlenfeld – die Pfeile des Browsers sind abgeschaltet.
+    zahlTasten: [...flaeche.shadowRoot.querySelectorAll(".zahl-feld")].map((feld) =>
+      [...feld.children].map((teil) => (teil.className === "zahl-taste" ? text(teil) : teil.className))),
     // Unter der aktiven Störung steht die Handlungsempfehlung.
     abhilfe: [...flaeche.shadowRoot.querySelectorAll(".abhilfe")]
       .filter((knoten) => knoten.style.display !== "none")
