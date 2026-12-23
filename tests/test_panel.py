@@ -2278,6 +2278,12 @@ async def test_die_automatik_haengt_an_der_kennung_des_heizkreises(hass, panel):
     }
     assert ohne["automatik"] is None and "geraet" not in ohne
 
+    # Abgeschaltet hat der Sensor keinen Zustand; die Übersicht läse daraus „Heizen nach Programm“.
+    register.async_update_entity(erwartet["zustand"], disabled_by=er.RegistryEntryDisabler.USER)
+    nutzdaten = {"heizkreise": [{"titel": "Heizkreis", "geraet": kreis_geraet.id}]}
+    panel._automatik_zuordnen(hass, {}, nutzdaten)
+    assert nutzdaten["heizkreise"][0]["automatik"] is None
+
 
 async def test_automatik_steht_nur_bei_der_anlage_mit_automatik_kreis(hass, panel):
     """Zwei Steuerungen in einem Eintrag: Die Zeile Automatik steht nur dort, wo ein Kreis unter Automatik läuft."""
