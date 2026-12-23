@@ -70,3 +70,14 @@ def test_diagramme_von_home_assistant_bekommen_die_sprache_der_anlage():
     )
     assert lauf.returncode == 0, lauf.stderr
     assert lauf.stdout.strip() == "ok"
+
+
+def test_kein_datum_wird_von_hand_zusammengesetzt():
+    """„01.08.“ läse man auf Englisch als 8. Januar; `zeit.js` kennt Sprache und Profil."""
+    muster = re.compile(r'reverse\(\)\.join\("\."\)|slice\(8, 10\)\}\.')
+    treffer = [
+        datei.name
+        for datei in FRONTEND.rglob("*.js")
+        if muster.search(datei.read_text(encoding="utf-8"))
+    ]
+    assert treffer == []

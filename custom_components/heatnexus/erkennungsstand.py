@@ -16,10 +16,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
+from . import strompreis
 from .client.abrufumfang import laufzeit_gueltig
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
+    CONF_ERSTER_START,
     CONF_HILFE,
     CONF_KESSELART,
     CONF_KESSELWERT,
@@ -64,8 +66,10 @@ def systems(entry: ConfigEntry) -> list[dict]:
 NUR_ANZEIGE_OPTIONEN = frozenset({CONF_KESSELART, CONF_KESSELWERT, CONF_MODULPUMPE})
 # Die Laufzeit des Zugriffsprotokolls ändert nur den Abstand; das Budget übernimmt sie im Lauf.
 NUR_LAUFZEIT_OPTIONEN = frozenset({CONF_LAUFZEIT})
-# Eco, Comfort und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
-NUR_OBERFLAECHE_OPTIONEN = frozenset({CONF_HILFE, *(s for s, *_ in UEBERSTEUERUNG)})
+# Eco, Comfort, Strompreis und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
+NUR_OBERFLAECHE_OPTIONEN = frozenset(
+    {CONF_HILFE, *(s for s, *_ in UEBERSTEUERUNG), *strompreis.OPTIONEN}
+)
 
 
 def laufzeit_der_anlage(entry: ConfigEntry, host: str) -> int:
@@ -73,9 +77,11 @@ def laufzeit_der_anlage(entry: ConfigEntry, host: str) -> int:
     return laufzeit_gueltig(((entry.options or {}).get(host) or {}).get(CONF_LAUFZEIT))
 
 
-def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dict:
-    """Gewählter Umfang einer Anlage (Ebenen, Freigaben, Intervall, Zugang)."""
-    options = entry.options or {}
+def umfang_der_anlage(
+    hass: HomeAssistant, entry: ConfigEntry, host: str, options: Mapping[str, Any] | None = None
+) -> dict:
+    """Umfang einer Anlage (Ebenen, Freigaben, Intervall, Zugang), auf Wunsch zu anderen Optionen."""
+    options = (entry.options if options is None else options) or {}
     je_anlage = options.get(host) or {}
     system = next((s for s in systems(entry) if s.get(CONF_HOST) == host), {})
     return {
@@ -296,7 +302,7 @@ def nur_anzeige_geaendert(alt: dict, neu: dict) -> bool:
 
 
 def nur_oberflaeche_geaendert(alt: dict, neu: dict) -> bool:
-    """Ob sich ausschließlich Eco, Comfort oder die Erklärungen geändert haben, oben oder je Anlage."""
+    """Ob sich ausschließlich Eco, Comfort, Strompreis oder die Erklärungen geändert haben, oben oder je Anlage."""
     if not alt or alt == neu:
         return False
     oben = {
@@ -333,11 +339,11 @@ def nur_geaendert(alt: dict, neu: dict, erlaubt: frozenset[str]) -> bool:
 
 
 def abrufvorgaben_ergaenzen(optionen: dict, coordinators: Mapping[str, Any]) -> dict:
-    """Die Optionen mit der Laufzeit je geladener Anlage, wie das Speichern sie schreibt.
+    """Die Optionen zum Vergleich zweier Stände: mit der Laufzeit, wie das Speichern sie schreibt.
 
-    Ein älterer Eintrag ohne den Schlüssel gilt so nicht als geändert, nur weil er dazukommt.
+    Weder ein älterer Eintrag ohne die Laufzeit noch die erledigte Karte „Erster Start“ gilt als Änderung.
     """
-    ergaenzt = dict(optionen)
+    ergaenzt = {k: v for k, v in optionen.items() if k != CONF_ERSTER_START}
     for host in coordinators:
         if isinstance(je_anlage := optionen.get(host), dict):
             ergaenzt[host] = {

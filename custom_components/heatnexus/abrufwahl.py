@@ -16,13 +16,14 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
-from .client.abrufumfang import laufzeit_gueltig, rechnung
+from .client.abrufumfang import laufzeit_gueltig, rechnung, schaetzung
 from .const import (
     AUTOMATISCH,
     CONF_ABRUF,
     CONF_ABRUF_TOUCH,
     CONF_LAUFZEIT,
     CONF_PROFIL,
+    LAUFZEIT_VORGABE,
     LAUFZEITEN_TAGE,
     POLL_FAST,
     POLL_NORMAL,
@@ -31,6 +32,7 @@ from .const import (
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
     PROFILE,
+    UPDATE_INTERVAL,
 )
 from .helpers import poll_takte
 
@@ -115,6 +117,19 @@ def tabelle_touch(schongang: float, standard: float, intervall: int) -> dict[str
     }
 
 
+def vorschau_touch(funktionstypen: list[int]) -> dict[str, str]:
+    """Platzhalter vor dem ersten Einlesen: Abfragen je Durchlauf im Schongang und was daraus folgt."""
+    schongang = schaetzung(funktionstypen, POLL_TAKTE_UNTER_BUDGET, schongang=True)
+    gerechnet = rechnung(schongang, UPDATE_INTERVAL, POLL_TAKTE_UNTER_BUDGET, LAUFZEIT_VORGABE)
+    gehalten = gerechnet["laufzeit_gehalten"] is not False
+    return {
+        "schongang": str(round(schongang)),
+        "mess": dauer(gerechnet["alter_s"][POLL_FAST]),
+        "einstell": dauer(gerechnet["alter_s"][POLL_SLOW]),
+        "tage": str(LAUFZEIT_VORGABE) if gehalten else _tage(gerechnet["tage_bis_hinweis"] or 0),
+    }
+
+
 def _liste(feld: str, vorgabe: str, werte: list[str], schluessel: str) -> dict:
     """Eine Auswahl als Liste; die Beschriftung kommt aus `translations/*/selector`."""
     return {
@@ -126,29 +141,15 @@ def _liste(feld: str, vorgabe: str, werte: list[str], schluessel: str) -> dict:
     }
 
 
-def in_der_einrichtung(je_anlage: dict[str, Any], wahl: object, vorgabe: str) -> None:
-    """Die Wahl der Einrichtung übernehmen; gespeichert wird nur ein Profil neben der Vorgabe."""
-    profil, tage = wahl_lesen(wahl)
-    if profil == vorgabe:
-        je_anlage[CONF_LAUFZEIT] = laufzeit_gueltig(tage)
-    else:
-        uebernehmen({}, je_anlage, wahl or AUTOMATISCH)
-
-
 def optionswert(profil_wahl: str | None, tage: int | None) -> str:
     """Die vorgewählte Zeile in den Optionen: die gespeicherte Abweichung, sonst „automatisch“."""
     return wahl_wert(profil_wahl, tage) if profil_wahl else AUTOMATISCH
 
 
-def feld_touch(vorgabe: str, feld: str = CONF_ABRUF, *, automatisch: bool = False) -> dict:
-    """Die Liste am InfoWIN Touch: fünf Laufzeiten im Schongang und der Standard.
-
-    In den Optionen steht „automatisch“ davor.
-    """
+def feld_touch(vorgabe: str, feld: str) -> dict:
+    """Die Liste am InfoWIN Touch: automatisch, fünf Laufzeiten im Schongang und der Standard."""
     werte = [wahl_wert(PROFIL_SCHONGANG, tage) for tage in LAUFZEITEN_TAGE]
-    if automatisch:
-        return _liste(feld, vorgabe, [AUTOMATISCH, *werte, PROFIL_STANDARD], "abruf_optionen")
-    return _liste(feld, vorgabe, [*werte, PROFIL_STANDARD], "abruf")
+    return _liste(feld, vorgabe, [AUTOMATISCH, *werte, PROFIL_STANDARD], "abruf_optionen")
 
 
 def feld_profil(vorgabe: str, feld: str = CONF_ABRUF) -> dict:

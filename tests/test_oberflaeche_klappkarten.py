@@ -40,6 +40,7 @@ def faelle() -> list[str]:
         "Zählerstände: offen, wenn sonst nichts im Reiter steht",
         "AeroWIN: Pflege zeigt die letzte Verdampferreinigung mit Taste",
         "Alle zusammen: jede Anlage klappt für sich",
+        "Alle zusammen: „Meldungen“ erklärt die Zählung",
     ],
 )
 def test_klappkarten_im_reiter_wartung(faelle, fall):

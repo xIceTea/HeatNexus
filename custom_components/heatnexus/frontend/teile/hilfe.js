@@ -14,33 +14,52 @@
 
 import { BREITE_MAX } from "../ordnung.js";
 
+// Kürzere Suchwörter gelten nicht als Wortstamm; „as“ stünde sonst am Anfang vieler Wörter.
+const STAMM_AB = 4;
+
 /**
  * Einträge auf eine Suche eingrenzen.
  *
- * Gesucht wird in Titel **und** Text: Wer einen Begriff sucht, kennt die
- * Überschrift meist nicht.
+ * Gesucht wird in Titel, Suchwörtern und Text; jedes eingetippte Wort muss
+ * vorkommen. Treffer in Titel und Suchwörtern stehen vorn.
  */
 export function filtern(eintraege, suche) {
-  const wort = (suche || "").trim().toLowerCase();
-  if (!wort) return eintraege || [];
-  return (eintraege || []).filter(
-    (e) =>
-      (e.titel || "").toLowerCase().includes(wort) ||
-      (e.text || "").toLowerCase().includes(wort)
-  );
+  const worte = (suche || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!worte.length) return eintraege || [];
+  const vorn = [];
+  const hinten = [];
+  (eintraege || []).forEach((e) => {
+    const stichworte = (e.suchwoerter || "").toLowerCase().split(/[\s,]+/);
+    const kopf = `${e.titel || ""} ${e.suchwoerter || ""}`.toLowerCase();
+    // Auch die gebeugte Form trifft: „Geräusche“ beginnt mit „Geräusch“.
+    const imKopf = (wort) =>
+      kopf.includes(wort) || stichworte.some((s) => s.length >= STAMM_AB && wort.startsWith(s));
+    const text = (e.hilfe || "").toLowerCase();
+    if (worte.every(imKopf)) vorn.push(e);
+    else if (worte.every((wort) => imKopf(wort) || text.includes(wort))) hinten.push(e);
+  });
+  return [...vorn, ...hinten];
 }
 
 /**
  * Gleiche Erklärungen zu einem Eintrag zusammenfassen, die Titel nebeneinander.
  * Viele Datenpunkte tragen denselben Text; einzeln stünde er mehrfach in der Liste.
  */
-export function zusammenfassen(eintraege) {
+export function zusammenfassen(eintraege, sprache) {
   const jeText = new Map();
-  (eintraege || []).forEach((e) => {
-    if (jeText.has(e.text)) jeText.get(e.text).push(e.titel);
-    else jeText.set(e.text, [e.titel]);
+  // Der Server ordnet nach dem deutschen Titel; gelesen wird der übersetzte.
+  const geordnet = [...(eintraege || [])].sort((a, b) => (a.titel || "").localeCompare(b.titel || "", sprache || undefined));
+  geordnet.forEach((e) => {
+    if (!jeText.has(e.hilfe)) jeText.set(e.hilfe, { titel: [], worte: new Set() });
+    const eintrag = jeText.get(e.hilfe);
+    eintrag.titel.push(e.titel);
+    if (e.suchwoerter) eintrag.worte.add(e.suchwoerter);
   });
-  return [...jeText].map(([text, titel]) => ({ titel: titel.join(", "), text }));
+  return [...jeText].map(([hilfe, { titel, worte }]) => ({
+    titel: titel.join(", "),
+    hilfe,
+    suchwoerter: [...worte].join(", "),
+  }));
 }
 
 export const HilfeMixin = (Basis) =>
@@ -125,7 +144,7 @@ export const HilfeMixin = (Basis) =>
         const gruppe = gruppen.get(sprache);
         gruppe.namen.push(anlage.name || "");
         (anlage.hilfe_liste || []).forEach((eintrag) => {
-          const schluessel = `${eintrag.titel}\n${eintrag.text}`;
+          const schluessel = `${eintrag.titel}\n${eintrag.hilfe}`;
           if (gruppe.gesehen.has(schluessel)) return;
           gruppe.gesehen.add(schluessel);
           gruppe.liste.push(eintrag);
@@ -143,7 +162,7 @@ export const HilfeMixin = (Basis) =>
     }
 
     _hilfeReiter(anlage) {
-      const eintraege = zusammenfassen(anlage.hilfe_liste);
+      const eintraege = zusammenfassen(anlage.hilfe_liste, anlage.sprache);
       if (!eintraege.length) return [{ id: "hilfe", titel: "Hilfe", knoten: null }];
 
       const karte = this._karte("Hilfe");
@@ -178,7 +197,7 @@ export const HilfeMixin = (Basis) =>
           const text = document.createElement("p");
           // `textContent`, nicht `innerHTML`: Die Texte tragen Aufzählungen und
           // Absätze, aber kein Markup.
-          text.textContent = eintrag.text;
+          text.textContent = eintrag.hilfe;
           block.appendChild(text);
           liste.appendChild(block);
         });

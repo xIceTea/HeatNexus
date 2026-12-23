@@ -53,6 +53,8 @@ class Kessel:
     # Kesseltemperatur, die ein Lauf erreichen soll; ohne Herstellerangabe nur die Messung.
     mindest_c: float | None = None
     einstellungen: tuple[tuple[str, float, str], ...] = ()
+    # Dasselbe zur Mindesttemperatur des Kessels.
+    mindesttemperatur: tuple[tuple[str, float, str], ...] = ()
     # Blockade- und Abbruchzähler als (Adresse, Name).
     zaehlernamen: tuple[tuple[str, str], ...] = ()
     # Der Lauf, der gerade brennt, wie eine Zeile der Laufliste.
@@ -253,8 +255,9 @@ def _kessel(
         ),
     ]
     laeufe = archiv.laeufe(k.kennung)
-    if temperatur := kessel.kesseltemperatur(tage, laeufe, k.mindest_c):
-        befunde.append(_als_dict(temperatur))
+    if temperatur := kessel.kesseltemperatur(tage, laeufe, k.mindest_c, heute, k.laeuft):
+        gelesen = [list(e) for e in k.mindesttemperatur] or None
+        befunde.append(_als_dict(temperatur, einstellungen=gelesen))
     return {"art": "kessel", "kennung": k.kennung, "titel": k.name, "befunde": befunde}
 
 

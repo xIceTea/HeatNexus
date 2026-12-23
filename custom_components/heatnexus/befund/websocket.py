@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from .. import strompreis_stand
 from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
 from ..rechte import darf_lesen
@@ -158,6 +159,19 @@ def _wartung_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, A
         hinweis["geraet"] = geraetename(hass, geraet, entry_id, rueckfall)
 
 
+def _strompreis_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any]) -> None:
+    """Der Abschnitt „Strom“; ohne eingetragenen Strompreis fehlt er."""
+    preis = strompreis_stand.stand(
+        hass,
+        sammler.entry.options or {},
+        sammler.coordinator,
+        sammler.archiv.wp_tage,
+        dt_util.utcnow(),
+    )
+    if preis is not None:
+        stand["abschnitte"].append(strompreis_stand.abschnitt(preis))
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/befund"})
 @websocket_api.async_response
 async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -168,6 +182,7 @@ async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
             continue
         stand = sammler.stand()
         stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
+        _strompreis_einsetzen(hass, sammler, stand)
         _entitaeten_einsetzen(hass, sammler, stand)
         _aenderungen_einsetzen(hass, sammler, stand)
         _wartung_einsetzen(hass, sammler, stand)

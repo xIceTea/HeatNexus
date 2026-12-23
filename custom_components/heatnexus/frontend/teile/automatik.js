@@ -10,7 +10,7 @@
  */
 
 import { BETRIEBSARTEN, HEIZKREISWAHL_MAX } from "../ordnung.js";
-import { kalendertagIn, tagMonatIn, uhrzeitText, zeitzone } from "./zeit.js";
+import { kalendertagIn, tagMonatIn, uhrzeitText, vortagIn, zeitzone } from "./zeit.js";
 
 // Wie auf dem Server: So lange darf ein Raumfühler denselben Wert zeigen, dann gilt er als veraltet.
 export const VERALTET_STUNDEN = 12;
@@ -300,11 +300,6 @@ export function vorhanden(wert) {
 /** Uhrzeit aus einem ISO-Zeitpunkt, in Zone und Zeitformat aus Home Assistant und der Sprache des Panels. */
 export function uhrAus(iso, hass, sprache) {
   return uhrzeitText(iso, hass, sprache);
-}
-
-/** Datum „T.M.“ aus einem Zeitpunkt; ohne Zone in der des Browsers. */
-export function tagMonat(datum, zone) {
-  return tagMonatIn(datum, zone);
 }
 
 export const AutomatikMixin = (Basis) =>
@@ -734,7 +729,7 @@ export const AutomatikMixin = (Basis) =>
       } else {
         const tage = Math.max(0, Math.floor((Date.now() - Date.parse(kreis.beobachtet_seit)) / 86400000));
         const haette = (kreis.protokoll || []).filter((e) => e.art === "haette" && !e.nachgespielt).length;
-        const datum = tagMonat(kreis.beobachtet_seit, zeitzone(this._hass));
+        const datum = tagMonatIn(kreis.beobachtet_seit, zeitzone(this._hass), this._hass, this._panelSprache());
         text.textContent = this._tMit("Beobachtungsmodus seit dem {datum} – vorgemerkte Eingriffe: {anzahl}. Nichts davon ging an die Steuerung.", { datum, anzahl: haette });
         taste.className = tage >= 7 ? "automatik-knopf" : "automatik-knopf leise";
         taste.textContent = this._t("Jetzt scharf schalten");
@@ -893,7 +888,7 @@ export const AutomatikMixin = (Basis) =>
       const alle = this._automatikAlleUmschalten(karte, this._automatikProtokollAlle, kreis.heizkreis, folge.length > ende);
       if (!folge.length) karte.appendChild(this._hinweisKnoten("Noch keine Entscheidung."));
       const zone = zeitzone(this._hass);
-      const namen = { [kalendertagIn(Date.now(), zone)]: "Heute", [kalendertagIn(Date.now() - 86400000, zone)]: "Gestern" };
+      const namen = { [kalendertagIn(Date.now(), zone)]: "Heute", [vortagIn(Date.now(), zone)]: "Gestern" };
       let liste = null;
       let letzterTag = null;
       (alle ? folge : folge.slice(0, ende)).forEach((teil) => {
@@ -903,7 +898,7 @@ export const AutomatikMixin = (Basis) =>
           letzterTag = tag;
           const ueberschrift = document.createElement("h4");
           ueberschrift.className = "automatik-protokolltag";
-          ueberschrift.textContent = namen[tag] ? this._t(namen[tag]) : tagMonat(datum, zone);
+          ueberschrift.textContent = namen[tag] ? this._t(namen[tag]) : tagMonatIn(datum, zone, this._hass, this._panelSprache());
           liste = document.createElement("ul");
           liste.className = "automatik-protokoll";
           karte.append(ueberschrift, liste);

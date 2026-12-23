@@ -266,6 +266,8 @@ BEFUND = {
         },
         # Ohne einen Lauf bis zu dieser Kesseltemperatur gibt der Befund einen Hinweis.
         "kessel_mindest_c": 60.0,
+        # `37/46` Sollwert für Error 3980 und `37/20` Kesselminimaltemperatur wird nicht erreicht.
+        "mindesttemperatur": {"grenze": "/37/46/0", "dauer": "/37/20/0"},
         # Blockaden von Stokerschnecke, Entaschung, Ascheaustragung und Heizflächenreinigung,
         # dazu Grenztemperatur und Grenzdruck in Modulation unterschritten.
         "zaehler": ("/40/44/0", "/40/53/0", "/40/60/0", "/40/61/0", "/43/31/0", "/43/32/0"),

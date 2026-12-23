@@ -146,6 +146,11 @@ def test_ein_negativer_preis_wird_an_der_untergrenze_gekappt(st, preis, untergre
     assert st.kappen(preis, untergrenze) == erwartet
 
 
+def test_ein_tag_mit_gleichen_preisen_bleibt_neutral(st):
+    """Ohne Unterschied gibt es keine teure Stunde; sonst senkte die Wärmepumpe den ganzen Tag ab."""
+    assert st.kategorie(25.0, [25.0] * 24) == st.MITTEL
+
+
 def test_die_kategorie_rechnet_mit_dem_negativen_preis(st):
     preise = [-2.0, -1.0, 0.5, 1.0, 2.0, 3.0]
     assert st.kategorie(-2.0, preise) == st.GUENSTIG

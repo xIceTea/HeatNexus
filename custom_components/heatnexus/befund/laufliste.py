@@ -20,6 +20,8 @@ TEMPERATUR = "/0/7/0"
 LEISTUNG = "/0/9/0"
 ALARMCODE = "/2/0/0"
 BETRIEBSZUSTAND = "/20/108/0"
+# So nah über der eingestellten Mindesttemperatur gilt der Kessel als kalt.
+KALT_ABSTAND_K = 5.0
 
 
 def der_baureihe(coordinator: Any, prefix: str, teil: str) -> dict[str, Any]:
@@ -44,6 +46,20 @@ def _hoechstlaufzeit(coordinator: Any, prefix: str) -> float | None:
     if stufe is None or not 0 <= int(stufe) < len(grenzen):
         return None
     return abgerufen(coordinator, prefix, grenzen[int(stufe)])
+
+
+def _mindesttemperatur(coordinator: Any, prefix: str) -> tuple[float | None, float | None]:
+    """Ab welcher Temperatur und nach welcher Zeit der Kessel als zu lange kalt gilt.
+
+    Die Steuerung meldet erst nach der ganzen eingestellten Zeit; gewarnt wird nach der halben.
+    """
+    regel = der_baureihe(coordinator, prefix, "lauf").get("mindesttemperatur")
+    if not regel:
+        return None, None
+    grenze, dauer = (abgerufen(coordinator, prefix, regel[teil]) for teil in ("grenze", "dauer"))
+    if not grenze or not dauer:
+        return None, None
+    return grenze + KALT_ABSTAND_K, dauer / 2
 
 
 def _gelesen(coordinator: Any, prefix: str, adresse: str) -> tuple[datetime, float] | None:
@@ -72,6 +88,7 @@ def _takt(
     # Den Alarmcode meldet der Befund selbst an; im Schongang liefert ihn der Störspeicher.
     alarm = get_oid_value(coordinator, ALARMCODE, prefix)
     roh = get_oid_raw(coordinator, BETRIEBSZUSTAND, prefix)
+    kalt_unter, kalt_ab_min = _mindesttemperatur(coordinator, prefix)
     return Takt(
         zeit=zeit,
         phase=int(phase),
@@ -83,6 +100,8 @@ def _takt(
         gestellt_vor=zuletzt_gestellt(coordinator.client, prefix, time.monotonic()),
         mindest=mindest,
         zuendet_selbst=bool(der_baureihe(coordinator, prefix, "lauf")),
+        kalt_unter=kalt_unter,
+        kalt_ab_min=kalt_ab_min,
     )
 
 
@@ -131,5 +150,7 @@ def messen(
             takt = _takt(coordinator, p, wert, zeit, mindest)
             verfolger.setdefault(p, Verfolger()).takt(archiv, p, takt)
         else:
-            luecke = lauf_luecke(_abstand(coordinator, p, LEISTUNG))
-            archiv.kessel_lauf(p, zeit, wert > 0, mindest, luecke)
+            abstand = verfolger.setdefault(p, Verfolger()).rueckblick(
+                zeit, _abstand(coordinator, p, LEISTUNG)
+            )
+            archiv.kessel_lauf(p, zeit, wert > 0, mindest, lauf_luecke(abstand))

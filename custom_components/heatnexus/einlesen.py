@@ -112,8 +112,11 @@ def _einlesen_abgeschlossen(
     if not isinstance(offen, set):
         return
     offen.discard(host)
-    if not erfolgreich:
-        daten.setdefault("einlesen_gescheitert", set()).add(host)
+    gescheitert = daten.setdefault("einlesen_gescheitert", set())
+    if erfolgreich:
+        gescheitert.discard(host)
+    else:
+        gescheitert.add(host)
     if offen or not meldung_erwuenscht(entry.options):
         return
     if daten.get("einlesen_gescheitert"):

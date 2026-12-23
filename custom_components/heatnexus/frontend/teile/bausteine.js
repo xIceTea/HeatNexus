@@ -44,10 +44,12 @@ export const BausteineMixin = (Basis) =>
 
     /** Übersetzen und Platzhalter wie `{von}` einsetzen. */
     _tMit(text, werte) {
-      return Object.entries(werte).reduce(
-        (satz, [schluessel, wert]) => satz.split(`{${schluessel}}`).join(this._dezimal(String(wert))),
-        this._t(text)
-      );
+      return this._tRoh(text, Object.fromEntries(Object.entries(werte).map(([name, wert]) => [name, this._dezimal(String(wert))])));
+    }
+
+    /** Wie `_tMit`, aber wörtlich: Der Punkt einer Softwarefassung ist kein Dezimalzeichen. */
+    _tRoh(text, werte) {
+      return Object.entries(werte).reduce((satz, [schluessel, wert]) => satz.split(`{${schluessel}}`).join(wert), this._t(text));
     }
 
     /** Ob überhaupt etwas zu übersetzen ist. */

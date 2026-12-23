@@ -18,8 +18,8 @@ from .const import VORMERK_MAX_ALTER_S
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch
 from .entity import WindhagerEntity, async_setup_entities
 from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
-from .ferienprogramm import URLAUB_BIS, beenden
-from .helpers import get_oid_raw, parse_value
+from .ferienprogramm import BETRIEBSWAHL, URLAUB_BIS, beenden
+from .helpers import get_oid_raw, get_oid_value, parse_value
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -27,6 +27,9 @@ from .helpers import get_oid_raw, parse_value
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
+
+# Restdauer einer befristeten Vorgabe am Heizkreis in Minuten.
+VORGABE_DAUER = "2/10"
 
 # `9/75` Betriebswahl des Kessels nimmt Befehle an und behält den letzten; was läuft, steht in `2/59`.
 BETRIEBSWAHL_KESSEL = "9/75"
@@ -131,7 +134,16 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
                 WindhagerValueError, "einstellung_unbekannt", name=self.name, option=option
             )
         await self._async_write(str(value))
+        await self._vorgabe_beenden()
         await self._ferienprogramm_beenden()
+
+    async def _vorgabe_beenden(self) -> None:
+        """Mit einer neuen `3/50` Betriebswahl endet eine laufende Vorgabe, wie am Thermostat."""
+        if gnmn_aus_oid(self._oid) != BETRIEBSWAHL:
+            return
+        dauer = f"{self._oid.rsplit('/', 3)[0]}/{VORGABE_DAUER}/0"
+        if (get_oid_value(self.coordinator, dauer) or 0) > 0:
+            await self.coordinator.client.update(dauer, "0")
 
     async def _ferienprogramm_beenden(self) -> None:
         """Nach der Betriebswahl ein anstehendes Ferienprogramm beenden, wie am Touch."""
@@ -177,8 +189,13 @@ class BetriebswahlKessel(WindhagerSelect):
         return WAHL_JE_BETRIEBSART.get(betriebsart, WAHL_EIN)
 
     async def _async_write(self, value: str | None, **zuschlag: float) -> None:
-        self._geschrieben_um = time.monotonic()
-        await super()._async_write(value, **zuschlag)
+        # Eine Ablehnung ändert an der Anlage nichts; die Anzeige folgt dann weiter der Betriebsart.
+        vorher, self._geschrieben_um = self._geschrieben_um, time.monotonic()
+        try:
+            await super()._async_write(value, **zuschlag)
+        except WindhagerWriteError:
+            self._geschrieben_um = vorher
+            raise
 
 
 class EnergyPilotSchalter(WindhagerSelect):

@@ -1,18 +1,57 @@
 # Einrichtung
 
-Was beim Hinzufügen abgefragt wird, was später unter *Konfigurieren* noch
-umstellbar ist, und was die einzelnen Schalter bewirken.
+Was beim Hinzufügen abgefragt wird, was sich später in den
+[Einstellungen](#einstellungen-im-panel) ändern lässt, und was die einzelnen
+Schalter bewirken.
+
+## Ablauf
+
+Die Einrichtung hat zwei Schritte. Der erste fragt Adresse, Port und Passwort
+der Steuerung. Der zweite zeigt, was HeatNexus gefunden und gewählt
+hat: die Software und die Funktionen der Steuerung, die Verbindung und den
+Abruf. Einzutragen gibt es dort wenig:
+
+- **Name der Steuerung** steht vor jedem Gerät, etwa „Keller · Pufferspeicher“.
+  Vorbelegt ist „Anlage 1“; ein Ort wie „Keller“ sagt mehr.
+- **Energy Pilot aktivieren** erscheint nur an einer Wärmepumpe, an der er noch
+  nicht läuft, siehe [Energy Pilot](#energy-pilot-der-wärmepumpe).
+- **Weitere Steuerung hinzufügen** führt zum ersten Schritt zurück, etwa für ein
+  Nebengebäude mit eigener Steuerung.
+
+Alles andere hat eine Vorgabe und lässt sich später in den Einstellungen
+ändern: Umfang der Werte, Abruf, LON-Bus, Modbus TCP und Dashboard.
+
+## Einstellungen im Panel
+
+Die Seite „Einstellungen“ steht im Menü oben rechts im HeatNexus-Panel. Auch das
+Zahnrad am Eintrag unter *Einstellungen → Geräte & Dienste → HeatNexus* führt
+dorthin. Ändern dürfen nur Administratoren.
+
+Je Steuerung gibt es die Bereiche „Verbindung“, „Abruf“, „Werte“ und
+„Wärmequellen“. „Oberfläche“ und „Erweitert“ gelten für alle Steuerungen, einzelne
+Felder unter „Erweitert“ nur für eine. Vor dem Speichern nennt die Seite die Folge,
+etwa ein neues Einlesen.
+
+- **Adresse ändern:** Geräte, Entitäten und Verlauf bleiben erhalten.
+- **Steuerung hinzufügen:** bis zu sechs je Eintrag.
+- **Steuerung entfernen:** Mit ihr entfernt HeatNexus ihre Geräte und Entitäten.
+- **Wärmequellen:** hinzufügen, ändern und entfernen, siehe
+  [Weitere Wärmequellen](#wärmequellen-ohne-anschluss-an-die-steuerung).
+
+Ist das Panel ausgeschaltet oder antwortet die Steuerung nicht, öffnet das Zahnrad
+einen Dialog mit denselben Einstellungen. Das Panel schaltest du dort unter
+*Allgemein* wieder ein.
 
 ## Zugang
 
-Gebraucht werden die **IP der Steuerung** und der Zugang zu ihrer
+Gebraucht werden die **IP der Steuerung** und das Passwort ihrer
 Weboberfläche. Es ist derselbe Zugang, mit dem man sich auch im Browser an der
 Anlage anmeldet — kein Konto bei Windhager, kein Portal.
 
 Ob der Weg frei ist, zeigt ein Blick in den Browser: Unter
 `http://<IP der Anlage>` muss die Weboberfläche von InfoWIN Touch oder InfoWIN Plus
 erscheinen.
-Kommt sie, stimmen IP und Zugang.
+Kommt sie, stimmt die IP.
 
 ### Port
 
@@ -23,8 +62,7 @@ Anders ist es, wenn zwischen Home Assistant und dem Bediengerät ein Router
 steht, der Port 80 nicht durchlässt. Dann richtet man an diesem Router eine
 Portweiterleitung von einem freien Port, etwa 8080, auf Port 80 des
 Bediengeräts ein. Ins Feld „IP-Adresse der Steuerung“ gehört dann die Adresse
-des Routers, ins Feld „Port“ der gewählte Port. Zugang und Passwort bleiben
-dieselben. Im Browser erscheint die Weboberfläche dann unter
+des Routers, ins Feld „Port“ der gewählte Port. Das Passwort bleibt dasselbe. Im Browser erscheint die Weboberfläche dann unter
 `http://<IP des Routers>:8080`.
 
 Der Errichter der Anlage richtet die Weiterleitung ein, wenn der Router zur
@@ -79,8 +117,9 @@ Ab Werk kennt die Steuerung zwei Zugänge:
 An der geprüften Anlage sehen **beide über die Schnittstelle dasselbe**, auch
 die Fachparameter. Die Trennung in Bedienebenen gilt am Bediengerät; was in
 Home Assistant erscheint, entscheiden die Bedienebenen weiter unten. `USER`
-genügt also. Für andere Baureihen ist das nicht belegt, deshalb bleibt der
-Zugang wählbar — ein abweichender Benutzername lässt sich eintippen.
+genügt also, und HeatNexus fragt nur das Passwort ab. Lehnt die Steuerung `USER`
+ab, versucht HeatNexus es einmal mit `Service`. Lehnt sie beide ab, erscheint das
+Feld „Benutzername“ für einen geänderten Namen.
 
 ### Passwort herausfinden
 
@@ -140,16 +179,18 @@ entstehen aber **deaktiviert**. Sie tauchen in der Geräteübersicht auf, kosten
 aber keinen einzigen Abruf, solange niemand sie einschaltet. Erst beim
 Aktivieren meldet sich die Entität beim Abfragezyklus an.
 
-Zwei Haken steuern diesen Sonderfall:
+In den [Einstellungen](#einstellungen-im-panel) unter „Werte“ wählst du den Umfang:
 
-- **Service-/Werksebene sofort aktivieren** legt Service- und Werksebene sofort
-  aktiv an, statt deaktiviert. An einem InfoWIN Touch kostet das rund ein
-  Drittel mehr Abfragen.
-- **Service-/Werksebene bedienbar machen** erlaubt das Schreiben auf diesen
-  Ebenen. Ohne den Haken bleiben sie lesbar, aber unveränderlich.
+- **Für den Alltag** ist die Vorgabe aus der Tabelle.
+- **Auch Fachparameter** legt die Serviceebene sofort aktiv an. An einem
+  InfoWIN Touch kostet das rund ein Drittel mehr Abfragen.
+- **Auch Herstellerparameter** nimmt die Werksebene dazu.
+
+Der Schalter **Service-/Werksebene bedienbar machen** erlaubt das Schreiben auf
+diesen Ebenen. Ohne ihn bleiben sie lesbar, aber unveränderlich.
 
 Wer nur gelegentlich nachsieht oder einen Einstellwert der Serviceebene ändert,
-braucht keinen der beiden Haken. Dafür öffnet das Panel die
+braucht beides nicht. Dafür öffnet das Panel die
 [Menüansicht](#ebene-auf-zeit), ohne Entitäten anzulegen.
 
 **Eine abgewählte Ebene wird gelöscht, nicht deaktiviert.** Wer die Werksebene
@@ -163,7 +204,8 @@ Entität nur deaktiviert, damit Name, Bereich und Verlauf erhalten bleiben.
 HeatNexus fragt die Steuerung in Durchläufen ab. Das **Abfrageintervall** legt
 fest, wie oft ein Durchlauf beginnt: einstellbar zwischen **60 und 300
 Sekunden**, Vorgabe 60. Ein gespeicherter kleinerer Wert steigt beim Laden auf
-60 Sekunden. Das Feld steht unter *Konfigurieren → Allgemein*.
+60 Sekunden. Das Feld steht in den Einstellungen unter
+„Erweitert“.
 
 Nicht jeder Wert wird in jedem Durchlauf gelesen. Jeder Wert gehört zu einer
 Klasse, und die Klasse bestimmt, wie oft er an der Reihe ist:
@@ -187,8 +229,8 @@ abfragen will, schaltet deshalb ab, was er nicht braucht.
 
 ### Profil: Standard oder Schongang
 
-Jede Steuerung hat ein eigenes Profil. Es steht unter *Konfigurieren →
-Steuerung* und lässt sich jederzeit wechseln, ohne dass HeatNexus die Anlage
+Jede Steuerung hat ein eigenes Profil. Es steht in den Einstellungen unter
+„Abruf“ und lässt sich jederzeit wechseln, ohne dass HeatNexus die Anlage
 neu einliest.
 
 - **Standard** liest Einstellwerte im mittleren Takt, beim Abfrageintervall
@@ -208,7 +250,7 @@ Modus der Zirkulationspumpe und an der BioWIN die Sonden 1 bis 8.
 
 Ohne eigene Wahl gilt an einem [InfoWIN Touch](#infowin-touch) der Schongang,
 an jeder anderen Steuerung der Standard. An einer Steuerung, die kein Touch
-ist, nennen die Optionen beim Schongang, wie viele Abfragen er an der eigenen
+ist, nennen die Einstellungen beim Schongang, wie viele Abfragen er an der eigenen
 Anlage spart.
 
 ### Nach dem Stellen
@@ -267,16 +309,16 @@ Datum des Hinweises, etwa für eine Erinnerung per Automation.
 
 ### Laufzeit bis zum Hinweis
 
-Am Touch folgt in der Einrichtung nach der Anmeldung der Schritt „Abruf
-festlegen“. Eine Liste verbindet Profil und Laufzeit: Schongang mit 7, 14, 30,
-60 oder 120 Tagen bis zum Hinweis, empfohlen sind 60 Tage, oder Standard. Jede
-Zeile nennt, wie oft HeatNexus damit Messwerte, Betriebswerte und Einstellwerte
-liest. Vor dem ersten Einlesen sind diese Zahlen aus den Funktionen der Anlage
-geschätzt.
+Am Touch gilt nach der Einrichtung der Schongang mit 60 Tagen bis zum Hinweis.
+Der letzte Schritt der Einrichtung nennt, wie viele Abfragen ein Durchlauf
+braucht und wie oft HeatNexus damit Messwerte und Einstellwerte liest. Diese
+Zahlen sind aus den Funktionen der Anlage geschätzt.
 
-Dieselbe Liste steht später unter *Konfigurieren → Steuerung*, dann mit den
-gezählten Werten der Anlage, den bisher gezählten Abfragen und dem Datum des
-Hinweises.
+Ändern lässt sich das in den Einstellungen unter „Abruf“. Eine Liste verbindet
+dort Profil und Laufzeit: Schongang mit 7, 14, 30, 60 oder 120 Tagen oder
+Standard. Jede Zeile nennt, wie oft HeatNexus damit Messwerte, Betriebswerte und
+Einstellwerte liest. Dort stehen auch die bisher gezählten Abfragen und das
+Datum des Hinweises.
 
 Im Schongang wählt man die Laufzeit, und der Abstand der Durchläufe folgt.
 HeatNexus streckt ihn so weit, dass die gezählten Abfragen bis zum gewählten
@@ -298,10 +340,8 @@ Im Standard gilt das Abfrageintervall wie an jeder anderen Steuerung.
 HeatNexus zählt auch dann mit und meldet den Neustart, streckt aber nichts. Die
 Liste nennt, nach wie vielen Tagen der Hinweis dann ungefähr kommt.
 
-Eine Einrichtung an einem Touch, die vor dieser Wahl entstand, läuft im
-Schongang mit 60 Tagen, bis jemand die Optionen ändert. Welches Gerät wie viele
-Abfragen braucht, zeigt die Karte [„Abruf“](#abruf-im-reiter-wartung) im Reiter
-„Wartung“.
+Welches Gerät wie viele Abfragen braucht, zeigt die Karte
+[„Abruf“](#abruf-im-reiter-wartung) im Reiter „Wartung“.
 
 ### Modbus TCP
 
@@ -319,12 +359,12 @@ So schaltest du den Server am Touch ein:
    danach neu eingestellt werden.
 
 HeatNexus erkennt den Server innerhalb einer Stunde. Ob Modbus läuft oder was
-noch fehlt, steht in der Karte [„Abruf“](#abruf-im-reiter-wartung) und unter
-*Konfigurieren → Steuerung*. Dort gibt es zwei Felder:
+noch fehlt, steht in der Karte [„Abruf“](#abruf-im-reiter-wartung) und in den
+Einstellungen unter „Verbindung“. Zwei Felder gehören dazu:
 
 - **Werte über Modbus TCP lesen:** Mit „Automatisch“ nutzt HeatNexus den Server,
   sobald er läuft. Mit „Aus“ kommen alle Werte über HTTP.
-- **Port für Modbus TCP:** Das Feld bleibt leer, wenn Home Assistant das Touch
+- **Port für Modbus TCP:** Das Feld steht unter „Erweitert“ und bleibt leer, wenn Home Assistant das Touch
   direkt erreicht. Bei einer Weiterleitung im Router gehört hier der Port hinein,
   den der Router für Modbus TCP weiterleitet.
 
@@ -342,7 +382,7 @@ ist nach einem Neustart sofort da.
 
 | Schalter | Vorgabe | Wirkung |
 |---|---|---|
-| Dashboard | an | Legt das mitgelieferte Dashboard an. Es wird bei jedem Öffnen neu gebaut. |
+| Dashboard | aus | Legt das mitgelieferte Dashboard an. Es wird bei jedem Öffnen neu gebaut. |
 | Eigene Oberfläche | an | Die HeatNexus-Seite in der Seitenleiste. |
 | Erklärungen | an | Die „?"-Knöpfe in der eigenen Oberfläche. |
 | Systemuhr und Systemdatum | aus | Uhrzeit und Datum der Steuerung als eigene Entitäten. |
@@ -354,10 +394,11 @@ ist nach einem Neustart sofort da.
 ## Wärmequellen ohne Anschluss an die Steuerung
 
 Eine Solaranlage, ein Heizstab oder eine Fernwärmeübergabe meldet der
-Windhager-Steuerung nichts. Wer solche Werte in Home Assistant hat, legt sie
-unter *Einstellungen → Geräte & Dienste → HeatNexus → Gerät hinzufügen* an —
-bis zu acht je Anlage. Jede Quelle wird ein eigenes Gerät; „Ändern" auf ihrer
-Geräteseite öffnet dieselben Angaben wieder, „Löschen" entfernt sie.
+Windhager-Steuerung nichts. Wer solche Werte in Home Assistant hat, legt sie in
+den [Einstellungen](#einstellungen-im-panel) unter „Wärmequellen“ an, bis zu acht
+je Steuerung. Dort lassen sie sich auch ändern und entfernen. Jede Quelle wird ein
+eigenes Gerät. Derselbe Weg besteht unter *Einstellungen → Geräte & Dienste →
+HeatNexus → Gerät hinzufügen*.
 
 Je Quelle werden angegeben:
 
@@ -373,7 +414,7 @@ Je Quelle werden angegeben:
     gilt auch für eine sonstige Quelle mit „Wärmepumpe“ im Namen.
   - **Kessel:** für einen Kessel, den die Steuerung nicht als eigenes Gerät führt,
     etwa hinter dem Pufferlademodul. Die Zeichnung folgt der Kesselart in den
-    Optionen der Anlage, sofern die Anlage keinen eigenen Kessel hat. Als Bedingung
+    Einstellungen der Steuerung, sofern die Anlage keinen eigenen Kessel hat. Als Bedingung
     eignet sich der Ausgang „Brenner“ des Pufferspeichers. Er meldet die
     Anforderung an den Kessel, nicht dessen Betrieb. Als Rücklauf eignet sich die
     Rücklauftemperatur des Pufferspeichers.
@@ -412,15 +453,16 @@ Oberfläche und lässt sich wie jede andere Entität in Automationen verwenden.
 
 Mit dem Energy Pilot läuft die Wärmepumpe bevorzugt, wenn Strom günstig ist,
 etwa bei PV-Überschuss oder niedrigem Strompreis. Ist er an der Wärmepumpe
-noch nicht aktiv, fragt die Einrichtung, ob er laufen soll. Die Umstellung
-beginnt, sobald die Einrichtung abgeschlossen ist. HeatNexus schaltet die
-Wärmepumpe dafür kurz aus und wieder ein, sie steht dabei bis zu 20 Minuten.
+noch nicht aktiv, steht im letzten Schritt der Einrichtung der Haken „Energy
+Pilot aktivieren“. Die Umstellung beginnt, sobald die Einrichtung abgeschlossen
+ist. HeatNexus schaltet die Wärmepumpe dafür kurz aus und wieder ein, sie steht
+dabei bis zu 20 Minuten.
 Ist der Energy Pilot schon aktiv, ändert HeatNexus daran nichts. Später zeigt
 und startet die Entität „Energy Pilot aktivieren“ die Umstellung.
 
 Strompreise aus Home Assistant liefert HeatNexus unter diesen Voraussetzungen:
 
-- Unter *Konfigurieren → Steuerung* ist „Strompreise an den Energy Pilot liefern
+- In den Einstellungen unter „Erweitert“ ist „Strompreise an den Energy Pilot liefern
   (Vorschau)“ eingeschaltet. Ohne diesen Haken schreibt HeatNexus nichts.
 - Unter „Preis-Entität“ steht die Quelle, am besten ein Marktpreis wie EPEX Spot.
   Die Entität braucht das Attribut `data` mit den Preisen des ganzen Tages, in
@@ -471,7 +513,7 @@ Preise der Anlage, etwa je kWh, tragen die Währung, die die Anlage unter
 Beides ist dieselbe befristete Übersteuerung, die auch das Bediengerät
 schreibt. Die Anlage kennt nur **einen** Übersteuerungswert; ob er Eco oder
 Comfort heißt, entscheidet sie daran, ob er unter oder über dem Sollwert des
-Zeitprogramms liegt. In den Optionen unter „Allgemein“ sind je eine Temperatur
+Zeitprogramms liegt. In den Einstellungen unter „Oberfläche“ sind je eine Temperatur
 und eine Dauer einstellbar, Vorgabe 10 °C und 22 °C, jeweils 180 Minuten.
 
 ## Wenn sich die Anlage ändert

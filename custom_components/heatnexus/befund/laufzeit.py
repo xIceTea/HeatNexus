@@ -20,7 +20,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .. import waermequelle
+from .. import strompreis_stand, waermequelle
 from ..automatik.eingaben import raum_messung, raumwert
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
@@ -395,6 +395,8 @@ class Sammler:
             if teil not in self.aus
             for oid in adressen
         }
+        if BEFUND not in self.aus:
+            noetig |= strompreis_stand.abruf(self.coordinator, self.entry.options or {})
         for oid in sorted(noetig - self._abruf):
             anmelden(oid, POLL_BEFUND)
             self._abruf.add(oid)
@@ -470,6 +472,9 @@ class Sammler:
     async def messen(self, jetzt: datetime) -> None:
         """Ein Wert je Heizkreis und Kessel; nach jeder abgeschlossenen Stunde speichern."""
         zeit = dt_util.as_local(jetzt).replace(tzinfo=None)
+        if not getattr(self.coordinator, "last_update_success", True):
+            self._ohne_anlage(zeit)
+            return
         geschlossen = False
         for b in self.kreise():
             p = b.get("prefix", "")
@@ -517,11 +522,7 @@ class Sammler:
         )
         c, archiv = self.coordinator, self.archiv
         self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, zeit.date()), None)
-        gezaehlt = self._schritt(
-            "pflege",
-            lambda: pflegelauf.laufzeit_zaehlen(c, archiv, zeit.date(), TAKT_H, self._liefert),
-            False,
-        )
+        gezaehlt = self._quellen_zaehlen(zeit)
         self._schritt("brennstoff", lambda: brennstofflauf.messen(c, archiv, zeit.date()), None)
         self._schritt("abruf", self._abruf_anmelden, None)
         self._abgas_lauf = self._schritt(
@@ -541,6 +542,22 @@ class Sammler:
         elif gezaehlt or software:
             # Gezählte Laufzeit und ein Softwarewechsel lassen sich nach einem Neustart nicht nachholen.
             self.speichern()
+
+    def _ohne_anlage(self, zeit: datetime) -> None:
+        """Antwortet die Anlage nicht, sind ihre Werte alt; gezählt werden nur eigene Wärmequellen."""
+        self._abgas_lauf, self._wp_lauf = {}, {}
+        if self._quellen_zaehlen(zeit):
+            self.speichern()
+
+    def _quellen_zaehlen(self, zeit: datetime) -> bool:
+        """Betriebsstunden eigener Wärmequellen bis zur Reinigung; ob sich ein Rest geändert hat."""
+        return self._schritt(
+            "pflege",
+            lambda: pflegelauf.laufzeit_zaehlen(
+                self.coordinator, self.archiv, zeit.date(), TAKT_H, self._liefert
+            ),
+            False,
+        )
 
     def _liefert(self, kennung: str) -> bool:
         """Ob die Wärmelieferung einer Quelle an ist; abgeschaltet oder ohne Wert zählt nicht."""
@@ -743,16 +760,23 @@ class Sammler:
     def _kessel(self, prefix: str) -> auswertung.Kessel:
         starts, bh = self._wert(prefix, STARTS), self._wert(prefix, BH)
         takt = takt_der_baureihe(self.coordinator, prefix)
+        lauf = laufliste.der_baureihe(self.coordinator, prefix, "lauf")
+        mindest = lauf.get("mindesttemperatur", {}).values()
         return auswertung.Kessel(
             kennung=prefix,
             name=getattr(self.coordinator, "label", "") or prefix,
             nennleistung=self._nenn(prefix),
             zaehler=(starts, bh) if starts and bh else None,
             taktgrenze_h=takt.get("grenze_h"),
-            mindest_c=laufliste.der_baureihe(self.coordinator, prefix, "lauf").get(
-                "kessel_mindest_c"
-            ),
+            mindest_c=lauf.get("kessel_mindest_c"),
             einstellungen=self._einstellungen(prefix, takt) if takt else (),
+            mindesttemperatur=self._beschrieben(
+                [
+                    f"{prefix}{a}"
+                    for a in mindest
+                    if messgrundlage.im_abruf(self.coordinator, prefix, a)
+                ]
+            ),
             zaehlernamen=laufliste.zaehlernamen(self.coordinator, prefix),
             laeuft=laufliste.laufender(self.coordinator, self.archiv, prefix),
         )
@@ -768,7 +792,12 @@ class Sammler:
             if eigene in oids
             else [a for a in sorted(oids) if a.endswith(MINDESTLAUFZEIT)][:1]
         )
-        adressen = [*mindest, *(f"{prefix}{a}" for a in takt.get("einstellungen", ()))]
+        return self._beschrieben(
+            [*mindest, *(f"{prefix}{a}" for a in takt.get("einstellungen", ()))]
+        )
+
+    def _beschrieben(self, adressen: list[str]) -> tuple[tuple[str, float, str], ...]:
+        """Gelesene Adressen als `(Name, Wert, Einheit)`."""
         beschrieben = {d.get("oid"): d for d in (self.coordinator.data or {}).get("devices") or []}
         gelesen = []
         for adresse in adressen:

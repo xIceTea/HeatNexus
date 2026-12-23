@@ -57,4 +57,31 @@ melden(GRUND, { ...GRUND, "sensor.asche": "2027-04-01" });
 zeit.zeitLaufenLassen();
 pruefen(gefragt.length === 2, "Nach dem Abbau des Panels wartet nichts mehr", gefragt);
 
+// Ein misslungenes Laden lässt den letzten Stand stehen und versucht es nach einer Pause erneut.
+{
+  const wieder = new klasse();
+  let abrufe = 0;
+  let geht = false;
+  wieder._hass = {
+    states: {},
+    callWS: async () => {
+      abrufe += 1;
+      if (!geht) throw new Error("Verbindung getrennt");
+      return { anlagen: { "anlage-1": STAND } };
+    },
+  };
+  wieder._zeichnen = () => {};
+  wieder._befund = { "anlage-1": STAND };
+  const warnen = console.warn;
+  console.warn = () => {};
+  wieder._befundLaden();
+  await wieder._befundLaeuft;
+  console.warn = warnen;
+  pruefen(wieder._befund["anlage-1"] === STAND, "Nach einem Fehler bleibt der letzte Stand", wieder._befund);
+  geht = true;
+  zeit.zeitLaufenLassen();
+  await wieder._befundLaeuft;
+  pruefen(abrufe === 2, "Nach einem Fehler folgt ein neuer Versuch", abrufe);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

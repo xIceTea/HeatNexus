@@ -5,7 +5,7 @@
  * Server eine belegte Grenze mitgibt (`kurz_min`).
  */
 
-import { kurzdatum, menge, tagNach } from "./befundkachel.js";
+import { menge, tagNach } from "./befundkachel.js";
 import { heuteServer, kalenderdatumText, tageszeitText } from "./zeit.js";
 
 // So viele Läufe trägt die Spur; so viele stehen im Fenster mindestens offen, immer in ganzen Tagen.
@@ -58,6 +58,7 @@ export const BefundLaeufeMixin = (Basis) =>
         m.zuendung ? this._tMit("Zündphase {n}\u202fmin", { n: min(m.zuendung) }) : null,
         m.ausbrand ? this._tMit("Ausbrand {n}\u202fmin", { n: min(m.ausbrand) }) : null,
         m.tk_max ? this._tMit("höchste Kesseltemperatur {t}\u202f°C", { t: min(m.tk_max) }) : null,
+        m.kalt_min ? this._tMit("{n}\u202fmin nahe der Mindesttemperatur", { n: min(m.kalt_min) }) : null,
         m.ursache ? this._t(URSACHE[m.ursache] || m.ursache) : null,
       ].filter(Boolean);
     }
@@ -80,13 +81,13 @@ export const BefundLaeufeMixin = (Basis) =>
       const zeit = (lauf) => tageszeitText(lauf.beginn, this._hass, this._panelSprache());
       const erster = laeufe[0];
       const letzter = laeufe[laeufe.length - 1];
-      const ende = (lauf) => (erster.datum === letzter.datum ? zeit(lauf) : kurzdatum(lauf.datum));
+      const ende = (lauf) => (erster.datum === letzter.datum ? zeit(lauf) : this._kurzdatum(lauf.datum));
       return {
         stuecke: laeufe.map((lauf) => ({
           gewicht: Math.max(lauf.minuten, hoch * ANTEIL_MIN),
           ton: lauf.kurz ? "var(--bk-hinweis)" : menge(1),
           text: "",
-          tipp: `${kurzdatum(lauf.datum)} ${zeit(lauf)}: ${this._laufdauer(lauf.minuten)}`,
+          tipp: `${this._kurzdatum(lauf.datum)} ${zeit(lauf)}: ${this._laufdauer(lauf.minuten)}`,
         })),
         achse: [[0, ende(erster)], ...(laeufe.length > 1 ? [[50, this._t("Dauer der letzten Läufe")], [100, ende(letzter)]] : [])],
       };
@@ -157,7 +158,7 @@ export const BefundLaeufeMixin = (Basis) =>
         const summe = this._tMit(tag.n === 1 ? "{n} Lauf · {dauer}" : "{n} Läufe · {dauer}", { n: tag.n, dauer: this._laufdauer(tag.minuten) });
         kopf.append(knoten("span", null, this._lauftagname(datum)), knoten("span", null, summe));
         const software = (a.software || []).filter(([tagDerSoftware]) => tagDerSoftware === datum).map(([, fassung]) => fassung);
-        if (software.length) kopf.appendChild(knoten("span", "befund-software", this._tMit("neue Software {fassung}", { fassung: software.join(", ") })));
+        if (software.length) kopf.appendChild(knoten("span", "befund-software", this._tRoh("neue Software {fassung}", { fassung: software.join(", ") })));
         ziel.append(kopf, ...tag.laeufe.map((lauf) => this._laufzeile(lauf, hoch, a.kurz_min)));
         gezeigt += tag.laeufe.length;
       });

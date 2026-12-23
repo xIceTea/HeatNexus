@@ -94,14 +94,16 @@ def _anteil_unter(laeufe: list[list[Any]]) -> float | None:
     return round(unter / len(bekannt), 2) if bekannt else None
 
 
-def laufliste(laeufe: dict[str, list[list[Any]]]) -> list[list[Any]]:
+def laufliste(
+    laeufe: dict[str, list[list[Any]]], hoechstens: int | None = LISTE_MAX
+) -> list[list[Any]]:
     """Die letzten Läufe als `[Datum, Beginn, Minuten, Merkmale]`, neueste zuerst."""
     alle = [
         [datum, lauf[0], lauf[1], merkmale(lauf)]
         for datum, liste in sorted(laeufe.items())
         for lauf in liste
     ]
-    return alle[: -LISTE_MAX - 1 : -1]
+    return alle[::-1][:hoechstens]
 
 
 def _anteil_kurz(zeilen: list[list[Any]], laeufe: dict[str, list[list[Any]]]) -> float | None:
@@ -191,11 +193,16 @@ def laufzeit(
 
 
 def kesseltemperatur(
-    tage: list[dict[str, Any]], laeufe: dict[str, list[list[Any]]], mindest: float | None = None
+    tage: list[dict[str, Any]],
+    laeufe: dict[str, list[list[Any]]],
+    mindest: float | None = None,
+    heute: date | None = None,
+    laeuft: list[Any] | None = None,
 ) -> form.Befund | None:
     """Höchste Kesseltemperatur in Modulation über die letzten Heiztage mit Messung.
 
     Ein Hinweis erscheint, wenn kein Lauf `mindest` erreicht; die Grenze gibt die Baureihe vor.
+    Blieb ein Lauf der letzten sieben Tage zu lange nahe der Mindesttemperatur, kommt er sofort.
     """
     je_tag = []
     for tag in (t["datum"] for t in tage if t.get("heiztag")):
@@ -203,12 +210,29 @@ def kesseltemperatur(
         if werte:
             je_tag.append([tag, max(werte)])
     je_tag = je_tag[-FENSTER:]
-    if not je_tag:
+    kalt = _zuletzt_kalt(laeufe, heute, laeuft)
+    if not je_tag and kalt is None:
         return None
-    wert = max(w for _, w in je_tag)
+    wert = max((w for _, w in je_tag), default=kalt and kalt[3].get("tk_max"))
     stufe = form.stufe(len(je_tag), **LAUFZEIT_STUFEN)
-    status = form.status_aus(stufe, mindest is not None and wert < mindest)
-    return form.Befund("kesseltemperatur", status, wert, "°C", stufe, {"je_tag": je_tag})
+    status = form.HINWEIS
+    if kalt is None:
+        status = form.status_aus(stufe, mindest is not None and wert < mindest)
+    angaben = {"je_tag": je_tag, "kalt": kalt and [kalt[0], kalt[3]["kalt_min"]]}
+    return form.Befund("kesseltemperatur", status, wert, "°C", stufe, angaben)
+
+
+def _zuletzt_kalt(
+    laeufe: dict[str, list[list[Any]]], heute: date | None, laeuft: list[Any] | None
+) -> list[Any] | None:
+    """Der jüngste Lauf der letzten sieben Tage, der zu lange nahe der Mindesttemperatur blieb."""
+    if heute is None:
+        return None
+    ab = (heute - timedelta(days=WOCHE)).isoformat()
+    letzte = [laeuft] if laeuft else []
+    # Bei vielen kurzen Läufen reicht die Laufliste keine sieben Tage zurück.
+    letzte += laufliste({tag: liste for tag, liste in laeufe.items() if tag > ab}, None)
+    return next((lauf for lauf in letzte if lauf[3].get("kalt_min")), None)
 
 
 def _wochenpunkte(tage: list[dict[str, Any]]) -> list[list[float]]:

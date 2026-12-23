@@ -41,7 +41,7 @@ const anlage = {
       top: "36%",
       breite: "2%",
       hoehe: "27%",
-      bild: "<svg><g class='koerner-flaeche'></g><path class='umriss-linie'/></svg>",
+      bild: '<svg><clipPath id="vorrat-purowin"></clipPath><g class="koerner-flaeche" clip-path="url(#vorrat-purowin)"></g></svg>',
     },
     { art: "fuellgrad", entity: "sensor.lager", titel: "BioWIN", left: "5%", top: "27%" },
     {
@@ -260,5 +260,9 @@ ergebnis.raum_von_ha = raum("bild", 21, { formatEntityState: formatierer });
 ergebnis.raum_fahrenheit = raum("bild", 70.4, { formatEntityState: formatierer, config: { unit_system: { temperature: "°F" } } });
 // Spricht das Panel eine andere Sprache als der Nutzer, schreibt es die Zahl selbst.
 ergebnis.raum_panelsprache = raum("bild", 21.5, { formatEntityState: formatierer, locale: { language: "en" } }, "de");
+
+// Körnung und Umriss tragen dasselbe Bild; jede Kennung der Beschneidung steht nur einmal auf der Seite.
+const bilder = unter.querySelectorAll(".vorrat")[0].children.map((teil) => teil.innerHTML);
+ergebnis.vorrat_kennungen = bilder.map((bild) => [/id="([^"]+)"/.exec(bild)[1], /url\(#([^)]+)\)/.exec(bild)[1]]);
 
 console.log(JSON.stringify(ergebnis));

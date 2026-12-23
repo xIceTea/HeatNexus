@@ -37,6 +37,7 @@ def faelle() -> list[str]:
         "Liste: Thermostat in en mit Punkt",
         "Liste: Ofen mit Bauart und Zustand in en",
         "Dialog: „Übernehmen“ ist die gefüllte Haupttaste",
+        "Dialog: jedes Feld nennt seinen Namen",
         "Dialog: Fremdwärme in kurzen Absätzen",
         "Dialog: Fremdwärme nennt, wo der Bereich des Ofens steht",
         "Liste: kurze Liste ohne Suchfeld",

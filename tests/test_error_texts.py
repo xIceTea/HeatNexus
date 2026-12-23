@@ -9,6 +9,11 @@ def test_ok_message_has_no_faults(error_texts):
     assert error_texts.parse_messages("PUR 09  OK") == []
 
 
+@pytest.mark.parametrize("platzhalter", ["FMP 09I OK", "MB 00I OK"])
+def test_ein_platzhalter_mit_i_ist_keine_meldung(error_texts, platzhalter):
+    assert error_texts.parse_messages(platzhalter) == []
+
+
 def test_single_fault_is_decoded(error_texts):
     msgs = error_texts.parse_messages("PUR 09E346")
     assert len(msgs) == 1

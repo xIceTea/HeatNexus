@@ -26,6 +26,8 @@ import {
 
 const ELEMENT = "heatnexus-schaubild";
 const ALLE = "alle";
+// So lange wartet die Karte nach einem Ladefehler, bis sie noch einmal fragt.
+const NEUVERSUCH_MS = 10000;
 
 const Grundlage = SchaubildMixin(BausteineMixin(WerteMixin(HTMLElement)));
 
@@ -106,6 +108,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
       this._laden = this._datenHolen();
       return;
     }
+    if (this._abrufFehler && Date.now() - this._abgefragt >= NEUVERSUCH_MS) this._laden = this._datenHolen();
     this._aktualisieren();
   }
 
@@ -186,6 +189,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
 
   async _datenHolen() {
     this._abrufFehler = false;
+    this._abgefragt = Date.now();
     // Der Aufbau von vorhin, bis der frische da ist. Die Werte darin stammen
     // ohnehin aus `hass.states`, es steht also nichts Altes in den Zeilen.
     if (!this._anlagen.length) {
@@ -221,7 +225,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
       if (this._anlagen.length) this._inSpeicher(this._anlagen);
     } catch (err) {
       console.warn("HeatNexus: Schaubild konnte nicht geladen werden", err);
-      this._anlagen = [];
+      // Ein schon gezeichneter Aufbau bleibt stehen; seine Werte kommen aus `hass.states`.
       this._abrufFehler = true;
     }
     this._beantwortet = true;

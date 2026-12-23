@@ -525,6 +525,10 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._vorgabe_gesehen = False
         self._ruecksprung_erledigt()
 
+    def _vorgabe_beenden(self) -> list[tuple[str, str]]:
+        """Was eine laufende Vorgabe beendet; sie endet mit einer neuen Betriebswahl."""
+        return [("/2/10/0", "0")] if (self.raw_custom_temp_remaining_time() or 0) > 0 else []
+
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set new preset mode (Betriebswahl)."""
         if preset_mode not in self._preset_modes:
@@ -534,13 +538,11 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         # Sofort anzeigen (z.B. WW-Betrieb -> Heizprogramm 1 bleibt stehen, und
         # bei Heizmodi springt hvac_mode sofort auf HEIZEN).
         stand = self._stand()
-        laeuft = (self.raw_custom_temp_remaining_time() or 0) > 0
+        vorgabe = self._vorgabe_beenden()
         self._ruecksprung_verwerfen()
         self._modus_vor_aus = None
         self._set_optimistic_mode(int(preset_mode))
-        # Eine laufende Vorgabe endet mit der neuen Wahl.
-        werte = [("/3/50/0", preset_mode)] + ([("/2/10/0", "0")] if laeuft else [])
-        await self._schreiben(stand, *werte)
+        await self._schreiben(stand, ("/3/50/0", preset_mode), *vorgabe)
         await self._ferienprogramm_beenden()
 
     async def async_set_hvac_mode(self, hvac_mode: str) -> None:
@@ -562,7 +564,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             self.async_write_ha_state()
             return
         self._set_optimistic_mode(new_mode)
-        await self._schreiben(stand, ("/3/50/0", str(new_mode)))
+        await self._schreiben(stand, ("/3/50/0", str(new_mode)), *self._vorgabe_beenden())
         await self._ferienprogramm_beenden()
 
     async def _ferienprogramm_beenden(self) -> None:
@@ -621,8 +623,9 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             self._set_optimistic_mode(HEIZPROGRAMM)
             await self._schreiben(stand, ("/3/50/0", str(HEIZPROGRAMM)))
 
-        # Sofort anzeigen, dann Override + Dauer schreiben und Refresh anstoßen.
-        self._optimistic_target = temp
+        # Sofort anzeigen, dann Override + Dauer schreiben und Refresh anstoßen. Mit Dauer 0 gilt die
+        # Temperatur nicht; dann zeigt die Karte den Sollwert der Anlage.
+        self._optimistic_target = temp if dauer else None
         self._optimistic_ts = time.monotonic()
         self._ablauf_planen()
         self.async_write_ha_state()

@@ -97,7 +97,7 @@ bilanz.zweiteAdresse = zweit.HeatNexusSchaubildKarte !== modul.HeatNexusSchaubil
 const Puffer = customElements.get("heatnexus-puffer");
 const Schaubild = customElements.get("heatnexus-schaubild");
 bilanz.stub = Puffer.getStubConfig().type;
-bilanz.formular = Puffer.getConfigForm().schema.map((f) => f.name).includes("oben");
+bilanz.formular = (await Puffer.getConfigForm()).schema.map((f) => f.name).includes("oben");
 bilanz.editorA = (await Schaubild.getConfigElement()).tagName.toLowerCase();
 bilanz.editorFormularFehlt = Schaubild.getConfigForm() === undefined;
 

@@ -137,3 +137,78 @@ def test_befehl_nimmt_reinen_modbus_abzug_an(probe_modul, tmp_path):
 
     assert probe_modul.schwaerzen_befehl(tmp_path) == 0
     assert (tmp_path / "anlage1_modbus.json").is_file()
+
+
+def test_hosts_datei_nennt_keine_adresse_mehr(probe_modul, tmp_path):
+    host = "heizung.example"
+    (tmp_path / f"{host}_menus.json").write_text(json.dumps({**MENUS, "host": host}), "utf-8")
+    (tmp_path / "hosts.txt").write_text(f"{host}\n192.0.2.10:8080\n", "utf-8")
+    (tmp_path / "sonde.log").write_text(f"Anlage {host}\n", "utf-8")
+
+    probe_modul.schwaerzen_ordner(tmp_path)
+
+    assert (tmp_path / "hosts.txt").read_text("utf-8") == "<ip>\n<ip>\n"
+    assert (tmp_path / "sonde.log").read_text("utf-8") == "Anlage <ip>\n"
+
+
+def test_geschwaerzte_adressen_werden_nicht_als_letzte_anlage_angeboten(
+    probe_modul, tmp_path, monkeypatch
+):
+    (tmp_path / "hosts.txt").write_text("<ip>\n", "utf-8")
+    eingaben = iter(["", "192.0.2.10"])
+    monkeypatch.setattr("builtins.input", lambda *_: next(eingaben))
+    monkeypatch.setattr(probe_modul, "reachable", lambda _host: True)
+
+    assert probe_modul._anlagen_erfragen(tmp_path) == ["192.0.2.10"]
+
+
+def test_dateiname_wird_ersetzt_auch_wenn_der_inhalt_schon_geschwaerzt_ist(probe_modul, tmp_path):
+    host = "heizung.example"
+    inhalt = {"host": "<ip>", "structure": [], "functions": []}
+    (tmp_path / f"{host}_menus.json").write_text(json.dumps(inhalt), "utf-8")
+    (tmp_path / "sonde.log").write_text(f"Anlage {host}\n", "utf-8")
+
+    probe_modul.schwaerzen_ordner(tmp_path)
+
+    assert sorted(d.name for d in tmp_path.iterdir()) == ["anlage1_menus.json", "sonde.log"]
+    assert host not in (tmp_path / "sonde.log").read_text("utf-8")
+
+
+def test_ordner_nur_mit_einzelabfragen_wird_geschwaerzt(probe_modul, tmp_path):
+    oid = "/1/60/0/39/115/0"
+    abfrage = {"oid": oid, "status": 200, "data": {"value": "0123456789012345678"}}
+    datei = tmp_path / "192.0.2.10_objekt_1-60-0-39-115-0.json"
+    datei.write_text(json.dumps(abfrage), "utf-8")
+
+    assert probe_modul.schwaerzen_befehl(tmp_path) == 0
+
+    neu = tmp_path / "anlage1_objekt_1-60-0-39-115-0.json"
+    assert json.loads(neu.read_text("utf-8"))["data"]["value"] == "<seriennummer>"
+
+
+def test_zehn_und_mehr_regler_behalten_ihre_nummer(probe_modul, tmp_path):
+    struktur = [{"nodeId": n, "neuronId": f"0702bb00{n:04x}"} for n in range(15, 27)]
+    (tmp_path / "192.0.2.10_menus.json").write_text(
+        json.dumps({"host": "192.0.2.10", "structure": struktur, "functions": []}), "utf-8"
+    )
+
+    probe_modul.schwaerzen_ordner(tmp_path)
+    assert probe_modul.schwaerzen_ordner(tmp_path) == []
+
+    menus = json.loads((tmp_path / "anlage1_menus.json").read_text("utf-8"))
+    assert [k["neuronId"] for k in menus["structure"]] == [f"SN1-{n}" for n in range(1, 13)]
+
+
+def test_anlage_mit_gesperrter_datei_bleibt_unveraendert(probe_modul, tmp_path, capsys):
+    """Halb geschwärzt ließe sich die Kennung für die übrige Datei nicht mehr finden."""
+    dateien = _abzug(tmp_path)
+    vorher = {d: d.read_bytes() for d in dateien}
+    dateien[1].chmod(0o444)
+
+    try:
+        assert probe_modul.schwaerzen_befehl(tmp_path) == 1
+    finally:
+        dateien[1].chmod(0o644)
+
+    assert {d: d.read_bytes() for d in dateien} == vorher
+    assert dateien[1].name in capsys.readouterr().out

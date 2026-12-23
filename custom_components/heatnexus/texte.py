@@ -248,6 +248,7 @@ TEXTFELDER = frozenset(
         "hilfe",
         "hinweis",
         "beschriftung",
+        "suchwoerter",
     }
 )
 
@@ -307,6 +308,11 @@ def gemeinsame_sprache(hass) -> str:
     if not hass.config_entries.async_entries(DOMAIN):
         return QUELLSPRACHE
     return sprache_aufloesen(gemeinsame_wahl(hass), _ha_sprache(hass))
+
+
+def woerterbuch_der_einrichtung(hass) -> Woerterbuch:
+    """Das Wörterbuch, bevor es einen Eintrag gibt: Dann gilt die Sprache von Home Assistant."""
+    return Woerterbuch(sprache_aufloesen(gemeinsame_wahl(hass), _ha_sprache(hass)))
 
 
 def gemeinsame_wahl(hass) -> str:

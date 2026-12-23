@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 from pathlib import Path
 import urllib.error
 
@@ -120,3 +121,29 @@ def test_ein_abgeschnittener_rumpf_beendet_den_lauf_nicht(probe_modul, monkeypat
 
     assert antwort == 500
     assert "IncompleteRead" in data["error"]
+
+
+@pytest.mark.parametrize("rumpf", [b"", b"<html>InfoWIN</html>"])
+def test_eine_antwort_ohne_json_ist_eine_antwort(probe_modul, monkeypatch, rumpf):
+    class TextOpener:
+        def open(self, url, timeout=None):
+            antwort = io.BytesIO(rumpf)
+            antwort.status = 200
+            return antwort
+
+    probe = _probe(probe_modul, monkeypatch, 200)
+    probe._local.opener = TextOpener()
+
+    assert probe.get(URL) == ({"raw": rumpf.decode()}, 200)
+
+
+def test_ein_vollabzug_ohne_liste_gilt_als_fehlgeschlagen(probe_modul, tmp_path):
+    class Seite:
+        base = "http://192.0.2.10"
+
+        def get(self, url):
+            return {"raw": "<html>"}, 200
+
+    abzug = probe_modul.hole_vollabzug(Seite())
+
+    assert "fehlgeschlagen" in probe_modul.abzugsname(tmp_path, "a", abzug).name

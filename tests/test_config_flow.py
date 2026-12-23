@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import pytest
 
 from .conftest import requires_ha
@@ -158,35 +160,14 @@ def test_menueschritt_fuer_jede_anlage(flow):
             getattr(optionen, unbekannt)
 
 
-def test_schalter_und_intervall_werden_uebernommen(formulare):
-    from custom_components.heatnexus.const import (
-        CONF_ENABLE_ADVANCED,
-        CONF_UPDATE_INTERVAL,
-        CONF_WRITABLE_ADVANCED,
-    )
+def test_die_schalter_der_fachebenen_werden_uebernommen(formulare):
+    from custom_components.heatnexus.const import CONF_ENABLE_ADVANCED, CONF_WRITABLE_ADVANCED
 
     options = formulare.normalize_options(
-        {
-            CONF_ENABLE_ADVANCED: True,
-            CONF_WRITABLE_ADVANCED: True,
-            CONF_UPDATE_INTERVAL: 45.0,
-        }
+        {CONF_ENABLE_ADVANCED: True, CONF_WRITABLE_ADVANCED: True}
     )
     assert options[CONF_ENABLE_ADVANCED] is True
     assert options[CONF_WRITABLE_ADVANCED] is True
-    assert options[CONF_UPDATE_INTERVAL] == 45
-
-
-def test_die_einrichtung_schlaegt_60_sekunden_vor(formulare):
-    """Jede Anfrage belegt Platz im Protokoll des Bediengeräts; seltener fragen schont es."""
-    from custom_components.heatnexus.const import CONF_UPDATE_INTERVAL
-
-    feld = next(
-        schluessel
-        for schluessel in formulare.level_schema({}).schema
-        if schluessel == CONF_UPDATE_INTERVAL
-    )
-    assert feld.default() == 60
 
 
 def test_zeitwerte_sind_abwaehlbar_und_standardmaessig_aus(formulare):
@@ -487,7 +468,6 @@ async def test_der_hinweis_auf_den_bus_steht_in_der_sprache_des_nutzers(
     optionen._host = A
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
     monkeypatch.setattr(type(optionen), "_abruf", lambda _self, host: ({}, {}))
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
 
     formular = await optionen.async_step_system()
 
@@ -565,6 +545,7 @@ async def test_ohne_kandidaten_bleibt_die_auswahl_stehen(flow, monkeypatch):
     gespeichert = {}
     optionen = flow.WindhagerOptionsFlow()
     optionen._host = "192.0.2.10"
+    optionen.hass = None
     monkeypatch.setattr(
         type(optionen),
         "config_entry",
@@ -576,9 +557,9 @@ async def test_ohne_kandidaten_bleibt_die_auswahl_stehen(flow, monkeypatch):
         ),
     )
     monkeypatch.setattr(type(optionen), "_systeme", lambda _self: [{"host": "192.0.2.10"}])
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(
-        type(optionen), "_zugang_uebernehmen", lambda _self, host, benutzer, options: None
+        "custom_components.heatnexus.optionen_uebernehmen.bezeichnung_uebernehmen",
+        lambda *args: None,
     )
     monkeypatch.setattr(
         type(optionen), "async_create_entry", lambda _self, data: gespeichert.update(data) or {}
@@ -608,12 +589,9 @@ async def test_die_bezeichnung_der_anlage_laesst_sich_aendern(flow, monkeypatch)
         )
     )
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: {})
 
-    await optionen.async_step_system(
-        {CONF_LABEL: " Kesselhaus ", "username": "USER", "levels": ["info"]}
-    )
+    await optionen.async_step_system({CONF_LABEL: " Kesselhaus ", "levels": ["info"]})
 
     assert geschrieben[CONF_SYSTEMS] == [
         {"host": "192.0.2.10", CONF_LABEL: "Kesselhaus", "username": "USER"}
@@ -638,20 +616,18 @@ async def test_auf_wunsch_ziehen_die_ids_mit_der_bezeichnung_um(flow, monkeypatc
         config_entries=SimpleNamespace(async_update_entry=lambda _eintrag, data: None)
     )
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(
         type(optionen), "async_create_entry", lambda _self, data: gespeichert.update(data) or {}
     )
     monkeypatch.setattr(
-        flow,
-        "entity_ids_umbenennen",
+        "custom_components.heatnexus.optionen_uebernehmen.entity_ids_umbenennen",
         lambda _hass, _eintrag, alt, neu: (
             aufrufe.append((alt, neu)) or {"sensor.anlage_1_aussen": "sensor.keller_aussen"}
         ),
     )
 
     await optionen.async_step_system(
-        {CONF_LABEL: "Keller", "ids_anpassen": True, "username": "USER", "levels": ["info"]}
+        {CONF_LABEL: "Keller", "ids_anpassen": True, "levels": ["info"]}
     )
 
     assert aufrufe == [("Anlage 1", "Keller")]
@@ -676,11 +652,13 @@ async def test_ohne_haken_bleiben_die_ids(flow, monkeypatch):
         config_entries=SimpleNamespace(async_update_entry=lambda _eintrag, data: daten.update(data))
     )
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: {})
-    monkeypatch.setattr(flow, "entity_ids_umbenennen", lambda *args: aufrufe.append(args) or {})
+    monkeypatch.setattr(
+        "custom_components.heatnexus.optionen_uebernehmen.entity_ids_umbenennen",
+        lambda *args: aufrufe.append(args) or {},
+    )
 
-    await optionen.async_step_system({CONF_LABEL: "Keller", "username": "USER", "levels": ["info"]})
+    await optionen.async_step_system({CONF_LABEL: "Keller", "levels": ["info"]})
 
     assert aufrufe == []
     assert daten[CONF_SYSTEMS][0][CONF_LABEL] == "Keller"
@@ -700,6 +678,7 @@ def _optionen_mit(flow, monkeypatch, systeme, geschrieben):
 
     eintrag = SimpleNamespace(
         entry_id="e1",
+        unique_id="k-a",
         data={CONF_SYSTEMS: systeme},
         options={A: {"levels": ["info", "operate"], "marken": ["x"]}, "sprache": "de"},
         runtime_data={},
@@ -717,6 +696,8 @@ def _optionen_mit(flow, monkeypatch, systeme, geschrieben):
         "async_abort",
         lambda _self, *, reason, description_placeholders=None: {"type": "abort", "reason": reason},
     )
+    # Ohne laufendes Home Assistant gibt es keine Ablage zum Aufräumen.
+    monkeypatch.setattr(flow.steuerungen, "_reste_entfernen", AsyncMock())
     return optionen
 
 
@@ -745,7 +726,7 @@ async def test_eine_steuerung_kommt_nachtraeglich_dazu(flow, monkeypatch):
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Werkstatt", "host": " 192.0.2.30 ", "username": "USER", "password": "geheim"}
+        {"label": "Werkstatt", "host": " 192.0.2.30 ", "password": "geheim"}
     )
 
     assert ergebnis == {"type": "abort", "reason": "steuerung_hinzugefuegt"}
@@ -767,7 +748,7 @@ async def test_eine_vorhandene_adresse_kommt_nicht_doppelt(flow, monkeypatch):
     optionen = _optionen_mit(flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}], geschrieben)
 
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Doppelt", "host": A, "username": "USER", "password": "x"}
+        {"label": "Doppelt", "host": A, "password": "x"}
     )
 
     assert ergebnis["errors"] == {"base": "already_configured"}
@@ -794,7 +775,7 @@ async def test_eine_steuerung_eines_anderen_eintrags_kommt_nicht_dazu(flow, monk
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Doppelt", "host": C, "username": "USER", "password": "x"}
+        {"label": "Doppelt", "host": C, "password": "x"}
     )
 
     assert ergebnis["errors"] == {"base": "steuerung_eingerichtet"}
@@ -842,7 +823,7 @@ async def test_ohne_verbindung_kommt_keine_steuerung_dazu(flow, monkeypatch):
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Werkstatt", "host": C, "username": "USER", "password": "x"}
+        {"label": "Werkstatt", "host": C, "password": "x"}
     )
 
     assert ergebnis["errors"] == {"base": "cannot_connect"}
@@ -871,7 +852,7 @@ async def test_eine_steuerung_hinter_einer_weiterleitung_kommt_mit_port_dazu(flo
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     await optionen.async_step_steuerung_neu(
-        {"label": "Werkstatt", "host": C, "port": 8080, "username": "USER", "password": "x"}
+        {"label": "Werkstatt", "host": C, "port": 8080, "password": "x"}
     )
 
     assert gefragt == [(C, 8080)]
@@ -888,7 +869,7 @@ async def test_ein_ungueltiger_port_kommt_nicht_bis_zur_anlage(flow, monkeypatch
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     ergebnis = await optionen.async_step_steuerung_neu(
-        {"label": "Werkstatt", "host": f"{C}:70000", "username": "USER", "password": "x"}
+        {"label": "Werkstatt", "host": f"{C}:70000", "password": "x"}
     )
 
     assert ergebnis["errors"] == {"base": "ungueltiger_port"}
@@ -914,7 +895,7 @@ async def test_das_entfernen_nennt_die_folgen_und_verlangt_den_haken(flow, monke
     monkeypatch.setattr(
         flow.steuerungen,
         "folgen",
-        lambda _hass, _eintrag, host: Folgen(3, ["Heizkreis 1"], ["Solaranlage"]),
+        AsyncMock(return_value=Folgen(3, ["Heizkreis 1"], ["Solaranlage"])),
     )
 
     async def entfernen(_hass, _eintrag, host):
@@ -1008,14 +989,15 @@ def test_die_bedingung_traegt_nur_bekannte_felder():
     assert regel == {"art": "schwelle", "quelle": "sensor.kollektor", "ein": 60.0}
 
 
-def test_eine_entfernte_kennung_wird_nicht_neu_vergeben():
+def test_eine_entfernte_kennung_wird_nicht_neu_vergeben(monkeypatch):
     """Die Kennung hängt an der Entität; eine zweite Quelle darf sie nie erben."""
     from custom_components.heatnexus import waermequelle
 
+    monkeypatch.setattr(waermequelle.time, "time", lambda: 1000.5)
     quellen = [{**SOLAR, "id": "q1"}, {**SOLAR, "id": "q3"}]
 
-    assert waermequelle.quelle_id(quellen) == "q2"
-    assert waermequelle.quelle_id([*quellen, {**SOLAR, "id": "q2"}]) == "q4"
+    assert waermequelle.quelle_id(quellen) == "q1000"
+    assert waermequelle.quelle_id([*quellen, {**SOLAR, "id": "q1000"}]) == "q1001"
 
 
 def test_das_formular_fragt_nur_die_felder_seiner_bedingung(quellenflow):
@@ -1054,8 +1036,8 @@ def _uebersetzungen() -> dict[str, dict]:
 
 
 @pytest.mark.parametrize("sprache", ["de", "en", "nl"])
-def test_jedes_feld_im_umfang_hat_beschriftung_und_erklaerung(formulare, sprache):
-    schritt = _uebersetzungen()[sprache]["config"]["step"]["scope"]
+def test_jedes_feld_der_steuerung_hat_beschriftung_und_erklaerung(formulare, sprache):
+    schritt = _uebersetzungen()[sprache]["options"]["step"]["system"]
     felder = {str(k) for k in formulare.level_schema({}).schema}
 
     assert felder <= set(schritt["data"])
@@ -1070,17 +1052,6 @@ def test_eco_und_comfort_stehen_unter_allgemein(formulare, sprache):
     assert felder <= set(schritt["data"])
     assert felder <= set(schritt["data_description"])
     assert not felder & {str(k) for k in formulare.level_schema({}).schema}
-
-
-def test_der_umfang_verspricht_keine_benachrichtigung_die_ab_werk_aus_ist(flow):
-    """Die Meldung beim Einlesen ist ab Werk aus; der Text darf sie nicht ankündigen."""
-    from custom_components.heatnexus.const import CONF_MELDUNG_EINLESEN
-
-    if dict(flow.ALLGEMEINE_SCHALTER)[CONF_MELDUNG_EINLESEN]:
-        pytest.skip("Die Meldung ist ab Werk an")
-    for sprache, wort in (("de", "Benachrichtigung"), ("en", "notification"), ("nl", "melding")):
-        text = _uebersetzungen()[sprache]["config"]["step"]["scope"]["description"]
-        assert wort not in text, sprache
 
 
 @pytest.mark.parametrize("sprache", ["de", "en", "nl"])
@@ -1138,10 +1109,8 @@ def test_name_unbekannt_hat_einen_text(bereich, sprache):
 
 def test_der_hinweis_zum_sparbestand_spricht_in_den_optionen_nicht_von_der_einrichtung():
     deutsch = _uebersetzungen()["de"]
-    einrichtung = deutsch["config"]["step"]["abruf_2x"]["description"]
     optionen = deutsch["options"]["step"]["system"]["data_description"]["abruf_touch_2x"]
 
-    assert "Nach der Einrichtung" in einrichtung
     assert "Nach der Einrichtung" not in optionen
     assert "Karte „Abruf“" in optionen
 
@@ -1205,42 +1174,48 @@ async def test_eine_siebte_steuerung_bietet_das_menue_nicht_an(flow, monkeypatch
     assert "steuerung_neu" not in menue["menu_options"]
 
 
-async def test_name_und_bezeichnung_tragen_keine_vorgabe_in_einer_sprache(flow, hass):
-    """Der Dialog kennt die Sprache des Nutzers nicht; leer bleibt die Vorgabe beim Speichern."""
+def _abschluss(flow, hass):
+    """Der Ablauf nach dem ersten Schritt, mit einer erkannten Steuerung."""
+    ablauf = flow.WindhagerConfigFlow()
+    ablauf.hass = hass
+    ablauf._systeme = [
+        {
+            "host": "192.0.2.10",
+            "port": 80,
+            "struktur": [],
+            "geraeteinfo": {},
+            "modbus": (None, None),
+            "energy_pilot_wert": None,
+        }
+    ]
+    return ablauf
+
+
+async def test_die_bezeichnung_traegt_keine_vorgabe_in_einer_sprache(flow, hass):
+    """Nur ein Vorschlag, kein `default`: So lässt sich das Feld auch leeren."""
     import voluptuous as vol
 
     hass.config.language = "de"
-    ablauf = flow.WindhagerConfigFlow()
-    ablauf.hass = hass
 
-    anlage = await ablauf.async_step_user()
-    steuerung = await ablauf.async_step_system()
+    formular = await _abschluss(flow, hass).async_step_fertig()
 
-    for formular, feld in ((anlage, "name"), (steuerung, "label")):
-        marker = next(k for k in formular["data_schema"].schema if k == feld)
-        assert isinstance(marker, vol.Optional) and marker.default is vol.UNDEFINED, feld
-    await ablauf.async_step_user({"count": 1})
-    assert ablauf._name == "Heizung"
+    marker = next(k for k in formular["data_schema"].schema if k == "label")
+    assert isinstance(marker, vol.Optional) and marker.default is vol.UNDEFINED
 
 
 async def test_der_erklaertext_nennt_den_namen_den_ein_leeres_feld_ergibt(flow, hass):
     """Die Vorgabe folgt der Sprache von HeatNexus, der Erklärtext der des Nutzers."""
-    from custom_components.heatnexus.texte import woerterbuch_zu
+    from custom_components.heatnexus.texte import woerterbuch_der_einrichtung
 
-    ablauf = flow.WindhagerConfigFlow()
-    ablauf.hass = hass
+    ablauf = _abschluss(flow, hass)
 
-    anlage = (await ablauf.async_step_user())["description_placeholders"]
-    steuerung = (await ablauf.async_step_user({"count": 1}))["description_placeholders"]
+    platzhalter = (await ablauf.async_step_fertig())["description_placeholders"]
 
-    assert anlage == {"vorgabe": ablauf._name}
-    assert steuerung["vorgabe"] == woerterbuch_zu(ablauf)("Anlage {nummer}").replace(
-        "{nummer}", "1"
-    )
+    name = woerterbuch_der_einrichtung(hass)("Anlage {nummer}")
+    assert platzhalter["vorgabe"] == name.replace("{nummer}", "1")
     for sprache, daten in _uebersetzungen().items():
-        schritte = daten["config"]["step"]
-        assert "{vorgabe}" in schritte["user"]["data_description"]["name"], sprache
-        assert "{vorgabe}" in schritte["system"]["data_description"]["label"], sprache
+        texte = daten["config"]["step"]["fertig"]["data_description"]
+        assert "{vorgabe}" in texte["label"], sprache
 
 
 async def test_ohne_automatik_kuendigt_das_entfernen_keine_ruecknahme_an(flow, monkeypatch):
@@ -1249,7 +1224,7 @@ async def test_ohne_automatik_kuendigt_das_entfernen_keine_ruecknahme_an(flow, m
     optionen = _optionen_mit(
         flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}, {"host": B, "label": "Stall"}], {}
     )
-    monkeypatch.setattr(flow.steuerungen, "folgen", lambda *_a: Folgen(3, [], []))
+    monkeypatch.setattr(flow.steuerungen, "folgen", AsyncMock(return_value=Folgen(3, [], [])))
 
     await optionen.async_step_steuerung_entfernen()
     frage = await optionen.async_step_steuerung_entfernen({"host": B})

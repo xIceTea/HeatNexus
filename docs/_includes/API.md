@@ -17,8 +17,8 @@ entscheidet die Integration selbst über die gewählten Bedienebenen — nicht d
 Zugang.
 
 Nachgemessen an einer PuroWIN-Installation mit InfoWIN Touch. Für andere
-Baureihen ist es nicht belegt, deshalb bleibt der Zugang in der Einrichtung
-wählbar.
+Baureihen ist es nicht belegt. Lehnt die Steuerung `USER` ab, versucht HeatNexus
+es deshalb einmal mit `Service`.
 
 ## Endpunkte
 

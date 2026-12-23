@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta, tzinfo
 import math
 
 # Teiler der Einheit auf ct/kWh; maßgeblich ist `unit_of_measurement` der Preis-Entität.
-_FAKTOREN = {
+FAKTOREN = {
     "ct/kwh": 1.0,
     "cent/kwh": 1.0,
     "c/kwh": 1.0,
@@ -36,7 +36,7 @@ class Stunde:
 def faktor(einheit: str | None) -> float | None:
     """Faktor von der Einheit der Quelle auf ct/kWh; `None` bei unbekannter Einheit."""
     schluessel = "".join(str(einheit or "").split()).lower()
-    return _FAKTOREN.get(schluessel)
+    return FAKTOREN.get(schluessel)
 
 
 def _zeitpunkt(roh) -> datetime | None:
@@ -50,7 +50,8 @@ def _zeitpunkt(roh) -> datetime | None:
     return wert.astimezone(UTC) if wert.tzinfo else None
 
 
-def _preis(roh, umrechnung: float) -> float | None:
+def preis_lesen(roh, umrechnung: float) -> float | None:
+    """Eine Zahl der Quelle in ct/kWh; `None`, wenn sie keine ist."""
     try:
         wert = float(roh) * umrechnung
     except (TypeError, ValueError):
@@ -67,7 +68,7 @@ def eintraege_lesen(
         if not isinstance(eintrag, Mapping):
             continue
         beginn, ende = _zeitpunkt(eintrag.get("start_time")), _zeitpunkt(eintrag.get("end_time"))
-        preis = _preis(eintrag.get(preisfeld), umrechnung)
+        preis = preis_lesen(eintrag.get(preisfeld), umrechnung)
         if beginn is None or preis is None:
             continue
         if ende is None or ende <= beginn:
@@ -112,7 +113,8 @@ def kategorie(preis: float, tagespreise: Iterable[float]) -> int:
     """Günstig, mittel oder teuer nach dem Rang im Tag: unteres und oberes Drittel."""
     sortiert = sorted(tagespreise)
     anzahl = len(sortiert)
-    if not anzahl:
+    # Kosten alle Stunden gleich viel, ist keine günstig oder teuer.
+    if not anzahl or sortiert[0] == sortiert[-1]:
         return MITTEL
     drittel = round(anzahl / 3)
     if drittel and preis < sortiert[drittel]:
@@ -122,9 +124,13 @@ def kategorie(preis: float, tagespreise: Iterable[float]) -> int:
     return MITTEL
 
 
-def kappen(preis: float, untergrenze: float | None) -> float:
-    """Einen Preis an der Untergrenze des Datenpunkts abschneiden; ohne Grenze bei 0."""
-    return max(preis, 0.0 if untergrenze is None else untergrenze)
+def kappen(preis: float, untergrenze: float | None, obergrenze: float | None = None) -> float:
+    """Einen Preis an den Grenzen des Datenpunkts abschneiden; ohne Untergrenze bei 0."""
+    unten = 0.0 if untergrenze is None else untergrenze
+    # Manche Datenpunkte melden 0 bis 0, wenn sie keine Grenze kennen.
+    if obergrenze is not None and obergrenze > unten:
+        preis = min(preis, obergrenze)
+    return max(preis, unten)
 
 
 def als_text(preis: float) -> str:

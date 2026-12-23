@@ -4,20 +4,20 @@
     "abort": {
       "already_configured": "This system is already configured",
       "reauth_successful": "Password updated",
-      "reconfigure_successful": "Address changed",
-      "unveraendert": "Address, port and access are unchanged.",
+      "reconfigure_successful": "Connection saved",
+      "unveraendert": "Address, port and password are unchanged.",
       "adresse_nachgefuehrt": "The controller answers at a new address. The system was updated.",
       "kein_umzug": "The controller at {host} is not the silent one. Its address was not changed.",
       "umzug_nicht_geprueft": "The controller at {host} could not be checked. Its address was not changed."
     },
     "create_entry": {
-      "default": "The system is set up. Reload the page once so that the cards appear in the dashboard."
+      "default": "The system is set up and appears as “HeatNexus” in the sidebar."
     },
     "error": {
       "cannot_connect": "No response from {adresse}.",
       "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
-      "invalid_auth": "Login rejected - check the password",
+      "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "already_configured": "This address was already added",
       "steuerung_bekannt": "This controller was already added as “{eintrag}”.",
@@ -27,80 +27,84 @@
     },
     "step": {
       "user": {
-        "title": "Add heating system",
-        "description": "What should the system be called, and how many controllers does it have? Each controller has its own IP address.",
+        "title": "Connect controller",
+        "description": "Address and password are the same as for the controller's web interface in the browser.",
         "data": {
-          "name": "System name",
-          "count": "Number of controllers"
-        },
-        "data_description": {
-          "name": "Applies to the whole system. A place fits better than a boiler name, such as \"Basement\" or \"Barn\". Left empty, the system is called \"{vorgabe}\".",
-          "count": "A separate step with address and password follows for each controller."
-        }
-      },
-      "system": {
-        "title": "Controller {nummer} of {anzahl}",
-        "description": "Label, IP address, port, access and password.",
-        "data": {
-          "label": "Controller name",
           "host": "Controller IP address",
           "port": "Port",
           "password": "Password",
-          "username": "Access"
+          "username": "User name"
         },
         "data_description": {
-          "username": "By default the system knows “USER” and “Service”. “Service” also returns the expert parameters. A different name can be entered.",
-          "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the controller is called \"{vorgabe}\".",
+          "username": "Only change this if a different name is set on the controller.",
           "host": "HeatNexus queries the controller at this address on the home network. An address reserved in the router stays the same after a restart.",
           "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
-          "password": "The password belongs to the selected account. HeatNexus sends it only to this controller."
+          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). HeatNexus sends the password only to this controller."
         }
       },
-      "scope": {
-        "title": "Choose scope",
-        "description": "Found:\n\n{gefunden}\n\nWhich levels should be included? Info and operator level are always included. Service and factory level contain expert parameters – wrong values can disturb operation. The choice can be changed per controller later.\n\nHeatNexus then reads the system in the background. This takes 30 to 120 seconds, and further entities appear bit by bit.",
+      "fertig": {
+        "title": "Finish setup",
+        "description": "**Controller:** {steuerung}\n\n**Found:** {gefunden}\n\nAfter setup, HeatNexus reads the system in the background. This takes 30 to 120 seconds. Levels, polling and connection can be changed later under “Configure”.",
         "data": {
-          "levels": "Levels",
-          "enable_advanced": "Enable service/factory level right away",
-          "writable_advanced": "Allow writing service/factory parameters",
-          "update_interval": "Polling interval",
-          "dashboard": "Create dashboard",
-          "panel": "HeatNexus panel",
-          "zeitwerte": "Create system clock and system date",
-          "lon": "Read values from the LON bus",
-          "lon_grundumfang": "Add basic values from the LON bus",
-          "kesselart": "Heat generator (diagram)",
-          "kesselwert": "Boiler value (diagram)",
-          "modulpumpe": "Pump connected to the pump/relay module"
+          "label": "Controller name",
+          "energy_pilot": "Activate Energy Pilot",
+          "weitere": "Add another controller"
         },
         "data_description": {
-          "levels": "Info: readings. Operator: mode, setpoints, programs. Service: heating curve, limits. Factory: combustion control, drives.",
-          "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling. On an InfoWIN Touch the checkbox costs about a third more requests. To look at or change values, “Open service and factory level” in the panel, tab “Maintenance”, is enough.",
-          "writable_advanced": "Unchecked, these parameters are shown read-only.",
-          "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. At {intervall}, HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
-          "dashboard": "Adds a “Heating” dashboard to the sidebar that builds itself from the discovered devices.",
-          "panel": "Adds a “HeatNexus” entry to the sidebar with plant diagram, operation, schedules, automation, analysis and maintenance. Without the panel only the entities remain; most of HeatNexus is then missing. Recommended: on.",
-          "zeitwerte": "The controller's own clock. Without the tick they are created disabled; all other time and date fields are unaffected.",
-          "lon": "“Automatic” reads the bus only where a model range provides values nowhere else, such as the BioWIN. The bus delivers extra values such as fan speed, lambda probe heating and pellet stock. On PuroWIN and Infinity it adds little.",
-          "lon_grundumfang": "Fetches pump, mixer and the boiler's core readings from the bus where the system has no datapoint for them — otherwise they are missing from the diagram. No duplicates: where a datapoint exists, it wins.",
-          "kesselart": "Which boiler symbol the plant diagram shows. Affects the drawing only – no entity, no value changes.",
-          "kesselwert": "Which second value is shown at the boiler. The ember bed still follows the output; if none is reported it falls back to the combustion chamber temperature.",
-          "modulpumpe": "Only with the tick does the module's pump appear in the diagram. The module reports a speed even when nothing is wired to it; the module itself and its lamps are shown either way."
-        }
-      },
-      "energy_pilot": {
-        "title": "Heat pump Energy Pilot",
-        "description": "With the Energy Pilot the heat pump prefers to run when electricity is cheap, for example with PV surplus or a low price. Should it run on {anlage}? HeatNexus briefly switches the heat pump off and on again for this; it stands still for up to 20 minutes.",
-        "data": {
-          "einschalten": "Activate Energy Pilot"
+          "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the controller is called \"{vorgabe}\".",
+          "energy_pilot": "The heat pump then prefers to run when electricity is cheap, for example with PV surplus or a low price. HeatNexus briefly switches it off and on again after setup. It stands still for up to 20 minutes.",
+          "weitere": "For a building with its own controller and its own IP address. After submitting, you enter its address. You can also do this later under “Configure”."
         },
-        "data_description": {
-          "einschalten": "Switching starts as soon as the setup is complete."
+        "sections": {
+          "verbindung": {
+            "name": "Connection",
+            "description": "HeatNexus reads all values via HTTP."
+          },
+          "verbindung_lon": {
+            "name": "Connection",
+            "description": "HeatNexus reads the values via HTTP. It also uses the LON bus where the controller provides values only there."
+          },
+          "modbus_laeuft": {
+            "name": "Modbus TCP",
+            "description": "HeatNexus reads some of the values via Modbus TCP, port {port}. All other values come via HTTP. This takes fewer requests than stated under “Polling”."
+          },
+          "modbus_server_aus": {
+            "name": "Modbus TCP",
+            "description": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP. HeatNexus detects this within an hour."
+          },
+          "modbus_server_aus_ohne_register": {
+            "name": "Modbus TCP",
+            "description": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP and then choose “Initialise register mapping” once. HeatNexus detects this within an hour."
+          },
+          "modbus_ohne_register": {
+            "name": "Modbus TCP",
+            "description": "Modbus TCP is switched on but has no registers yet. On the InfoWIN Touch, choose “Initialise register mapping” once under Basic settings → Modbus TCP. The Touch then reassigns all registers. Other devices that already read via Modbus must be set up again afterwards. HeatNexus detects the registers within an hour."
+          },
+          "modbus_port_zu": {
+            "name": "Modbus TCP",
+            "description": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port in the options."
+          },
+          "modbus_weiterleitung": {
+            "name": "Modbus TCP",
+            "description": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the settings, enter the port that the router forwards for Modbus TCP."
+          },
+          "abruf": {
+            "name": "Polling",
+            "description": "HeatNexus reads measured values every {intervall} and settings every {einstell_standard}."
+          },
+          "abruf_touch": {
+            "name": "Polling",
+            "description": "The InfoWIN Touch writes every request to a log that only a restart without power clears. HeatNexus therefore polls in gentle mode: about {schongang} requests per cycle, measured values about every {mess}, settings every {einstell}. After about {tage} days, HeatNexus reports that the restart is due."
+          },
+          "abruf_touch_2x": {
+            "name": "Polling",
+            "description": "The InfoWIN Touch logs every request. HeatNexus therefore polls in gentle mode: about {schongang} requests per cycle, measured values about every {mess}, settings every {einstell}. A notice appears after about {tage} days. Then briefly cut power to the heating system, because software 2.x does not reliably restart on its own."
+          },
+          "energy_pilot_aktiv": {
+            "name": "Heat pump Energy Pilot",
+            "description": "The Energy Pilot is already active; HeatNexus leaves it as it is. HeatNexus supplies the electricity prices from Home Assistant once this is switched on in the options of the system."
+          }
         }
-      },
-      "energy_pilot_aktiv": {
-        "title": "Heat pump Energy Pilot",
-        "description": "The Energy Pilot is already active on {anlage}; HeatNexus leaves it as it is. HeatNexus supplies the electricity prices from Home Assistant once this is switched on in the options of the system."
       },
       "reauth_confirm": {
         "title": "Update password",
@@ -108,28 +112,30 @@
         "data": {
           "host": "Controller",
           "password": "Password",
-          "username": "Access"
+          "username": "User name"
         },
         "data_description": {
-          "username": "By default the system knows “USER” and “Service”. “Service” also returns the expert parameters. A different name can be entered.",
+          "username": "Only change this if a different name is set on the controller. HeatNexus then re-reads the plant.",
           "host": "This controller rejected the login.",
           "password": "HeatNexus logs in again with this password."
         }
       },
       "reconfigure": {
-        "title": "Change address or port",
-        "description": "Enter the new address or port of the system. Devices, entities and history are kept.",
+        "title": "Change address or password",
+        "description": "Change the address, port or password of the controller. Devices, entities and history are kept.",
         "data": {
           "anlage": "Controller",
           "host": "Controller IP address",
           "port": "Port",
-          "username": "Access"
+          "username": "User name",
+          "password": "Password"
         },
         "data_description": {
-          "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
-          "anlage": "Only the address and port of this controller change.",
+          "username": "Only change this if a different name is set on the controller. HeatNexus then re-reads the plant.",
+          "anlage": "The change applies to this controller only.",
           "host": "Before saving, HeatNexus checks that the same controller answers at this address.",
-          "port": "Leave at 80. Only change it if a router forwards a different port to the controller."
+          "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
+          "password": "Leave empty to keep the current one."
         }
       },
       "umzug": {
@@ -138,26 +144,6 @@
         "menu_options": {
           "umzug_pruefen": "Yes, update the address",
           "user": "No, set it up as a new controller"
-        }
-      },
-      "abruf": {
-        "title": "Set up polling",
-        "description": "**{anlage}**: InfoWIN Touch, software {version}. The InfoWIN Touch writes every request to a log. Only a restart without power clears it. HeatNexus reports when it is due and never stops polling on its own.\n\nThis system needs about {schongang} requests per cycle in gentle mode and {standard} in standard mode. The table shows how often HeatNexus reads the values and when the notice appears:\n\n| | Measured values | Operating values | Settings | Days until notice |\n|:--|--:|--:|--:|--:|\n| Gentle mode, 7 days | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Gentle mode, 14 days | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Gentle mode, 30 days | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Gentle mode, 60 days | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Gentle mode, 120 days | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nThe times are estimates. After the system has been read in, the options show the counted values.",
-        "data": {
-          "abruf": "Profile and runtime until the restart notice"
-        },
-        "data_description": {
-          "abruf": "In standard mode the polling interval applies."
-        }
-      },
-      "abruf_2x": {
-        "title": "Set up polling",
-        "description": "**{anlage}**: InfoWIN Touch, software {version}. The InfoWIN Touch writes every request to a log. Only a restart without power clears it. HeatNexus reports when it is due and never stops polling on its own.\n\nThis system needs about {schongang} requests per cycle in gentle mode and {standard} in standard mode. The table shows how often HeatNexus reads the values and when the notice appears:\n\n| | Measured values | Operating values | Settings | Days until notice |\n|:--|--:|--:|--:|--:|\n| Gentle mode, 7 days | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Gentle mode, 14 days | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Gentle mode, 30 days | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Gentle mode, 60 days | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Gentle mode, 120 days | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nThe times are estimates. After the system has been read in, the options show the counted values.\n\n**Software 2.x:** The device does not reliably restart on its own. After the notice, briefly cut power to the heating system. After setup, on the \"Maintenance\" tab, card \"Polling\", you can deselect functions to save requests.",
-        "data": {
-          "abruf": "Profile and runtime until the restart notice"
-        },
-        "data_description": {
-          "abruf": "In standard mode the polling interval applies."
         }
       }
     }
@@ -182,7 +168,6 @@
       },
       "allgemein": {
         "title": "General settings",
-        "description": "Applies to all controllers of this system.",
         "data": {
           "update_interval": "Polling interval",
           "dashboard": "Create dashboard",
@@ -199,7 +184,13 @@
           "eco_temperatur": "Eco: temperature",
           "eco_dauer": "Eco: duration",
           "comfort_temperatur": "Comfort: temperature",
-          "comfort_dauer": "Comfort: duration"
+          "comfort_dauer": "Comfort: duration",
+          "strompreis_art": "Electricity price",
+          "strompreis_fest": "Fixed price",
+          "strompreis_entitaet": "Price entity",
+          "strompreis_liefert": "The entity provides",
+          "strompreis_zuschlag": "Surcharge per kWh",
+          "strompreis_steuer": "Tax"
         },
         "data_description": {
           "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. At {intervall}, HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
@@ -217,7 +208,13 @@
           "eco_dauer": "How long the Eco temperature applies. Afterwards the controller follows the select mode again.",
           "comfort_temperatur": "The “Comfort” button in the panel sets this room temperature for a limited time. The value applies to all heating circuits.",
           "comfort_dauer": "How long the Comfort temperature applies. Afterwards the controller follows the select mode again.",
-          "startwerte": "At startup HeatNexus takes the last read values from the memory of the controller if they are newer than the selected limit. The values then appear sooner. With “off” they appear with the first poll."
+          "startwerte": "At startup HeatNexus takes the last read values from the memory of the controller if they are newer than the selected limit. The values then appear sooner. With “off” they appear with the first poll.",
+          "strompreis_art": "Where HeatNexus takes the price from: a fixed price or an entity. It applies to all plants and is for display only.",
+          "strompreis_fest": "What one kWh of electricity costs, including grid, levies and tax. Empty: no electricity price.",
+          "strompreis_entitaet": "Sensor with the price in ct/kWh, €/kWh or €/MWh, for example from EPEX Spot.",
+          "strompreis_liefert": "Market price is the price on the exchange. Final price includes grid, levies and tax.",
+          "strompreis_zuschlag": "Grid, levies and the supplier's markup without tax. Only applies to the market price.",
+          "strompreis_steuer": "Tax on market price and surcharge. Only applies to the market price."
         }
       },
       "system": {
@@ -235,7 +232,6 @@
           "levels": "Levels",
           "enable_advanced": "Enable service/factory level right away",
           "writable_advanced": "Allow writing service/factory parameters",
-          "username": "Access",
           "kesselart": "Heat generator (diagram)",
           "kesselwert": "Boiler value (diagram)",
           "modulpumpe": "Pump connected to the pump/relay module",
@@ -263,7 +259,6 @@
           "levels": "Info: readings. Operator: mode, setpoints, programs. Service: heating curve, limits. Factory: combustion control, drives.",
           "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling. On an InfoWIN Touch the checkbox costs about a third more requests. To look at or change values, “Open service and factory level” in the panel, tab “Maintenance”, is enough.",
           "writable_advanced": "Unchecked, these parameters are shown read-only.",
-          "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
           "kesselart": "Which boiler symbol the plant diagram shows. Affects the drawing only – no entity, no value changes.",
           "kesselwert": "Which second value is shown at the boiler. The ember bed still follows the output; if none is reported it falls back to the combustion chamber temperature.",
           "modulpumpe": "Only with the tick does the module's pump appear in the diagram. The module reports a speed even when nothing is wired to it; the module itself and its lamps are shown either way.",
@@ -272,12 +267,12 @@
           "lon_grundumfang": "Reads pump, mixing valve and the core boiler values from the bus where the system does not provide them as data points; otherwise they are missing in the diagram. \"Read values from the LON bus\" does not need to be switched on for this. Where the data point exists, the data point applies.",
           "modbus": "With “Automatic”, HeatNexus reads some of the values via Modbus TCP as soon as the server on the InfoWIN Touch is running. This means each poll needs fewer requests via HTTP. In gentle mode, HeatNexus can therefore read the values more often. With “Off”, all values come via HTTP.",
           "modbus_laeuft": "HeatNexus reads some of the values via Modbus TCP, port {port}. This means each poll needs fewer requests via HTTP. In gentle mode, HeatNexus can therefore read the values more often. With “Off”, all values come via HTTP.",
-          "modbus_zugang": "With the selected access, HeatNexus cannot read whether Modbus TCP is running on the InfoWIN Touch. All values come via HTTP.",
+          "modbus_zugang": "With the stored login, HeatNexus cannot read whether Modbus TCP is running on the InfoWIN Touch. All values come via HTTP.",
           "modbus_server_aus": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP. HeatNexus detects this within an hour.",
           "modbus_server_aus_ohne_register": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP and then choose “Initialise register mapping” once. HeatNexus detects this within an hour.",
           "modbus_ohne_register": "Modbus TCP is switched on but has no registers yet. On the InfoWIN Touch, choose “Initialise register mapping” once under Basic settings → Modbus TCP. The Touch then reassigns all registers. Other devices that already read via Modbus must be set up again afterwards. HeatNexus detects the registers within an hour.",
           "modbus_port_zu": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port in the options.",
-          "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the options, enter the port that the router forwards for Modbus TCP.",
+          "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the settings, enter the port that the router forwards for Modbus TCP.",
           "modbus_port": "Leave empty to use the port reported by the InfoWIN Touch. You only need your own port if a router forwards it.",
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Custom”, pressing OK opens a second step listing the individual values.",
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
@@ -307,7 +302,6 @@
           "levels": "Levels",
           "enable_advanced": "Enable service/factory level right away",
           "writable_advanced": "Allow writing service/factory parameters",
-          "username": "Access",
           "kesselart": "Heat generator (diagram)",
           "kesselwert": "Boiler value (diagram)",
           "modulpumpe": "Pump connected to the pump/relay module",
@@ -335,7 +329,6 @@
           "levels": "Info: readings. Operator: mode, setpoints, programs. Service: heating curve, limits. Factory: combustion control, drives.",
           "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling. On an InfoWIN Touch the checkbox costs about a third more requests. To look at or change values, “Open service and factory level” in the panel, tab “Maintenance”, is enough.",
           "writable_advanced": "Unchecked, these parameters are shown read-only.",
-          "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
           "kesselart": "Which boiler symbol the plant diagram shows. Affects the drawing only – no entity, no value changes.",
           "kesselwert": "Which second value is shown at the boiler. The ember bed still follows the output; if none is reported it falls back to the combustion chamber temperature.",
           "modulpumpe": "Only with the tick does the module's pump appear in the diagram. The module reports a speed even when nothing is wired to it; the module itself and its lamps are shown either way.",
@@ -344,12 +337,12 @@
           "lon_grundumfang": "Reads pump, mixing valve and the core boiler values from the bus where the system does not provide them as data points; otherwise they are missing in the diagram. \"Read values from the LON bus\" does not need to be switched on for this. Where the data point exists, the data point applies.",
           "modbus": "With “Automatic”, HeatNexus reads some of the values via Modbus TCP as soon as the server on the InfoWIN Touch is running. This means each poll needs fewer requests via HTTP. In gentle mode, HeatNexus can therefore read the values more often. With “Off”, all values come via HTTP.",
           "modbus_laeuft": "HeatNexus reads some of the values via Modbus TCP, port {port}. This means each poll needs fewer requests via HTTP. In gentle mode, HeatNexus can therefore read the values more often. With “Off”, all values come via HTTP.",
-          "modbus_zugang": "With the selected access, HeatNexus cannot read whether Modbus TCP is running on the InfoWIN Touch. All values come via HTTP.",
+          "modbus_zugang": "With the stored login, HeatNexus cannot read whether Modbus TCP is running on the InfoWIN Touch. All values come via HTTP.",
           "modbus_server_aus": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP. HeatNexus detects this within an hour.",
           "modbus_server_aus_ohne_register": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP and then choose “Initialise register mapping” once. HeatNexus detects this within an hour.",
           "modbus_ohne_register": "Modbus TCP is switched on but has no registers yet. On the InfoWIN Touch, choose “Initialise register mapping” once under Basic settings → Modbus TCP. The Touch then reassigns all registers. Other devices that already read via Modbus must be set up again afterwards. HeatNexus detects the registers within an hour.",
           "modbus_port_zu": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port in the options.",
-          "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the options, enter the port that the router forwards for Modbus TCP.",
+          "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the settings, enter the port that the router forwards for Modbus TCP.",
           "modbus_port": "Leave empty to use the port reported by the InfoWIN Touch. You only need your own port if a router forwards it.",
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Custom”, pressing OK opens a second step listing the individual values.",
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
@@ -381,15 +374,15 @@
           "label": "Controller name",
           "host": "Controller IP address",
           "port": "Port",
-          "username": "Access",
+          "username": "User name",
           "password": "Password"
         },
         "data_description": {
-          "username": "Out of the box the system knows \"USER\" and \"Service\". \"Service\" also delivers the specialist parameters.",
+          "username": "Only change this if a different name is set on the controller.",
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the IP address is used.",
           "host": "HeatNexus queries the new controller at this address on the home network.",
           "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
-          "password": "The password belongs to the selected account. HeatNexus sends it only to this controller."
+          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). HeatNexus sends the password only to this controller."
         }
       },
       "steuerung_entfernen": {
@@ -414,7 +407,7 @@
       },
       "steuerung_entfernen_bestaetigen": {
         "title": "Remove controller",
-        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities and history\n- Automations: {automatiken}\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
+        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities\n- Automations: {automatiken}\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
         "data": {
           "verstanden": "I understand and want to remove the controller"
         },
@@ -424,7 +417,7 @@
       },
       "steuerung_entfernen_automatik": {
         "title": "Remove controller",
-        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities and history\n- Automations: {automatiken}. Their interventions on the controller are reverted.\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
+        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities\n- Automations: {automatiken}. Their interventions on the controller are reverted.\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
         "data": {
           "verstanden": "I understand and want to remove the controller"
         },
@@ -440,7 +433,7 @@
       "cannot_connect": "No response from {adresse}.",
       "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
-      "invalid_auth": "Login rejected - check the password",
+      "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "ungueltige_adresse": "This address is invalid.",
       "ungueltiger_port": "The port must be between 1 and 65535."
@@ -448,10 +441,25 @@
     "abort": {
       "steuerung_hinzugefuegt": "The controller has been added. HeatNexus reloads and reads it in.",
       "steuerung_entfernt": "The controller has been removed. HeatNexus reloads.",
-      "letzte_steuerung": "The last controller cannot be removed. To remove the whole heating system, delete the entry."
+      "letzte_steuerung": "The last controller cannot be removed. To remove the whole heating system, delete the entry.",
+      "steuerung_fehlt": "This controller is no longer part of this heating system, or its address has changed. HeatNexus removed nothing.",
+      "steuerung_nicht_zuzuordnen": "HeatNexus cannot tell at the moment which devices belong to this controller and removed nothing. Please try again once the controllers can be reached."
     }
   },
   "selector": {
+    "einstellungen": {
+      "options": {
+        "umfang": "Range of values"
+      }
+    },
+    "umfang": {
+      "options": {
+        "alltag": "For everyday use",
+        "fachparameter": "Also expert parameters",
+        "herstellerparameter": "Also manufacturer parameters",
+        "individuell": "Custom selection"
+      }
+    },
     "levels": {
       "options": {
         "info": "Info level (readings)",
@@ -526,16 +534,6 @@
         "individuell": "Custom – continue to individual selection"
       }
     },
-    "abruf": {
-      "options": {
-        "schongang_7": "Gentle mode, 7 days",
-        "schongang_14": "Gentle mode, 14 days",
-        "schongang_30": "Gentle mode, 30 days",
-        "schongang_60": "Gentle mode, 60 days (recommended)",
-        "schongang_120": "Gentle mode, 120 days",
-        "standard": "Standard"
-      }
-    },
     "abruf_optionen": {
       "options": {
         "automatisch": "Automatic",
@@ -576,6 +574,18 @@
       "options": {
         "automatisch": "Automatic",
         "aus": "Off"
+      }
+    },
+    "strompreis_art": {
+      "options": {
+        "fest": "Fixed",
+        "entitaet": "Entity"
+      }
+    },
+    "strompreis_liefert": {
+      "options": {
+        "marktpreis": "Market price",
+        "endpreis": "Final price"
       }
     }
   },
@@ -1102,7 +1112,7 @@
     },
     "verbindung_ueberlastet": {
       "title": "{anlage}: controller overloaded",
-      "description": "The controller of **{anlage}** no longer answers all requests within the polling interval. The response time was recently {median} ms.\n\nIncrease the polling interval in the HeatNexus options. Also check whether a second program polls the same controller. This notice disappears once all values arrive again."
+      "description": "The controller of **{anlage}** no longer answers all requests within the polling interval. The response time was recently {median} ms.\n\nIncrease the polling interval in the HeatNexus settings. Also check whether a second program polls the same controller. This notice disappears once all values arrive again."
     },
     "verbindung_gestoert": {
       "title": "{anlage}: connection to controller disrupted",
@@ -1556,7 +1566,7 @@
         },
         "weekdays": {
           "name": "Weekdays",
-          "description": "Weekdays for the switching points (Mo Tu We Th Fr Sa Su or Mo Di Mi Do Fr Sa So). Default: daily."
+          "description": "Weekdays for the switching points (Mo Tu We Th Fr Sa Su or Mo Di Mi Do Fr Sa So). The other days stay as they are. Default: daily."
         },
         "blocks": {
           "name": "Blocks (advanced)",
@@ -1580,7 +1590,7 @@
     },
     "stoerung_zuruecksetzen": {
       "name": "Reset fault at the boiler",
-      "description": "Resets a present fault at the boiler. Controllers from version 2 clear it with this. “Allow resetting faults at the boiler” must be switched on in the options.",
+      "description": "Resets a present fault at the boiler. Controllers from version 2 clear it with this. “Allow resetting faults at the boiler” must be switched on in the settings.",
       "fields": {
         "eintrag": {
           "name": "Entry",

@@ -31,6 +31,7 @@ from .steuerung import (
     ladeteil,
     warmwasser_bedienung,
     warmwasser_rueckfrage,
+    warmwasser_sperre,
     ww_ausloeser,
 )
 from .suche import eintrag_suchen, erster, kennung_suchen
@@ -128,6 +129,7 @@ def heizkreise(anlage: dict[str, Any]) -> list[dict[str, Any]]:
                 "titel": teil["name"],
                 "vorlauf": vorlauf["entity_id"] if vorlauf else None,
                 "geraet": teil["id"],
+                "warmwasser_sperre": warmwasser_sperre(teil),
             }
         )
     return zeilen

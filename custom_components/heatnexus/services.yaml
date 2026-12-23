@@ -88,7 +88,7 @@ stoerung_zuruecksetzen:
   name: Störung am Kessel zurücksetzen
   description: >-
     Setzt eine anliegende Störung am Kessel zurück. Steuerungen ab Fassung 2
-    heben sie damit auf. Dafür muss in den Optionen „Störungen am Kessel
+    heben sie damit auf. Dafür muss in den Einstellungen „Störungen am Kessel
     zurücksetzen erlauben“ eingeschaltet sein.
   target:
     entity:
@@ -173,7 +173,8 @@ set_time_program:
       name: Wochentage
       description: >-
         Wochentage für die Schaltpunkte (Mo Di Mi Do Fr Sa So oder
-        Mo Tu We Th Fr Sa Su). Standard: täglich.
+        Mo Tu We Th Fr Sa Su). Die übrigen Tage bleiben, wie sie sind.
+        Standard: täglich.
       example: '["Mo", "Di", "Mi", "Do", "Fr"]'
       selector:
         object:

@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 from datetime import date as dt_date
 from datetime import time as dt_time
+from datetime import timedelta
 
 import pytest
 
@@ -51,6 +52,9 @@ class FakeClient:
 
     def climate_oids(self, prefix: str) -> list[str]:
         return [f"{prefix}/1/1/0"]
+
+    def leseabstand(self, oid: str) -> timedelta:
+        return timedelta(minutes=1)
 
     def register_poll_oid(self, oid: str) -> None:
         self.angemeldet.append(oid)
@@ -956,6 +960,31 @@ async def test_die_betriebswahl_des_kessels_zeigt_das_geschriebene_bis_zum_ablau
 
     monkeypatch.setattr(select, "VORMERK_MAX_ALTER_S", 0)
     assert entitaet.current_option == "EIN"
+
+
+@pytest.mark.parametrize("plattform", ["select", "switch"])
+async def test_nach_abgelehntem_schreiben_gilt_weiter_die_betriebsart(
+    schalter_modul, monkeypatch, plattform
+):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    async def ablehnen(_oid, _wert):
+        raise WindhagerWriteError
+
+    werte = {KESSEL: "0", BETRIEBSART: "5"}
+    if plattform == "select":
+        entitaet, koordinator = _kesselwahl(werte)
+        schreiben = entitaet.async_select_option("Handbetrieb")
+    else:
+        entitaet, koordinator = _kesselschalter(schalter_modul, werte)
+        schreiben = entitaet.async_turn_on()
+    monkeypatch.setattr(koordinator.client, "update", ablehnen)
+    with pytest.raises(WindhagerWriteError):
+        await schreiben
+    if plattform == "select":
+        assert entitaet.current_option == "EIN"
+    else:
+        assert entitaet.is_on is True
 
 
 @pytest.mark.parametrize(("bekannt", "erwartet"), [(True, [BETRIEBSART]), (False, [])])

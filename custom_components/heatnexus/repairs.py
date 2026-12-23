@@ -19,6 +19,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # Hinweise, deren Kennung auf `<präfix>_<entry_id>_<adresse>` endet.
 ADRESSHINWEISE = (
+    "energy_pilot_gescheitert",
+    "moduluhren",
     "nicht_erreichbar",
     "protokoll",
     "protokoll_dringend",
@@ -85,7 +87,8 @@ class VerwaisteFlow(RepairsFlow):
     async def async_step_loeschen(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         if (bestand := self._bestand()) is None:
             return self.async_abort(reason="nicht_geladen")
-        verwaiste.entfernen(self.hass, *bestand)
+        # Löschen lässt sich nicht zurücknehmen: nur, was der Dialog gezeigt hat.
+        verwaiste.entfernen(self.hass, *bestand, nur=self._gezeigt)
         return self.async_create_entry(title="", data={})
 
     async def async_step_behalten(self, user_input: dict[str, Any] | None = None) -> FlowResult:

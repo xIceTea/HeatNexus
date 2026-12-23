@@ -9,13 +9,15 @@ import { GRUPPEN_MAX, KACHELN_BREIT_MAX } from "../ordnung.js";
 import { ZUSTAENDE, zahl } from "./automatik.js";
 import { NACHT_HINWEIS_K, nachtlage } from "./befundkachel.js";
 import { strichAnbringen } from "./befundstrich.js";
-import { kalenderdatumText } from "./zeit.js";
+import { kalenderdatumText, kurzdatumText } from "./zeit.js";
 
 const NS = "http://www.w3.org/2000/svg";
 // So alt darf der Stand werden, solange der Reiter offen ist; danach lädt er neu.
 const BEFUND_TAKT_MS = 5 * 60 * 1000;
 // Ändert sich ein Sensor der Pflege, hat der Server nach einer Quittung neu gerechnet; kurz danach lädt der Stand.
 const BEFUND_NACHLADEN_MS = 1500;
+// So lange wartet das Panel nach einem misslungenen Laden bis zum nächsten Versuch.
+const BEFUND_NEUVERSUCH_MS = 30 * 1000;
 // Im Sparbestand abgewählt: Die Werte fehlen, also steht statt leerer Kacheln der Weg zurück.
 const T_SPARBESTAND = "Die Auswertung ist im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lässt sie sich wieder anwählen.";
 
@@ -28,11 +30,6 @@ function knoten(tag, klasse, text) {
 
 // Diese Kacheln sind ab Werk breit, bis der Nutzer sie schmal stellt.
 const AB_WERK_BREIT = ["laufzeit"];
-
-/** „2026-10-01“ wird „01.10.“ */
-function kurzdatum(datum) {
-  return `${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
-}
 
 function ikone(symbol) {
   const el = document.createElement("ha-icon");
@@ -73,6 +70,7 @@ const TITEL = {
   wp_volumenstrom: "Volumenstrom unter Minimum",
   wp_eheizung: "E-Heizung in 24 Stunden",
   pufferlage: "Abstand zur Anforderung",
+  strompreis: "Strompreis",
 };
 
 const HILFE_ABGAS =
@@ -99,6 +97,9 @@ const HILFE_LAUFZEIT =
 
 const HILFE_LAUFLISTE =
   "Hier stehen die Brennerläufe mit Dauer und, soweit bekannt, dem Grund für das Ende. An der BioWIN 2 ist ein Lauf gelb, der ohne bekannten Grund unter 60 Minuten dauerte. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
+
+const HILFE_MINDESTTEMPERATUR =
+  "Ein Hinweis erscheint auch, wenn der Kessel bei einem Brennerlauf lange nahe seiner Mindesttemperatur bleibt. Dauert das an, meldet die Steuerung „Kessel-Minimaltemperatur wird nicht erreicht“.";
 
 const HILFE_VERDAMPFER =
   "Der Tag, an dem der Verdampfer zuletzt gereinigt wurde. Die Steuerung meldet dazu keinen Termin, deshalb trägst du ihn selbst ein. Laut Windhager setzen Laub und Schmutz die Lamellen zu. Die Auswertung vergleicht den Gütegrad der Wärmepumpe mit den ersten Tagen nach der Reinigung.";
@@ -154,8 +155,8 @@ const HILFE_BEOBACHTUNG =
   "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten. Oben stehen die Kennwerte mit Hinweis; ein Tipp führt zur Kachel. Mit dem Auge blendest du einen Hinweis für dich aus.";
 
 // Welcher Abschnitt des Servers in welcher Gruppe steht, und wie die Gruppe heißt.
-const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", puffer: "puffer", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff" };
-const GRUPPENTITEL = { heizkreis: "Heizkreis", kessel: "Kessel", puffer: "Puffer", waermepumpe: "Wärmepumpe", pflege: "Pflege", brennstoff: "Brennstoff" };
+const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", puffer: "puffer", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff", strom: "strom" };
+const GRUPPENTITEL = { heizkreis: "Heizkreis", kessel: "Kessel", puffer: "Puffer", waermepumpe: "Wärmepumpe", pflege: "Pflege", brennstoff: "Brennstoff", strom: "Strom" };
 // Gruppen des Reiters Auswertung; Pflege und Brennstoff stehen im Reiter Wartung.
 const AUSWERTUNG = ["heizkreis", "kessel", "puffer", "waermepumpe"];
 // Reiter, die Kacheln aus dem Stand der Auswertung zeigen und nach dem Laden neu entstehen.
@@ -182,8 +183,10 @@ export const BefundMixin = (Basis) =>
         })
         .catch((err) => {
           console.warn("HeatNexus: Befund konnte nicht geladen werden", err);
-          this._befund = {};
+          // Der letzte Stand bleibt stehen; ohne ihn fände auch das Beobachten der Pflege nichts mehr.
+          this._befund = vorher || {};
           this._befundZeit = Date.now();
+          this._befundSpaeter(BEFUND_NEUVERSUCH_MS);
         })
         .finally(() => {
           this._befundLaeuft = null;
@@ -197,6 +200,12 @@ export const BefundMixin = (Basis) =>
             this._automatikNeuZeichnen();
           }
         });
+    }
+
+    /** Den Stand nach einer Pause neu laden; ein wartender Auftrag genügt, ein abgebautes Panel braucht keinen. */
+    _befundSpaeter(ms) {
+      if (this._abgebaut || this._zeitgeberListe.has(this._befundNachladen)) return;
+      this._befundNachladen = this._zeitgeber(() => this._befundLaden(), ms);
     }
 
     /** Die Sensoren der Pflege im geladenen Stand, je mit ihrer Eingabe. */
@@ -216,7 +225,7 @@ export const BefundMixin = (Basis) =>
       if (!this._befund || this._zeitgeberListe.has(this._befundNachladen) || alt.states === neu.states) return;
       const zustand = (states, kennung) => ((states || {})[kennung] || {}).state;
       const geaendert = this._befundPflegeEntitaeten().some((kennung) => zustand(alt.states, kennung) !== zustand(neu.states, kennung));
-      if (geaendert) this._befundNachladen = this._zeitgeber(() => this._befundLaden(), BEFUND_NACHLADEN_MS);
+      if (geaendert) this._befundSpaeter(BEFUND_NACHLADEN_MS);
     }
 
     /** Ob außer dem Fenster eines Kennwerts noch ein Dialog offen ist. */
@@ -230,6 +239,11 @@ export const BefundMixin = (Basis) =>
       return this._dezimal(Number.isInteger(Number(wert)) ? zahl(wert, 0) : zahl(wert, stellen));
     }
 
+    /** Tag und Monat in der Sprache des Panels. */
+    _kurzdatum(datum) {
+      return kurzdatumText(datum, this._hass, this._panelSprache());
+    }
+
     /** Eine Pflege, deren Betriebsstunden HeatNexus selbst zählt; ohne Rest kennt nur die Eingabe sie. */
     _befundNachLaufzeit(b) {
       return Boolean((b.angaben || {}).laufzeit || (b.eingabe || {}).rest);
@@ -240,10 +254,12 @@ export const BefundMixin = (Basis) =>
     }
 
     _befundHilfe(b) {
+      if (b.art === "strompreis") return this._spHilfe(b);
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
       const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
-      const hilfe = texte.filter(Boolean).map((text) => this._t(text)).join(" ");
       const einstellungen = (b.vergleich || {}).einstellungen || [];
+      if (b.art === "kesseltemperatur" && einstellungen.length) texte.push(HILFE_MINDESTTEMPERATUR);
+      const hilfe = texte.filter(Boolean).map((text) => this._t(text)).join(" ");
       if (!hilfe || !einstellungen.length) return hilfe;
       const liste = einstellungen.map(([name, wert, einheit]) => `${name} ${this._befundZahl(wert)}${einheit ? `\u202f${einheit}` : ""}`).join(", ");
       return `${hilfe} ${this._tMit("Eingestellt an der Steuerung: {liste}.", { liste })}`;
@@ -371,9 +387,11 @@ export const BefundMixin = (Basis) =>
       const stand = anlage ? this._befundStand(anlage) : this._befundGesamt();
       if (!stand) return [];
       const gruppen = this._befundGruppen(stand.abschnitte, AUSWERTUNG);
-      if (!gruppen.length) return [];
+      const preise = this._spKarten(anlage);
+      if (!gruppen.length) return preise;
       return [
         { id: "befund-lage", titel: "Auswertung", knoten: this._befundKarte(stand.lage, gruppen), breite: 2, voll: true },
+        ...preise,
         { id: "befund-aenderungen", titel: "An der Anlage geändert", knoten: this._aenderungskarte(anlage), breite: 2 },
       ];
     }
@@ -389,7 +407,7 @@ export const BefundMixin = (Basis) =>
       const karte = this._karte(this._t("Auswertung"), this._t(HILFE_BEOBACHTUNG));
       karte.classList.add("befund-karte", "mit-seit");
       const kopf = karte.querySelector(".kartenkopf");
-      const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: lage.seit.split("-").reverse().join(".") }) : this._t("Sammelt seit dem Start");
+      const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: kalenderdatumText(lage.seit, this._hass, this._panelSprache()) }) : this._t("Sammelt seit dem Start");
       const hilfe = kopf.querySelector(".fragezeichen");
       // Ausgeblendete Gruppen zählen nicht mit; beim Bearbeiten stehen sie blass an ihrem Platz.
       const versteckt = this._befundGruppenVersteckt();
@@ -591,7 +609,7 @@ export const BefundMixin = (Basis) =>
       if (!gruppe || !gruppe.stellen.length) return null;
       const kachel = knoten("div", "automatik-wert breit befund-kompakt");
       const kopf = knoten("div", "befund-kompakt-kopf");
-      const seit = stand.lage.seit ? this._tMit("Daten seit {datum}", { datum: stand.lage.seit.split("-").reverse().join(".") }) : "";
+      const seit = stand.lage.seit ? this._tMit("Daten seit {datum}", { datum: kalenderdatumText(stand.lage.seit, this._hass, this._panelSprache()) }) : "";
       const alle = knoten("button", "befund-sprung", this._t("Alle Kennwerte"));
       alle.type = "button";
       alle.addEventListener("click", () => this._befundOeffnen());
@@ -691,6 +709,7 @@ export const BefundMixin = (Basis) =>
         if (a.anteil_kurz === null || a.anteil_kurz === undefined) return this._tMit("je Start · {n} Starts am Tag", { n });
         return this._tMit("je Start · {n} Starts am Tag · {p}\u202f% der Läufe unter der Minimalen Laufzeit", { n, p: this._befundZahl(a.anteil_kurz * 100, 0) });
       }
+      if (b.art === "kesseltemperatur" && a.kalt) return this._tMit("zuletzt {n}\u202fmin nahe der Mindesttemperatur", { n: this._befundZahl(a.kalt[1], 0) });
       return this._t(
         {
           waermespeicher: "Zeitkonstante",
@@ -727,6 +746,7 @@ export const BefundMixin = (Basis) =>
         [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(w) })],
         [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)}\u202fkWh`],
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
+        [b.art === "kesseltemperatur" ? a.kalt : null, "Nahe der Mindesttemperatur", ([tag, n]) => this._tMit("{n}\u202fmin am {datum}", { n: this._befundZahl(n, 0), datum: kalenderdatumText(tag, this._hass, this._panelSprache()) })],
         ...this._befundLaufzeilen(b),
         ...this._befundWirkungszeilen(b),
         [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],
@@ -913,16 +933,16 @@ export const BefundMixin = (Basis) =>
       if (b.art === "raeume" && Object.keys(a.je_raum || {}).length > 1) return this._bildRaeume(a.je_raum);
       if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
       if (b.art === "vorlauf" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
+        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: this._kurzdatum(d), h: n }), { einheit: "h" });
       }
       if (b.art === "laufzeit" && (lang(a.je_tag) || ((a.je_tag || []).length && this._laufzeilen(b).length))) {
-        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
+        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: this._kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
       }
       if (b.art === "abgas" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert}\u202fK wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
+        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert}\u202fK wärmer als das Kesselwasser", { datum: this._kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
       }
       if (b.art === "arbeitszahl" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g}\u202f%", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
+        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g}\u202f%", { datum: this._kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
       }
       if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte, b.quelle);
       return null;
@@ -1055,7 +1075,7 @@ export const BefundMixin = (Basis) =>
         svg("text", { x: 26, y: y(0) + 4, "text-anchor": "end" }, this._t("Ziel"))
       );
       naechte.forEach(([datum, wert], i) => {
-        const text = this._tMit("{datum}: {wert}\u202fK", { datum: kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
+        const text = this._tMit("{datum}: {wert}\u202fK", { datum: this._kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
         s.appendChild(this._befundPunkt(feld, x(i), y(wert), `punkt ${nachtlage(wert)}`, text));
       });
       return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);

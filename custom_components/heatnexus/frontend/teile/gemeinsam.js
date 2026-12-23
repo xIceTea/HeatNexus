@@ -43,7 +43,9 @@ export const GemeinsamMixin = (Basis) =>
           if (erste.anlage) this._anlageMarkieren(erste.knoten, erste.anlage);
           return { ...erste, titel: [erste.anlage, this._t(erste.titel || "")].filter(Boolean).join(" · ") };
         }
-        const karte = this._karte(erste.titel);
+        // Eine Karte mit eigener Erklärung nennt sie auch verschmolzen; sonst gilt die zum Titel.
+        const hilfe = gleiche.map((teil) => teil.hilfe).find(Boolean);
+        const karte = this._karte(erste.titel, hilfe ? this._t(hilfe) : undefined);
         karte.classList.add("verschmolzen");
         gleiche.forEach((teil) => {
           if (teil.anlage) this._anlageMarkieren(teil.knoten, teil.anlage, true);

@@ -32,13 +32,23 @@ blueprint:
       name: Zustände, die als Stillstand gelten
       description: >
         Genau so schreiben, wie der Sensor sie anzeigt. Die Vorgabe deckt die
-        Ruhephasen des Kessels ab. Für einen Heizkreis genügt *Standby*.
+        Ruhephasen des Kessels auf Deutsch, Englisch und Niederländisch ab. Für
+        einen Heizkreis genügt *Standby*.
       default:
         - Standby
         - Standby Sperrzeit
         - Brenner AUS
         - Brenner gesperrt
         - Gerät gesperrt
+        - Stand-by
+        - Stand-by off period
+        - Burner OFF
+        - Burner locked
+        - Device locked
+        - Standby blokkeertijd
+        - Brander UIT
+        - Brander vergrendeld
+        - Apparaat vergrendeld
       selector:
         text:
           multiple: true

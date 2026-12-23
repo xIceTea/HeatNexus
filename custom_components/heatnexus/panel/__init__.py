@@ -53,7 +53,6 @@ from ..const import (
     CONF_SYSTEMS,
     DOMAIN,
     ECO_TEMP_STANDARD,
-    OVERRIDE_DURATION_MIN,
     PANEL_TITEL,
     PANEL_URL,
     UEBERSTEUERUNG_DAUER_STANDARD,
@@ -67,6 +66,7 @@ from ..dashboard.anlagen import (
     woerterbuch_der_anlage,
 )
 from ..ebene_auf_zeit import async_register_ebene_auf_zeit, oeffnungen_heute
+from ..einstellungen_befehle import async_register_einstellungen
 from ..entity import steuerung_kennung
 from ..formulare import uebersteuerung_gespeichert
 from ..registrierung import geraet_suchen
@@ -202,10 +202,22 @@ def _ohne_hilfe(anlage: dict[str, Any]) -> None:
         eintrag.pop("hilfe", None)
     for kreis in steuerung.get("heizkreise") or []:
         kreis.pop("betriebswahl_hilfe", None)
+    for puffer in steuerung.get("puffer") or []:
+        puffer.pop("betriebswahl_hilfe", None)
+    for pumpe in steuerung.get("waermepumpen") or []:
+        pumpe.pop("silentmode_hilfe", None)
     if steuerung.get("lagerraum"):
         steuerung["lagerraum"].pop("hilfe", None)
-    if (wasser := steuerung.get("warmwasser")) and wasser.get("taste"):
-        wasser["taste"].pop("hilfe", None)
+    if wasser := steuerung.get("warmwasser"):
+        wasser.pop("betriebswahl_hilfe", None)
+        (wasser.get("taste") or {}).pop("hilfe", None)
+
+
+def _eingeschaltet(register: er.EntityRegistry, domaene: str, kennung: str) -> str | None:
+    """Die Entität zur Kennung; abgeschaltet hat sie keinen Zustand, und die Zeile zeigte einen falschen."""
+    entity_id = register.async_get_entity_id(domaene, DOMAIN, kennung)
+    eintrag = register.async_get(entity_id) if entity_id else None
+    return entity_id if eintrag and eintrag.disabled_by is None else None
 
 
 def _automatik_kennung(hass: HomeAssistant, geraet_id: str, art: str, domaene: str) -> str | None:
@@ -214,7 +226,7 @@ def _automatik_kennung(hass: HomeAssistant, geraet_id: str, art: str, domaene: s
     register = er.async_get(hass)
     for bereich, wert in geraet.identifiers if geraet else ():
         if bereich == DOMAIN and (
-            entity_id := register.async_get_entity_id(domaene, DOMAIN, automatik_kennung(wert, art))
+            entity_id := _eingeschaltet(register, domaene, automatik_kennung(wert, art))
         ):
             return entity_id
     return None
@@ -238,9 +250,7 @@ def _automatik_zuordnen(
     automatik = (
         eintrag
         and any(kreis["automatik"] for kreis in kreise)
-        and er.async_get(hass).async_get_entity_id(
-            "sensor", DOMAIN, system_unique_id(eintrag, "status")
-        )
+        and _eingeschaltet(er.async_get(hass), "sensor", system_unique_id(eintrag, "status"))
     )
     nutzdaten["regelung"] = abschliessen(nutzdaten.get("regelung"), automatik or None)
 
@@ -272,8 +282,6 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
     gemeinsame_daten = {
         # Eco und Comfort gelten für alle Anlagen gemeinsam.
         "uebersteuerung": _uebersteuerung(hass),
-        # Wie lange „−“ und „+“ am Heizkreis gelten, in Minuten.
-        "sollwert_dauer": OVERRIDE_DURATION_MIN,
         # Die Außentemperatur der Ansicht „Alle". Dort steht keine einzelne
         # Anlage im Vordergrund, also gilt die gewählte Entität – und nur dort.
         "aussentemperatur": aussen,
@@ -332,6 +340,7 @@ async def _async_setup_panel(hass: HomeAssistant, version: str = "") -> None:
     async_register_befund(hass)
     async_register_ebene_auf_zeit(hass)
     async_register_sparbestand(hass)
+    async_register_einstellungen(hass)
 
     if not anlagen_lesen(hass):
         return
@@ -353,6 +362,8 @@ async def _async_setup_panel(hass: HomeAssistant, version: str = "") -> None:
             },
         },
         require_admin=False,
+        # Das Zahnrad am Eintrag öffnet damit das Panel; ohne Panel bleibt es beim Dialog.
+        config_panel_domain=DOMAIN,
         update=True,
     )
     hass.data[f"{DOMAIN}_panel"] = True

@@ -44,6 +44,7 @@ export const ZEILEN = `
   .status-zeile:last-child { border-bottom: none; }
   /* Über einer Abschnittskopfzeile zieht die Kopfzeile die Linie; transparent hält die Höhe. */
   .status-zeile:has(+ .status-abschnitt) { border-bottom-color: transparent; }
+  .status-zeile:has(+ .trenner) { border-bottom-color: transparent; }
   .status-zeile .titel {
     flex: 1; font-size: var(--hn-schrift-14); min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -58,7 +59,7 @@ export const ZEILEN = `
   }
   /* In der Regelung bleibt der Name ganz; ein langer Wert bricht um. */
   .status-zeile.umbruch .titel { flex: none; }
-  .status-zeile.umbruch .wert { flex: 1; max-width: none; white-space: normal; }
+  .status-zeile.umbruch .wert { flex: 1; max-width: none; white-space: pre-line; }
   /* Tabelle: Name links, Zahlen rechts und in gleicher Breite, die Summe unter einer Linie. */
   .tabelle {
     width: 100%; border-collapse: collapse;

@@ -33,15 +33,26 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
 - BioWIN: Ein Sensor nennt an der BioWIN 2 den Tag der nächsten Ascheaustragung.
 - BioWIN, PuroWIN: Der Wartungstermin liegt spätestens zwölf Monate nach der letzten Wartung.
-- BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn die Freigabezeit die Zuführung zu lange sperrt.
+- BioWIN, PuroWIN: Ein Hinweis erscheint, wenn der Kessel lange nahe der Mindesttemperatur bleibt (ab BioWIN 2).
 - PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
 
 **Oberfläche**
+- Hilfe: Die Suche findet Erklärungen auch über Alltagswörter wie „Urlaub“ oder „duschen“.
 - Wartung: Die Karte „Zu tun“ nennt fällige Pflege, Meldungen und knappen Vorrat mit Taste.
 - Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
-- Übersicht: Die Karte „Meldungen“ zeigt nur Anliegendes; der Verlauf steht in der Wartung.
+- Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
+- Steuerung: Die Warmwasserkarte zeigt die Betriebswahl eines eigenen Warmwassermoduls.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
+- Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
+- Unter „Einstellungen“ lassen sich Adresse und Passwort ändern, Steuerungen hinzufügen und entfernen.
+- Wärmequellen wie Solar oder Ofen lassen sich auf der Seite „Einstellungen“ verwalten.
+- Das Zahnrad am Eintrag in Home Assistant öffnet die Seite „Einstellungen“ im Panel.
+- Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang der Werte und Abruf.
+- Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
+- Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
+- Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
+- AeroWIN, BioWIN: Die Karte „Strompreis“ zeigt günstige Stunden, am Hybridmanager gegen Pellets verglichen.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.
@@ -58,16 +69,22 @@ wenn dort Vorabversionen zugelassen sind.
 - Ohne Puffer beginnen „Nur Warmwasser“, Heizpause und starke Absenkung erst nach dem Brennerlauf.
 
 **Einrichtung**
+- Die Einrichtung fragt nur Adresse und Passwort. Am Ende steht, was HeatNexus gewählt hat.
+- Vorgegebene Namen einer neuen Einrichtung stehen in der Sprache von Home Assistant.
+- Das Dashboard „Heizung“ ist nach einer neuen Einrichtung aus. Bestehende Einträge ändern sich nicht.
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
+- Zurück auf „Für den Alltag“ schaltet Fachparameter ab. Eigene Namen bleiben erhalten.
 
 **Oberfläche**
-- An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
+- Einstellwerte haben große Tasten „−“ und „+“ links und rechts vom Wert.
 - BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
 - Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
+- Die Hilfe warnt bei „Brenner sperren“ vor Frost und beim Handbetrieb vor zu heißem Vorlauf.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.
 - Wartung: Neben dem Termin einer Pflege steht der Rest in Stunden.
+- „Dashboard-Vorlage“ steht jetzt unter „Einstellungen“ im Bereich „Oberfläche“.
 - Wartung: Der Brennstoffverbrauch steht bei den Zählerständen, der Befüllgrad im Fenster des Vorrats.
 
 **Home Assistant**
@@ -83,21 +100,62 @@ wenn dort Vorabversionen zugelassen sind.
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
 - „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
+- Adaptive Heizkurve: Bleibt nur ein Thermostat gewählt, senkt sie den Raumsoll höchstens um 1 K.
+- Ist der Sensor der Automatik abgeschaltet, nennt die Übersicht keinen Zustand mehr dafür.
 
 **Auswertung**
+- Nach einem Ladefehler bleiben die Kacheln stehen, und der Stand lädt kurz darauf neu.
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
+- „Laufzeit“ und „Laufzeit heute“ zählen einen Ausfall der Verbindung nicht mehr mit.
+- Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
+- Auf Englisch und Niederländisch steht das Datum in der Reihenfolge der Sprache.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
+- BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
+
+**Einrichtung**
+- Eine neue Wärmequelle übernimmt Namen und Bereich einer entfernten nicht mehr.
+- Beim Ändern einer Wärmequelle bleiben geleerte Felder leer.
+- „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
+- Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
+- Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
+- Im Systemstatus steht jeder Heizkreis in einer eigenen Zeile.
+- Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
+- Ausschalten am Thermostat und eine neue Betriebswahl beenden auch eine laufende Vorgabe.
+- Vorleseprogramme nennen den Namen der Auswahlfelder in Steuerung und Automatik.
+- Automatik: Die vorhergesagten Temperaturen im Tagesverlauf sind im hellen Design besser lesbar.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+- Steuerung: Der Heizkreis nennt das Zeitprogramm, das in der Betriebswahl gewählt ist.
+- Steuerung: Bei Warmwasser steht auch auf Englisch das WW-Programm statt der Zirkulation.
+- Steuerung: Die Warmwasserkarte zeigt den Sollwert des Heizkreises, an dem der Speicher hängt.
+- Steuerung: Gleichnamige Tasten zweier Kessel nennen den Anlagenteil.
+- Ohne Erklärungen verschwindet auch das „?“ an Puffer und Silentmode.
+- Die Anordnung bleibt gespeichert, wenn sich zwei Reiter kurz nacheinander ändern.
+- Die Anordnung bleibt auch erhalten, wenn zwei Geräte sie direkt nach dem Start ändern.
 - Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
 - Das „?“ lässt sich am Handy leichter treffen.
+- Der Reiter „Hilfe“ zeigt die Erklärungen auf Englisch und Niederländisch in der gewählten Sprache.
+- Der Reiter „Hilfe“ ordnet die Erklärungen in jeder Sprache alphabetisch.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
+- Ist die gewählte Außentemperatur abgeschaltet, zeigen Panel und Dashboard die der Anlage.
+- Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
+- Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
+- Dashboard: Der Karteneditor behält die Reihenfolge von Anlagenwerten und eigenen Sensoren.
+- Dashboard: Eine neue Schaubild-Karte bleibt nach dem Bearbeiten bei der ersten Anlage.
+- Dashboard: Die Kartenformulare stehen auch auf Englisch und Niederländisch.
+- Ein geleertes Zahlenfeld schreibt keine 0 mehr an die Anlage.
+- Lehnt die Anlage eine Zahl ab, zeigt das Feld gleich wieder den gültigen Wert.
+- Der Grund, warum sich eine Ladung nicht abbrechen lässt, steht in der gewählten Sprache.
+- Dashboard: Das Schaubild bleibt bei einem Ladefehler stehen und lädt kurz darauf neu.
+- „Meldungen“ zeigt ohne Verbindung zur Steuerung nicht mehr „Keine Störung“.
+- Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
 
 **Kessel**
+- BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).
 - Rückfrage und Hilfe warnen: Bei ausgeschaltetem Kessel ist der Frostschutz nicht aktiv.
 - Die Hilfe sagt nicht mehr, jede Bestätigungstaste betreffe nur ihren eigenen Zähler.
@@ -110,13 +168,42 @@ wenn dort Vorabversionen zugelassen sind.
 - „Meldungen leeren“ löscht auch die übrigen Einträge, wenn die Steuerung einen ablehnt.
 - Aktionen in der Meldungsliste melden eine fehlende Verbindung in der Sprache des Nutzers.
 
+**Wärmepumpe**
+- AeroWIN: Ein Strompreis über dem Höchstwert der Anlage wird auf diesen gekürzt.
+- AeroWIN: Bei gleichem Strompreis zu jeder Stunde gilt der Tag nicht mehr als teuer.
+
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
+- InfoWIN Touch: Ein Ausfall der Weboberfläche fällt auch auf, wenn Modbus TCP weiter antwortet.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
+- Ein gespeichertes Zeitprogramm erscheint auch, wenn die erste Rückfrage an der Anlage scheitert.
+- Die Aktion „Zeitprogramm setzen“ lässt nicht genannte Wochentage unverändert.
+- Geänderte Werte und Zeitprogramme springen nicht mehr zurück, wenn gerade ein Abruf läuft.
+- Eine zurückgesetzte Störung erscheint nicht erneut, wenn gerade ein Abruf läuft.
+- Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
+- Zwei schnell aufeinanderfolgende Änderungen kommen in der richtigen Reihenfolge an der Anlage an.
+
+**Blueprints**
+- „Störung melden“ gibt keine Entwarnung, wenn nur die Verbindung zur Anlage abreißt.
+- „Heizkreis bei Abwesenheit absenken“ stellt auch nach einem Verbindungsausfall wieder zurück.
+- „Betriebsdauer erfassen“ erkennt den Stillstand auch auf Englisch und Niederländisch.
+
+**Diagnose**
+- Der Diagnose-Export nennt keine Personen aus der Automatik mehr.
 
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
+- „Löschen“ entfernt nur die Entitäten, die der Dialog aufgelistet hat.
+- Beim Entfernen einer Steuerung verschwinden auch die Hinweise zu Moduluhren und Energy Pilot.
+
+**Sonde**
+- Die Sonde schwärzt auch private IP-Adressen und MAC-Adressen anderer Geräte im Freitext.
+- Die Sonde schwärzt auch die Seriennummer des Geräts, IPv6-Adressen und Windows-Benutzernamen.
+- Die Sonde packt auch beim Aufruf mit `all` eine geschwärzte ZIP.
+- Die Sonde schwärzt nach einem Abbruch die bisher gelesenen Dateien.
+- Die Sonde liest weiter, wenn eine Ausgabedatei in Excel geöffnet ist.
+- Die Sonde packt das Gelesene, wenn die Steuerung mitten im Lauf nicht mehr antwortet.
 
 **Verbindung**
 - InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.

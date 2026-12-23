@@ -32,7 +32,7 @@ const T_MODBUS = {
   server_aus_ohne_register: t("Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde."),
   ohne_register: t("Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde."),
   port_zu: t("Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du in den Optionen ein."),
-  weiterleitung: t("Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Optionen den Port eintragen, den der Router für Modbus TCP weiterleitet."),
+  weiterleitung: t("Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Einstellungen den Port eintragen, den der Router für Modbus TCP weiterleitet."),
 };
 // Derselbe Grund kurz: im Kopf der zugeklappten Karte und als Wert der Zeile.
 const MODBUS_STAND = {
@@ -46,9 +46,7 @@ const T_AUSFALL = t("Ausfall, Abruf über HTTP");
 const T_FAELLIG = t("Neustart fällig");
 const T_DRINGEND_KURZ = t("Neustart dringend");
 
-// Ziele in Home Assistant: die Reparaturen und der Eintrag unter „Geräte & Dienste“, von dort die Optionen.
 const REPARATUREN = "/config/repairs";
-const eintragSeite = (eintrag) => `/config/integrations/integration/heatnexus#config_entry=${encodeURIComponent(eintrag)}`;
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -128,10 +126,14 @@ export const AbrufMixin = (Basis) =>
       link.addEventListener("click", (ereignis) => {
         if (ereignis.button || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) return;
         ereignis.preventDefault();
-        window.history.pushState(null, "", ziel);
-        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+        this._seiteWechseln(ziel);
       });
       return link;
+    }
+
+    _seiteWechseln(ziel) {
+      window.history.pushState(null, "", ziel);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
     }
 
     _abrufProfil(abruf) {
@@ -140,12 +142,16 @@ export const AbrufMixin = (Basis) =>
         wert = abruf.laufzeit_tage ? this._tMit("Schongang, {tage} Tage", { tage: abruf.laufzeit_tage }) : this._t("Schongang");
       }
       const zeile = this._abrufZeile(this._t("Profil"), wert);
-      const eintrag = abruf.optionen && abruf.optionen.eintrag;
-      // Optionen ändern nur Administratoren; für alle anderen bliebe der Weg ohne Ziel.
+      const { eintrag, schritt } = abruf.optionen || {};
+      // Einstellungen ändern nur Administratoren; für alle anderen bliebe der Weg ohne Ziel.
       if (eintrag && this._abrufDarf()) {
-        const link = this._abrufLink(this._t("Ändern"), eintragSeite(eintrag));
-        link.setAttribute("aria-label", this._t("Profil in den Optionen ändern"));
-        zeile.appendChild(link);
+        const taste = knoten("button", "ab-link", this._t("Ändern"));
+        taste.type = "button";
+        taste.setAttribute("aria-label", this._t("Profil in den Einstellungen ändern"));
+        // „anlage_1“ nennt die zweite Steuerung des Eintrags.
+        const stelle = Number(String(schritt || "").split("_")[1]) || 0;
+        taste.addEventListener("click", () => this._einstellungenOeffnen({ eintrag, stelle, bereich: "abruf" }));
+        zeile.appendChild(taste);
       }
       return zeile;
     }

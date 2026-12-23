@@ -1,10 +1,8 @@
-"""Frage nach dem Energy Pilot in der Einrichtung: liest nur, „Ja“ wirkt nach dem Laden."""
+"""Haken „Energy Pilot aktivieren“ in der Einrichtung: liest nur, der Haken wirkt nach dem Laden."""
 
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, patch
-
-import pytest
 
 from .conftest import ha_fehlt, requires_frontend, requires_ha, requires_moderne_ha
 from .test_einrichtung import AttrappenClient
@@ -27,8 +25,8 @@ MIT_WAERMEPUMPE = [
 OHNE_WAERMEPUMPE = [{"nodeId": 15, "neuronId": KENNUNG, "functions": []}]
 
 
-async def _bis_nach_scope(hass, struktur, energy_pilot: str | None):
-    """Bis hinter „Umfang“; `energy_pilot` ist der gelesene Wert von `60/5`."""
+async def _bis_fertig(hass, struktur, energy_pilot: str | None):
+    """Bis zum Abschluss; `energy_pilot` ist der Wert von `60/5` Energy Pilot aktivieren."""
     lesen = AsyncMock(return_value=energy_pilot)
     with (
         patch(
@@ -36,19 +34,13 @@ async def _bis_nach_scope(hass, struktur, energy_pilot: str | None):
             AsyncMock(return_value=struktur),
         ),
         patch("custom_components.heatnexus.config_flow.wert_lesen", lesen),
-        # Ohne Frage entsteht der Eintrag schon hier und lädt sofort.
-        patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
     ):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         ablauf = await hass.config_entries.flow.async_configure(
-            ablauf["flow_id"], {"name": "Haus", "count": 1}
-        )
-        ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"],
-            {"label": "Haus", "host": HOST, "username": "USER", "password": "geheim"},
+            {"host": HOST, "password": "geheim"},
         )
-        ablauf = await hass.config_entries.flow.async_configure(ablauf["flow_id"], {})
-        await hass.async_block_till_done()
+    assert (ablauf["type"], ablauf["step_id"]) == ("form", "fertig")
     return ablauf, lesen
 
 
@@ -66,55 +58,44 @@ async def _abschliessen(hass, ablauf, eingabe):
     return ablauf, angestossen
 
 
-async def test_ohne_waermepumpe_gibt_es_keinen_schritt(hass):
-    ablauf, lesen = await _bis_nach_scope(hass, OHNE_WAERMEPUMPE, "0")
-    assert ablauf["type"] == "create_entry"
+def _felder(ablauf) -> dict:
+    return {str(k): k for k in ablauf["data_schema"].schema}
+
+
+async def test_ohne_waermepumpe_gibt_es_keinen_haken(hass):
+    ablauf, lesen = await _bis_fertig(hass, OHNE_WAERMEPUMPE, "0")
+    assert not {"energy_pilot", "energy_pilot_aktiv"} & set(_felder(ablauf))
     lesen.assert_not_called()
 
 
-async def test_ohne_lesbares_60_5_gibt_es_keinen_schritt(hass):
-    ablauf, _lesen = await _bis_nach_scope(hass, MIT_WAERMEPUMPE, None)
-    assert ablauf["type"] == "create_entry"
+async def test_ohne_lesbares_60_5_gibt_es_keinen_haken(hass):
+    ablauf, _lesen = await _bis_fertig(hass, MIT_WAERMEPUMPE, None)
+    assert not {"energy_pilot", "energy_pilot_aktiv"} & set(_felder(ablauf))
 
 
 async def test_bei_aktivem_energy_pilot_steht_nur_der_hinweis(hass):
-    ablauf, lesen = await _bis_nach_scope(hass, MIT_WAERMEPUMPE, "1")
-    assert (ablauf["type"], ablauf["step_id"]) == ("form", "energy_pilot_aktiv")
-    assert list(ablauf["data_schema"].schema) == []
+    ablauf, lesen = await _bis_fertig(hass, MIT_WAERMEPUMPE, "1")
+    felder = _felder(ablauf)
+    assert "energy_pilot_aktiv" in felder and "energy_pilot" not in felder
     assert lesen.call_args.args[-1] == "/1/60/0/60/5/0"
     ablauf, angestossen = await _abschliessen(hass, ablauf, {})
     assert ablauf["type"] == "create_entry"
     assert angestossen == []
 
 
-async def test_nein_legt_den_eintrag_an_ohne_anstoss(hass):
-    ablauf, _lesen = await _bis_nach_scope(hass, MIT_WAERMEPUMPE, "0")
-    assert (ablauf["type"], ablauf["step_id"]) == ("form", "energy_pilot")
-    ablauf, angestossen = await _abschliessen(hass, ablauf, {"einschalten": False})
+async def test_ohne_haken_entsteht_der_eintrag_ohne_anstoss(hass):
+    ablauf, _lesen = await _bis_fertig(hass, MIT_WAERMEPUMPE, "0")
+    # Ab Werk aus: Wer nur absendet, schaltet die Wärmepumpe nicht um.
+    assert _felder(ablauf)["energy_pilot"].default() is False
+    ablauf, angestossen = await _abschliessen(hass, ablauf, {})
     assert ablauf["type"] == "create_entry"
     assert angestossen == []
 
 
-async def test_ja_stoesst_den_ablauf_erst_nach_dem_laden_an(hass):
-    """Die Einrichtung selbst schreibt nichts; sie liest nur `60/5`."""
-    ablauf, lesen = await _bis_nach_scope(hass, MIT_WAERMEPUMPE, "0")
+async def test_der_haken_stoesst_den_ablauf_erst_nach_dem_laden_an(hass):
+    """Die Einrichtung selbst schreibt nichts; sie liest nur `60/5` Energy Pilot aktivieren."""
+    ablauf, lesen = await _bis_fertig(hass, MIT_WAERMEPUMPE, "0")
     assert lesen.call_count == 1
-    ablauf, angestossen = await _abschliessen(hass, ablauf, {"einschalten": True})
+    ablauf, angestossen = await _abschliessen(hass, ablauf, {"energy_pilot": True})
     assert ablauf["type"] == "create_entry"
     assert angestossen == [(HOST, "/1/60/0", 1)]
-
-
-@pytest.mark.parametrize("schritt", ["energy_pilot", "energy_pilot_aktiv"])
-def test_die_schritte_stehen_in_jeder_sprache(schritt):
-    import json
-
-    from .conftest import COMPONENT_DIR
-
-    for datei in (
-        "strings.json",
-        "translations/de.json",
-        "translations/en.json",
-        "translations/nl.json",
-    ):
-        schritte = json.loads((COMPONENT_DIR / datei).read_text(encoding="utf-8"))["config"]["step"]
-        assert "{anlage}" in schritte[schritt]["description"], datei

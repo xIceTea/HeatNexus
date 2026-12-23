@@ -8,7 +8,8 @@ sortiert.
 **„Anmeldung abgelehnt"** — gefragt ist der Zugang der Weboberfläche der
 Anlage, nicht der eines Portals. Ab Werk sind das `USER` und `Service`, beide
 mit dem Passwort `123`. Wurde es einmal geändert, gilt das neue sofort auch
-hier — dann in Home Assistant über *Neu anmelden* nachziehen.
+hier — dann in Home Assistant über *Neu anmelden* nachziehen. HeatNexus versucht
+beide Namen. Lehnt die Steuerung beide ab, erscheint das Feld „Benutzername“.
 
 Wie man ein unbekanntes Passwort wiederfindet — am Gerät, in der
 Weboberfläche oder über Windhager Connect — steht mit allen Schritten unter
@@ -30,7 +31,7 @@ zu langsam — meist, weil parallel noch etwas anderes auf sie zugreift.
 **Erst die deaktivierten einblenden.** Die Serviceebene wird gelesen, ihre
 Entitäten entstehen aber deaktiviert. In der Geräteansicht steht dafür ein
 Filter *Deaktivierte Entitäten anzeigen*. Wer sie dauerhaft aktiv haben will,
-setzt in den Optionen den Haken *Service-/Werksebene sofort aktivieren*. Zum
+wählt in den Einstellungen unter „Werte“ den Umfang „Auch Fachparameter“. Zum
 Nachsehen genügt auch die [Menüansicht](#ebene-auf-zeit) im Panel.
 
 **Dann die Bedienebenen prüfen.** Die Werksebene ist ab Werk aus. Was in keiner
@@ -120,7 +121,7 @@ der Abstand zusätzlich an der gewählten Laufzeit bis zum Neustart-Hinweis.
 Wie oft welche Werte an der Reihe sind, zeigt die aufgeklappte Karte
 [„Abruf“](#abruf-im-reiter-wartung) im Reiter „Wartung“. Kürzere Abstände
 bringt das Profil „Standard“ oder, am Touch, eine kürzere Laufzeit; beides
-steht unter *Konfigurieren → Steuerung*. Werte, die in Home Assistant gestellt
+steht in den Einstellungen unter „Abruf“. Werte, die in Home Assistant gestellt
 werden, liest HeatNexus in jedem Profil sofort nach.
 
 ## Die Anzeige des InfoWIN Touch bleibt schwarz
@@ -136,10 +137,12 @@ planen lässt, steht unter [InfoWIN Touch](#infowin-touch).
 
 ## Dashboard oder Oberfläche fehlen
 
-Beide sind Schalter in den Optionen. Das mitgelieferte Dashboard wird bei jedem
-Öffnen neu gebaut und lässt sich deshalb nicht bearbeiten. Wer ein eigenes will,
-ruft die Aktion `heatnexus.dashboard_ausgeben` auf, legt ein neues Dashboard an
-und fügt den Text im Rohkonfigurations-Editor ein.
+Beide sind Schalter in den Einstellungen unter „Erweitert“. Fehlt das Panel,
+öffnet das Zahnrad am Eintrag dafür einen Dialog. Das Dashboard ist nach einer neuen
+Einrichtung ausgeschaltet. Es wird bei jedem Öffnen neu gebaut und lässt sich
+deshalb nicht bearbeiten. Wer ein eigenes will, ruft die Aktion
+`heatnexus.dashboard_ausgeben` auf, legt ein neues Dashboard an und fügt den Text
+im Rohkonfigurations-Editor ein.
 
 ## Meldungen stehen noch da
 

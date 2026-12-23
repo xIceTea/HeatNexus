@@ -549,6 +549,8 @@ export const EinrichtungMixin = (Basis) =>
       const raumZiel = this._automatikEingabe({ schritt: 0.5 }, k ? k.raum_ziel : null, true);
       raumZiel.min = "10";
       raumZiel.max = "30";
+      const heizflaechen = this._automatikAuswahl(HEIZFLAECHEN, (k && k.heizflaechen) || "gemischt");
+      heizflaechen.setAttribute("aria-label", this._t("Heizflächen"));
       const erkennung = document.createElement("input");
       erkennung.type = "checkbox";
       erkennung.checked = !!(k && k.fenster_erkennung);
@@ -564,7 +566,7 @@ export const EinrichtungMixin = (Basis) =>
         kurveAn: haken(kurve.aktiv),
         kurveRaeume: this._automatikHaken(thermostate, kurve.raeume || []),
         kurveAlle: haken(kurve.alle),
-        heizflaechen: this._automatikAuswahl(HEIZFLAECHEN, (k && k.heizflaechen) || "gemischt"),
+        heizflaechen,
         ausrichtung: this._automatikAuswahl(AUSRICHTUNGEN, (k && k.ausrichtung) || "ausgewogen"),
         raeume: this._automatikHaken(kandidaten.temperatur, k ? k.raeume : []),
         raumArt: this._automatikAuswahl(
@@ -760,6 +762,7 @@ export const EinrichtungMixin = (Basis) =>
       const titel = document.createElement("div");
       titel.className = "automatik-unter";
       titel.textContent = text;
+      knoten.filter((k) => ["SELECT", "INPUT"].includes(k.tagName)).forEach((k) => k.setAttribute("aria-label", text));
       rahmen.append(titel, ...knoten);
       return rahmen;
     }

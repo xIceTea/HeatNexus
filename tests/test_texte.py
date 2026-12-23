@@ -562,7 +562,7 @@ def _blaetter(daten: dict, pfad: str = ""):
 
 
 # Namen, die in jeder Sprache gleich lauten.
-EIGENNAMEN = {"Home Assistant"}
+EIGENNAMEN = {"Home Assistant", "Modbus TCP"}
 
 
 def test_keine_uebersetzung_ist_der_deutsche_text():

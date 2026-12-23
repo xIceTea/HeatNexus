@@ -111,6 +111,25 @@ async def test_kesselleistung_in_kw(hass, anlage):
     assert stunde["kwh"] == pytest.approx(20.0)
 
 
+async def test_ein_ausfall_schreibt_keine_alten_werte_fort(hass, anlage):
+    """Solange die Anlage nicht antwortet, hält der Bestand die letzten Werte; gemessen sind sie nicht."""
+    from homeassistant.util import dt as dt_util
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    jetzt = dt_util.now().replace(minute=0, second=0, microsecond=0)
+    await sammler.messen(jetzt)
+    sammler.coordinator.last_update_success = False
+    for stunde in (1, 2, 3):
+        await sammler.messen(jetzt + timedelta(hours=stunde))
+    sammler.coordinator.last_update_success = True
+    await sammler.messen(jetzt + timedelta(hours=4))
+    await sammler.messen(jetzt + timedelta(hours=5))
+
+    assert len(sammler.archiv.stunden_k[KESSEL]) == 2
+    assert len(sammler.archiv.stunden(HEIZKREIS)) == 2
+
+
 async def test_kessel_vermerkt_den_alarmcode_je_stunde(hass, anlage):
     from homeassistant.util import dt as dt_util
 
@@ -799,6 +818,13 @@ async def test_brennstoffenergie_zaehlt_ueber_einen_neustart_weiter(hass, anlage
     await hass.async_block_till_done()
     assert zweiter.native_value == pytest.approx(600.0, abs=1.0)
     assert zweiter.extra_restore_state_data.as_dict()["kwh"] == zweiter.native_value
+
+
+def _antwort(wert):
+    async def geben():
+        return wert
+
+    return geben
 
 
 def _antwort(wert):

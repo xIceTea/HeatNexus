@@ -8,9 +8,12 @@ Modbus-Abzug einer AeroWIN DELUXE mit Infinity PLUS Wall (Klassen 2016 und 2102)
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 import struct
 import time
+from types import SimpleNamespace
 from typing import ClassVar
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -976,6 +979,25 @@ async def test_verbindung_liest_register_und_ausnahme(modbus):
 
 
 @pytest.mark.usefixtures("_sockets_erlauben")
+async def test_ein_abgebrochener_abruf_schliesst_die_verbindung(modbus):
+    """Sonst käme die späte Antwort bei der nächsten Anfrage an."""
+    gefragt = asyncio.Event()
+    server, port, _ = await _server(lambda _tid, _pdu: gefragt.set())
+    v = modbus.ModbusVerbindung("127.0.0.1", port, frist=5)
+    try:
+        await v.verbinden()
+        auftrag = asyncio.create_task(v.lesen(2108))
+        await gefragt.wait()
+        auftrag.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await auftrag
+        assert not v.verbunden
+    finally:
+        await v.schliessen()
+        server.close()
+
+
+@pytest.mark.usefixtures("_sockets_erlauben")
 async def test_verbindung_liest_zwei_woerter_in_einer_anfrage(modbus):
     anfragen = []
 
@@ -1307,3 +1329,51 @@ def test_ein_geleerter_port_nimmt_wieder_den_vom_touch():
     eingabe = {"modbus": "automatisch"}
     modbus_lesen({"modbus_port": 8502}, eingabe)
     assert "modbus_port" not in normalize_options(eingabe)
+
+
+# ---------------------------------------------------------------------------
+# REST fällt aus, der Modbus-Server läuft weiter
+# ---------------------------------------------------------------------------
+class RestSitzung:
+    """Beantwortet jede REST-Anfrage mit demselben Status oder gar nicht."""
+
+    def __init__(self) -> None:
+        """Zu Beginn antwortet die Weboberfläche."""
+        self.status: int | None = 200
+
+    @asynccontextmanager
+    async def request(self, _methode, url, **_):
+        if self.status is None:
+            raise OSError("Verbindung abgelehnt")
+        rumpf = b"[]" if url.endswith("/lookup/1") else b'{"value": "55.0"}'
+        yield SimpleNamespace(status=self.status, read=AsyncMock(return_value=rumpf))
+
+    async def close(self) -> None:
+        """Nichts zu schließen."""
+
+
+@pytest.mark.parametrize("status", [None, 502])
+async def test_ohne_rest_ist_der_durchlauf_trotz_modbus_gescheitert(modbus, status, monkeypatch):
+    """Meldungen und Werte ohne Register stünden sonst ohne Ende still, ohne dass es auffällt."""
+    from custom_components.heatnexus.client import transport
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    monkeypatch.setattr(transport, "LESE_WIEDERHOLPAUSE_S", 0)
+    a = Anlage(modbus, {2108: 325})
+    ueber_modbus, nur_rest = "/1/60/0/50/76/0", "/1/60/0/20/61/0"
+    await a.lesen(ueber_modbus)
+    c = a.c
+    del c._get
+    c._session = sitzung = RestSitzung()
+    c.oids, c.poll_oids = set(), {ueber_modbus, nur_rest}
+    c.devices = [{"type": "device_status", "id": "x", "device_id": "g"}]
+    c.profil_wahl = "standard"
+    c._plan_profil = c.profil
+    assert (await c.fetch_all())["oids"] == {ueber_modbus: "32.5", nur_rest: "55.0"}
+
+    sitzung.status = status
+    with pytest.raises(CannotConnect):
+        await c.fetch_all()
+
+    sitzung.status = 200
+    assert (await c.fetch_all())["oids"][ueber_modbus] == "32.5"
