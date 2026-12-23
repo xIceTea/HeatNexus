@@ -261,6 +261,13 @@ async def kreise(hass, climate):
 
     koordinator = FakeCoordinator({f"{p}/3/50/0": "0" for p in (KREIS, NACHBAR)})
     koordinator.last_update_success = True
+    eintrag = MockConfigEntry(domain="heatnexus")
+    eintrag.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id, identifiers={("heatnexus", "SN1")}
+    )
+    # Darüber findet die Entität das Gerät der Steuerung, an dem ihres hängt.
+    koordinator.hass, koordinator.config_entry = hass, eintrag
     thermostate = [
         climate.WindhagerThermostatClimate(koordinator, _beschreibung(id=f"SN1{p}", prefix=p))
         for p in (KREIS, NACHBAR)
@@ -272,11 +279,6 @@ async def kreise(hass, climate):
         MockEntityPlatform(hass, domain=domaene, platform_name="heatnexus")
         for domaene in ("climate", "select")
     ]
-    eintrag = MockConfigEntry(domain="heatnexus")
-    eintrag.add_to_hass(hass)
-    dr.async_get(hass).async_get_or_create(
-        config_entry_id=eintrag.entry_id, identifiers={("heatnexus", "SN1")}
-    )
     for plattform in plattformen:
         plattform.config_entry = eintrag
     await plattformen[0].async_add_entities(thermostate)
