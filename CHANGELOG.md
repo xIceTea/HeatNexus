@@ -111,6 +111,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 - Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
 - Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
+- Dashboard: Der Karteneditor behält die Reihenfolge von Anlagenwerten und eigenen Sensoren.
+- Dashboard: Eine neue Schaubild-Karte bleibt nach dem Bearbeiten bei der ersten Anlage.
+- Dashboard: Die Kartenformulare stehen auch auf Englisch und Niederländisch.
 
 **Kessel**
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).

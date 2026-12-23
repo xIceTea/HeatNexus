@@ -300,6 +300,16 @@ def test_umsortieren_behaelt_die_eigenen_angaben(durchlauf):
     assert durchlauf["umsortiertName"] == "Leistung"
 
 
+def test_eigene_sensoren_behalten_ihren_platz_zwischen_den_werten(durchlauf):
+    assert durchlauf["mischungBleibt"] == ["sensor.fremd", "sensor.kessel", "sensor.leistung"]
+    assert durchlauf["mischungSortiert"] == ["sensor.fremd", "sensor.leistung", "sensor.kessel"]
+    assert durchlauf["mischungErgaenzt"] == ["sensor.fremd", "sensor.kessel", "sensor.neu"]
+
+
+def test_eine_neue_karte_bleibt_bei_der_ersten_anlage(durchlauf):
+    assert durchlauf["neueKarteAnlage"] is True
+
+
 def test_die_ueberschrift_anordnung_steht_nur_ueber_werten(durchlauf):
     assert durchlauf["listeMitWerten"][0] == "Anordnung"
     assert len(durchlauf["listeMitWerten"]) == 3
