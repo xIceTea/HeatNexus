@@ -2290,6 +2290,8 @@
   "Das InfoWIN Touch protokolliert jede Abfrage. Wenn das Protokoll zu groß wird, fällt die Anzeige aus, bis das Touch kurz stromlos war.": "De InfoWIN Touch legt elke aanvraag vast. Als het logboek te groot wordt, valt het scherm uit totdat de Touch even spanningsloos is geweest.",
   "{n} Werte kommen über Modbus TCP, Port {port}.": "{n} waarden komen via Modbus TCP, poort {port}.",
   "Hinweis nach": "Melding na",
+  "1 Wert": "1 waarde",
+  "1 Wert mehr": "1 waarde meer",
   "{n} Werte": "{n} waarden",
   "{n} Werte mehr": "{n} waarden meer",
   "HeatNexus liest sie nach dem Speichern ein.": "HeatNexus leest ze na het opslaan in.",

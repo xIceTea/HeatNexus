@@ -41,6 +41,8 @@ def faelle() -> list[str]:
         "Karte: fragt am Touch nach dem Abruf, auch nach dem Standard",
         "Karte: der Standard warnt am Touch, sobald er gewählt ist",
         "Karte: die Empfehlung ist gewählt",
+        "Karte: ein fest gewähltes Profil steht nur einmal da",
+        "Karte: ein einzelner Wert steht in der Einzahl",
         "Karte: ohne Touch Standard oder Schongang",
         "Nachfragen: wird nach drei Minuten seltener",
         "Nachfragen: ein Fehler beendet es nicht",

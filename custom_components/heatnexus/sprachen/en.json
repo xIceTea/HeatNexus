@@ -2285,6 +2285,8 @@
   "Das InfoWIN Touch protokolliert jede Abfrage. Wenn das Protokoll zu groß wird, fällt die Anzeige aus, bis das Touch kurz stromlos war.": "The InfoWIN Touch logs every request. If the log grows too large, the display fails until the Touch has been briefly without power.",
   "{n} Werte kommen über Modbus TCP, Port {port}.": "{n} values come via Modbus TCP, port {port}.",
   "Hinweis nach": "Notice after",
+  "1 Wert": "1 value",
+  "1 Wert mehr": "1 more value",
   "{n} Werte": "{n} values",
   "{n} Werte mehr": "{n} more values",
   "HeatNexus liest sie nach dem Speichern ein.": "HeatNexus reads them in after saving.",

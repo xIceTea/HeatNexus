@@ -104,24 +104,25 @@ export const ErsterStartMixin = (Basis) =>
 
     /**
      * Die Empfehlung zuerst, am Touch die Laufzeiten zur Wahl, zuletzt der Standard; die gespeicherte Wahl bleibt immer dabei.
-     * Die Zeile „Automatisch“ trägt den Namen des Profils, für das sie steht.
+     * Für die Empfehlung steht genau eine Zeile: „Automatisch“ mit dem Namen seines Profils oder das fest gewählte Profil.
      */
     _ersterStartAbruf(feld) {
       const { automatisch } = feld.stand;
       const profil = feld.auswahl.find(({ wert }) => wert === automatisch);
+      const empfehlung = feld.wert === automatisch ? automatisch : AUTOMATISCH;
       const mitTagen = feld.auswahl.some(({ tage }) => tage);
       const rang = ({ wert, tage }) => {
-        if (wert === AUTOMATISCH) return -1;
+        if (wert === empfehlung) return -1;
         const stelle = wert === STANDARD ? -1 : TAGE_ZUR_WAHL.indexOf(tage);
         return stelle < 0 ? TAGE_ZUR_WAHL.length : stelle;
       };
-      const zurWahl = ({ wert, tage }) => wert === STANDARD || !mitTagen || TAGE_ZUR_WAHL.includes(tage);
+      const zurWahl = ({ wert, tage }) => ![AUTOMATISCH, automatisch].includes(wert) && (wert === STANDARD || !mitTagen || TAGE_ZUR_WAHL.includes(tage));
       const benennen = (eintrag) => {
-        if (eintrag.wert !== AUTOMATISCH || !profil) return eintrag;
+        if (eintrag.wert !== empfehlung || !profil) return eintrag;
         return { ...eintrag, name: mitTagen ? profil.name : this._tRoh("{name} (empfohlen)", { name: profil.name }) };
       };
       const auswahl = feld.auswahl
-        .filter((eintrag) => eintrag.wert === feld.wert || eintrag.wert === AUTOMATISCH || (eintrag.wert !== automatisch && zurWahl(eintrag)))
+        .filter((eintrag) => [feld.wert, empfehlung].includes(eintrag.wert) || zurWahl(eintrag))
         .map(benennen)
         .sort((a, b) => rang(a) - rang(b));
       return { ...feld, auswahl };

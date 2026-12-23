@@ -170,6 +170,13 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   const plus = await panel(antwort({ start: "offen", steuerungen: [steuerung("Haus 1", "192.0.2.10", { touch: false })] }));
   const amPlus = namen(plus.karte().querySelectorAll('[role="radiogroup"]')[1]);
   pruefen(amPlus.join("|") === "Standard (empfohlen)|Schongang", "Karte: ohne Touch Standard oder Schongang", amPlus);
+  const fest = steuerung("Haus 1", "192.0.2.10");
+  fest.felder[0].wert = "schongang_60";
+  fest.felder[1].stand.herstellerparameter = 1;
+  const f = await panel(antwort({ start: "offen", steuerungen: [fest] }));
+  const [werte, feste] = f.karte().querySelectorAll('[role="radiogroup"]');
+  pruefen(namen(feste).join("|") === namen(abruf).join("|") && feste.children[0].getAttribute("aria-checked") === "true", "Karte: ein fest gewähltes Profil steht nur einmal da", namen(feste));
+  pruefen(werte.children[2].textContent.endsWith("1 Wert mehr"), "Karte: ein einzelner Wert steht in der Einzahl", werte.children[2].textContent);
   const drei = await panel(antwort({ start: "offen", steuerungen: [1, 2, 3].map((n) => steuerung(`Haus ${n}`, `192.0.2.1${n}`)) }));
   const klappen = drei.karte().querySelectorAll("details");
   pruefen(klappen.length === 3 && klappen.every((k) => !k.open) && klappen[1].querySelector(".es-unter").textContent.startsWith("Für den Alltag (empfohlen) · Schongang, 60 Tage"), "Karte: ab drei Steuerungen zugeklappt mit der Wahl im Kopf", klappen.map((k) => k.textContent));
