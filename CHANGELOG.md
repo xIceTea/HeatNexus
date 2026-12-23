@@ -13,6 +13,8 @@ wenn dort Vorabversionen zugelassen sind.
 **Abruf**
 - InfoWIN Touch: Die Karte „Abruf“ nennt die Zahl der Werte über Modbus TCP.
 - InfoWIN Touch: Ein weitergeleiteter Port lässt sich unter „Port für Modbus TCP“ eintragen.
+- Profil „Individuell“: Minuten für Messwerte, Betriebswerte und Einstellwerte lassen sich selbst wählen.
+- Schongang ohne InfoWIN Touch: Messwerte kommen alle 2, Betriebswerte alle 5 Minuten.
 
 **Home Assistant**
 - HeatNexus steht im Marketplace in der Kategorie für Thermostate und Heizung.

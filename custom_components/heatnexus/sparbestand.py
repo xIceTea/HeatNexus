@@ -333,10 +333,11 @@ def rechnung(
     hass: HomeAssistant, entry: ConfigEntry, host: str, coordinator: Any, aus: Iterable[str]
 ) -> dict[str, Any]:
     """Anfragen je Durchlauf in beiden Profilen, Abstand im Schongang, Tage bis zum Hinweis im Standard."""
+    from .abruflage import standardtakt
     from .erkennungsstand import laufzeit_der_anlage
 
     aus = wirksam(aus)
-    takt = int(coordinator.takt)
+    takt = standardtakt(entry, coordinator)
     laufzeit = laufzeit_der_anlage(entry, host)
     # Die Tagesklasse hängt am Abstand: der des Abrufs, sonst ein erster Durchgang ohne sie.
     if not (abstand := _abstand_im_abruf(coordinator)):

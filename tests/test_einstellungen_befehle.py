@@ -149,7 +149,10 @@ async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):
     abruf = _je_kennung(steuerung["felder"])["abruf"]
     je_wert = {o["wert"]: o for o in abruf["auswahl"]}
 
-    assert len(je_wert) == 7
+    assert len(je_wert) == 8
+    # Eigene Minuten stehen in ihren Feldern, nicht in der Zeile.
+    eigene = je_wert.pop("individuell")
+    assert (eigene["messwerte"], eigene["einstellwerte"], eigene["tage"]) == (None, None, None)
     assert all(o["messwerte"] and o["betriebswerte"] and o["tage"] for o in je_wert.values())
     assert abruf["wert"] == "automatisch"
     assert abruf["stand"]["wirksam"] == "schongang_30"
@@ -163,7 +166,12 @@ async def test_plus_nennt_beide_profile_ohne_tage(hass, hass_ws_client):
     await _eintrag(hass, PLUS)
     abruf = _je_kennung((await _lesen(hass, hass_ws_client))["steuerungen"][0]["felder"])["abruf"]
 
-    assert [o["wert"] for o in abruf["auswahl"]] == ["automatisch", "standard", "schongang"]
+    assert [o["wert"] for o in abruf["auswahl"]] == [
+        "automatisch",
+        "standard",
+        "schongang",
+        "individuell",
+    ]
     assert {o["tage"] for o in abruf["auswahl"]} == {None}
     assert abruf["stand"]["wirksam"] == "standard"
 
@@ -272,7 +280,7 @@ async def test_nur_pruefen_speichert_nichts(hass, hass_ws_client):
         bestaetigt=True,
     )
 
-    assert antwort["result"] == {"folge": "laedt_neu", "anzahl": 0}
+    assert antwort["result"] == {"folge": "laedt_neu", "anzahl": 0, "hinweis_tage": {}}
     assert (dict(eintrag.data), dict(eintrag.options)) == vorher
 
 

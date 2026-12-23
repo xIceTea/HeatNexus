@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant
 from . import abrufwahl, aufnehmen, sparbestand, strompreis, stromtarif_takt
 from .const import (
     ABRUF_FELDER,
+    ABRUFMINUTEN,
     CONF_AUSSENTEMPERATUR,
     CONF_HEIZRAUM,
     CONF_HILFE,
@@ -137,6 +138,7 @@ def steuerung_lesen(
     user_input = dict(user_input)
     gewaehlt = [user_input.pop(feld, None) for feld in ABRUF_FELDER]
     wahl = next((w for w in gewaehlt if w), None)
+    minuten = {s: user_input.pop(s) for s, *_ in ABRUFMINUTEN if s in user_input}
     bezeichnung = (user_input.pop(CONF_LABEL, None) or "").strip()
     ids_anpassen = bool(user_input.pop(CONF_IDS_ANPASSEN, False))
     gruppen = user_input.pop(CONF_ZUSATZGRUPPEN, [])
@@ -152,7 +154,7 @@ def steuerung_lesen(
         user_input[CONF_ZUSATZWERTE] = list(je_anlage.get(CONF_ZUSATZWERTE, []))
     neu = normalize_options(user_input)
     neu.update({s: je_anlage[s] for s, *_ in UEBERSTEUERUNG if s in je_anlage})
-    abrufwahl.uebernehmen(je_anlage, neu, wahl)
+    abrufwahl.uebernehmen(je_anlage, neu, wahl, minuten)
     sparbestand.behalten(je_anlage, neu)
     aufnehmen.behalten(je_anlage, neu)
     return Steuerungseingabe(neu, bezeichnung, ids_anpassen, gruppen)

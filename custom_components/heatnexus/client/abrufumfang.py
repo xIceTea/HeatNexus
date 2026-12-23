@@ -12,13 +12,19 @@ from typing import Any
 
 from .. import device_db
 from ..const import (
+    ABRUFMINUTEN,
     BETRIEBSWERTE,
     GERAETEINFO_ADRESSEN,
     LAUFZEIT_VORGABE,
     LAUFZEITEN_TAGE,
+    POLL_BEFUND,
     POLL_FAST,
     POLL_NORMAL,
     POLL_SLOW,
+    POLL_ZIEL_SCHONGANG,
+    POLL_ZIEL_SEKUNDEN,
+    PROFIL_INDIVIDUELL,
+    PROFIL_SCHONGANG,
 )
 
 # Eine Protokollzeile je Anfrage, ohne Kennung des Absenders.
@@ -43,6 +49,29 @@ def laufzeit_gueltig(wahl: object) -> int:
     except ValueError:
         return LAUFZEIT_VORGABE
     return int(zahl) if zahl in LAUFZEITEN_TAGE else LAUFZEIT_VORGABE
+
+
+def abrufminuten(je_anlage: Mapping[str, Any]) -> tuple[int, ...]:
+    """Minuten für Mess-, Betriebs- und Einstellwerte in den Grenzen; keiner ist kürzer als der davor."""
+    minuten: list[int] = []
+    for schluessel, vorgabe, hoechstens in ABRUFMINUTEN:
+        wert = je_anlage.get(schluessel)
+        zahl = int(wert) if isinstance(wert, int | float) else vorgabe
+        minuten.append(max(1, min(hoechstens, zahl), *minuten[-1:]))
+    return tuple(minuten)
+
+
+def grundtakt_s(minuten: tuple[int, ...]) -> int:
+    """Der längste Durchlauf, der alle Minuten und den Takt der Auswertung genau trifft."""
+    return 60 * math.gcd(*minuten, POLL_ZIEL_SEKUNDEN[POLL_BEFUND] // 60)
+
+
+def ziele_im_profil(profil: str, touch: bool, minuten: tuple[int, ...]) -> Mapping[str, int]:
+    """Angestrebter Abstand je Klasse; am Touch setzt im Schongang das Budget die Takte."""
+    if profil == PROFIL_INDIVIDUELL:
+        mess, betrieb, einstell = (60 * m for m in minuten)
+        return {**POLL_ZIEL_SEKUNDEN, POLL_FAST: mess, POLL_NORMAL: betrieb, POLL_SLOW: einstell}
+    return POLL_ZIEL_SCHONGANG if profil == PROFIL_SCHONGANG and not touch else POLL_ZIEL_SEKUNDEN
 
 
 def anfragen_je_tag(laufzeit_tage: int) -> int:

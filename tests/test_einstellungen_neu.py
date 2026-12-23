@@ -43,6 +43,10 @@ async def _antwort(hass, hass_ws_client) -> dict:
     return (await _rufen(hass, hass_ws_client))["result"]
 
 
+# Felder, die nach dem Bestand dazukamen.
+MINUTEN = {"abruf_messwerte", "abruf_betriebswerte", "abruf_einstellwerte"}
+
+
 async def _gesehen(hass, hass_ws_client, *kennungen: str) -> dict:
     return await _rufen(hass, hass_ws_client, "/gesehen", kennungen=list(kennungen))
 
@@ -76,7 +80,7 @@ async def test_jede_einstellung_hat_eine_kennung_und_die_vorhandenen_sind_nicht_
     felder = _felder(antwort["eintraege"][0])
 
     assert felder and all(isinstance(f["kennung"], str) and f["kennung"] for f in felder)
-    assert not _neue(antwort["eintraege"][0])
+    assert _neue(antwort["eintraege"][0]) == MINUTEN
     assert antwort["nie_geoeffnet"] is True
 
 
@@ -86,7 +90,7 @@ async def test_eine_hinzugekommene_einstellung_ist_neu_bis_sie_gesehen_ist(
     from custom_components.heatnexus.strompreis import OPTIONEN
 
     await _eintrag(hass, PLUS)
-    await _gesehen(hass, hass_ws_client, *OPTIONEN)
+    await _gesehen(hass, hass_ws_client, *OPTIONEN, *MINUTEN)
     assert (await _antwort(hass, hass_ws_client))["nie_geoeffnet"] is False
 
     _neue_option(monkeypatch)

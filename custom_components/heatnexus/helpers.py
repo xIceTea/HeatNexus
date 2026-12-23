@@ -8,6 +8,7 @@ Client.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 import re
 from typing import Any
@@ -172,7 +173,9 @@ def lesetyp(typ: str, einheit: str | None) -> str:
     return READONLY_FALLBACK[typ]
 
 
-def poll_takte(intervall: int | None) -> dict[str, int]:
+def poll_takte(
+    intervall: int | None, ziele: Mapping[str, int] = POLL_ZIEL_SEKUNDEN
+) -> dict[str, int]:
     """Wie viele Durchläufe eine Poll-Klasse aussetzt.
 
     Der Takt hängt am eingestellten Abfrageintervall: „alle 15 Minuten" muss
@@ -181,7 +184,7 @@ def poll_takte(intervall: int | None) -> dict[str, int]:
     zweieinhalb Stunden geworden.
     """
     takt = max(1, int(intervall or UPDATE_INTERVAL))
-    return {klasse: max(1, round(ziel / takt)) for klasse, ziel in POLL_ZIEL_SEKUNDEN.items()}
+    return {klasse: max(1, round(ziel / takt)) for klasse, ziel in ziele.items()}
 
 
 def mit_waehrung(einheit: str | None, coordinator: Any) -> str | None:
