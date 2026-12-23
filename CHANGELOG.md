@@ -52,7 +52,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
 - Nord Pool und Tibber liefern die Preise des ganzen Tages, auch für den Energy Pilot.
 - Die Karte „Strompreis“ zeigt weitere Tage als Prognose, wenn die Quelle sie liefert.
-- BioWIN: Der Hybridmanager bekommt auf Wunsch täglich den Strompreis als Tarif, als Vorschau.
+- BioWIN: HeatNexus schreibt auf Wunsch täglich den Strompreis in den Hybridmanager (Vorschau).
 - AeroWIN, BioWIN: Die Karte „Strompreis“ zeigt günstige Stunden, am Hybridmanager gegen Pellets verglichen.
 - AeroWIN, BioWIN: Die Karte „Heizkosten“ zeigt Wärme und Kosten je Erzeuger für heute, Monat und Jahr.
 
