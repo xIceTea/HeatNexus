@@ -143,6 +143,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 - Zwei schnell aufeinanderfolgende Änderungen kommen in der richtigen Reihenfolge an der Anlage an.
 
+**Diagnose**
+- Der Diagnose-Export nennt keine Personen aus der Automatik mehr.
+
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
 
