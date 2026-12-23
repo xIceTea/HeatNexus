@@ -579,6 +579,17 @@ def test_energie_faellt_nie(bs):
         assert stand["kwh"] == vorher
 
 
+def test_eine_andere_rechenweise_bucht_die_energie_nicht_noch_einmal(bs):
+    stand = bs.energie_buchen({}, PELLETS, {TAG: 0.0}, HEUTE)
+    stand = bs.energie_buchen(stand, PELLETS, {TAG: 0.02}, HEUTE)
+    waerme = {"art": "pellets", "weise": "waerme"}
+    for lager, menge in ((waerme, 0.02), (PELLETS, 0.02)):
+        stand = bs.energie_buchen(stand, lager, {TAG: menge}, HEUTE)
+        assert stand["kwh"] == pytest.approx(96)
+    stand = bs.energie_buchen(stand, PELLETS, {TAG: 0.03}, HEUTE)
+    assert stand["kwh"] == pytest.approx(144)
+
+
 def test_energie_aus_waerme_haengt_nicht_am_heizwert(bs):
     lager = {"art": "pellets", "weise": "waerme", "wirkungsgrad": 0.8}
     stand = {}

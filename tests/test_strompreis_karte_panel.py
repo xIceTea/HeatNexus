@@ -33,6 +33,7 @@ def karte() -> dict:
     "fall",
     [
         "Die Übergabe nennt den Preis oder den Grund",
+        "Ohne Gleichstand nennt die Kachel keine Einstufung",
         "Weitere Tage stehen als Prognose darunter",
         "Der Preis jetzt trägt seine Einstufung",
         "Das Fenster über Mitternacht nennt beide Tage",

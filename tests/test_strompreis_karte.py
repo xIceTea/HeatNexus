@@ -86,6 +86,17 @@ async def test_ohne_strompreis_oder_ohne_waermepumpe_gibt_es_keine_karte(hass):
     assert _stand(hass, _anlage()) is None
 
 
+async def test_ein_hybridmanager_ohne_eco_betrieb_vergleicht_nicht_mit_pellets(hass):
+    _boerse(hass)
+    anlage = _anlage(27, 26)
+    wahl = {"fct_type": 26, "oid": f"{HYBRID}/50/5/0", "allowed": [0, 1]}
+    anlage.data["devices"].append(wahl)
+    stand = _stand(hass, anlage)
+    assert stand["hybrid"] is False and stand["beste"]
+    wahl["allowed"] = [0, 7]
+    assert _stand(hass, anlage)["hybrid"] is True
+
+
 async def test_der_endpreis_enthaelt_zuschlag_und_steuer(hass):
     _boerse(hass)
     stand = _stand(hass, _anlage(27))

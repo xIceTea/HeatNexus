@@ -17,12 +17,15 @@ from . import strompreis, stromtarif
 from .befund.pflegeziele import praefix
 from .helpers import get_oid_value
 from .preisabruf import MORGEN_AB
+from .stromtarif import STUNDE
 
 ART = "strompreis"
 KENNUNG = "strom"
 HYBRIDMANAGER, WAERMEPUMPEN = 26, (7, 27)
 # Am Hybridmanager: `54/0` Kosten Pellets, `54/1` Wärmemenge Pellets (kWh/kg), `54/2` Wirkungsgrad Pelletskessel.
 PELLETS = {"kosten": "/54/0/0", "heizwert": "/54/1/0", "wirkungsgrad": "/54/2/0"}
+# `50/5` Betriebswahl; nur im Eco-Betrieb (7) vergleicht der Hybridmanager die Kosten.
+BETRIEBSWAHL, ECO = "/50/5/0", 7
 # `54/7` Zeitprogramm Stromtarife nennt je Schaltpunkt 0 bis 4 für `54/8` Tarif 1 bis `54/12` Tarif 5.
 TARIFPROGRAMM = "/54/7/0"
 TARIFE = tuple(f"/54/{8 + n}/0" for n in range(5))
@@ -32,7 +35,6 @@ COP_HEUTE = "/52/87/0"
 TARIF_ABWEICHUNG = 0.1
 # Prognosen reichen je nach Quelle bis zu vier Tage voraus.
 PROGNOSETAGE = 3
-STUNDE = timedelta(hours=1)
 # Die ersten zwei Buchstaben des Wochentags; je nach Baureihe deutsch, englisch oder niederländisch.
 WOCHENTAGE = (
     ("mo", "ma"),
@@ -56,10 +58,16 @@ class Anlage:
 def anlage_von(coordinator: Any) -> Anlage | None:
     """Hybridmanager oder Wärmepumpe der Anlage; an einem reinen Kessel gibt es keine Karte."""
     je_fct: dict[int, str] = {}
+    ohne_eco = set()
     for b in (getattr(coordinator, "data", None) or {}).get("devices") or []:
         fct, prefix = b.get("fct_type"), praefix(b.get("oid") or "")
         if prefix and fct in (HYBRIDMANAGER, *WAERMEPUMPEN):
             je_fct.setdefault(fct, prefix)
+            if b["oid"].endswith(BETRIEBSWAHL) and ECO not in (b.get("allowed") or (ECO,)):
+                ohne_eco.add(prefix)
+    # Mit einer Elektroheizung statt eines Pelletskessels gibt es nichts zu vergleichen.
+    if je_fct.get(HYBRIDMANAGER) in ohne_eco:
+        del je_fct[HYBRIDMANAGER]
     if not je_fct:
         return None
     return Anlage(

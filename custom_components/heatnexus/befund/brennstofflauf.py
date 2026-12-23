@@ -113,6 +113,13 @@ def kennungen(coordinator: Any) -> dict[str, str]:
     return gefunden
 
 
+def verbrauch_roh(archiv: Any, prefix: str, lager: dict[str, Any]) -> dict[str, float]:
+    """Der Verbrauch je Tag ohne die gelernte Korrektur."""
+    return brennstoff.tagesverbrauch(
+        lager, archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix), mit_korrektur=False
+    )
+
+
 def vorrat_jetzt(archiv: Any, prefix: str, vorgabe_: dict[str, Any]) -> float | None:
     """Der Vorrat heute, gerechnet wie im Befund; ohne Eintragung `None`."""
     lager = vorgabe_ | archiv.lager(prefix)
@@ -138,7 +145,7 @@ def liefern(
     eigen = archiv.lager(prefix)
     lager = vorgabe_ | eigen
     tage_k, zaehler = archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
-    roh = brennstoff.tagesverbrauch(lager, tage_k, zaehler, mit_korrektur=False)
+    roh = verbrauch_roh(archiv, prefix, lager)
     # Ungeklemmt: Die Lieferliste braucht den Überhang, um spätere Änderungen richtig nachzurechnen.
     aktuell = brennstoff.bestand(
         lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler), klemmen=False

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 # So lange bleibt ein Kesseltag offen; Tage ohne Zählerstand füllt die Rechnung nach.
@@ -18,6 +18,11 @@ SPRUNG_KWH = 500.0
 MIN_WAERME_KWH = 1.0
 # Ab diesem Anteil nennt die Karte beide Pelletpreise.
 PREIS_ABWEICHUNG = 0.1
+
+# Nach so langer Pause über Mitternacht hat die Steuerung ihre Tageszähler sicher zurückgesetzt.
+LUECKE_S = 2 * 3600
+# Im Stand: der Beginn der Namen von Stromzählern und der Zeitpunkt der Messung.
+STROM, ZEIT = "strom", "zeit"
 
 Tage = dict[str, dict[str, float]]
 
@@ -32,17 +37,40 @@ class Messung:
     cop: float | None = None
     # Tageszähler beginnen um Mitternacht bei 0; ein kleinerer Stand ist dann schon neuer Verbrauch.
     taeglich: bool = False
+    # Unter diesem Namen steht der Strom im Stand; ein anderer Zähler beginnt neu.
+    zaehler: str = STROM
+    zeit: datetime | None = None
 
     @property
     def werte(self) -> dict[str, float]:
         """Die gemeldeten Stände; fehlende bleiben weg."""
-        roh = {**self.waerme, "strom": self.strom, "kuehlen": self.kuehlen}
+        roh = {**self.waerme, self.zaehler: self.strom, "kuehlen": self.kuehlen}
         return {n: float(w) for n, w in roh.items() if w is not None}
 
 
-def _zuwachs(neu: float, alt: float, taeglich: bool) -> float:
-    schritt = neu - alt if neu >= alt else (neu if taeglich else 0.0)
-    return schritt if schritt <= SPRUNG_KWH else 0.0
+def _alter_stand(stand: Mapping[str, float], m: Messung) -> dict[str, float]:
+    """Der Vergleichsstand; nach einer langen Lücke über Mitternacht begannen Tageszähler bei 0."""
+    alt = dict(stand)
+    if not (m.taeglich and m.zeit and (seit := stand.get(ZEIT))):
+        return alt
+    anderer_tag = datetime.fromtimestamp(seit, m.zeit.tzinfo).date() != m.zeit.date()
+    if anderer_tag and m.zeit.timestamp() - seit > LUECKE_S:
+        alt |= {n: 0.0 for n in m.waerme if n in alt}
+    return alt
+
+
+def _zuwachs(stand: Mapping[str, float], m: Messung) -> dict[str, float]:
+    """Je Zähler der Zuwachs; springt einer, zählt der ganze Schritt nicht."""
+    alt, zuwachs = _alter_stand(stand, m), {}
+    for name, neu in m.werte.items():
+        if name not in alt:
+            continue
+        # Fällt ein Tageszähler, ist sein Stand schon neuer Verbrauch.
+        zurueck = neu if m.taeglich and name in m.waerme else 0.0
+        zuwachs[name] = neu - alt[name] if neu >= alt[name] else zurueck
+    if any(w > SPRUNG_KWH for w in zuwachs.values()):
+        return dict.fromkeys(zuwachs, 0.0)
+    return zuwachs
 
 
 def pumpe_buchen(
@@ -54,48 +82,61 @@ def pumpe_buchen(
     """
     if preis is None or not m.waerme.keys() & m.werte.keys():
         return tage, dict(stand)
-    if "strom" not in m.werte and not m.cop:
+    if m.zaehler not in m.werte and not m.cop:
         return tage, dict(stand)
-    zuwachs = {
-        n: _zuwachs(w, stand[n], m.taeglich and n in m.waerme)
-        for n, w in m.werte.items()
-        if n in stand
-    }
+    zuwachs = _zuwachs(stand, m)
     waerme = sum(zuwachs.get(n, 0.0) for n in m.waerme)
     # Ein neu gewählter Stromzähler hat noch keinen alten Stand; dieser eine Schritt wird gerechnet.
-    strom = zuwachs.get("strom") if "strom" in zuwachs else (waerme / m.cop if m.cop else 0.0)
+    gerechnet = m.zaehler not in zuwachs and bool(m.cop)
+    strom = waerme / m.cop if gerechnet and m.cop else zuwachs.get(m.zaehler, 0.0)
     eintrag = dict(tage.get(heute.isoformat()) or {})
     for name, wert in (
         ("kwh", waerme),
-        ("ct", (strom or 0.0) * preis),
+        ("ct", strom * preis),
         ("kuehlen", zuwachs.get("kuehlen", 0.0)),
     ):
         eintrag[name] = round(eintrag.get(name, 0.0) + wert, 4)
-    return {**tage, heute.isoformat(): eintrag}, {**stand, **m.werte}
+    if gerechnet and waerme:
+        eintrag["geschaetzt"] = 1.0
+    # Der Stand eines ausgefallenen oder anderen Stromzählers entfällt, sonst zählte sein Strom doppelt.
+    neu = {n: w for n, w in stand.items() if not n.startswith(STROM)} | m.werte
+    if m.zeit:
+        neu[ZEIT] = m.zeit.timestamp()
+    return {**tage, heute.isoformat(): eintrag}, neu
 
 
 def brennstoff_buchen(
-    tage: Tage, verbrauch: Mapping[str, float], kwh_je: float, ct_je: float | None, heute: date
+    tage: Tage,
+    verbrauch: Mapping[str, float],
+    kwh_je: float,
+    ct_je: float | None,
+    heute: date,
+    menge: str = "menge",
+    neu_ansetzen: bool = False,
 ) -> Tage:
-    """Neuen Verbrauch buchen; `menge` hält je Tag fest, was schon zählt. Preise je Lagereinheit.
+    """Neuen Verbrauch buchen; `menge` nennt das Feld, das je Tag festhält, was schon zählt.
 
-    Verbrauch vor dem ersten Lauf gehört nicht in die Kosten.
+    Verbrauch vor dem ersten Lauf und während einer Pause gehört nicht in die Kosten.
     """
     if ct_je is None:
         return tage
     if not tage:
         tag = heute.isoformat()
-        return {tag: {"kwh": 0.0, "ct": 0.0, "menge": verbrauch.get(tag, 0.0)}}
+        return {tag: {"kwh": 0.0, "ct": 0.0, menge: verbrauch.get(tag, 0.0)}}
     ab = max(min(tage), (heute - timedelta(days=OFFEN_TAGE)).isoformat())
     neu = dict(tage)
-    for tag, menge in verbrauch.items():
-        eintrag = neu.get(tag) or {"kwh": 0.0, "ct": 0.0, "menge": 0.0}
-        if tag < ab or (zuwachs := menge - eintrag["menge"]) <= 0:
+    for tag, stand in verbrauch.items():
+        if tag < ab:
+            continue
+        eintrag = neu.get(tag) or {"kwh": 0.0, "ct": 0.0, menge: 0.0}
+        # Rechnet HeatNexus jetzt aus Wärme statt aus dem Zähler, ist der alte Stand nicht vergleichbar.
+        zuwachs = 0.0 if neu_ansetzen or menge not in eintrag else stand - eintrag[menge]
+        if zuwachs <= 0 and menge in eintrag and not neu_ansetzen:
             continue
         neu[tag] = {
             "kwh": round(eintrag["kwh"] + zuwachs * kwh_je, 4),
             "ct": round(eintrag["ct"] + zuwachs * ct_je, 4),
-            "menge": menge,
+            menge: stand,
         }
     return neu
 
@@ -128,6 +169,7 @@ def _summe(tage: Tage, ab: str) -> dict[str, Any]:
         if waerme >= MIN_WAERME_KWH
         else None,
         "kuehlt": len(nur_heizen) < len(gewaehlt),
+        "geschaetzt": any(e.get("geschaetzt") for e in gewaehlt),
     }
 
 
@@ -144,6 +186,8 @@ def zeitraeume(
     ergebnis = {}
     for name, ab in beginn.items():
         teile = [{**angaben, **_summe(tage, ab)} for angaben, tage in liste]
+        for teil, (angaben, _) in zip(teile, liste, strict=True):
+            teil["geschaetzt"] |= bool(angaben.get("geschaetzt"))
         ersten = [min(tage) for _, tage in liste if tage]
         ergebnis[name] = {
             "kosten": round(sum(t["kosten"] for t in teile), 2),

@@ -4,7 +4,6 @@
  */
 
 import { knoten, roh } from "./einstellungsfelder.js";
-import { ohneGruppen } from "./werte.js";
 
 const ART = "strompreis_art";
 const FEST = "strompreis_fest";
@@ -27,8 +26,7 @@ export const StrompreisfelderMixin = (Basis) =>
     }
 
     _esPreistext(preis) {
-      const zahl = preis.toLocaleString(this._zahlSprache(), { minimumFractionDigits: 1, maximumFractionDigits: 2, ...ohneGruppen(this._hass) });
-      return `${zahl}\u202fct/kWh`;
+      return `${this._festeZahl(preis, 1, 2)}\u202fct/kWh`;
     }
 
     /** Hinter dem Namen des Bereichs: der gespeicherte feste Preis oder der Name der Entität. */

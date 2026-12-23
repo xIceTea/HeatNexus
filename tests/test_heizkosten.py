@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -31,6 +31,8 @@ def _buchen(schritte, **fest):
             strom=werte.get("strom"),
             kuehlen=werte.get("kuehlen"),
             cop=werte.get("cop"),
+            zeit=werte.get("zeit"),
+            **({"zaehler": werte["zaehler"]} if "zaehler" in werte else {}),
             **fest,
         )
         tage, stand = hk.pumpe_buchen(tage, stand, m, preis, heute)
@@ -60,7 +62,7 @@ def test_ohne_stromzaehler_rechnet_der_cop_und_mitternacht_setzt_den_tageszaehle
         ],
         taeglich=True,
     )
-    assert tage[TAG] == {"kwh": 3, "ct": 30, "kuehlen": 0}
+    assert tage[TAG] == {"kwh": 3, "ct": 30, "kuehlen": 0, "geschaetzt": 1}
     assert tage["2026-01-06"]["kwh"] == 1.5
 
 
@@ -73,6 +75,102 @@ def test_ohne_preis_wartet_der_verbrauch_auf_den_naechsten():
         ]
     )
     assert tage[TAG]["ct"] == 40
+
+
+@pytest.mark.parametrize(
+    "letzter",
+    [{"strom": 102, "zaehler": "strom a"}, {"strom": 450, "zaehler": "strom b"}],
+    ids=["ausfall", "wechsel"],
+)
+def test_nach_ausfall_oder_wechsel_des_stromzaehlers_zaehlt_kein_strom_doppelt(letzter):
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 3, "strom": 100, "zaehler": "strom a", "cop": 3}),
+            (HEUTE, 30, {"heizen": 6, "zaehler": "strom a", "cop": 3}),
+            (HEUTE, 30, {"heizen": 9, "cop": 3} | letzter),
+        ],
+        taeglich=True,
+    )
+    # Zweimal 3 kWh Wärme mit COP 3 sind 2 kWh Strom.
+    assert tage[TAG] == {"kwh": 6, "ct": 60, "kuehlen": 0, "geschaetzt": 1}
+
+
+def test_ein_anderer_stromzaehler_beginnt_ohne_seinen_alten_stand():
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 3, "strom": 100, "zaehler": "strom a", "cop": 3}),
+            (HEUTE, 30, {"heizen": 6, "strom": 450, "zaehler": "strom b", "cop": 3}),
+        ],
+        taeglich=True,
+    )
+    assert tage[TAG]["ct"] == 30
+
+
+@pytest.mark.parametrize(("stunde", "waerme"), [(0, 5), (12, 15)])
+def test_nach_einer_nacht_ohne_messung_zaehlt_der_tageszaehler_ab_null(stunde, waerme):
+    morgen = date(2026, 1, 6)
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 10, "cop": 3, "zeit": datetime(2026, 1, 5, 23, 55, tzinfo=UTC)}),
+            (
+                morgen,
+                30,
+                {"heizen": 15, "cop": 3, "zeit": datetime(2026, 1, 6, stunde, 1, tzinfo=UTC)},
+            ),
+        ],
+        taeglich=True,
+    )
+    assert tage["2026-01-06"]["kwh"] == waerme
+
+
+def test_springt_ein_zaehler_zaehlt_der_ganze_schritt_nicht():
+    tage = _buchen(
+        [(HEUTE, 30, {"heizen": 0, "strom": 0}), (HEUTE, 30, {"heizen": 640, "strom": 200})]
+    )
+    assert (tage[TAG]["kwh"], tage[TAG]["ct"]) == (0, 0)
+
+
+def test_nach_pause_oder_neuer_rechenweise_wird_kein_alter_verbrauch_gebucht():
+    hk = _hk()
+    vorher = {TAG: {"kwh": 10, "ct": 100, "menge": 0.01}}
+    pause = hk.brennstoff_buchen(vorher, {TAG: 0.05}, 3840, 40000, HEUTE, neu_ansetzen=True)
+    assert pause == {TAG: {"kwh": 10, "ct": 100, "menge": 0.05}}
+    waerme = hk.brennstoff_buchen(vorher, {TAG: 80}, 1, 10, HEUTE, "waerme")
+    assert waerme == {TAG: {"kwh": 10, "ct": 100, "waerme": 80}}
+    assert hk.brennstoff_buchen(waerme, {TAG: 90}, 1, 10, HEUTE, "waerme")[TAG]["ct"] == 200
+
+
+def test_ein_neuer_heizwert_aendert_keine_gebuchten_tage(monkeypatch):
+    from custom_components.heatnexus.befund import heizkostenlauf
+
+    lager = {"art": "pellets", "weise": "waerme", "heizwert": 4800, "wirkungsgrad": 0.8}
+    archiv = SimpleNamespace(
+        kosten={},
+        kosten_stand={},
+        tage_k={},
+        kosten_tage=lambda p: dict(archiv.kosten.get(p, {})),
+    )
+    waerme = 80.0
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _c: [])
+    monkeypatch.setattr(
+        heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [SimpleNamespace(prefix=KESSEL)]
+    )
+    monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: lager)
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400, None))
+    monkeypatch.setattr(
+        heizkostenlauf.brennstofflauf,
+        "verbrauch_roh",
+        lambda _a, _p, lager: {TAG: waerme / (lager["heizwert"] * lager["wirkungsgrad"])},
+    )
+    zeit = datetime(2026, 1, 5, 12, tzinfo=UTC)
+    heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    waerme = 118.4
+    heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    # 38,4 kWh Wärme sind 10 kg zu 400 €/t.
+    assert (archiv.kosten[KESSEL][TAG]["kwh"], archiv.kosten[KESSEL][TAG]["ct"]) == (38.4, 400)
+    lager["heizwert"] = 4200
+    heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    assert round(archiv.kosten[KESSEL][TAG]["ct"], 2) == 400
 
 
 def test_ein_sprung_oder_ruecksprung_im_zaehler_ist_kein_verbrauch():

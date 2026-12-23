@@ -36,10 +36,9 @@ TAKT = timedelta(minutes=10)
 _LAEUFE = "hybridpreis"
 HINWEIS = "hybridpreis_alter_tarif"
 
-BETRIEBSWAHL, BETRIEBSART = "/50/5/0", "/50/7/0"
+BETRIEBSART = "/50/7/0"
 KOSTEN_PELLETS = strompreis_stand.PELLETS["kosten"]
-# Betriebsart 7: Der Hybridmanager vergleicht die Kosten nur im Eco-Betrieb.
-ECO = 7
+BETRIEBSWAHL, ECO = strompreis_stand.BETRIEBSWAHL, strompreis_stand.ECO
 KLEINSTER, GROESSTER = 0.01, 655.35
 # Die Steuerung meldet einen neuen Wert nicht immer schon beim nächsten Lesen.
 RUECKLESEN_VERSUCHE = 3
