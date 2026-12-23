@@ -87,6 +87,11 @@ export const EinstellungenMixin = (Basis) =>
         if (!verwerfen) return;
       }
       this._es = null;
+      // Lädt der Eintrag noch neu, holt das Panel seine Daten danach.
+      if (es.wartetBis > Date.now()) {
+        this._befundVerwerfen();
+        this._neuesNachLaden();
+      }
       this._gebaut = false;
       this._tastaturFokus = `[aria-haspopup="menu"]`;
       this._zeichnen();

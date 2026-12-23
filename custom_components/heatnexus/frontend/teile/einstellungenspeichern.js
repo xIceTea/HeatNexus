@@ -86,8 +86,13 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       } catch (err) {
         console.warn("HeatNexus: Einstellungen konnten nicht geladen werden", err);
       }
-      if (this._es !== es || this._abgebaut) return;
+      if (this._abgebaut) return;
       this._esLiest = false;
+      if (this._es !== es) {
+        // Die Seite wurde inzwischen geschlossen oder neu geöffnet; die neue wartet noch auf ihre Felder.
+        if (this._es) this._esLesen();
+        return;
+      }
       const eintraege = antwort && antwort.eintraege;
       const wartet = es.wartetBis > Date.now();
       if (wartet && !this._esBereit(eintraege)) {
@@ -103,8 +108,13 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       if (eintraege) this._esUebernehmen(eintraege);
       if (geaendert || nachgeladen || es.lesefehler) this._esNeuZeichnen();
       if (this._esSteuerungen().some((s) => s.zustand === "liest_ein")) this._esSpaeterLesen(NACHLESEN_MS);
-      // Namen, Sprache und Erklärungen des übrigen Panels hängen an den Einstellungen.
-      if (nachgeladen) this._datenHolen();
+      if (nachgeladen) this._esPanelAuffrischen();
+    }
+
+    /** Namen, Erklärungen, Eco und Comfort sowie die Auswertung hängen an den Einstellungen; sie laden neu. */
+    _esPanelAuffrischen() {
+      this._datenHolen();
+      this._befundVerwerfen();
     }
 
     _esSpaeterLesen(ms) {
@@ -195,10 +205,20 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       };
     }
 
+    /** Ob ein Feld gerade nicht gilt, weil andere Felder anders stehen; der Server nennt sie in `nur_bei`. */
+    _esAusgeblendet(eintrag, adresse, feld) {
+      const felder = this._esFelder(eintrag, adresse);
+      return Object.entries(feld.nur_bei || {}).some(([kennung, soll]) => {
+        const anderes = felder.find((f) => f.kennung === kennung);
+        return Boolean(anderes) && this._esZugriff(eintrag, adresse, anderes).wert() !== soll;
+      });
+    }
+
     /** Je Eintrag ein Auftrag mit den geänderten Feldern. */
     _esAuftraege() {
       const auftraege = new Map();
       this._es.entwurf.forEach(({ eintrag, adresse, feld, wert }) => {
+        if (this._esAusgeblendet(eintrag, adresse, feld)) return;
         if (!auftraege.has(eintrag)) auftraege.set(eintrag, { type: SPEICHERN, entry_id: eintrag, alle: {}, steuerungen: {} });
         const auftrag = auftraege.get(eintrag);
         const ort = adresse ? auftrag.steuerungen[adresse] || (auftrag.steuerungen[adresse] = {}) : auftrag.alle;
@@ -260,6 +280,9 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       const panelAus = this._esPanelAus();
       if (panelAus && !(await this._esPanelAusFragen())) return;
       if (this._es !== es || es.speichert) return;
+      [...es.entwurf].forEach(([schluessel, { eintrag, adresse, feld }]) => {
+        if (this._esAusgeblendet(eintrag, adresse, feld)) es.entwurf.delete(schluessel);
+      });
       es.speichert = true;
       es.lauf = (es.lauf || 0) + 1;
       this._esStellen();
@@ -312,6 +335,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       const es = this._es;
       this._melden(meldung);
       if (folge === SOFORT) {
+        this._esPanelAuffrischen();
         this._esNeuZeichnen();
         this._esLesen();
         return;

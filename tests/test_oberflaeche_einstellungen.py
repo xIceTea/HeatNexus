@@ -96,6 +96,9 @@ def faelle() -> list[str]:
         "Strompreis: ein Endpreis bleibt, wie er ist",
         "Strompreis: eine Entität ohne Preis je kWh nennt den Grund",
         "Energy Pilot: übernimmt die Entität des Hauses auf Druck",
+        "Speichern: Panel und Auswertung laden neu",
+        "Öffnen: ein Abruf der geschlossenen Seite sperrt die neue nicht",
+        "Speichern: ausgeblendete Felder bleiben außen vor",
     ],
 )
 def test_die_seite_einstellungen(faelle, fall):

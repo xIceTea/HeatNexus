@@ -2430,5 +2430,7 @@
   "Tagespreise fehlen": "dagprijzen ontbreken",
   "Steuerung nicht lesbar": "regeling niet leesbaar",
   "steht noch aus": "nog niet gebeurd",
-  "Ø {preis} ct/kWh": "Ø {preis} ct/kWh"
+  "Ø {preis} ct/kWh": "Ø {preis} ct/kWh",
+  "Keine Heizkreise gefunden.": "Geen verwarmingscircuits gevonden.",
+  "Ja, beenden": "Ja, beëindigen"
 }

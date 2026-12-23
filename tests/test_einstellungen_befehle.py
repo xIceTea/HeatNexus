@@ -738,3 +738,53 @@ async def test_die_texte_der_quellen_sind_vollstaendig(hass, sprache):
         "abort.zu_viele",
         "abort.reconfigure_successful",
     } <= set(texte)
+
+
+@pytest.mark.parametrize("weg", ["panel", "dialog"])
+async def test_gemeinsame_werte_gelten_auch_vom_zweiten_eintrag_aus(hass, hass_ws_client, weg):
+    """Das Panel liest Eco und Erklärungen aus dem ersten Eintrag; geändert wird im zweiten."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.panel import _hilfe_gewuenscht, _uebersteuerung
+
+    erster = MockConfigEntry(
+        domain=DOMAIN,
+        title="Erster",
+        data={"systems": []},
+        options={"eco_temperatur": 15.0, "comfort_temperatur": 24.0, "update_interval": 90},
+    )
+    erster.add_to_hass(hass)
+    zweiter = await _eintrag(hass, PLUS)
+    if weg == "panel":
+        antwort = await _speichern(
+            hass, hass_ws_client, zweiter, alle={"hilfe": False, "eco_temperatur": 17.0}
+        )
+        assert antwort["success"], antwort
+    else:
+        schema = await _dialog(hass, zweiter, "allgemein")
+        eingabe = {str(m): m.default() for m in schema if callable(getattr(m, "default", None))}
+        eingabe = {k: v for k, v in eingabe.items() if v is not None}
+        await _dialog(
+            hass, zweiter, "allgemein", eingabe | {"hilfe": False, "eco_temperatur": 17.0}
+        )
+
+    assert _uebersteuerung(hass)["eco"]["temperatur"] == 17.0
+    assert not _hilfe_gewuenscht(hass)
+    # Was im zweiten Eintrag unverändert blieb, behält der erste.
+    assert erster.options["comfort_temperatur"] == 24.0
+    assert erster.options["update_interval"] == 90
+
+
+async def test_eine_geleerte_aussentemperatur_verschwindet_aus_jedem_eintrag(hass):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.optionen_uebernehmen import gemeinsames_verteilen
+
+    wahl = {"aussentemperatur": "sensor.garten", "sprache": "de"}
+    erster, zweiter = (MockConfigEntry(domain=DOMAIN, options=wahl) for _ in range(2))
+    erster.add_to_hass(hass)
+    zweiter.add_to_hass(hass)
+    gemeinsames_verteilen(hass, zweiter, {"sprache": "de"})
+    assert dict(erster.options) == {"sprache": "de"}

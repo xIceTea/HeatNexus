@@ -413,4 +413,52 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   pruefen(taste.hidden && t.bei("e1|192.0.2.10|stromtarif_quelle").value === "sensor.boerse", "Energy Pilot: übernimmt die Entität des Hauses auf Druck", taste.hidden);
 }
 
+// Nach dem Speichern stimmen auch Eco, Comfort und die Auswertung.
+{
+  const s = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
+  s.element._befund = {};
+  const eco = s.element._esFelder("e1", "").find((f) => f.kennung === "eco_temperatur");
+  s.element._esZugriff("e1", "", eco).setzen(17);
+  await s.element._esSpeichern();
+  await abwarten();
+  const typen = s.gerufen.map((n) => n.type);
+  pruefen(typen.includes("heatnexus/panel_daten") && s.element._befund === undefined, "Speichern: Panel und Auswertung laden neu", typen);
+}
+
+// Wer die Seite vor der Antwort schließt und wieder öffnet, bekommt ihre Felder.
+{
+  const s = await seite();
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  let los;
+  const spaet = new Promise((fertig) => (los = fertig));
+  const rufen = s.element._hass.callWS;
+  s.element._hass.callWS = (n) => (n.type === "heatnexus/einstellungen" ? spaet : rufen(n));
+  await s.element._esZurueck();
+  s.element._einstellungenOeffnen();
+  await s.element._esZurueck();
+  s.element._einstellungenOeffnen();
+  s.element._hass.callWS = rufen;
+  los(antwort);
+  await abwarten();
+  await s.ablaufen();
+  pruefen(Boolean(s.element._es.eintraege), "Öffnen: ein Abruf der geschlossenen Seite sperrt die neue nicht", s.element._es.eintraege);
+}
+
+// Ein ausgeblendetes Feld geht nicht an den Server.
+{
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].alle.push(
+    feld("strompreis_liefert", "strompreis", "auswahl", "Liefert", "marktpreis", { auswahl: wahl(["marktpreis", "Markt"], ["endpreis", "Ende"]) }),
+    feld("strompreis_zuschlag", "strompreis", "zahl", "Zuschlag", 5, { nur_bei: { strompreis_liefert: "marktpreis" } })
+  );
+  const s = await seite({ antwort });
+  const setzen = (kennung, wert) => s.element._esZugriff("e1", "", s.element._esFelder("e1", "").find((f) => f.kennung === kennung)).setzen(wert);
+  setzen("strompreis_zuschlag", null);
+  setzen("strompreis_liefert", "endpreis");
+  await s.element._esSpeichern();
+  await abwarten();
+  const [auftrag] = s.gespeichert();
+  pruefen(JSON.stringify(auftrag.alle) === '{"strompreis_liefert":"endpreis"}' && !s.element._es.entwurf.size, "Speichern: ausgeblendete Felder bleiben außen vor", auftrag);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

@@ -112,6 +112,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
 - „Laufzeit“ und „Laufzeit heute“ zählen einen Ausfall der Verbindung nicht mehr mit.
 - Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
+- Eine dauernd geöffnete Auswertung lädt die Werte alle fünf Minuten neu.
 - Auf Englisch und Niederländisch steht das Datum in der Reihenfolge der Sprache.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
@@ -157,6 +158,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Dashboard: Das Schaubild bleibt bei einem Ladefehler stehen und lädt kurz darauf neu.
 - „Meldungen“ zeigt ohne Verbindung zur Steuerung nicht mehr „Keine Störung“.
 - Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
+- Bei mehreren Einträgen gelten Eco, Comfort, Erklärungen und Außentemperatur überall, egal wo geändert.
 
 **Kessel**
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.

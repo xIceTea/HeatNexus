@@ -52,6 +52,7 @@ from .erkennungsstand import laufzeitdaten, systems
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
+    gemeinsames_verteilen,
     mit_einzelwerten,
     sprache_verteilen,
     steuerung_lesen,
@@ -227,6 +228,7 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
         return ergebnis
     if alle:
         sprache_verteilen(hass, entry, optionen[CONF_SPRACHE])
+        gemeinsames_verteilen(hass, entry, optionen)
     for host, eingabe in eingaben.items():
         steuerung_uebernehmen(hass, entry, host, eingabe, optionen)
     hass.config_entries.async_update_entry(entry, options=optionen)
