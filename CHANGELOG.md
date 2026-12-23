@@ -138,6 +138,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
+- InfoWIN Touch: Ein Ausfall der Weboberfläche fällt auch auf, wenn Modbus TCP weiter antwortet.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
 - Ein gespeichertes Zeitprogramm erscheint auch, wenn die erste Rückfrage an der Anlage scheitert.
 - Geänderte Werte und Zeitprogramme springen nicht mehr zurück, wenn gerade ein Abruf läuft.
