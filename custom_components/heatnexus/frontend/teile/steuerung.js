@@ -485,26 +485,23 @@ export const SteuerungMixin = (Basis) =>
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
 
-    // **Eigene Pfeile vor dem Feld.** Die des Browsers sind abgeschaltet: Sie
-    // saßen über der Einheit und trafen die Schrittweite der Anlage nicht.
-    // Ganz ohne sie ließ sich der Wert am Telefon nur noch tippen. Diese hier
-    // kennen die Schrittweite, die die Anlage meldet, und laufen in dieselbe
-    // Warteschlange wie das Tippen – gehaltene Pfeile schicken also nicht
-    // jeden Schritt einzeln zur Anlage.
-    const stufen = document.createElement("div");
-    stufen.className = "zahl-stufen";
-    const pfeil = (richtung, zeichen, beschriftung) => {
-      const taste = document.createElement("button");
-      taste.type = "button";
-      taste.className = "zahl-pfeil";
-      taste.textContent = zeichen;
-      taste.setAttribute("aria-label", beschriftung);
-      taste.addEventListener("click", () => this._stufen(feld, richtung, anstossen));
-      return taste;
+    // Eigene Tasten statt der Pfeile des Browsers: Sie kennen die Schrittweite der Anlage und laufen
+    // in dieselbe Warteschlange wie das Tippen.
+    const taste = (richtung, zeichen, beschriftung) => {
+      const knopf = document.createElement("button");
+      knopf.type = "button";
+      knopf.className = "zahl-taste";
+      knopf.textContent = zeichen;
+      knopf.setAttribute("aria-label", `${titel}: ${beschriftung}`);
+      knopf.addEventListener("click", () => this._stufen(feld, richtung, anstossen));
+      return knopf;
     };
-    stufen.append(pfeil(1, "▲", this._t("erhöhen")), pfeil(-1, "▼", this._t("verringern")));
-
-    rechts.append(stufen, feld, einheit);
+    // Als `label` führt auch ein Tipp auf die Einheit ins Feld.
+    const wert = document.createElement("label");
+    wert.className = "zahl-wert";
+    feld.setAttribute("aria-label", titel);
+    wert.append(feld, einheit);
+    rechts.append(taste(-1, "−", this._t("verringern")), wert, taste(1, "+", this._t("erhöhen")));
     zeile.append(links, rechts, rueckmeldung);
 
     // **Erst tippen, dann senden.** Jede Zahl einzeln zu übertragen hieß bei
