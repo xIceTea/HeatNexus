@@ -7,7 +7,7 @@
 
 import { strichAnbringen } from "./befundstrich.js";
 import { ohneGruppen } from "./werte.js";
-import { tageszeitText } from "./zeit.js";
+import { kalendertagText, tageszeitText } from "./zeit.js";
 
 const TITEL = "Strompreis";
 const HILFE_HYBRID =
@@ -131,6 +131,7 @@ export const StrompreisMixin = (Basis) =>
       inhalt.appendChild(kopf);
       const bild = this._spBild(a, kopf);
       if (bild) inhalt.append(bild, this._spLegende(a));
+      if (a.morgen_prognose && (a.morgen || []).length) inhalt.appendChild(knoten("div", "befund-leise", this._t("Die Preise für morgen sind noch eine Prognose.")));
       [this._spFehlt(a), this._spTarifhinweis(a)].filter(Boolean).forEach((teil) => inhalt.appendChild(teil));
       this._spZeilen(a).forEach(([text, wert]) => {
         const zeile = knoten("div", "sp-zeile");
@@ -263,7 +264,15 @@ export const StrompreisMixin = (Basis) =>
     _spZeilen(a) {
       const zeilen = a.hybrid ? this._spZeilenHybrid(a) : this._spZeilenWaermepumpe(a);
       if (a.mittel !== null && a.mittel !== undefined) zeilen.push([this._t("Mittel heute"), this._spCent(a.mittel)]);
-      return zeilen;
+      return [...zeilen, ...this._spPrognose(a)];
+    }
+
+    /** Je Tag nach morgen eine Zeile; so weit reicht nur eine Quelle mit Vorhersage. */
+    _spPrognose(a) {
+      return (a.prognose || []).map(([tag, mittel, zeit]) => [
+        this._tMit("Prognose {tag}", { tag: kalendertagText(tag, this._hass, this._panelSprache()) }),
+        this._tMit("{mittel} im Mittel, am günstigsten um {zeit}", { mittel: this._spCent(mittel), zeit: this._spZeit(zeit) }),
+      ]);
     }
 
     _spZeilenHybrid(a) {

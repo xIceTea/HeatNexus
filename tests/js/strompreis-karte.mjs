@@ -49,6 +49,13 @@ karte.querySelectorAll(".befund-umschalt")[1].ausloesen("click");
 pruefen(heute.classList.contains("abgewaehlt") && !morgen.classList.contains("abgewaehlt"), "Der Umschalter zeigt morgen", null);
 element._spTag = undefined;
 
+const vorhersage = element._spInhalt(befund({ ...pumpe, morgen_prognose: true, prognose: [["2026-01-07", 22.1, "2026-01-07T13:00:00+01:00", 14]] }));
+pruefen(
+  zeilen(vorhersage).at(-1) === "Prognose 7. Januar 2026: 22,1 ct im Mittel, am günstigsten um 13:00" && text(vorhersage.querySelector(".befund-leise")).includes("noch eine Prognose"),
+  "Weitere Tage stehen als Prognose darunter",
+  zeilen(vorhersage)
+);
+
 const laufend = { ...pumpe, guenstig: [["2026-01-05T14:00:00+01:00", "2026-01-06T00:00:00+01:00"]] };
 pruefen(zeilen(element._spInhalt(befund(laufend)))[0] === "Nächste günstige Stunden: jetzt bis 24:00", "Ein laufendes Fenster nennt nur sein Ende", zeilen(element._spInhalt(befund(laufend))));
 const ohneMorgen = { ...pumpe, morgen: [], guenstig: [] };

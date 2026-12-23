@@ -112,6 +112,20 @@ async def test_ein_guenstiges_fenster_laeuft_ueber_mitternacht(hass):
     assert stand["guenstig"] == [["2026-01-05T22:00:00+01:00", "2026-01-06T06:00:00+01:00"]]
 
 
+async def test_tage_nach_morgen_sind_prognose_mit_mittel_und_guenstigster_stunde(hass):
+    _boerse(hass, tage=4, preise=[200] * 13 + [50] + [200] * 10)
+    stand = _stand(hass, _anlage(27))
+    mittel = round((23 * 36 + 18) / 24, 2)
+    assert stand["prognose"] == [
+        [tag, mittel, f"{tag}T13:00:00+01:00", 18.0] for tag in ("2026-01-07", "2026-01-08")
+    ]
+    assert stand["morgen_prognose"] is False
+    # Vor der Veröffentlichung am Nachmittag ist auch morgen noch vorhergesagt.
+    assert _stand(hass, _anlage(27), jetzt=_um(9))["morgen_prognose"] is True
+    _boerse(hass, tage=2)
+    assert _stand(hass, _anlage(27))["prognose"] == []
+
+
 async def test_der_gleichstand_ist_der_waermepreis_der_pellets_mal_cop(hass):
     _boerse(hass)
     stand = _stand(hass, _anlage(26, 7))
