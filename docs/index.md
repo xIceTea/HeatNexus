@@ -257,7 +257,7 @@ mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage
         <li><span><b>Marketplace öffnen</b>Unter Einstellungen, Marketplace nach HeatNexus suchen. Bis Home Assistant 2026.10 heißt der Katalog HACS.</span></li>
         <li><span><b>Herunterladen</b>Herunterladen. Mit HACS danach Home Assistant neu starten.</span></li>
         <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die Adresse der Steuerung als IP oder Hostname, bei Bedarf mit Port, der Benutzer <code>USER</code> und das Passwort, ab Werk <code>123</code>. Ist es geändert, hilft die Anleitung unter „<a href="{{ anleitung }}#passwort-herausfinden">Passwort herausfinden</a>“.</span></li>
-        <li><span><b>Warten</b>Der erste Durchlauf liest die ganze Anlage ein. Danach stehen Geräte, Oberfläche und Dashboard bereit.</span></li>
+        <li><span><b>Warten</b>Der erste Durchlauf liest die ganze Anlage ein. Danach stehen Geräte und Oberfläche bereit. Das Dashboard „Heizung“ lässt sich in den Optionen einschalten.</span></li>
       </ol>
       <p class="nachsatz">
         Ohne Marketplace oder HACS: Den Ordner <code>custom_components/heatnexus/</code> aus dem

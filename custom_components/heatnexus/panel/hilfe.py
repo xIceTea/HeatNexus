@@ -90,8 +90,13 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"betriebswahl",
-        "Wie der Heizkreis gefahren wird:\n\n• Standby — Heizung aus, nur Frostschutz\n• Programm 1 bis 3 — Betrieb nach dem jeweiligen Zeitprogramm\n• Heizbetrieb — dauerhaft auf dem Sollwert Heizbetrieb\n• Absenkbetrieb — dauerhaft auf dem Absenk-Sollwert\n• Handbetrieb — Regelung von Hand\n\nAm Kessel bedeutet die Betriebswahl etwas anderes: dort schaltet sie zwischen Aus, Ein und den Sonderbetriebsarten um.",
+        "Wie der Heizkreis gefahren wird:\n\n• Standby — Heizung aus, nur Frostschutz\n• Programm 1 bis 3 — Betrieb nach dem jeweiligen Zeitprogramm\n• Heizbetrieb — dauerhaft auf dem Sollwert Heizbetrieb\n• Absenkbetrieb — dauerhaft auf dem Absenk-Sollwert\n• Handbetrieb — Regelung von Hand. Achte bei Fußbodenheizung selbst auf die Vorlauftemperatur\n\nAm Kessel bedeutet die Betriebswahl etwas anderes: dort schaltet sie zwischen Aus, Ein und den Sonderbetriebsarten um.",
         ("3/50",),
+    ),
+    (
+        r"^brenner sperren$",
+        "Solange die Sperre gesetzt ist, startet der Brenner nicht. Der Kessel liefert dann weder Heizwärme noch Warmwasser, auch nicht bei Frost.\n\nBei Frostgefahr die Sperre aufheben und den Kessel über die Betriebswahl der Heizkreise steuern.",
+        ("39/90",),
     ),
     (
         r"^kessel$",
@@ -271,8 +276,8 @@ HILFE_KARTEN = {
     "Menüansicht": (
         "Hier siehst du die Menüs eines Geräts wie am Bediengerät. Service- und Werksebene "
         "sehen nur Administratoren. „Neu lesen“ holt die Werte sofort von der Anlage. Mit "
-        "„Aufnehmen“ wird ein Wert zur Entität. Nach 60 Minuten endet die Sitzung, "
-        "„Verlängern“ setzt die Zeit neu."
+        "„Aufnehmen“ wird ein Wert zur Entität. Die Sitzung endet 15 Minuten nach dem "
+        "Verlassen, spätestens nach 60 Minuten. „Verlängern“ setzt die Zeit neu."
     ),
     "Verlauf (24 Stunden)": (
         "Jede Linie lässt sich an- und abschalten. Vorausgewählt sind die "
@@ -283,6 +288,88 @@ HILFE_KARTEN = {
         "Temperaturen der Anlage, die Außentemperatur und die Kesselleistung."
     ),
 }
+
+
+# Wörter, die jemand eintippt, der den Fachbegriff nicht kennt; der Reiter „Hilfe“ sucht auch darin.
+SUCHWOERTER: tuple[tuple[str, str], ...] = (
+    (
+        r"eco/comfort",
+        "wärmer, kälter, zu warm, zu kalt, heiß, Raum, Heizkörper, Fußbodenheizung, Party, Besuch, länger warm, früher kalt",
+    ),
+    (
+        r"^heizkreise$|behaglichkeit",
+        "wärmer, kälter, zu warm, zu kalt, heiß, Raum, Heizkörper, Fußbodenheizung",
+    ),
+    (
+        r"^betriebswahl( heizkreis)?$",
+        "Urlaub, Ferien, verreist, Sommer, Nacht, ausschalten, wärmer, kälter",
+    ),
+    (
+        r"^automatik$",
+        "sparen, Sonne, Solar, Sommer, Frühling",
+    ),
+    (
+        r"^zeitprogramm|^programm \d",
+        "Uhrzeit, Schaltzeiten, Nacht, Wochenende, früher, später",
+    ),
+    (
+        r"^warmwasser$|^ww\b",
+        "duschen, Dusche, baden, Boiler, Speicher, heißes Wasser",
+    ),
+    (
+        r"^brennstoff$|befüllgrad|warnlevel|vorratsbehälter",
+        "Pellets, Hackgut, Holz, nachfüllen, bestellen, Lieferung, leer, Verbrauch, Kosten",
+    ),
+    (
+        r"^wartung$|^pflege$|^restlaufzeiten$|laufzeit bis|(durchgeführt|erledigt)$",
+        "putzen, reinigen, sauber, Asche, entleeren, Service",
+    ),
+    (
+        r"kaminkehrer",
+        "Schornsteinfeger, Rauchfangkehrer, Abgasmessung",
+    ),
+    (
+        r"^meldungen$",
+        "Fehler, Störung, Alarm, Code, quittieren",
+    ),
+    (
+        r"^kessel$",
+        "ausschalten, einschalten",
+    ),
+    (
+        r"^betriebsphase$",
+        "Brenner, Flamme, Zündung, startet",
+    ),
+    (
+        r"^silentmode$",
+        "laut, leise, Geräusch, Lärm",
+    ),
+    (
+        r"^zählerstände$",
+        "Verbrauch, Energie, Statistik",
+    ),
+    (
+        r"^verlauf \(",
+        "Diagramm, Grafik, Kurve",
+    ),
+    (
+        r"^darstellung$",
+        "Farbe, dunkel, hell, Schrift",
+    ),
+    (
+        r"^anordnung$",
+        "Karte, verschieben, sortieren, ausblenden",
+    ),
+    (
+        r"^menüansicht$",
+        "Einstellung, Parameter, Service",
+    ),
+)
+
+
+def suchwoerter(name: str) -> str:
+    """Alltagswörter zu einer Erklärung; ohne passenden Eintrag leer."""
+    return next((w for m, w in SUCHWOERTER if re.search(m, name, re.IGNORECASE)), "")
 
 
 def hilfe(name: str, adresse: str | None = None) -> str:

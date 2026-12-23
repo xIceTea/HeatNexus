@@ -958,6 +958,31 @@ async def test_die_betriebswahl_des_kessels_zeigt_das_geschriebene_bis_zum_ablau
     assert entitaet.current_option == "EIN"
 
 
+@pytest.mark.parametrize("plattform", ["select", "switch"])
+async def test_nach_abgelehntem_schreiben_gilt_weiter_die_betriebsart(
+    schalter_modul, monkeypatch, plattform
+):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    async def ablehnen(_oid, _wert):
+        raise WindhagerWriteError
+
+    werte = {KESSEL: "0", BETRIEBSART: "5"}
+    if plattform == "select":
+        entitaet, koordinator = _kesselwahl(werte)
+        schreiben = entitaet.async_select_option("Handbetrieb")
+    else:
+        entitaet, koordinator = _kesselschalter(schalter_modul, werte)
+        schreiben = entitaet.async_turn_on()
+    monkeypatch.setattr(koordinator.client, "update", ablehnen)
+    with pytest.raises(WindhagerWriteError):
+        await schreiben
+    if plattform == "select":
+        assert entitaet.current_option == "EIN"
+    else:
+        assert entitaet.is_on is True
+
+
 @pytest.mark.parametrize(("bekannt", "erwartet"), [(True, [BETRIEBSART]), (False, [])])
 async def test_die_betriebswahl_des_kessels_meldet_die_betriebsart_an(
     monkeypatch, bekannt, erwartet

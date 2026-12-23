@@ -1957,6 +1957,7 @@ def test_der_brennstoffverbrauch_steht_bei_den_zaehlerstaenden(durchlauf):
     wartung = durchlauf["wartungKacheln"]
     assert wartung["mitVorrat"]["beiZaehlern"] is True
     assert "Brennstoffverbrauch gesamt" in wartung["zaehlerVersteckt"]
+    assert "Brennstoffverbrauch gesamt" in wartung["gemeinsamVersteckt"]
 
 
 def test_die_ascheaustragung_steht_als_zeile_unter_der_pflege(durchlauf):
@@ -2080,7 +2081,7 @@ def test_das_bild_am_abgas_traegt_einheit_und_bezugslinie(durchlauf):
 
 
 # ---------------------------------------------------------------------------
-# Störspeicher: Anliegendes in der Übersicht, die Liste im Fenster der Wartung
+# Störspeicher: die ganze Liste in der Übersicht und im Fenster der Wartung
 # ---------------------------------------------------------------------------
 def test_die_meldungsliste_steht_im_fenster_der_wartung(durchlauf):
     """Der erledigte Eintrag steht im Verlauf und trägt den Papierkorb; das Fenster zieht nach."""
@@ -2090,19 +2091,12 @@ def test_die_meldungsliste_steht_im_fenster_der_wartung(durchlauf):
     assert durchlauf["stoerspeicher"]["zeilenNachher"] == 0
 
 
-def test_die_uebersicht_zeigt_nur_anliegendes_und_fuehrt_zur_wartung(durchlauf):
+def test_die_uebersicht_zeigt_die_ganze_meldungsliste(durchlauf):
+    """Anliegendes und Erledigtes stehen in der Karte; ein neuer Stand kommt dort an."""
     uebersicht = durchlauf["stoerspeicher"]["uebersicht"]
-    assert uebersicht["zeilen"] == 0
-    assert uebersicht["reiter"] == "wartung"
-    assert uebersicht["sprungTexte"] == [
-        "Alle Meldungen in der Wartung",
-        "Meldungsliste öffnen",
-        "Meldungsliste öffnen",
-    ]
-
-
-def test_ohne_die_karte_der_wartung_oeffnet_die_uebersicht_die_liste(durchlauf):
-    assert durchlauf["stoerspeicher"]["uebersicht"]["ohneKarte"] == ["uebersicht", 1]
+    assert len(uebersicht["kacheln"]) == 1
+    assert uebersicht["zeilen"] == 1
+    assert uebersicht["zeilenNachher"] == 0
 
 
 def test_eine_taste_loescht_alle_erledigten_eintraege(durchlauf):

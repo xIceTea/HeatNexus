@@ -143,7 +143,7 @@ def test_netzangaben_der_steuerung_werden_geschwaerzt(probe_modul, tmp_path):
     }
     # Eine kürzere Adresse trifft keine längere, die mit ihr beginnt.
     assert protokoll.read_text(encoding="utf-8") == (
-        "GET http://<ip>/api, Router <gateway>, Nachbar 192.0.2.15\n"
+        "GET http://<ip>/api, Router <gateway>, Nachbar <ip>\n"
     )
 
 
@@ -334,3 +334,37 @@ def test_das_protokoll_schwaerzt_auch_die_adresse_einer_gescheiterten_anlage(
     with zipfile.ZipFile(next(tmp_path.glob("heatnexus-abzug-*.zip"))) as abzug:
         protokoll = abzug.read("probe/sonde.log").decode("utf-8")
     assert "192.0.2.11" not in protokoll and "192.0.2.10" not in protokoll
+
+
+def test_fremde_adressen_im_freitext_werden_geschwaerzt(probe_modul, tmp_path):
+    """Adressen anderer Geräte nennt kein Feld der Anlage; nur das Muster findet sie."""
+    protokoll = tmp_path / "sonde.log"
+    protokoll.write_text(
+        "Antwort von 192.0.2.7:8080, dann 192.0.2.9.\nZugriff 192.0.2.5, MAC 00-11-22-aa-bb-cc\n",
+        encoding="utf-8",
+    )
+
+    probe_modul.schwaerzen([protokoll], [], None)
+
+    assert protokoll.read_text(encoding="utf-8") == (
+        "Antwort von <ip>:8080, dann <ip>.\nZugriff <ip>, MAC <mac>\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '"vsnStack": "1.2.3.0"',
+        "Fassung 2.192.0.2.7",
+        "255.255.255.0",
+        "0.10.5.0",
+        "06:00-08:00-12:00",
+        "2026-12-23-02-41-36",
+    ],
+)
+def test_versionen_und_zeiten_bleiben_stehen(probe_modul, tmp_path, text):
+    datei = tmp_path / "anlage_endpunkte.json"
+    datei.write_text(text, encoding="utf-8")
+
+    assert probe_modul.schwaerzen([datei], [], None) == []
+    assert datei.read_text(encoding="utf-8") == text

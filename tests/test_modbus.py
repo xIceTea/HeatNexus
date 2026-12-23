@@ -976,6 +976,25 @@ async def test_verbindung_liest_register_und_ausnahme(modbus):
 
 
 @pytest.mark.usefixtures("_sockets_erlauben")
+async def test_ein_abgebrochener_abruf_schliesst_die_verbindung(modbus):
+    """Sonst käme die späte Antwort bei der nächsten Anfrage an."""
+    gefragt = asyncio.Event()
+    server, port, _ = await _server(lambda _tid, _pdu: gefragt.set())
+    v = modbus.ModbusVerbindung("127.0.0.1", port, frist=5)
+    try:
+        await v.verbinden()
+        auftrag = asyncio.create_task(v.lesen(2108))
+        await gefragt.wait()
+        auftrag.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await auftrag
+        assert not v.verbunden
+    finally:
+        await v.schliessen()
+        server.close()
+
+
+@pytest.mark.usefixtures("_sockets_erlauben")
 async def test_verbindung_liest_zwei_woerter_in_einer_anfrage(modbus):
     anfragen = []
 

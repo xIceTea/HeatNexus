@@ -32,12 +32,13 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: Der Wartungstermin liegt spätestens zwölf Monate nach der letzten Wartung.
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn die Freigabezeit die Zuführung zu lange sperrt.
+- BioWIN, PuroWIN: Ein Hinweis erscheint, wenn der Kessel lange nahe der Mindesttemperatur bleibt (ab BioWIN 2).
 - PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
 
 **Oberfläche**
+- Hilfe: Die Suche findet Erklärungen auch über Alltagswörter wie „Urlaub“ oder „duschen“.
 - Wartung: Die Karte „Zu tun“ nennt fällige Pflege, Meldungen und knappen Vorrat mit Taste.
 - Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
-- Übersicht: Die Karte „Meldungen“ zeigt nur Anliegendes; der Verlauf steht in der Wartung.
 - Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 
@@ -56,6 +57,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Ohne Puffer beginnen „Nur Warmwasser“, Heizpause und starke Absenkung erst nach dem Brennerlauf.
 
 **Einrichtung**
+- Die Einrichtung fragt nur Adresse und Zugang. Am Ende steht, was HeatNexus gewählt hat.
+- Vorgegebene Namen einer neuen Einrichtung stehen in der Sprache von Home Assistant.
+- Das Dashboard „Heizung“ ist nach einer neuen Einrichtung aus. Bestehende Einträge ändern sich nicht.
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
 
@@ -64,6 +68,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
 - Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
+- Die Hilfe warnt bei „Brenner sperren“ vor Frost und beim Handbetrieb vor zu heißem Vorlauf.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.
 - Wartung: Neben dem Termin einer Pflege steht der Rest in Stunden.
 - Wartung: Der Brennstoffverbrauch steht bei den Zählerständen, der Befüllgrad im Fenster des Vorrats.
@@ -93,7 +98,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
 - Das „?“ lässt sich am Handy leichter treffen.
+- Der Reiter „Hilfe“ zeigt die Erklärungen auf Englisch und Niederländisch in der gewählten Sprache.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
+- Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
+- Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
 
 **Kessel**
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).
@@ -108,13 +116,20 @@ wenn dort Vorabversionen zugelassen sind.
 - „Meldungen leeren“ löscht auch die übrigen Einträge, wenn die Steuerung einen ablehnt.
 - Aktionen in der Meldungsliste melden eine fehlende Verbindung in der Sprache des Nutzers.
 
+**Wärmepumpe**
+- AeroWIN: Ein Strompreis über dem Höchstwert der Anlage wird auf diesen gekürzt.
+
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
+- Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
+
+**Sonde**
+- Die Sonde schwärzt auch private IP-Adressen und MAC-Adressen anderer Geräte im Freitext.
 
 **Verbindung**
 - InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.

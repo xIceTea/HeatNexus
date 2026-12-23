@@ -25,6 +25,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.selector import (
@@ -55,20 +56,19 @@ from . import (
     stromtarif_takt,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
-from .client.abrufumfang import schaetzung
-from .client.gemeinsam import ist_touch, profil_ohne_wahl
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
     ABRUF_FELDER,
+    ANLEITUNG_PASSWORT,
     BEFUND_UMZUG,
-    CONF_ABRUF,
+    BEKANNTE_BENUTZER,
     CONF_AUSSENTEMPERATUR,
-    CONF_COUNT,
     CONF_DASHBOARD,
     CONF_HEIZRAUM,
     CONF_HILFE,
     CONF_IDS_ANPASSEN,
     CONF_LABEL,
+    CONF_LAUFZEIT,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MELDUNG_EINLESEN,
@@ -93,7 +93,6 @@ from .const import (
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
     NUR_BUS_JE_FCT,
-    POLL_TAKTE_UNTER_BUDGET,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
     SPRACHE_BESCHRIFTUNG,
@@ -112,29 +111,29 @@ from .formulare import (
     adresse_lesen,
     anlagenkennung,
     benutzer_auswahl,
-    beschreibe,
     energy_pilot_praefix,
-    funktionstypen,
     gruppen_ableiten,
     gruppen_aufloesen,
     level_schema,
     modbus_felder,
     modbus_lesen,
+    modbus_vorschau,
     normalize_options,
     port_feld,
     uebersteuerung_felder,
     uebersteuerung_gespeichert,
     validate_connection,
     wert_lesen,
+    zusammenfassung,
     zusatzgruppen_feld,
     zusatzwerte_feld,
 )
 from .geraetetexte import SPRACHE_AUTO, SPRACHEN
-from .helpers import poll_takte
 from .migration import entity_ids_umbenennen
 from .repairs import adresshinweise_entfernen
 from .stromtarif_lauf import praefix_der_waermepumpe
-from .texte import fuellen, gemeinsame_wahl, woerterbuch_zu
+from .texte import fuellen, gemeinsame_wahl, woerterbuch_der_einrichtung, woerterbuch_zu
+from .texte import vorladen as texte_vorladen
 from .waermequelle_flow import WaermequelleSubentryFlow
 
 if TYPE_CHECKING:
@@ -191,12 +190,11 @@ def _anzeigename(system: Mapping[str, Any]) -> str:
     return f"{system.get(CONF_LABEL) or system[CONF_HOST]} ({adresse})"
 
 
-def _steuerung_schema(adresse: str = "") -> vol.Schema:
-    """Bezeichnung (darf leer bleiben), Adresse, Port, Zugang und Passwort einer Steuerung."""
+def _zugang_schema(adresse: str = "") -> vol.Schema:
+    """Adresse, Port, Zugang und Passwort einer Steuerung."""
     host = vol.Required(CONF_HOST, default=adresse) if adresse else vol.Required(CONF_HOST)
     return vol.Schema(
         {
-            vol.Optional(CONF_LABEL): str,
             host: str,
             vol.Required(CONF_PORT, default=STANDARD_PORT): port_feld(),
             vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): benutzer_auswahl(),
@@ -335,24 +333,18 @@ def _sprachauswahl(werte: tuple[str, ...], schluessel: str) -> SelectSelector:
 
 
 class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Führt durch Name, Anzahl der Anlagen, deren Adressen und den Umfang."""
+    """Fragt Adresse und Zugang, zeigt die Wahl aus der Erkennung und legt den Eintrag an."""
 
     VERSION = 2
     MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Zwischenstand des Dialogs."""
-        self._name: str = "Heizung"
-        self._anzahl: int = 1
         self._systeme: list[dict[str, Any]] = []
         # Adresse einer im Netz gefundenen Steuerung, vorbelegt im ersten Formular.
         self._gefunden: str = ""
         # Ob die gefundene Adresse beim Prüfen eines Umzugs eine Anmeldung angenommen hat.
         self._umzug_geantwortet: bool = False
-        # Optionen des neuen Eintrags; Steuerungen, deren Energy Pilot noch zu fragen ist, und die Antworten.
-        self._optionen: dict[str, Any] = {}
-        self._energy_pilot_offen: list[tuple[dict[str, Any], str]] = []
-        self._energy_pilot_ja: dict[str, str] = {}
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
         """Eine Steuerung, die sich per mDNS anmeldet."""
@@ -458,131 +450,74 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         return None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Name der Heizungsanlage und Anzahl der Steuerungen."""
-        if user_input is not None:
-            # Ohne Eingabe gilt der Name in der Sprache von HeatNexus, wie bei jedem Gerätenamen.
-            self._name = (user_input.get(CONF_NAME) or "").strip() or woerterbuch_zu(self)(
-                "Heizung"
-            )
-            self._anzahl = int(user_input[CONF_COUNT])
-            self._systeme = []
-            return await self.async_step_system()
-
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(CONF_NAME): str,
-                    vol.Required(CONF_COUNT, default=1): NumberSelector(
-                        NumberSelectorConfig(
-                            min=1, max=MAX_SYSTEMS, step=1, mode=NumberSelectorMode.BOX
-                        )
-                    ),
-                }
-            ),
-            # Der Erklärtext nennt den Namen, den ein leeres Feld wirklich ergibt.
-            description_placeholders={"vorgabe": woerterbuch_zu(self)("Heizung")},
-        )
-
-    async def async_step_system(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Bezeichnung, Adresse und Passwort je Steuerung."""
-        nummer = len(self._systeme) + 1
+        """Adresse und Zugang einer Steuerung; für jede weitere kommt der Schritt noch einmal."""
         errors: dict[str, str] = {}
-        vorgabe = fuellen(woerterbuch_zu(self)("Anlage {nummer}"), nummer=nummer)
-        platzhalter = {
-            "nummer": str(nummer),
-            "anzahl": str(self._anzahl),
-            "adresse": "",
-            "eintrag": "",
-            "vorgabe": vorgabe,
-        }
-
+        platzhalter = {"adresse": "", "eintrag": "", "zugang": "", "anleitung": ANLEITUNG_PASSWORT}
         if user_input is not None:
             host, port, fehler = adresse_lesen(user_input)
             platzhalter["adresse"] = _adresse_zur_meldung(user_input, host, port)
-            if fehler:
-                errors["base"] = fehler
-            elif any(
-                _gleicher_host(s[CONF_HOST], host) and s[CONF_PORT] == port for s in self._systeme
-            ):
-                errors["base"] = "already_configured"
-            else:
-                benutzer = (user_input.get(CONF_USERNAME) or DEFAULT_USERNAME).strip()
-                info: dict = {}
-                struktur, fehler = await _verbindung_pruefen(
-                    host, user_input[CONF_PASSWORD], benutzer, port, geraeteinfo=info
-                )
-                kennung = anlagenkennung(struktur) if not fehler else ""
-                if fehler:
-                    errors["base"] = fehler
-                elif (vergeben := self._vergeben_an(kennung)) is not None:
-                    errors["base"] = "steuerung_bekannt"
-                    platzhalter["eintrag"] = vergeben
-                else:
-                    bezeichnung = (user_input.get(CONF_LABEL) or "").strip()
-                    self._systeme.append(
-                        {
-                            CONF_LABEL: bezeichnung or vorgabe,
-                            CONF_HOST: host,
-                            CONF_PORT: port,
-                            CONF_USERNAME: benutzer,
-                            CONF_PASSWORD: user_input[CONF_PASSWORD],
-                            "gefunden": beschreibe(struktur),
-                            "kennung": kennung,
-                            "energy_pilot": energy_pilot_praefix(struktur),
-                            "geraeteinfo": info,
-                            "funktionstypen": funktionstypen(struktur),
-                        }
-                    )
-                    if ist_touch(info):
-                        return await self.async_step_abruf()
-                    return await self._naechste_steuerung()
+            fehler = fehler or await self._steuerung_aufnehmen(user_input, host, port, platzhalter)
+            if not fehler:
+                return await self.async_step_fertig()
+            errors["base"] = fehler
 
-        schema = _steuerung_schema(self._gefunden if nummer == 1 else "")
+        schema = _zugang_schema("" if self._systeme else self._gefunden)
         return self.async_show_form(
-            step_id="system",
+            step_id="user",
             data_schema=self.add_suggested_values_to_schema(schema, _ohne_passwort(user_input)),
             errors=errors,
             description_placeholders=platzhalter,
         )
 
-    async def _naechste_steuerung(self) -> ConfigFlowResult:
-        """Zur nächsten Steuerung, nach der letzten zum Umfang."""
-        if len(self._systeme) < self._anzahl:
-            return await self.async_step_system()
-        return await self.async_step_scope()
-
-    async def async_step_abruf(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Am InfoWIN Touch: Profil und Laufzeit bis zum Neustart-Hinweis, mit geschätzter Rechnung."""
-        system = self._systeme[-1]
-        if user_input is not None:
-            system["abruf"] = user_input.get(CONF_ABRUF)
-            return await self._naechste_steuerung()
-        fct = system.get("funktionstypen") or []
-        if not device_db.geladen():
-            await self.hass.async_add_executor_job(device_db.preload)
-        schongang = schaetzung(fct, POLL_TAKTE_UNTER_BUDGET, schongang=True)
-        standard = schaetzung(fct, poll_takte(UPDATE_INTERVAL), schongang=False)
-        vorgabe = abrufwahl.wahl_wert(PROFIL_SCHONGANG, LAUFZEIT_VORGABE)
-        zweier = abrufwahl.software_2x(system.get("geraeteinfo"))
-        return self.async_show_form(
-            # Der Text zu Software 2.x steht nur im eigenen Schritt, in der Sprache des Nutzers.
-            step_id="abruf_2x" if zweier else "abruf",
-            data_schema=vol.Schema(abrufwahl.feld_touch(vorgabe)),
-            description_placeholders={
-                "anlage": system[CONF_LABEL],
-                "version": abrufwahl.fassung(system.get("geraeteinfo")),
-                "schongang": str(round(schongang)),
-                "standard": str(round(standard)),
-                **abrufwahl.tabelle_touch(schongang, standard, UPDATE_INTERVAL),
-            },
+    async def _steuerung_aufnehmen(
+        self, eingabe: Mapping[str, Any], host: str, port: int, platzhalter: dict[str, str]
+    ) -> str:
+        """Die Steuerung anmelden, erkennen und in den Ablauf nehmen; sonst der Fehlerschlüssel."""
+        if any(_gleicher_host(s[CONF_HOST], host) and s[CONF_PORT] == port for s in self._systeme):
+            return "already_configured"
+        benutzer = (eingabe.get(CONF_USERNAME) or DEFAULT_USERNAME).strip()
+        passwort = eingabe[CONF_PASSWORD]
+        info: dict = {}
+        struktur, fehler = await _verbindung_pruefen(
+            host, passwort, benutzer, port, geraeteinfo=info
         )
+        if fehler == "invalid_auth" and benutzer not in BEKANNTE_BENUTZER:
+            platzhalter["zugang"] = benutzer
+            return "zugang_unbekannt"
+        if fehler:
+            return fehler
+        await self.hass.async_add_executor_job(texte_vorladen)
+        struktur = struktur or []
+        kennung = anlagenkennung(struktur)
+        if (vergeben := self._vergeben_an(kennung)) is not None:
+            platzhalter["eintrag"] = vergeben
+            return "steuerung_bekannt"
+        praefix = energy_pilot_praefix(struktur)
+        self._systeme.append(
+            {
+                CONF_LABEL: self._bezeichnung(len(self._systeme) + 1),
+                CONF_HOST: host,
+                CONF_PORT: port,
+                CONF_USERNAME: benutzer,
+                CONF_PASSWORD: passwort,
+                "kennung": kennung,
+                "struktur": struktur,
+                "geraeteinfo": info,
+                "modbus": await modbus_vorschau(host, passwort, benutzer, port, struktur, info),
+                "energy_pilot": praefix,
+                # `60/5` Energy Pilot aktivieren: nur 0 führt zum Haken, 1 zum Hinweis.
+                "energy_pilot_wert": await wert_lesen(
+                    host, passwort, benutzer, port, f"{praefix}/60/5/0"
+                )
+                if praefix
+                else None,
+            }
+        )
+        return ""
 
-    async def async_step_abruf_2x(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Derselbe Schritt an Software 2.x."""
-        return await self.async_step_abruf(user_input)
+    def _bezeichnung(self, nummer: int) -> str:
+        """Die Bezeichnung ohne eigene Eingabe, in der Sprache von HeatNexus wie jeder Gerätename."""
+        return fuellen(woerterbuch_der_einrichtung(self.hass)("Anlage {nummer}"), nummer=nummer)
 
     def _vergeben_an(self, kennung: str) -> str | None:
         """Titel des Eintrags oder Bezeichnung im Ablauf, die diese Seriennummer schon führt."""
@@ -595,108 +530,75 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             None,
         )
 
-    async def async_step_scope(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Bedienebenen und Abfrageintervall festlegen."""
+    async def async_step_fertig(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Zeigen, was erkannt und gewählt wurde; danach der Eintrag oder eine weitere Steuerung."""
+        system = self._systeme[-1]
+        vorgabe = self._bezeichnung(len(self._systeme))
         if user_input is not None:
-            gemeinsam = normalize_options(user_input)
-            intervall = gemeinsam.pop(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)
-            dashboard = gemeinsam.pop(CONF_DASHBOARD, True)
-            oberflaeche = gemeinsam.pop(CONF_PANEL, True)
-            options: dict[str, Any] = {
-                CONF_UPDATE_INTERVAL: intervall,
-                CONF_DASHBOARD: dashboard,
-                CONF_PANEL: oberflaeche,
+            system[CONF_LABEL] = (user_input.get(CONF_LABEL) or "").strip() or vorgabe
+            system["einschalten"] = bool(user_input.get("energy_pilot"))
+            if user_input.get("weitere"):
+                return await self.async_step_user()
+            return await self._eintrag_anlegen()
+
+        if not device_db.geladen():
+            await self.hass.async_add_executor_job(device_db.preload)
+        abschnitte, platzhalter = zusammenfassung(system)
+        felder: dict[Any, Any] = {
+            vol.Optional(CONF_LABEL, description={"suggested_value": vorgabe}): str,
+            **{vol.Optional(name): section(vol.Schema({})) for name in abschnitte},
+        }
+        if system["energy_pilot_wert"] == "0":
+            felder[vol.Required("energy_pilot", default=False)] = bool
+        if len(self._systeme) < MAX_SYSTEMS:
+            felder[vol.Required("weitere", default=False)] = bool
+        return self.async_show_form(
+            step_id="fertig",
+            data_schema=vol.Schema(felder),
+            description_placeholders={**platzhalter, "vorgabe": vorgabe},
+        )
+
+    async def _eintrag_anlegen(self) -> ConfigFlowResult:
+        """Den Eintrag anlegen; ein Haken am Energy Pilot wirkt erst nach dem Laden."""
+        # Bis hierher gilt nach einem Fund dessen MAC; nur mit ihr bleibt „Ignorieren“ wirksam.
+        await self.async_set_unique_id(
+            steuerungen.kennung_des_eintrags(self._systeme), raise_on_progress=False
+        )
+        self._abort_if_unique_id_configured()
+        # Ein zweites Fenster kann eine der Steuerungen inzwischen eingerichtet haben.
+        eintraege = self._async_current_entries(include_ignore=False)
+        if any(_eintrag_der_steuerung(eintraege, s["kennung"]) for s in self._systeme):
+            return self.async_abort(reason="already_configured")
+        self._funde_schliessen({s[CONF_HOST] for s in self._systeme})
+        einschalten_vormerken(
+            self.hass,
+            self.unique_id or "",
+            {s[CONF_HOST]: s["energy_pilot"] for s in self._systeme if s["einschalten"]},
+        )
+        name = woerterbuch_der_einrichtung(self.hass)("Heizung")
+        zugang = (CONF_LABEL, CONF_HOST, CONF_PORT, CONF_USERNAME, CONF_PASSWORD)
+        # Mehrere Einträge unterscheidet der Name der ersten Steuerung.
+        vergeben = any(e.title == name for e in eintraege)
+        return self.async_create_entry(
+            title=f"{name} · {self._systeme[0][CONF_LABEL]}" if vergeben else name,
+            data={
+                CONF_NAME: name,
+                CONF_SYSTEMS: [{feld: s[feld] for feld in zugang} for s in self._systeme],
+            },
+            options={
+                CONF_UPDATE_INTERVAL: UPDATE_INTERVAL,
+                # Fehlt der Schlüssel, gilt „an“; so behalten bestehende Einträge ihr Dashboard.
+                CONF_DASHBOARD: False,
+                CONF_PANEL: True,
                 # Mit beiden Sprachfeldern gilt der Eintrag nicht als Altbestand für die Umstellung.
                 CONF_SPRACHE: gemeinsame_wahl(self.hass),
                 CONF_SPRACHE_ANLAGE: SPRACHE_WIE_HEATNEXUS,
-            }
-            # Die Auswahl gilt zunächst für alle Anlagen; sie lässt sich
-            # später je Anlage getrennt ändern.
-            for system in self._systeme:
-                je_anlage = dict(gemeinsam)
-                abrufwahl.in_der_einrichtung(
-                    je_anlage, system.get("abruf"), profil_ohne_wahl(system.get("geraeteinfo"))
-                )
-                options[system[CONF_HOST]] = je_anlage
-
-            # Kennung aus den Seriennummern; nur wenn eine Anlage keine
-            # meldet, bleibt ihre Adresse als Rückfall.
-            kennungen = sorted(s.get("kennung") or s[CONF_HOST] for s in self._systeme)
-            await self.async_set_unique_id("-".join(kennungen))
-            self._abort_if_unique_id_configured()
-            self._funde_schliessen({s[CONF_HOST] for s in self._systeme})
-            self._optionen = options
-            await self._energy_pilot_lesen()
-            return await self.async_step_energy_pilot()
-
-        uebersicht = "\n".join(
-            f"- **{s[CONF_LABEL]}** ({netzadresse(s[CONF_HOST], s[CONF_PORT])}): {s['gefunden']}"
-            for s in self._systeme
-        )
-        return self.async_show_form(
-            step_id="scope",
-            data_schema=level_schema({}),
-            description_placeholders={
-                "gefunden": uebersicht,
-                **abrufwahl.einstelltakt(UPDATE_INTERVAL),
-            },
-        )
-
-    async def _energy_pilot_lesen(self) -> None:
-        """`60/5` jeder Wärmepumpe mit Energy Pilot lesen; nur 0 und 1 führen zu einem Schritt."""
-        self._energy_pilot_offen, self._energy_pilot_ja = [], {}
-        for s in self._systeme:
-            if not (praefix := s.get("energy_pilot")):
-                continue
-            wert = await wert_lesen(
-                s[CONF_HOST], s[CONF_PASSWORD], s[CONF_USERNAME], s[CONF_PORT], f"{praefix}/60/5/0"
-            )
-            if wert in ("0", "1"):
-                self._energy_pilot_offen.append((s, wert))
-
-    async def async_step_energy_pilot(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Je Wärmepumpe: bei `60/5` = 0 die Frage, bei 1 nur der Hinweis; geschrieben wird hier nichts."""
-        if user_input is not None and self._energy_pilot_offen:
-            system, _wert = self._energy_pilot_offen.pop(0)
-            if user_input.get("einschalten"):
-                self._energy_pilot_ja[system[CONF_HOST]] = system["energy_pilot"]
-        if not self._energy_pilot_offen:
-            return self._eintrag_anlegen()
-        system, wert = self._energy_pilot_offen[0]
-        felder = {} if wert == "1" else {vol.Required("einschalten", default=False): bool}
-        return self.async_show_form(
-            step_id="energy_pilot_aktiv" if wert == "1" else "energy_pilot",
-            data_schema=vol.Schema(felder),
-            description_placeholders={"anlage": system[CONF_LABEL]},
-        )
-
-    async def async_step_energy_pilot_aktiv(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Der Hinweis „bereits aktiv“ führt zum selben Ablauf weiter."""
-        return await self.async_step_energy_pilot(user_input)
-
-    def _eintrag_anlegen(self) -> ConfigFlowResult:
-        """Den Eintrag anlegen; ein „Ja“ zum Energy Pilot wirkt erst nach dem Laden."""
-        einschalten_vormerken(self.hass, self.unique_id or "", self._energy_pilot_ja)
-        return self.async_create_entry(
-            title=self._name,
-            data={
-                CONF_NAME: self._name,
-                CONF_SYSTEMS: [
-                    {
-                        CONF_LABEL: s[CONF_LABEL],
-                        CONF_HOST: s[CONF_HOST],
-                        CONF_PORT: s[CONF_PORT],
-                        CONF_USERNAME: s[CONF_USERNAME],
-                        CONF_PASSWORD: s[CONF_PASSWORD],
-                    }
+                # Dieselben Schlüssel schreibt das Speichern der Optionen; sonst lüde es neu.
+                **{
+                    s[CONF_HOST]: {**normalize_options({}), CONF_LAUFZEIT: LAUFZEIT_VORGABE}
                     for s in self._systeme
-                ],
+                },
             },
-            options=self._optionen,
         )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
@@ -1082,7 +984,8 @@ class WindhagerOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="steuerung_neu",
             data_schema=self.add_suggested_values_to_schema(
-                _steuerung_schema(), _ohne_passwort(user_input)
+                vol.Schema({vol.Optional(CONF_LABEL): str}).extend(_zugang_schema().schema),
+                _ohne_passwort(user_input),
             ),
             errors=errors,
             description_placeholders=platzhalter,
@@ -1261,7 +1164,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                 **abruffeld,
                 vol.Optional(CONF_IDS_ANPASSEN, default=False): bool,
             }
-        ).extend(level_schema(je_anlage, mit_intervall=False).schema)
+        ).extend(level_schema(je_anlage).schema)
         schema = schema.extend(
             {
                 vol.Required(
@@ -1383,7 +1286,7 @@ class WindhagerOptionsFlow(OptionsFlow):
             gezaehlt=bool(zaehlung),
             zweier=abrufwahl.software_2x(client.geraeteinfo),
         )
-        return abrufwahl.feld_touch(vorgabe, feld, automatisch=True), {
+        return abrufwahl.feld_touch(vorgabe, feld), {
             "laufzeit": str(laufzeit),
             "version": abrufwahl.fassung(client.geraeteinfo),
             **abrufwahl.tabelle_touch(schongang, standard, intervall),

@@ -402,6 +402,18 @@ async def test_ein_unbekannter_folgewert_ist_mit_der_ersten_lesung_beantwortet(h
     assert (lesungen(spiel, RAUMSOLL), lesungen(spiel, VORLAUFSOLL)) == (1, 1)
 
 
+async def test_ein_befehl_mit_schon_gemeldetem_wert_liest_die_betriebsart(hass, anlage):
+    """`9/75` Betriebswahl behält den letzten Befehl; 0 AUS steht dort auch bei laufendem Kessel."""
+    client, spiel = anlage.client, anlage.spiel
+    wahl, betriebsart = f"{KESSEL}/9/75/0", f"{KESSEL}/2/59/0"
+    client._letzte_werte[wahl] = "0"
+
+    await client.update(wahl, "0")
+    await hass.async_block_till_done()
+
+    assert lesungen(spiel, betriebsart) >= 1
+
+
 async def test_die_taste_bestimmt_mit_ihrem_wert_die_folgewerte(anlage):
     client = anlage.client
     befehl = f"{KESSEL}/9/75/0"

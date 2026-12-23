@@ -13,7 +13,14 @@ from typing import TYPE_CHECKING
 
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from .const import DOMAIN, NACHFASS_ANZAHL, NACHFASS_INTERVALL, SIGNAL_ZAEHLER_NACHGETRAGEN
+from .client.gemeinsam import gnmn_aus_oid
+from .const import (
+    BEFEHLSADRESSEN,
+    DOMAIN,
+    NACHFASS_ANZAHL,
+    NACHFASS_INTERVALL,
+    SIGNAL_ZAEHLER_NACHGETRAGEN,
+)
 
 if TYPE_CHECKING:
     from .coordinator import WindhagerDataUpdateCoordinator
@@ -65,7 +72,8 @@ class Schreibfolge:
         im_abruf = oid in client.abrufplan
         stand = client.gemeldeter_wert(oid)
         # Führt die Anlage den Wert schon oder wiederholt ein Takt das Schreiben, kostet es keine Lesung.
-        if client.gemeldet(oid, wert) or (stand is not None and self._wiederholt(oid, wert, stand)):
+        gilt_schon = client.gemeldet(oid, wert) and gnmn_aus_oid(oid) not in BEFEHLSADRESSEN
+        if gilt_schon or (stand is not None and self._wiederholt(oid, wert, stand)):
             self._nachzulesen.pop(oid, None)
         else:
             gruppe, folgen = client.mitzulesen(oid, wert)

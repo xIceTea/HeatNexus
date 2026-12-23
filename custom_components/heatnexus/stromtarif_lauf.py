@@ -323,18 +323,17 @@ class Lieferung:
         self.letzter["pruefung"] = fehler
         return GRUND_PRUEFUNG_WIEDERHOLT
 
-    def _untergrenze(self, gnmn: str) -> float | None:
-        return _zahl((self.metadaten.get(gnmn) or {}).get("minValue"))
+    def _preistext(self, gnmn: str, preis: float) -> str:
+        """Der Preis in den Grenzen, die der Datenpunkt meldet."""
+        meta = self.metadaten.get(gnmn) or {}
+        grenzen = _zahl(meta.get("minValue")), _zahl(meta.get("maxValue"))
+        return rechnung.als_text(rechnung.kappen(preis, *grenzen))
 
     async def _schreiben(self, werte: rechnung.Werte) -> str:
         texte = {
-            MARKTPREIS: rechnung.als_text(
-                rechnung.kappen(werte.marktpreis, self._untergrenze(MARKTPREIS))
-            ),
+            MARKTPREIS: self._preistext(MARKTPREIS, werte.marktpreis),
             KATEGORIE: str(werte.kategorie),
-            MINIMUM: rechnung.als_text(
-                rechnung.kappen(werte.tagesminimum, self._untergrenze(MINIMUM))
-            ),
+            MINIMUM: self._preistext(MINIMUM, werte.tagesminimum),
         }
         ergebnis: dict[str, str] = {}
         abgelehnt: list[str] = []

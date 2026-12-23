@@ -20,6 +20,8 @@ const leer = tagesleisteSvg({});
 assert.ok(leer.startsWith("<svg"));
 assert.ok(!leer.includes("al-absenkung"));
 assert.ok(tagesleisteSvg({}, 1000, null, "Day profile").includes('aria-label="Day profile"'));
+// Ein Anführungszeichen in einer Übersetzung lässt das Attribut heil.
+assert.ok(tagesleisteSvg({}, 1000, null, 'A "B" & <C>').includes('aria-label="A &quot;B&quot; &amp; &lt;C>"'));
 
 const tag = {
   sonne: Array.from({ length: 25 }, (_, h) => (h > 7 && h < 19 ? 0.5 : 0)),

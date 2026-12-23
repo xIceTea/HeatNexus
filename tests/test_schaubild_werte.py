@@ -161,3 +161,11 @@ def test_die_raumtemperatur_steht_wie_ein_fuehler(werte):
     assert werte["raum_von_ha"] == ["Raum 21.0 °C"]
     assert werte["raum_fahrenheit"] == ["Raum 70 °F"]
     assert werte["raum_panelsprache"] == ["Raum 21,5\u202f°C"]
+
+
+def test_jeder_vorratsbehaelter_hat_eine_eigene_kennung(werte):
+    """Jede Beschneidung verweist auf die Kennung im eigenen Bild."""
+    (koerner, verweis), (umriss, verweis_umriss) = werte["vorrat_kennungen"]
+    assert koerner == verweis
+    assert umriss == verweis_umriss
+    assert koerner != umriss

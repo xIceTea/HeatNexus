@@ -743,16 +743,23 @@ class Sammler:
     def _kessel(self, prefix: str) -> auswertung.Kessel:
         starts, bh = self._wert(prefix, STARTS), self._wert(prefix, BH)
         takt = takt_der_baureihe(self.coordinator, prefix)
+        lauf = laufliste.der_baureihe(self.coordinator, prefix, "lauf")
+        mindest = lauf.get("mindesttemperatur", {}).values()
         return auswertung.Kessel(
             kennung=prefix,
             name=getattr(self.coordinator, "label", "") or prefix,
             nennleistung=self._nenn(prefix),
             zaehler=(starts, bh) if starts and bh else None,
             taktgrenze_h=takt.get("grenze_h"),
-            mindest_c=laufliste.der_baureihe(self.coordinator, prefix, "lauf").get(
-                "kessel_mindest_c"
-            ),
+            mindest_c=lauf.get("kessel_mindest_c"),
             einstellungen=self._einstellungen(prefix, takt) if takt else (),
+            mindesttemperatur=self._beschrieben(
+                [
+                    f"{prefix}{a}"
+                    for a in mindest
+                    if messgrundlage.im_abruf(self.coordinator, prefix, a)
+                ]
+            ),
             zaehlernamen=laufliste.zaehlernamen(self.coordinator, prefix),
             laeuft=laufliste.laufender(self.coordinator, self.archiv, prefix),
         )
@@ -768,7 +775,12 @@ class Sammler:
             if eigene in oids
             else [a for a in sorted(oids) if a.endswith(MINDESTLAUFZEIT)][:1]
         )
-        adressen = [*mindest, *(f"{prefix}{a}" for a in takt.get("einstellungen", ()))]
+        return self._beschrieben(
+            [*mindest, *(f"{prefix}{a}" for a in takt.get("einstellungen", ()))]
+        )
+
+    def _beschrieben(self, adressen: list[str]) -> tuple[tuple[str, float, str], ...]:
+        """Gelesene Adressen als `(Name, Wert, Einheit)`."""
         beschrieben = {d.get("oid"): d for d in (self.coordinator.data or {}).get("devices") or []}
         gelesen = []
         for adresse in adressen:

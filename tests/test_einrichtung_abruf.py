@@ -119,18 +119,6 @@ def test_profil_und_laufzeit_stehen_nach_dem_speichern_immer_da():
     assert neu == {CONF_PROFIL: PROFIL_SCHONGANG, CONF_LAUFZEIT: 14}
 
 
-def test_ein_intervall_unter_60_sekunden_wird_abgelehnt():
-    import voluptuous as vol
-
-    from custom_components.heatnexus.formulare import level_schema
-
-    schema = level_schema({}).schema
-    feld = schema[next(k for k in schema if k == CONF_UPDATE_INTERVAL)]
-    with pytest.raises(vol.Invalid):
-        feld(30)
-    assert feld(60) == 60
-
-
 @pytest.mark.parametrize(("gespeichert", "erwartet"), [(30, 60), (59.5, 60), (120, 120)])
 async def test_ein_gespeichertes_kleines_intervall_steht_danach_als_60_sekunden_da(
     hass, gespeichert, erwartet
@@ -249,8 +237,9 @@ def test_der_takt_der_einstellwerte_folgt_dem_intervall(intervall, standard):
     assert abrufwahl.einstelltakt(intervall)["einstell_standard"] == standard
 
 
-async def test_allgemein_zeigt_hoechstens_die_untergrenze_als_vorgabe(hass, monkeypatch):
+async def test_allgemein_nimmt_kein_intervall_unter_60_sekunden(hass, monkeypatch):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
+    import voluptuous as vol
 
     from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
     from custom_components.heatnexus.const import DOMAIN
@@ -265,6 +254,9 @@ async def test_allgemein_zeigt_hoechstens_die_untergrenze_als_vorgabe(hass, monk
 
     schema = formular["data_schema"].schema
     assert next(k for k in schema if k == CONF_UPDATE_INTERVAL).default() == 60
+    with pytest.raises(vol.Invalid):
+        schema[CONF_UPDATE_INTERVAL](30)
+    assert schema[CONF_UPDATE_INTERVAL](60) == 60
     assert formular["description_placeholders"]["intervall"]
 
 
@@ -349,12 +341,21 @@ async def test_die_schaetzung_laedt_die_datenbank_ausserhalb_der_ereignisschleif
     monkeypatch.setattr(device_db, "preload", preload)
     device_db._db.cache_clear()
     ablauf = WindhagerConfigFlow()
-    ablauf.hass, ablauf.flow_id = hass, "abruf"
-    ablauf._systeme = [{"label": "Heizhaus", "geraeteinfo": TOUCH_3, "funktionstypen": [9, 20]}]
+    ablauf.hass, ablauf.flow_id = hass, "fertig"
+    ablauf._systeme = [
+        {
+            "host": HOST,
+            "port": 80,
+            "struktur": [{"functions": [{"fctType": 9}, {"fctType": 20}]}],
+            "geraeteinfo": TOUCH_3,
+            "modbus": (None, None),
+            "energy_pilot_wert": None,
+        }
+    ]
 
-    formular = await ablauf.async_step_abruf()
+    formular = await ablauf.async_step_fertig()
 
-    assert formular["step_id"] == "abruf"
+    assert formular["step_id"] == "fertig"
     assert geladen_in and geladen_in[0] != threading.get_ident()
 
 
@@ -390,25 +391,6 @@ def _auswahl_uebersetzt(auswahl: dict, sprache: dict) -> bool:
     return all(isinstance(o, str) for o in optionen) and set(optionen) == set(texte)
 
 
-async def test_der_abruf_der_einrichtung_steht_in_der_sprache_des_nutzers(hass):
-    from custom_components.heatnexus.config_flow import WindhagerConfigFlow
-
-    hass.config.language = "de"
-    ablauf = WindhagerConfigFlow()
-    ablauf.hass, ablauf.flow_id = hass, "abruf"
-    ablauf._systeme = [{"label": "X", "geraeteinfo": TOUCH, "funktionstypen": [9, 20]}]
-
-    formular = await ablauf.async_step_abruf()
-
-    platzhalter = formular["description_placeholders"]
-    auswahl = formular["data_schema"].schema[CONF_ABRUF].config
-    assert _neutral({k: v for k, v in platzhalter.items() if k != "anlage"}) == []
-    for sprache, daten in _uebersetzungen().items():
-        beschreibung = daten["config"]["step"]["abruf"]["description"]
-        assert _platzhalter(beschreibung) == set(platzhalter), sprache
-        assert _auswahl_uebersetzt(auswahl, daten), sprache
-
-
 @pytest.mark.parametrize(
     ("info", "gezaehlt", "feld"),
     [
@@ -436,24 +418,6 @@ async def test_der_abruf_der_optionen_steht_in_der_sprache_des_nutzers(
         assert _auswahl_uebersetzt(auswahl, daten), sprache
         # Der Absatz zu Software 2.x steht nur an 2.x.
         assert ("2.x" in erklaerung) is feld.endswith("_2x"), sprache
-
-
-@pytest.mark.parametrize(("info", "schritt"), [(TOUCH, "abruf_2x"), (TOUCH_3, "abruf")])
-async def test_der_hinweis_zu_software_2x_steht_nur_in_der_einrichtung_an_2x(hass, info, schritt):
-    from custom_components.heatnexus.config_flow import WindhagerConfigFlow
-
-    ablauf = WindhagerConfigFlow()
-    ablauf.hass, ablauf.flow_id = hass, "abruf"
-    ablauf._systeme = [{"label": "X", "geraeteinfo": info, "funktionstypen": [9, 20]}]
-
-    formular = await ablauf.async_step_abruf()
-
-    assert formular["step_id"] == schritt
-    assert callable(getattr(ablauf, f"async_step_{schritt}"))
-    for sprache, daten in _uebersetzungen().items():
-        beschreibung = daten["config"]["step"][schritt]["description"]
-        assert ("2.x" in beschreibung) is (schritt == "abruf_2x"), sprache
-        assert _platzhalter(beschreibung) == set(formular["description_placeholders"]), sprache
 
 
 async def test_ohne_ersparnis_nennt_die_erklaerung_keinen_anteil(monkeypatch):

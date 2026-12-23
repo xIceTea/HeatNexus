@@ -31,6 +31,7 @@ import functools
 import getpass
 import http.client
 import importlib.util
+import ipaddress
 import json
 import locale
 import os
@@ -1966,6 +1967,27 @@ def kennungen_ersatz(structure: list, menus: dict | None) -> dict[str, str]:
     return {form: p for k, p in ersatz.items() for form in (k, k.upper(), k.lower())}
 
 
+_IPV4_IM_TEXT = re.compile(rb"(?<![0-9A-Za-z.])\d{1,3}(?:\.\d{1,3}){3}(?![0-9A-Za-z]|\.\d)")
+_MAC_IM_TEXT = re.compile(
+    rb"(?<![0-9A-Za-z:-])[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}(?![0-9A-Za-z:-])"
+)
+
+
+def _private_adresse(fund: re.Match[bytes]) -> bytes:
+    """Private Adressen ersetzen; eine Fassung wie `1.2.3.0` und eine Netzmaske bleiben."""
+    try:
+        adresse = ipaddress.IPv4Address(fund[0].decode())
+    except ValueError:
+        return fund[0]
+    bleibt = fund[0].startswith(b"0.") or adresse.is_reserved or not adresse.is_private
+    return fund[0] if bleibt else b"<ip>"
+
+
+def _freitext_schwaerzen(inhalt: bytes) -> bytes:
+    """Adressen anderer Geräte: Sie stehen in keinem Feld der Anlage, nur das Muster findet sie."""
+    return _MAC_IM_TEXT.sub(b"<mac>", _IPV4_IM_TEXT.sub(_private_adresse, inhalt))
+
+
 # Kürzere Kennungen nur als ganzes Wort, sonst träfe eine Prüfnummer längere Zahlen im Abzug.
 KENNUNG_WORT_BIS = 10
 
@@ -2047,7 +2069,7 @@ def _ersatzpaare(
 
 
 def _ersetzen(dateien: list[Path], paare: list[tuple[bytes, bytes]]) -> list[Path]:
-    """Jede Kennung in den Dateien durch ihren Platzhalter ersetzen; liefert die geänderten."""
+    """Kennungen, private Adressen und MACs durch Platzhalter ersetzen; liefert die geänderten."""
     # Adressen ebenfalls nur als ganzes Wort: `192.0.2.1` steckt sonst in `192.0.2.15`.
     nur_wort = {k for k, _ in paare if len(k) < KENNUNG_WORT_BIS or b"." in k}
     muster = [
@@ -2063,6 +2085,7 @@ def _ersetzen(dateien: list[Path], paare: list[tuple[bytes, bytes]]) -> list[Pat
                 inhalt = inhalt.replace(bekannt, platzhalter)
         for regel, platzhalter in muster:
             inhalt = regel.sub(platzhalter, inhalt)
+        inhalt = _freitext_schwaerzen(inhalt)
         if inhalt != vorher:
             datei.write_bytes(inhalt)
             geaendert.append(datei)

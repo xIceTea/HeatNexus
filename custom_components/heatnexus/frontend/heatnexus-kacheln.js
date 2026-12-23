@@ -22,6 +22,7 @@ const STIL = `
   ha-card { height: 100%; box-sizing: border-box; padding: 16px 18px; }
   .klick { cursor: pointer; border-radius: 8px; min-width: 0; }
   .klick:hover { background: rgba(var(--rgb-primary-text-color, 128,128,128), .05); }
+  .klick:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .klein { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis; }
   .wert { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden;
@@ -164,13 +165,22 @@ class Grundkarte extends HTMLElement {
   setConfig(config) {
     if (!config) throw new Error("Konfiguration fehlt");
     this._config = config;
-    this._zeichnen();
+    this._neuZeichnen();
   }
 
   set hass(hass) {
     const alt = this._hass;
     this._hass = hass;
-    if (!alt || this._entitaeten().some((e) => alt.states[e] !== hass.states[e])) this._zeichnen();
+    if (!alt || this._entitaeten().some((e) => alt.states[e] !== hass.states[e])) this._neuZeichnen();
+  }
+
+  /** Die Karte neu aufbauen; ein mit der Tastatur gewähltes Feld bleibt gewählt. */
+  _neuZeichnen() {
+    const felder = () => [...this.shadowRoot.querySelectorAll(".klick")];
+    const platz = felder().indexOf(this.shadowRoot.activeElement);
+    this._zeichnen();
+    const feld = platz >= 0 ? felder()[platz] : null;
+    if (feld) feld.focus({ preventScroll: true });
   }
 
   getGridOptions() {
@@ -200,7 +210,14 @@ class Grundkarte extends HTMLElement {
   _klickbar(el, entity) {
     if (!entity) return el;
     el.classList.add("klick");
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
     el.addEventListener("click", () => this._mehr(entity));
+    el.addEventListener("keydown", (ereignis) => {
+      if (ereignis.key !== "Enter" && ereignis.key !== " ") return;
+      ereignis.preventDefault();
+      this._mehr(entity);
+    });
     return el;
   }
 
@@ -359,6 +376,7 @@ class HeatNexusPuffer extends Grundkarte {
     const fuehler = [c.oben, c.mitte, c.unten].filter(Boolean);
     const stufen = fuehler.map((e) => waermefarbe(this._grad(e)));
     const saeule = this._klickbar(this._el("div", "saeule"), c.oben);
+    saeule.setAttribute("aria-label", c.name_oben || c.titel || "");
     // Ein Verlauf braucht zwei Farben; mit einem Fühler steht seine Farbe oben und unten.
     const farben = stufen.length === 1 ? [stufen[0], stufen[0]] : stufen;
     if (farben.length) saeule.style.background = `linear-gradient(to bottom, ${farben.join(", ")})`;

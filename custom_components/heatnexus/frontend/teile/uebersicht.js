@@ -128,9 +128,13 @@ export const UebersichtMixin = (Basis) =>
     karte.knoten.insertBefore(plaketten, kopf ? kopf.nextSibling : karte.knoten.firstChild);
   }
 
-  /** Ob der Nutzer eine Karte der Übersicht ausgeblendet hat; unter „Alle“ zusammen zählt auch die gemeinsame. */
   _uebersichtAusgeblendet(anlage, id) {
-    const versteckt = this._reiterAnordnung().versteckt || [];
+    return this._karteAusgeblendet("uebersicht", anlage, id);
+  }
+
+  /** Ob der Nutzer eine Karte dieses Reiters ausgeblendet hat; unter „Alle“ zusammen zählt auch die gemeinsame. */
+  _karteAusgeblendet(reiter, anlage, id) {
+    const versteckt = ((this._anordnung || {})[reiter] || {}).versteckt || [];
     const gemeinsam = this._alleAnlagen() && this._alleStil() === "zusammen";
     return versteckt.includes(this._kartenVorwahl(anlage) + id)
       || (gemeinsam && versteckt.includes(this._kartenVorwahl({ id: "alle" }) + id));
@@ -699,7 +703,7 @@ export const UebersichtMixin = (Basis) =>
       haupt.textContent = this._t(stufe.haupt);
       neben.textContent = this._t(stufe.neben);
     });
-    this._stoerspeicherAnliegend(karte, anlage);
+    this._stoerspeicherUebersicht(karte, anlage.stoerspeicher);
     return karte;
   }
 
