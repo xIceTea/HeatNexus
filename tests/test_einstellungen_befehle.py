@@ -448,14 +448,16 @@ async def test_die_texte_der_ablaeufe_sind_vollstaendig(hass, sprache):
     }
 
 
-async def _webserver(hass):
+async def _webserver(hass, *, websocket: bool = False):
     from homeassistant.setup import async_setup_component
     from pytest_homeassistant_custom_component.common import mock_component
 
     # Sonst richtet der Ablauf sie erst ein, wenn der Server schon läuft und keine Wege mehr annimmt.
-    for teil in ("frontend", "lovelace", "repairs", "websocket_api"):
+    for teil in ("frontend", "lovelace", "repairs", *(() if websocket else ("websocket_api",))):
         mock_component(hass, teil)
     assert await async_setup_component(hass, "http", {})
+    if websocket:
+        assert await async_setup_component(hass, "websocket_api", {})
     assert await async_setup_component(hass, "config", {})
 
 
@@ -536,3 +538,203 @@ async def test_eine_weitere_steuerung_geht_bis_zur_hoechstzahl(hass, hass_ws_cli
     hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": systeme})
 
     assert (await _lesen(hass, hass_ws_client))["weitere_moeglich"] is False
+
+
+QUELLENWEG = "/api/config/config_entries/subentries/flow"
+
+
+@pytest.fixture
+def ohne_neuladen(hass, monkeypatch):
+    """Der nachgebildete Eintrag lässt sich nicht neu laden; der Ablauf plant es nach dem Sichern."""
+    monkeypatch.setattr(hass.config_entries, "async_schedule_reload", lambda _kennung: None)
+
+
+async def _quelle_rufen(client, weg: str, eingabe: dict) -> tuple[int, dict]:
+    antwort = await client.post(weg, json=eingabe)
+    return antwort.status, await antwort.json()
+
+
+async def _quelle_anlegen(client, eintrag, regel: dict, **anders) -> dict:
+    """Alle Schritte bis zur fertigen Quelle an der ersten Steuerung."""
+    _, schritt = await _quelle_rufen(
+        client, QUELLENWEG, {"handler": [eintrag.entry_id, "waermequelle"]}
+    )
+    weg = f"{QUELLENWEG}/{schritt['flow_id']}"
+    if schritt["step_id"] == "user":
+        await _quelle_rufen(client, weg, {"host": HOST})
+    erster = {"name": "Ofen", "art": "ofen", "bedingung_art": "schwelle", **anders}
+    await _quelle_rufen(client, weg, {"quelle": "sensor.abgas", **erster})
+    return (await _quelle_rufen(client, weg, regel))[1]
+
+
+@pytest.mark.usefixtures("ohne_neuladen")
+async def test_eine_quelle_anlegen_geht_ueber_rest(hass, hass_client, hass_ws_client):
+    """Zwei Steuerungen: erst die Steuerung, dann beide Formulare; danach steht die Quelle an ihrer."""
+    await _webserver(hass, websocket=True)
+    eintrag = await _eintrag(hass, PLUS, PLUS)
+    client = await hass_client()
+
+    _, beginn = await _quelle_rufen(
+        client, QUELLENWEG, {"handler": [eintrag.entry_id, "waermequelle"]}
+    )
+    weg = f"{QUELLENWEG}/{beginn['flow_id']}"
+    _, erster = await _quelle_rufen(client, weg, {"host": ZWEITER})
+    eingabe = {"name": "", "art": "ofen", "bedingung_art": "differenz"}
+    _, ohne_namen = await _quelle_rufen(client, weg, eingabe)
+    eingabe |= {"name": "Ofen", "quelle": "sensor.abgas"}
+    _, letzter = await _quelle_rufen(client, weg, eingabe)
+    status, fehlt = await _quelle_rufen(client, weg, {})
+    regel = {"gegen": "sensor.raum", "ein": 20, "saecke": "viele"}
+    _, saecke = await _quelle_rufen(client, weg, regel)
+    _, fertig = await _quelle_rufen(client, weg, {**regel, "saecke": "15"})
+
+    assert (beginn["step_id"], erster["step_id"], letzter["step_id"]) == ("user", "quelle", "regel")
+    # Nur diese Feldarten zeichnet das Panel; eine neue braucht dort ein Bedienteil.
+    arten = {
+        next(iter(feld["selector"])) if "selector" in feld else feld["type"]
+        for feld in erster["data_schema"] + letzter["data_schema"]
+    }
+    assert arten <= {"string", "boolean", "text", "select", "entity", "number"}
+    assert ohne_namen["errors"] == {"name": "name_fehlt"}
+    assert status == 400
+    assert set(fehlt["errors"]) == {"gegen", "ein"}
+    assert all(text.startswith("required key") for text in fehlt["errors"].values())
+    assert saecke["errors"] == {"saecke": "saecke_ungueltig"}
+    assert fertig["type"] == "create_entry"
+    gelesen = (await _lesen(hass, hass_ws_client))["steuerungen"]
+    assert [len(s["quellen"]) for s in gelesen] == [0, 1]
+    quelle = gelesen[1]["quellen"][0]
+    assert (quelle["name"], quelle["art"], quelle["buch"]) == ("Ofen", "ofen", True)
+    assert quelle["id"] in eintrag.subentries
+
+
+@pytest.mark.usefixtures("ohne_neuladen")
+async def test_ein_beim_aendern_geleertes_feld_bleibt_leer(hass, hass_client):
+    await _webserver(hass)
+    eintrag = await _eintrag(hass, PLUS)
+    client = await hass_client()
+    regel = {"ein": 60, "aus": 40, "saecke": "15", "reinigung_h": 500}
+    await _quelle_anlegen(client, eintrag, regel)
+    (sub_id,) = eintrag.subentries
+    kennung = eintrag.subentries[sub_id].data["id"]
+
+    _, beginn = await _quelle_rufen(
+        client,
+        QUELLENWEG,
+        {"handler": [eintrag.entry_id, "waermequelle"], "subentry_id": sub_id},
+    )
+    weg = f"{QUELLENWEG}/{beginn['flow_id']}"
+    eingabe = {"name": "Ofen", "art": "ofen", "bedingung_art": "schwelle"}
+    _, ohne_entitaet = await _quelle_rufen(client, weg, eingabe)
+    await _quelle_rufen(client, weg, {**eingabe, "quelle": "sensor.abgas"})
+    _, fertig = await _quelle_rufen(client, weg, {"ein": 60})
+
+    assert beginn["step_id"] == "quelle"
+    assert ohne_entitaet["errors"] == {"quelle": "quelle_fehlt"}
+    assert (fertig["type"], fertig["reason"]) == ("abort", "reconfigure_successful")
+    daten = eintrag.subentries[sub_id].data
+    assert daten["bedingung"] == {"art": "schwelle", "quelle": "sensor.abgas", "ein": 60.0}
+    assert daten["id"] == kennung
+    assert not {"saecke", "reinigung_h"} & set(daten)
+
+
+@pytest.mark.usefixtures("ohne_neuladen")
+async def test_eine_quelle_entfernen_nimmt_geraet_und_entitaet_mit_und_laedt_neu(
+    hass, hass_client, hass_ws_client, monkeypatch
+):
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import _async_options_updated
+
+    await _webserver(hass, websocket=True)
+    eintrag = await _eintrag(hass, PLUS)
+    await _quelle_anlegen(await hass_client(), eintrag, {"ein": 60})
+    (sub_id,) = eintrag.subentries
+    zuordnung = {"config_entry_id": eintrag.entry_id, "config_subentry_id": sub_id}
+    geraet = dr.async_get(hass).async_get_or_create(identifiers={("heatnexus", "q")}, **zuordnung)
+    lieferung = er.async_get(hass).async_get_or_create(
+        "binary_sensor",
+        "heatnexus",
+        "SN1-waermequelle-q1",
+        config_entry=eintrag,
+        config_subentry_id=sub_id,
+        device_id=geraet.id,
+    )
+    gelesen = (await _lesen(hass, hass_ws_client))["steuerungen"][0]["quellen"][0]
+    geladen = []
+
+    async def neu_laden(kennung):
+        geladen.append(kennung)
+
+    monkeypatch.setattr(hass.config_entries, "async_reload", neu_laden)
+    eintrag.add_update_listener(_async_options_updated)
+    ws = await hass_ws_client(hass)
+    loeschen = {"type": "config_entries/subentries/delete", "entry_id": eintrag.entry_id}
+    await ws.send_json({"id": 5, **loeschen, "subentry_id": sub_id})
+    antwort = await ws.receive_json()
+    await hass.async_block_till_done()
+
+    assert gelesen["lieferung"] == lieferung.entity_id
+    assert antwort["success"], antwort
+    assert not eintrag.subentries
+    assert er.async_get(hass).async_get(lieferung.entity_id) is None
+    assert dr.async_get(hass).async_get(geraet.id) is None
+    assert geladen == [eintrag.entry_id]
+
+
+@pytest.mark.usefixtures("ohne_neuladen")
+async def test_die_hoechstzahl_der_quellen_steht_in_der_antwort(hass, hass_client, hass_ws_client):
+    from custom_components.heatnexus.const import QUELLEN_MAX
+
+    await _webserver(hass, websocket=True)
+    eintrag = await _eintrag(hass, PLUS)
+    client = await hass_client()
+    for nummer in range(QUELLEN_MAX):
+        assert not (await _lesen(hass, hass_ws_client))["steuerungen"][0]["quellen_voll"]
+        await _quelle_anlegen(client, eintrag, {"ein": 60}, name=f"Ofen {nummer}")
+
+    assert (await _lesen(hass, hass_ws_client))["steuerungen"][0]["quellen_voll"]
+    _, voll = await _quelle_rufen(
+        client, QUELLENWEG, {"handler": [eintrag.entry_id, "waermequelle"]}
+    )
+    assert (voll["type"], voll["reason"]) == ("abort", "zu_viele")
+
+
+@pytest.mark.usefixtures("ohne_neuladen")
+async def test_quellen_verlangen_einen_administrator(
+    hass, hass_client, hass_ws_client, hass_read_only_access_token
+):
+    await _webserver(hass, websocket=True)
+    eintrag = await _eintrag(hass, PLUS)
+    await _quelle_anlegen(await hass_client(), eintrag, {"ein": 60})
+    (sub_id,) = eintrag.subentries
+    fremd = await hass_client(hass_read_only_access_token)
+
+    antwort = await fremd.post(QUELLENWEG, json={"handler": [eintrag.entry_id, "waermequelle"]})
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    loeschen = {"type": "config_entries/subentries/delete", "entry_id": eintrag.entry_id}
+    await ws.send_json({"id": 5, **loeschen, "subentry_id": sub_id})
+
+    assert antwort.status == 401
+    assert (await ws.receive_json())["error"]["code"] == "unauthorized"
+    assert sub_id in eintrag.subentries
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+async def test_die_texte_der_quellen_sind_vollstaendig(hass, sprache):
+    """Schritte, Meldungen und Bauarten so, wie das Panel sie nachschlägt."""
+    from custom_components.heatnexus.const import QUELLEN_ARTEN
+    from custom_components.heatnexus.einstellungen_quellen import quellentexte_laden
+
+    texte = await quellentexte_laden(hass, sprache)
+
+    assert {f"quellenart.options.{art}" for art in QUELLEN_ARTEN} <= set(texte)
+    assert {
+        "step.quelle.data.name",
+        "step.regel.description",
+        "step.regel.data_description.saecke",
+        "error.name_fehlt",
+        "abort.zu_viele",
+        "abort.reconfigure_successful",
+    } <= set(texte)

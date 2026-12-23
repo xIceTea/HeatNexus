@@ -2362,5 +2362,18 @@
   "Die Rückfrage ist abgelaufen, zum Beispiel durch einen Neustart von Home Assistant. Die Steuerung wurde nicht entfernt. Bitte noch einmal entfernen.": "De bevestiging is verlopen, bijvoorbeeld doordat Home Assistant opnieuw is gestart. De regelaar is niet verwijderd. Verwijder hem opnieuw.",
   "Die Verbindung wird geprüft …": "De verbinding wordt gecontroleerd …",
   "Ab Werk 123. Ist es geändert, hilft die Anleitung von HeatNexus.": "Af fabriek 123. Is het gewijzigd, dan helpt de handleiding van HeatNexus.",
-  "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.": "Onverwachte fout. Details staan in het logboek van Home Assistant."
+  "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
+  "Wärmequelle hinzufügen": "Warmtebron toevoegen",
+  "Wärmequelle entfernen": "Warmtebron verwijderen",
+  "liefert gerade Wärme": "levert nu warmte",
+  "liefert gerade keine Wärme": "levert nu geen warmte",
+  "{name} ändern": "{name} wijzigen",
+  "Hinzufügen": "Toevoegen",
+  "Weiterer Zustand": "Andere toestand",
+  "Dieses Feld ist nötig.": "Dit veld is verplicht.",
+  "Die Wärmequelle ist hinzugefügt.": "De warmtebron is toegevoegd.",
+  "Die Wärmequelle ist entfernt.": "De warmtebron is verwijderd.",
+  "Die Wärmequelle konnte nicht entfernt werden.": "De warmtebron kon niet worden verwijderd.",
+  "HeatNexus entfernt auch Gerät, Entitäten und Verlauf dieser Wärmequelle. Das lässt sich nicht rückgängig machen.": "HeatNexus verwijdert ook het apparaat, de entiteiten en de geschiedenis van deze warmtebron. Dit kan niet ongedaan worden gemaakt.",
+  "HeatNexus entfernt auch Gerät, Entitäten und Verlauf dieser Wärmequelle, dazu gezählte Säcke und Reinigungen. Das lässt sich nicht rückgängig machen.": "HeatNexus verwijdert ook het apparaat, de entiteiten en de geschiedenis van deze warmtebron, inclusief getelde zakken en reinigingen. Dit kan niet ongedaan worden gemaakt."
 }

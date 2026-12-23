@@ -32,7 +32,7 @@ const ABGELAUFEN = "abgelaufen";
 const OHNE_ANGABE = ["", "0", "–"];
 
 /** Ein Ablauf von Home Assistant. Er beginnt mit der ersten Eingabe; `beenden` räumt ihn dort wieder ab. */
-class Ablauf {
+export class Ablauf {
   constructor(hass, pfad, anfang) {
     Object.assign(this, { hass, pfad, anfang, kennung: null, beendet: false, namensfeld: null });
   }
@@ -61,7 +61,7 @@ class Ablauf {
   async _schicken({ username, ...eingabe }) {
     const daten = this.namensfeld && username !== undefined ? { ...eingabe, username } : eingabe;
     const antwort = await this.hass.callApi("POST", this.kennung ? `${this.pfad}/${this.kennung}` : this.pfad, daten);
-    this.kennung = antwort.type === "abort" ? null : antwort.flow_id;
+    this.kennung = ["abort", "create_entry"].includes(antwort.type) ? null : antwort.flow_id;
     this.namensfeld = (antwort.data_schema || []).find(({ name }) => name === "username") || null;
     if (!this.beendet || !this.kennung) return antwort;
     this.beenden();
@@ -289,7 +289,7 @@ export const SteuerungsablaufMixin = (Basis) =>
 
     /** Feldnamen und Meldungen vom Server, in der Sprache der Oberfläche. */
     _esAblauftexte() {
-      return { felder: {}, meldungen: {}, ...((this._neues && this._neues.ablauf) || {}) };
+      return { felder: {}, meldungen: {}, quellen: {}, ...((this._neues && this._neues.ablauf) || {}) };
     }
 
     /** Senden, ohne zu werfen. Ins Protokoll kommt nur der Status, nie die Eingabe. */

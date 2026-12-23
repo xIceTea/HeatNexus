@@ -47,6 +47,7 @@ from .einstellungen_felder import (
     texte_laden,
 )
 from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
+from .einstellungen_quellen import quellen_angaben, quellentexte_laden
 from .erkennungsstand import laufzeitdaten, systems
 from .optionen_uebernehmen import (
     Steuerungseingabe,
@@ -100,6 +101,7 @@ def _steuerung(hass: HomeAssistant, entry: ConfigEntry, system: Mapping, texte: 
         "zustand": _zustand(entry, host),
         "kurz": kurzwerte_steuerung(entry, host, felder),
         "felder": [feld.angaben for feld in felder.values()],
+        **quellen_angaben(hass, entry, host),
     }
 
 
@@ -143,7 +145,10 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
             "nie_geoeffnet": gesehen is None,
             "fassung": str((await async_get_integration(hass, DOMAIN)).version),
             "update": update_entitaet(hass),
-            "ablauf": await ablauftexte_laden(hass, sprache_der_oberflaeche(hass)),
+            "ablauf": {
+                **await ablauftexte_laden(hass, sprache_der_oberflaeche(hass)),
+                "quellen": await quellentexte_laden(hass, sprache_der_oberflaeche(hass)),
+            },
         },
     )
 
