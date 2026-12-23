@@ -177,8 +177,13 @@ class BetriebswahlKessel(WindhagerSelect):
         return WAHL_JE_BETRIEBSART.get(betriebsart, WAHL_EIN)
 
     async def _async_write(self, value: str | None, **zuschlag: float) -> None:
-        self._geschrieben_um = time.monotonic()
-        await super()._async_write(value, **zuschlag)
+        # Eine Ablehnung ändert an der Anlage nichts; die Anzeige folgt dann weiter der Betriebsart.
+        vorher, self._geschrieben_um = self._geschrieben_um, time.monotonic()
+        try:
+            await super()._async_write(value, **zuschlag)
+        except WindhagerWriteError:
+            self._geschrieben_um = vorher
+            raise
 
 
 class EnergyPilotSchalter(WindhagerSelect):
