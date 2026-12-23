@@ -604,7 +604,7 @@ async def test_eine_quelle_anlegen_geht_ueber_rest(hass, hass_client, hass_ws_cl
     gelesen = (await _lesen(hass, hass_ws_client))["steuerungen"]
     assert [len(s["quellen"]) for s in gelesen] == [0, 1]
     quelle = gelesen[1]["quellen"][0]
-    assert (quelle["name"], quelle["art"], quelle["buch"]) == ("Ofen", "ofen", True)
+    assert (quelle["name"], quelle["art"], quelle["buch"]) == ("Ofen", "Ofen", True)
     assert quelle["id"] in eintrag.subentries
 
 

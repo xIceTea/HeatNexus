@@ -10,7 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 
 from . import waermequelle
-from .const import DOMAIN, QUELLEN_MAX
+from .const import DOMAIN, QUELLEN_ARTEN, QUELLEN_MAX
 
 
 def quellen_angaben(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dict[str, Any]:
@@ -24,7 +24,7 @@ def quellen_angaben(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dict[
         {
             "id": q["subentry_id"],
             "name": q["name"],
-            "art": q["art"],
+            "art": QUELLEN_ARTEN[q["art"]],
             "lieferung": lieferungen.get(q["subentry_id"]),
             "buch": any(q[feld] for feld in waermequelle.BUCH_FELDER),
         }

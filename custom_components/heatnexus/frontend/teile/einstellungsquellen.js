@@ -44,7 +44,7 @@ export const QuellenMixin = (Basis) =>
       const { id, name, art, lieferung } = quelle;
       const zustand = lieferung && this._zustand(lieferung);
       const stand = STAND[zustand && zustand.state];
-      const unter = [this._esAblauftexte().quellen[`quellenart.options.${art}`] || art, ...(stand ? [this._t(stand)] : [])].join(" · ");
+      const unter = [this._t(art), ...(stand ? [this._t(stand)] : [])].join(" · ");
       const aendern = knoten("button", "dialog-taste es-taste", this._t("Ändern"));
       aendern.setAttribute("aria-label", this._tRoh("{name} ändern", { name }));
       const entfernen = knoten("button", "menue-taste");

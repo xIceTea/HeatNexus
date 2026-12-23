@@ -44,8 +44,8 @@ const texte = {
   "quellenart.options.solar": "Solaranlage",
 };
 
-const OFEN = { id: "s1", name: "Kachelofen", art: "ofen", lieferung: "binary_sensor.ofen", buch: true };
-const SOLAR = { id: "s2", name: "Dach", art: "solar", lieferung: null, buch: false };
+const OFEN = { id: "s1", name: "Kachelofen", art: "Ofen", lieferung: "binary_sensor.ofen", buch: true };
+const SOLAR = { id: "s2", name: "Dach", art: "Solaranlage", lieferung: null, buch: false };
 const steuerung = (name, adresse, quellen, voll = false) => ({
   name, adresse, port: 80, zugang: null, modell: "InfoWIN Touch", software: null, zustand: "verbunden", quellen, quellen_voll: voll,
   kurz: { verbindung: adresse, abruf: "", werte: "", erweitert: 0 },
