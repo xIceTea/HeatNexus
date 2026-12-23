@@ -1937,12 +1937,6 @@ async def test_jede_anlage_fuehrt_ihre_labelkarten(hass, panel):
     assert all(a["marken"] == [] for a in anlagen)
 
 
-async def test_die_nutzlast_nennt_die_dauer_einer_aenderung_am_thermostat(hass, panel):
-    from custom_components.heatnexus import climate
-
-    assert panel.panel_daten(hass)["sollwert_dauer"] == climate.OVERRIDE_DURATION_MIN == 180
-
-
 async def test_ohne_auswahl_bekommt_keine_anlage_karten(hass, panel):
     """Ab Werk ist nichts gewählt, also entsteht auch nichts."""
     assert panel._marken_je_anlage(hass) == {}

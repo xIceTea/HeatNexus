@@ -133,16 +133,6 @@ export const SteuerungMixin = (Basis) =>
     return taste;
   }
 
-  /** Wie lange „−“ und „+“ gelten und was danach wieder gilt. */
-  _sollwertDauerText(kreis) {
-    const stunden = Number((this._daten || {}).sollwert_dauer) / 60;
-    if (!(stunden > 0)) return "";
-    const werte = { stunden: this._zahlText(stunden) };
-    return this._hatWert(kreis.betriebswahl)
-      ? this._tMit("Änderung gilt {stunden} Stunden, danach wieder {betriebswahl}", { ...werte, betriebswahl: this._text(kreis.betriebswahl) })
-      : this._tMit("Änderung gilt {stunden} Stunden", werte);
-  }
-
   /** Heizkreis mit Sollwertregler, Betriebswahl und Zeitprogramm. */
   _heizkreisKarte(kreis) {
     const karte = this._karte(kreis.titel, this._hilfe && this._hilfe.Heizkreise);
@@ -206,9 +196,7 @@ export const SteuerungMixin = (Basis) =>
     hoch.setAttribute("aria-label", this._t("Sollwert anheben"));
     // Ohne Raumfühler ist der Sollwert die große Zahl der Karte; auch er öffnet den Heizkreis.
     regler.append(runter, this._klickbar(mitte, kreis.entity), hoch);
-    const dauer = document.createElement("div");
-    dauer.className = "regler-dauer";
-    karte.append(regler, dauer);
+    karte.appendChild(regler);
 
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
@@ -309,10 +297,6 @@ export const SteuerungMixin = (Basis) =>
       laufzeitText.textContent = rest ? this._tMit("Vorgabe {rest}", { rest }) : "";
       // Ohne laufende Vorgabe gibt es nichts zu beenden.
       laufzeit.hidden = !rest;
-      // Während einer Vorgabe nennt die Laufzeit das Ende; die Betriebswahl kann dann umgeschaltet sein.
-      const hinweis = rest || !zustand ? "" : this._sollwertDauerText(kreis);
-      dauer.textContent = hinweis;
-      dauer.hidden = !hinweis;
     });
     return karte;
   }

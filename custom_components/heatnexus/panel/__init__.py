@@ -53,7 +53,6 @@ from ..const import (
     CONF_SYSTEMS,
     DOMAIN,
     ECO_TEMP_STANDARD,
-    OVERRIDE_DURATION_MIN,
     PANEL_TITEL,
     PANEL_URL,
     UEBERSTEUERUNG_DAUER_STANDARD,
@@ -277,8 +276,6 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
     gemeinsame_daten = {
         # Eco und Comfort gelten für alle Anlagen gemeinsam.
         "uebersteuerung": _uebersteuerung(hass),
-        # Wie lange „−“ und „+“ am Heizkreis gelten, in Minuten.
-        "sollwert_dauer": OVERRIDE_DURATION_MIN,
         # Die Außentemperatur der Ansicht „Alle". Dort steht keine einzelne
         # Anlage im Vordergrund, also gilt die gewählte Entität – und nur dort.
         "aussentemperatur": aussen,
