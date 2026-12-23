@@ -32,10 +32,8 @@ def faelle() -> list[str]:
 @pytest.mark.parametrize(
     "fall",
     [
-        "Heizkreis: Dauer und Rückkehr stehen am Sollwert",
+        "Heizkreis: kein Satz unter dem Sollwert",
         "Heizkreis: Karte mit „?“",
-        "Heizkreis: ohne Betriebswahl nur die Dauer",
-        "Heizkreis: während einer Vorgabe steht nur die Restzeit",
         "Heizkreis: abgewählte Hilfe ohne „?“",
         "Heizkreis: Zeile folgt dem gewählten Programm",
         "Heizkreis: ohne gewähltes Programm das erste",
