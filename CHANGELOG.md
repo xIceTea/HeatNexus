@@ -20,6 +20,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung: Eine Liste zeigt diese Änderungen mit altem und neuem Wert.
 - Neue Software eines Moduls steht im Logbuch und in der Auswertung.
 - „Brennstoffenergie“ zählt den Verbrauch in kWh für das Energie-Dashboard.
+- „Brennstoff reicht bis“ rechnet im Herbst den kommenden Winter mit ein.
+- „Vorrat im Lager“ zeigt eine Spanne für kaltes und mildes Wetter.
 
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
