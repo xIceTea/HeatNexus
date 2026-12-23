@@ -429,6 +429,13 @@ def test_ein_korrigiertes_datum_ersetzt_den_bisherigen_tag(p):
     assert [e["tag"] for e in getastet["erledigt"]] == ["2026-11-01", "2026-11-20"]
 
 
+@pytest.mark.parametrize(("tag", "gemeldet"), [("2026-06-10", "2026-11-01"), ("2026-11-05", None)])
+def test_nur_eine_wartung_nach_der_meldung_beendet_die_frist(p, tag, gemeldet):
+    """Ein nachgetragenes früheres Datum lässt die laufende Frist stehen."""
+    eintrag = {"rest": 0.0, "gemeldet": "2026-11-01"}
+    assert p.zuletzt_gesetzt(eintrag, tag, "nachgetragen")["gemeldet"] == gemeldet
+
+
 def test_eine_erledigung_laesst_sich_loeschen(p):
     eintrag = {
         "zuletzt": "2026-11-20",
