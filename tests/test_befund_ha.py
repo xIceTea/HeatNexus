@@ -827,13 +827,6 @@ def _antwort(wert):
     return geben
 
 
-def _antwort(wert):
-    async def geben():
-        return wert
-
-    return geben
-
-
 def test_lieferung_speichert_nur_eigene_werte():
     """Werte der Anlage bleiben Vorgabe; nur eingetragene Werte stehen im Lager."""
     from datetime import date
