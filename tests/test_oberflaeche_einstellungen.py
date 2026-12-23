@@ -72,6 +72,7 @@ def faelle() -> list[str]:
         "Verlassen: fragt bei offenen Änderungen nach",
         "Verlassen: Weiter bearbeiten bleibt auf der Seite",
         "Verlassen: ein Seitenwechsel behält die Änderung",
+        "Verlassen: die offene Rückfrage behält die Änderung",
         "Label: höchstens so viele wie erlaubt",
         "Entität: nur passende Vorschläge",
         "Entität: halb Getipptes zählt nicht",

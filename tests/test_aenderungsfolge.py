@@ -114,6 +114,63 @@ async def test_die_anzahl_nennt_was_nach_der_erkennung_fehlt(hass, name):
     assert folge(hass, eintrag, neu, daten_neu=False)["anzahl"] == len(fehlt)
 
 
+class _Ablage:
+    """Der gespeicherte Erkennungsstand, ohne Platte."""
+
+    def __init__(self, stand: dict) -> None:
+        self.stand = stand
+
+    async def async_load(self) -> dict:
+        return self.stand
+
+    async def async_save(self, stand: dict) -> None:
+        self.stand = stand
+
+
+@pytest.mark.parametrize("im_speicher", [False, True])
+@pytest.mark.parametrize(("fassung", "ruhen"), [("1", True), ("0", False)])
+async def test_ein_rueckweg_ruht_nur_einmal(hass, im_speicher, fassung, ruhen):
+    """Nach dem ersten Laden nennt der Stand die Abwahl nicht mehr; einer anderen Fassung folgt keine."""
+    from custom_components.heatnexus import _erkennungsstand_laden, stilllegung
+    from custom_components.heatnexus.erkennungsstand import umfang_der_anlage, umfang_fingerprint
+
+    eintrag, client = await _geladen(hass, PLUS, _je_anlage())
+    alt = umfang_der_anlage(hass, eintrag, HOST)
+    daten = client.export_discovery()
+    ablage = _Ablage({"version": fassung, "host": HOST, "umfang": alt, "data": daten, "scope": ""})
+    hass.config_entries.async_update_entry(eintrag, options=_je_anlage(enable_advanced=False))
+    neu = umfang_der_anlage(hass, eintrag, HOST)
+
+    async def laden(speicher: dict) -> set[str]:
+        kennung = umfang_fingerprint(neu)
+        await _erkennungsstand_laden(
+            hass, eintrag, client, ablage, HOST, neu, kennung, "k", speicher, "1"
+        )
+        return stilllegung.ruhe_abholen(hass, eintrag)
+
+    erste = await laden({"k": daten} if im_speicher else {})
+    # Aus dem Arbeitsspeicher lädt nur eine laufende Änderung; sie hat die Ruhe schon vorgemerkt.
+    assert bool(erste) is (ruhen and not im_speicher)
+    assert await laden({}) == set()
+
+
+@pytest.mark.parametrize("laufend", ["einlesen_offen", "einlesen_gescheitert"])
+async def test_ohne_fertiges_einlesen_bleibt_die_anzahl_offen(hass, laufend):
+    """Eine halbe Liste sagt nicht, was die Abwahl löscht; gefragt wird trotzdem."""
+    from custom_components.heatnexus.aenderungsfolge import folge
+
+    eintrag, client = await _geladen(hass, PLUS, _je_anlage())
+    client.devices = client.devices[:3]
+    eintrag.runtime_data[laufend] = {HOST}
+
+    weniger = _je_anlage(levels=["info", "operate", "service"])
+    assert folge(hass, eintrag, weniger, daten_neu=False) == {
+        "folge": "entfernt_entitaeten",
+        "anzahl": None,
+    }
+    assert folge(hass, eintrag, _je_anlage(kesselart="pellets"), daten_neu=False)["anzahl"] == 0
+
+
 @pytest.mark.parametrize("ueber_neustart", [False, True])
 async def test_zurueck_in_den_alltag_ruhen_die_fachparameter(hass, monkeypatch, ueber_neustart):
     """Fachparameter ruhen, behalten aber Name und Kennung; alles andere bleibt, wie es war."""
@@ -137,8 +194,8 @@ async def test_zurueck_in_den_alltag_ruhen_die_fachparameter(hass, monkeypatch, 
     hass.config_entries.async_update_entry(eintrag, options=_je_anlage(enable_advanced=False))
     neu = umfang_der_anlage(hass, eintrag, HOST)
     if ueber_neustart:
-        stand = {"umfang": alt, "data": {"devices": client.devices}}
-        stilllegung.ruhe_vormerken(hass, eintrag, stilllegung.ruhende_aus_stand(stand, neu))
+        stand = {"version": "1", "umfang": alt, "data": {"devices": client.devices}}
+        stilllegung.ruhe_vormerken(hass, eintrag, stilllegung.ruhende_aus_stand(stand, neu, "1"))
     else:
         _abwahl_vor_dem_neuladen(hass, eintrag, eintrag.runtime_data, {HOST: alt}, {HOST: neu})
     danach, _, daten = await erkennen(PLUS, "ruhend")

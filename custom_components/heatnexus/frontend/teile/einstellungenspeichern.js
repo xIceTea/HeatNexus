@@ -45,6 +45,8 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     /** Der Zustand der offenen Seite; `null`, solange sie zu ist. */
     get _es() {
       if (this._esStand === undefined) {
+        // Ein abgebautes Element holt nichts ab; das nächste bekommt den Entwurf.
+        if (this._abgebaut) return null;
         this._esStand = GEMERKT.es;
         GEMERKT.es = null;
       }
@@ -57,8 +59,8 @@ export const EinstellungenSpeichernMixin = (Basis) =>
 
     disconnectedCallback() {
       if (super.disconnectedCallback) super.disconnectedCallback();
-      const es = this._es;
-      GEMERKT.es = es && (es.entwurf.size || es.wartetBis) ? { ...es, alt: true, speichert: false } : null;
+      const es = this._esStand;
+      if (es !== undefined) GEMERKT.es = es && (es.entwurf.size || es.wartetBis) ? { ...es, alt: true, speichert: false } : null;
       this._es = undefined;
       this._esLiest = false;
     }
@@ -181,10 +183,10 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       const lauf = (es.lauf = (es.lauf || 0) + 1);
       try {
         const antworten = await Promise.all(this._esAuftraege().map((auftrag) => this._hass.callWS({ ...auftrag, nur_pruefen: true })));
-        if (es.lauf !== lauf || !es.entwurf.size) return;
+        if (this._es !== es || es.lauf !== lauf || !es.entwurf.size) return;
         es.folge = this._esSchwerste(antworten);
       } catch (err) {
-        if (es.lauf !== lauf) return;
+        if (this._es !== es || es.lauf !== lauf) return;
         es.folge = null;
         this._esAblehnen(err);
       }
@@ -231,10 +233,13 @@ export const EinstellungenSpeichernMixin = (Basis) =>
             if (!(await this._esEntfernenFragen(antwort.anzahl))) break;
             antwort = await this._hass.callWS({ ...auftrag, bestaetigt: true });
           }
+          // Nach dem Abbau liest das nächste Element den Stand selbst.
+          if (this._es !== es) return;
           antworten.push(antwort);
           this._esGespeichert(auftrag);
         }
       } catch (err) {
+        if (this._es !== es) return;
         this._esAblehnen(err);
       }
       es.speichert = false;

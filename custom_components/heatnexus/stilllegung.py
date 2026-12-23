@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
 
 from . import geraete, kanonisch, sparbestand, verwaiste
 from .client import WindhagerHttpClient
@@ -108,12 +109,20 @@ def ruhende_kennungen(alt: dict, neu: dict | None, beschreibungen: list[dict]) -
     }
 
 
-def ruhende_aus_stand(stored, scope: dict) -> set[str]:
-    """Dieselben Fachparameter, abgelesen am gespeicherten Stand einer Anlage."""
-    if not abwahl_im_stand(stored, scope):
+def ruhende_aus_stand(stored, scope: dict, version: str) -> set[str]:
+    """Dieselben Fachparameter, abgelesen am gespeicherten Stand; eine Aktualisierung schaltet nichts ab."""
+    if not abwahl_im_stand(stored, scope) or stored.get("version") != version:
         return set()
     beschreibungen = (stored.get("data") or {}).get("devices") or []
     return ruhende_kennungen(stored["umfang"], scope, beschreibungen)
+
+
+async def ruhe_festhalten(store: Store, stored, scope: dict) -> None:
+    """Den Stand nachziehen, damit dieselbe Abwahl nach einem Neustart nicht noch einmal gilt."""
+    umfang = stored.get("umfang") if isinstance(stored, dict) else None
+    aktiv = bool(scope.get("enable_advanced"))
+    if isinstance(umfang, dict) and bool(umfang.get("enable_advanced")) != aktiv:
+        await store.async_save({**stored, "umfang": {**umfang, "enable_advanced": aktiv}})
 
 
 def im_grundbestand(beschreibung: dict) -> bool:

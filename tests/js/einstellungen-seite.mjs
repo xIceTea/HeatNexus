@@ -258,6 +258,17 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   danach._hass = s.element._hass;
   pruefen(danach._einstellungenOffen() && danach._es.entwurf.size === 1, "Verlassen: ein Seitenwechsel behält die Änderung", null);
   danach._es = null;
+
+  // Die Rückfrage ist offen, während Home Assistant die Seite abbaut.
+  const w = await seite({ ziel: { eintrag: "e1", stelle: 1, bereich: "werte" }, speichern: () => ({ folge: "entfernt_entitaeten", anzahl: 5 }) });
+  await w.druecken(w.bei("e1|192.0.2.11|writable_advanced"));
+  await w.druecken(w.taste("Speichern"));
+  w.element.disconnectedCallback();
+  for (let i = 0; i < 10; i += 1) await null;
+  const zurueck = new klasse();
+  zurueck._hass = w.element._hass;
+  pruefen(zurueck._es && zurueck._es.entwurf.size === 1 && !zurueck._es.speichert, "Verlassen: die offene Rückfrage behält die Änderung", zurueck._es);
+  zurueck._es = null;
   s.baum.querySelector(".es-seite").ausloesen("keydown", { key: "Escape" });
 }
 

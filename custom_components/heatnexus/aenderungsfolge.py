@@ -66,7 +66,7 @@ def folge(
     """Die stärkste Folge dieser Optionen und die Zahl der Entitäten, die das Speichern löscht.
 
     `daten_neu` heißt: Auch die Daten des Eintrags ändern sich, etwa der Name einer Steuerung.
-    Ohne geladene Steuerung lässt sich nicht zählen, was eine Abwahl löscht; die Zahl ist dann None.
+    Ohne fertig eingelesene Steuerung lässt sich nicht zählen, was eine Abwahl löscht; die Zahl ist dann None.
     """
     daten = laufzeitdaten(entry) or {}
     koordinatoren = daten.get("coordinators") or {}
@@ -76,6 +76,8 @@ def folge(
         return {"folge": SOFORT, "anzahl": 0}
     weg: set[str] = set()
     liest_neu = unbekannt = False
+    # Vor dem Ende des Einlesens ist die Liste der Beschreibungen leer oder halb.
+    halb = {*(daten.get("einlesen_offen") or ()), *(daten.get("einlesen_gescheitert") or ())}
     for system in systems(entry):
         host = system[CONF_HOST]
         alt = umfang_der_anlage(hass, entry, host)
@@ -85,6 +87,7 @@ def folge(
         if client is not None:
             # „Automatisch“ und „aus“ teilen sich den Fingerabdruck; ein gelesener Bus fällt trotzdem weg.
             liest_neu |= neu["lon"] is False and alt["lon"] is None and bool(client.lon)
+        if client is not None and host not in halb:
             weg |= stilllegung.entfallende_entitaeten(hass, entry, alt, neu, client)
         else:
             unbekannt |= stilllegung.umfang_verkleinert(

@@ -110,6 +110,7 @@ from .stilllegung import (
     abgewaehlte_kennungen,
     abwahl_aus_stand,
     abwahl_vormerken,
+    ruhe_festhalten,
     ruhe_vormerken,
     ruhende_aus_stand,
     ruhende_kennungen,
@@ -341,6 +342,7 @@ async def _erkennungsstand_laden(
     cached = mem_cache.get(cache_key)
     if cached is not None and not bus_abgewaehlt(cached, scope):
         client.restore_discovery(cached)
+        await ruhe_festhalten(store, await store.async_load(), scope)
         nachgelegt = await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
         return True, client.bus_fehlt or not nachgelegt
     stored = await store.async_load()
@@ -348,8 +350,9 @@ async def _erkennungsstand_laden(
     # hier ist die Abwahl noch ablesbar.
     if abgewaehlt := abwahl_aus_stand(stored, scope):
         abwahl_vormerken(hass, entry, abgewaehlt)
-    if ruhende := ruhende_aus_stand(stored, scope):
+    if ruhende := ruhende_aus_stand(stored, scope, version):
         ruhe_vormerken(hass, entry, ruhende)
+    await ruhe_festhalten(store, stored, scope)
     if not discovery_cache_valid(stored, host, fingerprint) or bus_abgewaehlt(
         stored["data"], scope
     ):
