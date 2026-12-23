@@ -41,6 +41,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
 - Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
+- Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.
@@ -62,6 +63,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Dashboard „Heizung“ ist nach einer neuen Einrichtung aus. Bestehende Einträge ändern sich nicht.
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
+- Zurück auf „Für den Alltag“ schaltet Fachparameter ab. Eigene Namen bleiben erhalten.
 
 **Oberfläche**
 - An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
@@ -71,6 +73,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Hilfe warnt bei „Brenner sperren“ vor Frost und beim Handbetrieb vor zu heißem Vorlauf.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.
 - Wartung: Neben dem Termin einer Pflege steht der Rest in Stunden.
+- „Dashboard-Vorlage“ steht jetzt unter „Einstellungen“ im Bereich „Oberfläche“.
 - Wartung: Der Brennstoffverbrauch steht bei den Zählerständen, der Befüllgrad im Fenster des Vorrats.
 
 **Home Assistant**

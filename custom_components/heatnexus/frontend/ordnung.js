@@ -129,6 +129,11 @@ export const ALLESTILE = [
   { schluessel: "getrennt", titel: "Getrennt", hinweis: "Jede Anlage für sich, untereinander" },
   { schluessel: "zusammen", titel: "Zusammen", hinweis: "Gleiche Karten in einem Rahmen, ein Abschnitt je Anlage" },
 ];
+// Wie die Seite „Einstellungen“ ihre Bereiche zeigt; die Schlüssel decken sich mit `EINSTELLUNGSANSICHTEN` in `anordnung.py`.
+export const EINSTELLUNGSANSICHTEN = [
+  { schluessel: "liste", titel: "Liste", symbol: "mdi:format-list-bulleted" },
+  { schluessel: "seite", titel: "Eine Seite", symbol: "mdi:view-agenda-outline" },
+];
 // Strang im Schaubild und Größe je Anlagenteil. Die Schlüssel decken sich mit
 // `STRANGSTILE` und `STRANGGROESSEN` in `anordnung.py`.
 export const STRANGSTILE = [
@@ -345,6 +350,7 @@ export const DARSTELLUNG = {
   kopf: KOPFSTILE,
   menue: MENUESTILE,
   alle: ALLESTILE,
+  einstellungen_ansicht: EINSTELLUNGSANSICHTEN,
   strang: STRANGSTILE,
   strang_groesse: STRANGGROESSEN,
   werte_groesse: WERTEGROESSEN,

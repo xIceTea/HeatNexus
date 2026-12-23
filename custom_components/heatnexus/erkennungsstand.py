@@ -73,9 +73,11 @@ def laufzeit_der_anlage(entry: ConfigEntry, host: str) -> int:
     return laufzeit_gueltig(((entry.options or {}).get(host) or {}).get(CONF_LAUFZEIT))
 
 
-def umfang_der_anlage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dict:
-    """Gewählter Umfang einer Anlage (Ebenen, Freigaben, Intervall, Zugang)."""
-    options = entry.options or {}
+def umfang_der_anlage(
+    hass: HomeAssistant, entry: ConfigEntry, host: str, options: Mapping[str, Any] | None = None
+) -> dict:
+    """Umfang einer Anlage (Ebenen, Freigaben, Intervall, Zugang), auf Wunsch zu anderen Optionen."""
+    options = (entry.options if options is None else options) or {}
     je_anlage = options.get(host) or {}
     system = next((s for s in systems(entry) if s.get(CONF_HOST) == host), {})
     return {

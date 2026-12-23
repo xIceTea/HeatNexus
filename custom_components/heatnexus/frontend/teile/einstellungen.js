@@ -1,0 +1,441 @@
+/**
+ * Seite „Einstellungen“ im Panel: eine Liste mit Unterseiten oder alles auf einer Seite. Mixin von `heatnexus-panel.js`.
+ * Beide Ansichten zeichnen dieselben Bereiche; was darin steht, bestimmt die Feldliste des Servers.
+ */
+
+import { EINSTELLUNGSANSICHTEN } from "../ordnung.js";
+import { eintragSeite } from "./abruf.js";
+import { ENTFERNT } from "./einstellungenspeichern.js";
+import { istHauptwahl, knoten, roh } from "./einstellungsfelder.js";
+
+// Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
+const t = (text) => text;
+
+const TITEL = {
+  verbindung: t("Verbindung"),
+  abruf: t("Abruf"),
+  werte: t("Werte"),
+  oberflaeche: t("Oberfläche"),
+  erweitert: t("Erweitert"),
+};
+const ERWEITERT = "erweitert";
+const JE_STEUERUNG = ["verbindung", "abruf", "werte", ERWEITERT];
+const FUER_ALLE = ["oberflaeche", ERWEITERT];
+const ZUSTAND = {
+  verbunden: t("verbunden"),
+  nicht_verbunden: t("nicht verbunden"),
+  liest_ein: t("wird eingelesen"),
+};
+const FOLGE = {
+  sofort: t("HeatNexus übernimmt sie sofort nach dem Speichern."),
+  laedt_neu: t("HeatNexus lädt neu. Das dauert wenige Sekunden."),
+  liest_neu_ein: t("HeatNexus liest die Anlage neu ein. Das dauert 30 bis 120 Sekunden."),
+};
+const T_ENTFERNT = t("HeatNexus entfernt dabei Entitäten. Eigene Namen und Bezüge in Automationen gehen verloren.");
+const T_ENTFERNT_ZAHL = t("HeatNexus entfernt dabei {n} Entitäten. Eigene Namen und Bezüge in Automationen gehen verloren.");
+const T_ENTFERNT_EINE = t("HeatNexus entfernt dabei 1 Entität. Eigene Namen und Bezüge in Automationen gehen verloren.");
+
+export const EinstellungenMixin = (Basis) =>
+  class extends Basis {
+    // --- Öffnen, Blättern, Verlassen -----------------------------------------
+
+    _einstellungenOffen() {
+      return Boolean(this._es) && this._abrufDarf();
+    }
+
+    /** Die Seite öffnen, auf Wunsch gleich an einem Bereich: `{ eintrag, stelle, bereich }`; ohne Bereich ist die Steuerung gemeint. */
+    _einstellungenOeffnen(ziel = null) {
+      this._es = { ...this._esNeu(), ziel };
+      this._anordnen = false;
+      this._esBlaettern(ziel);
+    }
+
+    /** Zu einer Steuerung, einem Bereich oder zurück zur Liste; die neue Ansicht beginnt oben. */
+    _esBlaettern(ziel, fokus = null) {
+      this._es.ziel = ziel;
+      this._es.fokus = fokus || "kopf";
+      this._gebaut = false;
+      this._zeichnen();
+      if (!ziel || this._esAnsicht() === "liste") this._scrollLagen().forEach(([element]) => (element.scrollTop = 0));
+    }
+
+    async _esZurueck() {
+      const es = this._es;
+      if (es.ziel) {
+        this._esBlaettern(this._esDarueber(es.ziel), this._esZielSchluessel(es.ziel));
+        return;
+      }
+      if (es.speichert) return;
+      if (es.entwurf.size) {
+        const verwerfen = await this._bestaetigen(this._t("Änderungen verwerfen?"), this._esAnzahlText(), null, {
+          ja: "Verwerfen",
+          zurueck: "Weiter bearbeiten",
+          art: "verwerfen",
+          klasse: "es-dialog",
+        });
+        if (!verwerfen) return;
+      }
+      this._es = null;
+      this._gebaut = false;
+      this._tastaturFokus = `[aria-haspopup="menu"]`;
+      this._zeichnen();
+    }
+
+    /** Eine Ebene höher: vom Bereich zu seiner Steuerung, wenn der Eintrag mehrere hat, sonst zur Liste. */
+    _esDarueber({ eintrag, stelle, bereich }) {
+      const { steuerungen = [] } = (this._es.eintraege || []).find((e) => e.entry_id === eintrag) || {};
+      return bereich && stelle !== null && steuerungen.length > 1 ? { eintrag, stelle, bereich: null } : null;
+    }
+
+    _esAnsicht() {
+      return this._stilwahl("einstellungen_ansicht");
+    }
+
+    _esZielSchluessel({ eintrag, stelle, bereich }) {
+      return [eintrag, stelle ?? "", bereich ?? ""].join("|");
+    }
+
+    // --- Bereiche ------------------------------------------------------------
+
+    /**
+     * Die Bereiche in Gruppen: je Steuerung eine, dann „Für alle“. Bei einer einzigen Steuerung trägt keine Gruppe einen Namen,
+     * und beide Teile von „Erweitert“ stehen zusammen.
+     */
+    _esGruppen() {
+      const { eintraege } = this._es;
+      return eintraege.flatMap((eintrag) => {
+        const einzeln = eintrag.steuerungen.length < 2;
+        const kopf = eintraege.length > 1 ? eintrag.titel : "";
+        const alle = { stelle: null, adresse: "", felder: eintrag.alle, kurz: eintrag.kurz };
+        const gruppen = eintrag.steuerungen.map((steuerung, stelle) => ({
+          kopf: stelle ? "" : kopf,
+          name: einzeln ? "" : steuerung.name,
+          steuerung: einzeln ? null : { ziel: { eintrag: eintrag.entry_id, stelle, bereich: null }, zustand: steuerung.zustand },
+          bereiche: JE_STEUERUNG.filter((bereich) => !(einzeln && bereich === ERWEITERT)).map((bereich) =>
+            this._esBereich(eintrag, bereich, [{ ...steuerung, stelle }], einzeln ? "" : steuerung.name, steuerung)
+          ),
+        }));
+        const zuletzt = einzeln ? [alle, ...eintrag.steuerungen.map((s, stelle) => ({ ...s, stelle }))] : [alle];
+        gruppen.push({
+          kopf: gruppen.length ? "" : kopf,
+          name: einzeln ? "" : this._t("Für alle"),
+          uebersetzt: true,
+          bereiche: FUER_ALLE.map((bereich) => this._esBereich(eintrag, bereich, bereich === ERWEITERT ? zuletzt : [alle], einzeln ? "" : this._t("Für alle"))),
+        });
+        return gruppen.map((gruppe) => ({ ...gruppe, bereiche: gruppe.bereiche.filter(({ felder, steuerung }) => felder.length || steuerung) }));
+      });
+    }
+
+    /** Ein Bereich mit seinen Feldern aus einer oder mehreren Quellen; Unbekanntes steht unter „Erweitert“. */
+    _esBereich(eintrag, bereich, quellen, ort, steuerung = null) {
+      const gehoert = (feld) => (feld.bereich in TITEL ? feld.bereich : ERWEITERT) === bereich;
+      const felder = quellen.flatMap((quelle) =>
+        quelle.felder.filter(gehoert).map((feld) => ({ feld, zugriff: this._esZugriff(eintrag.entry_id, quelle.adresse, feld) }))
+      );
+      felder.sort((a, b) => istHauptwahl(b.feld) - istHauptwahl(a.feld));
+      const stelle = quellen.length > 1 ? null : quellen[0].stelle;
+      const kurz = quellen.map((quelle) => quelle.kurz[bereich]);
+      return {
+        ziel: { eintrag: eintrag.entry_id, stelle, bereich },
+        bereich,
+        ort,
+        felder,
+        steuerung: bereich === "verbindung" ? steuerung : null,
+        kurz: bereich === ERWEITERT ? this._esAngepasst(kurz) : kurz[0] || "",
+      };
+    }
+
+    _esAngepasst(zahlen) {
+      const summe = zahlen.reduce((a, b) => a + (b || 0), 0);
+      return summe ? this._tMit("{n} angepasst", { n: summe }) : this._t("Vorgaben");
+    }
+
+    /** Der Inhalt eines Bereichs, in beiden Ansichten derselbe. */
+    _esInhalt({ ziel, bereich, felder, steuerung }) {
+      const zeilen = felder.map(({ feld, zugriff }) => this._esFeld(feld, zugriff));
+      if (steuerung) zeilen.splice(1, 0, ...this._esSteuerungszeilen(ziel.eintrag, steuerung));
+      if (bereich === "oberflaeche") zeilen.push(this._esVorlagenzeile());
+      return zeilen;
+    }
+
+    /** Modell, Zustand, Adresse und Zugang; geändert werden sie am Eintrag in Home Assistant. */
+    _esSteuerungszeilen(eintrag, { modell, software, zustand, adresse, port, zugang }) {
+      const stand = knoten("div", `es-wert zustand ${zustand}`, this._t(ZUSTAND[zustand] || zustand));
+      const fassung = [modell, software && this._tRoh("Software {fassung}", { fassung: software })].filter(Boolean).join(", ");
+      const link = this._abrufLink(this._t("In Home Assistant ändern"), eintragSeite(eintrag));
+      link.classList.add("es-link");
+      return [
+        this._esZeile(knoten("div", "es-name", this._t("Verbindung zur Steuerung")), fassung ? [roh("div", "es-unter", fassung)] : [], stand),
+        this._esZeile(
+          knoten("div", "es-name", this._t("Adresse und Zugang")),
+          [roh("div", "es-unter", `${this._tRoh("{adresse}, Port {port}", { adresse, port })} · ${zugang}`)],
+          link
+        ),
+      ];
+    }
+
+    _esVorlagenzeile() {
+      const taste = knoten("button", "es-zeile es-weiter");
+      taste.type = "button";
+      taste.append(knoten("span", "es-name", this._t("Dashboard-Vorlage")), this._symbolKnoten("mdi:chevron-right"));
+      taste.addEventListener("click", () => this._dashboardVorlageOeffnen());
+      return taste;
+    }
+
+    // --- Seite ---------------------------------------------------------------
+
+    /** Eine Bindung anmelden, die bei jeder Änderung des Entwurfs läuft. */
+    _esBinden(stellen) {
+      this._esBindungen.push(stellen);
+      stellen();
+    }
+
+    _esStellen() {
+      if (this._es) (this._esBindungen || []).forEach((stellen) => stellen());
+    }
+
+    _esNeuZeichnen() {
+      this._gebaut = false;
+      this._zeichnenAnOrt();
+    }
+
+    _einstellungenSeite() {
+      const es = this._es;
+      const aktiv = this.shadowRoot.activeElement;
+      if (!es.fokus && aktiv && aktiv.dataset && aktiv.dataset.feld) es.fokus = aktiv.dataset.feld;
+      this._esBindungen = [];
+      const seite = knoten("div", "es-seite");
+      const gruppen = es.eintraege ? this._esGruppen() : [];
+      const bereiche = gruppen.flatMap((gruppe) => gruppe.bereiche);
+      const schluessel = es.ziel && this._esZielSchluessel(es.ziel);
+      const liste = this._esAnsicht() === "liste";
+      const trifft = ({ ziel }) => this._esZielSchluessel(ziel) === schluessel;
+      const offen = liste && schluessel ? bereiche.find(trifft) : null;
+      const haus = liste && schluessel ? gruppen.find(({ steuerung }) => steuerung && trifft(steuerung)) : null;
+      if (es.eintraege && !offen && !haus) es.ziel = null;
+      const koerper = knoten("div", "es-koerper");
+      koerper.append(...this._esHinweise());
+      if (offen) koerper.appendChild(this._esKarte(offen, false));
+      else if (haus) koerper.appendChild(this._esListenkarte(haus.bereiche.map((bereich) => this._esBereichszeile(bereich))));
+      else if (liste) koerper.append(...this._esListe(gruppen));
+      else gruppen.forEach((gruppe) => koerper.append(...this._esGruppe(gruppe, schluessel)));
+      const titel = haus ? haus.name : this._t(offen ? TITEL[offen.bereich] : "Einstellungen");
+      seite.append(this._esKopf(titel, offen ? offen.ort : "", !offen && !haus), koerper, this._esSpeicherleiste());
+      const { signal } = this._aufbauAbbruch;
+      seite.addEventListener("keydown", (ereignis) => {
+        if (ereignis.key !== "Escape" || ereignis.defaultPrevented) return;
+        ereignis.preventDefault();
+        this._esZurueck();
+      });
+      window.addEventListener("beforeunload", (ereignis) => es.entwurf.size && ereignis.preventDefault(), { signal });
+      if (es.eintraege ? es.alt : !es.lesefehler) this._esLesen();
+      es.alt = false;
+      if (!liste && schluessel) es.fokus = schluessel;
+      return seite;
+    }
+
+    /** Nach dem Einsetzen: Der Fokus folgt der Bedienung, sonst ginge er beim Neuaufbau verloren. */
+    _einstellungenGezeigt(seite) {
+      const es = this._es;
+      const { fokus } = es;
+      if (!fokus || (fokus !== "kopf" && !es.eintraege)) return;
+      es.fokus = null;
+      const ziel = [...seite.querySelectorAll("[data-feld]")].find((element) => element.dataset.feld === fokus);
+      if (!ziel) return;
+      const sprung = ziel.classList.contains("es-karte");
+      ziel.focus({ preventScroll: !sprung });
+      if (sprung && ziel.scrollIntoView) ziel.scrollIntoView({ block: "start" });
+    }
+
+    _esKopf(name, ort, umschaltbar) {
+      const leiste = knoten("div", "leiste");
+      const kopf = knoten("div", "es-kopf");
+      const zurueck = knoten("button", "menue-taste");
+      zurueck.type = "button";
+      zurueck.title = this._t("Zurück");
+      zurueck.setAttribute("aria-label", this._t("Zurück"));
+      zurueck.appendChild(this._symbolKnoten("mdi:arrow-left"));
+      zurueck.addEventListener("click", () => this._esZurueck());
+      const titel = knoten("div", "es-titel");
+      const h1 = roh("h1", "", name);
+      h1.setAttribute("tabindex", "-1");
+      h1.dataset.feld = "kopf";
+      titel.append(h1, ...(ort ? [roh("div", "unterzeile", ort)] : []));
+      kopf.append(zurueck, titel, ...(umschaltbar ? [this._esUmschalter()] : []));
+      leiste.appendChild(kopf);
+      return leiste;
+    }
+
+    _esUmschalter() {
+      const gruppe = knoten("div", "automatik-segment es-ansicht");
+      gruppe.setAttribute("role", "group");
+      gruppe.setAttribute("aria-label", this._t("Ansicht"));
+      EINSTELLUNGSANSICHTEN.forEach(({ schluessel, titel, symbol }) => {
+        const taste = document.createElement("button");
+        taste.type = "button";
+        taste.title = this._t(titel);
+        taste.dataset.feld = `ansicht|${schluessel}`;
+        taste.setAttribute("aria-label", this._t(titel));
+        taste.setAttribute("aria-pressed", String(schluessel === this._esAnsicht()));
+        taste.appendChild(this._symbolKnoten(symbol));
+        taste.addEventListener("click", () => this._einstellungSetzen({ einstellungen_ansicht: schluessel }, "Die Darstellung konnte nicht gespeichert werden."));
+        gruppe.appendChild(taste);
+      });
+      return gruppe;
+    }
+
+    /** Was gerade läuft oder fehlt: laden, neu laden, eine Steuerung ohne Antwort. */
+    _esHinweise() {
+      const es = this._es;
+      const laeuft = (text) => {
+        const streifen = knoten("div", "es-streifen");
+        streifen.setAttribute("role", "status");
+        streifen.append(knoten("span", "es-dreher"), knoten("span", "", text));
+        return streifen;
+      };
+      if (es.wartetBis) return [laeuft(this._t(FOLGE[es.wartetFolge]))];
+      if (es.lesefehler) {
+        const streifen = knoten("div", "es-streifen");
+        const nochmal = knoten("button", "dialog-taste", this._t("Erneut versuchen"));
+        nochmal.type = "button";
+        nochmal.addEventListener("click", () => {
+          es.lesefehler = false;
+          this._esNeuZeichnen();
+          this._esLesen();
+        });
+        streifen.append(knoten("span", "", this._t("Die Einstellungen konnten nicht geladen werden.")), nochmal);
+        return [streifen];
+      }
+      if (!es.eintraege) return [laeuft(this._t("Einstellungen werden geladen …"))];
+      return this._esSteuerungen().flatMap(({ name, zustand }) => {
+        if (zustand === "liest_ein") return [laeuft(this._tRoh("{name} wird eingelesen.", { name }))];
+        if (zustand !== "nicht_verbunden") return [];
+        return [knoten("div", "es-streifen", this._tRoh("{name} antwortet nicht.", { name }))];
+      });
+    }
+
+    /** Die Liste: Mehrere Steuerungen stehen als je eine Zeile zusammen, ihre Bereiche eine Ebene tiefer. */
+    _esListe(gruppen) {
+      let karte = null;
+      return gruppen.flatMap((gruppe) => {
+        const { steuerung, name, bereiche } = gruppe;
+        if (!steuerung) return [...this._esGruppenkopf(gruppe), this._esListenkarte(bereiche.map((bereich) => this._esBereichszeile(bereich)))];
+        const felder = bereiche.flatMap((bereich) => bereich.felder);
+        const zeile = this._esListenzeile(steuerung.ziel, roh("span", "", name), this._t(ZUSTAND[steuerung.zustand] || steuerung.zustand), felder);
+        if (steuerung.ziel.stelle) {
+          karte.appendChild(zeile);
+          return [];
+        }
+        karte = this._esListenkarte([zeile]);
+        return [...this._esGruppenkopf({ ...gruppe, name: this._t("Steuerungen"), uebersetzt: true }), karte];
+      });
+    }
+
+    _esGruppe(gruppe, ziel) {
+      return [...this._esGruppenkopf(gruppe), ...gruppe.bereiche.map((bereich) => this._esKarte(bereich, true, ziel))];
+    }
+
+    _esGruppenkopf({ kopf, name, uebersetzt }) {
+      const teile = [];
+      if (kopf) teile.push(roh("h2", "es-eintrag", kopf));
+      if (name) teile.push((uebersetzt ? knoten : roh)("h2", "es-gruppentitel", name));
+      return teile;
+    }
+
+    _esListenkarte(zeilen) {
+      const karte = knoten("div", "karte es-liste");
+      karte.append(...zeilen);
+      return karte;
+    }
+
+    _esBereichszeile({ ziel, bereich, felder, kurz }) {
+      return this._esListenzeile(ziel, knoten("span", "", this._t(TITEL[bereich])), kurz, felder);
+    }
+
+    _esListenzeile(ziel, titel, kurz, felder) {
+      const zeile = knoten("button", "es-listenzeile");
+      zeile.type = "button";
+      zeile.dataset.feld = this._esZielSchluessel(ziel);
+      const name = knoten("span", "es-name");
+      name.append(this._esBereichspunkt(felder), titel);
+      zeile.append(name, roh("span", "es-kurz", kurz), this._symbolKnoten("mdi:chevron-right"));
+      zeile.addEventListener("click", () => this._esBlaettern(ziel));
+      return zeile;
+    }
+
+    _esBereichspunkt(felder) {
+      const punkt = this._esPunkt();
+      this._esBinden(() => (punkt.hidden = !felder.some(({ zugriff }) => zugriff.geaendert() || zugriff.fehler())));
+      return punkt;
+    }
+
+    /** Ein Bereich als Karte. Mit Titel steht er auf der einen Seite, „Erweitert“ dort zugeklappt. */
+    _esKarte(eintrag, mitTitel, sprung = null) {
+      const { ziel, bereich, felder } = eintrag;
+      const schluessel = this._esZielSchluessel(ziel);
+      const klappt = mitTitel && bereich === ERWEITERT;
+      const karte = knoten(klappt ? "details" : "section", klappt ? "karte klappkarte es-karte" : "karte es-karte");
+      if (mitTitel) {
+        const titel = document.createElement("h3");
+        titel.append(this._esBereichspunkt(felder), knoten("span", "", this._t(TITEL[bereich])));
+        const kopf = knoten(klappt ? "summary" : "div", "es-kartenkopf");
+        kopf.append(titel, ...(klappt ? [this._symbolKnoten("mdi:chevron-down", "pfeil")] : []));
+        karte.appendChild(kopf);
+        karte.dataset.feld = schluessel;
+        karte.setAttribute("tabindex", "-1");
+        if (klappt) {
+          if (sprung === schluessel) this._es.offen.add(schluessel);
+          this._esAufklappen(karte, schluessel);
+        }
+      }
+      karte.append(...this._esInhalt(eintrag));
+      return karte;
+    }
+
+    // --- Speicherleiste ------------------------------------------------------
+
+    _esAnzahlText() {
+      const n = this._es.entwurf.size;
+      return n === 1 ? this._t("1 Änderung") : this._tMit("{n} Änderungen", { n });
+    }
+
+    _esFolgeText({ folge, anzahl }) {
+      if (folge !== ENTFERNT) return this._t(FOLGE[folge]);
+      if (anzahl === 1) return this._t(T_ENTFERNT_EINE);
+      return anzahl ? this._tMit(T_ENTFERNT_ZAHL, { n: anzahl }) : this._t(T_ENTFERNT);
+    }
+
+    /** Zahl der Änderungen, Folge und Tasten; ohne Änderung ist die Leiste nicht da. */
+    _esSpeicherleiste() {
+      const es = this._es;
+      const fuss = knoten("div", "es-fuss");
+      const leiste = knoten("div", "es-speicher");
+      const text = knoten("div", "es-speichertext");
+      text.setAttribute("role", "status");
+      const anzahl = document.createElement("b");
+      const folge = knoten("span");
+      text.append(anzahl, folge);
+      const tasten = knoten("div", "es-speichertasten");
+      const taste = (klasse, titel, tun) => {
+        const knopf = knoten("button", `dialog-taste ${klasse}`.trim(), this._t(titel));
+        knopf.type = "button";
+        knopf.addEventListener("click", tun);
+        tasten.appendChild(knopf);
+        return knopf;
+      };
+      const verwerfen = taste("", "Verwerfen", () => this._esVerwerfen());
+      const speichern = taste("akzent", "Speichern", () => this._esSpeichern());
+      leiste.append(text, tasten);
+      fuss.appendChild(leiste);
+      this._esBinden(() => {
+        fuss.hidden = !es.entwurf.size;
+        anzahl.textContent = es.entwurf.size ? this._esAnzahlText() : "";
+        const fehler = es.fehler.size > 0;
+        folge.textContent = es.speichert ? this._t("Wird gespeichert …") : fehler ? this._t("Eine Eingabe passt nicht.") : es.folge ? this._esFolgeText(es.folge) : "";
+        folge.classList.toggle("gefahr", !es.speichert && (fehler || Boolean(es.folge && es.folge.folge === ENTFERNT)));
+        verwerfen.disabled = es.speichert;
+        speichern.disabled = es.speichert || fehler || Boolean(es.wartetBis);
+      });
+      return fuss;
+    }
+  };

@@ -449,7 +449,6 @@ async def test_die_laufzeit_aus_den_optionen_steht_als_profil_und_tage_da(monkey
     eintrag = optionen.config_entry
     eintrag.data = {"systems": [{"host": HOST, "username": "USER"}]}
     optionen._host = HOST
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: data)
     felder, _ = optionen._abruf(HOST)
 

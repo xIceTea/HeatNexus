@@ -103,6 +103,8 @@ MENUESTILE = ("zeichen", "taste")
 # Ob „Alle“ jede Anlage für sich zeigt oder Karten gleicher Art zusammenstellt.
 # Muss zu `ALLESTILE` in `frontend/ordnung.js` passen.
 ALLESTILE = ("getrennt", "zusammen")
+# Muss zu `EINSTELLUNGSANSICHTEN` in `frontend/ordnung.js` passen.
+EINSTELLUNGSANSICHTEN = ("liste", "seite")
 # Strang im Schaubild und Größe je Anlagenteil. Muss zu `STRANGSTILE` und
 # `STRANGGROESSEN` in `frontend/ordnung.js` passen.
 STRANGSTILE = ("umbrechen", "verkleinern")
@@ -203,6 +205,7 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("kopf"): vol.In(KOPFSTILE),
         vol.Optional("menue"): vol.In(MENUESTILE),
         vol.Optional("alle"): vol.In(ALLESTILE),
+        vol.Optional("einstellungen_ansicht"): vol.In(EINSTELLUNGSANSICHTEN),
         vol.Optional("strang"): vol.In(STRANGSTILE),
         vol.Optional("strang_groesse"): vol.In(STRANGGROESSEN),
         vol.Optional("werte_groesse"): vol.In(WERTEGROESSEN),

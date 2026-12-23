@@ -191,20 +191,30 @@ const faelle = [];
   faelle.push("Standard am Touch: Meldung nennt den Schongang");
 }
 
-// --- Ändern: Weg zum Eintrag, ohne die Seite neu zu laden ----------------------
+// --- Ändern: Weg in die Einstellungen dieser Steuerung --------------------------
 {
-  const karte = karteVon(panelBauen(lage()));
-  const [aendern] = karte.querySelectorAll(".ab-link");
+  const panel = panelBauen(lage({ optionen: { eintrag: "eintrag-1", schritt: "anlage_1" } }));
+  const [aendern] = karteVon(panel).querySelectorAll(".ab-link");
   erwarten(aendern && aendern.textContent === "Ändern", "kein „Ändern“ am Profil");
-  const ziel = "/config/integrations/integration/heatnexus#config_entry=eintrag-1";
-  erwarten(aendern.href === ziel, `Ändern führt nach ${aendern.href}`);
+  let ziel = null;
+  panel._einstellungenOeffnen = (wohin) => (ziel = wohin);
+  aendern.ausloesen("click");
+  const soll = { eintrag: "eintrag-1", stelle: 1, bereich: "abruf" };
+  erwarten(JSON.stringify(ziel) === JSON.stringify(soll), `Ändern führt nach ${JSON.stringify(ziel)}`);
+  faelle.push("Ändern: führt zum Bereich „Abruf“ der Steuerung");
+}
+
+// --- Zum Hinweis: Weg in die Reparaturen, ohne die Seite neu zu laden -----------
+{
+  const karte = karteVon(panelBauen(lage({ protokoll: { anfragen: 139400, hinweis_erreicht: true } })));
+  const link = karte.querySelector(".ab-meldung").querySelector(".ab-link");
   let verhindert = false;
-  aendern.ausloesen("click", { preventDefault: () => (verhindert = true) });
-  erwarten(verhindert && navigiert.at(-1) === ziel && gemeldet.at(-1) === "location-changed", "Ändern navigiert nicht wie Home Assistant");
+  link.ausloesen("click", { preventDefault: () => (verhindert = true) });
+  erwarten(verhindert && navigiert.at(-1) === "/config/repairs" && gemeldet.at(-1) === "location-changed", "Zum Hinweis navigiert nicht wie Home Assistant");
   const vorher = navigiert.length;
-  aendern.ausloesen("click", { ctrlKey: true });
+  link.ausloesen("click", { ctrlKey: true });
   erwarten(navigiert.length === vorher, "mit Strg übernimmt das Panel den Klick, statt einen neuen Tab zuzulassen");
-  faelle.push("Ändern: Weg zum Eintrag ohne Neuladen");
+  faelle.push("Zum Hinweis: Weg zu den Reparaturen ohne Neuladen");
 }
 
 // --- Ohne Administrator: keine Wege in die Einstellungen -----------------------
