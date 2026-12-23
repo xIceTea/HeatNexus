@@ -351,9 +351,15 @@ async def test_die_schwelle_loest_den_hinweis_zum_unbekannten_stand_ab(hass, has
     assert hinweis(hass).dismissed_version is None
 
 
+async def umziehen(umzug) -> None:
+    umzug.umhaengen(umzug.neu)
+    await umzug.kopieren()
+    await umzug.abschliessen()
+
+
 async def test_der_unbekannte_stand_zieht_mit_der_adresse_um(hass, hass_storage):
     budget = await laden(hass)
-    await budget.async_umziehen(NEU)
+    await umziehen(budget.umzug(NEU))
     assert unbekannt(hass, NEU).data["host"] == NEU
     await laden(hass, NEU)
     assert unbekannt(hass, NEU) is not None
@@ -373,7 +379,7 @@ NEU = "192.0.2.8"
 
 async def test_zaehler_zieht_sofort_mit_der_adresse_um(hass, hass_storage):
     gespeichert(hass_storage, HOST, 777)
-    await pk.umziehen(hass, "abc123", HOST, NEU)
+    await umziehen(pk.umzug(hass, "abc123", HOST, NEU))
     assert hass_storage[pk.store_key("abc123", NEU)]["data"]["anfragen"] == 777
     assert pk.store_key("abc123", HOST) not in hass_storage
     budget = await pk.Protokollbudget.laden(hass, "abc123", NEU, "Heizhaus", Anlage())
@@ -381,14 +387,14 @@ async def test_zaehler_zieht_sofort_mit_der_adresse_um(hass, hass_storage):
 
 
 async def test_umzug_ohne_zaehler_legt_keinen_an(hass, hass_storage):
-    await pk.umziehen(hass, "abc123", HOST, NEU)
+    await umziehen(pk.umzug(hass, "abc123", HOST, NEU))
     assert pk.store_key("abc123", NEU) not in hass_storage
 
 
 async def test_laufendes_budget_zaehlt_unter_der_neuen_adresse_weiter(hass, hass_storage):
     gespeichert(hass_storage, HOST, 777)
     budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus", Anlage())
-    await budget.async_umziehen(NEU)
+    await umziehen(budget.umzug(NEU))
     zaehlen(budget, 3)
     await budget.async_entladen()
     assert hass_storage[pk.store_key("abc123", NEU)]["data"]["anfragen"] == 780
@@ -399,7 +405,7 @@ async def test_umzug_zeigt_den_hinweis_unter_der_neuen_adresse(hass, hass_storag
     gespeichert(hass_storage, HOST, pk.DRINGEND_BYTE // pk.ZEILE_BYTE)
     budget = await pk.Protokollbudget.laden(hass, "abc123", HOST, "Heizhaus", Anlage())
     assert dringend(hass) is not None
-    await budget.async_umziehen(NEU)
+    await umziehen(budget.umzug(NEU))
     neu = ir.async_get(hass).async_get_issue(DOMAIN, pk.dringend_key("abc123", NEU))
     assert neu is not None
     assert neu.data["host"] == NEU

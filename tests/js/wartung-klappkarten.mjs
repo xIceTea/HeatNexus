@@ -179,6 +179,11 @@ function erwarten(bedingung, text) {
   erwarten(leer.querySelector(".befund-kachelgrund").textContent === "Datum fehlt", "ohne Datum nennt die Kachel es nicht");
   erwarten(leer.querySelector(".befund-kopfzahl").textContent.includes("Datum fehlt") || leer.querySelector(".befund-kopfzahl").children.at(-1).textContent === "Datum fehlt", "ohne Datum steht im Kopf „unauffällig“");
   faelle.push("AeroWIN: Pflege zeigt die letzte Verdampferreinigung mit Taste");
+
+  const ohneDatum = ["pflege_asche", "pflege_jahresreinigung"].map((art) => ({ art, status: "braucht_daten", wert: null, einheit: "d", grund: "zuletzt", angaben: {}, vergleich: {} }));
+  const logwin = karte(panel("logwin", { abschnitte: [{ art: "pflege", kennung: "L1", titel: "LogWIN", befunde: ohneDatum }] }), "Pflege");
+  erwarten(logwin.querySelector(".befund-kopfzahl").children.at(-1).textContent === "Datum fehlt", "LogWIN: ohne Datum steht im Kopf „unauffällig“");
+  faelle.push("LogWIN: ohne Datum meldet der Kopf der Pflege es");
 }
 
 {

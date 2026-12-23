@@ -77,6 +77,8 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   gleich("Leer: am Tag davor „morgen“", angaben(bauen({ pflege: [befund("pflege_asche", "unauffaellig", 1)] }).karte)[0].endsWith(" morgen"), true);
   const ohneDatum = bauen({ pflege: [{ ...befund("pflege_asche", "braucht_daten", null), grund: "zuletzt" }] }).karte;
   gleich("Leer: ohne Datum kein Grün", [titel(ohneDatum), ohneDatum.querySelectorAll(".st-unauffaellig").length], [["Datum der letzten Pflege fehlt"], 0]);
+  const gemischt = bauen({ pflege: [WARTUNG, { ...befund("pflege_asche", "braucht_daten", null), grund: "zuletzt" }] }).karte;
+  gleich("Leer: nennt neben dem nächsten Termin das fehlende Datum", angaben(gemischt)[1], "Datum fehlt: Asche entleeren");
   gleich("Ohne Pflege, Vorrat und Anlass keine Karte", bauen().karte, null);
 }
 {

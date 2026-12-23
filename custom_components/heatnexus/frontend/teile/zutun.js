@@ -198,6 +198,8 @@ export const ZuTunMixin = (Basis) =>
           ? this._tMit(n === 1 ? "Nächste Pflege: {name} morgen" : "Nächste Pflege: {name} in {n} Tagen", { name, n })
           : this._tMit("Nächste Pflege: {name}, {rest}", { name, rest: this._befundFrist(naechste.b) });
         text.appendChild(knoten("span", "befund-band-angabe", angabe));
+        const ohneDatum = [...new Set(pflege.filter((stelle) => stelle.b.grund === "zuletzt").map((stelle) => this._befundTitel(stelle.b)))];
+        if (ohneDatum.length) text.appendChild(knoten("span", "befund-band-angabe", this._tMit("Datum fehlt: {name}", { name: ohneDatum.join(", ") })));
       }
       zeile.append(knoten("i", `befund-punkt st-${unbekannt ? "braucht_daten" : "unauffaellig"}`), text);
       return zeile;

@@ -6,14 +6,20 @@ Freigaben, Intervall, Zugang) entscheidet, ob er noch gilt.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from contextlib import suppress
 from copy import deepcopy
+from dataclasses import dataclass
+import logging
+import os
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_USERNAME
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import strompreis
@@ -51,10 +57,65 @@ from .const import (
 from .formulare import UEBERSTEUERUNG, lon_wahl, normalize_options
 from .texte import sprache_des_eintrags
 
+_LOGGER = logging.getLogger(__name__)
+
 
 def store_key(entry: ConfigEntry, host: str) -> str:
     """Ablageort des Erkennungsstands einer Anlage."""
     return f"{DOMAIN}_discovery_{entry.entry_id}_{host.replace('.', '_')}"
+
+
+async def beiseitelegen(store: Store) -> bool:
+    """Die Datei umbenennen, auch eine unlesbare; `False`, wenn sie liegen bleibt."""
+    ziel = f"{store.path}.beiseite-{dt_util.now():%Y%m%d%H%M%S%f}"
+    try:
+        with suppress(FileNotFoundError):
+            await store.hass.async_add_executor_job(os.replace, store.path, ziel)
+        await store.async_remove()
+    except OSError as fehler:
+        _LOGGER.warning("Speicher %s lässt sich nicht beiseitelegen: %s", store.key, fehler)
+        return False
+    return True
+
+
+@dataclass
+class Umzug:
+    """Eine Ablage auf dem Weg zur neuen Adresse; bis zum Abschluss bleibt die alte Datei liegen.
+
+    `daten` liefert den Stand des laufenden Teils, `umhaengen` gibt ihm den Speicher zum Schreiben.
+    """
+
+    alt: Store
+    neu: Store
+    daten: Callable[[], Any] | None = None
+    umhaengen: Callable[[Store], None] = lambda _store: None
+    kopiert: bool = False
+
+    async def kopieren(self) -> None:
+        """Unter der neuen Adresse ablegen; bricht den Ablauf ab, wenn dort danach nichts steht."""
+        if self.alt.key == self.neu.key:
+            return
+        try:
+            inhalt = self.daten() if self.daten else await self.alt.async_load()
+        except Exception as fehler:
+            # Eine unlesbare Datei hält den Adresswechsel nicht auf.
+            _LOGGER.warning("Speicher %s nicht lesbar: %s", self.alt.key, fehler)
+            await beiseitelegen(self.alt)
+            return
+        if inhalt is None:
+            return
+        await self.neu.async_save(inhalt)
+        # Einen Schreibfehler meldet `async_save` nur im Protokoll; ein eigener Store liest die Datei.
+        pruefung: Store = Store(self.neu.hass, self.neu.version, self.neu.key)
+        if await pruefung.async_load() is None:
+            raise AbortFlow("ablage_gesperrt")
+        self.kopiert = True
+
+    async def abschliessen(self) -> None:
+        """Die alte Datei löschen, wenn ihr Inhalt an der neuen Adresse liegt."""
+        if self.kopiert:
+            with suppress(OSError):
+                await self.alt.async_remove()
 
 
 def systems(entry: ConfigEntry) -> list[dict]:

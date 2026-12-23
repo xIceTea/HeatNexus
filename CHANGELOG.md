@@ -112,6 +112,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Auswertung**
 - Nach einem Ladefehler bleiben die Kacheln stehen, und der Stand lädt kurz darauf neu.
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
+- BioWIN: Mit Messwerten aus dem LON-Bus steht der Kessel nicht mehr doppelt da.
 - „Laufzeit“ und „Laufzeit heute“ zählen einen Ausfall der Verbindung nicht mehr mit.
 - Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
 - Eine dauernd geöffnete Auswertung lädt die Werte alle fünf Minuten neu.
@@ -125,12 +126,16 @@ wenn dort Vorabversionen zugelassen sind.
 - „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
 - Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
+- Nach einem Adresswechsel zeigt die Auswertung nicht mehr die Daten einer entfernten Steuerung.
+- Beim Adresswechsel bleiben auch Antwortzeiten und Tagespreise des Stromtarifs erhalten.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Im Systemstatus steht jeder Heizkreis in einer eigenen Zeile.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
 - Ausschalten am Thermostat und eine neue Betriebswahl beenden auch eine laufende Vorgabe.
+- Eine in der Auswahl gewählte Betriebswahl bleibt nach einer Vorgabe am Thermostat stehen.
+- Zwei gleichzeitige Änderungen am selben Zeitprogramm bleiben beide erhalten.
 - Vorleseprogramme nennen den Namen der Auswahlfelder in Steuerung und Automatik.
 - Automatik: Die vorhergesagten Temperaturen im Tagesverlauf sind im hellen Design besser lesbar.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
@@ -158,6 +163,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Lehnt die Anlage eine Zahl ab, zeigt das Feld gleich wieder den gültigen Wert.
 - Der Grund, warum sich eine Ladung nicht abbrechen lässt, steht in der gewählten Sprache.
 - Dashboard: Das Schaubild bleibt bei einem Ladefehler stehen und lädt kurz darauf neu.
+- Wartung: Fehlt das Datum einer Pflege, nennen „Pflege“ und „Zu tun“ es auch neben anderen Terminen.
 - „Meldungen“ zeigt ohne Verbindung zur Steuerung nicht mehr „Keine Störung“.
 - Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
 - Bei mehreren Einträgen gelten Eco, Comfort, Erklärungen und Außentemperatur überall, egal wo geändert.
