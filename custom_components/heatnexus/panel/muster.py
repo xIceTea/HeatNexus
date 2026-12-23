@@ -204,6 +204,8 @@ BETRIEBSWAHL = namensmuster(r"\bbetriebswahl\b")
 # „Temperatur" und „Dauer". Beide Schreibweisen gelten.
 UEBERSTEUERUNG_TEMPERATUR = namensmuster(r"^(eco/comfort )?temperatur$")
 UEBERSTEUERUNG_DAUER = namensmuster(r"^(eco/comfort )?dauer$")
+# Der dauerhafte Zuschlag `3/58`: Er gilt für alle Sollwerte, bis man ihn zurückstellt.
+BEHAGLICHKEIT = namensmuster(r"^behaglichkeit")
 # Das Zirkulationsprogramm und der Datenpunkt, der darüber entscheidet, ob es
 # überhaupt etwas tut: `5/6` „WW-Zirkulationspumpe" mit den Werten Aus, Mit
 # Zeitsteuerung, Mit Temperatursteuerung, Mit Impulssteuerung, EIN. Welches

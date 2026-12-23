@@ -130,7 +130,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"behaglichkeit",
-        "Verschiebt alle Raumtemperatur-Sollwerte dieses Heizkreises — Zeitprogramme, Heiz- und Absenkbetrieb — um denselben Betrag, ohne die Grundeinstellungen zu ändern. Bereich −3,0 bis +3,0 K.",
+        "Verschiebt alle Raumtemperatur-Sollwerte dieses Heizkreises — Zeitprogramme, Heiz- und Absenkbetrieb — um denselben Betrag, ohne die Grundeinstellungen zu ändern. Bereich −3,0 bis +3,0 K. Der Wert gilt, bis du ihn zurückstellst; an der Anlage heißt er „Behaglichkeit Korrekturwert“.",
     ),
     (
         r"^(eco/comfort )?(temperatur|dauer)$",

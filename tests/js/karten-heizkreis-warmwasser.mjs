@@ -89,6 +89,17 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 }
 
 {
+  const wert = { state: "0.5", attributes: { min: -3, max: 3, step: 0.1, unit_of_measurement: "K" } };
+  const zeile = ({ karte }) => karte.querySelectorAll(".status-zeile").find((z) => text(z.querySelector(".titel")).startsWith("Dauerhaft"));
+  const kreis = { ...KREIS, dauerhaft: "number.dauerhaft", dauerhaft_hilfe: "Gilt weiter" };
+  const mit = zeile(heizkreis({ "climate.hk": thermostat(), "number.dauerhaft": wert }, kreis));
+  const feld = mit.querySelector("input");
+  pruefen(feld.value === "0.5" && feld.min === "-3" && feld.max === "3", "Dauerhaft wärmer: Feld mit Wert und Grenzen der Anlage", feld.value);
+  pruefen(!!mit.querySelector(".fragezeichen"), "Dauerhaft wärmer: Zeile mit „?“", null);
+  pruefen(!zeile(heizkreis({ "climate.hk": thermostat() })), "Dauerhaft wärmer: ohne Einsteller keine Zeile", null);
+}
+
+{
   const element = panel({});
   element._reiter = "zeitprogramme";
   const titel = text(element._raster(null, [], "Diese Anlage meldet keine Zeitprogramme.").querySelector("h2"));

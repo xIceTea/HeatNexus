@@ -202,6 +202,7 @@ def _ohne_hilfe(anlage: dict[str, Any]) -> None:
         eintrag.pop("hilfe", None)
     for kreis in steuerung.get("heizkreise") or []:
         kreis.pop("betriebswahl_hilfe", None)
+        kreis.pop("dauerhaft_hilfe", None)
     if steuerung.get("lagerraum"):
         steuerung["lagerraum"].pop("hilfe", None)
     if (wasser := steuerung.get("warmwasser")) and wasser.get("taste"):

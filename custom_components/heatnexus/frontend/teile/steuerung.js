@@ -290,6 +290,9 @@ export const SteuerungMixin = (Basis) =>
         })
       );
     }
+    if (kreis.dauerhaft) {
+      karte.appendChild(this._zahlFeld("Dauerhaft wärmer oder kälter", kreis.dauerhaft, kreis.dauerhaft_hilfe));
+    }
     if (kreis.programm) {
       const trenner = document.createElement("div");
       trenner.className = "trenner";
@@ -456,12 +459,15 @@ export const SteuerungMixin = (Basis) =>
    * etwa. Grenzen und Schrittweite meldet die Anlage selbst; erfunden wird
    * hier nichts.
    */
-  _zahlFeld(titel, entity) {
+  _zahlFeld(titel, entity, hilfe) {
     const zeile = document.createElement("div");
     zeile.className = "status-zeile";
     const links = document.createElement("div");
     links.className = "titel";
-    links.textContent = titel;
+    const wort = document.createElement("span");
+    wort.textContent = titel;
+    links.appendChild(wort);
+    if (hilfe) links.appendChild(this._fragezeichen(titel, () => hilfe));
     const rechts = document.createElement("div");
     rechts.className = "zahl-feld";
     const feld = document.createElement("input");

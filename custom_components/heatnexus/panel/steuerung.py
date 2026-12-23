@@ -17,6 +17,7 @@ from ..helpers import mustername
 from ..schema import passt as _passt
 from .hilfe import HILFE_KARTEN, hilfe_zu
 from .muster import (
+    BEHAGLICHKEIT,
     BETRIEBSART,
     BETRIEBSART_KESSEL,
     BETRIEBSART_URLAUB,
@@ -301,6 +302,7 @@ def _heizkreis_karte(teil: dict[str, Any], thermostat: dict[str, Any]) -> dict[s
     entitaeten = teil["entitaeten"]
     vorlauf = erster(entitaeten, r"vorlauftemperatur ist", "flow_temperature")
     wahl = eintrag_suchen(entitaeten, BETRIEBSWAHL, ("select",), "mode_selection")
+    dauerhaft = eintrag_suchen(entitaeten, BEHAGLICHKEIT, ("number",), "comfort_offset")
     return {
         # Die Gerätekennung überlebt eine erneute Erkennung und ist damit der
         # einzige Anker, an dem eine selbst gewählte Anordnung diese Karte
@@ -310,6 +312,8 @@ def _heizkreis_karte(teil: dict[str, Any], thermostat: dict[str, Any]) -> dict[s
         "titel": teil["name"],
         "betriebswahl": wahl["entity_id"] if wahl else None,
         "betriebswahl_hilfe": hilfe_zu(wahl) if wahl else "",
+        "dauerhaft": dauerhaft["entity_id"] if dauerhaft else None,
+        "dauerhaft_hilfe": hilfe_zu(dauerhaft) if dauerhaft else "",
         "programm": kennung_suchen(entitaeten, ZEITPROGRAMM, ("sensor",)),
         # Eco und Comfort schreiben dieselbe befristete Übersteuerung wie das
         # Bediengerät: Temperatur (3/4) und Dauer (2/10). Ob sie Eco oder Comfort

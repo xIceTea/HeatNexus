@@ -84,6 +84,22 @@ def test_die_betriebswahl_des_heizkreises_behaelt_ihren_text(panel):
     assert "Programm 1 bis 3" in _text_zu(daten, "Betriebswahl")
 
 
+@pytest.mark.parametrize("bereich", ["number", "sensor"])
+def test_dauerhaft_waermer_nur_mit_einsteller(panel, bereich):
+    """Lehnt die Anlage das Schreiben ab, ist `3/58` ein Sensor, und die Zeile entfällt."""
+    kennung = f"{bereich}.behaglichkeit"
+    heizkreis = teil(
+        "Heizkreis",
+        14,
+        [entitaet("climate.hk", "Heizkreis"), entitaet(kennung, "Behaglichkeitskorrektur", "3/58")],
+    )
+
+    kreis = _daten(panel, heizkreis)["steuerung"]["heizkreise"][0]
+
+    assert kreis["dauerhaft"] == (kennung if bereich == "number" else None)
+    assert bool(kreis["dauerhaft_hilfe"]) is (bereich == "number")
+
+
 def test_die_betriebsphase_erklaert_nur_den_kessel(panel):
     kessel = teil("Kessel", 25, [entitaet("sensor.phase_kessel", "Betriebsphase", "2/1")])
     waermepumpe = teil(
