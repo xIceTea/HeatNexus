@@ -603,10 +603,11 @@ def _schreiben_scheitert(teil: str, host: str):
 
     schreiben = Store._async_write_data
 
-    async def scheitern(self, daten):
+    # Ältere Fassungen von Home Assistant übergeben zusätzlich den Pfad.
+    async def scheitern(self, *angaben):
         if teil in self.key and self.key.replace("_", ".").endswith(host):
             raise WriteError("Platte voll")
-        await schreiben(self, daten)
+        await schreiben(self, *angaben)
 
     return patch.object(Store, "_async_write_data", scheitern)
 
@@ -788,7 +789,7 @@ async def test_ein_geplantes_speichern_gilt_nicht_als_geschrieben(hass, hass_sto
     hass_storage["x.alt"] = {"version": 1, "key": "x.alt", "data": {"v": 1}}
     umzug = Umzug(Store(hass, 1, "x.alt"), Store(hass, 1, "x.neu"))
 
-    async def scheitern(self, _daten):
+    async def scheitern(self, *_angaben):
         umzug.neu.async_delay_save(lambda: {"v": 2}, 60)
         raise WriteError("Platte voll")
 

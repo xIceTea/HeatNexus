@@ -254,7 +254,8 @@ KREIS, NACHBAR = "/1/15/0", "/1/16/0"
 @pytest.fixture
 async def kreise(hass, climate):
     """Zwei Heizkreise im Standby mit laufender Vorgabe, dazu die Auswahl des ersten."""
-    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+    from homeassistant.helpers import device_registry as dr
+    from pytest_homeassistant_custom_component.common import MockConfigEntry, MockEntityPlatform
 
     from custom_components.heatnexus.select import WindhagerSelect
 
@@ -271,6 +272,13 @@ async def kreise(hass, climate):
         MockEntityPlatform(hass, domain=domaene, platform_name="heatnexus")
         for domaene in ("climate", "select")
     ]
+    eintrag = MockConfigEntry(domain="heatnexus")
+    eintrag.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id, identifiers={("heatnexus", "SN1")}
+    )
+    for plattform in plattformen:
+        plattform.config_entry = eintrag
     await plattformen[0].async_add_entities(thermostate)
     await plattformen[1].async_add_entities([auswahl])
     for thermostat in thermostate:
