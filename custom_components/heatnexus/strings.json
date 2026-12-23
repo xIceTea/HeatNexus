@@ -1540,7 +1540,7 @@
         },
         "weekdays": {
           "name": "Weekdays",
-          "description": "Weekdays for the switching points (Mo Tu We Th Fr Sa Su or Mo Di Mi Do Fr Sa So). Default: daily."
+          "description": "Weekdays for the switching points (Mo Tu We Th Fr Sa Su or Mo Di Mi Do Fr Sa So). The other days stay as they are. Default: daily."
         },
         "blocks": {
           "name": "Blocks (advanced)",

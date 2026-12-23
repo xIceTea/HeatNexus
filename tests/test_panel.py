@@ -362,6 +362,92 @@ def test_steuerung_nimmt_die_betriebswahl_des_kreises(panel):
     assert kreis["programm"] == "sensor.heizprogramm"
 
 
+def test_heizkreiskarte_zeigt_nur_heizprogramme(panel):
+    """Übersetzte Namen ordnen das WW- und das Zirkulationsprogramm vor „Program 1“ ein."""
+    kreis = teil(
+        "HK",
+        14,
+        [
+            entitaet("climate.hk", "HK"),
+            entitaet("sensor.zirkulation", "WW-Zirkulationsprogramm", adresse="5/64"),
+            entitaet("sensor.ww", "WW-Programm", adresse="5/61"),
+            entitaet("sensor.programm_1", "Programm 1", adresse="3/61"),
+            entitaet("sensor.programm_2", "Programm 2", adresse="3/62"),
+            entitaet(
+                "select.wahl", "Betriebswahl", adresse="3/50", optionen={1: "Tag", 2: "Nacht"}
+            ),
+        ],
+    )
+    karte = panel.anlage_daten(anlage(kreis))["steuerung"]["heizkreise"][0]
+    assert karte["programm"] == "sensor.programm_1"
+    assert [(p["entity"], p["wirkung"]["muster"]) for p in karte["programme"]] == [
+        ("sensor.programm_1", "tag"),
+        ("sensor.programm_2", "nacht"),
+    ]
+
+
+@pytest.mark.parametrize("adressen", [("5/64", "5/61"), (None, None)])
+def test_warmwasserkarte_zeigt_nicht_das_zirkulationsprogramm(panel, adressen):
+    kreis = teil(
+        "HK",
+        14,
+        [
+            entitaet("climate.hk", "HK"),
+            entitaet("sensor.zirkulation", "WW-Zirkulationsprogramm", adresse=adressen[0]),
+            entitaet("sensor.ww", "WW-Programm", adresse=adressen[1]),
+            entitaet("sensor.ww_ist", "Warmwasser Ist-Temperatur"),
+        ],
+    )
+    karte = panel.anlage_daten(anlage(kreis))["steuerung"]["warmwasser"]
+    assert karte["programm"] == "sensor.ww"
+
+
+def test_kesselkarte_nennt_bei_gleichem_titel_den_kessel(panel):
+    nord = teil("Nord", 25, [entitaet("button.nord", "Reinigung durchgeführt")])
+    sued = teil(
+        "Süd",
+        25,
+        [
+            entitaet("button.sued", "Reinigung durchgeführt"),
+            entitaet("button.ausbrand", "Serviceausbrand"),
+        ],
+    )
+    karten = panel.anlage_daten(anlage(nord, sued))["steuerung"]["kessel"]
+    assert {k["entity"]: k.get("anlagenteil") for k in karten} == {
+        "button.nord": "Nord",
+        "button.sued": "Süd",
+        "button.ausbrand": None,
+    }
+
+
+def test_lagerraumkarte_zeigt_den_kessel_ihrer_taste(panel):
+    nord = teil("Nord", 25, [entitaet("sensor.nord", "Betriebsphase")])
+    sued = teil(
+        "Süd",
+        25,
+        [
+            entitaet("sensor.sued", "Betriebsphase"),
+            entitaet("button.anfordern", "Lagerraumbefüllung anfordern"),
+        ],
+    )
+    karte = panel.anlage_daten(anlage(nord, sued))["steuerung"]["lagerraum"]
+    assert [z["entity"] for z in karte["zeilen"]] == ["sensor.sued"]
+
+
+def test_ohne_erklaerungen_bleibt_kein_fragezeichen(panel):
+    puffer = teil(
+        "Puffer",
+        15,
+        [entitaet("select.p", "Betriebswahl", adresse="20/15", schluessel="buffer_mode_selection")],
+    )
+    pumpe = teil("WP", 31, [entitaet("select.sm", "Silentmode", adresse="50/11")])
+    daten = panel.anlage_daten(anlage(puffer, pumpe))
+    panel._ohne_hilfe(daten)
+    steuerung = daten["steuerung"]
+    assert "betriebswahl_hilfe" not in steuerung["puffer"][0]
+    assert "silentmode_hilfe" not in steuerung["waermepumpen"][0]
+
+
 def test_steuerung_findet_die_einsteller_von_eco_und_comfort(panel):
     """Ohne sie fehlen Eco, Comfort und die Taste zum Beenden.
 

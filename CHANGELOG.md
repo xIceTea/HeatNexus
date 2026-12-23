@@ -107,6 +107,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
 - Ausschalten am Thermostat beendet auch eine laufende Vorgabe.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+- Steuerung: Der Heizkreis nennt das Zeitprogramm, das in der Betriebswahl gewählt ist.
+- Steuerung: Bei Warmwasser steht auch auf Englisch das WW-Programm statt der Zirkulation.
+- Steuerung: Gleichnamige Tasten zweier Kessel nennen den Anlagenteil.
+- Ohne Erklärungen verschwindet auch das „?“ an Puffer und Silentmode.
 - Die Anordnung bleibt gespeichert, wenn sich zwei Reiter kurz nacheinander ändern.
 - Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
@@ -115,6 +119,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Reiter „Hilfe“ zeigt die Erklärungen auf Englisch und Niederländisch in der gewählten Sprache.
 - Der Reiter „Hilfe“ ordnet die Erklärungen in jeder Sprache alphabetisch.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
+- Ist die gewählte Außentemperatur abgeschaltet, zeigen Panel und Dashboard die der Anlage.
 - Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
 - Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
 - Dashboard: Der Karteneditor behält die Reihenfolge von Anlagenwerten und eigenen Sensoren.
@@ -149,6 +154,7 @@ wenn dort Vorabversionen zugelassen sind.
 - InfoWIN Touch: Ein Ausfall der Weboberfläche fällt auch auf, wenn Modbus TCP weiter antwortet.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
 - Ein gespeichertes Zeitprogramm erscheint auch, wenn die erste Rückfrage an der Anlage scheitert.
+- Die Aktion „Zeitprogramm setzen“ lässt nicht genannte Wochentage unverändert.
 - Geänderte Werte und Zeitprogramme springen nicht mehr zurück, wenn gerade ein Abruf läuft.
 - Eine zurückgesetzte Störung erscheint nicht erneut, wenn gerade ein Abruf läuft.
 - Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
