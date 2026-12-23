@@ -68,6 +68,7 @@ from .optionsformular import (
     system_schema,
     zusatzkandidaten,
 )
+from .preisabruf import kann_tagespreise
 from .stilllegung import im_grundbestand
 from .stromtarif import FAKTOREN
 
@@ -362,8 +363,7 @@ def steuerungsfelder(
 def _quellenvorschlag(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str] | None:
     """Die Preis-Entität des Hauses für den Energy Pilot, sofern sie die Preise des ganzen Tages führt."""
     entitaet = (entry.options or {}).get(strompreis.CONF_ENTITAET)
-    zustand = hass.states.get(entitaet) if entitaet else None
-    return {"vorschlag": entitaet} if zustand and zustand.attributes.get("data") else None
+    return {"vorschlag": entitaet} if entitaet and kann_tagespreise(hass, entitaet) else None
 
 
 def _gruppen_ergaenzen(auswahl: list[dict], kandidaten: list[dict], texte: Mapping) -> None:

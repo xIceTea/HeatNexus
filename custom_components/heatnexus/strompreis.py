@@ -24,6 +24,7 @@ from homeassistant.helpers.selector import (
 import voluptuous as vol
 
 from . import stromtarif
+from .preisabruf import tagespreise
 
 CONF_ART = "strompreis_art"
 CONF_FEST = "strompreis_fest"
@@ -142,7 +143,7 @@ def lesen(hass: HomeAssistant, options: Mapping[str, Any], jetzt: datetime) -> P
     if zustand is None or faktor is None:
         return Preise(False, None, [])
     marktpreise = stromtarif.stundenmittel(
-        stromtarif.eintraege_lesen(zustand.attributes.get("data"), faktor)
+        stromtarif.eintraege_lesen(tagespreise(hass, options[CONF_ENTITAET]), faktor)
     )
     stunden = [stromtarif.Stunde(s.beginn, endpreis(options, s.preis)) for s in marktpreise]
     laufend = (s.preis for s in stunden if s.beginn <= jetzt < s.beginn + stromtarif.STUNDE)
