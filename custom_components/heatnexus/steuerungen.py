@@ -17,8 +17,9 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
-from . import protokoll, waermequelle
+from . import protokoll, stromtarif_takt, verbindung_lauf, waermequelle
 from .automatik.verwaltung import verwaltung_holen
+from .befund.laufzeit import speicher as befund_speicher
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_LON,
@@ -137,8 +138,21 @@ def optionen_fuer_neue(entry: ConfigEntry) -> dict[str, Any]:
     return {k: v for k, v in vorbild.items() if k not in EIGENE_OPTIONEN}
 
 
+async def _reste_entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+    """Archive einer früher entfernten Steuerung löschen, die unter dieser Adresse lief.
+
+    Beim Entfernen selbst schreiben die laufenden Teile sie während des Neuladens noch einmal.
+    """
+    await befund_speicher(hass, entry.entry_id, host).async_remove()
+    await stromtarif_takt.tagesablage(hass, entry, host).async_remove()
+    schluessel = verbindung_lauf.store_key(entry.entry_id, host)
+    await Store(hass, verbindung_lauf.STORE_VERSION, schluessel).async_remove()
+    await protokoll.entfernen(hass, entry.entry_id, host)
+
+
 async def hinzufuegen(hass: HomeAssistant, entry: ConfigEntry, neu: dict[str, Any]) -> None:
     """Die Steuerung anhängen; danach lädt der Eintrag neu und liest sie ein."""
+    await _reste_entfernen(hass, entry, neu["host"])
     nummern = await seriennummern(hass, entry)
     _systeme_schreiben(
         hass,

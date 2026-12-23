@@ -455,3 +455,28 @@ async def test_ein_gescheiterter_eintrag_laedt_nach_dem_entfernen_neu(hass, anla
         await steuerungen.entfernen(hass, eintrag, A)
 
     laden.assert_called_once_with(eintrag.entry_id)
+
+
+async def test_hinzufuegen_erbt_keine_auswertung_unter_derselben_adresse(
+    hass, anlage, hass_storage
+):
+    from custom_components.heatnexus import steuerungen, verbindung_lauf
+
+    eintrag, _ = anlage
+    neu = "192.0.2.30"
+
+    def ablagen(host: str) -> list[str]:
+        nummer = eintrag.entry_id
+        return [
+            f"heatnexus.befund_{nummer}_{host.replace('.', '_')}",
+            f"heatnexus.stromtarif_{nummer}_{host}",
+            verbindung_lauf.store_key(nummer, host),
+        ]
+
+    for schluessel in [*ablagen(neu), *ablagen(A)]:
+        hass_storage[schluessel] = {"version": 1, "key": schluessel, "data": {}}
+
+    await steuerungen.hinzufuegen(hass, eintrag, {"host": neu, "kennung": "snc"})
+
+    assert not set(ablagen(neu)) & set(hass_storage)
+    assert set(ablagen(A)) <= set(hass_storage)

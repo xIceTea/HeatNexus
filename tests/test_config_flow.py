@@ -697,6 +697,8 @@ def _optionen_mit(flow, monkeypatch, systeme, geschrieben):
         "async_abort",
         lambda _self, *, reason, description_placeholders=None: {"type": "abort", "reason": reason},
     )
+    # Ohne laufendes Home Assistant gibt es keine Ablage zum Aufräumen.
+    monkeypatch.setattr(flow.steuerungen, "_reste_entfernen", AsyncMock())
     return optionen
 
 
