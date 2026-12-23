@@ -4,8 +4,8 @@
     "abort": {
       "already_configured": "Deze installatie is al ingesteld",
       "reauth_successful": "Wachtwoord bijgewerkt",
-      "reconfigure_successful": "Adres gewijzigd",
-      "unveraendert": "Adres, poort en toegang zijn ongewijzigd.",
+      "reconfigure_successful": "Verbinding opgeslagen",
+      "unveraendert": "Adres, poort, toegang en wachtwoord zijn ongewijzigd.",
       "adresse_nachgefuehrt": "De regelaar antwoordt op een nieuw adres. De installatie is aangepast.",
       "kein_umzug": "Op {host} antwoordt niet de regeling die nu zwijgt. Het adres blijft ongewijzigd.",
       "umzug_nicht_geprueft": "De regeling op {host} kon niet worden gecontroleerd. Het adres blijft ongewijzigd."
@@ -122,8 +122,8 @@
         }
       },
       "reconfigure": {
-        "title": "Adres of poort wijzigen",
-        "description": "Voer het nieuwe adres of de nieuwe poort van de installatie in. Apparaten, entiteiten en geschiedenis blijven behouden.",
+        "title": "Adres of toegang wijzigen",
+        "description": "Wijzig adres, poort, toegang of wachtwoord van de regelaar. Apparaten, entiteiten en geschiedenis blijven behouden.",
         "data": {
           "anlage": "Regelaar",
           "host": "IP-adres van de regelaar",
@@ -133,7 +133,7 @@
         },
         "data_description": {
           "username": "Standaard zijn er “USER” en “Service”. Beide leveren dezelfde waarden. Een wijziging leest de installatie opnieuw in.",
-          "anlage": "Alleen adres en poort van deze regelaar veranderen.",
+          "anlage": "De wijziging geldt alleen voor deze regelaar.",
           "host": "Voor het opslaan controleert HeatNexus of op dit adres dezelfde regelaar antwoordt.",
           "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt.",
           "password": "Leeg laten als het gelijk blijft."

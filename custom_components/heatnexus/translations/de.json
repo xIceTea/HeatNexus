@@ -4,8 +4,8 @@
     "abort": {
       "already_configured": "Diese Anlage ist bereits eingerichtet",
       "reauth_successful": "Passwort aktualisiert",
-      "reconfigure_successful": "Adresse geändert",
-      "unveraendert": "Adresse, Port und Zugang sind unverändert.",
+      "reconfigure_successful": "Verbindung gespeichert",
+      "unveraendert": "Adresse, Port, Zugang und Passwort sind unverändert.",
       "adresse_nachgefuehrt": "Die Steuerung antwortet unter einer neuen Adresse. Die Anlage wurde umgestellt.",
       "kein_umzug": "Unter {host} antwortet nicht die Steuerung, die gerade schweigt. Ihre Adresse bleibt unverändert.",
       "umzug_nicht_geprueft": "Die Steuerung unter {host} ließ sich nicht prüfen. Die Adresse bleibt unverändert."
@@ -122,8 +122,8 @@
         }
       },
       "reconfigure": {
-        "title": "Adresse oder Port ändern",
-        "description": "Neue Adresse oder neuen Port der Anlage eintragen. Geräte, Entitäten und Verlauf bleiben erhalten.",
+        "title": "Adresse oder Zugang ändern",
+        "description": "Adresse, Port, Zugang oder Passwort der Steuerung ändern. Geräte, Entitäten und Verlauf bleiben erhalten.",
         "data": {
           "anlage": "Steuerung",
           "host": "IP-Adresse der Steuerung",
@@ -133,7 +133,7 @@
         },
         "data_description": {
           "username": "Ab Werk gibt es „USER“ und „Service“. Beide liefern dieselben Werte. Ein Wechsel liest die Anlage neu ein.",
-          "anlage": "Nur Adresse und Port dieser Steuerung ändern sich.",
+          "anlage": "Die Änderung gilt nur für diese Steuerung.",
           "host": "Vor dem Speichern prüft HeatNexus, ob unter dieser Adresse dieselbe Steuerung antwortet.",
           "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Leer lassen, wenn es gleich bleibt."

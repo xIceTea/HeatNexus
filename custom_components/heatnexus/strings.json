@@ -4,8 +4,8 @@
     "abort": {
       "already_configured": "This system is already configured",
       "reauth_successful": "Password updated",
-      "reconfigure_successful": "Address changed",
-      "unveraendert": "Address, port and access are unchanged.",
+      "reconfigure_successful": "Connection saved",
+      "unveraendert": "Address, port, access and password are unchanged.",
       "adresse_nachgefuehrt": "The controller answers at a new address. The system was updated.",
       "kein_umzug": "The controller at {host} is not the silent one. Its address was not changed.",
       "umzug_nicht_geprueft": "The controller at {host} could not be checked. Its address was not changed."
@@ -122,8 +122,8 @@
         }
       },
       "reconfigure": {
-        "title": "Change address or port",
-        "description": "Enter the new address or port of the system. Devices, entities and history are kept.",
+        "title": "Change address or access",
+        "description": "Change the address, port, access or password of the controller. Devices, entities and history are kept.",
         "data": {
           "anlage": "Controller",
           "host": "Controller IP address",
@@ -133,7 +133,7 @@
         },
         "data_description": {
           "username": "By default there are “USER” and “Service”. Both return the same values. Changing the access re-reads the plant.",
-          "anlage": "Only the address and port of this controller change.",
+          "anlage": "The change applies to this controller only.",
           "host": "Before saving, HeatNexus checks that the same controller answers at this address.",
           "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
           "password": "Leave empty to keep the current one."
