@@ -371,7 +371,9 @@ export const BEFUND = `
   .sp-hinweis > .zp-taste { background: var(--hn-karte); }
   .sp-zeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; border-top: 1px solid var(--hn-linie); font-size: var(--hn-schrift-14); }
   .sp-zeile + .sp-zeile { margin-top: -8px; }
-  .hk-umschalter { margin: 0 0 0 auto; }
+  .hk-umschalter { display: flex; margin: 0 0 14px; }
+  .hk-umschalter > .befund-umschalt { flex: 1; padding-inline: 8px; }
+  .hk-schnitt { margin-left: auto; font-size: var(--hn-schrift-13); }
   .hk-liste { display: grid; gap: 14px; margin-top: 8px; }
   .hk-erzeuger { display: grid; gap: 6px; }
   .hk-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: var(--hn-schrift-14); }

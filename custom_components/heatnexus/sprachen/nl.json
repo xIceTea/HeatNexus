@@ -2418,5 +2418,6 @@
   "{brennstoff}: Für die Kosten fehlt der Preis. Trage ihn unter „Wartung“ bei der letzten Lieferung ein.": "{brennstoff}: De prijs voor de kosten ontbreekt. Voer die in bij de laatste levering onder “Onderhoud”.",
   "Prognose {tag}": "Prognose {tag}",
   "{mittel} im Mittel, am günstigsten um {zeit}": "gemiddeld {mittel}, het goedkoopst om {zeit}",
-  "Die Preise für morgen sind noch eine Prognose.": "De prijzen voor morgen zijn nog een prognose."
+  "Die Preise für morgen sind noch eine Prognose.": "De prijzen voor morgen zijn nog een prognose.",
+  "Ø {preis} ct/kWh": "Ø {preis} ct/kWh"
 }

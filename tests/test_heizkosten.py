@@ -113,6 +113,8 @@ def test_zeitraeume_summieren_heute_monat_und_jahr():
     assert heute["je_kwh"] is None
     neu = _hk().zeitraeume([({}, {TAG: {"kwh": 1, "ct": 1}})], date(2026, 1, 9))
     assert neu["monat"]["seit"] == TAG and neu["heute"]["seit"] is None
+    erster = _hk().zeitraeume([({}, {TAG: {"kwh": 1, "ct": 1}})], HEUTE)
+    assert erster["heute"]["seit"] == TAG
 
 
 def test_die_pelletpreise_erscheinen_nur_bei_deutlichem_abstand():

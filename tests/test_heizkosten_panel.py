@@ -32,12 +32,13 @@ def karte() -> dict:
 @pytest.mark.parametrize(
     "fall",
     [
-        "Oben steht die Summe von heute",
+        "Oben stehen Summe und Preis je kWh von heute",
         "Gerechneter Strom ist gekennzeichnet",
         "Der Kessel nennt Wärme und Preis",
         "Ein voller Zeitraum nennt keinen Beginn",
         "Der Umschalter zeigt den Monat",
         "Ein angebrochener Zeitraum nennt den ersten Tag",
+        "Auch große Summen nennen die Cent",
         "Die Balken vergleichen die Kosten",
         "Mit Kühlen heißt die Zeile anders und nennt keinen Preis je kWh",
         "Fehlende und abweichende Preise stehen als Hinweis",
