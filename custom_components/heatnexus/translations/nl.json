@@ -184,7 +184,13 @@
           "eco_temperatur": "Eco: temperatuur",
           "eco_dauer": "Eco: duur",
           "comfort_temperatur": "Comfort: temperatuur",
-          "comfort_dauer": "Comfort: duur"
+          "comfort_dauer": "Comfort: duur",
+          "strompreis_art": "Stroomprijs",
+          "strompreis_fest": "Vaste prijs",
+          "strompreis_entitaet": "Prijsentiteit",
+          "strompreis_liefert": "De entiteit levert",
+          "strompreis_zuschlag": "Toeslag per kWh",
+          "strompreis_steuer": "Belasting"
         },
         "data_description": {
           "update_interval": "Hoe vaak de installatie wordt uitgelezen, minstens elke 60 seconden. De waarde geldt voor de snelle waarden zoals thermostaat, temperaturen en pompen. Bij {intervall} leest HeatNexus instelwaarden elke {einstell_standard}, in de zuinige modus elke {einstell_schongang}. Bij een InfoWIN Touch in de zuinige modus bepaalt de gekozen looptijd het tempo.",
@@ -202,7 +208,13 @@
           "eco_dauer": "Hoe lang de Eco-temperatuur geldt. Daarna regelt de regelaar weer volgens de bedrijfskeuze.",
           "comfort_temperatur": "De knop “Comfort” in het paneel stelt deze ruimtetemperatuur tijdelijk in. De waarde geldt voor alle verwarmingscircuits.",
           "comfort_dauer": "Hoe lang de Comfort-temperatuur geldt. Daarna regelt de regelaar weer volgens de bedrijfskeuze.",
-          "startwerte": "Bij het starten neemt HeatNexus de laatst gelezen waarden uit het geheugen van de regelaar over, als ze jonger zijn dan de gekozen grens. De waarden verschijnen zo sneller. Bij “uit” verschijnen ze pas bij de eerste opvraging."
+          "startwerte": "Bij het starten neemt HeatNexus de laatst gelezen waarden uit het geheugen van de regelaar over, als ze jonger zijn dan de gekozen grens. De waarden verschijnen zo sneller. Bij “uit” verschijnen ze pas bij de eerste opvraging.",
+          "strompreis_art": "Waar HeatNexus de prijs vandaan haalt: een vaste prijs of een entiteit. Hij geldt voor alle installaties en alleen voor de weergave.",
+          "strompreis_fest": "Wat een kWh stroom kost, met netkosten, heffingen en belasting. Leeg: geen stroomprijs.",
+          "strompreis_entitaet": "Sensor met de prijs in ct/kWh, €/kWh of €/MWh, bijvoorbeeld van EPEX Spot.",
+          "strompreis_liefert": "Marktprijs is de prijs op de beurs. Eindprijs bevat netkosten, heffingen en belasting.",
+          "strompreis_zuschlag": "Netkosten, heffingen en opslag van de leverancier zonder belasting. Geldt alleen bij de marktprijs.",
+          "strompreis_steuer": "Belasting op marktprijs en toeslag. Geldt alleen bij de marktprijs."
         }
       },
       "system": {
@@ -562,6 +574,18 @@
       "options": {
         "automatisch": "Automatisch",
         "aus": "Uit"
+      }
+    },
+    "strompreis_art": {
+      "options": {
+        "fest": "Vast",
+        "entitaet": "Entiteit"
+      }
+    },
+    "strompreis_liefert": {
+      "options": {
+        "marktpreis": "Marktprijs",
+        "endpreis": "Eindprijs"
       }
     }
   },

@@ -184,7 +184,13 @@
           "eco_temperatur": "Eco: temperature",
           "eco_dauer": "Eco: duration",
           "comfort_temperatur": "Comfort: temperature",
-          "comfort_dauer": "Comfort: duration"
+          "comfort_dauer": "Comfort: duration",
+          "strompreis_art": "Electricity price",
+          "strompreis_fest": "Fixed price",
+          "strompreis_entitaet": "Price entity",
+          "strompreis_liefert": "The entity provides",
+          "strompreis_zuschlag": "Surcharge per kWh",
+          "strompreis_steuer": "Tax"
         },
         "data_description": {
           "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. At {intervall}, HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
@@ -202,7 +208,13 @@
           "eco_dauer": "How long the Eco temperature applies. Afterwards the controller follows the select mode again.",
           "comfort_temperatur": "The “Comfort” button in the panel sets this room temperature for a limited time. The value applies to all heating circuits.",
           "comfort_dauer": "How long the Comfort temperature applies. Afterwards the controller follows the select mode again.",
-          "startwerte": "At startup HeatNexus takes the last read values from the memory of the controller if they are newer than the selected limit. The values then appear sooner. With “off” they appear with the first poll."
+          "startwerte": "At startup HeatNexus takes the last read values from the memory of the controller if they are newer than the selected limit. The values then appear sooner. With “off” they appear with the first poll.",
+          "strompreis_art": "Where HeatNexus takes the price from: a fixed price or an entity. It applies to all plants and is for display only.",
+          "strompreis_fest": "What one kWh of electricity costs, including grid, levies and tax. Empty: no electricity price.",
+          "strompreis_entitaet": "Sensor with the price in ct/kWh, €/kWh or €/MWh, for example from EPEX Spot.",
+          "strompreis_liefert": "Market price is the price on the exchange. Final price includes grid, levies and tax.",
+          "strompreis_zuschlag": "Grid, levies and the supplier's markup without tax. Only applies to the market price.",
+          "strompreis_steuer": "Tax on market price and surcharge. Only applies to the market price."
         }
       },
       "system": {
@@ -562,6 +574,18 @@
       "options": {
         "automatisch": "Automatic",
         "aus": "Off"
+      }
+    },
+    "strompreis_art": {
+      "options": {
+        "fest": "Fixed",
+        "entitaet": "Entity"
+      }
+    },
+    "strompreis_liefert": {
+      "options": {
+        "marktpreis": "Market price",
+        "endpreis": "Final price"
       }
     }
   },

@@ -26,7 +26,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.translation import async_get_translations
 import voluptuous as vol
 
-from . import abrufwahl
+from . import abrufwahl, strompreis
 from .const import (
     ABRUF_FELDER,
     ADVANCED_LEVELS,
@@ -44,6 +44,7 @@ from .const import (
     CONF_SPRACHE,
     CONF_SPRACHE_ANLAGE,
     CONF_STOERUNG_ZURUECKSETZEN,
+    CONF_STROMTARIF_QUELLE,
     CONF_WRITABLE_ADVANCED,
     CONF_ZUSATZGRUPPEN,
     CONF_ZUSATZWERTE,
@@ -68,10 +69,12 @@ from .optionsformular import (
     zusatzkandidaten,
 )
 from .stilllegung import im_grundbestand
+from .stromtarif import FAKTOREN
 
 VERBINDUNG = "verbindung"
 ABRUF = "abruf"
 WERTE = "werte"
+STROMPREIS = "strompreis"
 OBERFLAECHE = "oberflaeche"
 ERWEITERT = "erweitert"
 
@@ -91,6 +94,7 @@ BEREICHE = {
     **dict.fromkeys((CONF_LABEL, CONF_LON, CONF_MODBUS), VERBINDUNG),
     CONF_ABRUF: ABRUF,
     **dict.fromkeys((UMFANG, CONF_WRITABLE_ADVANCED, CONF_ZUSATZWERTE), WERTE),
+    **dict.fromkeys(strompreis.OPTIONEN, STROMPREIS),
     **dict.fromkeys(
         (
             CONF_HILFE,
@@ -289,6 +293,7 @@ def _beschreiben(
                 "auswahl": auswahl,
                 "grenzen": _grenzen(kennung, pruefer),
                 "stand": None,
+                "nur_bei": strompreis.NUR_BEI.get(kennung),
             },
         )
     return felder
@@ -299,7 +304,10 @@ def allgemeine_felder(
 ) -> dict[str, Feld]:
     """Die Felder für alle Steuerungen des Eintrags."""
     schema, _ = allgemein_schema(hass, entry, vorlagen)
-    return _beschreiben(hass, schema, "allgemein", texte)
+    felder = _beschreiben(hass, schema, "allgemein", texte)
+    # Damit rechnet das Panel den Endpreis schon beim Eintragen.
+    felder[strompreis.CONF_ENTITAET].angaben["stand"] = {"faktoren": FAKTOREN}
+    return felder
 
 
 def umfang_wahl(je_anlage: Mapping[str, Any]) -> str:
@@ -333,6 +341,8 @@ def steuerungsfelder(
     felder = _beschreiben(hass, schema, "system", texte)
     if CONF_ZUSATZWERTE in felder:
         _gruppen_ergaenzen(felder[CONF_ZUSATZWERTE].angaben["auswahl"], kandidaten, texte)
+    if CONF_STROMTARIF_QUELLE in felder:
+        felder[CONF_STROMTARIF_QUELLE].angaben["stand"] = _quellenvorschlag(hass, entry)
     client = getattr(koordinator(entry, host), "client", None)
     if client is not None:
         felder[CONF_ABRUF].angaben["stand"] = _abruf_ergaenzen(
@@ -347,6 +357,13 @@ def steuerungsfelder(
                 **{k: zustand[k] for k in ("liest", "ausfall", "hinweis", "port")},
             }
     return felder
+
+
+def _quellenvorschlag(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str] | None:
+    """Die Preis-Entität des Hauses für den Energy Pilot, sofern sie die Preise des ganzen Tages führt."""
+    entitaet = (entry.options or {}).get(strompreis.CONF_ENTITAET)
+    zustand = hass.states.get(entitaet) if entitaet else None
+    return {"vorschlag": entitaet} if zustand and zustand.attributes.get("data") else None
 
 
 def _gruppen_ergaenzen(auswahl: list[dict], kandidaten: list[dict], texte: Mapping) -> None:

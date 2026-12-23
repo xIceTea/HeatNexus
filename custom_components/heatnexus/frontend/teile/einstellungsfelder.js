@@ -390,12 +390,14 @@ export const EinstellungsfelderMixin = (Basis) =>
       teil.addEventListener("input", () => (!teil.value || zustaende[teil.value]) && setzen());
       teil.addEventListener("change", setzen);
       const name = roh("div", "es-unter");
-      huelle.append(teil, liste, name);
+      const vorschlag = this._esVorschlagtaste(feld, zugriff);
+      huelle.append(teil, liste, name, ...(vorschlag ? [vorschlag] : []));
       const stellen = () => {
         this._esWertSetzen(teil, zugriff.wert());
         const zustand = zustaende[zugriff.wert()];
         name.textContent = (zustand && zustand.attributes.friendly_name) || "";
         name.hidden = !name.textContent;
+        if (vorschlag) vorschlag.hidden = Boolean(zugriff.wert());
       };
       return { teil: huelle, breit: false, stellen };
     }

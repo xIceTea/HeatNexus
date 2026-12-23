@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from .conftest import requires_ha
 
 pytestmark = requires_ha()
@@ -158,3 +160,16 @@ async def test_umbenannte_preis_entitaet_landet_in_den_optionen(hass):
     eintrag.add_to_hass(hass)
     await verweise_umschreiben(hass, "sensor.preis", "sensor.markt")
     assert eintrag.options["192.0.2.10"]["stromtarif_quelle"] == "sensor.markt"
+
+
+@pytest.mark.parametrize("feld", ["aussentemperatur", "heizraum", "strompreis_entitaet"])
+async def test_umbenannte_entitaet_unter_allgemein_folgt(hass, feld):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.verweise import verweise_umschreiben
+
+    eintrag = MockConfigEntry(domain=DOMAIN, options={feld: "sensor.alt", "sprache": "de"})
+    eintrag.add_to_hass(hass)
+    await verweise_umschreiben(hass, "sensor.alt", "sensor.neu")
+    assert eintrag.options == {feld: "sensor.neu", "sprache": "de"}

@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta, tzinfo
 import math
 
 # Teiler der Einheit auf ct/kWh; maßgeblich ist `unit_of_measurement` der Preis-Entität.
-_FAKTOREN = {
+FAKTOREN = {
     "ct/kwh": 1.0,
     "cent/kwh": 1.0,
     "c/kwh": 1.0,
@@ -36,7 +36,7 @@ class Stunde:
 def faktor(einheit: str | None) -> float | None:
     """Faktor von der Einheit der Quelle auf ct/kWh; `None` bei unbekannter Einheit."""
     schluessel = "".join(str(einheit or "").split()).lower()
-    return _FAKTOREN.get(schluessel)
+    return FAKTOREN.get(schluessel)
 
 
 def _zeitpunkt(roh) -> datetime | None:

@@ -371,4 +371,46 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   pruefen(!t.element._esPanelAus(), "Panel aus: fragt nicht, solange ein anderer Eintrag es will", null);
 }
 
+// --- Strompreis: Felder nach der Wahl, Endpreis aus dem Entwurf --------------------------------
+{
+  const bei = (...paare) => ({ nur_bei: Object.fromEntries(paare) });
+  const ausEntitaet = ["strompreis_art", "entitaet"];
+  const vomMarkt = ["strompreis_liefert", "marktpreis"];
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].alle.push(
+    feld("strompreis_art", "strompreis", "auswahl", "Strompreis", "fest", { auswahl: wahl(["fest", "Fest"], ["entitaet", "Entität"]) }),
+    feld("strompreis_fest", "strompreis", "zahl", "Fester Preis", 34.5, bei(["strompreis_art", "fest"])),
+    feld("strompreis_entitaet", "strompreis", "entitaet", "Preis-Entität", null, { ...bei(ausEntitaet), stand: { faktoren: { "ct/kwh": 1, "€/mwh": 0.1 } } }),
+    feld("strompreis_liefert", "strompreis", "auswahl", "Die Entität liefert", "marktpreis", { ...bei(ausEntitaet), auswahl: wahl(["marktpreis", "Marktpreis"], ["endpreis", "Endpreis"]) }),
+    feld("strompreis_zuschlag", "strompreis", "zahl", "Zuschlag je kWh", 15, bei(ausEntitaet, vomMarkt)),
+    feld("strompreis_steuer", "strompreis", "zahl", "Steuer", 20, bei(ausEntitaet, vomMarkt))
+  );
+  antwort.eintraege[0].steuerungen[0].felder.push(feld("stromtarif_quelle", "erweitert", "entitaet", "Preis-Entität", null, { stand: { vorschlag: "sensor.boerse" } }));
+  const s = await seite({ antwort });
+  Object.assign(s.element._hass.states, {
+    "sensor.boerse": { entity_id: "sensor.boerse", state: "100", attributes: { friendly_name: "Börse", unit_of_measurement: "€ / MWh" } },
+    "sensor.leistung": { entity_id: "sensor.leistung", state: "100", attributes: { unit_of_measurement: "W" } },
+  });
+  const kurz = s.zeilen().find((z) => z.textContent.includes("Strompreis")).querySelector(".es-kurz").textContent;
+  pruefen(kurz.replace(/\s/g, " ") === "34,5 ct/kWh", "Strompreis: der Kurzwert nennt den festen Preis", kurz);
+  await s.druecken(s.zeilen().find((z) => z.textContent.includes("Strompreis")));
+  const sichtbar = () => s.baum.querySelectorAll(".es-zeile").filter((z) => !z.hidden).map((z) => z.querySelector(".es-name").textContent);
+  pruefen(JSON.stringify(sichtbar()) === '["Strompreis","Fester Preis"]', "Strompreis: „Fest“ zeigt nur den Preis", sichtbar());
+  const setzen = (kennung, wert) => s.element._esZugriff("e1", "", antwort.eintraege[0].alle.find((f) => f.kennung === kennung)).setzen(wert);
+  const endpreis = () => s.baum.querySelectorAll(".es-zeile").at(-1).textContent.replace(/\s/g, " ");
+  setzen("strompreis_art", "entitaet");
+  pruefen(sichtbar().length === 6 && !sichtbar().includes("Fester Preis") && endpreis() === "Endpreis jetzt–", "Strompreis: „Entität“ zeigt ihre Felder", sichtbar());
+  setzen("strompreis_entitaet", "sensor.boerse");
+  pruefen(endpreis() === "Endpreis jetzt30,0 ct/kWh", "Strompreis: Zuschlag und Steuer zählen auf den Marktpreis", endpreis());
+  setzen("strompreis_liefert", "endpreis");
+  pruefen(endpreis() === "Endpreis jetzt10,0 ct/kWh" && !sichtbar().includes("Steuer"), "Strompreis: ein Endpreis bleibt, wie er ist", endpreis());
+  setzen("strompreis_entitaet", "sensor.leistung");
+  pruefen(endpreis().includes("braucht eine Einheit"), "Strompreis: eine Entität ohne Preis je kWh nennt den Grund", endpreis());
+
+  const t = await seite({ antwort, ziel: { eintrag: "e1", stelle: null, bereich: "erweitert" } });
+  const taste = t.baum.querySelectorAll("button").find((k) => k.textContent.includes("sensor.boerse übernehmen"));
+  await t.druecken(taste);
+  pruefen(taste.hidden && t.bei("e1|192.0.2.10|stromtarif_quelle").value === "sensor.boerse", "Energy Pilot: übernimmt die Entität des Hauses auf Druck", taste.hidden);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

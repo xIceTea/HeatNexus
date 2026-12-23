@@ -48,6 +48,7 @@ export const EINSTELLUNGEN = `
     box-sizing: border-box; width: 100%; min-height: 60px; padding: 10px 0; border-top: 1px solid var(--hn-linie);
   }
   .es-karte > .es-zeile:first-child, .es-kartenkopf:not(summary) + .es-zeile { border-top: 0; }
+  .es-zeile[hidden], .es-taste[hidden] { display: none; }
   .es-zeile.es-weiter { flex-wrap: nowrap; }
   .es-weiter .es-name { flex: 1; }
   .es-zeile.breit > :last-child { flex: 1 1 100%; min-width: 0; }
