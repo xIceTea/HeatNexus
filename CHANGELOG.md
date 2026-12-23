@@ -120,6 +120,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Steuerung: Gleichnamige Tasten zweier Kessel nennen den Anlagenteil.
 - Ohne Erklärungen verschwindet auch das „?“ an Puffer und Silentmode.
 - Die Anordnung bleibt gespeichert, wenn sich zwei Reiter kurz nacheinander ändern.
+- Die Anordnung bleibt auch erhalten, wenn zwei Geräte sie direkt nach dem Start ändern.
 - Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
