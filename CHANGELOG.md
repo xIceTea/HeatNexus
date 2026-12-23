@@ -102,6 +102,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
 - Das „?“ lässt sich am Handy leichter treffen.
 - Der Reiter „Hilfe“ zeigt die Erklärungen auf Englisch und Niederländisch in der gewählten Sprache.
+- Der Reiter „Hilfe“ ordnet die Erklärungen in jeder Sprache alphabetisch.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 - Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
 - Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
