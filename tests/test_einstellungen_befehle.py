@@ -134,7 +134,7 @@ async def test_kennungen_sind_eindeutig_und_jedes_feld_ist_beschriftet(hass, has
 
     assert len(kennungen) == len(set(kennungen))
     assert not [f["kennung"] for f in felder if f["name"] == f["kennung"]]
-    assert {f["bereich"] for f in gelesen["alle"]} == {"oberflaeche", "erweitert", "strompreis"}
+    assert {f["bereich"] for f in gelesen["alle"]} == {"oberflaeche", "erweitert"}
     assert {f["bereich"] for f in gelesen["steuerungen"][0]["felder"]} == {
         "verbindung",
         "abruf",
@@ -434,7 +434,8 @@ async def test_die_texte_der_ablaeufe_sind_vollstaendig(hass, sprache):
     texte = json.loads(datei.read_text(encoding="utf-8"))
     geladen = await ablauftexte_laden(hass, sprache)
 
-    namen = texte["options"]["step"]["steuerung_neu"]["data"]
+    schritt = texte["options"]["step"]["steuerung_neu"]
+    namen = {**schritt["data"], **schritt["sections"]["anschluss"]["data"]}
     assert geladen["felder"] == {k: v for k, v in namen.items() if k != "password"}
     assert set(geladen["felder"]) == {"label", "host", "port", "username"}
     for ablauf in ("config", "options"):
@@ -516,14 +517,14 @@ async def test_die_adresse_aendern_geht_ueber_rest_ohne_das_passwort_zu_zeigen(
     start = {"handler": "heatnexus", "entry_id": eintrag.entry_id}
     beginn = await (await client.post(pfad, json=start)).json()
     schritt = f"{pfad}/{beginn['flow_id']}"
-    eingabe = {"anlage": HOST, "host": ZWEITER, "port": 80}
+    eingabe = {"anlage": HOST, "host": ZWEITER, "anschluss": {"port": 80}}
 
-    falsch = await client.post(schritt, json={**eingabe, "port": 0})
+    falsch = await client.post(schritt, json={**eingabe, "anschluss": {"port": 0}})
     antwort = await client.post(schritt, json={**eingabe, "password": "ganz-neu"})
     text = await antwort.text()
 
     assert falsch.status == 400
-    assert "port" in (await falsch.json())["errors"]
+    assert "port" in str((await falsch.json())["errors"]["base"])
     assert (await antwort.json())["errors"] == {"base": "cannot_connect"}
     assert "ganz-neu" not in text and GEHEIM not in text
     assert GEHEIM not in json.dumps(beginn)

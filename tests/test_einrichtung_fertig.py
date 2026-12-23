@@ -130,7 +130,7 @@ async def test_der_ablauf_hat_genau_zwei_schritte(hass):
         ende = await _weiter(hass, zweiter, {})
 
     assert (erster["type"], erster["step_id"]) == ("form", "user")
-    assert _felder(erster) == ["host", "port", "password"]
+    assert _felder(erster) == ["host", "password", "anschluss"]
     assert (zweiter["type"], zweiter["step_id"]) == ("form", "fertig")
     assert ende["type"] == "create_entry"
 

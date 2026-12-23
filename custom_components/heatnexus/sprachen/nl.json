@@ -1740,7 +1740,6 @@
   "reicht bis {datum}": "volstaat tot {datum}",
   "seit {datum} verbraucht": "verbruikt sinds {datum}",
   "Alle Heizkreise": "Alle verwarmingscircuits",
-  "{n} von {m} mit Ergebnis": "{n} van {m} met resultaat",
   "Gemessene Heizgrenze": "Gemeten stookgrens",
   "Nachtabsenkung": "Nachtverlaging",
   "Vorlauf unter Soll": "Aanvoer onder setpoint",
@@ -2043,8 +2042,6 @@
   "{geraet}, {ebene}. Die Änderung steht danach im Logbuch.": "{geraet}, {ebene}. De wijziging staat daarna in het logboek.",
   "Stand {zeit}": "Stand {zeit}",
   "Weiter": "Verder",
-  "Kleiner": "Kleiner",
-  "Größer": "Groter",
   "{min} bis {max} in Schritten von {schritt}": "{min} tot {max} in stappen van {schritt}",
   "bisher": "vorige",
   "neu": "nieuw",
@@ -2433,5 +2430,10 @@
   "steht noch aus": "nog niet gebeurd",
   "Ø {preis} ct/kWh": "Ø {preis} ct/kWh",
   "Keine Heizkreise gefunden.": "Geen verwarmingscircuits gevonden.",
-  "Ja, beenden": "Ja, beëindigen"
+  "Ja, beenden": "Ja, beëindigen",
+  "Strom und Heizkosten": "Stroom- en stookkosten",
+  "{n} Kennwert noch ohne Ergebnis": "{n} waarde nog zonder resultaat",
+  "{n} Kennwerte noch ohne Ergebnis": "{n} waarden nog zonder resultaat",
+  "Anderer Port": "Andere poort",
+  "Wunschtemperatur": "Gewenste temperatuur"
 }

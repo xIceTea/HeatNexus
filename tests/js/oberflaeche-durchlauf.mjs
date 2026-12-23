@@ -2085,6 +2085,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     stuecke: kacheln()[0].querySelectorAll(".zp-stueck").length,
     kopfzahl: text(wurzel.querySelector(".befund-kopfzahl")),
     seit: text(wurzel.querySelector(".befund-seit")),
+    eingeklappt: [text(wurzel.querySelector(".befund-ohneliste").querySelector("summary")), wurzel.querySelector(".befund-ohneliste").open],
     voll: wurzel.querySelector(".raster").children[0].classList.contains("voll"),
   };
 

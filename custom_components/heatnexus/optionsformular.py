@@ -27,7 +27,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import abruflage, abrufwahl, hybridpreis, strompreis
+from . import abruflage, abrufwahl, hybridpreis, strompreis, strompreis_stand
 from .befund.waermepumpelauf import ziele_von as waermepumpen
 from .const import (
     CONF_AUSSENTEMPERATUR,
@@ -142,6 +142,16 @@ def _fuehlerfelder(options: dict[str, Any]) -> dict[Any, Any]:
     }
 
 
+def _strompreisfelder(entry: ConfigEntry, options: Mapping[str, Any]) -> dict:
+    """Der Strompreis zählt nur mit Wärmepumpe oder Hybridmanager; ein eingetragener bleibt änderbar."""
+    hosts = [system[CONF_HOST] for system in entry.data.get(CONF_SYSTEMS, [])]
+    if not strompreis.OPTIONEN.intersection(options) and not any(
+        strompreis_stand.anlage_von(koordinator(entry, host)) for host in hosts
+    ):
+        return {}
+    return strompreis.felder(options)
+
+
 def allgemein_schema(
     hass: HomeAssistant, entry: ConfigEntry, vorlagen: Mapping[str, str]
 ) -> tuple[vol.Schema, int]:
@@ -172,7 +182,7 @@ def allgemein_schema(
                     translation_key="vorlagen",
                 )
             ),
-            **strompreis.felder(options),
+            **_strompreisfelder(entry, options),
             **_fuehlerfelder(options),
             **uebersteuerung_felder(options),
             **_sprachfelder(hass, options),

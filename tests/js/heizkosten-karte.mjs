@@ -60,7 +60,15 @@ const anlage = { id: "a1", name: "Haus" };
 element._anlagen = () => [anlage];
 element._befund = { a1: { abschnitte: [{ art: "strom", kennung: "strom", befunde: [befund(angaben)] }] } };
 const karten = element._spKarten(null);
-pruefen(karten.length === 1 && karten[0].id === "heizkosten" && karten[0].breite === 1, "Die Karte steht auch ohne Karte „Strompreis“", karten.map((k) => k.id));
+pruefen(karten.length === 1 && karten[0].id === "kosten" && karten[0].titel === "Heizkosten", "Ohne Preisverlauf heißt die Karte „Heizkosten“", karten.map((k) => k.id));
+const preis = { art: "strompreis", status: "unauffaellig", wert: null, angaben: { jetzt: null } };
+element._befund.a1.abschnitte[0].befunde.unshift(preis);
+const [beide] = element._spKarten(null);
+pruefen(
+  beide.titel === "Strom und Heizkosten" && beide.knoten.querySelectorAll("h3").map(text).join() === "Strompreis,Heizkosten",
+  "Strompreis und Heizkosten stehen in einer Karte",
+  beide.titel
+);
 pruefen(element._befundKachelwert(befund(angaben)).replaceAll("\u202f", " ") === "6,86 €", "Die Kachel nennt die Kosten von heute", null);
 
 console.log(JSON.stringify({ faelle }));

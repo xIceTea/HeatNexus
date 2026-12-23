@@ -85,11 +85,15 @@ export const BEFUND = `
   }
   .kartenkopf + .befund-gruppenname { margin-top: 0; }
   /* Die Gruppen der Auswertung stehen nebeneinander, sobald zwei Platz haben; am Handy untereinander. */
-  .befund-gruppen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 14px 28px; align-items: start; }
+  .befund-gruppen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 28px; align-items: start; grid-auto-flow: dense; }
+  .befund-karte.mit-seit { container-type: inline-size; }
+  @container (min-width: 620px) { .befund-gruppe.weit { grid-column: span 2; } }
+  .befund-gruppen + .befund-ohneliste { margin-top: 16px; }
+  .befund-ohneliste > .befund-gruppen { padding-top: 12px; }
   .befund-gruppe { min-width: 0; }
   .befund-ganz { grid-column: 1 / -1; }
   .befund-gruppe > .befund-gruppenname, .befund-gruppe > .befund-verweis { margin-top: 0; }
-  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; container-type: inline-size; }
+  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; container-type: inline-size; }
   /* Eine breite Kachel belegt zwei Spalten, sobald zwei Platz haben; darunter bliebe sonst eine Spalte außerhalb. */
   @container (min-width: 272px) { .befund-kacheln > .breit { grid-column: span 2; } }
   .befund-kachel .befund-achse { display: block; margin: -2px 2px 0; }
@@ -332,6 +336,11 @@ export const BEFUND = `
   .befund-fehler { margin-top: 12px; color: var(--hn-sonne); }
 
   /* Karte „Strompreis“: Preis jetzt, je Stunde ein Balken, darunter Zeilen. Zwei Tage stehen nebeneinander, sobald Platz ist. */
+  .kosten-karte { container-type: inline-size; }
+  .kosten-teile { display: grid; gap: 20px 32px; }
+  .kosten-teil { min-width: 0; }
+  .kosten-teil > .befund-gruppenname { margin: 0 0 8px; }
+  @container (min-width: 820px) { .kosten-teile:has(> :nth-child(2)) { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); } }
   .sp-inhalt { container-type: inline-size; display: grid; gap: 8px; }
   .sp-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--hn-gedaempft); }
   .sp-kopf > b { font-size: var(--hn-zahl-30); line-height: 1.1; color: var(--hn-text); font-variant-numeric: tabular-nums; }
@@ -374,7 +383,7 @@ export const BEFUND = `
   .hk-umschalter { display: flex; margin: 0 0 14px; }
   .hk-umschalter > .befund-umschalt { flex: 1; padding-inline: 8px; }
   .hk-schnitt { margin-left: auto; font-size: var(--hn-schrift-13); }
-  .hk-liste { display: grid; gap: 14px; margin-top: 8px; }
+  .hk-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px 28px; margin-top: 8px; }
   .hk-erzeuger { display: grid; gap: 6px; }
   .hk-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: var(--hn-schrift-14); }
   .hk-zeile > b { font-variant-numeric: tabular-nums; }

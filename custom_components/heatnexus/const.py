@@ -13,6 +13,8 @@ ANLEITUNG_PASSWORT = "https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-her
 # Die Weboberfläche der Steuerung liegt auf Port 80. Ein anderer Port kommt
 # nur über eine Weiterleitung im Router zustande.
 STANDARD_PORT = 80
+# Abschnitt der Formulare, in dem der Port steht.
+ABSCHNITT_PORT = "anschluss"
 
 # Meldung an die Plattformen, sobald nachträglich Entitäten dazugekommen sind
 SIGNAL_NEUE_ENTITAETEN = "heatnexus_neue_entitaeten_{}"

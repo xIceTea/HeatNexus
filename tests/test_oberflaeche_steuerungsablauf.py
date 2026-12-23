@@ -40,6 +40,8 @@ def faelle() -> list[str]:
         "Fremde Steuerung: abgelehnt, derselbe Ablauf läuft weiter",
         "Anderes Passwort: geht mit, die Ablehnung steht am Passwort",
         "Port: eine Ablehnung des Formulars steht am Port",
+        "Port: bei 80 eingeklappt",
+        "Port: die Ablehnung klappt ihn auf",
         "Passwort: nach dem Abschluss verworfen",
         "Adresse: die Seite wartet auf den Eintrag",
         "Adresse: offene Änderungen ziehen mit um",

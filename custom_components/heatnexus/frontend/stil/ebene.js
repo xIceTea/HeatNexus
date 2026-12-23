@@ -133,20 +133,9 @@ export const EBENE = `
   .eb-feldname { margin: 16px 0 6px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .eb-dialog .dialog-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .eb-dialog select { margin-top: 14px; }
-  .eb-zahlfeld {
-    display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px;
-    margin-top: 14px; padding: 4px; border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-feld);
-    background: var(--hn-flaeche);
-  }
-  .eb-zahlfeld button {
-    height: 40px; border: 0; border-radius: calc(var(--hn-radius-feld) - 2px); background: var(--hn-karte);
-    color: inherit; font: inherit; font-size: var(--hn-zahl-20); line-height: 1; cursor: pointer;
-    box-shadow: var(--hn-schatten-angehoben);
-  }
-  .eb-zahlfeld input {
-    width: 100%; min-width: 0; border: 0; background: transparent; color: inherit; text-align: center;
-    font: inherit; font-size: var(--hn-zahl-20); font-weight: 600; font-variant-numeric: tabular-nums;
-  }
+  .eb-zahlfeld { justify-content: space-between; margin-top: 14px; }
+  .eb-zahlfeld .zahl-wert { flex: 1; }
+  .eb-zahlfeld input { font-size: var(--hn-zahl-20); }
   .eb-hinweis { margin: 10px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-warm); }
   .eb-laeuft { margin: 12px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .eb-laeuft:empty, .eb-fehler:empty { display: none; }

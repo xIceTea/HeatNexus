@@ -32,15 +32,24 @@
         "description": "Adresse und Passwort sind dieselben wie für die Weboberfläche der Steuerung im Browser.",
         "data": {
           "host": "IP-Adresse der Steuerung",
-          "port": "Port",
           "password": "Passwort",
           "username": "Benutzername"
         },
         "data_description": {
           "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist.",
           "host": "HeatNexus fragt die Steuerung unter dieser Adresse im Heimnetz ab. Eine im Router fest vergebene Adresse bleibt nach einem Neustart gleich.",
-          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). HeatNexus sendet das Passwort nur an diese Steuerung."
+        },
+        "sections": {
+          "anschluss": {
+            "name": "Anderer Port",
+            "data": {
+              "port": "Port"
+            },
+            "data_description": {
+              "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet."
+            }
+          }
         }
       },
       "fertig": {
@@ -127,7 +136,6 @@
         "data": {
           "anlage": "Steuerung",
           "host": "IP-Adresse der Steuerung",
-          "port": "Port",
           "username": "Benutzername",
           "password": "Passwort"
         },
@@ -135,8 +143,18 @@
           "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist. HeatNexus liest die Anlage dann neu ein.",
           "anlage": "Die Änderung gilt nur für diese Steuerung.",
           "host": "Vor dem Speichern prüft HeatNexus, ob unter dieser Adresse dieselbe Steuerung antwortet.",
-          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Leer lassen, wenn es gleich bleibt."
+        },
+        "sections": {
+          "anschluss": {
+            "name": "Anderer Port",
+            "data": {
+              "port": "Port"
+            },
+            "data_description": {
+              "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet."
+            }
+          }
         }
       },
       "umzug": {
@@ -281,7 +299,7 @@
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
           "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
-          "hybridpreis": "Schreibt einmal am Tag das Mittel des Endpreises als Tarif in die Steuerung, nur im Eco-Betrieb. Das Zeitprogramm Stromtarife darf nur einen Tarif nutzen. Beim Ausschalten kommt der alte Preis zurück. Die Ersparnis liegt meist unter 1 %, der Kessel startet öfter.",
+          "hybridpreis": "Für den Hybridmanager der BioWIN Hybrid. Schreibt einmal am Tag das Mittel des Endpreises als Tarif in die Steuerung, nur im Eco-Betrieb; danach wählt sie zwischen Wärmepumpe und Pellets. Das Zeitprogramm Stromtarife darf nur einen Tarif nutzen. Beim Ausschalten kommt der alte Preis zurück. Die Ersparnis liegt meist unter 1 %, der Kessel startet öfter. Vorschau heißt: noch nicht an einer Anlage im Betrieb erprobt.",
           "wp_stromzaehler": "Zählt den Strom der Wärmepumpe. Ohne Zähler rechnet HeatNexus ihn aus Wärmemenge und COP.",
           "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot oder Nord Pool; Tibber geht auch. Andere Entitäten brauchen das Attribut „data“ mit den Preisen des ganzen Tages.",
           "abruf": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
@@ -346,7 +364,7 @@
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
           "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
-          "hybridpreis": "Schreibt einmal am Tag das Mittel des Endpreises als Tarif in die Steuerung, nur im Eco-Betrieb. Das Zeitprogramm Stromtarife darf nur einen Tarif nutzen. Beim Ausschalten kommt der alte Preis zurück. Die Ersparnis liegt meist unter 1 %, der Kessel startet öfter.",
+          "hybridpreis": "Für den Hybridmanager der BioWIN Hybrid. Schreibt einmal am Tag das Mittel des Endpreises als Tarif in die Steuerung, nur im Eco-Betrieb; danach wählt sie zwischen Wärmepumpe und Pellets. Das Zeitprogramm Stromtarife darf nur einen Tarif nutzen. Beim Ausschalten kommt der alte Preis zurück. Die Ersparnis liegt meist unter 1 %, der Kessel startet öfter. Vorschau heißt: noch nicht an einer Anlage im Betrieb erprobt.",
           "wp_stromzaehler": "Zählt den Strom der Wärmepumpe. Ohne Zähler rechnet HeatNexus ihn aus Wärmemenge und COP.",
           "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot oder Nord Pool; Tibber geht auch. Andere Entitäten brauchen das Attribut „data“ mit den Preisen des ganzen Tages.",
           "abruf": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
@@ -382,7 +400,6 @@
         "data": {
           "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",
-          "port": "Port",
           "username": "Benutzername",
           "password": "Passwort"
         },
@@ -390,8 +407,18 @@
           "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist.",
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe steht dort die IP-Adresse.",
           "host": "HeatNexus fragt die neue Steuerung unter dieser Adresse im Heimnetz ab.",
-          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). HeatNexus sendet das Passwort nur an diese Steuerung."
+        },
+        "sections": {
+          "anschluss": {
+            "name": "Anderer Port",
+            "data": {
+              "port": "Port"
+            },
+            "data_description": {
+              "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet."
+            }
+          }
         }
       },
       "steuerung_entfernen": {
@@ -533,7 +560,7 @@
     "bedingungsart": {
       "options": {
         "zustand": "Zustand (an/aus)",
-        "schwelle": "Schwelle (Wert über oder unter einer Grenze)",
+        "schwelle": "Schwelle (ein Wert mit Ein- und Ausschaltgrenze)",
         "differenz": "Differenz zweier Fühler"
       }
     },
@@ -1304,11 +1331,11 @@
             "zustaende": "Nur diese Zustände gelten als liefernd, jeder andere als aus. Fehlende Zustände lassen sich in der Liste ergänzen.",
             "gegen": "Ihr Wert wird von der ersten Entität abgezogen.",
             "ein": "Ab diesem Wert gilt die Quelle als liefernd.",
-            "aus": "Erst darunter gilt sie wieder als aus. Leer heißt: derselbe Wert.",
+            "aus": "Ab diesem Wert gilt sie wieder als aus. Liegt er unter dem Einschaltwert, liefert die Quelle bei hohen Werten, liegt er darüber, bei niedrigen. Dazwischen bleibt der letzte Stand. Leer heißt: unter dem Einschaltwert aus.",
             "pumpe": "Zeichnet ein Laufrad in die Leitung der Quelle, solange sie liefert.",
             "vorlauf": "Das Schaubild zeigt sie mit der Beschriftung „Vorlauf“.",
             "ruecklauf": "Das Schaubild zeigt sie mit der Beschriftung „Rücklauf“.",
-            "saecke": "Sackgrößen in kg, getrennt durch Strichpunkt, zum Beispiel 15; 12,5. Je Größe entsteht eine Taste, die einen eingefüllten Sack bucht. Leer heißt aus.",
+            "saecke": "Nur für Brennstoff in Säcken, etwa Pellets. Sackgrößen in kg, getrennt durch Strichpunkt, zum Beispiel 15; 12,5. Je Größe entsteht eine Taste, die einen eingefüllten Sack bucht. Leer heißt aus.",
             "reinigung_h": "Intervall bis zur Reinigung in Stunden, wie es das Gerät angibt. HeatNexus zählt nur die Zeit, in der die Wärmelieferung an ist; Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Leer heißt aus."
           }
         }

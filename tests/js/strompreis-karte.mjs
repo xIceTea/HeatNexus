@@ -97,7 +97,7 @@ element._anlagen = () => [{ id: "a", name: "Haus" }, { id: "b", name: "Stall" }]
 const abschnitt = { art: "strom", kennung: "strom", titel: "", befunde: [befund(hybrid)] };
 element._befund = { a: { lage: {}, abschnitte: [abschnitt] }, b: { lage: {}, abschnitte: [] } };
 element._befundZeit = Date.now();
-pruefen(element._spKarten(null).map((k) => k.id).join() === "strompreis" && element._spKarten({ id: "b" }).length === 0, "Eine Karte je Anlage mit Strompreis", element._spKarten(null).map((k) => k.id));
+pruefen(element._spKarten(null).map((k) => k.id).join() === "kosten" && element._spKarten({ id: "b" }).length === 0, "Eine Karte je Anlage mit Strompreis", element._spKarten(null).map((k) => k.id));
 const [stelle] = element._imBlickStellen({ id: "a", name: "Haus" });
 pruefen(stelle && stelle.ort === "Strom", "„Im Blick“ kann den Strompreis anheften", stelle && stelle.ort);
 const kachel = element._befundKachel(stelle);

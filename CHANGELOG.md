@@ -51,12 +51,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang der Werte und Abruf.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
-- Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
+- AeroWIN, BioWIN: Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
 - Nord Pool und Tibber liefern die Preise des ganzen Tages, auch für den Energy Pilot.
-- Die Karte „Strompreis“ zeigt weitere Tage als Prognose, wenn die Quelle sie liefert.
+- Auswertung: „Strompreis“ zeigt weitere Tage als Prognose, wenn die Quelle sie liefert.
 - BioWIN: HeatNexus schreibt auf Wunsch täglich den Strompreis in den Hybridmanager (Vorschau).
-- AeroWIN, BioWIN: Die Karte „Strompreis“ zeigt günstige Stunden, am Hybridmanager gegen Pellets verglichen.
-- AeroWIN, BioWIN: Die Karte „Heizkosten“ zeigt Wärme und Kosten je Erzeuger für heute, Monat und Jahr.
+- AeroWIN, BioWIN: Auswertung: „Strompreis“ zeigt günstige Stunden, am Hybridmanager gegen Pellets verglichen.
+- AeroWIN, BioWIN: Auswertung: „Heizkosten“ zeigt Wärme und Kosten je Erzeuger für heute, Monat und Jahr.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.
@@ -77,13 +77,15 @@ wenn dort Vorabversionen zugelassen sind.
 - Vorgegebene Namen einer neuen Einrichtung stehen in der Sprache von Home Assistant.
 - Das Dashboard „Heizung“ ist nach einer neuen Einrichtung aus. Bestehende Einträge ändern sich nicht.
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
+- Der Port steht eingeklappt unter „Anderer Port“, solange er 80 ist.
+- Wärmequellen: Die Hilfe erklärt Ein- und Ausschaltwert einer Schwelle.
 - Eine hinzugefügte Steuerung übernimmt Profil, LON-Bus und Modbus TCP nicht von der ersten.
 - Zurück auf „Für den Alltag“ schaltet Fachparameter ab. Eigene Namen bleiben erhalten.
 
 **Oberfläche**
-- Einstellwerte haben große Tasten „−“ und „+“ links und rechts vom Wert.
+- Zahlen haben in Steuerung, Automatik, Zeitprogrammen und Einstellungen große Tasten „−“ und „+“.
 - BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
-- Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
+- Auswertung: Kennwerte ohne Ergebnis stehen eingeklappt am Ende der Karte.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
 - Die Hilfe warnt bei „Brenner sperren“ vor Frost und beim Handbetrieb vor zu heißem Vorlauf.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.
