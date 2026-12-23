@@ -273,6 +273,7 @@ def test_die_kennungen_der_quelle():
 
     assert brennstofflauf.kennungen(koordinator) == {
         f"{basis}-befund-brennstoff": "sensor",
+        f"{basis}-brennstoff-energie": "sensor",
         f"{basis}-brennstoffvorrat": "number",
         f"{basis}-brennstoff-sack-15000": "button",
         f"{basis}-brennstoff-sack-12500": "button",
@@ -519,6 +520,7 @@ def test_der_sparbestand_brennstoff_trifft_die_quelle():
         f"{basis}-brennstoff-sack-15000",
         f"{basis}-brennstoffvorrat",
         f"{basis}-befund-brennstoff",
+        f"{basis}-brennstoff-energie",
     }
     assert f"{basis}-pflege-reinigung-rest" in teile["pflege"]
     assert not any(k.startswith(basis) for k in teile["befund"])

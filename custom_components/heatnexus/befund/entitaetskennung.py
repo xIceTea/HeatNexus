@@ -39,6 +39,11 @@ def einstellung(device_id: str, art: str) -> str:
     return f"{device_id}-brennstoff-{art}"
 
 
+def energie(device_id: str) -> str:
+    """Kennung des Energiezählers für den Brennstoff."""
+    return f"{device_id}-brennstoff-energie"
+
+
 def sack(device_id: str, kg: float) -> str:
     """Kennung der Taste je Sackgröße; in Gramm, damit kein Dezimalzeichen darin steht."""
     return f"{device_id}-brennstoff-sack-{round(kg * 1000)}"
@@ -50,8 +55,12 @@ def saecke(device_id: str, kgs: Iterable[float]) -> dict[str, str]:
 
 
 def brennstoff(device_id: str, art: str | None = None) -> dict[str, str]:
-    """Kennung → Domäne von Befund und Vorrat, dazu der Einstellung, wenn die Rechnung eine braucht."""
-    gefunden = {befund(device_id, "brennstoff"): "sensor", vorrat(device_id): "number"}
+    """Kennung → Domäne von Befund, Vorrat und Energie, dazu der Einstellung, wenn die Rechnung eine braucht."""
+    gefunden = {
+        befund(device_id, "brennstoff"): "sensor",
+        energie(device_id): "sensor",
+        vorrat(device_id): "number",
+    }
     if art:
         gefunden[einstellung(device_id, art)] = "number"
     return gefunden

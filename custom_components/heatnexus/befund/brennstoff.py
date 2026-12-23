@@ -22,6 +22,8 @@ KORREKTUR_MIN, KORREKTUR_MAX = 0.5, 2.0
 KORREKTUREN = 3
 MITTEL_TAGE = 14
 BALD_TAGE = 7
+# So lange bleibt ein Tag für den Energiezähler offen; Tage ohne Zählerstand füllt die Rechnung nach.
+ENERGIE_OFFEN_TAGE = 14
 # Mehr Zuwachs an einem Tag ist kein Verbrauch, sondern ein Sprung im Zähler.
 MAX_JE_TAG = {"zaehler": 1.0, "anheizen": 20.0}
 # Je Funktionstyp der Zähler der Steuerung und was er zählt (Verbrauch oder Anheizvorgänge).
@@ -91,6 +93,36 @@ def tagesverbrauch(
         roh = {t: kwh / nenner for t, kwh in waerme.items()}
     faktor = korrektur(lager) if mit_korrektur else 1.0
     return {t: round(v * faktor, 4) for t, v in roh.items()}
+
+
+def energie_buchen(
+    stand: dict[str, Any], lager: dict[str, Any], roh: dict[str, float], heute: date
+) -> dict[str, Any]:
+    """Den Energiezähler um neuen Verbrauch erhöhen; `gebucht` hält je Tag fest, was schon zählt.
+
+    Ein neuer Heizwert und eine gelernte Korrektur gelten nur für neuen Verbrauch, damit der Zähler nie fällt.
+    """
+    faktor = lager.get("heizwert") or HEIZWERT[lager.get("art", "pellets")]
+    if lager.get("weise") == "waerme":
+        # Aus Wärme gerechnet kürzt sich der Heizwert heraus; gebucht wird deshalb gleich die Energie.
+        roh, faktor = {t: v * faktor for t, v in roh.items()}, 1.0
+    ab = stand.get("ab")
+    if ab is None:
+        # Verbrauch vor dem ersten Lauf gehört nicht in den Zähler.
+        tag = heute.isoformat()
+        return {"kwh": 0.0, "ab": tag, "gebucht": {tag: roh.get(tag, 0.0)}}
+    gebucht = dict(stand.get("gebucht") or {})
+    neu = 0.0
+    for tag, menge in roh.items():
+        if tag >= ab and (zuwachs := menge - gebucht.get(tag, 0.0)) > 0:
+            neu += zuwachs
+            gebucht[tag] = menge
+    ab = max(ab, (heute - timedelta(days=ENERGIE_OFFEN_TAGE)).isoformat())
+    return {
+        "kwh": round(stand.get("kwh", 0.0) + neu * faktor * korrektur(lager), 3),
+        "ab": ab,
+        "gebucht": {t: m for t, m in gebucht.items() if t >= ab},
+    }
 
 
 def bestand(

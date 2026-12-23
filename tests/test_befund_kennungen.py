@@ -41,12 +41,15 @@ def test_brennstoff_je_einstellung_und_saecke(monkeypatch):
 
     assert brennstofflauf.kennungen(None) == {
         "A-befund-brennstoff": "sensor",
+        "A-brennstoff-energie": "sensor",
         "A-brennstoffvorrat": "number",
         "A-brennstoff-fuellmenge": "number",
         "B-befund-brennstoff": "sensor",
+        "B-brennstoff-energie": "sensor",
         "B-brennstoffvorrat": "number",
         "B-brennstoff-heizwert": "number",
         "C-befund-brennstoff": "sensor",
+        "C-brennstoff-energie": "sensor",
         "C-brennstoffvorrat": "number",
         f"{QUELLE}-brennstoff-sack-15000": "button",
         f"{QUELLE}-brennstoff-sack-12500": "button",
@@ -59,6 +62,7 @@ def test_quelle_je_feld():
         f"{QUELLE}-brennstoff-sack-15000",
         f"{QUELLE}-brennstoffvorrat",
         f"{QUELLE}-befund-brennstoff",
+        f"{QUELLE}-brennstoff-energie",
     }
     reinigung = {
         f"{QUELLE}-befund-pflege-reinigung",

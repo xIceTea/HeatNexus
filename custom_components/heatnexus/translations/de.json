@@ -872,6 +872,9 @@
       "befund_abgasverlust": {
         "name": "Mehrverlust Abgas"
       },
+      "brennstoff_energie": {
+        "name": "Brennstoffenergie"
+      },
       "befund_brennstoff": {
         "name": "Brennstoff reicht bis"
       },
