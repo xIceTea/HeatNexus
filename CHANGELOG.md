@@ -115,6 +115,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
+- Im Systemstatus steht jeder Heizkreis in einer eigenen Zeile.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
 - Ausschalten am Thermostat beendet auch eine laufende Vorgabe.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.

@@ -2450,7 +2450,7 @@ def test_die_regelung_steht_unter_den_erzeugern(erzeuger):
 
 
 def test_heizkreise_nennen_nur_abweichende_kreise(erzeuger):
-    assert erzeuger["kreise_abweichend"] == "Kreis 2 sonnentag"
+    assert erzeuger["kreise_abweichend"] == "Kreis 2: sonnentag"
 
 
 def test_ein_klick_auf_die_automatik_oeffnet_ihren_reiter(erzeuger):

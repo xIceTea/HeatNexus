@@ -612,8 +612,8 @@ export const UebersichtMixin = (Basis) =>
   }
 
   /**
-   * Nur die Kreise, an denen die Automatik vom Programm abweicht oder die die Steuerung abgeschaltet hat;
-   * sonst „Heizen nach Programm“.
+   * Nur die Kreise, an denen die Automatik vom Programm abweicht oder die die Steuerung abgeschaltet hat,
+   * je Kreis eine Zeile; sonst „Heizen nach Programm“.
    */
   _kreiseText(kreise) {
     const ruhig = ["programm", "aus", "keine_daten", "unknown", "unavailable"];
@@ -621,8 +621,8 @@ export const UebersichtMixin = (Basis) =>
     const aus = (kreis) => zustand(kreis).state === "programm" && !!(zustand(kreis).attributes || {}).heizkreis_aus;
     const abweichend = kreise
       .filter((kreis) => aus(kreis) || !ruhig.includes(zustand(kreis).state || "unknown"))
-      .map((kreis) => `${kreis.titel} ${aus(kreis) ? this._t("Heizkreis aus") : this._text(kreis.automatik)}`);
-    return abweichend.length ? abweichend.join(" · ") : this._t("Heizen nach Programm");
+      .map((kreis) => `${kreis.titel}: ${aus(kreis) ? this._t("aus") : this._text(kreis.automatik)}`);
+    return abweichend.length ? abweichend.join("\n") : this._t("Heizen nach Programm");
   }
 
   /** Betriebsart und welcher Erzeuger gerade Leistung bringt. */
