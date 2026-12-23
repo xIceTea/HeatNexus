@@ -152,3 +152,16 @@ def test_jahresgang_ohne_sprung(m):
     werte = [m[0].jahresgang(tag + timedelta(days=i)) for i in range(800)]
     assert max(abs(a - b) for a, b in itertools.pairwise(werte)) < 0.25
     assert m[0].jahresgang(date(2028, 2, 15)) == 1.5
+
+
+@pytest.mark.parametrize("monat", [6, 7, 8])
+def test_im_sommer_gilt_mit_vorjahr_allein_das_vorjahr(m, monat):
+    """Die im Winter gelernte Kennlinie überschätzt den Verbrauch der warmen Monate."""
+    _, bs = m
+    heute = date(2027, monat, 1)
+    verbrauch, at = reihen(heute, 380, "ohne_sommer")
+    rest = vorrat_bis(heute, date(2027, 12, 1), "ohne_sommer")
+    b = befund(bs, rest, verbrauch, at, heute)
+    assert b.angaben["vorjahr"] is True
+    assert "grundlage" not in b.angaben
+    assert abstand(b, date(2027, 12, 1)) in range(-3, 4)

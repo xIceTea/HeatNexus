@@ -511,8 +511,9 @@ def befund(
         return form.Befund(
             "brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben | {"ruht": True}
         )
-    datum, mehr = _nach_temperatur(datum, vorrat, verbrauch, at_je_tag or {}, heute)
-    angaben |= mehr
+    if not (jahr and heute.month in lagerprognose.VORJAHR_ALLEIN):
+        datum, mehr = _nach_temperatur(datum, vorrat, verbrauch, at_je_tag or {}, heute)
+        angaben |= mehr
     if datum is None:
         angaben["ueber_jahr"] = True
         return form.Befund("brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben)

@@ -30,6 +30,8 @@ KAELTER_K = 5.0
 MILDER_K = 3.0
 HEIZTAGE_MIN = 14
 OHNE_SPANNE = frozenset({5, 6, 7, 8})
+# Im Sommer kennt das Vorjahr den Verbrauch besser als eine im Winter gelernte Kennlinie.
+VORJAHR_ALLEIN = frozenset({6, 7, 8})
 
 
 @dataclass(frozen=True)
