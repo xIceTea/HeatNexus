@@ -317,6 +317,18 @@ async def test_die_karte_der_biowin_hybrid(hass, hass_ws_client, zaehler, kosten
     await verwaltung.eintrag_stoppen(eintrag)
 
 
+@pytest.mark.parametrize(("weitere", "angeboten"), [([], True), ([AEROWIN], False)])
+def test_den_stromzaehler_gibt_es_nur_bei_einer_waermepumpe(monkeypatch, weitere, angeboten):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus import optionsformular
+
+    pumpen = [SimpleNamespace(prefix=p, fct_type=7) for p in [PUMPE, *weitere]]
+    monkeypatch.setattr(optionsformular, "koordinator", lambda *_: object())
+    monkeypatch.setattr(optionsformular.waermepumpelauf, "ziele_von", lambda _: pumpen)
+    assert bool(optionsformular._stromzaehlerfeld(None, "192.0.2.10", {})) is angeboten
+
+
 async def test_ohne_strompreis_zaehlt_nichts_und_der_alte_stand_verfaellt(hass, hass_ws_client):
     from homeassistant.util import dt as dt_util
 

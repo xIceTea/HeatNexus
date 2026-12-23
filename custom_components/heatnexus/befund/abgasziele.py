@@ -36,6 +36,9 @@ def ziele(beschreibungen: list[dict], geraeteklasse: dict[str, str]) -> list[Abg
         eintrag = ABGASWAECHTER.get(fct)
         if eintrag is None or not device_id or not prefix or oid != prefix + ABGAS:
             continue
+        # Im LON-Bus trägt dieselbe Endung einen anderen Wert desselben Kessels.
+        if b.get("nv_name"):
+            continue
         klassen = eintrag.get("klassen")
         if klassen and geraeteklasse.get(prefix.split("/")[2]) not in klassen:
             continue

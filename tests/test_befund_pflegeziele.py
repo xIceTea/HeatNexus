@@ -84,3 +84,10 @@ def test_abgasziele_an_biowin_purowin_und_logwin(z):
         ("log", 10, True, "jahresreinigung"),
     ]
     assert ziele[0].prefix == "/1/60/0"
+
+
+def test_ein_buswert_mit_gleicher_endung_ist_kein_zweiter_kessel(z):
+    az = load_standalone("befund.abgasziele")
+    kessel = d("/1/60/0", "0/11", 9, device="bio")
+    bus = {**d("/1/60/32", "0/11", 9, device="bio"), "nv_name": "WET_nviTsoll"}
+    assert [x.prefix for x in az.ziele([kessel, bus], {})] == ["/1/60/0"]

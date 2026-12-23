@@ -1719,6 +1719,7 @@
   "Kein Restwert gemeldet": "Geen resterende tijd gemeld",
   "Datum der letzten Pflege fehlt": "De datum van de laatste verzorging ontbreekt",
   "Datum fehlt": "Datum ontbreekt",
+  "Datum fehlt: {name}": "Datum ontbreekt: {name}",
   "kälter": "kouder",
   "wärmer": "warmer",
   "Raum am Morgen minus Absenkziel": "Ruimte 's ochtends min verlagingsdoel",

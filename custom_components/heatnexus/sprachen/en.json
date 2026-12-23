@@ -1714,6 +1714,7 @@
   "Kein Restwert gemeldet": "No remaining time reported",
   "Datum der letzten Pflege fehlt": "The date of the last care is missing",
   "Datum fehlt": "Date missing",
+  "Datum fehlt: {name}": "Date missing: {name}",
   "kälter": "colder",
   "wärmer": "warmer",
   "Raum am Morgen minus Absenkziel": "Room in the morning minus setback target",
