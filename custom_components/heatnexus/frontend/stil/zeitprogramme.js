@@ -38,7 +38,9 @@ export const ZEITPROGRAMME = `
   /* So breit wie die Zahl, damit Zahl und Einheit zusammen in der Mitte stehen. */
   @supports (field-sizing: content) { .zahl-feld input { width: auto; min-width: 1ch; field-sizing: content; } }
   .zahl-einheit { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
-  /* Eine leere Rückmeldung hielte das Feld mit ihrem Abstand vom rechten Rand fern. */
+  /* Die Rückmeldung steht darunter: Daneben schöbe sie die Tasten unter dem Finger weg. */
+  .status-zeile:has(> .zahl-feld) { flex-wrap: wrap; row-gap: 2px; }
+  .zahl-feld + .rueckmeldung { flex-basis: 100%; text-align: right; }
   .zahl-feld + .rueckmeldung:empty { display: none; }
   .zahl-taste {
     width: 40px; height: 38px; padding: 0; border: 0; border-radius: var(--hn-radius-pille); background: transparent;

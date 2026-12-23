@@ -723,3 +723,9 @@ def test_die_tasten_am_zahlenfeld_sind_am_telefon_44_pixel_gross():
     """Kleinere Ziele trifft ein Finger schlecht."""
     masse = re.findall(r"\.zahl-taste \{[^}]*?width: (\d+)px; height: (\d+)px", STIL)
     assert masse == [("40", "38"), ("44", "44")]
+
+
+def test_die_rueckmeldung_verschiebt_die_tasten_am_zahlenfeld_nicht():
+    """Neben dem Feld schöbe sie die Tasten unter dem Finger weg."""
+    assert "flex-wrap: wrap" in _regel(".status-zeile:has(> .zahl-feld)")
+    assert "flex-basis: 100%" in _regel(".zahl-feld + .rueckmeldung")
