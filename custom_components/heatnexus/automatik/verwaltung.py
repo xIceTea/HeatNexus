@@ -663,11 +663,19 @@ class Verwaltung:
             await self._entfernen(device_id)
         self._sperren.pop(device_id, None)
 
+    async def _ohne_laufzeit_zuruecknehmen(self, device_id: str, zustand: Any) -> None:
+        """Ein nicht geladener Eintrag hat keine laufende Automatik; nur Warmwasser bliebe sonst stehen."""
+        entry_id = (self.konfig(device_id) or {}).get("entry_id")
+        if entry := self.hass.config_entries.async_get_entry(entry_id or ""):
+            await ruecknahme.nach_dem_entfernen(entry, [zustand])
+
     async def _entfernen(self, device_id: str) -> None:
         if (laufzeit := self.laufzeiten.pop(device_id, None)) is not None:
             laufzeit.stoppen()
             await laufzeit.zuruecknehmen()
             laufzeit.meldung_entfernen()
+        elif zustand := (self._daten["heizkreise"].get(device_id) or {}).get("zustand"):
+            await self._ohne_laufzeit_zuruecknehmen(device_id, zustand)
         for art in ("automatik_ruecknahme", "automatik_sicherheit", "automatik_start"):
             ir.async_delete_issue(self.hass, DOMAIN, f"{art}_{device_id}")
         await lernablage.entfernen(self.hass, device_id)

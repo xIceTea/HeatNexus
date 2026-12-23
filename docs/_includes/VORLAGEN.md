@@ -3,7 +3,7 @@
 HeatNexus liefert sieben Automations-Vorlagen und sechzehn Aktionen mit. Die
 Vorlagen landen bei der Einrichtung unter
 `blueprints/automation/heatnexus/` und werden mit jeder neuen Fassung
-aufgefrischt; welche mitkommen, steht in den Optionen.
+aufgefrischt; welche mitkommen, steht in den Einstellungen unter „Erweitert“.
 
 ## Automations-Vorlagen
 

@@ -215,3 +215,29 @@ async def test_mit_vorherigen_werten_bleiben_diese_stehen(coordinator):
     coordinator.client.fetch_all.side_effect = TimeoutError("keine Antwort")
 
     assert await coordinator._async_update_data() == coordinator.data
+
+
+@pytest.mark.parametrize("hinweis", ["moduluhren", "energy_pilot"])
+async def test_hinweise_gehen_mit_ihrer_steuerung(hass, hinweis):
+    """Der Hinweis der entfernten Adresse fällt weg, der einer anderen bleibt."""
+    from custom_components.heatnexus import energy_pilot, moduluhren
+    from custom_components.heatnexus.repairs import adresshinweise_entfernen
+
+    def kennung(host: str) -> str:
+        if hinweis == "moduluhren":
+            return moduluhren.kennung("abc123", host)
+        return energy_pilot.hinweis_kennung(MagicMock(entry_id="abc123"), host)
+
+    for host in ("192.0.2.20", "192.0.2.21"):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            kennung(host),
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=hinweis,
+        )
+    adresshinweise_entfernen(hass, "abc123", "192.0.2.20")
+    register = ir.async_get(hass)
+    assert register.async_get_issue(DOMAIN, kennung("192.0.2.20")) is None
+    assert register.async_get_issue(DOMAIN, kennung("192.0.2.21")) is not None

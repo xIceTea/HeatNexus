@@ -362,6 +362,117 @@ def test_steuerung_nimmt_die_betriebswahl_des_kreises(panel):
     assert kreis["programm"] == "sensor.heizprogramm"
 
 
+def test_heizkreiskarte_zeigt_nur_heizprogramme(panel):
+    """Übersetzte Namen ordnen das WW- und das Zirkulationsprogramm vor „Program 1“ ein."""
+    kreis = teil(
+        "HK",
+        14,
+        [
+            entitaet("climate.hk", "HK"),
+            entitaet("sensor.zirkulation", "WW-Zirkulationsprogramm", adresse="5/64"),
+            entitaet("sensor.ww", "WW-Programm", adresse="5/61"),
+            entitaet("sensor.programm_1", "Programm 1", adresse="3/61"),
+            entitaet("sensor.programm_2", "Programm 2", adresse="3/62"),
+            entitaet(
+                "select.wahl", "Betriebswahl", adresse="3/50", optionen={1: "Tag", 2: "Nacht"}
+            ),
+        ],
+    )
+    karte = panel.anlage_daten(anlage(kreis))["steuerung"]["heizkreise"][0]
+    assert karte["programm"] == "sensor.programm_1"
+    assert [(p["entity"], p["wirkung"]["muster"]) for p in karte["programme"]] == [
+        ("sensor.programm_1", "tag"),
+        ("sensor.programm_2", "nacht"),
+    ]
+
+
+@pytest.mark.parametrize("adressen", [("5/64", "5/61"), (None, None)])
+def test_warmwasserkarte_zeigt_nicht_das_zirkulationsprogramm(panel, adressen):
+    kreis = teil(
+        "HK",
+        14,
+        [
+            entitaet("climate.hk", "HK"),
+            entitaet("sensor.zirkulation", "WW-Zirkulationsprogramm", adresse=adressen[0]),
+            entitaet("sensor.ww", "WW-Programm", adresse=adressen[1]),
+            entitaet("sensor.ww_ist", "Warmwasser Ist-Temperatur"),
+        ],
+    )
+    karte = panel.anlage_daten(anlage(kreis))["steuerung"]["warmwasser"]
+    assert karte["programm"] == "sensor.ww"
+
+
+def test_warmwasserkarte_nimmt_den_sollwert_des_kreises_mit_speicher(panel):
+    """Auch ein Kreis ohne Speicher meldet einen Warmwasser-Sollwert."""
+    ohne = teil("HK2", 14, [entitaet("sensor.hk2_soll", "Warmwasser Soll-Temperatur")])
+    mit = teil(
+        "HK3",
+        14,
+        [
+            entitaet("sensor.hk3_soll", "Warmwasser Soll-Temperatur"),
+            entitaet("sensor.hk3_ist", "Warmwasser Ist-Temperatur"),
+        ],
+    )
+    karte = panel.anlage_daten(anlage(ohne, mit))["steuerung"]["warmwasser"]
+    assert (karte["ist"], karte["soll"]) == ("sensor.hk3_ist", "sensor.hk3_soll")
+
+
+def test_kesselkarte_nennt_bei_gleichem_titel_den_kessel(panel):
+    nord = teil("Nord", 25, [entitaet("button.nord", "Reinigung durchgeführt")])
+    sued = teil(
+        "Süd",
+        25,
+        [
+            entitaet("button.sued", "Reinigung durchgeführt"),
+            entitaet("button.ausbrand", "Serviceausbrand"),
+        ],
+    )
+    karten = panel.anlage_daten(anlage(nord, sued))["steuerung"]["kessel"]
+    assert {k["entity"]: k.get("anlagenteil") for k in karten} == {
+        "button.nord": "Nord",
+        "button.sued": "Süd",
+        "button.ausbrand": None,
+    }
+
+
+def test_lagerraumkarte_zeigt_den_kessel_ihrer_taste(panel):
+    nord = teil("Nord", 25, [entitaet("sensor.nord", "Betriebsphase")])
+    sued = teil(
+        "Süd",
+        25,
+        [
+            entitaet("sensor.sued", "Betriebsphase"),
+            entitaet("button.anfordern", "Lagerraumbefüllung anfordern"),
+        ],
+    )
+    karte = panel.anlage_daten(anlage(nord, sued))["steuerung"]["lagerraum"]
+    assert [z["entity"] for z in karte["zeilen"]] == ["sensor.sued"]
+
+
+def test_ohne_erklaerungen_bleibt_kein_fragezeichen(panel):
+    puffer = teil(
+        "Puffer",
+        15,
+        [entitaet("select.p", "Betriebswahl", adresse="20/15", schluessel="buffer_mode_selection")],
+    )
+    pumpe = teil("WP", 31, [entitaet("select.sm", "Silentmode", adresse="50/11")])
+    wasser = teil(
+        "Warmwasser",
+        2,
+        [
+            entitaet("sensor.ww", "Warmwasser Ist-Temperatur", adresse="0/4"),
+            entitaet("select.ww", "Betriebswahl", adresse="58/38"),
+        ],
+    )
+    daten = panel.anlage_daten(anlage(puffer, pumpe, wasser))
+    assert daten["steuerung"]["warmwasser"]["betriebswahl_hilfe"]
+    panel._ohne_hilfe(daten)
+    steuerung = daten["steuerung"]
+    assert "betriebswahl_hilfe" not in steuerung["warmwasser"]
+    assert "betriebswahl_hilfe" not in steuerung["puffer"][0]
+    assert "silentmode_hilfe" not in steuerung["waermepumpen"][0]
+
+
 def test_steuerung_findet_die_einsteller_von_eco_und_comfort(panel):
     """Ohne sie fehlen Eco, Comfort und die Taste zum Beenden.
 
@@ -1851,12 +1962,6 @@ async def test_jede_anlage_fuehrt_ihre_labelkarten(hass, panel):
     assert all(a["marken"] == [] for a in anlagen)
 
 
-async def test_die_nutzlast_nennt_die_dauer_einer_aenderung_am_thermostat(hass, panel):
-    from custom_components.heatnexus import climate
-
-    assert panel.panel_daten(hass)["sollwert_dauer"] == climate.OVERRIDE_DURATION_MIN == 180
-
-
 async def test_ohne_auswahl_bekommt_keine_anlage_karten(hass, panel):
     """Ab Werk ist nichts gewählt, also entsteht auch nichts."""
     assert panel._marken_je_anlage(hass) == {}
@@ -2191,6 +2296,12 @@ async def test_die_automatik_haengt_an_der_kennung_des_heizkreises(hass, panel):
         "verwerfen": erwartet["empfehlung_verwerfen"],
     }
     assert ohne["automatik"] is None and "geraet" not in ohne
+
+    # Abgeschaltet hat der Sensor keinen Zustand; die Übersicht läse daraus „Heizen nach Programm“.
+    register.async_update_entity(erwartet["zustand"], disabled_by=er.RegistryEntryDisabler.USER)
+    nutzdaten = {"heizkreise": [{"titel": "Heizkreis", "geraet": kreis_geraet.id}]}
+    panel._automatik_zuordnen(hass, {}, nutzdaten)
+    assert nutzdaten["heizkreise"][0]["automatik"] is None
 
 
 async def test_automatik_steht_nur_bei_der_anlage_mit_automatik_kreis(hass, panel):

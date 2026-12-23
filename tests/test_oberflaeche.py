@@ -401,13 +401,10 @@ def test_erst_bearbeiten_holt_die_startpunkte(durchlauf):
     assert bearbeiten["tasten"] == ["Verwerfen", "Übernehmen"]
 
 
-def test_das_zahlenfeld_hat_eigene_pfeile(durchlauf):
-    """Die des Browsers sind abgeschaltet – ganz ohne blieb nur noch Tippen.
-
-    Am Telefon ist ein 22 px breiter Pfeil der Unterschied zwischen „geht" und
-    „geht nicht".
-    """
-    assert durchlauf["steuerung"]["zahlPfeile"] >= 2
+def test_das_zahlenfeld_steht_zwischen_minus_und_plus(durchlauf):
+    """Dieselbe Anordnung wie am Sollwert; die Pfeile des Browsers sind abgeschaltet."""
+    tasten = durchlauf["steuerung"]["zahlTasten"]
+    assert tasten and all(teile == ["−", "zahl-wert", "+"] for teile in tasten)
 
 
 def test_die_ladeschwelle_heisst_nach_dem_was_sie_tut(durchlauf):
@@ -1242,6 +1239,7 @@ def test_die_betriebswahl_zeigt_die_bezeichnung(durchlauf):
     optionen = {o["wert"]: o["text"] for o in durchlauf["optionen"]}
     assert optionen["Programm 2"] == "Programm 2 – Übergangszeit"
     assert optionen["Programm 1"] == "Programm 1"
+    assert durchlauf["auswahlName"] == "Betriebswahl"
 
 
 def test_der_dialog_hebt_die_spanne_von_jetzt_hervor(durchlauf):
@@ -2453,7 +2451,7 @@ def test_die_regelung_steht_unter_den_erzeugern(erzeuger):
 
 
 def test_heizkreise_nennen_nur_abweichende_kreise(erzeuger):
-    assert erzeuger["kreise_abweichend"] == "Kreis 2 sonnentag"
+    assert erzeuger["kreise_abweichend"] == "Kreis 2: sonnentag"
 
 
 def test_ein_klick_auf_die_automatik_oeffnet_ihren_reiter(erzeuger):

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from .conftest import requires_ha
 
 pytestmark = requires_ha()
@@ -574,3 +576,21 @@ async def test_die_eingeklappte_vorschau_wird_je_benutzer_gespeichert(hass, hass
         client, type="heatnexus/anordnung/einstellungen", einstellungen={"vorschau_zu": "zu"}
     )
     assert not antwort["success"], antwort
+
+
+async def test_zwei_gleichzeitige_erste_zugriffe_behalten_beide_aenderungen(hass, monkeypatch):
+    """Beide warten auf dasselbe Laden; der zweite darf die Änderung des ersten nicht verdecken."""
+    from custom_components.heatnexus.anordnung import _store, anordnung_lesen, anordnung_setzen
+
+    async def laden():
+        await asyncio.sleep(0)
+        return {"benutzer": {}}
+
+    monkeypatch.setattr(_store(hass), "async_load", laden)
+    await asyncio.gather(
+        anordnung_setzen(hass, "a", "uebersicht", {"spalten": 1}),
+        anordnung_setzen(hass, "b", "uebersicht", {"spalten": 2}),
+    )
+
+    assert (await anordnung_lesen(hass, "a")) == {"uebersicht": {"spalten": 1}}
+    assert (await anordnung_lesen(hass, "b")) == {"uebersicht": {"spalten": 2}}

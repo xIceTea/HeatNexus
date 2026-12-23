@@ -38,7 +38,7 @@ async def _bis_fertig(hass, struktur, energy_pilot: str | None):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"],
-            {"host": HOST, "username": "USER", "password": "geheim"},
+            {"host": HOST, "password": "geheim"},
         )
     assert (ablauf["type"], ablauf["step_id"]) == ("form", "fertig")
     return ablauf, lesen

@@ -133,16 +133,6 @@ export const SteuerungMixin = (Basis) =>
     return taste;
   }
 
-  /** Wie lange „−“ und „+“ gelten und was danach wieder gilt. */
-  _sollwertDauerText(kreis) {
-    const stunden = Number((this._daten || {}).sollwert_dauer) / 60;
-    if (!(stunden > 0)) return "";
-    const werte = { stunden: this._zahlText(stunden) };
-    return this._hatWert(kreis.betriebswahl)
-      ? this._tMit("Änderung gilt {stunden} Stunden, danach wieder {betriebswahl}", { ...werte, betriebswahl: this._text(kreis.betriebswahl) })
-      : this._tMit("Änderung gilt {stunden} Stunden", werte);
-  }
-
   /** Heizkreis mit Sollwertregler, Betriebswahl und Zeitprogramm. */
   _heizkreisKarte(kreis) {
     const karte = this._karte(kreis.titel, this._hilfe && this._hilfe.Heizkreise);
@@ -206,9 +196,7 @@ export const SteuerungMixin = (Basis) =>
     hoch.setAttribute("aria-label", this._t("Sollwert anheben"));
     // Ohne Raumfühler ist der Sollwert die große Zahl der Karte; auch er öffnet den Heizkreis.
     regler.append(runter, this._klickbar(mitte, kreis.entity), hoch);
-    const dauer = document.createElement("div");
-    dauer.className = "regler-dauer";
-    karte.append(regler, dauer);
+    karte.appendChild(regler);
 
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
@@ -293,7 +281,7 @@ export const SteuerungMixin = (Basis) =>
     if (kreis.programm) {
       const trenner = document.createElement("div");
       trenner.className = "trenner";
-      karte.append(trenner, this._statuszeile(kreis.programm, "Zeitprogramm"));
+      karte.append(trenner, ...this._programmzeilen(kreis));
     }
     if (kreis.vorlauf) {
       karte.appendChild(this._statuszeile(kreis.vorlauf, "Vorlauf"));
@@ -309,10 +297,6 @@ export const SteuerungMixin = (Basis) =>
       laufzeitText.textContent = rest ? this._tMit("Vorgabe {rest}", { rest }) : "";
       // Ohne laufende Vorgabe gibt es nichts zu beenden.
       laufzeit.hidden = !rest;
-      // Während einer Vorgabe nennt die Laufzeit das Ende; die Betriebswahl kann dann umgeschaltet sein.
-      const hinweis = rest || !zustand ? "" : this._sollwertDauerText(kreis);
-      dauer.textContent = hinweis;
-      dauer.hidden = !hinweis;
     });
     return karte;
   }
@@ -361,6 +345,10 @@ export const SteuerungMixin = (Basis) =>
           ? this._tMit("Bei „{zustand}“ lädt die Steuerung kein Warmwasser. Die Betriebswahl steht beim Heizkreis.", { zustand })
           : "";
       });
+    }
+
+    if (wasser.betriebswahl) {
+      karte.appendChild(this._auswahlFeld("Betriebswahl", wasser.betriebswahl, wasser.betriebswahl_hilfe));
     }
 
     if (wasser.soll) {
@@ -485,26 +473,23 @@ export const SteuerungMixin = (Basis) =>
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
 
-    // **Eigene Pfeile vor dem Feld.** Die des Browsers sind abgeschaltet: Sie
-    // saßen über der Einheit und trafen die Schrittweite der Anlage nicht.
-    // Ganz ohne sie ließ sich der Wert am Telefon nur noch tippen. Diese hier
-    // kennen die Schrittweite, die die Anlage meldet, und laufen in dieselbe
-    // Warteschlange wie das Tippen – gehaltene Pfeile schicken also nicht
-    // jeden Schritt einzeln zur Anlage.
-    const stufen = document.createElement("div");
-    stufen.className = "zahl-stufen";
-    const pfeil = (richtung, zeichen, beschriftung) => {
-      const taste = document.createElement("button");
-      taste.type = "button";
-      taste.className = "zahl-pfeil";
-      taste.textContent = zeichen;
-      taste.setAttribute("aria-label", beschriftung);
-      taste.addEventListener("click", () => this._stufen(feld, richtung, anstossen));
-      return taste;
+    // Eigene Tasten statt der Pfeile des Browsers: Sie kennen die Schrittweite der Anlage und laufen
+    // in dieselbe Warteschlange wie das Tippen.
+    const taste = (richtung, zeichen, beschriftung) => {
+      const knopf = document.createElement("button");
+      knopf.type = "button";
+      knopf.className = "zahl-taste";
+      knopf.textContent = zeichen;
+      knopf.setAttribute("aria-label", `${this._t(titel)}: ${beschriftung}`);
+      knopf.addEventListener("click", () => this._stufen(feld, richtung, anstossen, this._zustand(entity)));
+      return knopf;
     };
-    stufen.append(pfeil(1, "▲", this._t("erhöhen")), pfeil(-1, "▼", this._t("verringern")));
-
-    rechts.append(stufen, feld, einheit);
+    // Als `label` führt auch ein Tipp auf die Einheit ins Feld.
+    const wert = document.createElement("label");
+    wert.className = "zahl-wert";
+    feld.setAttribute("aria-label", titel);
+    wert.append(feld, einheit);
+    rechts.append(taste(-1, "−", this._t("verringern")), wert, taste(1, "+", this._t("erhöhen")));
     zeile.append(links, rechts, rueckmeldung);
 
     // **Erst tippen, dann senden.** Jede Zahl einzeln zu übertragen hieß bei
@@ -583,10 +568,11 @@ export const SteuerungMixin = (Basis) =>
    * 5,000000001 wird, und die Grenzen der Anlage werden eingehalten: Ein Wert
    * außerhalb wird ohnehin abgewiesen.
    */
-  _stufen(feld, richtung, anstossen) {
+  _stufen(feld, richtung, anstossen, zustand) {
     const schritt = Number(feld.step) || 1;
-    const jetzt = Number(feld.value);
-    const grundwert = Number.isFinite(jetzt) ? jetzt : Number(feld.min) || 0;
+    // Ein geleertes Feld zählt vom Wert der Anlage weiter; `Number("")` wäre 0.
+    const grundwert = feld.value === "" ? parseFloat(zustand && zustand.state) : Number(feld.value);
+    if (!Number.isFinite(grundwert)) return;
     let neu = Math.round((grundwert + richtung * schritt) / schritt) * schritt;
     if (feld.min !== "" && neu < Number(feld.min)) neu = Number(feld.min);
     if (feld.max !== "" && neu > Number(feld.max)) neu = Number(feld.max);
@@ -626,6 +612,7 @@ export const SteuerungMixin = (Basis) =>
     const text = hilfe || (this._hilfe && this._hilfe[titel]);
     if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity)));
     const auswahl = document.createElement("select");
+    auswahl.setAttribute("aria-label", this._t(titel));
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
     feld.append(beschriftung, auswahl, rueckmeldung);
@@ -762,6 +749,20 @@ export const SteuerungMixin = (Basis) =>
     return karte;
   }
 
+  /** Das Programm der Betriebswahl; gilt gerade keines der drei, das erste. */
+  _programmzeilen(kreis) {
+    const programme = kreis.programme || [];
+    const gewaehlt = () => (programme.find((programm) => this._gilt(programm)) || {}).entity || kreis.programm;
+    const kennungen = [...new Set([kreis.programm, ...programme.map((programm) => programm.entity)])];
+    return kennungen.map((entity) => {
+      const zeile = this._statuszeile(entity, "Zeitprogramm");
+      this._bindungen.push(() => {
+        zeile.style.display = entity === gewaehlt() ? "" : "none";
+      });
+      return zeile;
+    });
+  }
+
   /**
    * Kesselbedienung: Auswahlfelder oben, Tasten darunter im Raster.
    *
@@ -778,10 +779,10 @@ export const SteuerungMixin = (Basis) =>
     eintraege.forEach((eintrag) => {
       const bereich = eintrag.entity.split(".")[0];
       if (bereich === "select") {
-        karte.appendChild(this._auswahlFeld(eintrag.titel, eintrag.entity, eintrag.hilfe));
+        karte.appendChild(this._schnellzugriffKnoten(eintrag, true));
         return;
       }
-      gitter.appendChild(this._bedientaste(eintrag, false));
+      gitter.appendChild(this._schnellzugriffKnoten(eintrag, false));
     });
 
     if (gitter.childElementCount) karte.appendChild(gitter);

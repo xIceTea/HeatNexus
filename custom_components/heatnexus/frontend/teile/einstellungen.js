@@ -4,7 +4,6 @@
  */
 
 import { EINSTELLUNGSANSICHTEN } from "../ordnung.js";
-import { eintragSeite } from "./abruf.js";
 import { ENTFERNT } from "./einstellungenspeichern.js";
 import { istHauptwahl, knoten, roh } from "./einstellungsfelder.js";
 
@@ -15,11 +14,13 @@ const TITEL = {
   verbindung: t("Verbindung"),
   abruf: t("Abruf"),
   werte: t("Werte"),
+  quellen: t("Wärmequellen"),
   oberflaeche: t("Oberfläche"),
   erweitert: t("Erweitert"),
 };
 const ERWEITERT = "erweitert";
-const JE_STEUERUNG = ["verbindung", "abruf", "werte", ERWEITERT];
+const QUELLEN = "quellen";
+const JE_STEUERUNG = ["verbindung", "abruf", "werte", QUELLEN, ERWEITERT];
 const FUER_ALLE = ["oberflaeche", ERWEITERT];
 const ZUSTAND = {
   verbunden: t("verbunden"),
@@ -48,6 +49,14 @@ export const EinstellungenMixin = (Basis) =>
       this._es = { ...this._esNeu(), ziel };
       this._anordnen = false;
       this._esBlaettern(ziel);
+    }
+
+    /** Das Zahnrad in Home Assistant führt mit `?config_entry=` hierher. Der Zusatz entfällt, sonst öffnete Neuladen die Seite wieder. */
+    _zahnradFolgen() {
+      const { pathname, search } = window.location;
+      if (!new URLSearchParams(search).has("config_entry")) return;
+      window.history.replaceState(window.history.state, "", pathname);
+      if (this._abrufDarf() && !this._es) this._es = this._esNeu();
     }
 
     /** Zu einer Steuerung, einem Bereich oder zurück zur Liste; die neue Ansicht beginnt oben. */
@@ -115,6 +124,7 @@ export const EinstellungenMixin = (Basis) =>
             this._esBereich(eintrag, bereich, [{ ...steuerung, stelle }], einzeln ? "" : steuerung.name, steuerung)
           ),
         }));
+        if (gruppen.length && eintrag.weitere_moeglich) gruppen.at(-1).hinzufuegen = eintrag.entry_id;
         const zuletzt = einzeln ? [alle, ...eintrag.steuerungen.map((s, stelle) => ({ ...s, stelle }))] : [alle];
         gruppen.push({
           kopf: gruppen.length ? "" : kopf,
@@ -140,8 +150,8 @@ export const EinstellungenMixin = (Basis) =>
         bereich,
         ort,
         felder,
-        steuerung: bereich === "verbindung" ? steuerung : null,
-        kurz: bereich === ERWEITERT ? this._esAngepasst(kurz) : kurz[0] || "",
+        steuerung: bereich === "verbindung" || (bereich === QUELLEN && steuerung.quellen) ? steuerung : null,
+        kurz: bereich === ERWEITERT ? this._esAngepasst(kurz) : bereich === QUELLEN ? this._esQuellenkurz(steuerung) : kurz[0] || "",
       };
     }
 
@@ -153,23 +163,27 @@ export const EinstellungenMixin = (Basis) =>
     /** Der Inhalt eines Bereichs, in beiden Ansichten derselbe. */
     _esInhalt({ ziel, bereich, felder, steuerung }) {
       const zeilen = felder.map(({ feld, zugriff }) => this._esFeld(feld, zugriff));
-      if (steuerung) zeilen.splice(1, 0, ...this._esSteuerungszeilen(ziel.eintrag, steuerung));
+      if (bereich === QUELLEN) zeilen.push(...this._esQuellenzeilen(ziel.eintrag, steuerung));
+      else if (steuerung) {
+        zeilen.splice(1, 0, ...this._esSteuerungszeilen(ziel, steuerung));
+        // Die letzte Steuerung bleibt; eine ganze Heizung entfernt man mit dem Eintrag.
+        if (this._es.eintraege.find((e) => e.entry_id === ziel.eintrag).steuerungen.length > 1) zeilen.push(this._esEntfernenzeile(ziel.eintrag, steuerung));
+      }
       if (bereich === "oberflaeche") zeilen.push(this._esVorlagenzeile());
       return zeilen;
     }
 
-    /** Modell, Zustand, Adresse und Zugang; geändert werden sie am Eintrag in Home Assistant. */
-    _esSteuerungszeilen(eintrag, { modell, software, zustand, adresse, port, zugang }) {
+    /** Modell, Zustand, Adresse und Zugang. */
+    _esSteuerungszeilen({ eintrag, stelle }, steuerung) {
+      const { modell, software, zustand, adresse, port, zugang } = steuerung;
       const stand = knoten("div", `es-wert zustand ${zustand}`, this._t(ZUSTAND[zustand] || zustand));
       const fassung = [modell, software && this._tRoh("Software {fassung}", { fassung: software })].filter(Boolean).join(", ");
-      const link = this._abrufLink(this._t("In Home Assistant ändern"), eintragSeite(eintrag));
-      link.classList.add("es-link");
       return [
         this._esZeile(knoten("div", "es-name", this._t("Verbindung zur Steuerung")), fassung ? [roh("div", "es-unter", fassung)] : [], stand),
         this._esZeile(
           knoten("div", "es-name", this._t("Adresse und Zugang")),
-          [roh("div", "es-unter", `${this._tRoh("{adresse}, Port {port}", { adresse, port })} · ${zugang}`)],
-          link
+          [roh("div", "es-unter", `${this._tRoh("{adresse}, Port {port}", { adresse, port })}${zugang ? ` · ${zugang}` : ""}`)],
+          this._esAdresstaste(eintrag, stelle, steuerung)
         ),
       ];
     }
@@ -320,21 +334,22 @@ export const EinstellungenMixin = (Basis) =>
     _esListe(gruppen) {
       let karte = null;
       return gruppen.flatMap((gruppe) => {
-        const { steuerung, name, bereiche } = gruppe;
-        if (!steuerung) return [...this._esGruppenkopf(gruppe), this._esListenkarte(bereiche.map((bereich) => this._esBereichszeile(bereich)))];
+        const { steuerung, name, bereiche, hinzufuegen } = gruppe;
+        const dazu = hinzufuegen ? [this._esHinzufuegenzeile(hinzufuegen)] : [];
+        if (!steuerung) return [...this._esGruppenkopf(gruppe), this._esListenkarte([...bereiche.map((bereich) => this._esBereichszeile(bereich)), ...dazu])];
         const felder = bereiche.flatMap((bereich) => bereich.felder);
         const zeile = this._esListenzeile(steuerung.ziel, roh("span", "", name), this._t(ZUSTAND[steuerung.zustand] || steuerung.zustand), felder);
         if (steuerung.ziel.stelle) {
-          karte.appendChild(zeile);
+          karte.append(zeile, ...dazu);
           return [];
         }
-        karte = this._esListenkarte([zeile]);
+        karte = this._esListenkarte([zeile, ...dazu]);
         return [...this._esGruppenkopf({ ...gruppe, name: this._t("Steuerungen"), uebersetzt: true }), karte];
       });
     }
 
     _esGruppe(gruppe, ziel) {
-      return [...this._esGruppenkopf(gruppe), ...gruppe.bereiche.map((bereich) => this._esKarte(bereich, true, ziel))];
+      return [...this._esGruppenkopf(gruppe), ...gruppe.bereiche.map((bereich) => this._esKarte(bereich, true, ziel)), ...(gruppe.hinzufuegen ? [this._esListenkarte([this._esHinzufuegenzeile(gruppe.hinzufuegen)])] : [])];
     }
 
     _esGruppenkopf({ kopf, name, uebersetzt }) {

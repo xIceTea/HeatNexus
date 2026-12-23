@@ -24,6 +24,7 @@ from .client.gemeinsam import ist_touch
 from .client.transport import port_von
 from .const import (
     ALL_LEVELS,
+    BEKANNTE_BENUTZER,
     CONF_ENABLE_ADVANCED,
     CONF_ERSTER_START,
     CONF_LABEL,
@@ -32,11 +33,13 @@ from .const import (
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
     DOMAIN,
+    MAX_SYSTEMS,
 )
 from .einstellungen_felder import (
     UMFAENGE,
     UMFANG,
     Feld,
+    ablauftexte_laden,
     allgemeine_felder,
     kurzwerte_allgemein,
     kurzwerte_steuerung,
@@ -44,6 +47,7 @@ from .einstellungen_felder import (
     texte_laden,
 )
 from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
+from .einstellungen_quellen import quellen_angaben, quellentexte_laden
 from .erkennungsstand import laufzeitdaten, systems
 from .optionen_uebernehmen import (
     Steuerungseingabe,
@@ -85,16 +89,19 @@ def _steuerung(hass: HomeAssistant, entry: ConfigEntry, system: Mapping, texte: 
     info = getattr(getattr(koordinator(entry, host), "client", None), "geraeteinfo", None) or {}
     software = abrufwahl.fassung(info)
     felder = steuerungsfelder(hass, entry, host, texte)
+    benutzer = system.get(CONF_USERNAME) or DEFAULT_USERNAME
     return {
         "name": system.get(CONF_LABEL) or host,
         "adresse": host,
         "port": port_von(system),
-        "zugang": system.get(CONF_USERNAME) or DEFAULT_USERNAME,
+        # Genannt wird nur ein eigener Name; die Namen ab Werk liefern dieselben Werte.
+        "zugang": None if benutzer in BEKANNTE_BENUTZER else benutzer,
         "modell": "InfoWIN Touch" if ist_touch(info) else info.get("device") or None,
         "software": None if software == "?" else software,
         "zustand": _zustand(entry, host),
         "kurz": kurzwerte_steuerung(entry, host, felder),
         "felder": [feld.angaben for feld in felder.values()],
+        **quellen_angaben(hass, entry, host),
     }
 
 
@@ -125,6 +132,7 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
                 "kurz": kurzwerte_allgemein(hass, entry, felder, vorlagen),
                 "alle": alle,
                 "steuerungen": steuerungen,
+                "weitere_moeglich": len(steuerungen) < MAX_SYSTEMS,
                 "erster_start": erster_start(
                     entry, all(s["zustand"] == "verbunden" for s in steuerungen)
                 ),
@@ -137,6 +145,10 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
             "nie_geoeffnet": gesehen is None,
             "fassung": str((await async_get_integration(hass, DOMAIN)).version),
             "update": update_entitaet(hass),
+            "ablauf": {
+                **await ablauftexte_laden(hass, sprache_der_oberflaeche(hass)),
+                "quellen": await quellentexte_laden(hass, sprache_der_oberflaeche(hass)),
+            },
         },
     )
 
@@ -167,7 +179,6 @@ def _steuerungseingabe(
     host = system[CONF_HOST]
     je_anlage = (entry.options or {}).get(host) or {}
     formular = _formular(felder, geaendert)
-    formular[CONF_USERNAME] = system.get(CONF_USERNAME) or DEFAULT_USERNAME
     formular.pop(UMFANG)
     if (umfang := geaendert.get(UMFANG)) is not None:
         if {CONF_LEVELS, CONF_ENABLE_ADVANCED} & set(geaendert):

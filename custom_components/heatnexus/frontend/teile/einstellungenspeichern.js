@@ -28,6 +28,10 @@ const FEHLER = {
   umfang_doppelt: t("Umfang und Bedienebenen lassen sich nur nacheinander ändern."),
 };
 
+const PANEL = "panel";
+const INTEGRATIONSSEITE = "/config/integrations/integration/heatnexus";
+const T_PANEL_AUS = t("HeatNexus verschwindet aus der Seitenleiste. Wieder einschalten: Einstellungen, Geräte & Dienste, HeatNexus, Zahnrad, Allgemein.");
+
 // Offene Änderungen überdauern den Wechsel auf eine andere Seite: Home Assistant baut das Element danach neu.
 const GEMERKT = { es: null };
 
@@ -125,12 +129,41 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     _esUebernehmen(eintraege) {
       const es = this._es;
       es.eintraege = eintraege;
+      if (es.umzug) this._esUmziehen(es.umzug);
       if (this._neues) this._neues.kennungen.forEach((kennung) => es.neu.add(kennung));
       [...es.entwurf].forEach(([schluessel, { eintrag, adresse, feld, wert }]) => {
         const neu = this._esFelder(eintrag, adresse).find((f) => f.kennung === feld.kennung);
         if (!neu || gleich(neu, neu.wert, wert)) es.entwurf.delete(schluessel);
         else es.entwurf.get(schluessel).feld = neu;
       });
+    }
+
+    /** Nach „Adresse ändern“ gehören die offenen Änderungen zur neuen Adresse; ihr Platz in der Liste bleibt gleich. */
+    _esUmziehen({ eintrag, stelle, alt }) {
+      const es = this._es;
+      const { steuerungen = [] } = es.eintraege.find((e) => e.entry_id === eintrag) || {};
+      const { adresse = alt } = steuerungen[stelle] || {};
+      es.umzug = null;
+      if (adresse === alt) return;
+      es.fehler.clear();
+      [...es.entwurf].forEach(([schluessel, offen]) => {
+        if (offen.eintrag !== eintrag || offen.adresse !== alt) return;
+        es.entwurf.delete(schluessel);
+        es.entwurf.set(schluesselVon(eintrag, adresse, offen.feld.kennung), { ...offen, adresse });
+      });
+    }
+
+    /** Mit der Steuerung verfallen ihre offenen Änderungen; die der anderen bleiben. */
+    _esEntwurfVerwerfen(eintrag, adresse) {
+      const es = this._es;
+      if (!es) return;
+      [...es.entwurf].forEach(([schluessel, offen]) => {
+        if (offen.eintrag !== eintrag || offen.adresse !== adresse) return;
+        es.entwurf.delete(schluessel);
+        es.fehler.delete(schluessel);
+      });
+      es.folge = null;
+      if (es.entwurf.size) this._esPruefenPlanen();
     }
 
     _esFelder(kennung, adresse) {
@@ -224,6 +257,9 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     async _esSpeichern() {
       const es = this._es;
       if (es.speichert || !es.entwurf.size) return;
+      const panelAus = this._esPanelAus();
+      if (panelAus && !(await this._esPanelAusFragen())) return;
+      if (this._es !== es || es.speichert) return;
       es.speichert = true;
       es.lauf = (es.lauf || 0) + 1;
       this._esStellen();
@@ -242,7 +278,10 @@ export const EinstellungenSpeichernMixin = (Basis) =>
         this._esAblehnen(err);
       }
       es.speichert = false;
-      if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge);
+      if (panelAus && !es.entwurf.size) {
+        this._es = null;
+        this._seiteWechseln(INTEGRATIONSSEITE);
+      } else if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge);
       else this._esStellen();
     }
 
@@ -269,9 +308,9 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     }
 
     /** Nach dem Speichern neu lesen; bis der Eintrag wieder geladen ist, zeigt die Seite das Warten an. */
-    _esAuffrischen(folge) {
+    _esAuffrischen(folge, meldung = "Einstellungen gespeichert.") {
       const es = this._es;
-      this._melden("Einstellungen gespeichert.");
+      this._melden(meldung);
       if (folge === SOFORT) {
         this._esNeuZeichnen();
         this._esLesen();
@@ -284,6 +323,23 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       es.wartetFolge = folge === "laedt_neu" ? folge : "liest_neu_ein";
       this._esNeuZeichnen();
       this._esSpaeterLesen(NEULADEN_NACH_MS);
+    }
+
+    /** Ob nach dem Speichern kein Eintrag das Panel mehr will. */
+    _esPanelAus() {
+      const { entwurf, eintraege } = this._es;
+      if (![...entwurf.values()].some(({ feld }) => feld.kennung === PANEL)) return false;
+      return eintraege.every(({ entry_id: eintrag, alle }) =>
+        alle.some((feld) => feld.kennung === PANEL && !this._esZugriff(eintrag, "", feld).wert())
+      );
+    }
+
+    _esPanelAusFragen() {
+      return this._bestaetigen(this._t("HeatNexus-Panel ausschalten?"), this._t(T_PANEL_AUS), null, {
+        ja: "Ausschalten",
+        art: "verwerfen",
+        klasse: "es-dialog",
+      });
     }
 
     _esEntfernenFragen(anzahl) {

@@ -302,11 +302,6 @@ export function uhrAus(iso, hass, sprache) {
   return uhrzeitText(iso, hass, sprache);
 }
 
-/** Datum „T.M.“ aus einem Zeitpunkt; ohne Zone in der des Browsers. */
-export function tagMonat(datum, zone) {
-  return tagMonatIn(datum, zone);
-}
-
 export const AutomatikMixin = (Basis) =>
   class extends Basis {
     // -------------------------------------------------------------------
@@ -734,7 +729,7 @@ export const AutomatikMixin = (Basis) =>
       } else {
         const tage = Math.max(0, Math.floor((Date.now() - Date.parse(kreis.beobachtet_seit)) / 86400000));
         const haette = (kreis.protokoll || []).filter((e) => e.art === "haette" && !e.nachgespielt).length;
-        const datum = tagMonat(kreis.beobachtet_seit, zeitzone(this._hass));
+        const datum = tagMonatIn(kreis.beobachtet_seit, zeitzone(this._hass), this._hass, this._panelSprache());
         text.textContent = this._tMit("Beobachtungsmodus seit dem {datum} – vorgemerkte Eingriffe: {anzahl}. Nichts davon ging an die Steuerung.", { datum, anzahl: haette });
         taste.className = tage >= 7 ? "automatik-knopf" : "automatik-knopf leise";
         taste.textContent = this._t("Jetzt scharf schalten");
@@ -903,7 +898,7 @@ export const AutomatikMixin = (Basis) =>
           letzterTag = tag;
           const ueberschrift = document.createElement("h4");
           ueberschrift.className = "automatik-protokolltag";
-          ueberschrift.textContent = namen[tag] ? this._t(namen[tag]) : tagMonat(datum, zone);
+          ueberschrift.textContent = namen[tag] ? this._t(namen[tag]) : tagMonatIn(datum, zone, this._hass, this._panelSprache());
           liste = document.createElement("ul");
           liste.className = "automatik-protokoll";
           karte.append(ueberschrift, liste);

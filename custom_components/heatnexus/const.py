@@ -3,8 +3,8 @@
 from . import geraete
 
 DOMAIN = "heatnexus"
-# Zugang zur Anlage. Ab Werk kennt die Steuerung „USER" und „Service" mit
-# demselben Standardkennwort; „Service" sieht zusätzlich die Fachparameter.
+# Zugang zur Anlage. Ab Werk kennt die Steuerung „USER" und „Service"; beide liefern dieselben
+# Datenpunkte und Werte. Was HeatNexus anlegt, entscheidet der gewählte Umfang.
 DEFAULT_USERNAME = "USER"
 SERVICE_USERNAME = "Service"
 BEKANNTE_BENUTZER = [DEFAULT_USERNAME, SERVICE_USERNAME]

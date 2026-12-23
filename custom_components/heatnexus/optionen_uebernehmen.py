@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_USERNAME
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
 from . import abrufwahl, aufnehmen, sparbestand, stromtarif_takt
@@ -30,7 +30,6 @@ from .const import (
     CONF_VORLAGEN,
     CONF_ZUSATZGRUPPEN,
     CONF_ZUSATZWERTE,
-    DEFAULT_USERNAME,
     DOMAIN,
     SPRACHE_WIE_HEATNEXUS,
     STARTWERTE_VORGABE,
@@ -105,7 +104,6 @@ class Steuerungseingabe:
     """Eine geprüfte Eingabe des Schritts „Steuerung“: Optionen der Anlage und was in ihre Daten gehört."""
 
     optionen: dict[str, Any]
-    benutzer: str
     bezeichnung: str
     ids_anpassen: bool
     gruppen: list[str]
@@ -118,7 +116,6 @@ def steuerung_lesen(
     user_input = dict(user_input)
     gewaehlt = [user_input.pop(feld, None) for feld in ABRUF_FELDER]
     wahl = next((w for w in gewaehlt if w), None)
-    benutzer = (user_input.pop(CONF_USERNAME, None) or DEFAULT_USERNAME).strip()
     bezeichnung = (user_input.pop(CONF_LABEL, None) or "").strip()
     ids_anpassen = bool(user_input.pop(CONF_IDS_ANPASSEN, False))
     gruppen = user_input.pop(CONF_ZUSATZGRUPPEN, [])
@@ -137,7 +134,7 @@ def steuerung_lesen(
     abrufwahl.uebernehmen(je_anlage, neu, wahl)
     sparbestand.behalten(je_anlage, neu)
     aufnehmen.behalten(je_anlage, neu)
-    return Steuerungseingabe(neu, benutzer, bezeichnung, ids_anpassen, gruppen)
+    return Steuerungseingabe(neu, bezeichnung, ids_anpassen, gruppen)
 
 
 def mit_einzelwerten(
@@ -152,27 +149,21 @@ def mit_einzelwerten(
 def steuerung_uebernehmen(
     hass: HomeAssistant, entry: ConfigEntry, host: str, eingabe: Steuerungseingabe, options: dict
 ) -> None:
-    """Die Eingabe in die Optionen setzen, dazu Zugang und Bezeichnung in die Daten des Eintrags."""
+    """Die Eingabe in die Optionen setzen, dazu die Bezeichnung in die Daten des Eintrags."""
     options[host] = eingabe.optionen
-    zugang_uebernehmen(hass, entry, host, eingabe, options)
+    bezeichnung_uebernehmen(hass, entry, host, eingabe, options)
     # Erneutes Speichern hebt einen Stopp nach fehlgeschlagener Selbstprüfung auf.
     if eingabe.optionen.get(CONF_STROMTARIF):
         stromtarif_takt.neu_pruefen(hass, entry, host)
 
 
-def zugang_uebernehmen(
+def bezeichnung_uebernehmen(
     hass: HomeAssistant, entry: ConfigEntry, host: str, eingabe: Steuerungseingabe, options: dict
 ) -> None:
-    """Zugang und Bezeichnung in die Anlagendaten schreiben.
-
-    Sie gehören zur Anmeldung, nicht zu den Optionen. Ein anderer Zugang
-    ändert den Umfang und lässt die Anlage neu einlesen.
-    """
+    """Die Bezeichnung in die Anlagendaten schreiben; sie gehört nicht zu den Optionen."""
     systeme = entry.data.get(CONF_SYSTEMS, [])
     vorher = next((s for s in systeme if s[CONF_HOST] == host), {})
     neu = dict(vorher)
-    if eingabe.benutzer != (vorher.get(CONF_USERNAME) or DEFAULT_USERNAME):
-        neu[CONF_USERNAME] = eingabe.benutzer
     # Die Vorgabe ohne gespeicherte Bezeichnung ist die Adresse; sie schreibt nichts fest.
     if eingabe.bezeichnung and eingabe.bezeichnung != (vorher.get(CONF_LABEL) or host):
         neu[CONF_LABEL] = eingabe.bezeichnung

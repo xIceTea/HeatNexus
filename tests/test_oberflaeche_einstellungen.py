@@ -82,6 +82,13 @@ def faelle() -> list[str]:
         "Menü: ohne Administratorrechte keine Einstellungen",
         "Rechte: ohne Administrator keine Seite und kein Abruf",
         "Oberfläche: die Dashboard-Vorlage öffnet sich dort",
+        "Zahnrad: öffnet die Einstellungen und räumt die Adresse auf",
+        "Zahnrad: behält offene Änderungen",
+        "Zahnrad: ohne Administratorrechte keine Seite",
+        "Zahnrad: ohne Zusatz bleibt die Übersicht",
+        "Panel aus: nennt den Rückweg und speichert erst nach dem Ja",
+        "Panel aus: führt danach zu Home Assistant",
+        "Panel aus: fragt nicht, solange ein anderer Eintrag es will",
     ],
 )
 def test_die_seite_einstellungen(faelle, fall):

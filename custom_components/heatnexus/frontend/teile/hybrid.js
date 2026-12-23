@@ -138,7 +138,7 @@ export const HybridMixin = (Basis) =>
     bereich.append(kopf, liste, formel);
     if (!w.heizwert || !w.wirkungsgrad) {
       kopf.textContent = this._t(
-        "Für den Vergleich fehlen Heizwert und Wirkungsgrad der Pellets. Beide stehen in der Werksebene: In den Optionen der Steuerung unter „Bedienebenen“ die Werksebene einbinden."
+        "Für den Vergleich fehlen Heizwert und Wirkungsgrad der Pellets. Beide liest HeatNexus mit dem Umfang „Auch Herstellerparameter“ (Einstellungen, Werte)."
       );
       formel.remove();
       return bereich;

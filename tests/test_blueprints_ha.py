@@ -160,6 +160,45 @@ async def test_abwesend_senkt_nicht_ab_ohne_ortung(hass, ohne_ortung):
     assert aufrufe == []
 
 
+async def test_ein_verbindungsausfall_ist_keine_entwarnung(hass):
+    import asyncio
+
+    from homeassistant.setup import async_setup_component
+    from pytest_homeassistant_custom_component.common import async_capture_events
+
+    async def setzen(zustand: str) -> None:
+        # Der Lauf wartet auf die Entwarnung; `async_block_till_done` wartete mit.
+        hass.states.async_set("binary_sensor.stoerung", zustand)
+        for _ in range(50):
+            await asyncio.sleep(0)
+
+    ziel = hass.config.path("blueprints", "automation")
+    await hass.async_add_executor_job(lambda: shutil.copytree(VORLAGEN, ziel, dirs_exist_ok=True))
+    hass.states.async_set("binary_sensor.stoerung", "off")
+    stoerungen = async_capture_events(hass, "stoerung")
+    entwarnungen = async_capture_events(hass, "entwarnung")
+    konfig = {
+        "id": "stoerung",
+        "use_blueprint": {
+            "path": "heatnexus/stoerung_melden.yaml",
+            "input": {
+                "meldung": "binary_sensor.stoerung",
+                "aktion_stoerung": [{"event": "stoerung"}],
+                "aktion_entwarnung": [{"event": "entwarnung"}],
+            },
+        },
+    }
+    assert await async_setup_component(hass, "automation", {"automation": [konfig]})
+    await hass.async_block_till_done()
+
+    await setzen("on")
+    await setzen("unavailable")
+    assert (len(stoerungen), len(entwarnungen)) == (1, 0)
+
+    await setzen("off")
+    assert (len(stoerungen), len(entwarnungen)) == (1, 1)
+
+
 def test_eine_automations_yaml_in_fremdem_zeichensatz_bricht_nichts_ab(tmp_path):
     """Ein Umlaut in CP1252 ließ das Setup scheitern; erkannt wird die Vorlage trotzdem."""
     from custom_components.heatnexus import blueprints

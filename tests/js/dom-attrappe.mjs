@@ -403,6 +403,7 @@ export function browserAttrappe() {
     },
   };
   globalThis.window = globalThis;
+  globalThis.location = { pathname: "/heatnexus-anlage", search: "" };
   // Ereignisse am Fenster, etwa `dialog-closed` aus Home Assistant.
   const fenster = new Knoten("#window");
   globalThis.addEventListener = (...werte) => fenster.addEventListener(...werte);

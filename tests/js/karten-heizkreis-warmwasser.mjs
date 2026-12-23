@@ -27,7 +27,7 @@ const thermostat = (mehr = {}) => ({ state: "heat", attributes: { current_temper
 const panel = (states, hilfe = { Heizkreise: "Erklärung" }) => {
   const element = new klasse();
   element._hass = { states, language: "de", locale: { language: "de", number_format: "language" } };
-  element._daten = { anlagen: [{ id: "a", kesselzustand: PHASE }], sollwert_dauer: 180 };
+  element._daten = { anlagen: [{ id: "a", kesselzustand: PHASE }] };
   element._hilfe = hilfe;
   element._bindungen = [];
   return element;
@@ -39,27 +39,34 @@ const heizkreis = (states, kreis = KREIS, hilfe = undefined) => {
   const element = panel(states, hilfe);
   const karte = element._heizkreisKarte(kreis);
   binden(element);
-  return { karte, hinweis: karte.querySelector(".regler-dauer") };
+  return { karte };
 };
 const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1"] } });
 
 {
-  const { karte, hinweis } = heizkreis({ "climate.hk": thermostat(), "select.hk": wahl("Programm 1") });
-  pruefen(text(hinweis) === "Änderung gilt 3 Stunden, danach wieder Programm 1" && !hinweis.hidden, "Heizkreis: Dauer und Rückkehr stehen am Sollwert", text(hinweis));
+  const { karte } = heizkreis({ "climate.hk": thermostat(), "select.hk": wahl("Programm 1") });
+  pruefen(!karte.querySelector(".regler-dauer"), "Heizkreis: kein Satz unter dem Sollwert", null);
   pruefen(!!karte.querySelector(".kartenkopf").querySelector(".fragezeichen"), "Heizkreis: Karte mit „?“", text(karte.querySelector(".kartenkopf")));
-}
-{
-  const { hinweis } = heizkreis({ "climate.hk": thermostat() }, { ...KREIS, betriebswahl: null });
-  pruefen(text(hinweis) === "Änderung gilt 3 Stunden", "Heizkreis: ohne Betriebswahl nur die Dauer", text(hinweis));
-}
-{
-  const laeuft = thermostat({ override_aktiv: true, override_restzeit_min: 90 });
-  const { hinweis } = heizkreis({ "climate.hk": laeuft, "select.hk": wahl("Programm 1") });
-  pruefen(hinweis.hidden, "Heizkreis: während einer Vorgabe steht nur die Restzeit", text(hinweis));
 }
 {
   const { karte } = heizkreis({ "climate.hk": thermostat() }, KREIS, {});
   pruefen(!karte.querySelector(".kartenkopf").querySelector(".fragezeichen"), "Heizkreis: abgewählte Hilfe ohne „?“", null);
+}
+{
+  const programm = (nummer) => ({ entity: `sensor.p${nummer}`, wirkung: { entity: "select.hk", muster: `programm ${nummer}` } });
+  const kreis = { ...KREIS, programm: "sensor.p1", programme: [programm(1), programm(2)] };
+  const gezeigt = (betriebswahl) => {
+    const stand = { state: "heizen", attributes: {} };
+    const { karte } = heizkreis({ "climate.hk": thermostat(), "select.hk": wahl(betriebswahl), "sensor.p1": stand, "sensor.p2": stand }, kreis);
+    return karte.querySelectorAll(".status-zeile").map((zeile) => zeile.style.display !== "none");
+  };
+  pruefen(gezeigt("Programm 2").join() === "false,true", "Heizkreis: Zeile folgt dem gewählten Programm", gezeigt("Programm 2"));
+  pruefen(gezeigt("Standby").join() === "true,false", "Heizkreis: ohne gewähltes Programm das erste", gezeigt("Standby"));
+}
+{
+  const element = panel({ "button.a": { state: "unknown", attributes: {} } });
+  const karte = element._kesselKarte([{ entity: "button.a", titel: "Reinigung erledigt", anlagenteil: "Nord" }]);
+  pruefen(text(karte.querySelector(".beschriftung")).includes("Nord"), "Kessel: gleicher Titel nennt den Kessel", text(karte));
 }
 {
   const element = panel({ "sensor.a": { state: "35.5", attributes: {} }, "sensor.b": { state: "11.7", attributes: {} } });
@@ -117,6 +124,17 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
   pruefen(urlaub.hinweis.startsWith("Bei „Urlaubsprogramm“"), "Warmwasser gesperrt: Urlaubsprogramm trotz Programm 1", urlaub);
   const frei = [zeigen("Programm 1", "Absenkbetrieb"), zeigen("Standby", "WW-Ladung"), zeigen("Standby", "Standby", "unknown")];
   pruefen(frei.every((f) => !f.hinweis && !f.zeile.includes("gesperrt")), "Warmwasser frei: Nachtabsenkung im Programm, laufende Ladung, ohne Speicher", frei);
+}
+
+{
+  const element = panel({
+    "sensor.ww": { state: "48.5", attributes: {} },
+    "select.ww": { state: "Standby", attributes: { options: ["Standby", "Automatik"] } },
+  });
+  const mit = element._warmwasserKarte({ ist: "sensor.ww", betriebswahl: "select.ww", betriebswahl_hilfe: "Erklärung" });
+  const ohne = element._warmwasserKarte({ ist: "sensor.ww", betriebswahl: null, betriebswahl_hilfe: "" });
+  binden(element);
+  pruefen(mit.querySelector("select") && !ohne.querySelector("select"), "Warmwasser: eigene Betriebswahl nur am eigenen Modul", null);
 }
 
 {
