@@ -89,6 +89,7 @@ from .formulare import (
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
+    gemeinsames_verteilen,
     mit_einzelwerten,
     sprache_verteilen,
     steuerung_lesen,
@@ -1013,6 +1014,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         if user_input is not None:
             allgemein_uebernehmen(options, user_input, vorlagen)
             sprache_verteilen(self.hass, self.config_entry, options[CONF_SPRACHE])
+            gemeinsames_verteilen(self.hass, self.config_entry, options)
             return self.async_create_entry(data=options)
 
         schema, intervall = allgemein_schema(self.hass, self.config_entry, vorlagen)
