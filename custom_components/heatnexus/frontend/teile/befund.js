@@ -16,6 +16,8 @@ const NS = "http://www.w3.org/2000/svg";
 const BEFUND_TAKT_MS = 5 * 60 * 1000;
 // Ändert sich ein Sensor der Pflege, hat der Server nach einer Quittung neu gerechnet; kurz danach lädt der Stand.
 const BEFUND_NACHLADEN_MS = 1500;
+// So lange wartet das Panel nach einem misslungenen Laden bis zum nächsten Versuch.
+const BEFUND_NEUVERSUCH_MS = 30 * 1000;
 // Im Sparbestand abgewählt: Die Werte fehlen, also steht statt leerer Kacheln der Weg zurück.
 const T_SPARBESTAND = "Die Auswertung ist im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lässt sie sich wieder anwählen.";
 
@@ -185,8 +187,10 @@ export const BefundMixin = (Basis) =>
         })
         .catch((err) => {
           console.warn("HeatNexus: Befund konnte nicht geladen werden", err);
-          this._befund = {};
+          // Der letzte Stand bleibt stehen; ohne ihn fände auch das Beobachten der Pflege nichts mehr.
+          this._befund = vorher || {};
           this._befundZeit = Date.now();
+          this._befundSpaeter(BEFUND_NEUVERSUCH_MS);
         })
         .finally(() => {
           this._befundLaeuft = null;
@@ -200,6 +204,12 @@ export const BefundMixin = (Basis) =>
             this._automatikNeuZeichnen();
           }
         });
+    }
+
+    /** Den Stand nach einer Pause neu laden; ein wartender Auftrag genügt, ein abgebautes Panel braucht keinen. */
+    _befundSpaeter(ms) {
+      if (this._abgebaut || this._zeitgeberListe.has(this._befundNachladen)) return;
+      this._befundNachladen = this._zeitgeber(() => this._befundLaden(), ms);
     }
 
     /** Die Sensoren der Pflege im geladenen Stand, je mit ihrer Eingabe. */
@@ -219,7 +229,7 @@ export const BefundMixin = (Basis) =>
       if (!this._befund || this._zeitgeberListe.has(this._befundNachladen) || alt.states === neu.states) return;
       const zustand = (states, kennung) => ((states || {})[kennung] || {}).state;
       const geaendert = this._befundPflegeEntitaeten().some((kennung) => zustand(alt.states, kennung) !== zustand(neu.states, kennung));
-      if (geaendert) this._befundNachladen = this._zeitgeber(() => this._befundLaden(), BEFUND_NACHLADEN_MS);
+      if (geaendert) this._befundSpaeter(BEFUND_NACHLADEN_MS);
     }
 
     /** Ob außer dem Fenster eines Kennwerts noch ein Dialog offen ist. */

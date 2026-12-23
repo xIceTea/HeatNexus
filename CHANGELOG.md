@@ -95,6 +95,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Adaptive Heizkurve: Bleibt nur ein Thermostat gewählt, senkt sie den Raumsoll höchstens um 1 K.
 
 **Auswertung**
+- Nach einem Ladefehler bleiben die Kacheln stehen, und der Stand lädt kurz darauf neu.
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
 - „Laufzeit“ und „Laufzeit heute“ zählen einen Ausfall der Verbindung nicht mehr mit.
 - Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
@@ -118,6 +119,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein geleertes Zahlenfeld schreibt keine 0 mehr an die Anlage.
 - Lehnt die Anlage eine Zahl ab, zeigt das Feld gleich wieder den gültigen Wert.
 - Der Grund, warum sich eine Ladung nicht abbrechen lässt, steht in der gewählten Sprache.
+- Dashboard: Das Schaubild bleibt bei einem Ladefehler stehen und lädt kurz darauf neu.
+- „Meldungen“ zeigt ohne Verbindung zur Steuerung nicht mehr „Keine Störung“.
+- Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
 
 **Kessel**
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).

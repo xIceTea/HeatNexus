@@ -2126,6 +2126,15 @@ def test_ein_anliegender_eintrag_im_stoerspeicher_ist_eine_stoerung(durchlauf):
     assert durchlauf["stoerspeicher"]["stoerungImKopf"] is True
 
 
+def test_ohne_verbindung_steht_nicht_keine_stoerung(durchlauf):
+    """Fehlt jeder Gerätezeile der Stand, weiß die Karte nicht, ob eine Störung ansteht."""
+    assert durchlauf["stoerspeicher"]["meldungsstand"] == {
+        "getrennt": "unbekannt",
+        "teils": "ok",
+        "ohneZeilen": "ok",
+    }
+
+
 def test_die_schwerste_anliegende_meldungsart_bestimmt_die_stufe(durchlauf):
     assert durchlauf["stoerspeicher"]["stufen"] == {
         "leer": "ok",
@@ -2489,7 +2498,7 @@ def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
         check=False,
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
-    assert len(json.loads(lauf.stdout)["faelle"]) == 2
+    assert len(json.loads(lauf.stdout)["faelle"]) == 3
 
 
 @pytest.mark.parametrize("fall", ["stabil", "sammelt", "ohneSensor"])

@@ -168,6 +168,8 @@
   "Keine Daten": "No data",
   "Keine Erklärungen gefunden.": "No explanations found.",
   "Keine Statuswerte gefunden.": "No status values found.",
+  "Kein Meldungsstand": "No message status",
+  "Die Steuerung liefert gerade keine Meldungen.": "The controller is not providing any messages at the moment.",
   "Keine Störung": "No fault",
   "Keine Wartungswerte gefunden.": "No maintenance values found.",
   "Keine Werte für einen Verlauf gefunden.": "No values found for a history.",

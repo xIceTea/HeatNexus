@@ -255,6 +255,12 @@ def test_der_editor_meldet_einen_fehler_und_fragt_spaeter_noch_einmal(durchlauf)
     assert durchlauf["editorOhneFehler"] is True
 
 
+def test_die_karte_behaelt_nach_einem_fehler_ihr_bild_und_fragt_spaeter_neu(durchlauf):
+    assert durchlauf["bildNachFehler"] is True
+    assert durchlauf["karteSofortNeu"] == 1
+    assert durchlauf["karteNachgeholt"] == [2, False]
+
+
 def test_die_zeile_nennt_zuerst_den_datenpunkt(durchlauf):
     """Links der Datenpunkt, rechts der Wert, das Anlagenteil klein darunter."""
     assert durchlauf["nameLinks"] == "Kesseltemperatur Ist"
