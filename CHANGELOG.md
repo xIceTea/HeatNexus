@@ -185,6 +185,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
 - „Löschen“ entfernt nur die Entitäten, die der Dialog aufgelistet hat.
+- Beim Entfernen einer Steuerung verschwinden auch die Hinweise zu Moduluhren und Energy Pilot.
 
 **Sonde**
 - Die Sonde schwärzt auch private IP-Adressen und MAC-Adressen anderer Geräte im Freitext.
