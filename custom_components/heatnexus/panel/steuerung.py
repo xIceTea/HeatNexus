@@ -454,7 +454,6 @@ def _warmwasser_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dic
     """Die Bedienkarte des Warmwassers; ohne Warmwasserbereitung entfällt sie."""
     if not bereitet_warmwasser(alle):
         return None
-    ist = erster(alle, r"\bww[- ]temperatur aktueller|\bwarmwasser ist", "dhw_temperature")
     kreis = _warmwasser_kreis(anlage, alle)
     # Die Ladung gehört zum Teil, der ihren Auslöser führt; dort stehen Betriebsart und Pumpe.
     ww_teil, ausloeser = ladeteil(anlage)
@@ -465,9 +464,12 @@ def _warmwasser_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dic
     wahl = next(
         (e for e in kreis if e["bereich"] == "select" and e.get("adresse") == WW_BETRIEBSWAHL), None
     )
+    # Auch ein Kreis ohne Speicher meldet einen Sollwert; der Kreis mit der Ladung geht vor.
+    muster = r"\bww[- ]temperatur aktueller|\bwarmwasser ist"
+    ist = erster(kreis, muster, "dhw_temperature") or erster(alle, muster, "dhw_temperature")
     return {
         "ist": ist["entity_id"] if ist else None,
-        "soll": kennung_suchen(alle, WARMWASSER_SOLL),
+        "soll": kennung_suchen(kreis, WARMWASSER_SOLL) or kennung_suchen(alle, WARMWASSER_SOLL),
         "laden": laden,
         # Die Temperatur der Einmalladung ist an der Anlage Teil derselben
         # Bedienung; ohne sie lädt man auf einen Wert, den man nicht sieht.
