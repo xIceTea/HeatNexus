@@ -37,6 +37,7 @@ from . import (
     verwaiste,
     waermequelle,
 )
+from .aenderungsfolge import ANZEIGE, LAUFZEIT, OBERFLAECHE, SPARBESTAND, STROMTARIF, aenderungsart
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
 from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
@@ -74,7 +75,6 @@ from .dienste import (
 from .einlesen import meldungs_id, strukturpruefung_anschliessen, vollabzuege_starten
 from .entity import steuerung_info, steuerung_kennung
 from .erkennungsstand import (
-    NUR_LAUFZEIT_OPTIONEN,
     abgleich_noetig,
     abrufvorgaben_ergaenzen,
     bus_abgewaehlt,
@@ -83,10 +83,7 @@ from .erkennungsstand import (
     laufzeitdaten,
     laufzeitdaten_anlegen,
     neustart_hinweis,
-    nur_anzeige_geaendert,
     nur_automatik_untereintrag_geaendert,
-    nur_geaendert,
-    nur_oberflaeche_geaendert,
     store_key,
     systems,
     umfang_der_anlage,
@@ -113,6 +110,9 @@ from .stilllegung import (
     abgewaehlte_kennungen,
     abwahl_aus_stand,
     abwahl_vormerken,
+    ruhe_vormerken,
+    ruhende_aus_stand,
+    ruhende_kennungen,
     umfang_verkleinert,
 )
 from .texte import sprachwahl_umstellen, vorladen, woerterbuch_des_eintrags
@@ -348,6 +348,8 @@ async def _erkennungsstand_laden(
     # hier ist die Abwahl noch ablesbar.
     if abgewaehlt := abwahl_aus_stand(stored, scope):
         abwahl_vormerken(hass, entry, abgewaehlt)
+    if ruhende := ruhende_aus_stand(stored, scope):
+        ruhe_vormerken(hass, entry, ruhende)
     if not discovery_cache_valid(stored, host, fingerprint) or bus_abgewaehlt(
         stored["data"], scope
     ):
@@ -764,14 +766,16 @@ async def _oberflaeche_anwenden(hass: HomeAssistant, gewuenscht: bool, version: 
         await async_remove_panel(hass)
 
 
-def _abwahl_vor_dem_neuladen(daten: dict, alt: dict, neu: dict) -> dict[str, str | None]:
-    """Die abgewählten Kennungen aus den Beschreibungen, die noch geladen sind."""
-    abgewaehlt: dict[str, str | None] = {}
+def _abwahl_vor_dem_neuladen(
+    hass: HomeAssistant, entry: ConfigEntry, daten: dict, alt: dict, neu: dict
+) -> None:
+    """Abgewählte und künftig ruhende Kennungen aus den noch geladenen Beschreibungen vormerken."""
     for host, alt_umfang in alt.items():
         coordinator = (daten.get("coordinators") or {}).get(host)
         beschreibungen = list(getattr(getattr(coordinator, "client", None), "devices", None) or [])
-        abgewaehlt.update(abgewaehlte_kennungen(alt_umfang, neu.get(host), beschreibungen))
-    return abgewaehlt
+        umfang = neu.get(host)
+        abwahl_vormerken(hass, entry, abgewaehlte_kennungen(alt_umfang, umfang, beschreibungen))
+        ruhe_vormerken(hass, entry, ruhende_kennungen(alt_umfang, umfang, beschreibungen))
 
 
 def _laufzeit_anwenden(entry: ConfigEntry, daten: dict) -> None:
@@ -805,13 +809,15 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
     if vorher == jetzt and dict(entry.options or {}) != daten.get("optionen"):
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         return
-    if geaendert := stromtarif_takt.nur_stromtarif_geaendert(vorher, jetzt):
+    art = aenderungsart(vorher, jetzt)
+    if art == STROMTARIF:
+        geaendert = stromtarif_takt.nur_stromtarif_geaendert(vorher, jetzt)
         # Schalter oder Preis-Entität: nur der Takt dieser Anlagen beginnt neu, ohne Neuladen.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         await stromtarif_takt.eintrag_stoppen(hass, entry, geaendert)
         await stromtarif_takt.eintrag_starten(hass, entry)
         return
-    if nur_anzeige_geaendert(vorher, jetzt):
+    if art == ANZEIGE:
         # Das Dashboard wird bei jedem Öffnen neu gebaut, die Oberfläche nicht:
         # Sie trägt einen Abzug aus dem Augenblick der Anmeldung. Ohne
         # Auffrischen zeigte ihr erster Aufbau noch die alte Zeichnung.
@@ -820,19 +826,15 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
             integration = await async_get_integration(hass, DOMAIN)
             await _oberflaeche_anwenden(hass, True, str(integration.version))
         return
-    if nur_oberflaeche_geaendert(vorher, jetzt) or nur_geaendert(
-        vorher, jetzt, aufnehmen.NUR_LISTE
-    ):
+    if art == OBERFLAECHE:
         # Die Oberfläche liest Eco, Comfort und Erklärungen je Aufruf; die Menüansicht schaltet selbst.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         return
-    if nur_geaendert(vorher, jetzt, NUR_LAUFZEIT_OPTIONEN):
+    if art == LAUFZEIT:
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         _laufzeit_anwenden(entry, daten)
         return
-    if nur_geaendert(vorher, jetzt, sparbestand.NUR_WAHL) and sparbestand.gleich_wirksam(
-        vorher, jetzt
-    ):
+    if art == SPARBESTAND:
         # Eine Wahl ohne Wirkung, etwa „alle an“ beim ersten Mal, nimmt nur das Angebot zurück.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         sparbestand.hinweise_pflegen(hass, entry, koordinatoren)
@@ -843,7 +845,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         for system in systems(entry)
     }
     if alt and umfang_verkleinert(alt, neu):
-        abwahl_vormerken(hass, entry, _abwahl_vor_dem_neuladen(daten, alt, neu))
+        _abwahl_vor_dem_neuladen(hass, entry, daten, alt, neu)
     # Mehrere Änderungen in Folge laden einmal neu: Das Setup liest sie erst nach dem Entladen.
     if daten.get("neuladen"):
         return
