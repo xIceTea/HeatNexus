@@ -288,7 +288,7 @@ export const EinrichtungMixin = (Basis) =>
       eingabe.value = wert === null || wert === undefined ? "" : String(wert);
       eingabe.disabled = !darf;
       eingabe.setAttribute("aria-label", this._t(titel));
-      zeile.querySelector(".eingabe").append(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(titel), einheit: "°C" }));
+      zeile.querySelector(".eingabe").append(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(titel), einheit: "°C", start: min }));
       grenzen[name] = eingabe;
       return zeile;
     }

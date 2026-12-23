@@ -88,6 +88,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zahlen haben in Steuerung, Automatik, Zeitprogrammen und Einstellungen große Tasten „−“ und „+“.
 - BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
 - Auswertung: Kennwerte ohne Ergebnis stehen eingeklappt am Ende der Karte.
+- Automatik: Der Auszug der Auswertung zeigt nur Kennwerte mit Ergebnis, sobald es welche gibt.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
 - Die Hilfe warnt bei „Brenner sperren“ vor Frost und beim Handbetrieb vor zu heißem Vorlauf.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.

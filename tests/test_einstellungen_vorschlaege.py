@@ -52,6 +52,26 @@ async def test_strompreis_nur_mit_seinen_feldern(hass, monkeypatch):
         assert any(p["punkt"] == "strompreis" for p in punkte) is erwartet
 
 
+async def test_automatik_nennt_die_anlage_ihres_heizkreises(hass, hass_ws_client):
+    """„Einrichten“ zeigt sonst die Heizkreise der Anlage, die gerade gewählt ist."""
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.heatnexus.automatik.verwaltung import verwaltung_holen
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = await _eintrag(hass, PLUS)
+    [(_, kreis), *_] = verwaltung_holen(hass).heizkreise(eintrag)
+    geraete = dr.async_get(hass)
+    anlegen = {"config_entry_id": eintrag.entry_id}
+    steuerung = geraete.async_get_or_create(identifiers={(DOMAIN, "steuerung")}, **anlegen)
+    geraete.async_get_or_create(
+        identifiers={(DOMAIN, kreis["device_id"])}, via_device=(DOMAIN, "steuerung"), **anlegen
+    )
+    stand = await _lesen(hass, hass_ws_client)
+    [punkt] = [p for p in stand["vorschlaege"] if p["punkt"] == "automatik"]
+    assert punkt["anlage"] == steuerung.id
+
+
 @pytest.mark.parametrize("misst", [False, True])
 async def test_aussentemperatur_nur_ohne_eigenen_fuehler(hass, hass_ws_client, monkeypatch, misst):
     from custom_components.heatnexus import einstellungen_vorschlaege

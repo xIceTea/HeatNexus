@@ -74,7 +74,9 @@ def test_clean_host(formulare, eingabe, erwartet):
         ({"host": "192.0.2.10", "anschluss": {"port": 8080}}, ("192.0.2.10", 8080, "")),
         ({"host": "192.0.2.10", "port": 0}, ("", 0, "ungueltiger_port")),
         ({"host": "192.0.2.10", "port": 65536}, ("", 0, "ungueltiger_port")),
-        ({"host": ""}, ("", 0, "ungueltige_adresse")),
+        # Steckt der Fehler in der Adresse, bleibt der Port stehen und sein Abschnitt zu.
+        ({"host": ""}, ("", 80, "ungueltige_adresse")),
+        ({"host": "", "anschluss": {"port": 8080}}, ("", 8080, "ungueltige_adresse")),
     ],
 )
 def test_adresse_lesen(formulare, eingabe, erwartet):

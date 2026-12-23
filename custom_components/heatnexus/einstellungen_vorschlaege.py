@@ -11,6 +11,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
 from . import strompreis, strompreis_stand, waermequelle
 from .automatik.verwaltung import verwaltung_holen
@@ -19,6 +20,7 @@ from .befund.laufzeit import befund_holen
 from .const import CONF_AUSSENTEMPERATUR
 from .erkennungsstand import laufzeitdaten, systems
 from .kanonisch import schluessel
+from .registrierung import geraet_suchen
 
 QUELLEN = "quellen"
 STROMPREIS = "strompreis"
@@ -55,6 +57,12 @@ def _brennstoff(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | Non
     return {"punkt": BRENNSTOFF, "eingerichtet": eingetragen, "anlage": lager[0][0]}
 
 
+def _anlage_des_ersten(hass: HomeAssistant, entry: ConfigEntry, kreise: list) -> str | None:
+    """Die Anlage im Panel, zu der der erste Heizkreis des Eintrags gehört."""
+    geraet = geraet_suchen(dr.async_get(hass), kreise[0][1]["device_id"], entry.entry_id)
+    return geraet.via_device_id if geraet else None
+
+
 async def vorschlaege(
     hass: HomeAssistant, entry: ConfigEntry, felder: Container[str], ignoriert: frozenset[str]
 ) -> list[dict[str, Any]]:
@@ -73,12 +81,14 @@ async def vorschlaege(
     }
     if strompreis.CONF_ART in felder and any(map(strompreis_stand.anlage_von, coordinators)):
         stand[STROMPREIS] = strompreis.eingetragen(optionen)
-    # Eine Automatik braucht Räume; welche zu einem Heizkreis gehören, erkennt HeatNexus nicht.
-    if verwaltung.heizkreise(entry):
-        stand[AUTOMATIK] = bool(verwaltung.eingerichtet(entry.entry_id))
     punkte: list[dict[str, Any]] = [
         {"punkt": punkt, "eingerichtet": fertig} for punkt, fertig in stand.items()
     ]
+    # Eine Automatik braucht Räume; welche zu einem Heizkreis gehören, erkennt HeatNexus nicht.
+    if kreise := verwaltung.heizkreise(entry):
+        fertig = bool(verwaltung.eingerichtet(entry.entry_id))
+        anlage = _anlage_des_ersten(hass, entry, kreise)
+        punkte.append({"punkt": AUTOMATIK, "eingerichtet": fertig, "anlage": anlage})
     if vorrat := _brennstoff(hass, entry):
         punkte.append(vorrat)
     if not any(_misst_aussen(c) for c in coordinators):
