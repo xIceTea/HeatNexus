@@ -115,6 +115,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 - Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
 - Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
+- Ein geleertes Zahlenfeld schreibt keine 0 mehr an die Anlage.
+- Lehnt die Anlage eine Zahl ab, zeigt das Feld gleich wieder den gültigen Wert.
+- Der Grund, warum sich eine Ladung nicht abbrechen lässt, steht in der gewählten Sprache.
 
 **Kessel**
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).
