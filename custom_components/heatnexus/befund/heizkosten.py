@@ -148,7 +148,7 @@ def zeitraeume(
         ergebnis[name] = {
             "kosten": round(sum(t["kosten"] for t in teile), 2),
             "erzeuger": teile,
-            # Beginnt die Zählung mitten im Zeitraum, nennt die Karte den ersten Tag.
-            "seit": min(ersten) if ersten and min(ersten) > ab else None,
+            # Am ersten Tag fehlen die Stunden davor; auch dann nennt die Karte den Beginn.
+            "seit": min(ersten) if ersten and min(ersten) >= ab else None,
         }
     return ergebnis

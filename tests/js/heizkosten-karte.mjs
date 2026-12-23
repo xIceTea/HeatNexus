@@ -28,7 +28,7 @@ const angaben = {
   zeitraeume: {
     heute: { kosten: 6.86, seit: null, erzeuger: [wp(3.82, 31.2, 12.3), pellets(3.04, 22, 13.8)] },
     monat: { kosten: 80, seit: "2026-01-05", erzeuger: [wp(20, 160, 12.5), pellets(60, 430, 14)] },
-    jahr: { kosten: 80, seit: "2026-01-05", erzeuger: [wp(20, 160, 12.5), pellets(60, 430, 14)] },
+    jahr: { kosten: 187.4, seit: "2026-01-05", erzeuger: [wp(20, 160, 12.5), pellets(60, 430, 14)] },
   },
   pelletpreise: null,
   ohne_preis: [],
@@ -36,13 +36,15 @@ const angaben = {
 
 const karte = element._hkInhalt(befund(angaben));
 const reihen = () => karte.querySelectorAll(".hk-erzeuger").map((e) => e.children.map(text).filter(Boolean).join(" | "));
-pruefen(text(karte.querySelector(".sp-kopf")).startsWith("6,86€"), "Oben steht die Summe von heute", text(karte.querySelector(".sp-kopf")));
+pruefen(text(karte.querySelector(".sp-kopf")).startsWith("6,86€Ø 12,9 ct/kWh"), "Oben stehen Summe und Preis je kWh von heute", text(karte.querySelector(".sp-kopf")));
 pruefen(reihen()[0] === "Wärmepumpe3,82 € | 31 kWh Wärme zu 12,3 ct, geschätzt", "Gerechneter Strom ist gekennzeichnet", reihen());
 pruefen(reihen()[1] === "Pellets3,04 € | 22 kWh Wärme zu 13,8 ct", "Der Kessel nennt Wärme und Preis", reihen());
 pruefen(!karte.querySelector(".befund-leise"), "Ein voller Zeitraum nennt keinen Beginn", null);
 karte.querySelectorAll(".befund-umschalt")[1].ausloesen("click");
 pruefen(text(karte.querySelector(".sp-kopf")).startsWith("80,00€"), "Der Umschalter zeigt den Monat", text(karte.querySelector(".sp-kopf")));
 pruefen(text(karte.querySelector(".befund-leise")).startsWith("Gezählt seit"), "Ein angebrochener Zeitraum nennt den ersten Tag", null);
+karte.querySelectorAll(".befund-umschalt")[2].ausloesen("click");
+pruefen(text(karte.querySelector(".sp-kopf")).startsWith("187,40€"), "Auch große Summen nennen die Cent", text(karte.querySelector(".sp-kopf")));
 const [balkenWp, balkenPellets] = karte.querySelectorAll(".hk-spur").map((s) => s.children[0].style.width);
 pruefen(parseFloat(balkenWp) < 34 && balkenPellets === "100%", "Die Balken vergleichen die Kosten", [balkenWp, balkenPellets]);
 element._hkRaum = undefined;
