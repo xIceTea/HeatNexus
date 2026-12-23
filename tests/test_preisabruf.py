@@ -125,7 +125,7 @@ async def test_tibber_nimmt_die_wohnung_der_entitaet_und_rechnet_das_ende(hass, 
 
 
 async def test_ein_fehler_behaelt_die_alten_preise_und_wartet_mit_dem_naechsten_versuch(
-    hass, freezer, berlin
+    hass, freezer, berlin, caplog
 ):
     freezer.move_to(VORMITTAG)
     _, entity_id = _entitaet(hass, "nordpool")
@@ -149,6 +149,10 @@ async def test_ein_fehler_behaelt_die_alten_preise_und_wartet_mit_dem_naechsten_
     _lesen(hass, entity_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(aufrufe) == 3
+    warnungen = [
+        r for r in caplog.records if "nicht abrufbar" in r.getMessage() and r.levelname == "WARNING"
+    ]
+    assert len(warnungen) == 1
 
 
 async def test_das_attribut_data_geht_vor_und_andere_entitaeten_rufen_nichts_ab(

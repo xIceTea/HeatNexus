@@ -25,7 +25,14 @@ from ..exceptions import mit_text
 from ..texte import sprache_des_eintrags
 from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgasziele import AbgasZiel
-from .brennstofflauf import einstellung, liefern, vorgabe, vorrat_jetzt, ziele_von
+from .brennstofflauf import (
+    einstellung,
+    liefern,
+    verbrauch_roh,
+    vorgabe,
+    vorrat_jetzt,
+    ziele_von,
+)
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
 from .laufzeit import Sammler
 
@@ -236,10 +243,8 @@ class BrennstoffEnergie(_Lager, RestoreEntity, SensorEntity):
     def _buchen(self) -> None:
         if (s := self._sammler) is None:
             return
-        lager, prefix = self._lager(), self._ziel.prefix
-        roh = brennstoff.tagesverbrauch(
-            lager, s.archiv.tage_k.get(prefix, {}), s.archiv.zaehler(prefix), mit_korrektur=False
-        )
+        lager = self._lager()
+        roh = verbrauch_roh(s.archiv, self._ziel.prefix, lager)
         self._stand = brennstoff.energie_buchen(self._stand, lager, roh, dt_util.now().date())
 
 

@@ -197,6 +197,11 @@ export const WerteMixin = (Basis) =>
       return this._dezimalpunkt() ? text : text.replace(".", ",");
     }
 
+    /** Eine Zahl mit fester Zahl an Nachkommastellen im Zahlenformat des Nutzers. */
+    _festeZahl(wert, stellen, hoechstens = stellen) {
+      return wert.toLocaleString(this._zahlSprache(), { minimumFractionDigits: stellen, maximumFractionDigits: hoechstens, ...ohneGruppen(this._hass) });
+    }
+
     /**
      * Ein fertiger Text mit dem Dezimalzeichen des Zahlenformats, in beide Richtungen. Ein Punkt
      * wird nur in Texten einer Punktsprache ein Komma, und nie in Ketten wie 1.17.0 oder Adressen.

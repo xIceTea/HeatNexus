@@ -5,7 +5,6 @@
  * Server; dasselbe Bild steht im Fenster der Kachel, die „Im Blick“ anheftet.
  */
 
-import { ohneGruppen } from "./werte.js";
 import { kalenderdatumText } from "./zeit.js";
 
 const HILFE =
@@ -26,12 +25,8 @@ export const HeizkostenMixin = (Basis) =>
       return this._t(HILFE);
     }
 
-    _hkZahl(wert, stellen) {
-      return wert.toLocaleString(this._zahlSprache(), { minimumFractionDigits: stellen, maximumFractionDigits: stellen, ...ohneGruppen(this._hass) });
-    }
-
     _hkEuro(wert) {
-      return `${this._hkZahl(wert, 2)}\u202f€`;
+      return `${this._festeZahl(wert, 2)}\u202f€`;
     }
 
     /** Alles unter dem Titel; der Zeitraum bleibt beim Neuzeichnen gewählt. */
@@ -45,7 +40,7 @@ export const HeizkostenMixin = (Basis) =>
       kopf.append(summe, knoten("span", "sp-einheit", "€"), schnitt);
       const umschalter = this._hkUmschalter((raum) => {
         const stand = a.zeitraeume[raum];
-        summe.textContent = this._hkZahl(stand.kosten, 2);
+        summe.textContent = this._festeZahl(stand.kosten, 2);
         schnitt.textContent = this._hkSchnitt(stand);
         liste.replaceChildren(...this._hkErzeuger(stand), ...this._hkSeit(stand));
       });
@@ -64,7 +59,7 @@ export const HeizkostenMixin = (Basis) =>
       if (mitWaerme.length < 2 || mitWaerme.some((e) => typeof e.je_kwh !== "number")) return "";
       const kwh = mitWaerme.reduce((summe, e) => summe + e.kwh, 0);
       const cent = mitWaerme.reduce((summe, e) => summe + e.kwh * e.je_kwh, 0);
-      return this._tMit("Ø {preis}\u202fct/kWh", { preis: this._hkZahl(cent / kwh, 1) });
+      return this._tMit("Ø {preis}\u202fct/kWh", { preis: this._festeZahl(cent / kwh, 1) });
     }
 
     _hkUmschalter(zeigen) {
@@ -111,11 +106,11 @@ export const HeizkostenMixin = (Basis) =>
     }
 
     _hkWaerme(e) {
-      const kwh = this._hkZahl(e.kwh, e.kwh < 10 ? 1 : 0);
+      const kwh = this._festeZahl(e.kwh, e.kwh < 10 ? 1 : 0);
       const text =
         e.je_kwh === null || e.je_kwh === undefined
           ? this._tMit("{kwh}\u202fkWh Wärme", { kwh })
-          : this._tMit("{kwh}\u202fkWh Wärme zu {preis}\u202fct", { kwh, preis: this._hkZahl(e.je_kwh, 1) });
+          : this._tMit("{kwh}\u202fkWh Wärme zu {preis}\u202fct", { kwh, preis: this._festeZahl(e.je_kwh, 1) });
       return e.geschaetzt ? `${text}, ${this._t("geschätzt")}` : text;
     }
 

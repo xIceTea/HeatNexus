@@ -6,7 +6,6 @@
  */
 
 import { strichAnbringen } from "./befundstrich.js";
-import { ohneGruppen } from "./werte.js";
 import { tageszeitText, wochentagText } from "./zeit.js";
 
 const TITEL = "Strompreis";
@@ -91,12 +90,8 @@ export const StrompreisMixin = (Basis) =>
       return this._t((b.angaben || {}).hybrid ? HILFE_HYBRID : HILFE_WAERMEPUMPE);
     }
 
-    _spZahl(preis) {
-      return preis.toLocaleString(this._zahlSprache(), { minimumFractionDigits: 1, maximumFractionDigits: 1, ...ohneGruppen(this._hass) });
-    }
-
     _spCent(preis) {
-      return `${this._spZahl(preis)}\u202fct`;
+      return `${this._festeZahl(preis, 1)}\u202fct`;
     }
 
     /** Eine Uhrzeit; das Ende eines Fensters um Mitternacht heißt 24:00, wo die Uhr 24 Stunden zählt. */
@@ -132,7 +127,7 @@ export const StrompreisMixin = (Basis) =>
         return inhalt;
       }
       const kopf = knoten("div", "sp-kopf");
-      kopf.append(knoten("b", null, this._spZahl(a.jetzt)), knoten("span", "sp-einheit", "ct/kWh"));
+      kopf.append(knoten("b", null, this._festeZahl(a.jetzt, 1)), knoten("span", "sp-einheit", "ct/kWh"));
       const stufe = this._spJetzt(a);
       if (stufe) kopf.appendChild(knoten("span", `sp-marke ${stufe[0]}`, this._t(stufe[1])));
       inhalt.appendChild(kopf);
@@ -326,10 +321,11 @@ export const StrompreisMixin = (Basis) =>
       if (!stunden.length) return null;
       const stuecke = [];
       stunden.forEach(([zeit, preis, kategorie]) => {
-        const stufe = this._spStufe(a, preis, kategorie) || STUFEN[1];
+        const eingestuft = this._spStufe(a, preis, kategorie);
+        const stufe = eingestuft || STUFEN[1];
         const letztes = stuecke[stuecke.length - 1];
         if (letztes && letztes.stufe === stufe) letztes.gewicht += 1;
-        else stuecke.push({ stufe, gewicht: 1, ton: TON[stufe[0]], tipp: `${this._t("ab")} ${this._spZeit(zeit)} · ${this._t(stufe[1])}` });
+        else stuecke.push({ stufe, gewicht: 1, ton: TON[stufe[0]], tipp: `${this._t("ab")} ${this._spZeit(zeit)}${eingestuft ? ` · ${this._t(stufe[1])}` : ""}` });
       });
       const laufend = stunden.findIndex(([, , , jetzt]) => jetzt);
       return { stuecke, marke: laufend < 0 ? null : ((laufend + 0.5) / stunden.length) * 100, achse: [] };

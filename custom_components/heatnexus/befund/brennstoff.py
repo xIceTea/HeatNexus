@@ -103,15 +103,25 @@ def energie_buchen(
     Ein neuer Heizwert und eine gelernte Korrektur gelten nur für neuen Verbrauch, damit der Zähler nie fällt.
     """
     faktor = lager.get("heizwert") or HEIZWERT[lager.get("art", "pellets")]
-    if lager.get("weise") == "waerme":
+    aus_waerme = lager.get("weise") == "waerme"
+    if aus_waerme:
         # Aus Wärme gerechnet kürzt sich der Heizwert heraus; gebucht wird deshalb gleich die Energie.
         roh, faktor = {t: v * faktor for t, v in roh.items()}, 1.0
+    # Wechselt die Rechenweise oder ihr Wirkungsgrad, sind die gebuchten Mengen nicht vergleichbar.
+    grundlage = [lager.get("weise"), lager.get("wirkungsgrad") if aus_waerme else None]
     ab = stand.get("ab")
     if ab is None:
         # Verbrauch vor dem ersten Lauf gehört nicht in den Zähler.
         tag = heute.isoformat()
-        return {"kwh": 0.0, "ab": tag, "gebucht": {tag: roh.get(tag, 0.0)}}
+        return {
+            "kwh": 0.0,
+            "ab": tag,
+            "gebucht": {tag: roh.get(tag, 0.0)},
+            "grundlage": grundlage,
+        }
     gebucht = dict(stand.get("gebucht") or {})
+    if stand.get("grundlage", grundlage) != grundlage:
+        gebucht = {t: m for t, m in roh.items() if t >= ab}
     neu = 0.0
     for tag, menge in roh.items():
         if tag >= ab and (zuwachs := menge - gebucht.get(tag, 0.0)) > 0:
@@ -122,6 +132,7 @@ def energie_buchen(
         "kwh": round(stand.get("kwh", 0.0) + neu * faktor * korrektur(lager), 3),
         "ab": ab,
         "gebucht": {t: m for t, m in gebucht.items() if t >= ab},
+        "grundlage": grundlage,
     }
 
 

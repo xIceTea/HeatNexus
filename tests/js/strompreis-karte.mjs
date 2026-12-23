@@ -69,6 +69,8 @@ const hybrid = {
   morgen: tag("2026-01-06", acht(18, 24, 36), null),
   guenstig: [["2026-01-05T16:00:00+01:00", "2026-01-06T00:00:00+01:00"]],
 };
+const spur = element._spSpur({ ...hybrid, gleichstand: null }).stuecke;
+pruefen(spur.length === 1 && spur[0].tipp === "ab 00:00", "Ohne Gleichstand nennt die Kachel keine Einstufung", spur);
 const mix = element._spInhalt(befund(hybrid));
 pruefen(text(mix.querySelector(".sp-marke")) === "Pellets günstiger", "Über dem Gleichstand sind die Pellets günstiger", text(mix.querySelector(".sp-marke")));
 pruefen(mix.querySelectorAll(".sp-gleichstand").length === 1, "Die Linie steht nur heute", null);

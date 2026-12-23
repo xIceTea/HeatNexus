@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping
-from datetime import date
+from datetime import date, datetime
 import math
 from typing import Any
 
@@ -34,7 +34,12 @@ def zaehlerstand(hass: HomeAssistant, entity_id: str | None) -> float | None:
 
 
 def _messung(
-    coordinator: Any, archiv: Any, z: waermepumpelauf.WpZiel, strom: float | None
+    coordinator: Any,
+    archiv: Any,
+    z: waermepumpelauf.WpZiel,
+    strom: float | None,
+    zaehler: str | None,
+    zeit: datetime,
 ) -> heizkosten.Messung:
     if z.fct_type == 7:
         return heizkosten.Messung(
@@ -42,9 +47,13 @@ def _messung(
             strom=strom,
             cop=strompreis_stand.cop(coordinator, archiv.wp_tage(z.prefix), z.prefix),
             taeglich=True,
+            zaehler=f"{heizkosten.STROM} {zaehler}" if zaehler else heizkosten.STROM,
+            zeit=zeit,
         )
     werte = waermepumpelauf.zaehler(coordinator, z)
-    return heizkosten.Messung({"heizen": werte["wz"]}, strom=werte["sz"], kuehlen=werte["kz"])
+    return heizkosten.Messung(
+        {"heizen": werte["wz"]}, strom=werte["sz"], kuehlen=werte["kz"], zeit=zeit
+    )
 
 
 def _lager(coordinator: Any, archiv: Any, z: Any) -> dict[str, Any]:
@@ -66,17 +75,23 @@ def _preise(coordinator: Any, lager: Mapping[str, Any]) -> tuple[float | None, f
 
 
 def messen(
-    coordinator: Any, archiv: Any, preis: float | None, strom: float | None, heute: date
+    coordinator: Any,
+    archiv: Any,
+    preis: float | None,
+    strom: float | None,
+    zeit: datetime,
+    zaehler: str | None = None,
 ) -> None:
     """Je Wärmepumpe und Kessel den neuen Verbrauch zum Preis von jetzt buchen."""
+    heute = zeit.date()
     pumpen = waermepumpelauf.ziele_von(coordinator)
     for z in pumpen:
         # Ein gewählter Zähler gilt der einen Wärmepumpe der Anlage.
-        eigener = strom if len(pumpen) == 1 else None
+        eigener = (strom, zaehler) if len(pumpen) == 1 else (None, None)
         tage, stand = heizkosten.pumpe_buchen(
             archiv.kosten_tage(z.prefix),
             archiv.kosten_stand.get(z.prefix, {}),
-            _messung(coordinator, archiv, z, eigener),
+            _messung(coordinator, archiv, z, *eigener, zeit),
             preis,
             heute,
         )
@@ -84,23 +99,28 @@ def messen(
     for z in brennstofflauf.ziele_von(coordinator):
         lager = _lager(coordinator, archiv, z)
         steuerung, lieferung = _preise(coordinator, lager)
-        je_einheit = steuerung or lieferung
+        if not (je_einheit := steuerung or lieferung):
+            continue
         faktor = brennstoff.korrektur(lager)
+        verbrauch = brennstofflauf.verbrauch_roh(archiv, z.prefix, lager)
         heizwert = lager.get("heizwert") or brennstoff.HEIZWERT[lager.get("art", "pellets")]
-        grad = lager.get("wirkungsgrad") or brennstoff.WIRKUNGSGRAD
-        verbrauch = brennstoff.tagesverbrauch(
-            lager,
-            archiv.tage_k.get(z.prefix, {}),
-            archiv.zaehler(z.prefix),
-            mit_korrektur=False,
-        )
+        waerme_je = heizwert * (lager.get("wirkungsgrad") or brennstoff.WIRKUNGSGRAD)
+        kwh_je, ct_je, menge = waerme_je, je_einheit * 100, "menge"
+        if lager.get("weise") == "waerme":
+            # Gemerkt wird die Wärme selbst; ein neuer Heizwert ändert damit keine gebuchten Tage.
+            verbrauch = {t: v * waerme_je for t, v in verbrauch.items()}
+            kwh_je, ct_je, menge = 1.0, ct_je / waerme_je, "waerme"
         archiv.kosten[z.prefix] = heizkosten.brennstoff_buchen(
             archiv.kosten_tage(z.prefix),
             verbrauch,
-            heizwert * grad * faktor,
-            je_einheit * 100 * faktor if je_einheit else None,
+            kwh_je * faktor,
+            ct_je * faktor,
             heute,
+            menge,
+            # Ohne Stand war die Rechnung ausgeschaltet; der Verbrauch der Pause zählt nicht.
+            neu_ansetzen=z.prefix not in archiv.kosten_stand,
         )
+        archiv.kosten_stand[z.prefix] = {heizkosten.ZEIT: zeit.timestamp()}
 
 
 def befund(coordinator: Any, archiv: Any, mit_zaehler: bool, heute: date) -> dict[str, Any] | None:

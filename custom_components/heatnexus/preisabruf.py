@@ -37,6 +37,7 @@ class Ablage:
 
     preise: list[dict[str, Any]] = field(default_factory=list)
     fruehestens: datetime | None = None
+    gestoert: bool = False
 
 
 _ABLAGEN: HassKey[dict[str, Ablage]] = HassKey(f"{DOMAIN}_preisabruf")
@@ -98,8 +99,12 @@ async def _holen(hass: HomeAssistant, eintrag: er.RegistryEntry, ablage: Ablage)
     try:
         preise = await holen(hass, eintrag, *_zeitraum())
     except Exception as fehler:
-        _LOGGER.warning("Strompreise zu %s nicht abrufbar: %s", eintrag.entity_id, fehler)
+        # Eine anhaltende Störung steht einmal als Warnung im Protokoll.
+        stufe = logging.DEBUG if ablage.gestoert else logging.WARNING
+        _LOGGER.log(stufe, "Strompreise zu %s nicht abrufbar: %s", eintrag.entity_id, fehler)
+        ablage.gestoert = True
         return
+    ablage.gestoert = False
     if preise:
         ablage.preise = preise
 

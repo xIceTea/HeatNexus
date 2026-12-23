@@ -561,8 +561,9 @@ class Sammler:
             # Der alte Stand verfällt; sonst zählte die Pause später auf einen Tag.
             self.archiv.kosten_stand = {}
             return
-        strom = heizkostenlauf.zaehlerstand(self.hass, self.stromzaehler())
-        heizkostenlauf.messen(self.coordinator, self.archiv, preise.jetzt, strom, zeit.date())
+        zaehler = self.stromzaehler()
+        strom = heizkostenlauf.zaehlerstand(self.hass, zaehler)
+        heizkostenlauf.messen(self.coordinator, self.archiv, preise.jetzt, strom, zeit, zaehler)
 
     def _ohne_anlage(self, zeit: datetime) -> None:
         """Antwortet die Anlage nicht, sind ihre Werte alt; gezählt werden nur eigene Wärmequellen."""
