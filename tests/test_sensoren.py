@@ -864,7 +864,11 @@ class _ObjektClient:
     def __init__(self, objekt: dict) -> None:
         self.objekt = objekt
         self.objekte: list[tuple[str, dict]] = []
+        self.nachzuholen: list[str] = []
         self.sprache = "de"
+
+    def programm_nachholen(self, oid: str) -> None:
+        self.nachzuholen.append(oid)
 
     async def fetch_object(self, oid: str):
         return dict(self.objekt), 200
@@ -1082,6 +1086,16 @@ async def test_ein_bestaetigtes_aber_nicht_uebernommenes_programm_wird_gemeldet(
         )
 
     assert fehler.value.translation_key == "zeitprogramm_nicht_uebernommen"
+
+
+async def test_ein_programm_ohne_ruecklesung_kommt_beim_naechsten_abruf(sensoren):
+    """Die Anlage nimmt das Programm an und beantwortet die Rücklesung nicht."""
+    entity = _heizprogramm(sensoren, None)
+    await entity.async_set_time_program(
+        weekdays=["Mo"], switch_points=[{"time": "07:00", "value": 20}]
+    )
+
+    assert entity.coordinator.client.nachzuholen == ["/1/15/0/3/61/0"]
 
 
 async def test_deutsche_tageskuerzel_und_dezimalkomma_gelten_als_uebernommen(sensoren):

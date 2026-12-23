@@ -25,6 +25,9 @@ class _Client:
     async def refresh_object(self, oid: str):
         return None
 
+    def programm_nachholen(self, oid: str) -> None:
+        """Kein Abruf in dieser Attrappe."""
+
 
 def _programm(adresse: str):
     from custom_components.heatnexus import sensor

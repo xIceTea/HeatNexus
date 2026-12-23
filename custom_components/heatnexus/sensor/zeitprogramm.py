@@ -422,6 +422,8 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
         # Minuten lang der Stand von vor der Änderung – wer die Karte gleich
         # wieder öffnet, glaubt, das Schreiben sei fehlgeschlagen.
         geschrieben = await client.refresh_object(full_oid)
+        if geschrieben is None:
+            client.programm_nachholen(full_oid)
         if geschrieben is not None and (daten := self.coordinator.data) is not None:
             daten.setdefault("objects", {})[full_oid] = geschrieben
             self.coordinator.async_update_listeners()

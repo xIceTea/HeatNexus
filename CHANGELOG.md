@@ -124,6 +124,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
+- Ein gespeichertes Zeitprogramm erscheint auch, wenn die erste Rückfrage an der Anlage scheitert.
 - Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 
