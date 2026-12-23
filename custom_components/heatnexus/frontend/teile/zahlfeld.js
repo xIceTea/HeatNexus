@@ -51,6 +51,7 @@ export function zahlHuelle(feld, { t, name, einheit = null, start, schieben = nu
     return knopf;
   };
   feld.inputMode = "decimal";
+  if (!feld.getAttribute("aria-label")) feld.setAttribute("aria-label", name);
   // Als `label` führt auch ein Tipp auf die Einheit ins Feld.
   const wert = document.createElement("label");
   wert.className = "zahl-wert";

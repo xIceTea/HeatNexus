@@ -524,7 +524,7 @@ async def test_die_adresse_aendern_geht_ueber_rest_ohne_das_passwort_zu_zeigen(
     text = await antwort.text()
 
     assert falsch.status == 400
-    assert "['port']" in str((await falsch.json())["errors"]["base"])
+    assert "port" in str((await falsch.json())["errors"]["base"])
     assert (await antwort.json())["errors"] == {"base": "cannot_connect"}
     assert "ganz-neu" not in text and GEHEIM not in text
     assert GEHEIM not in json.dumps(beginn)

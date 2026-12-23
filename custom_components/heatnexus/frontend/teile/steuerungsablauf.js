@@ -329,7 +329,7 @@ export const SteuerungsablaufMixin = (Basis) =>
       const meldungen = { ...this._esAblauftexte().meldungen, [ABGELAUFEN]: this._t(T_ABGELAUFEN) };
       const [ort, grund] = reason ? ["base", reason] : Object.entries(errors || {})[0] || ["base", "unknown"];
       // Einen Fehler im Abschnitt „Anderer Port“ meldet Home Assistant ohne Feld, nur mit dem Pfad im Text.
-      const amPort = ort === "base" ? String(grund).includes("['port']") : ["port", "anschluss"].includes(ort);
+      const amPort = ort === "base" ? /\bport\b/.test(String(grund)) : ["port", "anschluss"].includes(ort);
       const gemeint = amPort ? "ungueltiger_port" : ort === "base" ? String(grund) : "unknown";
       const schluessel = gemeint in meldungen ? gemeint : "unknown";
       const vorlage = meldungen[schluessel] || this._t("Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.");
