@@ -226,10 +226,10 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   await e.druecken("Weiter");
   const eigener = e.baum.querySelector(".es-eigener").querySelector("input");
   eigener.value = "läuft";
-  await e.druecken("Hinzufügen");
+  await e.druecken("Übernehmen");
   eigener.value = "heizt";
   await e.druecken("Speichern");
-  pruefen(gleich(e.rufe.at(-1)[2], { zustaende: ["läuft", "heizt"] }), "Zustände: eigene gehen mit, auch ohne „Hinzufügen“", e.rufe.at(-1));
+  pruefen(gleich(e.rufe.at(-1)[2], { zustaende: ["läuft", "heizt"] }), "Zustände: eigene gehen mit, auch ohne „Übernehmen“", e.rufe.at(-1));
   e.element._es = null;
 }
 

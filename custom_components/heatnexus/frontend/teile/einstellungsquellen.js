@@ -249,14 +249,14 @@ export const QuellenMixin = (Basis) =>
       return { kennung: name, name: texte[`step.${schritt}.data.${name}`] || name, art, wert, auswahl, grenzen: { min, max, schritt: schritte, einheit, domain, device_class } };
     }
 
-    /** Ein Wert, der nicht in der Auswahl steht; ein getippter gilt auch ohne „Hinzufügen“. */
+    /** Ein Wert, der nicht in der Auswahl steht; ein getippter gilt auch ohne „Übernehmen“. */
     _esEigenerWert(feld, zugriff, bauen) {
       const element = knoten("div", "es-eigener");
       const eingabe = knoten("input", "es-eingabe");
       eingabe.type = "text";
       eingabe.placeholder = this._t("Weiterer Zustand");
       eingabe.setAttribute("aria-label", this._t("Weiterer Zustand"));
-      const taste = knoten("button", "dialog-taste es-taste", this._t("Hinzufügen"));
+      const taste = knoten("button", "dialog-taste es-taste", this._t("Übernehmen"));
       taste.type = "button";
       const uebernehmen = () => {
         const wert = eingabe.value.trim();
