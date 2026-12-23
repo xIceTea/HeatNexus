@@ -167,7 +167,6 @@
       },
       "allgemein": {
         "title": "Algemene instellingen",
-        "description": "Geldt voor alle regelaars van deze installatie.",
         "data": {
           "update_interval": "Pollinginterval",
           "dashboard": "Dashboard aanmaken",

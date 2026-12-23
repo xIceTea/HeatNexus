@@ -167,7 +167,6 @@
       },
       "allgemein": {
         "title": "General settings",
-        "description": "Applies to all controllers of this system.",
         "data": {
           "update_interval": "Polling interval",
           "dashboard": "Create dashboard",

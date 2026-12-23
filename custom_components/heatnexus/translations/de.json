@@ -167,7 +167,6 @@
       },
       "allgemein": {
         "title": "Allgemeine Einstellungen",
-        "description": "Gilt für alle Steuerungen dieser Anlage.",
         "data": {
           "update_interval": "Abfrageintervall",
           "dashboard": "Dashboard einrichten",
