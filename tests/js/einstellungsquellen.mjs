@@ -248,6 +248,25 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   pruefen(!n.dialog() && gleich(wege.slice(3), [WEG, `${WEG}/f1`, `${WEG}/f1`]) && gleich(n.rufe[4][2], n.rufe[1][2]), "Neustart: der Ablauf läuft mit den Eingaben weiter", n.rufe);
   n.element._es = null;
 
+  const u = await seite([formular("user", []), erster(), schwelle(), () => abgelehnt(502), () => abgelehnt(404)]);
+  await u.klicken("quelle-neu|e1|192.0.2.10");
+  await u.druecken("Weiter");
+  await u.druecken("Hinzufügen");
+  const vorher = u.rufe.length;
+  await u.druecken("Hinzufügen");
+  pruefen(!u.dialog() && u.rufe.length === vorher + 1 && u.gemeldet.at(-1).startsWith("Die Verbindung war unterbrochen."), "Antwort bleibt aus: legt die Quelle kein zweites Mal an", u.rufe);
+  u.element._es = null;
+
+  const r = await seite([erster("Dach"), schwelle(40), () => abgelehnt(404), erster("Dach"), erster("Dach", { errors: { quelle: "quelle_fehlt" } }), schwelle(40), geaendert]);
+  await r.klicken("quelle-aendern|s2");
+  await r.druecken("Weiter");
+  await r.druecken("Speichern");
+  pruefen(r.bei("quelle|art") && r.fehler().length === 1 && r.fehler()[0][0] === "es-fensterfehler-quelle", "Neustart: lehnt Home Assistant einen früheren Schritt ab, steht er wieder da", r.fehler());
+  await r.druecken("Weiter");
+  await r.druecken("Speichern");
+  pruefen(!r.dialog(), "Neustart: danach geht es normal weiter", r.rufe);
+  r.element._es = null;
+
   const v = await seite([{ type: "abort", flow_id: "f1", reason: "zu_viele" }]);
   await v.klicken("quelle-neu|e1|192.0.2.10");
   pruefen(!v.dialog() && v.gemeldet.at(-1) === texte["abort.zu_viele"], "Höchstzahl: lehnt Home Assistant ab, sagt es die Seite", v.gemeldet);
