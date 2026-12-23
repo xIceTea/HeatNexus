@@ -121,6 +121,25 @@ def test_der_laufende_brand_zaehlt_im_tageswert_mit(sensoren):
     assert entity.native_value == pytest.approx(20, abs=0.3)
 
 
+@pytest.mark.parametrize(("danach", "laufend"), [(RUHE, 40), (LAUF, 0)])
+def test_ein_ausfall_zaehlt_nicht_als_laufzeit(sensoren, freezer, danach, laufend):
+    """Ohne Abruf ist unbekannt, wann der Brand endete; er gilt bis zum letzten gelesenen Takt."""
+    entity, koordinator = _laufzeit(sensoren, LAUF)
+    heute, _ = _laufzeit(sensoren, LAUF, typ="laufzeit_heute")
+    heute.coordinator = koordinator
+    for _ in range(5):
+        entity._fortschreiben()
+        heute._fortschreiben()
+        freezer.tick(timedelta(minutes=10))
+    freezer.tick(timedelta(hours=5))
+    koordinator.data["oids"][PHASE] = danach
+    entity._fortschreiben()
+    heute._fortschreiben()
+    assert entity.native_value == pytest.approx(laufend, abs=0.2)
+    assert entity.extra_state_attributes["letzte_dauer"] == pytest.approx(40, abs=0.2)
+    assert heute.native_value == pytest.approx(40, abs=0.2)
+
+
 def test_ein_neuer_tag_beginnt_bei_null(sensoren):
     entity, koordinator = _laufzeit(sensoren, RUHE, typ="laufzeit_heute")
     entity._fortschreiben()
