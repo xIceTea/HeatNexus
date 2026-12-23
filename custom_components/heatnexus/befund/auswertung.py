@@ -223,9 +223,14 @@ def _anlagentage(archiv: Archiv, kontext: Kontext) -> tuple[dict[str, float], di
 
 
 def _kessel(
-    archiv: Archiv, k: Kessel, kontext: Kontext, grenze: float, heizgrenze: float | None
+    archiv: Archiv,
+    k: Kessel,
+    kontext: Kontext,
+    grenze: float,
+    heizgrenze: float | None,
+    anlagentage: tuple[dict[str, float], dict[str, bool]],
 ) -> dict[str, Any]:
-    at_je_tag, heiz_je_tag = _anlagentage(archiv, kontext)
+    at_je_tag, heiz_je_tag = anlagentage
     eigene = wirkungstage(archiv, [kreis.kennung for kreis in kontext.heizkreise])
     kreis = wirkung.zusammenfuehren(eigene, kontext.versorgte_wirkung)
     tage = [
@@ -275,12 +280,14 @@ def _abgas(archiv: Archiv, g: Abgasgeraet, heute: date) -> dict[str, Any]:
     return {"art": "abgas", "kennung": g.kennung, "titel": g.name, "befunde": befunde}
 
 
-def _brennstoff(archiv: Archiv, g: Brennstoffgeraet, heute: date) -> dict[str, Any]:
+def _brennstoff(
+    archiv: Archiv, g: Brennstoffgeraet, heute: date, at_je_tag: dict[str, float]
+) -> dict[str, Any]:
     lager = g.vorgabe | archiv.lager(g.prefix)
     verbrauch = brennstoff.tagesverbrauch(
         lager, archiv.tage_k.get(g.prefix, {}), archiv.zaehler(g.prefix)
     )
-    befunde = [_als_dict(brennstoff.befund(lager, verbrauch, heute))]
+    befunde = [_als_dict(brennstoff.befund(lager, verbrauch, heute, at_je_tag))]
     return {"art": "brennstoff", "kennung": g.kennung, "titel": g.name, "befunde": befunde}
 
 
@@ -335,12 +342,13 @@ def anlage(archiv: Archiv, kontext: Kontext) -> dict[str, Any]:
         eigene = eigene if eigene is not None else kreis.ta_heiz
         abschnitte += [teil, _heizkreis(archiv, kreis, eigene)]
     heizgrenze = next(iter(gemessen + eingestellt), None)
-    abschnitte += [_kessel(archiv, k, kontext, grenze, heizgrenze) for k in kontext.kessel]
+    tage = _anlagentage(archiv, kontext)
+    abschnitte += [_kessel(archiv, k, kontext, grenze, heizgrenze, tage) for k in kontext.kessel]
     abschnitte += [a for g in kontext.puffer if (a := _puffer(g)) is not None]
     heute = kontext.heute or date.today()
     abschnitte += [_pflege(archiv, g, heute) for g in kontext.pflege if g.ziele]
     abschnitte += [_abgas(archiv, g, heute) for g in kontext.abgas]
-    abschnitte += [_brennstoff(archiv, g, heute) for g in kontext.brennstoff]
+    abschnitte += [_brennstoff(archiv, g, heute, tage[0]) for g in kontext.brennstoff]
     abschnitte += [_waermepumpe(archiv, g, heute) for g in kontext.waermepumpe]
     if not kontext.kessel and kontext.waermequelle_extern:
         abschnitte.append({"art": "waermeerzeuger", "kennung": "", "titel": "", "befunde": []})

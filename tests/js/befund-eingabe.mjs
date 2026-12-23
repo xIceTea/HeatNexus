@@ -566,6 +566,27 @@ const LIEFERUNGEN = {
 }
 
 {
+  // Datum mit Spanne, nur mit frühestem Tag und ohne Spanne; der Satz nennt, was das Datum bestimmt.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const karte = (mehr) => {
+    const b = { art: "brennstoff", status: "unauffaellig", stufe: "belastbar", wert: 30, angaben: { einheit: "Srm", bestand: 4, vorjahr: false, datum: "2026-12-21", ...mehr } };
+    return [element._befundBeisatz(b), element._befundVorschau(b).textContent, fenster(element, abschnitt, b).textContent];
+  };
+  const spanne = "Die Spanne reicht von";
+  const [voll, vollSatz, dialog] = karte({ grundlage: "aussen", frueh: "2026-12-12", spaet: "2027-01-03" });
+  if (!/^reicht etwa bis .+ \(.+ bis .+\)$/.test(voll) || !vollSatz.includes("je Grad Kälte") || !vollSatz.includes(spanne)) throw new Error(`${voll}|${vollSatz}`);
+  if (!dialog.includes(vollSatz)) throw new Error(dialog);
+  const [frueh, fruehSatz] = karte({ frueh: "2026-12-12" });
+  if (!/\(frühestens .+\)$/.test(frueh) || !fruehSatz.includes("letzten 14 Tagen") || !fruehSatz.includes(spanne)) throw new Error(`${frueh}|${fruehSatz}`);
+  const [ohneSpanne, satz] = karte({ vorjahr: true });
+  if (ohneSpanne.includes("(") || !satz.includes("Verbrauch des Vorjahrs") || satz.includes(spanne)) throw new Error(`${ohneSpanne}|${satz}`);
+  const [, ohneFuehler] = karte({ grundlage: "jahresgang" });
+  if (!ohneFuehler.includes("ein passender Außenwert fehlt")) throw new Error(ohneFuehler);
+  faelle.push("Vorschau: Spanne und Grundlage des Datums");
+}
+
+{
   // Ein leeres Lager nennt neben der Zahl den Hinweis.
   const { element } = panelBauen();
   const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
