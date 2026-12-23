@@ -467,7 +467,10 @@ export const SteuerungMixin = (Basis) =>
     const wort = document.createElement("span");
     wort.textContent = titel;
     links.appendChild(wort);
-    if (hilfe) links.appendChild(this._fragezeichen(titel, () => hilfe));
+    if (hilfe) {
+      links.classList.add("mit-hilfe");
+      links.appendChild(this._fragezeichen(titel, () => hilfe));
+    }
     const rechts = document.createElement("div");
     rechts.className = "zahl-feld";
     const feld = document.createElement("input");

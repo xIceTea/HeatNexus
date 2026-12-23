@@ -17,6 +17,9 @@ export const ZEITPROGRAMME = `
      Sie sassen ueber der Einheit und trafen die Schrittweite der Anlage
      ohnehin nicht. */
   .zahl-feld { display: flex; align-items: baseline; gap: 5px; }
+  /* Mit „?“ bricht der Titel um, statt die Taste abzuschneiden. */
+  .status-zeile .titel.mit-hilfe { display: flex; align-items: center; gap: 8px; white-space: normal; overflow: visible; }
+  .titel.mit-hilfe .fragezeichen { flex: none; }
   .zahl-feld input {
     width: 74px; text-align: right;
     background: var(--hn-flaeche);
