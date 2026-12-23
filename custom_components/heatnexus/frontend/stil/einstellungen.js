@@ -104,6 +104,9 @@ export const EINSTELLUNGEN = `
   .es-wert.verbunden { color: var(--hn-gut); }
   .es-wert.nicht_verbunden { color: var(--hn-fehler); }
   .es-taste { min-height: 44px; font-size: var(--hn-schrift-14); }
+  .es-koerper .es-vorlage { padding-top: 8px; padding-bottom: 8px; }
+  .es-vorlage > .es-zeile { border-top: 0; }
+  .es-vorlage .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
   .es-tun ha-icon { color: var(--hn-akzent); }
   .es-quelle > .es-text { flex-basis: 120px; }
   .es-quellentasten { display: flex; flex: none; align-items: center; gap: 4px; }

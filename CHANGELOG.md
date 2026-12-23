@@ -90,7 +90,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Hilfe warnt bei „Brenner sperren“ vor Frost und beim Handbetrieb vor zu heißem Vorlauf.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.
 - Wartung: Neben dem Termin einer Pflege steht der Rest in Stunden.
-- „Dashboard-Vorlage“ steht jetzt unter „Einstellungen“ im Bereich „Oberfläche“.
+- „Dashboard-Vorlage“ steht jetzt als eigene Karte unter „Einstellungen“.
 - „Einstellungen“ zeigt die Karten auf breiten Bildschirmen in zwei Spalten.
 - Wartung: Der Brennstoffverbrauch steht bei den Zählerständen, der Befüllgrad im Fenster des Vorrats.
 

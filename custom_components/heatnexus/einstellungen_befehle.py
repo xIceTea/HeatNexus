@@ -146,7 +146,7 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
                 "steuerungen": steuerungen,
                 "weitere_moeglich": len(steuerungen) < MAX_SYSTEMS,
                 "erster_start": erster_start(entry, verbunden),
-                "vorschlaege": await vorschlaege(hass, entry, ignoriert) if punkte else [],
+                "vorschlaege": await vorschlaege(hass, entry, felder, ignoriert) if punkte else [],
             }
         )
     connection.send_result(

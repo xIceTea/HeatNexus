@@ -2438,5 +2438,7 @@
   "Weitere Wärmequellen": "Other heat sources",
   "Erste Brennstofflieferung": "First fuel delivery",
   "Der Vorschlag konnte nicht ausgeblendet werden.": "The suggestion could not be hidden.",
-  "Alle als gelesen markieren": "Mark all as read"
+  "Alle als gelesen markieren": "Mark all as read",
+  "Vorlage öffnen": "Open template",
+  "Fertiges Dashboard zum Einfügen in Home Assistant.": "Ready-made dashboard to paste into Home Assistant."
 }

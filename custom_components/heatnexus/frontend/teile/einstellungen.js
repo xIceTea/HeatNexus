@@ -211,7 +211,6 @@ export const EinstellungenMixin = (Basis) =>
         // Die letzte Steuerung bleibt; eine ganze Heizung entfernt man mit dem Eintrag.
         if (this._es.eintraege.find((e) => e.entry_id === ziel.eintrag).steuerungen.length > 1) zeilen.push(this._esEntfernenzeile(ziel.eintrag, steuerung));
       }
-      if (bereich === "oberflaeche") zeilen.push(this._esVorlagenzeile());
       return zeilen;
     }
 
@@ -230,12 +229,22 @@ export const EinstellungenMixin = (Basis) =>
       ];
     }
 
-    _esVorlagenzeile() {
-      const taste = knoten("button", "es-zeile es-weiter");
+    /** Das mitgelieferte Dashboard als Text; das Fenster dahinter hat die Taste zum Kopieren. */
+    _esVorlagenkarte() {
+      const karte = knoten("section", "karte es-vorlage");
+      const taste = knoten("button", "dialog-taste es-taste", this._t("Vorlage öffnen"));
       taste.type = "button";
-      taste.append(knoten("span", "es-name", this._t("Dashboard-Vorlage")), this._symbolKnoten("mdi:chevron-right"));
       taste.addEventListener("click", () => this._dashboardVorlageOeffnen());
-      return taste;
+      const unter = knoten("div", "es-unter", this._t("Fertiges Dashboard zum Einfügen in Home Assistant."));
+      const zeile = this._esZeile(knoten("div", "es-name", this._t("Dashboard-Vorlage")), [unter], taste);
+      zeile.insertBefore(this._symbolKnoten("mdi:view-dashboard-outline"), zeile.children[0]);
+      karte.appendChild(zeile);
+      return karte;
+    }
+
+    /** Was für die ganze Seite gilt und zuletzt steht: Vorlage und Version. */
+    _esAbschluss() {
+      return [this._es.eintraege ? [this._esVorlagenkarte()] : [], this._fassungskarte()].filter((block) => block.length);
     }
 
     // --- Seite ---------------------------------------------------------------
@@ -275,7 +284,7 @@ export const EinstellungenMixin = (Basis) =>
       else if (haus) koerper.appendChild(this._esListenkarte(haus.bereiche.map((bereich) => this._esBereichszeile(bereich))));
       else {
         koerper.classList.add("breit");
-        koerper.append(...this._vorschlagskarten(), ...(liste ? spalten([...this._esListe(gruppen), this._fassungskarte()].filter((block) => block.length)) : this._esAlles(gruppen, schluessel)));
+        koerper.append(...this._vorschlagskarten(), ...(liste ? spalten([...this._esListe(gruppen), ...this._esAbschluss()]) : this._esAlles(gruppen, schluessel)));
       }
       const titel = haus ? haus.name : this._t(offen ? TITEL[offen.bereich] : "Einstellungen");
       seite.append(this._esKopf(titel, offen ? offen.ort : "", !offen && !haus), koerper, this._esSpeicherleiste());
@@ -399,11 +408,11 @@ export const EinstellungenMixin = (Basis) =>
         if (kopf.length || !abschnitte.length) abschnitte.push({ kopf, bloecke: [] });
         const { bloecke } = abschnitte.at(-1);
         bloecke.push(...gruppe.bereiche.map((bereich) => [this._esKarte(bereich, true, ziel)]));
-        if (gruppe.hinzufuegen) bloecke.push([this._esListenkarte([this._esHinzufuegenzeile(gruppe.hinzufuegen)])]);
+        if (gruppe.hinzufuegen) bloecke.at(-1).push(this._esListenkarte([this._esHinzufuegenzeile(gruppe.hinzufuegen)]));
       });
-      const fassung = this._fassungskarte();
-      if (fassung.length && abschnitte.length) abschnitte.at(-1).bloecke.push(fassung);
-      return abschnitte.length ? abschnitte.flatMap(({ kopf, bloecke }) => [...kopf, ...spalten(bloecke)]) : fassung;
+      if (!abschnitte.length) return this._esAbschluss().flat();
+      abschnitte.at(-1).bloecke.push(...this._esAbschluss());
+      return abschnitte.flatMap(({ kopf, bloecke }) => [...kopf, ...spalten(bloecke)]);
     }
 
     _esGruppenkopf({ kopf, name, uebersetzt }) {

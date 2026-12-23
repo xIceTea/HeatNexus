@@ -5,6 +5,7 @@ Ein Punkt fragt nach etwas, das HeatNexus nicht selbst erkennt. Eine Vorgabe, di
 
 from __future__ import annotations
 
+from collections.abc import Container
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -13,7 +14,7 @@ from homeassistant.core import HomeAssistant
 
 from . import strompreis, strompreis_stand, waermequelle
 from .automatik.verwaltung import verwaltung_holen
-from .befund import brennstofflauf
+from .befund.brennstofflauf import ziele_von as brennstoffziele
 from .befund.laufzeit import befund_holen
 from .const import CONF_AUSSENTEMPERATUR
 from .erkennungsstand import laufzeitdaten, systems
@@ -46,7 +47,7 @@ def _brennstoff(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | Non
         (sammler.anlage_id, sammler.archiv.lager(ziel.device_id))
         for sammler in befund_holen(hass).sammler.values()
         if sammler.entry.entry_id == entry.entry_id
-        for ziel in brennstofflauf.ziele_von(sammler.coordinator)
+        for ziel in brennstoffziele(sammler.coordinator)
     ]
     if not lager:
         return None
@@ -55,9 +56,12 @@ def _brennstoff(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | Non
 
 
 async def vorschlaege(
-    hass: HomeAssistant, entry: ConfigEntry, ignoriert: frozenset[str]
+    hass: HomeAssistant, entry: ConfigEntry, felder: Container[str], ignoriert: frozenset[str]
 ) -> list[dict[str, Any]]:
-    """Je passendem Punkt, ob er eingerichtet ist; was der Benutzer ignoriert, fehlt."""
+    """Je passendem Punkt, ob er eingerichtet ist; was der Benutzer ignoriert, fehlt.
+
+    `felder` sind die Kennungen der Seite: Ohne Feld führte „Einrichten“ ins Leere.
+    """
     optionen = entry.options or {}
     coordinators = list(((laufzeitdaten(entry) or {}).get("coordinators") or {}).values())
     verwaltung = verwaltung_holen(hass)
@@ -67,7 +71,7 @@ async def vorschlaege(
     stand: dict[str, bool] = {
         QUELLEN: any(waermequelle.der_anlage(entry, s[CONF_HOST]) for s in systems(entry))
     }
-    if any(strompreis_stand.anlage_von(c) for c in coordinators):
+    if strompreis.CONF_ART in felder and any(map(strompreis_stand.anlage_von, coordinators)):
         stand[STROMPREIS] = strompreis.eingetragen(optionen)
     # Eine Automatik braucht Räume; welche zu einem Heizkreis gehören, erkennt HeatNexus nicht.
     if verwaltung.heizkreise(entry):

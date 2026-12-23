@@ -41,6 +41,17 @@ async def test_strompreis_nur_mit_waermepumpe_oder_hybridmanager(
         assert (await _punkte(hass, hass_ws_client))["strompreis"] is True
 
 
+async def test_strompreis_nur_mit_seinen_feldern(hass, monkeypatch):
+    from custom_components.heatnexus import strompreis_stand
+    from custom_components.heatnexus.einstellungen_vorschlaege import vorschlaege
+
+    monkeypatch.setattr(strompreis_stand, "anlage_von", lambda _: object())
+    eintrag = await _eintrag(hass, PLUS)
+    for felder, erwartet in (({"strompreis_art"}, True), (set(), False)):
+        punkte = await vorschlaege(hass, eintrag, felder, frozenset())
+        assert any(p["punkt"] == "strompreis" for p in punkte) is erwartet
+
+
 @pytest.mark.parametrize("misst", [False, True])
 async def test_aussentemperatur_nur_ohne_eigenen_fuehler(hass, hass_ws_client, monkeypatch, misst):
     from custom_components.heatnexus import einstellungen_vorschlaege
@@ -59,7 +70,7 @@ async def test_eine_anlage_mit_fuehler_wird_erkannt(hass, hass_ws_client):
 
 
 async def test_lieferung_nur_mit_lager_und_bis_zum_ersten_vorrat(hass, hass_ws_client, monkeypatch):
-    from custom_components.heatnexus.befund import brennstofflauf
+    from custom_components.heatnexus import einstellungen_vorschlaege
     from custom_components.heatnexus.befund.archiv import Archiv
     from custom_components.heatnexus.befund.laufzeit import befund_holen
 
@@ -69,7 +80,9 @@ async def test_lieferung_nur_mit_lager_und_bis_zum_ersten_vorrat(hass, hass_ws_c
     befund_holen(hass).sammler["a"] = SimpleNamespace(
         entry=eintrag, coordinator=None, archiv=archiv, anlage_id="a"
     )
-    monkeypatch.setattr(brennstofflauf, "ziele_von", lambda _: [SimpleNamespace(device_id="k")])
+    monkeypatch.setattr(
+        einstellungen_vorschlaege, "brennstoffziele", lambda _: [SimpleNamespace(device_id="k")]
+    )
     assert (await _punkte(hass, hass_ws_client))["brennstoff"] is False
     archiv.lager_setzen("k", {"bestand": 4.0})
     assert (await _punkte(hass, hass_ws_client))["brennstoff"] is True
