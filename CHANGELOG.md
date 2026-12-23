@@ -93,14 +93,18 @@ wenn dort Vorabversionen zugelassen sind.
 **Automatik**
 - „Nur Warmwasser“ schreibt nichts mehr, wenn die Auswahl der Betriebswahl fehlt.
 - „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
+- Adaptive Heizkurve: Bleibt nur ein Thermostat gewählt, senkt sie den Raumsoll höchstens um 1 K.
 
 **Auswertung**
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
+- „Laufzeit“ und „Laufzeit heute“ zählen einen Ausfall der Verbindung nicht mehr mit.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
+- Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
+- Ausschalten am Thermostat beendet auch eine laufende Vorgabe.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
 - Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
@@ -127,12 +131,15 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Wärmepumpe**
 - AeroWIN: Ein Strompreis über dem Höchstwert der Anlage wird auf diesen gekürzt.
+- AeroWIN: Bei gleichem Strompreis zu jeder Stunde gilt der Tag nicht mehr als teuer.
 
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
+- Ein gespeichertes Zeitprogramm erscheint auch, wenn die erste Rückfrage an der Anlage scheitert.
 - Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
+- Zwei schnell aufeinanderfolgende Änderungen kommen in der richtigen Reihenfolge an der Anlage an.
 
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
