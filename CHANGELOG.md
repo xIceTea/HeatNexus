@@ -72,7 +72,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Zurück auf „Für den Alltag“ schaltet Fachparameter ab. Eigene Namen bleiben erhalten.
 
 **Oberfläche**
-- An „−“ und „+“ des Heizkreises steht, wie lange die Änderung gilt.
 - Einstellwerte haben große Tasten „−“ und „+“ links und rechts vom Wert.
 - BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
 - Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
