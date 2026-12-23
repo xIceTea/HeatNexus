@@ -797,6 +797,10 @@ def test_eine_auswahl_nein_ja_startet_und_beendet_die_ladung(abbruch):
     assert "Auswahl Nein/Ja: Ja startet, Nein beendet" in abbruch["faelle"]
 
 
+def test_der_grund_einer_ablehnung_ist_uebersetzt(abbruch):
+    assert "Ablehnung: Grund übersetzt" in abbruch["faelle"]
+
+
 def test_ohne_laufende_ladung_loest_die_taste_aus(abbruch):
     """Die Gegenprobe – sonst ließe sich gar nicht mehr laden."""
     assert "ruhende Anlage: Ladung wird ausgelöst" in abbruch["faelle"]
@@ -891,6 +895,10 @@ def test_beide_werte_werden_vor_dem_ausloesen_geschrieben(dialog):
 
 def test_die_ruhende_befuellung_nennt_ihren_letzten_beginn(dialog):
     assert "letzte Befüllung" in dialog["faelle"]
+
+
+def test_ein_leeres_feld_schreibt_keine_null(dialog):
+    assert "leeres Feld: nichts geschrieben, Fenster offen" in dialog["faelle"]
 
 
 def test_ein_abgebrochener_dialog_schreibt_nichts(dialog):
@@ -2118,6 +2126,15 @@ def test_ein_anliegender_eintrag_im_stoerspeicher_ist_eine_stoerung(durchlauf):
     assert durchlauf["stoerspeicher"]["stoerungImKopf"] is True
 
 
+def test_ohne_verbindung_steht_nicht_keine_stoerung(durchlauf):
+    """Fehlt jeder Gerätezeile der Stand, weiß die Karte nicht, ob eine Störung ansteht."""
+    assert durchlauf["stoerspeicher"]["meldungsstand"] == {
+        "getrennt": "unbekannt",
+        "teils": "ok",
+        "ohneZeilen": "ok",
+    }
+
+
 def test_die_schwerste_anliegende_meldungsart_bestimmt_die_stufe(durchlauf):
     assert durchlauf["stoerspeicher"]["stufen"] == {
         "leer": "ok",
@@ -2481,7 +2498,7 @@ def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
         check=False,
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
-    assert len(json.loads(lauf.stdout)["faelle"]) == 2
+    assert len(json.loads(lauf.stdout)["faelle"]) == 3
 
 
 @pytest.mark.parametrize("fall", ["stabil", "sammelt", "ohneSensor"])

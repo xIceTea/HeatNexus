@@ -128,6 +128,25 @@ const faelle = [];
   faelle.push("zwei Felder: beide Werte geschrieben, dann ausgelöst");
 }
 
+// --- Ein geleertes Feld ist keine 0: Es wird nichts geschrieben, das Fenster bleibt offen ---
+{
+  const { element, taste, gerufen } = panelBauen();
+  taste.ausloesen("click");
+  await abwarten();
+  const zahlen = felder(element);
+  zahlen[1].value = "";
+  knopf(element, "Ja, ausführen").ausloesen("click");
+  await abwarten();
+  if (gerufen.length) throw new Error(`leeres Feld rief ${JSON.stringify(gerufen)}`);
+  if (felder(element).length !== 2) throw new Error("das Fenster schloss sich trotz leerem Feld");
+
+  zahlen[1].value = "120";
+  knopf(element, "Ja, ausführen").ausloesen("click");
+  await abwarten();
+  if (gerufen.filter((ruf) => ruf.dienst === "set_value").length !== 2) throw new Error("nach dem Ausfüllen fehlt ein Wert");
+  faelle.push("leeres Feld: nichts geschrieben, Fenster offen");
+}
+
 // --- Abbrechen schreibt nichts ---------------------------------------------
 {
   const { element, taste, gerufen } = panelBauen();

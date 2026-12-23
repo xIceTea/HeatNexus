@@ -36,6 +36,10 @@ export const STUFEN = {
     symbol: "mdi:shield-check-outline", farbe: "gut", haupt: "Keine Störung", neben: "Alles läuft.",
     abzeichen: "Anlage in Ordnung", abzeichenSymbol: "mdi:check-circle-outline",
   },
+  unbekannt: {
+    symbol: "mdi:shield-off-outline", farbe: "", haupt: "Kein Meldungsstand", neben: "Die Steuerung liefert gerade keine Meldungen.",
+    abzeichen: "Kein Meldungsstand", abzeichenSymbol: "mdi:shield-off-outline",
+  },
   info: {
     symbol: "mdi:information-outline", farbe: "info-farbe", haupt: "Info-Meldung anliegend",
     neben: "Ein Hinweis ohne Handlungsbedarf.",
@@ -192,7 +196,7 @@ export const UebersichtMixin = (Basis) =>
       abzeichen.lastChild.textContent = this._t(STUFEN[stufe].abzeichen);
       abzeichen.firstChild.setAttribute("icon", STUFEN[stufe].abzeichenSymbol);
       // „Anlage in Ordnung“ nur, wenn auch der Kessel nichts Besonderes meldet.
-      abzeichen.style.display = stufe === "ok" && zustand ? "none" : "";
+      abzeichen.style.display = ["ok", "unbekannt"].includes(stufe) && zustand ? "none" : "";
       sonder.style.display = zustand ? "" : "none";
       if (zustand) {
         sonder.lastChild.textContent = zustand.uebersetzen ? this._t(zustand.text) : zustand.text;
@@ -1217,11 +1221,11 @@ export const UebersichtMixin = (Basis) =>
     const wahlWirkt = !!ziel && !(steht && steht.state === ziel);
 
     if (!ausloeser && !eintrag.betriebswahl) {
-      this._abgelehnt(taste, rueckmeldung, "keine Betriebswahl gefunden");
+      this._abgelehnt(taste, rueckmeldung, this._t("keine Betriebswahl gefunden"));
       return;
     }
     if (!ausloeser && !wahlWirkt) {
-      this._abgelehnt(taste, rueckmeldung, "kein Programm in der Betriebswahl");
+      this._abgelehnt(taste, rueckmeldung, this._t("kein Programm in der Betriebswahl"));
       return;
     }
     taste.disabled = true;

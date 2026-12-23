@@ -115,6 +115,7 @@ async def test_im_schongang_am_touch_kommt_der_alarmcode_aus_dem_stoerspeicher(m
 
     async def stoerspeicher(_meldungen=None):
         client.stoerspeicher_vorhanden = True
+        client._stoerspeicher = eintraege
         return eintraege
 
     gelesen: list[str] = []
@@ -148,6 +149,7 @@ async def test_im_schongang_am_touch_kommt_der_alarmcode_aus_dem_stoerspeicher(m
 def _stoerspeicher_mit(monkeypatch, client, eintraege: list[dict]) -> None:
     async def stoerspeicher(_meldungen=None):
         client.stoerspeicher_vorhanden = True
+        client._stoerspeicher = eintraege
         return eintraege
 
     monkeypatch.setattr(client, "_fetch_stoerspeicher", stoerspeicher)

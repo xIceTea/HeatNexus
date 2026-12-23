@@ -96,8 +96,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Adaptive Heizkurve: Bleibt nur ein Thermostat gewählt, senkt sie den Raumsoll höchstens um 1 K.
 
 **Auswertung**
+- Nach einem Ladefehler bleiben die Kacheln stehen, und der Stand lädt kurz darauf neu.
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
 - „Laufzeit“ und „Laufzeit heute“ zählen einen Ausfall der Verbindung nicht mehr mit.
+- Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
 
@@ -112,6 +114,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
 - Ausschalten am Thermostat beendet auch eine laufende Vorgabe.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+- Die Anordnung bleibt gespeichert, wenn sich zwei Reiter kurz nacheinander ändern.
 - Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
@@ -121,6 +124,15 @@ wenn dort Vorabversionen zugelassen sind.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 - Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
 - Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
+- Dashboard: Der Karteneditor behält die Reihenfolge von Anlagenwerten und eigenen Sensoren.
+- Dashboard: Eine neue Schaubild-Karte bleibt nach dem Bearbeiten bei der ersten Anlage.
+- Dashboard: Die Kartenformulare stehen auch auf Englisch und Niederländisch.
+- Ein geleertes Zahlenfeld schreibt keine 0 mehr an die Anlage.
+- Lehnt die Anlage eine Zahl ab, zeigt das Feld gleich wieder den gültigen Wert.
+- Der Grund, warum sich eine Ladung nicht abbrechen lässt, steht in der gewählten Sprache.
+- Dashboard: Das Schaubild bleibt bei einem Ladefehler stehen und lädt kurz darauf neu.
+- „Meldungen“ zeigt ohne Verbindung zur Steuerung nicht mehr „Keine Störung“.
+- Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
 
 **Kessel**
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).
@@ -141,14 +153,21 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
+- InfoWIN Touch: Ein Ausfall der Weboberfläche fällt auch auf, wenn Modbus TCP weiter antwortet.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
 - Ein gespeichertes Zeitprogramm erscheint auch, wenn die erste Rückfrage an der Anlage scheitert.
+- Geänderte Werte und Zeitprogramme springen nicht mehr zurück, wenn gerade ein Abruf läuft.
+- Eine zurückgesetzte Störung erscheint nicht erneut, wenn gerade ein Abruf läuft.
 - Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 - Zwei schnell aufeinanderfolgende Änderungen kommen in der richtigen Reihenfolge an der Anlage an.
 
+**Diagnose**
+- Der Diagnose-Export nennt keine Personen aus der Automatik mehr.
+
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
+- „Löschen“ entfernt nur die Entitäten, die der Dialog aufgelistet hat.
 
 **Sonde**
 - Die Sonde schwärzt auch private IP-Adressen und MAC-Adressen anderer Geräte im Freitext.
