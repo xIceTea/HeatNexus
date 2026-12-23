@@ -251,6 +251,7 @@
           "marken": "Show labels in the interface",
           "marken_status": "Put these labels into the system status",
           "stromtarif": "Supply electricity prices to the Energy Pilot (preview)",
+          "wp_stromzaehler": "Electricity meter of the heat pump",
           "stromtarif_quelle": "Price entity"
         },
         "data_description": {
@@ -278,6 +279,7 @@
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
           "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected.",
           "stromtarif": "Requires \"Activate Energy Pilot\" set to \"Yes\". \"Select mode Energy Pilot\" must be set to \"Variable electricity tariffs\" or \"PV surplus and variable electricity tariffs\". Every minute HeatNexus writes the price of the current hour, the price category and the daily minimum. Unchecked, HeatNexus writes nothing.",
+          "wp_stromzaehler": "Counts the electricity of the heat pump. Without a meter, HeatNexus calculates it from heat quantity and COP.",
           "stromtarif_quelle": "Preferably the market price, for example from EPEX Spot. The entity needs the attribute \"data\" with the prices of the whole day.",
           "abruf": "On this controller, “Automatic” means: Standard. In standard mode HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. A value set in Home Assistant is read back right away. Gentle mode needs about {ersparnis} % fewer requests.",
           "abruf_ohne_ersparnis": "On this controller, “Automatic” means: Standard. In standard mode HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. A value set in Home Assistant is read back right away.",
@@ -321,6 +323,7 @@
           "marken": "Show labels in the interface",
           "marken_status": "Put these labels into the system status",
           "stromtarif": "Supply electricity prices to the Energy Pilot (preview)",
+          "wp_stromzaehler": "Electricity meter of the heat pump",
           "stromtarif_quelle": "Price entity"
         },
         "data_description": {
@@ -348,6 +351,7 @@
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
           "marken_status": "Values of these labels appear in the system status instead of their own card. Only labels shown above can be selected.",
           "stromtarif": "Requires \"Activate Energy Pilot\" set to \"Yes\". \"Select mode Energy Pilot\" must be set to \"Variable electricity tariffs\" or \"PV surplus and variable electricity tariffs\". Every minute HeatNexus writes the price of the current hour, the price category and the daily minimum. Unchecked, HeatNexus writes nothing.",
+          "wp_stromzaehler": "Counts the electricity of the heat pump. Without a meter, HeatNexus calculates it from heat quantity and COP.",
           "stromtarif_quelle": "Preferably the market price, for example from EPEX Spot. The entity needs the attribute \"data\" with the prices of the whole day.",
           "abruf": "On this controller, “Automatic” means: Standard. In standard mode HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. A value set in Home Assistant is read back right away. Gentle mode needs about {ersparnis} % fewer requests.",
           "abruf_ohne_ersparnis": "On this controller, “Automatic” means: Standard. In standard mode HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. A value set in Home Assistant is read back right away.",

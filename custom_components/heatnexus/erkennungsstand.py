@@ -36,6 +36,7 @@ from .const import (
     CONF_PROFIL,
     CONF_SYSTEMS,
     CONF_UPDATE_INTERVAL,
+    CONF_WP_STROMZAEHLER,
     CONF_WRITABLE_ADVANCED,
     CONF_ZEITWERTE,
     CONF_ZUSATZWERTE,
@@ -61,9 +62,11 @@ def systems(entry: ConfigEntry) -> list[dict]:
     return list(entry.data.get(CONF_SYSTEMS, []))
 
 
-# Optionen, die allein das Schaubild betreffen: Sie ändern keine Entität und
+# Optionen, die allein Schaubild und Heizkosten betreffen: Sie ändern keine Entität und
 # keinen Abruf, also braucht ihre Änderung kein Neuladen.
-NUR_ANZEIGE_OPTIONEN = frozenset({CONF_KESSELART, CONF_KESSELWERT, CONF_MODULPUMPE})
+NUR_ANZEIGE_OPTIONEN = frozenset(
+    {CONF_KESSELART, CONF_KESSELWERT, CONF_MODULPUMPE, CONF_WP_STROMZAEHLER}
+)
 # Die Laufzeit des Zugriffsprotokolls ändert nur den Abstand; das Budget übernimmt sie im Lauf.
 NUR_LAUFZEIT_OPTIONEN = frozenset({CONF_LAUFZEIT})
 # Eco, Comfort, Strompreis und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.

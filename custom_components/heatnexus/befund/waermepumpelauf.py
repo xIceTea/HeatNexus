@@ -107,7 +107,8 @@ def _kwh(coordinator: Any, z: WpZiel, adresse: str | None) -> float | None:
     return round(wert * waermepumpe.faktor((z.einheit or {}).get(adresse)), 3)
 
 
-def _zaehler(coordinator: Any, z: WpZiel) -> dict[str, float | None]:
+def zaehler(coordinator: Any, z: WpZiel) -> dict[str, float | None]:
+    """Die Zählerstände der Arbeitszahl; an fctType 27 in kWh."""
     if z.fct_type == 7:
         return {n: get_oid_value(coordinator, a, z.prefix) for n, a in TAGESZAEHLER.items()}
     return {
@@ -175,7 +176,7 @@ def messen(
         )
         gezaehlt = waermepumpe.zaehlt(z.fct_type, probe, ww_vorher.get(z.prefix))
         tage = waermepumpe.sammeln(
-            archiv.wp_tage(z.prefix), zeit, z.fct_type, probe, gezaehlt, _zaehler(coordinator, z)
+            archiv.wp_tage(z.prefix), zeit, z.fct_type, probe, gezaehlt, zaehler(coordinator, z)
         )
         archiv.wp_setzen(z.prefix, tage)
         _dauerbetrieb(coordinator, archiv, z, zeit, probe)

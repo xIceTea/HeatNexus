@@ -357,6 +357,9 @@ class Archiv:
         self.wp: dict[str, dict[str, dict[str, Any]]] = {}
         # Je Wärmepumpe der Stand der laufenden Messungen; die Logik steht in `waermepumpe_grenzen.py`.
         self.wp_lauf: dict[str, dict[str, dict[str, Any]]] = {}
+        # Je Erzeuger und Tag Wärme und Kosten, dazu der letzte Zählerstand; die Logik steht in `heizkosten.py`.
+        self.kosten: dict[str, dict[str, dict[str, Any]]] = {}
+        self.kosten_stand: dict[str, dict[str, float]] = {}
         # Je Kessel und Tag die Brennerläufe `[Beginn, Minuten, Mindestlaufzeit, Merkmale]`, das letzte
         # Feld nur mit Inhalt; `lauf_offen` der laufende. Die Logik steht in `kessellauf.py`.
         self.kessellauf: dict[str, dict[str, dict[str, Any]]] = {}
@@ -391,6 +394,7 @@ class Archiv:
             "brennstoff",
             "wp",
             "wp_lauf",
+            "kosten",
             "kessellauf",
             "kesselzaehler",
         ):
@@ -404,6 +408,7 @@ class Archiv:
         archiv.meldungen = _meldungen(roh.get("meldungen"))
         seit = roh.get("meldungen_seit")
         archiv.meldungen_seit = seit if isinstance(seit, str) else None
+        archiv.kosten_stand = _zahlen_je(roh.get("kosten_stand"))
         codes = roh.get("alarmcodes")
         if isinstance(codes, dict):
             archiv.alarmcodes = {str(k): c for k, c in codes.items() if _ganzzahl(c)}
@@ -450,6 +455,8 @@ class Archiv:
             "brennstoff": self.brennstoff,
             "wp": self.wp,
             "wp_lauf": self.wp_lauf,
+            "kosten": self.kosten,
+            "kosten_stand": self.kosten_stand,
             "kessellauf": self.kessellauf,
             "kesselzaehler": self.kesselzaehler,
             "laeufe_offen": self.lauf_offen,
@@ -745,6 +752,10 @@ class Archiv:
     def wp_lauf_setzen(self, kennung: str, lauf: dict[str, dict[str, Any]]) -> None:
         self.wp_lauf[kennung] = {teil: dict(v) for teil, v in lauf.items()}
 
+    def kosten_tage(self, kennung: str) -> dict[str, dict[str, Any]]:
+        """Je Tag Wärme und Kosten eines Erzeugers, als Kopie."""
+        return {tag: dict(v) for tag, v in self.kosten.get(kennung, {}).items()}
+
     def kuerzen(self, heute: date) -> None:
         """Stunden älter als 60 Tage und Tage älter als 400 Tage entfernen."""
         grenze_s = (heute - timedelta(days=STUNDEN_TAGE)).isoformat()
@@ -752,7 +763,7 @@ class Archiv:
         for quelle in (self.stunden_hk, self.stunden_k):
             for kennung, eintraege in quelle.items():
                 quelle[kennung] = {k: v for k, v in eintraege.items() if k[:10] >= grenze_s}
-        je_tag = (self.tage_hk, self.tage_k, self.abgas, self.wp)
+        je_tag = (self.tage_hk, self.tage_k, self.abgas, self.wp, self.kosten)
         for quelle in (*je_tag, self.kessellauf, self.kesselzaehler):
             for kennung, eintraege in quelle.items():
                 quelle[kennung] = {d: v for d, v in eintraege.items() if d >= grenze_t}
@@ -761,6 +772,17 @@ class Archiv:
         for eintrag in self.brennstoff.values():
             if "zaehler" in eintrag:
                 eintrag["zaehler"] = {d: v for d, v in eintrag["zaehler"].items() if d >= grenze_t}
+
+
+def _zahlen_je(roh: Any) -> dict[str, dict[str, float]]:
+    """Je Kennung nur die Zahlen; alles andere verwerfen."""
+    if not isinstance(roh, dict):
+        return {}
+    return {
+        str(k): {str(n): float(w) for n, w in v.items() if isinstance(w, int | float)}
+        for k, v in roh.items()
+        if isinstance(v, dict)
+    }
 
 
 def _ganzzahl(wert: Any) -> bool:

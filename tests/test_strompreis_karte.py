@@ -162,8 +162,8 @@ async def test_ein_fester_preis_hat_keine_stunden_und_vergleicht_mit_dem_tarif(h
 async def test_eine_entitaet_ohne_zustand_ergibt_einen_kennwert_ohne_wert(hass):
     from custom_components.heatnexus import strompreis_stand
 
-    abschnitt = strompreis_stand.abschnitt(_stand(hass, _anlage(27)))
-    assert abschnitt["befunde"][0]["wert"] is None
+    befund = strompreis_stand.befund(_stand(hass, _anlage(27)))
+    assert (befund["wert"], befund["grund"]) == (None, "preis")
     hass.states.async_set("sensor.boerse", "unavailable", {"unit_of_measurement": "ct/kWh"})
     assert _stand(hass, _anlage(27))["jetzt"] is None
 
