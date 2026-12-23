@@ -455,13 +455,14 @@ def abwesend() -> dict:
 
 
 def _rendern(vorlage: str, zustaende: dict | None = None, **werte) -> str:
-    """Eine Vorlage rendern; `is_state` liest aus `zustaende`."""
+    """Eine Vorlage rendern; `is_state` und `states` lesen aus `zustaende`."""
     from jinja2 import Environment
 
     umgebung = Environment()
     umgebung.tests["is_state"] = lambda entitaet, zustand: (
         (zustaende or {}).get(entitaet) == zustand
     )
+    werte.setdefault("states", (zustaende or {}).get)
     return umgebung.from_string(vorlage).render(**werte).strip()
 
 
@@ -505,9 +506,19 @@ def test_abwesend_wartet_auch_auf_eine_schon_erfolgte_rueckkehr(abwesend):
     """Ein Warten auf den Zustandswechsel verpasste eine Rückkehr während des Absenkens."""
     (warten,) = [a for a in abwesend["actions"] if "wait_template" in a]
     personen = ["person.a", "person.b"]
-    da = _rendern(warten["wait_template"], {"person.b": "home"}, anwesende=personen)
-    weg = _rendern(warten["wait_template"], {"person.b": "not_home"}, anwesende=personen)
+    werte = {"anwesende": personen, "heizkreis": "climate.hk"}
+    kreis = {"climate.hk": "heat"}
+    da = _rendern(warten["wait_template"], {"person.b": "home", **kreis}, **werte)
+    weg = _rendern(warten["wait_template"], {"person.b": "not_home", **kreis}, **werte)
     assert (da, weg) == ("True", "False")
+
+
+def test_abwesend_stellt_erst_mit_verbindung_zurueck(abwesend):
+    """Ein Thermostat ohne Zustand nennt keine Betriebsart; der Kreis bliebe sonst abgesenkt."""
+    (warten,) = [a for a in abwesend["actions"] if "wait_template" in a]
+    ohne = {"person.a": "home", "climate.hk": "unavailable"}
+    werte = {"anwesende": ["person.a"], "heizkreis": "climate.hk"}
+    assert _rendern(warten["wait_template"], ohne, **werte) == "False"
 
 
 @pytest.mark.parametrize(("jetzt", "stellt_zurueck"), [("5", True), ("4", False), ("0", False)])
