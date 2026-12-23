@@ -106,7 +106,7 @@ async function seite({ antwort = daten(steuerung("Haus 1", "192.0.2.10"), steuer
     text: () => baum.querySelector(".es-seite").textContent,
     bei: (kennung) => baum.querySelectorAll("[data-feld]").find((k) => k.dataset.feld === kennung),
     taste: (text) => baum.querySelectorAll("button").find((k) => k.textContent === text),
-    zeilen: () => baum.querySelectorAll(".es-listenzeile"),
+    zeilen: () => baum.querySelectorAll(".es-listenzeile").filter((k) => !k.classList.contains("es-tun")),
     gespeichert: () => gerufen.filter((n) => n.type === "heatnexus/einstellungen/speichern" && !n.nur_pruefen),
     kennungen: () => baum.querySelectorAll(".es-name").map((k) => k.textContent),
     druecken: async (knoten) => {

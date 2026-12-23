@@ -138,6 +138,7 @@ AKZENT_ERLAUBT = {
     ".taste.an",
     ".eb-oeffnen",
     ".ab-link",
+    ".es-listenzeile.es-tun ha-icon",
     # Laufendes
     ".automatik-korrekturmarke.wirkt",
     ".rueckmeldung.laeuft",

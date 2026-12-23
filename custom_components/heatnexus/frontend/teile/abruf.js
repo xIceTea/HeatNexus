@@ -47,8 +47,6 @@ const T_FAELLIG = t("Neustart fällig");
 const T_DRINGEND_KURZ = t("Neustart dringend");
 
 const REPARATUREN = "/config/repairs";
-/** Der Eintrag unter „Geräte & Dienste“. */
-export const eintragSeite = (eintrag) => `/config/integrations/integration/heatnexus#config_entry=${encodeURIComponent(eintrag)}`;
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);

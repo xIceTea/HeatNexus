@@ -64,7 +64,8 @@ def hinweis_kennung(entry: ConfigEntry, host: str) -> str:
     return f"{HINWEIS}_{entry.entry_id}_{host}"
 
 
-def _ablage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> Store:
+def tagesablage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> Store:
+    """Der Speicher mit den Tageslisten einer Anlage."""
     return Store(hass, STORE_VERSION, f"{DOMAIN}.stromtarif_{entry.entry_id}_{host}")
 
 
@@ -81,7 +82,7 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         if host in laeufe or coordinator is None or not (quelle := einstellung(entry, host)):
             continue
         client = coordinator.client
-        ablage = _ablage(hass, entry, host)
+        ablage = tagesablage(hass, entry, host)
         gespeichert = await ablage.async_load() or {}
         lieferung = Lieferung(client, dt_util.get_default_time_zone(), gespeichert.get("tage"))
         client.stromtarif = lieferung
@@ -231,4 +232,4 @@ def nur_stromtarif_geaendert(alt: dict[str, Any], neu: dict[str, Any]) -> set[st
 async def entfernen(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Gespeicherte Tageslisten des Eintrags löschen."""
     for system in systems(entry):
-        await _ablage(hass, entry, system[CONF_HOST]).async_remove()
+        await tagesablage(hass, entry, system[CONF_HOST]).async_remove()

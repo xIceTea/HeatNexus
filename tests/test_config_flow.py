@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import pytest
 
 from .conftest import requires_ha
@@ -677,6 +679,7 @@ def _optionen_mit(flow, monkeypatch, systeme, geschrieben):
 
     eintrag = SimpleNamespace(
         entry_id="e1",
+        unique_id="k-a",
         data={CONF_SYSTEMS: systeme},
         options={A: {"levels": ["info", "operate"], "marken": ["x"]}, "sprache": "de"},
         runtime_data={},
@@ -694,6 +697,8 @@ def _optionen_mit(flow, monkeypatch, systeme, geschrieben):
         "async_abort",
         lambda _self, *, reason, description_placeholders=None: {"type": "abort", "reason": reason},
     )
+    # Ohne laufendes Home Assistant gibt es keine Ablage zum Aufräumen.
+    monkeypatch.setattr(flow.steuerungen, "_reste_entfernen", AsyncMock())
     return optionen
 
 
@@ -891,7 +896,7 @@ async def test_das_entfernen_nennt_die_folgen_und_verlangt_den_haken(flow, monke
     monkeypatch.setattr(
         flow.steuerungen,
         "folgen",
-        lambda _hass, _eintrag, host: Folgen(3, ["Heizkreis 1"], ["Solaranlage"]),
+        AsyncMock(return_value=Folgen(3, ["Heizkreis 1"], ["Solaranlage"])),
     )
 
     async def entfernen(_hass, _eintrag, host):
@@ -1219,7 +1224,7 @@ async def test_ohne_automatik_kuendigt_das_entfernen_keine_ruecknahme_an(flow, m
     optionen = _optionen_mit(
         flow, monkeypatch, [{"host": A, "label": "Kesselhaus"}, {"host": B, "label": "Stall"}], {}
     )
-    monkeypatch.setattr(flow.steuerungen, "folgen", lambda *_a: Folgen(3, [], []))
+    monkeypatch.setattr(flow.steuerungen, "folgen", AsyncMock(return_value=Folgen(3, [], [])))
 
     await optionen.async_step_steuerung_entfernen()
     frage = await optionen.async_step_steuerung_entfernen({"host": B})
