@@ -1539,7 +1539,7 @@
         },
         "weekdays": {
           "name": "Weekdagen",
-          "description": "Weekdagen voor de schakelpunten (Mo Tu We Th Fr Sa Su of Mo Di Mi Do Fr Sa So). Standaard: dagelijks."
+          "description": "Weekdagen voor de schakelpunten (Mo Tu We Th Fr Sa Su of Mo Di Mi Do Fr Sa So). De overige dagen blijven ongewijzigd. Standaard: dagelijks."
         },
         "blocks": {
           "name": "Blokken (geavanceerd)",

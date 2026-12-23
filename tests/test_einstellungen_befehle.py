@@ -450,7 +450,11 @@ async def test_die_texte_der_ablaeufe_sind_vollstaendig(hass, sprache):
 
 async def _webserver(hass):
     from homeassistant.setup import async_setup_component
+    from pytest_homeassistant_custom_component.common import mock_component
 
+    # Sonst richtet der Ablauf sie erst ein, wenn der Server schon läuft und keine Wege mehr annimmt.
+    for teil in ("frontend", "lovelace", "repairs", "websocket_api"):
+        mock_component(hass, teil)
     assert await async_setup_component(hass, "http", {})
     assert await async_setup_component(hass, "config", {})
 

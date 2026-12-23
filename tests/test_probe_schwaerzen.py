@@ -373,6 +373,8 @@ def test_adressen_nach_einem_umbruch_in_json_werden_geschwaerzt(probe_modul, tmp
         "0.10.5.0",
         "06:00-08:00-12:00",
         "2026-12-23-02-41-36",
+        "12:30:05",
+        "Start 20:15:30, Ende 23:59:59:",
     ],
 )
 def test_versionen_und_zeiten_bleiben_stehen(probe_modul, tmp_path, text):
@@ -381,3 +383,124 @@ def test_versionen_und_zeiten_bleiben_stehen(probe_modul, tmp_path, text):
 
     assert probe_modul.schwaerzen([datei], [], None) == []
     assert datei.read_text(encoding="utf-8") == text
+
+
+def test_seriennummer_des_geraets_wird_geschwaerzt(probe_modul, tmp_path):
+    menus = {"functions": [{"datapoints": {"/1/60/0/39/116/0": {"value": "05551234567890123"}}}]}
+    datei = tmp_path / "anlage_menus.json"
+    datei.write_text(json.dumps(menus), encoding="utf-8")
+
+    probe_modul.schwaerzen([datei], [], menus)
+
+    assert "05551234567890123" not in datei.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("text", "erwartet"),
+    [
+        ('{"ipv6": "2001:db8:77:1:223:43ff:feaa:bbcc"}', '{"ipv6": "<ip>"}'),
+        ("Antwort von [2001:db8::17]:80", "Antwort von [<ip>]:80"),
+        ("Nachbar fe80::223:43ff:feaa:bbcc: aus", "Nachbar <ip>: aus"),
+        ("Netz fd12:3456::/48", "Netz <ip>/48"),
+    ],
+)
+def test_ipv6_adressen_werden_geschwaerzt(probe_modul, tmp_path, text, erwartet):
+    datei = tmp_path / "anlage_endpunkte.json"
+    datei.write_text(text, encoding="utf-8")
+
+    probe_modul.schwaerzen([datei], [], None)
+
+    assert datei.read_text(encoding="utf-8") == erwartet
+
+
+@pytest.mark.parametrize("wert", ["--:--:--:--:--:--", "------"])
+def test_eine_mac_nur_aus_strichen_ist_keine_kennung(probe_modul, tmp_path, wert):
+    menus = {"functions": [{"datapoints": {"/1/60/0/39/112/0": {"value": wert}}}]}
+    datei = tmp_path / "anlage_menus.json"
+    datei.write_text(json.dumps(menus), encoding="utf-8")
+
+    probe_modul.schwaerzen([datei], [], menus)
+
+    assert json.loads(datei.read_text(encoding="utf-8")) == menus
+
+
+def test_die_messung_des_stapelabrufs_nennt_keine_seriennummer(probe_modul, tmp_path):
+    """Dort steht die Adresse als Schlüssel über dem Wert, nicht als Feld daneben."""
+    datei = tmp_path / "anlage_stapel.json"
+    werte = {"/1/60/0/39/115/0": "0123456789012345678", "/1/60/0/0/7/0": "61.5"}
+    datei.write_text(json.dumps({"einzeln": werte, "stapel": werte}), encoding="utf-8")
+
+    probe_modul.schwaerzen([datei], [], None)
+
+    inhalt = json.loads(datei.read_text(encoding="utf-8"))
+    erwartet = {"/1/60/0/39/115/0": "<seriennummer>", "/1/60/0/0/7/0": "61.5"}
+    assert inhalt == {"einzeln": erwartet, "stapel": erwartet}
+
+
+def test_eine_gekuerzte_liste_behaelt_ganze_eintraege(probe_modul):
+    knoten = [{"nodeId": n, "neuronId": f"0702bb11{n:04x}"} for n in range(200)]
+
+    kurz = probe_modul._gekuerzt(knoten)
+
+    assert kurz["gekuerzt"] and len(json.dumps(kurz["anfang"])) <= probe_modul.ENDPUNKT_INHALT_MAX
+    assert kurz["anfang"] == knoten[: len(kurz["anfang"])] != []
+
+
+def test_gekuerzter_text_in_einem_aelteren_abzug_wird_geschwaerzt(probe_modul, tmp_path):
+    """Maskierte Anführungszeichen, und das letzte Feld endet mitten in der Kennung."""
+    liste = json.dumps([{"neuronId": "0702bb110064"}, {"neuronId": "0702bb110065"}])
+    datei = tmp_path / "anlage_endpunkte.json"
+    datei.write_text(json.dumps({"anfang": liste[:-6]}), encoding="utf-8")
+
+    probe_modul.schwaerzen([datei], [], None)
+
+    anfang = json.loads(datei.read_text(encoding="utf-8"))["anfang"]
+    assert anfang == '[{"neuronId": "SN1-1"}, {"neuronId": "<knoten>'
+
+
+def test_eine_abgeschnittene_seriennummer_im_protokoll_verschwindet(probe_modul, tmp_path):
+    protokoll = tmp_path / "sonde.log"
+    protokoll.write_text('{"device": "MB6640", "serialnumber": "987654\nweiter\n', "utf-8")
+
+    probe_modul.schwaerzen([protokoll], [], None)
+
+    assert protokoll.read_text(encoding="utf-8") == (
+        '{"device": "MB6640", "serialnumber": "<seriennummer>\nweiter\n'
+    )
+
+
+@pytest.mark.parametrize("trenner", ["\\", "\\\\"])
+def test_ein_pfad_nennt_den_benutzer_nicht(probe_modul, tmp_path, trenner):
+    datei = tmp_path / "anlage_bericht.md"
+    pfad = trenner.join(["C:", "Users", "Max Mustermann", "probe", "x.json"])
+    datei.write_text(f"PermissionError: '{pfad}'\n", encoding="utf-8")
+
+    probe_modul.schwaerzen([datei], [], None)
+
+    assert datei.read_text(encoding="utf-8") == (
+        "PermissionError: '"
+        + trenner.join(["C:", "Users", "<benutzer>", "probe", "x.json"])
+        + "'\n"
+    )
+
+
+def test_eine_gesperrte_datei_haelt_das_schwaerzen_nicht_auf(
+    probe_modul, tmp_path, monkeypatch, capsys
+):
+    gesperrt, frei = tmp_path / "anlage_datenpunkte.csv", tmp_path / "anlage_bericht.md"
+    for datei in (gesperrt, frei):
+        datei.write_text("Knoten 0702bb00a1b2\n", encoding="utf-8")
+    schreiben = Path.write_bytes
+
+    def write_bytes(pfad, inhalt):
+        if pfad == gesperrt:
+            raise PermissionError(13, "Permission denied", str(pfad))
+        return schreiben(pfad, inhalt)
+
+    monkeypatch.setattr(Path, "write_bytes", write_bytes)
+    monkeypatch.setattr(probe_modul, "SPRACHE", "de")
+
+    assert probe_modul.schwaerzen([gesperrt, frei], STRUKTUR, None) == [frei]
+    assert (
+        "anlage_datenpunkte.csv ist in einem anderen Programm geöffnet" in capsys.readouterr().out
+    )
