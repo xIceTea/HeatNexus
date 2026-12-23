@@ -939,6 +939,7 @@ bilanz.bezeichnung = bezeichnung;
 states["select.betriebswahl"].state = "Programm 1";
 const beschriftetesFeld = flaeche._auswahlFeld("Betriebswahl", "select.betriebswahl", null, null);
 flaeche._aktualisieren();
+bilanz.auswahlName = beschriftetesFeld.querySelector("select").getAttribute("aria-label");
 bilanz.optionen = beschriftetesFeld
   .querySelector("select")
   .children.map((knoten) => ({ wert: knoten.value, text: String(knoten.textContent) }));

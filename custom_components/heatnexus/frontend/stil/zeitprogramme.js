@@ -109,9 +109,10 @@ export const ZEITPROGRAMME = `
     .zp-reiter button { flex: 1 1 auto; padding: 7px 5px; gap: 5px; }
   }
   .zp-zeilen { display: flex; flex-direction: column; }
-  .zp-zeile { display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; border-radius: var(--hn-radius-taste); cursor: pointer; }
+  .zp-zeile { display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; border-radius: var(--hn-radius-taste); }
+  .zp-zeile[role="button"] { cursor: pointer; }
   .zp-zeile + .zp-zeile { border-top: 1px solid var(--hn-linie); }
-  .zp-zeile:hover { background: color-mix(in srgb, var(--hn-flaeche) 60%, transparent); }
+  .zp-zeile[role="button"]:hover { background: color-mix(in srgb, var(--hn-flaeche) 60%, transparent); }
   .zp-zeile:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-tagname { font-size: var(--hn-schrift-13); font-weight: 600; white-space: nowrap; }
   /* Der Wert vom Vortag, der eine Zeile vom Rest ihres Blocks trennt; leise direkt unter dem Tag. */
