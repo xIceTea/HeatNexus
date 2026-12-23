@@ -122,8 +122,8 @@ def dashboard_als_yaml(hass: HomeAssistant) -> str:
 # Das mitgelieferte Dashboard entsteht bei jedem Öffnen neu; Home Assistant
 # sperrt Editor und Rohkonfiguration deshalb. Wer es abwandeln will, holt sich
 # hier den Text und legt damit ein eigenes Dashboard an.
-@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/dashboard_yaml"})
+@websocket_api.require_admin
 @callback
 def _ws_dashboard_yaml(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Das erzeugte Dashboard als Text zum Kopieren."""
