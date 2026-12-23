@@ -212,10 +212,12 @@ Kachel nennt unter der Spur den Zeitraum; „Brennerläufe“ ist von Anfang an 
 
 ### Strompreis und Heizkosten
 
-Beide Karten stehen unter „Strom“, sobald ein [Strompreis](#strompreis) eingetragen
-ist.
+Beide Karten stehen an Anlagen mit Wärmepumpe oder Hybridmanager unter „Strom“ und brauchen
+einen eingetragenen [Strompreis](#strompreis). „Heizkosten“ erscheint, sobald die ersten Werte
+gezählt sind. „Strompreis“ erscheint an einer Wärmepumpe ohne Hybridmanager nur mit einem Preis aus
+einer Entität, am Hybridmanager auch mit einem festen Preis.
 
-**Strompreis** zeigt den Endpreis je Stunde für heute und morgen. An einer Wärmepumpe sind günstige
+**Strompreis** zeigt den Endpreis, bei einem Preis aus einer Entität je Stunde für heute und morgen. An einer Wärmepumpe sind günstige
 und teure Stunden gefärbt, dazu steht das nächste günstige Fenster. An einem Hybridmanager zeigt die
 Karte den Preis, bis zu dem Strom günstiger heizt als Pellets. Weitere Tage erscheinen als Prognose,
 wenn die Quelle sie liefert.

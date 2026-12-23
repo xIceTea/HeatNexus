@@ -453,8 +453,8 @@ Oberfläche und lässt sich wie jede andere Entität in Automationen verwenden.
 
 An einer Wärmepumpe oder einem Hybridmanager rechnet HeatNexus mit deinem Strompreis. Trage
 ihn in den Einstellungen unter „Strompreis“ ein, als festen Preis oder als Entität. Er gilt für
-alle Anlagen, und die Karten [Strompreis und Heizkosten](#strompreis-und-heizkosten) erscheinen
-in der Auswertung.
+alle Anlagen. Welche Karten damit in der Auswertung erscheinen, steht unter
+[Strompreis und Heizkosten](#strompreis-und-heizkosten).
 
 Für einen Preis, der sich stündlich ändert, eignen sich diese Quellen:
 
