@@ -8,7 +8,7 @@ from itertools import pairwise
 from typing import Any
 
 from ..geraete import BEFUND
-from . import abgas, form, kessel
+from . import abgas, form, kessel, lagerprognose
 from .pflege import JAHR_MIN_TAGE, VORSCHAU_TAGE, datum_vorschau
 
 EINHEIT = {"pellets": "t", "hackgut": "Srm", "scheitholz": "Rm"}
@@ -447,7 +447,40 @@ def _lagerraum_mit_wirkung(
     }
 
 
-def befund(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> form.Befund:
+def _nach_temperatur(
+    datum: date | None,
+    vorrat: float,
+    verbrauch: dict[str, float],
+    at_je_tag: dict[str, float],
+    heute: date,
+) -> tuple[date | None, dict[str, Any]]:
+    """Das frühere aus dem bisherigen Datum und der Kennlinie, dazu die Spanne, wo sie gilt."""
+    p = lagerprognose.prognose(vorrat, verbrauch, at_je_tag, heute)
+    if p is None:
+        return datum, {}
+
+    def tag(tage: int) -> date:
+        return heute + timedelta(days=tage)
+
+    angaben: dict[str, Any] = {}
+    if p.tage is not None and (datum is None or tag(p.tage) < datum):
+        datum = tag(p.tage)
+        angaben["grundlage"] = "jahresgang" if p.nur_jahresgang else "aussen"
+    if datum is None or not lagerprognose.spanne_gilt(p, (datum - heute).days, heute):
+        return datum, angaben
+    if p.kalt is not None:
+        angaben["frueh"] = min(datum, tag(p.kalt)).isoformat()
+    if p.mild is not None:
+        angaben["spaet"] = max(datum, tag(p.mild)).isoformat()
+    return datum, angaben
+
+
+def befund(
+    lager: dict[str, Any],
+    verbrauch: dict[str, float],
+    heute: date,
+    at_je_tag: dict[str, float] | None = None,
+) -> form.Befund:
     """Tage, bis der Vorrat aufgebraucht ist; das Datum in den Angaben."""
     vorrat = bestand(lager, verbrauch)
     if vorrat is None:
@@ -478,6 +511,9 @@ def befund(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> f
         return form.Befund(
             "brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben | {"ruht": True}
         )
+    if not (jahr and heute.month in lagerprognose.VORJAHR_ALLEIN):
+        datum, mehr = _nach_temperatur(datum, vorrat, verbrauch, at_je_tag or {}, heute)
+        angaben |= mehr
     if datum is None:
         angaben["ueber_jahr"] = True
         return form.Befund("brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben)
