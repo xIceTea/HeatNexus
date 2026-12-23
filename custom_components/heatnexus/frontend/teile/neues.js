@@ -35,10 +35,10 @@ export const NeuesMixin = (Basis) =>
     /** Eine Antwort des Servers übernehmen; was hier schon zu sehen war, gilt auch vor dem Speichern als gesehen. */
     _neuesUebernehmen(antwort) {
       if (!antwort || !antwort.eintraege) return;
-      const { eintraege, nie_geoeffnet: nie, fassung, update } = antwort;
+      const { eintraege, nie_geoeffnet: nie, fassung, update, ablauf } = antwort;
       const vorher = this._ersterStartFaellig().map((eintrag) => eintrag.entry_id);
       const kennungen = this._neueKennungen(eintraege).filter((kennung) => !(this._neuGesehenHier || new Set()).has(kennung));
-      this._neues = { eintraege, fassung, update, nie: Boolean(nie) && !this._neuGesehenHier, kennungen: new Set(kennungen) };
+      this._neues = { eintraege, fassung, update, ablauf, nie: Boolean(nie) && !this._neuGesehenHier, kennungen: new Set(kennungen) };
       const faellig = this._ersterStartFaellig().map((eintrag) => eintrag.entry_id);
       if (this._inhaltGleich(vorher, faellig)) return;
       if (!this._einstellungenOffen()) this._gebaut = false;

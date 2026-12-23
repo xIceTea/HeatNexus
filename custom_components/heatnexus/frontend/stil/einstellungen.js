@@ -63,7 +63,16 @@ export const EINSTELLUNGEN = `
   .es-wert.leise { font-weight: 400; color: var(--hn-gedaempft); }
   .es-wert.verbunden { color: var(--hn-gut); }
   .es-wert.nicht_verbunden { color: var(--hn-fehler); }
-  .es-link { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--hn-schrift-14); }
+  .es-taste { min-height: 44px; font-size: var(--hn-schrift-14); }
+  .es-listenzeile.es-tun ha-icon { color: var(--hn-akzent); }
+  .es-gefahr .es-name { color: var(--hn-fehler-schrift); }
+  .es-taste:disabled, .es-tun:disabled, .es-gefahr:disabled, .es-dialog .dialog-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
+
+  /* Fenster mit Adresse und Zugang. */
+  .es-fensterfeld { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
+  .es-fensterfeld .es-eingabe { width: 100%; }
+  .es-fensterfeld .es-eingabe[hidden], .es-fensterfeld .es-fehler[hidden] { display: none; }
+  .es-fensterstand { min-height: 20px; margin-top: 14px; }
 
   .es-schalter { justify-content: flex-end; width: 52px; height: 44px; }
   .es-segment { flex: none; max-width: 100%; }
@@ -79,7 +88,7 @@ export const EINSTELLUNGEN = `
   }
   .es-eingabe option { background: var(--hn-karte); color: var(--hn-text); }
   .es-eingabe[aria-invalid="true"] { border-color: var(--hn-fehler); box-shadow: 0 0 0 1px var(--hn-fehler); }
-  .es-eingabe:focus-visible, .es-link:focus-visible, .es-seite button:focus-visible, .es-seite summary:focus-visible, .es-haken input:focus-visible {
+  .es-eingabe:focus-visible, .es-seite button:focus-visible, .es-seite summary:focus-visible, .es-haken input:focus-visible {
     outline: 2px solid var(--hn-akzent); outline-offset: 2px;
   }
   .es-eingabehuelle { max-width: 100%; }

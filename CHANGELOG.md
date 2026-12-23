@@ -42,6 +42,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 - Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
+- Unter „Einstellungen“ lassen sich Adresse und Passwort ändern, Steuerungen hinzufügen und entfernen.
 - Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang der Werte und Abruf.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
@@ -101,6 +102,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
+
+**Einrichtung**
+- Die Texte zum Zugang sagen richtig, dass „USER“ und „Service“ dieselben Werte liefern.
+- „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
+- Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
+- Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.

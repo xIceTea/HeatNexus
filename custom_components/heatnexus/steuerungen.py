@@ -1,4 +1,4 @@
-"""Steuerungen eines Eintrags nachträglich hinzufügen und entfernen.
+"""Steuerungen eines Eintrags unterscheiden, nachträglich hinzufügen und entfernen.
 
 Eine Steuerung ist eine Adresse mit ihren Geräten; an ihr hängen die Automatiken
 ihrer Heizkreise und ihre Wärmequellen.
@@ -6,17 +6,20 @@ ihrer Heizkreise und ihre Wärmequellen.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
-from . import protokoll, waermequelle
+from . import protokoll, stromtarif_takt, verbindung_lauf, waermequelle
 from .automatik.verwaltung import verwaltung_holen
+from .befund.laufzeit import speicher as befund_speicher
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_LON,
@@ -47,6 +50,8 @@ EIGENE_OPTIONEN = (
     CONF_MODBUS,
     CONF_MODBUS_PORT,
 )
+STEUERUNG_SPERRE = f"{DOMAIN}_steuerung_entfernen"
+GESCHEITERT = (ConfigEntryState.SETUP_ERROR, ConfigEntryState.SETUP_RETRY)
 
 
 @dataclass(frozen=True)
@@ -63,17 +68,67 @@ def kennung_des_eintrags(systeme: list[dict[str, Any]]) -> str:
     return "-".join(sorted(s.get("kennung") or s["host"] for s in systeme))
 
 
-def mit_kennung(entry: ConfigEntry, systeme: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Die Steuerungen mit Seriennummer; fehlt sie in den Daten, kommt sie vom laufenden Abruf."""
+def kennungsteile(entry: ConfigEntry) -> set[str]:
+    """Die Seriennummern in der Kennung des Eintrags; eine Adresse zählt nicht dazu."""
+    hosts = {s["host"] for s in entry.data.get(CONF_SYSTEMS, [])}
+    teile = set(str(entry.unique_id or "").split("-")) - hosts - {""}
+    return {teil for teil in teile if "." not in teil and ":" not in teil}
+
+
+async def seriennummern(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
+    """Je Adresse die Seriennummer ihrer Steuerung; eine nicht feststellbare fehlt.
+
+    Sie steht im Eintrag, beim laufenden Abruf oder im Erkennungsstand. Fehlt genau eine, bleibt
+    für sie die Nummer aus der Kennung des Eintrags übrig, die keine andere Steuerung trägt.
+    """
     koordinatoren = _koordinatoren(entry)
-    ergebnis = []
-    for system in systeme:
-        client = getattr(koordinatoren.get(system["host"]), "client", None)
-        neuronen = getattr(client, "neuron_by_node", None) or {}
-        if not system.get("kennung") and neuronen:
-            system = {**system, "kennung": min(str(n) for n in neuronen.values())}
-        ergebnis.append(dict(system))
-    return ergebnis
+    hosts, bekannt = [], {}
+    for system in entry.data.get(CONF_SYSTEMS, []):
+        hosts.append(host := system["host"])
+        client = getattr(koordinatoren.get(host), "client", None)
+        nummer = system.get("kennung") or _kleinste(getattr(client, "neuron_by_node", None))
+        if not nummer:
+            stand = await Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host)).async_load()
+            nummer = _kleinste(((stand or {}).get("data") or {}).get("neuron_by_node"))
+        if nummer:
+            bekannt[host] = nummer
+    offen = [host for host in hosts if host not in bekannt]
+    rest = kennungsteile(entry) - set(bekannt.values())
+    if len(offen) == 1 and len(rest) == 1:
+        bekannt[offen[0]] = rest.pop()
+    return bekannt
+
+
+def _kleinste(neuronen: dict[str, Any] | None) -> str:
+    return min((str(n) for n in (neuronen or {}).values()), default="")
+
+
+def _systeme_schreiben(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    systeme: list[dict[str, Any]],
+    nummern: dict[str, str],
+    optionen: dict[str, Any],
+    entfallen: str = "",
+) -> None:
+    """Steuerungen, Optionen und Kennung des Eintrags zusammen schreiben.
+
+    Fehlt eine Seriennummer, bleibt die bisherige Kennung; nur die entfernte Steuerung geht hinaus.
+    """
+    systeme = [
+        {**s, "kennung": nummern[s["host"]]} if s["host"] in nummern else dict(s) for s in systeme
+    ]
+    if all(s.get("kennung") for s in systeme):
+        kennung = kennung_des_eintrags(systeme)
+    else:
+        teile = str(entry.unique_id or "").split("-")
+        kennung = "-".join(t for t in teile if t != entfallen) or entry.unique_id
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_SYSTEMS: systeme}, options=optionen, unique_id=kennung
+    )
+    # Ein geladener Eintrag lädt über das Update neu, ein gescheiterter hört nicht darauf.
+    if getattr(entry, "state", None) in GESCHEITERT:
+        hass.config_entries.async_schedule_reload(entry.entry_id)
 
 
 def optionen_fuer_neue(entry: ConfigEntry) -> dict[str, Any]:
@@ -83,27 +138,67 @@ def optionen_fuer_neue(entry: ConfigEntry) -> dict[str, Any]:
     return {k: v for k, v in vorbild.items() if k not in EIGENE_OPTIONEN}
 
 
-def hinzufuegen(hass: HomeAssistant, entry: ConfigEntry, neu: dict[str, Any]) -> None:
-    """Die Steuerung anhängen; das Update des Eintrags lädt ihn neu und liest sie ein."""
-    systeme = [*mit_kennung(entry, entry.data.get(CONF_SYSTEMS, [])), neu]
-    hass.config_entries.async_update_entry(
+async def _reste_entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+    """Archive einer früher entfernten Steuerung löschen, die unter dieser Adresse lief.
+
+    Beim Entfernen selbst schreiben die laufenden Teile sie während des Neuladens noch einmal.
+    """
+    await befund_speicher(hass, entry.entry_id, host).async_remove()
+    await stromtarif_takt.tagesablage(hass, entry, host).async_remove()
+    schluessel = verbindung_lauf.store_key(entry.entry_id, host)
+    await Store(hass, verbindung_lauf.STORE_VERSION, schluessel).async_remove()
+    await protokoll.entfernen(hass, entry.entry_id, host)
+
+
+async def hinzufuegen(hass: HomeAssistant, entry: ConfigEntry, neu: dict[str, Any]) -> None:
+    """Die Steuerung anhängen; danach lädt der Eintrag neu und liest sie ein."""
+    await _reste_entfernen(hass, entry, neu["host"])
+    nummern = await seriennummern(hass, entry)
+    _systeme_schreiben(
+        hass,
         entry,
-        data={**entry.data, CONF_SYSTEMS: systeme},
-        options={**entry.options, neu["host"]: optionen_fuer_neue(entry)},
-        unique_id=kennung_des_eintrags(systeme),
+        [*entry.data.get(CONF_SYSTEMS, []), neu],
+        nummern,
+        {**entry.options, neu["host"]: optionen_fuer_neue(entry)},
     )
 
 
-def geraete_der_steuerung(hass: HomeAssistant, entry: ConfigEntry, host: str) -> list[Any]:
-    """Alle Geräte unterhalb der Steuerung, das Steuerungsgerät zuletzt."""
-    koordinator = _koordinatoren(entry).get(host)
-    if koordinator is None:
-        return []
+def _steuerungsgeraet(
+    hass: HomeAssistant, entry: ConfigEntry, host: str, nummern: dict[str, str]
+) -> Any:
+    """Das Gerät der Steuerung; ohne laufenden Abruf über Seriennummer oder Adresse.
+
+    Fehlt es, während ein Steuerungsgerät keiner Adresse zuzuordnen ist, bricht der Ablauf ab.
+    """
     register = dr.async_get(hass)
-    wurzel = geraet_suchen(register, steuerung_kennung(koordinator), entry.entry_id)
+    if (koordinator := _koordinatoren(entry).get(host)) is not None:
+        return geraet_suchen(register, steuerung_kennung(koordinator), entry.entry_id)
+    je_host = {
+        s["host"]: {f"steuerung-{nummern.get(s['host'])}", f"{entry.entry_id}_{s['host']}"}
+        for s in entry.data.get(CONF_SYSTEMS, [])
+    }
+    eigene = je_host.pop(host, set())
+    geraete = {
+        wert: geraet
+        for geraet in dr.async_entries_for_config_entry(register, entry.entry_id)
+        for bereich, wert in geraet.identifiers
+        if bereich == DOMAIN and wert.startswith(("steuerung-", f"{entry.entry_id}_"))
+    }
+    if gefunden := eigene & set(geraete):
+        return geraete[gefunden.pop()]
+    if set(geraete) - set().union(*je_host.values()):
+        raise AbortFlow("steuerung_nicht_zuzuordnen")
+    return None
+
+
+def geraete_der_steuerung(
+    hass: HomeAssistant, entry: ConfigEntry, host: str, nummern: dict[str, str]
+) -> list[Any]:
+    """Alle Geräte unterhalb der Steuerung, das Steuerungsgerät zuletzt."""
+    wurzel = _steuerungsgeraet(hass, entry, host, nummern)
     if wurzel is None:
         return []
-    eigene = dr.async_entries_for_config_entry(register, entry.entry_id)
+    eigene = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     darunter: list[Any] = []
     offen = [wurzel.id]
     while offen:
@@ -114,11 +209,21 @@ def geraete_der_steuerung(hass: HomeAssistant, entry: ConfigEntry, host: str) ->
     return [*darunter, wurzel]
 
 
-def folgen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> Folgen:
+def _entfernbar(entry: ConfigEntry, host: str) -> None:
+    """Den Ablauf abbrechen, wenn die Steuerung inzwischen fehlt oder die letzte ist."""
+    hosts = [s["host"] for s in entry.data.get(CONF_SYSTEMS, [])]
+    if len(hosts) < 2:
+        raise AbortFlow("letzte_steuerung")
+    if host not in hosts:
+        raise AbortFlow("steuerung_fehlt")
+
+
+async def folgen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> Folgen:
     """Geräte, Automatiken und Wärmequellen, die mit der Steuerung gehen."""
-    geraete = geraete_der_steuerung(hass, entry, host)
+    _entfernbar(entry, host)
+    geraete = geraete_der_steuerung(hass, entry, host, await seriennummern(hass, entry))
     namen = _namen(geraete)
-    kreise = _automatik_kreise(hass, entry, set(namen))
+    kreise = await _automatik_kreise(hass, entry, set(namen))
     return Folgen(
         geraete=len(geraete),
         automatiken=sorted(namen[k] for k in kreise),
@@ -127,16 +232,22 @@ def folgen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> Folgen:
 
 
 async def entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
-    """Die Steuerung mit allem entfernen, was an ihr hängt; das Neuladen löst das Update aus."""
-    geraete = geraete_der_steuerung(hass, entry, host)
+    """Die Steuerung mit allem entfernen, was an ihr hängt; danach lädt der Eintrag neu."""
+    # Nacheinander: Zwei bestätigte Fenster ließen sonst keine Steuerung übrig.
+    async with hass.data.setdefault(STEUERUNG_SPERRE, asyncio.Lock()):
+        _entfernbar(entry, host)
+        await _entfernen(hass, entry, host)
+
+
+async def _entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+    nummern = await seriennummern(hass, entry)
+    geraete = geraete_der_steuerung(hass, entry, host, nummern)
     verwaltung = verwaltung_holen(hass)
-    for kreis in _automatik_kreise(hass, entry, set(_namen(geraete))):
+    for kreis in await _automatik_kreise(hass, entry, set(_namen(geraete))):
         await verwaltung.entfernen(kreis)
-    for quelle in waermequelle.der_anlage(entry, host):
-        hass.config_entries.async_remove_subentry(entry, quelle["subentry_id"])
     register, entitaeten = dr.async_get(hass), er.async_get(hass)
     for geraet in geraete:
-        # Automatik und Wärmequelle haben ihre Geräte schon selbst entfernt.
+        # Die Automatik hat ihre Geräte schon selbst entfernt.
         if register.async_get(geraet.id) is None:
             continue
         for eintrag in er.async_entries_for_device(
@@ -147,12 +258,16 @@ async def entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
     await Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host)).async_remove()
     await protokoll.entfernen(hass, entry.entry_id, host)
     adresshinweise_entfernen(hass, entry.entry_id, host)
-    systeme = [s for s in mit_kennung(entry, entry.data.get(CONF_SYSTEMS, [])) if s["host"] != host]
-    hass.config_entries.async_update_entry(
+    # Erst hier und ohne Pause bis zum Schreiben: Das Entfernen einer Quelle lädt schon neu.
+    for quelle in waermequelle.der_anlage(entry, host):
+        hass.config_entries.async_remove_subentry(entry, quelle["subentry_id"])
+    _systeme_schreiben(
+        hass,
         entry,
-        data={**entry.data, CONF_SYSTEMS: systeme},
-        options={k: v for k, v in entry.options.items() if k != host},
-        unique_id=kennung_des_eintrags(systeme),
+        [s for s in entry.data.get(CONF_SYSTEMS, []) if s["host"] != host],
+        nummern,
+        {k: v for k, v in entry.options.items() if k != host},
+        entfallen=nummern.get(host) or host,
     )
 
 
@@ -170,5 +285,10 @@ def _namen(geraete: list[Any]) -> dict[str, str]:
     }
 
 
-def _automatik_kreise(hass: HomeAssistant, entry: ConfigEntry, kennungen: set[str]) -> list[str]:
-    return [k for k in verwaltung_holen(hass).eingerichtet(entry.entry_id) if k in kennungen]
+async def _automatik_kreise(
+    hass: HomeAssistant, entry: ConfigEntry, kennungen: set[str]
+) -> list[str]:
+    verwaltung = verwaltung_holen(hass)
+    # Kein Eintrag war bisher geladen: Dann stehen die Automatiken nur in der Ablage.
+    await verwaltung.laden()
+    return [k for k in verwaltung.eingerichtet(entry.entry_id) if k in kennungen]
