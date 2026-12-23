@@ -402,6 +402,21 @@ def test_warmwasserkarte_zeigt_nicht_das_zirkulationsprogramm(panel, adressen):
     assert karte["programm"] == "sensor.ww"
 
 
+def test_warmwasserkarte_nimmt_den_sollwert_des_kreises_mit_speicher(panel):
+    """Auch ein Kreis ohne Speicher meldet einen Warmwasser-Sollwert."""
+    ohne = teil("HK2", 14, [entitaet("sensor.hk2_soll", "Warmwasser Soll-Temperatur")])
+    mit = teil(
+        "HK3",
+        14,
+        [
+            entitaet("sensor.hk3_soll", "Warmwasser Soll-Temperatur"),
+            entitaet("sensor.hk3_ist", "Warmwasser Ist-Temperatur"),
+        ],
+    )
+    karte = panel.anlage_daten(anlage(ohne, mit))["steuerung"]["warmwasser"]
+    assert (karte["ist"], karte["soll"]) == ("sensor.hk3_ist", "sensor.hk3_soll")
+
+
 def test_kesselkarte_nennt_bei_gleichem_titel_den_kessel(panel):
     nord = teil("Nord", 25, [entitaet("button.nord", "Reinigung durchgeführt")])
     sued = teil(
