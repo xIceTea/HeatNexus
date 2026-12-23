@@ -78,9 +78,8 @@ Stand wieder her und versucht es nach einer Pause erneut, insgesamt dreimal
 (`einlesen.VOLLABZUG_PAUSEN`). Die Meldung „vollständig eingelesen“ erscheint
 nur nach einem vollständigen Lauf.
 
-Wird der Umfang verkleinert, werden die betroffenen Entities **stillgelegt,
-nicht gelöscht** – eigene Namen, Bereichszuordnung und Verlauf bleiben damit
-erhalten und leben beim Wiederdazuwählen weiter.
+Wird eine Bedienebene abgewählt, werden ihre Entities entfernt und beim
+Wiederdazuwählen neu angelegt. Eigene Namen und Bereiche gehen dabei verloren.
 
 ## LON-Netzwerkvariablen
 
@@ -317,7 +316,7 @@ auswählbaren Werte zusätzlich ein.
   `3/4` (Temperatur) und `2/10` (Dauer in Minuten).
 - Angezeigt wird der aktive Raum-Sollwert `1/1`.
 - In den Betriebsarten Standby (0) und WW-Betrieb (6) heizt der Heizkreis nicht;
-  ein Sollwert wird dort mit einer Meldung abgelehnt.
+  ein Sollwert schaltet dort für seine Dauer in ein Heizprogramm und danach zurück.
 - Nach einer Bedienung wird der eingestellte Wert sofort angezeigt und beim
   nächsten Poll bestätigt; zusätzlich lädt ein kurzer Burst gezielt die
   Climate-Datenpunkte nach.

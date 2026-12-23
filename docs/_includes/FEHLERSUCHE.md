@@ -14,7 +14,7 @@ Wie man ein unbekanntes Passwort wiederfindet — am Gerät, in der
 Weboberfläche oder über Windhager Connect — steht mit allen Schritten unter
 [Passwort herausfinden](#passwort-herausfinden).
 
-**„Verbindung nicht möglich"** — vorher im Browser prüfen: Unter
+**„Keine Antwort von …“** — vorher im Browser prüfen: Unter
 `http://192.0.2.10` (die IP der eigenen Anlage) muss die Weboberfläche des
 InfoWIN Touch erscheinen. Kommt dort nichts, liegt es nicht an HeatNexus.
 Häufigste Ursachen: Die Steuerung hängt in einem anderen Netzsegment, oder das
@@ -37,9 +37,9 @@ Nachsehen genügt auch die [Menüansicht](#ebene-auf-zeit) im Panel.
 Ebene der mitgelieferten Datenbank steht, gilt als Werksebene und erscheint nur
 mit dieser Auswahl.
 
-**Nach einem Umbau an der Heizung** — neuer Heizkreis, neues Modul — die Aktion
-`heatnexus.rediscover` aufrufen. Sie verwirft den gespeicherten Stand und liest
-alles neu.
+**Einen Umbau an der Heizung**, etwa einen neuen Heizkreis oder ein neues Modul,
+erkennt HeatNexus von selbst. Soll es sofort gehen, liest die Aktion
+`heatnexus.rediscover` alles neu ein.
 
 **Nach einer Aktualisierung ist nichts zu tun.** Der gespeicherte Stand wird
 sofort hergestellt und im Hintergrund abgeglichen. Neue Entitäten melden sich
@@ -103,10 +103,9 @@ ohne den Haken *Service-/Werksebene bedienbar machen* nur lesbar. Einen
 Einstellwert der Serviceebene ändert man auch in der
 [Menüansicht](#ebene-auf-zeit) im Panel, ohne den Haken.
 
-**Der Heizkreis ist aus.** Eine Solltemperatur lässt sich in den Betriebsarten
-*Standby* und *WW-Betrieb* nicht setzen. Die Anlage würde dabei nur einen Timer
-stellen, ohne zu heizen — deshalb wird der Schreibversuch abgelehnt statt still
-verschluckt.
+**Der Heizkreis ist aus.** Eine Solltemperatur startet in *Standby* und
+*WW-Betrieb* die Heizung: HeatNexus schaltet für die Dauer der Vorgabe in ein
+Heizprogramm und danach zurück.
 
 **Die Änderung springt zurück.** Geschriebene Werte erscheinen sofort, danach
 liest HeatNexus sie bei der Steuerung nach. Nimmt die Anlage den Wert nicht an,
@@ -186,7 +185,3 @@ Struktur, nennt sie den Grund:
 | Passwort prüfen | Die Steuerung lehnt die Anmeldung ab. |
 | Unter dieser Adresse antwortet keine Windhager-Steuerung | Ein anderes Gerät hat geantwortet, etwa der Router. Die IP-Adresse aus der Integration verwenden. |
 | keine Verbindung | Unter der Adresse antwortet nichts. |
-
-Anders als der Diagnose-Export enthält der Abzug die Kennung und die
-Seriennummer der Anlage. Wer ihn nicht öffentlich anhängen will, sagt es im
-Issue.
