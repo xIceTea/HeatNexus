@@ -64,7 +64,10 @@ export const EINSTELLUNGEN = `
   .es-wert.verbunden { color: var(--hn-gut); }
   .es-wert.nicht_verbunden { color: var(--hn-fehler); }
   .es-taste { min-height: 44px; font-size: var(--hn-schrift-14); }
-  .es-listenzeile.es-tun ha-icon { color: var(--hn-akzent); }
+  .es-tun ha-icon { color: var(--hn-akzent); }
+  .es-quelle > .es-text { flex-basis: 120px; }
+  .es-quellentasten { display: flex; flex: none; align-items: center; gap: 4px; }
+  .es-quellentasten .menue-taste { color: var(--hn-gedaempft); }
   .es-gefahr .es-name { color: var(--hn-fehler-schrift); }
   .es-taste:disabled, .es-tun:disabled, .es-gefahr:disabled, .es-dialog .dialog-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
 
@@ -72,6 +75,11 @@ export const EINSTELLUNGEN = `
   .es-fensterfeld { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
   .es-fensterfeld .es-eingabe { width: 100%; }
   .es-fensterfeld .es-eingabe[hidden], .es-fensterfeld .es-fehler[hidden] { display: none; }
+  .es-fensterfeld .es-name { display: flex; align-items: center; gap: 8px; }
+  .es-fensterfeld .es-segment { align-self: flex-start; }
+  .es-fensterfeld.quer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .es-fensterfeld.quer > .es-fehler { grid-column: 1 / -1; }
+  .es-eigener { display: flex; gap: 8px; margin-top: 6px; }
   .es-fensterstand { min-height: 20px; margin-top: 14px; }
 
   .es-schalter { justify-content: flex-end; width: 52px; height: 44px; }

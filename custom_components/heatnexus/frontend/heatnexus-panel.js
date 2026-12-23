@@ -52,6 +52,7 @@ import { SchaubildMixin } from "./teile/schaubild.js";
 import { SparbestandMixin } from "./teile/sparbestand.js";
 import { SteuerungMixin } from "./teile/steuerung.js";
 import { SteuerungsablaufMixin } from "./teile/steuerungsablauf.js";
+import { QuellenMixin } from "./teile/einstellungsquellen.js";
 import { StoerspeicherMixin } from "./teile/stoerspeicher.js";
 import { TagesbildMixin } from "./teile/tagesbild.js";
 import { UebersichtMixin } from "./teile/uebersicht.js";
@@ -71,7 +72,7 @@ const STILBOGEN = { bogen: null };
 /** Wo Reiter und Anlage für die Browsersitzung liegen. */
 const LAGE_SPEICHER = "heatnexus.lage";
 
-const Grundlage = ErsterStartMixin(NeuesMixin(SteuerungsablaufMixin(EinstellungenMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
+const Grundlage = ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -91,7 +92,7 @@ const Grundlage = ErsterStartMixin(NeuesMixin(SteuerungsablaufMixin(Einstellunge
       )
     )))))
   )
-)))))))));
+))))))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {

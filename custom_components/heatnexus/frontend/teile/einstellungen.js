@@ -14,11 +14,13 @@ const TITEL = {
   verbindung: t("Verbindung"),
   abruf: t("Abruf"),
   werte: t("Werte"),
+  quellen: t("Wärmequellen"),
   oberflaeche: t("Oberfläche"),
   erweitert: t("Erweitert"),
 };
 const ERWEITERT = "erweitert";
-const JE_STEUERUNG = ["verbindung", "abruf", "werte", ERWEITERT];
+const QUELLEN = "quellen";
+const JE_STEUERUNG = ["verbindung", "abruf", "werte", QUELLEN, ERWEITERT];
 const FUER_ALLE = ["oberflaeche", ERWEITERT];
 const ZUSTAND = {
   verbunden: t("verbunden"),
@@ -140,8 +142,8 @@ export const EinstellungenMixin = (Basis) =>
         bereich,
         ort,
         felder,
-        steuerung: bereich === "verbindung" ? steuerung : null,
-        kurz: bereich === ERWEITERT ? this._esAngepasst(kurz) : kurz[0] || "",
+        steuerung: bereich === "verbindung" || (bereich === QUELLEN && steuerung.quellen) ? steuerung : null,
+        kurz: bereich === ERWEITERT ? this._esAngepasst(kurz) : bereich === QUELLEN ? this._esQuellenkurz(steuerung) : kurz[0] || "",
       };
     }
 
@@ -153,7 +155,8 @@ export const EinstellungenMixin = (Basis) =>
     /** Der Inhalt eines Bereichs, in beiden Ansichten derselbe. */
     _esInhalt({ ziel, bereich, felder, steuerung }) {
       const zeilen = felder.map(({ feld, zugriff }) => this._esFeld(feld, zugriff));
-      if (steuerung) {
+      if (bereich === QUELLEN) zeilen.push(...this._esQuellenzeilen(ziel.eintrag, steuerung));
+      else if (steuerung) {
         zeilen.splice(1, 0, ...this._esSteuerungszeilen(ziel, steuerung));
         // Die letzte Steuerung bleibt; eine ganze Heizung entfernt man mit dem Eintrag.
         if (this._es.eintraege.find((e) => e.entry_id === ziel.eintrag).steuerungen.length > 1) zeilen.push(this._esEntfernenzeile(ziel.eintrag, steuerung));

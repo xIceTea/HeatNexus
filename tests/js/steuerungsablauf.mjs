@@ -237,7 +237,7 @@ for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]
   const s = await seite([...anfang(), ...anfang(), abschluss("steuerung_entfernt")]);
   await s.druecken("Steuerung entfernen");
   const text = s.dialog().textContent;
-  pruefen(["Haus 2 entfernen?", "Geräte, Entitäten, Verlauf und Automatik", "Heizkreis EG", "7"].every((t) => text.includes(t)) && !text.includes("Wärmequellen"), "Entfernen: die Rückfrage nennt, was mitgeht", text);
+  pruefen(["Haus 2 entfernen?", "Geräte, Entitäten und Automatik", "Heizkreis EG", "7"].every((t) => text.includes(t)) && !text.includes("Wärmequellen"), "Entfernen: die Rückfrage nennt, was mitgeht", text);
   await s.druecken("Abbrechen");
   pruefen(s.rufe.at(-1)[0] === "DELETE" && !s.rufe.some(([, , eingabe]) => eingabe && eingabe.verstanden), "Entfernen: Abbrechen entfernt nichts", s.rufe);
   await s.druecken("Steuerung entfernen");
