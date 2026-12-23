@@ -65,7 +65,7 @@ export const EinstellungsfelderMixin = (Basis) =>
     _esFeld(feld, zugriff) {
       const punkt = this._esPunkt();
       const name = knoten("div", "es-name");
-      name.append(punkt, roh("span", "", feld.name));
+      name.append(punkt, roh("span", "", feld.name), ...this._neuWort(feld));
       const stand = this._esStandzeile(feld);
       const folge = knoten("div", "es-unter");
       const fehler = knoten("div", "es-unter es-fehler");
@@ -217,7 +217,8 @@ export const EinstellungsfelderMixin = (Basis) =>
         if (UMFANG_INHALT[eintrag.wert]) klein(this._t(UMFANG_INHALT[eintrag.wert]));
         const anzahl = stand[eintrag.wert];
         const erster = eintrag === feld.auswahl[0];
-        if (anzahl) klein(this._tMit(erster ? "{n} Werte" : "{n} Werte mehr", { n: anzahl }));
+        if (anzahl === 1) klein(this._t(erster ? "1 Wert" : "1 Wert mehr"));
+        else if (anzahl) klein(this._tMit(erster ? "{n} Werte" : "{n} Werte mehr", { n: anzahl }));
         else if (anzahl === null) klein(this._t("HeatNexus liest sie nach dem Speichern ein."));
         return zeilen;
       }
