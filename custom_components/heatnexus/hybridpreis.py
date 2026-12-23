@@ -44,6 +44,10 @@ KLEINSTER, GROESSTER = 0.01, 655.35
 # Die Steuerung meldet einen neuen Wert nicht immer schon beim nächsten Lesen.
 RUECKLESEN_VERSUCHE = 3
 RUECKLESEN_PAUSE_S = 1.0
+# So oft am Tag versucht HeatNexus, den alten Tarif zurückzustellen.
+VERSUCHE = 3
+# So viele Takte ruht die Übergabe, wenn erst eine Anfrage das Hindernis gezeigt hat.
+RUHE_TAKTE = 5
 
 # Warum heute kein Preis übergeben ist, als Schlüssel für die Karte „Strompreis“.
 GRUND_BETRIEBSART = "betriebsart"
@@ -65,6 +69,7 @@ class Lauf:
     # Der Tag, an dem ein gescheitertes Schreiben noch einmal durch Lesen geprüft wurde.
     geprueft: str | None = None
     beendet: bool = False
+    ruhe: int = 0
     sperre: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -99,11 +104,19 @@ class Ablage:
     async def alle(self) -> dict[str, dict[str, Any]]:
         return dict(await self._speicher.async_load() or {})
 
-    async def eigener(self, client: Any) -> dict[str, Any]:
-        """Der Merker dieser Steuerung; die Seriennummer erkennt ihn auch unter neuer Adresse."""
+    async def eigener(self, client: Any, host: str, prefix: str | None) -> dict[str, Any]:
+        """Der Merker dieser Steuerung; Seriennummer und Hybridmanager erkennen ihn wieder."""
         for kennung, merker in (await self.alle()).items():
-            if client._geraetekennung(_praefix(merker["adresse"])) == kennung:
-                return merker
+            alt = _praefix(merker["adresse"])
+            jetzt = next(
+                (p for p in (alt, prefix) if p and client._geraetekennung(p) == kennung), None
+            )
+            if jetzt is None:
+                continue
+            neu = merker | {"host": host, "adresse": jetzt + merker["adresse"].removeprefix(alt)}
+            if neu != merker:
+                await self.sichern(neu)
+            return neu
         return {}
 
     async def sichern(self, merker: dict[str, Any]) -> None:
@@ -158,8 +171,8 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         coordinator = (daten.get("coordinators") or {}).get(host)
         if coordinator is None or host in laeufe:
             continue
-        # Beim Start kann der Hybridmanager noch fehlen; ob er zur Funktion passt, prüft der Takt.
-        if not offen and not eingeschaltet(entry.options or {}, host):
+        # Beim Start kann Hybridmanager oder Preis noch fehlen; beides prüft der Takt.
+        if not offen and not ((entry.options or {}).get(host) or {}).get(CONF_HYBRIDPREIS):
             continue
         lauf = laeufe[host] = Lauf(host, coordinator, ablage)
 
@@ -178,19 +191,35 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, lauf: Lauf) -> None:
     async with lauf.sperre:
         if lauf.beendet:
             return
-        lauf.merker = lauf.merker or await lauf.ablage.eigener(lauf.coordinator.client)
+        if lauf.ruhe:
+            lauf.ruhe -= 1
+            return
+        await _merker_laden(hass, entry, lauf)
         try:
             with schreibherkunft(HERKUNFT):
                 if eingeschaltet(optionen, lauf.host):
                     preis = tagespreis(hass, optionen, dt_util.utcnow())
                     lauf.grund = await uebergeben(lauf, preis, heute)
-                    if lauf.merker:
+                    if lauf.merker and not _versucht(lauf, heute):
                         _hinweis_loeschen(hass, entry, lauf.merker["kennung"])
                 elif lauf.merker:
                     await _aufraeumen(hass, entry, lauf, heute)
         except WindhagerError as fehler:
             lauf.grund = GRUND_FEHLER
             _LOGGER.warning("Strompreis an den Hybridmanager %s gescheitert: %s", lauf.host, fehler)
+
+
+async def _merker_laden(hass: HomeAssistant, entry: ConfigEntry, lauf: Lauf) -> None:
+    """Die eigene Sicherung holen; eine fremde unter derselben Adresse wird zum Hinweis."""
+    if lauf.merker:
+        return
+    prefix = hybridmanager(lauf.coordinator)
+    lauf.merker = await lauf.ablage.eigener(lauf.coordinator.client, lauf.host, prefix)
+    if lauf.merker or prefix is None:
+        return
+    for merker in (await lauf.ablage.alle()).values():
+        if merker["host"] == lauf.host:
+            _hinweis(hass, entry, merker)
 
 
 async def _aufraeumen(hass: HomeAssistant, entry: ConfigEntry, lauf: Lauf, heute: str) -> None:
@@ -201,7 +230,7 @@ async def _aufraeumen(hass: HomeAssistant, entry: ConfigEntry, lauf: Lauf, heute
     finally:
         if not lauf.merker:
             _hinweis_loeschen(hass, entry, merker["kennung"])
-        elif lauf.merker.get("versuch") == heute:
+        elif _versucht(lauf, heute):
             _hinweis(hass, entry, lauf.merker)
 
 
@@ -236,6 +265,11 @@ async def _heute_erledigt(lauf: Lauf, heute: str) -> str | None:
     return lauf.merker["grund"]
 
 
+def _versucht(lauf: Lauf, heute: str) -> bool:
+    """Ob die Versuche zum Zurückstellen für heute verbraucht sind."""
+    return lauf.merker.get("versuche") == [heute, VERSUCHE]
+
+
 def _hindernis(lauf: Lauf, prefix: str) -> str | None:
     """Was schon der Bestand ausschließt; das spart der Steuerung die Anfragen vor dem Schreiben."""
     c = lauf.coordinator
@@ -257,6 +291,9 @@ async def uebergeben(lauf: Lauf, preis: float | None, heute: str) -> str | None:
         return GRUND_LESEN
     if preis is None or (grund := _hindernis(lauf, prefix)):
         return GRUND_PREIS if preis is None else grund
+    if _versucht(lauf, heute):
+        return GRUND_FEHLER
+    lauf.ruhe = RUHE_TAKTE
     # Vor dem Schreiben frisch lesen: Der Bestand kann im langsamen Takt Stunden alt sein.
     betriebsart = parse_value(await client.nachlesen(f"{prefix}{BETRIEBSART}"))
     if betriebsart is None:
@@ -275,6 +312,7 @@ async def uebergeben(lauf: Lauf, preis: float | None, heute: str) -> str | None:
         return GRUND_PROGRAMM
     if (ist := await _tarif_lesen(lauf, adresse)) is None:
         return GRUND_LESEN
+    lauf.ruhe = 0
     # Einen fremden Wert hat jemand an der Steuerung eingestellt; er gilt ab jetzt als Sicherung.
     vorher = lauf.merker["vorher"] if lauf.merker and _eigener(lauf.merker, ist) else ist
     lauf.merker = {
@@ -300,19 +338,24 @@ async def uebergeben(lauf: Lauf, preis: float | None, heute: str) -> str | None:
 
 
 async def zuruecksetzen(lauf: Lauf, heute: str) -> bool:
-    """Den gesicherten Tarif zurückschreiben, außer jemand hat ihn geändert; ein Versuch am Tag."""
-    adresse, vorher = lauf.merker["adresse"], lauf.merker["vorher"]
-    if (ist := await _tarif_lesen(lauf, adresse)) is None:
+    """Den gesicherten Tarif zurückschreiben, außer jemand hat ihn geändert."""
+    if _versucht(lauf, heute):
         return False
-    if ist != vorher and _eigener(lauf.merker, ist):
-        if lauf.merker.get("versuch") == heute:
-            return False
-        lauf.merker["versuch"] = heute
-        await lauf.ablage.sichern(lauf.merker)
-        if not await _schreiben(lauf, adresse, vorher):
-            return False
-    kennung, lauf.merker = lauf.merker["kennung"], {}
-    await lauf.ablage.loeschen(kennung)
+    m, vorher = lauf.merker, lauf.merker["vorher"]
+    tag, bisher = m.get("versuche") or (heute, 0)
+    m["versuche"] = [heute, bisher + 1 if tag == heute else 1]
+    await lauf.ablage.sichern(m)
+    if (ist := await _tarif_lesen(lauf, m["adresse"])) is None:
+        return False
+    if ist == vorher and m["grund"] == GRUND_FEHLER and m["neu"] != vorher:
+        # Ein unbestätigter Preis kann noch ankommen; erst der nächste Takt räumt auf.
+        m |= {"grund": None}
+        await lauf.ablage.sichern(m)
+        return False
+    if ist != vorher and _eigener(m, ist) and not await _schreiben(lauf, m["adresse"], vorher):
+        return False
+    lauf.merker = {}
+    await lauf.ablage.loeschen(m["kennung"])
     return True
 
 
@@ -351,23 +394,23 @@ def _hinweis(hass: HomeAssistant, entry: ConfigEntry, merker: Mapping[str, Any])
 async def steuerung_entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
     """Vor dem Entfernen einer Steuerung zurückstellen; gelingt es nicht, bleibt ein Hinweis."""
     lauf = ((laufzeitdaten(entry) or {}).get(_LAEUFE) or {}).get(host)
-    if lauf is not None:
-        async with lauf.sperre:
-            lauf.beendet = True
-            lauf.merker = lauf.merker or await lauf.ablage.eigener(lauf.coordinator.client)
-            try:
-                with schreibherkunft(HERKUNFT):
-                    if lauf.merker:
-                        await zuruecksetzen(lauf, dt_util.now().date().isoformat())
-            except WindhagerError as fehler:
-                _LOGGER.warning("Alter Strompreis an %s nicht zurückgestellt: %s", host, fehler)
-    # Was jetzt noch in der Datei steht, ist nicht zurückgestellt, auch bei nicht geladenem Eintrag.
-    ablage = Ablage(hass, entry) if lauf is None else lauf.ablage
-    eigene = None if lauf is None else lauf.merker.get("kennung")
-    for merker in (await ablage.alle()).values():
-        if merker["host"] == host or merker["kennung"] == eigene:
-            _hinweis(hass, entry, merker)
-            await ablage.loeschen(merker["kennung"])
+    if lauf is None:
+        for merker in (await Ablage(hass, entry).alle()).values():
+            if merker["host"] == host:
+                _hinweis(hass, entry, merker)
+        return
+    async with lauf.sperre:
+        lauf.beendet = True
+        await _merker_laden(hass, entry, lauf)
+        try:
+            with schreibherkunft(HERKUNFT):
+                if lauf.merker:
+                    await zuruecksetzen(lauf, dt_util.now().date().isoformat())
+        except WindhagerError as fehler:
+            _LOGGER.warning("Alter Strompreis an %s nicht zurückgestellt: %s", host, fehler)
+        # Die Sicherung bleibt: Kommt dieselbe Steuerung wieder, gilt noch ihr alter Tarif.
+        if lauf.merker:
+            _hinweis(hass, entry, lauf.merker)
 
 
 async def entfernen(hass: HomeAssistant, entry: ConfigEntry) -> None:

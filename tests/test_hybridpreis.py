@@ -23,10 +23,14 @@ class Steuerung:
         """Leer beginnen."""
         self.werte = {TARIF: tarif}
         self.geschrieben = []
-        self.taub = self.bricht_ab = False
+        self.taub = self.bricht_ab = self.stumm = False
+        self.gelesen = 0
         self.programm, self.betriebsart = PROGRAMM, "7"
 
     async def nachlesen(self, oid):
+        self.gelesen += 1
+        if self.stumm:
+            return None
         return self.betriebsart if oid.endswith("/50/7/0") else self.werte.get(oid)
 
     async def refresh_object(self, oid):
@@ -55,7 +59,7 @@ class Ablage:
     async def alle(self):
         return {self.daten["kennung"]: self.daten} if self.daten else {}
 
-    async def eigener(self, _client):
+    async def eigener(self, _client, _host, _prefix):
         return self.daten or {}
 
     async def sichern(self, daten):
@@ -232,18 +236,72 @@ async def test_ein_spaet_uebernommener_preis_gilt_ohne_zweites_schreiben():
     assert len(client.geschrieben) == 1
 
 
-async def test_das_zurueckstellen_versucht_es_einmal_am_tag():
+@pytest.mark.parametrize("fehler", ["taub", "stumm"])
+async def test_das_zurueckstellen_endet_nach_drei_versuchen_am_tag(fehler):
     from custom_components.heatnexus.hybridpreis import uebergeben, zuruecksetzen
 
     lauf, client = _lauf()
     await uebergeben(lauf, 0.31, TAG)
-    client.taub = True
+    setattr(client, fehler, True)
     for _ in range(3):
         assert not await zuruecksetzen(lauf, MORGEN)
-    assert len(client.geschrieben) == 2
-    client.taub = False
+    anfragen = client.gelesen
+    assert not await zuruecksetzen(lauf, MORGEN)
+    assert client.gelesen == anfragen
+    assert len(client.geschrieben) == (4 if fehler == "taub" else 1)
+    setattr(client, fehler, False)
     assert await zuruecksetzen(lauf, "2026-01-07")
     assert client.werte[TARIF] == "0.35"
+
+
+async def test_ein_unbestaetigter_preis_wird_erst_im_zweiten_takt_vergessen():
+    from custom_components.heatnexus.hybridpreis import uebergeben, zuruecksetzen
+
+    lauf, client = _lauf()
+    client.taub = True
+    assert await uebergeben(lauf, 0.31, TAG) == "fehler"
+    client.taub = False
+    assert not await zuruecksetzen(lauf, TAG)
+    client.werte[TARIF] = "0.31"
+    assert await zuruecksetzen(lauf, TAG)
+    assert client.werte[TARIF] == "0.35"
+
+
+async def test_eine_wieder_angelegte_steuerung_behaelt_ihren_alten_tarif(hass):
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus import hybridpreis
+
+    lauf, client = _lauf()
+    eintrag = _eintrag({}, lauf.coordinator)
+    datei = hybridpreis.Ablage(hass, eintrag)
+    # Die Steuerung lief früher unter anderer Adresse und mit anderer Knotennummer.
+    await datei.sichern(_merker(host="192.0.2.99", adresse="/1/77/2/54/9/0"))
+    client._geraetekennung = lambda p: {HYBRID: "SN1-2"}.get(p, "anders")
+    lauf.ablage, client.werte[TARIF], client.taub = datei, "0.31", True
+    eintrag.runtime_data["hybridpreis"] = {"192.0.2.10": lauf}
+    await hybridpreis.steuerung_entfernen(hass, eintrag, "192.0.2.10")
+    assert len(ir.async_get(hass).issues) == 1
+    client.taub, eintrag.runtime_data["hybridpreis"] = False, {}
+    await hybridpreis.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.werte[TARIF] == "0.35"
+    assert not ir.async_get(hass).issues and await datei.alle() == {}
+    await eintrag._async_process_on_unload(hass)
+
+
+async def test_eine_getauschte_steuerung_meldet_die_alte_sicherung(hass):
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus import hybridpreis
+
+    lauf, client = _lauf()
+    eintrag = _eintrag({}, lauf.coordinator)
+    await hybridpreis.Ablage(hass, eintrag).sichern(_merker("SN9-2"))
+    await hybridpreis.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(ir.async_get(hass).issues) == 1 and client.geschrieben == []
+    await eintrag._async_process_on_unload(hass)
 
 
 async def test_beim_entfernen_kommt_der_alte_tarif_zurueck_oder_ein_hinweis(hass):
@@ -259,7 +317,7 @@ async def test_beim_entfernen_kommt_der_alte_tarif_zurueck_oder_ein_hinweis(hass
         client.taub = taub
         eintrag.runtime_data = {"hybridpreis": {host: lauf}}
         await hybridpreis.steuerung_entfernen(hass, eintrag, host)
-        assert client.werte[TARIF] == tarif and lauf.ablage.daten is None
+        assert client.werte[TARIF] == tarif and bool(lauf.ablage.daten) is taub
         assert len(hinweise) == anzahl
     [hinweis] = hinweise.values()
     angaben = {"anlage": "Haus", "tarif": "2", "preis": "0.35"}
@@ -274,7 +332,7 @@ async def test_beim_entfernen_kommt_der_alte_tarif_zurueck_oder_ein_hinweis(hass
         await hybridpreis.Ablage(hass, eintrag).sichern(_merker())
         await entfernen()
         assert len(hinweise) == 1
-        assert await hybridpreis.Ablage(hass, eintrag).alle() == {}
+    assert await hybridpreis.Ablage(hass, eintrag).alle() == {}
 
 
 async def test_der_takt_uebergibt_nur_eingeschaltet_und_raeumt_nach_dem_ausschalten_auf(hass):
@@ -339,9 +397,9 @@ async def test_zwei_steuerungen_teilen_die_ablage_ohne_sich_zu_ueberschreiben(ha
     datei = Datei(hass, _eintrag())
     await datei.sichern(_merker())
     await datei.sichern(_merker("SN2-2", vorher=0.28))
-    assert (await datei.eigener(Steuerung()))["vorher"] == 0.35
+    assert (await datei.eigener(Steuerung(), "192.0.2.10", None))["vorher"] == 0.35
     await datei.loeschen("SN1-2")
-    assert await datei.eigener(Steuerung()) == {}
+    assert await datei.eigener(Steuerung(), "192.0.2.10", None) == {}
     assert list(await datei.alle()) == ["SN2-2"]
     await datei.loeschen("SN2-2")
     assert await datei.alle() == {}

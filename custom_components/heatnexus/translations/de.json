@@ -209,7 +209,7 @@
           "comfort_temperatur": "Die Taste „Comfort“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
           "comfort_dauer": "Wie lange die Comfort-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
           "startwerte": "Beim Start übernimmt HeatNexus zuletzt gelesene Werte aus dem Speicher der Steuerung, wenn sie jünger als die gewählte Grenze sind. Die Werte erscheinen so schneller. Bei „aus“ erscheinen sie erst mit dem ersten Abruf.",
-          "strompreis_art": "Woher HeatNexus den Preis nimmt: ein fester Preis oder eine Entität. Er gilt für alle Anlagen und nur für die Anzeige.",
+          "strompreis_art": "Woher HeatNexus den Preis nimmt: ein fester Preis oder eine Entität. Er gilt für alle Anlagen.",
           "strompreis_fest": "Was eine kWh Strom kostet, mit Netz, Abgaben und Steuer. Leer: kein Strompreis.",
           "strompreis_entitaet": "Sensor mit dem Preis in ct/kWh, €/kWh oder €/MWh, etwa von EPEX Spot, Nord Pool oder Tibber.",
           "strompreis_liefert": "Marktpreis ist der Preis an der Börse. Endpreis enthält Netz, Abgaben und Steuer.",

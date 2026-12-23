@@ -209,7 +209,7 @@
           "comfort_temperatur": "The “Comfort” button in the panel sets this room temperature for a limited time. The value applies to all heating circuits.",
           "comfort_dauer": "How long the Comfort temperature applies. Afterwards the controller follows the select mode again.",
           "startwerte": "At startup HeatNexus takes the last read values from the memory of the controller if they are newer than the selected limit. The values then appear sooner. With “off” they appear with the first poll.",
-          "strompreis_art": "Where HeatNexus takes the price from: a fixed price or an entity. It applies to all plants and is for display only.",
+          "strompreis_art": "Where HeatNexus takes the price from: a fixed price or an entity. It applies to all plants.",
           "strompreis_fest": "What one kWh of electricity costs, including grid, levies and tax. Empty: no electricity price.",
           "strompreis_entitaet": "Sensor with the price in ct/kWh, €/kWh or €/MWh, for example from EPEX Spot, Nord Pool or Tibber.",
           "strompreis_liefert": "Market price is the price on the exchange. Final price includes grid, levies and tax.",
