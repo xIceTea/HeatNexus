@@ -184,7 +184,13 @@
           "eco_temperatur": "Eco: Temperatur",
           "eco_dauer": "Eco: Dauer",
           "comfort_temperatur": "Comfort: Temperatur",
-          "comfort_dauer": "Comfort: Dauer"
+          "comfort_dauer": "Comfort: Dauer",
+          "strompreis_art": "Strompreis",
+          "strompreis_fest": "Fester Preis",
+          "strompreis_entitaet": "Preis-Entität",
+          "strompreis_liefert": "Die Entität liefert",
+          "strompreis_zuschlag": "Zuschlag je kWh",
+          "strompreis_steuer": "Steuer"
         },
         "data_description": {
           "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
@@ -202,7 +208,13 @@
           "eco_dauer": "Wie lange die Eco-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
           "comfort_temperatur": "Die Taste „Comfort“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
           "comfort_dauer": "Wie lange die Comfort-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
-          "startwerte": "Beim Start übernimmt HeatNexus zuletzt gelesene Werte aus dem Speicher der Steuerung, wenn sie jünger als die gewählte Grenze sind. Die Werte erscheinen so schneller. Bei „aus“ erscheinen sie erst mit dem ersten Abruf."
+          "startwerte": "Beim Start übernimmt HeatNexus zuletzt gelesene Werte aus dem Speicher der Steuerung, wenn sie jünger als die gewählte Grenze sind. Die Werte erscheinen so schneller. Bei „aus“ erscheinen sie erst mit dem ersten Abruf.",
+          "strompreis_art": "Woher HeatNexus den Preis nimmt: ein fester Preis oder eine Entität. Er gilt für alle Anlagen und nur für die Anzeige.",
+          "strompreis_fest": "Was eine kWh Strom kostet, mit Netz, Abgaben und Steuer. Leer: kein Strompreis.",
+          "strompreis_entitaet": "Sensor mit dem Preis in ct/kWh, €/kWh oder €/MWh, etwa von EPEX Spot.",
+          "strompreis_liefert": "Marktpreis ist der Preis an der Börse. Endpreis enthält Netz, Abgaben und Steuer.",
+          "strompreis_zuschlag": "Netz, Abgaben und Aufschlag des Anbieters ohne Steuer. Gilt nur beim Marktpreis.",
+          "strompreis_steuer": "Steuer auf Marktpreis und Zuschlag. Gilt nur beim Marktpreis."
         }
       },
       "system": {
@@ -562,6 +574,18 @@
       "options": {
         "automatisch": "Automatisch",
         "aus": "Aus"
+      }
+    },
+    "strompreis_art": {
+      "options": {
+        "fest": "Fest",
+        "entitaet": "Entität"
+      }
+    },
+    "strompreis_liefert": {
+      "options": {
+        "marktpreis": "Marktpreis",
+        "endpreis": "Endpreis"
       }
     }
   },

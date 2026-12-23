@@ -134,7 +134,7 @@ async def test_kennungen_sind_eindeutig_und_jedes_feld_ist_beschriftet(hass, has
 
     assert len(kennungen) == len(set(kennungen))
     assert not [f["kennung"] for f in felder if f["name"] == f["kennung"]]
-    assert {f["bereich"] for f in gelesen["alle"]} == {"oberflaeche", "erweitert"}
+    assert {f["bereich"] for f in gelesen["alle"]} == {"oberflaeche", "erweitert", "strompreis"}
     assert {f["bereich"] for f in gelesen["steuerungen"][0]["felder"]} == {
         "verbindung",
         "abruf",

@@ -89,6 +89,13 @@ def faelle() -> list[str]:
         "Panel aus: nennt den Rückweg und speichert erst nach dem Ja",
         "Panel aus: führt danach zu Home Assistant",
         "Panel aus: fragt nicht, solange ein anderer Eintrag es will",
+        "Strompreis: der Kurzwert nennt den festen Preis",
+        "Strompreis: „Fest“ zeigt nur den Preis",
+        "Strompreis: „Entität“ zeigt ihre Felder",
+        "Strompreis: Zuschlag und Steuer zählen auf den Marktpreis",
+        "Strompreis: ein Endpreis bleibt, wie er ist",
+        "Strompreis: eine Entität ohne Preis je kWh nennt den Grund",
+        "Energy Pilot: übernimmt die Entität des Hauses auf Druck",
     ],
 )
 def test_die_seite_einstellungen(faelle, fall):

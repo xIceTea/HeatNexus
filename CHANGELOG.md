@@ -48,6 +48,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang der Werte und Abruf.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
+- Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.

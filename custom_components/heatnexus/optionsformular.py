@@ -27,7 +27,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import abruflage, abrufwahl
+from . import abruflage, abrufwahl, strompreis
 from .const import (
     CONF_AUSSENTEMPERATUR,
     CONF_DASHBOARD,
@@ -169,6 +169,7 @@ def allgemein_schema(
                     translation_key="vorlagen",
                 )
             ),
+            **strompreis.felder(options),
             **_fuehlerfelder(options),
             **uebersteuerung_felder(options),
             **_sprachfelder(hass, options),

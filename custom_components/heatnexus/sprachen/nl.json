@@ -2367,5 +2367,10 @@
   "Die Wärmequelle konnte nicht entfernt werden.": "De warmtebron kon niet worden verwijderd.",
   "Die Verbindung war unterbrochen. Prüfe die Wärmequelle in der Liste.": "De verbinding was onderbroken. Controleer de warmtebron in de lijst.",
   "HeatNexus entfernt auch Gerät und Entitäten dieser Wärmequelle. Das lässt sich nicht rückgängig machen.": "HeatNexus verwijdert ook het apparaat en de entiteiten van deze warmtebron. Dit kan niet ongedaan worden gemaakt.",
-  "HeatNexus entfernt auch Gerät und Entitäten dieser Wärmequelle, dazu gezählte Säcke und Reinigungen. Das lässt sich nicht rückgängig machen.": "HeatNexus verwijdert ook het apparaat en de entiteiten van deze warmtebron, inclusief getelde zakken en reinigingen. Dit kan niet ongedaan worden gemaakt."
+  "HeatNexus entfernt auch Gerät und Entitäten dieser Wärmequelle, dazu gezählte Säcke und Reinigungen. Das lässt sich nicht rückgängig machen.": "HeatNexus verwijdert ook het apparaat en de entiteiten van deze warmtebron, inclusief getelde zakken en reinigingen. Dit kan niet ongedaan worden gemaakt.",
+  "Strompreis": "Stroomprijs",
+  "Endpreis jetzt": "Eindprijs nu",
+  "Nicht eingetragen": "Niet ingevuld",
+  "{name} übernehmen": "{name} overnemen",
+  "Die Entität braucht eine Einheit wie ct/kWh, €/kWh oder €/MWh.": "De entiteit heeft een eenheid nodig zoals ct/kWh, €/kWh of €/MWh."
 }

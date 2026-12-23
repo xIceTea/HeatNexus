@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
+from . import strompreis
 from .client.abrufumfang import laufzeit_gueltig
 from .const import (
     CONF_AUFGENOMMEN,
@@ -65,8 +66,10 @@ def systems(entry: ConfigEntry) -> list[dict]:
 NUR_ANZEIGE_OPTIONEN = frozenset({CONF_KESSELART, CONF_KESSELWERT, CONF_MODULPUMPE})
 # Die Laufzeit des Zugriffsprotokolls ändert nur den Abstand; das Budget übernimmt sie im Lauf.
 NUR_LAUFZEIT_OPTIONEN = frozenset({CONF_LAUFZEIT})
-# Eco, Comfort und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
-NUR_OBERFLAECHE_OPTIONEN = frozenset({CONF_HILFE, *(s for s, *_ in UEBERSTEUERUNG)})
+# Eco, Comfort, Strompreis und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
+NUR_OBERFLAECHE_OPTIONEN = frozenset(
+    {CONF_HILFE, *(s for s, *_ in UEBERSTEUERUNG), *strompreis.OPTIONEN}
+)
 
 
 def laufzeit_der_anlage(entry: ConfigEntry, host: str) -> int:
@@ -299,7 +302,7 @@ def nur_anzeige_geaendert(alt: dict, neu: dict) -> bool:
 
 
 def nur_oberflaeche_geaendert(alt: dict, neu: dict) -> bool:
-    """Ob sich ausschließlich Eco, Comfort oder die Erklärungen geändert haben, oben oder je Anlage."""
+    """Ob sich ausschließlich Eco, Comfort, Strompreis oder die Erklärungen geändert haben, oben oder je Anlage."""
     if not alt or alt == neu:
         return False
     oben = {

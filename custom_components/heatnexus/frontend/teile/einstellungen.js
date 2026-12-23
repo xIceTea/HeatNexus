@@ -15,13 +15,15 @@ const TITEL = {
   abruf: t("Abruf"),
   werte: t("Werte"),
   quellen: t("Wärmequellen"),
+  strompreis: t("Strompreis"),
   oberflaeche: t("Oberfläche"),
   erweitert: t("Erweitert"),
 };
 const ERWEITERT = "erweitert";
 const QUELLEN = "quellen";
+const STROMPREIS = "strompreis";
 const JE_STEUERUNG = ["verbindung", "abruf", "werte", QUELLEN, ERWEITERT];
-const FUER_ALLE = ["oberflaeche", ERWEITERT];
+const FUER_ALLE = [STROMPREIS, "oberflaeche", ERWEITERT];
 const ZUSTAND = {
   verbunden: t("verbunden"),
   nicht_verbunden: t("nicht verbunden"),
@@ -151,7 +153,7 @@ export const EinstellungenMixin = (Basis) =>
         ort,
         felder,
         steuerung: bereich === "verbindung" || (bereich === QUELLEN && steuerung.quellen) ? steuerung : null,
-        kurz: bereich === ERWEITERT ? this._esAngepasst(kurz) : bereich === QUELLEN ? this._esQuellenkurz(steuerung) : kurz[0] || "",
+        kurz: bereich === ERWEITERT ? this._esAngepasst(kurz) : bereich === QUELLEN ? this._esQuellenkurz(steuerung) : bereich === STROMPREIS ? this._esPreiskurz(felder) : kurz[0] || "",
       };
     }
 
@@ -162,7 +164,12 @@ export const EinstellungenMixin = (Basis) =>
 
     /** Der Inhalt eines Bereichs, in beiden Ansichten derselbe. */
     _esInhalt({ ziel, bereich, felder, steuerung }) {
-      const zeilen = felder.map(({ feld, zugriff }) => this._esFeld(feld, zugriff));
+      const zeilen = felder.map(({ feld, zugriff }) => {
+        const zeile = this._esFeld(feld, zugriff);
+        if (feld.nur_bei) this._esNurBei(zeile, feld.nur_bei, felder);
+        return zeile;
+      });
+      if (bereich === STROMPREIS) zeilen.push(this._esEndpreiszeile(felder));
       if (bereich === QUELLEN) zeilen.push(...this._esQuellenzeilen(ziel.eintrag, steuerung));
       else if (steuerung) {
         zeilen.splice(1, 0, ...this._esSteuerungszeilen(ziel, steuerung));
