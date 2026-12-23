@@ -395,7 +395,7 @@
       },
       "steuerung_entfernen_bestaetigen": {
         "title": "Steuerung entfernen",
-        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten und ihrem Verlauf\n- Automatiken: {automatiken}\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
+        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten\n- Automatiken: {automatiken}\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
         "data": {
           "verstanden": "Ich habe verstanden und will die Steuerung entfernen"
         },
@@ -405,7 +405,7 @@
       },
       "steuerung_entfernen_automatik": {
         "title": "Steuerung entfernen",
-        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten und ihrem Verlauf\n- Automatiken: {automatiken}. Ihre Eingriffe an der Steuerung werden zurückgenommen.\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
+        "description": "**{anlage}** wird mit allem entfernt, was an ihr hängt:\n\n- {geraete} Geräte mit ihren Entitäten\n- Automatiken: {automatiken}. Ihre Eingriffe an der Steuerung werden zurückgenommen.\n- Wärmequellen: {quellen}\n\nDas lässt sich nicht rückgängig machen. Kommt die Steuerung später wieder hinzu, wird sie neu eingelesen.",
         "data": {
           "verstanden": "Ich habe verstanden und will die Steuerung entfernen"
         },

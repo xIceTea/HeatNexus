@@ -30,8 +30,8 @@ BUCH_FELDER = ("saecke", "reinigung_h")
 def quelle_id(vorhandene: list[dict[str, Any]]) -> str:
     """Eine Kennung, die es noch nie gab: die Uhrzeit des Anlegens.
 
-    Sie hängt an der Entität und am Brennstoffbuch; eine wiederholte erbte beides von der
-    entfernten Quelle.
+    Zu einer wiederholten stellt Home Assistant Namen, Bereich und Labels der entfernten
+    Entität wieder her.
     """
     genommen = {str(q.get("id") or "") for q in vorhandene}
     nummer = int(time.time())

@@ -25,35 +25,41 @@ const FELD_ZUR_MELDUNG = {
 };
 const T_BLEIBT = t("Leer lassen, wenn es gleich bleibt.");
 const T_AB_WERK = t("Ab Werk 123. Ist es geändert, hilft die Anleitung von HeatNexus.");
-const T_ENTFERNEN = t("HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.");
-const T_MIT_AUTOMATIK = t("HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück. Das Entfernen lässt sich nicht rückgängig machen.");
+const T_ENTFERNEN = t("HeatNexus entfernt auch Geräte, Entitäten und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.");
+const T_MIT_AUTOMATIK = t("HeatNexus entfernt auch Geräte, Entitäten und Automatik dieser Steuerung. Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück. Das Entfernen lässt sich nicht rückgängig machen.");
 const T_ABGELAUFEN = t("Die Rückfrage ist abgelaufen, zum Beispiel durch einen Neustart von Home Assistant. Die Steuerung wurde nicht entfernt. Bitte noch einmal entfernen.");
-const ABGELAUFEN = "abgelaufen";
+export const ABGELAUFEN = "abgelaufen";
 const OHNE_ANGABE = ["", "0", "–"];
 
 /** Ein Ablauf von Home Assistant. Er beginnt mit der ersten Eingabe; `beenden` räumt ihn dort wieder ab. */
 export class Ablauf {
   constructor(hass, pfad, anfang) {
-    Object.assign(this, { hass, pfad, anfang, kennung: null, beendet: false, namensfeld: null });
+    Object.assign(this, { hass, pfad, anfang, kennung: null, beendet: false, namensfeld: null, ungewiss: false });
   }
 
   /** Eine Eingabe schicken; `null`, wenn der Ablauf inzwischen beendet ist. Eine Zustimmung beginnt nie einen neuen. */
   async senden(eingabe, { neuBeginnen = true } = {}) {
     const lief = Boolean(this.kennung);
     try {
-      for (const schritt of lief ? [] : this.anfang) {
+      for (const [stelle, schritt] of lief ? [] : [...this.anfang.entries()]) {
         const antwort = await this._schicken(schritt);
         if (!this.kennung) return antwort;
+        if (!Object.keys(antwort.errors || {}).length) continue;
+        // Was Home Assistant jetzt ablehnt, fragt sein Formular neu.
+        this.anfang.length = stelle;
+        return antwort;
       }
       return await this._schicken(eingabe);
     } catch (err) {
       if (this.beendet) return null;
       const { status_code: status, body } = err || {};
       if (status === 400 && body && body.errors) return { type: "form", errors: body.errors };
+      // Blieb eine Antwort aus, kann die Eingabe angekommen sein; ein Neubeginn legte alles doppelt an.
+      if (status !== 404) this.ungewiss = true;
       if (status !== 404 || !lief) throw err;
       // Nach einem Neustart kennt Home Assistant den Ablauf nicht mehr.
       this.kennung = null;
-      return neuBeginnen ? this.senden(eingabe) : { type: "abort", reason: ABGELAUFEN };
+      return neuBeginnen && !this.ungewiss ? this.senden(eingabe) : { type: "abort", reason: ABGELAUFEN };
     }
   }
 

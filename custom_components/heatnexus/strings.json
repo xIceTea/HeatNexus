@@ -395,7 +395,7 @@
       },
       "steuerung_entfernen_bestaetigen": {
         "title": "Remove controller",
-        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities and history\n- Automations: {automatiken}\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
+        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities\n- Automations: {automatiken}\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
         "data": {
           "verstanden": "I understand and want to remove the controller"
         },
@@ -405,7 +405,7 @@
       },
       "steuerung_entfernen_automatik": {
         "title": "Remove controller",
-        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities and history\n- Automations: {automatiken}. Their interventions on the controller are reverted.\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
+        "description": "**{anlage}** is removed together with everything attached to it:\n\n- {geraete} devices with their entities\n- Automations: {automatiken}. Their interventions on the controller are reverted.\n- Heat sources: {quellen}\n\nThis cannot be undone. If the controller is added again later, it is read in from scratch.",
         "data": {
           "verstanden": "I understand and want to remove the controller"
         },

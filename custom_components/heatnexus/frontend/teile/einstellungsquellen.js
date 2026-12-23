@@ -4,7 +4,7 @@
  */
 
 import { knoten, roh } from "./einstellungsfelder.js";
-import { Ablauf } from "./steuerungsablauf.js";
+import { ABGELAUFEN, Ablauf } from "./steuerungsablauf.js";
 
 // Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
 const t = (text) => text;
@@ -15,8 +15,10 @@ const TYP = "waermequelle";
 // Die Schritte des Ablaufs: Der erste fragt die Steuerung ab, der letzte nennt seine Entität in der Frage.
 const SCHRITT_STEUERUNG = "user";
 const SCHRITT_LETZTER = "regel";
-const T_ENTFERNEN = t("HeatNexus entfernt auch Gerät, Entitäten und Verlauf dieser Wärmequelle. Das lässt sich nicht rückgängig machen.");
-const T_MIT_BUCH = t("HeatNexus entfernt auch Gerät, Entitäten und Verlauf dieser Wärmequelle, dazu gezählte Säcke und Reinigungen. Das lässt sich nicht rückgängig machen.");
+const T_ENTFERNEN = t("HeatNexus entfernt auch Gerät und Entitäten dieser Wärmequelle. Das lässt sich nicht rückgängig machen.");
+const T_MIT_BUCH = t("HeatNexus entfernt auch Gerät und Entitäten dieser Wärmequelle, dazu gezählte Säcke und Reinigungen. Das lässt sich nicht rückgängig machen.");
+
+const T_UNGEWISS = t("Die Verbindung war unterbrochen. Prüfe die Wärmequelle in der Liste.");
 
 const STAND = { on: t("liefert gerade Wärme"), off: t("liefert gerade keine Wärme") };
 
@@ -161,6 +163,15 @@ export const QuellenMixin = (Basis) =>
             this._esAblaufFertig("laedt_neu", meldung);
             return true;
           }
+          if (antwort.reason === ABGELAUFEN) {
+            this._melden(T_UNGEWISS);
+            this._esLesen();
+            return false;
+          }
+          if (antwort.step_id && antwort.step_id !== schritt.step_id && hatFehler(antwort)) {
+            schritt = antwort;
+            zeigen();
+          }
           if (antwort.type !== "form" || hatFehler(antwort)) {
             melden(this._esQuellenmeldungen(antwort));
             return undefined;
@@ -207,7 +218,8 @@ export const QuellenMixin = (Basis) =>
       fehler.hidden = true;
       const eigener = angabe.selector && (angabe.selector.select || {}).custom_value ? this._esEigenerWert(feld, zugriff, bauen) : null;
       element.append(titel, platz, ...(eigener ? [eigener.element] : []), fehler);
-      const eingabe = platz.querySelector("input") || platz.querySelector("select") || platz.querySelector("button") || (eigener && eigener.eingabe);
+      // Das Textfeld bleibt stehen, wenn die Auswahl darüber neu entsteht.
+      const eingabe = eigener ? eigener.eingabe : platz.querySelector("input") || platz.querySelector("select") || platz.querySelector("button");
       eingabe.setAttribute("aria-describedby", fehler.id);
       const melden = (text) => {
         fehler.textContent = text;
@@ -237,14 +249,14 @@ export const QuellenMixin = (Basis) =>
       return { kennung: name, name: texte[`step.${schritt}.data.${name}`] || name, art, wert, auswahl, grenzen: { min, max, schritt: schritte, einheit, domain, device_class } };
     }
 
-    /** Ein Wert, der nicht in der Auswahl steht; ein getippter gilt auch ohne „Hinzufügen“. */
+    /** Ein Wert, der nicht in der Auswahl steht; ein getippter gilt auch ohne „Übernehmen“. */
     _esEigenerWert(feld, zugriff, bauen) {
       const element = knoten("div", "es-eigener");
       const eingabe = knoten("input", "es-eingabe");
       eingabe.type = "text";
       eingabe.placeholder = this._t("Weiterer Zustand");
       eingabe.setAttribute("aria-label", this._t("Weiterer Zustand"));
-      const taste = knoten("button", "dialog-taste es-taste", this._t("Hinzufügen"));
+      const taste = knoten("button", "dialog-taste es-taste", this._t("Übernehmen"));
       taste.type = "button";
       const uebernehmen = () => {
         const wert = eingabe.value.trim();
