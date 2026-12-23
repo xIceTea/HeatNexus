@@ -63,6 +63,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
 - Auswertung: Der Kopf nennt, wie viele Kennwerte ein Ergebnis haben. Leere Gruppen stehen hinten.
 - Die Hilfe zur Betriebsphase nennt mögliche Gründe für „Brenner gesperrt“.
+- Die Hilfe warnt bei „Brenner sperren“ vor Frost und beim Handbetrieb vor zu heißem Vorlauf.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.
 - Wartung: Neben dem Termin einer Pflege steht der Rest in Stunden.
 - Wartung: Der Brennstoffverbrauch steht bei den Zählerständen, der Befüllgrad im Fenster des Vorrats.

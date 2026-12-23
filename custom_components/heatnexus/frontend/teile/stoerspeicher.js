@@ -17,7 +17,7 @@ const ARTEN = {
   I: ["mdi:information-outline", "info"],
 };
 
-const HILFE_ANZAHL =
+export const HILFE_ANZAHL =
   "Wie oft jede Störung in den letzten zwölf Monaten kam. HeatNexus zählt selbst weiter, auch wenn die Liste am Bediengerät geleert wird. „Verbindung Bediengerät“ betrifft die Leitung zwischen Bediengerät und Kessel, nicht den Kessel selbst.";
 
 export const StoerspeicherMixin = (Basis) =>

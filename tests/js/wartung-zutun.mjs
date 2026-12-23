@@ -38,6 +38,7 @@ function bauen({ pflege = [], lager = [], abruf = null, stoerung = null, admin =
 }
 
 const faelle = [];
+const MIT_LISTE = { id: "a", stoerspeicher: "sensor.liste", stoerungen: [{ entity: "sensor.klartext" }] };
 const gleich = (fall, ist, soll) => {
   if (JSON.stringify(ist) !== JSON.stringify(soll)) throw new Error(`${fall}: ${JSON.stringify(ist)} statt ${JSON.stringify(soll)}`);
   faelle.push(fall);
@@ -73,6 +74,9 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   gleich("Leer: nennt die nächste Pflege", [titel(karte), angaben(karte), abzeichen(karte).hidden], [["Nichts zu tun"], ["Nächste Pflege: Hauptreinigung in 40 Tagen"], true]);
   const { karte: rest } = bauen({ pflege: [befund("pflege_reinigung", "sammelt", null, { rest_h: 248 })] });
   gleich("Leer: ohne Termin der Rest", angaben(rest), ["Nächste Pflege: Reinigung, Rest 248\u202fh"]);
+  gleich("Leer: am Tag davor „morgen“", angaben(bauen({ pflege: [befund("pflege_asche", "unauffaellig", 1)] }).karte)[0].endsWith(" morgen"), true);
+  const ohneDatum = bauen({ pflege: [{ ...befund("pflege_asche", "braucht_daten", null), grund: "zuletzt" }] }).karte;
+  gleich("Leer: ohne Datum kein Grün", [titel(ohneDatum), ohneDatum.querySelectorAll(".st-unauffaellig").length], [["Datum der letzten Pflege fehlt"], 0]);
   gleich("Ohne Pflege, Vorrat und Anlass keine Karte", bauen().karte, null);
 }
 {
@@ -97,6 +101,21 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   element._hass.states["sensor.klartext"] = { state: "Keine", attributes: { stoerung_aktiv: false } };
   binden();
   gleich("Meldung: verschwindet, sobald sie behoben ist", titel(karte), ["Nichts zu tun"]);
+}
+{
+  const { element } = bauen({ stoerung: "Zündung" });
+  const taste = (anordnung, anlage = MIT_LISTE) => {
+    element._anordnung = anordnung;
+    return element._zuTunMeldung(anlage)[0].taste;
+  };
+  const weg = (...args) => (taste(...args) || {}).text;
+  const versteckt = { einstellungen: { reiter_versteckt: ["uebersicht"] } };
+  gleich("Meldung: ohne sichtbare Übersicht öffnet die Taste die Liste", [
+    weg({}), weg(versteckt), weg({ uebersicht: { versteckt: ["a|stoerungen"] } }), weg(versteckt, { ...MIT_LISTE, stoerspeicher: null }),
+  ], ["Zur Übersicht", "Meldungsliste öffnen", "Meldungsliste öffnen", undefined]);
+  element._stoerspeicherFenster = (anlage) => element.gerufen.push(anlage.id);
+  element._zuTunAusfuehren({ taste: taste(versteckt) });
+  gleich("Meldung: das Fenster der Anlage", element.gerufen.at(-1), "a");
 }
 {
   const abruf = { touch: true, protokoll: protokoll(true), modbus: { ausfall: true } };

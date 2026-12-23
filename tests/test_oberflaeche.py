@@ -1957,6 +1957,7 @@ def test_der_brennstoffverbrauch_steht_bei_den_zaehlerstaenden(durchlauf):
     wartung = durchlauf["wartungKacheln"]
     assert wartung["mitVorrat"]["beiZaehlern"] is True
     assert "Brennstoffverbrauch gesamt" in wartung["zaehlerVersteckt"]
+    assert "Brennstoffverbrauch gesamt" in wartung["gemeinsamVersteckt"]
 
 
 def test_die_ascheaustragung_steht_als_zeile_unter_der_pflege(durchlauf):

@@ -2372,6 +2372,15 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: [`${anlage.id}|zaehler`] } };
   zeigen("wartung", { [anlage.id]: vollerStand }, mitZaehler);
   bilanz.wartungKacheln.zaehlerVersteckt = kachelnamen(karte("Brennstoff"));
+  // Unter „Alle“ zusammen ist die gemeinsame Karte ausgeblendet, nicht die der Anlage.
+  const wieBisher = [flaeche._alleAnlagen, flaeche._alleStil];
+  flaeche._alleAnlagen = () => true;
+  flaeche._alleStil = () => "zusammen";
+  flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: ["alle|zaehler"] } };
+  bilanz.wartungKacheln.gemeinsamVersteckt = flaeche
+    ._wartungZaehlerTrennen(anlage, flaeche._befundGruppenVon(anlage, ["brennstoff"]), mitZaehler)
+    .brennstoff.map((zeile) => zeile.titel);
+  [flaeche._alleAnlagen, flaeche._alleStil] = wieBisher;
   flaeche._anordnung = anordnungVorher;
 
   // Eine Wärmequelle mit Säcken: je Größe eine Taste, die größte zuerst, rechts daran die Rücknahme.

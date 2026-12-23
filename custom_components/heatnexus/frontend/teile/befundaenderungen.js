@@ -60,9 +60,10 @@ export const BefundAenderungenMixin = (Basis) =>
     }
 
     /** Uhrzeit, Name und Wechsel; darunter das Gerät. */
-    _aenderungszeile({ zeit, name, geraet, anlage, alt, neu }) {
+    _aenderungszeile({ zeit, name, geraet, anlage, alt, neu, art }) {
       const zeile = knoten("div", "befund-aenderung");
-      const wechsel = alt === null || alt === undefined ? this._tMit("auf {neu}", { neu }) : this._tMit("von {alt} auf {neu}", { alt, neu });
+      const satz = (text, werte) => (art === "software" ? this._tRoh(text, werte) : this._tMit(text, werte));
+      const wechsel = alt === null || alt === undefined ? satz("auf {neu}", { neu }) : satz("von {alt} auf {neu}", { alt, neu });
       zeile.append(
         knoten("span", "befund-laufbeginn", tageszeitText(zeit, this._hass, this._panelSprache())),
         knoten("span", "befund-aenderungsname", name),
