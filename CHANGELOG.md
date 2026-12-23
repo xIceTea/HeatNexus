@@ -103,6 +103,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Einrichtung**
 - Die Texte zum Zugang sagen richtig, dass „USER“ und „Service“ dieselben Werte liefern.
+- „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
+- Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.

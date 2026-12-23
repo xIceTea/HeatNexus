@@ -434,7 +434,9 @@
     "abort": {
       "steuerung_hinzugefuegt": "Die Steuerung ist hinzugefügt. HeatNexus lädt neu und liest sie ein.",
       "steuerung_entfernt": "Die Steuerung ist entfernt. HeatNexus lädt neu.",
-      "letzte_steuerung": "Die letzte Steuerung lässt sich nicht entfernen. Um die ganze Heizung zu entfernen, den Eintrag löschen."
+      "letzte_steuerung": "Die letzte Steuerung lässt sich nicht entfernen. Um die ganze Heizung zu entfernen, den Eintrag löschen.",
+      "steuerung_fehlt": "Diese Steuerung gehört nicht mehr zu dieser Heizung, oder ihre Adresse hat sich geändert. HeatNexus hat nichts entfernt.",
+      "steuerung_nicht_zuzuordnen": "HeatNexus kann gerade nicht feststellen, welche Geräte zu dieser Steuerung gehören, und hat nichts entfernt. Bitte noch einmal versuchen, sobald die Steuerungen erreichbar sind."
     }
   },
   "selector": {

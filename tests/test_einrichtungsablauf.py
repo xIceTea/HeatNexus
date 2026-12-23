@@ -857,6 +857,40 @@ async def test_eine_fremde_seriennummer_zieht_nicht_um(hass, eintrag):
     assert [s["host"] for s in eintrag.data[CONF_SYSTEMS]] == [ALT]
 
 
+async def test_ein_umzug_trifft_die_steuerung_mit_dieser_seriennummer(hass):
+    """Beide Steuerungen eines Eintrags schweigen; gefunden ist die zweite."""
+    from homeassistant.helpers.storage import Store
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.erkennungsstand import store_key
+
+    haus_2, fund = "192.0.2.30", "0000BBBB0000"
+    zwei = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        title="Zwei",
+        unique_id=f"{KENNUNG}-{fund}",
+        data={
+            CONF_SYSTEMS: [
+                {"host": ALT, "password": "geheim", "label": "Haus 1"},
+                {"host": haus_2, "password": "geheim", "label": "Haus 2"},
+            ],
+        },
+    )
+    zwei.add_to_hass(hass)
+    await Store(hass, 1, store_key(zwei, ALT)).async_save(
+        {"data": {"neuron_by_node": {"15": KENNUNG}}}
+    )
+    ergebnis, _ = await _gefunden(hass, _mdns())
+
+    struktur = [{"nodeId": 15, "neuronId": fund, "functions": []}]
+    ablauf, _ = await _umzug_bestaetigen(hass, ergebnis, _verbindung(struktur))
+
+    assert ablauf["reason"] == "adresse_nachgefuehrt"
+    assert [s["host"] for s in zwei.data[CONF_SYSTEMS]] == [ALT, NEU]
+
+
 async def test_eine_gescheiterte_anmeldung_nennt_keine_fremde_steuerung(hass, eintrag):
     from custom_components.heatnexus.exceptions import InvalidAuth
 

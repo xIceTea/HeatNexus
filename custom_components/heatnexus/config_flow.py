@@ -24,7 +24,7 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import format_mac
@@ -214,29 +214,30 @@ def _zugangsfeld(systeme: list[dict[str, Any]]) -> dict:
     return {vol.Required(CONF_USERNAME, default=vorgabe): benutzer_auswahl()}
 
 
-def _seriennummern(entry: ConfigEntry, system: Mapping[str, Any]) -> set[str]:
-    """Die Seriennummer der Steuerung, sonst die Kennungen aus dem Eintrag."""
-    if system.get("kennung"):
-        return {system["kennung"]}
-    return set(str(entry.unique_id or "").split("-")) - {""}
+async def _gleiche_steuerung(
+    hass: HomeAssistant, entry: ConfigEntry, host: str, struktur: list
+) -> bool:
+    """Ob unter der neuen Adresse die Steuerung antwortet, die der Eintrag unter `host` führt.
 
-
-def _gleiche_steuerung(entry: ConfigEntry, system: Mapping[str, Any], struktur: list) -> bool:
-    """Ob unter der neuen Adresse die Steuerung antwortet, die der Eintrag kennt.
-
-    Verglichen wird die Seriennummer; fehlt sie auf einer Seite, lässt sich nichts prüfen.
+    Ist ihre Seriennummer unbekannt, darf die Antwort zu keiner anderen Steuerung des Eintrags
+    gehören und seiner Kennung nicht widersprechen; meldet die Antwort keine, ist nichts zu prüfen.
     """
-    neu = anlagenkennung(struktur)
-    bekannt = _seriennummern(entry, system)
-    if not neu or not bekannt or system.get(CONF_HOST) in bekannt:
+    if not (neu := anlagenkennung(struktur)):
         return True
-    return neu in bekannt
+    nummern = await steuerungen.seriennummern(hass, entry)
+    if host in nummern:
+        return neu == nummern[host]
+    teile = steuerungen.kennungsteile(entry)
+    vollstaendig = len(teile) >= len(entry.data.get(CONF_SYSTEMS, []))
+    return neu not in nummern.values() and (neu in teile or not vollstaendig)
 
 
-def _dieselbe_steuerung(entry: ConfigEntry, system: Mapping[str, Any], struktur: list) -> bool:
+async def _dieselbe_steuerung(
+    hass: HomeAssistant, entry: ConfigEntry, host: str, struktur: list
+) -> bool:
     """Ob die Seriennummer der Antwort zu dieser Steuerung gehört; ohne Seriennummer gilt das nicht."""
     neu = anlagenkennung(struktur)
-    return bool(neu) and neu in _seriennummern(entry, system)
+    return bool(neu) and neu == (await steuerungen.seriennummern(hass, entry)).get(host)
 
 
 def _eintrag_der_steuerung(eintraege: list[ConfigEntry], kennung: str) -> ConfigEntry | None:
@@ -249,7 +250,7 @@ def _eintrag_der_steuerung(eintraege: list[ConfigEntry], kennung: str) -> Config
             for e in eintraege
             if getattr(e, "source", None) != SOURCE_IGNORE
             and (
-                kennung in _seriennummern(e, {})
+                kennung in steuerungen.kennungsteile(e)
                 or any(s.get("kennung") == kennung for s in e.data.get(CONF_SYSTEMS, []))
             )
         ),
@@ -394,7 +395,9 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                     antworten[zugang] = await _verbindung_pruefen(host, zugang[1], benutzer)
                 struktur, fehler = antworten[zugang]
                 self._umzug_geantwortet = self._umzug_geantwortet or not fehler
-                if not fehler and _dieselbe_steuerung(entry, system, struktur or []):
+                if not fehler and await _dieselbe_steuerung(
+                    self.hass, entry, system[CONF_HOST], struktur or []
+                ):
                     # Gefunden wird die Steuerung selbst im Heimnetz; dort antwortet sie auf Port 80.
                     return await self._adresse_umstellen(
                         entry,
@@ -533,7 +536,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             {s[CONF_HOST]: s["energy_pilot"] for s in self._systeme if s["einschalten"]},
         )
         name = woerterbuch_der_einrichtung(self.hass)("Heizung")
-        zugang = (CONF_LABEL, CONF_HOST, CONF_PORT, CONF_USERNAME, CONF_PASSWORD)
+        zugang = (CONF_LABEL, CONF_HOST, CONF_PORT, CONF_USERNAME, CONF_PASSWORD, "kennung")
         # Mehrere Einträge unterscheidet der Name der ersten Steuerung.
         vergeben = any(e.title == name for e in eintraege)
         return self.async_create_entry(
@@ -694,7 +697,8 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         if fehler:
             return fehler
-        return "" if _gleiche_steuerung(entry, system, struktur or []) else "andere_steuerung"
+        gleich = await _gleiche_steuerung(self.hass, entry, str(alt or ""), struktur or [])
+        return "" if gleich else "andere_steuerung"
 
     async def _adresse_umstellen(
         self,
@@ -866,7 +870,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                         CONF_PASSWORD: user_input[CONF_PASSWORD],
                         "kennung": anlagenkennung(struktur or []),
                     }
-                    steuerungen.hinzufuegen(self.hass, self.config_entry, neu)
+                    await steuerungen.hinzufuegen(self.hass, self.config_entry, neu)
                     return self.async_abort(reason="steuerung_hinzugefuegt")
         return self.async_show_form(
             step_id="steuerung_neu",
@@ -903,7 +907,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                 await steuerungen.entfernen(self.hass, self.config_entry, host)
                 return self.async_abort(reason="steuerung_entfernt")
             errors["base"] = "bestaetigung_fehlt"
-        folgen = steuerungen.folgen(self.hass, self.config_entry, host)
+        folgen = await steuerungen.folgen(self.hass, self.config_entry, host)
         system = next((s for s in self._systeme() if s[CONF_HOST] == host), {CONF_HOST: host})
         # Mit Automatik nennt ein eigener Text die Rücknahme ihrer Eingriffe.
         return self.async_show_form(

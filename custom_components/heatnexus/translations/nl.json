@@ -434,7 +434,9 @@
     "abort": {
       "steuerung_hinzugefuegt": "De regelaar is toegevoegd. HeatNexus laadt opnieuw en leest hem in.",
       "steuerung_entfernt": "De regelaar is verwijderd. HeatNexus laadt opnieuw.",
-      "letzte_steuerung": "De laatste regelaar kan niet worden verwijderd. Om de hele verwarmingsinstallatie te verwijderen, verwijder je de integratie-invoer."
+      "letzte_steuerung": "De laatste regelaar kan niet worden verwijderd. Om de hele verwarmingsinstallatie te verwijderen, verwijder je de integratie-invoer.",
+      "steuerung_fehlt": "Deze regelaar hoort niet meer bij deze verwarmingsinstallatie, of het adres is gewijzigd. HeatNexus heeft niets verwijderd.",
+      "steuerung_nicht_zuzuordnen": "HeatNexus kan nu niet vaststellen welke apparaten bij deze regelaar horen en heeft niets verwijderd. Probeer het opnieuw zodra de regelaars bereikbaar zijn."
     }
   },
   "selector": {

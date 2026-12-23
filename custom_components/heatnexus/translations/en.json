@@ -434,7 +434,9 @@
     "abort": {
       "steuerung_hinzugefuegt": "The controller has been added. HeatNexus reloads and reads it in.",
       "steuerung_entfernt": "The controller has been removed. HeatNexus reloads.",
-      "letzte_steuerung": "The last controller cannot be removed. To remove the whole heating system, delete the entry."
+      "letzte_steuerung": "The last controller cannot be removed. To remove the whole heating system, delete the entry.",
+      "steuerung_fehlt": "This controller is no longer part of this heating system, or its address has changed. HeatNexus removed nothing.",
+      "steuerung_nicht_zuzuordnen": "HeatNexus cannot tell at the moment which devices belong to this controller and removed nothing. Please try again once the controllers can be reached."
     }
   },
   "selector": {
