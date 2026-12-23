@@ -1110,6 +1110,10 @@
     }
   },
   "issues": {
+    "hybridpreis_alter_tarif": {
+      "title": "Previous electricity price in the hybrid manager",
+      "description": "HeatNexus could not write the previous electricity price back to the controller. Enter {preis} €/kWh again under tariff {tarif} on the hybrid manager."
+    },
     "sparbestand_angebot": {
       "title": "{anlage}: Reduced set for the InfoWIN Touch",
       "description": "With fewer requests the log of the InfoWIN Touch grows more slowly, and in gentle mode the values arrive more often. For this, thermostat, automation, analysis and fuel can be deselected one by one, in HeatNexus on the \"Maintenance\" tab, card \"Polling\".\n\nThe entities of a deselected function are disabled, not deleted. This notice disappears once a choice has been applied, even if all functions stay."

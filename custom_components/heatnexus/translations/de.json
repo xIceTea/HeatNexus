@@ -1110,6 +1110,10 @@
     }
   },
   "issues": {
+    "hybridpreis_alter_tarif": {
+      "title": "Alter Strompreis im Hybridmanager",
+      "description": "HeatNexus konnte den früheren Strompreis nicht in die Steuerung zurückschreiben. Trage am Hybridmanager unter Tarif {tarif} wieder {preis} €/kWh ein."
+    },
     "sparbestand_angebot": {
       "title": "{anlage}: Sparbestand für das InfoWIN Touch",
       "description": "Mit weniger Abfragen wächst das Protokoll des InfoWIN Touch langsamer, und die Werte kommen im Schongang öfter. Dafür lassen sich Thermostat, Automatik, Auswertung und Brennstoff einzeln abwählen, in HeatNexus im Reiter „Wartung“, Karte „Abruf“.\n\nDie Entitäten einer abgewählten Funktion werden abgeschaltet, nicht gelöscht. Der Hinweis verschwindet, sobald eine Wahl übernommen ist, auch wenn alle Funktionen bleiben."

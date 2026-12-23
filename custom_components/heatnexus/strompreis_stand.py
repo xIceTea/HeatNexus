@@ -56,7 +56,7 @@ class Anlage:
 def anlage_von(coordinator: Any) -> Anlage | None:
     """Hybridmanager oder Wärmepumpe der Anlage; an einem reinen Kessel gibt es keine Karte."""
     je_fct: dict[int, str] = {}
-    for b in (coordinator.data or {}).get("devices") or []:
+    for b in (getattr(coordinator, "data", None) or {}).get("devices") or []:
         fct, prefix = b.get("fct_type"), praefix(b.get("oid") or "")
         if prefix and fct in (HYBRIDMANAGER, *WAERMEPUMPEN):
             je_fct.setdefault(fct, prefix)

@@ -1110,6 +1110,10 @@
     }
   },
   "issues": {
+    "hybridpreis_alter_tarif": {
+      "title": "Vorige stroomprijs in de hybridemanager",
+      "description": "HeatNexus kon de vorige stroomprijs niet terugschrijven naar de regeling. Vul bij de hybridemanager onder tarief {tarif} weer {preis} €/kWh in."
+    },
     "sparbestand_angebot": {
       "title": "{anlage}: Beperkte set voor de InfoWIN Touch",
       "description": "Met minder opvragingen groeit het logboek van de InfoWIN Touch langzamer, en in de zuinige modus komen de waarden vaker. Daarvoor kun je thermostaat, automatische regeling, analyse en brandstof afzonderlijk uitschakelen, in HeatNexus op het tabblad \"Onderhoud\", kaart \"Uitlezen\".\n\nDe entiteiten van een uitgeschakelde functie worden uitgeschakeld, niet verwijderd. Deze melding verdwijnt zodra een keuze is toegepast, ook als alle functies blijven."

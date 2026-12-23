@@ -23,18 +23,26 @@ class Steuerung:
         """Leer beginnen."""
         self.werte = {TARIF: tarif}
         self.geschrieben = []
-        self.taub = False
+        self.taub = self.bricht_ab = False
+        self.programm, self.betriebsart = PROGRAMM, "7"
 
     async def nachlesen(self, oid):
-        return self.werte.get(oid)
+        return self.betriebsart if oid.endswith("/50/7/0") else self.werte.get(oid)
+
+    async def refresh_object(self, oid):
+        return self.programm
 
     async def update(self, oid, wert):
+        from custom_components.heatnexus.exceptions import WindhagerError
+
         self.geschrieben.append((oid, wert))
+        if self.bricht_ab:
+            raise WindhagerError("weg")
         if not self.taub:
             self.werte[oid] = wert
 
-    def steuerung_kennung(self):
-        return "steuerung-SN1"
+    def _geraetekennung(self, prefix):
+        return f"SN1-{prefix[-1]}"
 
 
 class Ablage:
@@ -43,6 +51,7 @@ class Ablage:
     def __init__(self, client) -> None:
         """Leer beginnen."""
         self.daten, self.client, self.beim_sichern = None, client, []
+        self.kennung = "SN1-2"
 
     async def async_load(self):
         return self.daten
@@ -59,6 +68,8 @@ def _lauf(betriebsart="7", programm=None, erlaubt=(1, 2, 3, 4, 7)):
     from custom_components.heatnexus import hybridpreis
 
     client = Steuerung()
+    client.betriebsart = betriebsart
+    client.programm = PROGRAMM if programm is None else programm
     beschreibungen = [
         {"oid": f"{HYBRID}/50/5/0", "prefix": HYBRID, "fct_type": 26, "allowed": list(erlaubt)},
         *({"oid": f"{HYBRID}/54/{n}/0", "prefix": HYBRID, "fct_type": 26} for n in (0, 7)),
@@ -69,8 +80,7 @@ def _lauf(betriebsart="7", programm=None, erlaubt=(1, 2, 3, 4, 7)):
         last_update_success=True,
         data={
             "devices": beschreibungen,
-            "oids": {f"{HYBRID}/50/7/0": betriebsart},
-            "objects": {f"{HYBRID}/54/7/0": PROGRAMM if programm is None else programm},
+            "oids": {},
         },
     )
     return hybridpreis.Lauf(coordinator, Ablage(client)), client
@@ -96,7 +106,7 @@ async def test_ein_schreibvorgang_am_tag_und_der_alte_tarif_kommt_zurueck():
 
     assert await uebergeben(lauf, 0.28, MORGEN) is None
     assert lauf.merker["vorher"] == 0.35
-    assert await zuruecksetzen(lauf)
+    assert await zuruecksetzen(lauf, MORGEN)
     assert client.werte[TARIF] == "0.35" and lauf.ablage.daten is None
 
 
@@ -105,7 +115,7 @@ async def test_ein_gleicher_preis_schreibt_nicht():
 
     lauf, client = _lauf()
     assert await uebergeben(lauf, 0.35, TAG) is None
-    assert await zuruecksetzen(lauf)
+    assert await zuruecksetzen(lauf, MORGEN)
     assert client.geschrieben == []
 
 
@@ -117,7 +127,7 @@ async def test_ein_an_der_steuerung_geaenderter_tarif_wird_die_neue_sicherung():
     client.werte[TARIF] = "0.40"
     # Beim Ausschalten bleibt der Wert des Nutzers stehen.
     kopie = dict(lauf.merker)
-    assert await zuruecksetzen(lauf)
+    assert await zuruecksetzen(lauf, MORGEN)
     assert client.werte[TARIF] == "0.40"
     lauf.merker = kopie
     await uebergeben(lauf, 0.29, MORGEN)
@@ -169,17 +179,95 @@ async def test_ein_nicht_uebernommener_preis_wird_am_selben_tag_nicht_wiederholt
     assert lauf.merker["vorher"] == 0.35
 
 
-async def test_wechselt_der_tarif_im_programm_kommt_der_erste_zurueck():
+async def test_wechselt_der_tarif_im_programm_kommt_der_erste_am_naechsten_tag_zurueck():
     from custom_components.heatnexus.hybridpreis import uebergeben
 
     lauf, client = _lauf()
     await uebergeben(lauf, 0.31, TAG)
     client.werte[f"{HYBRID}/54/8/0"] = "0.20"
-    lauf.coordinator.data["objects"][f"{HYBRID}/54/7/0"] = [
-        {"weekdays": ["Mo"], "switchPoints": [{"time": "00:00", "value": 0}]}
-    ]
+    client.programm = [{"weekdays": ["Mo"], "switchPoints": [{"time": "00:00", "value": 0}]}]
     assert await uebergeben(lauf, 0.31, TAG) is None
+    assert len(client.geschrieben) == 1
+    assert await uebergeben(lauf, 0.31, MORGEN) is None
     assert client.werte == {TARIF: "0.35", f"{HYBRID}/54/8/0": "0.31"}
+    # Nutzt das Programm danach mehrere Tarife, gilt wieder überall der alte Wert.
+    client.programm = [{"switchPoints": [{"value": 0}, {"value": 1}]}]
+    assert await uebergeben(lauf, 0.31, "2026-01-07") == "zeitprogramm"
+    assert client.werte == {TARIF: "0.35", f"{HYBRID}/54/8/0": "0.20"}
+
+
+@pytest.mark.parametrize("fehler", ["taub", "bricht_ab"])
+async def test_ein_gescheiterter_zweiter_tag_verliert_den_alten_tarif_nicht(fehler):
+    from custom_components.heatnexus.exceptions import WindhagerError
+    from custom_components.heatnexus.hybridpreis import uebergeben, zuruecksetzen
+
+    lauf, client = _lauf()
+    await uebergeben(lauf, 0.31, TAG)
+    setattr(client, fehler, True)
+    try:
+        assert await uebergeben(lauf, 0.28, MORGEN) == "fehler"
+    except WindhagerError:
+        assert fehler == "bricht_ab"
+    setattr(client, fehler, False)
+    kopie = dict(lauf.ablage.daten)
+    assert await zuruecksetzen(lauf, MORGEN)
+    assert client.werte[TARIF] == "0.35"
+    # Bleibt die Funktion an, gilt auch am dritten Tag noch die erste Sicherung.
+    client.werte[TARIF], lauf.merker = "0.31", kopie
+    assert await uebergeben(lauf, 0.29, "2026-01-07") is None
+    assert lauf.merker["vorher"] == 0.35
+
+
+async def test_ein_spaet_uebernommener_preis_gilt_ohne_zweites_schreiben():
+    from custom_components.heatnexus.hybridpreis import uebergeben
+
+    lauf, client = _lauf()
+    client.taub = True
+    assert await uebergeben(lauf, 0.31, TAG) == "fehler"
+    client.werte[TARIF] = "0.31"
+    assert await uebergeben(lauf, 0.31, TAG) is None
+    assert len(client.geschrieben) == 1
+
+
+async def test_das_zurueckstellen_versucht_es_einmal_am_tag():
+    from custom_components.heatnexus.hybridpreis import uebergeben, zuruecksetzen
+
+    lauf, client = _lauf()
+    await uebergeben(lauf, 0.31, TAG)
+    client.taub = True
+    for _ in range(3):
+        assert not await zuruecksetzen(lauf, MORGEN)
+    assert len(client.geschrieben) == 2
+    client.taub = False
+    assert await zuruecksetzen(lauf, "2026-01-07")
+    assert client.werte[TARIF] == "0.35"
+
+
+async def test_beim_entfernen_kommt_der_alte_tarif_zurueck_oder_ein_hinweis(hass):
+    from homeassistant.helpers import issue_registry as ir
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus import hybridpreis
+    from custom_components.heatnexus.const import DOMAIN
+
+    host = "192.0.2.10"
+    eintrag = MockConfigEntry(domain=DOMAIN, entry_id="eintrag")
+    for taub, tarif, hinweise in ((False, "0.35", 0), (True, "0.31", 1)):
+        lauf, client = _lauf()
+        await hybridpreis.uebergeben(lauf, 0.31, TAG)
+        client.taub = taub
+        eintrag.runtime_data = {"hybridpreis": {host: lauf}}
+        await hybridpreis.steuerung_entfernen(hass, eintrag, host)
+        assert client.werte[TARIF] == tarif and lauf.ablage.daten is None
+        assert len(ir.async_get(hass).issues) == hinweise
+    [hinweis] = ir.async_get(hass).issues.values()
+    assert hinweis.translation_placeholders == {"tarif": "2", "preis": "0.35"}
+    # Wird der ganze Eintrag gelöscht, ist die Verbindung schon zu.
+    ir.async_delete_issue(hass, DOMAIN, hinweis.issue_id)
+    merker = {"adresse": TARIF, "vorher": 0.35, "neu": 0.31}
+    await hybridpreis._speicher(hass, eintrag).async_save({"SN1-2": merker})
+    await hybridpreis.entfernen(hass, eintrag)
+    assert len(ir.async_get(hass).issues) == 1
 
 
 async def test_der_takt_uebergibt_nur_eingeschaltet_und_raeumt_nach_dem_ausschalten_auf(hass):
@@ -235,6 +323,7 @@ async def test_zwei_steuerungen_teilen_die_ablage_ohne_sich_zu_ueberschreiben(ha
     await eine.async_remove()
     assert await eine.async_load() is None
     assert await andere.async_load() == {"vorher": 0.28}
+    await andere.async_save({"adresse": TARIF, "vorher": 0.28, "neu": 0.28})
     await hybridpreis.entfernen(hass, eintrag)
     assert await hybridpreis._speicher(hass, eintrag).async_load() is None
 

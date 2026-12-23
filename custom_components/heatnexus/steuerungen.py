@@ -17,18 +17,22 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
-from . import protokoll, stromtarif_takt, verbindung_lauf, waermequelle
+from . import hybridpreis, protokoll, stromtarif_takt, verbindung_lauf, waermequelle
 from .automatik.verwaltung import verwaltung_holen
 from .befund.laufzeit import speicher as befund_speicher
 from .const import (
     CONF_AUFGENOMMEN,
+    CONF_HYBRIDPREIS,
     CONF_LON,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MODBUS,
     CONF_MODBUS_PORT,
     CONF_PROFIL,
+    CONF_STROMTARIF,
+    CONF_STROMTARIF_QUELLE,
     CONF_SYSTEMS,
+    CONF_WP_STROMZAEHLER,
     CONF_ZUSATZWERTE,
     DISCOVERY_STORE_VERSION,
     DOMAIN,
@@ -49,6 +53,10 @@ EIGENE_OPTIONEN = (
     CONF_LON,
     CONF_MODBUS,
     CONF_MODBUS_PORT,
+    CONF_STROMTARIF,
+    CONF_STROMTARIF_QUELLE,
+    CONF_WP_STROMZAEHLER,
+    CONF_HYBRIDPREIS,
 )
 STEUERUNG_SPERRE = f"{DOMAIN}_steuerung_entfernen"
 GESCHEITERT = (ConfigEntryState.SETUP_ERROR, ConfigEntryState.SETUP_RETRY)
@@ -240,6 +248,7 @@ async def entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
 
 
 async def _entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+    await hybridpreis.steuerung_entfernen(hass, entry, host)
     nummern = await seriennummern(hass, entry)
     geraete = geraete_der_steuerung(hass, entry, host, nummern)
     verwaltung = verwaltung_holen(hass)
