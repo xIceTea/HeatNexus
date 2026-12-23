@@ -298,7 +298,7 @@ def keine_abkuendigung_von_home_assistant():
 
 
 @pytest.fixture(autouse=True)
-def disable_http_server():
+def kein_webserver():
     """Kein echter Webserver im Test; die Testbibliothek der ältesten HA bringt das nicht mit.
 
     Der Start liefe nebenher weiter und ließe nach dem Test einen Zeitgeber zurück.
@@ -306,7 +306,12 @@ def disable_http_server():
     if ha_fehlt():
         yield
         return
-    with patch("homeassistant.components.http.start_http_server_and_save_config"):
+    http = importlib.import_module("homeassistant.components.http")
+    # Neuere HA-Fassungen führen die Funktion nicht mehr; dort ersetzt die Testbibliothek den Start.
+    if not hasattr(http, "start_http_server_and_save_config"):
+        yield
+        return
+    with patch.object(http, "start_http_server_and_save_config"):
         yield
 
 
