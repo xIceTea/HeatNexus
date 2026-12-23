@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from .client.transport import schreibherkunft
 from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
 from .erkennungsstand import laufzeitdaten, systems
+from .preisabruf import tagespreise
 from .stromtarif_lauf import TAKT, Lieferung, Quelle
 
 _LOGGER = logging.getLogger(__name__)
@@ -127,7 +128,7 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) 
         Quelle(
             zustand.state,
             zustand.attributes.get("unit_of_measurement"),
-            zustand.attributes.get("data"),
+            tagespreise(hass, lauf.quelle),
         )
         if zustand
         else None

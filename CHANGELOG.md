@@ -52,6 +52,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
 - Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
+- Nord Pool und Tibber liefern die Preise des ganzen Tages, auch für den Energy Pilot.
 - AeroWIN, BioWIN: Die Karte „Strompreis“ zeigt günstige Stunden, am Hybridmanager gegen Pellets verglichen.
 - AeroWIN, BioWIN: Die Karte „Heizkosten“ zeigt Wärme und Kosten je Erzeuger für heute, Monat und Jahr.
 
