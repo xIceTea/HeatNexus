@@ -401,13 +401,10 @@ def test_erst_bearbeiten_holt_die_startpunkte(durchlauf):
     assert bearbeiten["tasten"] == ["Verwerfen", "Übernehmen"]
 
 
-def test_das_zahlenfeld_hat_eigene_pfeile(durchlauf):
-    """Die des Browsers sind abgeschaltet – ganz ohne blieb nur noch Tippen.
-
-    Am Telefon ist ein 22 px breiter Pfeil der Unterschied zwischen „geht" und
-    „geht nicht".
-    """
-    assert durchlauf["steuerung"]["zahlPfeile"] >= 2
+def test_das_zahlenfeld_steht_zwischen_minus_und_plus(durchlauf):
+    """Dieselbe Anordnung wie am Sollwert; die Pfeile des Browsers sind abgeschaltet."""
+    tasten = durchlauf["steuerung"]["zahlTasten"]
+    assert tasten and all(teile == ["−", "zahl-wert", "+"] for teile in tasten)
 
 
 def test_die_ladeschwelle_heisst_nach_dem_was_sie_tut(durchlauf):
