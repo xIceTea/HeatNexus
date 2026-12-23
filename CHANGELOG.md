@@ -161,6 +161,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 - Zwei schnell aufeinanderfolgende Änderungen kommen in der richtigen Reihenfolge an der Anlage an.
 
+**Blueprints**
+- „Störung melden“ gibt keine Entwarnung, wenn nur die Verbindung zur Anlage abreißt.
+- „Heizkreis bei Abwesenheit absenken“ stellt auch nach einem Verbindungsausfall wieder zurück.
+- „Betriebsdauer erfassen“ erkennt den Stillstand auch auf Englisch und Niederländisch.
+
 **Diagnose**
 - Der Diagnose-Export nennt keine Personen aus der Automatik mehr.
 
