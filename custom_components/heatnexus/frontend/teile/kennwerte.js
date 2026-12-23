@@ -280,7 +280,7 @@ export const KennwerteMixin = (Basis) =>
       if ((kreis.konfig || {}).modus !== "schalten") fuss.push(knoten("div", "fuss", this._t("Rechnet nur. Schreiben im Modus „Automatisch“.")));
       else if (kreis.messblock === "haette") fuss.push(knoten("div", "fuss", this._t("Rechnet nur in dieser Woche der Messung.")));
       else if (!h.schreibt && h.schreibt_ab) {
-        const datum = tagMonatIn(new Date(h.schreibt_ab), zeitzone(this._hass));
+        const datum = tagMonatIn(h.schreibt_ab, zeitzone(this._hass), this._hass, this._panelSprache());
         const vorlage = (h.vorlauf || {}).tage ? "Aus dem Verlauf nachgespielt, schreibt ab {datum}" : "Rechnet nur, schreibt ab {datum}";
         fuss.push(knoten("div", "fuss", this._tMit(vorlage, { datum })));
         const grund = KURVE_GRUENDE[(h.vorlauf || {}).grund];

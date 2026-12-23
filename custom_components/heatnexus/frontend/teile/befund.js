@@ -9,7 +9,7 @@ import { GRUPPEN_MAX, KACHELN_BREIT_MAX } from "../ordnung.js";
 import { ZUSTAENDE, zahl } from "./automatik.js";
 import { NACHT_HINWEIS_K, nachtlage } from "./befundkachel.js";
 import { strichAnbringen } from "./befundstrich.js";
-import { kalenderdatumText } from "./zeit.js";
+import { kalenderdatumText, kurzdatumText } from "./zeit.js";
 
 const NS = "http://www.w3.org/2000/svg";
 // So alt darf der Stand werden, solange der Reiter offen ist; danach lädt er neu.
@@ -30,11 +30,6 @@ function knoten(tag, klasse, text) {
 
 // Diese Kacheln sind ab Werk breit, bis der Nutzer sie schmal stellt.
 const AB_WERK_BREIT = ["laufzeit"];
-
-/** „2026-10-01“ wird „01.10.“ */
-function kurzdatum(datum) {
-  return `${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
-}
 
 function ikone(symbol) {
   const el = document.createElement("ha-icon");
@@ -243,6 +238,11 @@ export const BefundMixin = (Basis) =>
       return this._dezimal(Number.isInteger(Number(wert)) ? zahl(wert, 0) : zahl(wert, stellen));
     }
 
+    /** Tag und Monat in der Sprache des Panels. */
+    _kurzdatum(datum) {
+      return kurzdatumText(datum, this._hass, this._panelSprache());
+    }
+
     /** Eine Pflege, deren Betriebsstunden HeatNexus selbst zählt; ohne Rest kennt nur die Eingabe sie. */
     _befundNachLaufzeit(b) {
       return Boolean((b.angaben || {}).laufzeit || (b.eingabe || {}).rest);
@@ -403,7 +403,7 @@ export const BefundMixin = (Basis) =>
       const karte = this._karte(this._t("Auswertung"), this._t(HILFE_BEOBACHTUNG));
       karte.classList.add("befund-karte", "mit-seit");
       const kopf = karte.querySelector(".kartenkopf");
-      const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: lage.seit.split("-").reverse().join(".") }) : this._t("Sammelt seit dem Start");
+      const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: kalenderdatumText(lage.seit, this._hass, this._panelSprache()) }) : this._t("Sammelt seit dem Start");
       const hilfe = kopf.querySelector(".fragezeichen");
       // Ausgeblendete Gruppen zählen nicht mit; beim Bearbeiten stehen sie blass an ihrem Platz.
       const versteckt = this._befundGruppenVersteckt();
@@ -605,7 +605,7 @@ export const BefundMixin = (Basis) =>
       if (!gruppe || !gruppe.stellen.length) return null;
       const kachel = knoten("div", "automatik-wert breit befund-kompakt");
       const kopf = knoten("div", "befund-kompakt-kopf");
-      const seit = stand.lage.seit ? this._tMit("Daten seit {datum}", { datum: stand.lage.seit.split("-").reverse().join(".") }) : "";
+      const seit = stand.lage.seit ? this._tMit("Daten seit {datum}", { datum: kalenderdatumText(stand.lage.seit, this._hass, this._panelSprache()) }) : "";
       const alle = knoten("button", "befund-sprung", this._t("Alle Kennwerte"));
       alle.type = "button";
       alle.addEventListener("click", () => this._befundOeffnen());
@@ -919,16 +919,16 @@ export const BefundMixin = (Basis) =>
       if (b.art === "raeume" && Object.keys(a.je_raum || {}).length > 1) return this._bildRaeume(a.je_raum);
       if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
       if (b.art === "vorlauf" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: kurzdatum(d), h: n }), { einheit: "h" });
+        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: this._kurzdatum(d), h: n }), { einheit: "h" });
       }
       if (b.art === "laufzeit" && (lang(a.je_tag) || ((a.je_tag || []).length && this._laufzeilen(b).length))) {
-        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
+        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: this._kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
       }
       if (b.art === "abgas" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert}\u202fK wärmer als das Kesselwasser", { datum: kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
+        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert}\u202fK wärmer als das Kesselwasser", { datum: this._kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
       }
       if (b.art === "arbeitszahl" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g}\u202f%", { datum: kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
+        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g}\u202f%", { datum: this._kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
       }
       if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte, b.quelle);
       return null;
@@ -1061,7 +1061,7 @@ export const BefundMixin = (Basis) =>
         svg("text", { x: 26, y: y(0) + 4, "text-anchor": "end" }, this._t("Ziel"))
       );
       naechte.forEach(([datum, wert], i) => {
-        const text = this._tMit("{datum}: {wert}\u202fK", { datum: kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
+        const text = this._tMit("{datum}: {wert}\u202fK", { datum: this._kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
         s.appendChild(this._befundPunkt(feld, x(i), y(wert), `punkt ${nachtlage(wert)}`, text));
       });
       return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);
