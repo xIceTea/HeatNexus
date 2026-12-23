@@ -65,7 +65,7 @@ export const EinstellungsfelderMixin = (Basis) =>
     _esFeld(feld, zugriff) {
       const punkt = this._esPunkt();
       const name = knoten("div", "es-name");
-      name.append(punkt, roh("span", "", feld.name));
+      name.append(punkt, roh("span", "", feld.name), ...this._neuWort(feld));
       const stand = this._esStandzeile(feld);
       const folge = knoten("div", "es-unter");
       const fehler = knoten("div", "es-unter es-fehler");

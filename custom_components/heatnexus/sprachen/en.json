@@ -2308,5 +2308,19 @@
   "Eigene Namen und Bezüge in Automationen gehen verloren.": "Your own names and references in automations are lost.",
   "Speichern und entfernen": "Save and remove",
   "Liste": "List",
-  "Eine Seite": "One page"
+  "Eine Seite": "One page",
+  "Erster Start": "First start",
+  "Welche Werte brauchst du?": "Which values do you need?",
+  "Wie lange bis zum nächsten Neustart?": "How long until the next restart?",
+  "{name} (empfohlen)": "{name} (recommended)",
+  "Später": "Later",
+  "So übernehmen": "Apply",
+  "Gespeichert. HeatNexus lädt neu.": "Saved. HeatNexus is reloading.",
+  "Gespeichert. HeatNexus liest die Anlage neu ein.": "Saved. HeatNexus is reading the system in again.",
+  "Neu": "New",
+  "Werkzeuge, neue Einstellungen": "Tools, new settings",
+  "Einstellungen, neu": "Settings, new",
+  "Einstellungen, Update verfügbar": "Settings, update available",
+  "Installiert: {version}": "Installed: {version}",
+  "{version} verfügbar": "{version} available"
 }

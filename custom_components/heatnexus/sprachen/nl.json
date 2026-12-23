@@ -2313,5 +2313,19 @@
   "Eigene Namen und Bezüge in Automationen gehen verloren.": "Eigen namen en verwijzingen in automatiseringen gaan verloren.",
   "Speichern und entfernen": "Opslaan en verwijderen",
   "Liste": "Lijst",
-  "Eine Seite": "Eén pagina"
+  "Eine Seite": "Eén pagina",
+  "Erster Start": "Eerste start",
+  "Welche Werte brauchst du?": "Welke waarden heb je nodig?",
+  "Wie lange bis zum nächsten Neustart?": "Hoe lang tot de volgende herstart?",
+  "{name} (empfohlen)": "{name} (aanbevolen)",
+  "Später": "Later",
+  "So übernehmen": "Zo overnemen",
+  "Gespeichert. HeatNexus lädt neu.": "Opgeslagen. HeatNexus laadt opnieuw.",
+  "Gespeichert. HeatNexus liest die Anlage neu ein.": "Opgeslagen. HeatNexus leest de installatie opnieuw in.",
+  "Neu": "Nieuw",
+  "Werkzeuge, neue Einstellungen": "Gereedschap, nieuwe instellingen",
+  "Einstellungen, neu": "Instellingen, nieuw",
+  "Einstellungen, Update verfügbar": "Instellingen, update beschikbaar",
+  "Installiert: {version}": "Geïnstalleerd: {version}",
+  "{version} verfügbar": "{version} beschikbaar"
 }

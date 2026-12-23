@@ -13,16 +13,19 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
 from . import abrufwahl
 from .aenderungsfolge import ENTFERNT, SOFORT, folge
+from .anordnung import GESEHENLISTE, einstellungen_als_gesehen, gesehene_einstellungen
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.gemeinsam import ist_touch
 from .client.transport import port_von
 from .const import (
     ALL_LEVELS,
     CONF_ENABLE_ADVANCED,
+    CONF_ERSTER_START,
     CONF_LABEL,
     CONF_LEVELS,
     CONF_SPRACHE,
@@ -40,6 +43,7 @@ from .einstellungen_felder import (
     steuerungsfelder,
     texte_laden,
 )
+from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
 from .erkennungsstand import laufzeitdaten, systems
 from .optionen_uebernehmen import (
     Steuerungseingabe,
@@ -104,21 +108,37 @@ async def _grundlagen(hass: HomeAssistant) -> tuple[dict[str, str], dict[str, st
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Je Eintrag die Felder für alle und je Steuerung die eigenen."""
+    """Je Eintrag die Felder für alle und je Steuerung die eigenen, dazu Fassung und Update."""
     texte, vorlagen = await _grundlagen(hass)
+    gesehen = await gesehene_einstellungen(hass, connection.user.id)
     eintraege = []
     for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False):
         felder = allgemeine_felder(hass, entry, vorlagen, texte)
+        alle = [feld.angaben for feld in felder.values()]
+        steuerungen = [_steuerung(hass, entry, s, texte) for s in systems(entry)]
+        for angaben in (alle, *(s["felder"] for s in steuerungen)):
+            neue_kennzeichnen(angaben, gesehen)
         eintraege.append(
             {
                 "entry_id": entry.entry_id,
                 "titel": entry.title,
                 "kurz": kurzwerte_allgemein(hass, entry, felder, vorlagen),
-                "alle": [feld.angaben for feld in felder.values()],
-                "steuerungen": [_steuerung(hass, entry, s, texte) for s in systems(entry)],
+                "alle": alle,
+                "steuerungen": steuerungen,
+                "erster_start": erster_start(
+                    entry, all(s["zustand"] == "verbunden" for s in steuerungen)
+                ),
             }
         )
-    connection.send_result(msg["id"], {"eintraege": eintraege})
+    connection.send_result(
+        msg["id"],
+        {
+            "eintraege": eintraege,
+            "nie_geoeffnet": gesehen is None,
+            "fassung": str((await async_get_integration(hass, DOMAIN)).version),
+            "update": update_entitaet(hass),
+        },
+    )
 
 
 def _geaenderte(felder: Mapping[str, Feld], eingabe: Mapping[str, Any]) -> dict[str, Any]:
@@ -170,6 +190,8 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
     if entry is None or entry.domain != DOMAIN:
         raise EingabeAbgelehnt("eintrag_unbekannt", msg["entry_id"])
     optionen = dict(entry.options or {})
+    if msg["erster_start_erledigt"]:
+        optionen.pop(CONF_ERSTER_START, None)
     felder = allgemeine_felder(hass, entry, vorlagen, texte)
     alle = _geaenderte(felder, msg["alle"])
     if alle:
@@ -185,6 +207,8 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
             eingaben[host] = _steuerungseingabe(entry, system, felder, geaendert)
             daten_neu |= CONF_LABEL in geaendert
     if not alle and not eingaben:
+        if not msg["nur_pruefen"]:
+            hass.config_entries.async_update_entry(entry, options=optionen)
         return {"folge": SOFORT, "anzahl": 0}
     kuenftig = {**optionen, **{host: e.optionen for host, e in eingaben.items()}}
     ergebnis = folge(hass, entry, kuenftig, daten_neu=daten_neu)
@@ -206,6 +230,7 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
         vol.Optional("steuerungen", default=dict): {str: WERTE},
         vol.Optional("nur_pruefen", default=False): bool,
         vol.Optional("bestaetigt", default=False): bool,
+        vol.Optional("erster_start_erledigt", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -221,11 +246,25 @@ async def _ws_speichern(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     connection.send_result(msg["id"], ergebnis)
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/einstellungen/gesehen",
+        vol.Required("kennungen"): GESEHENLISTE,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_gesehen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Festhalten, welche Einstellungen dieser Benutzer gesehen hat."""
+    await einstellungen_als_gesehen(hass, connection.user.id, msg["kennungen"])
+    connection.send_result(msg["id"], {"gespeichert": True})
+
+
 @callback
 def async_register_einstellungen(hass: HomeAssistant) -> None:
     """Die Befehle anmelden, einmal je Start."""
     if hass.data.get(f"{DOMAIN}_einstellungen_ws"):
         return
-    for befehl in (_ws_lesen, _ws_speichern):
+    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen):
         websocket_api.async_register_command(hass, befehl)
     hass.data[f"{DOMAIN}_einstellungen_ws"] = True

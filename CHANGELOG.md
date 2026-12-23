@@ -42,6 +42,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 - Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
+- Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang und Schongang.
+- Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
+- Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.

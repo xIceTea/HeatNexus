@@ -159,6 +159,13 @@ async def test_ein_frischer_eintrag_folgt_der_sprache_von_home_assistant(hass, h
     assert sprache_des_eintrags(hass, eintrag) == ha_sprache
 
 
+async def test_ein_frischer_eintrag_traegt_den_merker_fuer_den_ersten_start(hass):
+    """Nur die Einrichtung setzt ihn; bestehende Einträge sehen die Karte nie."""
+    eintrag = await _neu_einrichten(hass)
+
+    assert eintrag.options["erster_start"] is True
+
+
 async def _zwei_steuerungen(hass, erste: str, zweite: str) -> dict:
     """Zwei Adressen in einem Ablauf; die Bezeichnung der ersten ist ihre Adresse."""
     ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
