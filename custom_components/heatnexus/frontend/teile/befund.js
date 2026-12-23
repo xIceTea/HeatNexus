@@ -100,6 +100,9 @@ const HILFE_LAUFZEIT =
 const HILFE_LAUFLISTE =
   "Hier stehen die Brennerläufe mit Dauer und, soweit bekannt, dem Grund für das Ende. An der BioWIN 2 ist ein Lauf gelb, der ohne bekannten Grund unter 60 Minuten dauerte. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
 
+const HILFE_MINDESTTEMPERATUR =
+  "Ein Hinweis erscheint auch, wenn der Kessel bei einem Brennerlauf lange nahe seiner Mindesttemperatur bleibt. Dauert das an, meldet die Steuerung „Kessel-Minimaltemperatur wird nicht erreicht“.";
+
 const HILFE_VERDAMPFER =
   "Der Tag, an dem der Verdampfer zuletzt gereinigt wurde. Die Steuerung meldet dazu keinen Termin, deshalb trägst du ihn selbst ein. Laut Windhager setzen Laub und Schmutz die Lamellen zu. Die Auswertung vergleicht den Gütegrad der Wärmepumpe mit den ersten Tagen nach der Reinigung.";
 
@@ -242,8 +245,9 @@ export const BefundMixin = (Basis) =>
     _befundHilfe(b) {
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
       const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
-      const hilfe = texte.filter(Boolean).map((text) => this._t(text)).join(" ");
       const einstellungen = (b.vergleich || {}).einstellungen || [];
+      if (b.art === "kesseltemperatur" && einstellungen.length) texte.push(HILFE_MINDESTTEMPERATUR);
+      const hilfe = texte.filter(Boolean).map((text) => this._t(text)).join(" ");
       if (!hilfe || !einstellungen.length) return hilfe;
       const liste = einstellungen.map(([name, wert, einheit]) => `${name} ${this._befundZahl(wert)}${einheit ? `\u202f${einheit}` : ""}`).join(", ");
       return `${hilfe} ${this._tMit("Eingestellt an der Steuerung: {liste}.", { liste })}`;
@@ -687,6 +691,7 @@ export const BefundMixin = (Basis) =>
         if (a.anteil_kurz === null || a.anteil_kurz === undefined) return this._tMit("je Start · {n} Starts am Tag", { n });
         return this._tMit("je Start · {n} Starts am Tag · {p}\u202f% der Läufe unter der Minimalen Laufzeit", { n, p: this._befundZahl(a.anteil_kurz * 100, 0) });
       }
+      if (b.art === "kesseltemperatur" && a.kalt) return this._tMit("zuletzt {n}\u202fmin nahe der Mindesttemperatur", { n: this._befundZahl(a.kalt[1], 0) });
       return this._t(
         {
           waermespeicher: "Zeitkonstante",
@@ -723,6 +728,7 @@ export const BefundMixin = (Basis) =>
         [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(w) })],
         [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)}\u202fkWh`],
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
+        [b.art === "kesseltemperatur" ? a.kalt : null, "Nahe der Mindesttemperatur", ([tag, n]) => this._tMit("{n}\u202fmin am {datum}", { n: this._befundZahl(n, 0), datum: kalenderdatumText(tag, this._hass, this._panelSprache()) })],
         ...this._befundLaufzeilen(b),
         ...this._befundWirkungszeilen(b),
         [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],

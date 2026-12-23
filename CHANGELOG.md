@@ -32,6 +32,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: Der Wartungstermin liegt spätestens zwölf Monate nach der letzten Wartung.
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn die Freigabezeit die Zuführung zu lange sperrt.
+- BioWIN, PuroWIN: Ein Hinweis erscheint, wenn der Kessel lange nahe der Mindesttemperatur bleibt (ab BioWIN 2).
 - PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
 
 **Oberfläche**

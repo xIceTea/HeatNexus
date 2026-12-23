@@ -58,6 +58,7 @@ export const BefundLaeufeMixin = (Basis) =>
         m.zuendung ? this._tMit("Zündphase {n}\u202fmin", { n: min(m.zuendung) }) : null,
         m.ausbrand ? this._tMit("Ausbrand {n}\u202fmin", { n: min(m.ausbrand) }) : null,
         m.tk_max ? this._tMit("höchste Kesseltemperatur {t}\u202f°C", { t: min(m.tk_max) }) : null,
+        m.kalt_min ? this._tMit("{n}\u202fmin nahe der Mindesttemperatur", { n: min(m.kalt_min) }) : null,
         m.ursache ? this._t(URSACHE[m.ursache] || m.ursache) : null,
       ].filter(Boolean);
     }
