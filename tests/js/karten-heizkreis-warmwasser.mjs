@@ -89,6 +89,37 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 }
 
 {
+  const SPERRE = {
+    ist: "sensor.ww",
+    wahl: "select.hk",
+    wahl_gesperrt: ["Standby", "Absenkbetrieb"],
+    art: "sensor.art",
+    art_gesperrt: ["Urlaubsprogramm", "Estrich"],
+    art_offen: ["WW-Ladung", "Eco / Comfort"],
+  };
+  const zeigen = (wahlwert, art, ww = "48.5") => {
+    const element = panel({
+      "climate.hk": thermostat(),
+      "sensor.ww": { state: ww, attributes: {} },
+      "select.hk": { state: wahlwert, attributes: {} },
+      "sensor.art": { state: art, attributes: {} },
+    });
+    const zeile = element._heizkreiszeile({ titel: "Heizkreis Süd", entity: "climate.hk", warmwasser_sperre: SPERRE });
+    const karte = element._warmwasserKarte({ ist: "sensor.ww", sperre: SPERRE });
+    binden(element);
+    const hinweis = karte.querySelector(".hinweis");
+    return { zeile: text(zeile.querySelector(".betriebsart-klein")), hinweis: hinweis.hidden ? "" : text(hinweis) };
+  };
+  const absenkung = zeigen("Absenkbetrieb", "Absenkbetrieb");
+  pruefen(absenkung.zeile.endsWith("Warmwasser gesperrt"), "Warmwasser gesperrt: steht am Heizkreis der Übersicht", absenkung);
+  pruefen(absenkung.hinweis.startsWith("Bei „Absenkbetrieb“ lädt die Steuerung kein Warmwasser."), "Warmwasser gesperrt: die Karte nennt die Betriebswahl", absenkung);
+  const urlaub = zeigen("Programm 1", "Urlaubsprogramm");
+  pruefen(urlaub.hinweis.startsWith("Bei „Urlaubsprogramm“"), "Warmwasser gesperrt: Urlaubsprogramm trotz Programm 1", urlaub);
+  const frei = [zeigen("Programm 1", "Absenkbetrieb"), zeigen("Standby", "WW-Ladung"), zeigen("Standby", "Standby", "unknown")];
+  pruefen(frei.every((f) => !f.hinweis && !f.zeile.includes("gesperrt")), "Warmwasser frei: Nachtabsenkung im Programm, laufende Ladung, ohne Speicher", frei);
+}
+
+{
   const element = panel({});
   element._reiter = "zeitprogramme";
   const titel = text(element._raster(null, [], "Diese Anlage meldet keine Zeitprogramme.").querySelector("h2"));

@@ -92,6 +92,8 @@ Einmalladung**: Die Betriebsart meldet „Warmwasser Einmalladung", die Taste
 heißt so lange „Warmwasser laden abbrechen". Erkannt wird das an der
 Betriebsart oder an der Freigabe der Einmalladung. Die Freigabe steht bis zum
 Ende der Ladung auf Ja, auch wenn eine Vorgabe auf Zeit die Betriebsart belegt.
+Steht der Heizkreis auf Standby, Absenkbetrieb oder im Urlaubsprogramm, nennt die
+Karte, dass die Steuerung kein Warmwasser lädt.
 
 **Automatik.** Ein Sonnentag im Winter: Die Automatik hat am Morgen die
 Sonnenquote geprüft und den Sollwert bis zum Nachmittag abgesenkt. Die Kacheln
