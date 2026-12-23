@@ -62,7 +62,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ohne Puffer beginnen „Nur Warmwasser“, Heizpause und starke Absenkung erst nach dem Brennerlauf.
 
 **Einrichtung**
-- Die Einrichtung fragt nur Adresse und Zugang. Am Ende steht, was HeatNexus gewählt hat.
+- Die Einrichtung fragt nur Adresse und Passwort. Am Ende steht, was HeatNexus gewählt hat.
 - Vorgegebene Namen einer neuen Einrichtung stehen in der Sprache von Home Assistant.
 - Das Dashboard „Heizung“ ist nach einer neuen Einrichtung aus. Bestehende Einträge ändern sich nicht.
 - Abrufprofil und LON-Bus wählt HeatNexus bei jedem Start selbst. Eine gespeicherte Wahl gilt weiter.
@@ -104,7 +104,6 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
 
 **Einrichtung**
-- Die Texte zum Zugang sagen richtig, dass „USER“ und „Service“ dieselben Werte liefern.
 - „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
 - Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.

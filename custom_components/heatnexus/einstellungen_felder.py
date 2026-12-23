@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.const import CONF_PASSWORD
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.selector import (
@@ -84,8 +84,8 @@ UMFAENGE: dict[str, tuple[frozenset[str], bool]] = {
     "herstellerparameter": (frozenset({LEVEL_SERVICE, LEVEL_OEM}), True),
 }
 
-# Den Zugang ändert „Adresse und Zugang“ samt Passwort; die Gruppen gehen in den Einzelwerten auf.
-OHNE_FELD = frozenset({CONF_USERNAME, CONF_ZUSATZGRUPPEN})
+# Die Gruppen gehen in den Einzelwerten auf.
+OHNE_FELD = frozenset({CONF_ZUSATZGRUPPEN})
 
 BEREICHE = {
     **dict.fromkeys((CONF_LABEL, CONF_LON, CONF_MODBUS), VERBINDUNG),

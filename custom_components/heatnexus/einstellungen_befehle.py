@@ -88,11 +88,13 @@ def _steuerung(hass: HomeAssistant, entry: ConfigEntry, system: Mapping, texte: 
     info = getattr(getattr(koordinator(entry, host), "client", None), "geraeteinfo", None) or {}
     software = abrufwahl.fassung(info)
     felder = steuerungsfelder(hass, entry, host, texte)
+    benutzer = system.get(CONF_USERNAME) or DEFAULT_USERNAME
     return {
         "name": system.get(CONF_LABEL) or host,
         "adresse": host,
         "port": port_von(system),
-        "zugang": system.get(CONF_USERNAME) or DEFAULT_USERNAME,
+        # Genannt wird nur ein eigener Name; die Namen ab Werk liefern dieselben Werte.
+        "zugang": None if benutzer in BEKANNTE_BENUTZER else benutzer,
         "modell": "InfoWIN Touch" if ist_touch(info) else info.get("device") or None,
         "software": None if software == "?" else software,
         "zustand": _zustand(entry, host),
@@ -141,10 +143,7 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
             "nie_geoeffnet": gesehen is None,
             "fassung": str((await async_get_integration(hass, DOMAIN)).version),
             "update": update_entitaet(hass),
-            "ablauf": {
-                **await ablauftexte_laden(hass, sprache_der_oberflaeche(hass)),
-                "zugaenge": BEKANNTE_BENUTZER,
-            },
+            "ablauf": await ablauftexte_laden(hass, sprache_der_oberflaeche(hass)),
         },
     )
 
@@ -175,7 +174,6 @@ def _steuerungseingabe(
     host = system[CONF_HOST]
     je_anlage = (entry.options or {}).get(host) or {}
     formular = _formular(felder, geaendert)
-    formular[CONF_USERNAME] = system.get(CONF_USERNAME) or DEFAULT_USERNAME
     formular.pop(UMFANG)
     if (umfang := geaendert.get(UMFANG)) is not None:
         if {CONF_LEVELS, CONF_ENABLE_ADVANCED} & set(geaendert):

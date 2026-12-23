@@ -171,7 +171,7 @@ export const EinstellungenMixin = (Basis) =>
         this._esZeile(knoten("div", "es-name", this._t("Verbindung zur Steuerung")), fassung ? [roh("div", "es-unter", fassung)] : [], stand),
         this._esZeile(
           knoten("div", "es-name", this._t("Adresse und Zugang")),
-          [roh("div", "es-unter", `${this._tRoh("{adresse}, Port {port}", { adresse, port })} · ${zugang}`)],
+          [roh("div", "es-unter", `${this._tRoh("{adresse}, Port {port}", { adresse, port })}${zugang ? ` · ${zugang}` : ""}`)],
           this._esAdresstaste(eintrag, stelle, steuerung)
         ),
       ];

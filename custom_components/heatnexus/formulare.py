@@ -32,7 +32,6 @@ from .client.transport import netzadresse
 from .const import (
     ALL_LEVELS,
     AUTOMATISCH,
-    BEKANNTE_BENUTZER,
     COMFORT_TEMP_STANDARD,
     CONF_COMFORT_DAUER,
     CONF_COMFORT_TEMP,
@@ -146,17 +145,6 @@ def port_feld() -> NumberSelector:
     """Eingabe des Ports, nur ganze Zahlen von 1 bis 65535."""
     return NumberSelector(
         NumberSelectorConfig(min=1, max=HOECHSTER_PORT, step=1, mode=NumberSelectorMode.BOX)
-    )
-
-
-def benutzer_auswahl() -> SelectSelector:
-    """Auswahlfeld für den Zugang; ein eigener Name bleibt möglich."""
-    return SelectSelector(
-        SelectSelectorConfig(
-            options=[SelectOptionDict(value=b, label=b) for b in BEKANNTE_BENUTZER],
-            custom_value=True,
-            mode=SelectSelectorMode.DROPDOWN,
-        )
     )
 
 
