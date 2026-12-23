@@ -161,10 +161,15 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   const [umfang, abruf] = s.karte().querySelectorAll('[role="radiogroup"]');
   const namen = (gruppe) => gruppe.children.map((k) => k.querySelector("b").textContent);
   pruefen(namen(umfang)[0] === "Für den Alltag (empfohlen)" && namen(umfang).length === 3, "Karte: fragt nach dem Umfang", namen(umfang));
-  pruefen(namen(abruf).join("|") === "Schongang, 60 Tage (empfohlen)|Schongang, 30 Tage|Schongang, 7 Tage", "Karte: fragt am Touch nach dem Abruf", namen(abruf));
+  pruefen(namen(abruf).join("|") === "Schongang, 60 Tage (empfohlen)|Schongang, 30 Tage|Schongang, 7 Tage|Standard", "Karte: fragt am Touch nach dem Abruf, auch nach dem Standard", namen(abruf));
   pruefen(abruf.children[0].getAttribute("aria-checked") === "true", "Karte: die Empfehlung ist gewählt", null);
+  const warnung = () => abruf.querySelectorAll(".es-warnung").find((k) => !k.hidden);
+  const vorher = warnung();
+  await s.druecken(abruf.children[3]);
+  pruefen(!vorher && Boolean(warnung()), "Karte: der Standard warnt am Touch, sobald er gewählt ist", null);
   const plus = await panel(antwort({ start: "offen", steuerungen: [steuerung("Haus 1", "192.0.2.10", { touch: false })] }));
-  pruefen(plus.karte().querySelectorAll('[role="radiogroup"]').length === 1, "Karte: ohne Touch nur der Umfang", null);
+  const amPlus = namen(plus.karte().querySelectorAll('[role="radiogroup"]')[1]);
+  pruefen(amPlus.join("|") === "Standard (empfohlen)|Schongang", "Karte: ohne Touch Standard oder Schongang", amPlus);
   const drei = await panel(antwort({ start: "offen", steuerungen: [1, 2, 3].map((n) => steuerung(`Haus ${n}`, `192.0.2.1${n}`)) }));
   const klappen = drei.karte().querySelectorAll("details");
   pruefen(klappen.length === 3 && klappen.every((k) => !k.open) && klappen[1].querySelector(".es-unter").textContent.startsWith("Für den Alltag (empfohlen) · Schongang, 60 Tage"), "Karte: ab drei Steuerungen zugeklappt mit der Wahl im Kopf", klappen.map((k) => k.textContent));

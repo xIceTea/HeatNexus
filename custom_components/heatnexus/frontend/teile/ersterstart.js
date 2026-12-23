@@ -1,5 +1,5 @@
 /**
- * Karte „Erster Start“ über der Übersicht: Umfang der Werte und am InfoWIN Touch der Abruf, einmal nach dem Einlesen.
+ * Karte „Erster Start“ über der Übersicht: Umfang der Werte und Abruf, einmal nach dem Einlesen.
  * Mixin von `heatnexus-panel.js`. Felder, Auswahl und Speicherweg sind dieselben wie auf der Seite „Einstellungen“.
  */
 
@@ -11,8 +11,10 @@ const t = (text) => text;
 
 const UMFANG = "umfang";
 const ABRUF = "abruf";
-// Am Abruf nennt der Server die Empfehlung schon im Namen.
+// Am Abruf des Touch nennt der Server die Empfehlung schon im Namen.
 const EMPFOHLEN = "alltag";
+const AUTOMATISCH = "automatisch";
+const STANDARD = "standard";
 const FRAGE = {
   [UMFANG]: t("Welche Werte brauchst du?"),
   [ABRUF]: t("Wie oft soll HeatNexus abfragen?"),
@@ -87,12 +89,12 @@ export const ErsterStartMixin = (Basis) =>
       return block;
     }
 
-    /** Umfang und am Touch der Abruf, mit der Frage als Titel. */
+    /** Umfang und Abruf, mit der Frage als Titel. */
     _ersterStartFelder({ felder }) {
       const je = Object.fromEntries(felder.map((feld) => [feld.kennung, feld]));
       const fragen = [];
       if (je[UMFANG]) fragen.push(je[UMFANG]);
-      if (je[ABRUF] && je[ABRUF].stand && je[ABRUF].auswahl.some(({ tage }) => tage)) fragen.push(this._ersterStartAbruf(je[ABRUF]));
+      if (je[ABRUF] && je[ABRUF].stand) fragen.push(this._ersterStartAbruf(je[ABRUF]));
       return fragen.map((feld) => ({
         ...feld,
         name: this._t(FRAGE[feld.kennung]),
@@ -100,14 +102,27 @@ export const ErsterStartMixin = (Basis) =>
       }));
     }
 
-    /** Die Zeile „Automatisch“ trägt den Namen des Profils, für das sie steht; die gespeicherte Wahl bleibt immer dabei. */
+    /**
+     * Die Empfehlung zuerst, am Touch die Laufzeiten zur Wahl, zuletzt der Standard; die gespeicherte Wahl bleibt immer dabei.
+     * Die Zeile „Automatisch“ trägt den Namen des Profils, für das sie steht.
+     */
     _ersterStartAbruf(feld) {
       const { automatisch } = feld.stand;
       const profil = feld.auswahl.find(({ wert }) => wert === automatisch);
-      const rang = ({ wert, tage }) => (wert === "automatisch" ? -1 : TAGE_ZUR_WAHL.includes(tage) ? TAGE_ZUR_WAHL.indexOf(tage) : TAGE_ZUR_WAHL.length);
+      const mitTagen = feld.auswahl.some(({ tage }) => tage);
+      const rang = ({ wert, tage }) => {
+        if (wert === AUTOMATISCH) return -1;
+        const stelle = wert === STANDARD ? -1 : TAGE_ZUR_WAHL.indexOf(tage);
+        return stelle < 0 ? TAGE_ZUR_WAHL.length : stelle;
+      };
+      const zurWahl = ({ wert, tage }) => wert === STANDARD || !mitTagen || TAGE_ZUR_WAHL.includes(tage);
+      const benennen = (eintrag) => {
+        if (eintrag.wert !== AUTOMATISCH || !profil) return eintrag;
+        return { ...eintrag, name: mitTagen ? profil.name : this._tRoh("{name} (empfohlen)", { name: profil.name }) };
+      };
       const auswahl = feld.auswahl
-        .filter(({ wert, tage }) => wert === feld.wert || wert === "automatisch" || (wert !== automatisch && wert !== "standard" && TAGE_ZUR_WAHL.includes(tage)))
-        .map((eintrag) => (eintrag.wert === "automatisch" && profil ? { ...eintrag, name: profil.name } : eintrag))
+        .filter((eintrag) => eintrag.wert === feld.wert || eintrag.wert === AUTOMATISCH || (eintrag.wert !== automatisch && zurWahl(eintrag)))
+        .map(benennen)
         .sort((a, b) => rang(a) - rang(b));
       return { ...feld, auswahl };
     }
