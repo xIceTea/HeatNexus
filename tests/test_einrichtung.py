@@ -595,7 +595,7 @@ async def test_eine_gescheiterte_einrichtung_zaehlt_ihre_abfragen_am_touch(
 async def test_scheitert_eine_anlage_speichert_die_andere_ihren_zaehler(hass, hass_storage):
     from homeassistant.config_entries import ConfigEntryState
 
-    from custom_components.heatnexus import protokoll
+    from custom_components.heatnexus import protokoll, verbindung_lauf
 
     zwei = _zwei_anlagen(hass)
 
@@ -613,6 +613,8 @@ async def test_scheitert_eine_anlage_speichert_die_andere_ihren_zaehler(hass, ha
     assert zwei.state is ConfigEntryState.SETUP_RETRY
     for host in ("192.0.2.10", "192.0.2.11"):
         assert hass_storage[protokoll.store_key(zwei.entry_id, host)]["data"]["anfragen"] == 25
+    # Die Antwortzeiten der gelungenen Anlage gehen bei der Wiederholung nicht verloren.
+    assert verbindung_lauf.store_key(zwei.entry_id, "192.0.2.10") in hass_storage
     await hass.config_entries.async_unload(zwei.entry_id)
 
 

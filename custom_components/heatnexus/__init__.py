@@ -620,7 +620,7 @@ async def _anlagen_vorbereiten(
         return [aufgabe.result() for aufgabe in aufgaben]
     for aufgabe in aufgaben:
         if aufgabe.done() and not aufgabe.cancelled() and aufgabe.exception() is None:
-            await aufgabe.result().client.close()
+            await _anlage_schliessen(aufgabe.result().coordinator)
     raise fehler
 
 

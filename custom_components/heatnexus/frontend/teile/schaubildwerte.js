@@ -14,6 +14,13 @@ const FAKTOR_STANDARD = 1.25;
 // Eine Kennung ohne Eintrag in der Registry; darunter schreibt `formatEntityState` das Attribut wie einen Sensor.
 const FUEHLER = "sensor.heatnexus_raumtemperatur_vom_thermostat";
 
+let bilder = 0;
+/** Je Einbau eine eigene Kennung für die Beschneidung; dasselbe Bild steht mehrfach auf der Seite. */
+const eigeneKennung = (bild) => {
+  bilder += 1;
+  return bild.replace(/(id="|url\(#)(vorrat-[^")]+)/g, `$1$2-${bilder}`);
+};
+
 export const SchaubildWerteMixin = (Basis) =>
   class extends Basis {
     /** Schriftmaß der Wertmarken nach der Darstellung. */
@@ -196,7 +203,7 @@ export const SchaubildWerteMixin = (Basis) =>
           ["koerner", "umriss"].forEach((ebene) => {
             const teil = document.createElement("div");
             teil.className = ebene;
-            teil.innerHTML = eintrag.bild || "";
+            teil.innerHTML = eigeneKennung(eintrag.bild || "");
             flaeche.appendChild(teil);
           });
           huelle.appendChild(this._klickbar(flaeche, eintrag.entity));
