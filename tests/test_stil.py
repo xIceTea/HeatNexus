@@ -717,3 +717,10 @@ def test_vor_einem_trenner_steht_keine_zweite_linie():
     treffer = re.search(r"([^{}]*\.status-zeile:has\(\+ \.trenner\)[^{}]*)\{([^}]*)\}", STIL)
     assert treffer, "Regel für die Zeile vor einem Trenner fehlt"
     assert "border-bottom-color: transparent" in treffer.group(2)
+
+
+def test_langer_titel_weicht_dem_zahlenfeld_aus():
+    """Neben dem Fragezeichen bricht ein langes Wort um, statt auf die Pfeiltasten zu ragen."""
+    regel = _regel(".titel.mit-hilfe > span")
+    assert "min-width: 0" in regel
+    assert "overflow-wrap: anywhere" in regel
