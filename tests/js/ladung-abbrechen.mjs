@@ -517,4 +517,21 @@ const abschaltungen = (gerufen) =>
   faelle.push("Auswahl Nein/Ja: Ja startet, Nein beendet");
 }
 
+// --- Der Grund einer Ablehnung steht in der Sprache des Nutzers --------------
+{
+  const { element, taste } = panelBauen({
+    laedt: true,
+    optionen: [],
+    betriebswahl: null,
+    zusatz: { entity: "button.nur_ausloesen", zustand_wenn: ["Warmwasser Einmalladung"] },
+  });
+  element._hass.states["button.nur_ausloesen"] = { entity_id: "button.nur_ausloesen", state: "unknown", attributes: {} };
+  element._texte = { "keine Betriebswahl gefunden": "no select mode found" };
+  taste.ausloesen("click");
+  await abwarten();
+  const text = taste.querySelector(".rueckmeldung").textContent;
+  if (text !== "no select mode found") throw new Error(`Ablehnung lautet ${JSON.stringify(text)}`);
+  faelle.push("Ablehnung: Grund übersetzt");
+}
+
 console.log(JSON.stringify({ faelle }, null, 1));
