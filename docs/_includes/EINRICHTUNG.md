@@ -449,6 +449,35 @@ Daraus entsteht je Quelle ein eigenes Gerät mit einer Entität
 *Wärmelieferung*. Sie erscheint im Schaubild, in der Übersicht der eigenen
 Oberfläche und lässt sich wie jede andere Entität in Automationen verwenden.
 
+## Strompreis
+
+An einer Wärmepumpe oder einem Hybridmanager rechnet HeatNexus mit deinem Strompreis. Trage
+ihn in den Einstellungen unter „Strompreis“ ein, als festen Preis oder als Entität. Er gilt für
+alle Anlagen. Welche Karten damit in der Auswertung erscheinen, steht unter
+[Strompreis und Heizkosten](#strompreis-und-heizkosten).
+
+Für einen Preis, der sich stündlich ändert, eignen sich diese Quellen:
+
+| Quelle | Was du einträgst |
+|---|---|
+| Nord Pool, Tibber | den Preissensor der Integration; die Preise des Tages holt HeatNexus dort selbst |
+| EPEX Spot | den Sensor mit dem Marktpreis |
+| andere | einen Sensor mit dem Attribut `data` und den Preisen des ganzen Tages in ct/kWh, €/kWh oder €/MWh |
+
+Liefert die Entität den Marktpreis, kommen Zuschlag und Steuer dazu. Bei Tibber ist es schon der
+Endpreis.
+
+### Preis an den Hybridmanager übergeben
+
+Der Hybridmanager der BioWIN Hybrid vergleicht im Eco-Betrieb, ob Strom oder Pellets günstiger
+sind. Mit „Strompreis an den Hybridmanager übergeben (Vorschau)“ schreibt HeatNexus dafür einmal
+am Tag das Mittel des Tages als Tarif in die Steuerung. Ab Werk ist das aus. Das Zeitprogramm
+Stromtarife muss die ganze Woche denselben Tarif nutzen.
+
+Die Ersparnis liegt meist unter 1 %, und der Kessel startet öfter. Beim Ausschalten und beim
+Entfernen der Steuerung stellt HeatNexus den alten Preis wieder ein. Gelingt das nicht, nennt ihn
+ein Hinweis unter *Einstellungen → System → Reparaturen*.
+
 ## Energy Pilot der Wärmepumpe
 
 Mit dem Energy Pilot läuft die Wärmepumpe bevorzugt, wenn Strom günstig ist,
@@ -464,9 +493,8 @@ Strompreise aus Home Assistant liefert HeatNexus unter diesen Voraussetzungen:
 
 - In den Einstellungen unter „Erweitert“ ist „Strompreise an den Energy Pilot liefern
   (Vorschau)“ eingeschaltet. Ohne diesen Haken schreibt HeatNexus nichts.
-- Unter „Preis-Entität“ steht die Quelle, am besten ein Marktpreis wie EPEX Spot.
-  Die Entität braucht das Attribut `data` mit den Preisen des ganzen Tages, in
-  ct/kWh, €/kWh oder €/MWh.
+- Unter „Preis-Entität“ steht die Quelle, am besten ein Marktpreis. Geeignete
+  Quellen nennt der Abschnitt [Strompreis](#strompreis).
 - „Energy Pilot aktivieren“ steht auf „Ja“ und „Betriebswahl Energy Pilot“ auf
   „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“.
 
