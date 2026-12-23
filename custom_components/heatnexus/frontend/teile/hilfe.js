@@ -45,9 +45,11 @@ export function filtern(eintraege, suche) {
  * Gleiche Erklärungen zu einem Eintrag zusammenfassen, die Titel nebeneinander.
  * Viele Datenpunkte tragen denselben Text; einzeln stünde er mehrfach in der Liste.
  */
-export function zusammenfassen(eintraege) {
+export function zusammenfassen(eintraege, sprache) {
   const jeText = new Map();
-  (eintraege || []).forEach((e) => {
+  // Der Server ordnet nach dem deutschen Titel; gelesen wird der übersetzte.
+  const geordnet = [...(eintraege || [])].sort((a, b) => (a.titel || "").localeCompare(b.titel || "", sprache || undefined));
+  geordnet.forEach((e) => {
     if (!jeText.has(e.hilfe)) jeText.set(e.hilfe, { titel: [], worte: new Set() });
     const eintrag = jeText.get(e.hilfe);
     eintrag.titel.push(e.titel);
@@ -160,7 +162,7 @@ export const HilfeMixin = (Basis) =>
     }
 
     _hilfeReiter(anlage) {
-      const eintraege = zusammenfassen(anlage.hilfe_liste);
+      const eintraege = zusammenfassen(anlage.hilfe_liste, anlage.sprache);
       if (!eintraege.length) return [{ id: "hilfe", titel: "Hilfe", knoten: null }];
 
       const karte = this._karte("Hilfe");
