@@ -55,7 +55,7 @@ def _daten(panel, *teile) -> dict:
 
 def _text_zu(daten: dict, name: str) -> str:
     """Der Text, den der Hilfe-Reiter einem Feld gibt; leer, wenn er es nicht nennt."""
-    return next((e["text"] for e in daten["hilfe_liste"] if e["titel"] == name), "")
+    return next((e["hilfe"] for e in daten["hilfe_liste"] if e["titel"] == name), "")
 
 
 HEIZKREIS_BETRIEBSWAHL = entitaet("select.betriebswahl_hk", "Betriebswahl", "3/50")
@@ -85,7 +85,7 @@ def test_die_betriebswahl_des_heizkreises_behaelt_ihren_text(panel):
 
 
 @pytest.mark.parametrize("bereich", ["number", "sensor"])
-def test_dauerhaft_waermer_nur_mit_einsteller(panel, bereich):
+def test_behaglichkeitskorrektur_nur_mit_einsteller(panel, bereich):
     """Lehnt die Anlage das Schreiben ab, ist `3/58` ein Sensor, und die Zeile entfällt."""
     kennung = f"{bereich}.behaglichkeit"
     heizkreis = teil(
@@ -97,7 +97,7 @@ def test_dauerhaft_waermer_nur_mit_einsteller(panel, bereich):
     kreis = _daten(panel, heizkreis)["steuerung"]["heizkreise"][0]
 
     assert kreis["dauerhaft"] == (kennung if bereich == "number" else None)
-    assert bool(kreis["dauerhaft_hilfe"]) is (bereich == "number")
+    assert ("dauerhaft wärmer oder kälter" in kreis["dauerhaft_hilfe"]) is (bereich == "number")
 
 
 def test_die_betriebsphase_erklaert_nur_den_kessel(panel):
@@ -271,3 +271,16 @@ def test_die_hilfe_nennt_die_karte_lagerraum_wo_es_sie_gibt(panel):
 
     assert daten["steuerung"]["lagerraum"]
     assert "Lagerraum befüllen" in {e["titel"] for e in daten["hilfe_liste"]}
+
+
+def test_brenner_sperren_nennt_den_frost(panel):
+    """Die Sperre hält auch den Frostschutz des Kessels auf."""
+    sperre = entitaet("select.brenner_sperren", "Brenner sperren", "39/90")
+    assert "Frost" in _text_zu(_daten(panel, teil("BioWIN", 9, [sperre])), "Brenner sperren")
+
+
+def test_der_handbetrieb_nennt_die_fussbodenheizung(panel):
+    wahl = entitaet("select.betriebswahl", "Betriebswahl", "3/50")
+    assert "Fußbodenheizung" in _text_zu(
+        _daten(panel, teil("Heizkreis", 14, [wahl])), "Betriebswahl"
+    )

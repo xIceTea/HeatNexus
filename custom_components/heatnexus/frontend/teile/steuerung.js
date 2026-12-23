@@ -291,7 +291,7 @@ export const SteuerungMixin = (Basis) =>
       );
     }
     if (kreis.dauerhaft) {
-      karte.appendChild(this._zahlFeld("Dauerhaft wärmer oder kälter", kreis.dauerhaft, kreis.dauerhaft_hilfe));
+      karte.appendChild(this._zahlFeld("Behaglichkeitskorrektur", kreis.dauerhaft, kreis.dauerhaft_hilfe));
     }
     if (kreis.programm) {
       const trenner = document.createElement("div");
@@ -352,6 +352,19 @@ export const SteuerungMixin = (Basis) =>
     this._bindungen.push(() => {
       zahl.textContent = wasser.ist ? this._text(wasser.ist) : "–";
     });
+
+    if (wasser.sperre) {
+      const hinweis = document.createElement("div");
+      hinweis.className = "hinweis";
+      karte.appendChild(hinweis);
+      this._bindungen.push(() => {
+        const zustand = this._warmwasserSperre(wasser.sperre);
+        hinweis.hidden = !zustand;
+        hinweis.textContent = zustand
+          ? this._tMit("Bei „{zustand}“ lädt die Steuerung kein Warmwasser. Die Betriebswahl steht beim Heizkreis.", { zustand })
+          : "";
+      });
+    }
 
     if (wasser.soll) {
       const trenner = document.createElement("div");

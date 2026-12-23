@@ -9,6 +9,7 @@
  * Methoden unverändert an derselben Klasse hängen. Siehe dort.
  */
 
+import { HILFE_ANZAHL } from "./stoerspeicher.js";
 import { ohneGruppen } from "./werte.js";
 import { ZAEHLER, zaehlerPruefen } from "./zaehler.js";
 
@@ -49,7 +50,7 @@ export const WartungMixin = (Basis) =>
         { id: "pflege", titel: "Pflege", knoten: this._wartungPflege(pflege) },
         { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest) },
         { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, { ...wartung, brennstoff }) },
-        { id: "meldungsliste", titel: "Meldungen", knoten: this._wartungMeldungen(anlage) },
+        { id: "meldungsliste", titel: "Meldungen", knoten: this._wartungMeldungen(anlage), hilfe: this._meldungszahl(anlage) && HILFE_ANZAHL },
         { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere) },
       ];
       // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.
@@ -72,8 +73,7 @@ export const WartungMixin = (Basis) =>
     _wartungZaehlerTrennen(anlage, lager, wartung) {
       const brennstoff = wartung.brennstoff || [];
       const zaehler = [...(wartung.zaehler || [])];
-      const versteckt = ((this._anordnung || {}).wartung || {}).versteckt || [];
-      if (versteckt.includes(`${anlage.id}|zaehler`)) return { brennstoff, zaehler };
+      if (this._karteAusgeblendet("wartung", anlage, "zaehler")) return { brennstoff, zaehler };
       const geraete = new Set(lager.map((gruppe) => gruppe.stellen[0].abschnitt.kennung));
       const zieht = (zeile) => zeile.zaehler && geraete.has(zeile.geraet);
       brennstoff.filter(zieht).forEach((zeile) => {

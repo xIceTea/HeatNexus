@@ -3,6 +3,23 @@
 Was beim Hinzufügen abgefragt wird, was später unter *Konfigurieren* noch
 umstellbar ist, und was die einzelnen Schalter bewirken.
 
+## Ablauf
+
+Die Einrichtung hat zwei Schritte. Der erste fragt Adresse, Port, Zugang und
+Passwort der Steuerung. Der zweite zeigt, was HeatNexus gefunden und gewählt
+hat: die Software und die Funktionen der Steuerung, die Verbindung und den
+Abruf. Einzutragen gibt es dort wenig:
+
+- **Name der Steuerung** steht vor jedem Gerät, etwa „Keller · Pufferspeicher“.
+  Vorbelegt ist „Anlage 1“; ein Ort wie „Keller“ sagt mehr.
+- **Energy Pilot aktivieren** erscheint nur an einer Wärmepumpe, an der er noch
+  nicht läuft, siehe [Energy Pilot](#energy-pilot-der-wärmepumpe).
+- **Weitere Steuerung hinzufügen** führt zum ersten Schritt zurück, etwa für ein
+  Nebengebäude mit eigener Steuerung.
+
+Alles andere hat eine Vorgabe und lässt sich später unter *Konfigurieren*
+ändern: Bedienebenen, Abruf, LON-Bus, Modbus TCP und Dashboard.
+
 ## Zugang
 
 Gebraucht werden die **IP der Steuerung** und der Zugang zu ihrer
@@ -267,16 +284,16 @@ Datum des Hinweises, etwa für eine Erinnerung per Automation.
 
 ### Laufzeit bis zum Hinweis
 
-Am Touch folgt in der Einrichtung nach der Anmeldung der Schritt „Abruf
-festlegen“. Eine Liste verbindet Profil und Laufzeit: Schongang mit 7, 14, 30,
-60 oder 120 Tagen bis zum Hinweis, empfohlen sind 60 Tage, oder Standard. Jede
-Zeile nennt, wie oft HeatNexus damit Messwerte, Betriebswerte und Einstellwerte
-liest. Vor dem ersten Einlesen sind diese Zahlen aus den Funktionen der Anlage
-geschätzt.
+Am Touch gilt nach der Einrichtung der Schongang mit 60 Tagen bis zum Hinweis.
+Der letzte Schritt der Einrichtung nennt, wie viele Abfragen ein Durchlauf
+braucht und wie oft HeatNexus damit Messwerte und Einstellwerte liest. Diese
+Zahlen sind aus den Funktionen der Anlage geschätzt.
 
-Dieselbe Liste steht später unter *Konfigurieren → Steuerung*, dann mit den
-gezählten Werten der Anlage, den bisher gezählten Abfragen und dem Datum des
-Hinweises.
+Ändern lässt sich das unter *Konfigurieren → Steuerung*. Eine Liste verbindet
+dort Profil und Laufzeit: Schongang mit 7, 14, 30, 60 oder 120 Tagen oder
+Standard. Jede Zeile nennt, wie oft HeatNexus damit Messwerte, Betriebswerte und
+Einstellwerte liest. Dort stehen auch die bisher gezählten Abfragen und das
+Datum des Hinweises.
 
 Im Schongang wählt man die Laufzeit, und der Abstand der Durchläufe folgt.
 HeatNexus streckt ihn so weit, dass die gezählten Abfragen bis zum gewählten
@@ -298,10 +315,8 @@ Im Standard gilt das Abfrageintervall wie an jeder anderen Steuerung.
 HeatNexus zählt auch dann mit und meldet den Neustart, streckt aber nichts. Die
 Liste nennt, nach wie vielen Tagen der Hinweis dann ungefähr kommt.
 
-Eine Einrichtung an einem Touch, die vor dieser Wahl entstand, läuft im
-Schongang mit 60 Tagen, bis jemand die Optionen ändert. Welches Gerät wie viele
-Abfragen braucht, zeigt die Karte [„Abruf“](#abruf-im-reiter-wartung) im Reiter
-„Wartung“.
+Welches Gerät wie viele Abfragen braucht, zeigt die Karte
+[„Abruf“](#abruf-im-reiter-wartung) im Reiter „Wartung“.
 
 ### Modbus TCP
 
@@ -342,7 +357,7 @@ ist nach einem Neustart sofort da.
 
 | Schalter | Vorgabe | Wirkung |
 |---|---|---|
-| Dashboard | an | Legt das mitgelieferte Dashboard an. Es wird bei jedem Öffnen neu gebaut. |
+| Dashboard | aus | Legt das mitgelieferte Dashboard an. Es wird bei jedem Öffnen neu gebaut. |
 | Eigene Oberfläche | an | Die HeatNexus-Seite in der Seitenleiste. |
 | Erklärungen | an | Die „?"-Knöpfe in der eigenen Oberfläche. |
 | Systemuhr und Systemdatum | aus | Uhrzeit und Datum der Steuerung als eigene Entitäten. |
@@ -412,9 +427,10 @@ Oberfläche und lässt sich wie jede andere Entität in Automationen verwenden.
 
 Mit dem Energy Pilot läuft die Wärmepumpe bevorzugt, wenn Strom günstig ist,
 etwa bei PV-Überschuss oder niedrigem Strompreis. Ist er an der Wärmepumpe
-noch nicht aktiv, fragt die Einrichtung, ob er laufen soll. Die Umstellung
-beginnt, sobald die Einrichtung abgeschlossen ist. HeatNexus schaltet die
-Wärmepumpe dafür kurz aus und wieder ein, sie steht dabei bis zu 20 Minuten.
+noch nicht aktiv, steht im letzten Schritt der Einrichtung der Haken „Energy
+Pilot aktivieren“. Die Umstellung beginnt, sobald die Einrichtung abgeschlossen
+ist. HeatNexus schaltet die Wärmepumpe dafür kurz aus und wieder ein, sie steht
+dabei bis zu 20 Minuten.
 Ist der Energy Pilot schon aktiv, ändert HeatNexus daran nichts. Später zeigt
 und startet die Entität „Energy Pilot aktivieren“ die Umstellung.
 

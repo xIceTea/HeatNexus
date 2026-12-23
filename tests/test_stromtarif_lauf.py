@@ -291,6 +291,14 @@ async def test_negativer_preis_wird_an_der_untergrenze_gekappt(lauf):
     assert anlage.geschrieben == [("59/102", "0"), ("59/103", "0"), ("59/104", "0")]
 
 
+@pytest.mark.parametrize(("grenze", "erwartet"), [("100", "100"), ("0", "150"), (None, "150")])
+async def test_hoher_preis_wird_an_der_obergrenze_gekappt(lauf, grenze, erwartet):
+    anlage, lieferung = neu(lauf)
+    anlage.meta["59/102"] |= {"minValue": "0", "maxValue": grenze}
+    await lieferung.takt(quelle(lauf, preise=[150.0] * 24), JETZT, 0)
+    assert dict(anlage.geschrieben)["59/102"] == erwartet
+
+
 @pytest.mark.parametrize("fehlt", ["59/102", "59/103", "59/104"])
 async def test_fehlende_adresse_stoppt_vor_dem_ersten_schreiben(lauf, fehlt):
     anlage, lieferung = neu(lauf)

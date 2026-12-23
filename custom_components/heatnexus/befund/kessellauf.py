@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -67,6 +67,9 @@ class Takt:
     mindest: float | None = None
     # BioWIN 2 und PuroWIN zünden selbst; nur dort zählen Zünd- und Ausbranddauer.
     zuendet_selbst: bool = True
+    # Darunter liegt der Kessel nahe seiner Mindesttemperatur; ab so vielen Minuten am Stück wird es gemerkt.
+    kalt_unter: float | None = None
+    kalt_ab_min: float | None = None
 
 
 def merkmale(lauf: list[Any]) -> dict[str, Any]:
@@ -79,6 +82,15 @@ class Verfolger:
 
     def __init__(self) -> None:
         self._vergessen()
+        # Zeitpunkt des letzten Abrufs und die Abstände, die davor und danach galten.
+        self._abruf: datetime | None = None
+        self._vorher = self._naechster = timedelta(0)
+
+    def rueckblick(self, zeit: datetime, abstand: timedelta) -> timedelta:
+        """Der Abstand für die Pause vor diesem Abruf: Unter dem Budget ändert er sich mit jedem."""
+        if zeit != self._abruf:
+            self._abruf, self._vorher, self._naechster = zeit, self._naechster, abstand
+        return max(self._vorher, abstand)
 
     def _vergessen(self) -> None:
         """Von vorn beginnen: beim Start und nach einer Lücke, in der niemand die Phase las."""
@@ -96,16 +108,21 @@ class Verfolger:
         self._ende: datetime | None = None
         # Ob die laufende Zündung bei kaltem Kessel begann.
         self._frost = False
+        # Seit wann die Modulation ununterbrochen nahe der Mindesttemperatur läuft.
+        self._kalt_seit: datetime | None = None
 
     def takt(self, archiv: Archiv, kessel: str, t: Takt) -> None:
         """Einen Abruf verbuchen: Lauf beginnen, fortführen oder mit Ursache beenden."""
         if t.zeit == self._gelesen:
             return
+        t = replace(t, abstand=self.rueckblick(t.zeit, t.abstand))
         if self._gelesen and not timedelta(0) < t.zeit - self._gelesen <= lauf_luecke(t.abstand):
             self._vergessen()
         if self._phase is None or self._alarm is None:
             self._alarm = t.alarm
         self._uhr(t)
+        if t.phase != MODULATION:
+            self._kalt_seit = None
         if t.phase == ZUENDPHASE != self._phase:
             kalt = t.temperatur is not None and t.temperatur < FROST_C
             self._frost = kalt and t.zuendet_selbst
@@ -146,11 +163,22 @@ class Verfolger:
             self._grund = None
             if t.temperatur is not None and t.zuendet_selbst:
                 archiv.lauf_hoechstwert(kessel, "tk_max", t.temperatur)
+            self._mindesttemperatur(archiv, kessel, t)
         elif t.phase == AUSBRAND:
             if self._phase == MODULATION:
                 self._grund = self._stoppgrund(t, beginn)
             if t.brennerphase == REINIGUNGSAUSBRAND:
                 self._grund = "reinigungsausbrand"
+
+    def _mindesttemperatur(self, archiv: Archiv, kessel: str, t: Takt) -> None:
+        """Die längste Zeit am Stück merken, in der die Modulation unter `kalt_unter` bleibt."""
+        if t.temperatur is None or t.kalt_unter is None or t.temperatur >= t.kalt_unter:
+            self._kalt_seit = None
+            return
+        self._kalt_seit = self._kalt_seit or t.zeit
+        minuten = (t.zeit - self._kalt_seit).total_seconds() / 60
+        if t.kalt_ab_min and minuten > t.kalt_ab_min:
+            archiv.lauf_hoechstwert(kessel, "kalt_min", round(minuten))
 
     def _ruht(self, archiv: Archiv, kessel: str, t: Takt) -> None:
         offen = archiv.lauf_offen.get(kessel)

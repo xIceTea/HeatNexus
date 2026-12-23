@@ -317,6 +317,41 @@ def test_hoechste_kesseltemperatur_nur_in_der_modulation(ablauf):
     assert ablauf.merkmale()["tk_max"] == 58.5
 
 
+KALT = {"kalt_unter": 55.0, "kalt_ab_min": 60.0}
+
+
+@pytest.mark.parametrize(
+    ("minuten", "grad", "angaben", "erwartet"),
+    [
+        (90, 52.0, KALT, 90),
+        (55, 52.0, KALT, None),
+        (90, 56.0, KALT, None),
+        (90, None, KALT, None),
+        (90, 52.0, {}, None),
+    ],
+    ids=["zu_lange", "kurz", "warm", "ohne_temperatur", "ohne_einstellung"],
+)
+def test_lange_nahe_der_mindesttemperatur(ablauf, minuten, grad, angaben, erwartet):
+    ablauf.phase(MODULATION, minuten, temperatur=grad, **angaben).phase(STANDBY, 1)
+    assert ablauf.merkmale().get("kalt_min") == erwartet
+
+
+def test_die_zeit_nahe_der_mindesttemperatur_zaehlt_am_stueck(ablauf):
+    """Erwärmt sich der Kessel zwischendurch oder fehlt die Phase länger, beginnt die Zeit neu."""
+    ablauf.phase(MODULATION, 40, temperatur=52.0, **KALT)
+    ablauf.phase(MODULATION, 5, temperatur=58.0, **KALT)
+    ablauf.phase(MODULATION, 40, temperatur=52.0, **KALT)
+    ablauf.zeit += timedelta(hours=1)
+    ablauf.phase(MODULATION, 40, temperatur=52.0, **KALT).phase(STANDBY, 1)
+    assert not any("kalt_min" in ablauf.kl.merkmale(lauf) for lauf in ablauf.laeufe())
+
+
+def test_vor_der_modulation_ist_der_kessel_noch_kalt(ablauf):
+    ablauf.phase(STABIL, 90, temperatur=30.0, **KALT).phase(MODULATION, 30, temperatur=52.0, **KALT)
+    ablauf.phase(STANDBY, 1)
+    assert "kalt_min" not in ablauf.merkmale()
+
+
 def test_der_laufende_lauf_ist_lesbar_bis_die_steuerung_schweigt(ablauf):
     luecke = timedelta(minutes=15)
     ablauf.phase(ZUENDUNG, 6).phase(STABIL, 4).phase(MODULATION, 30)

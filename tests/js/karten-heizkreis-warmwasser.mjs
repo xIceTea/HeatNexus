@@ -90,13 +90,44 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 
 {
   const wert = { state: "0.5", attributes: { min: -3, max: 3, step: 0.1, unit_of_measurement: "K" } };
-  const zeile = ({ karte }) => karte.querySelectorAll(".status-zeile").find((z) => text(z.querySelector(".titel")).startsWith("Dauerhaft"));
+  const zeile = ({ karte }) => karte.querySelectorAll(".status-zeile").find((z) => text(z.querySelector(".titel")).startsWith("Behaglichkeitskorrektur"));
   const kreis = { ...KREIS, dauerhaft: "number.dauerhaft", dauerhaft_hilfe: "Gilt weiter" };
   const mit = zeile(heizkreis({ "climate.hk": thermostat(), "number.dauerhaft": wert }, kreis));
   const feld = mit.querySelector("input");
-  pruefen(feld.value === "0.5" && feld.min === "-3" && feld.max === "3", "Dauerhaft wärmer: Feld mit Wert und Grenzen der Anlage", feld.value);
-  pruefen(!!mit.querySelector(".fragezeichen"), "Dauerhaft wärmer: Zeile mit „?“", null);
-  pruefen(!zeile(heizkreis({ "climate.hk": thermostat() })), "Dauerhaft wärmer: ohne Einsteller keine Zeile", null);
+  pruefen(feld.value === "0.5" && feld.min === "-3" && feld.max === "3", "Behaglichkeitskorrektur: Feld mit Wert und Grenzen der Anlage", feld.value);
+  pruefen(!!mit.querySelector(".fragezeichen"), "Behaglichkeitskorrektur: Zeile mit „?“", null);
+  pruefen(!zeile(heizkreis({ "climate.hk": thermostat() })), "Behaglichkeitskorrektur: ohne Einsteller keine Zeile", null);
+}
+
+{
+  const SPERRE = {
+    ist: "sensor.ww",
+    wahl: "select.hk",
+    wahl_gesperrt: ["Standby", "Absenkbetrieb"],
+    art: "sensor.art",
+    art_gesperrt: ["Urlaubsprogramm", "Estrich"],
+    art_offen: ["WW-Ladung", "Eco / Comfort"],
+  };
+  const zeigen = (wahlwert, art, ww = "48.5") => {
+    const element = panel({
+      "climate.hk": thermostat(),
+      "sensor.ww": { state: ww, attributes: {} },
+      "select.hk": { state: wahlwert, attributes: {} },
+      "sensor.art": { state: art, attributes: {} },
+    });
+    const zeile = element._heizkreiszeile({ titel: "Heizkreis Süd", entity: "climate.hk", warmwasser_sperre: SPERRE });
+    const karte = element._warmwasserKarte({ ist: "sensor.ww", sperre: SPERRE });
+    binden(element);
+    const hinweis = karte.querySelector(".hinweis");
+    return { zeile: text(zeile.querySelector(".betriebsart-klein")), hinweis: hinweis.hidden ? "" : text(hinweis) };
+  };
+  const absenkung = zeigen("Absenkbetrieb", "Absenkbetrieb");
+  pruefen(absenkung.zeile.endsWith("Warmwasser gesperrt"), "Warmwasser gesperrt: steht am Heizkreis der Übersicht", absenkung);
+  pruefen(absenkung.hinweis.startsWith("Bei „Absenkbetrieb“ lädt die Steuerung kein Warmwasser."), "Warmwasser gesperrt: die Karte nennt die Betriebswahl", absenkung);
+  const urlaub = zeigen("Programm 1", "Urlaubsprogramm");
+  pruefen(urlaub.hinweis.startsWith("Bei „Urlaubsprogramm“"), "Warmwasser gesperrt: Urlaubsprogramm trotz Programm 1", urlaub);
+  const frei = [zeigen("Programm 1", "Absenkbetrieb"), zeigen("Standby", "WW-Ladung"), zeigen("Standby", "Standby", "unknown")];
+  pruefen(frei.every((f) => !f.hinweis && !f.zeile.includes("gesperrt")), "Warmwasser frei: Nachtabsenkung im Programm, laufende Ladung, ohne Speicher", frei);
 }
 
 {

@@ -1532,7 +1532,7 @@ def test_hilfe_nennt_warmwasser_nur_mit_einem_wert_ausserhalb_des_schaubilds():
 def test_hilfe_erklaert_ansicht_bearbeiten_und_darstellung(panel, kessel_und_heizkreis):
     """Beide stehen im Werkzeugmenü jeder Anlage; die Suche muss sie finden."""
     daten = panel.anlage_daten(kessel_und_heizkreis)
-    texte = {e["titel"]: e["text"] for e in daten["hilfe_liste"]}
+    texte = {e["titel"]: e["hilfe"] for e in daten["hilfe_liste"]}
     assert "Spalten" in texte["Anordnung"]
     assert "Farbsatz" in texte["Darstellung"]
 
@@ -1542,7 +1542,19 @@ def test_hilfe_liste_ist_sortiert_und_ohne_dubletten(panel, kessel_und_heizkreis
     titel = [e["titel"] for e in daten["hilfe_liste"]]
     assert titel == sorted(titel)
     assert len(titel) == len(set(titel))
-    assert all(set(e) == {"titel", "text"} for e in daten["hilfe_liste"])
+    assert all(set(e) == {"titel", "hilfe", "suchwoerter"} for e in daten["hilfe_liste"])
+
+
+def test_der_reiter_hilfe_spricht_die_sprache_der_anlage(panel, kessel_und_heizkreis):
+    """Titel, Erklärung und Suchwörter laufen durch das Wörterbuch."""
+    from custom_components.heatnexus import texte
+
+    deutsch = panel.anlage_daten(kessel_und_heizkreis)["hilfe_liste"]
+    fremd = texte.uebersetze_baum(deutsch, texte.Woerterbuch("en"))
+    assert deutsch
+    assert [
+        e["titel"] for e, f in zip(deutsch, fremd, strict=True) if e["hilfe"] == f["hilfe"]
+    ] == []
 
 
 def test_hilfe_liste_bleibt_leer_statt_zu_scheitern(panel):
@@ -2031,6 +2043,45 @@ def test_warmwasser_laden_erkennt_englische_betriebswahl():
     assert re.search(bedienung["betriebswahl_aus"], "Standby", re.IGNORECASE)
     assert "Warmwasser Einmalladung" in bedienung["zustand_wenn"]
     assert "WW-Ladung" not in bedienung["zustand_wenn"]
+
+
+@pytest.mark.parametrize(
+    ("fct_type", "klasse", "mit_speicher", "gilt"),
+    [
+        (14, "9", True, True),
+        (14, "49", True, True),
+        # Infinity PLUS und AeroWIN EVO: eigene Betriebswahl für das Warmwasser.
+        (14, "2102", True, False),
+        (14, "1417", True, False),
+        (2, "2102", True, False),
+        (14, "49", False, False),
+    ],
+)
+def test_warmwasser_sperre_nur_am_heizkreismodul_mit_speicher(fct_type, klasse, mit_speicher, gilt):
+    """Standby, Absenkbetrieb, Urlaub und Estrich sperren die Ladung; die Texte folgen den Werten."""
+    from custom_components.heatnexus.panel.steuerung import warmwasser_sperre
+
+    wahl = entitaet(
+        "select.wahl",
+        "Betriebswahl",
+        optionen={0: "Standby", 1: "Programm 1", 5: "Absenkbetrieb", 6: "WW-Betrieb"},
+    )
+    art = entitaet(
+        "sensor.art",
+        "Betriebsart",
+        optionen={2: "Absenkbetrieb", 3: "WW-Ladung", 5: "Urlaubsprogramm", 6: "Estrich"},
+    )
+    speicher = [entitaet("sensor.ww", "Warmwasser Ist-Temperatur")] if mit_speicher else []
+    teil = {"fct_type": fct_type, "klasse": klasse, "entitaeten": [wahl, art, *speicher]}
+
+    sperre = warmwasser_sperre(teil)
+
+    assert bool(sperre) is gilt
+    if gilt:
+        assert sperre["wahl_gesperrt"] == ["Standby", "Absenkbetrieb"]
+        # Die Nachtabsenkung eines Programms (2) sperrt nichts.
+        assert sperre["art_gesperrt"] == ["Urlaubsprogramm", "Estrich"]
+        assert sperre["art_offen"] == ["WW-Ladung"]
 
 
 @pytest.mark.parametrize(

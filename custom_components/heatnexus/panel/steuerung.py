@@ -13,6 +13,7 @@ from ..dashboard.muster import (
     namensmuster,
     rueckfrage,
 )
+from ..geraete import heizkreis
 from ..helpers import mustername
 from ..schema import passt as _passt
 from .hilfe import HILFE_KARTEN, hilfe_zu
@@ -44,6 +45,8 @@ from .muster import (
     UEBERSTEUERUNG_TEMPERATUR,
     WARMWASSER,
     WARMWASSER_ABSTAND,
+    WARMWASSER_GESPERRT_ART,
+    WARMWASSER_GESPERRT_WAHL,
     WARMWASSER_HYSTERESE,
     WARMWASSER_HYSTERESE_MUSTER,
     WARMWASSER_IST,
@@ -53,6 +56,7 @@ from .muster import (
     WARMWASSER_LAEDT,
     WARMWASSER_LAEDT_WERTE,
     WARMWASSER_MAX,
+    WARMWASSER_NICHT_GESPERRT_ART,
     WARMWASSER_SCHLUESSEL,
     WARMWASSER_SOLL,
     ZEITPROGRAMM,
@@ -352,6 +356,31 @@ def _warmwasser_kreis(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> lis
     )
 
 
+def warmwasser_sperre(teil: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Woran das Panel erkennt, dass die Betriebswahl die Warmwasserladung sperrt.
+
+    Nur für Heizkreismodule: AeroWIN EVO und Infinity PLUS führen das Warmwasser mit eigener Betriebswahl.
+    """
+    if not teil or teil.get("fct_type") != heizkreis.FCT_TYPE:
+        return None
+    if teil.get("klasse") in heizkreis.MODELLE_JE_KLASSE:
+        return None
+    entitaeten = teil["entitaeten"]
+    ist = erster(entitaeten, WARMWASSER_IST_KENNWERT, "dhw_temperature")
+    wahl = eintrag_suchen(entitaeten, BETRIEBSWAHL, ("select",), "mode_selection")
+    art = eintrag_suchen(entitaeten, BETRIEBSART, ("sensor",), "operating_mode")
+    if ist is None or (wahl is None and art is None):
+        return None
+    return {
+        "ist": ist["entity_id"],
+        "wahl": wahl["entity_id"] if wahl else None,
+        "wahl_gesperrt": _optionstexte(wahl, *WARMWASSER_GESPERRT_WAHL),
+        "art": art["entity_id"] if art else None,
+        "art_gesperrt": _optionstexte(art, *WARMWASSER_GESPERRT_ART),
+        "art_offen": _optionstexte(art, *WARMWASSER_NICHT_GESPERRT_ART),
+    }
+
+
 def ladeteil(anlage: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """Der Teil mit dem Auslöser der Ladung; führen mehrere `2/16`, zählt der mit Istwert.
 
@@ -416,6 +445,7 @@ def _warmwasser_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dic
         # Was die Anlage gerade tut – daran hängt die Rückmeldung.
         "betriebsart": kennung_suchen(kreis, BETRIEBSART, ("sensor",), "operating_mode"),
         "programm": kennung_suchen(kreis, namensmuster(r"ww[- ].*programm"), ("sensor",)),
+        "sperre": warmwasser_sperre(ww_teil),
         "taste": _warmwasser_taste(ausloeser, alle, kreis, (ww_teil or {}).get("fct_type"))
         if laden
         else None,

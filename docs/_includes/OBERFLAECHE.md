@@ -59,12 +59,12 @@ von „Anlage in Ordnung" auf die Art der Meldung, wie Windhager sie nennt: „I
 anliegend" in Blau, „Fehler-Meldung anliegend" in Gelb, „Alarm-Meldung
 anliegend" in Rot. Die Karte „Meldungen" nennt den Klartext des Herstellers
 samt Abhilfe. Verschwindet die Meldung an der Anlage, verschwindet auch die
-Anzeige. „Alle Meldungen in der Wartung“ führt zu den früheren Meldungen.
+Anzeige.
 
 <a id="stoerspeicher"></a>
 
-**Meldungsliste.** Führt das Bediengerät eine Meldungsliste, öffnet sie sich in der
-Wartung mit „Meldungsliste öffnen“. Es ist dieselbe Liste wie am Bediengerät: Jede
+**Meldungsliste.** Führt das Bediengerät eine Meldungsliste, steht sie in der
+Karte „Meldungen“ und in der Wartung unter „Meldungsliste öffnen“. Es ist dieselbe Liste wie am Bediengerät: Jede
 Zeile nennt den Klartext, darunter Gerät, Art, Code und Zeit. Ein Tippen öffnet das
 Detail mit den Tasten, die für den Eintrag gelten.
 
@@ -92,6 +92,8 @@ Einmalladung**: Die Betriebsart meldet „Warmwasser Einmalladung", die Taste
 heißt so lange „Warmwasser laden abbrechen". Erkannt wird das an der
 Betriebsart oder an der Freigabe der Einmalladung. Die Freigabe steht bis zum
 Ende der Ladung auf Ja, auch wenn eine Vorgabe auf Zeit die Betriebsart belegt.
+Steht der Heizkreis auf Standby, Absenkbetrieb oder im Urlaubsprogramm, nennt die
+Karte, dass die Steuerung kein Warmwasser lädt.
 
 **Automatik.** Ein Sonnentag im Winter: Die Automatik hat am Morgen die
 Sonnenquote geprüft und den Sollwert bis zum Nachmittag abgesenkt. Die Kacheln
@@ -176,7 +178,7 @@ rechnet HeatNexus die vergangenen Tage aus der Langzeitstatistik nach.
 | Teil | Kennwerte |
 |---|---|
 | Heizkreis | Wärmespeicher, gemessene Heizgrenze, Räume am Ziel, Nachtabsenkung, Vorlauf unter Soll |
-| Kessel | Brennerläufe, Wirkung der Automatik, Energie je Heizgradtag |
+| Kessel | Brennerläufe, Wirkung der Automatik, Energie je Heizgradtag, höchste Kesseltemperatur (ab BioWIN 2, PuroWIN) |
 
 Der Kopf der Karte nennt, wie viele Kennwerte schon ein Ergebnis haben. Kacheln
 und Gruppen mit Ergebnis stehen vorn.
@@ -216,6 +218,7 @@ Die Hilfe an den Kacheln sagt, was ein Wert bedeutet. Hier steht, wie er entsteh
 | Nachtabsenkung | Es zählen Nächte mit 5 bis 15 °C außen, jeweils am Ende der Absenkung. |
 | Laufzeit je Start | Zähler der Steuerung für Brennerstarts und Betriebsstunden. Tage mit Notbetrieb oder Störung zählen nicht. Den Richtwert von einer Stunde nennt Paradigma, eine Norm gibt es nicht. |
 | Brennerläufe | Ein Lauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Einige Gründe und Zeiten erscheinen nur, wenn die nötigen Werte abgerufen werden. |
+| Höchste Kesseltemperatur | Höchster Wert je Heiztag in Modulation. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60 °C erreicht hat. An BioWIN 2 und PuroWIN erscheint er mit freigegebener Werksebene auch, wenn der Kessel in den letzten sieben Tagen am Stück länger als die halbe Zeit aus `37/20` Kesselminimaltemperatur wird nicht erreicht weniger als 5 K über `37/46` Sollwert für Error 3980 lag. |
 | Energie je Heizgradtag | Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Gradtage nach VDI 3807: 20 °C minus Tagesmittel, unter 15 °C in Deutschland und unter 12 °C in Österreich und der Schweiz. Ein Heiztag einer mitversorgten Anlage zählt mit. |
 | Wirkung der Automatik | Brennerstarts je Gradtag in Wochen mit und ohne Eingriffe. Ein Ergebnis erscheint, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. |
 | Abgastemperatur | Abgas- minus Kesseltemperatur bei ruhiger Modulation, je Leistungsstufe. Mit O2-Signal kommt der Mehrverlust nach Siegert dazu. Ohne Fühler im Heizraum gelten 20 °C Raumluft. |
