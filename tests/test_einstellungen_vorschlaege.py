@@ -64,9 +64,8 @@ async def test_automatik_nennt_die_anlage_ihres_heizkreises(hass, hass_ws_client
     geraete = dr.async_get(hass)
     anlegen = {"config_entry_id": eintrag.entry_id}
     steuerung = geraete.async_get_or_create(identifiers={(DOMAIN, "steuerung")}, **anlegen)
-    geraete.async_get_or_create(
-        identifiers={(DOMAIN, kreis["device_id"])}, via_device=(DOMAIN, "steuerung"), **anlegen
-    )
+    geraet = geraete.async_get_or_create(identifiers={(DOMAIN, kreis["device_id"])}, **anlegen)
+    geraete.async_update_device(geraet.id, via_device_id=steuerung.id)
     stand = await _lesen(hass, hass_ws_client)
     [punkt] = [p for p in stand["vorschlaege"] if p["punkt"] == "automatik"]
     assert punkt["anlage"] == steuerung.id
