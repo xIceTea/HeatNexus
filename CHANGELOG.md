@@ -91,6 +91,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
 
 **Auswertung**
+- Nach einem Ladefehler bleiben die Kacheln stehen, und der Stand lädt kurz darauf neu.
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
@@ -107,6 +108,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 - Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
 - Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
+- Dashboard: Das Schaubild bleibt bei einem Ladefehler stehen und lädt kurz darauf neu.
+- „Meldungen“ zeigt ohne Verbindung zur Steuerung nicht mehr „Keine Störung“.
+- Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
 
 **Kessel**
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).

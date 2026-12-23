@@ -89,6 +89,28 @@ bilanz.sofortAusSpeicher = !!zweite.shadowRoot.querySelector("img");
 freigeben(anlagen);
 await zweite._laden;
 
+// Scheitert der erste Abruf, bleibt das gemerkte Bild stehen, und nach einer Pause fragt die Karte neu.
+const gestoert = new Klasse();
+gestoert.setConfig({ farbsatz: "petrol" });
+let kartenabrufe = 0;
+const kartenWS = async ({ type }) => {
+  if (type !== "heatnexus/schaubild") return {};
+  kartenabrufe += 1;
+  if (kartenabrufe === 1) throw new Error("nicht bereit");
+  return anlagen;
+};
+const kartenHass = () => ({ states: {}, themes: { darkMode: true }, callWS: kartenWS });
+gestoert.hass = kartenHass();
+await gestoert._laden;
+bilanz.bildNachFehler = !!gestoert.shadowRoot.querySelector("img");
+gestoert.hass = kartenHass();
+bilanz.karteSofortNeu = kartenabrufe;
+Date.now = () => uhr() + 11000;
+gestoert.hass = kartenHass();
+await gestoert._laden;
+Date.now = uhr;
+bilanz.karteNachgeholt = [kartenabrufe, gestoert._abrufFehler];
+
 const bild = karte.shadowRoot.querySelector("img");
 bilanz.bildVorhanden = !!bild;
 // Die Plaketten der Übersicht hängt das Panel an; die Karte zeigt nur das Bild.

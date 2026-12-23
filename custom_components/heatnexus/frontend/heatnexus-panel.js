@@ -329,7 +329,7 @@ class HeatNexusPanel extends Grundlage {
   }
 
   /**
-   * „ok“, „info“, „fehler“ oder „alarm“: die schwerste anliegende Meldungsart. Im Störspeicher
+   * „ok“, „unbekannt“, „info“, „fehler“ oder „alarm“: die schwerste anliegende Meldungsart. Im Störspeicher
    * zählt der Kennbuchstabe; eine Gerätemeldung ohne Eintrag zählt als Fehler, ein Alarm als Alarm.
    */
   _stoerungsstufe(anlage) {
@@ -342,11 +342,17 @@ class HeatNexusPanel extends Grundlage {
       const meldungen = (zustand && zustand.attributes.meldungen) || [];
       arten.push(meldungen.some((m) => m.kind === "Alarm") ? "alarm" : "fehler");
     }
-    return ["alarm", "fehler", "info"].find((art) => arten.includes(art)) || "ok";
+    return ["alarm", "fehler", "info"].find((art) => arten.includes(art)) || (this._ohneMeldungsstand(anlage) ? "unbekannt" : "ok");
+  }
+
+  /** Ob keine Gerätezeile gerade einen Stand liefert, etwa bei getrennter Steuerung. */
+  _ohneMeldungsstand(anlage) {
+    const melder = (anlage.stoerungen || []).map((s) => (s.melder && this._zustand(s.melder)) || this._zustand(s.entity)).filter(Boolean);
+    return melder.length > 0 && melder.every((zustand) => zustand.state === "unavailable");
   }
 
   _stoerung(anlage) {
-    return this._stoerungsstufe(anlage) !== "ok";
+    return !["ok", "unbekannt"].includes(this._stoerungsstufe(anlage));
   }
 
   // -------------------------------------------------------------------
