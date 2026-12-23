@@ -337,6 +337,19 @@ def test_nahe_der_mindesttemperatur_meldet_auch_waehrend_des_sammelns(k, tag, st
     assert b.angaben["kalt"] == ([f"2026-10-{tag:02d}", 90] if status == "hinweis" else None)
 
 
+def test_viele_kurze_laeufe_verdraengen_den_hinweis_nicht(k):
+    """Ein taktender Kessel hat in sieben Tagen mehr Läufe, als die Laufliste zeigt."""
+    from datetime import date
+
+    laeufe = {"2026-10-04": [["05:00", 200, None, {"tk_max": 51.0, "kalt_min": 90}]]}
+    laeufe |= {
+        f"2026-10-0{tag}": [[f"{stunde:02d}:00", 20, None, {"tk_max": 65.0}] for stunde in range(8)]
+        for tag in range(5, 10)
+    }
+    b = k.kesseltemperatur([], laeufe, None, date(2026, 10, 9))
+    assert (b.status, b.angaben["kalt"]) == ("hinweis", ["2026-10-04", 90])
+
+
 def test_der_laufende_lauf_nahe_der_mindesttemperatur_meldet_sofort(k):
     from datetime import date
 

@@ -94,14 +94,16 @@ def _anteil_unter(laeufe: list[list[Any]]) -> float | None:
     return round(unter / len(bekannt), 2) if bekannt else None
 
 
-def laufliste(laeufe: dict[str, list[list[Any]]]) -> list[list[Any]]:
+def laufliste(
+    laeufe: dict[str, list[list[Any]]], hoechstens: int | None = LISTE_MAX
+) -> list[list[Any]]:
     """Die letzten Läufe als `[Datum, Beginn, Minuten, Merkmale]`, neueste zuerst."""
     alle = [
         [datum, lauf[0], lauf[1], merkmale(lauf)]
         for datum, liste in sorted(laeufe.items())
         for lauf in liste
     ]
-    return alle[: -LISTE_MAX - 1 : -1]
+    return alle[::-1][:hoechstens]
 
 
 def _anteil_kurz(zeilen: list[list[Any]], laeufe: dict[str, list[list[Any]]]) -> float | None:
@@ -228,7 +230,8 @@ def _zuletzt_kalt(
         return None
     ab = (heute - timedelta(days=WOCHE)).isoformat()
     letzte = [laeuft] if laeuft else []
-    letzte += laufliste({tag: liste for tag, liste in laeufe.items() if tag > ab})
+    # Bei vielen kurzen Läufen reicht die Laufliste keine sieben Tage zurück.
+    letzte += laufliste({tag: liste for tag, liste in laeufe.items() if tag > ab}, None)
     return next((lauf for lauf in letzte if lauf[3].get("kalt_min")), None)
 
 
