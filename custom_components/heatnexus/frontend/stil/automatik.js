@@ -295,7 +295,7 @@ export const AUTOMATIK = `
   .automatik-stunde:hover { background: var(--hn-flaeche); }
   .automatik-stunde:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .automatik-stunde.gezeigt { background: var(--hn-flaeche); border-color: var(--hn-linie); }
-  .automatik-stunde.plan .sym, .automatik-stunde.plan .t, .automatik-stunde.plan .raum { opacity: 0.55; }
+  .automatik-stunde.plan .sym { opacity: 0.55; }
   .automatik-stunde.plan .streifen { opacity: 0.45; }
   .automatik-stunde .sym { font-size: var(--hn-schrift-14); line-height: 1.4; color: var(--hn-gedaempft); }
   .automatik-stunde .sym.sonne { color: var(--hn-sonne); }
@@ -303,8 +303,7 @@ export const AUTOMATIK = `
   .automatik-stunde .sym.wolke { color: var(--hn-gedaempft); }
   .automatik-stunde .uhr { white-space: nowrap; }
   .automatik-stunde .t { font-size: var(--hn-schrift-14); font-weight: 700; color: var(--hn-text); }
-  .automatik-stunde .t.kalt { color: var(--hn-text); }
-  .automatik-stunde .t.warm { color: var(--hn-text); }
+  .automatik-stunde.plan .t { color: var(--hn-gedaempft); }
   .automatik-stunde .streifen {
     height: 3px; border-radius: var(--hn-radius-pille); margin: 6px 6px 5px;
     background: color-mix(in srgb, var(--hn-text) 30%, transparent);

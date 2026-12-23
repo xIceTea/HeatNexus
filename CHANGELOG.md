@@ -120,6 +120,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
 - Ausschalten am Thermostat und eine neue Betriebswahl beenden auch eine laufende Vorgabe.
 - Vorleseprogramme nennen den Namen der Auswahlfelder in Steuerung und Automatik.
+- Automatik: Die vorhergesagten Temperaturen im Tagesverlauf sind im hellen Design besser lesbar.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
 - Steuerung: Der Heizkreis nennt das Zeitprogramm, das in der Betriebswahl gewählt ist.
 - Steuerung: Bei Warmwasser steht auch auf Englisch das WW-Programm statt der Zirkulation.
