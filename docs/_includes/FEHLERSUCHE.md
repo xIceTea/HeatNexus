@@ -172,9 +172,9 @@ Ohne Argument startet es geführt; unter Windows genügt ein Doppelklick auf
 `tools/probe.cmd`. Die Sonde fragt IP-Adresse und Passwort, liest die Anlage aus
 und legt am Ende eine ZIP-Datei an, die sich direkt an ein Issue hängen lässt.
 Seriennummer, Netzangaben wie IP- und MAC-Adresse und die Kennungen der Regler
-sind darin geschwärzt. Einen
-älteren Abzug schwärzt sie nachträglich, wenn man den Ordner `probe` auf
-`probe.cmd` zieht. Die Ausgabe folgt der Systemsprache, Deutsch oder Englisch.
+sind darin geschwärzt, die Namen der Heizkreise bleiben stehen. Einen älteren
+Abzug schwärzt sie nachträglich, wenn man den Ordner `probe` auf `probe.cmd`
+zieht. Die Ausgabe folgt der Systemsprache, Deutsch oder Englisch.
 
 Die Sonde braucht dieselbe IP-Adresse und dasselbe Passwort wie die
 Integration, nicht das Passwort von Windhager Connect. Scheitert das Lesen der
