@@ -312,6 +312,19 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
                 WindhagerValueError, "wochentag_doppelt", tage=cls._fmt_days(doppelt, sprache)
             )
 
+    @classmethod
+    def _uebrige_bloecke(cls, vorhanden: list, tage: list) -> list:
+        """Die Blöcke des gelesenen Programms ohne die Wochentage, die neu geschrieben werden."""
+        uebrig = []
+        for block in vorhanden or []:
+            codes = [
+                cls._DAY_NORMALIZE.get(str(tag).strip().lower(), tag)
+                for tag in block.get("weekdays") or []
+            ]
+            if bleiben := [tag for tag in codes if tag not in tage]:
+                uebrig.append({**block, "weekdays": bleiben})
+        return uebrig
+
     # Die Anlage nimmt je Tag bzw. Block höchstens sechs Schaltzeiten an.
     # Besser hier ablehnen als die Anlage kommentarlos kürzen lassen.
     MAX_SCHALTPUNKTE = 6
@@ -413,6 +426,9 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
             raise mit_text(WindhagerValueError, "zeitprogramm_nicht_aenderbar")
         payload = dict(data)
         payload.pop("timestamp", None)
+        if not blocks:
+            # Ohne `blocks` ändern sich nur die genannten Tage; die übrigen gingen sonst verloren.
+            value += self._uebrige_bloecke(data.get("value"), value[0]["weekdays"])
         payload["value"] = value
 
         await client.write_object(full_oid, payload)

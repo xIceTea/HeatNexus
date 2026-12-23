@@ -1540,7 +1540,7 @@
         },
         "weekdays": {
           "name": "Wochentage",
-          "description": "Wochentage für die Schaltpunkte (Mo Di Mi Do Fr Sa So oder Mo Tu We Th Fr Sa Su). Standard: täglich."
+          "description": "Wochentage für die Schaltpunkte (Mo Di Mi Do Fr Sa So oder Mo Tu We Th Fr Sa Su). Die übrigen Tage bleiben, wie sie sind. Standard: täglich."
         },
         "blocks": {
           "name": "Blöcke (erweitert)",
