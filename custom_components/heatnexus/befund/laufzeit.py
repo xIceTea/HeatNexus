@@ -20,7 +20,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .. import waermequelle
+from .. import strompreis_stand, waermequelle
 from ..automatik.eingaben import raum_messung, raumwert
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
@@ -395,6 +395,8 @@ class Sammler:
             if teil not in self.aus
             for oid in adressen
         }
+        if BEFUND not in self.aus:
+            noetig |= strompreis_stand.abruf(self.coordinator, self.entry.options or {})
         for oid in sorted(noetig - self._abruf):
             anmelden(oid, POLL_BEFUND)
             self._abruf.add(oid)

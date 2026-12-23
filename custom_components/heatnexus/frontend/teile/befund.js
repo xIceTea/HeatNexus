@@ -70,6 +70,7 @@ const TITEL = {
   wp_volumenstrom: "Volumenstrom unter Minimum",
   wp_eheizung: "E-Heizung in 24 Stunden",
   pufferlage: "Abstand zur Anforderung",
+  strompreis: "Strompreis",
 };
 
 const HILFE_ABGAS =
@@ -154,8 +155,8 @@ const HILFE_BEOBACHTUNG =
   "Nur Beobachtung: gemessene Werte, keine Empfehlung. Die Auswertung ändert nichts an der Anlage. Ein Tipp auf eine Kachel zeigt die Einzelheiten. Oben stehen die Kennwerte mit Hinweis; ein Tipp führt zur Kachel. Mit dem Auge blendest du einen Hinweis für dich aus.";
 
 // Welcher Abschnitt des Servers in welcher Gruppe steht, und wie die Gruppe heißt.
-const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", puffer: "puffer", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff" };
-const GRUPPENTITEL = { heizkreis: "Heizkreis", kessel: "Kessel", puffer: "Puffer", waermepumpe: "Wärmepumpe", pflege: "Pflege", brennstoff: "Brennstoff" };
+const GRUPPE = { haus: "heizkreis", heizkreis: "heizkreis", kessel: "kessel", abgas: "kessel", puffer: "puffer", waermepumpe: "waermepumpe", pflege: "pflege", brennstoff: "brennstoff", strom: "strom" };
+const GRUPPENTITEL = { heizkreis: "Heizkreis", kessel: "Kessel", puffer: "Puffer", waermepumpe: "Wärmepumpe", pflege: "Pflege", brennstoff: "Brennstoff", strom: "Strom" };
 // Gruppen des Reiters Auswertung; Pflege und Brennstoff stehen im Reiter Wartung.
 const AUSWERTUNG = ["heizkreis", "kessel", "puffer", "waermepumpe"];
 // Reiter, die Kacheln aus dem Stand der Auswertung zeigen und nach dem Laden neu entstehen.
@@ -253,6 +254,7 @@ export const BefundMixin = (Basis) =>
     }
 
     _befundHilfe(b) {
+      if (b.art === "strompreis") return this._spHilfe(b);
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
       const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
       const einstellungen = (b.vergleich || {}).einstellungen || [];
@@ -385,9 +387,11 @@ export const BefundMixin = (Basis) =>
       const stand = anlage ? this._befundStand(anlage) : this._befundGesamt();
       if (!stand) return [];
       const gruppen = this._befundGruppen(stand.abschnitte, AUSWERTUNG);
-      if (!gruppen.length) return [];
+      const preise = this._spKarten(anlage);
+      if (!gruppen.length) return preise;
       return [
         { id: "befund-lage", titel: "Auswertung", knoten: this._befundKarte(stand.lage, gruppen), breite: 2, voll: true },
+        ...preise,
         { id: "befund-aenderungen", titel: "An der Anlage geändert", knoten: this._aenderungskarte(anlage), breite: 2 },
       ];
     }
