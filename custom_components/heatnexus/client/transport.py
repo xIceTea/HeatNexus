@@ -644,10 +644,11 @@ class TransportMixin:
 
         Steht die Adresse im Abruf, geht die Antwort in den Bestand; so liest sie niemand doppelt.
         """
+        beginn = self.naechste_folge()
         _, wert = await self._fetch_oid(oid)
         if wert is FEHLGESCHLAGEN:
             return None
-        self._gelesenes_uebernehmen([(oid, wert)], nur_plan=True)
+        self._gelesenes_uebernehmen([(oid, wert)], nur_plan=True, beginn=beginn)
         return wert
 
     def _object_url(self, full_oid: str) -> URL:

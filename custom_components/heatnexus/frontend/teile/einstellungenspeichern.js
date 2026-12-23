@@ -6,10 +6,10 @@
 // Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
 const t = (text) => text;
 
-const LESEN = "heatnexus/einstellungen";
-const SPEICHERN = "heatnexus/einstellungen/speichern";
+export const LESEN = "heatnexus/einstellungen";
+export const SPEICHERN = "heatnexus/einstellungen/speichern";
 
-const SOFORT = "sofort";
+export const SOFORT = "sofort";
 export const ENTFERNT = "entfernt_entitaeten";
 // Von der leichtesten zur schwersten Folge; bei mehreren Einträgen gilt die schwerste.
 const FOLGEN = [SOFORT, "laedt_neu", "liest_neu_ein", ENTFERNT];
@@ -66,7 +66,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     }
 
     _esNeu() {
-      return { ziel: null, eintraege: null, lesefehler: false, entwurf: new Map(), fehler: new Map(), folge: null, speichert: false, wartetBis: 0, offen: new Set() };
+      return { ziel: null, eintraege: null, lesefehler: false, entwurf: new Map(), fehler: new Map(), folge: null, speichert: false, wartetBis: 0, offen: new Set(), neu: new Set() };
     }
 
     // --- Lesen ---------------------------------------------------------------
@@ -76,14 +76,15 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       const es = this._es;
       if (!es || this._esLiest) return;
       this._esLiest = true;
-      let eintraege = null;
+      let antwort = null;
       try {
-        ({ eintraege } = await this._hass.callWS({ type: LESEN }));
+        antwort = await this._hass.callWS({ type: LESEN });
       } catch (err) {
         console.warn("HeatNexus: Einstellungen konnten nicht geladen werden", err);
       }
       if (this._es !== es || this._abgebaut) return;
       this._esLiest = false;
+      const eintraege = antwort && antwort.eintraege;
       const wartet = es.wartetBis > Date.now();
       if (wartet && !this._esBereit(eintraege)) {
         this._esSpaeterLesen(NACHLESEN_MS);
@@ -94,6 +95,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       es.wartetAuf = null;
       const geaendert = !this._inhaltGleich(eintraege, es.eintraege);
       es.lesefehler = !eintraege;
+      this._neuesUebernehmen(antwort);
       if (eintraege) this._esUebernehmen(eintraege);
       if (geaendert || nachgeladen || es.lesefehler) this._esNeuZeichnen();
       if (this._esSteuerungen().some((s) => s.zustand === "liest_ein")) this._esSpaeterLesen(NACHLESEN_MS);
@@ -123,6 +125,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     _esUebernehmen(eintraege) {
       const es = this._es;
       es.eintraege = eintraege;
+      if (this._neues) this._neues.kennungen.forEach((kennung) => es.neu.add(kennung));
       [...es.entwurf].forEach(([schluessel, { eintrag, adresse, feld, wert }]) => {
         const neu = this._esFelder(eintrag, adresse).find((f) => f.kennung === feld.kennung);
         if (!neu || gleich(neu, neu.wert, wert)) es.entwurf.delete(schluessel);
@@ -227,12 +230,8 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       const antworten = [];
       try {
         for (const auftrag of this._esAuftraege()) {
-          let antwort = await this._hass.callWS(auftrag);
-          if (antwort.folge === ENTFERNT) {
-            // Ohne Bestätigung hat der Server nichts gespeichert.
-            if (!(await this._esEntfernenFragen(antwort.anzahl))) break;
-            antwort = await this._hass.callWS({ ...auftrag, bestaetigt: true });
-          }
+          const antwort = await this._esSenden(auftrag);
+          if (!antwort) break;
           // Nach dem Abbau liest das nächste Element den Stand selbst.
           if (this._es !== es) return;
           antworten.push(antwort);
@@ -245,6 +244,14 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       es.speichert = false;
       if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge);
       else this._esStellen();
+    }
+
+    /** Einen Auftrag speichern. Entfallen Entitäten, fragt es erst; ohne Zustimmung speichert der Server nichts, zurück kommt `null`. */
+    async _esSenden(auftrag) {
+      const antwort = await this._hass.callWS(auftrag);
+      if (antwort.folge !== ENTFERNT) return antwort;
+      if (!(await this._esEntfernenFragen(antwort.anzahl))) return null;
+      return this._hass.callWS({ ...auftrag, bestaetigt: true });
     }
 
     /** Gespeichertes gilt sofort als Stand; was währenddessen neu geändert wurde, bleibt offen. */

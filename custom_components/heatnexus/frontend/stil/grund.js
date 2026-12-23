@@ -110,6 +110,9 @@ export const GRUND = `
     --hn-tarif3: oklch(0.632 0.13 320);
     --hn-tarif4: oklch(0.608 0.09 205);
     --hn-tarif5: oklch(0.616 0.015 260);
+    /* Neue Einstellung; der Rand hält den gelben Punkt auch auf heller Karte erkennbar. */
+    --hn-neu: #ffc107;
+    --hn-neu-rand: color-mix(in srgb, var(--hn-neu) 60%, var(--hn-dunkle-schrift));
     --hn-gesperrt: 0.38;
     --hn-radius-karte: 16px;
     --hn-radius-zeile: 12px;

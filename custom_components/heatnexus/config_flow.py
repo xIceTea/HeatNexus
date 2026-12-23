@@ -50,6 +50,7 @@ from .const import (
     BEFUND_UMZUG,
     BEKANNTE_BENUTZER,
     CONF_DASHBOARD,
+    CONF_ERSTER_START,
     CONF_LABEL,
     CONF_LAUFZEIT,
     CONF_PANEL,
@@ -546,6 +547,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                 # Fehlt der Schlüssel, gilt „an“; so behalten bestehende Einträge ihr Dashboard.
                 CONF_DASHBOARD: False,
                 CONF_PANEL: True,
+                CONF_ERSTER_START: True,
                 # Mit beiden Sprachfeldern gilt der Eintrag nicht als Altbestand für die Umstellung.
                 CONF_SPRACHE: gemeinsame_wahl(self.hass),
                 CONF_SPRACHE_ANLAGE: SPRACHE_WIE_HEATNEXUS,

@@ -240,6 +240,12 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
     }
 )
 
+# Kennungen der Einstellungen, die der Benutzer schon gesehen hat. Sie wachsen nur, deshalb steht
+# der Schlüssel nicht im Schema oben: Zwei Geräte überschrieben sich sonst die Liste.
+GESEHEN = "einstellungen_gesehen"
+GESEHEN_MAX = 512
+GESEHENLISTE = vol.All([_kennung], vol.Length(max=GESEHEN_MAX))
+
 
 class _AnordnungStore(Store):
     """Der Speicher der Anordnung; er übersetzt ältere Fassungen beim Laden."""
@@ -313,6 +319,23 @@ async def einstellungen_setzen(
     eigene[EINSTELLUNGEN] = {**(eigene.get(EINSTELLUNGEN) or {}), **neu}
     alle[benutzer_id] = eigene
     await _sichern(hass, alle)
+
+
+async def gesehene_einstellungen(hass: HomeAssistant, benutzer_id: str) -> frozenset[str] | None:
+    """Die gesehenen Einstellungen; `None`, solange der Benutzer die Seite nie geöffnet hat."""
+    eigene = (await _laden(hass)).get(benutzer_id) or {}
+    gesehen = (eigene.get(EINSTELLUNGEN) or {}).get(GESEHEN)
+    return None if gesehen is None else frozenset(gesehen)
+
+
+async def einstellungen_als_gesehen(
+    hass: HomeAssistant, benutzer_id: str, kennungen: list[str]
+) -> None:
+    """Kennungen zu den gesehenen legen; auch eine leere Liste hält fest, dass die Seite offen war."""
+    bisher = await gesehene_einstellungen(hass, benutzer_id)
+    neu = frozenset(kennungen) | (bisher or frozenset())
+    if neu != bisher and len(neu) <= GESEHEN_MAX:
+        await einstellungen_setzen(hass, benutzer_id, {GESEHEN: sorted(neu)})
 
 
 async def anordnung_zuruecksetzen(

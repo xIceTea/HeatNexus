@@ -698,8 +698,9 @@ async def test_behalten_merkt_die_entitaet_und_der_hinweis_bleibt_weg(hass, modu
     assert zeile.disabled_by is er.RegistryEntryDisabler.INTEGRATION
 
 
-async def test_behalten_merkt_nur_die_gezeigten(hass, modul):
-    """Eine Waise, die erst nach dem Öffnen des Dialogs entsteht, bleibt gemeldet."""
+@pytest.mark.parametrize("wahl", ["behalten", "loeschen"])
+async def test_die_wahl_gilt_nur_fuer_die_gezeigten(hass, modul, wahl):
+    """Eine Waise, die erst nach dem Öffnen des Dialogs entsteht, bleibt gemeldet und bestehen."""
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.heatnexus import repairs
@@ -717,9 +718,12 @@ async def test_behalten_merkt_nur_die_gezeigten(hass, modul):
         "sensor", DOMAIN, "SN1-0-0-9-0", config_entry=eintrag
     ).entity_id
 
-    await ablauf.async_step_behalten()
+    await getattr(ablauf, f"async_step_{wahl}")()
 
-    assert modul.behalten(registry.async_get(gezeigt))
+    if wahl == "behalten":
+        assert modul.behalten(registry.async_get(gezeigt))
+    else:
+        assert registry.async_get(gezeigt) is None
     assert not modul.behalten(registry.async_get(spaeter))
 
 
