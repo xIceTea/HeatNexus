@@ -32,7 +32,7 @@ const T_MODBUS = {
   server_aus_ohne_register: t("Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde."),
   ohne_register: t("Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde."),
   port_zu: t("Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du in den Optionen ein."),
-  weiterleitung: t("Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Optionen den Port eintragen, den der Router für Modbus TCP weiterleitet."),
+  weiterleitung: t("Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Einstellungen den Port eintragen, den der Router für Modbus TCP weiterleitet."),
 };
 // Derselbe Grund kurz: im Kopf der zugeklappten Karte und als Wert der Zeile.
 const MODBUS_STAND = {
@@ -126,10 +126,14 @@ export const AbrufMixin = (Basis) =>
       link.addEventListener("click", (ereignis) => {
         if (ereignis.button || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) return;
         ereignis.preventDefault();
-        window.history.pushState(null, "", ziel);
-        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+        this._seiteWechseln(ziel);
       });
       return link;
+    }
+
+    _seiteWechseln(ziel) {
+      window.history.pushState(null, "", ziel);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
     }
 
     _abrufProfil(abruf) {

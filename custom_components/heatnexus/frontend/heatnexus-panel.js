@@ -221,6 +221,7 @@ class HeatNexusPanel extends Grundlage {
     // Einrichtung – da war die Anlage erst zur Hälfte eingelesen. Deshalb
     // wird sie beim Öffnen einmal frisch geholt.
     if (erster) {
+      this._zahnradFolgen();
       this._datenHolen();
       this._anordnungHolen();
       this._linienHolen();

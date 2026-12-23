@@ -332,4 +332,43 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   pruefen(vorlage.gerufen.at(-1).type === "heatnexus/dashboard_yaml", "Oberfläche: die Dashboard-Vorlage öffnet sich dort", vorlage.gerufen.at(-1));
 }
 
+// --- Zahnrad in Home Assistant und Ausschalten des Panels ----------------------------------
+{
+  const wege = [];
+  globalThis.location = { pathname: "/heatnexus-anlage", search: "?config_entry=e1" };
+  globalThis.history = { state: null, replaceState: (_z, _t, ziel) => wege.push(ziel), pushState: (_z, _t, ziel) => wege.push(ziel) };
+  const oeffnen = (admin, stand) => {
+    const element = new klasse();
+    element._hass = { user: { is_admin: admin }, states: {} };
+    element._es = stand;
+    element._zahnradFolgen();
+    return element._es;
+  };
+  const entwurf = { entwurf: new Map([["x", {}]]) };
+  pruefen(oeffnen(true, null) && wege.at(-1) === "/heatnexus-anlage", "Zahnrad: öffnet die Einstellungen und räumt die Adresse auf", wege);
+  pruefen(oeffnen(true, entwurf) === entwurf, "Zahnrad: behält offene Änderungen", wege);
+  pruefen(oeffnen(false, null) === null, "Zahnrad: ohne Administratorrechte keine Seite", wege);
+  globalThis.location.search = "";
+  pruefen(oeffnen(true, null) === null, "Zahnrad: ohne Zusatz bleibt die Übersicht", wege);
+
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].alle.push(feld("panel", "erweitert", "schalter", "HeatNexus-Panel", true));
+  const s = await seite({ antwort, ziel: { eintrag: "e1", stelle: null, bereich: "erweitert" } });
+  await s.druecken(s.bei("e1||panel"));
+  await s.druecken(s.taste("Speichern"));
+  const frage = s.baum.querySelector(".es-dialog").textContent;
+  await s.druecken(s.taste("Abbrechen"));
+  pruefen(frage.includes("Wieder einschalten") && !s.gespeichert().length, "Panel aus: nennt den Rückweg und speichert erst nach dem Ja", frage);
+  await s.druecken(s.taste("Speichern"));
+  await s.druecken(s.taste("Ausschalten"));
+  pruefen(s.gespeichert()[0].alle.panel === false && wege.at(-1) === "/config/integrations/integration/heatnexus", "Panel aus: führt danach zu Home Assistant", wege);
+
+  const zwei = structuredClone(antwort);
+  zwei.eintraege.push({ ...structuredClone(zwei.eintraege[0]), entry_id: "e2" });
+  const t = await seite({ antwort: zwei });
+  const [erster] = t.element._es.eintraege;
+  t.element._esZugriff("e1", "", erster.alle.find((f) => f.kennung === "panel")).setzen(false);
+  pruefen(!t.element._esPanelAus(), "Panel aus: fragt nicht, solange ein anderer Eintrag es will", null);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

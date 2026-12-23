@@ -362,6 +362,8 @@ async def _async_setup_panel(hass: HomeAssistant, version: str = "") -> None:
             },
         },
         require_admin=False,
+        # Das Zahnrad am Eintrag öffnet damit das Panel; ohne Panel bleibt es beim Dialog.
+        config_panel_domain=DOMAIN,
         update=True,
     )
     hass.data[f"{DOMAIN}_panel"] = True

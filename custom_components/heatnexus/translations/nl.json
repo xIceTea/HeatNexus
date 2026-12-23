@@ -86,7 +86,7 @@
           },
           "modbus_weiterleitung": {
             "name": "Modbus TCP",
-            "description": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de opties de poort in die de router voor Modbus TCP doorstuurt."
+            "description": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de instellingen de poort in die de router voor Modbus TCP doorstuurt."
           },
           "abruf": {
             "name": "Uitlezing",
@@ -260,7 +260,7 @@
           "modbus_server_aus_ohne_register": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in en kies daarna eenmaal „Register-mapping initialiseren“. HeatNexus herkent dit binnen een uur.",
           "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
           "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in de opties in.",
-          "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de opties de poort in die de router voor Modbus TCP doorstuurt.",
+          "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de instellingen de poort in die de router voor Modbus TCP doorstuurt.",
           "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt.",
           "zusatzgruppen": "Waarden die HeatNexus afleidt uit bestaande tellers en toestanden: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, wordt uitgeschakeld aangemaakt. Met „Individueel” volgt na OK een tweede stap met de afzonderlijke waarden.",
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
@@ -341,7 +341,7 @@
           "modbus_server_aus_ohne_register": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in en kies daarna eenmaal „Register-mapping initialiseren“. HeatNexus herkent dit binnen een uur.",
           "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
           "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in de opties in.",
-          "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de opties de poort in die de router voor Modbus TCP doorstuurt.",
+          "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de instellingen de poort in die de router voor Modbus TCP doorstuurt.",
           "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt."
         }
       },
@@ -1085,7 +1085,7 @@
     },
     "verbindung_ueberlastet": {
       "title": "{anlage}: regelaar overbelast",
-      "description": "De regelaar van **{anlage}** beantwoordt binnen het pollinginterval niet meer alle verzoeken. De responstijd was recent {median} ms.\n\nVerleng het pollinginterval in de opties van HeatNexus. Controleer ook of een tweede programma dezelfde regelaar opvraagt. Deze melding verdwijnt vanzelf zodra weer alle waarden binnenkomen."
+      "description": "De regelaar van **{anlage}** beantwoordt binnen het pollinginterval niet meer alle verzoeken. De responstijd was recent {median} ms.\n\nVerleng het pollinginterval in de instellingen van HeatNexus. Controleer ook of een tweede programma dezelfde regelaar opvraagt. Deze melding verdwijnt vanzelf zodra weer alle waarden binnenkomen."
     },
     "verbindung_gestoert": {
       "title": "{anlage}: verbinding met regelaar verstoord",
@@ -1563,7 +1563,7 @@
     },
     "stoerung_zuruecksetzen": {
       "name": "Storing aan de ketel resetten",
-      "description": "Reset een actieve storing aan de ketel. Besturingen vanaf versie 2 heffen die daarmee op. In de opties moet „Storingen aan de ketel resetten toestaan” zijn ingeschakeld.",
+      "description": "Reset een actieve storing aan de ketel. Besturingen vanaf versie 2 heffen die daarmee op. In de instellingen moet „Storingen aan de ketel resetten toestaan” zijn ingeschakeld.",
       "fields": {
         "eintrag": {
           "name": "Item",

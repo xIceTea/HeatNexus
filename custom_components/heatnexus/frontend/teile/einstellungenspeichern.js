@@ -28,6 +28,10 @@ const FEHLER = {
   umfang_doppelt: t("Umfang und Bedienebenen lassen sich nur nacheinander ändern."),
 };
 
+const PANEL = "panel";
+const INTEGRATIONSSEITE = "/config/integrations/integration/heatnexus";
+const T_PANEL_AUS = t("HeatNexus verschwindet aus der Seitenleiste. Wieder einschalten: Einstellungen, Geräte & Dienste, HeatNexus, Zahnrad, Allgemein.");
+
 // Offene Änderungen überdauern den Wechsel auf eine andere Seite: Home Assistant baut das Element danach neu.
 const GEMERKT = { es: null };
 
@@ -253,6 +257,9 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     async _esSpeichern() {
       const es = this._es;
       if (es.speichert || !es.entwurf.size) return;
+      const panelAus = this._esPanelAus();
+      if (panelAus && !(await this._esPanelAusFragen())) return;
+      if (this._es !== es || es.speichert) return;
       es.speichert = true;
       es.lauf = (es.lauf || 0) + 1;
       this._esStellen();
@@ -271,7 +278,10 @@ export const EinstellungenSpeichernMixin = (Basis) =>
         this._esAblehnen(err);
       }
       es.speichert = false;
-      if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge);
+      if (panelAus && !es.entwurf.size) {
+        this._es = null;
+        this._seiteWechseln(INTEGRATIONSSEITE);
+      } else if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge);
       else this._esStellen();
     }
 
@@ -313,6 +323,23 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       es.wartetFolge = folge === "laedt_neu" ? folge : "liest_neu_ein";
       this._esNeuZeichnen();
       this._esSpaeterLesen(NEULADEN_NACH_MS);
+    }
+
+    /** Ob nach dem Speichern kein Eintrag das Panel mehr will. */
+    _esPanelAus() {
+      const { entwurf, eintraege } = this._es;
+      if (![...entwurf.values()].some(({ feld }) => feld.kennung === PANEL)) return false;
+      return eintraege.every(({ entry_id: eintrag, alle }) =>
+        alle.some((feld) => feld.kennung === PANEL && !this._esZugriff(eintrag, "", feld).wert())
+      );
+    }
+
+    _esPanelAusFragen() {
+      return this._bestaetigen(this._t("HeatNexus-Panel ausschalten?"), this._t(T_PANEL_AUS), null, {
+        ja: "Ausschalten",
+        art: "verwerfen",
+        klasse: "es-dialog",
+      });
     }
 
     _esEntfernenFragen(anzahl) {
