@@ -167,7 +167,6 @@
       },
       "allgemein": {
         "title": "General settings",
-        "description": "Applies to all controllers of this system.",
         "data": {
           "update_interval": "Polling interval",
           "dashboard": "Create dashboard",
@@ -437,6 +436,19 @@
     }
   },
   "selector": {
+    "einstellungen": {
+      "options": {
+        "umfang": "Range of values"
+      }
+    },
+    "umfang": {
+      "options": {
+        "alltag": "For everyday use",
+        "fachparameter": "Also expert parameters",
+        "herstellerparameter": "Also manufacturer parameters",
+        "individuell": "Custom selection"
+      }
+    },
     "levels": {
       "options": {
         "info": "Info level (readings)",

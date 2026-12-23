@@ -1,0 +1,335 @@
+/**
+ * Seite „Einstellungen“: beide Ansichten, Speicherweg, Rückfragen und Rechte.
+ *
+ * Aufruf: `node einstellungen-seite.mjs <panel.js>`. Der Server ist eine Attrappe; Zeitgeber laufen auf Zuruf.
+ */
+
+import { pathToFileURL } from "node:url";
+
+import { browserAttrappe } from "./dom-attrappe.mjs";
+
+const [pfadPanel] = process.argv.slice(2);
+browserAttrappe();
+await import(pathToFileURL(pfadPanel).href);
+const [klasse] = [...globalThis.customElements._klassen.values()];
+
+const faelle = [];
+const pruefen = (bedingung, fall, beleg) => {
+  if (!bedingung) throw new Error(`${fall}: ${JSON.stringify(beleg)}`);
+  faelle.push(fall);
+};
+const abwarten = async () => {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+};
+
+const feld = (kennung, bereich, art, name, wert, mehr = {}) => ({ kennung, bereich, art, name, wert, auswahl: null, grenzen: null, stand: null, ...mehr });
+const wahl = (...paare) => paare.map(([wert, name]) => ({ wert, name }));
+
+function steuerung(name, adresse, mehr = {}) {
+  return {
+    name, adresse, port: 80, zugang: "Service", modell: "InfoWIN Touch", software: "3.2.0", zustand: "verbunden",
+    kurz: { verbindung: adresse, abruf: "Schongang, 60 Tage", werte: "Für den Alltag", erweitert: 0 },
+    felder: [
+      feld("label", "verbindung", "text", "Name der Steuerung", name),
+      feld("lon", "verbindung", "auswahl", "Werte vom LON-Bus lesen", "aus", { auswahl: wahl(["an", "An"], ["aus", "Aus"]), stand: { liest: false } }),
+      feld("abruf", "abruf", "auswahl", "Profil", "automatisch", {
+        auswahl: [
+          { wert: "automatisch", name: "Automatisch", messwerte: "15 min", betriebswerte: "59 min", einstellwerte: "7 h", tage: "60" },
+          { wert: "schongang_60", name: "Schongang, 60 Tage", messwerte: "15 min", betriebswerte: "59 min", einstellwerte: "7 h", tage: "60" },
+          { wert: "standard", name: "Standard", messwerte: "60 s", betriebswerte: "2 min", einstellwerte: "2 min", tage: "< 1" },
+        ],
+        stand: { wirksam: "schongang_60", automatisch: "schongang_60" },
+      }),
+      feld("writable_advanced", "werte", "schalter", "Fachparameter ändern", true),
+      feld("umfang", "werte", "auswahl", "Umfang der Werte", "alltag", {
+        auswahl: wahl(["alltag", "Für den Alltag"], ["fachparameter", "Auch Fachparameter"], ["herstellerparameter", "Auch Herstellerparameter"]),
+        stand: { alltag: 59, fachparameter: 51, herstellerparameter: null },
+      }),
+      feld("zusatzwerte", "werte", "mehrfach", "Zusatzwerte", ["a"], {
+        auswahl: ["a", "b", "c", "d", "e"].map((wert, i) => ({ wert, name: `Wert ${wert}`, gruppe: i < 2 ? "Zähler" : "Laufzeiten" })),
+      }),
+      feld("neuartig", "erweitert", "farbrad", "Neuartiges Feld", 7),
+      feld("fremd", "gibt_es_nicht", "schalter", "Feld ohne Bereich", false),
+    ],
+    ...mehr,
+  };
+}
+
+const daten = (...steuerungen) => ({
+  eintraege: [
+    {
+      entry_id: "e1",
+      titel: "Heizung",
+      kurz: { oberflaeche: "Automatisch", erweitert: 0 },
+      alle: [
+        feld("hilfe", "oberflaeche", "schalter", "Erklärungen anzeigen", true),
+        feld("eco_temperatur", "oberflaeche", "zahl", "Eco: Temperatur", 10, { grenzen: { min: 6, max: 30, schritt: 0.5, einheit: "°C" } }),
+        feld("aussentemperatur", "oberflaeche", "entitaet", "Außentemperatur", null, { grenzen: { domain: ["sensor"] } }),
+        feld("marken", "erweitert", "label", "Labels", [], { auswahl: wahl(["l1", "Keller"], ["l2", "Dach"]), grenzen: { hoechstens: 1 } }),
+      ],
+      steuerungen,
+    },
+  ],
+});
+
+async function seite({ antwort = daten(steuerung("Haus 1", "192.0.2.10"), steuerung("Haus 2", "192.0.2.11")), admin = true, speichern = () => ({ folge: "sofort", anzahl: 0 }), ziel = null } = {}) {
+  const element = new klasse();
+  const zeit = [];
+  const gerufen = [];
+  const gemeldet = [];
+  element._zeitgeber = (ruf) => zeit.push(ruf);
+  element._zeitgeberLoesen = (kennung) => kennung && (zeit[kennung - 1] = null);
+  element.addEventListener("hass-notification", (ereignis) => gemeldet.push(ereignis.detail.message));
+  element._hass = {
+    user: { is_admin: admin },
+    states: { "sensor.aussen": { entity_id: "sensor.aussen", state: "3", attributes: { friendly_name: "Außen" } }, "light.flur": { entity_id: "light.flur", state: "on", attributes: {} } },
+    callWS: async (nachricht) => {
+      gerufen.push(JSON.parse(JSON.stringify(nachricht)));
+      if (nachricht.type === "heatnexus/einstellungen") {
+        const wert = typeof antwort === "function" ? antwort() : antwort;
+        return JSON.parse(JSON.stringify(wert));
+      }
+      if (nachricht.type === "heatnexus/einstellungen/speichern") return speichern(nachricht);
+      return {};
+    },
+  };
+  element._daten = { anlagen: [] };
+  element._einstellungenOeffnen(ziel);
+  await abwarten();
+  const baum = element.shadowRoot;
+  const s = {
+    element, baum, gerufen, gemeldet, zeit,
+    ablaufen: async () => {
+      zeit.splice(0).forEach((ruf) => ruf && ruf());
+      await abwarten();
+    },
+    text: () => baum.querySelector(".es-seite").textContent,
+    bei: (kennung) => baum.querySelectorAll("[data-feld]").find((k) => k.dataset.feld === kennung),
+    taste: (text) => baum.querySelectorAll("button").find((k) => k.textContent === text),
+    zeilen: () => baum.querySelectorAll(".es-listenzeile"),
+    gespeichert: () => gerufen.filter((n) => n.type === "heatnexus/einstellungen/speichern" && !n.nur_pruefen),
+    kennungen: () => baum.querySelectorAll(".es-name").map((k) => k.textContent),
+    druecken: async (knoten) => {
+      knoten.ausloesen("click");
+      await abwarten();
+    },
+  };
+  return s;
+}
+
+const ANSICHT = "heatnexus.einstellungen_ansicht";
+const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
+
+// --- Liste und eine Seite zeigen dieselben Felder ------------------------------
+{
+  const s = await seite();
+  const zeilentexte = () => s.zeilen().map((k) => k.textContent);
+  pruefen(s.zeilen().length === 4 && zeilentexte()[1].includes("Haus 2") && zeilentexte()[1].includes("verbunden"), "Liste: je Steuerung eine Zeile, dazu zwei für alle", zeilentexte());
+  const gruppen = s.baum.querySelectorAll(".es-gruppentitel").map((k) => k.textContent);
+  pruefen(JSON.stringify(gruppen) === '["Steuerungen","Für alle"]', "Zwei Steuerungen: stehen zusammen in einer Karte", gruppen);
+  const zurueck = () => s.druecken(s.baum.querySelector(".menue-taste"));
+  await s.druecken(s.zeilen()[1]);
+  pruefen(s.baum.querySelector("h1").textContent === "Haus 2" && s.zeilen().length === 4, "Steuerung: zeigt ihre vier Bereiche", s.text());
+  await s.druecken(s.zeilen()[2]);
+  await zurueck();
+  pruefen(s.baum.querySelector("h1").textContent === "Haus 2", "Zurück: vom Bereich zu seiner Steuerung", s.text());
+  await zurueck();
+  await s.druecken(s.zeilen()[0]);
+  pruefen(s.zeilen()[0].querySelector(".es-kurz").textContent === "192.0.2.10", "Liste: Kurzwert steht rechts", s.zeilen()[0].textContent);
+
+  const inListe = [];
+  await zurueck();
+  const sammeln = async (zeile) => {
+    await s.druecken(s.zeilen()[zeile]);
+    inListe.push(...s.kennungen());
+    await zurueck();
+  };
+  for (const haus of [0, 1]) {
+    await s.druecken(s.zeilen()[haus]);
+    for (let i = 0; i < 4; i++) await sammeln(i);
+    await zurueck();
+  }
+  await sammeln(2);
+  await sammeln(3);
+  await s.druecken(s.baum.querySelectorAll(".es-ansicht")[0].children[1]);
+  const aufSeite = s.kennungen();
+  pruefen(aufSeite.length > 20 && JSON.stringify([...inListe].sort()) === JSON.stringify([...aufSeite].sort()), "Beide Ansichten zeigen dieselben Felder", { inListe, aufSeite });
+  const gesetzt = s.gerufen.filter((n) => n.type === "heatnexus/anordnung/einstellungen");
+  pruefen(gesetzt.length === 1 && gesetzt[0].einstellungen.einstellungen_ansicht === "seite", "Umschalter: die Ansicht wird gespeichert", gesetzt);
+  const erweitert = s.baum.querySelectorAll("details").filter((k) => k.classList.contains("es-karte"));
+  pruefen(erweitert.length === 3 && erweitert.every((k) => !k.open), "Eine Seite: „Erweitert“ ist zugeklappt", erweitert.length);
+  pruefen(s.text().includes("Neuartiges Feld") && s.text().includes("7"), "Unbekannte Art: steht zum Lesen da", s.text());
+  pruefen(aufSeite.filter((n) => n === "Feld ohne Bereich").length === 2, "Unbekannter Bereich: steht unter „Erweitert“", aufSeite);
+  ansicht("liste");
+}
+
+// --- Eine Steuerung: keine Gruppentitel, „Erweitert“ einmal ---------------------
+{
+  const s = await seite({ antwort: daten(steuerung("Haus 1", "192.0.2.10")) });
+  pruefen(s.zeilen().length === 5 && !s.baum.querySelector(".es-gruppentitel"), "Eine Steuerung: fünf Bereiche ohne Gruppentitel", s.zeilen().map((z) => z.textContent));
+}
+
+// --- Abruf und Umfang -----------------------------------------------------------
+{
+  const s = await seite({ ziel: { eintrag: "e1", stelle: 1, bereich: "abruf" } });
+  pruefen(s.baum.querySelector("h1").textContent === "Abruf" && s.baum.querySelector(".unterzeile").textContent === "Haus 2", "Ziel: öffnet den Bereich der Steuerung und nennt sie", s.text());
+  const [automatisch, , standard] = s.baum.querySelector(".es-wahl").children;
+  pruefen(automatisch.textContent.includes("Schongang, 60 Tage") && automatisch.getAttribute("aria-checked") === "true", "Abruf: Automatisch nennt sein Profil", automatisch.textContent);
+  pruefen(automatisch.querySelectorAll(".es-zahl").map((k) => k.textContent).join("|") === "15 min|59 min|7 h|60 Tagen", "Abruf: vier Spalten", automatisch.textContent);
+  const warnung = standard.querySelector(".es-warnung");
+  pruefen(warnung.hidden, "Abruf: die Warnung steht erst bei der Wahl da", warnung.hidden);
+  await s.druecken(standard);
+  pruefen(!warnung.hidden, "Abruf: Standard warnt vor dem Ausfall der Anzeige", warnung.hidden);
+}
+{
+  const s = await seite({ ziel: { eintrag: "e1", stelle: 0, bereich: "werte" } });
+  pruefen(s.kennungen()[0] === "Umfang der Werte", "Umfang: steht im Bereich zuerst", s.kennungen());
+  pruefen(["59 Werte", "51 Werte mehr", "HeatNexus liest sie nach dem Speichern ein."].every((t) => s.text().includes(t)), "Umfang: nennt die Zahlen aus dem Stand", s.text());
+  pruefen(s.baum.querySelectorAll(".es-gruppe").map((k) => k.textContent).join() === "Zähler,Laufzeiten", "Mehrfachwahl: nach Gruppe gegliedert", s.text());
+}
+
+// --- Speichern: nur Geändertes, Folge vorher ------------------------------------
+{
+  const s = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
+  const fuss = () => s.baum.querySelector(".es-fuss");
+  pruefen(fuss().hidden, "Speicherleiste: ohne Änderung nicht da", fuss().hidden);
+  const hilfe = s.bei("e1||hilfe");
+  await s.druecken(hilfe);
+  await s.druecken(hilfe);
+  pruefen(fuss().hidden, "Speicherleiste: zurückgestellt gilt nicht als Änderung", fuss().textContent);
+  await s.druecken(hilfe);
+  await s.ablaufen();
+  const probe = s.gerufen.at(-1);
+  pruefen(probe.nur_pruefen === true && fuss().textContent.includes("HeatNexus übernimmt sie sofort nach dem Speichern."), "Folge: wird vor dem Speichern abgefragt", [probe, fuss().textContent]);
+  await s.druecken(s.taste("Speichern"));
+  const [gesendet] = s.gespeichert();
+  pruefen(
+    JSON.stringify(gesendet) === '{"type":"heatnexus/einstellungen/speichern","entry_id":"e1","alle":{"hilfe":false},"steuerungen":{}}',
+    "Speichern: nur geänderte Felder gehen an den Server", gesendet
+  );
+  pruefen(s.gerufen.at(-1).type === "heatnexus/einstellungen", "Speichern: liest danach neu", s.gerufen.at(-1));
+}
+
+// --- Entitäten entfallen: erst fragen -------------------------------------------
+for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitäten entfernen?"]]) {
+  const s = await seite({
+    ziel: { eintrag: "e1", stelle: 1, bereich: "werte" },
+    speichern: () => ({ folge: "entfernt_entitaeten", anzahl }),
+  });
+  await s.druecken(s.bei("e1|192.0.2.11|writable_advanced"));
+  await s.druecken(s.taste("Speichern"));
+  const dialog = () => s.baum.querySelector(".dialog");
+  pruefen(dialog().querySelector(".dialog-titel").textContent === titel, `Bestätigung: ${titel}`, dialog().textContent);
+  pruefen(dialog().getRootNode().activeElement === s.taste("Abbrechen"), `Bestätigung: Eingabetaste bricht ab (${anzahl})`, "Fokus");
+  await s.druecken(s.taste("Abbrechen"));
+  pruefen(s.gespeichert().length === 1 && !s.gespeichert()[0].bestaetigt && !s.baum.querySelector(".es-fuss").hidden, `Bestätigung: Abbrechen behält die Änderung (${anzahl})`, s.gespeichert());
+  await s.druecken(s.taste("Speichern"));
+  await s.druecken(s.taste("Speichern und entfernen"));
+  const letzte = s.gespeichert().at(-1);
+  pruefen(letzte.bestaetigt === true && letzte.steuerungen["192.0.2.11"].writable_advanced === false, `Bestätigung: danach mit bestaetigt (${anzahl})`, letzte);
+}
+
+// --- Ein Fehler steht am Feld -----------------------------------------------------
+{
+  const s = await seite({
+    ziel: { eintrag: "e1", stelle: 0, bereich: "verbindung" },
+    speichern: () => Promise.reject(Object.assign(new Error("label"), { code: "wert_ungueltig" })),
+  });
+  const name = s.bei("e1|192.0.2.10|label");
+  name.value = " ";
+  name.ausloesen("input");
+  await s.ablaufen();
+  const fehler = s.baum.querySelectorAll(".es-fehler").filter((k) => !k.hidden);
+  pruefen(fehler.length === 1 && name.getAttribute("aria-invalid") === "true", "Fehler: steht am Feld", fehler.map((k) => k.textContent));
+  pruefen(s.taste("Speichern").disabled, "Fehler: Speichern ist gesperrt", s.taste("Speichern").disabled);
+}
+
+// --- Der Eintrag lädt neu: warten, kein Fehler -------------------------------------
+{
+  let stand = daten(steuerung("Haus 1", "192.0.2.10"));
+  const s = await seite({ antwort: () => stand, ziel: { eintrag: "e1", stelle: 0, bereich: "abruf" }, speichern: () => ({ folge: "laedt_neu", anzahl: 0 }) });
+  await s.druecken(s.baum.querySelector(".es-wahl").children[1]);
+  await s.druecken(s.taste("Speichern"));
+  pruefen(s.text().includes("HeatNexus lädt neu."), "Neuladen: die Seite zeigt das Warten", s.text());
+  stand = daten(steuerung("Haus 1", "192.0.2.10", { zustand: "nicht_verbunden", felder: [] }));
+  await s.ablaufen();
+  pruefen(s.text().includes("HeatNexus lädt neu.") && !s.text().includes("antwortet nicht"), "Neuladen: eine stille Steuerung ist kein Fehler", s.text());
+  stand = daten(steuerung("Haus 1", "192.0.2.10"));
+  await s.ablaufen();
+  pruefen(!s.text().includes("HeatNexus lädt neu.") && s.baum.querySelector("h1").textContent === "Abruf", "Neuladen: danach steht der neue Stand da", s.text());
+}
+
+// --- Verlassen mit offener Änderung --------------------------------------------------
+{
+  const s = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
+  await s.druecken(s.bei("e1||hilfe"));
+  await s.druecken(s.baum.querySelector(".menue-taste"));
+  pruefen(!s.baum.querySelector(".dialog") && s.zeilen().length === 4, "Verlassen: zurück zur Liste ohne Frage", s.text());
+  await s.druecken(s.baum.querySelector(".menue-taste"));
+  pruefen(s.baum.querySelector(".dialog-titel").textContent === "Änderungen verwerfen?", "Verlassen: fragt bei offenen Änderungen nach", s.text());
+  await s.druecken(s.taste("Weiter bearbeiten"));
+  pruefen(s.element._einstellungenOffen(), "Verlassen: Weiter bearbeiten bleibt auf der Seite", null);
+  s.element.disconnectedCallback();
+  const danach = new klasse();
+  danach._hass = s.element._hass;
+  pruefen(danach._einstellungenOffen() && danach._es.entwurf.size === 1, "Verlassen: ein Seitenwechsel behält die Änderung", null);
+  danach._es = null;
+
+  // Die Rückfrage ist offen, während Home Assistant die Seite abbaut.
+  const w = await seite({ ziel: { eintrag: "e1", stelle: 1, bereich: "werte" }, speichern: () => ({ folge: "entfernt_entitaeten", anzahl: 5 }) });
+  await w.druecken(w.bei("e1|192.0.2.11|writable_advanced"));
+  await w.druecken(w.taste("Speichern"));
+  w.element.disconnectedCallback();
+  for (let i = 0; i < 10; i += 1) await null;
+  const zurueck = new klasse();
+  zurueck._hass = w.element._hass;
+  pruefen(zurueck._es && zurueck._es.entwurf.size === 1 && !zurueck._es.speichert, "Verlassen: die offene Rückfrage behält die Änderung", zurueck._es);
+  zurueck._es = null;
+  s.baum.querySelector(".es-seite").ausloesen("keydown", { key: "Escape" });
+}
+
+// --- Label, Zahl und Entität ----------------------------------------------------------
+{
+  ansicht("seite");
+  const s = await seite({ antwort: daten(steuerung("Haus 1", "192.0.2.10")) });
+  const [keller, dach] = ["e1||marken|l1", "e1||marken|l2"].map(s.bei);
+  keller.checked = true;
+  keller.ausloesen("change");
+  pruefen(dach.disabled && !keller.disabled, "Label: höchstens so viele wie erlaubt", [keller.disabled, dach.disabled]);
+  const zahl = s.bei("e1||eco_temperatur");
+  zahl.value = "11.5";
+  zahl.ausloesen("input");
+  const entitaet = s.bei("e1||aussentemperatur");
+  const vorschlaege = s.baum.querySelectorAll("option").map((k) => k.value);
+  pruefen(vorschlaege.includes("sensor.aussen") && !vorschlaege.includes("light.flur"), "Entität: nur passende Vorschläge", vorschlaege);
+  entitaet.value = "sensor.au";
+  entitaet.ausloesen("input");
+  pruefen(s.element._es.entwurf.size === 2, "Entität: halb Getipptes zählt nicht", s.element._es.entwurf.size);
+  entitaet.value = "sensor.aussen";
+  entitaet.ausloesen("input");
+  await s.druecken(s.taste("Speichern"));
+  pruefen(
+    JSON.stringify(s.gespeichert()[0].alle) === '{"marken":["l1"],"eco_temperatur":11.5,"aussentemperatur":"sensor.aussen"}',
+    "Speichern: jede Art mit ihrem Typ", s.gespeichert()[0]
+  );
+  ansicht("liste");
+}
+
+// --- Rechte ----------------------------------------------------------------------------
+{
+  const menue = (admin) => {
+    const element = new klasse();
+    element._hass = { user: { is_admin: admin }, states: {} };
+    element._aufbauAbbruch = new AbortController();
+    return element._werkzeugmenue().querySelectorAll('[role="menuitem"]').map((k) => k.textContent);
+  };
+  pruefen(menue(true).join() === "Anordnung,Darstellung,Einstellungen", "Menü: Einstellungen stehen ganz unten", menue(true));
+  pruefen(menue(false).join() === "Anordnung,Darstellung", "Menü: ohne Administratorrechte keine Einstellungen", menue(false));
+  const s = await seite({ admin: false });
+  pruefen(!s.element._einstellungenOffen() && !s.gerufen.some((n) => n.type === "heatnexus/einstellungen"), "Rechte: ohne Administrator keine Seite und kein Abruf", s.gerufen);
+  const vorlage = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
+  await vorlage.druecken(vorlage.baum.querySelector(".es-weiter"));
+  pruefen(vorlage.gerufen.at(-1).type === "heatnexus/dashboard_yaml", "Oberfläche: die Dashboard-Vorlage öffnet sich dort", vorlage.gerufen.at(-1));
+}
+
+process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

@@ -12,6 +12,7 @@ export const ABRUF = `
     flex: none; color: var(--hn-akzent-schrift); font-weight: 600;
     text-decoration: underline; text-underline-offset: 2px;
   }
+  button.ab-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
   .ab-link:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .ab-neben { margin: 8px 0 0; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
 

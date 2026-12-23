@@ -38,6 +38,9 @@ import { BefundFensterMixin } from "./teile/befundfenster.js";
 import { BefundKachelMixin } from "./teile/befundkachel.js";
 import { BefundLaeufeMixin } from "./teile/befundlaeufe.js";
 import { EbeneMixin } from "./teile/ebene.js";
+import { EinstellungenMixin } from "./teile/einstellungen.js";
+import { EinstellungenSpeichernMixin } from "./teile/einstellungenspeichern.js";
+import { EinstellungsfelderMixin } from "./teile/einstellungsfelder.js";
 import { EinrichtungMixin } from "./teile/einrichtung.js";
 import { KennwerteMixin } from "./teile/kennwerte.js";
 import { BedienenMixin } from "./teile/bedienen.js";
@@ -65,7 +68,7 @@ const STILBOGEN = { bogen: null };
 /** Wo Reiter und Anlage für die Browsersitzung liegen. */
 const LAGE_SPEICHER = "heatnexus.lage";
 
-const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
+const Grundlage = EinstellungenMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -85,7 +88,7 @@ const Grundlage = GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
       )
     )))))
   )
-)));
+))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {
@@ -433,6 +436,14 @@ class HeatNexusPanel extends Grundlage {
     const anlage = this._aktuelleAnlage();
     const stil = this._stilEinsetzen();
     this._paletteAnwenden();
+    if (this._einstellungenOffen()) {
+      this._reiterWechsel(null);
+      const seite = this._einstellungenSeite();
+      this._nachUnterbrechungNeuZeichnen();
+      this._flaecheErsetzen(...stil, seite);
+      this._einstellungenGezeigt(seite);
+      return;
+    }
     if (!anlage) {
       this._flaecheErsetzen(...stil);
       this._reiterWechsel(null);
@@ -649,10 +660,8 @@ class HeatNexusPanel extends Grundlage {
       () => this._anordnenUmschalten()
     );
     eintrag("Darstellung", "mdi:palette-outline", () => this._darstellungOeffnen());
-    // Die Vorlage taugt nur dem, der Dashboards anlegen darf.
-    if (this._hass && this._hass.user && this._hass.user.is_admin) {
-      eintrag("Dashboard-Vorlage", "mdi:code-braces", () => this._dashboardVorlageOeffnen());
-    }
+    // Lesen und Speichern lehnt der Server ohne Administratorrechte ab.
+    if (this._abrufDarf()) eintrag("Einstellungen", "mdi:cog", () => this._einstellungenOeffnen());
 
     const punkte = () => [...liste.children];
     const auf = (fokusPunkt) => {

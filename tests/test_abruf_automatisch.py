@@ -169,7 +169,6 @@ async def test_optionen_ohne_aenderung_speichern_weder_profil_noch_bus(monkeypat
     optionen = await _optionen(info, monkeypatch)
     optionen.config_entry.data = {"systems": [{"host": HOST, "username": "USER"}]}
     optionen._host = HOST
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: data)
     felder, _ = optionen._abruf(HOST)
     vorgabe = _abruffeld(felder).default()

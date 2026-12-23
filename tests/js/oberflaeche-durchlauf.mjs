@@ -236,8 +236,8 @@ REITER.forEach((reiter) => {
 // ---------------------------------------------------------------------------
 // Werkzeugmenü der Kopfzeile
 //
-// Anordnen und Dashboard-Vorlage stehen dort gemeinsam. Die Vorlage nur für
-// Verwalter: Wer keine Dashboards anlegen darf, kann damit nichts anfangen.
+// „Einstellungen“ steht dort nur für Administratoren. Die Dashboard-Vorlage liegt
+// auf jener Seite; hier zählt, dass ihr Fenster den Text zum Kopieren zeigt.
 // ---------------------------------------------------------------------------
 hass.user = { is_admin: true };
 hass.callWS = async (anfrage) =>
@@ -260,15 +260,9 @@ const werkzeugTaste = flaeche.shadowRoot
 werkzeugTaste.ausloesen("click");
 bilanz.werkzeugeOffen = werkzeugliste.hidden === false;
 
-const vorlagePunkt = werkzeugliste.children.find(
-  (punkt) => String(punkt.textContent || "").trim() === "Dashboard-Vorlage"
-);
-bilanz.vorlageFuerVerwalter = !!vorlagePunkt;
-if (vorlagePunkt) {
-  vorlagePunkt.ausloesen("click");
-  for (let runde = 0; runde < 5; runde++) await Promise.resolve();
-}
+werkzeugTaste.ausloesen("click");
 bilanz.werkzeugeNachKlickZu = werkzeugliste.hidden === true;
+await flaeche._dashboardVorlageOeffnen();
 const yamlFeld = flaeche.shadowRoot.querySelector(".yaml-feld");
 bilanz.yamlImFenster = !!yamlFeld && String(yamlFeld.value || "").includes("views");
 const yamlHinweis = yamlFeld && yamlFeld.parentElement.querySelector(".dialog-text");

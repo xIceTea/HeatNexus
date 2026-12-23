@@ -555,13 +555,12 @@ def test_die_werkzeuge_liegen_hinter_einem_knopf(durchlauf):
     assert durchlauf["werkzeugmenueDa"] is True
     assert durchlauf["werkzeugeZu"] is True
     assert durchlauf["werkzeugeOffen"] is True
-    assert durchlauf["werkzeuge"] == ["Anordnung", "Darstellung", "Dashboard-Vorlage"]
+    assert durchlauf["werkzeuge"] == ["Anordnung", "Darstellung", "Einstellungen"]
     assert durchlauf["werkzeugeNachKlickZu"] is True
 
 
 def test_die_dashboard_vorlage_steht_zum_kopieren_bereit(durchlauf):
     """Das mitgelieferte Dashboard ist nicht zu bearbeiten – sein Text schon."""
-    assert durchlauf["vorlageFuerVerwalter"] is True
     assert durchlauf["yamlImFenster"] is True
 
 
@@ -570,8 +569,8 @@ def test_die_dashboard_vorlage_nennt_die_feste_adresse(durchlauf):
     assert "/heatnexus/" in durchlauf["yamlHinweis"]
 
 
-def test_ohne_verwalterrecht_keine_dashboard_vorlage(durchlauf):
-    """Wer keine Dashboards anlegen darf, kann mit der Vorlage nichts anfangen."""
+def test_ohne_administratorrechte_keine_einstellungen_im_menue(durchlauf):
+    """Der Server lehnt Lesen und Speichern der Einstellungen ohne diese Rechte ab."""
     assert durchlauf["werkzeugeOhneRecht"] == ["Anordnung", "Darstellung"]
 
 
@@ -1012,7 +1011,8 @@ def abruf(aufteilung, tmp_path_factory) -> dict:
         "Hinweis erreicht: Abzeichen, Meldung mit Weg, Punkt am Reiter",
         "dringend: Abzeichen, Meldung, Balken voll",
         "Standard am Touch: Meldung nennt den Schongang",
-        "Ändern: Weg zum Eintrag ohne Neuladen",
+        "Ändern: führt zum Bereich „Abruf“ der Steuerung",
+        "Zum Hinweis: Weg zu den Reparaturen ohne Neuladen",
         "ohne Administrator: Meldung ohne Wege",
         "ohne Lage: keine Karte",
         "Englisch: Texte, Zahlen und Datum der Anlage",
