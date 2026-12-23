@@ -288,8 +288,9 @@ def test_lieferung_ohne_rest_rechnet_weiter(bs):
 def test_reicht_bis_aus_mittel_der_letzten_tage(bs):
     lager = {"art": "hackgut", "weise": "waerme", "bestand": 10.0, "seit": "2026-11-01"}
     je_tag = 120 / (0.9 * 745)
-    verbrauch = {d: je_tag for d in tage(14)}
-    b = bs.befund(lager | {"bestand": 10.0 + 14 * je_tag}, verbrauch, HEUTE)
+    # Unter 14 Tagen gibt es keine Kennlinie, dann gilt allein das Mittel.
+    verbrauch = {d: je_tag for d in tage(13)}
+    b = bs.befund(lager | {"bestand": 10.0 + 13 * je_tag}, verbrauch, HEUTE)
     assert b.art == "brennstoff"
     assert b.wert == 56.0
     assert b.angaben["datum"] == (HEUTE + timedelta(days=56)).isoformat()
@@ -330,7 +331,10 @@ def test_vorjahr_ueberspringt_den_sommer(bs):
         heute,
     )
     assert b.angaben["vorjahr"] is True
-    assert b.angaben["datum"] > "2027-10-01"
+    jahr = {tag[5:]: wert for tag, wert in verbrauch.items() if tag >= "2026-04-01"}
+    assert load_standalone("befund.pflege").vorschau(2.0, heute, jahr) > date(2027, 10, 1)
+    # Die Kennlinie ist vorsichtiger als das Vorjahr, sieht den Sommer aber auch: linear wäre es Mai.
+    assert b.angaben["datum"] > "2027-07-01"
 
 
 def _lager_mit(*lieferungen, bestand, **mehr):

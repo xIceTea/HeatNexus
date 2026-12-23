@@ -7,7 +7,7 @@
 
 import { strichAnbringen } from "./befundstrich.js";
 import { ohneGruppen } from "./werte.js";
-import { tageszeitText } from "./zeit.js";
+import { tageszeitText, wochentagText } from "./zeit.js";
 
 const TITEL = "Strompreis";
 const HILFE_HYBRID =
@@ -32,6 +32,13 @@ const FEHLT = {
   wirkungsgrad: "Wirkungsgrad Pelletskessel",
   cop: "COP Heizen",
 };
+const UEBERGABE = {
+  betriebsart: "wartet auf den Eco-Betrieb",
+  zeitprogramm: "Zeitprogramm nutzt mehrere Tarife",
+  preis: "Tagespreise fehlen",
+  nicht_lesbar: "Steuerung nicht lesbar",
+  fehler: "nicht übernommen",
+};
 const TAGE = [["heute", "Heute"], ["morgen", "Morgen"]];
 
 function knoten(tag, klasse, text) {
@@ -45,34 +52,38 @@ const uhr = (zeit) => zeit.slice(11, 16);
 
 export const StrompreisMixin = (Basis) =>
   class extends Basis {
-    _spStelle(anlage) {
+    _spBefund(anlage, art) {
       const stand = (this._befund || {})[anlage.id];
       const abschnitt = ((stand && stand.abschnitte) || []).find((a) => a.art === "strom");
-      const b = abschnitt && abschnitt.befunde.find((befund) => befund.art === "strompreis");
-      return b ? { abschnitt, b, anlageId: anlage.id } : null;
+      return abschnitt && abschnitt.befunde.find((befund) => befund.art === art);
     }
 
-    /** Die Karten für das Raster; ohne eingetragenen Strompreis keine, bei mehreren Anlagen je eine. */
+    /** Preis und Heizkosten für das Raster; ohne eingetragenen Strompreis nichts, bei mehreren Anlagen je Anlage. */
     _spKarten(anlage) {
-      const anlagen = anlage ? [anlage] : this._anlagen();
-      const stellen = anlagen.map((eine) => [eine, this._spStelle(eine)]).filter(([, stelle]) => stelle);
-      return stellen.map(([eine, { b }]) => ({
-        id: stellen.length > 1 ? `strompreis-${eine.id}` : "strompreis",
-        titel: TITEL,
-        knoten: this._spKarte(b, stellen.length > 1 ? eine.name || "" : ""),
-        breite: 2,
-      }));
+      const karten = (art, titel, breite, inhalt, hilfe) => {
+        const anlagen = (anlage ? [anlage] : this._anlagen()).map((eine) => [eine, this._spBefund(eine, art)]).filter(([, b]) => b);
+        return anlagen.map(([eine, b]) => ({
+          id: anlagen.length > 1 ? `${art}-${eine.id}` : art,
+          titel,
+          knoten: this._spKarte(titel, hilfe(b), inhalt(b), anlagen.length > 1 ? eine.name || "" : ""),
+          breite,
+        }));
+      };
+      return [
+        ...karten("strompreis", TITEL, 2, (b) => this._spInhalt(b), (b) => this._spHilfe(b)),
+        ...karten("heizkosten", "Heizkosten", 1, (b) => this._hkInhalt(b), () => this._hkHilfe()),
+      ];
     }
 
-    _spKarte(b, anlagenname) {
-      const karte = this._karte(this._t(TITEL), this._spHilfe(b));
+    _spKarte(titel, hilfe, inhalt, anlagenname) {
+      const karte = this._karte(this._t(titel), hilfe);
       karte.classList.add("befund-karte");
       if (anlagenname) {
         const name = knoten("span", "karten-anlage", anlagenname);
         name.dataset.roh = "";
         karte.querySelector(".kartenkopf").insertBefore(name, karte.querySelector(".fragezeichen"));
       }
-      karte.appendChild(this._spInhalt(b));
+      karte.appendChild(inhalt);
       return karte;
     }
 
@@ -127,6 +138,7 @@ export const StrompreisMixin = (Basis) =>
       inhalt.appendChild(kopf);
       const bild = this._spBild(a, kopf);
       if (bild) inhalt.append(bild, this._spLegende(a));
+      if (a.morgen_prognose && (a.morgen || []).length) inhalt.appendChild(knoten("div", "befund-leise", this._t("Die Preise für morgen sind noch eine Prognose.")));
       [this._spFehlt(a), this._spTarifhinweis(a)].filter(Boolean).forEach((teil) => inhalt.appendChild(teil));
       this._spZeilen(a).forEach(([text, wert]) => {
         const zeile = knoten("div", "sp-zeile");
@@ -259,7 +271,15 @@ export const StrompreisMixin = (Basis) =>
     _spZeilen(a) {
       const zeilen = a.hybrid ? this._spZeilenHybrid(a) : this._spZeilenWaermepumpe(a);
       if (a.mittel !== null && a.mittel !== undefined) zeilen.push([this._t("Mittel heute"), this._spCent(a.mittel)]);
-      return zeilen;
+      return [...zeilen, ...this._spPrognose(a)];
+    }
+
+    /** Je Tag nach morgen eine Zeile; so weit reicht nur eine Quelle mit Vorhersage. */
+    _spPrognose(a) {
+      return (a.prognose || []).map(([tag, mittel, zeit]) => [
+        this._tMit("Prognose {tag}", { tag: wochentagText(tag, this._hass, this._panelSprache()) }),
+        this._tMit("Ø {mittel}, Tief um {zeit}", { mittel: this._spCent(mittel), zeit: this._spZeit(zeit) }),
+      ]);
     }
 
     _spZeilenHybrid(a) {
@@ -270,6 +290,8 @@ export const StrompreisMixin = (Basis) =>
         zeilen.push([this._t("Wärmepumpe heute noch günstiger"), spannen || this._t("nicht mehr")]);
       }
       if (a.tarif) zeilen.push([this._tMit("Tarif {n} an der Steuerung", { n: a.tarif.nummer }), this._spCent(a.tarif.preis)]);
+      const u = a.uebergabe;
+      if (u) zeilen.push([this._t("Übergabe an den Hybridmanager"), u.grund || !u.preis ? this._t(UEBERGABE[u.grund] || "steht noch aus") : this._spCent(u.preis)]);
       return zeilen;
     }
 

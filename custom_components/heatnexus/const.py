@@ -231,6 +231,10 @@ CONF_MODULPUMPE = "modulpumpe"
 # Strompreise aus einer Preis-Entität an den Energy Pilot der Wärmepumpe liefern; ab Werk aus.
 CONF_STROMTARIF = "stromtarif"
 CONF_STROMTARIF_QUELLE = "stromtarif_quelle"
+# Eigener Stromzähler der Wärmepumpe einer BioWIN Hybrid; ohne ihn rechnet die Karte „Heizkosten“ den Strom.
+CONF_WP_STROMZAEHLER = "wp_stromzaehler"
+# Den Strompreis des Tages als Tarif in den Hybridmanager schreiben; ab Werk aus.
+CONF_HYBRIDPREIS = "hybridpreis"
 KESSELWERT_LEISTUNG = "leistung"
 KESSELWERT_BRENNKAMMER = "brennkammer"
 KESSELWERTE = (KESSELWERT_LEISTUNG, KESSELWERT_BRENNKAMMER)

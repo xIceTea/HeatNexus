@@ -38,6 +38,7 @@ from .const import (
     CONF_ECO_DAUER,
     CONF_ECO_TEMP,
     CONF_ENABLE_ADVANCED,
+    CONF_HYBRIDPREIS,
     CONF_KESSELART,
     CONF_KESSELWERT,
     CONF_LEVELS,
@@ -50,6 +51,7 @@ from .const import (
     CONF_MODULPUMPE,
     CONF_STROMTARIF,
     CONF_STROMTARIF_QUELLE,
+    CONF_WP_STROMZAEHLER,
     CONF_WRITABLE_ADVANCED,
     CONF_ZEITWERTE,
     CONF_ZUSATZGRUPPEN,
@@ -563,6 +565,10 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         ergebnis[CONF_STROMTARIF] = True
     if quelle := str(raw.get(CONF_STROMTARIF_QUELLE) or "").strip():
         ergebnis[CONF_STROMTARIF_QUELLE] = quelle
+    if zaehler := str(raw.get(CONF_WP_STROMZAEHLER) or "").strip():
+        ergebnis[CONF_WP_STROMZAEHLER] = zaehler
+    if raw.get(CONF_HYBRIDPREIS):
+        ergebnis[CONF_HYBRIDPREIS] = True
     return ergebnis
 
 

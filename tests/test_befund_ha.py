@@ -749,7 +749,7 @@ async def test_brennstoff_vorrat_lieferung_und_reichweite(hass, anlage):
     purowin_abgas(sammler)
     heute = dt_util.now().date()
     sammler.archiv.tage_k[KESSEL] = {
-        (heute - timedelta(days=i)).isoformat(): {"kwh": 120.0} for i in range(1, 15)
+        (heute - timedelta(days=i)).isoformat(): {"kwh": 120.0} for i in range(1, 14)
     }
     zahlen, sensoren = [], []
     be.anmelden_number(hass, eintrag, zahlen.extend)
@@ -770,6 +770,11 @@ async def test_brennstoff_vorrat_lieferung_und_reichweite(hass, anlage):
     assert vorrat.native_value == 25.0
     # Die Kennungen stehen am Sensor; ein eingetragener Bestand gehört nicht dazu.
     assert [e["id"] for e in reichweite.extra_state_attributes["lieferungen"]] == [2]
+    assert reichweite.extra_state_attributes["fruehestens"] is None
+    angaben = {"datum": "2026-12-21", "frueh": "2026-12-12", "spaet": "2027-01-03"}
+    reichweite._befund = lambda: {"angaben": angaben}
+    attribute = reichweite.extra_state_attributes
+    assert (attribute["fruehestens"], attribute["spaetestens"]) == ("2026-12-12", "2027-01-03")
 
 
 async def test_brennstoffenergie_zaehlt_ueber_einen_neustart_weiter(hass, anlage, monkeypatch):

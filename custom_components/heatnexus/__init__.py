@@ -31,6 +31,7 @@ from . import (
     device_db,
     energy_pilot,
     error_texts,
+    hybridpreis,
     protokoll,
     sparbestand,
     stromtarif_takt,
@@ -552,6 +553,7 @@ async def _entitaeten_einrichten(
     await befund_holen(hass).eintrag_starten(entry)
     await stromtarif_takt.eintrag_starten(hass, entry)
     await energy_pilot.eintrag_starten(hass, entry)
+    await hybridpreis.eintrag_starten(hass, entry)
     async_entity_ids_umstellen(hass, entry)
     # Beim ersten Lauf steht in der Registrierung noch der alte Anzeigename –
     # die Plattformen melden ihn erst danach an. Ein zweiter Lauf, sobald Home
@@ -908,6 +910,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await befund_entfernen(hass, entry)
     await stromtarif_takt.entfernen(hass, entry)
     await energy_pilot.entfernen(hass, entry)
+    await hybridpreis.entfernen(hass, entry)
     persistent_notification.async_dismiss(hass, meldungs_id(entry))
     verwaiste.hinweis_pflegen(hass, entry, 0)
     adresshinweise_entfernen(hass, entry.entry_id)

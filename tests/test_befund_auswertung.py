@@ -261,7 +261,7 @@ def test_brennstoff_abschnitt_aus_lager_und_waerme(m):
     heute = date(2026, 11, 20)
     archiv = arch.Archiv()
     archiv.tage_k["/1/60/0"] = {
-        (heute - timedelta(days=i)).isoformat(): {"kwh": 120.0} for i in range(1, 15)
+        (heute - timedelta(days=i)).isoformat(): {"kwh": 120.0} for i in range(1, 14)
     }
     archiv.lager_setzen("/1/60/0", {"bestand": 10.0, "seit": heute.isoformat()})
     vorgabe = {"art": "hackgut", "weise": "waerme"}

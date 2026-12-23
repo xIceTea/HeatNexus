@@ -14,7 +14,13 @@ from homeassistant.helpers import entity_registry as er
 
 from . import strompreis, waermequelle
 from .automatik.verwaltung import verwaltung_holen
-from .const import CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM, CONF_STROMTARIF_QUELLE, DOMAIN
+from .const import (
+    CONF_AUSSENTEMPERATUR,
+    CONF_HEIZRAUM,
+    CONF_STROMTARIF_QUELLE,
+    CONF_WP_STROMZAEHLER,
+    DOMAIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,6 +28,7 @@ AUTOMATIK_FELDER = ("wetter", "pv", "pv_ist", "aussen")
 AUTOMATIK_LISTEN = ("raeume", "personen", "fenster", "vorrang")
 BEDINGUNG_FELDER = ("quelle", "gegen")
 ALLGEMEINE_FELDER = (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM, strompreis.CONF_ENTITAET)
+ANLAGENFELDER = (CONF_STROMTARIF_QUELLE, CONF_WP_STROMZAEHLER)
 _HORCHER = "verweise_horcher"
 
 
@@ -38,11 +45,11 @@ def automatik_umschreiben(konfig: Mapping[str, Any], alt: str, neu: str) -> dict
 def anlagenoptionen_umschreiben(
     optionen: Mapping[str, Any], alt: str, neu: str
 ) -> dict[str, dict[str, Any]]:
-    """Die Optionen je Anlage, deren Preis-Entität des Stromtarifs `alt` nennt, mit `neu`."""
+    """Die Optionen je Anlage, deren Preis-Entität oder Stromzähler `alt` nennt, mit `neu`."""
     return {
-        host: {**je_anlage, CONF_STROMTARIF_QUELLE: neu}
+        host: {**je_anlage, **{f: neu for f in ANLAGENFELDER if je_anlage.get(f) == alt}}
         for host, je_anlage in optionen.items()
-        if isinstance(je_anlage, Mapping) and je_anlage.get(CONF_STROMTARIF_QUELLE) == alt
+        if isinstance(je_anlage, Mapping) and any(je_anlage.get(f) == alt for f in ANLAGENFELDER)
     }
 
 

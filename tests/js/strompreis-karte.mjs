@@ -49,6 +49,13 @@ karte.querySelectorAll(".befund-umschalt")[1].ausloesen("click");
 pruefen(heute.classList.contains("abgewaehlt") && !morgen.classList.contains("abgewaehlt"), "Der Umschalter zeigt morgen", null);
 element._spTag = undefined;
 
+const vorhersage = element._spInhalt(befund({ ...pumpe, morgen_prognose: true, prognose: [["2026-01-07", 22.1, "2026-01-07T13:00:00+01:00", 14]] }));
+pruefen(
+  zeilen(vorhersage).at(-1) === "Prognose Mittwoch: Ø 22,1 ct, Tief um 13:00" && text(vorhersage.querySelector(".befund-leise")).includes("noch eine Prognose"),
+  "Weitere Tage stehen als Prognose darunter",
+  zeilen(vorhersage)
+);
+
 const laufend = { ...pumpe, guenstig: [["2026-01-05T14:00:00+01:00", "2026-01-06T00:00:00+01:00"]] };
 pruefen(zeilen(element._spInhalt(befund(laufend)))[0] === "Nächste günstige Stunden: jetzt bis 24:00", "Ein laufendes Fenster nennt nur sein Ende", zeilen(element._spInhalt(befund(laufend))));
 const ohneMorgen = { ...pumpe, morgen: [], guenstig: [] };
@@ -94,5 +101,12 @@ pruefen(stelle && stelle.ort === "Strom", "„Im Blick“ kann den Strompreis an
 const kachel = element._befundKachel(stelle);
 pruefen(text(kachel).includes("37,3 ct/kWh") && text(kachel).includes("Pellets günstiger") && kachel.querySelectorAll(".zp-stueck").length === 3 && !kachel.querySelector(".befund-punkt"), "Die Kachel zeigt Preis, Einstufung und den Tag", text(kachel));
 pruefen(element._befundDetail(stelle).some((teil) => teil.classList.contains("sp-inhalt")), "Das Fenster zeigt dasselbe Bild", null);
+
+const uebergabe = (u) => zeilen(element._spInhalt(befund({ ...hybrid, uebergabe: u }))).find((z) => z.startsWith("Übergabe"));
+pruefen(
+  uebergabe({ preis: 31, grund: null }).endsWith(": 31,0 ct") && uebergabe({ preis: null, grund: "betriebsart" }).endsWith("wartet auf den Eco-Betrieb") && !uebergabe(null),
+  "Die Übergabe nennt den Preis oder den Grund",
+  uebergabe({ preis: 31, grund: null })
+);
 
 console.log(JSON.stringify({ faelle }));

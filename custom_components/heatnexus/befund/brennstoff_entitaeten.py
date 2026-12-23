@@ -187,6 +187,8 @@ class BrennstoffReichweite(_Lager, SensorEntity):
             "status": b.get("status"),
             "verlaesslichkeit": b.get("stufe"),
             **{k: a.get(k) for k in ("bestand", "einheit", "je_tag", "korrektur")},
+            "fruehestens": a.get("frueh"),
+            "spaetestens": a.get("spaet"),
             "lieferungen": [
                 {
                     k: eintrag[k]

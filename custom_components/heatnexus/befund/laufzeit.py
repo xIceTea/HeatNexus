@@ -20,7 +20,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .. import strompreis_stand, waermequelle
+from .. import strompreis, strompreis_stand, waermequelle
 from ..automatik.eingaben import raum_messung, raumwert
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
@@ -46,6 +46,7 @@ from . import (
     brennstoff,
     brennstofflauf,
     entitaetskennung,
+    heizkostenlauf,
     kessellauf,
     laufliste,
     meldungszahl,
@@ -535,6 +536,7 @@ class Sammler:
             lambda: waermepumpelauf.messen(c, archiv, self._wp_lauf, zeit),
             self._wp_lauf,
         )
+        self._schritt("heizkosten", lambda: self._kosten_buchen(jetzt, zeit), None)
         if geschlossen:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
@@ -542,6 +544,25 @@ class Sammler:
         elif gezaehlt or software:
             # Gezählte Laufzeit und ein Softwarewechsel lassen sich nach einem Neustart nicht nachholen.
             self.speichern()
+
+    def stromzaehler(self) -> str | None:
+        """Der gewählte Stromzähler der Wärmepumpe dieser Anlage."""
+        return heizkostenlauf.zaehler_der_anlage(self.entry.options or {}, self._host)
+
+    def _kosten_buchen(self, jetzt: datetime, zeit: datetime) -> None:
+        """Wärme und Kosten je Erzeuger; ohne Strompreis oder Wärmepumpe zählt nichts."""
+        optionen = self.entry.options or {}
+        preise = strompreis.lesen(self.hass, optionen, jetzt)
+        if (
+            BEFUND in self.aus
+            or preise is None
+            or strompreis_stand.anlage_von(self.coordinator) is None
+        ):
+            # Der alte Stand verfällt; sonst zählte die Pause später auf einen Tag.
+            self.archiv.kosten_stand = {}
+            return
+        strom = heizkostenlauf.zaehlerstand(self.hass, self.stromzaehler())
+        heizkostenlauf.messen(self.coordinator, self.archiv, preise.jetzt, strom, zeit.date())
 
     def _ohne_anlage(self, zeit: datetime) -> None:
         """Antwortet die Anlage nicht, sind ihre Werte alt; gezählt werden nur eigene Wärmequellen."""

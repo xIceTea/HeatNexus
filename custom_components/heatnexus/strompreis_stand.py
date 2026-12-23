@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 from . import strompreis, stromtarif
 from .befund.pflegeziele import praefix
 from .helpers import get_oid_value
+from .preisabruf import MORGEN_AB
 
 ART = "strompreis"
 KENNUNG = "strom"
@@ -29,6 +30,8 @@ TARIFE = tuple(f"/54/{8 + n}/0" for n in range(5))
 COP_HEUTE = "/52/87/0"
 # Ab diesem Anteil am Vergleichspreis nennt die Karte den Abstand des Tarifs an der Steuerung.
 TARIF_ABWEICHUNG = 0.1
+# Prognosen reichen je nach Quelle bis zu vier Tage voraus.
+PROGNOSETAGE = 3
 STUNDE = timedelta(hours=1)
 # Die ersten zwei Buchstaben des Wochentags; je nach Baureihe deutsch, englisch oder niederländisch.
 WOCHENTAGE = (
@@ -53,7 +56,7 @@ class Anlage:
 def anlage_von(coordinator: Any) -> Anlage | None:
     """Hybridmanager oder Wärmepumpe der Anlage; an einem reinen Kessel gibt es keine Karte."""
     je_fct: dict[int, str] = {}
-    for b in (coordinator.data or {}).get("devices") or []:
+    for b in (getattr(coordinator, "data", None) or {}).get("devices") or []:
         fct, prefix = b.get("fct_type"), praefix(b.get("oid") or "")
         if prefix and fct in (HYBRIDMANAGER, *WAERMEPUMPEN):
             je_fct.setdefault(fct, prefix)
@@ -142,9 +145,32 @@ def _tag(stunden: list[stromtarif.Stunde], tag: date) -> list[stromtarif.Stunde]
     return stromtarif.tag_vollstaendig(stunden, tag, zone) or []
 
 
+def tagesmittel(stunden: list[stromtarif.Stunde], jetzt: datetime) -> float | None:
+    """Das Mittel des laufenden Tages in ct/kWh; ohne vollständigen Tag `None`."""
+    heute = _tag(stunden, dt_util.as_local(jetzt).date())
+    return sum(s.preis for s in heute) / len(heute) if heute else None
+
+
 def _stufen(tag: list[stromtarif.Stunde]) -> dict[datetime, int]:
     preise = [s.preis for s in tag]
     return {s.beginn: stromtarif.kategorie(s.preis, preise) for s in tag}
+
+
+def _prognose(stunden: list[stromtarif.Stunde], jetzt: datetime) -> dict[str, Any]:
+    """Tage nach morgen mit Mittel und günstigster Stunde; die Börse legt nur den Folgetag fest.
+
+    Vor der Veröffentlichung am frühen Nachmittag ist auch der Folgetag noch eine Prognose.
+    """
+    ort = dt_util.as_local(jetzt)
+    tage = []
+    for n in range(2, 2 + PROGNOSETAGE):
+        tag = ort.date() + timedelta(days=n)
+        if not (preise := _tag(stunden, tag)):
+            break
+        beste = min(preise, key=lambda s: s.preis)
+        mittel = sum(s.preis for s in preise) / len(preise)
+        tage.append([tag.isoformat(), round(mittel, 2), _ort(beste.beginn), round(beste.preis, 2)])
+    return {"prognose": tage, "morgen_prognose": ort.hour < MORGEN_AB}
 
 
 def _waermepumpe(
@@ -194,12 +220,13 @@ def stand(
         _tag(quelle.stunden, ort.date()),
         _tag(quelle.stunden, ort.date() + timedelta(days=1)),
     )
-    mittel = sum(s.preis for s in heute) / len(heute) if heute else None
+    mittel = tagesmittel(quelle.stunden, jetzt)
     ergebnis: dict[str, Any] = {
         "fest": quelle.fest,
         "hybrid": anlage.hybrid is not None,
         "jetzt": None if quelle.jetzt is None else round(quelle.jetzt, 2),
         "mittel": None if mittel is None else round(mittel, 2),
+        **_prognose(quelle.stunden, jetzt),
     }
     stufen: dict[datetime, int] = {}
     if anlage.hybrid:
@@ -230,10 +257,10 @@ def stand(
     return ergebnis
 
 
-def abschnitt(ergebnis: Mapping[str, Any]) -> dict[str, Any]:
+def befund(ergebnis: Mapping[str, Any]) -> dict[str, Any]:
     """Der Stand als Kennwert der Auswertung, damit ihn „Im Blick“ anheften kann."""
     preis = ergebnis["jetzt"]
-    befund = {
+    return {
         "art": ART,
         "status": "unauffaellig" if preis is not None else "braucht_daten",
         "wert": preis,
@@ -242,4 +269,8 @@ def abschnitt(ergebnis: Mapping[str, Any]) -> dict[str, Any]:
         "angaben": dict(ergebnis),
         "grund": None if preis is not None else "preis",
     }
-    return {"art": KENNUNG, "kennung": KENNUNG, "titel": "", "befunde": [befund]}
+
+
+def abschnitt(befunde: list[dict[str, Any]]) -> dict[str, Any]:
+    """Der Abschnitt „Strom“ mit Preis und Heizkosten."""
+    return {"art": KENNUNG, "kennung": KENNUNG, "titel": "", "befunde": befunde}

@@ -71,6 +71,7 @@ const TITEL = {
   wp_eheizung: "E-Heizung in 24 Stunden",
   pufferlage: "Abstand zur Anforderung",
   strompreis: "Strompreis",
+  heizkosten: "Heizkosten",
 };
 
 const HILFE_ABGAS =
@@ -255,6 +256,7 @@ export const BefundMixin = (Basis) =>
 
     _befundHilfe(b) {
       if (b.art === "strompreis") return this._spHilfe(b);
+      if (b.art === "heizkosten") return this._hkHilfe();
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
       const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
       const einstellungen = (b.vergleich || {}).einstellungen || [];
@@ -685,7 +687,11 @@ export const BefundMixin = (Basis) =>
       const a = b.angaben || {};
       if (b.art === "brennstoff") {
         if (a.leer) return this._t("Lager leer?");
-        return a.datum ? this._tMit("reicht etwa bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : "";
+        if (!a.datum) return "";
+        const tag = (wert) => kalenderdatumText(wert, this._hass, this._panelSprache());
+        if (a.frueh && a.spaet) return this._tMit("reicht etwa bis {datum} ({frueh} bis {spaet})", { datum: tag(a.datum), frueh: tag(a.frueh), spaet: tag(a.spaet) });
+        if (a.frueh) return this._tMit("reicht etwa bis {datum} (frühestens {frueh})", { datum: tag(a.datum), frueh: tag(a.frueh) });
+        return this._tMit("reicht etwa bis {datum}", { datum: tag(a.datum) });
       }
       if (a.ereignis) {
         const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
@@ -787,8 +793,14 @@ export const BefundMixin = (Basis) =>
       // Ohne Datum gibt es keine Vorschau; ein leeres Lager hat keine.
       if (!(a.datum || a.ueber_jahr) || a.leer) return null;
       const leise = (satz) => knoten("div", "befund-leise", satz);
+      if (b.art === "brennstoff") {
+        const satz = a.grundlage === "aussen" ? "Die Vorschau rechnet mit deinem Verbrauch je Grad Kälte und den üblichen Temperaturen der Jahreszeit."
+          : a.grundlage === "jahresgang" ? "Die Vorschau rechnet mit den üblichen Temperaturen der Jahreszeit, weil ein passender Außenwert fehlt."
+            : a.vorjahr ? "Die Vorschau beruht auf dem Verbrauch des Vorjahrs." : "Die Vorschau beruht auf den letzten 14 Tagen.";
+        const spanne = a.frueh ? ` ${this._t("Die Spanne reicht von 5\u202f°C kälteren bis zu 3\u202f°C milderen Tagen.")}` : "";
+        return leise(this._t(satz) + spanne);
+      }
       if (!a.vorjahr) return leise(this._t("Die Vorschau beruht auf den letzten 14 Tagen."));
-      if (b.art === "brennstoff") return leise(this._t("Die Vorschau beruht auf dem Verbrauch des Vorjahrs."));
       return leise(this._t("Die Vorschau beruht auf den Betriebsstunden des Vorjahrs."));
     }
 

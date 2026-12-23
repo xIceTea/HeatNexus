@@ -25,7 +25,7 @@ WW_FREIGABE = "/5/60/0"
 # So lange nach einem Schreibvorgang über HeatNexus gilt derselbe Wert im Abruf als dessen Folge.
 NACHLAUF_S = 1800
 # Herkunft der Schreibvorgänge, die von selbst laufen; sie sind keine Umstellung von Hand.
-SELBSTTAETIG = frozenset({"automatik", "stromtarif"})
+SELBSTTAETIG = frozenset({"automatik", "stromtarif", "hybridpreis"})
 # Der Energy Pilot schaltet `50/59` Grundzustand hin und zurück; nur `60/5` zählt als Umstellung.
 ENERGY_PILOT = "energy_pilot"
 GRUNDZUSTAND = "/50/59/0"

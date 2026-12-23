@@ -20,6 +20,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung: Eine Liste zeigt diese Änderungen mit altem und neuem Wert.
 - Neue Software eines Moduls steht im Logbuch und in der Auswertung.
 - „Brennstoffenergie“ zählt den Verbrauch in kWh für das Energie-Dashboard.
+- „Brennstoff reicht bis“ rechnet im Herbst den kommenden Winter mit ein.
+- „Vorrat im Lager“ zeigt eine Spanne für kaltes und mildes Wetter.
 
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.
@@ -50,7 +52,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
 - Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
+- Nord Pool und Tibber liefern die Preise des ganzen Tages, auch für den Energy Pilot.
+- Die Karte „Strompreis“ zeigt weitere Tage als Prognose, wenn die Quelle sie liefert.
+- BioWIN: HeatNexus schreibt auf Wunsch täglich den Strompreis in den Hybridmanager (Vorschau).
 - AeroWIN, BioWIN: Die Karte „Strompreis“ zeigt günstige Stunden, am Hybridmanager gegen Pellets verglichen.
+- AeroWIN, BioWIN: Die Karte „Heizkosten“ zeigt Wärme und Kosten je Erzeuger für heute, Monat und Jahr.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.
