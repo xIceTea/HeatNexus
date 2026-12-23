@@ -49,6 +49,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
 - Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
+- AeroWIN, BioWIN: Die Karte „Strompreis“ zeigt günstige Stunden, am Hybridmanager gegen Pellets verglichen.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.

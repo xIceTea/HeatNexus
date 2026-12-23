@@ -331,6 +331,48 @@ export const BEFUND = `
   }
   .befund-fehler { margin-top: 12px; color: var(--hn-sonne); }
 
+  /* Karte „Strompreis“: Preis jetzt, je Stunde ein Balken, darunter Zeilen. Zwei Tage stehen nebeneinander, sobald Platz ist. */
+  .sp-inhalt { container-type: inline-size; display: grid; gap: 8px; }
+  .sp-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--hn-gedaempft); }
+  .sp-kopf > b { font-size: var(--hn-zahl-30); line-height: 1.1; color: var(--hn-text); font-variant-numeric: tabular-nums; }
+  .sp-marke { padding: 2px 10px; border-radius: var(--hn-radius-pille); background: var(--hn-flaeche); color: var(--hn-text); font-size: var(--hn-schrift-13); font-weight: 600; }
+  .sp-umschalter { margin: 0 0 0 auto; }
+  .sp-tage { display: grid; gap: 8px 20px; margin-top: 12px; }
+  .sp-tagname { display: none; margin-bottom: 14px; font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); }
+  .sp-tag.abgewaehlt { display: none; }
+  @container (min-width: 640px) {
+    .sp-tage.zwei { grid-template-columns: 1fr 1fr; }
+    .sp-tag.abgewaehlt, .sp-tagname { display: block; }
+    .sp-umschalter { display: none; }
+  }
+  .sp-flaeche { position: relative; display: flex; gap: 2px; height: 128px; border-bottom: 1px solid var(--hn-linie); }
+  .sp-stunde { position: relative; flex: 1 1 0; min-width: 0; }
+  .sp-stunde > i { position: absolute; left: 0; right: 0; border-radius: var(--hn-radius-klein); background: var(--hn-gedaempft); }
+  .sp-stunde.vorbei > i { opacity: 0.4; }
+  .sp-stunde > i.guenstig, .sp-legende i.guenstig { background: var(--bk-gut); }
+  .sp-stunde > i.teuer, .sp-stunde > i.pellets, .sp-legende i.teuer, .sp-legende i.pellets { background: var(--bk-warm); }
+  .sp-stunde > i.wp, .sp-legende i.wp { background: var(--bk-kalt); }
+  .sp-stunde > i.sp-pfeil {
+    left: 50%; right: auto; width: 0; height: 0; margin: 0 0 3px -5px; border: 5px solid transparent; border-bottom: 0;
+    border-top: 7px solid var(--hn-text); border-radius: 0; background: none;
+  }
+  .sp-gleichstand { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--hn-text); pointer-events: none; }
+  .sp-achse { display: flex; gap: 2px; height: 18px; margin-top: 4px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); font-variant-numeric: tabular-nums; }
+  .sp-achse > span { flex: 1 1 0; width: 0; white-space: nowrap; }
+  .sp-legende { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
+  .sp-legende > span { display: inline-flex; align-items: center; gap: 6px; }
+  .sp-legende i { width: 10px; height: 10px; border-radius: var(--hn-radius-klein); background: var(--hn-gedaempft); }
+  .sp-legende i.sp-linie { width: 14px; height: 0; border-top: 2px dashed var(--hn-text); border-radius: 0; background: none; }
+  .sp-hinweis {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px;
+    border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-size: var(--hn-schrift-14);
+  }
+  .sp-hinweis > span { flex: 1 1 220px; }
+  .sp-hinweis > .zp-taste { background: var(--hn-karte); }
+  .sp-zeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; border-top: 1px solid var(--hn-linie); font-size: var(--hn-schrift-14); }
+  .sp-zeile + .sp-zeile { margin-top: -8px; }
+  .sp-zeile > b { text-align: right; text-wrap: balance; font-variant-numeric: tabular-nums; }
+
   /* „Im Blick“ in der Anordnung: „+ Kennwert“ im Kopf, Pfeile und Entfernen im Rahmen jeder Kachel, die Auswahl als Liste. */
   .befund-plus {
     flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
