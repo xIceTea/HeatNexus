@@ -37,7 +37,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Oberfläche**
 - Wartung: Die Karte „Zu tun“ nennt fällige Pflege, Meldungen und knappen Vorrat mit Taste.
 - Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
-- Steuerung: Am Heizkreis lässt sich die Temperatur dauerhaft um bis zu 3 K anheben oder absenken.
+- Steuerung: Am Heizkreis lässt sich die Temperatur dauerhaft um bis zu 3 K verschieben.
 - Übersicht: Die Karte „Meldungen“ zeigt nur Anliegendes; der Verlauf steht in der Wartung.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 
