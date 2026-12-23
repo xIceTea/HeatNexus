@@ -120,6 +120,39 @@ export const EINSTELLUNGEN = `
     .es-wahl .eng { display: block; }
   }
 
+  /* Neues: Punkt an Menü, Bereich und Einstellung, Zeile „HeatNexus“. */
+  .neu-punkt {
+    display: inline-block; flex: none; box-sizing: border-box; width: 10px; height: 10px; vertical-align: middle;
+    border: 1px solid var(--hn-neu-rand); border-radius: var(--hn-radius-kreis); background: var(--hn-neu);
+  }
+  .neu-punkt.update { border-color: transparent; background: var(--hn-gut); }
+  .neu-punkt[hidden] { display: none; }
+  .werkzeuge > .menue-taste { position: relative; }
+  .menue-taste > .neu-punkt { position: absolute; top: 8px; right: 9px; }
+  .werkzeugliste .neu-punkt { margin: 0 4px 0 auto; }
+  .es-name > .neu-punkt, .es-kartenkopf .neu-punkt { margin-left: 8px; }
+  .neu-wort {
+    display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 1px 10px 1px 7px;
+    border-radius: var(--hn-radius-pille); background: color-mix(in srgb, var(--hn-neu) 18%, transparent); font-size: var(--hn-schrift-12); font-weight: 600;
+  }
+  .neu-wort .neu-punkt { width: 8px; height: 8px; }
+  .es-fassung .es-kurz { display: flex; flex: none; margin-left: auto; align-items: center; justify-content: flex-end; gap: 8px; overflow-wrap: normal; }
+  .es-fassung .es-text > *, .erster-start summary .es-text > * { display: block; }
+  div.es-fassung { cursor: default; }
+  div.es-fassung:hover { background: none; }
+
+  /* Karte „Erster Start“ über der Übersicht. */
+  .karte.erster-start { display: block; margin: 16px 16px 0; container: erster-start / inline-size; }
+  .erster-start-block + .erster-start-block { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--hn-linie); }
+  .erster-start-name { margin: 0; font-size: var(--hn-schrift-14); font-weight: 600; text-transform: none; letter-spacing: 0; opacity: 1; color: inherit; }
+  .erster-start-fragen { display: grid; gap: 0 32px; }
+  .erster-start-fragen > .es-zeile { align-content: start; border-top: 0; }
+  .erster-start > .es-klappliste { margin-top: 8px; }
+  .erster-start > .es-speichertasten { justify-content: flex-end; margin-top: 10px; }
+  @container erster-start (min-width: 760px) {
+    .erster-start-fragen:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
   /* Mehrfachwahl. */
   .es-haken { display: flex; flex-direction: column; }
   .es-hakenzeile { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: var(--hn-schrift-14); cursor: pointer; overflow-wrap: anywhere; }

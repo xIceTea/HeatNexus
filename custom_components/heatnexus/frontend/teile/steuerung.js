@@ -519,10 +519,11 @@ export const SteuerungMixin = (Basis) =>
     let angenommen = null;
     const senden = async () => {
       warteschlange = null;
-      const wert = Number(feld.value);
+      // Ein geleertes Feld und ein einzelnes „−“ liefern "", und `Number("")` wäre 0.
+      const wert = feld.value === "" ? NaN : Number(feld.value);
       if (!Number.isFinite(wert)) return;
-      angenommen = { wert, seit: Date.now() };
-      await this._uebertragen(
+      const gesendet = (angenommen = { wert, seit: Date.now() });
+      const uebertragen = await this._uebertragen(
         rueckmeldung,
         () => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }),
         () => {
@@ -531,6 +532,11 @@ export const SteuerungMixin = (Basis) =>
         },
         entity
       );
+      // Nach einer Ablehnung steht wieder der Wert der Anlage da, nicht die Eingabe.
+      if (!uebertragen && angenommen === gesendet) {
+        angenommen = null;
+        this._aktualisieren();
+      }
     };
     const anstossen = () => {
       if (warteschlange) this._zeitgeberLoesen(warteschlange);
@@ -542,6 +548,8 @@ export const SteuerungMixin = (Basis) =>
       if (warteschlange) this._zeitgeberLoesen(warteschlange);
       senden();
     });
+    // Ein leer verlassenes Feld zeigt gleich wieder den Wert der Anlage.
+    feld.addEventListener("blur", () => this._aktualisieren());
 
     this._bindungen.push(() => {
       const zustand = this._zustand(entity);
@@ -561,7 +569,7 @@ export const SteuerungMixin = (Basis) =>
       }
       // Weder während des Tippens noch während einer laufenden Übertragung
       // überschreiben – sonst springt der Wert unter den Fingern zurück.
-      if (document.activeElement !== feld && !warteschlange && !angenommen) {
+      if (this.shadowRoot.activeElement !== feld && !warteschlange && !angenommen) {
         feld.value = zustand.state;
       }
     });
