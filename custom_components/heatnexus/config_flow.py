@@ -25,7 +25,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import section
+from homeassistant.data_entry_flow import UnknownFlow, section
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.selector import (
@@ -290,7 +290,23 @@ def _erreichbar(entry: ConfigEntry, host: str) -> bool:
     return coordinator is None or bool(coordinator.last_update_success)
 
 
-class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
+class _Abbrechbar:
+    """Ein Ablauf, der nichts mehr speichert, wenn er während einer Prüfung geschlossen wurde."""
+
+    _beendet = False
+
+    @callback
+    def async_remove(self) -> None:
+        """Home Assistant hat den Ablauf beendet."""
+        self._beendet = True
+
+    def _noch_offen(self) -> None:
+        """Vor dem Schreiben: Ein geschlossener Ablauf endet hier."""
+        if self._beendet:
+            raise UnknownFlow
+
+
+class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
     """Fragt Adresse und Zugang, zeigt die Wahl aus der Erkennung und legt den Eintrag an."""
 
     VERSION = 2
@@ -395,6 +411,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                     antworten[zugang] = await _verbindung_pruefen(host, zugang[1], benutzer)
                 struktur, fehler = antworten[zugang]
                 self._umzug_geantwortet = self._umzug_geantwortet or not fehler
+                self._noch_offen()
                 if not fehler and await _dieselbe_steuerung(
                     self.hass, entry, system[CONF_HOST], struktur or []
                 ):
@@ -585,6 +602,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             _, fehler = await _verbindung_pruefen(
                 host, user_input[CONF_PASSWORD], benutzer, port_von(system)
             )
+            self._noch_offen()
             if fehler:
                 errors["base"] = fehler
             else:
@@ -648,6 +666,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason="unveraendert")
             if not fehler:
                 fehler = await self._neue_adresse_pruefen(entry, zugang, neu_host, port, benutzer)
+                self._noch_offen()
             if fehler:
                 errors["base"] = fehler
             else:
@@ -787,7 +806,7 @@ def _steuerung_auswahl(systeme: list[dict[str, Any]]) -> vol.Schema:
     )
 
 
-class WindhagerOptionsFlow(OptionsFlow):
+class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
     """Umfang je Anlage und Abfrageintervall nachträglich ändern."""
 
     def __init__(self) -> None:
@@ -853,6 +872,7 @@ class WindhagerOptionsFlow(OptionsFlow):
                 struktur, fehler = await _verbindung_pruefen(
                     host, user_input[CONF_PASSWORD], benutzer, port
                 )
+                self._noch_offen()
                 vorhanden = _eintrag_der_steuerung(
                     self.hass.config_entries.async_entries(DOMAIN), anlagenkennung(struktur or [])
                 )

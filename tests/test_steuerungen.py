@@ -413,6 +413,36 @@ async def test_nach_einem_umzug_meldet_das_entfernen_die_fehlende_steuerung(hass
     assert _hosts(eintrag) == ["192.0.2.30", B] and verwaltung.konfig("hk-a") is not None
 
 
+@pytest.mark.parametrize("schritt", ["reconfigure", "reauth", "steuerung_neu"])
+async def test_ein_beendeter_ablauf_speichert_nicht(hass, anlage, schritt):
+    """Abbrechen, während die Steuerung noch geprüft wird."""
+    from homeassistant.data_entry_flow import UnknownFlow
+
+    eintrag, _ = anlage
+    _ohne_kennung(hass, eintrag)
+    vorher = dict(eintrag.data)
+    ablaeufe, eingabe = hass.config_entries.flow, {"host": "192.0.2.30", "password": "neu"}
+    if schritt == "reconfigure":
+        ablauf = await eintrag.start_reconfigure_flow(hass)
+        eingabe["anlage"] = A
+    elif schritt == "reauth":
+        ablauf = await eintrag.start_reauth_flow(hass)
+        eingabe["host"] = A
+    else:
+        ablaeufe = hass.config_entries.options
+        ablauf = await ablaeufe.async_init(eintrag.entry_id)
+        await ablaeufe.async_configure(ablauf["flow_id"], {"next_step_id": schritt})
+
+    async def abbrechen(*_args, **_angaben):
+        ablaeufe.async_abort(ablauf["flow_id"])
+        return [{"nodeId": 1, "neuronId": "snc" if schritt == "steuerung_neu" else ""}]
+
+    with patch(PRUEFUNG, abbrechen), pytest.raises(UnknownFlow):
+        await ablaeufe.async_configure(ablauf["flow_id"], eingabe)
+
+    assert dict(eintrag.data) == vorher
+
+
 async def test_ein_gescheiterter_eintrag_laedt_nach_dem_entfernen_neu(hass, anlage):
     from homeassistant.config_entries import ConfigEntryState
 
