@@ -1,9 +1,9 @@
 /**
  * Meldungsliste des Bediengeräts.
  *
- * Die Übersicht zeigt anliegende Einträge als Kachel, mit der Taste, die das
- * Bediengerät dafür anbietet. Die Karte „Meldungen“ der Wartung zählt je Störung
- * und öffnet die ganze Liste als Fenster. Was erlaubt ist, entscheidet der Server.
+ * Die Übersicht zeigt die ganze Liste, Anliegendes oben als Kachel mit der Taste,
+ * die das Bediengerät dafür anbietet. Die Karte „Meldungen“ der Wartung zählt je
+ * Störung und öffnet dieselbe Liste als Fenster. Was erlaubt ist, entscheidet der Server.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
@@ -70,24 +70,18 @@ export const StoerspeicherMixin = (Basis) =>
       });
     }
 
-    /** Übersicht: anliegende Einträge als Kacheln, darunter der Weg zu allen Meldungen. */
-    _stoerspeicherAnliegend(karte, anlage) {
-      const entity = anlage.stoerspeicher;
-      const kacheln = document.createElement("div");
-      kacheln.className = "stoerspeicher-kacheln";
-      const weg = this._stoerspeicherSprung("", () => (this._wartungZeigtMeldungen(anlage) ? this._zurWartungMeldungen(anlage) : this._stoerspeicherFenster(anlage)));
-      karte.append(kacheln, weg);
+    /** Übersicht: die ganze Meldungsliste, Anliegendes oben als Kacheln. */
+    _stoerspeicherUebersicht(karte, entity) {
+      if (!entity) return;
+      const inhalt = document.createElement("div");
+      karte.appendChild(inhalt);
       let stand = null;
       this._bindungen.push(() => {
-        const dort = this._wartungZeigtMeldungen(anlage);
-        weg.hidden = !entity && !(dort && this._meldungszahl(anlage));
-        weg.textContent = this._t(dort ? "Alle Meldungen in der Wartung" : "Meldungsliste öffnen");
-        this._stoerspeicherFensterNeu();
-        const eintraege = this._stoerspeicherEintraege(entity).filter((eintrag) => eintrag.aktiv);
+        const eintraege = this._stoerspeicherEintraege(entity);
         const neu = JSON.stringify(eintraege);
         if (neu === stand) return;
         stand = neu;
-        kacheln.replaceChildren(...eintraege.map((eintrag) => this._stoerspeicherKachel(eintrag, entity)));
+        inhalt.replaceChildren(...this._stoerspeicherListe(eintraege, entity));
       });
     }
 
@@ -98,24 +92,6 @@ export const StoerspeicherMixin = (Basis) =>
       taste.textContent = text;
       taste.addEventListener("click", beiKlick);
       return taste;
-    }
-
-    /** Ob der Nutzer weder den Reiter „Wartung“ noch dort die Karte „Meldungen“ ausgeblendet hat. */
-    _wartungZeigtMeldungen(anlage) {
-      const karten = ((this._anordnung || {}).wartung || {}).versteckt || [];
-      return !this._reiterVersteckt().has("wartung") && !karten.includes(`${this._kartenVorwahl(anlage)}meldungsliste`);
-    }
-
-    /** Die Wartung öffnen und dort zur Karte „Meldungen“ dieser Anlage rollen. */
-    _zurWartungMeldungen(anlage) {
-      this._reiter = "wartung";
-      this._gebaut = false;
-      this._zeichnen();
-      const karte = [...this.shadowRoot.querySelectorAll(".meldungen-karte")].find((k) => k.dataset.anlage === anlage.id);
-      if (!karte) return;
-      if (karte.scrollIntoView) karte.scrollIntoView({ block: "center" });
-      const taste = karte.querySelector(".befund-sprung");
-      if (taste) taste.focus({ preventScroll: true });
     }
 
     /** Fenster „Meldungsliste“: alle Einträge wie am Bediengerät, Anliegendes oben. */
