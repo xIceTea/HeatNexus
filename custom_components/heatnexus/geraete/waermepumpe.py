@@ -93,6 +93,20 @@ ENTITAETEN: list[dict] = []
 # Was der Befund für den Gütegrad liest; Phase 4 und 7 sind Heizbetrieb. Es gibt Tageszähler und
 # den COP des Tages. Die Wärmemenge Warmwasser heute steigt in 0,1 kWh, also in jedem Takt.
 BEFUND = {
+    # Was bei einer Störung festgehalten wird, siehe `befund/momentaufnahme.py`.
+    "momentaufnahme": (
+        "/50/6/0",
+        "/50/26/0",
+        "/52/15/0",
+        "/52/16/0",
+        "/52/12/0",
+        "/52/13/0",
+        "/52/14/0",
+        "/52/72/0",
+        "/51/37/0",
+        "/52/50/0",
+        "/52/56/0",
+    ),
     "waermepumpe": {
         "vorlauf": "/52/15/0",
         "phase": "/50/6/0",
@@ -106,5 +120,5 @@ BEFUND = {
         "volumenstrom": "/52/72/0",
         "volumenstrom_min": "/51/37/0",
         "starts_je_stunde": 3,
-    }
+    },
 }

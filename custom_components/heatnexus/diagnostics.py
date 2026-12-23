@@ -18,6 +18,7 @@ from .abruflage import rechnung_der_anlage
 from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
+from .befund.laufzeit import momentaufnahmen
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import laufzeitdaten
@@ -92,7 +93,12 @@ async def async_get_config_entry_diagnostics(
     anlagen = {}
     nummer_je_host: dict[str, str] = {}
     for nummer, (host, coordinator) in enumerate(eintrag["coordinators"].items(), start=1):
-        anlagen[f"anlage_{nummer}"] = {**_anlage(coordinator), **await _nachgefragt(coordinator)}
+        anlagen[f"anlage_{nummer}"] = {
+            **_anlage(coordinator),
+            **await _nachgefragt(coordinator),
+            # Werte des Kessels bei den letzten Störungen, je Knoten.
+            "momentaufnahmen": momentaufnahmen(hass, coordinator),
+        }
         nummer_je_host[host] = f"anlage_{nummer}"
 
     optionen = async_redact_data(dict(entry.options), ZU_SCHWAERZEN)

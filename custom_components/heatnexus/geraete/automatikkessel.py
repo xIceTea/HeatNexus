@@ -147,6 +147,21 @@ ENTITAETEN: list[dict] = [
 # Was der Befund je Geräteklasse auswertet. Der LogWIN zählt keine Pflege; seine Anleitung
 # nennt wöchentlich und jährlich. Er wertet keine Leistung aus und zählt Anheizvorgänge.
 BEFUND = {
+    # Was bei einer Störung festgehalten wird, siehe `befund/momentaufnahme.py`.
+    "momentaufnahme": (
+        "/2/1/0",
+        "/2/59/0",
+        "/0/7/0",
+        "/1/7/0",
+        "/0/11/0",
+        "/0/45/0",
+        "/0/42/0",
+        "/23/88/0",
+        "/23/89/0",
+        "/46/65/0",
+        "/20/112/0",
+        "/2/81/0",
+    ),
     "kalenderpflege": {
         "2009": (
             {"art": "asche", "weise": "kalender", "intervall_tage": 7},

@@ -19,6 +19,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Logbuch nennt Einstellungen, die an der Anlage oder in der App geändert wurden.
 - Auswertung: Eine Liste zeigt diese Änderungen mit altem und neuem Wert.
 - Neue Software eines Moduls steht im Logbuch und in der Auswertung.
+- Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
 - „Brennstoffenergie“ zählt den Verbrauch in kWh für das Energie-Dashboard.
 - „Brennstoff reicht bis“ rechnet im Herbst den kommenden Winter mit ein.
 - „Vorrat im Lager“ zeigt eine Spanne für kaltes und mildes Wetter.

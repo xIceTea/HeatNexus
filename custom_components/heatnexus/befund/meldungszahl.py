@@ -20,7 +20,7 @@ ZEITRAUM = timedelta(days=365)
 VERBINDUNG = {("A", 187), ("E", 387)}
 
 
-def _aus_speicher(eintraege: list[dict[str, Any]]) -> list[tuple[str, str, str, int, int]]:
+def aus_speicher(eintraege: list[dict[str, Any]]) -> list[tuple[str, str, str, int, int]]:
     """Tag, Uhrzeit, Art, Code und Knoten je Störung; Einträge ohne lesbare Zeit fehlen."""
     gefunden = []
     for e in eintraege:
@@ -61,7 +61,7 @@ def messen(coordinator: Any, archiv: Any, kessel: list[str], zeit: datetime) -> 
     """Neue Störungen ins Archiv; wahr, wenn sich etwas geändert hat."""
     speicher = (coordinator.data or {}).get("stoerspeicher")
     if speicher is not None:
-        neue = _aus_speicher(speicher)
+        neue = aus_speicher(speicher)
         vorher = {}
     elif getattr(coordinator.client, "stoerspeicher_vorhanden", None) is False:
         vorher = dict(archiv.alarmcodes)
