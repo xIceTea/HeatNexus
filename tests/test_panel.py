@@ -1532,7 +1532,7 @@ def test_hilfe_nennt_warmwasser_nur_mit_einem_wert_ausserhalb_des_schaubilds():
 def test_hilfe_erklaert_ansicht_bearbeiten_und_darstellung(panel, kessel_und_heizkreis):
     """Beide stehen im Werkzeugmenü jeder Anlage; die Suche muss sie finden."""
     daten = panel.anlage_daten(kessel_und_heizkreis)
-    texte = {e["titel"]: e["text"] for e in daten["hilfe_liste"]}
+    texte = {e["titel"]: e["hilfe"] for e in daten["hilfe_liste"]}
     assert "Spalten" in texte["Anordnung"]
     assert "Farbsatz" in texte["Darstellung"]
 
@@ -1542,7 +1542,19 @@ def test_hilfe_liste_ist_sortiert_und_ohne_dubletten(panel, kessel_und_heizkreis
     titel = [e["titel"] for e in daten["hilfe_liste"]]
     assert titel == sorted(titel)
     assert len(titel) == len(set(titel))
-    assert all(set(e) == {"titel", "text"} for e in daten["hilfe_liste"])
+    assert all(set(e) == {"titel", "hilfe", "suchwoerter"} for e in daten["hilfe_liste"])
+
+
+def test_der_reiter_hilfe_spricht_die_sprache_der_anlage(panel, kessel_und_heizkreis):
+    """Titel, Erklärung und Suchwörter laufen durch das Wörterbuch."""
+    from custom_components.heatnexus import texte
+
+    deutsch = panel.anlage_daten(kessel_und_heizkreis)["hilfe_liste"]
+    fremd = texte.uebersetze_baum(deutsch, texte.Woerterbuch("en"))
+    assert deutsch
+    assert [
+        e["titel"] for e, f in zip(deutsch, fremd, strict=True) if e["hilfe"] == f["hilfe"]
+    ] == []
 
 
 def test_hilfe_liste_bleibt_leer_statt_zu_scheitern(panel):
