@@ -71,6 +71,7 @@ def test_clean_host(formulare, eingabe, erwartet):
         # Ein Port im Adressfeld gilt, solange das Feld „Port“ auf 80 steht.
         ({"host": "192.0.2.10:8080", "port": 80}, ("192.0.2.10", 8080, "")),
         ({"host": "192.0.2.10:8080", "port": 9000}, ("192.0.2.10", 9000, "")),
+        ({"host": "192.0.2.10", "anschluss": {"port": 8080}}, ("192.0.2.10", 8080, "")),
         ({"host": "192.0.2.10", "port": 0}, ("", 0, "ungueltiger_port")),
         ({"host": "192.0.2.10", "port": 65536}, ("", 0, "ungueltiger_port")),
         ({"host": ""}, ("", 0, "ungueltige_adresse")),
@@ -258,7 +259,7 @@ async def test_die_vorlagen_werden_ausserhalb_der_ereignisschleife_gelesen(flow,
         config_entries=SimpleNamespace(async_entries=lambda _domain: []),
     )
     monkeypatch.setattr(
-        type(optionen), "config_entry", property(lambda _self: SimpleNamespace(options={}))
+        type(optionen), "config_entry", property(lambda _self: SimpleNamespace(data={}, options={}))
     )
 
     ergebnis = await optionen.async_step_allgemein()
@@ -309,7 +310,7 @@ async def test_der_dialog_bietet_beide_sprachen_an(flow, monkeypatch):
 
     from custom_components.heatnexus.const import CONF_SPRACHE, CONF_SPRACHE_ANLAGE
 
-    eigener = SimpleNamespace(entry_id="a", options={CONF_SPRACHE: "auto"})
+    eigener = SimpleNamespace(entry_id="a", data={}, options={CONF_SPRACHE: "auto"})
     optionen, _ = _sprachdialog(flow, monkeypatch, eigener)
 
     ergebnis = await optionen.async_step_allgemein()
@@ -333,11 +334,11 @@ async def test_speichern_setzt_die_gemeinsame_sprache_in_jedem_eintrag(flow, mon
         CONF_UPDATE_INTERVAL,
     )
 
-    eigener = SimpleNamespace(entry_id="a", options={CONF_SPRACHE: "de"})
+    eigener = SimpleNamespace(entry_id="a", data={}, options={CONF_SPRACHE: "de"})
     zweiter = SimpleNamespace(
         entry_id="b", options={CONF_SPRACHE: "de", CONF_SPRACHE_ANLAGE: "nl", "x": 1}
     )
-    dritter = SimpleNamespace(entry_id="c", options={CONF_SPRACHE: "en"})
+    dritter = SimpleNamespace(entry_id="c", data={}, options={CONF_SPRACHE: "en"})
     optionen, geschrieben = _sprachdialog(flow, monkeypatch, eigener, zweiter, dritter)
 
     ergebnis = await optionen.async_step_allgemein(
@@ -363,7 +364,7 @@ def test_die_umstellung_beim_start_schreibt_jeden_eintrag(monkeypatch):
     from custom_components.heatnexus.const import CONF_SPRACHE, CONF_SPRACHE_ANLAGE
 
     eintraege = [
-        SimpleNamespace(entry_id=kennung, options={CONF_SPRACHE: sprache})
+        SimpleNamespace(entry_id=kennung, data={}, options={CONF_SPRACHE: sprache})
         for kennung, sprache in (("a", "de"), ("b", "nl"), ("c", "en"))
     ]
     aufrufe: list[str] = []
@@ -395,8 +396,8 @@ def test_die_umstellung_beim_start_haelt_deutsch_ohne_wahl():
     from custom_components.heatnexus.const import CONF_SPRACHE, CONF_SPRACHE_ANLAGE
 
     eintraege = [
-        SimpleNamespace(entry_id="a", options={}),
-        SimpleNamespace(entry_id="b", options={CONF_SPRACHE: "auto"}),
+        SimpleNamespace(entry_id="a", data={}, options={}),
+        SimpleNamespace(entry_id="b", data={}, options={CONF_SPRACHE: "auto"}),
     ]
 
     def aktualisieren(eintrag, *, options):
@@ -420,7 +421,7 @@ def test_der_dialog_nennt_die_werte_die_nur_der_bus_hergibt(flow, monkeypatch):
     from types import SimpleNamespace
 
     optionen = flow.WindhagerOptionsFlow()
-    koordinator = SimpleNamespace(client=SimpleNamespace(devices=[{"fct_type": 9}]))
+    koordinator = SimpleNamespace(data={}, client=SimpleNamespace(devices=[{"fct_type": 9}]))
     monkeypatch.setattr(
         type(optionen),
         "config_entry",
@@ -460,7 +461,7 @@ async def test_der_hinweis_auf_den_bus_steht_in_der_sprache_des_nutzers(
     """Home Assistant übersetzt keinen Platzhalter; den Satz trägt ein eigener Schritt."""
     from types import SimpleNamespace
 
-    koordinator = SimpleNamespace(client=SimpleNamespace(devices=[{"fct_type": fct_type}]))
+    koordinator = SimpleNamespace(data={}, client=SimpleNamespace(devices=[{"fct_type": fct_type}]))
     eintrag = SimpleNamespace(
         options={}, data={"systems": [{"host": A}]}, runtime_data={"coordinators": {A: koordinator}}
     )
@@ -685,10 +686,11 @@ def _optionen_mit(flow, monkeypatch, systeme, geschrieben):
     )
     optionen = flow.WindhagerOptionsFlow()
     optionen.hass = SimpleNamespace(
+        data={},
         config_entries=SimpleNamespace(
             async_entries=lambda _domain: [],
             async_update_entry=lambda _e, **felder: geschrieben.update(felder),
-        )
+        ),
     )
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
     monkeypatch.setattr(
@@ -697,7 +699,7 @@ def _optionen_mit(flow, monkeypatch, systeme, geschrieben):
         lambda _self, *, reason, description_placeholders=None: {"type": "abort", "reason": reason},
     )
     # Ohne laufendes Home Assistant gibt es keine Ablage zum Aufräumen.
-    monkeypatch.setattr(flow.steuerungen, "_reste_entfernen", AsyncMock())
+    monkeypatch.setattr(flow.steuerungen, "reste_beiseitelegen", AsyncMock())
     return optionen
 
 
@@ -852,7 +854,7 @@ async def test_eine_steuerung_hinter_einer_weiterleitung_kommt_mit_port_dazu(flo
 
     monkeypatch.setattr(flow, "validate_connection", verbinden)
     await optionen.async_step_steuerung_neu(
-        {"label": "Werkstatt", "host": C, "port": 8080, "password": "x"}
+        {"label": "Werkstatt", "host": C, "password": "x", "anschluss": {"port": 8080}}
     )
 
     assert gefragt == [(C, 8080)]

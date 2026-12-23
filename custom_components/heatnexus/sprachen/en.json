@@ -1714,6 +1714,7 @@
   "Kein Restwert gemeldet": "No remaining time reported",
   "Datum der letzten Pflege fehlt": "The date of the last care is missing",
   "Datum fehlt": "Date missing",
+  "Datum fehlt: {name}": "Date missing: {name}",
   "kälter": "colder",
   "wärmer": "warmer",
   "Raum am Morgen minus Absenkziel": "Room in the morning minus setback target",
@@ -1734,7 +1735,6 @@
   "reicht bis {datum}": "lasts until {datum}",
   "seit {datum} verbraucht": "used since {datum}",
   "Alle Heizkreise": "All heating circuits",
-  "{n} von {m} mit Ergebnis": "{n} of {m} with a result",
   "Gemessene Heizgrenze": "Measured heating limit",
   "Nachtabsenkung": "Night setback",
   "Vorlauf unter Soll": "Flow below setpoint",
@@ -2037,8 +2037,6 @@
   "{geraet}, {ebene}. Die Änderung steht danach im Logbuch.": "{geraet}, {ebene}. The change is then recorded in the logbook.",
   "Stand {zeit}": "As of {zeit}",
   "Weiter": "Next",
-  "Kleiner": "Smaller",
-  "Größer": "Larger",
   "{min} bis {max} in Schritten von {schritt}": "{min} to {max} in steps of {schritt}",
   "bisher": "previous",
   "neu": "new",
@@ -2440,5 +2438,10 @@
   "Der Vorschlag konnte nicht ausgeblendet werden.": "The suggestion could not be hidden.",
   "Alle als gelesen markieren": "Mark all as read",
   "Vorlage öffnen": "Open template",
-  "Fertiges Dashboard zum Einfügen in Home Assistant.": "Ready-made dashboard to paste into Home Assistant."
+  "Fertiges Dashboard zum Einfügen in Home Assistant.": "Ready-made dashboard to paste into Home Assistant.",
+  "Strom und Heizkosten": "Electricity and heating costs",
+  "{n} Kennwert noch ohne Ergebnis": "{n} value without a result yet",
+  "{n} Kennwerte noch ohne Ergebnis": "{n} values without a result yet",
+  "Anderer Port": "Different port",
+  "Wunschtemperatur": "Target temperature"
 }

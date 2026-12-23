@@ -416,8 +416,8 @@ export const BefundMixin = (Basis) =>
       const preise = this._spKarten(anlage);
       if (!gruppen.length) return preise;
       return [
-        { id: "befund-lage", titel: "Auswertung", knoten: this._befundKarte(stand.lage, gruppen), breite: 2, voll: true },
         ...preise,
+        { id: "befund-lage", titel: "Auswertung", knoten: this._befundKarte(stand.lage, gruppen), breite: 2, voll: true },
         { id: "befund-aenderungen", titel: "An der Anlage geändert", knoten: this._aenderungskarte(anlage), breite: 2 },
       ];
     }
@@ -428,7 +428,7 @@ export const BefundMixin = (Basis) =>
       return karte;
     }
 
-    /** Die Karte „Auswertung“: im Kopf „Daten seit“ und die Zählung, darunter je Gruppe ihre Kacheln. */
+    /** Die Karte „Auswertung“: im Kopf „Daten seit“, darunter je Gruppe die Kacheln mit Ergebnis, zuletzt eingeklappt die übrigen. */
     _befundKarte(lage, gruppen) {
       const karte = this._karte(this._t("Auswertung"), this._t(HILFE_BEOBACHTUNG));
       karte.classList.add("befund-karte", "mit-seit");
@@ -440,25 +440,59 @@ export const BefundMixin = (Basis) =>
       const alle = this._befundErgebnisZuerst(this._befundGemeinsam(gruppen, versteckt));
       const sichtbar = alle.filter((gruppe) => !versteckt.has(gruppe.kennung));
       const stellen = sichtbar.flatMap((gruppe) => gruppe.stellen);
-      const mitErgebnis = this._tMit("{n} von {m} mit Ergebnis", { n: stellen.filter((s) => !this._befundLeer(s.b)).length, m: stellen.length });
-      kopf.insertBefore(knoten("span", "befund-seit", stellen.length ? `${seit} · ${mitErgebnis}` : seit), hilfe);
+      kopf.insertBefore(knoten("span", "befund-seit", seit), hilfe);
       const kopfzahl = this._befundKopfzahl(stellen);
       if (kopfzahl) kopf.insertBefore(kopfzahl, hilfe);
       const gezeigt = this._anordnen ? alle : sichtbar;
       if (this._anordnen) kopf.insertBefore(this._befundAlleBreit(gezeigt.flatMap((gruppe) => gruppe.stellen)), hilfe);
       const band = this._befundBand(sichtbar);
       if (band) karte.appendChild(band);
-      // Jede Gruppe ist ein Feld des Rasters; auf breitem Bildschirm stehen sie nebeneinander.
-      const raster = knoten("div", "befund-gruppen");
-      gezeigt.forEach((gruppe) => {
-        const feld = knoten("div", gruppe.art === "verweis" ? "befund-gruppe befund-ganz" : "befund-gruppe");
-        feld.classList.toggle("versteckt", versteckt.has(gruppe.kennung));
-        feld.append(...this._befundGruppenteile(gruppe, versteckt.has(gruppe.kennung), { breite: true }));
-        raster.appendChild(feld);
-      });
+      // Beim Anordnen steht jede Kachel an ihrem Platz, sonst die ohne Ergebnis gesammelt am Ende.
+      const teil = (passt) => gezeigt.map((gruppe) => ({ ...gruppe, stellen: gruppe.stellen.filter(passt) })).filter((gruppe) => gruppe.stellen.length);
+      const zeigt = (s) => this._anordnen || this._befundZeigtEtwas(s.b);
+      const raster = this._befundRaster([...teil(zeigt), ...gezeigt.filter((gruppe) => gruppe.art === "verweis")], versteckt);
+      const ohne = teil((s) => !zeigt(s));
+      if (ohne.length) {
+        if (raster.children.length) karte.appendChild(raster);
+        karte.appendChild(this._befundOhneErgebnis(ohne, versteckt, !stellen.some(zeigt)));
+        return karte;
+      }
       if (!raster.children.length) raster.appendChild(knoten("div", "befund-leise", this._t("Alle Gruppen sind ausgeblendet. Unter „Anordnung“ lassen sie sich wieder einblenden.")));
       karte.appendChild(raster);
       return karte;
+    }
+
+    /** Jede Gruppe ist ein Feld; eine mit drei oder mehr Kacheln belegt zwei Spalten. */
+    _befundRaster(gruppen, versteckt) {
+      const raster = knoten("div", "befund-gruppen");
+      gruppen.forEach((gruppe) => {
+        const feld = knoten("div", gruppe.art === "verweis" ? "befund-gruppe befund-ganz" : "befund-gruppe");
+        feld.classList.toggle("versteckt", versteckt.has(gruppe.kennung));
+        feld.classList.toggle("weit", gruppe.stellen.reduce((summe, stelle) => summe + (this._befundIstBreit(stelle) ? 2 : 1), 0) > 2);
+        feld.append(...this._befundGruppenteile(gruppe, versteckt.has(gruppe.kennung), { breite: true }));
+        raster.appendChild(feld);
+      });
+      return raster;
+    }
+
+    /** Ob eine Kachel mehr zeigt als den Grund des Fehlens: ein Ergebnis oder schon die ersten Brennerläufe. */
+    _befundZeigtEtwas(b) {
+      return !this._befundLeer(b) || Boolean(this._spurLaeufe(b));
+    }
+
+    /** Die Kennwerte ohne Ergebnis, eingeklappt; offen, solange es noch gar kein Ergebnis gibt. */
+    _befundOhneErgebnis(gruppen, versteckt, offen) {
+      const zahlOhne = gruppen.reduce((summe, gruppe) => summe + gruppe.stellen.length, 0);
+      const liste = knoten("details", "es-klappliste befund-ohneliste");
+      liste.open = this._befundOhneOffen ?? offen;
+      const kopf = knoten("summary");
+      kopf.append(
+        knoten("span", null, this._tMit(zahlOhne === 1 ? "{n} Kennwert noch ohne Ergebnis" : "{n} Kennwerte noch ohne Ergebnis", { n: zahlOhne })),
+        this._symbolKnoten("mdi:chevron-down", "pfeil")
+      );
+      kopf.addEventListener("click", () => (this._befundOhneOffen = !liste.open));
+      liste.append(kopf, this._befundRaster(gruppen, versteckt));
+      return liste;
     }
 
     /** Die Gruppen der Auswertung, die der Nutzer ausgeblendet hat. */
@@ -623,7 +657,7 @@ export const BefundMixin = (Basis) =>
 
     /**
      * Die Kennwerte eines Heizkreises im Reiter Automatik: dieselben Kacheln wie in der
-     * Auswertung, dazu der Sprung dorthin.
+     * Auswertung, soweit sie ein Ergebnis haben, dazu der Sprung dorthin.
      */
     _befundKompakt(kreis) {
       if (this._befund === undefined || Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
@@ -633,6 +667,8 @@ export const BefundMixin = (Basis) =>
       const eigene = stand.abschnitte.filter((a) => a.kennung === kreis.heizkreis);
       const [gruppe] = this._befundGruppen(eigene, ["heizkreis"]);
       if (!gruppe || !gruppe.stellen.length) return null;
+      const mitErgebnis = gruppe.stellen.filter((s) => this._befundZeigtEtwas(s.b));
+      if (mitErgebnis.length) gruppe.stellen = mitErgebnis;
       const kachel = knoten("div", "automatik-wert breit befund-kompakt");
       const kopf = knoten("div", "befund-kompakt-kopf");
       const seit = stand.lage.seit ? this._tMit("Daten seit {datum}", { datum: kalenderdatumText(stand.lage.seit, this._hass, this._panelSprache()) }) : "";

@@ -22,6 +22,7 @@ import {
   uhrzeit,
 } from "./zeitprogramm.js";
 import { tagesspur } from "./zeitprogrammseite.js";
+import { zahlHuelle } from "./teile/zahlfeld.js";
 
 const OHNE = (text) => text;
 
@@ -110,11 +111,12 @@ function punktZeile(modell, nummer, { grenzen, t, neu }) {
     punkt.wert = gelesen;
     neu(false);
   });
-  wert.classList.add("zp-ze-feld", "zp-wert");
+  if (grenzen.schalt) wert.classList.add("zp-ze-feld");
+  wert.classList.add("zp-wert");
   wert.dataset.fokus = `wert:${nummer}`;
   const einheit = document.createElement("span");
   einheit.className = "zp-einheit";
-  einheit.textContent = grenzen.schalt ? "" : "°C";
+  const werte = grenzen.schalt ? [wert, einheit] : [zahlHuelle(wert, { t, name: t("Solltemperatur"), einheit: "°C" })];
   const weg = taste("✕", "zp-ze-weg", () => {
     modell.punkte.splice(nummer, 1);
     neu(true);
@@ -122,7 +124,7 @@ function punktZeile(modell, nummer, { grenzen, t, neu }) {
   weg.title = t("Schaltzeit entfernen");
   weg.setAttribute("aria-label", t("Schaltzeit entfernen"));
   weg.dataset.fokus = `weg:${nummer}`;
-  zeile.append(ab, zeit, wert, einheit, weg);
+  zeile.append(ab, zeit, ...werte, weg);
   return zeile;
 }
 
@@ -408,13 +410,7 @@ export function editorKnoten(bloecke, optionen = {}) {
     });
     wert.className = "zp-wert";
 
-    // Die Einheit hinter das Feld. Ohne sie steht im Editor eine nackte Zahl,
-    // während im Raster darunter „05:30“ und „21“ mit °C stehen – und man rechnet kurz,
-    // ob 21 nun Grad oder eine Uhrzeit ist. Beim Schaltzustand („Ein"/„Aus")
-    // gibt es nichts zu ergänzen.
-    const einheiten = document.createElement("span");
-    einheiten.className = "zp-einheit";
-    einheiten.textContent = grenzen.schalt ? "" : "°C";
+    const werte = grenzen.schalt ? wert : zahlHuelle(wert, { t, name: t("Solltemperatur"), einheit: "°C" });
 
     const weg = document.createElement("button");
     weg.type = "button";
@@ -427,7 +423,7 @@ export function editorKnoten(bloecke, optionen = {}) {
       zeichnen();
     });
 
-    zeile.append(zeit, zeitEinheit, wert, einheiten, weg);
+    zeile.append(zeit, zeitEinheit, werte, weg);
     return zeile;
   };
 

@@ -42,7 +42,8 @@ def karte() -> dict:
         "Die Balken vergleichen die Kosten",
         "Mit Kühlen heißt die Zeile anders und nennt keinen Preis je kWh",
         "Fehlende und abweichende Preise stehen als Hinweis",
-        "Die Karte steht auch ohne Karte „Strompreis“",
+        "Ohne Preisverlauf heißt die Karte „Heizkosten“",
+        "Strompreis und Heizkosten stehen in einer Karte",
         "Die Kachel nennt die Kosten von heute",
     ],
 )

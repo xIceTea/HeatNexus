@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+from unittest.mock import AsyncMock
+
 import pytest
 
 from .conftest import requires_ha
@@ -254,3 +257,52 @@ async def test_ein_wochentag_in_zwei_bloecken_wird_abgewiesen(sprache, tage):
     assert fehler.value.translation_key == "wochentag_doppelt"
     assert fehler.value.translation_placeholders == {"tage": tage}
     assert client.objekte == []
+
+
+class _Steuerung(_Client):
+    """Behält das geschriebene Programm und antwortet erst nach einer Pause."""
+
+    async def fetch_object(self, oid: str):
+        stand = dict(self.objekt)
+        await asyncio.sleep(0)
+        return stand, 200
+
+    async def write_object(self, oid: str, payload: dict) -> None:
+        await super().write_object(oid, payload)
+        await asyncio.sleep(0)
+        self.objekt = dict(payload)
+
+    async def refresh_object(self, oid: str):
+        return self.objekt["value"]
+
+
+async def test_zwei_gleichzeitige_aenderungen_bleiben_beide_im_programm():
+    entity, _ = _programm("3/61")
+    client = entity.coordinator.client = _Steuerung(entity._oid)
+    entity.coordinator.async_update_listeners = lambda: None
+    client.objekt["value"] = [
+        {"weekdays": [*WOCHENTAGE, "Sa", "Su"], "switchPoints": ALTE_PUNKTE},
+    ]
+    abends = [{"time": "18:00", "value": 19}]
+
+    await asyncio.gather(
+        entity.async_set_time_program(weekdays=WOCHENTAGE, switch_points=PUNKTE),
+        entity.async_set_time_program(weekdays=["Sa", "Su"], switch_points=abends),
+    )
+
+    je_tag = {t: b["switchPoints"] for b in client.objekt["value"] for t in b["weekdays"]}
+    assert je_tag == {**dict.fromkeys(WOCHENTAGE, PUNKTE), "Sa": abends, "Su": abends}
+
+
+async def test_nach_einer_gescheiterten_aenderung_geht_die_naechste_durch():
+    from homeassistant.exceptions import HomeAssistantError
+
+    entity, client = _programm("3/61")
+    lesen = client.fetch_object
+    client.fetch_object = AsyncMock(return_value=(None, 0))
+    with pytest.raises(HomeAssistantError):
+        await entity.async_set_time_program(switch_points=PUNKTE)
+
+    client.fetch_object = lesen
+    await entity.async_set_time_program(switch_points=PUNKTE)
+    assert len(client.objekte) == 1

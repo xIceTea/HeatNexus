@@ -118,6 +118,8 @@ export const EINSTELLUNGEN = `
   .es-fensterfeld { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
   .es-fensterfeld .es-eingabe { width: 100%; }
   .es-fensterfeld .es-eingabe[hidden], .es-fensterfeld .es-fehler[hidden] { display: none; }
+  .es-portklappe { margin-top: 14px; }
+  .es-portklappe > .es-fensterfeld { margin-top: 8px; }
   .es-fensterfeld .es-name { display: flex; align-items: center; gap: 8px; }
   .es-fensterfeld .es-segment { align-self: flex-start; }
   .es-fensterfeld.quer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }

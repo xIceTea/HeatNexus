@@ -1721,7 +1721,7 @@ def test_die_auswertung_ist_eine_karte_mit_einer_kachel_je_kennwert(durchlauf):
 
 def test_haus_und_heizkreis_bilden_eine_gruppe(durchlauf):
     """Der Name trägt das Wort „Heizkreis“ schon; die Art steht dann nicht davor."""
-    assert durchlauf["befund"]["gruppen"] == ["Heizkreis"]
+    assert durchlauf["befund"]["gruppen"] == ["Heizkreis", "Heizkreis"]
 
 
 def test_die_kachel_zeigt_zahl_stufe_und_spur(durchlauf):
@@ -1737,10 +1737,14 @@ def test_ein_kennwert_ohne_ergebnis_ist_eine_gestrichelte_kachel_mit_grund(durch
     assert befund["gruende"] == ["Braucht Räume", "Sammelt noch Tage"]
 
 
-def test_der_kopf_der_karte_zaehlt_die_kennwerte_und_nennt_den_beginn(durchlauf):
+def test_kennwerte_ohne_ergebnis_stehen_eingeklappt_am_ende(durchlauf):
+    assert durchlauf["befund"]["eingeklappt"] == ["2 Kennwerte noch ohne Ergebnis", False]
+
+
+def test_der_kopf_der_karte_nennt_den_beginn(durchlauf):
     befund = durchlauf["befund"]
     assert befund["kopfzahl"] == ""
-    assert befund["seit"] == "Daten seit 01.08.2026 · 1 von 3 mit Ergebnis"
+    assert befund["seit"] == "Daten seit 01.08.2026"
 
 
 def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
@@ -1812,10 +1816,13 @@ def test_eine_lange_reihe_fasst_die_spur_zusammen_und_das_fenster_zeigt_jeden_ta
 def test_was_an_allen_heizkreisen_gleich_fehlt_steht_einmal(durchlauf):
     """Nur der Kennwert mit demselben Grund an beiden Heizkreisen wandert in die gemeinsame Gruppe."""
     mehrere = durchlauf["befund"]["mehrere"]
-    assert mehrere["gruppen"] == ["Heizkreis A", "Heizkreis B", "Alle Heizkreise"]
+    kreise = ["Heizkreis A", "Heizkreis B"]
+    assert mehrere["gruppen"] == [*kreise, *kreise, "Alle Heizkreise"]
     assert mehrere["jeGruppe"] == [
-        ["Vorlauf unter Soll", "Nachtabsenkung"],
-        ["Vorlauf unter Soll", "Nachtabsenkung"],
+        ["Vorlauf unter Soll"],
+        ["Vorlauf unter Soll"],
+        ["Nachtabsenkung"],
+        ["Nachtabsenkung"],
         ["Wärmespeicher des Hauses"],
     ]
 
@@ -1826,7 +1833,7 @@ def test_alle_anlagen_stehen_in_einer_auswertung(durchlauf):
     assert alle["karten"] == 1
     assert alle["trenner"] == 0
     assert alle["kopfzahl"] == "1 Hinweis"
-    assert alle["seit"] == "Daten seit 15.07.2026 · 4 von 6 mit Ergebnis"
+    assert alle["seit"] == "Daten seit 15.07.2026"
     assert alle["verweise"] == 0
 
 
@@ -1836,6 +1843,7 @@ def test_unter_alle_nennt_jede_gruppe_ihre_anlage(durchlauf):
         "Anlage A Heizkreis",
         "Anlage B Heizkreis 2",
         "Anlage B Kessel PuroWIN",
+        "Anlage A Heizkreis",
     ]
 
 
@@ -1847,17 +1855,15 @@ def test_ohne_kessel_steht_der_verweis_als_gestrichelte_zeile(durchlauf):
 
 def test_die_automatik_zeigt_die_kacheln_ihres_heizkreises(durchlauf):
     kompakt = durchlauf["befund"]["automatik"]
-    assert kompakt["kacheln"] == 3
+    assert kompakt["kacheln"] == 1
     assert kompakt["optimierung"] == 0
     assert kompakt["fenster"] == "Vorlauf unter Soll"
     assert kompakt["nachKlick"] == "befund"
 
 
 def test_pflege_und_brennstoff_stehen_nicht_mehr_in_der_auswertung(durchlauf):
-    """Die Auswertung zählt nur ihre eigenen Kennwerte."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["auswertung"] == ["Vorlauf unter Soll"]
-    assert wartung["auswertungZahl"].endswith("1 von 1 mit Ergebnis")
 
 
 def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
@@ -2039,10 +2045,9 @@ def test_die_gruppen_der_auswertung_sind_felder_eines_rasters(durchlauf):
     raster = durchlauf["befundGruende"]["raster"]
     assert [feld["teile"] for feld in raster] == [
         ["befund-gruppenname", "befund-kacheln"],
-        ["befund-gruppenname", "befund-kacheln"],
         ["zp-ohne-fenster"],
     ]
-    assert [feld["ganz"] for feld in raster] == [False, False, True]
+    assert [feld["ganz"] for feld in raster] == [False, True]
     assert durchlauf["befundGruende"]["name"] == "Hebebühne"
 
 

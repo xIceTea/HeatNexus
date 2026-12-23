@@ -10,6 +10,7 @@
  */
 
 import { BESTAETIGUNG_MAX_MS, NACHFASS_PLAN, RUECKMELDUNG_MS } from "../ordnung.js";
+import { zahlHuelle } from "./zahlfeld.js";
 import { zeitpunktText } from "./zeit.js";
 
 export const BedienenMixin = (Basis) =>
@@ -122,10 +123,11 @@ export const BedienenMixin = (Basis) =>
         if (vorgabe.max != null) feld.max = vorgabe.max;
         feld.step = vorgabe.step != null ? vorgabe.step : 1;
         feld.value = vorgabe.wert != null ? vorgabe.wert : "";
-        const beschriftung = document.createElement("label");
+        const name = vorgabe.beschriftung || this._t("Wert");
+        feld.setAttribute("aria-label", name);
+        const beschriftung = document.createElement("div");
         beschriftung.className = "dialog-zahl-zeile";
-        beschriftung.append(vorgabe.beschriftung || "Wert", feld);
-        if (vorgabe.einheit) beschriftung.append((vorgabe.einheit === "°C" ? "\u202f" : " ") + vorgabe.einheit);
+        beschriftung.append(name, zahlHuelle(feld, { t: (wort) => this._t(wort), name, einheit: vorgabe.einheit || null, start: vorgabe.min }));
         eingaben.push({ feld, zeile: beschriftung });
       }
 

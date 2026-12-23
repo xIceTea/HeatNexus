@@ -59,7 +59,6 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   pruefen(!k.querySelector(".befund-breite") && !k.querySelector(".befund-allebreit"), "Breite: ohne Bearbeiten keine Tasten", null);
   pruefen(!klassen(kachel(k, "vorlauf")).includes("breit") && !kachel(k, "vorlauf").querySelector(".befund-achse"), "Breite: schmal ohne Zeitraum", null);
   pruefen(klassen(kachel(k, "laufzeit")).includes("breit"), "Breite: „Brennerläufe“ ist ab Werk breit", klassen(kachel(k, "laufzeit")));
-  pruefen(text(k.querySelector(".befund-seit")).endsWith("5 von 5 mit Ergebnis"), "Kopf: nennt die Kennwerte mit Ergebnis", text(k.querySelector(".befund-seit")));
 
   element._anordnen = true;
   const bearbeitet = karte();

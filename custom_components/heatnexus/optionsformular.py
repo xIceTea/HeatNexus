@@ -27,7 +27,8 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import abruflage, abrufwahl, hybridpreis, strompreis
+from . import abruflage, abrufwahl, hybridpreis, strompreis, strompreis_stand
+from .befund.waermepumpelauf import ziele_von as waermepumpen
 from .const import (
     CONF_AUSSENTEMPERATUR,
     CONF_DASHBOARD,
@@ -141,6 +142,16 @@ def _fuehlerfelder(options: dict[str, Any]) -> dict[Any, Any]:
     }
 
 
+def _strompreisfelder(entry: ConfigEntry, options: Mapping[str, Any]) -> dict:
+    """Der Strompreis zählt nur mit Wärmepumpe oder Hybridmanager; ein eingetragener bleibt änderbar."""
+    hosts = [system[CONF_HOST] for system in entry.data.get(CONF_SYSTEMS, [])]
+    if not strompreis.OPTIONEN.intersection(options) and not any(
+        strompreis_stand.anlage_von(koordinator(entry, host)) for host in hosts
+    ):
+        return {}
+    return strompreis.felder(options)
+
+
 def allgemein_schema(
     hass: HomeAssistant, entry: ConfigEntry, vorlagen: Mapping[str, str]
 ) -> tuple[vol.Schema, int]:
@@ -171,7 +182,7 @@ def allgemein_schema(
                     translation_key="vorlagen",
                 )
             ),
-            **strompreis.felder(options),
+            **_strompreisfelder(entry, options),
             **_fuehlerfelder(options),
             **uebersteuerung_felder(options),
             **_sprachfelder(hass, options),
@@ -276,11 +287,14 @@ def _stromtariffelder(entry: ConfigEntry, host: str, je_anlage: Mapping[str, Any
 
 
 def _stromzaehlerfeld(entry: ConfigEntry, host: str, je_anlage: Mapping[str, Any]) -> dict:
-    """Der Stromzähler der Wärmepumpe an der BioWIN Hybrid; die AeroWIN DELUXE zählt selbst."""
-    client = getattr(koordinator(entry, host), "client", None)
-    beschreibungen = getattr(client, "devices", []) or []
+    """Der Stromzähler der Wärmepumpe an der BioWIN Hybrid; die AeroWIN DELUXE zählt selbst.
+
+    Bei mehreren Wärmepumpen ließe sich sein Verbrauch keiner zuordnen.
+    """
+    coordinator = koordinator(entry, host)
+    pumpen = waermepumpen(coordinator) if coordinator else []
     gewaehlt = je_anlage.get(CONF_WP_STROMZAEHLER, "")
-    if not gewaehlt and not any(b.get("fct_type") == 7 for b in beschreibungen):
+    if not gewaehlt and [z.fct_type for z in pumpen] != [7]:
         return {}
     return {
         vol.Optional(

@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 import aiohttp
 from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -30,6 +31,7 @@ from .client import WindhagerHttpClient
 from .client.gemeinsam import ist_touch
 from .client.transport import netzadresse
 from .const import (
+    ABSCHNITT_PORT,
     ALL_LEVELS,
     AUTOMATISCH,
     COMFORT_TEMP_STANDARD,
@@ -135,12 +137,18 @@ def adresse_lesen(eingabe: Mapping[str, Any]) -> tuple[str, int, str]:
     host, im_host, fehler = clean_host(str(eingabe.get(CONF_HOST, "")))
     if fehler:
         return "", 0, fehler
-    port = int(eingabe.get(CONF_PORT, STANDARD_PORT))
+    port = int({**eingabe, **eingabe.get(ABSCHNITT_PORT, {})}.get(CONF_PORT, STANDARD_PORT))
     if im_host and port == STANDARD_PORT:
         port = im_host
     if not 1 <= port <= HOECHSTER_PORT:
         return "", 0, "ungueltiger_port"
     return host, port, ""
+
+
+def port_abschnitt(port: int = STANDARD_PORT) -> dict[vol.Marker, section]:
+    """Der Port in einem Abschnitt, zugeklappt, solange er auf 80 steht."""
+    feld = vol.Schema({vol.Required(CONF_PORT, default=port): port_feld()})
+    return {vol.Optional(ABSCHNITT_PORT): section(feld, {"collapsed": port == STANDARD_PORT})}
 
 
 def port_feld() -> NumberSelector:

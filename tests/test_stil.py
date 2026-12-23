@@ -111,7 +111,8 @@ def test_am_handy_zeigt_ein_schatten_dass_die_reiterleiste_rollt():
 def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
     """Gruppen stehen nebeneinander, sobald zwei Platz haben; unter der Mindestbreite bleibt eine Spalte."""
     regel = _regel(".befund-gruppen")
-    assert "repeat(auto-fit, minmax(min(100%, 440px), 1fr))" in regel
+    assert "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" in regel
+    assert "@container (min-width: 620px) { .befund-gruppe.weit" in STIL
     assert "grid-column: 1 / -1" in _regel(".befund-ganz")
 
 
