@@ -190,6 +190,9 @@ class WindhagerHttpClient(
 
     def _abrufplan_anlegen(self) -> None:
         """Welche Adressen der zyklische Abruf liest und warum."""
+        # Folgenummer je Adresse, ab der eine Lesung gilt; eine früher begonnene ist überholt.
+        self._folge = 0
+        self._gilt_ab: dict[str, int] = {}
         # Statisch immer gepollte OIDs (aktive Entities + Climate).
         self.poll_oids: set = set()
         # Kennungen der in HA abgeschalteten Entitäten; ihre Adressen ruhen, wenn kein interner Leser sie braucht.
