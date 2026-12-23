@@ -91,7 +91,7 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 - **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät.
 - **Störungen:** Sie erscheinen im Klartext mit Abhilfe, dazu die Meldungsliste des Bediengeräts.
 - **Überwachung:** Sensoren melden Anlagenzustand, Verbindung und Antwortzeit je Steuerung. Reparaturen nennen eine gestörte Steuerung, Anlagenteile ohne Werte und Module, deren Uhr falsch geht.
-- **Dashboard und Vorlagen:** Ein Dashboard und sieben Automations-Vorlagen entstehen aus dem, was die Anlage liefert.
+- **Dashboard und Vorlagen:** Ein Dashboard und sieben Automations-Vorlagen entstehen aus dem, was die Anlage liefert. Das Dashboard schaltest du in den Optionen ein.
 - **Sprachen:** Oberfläche, Datenpunkte und Störungstexte gibt es auf Deutsch, Englisch und Niederländisch.
 
 </details>
@@ -142,6 +142,7 @@ Diese Baureihen sind unterstützt:
 1. Unter *Einstellungen → Marketplace* nach **HeatNexus** suchen und herunterladen. Bis Home Assistant 2026.10 heißt der Katalog HACS. Mit HACS startest du Home Assistant nach dem Herunterladen neu.
 2. Unter *Einstellungen → Geräte & Dienste* die Integration **HeatNexus** hinzufügen. Meist bietet Home Assistant die Steuerung schon als gefunden an.
 3. Die Adresse der Steuerung als IP oder Hostname, den Benutzer `USER` und das Passwort eintragen, ab Werk `123`. Ist es geändert, hilft [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden). Der Port bleibt auf 80. Ein anderer gilt nur bei einer Portweiterleitung, siehe [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port).
+4. Der letzte Schritt zeigt, was HeatNexus gefunden und gewählt hat. Ändern lässt sich das später unter *Konfigurieren*.
 
 Der erste Durchlauf liest die ganze Anlage ein und dauert bis zu zwei Minuten. HeatNexus schreibt auf eine Heizungsanlage. Service- und Werksparameter sind ab Werk abgeschaltet. Du nutzt HeatNexus auf eigene Verantwortung.
 

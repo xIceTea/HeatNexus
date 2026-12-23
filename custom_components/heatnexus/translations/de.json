@@ -11,13 +11,14 @@
       "umzug_nicht_geprueft": "Die Steuerung unter {host} ließ sich nicht prüfen. Die Adresse bleibt unverändert."
     },
     "create_entry": {
-      "default": "Die Anlage ist eingerichtet. Damit die Karten im Dashboard erscheinen, die Seite einmal neu laden."
+      "default": "Die Anlage ist eingerichtet und steht unter „HeatNexus“ in der Seitenleiste."
     },
     "error": {
       "cannot_connect": "Keine Antwort von {adresse}.",
       "reserviertes_netz": "Keine Antwort von {adresse}. Die Bereiche 10.254.253.x, 10.8.x.x und 10.9.x.x nutzt die Steuerung intern; im Heimnetz dürfen sie nicht vorkommen. Bitte im Router einen anderen Adressbereich einstellen.",
       "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte die IP-Adresse eintragen.",
       "invalid_auth": "Anmeldung abgelehnt – bitte Passwort prüfen",
+      "zugang_unbekannt": "Die Steuerung hat die Anmeldung als „{zugang}“ abgelehnt. Ab Werk heißt der Zugang „USER“. Bitte Zugang und Passwort prüfen.",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "already_configured": "Diese Adresse wurde bereits eingetragen",
       "steuerung_bekannt": "Diese Steuerung ist bereits unter „{eintrag}“ eingetragen.",
@@ -27,22 +28,9 @@
     },
     "step": {
       "user": {
-        "title": "Heizungsanlage anlegen",
-        "description": "Wie soll die Anlage heißen, und aus wie vielen Steuerungen besteht sie? Jede Steuerung hat eine eigene IP-Adresse (z. B. Kesselhaus und Nebengebäude).",
+        "title": "Steuerung verbinden",
+        "description": "Adresse und Zugang sind dieselben wie für die Weboberfläche der Steuerung im Browser.",
         "data": {
-          "name": "Name der Anlage",
-          "count": "Anzahl der Steuerungen"
-        },
-        "data_description": {
-          "name": "Gilt für die ganze Anlage. Ein Ort passt besser als ein Kesselname, etwa „Keller“ oder „Scheune“. Ohne Eingabe heißt die Anlage „{vorgabe}“.",
-          "count": "Für jede Steuerung folgt ein eigener Schritt mit Adresse und Passwort."
-        }
-      },
-      "system": {
-        "title": "Steuerung {nummer} von {anzahl}",
-        "description": "Bezeichnung, IP-Adresse, Port, Zugang und Passwort.",
-        "data": {
-          "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",
           "port": "Port",
           "password": "Passwort",
@@ -50,57 +38,74 @@
         },
         "data_description": {
           "username": "Ab Werk kennt die Anlage „USER“ und „Service“. „Service“ liefert zusätzlich die Fachparameter. Ein eigener Name lässt sich eintragen.",
-          "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe heißt die Steuerung „{vorgabe}“.",
           "host": "HeatNexus fragt die Steuerung unter dieser Adresse im Heimnetz ab. Eine im Router fest vergebene Adresse bleibt nach einem Neustart gleich.",
           "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
-          "password": "Das Passwort gehört zum gewählten Zugang. HeatNexus sendet es nur an diese Steuerung."
+          "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). HeatNexus sendet das Passwort nur an diese Steuerung."
         }
       },
-      "scope": {
-        "title": "Umfang festlegen",
-        "description": "Gefunden wurde:\n\n{gefunden}\n\nWelche Bedienebenen sollen eingebunden werden? Info- und Betreiberebene sind immer dabei. Service- und Werksebene enthalten Fachparameter – falsch gesetzte Werte können den Betrieb stören. Die Wahl lässt sich später je Steuerung ändern.\n\nDanach liest HeatNexus die Anlage im Hintergrund ein. Das dauert 30 bis 120 Sekunden, weitere Entitäten erscheinen nach und nach.",
+      "fertig": {
+        "title": "Einrichtung abschließen",
+        "description": "**Steuerung:** {steuerung}\n\n**Gefunden:** {gefunden}\n\nNach der Einrichtung liest HeatNexus die Anlage im Hintergrund ein. Das dauert 30 bis 120 Sekunden. Bedienebenen, Abruf und Verbindung lassen sich später unter „Konfigurieren“ ändern.",
         "data": {
-          "levels": "Bedienebenen",
-          "enable_advanced": "Service-/Werksebene sofort aktivieren",
-          "writable_advanced": "Service-/Werksebene bedienbar machen",
-          "update_interval": "Abfrageintervall",
-          "dashboard": "Dashboard einrichten",
-          "panel": "HeatNexus-Panel",
-          "zeitwerte": "Systemuhr und Systemdatum anlegen",
-          "lon": "Werte vom LON-Bus lesen",
-          "lon_grundumfang": "Grundumfang aus dem LON-Bus ergänzen",
-          "kesselart": "Wärmeerzeuger (Schaubild)",
-          "kesselwert": "Kesselwert (Schaubild)",
-          "modulpumpe": "Pumpe am Pumpen-/Relaismodul angeschlossen"
+          "label": "Name der Steuerung",
+          "energy_pilot": "Energy Pilot aktivieren",
+          "weitere": "Weitere Steuerung hinzufügen"
         },
         "data_description": {
-          "levels": "Info: Messwerte. Betreiber: Betriebswahl, Sollwerte, Programme. Service: Heizkurve, Grenzwerte, Estrichprogramm. Werk: Verbrennungsregelung, Zündung, Antriebe.",
-          "enable_advanced": "Ohne Haken werden die Entitäten angelegt, bleiben aber deaktiviert und erzeugen keine Abfragen. An einem InfoWIN Touch kostet der Haken rund ein Drittel mehr Abfragen. Zum Nachsehen und Einstellen genügt „Service- und Werksebene öffnen“ im Panel, Reiter „Wartung“.",
-          "writable_advanced": "Ohne Haken werden diese Parameter nur angezeigt und nicht beschrieben.",
-          "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
-          "dashboard": "Legt ein Dashboard „Heizung“ in der Seitenleiste an, das sich aus den erkannten Geräten aufbaut.",
-          "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Bedienung, Zeitprogramme, Automatik, Auswertung und Wartung. Ohne Panel bleiben nur die Entitäten, der größte Teil von HeatNexus fehlt dann. Empfohlen: an.",
-          "zeitwerte": "Die Uhr der Steuerung. Ohne Haken deaktiviert angelegt; alle anderen Zeit- und Datumsfelder bleiben davon unberührt.",
-          "lon": "„Automatisch“ liest den Bus nur, wo eine Baureihe Werte allein dort führt, etwa die BioWIN. Der Bus liefert zusätzliche Werte wie Gebläsedrehzahl, Lambdasonden-Heizung und Pelletsvorrat. Bei PuroWIN und Infinity bringt er kaum etwas.",
-          "lon_grundumfang": "Holt Pumpe, Mischer und die Kernmesswerte des Kessels aus dem Bus, wenn die Anlage sie nicht als Datenpunkt führt — sonst fehlen sie im Schaubild. Doppelte Werte entstehen dabei nicht: Wo es den Datenpunkt gibt, gilt er.",
-          "kesselart": "Welches Kesselsymbol das Anlagenschaubild zeigt. Wirkt nur auf die Zeichnung – keine Entität, kein Wert ändert sich.",
-          "kesselwert": "Welcher zweite Wert am Kessel steht. Das Glutbett folgt weiterhin der Leistung – fehlt sie, richtet es sich nach der Brennkammertemperatur.",
-          "modulpumpe": "Nur mit Haken erscheint die Pumpe des Moduls im Schaubild. Das Modul meldet seine Drehzahl auch dann, wenn nichts angeklemmt ist – das Modul selbst und seine Lampen stehen unabhängig davon im Bild."
-        }
-      },
-      "energy_pilot": {
-        "title": "Energy Pilot der Wärmepumpe",
-        "description": "Mit dem Energy Pilot läuft die Wärmepumpe bevorzugt, wenn Strom günstig ist, etwa bei PV-Überschuss oder niedrigem Strompreis. Soll er an {anlage} laufen? HeatNexus schaltet die Wärmepumpe dafür kurz aus und wieder ein; sie steht dabei bis zu 20 Minuten.",
-        "data": {
-          "einschalten": "Energy Pilot aktivieren"
+          "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe heißt die Steuerung „{vorgabe}“.",
+          "energy_pilot": "Die Wärmepumpe läuft dann bevorzugt, wenn Strom günstig ist, etwa bei PV-Überschuss oder niedrigem Strompreis. HeatNexus schaltet sie dafür nach der Einrichtung kurz aus und wieder ein. Sie steht dabei bis zu 20 Minuten.",
+          "weitere": "Für ein Gebäude mit eigener Steuerung und eigener IP-Adresse. Nach dem Absenden folgt deren Adresse. Später geht das auch unter „Konfigurieren“."
         },
-        "data_description": {
-          "einschalten": "Die Umstellung beginnt, sobald die Einrichtung abgeschlossen ist."
+        "sections": {
+          "verbindung": {
+            "name": "Verbindung",
+            "description": "HeatNexus liest alle Werte über HTTP."
+          },
+          "verbindung_lon": {
+            "name": "Verbindung",
+            "description": "HeatNexus liest die Werte über HTTP. Den LON-Bus nutzt HeatNexus zusätzlich, wo die Steuerung Werte nur dort liefert."
+          },
+          "modbus_laeuft": {
+            "name": "Modbus TCP",
+            "description": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Alle übrigen Werte kommen über HTTP. Es sind dadurch weniger Abfragen, als unter „Abruf“ steht."
+          },
+          "modbus_server_aus": {
+            "name": "Modbus TCP",
+            "description": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten. HeatNexus erkennt das innerhalb einer Stunde."
+          },
+          "modbus_server_aus_ohne_register": {
+            "name": "Modbus TCP",
+            "description": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde."
+          },
+          "modbus_ohne_register": {
+            "name": "Modbus TCP",
+            "description": "Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde."
+          },
+          "modbus_port_zu": {
+            "name": "Modbus TCP",
+            "description": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du in den Optionen ein."
+          },
+          "modbus_weiterleitung": {
+            "name": "Modbus TCP",
+            "description": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Optionen den Port eintragen, den der Router für Modbus TCP weiterleitet."
+          },
+          "abruf": {
+            "name": "Abruf",
+            "description": "HeatNexus liest Messwerte alle {intervall} und Einstellwerte alle {einstell_standard}."
+          },
+          "abruf_touch": {
+            "name": "Abruf",
+            "description": "Das InfoWIN Touch schreibt jede Abfrage in ein Protokoll, das nur ein Neustart ohne Strom leert. HeatNexus liest deshalb im Schongang: rund {schongang} Abfragen je Durchlauf, Messwerte etwa alle {mess}, Einstellwerte alle {einstell}. Nach etwa {tage} Tagen meldet HeatNexus, dass der Neustart fällig ist."
+          },
+          "abruf_touch_2x": {
+            "name": "Abruf",
+            "description": "Das InfoWIN Touch protokolliert jede Abfrage. HeatNexus liest deshalb im Schongang: rund {schongang} Abfragen je Durchlauf, Messwerte etwa alle {mess}, Einstellwerte alle {einstell}. Nach etwa {tage} Tagen kommt ein Hinweis. Dann die Heizung kurz stromlos machen, weil Software 2.x nicht verlässlich selbst neu startet."
+          },
+          "energy_pilot_aktiv": {
+            "name": "Energy Pilot der Wärmepumpe",
+            "description": "Der Energy Pilot ist bereits aktiv, HeatNexus ändert daran nichts. Die Strompreise aus Home Assistant liefert HeatNexus, sobald das in den Optionen der Anlage eingeschaltet ist."
+          }
         }
-      },
-      "energy_pilot_aktiv": {
-        "title": "Energy Pilot der Wärmepumpe",
-        "description": "Der Energy Pilot ist an {anlage} bereits aktiv, HeatNexus ändert daran nichts. Die Strompreise aus Home Assistant liefert HeatNexus, sobald das in den Optionen der Anlage eingeschaltet ist."
       },
       "reauth_confirm": {
         "title": "Passwort erneuern",
@@ -138,26 +143,6 @@
         "menu_options": {
           "umzug_pruefen": "Ja, Adresse nachführen",
           "user": "Nein, als neue Steuerung einrichten"
-        }
-      },
-      "abruf": {
-        "title": "Abruf festlegen",
-        "description": "**{anlage}**: InfoWIN Touch, Software {version}. Das InfoWIN Touch schreibt jede Abfrage in ein Protokoll. Nur ein Neustart ohne Strom leert es. HeatNexus meldet, wann er fällig ist, und hält den Abruf nie von selbst an.\n\nDiese Anlage braucht je Durchlauf rund {schongang} Abfragen im Schongang und {standard} im Standard. Die Tabelle zeigt, wie oft HeatNexus die Werte liest und wann der Hinweis kommt:\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Nach dem Einlesen stehen die gezählten Werte in den Optionen.",
-        "data": {
-          "abruf": "Profil und Laufzeit bis zum Neustart-Hinweis"
-        },
-        "data_description": {
-          "abruf": "Im Standard gilt das Abfrageintervall."
-        }
-      },
-      "abruf_2x": {
-        "title": "Abruf festlegen",
-        "description": "**{anlage}**: InfoWIN Touch, Software {version}. Das InfoWIN Touch schreibt jede Abfrage in ein Protokoll. Nur ein Neustart ohne Strom leert es. HeatNexus meldet, wann er fällig ist, und hält den Abruf nie von selbst an.\n\nDiese Anlage braucht je Durchlauf rund {schongang} Abfragen im Schongang und {standard} im Standard. Die Tabelle zeigt, wie oft HeatNexus die Werte liest und wann der Hinweis kommt:\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Nach dem Einlesen stehen die gezählten Werte in den Optionen.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Nach der Einrichtung lassen sich im Reiter „Wartung“, Karte „Abruf“, Funktionen abwählen, um Abfragen zu sparen.",
-        "data": {
-          "abruf": "Profil und Laufzeit bis zum Neustart-Hinweis"
-        },
-        "data_description": {
-          "abruf": "Im Standard gilt das Abfrageintervall."
         }
       }
     }
@@ -524,16 +509,6 @@
         "zaehler": "Zähler",
         "schaltpunkt": "Schaltpunkte",
         "individuell": "Individuell – weiter zur Einzelauswahl"
-      }
-    },
-    "abruf": {
-      "options": {
-        "schongang_7": "Schongang, 7 Tage",
-        "schongang_14": "Schongang, 14 Tage",
-        "schongang_30": "Schongang, 30 Tage",
-        "schongang_60": "Schongang, 60 Tage (empfohlen)",
-        "schongang_120": "Schongang, 120 Tage",
-        "standard": "Standard"
       }
     },
     "abruf_optionen": {
