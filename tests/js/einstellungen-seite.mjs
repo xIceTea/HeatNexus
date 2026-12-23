@@ -123,18 +123,34 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
 // --- Liste und eine Seite zeigen dieselben Felder ------------------------------
 {
   const s = await seite();
-  pruefen(s.zeilen().length === 10, "Liste: je Steuerung vier Bereiche, dazu zwei für alle", s.zeilen().length);
+  const zeilentexte = () => s.zeilen().map((k) => k.textContent);
+  pruefen(s.zeilen().length === 4 && zeilentexte()[1].includes("Haus 2") && zeilentexte()[1].includes("verbunden"), "Liste: je Steuerung eine Zeile, dazu zwei für alle", zeilentexte());
   const gruppen = s.baum.querySelectorAll(".es-gruppentitel").map((k) => k.textContent);
-  pruefen(JSON.stringify(gruppen) === '["Haus 1","Haus 2","Für alle"]', "Zwei Steuerungen: getrennt und mit Namen", gruppen);
+  pruefen(JSON.stringify(gruppen) === '["Steuerungen","Für alle"]', "Zwei Steuerungen: stehen zusammen in einer Karte", gruppen);
+  const zurueck = () => s.druecken(s.baum.querySelector(".menue-taste"));
+  await s.druecken(s.zeilen()[1]);
+  pruefen(s.baum.querySelector("h1").textContent === "Haus 2" && s.zeilen().length === 4, "Steuerung: zeigt ihre vier Bereiche", s.text());
+  await s.druecken(s.zeilen()[2]);
+  await zurueck();
+  pruefen(s.baum.querySelector("h1").textContent === "Haus 2", "Zurück: vom Bereich zu seiner Steuerung", s.text());
+  await zurueck();
+  await s.druecken(s.zeilen()[0]);
   pruefen(s.zeilen()[0].querySelector(".es-kurz").textContent === "192.0.2.10", "Liste: Kurzwert steht rechts", s.zeilen()[0].textContent);
 
   const inListe = [];
-  for (let i = 0; i < 10; i++) {
-    await s.druecken(s.zeilen()[i]);
+  await zurueck();
+  const sammeln = async (zeile) => {
+    await s.druecken(s.zeilen()[zeile]);
     inListe.push(...s.kennungen());
-    if (i === 4) pruefen(s.baum.querySelector(".unterzeile").textContent === "Haus 2", "Bereich: nennt seine Steuerung", s.text());
-    await s.druecken(s.baum.querySelector(".menue-taste"));
+    await zurueck();
+  };
+  for (const haus of [0, 1]) {
+    await s.druecken(s.zeilen()[haus]);
+    for (let i = 0; i < 4; i++) await sammeln(i);
+    await zurueck();
   }
+  await sammeln(2);
+  await sammeln(3);
   await s.druecken(s.baum.querySelectorAll(".es-ansicht")[0].children[1]);
   const aufSeite = s.kennungen();
   pruefen(aufSeite.length > 20 && JSON.stringify([...inListe].sort()) === JSON.stringify([...aufSeite].sort()), "Beide Ansichten zeigen dieselben Felder", { inListe, aufSeite });
@@ -156,7 +172,7 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
 // --- Abruf und Umfang -----------------------------------------------------------
 {
   const s = await seite({ ziel: { eintrag: "e1", stelle: 1, bereich: "abruf" } });
-  pruefen(s.baum.querySelector("h1").textContent === "Abruf" && s.baum.querySelector(".unterzeile").textContent === "Haus 2", "Ziel: öffnet den Bereich der Steuerung", s.text());
+  pruefen(s.baum.querySelector("h1").textContent === "Abruf" && s.baum.querySelector(".unterzeile").textContent === "Haus 2", "Ziel: öffnet den Bereich der Steuerung und nennt sie", s.text());
   const [automatisch, , standard] = s.baum.querySelector(".es-wahl").children;
   pruefen(automatisch.textContent.includes("Schongang, 60 Tage") && automatisch.getAttribute("aria-checked") === "true", "Abruf: Automatisch nennt sein Profil", automatisch.textContent);
   pruefen(automatisch.querySelectorAll(".es-zahl").map((k) => k.textContent).join("|") === "15 min|59 min|7 h|60 Tagen", "Abruf: vier Spalten", automatisch.textContent);
@@ -248,7 +264,7 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   const s = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
   await s.druecken(s.bei("e1||hilfe"));
   await s.druecken(s.baum.querySelector(".menue-taste"));
-  pruefen(!s.baum.querySelector(".dialog") && s.zeilen().length === 10, "Verlassen: zurück zur Liste ohne Frage", s.text());
+  pruefen(!s.baum.querySelector(".dialog") && s.zeilen().length === 4, "Verlassen: zurück zur Liste ohne Frage", s.text());
   await s.druecken(s.baum.querySelector(".menue-taste"));
   pruefen(s.baum.querySelector(".dialog-titel").textContent === "Änderungen verwerfen?", "Verlassen: fragt bei offenen Änderungen nach", s.text());
   await s.druecken(s.taste("Weiter bearbeiten"));

@@ -114,13 +114,14 @@ async def test_jede_option_des_dialogs_hat_ein_feld(hass, hass_ws_client, name):
     from custom_components.heatnexus.einstellungen_felder import OHNE_FELD, kennung_von
 
     eintrag = await _eintrag(hass, name)
+    # Der Dialog lädt die Abhängigkeiten; danach nimmt der laufende Webserver keine Pfade mehr an.
+    schemata = {s: await _dialog(hass, eintrag, s) for s in ("allgemein", "anlage_0")}
     gelesen = await _lesen(hass, hass_ws_client)
     for schritt, felder in (
         ("allgemein", gelesen["alle"]),
         ("anlage_0", gelesen["steuerungen"][0]["felder"]),
     ):
-        schema = await _dialog(hass, eintrag, schritt)
-        verlangt = {kennung_von(str(marke)) for marke in schema} - OHNE_FELD
+        verlangt = {kennung_von(str(marke)) for marke in schemata[schritt]} - OHNE_FELD
         assert verlangt and verlangt <= set(_je_kennung(felder)), schritt
 
 

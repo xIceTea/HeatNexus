@@ -43,14 +43,14 @@ export const EinstellungenMixin = (Basis) =>
       return Boolean(this._es) && this._abrufDarf();
     }
 
-    /** Die Seite öffnen, auf Wunsch gleich an einem Bereich: `{ eintrag, stelle, bereich }`. */
+    /** Die Seite öffnen, auf Wunsch gleich an einem Bereich: `{ eintrag, stelle, bereich }`; ohne Bereich ist die Steuerung gemeint. */
     _einstellungenOeffnen(ziel = null) {
       this._es = { ...this._esNeu(), ziel };
       this._anordnen = false;
       this._esBlaettern(ziel);
     }
 
-    /** Zu einem Bereich oder zurück zur Liste; die neue Ansicht beginnt oben. */
+    /** Zu einer Steuerung, einem Bereich oder zurück zur Liste; die neue Ansicht beginnt oben. */
     _esBlaettern(ziel, fokus = null) {
       this._es.ziel = ziel;
       this._es.fokus = fokus || "kopf";
@@ -62,7 +62,7 @@ export const EinstellungenMixin = (Basis) =>
     async _esZurueck() {
       const es = this._es;
       if (es.ziel) {
-        this._esBlaettern(null, this._esZielSchluessel(es.ziel));
+        this._esBlaettern(this._esDarueber(es.ziel), this._esZielSchluessel(es.ziel));
         return;
       }
       if (es.speichert) return;
@@ -81,12 +81,18 @@ export const EinstellungenMixin = (Basis) =>
       this._zeichnen();
     }
 
+    /** Eine Ebene höher: vom Bereich zu seiner Steuerung, wenn der Eintrag mehrere hat, sonst zur Liste. */
+    _esDarueber({ eintrag, stelle, bereich }) {
+      const { steuerungen = [] } = (this._es.eintraege || []).find((e) => e.entry_id === eintrag) || {};
+      return bereich && stelle !== null && steuerungen.length > 1 ? { eintrag, stelle, bereich: null } : null;
+    }
+
     _esAnsicht() {
       return this._stilwahl("einstellungen_ansicht");
     }
 
     _esZielSchluessel({ eintrag, stelle, bereich }) {
-      return [eintrag, stelle ?? "", bereich].join("|");
+      return [eintrag, stelle ?? "", bereich ?? ""].join("|");
     }
 
     // --- Bereiche ------------------------------------------------------------
@@ -104,6 +110,7 @@ export const EinstellungenMixin = (Basis) =>
         const gruppen = eintrag.steuerungen.map((steuerung, stelle) => ({
           kopf: stelle ? "" : kopf,
           name: einzeln ? "" : steuerung.name,
+          steuerung: einzeln ? null : { ziel: { eintrag: eintrag.entry_id, stelle, bereich: null }, zustand: steuerung.zustand },
           bereiche: JE_STEUERUNG.filter((bereich) => !(einzeln && bereich === ERWEITERT)).map((bereich) =>
             this._esBereich(eintrag, bereich, [{ ...steuerung, stelle }], einzeln ? "" : steuerung.name, steuerung)
           ),
@@ -202,13 +209,18 @@ export const EinstellungenMixin = (Basis) =>
       const bereiche = gruppen.flatMap((gruppe) => gruppe.bereiche);
       const schluessel = es.ziel && this._esZielSchluessel(es.ziel);
       const liste = this._esAnsicht() === "liste";
-      const offen = liste && schluessel ? bereiche.find(({ ziel }) => this._esZielSchluessel(ziel) === schluessel) : null;
-      if (es.eintraege && (!liste || !offen)) es.ziel = null;
+      const trifft = ({ ziel }) => this._esZielSchluessel(ziel) === schluessel;
+      const offen = liste && schluessel ? bereiche.find(trifft) : null;
+      const haus = liste && schluessel ? gruppen.find(({ steuerung }) => steuerung && trifft(steuerung)) : null;
+      if (es.eintraege && !offen && !haus) es.ziel = null;
       const koerper = knoten("div", "es-koerper");
       koerper.append(...this._esHinweise());
       if (offen) koerper.appendChild(this._esKarte(offen, false));
-      else gruppen.forEach((gruppe) => koerper.append(...this._esGruppe(gruppe, liste, schluessel)));
-      seite.append(this._esKopf(offen), koerper, this._esSpeicherleiste());
+      else if (haus) koerper.appendChild(this._esListenkarte(haus.bereiche.map((bereich) => this._esBereichszeile(bereich))));
+      else if (liste) koerper.append(...this._esListe(gruppen));
+      else gruppen.forEach((gruppe) => koerper.append(...this._esGruppe(gruppe, schluessel)));
+      const titel = haus ? haus.name : this._t(offen ? TITEL[offen.bereich] : "Einstellungen");
+      seite.append(this._esKopf(titel, offen ? offen.ort : "", !offen && !haus), koerper, this._esSpeicherleiste());
       const { signal } = this._aufbauAbbruch;
       seite.addEventListener("keydown", (ereignis) => {
         if (ereignis.key !== "Escape" || ereignis.defaultPrevented) return;
@@ -235,7 +247,7 @@ export const EinstellungenMixin = (Basis) =>
       if (sprung && ziel.scrollIntoView) ziel.scrollIntoView({ block: "start" });
     }
 
-    _esKopf(offen) {
+    _esKopf(name, ort, umschaltbar) {
       const leiste = knoten("div", "leiste");
       const kopf = knoten("div", "es-kopf");
       const zurueck = knoten("button", "menue-taste");
@@ -245,11 +257,11 @@ export const EinstellungenMixin = (Basis) =>
       zurueck.appendChild(this._symbolKnoten("mdi:arrow-left"));
       zurueck.addEventListener("click", () => this._esZurueck());
       const titel = knoten("div", "es-titel");
-      const h1 = knoten("h1", "", this._t(offen ? TITEL[offen.bereich] : "Einstellungen"));
+      const h1 = roh("h1", "", name);
       h1.setAttribute("tabindex", "-1");
       h1.dataset.feld = "kopf";
-      titel.append(h1, ...(offen && offen.ort ? [roh("div", "unterzeile", offen.ort)] : []));
-      kopf.append(zurueck, titel, ...(offen ? [] : [this._esUmschalter()]));
+      titel.append(h1, ...(ort ? [roh("div", "unterzeile", ort)] : []));
+      kopf.append(zurueck, titel, ...(umschaltbar ? [this._esUmschalter()] : []));
       leiste.appendChild(kopf);
       return leiste;
     }
@@ -302,22 +314,50 @@ export const EinstellungenMixin = (Basis) =>
       });
     }
 
-    _esGruppe({ kopf, name, uebersetzt, bereiche }, liste, ziel) {
+    /** Die Liste: Mehrere Steuerungen stehen als je eine Zeile zusammen, ihre Bereiche eine Ebene tiefer. */
+    _esListe(gruppen) {
+      let karte = null;
+      return gruppen.flatMap((gruppe) => {
+        const { steuerung, name, bereiche } = gruppe;
+        if (!steuerung) return [...this._esGruppenkopf(gruppe), this._esListenkarte(bereiche.map((bereich) => this._esBereichszeile(bereich)))];
+        const felder = bereiche.flatMap((bereich) => bereich.felder);
+        const zeile = this._esListenzeile(steuerung.ziel, roh("span", "", name), this._t(ZUSTAND[steuerung.zustand] || steuerung.zustand), felder);
+        if (steuerung.ziel.stelle) {
+          karte.appendChild(zeile);
+          return [];
+        }
+        karte = this._esListenkarte([zeile]);
+        return [...this._esGruppenkopf({ ...gruppe, name: this._t("Steuerungen"), uebersetzt: true }), karte];
+      });
+    }
+
+    _esGruppe(gruppe, ziel) {
+      return [...this._esGruppenkopf(gruppe), ...gruppe.bereiche.map((bereich) => this._esKarte(bereich, true, ziel))];
+    }
+
+    _esGruppenkopf({ kopf, name, uebersetzt }) {
       const teile = [];
       if (kopf) teile.push(roh("h2", "es-eintrag", kopf));
       if (name) teile.push((uebersetzt ? knoten : roh)("h2", "es-gruppentitel", name));
-      if (!liste) return [...teile, ...bereiche.map((bereich) => this._esKarte(bereich, true, ziel))];
-      const karte = knoten("div", "karte es-liste");
-      karte.append(...bereiche.map((bereich) => this._esListenzeile(bereich)));
-      return [...teile, karte];
+      return teile;
     }
 
-    _esListenzeile({ ziel, bereich, felder, kurz }) {
+    _esListenkarte(zeilen) {
+      const karte = knoten("div", "karte es-liste");
+      karte.append(...zeilen);
+      return karte;
+    }
+
+    _esBereichszeile({ ziel, bereich, felder, kurz }) {
+      return this._esListenzeile(ziel, knoten("span", "", this._t(TITEL[bereich])), kurz, felder);
+    }
+
+    _esListenzeile(ziel, titel, kurz, felder) {
       const zeile = knoten("button", "es-listenzeile");
       zeile.type = "button";
       zeile.dataset.feld = this._esZielSchluessel(ziel);
       const name = knoten("span", "es-name");
-      name.append(this._esBereichspunkt(felder), knoten("span", "", this._t(TITEL[bereich])));
+      name.append(this._esBereichspunkt(felder), titel);
       zeile.append(name, roh("span", "es-kurz", kurz), this._symbolKnoten("mdi:chevron-right"));
       zeile.addEventListener("click", () => this._esBlaettern(ziel));
       return zeile;
