@@ -51,16 +51,18 @@ class Ablage:
     def __init__(self, client) -> None:
         """Leer beginnen."""
         self.daten, self.client, self.beim_sichern = None, client, []
-        self.kennung = "SN1-2"
 
-    async def async_load(self):
-        return self.daten
+    async def alle(self):
+        return {self.daten["kennung"]: self.daten} if self.daten else {}
 
-    async def async_save(self, daten):
+    async def eigener(self, _client):
+        return self.daten or {}
+
+    async def sichern(self, daten):
         self.daten = dict(daten)
         self.beim_sichern.append((dict(daten), len(self.client.geschrieben)))
 
-    async def async_remove(self):
+    async def loeschen(self, _kennung):
         self.daten = None
 
 
@@ -81,9 +83,10 @@ def _lauf(betriebsart="7", programm=None, erlaubt=(1, 2, 3, 4, 7)):
         data={
             "devices": beschreibungen,
             "oids": {},
+            "objects": {},
         },
     )
-    return hybridpreis.Lauf(coordinator, Ablage(client)), client
+    return hybridpreis.Lauf("192.0.2.10", coordinator, Ablage(client)), client
 
 
 @pytest.fixture(autouse=True)
@@ -245,29 +248,33 @@ async def test_das_zurueckstellen_versucht_es_einmal_am_tag():
 
 async def test_beim_entfernen_kommt_der_alte_tarif_zurueck_oder_ein_hinweis(hass):
     from homeassistant.helpers import issue_registry as ir
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.heatnexus import hybridpreis
     from custom_components.heatnexus.const import DOMAIN
 
-    host = "192.0.2.10"
-    eintrag = MockConfigEntry(domain=DOMAIN, entry_id="eintrag")
-    for taub, tarif, hinweise in ((False, "0.35", 0), (True, "0.31", 1)):
+    host, eintrag, hinweise = "192.0.2.10", _eintrag(), ir.async_get(hass).issues
+    for taub, tarif, anzahl in ((False, "0.35", 0), (True, "0.31", 1)):
         lauf, client = _lauf()
         await hybridpreis.uebergeben(lauf, 0.31, TAG)
         client.taub = taub
         eintrag.runtime_data = {"hybridpreis": {host: lauf}}
         await hybridpreis.steuerung_entfernen(hass, eintrag, host)
         assert client.werte[TARIF] == tarif and lauf.ablage.daten is None
-        assert len(ir.async_get(hass).issues) == hinweise
-    [hinweis] = ir.async_get(hass).issues.values()
-    assert hinweis.translation_placeholders == {"tarif": "2", "preis": "0.35"}
-    # Wird der ganze Eintrag gelöscht, ist die Verbindung schon zu.
-    ir.async_delete_issue(hass, DOMAIN, hinweis.issue_id)
-    merker = {"adresse": TARIF, "vorher": 0.35, "neu": 0.31}
-    await hybridpreis._speicher(hass, eintrag).async_save({"SN1-2": merker})
-    await hybridpreis.entfernen(hass, eintrag)
-    assert len(ir.async_get(hass).issues) == 1
+        assert len(hinweise) == anzahl
+    [hinweis] = hinweise.values()
+    angaben = {"anlage": "Haus", "tarif": "2", "preis": "0.35"}
+    assert hinweis.translation_placeholders == angaben
+    # Nicht geladen oder ganz gelöscht: Dann bleibt nur der Hinweis.
+    eintrag.runtime_data = None
+    for entfernen in (
+        lambda: hybridpreis.steuerung_entfernen(hass, eintrag, host),
+        lambda: hybridpreis.entfernen(hass, eintrag),
+    ):
+        ir.async_delete_issue(hass, DOMAIN, hinweis.issue_id)
+        await hybridpreis.Ablage(hass, eintrag).sichern(_merker())
+        await entfernen()
+        assert len(hinweise) == 1
+        assert await hybridpreis.Ablage(hass, eintrag).alle() == {}
 
 
 async def test_der_takt_uebergibt_nur_eingeschaltet_und_raeumt_nach_dem_ausschalten_auf(hass):
@@ -306,26 +313,90 @@ async def test_der_takt_uebergibt_nur_eingeschaltet_und_raeumt_nach_dem_ausschal
     assert client.werte[TARIF] == "0.35"
 
 
-async def test_zwei_steuerungen_teilen_die_ablage_ohne_sich_zu_ueberschreiben(hass):
-    import asyncio
+def _merker(kennung="SN1-2", **mehr):
+    werte = {"vorher": 0.35, "neu": 0.31, "zuletzt": 0.31, "tag": TAG, "grund": None}
+    return {"kennung": kennung, "host": "192.0.2.10", "adresse": TARIF, **werte, **mehr}
 
+
+def _eintrag(options=None, coordinator=None):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-    from custom_components.heatnexus import hybridpreis
-    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
 
-    eintrag = MockConfigEntry(domain=DOMAIN)
-    speicher, sperre = hybridpreis._speicher(hass, eintrag), asyncio.Lock()
-    eine, andere = (hybridpreis.Ablage(speicher, sperre, k) for k in ("SN1", "SN2"))
-    await eine.async_save({"vorher": 0.35})
-    await andere.async_save({"vorher": 0.28})
-    assert await eine.async_load() == {"vorher": 0.35}
-    await eine.async_remove()
-    assert await eine.async_load() is None
-    assert await andere.async_load() == {"vorher": 0.28}
-    await andere.async_save({"adresse": TARIF, "vorher": 0.28, "neu": 0.28})
-    await hybridpreis.entfernen(hass, eintrag)
-    assert await hybridpreis._speicher(hass, eintrag).async_load() is None
+    systeme = [{"host": "192.0.2.10", "label": "Haus"}]
+    eintrag = MockConfigEntry(
+        domain=DOMAIN, entry_id="eintrag", data={CONF_SYSTEMS: systeme}, options=options or {}
+    )
+    eintrag.runtime_data = {
+        "coordinators": {"192.0.2.10": coordinator} if coordinator is not None else {}
+    }
+    return eintrag
+
+
+async def test_zwei_steuerungen_teilen_die_ablage_ohne_sich_zu_ueberschreiben(hass):
+    from custom_components.heatnexus.hybridpreis import Ablage as Datei
+
+    datei = Datei(hass, _eintrag())
+    await datei.sichern(_merker())
+    await datei.sichern(_merker("SN2-2", vorher=0.28))
+    assert (await datei.eigener(Steuerung()))["vorher"] == 0.35
+    await datei.loeschen("SN1-2")
+    assert await datei.eigener(Steuerung()) == {}
+    assert list(await datei.alle()) == ["SN2-2"]
+    await datei.loeschen("SN2-2")
+    assert await datei.alle() == {}
+
+
+async def test_ein_anfangs_leeres_geraet_bekommt_den_preis_nach_dem_einlesen(hass):
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.heatnexus import hybridpreis
+
+    lauf, client = _lauf()
+    geraete = lauf.coordinator.data["devices"]
+    lauf.coordinator.data["devices"] = []
+    eintrag = _eintrag(
+        {"strompreis_fest": 31.4, "192.0.2.10": {"hybridpreis": True}}, lauf.coordinator
+    )
+    await hybridpreis.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.geschrieben == []
+    lauf.coordinator.data["devices"] = geraete
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=11))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.geschrieben == [(TARIF, "0.31")]
+    # Beim Entfernen endet der Takt; der alte Tarif bleibt danach stehen.
+    await hybridpreis.steuerung_entfernen(hass, eintrag, "192.0.2.10")
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=22))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.werte[TARIF] == "0.35" and len(client.geschrieben) == 2
+    await eintrag._async_process_on_unload(hass)
+
+
+async def test_ausgeschaltet_kommt_der_alte_tarif_auch_ohne_erkannten_hybridmanager_zurueck(hass):
+    from custom_components.heatnexus import hybridpreis
+
+    lauf, client = _lauf()
+    client.werte[TARIF], lauf.coordinator.data["devices"] = "0.31", []
+    eintrag = _eintrag({}, lauf.coordinator)
+    await hybridpreis.Ablage(hass, eintrag).sichern(_merker())
+    await hybridpreis.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.werte[TARIF] == "0.35"
+    await eintrag._async_process_on_unload(hass)
+
+
+async def test_der_bestand_spart_die_anfragen_ausserhalb_des_eco_betriebs():
+    from custom_components.heatnexus.hybridpreis import uebergeben
+
+    lauf, client = _lauf()
+    lauf.coordinator.data["oids"][f"{HYBRID}/50/7/0"] = "2"
+    client.nachlesen = client.refresh_object = None
+    assert await uebergeben(lauf, 0.31, TAG) == "betriebsart"
+    assert await uebergeben(lauf, None, TAG) == "preis"
 
 
 def test_ab_werk_ist_die_uebergabe_aus():

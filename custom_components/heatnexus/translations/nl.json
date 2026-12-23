@@ -1111,7 +1111,7 @@
   },
   "issues": {
     "hybridpreis_alter_tarif": {
-      "title": "Vorige stroomprijs in de hybridemanager",
+      "title": "{anlage}: Vorige stroomprijs in de hybridemanager",
       "description": "HeatNexus kon de vorige stroomprijs niet terugschrijven naar de regeling. Vul bij de hybridemanager onder tarief {tarif} weer {preis} €/kWh in."
     },
     "sparbestand_angebot": {

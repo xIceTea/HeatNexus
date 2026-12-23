@@ -1111,7 +1111,7 @@
   },
   "issues": {
     "hybridpreis_alter_tarif": {
-      "title": "Alter Strompreis im Hybridmanager",
+      "title": "{anlage}: Alter Strompreis im Hybridmanager",
       "description": "HeatNexus konnte den früheren Strompreis nicht in die Steuerung zurückschreiben. Trage am Hybridmanager unter Tarif {tarif} wieder {preis} €/kWh ein."
     },
     "sparbestand_angebot": {

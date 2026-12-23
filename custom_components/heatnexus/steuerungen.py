@@ -248,9 +248,9 @@ async def entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
 
 
 async def _entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
-    await hybridpreis.steuerung_entfernen(hass, entry, host)
     nummern = await seriennummern(hass, entry)
     geraete = geraete_der_steuerung(hass, entry, host, nummern)
+    await hybridpreis.steuerung_entfernen(hass, entry, host)
     verwaltung = verwaltung_holen(hass)
     for kreis in await _automatik_kreise(hass, entry, set(_namen(geraete))):
         await verwaltung.entfernen(kreis)

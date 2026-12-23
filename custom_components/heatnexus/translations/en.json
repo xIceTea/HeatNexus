@@ -1111,7 +1111,7 @@
   },
   "issues": {
     "hybridpreis_alter_tarif": {
-      "title": "Previous electricity price in the hybrid manager",
+      "title": "{anlage}: Previous electricity price in the hybrid manager",
       "description": "HeatNexus could not write the previous electricity price back to the controller. Enter {preis} €/kWh again under tariff {tarif} on the hybrid manager."
     },
     "sparbestand_angebot": {
