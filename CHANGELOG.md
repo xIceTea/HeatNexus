@@ -117,6 +117,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
 - Ausschalten am Thermostat beendet auch eine laufende Vorgabe.
+- Eine neue Betriebswahl in der Steuerung beendet auch eine laufende Vorgabe.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
 - Steuerung: Der Heizkreis nennt das Zeitprogramm, das in der Betriebswahl gewählt ist.
 - Steuerung: Bei Warmwasser steht auch auf Englisch das WW-Programm statt der Zirkulation.

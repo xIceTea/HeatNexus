@@ -476,8 +476,8 @@ export const SteuerungMixin = (Basis) =>
       knopf.type = "button";
       knopf.className = "zahl-taste";
       knopf.textContent = zeichen;
-      knopf.setAttribute("aria-label", `${titel}: ${beschriftung}`);
-      knopf.addEventListener("click", () => this._stufen(feld, richtung, anstossen));
+      knopf.setAttribute("aria-label", `${this._t(titel)}: ${beschriftung}`);
+      knopf.addEventListener("click", () => this._stufen(feld, richtung, anstossen, this._zustand(entity)));
       return knopf;
     };
     // Als `label` führt auch ein Tipp auf die Einheit ins Feld.
@@ -564,10 +564,11 @@ export const SteuerungMixin = (Basis) =>
    * 5,000000001 wird, und die Grenzen der Anlage werden eingehalten: Ein Wert
    * außerhalb wird ohnehin abgewiesen.
    */
-  _stufen(feld, richtung, anstossen) {
+  _stufen(feld, richtung, anstossen, zustand) {
     const schritt = Number(feld.step) || 1;
-    const jetzt = Number(feld.value);
-    const grundwert = Number.isFinite(jetzt) ? jetzt : Number(feld.min) || 0;
+    // Ein geleertes Feld zählt vom Wert der Anlage weiter; `Number("")` wäre 0.
+    const grundwert = feld.value === "" ? parseFloat(zustand && zustand.state) : Number(feld.value);
+    if (!Number.isFinite(grundwert)) return;
     let neu = Math.round((grundwert + richtung * schritt) / schritt) * schritt;
     if (feld.min !== "" && neu < Number(feld.min)) neu = Number(feld.min);
     if (feld.max !== "" && neu > Number(feld.max)) neu = Number(feld.max);

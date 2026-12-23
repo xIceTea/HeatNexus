@@ -207,3 +207,22 @@ def test_andere_auswahlen_beenden_kein_ferienprogramm():
     beschreibung = {"type": "select", "oid": f"{PRAEFIX}/3/58/0"}
     WindhagerHttpClient._ferienende_merken(beschreibung, {f"{PRAEFIX}/3/78/0": META})
     assert "ferien_ende" not in beschreibung
+
+
+@requires_ha()
+@pytest.mark.parametrize(
+    ("dauer", "erwartet"),
+    [("120", [("3/50", "0"), ("2/10", "0")]), ("0", [("3/50", "0")]), (None, [("3/50", "0")])],
+)
+def test_die_auswahl_der_betriebswahl_beendet_eine_laufende_vorgabe(dauer, erwartet):
+    from custom_components.heatnexus import select as modul
+
+    entity, koordinator = _entitaet(
+        modul.WindhagerSelect,
+        {f"{PRAEFIX}/3/50/0": "1", f"{PRAEFIX}/2/10/0": dauer},
+        oid=f"{PRAEFIX}/3/50/0",
+        type="select",
+        enum="3/50",
+    )
+    asyncio.run(entity.async_select_option("Standby"))
+    assert koordinator.client.geschrieben == [(f"{PRAEFIX}/{a}/0", w) for a, w in erwartet]
