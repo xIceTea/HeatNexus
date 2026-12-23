@@ -41,7 +41,7 @@ def faelle() -> list[str]:
         "Vervollständigen: Einrichten öffnet den Bereich",
         "Vervollständigen: Ignorieren merkt sich der Server",
         "Vervollständigen: ohne offenen Punkt keine Karte",
-        "Vervollständigen: die Lieferung führt in die Auswertung der Anlage",
+        "Vervollständigen: die Lieferung führt in die Wartung der Anlage",
         "Vervollständigen: ein ausgeblendeter Reiter wird nicht vorgeschlagen",
         "Spalten: liste, beide Spalten sind belegt",
         "Spalten: liste, HeatNexus steht zuletzt",

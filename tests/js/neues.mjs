@@ -361,9 +361,9 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   s = await seite(antwort({ vorschlaege: vorschlaege.slice(1) }), (element) => (element._daten.anlagen = [{ id: "a", name: "Haus 1" }, { id: "b", name: "Haus 2" }]));
   s.element._zeichnen = () => {};
   await s.element._vorschlagEinrichten(s.element._es.eintraege[0], vorschlaege[2]);
-  pruefen(!s.element._es && s.element._reiter === "befund" && s.element._anlageIndex === 1, "Vervollständigen: die Lieferung führt in die Auswertung der Anlage", s.element._reiter);
+  pruefen(!s.element._es && s.element._reiter === "wartung" && s.element._anlageIndex === 1, "Vervollständigen: die Lieferung führt in die Wartung der Anlage", s.element._reiter);
 
-  s = await seite(antwort({ vorschlaege: [vorschlaege[2]] }), (element) => (element._anordnung = { einstellungen: { reiter_versteckt: ["befund"] } }));
+  s = await seite(antwort({ vorschlaege: [vorschlaege[2]] }), (element) => (element._anordnung = { einstellungen: { reiter_versteckt: ["wartung"] } }));
   pruefen(!s.vorschlag(), "Vervollständigen: ein ausgeblendeter Reiter wird nicht vorgeschlagen", null);
 
   for (const ansicht of ["liste", "seite"]) {

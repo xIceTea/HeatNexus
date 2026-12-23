@@ -14,7 +14,7 @@ const PUNKTE = {
   quellen: { titel: t("Weitere Wärmequellen"), symbol: "mdi:fireplace", stelle: 0, bereich: "quellen" },
   strompreis: { titel: t("Strompreis"), symbol: "mdi:transmission-tower", stelle: null, bereich: "strompreis" },
   automatik: { titel: t("Automatik"), symbol: "mdi:home-thermometer-outline", reiter: "automatik" },
-  brennstoff: { titel: t("Erste Brennstofflieferung"), symbol: "mdi:truck-delivery-outline", reiter: "befund" },
+  brennstoff: { titel: t("Erste Brennstofflieferung"), symbol: "mdi:truck-delivery-outline", reiter: "wartung" },
   aussentemperatur: { titel: t("Außentemperatur"), symbol: "mdi:thermometer", stelle: null, bereich: "oberflaeche" },
 };
 
@@ -95,7 +95,7 @@ export const VervollstaendigenMixin = (Basis) =>
       const index = this._anlagen().findIndex(({ id }) => id === anlage);
       if (index >= 0 && this._anlagen().length > 1) this._anlageIndex = index;
       this._reiter = reiter;
-      if (reiter === "befund") this._befund = undefined;
+      if (reiter === "wartung") this._befund = undefined;
       this._tastaturFokus = `[data-reiter="${reiter}"]`;
       this._zeichnen();
     }
