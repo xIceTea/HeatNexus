@@ -127,6 +127,17 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 }
 
 {
+  const element = panel({
+    "sensor.ww": { state: "48.5", attributes: {} },
+    "select.ww": { state: "Standby", attributes: { options: ["Standby", "Automatik"] } },
+  });
+  const mit = element._warmwasserKarte({ ist: "sensor.ww", betriebswahl: "select.ww", betriebswahl_hilfe: "Erklärung" });
+  const ohne = element._warmwasserKarte({ ist: "sensor.ww", betriebswahl: null, betriebswahl_hilfe: "" });
+  binden(element);
+  pruefen(mit.querySelector("select") && !ohne.querySelector("select"), "Warmwasser: eigene Betriebswahl nur am eigenen Modul", null);
+}
+
+{
   const element = panel({});
   element._reiter = "zeitprogramme";
   const titel = text(element._raster(null, [], "Diese Anlage meldet keine Zeitprogramme.").querySelector("h2"));

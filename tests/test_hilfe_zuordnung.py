@@ -268,3 +268,27 @@ def test_der_handbetrieb_nennt_die_fussbodenheizung(panel):
     assert "Fußbodenheizung" in _text_zu(
         _daten(panel, teil("Heizkreis", 14, [wahl])), "Betriebswahl"
     )
+
+
+@pytest.mark.parametrize(("adresse", "gezeigt"), [("58/38", True), ("3/50", False)])
+def test_warmwasserkarte_zeigt_nur_die_eigene_betriebswahl(panel, adresse, gezeigt):
+    """Die Auswahl des Heizkreises (`3/50`) bleibt auf dessen Karte."""
+    from custom_components.heatnexus.panel.hilfe import karte_vorhanden
+
+    daten = _daten(
+        panel,
+        teil(
+            "Warmwasser",
+            2,
+            [
+                entitaet("sensor.ww", "Warmwasser Ist-Temperatur", "0/4"),
+                entitaet("button.laden", "Freigabe starten", "2/16"),
+                entitaet("select.wahl", "Betriebswahl", adresse),
+            ],
+        ),
+    )
+    karte = daten["steuerung"]["warmwasser"]
+
+    assert karte["betriebswahl"] == ("select.wahl" if gezeigt else None)
+    assert ("geht auch in Standby" in karte["betriebswahl_hilfe"]) is gezeigt
+    assert karte_vorhanden("Betriebswahl Warmwasser", daten) is gezeigt
