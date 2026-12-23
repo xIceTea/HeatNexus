@@ -153,6 +153,8 @@ def _wahlmuster(eintrag: dict[str, Any] | None, wert: int, muster: str) -> str:
 
 # Funktionstypen, die laut Herstellerdaten `2/16` „Freigabe starten" führen.
 WW_FREIGABE_TYPEN = (2, 14)
+# Betriebswahl des Warmwassermoduls: Standby oder Automatik.
+WW_BETRIEBSWAHL = "58/38"
 
 
 def ww_ausloeser(teil: dict[str, Any]) -> dict[str, Any] | None:
@@ -458,6 +460,10 @@ def _warmwasser_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dic
     laden = ausloeser["entity_id"] if ausloeser else None
     if ww_teil is not None:
         kreis = ww_teil["entitaeten"]
+    # Nur ein eigenes Warmwassermodul führt `58/38`; sonst gilt die Betriebswahl des Heizkreises.
+    wahl = next(
+        (e for e in kreis if e["bereich"] == "select" and e.get("adresse") == WW_BETRIEBSWAHL), None
+    )
     # Auch ein Kreis ohne Speicher meldet einen Sollwert; der Kreis mit der Ladung geht vor.
     muster = r"\bww[- ]temperatur aktueller|\bwarmwasser ist"
     ist = erster(kreis, muster, "dhw_temperature") or erster(alle, muster, "dhw_temperature")
@@ -475,6 +481,8 @@ def _warmwasser_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dic
         "betriebsart": kennung_suchen(kreis, BETRIEBSART, ("sensor",), "operating_mode"),
         "programm": _warmwasser_programm(kreis),
         "sperre": warmwasser_sperre(ww_teil),
+        "betriebswahl": wahl["entity_id"] if wahl else None,
+        "betriebswahl_hilfe": HILFE_KARTEN["Betriebswahl Warmwasser"] if wahl else "",
         "taste": _warmwasser_taste(ausloeser, alle, kreis, (ww_teil or {}).get("fct_type"))
         if laden
         else None,

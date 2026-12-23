@@ -40,6 +40,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Wartung: Die Karte „Zu tun“ nennt fällige Pflege, Meldungen und knappen Vorrat mit Taste.
 - Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
 - Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
+- Steuerung: Die Warmwasserkarte zeigt die Betriebswahl eines eigenen Warmwassermoduls.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 - Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
 - Unter „Einstellungen“ lassen sich Adresse und Passwort ändern, Steuerungen hinzufügen und entfernen.

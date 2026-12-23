@@ -347,6 +347,10 @@ export const SteuerungMixin = (Basis) =>
       });
     }
 
+    if (wasser.betriebswahl) {
+      karte.appendChild(this._auswahlFeld("Betriebswahl", wasser.betriebswahl, wasser.betriebswahl_hilfe));
+    }
+
     if (wasser.soll) {
       const trenner = document.createElement("div");
       trenner.className = "trenner";
