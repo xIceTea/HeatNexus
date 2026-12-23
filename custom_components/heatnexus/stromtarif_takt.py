@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import partial
 import logging
 import time
 from typing import Any
@@ -20,7 +21,7 @@ from homeassistant.util import dt as dt_util
 
 from .client.transport import schreibherkunft
 from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
-from .erkennungsstand import laufzeitdaten, systems
+from .erkennungsstand import Umzug, laufzeitdaten, systems
 from .preisabruf import tagespreise
 from .stromtarif_lauf import TAKT, Lieferung, Quelle
 
@@ -228,6 +229,17 @@ def nur_stromtarif_geaendert(alt: dict[str, Any], neu: dict[str, Any]) -> set[st
     if ohne(alt) != ohne(neu):
         return set()
     return {k for k in neu if alt.get(k) != neu.get(k)}
+
+
+def umzug(hass: HomeAssistant, entry: ConfigEntry, alt: str, neu: str) -> Umzug:
+    """Der Umzug der Tageslisten auf die neue Adresse, mit laufendem Takt oder ohne."""
+    ziel = tagesablage(hass, entry, neu)
+    lauf = ((laufzeitdaten(entry) or {}).get(_LAEUFE) or {}).get(alt)
+    if lauf is None:
+        return Umzug(tagesablage(hass, entry, alt), ziel)
+    return Umzug(
+        lauf.ablage, ziel, lambda: {"tage": lauf.lieferung.tage}, partial(setattr, lauf, "ablage")
+    )
 
 
 async def entfernen(hass: HomeAssistant, entry: ConfigEntry) -> None:

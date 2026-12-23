@@ -28,7 +28,7 @@ from .client.abrufumfang import (
     laufzeit_gueltig,
 )
 from .const import DOMAIN, PROFIL_SCHONGANG
-from .erkennungsstand import laufzeit_der_anlage, laufzeitdaten, systems
+from .erkennungsstand import Umzug, laufzeit_der_anlage, laufzeitdaten, systems
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -84,7 +84,8 @@ def _stand(anfragen: int = 0, seit: str | None = None, unbekannt: bool = False) 
     return {**stand, "unbekannt": True} if unbekannt else stand
 
 
-def _speicher(hass: HomeAssistant, entry_id: str, host: str) -> Store:
+def speicher(hass: HomeAssistant, entry_id: str, host: str) -> Store:
+    """Der Speicher des Zählers einer Steuerung."""
     return Store(hass, STORE_VERSION, store_key(entry_id, host))
 
 
@@ -156,7 +157,7 @@ class Protokollbudget:
     async def laden(
         cls, hass: HomeAssistant, entry_id: str, host: str, label: str, anlage: Anlage
     ) -> Protokollbudget:
-        store = _speicher(hass, entry_id, host)
+        store = speicher(hass, entry_id, host)
         anfragen, seit, unbekannt = _stand_lesen(await _gespeichert(store, host))
         eintrag = hass.config_entries.async_get_entry(entry_id)
         tage = laufzeit_der_anlage(eintrag, host) if eintrag else None
@@ -231,14 +232,16 @@ class Protokollbudget:
         if not self._entfernt:
             await self._store.async_save(self._daten())
 
-    async def async_umziehen(self, host: str) -> None:
-        """Unter der neuen Adresse der Steuerung weiterzählen; der Speicher der alten entfällt."""
-        alt = self._store
-        self._host = host
-        self._store = _speicher(self.hass, self._entry_id, host)
-        await self._store.async_save(self._daten())
-        await alt.async_remove()
-        self._hinweis_pflegen()
+    def umzug(self, host: str) -> Umzug:
+        """Der Umzug des laufenden Zählers; er zählt danach unter der neuen Adresse weiter."""
+        alt, ziel = self._host, speicher(self.hass, self._entry_id, host)
+
+        def umhaengen(store: Store) -> None:
+            _hinweise_entfernen(self.hass, self._entry_id, self._host)
+            self._store, self._host = store, host if store is ziel else alt
+            self._hinweis_pflegen()
+
+        return Umzug(self._store, ziel, self._daten, umhaengen)
 
     async def async_entfernen(self) -> None:
         """Die Steuerung ist entfernt: Speicher löschen, das folgende Entladen schreibt nichts mehr."""
@@ -336,7 +339,7 @@ async def zuruecksetzen(hass: HomeAssistant, entry_id: str, host: str) -> None:
         await koordinator.async_request_refresh()
         return
     if _gehoert_zum_eintrag(hass, entry_id, host):
-        await _speicher(hass, entry_id, host).async_save(_stand())
+        await speicher(hass, entry_id, host).async_save(_stand())
     _hinweise_entfernen(hass, entry_id, host)
 
 
@@ -347,7 +350,7 @@ async def nachzaehlen(hass: HomeAssistant, entry_id: str, host: str, anlage: Anl
     """
     if not anlage.anfragen_insgesamt:
         return
-    store = _speicher(hass, entry_id, host)
+    store = speicher(hass, entry_id, host)
     daten = await _gespeichert(store, host)
     if not daten and not anlage.ist_touch:
         return
@@ -359,16 +362,12 @@ async def nachzaehlen(hass: HomeAssistant, entry_id: str, host: str, anlage: Anl
         _LOGGER.exception("Zähler des Zugriffsprotokolls von %s nicht gespeichert", host)
 
 
-async def umziehen(hass: HomeAssistant, entry_id: str, alt: str, neu: str) -> None:
-    """Den Zähler einer Steuerung auf ihre neue Adresse umziehen, geladen oder nicht."""
+def umzug(hass: HomeAssistant, entry_id: str, alt: str, neu: str) -> Umzug:
+    """Der Umzug des Zählers einer Steuerung auf ihre neue Adresse, geladen oder nicht."""
     _, budget = _laufend(hass, entry_id, alt)
     if budget is not None:
-        await budget.async_umziehen(neu)
-        return
-    quelle = _speicher(hass, entry_id, alt)
-    if daten := await _gespeichert(quelle, alt):
-        await _speicher(hass, entry_id, neu).async_save(daten)
-    await quelle.async_remove()
+        return budget.umzug(neu)
+    return Umzug(speicher(hass, entry_id, alt), speicher(hass, entry_id, neu))
 
 
 async def entfernen(hass: HomeAssistant, entry_id: str, host: str) -> None:
@@ -377,4 +376,4 @@ async def entfernen(hass: HomeAssistant, entry_id: str, host: str) -> None:
     if budget is not None:
         await budget.async_entfernen()
         return
-    await _speicher(hass, entry_id, host).async_remove()
+    await speicher(hass, entry_id, host).async_remove()

@@ -7,6 +7,8 @@ verschwindet und die übrigen unberührt bleiben.
 from __future__ import annotations
 
 import asyncio
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -457,26 +459,388 @@ async def test_ein_gescheiterter_eintrag_laedt_nach_dem_entfernen_neu(hass, anla
     laden.assert_called_once_with(eintrag.entry_id)
 
 
+NEU = "192.0.2.30"
+
+
+def _ablagen(eintrag, host: str) -> list[str]:
+    """Was je Adresse gespeichert ist: Befund, Tageslisten, Antwortzeiten, Protokollzähler."""
+    from custom_components.heatnexus import protokoll, verbindung_lauf
+
+    nummer = eintrag.entry_id
+    return [
+        f"heatnexus.befund_{nummer}_{host.replace('.', '_')}",
+        f"heatnexus.stromtarif_{nummer}_{host}",
+        verbindung_lauf.store_key(nummer, host),
+        protokoll.store_key(nummer, host),
+    ]
+
+
+def _ablegen(hass_storage, eintrag, host: str, von: str) -> None:
+    for schluessel in _ablagen(eintrag, host):
+        hass_storage[schluessel] = {"version": 1, "key": schluessel, "data": {"von": von}}
+
+
+def _herkunft(hass_storage, eintrag, host: str) -> list[str | None]:
+    """Je Ablage der Adresse, von welcher Steuerung sie stammt; `None`, wo keine liegt."""
+    return [
+        hass_storage[s]["data"].get("von") if s in hass_storage else None
+        for s in _ablagen(eintrag, host)
+    ]
+
+
+async def _umstellen(hass, eintrag, alt: str, neu: str) -> None:
+    """Adresse ändern, ohne dass die Steuerung danach lädt."""
+    with patch("custom_components.heatnexus.async_setup_entry", return_value=False):
+        ergebnis = await _adresse_aendern(hass, eintrag, alt, neu, "sna")
+        await hass.async_block_till_done()
+    assert ergebnis["reason"] == "reconfigure_successful"
+
+
 async def test_hinzufuegen_erbt_keine_auswertung_unter_derselben_adresse(
     hass, anlage, hass_storage
 ):
-    from custom_components.heatnexus import steuerungen, verbindung_lauf
+    from custom_components.heatnexus import steuerungen
 
     eintrag, _ = anlage
-    neu = "192.0.2.30"
+    _ablegen(hass_storage, eintrag, NEU, "entfernt")
+    _ablegen(hass_storage, eintrag, A, "a")
 
-    def ablagen(host: str) -> list[str]:
-        nummer = eintrag.entry_id
-        return [
-            f"heatnexus.befund_{nummer}_{host.replace('.', '_')}",
-            f"heatnexus.stromtarif_{nummer}_{host}",
-            verbindung_lauf.store_key(nummer, host),
-        ]
+    await steuerungen.hinzufuegen(hass, eintrag, {"host": NEU, "kennung": "snc"})
 
-    for schluessel in [*ablagen(neu), *ablagen(A)]:
-        hass_storage[schluessel] = {"version": 1, "key": schluessel, "data": {}}
+    assert _herkunft(hass_storage, eintrag, NEU) == [None] * 4
+    assert _herkunft(hass_storage, eintrag, A) == ["a"] * 4
 
-    await steuerungen.hinzufuegen(hass, eintrag, {"host": neu, "kennung": "snc"})
 
-    assert not set(ablagen(neu)) & set(hass_storage)
-    assert set(ablagen(A)) <= set(hass_storage)
+async def test_nach_dem_adresswechsel_gelten_die_eigenen_archive(hass, anlage, hass_storage):
+    """An der neuen Adresse lief früher eine andere Steuerung; ihre Reste liegen noch da."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    eintrag, _ = anlage
+    fremd = MockConfigEntry(domain="heatnexus", data={"systems": [{"host": NEU}]})
+    for wem, host, von in (
+        (eintrag, NEU, "entfernt"),
+        (eintrag, A, "a"),
+        (eintrag, B, "b"),
+        (fremd, NEU, "fremd"),
+    ):
+        _ablegen(hass_storage, wem, host, von)
+
+    await _umstellen(hass, eintrag, A, NEU)
+
+    assert _herkunft(hass_storage, eintrag, NEU) == ["a"] * 4
+    assert _herkunft(hass_storage, eintrag, A) == [None] * 4
+    assert _herkunft(hass_storage, eintrag, B) == ["b"] * 4
+    assert _herkunft(hass_storage, fremd, NEU) == ["fremd"] * 4
+
+
+async def test_ein_gescheiterter_umzug_laesst_sich_zuruecknehmen(hass, anlage, hass_storage):
+    """An der neuen Adresse lädt die Steuerung nicht; auf dem Rückweg geht nichts verloren."""
+    eintrag, _ = anlage
+    _ablegen(hass_storage, eintrag, A, "a")
+
+    await _umstellen(hass, eintrag, A, NEU)
+    await _umstellen(hass, eintrag, NEU, "192.0.2.40")
+    await _umstellen(hass, eintrag, "192.0.2.40", A)
+
+    assert _herkunft(hass_storage, eintrag, A) == ["a"] * 4
+
+
+async def test_laufende_archive_speichern_nach_dem_umzug_an_der_neuen_adresse(
+    hass, anlage, hass_storage
+):
+    """Beim Entladen schreiben Befund, Antwortzeiten und Tarif noch einmal."""
+    from custom_components.heatnexus import steuerungen, stromtarif_takt
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
+    from custom_components.heatnexus.verbindung_lauf import VerbindungLauf
+
+    eintrag, _ = anlage
+    _ablegen(hass_storage, eintrag, NEU, "entfernt")
+    koordinator = eintrag.runtime_data["coordinators"][A]
+    koordinator.data, koordinator.config_entry = {"devices": [], "oids": {}}, eintrag
+    koordinator.async_add_listener = lambda _rueckruf: lambda: None
+    koordinator.verbindung = await VerbindungLauf.laden(hass, eintrag.entry_id, A, "Kesselhaus")
+    tage = {"2026-12-01": [[0, 1.0]]}
+    lauf = stromtarif_takt.Lauf(
+        SimpleNamespace(tage=tage), "", stromtarif_takt.tagesablage(hass, eintrag, A)
+    )
+    eintrag.runtime_data["coordinators"] = {A: koordinator}
+    eintrag.runtime_data["stromtarif"] = {A: lauf}
+    befund = befund_holen(hass)
+    await befund.eintrag_starten(eintrag)
+    next(iter(befund.sammler.values())).archiv.software["von"] = "a"
+
+    await steuerungen.reste_beiseitelegen(hass, eintrag, NEU)
+    umzuege = await steuerungen.archive_kopieren(hass, eintrag, A, NEU)
+    tage["2026-12-02"] = [[0, 2.0]]
+    for umzug in umzuege:
+        await umzug.abschliessen()
+    await befund.eintrag_stoppen(eintrag)
+    await koordinator.verbindung.async_entladen()
+    await lauf.ablage.async_save({"tage": lauf.lieferung.tage})
+
+    archive = _ablagen(eintrag, NEU)[:3]
+    assert hass_storage[archive[0]]["data"]["software"] == {"von": "a"}
+    assert hass_storage[archive[1]]["data"] == {"tage": tage}
+    assert "stunden" in hass_storage[archive[2]]["data"]
+    assert not set(_ablagen(eintrag, A)) & set(hass_storage)
+
+
+async def test_reste_einer_eingerichteten_steuerung_bleiben(hass, anlage, hass_storage):
+    from custom_components.heatnexus import steuerungen
+
+    eintrag, _ = anlage
+    _ablegen(hass_storage, eintrag, A, "a")
+
+    await steuerungen.reste_beiseitelegen(hass, eintrag, A)
+
+    assert _herkunft(hass_storage, eintrag, A) == ["a"] * 4
+
+
+def _schreiben_scheitert(teil: str, host: str):
+    """Der Store dieser Adresse meldet eine volle Platte; `async_save` schreibt das nur ins Protokoll."""
+    from homeassistant.helpers.storage import Store
+    from homeassistant.util.file import WriteError
+
+    schreiben = Store._async_write_data
+
+    async def scheitern(self, daten):
+        if teil in self.key and self.key.replace("_", ".").endswith(host):
+            raise WriteError("Platte voll")
+        await schreiben(self, daten)
+
+    return patch.object(Store, "_async_write_data", scheitern)
+
+
+def _lesen_scheitert(teil: str, host: str):
+    from homeassistant.helpers.storage import Store
+
+    laden = Store.async_load
+
+    async def scheitern(self):
+        if teil in self.key and self.key.replace("_", ".").endswith(host):
+            raise PermissionError("gesperrt")
+        return await laden(self)
+
+    return patch.object(Store, "async_load", scheitern)
+
+
+@pytest.mark.parametrize("teil", ["befund", "stromtarif", "antwortzeit", "protokoll"])
+async def test_scheitert_eine_kopie_bleibt_die_alte_adresse(hass, anlage, hass_storage, teil):
+    eintrag, _ = anlage
+    _ablegen(hass_storage, eintrag, A, "a")
+
+    with _schreiben_scheitert(teil, NEU):
+        ergebnis = await _adresse_aendern(hass, eintrag, A, NEU, "sna")
+
+    assert ergebnis["reason"] == "ablage_gesperrt"
+    assert _hosts(eintrag) == [A, B] and A in eintrag.options
+    assert _herkunft(hass_storage, eintrag, A) == ["a"] * 4
+
+    # Danach geht es hin und zurück ohne Verlust.
+    await _umstellen(hass, eintrag, A, NEU)
+    await _umstellen(hass, eintrag, NEU, A)
+    assert _herkunft(hass_storage, eintrag, A) == ["a"] * 4
+
+
+async def test_nach_einem_abbruch_gelingt_der_zweite_versuch(hass, anlage, hass_storage):
+    """Der Befund liegt schon unter der neuen Adresse, der Eintrag noch unter der alten."""
+    from custom_components.heatnexus.erkennungsstand import Umzug
+
+    eintrag, _ = anlage
+    _ablegen(hass_storage, eintrag, A, "a")
+    kopieren = Umzug.kopieren
+
+    async def abbrechen(self) -> None:
+        if "antwortzeit" in self.neu.key:
+            raise RuntimeError("Abbruch")
+        await kopieren(self)
+
+    with patch.object(Umzug, "kopieren", abbrechen), pytest.raises(RuntimeError):
+        await _adresse_aendern(hass, eintrag, A, NEU, "sna")
+    assert _hosts(eintrag) == [A, B]
+    assert _herkunft(hass_storage, eintrag, A) == ["a"] * 4
+
+    await _umstellen(hass, eintrag, A, NEU)
+    assert _herkunft(hass_storage, eintrag, NEU) == ["a"] * 4
+
+
+@pytest.fixture
+def echte_dateien(hass, tmp_path):
+    """Speicherordner auf der Platte, damit umbenannte Dateien sichtbar bleiben."""
+    ordner = tmp_path / ".storage"
+    ordner.mkdir()
+    with patch.object(hass.config, "config_dir", str(tmp_path)):
+        yield ordner
+
+
+async def _auf_platte(ablage, daten: dict) -> str:
+    """Speichern und dieselbe Datei anlegen; der Store schreibt in Tests nur in den Speicher."""
+    await ablage.async_save(daten)
+    return _datei_anlegen(ablage.path, json.dumps(daten))
+
+
+def _datei_anlegen(pfad: str, inhalt: str) -> str:
+    Path(pfad).write_text(inhalt, encoding="utf-8")
+    return inhalt
+
+
+def _datei_lesen(pfad: str) -> str:
+    return Path(pfad).read_text(encoding="utf-8")
+
+
+def _gesperrt(quelle: str, _ziel: str) -> None:
+    raise PermissionError if Path(quelle).exists() else FileNotFoundError
+
+
+async def test_eine_unlesbare_datei_haelt_den_umzug_nicht_auf(hass, anlage, echte_dateien):
+    from custom_components.heatnexus.befund.laufzeit import speicher
+
+    eintrag, _ = anlage
+    ablage = speicher(hass, eintrag.entry_id, A)
+    inhalt = await _auf_platte(ablage, {"von": "a"})
+
+    with _lesen_scheitert("befund", A):
+        await _umstellen(hass, eintrag, A, NEU)
+    await _umstellen(hass, eintrag, NEU, A)
+
+    kopien = list(echte_dateien.glob(f"{ablage.key}.beiseite-*"))
+    assert [k.read_text(encoding="utf-8") for k in kopien] == [inhalt]
+
+
+async def test_laesst_sich_eine_datei_nicht_beiseitelegen_bleibt_sie(hass, anlage, echte_dateien):
+    """Weder der Hinweg noch der Rückweg überschreibt das einzige Archiv."""
+    from custom_components.heatnexus.befund.laufzeit import speicher
+
+    eintrag, _ = anlage
+    inhalt = await _auf_platte(speicher(hass, eintrag.entry_id, A), {"von": "a"})
+
+    with (
+        _lesen_scheitert("befund", A),
+        patch("custom_components.heatnexus.erkennungsstand.os.replace", _gesperrt),
+    ):
+        await _umstellen(hass, eintrag, A, NEU)
+        ergebnis = await _adresse_aendern(hass, eintrag, NEU, A, "sna")
+
+    assert ergebnis["reason"] == "ablage_gesperrt" and _hosts(eintrag) == [NEU, B]
+    assert _datei_lesen(speicher(hass, eintrag.entry_id, A).path) == inhalt
+
+
+async def test_reste_liegen_nach_dem_umzug_beiseite(hass, anlage, echte_dateien):
+    from custom_components.heatnexus.befund.laufzeit import speicher
+
+    eintrag, _ = anlage
+    await speicher(hass, eintrag.entry_id, A).async_save({"von": "a"})
+    rest = speicher(hass, eintrag.entry_id, NEU)
+    inhalt = await _auf_platte(rest, {"von": "entfernt"})
+
+    await _umstellen(hass, eintrag, A, NEU)
+
+    assert await speicher(hass, eintrag.entry_id, NEU).async_load() == {"von": "a"}
+    (kopie,) = echte_dateien.glob(f"{rest.key}.beiseite-*")
+    assert kopie.read_text(encoding="utf-8") == inhalt
+
+
+async def test_ein_geladenes_unlesbares_archiv_geht_nicht_verloren(hass, anlage, echte_dateien):
+    """Befund und Antwortzeiten laufen nach einem Lesefehler leer weiter."""
+    from custom_components.heatnexus import steuerungen, verbindung_lauf
+    from custom_components.heatnexus.befund.laufzeit import befund_holen, speicher
+
+    eintrag, _ = anlage
+    ablagen = [
+        speicher(hass, eintrag.entry_id, A),
+        verbindung_lauf.speicher(hass, eintrag.entry_id, A),
+    ]
+    for ablage in ablagen:
+        await _auf_platte(ablage, {"von": "a"})
+    koordinator = eintrag.runtime_data["coordinators"][A]
+    koordinator.data, koordinator.config_entry = {"devices": [], "oids": {}}, eintrag
+    koordinator.async_add_listener = lambda _rueckruf: lambda: None
+    eintrag.runtime_data["coordinators"] = {A: koordinator}
+    befund = befund_holen(hass)
+
+    # Auch die Sicherung des Befunds scheitert; er läuft dann nur im Speicher.
+    with (
+        _lesen_scheitert("", A),
+        patch("custom_components.heatnexus.befund.laufzeit.datei_sichern", side_effect=OSError),
+    ):
+        koordinator.verbindung = await verbindung_lauf.VerbindungLauf.laden(
+            hass, eintrag.entry_id, A, "Kesselhaus"
+        )
+        await befund.eintrag_starten(eintrag)
+        for umzug in await steuerungen.archive_kopieren(hass, eintrag, A, NEU):
+            await umzug.abschliessen()
+    await befund.eintrag_stoppen(eintrag)
+    await koordinator.verbindung.async_entladen()
+
+    for ablage in ablagen:
+        (kopie,) = echte_dateien.glob(f"{ablage.key}.beiseite-*")
+        assert '"von": "a"' in kopie.read_text(encoding="utf-8")
+
+
+async def test_ein_geplantes_speichern_gilt_nicht_als_geschrieben(hass, hass_storage):
+    """Der Speicher hält vorgemerkte Daten; auf der Platte steht nichts."""
+    from homeassistant.data_entry_flow import AbortFlow
+    from homeassistant.helpers.storage import Store
+    from homeassistant.util.file import WriteError
+
+    from custom_components.heatnexus.erkennungsstand import Umzug
+
+    hass_storage["x.alt"] = {"version": 1, "key": "x.alt", "data": {"v": 1}}
+    umzug = Umzug(Store(hass, 1, "x.alt"), Store(hass, 1, "x.neu"))
+
+    async def scheitern(self, _daten):
+        umzug.neu.async_delay_save(lambda: {"v": 2}, 60)
+        raise WriteError("Platte voll")
+
+    with patch.object(Store, "_async_write_data", scheitern), pytest.raises(AbortFlow):
+        await umzug.kopieren()
+    await umzug.abschliessen()
+    await umzug.neu.async_remove()
+
+    assert "x.alt" in hass_storage
+
+
+async def test_dieselbe_adresse_kommt_nicht_zweimal_dazu(hass, anlage):
+    from homeassistant.data_entry_flow import AbortFlow
+
+    from custom_components.heatnexus import steuerungen
+
+    eintrag, _ = anlage
+    ergebnisse = await asyncio.gather(
+        *(
+            steuerungen.hinzufuegen(hass, eintrag, {"host": NEU, "kennung": "snc"})
+            for _ in range(2)
+        ),
+        return_exceptions=True,
+    )
+
+    assert _hosts(eintrag) == [A, B, NEU]
+    assert [e.reason for e in ergebnisse if isinstance(e, AbortFlow)] == ["already_configured"]
+
+
+async def test_derselbe_umzug_zweimal_bricht_beim_zweiten_ab(hass, anlage, hass_storage):
+    """Zwei Fenster stellen dieselbe Steuerung um; das zweite löscht nichts."""
+    eintrag, _ = anlage
+    _ablegen(hass_storage, eintrag, A, "a")
+    ablaeufe = [await eintrag.start_reconfigure_flow(hass) for _ in range(2)]
+    beide = asyncio.Barrier(2)
+
+    async def gleiche(*_args) -> bool:
+        await beide.wait()
+        return True
+
+    with (
+        patch(PRUEFUNG, _antwort("sna")),
+        patch("custom_components.heatnexus.config_flow._gleiche_steuerung", gleiche),
+        patch("custom_components.heatnexus.async_setup_entry", return_value=False),
+    ):
+        ergebnisse = await asyncio.gather(
+            *(
+                hass.config_entries.flow.async_configure(a["flow_id"], {"anlage": A, "host": NEU})
+                for a in ablaeufe
+            )
+        )
+        await hass.async_block_till_done()
+
+    assert {e["reason"] for e in ergebnisse} == {"reconfigure_successful", "already_configured"}
+    assert _herkunft(hass_storage, eintrag, NEU) == ["a"] * 4

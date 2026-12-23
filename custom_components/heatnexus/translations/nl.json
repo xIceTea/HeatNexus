@@ -8,7 +8,8 @@
       "unveraendert": "Adres, poort en wachtwoord zijn ongewijzigd.",
       "adresse_nachgefuehrt": "De regelaar antwoordt op een nieuw adres. De installatie is aangepast.",
       "kein_umzug": "Op {host} antwoordt niet de regeling die nu zwijgt. Het adres blijft ongewijzigd.",
-      "umzug_nicht_geprueft": "De regeling op {host} kon niet worden gecontroleerd. Het adres blijft ongewijzigd."
+      "umzug_nicht_geprueft": "De regeling op {host} kon niet worden gecontroleerd. Het adres blijft ongewijzigd.",
+      "ablage_gesperrt": "Home Assistant kon de opgeslagen gegevens van deze regeling niet schrijven. Er is niets gewijzigd. Controleer de vrije opslagruimte en probeer het opnieuw."
     },
     "create_entry": {
       "default": "De installatie is ingericht en staat als “HeatNexus” in de zijbalk."
@@ -451,7 +452,9 @@
       "steuerung_entfernt": "De regelaar is verwijderd. HeatNexus laadt opnieuw.",
       "letzte_steuerung": "De laatste regelaar kan niet worden verwijderd. Om de hele verwarmingsinstallatie te verwijderen, verwijder je de integratie-invoer.",
       "steuerung_fehlt": "Deze regelaar hoort niet meer bij deze verwarmingsinstallatie, of het adres is gewijzigd. HeatNexus heeft niets verwijderd.",
-      "steuerung_nicht_zuzuordnen": "HeatNexus kan nu niet vaststellen welke apparaten bij deze regelaar horen en heeft niets verwijderd. Probeer het opnieuw zodra de regelaars bereikbaar zijn."
+      "steuerung_nicht_zuzuordnen": "HeatNexus kan nu niet vaststellen welke apparaten bij deze regelaar horen en heeft niets verwijderd. Probeer het opnieuw zodra de regelaars bereikbaar zijn.",
+      "ablage_gesperrt": "Home Assistant kon de opgeslagen gegevens van deze regeling niet schrijven. Er is niets gewijzigd. Controleer de vrije opslagruimte en probeer het opnieuw.",
+      "already_configured": "Dit adres hoort al bij deze verwarmingsinstallatie."
     }
   },
   "selector": {

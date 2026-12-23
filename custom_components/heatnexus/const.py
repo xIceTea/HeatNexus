@@ -18,6 +18,8 @@ STANDARD_PORT = 80
 SIGNAL_NEUE_ENTITAETEN = "heatnexus_neue_entitaeten_{}"
 # Ein Gesamtzähler wurde nachgetragen: Koordinator, Adresse, Sprung; gespeicherte Stände ziehen mit
 SIGNAL_ZAEHLER_NACHGETRAGEN = "heatnexus_zaehler_nachgetragen"
+# Die Auswahl hat `3/50` Betriebswahl Heizkreis geschrieben; trägt Koordinator und Funktionspräfix.
+SIGNAL_BETRIEBSWAHL_GEWAEHLT = "heatnexus_betriebswahl_gewaehlt"
 
 # ---------------------------------------------------------------------------
 # Konfiguration (Einrichtungsdialog und Optionen)
@@ -727,9 +729,6 @@ STRUKTUR_WARTETAKTE_MAX = 16
 LESE_WIEDERHOLBAR = frozenset({502, 503})
 LESE_WIEDERHOLUNGEN = 1
 LESE_WIEDERHOLPAUSE_S = 1.0
-
-# Nach einem Adresswechsel: je (Eintrag, neue Adresse) die alte, deren Befund-Archiv umzieht.
-BEFUND_UMZUG = f"{DOMAIN}_befund_umzug"
 
 
 # Timeout (s) für die einmalige Erstinitialisierung (Discovery + Metadaten

@@ -27,14 +27,13 @@ from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
 from ..automatik.verwaltung import Verwaltung, datei_sichern, verwaltung_holen
 from ..const import (
-    BEFUND_UMZUG,
     CONF_HEIZRAUM,
     DOMAIN,
     POLL_BEFUND,
     QUELLE_ERZEUGER,
     SIGNAL_ZAEHLER_NACHGETRAGEN,
 )
-from ..erkennungsstand import systems
+from ..erkennungsstand import Umzug, systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
 from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
@@ -326,7 +325,7 @@ class Sammler:
     # --- Speicher -----------------------------------------------------------
     async def laden(self) -> None:
         try:
-            self.archiv = Archiv.aus_dict(await self._laden_oder_umziehen())
+            self.archiv = Archiv.aus_dict(await self._store.async_load())
         except Exception:  # ein defekter Befund darf die Einrichtung nicht aufhalten
             _LOGGER.warning(
                 "Befund %s: Speicher nicht lesbar, beginne leer", self.anlage_id, exc_info=True
@@ -337,17 +336,15 @@ class Sammler:
                 self.nachrechnen(), f"heatnexus_befund_{self.anlage_id}"
             )
 
-    async def _laden_oder_umziehen(self) -> Any:
-        """Das eigene Archiv; nach einem Adresswechsel das der alten Adresse."""
-        roh = await self._store.async_load()
-        alt = self.hass.data.get(BEFUND_UMZUG, {}).pop((self.entry.entry_id, self._host), None)
-        if roh is not None or not alt:
-            return roh
-        alter = speicher(self.hass, self.entry.entry_id, alt)
-        if (roh := await alter.async_load()) is not None:
-            await self._store.async_save(roh)
-            await alter.async_remove()
-        return roh
+    @property
+    def host(self) -> str:
+        """Die Adresse der Steuerung, wie sie geladen wurde."""
+        return self._host
+
+    def umzug(self, ziel: Store) -> Umzug:
+        """Der Umzug des laufenden Archivs; ein unlesbares zieht als Datei um."""
+        daten = None if self._schreibschutz else self.archiv.als_dict
+        return Umzug(self._store, ziel, daten, partial(setattr, self, "_store"))
 
     async def _unlesbar_sichern(self) -> None:
         """Wie die Automatik: Die unlesbare Datei bleibt als Kopie, bevor ein Speichern sie ersetzt."""
@@ -1037,6 +1034,14 @@ class BefundVerwaltung:
                 sammler.melden()
             except Exception:  # der Befund ist eine Zugabe; der Betrieb läuft weiter
                 _LOGGER.debug("Befund %s: Messung fehlgeschlagen", sammler.anlage_id, exc_info=True)
+
+    def umzug(self, entry: ConfigEntry, alt: str, neu: str) -> Umzug:
+        """Der Umzug des Archivs einer Steuerung auf ihre neue Adresse, geladen oder nicht."""
+        ziel = speicher(self.hass, entry.entry_id, neu)
+        for sammler in self.sammler.values():
+            if sammler.entry.entry_id == entry.entry_id and sammler.host == alt:
+                return sammler.umzug(ziel)
+        return Umzug(speicher(self.hass, entry.entry_id, alt), ziel)
 
     async def eintrag_stoppen(self, entry: ConfigEntry) -> None:
         if (abmelden := self._abmelden.pop(entry.entry_id, None)) is not None:
