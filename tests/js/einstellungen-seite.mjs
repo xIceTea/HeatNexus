@@ -152,7 +152,8 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
   await sammeln(2);
   await sammeln(3);
   await s.druecken(s.baum.querySelectorAll(".es-ansicht")[0].children[1]);
-  const aufSeite = s.kennungen();
+  // Die Vorlage ist keine Einstellung und steht in beiden Ansichten als eigene Karte.
+  const aufSeite = s.kennungen().filter((n) => n !== "Dashboard-Vorlage");
   pruefen(aufSeite.length > 20 && JSON.stringify([...inListe].sort()) === JSON.stringify([...aufSeite].sort()), "Beide Ansichten zeigen dieselben Felder", { inListe, aufSeite });
   const gesetzt = s.gerufen.filter((n) => n.type === "heatnexus/anordnung/einstellungen");
   pruefen(gesetzt.length === 1 && gesetzt[0].einstellungen.einstellungen_ansicht === "seite", "Umschalter: die Ansicht wird gespeichert", gesetzt);
@@ -327,9 +328,17 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   pruefen(menue(false).join() === "Anordnung,Darstellung", "Menü: ohne Administratorrechte keine Einstellungen", menue(false));
   const s = await seite({ admin: false });
   pruefen(!s.element._einstellungenOffen() && !s.gerufen.some((n) => n.type === "heatnexus/einstellungen"), "Rechte: ohne Administrator keine Seite und kein Abruf", s.gerufen);
-  const vorlage = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
-  await vorlage.druecken(vorlage.baum.querySelector(".es-weiter"));
-  pruefen(vorlage.gerufen.at(-1).type === "heatnexus/dashboard_yaml", "Oberfläche: die Dashboard-Vorlage öffnet sich dort", vorlage.gerufen.at(-1));
+  for (const art of ["liste", "seite"]) {
+    localStorage.setItem(ANSICHT, art);
+    const vorlage = await seite();
+    const karten = vorlage.baum.querySelectorAll(".es-vorlage");
+    pruefen(karten.length === 1, `Dashboard-Vorlage: eigene Karte, ${art}`, karten.length);
+    await vorlage.druecken(karten[0].querySelector("button"));
+    pruefen(vorlage.gerufen.at(-1).type === "heatnexus/dashboard_yaml", `Dashboard-Vorlage: die Taste öffnet sie, ${art}`, vorlage.gerufen.at(-1));
+  }
+  ansicht("liste");
+  const oberflaeche = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
+  pruefen(!oberflaeche.baum.querySelector(".es-weiter"), "Dashboard-Vorlage: nicht mehr unter „Oberfläche“", null);
 }
 
 // --- Zahnrad in Home Assistant und Ausschalten des Panels ----------------------------------

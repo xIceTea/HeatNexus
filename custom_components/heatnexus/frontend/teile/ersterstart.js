@@ -58,7 +58,7 @@ export const ErsterStartMixin = (Basis) =>
         tasten.appendChild(knopf);
       };
       taste("", t("Später"), false);
-      taste("akzent", t("So übernehmen"), true);
+      taste("akzent", t("Übernehmen"), true);
       karte.appendChild(tasten);
       return karte;
     }
@@ -128,7 +128,7 @@ export const ErsterStartMixin = (Basis) =>
       return { ...feld, auswahl };
     }
 
-    /** Lesen und Ändern einer Antwort; gespeichert wird erst mit „So übernehmen“. */
+    /** Lesen und Ändern einer Antwort; gespeichert wird erst mit „Übernehmen“. */
     _ersterStartZugriff(eintrag, { adresse }, feld) {
       this._ersterStartWahl = this._ersterStartWahl || new Map();
       const wahl = this._ersterStartWahl;
@@ -157,7 +157,7 @@ export const ErsterStartMixin = (Basis) =>
       return steuerungen;
     }
 
-    /** Beide Tasten schließen die Karte für immer; nur „So übernehmen“ speichert und gilt als gesehen. */
+    /** Beide Tasten schließen die Karte für immer; nur „Übernehmen“ speichert und gilt als gesehen. */
     async _ersterStartAbschliessen(eintrag, uebernehmen, tasten) {
       if (this._ersterStartSpeichert) return;
       const steuerungen = uebernehmen ? this._ersterStartAenderungen(eintrag) : {};

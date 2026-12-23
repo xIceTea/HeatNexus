@@ -2,7 +2,7 @@
 
 export const EINSTELLUNGEN = `
   /* --- Seite „Einstellungen“ ------------------------------------------- */
-  .es-seite { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  .es-seite { container: es-seite / inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
   .es-kopf { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 16px 8px 8px; }
   .es-titel { flex: 1; min-width: 0; }
   .es-kopf h1 { margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; line-height: 1.25; outline: none; }
@@ -19,7 +19,46 @@ export const EINSTELLUNGEN = `
     margin: 8px 0 -8px 16px; font-size: var(--hn-schrift-13); font-weight: 600; letter-spacing: 0.6px;
     text-transform: uppercase; color: var(--hn-gedaempft); opacity: 1;
   }
-  .es-koerper > .es-eintrag:first-child, .es-koerper > .es-gruppentitel:first-child { margin-top: 0; }
+  .es-koerper > .es-eintrag:first-child, .es-koerper > .es-gruppentitel:first-child,
+  .es-spalten:first-child > .es-spalte:first-child > .es-eintrag:first-child,
+  .es-spalten:first-child > .es-spalte:first-child > .es-gruppentitel:first-child { margin-top: 0; }
+
+  /* Breite Bildschirme: zwei Spalten; schmaler stehen die Karten in derselben Reihenfolge untereinander. */
+  .es-spalten, .es-spalte { display: contents; }
+  @container es-seite (min-width: 1100px) {
+    .es-koerper.breit { max-width: 1440px; }
+    .es-spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+    .es-spalte { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .es-koerper .es-spalte > .es-eintrag:first-child, .es-koerper .es-spalte > .es-gruppentitel:first-child { margin-top: 0; }
+  }
+
+  /* Karte „HeatNexus vervollständigen“. */
+  .es-koerper .vorschlaege { container: vorschlaege / inline-size; }
+  .vorschlaege-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+  .vorschlaege-kopf h3 { margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; text-transform: none; letter-spacing: 0; opacity: 1; color: inherit; }
+  .vorschlaege-kopf .es-unter { flex: none; margin: 0; }
+  .vorschlaege-balken { height: 4px; margin: 12px 0 6px; border-radius: var(--hn-radius-pille); background: var(--hn-linie); overflow: hidden; }
+  .vorschlaege-balken > i { display: block; height: 100%; border-radius: inherit; background: var(--hn-akzent); }
+  .vorschlaege-liste { display: grid; gap: 0 40px; margin: 0; padding: 0; list-style: none; }
+  .vorschlag { display: flex; align-items: center; gap: 4px 12px; min-height: 60px; border-bottom: 1px solid var(--hn-linie); }
+  .vorschlag > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
+  .vorschlag > .es-name { flex: 1; min-width: 0; }
+  .vorschlag-fertig { display: inline-flex; align-items: center; gap: 6px; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
+  .vorschlag-fertig ha-icon { color: var(--hn-gut); --mdc-icon-size: 18px; }
+  .vorschlag-leise {
+    min-height: 44px; padding: 0 6px; border: 0; border-radius: var(--hn-radius-taste); background: none;
+    color: var(--hn-gedaempft); font: inherit; font-size: var(--hn-schrift-13); cursor: pointer;
+  }
+  .vorschlag-leise:hover { color: var(--hn-text); }
+  .vorschlaege-fuss { display: flex; justify-content: flex-end; margin: 4px 0 -6px; }
+  @container vorschlaege (min-width: 760px) {
+    .vorschlaege-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container vorschlaege (max-width: 420px) {
+    .vorschlag:has(> button) { flex-wrap: wrap; padding: 10px 0 6px; }
+    .vorschlag:has(> button) > .es-name { flex-basis: calc(100% - 34px); }
+    .vorschlag > .es-taste { margin-left: 34px; }
+  }
 
   /* Liste: je Bereich eine Zeile mit dem Stand rechts. */
   .es-koerper .es-liste { padding: 6px; }
@@ -65,6 +104,9 @@ export const EINSTELLUNGEN = `
   .es-wert.verbunden { color: var(--hn-gut); }
   .es-wert.nicht_verbunden { color: var(--hn-fehler); }
   .es-taste { min-height: 44px; font-size: var(--hn-schrift-14); }
+  .es-koerper .es-vorlage { padding-top: 8px; padding-bottom: 8px; }
+  .es-vorlage > .es-zeile { border-top: 0; }
+  .es-vorlage .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
   .es-tun ha-icon { color: var(--hn-akzent); }
   .es-quelle > .es-text { flex-basis: 120px; }
   .es-quellentasten { display: flex; flex: none; align-items: center; gap: 4px; }
@@ -146,7 +188,12 @@ export const EINSTELLUNGEN = `
     border: 1px solid var(--hn-neu-rand); border-radius: var(--hn-radius-kreis); background: var(--hn-neu);
   }
   .neu-punkt.update { border-color: transparent; background: var(--hn-gut); }
-  .neu-punkt[hidden] { display: none; }
+  .neu-punkt[hidden], .neu-lesetaste[hidden] { display: none; }
+  .neu-lesetaste {
+    display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 12px;
+    border: 0; border-radius: var(--hn-radius-taste); background: none; color: inherit; font: inherit; font-size: var(--hn-schrift-14); cursor: pointer; --mdc-icon-size: 20px;
+  }
+  .neu-lesetaste:hover { background: var(--hn-flaeche); }
   .werkzeuge > .menue-taste { position: relative; }
   .menue-taste > .neu-punkt { position: absolute; top: 8px; right: 9px; }
   .werkzeugliste .neu-punkt { margin: 0 4px 0 auto; }
@@ -217,6 +264,8 @@ export const EINSTELLUNGEN = `
   .werkzeugliste button { min-height: 44px; }
 
   @media (max-width: 700px) {
+    .neu-lesetaste { padding: 0; }
+    .neu-lesetaste > span { display: none; }
     .es-segment { display: flex; width: 100%; }
     .es-segment button { flex: 1; padding: 6px 8px; }
     .es-zeile > .es-segment, .es-zeile > .es-eingabe, .es-zeile > .es-eingabehuelle:not(.zahl) { flex: 1 1 100%; }

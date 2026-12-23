@@ -135,9 +135,10 @@ def adresse_lesen(eingabe: Mapping[str, Any]) -> tuple[str, int, str]:
     Ein Port im Adressfeld gilt nur, solange das Feld „Port“ auf 80 steht.
     """
     host, im_host, fehler = clean_host(str(eingabe.get(CONF_HOST, "")))
-    if fehler:
-        return "", 0, fehler
     port = int({**eingabe, **eingabe.get(ABSCHNITT_PORT, {})}.get(CONF_PORT, STANDARD_PORT))
+    if fehler:
+        # Den eingegebenen Port behalten: Der Fehler steckt in der Adresse.
+        return "", port, fehler
     if im_host and port == STANDARD_PORT:
         port = im_host
     if not 1 <= port <= HOECHSTER_PORT:
@@ -145,10 +146,14 @@ def adresse_lesen(eingabe: Mapping[str, Any]) -> tuple[str, int, str]:
     return host, port, ""
 
 
-def port_abschnitt(port: int = STANDARD_PORT) -> dict[vol.Marker, section]:
-    """Der Port in einem Abschnitt, zugeklappt, solange er auf 80 steht."""
+def port_abschnitt(port: int = STANDARD_PORT, *, offen: bool = False) -> dict[vol.Marker, section]:
+    """Der Port in einem Abschnitt, zugeklappt, solange er auf 80 steht und nicht `offen` ist."""
     feld = vol.Schema({vol.Required(CONF_PORT, default=port): port_feld()})
-    return {vol.Optional(ABSCHNITT_PORT): section(feld, {"collapsed": port == STANDARD_PORT})}
+    return {
+        vol.Optional(ABSCHNITT_PORT): section(
+            feld, {"collapsed": port == STANDARD_PORT and not offen}
+        )
+    }
 
 
 def port_feld() -> NumberSelector:

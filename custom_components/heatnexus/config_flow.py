@@ -711,18 +711,17 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                     entry, alt, neu_host, benutzer, port, passwort=zugang[CONF_PASSWORD]
                 )
 
-        gewaehlter_port = STANDARD_PORT
-        if user_input is not None:
-            gewaehlter_port = adresse_lesen(user_input)[1]
-        elif len(systeme) == 1:
-            gewaehlter_port = port_von(systeme[0])
+        if user_input is None:
+            port = port_von(systeme[0]) if len(systeme) == 1 else STANDARD_PORT
+        # Bei mehreren steht 80 da; hat eine Steuerung einen anderen Port, muss das Feld zu sehen sein.
+        anderer = any(port_von(s) != STANDARD_PORT for s in systeme)
         schema = vol.Schema(
             {
                 **_anlagenwahl("anlage", systeme),
                 vol.Required(CONF_HOST): str,
                 **namensfeld,
                 vol.Optional(CONF_PASSWORD): str,
-                **port_abschnitt(gewaehlter_port),
+                **port_abschnitt(port, offen=anderer),
             }
         )
         # Mit nur einer Steuerung vorbelegt, damit das Nachtragen des Ports kein Abtippen verlangt.

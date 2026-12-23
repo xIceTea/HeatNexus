@@ -441,6 +441,8 @@ async def test_neu_konfigurieren_belegt_bei_mehreren_steuerungen_nichts_vor(hass
         for feld in ablauf["data_schema"].schema
         if feld.description and "suggested_value" in feld.description
     ]
+    # Eine der beiden hat einen anderen Port; die 80 im Feld darf deshalb nicht versteckt stehen.
+    assert ablauf["data_schema"].schema["anschluss"].options["collapsed"] is False
 
 
 async def test_neu_anmelden_fragt_am_gespeicherten_port(hass, eintrag_mit_port):

@@ -105,6 +105,28 @@ export const NeuesMixin = (Basis) =>
       });
     }
 
+    /** Im Kopf der Einstellungen: alle gelben Punkte auf einmal erledigen; ohne Neues ist die Taste nicht da. */
+    _neuLesetaste() {
+      const taste = knoten("button", "neu-lesetaste");
+      const titel = this._t("Alle als gelesen markieren");
+      taste.type = "button";
+      taste.title = titel;
+      taste.setAttribute("aria-label", titel);
+      taste.append(this._symbolKnoten("mdi:check-all"), knoten("span", "", titel));
+      taste.addEventListener("click", () => this._neuAllesGelesen());
+      this._esBinden(() => (taste.hidden = !this._neues || !this._neues.kennungen.size));
+      return taste;
+    }
+
+    _neuAllesGelesen() {
+      this._es.neu.clear();
+      this._neuGesehen([...this._neues.kennungen]);
+      this.shadowRoot.querySelectorAll(".neu-wort").forEach((wort) => wort.remove());
+      // Die Taste verschwindet; der Fokus bleibt auf der Seite.
+      const kopf = this.shadowRoot.querySelector(".es-titel h1");
+      if (kopf) kopf.focus({ preventScroll: true });
+    }
+
     _neuPunkt(klasse = "") {
       const punkt = knoten("i", `neu-punkt ${klasse}`.trim());
       punkt.setAttribute("aria-hidden", "true");
