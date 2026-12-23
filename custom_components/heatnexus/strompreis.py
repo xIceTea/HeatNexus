@@ -6,8 +6,11 @@ Er dient der Anzeige und den Kosten. Der Energy Pilot behält seine eigene Preis
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -19,6 +22,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
 )
 import voluptuous as vol
+
+from . import stromtarif
 
 CONF_ART = "strompreis_art"
 CONF_FEST = "strompreis_fest"
@@ -101,3 +106,48 @@ def uebernehmen(options: dict[str, Any], eingabe: Mapping[str, Any]) -> None:
             options.pop(schluessel, None)
         else:
             options[schluessel] = wert
+
+
+@dataclass(frozen=True)
+class Preise:
+    """Der Endpreis in ct/kWh jetzt und, soweit die Quelle sie liefert, je Stunde."""
+
+    fest: bool
+    jetzt: float | None
+    stunden: list[stromtarif.Stunde]
+
+
+def eingetragen(options: Mapping[str, Any]) -> bool:
+    """Ob ein fester Preis oder eine Entität eingetragen ist."""
+    art = options.get(CONF_ART, FEST)
+    return bool(options.get(CONF_FEST if art == FEST else CONF_ENTITAET))
+
+
+def endpreis(options: Mapping[str, Any], preis: float) -> float:
+    """Zum Marktpreis kommen Zuschlag und Steuer; ein Endpreis enthält beide schon."""
+    if options.get(CONF_LIEFERT, MARKTPREIS) == ENDPREIS:
+        return preis
+    zuschlag, steuer = options.get(CONF_ZUSCHLAG) or 0, options.get(CONF_STEUER) or 0
+    return (preis + zuschlag) * (1 + steuer / 100)
+
+
+def lesen(hass: HomeAssistant, options: Mapping[str, Any], jetzt: datetime) -> Preise | None:
+    """Der Strompreis des Hauses; `None`, solange keiner eingetragen ist."""
+    if not eingetragen(options):
+        return None
+    if options.get(CONF_ART, FEST) == FEST:
+        return Preise(True, float(options[CONF_FEST]), [])
+    zustand = hass.states.get(options[CONF_ENTITAET])
+    faktor = stromtarif.faktor(zustand.attributes.get("unit_of_measurement")) if zustand else None
+    if zustand is None or faktor is None:
+        return Preise(False, None, [])
+    marktpreise = stromtarif.stundenmittel(
+        stromtarif.eintraege_lesen(zustand.attributes.get("data"), faktor)
+    )
+    stunden = [stromtarif.Stunde(s.beginn, endpreis(options, s.preis)) for s in marktpreise]
+    laufend = (s.preis for s in stunden if s.beginn <= jetzt < s.beginn + stromtarif.STUNDE)
+    if (preis := next(laufend, None)) is None and (
+        zahl := stromtarif.preis_lesen(zustand.state, faktor)
+    ) is not None:
+        preis = endpreis(options, zahl)
+    return Preise(False, preis, stunden)

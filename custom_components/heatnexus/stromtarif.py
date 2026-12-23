@@ -50,7 +50,8 @@ def _zeitpunkt(roh) -> datetime | None:
     return wert.astimezone(UTC) if wert.tzinfo else None
 
 
-def _preis(roh, umrechnung: float) -> float | None:
+def preis_lesen(roh, umrechnung: float) -> float | None:
+    """Eine Zahl der Quelle in ct/kWh; `None`, wenn sie keine ist."""
     try:
         wert = float(roh) * umrechnung
     except (TypeError, ValueError):
@@ -67,7 +68,7 @@ def eintraege_lesen(
         if not isinstance(eintrag, Mapping):
             continue
         beginn, ende = _zeitpunkt(eintrag.get("start_time")), _zeitpunkt(eintrag.get("end_time"))
-        preis = _preis(eintrag.get(preisfeld), umrechnung)
+        preis = preis_lesen(eintrag.get(preisfeld), umrechnung)
         if beginn is None or preis is None:
             continue
         if ende is None or ende <= beginn:

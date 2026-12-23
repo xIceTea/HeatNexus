@@ -41,6 +41,7 @@ import { EbeneMixin } from "./teile/ebene.js";
 import { EinstellungenMixin } from "./teile/einstellungen.js";
 import { EinstellungenSpeichernMixin } from "./teile/einstellungenspeichern.js";
 import { EinstellungsfelderMixin } from "./teile/einstellungsfelder.js";
+import { StrompreisMixin } from "./teile/strompreis.js";
 import { StrompreisfelderMixin } from "./teile/strompreisfelder.js";
 import { EinrichtungMixin } from "./teile/einrichtung.js";
 import { ErsterStartMixin } from "./teile/ersterstart.js";
@@ -77,7 +78,7 @@ const Grundlage = ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
-        BefundBandMixin(BefundBlickMixin(BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundLaeufeMixin(BefundAenderungenMixin(BefundMixin(AutomatikMixin(
+        BefundBandMixin(StrompreisMixin(BefundBlickMixin(BefundFensterMixin(BefundKachelMixin(BefundEingabeMixin(BefundLaeufeMixin(BefundAenderungenMixin(BefundMixin(AutomatikMixin(
           EinrichtungMixin(
             KennwerteMixin(
               TagesbildMixin(
@@ -89,7 +90,7 @@ const Grundlage = ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin
               )
             )
           )
-        )))))))))
+        ))))))))))
       )
     )))))
   )

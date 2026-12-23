@@ -178,6 +178,7 @@ export const BefundKachelMixin = (Basis) =>
           aussen: "Außenfühler misst zu warm",
           messung: "Messung ist aus",
           wochen: "Sammelt noch Wochen",
+          preis: "Kein Preis gemeldet",
         }[b.grund] || "Sammelt noch Tage"
       );
     }
@@ -197,7 +198,9 @@ export const BefundKachelMixin = (Basis) =>
       const punkt = knoten("i", `befund-punkt st-${leer ? "offen" : b.status}`);
       punkt.setAttribute("role", "img");
       punkt.setAttribute("aria-label", this._befundStandText(leer ? "offen" : b.status));
-      kopf.append(knoten("span", "befund-kachelname", name || this._befundTitel(b)), punkt);
+      kopf.append(knoten("span", "befund-kachelname", name || this._befundTitel(b)));
+      // Ein Preis ist weder auffällig noch unauffällig.
+      if (b.art !== "strompreis") kopf.appendChild(punkt);
       kachel.appendChild(kopf);
       if (leer) {
         kachel.appendChild(knoten("span", "befund-kachelgrund", this._befundGrundKurz(b)));
@@ -205,6 +208,8 @@ export const BefundKachelMixin = (Basis) =>
         const zeile = knoten("span", "befund-kachelzeile");
         zeile.appendChild(knoten("span", "befund-kachelzahl", this._befundKachelwert(b)));
         if (b.art === "laufzeit") zeile.appendChild(knoten("span", "befund-kachelstufe", this._laufbeisatz(b, breit)));
+        const preisstufe = b.art === "strompreis" && this._spJetzt(b.angaben);
+        if (preisstufe) zeile.appendChild(knoten("span", "befund-kachelstufe", this._t(preisstufe[1])));
         const rest = this._pflegerest(b);
         if (rest) zeile.appendChild(knoten("span", "befund-kachelstufe", rest));
         if (b.stufe === "vorlaeufig") zeile.appendChild(knoten("span", "befund-kachelstufe", this._befundStufe(b.stufe)));
@@ -285,6 +290,7 @@ export const BefundKachelMixin = (Basis) =>
       if (b.art === "heizgrenze" && b.wert !== null && b.wert !== undefined) return this._spurHeizgrenze(b);
       if (b.art === "energie" && (a.punkte || []).length) return this._spurEnergie(a.punkte);
       if (b.art === "starts" && b.wert !== null && b.wert !== undefined && a.starts) return this._spurStarts(a.starts);
+      if (b.art === "strompreis") return this._spSpur(a);
       if (b.art === "brennstoff") return this._spurVorrat(b);
       if (b.art.startsWith("pflege_")) return this._spurFrist(b);
       if ((a.je_tag || []).length) return this._spurFolge(b);
