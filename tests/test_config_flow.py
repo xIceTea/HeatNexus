@@ -420,7 +420,7 @@ def test_der_dialog_nennt_die_werte_die_nur_der_bus_hergibt(flow, monkeypatch):
     from types import SimpleNamespace
 
     optionen = flow.WindhagerOptionsFlow()
-    koordinator = SimpleNamespace(client=SimpleNamespace(devices=[{"fct_type": 9}]))
+    koordinator = SimpleNamespace(data={}, client=SimpleNamespace(devices=[{"fct_type": 9}]))
     monkeypatch.setattr(
         type(optionen),
         "config_entry",
@@ -460,7 +460,7 @@ async def test_der_hinweis_auf_den_bus_steht_in_der_sprache_des_nutzers(
     """Home Assistant übersetzt keinen Platzhalter; den Satz trägt ein eigener Schritt."""
     from types import SimpleNamespace
 
-    koordinator = SimpleNamespace(client=SimpleNamespace(devices=[{"fct_type": fct_type}]))
+    koordinator = SimpleNamespace(data={}, client=SimpleNamespace(devices=[{"fct_type": fct_type}]))
     eintrag = SimpleNamespace(
         options={}, data={"systems": [{"host": A}]}, runtime_data={"coordinators": {A: koordinator}}
     )
