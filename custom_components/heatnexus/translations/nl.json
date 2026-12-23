@@ -128,13 +128,15 @@
           "anlage": "Regelaar",
           "host": "IP-adres van de regelaar",
           "port": "Poort",
-          "username": "Toegang"
+          "username": "Toegang",
+          "password": "Wachtwoord"
         },
         "data_description": {
           "username": "USER ziet info- en bedieningsniveau, Service daarnaast de vakmanparameters. Een wijziging leest de installatie opnieuw in.",
           "anlage": "Alleen adres en poort van deze regelaar veranderen.",
           "host": "Voor het opslaan controleert HeatNexus of op dit adres dezelfde regelaar antwoordt.",
-          "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt."
+          "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt.",
+          "password": "Leeg laten als het gelijk blijft."
         }
       },
       "umzug": {

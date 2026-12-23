@@ -292,6 +292,47 @@ async def test_neu_konfigurieren_zieht_mit_adresse_und_optionen_um(hass, eintrag
     assert NEU in eintrag.options and ALT not in eintrag.options
 
 
+@pytest.mark.parametrize(
+    ("eingabe", "gilt"), [({}, "geheim"), ({"password": "anderes"}, "anderes")]
+)
+async def test_neu_konfigurieren_prueft_und_speichert_mit_dem_passwort(
+    hass, eintrag, eingabe, gilt
+):
+    """Ein leeres Feld lässt das gespeicherte Passwort stehen."""
+    await _einrichten(hass, eintrag)
+    verbindung = _verbindung()
+
+    ergebnis = await _neu_konfigurieren(hass, eintrag, verbindung=verbindung, **eingabe)
+
+    assert ergebnis["reason"] == "reconfigure_successful"
+    assert verbindung.call_args.args[1] == gilt
+    assert [(s["host"], s["password"]) for s in eintrag.data[CONF_SYSTEMS]] == [(NEU, gilt)]
+
+
+async def test_ein_neues_passwort_allein_gilt_als_aenderung(hass, eintrag):
+    await _einrichten(hass, eintrag)
+
+    ergebnis = await _neu_konfigurieren(hass, eintrag, host=ALT, password="anderes")
+
+    assert ergebnis["reason"] == "reconfigure_successful"
+    assert eintrag.data[CONF_SYSTEMS][0]["password"] == "anderes"
+
+
+async def test_ein_abgelehntes_passwort_bleibt_ungespeichert_und_steht_nicht_im_formular(
+    hass, eintrag
+):
+    from custom_components.heatnexus.exceptions import InvalidAuth
+
+    ergebnis = await _neu_konfigurieren(
+        hass, eintrag, verbindung=AsyncMock(side_effect=InvalidAuth), password="anderes"
+    )
+
+    assert ergebnis["errors"] == {"base": "invalid_auth"}
+    assert "password" not in _vorbelegung(ergebnis)
+    assert _vorbelegung(ergebnis)["host"] == NEU
+    assert eintrag.data[CONF_SYSTEMS][0]["password"] == "geheim"
+
+
 async def test_neu_konfigurieren_zieht_den_zaehler_des_zugriffsprotokolls_um(
     hass, eintrag, hass_storage
 ):

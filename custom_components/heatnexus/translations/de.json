@@ -128,13 +128,15 @@
           "anlage": "Steuerung",
           "host": "IP-Adresse der Steuerung",
           "port": "Port",
-          "username": "Zugang"
+          "username": "Zugang",
+          "password": "Passwort"
         },
         "data_description": {
           "username": "„USER“ sieht Info- und Betreiberebene, „Service“ zusätzlich die Fachparameter. Ein Wechsel liest die Anlage neu ein.",
           "anlage": "Nur Adresse und Port dieser Steuerung ändern sich.",
           "host": "Vor dem Speichern prüft HeatNexus, ob unter dieser Adresse dieselbe Steuerung antwortet.",
-          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet."
+          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
+          "password": "Leer lassen, wenn es gleich bleibt."
         }
       },
       "umzug": {

@@ -128,13 +128,15 @@
           "anlage": "Controller",
           "host": "Controller IP address",
           "port": "Port",
-          "username": "Access"
+          "username": "Access",
+          "password": "Password"
         },
         "data_description": {
           "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
           "anlage": "Only the address and port of this controller change.",
           "host": "Before saving, HeatNexus checks that the same controller answers at this address.",
-          "port": "Leave at 80. Only change it if a router forwards a different port to the controller."
+          "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
+          "password": "Leave empty to keep the current one."
         }
       },
       "umzug": {

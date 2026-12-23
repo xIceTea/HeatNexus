@@ -1,0 +1,314 @@
+/**
+ * Seite „Einstellungen“: Adresse ändern, Steuerung hinzufügen und entfernen. Mixin von `heatnexus-panel.js`.
+ * Prüfen und Speichern übernehmen die Abläufe von Home Assistant; hier stehen nur die Fenster dazu.
+ */
+
+import { knoten, roh } from "./einstellungsfelder.js";
+
+// Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
+const t = (text) => text;
+
+const EINTRAG_AENDERN = "config/config_entries/flow";
+const OPTIONEN = "config/config_entries/options/flow";
+
+// An welchem Feld eine Meldung des Ablaufs steht; jede andere steht unter den Feldern.
+const FELD_ZUR_MELDUNG = {
+  cannot_connect: "host",
+  reserviertes_netz: "host",
+  name_unbekannt: "host",
+  already_configured: "host",
+  andere_steuerung: "host",
+  steuerung_eingerichtet: "host",
+  ungueltige_adresse: "host",
+  ungueltiger_port: "port",
+  invalid_auth: "password",
+};
+const HINWEIS = { username: t("„Service“ liefert zusätzlich die Fachparameter.") };
+const T_BLEIBT = t("Leer lassen, wenn es gleich bleibt.");
+const OHNE_ANGABE = ["", "0", "–"];
+
+/** Ein Ablauf von Home Assistant. Er beginnt mit der ersten Eingabe; `beenden` räumt ihn dort wieder ab. */
+class Ablauf {
+  constructor(hass, pfad, anfang) {
+    Object.assign(this, { hass, pfad, anfang, kennung: null, beendet: false });
+  }
+
+  /** Eine Eingabe schicken; `null`, wenn der Ablauf inzwischen beendet ist. */
+  async senden(eingabe) {
+    const lief = Boolean(this.kennung);
+    try {
+      for (const schritt of lief ? [] : this.anfang) {
+        const antwort = await this._schicken(schritt);
+        if (!this.kennung) return antwort;
+      }
+      return await this._schicken(eingabe);
+    } catch (err) {
+      if (this.beendet) return null;
+      const { status_code: status, body } = err || {};
+      if (status === 400 && body && body.errors) return { type: "form", errors: body.errors };
+      if (status !== 404 || !lief) throw err;
+      // Nach einem Neustart kennt Home Assistant den Ablauf nicht mehr.
+      this.kennung = null;
+      return this.senden(eingabe);
+    }
+  }
+
+  async _schicken(daten) {
+    const antwort = await this.hass.callApi("POST", this.kennung ? `${this.pfad}/${this.kennung}` : this.pfad, daten);
+    this.kennung = antwort.type === "abort" ? null : antwort.flow_id;
+    if (!this.beendet || !this.kennung) return antwort;
+    this.beenden();
+    return null;
+  }
+
+  beenden() {
+    this.beendet = true;
+    const { kennung } = this;
+    this.kennung = null;
+    if (!kennung) return;
+    this.hass.callApi("DELETE", `${this.pfad}/${kennung}`).catch((err) => {
+      if (!err || err.status_code !== 404) console.warn("HeatNexus: Ablauf konnte nicht beendet werden", err && err.status_code);
+    });
+  }
+}
+
+export const SteuerungsablaufMixin = (Basis) =>
+  class extends Basis {
+    // --- Zeilen auf der Seite --------------------------------------------------
+
+    _esAdresstaste(eintrag, stelle, steuerung) {
+      const taste = knoten("button", "dialog-taste es-taste", this._t("Adresse ändern"));
+      return this._esAblauftaste(taste, `adresse|${eintrag}|${stelle}`, () => this._esAdresseAendern(eintrag, stelle, steuerung));
+    }
+
+    _esHinzufuegenzeile(eintrag) {
+      const zeile = knoten("button", "es-listenzeile es-tun");
+      zeile.append(this._symbolKnoten("mdi:plus"), knoten("span", "es-name", this._t("Steuerung hinzufügen")));
+      return this._esAblauftaste(zeile, `neu|${eintrag}`, () => this._esSteuerungHinzufuegen(eintrag));
+    }
+
+    _esEntfernenzeile(eintrag, steuerung) {
+      const zeile = knoten("button", "es-zeile es-weiter es-gefahr");
+      zeile.appendChild(knoten("span", "es-name", this._t("Steuerung entfernen")));
+      return this._esAblauftaste(zeile, `entfernen|${eintrag}|${steuerung.adresse}`, () => this._esSteuerungEntfernen(eintrag, steuerung));
+    }
+
+    /** Eine Taste, die einen Ablauf öffnet; solange der Eintrag neu lädt, ist sie gesperrt. */
+    _esAblauftaste(taste, feld, tun) {
+      taste.type = "button";
+      taste.dataset.feld = feld;
+      taste.disabled = Boolean(this._es.wartetBis);
+      taste.addEventListener("click", async () => {
+        if (this._es.speichert || taste.disabled) return;
+        taste.disabled = true;
+        try {
+          await tun();
+        } finally {
+          taste.disabled = Boolean(this._es && this._es.wartetBis);
+        }
+      });
+      return taste;
+    }
+
+    // --- Abläufe -----------------------------------------------------------------
+
+    _esAdresseAendern(eintrag, stelle, { adresse, port, zugang }) {
+      return this._esZugangsfenster({
+        titel: t("Adresse ändern"),
+        frage: this._t("Geräte, Entitäten und Verlauf bleiben erhalten."),
+        ja: t("Prüfen und speichern"),
+        vorgabe: { host: adresse, port, username: zugang, password: "" },
+        hinweise: { ...HINWEIS, password: T_BLEIBT },
+        ablauf: new Ablauf(this._hass, EINTRAG_AENDERN, [{ handler: "heatnexus", entry_id: eintrag }]),
+        senden: ({ password, ...werte }) => ({ anlage: adresse, ...werte, ...(password ? { password } : {}) }),
+        erfolg: "reconfigure_successful",
+        fertig: ({ host, username }) => {
+          if (this._es) this._es.umzug = { eintrag, stelle, alt: adresse };
+          this._esAblaufFertig(host === adresse && username === zugang ? "laedt_neu" : "liest_neu_ein", "Einstellungen gespeichert.");
+        },
+      });
+    }
+
+    _esSteuerungHinzufuegen(eintrag) {
+      return this._esZugangsfenster({
+        titel: t("Steuerung hinzufügen"),
+        ja: t("Prüfen und hinzufügen"),
+        vorgabe: { label: "", host: "", port: 80, username: this._esAblauftexte().zugaenge[0] || "", password: "" },
+        hinweise: HINWEIS,
+        ablauf: new Ablauf(this._hass, OPTIONEN, [{ handler: eintrag }, { next_step_id: "steuerung_neu" }]),
+        senden: (werte) => werte,
+        erfolg: "steuerung_hinzugefuegt",
+        fertig: () => this._esAblaufFertig("liest_neu_ein", this._esAblauftexte().meldungen.steuerung_hinzugefuegt),
+      });
+    }
+
+    /** Der Ablauf nennt zuerst, was an der Steuerung hängt; entfernt wird sie erst nach der Rückfrage. */
+    async _esSteuerungEntfernen(eintrag, { name, adresse }) {
+      const es = this._es;
+      const ablauf = new Ablauf(this._hass, OPTIONEN, [{ handler: eintrag }, { next_step_id: "steuerung_entfernen" }]);
+      const auskunft = await this._esAblaufSenden(ablauf, { host: adresse });
+      const angaben = auskunft && auskunft.description_placeholders;
+      if (this._es !== es || !angaben || !("geraete" in angaben)) {
+        ablauf.beenden();
+        if (auskunft && this._es === es) this._melden(this._esAblaufmeldung(auskunft).text);
+        return;
+      }
+      const liste = knoten("dl", "dialog-vergleich");
+      [["Geräte", angaben.geraete], ["Automatik", angaben.automatiken], ["Wärmequellen", angaben.quellen]]
+        .filter(([, wert]) => !OHNE_ANGABE.includes(String(wert)))
+        .forEach(([titel, wert]) => liste.append(knoten("dt", "", this._t(titel)), roh("dd", "", wert)));
+      const frage = this._t("HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.");
+      const entfernt = await this._bestaetigen(this._tRoh("{name} entfernen?", { name }), frage, null, {
+        ja: "Steuerung entfernen",
+        art: "verwerfen",
+        klasse: "es-dialog",
+        roh: true,
+        inhalt: liste.children.length ? [liste] : [],
+        weiter: async () => {
+          const antwort = await this._esAblaufSenden(ablauf, { verstanden: true });
+          if (!antwort) return undefined;
+          const { schluessel, text } = this._esAblaufmeldung(antwort);
+          if (schluessel !== "steuerung_entfernt") {
+            this._melden(text);
+            return false;
+          }
+          if (this._es) this._es.ziel = null;
+          this._esAblaufFertig("laedt_neu", text);
+          return true;
+        },
+      });
+      if (!entfernt) ablauf.beenden();
+    }
+
+    /** Home Assistant lädt den Eintrag neu; auch wer die Seite verlässt, bekommt danach den neuen Stand. */
+    _esAblaufFertig(folge, meldung) {
+      if (this._abgebaut) return;
+      this._neuesNachLaden();
+      if (this._es) this._esAuffrischen(folge, meldung);
+      else this._melden(meldung);
+    }
+
+    // --- Fenster mit Adresse und Zugang --------------------------------------------
+
+    /** Das Fenster bleibt offen, bis der Ablauf die Eingabe annimmt; Schließen beendet ihn. */
+    async _esZugangsfenster({ titel, frage = null, ja, vorgabe, hinweise, ablauf, senden, erfolg, fertig }) {
+      const felder = Object.entries(vorgabe).map(([name, wert]) => this._esFensterfeld(name, wert, hinweise[name]));
+      const stand = knoten("div", "es-unter es-fensterstand");
+      stand.setAttribute("role", "status");
+      const formular = knoten("div", "es-fenster");
+      formular.append(...felder.map(({ element }) => element), stand);
+      let absenden = null;
+      formular.addEventListener("keydown", (ereignis) => {
+        if (ereignis.key === "Enter" && ereignis.target.tagName === "INPUT" && !absenden.disabled) absenden.click();
+      });
+      const melden = (feld, text) => {
+        felder.forEach((f) => f.melden(f.name === feld ? text : ""));
+        const ort = felder.find((f) => f.name === feld);
+        stand.textContent = ort ? "" : text;
+        stand.classList.toggle("es-fehler", !ort && Boolean(text));
+        if (text) (ort || felder[0]).eingabe().focus();
+      };
+      const angenommen = await this._bestaetigen(this._t(titel), frage, null, {
+        ja,
+        art: "akzent",
+        klasse: "es-dialog",
+        inhalt: [formular],
+        fokus: felder[0].eingabe(),
+        taste: (taste) => (absenden = taste),
+        weiter: async () => {
+          melden("", "");
+          stand.textContent = this._t("Die Verbindung wird geprüft …");
+          const werte = Object.fromEntries(felder.map(({ name, wert }) => [name, wert()]));
+          const antwort = await this._esAblaufSenden(ablauf, senden(werte));
+          if (!antwort) return undefined;
+          const { schluessel, feld, text } = this._esAblaufmeldung(antwort);
+          if (antwort.type === "abort" && schluessel === erfolg) {
+            fertig(werte);
+            return true;
+          }
+          melden(feld, text);
+          return undefined;
+        },
+      });
+      felder.forEach(({ name, eingabe }) => name === "password" && (eingabe().value = ""));
+      if (!angenommen) ablauf.beenden();
+    }
+
+    _esFensterfeld(name, vorgabe, hinweis) {
+      const element = knoten("div", "es-fensterfeld");
+      const titel = roh("label", "es-name", name === "password" ? this._t("Passwort") : this._esAblauftexte().felder[name] || name);
+      const fehler = knoten("div", "es-unter es-fehler");
+      fehler.id = `es-fensterfehler-${name}`;
+      fehler.dataset.roh = "";
+      fehler.hidden = true;
+      const teile = name === "username" ? this._esZugangswahl(vorgabe) : this._esFenstereingabe(name, vorgabe);
+      teile.bedienung[0].id = titel.htmlFor = `es-fenster-${name}`;
+      element.append(titel, ...teile.bedienung, ...(hinweis ? [knoten("div", "es-unter", this._t(hinweis))] : []), fehler);
+      const melden = (text) => {
+        fehler.textContent = text;
+        fehler.hidden = !text;
+        teile.eingabe().setAttribute("aria-invalid", String(Boolean(text)));
+        teile.eingabe().setAttribute("aria-describedby", fehler.id);
+      };
+      return { name, element, melden, eingabe: teile.eingabe, wert: teile.wert };
+    }
+
+    _esFenstereingabe(name, vorgabe) {
+      const eingabe = knoten("input", "es-eingabe");
+      eingabe.type = { port: "number", password: "password" }[name] || "text";
+      // „new-password“ hält den Browser davon ab, das Passwort von Home Assistant einzusetzen.
+      eingabe.setAttribute("autocomplete", name === "password" ? "new-password" : "off");
+      eingabe.value = String(vorgabe);
+      const wert = () => (name === "port" ? Number(eingabe.value) : name === "password" ? eingabe.value : eingabe.value.trim());
+      return { bedienung: [eingabe], eingabe: () => eingabe, wert };
+    }
+
+    /** Die Zugänge ab Werk und der bisherige; ein eigener Name bekommt ein Textfeld. */
+    _esZugangswahl(vorgabe) {
+      const wahl = knoten("select", "es-eingabe");
+      const namen = [...new Set([...this._esAblauftexte().zugaenge, vorgabe])].filter(Boolean);
+      [...namen.map((name) => [name, roh("option", "", name)]), ["", knoten("option", "", this._t("Anderer Name …"))]].forEach(([wert, option]) => {
+        option.value = wert;
+        wahl.appendChild(option);
+      });
+      wahl.value = vorgabe;
+      const eigener = knoten("input", "es-eingabe");
+      eigener.type = "text";
+      eigener.hidden = true;
+      eigener.setAttribute("autocomplete", "off");
+      eigener.setAttribute("aria-label", this._t("Anderer Name"));
+      wahl.addEventListener("change", () => {
+        eigener.hidden = Boolean(wahl.value);
+        if (!eigener.hidden) eigener.focus();
+      });
+      return { bedienung: [wahl, eigener], eingabe: () => (wahl.value ? wahl : eigener), wert: () => wahl.value || eigener.value.trim() };
+    }
+
+    // --- Antworten --------------------------------------------------------------------
+
+    /** Feldnamen, Meldungen und Zugänge vom Server, in der Sprache der Oberfläche. */
+    _esAblauftexte() {
+      return { felder: {}, meldungen: {}, zugaenge: [], ...((this._neues && this._neues.ablauf) || {}) };
+    }
+
+    /** Senden, ohne zu werfen. Ins Protokoll kommt nur der Status, nie die Eingabe. */
+    async _esAblaufSenden(ablauf, eingabe) {
+      try {
+        return await ablauf.senden(eingabe);
+      } catch (err) {
+        console.warn("HeatNexus: Ablauf von Home Assistant fehlgeschlagen", err && err.status_code);
+        return { type: "form", errors: { base: "unknown" } };
+      }
+    }
+
+    /** Schlüssel, Feld und Text zu einer Antwort; ein Fehler aus dem Formular trägt den Namen seines Felds. */
+    _esAblaufmeldung({ reason, errors, description_placeholders: werte }) {
+      const { meldungen } = this._esAblauftexte();
+      const [ort, grund] = reason ? ["base", reason] : Object.entries(errors || {})[0] || ["base", "unknown"];
+      const gemeint = ort === "base" ? String(grund) : ort === "port" ? "ungueltiger_port" : "unknown";
+      const schluessel = gemeint in meldungen ? gemeint : "unknown";
+      const vorlage = meldungen[schluessel] || this._t("Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.");
+      const text = Object.entries(werte || {}).reduce((satz, [name, wert]) => satz.split(`{${name}}`).join(wert), vorlage);
+      return { schluessel: gemeint, feld: FELD_ZUR_MELDUNG[schluessel] || "", text };
+    }
+  };

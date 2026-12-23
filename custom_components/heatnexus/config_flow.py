@@ -612,7 +612,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Adresse und Port einer Anlage ändern.
+        """Adresse, Port, Zugang und Passwort einer Anlage ändern.
 
         Nötig, wenn die Anlage im Netz umzieht oder über eine Weiterleitung erreichbar wird.
         Geräte und Entitäten bleiben erhalten, weil ihre Kennungen an den Seriennummern hängen.
@@ -632,18 +632,26 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             benutzer = (
                 user_input.get(CONF_USERNAME) or system.get(CONF_USERNAME) or DEFAULT_USERNAME
             ).strip()
-            if not fehler and (neu_host, port, benutzer) == (
+            # Ein leeres Feld lässt das gespeicherte Passwort stehen.
+            zugang = {
+                **system,
+                CONF_PASSWORD: user_input.get(CONF_PASSWORD) or system.get(CONF_PASSWORD, ""),
+            }
+            if not fehler and (neu_host, port, benutzer, zugang[CONF_PASSWORD]) == (
                 alt,
                 port_von(system),
                 system.get(CONF_USERNAME) or DEFAULT_USERNAME,
+                system.get(CONF_PASSWORD, ""),
             ):
                 return self.async_abort(reason="unveraendert")
             if not fehler:
-                fehler = await self._neue_adresse_pruefen(entry, system, neu_host, port, benutzer)
+                fehler = await self._neue_adresse_pruefen(entry, zugang, neu_host, port, benutzer)
             if fehler:
                 errors["base"] = fehler
             else:
-                return await self._adresse_umstellen(entry, alt, neu_host, benutzer, port)
+                return await self._adresse_umstellen(
+                    entry, alt, neu_host, benutzer, port, passwort=zugang[CONF_PASSWORD]
+                )
 
         schema = vol.Schema(
             {
@@ -651,6 +659,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_HOST): str,
                 vol.Required(CONF_PORT, default=STANDARD_PORT): port_feld(),
                 **_zugangsfeld(systeme),
+                vol.Optional(CONF_PASSWORD): str,
             }
         )
         # Mit nur einer Steuerung vorbelegt, damit das Nachtragen des Ports kein Abtippen verlangt.
@@ -662,7 +671,9 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(schema, user_input or vorschlag),
+            data_schema=self.add_suggested_values_to_schema(
+                schema, _ohne_passwort(user_input) or vorschlag
+            ),
             errors=errors,
             description_placeholders={"adresse": adresse},
         )
@@ -694,17 +705,14 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         benutzer: str,
         port: int = STANDARD_PORT,
         grund: str = "",
+        passwort: str | None = None,
     ) -> ConfigFlowResult:
         """Adresse, Port, Zugang und Optionen umschreiben; was an der alten Adresse hing, entfällt."""
+        neue = {CONF_HOST: neu_host, CONF_PORT: port, CONF_USERNAME: benutzer}
+        if passwort is not None:
+            neue[CONF_PASSWORD] = passwort
         systeme = entry.data.get(CONF_SYSTEMS, [])
-        neu = [
-            (
-                {**s, CONF_HOST: neu_host, CONF_PORT: port, CONF_USERNAME: benutzer}
-                if s[CONF_HOST] == alt
-                else s
-            )
-            for s in systeme
-        ]
+        neu = [s | neue if s[CONF_HOST] == alt else s for s in systeme]
         # Die Optionen sind je Adresse abgelegt und ziehen mit um.
         optionen = dict(entry.options)
         if alt in optionen:

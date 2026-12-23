@@ -24,6 +24,7 @@ from .client.gemeinsam import ist_touch
 from .client.transport import port_von
 from .const import (
     ALL_LEVELS,
+    BEKANNTE_BENUTZER,
     CONF_ENABLE_ADVANCED,
     CONF_ERSTER_START,
     CONF_LABEL,
@@ -32,11 +33,13 @@ from .const import (
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
     DOMAIN,
+    MAX_SYSTEMS,
 )
 from .einstellungen_felder import (
     UMFAENGE,
     UMFANG,
     Feld,
+    ablauftexte_laden,
     allgemeine_felder,
     kurzwerte_allgemein,
     kurzwerte_steuerung,
@@ -125,6 +128,7 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
                 "kurz": kurzwerte_allgemein(hass, entry, felder, vorlagen),
                 "alle": alle,
                 "steuerungen": steuerungen,
+                "weitere_moeglich": len(steuerungen) < MAX_SYSTEMS,
                 "erster_start": erster_start(
                     entry, all(s["zustand"] == "verbunden" for s in steuerungen)
                 ),
@@ -137,6 +141,10 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
             "nie_geoeffnet": gesehen is None,
             "fassung": str((await async_get_integration(hass, DOMAIN)).version),
             "update": update_entitaet(hass),
+            "ablauf": {
+                **await ablauftexte_laden(hass, sprache_der_oberflaeche(hass)),
+                "zugaenge": BEKANNTE_BENUTZER,
+            },
         },
     )
 
