@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import re
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -27,13 +28,13 @@ BUCH_FELDER = ("saecke", "reinigung_h")
 
 
 def quelle_id(vorhandene: list[dict[str, Any]]) -> str:
-    """Eine Kennung, die es noch nicht gibt.
+    """Eine Kennung, die es noch nie gab: die Uhrzeit des Anlegens.
 
-    Sie hängt an der Entität und darf sich nie wiederholen; beim Entfernen
-    einer Quelle rücken die übrigen deshalb nicht nach.
+    Sie hängt an der Entität und am Brennstoffbuch; eine wiederholte erbte beides von der
+    entfernten Quelle.
     """
     genommen = {str(q.get("id") or "") for q in vorhandene}
-    nummer = 1
+    nummer = int(time.time())
     while f"q{nummer}" in genommen:
         nummer += 1
     return f"q{nummer}"

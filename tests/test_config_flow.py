@@ -989,14 +989,15 @@ def test_die_bedingung_traegt_nur_bekannte_felder():
     assert regel == {"art": "schwelle", "quelle": "sensor.kollektor", "ein": 60.0}
 
 
-def test_eine_entfernte_kennung_wird_nicht_neu_vergeben():
+def test_eine_entfernte_kennung_wird_nicht_neu_vergeben(monkeypatch):
     """Die Kennung hängt an der Entität; eine zweite Quelle darf sie nie erben."""
     from custom_components.heatnexus import waermequelle
 
+    monkeypatch.setattr(waermequelle.time, "time", lambda: 1000.5)
     quellen = [{**SOLAR, "id": "q1"}, {**SOLAR, "id": "q3"}]
 
-    assert waermequelle.quelle_id(quellen) == "q2"
-    assert waermequelle.quelle_id([*quellen, {**SOLAR, "id": "q2"}]) == "q4"
+    assert waermequelle.quelle_id(quellen) == "q1000"
+    assert waermequelle.quelle_id([*quellen, {**SOLAR, "id": "q1000"}]) == "q1001"
 
 
 def test_das_formular_fragt_nur_die_felder_seiner_bedingung(quellenflow):
