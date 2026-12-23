@@ -689,6 +689,7 @@ export const SchaubildMixin = (Basis) =>
         feld.style.top = teil.top;
         feld.style.width = teil.breite;
         if (teil.hoehe) feld.style.height = teil.hoehe;
+        if (teil.form === "lampe") feld.setAttribute("aria-label", this._name(teil.entities[0]));
         huelle.appendChild(teil.form === "lampe" ? this._klickbar(feld, teil.entities[0]) : feld);
         this._bindungen.push(() => {
           feld.classList.toggle("an", teil.entities.some((entity) => this._foerdert(entity)));

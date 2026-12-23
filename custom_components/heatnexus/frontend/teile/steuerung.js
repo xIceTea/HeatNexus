@@ -612,6 +612,7 @@ export const SteuerungMixin = (Basis) =>
     const text = hilfe || (this._hilfe && this._hilfe[titel]);
     if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity)));
     const auswahl = document.createElement("select");
+    auswahl.setAttribute("aria-label", this._t(titel));
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
     feld.append(beschriftung, auswahl, rueckmeldung);
