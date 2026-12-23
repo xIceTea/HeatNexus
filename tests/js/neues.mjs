@@ -59,8 +59,11 @@ function antwort({ start = null, nie = false, neu = [], update = null, steuerung
 
 async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort", anzahl: 0 }), zustaende = {} } = {}) {
   const element = new klasse();
-  const s = { element, stand, zeit: [], gerufen: [], gemeldet: [] };
-  element._zeitgeber = (ruf) => s.zeit.push(ruf);
+  const s = { element, stand, zeit: [], abstand: [], gerufen: [], gemeldet: [] };
+  element._zeitgeber = (ruf, ms) => {
+    if (ruf.toString().includes("_neuesHolen")) s.abstand.push(ms);
+    return s.zeit.push(ruf);
+  };
   element._zeitgeberLoesen = (kennung) => kennung && (s.zeit[kennung - 1] = null);
   element.addEventListener("hass-notification", (ereignis) => s.gemeldet.push(ereignis.detail.message));
   element.addEventListener("hass-more-info", (ereignis) => (s.fenster = ereignis.detail.entityId));
@@ -72,6 +75,7 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
     user: { is_admin: admin }, states: zustaende,
     callWS: async (nachricht) => {
       s.gerufen.push(JSON.parse(JSON.stringify(nachricht)));
+      if (nachricht.type === "heatnexus/einstellungen" && s.stoerung) throw new Error("weg");
       if (nachricht.type === "heatnexus/einstellungen") return JSON.parse(JSON.stringify(s.stand));
       if (nachricht.type === "heatnexus/einstellungen/speichern") return speichern(nachricht);
       return {};
@@ -116,6 +120,39 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   s.element._gebaut = false;
   s.element._zeichnen();
   pruefen(!s.karte(), "Karte: steht nur in der Übersicht", null);
+}
+
+// --- Nachfragen ------------------------------------------------------------------------
+{
+  const s = await panel(antwort({ start: "wartet" }));
+  for (let i = 0; i < 20; i++) await s.ablaufen();
+  pruefen(s.abstand[0] === 10000 && s.abstand.at(-1) === 60000, "Nachfragen: wird nach drei Minuten seltener", s.abstand);
+  s.stoerung = true;
+  await s.ablaufen();
+  s.stoerung = false;
+  s.stand = antwort({ start: "offen" });
+  await s.ablaufen();
+  pruefen(Boolean(s.karte()), "Nachfragen: ein Fehler beendet es nicht", null);
+  const danach = s.abstand.length;
+  await s.ablaufen();
+  pruefen(s.abstand.length === danach, "Nachfragen: endet mit der Karte", s.abstand.length);
+}
+{
+  const s = await panel(antwort({ start: "wartet" }));
+  s.element.disconnectedCallback();
+  s.zeit.length = 0;
+  s.stand = antwort({ start: "offen" });
+  s.element.connectedCallback();
+  await abwarten();
+  pruefen(Boolean(s.karte()), "Nachfragen: geht nach dem Wiedereinhängen weiter", null);
+}
+{
+  const s = await panel(antwort({ start: "wartet" }));
+  await s.druecken(s.eintrag());
+  s.gerufen.length = 0;
+  s.stand = antwort({ start: "offen" });
+  await s.ablaufen();
+  pruefen(s.gerufen.some((n) => n.type === "daten"), "Nachfragen: holt die Anlagendaten auch bei offenen Einstellungen", s.gerufen);
 }
 
 // --- Karte: Fragen -------------------------------------------------------------------

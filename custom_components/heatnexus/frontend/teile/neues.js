@@ -7,9 +7,10 @@ import { LESEN } from "./einstellungenspeichern.js";
 import { knoten, roh } from "./einstellungsfelder.js";
 
 const GESEHEN = "heatnexus/einstellungen/gesehen";
-// Solange die Anlage einliest oder neu lädt, fragt das Panel in diesem Abstand nach.
+// Solange die Anlage einliest oder neu lädt, fragt das Panel nach: erst dicht, dann nur noch jede Minute.
 const NACHFRAGEN_MS = 10000;
-const NACHFRAGEN_HOECHSTENS_MS = 180000;
+const NACHFRAGEN_SPAETER_MS = 60000;
+const SCHNELLE_RUNDEN = 18;
 
 export const NeuesMixin = (Basis) =>
   class extends Basis {
@@ -18,6 +19,7 @@ export const NeuesMixin = (Basis) =>
     /** Den Stand der Einstellungen holen; ohne Administratorrechte lehnt der Server ab. */
     async _neuesHolen() {
       if (!this._abrufDarf()) return;
+      this._neuesOffen = true;
       let antwort = null;
       try {
         antwort = await this._hass.callWS({ type: LESEN });
@@ -38,8 +40,8 @@ export const NeuesMixin = (Basis) =>
       const kennungen = this._neueKennungen(eintraege).filter((kennung) => !(this._neuGesehenHier || new Set()).has(kennung));
       this._neues = { eintraege, fassung, update, nie: Boolean(nie) && !this._neuGesehenHier, kennungen: new Set(kennungen) };
       const faellig = this._ersterStartFaellig().map((eintrag) => eintrag.entry_id);
-      if (this._inhaltGleich(vorher, faellig) || this._einstellungenOffen()) return;
-      this._gebaut = false;
+      if (this._inhaltGleich(vorher, faellig)) return;
+      if (!this._einstellungenOffen()) this._gebaut = false;
       // Beim Öffnen des Panels war die Anlage womöglich erst zur Hälfte eingelesen.
       if (faellig.length) this._datenHolen();
     }
@@ -49,28 +51,37 @@ export const NeuesMixin = (Basis) =>
       return [...new Set(felder.filter(({ neu }) => neu).map(({ kennung }) => kennung))];
     }
 
-    /** Später erneut fragen: vor der Karte „Erster Start“ und nach ihrem Speichern, bis alles wieder verbunden ist. */
+    /** Später erneut fragen: vor der Karte „Erster Start“, nach ihrem Speichern und nach einem Fehler. */
     _neuesNachfragen(antwort) {
       const eintraege = (antwort && antwort.eintraege) || [];
-      const laedt = this._neuesLaedtBis > Date.now();
-      const verbunden = eintraege.length > 0 && eintraege.every(({ steuerungen }) => steuerungen.every(({ zustand }) => zustand === "verbunden"));
-      if (eintraege.some((eintrag) => eintrag.erster_start === "wartet") || (laedt && !verbunden)) {
-        this._neuesSpaeter();
-        return;
+      const zustaende = eintraege.flatMap(({ steuerungen }) => steuerungen.map(({ zustand }) => zustand));
+      if (this._neuesLaedt) {
+        // Auch wenn eine Steuerung ausbleibt, sollen die Werte der anderen erscheinen.
+        if (zustaende.includes("verbunden")) this._datenHolen();
+        this._neuesLaedt = !zustaende.length || zustaende.some((zustand) => zustand !== "verbunden");
       }
-      if (laedt) this._datenHolen();
-      this._neuesLaedtBis = 0;
+      this._neuesOffen = !antwort || this._neuesLaedt || eintraege.some((eintrag) => eintrag.erster_start === "wartet");
+      if (this._neuesOffen) this._neuesSpaeter();
+      else this._neuesRunden = 0;
     }
 
     _neuesSpaeter() {
+      this._neuesRunden = (this._neuesRunden || 0) + 1;
       this._zeitgeberLoesen(this._neuesUhr);
-      this._neuesUhr = this._zeitgeber(() => this._neuesHolen(), NACHFRAGEN_MS);
+      this._neuesUhr = this._zeitgeber(() => this._neuesHolen(), this._neuesRunden > SCHNELLE_RUNDEN ? NACHFRAGEN_SPAETER_MS : NACHFRAGEN_MS);
     }
 
     /** Nach dem Speichern der Karte: Der Eintrag lädt neu, danach stimmen die Anlagendaten nicht mehr. */
     _neuesNachLaden() {
-      this._neuesLaedtBis = Date.now() + NACHFRAGEN_HOECHSTENS_MS;
+      this._neuesLaedt = true;
+      this._neuesOffen = true;
+      this._neuesRunden = 0;
       this._neuesSpaeter();
+    }
+
+    /** Der Abbau hat die Uhr gelöst; war noch etwas offen, geht es nach dem Einhängen weiter. */
+    _neuesFortsetzen() {
+      if (this._neuesOffen) this._neuesHolen();
     }
 
     // --- Gelb: neue Einstellungen ----------------------------------------------

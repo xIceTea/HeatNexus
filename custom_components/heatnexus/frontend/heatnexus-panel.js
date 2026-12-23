@@ -171,6 +171,7 @@ class HeatNexusPanel extends Grundlage {
     this._gebaut = false;
     this._einmalAngehoben = false;
     this._zeichnen();
+    this._neuesFortsetzen();
   }
 
   disconnectedCallback() {
