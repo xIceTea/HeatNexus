@@ -113,6 +113,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Reiter „Hilfe“ zeigt die Erklärungen auf Englisch und Niederländisch in der gewählten Sprache.
 - Der Reiter „Hilfe“ ordnet die Erklärungen in jeder Sprache alphabetisch.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
+- Ist die gewählte Außentemperatur abgeschaltet, zeigen Panel und Dashboard die der Anlage.
 - Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
 - Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.
 - Ein geleertes Zahlenfeld schreibt keine 0 mehr an die Anlage.
