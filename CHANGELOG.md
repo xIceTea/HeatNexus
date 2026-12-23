@@ -175,6 +175,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Sonde**
 - Die Sonde schwärzt auch private IP-Adressen und MAC-Adressen anderer Geräte im Freitext.
+- Die Sonde schwärzt auch die Seriennummer des Geräts, IPv6-Adressen und Windows-Benutzernamen.
+- Die Sonde packt auch beim Aufruf mit `all` eine geschwärzte ZIP.
+- Die Sonde schwärzt nach einem Abbruch die bisher gelesenen Dateien.
+- Die Sonde liest weiter, wenn eine Ausgabedatei in Excel geöffnet ist.
+- Die Sonde packt das Gelesene, wenn die Steuerung mitten im Lauf nicht mehr antwortet.
 
 **Verbindung**
 - InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.
