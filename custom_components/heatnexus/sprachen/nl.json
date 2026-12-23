@@ -2333,7 +2333,6 @@
   "Wie oft soll HeatNexus abfragen?": "Hoe vaak moet HeatNexus gegevens ophalen?",
   "{name} (empfohlen)": "{name} (aanbevolen)",
   "Später": "Later",
-  "So übernehmen": "Zo overnemen",
   "Gespeichert. HeatNexus lädt neu.": "Opgeslagen. HeatNexus laadt opnieuw.",
   "Gespeichert. HeatNexus liest die Anlage neu ein.": "Opgeslagen. HeatNexus leest de installatie opnieuw in.",
   "Neu": "Nieuw",
@@ -2432,5 +2431,17 @@
   "steht noch aus": "nog niet gebeurd",
   "Ø {preis} ct/kWh": "Ø {preis} ct/kWh",
   "Keine Heizkreise gefunden.": "Geen verwarmingscircuits gevonden.",
-  "Ja, beenden": "Ja, beëindigen"
+  "Ja, beenden": "Ja, beëindigen",
+  "HeatNexus vervollständigen": "HeatNexus aanvullen",
+  "1 Vorschlag": "1 suggestie",
+  "{n} Vorschläge": "{n} suggesties",
+  "Alle ignorieren": "Alles negeren",
+  "Ignorieren": "Negeren",
+  "Eingerichtet": "Ingesteld",
+  "{name} einrichten": "{name} instellen",
+  "{name} ignorieren": "{name} negeren",
+  "Weitere Wärmequellen": "Andere warmtebronnen",
+  "Erste Brennstofflieferung": "Eerste brandstoflevering",
+  "Der Vorschlag konnte nicht ausgeblendet werden.": "De suggestie kon niet worden verborgen.",
+  "Alle als gelesen markieren": "Alles als gelezen markeren"
 }

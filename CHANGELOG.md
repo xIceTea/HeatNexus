@@ -49,6 +49,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Wärmequellen wie Solar oder Ofen lassen sich auf der Seite „Einstellungen“ verwalten.
 - Das Zahnrad am Eintrag in Home Assistant öffnet die Seite „Einstellungen“ im Panel.
 - Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang der Werte und Abruf.
+- „Einstellungen“: Die Karte „HeatNexus vervollständigen“ nennt, was sich noch einrichten lässt.
+- „Einstellungen“: „Alle als gelesen markieren“ nimmt die gelben Punkte auf einmal weg.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
 - Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
@@ -89,6 +91,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein zweiter Tipp auf den gewählten Reiter springt an den Anfang der Seite.
 - Wartung: Neben dem Termin einer Pflege steht der Rest in Stunden.
 - „Dashboard-Vorlage“ steht jetzt unter „Einstellungen“ im Bereich „Oberfläche“.
+- „Einstellungen“ zeigt die Karten auf breiten Bildschirmen in zwei Spalten.
 - Wartung: Der Brennstoffverbrauch steht bei den Zählerständen, der Befüllgrad im Fenster des Vorrats.
 
 **Home Assistant**

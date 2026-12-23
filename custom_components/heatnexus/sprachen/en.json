@@ -2328,7 +2328,6 @@
   "Wie oft soll HeatNexus abfragen?": "How often should HeatNexus poll?",
   "{name} (empfohlen)": "{name} (recommended)",
   "Später": "Later",
-  "So übernehmen": "Apply",
   "Gespeichert. HeatNexus lädt neu.": "Saved. HeatNexus is reloading.",
   "Gespeichert. HeatNexus liest die Anlage neu ein.": "Saved. HeatNexus is reading the system in again.",
   "Neu": "New",
@@ -2427,5 +2426,17 @@
   "steht noch aus": "pending",
   "Ø {preis} ct/kWh": "Ø {preis} ct/kWh",
   "Keine Heizkreise gefunden.": "No heating circuits found.",
-  "Ja, beenden": "Yes, end it"
+  "Ja, beenden": "Yes, end it",
+  "HeatNexus vervollständigen": "Complete HeatNexus",
+  "1 Vorschlag": "1 suggestion",
+  "{n} Vorschläge": "{n} suggestions",
+  "Alle ignorieren": "Ignore all",
+  "Ignorieren": "Ignore",
+  "Eingerichtet": "Set up",
+  "{name} einrichten": "Set up {name}",
+  "{name} ignorieren": "Ignore {name}",
+  "Weitere Wärmequellen": "Other heat sources",
+  "Erste Brennstofflieferung": "First fuel delivery",
+  "Der Vorschlag konnte nicht ausgeblendet werden.": "The suggestion could not be hidden.",
+  "Alle als gelesen markieren": "Mark all as read"
 }

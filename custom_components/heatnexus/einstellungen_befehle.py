@@ -18,7 +18,13 @@ import voluptuous as vol
 
 from . import abrufwahl
 from .aenderungsfolge import ENTFERNT, SOFORT, folge
-from .anordnung import GESEHENLISTE, einstellungen_als_gesehen, gesehene_einstellungen
+from .anordnung import (
+    GESEHENLISTE,
+    einstellungen_als_gesehen,
+    gesehene_einstellungen,
+    ignorierte_vorschlaege,
+    vorschlaege_ignorieren,
+)
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.gemeinsam import ist_touch
 from .client.transport import port_von
@@ -48,6 +54,7 @@ from .einstellungen_felder import (
 )
 from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
 from .einstellungen_quellen import quellen_angaben, quellentexte_laden
+from .einstellungen_vorschlaege import PUNKTE, merkname, vorschlaege
 from .erkennungsstand import laufzeitdaten, systems
 from .optionen_uebernehmen import (
     Steuerungseingabe,
@@ -119,6 +126,7 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     """Je Eintrag die Felder für alle und je Steuerung die eigenen, dazu Fassung und Update."""
     texte, vorlagen = await _grundlagen(hass)
     gesehen = await gesehene_einstellungen(hass, connection.user.id)
+    ignoriert = await ignorierte_vorschlaege(hass, connection.user.id)
     eintraege = []
     for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False):
         felder = allgemeine_felder(hass, entry, vorlagen, texte)
@@ -126,6 +134,9 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
         steuerungen = [_steuerung(hass, entry, s, texte) for s in systems(entry)]
         for angaben in (alle, *(s["felder"] for s in steuerungen)):
             neue_kennzeichnen(angaben, gesehen)
+        verbunden = all(s["zustand"] == "verbunden" for s in steuerungen)
+        # Ohne Antwort einer Steuerung ist offen, was zur Anlage passt; vorher fragt „Erster Start“.
+        punkte = verbunden and not (entry.options or {}).get(CONF_ERSTER_START)
         eintraege.append(
             {
                 "entry_id": entry.entry_id,
@@ -134,9 +145,8 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
                 "alle": alle,
                 "steuerungen": steuerungen,
                 "weitere_moeglich": len(steuerungen) < MAX_SYSTEMS,
-                "erster_start": erster_start(
-                    entry, all(s["zustand"] == "verbunden" for s in steuerungen)
-                ),
+                "erster_start": erster_start(entry, verbunden),
+                "vorschlaege": await vorschlaege(hass, entry, ignoriert) if punkte else [],
             }
         )
     connection.send_result(
@@ -273,11 +283,27 @@ async def _ws_gesehen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
     connection.send_result(msg["id"], {"gespeichert": True})
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/einstellungen/ignorieren",
+        vol.Required("entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("punkte"): [vol.In(PUNKTE)],
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_ignorieren(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Festhalten, welche Punkte die Karte „HeatNexus vervollständigen“ diesem Benutzer nicht mehr zeigt."""
+    kennungen = [merkname(msg["entry_id"], punkt) for punkt in msg["punkte"]]
+    await vorschlaege_ignorieren(hass, connection.user.id, kennungen)
+    connection.send_result(msg["id"], {"gespeichert": True})
+
+
 @callback
 def async_register_einstellungen(hass: HomeAssistant) -> None:
     """Die Befehle anmelden, einmal je Start."""
     if hass.data.get(f"{DOMAIN}_einstellungen_ws"):
         return
-    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen):
+    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen, _ws_ignorieren):
         websocket_api.async_register_command(hass, befehl)
     hass.data[f"{DOMAIN}_einstellungen_ws"] = True
