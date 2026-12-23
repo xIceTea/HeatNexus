@@ -62,6 +62,11 @@ def faelle() -> list[str]:
         "Entfernen: danach steht die Liste da",
         "Letzte Steuerung: keine Zeile zum Entfernen",
         "Letzte Steuerung: lehnt Home Assistant ab, sagt es die Seite",
+        "Entfernen: nennt die Rücknahme an der Heizung nur mit Automatik",
+        "Entfernen: nach einem Neustart wird nichts entfernt, und die Seite sagt es",
+        "Neues Passwort: gleiche Adresse ist kein Umzug",
+        "Entfernen: die offenen Änderungen der Steuerung verfallen sofort",
+        "Entfernen: die offenen Änderungen der anderen bleiben an ihr",
         "Rechte: ohne Administrator kein Ablauf",
     ],
 )

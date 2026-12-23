@@ -2336,6 +2336,8 @@
   "Wärmequellen": "Heat sources",
   "{name} entfernen?": "Remove {name}?",
   "HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.": "HeatNexus also removes the devices, entities, history and automation of this controller. This cannot be undone.",
+  "HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück. Das Entfernen lässt sich nicht rückgängig machen.": "HeatNexus also removes the devices, entities, history and automation of this controller. Before that, the automation reverts its interventions on the heating system. Removing cannot be undone.",
+  "Die Rückfrage ist abgelaufen, zum Beispiel durch einen Neustart von Home Assistant. Die Steuerung wurde nicht entfernt. Bitte noch einmal entfernen.": "The confirmation has expired, for example because Home Assistant restarted. The controller was not removed. Please remove it again.",
   "Die Verbindung wird geprüft …": "Checking the connection …",
   "Anderer Name …": "Other name …",
   "Anderer Name": "Other name",

@@ -139,14 +139,27 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       const es = this._es;
       const { steuerungen = [] } = es.eintraege.find((e) => e.entry_id === eintrag) || {};
       const { adresse = alt } = steuerungen[stelle] || {};
-      if (adresse === alt) return;
       es.umzug = null;
+      if (adresse === alt) return;
       es.fehler.clear();
       [...es.entwurf].forEach(([schluessel, offen]) => {
         if (offen.eintrag !== eintrag || offen.adresse !== alt) return;
         es.entwurf.delete(schluessel);
         es.entwurf.set(schluesselVon(eintrag, adresse, offen.feld.kennung), { ...offen, adresse });
       });
+    }
+
+    /** Mit der Steuerung verfallen ihre offenen Änderungen; die der anderen bleiben. */
+    _esEntwurfVerwerfen(eintrag, adresse) {
+      const es = this._es;
+      if (!es) return;
+      [...es.entwurf].forEach(([schluessel, offen]) => {
+        if (offen.eintrag !== eintrag || offen.adresse !== adresse) return;
+        es.entwurf.delete(schluessel);
+        es.fehler.delete(schluessel);
+      });
+      es.folge = null;
+      if (es.entwurf.size) this._esPruefenPlanen();
     }
 
     _esFelder(kennung, adresse) {

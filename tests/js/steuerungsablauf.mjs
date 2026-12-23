@@ -226,6 +226,57 @@ for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]
   pruefen(!inzwischen.dialog() && inzwischen.gemeldet.join() === ablauf.meldungen.letzte_steuerung, "Letzte Steuerung: lehnt Home Assistant ab, sagt es die Seite", inzwischen.gemeldet);
 }
 
+// --- Rückfrage zum Entfernen: Automatik und Neustart ---------------------------------
+{
+  const frage = (automatiken) => [{ type: "menu", flow_id: "f1" }, formular("steuerung_entfernen"), formular("x", { description_placeholders: { geraete: "7", automatiken, quellen: "–" } })];
+  const mit = await seite(frage("Heizkreis EG"));
+  await mit.druecken("Steuerung entfernen");
+  const ohne = await seite(frage("–"));
+  await ohne.druecken("Steuerung entfernen");
+  const satz = "Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück.";
+  pruefen(mit.dialog().textContent.includes(satz) && !ohne.dialog().textContent.includes(satz), "Entfernen: nennt die Rücknahme an der Heizung nur mit Automatik", mit.dialog().textContent);
+
+  const s = await seite([...frage("–"), () => abgelehnt(404, {})]);
+  await s.druecken("Steuerung entfernen");
+  const vorher = s.rufe.length;
+  s.dialog().querySelectorAll("button").at(-1).ausloesen("click");
+  await abwarten();
+  pruefen(s.rufe.length === vorher + 1 && !s.dialog() && s.gemeldet.join().startsWith("Die Rückfrage ist abgelaufen"), "Entfernen: nach einem Neustart wird nichts entfernt, und die Seite sagt es", [s.gemeldet, s.rufe.slice(vorher)]);
+}
+
+// --- Offene Änderungen bleiben an ihrer Steuerung --------------------------------------
+{
+  const folgen = { geraete: "3", automatiken: "–", quellen: "–" };
+  const s = await seite(
+    [formular("reconfigure"), abschluss("reconfigure_successful"), { type: "menu", flow_id: "f1" }, formular("steuerung_entfernen"), formular("steuerung_entfernen_bestaetigen", { description_placeholders: folgen }), abschluss("steuerung_entfernt")],
+    { ziel: { eintrag: "e1", stelle: 0, bereich: "verbindung" } }
+  );
+  const aendern = (adresse, wert) => {
+    const feld = s.bei(`e1|${adresse}|label`);
+    feld.value = wert;
+    feld.ausloesen("input");
+  };
+  await s.druecken("Adresse ändern");
+  s.feld("password").value = GEHEIM;
+  await s.druecken("Prüfen und speichern");
+  pruefen(!s.element._es.umzug, "Neues Passwort: gleiche Adresse ist kein Umzug", s.element._es.umzug);
+  await s.ablaufen();
+  aendern("192.0.2.10", "Kessel");
+  s.element._esBlaettern({ eintrag: "e1", stelle: 1, bereich: "verbindung" });
+  await abwarten();
+  aendern("192.0.2.11", "Stall");
+  s.element._esBlaettern({ eintrag: "e1", stelle: 0, bereich: "verbindung" });
+  await abwarten();
+  await s.druecken("Steuerung entfernen");
+  s.dialog().querySelectorAll("button").at(-1).ausloesen("click");
+  await abwarten();
+  const offen = () => [...s.element._es.entwurf.values()].map(({ adresse, wert }) => [adresse, wert]);
+  pruefen(JSON.stringify(offen()) === '[["192.0.2.11","Stall"]]', "Entfernen: die offenen Änderungen der Steuerung verfallen sofort", offen());
+  s.stand = daten([steuerung("Haus 2", "192.0.2.11")]);
+  await s.ablaufen();
+  pruefen(JSON.stringify(offen()) === '[["192.0.2.11","Stall"]]', "Entfernen: die offenen Änderungen der anderen bleiben an ihr", offen());
+}
+
 // --- Rechte ------------------------------------------------------------------------
 {
   const s = await seite([], { admin: false });

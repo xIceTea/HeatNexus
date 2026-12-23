@@ -24,6 +24,10 @@ const FELD_ZUR_MELDUNG = {
   invalid_auth: "password",
 };
 const T_BLEIBT = t("Leer lassen, wenn es gleich bleibt.");
+const T_ENTFERNEN = t("HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.");
+const T_MIT_AUTOMATIK = t("HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück. Das Entfernen lässt sich nicht rückgängig machen.");
+const T_ABGELAUFEN = t("Die Rückfrage ist abgelaufen, zum Beispiel durch einen Neustart von Home Assistant. Die Steuerung wurde nicht entfernt. Bitte noch einmal entfernen.");
+const ABGELAUFEN = "abgelaufen";
 const OHNE_ANGABE = ["", "0", "–"];
 
 /** Ein Ablauf von Home Assistant. Er beginnt mit der ersten Eingabe; `beenden` räumt ihn dort wieder ab. */
@@ -32,8 +36,8 @@ class Ablauf {
     Object.assign(this, { hass, pfad, anfang, kennung: null, beendet: false });
   }
 
-  /** Eine Eingabe schicken; `null`, wenn der Ablauf inzwischen beendet ist. */
-  async senden(eingabe) {
+  /** Eine Eingabe schicken; `null`, wenn der Ablauf inzwischen beendet ist. Eine Zustimmung beginnt nie einen neuen. */
+  async senden(eingabe, { neuBeginnen = true } = {}) {
     const lief = Boolean(this.kennung);
     try {
       for (const schritt of lief ? [] : this.anfang) {
@@ -48,7 +52,7 @@ class Ablauf {
       if (status !== 404 || !lief) throw err;
       // Nach einem Neustart kennt Home Assistant den Ablauf nicht mehr.
       this.kennung = null;
-      return this.senden(eingabe);
+      return neuBeginnen ? this.senden(eingabe) : { type: "abort", reason: ABGELAUFEN };
     }
   }
 
@@ -122,7 +126,7 @@ export const SteuerungsablaufMixin = (Basis) =>
         senden: ({ password, ...werte }) => ({ anlage: adresse, ...werte, ...(password ? { password } : {}) }),
         erfolg: "reconfigure_successful",
         fertig: ({ host, username }) => {
-          if (this._es) this._es.umzug = { eintrag, stelle, alt: adresse };
+          if (this._es) this._es.umzug = host === adresse ? null : { eintrag, stelle, alt: adresse };
           this._esAblaufFertig(host === adresse && username === zugang ? "laedt_neu" : "liest_neu_ein", "Einstellungen gespeichert.");
         },
       });
@@ -155,7 +159,7 @@ export const SteuerungsablaufMixin = (Basis) =>
       [["Geräte", angaben.geraete], ["Automatik", angaben.automatiken], ["Wärmequellen", angaben.quellen]]
         .filter(([, wert]) => !OHNE_ANGABE.includes(String(wert)))
         .forEach(([titel, wert]) => liste.append(knoten("dt", "", this._t(titel)), roh("dd", "", wert)));
-      const frage = this._t("HeatNexus entfernt auch Geräte, Entitäten, Verlauf und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.");
+      const frage = this._t(OHNE_ANGABE.includes(String(angaben.automatiken)) ? T_ENTFERNEN : T_MIT_AUTOMATIK);
       const entfernt = await this._bestaetigen(this._tRoh("{name} entfernen?", { name }), frage, null, {
         ja: "Steuerung entfernen",
         art: "verwerfen",
@@ -163,7 +167,7 @@ export const SteuerungsablaufMixin = (Basis) =>
         roh: true,
         inhalt: liste.children.length ? [liste] : [],
         weiter: async () => {
-          const antwort = await this._esAblaufSenden(ablauf, { verstanden: true });
+          const antwort = await this._esAblaufSenden(ablauf, { verstanden: true }, { neuBeginnen: false });
           if (!antwort) return undefined;
           const { schluessel, text } = this._esAblaufmeldung(antwort);
           if (schluessel !== "steuerung_entfernt") {
@@ -171,6 +175,7 @@ export const SteuerungsablaufMixin = (Basis) =>
             return false;
           }
           if (this._es) this._es.ziel = null;
+          this._esEntwurfVerwerfen(eintrag, adresse);
           this._esAblaufFertig("laedt_neu", text);
           return true;
         },
@@ -290,9 +295,9 @@ export const SteuerungsablaufMixin = (Basis) =>
     }
 
     /** Senden, ohne zu werfen. Ins Protokoll kommt nur der Status, nie die Eingabe. */
-    async _esAblaufSenden(ablauf, eingabe) {
+    async _esAblaufSenden(ablauf, eingabe, optionen) {
       try {
-        return await ablauf.senden(eingabe);
+        return await ablauf.senden(eingabe, optionen);
       } catch (err) {
         console.warn("HeatNexus: Ablauf von Home Assistant fehlgeschlagen", err && err.status_code);
         return { type: "form", errors: { base: "unknown" } };
@@ -301,7 +306,7 @@ export const SteuerungsablaufMixin = (Basis) =>
 
     /** Schlüssel, Feld und Text zu einer Antwort; ein Fehler aus dem Formular trägt den Namen seines Felds. */
     _esAblaufmeldung({ reason, errors, description_placeholders: werte }) {
-      const { meldungen } = this._esAblauftexte();
+      const meldungen = { ...this._esAblauftexte().meldungen, [ABGELAUFEN]: this._t(T_ABGELAUFEN) };
       const [ort, grund] = reason ? ["base", reason] : Object.entries(errors || {})[0] || ["base", "unknown"];
       const gemeint = ort === "base" ? String(grund) : ort === "port" ? "ungueltiger_port" : "unknown";
       const schluessel = gemeint in meldungen ? gemeint : "unknown";
