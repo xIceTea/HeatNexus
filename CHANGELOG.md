@@ -126,6 +126,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein Zeitprogramm wird beim nächsten Abruf nachgelesen, wenn die Anlage das Schreiben nicht beantwortet.
 - Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
+- Zwei schnell aufeinanderfolgende Änderungen kommen in der richtigen Reihenfolge an der Anlage an.
 
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
