@@ -35,7 +35,11 @@ export const ZEITPROGRAMME = `
   .eb-zahlfeld input::-webkit-outer-spin-button,
   .eb-zahlfeld input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .zahl-feld input[type="number"], .eb-zahlfeld input { -moz-appearance: textfield; appearance: textfield; }
+  /* So breit wie die Zahl, damit Zahl und Einheit zusammen in der Mitte stehen. */
+  @supports (field-sizing: content) { .zahl-feld input { width: auto; min-width: 1ch; field-sizing: content; } }
   .zahl-einheit { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
+  /* Eine leere Rückmeldung hielte das Feld mit ihrem Abstand vom rechten Rand fern. */
+  .zahl-feld + .rueckmeldung:empty { display: none; }
   .zahl-taste {
     width: 40px; height: 38px; padding: 0; border: 0; border-radius: var(--hn-radius-pille); background: transparent;
     color: var(--hn-text); font: inherit; font-size: var(--hn-zahl-20); line-height: 1; cursor: pointer;
