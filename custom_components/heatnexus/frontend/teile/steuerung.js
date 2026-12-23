@@ -293,7 +293,7 @@ export const SteuerungMixin = (Basis) =>
     if (kreis.programm) {
       const trenner = document.createElement("div");
       trenner.className = "trenner";
-      karte.append(trenner, this._statuszeile(kreis.programm, "Zeitprogramm"));
+      karte.append(trenner, ...this._programmzeilen(kreis));
     }
     if (kreis.vorlauf) {
       karte.appendChild(this._statuszeile(kreis.vorlauf, "Vorlauf"));
@@ -754,6 +754,20 @@ export const SteuerungMixin = (Basis) =>
     return karte;
   }
 
+  /** Das Programm der Betriebswahl; gilt gerade keines der drei, das erste. */
+  _programmzeilen(kreis) {
+    const programme = kreis.programme || [];
+    const gewaehlt = () => (programme.find((programm) => this._gilt(programm)) || {}).entity || kreis.programm;
+    const kennungen = [...new Set([kreis.programm, ...programme.map((programm) => programm.entity)])];
+    return kennungen.map((entity) => {
+      const zeile = this._statuszeile(entity, "Zeitprogramm");
+      this._bindungen.push(() => {
+        zeile.style.display = entity === gewaehlt() ? "" : "none";
+      });
+      return zeile;
+    });
+  }
+
   /**
    * Kesselbedienung: Auswahlfelder oben, Tasten darunter im Raster.
    *
@@ -770,10 +784,10 @@ export const SteuerungMixin = (Basis) =>
     eintraege.forEach((eintrag) => {
       const bereich = eintrag.entity.split(".")[0];
       if (bereich === "select") {
-        karte.appendChild(this._auswahlFeld(eintrag.titel, eintrag.entity, eintrag.hilfe));
+        karte.appendChild(this._schnellzugriffKnoten(eintrag, true));
         return;
       }
-      gitter.appendChild(this._bedientaste(eintrag, false));
+      gitter.appendChild(this._schnellzugriffKnoten(eintrag, false));
     });
 
     if (gitter.childElementCount) karte.appendChild(gitter);
