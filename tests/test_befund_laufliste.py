@@ -274,3 +274,48 @@ def test_zaehlerstand_je_tag_nur_aus_abgerufenen_werten(fct, klasse, im_abruf, g
     laufliste.zaehler_messen(anlage, archiv, [KESSEL], "2026-10-01")
     wieder = Archiv.aus_dict(archiv.als_dict())
     assert wieder.kesselzaehler.get(KESSEL, {}).get("2026-10-01") == gemessen
+
+
+def _anlage_mit_puffer(ausgang: str, modulfunktion: str = "3") -> Anlage:
+    """Ein Kessel mit Puffermodul `/1/16/1` und Heizkreis `/1/15/0`, dessen Kesselsoll mitläuft."""
+    anlage = Anlage(im_abruf=("2/59", "1/7"))
+    puffer, kreis = "/1/16/1", "/1/15/0"
+    anlage.data["devices"] += [
+        {"type": "sensor", "fct_type": 16, "oid": f"{puffer}/1/15/0", "device_id": "P"},
+        {"type": "climate", "fct_type": 14, "oid": f"{kreis}/0/1/0", "device_id": "K"},
+    ]
+    fest = {
+        f"{puffer}/1/100/0": ausgang,
+        f"{kreis}/1/2/0": "0.0",
+        f"{kreis}/1/7/0": "92.0",
+        f"{kreis}/2/9/0": "2",
+    }
+    anlage.client.abrufplan |= set(fest)
+    anlage.client._schaltstand = {"quellen": {f"{puffer}/20/4/0": {"value": modulfunktion}}}
+    setzen = anlage.setzen
+
+    def mit_modulen(**werte: str) -> None:
+        setzen(**werte)
+        anlage.data["oids"] |= fest
+
+    anlage.setzen = mit_modulen
+    return anlage
+
+
+@pytest.mark.parametrize(
+    ("ausgang", "modulfunktion", "erwartet"),
+    [("1", "3", ["puffer"]), ("0", "3", None), ("1", "1", None)],
+    ids=["puffer", "ohne_anforderung", "modul_fuehrt_brenner"],
+)
+def test_der_puffer_steht_als_anlass_am_lauf(ausgang, modulfunktion, erwartet):
+    """`1/7` = 92 °C am Heizkreis folgt dem Puffer und zählt nicht als dessen Bedarf."""
+    anlage = _anlage_mit_puffer(ausgang, modulfunktion)
+    laeufe = lauf(anlage, [(6, 10), (7, 5), (8, 60), (2, 5)], **{"1_7": "77.0", "2_59": "3"})
+    assert (laeufe[0][3] if len(laeufe[0]) > 3 else {}).get("anlass") == erwartet
+
+
+def test_am_holzkessel_gibt_es_keinen_anlass():
+    anlage = _anlage_mit_puffer("1")
+    anlage.client.geraeteklasse = {"60": "1404"}
+    laeufe = lauf(anlage, [(6, 10), (7, 5), (8, 60), (2, 5)], **{"1_7": "77.0"})
+    assert "anlass" not in (laeufe[0][3] if len(laeufe[0]) > 3 else {})

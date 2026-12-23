@@ -12,6 +12,7 @@ from ..geraete.brenner import BETRIEBSPHASEN
 from .archiv import LAUF_LUECKE, Archiv, zeitpunkt
 
 ZUENDPHASE = 6
+STABILISIERUNG = 7
 MODULATION = 8
 AUSBRAND = 17
 # Brennerphase aus `20/108` Betriebszustand.
@@ -70,6 +71,8 @@ class Takt:
     # Darunter liegt der Kessel nahe seiner Mindesttemperatur; ab so vielen Minuten am Stück wird es gemerkt.
     kalt_unter: float | None = None
     kalt_ab_min: float | None = None
+    # Wer gerade Wärme anfordert, siehe `anlass.py`; leer ohne Beleg.
+    anlass: tuple[str, ...] = ()
 
 
 def merkmale(lauf: list[Any]) -> dict[str, Any]:
@@ -108,6 +111,8 @@ class Verfolger:
         self._ende: datetime | None = None
         # Ob die laufende Zündung bei kaltem Kessel begann.
         self._frost = False
+        # Wer die Wärme dieser Zündung anforderte.
+        self._anlass: tuple[str, ...] = ()
         # Seit wann die Modulation ununterbrochen nahe der Mindesttemperatur läuft.
         self._kalt_seit: datetime | None = None
 
@@ -126,6 +131,9 @@ class Verfolger:
         if t.phase == ZUENDPHASE != self._phase:
             kalt = t.temperatur is not None and t.temperatur < FROST_C
             self._frost = kalt and t.zuendet_selbst
+            self._anlass = ()
+        if t.phase in (ZUENDPHASE, STABILISIERUNG):
+            self._anlass = t.anlass or self._anlass
         if t.phase in BETRIEBSPHASEN:
             self._brennt(archiv, kessel, t)
         else:
@@ -159,6 +167,8 @@ class Verfolger:
             self._alarm, self._grund = t.alarm, None
         if self._phase == ZUENDPHASE and self._frost:
             archiv.lauf_merken(kessel, {"frost": True})
+        if t.phase == STABILISIERUNG or self._phase == ZUENDPHASE:
+            archiv.lauf_merken(kessel, {"anlass": list(self._anlass)} if self._anlass else {})
         if t.phase == MODULATION:
             self._grund = None
             if t.temperatur is not None and t.zuendet_selbst:

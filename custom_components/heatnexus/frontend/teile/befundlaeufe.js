@@ -29,6 +29,15 @@ const URSACHE = {
   umstellung: "von Hand umgestellt",
 };
 
+// Wer die Wärme anforderte.
+const ANLASS = {
+  puffer: "Puffer",
+  warmwasser: "Warmwasser",
+  heizkreis: "Heizkreis",
+  kaminkehrer: "Kaminkehrer",
+  handbetrieb: "Handbetrieb",
+};
+
 export const BefundLaeufeMixin = (Basis) =>
   class extends Basis {
     /** „2 h 04 min“, unter einer Stunde nur Minuten. */
@@ -52,9 +61,11 @@ export const BefundLaeufeMixin = (Basis) =>
     _laufangaben(lauf, kurzMin) {
       const { m } = lauf;
       const min = (wert) => this._befundZahl(wert, 0);
+      const anlass = (m.anlass || []).map((wer) => this._t(ANLASS[wer] || wer));
       return [
         lauf.kurz ? this._tMit("kürzer als {n}\u202fmin", { n: kurzMin }) : null,
-        m.frost ? this._t("Frostschutzstart") : null,
+        anlass.length ? this._tMit("Anforderung: {liste}", { liste: anlass.join(", ") }) : null,
+        m.frost && !anlass.length ? this._t("Frostschutzstart") : null,
         m.zuendung ? this._tMit("Zündphase {n}\u202fmin", { n: min(m.zuendung) }) : null,
         m.ausbrand ? this._tMit("Ausbrand {n}\u202fmin", { n: min(m.ausbrand) }) : null,
         m.tk_max ? this._tMit("höchste Kesseltemperatur {t}\u202f°C", { t: min(m.tk_max) }) : null,

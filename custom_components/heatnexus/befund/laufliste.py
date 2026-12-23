@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import time
 from typing import Any
@@ -11,8 +12,9 @@ from homeassistant.util import dt as dt_util
 from .. import geraete
 from ..client.gemeinsam import alarmcode_stoerung
 from ..helpers import brennerphase, geraeteklassen, get_oid_raw, get_oid_value, parse_value
+from . import anlass, pufferlauf
 from .archiv import Archiv
-from .kessellauf import Takt, Verfolger, lauf_luecke
+from .kessellauf import STABILISIERUNG, ZUENDPHASE, Takt, Verfolger, lauf_luecke
 from .messgrundlage import abgerufen, im_abruf, zuletzt_gestellt
 
 PHASE = "/2/1/0"
@@ -22,6 +24,10 @@ ALARMCODE = "/2/0/0"
 BETRIEBSZUSTAND = "/20/108/0"
 # So nah über der eingestellten Mindesttemperatur gilt der Kessel als kalt.
 KALT_ABSTAND_K = 5.0
+# Heizkreise und Warmwassermodul; nur sie fordern neben dem Puffer Wärme an.
+VERBRAUCHER = frozenset(
+    m.FCT_TYPE for m in (geraete.heizkreis, geraete.heizkreis_infinity, geraete.warmwasser)
+)
 
 
 def der_baureihe(coordinator: Any, prefix: str, teil: str) -> dict[str, Any]:
@@ -75,6 +81,67 @@ def _gelesen(coordinator: Any, prefix: str, adresse: str) -> tuple[datetime, flo
         return None
     ort = dt_util.as_local(zeit)
     return ort.replace(tzinfo=timezone(ort.utcoffset() or timedelta(0))), wert
+
+
+def _bauart(coordinator: Any, prefix: str) -> str | None:
+    """Bauart des Kessels nach seiner Geräteklasse, etwa `scheitholz`."""
+    return geraete.KESSELART_JE_KLASSE.get(
+        geraeteklassen(coordinator).get(prefix.split("/")[2], "")
+    )
+
+
+def _letztes_ende(archiv: Archiv, prefix: str) -> datetime | None:
+    """Ende des jüngsten abgeschlossenen Laufs in Ortszeit ohne Zone."""
+    for tag, laeufe in reversed(archiv.laeufe(prefix).items()):
+        if laeufe:
+            beginn = datetime.fromisoformat(f"{tag}T{laeufe[-1][0]}")
+            return beginn + timedelta(minutes=laeufe[-1][1])
+    return None
+
+
+def _anlass(coordinator: Any, archiv: Archiv, prefix: str, kessel: list[str]) -> tuple[str, ...]:
+    """Wer diesem Kessel Wärme abverlangt; leer am Holzkessel und bei mehreren Kesseln an einer Steuerung."""
+    if _bauart(coordinator, prefix) == "scheitholz":
+        return ()
+    ende = _letztes_ende(archiv, prefix)
+
+    def frisch(teil: str, adresse: str) -> float | None:
+        """Nur Werte aus dem laufenden Abruf, die nach dem vorigen Lauf gelesen wurden."""
+        gelesen = (
+            _gelesen(coordinator, teil, adresse) if im_abruf(coordinator, teil, adresse) else None
+        )
+        if gelesen is None or (ende and gelesen[0].replace(tzinfo=None) < ende):
+            return None
+        return gelesen[1]
+
+    betriebsart, soll = frisch(prefix, "/2/59/0"), frisch(prefix, "/1/7/0")
+    if sum(_bauart(coordinator, p) != "scheitholz" for p in kessel) > 1:
+        return anlass.anlass(betriebsart, soll, (), ())
+    waermepumpe = "waermepumpe" in {
+        geraete.KESSELART_JE_KLASSE.get(k) for k in geraeteklassen(coordinator).values()
+    }
+    speicher = [p for p, _ in pufferlauf.puffer(coordinator)]
+    # Führt das Modul einen Brenner statt eines Puffers, sagt sein Ausgang nichts über den Anlass.
+    fremd = any(pufferlauf.modulfunktion(coordinator, p) in (0, 1) for p in speicher)
+    if fremd or (waermepumpe and soll is None):
+        return anlass.anlass(betriebsart, soll, (), ())
+    beschreibungen = (coordinator.data or {}).get("devices") or []
+    kreise = {
+        "/".join(str(d.get("oid") or "").split("/")[:4])
+        for d in beschreibungen
+        if d.get("fct_type") in VERBRAUCHER
+    }
+    return anlass.anlass(
+        betriebsart,
+        soll,
+        [anlass.Puffer(frisch(p, "/1/100/0"), frisch(p, "/2/9/0")) for p in speicher],
+        [
+            anlass.Verbraucher(
+                *(frisch(p, a) for a in ("/1/2/0", "/2/9/0", "/1/66/0", "/0/4/0", "/1/4/0"))
+            )
+            for p in sorted(kreise)
+        ],
+    )
 
 
 def _abstand(coordinator: Any, prefix: str, adresse: str) -> timedelta:
@@ -148,6 +215,8 @@ def messen(
         zeit, wert = abruf
         if adresse == PHASE:
             takt = _takt(coordinator, p, wert, zeit, mindest)
+            if takt.phase in (ZUENDPHASE, STABILISIERUNG):
+                takt = replace(takt, anlass=_anlass(coordinator, archiv, p, kessel))
             verfolger.setdefault(p, Verfolger()).takt(archiv, p, takt)
         else:
             abstand = verfolger.setdefault(p, Verfolger()).rueckblick(
