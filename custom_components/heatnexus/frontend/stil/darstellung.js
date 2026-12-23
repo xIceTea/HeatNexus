@@ -21,7 +21,7 @@ export const DARSTELLUNG = `
     text-transform: none; opacity: 1; color: var(--hn-text);
   }
   .darstellung-erklaerung { margin: 4px 0 0; font-size: var(--hn-schrift-12); line-height: 1.4; color: var(--hn-gedaempft); }
-  /* Schmal steht die Erklärung über der Wahl. */
+  /* Schmal steht der Name über der Wahl. */
   @media (max-width: 560px) {
     .darstellung-zeile { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   }

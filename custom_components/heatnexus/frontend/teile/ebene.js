@@ -130,7 +130,6 @@ export const EbeneMixin = (Basis) =>
       if (!geraete.length) return null;
       const karte = this._karte(T_TITEL);
       karte.classList.add("eb-einstieg");
-      karte.appendChild(knoten("p", "eb-neben", this._t("Info- und Betreiberebene wie am Bediengerät. Jedes Gerät öffnet sich einzeln und auf Zeit.")));
       geraete.forEach(({ teil }, nr) => {
         const zeile = knoten("button", "zeile eb-eintrag");
         zeile.type = "button";
