@@ -112,6 +112,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Tage mit der Meldung „Wartung“ zählen bei „Brennerläufe“ mit.
 - „Laufzeit“ und „Laufzeit heute“ zählen einen Ausfall der Verbindung nicht mehr mit.
 - Fällt die Verbindung zur Anlage aus, zählen die letzten Werte nicht mehr weiter.
+- Eine dauernd geöffnete Auswertung lädt ihre Werte alle fünf Minuten neu.
 - Auf Englisch und Niederländisch steht das Datum in der Reihenfolge der Sprache.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.

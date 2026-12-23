@@ -14,6 +14,8 @@ import { kalenderdatumText, kurzdatumText } from "./zeit.js";
 const NS = "http://www.w3.org/2000/svg";
 // So alt darf der Stand werden, solange der Reiter offen ist; danach lädt er neu.
 const BEFUND_TAKT_MS = 5 * 60 * 1000;
+// So oft prüft ein offenes Panel, ob der Stand zu alt ist.
+const BEFUND_PRUEFEN_MS = 60 * 1000;
 // Ändert sich ein Sensor der Pflege, hat der Server nach einer Quittung neu gerechnet; kurz danach lädt der Stand.
 const BEFUND_NACHLADEN_MS = 1500;
 // So lange wartet das Panel nach einem misslungenen Laden bis zum nächsten Versuch.
@@ -191,6 +193,15 @@ export const BefundMixin = (Basis) =>
         })
         .finally(() => {
           this._befundLaeuft = null;
+          if (!this._abgebaut && !this._zeitgeberListe.has(this._befundTakt)) {
+            this._befundTakt = this._takt(() => this._befundAltern(), BEFUND_PRUEFEN_MS);
+          }
+          if (this._befundUeberholt) {
+            this._befundUeberholt = false;
+            this._befund = undefined;
+            this._befundLaden();
+            return;
+          }
           this._befundFensterNeu();
           this._imBlickAlle();
           // Ein unveränderter Stand baut die Seite nicht neu; sonst spränge sie alle fünf Minuten.
@@ -201,6 +212,19 @@ export const BefundMixin = (Basis) =>
             this._automatikNeuZeichnen();
           }
         });
+    }
+
+    /** Auf einem dauernd offenen Bildschirm den Stand erneuern: Preis und Kosten gelten nur für ihre Stunde. */
+    _befundAltern() {
+      if (document.visibilityState === "hidden" || this._einstellungenOffen() || this._anordnen || this._befundAndererDialog()) return;
+      const gezeigt = MIT_KACHELN.includes(this._reiter) || this._reiter === "automatik" || (this._imBlickKarten || []).length;
+      if (gezeigt && Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
+    }
+
+    /** Geänderte Einstellungen machen den Stand ungültig; auch einen, der gerade unterwegs ist. */
+    _befundVerwerfen() {
+      this._befund = undefined;
+      this._befundUeberholt = Boolean(this._befundLaeuft);
     }
 
     /** Den Stand nach einer Pause neu laden; ein wartender Auftrag genügt, ein abgebautes Panel braucht keinen. */

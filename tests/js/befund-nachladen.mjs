@@ -84,4 +84,22 @@ pruefen(gefragt.length === 2, "Nach dem Abbau des Panels wartet nichts mehr", ge
   pruefen(abrufe === 2, "Nach einem Fehler folgt ein neuer Versuch", abrufe);
 }
 
+// Ein dauernd offener Reiter erneuert den Stand, ein verdeckter nicht.
+{
+  const offen = new klasse();
+  let abrufe = 0;
+  offen._befundLaden = () => (abrufe += 1);
+  offen._reiter = "befund";
+  offen._befundZeit = Date.now();
+  offen._befundAltern();
+  pruefen(abrufe === 0, "Ein frischer Stand bleibt", abrufe);
+  offen._befundZeit = Date.now() - 6 * 60 * 1000;
+  document.visibilityState = "hidden";
+  offen._befundAltern();
+  pruefen(abrufe === 0, "Verdeckt lädt nichts", abrufe);
+  document.visibilityState = "visible";
+  offen._befundAltern();
+  pruefen(abrufe === 1, "Ein alter Stand lädt auch ohne Bedienung neu", abrufe);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

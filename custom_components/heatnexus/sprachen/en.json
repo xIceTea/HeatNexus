@@ -2425,5 +2425,7 @@
   "Tagespreise fehlen": "prices of the day missing",
   "Steuerung nicht lesbar": "controller not readable",
   "steht noch aus": "pending",
-  "Ø {preis} ct/kWh": "Ø {preis} ct/kWh"
+  "Ø {preis} ct/kWh": "Ø {preis} ct/kWh",
+  "Keine Heizkreise gefunden.": "No heating circuits found.",
+  "Ja, beenden": "Yes, end it"
 }
