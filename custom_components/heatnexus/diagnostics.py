@@ -52,6 +52,8 @@ _ADRESSE_IM_TEXT = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 # MAC-Adresse irgendwo im Text, durchgehend mit Doppelpunkt oder Bindestrich.
 # Gemischt wäre es eine Zeitspanne wie „06:00-08:00-12:00“.
 _MAC_IM_TEXT = re.compile(r"\b[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}\b")
+# Eine Person der Abwesenheit; ihre Entität trägt meist den Vornamen.
+_PERSON_IM_TEXT = re.compile(r"\bperson\.[a-z0-9_]+")
 
 
 def _steuerung(info: dict) -> dict:
@@ -230,7 +232,7 @@ def _kennungen(eintrag: dict[str, Any]) -> dict[str, str]:
 
 
 def _anonymisieren(wert: Any, ersatz: dict[str, str]) -> Any:
-    """Seriennummern, bekannte Hosts, Adressen und MACs in allen Zeichenketten ersetzen.
+    """Seriennummern, bekannte Hosts, Adressen, MACs und Personen in allen Zeichenketten ersetzen.
 
     Auch in zusammengesetzten Kennungen wie ``12345678-0-7-0``.
     """
@@ -252,6 +254,7 @@ def _ersetzen(wert: Any, reihenfolge: list[tuple[str, str]]) -> Any:
         for bekannt, platzhalter in reihenfolge:
             if bekannt in wert:
                 wert = wert.replace(bekannt, platzhalter)
+        wert = _PERSON_IM_TEXT.sub("person.<name>", wert)
         return _MAC_IM_TEXT.sub("<mac>", _ADRESSE_IM_TEXT.sub("<adresse>", wert))
     return wert
 

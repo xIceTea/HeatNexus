@@ -130,6 +130,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Antwortzeiten bleiben erhalten, wenn beim Start eine von mehreren Steuerungen nicht antwortet.
 - Eine unlesbare Antwort der Anlage überschreibt den letzten Wert nicht mehr.
 
+**Diagnose**
+- Der Diagnose-Export nennt keine Personen aus der Automatik mehr.
+
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
 
