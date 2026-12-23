@@ -4,7 +4,7 @@ const AN = "error";
 const BROWSER = Object.fromEntries(
   [
     "AbortController", "Blob", "CSS", "CSSStyleSheet", "CustomEvent", "Event", "HTMLElement", "Image", "IntersectionObserver",
-    "MutationObserver", "ResizeObserver", "URL", "cancelAnimationFrame", "clearInterval", "clearTimeout",
+    "MutationObserver", "ResizeObserver", "URL", "URLSearchParams", "cancelAnimationFrame", "clearInterval", "clearTimeout",
     "console", "customElements", "document", "fetch", "getComputedStyle", "history", "localStorage",
     "location", "matchMedia", "navigator", "performance", "queueMicrotask", "requestAnimationFrame",
     "sessionStorage", "setInterval", "setTimeout", "structuredClone", "window",
