@@ -175,3 +175,36 @@ def test_der_abschluss_nennt_die_namen_der_heizkreise(
     probe_modul._abschluss([gut], ziel, log)
 
     assert satz in capsys.readouterr().out
+
+
+def test_eine_verstummte_steuerung_beendet_den_lauf_mit_dem_gelesenen(
+    probe_modul, antworten, monkeypatch, tmp_path, capsys
+):
+    lesen = probe_modul.fetch_menus
+
+    def fetch_menus(probe, structure):
+        menus = lesen(probe, structure)
+        probe.stumm = True
+        return menus
+
+    monkeypatch.setattr(probe_modul, "fetch_menus", fetch_menus)
+
+    assert _gefuehrt(probe_modul, monkeypatch, tmp_path / "probe", "192.0.2.10") == 0
+
+    archiv = _archiv(tmp_path)
+    assert "/1/60/0/39/115/0" in archiv["probe/anlage1_menus.json"]
+    assert "probe/anlage1_einzeln.json" not in archiv
+    assert "antwortet nicht mehr" in archiv["probe/anlage1_bericht.md"]
+    assert "antwortet nicht mehr" in capsys.readouterr().out
+
+
+def test_eine_luecke_in_der_struktur_beendet_den_lauf_nicht(
+    probe_modul, antworten, monkeypatch, tmp_path
+):
+    """Die Datei hält fest, was die Steuerung wirklich geschickt hat."""
+    antworten["/api/1.0/lookup/1"] = [*STRUKTUR, {"nodeId": None, "functions": None}, 1]
+
+    assert _gefuehrt(probe_modul, monkeypatch, tmp_path / "probe", "192.0.2.10") == 0
+
+    struktur = json.loads(_archiv(tmp_path)["probe/anlage1_structure.json"])
+    assert struktur[1:] == [{"nodeId": None, "functions": None}, 1]

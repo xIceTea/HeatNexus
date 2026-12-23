@@ -168,6 +168,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Sonde packt auch beim Aufruf mit `all` eine geschwärzte ZIP.
 - Die Sonde schwärzt nach einem Abbruch die bisher gelesenen Dateien.
 - Die Sonde liest weiter, wenn eine Ausgabedatei in Excel geöffnet ist.
+- Die Sonde packt das Gelesene, wenn die Steuerung mitten im Lauf nicht mehr antwortet.
 
 **Verbindung**
 - InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.

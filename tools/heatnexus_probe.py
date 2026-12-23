@@ -67,6 +67,10 @@ RETRY_PAUSE = 1.5
 GATEWAY_RETRIES = 3
 # Wie `GATEWAY_FEHLER` der Integration; 500 und 501 sind Auskünfte, keine Überlastung.
 GATEWAY_FEHLER = frozenset({502, 503, 504})
+# Stumme Anfragen in Folge, nach denen die Struktur zur Kontrolle gefragt wird. Einzelne
+# Adressen und ganze Dienste bleiben auch an einer gesunden Steuerung ohne Antwort.
+STUMM_GRENZE = 3
+STUMM_PAUSE = 20  # vor der zweiten Kontrollfrage, als Vielfaches von RETRY_PAUSE
 PAGE_SIZE = 10  # das Gerät liefert je Menü-Abruf höchstens 10 Datenpunkte
 # Adressen, mit denen der Stapelabruf gemessen wird. Genug für einen
 # belastbaren Vergleich, wenig genug, dass der Lauf Sekunden dauert.
@@ -134,6 +138,14 @@ def _voruebergehend(status: int, rumpf: str) -> bool:
     return status in GATEWAY_FEHLER and "does not exist" not in rumpf
 
 
+def _als_json(text: str):
+    """JSON lesen; ein leerer Rumpf oder eine Webseite ist auch eine Antwort."""
+    try:
+        return json.loads(text)
+    except ValueError:
+        return {"raw": text}
+
+
 class Probe:
     """Digest-authentifizierter Lesezugriff auf eine Anlage."""
 
@@ -152,6 +164,11 @@ class Probe:
         self.workers = workers
         self.requests = 0
         self.errors = 0
+        # Gesetzt, wenn die Steuerung nicht mehr antwortet oder der Lauf abgebrochen ist:
+        # Danach stellt keine Methode mehr eine Anfrage.
+        self.stumm = False
+        self._stumm_in_folge = 0
+        self._kontrolle = threading.Lock()
         # erkannte Form für das Nachladen weiterer Menü-Seiten:
         # None = noch unbekannt, "keine" = Gerät kann es nicht, sonst (Name, Bauer)
         self.page_strategy = None
@@ -211,12 +228,17 @@ class Probe:
         """GET mit Zählung und Wiederholung; gibt (json_oder_None, status) zurück."""
         last = ({"error": "unbekannt"}, 0)
         for attempt in range(max(RETRIES, GATEWAY_RETRIES) + 1):
+            if self.stumm:
+                return {"error": "nicht gefragt, die Steuerung antwortet nicht mehr"}, 0
             with self._lock:
                 self.requests += 1
             try:
                 with self.opener.open(url, timeout=TIMEOUT) as resp:
-                    return json.loads(self._decode(resp.read())), resp.status
+                    body, status = self._decode(resp.read()), resp.status
+                self._stumm_in_folge = 0
+                return _als_json(body), status
             except urllib.error.HTTPError as err:
+                self._stumm_in_folge = 0
                 body, lesefehler = self._rumpf(err)
                 # 401 nach erfolgreicher Anmeldung heißt: Der Digest-Nonce ist
                 # verbraucht. `HTTPDigestAuthHandler` versucht es genau einmal
@@ -240,10 +262,7 @@ class Probe:
                     continue
                 if lesefehler:
                     return {"error": lesefehler}, err.code
-                try:
-                    return json.loads(body), err.code
-                except ValueError:
-                    return {"raw": body}, err.code
+                return _als_json(body), err.code
             except (
                 urllib.error.URLError,
                 TimeoutError,
@@ -255,10 +274,60 @@ class Probe:
                 if attempt < RETRIES:
                     time.sleep(RETRY_PAUSE)
                     continue
-                with self._lock:
-                    self.errors += 1
+                self._ohne_antwort()
                 break
         return last
+
+    def _ohne_antwort(self) -> None:
+        """Eine stumme Anfrage zählen; nach mehreren in Folge die Steuerung selbst prüfen."""
+        with self._lock:
+            self.errors += 1
+            self._stumm_in_folge += 1
+        with self._kontrolle:
+            if self.stumm or self._stumm_in_folge < STUMM_GRENZE:
+                return
+            for pause in (0, RETRY_PAUSE * STUMM_PAUSE):
+                time.sleep(pause)
+                if self._antwortet():
+                    self._stumm_in_folge = 0
+                    return
+            self.stumm = True
+
+    def _antwortet(self) -> bool:
+        """Ob die Steuerung ihre Struktur ausliefert; auch eine Fehlerantwort zählt."""
+        with self._lock:
+            self.requests += 1
+        try:
+            self.opener.open(f"{self.base}/api/1.0/lookup/1", timeout=TIMEOUT).close()
+        except urllib.error.HTTPError:
+            return True
+        except (urllib.error.URLError, OSError, http.client.HTTPException):
+            return False
+        return True
+
+    def roh(self, url: str) -> tuple[bytes, int, str]:
+        """GET ohne Deutung des Rumpfs; gibt (Bytes, Status, Fehlertext) zurück."""
+        for anmeldung_neu in (False, True):
+            if self.stumm:
+                break
+            with self._lock:
+                self.requests += 1
+            try:
+                with self.opener.open(url, timeout=TIMEOUT) as resp:
+                    inhalt, status = resp.read(), resp.status
+                self._stumm_in_folge = 0
+                return inhalt, status, ""
+            except urllib.error.HTTPError as err:
+                self._stumm_in_folge = 0
+                # Wie bei `get`: verbrauchter Nonce, einmal neu anmelden.
+                if err.code == 401 and not anmeldung_neu:
+                    self._local.opener = None
+                    continue
+                return b"", err.code, ""
+            except (urllib.error.URLError, OSError, http.client.HTTPException) as err:
+                self._ohne_antwort()
+                return b"", 0, str(err)
+        return b"", 0, "nicht gefragt"
 
     def lookup(self, path: str):
         """GET /api/1.0/lookup<path>."""
@@ -278,23 +347,8 @@ class Probe:
         Die Ressourcendateien der Steuerung sind XML, kein JSON – `get` würde
         sie als unlesbar verwerfen.
         """
-        with self._lock:
-            self.requests += 1
-        try:
-            with self.opener.open(f"{self.base}/res/{pfad}", timeout=TIMEOUT) as resp:
-                return self._decode(resp.read()), resp.status
-        except urllib.error.HTTPError as err:
-            return None, err.code
-        except (
-            urllib.error.URLError,
-            TimeoutError,
-            ValueError,
-            OSError,
-            http.client.HTTPException,
-        ):
-            with self._lock:
-                self.errors += 1
-            return None, 0
+        inhalt, status, _ = self.roh(f"{self.base}/res/{pfad}")
+        return (self._decode(inhalt) if inhalt else None), status
 
     def post(self, url: str, rumpf: bytes, typ: str = "text/xml; charset=utf-8"):
         """POST mit derselben Anmeldung; gibt (Text, Status) zurück.
@@ -435,7 +489,9 @@ def _oids_of(items) -> list[str]:
 def detect_pagination(probe: Probe, menu_url: str, first_page: list) -> tuple[str, object] | None:
     """Ermitteln, wie sich die zweite Seite einer Menü-Ebene abrufen lässt."""
     known = set(_oids_of(first_page))
-    for name, build in PAGE_STRATEGIES:
+    # Zwei Durchgänge: Das Ergebnis gilt für die ganze Anlage, und ein einzelner
+    # Fehler der ausgelasteten Steuerung sieht aus wie eine unbekannte Form.
+    for name, build in PAGE_STRATEGIES * 2:
         data, status = probe.get(build(menu_url, PAGE_SIZE))
         if status != 200 or not isinstance(data, list) or not data:
             continue
@@ -1103,7 +1159,7 @@ def abzugsname(out_dir: Path, stem: str, abzug: dict) -> Path:
     Ohne den Zusatz sieht eine Fehlerantwort wie ein Abzug aus und wird als
     solcher weitergereicht.
     """
-    if abzug.get("status") != 200:
+    if "anzahl" not in abzug:
         return out_dir / f"{stem}_vollabzug-fehlgeschlagen.json"
     return out_dir / f"{stem}_vollabzug.json"
 
@@ -1414,6 +1470,22 @@ def _funktionen_eines_knotens(node: dict) -> list[dict]:
     ]
 
 
+def _brauchbare_struktur(roh: list) -> list[dict]:
+    """Knoten und Funktionen, mit denen der Lauf arbeiten kann; `null` gilt als nicht gemeldet."""
+    struktur = []
+    for knoten in roh:
+        if not isinstance(knoten, dict):
+            continue
+        gemeldet = knoten.get("functions")
+        funktionen = [
+            {k: v for k, v in f.items() if k != "fctType" or isinstance(v, int)}
+            for f in (gemeldet if isinstance(gemeldet, list) else [])
+            if isinstance(f, dict) and f.get("fctId") is not None
+        ]
+        struktur.append({**knoten, "functions": funktionen})
+    return struktur
+
+
 def _fehlend(fct: dict) -> int:
     """Menü-Einträge, die angekündigt, aber nicht geliefert wurden.
 
@@ -1466,8 +1538,9 @@ def fetch_menus(probe: Probe, structure: list) -> dict:
             "datapoints": {},
         }
 
-        if status == 200 and isinstance(root, list) and root and "id" in root[0]:
-            entry["menus"] = {str(m.get("id")): m.get("count") for m in root}
+        ebenen = [m for m in root if isinstance(m, dict)] if isinstance(root, list) else []
+        if status == 200 and ebenen and "id" in ebenen[0]:
+            entry["menus"] = {str(m.get("id")): m.get("count") for m in ebenen}
             entry["unvollstaendig"] = {}
 
             def read_menu(menu_id, _prefix=prefix, _entry=entry):
@@ -1866,6 +1939,8 @@ def write_report(path: Path, menus: dict, objects: dict, stats: dict) -> None:
         + (f", abgebrochen: {abbrueche[name]}" if name in abbrueche else "")
         for name, s in (stats.get("etappen") or {}).items()
     ]
+    if hinweis := stats.get("hinweis"):
+        lines += [f"- **Abgebrochen:** {hinweis}"]
     if fehlen := sum(_fehlend(f) for f in menus["functions"]):
         lines += [
             f"- **Unvollständig:** In den Menü-Ebenen fehlen {fehlen} angekündigte Einträge. "
@@ -2271,7 +2346,7 @@ def schwaerzen_ordner(ordner: Path, gesperrt: list[Path] | None = None) -> list[
         structure = _json_oder_none(ordner / f"{stamm}_structure.json")
         if not isinstance(structure, list):
             structure = menus.get("structure") or []
-        paare = _ersatzpaare(dateien, structure, menus)
+        paare = _ersatzpaare(dateien, _brauchbare_struktur(structure), menus)
         fertig = _GESCHWAERZTER_STAMM.fullmatch(stamm)
         if not fertig:
             # Der Stamm ist die Adresse, IP oder Hostname; ein Port hängt mit `_` an.
@@ -2352,6 +2427,9 @@ EN = {
     "Port 80 antwortet nicht": "port 80 does not respond",
     "Seriennummer, Netzangaben und Knotenkennungen sind geschwärzt.": (
         "Serial number, network details and node IDs are redacted."
+    ),
+    "Die Steuerung antwortet nicht mehr. Der Abzug endet an dieser Stelle.": (
+        "The controller no longer responds. The dump ends at this point."
     ),
     "Fertig.": "Done.",
     "Die Datei liegt bereit:": "The file is ready:",
@@ -2635,6 +2713,7 @@ def _host_lauf(
         sage(f"    ✗ {_t('Struktur lesen')} · {struktur_hinweis(status, structure)}")
         return {"host": host, "ok": False}
 
+    roh, structure = structure, _brauchbare_struktur(structure)
     nodes = len(structure)
     offen = [f for n in structure for f in n.get("functions", []) if not f.get("lock")]
     fcts = sum(1 for f in offen if f.get("fctType", -1) >= 0)
@@ -2644,14 +2723,19 @@ def _host_lauf(
         sage(f"    ✓ {_t('Struktur lesen')} · {_t('{} Regler', nodes)}")
     for node in structure:
         msg = node.get("FE01msg")
-        print(f"      Knoten {node.get('nodeId'):>3}  {str(node.get('name'))[:18]:<18} {msg or ''}")
+        print(
+            f"      Knoten {node.get('nodeId')!s:>3}  {str(node.get('name'))[:18]:<18} {msg or ''}"
+        )
 
     written: list[Path] = []
     menus: dict = {}
     ersatz: list[tuple[bytes, bytes]] = []
     try:
         _schritte(probe, structure, actions, out_dir, written, menus)
+        if "structure" in actions:
+            _ablegen(out_dir / f"{safe_name(host)}_structure.json", roh, written)
     except BaseException:
+        probe.stumm = True  # laufende Threads fragen nicht weiter
         sage(f"    {_t('Die bisher gelesenen Dateien werden geschwärzt …')}")
         raise
     finally:
@@ -2668,6 +2752,8 @@ def _host_lauf(
     for path in written:
         print(f"      -> {path}")
 
+    if probe.stumm:
+        sage(f"    ✗ {_t(VERSTUMMT)}")
     return {
         "host": host,
         "ok": True,
@@ -2676,7 +2762,11 @@ def _host_lauf(
         "seconds": seconds,
         "files": [str(p) for p in written],
         "ersatz": ersatz,
+        "hinweis": _t(VERSTUMMT) if probe.stumm else "",
     }
+
+
+VERSTUMMT = "Die Steuerung antwortet nicht mehr. Der Abzug endet an dieser Stelle."
 
 
 def _schritte(
@@ -2694,6 +2784,11 @@ def _schritte(
     started = time.monotonic()
     stem = safe_name(probe.host)
     objects = None
+
+    def dran(*namen: str) -> bool:
+        """Ob einer der Schritte gewählt ist und die Steuerung noch antwortet."""
+        return not probe.stumm and not actions.isdisjoint(namen)
+
     if actions & {"menus", "objects", "compare", "report", "diag", "nv", "vergleich", "einzeln"}:
         print("    Menü-Ebenen werden gelesen …")
         with etappe("Datenpunkte lesen", schuetzen=False):
@@ -2709,7 +2804,7 @@ def _schritte(
         _ablegen(out_dir / f"{stem}_menus.json", menus, written)
         _ablegen(out_dir / f"{stem}_datenpunkte.csv", lambda p: write_csv(p, menus), written)
 
-    if menus and actions & {"objects", "report"}:
+    if menus and dran("objects", "report"):
         with etappe("Zeitprogramme"):
             print("    Zeitprogramme werden gelesen …")
             objects = fetch_objects(probe, menus)
@@ -2717,14 +2812,14 @@ def _schritte(
                 _ablegen(out_dir / f"{stem}_objekte.json", objects, written)
 
     nv = None
-    if menus and "einzeln" in actions:
+    if menus and dran("einzeln"):
         with etappe("Einzelabruf"):
             ziele = einzelziele(menus)
             print(f"    {len(ziele)} Adressen außerhalb der Menüs werden einzeln gelesen …")
             einzeln = hole_einzelwerte(probe, ziele)
             _ablegen(out_dir / f"{stem}_einzeln.json", einzeln, written)
 
-    if menus and actions & {"nv", "vergleich"}:
+    if menus and dran("nv", "vergleich"):
         with etappe("LON-Netzwerkvariablen"):
             print("    LON-Netzwerkvariablen: Adressform wird gesucht …")
             nv = suche_nv_werte(probe, menus)
@@ -2744,19 +2839,19 @@ def _schritte(
                 )
             _ablegen(out_dir / f"{stem}_vergleich.json", ergebnis, written)
 
-    if "endpunkte" in actions:
+    if dran("endpunkte"):
         with etappe("Endpunktsuche"):
             print("    Endpunkte der Steuerung werden aufgezählt …")
             punkte = suche_endpunkte(probe)
             _ablegen(out_dir / f"{stem}_endpunkte.json", punkte, written)
 
-    if "vollabzug" in actions:
+    if dran("vollabzug"):
         with etappe("Vollabzug"):
             print("    Vollabzug /api/1.0/datapoints wird gelesen …")
             abzug = hole_vollabzug(probe)
             _ablegen(abzugsname(out_dir, stem, abzug), abzug, written)
 
-    if "stapel" in actions:
+    if dran("stapel"):
         with etappe("Stapelabruf"):
             print("    Stapelabruf gegen Einzelabrufe …")
             # Adressen dieser Anlage statt einer gepflegten Liste: Der
@@ -2773,24 +2868,24 @@ def _schritte(
                 messung = miss_stapelabruf(probe, kandidaten)
                 _ablegen(out_dir / f"{stem}_stapel.json", messung, written)
 
-    if "stoerspeicher" in actions:
+    if dran("stoerspeicher"):
         with etappe("Störspeichersuche"):
             print("    Störspeicher wird über den SOAP-Dienst gesucht …")
             speicher = suche_stoerspeicher(probe, structure)
             _ablegen(out_dir / f"{stem}_stoerspeicher.json", speicher, written)
 
-    if "statisch" in actions:
+    if dran("statisch"):
         with etappe("Statische Navigation"):
             print("    Statische Navigationseinträge werden gesucht …")
             statisch = suche_statisch(probe, structure)
             _ablegen(out_dir / f"{stem}_statisch.json", statisch, written)
 
-    if "texte" in actions:
+    if dran("texte"):
         with etappe("Namensdateien"):
             print("    Namensdateien werden gesucht …")
             written.extend(run_texte(probe, out_dir, stem))
 
-    if menus and "diag" in actions:
+    if menus and dran("diag"):
         with etappe("Nachlade-Varianten"):
             print("    Nachlade-Varianten werden getestet …")
             findings = run_diagnose(probe, menus)
@@ -2811,15 +2906,13 @@ def _schritte(
                 "seconds": seconds,
                 "etappen": ETAPPEN.get() or {},
                 "abbrueche": ABBRUECHE.get() or {},
+                "hinweis": VERSTUMMT if probe.stumm else "",
             }
             _ablegen(
                 out_dir / f"{stem}_bericht.md",
                 lambda p: write_report(p, menus, objects or {}, stats),
                 written,
             )
-
-    if "structure" in actions:
-        _ablegen(out_dir / f"{stem}_structure.json", structure, written)
 
 
 TEXTDATEIEN = (
@@ -2842,14 +2935,9 @@ def run_texte(probe: Probe, out_dir: Path, stem: str) -> list:
     gefunden = []
     for pfad in TEXTDATEIEN:
         url = f"{probe.base}{pfad}"
-        try:
-            with probe.opener.open(url, timeout=TIMEOUT) as resp:
-                inhalt = resp.read()
-                status = resp.status
-        except urllib.error.HTTPError as err:
-            status, inhalt = err.code, b""
-        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as err:
-            print(f"      {pfad:<32} Fehler: {err}")
+        inhalt, status, fehler = probe.roh(url)
+        if fehler:
+            print(f"      {pfad:<32} Fehler: {fehler}")
             continue
         marker = " <== gefunden" if status == 200 and len(inhalt) > 200 else ""
         print(f"      {pfad:<32} HTTP {status}, {len(inhalt)} Bytes{marker}")
@@ -2895,8 +2983,8 @@ def _anlagen_erfragen(out_dir: Path) -> list[str]:
     hosts_file = out_dir / HOSTS_FILE
     stored = []
     if hosts_file.exists():
-        stored = [h.strip() for h in hosts_file.read_text(encoding="utf-8").splitlines()]
-        stored = [h for h in stored if h and not h.startswith("<")]
+        stored = _split_hosts(hosts_file.read_text(encoding="utf-8"))
+        stored = [h for h in stored if not h.startswith("<")]
     hosts: list[str] = []
     if stored:
         sage(f"\n  {_t('Zuletzt verwendet: {}', ', '.join(stored))}")
@@ -3015,6 +3103,8 @@ def _abschluss(results: list[dict], out_dir: Path, log: Path, zeigen: bool = Tru
                 f"  ✓ {res['host']:<16} {_t('{} Datenpunkte', res['datapoints'])} · "
                 f"{dauer // 60}:{dauer % 60:02d}"
             )
+            if res.get("hinweis"):
+                sage(f"    {res['hinweis']}")
         else:
             hinweis = f": {res['hinweis']}" if res.get("hinweis") else ""
             sage(f"  ✗ {res['host']:<16} {_t('fehlgeschlagen')}{hinweis}")
@@ -3148,7 +3238,9 @@ def interactive(out_default: str = "probe", experte: bool = False) -> int:
 
 
 def _split_hosts(text: str) -> list[str]:
-    return [h.strip() for h in text.replace(",", " ").split() if h.strip()]
+    """Adressen trennen; aus einer kopierten Webadresse bleibt nur Name oder IP samt Port."""
+    teile = (re.sub(r"^\w+://", "", h) for h in text.replace(",", " ").split())
+    return [h for teil in teile if (h := re.split(r"[/?#]", teil)[0].rpartition("@")[2])]
 
 
 def _ensure_dir(path: Path) -> bool:
@@ -3531,6 +3623,7 @@ def main() -> int:
         if candidates:
             args.oid = candidates[0]
             hosts = [h for h in hosts if not h.startswith("/")]
+    hosts = _split_hosts(" ".join(hosts))
     if not hosts:
         parser.error("Bitte mindestens eine IP-Adresse angeben")
 
