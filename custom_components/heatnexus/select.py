@@ -15,7 +15,11 @@ from homeassistant.util import dt as dt_util
 from . import energy_pilot, texte
 from .automatik.entitaeten import anmelden as automatik_anmelden
 from .client.gemeinsam import gnmn_aus_oid
-from .const import SIGNAL_BETRIEBSWAHL_GEWAEHLT, VORMERK_MAX_ALTER_S
+from .const import (
+    SIGNAL_BETRIEBSWAHL_GEWAEHLT,
+    SIGNAL_BETRIEBSWAHL_UNTERWEGS,
+    VORMERK_MAX_ALTER_S,
+)
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch
 from .entity import WindhagerEntity, async_setup_entities
 from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
@@ -134,17 +138,24 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
             raise mit_text(
                 WindhagerValueError, "einstellung_unbekannt", name=self.name, option=option
             )
-        await self._async_write(str(value))
-        await self._vorgabe_beenden()
+        if gnmn_aus_oid(self._oid) == BETRIEBSWAHL:
+            await self._betriebswahl_schreiben(str(value))
+        else:
+            await self._async_write(str(value))
         await self._ferienprogramm_beenden()
 
-    async def _vorgabe_beenden(self) -> None:
-        """Mit einer neuen `3/50` Betriebswahl endet eine laufende Vorgabe, wie am Thermostat."""
-        if gnmn_aus_oid(self._oid) != BETRIEBSWAHL:
-            return
+    async def _betriebswahl_schreiben(self, wert: str) -> None:
+        """Eine neue `3/50` Betriebswahl beendet eine laufende Vorgabe, wie am Thermostat."""
         prefix = self._oid.rsplit("/", 3)[0]
-        # Erst das Thermostat: Mit Restdauer 0 stellte es sonst die Betriebswahl vor der Vorgabe zurück.
-        async_dispatcher_send(self.hass, SIGNAL_BETRIEBSWAHL_GEWAEHLT, self.coordinator, prefix)
+        kreis = (self.coordinator, prefix)
+        # Bis zur Antwort der Anlage hält das Thermostat seinen Rücksprung zurück.
+        async_dispatcher_send(self.hass, SIGNAL_BETRIEBSWAHL_UNTERWEGS, *kreis, True)
+        try:
+            await self._async_write(wert)
+            # Erst das Thermostat: Mit Restdauer 0 stellte es sonst die Betriebswahl vor der Vorgabe zurück.
+            async_dispatcher_send(self.hass, SIGNAL_BETRIEBSWAHL_GEWAEHLT, *kreis)
+        finally:
+            async_dispatcher_send(self.hass, SIGNAL_BETRIEBSWAHL_UNTERWEGS, *kreis, False)
         dauer = f"{prefix}/{VORGABE_DAUER}/0"
         if (get_oid_value(self.coordinator, dauer) or 0) > 0:
             await self.coordinator.client.update(dauer, "0")

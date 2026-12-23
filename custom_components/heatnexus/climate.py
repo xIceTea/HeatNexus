@@ -26,7 +26,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .const import DOMAIN, OVERRIDE_DURATION_MIN, SIGNAL_BETRIEBSWAHL_GEWAEHLT
+from .const import (
+    DOMAIN,
+    OVERRIDE_DURATION_MIN,
+    SIGNAL_BETRIEBSWAHL_GEWAEHLT,
+    SIGNAL_BETRIEBSWAHL_UNTERWEGS,
+)
 from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
 from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
@@ -199,6 +204,8 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._ruecksprung_naechster = 0.0
         # Zählt eigene Wahlen der Betriebswahl; ein älterer Rücksprung merkt sich danach nichts mehr.
         self._wahl = 0
+        # Zahl der Wahlen, die die Auswahl gerade schreibt; so lange wartet der Rücksprung.
+        self._wahl_unterwegs = 0
         self._ablauf_abbrechen = None
         self._device_info = geraet_info(coordinator, device_info)
 
@@ -250,6 +257,8 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         abgelaufene Vorgabe.
         """
         if self._modus_davor is None or time.monotonic() < self._ruecksprung_naechster:
+            return
+        if self._wahl_unterwegs:
             return
         # Unbekannt heißt nicht abgelaufen.
         rest = self.raw_custom_temp_remaining_time()
@@ -340,6 +349,11 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self.async_on_remove(
             async_dispatcher_connect(
                 self.hass, SIGNAL_BETRIEBSWAHL_GEWAEHLT, self._betriebswahl_gewaehlt
+            )
+        )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_BETRIEBSWAHL_UNTERWEGS, self._betriebswahl_unterwegs
             )
         )
         # Eine Meldung von vor dem Neuladen hat keinen Zähler mehr; scheitert es wieder, kommt sie neu.
@@ -547,6 +561,16 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             # Ein laufender Rücksprung zeigt sonst weiter sein Ziel an.
             self._optimistic_mode = None
             self.async_write_ha_state()
+
+    @callback
+    def _betriebswahl_unterwegs(self, coordinator, prefix: str, beginnt: bool) -> None:
+        """Den Rücksprung anhalten, solange die Auswahl schreibt, und ihn danach nachholen."""
+        if coordinator is not self.coordinator or prefix != self._prefix:
+            return
+        # Nach einem Neuladen kann das Ende ohne den Anfang ankommen.
+        self._wahl_unterwegs = max(0, self._wahl_unterwegs + (1 if beginnt else -1))
+        if not self._wahl_unterwegs:
+            self._ruecksprung_pruefen()
 
     def _vorgabe_beenden(self) -> list[tuple[str, str]]:
         """Was eine laufende Vorgabe beendet; sie endet mit einer neuen Betriebswahl."""

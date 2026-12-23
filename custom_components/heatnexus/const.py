@@ -20,6 +20,8 @@ SIGNAL_NEUE_ENTITAETEN = "heatnexus_neue_entitaeten_{}"
 SIGNAL_ZAEHLER_NACHGETRAGEN = "heatnexus_zaehler_nachgetragen"
 # Die Auswahl hat `3/50` Betriebswahl Heizkreis geschrieben; trägt Koordinator und Funktionspräfix.
 SIGNAL_BETRIEBSWAHL_GEWAEHLT = "heatnexus_betriebswahl_gewaehlt"
+# Die Auswahl schreibt gerade `3/50`; trägt zusätzlich, ob das Schreiben beginnt oder endet.
+SIGNAL_BETRIEBSWAHL_UNTERWEGS = "heatnexus_betriebswahl_unterwegs"
 
 # ---------------------------------------------------------------------------
 # Konfiguration (Einrichtungsdialog und Optionen)

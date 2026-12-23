@@ -53,6 +53,7 @@ class _Anlage:
         self.optimistisch: list[int] = []
         self._ruecksprung_fehler = 0
         self._ruecksprung_naechster = 0.0
+        self._wahl_unterwegs = 0
         basis = climate.WindhagerBaseThermostat
         self._pruefen = basis._ruecksprung_pruefen.__get__(self)
         self._ruecksprung_erledigt = basis._ruecksprung_erledigt.__get__(self)
@@ -311,6 +312,63 @@ async def test_eine_gescheiterte_auswahl_laesst_den_ruecksprung_stehen(hass, kre
         await _programm_1_waehlen(hass, thermostate, auswahl)
 
     assert thermostate[0]._modus_davor == 0
+
+
+@pytest.mark.parametrize("gelingt", [True, False])
+async def test_der_ruecksprung_wartet_auf_die_antwort_zur_auswahl(
+    hass, kreise, monkeypatch, gelingt
+):
+    """Die Vorgabe läuft ab, während die Auswahl noch schreibt."""
+    koordinator, thermostate, auswahl = kreise
+    schreiben, antwort = koordinator.client.update, asyncio.Event()
+
+    async def verzoegert(oid, wert, **angaben):
+        if (oid, wert) == (f"{KREIS}/3/50/0", "1"):
+            await antwort.wait()
+            if not gelingt:
+                raise OSError("keine Antwort")
+        await schreiben(oid, wert, **angaben)
+
+    monkeypatch.setattr(koordinator.client, "update", verzoegert)
+    wahl = hass.async_create_task(auswahl.async_select_option(auswahl._value_to_label[1]))
+    await asyncio.sleep(0)
+    koordinator.data["oids"][f"{KREIS}/2/10/0"] = "0"
+    thermostate[0]._handle_coordinator_update()
+    await asyncio.sleep(0)
+    assert koordinator.client.geschrieben == [], "der Rücksprung wartet"
+
+    antwort.set()
+    await asyncio.gather(wahl, return_exceptions=True)
+    thermostate[0]._handle_coordinator_update()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    # Scheitert die Wahl, holt das Thermostat den Rücksprung nach.
+    erwartet = "1" if gelingt else "0"
+    assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", erwartet)]
+    assert thermostate[0]._modus_davor is None
+    assert thermostate[0].raw_selected_mode() == int(erwartet)
+
+
+async def test_eine_gescheiterte_auswahl_holt_den_ruecksprung_ohne_abruf_nach(
+    hass, kreise, monkeypatch
+):
+    """Ohne geänderte Werte meldet sich der Abruf nicht noch einmal."""
+    koordinator, thermostate, auswahl = kreise
+    schreiben = koordinator.client.update
+
+    async def verzoegert(oid, wert, **angaben):
+        if (oid, wert) == (f"{KREIS}/3/50/0", "1"):
+            koordinator.data["oids"][f"{KREIS}/2/10/0"] = "0"
+            thermostate[0]._handle_coordinator_update()
+            raise OSError("keine Antwort")
+        await schreiben(oid, wert, **angaben)
+
+    monkeypatch.setattr(koordinator.client, "update", verzoegert)
+    with pytest.raises(OSError):
+        await auswahl.async_select_option(auswahl._value_to_label[1])
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", "0")]
 
 
 async def test_ein_gescheiterter_ruecksprung_ueberstimmt_die_neue_wahl_nicht(
