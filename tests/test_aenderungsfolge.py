@@ -13,6 +13,7 @@ pytestmark = requires_ha()
 
 EBENEN = ["info", "operate", "service", "oem"]
 ALLES = {"levels": EBENEN, "enable_advanced": True, "writable_advanced": True}
+# Gilt, solange kein anderer Test die Plattformen geladen und `TYP_DOMAENE` gefüllt hat.
 PLATTFORM = {
     "number": "number",
     "select": "select",
@@ -31,6 +32,7 @@ async def _geladen(hass, name: str, optionen: dict):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.entity import TYP_DOMAENE
     from custom_components.heatnexus.erkennungsstand import umfang_der_anlage
 
     client, _, daten = await erkennen(name, "alles")
@@ -48,7 +50,7 @@ async def _geladen(hass, name: str, optionen: dict):
     registry = er.async_get(hass)
     for d in client.devices:
         registry.async_get_or_create(
-            PLATTFORM.get(d["type"], "sensor"),
+            TYP_DOMAENE.get(d["type"]) or PLATTFORM.get(d["type"], "sensor"),
             DOMAIN,
             d["id"],
             config_entry=eintrag,

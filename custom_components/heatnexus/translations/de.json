@@ -437,6 +437,19 @@
     }
   },
   "selector": {
+    "einstellungen": {
+      "options": {
+        "umfang": "Umfang der Werte"
+      }
+    },
+    "umfang": {
+      "options": {
+        "alltag": "Für den Alltag",
+        "fachparameter": "Auch Fachparameter",
+        "herstellerparameter": "Auch Herstellerparameter",
+        "individuell": "Eigene Auswahl"
+      }
+    },
     "levels": {
       "options": {
         "info": "Infoebene (Messwerte)",

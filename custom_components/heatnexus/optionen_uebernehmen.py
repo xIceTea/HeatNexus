@@ -24,6 +24,7 @@ from .const import (
     CONF_SPRACHE_ANLAGE,
     CONF_STARTWERTE,
     CONF_STROMTARIF,
+    CONF_STROMTARIF_QUELLE,
     CONF_SYSTEMS,
     CONF_UPDATE_INTERVAL,
     CONF_VORLAGEN,
@@ -122,6 +123,9 @@ def steuerung_lesen(
     ids_anpassen = bool(user_input.pop(CONF_IDS_ANPASSEN, False))
     gruppen = user_input.pop(CONF_ZUSATZGRUPPEN, [])
     modbus_lesen(je_anlage, user_input)
+    # Ohne geladene Anlage fehlt der Stromtarif im Formular; die gespeicherte Preis-Entität bleibt.
+    if CONF_STROMTARIF not in user_input and CONF_STROMTARIF_QUELLE in je_anlage:
+        user_input[CONF_STROMTARIF_QUELLE] = je_anlage[CONF_STROMTARIF_QUELLE]
     # Ohne Kandidaten stand das Feld nicht im Formular. Die gespeicherte
     # Auswahl bleibt dann stehen, statt beim Bestätigen wegzufallen.
     if kandidaten:

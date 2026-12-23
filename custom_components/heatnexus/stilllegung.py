@@ -116,7 +116,7 @@ def ruhende_aus_stand(stored, scope: dict) -> set[str]:
     return ruhende_kennungen(stored["umfang"], scope, beschreibungen)
 
 
-def _im_grundbestand(beschreibung: dict) -> bool:
+def im_grundbestand(beschreibung: dict) -> bool:
     """Ob die Adresse in der kuratierten Tabelle steht und ohne ihre Fachebene angelegt bleibt."""
     oid = beschreibung.get("oid") or ""
     return any(
@@ -145,7 +145,7 @@ def entfallende_entitaeten(
             bleibt = bus or (neu.get("lon_grundumfang") and im_grundumfang(d.get("kanonisch")))
             if bus_kleiner and not bleibt:
                 weg.add(kennung)
-        elif d.get("level") in ebenen and kennung not in aufgenommen and not _im_grundbestand(d):
+        elif d.get("level") in ebenen and kennung not in aufgenommen and not im_grundbestand(d):
             weg.add(kennung)
         elif gesperrt and d.get("level") in ADVANCED_LEVELS:
             nur_eingabe.add(kennung)

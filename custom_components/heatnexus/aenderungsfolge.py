@@ -37,6 +37,9 @@ LAEDT_NEU = "laedt_neu"
 LIEST_NEU_EIN = "liest_neu_ein"
 ENTFERNT = "entfernt_entitaeten"
 
+# Was eine Abwahl löscht statt abschaltet; ohne geladene Anlage bleibt die Zahl offen.
+LOESCHENDE_ABWAHL = ("levels", "writable_advanced", "lon", "lon_grundumfang")
+
 
 def aenderungsart(vorher: dict[str, Any], jetzt: dict[str, Any]) -> str:
     """Zu welcher Gruppe eine Änderung ganz gehört; gemischt oder darüber hinaus lädt sie neu."""
@@ -63,6 +66,7 @@ def folge(
     """Die stärkste Folge dieser Optionen und die Zahl der Entitäten, die das Speichern löscht.
 
     `daten_neu` heißt: Auch die Daten des Eintrags ändern sich, etwa der Name einer Steuerung.
+    Ohne geladene Steuerung lässt sich nicht zählen, was eine Abwahl löscht; die Zahl ist dann None.
     """
     daten = laufzeitdaten(entry) or {}
     koordinatoren = daten.get("coordinators") or {}
@@ -71,7 +75,7 @@ def folge(
     if not daten_neu and (vorher == jetzt or aenderungsart(vorher, jetzt) != NEULADEN):
         return {"folge": SOFORT, "anzahl": 0}
     weg: set[str] = set()
-    liest_neu = False
+    liest_neu = unbekannt = False
     for system in systems(entry):
         host = system[CONF_HOST]
         alt = umfang_der_anlage(hass, entry, host)
@@ -82,6 +86,13 @@ def folge(
             # „Automatisch“ und „aus“ teilen sich den Fingerabdruck; ein gelesener Bus fällt trotzdem weg.
             liest_neu |= neu["lon"] is False and alt["lon"] is None and bool(client.lon)
             weg |= stilllegung.entfallende_entitaeten(hass, entry, alt, neu, client)
+        else:
+            unbekannt |= stilllegung.umfang_verkleinert(
+                {host: {k: alt[k] for k in LOESCHENDE_ABWAHL}},
+                {host: {k: neu[k] for k in LOESCHENDE_ABWAHL}},
+            )
+    if unbekannt:
+        return {"folge": ENTFERNT, "anzahl": None}
     if weg:
         return {"folge": ENTFERNT, "anzahl": len(weg)}
     return {"folge": LIEST_NEU_EIN if liest_neu else LAEDT_NEU, "anzahl": 0}

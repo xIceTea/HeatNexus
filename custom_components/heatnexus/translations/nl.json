@@ -437,6 +437,19 @@
     }
   },
   "selector": {
+    "einstellungen": {
+      "options": {
+        "umfang": "Omvang van de waarden"
+      }
+    },
+    "umfang": {
+      "options": {
+        "alltag": "Voor dagelijks gebruik",
+        "fachparameter": "Ook expertparameters",
+        "herstellerparameter": "Ook fabrikantparameters",
+        "individuell": "Eigen selectie"
+      }
+    },
     "levels": {
       "options": {
         "info": "Infoniveau (meetwaarden)",
