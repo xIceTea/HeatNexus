@@ -2416,5 +2416,8 @@
   "geschätzt": "estimated",
   "Die Steuerung rechnet mit {steuerung} je Tonne Pellets, die letzte Lieferung kostete {lieferung}.": "The controller uses {steuerung} per tonne of pellets; the last delivery cost {lieferung}.",
   "{brennstoff}: Für die Kosten fehlt der Preis. Trage ihn unter „Wartung“ bei der letzten Lieferung ein.": "{brennstoff}: The price for the costs is missing. Enter it with the last delivery under “Maintenance”.",
+  "Prognose {tag}": "Forecast {tag}",
+  "Ø {mittel}, Tief um {zeit}": "Ø {mittel}, low at {zeit}",
+  "Die Preise für morgen sind noch eine Prognose.": "Tomorrow's prices are still a forecast.",
   "Ø {preis} ct/kWh": "Ø {preis} ct/kWh"
 }
