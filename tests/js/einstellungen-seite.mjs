@@ -204,6 +204,7 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   await s.druecken(s.taste("Speichern"));
   const dialog = () => s.baum.querySelector(".dialog");
   pruefen(dialog().querySelector(".dialog-titel").textContent === titel, `Bestätigung: ${titel}`, dialog().textContent);
+  pruefen(dialog().getRootNode().activeElement === s.taste("Abbrechen"), `Bestätigung: Eingabetaste bricht ab (${anzahl})`, "Fokus");
   await s.druecken(s.taste("Abbrechen"));
   pruefen(s.gespeichert().length === 1 && !s.gespeichert()[0].bestaetigt && !s.baum.querySelector(".es-fuss").hidden, `Bestätigung: Abbrechen behält die Änderung (${anzahl})`, s.gespeichert());
   await s.druecken(s.taste("Speichern"));

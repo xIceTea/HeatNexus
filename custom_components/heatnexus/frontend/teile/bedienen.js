@@ -179,7 +179,8 @@ export const BedienenMixin = (Basis) =>
       abbrechen.addEventListener("click", () => schliessen(abgebrochen()));
       ausloesen.addEventListener("click", () => (weiter ? pruefen() : schliessen(bestaetigt())));
       const zu = this._dialogOeffnen(schleier, {
-        fokus: fokus || ausloesen,
+        // Wo etwas verloren geht, bricht die Eingabetaste ab.
+        fokus: fokus || (art === "verwerfen" ? abbrechen : ausloesen),
         beiAbbruch: () => {
           ende.abort();
           antworten(abgebrochen());
