@@ -127,6 +127,9 @@ wenn dort Vorabversionen zugelassen sind.
 **Reparaturen**
 - InfoWIN Touch: Ein Hinweis bittet nach neuer Einrichtung darum, das Gerät stromlos zu machen.
 
+**Sonde**
+- Die Sonde schwärzt auch private IP-Adressen und MAC-Adressen anderer Geräte im Freitext.
+
 **Verbindung**
 - InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.
 
