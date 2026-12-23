@@ -325,7 +325,7 @@ def test_den_stromzaehler_gibt_es_nur_bei_einer_waermepumpe(monkeypatch, weitere
 
     pumpen = [SimpleNamespace(prefix=p, fct_type=7) for p in [PUMPE, *weitere]]
     monkeypatch.setattr(optionsformular, "koordinator", lambda *_: object())
-    monkeypatch.setattr(optionsformular.waermepumpelauf, "ziele_von", lambda _: pumpen)
+    monkeypatch.setattr(optionsformular, "waermepumpen", lambda _: pumpen)
     assert bool(optionsformular._stromzaehlerfeld(None, "192.0.2.10", {})) is angeboten
 
 

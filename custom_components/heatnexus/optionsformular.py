@@ -28,7 +28,7 @@ from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from . import abruflage, abrufwahl, hybridpreis, strompreis
-from .befund import waermepumpelauf
+from .befund.waermepumpelauf import ziele_von as waermepumpen
 from .const import (
     CONF_AUSSENTEMPERATUR,
     CONF_DASHBOARD,
@@ -282,7 +282,7 @@ def _stromzaehlerfeld(entry: ConfigEntry, host: str, je_anlage: Mapping[str, Any
     Bei mehreren Wärmepumpen ließe sich sein Verbrauch keiner zuordnen.
     """
     coordinator = koordinator(entry, host)
-    pumpen = waermepumpelauf.ziele_von(coordinator) if coordinator else []
+    pumpen = waermepumpen(coordinator) if coordinator else []
     gewaehlt = je_anlage.get(CONF_WP_STROMZAEHLER, "")
     if not gewaehlt and [z.fct_type for z in pumpen] != [7]:
         return {}
