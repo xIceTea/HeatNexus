@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
 
 from homeassistant.components.sensor import SensorEntity
@@ -135,6 +136,11 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
         "en": ("Off", "On"),
         "nl": ("Uit", "Aan"),
     }
+
+    def __init__(self, coordinator, device_info: dict) -> None:
+        super().__init__(coordinator, device_info)
+        # Jede Änderung ergänzt die übrigen Tage aus dem gelesenen Stand; die nächste wartet darauf.
+        self._aenderung = asyncio.Lock()
 
     @classmethod
     def _schaltet(cls, blocks: list, art: str | None = None) -> bool:
@@ -416,6 +422,11 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
         else:
             raise mit_text(WindhagerValueError, "schaltpunkte_fehlen")
 
+        async with self._aenderung:
+            await self._programm_ersetzen(full_oid, value, ergaenzen=not blocks)
+
+    async def _programm_ersetzen(self, full_oid: str, value: list, *, ergaenzen: bool) -> None:
+        """Objekt lesen, `value` ersetzen, schreiben und nachlesen; nur unter `_aenderung` aufrufen."""
         client = self.coordinator.client
         # Aktuelles Objekt als Envelope lesen (Felder wie OID/typeId erhalten).
         # Ohne gelesenes Objekt ist der Untertyp unbelegt; ein Fensterprogramm verlöre seine Fenster.
@@ -426,9 +437,9 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
             raise mit_text(WindhagerValueError, "zeitprogramm_nicht_aenderbar")
         payload = dict(data)
         payload.pop("timestamp", None)
-        if not blocks:
+        if ergaenzen:
             # Ohne `blocks` ändern sich nur die genannten Tage; die übrigen gingen sonst verloren.
-            value += self._uebrige_bloecke(data.get("value"), value[0]["weekdays"])
+            value = value + self._uebrige_bloecke(data.get("value"), value[0]["weekdays"])
         payload["value"] = value
 
         await client.write_object(full_oid, payload)

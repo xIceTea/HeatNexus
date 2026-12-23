@@ -68,6 +68,7 @@ def thermostat(monkeypatch):
         return lambda: None
 
     monkeypatch.setattr(modul, "async_call_later", _spaeter)
+    monkeypatch.setattr(modul, "async_dispatcher_connect", lambda *_: lambda: None)
     entitaet.geplant = geplant
     return entitaet, koordinator, modul
 

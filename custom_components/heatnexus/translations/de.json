@@ -8,7 +8,8 @@
       "unveraendert": "Adresse, Port und Passwort sind unverändert.",
       "adresse_nachgefuehrt": "Die Steuerung antwortet unter einer neuen Adresse. Die Anlage wurde umgestellt.",
       "kein_umzug": "Unter {host} antwortet nicht die Steuerung, die gerade schweigt. Ihre Adresse bleibt unverändert.",
-      "umzug_nicht_geprueft": "Die Steuerung unter {host} ließ sich nicht prüfen. Die Adresse bleibt unverändert."
+      "umzug_nicht_geprueft": "Die Steuerung unter {host} ließ sich nicht prüfen. Die Adresse bleibt unverändert.",
+      "ablage_gesperrt": "Home Assistant konnte die gespeicherten Daten dieser Steuerung nicht schreiben. Es wurde nichts geändert. Bitte den freien Speicherplatz prüfen und es noch einmal versuchen."
     },
     "create_entry": {
       "default": "Die Anlage ist eingerichtet und steht unter „HeatNexus“ in der Seitenleiste."
@@ -451,7 +452,9 @@
       "steuerung_entfernt": "Die Steuerung ist entfernt. HeatNexus lädt neu.",
       "letzte_steuerung": "Die letzte Steuerung lässt sich nicht entfernen. Um die ganze Heizung zu entfernen, den Eintrag löschen.",
       "steuerung_fehlt": "Diese Steuerung gehört nicht mehr zu dieser Heizung, oder ihre Adresse hat sich geändert. HeatNexus hat nichts entfernt.",
-      "steuerung_nicht_zuzuordnen": "HeatNexus kann gerade nicht feststellen, welche Geräte zu dieser Steuerung gehören, und hat nichts entfernt. Bitte noch einmal versuchen, sobald die Steuerungen erreichbar sind."
+      "steuerung_nicht_zuzuordnen": "HeatNexus kann gerade nicht feststellen, welche Geräte zu dieser Steuerung gehören, und hat nichts entfernt. Bitte noch einmal versuchen, sobald die Steuerungen erreichbar sind.",
+      "ablage_gesperrt": "Home Assistant konnte die gespeicherten Daten dieser Steuerung nicht schreiben. Es wurde nichts geändert. Bitte den freien Speicherplatz prüfen und es noch einmal versuchen.",
+      "already_configured": "Diese Adresse steht schon in dieser Heizung."
     }
   },
   "selector": {

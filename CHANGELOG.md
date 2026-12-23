@@ -123,12 +123,16 @@ wenn dort Vorabversionen zugelassen sind.
 - „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
 - Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
+- Nach einem Adresswechsel zeigt die Auswertung nicht mehr die Daten einer entfernten Steuerung.
+- Beim Adresswechsel bleiben auch Antwortzeiten und Tagespreise des Stromtarifs erhalten.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Im Systemstatus steht jeder Heizkreis in einer eigenen Zeile.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
 - Ausschalten am Thermostat und eine neue Betriebswahl beenden auch eine laufende Vorgabe.
+- Eine in der Auswahl gewählte Betriebswahl bleibt nach einer Vorgabe am Thermostat stehen.
+- Zwei gleichzeitige Änderungen am selben Zeitprogramm bleiben beide erhalten.
 - Vorleseprogramme nennen den Namen der Auswahlfelder in Steuerung und Automatik.
 - Automatik: Die vorhergesagten Temperaturen im Tagesverlauf sind im hellen Design besser lesbar.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.

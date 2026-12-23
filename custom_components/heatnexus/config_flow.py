@@ -8,6 +8,7 @@ Adresse). In Home Assistant erscheint das als ein Gerät mit Untergeräten.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import suppress
 import ipaddress
 import logging
 import re
@@ -40,14 +41,12 @@ import voluptuous as vol
 from . import (
     abrufwahl,
     device_db,
-    protokoll,
     steuerungen,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
     ANLEITUNG_PASSWORT,
-    BEFUND_UMZUG,
     CONF_DASHBOARD,
     CONF_ERSTER_START,
     CONF_LABEL,
@@ -786,27 +785,45 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         neue = {CONF_HOST: neu_host, CONF_PORT: port, CONF_USERNAME: benutzer}
         if passwort is not None:
             neue[CONF_PASSWORD] = passwort
-        systeme = entry.data.get(CONF_SYSTEMS, [])
-        neu = [s | neue if s[CONF_HOST] == alt else s for s in systeme]
-        # Die Optionen sind je Adresse abgelegt und ziehen mit um.
-        optionen = dict(entry.options)
-        if alt in optionen:
-            optionen[neu_host] = optionen.pop(alt)
-        if neu_host != alt:
-            # Der geladene Umfang zieht mit, sonst gilt die alte Adresse als abgewählt.
-            umfang = (laufzeitdaten(entry) or {}).get("umfang")
-            if isinstance(umfang, dict) and alt in umfang:
-                umfang[neu_host] = umfang.pop(alt)
-            # Erst umziehen: Sonst legt ein Durchlauf den Hinweis der alten Adresse neu an.
-            await protokoll.umziehen(self.hass, entry.entry_id, alt, neu_host)
-            adresshinweise_entfernen(self.hass, entry.entry_id, alt)
-            await Store(self.hass, DISCOVERY_STORE_VERSION, store_key(entry, alt)).async_remove()
-            self._quellen_umstellen(entry, alt, neu_host)
-            # Das Archiv zieht erst beim Neuladen um, nachdem der alte Sammler gespeichert hat.
-            self.hass.data.setdefault(BEFUND_UMZUG, {})[(entry.entry_id, neu_host)] = alt
-        return self._uebernehmen_und_beenden(
-            entry, {**entry.data, CONF_SYSTEMS: neu}, grund, options=optionen
-        )
+        async with steuerungen.sperre(self.hass):
+            self._noch_offen()
+            systeme = entry.data.get(CONF_SYSTEMS, [])
+            hosts = {s[CONF_HOST] for s in systeme}
+            # Ein zweiter Ablauf kann die Steuerung während der Prüfung schon umgestellt haben.
+            if alt not in hosts or neu_host in hosts - {alt}:
+                return self.async_abort(reason="already_configured")
+            umzuege = []
+            if neu_host != alt:
+                await steuerungen.reste_beiseitelegen(self.hass, entry, neu_host)
+                umzuege = await steuerungen.archive_kopieren(self.hass, entry, alt, neu_host)
+                # Ab hier ohne Pause bis zum Schreiben: Eine geänderte Quelle lädt schon neu.
+                self._laufendes_umstellen(entry, alt, neu_host)
+            # Die Optionen sind je Adresse abgelegt und ziehen mit um.
+            optionen = dict(entry.options)
+            if alt in optionen:
+                optionen[neu_host] = optionen.pop(alt)
+            neu = [s | neue if s[CONF_HOST] == alt else s for s in systeme]
+            ergebnis = self._uebernehmen_und_beenden(
+                entry, {**entry.data, CONF_SYSTEMS: neu}, grund, options=optionen
+            )
+            # Erst jetzt gilt die neue Adresse; bis hierher lag alles auch noch unter der alten.
+            for umzug in umzuege:
+                await umzug.abschliessen()
+            if neu_host != alt:
+                with suppress(OSError):
+                    await Store(
+                        self.hass, DISCOVERY_STORE_VERSION, store_key(entry, alt)
+                    ).async_remove()
+            return ergebnis
+
+    def _laufendes_umstellen(self, entry: ConfigEntry, alt: str, neu_host: str) -> None:
+        """Umfang, Hinweise und Wärmequellen auf die neue Adresse umstellen."""
+        # Der geladene Umfang zieht mit, sonst gilt die alte Adresse als abgewählt.
+        umfang = (laufzeitdaten(entry) or {}).get("umfang")
+        if isinstance(umfang, dict) and alt in umfang:
+            umfang[neu_host] = umfang.pop(alt)
+        adresshinweise_entfernen(self.hass, entry.entry_id, alt)
+        self._quellen_umstellen(entry, alt, neu_host)
 
     def _quellen_umstellen(self, entry: ConfigEntry, alt: str, neu_host: str) -> None:
         """Die Wärmequellen der Anlage an die neue Adresse hängen."""

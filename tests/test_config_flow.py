@@ -685,10 +685,11 @@ def _optionen_mit(flow, monkeypatch, systeme, geschrieben):
     )
     optionen = flow.WindhagerOptionsFlow()
     optionen.hass = SimpleNamespace(
+        data={},
         config_entries=SimpleNamespace(
             async_entries=lambda _domain: [],
             async_update_entry=lambda _e, **felder: geschrieben.update(felder),
-        )
+        ),
     )
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
     monkeypatch.setattr(
@@ -697,7 +698,7 @@ def _optionen_mit(flow, monkeypatch, systeme, geschrieben):
         lambda _self, *, reason, description_placeholders=None: {"type": "abort", "reason": reason},
     )
     # Ohne laufendes Home Assistant gibt es keine Ablage zum Aufräumen.
-    monkeypatch.setattr(flow.steuerungen, "_reste_entfernen", AsyncMock())
+    monkeypatch.setattr(flow.steuerungen, "reste_beiseitelegen", AsyncMock())
     return optionen
 
 
