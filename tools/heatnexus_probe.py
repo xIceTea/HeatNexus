@@ -32,6 +32,7 @@ import getpass
 import http.client
 import importlib.util
 import ipaddress
+import itertools
 import json
 import locale
 import os
@@ -334,8 +335,20 @@ class Probe:
         """Aufgaben parallel abarbeiten."""
         if self.workers <= 1:
             return [func(i) for i in items]
-        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+        with _arbeiter(self.workers) as pool:
             return list(pool.map(func, items))
+
+
+@contextlib.contextmanager
+def _arbeiter(anzahl: int):
+    """Threads für einen Schritt; ein Abbruch wartet nicht auf die laufenden Anfragen."""
+    pool = ThreadPoolExecutor(max_workers=anzahl)
+    try:
+        yield pool
+    except BaseException:
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    pool.shutdown()
 
 
 def safe_name(host: str) -> str:
@@ -965,7 +978,7 @@ def suche_nv_werte(probe: Probe, menus: dict) -> dict:
 
     auftraege = [z for z in ziele if z[1].get("nvIndex") is not None and z[0]["prefix"] in formen]
     versuche = []
-    with ThreadPoolExecutor(max_workers=probe.workers) as pool:
+    with _arbeiter(probe.workers) as pool:
         for nummer, ergebnis in enumerate(pool.map(lesen, auftraege), start=1):
             versuche.append(ergebnis)
             if nummer % 20 == 0 or nummer == len(auftraege):
@@ -1076,7 +1089,12 @@ def _gekuerzt(data, grenze: int = ENDPUNKT_INHALT_MAX):
     text = json.dumps(data, ensure_ascii=False)
     if len(text) <= grenze:
         return data
-    return {"gekuerzt": True, "laenge": len(text), "anfang": text[:grenze]}
+    anfang: object = text[:grenze]
+    if isinstance(data, list):
+        # Ganze Einträge statt Text: Nur so findet das Schwärzen die Kennungen darin.
+        laengen = itertools.accumulate(len(json.dumps(e, ensure_ascii=False)) + 2 for e in data)
+        anfang = [e for e, bis in zip(data, laengen, strict=True) if bis <= grenze]
+    return {"gekuerzt": True, "laenge": len(text), "anfang": anfang}
 
 
 def abzugsname(out_dir: Path, stem: str, abzug: dict) -> Path:
@@ -1905,9 +1923,18 @@ def write_report(path: Path, menus: dict, objects: dict, stats: dict) -> None:
 
 # ---------------------------------------------------------------- Schwärzen
 # Datenpunkte, die die Anlage eindeutig kennzeichnen: MAC-Adresse und Seriennummer.
-KENNUNGEN = {"39/112": "<mac>", "39/115": "<seriennummer>"}
+KENNUNGEN = {"39/112": "<mac>", "39/115": "<seriennummer>", "39/116": "<seriennummer>"}
 # Kürzere Werte bleiben stehen, sonst ersetzte eine „0“ jede Ziffer im Abzug.
 KENNUNG_MIN_LAENGE = 6
+
+
+def _schreibweisen(wert: str, platzhalter: str) -> dict[str, str]:
+    """Eine Kennung mit und ohne Trenner; ein Wert nur aus Strichen ist keine."""
+    text = wert.strip()
+    ohne_trenner = text.replace(":", "").replace("-", "")
+    if len(ohne_trenner) < KENNUNG_MIN_LAENGE or text.startswith("<"):
+        return {}
+    return {text: platzhalter, ohne_trenner: platzhalter}
 
 
 # Felder der Geräteauskunft (`info/deviceinfo`, `config/network`) mit Kennungen und Netzangaben.
@@ -1916,6 +1943,8 @@ AUSKUNFT = {
     "checknumber": "<pruefnummer>",
     "mac": "<mac>",
     "ip": "<ip>",
+    "ipv4": "<ip>",
+    "ipv6": "<ip>",
     "subnetmask": "<netzmaske>",
     "gateway": "<gateway>",
     "dns": "<dns>",
@@ -1930,11 +1959,19 @@ _AUSKUNFT_LISTE = re.compile(
 _LISTENWERT = re.compile(rb'"([^"<]+)"')
 
 
+def _rohbytes(datei: Path) -> bytes:
+    """Inhalt einer Datei; leer, wenn ein anderes Programm sie auch fürs Lesen sperrt."""
+    try:
+        return datei.read_bytes()
+    except OSError:
+        return b""
+
+
 def auskunft_kennungen(dateien: list[Path]) -> dict[str, str]:
     """Kennungen aus den Antworten der Geräteauskunft, die im Abzug stehen."""
     ersatz: dict[str, str] = {}
     for datei in dateien:
-        inhalt = datei.read_bytes()
+        inhalt = _rohbytes(datei)
         paare = _AUSKUNFT_FELD.findall(inhalt)
         paare += [
             (f, w)
@@ -1942,10 +1979,8 @@ def auskunft_kennungen(dateien: list[Path]) -> dict[str, str]:
             for w in _LISTENWERT.findall(liste)
         ]
         for feld, wert in paare:
-            text = wert.decode("utf-8", "replace").strip()
-            if len(text) >= KENNUNG_MIN_LAENGE:
-                ersatz[text] = AUSKUNFT[feld.decode().lower()]
-                ersatz[text.replace(":", "").replace("-", "")] = AUSKUNFT[feld.decode().lower()]
+            text = wert.decode("utf-8", "replace")
+            ersatz |= _schreibweisen(text, AUSKUNFT[feld.decode().lower()])
     return ersatz
 
 
@@ -1954,16 +1989,16 @@ def kennungen_ersatz(structure: list, menus: dict | None) -> dict[str, str]:
     ersatz: dict[str, str] = {}
     if len(host := str((menus or {}).get("host") or "")) >= KENNUNG_MIN_LAENGE:
         ersatz[host] = "<ip>"
-    neurons = sorted({str(n.get("neuronId")) for n in structure if n.get("neuronId")})
-    for lfd, neuron in enumerate(neurons, start=1):
+    # Schon vergebene Platzhalter bleiben, sonst nummerierte jeder Durchgang neu.
+    neurons = {str(n.get("neuronId")) for n in structure if n.get("neuronId")}
+    offen = sorted(n for n in neurons if not _PLATZHALTER_KNOTEN.fullmatch(n))
+    for lfd, neuron in enumerate(offen, start=len(neurons) - len(offen) + 1):
         ersatz[neuron] = f"SN1-{lfd}"
     for fct in (menus or {}).get("functions", []):
         for oid, dp in fct.get("datapoints", {}).items():
             platzhalter = KENNUNGEN.get("/".join(oid.strip("/").split("/")[3:5]))
-            text = str((dp or {}).get("value") or "").strip()
-            if platzhalter and len(text) >= KENNUNG_MIN_LAENGE:
-                ersatz[text] = platzhalter
-                ersatz[text.replace(":", "").replace("-", "")] = platzhalter
+            if platzhalter:
+                ersatz |= _schreibweisen(str((dp or {}).get("value") or ""), platzhalter)
     return {form: p for k, p in ersatz.items() for form in (k, k.upper(), k.lower())}
 
 
@@ -1974,6 +2009,38 @@ _MAC_IM_TEXT = re.compile(
     _WORTANFANG
     + rb"(?<![:-])[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}(?![0-9A-Za-z:-])"
 )
+# Nur vergebene Bereiche (global, eigenes Netz, Verbindung): Eine Uhrzeit fängt nie so an.
+_IPV6_IM_TEXT = re.compile(
+    _WORTANFANG
+    + rb"(?<!:)(?:[23][0-9a-f]{3}|f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):"
+    + rb"[0-9a-f:]*(?:[0-9a-f]|::)(?![0-9a-z])",
+    re.IGNORECASE,
+)
+# Der Ordner unter `Users` trägt den Namen des Nutzers; in JSON stehen Backslashes doppelt.
+_BENUTZERORDNER = re.compile(rb'([a-z]:[\\/]+Users[\\/]+)[^\\/"\r\n:*?<>|]+', re.IGNORECASE)
+# In gekürzten Antworten und im Protokoll endet der Wert mitten im Feld, und seine
+# Anführungszeichen sind womöglich maskiert. Hier zählt deshalb nur der Anfang.
+_FELD_IM_TEXT = re.compile(
+    rb'((\\?)"(' + b"|".join(f.encode() for f in (*AUSKUNFT, "neuronId")) + rb')\2"\s*:\s*\2")'
+    rb'([^"\\<\r\n]+)',
+    re.IGNORECASE,
+)
+
+
+def _feld_schwaerzen(fund: re.Match[bytes]) -> bytes:
+    """Den Wert eines Kennungsfelds ersetzen, auch wenn er abgeschnitten ist."""
+    if _PLATZHALTER_KNOTEN.fullmatch(fund[4].decode("utf-8", "replace")):
+        return fund[0]
+    return fund[1] + AUSKUNFT.get(fund[3].decode().lower(), "<knoten>").encode()
+
+
+def _globale_adresse(fund: re.Match[bytes]) -> bytes:
+    """Nur ersetzen, was als IPv6-Adresse gültig ist."""
+    try:
+        ipaddress.IPv6Address(fund[0].decode())
+    except ValueError:
+        return fund[0]
+    return b"<ip>"
 
 
 def _private_adresse(fund: re.Match[bytes]) -> bytes:
@@ -1987,7 +2054,10 @@ def _private_adresse(fund: re.Match[bytes]) -> bytes:
 
 
 def _freitext_schwaerzen(inhalt: bytes) -> bytes:
-    """Adressen anderer Geräte: Sie stehen in keinem Feld der Anlage, nur das Muster findet sie."""
+    """Adressen anderer Geräte und Benutzerordner: Nur das Muster findet sie."""
+    inhalt = _FELD_IM_TEXT.sub(_feld_schwaerzen, inhalt)
+    inhalt = _BENUTZERORDNER.sub(rb"\1<benutzer>", inhalt)
+    inhalt = _IPV6_IM_TEXT.sub(_globale_adresse, inhalt)
     return _MAC_IM_TEXT.sub(b"<mac>", _IPV4_IM_TEXT.sub(_private_adresse, inhalt))
 
 
@@ -1995,16 +2065,23 @@ def _freitext_schwaerzen(inhalt: bytes) -> bytes:
 KENNUNG_WORT_BIS = 10
 
 
-def _objekt_werte(knoten: object):
-    """Alle Paare (OID, Wert) aus beliebig verschachteltem JSON."""
+def _objekt_werte(knoten: object, oid: str = ""):
+    """Alle Paare (OID, Wert) aus beliebig verschachteltem JSON.
+
+    Die Adresse steht als Feld neben dem Wert oder als Schlüssel darüber.
+    """
     if isinstance(knoten, dict):
-        if isinstance(knoten.get("OID"), str) and isinstance(knoten.get("value"), str):
-            yield knoten["OID"], knoten["value"]
-        for kind in knoten.values():
-            yield from _objekt_werte(kind)
+        eigene = knoten.get("OID") or knoten.get("oid")
+        oid = eigene if isinstance(eigene, str) else oid
+        for name, kind in knoten.items():
+            adresse = name if name.startswith("/") else oid
+            if isinstance(kind, str) and (name == "value" or name.startswith("/")):
+                yield adresse, kind
+            else:
+                yield from _objekt_werte(kind, adresse)
     elif isinstance(knoten, list):
         for kind in knoten:
-            yield from _objekt_werte(kind)
+            yield from _objekt_werte(kind, oid)
 
 
 def objekt_kennungen(dateien: list[Path]) -> dict[str, str]:
@@ -2019,26 +2096,16 @@ def objekt_kennungen(dateien: list[Path]) -> dict[str, str]:
             continue
         for oid, wert in _objekt_werte(inhalt):
             platzhalter = KENNUNGEN.get("/".join(oid.strip("/").split("/")[3:5]))
-            text = wert.strip()
-            if platzhalter and len(text) >= KENNUNG_MIN_LAENGE:
-                ersatz[text] = platzhalter
-                ersatz[text.replace(":", "").replace("-", "")] = platzhalter
+            if platzhalter:
+                ersatz |= _schreibweisen(wert, platzhalter)
     return ersatz
 
 
 _PLATZHALTER_KNOTEN = re.compile(r"SN\d+-\d+")
 
 
-def _neuron_ids(knoten: object):
-    """Alle `neuronId` aus beliebig verschachteltem JSON."""
-    if isinstance(knoten, dict):
-        if isinstance(wert := knoten.get("neuronId"), str):
-            yield wert
-        for kind in knoten.values():
-            yield from _neuron_ids(kind)
-    elif isinstance(knoten, list):
-        for kind in knoten:
-            yield from _neuron_ids(kind)
+# Auch in Antworten, die als maskierter Text in einer Datei stehen.
+_KNOTEN_IM_TEXT = re.compile(rb'(\\?)"neuronId\1"\s*:\s*\1"([^"\\<]+)\1"')
 
 
 def knoten_kennungen(dateien: list[Path], structure: list) -> dict[str, str]:
@@ -2046,8 +2113,8 @@ def knoten_kennungen(dateien: list[Path], structure: list) -> dict[str, str]:
     bekannt = {str(n.get("neuronId")) for n in structure if n.get("neuronId")}
     weitere: set[str] = set()
     for datei in dateien:
-        if datei.suffix == ".json" and (inhalt := _json_oder_none(datei)) is not None:
-            weitere.update(_neuron_ids(inhalt))
+        funde = _KNOTEN_IM_TEXT.findall(_rohbytes(datei))
+        weitere.update(wert.decode("utf-8", "replace") for _, wert in funde)
     weitere = {
         n
         for n in weitere - bekannt
@@ -2071,27 +2138,37 @@ def _ersatzpaare(
     return [(k.encode(), ersatz[k].encode()) for k in sorted(ersatz, key=len, reverse=True)]
 
 
-def _ersetzen(dateien: list[Path], paare: list[tuple[bytes, bytes]]) -> list[Path]:
-    """Kennungen, private Adressen und MACs durch Platzhalter ersetzen; liefert die geänderten."""
+def _geschwaerzt(inhalt: bytes, paare: list[tuple[bytes, bytes]]) -> bytes:
+    """Kennungen, private Adressen und MACs durch Platzhalter ersetzen."""
     # Adressen ebenfalls nur als ganzes Wort: `192.0.2.1` steckt sonst in `192.0.2.15`.
     nur_wort = {k for k, _ in paare if len(k) < KENNUNG_WORT_BIS or b"." in k}
-    muster = [
-        (re.compile(_WORTANFANG + re.escape(k) + rb"(?![0-9A-Za-z])"), p)
-        for k, p in paare
-        if k in nur_wort
-    ]
+    for bekannt, platzhalter in paare:
+        if bekannt not in nur_wort:
+            inhalt = inhalt.replace(bekannt, platzhalter)
+    for bekannt, platzhalter in paare:
+        if bekannt in nur_wort:
+            muster = _WORTANFANG + re.escape(bekannt) + rb"(?![0-9A-Za-z])"
+            inhalt = re.sub(muster, lambda _, p=platzhalter: p, inhalt)
+    return _freitext_schwaerzen(inhalt)
+
+
+def _ersetzen(dateien: list[Path], paare: list[tuple[bytes, bytes]]) -> list[Path]:
+    """Die Dateien auf der Platte schwärzen; liefert die geänderten."""
     geaendert = []
     for datei in dateien:
-        vorher = inhalt = datei.read_bytes()
-        for bekannt, platzhalter in paare:
-            if bekannt not in nur_wort:
-                inhalt = inhalt.replace(bekannt, platzhalter)
-        for regel, platzhalter in muster:
-            inhalt = regel.sub(platzhalter, inhalt)
-        inhalt = _freitext_schwaerzen(inhalt)
-        if inhalt != vorher:
+        try:
+            vorher = datei.read_bytes()
+            inhalt = _geschwaerzt(vorher, paare)
+            if inhalt == vorher:
+                continue
             datei.write_bytes(inhalt)
-            geaendert.append(datei)
+        except PermissionError:
+            sage(f"    ✗ {_t('{} ist in einem anderen Programm geöffnet.', datei.name)}")
+            sage(
+                f"      {_t('Die Datei ist nicht geschwärzt. Lösche sie, statt sie weiterzugeben.')}"
+            )
+            continue
+        geaendert.append(datei)
     return geaendert
 
 
@@ -2105,16 +2182,23 @@ def schwaerzen_befehl(ordner: Path) -> int:
     if not ordner.is_dir():
         sage(f"  ✗ {_t('Den Ordner gibt es nicht: {}', ordner)}")
         return 1
-    if not any(ordner.glob("*_menus.json")) and not any(ordner.glob("*_modbus.json")):
+    if not _dateien_je_stamm(ordner):
         sage(f"  ✗ {_t('In {} liegt kein Abzug der Sonde.', ordner)}")
         return 1
-    geaendert = schwaerzen_ordner(ordner)
+    gesperrt: list[Path] = []
+    geaendert = schwaerzen_ordner(ordner, gesperrt)
+    for datei in gesperrt:
+        sage(f"  ✗ {_t('{} ist in einem anderen Programm geöffnet.', datei.name)}")
+    if gesperrt:
+        sage(
+            f"    {_t('Diese Anlage ist nicht geschwärzt. Schließe die Datei und starte erneut.')}"
+        )
     if geaendert:
         sage(f"  ✓ {_t('{} Dateien geschwärzt.', len(geaendert))}")
         sage(f"    {_t('Seriennummer, Netzangaben und Knotenkennungen sind ersetzt.')}")
-    else:
+    elif not gesperrt:
         sage(f"  ✓ {_t('Der Abzug ist bereits geschwärzt.')}")
-    return 0
+    return 1 if gesperrt else 0
 
 
 def _json_oder_none(pfad: Path):
@@ -2124,16 +2208,38 @@ def _json_oder_none(pfad: Path):
         return None
 
 
-def _nennt_kennung(name: str, paare: list[tuple[bytes, bytes]]) -> bool:
-    """Ob ein Dateistamm eine Kennung enthält; kurze Kennungen und Adressen nur als ganzes Wort."""
-    text = name.encode()
-    for kennung, _ in paare:
-        if len(kennung) < KENNUNG_WORT_BIS or b"." in kennung:
-            if re.search(rb"(?<![0-9A-Za-z])" + re.escape(kennung) + rb"(?![0-9A-Za-z])", text):
-                return True
-        elif kennung in text:
-            return True
+# Die JSON-Dateien der Sonde; was davor steht, ist der Dateistamm einer Anlage.
+_ABZUG_DATEI = re.compile(
+    r"(.+)_(?:menus|structure|objekte|objekt_.+|einzeln|nv|vergleich|endpunkte|stapel|statisch"
+    r"|vollabzug(?:-fehlgeschlagen)?|stoerspeicher|seitenmodus|modbus)\.json"
+)
+_GESCHWAERZTER_STAMM = re.compile(r"anlage\d+")
+
+
+def _dateien_je_stamm(ordner: Path) -> dict[str, list[Path]]:
+    """Die Dateien eines Abzugs je Anlage; `ip_8080` geht dem kürzeren Stamm `ip` vor."""
+    dateien = sorted(d for d in ordner.iterdir() if d.is_file())
+    staemme = sorted({m[1] for d in dateien if (m := _ABZUG_DATEI.fullmatch(d.name))})
+    je_stamm: dict[str, list[Path]] = {stamm: [] for stamm in staemme}
+    for datei in dateien:
+        if passende := [s for s in staemme if datei.name.startswith(f"{s}_")]:
+            je_stamm[max(passende, key=len)].append(datei)
+    return je_stamm
+
+
+def _gesperrt(datei: Path) -> bool:
+    """Ob ein anderes Programm die Datei so offen hält, dass sie sich nicht ändern lässt."""
+    try:
+        datei.open("r+b").close()
+    except OSError:
+        return True
     return False
+
+
+def _adress_paare(hosts: list[str]) -> list[tuple[bytes, bytes]]:
+    """Adressen von Anlagen, mit und ohne Port."""
+    formen = [form for h in hosts for form in (h, h.partition(":")[0])]
+    return [(form.encode(), b"<ip>") for form in formen if form and not form.startswith("<")]
 
 
 def _stamm_umbenennen(ordner: Path, stamm: str, dateien: list[Path]) -> dict[Path, Path]:
@@ -2147,41 +2253,40 @@ def _stamm_umbenennen(ordner: Path, stamm: str, dateien: list[Path]) -> dict[Pat
     return neu
 
 
-def schwaerzen_ordner(ordner: Path) -> list[Path]:
-    """Einen fertigen Abzug nachträglich schwärzen, je Anlage anhand ihrer Menü-Datei.
+def schwaerzen_ordner(ordner: Path, gesperrt: list[Path] | None = None) -> list[Path]:
+    """Einen fertigen Abzug nachträglich schwärzen, je Anlage; danach heißt sie `anlage<n>`.
 
-    Nennt ein Dateistamm Adresse oder Seriennummer, heißen seine Dateien danach `anlage<n>_…`.
+    Eine Anlage mit einer gesperrten Datei bleibt ganz, wie sie ist: Halb geschwärzt ließe
+    sich die Kennung für die übrige Datei nicht mehr finden. `gesperrt` sammelt diese Dateien.
     """
-    geaendert, alle = [], []
-    for menus_datei in sorted(ordner.glob("*_menus.json")):
-        stamm = menus_datei.name[: -len("_menus.json")]
-        menus = _json_oder_none(menus_datei) or {}
+    je_stamm = _dateien_je_stamm(ordner)
+    if not je_stamm:
+        return []
+    hosts_datei = ordner / HOSTS_FILE
+    hosts = _rohbytes(hosts_datei).decode("utf-8", "replace").split()
+    geaendert, alle = [], _adress_paare(hosts)
+    for stamm, dateien in je_stamm.items():
+        menus = _json_oder_none(ordner / f"{stamm}_menus.json")
+        menus = menus if isinstance(menus, dict) else {}
         structure = _json_oder_none(ordner / f"{stamm}_structure.json")
         if not isinstance(structure, list):
             structure = menus.get("structure") or []
-        dateien = [d for d in ordner.glob(f"{stamm}_*") if d.is_file()]
         paare = _ersatzpaare(dateien, structure, menus)
-        geschwaerzt = _ersetzen(dateien, paare)
-        if _nennt_kennung(stamm, paare):
-            neu = _stamm_umbenennen(ordner, stamm, dateien)
-            geschwaerzt = list(neu.values())
-        geaendert += geschwaerzt
+        fertig = _GESCHWAERZTER_STAMM.fullmatch(stamm)
+        if not fertig:
+            # Der Stamm ist die Adresse, IP oder Hostname; ein Port hängt mit `_` an.
+            paare += _adress_paare([re.sub(r"_\d+$", "", stamm) or stamm])
         alle += paare
-    for modbus_datei in sorted(ordner.glob("*_modbus.json")):
-        # Ein Modbus-Abzug hat keine Menü-Datei; seine Kennung ist die Adresse im Dateistamm,
-        # IP oder Hostname, ein Port hängt mit `_` an. `anlage<n>` ist schon geschwärzt.
-        stamm = modbus_datei.name[: -len("_modbus.json")]
-        if re.fullmatch(r"anlage\d+", stamm):
+        if offene := [d for d in dateien if _gesperrt(d)]:
+            if gesperrt is not None:
+                gesperrt += offene
             continue
-        adresse = re.sub(r"_\d+$", "", stamm) or stamm
-        dateien = [d for d in ordner.glob(f"{stamm}_*") if d.is_file()]
-        paare = [(adresse.encode(), b"<ip>")]
-        _ersetzen(dateien, paare)
-        geaendert += list(_stamm_umbenennen(ordner, stamm, dateien).values())
-        alle += paare
-    if (log := ordner / "sonde.log").is_file():
-        geaendert += _ersetzen([log], alle)
-    return geaendert
+        geschwaerzt = _ersetzen(dateien, paare)
+        if not fertig:
+            geschwaerzt = list(_stamm_umbenennen(ordner, stamm, dateien).values())
+        geaendert += geschwaerzt
+    weitere = [d for d in (*sorted(ordner.glob("sonde*.log")), hosts_datei) if d.is_file()]
+    return geaendert + _ersetzen(weitere, alle)
 
 
 # ----------------------------------------------------------------- Sprache
@@ -2251,6 +2356,18 @@ EN = {
     "Fertig.": "Done.",
     "Die Datei liegt bereit:": "The file is ready:",
     "Hänge sie an dein Issue auf GitHub an.": "Attach it to your issue on GitHub.",
+    "Die ZIP enthält auch die Namen der Heizkreise.": (
+        "The ZIP also contains the names of the heating circuits."
+    ),
+    "{} ist in einem anderen Programm geöffnet.": "{} is open in another program.",
+    "Die Datei fehlt in diesem Abzug.": "The file is missing from this dump.",
+    "Die Datei ist nicht geschwärzt. Lösche sie, statt sie weiterzugeben.": (
+        "The file is not redacted. Delete it instead of sharing it."
+    ),
+    "Diese Anlage ist nicht geschwärzt. Schließe die Datei und starte erneut.": (
+        "This controller is not redacted. Close the file and start again."
+    ),
+    "Die bisher gelesenen Dateien werden geschwärzt …": "Redacting the files read so far …",
     "Keine Anlage ließ sich auslesen.": "No controller could be read.",
     "Abgebrochen.": "Aborted.",
     "Unerwarteter Fehler: {}": "Unexpected error: {}",
@@ -2422,6 +2539,10 @@ ETAPPEN: contextvars.ContextVar[dict[str, float] | None] = contextvars.ContextVa
 ABBRUECHE: contextvars.ContextVar[dict[str, str] | None] = contextvars.ContextVar(
     "abbrueche", default=None
 )
+# Gesetzt von `_mit_protokoll`: die Kennungen aller Anlagen, auch der abgebrochenen.
+ERSATZ: contextvars.ContextVar[list[tuple[bytes, bytes]] | None] = contextvars.ContextVar(
+    "ersatz", default=None
+)
 
 
 @contextlib.contextmanager
@@ -2471,6 +2592,24 @@ def run_host(*args, **kwargs) -> dict:
         ABBRUECHE.reset(token_abbruch)
 
 
+def _ablegen(pfad: Path, inhalt, dateien: list[Path]) -> None:
+    """Eine Ausgabedatei schreiben; ist sie gesperrt, fehlt sie im Abzug und der Lauf geht weiter.
+
+    `inhalt` ist der JSON-Inhalt oder eine Funktion, die in den Pfad schreibt.
+    """
+    # Vor dem Schreiben gemerkt: Auch eine halbe Datei muss nach einem Abbruch geschwärzt werden.
+    dateien.append(pfad)
+    try:
+        if callable(inhalt):
+            inhalt(pfad)
+        else:
+            pfad.write_text(json.dumps(inhalt, indent=2, ensure_ascii=False), encoding="utf-8")
+    except PermissionError:
+        dateien.remove(pfad)
+        sage(f"    ✗ {_t('{} ist in einem anderen Programm geöffnet.', pfad.name)}")
+        sage(f"      {_t('Die Datei fehlt in diesem Abzug.')}")
+
+
 def _host_lauf(
     host: str,
     password: str,
@@ -2488,7 +2627,6 @@ def _host_lauf(
     if not _ensure_dir(out_dir):
         return {"host": host, "ok": False}
 
-    stem = safe_name(host)
     probe = Probe(host, password, workers, username)
     started = time.monotonic()
 
@@ -2508,13 +2646,58 @@ def _host_lauf(
         msg = node.get("FE01msg")
         print(f"      Knoten {node.get('nodeId'):>3}  {str(node.get('name'))[:18]:<18} {msg or ''}")
 
-    written = []
+    written: list[Path] = []
+    menus: dict = {}
+    ersatz: list[tuple[bytes, bytes]] = []
+    try:
+        _schritte(probe, structure, actions, out_dir, written, menus)
+    except BaseException:
+        sage(f"    {_t('Die bisher gelesenen Dateien werden geschwärzt …')}")
+        raise
+    finally:
+        # Auch nach Strg+C oder einem Fehler bleibt nichts Ungeschwärztes auf der Platte.
+        written = [p for p in written if p.is_file()]
+        ersatz = _ersatzpaare(written, structure, menus)
+        if (gesammelt := ERSATZ.get()) is not None:
+            gesammelt += ersatz
+        _ersetzen(written, ersatz)
+    seconds = time.monotonic() - started
+    total = sum(len(f["datapoints"]) for f in menus.get("functions", []))
+    print(f"    fertig: {total} Datenpunkte, {probe.requests} Requests, {seconds:.1f} s")
+    sage(f"    {_t('Seriennummer, Netzangaben und Knotenkennungen sind geschwärzt.')}")
+    for path in written:
+        print(f"      -> {path}")
 
-    menus = objects = None
+    return {
+        "host": host,
+        "ok": True,
+        "datapoints": total,
+        "requests": probe.requests,
+        "seconds": seconds,
+        "files": [str(p) for p in written],
+        "ersatz": ersatz,
+    }
+
+
+def _schritte(
+    probe: Probe,
+    structure: list,
+    actions: set[str],
+    out_dir: Path,
+    written: list[Path],
+    menus: dict,
+) -> None:
+    """Die gewählten Schritte ausführen; `written` und `menus` füllen sich dabei.
+
+    So kennt der Aufrufer auch nach einem Abbruch die Dateien und ihre Kennungen.
+    """
+    started = time.monotonic()
+    stem = safe_name(probe.host)
+    objects = None
     if actions & {"menus", "objects", "compare", "report", "diag", "nv", "vergleich", "einzeln"}:
         print("    Menü-Ebenen werden gelesen …")
         with etappe("Datenpunkte lesen", schuetzen=False):
-            menus = fetch_menus(probe, structure)
+            menus.update(fetch_menus(probe, structure))
             gelesen = sum(len(f["datapoints"]) for f in menus["functions"])
             fortschritt(_t("{} Datenpunkte", gelesen))
         for fct in menus["functions"]:
@@ -2523,21 +2706,15 @@ def _host_lauf(
             anzahl = len(fct["datapoints"])
             befund = f"{anzahl} Datenpunkte" if anzahl else f"HTTP {fct['root_status']}"
             print(f"      {fct['prefix']} nicht in der Struktur gemeldet: {befund}")
-        path = out_dir / f"{stem}_menus.json"
-        path.write_text(json.dumps(menus, indent=2, ensure_ascii=False), encoding="utf-8")
-        written.append(path)
-        path = out_dir / f"{stem}_datenpunkte.csv"
-        write_csv(path, menus)
-        written.append(path)
+        _ablegen(out_dir / f"{stem}_menus.json", menus, written)
+        _ablegen(out_dir / f"{stem}_datenpunkte.csv", lambda p: write_csv(p, menus), written)
 
     if menus and actions & {"objects", "report"}:
         with etappe("Zeitprogramme"):
             print("    Zeitprogramme werden gelesen …")
             objects = fetch_objects(probe, menus)
             if objects:
-                path = out_dir / f"{stem}_objekte.json"
-                path.write_text(json.dumps(objects, indent=2, ensure_ascii=False), encoding="utf-8")
-                written.append(path)
+                _ablegen(out_dir / f"{stem}_objekte.json", objects, written)
 
     nv = None
     if menus and "einzeln" in actions:
@@ -2545,17 +2722,13 @@ def _host_lauf(
             ziele = einzelziele(menus)
             print(f"    {len(ziele)} Adressen außerhalb der Menüs werden einzeln gelesen …")
             einzeln = hole_einzelwerte(probe, ziele)
-            path = out_dir / f"{stem}_einzeln.json"
-            path.write_text(json.dumps(einzeln, indent=2, ensure_ascii=False), encoding="utf-8")
-            written.append(path)
+            _ablegen(out_dir / f"{stem}_einzeln.json", einzeln, written)
 
     if menus and actions & {"nv", "vergleich"}:
         with etappe("LON-Netzwerkvariablen"):
             print("    LON-Netzwerkvariablen: Adressform wird gesucht …")
             nv = suche_nv_werte(probe, menus)
-            path = out_dir / f"{stem}_nv.json"
-            path.write_text(json.dumps(nv, indent=2, ensure_ascii=False), encoding="utf-8")
-            written.append(path)
+            _ablegen(out_dir / f"{stem}_nv.json", nv, written)
 
     if menus and nv and "vergleich" in actions:
         with etappe("LON gegen OID"):
@@ -2569,25 +2742,19 @@ def _host_lauf(
                 print(
                     f"      {str(eintrag['nvName'])[:30]:32} {eintrag['unit']:6} {eintrag['value']}"
                 )
-            path = out_dir / f"{stem}_vergleich.json"
-            path.write_text(json.dumps(ergebnis, indent=2, ensure_ascii=False), encoding="utf-8")
-            written.append(path)
+            _ablegen(out_dir / f"{stem}_vergleich.json", ergebnis, written)
 
     if "endpunkte" in actions:
         with etappe("Endpunktsuche"):
             print("    Endpunkte der Steuerung werden aufgezählt …")
             punkte = suche_endpunkte(probe)
-            path = out_dir / f"{stem}_endpunkte.json"
-            path.write_text(json.dumps(punkte, indent=2, ensure_ascii=False), encoding="utf-8")
-            written.append(path)
+            _ablegen(out_dir / f"{stem}_endpunkte.json", punkte, written)
 
     if "vollabzug" in actions:
         with etappe("Vollabzug"):
             print("    Vollabzug /api/1.0/datapoints wird gelesen …")
             abzug = hole_vollabzug(probe)
-            path = abzugsname(out_dir, stem, abzug)
-            path.write_text(json.dumps(abzug, indent=2, ensure_ascii=False), encoding="utf-8")
-            written.append(path)
+            _ablegen(abzugsname(out_dir, stem, abzug), abzug, written)
 
     if "stapel" in actions:
         with etappe("Stapelabruf"):
@@ -2604,25 +2771,19 @@ def _host_lauf(
                 print("    keine Adressen für die Messung gefunden")
             else:
                 messung = miss_stapelabruf(probe, kandidaten)
-                path = out_dir / f"{stem}_stapel.json"
-                path.write_text(json.dumps(messung, indent=2, ensure_ascii=False), encoding="utf-8")
-                written.append(path)
+                _ablegen(out_dir / f"{stem}_stapel.json", messung, written)
 
     if "stoerspeicher" in actions:
         with etappe("Störspeichersuche"):
             print("    Störspeicher wird über den SOAP-Dienst gesucht …")
             speicher = suche_stoerspeicher(probe, structure)
-            path = out_dir / f"{stem}_stoerspeicher.json"
-            path.write_text(json.dumps(speicher, indent=2, ensure_ascii=False), encoding="utf-8")
-            written.append(path)
+            _ablegen(out_dir / f"{stem}_stoerspeicher.json", speicher, written)
 
     if "statisch" in actions:
         with etappe("Statische Navigation"):
             print("    Statische Navigationseinträge werden gesucht …")
             statisch = suche_statisch(probe, structure)
-            path = out_dir / f"{stem}_statisch.json"
-            path.write_text(json.dumps(statisch, indent=2, ensure_ascii=False), encoding="utf-8")
-            written.append(path)
+            _ablegen(out_dir / f"{stem}_statisch.json", statisch, written)
 
     if "texte" in actions:
         with etappe("Namensdateien"):
@@ -2634,11 +2795,7 @@ def _host_lauf(
             print("    Nachlade-Varianten werden getestet …")
             findings = run_diagnose(probe, menus)
             if findings:
-                path = out_dir / f"{stem}_seitenmodus.json"
-                path.write_text(
-                    json.dumps(findings, indent=2, ensure_ascii=False), encoding="utf-8"
-                )
-                written.append(path)
+                _ablegen(out_dir / f"{stem}_seitenmodus.json", findings, written)
 
     seconds = time.monotonic() - started
 
@@ -2649,42 +2806,20 @@ def _host_lauf(
 
     if menus and "report" in actions:
         with etappe("Bericht"):
-            path = out_dir / f"{stem}_bericht.md"
-            write_report(
-                path,
-                menus,
-                objects or {},
-                {
-                    "requests": probe.requests,
-                    "seconds": seconds,
-                    "etappen": ETAPPEN.get() or {},
-                    "abbrueche": ABBRUECHE.get() or {},
-                },
+            stats = {
+                "requests": probe.requests,
+                "seconds": seconds,
+                "etappen": ETAPPEN.get() or {},
+                "abbrueche": ABBRUECHE.get() or {},
+            }
+            _ablegen(
+                out_dir / f"{stem}_bericht.md",
+                lambda p: write_report(p, menus, objects or {}, stats),
+                written,
             )
-            written.append(path)
 
     if "structure" in actions:
-        # Erst hier: Bricht das Lesen der Menüs ab, bleibt keine ungeschwärzte Struktur liegen.
-        path = out_dir / f"{stem}_structure.json"
-        path.write_text(json.dumps(structure, indent=2, ensure_ascii=False), encoding="utf-8")
-        written.insert(0, path)
-    ersatz = _ersatzpaare(written, structure, menus)
-    _ersetzen(written, ersatz)
-    total = sum(len(f["datapoints"]) for f in menus["functions"]) if menus else 0
-    print(f"    fertig: {total} Datenpunkte, {probe.requests} Requests, {seconds:.1f} s")
-    sage(f"    {_t('Seriennummer, Netzangaben und Knotenkennungen sind geschwärzt.')}")
-    for path in written:
-        print(f"      -> {path}")
-
-    return {
-        "host": host,
-        "ok": True,
-        "datapoints": total,
-        "requests": probe.requests,
-        "seconds": seconds,
-        "files": [str(p) for p in written],
-        "ersatz": ersatz,
-    }
+        _ablegen(out_dir / f"{stem}_structure.json", structure, written)
 
 
 TEXTDATEIEN = (
@@ -2720,8 +2855,7 @@ def run_texte(probe: Probe, out_dir: Path, stem: str) -> list:
         print(f"      {pfad:<32} HTTP {status}, {len(inhalt)} Bytes{marker}")
         if marker:
             ziel = out_dir / f"{stem}{pfad.replace('/', '_')}"
-            ziel.write_bytes(inhalt)
-            gefunden.append(ziel)
+            _ablegen(ziel, functools.partial(Path.write_bytes, data=inhalt), gefunden)
     if not gefunden:
         print("    Die Anlage liefert keine Namensdatei aus.")
     return gefunden
@@ -2762,7 +2896,7 @@ def _anlagen_erfragen(out_dir: Path) -> list[str]:
     stored = []
     if hosts_file.exists():
         stored = [h.strip() for h in hosts_file.read_text(encoding="utf-8").splitlines()]
-        stored = [h for h in stored if h]
+        stored = [h for h in stored if h and not h.startswith("<")]
     hosts: list[str] = []
     if stored:
         sage(f"\n  {_t('Zuletzt verwendet: {}', ', '.join(stored))}")
@@ -2827,21 +2961,27 @@ def _empfehlung_zeigen() -> None:
 
 
 def _abzug_packen(
-    out_dir: Path, dateien: list[Path], staemme: dict[str, str] | None = None
+    out_dir: Path,
+    dateien: list[Path],
+    staemme: dict[str, str],
+    paare: list[tuple[bytes, bytes]],
 ) -> Path:
     """Die Dateien dieses Laufs als ZIP neben den Zielordner legen.
 
-    `staemme` benennt Dateien im Archiv um, damit die Adresse der Anlage nicht im Namen steht.
+    `staemme` benennt sie im Archiv um. Geschwärzt wird beim Packen noch einmal, weil eine
+    gesperrte Datei auf der Platte bleibt, wie sie ist.
     """
     ziel = out_dir.absolute().parent / f"heatnexus-abzug-{dt.datetime.now():%Y-%m-%d-%H%M}.zip"
     with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED) as zip_datei:
         for datei in dateien:
-            if datei.is_file():
+            if inhalt := _rohbytes(datei):
                 name = datei.name
-                for alt, neu in (staemme or {}).items():
+                for alt, neu in staemme.items():
                     if name.startswith(f"{alt}_"):
                         name = neu + name[len(alt) :]
-                zip_datei.write(datei, f"{out_dir.name}/{name}")
+                zip_datei.writestr(f"{out_dir.name}/{name}", _geschwaerzt(inhalt, paare))
+            elif datei.is_file():
+                sage(f"  ✗ {datei.name}: {_t('Die Datei fehlt in diesem Abzug.')}")
     return ziel
 
 
@@ -2853,8 +2993,19 @@ def _im_explorer_zeigen(datei: Path) -> None:
         subprocess.Popen(["explorer", "/select,", str(datei)])
 
 
-def _abschluss(results: list[dict], out_dir: Path, log: Path) -> int:
-    """Geführter Modus: Ergebnis je Anlage, ZIP packen und zeigen."""
+def _ordner_paare(out_dir: Path) -> list[tuple[bytes, bytes]]:
+    """Der eigene Ordner verrät den Rechner; in JSON und Fehlertexten stehen Backslashes doppelt."""
+    formen = {
+        str(pfad).replace("\\", "\\" * anzahl)
+        for pfad in (out_dir.resolve(), out_dir.absolute())
+        for anzahl in (4, 2, 1)
+    }
+    name = out_dir.resolve().name.encode()
+    return [(form.encode(), name) for form in sorted(formen, key=len, reverse=True)]
+
+
+def _abschluss(results: list[dict], out_dir: Path, log: Path, zeigen: bool = True) -> int:
+    """Voller Lauf: Ergebnis je Anlage, ZIP packen und auf Wunsch im Explorer zeigen."""
     sage()
     gut = [r for r in results if r.get("ok")]
     for res in results:
@@ -2872,26 +3023,22 @@ def _abschluss(results: list[dict], out_dir: Path, log: Path) -> int:
         return 1
     # Das Protokoll nennt Antworten der Anlage; es bekommt den Ersatz aller Anlagen.
     # Auch eine gescheiterte Anlage steht mit ihrer Adresse darin.
-    gescheitert = [(r["host"].encode(), b"<ip>") for r in results if not r.get("ok")]
     staemme = {safe_name(r["host"]): f"anlage{n}" for n, r in enumerate(gut, start=1)}
-    # Der eigene Ordner und die Dateistämme (Adresse samt Port) verraten den Rechner und die Anlage.
-    ordner = [(str(p).encode(), out_dir.name.encode()) for p in {out_dir.resolve(), out_dir}]
-    stamm_paare = [(alt.encode(), neu.encode()) for alt, neu in staemme.items()]
-    adressen = [(r["host"].split(":")[0].encode(), b"<ip>") for r in results]
-    _ersetzen(
-        [log],
-        ordner
-        + stamm_paare
-        + [paar for r in gut for paar in r.get("ersatz", [])]
-        + gescheitert
-        + adressen,
-    )
+    paare = [
+        *_ordner_paare(out_dir),
+        *((alt.encode(), neu.encode()) for alt, neu in staemme.items()),
+        *(paar for r in gut for paar in r.get("ersatz", [])),
+        *_adress_paare([r["host"] for r in results]),
+    ]
+    _ersetzen([log], paare)
     dateien = [Path(f) for r in gut for f in r.get("files", [])] + [log]
-    zip_datei = _abzug_packen(out_dir, dateien, staemme)
+    zip_datei = _abzug_packen(out_dir, dateien, staemme, paare)
     sage(f"\n  ✓ {_t('Fertig.')} {_t('Die Datei liegt bereit:')}")
     sage(f"    {zip_datei}")
     sage(f"  {_t('Hänge sie an dein Issue auf GitHub an.')}")
-    _im_explorer_zeigen(zip_datei)
+    sage(f"  {_t('Die ZIP enthält auch die Namen der Heizkreise.')}")
+    if zeigen:
+        _im_explorer_zeigen(zip_datei)
     return 0
 
 
@@ -2937,6 +3084,25 @@ def _gefuehrt_passwoerter(
     return {}
 
 
+def _mit_protokoll(out_dir: Path, hosts: list[str], lauf, still: bool) -> tuple[list[dict], Path]:
+    """Einen vollen Lauf mitschreiben; nach einem Abbruch wird das Protokoll geschwärzt."""
+    log = out_dir / "sonde.log"
+    try:
+        log.unlink(missing_ok=True)
+    except OSError:  # das alte Protokoll ist noch geöffnet
+        log = out_dir / f"sonde-{dt.datetime.now():%H%M%S}.log"
+    ersatz: list[tuple[bytes, bytes]] = []
+    token = ERSATZ.set(ersatz)
+    try:
+        with ausgabe(log, still=still):
+            return lauf(), log
+    except BaseException:
+        _ersetzen([log], [*_ordner_paare(out_dir), *ersatz, *_adress_paare(hosts)])
+        raise
+    finally:
+        ERSATZ.reset(token)
+
+
 def interactive(out_default: str = "probe", experte: bool = False) -> int:
     """Geführter Modus; im Expertenmodus mit Auswahl der Aktionen und des Zielordners."""
     # `probe.cmd` zeigt einen eigenen Kopf und setzt dafür diese Variable.
@@ -2967,11 +3133,14 @@ def interactive(out_default: str = "probe", experte: bool = False) -> int:
     passwords = _gefuehrt_passwoerter(modus, hosts, wege)
     _empfehlung_zeigen()
 
-    (out_dir / HOSTS_FILE).write_text("\n".join(hosts) + "\n", encoding="utf-8")
-    log = out_dir / "sonde.log"
-    log.unlink(missing_ok=True)
-    with ausgabe(log, still=not experte):
-        results = _gefuehrt_lauf(modus, hosts, actions, out_dir, passwords, wege)
+    with contextlib.suppress(OSError):  # nur der Vorschlag für den nächsten Lauf
+        (out_dir / HOSTS_FILE).write_text("\n".join(hosts) + "\n", encoding="utf-8")
+    results, log = _mit_protokoll(
+        out_dir,
+        hosts,
+        lambda: _gefuehrt_lauf(modus, hosts, actions, out_dir, passwords, wege),
+        still=not experte,
+    )
     if experte:
         _zusammenfassung_ausfuehrlich(results, out_dir)
         return 0
@@ -3175,7 +3344,7 @@ def modbus_abtasten(leser: ModbusLeser, basen=None, offsets=None, melden=print) 
     }
 
 
-def _modbus_uebersicht(befund: dict, out_dir: Path, stem: str) -> Path:
+def _modbus_uebersicht(befund: dict, pfad: Path) -> None:
     """Knappe Übersicht je Modul als Textdatei ablegen."""
     zeilen = ["# Modbus-Abtastung", "", f"Basen belegt: {befund['basen_belegt'] or 'keine'}", ""]
     for modul in befund["module"]:
@@ -3184,9 +3353,7 @@ def _modbus_uebersicht(befund: dict, out_dir: Path, stem: str) -> Path:
         zeilen.append(f"{len(belegt)} belegte Register von {len(modul['register'])}")
         zeilen += [f"  Offset {r['offset']:>3}: {_modbus_lage(r)}" for r in belegt]
         zeilen.append("")
-    pfad = out_dir / f"{stem}_modbus-uebersicht.md"
     pfad.write_text("\n".join(zeilen) + "\n", encoding="utf-8")
-    return pfad
 
 
 def _modbus_belegt_zahl(befund: dict) -> int:
@@ -3212,12 +3379,13 @@ def _modbus_host_lauf(host: str, out_dir: Path) -> dict:
         print(f"    ✗ {hinweis}")
         return {"host": host, "ok": False, "weg": "modbus", "hinweis": hinweis}
     stem = safe_name(host)
-    pfad = out_dir / f"{stem}_modbus.json"
-    pfad.write_text(json.dumps(befund, indent=2, ensure_ascii=False), encoding="utf-8")
-    uebersicht = _modbus_uebersicht(befund, out_dir, stem)
+    dateien: list[Path] = []
+    _ablegen(out_dir / f"{stem}_modbus.json", befund, dateien)
+    uebersicht = out_dir / f"{stem}_modbus-uebersicht.md"
+    _ablegen(uebersicht, functools.partial(_modbus_uebersicht, befund), dateien)
     belegt = _modbus_belegt_zahl(befund)
     print(f"    {len(befund['basen_belegt'])} belegte Basen, {belegt} belegte Register")
-    for p in (pfad, uebersicht):
+    for p in dateien:
         print(f"      -> {p}")
     return {
         "host": host,
@@ -3226,7 +3394,7 @@ def _modbus_host_lauf(host: str, out_dir: Path) -> dict:
         "datapoints": belegt,
         "requests": anfragen,
         "seconds": time.monotonic() - started,
-        "files": [str(pfad), str(uebersicht)],
+        "files": [str(p) for p in dateien],
         # Der Dateiname nennt die Adresse nicht im Inhalt, das Protokoll schon.
         "ersatz": [(host.encode(), b"<ip>")],
     }
@@ -3419,17 +3587,24 @@ def main() -> int:
             print(f"  -> {pfad}")
         return 0
 
-    if args.command == "all":
-        actions = {name for name, _ in ACTIONS.values()}
-    else:
-        actions = {args.command}
-        if args.command in ("compare", "report"):
-            actions |= {"menus"}
+    voll = args.command == "all"
+    actions = {name for name, _ in ACTIONS.values()} if voll else {args.command}
+    if args.command in ("compare", "report"):
+        actions |= {"menus"}
+
+    out_dir = zielordner(args.out)
+
+    def lauf() -> list[dict]:
+        return [run_host(h, password, actions, out_dir, args.workers, args.user) for h in hosts]
 
     _empfehlung_zeigen()
-    results = [
-        run_host(h, password, actions, zielordner(args.out), args.workers, args.user) for h in hosts
-    ]
+    if not voll:
+        results = lauf()
+    elif not _ensure_dir(out_dir):
+        return 1
+    else:
+        results, log = _mit_protokoll(out_dir, hosts, lauf, still=False)
+        _abschluss(results, out_dir, log, zeigen=False)
     return 0 if all(r.get("ok") for r in results) else 1
 
 
