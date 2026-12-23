@@ -282,8 +282,10 @@ async def _laden(hass: HomeAssistant) -> dict[str, Any]:
     zwischenspeicher = hass.data.get(f"{DOMAIN}_anordnung")
     if zwischenspeicher is None:
         gespeichert = await _store(hass).async_load() or {}
-        zwischenspeicher = gespeichert.get("benutzer") or {}
-        hass.data[f"{DOMAIN}_anordnung"] = zwischenspeicher
+        # Zwei erste Zugriffe warten auf dasselbe Laden; der spätere behält den Stand des früheren.
+        zwischenspeicher = hass.data.setdefault(
+            f"{DOMAIN}_anordnung", gespeichert.get("benutzer") or {}
+        )
     return zwischenspeicher
 
 
