@@ -2667,6 +2667,17 @@ bilanz.stoerspeicher = {
   zeilenNachher,
   uebersicht: speicherUebersicht,
   tastenVarianten,
+  meldungsstand: (() => {
+    const stufe = (...staende) => {
+      const stoerungen = staende.map((state, i) => {
+        flaeche._hass.states[`sensor.text${i}`] = { entity_id: `sensor.text${i}`, state, attributes: {} };
+        flaeche._hass.states[`binary_sensor.m${i}`] = { entity_id: `binary_sensor.m${i}`, state, attributes: {} };
+        return { entity: `sensor.text${i}`, melder: `binary_sensor.m${i}` };
+      });
+      return flaeche._stoerungsstufe({ stoerungen });
+    };
+    return { getrennt: stufe("unavailable", "unavailable"), teils: stufe("unavailable", "off"), ohneZeilen: stufe() };
+  })(),
   stoerungImKopf: flaeche._stoerung({ stoerungen: [], stoerspeicher: "sensor.stoerspeicher" }),
   stufen: (() => {
     const stufe = (eintraege) => {

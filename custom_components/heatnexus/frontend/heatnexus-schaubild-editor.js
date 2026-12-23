@@ -399,7 +399,8 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     });
     const zeilen = this._config.zeilen || {};
     return {
-      anlage: this._config.anlage || ALLE,
+      // Ohne Wahl zeigt die Karte die erste Anlage; das Formular nennt dieselbe.
+      anlage: this._config.anlage || (this._anlagen[0] || {}).id || ALLE,
       schrift: "normal",
       animation: true,
       pumpen: true,
@@ -433,12 +434,20 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     );
   }
 
+  /** Beide Auswahllisten in der bisherigen Mischung; innerhalb jeder Liste gilt ihre eigene Reihenfolge. */
+  _gemischt(bisher, werte, weitere) {
+    const listen = [[...werte], [...weitere]];
+    const plaetze = bisher.map((entity) => [werte, weitere].findIndex((liste) => liste.includes(entity)));
+    const gemischt = plaetze.filter((platz) => platz >= 0).map((platz) => listen[platz].shift());
+    return [...gemischt, ...listen.flat()];
+  }
+
   // Aufbau, Anlagenteil und Symbol gehören zusammen und stehen deshalb unter
   // `zeilen`, nicht einzeln in der Konfiguration.
   _hauptGeaendert(wert) {
     const config = { ...this._config, ...wert };
     const bisher = new Map(this._eintraege().map((e) => [e.entity, e]));
-    const gewaehlt = [...(wert.zusatzwerte || []), ...(wert.weitere || [])];
+    const gewaehlt = this._gemischt([...bisher.keys()], wert.zusatzwerte || [], wert.weitere || []);
     config.zusatzwerte = gewaehlt.map((entity) => bisher.get(entity) || entity);
     delete config.weitere;
     config.zeilen = { aufbau: wert.aufbau, teil: wert.teil, symbol: wert.symbol ? "an" : "aus" };
@@ -564,7 +573,7 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     const kopf = document.createElement("div");
     kopf.style.cssText = "display:flex;align-items:center;gap:12px;margin-bottom:12px";
     const zurueck = document.createElement("ha-icon-button");
-    zurueck.setAttribute("label", "Zurück");
+    zurueck.setAttribute("label", this._t("Zurück"));
     const pfeil = document.createElement("ha-icon");
     pfeil.icon = "mdi:arrow-left";
     zurueck.appendChild(pfeil);

@@ -47,11 +47,16 @@ from .muster import FCT_RANG, OHNE_WERT, RANG_UNBEKANNT, UEBERSICHT_VORRANG
 def gewaehlte_aussentemperatur(hass: HomeAssistant) -> str | None:
     """Die in den Optionen gewählte Außentemperatur, sofern es die Entität noch gibt.
 
-    Eine verschwundene Wahl gilt als keine; dann greift die erkannte.
+    Eine verschwundene oder abgeschaltete Wahl gilt als keine; dann greift die erkannte.
     """
+    register = er.async_get(hass)
     for eintrag in hass.config_entries.async_entries(DOMAIN):
         gewaehlt = (eintrag.options or {}).get(CONF_AUSSENTEMPERATUR)
-        if gewaehlt and (hass.states.get(gewaehlt) or er.async_get(hass).async_get(gewaehlt)):
+        if not gewaehlt:
+            continue
+        # Beim Start steht die Entität schon im Register, ihr Zustand folgt später.
+        bekannt = register.async_get(gewaehlt)
+        if hass.states.get(gewaehlt) or (bekannt and not bekannt.disabled_by):
             return str(gewaehlt)
     return None
 

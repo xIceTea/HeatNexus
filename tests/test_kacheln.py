@@ -141,3 +141,7 @@ def test_schaltworte_lauten_wie_in_home_assistant():
                 if klasse in ha and (komponente == "binary_sensor" or klasse == "_"):
                     erwartet = [ha[klasse]["state"]["on"], ha[klasse]["state"]["off"]]
                     assert paar == erwartet, (sprache, komponente, klasse)
+
+
+def test_das_formular_folgt_der_sprache_des_panels(bilanz):
+    assert bilanz["formularEnglisch"] == ["Top sensor", "Fühler unten"]

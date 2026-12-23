@@ -23,7 +23,7 @@ for (const name of NAMEN) {
   const Klasse = customElements.get(name);
   const stub = Klasse.getStubConfig();
   bilanz.stub[name] = stub.type === `custom:${name}`;
-  const form = Klasse.getConfigForm();
+  const form = await Klasse.getConfigForm();
   bilanz.formular[name] = form.schema.map((f) => f.name);
 }
 
@@ -182,5 +182,12 @@ bilanz.schaltNiederlaendisch = modul.anzeige(hass, "binary_sensor.ladung", undef
 const haEnglisch = { ...hass, language: "en", locale: { language: "en" } };
 bilanz.schaltDeutsch = modul.anzeige(haEnglisch, "binary_sensor.ladung", undefined, "de");
 bilanz.schaltGleich = modul.anzeige(hass, "binary_sensor.ladung", undefined, "de");
+
+// Das Formular beschriftet in der Sprache des Panels.
+const suche = document.querySelector;
+document.querySelector = (wahl) => (wahl === "home-assistant" ? { hass: { callWS: async () => ({ "Fühler oben": "Top sensor" }) } } : null);
+const formularEnglisch = await customElements.get("heatnexus-puffer").getConfigForm();
+bilanz.formularEnglisch = ["oben", "unten"].map((name) => formularEnglisch.computeLabel({ name }));
+document.querySelector = suche;
 
 process.stdout.write(JSON.stringify(bilanz));
