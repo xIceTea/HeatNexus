@@ -229,6 +229,12 @@ HILFE_KARTEN = {
         "• Handbetrieb — Betrieb von Hand, etwa beim Service\n"
         "• Kaminkehrerfunktion — für die Abgasmessung des Kaminkehrers"
     ),
+    # Ein Feld der Warmwasserkarte; nicht in HILFE, weil „Betriebswahl“ dort den Heizkreis erklärt.
+    "Betriebswahl Warmwasser": (
+        "• Automatik — Warmwasser nach dem Zeitprogramm\n"
+        "• Standby — Warmwasser aus, nur Frostschutz\n\n"
+        "„Warmwasser laden“ geht auch in Standby."
+    ),
     "Schnellzugriff": (
         "Die Bedienungen, die im Alltag am häufigsten gebraucht werden. Ohne eigene Wahl "
         "stehen hier die Tasten, die keine andere Karte zeigt. Unter „Anordnung“ "
@@ -429,6 +435,7 @@ KARTE_BEDINGUNG: dict[str, Any] = {
     "Kessel": "steuerung.kessel",
     "Lagerraum befüllen": "steuerung.lagerraum",
     "Betriebswahl Puffer": "steuerung.puffer",
+    "Betriebswahl Warmwasser": "steuerung.warmwasser.betriebswahl",
     "Meldungen": "stoerungen",
     # Jede angebotene Taste lässt sich unter „+ Taste“ wählen, auch ohne Vorgabe.
     "Schnellzugriff": "schnellzugriff",

@@ -209,8 +209,9 @@ def _ohne_hilfe(anlage: dict[str, Any]) -> None:
         pumpe.pop("silentmode_hilfe", None)
     if steuerung.get("lagerraum"):
         steuerung["lagerraum"].pop("hilfe", None)
-    if (wasser := steuerung.get("warmwasser")) and wasser.get("taste"):
-        wasser["taste"].pop("hilfe", None)
+    if wasser := steuerung.get("warmwasser"):
+        wasser.pop("betriebswahl_hilfe", None)
+        (wasser.get("taste") or {}).pop("hilfe", None)
 
 
 def _eingeschaltet(register: er.EntityRegistry, domaene: str, kennung: str) -> str | None:

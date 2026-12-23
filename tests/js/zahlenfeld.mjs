@@ -35,7 +35,7 @@ function bauen(state, attributes, ablehnen = false) {
   element.shadowRoot.appendChild(zeile);
   element._aktualisieren = () => element._bindungen.forEach((bindung) => bindung());
   element._aktualisieren();
-  return { element, feld: zeile.querySelectorAll("input")[0], gesendet };
+  return { element, zeile, feld: zeile.querySelectorAll("input")[0], gesendet };
 }
 
 const ergebnis = {};
@@ -76,6 +76,26 @@ const ergebnis = {};
   await abwarten();
   element._aktualisieren();
   ergebnis.angenommen = [[...gesendet], String(feld.value)];
+}
+
+{
+  const { feld, zeile, gesendet } = bauen("55", { min: 30, max: 75, step: 1 });
+  feld.focus();
+  feld.value = "";
+  zeile.querySelectorAll("button")[1].ausloesen("click");
+  ergebnis.leer_erhoeht = String(feld.value);
+  uhr.zeitBis(9000);
+  await abwarten();
+  ergebnis.leer_erhoeht_gesendet = [...gesendet];
+}
+
+{
+  const { feld, zeile, gesendet } = bauen("unknown", { min: 30, max: 75, step: 1 });
+  feld.value = "";
+  zeile.querySelectorAll("button")[1].ausloesen("click");
+  uhr.zeitBis(12000);
+  await abwarten();
+  ergebnis.ohne_wert = [[...gesendet], String(feld.value)];
 }
 
 process.stdout.write(JSON.stringify(ergebnis), () => process.exit(0));

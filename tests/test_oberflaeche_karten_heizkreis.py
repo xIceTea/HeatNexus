@@ -47,6 +47,7 @@ def faelle() -> list[str]:
         "Warmwasser gesperrt: die Karte nennt die Betriebswahl",
         "Warmwasser gesperrt: Urlaubsprogramm trotz Programm 1",
         "Warmwasser frei: Nachtabsenkung im Programm, laufende Ladung, ohne Speicher",
+        "Warmwasser: eigene Betriebswahl nur am eigenen Modul",
         "Betriebsphase: gesperrt in der Farbe der Plakette",
         "Betriebsphase: im Betrieb grün",
         "Betriebsphase: nur an der Phase des Kessels",

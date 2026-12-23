@@ -30,7 +30,6 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
 - BioWIN: Ein Sensor nennt an der BioWIN 2 den Tag der nächsten Ascheaustragung.
 - BioWIN, PuroWIN: Der Wartungstermin liegt spätestens zwölf Monate nach der letzten Wartung.
-- BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn die Freigabezeit die Zuführung zu lange sperrt.
 - BioWIN, PuroWIN: Ein Hinweis erscheint, wenn der Kessel lange nahe der Mindesttemperatur bleibt (ab BioWIN 2).
 - PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
@@ -41,6 +40,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
 - Heizkreis und Warmwasser zeigen, wenn die Betriebswahl die Warmwasserladung sperrt.
+- Steuerung: Die Warmwasserkarte zeigt die Betriebswahl eines eigenen Warmwassermoduls.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
 - Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
 - Unter „Einstellungen“ lassen sich Adresse und Passwort ändern, Steuerungen hinzufügen und entfernen.
@@ -118,7 +118,8 @@ wenn dort Vorabversionen zugelassen sind.
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Im Systemstatus steht jeder Heizkreis in einer eigenen Zeile.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
-- Ausschalten am Thermostat beendet auch eine laufende Vorgabe.
+- Ausschalten am Thermostat und eine neue Betriebswahl beenden auch eine laufende Vorgabe.
+- Vorleseprogramme nennen den Namen der Auswahlfelder in Steuerung und Automatik.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
 - Steuerung: Der Heizkreis nennt das Zeitprogramm, das in der Betriebswahl gewählt ist.
 - Steuerung: Bei Warmwasser steht auch auf Englisch das WW-Programm statt der Zirkulation.
@@ -148,6 +149,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
 
 **Kessel**
+- BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).
 - Rückfrage und Hilfe warnen: Bei ausgeschaltetem Kessel ist der Frostschutz nicht aktiv.
 - Die Hilfe sagt nicht mehr, jede Bestätigungstaste betreffe nur ihren eigenen Zähler.
