@@ -564,17 +564,37 @@ class AbrufMixin:
         des Abrufplans gehen in den Bestand, sonst ersetzte der nächste Durchlauf
         sie durch den älteren Stand.
         """
+        beginn = self.naechste_folge()
         results = await asyncio.gather(*(self._fetch_oid(o) for o in oids))
-        self._gelesenes_uebernehmen(results, nur_plan=True)
-        return self.ueberlagern({oid: wert for oid, wert in results if wert is not FEHLGESCHLAGEN})
+        self._gelesenes_uebernehmen(results, nur_plan=True, beginn=beginn)
+        gelesen = {
+            oid: wert
+            for oid, wert in results
+            if wert is not FEHLGESCHLAGEN and not self._ueberholt(oid, beginn)
+        }
+        return self.ueberlagern(gelesen)
 
-    def _gelesenes_uebernehmen(self, ergebnisse, nur_plan: bool = False) -> set[str]:
+    def naechste_folge(self) -> int:
+        """Laufende Nummer für den Beginn einer Lesung und für jedes Schreiben."""
+        self._folge += 1
+        return self._folge
+
+    def _ueberholt(self, oid: str, beginn: int) -> bool:
+        """Ob die Adresse seit `beginn` geschrieben oder von einer später begonnenen Lesung gelesen ist."""
+        return beginn < self._gilt_ab.get(oid, 0)
+
+    def _gelesenes_uebernehmen(
+        self, ergebnisse, nur_plan: bool = False, beginn: int | None = None
+    ) -> set[str]:
         """Gelesene Werte in den Bestand legen; zurück kommen die misslungenen Adressen.
+
+        `beginn` ist die Folgenummer der Lesung; ohne sie gelten die Werte als eben gelesen.
 
         Springt ein Wert von bekannt auf leer, bleibt die Adresse offen und wird einmal
         nachgelesen: Unter Last meldet die Steuerung für eine gültige Adresse ihre Leermarke.
         """
         plan = self.abrufplan if nur_plan else None
+        beginn = self.naechste_folge() if beginn is None else beginn
         misslungen: set[str] = set()
         jetzt = dt_util.utcnow()
         for oid, wert in ergebnisse:
@@ -583,8 +603,9 @@ class AbrufMixin:
                 continue
             if oid in self._nachtraege:
                 self._nachtrag_pruefen(oid, wert)
-            if plan is not None and oid not in plan:
+            if (plan is not None and oid not in plan) or self._ueberholt(oid, beginn):
                 continue
+            self._gilt_ab[oid] = beginn
             verloren = wert is None and self._letzte_werte.get(oid) is not None
             self._letzte_werte[oid] = wert
             self.gelesen[oid] = jetzt
@@ -602,6 +623,7 @@ class AbrufMixin:
         zurück und Sekunden später wieder um.
         """
         self._vorgemerkt[oid] = (str(wert), time.monotonic())
+        self._gilt_ab[oid] = self.naechste_folge()
 
     def ueberlagern(self, werte: dict[str, str | None]) -> dict[str, str | None]:
         """Vorgemerkte Werte über die gelesenen legen.
@@ -658,7 +680,8 @@ class AbrufMixin:
             self._objekte_status = []
 
         # Ungelesene behalten ihren letzten Stand; nur eine Absage nimmt ein Objekt weg.
-        objects = dict(self._letzte_objekte)
+        ausgang = dict(self._letzte_objekte)
+        objects = dict(ausgang)
         any_ok = False
         while self._objekte_offen and (ende is None or time.monotonic() < ende):
             stapel = self._objekte_offen[:OBJEKTE_JE_STAPEL]
@@ -675,10 +698,15 @@ class AbrufMixin:
                 any_ok = True
                 self._objekt_einordnen(tp, data["value"], objects)
 
+        # Ein Programm, das der Nutzer währenddessen gespeichert hat, ist neuer als der Durchlauf.
+        objects |= {o: w for o, w in self._letzte_objekte.items() if ausgang.get(o) is not w}
         # Eine Absage entscheidet erst, wenn der Durchlauf alle Objekte gesehen hat.
         status = [] if self._objekte_offen else self._objekte_status
         objekte = self._objektendpunkt_entscheiden(objekte, status, any_ok)
-        if not objekte:
+        if objekte:
+            # Das Einlesen im Hintergrund kann die Listen während des Lesens erneuert haben.
+            objekte = self.time_programs + self.objekt_texte
+        else:
             self._objekte_offen = []
         self.time_programs = [tp for tp in objekte if tp.get("type") == "time_program"]
         self.objekt_texte = [tp for tp in objekte if tp.get("type") != "time_program"]
@@ -1064,9 +1092,10 @@ class AbrufMixin:
                 break
             block = reihenfolge[anzahl : anzahl + groesse]
             begonnen = time.monotonic()
+            beginn = self.naechste_folge()
             ergebnisse = await asyncio.gather(*(self._fetch_oid(oid) for oid in block))
             self._sekunden_je_wert = (time.monotonic() - begonnen) / len(block)
-            misslungen |= self._gelesenes_uebernehmen(ergebnisse)
+            misslungen |= self._gelesenes_uebernehmen(ergebnisse, beginn=beginn)
             anzahl += len(block)
             self._ungelesen = len(reihenfolge) - anzahl
         self._poll_anfragen = anzahl
@@ -1220,19 +1249,8 @@ class AbrufMixin:
     async def fetch_all(self, budget: float | None = None):
         """Poll the currently relevant OIDs in parallel and return coordinator data.
 
-        Es werden nur die statisch aktiven (poll_oids) plus die von aktivierten
-        Entities dynamisch angemeldeten OIDs abgefragt – nicht mehr blind alle
-        entdeckten OIDs. Aus diesem Satz kommt je Durchlauf nur dran, was nach
-        seiner Poll-Klasse fällig ist; der Rest behält seinen letzten Wert.
-
-        `budget` ist die Zeit in Sekunden, die der Durchlauf haben darf. Ist
-        sie aufgebraucht, endet er mit dem, was er gelesen hat, und nimmt den
-        Rest in den nächsten Durchlauf mit. Ohne diese Grenze bricht der
-        Coordinator einen zu großen Durchlauf ab: Alles Gelesene ist verloren,
-        der Zähler der Poll-Klassen bleibt stehen – und derselbe zu große
-        Durchlauf steht unverändert wieder an. Auf einer Anlage mit
-        Serviceebene und mehreren Heizkreisen hörte das Abfragen so dauerhaft
-        auf (#2).
+        Gelesen wird, was im Abrufplan fällig ist. Nach `budget` Sekunden endet der Durchlauf mit dem
+        Gelesenen; bräche ihn der Coordinator ab, stünde derselbe zu große Durchlauf wieder an.
         """
         if self.oids is None:
             # Fallback, falls async_init noch nicht lief (sollte nicht passieren).
@@ -1268,8 +1286,7 @@ class AbrufMixin:
         if langsam_faellig:
             await self._struktur_pruefen(antwort)
             await self._schaltwerte_pruefen()
-        stoerspeicher = await self._fetch_stoerspeicher(status)
-        status, stoerspeicher = self.stromtarif_ueberdecken(status, stoerspeicher)
+        mit_stoerspeicher = await self._fetch_stoerspeicher(status) is not None
         systemzeit = await self._systemzeit_lesen() if langsam_faellig else self._systemzeit
         faellig = self._faellig(tick)
         # Ein misslungener Abruf ist kein Messwert: Der zuletzt gelesene Wert
@@ -1277,6 +1294,11 @@ class AbrufMixin:
         # fällig – unabhängig von ihrer Poll-Klasse.
         misslungen, anzahl = await self._lese_faellige(faellig, ende)
         self._ausfall_pruefen(misslungen, anzahl)
+        # Erst jetzt gebildet: Eine Störung kann während des Lesens zurückgesetzt worden sein.
+        meldungen = dict(self._letzte_meldungen) if self.meldungen_gelesen else {}
+        status, stoerspeicher = self.stromtarif_ueberdecken(
+            meldungen, self._stoerspeicher if mit_stoerspeicher else None
+        )
         # Abgemeldete Entities dürfen nicht ewig als alter Wert weiterleben.
         aktuell = self.abrufplan | self._aus_stoerspeicher
         for oid in list(self._letzte_werte):
