@@ -107,6 +107,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.
 - Ausschalten am Thermostat beendet auch eine laufende Vorgabe.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
+- Steuerung: Der Heizkreis nennt das Zeitprogramm, das in der Betriebswahl gewählt ist.
+- Steuerung: Bei Warmwasser steht auch auf Englisch das WW-Programm statt der Zirkulation.
+- Steuerung: Gleichnamige Tasten zweier Kessel nennen den Anlagenteil.
+- Ohne Erklärungen verschwindet auch das „?“ an Puffer und Silentmode.
 - Die Anordnung bleibt gespeichert, wenn sich zwei Reiter kurz nacheinander ändern.
 - Unter einem kurzen Reiter bleibt bei festem dunklem Farbsatz kein heller Streifen mehr.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.

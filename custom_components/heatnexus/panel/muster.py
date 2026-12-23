@@ -209,6 +209,9 @@ UEBERSTEUERUNG_DAUER = namensmuster(r"^(eco/comfort )?dauer$")
 # Zeitsteuerung, Mit Temperatursteuerung, Mit Impulssteuerung, EIN. Welches
 # der beiden Programme gilt, steht in `programme.py`.
 ZIRKULATIONSPROGRAMM = namensmuster(r"zirkulations?programm")
+# Programme ohne bekannte Adresse: das eigene Kürzel, nicht „WW-Zirkulationsprogramm“.
+HEIZPROGRAMM = namensmuster(r"programm\s*\d")
+WARMWASSERPROGRAMM = namensmuster(r"\bww[- ]programm")
 ZIRKULATIONSPUMPE = namensmuster(r"zirkulationspumpe")
 # Die Einmalladung: der einzige Warmwasser-Eingriff, den man täglich anfasst.
 EINMALLADUNG = namensmuster(r"einmalladung")
