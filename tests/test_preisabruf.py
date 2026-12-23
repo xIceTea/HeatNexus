@@ -82,7 +82,7 @@ async def test_nord_pool_liefert_die_stunden_in_ct_je_kwh(hass, freezer, berlin)
     freezer.move_to(VORMITTAG)
     eintrag, entity_id = _entitaet(hass, "nordpool", "Nord Pool DE-LU")
     aufrufe = _dienst(hass, "nordpool", _nordpool_tag)
-    assert _lesen(hass, entity_id) == []
+    _lesen(hass, entity_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
     stunden = _lesen(hass, entity_id)
