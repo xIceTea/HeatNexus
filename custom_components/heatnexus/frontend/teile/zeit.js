@@ -97,6 +97,12 @@ export function kalendertagText(tag, hass, sprache) {
   return formatierer(anzeigeSprache(hass, sprache), optionen, "UTC").format(new Date(Date.UTC(jahr, monat - 1, wert)));
 }
 
+/** Der Wochentag eines Kalendertags „JJJJ-MM-TT“, ausgeschrieben. */
+export function wochentagText(tag, hass, sprache) {
+  const [jahr, monat, wert] = String(tag).split("-").map(Number);
+  return formatierer(anzeigeSprache(hass, sprache), { weekday: "long" }, "UTC").format(new Date(Date.UTC(jahr, monat - 1, wert)));
+}
+
 /**
  * Eine Uhrzeit „HH:MM[:SS]“ ohne Zone, wie Home Assistant den Zustand einer Zeit zeigt. Bei „Sprache“
  * entscheidet die Anzeigesprache über 12 oder 24 Stunden, ein gewähltes Zeitformat geht vor.

@@ -7,7 +7,7 @@
 
 import { strichAnbringen } from "./befundstrich.js";
 import { ohneGruppen } from "./werte.js";
-import { kalendertagText, tageszeitText } from "./zeit.js";
+import { tageszeitText, wochentagText } from "./zeit.js";
 
 const TITEL = "Strompreis";
 const HILFE_HYBRID =
@@ -270,8 +270,8 @@ export const StrompreisMixin = (Basis) =>
     /** Je Tag nach morgen eine Zeile; so weit reicht nur eine Quelle mit Vorhersage. */
     _spPrognose(a) {
       return (a.prognose || []).map(([tag, mittel, zeit]) => [
-        this._tMit("Prognose {tag}", { tag: kalendertagText(tag, this._hass, this._panelSprache()) }),
-        this._tMit("{mittel} im Mittel, am günstigsten um {zeit}", { mittel: this._spCent(mittel), zeit: this._spZeit(zeit) }),
+        this._tMit("Prognose {tag}", { tag: wochentagText(tag, this._hass, this._panelSprache()) }),
+        this._tMit("Ø {mittel}, Tief um {zeit}", { mittel: this._spCent(mittel), zeit: this._spZeit(zeit) }),
       ]);
     }
 

@@ -51,7 +51,7 @@ element._spTag = undefined;
 
 const vorhersage = element._spInhalt(befund({ ...pumpe, morgen_prognose: true, prognose: [["2026-01-07", 22.1, "2026-01-07T13:00:00+01:00", 14]] }));
 pruefen(
-  zeilen(vorhersage).at(-1) === "Prognose 7. Januar 2026: 22,1 ct im Mittel, am günstigsten um 13:00" && text(vorhersage.querySelector(".befund-leise")).includes("noch eine Prognose"),
+  zeilen(vorhersage).at(-1) === "Prognose Mittwoch: Ø 22,1 ct, Tief um 13:00" && text(vorhersage.querySelector(".befund-leise")).includes("noch eine Prognose"),
   "Weitere Tage stehen als Prognose darunter",
   zeilen(vorhersage)
 );
