@@ -97,6 +97,14 @@ def test_nicht_tiefer_als_der_spielraum(m):
     assert "am Spielraum" in ergebnis.begruendung
 
 
+def test_ein_kleinerer_spielraum_holt_eine_tiefere_verschiebung_zurueck(m):
+    """Bleibt nur ein Thermostat übrig, gilt dessen Grenze auch für die laufende Verschiebung."""
+    stand = m.Stand(verschiebung=-2.0)
+    ergebnis, schritte = laufen(m, ruhig(m), timedelta(minutes=10), stand=stand, grenze_k=-1.0)
+    assert ergebnis.verschiebung == -1.0
+    assert [s[1] for s in schritte] == ["heben"]
+
+
 def test_ein_voll_anfordernder_kalter_raum_hebt_und_setzt_einen_boden(m):
     stand = m.Stand(verschiebung=-1.5)
     proben = {"bad": probe(m, ist=20.6, anf=95.0), "kueche": probe(m, anf=10.0)}
