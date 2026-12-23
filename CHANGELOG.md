@@ -101,6 +101,9 @@ wenn dort Vorabversionen zugelassen sind.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
 
+**Einrichtung**
+- Die Texte zum Zugang sagen richtig, dass „USER“ und „Service“ dieselben Werte liefern.
+
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
 - Eine mit Dauer 0 beendete Vorgabe zeigt sofort wieder den Sollwert der Anlage.

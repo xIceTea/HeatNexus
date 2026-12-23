@@ -23,7 +23,6 @@ const FELD_ZUR_MELDUNG = {
   ungueltiger_port: "port",
   invalid_auth: "password",
 };
-const HINWEIS = { username: t("„Service“ liefert zusätzlich die Fachparameter.") };
 const T_BLEIBT = t("Leer lassen, wenn es gleich bleibt.");
 const OHNE_ANGABE = ["", "0", "–"];
 
@@ -118,7 +117,7 @@ export const SteuerungsablaufMixin = (Basis) =>
         frage: this._t("Geräte, Entitäten und Verlauf bleiben erhalten."),
         ja: t("Prüfen und speichern"),
         vorgabe: { host: adresse, port, username: zugang, password: "" },
-        hinweise: { ...HINWEIS, password: T_BLEIBT },
+        hinweise: { password: T_BLEIBT },
         ablauf: new Ablauf(this._hass, EINTRAG_AENDERN, [{ handler: "heatnexus", entry_id: eintrag }]),
         senden: ({ password, ...werte }) => ({ anlage: adresse, ...werte, ...(password ? { password } : {}) }),
         erfolg: "reconfigure_successful",
@@ -134,7 +133,6 @@ export const SteuerungsablaufMixin = (Basis) =>
         titel: t("Steuerung hinzufügen"),
         ja: t("Prüfen und hinzufügen"),
         vorgabe: { label: "", host: "", port: 80, username: this._esAblauftexte().zugaenge[0] || "", password: "" },
-        hinweise: HINWEIS,
         ablauf: new Ablauf(this._hass, OPTIONEN, [{ handler: eintrag }, { next_step_id: "steuerung_neu" }]),
         senden: (werte) => werte,
         erfolg: "steuerung_hinzugefuegt",
@@ -191,7 +189,7 @@ export const SteuerungsablaufMixin = (Basis) =>
     // --- Fenster mit Adresse und Zugang --------------------------------------------
 
     /** Das Fenster bleibt offen, bis der Ablauf die Eingabe annimmt; Schließen beendet ihn. */
-    async _esZugangsfenster({ titel, frage = null, ja, vorgabe, hinweise, ablauf, senden, erfolg, fertig }) {
+    async _esZugangsfenster({ titel, frage = null, ja, vorgabe, hinweise = {}, ablauf, senden, erfolg, fertig }) {
       const felder = Object.entries(vorgabe).map(([name, wert]) => this._esFensterfeld(name, wert, hinweise[name]));
       const stand = knoten("div", "es-unter es-fensterstand");
       stand.setAttribute("role", "status");

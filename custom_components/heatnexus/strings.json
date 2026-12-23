@@ -37,7 +37,7 @@
           "username": "Access"
         },
         "data_description": {
-          "username": "By default the system knows “USER” and “Service”. “Service” also returns the expert parameters. A different name can be entered.",
+          "username": "By default there are “USER” and “Service”. Both return the same values. A different name can be entered.",
           "host": "HeatNexus queries the controller at this address on the home network. An address reserved in the router stays the same after a restart.",
           "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
           "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). HeatNexus sends the password only to this controller."
@@ -116,7 +116,7 @@
           "username": "Access"
         },
         "data_description": {
-          "username": "By default the system knows “USER” and “Service”. “Service” also returns the expert parameters. A different name can be entered.",
+          "username": "By default there are “USER” and “Service”. Both return the same values. A different name can be entered.",
           "host": "This controller rejected the login.",
           "password": "HeatNexus logs in again with this password."
         }
@@ -132,7 +132,7 @@
           "password": "Password"
         },
         "data_description": {
-          "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
+          "username": "By default there are “USER” and “Service”. Both return the same values. Changing the access re-reads the plant.",
           "anlage": "Only the address and port of this controller change.",
           "host": "Before saving, HeatNexus checks that the same controller answers at this address.",
           "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",
@@ -249,7 +249,7 @@
           "levels": "Info: readings. Operator: mode, setpoints, programs. Service: heating curve, limits. Factory: combustion control, drives.",
           "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling. On an InfoWIN Touch the checkbox costs about a third more requests. To look at or change values, “Open service and factory level” in the panel, tab “Maintenance”, is enough.",
           "writable_advanced": "Unchecked, these parameters are shown read-only.",
-          "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
+          "username": "By default there are “USER” and “Service”. Both return the same values. Changing the access re-reads the plant.",
           "kesselart": "Which boiler symbol the plant diagram shows. Affects the drawing only – no entity, no value changes.",
           "kesselwert": "Which second value is shown at the boiler. The ember bed still follows the output; if none is reported it falls back to the combustion chamber temperature.",
           "modulpumpe": "Only with the tick does the module's pump appear in the diagram. The module reports a speed even when nothing is wired to it; the module itself and its lamps are shown either way.",
@@ -321,7 +321,7 @@
           "levels": "Info: readings. Operator: mode, setpoints, programs. Service: heating curve, limits. Factory: combustion control, drives.",
           "enable_advanced": "Unchecked, the entities are created but stay disabled and cause no polling. On an InfoWIN Touch the checkbox costs about a third more requests. To look at or change values, “Open service and factory level” in the panel, tab “Maintenance”, is enough.",
           "writable_advanced": "Unchecked, these parameters are shown read-only.",
-          "username": "USER sees info and operator level, Service additionally the specialist parameters. Changing it re-reads the plant.",
+          "username": "By default there are “USER” and “Service”. Both return the same values. Changing the access re-reads the plant.",
           "kesselart": "Which boiler symbol the plant diagram shows. Affects the drawing only – no entity, no value changes.",
           "kesselwert": "Which second value is shown at the boiler. The ember bed still follows the output; if none is reported it falls back to the combustion chamber temperature.",
           "modulpumpe": "Only with the tick does the module's pump appear in the diagram. The module reports a speed even when nothing is wired to it; the module itself and its lamps are shown either way.",
@@ -371,7 +371,7 @@
           "password": "Password"
         },
         "data_description": {
-          "username": "Out of the box the system knows \"USER\" and \"Service\". \"Service\" also delivers the specialist parameters.",
+          "username": "By default there are “USER” and “Service”. Both return the same values.",
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the IP address is used.",
           "host": "HeatNexus queries the new controller at this address on the home network.",
           "port": "Leave at 80. Only change it if a router forwards a different port to the controller.",

@@ -627,8 +627,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
             neu_host, port, fehler = adresse_lesen(user_input)
             adresse = _adresse_zur_meldung(user_input, neu_host, port)
             system = next((s for s in systeme if s[CONF_HOST] == alt), {})
-            # Der Zugang lässt sich hier mitändern. „Service" sieht
-            # Datenpunkte, die „USER" gar nicht erst geliefert bekommt.
+            # Der Zugang lässt sich hier mitändern.
             benutzer = (
                 user_input.get(CONF_USERNAME) or system.get(CONF_USERNAME) or DEFAULT_USERNAME
             ).strip()
