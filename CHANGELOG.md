@@ -116,6 +116,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Gleichnamige Warmwasserwerte zeigen in der Übersicht, zu welchem Heizkreis sie gehören.
 - Steuerung: Der Heizkreis nennt das Zeitprogramm, das in der Betriebswahl gewählt ist.
 - Steuerung: Bei Warmwasser steht auch auf Englisch das WW-Programm statt der Zirkulation.
+- Steuerung: Die Warmwasserkarte zeigt den Sollwert des Heizkreises, an dem der Speicher hängt.
 - Steuerung: Gleichnamige Tasten zweier Kessel nennen den Anlagenteil.
 - Ohne Erklärungen verschwindet auch das „?“ an Puffer und Silentmode.
 - Die Anordnung bleibt gespeichert, wenn sich zwei Reiter kurz nacheinander ändern.
