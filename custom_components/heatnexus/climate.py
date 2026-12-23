@@ -621,8 +621,9 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             self._set_optimistic_mode(HEIZPROGRAMM)
             await self._schreiben(stand, ("/3/50/0", str(HEIZPROGRAMM)))
 
-        # Sofort anzeigen, dann Override + Dauer schreiben und Refresh anstoßen.
-        self._optimistic_target = temp
+        # Sofort anzeigen, dann Override + Dauer schreiben und Refresh anstoßen. Mit Dauer 0 gilt die
+        # Temperatur nicht; dann zeigt die Karte den Sollwert der Anlage.
+        self._optimistic_target = temp if dauer else None
         self._optimistic_ts = time.monotonic()
         self._ablauf_planen()
         self.async_write_ha_state()
