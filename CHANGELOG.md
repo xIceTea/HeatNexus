@@ -36,6 +36,7 @@ wenn dort Vorabversionen zugelassen sind.
 - PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
 
 **Oberfläche**
+- Hilfe: Die Suche findet Erklärungen auch über Alltagswörter wie „Urlaub“ oder „duschen“.
 - Wartung: Die Karte „Zu tun“ nennt fällige Pflege, Meldungen und knappen Vorrat mit Taste.
 - Wartung: Die Karte „Meldungen“ zählt je Störung, wie oft sie im letzten Jahr kam.
 - Zeitprogramme: Unter „Darstellung“ lassen sich drei eigene Farben für die Balken wählen.
@@ -96,6 +97,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Schaubild im Dashboard meldet beim Laden nicht mehr, dass keine Anlage eingelesen ist.
 - Ohne Zeitprogramme steht über dem Hinweis „Zeitprogramme“ statt „HeatNexus“.
 - Das „?“ lässt sich am Handy leichter treffen.
+- Der Reiter „Hilfe“ zeigt die Erklärungen auf Englisch und Niederländisch in der gewählten Sprache.
 - Das „?“ an laufenden Zeitprogrammen und das „×“ im Verlauf sind besser lesbar.
 - Dashboard: Die Kacheln der Übersicht lassen sich mit der Tastatur öffnen.
 - Dashboard: Der Karteneditor meldet einen Ladefehler und fragt die Anlagen erneut ab.

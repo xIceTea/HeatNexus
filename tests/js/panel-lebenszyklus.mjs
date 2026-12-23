@@ -26,7 +26,7 @@ function anlage(name, id) {
   return {
     id,
     name,
-    hilfe_liste: [{ titel: "Heizgrenze", text: "Ab dieser Außentemperatur heizt der Kreis." }],
+    hilfe_liste: [{ titel: "Heizgrenze", hilfe: "Ab dieser Außentemperatur heizt der Kreis." }],
   };
 }
 

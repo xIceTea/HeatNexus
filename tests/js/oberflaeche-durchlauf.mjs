@@ -1978,16 +1978,16 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const vorherIndex = flaeche._anlageIndex;
   const vorherAnordnung = flaeche._anordnung;
   const erste = vorherDaten.anlagen[0];
-  const gleich = { titel: "Heizgrenze", text: "Ab dieser Außentemperatur heizt der Kreis." };
+  const gleich = { titel: "Heizgrenze", hilfe: "Ab dieser Außentemperatur heizt der Kreis." };
   flaeche._daten = {
     ...vorherDaten,
     anlagen: [
-      { ...erste, id: "anlage-a", name: "Anlage A", hilfe_liste: [gleich, { titel: "Puffer", text: "Speicher." }] },
+      { ...erste, id: "anlage-a", name: "Anlage A", hilfe_liste: [gleich, { titel: "Puffer", hilfe: "Speicher." }] },
       {
         ...erste,
         id: "anlage-b",
         name: "Anlage B",
-        hilfe_liste: [gleich, { titel: "Kessel", text: "Erzeuger." }, { titel: "Pufferspeicher", text: "Speicher." }],
+        hilfe_liste: [gleich, { titel: "Kessel", hilfe: "Erzeuger." }, { titel: "Pufferspeicher", hilfe: "Speicher." }],
       },
     ],
   };

@@ -55,7 +55,7 @@ def _daten(panel, *teile) -> dict:
 
 def _text_zu(daten: dict, name: str) -> str:
     """Der Text, den der Hilfe-Reiter einem Feld gibt; leer, wenn er es nicht nennt."""
-    return next((e["text"] for e in daten["hilfe_liste"] if e["titel"] == name), "")
+    return next((e["hilfe"] for e in daten["hilfe_liste"] if e["titel"] == name), "")
 
 
 HEIZKREIS_BETRIEBSWAHL = entitaet("select.betriebswahl_hk", "Betriebswahl", "3/50")

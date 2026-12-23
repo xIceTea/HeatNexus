@@ -248,6 +248,7 @@ TEXTFELDER = frozenset(
         "hilfe",
         "hinweis",
         "beschriftung",
+        "suchwoerter",
     }
 )
 

@@ -290,6 +290,88 @@ HILFE_KARTEN = {
 }
 
 
+# Wörter, die jemand eintippt, der den Fachbegriff nicht kennt; der Reiter „Hilfe“ sucht auch darin.
+SUCHWOERTER: tuple[tuple[str, str], ...] = (
+    (
+        r"eco/comfort",
+        "wärmer, kälter, zu warm, zu kalt, heiß, Raum, Heizkörper, Fußbodenheizung, Party, Besuch, länger warm, früher kalt",
+    ),
+    (
+        r"^heizkreise$|behaglichkeit",
+        "wärmer, kälter, zu warm, zu kalt, heiß, Raum, Heizkörper, Fußbodenheizung",
+    ),
+    (
+        r"^betriebswahl( heizkreis)?$",
+        "Urlaub, Ferien, verreist, Sommer, Nacht, ausschalten, wärmer, kälter",
+    ),
+    (
+        r"^automatik$",
+        "sparen, Sonne, Solar, Sommer, Frühling",
+    ),
+    (
+        r"^zeitprogramm|^programm \d",
+        "Uhrzeit, Schaltzeiten, Nacht, Wochenende, früher, später",
+    ),
+    (
+        r"^warmwasser$|^ww\b",
+        "duschen, Dusche, baden, Boiler, Speicher, heißes Wasser",
+    ),
+    (
+        r"^brennstoff$|befüllgrad|warnlevel|vorratsbehälter",
+        "Pellets, Hackgut, Holz, nachfüllen, bestellen, Lieferung, leer, Verbrauch, Kosten",
+    ),
+    (
+        r"^wartung$|^pflege$|^restlaufzeiten$|laufzeit bis|(durchgeführt|erledigt)$",
+        "putzen, reinigen, sauber, Asche, entleeren, Service",
+    ),
+    (
+        r"kaminkehrer",
+        "Schornsteinfeger, Rauchfangkehrer, Abgasmessung",
+    ),
+    (
+        r"^meldungen$",
+        "Fehler, Störung, Alarm, Code, quittieren",
+    ),
+    (
+        r"^kessel$",
+        "ausschalten, einschalten",
+    ),
+    (
+        r"^betriebsphase$",
+        "Brenner, Flamme, Zündung, startet",
+    ),
+    (
+        r"^silentmode$",
+        "laut, leise, Geräusch, Lärm",
+    ),
+    (
+        r"^zählerstände$",
+        "Verbrauch, Energie, Statistik",
+    ),
+    (
+        r"^verlauf \(",
+        "Diagramm, Grafik, Kurve",
+    ),
+    (
+        r"^darstellung$",
+        "Farbe, dunkel, hell, Schrift",
+    ),
+    (
+        r"^anordnung$",
+        "Karte, verschieben, sortieren, ausblenden",
+    ),
+    (
+        r"^menüansicht$",
+        "Einstellung, Parameter, Service",
+    ),
+)
+
+
+def suchwoerter(name: str) -> str:
+    """Alltagswörter zu einer Erklärung; ohne passenden Eintrag leer."""
+    return next((w for m, w in SUCHWOERTER if re.search(m, name, re.IGNORECASE)), "")
+
+
 def hilfe(name: str, adresse: str | None = None) -> str:
     """Erklärung zu einem Datenpunkt – leer, wenn es keine gibt.
 
