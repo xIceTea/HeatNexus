@@ -123,7 +123,9 @@ Ascheaustragung.
 Die Karte **Brennstoff** zeigt den Vorrat im Lager, den Vorratsbehälter und den
 Brennstoff. Der Verbrauch steht bei den Zählerständen. Ein Tipp auf den Vorrat öffnet die Lieferungen, neueste zuerst, mit
 Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je Kalenderjahr,
-gesamt und je Einheit.
+gesamt und je Einheit. Das Datum „reicht etwa bis“ rechnet im
+Herbst den kommenden Winter mit ein. Von September bis April steht daneben, sobald
+genug Heiztage vorliegen, eine Spanne für kaltes und mildes Wetter.
 
 - **Lieferung eintragen:** hält eine Lieferung oder eine eigene Befüllung fest, mit
   Menge, auf Wunsch dem Rest davor, Preis, Lieferant und Liefertag. Führt das Lager
