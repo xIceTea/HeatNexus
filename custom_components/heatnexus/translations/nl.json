@@ -167,7 +167,6 @@
       },
       "allgemein": {
         "title": "Algemene instellingen",
-        "description": "Geldt voor alle regelaars van deze installatie.",
         "data": {
           "update_interval": "Pollinginterval",
           "dashboard": "Dashboard aanmaken",
@@ -437,6 +436,19 @@
     }
   },
   "selector": {
+    "einstellungen": {
+      "options": {
+        "umfang": "Omvang van de waarden"
+      }
+    },
+    "umfang": {
+      "options": {
+        "alltag": "Voor dagelijks gebruik",
+        "fachparameter": "Ook expertparameters",
+        "herstellerparameter": "Ook fabrikantparameters",
+        "individuell": "Eigen selectie"
+      }
+    },
     "levels": {
       "options": {
         "info": "Infoniveau (meetwaarden)",

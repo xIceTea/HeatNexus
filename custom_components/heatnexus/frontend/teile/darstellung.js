@@ -213,13 +213,10 @@ export const DarstellungMixin = (Basis) =>
       const ueberschrift = document.createElement("h3");
       ueberschrift.className = "dialog-titel";
       ueberschrift.textContent = this._t("Darstellung");
-      const hinweis = document.createElement("p");
-      hinweis.className = "dialog-text";
-      hinweis.textContent = this._t("Gilt für alle Reiter und das Schaubild, nur für dich.");
       const entwurf = {};
       const wert = (schluessel) => (schluessel in entwurf ? entwurf[schluessel] : this._stilGespeichert(schluessel));
       const vorschau = this._vorschaubildBauen(dialog, wert);
-      inhalt.append(ueberschrift, hinweis);
+      inhalt.append(ueberschrift);
       const geaendert = () =>
         mitFarbpaar(Object.keys(entwurf).filter((schluessel) => entwurf[schluessel] !== this._stilGespeichert(schluessel)));
 

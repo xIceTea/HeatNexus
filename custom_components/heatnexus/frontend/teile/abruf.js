@@ -46,9 +46,9 @@ const T_AUSFALL = t("Ausfall, Abruf über HTTP");
 const T_FAELLIG = t("Neustart fällig");
 const T_DRINGEND_KURZ = t("Neustart dringend");
 
-// Ziele in Home Assistant: die Reparaturen und der Eintrag unter „Geräte & Dienste“, von dort die Optionen.
 const REPARATUREN = "/config/repairs";
-const eintragSeite = (eintrag) => `/config/integrations/integration/heatnexus#config_entry=${encodeURIComponent(eintrag)}`;
+/** Der Eintrag unter „Geräte & Dienste“. */
+export const eintragSeite = (eintrag) => `/config/integrations/integration/heatnexus#config_entry=${encodeURIComponent(eintrag)}`;
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -140,12 +140,16 @@ export const AbrufMixin = (Basis) =>
         wert = abruf.laufzeit_tage ? this._tMit("Schongang, {tage} Tage", { tage: abruf.laufzeit_tage }) : this._t("Schongang");
       }
       const zeile = this._abrufZeile(this._t("Profil"), wert);
-      const eintrag = abruf.optionen && abruf.optionen.eintrag;
-      // Optionen ändern nur Administratoren; für alle anderen bliebe der Weg ohne Ziel.
+      const { eintrag, schritt } = abruf.optionen || {};
+      // Einstellungen ändern nur Administratoren; für alle anderen bliebe der Weg ohne Ziel.
       if (eintrag && this._abrufDarf()) {
-        const link = this._abrufLink(this._t("Ändern"), eintragSeite(eintrag));
-        link.setAttribute("aria-label", this._t("Profil in den Optionen ändern"));
-        zeile.appendChild(link);
+        const taste = knoten("button", "ab-link", this._t("Ändern"));
+        taste.type = "button";
+        taste.setAttribute("aria-label", this._t("Profil in den Einstellungen ändern"));
+        // „anlage_1“ nennt die zweite Steuerung des Eintrags.
+        const stelle = Number(String(schritt || "").split("_")[1]) || 0;
+        taste.addEventListener("click", () => this._einstellungenOeffnen({ eintrag, stelle, bereich: "abruf" }));
+        zeile.appendChild(taste);
       }
       return zeile;
     }
