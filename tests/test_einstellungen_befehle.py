@@ -514,7 +514,7 @@ async def test_die_adresse_aendern_geht_ueber_rest_ohne_das_passwort_zu_zeigen(
     start = {"handler": "heatnexus", "entry_id": eintrag.entry_id}
     beginn = await (await client.post(pfad, json=start)).json()
     schritt = f"{pfad}/{beginn['flow_id']}"
-    eingabe = {"anlage": HOST, "host": ZWEITER, "port": 80, "username": "Service"}
+    eingabe = {"anlage": HOST, "host": ZWEITER, "port": 80}
 
     falsch = await client.post(schritt, json={**eingabe, "port": 0})
     antwort = await client.post(schritt, json={**eingabe, "password": "ganz-neu"})

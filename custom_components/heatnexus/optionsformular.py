@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_USERNAME
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.selector import (
     EntitySelector,
@@ -49,7 +49,6 @@ from .const import (
     CONF_UPDATE_INTERVAL,
     CONF_VORLAGEN,
     CONF_ZUSATZWERTE,
-    DEFAULT_USERNAME,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
     PROFIL_SCHONGANG,
@@ -62,7 +61,6 @@ from .const import (
 )
 from .erkennungsstand import laufzeit_der_anlage
 from .formulare import (
-    benutzer_auswahl,
     gruppen_ableiten,
     level_schema,
     modbus_felder,
@@ -287,13 +285,6 @@ def system_schema(entry: ConfigEntry, host: str, abruf: dict, modbus: dict) -> v
             vol.Optional(CONF_IDS_ANPASSEN, default=False): bool,
         }
     ).extend(level_schema(je_anlage).schema)
-    schema = schema.extend(
-        {
-            vol.Required(
-                CONF_USERNAME, default=system.get(CONF_USERNAME) or DEFAULT_USERNAME
-            ): benutzer_auswahl()
-        }
-    )
     schema = schema.extend(
         {
             # Fremde Werte gehören nicht in die selbstgebauten Karten. Je
