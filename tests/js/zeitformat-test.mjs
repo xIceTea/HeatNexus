@@ -17,6 +17,10 @@ assert.equal(zeit.uhrzeitText(sieben, hass(), "nl"), "05:00");
 assert.equal(zeit.kalenderdatumText("2026-09-28", hass(), "en"), "09/28/2026");
 assert.equal(zeit.kalenderdatumText("2026-09-28", hass(), "nl"), "28-09-2026");
 assert.equal(zeit.zeitpunktText(sieben, hass(), new Date("2026-10-25T08:00:00Z"), "en"), "9/28/2026 05:00 AM");
+// Ohne Jahr gilt dieselbe Reihenfolge: „01.08.“ läse man auf Englisch als 8. Januar.
+assert.equal(zeit.kurzdatumText("2026-08-01", hass(), "de"), "01.08.");
+assert.equal(zeit.kurzdatumText("2026-08-01", hass(), "en"), "08/01");
+assert.equal(zeit.kurzdatumText("2026-08-01", hass({ date_format: "YMD" }), "nl"), "08-01");
 // Ohne Panelsprache wie bisher die von Home Assistant.
 assert.equal(zeit.kalenderdatumText("2026-09-28", hass()), "28.09.2026");
 

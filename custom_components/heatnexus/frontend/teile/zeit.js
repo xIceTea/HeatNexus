@@ -79,6 +79,12 @@ export function kalenderdatumText(tag, hass, sprache) {
   return datumZiffern(new Date(Date.UTC(jahr, monat - 1, wert)), hass, sprache, optionen, "UTC");
 }
 
+/** Ein Kalendertag „JJJJ-MM-TT“ ohne Jahr: „01.10.“, auf Englisch „10/01“. */
+export function kurzdatumText(tag, hass, sprache) {
+  const [jahr, monat, wert] = String(tag).slice(0, 10).split("-").map(Number);
+  return datumZiffern(new Date(Date.UTC(jahr, monat - 1, wert)), hass, sprache, { day: "2-digit", month: "2-digit" }, "UTC");
+}
+
 /**
  * Ein Kalendertag „JJJJ-MM-TT“ mit Monatsnamen, wie Home Assistant den Zustand eines Datums zeigt.
  * Wählt das Profil ein Datumsformat, stehen Ziffern in dessen Reihenfolge.
@@ -128,10 +134,9 @@ export function uhr24(datum, zone) {
   return `${String(stunde).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
-/** Datum „T.M." in einer Zone. */
-export function tagMonatIn(datum, zone) {
-  const { tag, monat } = zeitTeile(datum, zone);
-  return `${tag}.${monat}.`;
+/** Tag und Monat eines Zeitpunkts in einer Zone, in der Reihenfolge der Sprache: „29.9.“, auf Englisch „9/29“. */
+export function tagMonatIn(datum, zone, hass, sprache) {
+  return datumZiffern(new Date(datum), hass, sprache, { day: "numeric", month: "numeric" }, zone);
 }
 
 /** Eine Uhrzeit in der Sprache des Panels, mit Zeitformat (12/24 h) und Zeitzone aus dem Profil. */

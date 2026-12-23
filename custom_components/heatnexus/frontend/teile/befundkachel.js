@@ -32,11 +32,6 @@ function knoten(tag, klasse, text) {
   return el;
 }
 
-/** „2026-10-01“ wird „01.10.“ */
-export function kurzdatum(datum) {
-  return `${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
-}
-
 function tageZwischen(von, bis) {
   return Math.round((Date.parse(bis) - Date.parse(von)) / TAG_MS);
 }
@@ -313,7 +308,7 @@ export const BefundKachelMixin = (Basis) =>
       const teile = abschnitte(naechte);
       const stuecke = teile.map((teil) => {
         const wert = mittel(teil.werte);
-        const tag = teil.von === teil.bis ? kurzdatum(teil.von) : `${kurzdatum(teil.von)}–${kurzdatum(teil.bis)}`;
+        const tag = teil.von === teil.bis ? this._kurzdatum(teil.von) : `${this._kurzdatum(teil.von)}–${this._kurzdatum(teil.bis)}`;
         return {
           gewicht: 1,
           ton: NACHTTON[nachtlage(wert)],
@@ -325,7 +320,7 @@ export const BefundKachelMixin = (Basis) =>
     }
 
     _achseVonBis(reihe, mitte) {
-      return [[0, kurzdatum(reihe[0][0])], [50, this._t(mitte)], [100, kurzdatum(reihe[reihe.length - 1][0])]];
+      return [[0, this._kurzdatum(reihe[0][0])], [50, this._t(mitte)], [100, this._kurzdatum(reihe[reihe.length - 1][0])]];
     }
 
     /** Skala der Außentemperatur: links geheizt, der Strich ist die eingestellte Heizgrenze. */
@@ -413,7 +408,7 @@ export const BefundKachelMixin = (Basis) =>
       const tief = form.summe ? 0 : Math.min(...vorhanden);
       const hoch = Math.max(...vorhanden, tief + 1e-9);
       const stuecke = teile.map((teil) => {
-        const tag = teil.von === teil.bis ? kurzdatum(teil.von) : `${kurzdatum(teil.von)}–${kurzdatum(teil.bis)}`;
+        const tag = teil.von === teil.bis ? this._kurzdatum(teil.von) : `${this._kurzdatum(teil.von)}–${this._kurzdatum(teil.bis)}`;
         if (teil.wert === null) return { gewicht: 1, fehlt: true, text: "", tipp: this._tMit("{datum}: kein Wert", { datum: tag }) };
         const anteil = form.summe ? teil.wert / hoch : 0.15 + (0.85 * (teil.wert - tief)) / (hoch - tief);
         return {
@@ -436,9 +431,9 @@ export const BefundKachelMixin = (Basis) =>
       if (!a.zuletzt || !(a.datum || a.ueber_jahr)) return null;
       const heute = heuteServer(this._hass);
       const ende = a.datum || tagNach(heute, JAHR_TAGE);
-      const rest = a.datum ? this._tMit("fällig {datum}", { datum: kurzdatum(a.datum) }) : this._tMit("Rest {h}\u202fh", { h: this._befundZahl(a.rest_h) });
+      const rest = a.datum ? this._tMit("fällig {datum}", { datum: this._kurzdatum(a.datum) }) : this._tMit("Rest {h}\u202fh", { h: this._befundZahl(a.rest_h) });
       return this._fristSpur(a.zuletzt, ende, heute, b.status === "hinweis", {
-        anfang: this._tMit("erledigt {datum}", { datum: kurzdatum(a.zuletzt) }),
+        anfang: this._tMit("erledigt {datum}", { datum: this._kurzdatum(a.zuletzt) }),
         ende: rest,
         vergangen: this._tMit("seit {datum} vergangen", { datum: kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) }),
         offen: a.datum ? this._tMit("bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : rest,
@@ -451,8 +446,8 @@ export const BefundKachelMixin = (Basis) =>
       const letzte = (a.lieferungen || [])[0];
       if (!letzte || !a.datum) return null;
       return this._fristSpur(letzte.tag, a.datum, heuteServer(this._hass), b.status === "hinweis", {
-        anfang: this._tMit("Lieferung {datum}", { datum: kurzdatum(letzte.tag) }),
-        ende: this._tMit("reicht bis {datum}", { datum: kurzdatum(a.datum) }),
+        anfang: this._tMit("Lieferung {datum}", { datum: this._kurzdatum(letzte.tag) }),
+        ende: this._tMit("reicht bis {datum}", { datum: this._kurzdatum(a.datum) }),
         vergangen: this._tMit("seit {datum} verbraucht", { datum: kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) }),
         offen: this._tMit("reicht bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }),
       });
