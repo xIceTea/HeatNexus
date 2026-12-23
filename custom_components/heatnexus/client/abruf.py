@@ -1257,6 +1257,7 @@ class AbrufMixin:
             await self.async_init()
 
         poll_begonnen = time.monotonic()
+        rest_vorher = self._rest_zaehler()
         self._ungelesen = 0
         ende = poll_begonnen + budget if budget else None
         # Der Zähler rückt zu Beginn weiter; ein abgebrochener Durchlauf stünde
@@ -1293,7 +1294,7 @@ class AbrufMixin:
         # bleibt stehen, und die Adresse ist im nächsten Durchlauf wieder
         # fällig – unabhängig von ihrer Poll-Klasse.
         misslungen, anzahl = await self._lese_faellige(faellig, ende)
-        self._ausfall_pruefen(misslungen, anzahl)
+        self._ausfall_pruefen(misslungen, anzahl, rest_vorher)
         # Erst jetzt gebildet: Eine Störung kann während des Lesens zurückgesetzt worden sein.
         meldungen = dict(self._letzte_meldungen) if self.meldungen_gelesen else {}
         status, stoerspeicher = self.stromtarif_ueberdecken(
@@ -1320,7 +1321,22 @@ class AbrufMixin:
             "systemzeit": systemzeit,
         }
 
-    def _ausfall_pruefen(self, misslungen: set[str], gelesen: int) -> None:
+    def _rest_zaehler(self) -> tuple[int, int]:
+        """Alle REST-Anfragen und die davon ohne brauchbare Antwort."""
+        return self.request_count, self.request_errors + sum(self.fehlantworten.values())
+
+    def _rest_ausfall_pruefen(self, vorher: tuple[int, int]) -> None:
+        """Ohne eine einzige REST-Antwort ist der Durchlauf gescheitert, auch wenn Modbus Werte liefert.
+
+        Meldungen, Störspeicher und Werte ohne Register stünden sonst unbemerkt still.
+        """
+        anfragen, fehler = (n - v for n, v in zip(self._rest_zaehler(), vorher, strict=True))
+        if anfragen and fehler >= anfragen:
+            raise mit_text(CannotConnect, "werte_nicht_lesbar", anlage=self.host)
+
+    def _ausfall_pruefen(
+        self, misslungen: set[str], gelesen: int, rest_vorher: tuple[int, int]
+    ) -> None:
         """Scheitert jede Lesung, ist der Durchlauf gescheitert; ein Teilausfall meldet sich einmal.
 
         Den Totalausfall behandelt der Coordinator: Abstand, Reparatureintrag, Verfügbarkeit.
@@ -1329,6 +1345,7 @@ class AbrufMixin:
             raise self._letzter_lesefehler or mit_text(
                 CannotConnect, "werte_nicht_lesbar", anlage=self.host
             )
+        self._rest_ausfall_pruefen(rest_vorher)
         if not misslungen:
             self._teilausfall_gemeldet = False
             return

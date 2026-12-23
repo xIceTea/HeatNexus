@@ -89,6 +89,28 @@ bilanz.sofortAusSpeicher = !!zweite.shadowRoot.querySelector("img");
 freigeben(anlagen);
 await zweite._laden;
 
+// Scheitert der erste Abruf, bleibt das gemerkte Bild stehen, und nach einer Pause fragt die Karte neu.
+const gestoert = new Klasse();
+gestoert.setConfig({ farbsatz: "petrol" });
+let kartenabrufe = 0;
+const kartenWS = async ({ type }) => {
+  if (type !== "heatnexus/schaubild") return {};
+  kartenabrufe += 1;
+  if (kartenabrufe === 1) throw new Error("nicht bereit");
+  return anlagen;
+};
+const kartenHass = () => ({ states: {}, themes: { darkMode: true }, callWS: kartenWS });
+gestoert.hass = kartenHass();
+await gestoert._laden;
+bilanz.bildNachFehler = !!gestoert.shadowRoot.querySelector("img");
+gestoert.hass = kartenHass();
+bilanz.karteSofortNeu = kartenabrufe;
+Date.now = () => uhr() + 11000;
+gestoert.hass = kartenHass();
+await gestoert._laden;
+Date.now = uhr;
+bilanz.karteNachgeholt = [kartenabrufe, gestoert._abrufFehler];
+
 const bild = karte.shadowRoot.querySelector("img");
 bilanz.bildVorhanden = !!bild;
 // Die Plaketten der Übersicht hängt das Panel an; die Karte zeigt nur das Bild.
@@ -296,6 +318,20 @@ editor.setConfig({
 editor._verschieben(1, 0);
 bilanz.umsortiert = editor._config.zusatzwerte.map((e) => (typeof e === "string" ? e : e.entity));
 bilanz.umsortiertName = editor._config.zusatzwerte[0].name;
+// Eine andere Einstellung lässt die Mischung aus Anlagenwerten und eigenen Sensoren stehen.
+const gemischt = (config, aendern = {}) => {
+  editor.setConfig({ anlage: anlagen[0].id, ...config });
+  editor._hauptGeaendert({ ...editor._daten(), schrift: "gross", ...aendern });
+  return editor._config.zusatzwerte.map((e) => e.entity || e);
+};
+const mischung = { zusatzwerte: ["sensor.fremd", "sensor.kessel", "sensor.leistung"] };
+bilanz.mischungBleibt = gemischt(mischung);
+bilanz.mischungSortiert = gemischt(mischung, { zusatzwerte: ["sensor.leistung", "sensor.kessel"] });
+bilanz.mischungErgaenzt = gemischt(mischung, { zusatzwerte: ["sensor.kessel"], weitere: ["sensor.fremd", "sensor.neu"] });
+// Eine neue Karte zeigt die erste Anlage; das Formular ändert daran nichts.
+editor.setConfig({});
+bilanz.neueKarteAnlage = editor._daten().anlage === anlagen[0].id;
+editor.setConfig({ zusatzwerte: ["sensor.kessel", "sensor.leistung"] });
 // Die Überschrift „Anordnung“ steht nur über gewählten Werten.
 bilanz.listeMitWerten = editor._liste().children.map((kind) => String(kind.textContent || "").trim());
 editor.setConfig({ anlage: anlagen[0].id });

@@ -308,6 +308,11 @@ export const VerlaufMixin = (Basis) =>
 
   async _verlaufNeuLaden(platz, gewaehlt) {
     platz.dataset.entities = JSON.stringify([...gewaehlt]);
+    // Home Assistant zeichnet ohne Linie eine Fehlerkarte; der Hinweis steht schon bei den Chips.
+    if (!gewaehlt.size) {
+      this._verlaufskarteTauschen(platz, null);
+      return;
+    }
     const helfer = await kartenhelfer();
     if (!helfer) return;
     const karte = helfer.createCardElement({
@@ -317,10 +322,14 @@ export const VerlaufMixin = (Basis) =>
     });
     karte.dataset.sprache = platz.dataset.sprache || "";
     karte.hass = this._kartenHass(karte);
-    platz.replaceChildren(karte);
-    const alt = this._verlaufskarten.findIndex((k) => k.parentElement === platz);
-    if (alt >= 0) this._verlaufskarten[alt] = karte;
-    else this._verlaufskarten.push(karte);
+    this._verlaufskarteTauschen(platz, karte);
+  }
+
+  /** Die Karte eines Platzes ersetzen; die alte bekommt danach keine Werte mehr. */
+  _verlaufskarteTauschen(platz, karte) {
+    this._verlaufskarten = this._verlaufskarten.filter((alt) => alt.parentElement !== platz);
+    platz.replaceChildren(...(karte ? [karte] : []));
+    if (karte) this._verlaufskarten.push(karte);
   }
 
   _verlaufReiter(anlage) {
@@ -340,7 +349,9 @@ export const VerlaufMixin = (Basis) =>
   async _verlaufKarteLaden() {
     // `data-karte` trägt eine fertige Kartenkonfiguration (Hybridmanager),
     // `data-verlauf` den Verlauf mit wählbaren Linien.
-    const plaetze = this.shadowRoot.querySelectorAll("[data-verlauf], [data-karte]");
+    const plaetze = [...this.shadowRoot.querySelectorAll("[data-verlauf], [data-karte]")].filter(
+      (platz) => platz.dataset.karte || JSON.parse(platz.dataset.entities).length
+    );
     if (!plaetze.length) return;
     const helfer = await kartenhelfer();
     if (!helfer) return;

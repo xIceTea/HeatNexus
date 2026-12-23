@@ -151,8 +151,15 @@ const BESCHRIFTUNG = {
   name_unten: "Beschriftung unten",
 };
 
-function formular(schema) {
-  return { schema, computeLabel: (feld) => BESCHRIFTUNG[feld.name] };
+/** Übersetzt in die Sprache des Panels. Das Formular entsteht ohne Karte, deshalb kommt `hass` vom Wurzelelement. */
+async function uebersetzer() {
+  const { hass } = document.querySelector("home-assistant") || {};
+  const texte = (hass && (await hass.callWS({ type: "heatnexus/texte" }).catch(() => null))) || {};
+  return (text) => texte[text] || text;
+}
+
+function formular(schema, t) {
+  return { schema, computeLabel: (feld) => t(BESCHRIFTUNG[feld.name]) };
 }
 
 class Grundkarte extends HTMLElement {
@@ -233,7 +240,8 @@ class Grundkarte extends HTMLElement {
 
 /** Große Zahl rechts, Gerät, Zustand und Nebenwerte links. */
 class HeatNexusLeitwert extends Grundkarte {
-  static getConfigForm() {
+  static async getConfigForm() {
+    const t = await uebersetzer();
     return formular([
       { name: "ueberschrift", selector: { text: {} } },
       { name: "zustand", selector: { entity: {} } },
@@ -242,7 +250,7 @@ class HeatNexusLeitwert extends Grundkarte {
       { name: "neben", selector: ZEILEN },
       { name: "aktiv", selector: { text: { multiple: true } } },
       { name: "akzent", selector: { text: {} } },
-    ]);
+    ], t);
   }
 
   static getStubConfig() {
@@ -279,11 +287,12 @@ class HeatNexusLeitwert extends Grundkarte {
 
 /** Raster aus Beschriftung und Wert; ein Tipp öffnet den Verlauf. */
 class HeatNexusKennwerte extends Grundkarte {
-  static getConfigForm() {
+  static async getConfigForm() {
+    const t = await uebersetzer();
     const zeile = {
       ...ZEILE,
       warnung_unter: { selector: { number: { mode: "box" } } },
-      art: { selector: { select: { options: [{ value: "schalter", label: "Schalter" }] } } },
+      art: { selector: { select: { options: [{ value: "schalter", label: t("Schalter") }] } } },
       an: { selector: { text: {} } },
       aus: { selector: { text: {} } },
     };
@@ -291,7 +300,7 @@ class HeatNexusKennwerte extends Grundkarte {
       { name: "titel", selector: { text: {} } },
       { name: "spalten", selector: { number: { min: 1, max: SPALTEN_MAX, mode: "box" } } },
       { name: "werte", selector: { object: { multiple: true, label_field: "name", fields: zeile } } },
-    ]);
+    ], t);
   }
 
   static getStubConfig() {
@@ -342,7 +351,8 @@ class HeatNexusKennwerte extends Grundkarte {
 
 /** Puffersäule: Farbe oben und unten nach Temperatur, daneben die Werte. */
 class HeatNexusPuffer extends Grundkarte {
-  static getConfigForm() {
+  static async getConfigForm() {
+    const t = await uebersetzer();
     return formular([
       { name: "titel", selector: { text: {} } },
       { name: "oben", selector: { entity: {} } },
@@ -352,7 +362,7 @@ class HeatNexusPuffer extends Grundkarte {
       { name: "unten", selector: { entity: {} } },
       { name: "name_unten", selector: { text: {} } },
       { name: "neben", selector: ZEILEN },
-    ]);
+    ], t);
   }
 
   static getStubConfig() {

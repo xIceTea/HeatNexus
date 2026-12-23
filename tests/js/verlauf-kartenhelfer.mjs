@@ -52,7 +52,16 @@ if (JSON.stringify(karte.konfig.entities) !== '["sensor.kessel"]') throw new Err
 faelle.push("ohne Dashboard: Kartenhelfer nachgeladen, Verlaufskarte gebaut");
 
 await element._verlaufNeuLaden(platz, new Set(["sensor.puffer"]));
+if (element._verlaufskarten.length !== 1) throw new Error("Die ersetzte Karte blieb in der Liste");
 if (geladen.length !== 1) throw new Error("Dashboard-Modul doppelt geladen");
 faelle.push("zweiter Aufruf: Kartenhelfer stehen schon bereit");
+
+await element._verlaufNeuLaden(platz, new Set());
+if (platz.children.length || element._verlaufskarten.length) throw new Error("Ohne Linie blieb eine Verlaufskarte");
+platz.dataset.verlauf = "1";
+element.shadowRoot.appendChild(platz);
+await element._verlaufKarteLaden();
+if (platz.children.length) throw new Error("Ohne Linie entstand beim Aufbau eine Verlaufskarte");
+faelle.push("ohne Linie: keine Verlaufskarte");
 
 console.log(JSON.stringify({ faelle }));
