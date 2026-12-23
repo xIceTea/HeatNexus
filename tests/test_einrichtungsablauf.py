@@ -1113,6 +1113,17 @@ async def test_die_oberflaeche_bleibt_solange_ein_eintrag_sie_will(hass, zuerst,
     assert url in hass.data.get(DATA_PANELS, {})
 
 
+async def test_das_zahnrad_oeffnet_das_panel(hass):
+    """Home Assistant führt vom Eintrag zu dem Panel, das seine Domain nennt."""
+    from homeassistant.components.frontend import DATA_PANELS
+
+    from custom_components.heatnexus.const import DOMAIN, PANEL_URL
+
+    await _einrichten(hass, _eintrag_mit_wahl(hass, ALT, KENNUNG, {"panel": True}))
+
+    assert hass.data[DATA_PANELS][PANEL_URL].config_panel_domain == DOMAIN
+
+
 async def test_ein_neuer_eintrag_bringt_das_panel_mit(hass):
     """Hilfetexte und Reparaturen verweisen auf den Reiter „Wartung“ im Panel."""
     from custom_components.heatnexus.const import CONF_PANEL

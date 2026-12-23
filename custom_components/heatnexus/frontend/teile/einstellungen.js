@@ -51,6 +51,14 @@ export const EinstellungenMixin = (Basis) =>
       this._esBlaettern(ziel);
     }
 
+    /** Das Zahnrad in Home Assistant führt mit `?config_entry=` hierher. Der Zusatz entfällt, sonst öffnete Neuladen die Seite wieder. */
+    _zahnradFolgen() {
+      const { pathname, search } = window.location;
+      if (!new URLSearchParams(search).has("config_entry")) return;
+      window.history.replaceState(window.history.state, "", pathname);
+      if (this._abrufDarf() && !this._es) this._es = this._esNeu();
+    }
+
     /** Zu einer Steuerung, einem Bereich oder zurück zur Liste; die neue Ansicht beginnt oben. */
     _esBlaettern(ziel, fokus = null) {
       this._es.ziel = ziel;

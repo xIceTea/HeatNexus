@@ -75,8 +75,8 @@ Detail mit den Tasten, die für den Eintrag gelten.
 | Störung am Kessel zurücksetzen | Die Störung liegt an, und die Option ist eingeschaltet. | Steuerungen ab Fassung 2 heben damit die Störung am Kessel auf, wie mit der Taste „Zurücksetzen“ an ihrem Bediengerät. |
 
 Das Zurücksetzen am Kessel ist ab Werk ausgeschaltet. Die Option „Störungen am Kessel
-zurücksetzen erlauben“ steht unter Einstellungen → Geräte & Dienste → HeatNexus
-→ Optionen → Allgemein. Sie gilt für die ganze Anlage und bleibt über Updates
+zurücksetzen erlauben“ steht in den
+[Einstellungen](#einstellungen-im-panel) unter „Oberfläche“. Sie gilt für die ganze Anlage und bleibt über Updates
 erhalten. Zurücksetzen sollte nur, wer die Ursache kennt und behoben hat. Jede
 Aktion steht mit dem auslösenden Benutzer im Logbuch.
 

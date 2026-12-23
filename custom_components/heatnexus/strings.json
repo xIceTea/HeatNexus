@@ -86,7 +86,7 @@
           },
           "modbus_weiterleitung": {
             "name": "Modbus TCP",
-            "description": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the options, enter the port that the router forwards for Modbus TCP."
+            "description": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the settings, enter the port that the router forwards for Modbus TCP."
           },
           "abruf": {
             "name": "Polling",
@@ -260,7 +260,7 @@
           "modbus_server_aus_ohne_register": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP and then choose “Initialise register mapping” once. HeatNexus detects this within an hour.",
           "modbus_ohne_register": "Modbus TCP is switched on but has no registers yet. On the InfoWIN Touch, choose “Initialise register mapping” once under Basic settings → Modbus TCP. The Touch then reassigns all registers. Other devices that already read via Modbus must be set up again afterwards. HeatNexus detects the registers within an hour.",
           "modbus_port_zu": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port in the options.",
-          "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the options, enter the port that the router forwards for Modbus TCP.",
+          "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the settings, enter the port that the router forwards for Modbus TCP.",
           "modbus_port": "Leave empty to use the port reported by the InfoWIN Touch. You only need your own port if a router forwards it.",
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Custom”, pressing OK opens a second step listing the individual values.",
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
@@ -330,7 +330,7 @@
           "modbus_server_aus_ohne_register": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP and then choose “Initialise register mapping” once. HeatNexus detects this within an hour.",
           "modbus_ohne_register": "Modbus TCP is switched on but has no registers yet. On the InfoWIN Touch, choose “Initialise register mapping” once under Basic settings → Modbus TCP. The Touch then reassigns all registers. Other devices that already read via Modbus must be set up again afterwards. HeatNexus detects the registers within an hour.",
           "modbus_port_zu": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port in the options.",
-          "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the options, enter the port that the router forwards for Modbus TCP.",
+          "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the settings, enter the port that the router forwards for Modbus TCP.",
           "modbus_port": "Leave empty to use the port reported by the InfoWIN Touch. You only need your own port if a router forwards it.",
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Custom”, pressing OK opens a second step listing the individual values.",
           "marken": "Each selected label becomes its own card in the overview. Anyone who does not need one hides it there. What someone sees in a card depends on their permissions in Home Assistant.",
@@ -1085,7 +1085,7 @@
     },
     "verbindung_ueberlastet": {
       "title": "{anlage}: controller overloaded",
-      "description": "The controller of **{anlage}** no longer answers all requests within the polling interval. The response time was recently {median} ms.\n\nIncrease the polling interval in the HeatNexus options. Also check whether a second program polls the same controller. This notice disappears once all values arrive again."
+      "description": "The controller of **{anlage}** no longer answers all requests within the polling interval. The response time was recently {median} ms.\n\nIncrease the polling interval in the HeatNexus settings. Also check whether a second program polls the same controller. This notice disappears once all values arrive again."
     },
     "verbindung_gestoert": {
       "title": "{anlage}: connection to controller disrupted",
@@ -1563,7 +1563,7 @@
     },
     "stoerung_zuruecksetzen": {
       "name": "Reset fault at the boiler",
-      "description": "Resets a present fault at the boiler. Controllers from version 2 clear it with this. “Allow resetting faults at the boiler” must be switched on in the options.",
+      "description": "Resets a present fault at the boiler. Controllers from version 2 clear it with this. “Allow resetting faults at the boiler” must be switched on in the settings.",
       "fields": {
         "eintrag": {
           "name": "Entry",

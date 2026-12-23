@@ -44,6 +44,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Administratoren ändern Optionen direkt im Panel, im Menü unter „Einstellungen“.
 - Unter „Einstellungen“ lassen sich Adresse und Passwort ändern, Steuerungen hinzufügen und entfernen.
 - Wärmequellen wie Solar oder Ofen lassen sich auf der Seite „Einstellungen“ verwalten.
+- Das Zahnrad am Eintrag in Home Assistant öffnet die Seite „Einstellungen“ im Panel.
 - Nach der Einrichtung fragt die Karte „Erster Start“ nach Umfang der Werte und Abruf.
 - Ein gelber Punkt zeigt Administratoren neue Einstellungen, bis sie zu sehen waren.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
