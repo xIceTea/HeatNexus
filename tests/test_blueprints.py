@@ -587,3 +587,18 @@ def test_die_vorlage_kennt_jeden_frueheren_text(wert):
     vorrat = yaml.load(VORRAT.read_text(encoding="utf-8"), Loader=_Lader)
     frueher = {t.strip() for texte in vorrat["variables"]["fruehere_texte"].values() for t in texte}
     assert {t.strip() for t in _vorrat_texte(wert)} <= frueher
+
+
+@pytest.mark.parametrize("wert", ["0", "3", "4", "9", "10"])
+def test_die_betriebsdauer_kennt_den_stillstand_in_jeder_sprache(wert):
+    """Der Zustand von `2/1` Betriebsphase ist ein Text in der Sprache der Anlage."""
+    import json
+
+    wurzel = VORLAGEN.parent.parent.parent
+    daten = json.loads((wurzel / "device_db.json").read_text(encoding="utf-8"))
+    vorlage = yaml.load(
+        (VORLAGEN / "betriebsdauer.yaml").read_text(encoding="utf-8"), Loader=_Lader
+    )
+    vorgabe = vorlage["blueprint"]["input"]["ruhezustaende"]["default"]
+    tabellen = [daten["enums"], *(s["enums"] for s in daten["sprachen"].values())]
+    assert [t["2/1"][wert] for t in tabellen if t["2/1"][wert] not in vorgabe] == []

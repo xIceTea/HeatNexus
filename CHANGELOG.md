@@ -149,6 +149,7 @@ wenn dort Vorabversionen zugelassen sind.
 **Blueprints**
 - „Störung melden“ gibt keine Entwarnung, wenn nur die Verbindung zur Anlage abreißt.
 - „Heizkreis bei Abwesenheit absenken“ stellt auch nach einem Verbindungsausfall wieder zurück.
+- „Betriebsdauer erfassen“ erkennt den Stillstand auch auf Englisch und Niederländisch.
 
 **Diagnose**
 - Der Diagnose-Export nennt keine Personen aus der Automatik mehr.
