@@ -456,9 +456,19 @@ def test_ohne_erklaerungen_bleibt_kein_fragezeichen(panel):
         [entitaet("select.p", "Betriebswahl", adresse="20/15", schluessel="buffer_mode_selection")],
     )
     pumpe = teil("WP", 31, [entitaet("select.sm", "Silentmode", adresse="50/11")])
-    daten = panel.anlage_daten(anlage(puffer, pumpe))
+    wasser = teil(
+        "Warmwasser",
+        2,
+        [
+            entitaet("sensor.ww", "Warmwasser Ist-Temperatur", adresse="0/4"),
+            entitaet("select.ww", "Betriebswahl", adresse="58/38"),
+        ],
+    )
+    daten = panel.anlage_daten(anlage(puffer, pumpe, wasser))
+    assert daten["steuerung"]["warmwasser"]["betriebswahl_hilfe"]
     panel._ohne_hilfe(daten)
     steuerung = daten["steuerung"]
+    assert "betriebswahl_hilfe" not in steuerung["warmwasser"]
     assert "betriebswahl_hilfe" not in steuerung["puffer"][0]
     assert "silentmode_hilfe" not in steuerung["waermepumpen"][0]
 
