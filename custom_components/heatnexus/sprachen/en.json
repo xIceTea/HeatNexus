@@ -2311,7 +2311,7 @@
   "Eine Seite": "One page",
   "Erster Start": "First start",
   "Welche Werte brauchst du?": "Which values do you need?",
-  "Wie lange bis zum nächsten Neustart?": "How long until the next restart?",
+  "Wie oft soll HeatNexus abfragen?": "How often should HeatNexus poll?",
   "{name} (empfohlen)": "{name} (recommended)",
   "Später": "Later",
   "So übernehmen": "Apply",

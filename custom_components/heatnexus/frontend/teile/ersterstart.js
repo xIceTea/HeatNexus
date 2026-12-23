@@ -15,7 +15,7 @@ const ABRUF = "abruf";
 const EMPFOHLEN = "alltag";
 const FRAGE = {
   [UMFANG]: t("Welche Werte brauchst du?"),
-  [ABRUF]: t("Wie lange bis zum nächsten Neustart?"),
+  [ABRUF]: t("Wie oft soll HeatNexus abfragen?"),
 };
 // Kürzer als eine Woche steht der Neustart zu oft an, länger als 60 Tage altern die Werte unnötig.
 const TAGE_ZUR_WAHL = ["60", "30", "7"];
