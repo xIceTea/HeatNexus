@@ -2397,5 +2397,18 @@
   "Günstigste Stunde heute": "Cheapest hour today",
   "Preise für morgen fehlen noch": "Prices for tomorrow are not available yet",
   "jetzt bis {ende}": "now until {ende}",
-  "{von} bis {bis}": "{von} to {bis}"
+  "{von} bis {bis}": "{von} to {bis}",
+  "Heizkosten": "Heating costs",
+  "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet.": "Heat and costs per heat generator, each kWh at the price of its time. Counting starts on the day the electricity price was entered. “Estimated” means: the electricity is calculated from heat quantity and COP.",
+  "Monat": "Month",
+  "Jahr": "Year",
+  "Pellets": "Pellets",
+  "Hackgut": "Wood chips",
+  "Scheitholz": "Logs",
+  "Heizen und Kühlen": "Heating and cooling",
+  "{kwh} kWh Wärme": "{kwh} kWh heat",
+  "{kwh} kWh Wärme zu {preis} ct": "{kwh} kWh heat at {preis} ct",
+  "geschätzt": "estimated",
+  "Die Steuerung rechnet mit {steuerung} je Tonne Pellets, die letzte Lieferung kostete {lieferung}.": "The controller uses {steuerung} per tonne of pellets; the last delivery cost {lieferung}.",
+  "{brennstoff}: Für die Kosten fehlt der Preis. Trage ihn unter „Wartung“ bei der letzten Lieferung ein.": "{brennstoff}: The price for the costs is missing. Enter it with the last delivery under “Maintenance”."
 }

@@ -88,6 +88,7 @@ export const BefundFensterMixin = (Basis) =>
         teile.push(ort);
       }
       if (b.art === "strompreis") return [...teile, this._spInhalt(b), this._befundDetailleiste(stelle)];
+      if (b.art === "heizkosten") return [...teile, this._hkInhalt(b), this._befundDetailleiste(stelle)];
       teile.push(this._befundDetailkopf(b));
       const spur = this._befundLeer(b) ? this._spurLaeufe(b) : this._befundSpur(b);
       if (spur) {

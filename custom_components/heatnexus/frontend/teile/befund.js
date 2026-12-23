@@ -71,6 +71,7 @@ const TITEL = {
   wp_eheizung: "E-Heizung in 24 Stunden",
   pufferlage: "Abstand zur Anforderung",
   strompreis: "Strompreis",
+  heizkosten: "Heizkosten",
 };
 
 const HILFE_ABGAS =
@@ -255,6 +256,7 @@ export const BefundMixin = (Basis) =>
 
     _befundHilfe(b) {
       if (b.art === "strompreis") return this._spHilfe(b);
+      if (b.art === "heizkosten") return this._hkHilfe();
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
       const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
       const einstellungen = (b.vergleich || {}).einstellungen || [];

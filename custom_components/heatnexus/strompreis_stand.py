@@ -230,10 +230,10 @@ def stand(
     return ergebnis
 
 
-def abschnitt(ergebnis: Mapping[str, Any]) -> dict[str, Any]:
+def befund(ergebnis: Mapping[str, Any]) -> dict[str, Any]:
     """Der Stand als Kennwert der Auswertung, damit ihn „Im Blick“ anheften kann."""
     preis = ergebnis["jetzt"]
-    befund = {
+    return {
         "art": ART,
         "status": "unauffaellig" if preis is not None else "braucht_daten",
         "wert": preis,
@@ -242,4 +242,8 @@ def abschnitt(ergebnis: Mapping[str, Any]) -> dict[str, Any]:
         "angaben": dict(ergebnis),
         "grund": None if preis is not None else "preis",
     }
-    return {"art": KENNUNG, "kennung": KENNUNG, "titel": "", "befunde": [befund]}
+
+
+def abschnitt(befunde: list[dict[str, Any]]) -> dict[str, Any]:
+    """Der Abschnitt „Strom“ mit Preis und Heizkosten."""
+    return {"art": KENNUNG, "kennung": KENNUNG, "titel": "", "befunde": befunde}

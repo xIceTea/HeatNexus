@@ -11,7 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .. import strompreis_stand
+from .. import strompreis, strompreis_stand
 from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
 from ..rechte import darf_lesen
@@ -20,6 +20,7 @@ from . import (
     aenderungen,
     entitaetskennung,
     haus,
+    heizkostenlauf,
     meldungszahl,
     pflege,
     pflegelauf,
@@ -159,17 +160,17 @@ def _wartung_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, A
         hinweis["geraet"] = geraetename(hass, geraet, entry_id, rueckfall)
 
 
-def _strompreis_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any]) -> None:
-    """Der Abschnitt „Strom“; ohne eingetragenen Strompreis fehlt er."""
-    preis = strompreis_stand.stand(
-        hass,
-        sammler.entry.options or {},
-        sammler.coordinator,
-        sammler.archiv.wp_tage,
-        dt_util.utcnow(),
-    )
-    if preis is not None:
-        stand["abschnitte"].append(strompreis_stand.abschnitt(preis))
+def _strom_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any]) -> None:
+    """Der Abschnitt „Strom“ mit Preis und Heizkosten; ohne eingetragenen Strompreis fehlt er."""
+    optionen, c = sammler.entry.options or {}, sammler.coordinator
+    if not strompreis.eingetragen(optionen) or strompreis_stand.anlage_von(c) is None:
+        return
+    preis = strompreis_stand.stand(hass, optionen, c, sammler.archiv.wp_tage, dt_util.utcnow())
+    mit_zaehler = sammler.stromzaehler() is not None
+    kosten = heizkostenlauf.befund(c, sammler.archiv, mit_zaehler, dt_util.now().date())
+    befunde = [strompreis_stand.befund(preis)] if preis is not None else []
+    if befunde := befunde + ([kosten] if kosten is not None else []):
+        stand["abschnitte"].append(strompreis_stand.abschnitt(befunde))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/befund"})
@@ -182,7 +183,7 @@ async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
             continue
         stand = sammler.stand()
         stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
-        _strompreis_einsetzen(hass, sammler, stand)
+        _strom_einsetzen(hass, sammler, stand)
         _entitaeten_einsetzen(hass, sammler, stand)
         _aenderungen_einsetzen(hass, sammler, stand)
         _wartung_einsetzen(hass, sammler, stand)

@@ -135,6 +135,7 @@ export const BefundKachelMixin = (Basis) =>
       if (a.gereinigt_am) return kalenderdatumText(a.gereinigt_am, this._hass, this._panelSprache());
       if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)}\u202f${a.einheit || ""}`.trim();
       if (b.art.startsWith("pflege_")) return this._befundFrist(b);
+      if (b.art === "heizkosten") return this._hkEuro(b.wert);
       const zahl = this._befundZahl(b.wert);
       const plus = ["naechte", "abgas", "abgasverlust", "starts", "arbeitszahl"].includes(b.art) && b.wert > 0 ? "+" : "";
       return `${plus}${zahl}\u202f${b.einheit || ""}`.trim();
@@ -199,8 +200,8 @@ export const BefundKachelMixin = (Basis) =>
       punkt.setAttribute("role", "img");
       punkt.setAttribute("aria-label", this._befundStandText(leer ? "offen" : b.status));
       kopf.append(knoten("span", "befund-kachelname", name || this._befundTitel(b)));
-      // Ein Preis ist weder auffällig noch unauffällig.
-      if (b.art !== "strompreis") kopf.appendChild(punkt);
+      // Preis und Kosten sind weder auffällig noch unauffällig.
+      if (!["strompreis", "heizkosten"].includes(b.art)) kopf.appendChild(punkt);
       kachel.appendChild(kopf);
       if (leer) {
         kachel.appendChild(knoten("span", "befund-kachelgrund", this._befundGrundKurz(b)));
@@ -208,6 +209,7 @@ export const BefundKachelMixin = (Basis) =>
         const zeile = knoten("span", "befund-kachelzeile");
         zeile.appendChild(knoten("span", "befund-kachelzahl", this._befundKachelwert(b)));
         if (b.art === "laufzeit") zeile.appendChild(knoten("span", "befund-kachelstufe", this._laufbeisatz(b, breit)));
+        if (b.art === "heizkosten") zeile.appendChild(knoten("span", "befund-kachelstufe", this._t("heute")));
         const preisstufe = b.art === "strompreis" && this._spJetzt(b.angaben);
         if (preisstufe) zeile.appendChild(knoten("span", "befund-kachelstufe", this._t(preisstufe[1])));
         const rest = this._pflegerest(b);
