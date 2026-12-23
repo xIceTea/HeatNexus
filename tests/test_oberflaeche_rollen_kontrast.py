@@ -174,6 +174,22 @@ def test_aus_haelt_auf_karte_grund_und_flaeche(stand):
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
 
 
+@pytest.mark.parametrize("teil", [".t", ".raum"])
+def test_die_vorhersage_im_tagesverlauf_bleibt_lesbar(stand, teil):
+    regeln = _regeln(stand["grund"] + stand["stil"])
+    stunde = {
+        **regeln[f".automatik-stunde {teil}"],
+        **regeln.get(f".automatik-stunde.plan {teil}", {}),
+    }
+    assert "opacity" not in stunde, "Deckkraft senkt den Kontrast unter den der Rolle"
+    paare = []
+    for name, umgebung in _umgebungen(stand).items():
+        for wo, unter in _unterlagen(umgebung):
+            schrift = _deckend(umgebung, stunde["color"], unter)
+            paare.append((f"{name} {wo}", _kontrast(schrift, unter)))
+    assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
+
+
 def test_der_rand_von_gewaehlt_hebt_sich_von_jeder_nachbarflaeche_ab(stand):
     """WCAG 1.4.11: Der Zustand „gewählt“ hält 3:1 gegen Karte, Grund, Fläche, den eigenen Hauch und „gilt“."""
     paare = []
