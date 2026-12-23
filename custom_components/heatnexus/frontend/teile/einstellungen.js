@@ -219,6 +219,7 @@ export const EinstellungenMixin = (Basis) =>
       else if (haus) koerper.appendChild(this._esListenkarte(haus.bereiche.map((bereich) => this._esBereichszeile(bereich))));
       else if (liste) koerper.append(...this._esListe(gruppen));
       else gruppen.forEach((gruppe) => koerper.append(...this._esGruppe(gruppe, schluessel)));
+      if (!offen && !haus) koerper.append(...this._fassungskarte());
       const titel = haus ? haus.name : this._t(offen ? TITEL[offen.bereich] : "Einstellungen");
       seite.append(this._esKopf(titel, offen ? offen.ort : "", !offen && !haus), koerper, this._esSpeicherleiste());
       const { signal } = this._aufbauAbbruch;
@@ -237,6 +238,7 @@ export const EinstellungenMixin = (Basis) =>
     /** Nach dem Einsetzen: Der Fokus folgt der Bedienung, sonst ginge er beim Neuaufbau verloren. */
     _einstellungenGezeigt(seite) {
       const es = this._es;
+      if (es.eintraege) this._neuBeobachten(seite);
       const { fokus } = es;
       if (!fokus || (fokus !== "kopf" && !es.eintraege)) return;
       es.fokus = null;
@@ -357,7 +359,7 @@ export const EinstellungenMixin = (Basis) =>
       zeile.type = "button";
       zeile.dataset.feld = this._esZielSchluessel(ziel);
       const name = knoten("span", "es-name");
-      name.append(this._esBereichspunkt(felder), titel);
+      name.append(this._esBereichspunkt(felder), titel, this._neuBereichspunkt(felder));
       zeile.append(name, roh("span", "es-kurz", kurz), this._symbolKnoten("mdi:chevron-right"));
       zeile.addEventListener("click", () => this._esBlaettern(ziel));
       return zeile;
@@ -377,7 +379,7 @@ export const EinstellungenMixin = (Basis) =>
       const karte = knoten(klappt ? "details" : "section", klappt ? "karte klappkarte es-karte" : "karte es-karte");
       if (mitTitel) {
         const titel = document.createElement("h3");
-        titel.append(this._esBereichspunkt(felder), knoten("span", "", this._t(TITEL[bereich])));
+        titel.append(this._esBereichspunkt(felder), knoten("span", "", this._t(TITEL[bereich])), this._neuBereichspunkt(felder));
         const kopf = knoten(klappt ? "summary" : "div", "es-kartenkopf");
         kopf.append(titel, ...(klappt ? [this._symbolKnoten("mdi:chevron-down", "pfeil")] : []));
         karte.appendChild(kopf);

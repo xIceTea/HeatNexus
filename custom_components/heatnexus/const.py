@@ -178,6 +178,8 @@ DASHBOARD_TITEL = "Heizung"
 
 # Eigene Oberfläche (Panel) mit dem Anlagenschaubild
 CONF_PANEL = "panel"
+# Karte „Erster Start“ im Panel noch offen; nur die Einrichtung setzt den Merker.
+CONF_ERSTER_START = "erster_start"
 # Benachrichtigung, während die Anlage eingelesen wird. Standardmäßig aus:
 # Wer nicht gerade zusieht, will keine Meldung, und beim zweiten Start steht
 # ohnehin alles sofort da.

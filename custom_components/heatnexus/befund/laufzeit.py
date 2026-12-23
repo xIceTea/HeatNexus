@@ -470,6 +470,9 @@ class Sammler:
     async def messen(self, jetzt: datetime) -> None:
         """Ein Wert je Heizkreis und Kessel; nach jeder abgeschlossenen Stunde speichern."""
         zeit = dt_util.as_local(jetzt).replace(tzinfo=None)
+        if not getattr(self.coordinator, "last_update_success", True):
+            self._ohne_anlage(zeit)
+            return
         geschlossen = False
         for b in self.kreise():
             p = b.get("prefix", "")
@@ -517,11 +520,7 @@ class Sammler:
         )
         c, archiv = self.coordinator, self.archiv
         self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, zeit.date()), None)
-        gezaehlt = self._schritt(
-            "pflege",
-            lambda: pflegelauf.laufzeit_zaehlen(c, archiv, zeit.date(), TAKT_H, self._liefert),
-            False,
-        )
+        gezaehlt = self._quellen_zaehlen(zeit)
         self._schritt("brennstoff", lambda: brennstofflauf.messen(c, archiv, zeit.date()), None)
         self._schritt("abruf", self._abruf_anmelden, None)
         self._abgas_lauf = self._schritt(
@@ -541,6 +540,22 @@ class Sammler:
         elif gezaehlt or software:
             # Gezählte Laufzeit und ein Softwarewechsel lassen sich nach einem Neustart nicht nachholen.
             self.speichern()
+
+    def _ohne_anlage(self, zeit: datetime) -> None:
+        """Antwortet die Anlage nicht, sind ihre Werte alt; gezählt werden nur eigene Wärmequellen."""
+        self._abgas_lauf, self._wp_lauf = {}, {}
+        if self._quellen_zaehlen(zeit):
+            self.speichern()
+
+    def _quellen_zaehlen(self, zeit: datetime) -> bool:
+        """Betriebsstunden eigener Wärmequellen bis zur Reinigung; ob sich ein Rest geändert hat."""
+        return self._schritt(
+            "pflege",
+            lambda: pflegelauf.laufzeit_zaehlen(
+                self.coordinator, self.archiv, zeit.date(), TAKT_H, self._liefert
+            ),
+            False,
+        )
 
     def _liefert(self, kennung: str) -> bool:
         """Ob die Wärmelieferung einer Quelle an ist; abgeschaltet oder ohne Wert zählt nicht."""

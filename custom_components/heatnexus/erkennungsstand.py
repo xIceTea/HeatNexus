@@ -20,6 +20,7 @@ from .client.abrufumfang import laufzeit_gueltig
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
+    CONF_ERSTER_START,
     CONF_HILFE,
     CONF_KESSELART,
     CONF_KESSELWERT,
@@ -335,11 +336,11 @@ def nur_geaendert(alt: dict, neu: dict, erlaubt: frozenset[str]) -> bool:
 
 
 def abrufvorgaben_ergaenzen(optionen: dict, coordinators: Mapping[str, Any]) -> dict:
-    """Die Optionen mit der Laufzeit je geladener Anlage, wie das Speichern sie schreibt.
+    """Die Optionen zum Vergleich zweier Stände: mit der Laufzeit, wie das Speichern sie schreibt.
 
-    Ein älterer Eintrag ohne den Schlüssel gilt so nicht als geändert, nur weil er dazukommt.
+    Weder ein älterer Eintrag ohne die Laufzeit noch die erledigte Karte „Erster Start“ gilt als Änderung.
     """
-    ergaenzt = dict(optionen)
+    ergaenzt = {k: v for k, v in optionen.items() if k != CONF_ERSTER_START}
     for host in coordinators:
         if isinstance(je_anlage := optionen.get(host), dict):
             ergaenzt[host] = {
