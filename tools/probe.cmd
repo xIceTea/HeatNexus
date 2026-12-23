@@ -26,8 +26,11 @@ set "SPRACHE=en"
 set "ORT="
 for /f "tokens=3" %%l in ('reg query "HKCU\Control Panel\International" /v LocaleName 2^>nul ^| find "LocaleName"') do set "ORT=%%l"
 if /i "%ORT:~0,2%"=="de" set "SPRACHE=de"
-echo "%*" | find /i "--en" >nul && set "SPRACHE=en"
-echo "%*" | find /i "--de" >nul && set "SPRACHE=de"
+rem Einzeln vergleichen: Ein & im Pfad eines gezogenen Ordners wäre sonst ein neuer Befehl.
+for %%a in (%*) do (
+  if /i "%%~a"=="--en" set "SPRACHE=en"
+  if /i "%%~a"=="--de" set "SPRACHE=de"
+)
 set "HEATNEXUS_SPRACHE=%SPRACHE%"
 call :texte_%SPRACHE%
 
