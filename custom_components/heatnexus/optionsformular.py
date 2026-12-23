@@ -48,6 +48,7 @@ from .const import (
     CONF_SYSTEMS,
     CONF_UPDATE_INTERVAL,
     CONF_VORLAGEN,
+    CONF_WP_STROMZAEHLER,
     CONF_ZUSATZWERTE,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
@@ -273,6 +274,20 @@ def _stromtariffelder(entry: ConfigEntry, host: str, je_anlage: Mapping[str, Any
     }
 
 
+def _stromzaehlerfeld(entry: ConfigEntry, host: str, je_anlage: Mapping[str, Any]) -> dict:
+    """Der Stromzähler der Wärmepumpe an der BioWIN Hybrid; die AeroWIN DELUXE zählt selbst."""
+    client = getattr(koordinator(entry, host), "client", None)
+    beschreibungen = getattr(client, "devices", []) or []
+    gewaehlt = je_anlage.get(CONF_WP_STROMZAEHLER, "")
+    if not gewaehlt and not any(b.get("fct_type") == 7 for b in beschreibungen):
+        return {}
+    return {
+        vol.Optional(
+            CONF_WP_STROMZAEHLER, description={"suggested_value": gewaehlt}
+        ): EntitySelector(EntitySelectorConfig(domain="sensor", device_class="energy")),
+    }
+
+
 def system_schema(entry: ConfigEntry, host: str, abruf: dict, modbus: dict) -> vol.Schema:
     """Das Formular einer Steuerung; die Felder zu Abruf und Modbus TCP reicht der Aufrufer herein."""
     je_anlage = (entry.options or {}).get(host) or {}
@@ -300,6 +315,7 @@ def system_schema(entry: ConfigEntry, host: str, abruf: dict, modbus: dict) -> v
         }
     )
     schema = schema.extend(_stromtariffelder(entry, host, je_anlage))
+    schema = schema.extend(_stromzaehlerfeld(entry, host, je_anlage))
     schema = schema.extend(modbus)
     kandidaten = zusatzkandidaten(entry, host)
     schema = schema.extend(

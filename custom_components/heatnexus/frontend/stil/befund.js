@@ -371,6 +371,17 @@ export const BEFUND = `
   .sp-hinweis > .zp-taste { background: var(--hn-karte); }
   .sp-zeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; border-top: 1px solid var(--hn-linie); font-size: var(--hn-schrift-14); }
   .sp-zeile + .sp-zeile { margin-top: -8px; }
+  .hk-umschalter { display: flex; margin: 0 0 14px; }
+  .hk-umschalter > .befund-umschalt { flex: 1; padding-inline: 8px; }
+  .hk-schnitt { margin-left: auto; font-size: var(--hn-schrift-13); }
+  .hk-liste { display: grid; gap: 14px; margin-top: 8px; }
+  .hk-erzeuger { display: grid; gap: 6px; }
+  .hk-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: var(--hn-schrift-14); }
+  .hk-zeile > b { font-variant-numeric: tabular-nums; }
+  .hk-spur { height: 8px; border-radius: var(--hn-radius-pille); background: var(--hn-flaeche); overflow: hidden; }
+  .hk-spur > i { display: block; height: 100%; border-radius: var(--hn-radius-pille); background: var(--bk-warm); }
+  .hk-spur > i.wp { background: var(--bk-kalt); }
+  .hk-erzeuger > small { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .sp-zeile > b { text-align: right; text-wrap: balance; font-variant-numeric: tabular-nums; }
 
   /* „Im Blick“ in der Anordnung: „+ Kennwert“ im Kopf, Pfeile und Entfernen im Rahmen jeder Kachel, die Auswahl als Liste. */

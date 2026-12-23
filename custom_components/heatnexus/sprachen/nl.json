@@ -2407,5 +2407,19 @@
   "Günstigste Stunde heute": "Goedkoopste uur vandaag",
   "Preise für morgen fehlen noch": "Prijzen voor morgen ontbreken nog",
   "jetzt bis {ende}": "nu tot {ende}",
-  "{von} bis {bis}": "{von} tot {bis}"
+  "{von} bis {bis}": "{von} tot {bis}",
+  "Heizkosten": "Stookkosten",
+  "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet.": "Warmte en kosten per warmtebron, elke kWh tegen de prijs van dat moment. Er wordt geteld vanaf de dag waarop de stroomprijs is ingevoerd. “Geschat” betekent: de stroom is berekend uit warmtehoeveelheid en COP.",
+  "Monat": "Maand",
+  "Jahr": "Jaar",
+  "Pellets": "Pellets",
+  "Hackgut": "Houtsnippers",
+  "Scheitholz": "Stukhout",
+  "Heizen und Kühlen": "Verwarmen en koelen",
+  "{kwh} kWh Wärme": "{kwh} kWh warmte",
+  "{kwh} kWh Wärme zu {preis} ct": "{kwh} kWh warmte à {preis} ct",
+  "geschätzt": "geschat",
+  "Die Steuerung rechnet mit {steuerung} je Tonne Pellets, die letzte Lieferung kostete {lieferung}.": "De regeling rekent met {steuerung} per ton pellets; de laatste levering kostte {lieferung}.",
+  "{brennstoff}: Für die Kosten fehlt der Preis. Trage ihn unter „Wartung“ bei der letzten Lieferung ein.": "{brennstoff}: De prijs voor de kosten ontbreekt. Voer die in bij de laatste levering onder “Onderhoud”.",
+  "Ø {preis} ct/kWh": "Ø {preis} ct/kWh"
 }

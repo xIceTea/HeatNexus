@@ -53,6 +53,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Einstellungen nennen die Version, ein grüner Punkt zeigt ein Update an.
 - Unter „Einstellungen“ lässt sich der Strompreis eintragen, fest oder aus einer Entität.
 - AeroWIN, BioWIN: Die Karte „Strompreis“ zeigt günstige Stunden, am Hybridmanager gegen Pellets verglichen.
+- AeroWIN, BioWIN: Die Karte „Heizkosten“ zeigt Wärme und Kosten je Erzeuger für heute, Monat und Jahr.
 
 **Wärmepumpe**
 - AeroWIN: Der Reiter „Wartung“ zeigt die letzte Verdampferreinigung und trägt eine neue ein.

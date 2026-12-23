@@ -45,34 +45,38 @@ const uhr = (zeit) => zeit.slice(11, 16);
 
 export const StrompreisMixin = (Basis) =>
   class extends Basis {
-    _spStelle(anlage) {
+    _spBefund(anlage, art) {
       const stand = (this._befund || {})[anlage.id];
       const abschnitt = ((stand && stand.abschnitte) || []).find((a) => a.art === "strom");
-      const b = abschnitt && abschnitt.befunde.find((befund) => befund.art === "strompreis");
-      return b ? { abschnitt, b, anlageId: anlage.id } : null;
+      return abschnitt && abschnitt.befunde.find((befund) => befund.art === art);
     }
 
-    /** Die Karten für das Raster; ohne eingetragenen Strompreis keine, bei mehreren Anlagen je eine. */
+    /** Preis und Heizkosten für das Raster; ohne eingetragenen Strompreis nichts, bei mehreren Anlagen je Anlage. */
     _spKarten(anlage) {
-      const anlagen = anlage ? [anlage] : this._anlagen();
-      const stellen = anlagen.map((eine) => [eine, this._spStelle(eine)]).filter(([, stelle]) => stelle);
-      return stellen.map(([eine, { b }]) => ({
-        id: stellen.length > 1 ? `strompreis-${eine.id}` : "strompreis",
-        titel: TITEL,
-        knoten: this._spKarte(b, stellen.length > 1 ? eine.name || "" : ""),
-        breite: 2,
-      }));
+      const karten = (art, titel, breite, inhalt, hilfe) => {
+        const anlagen = (anlage ? [anlage] : this._anlagen()).map((eine) => [eine, this._spBefund(eine, art)]).filter(([, b]) => b);
+        return anlagen.map(([eine, b]) => ({
+          id: anlagen.length > 1 ? `${art}-${eine.id}` : art,
+          titel,
+          knoten: this._spKarte(titel, hilfe(b), inhalt(b), anlagen.length > 1 ? eine.name || "" : ""),
+          breite,
+        }));
+      };
+      return [
+        ...karten("strompreis", TITEL, 2, (b) => this._spInhalt(b), (b) => this._spHilfe(b)),
+        ...karten("heizkosten", "Heizkosten", 1, (b) => this._hkInhalt(b), () => this._hkHilfe()),
+      ];
     }
 
-    _spKarte(b, anlagenname) {
-      const karte = this._karte(this._t(TITEL), this._spHilfe(b));
+    _spKarte(titel, hilfe, inhalt, anlagenname) {
+      const karte = this._karte(this._t(titel), hilfe);
       karte.classList.add("befund-karte");
       if (anlagenname) {
         const name = knoten("span", "karten-anlage", anlagenname);
         name.dataset.roh = "";
         karte.querySelector(".kartenkopf").insertBefore(name, karte.querySelector(".fragezeichen"));
       }
-      karte.appendChild(this._spInhalt(b));
+      karte.appendChild(inhalt);
       return karte;
     }
 
