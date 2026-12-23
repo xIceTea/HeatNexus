@@ -19,6 +19,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Logbuch nennt Einstellungen, die an der Anlage oder in der App geändert wurden.
 - Auswertung: Eine Liste zeigt diese Änderungen mit altem und neuem Wert.
 - Neue Software eines Moduls steht im Logbuch und in der Auswertung.
+- „Brennstoffenergie“ zählt den Verbrauch in kWh für das Energie-Dashboard.
 
 **Kessel**
 - BioWIN, LogWIN, PuroWIN: „Brenner in Betrieb“ zeigt, ob im Kessel gerade eine Flamme brennt.

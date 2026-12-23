@@ -862,6 +862,9 @@
       "befund_abgasverlust": {
         "name": "Additional flue gas loss"
       },
+      "brennstoff_energie": {
+        "name": "Fuel energy"
+      },
       "befund_brennstoff": {
         "name": "Fuel lasts until"
       },

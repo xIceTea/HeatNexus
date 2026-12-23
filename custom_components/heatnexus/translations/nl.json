@@ -862,6 +862,9 @@
       "befund_abgasverlust": {
         "name": "Extra rookgasverlies"
       },
+      "brennstoff_energie": {
+        "name": "Brandstofenergie"
+      },
       "befund_brennstoff": {
         "name": "Brandstof volstaat tot"
       },

@@ -95,9 +95,13 @@ class ZielEntitaet(NameInSpracheDesEintrags):
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(
             async_dispatcher_connect(
-                self.hass, SIGNAL_STAND.format(self._anlage_id), self.async_write_ha_state
+                self.hass, SIGNAL_STAND.format(self._anlage_id), self._stand_neu
             )
         )
+
+    @callback
+    def _stand_neu(self) -> None:
+        self.async_write_ha_state()
 
 
 @callback

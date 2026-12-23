@@ -753,6 +753,56 @@ async def test_brennstoff_vorrat_lieferung_und_reichweite(hass, anlage):
     assert [e["id"] for e in reichweite.extra_state_attributes["lieferungen"]] == [2]
 
 
+async def test_brennstoffenergie_zaehlt_ueber_einen_neustart_weiter(hass, anlage, monkeypatch):
+    """Der wiederhergestellte Stand zählt weiter; Verbrauch aus der Zeit ohne Home Assistant kommt dazu."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_abgas(sammler)
+    heute = dt_util.now().date()
+    gestern = (heute - timedelta(days=1)).isoformat()
+    sammler.archiv.tage_k[KESSEL] = {gestern: {"kwh": 0.0}}
+
+    def zaehler():
+        sensoren = []
+        be.anmelden_sensor(hass, eintrag, sensoren.extend)
+        sensor = next(s for s in sensoren if s.unique_id == "SN1-1-0-brennstoff-energie")
+        sensor.hass = hass
+        sensor.entity_id = "sensor.brennstoffenergie"
+        monkeypatch.setattr(sensor, "async_write_ha_state", lambda: None)
+        return sensor
+
+    erster = zaehler()
+    gespeichert = {"kwh": 500.0, "ab": gestern, "gebucht": {gestern: 0.0}}
+    monkeypatch.setattr(erster, "async_get_last_extra_data", _antwort(None))
+    await erster.async_added_to_hass()
+    assert erster.native_value == 0.0
+
+    zweiter = zaehler()
+    monkeypatch.setattr(
+        zweiter, "async_get_last_extra_data", _antwort(be.RestoredExtraData(gespeichert))
+    )
+    await zweiter.async_added_to_hass()
+    assert zweiter.native_value == 500.0
+    sammler.archiv.tage_k[KESSEL] = {gestern: {"kwh": 80.0}}
+    sammler.aktualisieren()
+    await hass.async_block_till_done()
+    assert zweiter.native_value == pytest.approx(600.0, abs=1.0)
+    assert zweiter.extra_restore_state_data.as_dict()["kwh"] == zweiter.native_value
+
+
+def _antwort(wert):
+    async def geben():
+        return wert
+
+    return geben
+
+
 def test_lieferung_speichert_nur_eigene_werte():
     """Werte der Anlage bleiben Vorgabe; nur eingetragene Werte stehen im Lager."""
     from datetime import date
