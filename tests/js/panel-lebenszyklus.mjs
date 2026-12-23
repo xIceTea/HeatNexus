@@ -116,6 +116,22 @@ const befund = {};
   befund.gespeichertBeimAbbau = gerufen.filter((n) => n.type === "heatnexus/anordnung/setzen").length;
 }
 
+// --- Anordnung: zwei Reiter kurz nacheinander -------------------------------
+{
+  const geschrieben = async (danach) => {
+    const { flaeche, gerufen } = bauen();
+    flaeche._anordnungSichern("uebersicht", { spalten: 3 });
+    danach(flaeche);
+    zeit.zeitLaufenLassen();
+    await abwarten();
+    return gerufen.filter((n) => n.type.startsWith("heatnexus/anordnung/")).map((n) => `${n.type.split("/")[2]} ${n.reiter}`);
+  };
+  befund.zweiReiter = await geschrieben((flaeche) => flaeche._anordnungSichern("wartung", { spalten: 1 }));
+  befund.gleicherReiter = await geschrieben((flaeche) => flaeche._anordnungSichern("uebersicht", { spalten: 1 }));
+  befund.andererZurueckgesetzt = await geschrieben((flaeche) => flaeche._zuruecksetzen("wartung"));
+  befund.selbstZurueckgesetzt = await geschrieben((flaeche) => flaeche._zuruecksetzen("uebersicht"));
+}
+
 // --- Fenster: Gerüst, Neuaufbau, Escape, Abbau ------------------------------
 {
   const { flaeche } = bauen();
