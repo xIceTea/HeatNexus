@@ -112,7 +112,8 @@ def kategorie(preis: float, tagespreise: Iterable[float]) -> int:
     """Günstig, mittel oder teuer nach dem Rang im Tag: unteres und oberes Drittel."""
     sortiert = sorted(tagespreise)
     anzahl = len(sortiert)
-    if not anzahl:
+    # Kosten alle Stunden gleich viel, ist keine günstig oder teuer.
+    if not anzahl or sortiert[0] == sortiert[-1]:
         return MITTEL
     drittel = round(anzahl / 3)
     if drittel and preis < sortiert[drittel]:

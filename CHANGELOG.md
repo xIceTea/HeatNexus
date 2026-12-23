@@ -123,6 +123,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Wärmepumpe**
 - AeroWIN: Ein Strompreis über dem Höchstwert der Anlage wird auf diesen gekürzt.
+- AeroWIN: Bei gleichem Strompreis zu jeder Stunde gilt der Tag nicht mehr als teuer.
 
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
