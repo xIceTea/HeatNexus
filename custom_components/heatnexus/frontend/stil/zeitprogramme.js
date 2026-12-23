@@ -29,12 +29,10 @@ export const ZEITPROGRAMME = `
     font: inherit; font-size: var(--hn-schrift-14); font-weight: 600; font-variant-numeric: tabular-nums;
     color: var(--hn-text);
   }
-  /* Zahlfelder mit eigenen Tasten blenden die Pfeile des Browsers aus, auch das der Service- und Werksebene. */
-  .zahl-feld input::-webkit-outer-spin-button,
-  .zahl-feld input::-webkit-inner-spin-button,
-  .eb-zahlfeld input::-webkit-outer-spin-button,
-  .eb-zahlfeld input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .zahl-feld input[type="number"], .eb-zahlfeld input { -moz-appearance: textfield; appearance: textfield; }
+  /* Kein Zahlenfeld zeigt die Pfeile des Browsers: Wo Schritte sinnvoll sind, stehen Minus und Plus. */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   /* So breit wie die Zahl, damit Zahl und Einheit zusammen in der Mitte stehen. */
   @supports (field-sizing: content) { .zahl-feld input { width: auto; min-width: 1ch; field-sizing: content; } }
   .zahl-einheit { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
@@ -46,7 +44,8 @@ export const ZEITPROGRAMME = `
     width: 40px; height: 38px; padding: 0; border: 0; border-radius: var(--hn-radius-pille); background: transparent;
     color: var(--hn-text); font: inherit; font-size: var(--hn-zahl-20); line-height: 1; cursor: pointer;
   }
-  .zahl-taste:hover { background: var(--hn-linie); }
+  .zahl-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
+  .zahl-taste:not(:disabled):hover { background: var(--hn-linie); }
   .zahl-taste:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: -2px; }
   /* Am Telefon braucht ein Finger mehr Fläche als ein Mauszeiger. */
   @media (max-width: 700px) { .zahl-taste { width: 44px; height: 44px; } }
@@ -186,6 +185,8 @@ export const ZEITPROGRAMME = `
   .zp-ze-kopf { font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); text-wrap: pretty; }
   .zp-ze-punkte { display: flex; flex-direction: column; gap: 6px; }
   .zp-ze-punkt { display: grid; grid-template-columns: auto minmax(0, 7em) minmax(0, 6em) auto auto; gap: 6px 8px; align-items: center; }
+  .zp-ze-punkt > .zahl-feld { grid-column: span 2; background: var(--hn-karte); }
+  .zp-ze-punkt .zahl-wert { min-width: 56px; }
   .zp-ze-ab { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .zp-ze-feld {
     min-width: 0; padding: 5px 8px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-13); font-weight: 600;
@@ -298,7 +299,7 @@ export const ZEITPROGRAMME = `
     color: inherit; background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
   }
-  .zp-punkt .zp-wert { width: 92px; }
+  .zp-punkt > .zp-wert { width: 92px; }
   .zp-weg {
     display: inline-flex; align-items: center; justify-content: center;
     width: 32px; height: 32px; border-radius: var(--hn-radius-feld); font: inherit;

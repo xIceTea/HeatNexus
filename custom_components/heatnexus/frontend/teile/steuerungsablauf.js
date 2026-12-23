@@ -24,11 +24,11 @@ const FELD_ZUR_MELDUNG = {
   invalid_auth: "password",
 };
 const T_BLEIBT = t("Leer lassen, wenn es gleich bleibt.");
-const T_AB_WERK = t("Ab Werk 123. Ist es geändert, hilft die Anleitung von HeatNexus.");
 const T_ENTFERNEN = t("HeatNexus entfernt auch Geräte, Entitäten und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.");
 const T_MIT_AUTOMATIK = t("HeatNexus entfernt auch Geräte, Entitäten und Automatik dieser Steuerung. Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück. Das Entfernen lässt sich nicht rückgängig machen.");
 const T_ABGELAUFEN = t("Die Rückfrage ist abgelaufen, zum Beispiel durch einen Neustart von Home Assistant. Die Steuerung wurde nicht entfernt. Bitte noch einmal entfernen.");
 export const ABGELAUFEN = "abgelaufen";
+const STANDARD_PORT = 80;
 const OHNE_ANGABE = ["", "0", "–"];
 
 /** Ein Ablauf von Home Assistant. Er beginnt mit der ersten Eingabe; `beenden` räumt ihn dort wieder ab. */
@@ -147,7 +147,6 @@ export const SteuerungsablaufMixin = (Basis) =>
         titel: t("Steuerung hinzufügen"),
         ja: t("Prüfen und hinzufügen"),
         vorgabe: { label: "", host: "", port: 80, password: "" },
-        hinweise: { password: T_AB_WERK },
         ablauf: new Ablauf(this._hass, OPTIONEN, [{ handler: eintrag }, { next_step_id: "steuerung_neu" }]),
         senden: (werte) => werte,
         erfolg: "steuerung_hinzugefuegt",
@@ -210,7 +209,7 @@ export const SteuerungsablaufMixin = (Basis) =>
       const stand = knoten("div", "es-unter es-fensterstand");
       stand.setAttribute("role", "status");
       const formular = knoten("div", "es-fenster");
-      formular.append(...felder.map(({ element }) => element), stand);
+      formular.append(...felder.map((feld) => (feld.name === "port" ? this._esPortklappe(feld) : feld.element)), stand);
       let absenden = null;
       formular.addEventListener("keydown", (ereignis) => {
         if (ereignis.key === "Enter" && ereignis.target.tagName === "INPUT" && !absenden.disabled) absenden.click();
@@ -246,7 +245,9 @@ export const SteuerungsablaufMixin = (Basis) =>
           melden("", "");
           stand.textContent = this._t("Die Verbindung wird geprüft …");
           const werte = Object.fromEntries(felder.map(({ name, wert }) => [name, wert()]));
-          const antwort = await this._esAblaufSenden(ablauf, senden(werte));
+          // Der Ablauf führt den Port in einem eigenen Abschnitt.
+          const { port, ...zugang } = werte;
+          const antwort = await this._esAblaufSenden(ablauf, senden({ ...zugang, anschluss: { port } }));
           if (!antwort) return undefined;
           const { schluessel, feld, text } = this._esAblaufmeldung(antwort);
           if (antwort.type === "abort" && schluessel === erfolg) {
@@ -260,6 +261,21 @@ export const SteuerungsablaufMixin = (Basis) =>
       });
       felder.forEach(({ name, eingabe }) => name === "password" && (eingabe.value = ""));
       if (!angenommen) ablauf.beenden();
+    }
+
+    /** Der Port steht eingeklappt, solange er 80 ist; eine Meldung dazu klappt ihn auf. */
+    _esPortklappe(feld) {
+      const klappe = knoten("details", "es-klappliste es-portklappe");
+      klappe.open = Number(feld.eingabe.value) !== STANDARD_PORT;
+      const kopf = knoten("summary");
+      kopf.append(knoten("span", null, this._t("Anderer Port")), this._symbolKnoten("mdi:chevron-down", "pfeil"));
+      klappe.append(kopf, feld.element);
+      const { melden } = feld;
+      feld.melden = (text) => {
+        if (text) klappe.open = true;
+        melden(text);
+      };
+      return klappe;
     }
 
     _esFensterfeld(name, vorgabe, hinweis) {
@@ -312,7 +328,9 @@ export const SteuerungsablaufMixin = (Basis) =>
     _esAblaufmeldung({ reason, errors, description_placeholders: werte }) {
       const meldungen = { ...this._esAblauftexte().meldungen, [ABGELAUFEN]: this._t(T_ABGELAUFEN) };
       const [ort, grund] = reason ? ["base", reason] : Object.entries(errors || {})[0] || ["base", "unknown"];
-      const gemeint = ort === "base" ? String(grund) : ort === "port" ? "ungueltiger_port" : "unknown";
+      // Einen Fehler im Abschnitt „Anderer Port“ meldet Home Assistant ohne Feld, nur mit dem Pfad im Text.
+      const amPort = ort === "base" ? String(grund).includes("['port']") : ["port", "anschluss"].includes(ort);
+      const gemeint = amPort ? "ungueltiger_port" : ort === "base" ? String(grund) : "unknown";
       const schluessel = gemeint in meldungen ? gemeint : "unknown";
       const vorlage = meldungen[schluessel] || this._t("Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.");
       const text = Object.entries(werte || {}).reduce((satz, [name, wert]) => satz.split(`{${name}}`).join(wert), vorlage);

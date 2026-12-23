@@ -10,7 +10,7 @@
  */
 
 import { ANNAHME_MS, SOLLWERT_WARTEN_MS, ZAHL_VERZOEGERUNG_MS } from "../ordnung.js";
-import { stellenVon } from "./werte.js";
+import { stufe, zahlHuelle } from "./zahlfeld.js";
 
 export const SteuerungMixin = (Basis) =>
   class extends Basis {
@@ -463,33 +463,19 @@ export const SteuerungMixin = (Basis) =>
     const links = document.createElement("div");
     links.className = "titel";
     links.textContent = titel;
-    const rechts = document.createElement("div");
-    rechts.className = "zahl-feld";
     const feld = document.createElement("input");
     feld.type = "number";
-    feld.inputMode = "decimal";
+    feld.setAttribute("aria-label", titel);
     const einheit = document.createElement("span");
-    einheit.className = "zahl-einheit";
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
-
-    // Eigene Tasten statt der Pfeile des Browsers: Sie kennen die Schrittweite der Anlage und laufen
-    // in dieselbe Warteschlange wie das Tippen.
-    const taste = (richtung, zeichen, beschriftung) => {
-      const knopf = document.createElement("button");
-      knopf.type = "button";
-      knopf.className = "zahl-taste";
-      knopf.textContent = zeichen;
-      knopf.setAttribute("aria-label", `${this._t(titel)}: ${beschriftung}`);
-      knopf.addEventListener("click", () => this._stufen(feld, richtung, anstossen, this._zustand(entity)));
-      return knopf;
-    };
-    // Als `label` führt auch ein Tipp auf die Einheit ins Feld.
-    const wert = document.createElement("label");
-    wert.className = "zahl-wert";
-    feld.setAttribute("aria-label", titel);
-    wert.append(feld, einheit);
-    rechts.append(taste(-1, "−", this._t("verringern")), wert, taste(1, "+", this._t("erhöhen")));
+    // Die Tasten laufen in dieselbe Warteschlange wie das Tippen.
+    const rechts = zahlHuelle(feld, {
+      t: (text) => this._t(text),
+      name: this._t(titel),
+      einheit,
+      schieben: (richtung) => this._stufen(feld, richtung, anstossen, this._zustand(entity)),
+    });
     zeile.append(links, rechts, rueckmeldung);
 
     // **Erst tippen, dann senden.** Jede Zahl einzeln zu übertragen hieß bei
@@ -561,24 +547,9 @@ export const SteuerungMixin = (Basis) =>
     return zeile;
   }
 
-  /**
-   * Einen Schritt hoch oder runter – in der Schrittweite der Anlage.
-   *
-   * Gerundet wird auf die Schrittweite, damit aus 5 K bei Schritt 0,5 nicht
-   * 5,000000001 wird, und die Grenzen der Anlage werden eingehalten: Ein Wert
-   * außerhalb wird ohnehin abgewiesen.
-   */
+  /** Einen Schritt in der Schrittweite der Anlage; ein geleertes Feld zählt vom Wert der Anlage weiter. */
   _stufen(feld, richtung, anstossen, zustand) {
-    const schritt = Number(feld.step) || 1;
-    // Ein geleertes Feld zählt vom Wert der Anlage weiter; `Number("")` wäre 0.
-    const grundwert = feld.value === "" ? parseFloat(zustand && zustand.state) : Number(feld.value);
-    if (!Number.isFinite(grundwert)) return;
-    let neu = Math.round((grundwert + richtung * schritt) / schritt) * schritt;
-    if (feld.min !== "" && neu < Number(feld.min)) neu = Number(feld.min);
-    if (feld.max !== "" && neu > Number(feld.max)) neu = Number(feld.max);
-    // Nachkommastellen der Schrittweite übernehmen, sonst steht „4.9999" da.
-    feld.value = neu.toFixed(stellenVon(schritt));
-    anstossen();
+    if (stufe(feld, richtung, zustand && zustand.state)) anstossen();
   }
 
   /** Den Sollwert als „lädt …" zeigen, bis die Steuerung ihn nachgerechnet hat. */

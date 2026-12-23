@@ -3,6 +3,8 @@
  * Entscheidend sind Art und Angaben eines Felds, nicht seine Kennung: Ein neues Feld erscheint von selbst.
  */
 
+import { mitTasten, zahlHuelle } from "./zahlfeld.js";
+
 // Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
 const t = (text) => text;
 
@@ -352,6 +354,10 @@ export const EinstellungsfelderMixin = (Basis) =>
         huelle.classList.add("zahl");
       }
       teil.addEventListener("input", () => zugriff.setzen(zahl ? (teil.value === "" ? null : Number(teil.value)) : teil.value));
+      if (zahl && mitTasten(feld.grenzen)) {
+        const tasten = zahlHuelle(teil, { t: (text) => this._t(text), name: feld.name, einheit: einheit || null, start: min });
+        return { teil: tasten, breit: false, stellen: () => this._esWertSetzen(teil, zugriff.wert()) };
+      }
       huelle.append(teil, ...(einheit ? [roh("span", "es-einheit", einheit)] : []));
       const stellen = () => this._esWertSetzen(teil, zugriff.wert());
       return { teil: huelle, breit: false, stellen };

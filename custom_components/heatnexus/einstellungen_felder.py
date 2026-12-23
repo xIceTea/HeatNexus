@@ -188,6 +188,7 @@ async def ablauftexte_laden(hass: HomeAssistant, sprache: str) -> dict[str, dict
     stellen = {
         "options": {
             "step.steuerung_neu.data.": "felder",
+            "step.steuerung_neu.sections.anschluss.data.": "felder",
             "error.": "meldungen",
             "abort.": "meldungen",
         },
@@ -307,7 +308,8 @@ def allgemeine_felder(
     schema, _ = allgemein_schema(hass, entry, vorlagen)
     felder = _beschreiben(hass, schema, "allgemein", texte)
     # Damit rechnet das Panel den Endpreis schon beim Eintragen.
-    felder[strompreis.CONF_ENTITAET].angaben["stand"] = {"faktoren": FAKTOREN}
+    if strompreis.CONF_ENTITAET in felder:
+        felder[strompreis.CONF_ENTITAET].angaben["stand"] = {"faktoren": FAKTOREN}
     return felder
 
 

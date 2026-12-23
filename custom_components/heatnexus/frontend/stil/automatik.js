@@ -445,16 +445,16 @@ export const AUTOMATIK = `
   .automatik-feld .profilwert { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); margin-top: 2px; }
   .automatik-feld.gesperrt { opacity: var(--hn-gesperrt); }
   .automatik-feld .eingabe { display: flex; align-items: center; gap: 8px; flex: none; }
-  .automatik-feld input, .automatik-feld select {
+  .automatik-feld .eingabe > input, .automatik-feld select {
     padding: 6px 10px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-14);
     background: var(--hn-grund); color: inherit; border: 1px solid var(--hn-linie);
   }
-  .automatik-feld input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
-  .automatik-feld input[type="time"] { width: 96px; }
+  .automatik-feld .eingabe > input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+  .automatik-feld .eingabe > input[type="time"] { width: 96px; }
   .automatik-feld select { min-width: 100px; }
   .automatik-feld.breit select { min-width: 200px; }
-  .automatik-feld.geaendert input, .automatik-feld.geaendert select { border-color: color-mix(in srgb, var(--hn-akzent) 55%, transparent); }
-  .automatik-feld input:focus-visible, .automatik-feld select:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .automatik-feld.geaendert .eingabe > input, .automatik-feld.geaendert .zahl-feld, .automatik-feld.geaendert select { border-color: color-mix(in srgb, var(--hn-akzent) 55%, transparent); }
+  .automatik-feld .eingabe > input:focus-visible, .automatik-feld select:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .automatik-feld .einheit { width: 28px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .automatik-leiste { display: flex; gap: 8px; margin: 0; padding: 16px var(--hn-abstand-karte-x); flex-wrap: wrap; }
 

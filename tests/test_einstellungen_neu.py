@@ -71,14 +71,12 @@ def test_der_bestand_waechst_nicht():
 async def test_jede_einstellung_hat_eine_kennung_und_die_vorhandenen_sind_nicht_neu(
     hass, hass_ws_client
 ):
-    from custom_components.heatnexus.strompreis import OPTIONEN
-
     await _eintrag(hass, PLUS, TOUCH)
     antwort = await _antwort(hass, hass_ws_client)
     felder = _felder(antwort["eintraege"][0])
 
     assert felder and all(isinstance(f["kennung"], str) and f["kennung"] for f in felder)
-    assert _neue(antwort["eintraege"][0]) == set(OPTIONEN)
+    assert not _neue(antwort["eintraege"][0])
     assert antwort["nie_geoeffnet"] is True
 
 

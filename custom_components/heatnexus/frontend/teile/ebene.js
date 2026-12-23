@@ -5,6 +5,7 @@
  */
 
 import { schmalVorGrad, stellenVon } from "./werte.js";
+import { zahlHuelle } from "./zahlfeld.js";
 import { uhrzeitText } from "./zeit.js";
 import { ZAEHLER } from "./zaehler.js";
 
@@ -1065,10 +1066,8 @@ export const EbeneMixin = (Basis) =>
 
     /** Minus, Feld, Plus; das Feld nimmt auch eine getippte Zahl, gerundet auf den Schritt. */
     _ebeneZahlfeld(eintrag, vorgabe) {
-      const feld = knoten("div", "eb-zahlfeld");
       const eingabe = document.createElement("input");
       eingabe.type = "number";
-      eingabe.inputMode = "decimal";
       eingabe.min = String(eintrag.min);
       eingabe.max = String(eintrag.max);
       eingabe.step = String(eintrag.schritt);
@@ -1080,14 +1079,8 @@ export const EbeneMixin = (Basis) =>
         const neu = Math.min(eintrag.max, Math.max(eintrag.min, jetzt + richtung * eintrag.schritt));
         eingabe.value = String(Number(neu.toFixed(stellenVon(eintrag.schritt))));
       };
-      const kleiner = knoten("button", null, "−");
-      const groesser = knoten("button", null, "+");
-      kleiner.type = groesser.type = "button";
-      kleiner.setAttribute("aria-label", this._t("Kleiner"));
-      groesser.setAttribute("aria-label", this._t("Größer"));
-      kleiner.addEventListener("click", () => schieben(-1));
-      groesser.addEventListener("click", () => schieben(1));
-      feld.append(kleiner, eingabe, groesser);
+      const feld = zahlHuelle(eingabe, { t: (text) => this._t(text), name: eintrag.name, schieben });
+      feld.classList.add("eb-zahlfeld");
       // Bereich und Schritt formatiert der Server in der Sprache der Anlage.
       const bereich = knoten("p", "eb-neben", schmalVorGrad(eintrag.bereich_text || ""));
       bereich.dataset.roh = "";

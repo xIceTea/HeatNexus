@@ -8,6 +8,7 @@
  */
 
 import { AUSRICHTUNGEN, FELDER, HEIZFLAECHEN, PROFILE, PROFIL_JE_FLAECHE, VERALTET_STUNDEN, schalterKnopf, zahl } from "./automatik.js";
+import { zahlHuelle } from "./zahlfeld.js";
 
 // So lange steht „übernommen ✓“ neben den Tasten.
 const GESPEICHERT_MS = 4000;
@@ -151,12 +152,18 @@ export const EinrichtungMixin = (Basis) =>
         const eingabe = this._automatikEingabe(feld, wert, darf);
         eingabe.setAttribute("aria-label", this._t(feld.titel));
         eingaben[feld.name] = [feld, eingabe];
-        zeile.querySelector(".eingabe").appendChild(eingabe);
+        const platz = zeile.querySelector(".eingabe");
+        if (eingabe.type === "number") {
+          platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit ? this._t(feld.einheit) : null, start: basis }));
+          zeilen[feld.name] = zeile;
+          return;
+        }
+        platz.appendChild(eingabe);
         if (feld.einheit && feld.art !== "wahl") {
           const einheit = document.createElement("span");
           einheit.className = "einheit";
           einheit.textContent = this._t(feld.einheit);
-          zeile.querySelector(".eingabe").appendChild(einheit);
+          platz.appendChild(einheit);
         }
         zeilen[feld.name] = zeile;
       });
@@ -281,10 +288,7 @@ export const EinrichtungMixin = (Basis) =>
       eingabe.value = wert === null || wert === undefined ? "" : String(wert);
       eingabe.disabled = !darf;
       eingabe.setAttribute("aria-label", this._t(titel));
-      const einheit = document.createElement("span");
-      einheit.className = "einheit";
-      einheit.textContent = "°C";
-      zeile.querySelector(".eingabe").append(eingabe, einheit);
+      zeile.querySelector(".eingabe").append(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(titel), einheit: "°C" }));
       grenzen[name] = eingabe;
       return zeile;
     }
@@ -603,7 +607,7 @@ export const EinrichtungMixin = (Basis) =>
           [
             b("Räume wählen, die dieser Heizkreis versorgt und die für das Haus typisch sind. Keller, Bad oder Wintergarten verfälschen das Mittel und das Hausmodell.", f.raeume),
             b("Zählt", f.raumArt),
-            b("Wunschtemperatur für Temperaturfühler, °C (leer: Sollwert des Heizkreises)", f.raumZiel),
+            b("Wunschtemperatur für Temperaturfühler, °C (leer: Sollwert des Heizkreises)", zahlHuelle(f.raumZiel, { t: (text) => this._t(text), name: this._t("Wunschtemperatur"), einheit: "°C", start: 20 })),
           ],
         ],
         [

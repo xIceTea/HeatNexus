@@ -80,7 +80,7 @@ from .formulare import (
     energy_pilot_praefix,
     modbus_vorschau,
     normalize_options,
-    port_feld,
+    port_abschnitt,
     validate_connection,
     wert_lesen,
     zusammenfassung,
@@ -189,14 +189,14 @@ def _anzeigename(system: Mapping[str, Any]) -> str:
     return f"{system.get(CONF_LABEL) or system[CONF_HOST]} ({adresse})"
 
 
-def _zugang_schema(adresse: str = "") -> vol.Schema:
+def _zugang_schema(adresse: str = "", port: int = STANDARD_PORT) -> vol.Schema:
     """Adresse, Port und Passwort einer Steuerung."""
     host = vol.Required(CONF_HOST, default=adresse) if adresse else vol.Required(CONF_HOST)
     return vol.Schema(
         {
             host: str,
-            vol.Required(CONF_PORT, default=STANDARD_PORT): port_feld(),
             vol.Required(CONF_PASSWORD): str,
+            **port_abschnitt(port),
         }
     )
 
@@ -460,6 +460,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Adresse und Zugang einer Steuerung; für jede weitere kommt der Schritt noch einmal."""
         errors: dict[str, str] = {}
+        port = STANDARD_PORT
         platzhalter = {"adresse": "", "eintrag": "", "anleitung": ANLEITUNG_PASSWORT}
         if user_input is not None:
             host, port, fehler = adresse_lesen(user_input)
@@ -469,7 +470,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 return await self.async_step_fertig()
             errors["base"] = fehler
 
-        schema = _zugang_schema("" if self._systeme else self._gefunden).extend(
+        schema = _zugang_schema("" if self._systeme else self._gefunden, port).extend(
             _namensfeld(user_input, errors.get("base", ""))
         )
         return self.async_show_form(
@@ -711,22 +712,23 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                     entry, alt, neu_host, benutzer, port, passwort=zugang[CONF_PASSWORD]
                 )
 
+        gewaehlter_port = STANDARD_PORT
+        if user_input is not None:
+            gewaehlter_port = adresse_lesen(user_input)[1]
+        elif len(systeme) == 1:
+            gewaehlter_port = port_von(systeme[0])
         schema = vol.Schema(
             {
                 **_anlagenwahl("anlage", systeme),
                 vol.Required(CONF_HOST): str,
-                vol.Required(CONF_PORT, default=STANDARD_PORT): port_feld(),
                 **namensfeld,
                 vol.Optional(CONF_PASSWORD): str,
+                **port_abschnitt(gewaehlter_port),
             }
         )
         # Mit nur einer Steuerung vorbelegt, damit das Nachtragen des Ports kein Abtippen verlangt.
         # Bei mehreren passte die Vorbelegung nicht zur Auswahl.
-        vorschlag = (
-            {CONF_HOST: systeme[0][CONF_HOST], CONF_PORT: port_von(systeme[0])}
-            if len(systeme) == 1
-            else {}
-        )
+        vorschlag = {CONF_HOST: systeme[0][CONF_HOST]} if len(systeme) == 1 else {}
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
@@ -912,6 +914,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
     ) -> ConfigFlowResult:
         """Eine weitere Steuerung an den Eintrag hängen; danach lädt er neu."""
         errors: dict[str, str] = {}
+        port = STANDARD_PORT
         platzhalter = {"adresse": "", "eintrag": "", "anleitung": ANLEITUNG_PASSWORT}
         if user_input is not None:
             host, port, fehler = adresse_lesen(user_input)
@@ -948,7 +951,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             step_id="steuerung_neu",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema({vol.Optional(CONF_LABEL): str})
-                .extend(_zugang_schema().schema)
+                .extend(_zugang_schema(port=port).schema)
                 .extend(_namensfeld(user_input, errors.get("base", ""))),
                 _ohne_passwort(user_input),
             ),
