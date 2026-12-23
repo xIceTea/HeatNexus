@@ -351,6 +351,19 @@ def test_fremde_adressen_im_freitext_werden_geschwaerzt(probe_modul, tmp_path):
     )
 
 
+def test_adressen_nach_einem_umbruch_in_json_werden_geschwaerzt(probe_modul, tmp_path):
+    """JSON schreibt den Umbruch als Buchstaben; er darf die Adresse danach nicht verdecken."""
+    datei = tmp_path / "anlage_endpunkte.json"
+    datei.write_text(
+        json.dumps({"inhalt": "Zugriffe\n192.0.2.7\r\n00-11-22-aa-bb-cc\tEnde"}), encoding="utf-8"
+    )
+
+    probe_modul.schwaerzen([datei], [], None)
+
+    inhalt = json.loads(datei.read_text(encoding="utf-8"))["inhalt"]
+    assert inhalt == "Zugriffe\n<ip>\r\n<mac>\tEnde"
+
+
 @pytest.mark.parametrize(
     "text",
     [
