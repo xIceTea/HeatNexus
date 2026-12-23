@@ -236,7 +236,7 @@ assert.equal(zeit.uhr24("2026-09-28T23:30:00Z", "Europe/Vienna"), "01:30");
 assert.equal(zeit.tagMonatIn("2026-09-28T23:30:00Z", "Europe/Vienna"), "29.9.");
 assert.equal(zeit.zeitTeile("2026-09-28T23:30:00Z", "UTC").stunde, 23);
 assert.equal(modul.uhrAus(sieben, utc), "05:00");
-assert.equal(modul.tagMonat("2026-09-28T23:30:00Z", "Europe/Vienna"), "29.9.");
+assert.equal(zeit.tagMonatIn("2026-09-28T23:30:00Z", "Europe/Vienna", undefined, "en"), "9/29");
 const nachtUtc = new Date(Date.now());
 nachtUtc.setUTCMinutes(15, 0, 0);
 const stundeWien = zeit.zeitTeile(nachtUtc, "Europe/Vienna").stunde;
