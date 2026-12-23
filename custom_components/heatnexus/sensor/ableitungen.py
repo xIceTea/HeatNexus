@@ -7,7 +7,7 @@ Neustart; `zahl_aus_zustand` liest den gespeicherten Zustand zurück.
 from __future__ import annotations
 
 import contextlib
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -16,6 +16,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
+from ..befund.kessellauf import lauf_luecke
 from ..const import SIGNAL_ZAEHLER_NACHGETRAGEN
 from ..entity import WindhagerEntity
 from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
@@ -146,7 +147,9 @@ class WindhagerLaufzeitSensor(WindhagerEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = "min"
     _attr_suggested_display_precision = 0
-    _unrecorded_attributes = frozenset({"laeuft", "beginn", "letzte_dauer", "heute", "tag"})
+    _unrecorded_attributes = frozenset(
+        {"laeuft", "beginn", "zuletzt", "letzte_dauer", "heute", "tag"}
+    )
     # Stand und Tagesmarke stehen in den Attributen, und die schreibt Home
     # Assistant nur bei verfügbarer Entität. Ohne dies ginge die Tagessumme
     # verloren, sobald die Anlage einen Abruf lang schweigt.
@@ -160,6 +163,8 @@ class WindhagerLaufzeitSensor(WindhagerEntity, SensorEntity):
             SensorStateClass.TOTAL if self._tageswert else SensorStateClass.MEASUREMENT
         )
         self._beginn: datetime | None = None
+        # Letzter gelesener Takt des laufenden Brands.
+        self._zuletzt: datetime | None = None
         self._letzte: float = 0.0
         self._heute: float = 0.0
         self._tag: str | None = None
@@ -178,6 +183,7 @@ class WindhagerLaufzeitSensor(WindhagerEntity, SensorEntity):
             return
         with contextlib.suppress(TypeError, ValueError):
             self._beginn = dt_util.parse_datetime(alt.attributes.get("beginn") or "")
+            self._zuletzt = dt_util.parse_datetime(alt.attributes.get("zuletzt") or "")
         self._letzte = zahl_aus_zustand(alt.attributes.get("letzte_dauer")) or 0.0
         self._heute = zahl_aus_zustand(alt.attributes.get("heute")) or 0.0
         self._tag = alt.attributes.get("tag")
@@ -197,21 +203,33 @@ class WindhagerLaufzeitSensor(WindhagerEntity, SensorEntity):
         if tag != self._tag:
             self._tag = tag
             self._heute = 0.0
+        if self._beginn and self._zuletzt and jetzt - self._zuletzt > self._luecke:
+            # Nach einem Ausfall ist unbekannt, wann der Brand endete.
+            self._beenden(self._zuletzt)
         if laeuft and self._beginn is None:
             self._beginn = jetzt
         elif not laeuft and self._beginn is not None:
-            self._letzte = self._minuten()
-            self._heute += self._minuten(seit_mitternacht=True)
-            self._beginn = None
+            self._beenden(jetzt)
+        self._zuletzt = jetzt if laeuft else None
 
-    def _minuten(self, seit_mitternacht: bool = False) -> float:
+    @property
+    def _luecke(self) -> timedelta:
+        return lauf_luecke(self.coordinator.client.leseabstand(self._oid))
+
+    def _beenden(self, ende: datetime) -> None:
+        self._letzte = self._minuten(ende)
+        self._heute += self._minuten(ende, seit_mitternacht=True)
+        self._beginn = None
+
+    def _minuten(self, ende: datetime | None = None, seit_mitternacht: bool = False) -> float:
         """Dauer des laufenden Brands; für den Tageswert nur der Teil seit Mitternacht."""
         if not self._beginn:
             return 0.0
         beginn = self._beginn
         if seit_mitternacht:
             beginn = max(beginn, dt_util.start_of_local_day())
-        return round((dt_util.utcnow() - beginn).total_seconds() / 60, 1)
+        sekunden = ((ende or dt_util.utcnow()) - beginn).total_seconds()
+        return round(max(sekunden, 0.0) / 60, 1)
 
     @property
     def last_reset(self) -> datetime | None:
@@ -240,6 +258,7 @@ class WindhagerLaufzeitSensor(WindhagerEntity, SensorEntity):
         return {
             "laeuft": bool(self._beginn),
             "beginn": self._beginn.isoformat() if self._beginn else None,
+            "zuletzt": self._zuletzt.isoformat() if self._zuletzt else None,
             "letzte_dauer": self._letzte,
             "heute": round(self._heute, 1),
             "tag": self._tag,

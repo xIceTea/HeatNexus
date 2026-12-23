@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 from datetime import date as dt_date
 from datetime import time as dt_time
+from datetime import timedelta
 
 import pytest
 
@@ -51,6 +52,9 @@ class FakeClient:
 
     def climate_oids(self, prefix: str) -> list[str]:
         return [f"{prefix}/1/1/0"]
+
+    def leseabstand(self, oid: str) -> timedelta:
+        return timedelta(minutes=1)
 
     def register_poll_oid(self, oid: str) -> None:
         self.angemeldet.append(oid)
