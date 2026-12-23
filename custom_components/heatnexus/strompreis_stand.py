@@ -56,7 +56,7 @@ class Anlage:
 def anlage_von(coordinator: Any) -> Anlage | None:
     """Hybridmanager oder Wärmepumpe der Anlage; an einem reinen Kessel gibt es keine Karte."""
     je_fct: dict[int, str] = {}
-    for b in (coordinator.data or {}).get("devices") or []:
+    for b in (getattr(coordinator, "data", None) or {}).get("devices") or []:
         fct, prefix = b.get("fct_type"), praefix(b.get("oid") or "")
         if prefix and fct in (HYBRIDMANAGER, *WAERMEPUMPEN):
             je_fct.setdefault(fct, prefix)
@@ -145,6 +145,12 @@ def _tag(stunden: list[stromtarif.Stunde], tag: date) -> list[stromtarif.Stunde]
     return stromtarif.tag_vollstaendig(stunden, tag, zone) or []
 
 
+def tagesmittel(stunden: list[stromtarif.Stunde], jetzt: datetime) -> float | None:
+    """Das Mittel des laufenden Tages in ct/kWh; ohne vollständigen Tag `None`."""
+    heute = _tag(stunden, dt_util.as_local(jetzt).date())
+    return sum(s.preis for s in heute) / len(heute) if heute else None
+
+
 def _stufen(tag: list[stromtarif.Stunde]) -> dict[datetime, int]:
     preise = [s.preis for s in tag]
     return {s.beginn: stromtarif.kategorie(s.preis, preise) for s in tag}
@@ -214,7 +220,7 @@ def stand(
         _tag(quelle.stunden, ort.date()),
         _tag(quelle.stunden, ort.date() + timedelta(days=1)),
     )
-    mittel = sum(s.preis for s in heute) / len(heute) if heute else None
+    mittel = tagesmittel(quelle.stunden, jetzt)
     ergebnis: dict[str, Any] = {
         "fest": quelle.fest,
         "hybrid": anlage.hybrid is not None,

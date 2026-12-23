@@ -32,6 +32,7 @@ def karte() -> dict:
 @pytest.mark.parametrize(
     "fall",
     [
+        "Die Übergabe nennt den Preis oder den Grund",
         "Weitere Tage stehen als Prognose darunter",
         "Der Preis jetzt trägt seine Einstufung",
         "Das Fenster über Mitternacht nennt beide Tage",

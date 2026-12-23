@@ -199,3 +199,16 @@ def test_eine_neue_steuerung_uebernimmt_profil_bus_und_modbus_nicht():
     vorbild = {"profil": "standard", "lon": True, "modbus": True, "laufzeit_tage": 30}
     eintrag = SimpleNamespace(data={"systems": [{"host": HOST}]}, options={HOST: vorbild})
     assert optionen_fuer_neue(eintrag) == {"laufzeit_tage": 30}
+
+
+def test_eine_neue_steuerung_schreibt_keinen_strompreis_ohne_eigene_wahl():
+    from custom_components.heatnexus.steuerungen import optionen_fuer_neue
+
+    vorbild = {
+        "hybridpreis": True,
+        "stromtarif": True,
+        "stromtarif_quelle": "sensor.preis",
+        "wp_stromzaehler": "sensor.zaehler",
+    }
+    eintrag = SimpleNamespace(data={"systems": [{"host": HOST}]}, options={HOST: vorbild})
+    assert optionen_fuer_neue(eintrag) == {}

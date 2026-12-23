@@ -209,7 +209,7 @@
           "comfort_temperatur": "De knop “Comfort” in het paneel stelt deze ruimtetemperatuur tijdelijk in. De waarde geldt voor alle verwarmingscircuits.",
           "comfort_dauer": "Hoe lang de Comfort-temperatuur geldt. Daarna regelt de regelaar weer volgens de bedrijfskeuze.",
           "startwerte": "Bij het starten neemt HeatNexus de laatst gelezen waarden uit het geheugen van de regelaar over, als ze jonger zijn dan de gekozen grens. De waarden verschijnen zo sneller. Bij “uit” verschijnen ze pas bij de eerste opvraging.",
-          "strompreis_art": "Waar HeatNexus de prijs vandaan haalt: een vaste prijs of een entiteit. Hij geldt voor alle installaties en alleen voor de weergave.",
+          "strompreis_art": "Waar HeatNexus de prijs vandaan haalt: een vaste prijs of een entiteit. Hij geldt voor alle installaties.",
           "strompreis_fest": "Wat een kWh stroom kost, met netkosten, heffingen en belasting. Leeg: geen stroomprijs.",
           "strompreis_entitaet": "Sensor met de prijs in ct/kWh, €/kWh of €/MWh, bijvoorbeeld van EPEX Spot, Nord Pool of Tibber.",
           "strompreis_liefert": "Marktprijs is de prijs op de beurs. Eindprijs bevat netkosten, heffingen en belasting.",
@@ -251,6 +251,7 @@
           "marken": "Labels in de interface tonen",
           "marken_status": "Deze labels in de installatiestatus opnemen",
           "stromtarif": "Stroomprijzen aan de Energy Pilot leveren (voorbeeld)",
+          "hybridpreis": "Stroomprijs aan de hybridemanager doorgeven (preview)",
           "wp_stromzaehler": "Stroommeter van de warmtepomp",
           "stromtarif_quelle": "Prijsentiteit"
         },
@@ -279,6 +280,7 @@
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
           "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen.",
           "stromtarif": "Vereist dat \"Energy Pilot activeren\" op \"Ja\" staat. \"Bedrijfskeuze Energy Pilot\" moet op \"Variabele elektriciteitstarieven\" of \"PV-overschot en variabele elektriciteitstarieven\" staan. HeatNexus schrijft elke minuut de prijs van het lopende uur, de prijscategorie en het dagminimum. Zonder vinkje schrijft HeatNexus niets.",
+          "hybridpreis": "Schrijft eenmaal per dag de gemiddelde eindprijs als tarief naar de regeling, alleen in ecobedrijf. Het tijdprogramma voor stroomtarieven mag maar één tarief gebruiken. Bij uitschakelen komt de oude prijs terug. De besparing is meestal minder dan 1 %, de ketel start vaker.",
           "wp_stromzaehler": "Telt de stroom van de warmtepomp. Zonder meter berekent HeatNexus die uit warmtehoeveelheid en COP.",
           "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot of Nord Pool; Tibber kan ook. Andere entiteiten hebben het attribuut \"data\" met de prijzen van de hele dag nodig.",
           "abruf": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus instelwaarden elke {einstell_standard}, in de zuinige modus elke {einstell_schongang}. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug. De zuinige modus heeft ongeveer {ersparnis} % minder opvragingen nodig.",
@@ -314,6 +316,7 @@
           "marken": "Labels in de interface tonen",
           "marken_status": "Deze labels in de installatiestatus opnemen",
           "stromtarif": "Stroomprijzen aan de Energy Pilot leveren (voorbeeld)",
+          "hybridpreis": "Stroomprijs aan de hybridemanager doorgeven (preview)",
           "wp_stromzaehler": "Stroommeter van de warmtepomp",
           "stromtarif_quelle": "Prijsentiteit",
           "modbus": "Waarden via Modbus TCP lezen",
@@ -342,6 +345,7 @@
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
           "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen.",
           "stromtarif": "Vereist dat \"Energy Pilot activeren\" op \"Ja\" staat. \"Bedrijfskeuze Energy Pilot\" moet op \"Variabele elektriciteitstarieven\" of \"PV-overschot en variabele elektriciteitstarieven\" staan. HeatNexus schrijft elke minuut de prijs van het lopende uur, de prijscategorie en het dagminimum. Zonder vinkje schrijft HeatNexus niets.",
+          "hybridpreis": "Schrijft eenmaal per dag de gemiddelde eindprijs als tarief naar de regeling, alleen in ecobedrijf. Het tijdprogramma voor stroomtarieven mag maar één tarief gebruiken. Bij uitschakelen komt de oude prijs terug. De besparing is meestal minder dan 1 %, de ketel start vaker.",
           "wp_stromzaehler": "Telt de stroom van de warmtepomp. Zonder meter berekent HeatNexus die uit warmtehoeveelheid en COP.",
           "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot of Nord Pool; Tibber kan ook. Andere entiteiten hebben het attribuut \"data\" met de prijzen van de hele dag nodig.",
           "abruf": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus instelwaarden elke {einstell_standard}, in de zuinige modus elke {einstell_schongang}. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug. De zuinige modus heeft ongeveer {ersparnis} % minder opvragingen nodig.",
@@ -1106,6 +1110,10 @@
     }
   },
   "issues": {
+    "hybridpreis_alter_tarif": {
+      "title": "{anlage}: Vorige stroomprijs in de hybridemanager",
+      "description": "HeatNexus kon de vorige stroomprijs niet terugschrijven naar de regeling. Vul bij de hybridemanager onder tarief {tarif} weer {preis} €/kWh in."
+    },
     "sparbestand_angebot": {
       "title": "{anlage}: Beperkte set voor de InfoWIN Touch",
       "description": "Met minder opvragingen groeit het logboek van de InfoWIN Touch langzamer, en in de zuinige modus komen de waarden vaker. Daarvoor kun je thermostaat, automatische regeling, analyse en brandstof afzonderlijk uitschakelen, in HeatNexus op het tabblad \"Onderhoud\", kaart \"Uitlezen\".\n\nDe entiteiten van een uitgeschakelde functie worden uitgeschakeld, niet verwijderd. Deze melding verdwijnt zodra een keuze is toegepast, ook als alle functies blijven."

@@ -209,7 +209,7 @@
           "comfort_temperatur": "Die Taste „Comfort“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
           "comfort_dauer": "Wie lange die Comfort-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
           "startwerte": "Beim Start übernimmt HeatNexus zuletzt gelesene Werte aus dem Speicher der Steuerung, wenn sie jünger als die gewählte Grenze sind. Die Werte erscheinen so schneller. Bei „aus“ erscheinen sie erst mit dem ersten Abruf.",
-          "strompreis_art": "Woher HeatNexus den Preis nimmt: ein fester Preis oder eine Entität. Er gilt für alle Anlagen und nur für die Anzeige.",
+          "strompreis_art": "Woher HeatNexus den Preis nimmt: ein fester Preis oder eine Entität. Er gilt für alle Anlagen.",
           "strompreis_fest": "Was eine kWh Strom kostet, mit Netz, Abgaben und Steuer. Leer: kein Strompreis.",
           "strompreis_entitaet": "Sensor mit dem Preis in ct/kWh, €/kWh oder €/MWh, etwa von EPEX Spot, Nord Pool oder Tibber.",
           "strompreis_liefert": "Marktpreis ist der Preis an der Börse. Endpreis enthält Netz, Abgaben und Steuer.",
@@ -251,6 +251,7 @@
           "marken": "Labels in der Oberfläche zeigen",
           "marken_status": "Diese Labels in den Systemstatus",
           "stromtarif": "Strompreise an den Energy Pilot liefern (Vorschau)",
+          "hybridpreis": "Strompreis an den Hybridmanager übergeben (Vorschau)",
           "wp_stromzaehler": "Stromzähler der Wärmepumpe",
           "stromtarif_quelle": "Preis-Entität"
         },
@@ -279,6 +280,7 @@
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
           "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
+          "hybridpreis": "Schreibt einmal am Tag das Mittel des Endpreises als Tarif in die Steuerung, nur im Eco-Betrieb. Das Zeitprogramm Stromtarife darf nur einen Tarif nutzen. Beim Ausschalten kommt der alte Preis zurück. Die Ersparnis liegt meist unter 1 %, der Kessel startet öfter.",
           "wp_stromzaehler": "Zählt den Strom der Wärmepumpe. Ohne Zähler rechnet HeatNexus ihn aus Wärmemenge und COP.",
           "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot oder Nord Pool; Tibber geht auch. Andere Entitäten brauchen das Attribut „data“ mit den Preisen des ganzen Tages.",
           "abruf": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
@@ -314,6 +316,7 @@
           "marken": "Labels in der Oberfläche zeigen",
           "marken_status": "Diese Labels in den Systemstatus",
           "stromtarif": "Strompreise an den Energy Pilot liefern (Vorschau)",
+          "hybridpreis": "Strompreis an den Hybridmanager übergeben (Vorschau)",
           "wp_stromzaehler": "Stromzähler der Wärmepumpe",
           "stromtarif_quelle": "Preis-Entität",
           "modbus": "Werte über Modbus TCP lesen",
@@ -342,6 +345,7 @@
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
           "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
+          "hybridpreis": "Schreibt einmal am Tag das Mittel des Endpreises als Tarif in die Steuerung, nur im Eco-Betrieb. Das Zeitprogramm Stromtarife darf nur einen Tarif nutzen. Beim Ausschalten kommt der alte Preis zurück. Die Ersparnis liegt meist unter 1 %, der Kessel startet öfter.",
           "wp_stromzaehler": "Zählt den Strom der Wärmepumpe. Ohne Zähler rechnet HeatNexus ihn aus Wärmemenge und COP.",
           "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot oder Nord Pool; Tibber geht auch. Andere Entitäten brauchen das Attribut „data“ mit den Preisen des ganzen Tages.",
           "abruf": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
@@ -1106,6 +1110,10 @@
     }
   },
   "issues": {
+    "hybridpreis_alter_tarif": {
+      "title": "{anlage}: Alter Strompreis im Hybridmanager",
+      "description": "HeatNexus konnte den früheren Strompreis nicht in die Steuerung zurückschreiben. Trage am Hybridmanager unter Tarif {tarif} wieder {preis} €/kWh ein."
+    },
     "sparbestand_angebot": {
       "title": "{anlage}: Sparbestand für das InfoWIN Touch",
       "description": "Mit weniger Abfragen wächst das Protokoll des InfoWIN Touch langsamer, und die Werte kommen im Schongang öfter. Dafür lassen sich Thermostat, Automatik, Auswertung und Brennstoff einzeln abwählen, in HeatNexus im Reiter „Wartung“, Karte „Abruf“.\n\nDie Entitäten einer abgewählten Funktion werden abgeschaltet, nicht gelöscht. Der Hinweis verschwindet, sobald eine Wahl übernommen ist, auch wenn alle Funktionen bleiben."

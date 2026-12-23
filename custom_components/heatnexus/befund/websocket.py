@@ -11,7 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .. import strompreis, strompreis_stand
+from .. import hybridpreis, strompreis, strompreis_stand
 from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
 from ..rechte import darf_lesen
@@ -166,6 +166,8 @@ def _strom_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any
     if not strompreis.eingetragen(optionen) or strompreis_stand.anlage_von(c) is None:
         return
     preis = strompreis_stand.stand(hass, optionen, c, sammler.archiv.wp_tage, dt_util.utcnow())
+    if preis is not None:
+        preis["uebergabe"] = hybridpreis.stand(sammler.entry, getattr(c, "host", ""))
     mit_zaehler = sammler.stromzaehler() is not None
     kosten = heizkostenlauf.befund(c, sammler.archiv, mit_zaehler, dt_util.now().date())
     befunde = [strompreis_stand.befund(preis)] if preis is not None else []
